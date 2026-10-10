@@ -71,13 +71,13 @@ uint8_t fs_write_4b_at(uint8_t const *tag, uint8_t taglen, uint32_t offset,
 uint8_t fs_length(uint8_t const *tag, uint8_t taglen, uint32_t *res);
 void fs_drop();
 
-// All `tagret` arguments point to the beginning of a 32-byte buffer
-void path_package_list(uint8_t (*tagret)[32], uint8_t *lenret);
-void path_cap(uint8_t pkg, uint8_t (*tagret)[32], uint8_t *lenret);
-void path_static(uint8_t pkg, uint8_t static_id, uint8_t (*tagret)[32],
+// All `tagret` arguments point to the beginning of a 128-byte buffer
+void path_package_list(uint8_t (*tagret)[128], uint8_t *lenret);
+void path_cap(uint8_t pkg, uint8_t (*tagret)[128], uint8_t *lenret);
+void path_static(uint8_t pkg, uint8_t static_id, uint8_t (*tagret)[128],
                  uint8_t *lenret);
 void path_applet_field(uint8_t applet, uint8_t pkg, uint8_t claz, uint8_t field,
-                       uint8_t (*tagret)[32], uint8_t *lenret);
+                       uint8_t (*tagret)[128], uint8_t *lenret);
 
 void run_emulator();
 
