@@ -1182,7 +1182,7 @@ void FieldList(JCAObject jcaObject):
         [accessor = <PUBLIC> | accessor = <PRIVATE> | accessor = <PROTECTED>]
         [isStatic = <STATIC>]
         [isFinal = <FINAL>] type = FieldType()
-        (name = <NAME> | name = <CP_TYPE>) // XXX: one letter field name requires CP_TYPE to avoir jcaparser confusion.
+        (name = <NAME> | name = <CP_TYPE> | name = <BOOLEAN>) // XXX: one letter field name requires CP_TYPE to avoir jcaparser confusion.
         [
             // Field token value
             Tindex = <INTEGER_LITERAL>
@@ -1492,7 +1492,7 @@ void Bytecode(JCAMethodBytecodes method):
         Tlabel = <LABEL> <COLON>
         {
             String[] label = Tlabel.image.split("L");
-            short labelValue = Integer.decode(label[1]).byteValue();
+            int labelValue = Integer.parseInt(label[1]);
 
             if(method.getLabels().size() != labelValue) {
                 throw new ParseException("Incorrect label value.");
