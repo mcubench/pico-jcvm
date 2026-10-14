@@ -34,18 +34,12 @@
 //!  * `stm32f401re` for selecting the stm32f401re architecture-specific constants
 
 #![cfg_attr(feature = "embedded", no_std)]
-#![feature(
-    asm,
-    const_fn,
-    core_intrinsics,
-    lang_items,
-    naked_functions,
-    untagged_unions
+#![cfg_attr(
+    feature = "embedded",
+    feature(lang_items, alloc_error_handler)
 )]
-#![feature(alloc_error_handler)]
 #![cfg_attr(feature = "embedded", feature(allocator_api))]
 #![cfg_attr(test, feature(plugin))]
-#![feature(panic_info_message)]
 #![warn(missing_docs)]
 #![cfg_attr(
     feature = "cargo-clippy",

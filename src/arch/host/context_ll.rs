@@ -151,24 +151,19 @@ pub extern "C" fn effectively_start_remote_call(
     entrypoint(caller, arg1, arg2)
 }
 
-#[naked]
+#[unsafe(naked)]
 extern "C" fn start_of_remote_call() -> ! {
-    unsafe {
-        // rdi, rsi and rdx are used as inputs
-        asm!("# Call the remote function
-              movq %rsp, %rax
-              andq $$~0xF, %rsp
-              addq $$0x8, %rsp
-              push %rax
-              call effectively_start_remote_call
-              pop %rsp
-
-              # And return to the caller
-              movq $$6, %rdi # Send a syscall
-              movq $$1, %rsi # That is a remote result return
-              movq %rax, %rdx # With the return value from called function as an argument
-              int3"
-        :::: "volatile");
-        core::intrinsics::unreachable();
-    }
+    core::arch::naked_asm!(
+        "movq %rsp, %rax",
+        "andq $~0xF, %rsp",
+        "addq $0x8, %rsp",
+        "push %rax",
+        "call effectively_start_remote_call",
+        "pop %rsp",
+        "movq $6, %rdi",
+        "movq $1, %rsi",
+        "movq %rax, %rdx",
+        "int3",
+        options(att_syntax)
+    );
 }

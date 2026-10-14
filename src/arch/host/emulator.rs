@@ -23,6 +23,7 @@
 //! Low-level emulator implementation
 
 use context_ll::Context;
+use core::arch::asm;
 use ipc_channel::ipc;
 use libc::{user_fpregs_struct, user_regs_struct};
 use slog::Drain;
@@ -146,12 +147,13 @@ unsafe fn wait_for_stop(pid: libc::pid_t) -> libc::c_int {
 pub unsafe extern "C" fn please_mprotect_lock(addr: *const u8) {
     libc::mprotect((addr as u64 & !0xFFF) as *mut _, 1, libc::PROT_NONE);
 }
-#[naked]
-unsafe fn please_mprotect_lock_entry() {
-    asm!(
-        "call please_mprotect_lock
-          movq $$0, %rdi # EmulatorCall::DowncallReturn
-          int3"
+#[unsafe(naked)]
+unsafe extern "C" fn please_mprotect_lock_entry() {
+    core::arch::naked_asm!(
+        "call please_mprotect_lock",
+        "movq $0, %rdi",
+        "int3",
+        options(att_syntax)
     );
 }
 
@@ -164,12 +166,13 @@ pub unsafe extern "C" fn please_mprotect_unlock(addr: *const u8) {
         mpu_ll::allows_addr(addr),
     );
 }
-#[naked]
-unsafe fn please_mprotect_unlock_entry() {
-    asm!(
-        "call please_mprotect_unlock
-          movq $$0, %rdi # EmulatorCall::DowncallReturn
-          int3"
+#[unsafe(naked)]
+unsafe extern "C" fn please_mprotect_unlock_entry() {
+    core::arch::naked_asm!(
+        "call please_mprotect_unlock",
+        "movq $0, %rdi",
+        "int3",
+        options(att_syntax)
     );
 }
 
@@ -672,16 +675,14 @@ pub extern "C" fn receive_syscall_impl(num: usize, arg1: usize, arg2: usize, arg
     syscall::syscall_received(num, arg1, arg2, arg3);
 }
 
-#[naked]
+#[unsafe(naked)]
 extern "C" fn receive_syscall() {
-    unsafe {
-        asm!(
-            "call receive_syscall_impl
-              movq $$0, %rdi # EmulatorCall::DowncallReturn
-              int3"
-        );
-        core::intrinsics::unreachable()
-    }
+    core::arch::naked_asm!(
+        "call receive_syscall_impl",
+        "movq $0, %rdi",
+        "int3",
+        options(att_syntax)
+    );
 }
 
 #[repr(usize)]
@@ -726,15 +727,19 @@ fn emulator_call(num: EmulatorCall, a1: usize, a2: usize, a3: usize, a4: usize) 
         // trying to println! from here would deadlock.
         //println!("emulator call {:?}({:#x}, {}, {}, {})", num, a1, a2, a3, a4);
     }
-    let res: usize;
+    let result: usize;
     unsafe {
-        asm!("int3"
-             : "={rdi}"(res)
-             : "{rdi}"(num), "{rsi}"(a1), "{rdx}"(a2), "{rcx}"(a3), "{r8}"(a4)
-             :
-             : "volatile");
+        asm!(
+            "int3",
+            inlateout("rdi") num as usize => result,
+            in("rsi") a1,
+            in("rdx") a2,
+            in("rcx") a3,
+            in("r8") a4,
+            options(att_syntax)
+        );
     }
-    res
+    result
 }
 
 /// Emulator syscalls calls

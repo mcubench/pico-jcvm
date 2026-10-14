@@ -26,7 +26,7 @@ use context::{ContextMetadata, RemoteCallEnter, TopOfStack};
 use context_ll::{available_size, begin_addr, ctx0_heap_begin, ctx0_heap_size};
 #[cfg(feature = "embedded")]
 use context_ll::{ctx0_stack_highest, ctx0_stack_lowest};
-use core::intrinsics::write_bytes;
+use core::ptr::write_bytes;
 
 use alloc::vec::Vec;
 
