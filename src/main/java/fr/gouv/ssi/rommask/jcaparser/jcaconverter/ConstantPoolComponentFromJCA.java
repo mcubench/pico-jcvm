@@ -384,20 +384,42 @@ public class ConstantPoolComponentFromJCA extends ConstantPoolComponent implemen
             String methodFullName = methodSignature.getMethodSignature();
             int lastSlash = methodSignature.getMethodName().lastIndexOf("/");
             String classname = methodSignature.getMethodName().substring(0, lastSlash);
-            String method_name = methodFullName.replace(classname + "/", "");
 
             for (JCAObject object : jca.getClaz().getClasses()) {
                 if (classname.equals(object.getName())) {
+                    JCAClass jcaClass = (JCAClass) object;
                     InternalClassRef classRef = new InternalClassRef();
 
                     classRef.setInternalClassRef(internal_class_ref_value);
                     virtualMethodRef.setAssociatedClass(classRef);
 
-                    for (JCAClassMethod method : object.getMethods()) {
-                        if (method_name.equals(method.getMethodSignature().getFullName())) {
-                            virtualMethodRef.setToken((byte) method.getMethodToken());
+                    boolean methodTokenFound = false;
+                    for (int token = jcaClass.getPublicMethodsTableBase();
+                         token < jcaClass.getPublicMethodsTable().size(); token++) {
+                        JCACPMethodSignature method =
+                            jcaClass.getPublicMethodsTable().get(token);
+                        if (methodFullName.equals(method.getMethodSignature())) {
+                            virtualMethodRef.setToken((byte) token);
+                            methodTokenFound = true;
                             break;
                         }
+                    }
+                    if (!methodTokenFound) {
+                        for (int token = jcaClass.getPackageMethodsTableBase();
+                             token < jcaClass.getPackageMethodsTable().size(); token++) {
+                            JCACPMethodSignature method =
+                                jcaClass.getPackageMethodsTable().get(token);
+                            if (methodFullName.equals(method.getMethodSignature())) {
+                                virtualMethodRef.setToken((byte) (token | 0x80));
+                                methodTokenFound = true;
+                                break;
+                            }
+                        }
+                    }
+                    if (!methodTokenFound) {
+                        throw new IllegalArgumentException(
+                            "Unable to resolve internal virtual method token: " +
+                            methodFullName);
                     }
 
                     break;
@@ -406,28 +428,6 @@ public class ConstantPoolComponentFromJCA extends ConstantPoolComponent implemen
                 internal_class_ref_value += object.classSize();
             }
         }
-
-        /*
-         * If the referenced method is public or protected the high bit of the token item is zero. If the referenced
-         * method is package-visible the high bit of the token item is one. In this case the class item must represent
-         * a reference to a class defined in this package.
-         */
-        jca.getClaz().getClasses()
-                .forEach(object ->
-                        object.getMethods().stream()
-                                .filter(method -> method.getMethodSignature().getFullName().equals(methodSignature.getMethodSignature()))
-                                .forEach(method -> {
-                                    switch (method.getAccessor()) {
-                                        case PUBLIC:
-                                        case PROTECTED:
-                                            virtualMethodRef.setToken((byte) (virtualMethodRef.getToken() & 0x80));
-                                            break;
-                                        case PRIVATE:
-                                            virtualMethodRef.setToken((byte) (virtualMethodRef.getToken() & ~0x80));
-                                            break;
-                                    }
-                                })
-                );
 
         return virtualMethodRef;
     }
