@@ -156,7 +156,7 @@ impl Into<SyscallFn> for Syscall {
 
 /// Performs a syscall with given arguments
 pub unsafe fn syscall(num: Syscall, arg1: usize, arg2: usize, arg3: usize) -> usize {
-    #[cfg(feature = "host")]
+    #[cfg(all(feature = "host", debug_assertions))]
     println!("Calling {:?}({}, {}, {})", num, arg1, arg2, arg3);
     syscall_ll::syscall(num as usize, arg1, arg2, arg3)
 }
@@ -172,7 +172,7 @@ pub unsafe fn syscall_saveall(num: Syscall, arg1: usize, arg2: usize, arg3: usiz
 pub fn syscall_received(num: usize, arg1: usize, arg2: usize, arg3: usize) -> () {
     context::switch_to_heap(context::ContextID::zero());
     let num = Syscall::from_usize(num).expect("Invalid syscall number given!");
-    #[cfg(feature = "host")]
+    #[cfg(debug_assertions)]
     println!("Received syscall {:?}({}, {}, {})", num, arg1, arg2, arg3);
     let syscall: SyscallFn = num.into();
     let syscall_res = syscall(arg1, arg2, arg3);

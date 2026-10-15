@@ -668,6 +668,7 @@ where
 #[no_mangle]
 /// Receive syscall impl
 pub extern "C" fn receive_syscall_impl(num: usize, arg1: usize, arg2: usize, arg3: usize) {
+    #[cfg(debug_assertions)]
     println!(
         "in receive_syscall_impl {}({:#x}, {}, {})",
         num, arg1, arg2, arg3
