@@ -633,6 +633,16 @@ fn run_until_exited(child: libc::pid_t, state: &mut EmulatorState) -> libc::c_in
     res
 }
 
+fn fail_host_emulator_start(child: libc::pid_t, operation: &str) -> ! {
+    let error = io::Error::last_os_error();
+    unsafe {
+        libc::kill(child, libc::SIGKILL);
+        let _ = wait_for_stop(child);
+    }
+    eprintln!("ERROR: host MPU emulator {operation} failed: {error}");
+    std::process::exit(1);
+}
+
 /// Run emulator
 pub fn run<F>(f: F)
 where
@@ -647,10 +657,25 @@ where
             pid => pid,
         };
         libc::sigprocmask(libc::SIG_SETMASK, &oldset, null_mut());
-        libc::ptrace(libc::PTRACE_ATTACH, child, 0, 0);
-        wait_for_stop(child);
-        libc::ptrace(libc::PTRACE_SETOPTIONS, child, 0, libc::PTRACE_O_EXITKILL);
-        libc::ptrace(libc::PTRACE_CONT, child, 0, 0);
+        if libc::ptrace(libc::PTRACE_ATTACH, child, 0, 0) == -1 {
+            fail_host_emulator_start(child, "PTRACE_ATTACH");
+        }
+        let attach_stop = wait_for_stop(child);
+        if !libc::WIFSTOPPED(attach_stop) {
+            eprintln!(
+                "ERROR: host MPU emulator child did not stop after PTRACE_ATTACH"
+            );
+            libc::kill(child, libc::SIGKILL);
+            std::process::exit(1);
+        }
+        if libc::ptrace(libc::PTRACE_SETOPTIONS, child, 0, libc::PTRACE_O_EXITKILL)
+            == -1
+        {
+            fail_host_emulator_start(child, "PTRACE_SETOPTIONS");
+        }
+        if libc::ptrace(libc::PTRACE_CONT, child, 0, 0) == -1 {
+            fail_host_emulator_start(child, "PTRACE_CONT");
+        }
         libc::kill(child, libc::SIGUSR1);
 
         let mut state = EmulatorState {
