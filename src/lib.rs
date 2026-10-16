@@ -39,7 +39,6 @@
     feature(lang_items, alloc_error_handler)
 )]
 #![cfg_attr(feature = "embedded", feature(allocator_api))]
-#![cfg_attr(test, feature(plugin))]
 #![warn(missing_docs)]
 #![cfg_attr(
     feature = "cargo-clippy",

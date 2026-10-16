@@ -24,6 +24,7 @@
 #![allow(unused_variables)]
 
 use super::*;
+use core::sync::atomic::{compiler_fence, Ordering};
 #[cfg(test)]
 use speculate::speculate; // Must be imported into the current scope.
 
@@ -147,10 +148,10 @@ speculate! {
                     let b = sector.read(4, 2).unwrap();
                     assert_eq!(&*b, [4, 5]);
                     assert_eq!(sector.with_writer(&flash, 4, 1, |mut b| b.write(0, 0)), Err(IOError::LockedError));
-                    unsafe { asm!("" ::: "memory" : "volatile"); } // hopefully force pushing writes and pulling b again
+                    compiler_fence(Ordering::SeqCst); // Keep the borrowed flash view observable.
                     assert_eq!(&*b, [4, 5]);
                     assert_eq!(sector.erase(&flash), Err(IOError::LockedError));
-                    unsafe { asm!("" ::: "memory" : "volatile"); } // hopefully force pushing writes and pulling b again
+                    compiler_fence(Ordering::SeqCst); // Keep the borrowed flash view observable.
                     assert_eq!(&*b, [4, 5]);
                 }
                 sector.erase(&flash).unwrap();

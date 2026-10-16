@@ -24,12 +24,33 @@
 
 use spin::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
+#[cfg(test)]
+use std::sync::atomic::AtomicUsize;
 use {privilege, FLASH, SECTORS};
 
 /// Flash lock flag
 static LOCKED: AtomicBool = AtomicBool::new(true);
 /// Flash mutex simulator
 pub static FLASH_TEST_RUNNING: Mutex<()> = Mutex::new(());
+
+#[cfg(test)]
+static WRITE_COUNT: AtomicUsize = AtomicUsize::new(0);
+#[cfg(test)]
+static FAIL_AFTER_WRITES: AtomicUsize = AtomicUsize::new(usize::MAX);
+
+/// Reset the host flash write counter and optionally simulate power loss after `successful`
+/// programmed words. A value of `None` disables failure injection.
+#[cfg(test)]
+pub fn set_write_failure_after(successful: Option<usize>) {
+    WRITE_COUNT.store(0, Ordering::SeqCst);
+    FAIL_AFTER_WRITES.store(successful.unwrap_or(usize::MAX), Ordering::SeqCst);
+}
+
+/// Number of word-program attempts since the last call to `set_write_failure_after`.
+#[cfg(test)]
+pub fn write_attempt_count() -> usize {
+    WRITE_COUNT.load(Ordering::SeqCst)
+}
 
 /// Emulate flasg sectors access
 pub fn sectors() -> Vec<::flash::SectorInfo> {
@@ -95,5 +116,12 @@ pub unsafe fn erase(sector: u32) {
 /// Writing flash method
 pub unsafe fn write(addr: *mut u32, val: u32) {
     assert!(!locked() && privilege::is_privileged());
+    #[cfg(test)]
+    {
+        let attempt = WRITE_COUNT.fetch_add(1, Ordering::SeqCst);
+        if attempt == FAIL_AFTER_WRITES.load(Ordering::SeqCst) {
+            panic!("simulated power loss during flash programming");
+        }
+    }
     *addr &= val;
 }

@@ -186,6 +186,41 @@ speculate! {
             assert!(fs.has_tag(b"test"));
         }
 
+        it "preserves a complete value across interruption of a replacement write" {
+            fs.write(b"test", b"old-value").unwrap();
+            flash_ll::set_write_failure_after(None);
+            fs.write(b"test", b"new-value").unwrap();
+            let replacement_write_count = flash_ll::write_attempt_count();
+            assert!(replacement_write_count > 0);
+            drop(fs);
+
+            for cut_after in 0..replacement_write_count {
+                for sector in &fs_sectors {
+                    sector.erase(&flash).unwrap();
+                }
+                fs = FileSystem::new(&flash, &fs_sectors, defragsector, appletsector).unwrap();
+                fs.write(b"test", b"old-value").unwrap();
+
+                flash_ll::set_write_failure_after(Some(cut_after));
+                let interrupted = ::std::panic::catch_unwind(::std::panic::AssertUnwindSafe(|| {
+                    fs.write(b"test", b"new-value")
+                }));
+                flash_ll::set_write_failure_after(None);
+                assert!(interrupted.is_err(), "cut point {} did not interrupt", cut_after);
+
+                drop(fs);
+                fs = FileSystem::new(&flash, &fs_sectors, defragsector, appletsector).unwrap();
+                let recovered = fs.read(b"test").unwrap();
+                assert!(
+                    &*recovered == b"old-value" || &*recovered == b"new-value",
+                    "cut point {} recovered a torn value: {:?}",
+                    cut_after,
+                    &*recovered
+                );
+                drop(fs);
+            }
+        }
+
         it "handles a simple read-write-erase-reinitialize" {
             assert_eq!(fs.read(b"test").unwrap_err(), Error::NoSuchTag);
             assert!(!fs.has_tag(b"test"));

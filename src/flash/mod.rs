@@ -254,11 +254,36 @@ where
     unsafe {
         flash_ll::unlock();
     }
+    let _flash_lock_guard = FlashLockGuard;
     let res = f();
-    unsafe {
-        flash_ll::lock();
-    }
     Ok(res)
+}
+
+/// Re-lock flash if an operation unwinds before `with_flash_unlocked` returns.
+struct FlashLockGuard;
+
+impl Drop for FlashLockGuard {
+    fn drop(&mut self) {
+        unsafe {
+            flash_ll::lock();
+        }
+    }
+}
+
+/// Release a sector range lock when a flash operation unwinds.
+struct SectorLockGuard<'a> {
+    sector: &'a Sector,
+    rw: bool,
+    start: usize,
+    length: usize,
+}
+
+impl Drop for SectorLockGuard<'_> {
+    fn drop(&mut self) {
+        unsafe {
+            self.sector.unlock(self.rw, self.start, self.length);
+        }
+    }
 }
 
 impl Sector {
@@ -341,15 +366,18 @@ impl Sector {
         } else {
             get!(with_flash_unlocked(flash, || {
                 get!(self.lock(true, start, length));
+                let _sector_lock_guard = SectorLockGuard {
+                    sector: self,
+                    rw: true,
+                    start,
+                    length,
+                };
                 let res = f(FlashBlockMut {
                     start: start,
                     length: length,
                     sector: self,
                 });
                 sync();
-                unsafe {
-                    self.unlock(true, start, length);
-                }
                 Ok(res)
             }))
         }
@@ -364,11 +392,16 @@ impl Sector {
     pub fn erase(&self, flash: &Flash) -> Result<(), IOError> {
         get!(with_flash_unlocked(flash, || {
             get!(self.lock(true, 0, self.length));
+            let _sector_lock_guard = SectorLockGuard {
+                sector: self,
+                rw: true,
+                start: 0,
+                length: self.length,
+            };
             unsafe {
                 flash_ll::clear_error();
                 flash_ll::erase(self.num);
                 sync();
-                self.unlock(true, 0, self.length);
                 test_for_error()
             }
         }))
