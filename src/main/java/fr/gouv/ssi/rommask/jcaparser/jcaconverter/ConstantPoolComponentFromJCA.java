@@ -183,7 +183,6 @@ public class ConstantPoolComponentFromJCA extends ConstantPoolComponent implemen
             String fieldFullName = jcaField.getName();
             int lastSlash = fieldFullName.lastIndexOf("/");
             String classname = fieldFullName.substring(0, lastSlash);
-            String fieldName = fieldFullName.substring(lastSlash + 1);
 
             for (JCAObject object : jca.getClaz().getClasses()) {
 
@@ -337,19 +336,41 @@ public class ConstantPoolComponentFromJCA extends ConstantPoolComponent implemen
             String methodFullName = methodSignature.getMethodSignature();
             int lastSlash = methodSignature.getMethodName().lastIndexOf("/");
             String classname = methodSignature.getMethodName().substring(0, lastSlash);
-            String method_name = methodFullName.replace(classname + "/", "");
 
             for (JCAObject object : jca.getClaz().getClasses()) {
                 if (classname.equals(object.getName())) {
+                    JCAClass jcaClass = (JCAClass) object;
                     InternalClassRef classRef = new InternalClassRef();
                     classRef.setInternalClassRef(internal_class_ref_value);
                     superMethodRef.setAssociatedClass(classRef);
 
-                    for (JCAClassMethod method : object.getMethods()) {
-                        if (method_name.equals(method.getMethodSignature().getFullName())) {
-                            superMethodRef.setToken((byte) method.getMethodToken());
+                    boolean methodTokenFound = false;
+                    for (int token = jcaClass.getPublicMethodsTableBase();
+                         token < jcaClass.getPublicMethodsTable().size(); token++) {
+                        JCACPMethodSignature method =
+                            jcaClass.getPublicMethodsTable().get(token);
+                        if (methodFullName.equals(method.getMethodSignature())) {
+                            superMethodRef.setToken((byte) token);
+                            methodTokenFound = true;
                             break;
                         }
+                    }
+                    if (!methodTokenFound) {
+                        for (int token = jcaClass.getPackageMethodsTableBase();
+                             token < jcaClass.getPackageMethodsTable().size(); token++) {
+                            JCACPMethodSignature method =
+                                jcaClass.getPackageMethodsTable().get(token);
+                            if (methodFullName.equals(method.getMethodSignature())) {
+                                superMethodRef.setToken((byte) (token | 0x80));
+                                methodTokenFound = true;
+                                break;
+                            }
+                        }
+                    }
+                    if (!methodTokenFound) {
+                        throw new IllegalArgumentException(
+                            "Unable to resolve internal super method token: " +
+                            methodFullName);
                     }
                     break;
                 }
