@@ -193,7 +193,7 @@ public class ConstantPoolComponentFromJCA extends ConstantPoolComponent implemen
                     instanceField.setAssociatedClass(classRef);
 
                     for (JCAClassField classField : object.getFields()) {
-                        if (fieldName.equals(classField.getName())) {
+                        if (fieldFullName.equals(classField.getName())) {
                             instanceField.setToken((byte) classField.getFieldToken());
                             break;
                         }
