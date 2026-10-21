@@ -1033,3 +1033,16 @@ pub unsafe extern "C" fn path_applet_field(
 ) {
     filename::applet_field(applet, pkg, claz, field, &mut *tagret, &mut *lenret);
 }
+
+/// Writes the 16-bit class-index form of an applet field path.
+#[no_mangle]
+pub unsafe extern "C" fn path_applet_field16(
+    applet: u8,
+    pkg: u8,
+    claz: u16,
+    field: u8,
+    tagret: *mut [u8; 32],
+    lenret: *mut u8,
+) {
+    filename::applet_field16(applet, pkg, claz, field, &mut *tagret, &mut *lenret);
+}

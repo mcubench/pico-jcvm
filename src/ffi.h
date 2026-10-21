@@ -78,6 +78,9 @@ void path_static(uint8_t pkg, uint8_t static_id, uint8_t (*tagret)[128],
                  uint8_t *lenret);
 void path_applet_field(uint8_t applet, uint8_t pkg, uint8_t claz, uint8_t field,
                        uint8_t (*tagret)[128], uint8_t *lenret);
+void path_applet_field16(uint8_t applet, uint8_t pkg, uint16_t claz,
+                         uint8_t field, uint8_t (*tagret)[128],
+                         uint8_t *lenret);
 
 void run_emulator();
 

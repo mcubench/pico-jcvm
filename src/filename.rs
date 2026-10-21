@@ -58,7 +58,14 @@ pub fn can_write(context: ContextID, tag: &[u8]) -> bool {
             ) && tag.len() == 2
         }
         x if x == FileType::Static as u8 => tag.len() == 3,
-        x if x == FileType::AppletField as u8 => tag[1] == context.id() as u8 && tag.len() == 5,
+        x if x == FileType::AppletField as u8 => {
+            let legacy_class_tag = tag.len() >= 5 && (tag.len() - 5) % 2 == 0;
+            let wide_class_tag = tag.len() >= 6 && (tag.len() - 6) % 2 == 0;
+            (legacy_class_tag || wide_class_tag)
+                && tag.len() <= 31
+                && (tag[1] == context.id() as u8
+                    || context.id() == ContextNumber::Installer as usize)
+        }
         _ => false,
     }
 }
@@ -99,4 +106,21 @@ pub fn applet_field(
     tagret[3] = claz;
     tagret[4] = field;
     *lenret = 5;
+}
+
+pub fn applet_field16(
+    applet: u8,
+    pkg: u8,
+    claz: u16,
+    field: u8,
+    tagret: &mut [u8; 32],
+    lenret: &mut u8,
+) {
+    tagret[0] = FileType::AppletField as u8;
+    tagret[1] = applet;
+    tagret[2] = pkg;
+    tagret[3] = (claz >> 8) as u8;
+    tagret[4] = claz as u8;
+    tagret[5] = field;
+    *lenret = 6;
 }
