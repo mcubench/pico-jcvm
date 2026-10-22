@@ -40,6 +40,25 @@ static mut FLASH: *const Flash = null();
 static mut FS_SECTORS: *mut Vec<&'static Sector> = null_mut();
 static mut FS: *mut FileSystem = null_mut();
 
+#[cfg(feature = "host")]
+struct TrustedVmFilesystemHeap(context::ContextID);
+
+#[cfg(feature = "host")]
+impl TrustedVmFilesystemHeap {
+    fn enter() -> Self {
+        let previous = CURRENT_CONTEXT.ctxid();
+        context::switch_to_heap(context::ContextID::zero());
+        TrustedVmFilesystemHeap(previous)
+    }
+}
+
+#[cfg(feature = "host")]
+impl Drop for TrustedVmFilesystemHeap {
+    fn drop(&mut self) {
+        context::switch_to_heap(self.0);
+    }
+}
+
 /// An error occurred while initializing the filesystem
 #[derive(Debug)]
 pub enum FsInitError {
@@ -152,6 +171,40 @@ pub fn syscall_exists(ptr: usize, len: usize, _: usize) -> Option<usize> {
     }
 }
 
+/// Checks a native trusted-VM tag without treating its pointer as applet RAM.
+#[cfg(feature = "host")]
+pub fn exists_from_emulator(tag: &[u8]) -> bool {
+    unsafe {
+        assert!(filename::can_read(CURRENT_CONTEXT.ctxid(), tag));
+        let _heap = TrustedVmFilesystemHeap::enter();
+        (*FS).has_tag(tag)
+    }
+}
+
+/// Reads a native trusted-VM tag directly from the host filesystem.
+#[cfg(feature = "host")]
+pub fn read_inplace_from_emulator(tag: &[u8]) -> Result<&'static [u8], fs::Error> {
+    unsafe {
+        assert!(filename::can_read(CURRENT_CONTEXT.ctxid(), tag));
+        let _heap = TrustedVmFilesystemHeap::enter();
+        let block = (*FS).read(tag)?;
+        let data = block.as_ptr();
+        let length = block.len();
+        drop(block);
+        Ok(slice::from_raw_parts(data, length))
+    }
+}
+
+/// Returns the size of a native trusted-VM tag without a guest-memory syscall.
+#[cfg(feature = "host")]
+pub fn length_from_emulator(tag: &[u8]) -> Result<usize, fs::Error> {
+    unsafe {
+        assert!(filename::can_read(CURRENT_CONTEXT.ctxid(), tag));
+        let _heap = TrustedVmFilesystemHeap::enter();
+        Ok((*FS).read(tag)?.len())
+    }
+}
+
 /// Reads the `buffer.len()` first bytes (at most) of the file tagged `tag` into `buffer`
 pub fn read(tag: &[u8], buffer: &mut [u8]) -> Result<(), fs::Error> {
     unsafe {
@@ -178,6 +231,45 @@ pub fn syscall_read(tagaddr: usize, bufptr: usize, buflen: usize) -> Option<usiz
         let res = syscall_read_impl(
             &mut *FS,
             retrieve_tag(tagaddr),
+            slice::from_raw_parts_mut(bufptr as *mut u8, buflen),
+        );
+        Some(match res {
+            Ok(()) => 0,
+            Err(e) => fs_error_to_usize(e),
+        })
+    }
+}
+
+#[cfg(feature = "host")]
+pub fn read_into_emulator(tag: &[u8], buffer: &mut [u8]) -> Result<(), fs::Error> {
+    unsafe {
+        let t = pass_tag(tag);
+        let res = syscall(
+            Syscall::FsReadEmulator,
+            t.as_ptr() as usize,
+            buffer.as_mut_ptr() as usize,
+            buffer.len(),
+        );
+        if res == 0 {
+            Ok(())
+        } else {
+            Err(usize_to_fs_error(res))
+        }
+    }
+}
+
+#[cfg(feature = "host")]
+pub fn syscall_read_from_emulator(
+    tagaddr: usize,
+    bufptr: usize,
+    buflen: usize,
+) -> Option<usize> {
+    unsafe {
+        let tag = retrieve_tag(tagaddr);
+        assert!(filename::can_read(CURRENT_CONTEXT.ctxid(), tag));
+        let res = syscall_read_impl(
+            &mut *FS,
+            tag,
             slice::from_raw_parts_mut(bufptr as *mut u8, buflen),
         );
         Some(match res {
@@ -454,9 +546,44 @@ pub fn write(tag: &[u8], data: &[u8]) -> Result<(), fs::Error> {
     }
 }
 
+#[cfg(feature = "host")]
+pub fn write_from_emulator(tag: &[u8], data: &[u8]) -> Result<(), fs::Error> {
+    unsafe {
+        let t = pass_tag(tag);
+        let res = syscall(
+            Syscall::FsWriteEmulator,
+            t.as_ptr() as usize,
+            data.as_ptr() as usize,
+            data.len(),
+        );
+        if res == 0 {
+            Ok(())
+        } else {
+            Err(usize_to_fs_error(res))
+        }
+    }
+}
+
 pub fn syscall_write(tagaddr: usize, bufptr: usize, buflen: usize) -> Option<usize> {
     unsafe {
         assert!(context::is_readable_from_current_context(bufptr, buflen));
+        let tag = retrieve_tag(tagaddr);
+        assert!(filename::can_write(CURRENT_CONTEXT.ctxid(), tag) && !filename::is_applet(tag));
+        let res = (*FS).write(tag, slice::from_raw_parts(bufptr as *const u8, buflen));
+        Some(match res {
+            Ok(()) => 0,
+            Err(e) => fs_error_to_usize(e),
+        })
+    }
+}
+
+#[cfg(feature = "host")]
+pub fn syscall_write_from_emulator(
+    tagaddr: usize,
+    bufptr: usize,
+    buflen: usize,
+) -> Option<usize> {
+    unsafe {
         let tag = retrieve_tag(tagaddr);
         assert!(filename::can_write(CURRENT_CONTEXT.ctxid(), tag) && !filename::is_applet(tag));
         let res = (*FS).write(tag, slice::from_raw_parts(bufptr as *const u8, buflen));

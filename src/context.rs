@@ -458,6 +458,8 @@ pub fn pop() {
         "process::pop can only be called from an exception handler!"
     );
     let next_context;
+    #[cfg(feature = "host")]
+    let root_return;
     {
         let mut stack = CONTEXT_STACK.lock();
         let mut ctxts = CONTEXTS.lock();
@@ -472,7 +474,20 @@ pub fn pop() {
             .expect("Calling process::pop before the first context::push!")
             .pop()
             .expect("Cannot pop from empty context stack! (did init just return?)");
+        #[cfg(feature = "host")]
+        {
+            root_return = next_context.0.id() == 0 && next_context.1.context.is_none();
+        }
+        ctxts.as_mut().expect("Contexts should be initialized")[next_context.0.id()]
+            .top_of_stack = next_context.1;
         CURRENT_CONTEXT.set(next_context.0);
+    }
+    #[cfg(feature = "host")]
+    if root_return {
+        // Context 0 is the host emulator's root entrypoint. When that entrypoint
+        // returns, there is no guest stack to resume; end the child process as
+        // the host-side return to `run_emulator()`.
+        unsafe { libc::exit(0) }
     }
     switch_userland(next_context.0);
 }

@@ -44,11 +44,9 @@ pub fn can_read(context: ContextID, tag: &[u8]) -> bool {
 pub fn can_write(context: ContextID, tag: &[u8]) -> bool {
     match tag[0] {
         x if x == FileType::PkgList as u8 => {
-            (
-                /* context.id() == ContextNumber::RuntimeEnvironment as usize // TODO: remove after tests
-                || */
-                context.id() == ContextNumber::Installer as usize
-            ) && tag.len() == 1
+            (context.id() == ContextNumber::RuntimeEnvironment as usize
+                || context.id() == ContextNumber::Installer as usize)
+                && tag.len() == 1
         }
         x if x == FileType::Cap as u8 => {
             (
@@ -57,10 +55,19 @@ pub fn can_write(context: ContextID, tag: &[u8]) -> bool {
                 context.id() == ContextNumber::Installer as usize
             ) && tag.len() == 2
         }
-        x if x == FileType::Static as u8 => tag.len() == 3,
+        x if x == FileType::Static as u8 => {
+            // Static records can use either the legacy one-byte field ID
+            // (3-byte root) or a two-byte field ID (4-byte root). Array
+            // element tags append a two-byte index to either root form.
+            tag.len() >= 3
+                && tag.len() <= 31
+                && ((tag.len() - 3) % 2 == 0 || (tag.len() - 4) % 2 == 0)
+        }
         x if x == FileType::AppletField as u8 => {
-            let legacy_class_tag = tag.len() >= 5 && (tag.len() - 5) % 2 == 0;
-            let wide_class_tag = tag.len() >= 6 && (tag.len() - 6) % 2 == 0;
+            let legacy_class_tag = tag.len() >= 5
+                && (tag.len() - 5) % 2 == 0;
+            let wide_class_tag = tag.len() >= 6
+                && (tag.len() - 6) % 2 == 0;
             (legacy_class_tag || wide_class_tag)
                 && tag.len() <= 31
                 && (tag[1] == context.id() as u8
@@ -90,6 +97,14 @@ pub fn static_field(pkg: u8, static_id: u8, tagret: &mut [u8; 32], lenret: &mut 
     tagret[1] = pkg;
     tagret[2] = static_id;
     *lenret = 3;
+}
+
+pub fn static_field16(pkg: u8, static_id: u16, tagret: &mut [u8; 32], lenret: &mut u8) {
+    tagret[0] = FileType::Static as u8;
+    tagret[1] = pkg;
+    tagret[2] = (static_id >> 8) as u8;
+    tagret[3] = static_id as u8;
+    *lenret = 4;
 }
 
 pub fn applet_field(

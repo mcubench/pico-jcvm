@@ -100,6 +100,10 @@ pub enum Syscall {
     FsWrite2b = 16,
     /// Writes four bytes to a file at some offset
     FsWrite4b = 17,
+    /// Host emulator trusted bridge reads into a native buffer
+    FsReadEmulator = 18,
+    /// Host emulator trusted bridge writes from a native buffer
+    FsWriteEmulator = 19,
 }
 
 impl Syscall {
@@ -124,6 +128,8 @@ impl Syscall {
             15 => Some(Syscall::FsWrite1b),
             16 => Some(Syscall::FsWrite2b),
             17 => Some(Syscall::FsWrite4b),
+            18 => Some(Syscall::FsReadEmulator),
+            19 => Some(Syscall::FsWriteEmulator),
             _ => None,
         }
     }
@@ -150,6 +156,8 @@ impl Into<SyscallFn> for Syscall {
             Syscall::FsWrite1b => fs::syscall_write_1b_at,
             Syscall::FsWrite2b => fs::syscall_write_2b_at,
             Syscall::FsWrite4b => fs::syscall_write_4b_at,
+            Syscall::FsReadEmulator => fs::syscall_read_from_emulator,
+            Syscall::FsWriteEmulator => fs::syscall_write_from_emulator,
         }
     }
 }
@@ -166,6 +174,38 @@ pub unsafe fn syscall(num: Syscall, arg1: usize, arg2: usize, arg3: usize) -> us
 /// It also clears all registers before triggering the syscall, for security reasons
 pub unsafe fn syscall_saveall(num: Syscall, arg1: usize, arg2: usize, arg3: usize) -> usize {
     syscall_ll::syscall_saveall(num as usize, arg1, arg2, arg3)
+}
+
+/// Reads into a native buffer used by the host emulator's trusted VM bridge.
+#[cfg(feature = "host")]
+pub unsafe fn fs_read_into_emulator(tag: &[u8], buffer: &mut [u8]) -> Result<(), ::fs::Error> {
+    fs::read_into_emulator(tag, buffer)
+}
+
+/// Writes from a native buffer used by the host emulator's trusted VM bridge.
+#[cfg(feature = "host")]
+pub unsafe fn fs_write_from_emulator(tag: &[u8], data: &[u8]) -> Result<(), ::fs::Error> {
+    fs::write_from_emulator(tag, data)
+}
+
+/// Checks a native trusted-VM tag directly in the host filesystem.
+#[cfg(feature = "host")]
+pub unsafe fn fs_exists_from_emulator(tag: &[u8]) -> bool {
+    fs::exists_from_emulator(tag)
+}
+
+/// Reads a native trusted-VM tag directly from the host filesystem.
+#[cfg(feature = "host")]
+pub unsafe fn fs_read_inplace_from_emulator(
+    tag: &[u8],
+) -> Result<&'static [u8], ::fs::Error> {
+    fs::read_inplace_from_emulator(tag)
+}
+
+/// Returns the size of a native trusted-VM tag without a guest-memory syscall.
+#[cfg(feature = "host")]
+pub unsafe fn fs_length_from_emulator(tag: &[u8]) -> Result<usize, ::fs::Error> {
+    fs::length_from_emulator(tag)
 }
 
 /// Function called privileged when a syscall is performed

@@ -410,6 +410,18 @@ pub unsafe extern "C" fn flash_pointer() -> *mut u8 {
     &mut ::arch::FLASH.get_mut()[0]
 }
 
+/// Get the beginning of the memory range reserved for Java Card program data.
+#[no_mangle]
+pub unsafe extern "C" fn choupi_program_begin() -> *mut u8 {
+    ::program_begin() as *mut u8
+}
+
+/// Get the size of the memory range reserved for Java Card program data.
+#[no_mangle]
+pub unsafe extern "C" fn choupi_program_size() -> u32 {
+    ::program_size() as u32
+}
+
 /// Writes a byte to the flash.
 ///
 /// Writes byte `val` to sector `sector` at index `idx`. The [`flash_error`]
@@ -606,6 +618,12 @@ fn fs_error_to_errno(e: fs::Error) -> u8 {
 /// [`fs_init`]: fn.fs_init.html
 #[no_mangle]
 pub unsafe extern "C" fn fs_write(tag: *const u8, taglen: u8, data: *const u8, datalen: u32) -> u8 {
+    #[cfg(feature = "host")]
+    let res = syscall::fs_write_from_emulator(
+        slice::from_raw_parts(tag, taglen as usize),
+        slice::from_raw_parts(data, datalen as usize),
+    );
+    #[cfg(not(feature = "host"))]
     let res = syscall::fs_write(
         slice::from_raw_parts(tag, taglen as usize),
         slice::from_raw_parts(data, datalen as usize),
@@ -680,7 +698,12 @@ pub unsafe extern "C" fn fs_erase_applet(tag: *const u8, taglen: u8) {
 /// [`fs_init`]: fn.fs_init.html
 #[no_mangle]
 pub unsafe extern "C" fn fs_exists(tag: *const u8, taglen: u8) -> u8 {
-    if syscall::fs_exists(slice::from_raw_parts(tag, taglen as usize)) {
+    let tag = slice::from_raw_parts(tag, taglen as usize);
+    #[cfg(feature = "host")]
+    let exists = syscall::fs_exists_from_emulator(tag);
+    #[cfg(not(feature = "host"))]
+    let exists = syscall::fs_exists(tag);
+    if exists {
         1
     } else {
         0
@@ -716,7 +739,12 @@ pub unsafe extern "C" fn fs_read_inplace(
     dataret: *mut *const u8,
     datalenret: *mut u32,
 ) -> u8 {
-    match syscall::fs_read_inplace(slice::from_raw_parts(tag, taglen as usize)) {
+    let tag = slice::from_raw_parts(tag, taglen as usize);
+    #[cfg(feature = "host")]
+    let read = syscall::fs_read_inplace_from_emulator(tag);
+    #[cfg(not(feature = "host"))]
+    let read = syscall::fs_read_inplace(tag);
+    match read {
         Ok(block) => {
             *dataret = block.as_ptr();
             *datalenret = block.len() as u32;
@@ -730,6 +758,17 @@ pub unsafe extern "C" fn fs_read_inplace(
 /// `taglen`). Returns non-zero if an error occurs.
 #[no_mangle]
 pub unsafe extern "C" fn fs_read(tag: *const u8, taglen: u8, dataret: *mut u8, datalen: u32) -> u8 {
+    #[cfg(feature = "host")]
+    let res = syscall::fs_read_into_emulator(
+        slice::from_raw_parts(tag, taglen as usize),
+        slice::from_raw_parts_mut(dataret, datalen as usize),
+    );
+    #[cfg(feature = "host")]
+    return match res {
+        Ok(()) => 0,
+        Err(e) => fs_error_to_errno(e),
+    };
+    #[cfg(not(feature = "host"))]
     match syscall::fs_read(
         slice::from_raw_parts(tag, taglen as usize),
         slice::from_raw_parts_mut(dataret, datalen as usize),
@@ -845,7 +884,12 @@ pub unsafe extern "C" fn fs_write_4b_at(tag: *const u8, taglen: u8, offset: u32,
 /// returning non-zero if an error occurred.
 #[no_mangle]
 pub unsafe extern "C" fn fs_length(tag: *const u8, taglen: u8, res: *mut u32) -> u8 {
-    match syscall::fs_length(slice::from_raw_parts(tag, taglen as usize)) {
+    let tag = slice::from_raw_parts(tag, taglen as usize);
+    #[cfg(feature = "host")]
+    let length = syscall::fs_length_from_emulator(tag);
+    #[cfg(not(feature = "host"))]
+    let length = syscall::fs_length(tag);
+    match length {
         Ok(v) => {
             *res = v as u32;
             0
@@ -1018,6 +1062,17 @@ pub unsafe extern "C" fn path_static(
     lenret: *mut u8,
 ) {
     filename::static_field(pkg, static_id, &mut *tagret, &mut *lenret);
+}
+
+/// Writes the persistent tag for a 16-bit static field offset.
+#[no_mangle]
+pub unsafe extern "C" fn path_static16(
+    pkg: u8,
+    static_id: u16,
+    tagret: *mut [u8; 32],
+    lenret: *mut u8,
+) {
+    filename::static_field16(pkg, static_id, &mut *tagret, &mut *lenret);
 }
 
 /// Writes to (`tagret`, `lenret`) the path to the `field`-th field of applet `applet` in package

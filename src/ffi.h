@@ -37,6 +37,8 @@ uint32_t remote_call(uint32_t ctx_id, uint32_t arg1, uint32_t arg2);
 extern uint32_t flash_error;
 
 uint8_t *flash_pointer();
+uint8_t *choupi_program_begin();
+uint32_t choupi_program_size();
 void flash_write(uint8_t sector, uint32_t index, uint8_t value);
 uint8_t flash_read(uint8_t sector, uint32_t index);
 void flash_erase(uint8_t sector);
@@ -76,6 +78,8 @@ void path_package_list(uint8_t (*tagret)[128], uint8_t *lenret);
 void path_cap(uint8_t pkg, uint8_t (*tagret)[128], uint8_t *lenret);
 void path_static(uint8_t pkg, uint8_t static_id, uint8_t (*tagret)[128],
                  uint8_t *lenret);
+void path_static16(uint8_t pkg, uint16_t static_id, uint8_t (*tagret)[128],
+                   uint8_t *lenret);
 void path_applet_field(uint8_t applet, uint8_t pkg, uint8_t claz, uint8_t field,
                        uint8_t (*tagret)[128], uint8_t *lenret);
 void path_applet_field16(uint8_t applet, uint8_t pkg, uint16_t claz,
