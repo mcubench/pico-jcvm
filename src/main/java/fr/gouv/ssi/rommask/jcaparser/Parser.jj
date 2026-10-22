@@ -1008,7 +1008,7 @@ JCACPMethodSignature MethodSignature(JCAObject o):
                     this.getType(parameters.image.substring(index, parameters.image.length()), false);
 
                 if(jcaType.isArray()) {
-                    index++;
+                    index += jcaType.toString().length();
                 } else if((jcaType.getName() != null) && (jcaType.getName().length() != 0)) {
                     index += jcaType.getName().length()
                              + 1 /* L */ + 1 /* ; */;

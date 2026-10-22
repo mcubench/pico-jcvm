@@ -177,6 +177,13 @@ public class MethodComponentFromJCA extends MethodComponent implements Component
             nargs += 1;
         }
 
+        if (method.getMethodSignature().isNative()) {
+            // Native trampolines push every argument and then the native
+            // method index before executing IMPDEP1.
+            max_stack = (byte) (nargs + 1);
+            max_locals = nargs;
+        }
+
         if (((max_locals > 0x0F) || (max_stack > 0x0F) || (nargs > 0x0F))) {
             header = new ExtendedMethodHeaderInfo();
             ((ExtendedMethodHeaderInfo) header).setPadding((byte) 0);
@@ -205,12 +212,57 @@ public class MethodComponentFromJCA extends MethodComponent implements Component
             JCANativeMethod nativeMethod = new JCANativeMethod(jca.getName(), method.getMethodSignature());
             nativeMethods.add(nativeMethod);
 
+            int local = 0;
+            if (!method.isStatic()) {
+                bytecodes.add(Bytecode.ALOAD_0.getValue());
+                local++;
+            }
+            for (JCAType parameter : method.getMethodSignature().getParameters()) {
+                Type type = parameter.getType();
+                Bytecode load;
+                if (parameter.isArray() || type == Type.REFERENCE) {
+                    load = Bytecode.ALOAD;
+                } else if (type == Type.INT) {
+                    load = Bytecode.ILOAD;
+                } else {
+                    load = Bytecode.SLOAD;
+                }
+                if (local < 4) {
+                    if (load == Bytecode.ALOAD) {
+                        load = new Bytecode[] {Bytecode.ALOAD_0, Bytecode.ALOAD_1,
+                                               Bytecode.ALOAD_2, Bytecode.ALOAD_3}[local];
+                    } else if (load == Bytecode.ILOAD) {
+                        load = new Bytecode[] {Bytecode.ILOAD_0, Bytecode.ILOAD_1,
+                                               Bytecode.ILOAD_2, Bytecode.ILOAD_3}[local];
+                    } else {
+                        load = new Bytecode[] {Bytecode.SLOAD_0, Bytecode.SLOAD_1,
+                                               Bytecode.SLOAD_2, Bytecode.SLOAD_3}[local];
+                    }
+                    bytecodes.add(load.getValue());
+                } else {
+                    bytecodes.add(load.getValue());
+                    bytecodes.add((byte) local);
+                }
+                local += (type == Type.INT) ? 2 : 1;
+            }
+
             short native_method_number = (short) (nativeMethods.size() - 1);
             // SSPUSH <NATIVE METHOD NUMBER>
             bytecodes.add(Bytecode.SSPUSH.getValue());
             bytecodes.add((byte) (native_method_number >> 8));
             bytecodes.add((byte) (native_method_number & 0x00FF));
             bytecodes.add(Bytecode.IMPDEP1.getValue());
+            Type returnType = method.getMethodSignature().getReturnType().getType();
+            if (returnType == Type.VOID) {
+                bytecodes.add(Bytecode.RETURN.getValue());
+            } else if (returnType == Type.INT) {
+                bytecodes.add(Bytecode.IRETURN.getValue());
+            } else if (returnType == Type.REFERENCE ||
+                       method.getMethodSignature().getReturnType().isArray()) {
+                bytecodes.add(Bytecode.ARETURN.getValue());
+            } else {
+                bytecodes.add(Bytecode.SRETURN.getValue());
+            }
         } else {
             short offset = 0;
             for (int index = 0; index < method.getMethodBytecodes().getInstructions().size(); index++) {
