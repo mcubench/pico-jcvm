@@ -300,7 +300,8 @@ public class Main {
             }
             */
             JCNativeFunctions jcNative = new JCNativeFunctions(nativeMethods,
-                    Main.startingPackageIndex, Main.startingClassIndex, Main.startingMethodIndex);
+                    Main.startingPackageIndex, Main.startingClassIndex,
+                    Main.startingMethodIndex, Main.parsedFiles);
 
             try {
                 FileOutputStream fout = new FileOutputStream(headerOut);

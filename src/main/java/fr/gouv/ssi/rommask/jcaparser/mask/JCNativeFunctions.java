@@ -30,9 +30,16 @@ import fr.gouv.ssi.rommask.jcaparser.JCAClassMethodSignature;
 import fr.gouv.ssi.rommask.jcaparser.JCAType;
 import fr.gouv.ssi.rommask.jcaparser.Type;
 import fr.gouv.ssi.rommask.jcaparser.jcaconverter.JCANativeMethod;
+import fr.gouv.ssi.rommask.jcaparser.JCAClass;
+import fr.gouv.ssi.rommask.jcaparser.JCAClassField;
+import fr.gouv.ssi.rommask.jcaparser.JCAFile;
+import fr.gouv.ssi.rommask.jcaparser.JCAInterface;
+import fr.gouv.ssi.rommask.jcaparser.JCAObject;
 
 import java.io.PrintWriter;
 import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
 
 /**
  * Class to write native function header. This file must be link to the JCVM to have callback to the native area.
@@ -61,6 +68,9 @@ public class JCNativeFunctions {
      */
     private ArrayList<JCANativeMethod> nativeMethods;
 
+    /** Parsed ROM packages in the exact order embedded in the mask. */
+    private List<JCAFile> romPackages;
+
     /**
      * Class constructor
      *
@@ -68,11 +78,14 @@ public class JCNativeFunctions {
      * @param startingPackageIndex Package index where the starting method is located
      * @param startingClassIndex   Class index where the starting method is located
      * @param startingMethodIndex  Starting method index
+     * @param romPackages          Parsed ROM packages in mask order
      */
     public JCNativeFunctions(ArrayList<JCANativeMethod> nativeMethods,
                              short startingPackageIndex, short startingClassIndex,
-                             short startingMethodIndex) {
+                             short startingMethodIndex,
+                             List<JCAFile> romPackages) {
         this.nativeMethods = nativeMethods;
+        this.romPackages = romPackages;
 
         this.startingPackageIndex = startingPackageIndex;
         this.startingClassIndex = startingClassIndex;
@@ -109,6 +122,8 @@ public class JCNativeFunctions {
         out.write("#define STARTING_JAVACARD_CLASS   0x" + String.format("%02X", this.startingClassIndex) + "\n");
         // XXX: +1 because of class constructor
         out.write("#define STARTING_JAVACARD_METHOD  0x" + String.format("%02X", this.startingMethodIndex + 1) + "\n\n");
+
+        writeRomClassMetadata(out);
 
         // Writing namespace
         out.write("namespace jcvm {\n");
@@ -406,5 +421,46 @@ public class JCNativeFunctions {
         out.write("} /* jcvm */\n");
 
         out.write("\n#endif /* JC_JNI */\n");
+    }
+
+    /** Emit stable package, class, and instance-field indexes for native APIs. */
+    private void writeRomClassMetadata(PrintWriter out) {
+        out.write("/* ROM class metadata for native C++ Java Card API implementations */\n");
+        for (int packageIndex = 0; packageIndex < romPackages.size(); packageIndex++) {
+            JCAFile packageFile = romPackages.get(packageIndex);
+            String packageName = macroName(packageFile.getName());
+            out.write("#define ROM_PACKAGE_INDEX_" + packageName + " 0x" +
+                    String.format("%02X", packageIndex) + "\n");
+
+            int classIndex = 0;
+            for (JCAObject object : packageFile.getClaz().getClasses()) {
+                if (object instanceof JCAInterface) {
+                    continue;
+                }
+                if (!(object instanceof JCAClass)) {
+                    continue;
+                }
+
+                JCAClass classInfo = (JCAClass) object;
+                String classMacro = packageName + "_" + macroName(classInfo.getName());
+                out.write("#define ROM_CLASS_INDEX_" + classMacro + " 0x" +
+                        String.format("%02X", classIndex) + "\n");
+                for (JCAClassField field : classInfo.getFields()) {
+                    if (field.isStatic()) {
+                        continue;
+                    }
+                    out.write("#define ROM_FIELD_INDEX_" + classMacro + "_" +
+                            macroName(field.getName()) + " 0x" +
+                            String.format("%02X", field.getFieldToken()) + "\n");
+                }
+                classIndex++;
+            }
+        }
+        out.write("\n");
+    }
+
+    private static String macroName(String value) {
+        return value.replace('/', '_').replace('.', '_').replace('$', '_')
+                .replaceAll("[^A-Za-z0-9_]", "_").toUpperCase(Locale.ROOT);
     }
 }
