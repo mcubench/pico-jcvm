@@ -209,7 +209,8 @@ public class MethodComponentFromJCA extends MethodComponent implements Component
         ArrayList<Byte> bytecodes = new ArrayList<>();
 
         if (method.getMethodSignature().isNative()) { // native method
-            JCANativeMethod nativeMethod = new JCANativeMethod(jca.getName(), method.getMethodSignature());
+            JCANativeMethod nativeMethod = new JCANativeMethod(
+                    jca.getName(), method.getMethodSignature(), method.isStatic());
             nativeMethods.add(nativeMethod);
 
             int local = 0;

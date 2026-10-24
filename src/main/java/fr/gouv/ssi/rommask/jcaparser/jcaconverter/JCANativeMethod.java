@@ -41,6 +41,9 @@ public class JCANativeMethod {
      */
     private String packageName;
 
+    /** Whether the native method is static (instance natives have a receiver). */
+    private boolean isStatic;
+
     /**
      * Native method signature
      */
@@ -52,9 +55,11 @@ public class JCANativeMethod {
      * @param packageName
      * @param signature   method signature
      */
-    public JCANativeMethod(String packageName, JCAClassMethodSignature signature) {
+    public JCANativeMethod(String packageName, JCAClassMethodSignature signature,
+                           boolean isStatic) {
         this.packageName = packageName;
         this.signature = signature;
+        this.isStatic = isStatic;
     }
 
     /**
@@ -73,6 +78,10 @@ public class JCANativeMethod {
      */
     public String getPackageName() {
         return packageName;
+    }
+
+    public boolean isStatic() {
+        return isStatic;
     }
 
     @Override

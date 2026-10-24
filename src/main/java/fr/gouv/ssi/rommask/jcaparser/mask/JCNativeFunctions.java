@@ -154,6 +154,12 @@ public class JCNativeFunctions {
             // Printing the params type
             out.write("(");
             ArrayList<JCAType> params = signature.getParameters();
+            if (!method.isStatic()) {
+                out.write("jref_t");
+                if (!params.isEmpty()) {
+                    out.write(", ");
+                }
+            }
             for (int pindex = 0; pindex < params.size(); pindex++) {
                 JCAType param = params.get(pindex);
 
@@ -334,6 +340,10 @@ public class JCNativeFunctions {
                 }
             }
 
+            if (!method.isStatic()) {
+                out.write("      jref_t native_receiver = stack.pop_Reference();\n");
+            }
+
             out.write("\n");
 
             JCAType returnType = method.getSignature().getReturnType();
@@ -341,6 +351,13 @@ public class JCNativeFunctions {
                 out.write("      auto ret = " + name + "(");
             } else {
                 out.write("      " + name + "(");
+            }
+
+            if (!method.isStatic()) {
+                out.write("native_receiver");
+                if (!params.isEmpty()) {
+                    out.write(", ");
+                }
             }
 
             for (int pindex = 0; pindex < params.size(); pindex++) {
