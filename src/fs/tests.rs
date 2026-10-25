@@ -236,6 +236,21 @@ speculate! {
             assert!(!fs.has_tag(b"test"));
         }
 
+        it "erases a namespace prefix including descendants and tolerates absence" {
+            let parent = [0x02, 56, 0x10];
+            let child = [0x02, 56, 0x10, 0x00, 0x01];
+            let unrelated = [0x02, 57, 0x10];
+            fs.write(&parent, b"parent").unwrap();
+            fs.write(&child, b"child").unwrap();
+            fs.write(&unrelated, b"unrelated").unwrap();
+
+            fs.erase_prefix(&parent).unwrap();
+            assert!(!fs.has_tag(&parent));
+            assert!(!fs.has_tag(&child));
+            assert!(fs.has_tag(&unrelated));
+            assert_eq!(fs.erase_prefix(&parent), Ok(()));
+        }
+
         #[ignore]
         it "allows spamming reads and writes" {
             ::debug::DISABLE_DEBUG.store(true, ::std::sync::atomic::Ordering::SeqCst);

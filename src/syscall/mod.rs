@@ -32,6 +32,8 @@ mod remotecall;
 mod test;
 mod usart;
 pub use self::fs::erase as fs_erase;
+#[cfg(feature = "host")]
+pub use self::fs::erase_prefix_from_emulator as fs_erase_prefix_from_emulator;
 pub use self::fs::erase_applet as fs_erase_applet;
 pub use self::fs::exists as fs_exists;
 pub use self::fs::length as fs_length;
@@ -104,6 +106,8 @@ pub enum Syscall {
     FsReadEmulator = 18,
     /// Host emulator trusted bridge writes from a native buffer
     FsWriteEmulator = 19,
+    /// Erases a prefix in the host emulator's trusted VM filesystem bridge
+    FsErasePrefix = 20,
 }
 
 impl Syscall {
@@ -130,6 +134,7 @@ impl Syscall {
             17 => Some(Syscall::FsWrite4b),
             18 => Some(Syscall::FsReadEmulator),
             19 => Some(Syscall::FsWriteEmulator),
+            20 => Some(Syscall::FsErasePrefix),
             _ => None,
         }
     }
@@ -158,6 +163,7 @@ impl Into<SyscallFn> for Syscall {
             Syscall::FsWrite4b => fs::syscall_write_4b_at,
             Syscall::FsReadEmulator => fs::syscall_read_from_emulator,
             Syscall::FsWriteEmulator => fs::syscall_write_from_emulator,
+            Syscall::FsErasePrefix => fs::syscall_erase_prefix,
         }
     }
 }

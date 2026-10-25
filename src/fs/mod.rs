@@ -990,6 +990,28 @@ impl<'a> FileSystem<'a> {
         let f = self.files.take(tag).ok_or(Error::NoSuchTag)?;
         self.erase_file(f)
     }
+
+    /// Removes every file whose tag begins with `prefix`.
+    ///
+    /// Longer tags are removed first because VM object records may encode
+    /// child tags relative to the owning field tag. An absent prefix is a
+    /// successful no-op, which makes namespace cleanup idempotent.
+    pub fn erase_prefix(&mut self, prefix: &[u8]) -> Result<(), Error> {
+        if prefix.is_empty() || prefix.len() > 32 {
+            return Err(Error::InvalidLengthForTag);
+        }
+        let mut matching: Vec<Vec<u8>> = self
+            .files
+            .iter()
+            .filter(|file| file.tag.starts_with(prefix))
+            .map(|file| file.tag.to_vec())
+            .collect();
+        matching.sort_by(|left, right| right.len().cmp(&left.len()));
+        for tag in matching {
+            self.erase(&tag)?;
+        }
+        Ok(())
+    }
 }
 
 // Yes this is counter-intuitive, see comment on struct File

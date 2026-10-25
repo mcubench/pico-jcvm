@@ -181,6 +181,20 @@ pub fn exists_from_emulator(tag: &[u8]) -> bool {
     }
 }
 
+/// Erases a trusted VM namespace prefix from the host filesystem.
+#[cfg(feature = "host")]
+pub fn erase_prefix_from_emulator(tag: &[u8]) -> Result<(), fs::Error> {
+    unsafe {
+        let tag = pass_tag(tag);
+        let result = syscall(Syscall::FsErasePrefix, tag.as_ptr() as usize, 0, 0);
+        if result == 0 {
+            Ok(())
+        } else {
+            Err(usize_to_fs_error(result))
+        }
+    }
+}
+
 /// Reads a native trusted-VM tag directly from the host filesystem.
 #[cfg(feature = "host")]
 pub fn read_inplace_from_emulator(tag: &[u8]) -> Result<&'static [u8], fs::Error> {
@@ -641,6 +655,19 @@ pub fn syscall_erase(ptr: usize, len: usize, _: usize) -> Option<usize> {
         Some(match res {
             Ok(()) => 0,
             Err(e) => fs_error_to_usize(e),
+        })
+    }
+}
+
+/// Erases every filesystem record whose tag begins with the supplied prefix.
+pub fn syscall_erase_prefix(ptr: usize, _: usize, _: usize) -> Option<usize> {
+    unsafe {
+        let prefix = retrieve_tag(ptr);
+        assert!(filename::can_write(CURRENT_CONTEXT.ctxid(), prefix));
+        let result = (*FS).erase_prefix(prefix);
+        Some(match result {
+            Ok(()) => 0,
+            Err(error) => fs_error_to_usize(error),
         })
     }
 }

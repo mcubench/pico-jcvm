@@ -597,6 +597,23 @@ fn fs_error_to_errno(e: fs::Error) -> u8 {
     }
 }
 
+/// Erases every trusted VM filesystem record whose tag begins with `prefix`.
+#[cfg(feature = "host")]
+#[no_mangle]
+pub unsafe extern "C" fn choupi_fs_erase_prefix(
+    prefix: *const u8,
+    prefix_len: u8,
+) -> u8 {
+    if prefix.is_null() || prefix_len == 0 {
+        return fs_error_to_errno(fs::Error::InvalidLengthForTag);
+    }
+    let prefix = slice::from_raw_parts(prefix, prefix_len as usize);
+    match syscall::fs_erase_prefix_from_emulator(prefix) {
+        Ok(()) => 0,
+        Err(error) => fs_error_to_errno(error),
+    }
+}
+
 /// Writes a file onto the file system.
 ///
 /// This function writes a file, tagged by `tag` (whose length is in `taglen`), and containing data
