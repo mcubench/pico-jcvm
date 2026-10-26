@@ -142,7 +142,7 @@ public class JCAClassMethodSignature {
      * @param isNative if true, set the method native.
      */
     public void setIsNative(boolean isNative) {
-        isNative = isNative;
+        this.isNative = isNative;
     }
 
     /**

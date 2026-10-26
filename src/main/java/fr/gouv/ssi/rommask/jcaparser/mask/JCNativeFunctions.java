@@ -445,6 +445,8 @@ public class JCNativeFunctions {
                 String classMacro = packageName + "_" + macroName(classInfo.getName());
                 out.write("#define ROM_CLASS_INDEX_" + classMacro + " 0x" +
                         String.format("%02X", classIndex) + "\n");
+                out.write("#define ROM_CLASS_EXPORT_TOKEN_" + classMacro + " 0x" +
+                        String.format("%02X", classInfo.getToken()) + "\n");
                 for (JCAClassField field : classInfo.getFields()) {
                     if (field.isStatic()) {
                         continue;

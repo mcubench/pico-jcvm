@@ -45,7 +45,9 @@ import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Main class
@@ -119,6 +121,9 @@ public class Main {
      */
     private static boolean toCFile = false;
 
+    /** Methods converted to native ROM dispatch after parsing API exports. */
+    private static final Set<String> nativeMethodOverrides = new HashSet<>();
+
     /**
      * Main process
      *
@@ -173,6 +178,29 @@ public class Main {
         Main.startingPackageName = String.join("/",
                 Arrays.copyOfRange(substrings, 0, substrings.length - 2));
 
+        index++;
+        if (index < args.length) {
+            if (!args[index].equals("--native-methods") || index + 1 >= args.length ||
+                    index + 2 != args.length) {
+                System.err.println("[!] Invalid trailing options");
+                System.exit(-1);
+            }
+            try {
+                for (String line : Files.readAllLines(Paths.get(args[index + 1]))) {
+                    String entry = line.trim();
+                    if (!entry.isEmpty() && !entry.startsWith("#")) {
+                        if (!nativeMethodOverrides.add(entry)) {
+                            System.err.println("[!] Duplicate native method override: " + entry);
+                            System.exit(-1);
+                        }
+                    }
+                }
+            } catch (IOException e) {
+                System.err.println("[!] Unable to read native method overrides: " + e);
+                System.exit(-1);
+            }
+        }
+
         // TODO: Implement "exclude" parameters
         try {
             Files.walk(Paths.get(dirName))
@@ -196,6 +224,12 @@ public class Main {
 
         for (String filename : files) {
             parseJCAFile(filename);
+        }
+
+        if (!nativeMethodOverrides.isEmpty()) {
+            System.err.println("[!] Native method override targets were not found: " +
+                    nativeMethodOverrides);
+            System.exit(-1);
         }
 
         if (Main.startingPackageIndex == -1) {
@@ -355,6 +389,7 @@ public class Main {
     private static void parseJCAFile(String filename) {
         try {
             JCAFile jcaFile = JCAParser.parseFile(filename);
+            applyNativeMethodOverrides(jcaFile);
             parsedFiles.add(jcaFile);
 
             CapFile cap = JCAConverter.converter(jcaFile);
@@ -430,6 +465,26 @@ public class Main {
         } catch (UnableToReadCapFileException e) {
             System.err.println("[!] Reading error: " + e);
             System.exit(-1);
+        }
+    }
+
+    /** Convert selected API export declarations into ROM-native methods. */
+    private static void applyNativeMethodOverrides(JCAFile jcaFile) {
+        for (JCAObject object : jcaFile.getClaz().getClasses()) {
+            if (!(object instanceof JCAClass)) {
+                continue;
+            }
+            JCAClass clazz = (JCAClass) object;
+            for (JCAClassMethod method : clazz.getMethods()) {
+                String key = jcaFile.getName() + "|" + clazz.getName() + "|" +
+                        method.getMethodSignature().getName() + "|" +
+                        (method.isStatic() ? "static" : "instance");
+                if (!nativeMethodOverrides.remove(key)) {
+                    continue;
+                }
+                method.getMethodSignature().setIsNative(true);
+                method.getMethodSignature().setIsAbstract(false);
+            }
         }
     }
 
