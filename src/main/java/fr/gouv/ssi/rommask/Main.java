@@ -477,7 +477,7 @@ public class Main {
             JCAClass clazz = (JCAClass) object;
             for (JCAClassMethod method : clazz.getMethods()) {
                 String key = jcaFile.getName() + "|" + clazz.getName() + "|" +
-                        method.getMethodSignature().getName() + "|" +
+                        method.getMethodSignature().getFullName() + "|" +
                         (method.isStatic() ? "static" : "instance");
                 if (!nativeMethodOverrides.remove(key)) {
                     continue;
