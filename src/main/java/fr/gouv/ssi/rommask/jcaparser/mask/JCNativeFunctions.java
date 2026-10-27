@@ -68,6 +68,16 @@ public class JCNativeFunctions {
      */
     private ArrayList<JCANativeMethod> nativeMethods;
 
+    private String nativeFunctionName(JCANativeMethod method) {
+        String methodName = method.getSignature().getName().replace("/", "_");
+        // JCA signatures may include the owning class in getName(), e.g.
+        // "KeyPair/<init>". C++ identifiers and generated macro names cannot
+        // contain angle brackets, so normalize the constructor token anywhere
+        // in the fully-qualified method name.
+        methodName = methodName.replace("<init>", "init");
+        return method.getPackageName().replace("/", "_") + "_" + methodName;
+    }
+
     /** Parsed ROM packages in the exact order embedded in the mask. */
     private List<JCAFile> romPackages;
 
@@ -164,7 +174,7 @@ public class JCNativeFunctions {
             }
 
             // Printing the method name
-            out.write(method.getPackageName().replace("/", "_") + "_" + method.getSignature().getName().replace("/", "_"));
+            out.write(nativeFunctionName(method));
 
             // Printing the params type
             out.write("(");
@@ -215,7 +225,7 @@ public class JCNativeFunctions {
         ArrayList<String> names = new ArrayList<>();
         for (int index = 0; index < this.nativeMethods.size(); index++) {
             JCANativeMethod method = this.nativeMethods.get(index);
-            String name = method.getPackageName().replace("/", "_") + "_" + method.getSignature().getName().replace("/", "_");
+            String name = nativeFunctionName(method);
 
             // Adding parameters in the function name
             ArrayList<JCAType> params = method.getSignature().getParameters();
@@ -277,7 +287,7 @@ public class JCNativeFunctions {
         out.write("  switch(index) {\n");
         for (int index = 0; index < this.nativeMethods.size(); index++) {
             JCANativeMethod method = this.nativeMethods.get(index);
-            String name = method.getPackageName().replace("/", "_") + "_" + method.getSignature().getName().replace("/", "_");
+            String name = nativeFunctionName(method);
             out.write("    case " + names.get(index).toUpperCase() + ": {\n");
             out.write("      // Calling the method " + method.getSignature().getReturnType() + " " + method.getPackageName() + "." + method.getSignature().getFullName().replace("/", ".") + "\n");
 
