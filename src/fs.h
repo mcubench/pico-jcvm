@@ -77,7 +77,8 @@ public:
   };
 
   /// Returns 0 with the next readable tag, 1 at end, or 2 for invalid input.
-  uint8_t nextTag(Tag const &prefix, TagCursor &cursor, Tag &tag) {
+  /// Static so trusted inventory callers do not construct/reinitialize FS.
+  static uint8_t nextTag(Tag const &prefix, TagCursor &cursor, Tag &tag) {
     fs_tag_next_request_t request{};
     request.bucket = cursor.bucket;
     request.offset = cursor.offset;
