@@ -636,12 +636,16 @@ impl<'a> FileSystem<'a> {
         &self,
         prefix: &[u8],
         cursor: &mut (usize, usize),
-        output: &mut [u8; 33],
+        output: &mut [u8; 129],
     ) -> bool {
         let mut files = self.files.iter_from(cursor.0, cursor.1);
         while let Some(file) = files.next() {
             if file.tag.starts_with(prefix) {
                 let tag_length = file.tag.len();
+                if tag_length > 128 {
+                    *cursor = files.position();
+                    continue;
+                }
                 output[0] = tag_length as u8;
                 output[1..tag_length + 1].copy_from_slice(&file.tag);
                 *cursor = files.position();

@@ -175,15 +175,15 @@ speculate! {
                 let mut tag_request = syscall::FsTagNextRequest {
                     bucket: 0,
                     offset: 0,
-                    tag: [0; 33],
+                    tag: [0; 129],
                 };
-                assert_eq!(core::mem::size_of_val(&tag_request), 38);
+                assert_eq!(core::mem::size_of_val(&tag_request), 134);
                 assert_eq!(
                     unsafe {
                         syscall(
                             Syscall::FsNextTag,
                             filename.as_ptr() as usize,
-                            33,
+                            129,
                             &mut tag_request as *mut _ as usize,
                         )
                     },

@@ -57,7 +57,7 @@ uint8_t fs_exists(uint8_t const *tag, uint8_t taglen);
 typedef struct {
   uint16_t bucket;
   uint16_t offset;
-  uint8_t tag[33];
+  uint8_t tag[129];
 } fs_tag_next_request_t;
 uint8_t fs_next_tag(uint8_t const *prefix, uint8_t prefix_len,
                     fs_tag_next_request_t *request);

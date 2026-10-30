@@ -291,7 +291,7 @@ speculate! {
             fs.write(&unrelated, b"unrelated").unwrap();
 
             let mut cursor = (0, 0);
-            let mut output = [0; 33];
+            let mut output = [0; 129];
             let mut matching = Vec::new();
             while fs.next_tag(&[0x02, 56], &mut cursor, &mut output) {
                 matching.push(output[1..output[0] as usize + 1].to_vec());

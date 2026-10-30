@@ -43,12 +43,12 @@ static mut FS: *mut FileSystem = null_mut();
 /// Caller-owned state for one cursor-based active-tag lookup.
 #[repr(C)]
 pub struct FsTagNextRequest {
-    /// Hash-index bucket from which the next lookup resumes.
+    /// Opaque backend cursor component.
     pub bucket: u16,
-    /// Position within `bucket` from which the next lookup resumes.
+    /// Opaque backend cursor component.
     pub offset: u16,
     /// Length-prefixed output tag; byte zero is the tag length.
-    pub tag: [u8; 33],
+    pub tag: [u8; 129],
 }
 
 #[cfg(feature = "host")]
@@ -183,6 +183,9 @@ pub fn syscall_exists(ptr: usize, len: usize, _: usize) -> Option<usize> {
 }
 
 fn current_context_can_read_tag(tag: &[u8]) -> bool {
+    if tag.len() > 128 {
+        return false;
+    }
     let structurally_valid = match tag.first() {
         Some(0x00) => tag.len() == 1,
         Some(0x01) => tag.len() == 2,
@@ -197,7 +200,7 @@ fn current_context_can_read_tag(tag: &[u8]) -> bool {
 /// Returns 0 for a result and 1 when the cursor reaches the end.
 pub fn syscall_next_tag(prefix_ptr: usize, prefix_len: usize, request_ptr: usize) -> Option<usize> {
     unsafe {
-        if prefix_ptr == 0 || request_ptr == 0 || prefix_len > 32 {
+        if prefix_ptr == 0 || request_ptr == 0 || prefix_len > 128 {
             return Some(2);
         }
         let request_size = mem::size_of::<FsTagNextRequest>();
@@ -217,7 +220,7 @@ pub fn syscall_next_tag(prefix_ptr: usize, prefix_len: usize, request_ptr: usize
             request.bucket = cursor.0 as u16;
             request.offset = cursor.1 as u16;
             let tag_len = request.tag[0] as usize;
-            if tag_len <= 32 && current_context_can_read_tag(&request.tag[1..tag_len + 1]) {
+            if tag_len <= 128 && current_context_can_read_tag(&request.tag[1..tag_len + 1]) {
                 return Some(0);
             }
         }

@@ -29,7 +29,7 @@ namespace fs {
 
 struct Tag {
   uint8_t len;
-  uint8_t tag[32];
+  uint8_t tag[128];
 };
 
 class FsBlock {
