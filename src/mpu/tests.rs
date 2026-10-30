@@ -38,7 +38,7 @@ speculate! {
             emulator::run(|| { panic!("fubar"); });
         }
 
-        #[should_panic(expected = "`(left == right)`\n  left: `0`,\n right: `1`")]
+        #[should_panic(expected = "assertion `left == right` failed\n  left: 0\n right: 1")]
         it "forwards the right error message for assert's" {
             emulator::run(|| { assert_eq!(0, 1); });
         }

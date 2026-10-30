@@ -607,6 +607,27 @@ impl<'a> FileSystem<'a> {
         self.files.get(tag).is_some()
     }
 
+    /// Visits active filesystem tags without building a temporary collection.
+    ///
+    /// Passing an empty prefix visits every active tag. Returning `false` from
+    /// the visitor stops iteration and makes this function return `false`.
+    /// Tags are borrowed from the filesystem index and must not be retained or
+    /// used to mutate the filesystem during the callback.
+    // The VM's persistent-root inventory bridge is the next consumer; this
+    // storage-layer step deliberately does not expose enumeration to applets.
+    #[allow(dead_code)]
+    pub fn visit_tags<F>(&self, prefix: &[u8], mut visitor: F) -> bool
+    where
+        F: FnMut(&[u8]) -> bool,
+    {
+        for file in self.files.iter() {
+            if file.tag.starts_with(prefix) && !visitor(&file.tag) {
+                return false;
+            }
+        }
+        true
+    }
+
     fn is_available(&self, sector: SectorID, size: usize, tag: &[u8]) -> bool {
         // If there is enough space on the sector
         self.next_block(sector) + size <= self.sector(sector).len()

@@ -251,6 +251,37 @@ speculate! {
             assert_eq!(fs.erase_prefix(&parent), Ok(()));
         }
 
+        it "visits active tags by prefix without visiting unrelated records" {
+            let parent = [0x02, 56, 0x10];
+            let child = [0x02, 56, 0x10, 0x00, 0x01];
+            let unrelated = [0x02, 57, 0x10];
+            fs.write(&parent, b"parent").unwrap();
+            fs.write(&child, b"child").unwrap();
+            fs.write(&unrelated, b"unrelated").unwrap();
+
+            let mut matching = Vec::new();
+            assert!(fs.visit_tags(&parent, |tag| {
+                matching.push(tag.to_vec());
+                true
+            }));
+            matching.sort();
+            assert_eq!(matching, vec![parent.to_vec(), child.to_vec()]);
+
+            let mut all_count = 0;
+            assert!(fs.visit_tags(&[], |_| {
+                all_count += 1;
+                true
+            }));
+            assert_eq!(all_count, 3);
+
+            let mut stopped_count = 0;
+            assert!(!fs.visit_tags(&[], |_| {
+                stopped_count += 1;
+                false
+            }));
+            assert_eq!(stopped_count, 1);
+        }
+
         #[ignore]
         it "allows spamming reads and writes" {
             ::debug::DISABLE_DEBUG.store(true, ::std::sync::atomic::Ordering::SeqCst);
