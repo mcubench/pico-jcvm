@@ -727,6 +727,24 @@ pub unsafe extern "C" fn fs_exists(tag: *const u8, taglen: u8) -> u8 {
     }
 }
 
+/// Copies the next readable active tag matching `prefix` into `request`.
+/// Status is 0 when a tag was found, 1 at end of the index, and 2 for an
+/// invalid request. The request cursor must not be reused after filesystem
+/// mutation.
+#[no_mangle]
+pub unsafe extern "C" fn fs_next_tag(
+    prefix: *const u8,
+    prefix_len: u8,
+    request: *mut syscall::FsTagNextRequest,
+) -> u8 {
+    syscall::syscall(
+        syscall::Syscall::FsNextTag,
+        prefix as usize,
+        prefix_len as usize,
+        request as usize,
+    ) as u8
+}
+
 /// Reads a file from the file system.
 ///
 /// This function retrieves the data contained in the file of tag `tag` (whose length is in

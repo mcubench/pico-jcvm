@@ -172,6 +172,48 @@ speculate! {
 
                 syscall::fs_write(filename, b"value").unwrap();
 
+                let mut tag_request = syscall::FsTagNextRequest {
+                    bucket: 0,
+                    offset: 0,
+                    tag: [0; 33],
+                };
+                assert_eq!(core::mem::size_of_val(&tag_request), 38);
+                assert_eq!(
+                    unsafe {
+                        syscall(
+                            Syscall::FsNextTag,
+                            filename.as_ptr() as usize,
+                            33,
+                            &mut tag_request as *mut _ as usize,
+                        )
+                    },
+                    2
+                );
+                assert_eq!(
+                    unsafe {
+                        syscall(
+                            Syscall::FsNextTag,
+                            filename.as_ptr() as usize,
+                            filename.len(),
+                            &mut tag_request as *mut _ as usize,
+                        )
+                    },
+                    0
+                );
+                assert_eq!(tag_request.tag[0] as usize, filename.len());
+                assert_eq!(&tag_request.tag[1..6], filename);
+                assert_eq!(
+                    unsafe {
+                        syscall(
+                            Syscall::FsNextTag,
+                            filename.as_ptr() as usize,
+                            filename.len(),
+                            &mut tag_request as *mut _ as usize,
+                        )
+                    },
+                    1
+                );
+
                 buf = [0; 8];
                 assert!(syscall::fs_exists(filename));
                 syscall::fs_read(filename, &mut buf).unwrap();

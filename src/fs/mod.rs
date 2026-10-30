@@ -628,6 +628,30 @@ impl<'a> FileSystem<'a> {
         true
     }
 
+    /// Returns the next active tag matching `prefix`, resuming from `cursor`.
+    ///
+    /// The cursor is valid only while the filesystem's active-tag index is not
+    /// mutated. On exhaustion it is advanced to the end of the index.
+    pub fn next_tag(
+        &self,
+        prefix: &[u8],
+        cursor: &mut (usize, usize),
+        output: &mut [u8; 33],
+    ) -> bool {
+        let mut files = self.files.iter_from(cursor.0, cursor.1);
+        while let Some(file) = files.next() {
+            if file.tag.starts_with(prefix) {
+                let tag_length = file.tag.len();
+                output[0] = tag_length as u8;
+                output[1..tag_length + 1].copy_from_slice(&file.tag);
+                *cursor = files.position();
+                return true;
+            }
+        }
+        *cursor = files.position();
+        false
+    }
+
     fn is_available(&self, sector: SectorID, size: usize, tag: &[u8]) -> bool {
         // If there is enough space on the sector
         self.next_block(sector) + size <= self.sector(sector).len()

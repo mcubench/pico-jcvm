@@ -123,6 +123,22 @@ where
         }
     }
 
+    /// Returns an iterator resuming at a previously saved bucket/offset pair.
+    ///
+    /// The set must not be modified between saving and resuming the position.
+    pub fn iter_from(&self, bucket: usize, ptr: usize) -> Iter<T> {
+        let (bucket, ptr) = if bucket >= self.data.len() {
+            (self.data.len(), 0)
+        } else {
+            (bucket, ptr.min(self.data[bucket].len()))
+        };
+        Iter {
+            set: self,
+            bucket,
+            ptr,
+        }
+    }
+
     /// Returns a reference to the item in the set that is equal to the parameter, if one exists
     pub fn get<Q: Hash + PartialEq + ?Sized>(&self, val: &Q) -> Option<&T>
     where
@@ -185,5 +201,15 @@ where
             self.ptr += 1;
             Some(&self.set.data[self.bucket][self.ptr - 1])
         }
+    }
+}
+
+impl<'a, T> Iter<'a, T>
+where
+    T: Hash,
+{
+    /// Returns the position from which the next item will be yielded.
+    pub fn position(&self) -> (usize, usize) {
+        (self.bucket, self.ptr)
     }
 }

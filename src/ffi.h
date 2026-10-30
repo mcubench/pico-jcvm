@@ -54,6 +54,13 @@ void fs_write_applet(uint8_t const *tag, uint8_t taglen, uint8_t const *data,
 uint8_t fs_erase(uint8_t const *tag, uint8_t taglen);
 void fs_erase_applet(uint8_t const *tag, uint8_t taglen);
 uint8_t fs_exists(uint8_t const *tag, uint8_t taglen);
+typedef struct {
+  uint16_t bucket;
+  uint16_t offset;
+  uint8_t tag[33];
+} fs_tag_next_request_t;
+uint8_t fs_next_tag(uint8_t const *prefix, uint8_t prefix_len,
+                    fs_tag_next_request_t *request);
 uint8_t fs_read_inplace(uint8_t const *tag, uint8_t taglen,
                         uint8_t const **dataret, uint32_t *datalenret);
 uint8_t fs_read(uint8_t const *tag, uint8_t taglen, uint8_t *dataret,

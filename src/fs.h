@@ -70,6 +70,31 @@ public:
     }
     return FsBlock(data, len);
   }
+
+  struct TagCursor {
+    uint16_t bucket = 0;
+    uint16_t offset = 0;
+  };
+
+  /// Returns 0 with the next readable tag, 1 at end, or 2 for invalid input.
+  uint8_t nextTag(Tag const &prefix, TagCursor &cursor, Tag &tag) {
+    fs_tag_next_request_t request{};
+    request.bucket = cursor.bucket;
+    request.offset = cursor.offset;
+    const uint8_t status = fs_next_tag(&prefix.tag[0], prefix.len, &request);
+    cursor.bucket = request.bucket;
+    cursor.offset = request.offset;
+    if (status == 0) {
+      if (request.tag[0] == 0 || request.tag[0] > sizeof(tag.tag)) {
+        return 2;
+      }
+      tag.len = request.tag[0];
+      for (uint8_t index = 0; index < tag.len; ++index) {
+        tag.tag[index] = request.tag[index + 1];
+      }
+    }
+    return status;
+  }
 };
 } // namespace fs
 #endif

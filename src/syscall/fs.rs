@@ -40,6 +40,17 @@ static mut FLASH: *const Flash = null();
 static mut FS_SECTORS: *mut Vec<&'static Sector> = null_mut();
 static mut FS: *mut FileSystem = null_mut();
 
+/// Caller-owned state for one cursor-based active-tag lookup.
+#[repr(C)]
+pub struct FsTagNextRequest {
+    /// Hash-index bucket from which the next lookup resumes.
+    pub bucket: u16,
+    /// Position within `bucket` from which the next lookup resumes.
+    pub offset: u16,
+    /// Length-prefixed output tag; byte zero is the tag length.
+    pub tag: [u8; 33],
+}
+
 #[cfg(feature = "host")]
 struct TrustedVmFilesystemHeap(context::ContextID);
 
@@ -168,6 +179,48 @@ pub fn syscall_exists(ptr: usize, len: usize, _: usize) -> Option<usize> {
         let tag = slice::from_raw_parts(ptr as *const u8, len);
         assert!(filename::can_read(CURRENT_CONTEXT.ctxid(), tag));
         Some((*FS).has_tag(tag) as usize)
+    }
+}
+
+fn current_context_can_read_tag(tag: &[u8]) -> bool {
+    let structurally_valid = match tag.first() {
+        Some(0x00) => tag.len() == 1,
+        Some(0x01) => tag.len() == 2,
+        Some(0x02) => tag.len() >= 3,
+        Some(0x03) => tag.len() >= 5,
+        _ => false,
+    };
+    structurally_valid && filename::can_read(CURRENT_CONTEXT.ctxid(), tag)
+}
+
+/// Copies the next readable active tag matching the requested prefix.
+/// Returns 0 for a result and 1 when the cursor reaches the end.
+pub fn syscall_next_tag(prefix_ptr: usize, prefix_len: usize, request_ptr: usize) -> Option<usize> {
+    unsafe {
+        if prefix_ptr == 0 || request_ptr == 0 || prefix_len > 32 {
+            return Some(2);
+        }
+        let request_size = mem::size_of::<FsTagNextRequest>();
+        assert!(context::is_readable_from_current_context(prefix_ptr, prefix_len));
+        assert!(context::is_readable_from_current_context(request_ptr, request_size));
+        assert!(context::is_writable_from_current_context(request_ptr, request_size));
+
+        let prefix = slice::from_raw_parts(prefix_ptr as *const u8, prefix_len);
+        let request = &mut *(request_ptr as *mut FsTagNextRequest);
+        let mut cursor = (request.bucket as usize, request.offset as usize);
+        loop {
+            if !(*FS).next_tag(prefix, &mut cursor, &mut request.tag) {
+                request.bucket = cursor.0 as u16;
+                request.offset = cursor.1 as u16;
+                return Some(1);
+            }
+            request.bucket = cursor.0 as u16;
+            request.offset = cursor.1 as u16;
+            let tag_len = request.tag[0] as usize;
+            if tag_len <= 32 && current_context_can_read_tag(&request.tag[1..tag_len + 1]) {
+                return Some(0);
+            }
+        }
     }
 }
 

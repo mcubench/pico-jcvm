@@ -36,6 +36,7 @@ pub use self::fs::erase as fs_erase;
 pub use self::fs::erase_prefix_from_emulator as fs_erase_prefix_from_emulator;
 pub use self::fs::erase_applet as fs_erase_applet;
 pub use self::fs::exists as fs_exists;
+pub use self::fs::FsTagNextRequest;
 pub use self::fs::length as fs_length;
 pub use self::fs::read as fs_read;
 pub use self::fs::read_1b_at as fs_read_1b_at;
@@ -108,6 +109,8 @@ pub enum Syscall {
     FsWriteEmulator = 19,
     /// Erases a prefix in the host emulator's trusted VM filesystem bridge
     FsErasePrefix = 20,
+    /// Copies the next readable active filesystem tag to a caller buffer
+    FsNextTag = 21,
 }
 
 impl Syscall {
@@ -135,6 +138,7 @@ impl Syscall {
             18 => Some(Syscall::FsReadEmulator),
             19 => Some(Syscall::FsWriteEmulator),
             20 => Some(Syscall::FsErasePrefix),
+            21 => Some(Syscall::FsNextTag),
             _ => None,
         }
     }
@@ -164,6 +168,7 @@ impl Into<SyscallFn> for Syscall {
             Syscall::FsReadEmulator => fs::syscall_read_from_emulator,
             Syscall::FsWriteEmulator => fs::syscall_write_from_emulator,
             Syscall::FsErasePrefix => fs::syscall_erase_prefix,
+            Syscall::FsNextTag => fs::syscall_next_tag,
         }
     }
 }
