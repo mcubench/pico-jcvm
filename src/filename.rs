@@ -36,7 +36,11 @@ pub fn can_read(context: ContextID, tag: &[u8]) -> bool {
         x if x == FileType::PkgList as u8 => true,
         x if x == FileType::Cap as u8 => true,
         x if x == FileType::Static as u8 => true,
-        x if x == FileType::AppletField as u8 => tag[1] == context.id() as u8,
+        x if x == FileType::AppletField as u8 => {
+            tag[1] == context.id() as u8
+                || context.id() == ContextNumber::RuntimeEnvironment as usize
+                || context.id() == ContextNumber::Installer as usize
+        }
         _ => false,
     }
 }
@@ -71,6 +75,7 @@ pub fn can_write(context: ContextID, tag: &[u8]) -> bool {
             (legacy_class_tag || wide_class_tag)
                 && tag.len() <= 31
                 && (tag[1] == context.id() as u8
+                    || context.id() == ContextNumber::RuntimeEnvironment as usize
                     || context.id() == ContextNumber::Installer as usize)
         }
         _ => false,
@@ -84,6 +89,39 @@ pub fn is_applet(tag: &[u8]) -> bool {
 pub fn package_list(tagret: &mut [u8; 32], lenret: &mut u8) {
     tagret[0] = FileType::PkgList as u8;
     *lenret = 1;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{can_read, can_write};
+    use context::ContextID;
+
+    #[test]
+    fn trusted_vm_can_access_explicit_applet_owner_tags() {
+        let runtime = ContextID::new(0);
+        let installer = ContextID::new(2);
+        let other_applet = ContextID::new(3);
+        let tag = [0x03, 0x37, 0x01, 0x02, 0xff];
+
+        assert!(can_read(runtime, &tag));
+        assert!(can_write(runtime, &tag));
+        assert!(can_read(installer, &tag));
+        assert!(can_write(installer, &tag));
+        assert!(!can_read(other_applet, &tag));
+        assert!(!can_write(other_applet, &tag));
+    }
+
+    #[test]
+    fn applet_context_remains_scoped_to_its_owner_tag() {
+        let applet = ContextID::new(3);
+        let own = [0x03, 0x03, 0x01, 0x02, 0xff];
+        let foreign = [0x03, 0x04, 0x01, 0x02, 0xff];
+
+        assert!(can_read(applet, &own));
+        assert!(can_write(applet, &own));
+        assert!(!can_read(applet, &foreign));
+        assert!(!can_write(applet, &foreign));
+    }
 }
 
 pub fn cap(pkg: u8, tagret: &mut [u8; 32], lenret: &mut u8) {
