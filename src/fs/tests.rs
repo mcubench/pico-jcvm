@@ -169,6 +169,37 @@ speculate! {
         it "correctly computes a block's length" {
             assert_eq!(fs.block_len(b"test".len(), b"1234567890".len()), 17);
             assert_eq!(fs.block_len(b"test2".len(), 500), 511);
+            assert_eq!(fs.block_len(29, 1), 33);
+            assert_eq!(fs.block_len(30, 1), 35);
+            assert_eq!(fs.block_len(128, 1), 133);
+        }
+
+        it "round-trips legacy and extended tags through restart, replacement, and erase" {
+            let legacy_tag = vec![0x02; 29];
+            let extended_tag = vec![0x02; 30];
+            let maximum_tag = vec![0x02; 128];
+            fs.write(&legacy_tag, b"legacy").unwrap();
+            fs.write(&extended_tag, b"extended").unwrap();
+            fs.write(&maximum_tag, b"maximum").unwrap();
+            assert_eq!(&*fs.read(&legacy_tag).unwrap(), b"legacy");
+            assert_eq!(&*fs.read(&extended_tag).unwrap(), b"extended");
+            assert_eq!(&*fs.read(&maximum_tag).unwrap(), b"maximum");
+
+            drop(fs);
+            fs = FileSystem::new(&flash, &fs_sectors, defragsector, appletsector).unwrap();
+            assert_eq!(&*fs.read(&legacy_tag).unwrap(), b"legacy");
+            assert_eq!(&*fs.read(&extended_tag).unwrap(), b"extended");
+            assert_eq!(&*fs.read(&maximum_tag).unwrap(), b"maximum");
+
+            fs.write(&maximum_tag, b"replacement").unwrap();
+            assert_eq!(&*fs.read(&maximum_tag).unwrap(), b"replacement");
+            fs.erase(&maximum_tag).unwrap();
+            assert_eq!(fs.read(&maximum_tag).unwrap_err(), Error::NoSuchTag);
+        }
+
+        it "rejects tags above the shared maximum length" {
+            let oversized_tag = vec![0x02; 129];
+            assert_eq!(fs.write(&oversized_tag, b"value"), Err(Error::InvalidLengthForTag));
         }
 
         it "handles a simple read-write-reinitialize loop" {
@@ -388,6 +419,28 @@ speculate! {
                 ];
                 let auto_crc8 = true;
                 let result: Res = Ok((false, b"test", b"value", 12));
+            }
+
+            it "parses extended tag length records" {
+                let tag = vec![0x02; 30];
+                let mut header = vec![0b01111100, 1, 30];
+                header.extend_from_slice(&tag);
+                header.extend_from_slice(b"v\0");
+                let header = &mut header[..];
+                let auto_crc8 = true;
+                let result: Res = Ok((true, &tag, b"v", 35));
+            }
+
+            it "rejects extended tag lengths below the extension range" {
+                let mut header = &mut [0b01111100, 0, 29, 0];
+                let auto_crc8 = false;
+                let result: Res = Err(ParseNoBlock::Broken);
+            }
+
+            it "rejects extended tag lengths above the maximum" {
+                let mut header = &mut [0b01111100, 0, 129, 0];
+                let auto_crc8 = false;
+                let result: Res = Err(ParseNoBlock::Broken);
             }
 
             it "detects checksum errors" {

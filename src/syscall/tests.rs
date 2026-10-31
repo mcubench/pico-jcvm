@@ -31,6 +31,21 @@ use mpu::Mpu;
 use {emulator, privilege, ram_begin, ram_size, syscall, RAM};
 
 speculate! {
+    describe "filesystem tag marshaling" {
+        it "accepts only tags representable by the length-prefixed syscall buffer" {
+            assert!(super::fs::pass_tag(&[]).is_err());
+            assert!(super::fs::pass_tag(&[0; 129]).is_err());
+
+            let minimum = super::fs::pass_tag(&[0xA5]).unwrap();
+            assert_eq!(minimum[0], 1);
+            assert_eq!(minimum[1], 0xA5);
+
+            let maximum = super::fs::pass_tag(&[0x5A; 128]).unwrap();
+            assert_eq!(maximum[0], 128);
+            assert_eq!(&maximum[1..], &[0x5A; 128]);
+        }
+    }
+
     describe "test_syscall" {
         it "should return 42" {
             emulator::run(|| {
@@ -255,6 +270,13 @@ speculate! {
 
                 assert_eq!(syscall::fs_read(filename, &mut buf).unwrap_err(), Error::NoSuchTag);
                 assert!(!syscall::fs_exists(filename));
+
+                let maximum_tag = [0x02; 128];
+                syscall::fs_write(&maximum_tag, b"wide-tag").unwrap();
+                let mut wide_tag_value = [0; 8];
+                syscall::fs_read(&maximum_tag, &mut wide_tag_value).unwrap();
+                assert_eq!(&wide_tag_value, b"wide-tag");
+                syscall::fs_erase(&maximum_tag).unwrap();
             });
         }
     }

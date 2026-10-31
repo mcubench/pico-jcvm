@@ -217,6 +217,10 @@ const VALIDITY_NOLONGER: u8 = 0b00000000;
 const TAGLEN_MASK: u8 = 0b00111110;
 /// Shift required for inputting the `taglen` value
 const TAGLEN_SHIFT: u8 = 1;
+/// Tag length code reserved for records with a one-byte extended tag length.
+const TAGLEN_EXTENDED: usize = 30;
+/// Largest tag length shared with the Pico filesystem backend.
+const MAX_TAG_LENGTH: usize = 128;
 /// Mask for the `lenlen` bits in a header block
 const LENLEN_MASK: u8 = 0b00000001;
 /// Value for the `lenlen` bits in a header block when the `len` field is 4 bytes long
@@ -338,7 +342,10 @@ fn parse_hdr(zone: FlashBlock) -> Result<(bool, FlashBlock, FlashBlock, usize), 
         return Err(ParseNoBlock::Erased(i));
     }
     let valid = (hdr & VALIDITY_MASK) == VALIDITY_VALID;
-    let taglen = ((hdr & TAGLEN_MASK) >> TAGLEN_SHIFT) as usize;
+    let encoded_taglen = ((hdr & TAGLEN_MASK) >> TAGLEN_SHIFT) as usize;
+    if encoded_taglen == 0 || encoded_taglen == 31 {
+        return err!(ParseNoBlock::Broken);
+    }
     let lenlen = if (hdr & LENLEN_MASK) == LENLEN_LONG {
         4
     } else {
@@ -360,6 +367,17 @@ fn parse_hdr(zone: FlashBlock) -> Result<(bool, FlashBlock, FlashBlock, usize), 
             | (zone[i + 3] as usize)
     };
     i += lenlen;
+
+    let taglen = if encoded_taglen == TAGLEN_EXTENDED {
+        let extended_length = *get!(zone.get(i).ok_or(ParseNoBlock::Broken)) as usize;
+        if extended_length <= TAGLEN_EXTENDED - 1 || extended_length > MAX_TAG_LENGTH {
+            return err!(ParseNoBlock::Broken);
+        }
+        i += 1;
+        extended_length
+    } else {
+        encoded_taglen
+    };
 
     // Check tag, data and checksum lengths
     if i + taglen + len >= zone.len() {
@@ -801,7 +819,7 @@ impl<'a> FileSystem<'a> {
     /// details of valid lengths), if there is not enough free space on the sector, or if a flash
     /// IO error occurs during the defragmentation
     fn write_impl(&mut self, tag: &[u8], data: &[&[u8]], sector_id: SectorID) -> Result<(), Error> {
-        if tag.is_empty() || tag.len() >= ((TAGLEN_MASK >> TAGLEN_SHIFT) - 1) as usize {
+        if tag.is_empty() || tag.len() > MAX_TAG_LENGTH {
             return err!(Error::InvalidLengthForTag);
         }
 
@@ -827,17 +845,22 @@ impl<'a> FileSystem<'a> {
             |mut b| -> Result<(), FlashIOError> {
                 // Write the header
                 let mut i = 0;
+                let encoded_taglen = if tag.len() >= TAGLEN_EXTENDED {
+                    TAGLEN_EXTENDED
+                } else {
+                    tag.len()
+                };
                 if lenlen == 1 {
                     get!(b.write(
                         i,
-                        VALIDITY_NOTYET | (tag.len() << TAGLEN_SHIFT) as u8 | LENLEN_SHORT
+                        VALIDITY_NOTYET | (encoded_taglen << TAGLEN_SHIFT) as u8 | LENLEN_SHORT
                     ));
                     get!(b.write(i + 1, datalen as u8));
                     i += 2;
                 } else {
                     get!(b.write(
                         i,
-                        VALIDITY_NOTYET | (tag.len() << TAGLEN_SHIFT) as u8 | LENLEN_LONG
+                        VALIDITY_NOTYET | (encoded_taglen << TAGLEN_SHIFT) as u8 | LENLEN_LONG
                     ));
                     get!(b.write_block(
                         i + 1,
@@ -849,6 +872,11 @@ impl<'a> FileSystem<'a> {
                         ]
                     ));
                     i += 5;
+                }
+
+                if tag.len() >= TAGLEN_EXTENDED {
+                    get!(b.write(i, tag.len() as u8));
+                    i += 1;
                 }
 
                 // Then the tag and the data
@@ -885,9 +913,11 @@ impl<'a> FileSystem<'a> {
 
         // Update the link to the file in hashmap
         let sector = self.sector(sector_id);
-        let new_tag = get!(sector.read(self.next_block(sector_id) + 1 + lenlen, tag.len()));
+        let extended_tag_length = usize::from(tag.len() >= TAGLEN_EXTENDED);
+        let tag_offset = self.next_block(sector_id) + 1 + lenlen + extended_tag_length;
+        let new_tag = get!(sector.read(tag_offset, tag.len()));
         let new_data =
-            get!(sector.read(self.next_block(sector_id) + 1 + lenlen + tag.len(), datalen));
+            get!(sector.read(tag_offset + tag.len(), datalen));
         self.files.insert(File {
             tag: new_tag,
             data: new_data,
@@ -906,6 +936,7 @@ impl<'a> FileSystem<'a> {
     fn block_len(&self, taglen: usize, datalen: usize) -> usize {
         2 + // Header & checksum
         if datalen > 0xFF { 4 } else { 1 } + // Length of data field
+        usize::from(taglen >= TAGLEN_EXTENDED) + // Extended tag length
         taglen + datalen
     }
 
@@ -917,6 +948,9 @@ impl<'a> FileSystem<'a> {
     ///
     /// Errors if not enough space can be gathered or if a flash IO error occurs during writing
     pub fn write(&mut self, tag: &[u8], data: &[u8]) -> Result<(), Error> {
+        if tag.is_empty() || tag.len() > MAX_TAG_LENGTH {
+            return err!(Error::InvalidLengthForTag);
+        }
         // Find sector on which to put the block
         let mut sector_id = self.available_sector(self.block_len(tag.len(), data.len()), tag);
         if sector_id.is_err() {
@@ -955,6 +989,9 @@ impl<'a> FileSystem<'a> {
 
     /// Writes a tag-data association to the applet sector
     pub fn write_applet(&mut self, tag: &[u8], data: &[u8]) -> Result<(), Error> {
+        if tag.is_empty() || tag.len() > MAX_TAG_LENGTH {
+            return err!(Error::InvalidLengthForTag);
+        }
         let appletsector = self.appletsector;
         if self.is_available(appletsector, self.block_len(tag.len(), data.len()), tag) {
             self.write_impl(tag, &[data], appletsector)

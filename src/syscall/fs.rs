@@ -114,21 +114,24 @@ pub unsafe fn privileged_get_flash() -> *const Flash {
     FLASH
 }
 
-fn pass_tag(tag: &[u8]) -> [u8; 33] {
-    let mut res = [0; 33];
+pub(super) fn pass_tag(tag: &[u8]) -> Result<[u8; 129], fs::Error> {
+    if tag.is_empty() || tag.len() > 128 {
+        return Err(fs::Error::InvalidLengthForTag);
+    }
+    let mut res = [0; 129];
     res[0] = tag.len() as u8;
     res[1..tag.len() + 1].copy_from_slice(tag);
-    res
+    Ok(res)
 }
 
 // This 'static is a bit of cheating: it's actually much less than this, so the reference must not
 // be preserved longer than the syscall
 unsafe fn retrieve_tag(tagaddr: usize) -> &'static [u8] {
-    assert!(context::is_readable_from_current_context(tagaddr, 33));
-    let tag: &[u8; 33] = (tagaddr as *const [u8; 33])
+    assert!(context::is_readable_from_current_context(tagaddr, 129));
+    let tag: &[u8; 129] = (tagaddr as *const [u8; 129])
         .as_ref()
         .expect("Received null tag from userland");
-    assert!(tag[0] < 32);
+    assert!(tag[0] <= 128);
     &tag[1..tag[0] as usize + 1]
 }
 
@@ -241,7 +244,7 @@ pub fn exists_from_emulator(tag: &[u8]) -> bool {
 #[cfg(feature = "host")]
 pub fn erase_prefix_from_emulator(tag: &[u8]) -> Result<(), fs::Error> {
     unsafe {
-        let tag = pass_tag(tag);
+        let tag = pass_tag(tag)?;
         let result = syscall(Syscall::FsErasePrefix, tag.as_ptr() as usize, 0, 0);
         if result == 0 {
             Ok(())
@@ -278,7 +281,7 @@ pub fn length_from_emulator(tag: &[u8]) -> Result<usize, fs::Error> {
 /// Reads the `buffer.len()` first bytes (at most) of the file tagged `tag` into `buffer`
 pub fn read(tag: &[u8], buffer: &mut [u8]) -> Result<(), fs::Error> {
     unsafe {
-        let t = pass_tag(tag);
+        let t = pass_tag(tag)?;
         let res = syscall(
             Syscall::FsRead,
             t.as_ptr() as usize,
@@ -313,7 +316,7 @@ pub fn syscall_read(tagaddr: usize, bufptr: usize, buflen: usize) -> Option<usiz
 #[cfg(feature = "host")]
 pub fn read_into_emulator(tag: &[u8], buffer: &mut [u8]) -> Result<(), fs::Error> {
     unsafe {
-        let t = pass_tag(tag);
+        let t = pass_tag(tag)?;
         let res = syscall(
             Syscall::FsReadEmulator,
             t.as_ptr() as usize,
@@ -363,7 +366,7 @@ fn syscall_read_impl(fs: &mut FileSystem, tag: &[u8], buffer: &mut [u8]) -> Resu
 /// The `'static` in the returned reference means there has to be a reboot after any addition or
 /// removal of a file in the 'inplace' zone
 pub unsafe fn read_inplace(tag: &[u8]) -> Result<&'static [u8], fs::Error> {
-    let t = pass_tag(tag);
+    let t = pass_tag(tag)?;
     let mut dataptrret: *const u8 = null();
     let mut datalenret: usize = 0;
     let err = syscall(
@@ -403,7 +406,7 @@ pub fn syscall_read_inplace(tagaddr: usize, dataptrret: usize, datalenret: usize
 /// Reads one byte from the file `tag` at offset `offset`
 pub fn read_1b_at(tag: &[u8], offset: usize) -> Result<u8, fs::Error> {
     unsafe {
-        let t = pass_tag(tag);
+        let t = pass_tag(tag)?;
         let mut data = 0;
         let res = syscall(
             Syscall::FsRead1b,
@@ -442,7 +445,7 @@ pub fn syscall_read_1b_at(tagaddr: usize, offset: usize, retaddr: usize) -> Opti
 /// Writes byte `data` to the file `tag` at offset `offset`
 pub fn write_1b_at(tag: &[u8], offset: usize, data: u8) -> Result<(), fs::Error> {
     unsafe {
-        let t = pass_tag(tag);
+        let t = pass_tag(tag)?;
         let res = syscall(
             Syscall::FsWrite1b,
             t.as_ptr() as usize,
@@ -472,7 +475,7 @@ pub fn syscall_write_1b_at(tagaddr: usize, offset: usize, data: usize) -> Option
 /// of 2-byte words)
 pub fn read_2b_at(tag: &[u8], offset: usize) -> Result<u16, fs::Error> {
     unsafe {
-        let t = pass_tag(tag);
+        let t = pass_tag(tag)?;
         let mut data = 0;
         let res = syscall(
             Syscall::FsRead2b,
@@ -523,7 +526,7 @@ pub fn write_2b_at(tag: &[u8], offset: usize, data: u16) -> Result<(), fs::Error
         let byte_offset = offset
             .checked_mul(2)
             .ok_or(fs::Error::IO(flash::IOError::OutOfBounds))?;
-        let t = pass_tag(tag);
+        let t = pass_tag(tag)?;
         let res = syscall(
             Syscall::FsWrite2b,
             t.as_ptr() as usize,
@@ -554,7 +557,7 @@ pub fn syscall_write_2b_at(tagaddr: usize, offset: usize, data: usize) -> Option
 /// of 4-byte words)
 pub fn read_4b_at(tag: &[u8], offset: usize) -> Result<u32, fs::Error> {
     unsafe {
-        let t = pass_tag(tag);
+        let t = pass_tag(tag)?;
         let mut data = 0;
         let res = syscall(
             Syscall::FsRead4b,
@@ -605,7 +608,7 @@ pub fn write_4b_at(tag: &[u8], offset: usize, data: u32) -> Result<(), fs::Error
         let byte_offset = offset
             .checked_mul(4)
             .ok_or(fs::Error::IO(flash::IOError::OutOfBounds))?;
-        let t = pass_tag(tag);
+        let t = pass_tag(tag)?;
         let res = syscall(
             Syscall::FsWrite4b,
             t.as_ptr() as usize,
@@ -635,7 +638,7 @@ pub fn syscall_write_4b_at(tagaddr: usize, offset: usize, data: usize) -> Option
 /// Writes `data` as the new file named `tag`
 pub fn write(tag: &[u8], data: &[u8]) -> Result<(), fs::Error> {
     unsafe {
-        let t = pass_tag(tag);
+        let t = pass_tag(tag)?;
         let res = syscall(
             Syscall::FsWrite,
             t.as_ptr() as usize,
@@ -653,7 +656,7 @@ pub fn write(tag: &[u8], data: &[u8]) -> Result<(), fs::Error> {
 #[cfg(feature = "host")]
 pub fn write_from_emulator(tag: &[u8], data: &[u8]) -> Result<(), fs::Error> {
     unsafe {
-        let t = pass_tag(tag);
+        let t = pass_tag(tag)?;
         let res = syscall(
             Syscall::FsWriteEmulator,
             t.as_ptr() as usize,
@@ -701,7 +704,7 @@ pub fn syscall_write_from_emulator(
 /// Writes `data` as an applet under tag `tag`
 pub fn write_applet(tag: &[u8], data: &[u8]) -> ! {
     unsafe {
-        let t = pass_tag(tag);
+        let t = pass_tag(tag).expect("Invalid applet tag length");
         syscall(
             Syscall::FsWriteApplet,
             t.as_ptr() as usize,

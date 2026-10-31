@@ -64,7 +64,7 @@ pub fn can_write(context: ContextID, tag: &[u8]) -> bool {
             // (3-byte root) or a two-byte field ID (4-byte root). Array
             // element tags append a two-byte index to either root form.
             tag.len() >= 3
-                && tag.len() <= 31
+                && tag.len() <= 128
                 && ((tag.len() - 3) % 2 == 0 || (tag.len() - 4) % 2 == 0)
         }
         x if x == FileType::AppletField as u8 => {
@@ -73,7 +73,7 @@ pub fn can_write(context: ContextID, tag: &[u8]) -> bool {
             let wide_class_tag = tag.len() >= 6
                 && (tag.len() - 6) % 2 == 0;
             (legacy_class_tag || wide_class_tag)
-                && tag.len() <= 31
+                && tag.len() <= 128
                 && (tag[1] == context.id() as u8
                     || context.id() == ContextNumber::RuntimeEnvironment as usize
                     || context.id() == ContextNumber::Installer as usize)
