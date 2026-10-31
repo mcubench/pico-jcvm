@@ -266,7 +266,7 @@ pub unsafe extern "C" fn mpu_init_javacard() {
     extern "C" {
         /// This function is the JCVM interpreter main function which will run
         /// inside the secure environment.
-        fn runtime(package: u8, class: u8, method: u8);
+        fn runtime(package: u8, class: u8, method: u8) -> u16;
         fn starting_jcre() -> u32;
     }
 
@@ -295,7 +295,9 @@ pub unsafe extern "C" fn mpu_init_javacard() {
             // XXX: current implementation only update packages' table.
             entrypoint: |_, _arg, _| {
                 let (package, class, method) = compute_method_info(_arg as u32);
-                runtime(package, class, method);
+                // The installer context historically returns zero to the OS;
+                // keep intentionally discarding the VM status for now.
+                let _runtime_status = runtime(package, class, method);
                 0
             },
         },
@@ -950,7 +952,7 @@ pub extern "C" fn run_emulator() {
     extern "C" {
         /// This function is the JCVM interpreter main function which will run
         /// inside the secure environment.
-        fn runtime(package: u8, class: u8, method: u8);
+        fn runtime(package: u8, class: u8, method: u8) -> u16;
         fn starting_jcre() -> u32;
     }
 
@@ -1024,7 +1026,9 @@ pub extern "C" fn run_emulator() {
                         );
 
                         let (package, class, method) = compute_method_info(_arg as u32);
-                        runtime(package, class, method);
+                        // Preserve the host context's existing zero result;
+                        // the VM status is recorded separately by diagnostics.
+                        let _runtime_status = runtime(package, class, method);
                         0
                     },
                 },
