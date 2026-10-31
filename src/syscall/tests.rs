@@ -245,10 +245,11 @@ speculate! {
 
                 syscall::fs_write(filename, b"value2").unwrap();
 
-                buf = [0; 8];
+                buf = [0xa5; 8];
                 assert!(syscall::fs_exists(filename));
                 syscall::fs_read(filename, &mut buf).unwrap();
-                assert_eq!(&buf as &[u8], b"value2\0\0");
+                assert_eq!(&buf[..6], b"value2");
+                assert_eq!(&buf[6..], &[0xa5, 0xa5]);
 
                 syscall::fs_erase(filename).unwrap();
 
