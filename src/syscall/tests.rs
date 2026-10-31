@@ -172,6 +172,30 @@ speculate! {
 
                 syscall::fs_write(filename, b"value").unwrap();
 
+                {
+                    let borrowed = unsafe { syscall::fs_read_inplace(filename).unwrap() };
+                    assert_eq!(&*borrowed, b"value");
+                }
+
+                let empty_filename = b"\x03\x00\x00\x00\x02";
+                syscall::fs_write(empty_filename, b"").unwrap();
+                {
+                    let empty = unsafe { syscall::fs_read_inplace(empty_filename).unwrap() };
+                    assert!(empty.is_empty());
+                }
+                assert_eq!(
+                    syscall::fs_read_1b_at(filename, 5),
+                    Err(Error::IO(flash::IOError::OutOfBounds))
+                );
+                assert_eq!(
+                    syscall::fs_read_2b_at(filename, 2),
+                    Err(Error::IO(flash::IOError::OutOfBounds))
+                );
+                assert_eq!(
+                    syscall::fs_read_4b_at(filename, 1),
+                    Err(Error::IO(flash::IOError::OutOfBounds))
+                );
+
                 let mut tag_request = syscall::FsTagNextRequest {
                     bucket: 0,
                     offset: 0,

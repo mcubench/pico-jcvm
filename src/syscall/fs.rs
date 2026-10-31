@@ -391,7 +391,10 @@ pub fn syscall_read_inplace(tagaddr: usize, dataptrret: usize, datalenret: usize
             Ok(b) => b,
             Err(e) => return Some(fs_error_to_usize(e)),
         };
-        *(dataptrret as *mut *const u8) = &res[0] as *const u8;
+        // Empty files are valid filesystem records. Indexing at zero panics
+        // for them; the slice pointer remains non-null for an empty block and
+        // its length tells the caller that no bytes may be read.
+        *(dataptrret as *mut *const u8) = res.as_ptr();
         *(datalenret as *mut usize) = res.len();
         Some(0)
     }
@@ -422,10 +425,15 @@ pub fn syscall_read_1b_at(tagaddr: usize, offset: usize, retaddr: usize) -> Opti
         let tag = retrieve_tag(tagaddr);
         assert!(filename::can_read(CURRENT_CONTEXT.ctxid(), tag));
         match (*FS).read(tag) {
-            Ok(b) => {
-                *(retaddr as *mut u8) = b[offset];
-                Some(0)
-            }
+            Ok(b) => match b.get(offset) {
+                Some(value) => {
+                    *(retaddr as *mut u8) = *value;
+                    Some(0)
+                }
+                None => Some(fs_error_to_usize(fs::Error::IO(
+                    flash::IOError::OutOfBounds,
+                ))),
+            },
             Err(e) => Some(fs_error_to_usize(e)),
         }
     }
@@ -488,8 +496,18 @@ pub fn syscall_read_2b_at(tagaddr: usize, offset: usize, retaddr: usize) -> Opti
         assert!(filename::can_read(CURRENT_CONTEXT.ctxid(), tag));
         match (*FS).read(tag) {
             Ok(b) => {
+                let Some(start) = offset.checked_mul(2) else {
+                    return Some(fs_error_to_usize(fs::Error::IO(
+                        flash::IOError::OutOfBounds,
+                    )));
+                };
+                let Some(bytes) = b.get(start..start.saturating_add(2)) else {
+                    return Some(fs_error_to_usize(fs::Error::IO(
+                        flash::IOError::OutOfBounds,
+                    )));
+                };
                 *(retaddr as *mut u16) = ptr::read_unaligned(
-                    (&b[0] as *const u8 as *const u16).wrapping_offset(offset as isize),
+                    bytes.as_ptr() as *const u16,
                 );
                 Some(0)
             }
@@ -502,11 +520,14 @@ pub fn syscall_read_2b_at(tagaddr: usize, offset: usize, retaddr: usize) -> Opti
 /// number of 2-byte words)
 pub fn write_2b_at(tag: &[u8], offset: usize, data: u16) -> Result<(), fs::Error> {
     unsafe {
+        let byte_offset = offset
+            .checked_mul(2)
+            .ok_or(fs::Error::IO(flash::IOError::OutOfBounds))?;
         let t = pass_tag(tag);
         let res = syscall(
             Syscall::FsWrite2b,
             t.as_ptr() as usize,
-            2 * offset,
+            byte_offset,
             data as usize,
         );
         if res == 0 {
@@ -557,8 +578,18 @@ pub fn syscall_read_4b_at(tagaddr: usize, offset: usize, retaddr: usize) -> Opti
         assert!(filename::can_read(CURRENT_CONTEXT.ctxid(), tag));
         match (*FS).read(tag) {
             Ok(b) => {
+                let Some(start) = offset.checked_mul(4) else {
+                    return Some(fs_error_to_usize(fs::Error::IO(
+                        flash::IOError::OutOfBounds,
+                    )));
+                };
+                let Some(bytes) = b.get(start..start.saturating_add(4)) else {
+                    return Some(fs_error_to_usize(fs::Error::IO(
+                        flash::IOError::OutOfBounds,
+                    )));
+                };
                 *(retaddr as *mut u32) = ptr::read_unaligned(
-                    (&b[0] as *const u8 as *const u32).wrapping_offset(offset as isize),
+                    bytes.as_ptr() as *const u32,
                 );
                 Some(0)
             }
@@ -571,11 +602,14 @@ pub fn syscall_read_4b_at(tagaddr: usize, offset: usize, retaddr: usize) -> Opti
 /// number of 4-byte words)
 pub fn write_4b_at(tag: &[u8], offset: usize, data: u32) -> Result<(), fs::Error> {
     unsafe {
+        let byte_offset = offset
+            .checked_mul(4)
+            .ok_or(fs::Error::IO(flash::IOError::OutOfBounds))?;
         let t = pass_tag(tag);
         let res = syscall(
             Syscall::FsWrite4b,
             t.as_ptr() as usize,
-            4 * offset,
+            byte_offset,
             data as usize,
         );
         if res == 0 {
