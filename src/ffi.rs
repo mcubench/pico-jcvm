@@ -37,6 +37,12 @@ use mpu::Mpu;
 use {allocator, core, privilege, ram_begin, ram_size};
 use {argbuf, context, filename, flash, fs, syscall};
 
+// Keep these values synchronized with the FS_STATUS_* definitions in ffi.h.
+const FS_STATUS_OUT_OF_FLASH: u8 = 1;
+const FS_STATUS_NO_SUCH_TAG: u8 = 2;
+const FS_STATUS_INVALID_TAG_LENGTH: u8 = 3;
+const FS_STATUS_IO_BASE: u8 = 0x80;
+
 #[cfg(feature = "host")]
 use contextallocator::allocate_contexts;
 #[cfg(feature = "host")]
@@ -592,10 +598,37 @@ pub unsafe extern "C" fn fs_init() -> u8 {
 /// Converts a `fs::Error` to an error code
 fn fs_error_to_errno(e: fs::Error) -> u8 {
     match e {
-        fs::Error::OutOfFlash => 1,
-        fs::Error::NoSuchTag => 2,
-        fs::Error::InvalidLengthForTag => 3,
-        fs::Error::IO(e) => 0x80 | flash_io_error_to_errno(e) as u8,
+        fs::Error::OutOfFlash => FS_STATUS_OUT_OF_FLASH,
+        fs::Error::NoSuchTag => FS_STATUS_NO_SUCH_TAG,
+        fs::Error::InvalidLengthForTag => FS_STATUS_INVALID_TAG_LENGTH,
+        fs::Error::IO(e) => FS_STATUS_IO_BASE | flash_io_error_to_errno(e) as u8,
+    }
+}
+
+#[cfg(test)]
+mod filesystem_status_tests {
+    use super::*;
+
+    #[test]
+    fn filesystem_errors_match_the_c_abi_status_table() {
+        assert_eq!(fs_error_to_errno(fs::Error::OutOfFlash), FS_STATUS_OUT_OF_FLASH);
+        assert_eq!(fs_error_to_errno(fs::Error::NoSuchTag), FS_STATUS_NO_SUCH_TAG);
+        assert_eq!(
+            fs_error_to_errno(fs::Error::InvalidLengthForTag),
+            FS_STATUS_INVALID_TAG_LENGTH
+        );
+        assert_eq!(
+            fs_error_to_errno(fs::Error::IO(flash::IOError::LockedError)),
+            FS_STATUS_IO_BASE | 1
+        );
+        assert_eq!(
+            fs_error_to_errno(fs::Error::IO(flash::IOError::OutOfBounds)),
+            FS_STATUS_IO_BASE | 2
+        );
+        assert_eq!(
+            fs_error_to_errno(fs::Error::IO(flash::IOError::UnknownError(0x1234))),
+            FS_STATUS_IO_BASE | 3
+        );
     }
 }
 

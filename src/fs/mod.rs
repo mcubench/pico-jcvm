@@ -1009,6 +1009,13 @@ impl<'a> FileSystem<'a> {
     /// the size of the file, the result will not be extended past the original length without
     /// raising any error.
     pub fn edit_at(&mut self, tag: &[u8], offset: usize, data: &[u8]) -> Result<(), Error> {
+        if tag.is_empty() || tag.len() > MAX_TAG_LENGTH {
+            return Err(Error::InvalidLengthForTag);
+        }
+        let current_length = self.files.get(tag).ok_or(Error::NoSuchTag)?.data.len();
+        if offset > current_length || data.len() > current_length - offset {
+            return Err(Error::IO(FlashIOError::OutOfBounds));
+        }
         let current_file = self.files.take(tag).ok_or(Error::NoSuchTag)?;
         let current_sector = current_file.sector;
         if self.is_available(
@@ -1050,6 +1057,9 @@ impl<'a> FileSystem<'a> {
     ///
     /// Errors if the tag does not exist in the filesystem
     pub fn read(&self, tag: &[u8]) -> Result<FlashBlock<'a>, Error> {
+        if tag.is_empty() || tag.len() > MAX_TAG_LENGTH {
+            return Err(Error::InvalidLengthForTag);
+        }
         self.files
             .get(tag)
             .map_or(Err(Error::NoSuchTag), |v| Ok(v.data.clone()))
@@ -1072,6 +1082,9 @@ impl<'a> FileSystem<'a> {
 
     /// Removes the file associated to a tag
     pub fn erase(&mut self, tag: &[u8]) -> Result<(), Error> {
+        if tag.is_empty() || tag.len() > MAX_TAG_LENGTH {
+            return Err(Error::InvalidLengthForTag);
+        }
         // Remove file from hashmap and mark it as invalid
         let f = self.files.take(tag).ok_or(Error::NoSuchTag)?;
         self.erase_file(f)
@@ -1083,7 +1096,7 @@ impl<'a> FileSystem<'a> {
     /// child tags relative to the owning field tag. An absent prefix is a
     /// successful no-op, which makes namespace cleanup idempotent.
     pub fn erase_prefix(&mut self, prefix: &[u8]) -> Result<(), Error> {
-        if prefix.is_empty() || prefix.len() > 32 {
+        if prefix.is_empty() || prefix.len() > MAX_TAG_LENGTH {
             return Err(Error::InvalidLengthForTag);
         }
         let mut matching: Vec<Vec<u8>> = self

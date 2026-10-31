@@ -267,6 +267,28 @@ speculate! {
             assert!(!fs.has_tag(b"test"));
         }
 
+        it "returns precise bounds and tag errors without losing records" {
+            fs.write(b"bounds", b"value").unwrap();
+            assert_eq!(fs.read(&[]).unwrap_err(), Error::InvalidLengthForTag);
+            assert_eq!(fs.erase(&[]), Err(Error::InvalidLengthForTag));
+            assert_eq!(
+                fs.edit_at(b"bounds", 6, b"x"),
+                Err(Error::IO(flash::IOError::OutOfBounds))
+            );
+            assert_eq!(
+                fs.edit_at(b"bounds", 5, b"xx"),
+                Err(Error::IO(flash::IOError::OutOfBounds))
+            );
+            assert_eq!(&*fs.read(b"bounds").unwrap(), b"value");
+
+            let maximum_prefix = [0xA5; 128];
+            assert_eq!(fs.erase_prefix(&maximum_prefix), Ok(()));
+            assert_eq!(
+                fs.erase_prefix(&[0xA5; 129]),
+                Err(Error::InvalidLengthForTag)
+            );
+        }
+
         it "erases a namespace prefix including descendants and tolerates absence" {
             let parent = [0x02, 56, 0x10];
             let child = [0x02, 56, 0x10, 0x00, 0x01];

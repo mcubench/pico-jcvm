@@ -173,6 +173,9 @@ fn usize_to_fs_error(e: usize) -> fs::Error {
 
 /// Returns `true` iff. the given tag exists on the file system
 pub fn exists(tag: &[u8]) -> bool {
+    if tag.is_empty() || tag.len() > 128 {
+        return false;
+    }
     unsafe { syscall(Syscall::FsExists, tag.as_ptr() as usize, tag.len(), 0) != 0 }
 }
 
@@ -233,6 +236,9 @@ pub fn syscall_next_tag(prefix_ptr: usize, prefix_len: usize, request_ptr: usize
 /// Checks a native trusted-VM tag without treating its pointer as applet RAM.
 #[cfg(feature = "host")]
 pub fn exists_from_emulator(tag: &[u8]) -> bool {
+    if tag.is_empty() || tag.len() > 128 {
+        return false;
+    }
     unsafe {
         assert!(filename::can_read(CURRENT_CONTEXT.ctxid(), tag));
         let _heap = TrustedVmFilesystemHeap::enter();
@@ -257,6 +263,7 @@ pub fn erase_prefix_from_emulator(tag: &[u8]) -> Result<(), fs::Error> {
 /// Reads a native trusted-VM tag directly from the host filesystem.
 #[cfg(feature = "host")]
 pub fn read_inplace_from_emulator(tag: &[u8]) -> Result<&'static [u8], fs::Error> {
+    pass_tag(tag)?;
     unsafe {
         assert!(filename::can_read(CURRENT_CONTEXT.ctxid(), tag));
         let _heap = TrustedVmFilesystemHeap::enter();
@@ -271,6 +278,7 @@ pub fn read_inplace_from_emulator(tag: &[u8]) -> Result<&'static [u8], fs::Error
 /// Returns the size of a native trusted-VM tag without a guest-memory syscall.
 #[cfg(feature = "host")]
 pub fn length_from_emulator(tag: &[u8]) -> Result<usize, fs::Error> {
+    pass_tag(tag)?;
     unsafe {
         assert!(filename::can_read(CURRENT_CONTEXT.ctxid(), tag));
         let _heap = TrustedVmFilesystemHeap::enter();
@@ -729,6 +737,7 @@ pub fn syscall_write_applet(tagaddr: usize, bufptr: usize, buflen: usize) -> Opt
 
 /// Removes the file named `tag`
 pub fn erase(tag: &[u8]) -> Result<(), fs::Error> {
+    pass_tag(tag)?;
     unsafe {
         let res = syscall(Syscall::FsErase, tag.as_ptr() as usize, tag.len(), 0);
         if res == 0 {
@@ -767,6 +776,7 @@ pub fn syscall_erase_prefix(ptr: usize, _: usize, _: usize) -> Option<usize> {
 
 /// Removes the applet named `tag`
 pub fn erase_applet(tag: &[u8]) -> ! {
+    pass_tag(tag).expect("Invalid applet tag length");
     unsafe {
         syscall(Syscall::FsEraseApplet, tag.as_ptr() as usize, tag.len(), 0);
         panic!("Should never reach this point");
@@ -785,6 +795,7 @@ pub fn syscall_erase_applet(ptr: usize, len: usize, _: usize) -> Option<usize> {
 
 /// Retrieves the length of the file tagged `tag`
 pub fn length(tag: &[u8]) -> Result<usize, fs::Error> {
+    pass_tag(tag)?;
     unsafe {
         let mut len = 0;
         let res = syscall(

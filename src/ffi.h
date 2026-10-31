@@ -29,6 +29,17 @@ extern "C" {
 
 #include <stdint.h>
 
+// Filesystem status values shared by the host OS FFI and Pico C++ backend.
+// fs_exists() and fs_next_tag() have separate result conventions.
+#define FS_STATUS_OK 0u
+#define FS_STATUS_OUT_OF_FLASH 1u
+#define FS_STATUS_NO_SUCH_TAG 2u
+#define FS_STATUS_INVALID_TAG_LENGTH 3u
+#define FS_STATUS_IO_BASE 0x80u
+#define FS_STATUS_IO_LOCKED 0x81u
+#define FS_STATUS_IO_OUT_OF_BOUNDS 0x82u
+#define FS_STATUS_IO_UNKNOWN 0x83u
+
 void setup_argbuf();
 void set_argbuf(uint8_t const *data, uint32_t len);
 void get_argbuf(uint8_t *ret, uint32_t len);
