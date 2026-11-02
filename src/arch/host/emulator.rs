@@ -68,6 +68,7 @@ impl io::Write for TestStdoutWriter {
 }
 
 static IS_MASTER: AtomicBool = AtomicBool::new(true);
+static LOG_EXPECTED_MPU_FAULTS: AtomicBool = AtomicBool::new(false);
 lazy_static! {
     static ref LOGGER: Mutex<slog::Logger> = Mutex::new(slog::Logger::root(
         SafeDrain(Mutex::new(
@@ -259,15 +260,22 @@ fn get_segfaulted_addr(child: libc::pid_t) -> *const u8 {
         let mut siginfo = mem::MaybeUninit::<siginfo::siginfo_t>::uninit();
         libc::ptrace(libc::PTRACE_GETSIGINFO, child, 0, &mut siginfo);
         let addr: *const u8 = siginfo.assume_init()._sifields._sigfault.si_addr as *const u8;
-        warn!(
-            logger(),
-            "Signal caught: signo={}, code={}, errno={}, address looks like {:?} (RAM is {:?})",
-            siginfo.assume_init().si_signo,
-            siginfo.assume_init().si_code,
-            siginfo.assume_init().si_errno,
-            addr,
-            &RAM.get()[0] as *const _
-        );
+        let ram = RAM.get();
+        let ram_start = ram.as_ptr() as usize;
+        let fault_address = addr as usize;
+        let fault_is_in_ram = fault_address >= ram_start
+            && fault_address - ram_start < ram.len();
+        if !fault_is_in_ram || LOG_EXPECTED_MPU_FAULTS.load(Ordering::Relaxed) {
+            warn!(
+                logger(),
+                "Signal caught: signo={}, code={}, errno={}, address looks like {:?} (RAM is {:?})",
+                siginfo.assume_init().si_signo,
+                siginfo.assume_init().si_code,
+                siginfo.assume_init().si_errno,
+                addr,
+                ram.as_ptr()
+            );
+        }
         addr
     }
 }
@@ -648,6 +656,13 @@ pub fn run<F>(f: F)
 where
     F: FnOnce() + panic::UnwindSafe,
 {
+    // SIGSEGVs on emulated RAM pages are expected MPU faults and can occur for
+    // every guest memory access. Avoid formatting and writing a warning for
+    // each one by default; CHOUPI_LOG_HOST_MPU_FAULTS=1 restores that trace.
+    LOG_EXPECTED_MPU_FAULTS.store(
+        std::env::var_os("CHOUPI_LOG_HOST_MPU_FAULTS").is_some(),
+        Ordering::Relaxed,
+    );
     unsafe {
         let oldset = block_usr1();
         let (tx, rx) = ipc::channel().expect("Unable to open IPC channel for MPU testing");
