@@ -32,13 +32,15 @@ use std::panic::{RefUnwindSafe, UnwindSafe};
 use std::ptr::null_mut;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::{io, mem, panic, str};
-use {core, libc, mpu_ll, siginfo, slog, slog_term, syscall, RAM};
+use {core, libc, mpu_ll, privilege, siginfo, slog, slog_term, syscall, RAM};
 
-static ONE_TEST_AT_A_TIME: Mutex<()> = Mutex::new(());
+static ONE_TEST_AT_A_TIME: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 /// One test at a time
-pub fn one_test_at_a_time() -> MutexGuard<'static, ()> {
-    ONE_TEST_AT_A_TIME.lock()
+pub fn one_test_at_a_time() -> std::sync::MutexGuard<'static, ()> {
+    ONE_TEST_AT_A_TIME
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
 struct SafeDrain<D>(Mutex<D>); // Don't really know why this is required
@@ -69,6 +71,7 @@ impl io::Write for TestStdoutWriter {
 
 static IS_MASTER: AtomicBool = AtomicBool::new(true);
 static LOG_EXPECTED_MPU_FAULTS: AtomicBool = AtomicBool::new(false);
+static LOG_HOST_MPU_PERMISSIONS: AtomicBool = AtomicBool::new(false);
 lazy_static! {
     static ref LOGGER: Mutex<slog::Logger> = Mutex::new(slog::Logger::root(
         SafeDrain(Mutex::new(
@@ -158,14 +161,55 @@ unsafe extern "C" fn please_mprotect_lock_entry() {
     );
 }
 
+#[no_mangle]
+/// Restore unprivileged page permissions after an MPU or privilege transition.
+pub unsafe extern "C" fn please_mprotect_refresh() {
+    mpu_ll::refresh_ram_page_protections();
+}
+
+/// Invalidate cached page permissions after an MPU region update in the child.
+pub fn reset_ram_page_protections() {
+    if !in_emulator() {
+        return;
+    }
+    unsafe {
+        please_mprotect_refresh();
+    }
+}
+
+#[unsafe(naked)]
+unsafe extern "C" fn please_mprotect_refresh_entry() {
+    core::arch::naked_asm!(
+        "call please_mprotect_refresh",
+        "movq $0, %rdi",
+        "int3",
+        options(att_syntax)
+    );
+}
+
 /// This being called inside preempted println!'s, trying to println! here would deadlock.
 #[no_mangle]
-pub unsafe extern "C" fn please_mprotect_unlock(addr: *const u8) {
+pub unsafe extern "C" fn please_mprotect_unlock(addr: *const u8) -> u64 {
+    let uniform_page_protection = mpu_ll::uniform_page_protection(addr);
+    let protection = uniform_page_protection.unwrap_or_else(|| mpu_ll::allows_addr(addr));
+    if LOG_HOST_MPU_PERMISSIONS.load(Ordering::Relaxed) {
+        let ram = RAM.get();
+        eprintln!(
+            "HOST_MPU:UNLOCK addr={:p} offset={:#x} privileged={} uniform={:?} protection={:#x}{}",
+            addr,
+            addr as usize - ram.as_ptr() as usize,
+            privilege::is_privileged(),
+            uniform_page_protection,
+            protection,
+            mpu_ll::describe_address(addr)
+        );
+    }
     libc::mprotect(
         (addr as u64 & !0xFFF) as *mut _,
         1,
-        mpu_ll::allows_addr(addr),
+        protection,
     );
+    uniform_page_protection.is_some() as u64
 }
 #[unsafe(naked)]
 unsafe extern "C" fn please_mprotect_unlock_entry() {
@@ -299,7 +343,7 @@ fn call_function(
     arg: u64,
     state: &mut EmulatorState,
     catch_segf: CatchSegfault,
-) {
+) -> u64 {
     let new_logger = logger().new(o!(
             "calling function" => format!("{:#x}({:#x}) (catching segfaults? {:?})", f, arg, catch_segf)));
     push_logger(new_logger);
@@ -312,11 +356,13 @@ fn call_function(
     set_regs(child, &regs, &fpregs);
     cont(child);
     run_until_downcall_completion(child, state, catch_segf);
+    let return_value = get_regs(child).0.rax;
     regs.rip = rip;
     regs.rdi = rdi;
     regs.rsp = rsp;
     set_regs(child, &regs, &fpregs);
     pop_logger();
+    return_value
 }
 
 /// Single step with adress allowed
@@ -327,13 +373,13 @@ fn single_step_with_address_allowed(
 ) {
     // mprotect-unlock
     trace!(logger(), "About to call mprotect_unlock {:p}", addr);
-    call_function(
+    let page_has_uniform_permissions = call_function(
         child,
         please_mprotect_unlock_entry as u64,
         addr as u64,
         state,
         CatchSegfault::No,
-    );
+    ) != 0;
 
     // Single-step
     unsafe {
@@ -341,7 +387,9 @@ fn single_step_with_address_allowed(
         let ssstop = wait_for_stop(child);
         info!(logger(), "After single-step, stop is {}", ssstop);
         if libc::WIFSTOPPED(ssstop) && libc::WSTOPSIG(ssstop) == libc::SIGTRAP {
-            return;
+            // The faulting instruction has completed with the temporary page
+            // permissions. Fall through so the page is protected again before
+            // guest execution resumes.
         } else if libc::WIFSTOPPED(ssstop) && libc::WSTOPSIG(ssstop) == libc::SIGSEGV {
             let a = get_segfaulted_addr(child);
             if a != addr {
@@ -362,15 +410,19 @@ fn single_step_with_address_allowed(
         }
     }
 
-    // mprotect-lock
-    trace!(logger(), "About to call mprotect_lock {:p}", addr);
-    call_function(
-        child,
-        please_mprotect_lock_entry as u64,
-        addr as u64,
-        state,
-        CatchSegfault::No,
-    );
+    // Whole pages with uniform permissions can stay mapped. Mixed-permission
+    // pages must be protected again after the faulting instruction so accesses
+    // elsewhere in the page still go through the MPU checks.
+    if !page_has_uniform_permissions {
+        trace!(logger(), "About to call mprotect_lock {:p}", addr);
+        call_function(
+            child,
+            please_mprotect_lock_entry as u64,
+            addr as u64,
+            state,
+            CatchSegfault::No,
+        );
+    }
 }
 
 fn handle_segfault(child: libc::pid_t, state: &mut EmulatorState) {
@@ -391,7 +443,11 @@ fn perform_is_in_exception(state: &mut EmulatorState, regs: &mut user_regs_struc
     regs.rdi = state.in_exception as u64;
 }
 
-fn perform_drop_privileges(state: &mut EmulatorState, regs: &mut user_regs_struct) {
+fn perform_drop_privileges(
+    child: libc::pid_t,
+    state: &mut EmulatorState,
+    regs: &mut user_regs_struct,
+) {
     info!(
         logger(),
         "Dropping privileges to interrupt stack {:#x}", regs.rsi
@@ -399,6 +455,13 @@ fn perform_drop_privileges(state: &mut EmulatorState, regs: &mut user_regs_struc
     assert!(!state.in_exception && state.privileged);
     state.privileged = false;
     state.other_sp = regs.rsi;
+    call_function(
+        child,
+        please_mprotect_refresh_entry as u64,
+        0,
+        state,
+        CatchSegfault::No,
+    );
 }
 
 fn perform_is_privileged(state: &mut EmulatorState, regs: &mut user_regs_struct) {
@@ -545,6 +608,16 @@ fn perform_syscall(
     regs.rcx = c.rcx;
     regs.rsp = regs.rsp + mem::size_of::<Context>() as u64;
 
+    // The syscall handler ran privileged and may have opened cached RAM pages.
+    // Revoke them before resuming the unprivileged guest context.
+    call_function(
+        child,
+        please_mprotect_refresh_entry as u64,
+        0,
+        state,
+        CatchSegfault::No,
+    );
+
     pop_logger();
 }
 
@@ -564,7 +637,7 @@ fn handle_trap(child: libc::pid_t, state: &mut EmulatorState) {
     match call {
         EmulatorCall::DowncallReturn => panic!("Unexpected downcall return"),
         EmulatorCall::IsInException => perform_is_in_exception(state, &mut regs),
-        EmulatorCall::DropPrivileges => perform_drop_privileges(state, &mut regs),
+        EmulatorCall::DropPrivileges => perform_drop_privileges(child, state, &mut regs),
         EmulatorCall::IsPrivileged => perform_is_privileged(state, &mut regs),
         EmulatorCall::CurrentPsp => perform_current_psp(state, &mut regs),
         EmulatorCall::SetPsp => perform_set_psp(state, &mut regs),
@@ -661,6 +734,10 @@ where
     // each one by default; CHOUPI_LOG_HOST_MPU_FAULTS=1 restores that trace.
     LOG_EXPECTED_MPU_FAULTS.store(
         std::env::var_os("CHOUPI_LOG_HOST_MPU_FAULTS").is_some(),
+        Ordering::Relaxed,
+    );
+    LOG_HOST_MPU_PERMISSIONS.store(
+        std::env::var_os("CHOUPI_LOG_HOST_MPU_PERMISSIONS").is_some(),
         Ordering::Relaxed,
     );
     unsafe {
