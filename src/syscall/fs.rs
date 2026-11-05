@@ -25,6 +25,7 @@
 use alloc::boxed::Box;
 use alloc::vec::Vec;
 use context::CURRENT_CONTEXT;
+use contextnum::ContextNumber;
 use core::cmp::min;
 use core::ptr::{null, null_mut};
 use core::{mem, ptr, slice};
@@ -765,7 +766,13 @@ pub fn syscall_erase(ptr: usize, len: usize, _: usize) -> Option<usize> {
 pub fn syscall_erase_prefix(ptr: usize, _: usize, _: usize) -> Option<usize> {
     unsafe {
         let prefix = retrieve_tag(ptr);
-        assert!(filename::can_write(CURRENT_CONTEXT.ctxid(), prefix));
+        let trusted_static_namespace_prefix = prefix.len() == 2
+            && prefix[0] == 0x02
+            && (CURRENT_CONTEXT.ctxid().id() == ContextNumber::Installer as usize
+                || CURRENT_CONTEXT.ctxid().id()
+                    == ContextNumber::RuntimeEnvironment as usize);
+        assert!(filename::can_write(CURRENT_CONTEXT.ctxid(), prefix)
+            || trusted_static_namespace_prefix);
         let result = (*FS).erase_prefix(prefix);
         Some(match result {
             Ok(()) => 0,
