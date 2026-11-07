@@ -253,14 +253,14 @@ public class MethodComponentFromJCA extends MethodComponent implements Component
             bytecodes.add((byte) (native_method_number >> 8));
             bytecodes.add((byte) (native_method_number & 0x00FF));
             bytecodes.add(Bytecode.IMPDEP1.getValue());
-            Type returnType = method.getMethodSignature().getReturnType().getType();
-            if (returnType == Type.VOID) {
+            JCAType returnSignature = method.getMethodSignature().getReturnType();
+            Type returnType = returnSignature.getType();
+            if (returnSignature.isArray() || returnType == Type.REFERENCE) {
+                bytecodes.add(Bytecode.ARETURN.getValue());
+            } else if (returnType == Type.VOID) {
                 bytecodes.add(Bytecode.RETURN.getValue());
             } else if (returnType == Type.INT) {
                 bytecodes.add(Bytecode.IRETURN.getValue());
-            } else if (returnType == Type.REFERENCE ||
-                       method.getMethodSignature().getReturnType().isArray()) {
-                bytecodes.add(Bytecode.ARETURN.getValue());
             } else {
                 bytecodes.add(Bytecode.SRETURN.getValue());
             }
