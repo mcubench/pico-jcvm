@@ -399,7 +399,12 @@ public class JCNativeFunctions {
             out.write(");\n");
 
             if (returnType.isArray()) {
-                out.write("    auto retRef = heap.addArray(*ret);\n");
+                if (name.startsWith(
+                        "fr_gouv_ssi_nativeimpl_NativeImplementation_makeTransient")) {
+                    out.write("    auto retRef = heap.addTransientArrayResult(*ret);\n");
+                } else {
+                    out.write("    auto retRef = heap.addArray(*ret);\n");
+                }
                 out.write("    stack.push_Reference(retRef);\n");
             } else {
                 switch (returnType.getType()) {
