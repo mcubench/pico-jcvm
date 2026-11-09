@@ -727,6 +727,16 @@ impl<'a> FileSystem<'a> {
             return Ok(());
         }
 
+        #[cfg(feature = "host")]
+        std::eprintln!(
+            "CHOUPI:FS_DEFRAG_START source={} source_next={} source_valid={} staging_next={} staging_valid={}",
+            sector_id.0,
+            self.next_block(sector_id),
+            self.valid_size(sector_id),
+            self.next_block(defragsector),
+            self.valid_size(defragsector)
+        );
+
         // Copy all valid blocks to defrag sector
         debug!("Defragmenting sector {}", sector_id.0);
         let sector = self.sector(sector_id);
@@ -737,6 +747,16 @@ impl<'a> FileSystem<'a> {
                     break;
                 }
                 Err(ParseNoBlock::Broken) => {
+                    #[cfg(feature = "host")]
+                    std::eprintln!(
+                        "CHOUPI:FS_DEFRAG_ABORT phase=stage reason=broken source={} offset={} source_next={} source_valid={} staging_next={} staging_valid={}",
+                        sector_id.0,
+                        ptr,
+                        self.next_block(sector_id),
+                        self.valid_size(sector_id),
+                        self.next_block(defragsector),
+                        self.valid_size(defragsector)
+                    );
                     return Ok(());
                 } // should not happen
                 Err(ParseNoBlock::Erased(size)) => {
@@ -746,7 +766,20 @@ impl<'a> FileSystem<'a> {
                     ptr += size;
                 }
                 Ok((true, tag, data, size)) => {
-                    get!(self.write_impl(&tag, &[&data], defragsector));
+                    if let Err(error) = self.write_impl(&tag, &[&data], defragsector) {
+                        #[cfg(feature = "host")]
+                        std::eprintln!(
+                            "CHOUPI:FS_DEFRAG_ABORT phase=stage reason=write error={:?} source={} offset={} source_next={} source_valid={} staging_next={} staging_valid={}",
+                            error,
+                            sector_id.0,
+                            ptr,
+                            self.next_block(sector_id),
+                            self.valid_size(sector_id),
+                            self.next_block(defragsector),
+                            self.valid_size(defragsector)
+                        );
+                        return Err(error);
+                    }
                     ptr += size;
                 }
             }
@@ -758,13 +791,34 @@ impl<'a> FileSystem<'a> {
         *self.set_next_block(sector_id) = 0;
         *self.set_valid_size(sector_id) = 0;
 
+        #[cfg(feature = "host")]
+        std::eprintln!(
+            "CHOUPI:FS_DEFRAG_SOURCE_ERASED source={} staging_next={} staging_valid={}",
+            sector_id.0,
+            self.next_block(defragsector),
+            self.valid_size(defragsector)
+        );
+
         // Copy all blocks back from defrag sector to previous sector
         debug!("  Copying all blocks back to previous sector");
         ptr = 0;
         while ptr < defragsect.len() - 1 {
             match parse_hdr(get!(defragsect.read(ptr, defragsect.len() - 1 - ptr))) {
                 Ok((true, tag, data, size)) => {
-                    get!(self.write_impl(&tag, &[&data], sector_id));
+                    if let Err(error) = self.write_impl(&tag, &[&data], sector_id) {
+                        #[cfg(feature = "host")]
+                        std::eprintln!(
+                            "CHOUPI:FS_DEFRAG_ABORT phase=copyback reason=write error={:?} source={} offset={} source_next={} source_valid={} staging_next={} staging_valid={}",
+                            error,
+                            sector_id.0,
+                            ptr,
+                            self.next_block(sector_id),
+                            self.valid_size(sector_id),
+                            self.next_block(defragsector),
+                            self.valid_size(defragsector)
+                        );
+                        return Err(error);
+                    }
                     ptr += size;
                 }
                 Err(ParseNoBlock::Empty) => {
@@ -772,6 +826,16 @@ impl<'a> FileSystem<'a> {
                 }
                 // All these should not happen
                 Err(ParseNoBlock::Broken) => {
+                    #[cfg(feature = "host")]
+                    std::eprintln!(
+                        "CHOUPI:FS_DEFRAG_ABORT phase=copyback reason=broken source={} offset={} source_next={} source_valid={} staging_next={} staging_valid={}",
+                        sector_id.0,
+                        ptr,
+                        self.next_block(sector_id),
+                        self.valid_size(sector_id),
+                        self.next_block(defragsector),
+                        self.valid_size(defragsector)
+                    );
                     return Ok(());
                 }
                 Err(ParseNoBlock::Erased(size)) => {
@@ -789,6 +853,9 @@ impl<'a> FileSystem<'a> {
         *self.set_next_block(defragsector) = 0;
         *self.set_valid_size(defragsector) = 0;
         debug!("  Done");
+
+        #[cfg(feature = "host")]
+        std::eprintln!("CHOUPI:FS_DEFRAG_DONE source={}", sector_id.0);
         Ok(())
     }
 
