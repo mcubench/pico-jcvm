@@ -217,6 +217,50 @@ speculate! {
             assert!(fs.has_tag(b"test"));
         }
 
+        it "reclaims repeated multi-record applet batches without losing package roots" {
+            ::debug::DISABLE_DEBUG.store(true, ::std::sync::atomic::Ordering::SeqCst);
+            let root_tags: Vec<Vec<u8>> = (0..40)
+                .map(|index| vec![0x02, 56, 0xA0, index])
+                .collect();
+            for (index, tag) in root_tags.iter().enumerate() {
+                fs.write(tag, &vec![index as u8; 128]).unwrap();
+            }
+
+            for cycle in 0..100u16 {
+                let mut ephemeral_tags = Vec::new();
+                for index in 0..16u8 {
+                    let tag = vec![
+                        0x03,
+                        1,
+                        0xFE,
+                        (cycle >> 8) as u8,
+                        cycle as u8,
+                        index,
+                    ];
+                    let value = vec![(cycle as u8) ^ index; 512];
+                    fs.write(&tag, &value).unwrap();
+                    assert_eq!(&*fs.read(&tag).unwrap(), &value[..]);
+                    ephemeral_tags.push(tag);
+                }
+
+                for tag in &ephemeral_tags {
+                    fs.erase(tag).unwrap();
+                    assert!(!fs.has_tag(tag));
+                }
+
+                if cycle % 10 == 9 {
+                    drop(fs);
+                    fs = FileSystem::new(&flash, &fs_sectors, defragsector, appletsector).unwrap();
+                    for (index, tag) in root_tags.iter().enumerate() {
+                        assert_eq!(&*fs.read(tag).unwrap(), &vec![index as u8; 128][..]);
+                    }
+                    for tag in &ephemeral_tags {
+                        assert!(!fs.has_tag(tag));
+                    }
+                }
+            }
+        }
+
         it "preserves a complete value across interruption of a replacement write" {
             fs.write(b"test", b"old-value").unwrap();
             flash_ll::set_write_failure_after(None);
