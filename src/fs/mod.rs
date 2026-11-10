@@ -713,147 +713,253 @@ impl<'a> FileSystem<'a> {
                 return Ok(id);
             }
         }
+        #[cfg(feature = "host")]
+        {
+            std::eprintln!(
+                "CHOUPI:FS_OUT_OF_FLASH request={} tag_len={} defrag_capacity={} sectors={:?}",
+                size,
+                tag.len(),
+                self.sector(self.defragsector).len().saturating_sub(1),
+                self.sector_ids()
+                    .into_iter()
+                    .map(|id| (
+                        id.0,
+                        self.next_block(id),
+                        self.valid_size(id),
+                        self.sector(id).len()
+                    ))
+                    .collect::<Vec<_>>()
+            );
+        }
         err!(Error::OutOfFlash)
     }
 
     fn finish_defragmentation(&mut self) -> Result<(), Error> {
         let defragsector = self.defragsector;
         let defragsect = self.sector(defragsector);
-
-        // Figure out which sector is supposed to be defragmented
-        let sector_id = SectorID(defragsect.read(defragsect.len() - 1, 1)?[0] as usize);
-        if sector_id == SectorID(0xFF) {
-            // No defragmentation was running
+        let source_marker = defragsect.read(defragsect.len() - 1, 1)?[0];
+        if source_marker == 0xFF {
             return Ok(());
+        }
+        let marker_phase = defragsect.read(defragsect.len() - 2, 1)?[0];
+
+        // The last byte identifies the source. The reserved byte before it is
+        // a monotonic phase marker: F0=stage, E0=copy-back, C0=done. An erased
+        // phase with a source ID is a legacy in-progress defrag.
+        let (sector_id, new_stage, copyback, legacy, done) = match marker_phase {
+            0xF0 => (SectorID(source_marker as usize), true, false, false, false),
+            0xE0 => (SectorID(source_marker as usize), false, true, false, false),
+            0xC0 => (SectorID(source_marker as usize), false, false, false, true),
+            0xFF if source_marker < self.sectors.len() as u8 => {
+                (SectorID(source_marker as usize), false, false, true, false)
+            }
+            _ => return err!(Error::OutOfFlash),
+        };
+        if sector_id.0 >= self.sectors.len() {
+            return err!(Error::OutOfFlash);
+        }
+        if sector_id == defragsector || sector_id == self.appletsector {
+            return err!(Error::OutOfFlash);
         }
 
         #[cfg(feature = "host")]
         std::eprintln!(
-            "CHOUPI:FS_DEFRAG_START source={} source_next={} source_valid={} staging_next={} staging_valid={}",
+            "CHOUPI:FS_DEFRAG_START source={} phase={} source_next={} source_valid={} staging_next={} staging_valid={}",
             sector_id.0,
+            if new_stage { "stage" } else if legacy { "legacy" } else if done { "done" } else { "copyback" },
             self.next_block(sector_id),
             self.valid_size(sector_id),
             self.next_block(defragsector),
             self.valid_size(defragsector)
         );
 
-        // Copy all valid blocks to defrag sector
-        debug!("Defragmenting sector {}", sector_id.0);
-        let sector = self.sector(sector_id);
+        if done {
+            self.reset_defragmentation_sector()?;
+            #[cfg(feature = "host")]
+            std::eprintln!("CHOUPI:FS_DEFRAG_DONE source={}", sector_id.0);
+            return Ok(());
+        }
+
+        if new_stage {
+            // A new-format interrupted stage never invalidates source records,
+            // so its partial temporary data can safely be discarded and rebuilt.
+            self.reset_defragmentation_sector()?;
+            self.set_defragmentation_source(sector_id)?;
+            self.set_defragmentation_phase(0xF0)?;
+            let source_files: Vec<(FlashBlock<'a>, FlashBlock<'a>)> = self
+                .files
+                .iter()
+                .filter(|file| file.sector == sector_id)
+                .map(|file| (file.tag.clone(), file.data.clone()))
+                .collect();
+            for (tag, data) in source_files {
+                self.write_block(&tag, &[&data], defragsector)?;
+            }
+            self.set_defragmentation_phase(0xE0)?;
+        } else if legacy {
+            // Reconstruct the append cursor and tag set from legacy staging,
+            // then add any still-live source files not already copied there.
+            let mut staged = self.scan_defragmentation_sector(true)?;
+            let source_files: Vec<(FlashBlock<'a>, FlashBlock<'a>)> = self
+                .files
+                .iter()
+                .filter(|file| file.sector == sector_id)
+                .map(|file| (file.tag.clone(), file.data.clone()))
+                .collect();
+            for (tag, data) in source_files {
+                if staged.get(&tag[..]).is_none() {
+                    let file = self.write_block(&tag, &[&data], defragsector)?;
+                    staged.insert(file);
+                }
+            }
+            drop(staged);
+            self.set_defragmentation_phase(0xE0)?;
+        } else if !copyback {
+            return err!(Error::OutOfFlash);
+        }
+
+        self.copy_defragmentation_sector_back(sector_id)
+    }
+
+    fn reset_defragmentation_sector(&mut self) -> Result<(), Error> {
+        let sector = self.sector(self.defragsector);
+        get!(sector.erase(self.flash));
+        *self.set_next_block(self.defragsector) = 0;
+        *self.set_valid_size(self.defragsector) = 0;
+        Ok(())
+    }
+
+    fn set_defragmentation_source(&mut self, source: SectorID) -> Result<(), Error> {
+        let sector = self.sector(self.defragsector);
+        get!(get!(sector.with_writer(
+            self.flash,
+            sector.len() - 1,
+            1,
+            |mut byte| -> Result<(), FlashIOError> {
+                get!(byte.write(0, source.0 as u8));
+                Ok(())
+            }
+        )));
+        Ok(())
+    }
+
+    fn set_defragmentation_phase(&mut self, phase: u8) -> Result<(), Error> {
+        let sector = self.sector(self.defragsector);
+        let phase_offset = sector.len() - 2;
+        let current = sector.read(phase_offset, 1)?[0];
+        let allowed = match phase {
+            0xF0 => current == 0xFF,
+            0xE0 => current == 0xF0 || current == 0xFF,
+            0xC0 => current == 0xE0,
+            _ => false,
+        };
+        if !allowed {
+            return err!(Error::OutOfFlash);
+        }
+        if phase == 0xE0 && current == 0xFF {
+            // A legacy stage used this byte as ordinary staging space. Only
+            // convert it when it is still erased and lies beyond all records.
+            let next = self.next_block(self.defragsector);
+            if next > phase_offset || sector.read(phase_offset, 1)?[0] != 0xFF {
+                return err!(Error::OutOfFlash);
+            }
+        }
+        get!(get!(sector.with_writer(
+            self.flash,
+            phase_offset,
+            1,
+            |mut byte| -> Result<(), FlashIOError> {
+                get!(byte.write(0, phase));
+                Ok(())
+            }
+        )));
+        Ok(())
+    }
+
+    fn scan_defragmentation_sector(&mut self, legacy: bool) -> Result<HashSet<File<'a>>, Error> {
+        let defragsector = self.defragsector;
+        let sector = self.sector(defragsector);
+        let mut files = HashSet::new(FS_FILES_BUCKETS);
         let mut ptr = 0;
-        while ptr < sector.len() {
-            match parse_hdr(get!(sector.read(ptr, sector.len() - ptr))) {
-                Err(ParseNoBlock::Empty) => {
-                    break;
-                }
-                Err(ParseNoBlock::Broken) => {
-                    #[cfg(feature = "host")]
-                    std::eprintln!(
-                        "CHOUPI:FS_DEFRAG_ABORT phase=stage reason=broken source={} offset={} source_next={} source_valid={} staging_next={} staging_valid={}",
-                        sector_id.0,
-                        ptr,
-                        self.next_block(sector_id),
-                        self.valid_size(sector_id),
-                        self.next_block(defragsector),
-                        self.valid_size(defragsector)
-                    );
-                    return Ok(());
-                } // should not happen
-                Err(ParseNoBlock::Erased(size)) => {
-                    ptr += size;
-                }
-                Ok((false, _, _, size)) => {
-                    ptr += size;
-                }
-                Ok((true, tag, data, size)) => {
-                    if let Err(error) = self.write_impl(&tag, &[&data], defragsector) {
-                        #[cfg(feature = "host")]
-                        std::eprintln!(
-                            "CHOUPI:FS_DEFRAG_ABORT phase=stage reason=write error={:?} source={} offset={} source_next={} source_valid={} staging_next={} staging_valid={}",
-                            error,
-                            sector_id.0,
-                            ptr,
-                            self.next_block(sector_id),
-                            self.valid_size(sector_id),
-                            self.next_block(defragsector),
-                            self.valid_size(defragsector)
-                        );
-                        return Err(error);
+        let limit = sector.len() - if legacy { 1 } else { 2 };
+        while ptr < limit {
+            match parse_hdr(get!(sector.read(ptr, limit - ptr))) {
+                Err(ParseNoBlock::Empty) => break,
+                Err(ParseNoBlock::Broken) => return err!(Error::OutOfFlash),
+                Err(ParseNoBlock::Erased(size)) => ptr += size,
+                Ok((valid, tag, data, size)) => {
+                    if valid {
+                        files.insert(File {
+                            tag,
+                            data,
+                            sector: defragsector,
+                            size,
+                        });
                     }
                     ptr += size;
                 }
             }
         }
+        *self.set_next_block(defragsector) = ptr;
+        *self.set_valid_size(defragsector) = files.iter().map(|file| file.size).sum();
+        Ok(files)
+    }
 
-        // Erase sector
-        debug!("  Erasing sector");
-        get!(self.sector(sector_id).erase(self.flash));
-        *self.set_next_block(sector_id) = 0;
-        *self.set_valid_size(sector_id) = 0;
+    fn copy_defragmentation_sector_back(&mut self, sector_id: SectorID) -> Result<(), Error> {
+        let defragsector = self.defragsector;
+        let defragsect = self.sector(defragsector);
 
+        // The copy-back marker is durable before erasing the source. If power
+        // fails at any point after this, boot recovery restarts from the intact
+        // staging copy instead of appending to a partial one.
         #[cfg(feature = "host")]
         std::eprintln!(
-            "CHOUPI:FS_DEFRAG_SOURCE_ERASED source={} staging_next={} staging_valid={}",
+            "CHOUPI:FS_DEFRAG_COPYBACK source={} staging_next={} staging_valid={}",
             sector_id.0,
             self.next_block(defragsector),
             self.valid_size(defragsector)
         );
 
-        // Copy all blocks back from defrag sector to previous sector
-        debug!("  Copying all blocks back to previous sector");
-        ptr = 0;
-        while ptr < defragsect.len() - 1 {
-            match parse_hdr(get!(defragsect.read(ptr, defragsect.len() - 1 - ptr))) {
-                Ok((true, tag, data, size)) => {
-                    if let Err(error) = self.write_impl(&tag, &[&data], sector_id) {
-                        #[cfg(feature = "host")]
-                        std::eprintln!(
-                            "CHOUPI:FS_DEFRAG_ABORT phase=copyback reason=write error={:?} source={} offset={} source_next={} source_valid={} staging_next={} staging_valid={}",
-                            error,
-                            sector_id.0,
-                            ptr,
-                            self.next_block(sector_id),
-                            self.valid_size(sector_id),
-                            self.next_block(defragsector),
-                            self.valid_size(defragsector)
-                        );
-                        return Err(error);
+        // Remove links into the erased source without touching flash. The
+        // staged records remain the authority until copy-back has completed.
+        let source_tags: Vec<Vec<u8>> = self
+            .files
+            .iter()
+            .filter(|file| file.sector == sector_id)
+            .map(|file| file.tag.to_vec())
+            .collect();
+        for tag in source_tags {
+            self.files.take(&tag[..]);
+        }
+
+        get!(self.sector(sector_id).erase(self.flash));
+        *self.set_next_block(sector_id) = 0;
+        *self.set_valid_size(sector_id) = 0;
+
+        let mut ptr = 0;
+        let limit = defragsect.len() - 2;
+        while ptr < limit {
+            match parse_hdr(get!(defragsect.read(ptr, limit - ptr))) {
+                Err(ParseNoBlock::Empty) => break,
+                Err(ParseNoBlock::Broken) => return err!(Error::OutOfFlash),
+                Err(ParseNoBlock::Erased(size)) => ptr += size,
+                Ok((valid, tag, data, size)) => {
+                    if valid {
+                        let file = self.write_block(&tag, &[&data], sector_id)?;
+                        if let Some(old) = self.files.take(&tag[..]) {
+                            if old.sector != sector_id {
+                                self.erase_file(old)?;
+                            }
+                        }
+                        self.files.insert(file);
                     }
-                    ptr += size;
-                }
-                Err(ParseNoBlock::Empty) => {
-                    break;
-                }
-                // All these should not happen
-                Err(ParseNoBlock::Broken) => {
-                    #[cfg(feature = "host")]
-                    std::eprintln!(
-                        "CHOUPI:FS_DEFRAG_ABORT phase=copyback reason=broken source={} offset={} source_next={} source_valid={} staging_next={} staging_valid={}",
-                        sector_id.0,
-                        ptr,
-                        self.next_block(sector_id),
-                        self.valid_size(sector_id),
-                        self.next_block(defragsector),
-                        self.valid_size(defragsector)
-                    );
-                    return Ok(());
-                }
-                Err(ParseNoBlock::Erased(size)) => {
-                    ptr += size;
-                }
-                Ok((false, _, _, size)) => {
                     ptr += size;
                 }
             }
         }
 
-        // Erase defrag sector
-        debug!("  Erasing defrag sector");
-        get!(self.sector(defragsector).erase(self.flash));
-        *self.set_next_block(defragsector) = 0;
-        *self.set_valid_size(defragsector) = 0;
-        debug!("  Done");
-
+        self.set_defragmentation_phase(0xC0)?;
+        self.reset_defragmentation_sector()?;
         #[cfg(feature = "host")]
         std::eprintln!("CHOUPI:FS_DEFRAG_DONE source={}", sector_id.0);
         Ok(())
@@ -865,16 +971,19 @@ impl<'a> FileSystem<'a> {
     ///
     /// Errors if there is a flash IO error during the defragmentation
     fn defragment(&mut self, sector_id: SectorID) -> Result<(), Error> {
-        let sect = self.sector(self.defragsector);
-        get!(get!(sect.with_writer(
-            self.flash,
-            sect.len() - 1,
-            1,
-            |mut b| -> Result<(), FlashIOError> {
-                get!(b.write(0, sector_id.0 as u8));
-                Ok(())
+        if self.sector(self.defragsector).read(self.sector(self.defragsector).len() - 1, 1)?[0]
+            != 0xFF
+        {
+            self.finish_defragmentation()?;
+            if self.sector(self.defragsector).read(self.sector(self.defragsector).len() - 1, 1)?[0]
+                != 0xFF
+            {
+                return err!(Error::OutOfFlash);
             }
-        )));
+        }
+        self.reset_defragmentation_sector()?;
+        self.set_defragmentation_source(sector_id)?;
+        self.set_defragmentation_phase(0xF0)?;
         self.finish_defragmentation()
     }
 
@@ -886,6 +995,27 @@ impl<'a> FileSystem<'a> {
     /// details of valid lengths), if there is not enough free space on the sector, or if a flash
     /// IO error occurs during the defragmentation
     fn write_impl(&mut self, tag: &[u8], data: &[&[u8]], sector_id: SectorID) -> Result<(), Error> {
+        let file = self.write_block(tag, data, sector_id)?;
+
+        // Remove previous file from hashmap and mark it as invalid
+        match self.erase(tag) {
+            Ok(()) | Err(Error::NoSuchTag) => (),
+            Err(e) => err!(e)?,
+        }
+
+        self.files.insert(file);
+        Ok(())
+    }
+
+    /// Appends a block without changing the tag map or invalidating its old
+    /// location. Defragmentation uses this while staging, so the source remains
+    /// recoverable until a complete staging image is durable.
+    fn write_block(
+        &mut self,
+        tag: &[u8],
+        data: &[&[u8]],
+        sector_id: SectorID,
+    ) -> Result<File<'a>, Error> {
         if tag.is_empty() || tag.len() > MAX_TAG_LENGTH {
             return err!(Error::InvalidLengthForTag);
         }
@@ -894,8 +1024,8 @@ impl<'a> FileSystem<'a> {
         let datalen = data.iter().map(|x| x.len()).sum();
         let block_len = self.block_len(tag.len(), datalen);
         let lenlen = if datalen <= 0xFF { 1 } else { 4 };
-        let sector_len =
-            self.sector(sector_id).len() - if sector_id == self.defragsector { 1 } else { 0 };
+        let sector_len = self.sector(sector_id).len()
+            - if sector_id == self.defragsector { 2 } else { 0 };
 
         // Check the sector asked for does have enough free space
         // No need to check for defragmentability as this is done by .available_sector(), doing so
@@ -972,31 +1102,26 @@ impl<'a> FileSystem<'a> {
             }
         )));
 
-        // Remove previous file from hashmap and mark it as invalid
-        match self.erase(tag) {
-            Ok(()) | Err(Error::NoSuchTag) => (),
-            Err(e) => err!(e)?,
-        }
-
-        // Update the link to the file in hashmap
+        // Return the link to the newly written file. The caller decides when
+        // it becomes authoritative in the in-memory tag map.
         let sector = self.sector(sector_id);
         let extended_tag_length = usize::from(tag.len() >= TAGLEN_EXTENDED);
         let tag_offset = self.next_block(sector_id) + 1 + lenlen + extended_tag_length;
         let new_tag = get!(sector.read(tag_offset, tag.len()));
         let new_data =
             get!(sector.read(tag_offset + tag.len(), datalen));
-        self.files.insert(File {
+        let file = File {
             tag: new_tag,
             data: new_data,
             sector: sector_id,
             size: block_len,
-        });
+        };
 
         // Advance next_block pointer
         *self.set_next_block(sector_id) += block_len;
         *self.set_valid_size(sector_id) += block_len;
 
-        Ok(())
+        Ok(file)
     }
 
     /// Length of a block with a given tag and data
@@ -1102,19 +1227,17 @@ impl<'a> FileSystem<'a> {
             get!(self.erase_file(current_file));
             Ok(())
         } else {
-            let defragsector = self.defragsector;
-            get!(self.write_impl(
-                tag,
-                &[
-                    &current_file.data[..offset],
-                    data,
-                    &current_file.data[offset + data.len()..]
-                ],
-                defragsector
-            ));
-            get!(self.erase_file(current_file));
-            get!(self.defragment(current_sector));
-            Ok(())
+            // Keep the old record indexed until the replacement has been
+            // committed through the normal allocator. Writing a temporary
+            // replacement into the defragmentation sector made it a live map
+            // entry there; the following defragmentation then tried to erase
+            // that sector while the entry still held read locks on it.
+            let mut replacement = Vec::with_capacity(current_length);
+            replacement.extend_from_slice(&current_file.data[..offset]);
+            replacement.extend_from_slice(data);
+            replacement.extend_from_slice(&current_file.data[offset + data.len()..]);
+            self.files.insert(current_file);
+            self.write(tag, &replacement)
         }
     }
 

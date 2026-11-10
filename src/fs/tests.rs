@@ -156,6 +156,91 @@ speculate! {
             assert_eq!(fs.valid_size(SectorID(1)), 18);
         }
 
+        it "defragments from live file roots even when stale sector bytes are malformed" {
+            fs.write(b"a", b"ta").unwrap();
+            fs.write(b"b", b"tb").unwrap();
+            fs.write(b"c", b"tc").unwrap();
+
+            // A malformed stale block after the live append cursor used to
+            // abort the raw-sector scan after earlier records had already been
+            // invalidated in place. The next compaction then reused that
+            // partial staging image and could overflow its destination.
+            fs_sectors[1]
+                .with_writer(&flash, fs.next_block(SectorID(1)), 2, |mut bytes| {
+                    bytes.write_block(0, &[0x7C, 0x03]).unwrap();
+                })
+                .unwrap();
+
+            fs.defragment(SectorID(1)).unwrap();
+            assert_eq!(&*fs.read(b"a").unwrap(), b"ta");
+            assert_eq!(&*fs.read(b"b").unwrap(), b"tb");
+            assert_eq!(&*fs.read(b"c").unwrap(), b"tc");
+            assert_eq!(fs.next_block(SectorID(1)), fs.valid_size(SectorID(1)));
+            assert_eq!(fs.sector(SectorID(0)).read(fs.sector(SectorID(0)).len() - 1, 1).unwrap()[0], 0xFF);
+        }
+
+        it "restarts an interrupted new-format staging phase without losing source files" {
+            fs.write(b"a", b"ta").unwrap();
+            fs.write(b"b", b"tb").unwrap();
+
+            fs.set_defragmentation_source(SectorID(1)).unwrap();
+            fs.set_defragmentation_phase(0xF0).unwrap();
+            fs.write_block(b"a", &[b"ta"], defragsector).unwrap();
+            drop(fs);
+
+            fs = FileSystem::new(&flash, &fs_sectors, defragsector, appletsector).unwrap();
+            assert_eq!(&*fs.read(b"a").unwrap(), b"ta");
+            assert_eq!(&*fs.read(b"b").unwrap(), b"tb");
+            assert_eq!(fs.sector(SectorID(0)).read(fs.sector(SectorID(0)).len() - 1, 1).unwrap()[0], 0xFF);
+        }
+
+        it "completes copy-back after an interrupted erase of the source sector" {
+            fs.write(b"a", b"ta").unwrap();
+            fs.write(b"b", b"tb").unwrap();
+            fs.reset_defragmentation_sector().unwrap();
+            fs.write_block(b"a", &[b"ta"], defragsector).unwrap();
+            fs.write_block(b"b", &[b"tb"], defragsector).unwrap();
+            fs.set_defragmentation_source(SectorID(1)).unwrap();
+            fs.set_defragmentation_phase(0xE0).unwrap();
+            drop(fs);
+            fs_sectors[1].erase(&flash).unwrap();
+
+            fs = FileSystem::new(&flash, &fs_sectors, defragsector, appletsector).unwrap();
+            assert_eq!(&*fs.read(b"a").unwrap(), b"ta");
+            assert_eq!(&*fs.read(b"b").unwrap(), b"tb");
+            assert_eq!(fs.sector(SectorID(0)).read(fs.sector(SectorID(0)).len() - 1, 1).unwrap()[0], 0xFF);
+        }
+
+        it "only clears staging after the durable copy-back-complete phase" {
+            fs.write(b"a", b"ta").unwrap();
+            fs.reset_defragmentation_sector().unwrap();
+            fs.write_block(b"a", &[b"ta"], defragsector).unwrap();
+            fs.set_defragmentation_source(SectorID(1)).unwrap();
+            fs.set_defragmentation_phase(0xE0).unwrap();
+            fs.set_defragmentation_phase(0xC0).unwrap();
+            drop(fs);
+
+            fs = FileSystem::new(&flash, &fs_sectors, defragsector, appletsector).unwrap();
+            assert_eq!(&*fs.read(b"a").unwrap(), b"ta");
+            assert_eq!(fs.sector(SectorID(0)).read(fs.sector(SectorID(0)).len() - 1, 1).unwrap()[0], 0xFF);
+        }
+
+        it "merges legacy partial staging before completing copy-back" {
+            fs.write(b"a", b"ta").unwrap();
+            fs.write(b"b", b"tb").unwrap();
+
+            // This recreates the old transaction: copying a tag to the staging
+            // sector immediately invalidated its original source record.
+            fs.set_defragmentation_source(SectorID(1)).unwrap();
+            fs.write_impl(b"a", &[b"ta"], defragsector).unwrap();
+            drop(fs);
+
+            fs = FileSystem::new(&flash, &fs_sectors, defragsector, appletsector).unwrap();
+            assert_eq!(&*fs.read(b"a").unwrap(), b"ta");
+            assert_eq!(&*fs.read(b"b").unwrap(), b"tb");
+            assert_eq!(fs.sector(SectorID(0)).read(fs.sector(SectorID(0)).len() - 1, 1).unwrap()[0], 0xFF);
+        }
+
         it "writes to a sector" {
             fs.write_impl(b"test", &[b"foobar"], SectorID(3)).unwrap();
             assert_eq!(&*flash.sector(flash::SectorID(4)).read(2, 4).unwrap(), b"test");
@@ -331,6 +416,31 @@ speculate! {
                 fs.erase_prefix(&[0xA5; 129]),
                 Err(Error::InvalidLengthForTag)
             );
+        }
+
+        it "updates a fragmented record without leaving a live file in the defrag sector" {
+            fs.write(b"edit", b"old-value").unwrap();
+            let source = fs.files.get(b"edit" as &[u8]).unwrap().sector;
+
+            // Model a full append cursor while retaining a small live record.
+            // edit_at must relocate the update through the ordinary allocator;
+            // the defrag sector cannot contain an indexed live file while it is
+            // being used to compact the source sector.
+            *fs.set_next_block(source) = fs.sector(source).len();
+            fs.edit_at(b"edit", 1, b"X").unwrap();
+
+            assert_eq!(&*fs.read(b"edit").unwrap(), b"oXd-value");
+            assert!(fs.files.iter().all(|file| file.sector != defragsector));
+            assert_eq!(
+                fs.sector(defragsector)
+                    .read(fs.sector(defragsector).len() - 1, 1)
+                    .unwrap()[0],
+                0xFF
+            );
+
+            drop(fs);
+            fs = FileSystem::new(&flash, &fs_sectors, defragsector, appletsector).unwrap();
+            assert_eq!(&*fs.read(b"edit").unwrap(), b"oXd-value");
         }
 
         it "erases a namespace prefix including descendants and tolerates absence" {
