@@ -31,6 +31,8 @@ use spin::{Mutex, MutexGuard};
 use std::panic::{RefUnwindSafe, UnwindSafe};
 use std::ptr::null_mut;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::OnceLock;
+use std::time::Instant;
 use std::{io, mem, panic, str};
 use {core, libc, mpu_ll, privilege, siginfo, slog, slog_term, syscall, RAM};
 
@@ -262,6 +264,18 @@ struct EmulatorState {
     privileged: bool,
     in_exception: bool,
     other_sp: u64,
+    profile_regions: Vec<ProfileRegion>,
+    profile_sequence: u64,
+}
+
+#[derive(Debug)]
+struct ProfileRegion {
+    kind: usize,
+    id: u64,
+    detail: usize,
+    offset: usize,
+    started: Instant,
+    calls: [u64; 9],
 }
 
 fn exited(stop: libc::c_int, rx: ipc::IpcReceiver<Result<(), String>>) {
@@ -634,6 +648,9 @@ fn handle_trap(child: libc::pid_t, state: &mut EmulatorState) {
     // Read emulator call
     let call =
         EmulatorCall::from_usize(regs.rdi as usize).expect("Unknown interpreter call received");
+    for region in &mut state.profile_regions {
+        region.calls[call as usize] += 1;
+    }
     match call {
         EmulatorCall::DowncallReturn => panic!("Unexpected downcall return"),
         EmulatorCall::IsInException => perform_is_in_exception(state, &mut regs),
@@ -642,6 +659,32 @@ fn handle_trap(child: libc::pid_t, state: &mut EmulatorState) {
         EmulatorCall::CurrentPsp => perform_current_psp(state, &mut regs),
         EmulatorCall::SetPsp => perform_set_psp(state, &mut regs),
         EmulatorCall::Syscall => perform_syscall(child, state, &mut regs, &mut fpregs),
+        EmulatorCall::ProfileStart => {
+            state.profile_sequence += 1;
+            state.profile_regions.push(ProfileRegion {
+                kind: regs.rsi as usize,
+                id: state.profile_sequence,
+                detail: regs.rdx as usize,
+                offset: regs.rcx as usize,
+                started: Instant::now(),
+                calls: [0; 9],
+            });
+            regs.rdi = 0;
+        }
+        EmulatorCall::ProfileEnd => {
+            let kind = regs.rsi as usize;
+            if let Some(index) = state.profile_regions.iter().rposition(|r| r.kind == kind) {
+                let region = state.profile_regions.remove(index);
+                eprintln!(
+                    "EMU_PROFILE:kind={} id={} detail={} offset={} elapsed_us={} calls=downcall_return:{},is_in_exception:{},drop_privileges:{},is_privileged:{},current_psp:{},set_psp:{},syscall:{},profile_start:{},profile_end:{}",
+                    profile_kind_name(region.kind), region.id, region.detail, region.offset,
+                    region.started.elapsed().as_micros(), region.calls[0], region.calls[1],
+                    region.calls[2], region.calls[3], region.calls[4], region.calls[5],
+                    region.calls[6], region.calls[7], region.calls[8]
+                );
+            }
+            regs.rdi = 0;
+        }
     }
     // Resume normal execution
     set_regs(child, &regs, &fpregs);
@@ -774,6 +817,8 @@ where
             privileged: true,
             in_exception: false,
             other_sp: 0,
+            profile_regions: Vec::new(),
+            profile_sequence: 0,
         };
         trace!(logger(), "setting other_sp {:#x}", state.other_sp);
 
@@ -804,7 +849,7 @@ extern "C" fn receive_syscall() {
 }
 
 #[repr(usize)]
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 /// Emulator syscall value
 pub enum EmulatorCall {
     /// DownCallReturn syscall
@@ -821,6 +866,10 @@ pub enum EmulatorCall {
     SetPsp = 5,
     /// Syscall
     Syscall = 6, // BEWARE this value is hardcoded in `arch/host/context_ll.rs`
+    /// Begin a host-only profiling region
+    ProfileStart = 7,
+    /// End a host-only profiling region
+    ProfileEnd = 8,
 }
 
 impl EmulatorCall {
@@ -833,8 +882,68 @@ impl EmulatorCall {
             4 => Some(EmulatorCall::CurrentPsp),
             5 => Some(EmulatorCall::SetPsp),
             6 => Some(EmulatorCall::Syscall),
+            7 => Some(EmulatorCall::ProfileStart),
+            8 => Some(EmulatorCall::ProfileEnd),
             _ => None,
         }
+    }
+}
+
+fn profile_kind_name(kind: usize) -> &'static str {
+    match kind {
+        1 => "persistent_edit_at",
+        2 => "defragmentation",
+        _ => "unknown",
+    }
+}
+
+/// RAII marker for optional host-emulator trap profiling.
+///
+/// Set `CHOUPI_EMULATOR_PROFILE=1` to record EmulatorCall counts and elapsed
+/// time for persistent `edit_at` operations and filesystem compactions.
+pub struct ProfileScope {
+    kind: usize,
+    detail: usize,
+    offset: usize,
+}
+
+static PROFILE_ENABLED: OnceLock<bool> = OnceLock::new();
+static PROFILE_EDITS_ENABLED: OnceLock<bool> = OnceLock::new();
+
+impl ProfileScope {
+    pub fn persistent_edit(detail: usize, offset: usize) -> Option<Self> {
+        if !*PROFILE_EDITS_ENABLED
+            .get_or_init(|| std::env::var_os("CHOUPI_EMULATOR_PROFILE_EDITS").is_some())
+        {
+            return None;
+        }
+        Self::new(1, detail, offset)
+    }
+
+    pub fn defragmentation(sector: usize) -> Option<Self> {
+        Self::new(2, sector, 0)
+    }
+
+    fn new(kind: usize, detail: usize, offset: usize) -> Option<Self> {
+        if !in_emulator()
+            || !*PROFILE_ENABLED.get_or_init(|| std::env::var_os("CHOUPI_EMULATOR_PROFILE").is_some())
+        {
+            return None;
+        }
+        emulator_call(EmulatorCall::ProfileStart, kind, detail, offset, 0);
+        Some(Self { kind, detail, offset })
+    }
+}
+
+impl Drop for ProfileScope {
+    fn drop(&mut self) {
+        emulator_call(
+            EmulatorCall::ProfileEnd,
+            self.kind,
+            self.detail,
+            self.offset,
+            0,
+        );
     }
 }
 

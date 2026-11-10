@@ -517,11 +517,29 @@ impl<'a> FlashBlockMut<'a> {
         b: usize,
         length: usize,
         get_u8: F8,
-        get_u32: F32,
+        _get_u32: F32,
     ) -> Result<(), IOError> {
         if b >= self.length || length > self.length || b + length > self.length {
             return err!(IOError::OutOfBounds);
         }
+
+        #[cfg(feature = "host")]
+        {
+            if length == 0 {
+                return Ok(());
+            }
+            let addr = unsafe { self.sector.start.offset((self.start + b) as isize) };
+            unsafe {
+                flash_ll::clear_error();
+                flash_ll::write_block(addr, length, |index| get_u8(index));
+                sync();
+                get!(test_for_error());
+            }
+            return Ok(());
+        }
+
+        #[cfg(not(feature = "host"))]
+        {
         let mut i = 0;
         // Byte-by-byte write until the first 32-bit aligned word
         while (self.start + b + i) & 0b11 != 0 && i < length {
@@ -533,7 +551,7 @@ impl<'a> FlashBlockMut<'a> {
             while (i + 3) < length {
                 let addr = self.sector.start.offset((self.start + b + i) as isize);
                 flash_ll::clear_error();
-                flash_ll::write(addr as *mut u32, get_u32(i));
+                flash_ll::write(addr as *mut u32, _get_u32(i));
                 sync();
                 get!(test_for_error());
                 i += 4;
@@ -545,6 +563,7 @@ impl<'a> FlashBlockMut<'a> {
             i += 1;
         }
         Ok(())
+        }
     }
 
     /// Writes a block of contiguous memory in this block

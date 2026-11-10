@@ -763,6 +763,9 @@ impl<'a> FileSystem<'a> {
         }
 
         #[cfg(feature = "host")]
+        let _profile = crate::arch::emulator::ProfileScope::defragmentation(sector_id.0);
+
+        #[cfg(feature = "host")]
         std::eprintln!(
             "CHOUPI:FS_DEFRAG_START source={} phase={} source_next={} source_valid={} staging_next={} staging_valid={}",
             sector_id.0,
@@ -1208,6 +1211,8 @@ impl<'a> FileSystem<'a> {
         if offset > current_length || data.len() > current_length - offset {
             return Err(Error::IO(FlashIOError::OutOfBounds));
         }
+        #[cfg(feature = "host")]
+        let _profile = crate::arch::emulator::ProfileScope::persistent_edit(data.len(), offset);
         let current_file = self.files.take(tag).ok_or(Error::NoSuchTag)?;
         let current_sector = current_file.sector;
         if self.is_available(
