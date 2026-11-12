@@ -30,7 +30,7 @@ use slog::Drain;
 use spin::{Mutex, MutexGuard};
 use std::panic::{RefUnwindSafe, UnwindSafe};
 use std::ptr::null_mut;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI32, Ordering};
 use std::sync::OnceLock;
 use std::time::Instant;
 use std::{io, mem, panic, str};
@@ -72,8 +72,19 @@ impl io::Write for TestStdoutWriter {
 }
 
 static IS_MASTER: AtomicBool = AtomicBool::new(true);
+static APPLICATION_EXIT_STATUS: AtomicI32 = AtomicI32::new(0);
 static LOG_EXPECTED_MPU_FAULTS: AtomicBool = AtomicBool::new(false);
 static LOG_HOST_MPU_PERMISSIONS: AtomicBool = AtomicBool::new(false);
+
+/// Set the status returned by the host card startup and transport path.
+pub fn set_application_exit_status(status: i32) {
+    APPLICATION_EXIT_STATUS.store(status, Ordering::SeqCst);
+}
+
+/// Return the status used if the root guest context exits directly.
+pub fn application_exit_status() -> i32 {
+    APPLICATION_EXIT_STATUS.load(Ordering::SeqCst)
+}
 lazy_static! {
     static ref LOGGER: Mutex<slog::Logger> = Mutex::new(slog::Logger::root(
         SafeDrain(Mutex::new(
@@ -255,7 +266,7 @@ where
     } else {
         tx.send(Ok(()))
             .expect("Unable to send an Ok message to controller");
-        libc::exit(0);
+        libc::exit(application_exit_status());
     }
 }
 
@@ -278,16 +289,22 @@ struct ProfileRegion {
     calls: [u64; 9],
 }
 
-fn exited(stop: libc::c_int, rx: ipc::IpcReceiver<Result<(), String>>) {
-    // Process just exited
-    let recv = rx
-        .recv()
-        .expect("Unable to receive result from sub-process");
-    if let Err(e) = recv {
-        panic!(e);
-    } else {
-        assert_eq!(unsafe { libc::WEXITSTATUS(stop) }, 0);
+fn exited(stop: libc::c_int, rx: ipc::IpcReceiver<Result<(), String>>) -> i32 {
+    if !libc::WIFEXITED(stop) {
+        panic!("MPU emulator child terminated abnormally: wait status {stop}");
     }
+
+    let status = libc::WEXITSTATUS(stop);
+    match rx.try_recv() {
+        Ok(Err(message)) => panic!("{}", message),
+        Ok(Ok(())) => {}
+        // The root guest context can terminate with libc::exit before the
+        // outer test closure returns and sends its IPC completion message.
+        // The child has already been reaped, so its wait status is authoritative.
+        Err(_) if status <= 1 => {}
+        Err(error) => panic!("Unable to receive result from sub-process: {}", error),
+    }
+    status
 }
 
 fn get_regs(child: libc::pid_t) -> (user_regs_struct, user_fpregs_struct) {
@@ -768,10 +785,11 @@ fn fail_host_emulator_start(child: libc::pid_t, operation: &str) -> ! {
 }
 
 /// Run emulator
-pub fn run<F>(f: F)
+pub fn run<F>(f: F) -> i32
 where
     F: FnOnce() + panic::UnwindSafe,
 {
+    APPLICATION_EXIT_STATUS.store(0, Ordering::SeqCst);
     // SIGSEGVs on emulated RAM pages are expected MPU faults and can occur for
     // every guest memory access. Avoid formatting and writing a warning for
     // each one by default; CHOUPI_LOG_HOST_MPU_FAULTS=1 restores that trace.
@@ -823,7 +841,7 @@ where
         trace!(logger(), "setting other_sp {:#x}", state.other_sp);
 
         let stop = run_until_exited(child, &mut state);
-        exited(stop, rx);
+        exited(stop, rx)
     }
 }
 

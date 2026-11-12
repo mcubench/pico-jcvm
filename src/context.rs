@@ -486,8 +486,8 @@ pub fn pop() {
     if root_return {
         // Context 0 is the host emulator's root entrypoint. When that entrypoint
         // returns, there is no guest stack to resume; end the child process as
-        // the host-side return to `run_emulator()`.
-        unsafe { libc::exit(0) }
+        // the host-side return to `run_emulator()` with its application status.
+        unsafe { libc::exit(crate::arch::emulator::application_exit_status()) }
     }
     switch_userland(next_context.0);
 }

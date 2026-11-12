@@ -981,12 +981,12 @@ pub fn compute_method_info(value: u32) -> (u8, u8, u8) {
 /// Starting emulator for x86 execution
 #[no_mangle]
 #[cfg(feature = "host")]
-pub extern "C" fn run_emulator() {
+pub extern "C" fn run_emulator() -> i32 {
     extern "C" {
         /// This function is the JCVM interpreter main function which will run
         /// inside the secure environment.
         fn runtime(package: u8, class: u8, method: u8) -> u16;
-        fn starting_jcre() -> u32;
+        fn starting_jcre() -> i32;
     }
 
     emulator::run(|| {
@@ -1033,7 +1033,7 @@ pub extern "C" fn run_emulator() {
                             "REMOTE CALL TO CTX 0 from {}, stack at {:p}",
                             _caller, &value
                         );
-                        starting_jcre();
+                        emulator::set_application_exit_status(starting_jcre());
                         0
                     },
                 },
@@ -1106,7 +1106,7 @@ pub extern "C" fn run_emulator() {
         }
 
         // println!("========= Stopping the Java Card secure OS =========");
-    });
+    })
 }
 
 /******************************\

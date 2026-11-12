@@ -104,7 +104,7 @@ void path_applet_field16(uint8_t applet, uint8_t pkg, uint16_t claz,
                          uint8_t field, uint8_t (*tagret)[128],
                          uint8_t *lenret);
 
-void run_emulator();
+int32_t run_emulator();
 
 #ifdef __cplusplus
 }
