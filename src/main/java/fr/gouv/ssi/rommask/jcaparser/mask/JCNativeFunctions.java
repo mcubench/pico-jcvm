@@ -341,8 +341,7 @@ public class JCNativeFunctions {
                             out.write("JAVA_ARRAY_T_REFERENCE) {\n");
                             break;
                     }
-                    // TODO: PANIC !!!
-                    out.write("        // TODO: PANIC !!!!\n");
+                    out.write("        throw Exceptions::SecurityException;\n");
                     out.write("      }\n");
                 } else {
                     switch (param.getType()) {
