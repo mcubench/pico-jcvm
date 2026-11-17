@@ -686,6 +686,20 @@ pub unsafe extern "C" fn fs_write(tag: *const u8, taglen: u8, data: *const u8, d
     }
 }
 
+/// Replaces a range in an existing filesystem record.
+#[no_mangle]
+pub unsafe extern "C" fn fs_write_range(
+    tag: *const u8, taglen: u8, offset: u32, data: *const u8, datalen: u32,
+) -> u8 {
+    let tag = slice::from_raw_parts(tag, taglen as usize);
+    let data = slice::from_raw_parts(data, datalen as usize);
+    #[cfg(feature = "host")]
+    let res = syscall::fs_write_range_from_emulator(tag, offset as usize, data);
+    #[cfg(not(feature = "host"))]
+    let res = syscall::fs_write_range(tag, offset as usize, data);
+    match res { Ok(()) => 0, Err(error) => fs_error_to_errno(error) }
+}
+
 /// Writes an applet onto the file system.
 ///
 /// This function writes a file, tagged by `tag` (whose length is in `taglen`), and containing data

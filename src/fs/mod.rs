@@ -990,6 +990,53 @@ impl<'a> FileSystem<'a> {
         self.finish_defragmentation()
     }
 
+    /// Replaces a record by staging its source sector through the defrag
+    /// sector. This is needed when the record fits in its data sector but a
+    /// second copy cannot fit beside it.
+    fn replace_via_defrag_sector(
+        &mut self,
+        sector_id: SectorID,
+        tag: &[u8],
+        replacement: &[u8],
+    ) -> Result<(), Error> {
+        if self.sector(self.defragsector).read(self.sector(self.defragsector).len() - 1, 1)?[0]
+            != 0xFF
+        {
+            self.finish_defragmentation()?;
+            if self.sector(self.defragsector).read(self.sector(self.defragsector).len() - 1, 1)?[0]
+                != 0xFF
+            {
+                return Err(Error::OutOfFlash);
+            }
+        }
+
+        self.reset_defragmentation_sector()?;
+        self.set_defragmentation_source(sector_id)?;
+        self.set_defragmentation_phase(0xF0)?;
+        let source_files: Vec<(Vec<u8>, Vec<u8>)> = self
+            .files
+            .iter()
+            .filter(|file| file.sector == sector_id)
+            .map(|file| (file.tag.to_vec(), file.data.to_vec()))
+            .collect();
+        let stage_result = (|| {
+            for (source_tag, source_data) in source_files {
+                if source_tag == tag {
+                    self.write_block(tag, &[replacement], self.defragsector)?;
+                } else {
+                    self.write_block(&source_tag, &[&source_data], self.defragsector)?;
+                }
+            }
+            self.set_defragmentation_phase(0xE0)
+        })();
+        if let Err(error) = stage_result {
+            // F0 recovery rebuilds staging from the unchanged source map.
+            let recovery = self.finish_defragmentation();
+            return recovery.and(Err(error));
+        }
+        self.copy_defragmentation_sector_back(sector_id)
+    }
+
     /// Writes a tag-data association on a given sector
     ///
     /// # Errors
@@ -1242,7 +1289,13 @@ impl<'a> FileSystem<'a> {
             replacement.extend_from_slice(data);
             replacement.extend_from_slice(&current_file.data[offset + data.len()..]);
             self.files.insert(current_file);
-            self.write(tag, &replacement)
+            match self.write(tag, &replacement) {
+                Ok(()) => Ok(()),
+                Err(Error::OutOfFlash) => {
+                    self.replace_via_defrag_sector(current_sector, tag, &replacement)
+                }
+                Err(error) => Err(error),
+            }
         }
     }
 

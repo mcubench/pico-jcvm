@@ -52,6 +52,12 @@ pub struct FsTagNextRequest {
     pub tag: [u8; 129],
 }
 
+#[repr(C)]
+pub struct FsWriteRangeRequest {
+    pub data: usize,
+    pub length: usize,
+}
+
 #[cfg(feature = "host")]
 struct TrustedVmFilesystemHeap(context::ContextID);
 
@@ -706,6 +712,51 @@ pub fn syscall_write_from_emulator(
         Some(match res {
             Ok(()) => 0,
             Err(e) => fs_error_to_usize(e),
+        })
+    }
+}
+
+pub fn write_range(tag: &[u8], offset: usize, data: &[u8]) -> Result<(), fs::Error> {
+    unsafe {
+        let t = pass_tag(tag)?;
+        let request = FsWriteRangeRequest { data: data.as_ptr() as usize, length: data.len() };
+        let res = syscall(Syscall::FsWriteRange, t.as_ptr() as usize, offset, &request as *const _ as usize);
+        if res == 0 { Ok(()) } else { Err(usize_to_fs_error(res)) }
+    }
+}
+
+pub fn syscall_write_range(tagaddr: usize, offset: usize, request_ptr: usize) -> Option<usize> {
+    unsafe {
+        let tag = retrieve_tag(tagaddr);
+        assert!(context::is_readable_from_current_context(request_ptr, mem::size_of::<FsWriteRangeRequest>()));
+        let request = &*(request_ptr as *const FsWriteRangeRequest);
+        assert!(context::is_readable_from_current_context(request.data, request.length));
+        assert!(filename::can_write(CURRENT_CONTEXT.ctxid(), tag) && !filename::is_applet(tag));
+        Some(match (*FS).edit_at(tag, offset, slice::from_raw_parts(request.data as *const u8, request.length)) {
+            Ok(()) => 0,
+            Err(error) => fs_error_to_usize(error),
+        })
+    }
+}
+
+#[cfg(feature = "host")]
+pub fn write_range_from_emulator(tag: &[u8], offset: usize, data: &[u8]) -> Result<(), fs::Error> {
+    unsafe {
+        let t = pass_tag(tag)?;
+        let request = FsWriteRangeRequest { data: data.as_ptr() as usize, length: data.len() };
+        let res = syscall(Syscall::FsWriteRangeEmulator, t.as_ptr() as usize, offset, &request as *const _ as usize);
+        if res == 0 { Ok(()) } else { Err(usize_to_fs_error(res)) }
+    }
+}
+
+pub fn syscall_write_range_from_emulator(tagaddr: usize, offset: usize, request_ptr: usize) -> Option<usize> {
+    unsafe {
+        let tag = retrieve_tag(tagaddr);
+        let request = &*(request_ptr as *const FsWriteRangeRequest);
+        assert!(filename::can_write(CURRENT_CONTEXT.ctxid(), tag) && !filename::is_applet(tag));
+        Some(match (*FS).edit_at(tag, offset, slice::from_raw_parts(request.data as *const u8, request.length)) {
+            Ok(()) => 0,
+            Err(error) => fs_error_to_usize(error),
         })
     }
 }

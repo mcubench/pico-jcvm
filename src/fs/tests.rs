@@ -381,6 +381,60 @@ speculate! {
             }
         }
 
+        it "replaces a sector-filling record through the defrag journal" {
+            drop(fs);
+            let large_defrag = SectorID(5);
+            let large_applet = SectorID(4);
+            fs = FileSystem::new(&flash, &fs_sectors, large_defrag, large_applet).unwrap();
+            let old_value = vec![0x31; 32_767];
+            let new_value = vec![0xA7; 32_767];
+            fs.write(b"large-array", &old_value).unwrap();
+            assert_eq!(fs.files.get(&b"large-array"[..]).unwrap().sector, SectorID(3));
+
+            fs.edit_at(b"large-array", 0, &new_value).unwrap();
+            assert_eq!(&*fs.read(b"large-array").unwrap(), &new_value[..]);
+
+            flash_ll::set_write_failure_after(None);
+            fs.edit_at(b"large-array", 0, &old_value).unwrap();
+            let update_write_count = flash_ll::write_attempt_count();
+            assert!(update_write_count > 0);
+            drop(fs);
+
+            for cut_after in [0, update_write_count / 3, (update_write_count * 2) / 3, update_write_count - 1] {
+                for sector in &fs_sectors {
+                    sector.erase(&flash).unwrap();
+                }
+                fs = FileSystem::new(&flash, &fs_sectors, large_defrag, large_applet).unwrap();
+                fs.write(b"large-array", &old_value).unwrap();
+                flash_ll::set_write_failure_after(Some(cut_after));
+                let interrupted = ::std::panic::catch_unwind(::std::panic::AssertUnwindSafe(|| {
+                    fs.edit_at(b"large-array", 0, &new_value)
+                }));
+                flash_ll::set_write_failure_after(None);
+                assert!(interrupted.is_err(), "cut point {} did not interrupt", cut_after);
+
+                drop(fs);
+                fs = FileSystem::new(&flash, &fs_sectors, large_defrag, large_applet).unwrap();
+                let recovered = fs.read(b"large-array").unwrap();
+                assert!(
+                    &*recovered == &old_value[..] || &*recovered == &new_value[..],
+                    "cut point {} recovered a torn large record",
+                    cut_after
+                );
+                drop(fs);
+            }
+
+            for sector in &fs_sectors {
+                sector.erase(&flash).unwrap();
+            }
+            fs = FileSystem::new(&flash, &fs_sectors, large_defrag, large_applet).unwrap();
+            fs.write(b"large-array", &old_value).unwrap();
+            fs.edit_at(b"large-array", 0, &new_value).unwrap();
+            drop(fs);
+            fs = FileSystem::new(&flash, &fs_sectors, large_defrag, large_applet).unwrap();
+            assert_eq!(&*fs.read(b"large-array").unwrap(), &new_value[..]);
+        }
+
         it "handles a simple read-write-erase-reinitialize" {
             assert_eq!(fs.read(b"test").unwrap_err(), Error::NoSuchTag);
             assert!(!fs.has_tag(b"test"));

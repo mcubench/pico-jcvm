@@ -58,6 +58,8 @@ void flash_erase0(uint8_t sector);
 uint8_t fs_init();
 uint8_t fs_write(uint8_t const *tag, uint8_t taglen, uint8_t const *data,
                  uint32_t datalen);
+uint8_t fs_write_range(uint8_t const *tag, uint8_t taglen, uint32_t offset,
+                       uint8_t const *data, uint32_t datalen);
 // Despite returning `uint8_t`, fs_write_applet never returns but reboots the
 // card
 void fs_write_applet(uint8_t const *tag, uint8_t taglen, uint8_t const *data,

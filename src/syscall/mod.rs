@@ -44,6 +44,7 @@ pub use self::fs::read_2b_at as fs_read_2b_at;
 pub use self::fs::read_4b_at as fs_read_4b_at;
 pub use self::fs::read_inplace as fs_read_inplace;
 pub use self::fs::write as fs_write;
+pub use self::fs::write_range as fs_write_range;
 pub use self::fs::write_1b_at as fs_write_1b_at;
 pub use self::fs::write_2b_at as fs_write_2b_at;
 pub use self::fs::write_4b_at as fs_write_4b_at;
@@ -111,6 +112,10 @@ pub enum Syscall {
     FsErasePrefix = 20,
     /// Copies the next readable active filesystem tag to a caller buffer
     FsNextTag = 21,
+    /// Replaces a range in an existing filesystem record
+    FsWriteRange = 22,
+    /// Host emulator trusted bridge replaces a filesystem record range
+    FsWriteRangeEmulator = 23,
 }
 
 impl Syscall {
@@ -139,6 +144,8 @@ impl Syscall {
             19 => Some(Syscall::FsWriteEmulator),
             20 => Some(Syscall::FsErasePrefix),
             21 => Some(Syscall::FsNextTag),
+            22 => Some(Syscall::FsWriteRange),
+            23 => Some(Syscall::FsWriteRangeEmulator),
             _ => None,
         }
     }
@@ -169,6 +176,8 @@ impl Into<SyscallFn> for Syscall {
             Syscall::FsWriteEmulator => fs::syscall_write_from_emulator,
             Syscall::FsErasePrefix => fs::syscall_erase_prefix,
             Syscall::FsNextTag => fs::syscall_next_tag,
+            Syscall::FsWriteRange => fs::syscall_write_range,
+            Syscall::FsWriteRangeEmulator => fs::syscall_write_range_from_emulator,
         }
     }
 }
@@ -197,6 +206,14 @@ pub unsafe fn fs_read_into_emulator(tag: &[u8], buffer: &mut [u8]) -> Result<(),
 #[cfg(feature = "host")]
 pub unsafe fn fs_write_from_emulator(tag: &[u8], data: &[u8]) -> Result<(), ::fs::Error> {
     fs::write_from_emulator(tag, data)
+}
+
+/// Replaces a range from a native buffer used by the host emulator bridge.
+#[cfg(feature = "host")]
+pub unsafe fn fs_write_range_from_emulator(
+    tag: &[u8], offset: usize, data: &[u8],
+) -> Result<(), ::fs::Error> {
+    fs::write_range_from_emulator(tag, offset, data)
 }
 
 /// Checks a native trusted-VM tag directly in the host filesystem.
