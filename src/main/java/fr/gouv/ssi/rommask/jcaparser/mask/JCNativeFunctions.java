@@ -78,6 +78,12 @@ public class JCNativeFunctions {
         return method.getPackageName().replace("/", "_") + "_" + methodName;
     }
 
+    private boolean usesRawPinArray(JCANativeMethod method) {
+        String name = nativeFunctionName(method);
+        return name.equals("javacard_framework_OwnerPINxWithPredecrementImpl_check")
+                || name.equals("javacard_framework_OwnerPINxWithPredecrementImpl_update");
+    }
+
     /** Parsed ROM packages in the exact order embedded in the mask. */
     private List<JCAFile> romPackages;
 
@@ -189,7 +195,7 @@ public class JCNativeFunctions {
                 JCAType param = params.get(pindex);
 
                 if (param.isArray()) {
-                    out.write("std::shared_ptr<JC_Array>");
+                    out.write(usesRawPinArray(method) ? "jref_t" : "std::shared_ptr<JC_Array>");
                 } else {
                     switch (param.getType()) {
                         case BYTE:
@@ -291,6 +297,9 @@ public class JCNativeFunctions {
             out.write("    case " + names.get(index).toUpperCase() + ": {\n");
             out.write("      // Calling the method " + method.getSignature().getReturnType() + " " + method.getPackageName() + "." + method.getSignature().getFullName().replace("/", ".") + "\n");
 
+            // PIN presentation must consume its pending predecrement even
+            // when the supplied PIN reference is null.
+            boolean rawPinArray = usesRawPinArray(method);
             ArrayList<JCAType> params = method.getSignature().getParameters();
             for (int pindex = params.size() - 1; pindex >= 0; pindex--) {
                 JCAType param = params.get(pindex);
@@ -321,6 +330,9 @@ public class JCNativeFunctions {
 
                 if (param.isArray()) {
                     out.write("stack.pop_Reference();\n");
+                    if (rawPinArray) {
+                        continue;
+                    }
                     out.write("      auto array_" + String.format("%02x", pindex) +
                             "= heap.getArray(" + "param_" + String.format("%02x", pindex) + ");\n");
                     out.write("      if(array_" + String.format("%02x", pindex) + "->getType() != ");
@@ -385,7 +397,7 @@ public class JCNativeFunctions {
             }
 
             for (int pindex = 0; pindex < params.size(); pindex++) {
-                if (params.get(pindex).isArray()) {
+                if (params.get(pindex).isArray() && !rawPinArray) {
                     out.write("array_" + String.format("%02x", pindex));
                 } else {
                     out.write("param_" + String.format("%02x", pindex));
