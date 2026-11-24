@@ -1378,7 +1378,7 @@ void MethodDescription(JCAObject jcaObject):
     [isAbstract = <ABSTRACT>]
     [isStatic = <STATIC>] [isFinal = <FINAL>]
     methodSignature = MethodSignature(jcaObject) [Tindex = <INTEGER_LITERAL>] <LBRACE>
-    (descriptor = CP_Descriptor() <SEMICOLON> {descriptors.add(descriptor);})?
+    (descriptor = CP_Descriptor() <SEMICOLON> {descriptors.add(descriptor);})*
     {
         JCAClassMethodSignature signature = new
             JCAClassMethodSignature((isAbstract != null),
