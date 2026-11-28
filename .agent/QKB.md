@@ -65,6 +65,7 @@ Historical tokens: `8E464F4E2BBC0A19`, `D92E743D5F640C0F`,
 
 ## Build and API troubleshooting
 
+- In a new git worktree, `git submodule update --init` fails for `choupi/javacard-sdk/javacard-api` with `upload-pack: not our ref ea7259be…`: the pinned submodule commits exist only in the main checkout's local submodule repositories. **Viable solution (2026-11-28):** after the failed init, fetch each gitlink commit from the main checkout and check it out: `git ls-tree HEAD <path>` gives the SHA; then `git -C <path> fetch /home/agentdev/projects/pico2-jcvm/<path> <sha> && git -C <path> checkout <sha>`, for `choupi/javacard-sdk/javacard-api`, `choupi/javacard-sdk/rommask` and `choupi/os`.
 - Follow the warning-free ARM flash gate. The pinned Rust OS and jobserver warnings were observed in [the digest build log](../artifacts/logs/build-arm-digest-streaming.log). Check the current wrapper output before treating the recorded blocker as current.
 - Append new `NativeImplementation` methods to preserve existing tokens. Re-run the transaction/API suite after ROM API changes. Preserve CRLF or mixed line endings in source edits and inspect diff size.
 - If ECTester v0.3.2 installs but `GET INFO` returns `FF05`, its constructor skips buffer initialization when the install argument length is nine bytes or less. Recreate the instance with GPPro `--params 00000000000000000000`. Run the supplied v0.3.3 distribution JAR on Java 8. On this Linux host, point `sun.security.smartcardio.library` at `/usr/lib/x86_64-linux-gnu/libpcsclite.so.1`.

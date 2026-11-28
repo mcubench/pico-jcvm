@@ -3608,8 +3608,8 @@ requirements:
   source: JCAPI `AEADCipher`
   applicability: applicable
   applicability_reviewed: true
-  rationale: 'User review 2026-11-28: Whether SensitiveResult is supported is still to be checked; the
-    row applies if it is.'
+  rationale: 'User review 2026-11-28: applicable. Step 5 found SensitiveResult supported natively (choupi/src/context.hpp:49,
+    choupi/src/jni.cpp:1542-1575); see docs/security/check-inventory.md section 4.'
   status: not-assessed
   evidence: []
   owner: ''
@@ -3992,8 +3992,8 @@ requirements:
   source: JCRE §9.7; JCAPI `SensitiveResult`
   applicability: applicable
   applicability_reviewed: true
-  rationale: 'User review 2026-11-28: Whether SensitiveResult is supported is still to be checked; the
-    row applies if it is.'
+  rationale: 'User review 2026-11-28: applicable. Step 5 found SensitiveResult supported natively (choupi/src/context.hpp:49,
+    choupi/src/jni.cpp:1542-1575); see docs/security/check-inventory.md section 4.'
   status: not-assessed
   evidence: []
   owner: ''
@@ -4006,8 +4006,8 @@ requirements:
   source: JCAPI `SensitiveResult`
   applicability: applicable
   applicability_reviewed: true
-  rationale: 'User review 2026-11-28: Whether SensitiveResult is supported is still to be checked; the
-    row applies if it is.'
+  rationale: 'User review 2026-11-28: applicable. Step 5 found SensitiveResult supported natively (choupi/src/context.hpp:49,
+    choupi/src/jni.cpp:1542-1575); see docs/security/check-inventory.md section 4.'
   status: not-assessed
   evidence: []
   owner: ''
@@ -4020,8 +4020,8 @@ requirements:
   source: JCAPI `SensitiveResult`
   applicability: applicable
   applicability_reviewed: true
-  rationale: 'User review 2026-11-28: Whether SensitiveResult is supported is still to be checked; the
-    row applies if it is.'
+  rationale: 'User review 2026-11-28: applicable. Step 5 found SensitiveResult supported natively (choupi/src/context.hpp:49,
+    choupi/src/jni.cpp:1542-1575); see docs/security/check-inventory.md section 4.'
   status: not-assessed
   evidence: []
   owner: ''
@@ -4049,7 +4049,9 @@ requirements:
   source: JCAPI `SensitiveArrays`
   applicability: applicable
   applicability_reviewed: true
-  rationale: 'User review 2026-11-28: applicable.'
+  rationale: 'User review 2026-11-28: applicable. Step 5: SensitiveArrays is declared but unsupported
+    (isIntegritySensitiveArraysSupported returns false, choupi/src/jni.cpp:2044-2112); the applicability
+    decision is the user''s.'
   status: not-assessed
   evidence: []
   owner: ''
@@ -6593,8 +6595,8 @@ requirements:
   priority: High
   applicability: applicable
   applicability_reviewed: true
-  rationale: 'User review 2026-11-28: Whether SensitiveResult is supported is still to be checked; the
-    row applies if it is.'
+  rationale: 'User review 2026-11-28: applicable. Step 5 found SensitiveResult supported natively (choupi/src/context.hpp:49,
+    choupi/src/jni.cpp:1542-1575); see docs/security/check-inventory.md section 4.'
   status: not-assessed
   evidence: []
   owner: ''

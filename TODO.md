@@ -126,7 +126,9 @@ several items. (4) Performance work waits for measurements.
     Applicability was reviewed by the user on 2026-11-28: 571 applicable,
     32 not applicable, 7 residual risk. SensitiveResult support is still to be checked. Step 4 is done:
     `docs/security/architecture-security.md` (no on-card verifier, no MPU on
-    RP2350, candidate findings C1-C10). Next: plan Steps 5, 7 and 10.
+    RP2350, candidate findings C1-C10). Step 5 is done:
+    `docs/security/check-inventory.md` (gap backlog G1-G23). Next: plan Steps 7, 8
+    and 10, starting with reproducing tests for G1, G2, G3 and G9.
     Security invariants: `SEC_SPEC.md` (`SEC_INV_xxx`). TODO task `GP-01`
     is not requirement GP-01.
 

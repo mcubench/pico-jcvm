@@ -35093,3 +35093,21 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The decrement is durable and happens before a constant-time comparison, so the order is correct. The logic is interpreted ROM bytecode, not native.
 - Decision: The PIN tear tests (plan Step 10, AT-46) must cover the ROM Java path. Native migration stays PROFILE-01 work.
 - Artifacts/logs: `docs/security/architecture-security.md` Section 7.
+
+## 2026-11-28 Security-check inventory (plan Step 5) 75 min
+
+- Step-Id: `20261128-1945-security-check-inventory`
+- Task: `SEC-VAL` plan Step 5.
+- When: '2026-11-28 18:30 CET' - '2026-11-28 19:45 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change: Initialized the submodules at their pinned commits, which were fetched from the main checkout because the remote lacks them (QKB entry added). Added `docs/security/check-inventory.md`. It covers the per-instruction-group checks against requirement-document §7.1, the native API checks against §11.1, the security-relevant Java left in ROM (SPEC INV-03), and the SensitiveResult/SensitiveArrays verdict. It ends with a gap backlog, G1-G23. FLT-01..03, CRY-15 and AT-55 now record that SensitiveResult is supported. FLT-05 notes that SensitiveArrays is declared but unsupported, and leaves applicability to the user.
+- Validation: Four read-only research agents read the code. I re-checked these claims by hand in source:
+  - G1: Signature and ECDSA key helpers check the package only (`choupi/src/native_signature.cpp:791-797`, `choupi/src/native_ecdsa_signature.cpp:60-66`).
+  - G2: there are no non-final public statics in the ROM API; `PlateformeGlobale.bGP_AID` is a `public static final byte[]`; `org.globalplatform` is allow-listed.
+  - G3: byte order (`choupi/src/jc_bytecodes/bc_static.cpp:52,72` vs `choupi/src/jc_handlers/jc_export.cpp:121`).
+  - G14: jsr slot reuse (`choupi/src/frame.cpp:203-245`).
+  - `APDU.receiveBytes` returns 0 by design.
+  - `tools/security-requirements check` reports 0 errors. No build, no hardware.
+- Result: The runtime checks match §7.1 for stack, locals, arithmetic, arrays, exceptions and the Shareable firewall. They are partial for static access, declared field types, invokespecial and return types. Natives rely on the operand-stack owner tags as the only firewall point. Highest candidate gaps: G1 (key class confusion into natives), G2 (writable ROM static array), G3 (static offset byte order). No requirement status changed.
+- Decision: Write reproducing tests (plan Steps 7 and 8) for G1, G2, G3 and G9 before any fix.
+- Artifacts/logs: `docs/security/check-inventory.md`.
