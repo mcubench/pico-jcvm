@@ -34892,3 +34892,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Tests only; no firmware change and no flash traffic measured. Not covered: #20 (needs a frame whose package lacks the framework import plus a raisable VM SystemException; on PC, allocation failure is a RuntimeException), the RSA direction of #12 (the validation found it already compares the clear event), and the override part of #3 (ROM calling its own package-private method on an applet subclass). Cases 147–158 also need physical runs once fixed.
 - Decision: Fix the findings; each fix turns its check to XPASS, then move the check into its default suite.
 - Artifacts/logs: `build/review-regressions/`, `build/rv2-*.log`.
+
+## 2026-11-28 Plan the embed-jcvm rename 8 min
+
+- Step-Id: `20261128-1306-rename-embed-jcvm-plan`
+- Task: RENAME-01
+- When: '2026-11-28 12:58' - '2026-11-28 13:06'
+- Model: `claude-opus-5-5`
+- Change: Added `docs/rename-embed-jcvm-plan.md` and TODO item RENAME-01. The plan covers renaming the project identity from pico2-jcvm to embed-jcvm. User decisions: wait for the in-flight diagnostics session; keep hardware platform names; rename `PICO2_*` to `EMBED_*` later as a separate step; next release asset name is `embed-jcvm-max_crypto-arm-pico2__latest.uf2`.
+- Validation: Surveyed name uses with `git grep`. Documentation only; no build or hardware access.
+- Result: About 40 live files use the project name (CMake project and smoke target, C++ namespace, include guards, package tool outputs, README). Historical records stay unchanged.
+- Decision: Run plan steps 1–3 after the other session commits; file the GitHub and local directory renames as external requests.
+- Artifacts/logs: `docs/rename-embed-jcvm-plan.md`

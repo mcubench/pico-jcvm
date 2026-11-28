@@ -266,6 +266,10 @@ several items. (4) Performance work waits for measurements.
 
 ## Host and integration
 
+### RENAME-01
+
+- [ ] Rename the project pico2-jcvm to embed-jcvm per [the plan](docs/rename-embed-jcvm-plan.md). Start only after the in-flight diagnostics migration work is committed. `PICO2_*` to `EMBED_*` is a later, separate step.
+
 ### BOOTSEL-01
 
 - [ ] Finish reliable software entry into BOOTSEL and recovery on a chip-ID-pinned Pico 2, including recovery under load. Follow the physical-token procedure and retain bounded logs.
