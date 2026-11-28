@@ -94,8 +94,7 @@ INV-09 was updated by the user on 2026-11-26 to allow extended APDUs.
 
 **INV-12 Card-manager keys.**
 - SCP03 uses the well-known test key `40 41 … 4F`.
-- This is acceptable because the project is educational and must not be used
-  for security-critical purposes; README and release notes must say so.
+- This test key is default for initial empty card, but must be replaceable via GP
 
 **INV-13 Persistence across power cycles.**
 - Installed packages, applet instances and persistent objects survive a power

@@ -35053,3 +35053,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: 571 applicable, 32 not applicable, 7 residual risk, 0 unreviewed.
 - Decision: Checking SensitiveResult support belongs to plan Step 5 (security-check inventory).
 - Artifacts/logs: `security/requirements.yaml`, `security/DASHBOARD.md`.
+
+## 2026-11-28 Commit the user's SPEC INV-12 update 1 min
+
+- Step-Id: `20261128-1726-spec-inv12-update`
+- Task: `SEC-VAL` (user request).
+- When: '2026-11-28 17:25 CET' - '2026-11-28 17:26 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change: Committed the user's own edit to SPEC INV-12 without changing its wording: the test key is the default on an initial empty card and must be replaceable through GP.
+- Validation: Reviewed `git diff SPEC.md`; no other files changed.
+- Result: SPEC INV-12 now matches the GP-01 applicability decision in `security/requirements.yaml`.
+- Decision: None.
+- Artifacts/logs: none.
