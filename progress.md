@@ -35601,3 +35601,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Host-sent APDU bytes (PINs, wrapped keys) no longer stay in the receive buffer after a command completes.
 - Decision: C5 still open for the CCID tx and response-chain buffers. Wiping them needs a retry and GET RESPONSE lifecycle design.
 - Artifacts/logs: `artifacts/logs/ccid-*.log`, `artifacts/logs/asymm-crypto-pcsc-20261128T225314Z.log` (ignored by git).
+
+## 2026-11-29 G4: aligned `ret` malformed variant 10 min
+
+- Step-Id: `20261129-1645-g4-ret-aligned`
+- Task: `SEC-VAL` gap G4 follow-up (runtime coverage).
+- When: '2026-11-29 16:35 CET' - '2026-11-29 16:45 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change: Added `ret-non-return-address-aligned` to `tests/integration/cap_malformed_vpcd_test.py`. It uses the same `ret 0` overwrite as the base mutation, padded with NOPs to the next instruction boundary (`72 00 00 00`).
+- Validation: The aligned variant PASSES: no LOAD rejection, and the runtime ReturnAddress-tag check rejects the `ret`. The base mutation still PASSES as a LOAD rejection. Test-only change.
+- Result: The runtime `ret` provenance check has end-to-end coverage again. Taken invalid branches inside a decodable body are LOAD rejections by design; the runtime branch checks remain covered by unit tests (`tools/test-cap-instruction-boundaries`).
+- Decision: Remaining G4 item: the VPCD-only PC registry-restore path.
+- Artifacts/logs: `artifacts/logs/g4v-ret.log` (ignored by git).

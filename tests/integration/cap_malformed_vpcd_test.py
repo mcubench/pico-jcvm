@@ -438,7 +438,7 @@ def build_malformed_load_code(mutation: str) -> Path:
         replacement = bytes((0x71, 0x00, 0x01))
         if process_length < len(replacement):
             raise ValueError("process body is too short for JSR fixture")
-    elif mutation == "ret-non-return-address":
+    elif mutation.removesuffix("-aligned") == "ret-non-return-address":
         mutation_index = code_index
         # Process local 0 is the receiver/reference argument, not a return PC.
         replacement = bytes((0x72, 0x00))
@@ -787,6 +787,7 @@ def main() -> int:
                                 "invoke-static-cp-out-of-range",
                                 "invoke-virtual-cp-out-of-range",
                                 "invoke-special-cp-out-of-range",
+                                "ret-non-return-address-aligned",
                                 "invoke-static-cp-out-of-range-aligned",
                                 "invoke-virtual-cp-out-of-range-aligned",
                                 "invoke-special-cp-out-of-range-aligned",
