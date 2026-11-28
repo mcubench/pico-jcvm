@@ -35015,3 +35015,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: First cold reconnect reached reader visibility in 327.2 ms and ISD SELECT in 337.6 ms from PnP arrival (10.5 ms after listing). Helper exited 1 with only one of three timing rows, without a returned failure trace. JCMathLib stopped at Java 8 preflight. The symmetric snapshot used the jc305 CAP and showed the 1.8.6 client banner after intentional substitution. At review it had 989 logged `9000` APDUs, 54 cases (44 timings and 10 `NO_SUCH_ALGORITHM`), and no final health snapshot or client hash. The `all` run and timed DELETE were absent.
 - Decision: Record the completed PQC support and timings as physical Windows findings on the tested identity. Keep full acceptance open for health attribution, reconnect, headroom, pinned baseline completion and timed DELETE. No physical operation was performed in this review.
 - Artifacts/logs: `artifacts/results/windows-01a151df-4cda-20261128/`, PQC ZIP SHA-256 `ff67be111e206da28d9d067ed05a1af6f6ded5c62a53d7d71153cd096f7378cb`, PQC performance ZIP SHA-256 `05bbd1a520aba925db0733dc9ee1bc5eea1290f36763cb4d0835d8f3a5a00b83`. Live symmetric snapshot in `build/external-test/pico2-jcvm-maxcrypto-01a151df_20261128/results/symmetric_20261128_163019/`.
+
+## 2026-11-28 Run the Windows JCMathLib loader with Java 8 3 min
+
+- Step-Id: `20261128-1744-java8-descriptor-loader`
+- Task: Windows JCMathLib shift check (INV-03/11/26).
+- When: '2026-11-28 17:42 CET' - '2026-11-28 17:45 CET'
+- Model: `gpt-6`
+- Change: Added a Java 8 Windows descriptor loader using the supplied GPPro 20.01.23. Its CAP view includes the Descriptor component when GPPro issues LOAD. The runner uses the same pinned GPPro for this mode, removes the Java 17 gate and restores JCMathLib to the standard campaign. This is host-side test tooling and leaves the CAP bytes intact.
+- Validation: Compiled through the repository environment wrapper with the pinned Java 8 toolchain, class-file major 52. An offline test drove GPPro's actual LOAD routine with a recording session on Java 8. It reassembled all 126 blocks and verified the 27,580-byte payload, including the exact 5,046-byte Descriptor. Fixture verification passed (89 files).
+- Result: Java 17 is no longer needed by this Windows mode. The physical JCMathLib replay still needs a Windows return.
+- Decision: Build the normal ARM package and verify the shipped runner, loader and pins.
+- Artifacts/logs: `build/windows-package-validation/java8-descriptor/`.

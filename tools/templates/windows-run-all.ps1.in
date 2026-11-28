@@ -5,7 +5,7 @@
 # Default order keeps the steps that need you first and leaves 'all' last, so
 # the long run can finish unattended. Pass -Modes to run a subset or resume.
 param(
-  [string[]]$Modes = @('pqc', 'pqcperf', 'reconnect', 'symmetric', 'all'),
+  [string[]]$Modes = @('pqc', 'pqcperf', 'jcmathlib', 'reconnect', 'symmetric', 'all'),
   [string]$Reader = 'Pico2 JCVM CCID 0'
 )
 $root = $PSScriptRoot
