@@ -184,7 +184,7 @@ None of these is confirmed by a test yet. IDs refer to
 |---|---|---|
 | C1 | Out of current scope (user decision 2026-11-28; recorded as residual risk): unauthenticated BOOTSEL entry over USB allows a full flash read and reflash | HW-09, HW-10, HW-11, CCID-15 |
 | C2 | No MPU, no stack guard; the native stack can overflow into the heap | HW-04, HW-06, MEM-*, SEC_INV_014 |
-| C3 | SCP03 session survives a C-MAC failure; a failed EXTERNAL AUTHENTICATE keeps the challenge state; no attempt limit | GP-03, GP-08, APDU-07 |
+| C3 | SCP03 session survives a C-MAC failure; a failed EXTERNAL AUTHENTICATE keeps the challenge state; no attempt limit. **Confirmed by `tools/test-scp03-failure-vpcd`:** a correctly MACed command after a bad C-MAC returns 9000, and the correct cryptogram after a wrong one returns 9000 | GP-03, GP-08, APDU-07 |
 | C4 | SCP03 cryptogram and MAC compared with `memcmp` (not constant-time) | CRY-23, COV-05, GP-08 |
 | C5 | Freed secrets not zeroized: transient-array `delete[]`, crypto key `std::vector`s, undo snapshots, CMAC subkeys, operand stack, CCID buffers | SEC_INV_011, SEC_INV_016, CRY-12, TRM-*, CCID-13, MEM-* |
 | C6 | Silent rollback to an older snapshot generation when the newest fails CRC, so PIN counters and keys can revert; no anti-rollback counter | SEC_INV_010, TX-*, NVM-* |

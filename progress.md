@@ -35299,3 +35299,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Uploaded CAPs with invalid untaken branch or switch targets, undecodable bodies or `impdep` are rejected at LOAD, before storage. No legitimate fixture CAP is rejected, and LOAD time is unchanged within noise.
 - Decision: G4 is partial. Open items: exception-handler targets are not checked at LOAD; CAPs stored by older firmware are not revalidated; the PC registry-restore path skips the check; malformed variants that keep runtime-check coverage, with reason assertions. The lost end-to-end runtime coverage for CP-index, `ret` and taken-branch checks is a defence-in-depth follow-up (plan Step 14).
 - Artifacts/logs: `artifacts/logs/g4*.log`, `artifacts/logs/dead-branch-physical-*.log` (ignored by git).
+
+## 2026-11-29 C3 SCP03 failure-handling regression test (fails before fix) 20 min
+
+- Step-Id: `20261129-0430-c3-scp03-failure-test`
+- Task: `SEC-VAL` Step 4 candidate C3 (GP-03, GP-08).
+- When: '2026-11-29 04:10 CET' - '2026-11-29 04:30 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change: Added `tests/integration/scp03_failure_vpcd_test.py` and `tools/test-scp03-failure-vpcd`. Updated the C3 row in `docs/security/architecture-security.md`.
+- Validation: `python3 tests/integration/scp03_failure_vpcd_test.py` fails as intended, 3 pass and 2 fail. A bad C-MAC is refused with `6982`, but the next correctly MACed command returns `9000`. A wrong cryptogram is refused with `6982`, but the correct cryptogram for the same challenge then returns `9000`. A fresh session works.
+- Result: A failed C-MAC or EXTERNAL AUTHENTICATE does not end the SCP03 session.
+- Decision: Reset the session on a C-MAC mismatch of a secure-messaging command and on a failed EXTERNAL AUTHENTICATE while one is pending. Compare with `mbedtls_ct_memcmp` (C4). A persistent attempt limit is a policy decision for the user.
+- Artifacts/logs: `artifacts/logs/scp03-failure-vpcd-*.log` (ignored by git).
