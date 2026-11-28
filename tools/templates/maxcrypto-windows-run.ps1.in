@@ -41,16 +41,27 @@ function Invoke-Gp([string]$Name, [string]$Arguments) {
 }
 
 # 1. Verify and flash the empty-card image (Pico 2 must be in BOOTSEL mode).
+$javaVersion = & java -version 2>&1 | Out-String
+$javaVersion.TrimEnd() | Set-Content (Join-Path $run 'java-version.txt')
+if ($LASTEXITCODE -ne 0 -or $javaVersion -notmatch 'version "(?:1\.)?(\d+)' -or [int]$Matches[1] -lt 17) {
+  throw "GPPro requires Java 17 or newer on PATH. java -version reported: $javaVersion"
+}
 $actual = (Get-FileHash $image -Algorithm SHA256).Hash.ToLowerInvariant()
 if ($actual -ne $expected) { throw "Firmware hash mismatch: $actual" }
-$volume = Get-Volume | Where-Object FileSystemLabel -eq 'rp2350' | Select-Object -First 1
-if (-not $volume -or -not $volume.DriveLetter) { throw 'rp2350 BOOTSEL drive not found: hold BOOTSEL while connecting the Pico 2' }
-Copy-Item $image -Destination ($volume.DriveLetter + ':\')
+$volumes = @(Get-Volume | Where-Object FileSystemLabel -eq 'rp2350')
+if ($volumes.Count -ne 1 -or -not $volumes[0].DriveLetter) { throw 'Connect exactly one Pico 2 in BOOTSEL mode with a mounted rp2350 drive' }
+$volume = $volumes[0]
+Copy-Item $image -Destination ($volume.DriveLetter + ':\') -ErrorAction Stop
 Write-Host "FLASHED $image to $($volume.DriveLetter):"
 
 # 2. Wait for the CCID reader, then identify the board.
 $deadline = (Get-Date).AddSeconds(120)
-do { Start-Sleep -Seconds 3; $rc = Invoke-Gp 'gp-list-before' '--list' } until ($rc -eq 0 -or (Get-Date) -gt $deadline)
+$attempt = 0
+do {
+  Start-Sleep -Seconds 3
+  $attempt++
+  $rc = Invoke-Gp "gp-list-before-$attempt" '--list --debug'
+} until ($rc -eq 0 -or (Get-Date) -gt $deadline)
 if ($rc -ne 0) { throw "Reader '$reader' not usable after flashing; see $run\gp-list-before*.txt" }
 $usb = Get-CimInstance Win32_PnPEntity | Where-Object { $_.PNPDeviceID -match '^USB\\VID_2E8A&PID_0009\\([0-9A-F]{16})$' } | Select-Object -First 1
 $chip = if ($usb -and $usb.PNPDeviceID -match '\\([0-9A-F]{16})$') { $Matches[1] } else { 'unknown' }
@@ -69,8 +80,8 @@ Start-Sleep -Seconds 3
 if ($mode -eq 'jcmathlib') {
   $loader = Start-Process -FilePath 'java' -ArgumentList "-cp `"$root\tools\loader;$gp`" LoadCapWithDescriptor `"$reader`" `"$cap`"" -NoNewWindow -Wait -PassThru -RedirectStandardOutput (Join-Path $run 'gp-install.txt') -RedirectStandardError (Join-Path $run 'gp-install.err.txt')
   if ($loader.ExitCode -ne 0) { New-Item -ItemType File -Path $stop | Out-Null; throw "CAP load failed; see $run\gp-install*.txt" }
-} elseif ((Invoke-Gp 'gp-install' "--install `"$cap`"") -ne 0) { New-Item -ItemType File -Path $stop | Out-Null; throw "CAP install failed; see $run\gp-install*.txt" }
-Invoke-Gp 'gp-list-after-install' '--list' | Out-Null
+} elseif ((Invoke-Gp 'gp-install' "--debug --install `"$cap`"") -ne 0) { New-Item -ItemType File -Path $stop | Out-Null; throw "CAP install failed; see $run\gp-install*.txt" }
+Invoke-Gp 'gp-list-after-install' '--list --debug' | Out-Null
 Get-Content (Join-Path $run 'gp-list-after-install.txt')
 
 # 5. Run the JCAlgTest client. Results and the client log go to $run.
@@ -141,7 +152,7 @@ Get-Content (Join-Path $run 'serial-capture-console.txt') -Tail 3
   "capture_exit_code=$($cap_proc.ExitCode)",
   "uninstall_seconds=$uninstall_seconds"
 ) | Set-Content (Join-Path $run 'run-identity.txt')
-& java -version 2>&1 | ForEach-Object { "$_" } | Add-Content (Join-Path $run 'run-identity.txt')
+$javaVersion.TrimEnd() | Add-Content (Join-Path $run 'run-identity.txt')
 Compress-Archive -Path $run -DestinationPath ($run + '.zip') -Force
 Write-Host "DONE mode=$mode client_exit_code=$client_rc results=$run.zip"
 }

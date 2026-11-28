@@ -7,6 +7,7 @@ Criteria are the closure conditions in .agent/EXT_REQUESTS.md.
 """
 import pathlib
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -32,7 +33,18 @@ def kv(path: pathlib.Path) -> dict[str, str]:
 
 def unpack(path: pathlib.Path, into: pathlib.Path) -> None:
     with zipfile.ZipFile(path) as archive:
-        archive.extractall(into)
+        for member in archive.infolist():
+            name = member.filename.replace("\\", "/")
+            relative = pathlib.PurePosixPath(name)
+            if relative.is_absolute() or ".." in relative.parts or ":" in name:
+                raise ValueError(f"unsafe ZIP entry: {member.filename!r}")
+            target = into.joinpath(*relative.parts)
+            if name.endswith("/"):
+                target.mkdir(parents=True, exist_ok=True)
+                continue
+            target.parent.mkdir(parents=True, exist_ok=True)
+            with archive.open(member) as source, target.open("xb") as output:
+                shutil.copyfileobj(source, output)
     for inner in list(into.rglob("*.zip")):  # campaign ZIP holds per-mode ZIPs
         target = inner.with_suffix("")
         target.mkdir(exist_ok=True)
@@ -67,15 +79,20 @@ def check_run(run: pathlib.Path) -> None:
         check(rc == 0, f"{tag}.pqc_rows_yes")
     elif mode == "pqcperf":
         lists = list(run.glob("*PQCONLY*already_measured.list"))
-        count = len(lists[0].read_text().split("\n")) - 1 if lists else 0
+        count = len(lists[0].read_text().splitlines()) if len(lists) == 1 else 0
         check(count == 33, f"{tag}.pqcperf_measurements", f"count={count}")
+        csvs = list(run.glob("*PQCONLY*.csv"))
+        results = csvs[0].read_text(errors="replace").splitlines() if len(csvs) == 1 else []
+        cases = sum(line.startswith("method name:;") for line in results)
+        measured = sum(line.startswith("operation stats (ms/op):;") for line in results)
+        check(cases == measured == 33, f"{tag}.pqcperf_clean", f"cases={cases} measured={measured}")
     elif mode == "jcmathlib":
         out = run / "jcmathlib-apdu.txt"
         check(out.is_file() and JCMATHLIB_OK in out.read_text(errors="replace"), f"{tag}.jcmathlib_shift")
     elif mode in ("all", "symmetric"):
         logs = "".join(p.read_text(errors="replace") for p in run.glob("ALGTEST_log_*.log"))
-        check("Testing complete" in logs or mode == "symmetric", f"{tag}.testing_complete")
-        check(not re.search(r"SW\s*=\s*6f00", logs, re.I), f"{tag}.log_no_6f00")
+        check("Total test time:" in logs or "Testing complete" in logs, f"{tag}.testing_complete")
+        check(not re.search(r"SW\s*=\s*(?:6f00|6999)", logs, re.I), f"{tag}.log_no_internal_error_sw")
     if mode == "all":
         secs = ident.get("uninstall_seconds", "")
         check(bool(secs) and float(secs) < 10, f"{tag}.gp_delete_time", f"seconds={secs or 'missing'}")

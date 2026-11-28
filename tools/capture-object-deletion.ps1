@@ -68,7 +68,7 @@ if ($samples.Count -eq 0) {
 }
 $capacities = @($samples | Select-Object -ExpandProperty Capacity -Unique)
 if ($capacities.Count -ne 1) {
-  throw "Inconsistent storage capacities in $OutFile: $($capacities -join ',')"
+  throw "Inconsistent storage capacities in ${OutFile}: $($capacities -join ',')"
 }
 $peakFiles = ($samples | Measure-Object -Property Files -Maximum).Maximum
 $peakUsed = ($samples | Measure-Object -Property Used -Maximum).Maximum

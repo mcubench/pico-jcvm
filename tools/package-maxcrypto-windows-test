@@ -82,7 +82,7 @@ cp -L "${client_lib}"/*.jar "${stage}/tools/lib/"
 cp "${health_ps1}" "${stage}/tools/health.ps1"
 cp "${reconnect_ps1}" "${stage}/tools/measure-windows-reconnect.ps1"
 cp "${jcmathlib_cap}" "${stage}/jcmathlib-unit_tests.cap"
-# Precompiled (Java 11, as GPPro needs) so Windows needs only a JRE.
+# Precompiled for Windows, where the bundled GPPro needs Java 17 or newer.
 mkdir -p "${stage}/tools/loader"
 "${repo_root}/tools/env" javac --release 11 -cp "${gp_jar}" -d "${stage}/tools/loader" \
   "${repo_root}/tools/LoadCapWithDescriptor.java"
@@ -160,7 +160,7 @@ This package is prepared for external Windows testing. Validation of this exact 
 
 ## Recommended: one campaign script (closes all open Windows checks)
 
-Requirements: Java 11 or newer on \`PATH\`, and only this Pico 2 attached as a smart-card reader.
+Requirements: Java 17 or newer on \`PATH\`, and only this Pico 2 attached as a smart-card reader.
 
 \`\`\`powershell
 powershell -ExecutionPolicy Bypass -File run-all.ps1
@@ -168,7 +168,7 @@ powershell -ExecutionPolicy Bypass -File run-all.ps1
 
 It runs \`pqc\` (30+ minutes), \`pqcperf\`, \`jcmathlib\`, three cold-reconnect timings, \`symmetric\` and \`all\` in that order. Before each card mode it asks you to reconnect the Pico 2 with BOOTSEL held, and it reflashes the empty card. After \`all\` it times GPPro DELETE and lists the registry. The steps that need you come first, so \`all\` (5–8 hours) can run unattended. To resume or run a subset, use for example \`-Modes symmetric,all\`. Return the single \`results\\campaign_<timestamp>.zip\`.
 
-Every run records the card's health record (\`health-before.txt\`, \`health-after.txt\`) through GET DATA \`DF7E\`: boot count, reset cause, APDU count and \`6F00\` count since power-on. These show silent card resets even when the serial capture is missing. \`health_boot_count\` must stay 1 for the whole run.
+Every run records the card's health record (\`health-before.txt\`, \`health-after.txt\`) through GET DATA \`DF7E\`: boot count, reset cause, APDU count and internal-error SW count (\`6F00\` and \`6999\`) since power-on. GPPro setup logs include APDU traces for the reader and applet listing and CAP installation. These show silent card resets even when the serial capture is missing. \`health_boot_count\` must stay 1 for the whole run.
 
 If you run the JCAlgTest client yourself instead, read the record right after the run, without unplugging the card, and return its output with the client log:
 
@@ -178,7 +178,7 @@ powershell -ExecutionPolicy Bypass -File tools\\health.ps1 -Reader 'Pico2 JCVM C
 
 ## Run a single mode from Windows (one block)
 
-Requirements: Java 11 or newer on \`PATH\`, Windows PowerShell 5.1 or PowerShell 7, and only this Pico 2 attached as a smart-card reader. If any other reader is present, the client asks for a reader number.
+Requirements: Java 17 or newer on \`PATH\`, Windows PowerShell 5.1 or PowerShell 7, and only this Pico 2 attached as a smart-card reader. If any other reader is present, the client asks for a reader number.
 
 1. Extract this ZIP and open PowerShell in the extracted directory.
 2. Hold BOOTSEL while you connect the Pico 2, so that the \`rp2350\` drive appears.

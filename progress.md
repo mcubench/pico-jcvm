@@ -34929,3 +34929,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The separate variable-data run identifies as `9B03A1E0D653B0D1` despite its filename. It ran 43,626 seconds with 4,567 case records and zero client reconnects or manual resets. The 33 PQC cases reported `6F00` (66 raw replies). This return has no per-run chip ID, UF2 hash or DF7E snapshot for that run.
 - Decision: Record working Windows listing/install and the passing PQC support probe. Keep full Windows acceptance open. Prepare a verified replacement bundle and retain the existing health gate while locating the setup errors. The historical RSA-CRT-2048 starting-state question and the diagnostics validation request remain open. This was offline evidence review. No firmware rebuild, hardware access or runtime flash-traffic measurements were performed.
 - Artifacts/logs: Local archives `artifacts/results/windows-3be60283-4cda-20261128/` (returned ZIP SHA-256 `bf98105249073788a6efa6c5f2355103d4a3324fefc415dac137e311f4e41cf1`) and `artifacts/results/windows-9b03a1e0-vardata-20261127/` (CSV SHA-256 `f835cdddc530e27c7655582c71a01a60ac44c885823b948f8c385572daad278a`). Originals remain in `build/external-test/pico2-jcvm-maxcrypto-3be60283_20261127/results/`.
+
+## 2026-11-28 Fix Windows campaign packaging and result checks 3 min
+
+- Step-Id: `20261128-1414-windows-runner-fixes`
+- Task: Windows campaign replacement, HOST-01/02, GP-01, AC-01.
+- When: '2026-11-28 14:12 CET' - '2026-11-28 14:15 CET'
+- Model: `gpt-6`
+- Change: The Windows runner checks for Java 17+ before flashing and requires a single BOOTSEL drive. It retains GPPro debug traces for each setup step and includes partial run output in the campaign ZIP when an individual run fails to package. Corrected the serial capture parser. The checker now reads Windows ZIP paths, requires actual timing rows for all 33 PQC cases and checks completion and both internal-error SWs for the long performance runs.
+- Validation: PowerShell 7.4.20 parsed both runner templates and the three supporting scripts. Mock Java 8 stopped before flash. Mock Java 17 reached the mocked BOOTSEL boundary. Bash syntax and whitespace checks passed. The checker reads the returned Windows ZIP and reports the expected two DF7E failures. The archived Linux PQC and JCMathLib results pass. Synthetic nested archive, path traversal rejection and rejection of a 32-of-33 measurement result passed.
+- Result: Runner and checker changes only. No device was accessed and no Java Card fixture bytes changed.
+- Decision: Build a normal ARM max_crypto image from the committed tree and package it for physical Windows validation.
+- Artifacts/logs: `build/windows-package-validation/`.

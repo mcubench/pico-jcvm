@@ -21,13 +21,15 @@ foreach ($mode in $Modes) {
     continue
   }
   [void](Read-Host "== $mode == Unplug the Pico 2, hold BOOTSEL while reconnecting it, then press Enter")
-  $before = @(Get-ChildItem (Join-Path $root 'results') -Filter "$($mode)_*.zip" -ErrorAction SilentlyContinue | ForEach-Object FullName)
+  $before = @(Get-ChildItem (Join-Path $root 'results') -Filter "$($mode)_*" -ErrorAction SilentlyContinue | ForEach-Object FullName)
   $env:PICO2_RUN_MODE = $mode
   & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root 'run-test.ps1')
   $rc = $LASTEXITCODE
   Remove-Item Env:PICO2_RUN_MODE
-  $zip = Get-ChildItem (Join-Path $root 'results') -Filter "$($mode)_*.zip" -ErrorAction SilentlyContinue | Where-Object { $before -notcontains $_.FullName } | Select-Object -First 1
+  $new = @(Get-ChildItem (Join-Path $root 'results') -Filter "$($mode)_*" -ErrorAction SilentlyContinue | Where-Object { $before -notcontains $_.FullName })
+  $zip = $new | Where-Object Extension -eq '.zip' | Select-Object -First 1
   if ($zip) { Copy-Item $zip.FullName $campaign }
+  else { $new | Copy-Item -Destination $campaign -Recurse }
   "$mode exit_code=$rc zip=$(if ($zip) { $zip.Name } else { 'none' }) end=$((Get-Date).ToString('o'))" | Add-Content $summary
 }
 Get-Content $summary
