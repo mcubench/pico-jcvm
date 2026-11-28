@@ -125,7 +125,8 @@ several items. (4) Performance work waits for measurements.
     files are in place (`security/requirements.yaml`, `tools/security-requirements`).
     Next: the user reviews the draft applicability (all 610 entries are
     `applicability_reviewed: false`). Then do plan Steps 4, 5, 7 and 10.
-    TODO task `GP-01` is not requirement GP-01.
+    Security invariants: `SEC_SPEC.md` (`SEC_INV_xxx`). TODO task `GP-01`
+    is not requirement GP-01.
 
 ### P3 — measure first, optimise only if justified
 

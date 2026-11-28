@@ -35013,3 +35013,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: 610 entries: 483 requirements, 62 acceptance tests, 24 document invariants, 23 tools, 18 mechanisms. Applicability: 588 applicable, 17 not applicable, 5 residual risk. All entries are `not-assessed`. No security analysis was performed (user direction).
 - Decision: The user reviews the applicability draft. The security analysis (Steps 4, 5, 7, 10) starts only when the user asks.
 - Artifacts/logs: `security/requirements.yaml`, `security/DASHBOARD.md`.
+
+## 2026-11-28 Separate security invariants into SEC_SPEC.md 6 min
+
+- Step-Id: `20261128-1656-sec-spec-invariants`
+- Task: `SEC-VAL` Phase 0 (user request).
+- When: '2026-11-28 16:50 CET' - '2026-11-28 16:56 CET'
+- Model: `claude-opus-5-5`
+- Change: Created `SEC_SPEC.md` containing the 24 security invariants from §3 of the requirements document, copied word for word and renamed `INV-NN` → `SEC_INV_0NN`. `SPEC.md` and the requirements document are unchanged. `tools/security-requirements` now reads invariants from `SEC_SPEC.md`, skips the document's `INV-NN` rows, and rewrites the document's `INV-NN` references (e.g. MECH `protects`) to `SEC_INV_0NN`. The 24 YAML entries were renamed in place, preserving their assessment fields. `AGENTS.md` and `TODO.md` now point to `SEC_SPEC.md`.
+- Validation: `generate` (610 entries, 0 new), `check` (0 errors), `dashboard`, and `tests/unit/security_requirements_test.py` PASS. `git diff` confirms `SPEC.md` and `docs/security/` are untouched. No firmware change; no build or hardware run.
+- Result: The YAML has no unprefixed document `INV-` IDs left. The remaining `INV-xx` text is `SPEC INV-xx` citations in rationales.
+- Decision: `SEC_SPEC.md` invariants are under user control, like `SPEC.md`.
+- Artifacts/logs: `SEC_SPEC.md`, `security/requirements.yaml`, `security/DASHBOARD.md`.

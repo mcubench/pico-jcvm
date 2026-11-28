@@ -6,7 +6,7 @@ Status columns count applicable entries only; `unreviewed` counts entries whose 
 
 | Family | total | pass | partial | fail | not-assessed | not-applicable | residual-risk | unreviewed |
 |---|---|---|---|---|---|---|---|---|
-| INV | 24 | 0 | 0 | 0 | 24 | 0 | 0 | 24 |
+| SEC_INV | 24 | 0 | 0 | 0 | 24 | 0 | 0 | 24 |
 | FW | 29 | 0 | 0 | 0 | 28 | 1 | 0 | 29 |
 | SHR | 12 | 0 | 0 | 0 | 12 | 0 | 0 | 12 |
 | CAP | 33 | 0 | 0 | 0 | 33 | 0 | 0 | 33 |

@@ -2,9 +2,9 @@
 # edited by agents and reviewers. Rules: AGENTS.md 'Security validation'.
 document: docs/security/Java_Card_VM_Security_Requirements_v3.md
 requirements:
-- id: INV-01
+- id: SEC_INV_001
   kind: invariant
-  section: 3. Fundamental security invariants
+  section: Security specification — invariants
   text: No unauthorized cross-context private data read.
   applicability: applicable
   applicability_reviewed: false
@@ -12,9 +12,9 @@ requirements:
   status: not-assessed
   evidence: []
   owner: ''
-- id: INV-02
+- id: SEC_INV_002
   kind: invariant
-  section: 3. Fundamental security invariants
+  section: Security specification — invariants
   text: No unauthorized cross-context private data modification.
   applicability: applicable
   applicability_reviewed: false
@@ -22,9 +22,9 @@ requirements:
   status: not-assessed
   evidence: []
   owner: ''
-- id: INV-03
+- id: SEC_INV_003
   kind: invariant
-  section: 3. Fundamental security invariants
+  section: Security specification — invariants
   text: No arbitrary native code execution by applets.
   applicability: applicable
   applicability_reviewed: false
@@ -32,9 +32,9 @@ requirements:
   status: not-assessed
   evidence: []
   owner: ''
-- id: INV-04
+- id: SEC_INV_004
   kind: invariant
-  section: 3. Fundamental security invariants
+  section: Security specification — invariants
   text: No forged object reference or ownership identity.
   applicability: applicable
   applicability_reviewed: false
@@ -42,9 +42,9 @@ requirements:
   status: not-assessed
   evidence: []
   owner: ''
-- id: INV-05
+- id: SEC_INV_005
   kind: invariant
-  section: 3. Fundamental security invariants
+  section: Security specification — invariants
   text: Every access targets a valid, live, authorized object or region.
   applicability: applicable
   applicability_reviewed: false
@@ -52,9 +52,9 @@ requirements:
   status: not-assessed
   evidence: []
   owner: ''
-- id: INV-06
+- id: SEC_INV_006
   kind: invariant
-  section: 3. Fundamental security invariants
+  section: Security specification — invariants
   text: Every instruction belongs to an authorized executable region.
   applicability: applicable
   applicability_reviewed: false
@@ -62,9 +62,9 @@ requirements:
   status: not-assessed
   evidence: []
   owner: ''
-- id: INV-07
+- id: SEC_INV_007
   kind: invariant
-  section: 3. Fundamental security invariants
+  section: Security specification — invariants
   text: Every control-flow transfer targets a valid destination.
   applicability: applicable
   applicability_reviewed: false
@@ -72,9 +72,9 @@ requirements:
   status: not-assessed
   evidence: []
   owner: ''
-- id: INV-08
+- id: SEC_INV_008
   kind: invariant
-  section: 3. Fundamental security invariants
+  section: Security specification — invariants
   text: Applet execution cannot modify trusted VM metadata.
   applicability: applicable
   applicability_reviewed: false
@@ -82,9 +82,9 @@ requirements:
   status: not-assessed
   evidence: []
   owner: ''
-- id: INV-09
+- id: SEC_INV_009
   kind: invariant
-  section: 3. Fundamental security invariants
+  section: Security specification — invariants
   text: Malformed input cannot cause native memory corruption.
   applicability: applicable
   applicability_reviewed: false
@@ -92,9 +92,9 @@ requirements:
   status: not-assessed
   evidence: []
   owner: ''
-- id: INV-10
+- id: SEC_INV_010
   kind: invariant
-  section: 3. Fundamental security invariants
+  section: Security specification — invariants
   text: Power interruption cannot leave security-critical persistent data in an unauthorized intermediate
     state.
   applicability: applicable
@@ -103,9 +103,9 @@ requirements:
   status: not-assessed
   evidence: []
   owner: ''
-- id: INV-11
+- id: SEC_INV_011
   kind: invariant
-  section: 3. Fundamental security invariants
+  section: Security specification — invariants
   text: Transient secrets cannot become accessible through memory reuse.
   applicability: applicable
   applicability_reviewed: false
@@ -113,9 +113,9 @@ requirements:
   status: not-assessed
   evidence: []
   owner: ''
-- id: INV-12
+- id: SEC_INV_012
   kind: invariant
-  section: 3. Fundamental security invariants
+  section: Security specification — invariants
   text: Privileges cannot increase through exceptions, resets or context transitions.
   applicability: applicable
   applicability_reviewed: false
@@ -123,9 +123,9 @@ requirements:
   status: not-assessed
   evidence: []
   owner: ''
-- id: INV-13
+- id: SEC_INV_013
   kind: invariant
-  section: 3. Fundamental security invariants
+  section: Security specification — invariants
   text: Cryptographic secrets are accessible only through authorized interfaces.
   applicability: applicable
   applicability_reviewed: false
@@ -133,9 +133,9 @@ requirements:
   status: not-assessed
   evidence: []
   owner: ''
-- id: INV-14
+- id: SEC_INV_014
   kind: invariant
-  section: 3. Fundamental security invariants
+  section: Security specification — invariants
   text: Failure of one defensive check must not automatically compromise the platform.
   applicability: applicable
   applicability_reviewed: false
@@ -143,9 +143,9 @@ requirements:
   status: not-assessed
   evidence: []
   owner: ''
-- id: INV-15
+- id: SEC_INV_015
   kind: invariant
-  section: 3. Fundamental security invariants
+  section: Security specification — invariants
   text: Security failures fail closed.
   applicability: applicable
   applicability_reviewed: false
@@ -153,9 +153,9 @@ requirements:
   status: not-assessed
   evidence: []
   owner: ''
-- id: INV-16
+- id: SEC_INV_016
   kind: invariant
-  section: 3. Fundamental security invariants
+  section: Security specification — invariants
   text: Deletion cannot expose former private data.
   applicability: applicable
   applicability_reviewed: false
@@ -163,9 +163,9 @@ requirements:
   status: not-assessed
   evidence: []
   owner: ''
-- id: INV-17
+- id: SEC_INV_017
   kind: invariant
-  section: 3. Fundamental security invariants
+  section: Security specification — invariants
   text: Resource exhaustion cannot violate security boundaries.
   applicability: applicable
   applicability_reviewed: false
@@ -173,9 +173,9 @@ requirements:
   status: not-assessed
   evidence: []
   owner: ''
-- id: INV-18
+- id: SEC_INV_018
   kind: invariant
-  section: 3. Fundamental security invariants
+  section: Security specification — invariants
   text: Executable content becomes executable only after passing the admission validation defined for
     the selected verification architecture (Section 6).
   applicability: applicable
@@ -184,9 +184,9 @@ requirements:
   status: not-assessed
   evidence: []
   owner: ''
-- id: INV-19
+- id: SEC_INV_019
   kind: invariant
-  section: 3. Fundamental security invariants
+  section: Security specification — invariants
   text: Security decisions remain valid across installation, execution, recovery and deletion.
   applicability: applicable
   applicability_reviewed: false
@@ -194,9 +194,9 @@ requirements:
   status: not-assessed
   evidence: []
   owner: ''
-- id: INV-20
+- id: SEC_INV_020
   kind: invariant
-  section: 3. Fundamental security invariants
+  section: Security specification — invariants
   text: Recovery cannot grant additional privileges.
   applicability: applicable
   applicability_reviewed: false
@@ -204,9 +204,9 @@ requirements:
   status: not-assessed
   evidence: []
   owner: ''
-- id: INV-21
+- id: SEC_INV_021
   kind: invariant
-  section: 3. Fundamental security invariants
+  section: Security specification — invariants
   text: Transport-layer input (USB, CCID, T=0/T=1, ISO 14443) cannot corrupt memory, alter routing to
     a different applet or channel, or bypass APDU-level authorization.
   applicability: applicable
@@ -215,9 +215,9 @@ requirements:
   status: not-assessed
   evidence: []
   owner: ''
-- id: INV-22
+- id: SEC_INV_022
   kind: invariant
-  section: 3. Fundamental security invariants
+  section: Security specification — invariants
   text: Every authentication attempt is charged durably against its retry counter before the comparison
     result can influence behavior or be observed (anti-tearing).
   applicability: applicable
@@ -226,9 +226,9 @@ requirements:
   status: not-assessed
   evidence: []
   owner: ''
-- id: INV-23
+- id: SEC_INV_023
   kind: invariant
-  section: 3. Fundamental security invariants
+  section: Security specification — invariants
   text: 'A security decision cannot be reversed by a single fault: critical decisions are redundantly
     computed or verified and inconsistency fails closed.'
   applicability: applicable
@@ -237,9 +237,9 @@ requirements:
   status: not-assessed
   evidence: []
   owner: ''
-- id: INV-24
+- id: SEC_INV_024
   kind: invariant
-  section: 3. Fundamental security invariants
+  section: Security specification — invariants
   text: Every reset, power-loss and interface-deactivation event has a documented security effect (Section
     8.6) that is at least the specification-defined effect; no host-triggerable event leaves authentication,
     secure-channel or CLEAR_ON_DESELECT state usable by a session the event was meant to terminate.
@@ -6718,7 +6718,7 @@ requirements:
   kind: mechanism
   section: 22.4 Security mechanism inventory
   text: CAP structural validation (Tier S)
-  protects: INV-09, INV-18
+  protects: SEC_INV_009, SEC_INV_018
   applicability: applicable
   applicability_reviewed: false
   rationale: Draft from the validation plan Step 3 table; pending human review.
@@ -6729,7 +6729,7 @@ requirements:
   kind: mechanism
   section: 22.4 Security mechanism inventory
   text: Load-time type verification (Tier T, Options A/C)
-  protects: INV-04, INV-05
+  protects: SEC_INV_004, SEC_INV_005
   applicability: applicable
   applicability_reviewed: false
   rationale: Draft from the validation plan Step 3 table; pending human review.
@@ -6740,7 +6740,7 @@ requirements:
   kind: mechanism
   section: 22.4 Security mechanism inventory
   text: Typed operand stack and locals
-  protects: INV-04
+  protects: SEC_INV_004
   applicability: applicable
   applicability_reviewed: false
   rationale: Draft from the validation plan Step 3 table; pending human review.
@@ -6751,7 +6751,7 @@ requirements:
   kind: mechanism
   section: 22.4 Security mechanism inventory
   text: Firewall ownership check
-  protects: INV-01, INV-02
+  protects: SEC_INV_001, SEC_INV_002
   applicability: applicable
   applicability_reviewed: false
   rationale: Draft from the validation plan Step 3 table; pending human review.
@@ -6762,7 +6762,7 @@ requirements:
   kind: mechanism
   section: 22.4 Security mechanism inventory
   text: Per-object bounds check
-  protects: INV-05
+  protects: SEC_INV_005
   applicability: applicable
   applicability_reviewed: false
   rationale: Draft from the validation plan Step 3 table; pending human review.
@@ -6773,7 +6773,7 @@ requirements:
   kind: mechanism
   section: 22.4 Security mechanism inventory
   text: Per-context heap segment / MPU region check
-  protects: INV-01, INV-02
+  protects: SEC_INV_001, SEC_INV_002
   applicability: applicable
   applicability_reviewed: false
   rationale: Draft from the validation plan Step 3 table; pending human review.
@@ -6784,7 +6784,7 @@ requirements:
   kind: mechanism
   section: 22.4 Security mechanism inventory
   text: Object header redundancy
-  protects: INV-04, INV-08
+  protects: SEC_INV_004, SEC_INV_008
   applicability: applicable
   applicability_reviewed: false
   rationale: Draft from the validation plan Step 3 table; pending human review.
@@ -6795,7 +6795,7 @@ requirements:
   kind: mechanism
   section: 22.4 Security mechanism inventory
   text: Context stack protection and restoration
-  protects: INV-12
+  protects: SEC_INV_012
   applicability: applicable
   applicability_reviewed: false
   rationale: Draft from the validation plan Step 3 table; pending human review.
@@ -6806,7 +6806,7 @@ requirements:
   kind: mechanism
   section: 22.4 Security mechanism inventory
   text: Bytecode control-flow and `ret` provenance checks
-  protects: INV-07
+  protects: SEC_INV_007
   applicability: applicable
   applicability_reviewed: false
   rationale: Draft from the validation plan Step 3 table; pending human review.
@@ -6817,7 +6817,7 @@ requirements:
   kind: mechanism
   section: 22.4 Security mechanism inventory
   text: Non-executable data, native CFI
-  protects: INV-03, INV-06
+  protects: SEC_INV_003, SEC_INV_006
   applicability: applicable
   applicability_reviewed: false
   rationale: Draft from the validation plan Step 3 table; pending human review.
@@ -6828,7 +6828,7 @@ requirements:
   kind: mechanism
   section: 22.4 Security mechanism inventory
   text: Transaction journal integrity
-  protects: INV-10
+  protects: SEC_INV_010
   applicability: applicable
   applicability_reviewed: false
   rationale: Draft from the validation plan Step 3 table; pending human review.
@@ -6839,7 +6839,7 @@ requirements:
   kind: mechanism
   section: 22.4 Security mechanism inventory
   text: Recovery validation
-  protects: INV-10, INV-20
+  protects: SEC_INV_010, SEC_INV_020
   applicability: applicable
   applicability_reviewed: false
   rationale: Draft from the validation plan Step 3 table; pending human review.
@@ -6850,7 +6850,7 @@ requirements:
   kind: mechanism
   section: 22.4 Security mechanism inventory
   text: Clearing on allocation and release
-  protects: INV-11
+  protects: SEC_INV_011
   applicability: applicable
   applicability_reviewed: false
   rationale: Draft from the validation plan Step 3 table; pending human review.
@@ -6861,7 +6861,7 @@ requirements:
   kind: mechanism
   section: 22.4 Security mechanism inventory
   text: Reset-time transient clearing
-  protects: INV-11, INV-24
+  protects: SEC_INV_011, SEC_INV_024
   applicability: applicable
   applicability_reviewed: false
   rationale: Draft from the validation plan Step 3 table; pending human review.
@@ -6872,7 +6872,7 @@ requirements:
   kind: mechanism
   section: 22.4 Security mechanism inventory
   text: Redundant evaluation of critical decisions
-  protects: INV-23
+  protects: SEC_INV_023
   applicability: applicable
   applicability_reviewed: false
   rationale: Draft from the validation plan Step 3 table; pending human review.
@@ -6883,7 +6883,7 @@ requirements:
   kind: mechanism
   section: 22.4 Security mechanism inventory
   text: Security-reaction counters
-  protects: INV-17
+  protects: SEC_INV_017
   applicability: applicable
   applicability_reviewed: false
   rationale: Draft from the validation plan Step 3 table; pending human review.
@@ -6894,7 +6894,7 @@ requirements:
   kind: mechanism
   section: 22.4 Security mechanism inventory
   text: Native API argument validation
-  protects: INV-05, INV-09
+  protects: SEC_INV_005, SEC_INV_009
   applicability: applicable
   applicability_reviewed: false
   rationale: Draft from the validation plan Step 3 table; pending human review.
@@ -6905,7 +6905,7 @@ requirements:
   kind: mechanism
   section: 22.4 Security mechanism inventory
   text: Transport parser bounds (CCID, T=1, APDU)
-  protects: INV-21
+  protects: SEC_INV_021
   applicability: applicable
   applicability_reviewed: false
   rationale: Draft from the validation plan Step 3 table; pending human review.

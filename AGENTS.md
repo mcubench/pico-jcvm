@@ -133,8 +133,10 @@ The requirements are in
 `docs/security/Java_Card_VM_Security_Requirements_v3.md` and the plan is in
 `docs/security/pico2-jcvm_Security_Validation_Plan.md`. Track each requirement
 in `security/requirements.yaml`. Do not edit `security/DASHBOARD.md` by hand.
-The requirements document's `INV-xx` IDs are not the `SPEC.md` invariants. When
-both could be meant, write `SPEC INV-xx` for the latter.
+The security invariants are in `SEC_SPEC.md` (`SEC_INV_xxx`). They are
+separate from the `SPEC.md` product invariants (`INV-xx`). Read `SEC_SPEC.md`
+before any security work. The rules that protect `SPEC.md` invariants apply to
+it as well. The requirements document's `INV-NN` means `SEC_INV_0NN`.
 
 - Run `tools/security-requirements generate` after the document changes, and
   `tools/security-requirements check` and `dashboard` after every YAML edit.
