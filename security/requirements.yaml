@@ -3269,8 +3269,10 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
+  status: fail
+  evidence:
+  - 'tools/test-key-confusion-vpcd (G1): 12/12 non-key javacard.security objects passed to Signature/KeyAgreement
+    init raise IndexOutOfBoundsException instead of CryptoException.ILLEGAL_VALUE; log artifacts/logs/key-confusion-host-20261128T190153Z.log'
   owner: ''
 - id: API-03
   kind: requirement

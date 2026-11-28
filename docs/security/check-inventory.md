@@ -198,7 +198,7 @@ in source.
 
 | ID | Gap | Req. IDs | Est. |
 |---|---|---|---|
-| G1 | Native key arguments are checked for the `javacard.security` package only, not the key class. Any object from that package (e.g. `KeyPair`, `Signature`) is accepted as a key in Signature/ECDSA/KeyAgreement ✔ | API-02, SEC_INV_004 | High |
+| G1 | Native key arguments are checked for the `javacard.security` package only, not the key class. **Confirmed by `tools/test-key-confusion-vpcd`:** KeyPair, MessageDigest, RandomData and Signature objects passed to HMAC/ECDSA `Signature.init` and ECDH `KeyAgreement.init` raise IndexOutOfBoundsException (`NativeKey` field index beyond the object's fields) instead of CryptoException.ILLEGAL_VALUE. No key confusion and no VM fault were observed; the rejection is accidental | API-02, SEC_INV_004 | Med (was High) |
 | G2 | Uploaded code can get/put export-listed ROM static fields: no final/protected check. No mutable public statics exist today ✔, but `org.globalplatform.PlateformeGlobale.bGP_AID` is a `public static final byte[]` in an allow-listed package (`choupi/src/jc_handlers/jc_import.cpp:113`). Its contents may be writable by any applet (cross-applet shared state) | FW-*, SEC_INV_008, COV-* | High (needs test) |
 | G3 | External static field offsets used without byte-order conversion (`choupi/src/jc_bytecodes/bc_static.cpp:72`), unlike the internal path and `jc_export.cpp:121`; may resolve the wrong slot ✔ | SEC_INV_005, FW-* | Med (needs test) |
 | G4 | No load-time control-flow validation; boundary checks only on taken branches; Descriptor-free method starts unverified (Step 4 C8) | SEC_INV_006, SEC_INV_007, BCV-* | Med |

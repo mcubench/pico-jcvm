@@ -35111,3 +35111,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The runtime checks match §7.1 for stack, locals, arithmetic, arrays, exceptions and the Shareable firewall. They are partial for static access, declared field types, invokespecial and return types. Natives rely on the operand-stack owner tags as the only firewall point. Highest candidate gaps: G1 (key class confusion into natives), G2 (writable ROM static array), G3 (static offset byte order). No requirement status changed.
 - Decision: Write reproducing tests (plan Steps 7 and 8) for G1, G2, G3 and G9 before any fix.
 - Artifacts/logs: `docs/security/check-inventory.md`.
+
+## 2026-11-28 G1 key-confusion regression test (fails before fix) 50 min
+
+- Step-Id: `20261128-2005-g1-key-confusion-test`
+- Task: `SEC-VAL` gap G1 (API-02), plan Step 8.
+- When: '2026-11-28 19:15 CET' - '2026-11-28 20:05 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change: Added the fixture `tests/fixtures/local/key_confusion_fixture/KeyConfusionApplet.java`, the builder `tools/build-key-confusion-fixture` (removes the two converter-emitted `checkcast` instructions, as a hostile CAP can) and the test `tools/test-key-confusion-vpcd`. The test expects CryptoException.ILLEGAL_VALUE for 12 confused cases: 4 non-key objects × HMAC Signature, ECDSA Signature and ECDH KeyAgreement. It also expects a healthy applet after each case and successful init with genuine keys. Set API-02 to `fail` with this evidence. Downgraded G1 from High to Medium. Set up the worktree: copied `.local-toolchain` from the main checkout (reflink, about 0 extra bytes) and initialized the nested `javacard-api/sdks` submodule.
+- Validation: `./tools/build-pc --profile max_crypto` passed. `./tools/test-key-confusion-vpcd` fails as intended. Controls return `FF00`. The first confused case returns `0800` (IndexOutOfBoundsException) instead of `0101`. A separate probe showed all 12 cases return `0800`, with the follow-up APDU `9000` each time. VPCD only; no hardware.
+- Result: Native key validation relies on field-array bounds, not on a class check. There was no key confusion and no fault.
+- Decision: Fix by validating the key class in the Signature, ECDSA and KeyAgreement natives. Then have a separate reviewer judge the fix and run the test on hardware.
+- Artifacts/logs: `artifacts/logs/key-confusion-host-20261128T190153Z.log`, `artifacts/logs/key-confusion-ecdh-host.log` (ignored by git).

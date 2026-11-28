@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Security regression for gap G1 (docs/security/check-inventory.md, API-02).
+# Signature and KeyAgreement init must reject a non-key javacard.security
+# object with CryptoException.ILLEGAL_VALUE (response 01 01), and the applet
+# must keep working afterwards. Genuine keys must still initialize (FF 00).
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
+log_dir="${repo_root}/artifacts/logs"
+mkdir -p "${log_dir}"
+
+"${repo_root}/tools/build-pc" --profile max_crypto \
+  > "${log_dir}/build-pc-key-confusion-${timestamp}.log" 2>&1
+"${repo_root}/tools/build-key-confusion-fixture" > /dev/null
+
+args=()
+# Controls: genuine HMAC key, EC private key for ECDSA and for ECDH.
+for target in 00 01 02; do
+  args+=(--apdu "801100${target}02" --expect-apdu-response FF009000)
+done
+# P1: KeyPair, MessageDigest, RandomData, Signature; P2: HMAC, ECDSA, ECDH.
+for target in 00 01 02; do
+  for object in 00 01 02 03; do
+    args+=(--apdu "8010${object}${target}02" --expect-apdu-response 01019000)
+    args+=(--apdu 80020000 --expect-apdu-response 9000)
+  done
+done
+
+host_log="${log_dir}/key-confusion-host-${timestamp}.log"
+if ! "${repo_root}/tools/test-pc-vpcd-applet" \
+  --passes 1 \
+  --cap-code "${repo_root}/build/key-confusion-fixture/key-confusion-load-code.bin" \
+  --applet-aid A0000001510000006101 \
+  --package-id 63 \
+  "${args[@]}" \
+  --log "${log_dir}/key-confusion-vpcd-${timestamp}.log" \
+  > "${host_log}" 2>&1; then
+  grep -E 'custom APDU|ERROR|mismatch' "${host_log}" | tail -5 >&2
+  printf 'KEY_CONFUSION_VPCD:FAIL log=%s\n' "${host_log}" >&2
+  exit 1
+fi
+printf 'KEY_CONFUSION_VPCD:PASS cases=12 controls=3 log=%s\n' "${host_log}"
