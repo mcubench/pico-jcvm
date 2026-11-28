@@ -35454,3 +35454,23 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: A mistyped stored object, a missing declared type, or an unchecked native receiver each fails closed at first use, so no reference forging or cross-class data access was found. No code change.
 - Decision: These stay low priority (defence-in-depth candidates for plan Step 14). Open medium work: G4 legacy CAP revalidation, and G5's VM-level stale memory (C5) and flash-journal key retention.
 - Artifacts/logs: none.
+
+## 2026-11-29 C5 part: wipe freed array storage and transaction before-images 45 min
+
+- Step-Id: `20261129-1130-c5-wipe-arrays-snapshots`
+- Task: `SEC-VAL` Step 4 candidate C5 / check-inventory G5 remainder (CRY-12, SEC_INV_011, SEC_INV_016).
+- When: '2026-11-29 10:45 CET' - '2026-11-29 11:30 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change:
+  - `JCVMArray::release` (`choupi/src/jcvm_types/jcvmarray.hpp`) wipes owned storage with a volatile loop before `delete[]`, for trivially copyable non-const element types. That covers transient and persistent array contents in RAM.
+  - `choupi/src/jc_handlers/flashmemory.cpp` wipes transaction before-images (`persistent_write_snapshots`, 4 sites) and volatile undo records (3 sites) before clearing them.
+  - While checking a failure, I briefly ran a named `git stash push` by mistake. I restored it at once by SHA and dropped only my entry; another session's stash entry was untouched.
+- Validation:
+  - Unit tests pass: `tools/test-jcvmarray`, `tools/test-jcvmarray-allocation`, `tools/test-jcarray`, `tools/test-transient-allocation-failures`.
+  - `tools/test-persistent-transaction` fails to link at HEAD as well: `Heap::takeReusedTraceCount` and `takeReachableTagIndexPeakBytes` are defined only under `CHOUPI_ENABLE_PROFILING`. Not caused by this change.
+  - VPCD: `tools/test-jcsystem-transaction-applet` 141/141, symmetric and asymmetric suites pass. `tools/test-object-deletion-vpcd` and `tools/test-same-cap-transients` need PC/SC and were not run under VPCD.
+  - `./tools/build arm --profile max_crypto` passed with no C/C++ warnings. UF2 SHA-256 `1e03c52e91cec60dd9707896e07f69a308af42825a249a8f660337e045779f52`. No live campaigns.
+  - `cycle choupi` on F42DD9D07D6D2B07: CYCLE:PASS. Physical: `tools/test-symm-crypto-pcsc` 208/208, `tools/test-same-cap-transients-physical` PASS with cleanup, `tools/test-jcsystem-transaction-physical` PASS with cleanup.
+- Result: Freed array contents and transaction before-images no longer remain in freed heap memory.
+- Decision: C5 remains open for the operand stack and the CCID buffers, which need a design given time-extension responses and retries. The `persistent-transaction` link failure should go in a TODO or QKB entry.
+- Artifacts/logs: `artifacts/logs/c5-*.log` (ignored by git).

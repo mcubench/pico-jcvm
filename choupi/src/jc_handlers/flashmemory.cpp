@@ -115,6 +115,23 @@ struct VolatileUndoRecord {
   std::vector<uint8_t> contents;
 };
 std::vector<VolatileUndoRecord> volatile_undo_records;
+
+// Before-images can hold key or PIN bytes; wipe them before the vectors free
+// their storage (CRY-12, Step 4 candidate C5).
+void wipe_bytes(std::vector<uint8_t> &bytes) noexcept {
+  volatile uint8_t *cursor = bytes.data();
+  for (std::size_t index = 0; index < bytes.size(); ++index) cursor[index] = 0;
+}
+
+void clear_persistent_write_snapshots() noexcept {
+  for (auto &snapshot : persistent_write_snapshots) wipe_bytes(snapshot.data);
+  persistent_write_snapshots.clear();
+}
+
+void clear_volatile_undo_records() noexcept {
+  for (auto &record : volatile_undo_records) wipe_bytes(record.contents);
+  volatile_undo_records.clear();
+}
 void (*applet_transaction_end_hook)(bool aborted) = nullptr;
 
 // Restore RAM-resident objects on abort, then let the context null references
@@ -125,7 +142,7 @@ void finish_applet_transaction(const bool applet_owned, const bool aborted) {
       record.restore(record.object, record.contents);
     }
   }
-  volatile_undo_records.clear();
+  clear_volatile_undo_records();
   if (applet_owned && applet_transaction_end_hook != nullptr) {
     applet_transaction_end_hook(aborted);
   }
@@ -424,7 +441,7 @@ bool rollback_persistent_writes() noexcept {
   persistent_write_transaction_applet_owned = false;
   persistent_write_transaction_used_bytes = 0;
   persistent_write_recovery_required = false;
-  persistent_write_snapshots.clear();
+  clear_persistent_write_snapshots();
   return true;
 }
 
@@ -676,8 +693,8 @@ extern "C" uint8_t choupi_persistent_write_transaction_active(void) {
 
 #ifdef CHOUPI_PC_RP2350_FS_OVERLAY
 extern "C" void rp2350_fs_test_reset_persistent_transaction_state(void) {
-  persistent_write_snapshots.clear();
-  volatile_undo_records.clear();
+  clear_persistent_write_snapshots();
+  clear_volatile_undo_records();
   persistent_write_snapshots_disabled = false;
   persistent_write_transaction_active = false;
   persistent_write_recovery_required = false;
@@ -698,8 +715,8 @@ bool FlashMemory_Handler::beginPersistentWriteTransaction(
       persistent_write_recovery_required) {
     return false;
   }
-  persistent_write_snapshots.clear();
-  volatile_undo_records.clear();
+  clear_persistent_write_snapshots();
+  clear_volatile_undo_records();
   persistent_write_snapshots_disabled = false;
   persistent_write_capacity_enforced = enforce_commit_capacity;
   persistent_write_transaction_applet_owned = false;
@@ -757,7 +774,7 @@ bool FlashMemory_Handler::commitPersistentWriteTransaction() noexcept {
     }
     return false;
   }
-  persistent_write_snapshots.clear();
+  clear_persistent_write_snapshots();
   persistent_write_snapshots_disabled = false;
   persistent_write_capacity_enforced = false;
   persistent_write_transaction_applet_owned = false;
