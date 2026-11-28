@@ -35642,3 +35642,20 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: No CCID buffer keeps APDU or response bytes after delivery. With the earlier array, snapshot and stack steps, every C5 area is addressed.
 - Decision: C5 closed. Remaining work is the user decisions listed in check-inventory section 6.
 - Artifacts/logs: `artifacts/logs/ccidtx-*.log`, `artifacts/logs/physical-get-status-*-20261128T2305*.log` (ignored by git).
+
+## 2026-11-29 Fix G4 regression: control-flow check at restore crashed the PC emulator 75 min
+
+- Step-Id: `20261129-1840-g4-restore-regression`
+- Task: `SEC-VAL` gap G4 (regression introduced in `e9ef8bbc`).
+- When: '2026-11-29 17:30 CET' - '2026-11-29 18:40 CET' (approximate; not measured; includes bisection)
+- Model: `claude-opus-5-5`
+- Change: `src/cap_load.cpp` no longer calls `validate_cap_control_flow` inside `validate_cap_code`, so it no longer runs at applet restore. It runs in `finishLoad` (LOAD) and in the INSTALL validation, both in the card manager.
+- Validation:
+  - Bisection: `tools/test-asymm-crypto-vpcd` failed at HEAD and with every working-tree change reverted. The emulator panicked with "Tried to use unauthorized address" in the host heap, right after `VPCD:REGISTRY_AUTO_RESTORED`. Reverting only `e9ef8bbc`'s `src/cap_load.cpp` hunk restored 113/113. The PC MPU model rejects the validator's host-heap allocations during SELECT/restore. Hardware was unaffected; physical suites had passed with `e9ef8bbc`.
+  - `e9ef8bbc` had not been checked with the asymmetric suite; the first CRY-12 regression run exposed it.
+  - After the fix: `tools/test-asymm-crypto-vpcd` 113/113, `tools/test-symm-crypto-vpcd`, `tools/test-jcsystem-transaction-applet` 141/141, `tools/test-vpcd-persistence`, `tools/test-cap-upgrade-vpcd`, `tools/test-key-confusion-vpcd` and `tools/test-dead-branch-vpcd` 4/4 pass. Compatibility LOADs 104/104; all 38 malformed mutations pass.
+  - `./tools/build arm --profile max_crypto` passed with no C/C++ warnings. UF2 SHA-256 `dba0b93c3e3f70296158812e6059c7885282b0b891cf7b987eae9546dece83b4`. No live campaigns.
+  - `cycle choupi` on F42DD9D07D6D2B07: CYCLE:PASS. JCAlgTest SELECT is back to 6–7 ms (14 ms first). `tools/test-dead-branch-physical`, `tools/test-key-confusion-physical` and `tools/test-scp03-failure-physical` 5/5 pass.
+- Result: VPCD suites work again. Uploaded code is checked at LOAD and INSTALL. Residual: instances installed by pre-branch firmware are not rechecked and rely on the runtime taken-branch checks.
+- Decision: The CRY-12 blocker fixes, held in the scratchpad, are reapplied next and validated with the full suite set. Every future VM change must run the asymmetric VPCD suite.
+- Artifacts/logs: `artifacts/logs/g4fix-*.log`, scratchpad bisect logs (not kept).

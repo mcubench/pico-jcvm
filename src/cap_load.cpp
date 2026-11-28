@@ -1125,12 +1125,7 @@ bool validate_cap_code(const uint8_t *code, size_t length,
         validated_cap.getStaticField() == nullptr ||
         validated_cap.getConstantPool() == nullptr ||
         validated_cap.getReferenceLocation() == nullptr ||
-        !validate_cap_import_independent(validated_cap) ||
-        // Untaken branch and handler targets are otherwise never checked (the
-        // interpreter checks taken ones only). Running here covers LOAD,
-        // INSTALL and restore, so CAPs stored by older firmware are checked
-        // before they run again (G4).
-        !jcvm::validate_cap_control_flow(validated_cap)) {
+        !validate_cap_import_independent(validated_cap)) {
       return false;
     }
   } catch (...) {
@@ -1342,6 +1337,14 @@ bool CapLoadSession::finishLoad() noexcept {
                    cap_package_aid, cap_package_aid_length)) {
     return false;
   }
+  // Untaken branch and handler targets are otherwise never checked (the
+  // interpreter checks taken ones only). Run at LOAD and INSTALL, in the card
+  // manager; not at applet restore, where the PC emulator's MPU model rejects
+  // host-heap use and SELECT latency matters (G4).
+  if (!jcvm::validate_cap_control_flow(jcvm::JC_Cap(
+          static_cast<uint16_t>(code_length), load_data_ + offset))) {
+    return false;
+  }
   if (!recover_pending_lifecycle_state() ||
       !clear_orphaned_dynamic_persistent_state()) {
     return false;
@@ -1433,6 +1436,9 @@ bool CapLoadSession::installAndMakeSelectable(const uint8_t *data,
       !validate_cap_code(requested_cap, requested_cap_length,
                          stored_package_aid, stored_package_aid_length,
                          first_applet_aid, first_applet_aid_length) ||
+      // Also catches packages stored by firmware older than the G4 check.
+      !jcvm::validate_cap_control_flow(jcvm::JC_Cap(
+          static_cast<uint16_t>(requested_cap_length), requested_cap)) ||
       !aid_matches(package_aid, package_aid_length, stored_package_aid,
                    stored_package_aid_length) ||
       !read_aid(data, length, offset, applet_aid, applet_aid_length)) {
