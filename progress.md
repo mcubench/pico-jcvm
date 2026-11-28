@@ -35331,3 +35331,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: A failed C-MAC or EXTERNAL AUTHENTICATE ends the SCP03 session. The comparisons are constant-time by construction; timing was not measured.
 - Decision: The persistent attempt limit (GP-03) is a user policy decision. An independent review of this change is still pending.
 - Artifacts/logs: `artifacts/logs/c3-*.log` (ignored by git).
+
+## 2026-11-29 G8 invokespecial receiver: confirmed, low impact 35 min
+
+- Step-Id: `20261129-0545-g8-invokespecial`
+- Task: `SEC-VAL` gap G8 (SEC_INV_007), plan Step 8.
+- When: '2026-11-29 05:10 CET' - '2026-11-29 05:45 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change: Added `tests/fixtures/local/invokespecial_fixture` and `tools/build-invokespecial-fixture`. The builder removes the `checkcast` in `A.asA`, so class A's private methods are invoked with `invokespecial` on an instance of the unrelated class B. Added `tools/test-invokespecial-vpcd`, which guards that A's field cannot be read through a B receiver and reports the remaining deviation as XFAIL. Updated G8 in the check inventory.
+- Validation: VPCD probe and test results: the control call returns `005A5A`; `get()` on a B receiver returns `03` (SecurityException); `id()` on a B receiver returns `001111` (it runs). `tools/test-invokespecial-vpcd`: PASS for the guard, XFAIL for `id()`.
+- Result: §7.1 deviation confirmed. It exposes no data, because field access re-checks the receiver's class chain.
+- Decision: The fix is deferred. It needs a method-to-class mapping that Descriptor-free CAPs do not carry; options are to require Descriptor or to infer class ownership from method ranges. Next: G10 and the Step 4 persistence candidates C6/C7.
+- Artifacts/logs: `artifacts/logs/invokespecial-*.log` (ignored by git).
