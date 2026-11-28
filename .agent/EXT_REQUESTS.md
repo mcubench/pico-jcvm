@@ -30,6 +30,14 @@ Created 2026-11-28 16:18 CET. Supersedes the bundle from
 WIN-CAMPAIGN-01A151DF-20261128. Results already captured on that build remain
 useful under their original firmware identity.
 
+Intermediate `01a151df` results received on 2026-11-28. PQC support and
+performance completed. The absolute DF7E gate still sees 14 pre-client errors.
+One cold reconnect succeeded. JCMathLib stopped under Java 8, and the
+in-progress symmetric log reports JCAlgTest 1.8.6 with the jc305 CAP.
+The tester confirmed the substitution was intentional during the Java 17
+workaround. Preserve that result under its actual client hash.
+See `20261128-1634-windows-intermediate`.
+
 - [Windows ZIP](../build/external-test/pico2-jcvm-maxcrypto-f5017b1d_20261128.zip),
   SHA-256 `589853644208b4d876795cd0a78eda22018af064083f2db0685d18fea0c41f7a`,
   25,432,707 bytes.

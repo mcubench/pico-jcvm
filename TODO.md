@@ -56,6 +56,12 @@ several items. (4) Performance work waits for measurements.
    setup logs and DF7E snapshots to investigate any recurrence of the 14
    pre-client errors from `3be60283`. Check all six campaign modes against
    [the request](.agent/EXT_REQUESTS.md#win-campaign-f5017b1d-20261128--validate-the-pinned-windows-bundle).
+   Intermediate `01a151df` evidence on 4CDA passed 19/19 PQC support rows
+   and 33/33 timings with no reset or new internal-error SW. The absolute
+   health gate still fails on 14 errors present before the client. The
+   partial symmetric run paired the jc305 applet with an intentional
+   client substitution during the Java 17 workaround. Keep it as comparison
+   evidence and verify the client hash for pinned baseline acceptance.
 6. **One batched physical acceptance session (INV-18/22/27)** on a single
    identified token with a normal image. Every item here already has an
    offline fix and needs only a replay of an existing fixture:
@@ -299,6 +305,10 @@ several items. (4) Performance work waits for measurements.
 - [ ] Attribute the `3be60283` Windows setup errors separately. DF7E already
   counted 14 errors before JCAlgTest, with the last at APDU 33 (`00A4 6999`).
   The counter and last-error fields stayed unchanged throughout the run.
+  The 14 errors recur before the client on `01a151df` even with the pinned
+  GPPro. Each PQC mode had 143 visible setup replies, all `9000`, versus
+  179 APDUs in DF7E at client start. The normal image intentionally zeros
+  the last-error index and CLA/INS. See `20261128-1634-windows-intermediate`.
 - [ ] Own remaining CCID stalls and reader loss. Correlate exact-reader PC/SC state, USB visibility, VM return, filesystem sync and CCID submission/completion before assigning a cause.
 
 ### LONGOP-01
@@ -312,6 +322,8 @@ several items. (4) Performance work waits for measurements.
 ### HOST-02
 
 - [ ] Complete three or more no-console Windows cold-reconnect timings per comparison image, including PnP, reader and ISD timing.
+  The `01a151df` return contains one successful timing (337.6 ms to ISD
+  SELECT), and the reconnect helper exited 1. The cause of the exit is open.
 
 ### AC-01
 
@@ -424,6 +436,8 @@ See the [review](docs/archive/review_20261106.md) and [detailed cases](.agent/ar
   `9B03A1E0D653B0D1`. It completed with zero client reconnects and all 33 PQC
   cases returned `6F00` (66 raw APDU replies). The exact `3be60283` UF2
   produced all 33 measurements on Linux. See `20261128-1358-windows-results`.
+  Windows `01a151df` also produced all 33 timings in 82 seconds. Full
+  campaign acceptance remains open on the health and completion gates.
 
 - [ ] Before changing dispatch or branch checks, reprofile the XOR control
   and interpreter fetch/decode phases. See the

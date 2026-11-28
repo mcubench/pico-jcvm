@@ -47,6 +47,11 @@ Historical tokens: `8E464F4E2BBC0A19`, `D92E743D5F640C0F`,
 - The legacy GPPro 20.01.23 `--version` lists PC/SC readers. Use `--help`
   for a card-free Java compatibility check on the bundled and legacy JARs.
   Use the host-access path whenever intentionally listing readers.
+- In the `01a151df` Windows return, COM11 opened but the completed PQC
+  captures were empty and the headroom gate failed for missing samples.
+  Check CDC DTR before attributing this to absent reclamation. The capture
+  script leaves DTR at its default and the Pico SDK gates stdio on DTR
+  by default. This explanation still needs physical confirmation.
 - Verify fixtures before acceptance. Use the pinned CAP and explicit current client JAR from AGENTS.md. Trust the JAR SHA-256 over the CSV version. Record image hash, reader, chip ID and serial telemetry per token. Normal empty-card images are required for acceptance. A development cycle preserves storage.
 - Give each campaign a dedicated working directory and card name. Stale resume lists can silently skip methods. For an intentional resume, reuse the same card name and archived resume list, omit `-fresh`, and answer the actual resume prompt. Route reader selection by prompt.
 - Direct VPCD replay needs an allowed localhost socket. PC/SC-backed VPCD can show a connected emulator while GPPro exits before sending an APDU. Preserve GPPro stderr and emulator logs, use direct VPCD where it answers the question, and defer any shared service restart while physical campaigns run.

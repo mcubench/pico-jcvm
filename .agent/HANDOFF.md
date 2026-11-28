@@ -43,12 +43,12 @@ Updated 2026-11-28. See [TODO.md](../TODO.md) for active work and
 
 - Claude review fixes (`20261128-1139-review-findings-fixes`): 15 regressions pass in VPCD and on EE11 (42/42, cleanup to ISD-only). Open review items are listed in that progress record.
 
-- Windows 4CDA (`4CDA5BC1B136E46A`), last reported with `3be60283` and jc32
-  installed: 19/19 PQC support rows, no reset or new health errors in the
-  client; 14 pre-client errors remain unattributed. The overnight run was
-  `9b03a1e0`. The verified `f5017b1d` bundle is ready. It defaults to the
-  tester's pinned GPPro and jc32 client. The JCMathLib check runs separately
-  on Java 17. See EXT_REQUESTS.md.
+- Windows 4CDA (`4CDA5BC1B136E46A`): `01a151df` intermediate return passed
+  19/19 PQC support rows and 33/33 timings. Both health snapshots kept boot 1
+  and 14 pre-client errors. One cold reconnect succeeded. Symmetric was in
+  progress with a 1.8.6 client banner and the jc305 CAP after an intentional
+  client substitution. The `f5017b1d` bundle uses the pinned Windows JARs.
+  See `20261128-1634-windows-intermediate` and EXT_REQUESTS.md.
 - Continue P0 physical acceptance. CAPIN-04 frame limit and RV-60 legal
   matrix passed on EE11, and fixture cleanup returned it to ISD-only.
   Remaining subcases are tracked in [TODO.md](../TODO.md).
