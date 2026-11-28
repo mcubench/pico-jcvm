@@ -35486,3 +35486,23 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Every build profile links again. The comparisons stay constant-time.
 - Decision: Future security changes must build at least the `baseline` and `max_crypto` profiles.
 - Artifacts/logs: `artifacts/logs/c5s-*.log` (ignored by git).
+
+## 2026-11-29 C5 part: wipe Java Card frames on pop 60 min
+
+- Step-Id: `20261129-1300-c5-stack-wipe`
+- Task: `SEC-VAL` Step 4 candidate C5 (CRY-12, SEC_INV_011).
+- When: '2026-11-29 11:35 CET' - '2026-11-29 13:00 CET' (approximate; not measured; includes the SIO baseline investigation)
+- Model: `claude-opus-5-5`
+- Change:
+  - `Stack::pop_Frame` (`choupi/src/stack.cpp`) clears the dying frame's words `[FP, EOS)`, their kind tags and owners, under the existing `JCRE_CLEAN_STACK` switch, which was previously defined but unused. Return values are popped before the pop and pushed onto the caller afterwards, so nothing live is wiped.
+  - Added QKB entries for the pre-existing `persistent-transaction` link failure and the pre-existing physical SIO install failure.
+- Validation:
+  - VPCD: `tools/test-jcsystem-transaction-applet` 141/141; symmetric and asymmetric suites pass; PQC 972/972; `tools/test-dup-x-vpcd`, `tools/test-key-confusion-vpcd`, `tools/test-invokespecial-vpcd`, `tools/test-scp03-failure-vpcd` and `tools/test-static-offset-vpcd` pass.
+  - `tools/test-stack-frame-guards` fails 0/2 on its known XFAIL review items #4 and #25.
+  - ARM `baseline` and `max_crypto` builds pass with no C/C++ warnings. UF2 SHA-256 `b29365a1699f3d7aea10413e15df586855cc4177a168825a8b94f2fabb08d354`.
+  - F42D: CYCLE:PASS. `tools/test-jcsystem-transaction-physical` PASS with cleanup, `tools/test-scp03-failure-physical` 5/5, `tools/test-key-confusion-physical` PASS.
+  - `tools/test-sio-cross-aid-physical` failed with a service INSTALL `6A88`. The same failure occurred with firmware built from the pre-session commit `2f835ba0`, flashed to F42D from a temporary worktree under `build/` (since removed), so it is not a regression. F42D still holds only JCAlgTest after each run.
+  - A first attempt to create that worktree in the scratchpad filled the `/tmp` volume, which has no reflink support; I removed it at once with `git worktree remove`.
+- Result: Java Card frame contents no longer remain on the operand stack after return or unwinding.
+- Decision: C5 remains open for the CCID buffers only.
+- Artifacts/logs: `artifacts/logs/c5s-*.log`, `build/baseline-*.log` (ignored by git).

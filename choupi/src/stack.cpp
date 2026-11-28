@@ -174,6 +174,19 @@ void Stack::pop_Frame() {
     throw Exceptions::SecurityException;
   }
 
+#ifdef JCRE_CLEAN_STACK
+  // Clear the dying frame's locals and operands so the next frame or applet
+  // cannot read them (CRY-12, Step 4 C5). Return values are popped before
+  // this call and pushed onto the caller afterwards; EOS is exclusive.
+  const Frame &frame = this->frames.front();
+  for (jword_t *word = frame.getFP(); word < frame.getEOS(); ++word) {
+    *word = 0;
+    this->setValueKind(word, ValueKind::Unknown);
+    this->jc_stack_reference_owners[word - this->jc_stack] =
+        kCurrentReferenceOwner;
+  }
+#endif /* JCRE_CLEAN_STACK */
+
   this->frames.pop_front();
   return;
 }
