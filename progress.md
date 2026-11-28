@@ -35065,3 +35065,19 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: SPEC INV-12 now matches the GP-01 applicability decision in `security/requirements.yaml`.
 - Decision: None.
 - Artifacts/logs: none.
+
+## 2026-11-28 Security architecture and memory map (plan Step 4) 40 min
+
+- Step-Id: `20261128-1810-security-architecture-map`
+- Task: `SEC-VAL` plan Step 4.
+- When: '2026-11-28 17:30 CET' - '2026-11-28 18:10 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change: Added `docs/security/architecture-security.md`.
+  - Verifier decision: there is no on-card bytecode verifier. Admission is structural and linkage-based, and `validate_cap_control_flow` is not called by the loader.
+  - It contains the SRAM and flash memory maps (requirement-document §8.2 structures), the runtime defensive checks, the trust boundaries, the pre-authentication entry points and candidate findings C1-C10.
+  - Corrected the MIF rationale (the CDC port accepts the 1200-baud line coding, which enters BOOTSEL) and the HW-09/10/11 and CCID-15 rationale (a host with USB access can reach BOOTSEL).
+  - Recorded the user's scope decision in AGENTS.md: the scope is the JCVM and GlobalPlatform, and platform lockdown is out of scope.
+- Validation: Three read-only research agents mapped the volatile state, persistent storage and trust boundaries. I re-checked the critical claims in source: `main_arm.cpp` is excluded from the Pico build (`CMakeLists.txt:90`, so there is no MPU), the 1200-baud BOOTSEL path (`src/choupi_pico2.cpp:185-191`) and the reset interface (`src/ccid_device.cpp:1605`), the SCP03 `memcmp` comparisons (`src/scp03.cpp:288,316`), and that C-MAC failure does not reset the session (`src/scp03.cpp:370-381`). `tools/security-requirements check`: 0 errors. No build, no hardware.
+- Result: The runtime typed-stack and owner checks are the primary barrier against hostile bytecode. Candidate findings C2-C10 are unconfirmed (no regression tests yet). No requirement status changed.
+- Decision: Next is plan Step 5, the security-check inventory, starting with native API marshalling, checkcast, static access and SensitiveResult support.
+- Artifacts/logs: `docs/security/architecture-security.md`.

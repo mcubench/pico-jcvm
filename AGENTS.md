@@ -148,6 +148,10 @@ it as well. The requirements document's `INV-NN` means `SEC_INV_0NN`.
   it. The test must fail before the fix and pass after it.
 - Keep implementing, attacking and judging separate. Do not grade your own
   fix; let a separate reviewer agent or the user set its status.
+- Current scope (user decision 2026-11-28): security of the JCVM and
+  GlobalPlatform. Locking down the Pico 2 platform after the firmware is
+  uploaded (BOOTSEL, SWD, secure boot, OTP) is out of scope for now and is
+  recorded as residual risk.
 - Applicability is a human decision. Agents may draft it, with
   `applicability_reviewed: false`. Only the user sets it to `true`. An
   applicability decision never overrides a `SPEC.md` invariant. For example,

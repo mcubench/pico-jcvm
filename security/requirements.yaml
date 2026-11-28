@@ -2717,8 +2717,9 @@ requirements:
   class: MAND
   applicability: residual-risk
   applicability_reviewed: true
-  rationale: 'User review 2026-11-28: Physical possession gives full control (BOOTSEL reflash, open SWD,
-    no secure boot). Changing OTP or boot security is forbidden by AGENTS.md.'
+  rationale: 'User review 2026-11-28: Accepted residual risk (user 2026-11-28): any host with USB access,
+    not only physical possession, can enter BOOTSEL (CDC 1200 baud, USB reset interface) and then read
+    or reflash all flash. Open SWD; no secure boot. Platform lockdown is outside the current scope.'
   status: not-assessed
   evidence: []
   owner: ''
@@ -2729,8 +2730,9 @@ requirements:
   class: MAND+HW
   applicability: residual-risk
   applicability_reviewed: true
-  rationale: 'User review 2026-11-28: Physical possession gives full control (BOOTSEL reflash, open SWD,
-    no secure boot). Changing OTP or boot security is forbidden by AGENTS.md.'
+  rationale: 'User review 2026-11-28: Accepted residual risk (user 2026-11-28): any host with USB access,
+    not only physical possession, can enter BOOTSEL (CDC 1200 baud, USB reset interface) and then read
+    or reflash all flash. Open SWD; no secure boot. Platform lockdown is outside the current scope.'
   status: not-assessed
   evidence: []
   owner: ''
@@ -2741,8 +2743,9 @@ requirements:
   class: MAND+HW
   applicability: residual-risk
   applicability_reviewed: true
-  rationale: 'User review 2026-11-28: Physical possession gives full control (BOOTSEL reflash, open SWD,
-    no secure boot). Changing OTP or boot security is forbidden by AGENTS.md.'
+  rationale: 'User review 2026-11-28: Accepted residual risk (user 2026-11-28): any host with USB access,
+    not only physical possession, can enter BOOTSEL (CDC 1200 baud, USB reset interface) and then read
+    or reflash all flash. Open SWD; no secure boot. Platform lockdown is outside the current scope.'
   status: not-assessed
   evidence: []
   owner: ''
@@ -4808,8 +4811,9 @@ requirements:
   source: CCID Rev 1.1
   applicability: residual-risk
   applicability_reviewed: true
-  rationale: 'User review 2026-11-28: Physical possession gives full control (BOOTSEL reflash, open SWD,
-    no secure boot). Changing OTP or boot security is forbidden by AGENTS.md.'
+  rationale: 'User review 2026-11-28: Accepted residual risk (user 2026-11-28): any host with USB access,
+    not only physical possession, can enter BOOTSEL (CDC 1200 baud, USB reset interface) and then read
+    or reflash all flash. Open SWD; no secure boot. Platform lockdown is outside the current scope.'
   status: not-assessed
   evidence: []
   owner: ''
@@ -4835,8 +4839,10 @@ requirements:
   class: MAND+COND
   applicability: not-applicable
   applicability_reviewed: true
-  rationale: 'User review 2026-11-28: The USB CDC serial port is output-only; the firmware never reads
-    input from it. Its output is covered by SPEC INV-24 and CRY-12.'
+  rationale: 'User review 2026-11-28: Platform lockdown after the firmware is uploaded is outside the
+    current scope; the analysis covers the JCVM and GlobalPlatform (user decision 2026-11-28). Correction:
+    the USB CDC port is not output-only. Its 1200-baud line coding (src/choupi_pico2.cpp:185-191) and
+    the USB reset interface (src/ccid_device.cpp:1605) reboot into BOOTSEL without authentication.'
   status: not-assessed
   evidence: []
   owner: ''
@@ -4849,8 +4855,10 @@ requirements:
   source: JCRE §4.1
   applicability: not-applicable
   applicability_reviewed: true
-  rationale: 'User review 2026-11-28: The USB CDC serial port is output-only; the firmware never reads
-    input from it. Its output is covered by SPEC INV-24 and CRY-12.'
+  rationale: 'User review 2026-11-28: Platform lockdown after the firmware is uploaded is outside the
+    current scope; the analysis covers the JCVM and GlobalPlatform (user decision 2026-11-28). Correction:
+    the USB CDC port is not output-only. Its 1200-baud line coding (src/choupi_pico2.cpp:185-191) and
+    the USB reset interface (src/ccid_device.cpp:1605) reboot into BOOTSEL without authentication.'
   status: not-assessed
   evidence: []
   owner: ''
@@ -4862,8 +4870,10 @@ requirements:
   class: MAND+COND
   applicability: not-applicable
   applicability_reviewed: true
-  rationale: 'User review 2026-11-28: The USB CDC serial port is output-only; the firmware never reads
-    input from it. Its output is covered by SPEC INV-24 and CRY-12.'
+  rationale: 'User review 2026-11-28: Platform lockdown after the firmware is uploaded is outside the
+    current scope; the analysis covers the JCVM and GlobalPlatform (user decision 2026-11-28). Correction:
+    the USB CDC port is not output-only. Its 1200-baud line coding (src/choupi_pico2.cpp:185-191) and
+    the USB reset interface (src/ccid_device.cpp:1605) reboot into BOOTSEL without authentication.'
   status: not-assessed
   evidence: []
   owner: ''
@@ -4875,8 +4885,10 @@ requirements:
   class: MAND+COND
   applicability: not-applicable
   applicability_reviewed: true
-  rationale: 'User review 2026-11-28: The USB CDC serial port is output-only; the firmware never reads
-    input from it. Its output is covered by SPEC INV-24 and CRY-12.'
+  rationale: 'User review 2026-11-28: Platform lockdown after the firmware is uploaded is outside the
+    current scope; the analysis covers the JCVM and GlobalPlatform (user decision 2026-11-28). Correction:
+    the USB CDC port is not output-only. Its 1200-baud line coding (src/choupi_pico2.cpp:185-191) and
+    the USB reset interface (src/ccid_device.cpp:1605) reboot into BOOTSEL without authentication.'
   status: not-assessed
   evidence: []
   owner: ''
