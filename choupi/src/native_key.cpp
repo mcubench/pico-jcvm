@@ -466,6 +466,11 @@ jshort_t getEcComponent(JC_Instance &key, uint16_t component,
 }
 } // namespace
 
+bool isNativeKeyInstance(const JC_Instance &instance) {
+  return instance.getPackageID() == ROM_PACKAGE_INDEX_JAVACARD_SECURITY &&
+         instance.getClassIndex() == nativeKeyClassIndex();
+}
+
 namespace EcKeyStore {
 namespace {
 constexpr uint16_t kHeaderBytes = 2 * kComponentCount;

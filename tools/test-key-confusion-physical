@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+# Physical run of the G1 key-confusion regression (see test-key-confusion-vpcd).
+# Installs the fixture, sends the same cases through GPPro, then deletes it.
+set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
+
+require_host_usb_access
+[[ $# -eq 1 ]] || die "usage: PICO2_HOST_USB_ACCESS=1 ./tools/test-key-confusion-physical 'exact reader name'"
+reader_name="$1"
+root="${repo_root}"
+gp_jar="${root}/.local-toolchain/globalplatformpro/tool/target/gp.jar"
+cap="${root}/build/key-confusion-fixture/output/fixture.cap"
+package_aid=A00000015100000061
+applet_aid=A0000001510000006101
+"${root}/tools/build-key-confusion-fixture" > /dev/null
+
+timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
+log="${root}/artifacts/logs/key-confusion-physical-${timestamp}.log"
+mkdir -p "${root}/artifacts/logs"
+gp=(timeout --signal=TERM --kill-after=5s 120s
+    "${root}/tools/env" java -jar "${gp_jar}" "--reader=${reader_name}")
+exec > >(tee "${log}") 2>&1
+printf 'KEY_CONFUSION_PHYSICAL:START reader=%s\n' "${reader_name}"
+pcsc_refresh_if_reader_missing "${reader_name}"
+
+"${gp[@]}" --list > "${log}.list" 2>&1 || die "GPPro list failed"
+grep -Fq "${package_aid}" "${log}.list" &&
+  die "fixture package ${package_aid} already present; refusing to replace it"
+cleanup() {
+  local status=$?
+  trap - EXIT
+  "${gp[@]}" --delete "${package_aid}" --force > "${log}.delete" 2>&1 ||
+    { printf 'KEY_CONFUSION_PHYSICAL:CLEANUP_FAIL\n'; status=1; }
+  exit "${status}"
+}
+trap cleanup EXIT
+"${gp[@]}" --install "${cap}" > "${log}.install" 2>&1 ||
+  die "fixture install failed; see ${log}.install"
+
+# Same cases and expectations as test-key-confusion-vpcd.
+apdus=(-a "00A404000A${applet_aid}")
+expected=(9000)
+for target in 00 01 02; do
+  apdus+=(-a "801100${target}02"); expected+=(FF009000)
+done
+for target in 00 01 02; do
+  for object in 00 01 02 03; do
+    apdus+=(-a "8010${object}${target}02" -a 80020000)
+    expected+=(01019000 9000)
+  done
+done
+"${gp[@]}" -d "${apdus[@]}" > "${log}.apdu" 2>&1 || die "APDU exchange failed"
+python3 - "${log}.apdu" "${expected[@]}" <<'PY'
+import re
+import sys
+
+text = open(sys.argv[1]).read()
+expected = sys.argv[2:]
+# GPPro -d prints responses as "A<< (len+2) (ms) DATA SW".
+responses = [re.sub(r"\s+", "", m.group(1)).upper() for m in
+             re.finditer(r"^A<< \(\d+\+2\) \([^)]*\)\s*([0-9A-Fa-f ]*)$",
+                         text, re.MULTILINE)]
+if len(responses) < len(expected):
+    raise SystemExit(f"KEY_CONFUSION_PHYSICAL:FAIL responses={len(responses)} "
+                     f"expected={len(expected)}")
+bad = [(i, e, r) for i, (e, r) in enumerate(zip(expected, responses[:len(expected)]))
+       if e != r]
+if bad:
+    raise SystemExit(f"KEY_CONFUSION_PHYSICAL:FAIL mismatches={bad[:4]}")
+print(f"KEY_CONFUSION_PHYSICAL:PASS cases=12 controls=3 apdus={len(expected)}")
+PY

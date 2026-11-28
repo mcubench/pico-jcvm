@@ -792,7 +792,7 @@ std::shared_ptr<JC_Instance> keyInstance(jref_t keyReference) {
   if (keyReference.isNullPointer() || keyReference.isArray())
     throw Exceptions::NullPointerException;
   auto key = Context::getActiveContext().getHeap().getInstance(keyReference);
-  if (!key || key->getPackageID() != ROM_PACKAGE_INDEX_JAVACARD_SECURITY)
+  if (!key || !isNativeKeyInstance(*key))
     throwCryptoException(CryptoExceptionReason::IllegalValue);
   return key;
 }

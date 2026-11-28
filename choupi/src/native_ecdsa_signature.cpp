@@ -7,6 +7,7 @@
 #include "native_crypto_exception.hpp"
 #include "native_ec_key_store.hpp"
 #include "native_ec_group.hpp"
+#include "native_secret_key.hpp"
 #include "native_signature_digest.hpp"
 
 #include "mbedtls/ecdsa.h"
@@ -60,7 +61,7 @@ struct ScopedEcdsa {
 std::shared_ptr<JC_Instance> object(jref_t ref) {
   if (ref.isNullPointer() || ref.isArray()) throw Exceptions::NullPointerException;
   auto value = Context::getActiveContext().getHeap().getInstance(ref);
-  if (!value || value->getPackageID() != ROM_PACKAGE_INDEX_JAVACARD_SECURITY)
+  if (!value || !isNativeKeyInstance(*value))
     throwCryptoException(CryptoExceptionReason::IllegalValue);
   return value;
 }

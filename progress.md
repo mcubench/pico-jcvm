@@ -35123,3 +35123,26 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Native key validation relies on field-array bounds, not on a class check. There was no key confusion and no fault.
 - Decision: Fix by validating the key class in the Signature, ECDSA and KeyAgreement natives. Then have a separate reviewer judge the fix and run the test on hardware.
 - Artifacts/logs: `artifacts/logs/key-confusion-host-20261128T190153Z.log`, `artifacts/logs/key-confusion-ecdh-host.log` (ignored by git).
+
+## 2026-11-28 Fix G1: validate the key class in Signature, ECDSA and KeyAgreement natives 45 min
+
+- Step-Id: `20261128-2055-g1-key-class-fix`
+- Task: `SEC-VAL` gap G1 (API-02, SEC_INV_004).
+- When: '2026-11-28 20:10 CET' - '2026-11-28 20:55 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change:
+  - Added `isNativeKeyInstance()` to `choupi/src/native_key.cpp`, declared in `choupi/src/native_secret_key.hpp`.
+  - The Signature `keyInstance`, ECDSA `object` and ECDH `init`/`generateSecret` stored-key checks now require the NativeKey class instead of only the `javacard.security` package. A non-key object now raises CryptoException.ILLEGAL_VALUE (the stored-key path in `generateSecret` raises INVALID_INIT).
+  - Added the physical runner `tools/test-key-confusion-physical`. It refuses to run if the fixture is present, installs the fixture through GPPro, checks 28 responses and always deletes the fixture.
+  - Set API-02 to `partial`.
+- Validation:
+  - `tools/test-key-confusion-vpcd` PASS: 12 cases and 3 controls (it failed before the fix, `20261128-2005-g1-key-confusion-test`).
+  - Existing suites pass: `tools/test-asymm-crypto-vpcd` 113/113, `tools/test-symm-crypto-vpcd` 208/208, `tools/test-aes-ctr-vpcd` 10/10. `tools/test-hmac-vpcd` was not run (it needs PC/SC); the 58 MAC vectors in the symmetric suite cover HMAC init.
+  - `./tools/build arm --profile max_crypto` passed: mode=normal, no C/C++ warnings. Only the known make jobserver message and the ROM converter warnings appear.
+  - No live campaigns. Hardware board F42DD9D07D6D2B07 was used because EE11 and 22A9 are assigned to the main-checkout sessions.
+  - `PICO2_HOST_USB_ACCESS=1 ./tools/cycle choupi --profile max_crypto --serial F42DD9D07D6D2B07`: CYCLE:PASS, TEST:PASS choupi_runtime, no FAULT.
+  - `tools/test-key-confusion-physical 'Pico 2 CHOUPI CCID [JCVM CCID] (F42DD9D07D6D2B07) 02 00'`: PASS, 28 APDUs. Cleanup was confirmed: F42D has only the JCAlgTest package it had before.
+  - An independent reviewer agent gave the verdict "approve with follow-ups". It found no remaining NativeKey field read without a class check, and every key type is the single NativeKey class.
+- Result: Confused key objects are rejected deliberately rather than by field-array bounds. UF2 `build/arm/pico2_choupi.uf2` SHA-256 `153c3aa743279293981b727f6ae290420aa9c79ede3aa613354a6c2d81bfc9e1`, CPLC source `84458FEF`.
+- Decision: API-02 stays `partial` until G20 is done (the OwnerPIN native receiver, which must accept subclasses, and the SecureRandomData receivers). The reviewer's optional cleanup is to replace five duplicate NativeKey class checks with the helper. F42D now runs this branch's firmware with its storage preserved.
+- Artifacts/logs: `artifacts/logs/g1-*.log`, `artifacts/logs/key-confusion-physical-*.log` (ignored by git).

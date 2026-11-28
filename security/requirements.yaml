@@ -3269,10 +3269,15 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: fail
+  status: partial
   evidence:
-  - 'tools/test-key-confusion-vpcd (G1): 12/12 non-key javacard.security objects passed to Signature/KeyAgreement
-    init raise IndexOutOfBoundsException instead of CryptoException.ILLEGAL_VALUE; log artifacts/logs/key-confusion-host-20261128T190153Z.log'
+  - 'G1 fixed (key class check in Signature, ECDSA and KeyAgreement natives): tools/test-key-confusion-vpcd
+    PASS 12 cases + 3 controls; tools/test-key-confusion-physical PASS on F42DD9D07D6D2B07, normal max_crypto
+    UF2 sha256 153c3aa743279293981b727f6ae290420aa9c79ede3aa613354a6c2d81bfc9e1'
+  - 'Failing before the fix: artifacts/logs/key-confusion-host-20261128T190153Z.log (IndexOutOfBoundsException
+    instead of CryptoException.ILLEGAL_VALUE)'
+  - 'Independent reviewer verdict: approve with follow-ups. Remaining: G20 (OwnerPIN natives and SecureRandomData
+    receivers not class-checked)'
   owner: ''
 - id: API-03
   kind: requirement

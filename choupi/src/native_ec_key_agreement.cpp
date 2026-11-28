@@ -8,6 +8,7 @@
 #include "native_crypto_exception.hpp"
 #include "native_ec_key_store.hpp"
 #include "native_ec_group.hpp"
+#include "native_secret_key.hpp"
 
 #include <cstdint>
 #include <memory>
@@ -196,7 +197,7 @@ void javacard_security_KeyAgreement_init(jref_t receiver, jref_t privateKeyRef) 
   if (privateKeyRef.isNullPointer() || privateKeyRef.isArray())
     throw Exceptions::NullPointerException;
   auto key = Context::getActiveContext().getHeap().getInstance(privateKeyRef);
-  if (!key || key->getPackageID() != ROM_PACKAGE_INDEX_JAVACARD_SECURITY)
+  if (!key || !isNativeKeyInstance(*key))
     throwCryptoException(CryptoExceptionReason::IllegalValue);
   const uint8_t keyType = static_cast<uint8_t>(key->getField_Byte(
       ROM_FIELD_INDEX_JAVACARD_SECURITY_NATIVEKEY_NATIVEKEY_TYPE));
@@ -246,7 +247,8 @@ jshort_t javacard_security_KeyAgreement_generateSecret(
       ROM_FIELD_INDEX_JAVACARD_SECURITY_KEYAGREEMENT_KEYAGREEMENT_PRIVATEKEY);
   if (keyRef.isNullPointer()) throwCryptoException(CryptoExceptionReason::InvalidInit);
   auto key = Context::getActiveContext().getHeap().getInstance(keyRef);
-  if (!key) throwCryptoException(CryptoExceptionReason::InvalidInit);
+  if (!key || !isNativeKeyInstance(*key))
+    throwCryptoException(CryptoExceptionReason::InvalidInit);
   inputArray(publicData, publicOffset, publicLength);
   if (!secret) throw Exceptions::NullPointerException;
   if (secret->getType() != JAVA_ARRAY_T_BYTE) throw Exceptions::ArrayStoreException;

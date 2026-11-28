@@ -17,5 +17,8 @@ class JC_Instance;
 class JC_Array;
 // Logical key length of the KEYDATA array `data` (shorter than it for HMAC).
 uint16_t nativeKeyDataLength(JC_Instance &key, const JC_Array &data);
+// True if `instance` is a javacard.security NativeKey (any key type). Natives
+// must check this before reading NativeKey fields from an applet reference.
+bool isNativeKeyInstance(const JC_Instance &instance);
 
 } // namespace jcvm
