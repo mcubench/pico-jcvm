@@ -1,0 +1,208 @@
+#!/usr/bin/env python3
+"""Keep security/requirements.yaml in step with the requirements document.
+
+  generate   add entries for new document IDs; keep every assessment field
+  check      validate the YAML (exit 1 on any error)
+  dashboard  write security/DASHBOARD.md from the YAML
+
+The document is docs/security/Java_Card_VM_Security_Requirements_v3.md.
+Its INV-xx IDs are document invariants, distinct from SPEC.md invariants;
+refer to the latter as "SPEC INV-xx".
+"""
+import re
+import sys
+from collections import Counter, defaultdict
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).resolve().parent.parent
+DOC = ROOT / "docs/security/Java_Card_VM_Security_Requirements_v3.md"
+YAML_PATH = ROOT / "security/requirements.yaml"
+DASHBOARD = ROOT / "security/DASHBOARD.md"
+
+APPLICABILITY = ("applicable", "not-applicable", "residual-risk")
+STATUS = ("not-assessed", "fail", "partial", "pass")
+KIND = {"INV": "invariant", "AT": "acceptance-test", "TOOL": "tool", "MECH": "mechanism"}
+ROW = re.compile(r"^\|\s*([A-Z][A-Z0-9]{1,5}-\d{2,3})\s*\|(.*)\|\s*$")
+CLASS = re.compile(r"^(SPEC|MAND|REC|PROC)(\+[A-Z]+)*$")
+
+PENDING = "Draft from the validation plan Step 3 table; pending human review. "
+# Draft applicability (validation plan Step 3). Applied to new entries only;
+# a human review sets applicability_reviewed: true.
+DRAFT = {
+    "CL": ("not-applicable", "No ISO/IEC 14443 contactless interface (USB CCID only)."),
+    "T1": ("not-applicable", "No ISO/IEC 7816-3 electrical interface; CCID uses APDU-level "
+           "exchange (dwFeatures 0x00040042, src/ccid_device.cpp)."),
+    "MIF": ("applicable", "Deviation from plan table: the full JCVM image also exposes a USB "
+            "CDC stdio interface (pico_enable_stdio_usb, CMakeLists.txt); confirm scope."),
+    "HW": ("applicable", "Partly applicable: Cortex-M33 MPU and TrustZone-M, RP2350 OTP and "
+           "secure boot exist; rows needing absent hardware become residual-risk."),
+}
+DRAFT_ID = {
+    # ATR, waiting-time extension and reset still exist through CCID.
+    "T1-01": ("applicable", "CCID IccPowerOn returns an ATR."),
+    "T1-09": ("applicable", "CCID time extension is implemented (SPEC 'Deliberately unspecified')."),
+    "T1-10": ("applicable", "CCID IccPowerOff/IccPowerOn act as reset."),
+    "FW-21": ("not-applicable", "Logical channels are excluded by SPEC INV-09."),
+    "AT-32": ("not-applicable", "Logical channels are excluded by SPEC INV-09."),
+    "GP-01": ("residual-risk", "SPEC INV-12 mandates the well-known SCP03 test key; the project "
+              "is educational. Only the user can change this."),
+    "PRV-04": ("residual-risk", "Per-device diversified keys conflict with SPEC INV-12 (shared "
+               "test key); educational project."),
+    "CRY-18": ("residual-risk", "RP2350 is not a secure element; side-channel hardening is best "
+               "effort only (SPEC INV-20)."),
+    "CLIB-09": ("residual-risk", "No masked AES/DPA-resistant accelerator on RP2350 (plan Step 3; "
+                "SPEC INV-20)."),
+    "AT-34": ("residual-risk", "Physical side-channel resistance is not claimed (SPEC INV-20); "
+              "APDU-level timing stays covered by CLIB/COV rows."),
+}
+
+
+def parse_doc():
+    """Return {id: entry} for every ID row in the document, in document order."""
+    out, section, header = {}, "", []
+    for line in DOC.read_text(encoding="utf-8").splitlines():
+        if line.startswith("#"):
+            section = line.lstrip("# ").strip()
+            continue
+        if line.startswith("| ID") or line.startswith("| MECH-ID"):
+            header = [c.strip() for c in line.strip("|").split("|")]
+            continue
+        m = ROW.match(line)
+        if not m:
+            continue
+        rid = m.group(1)
+        cells = [c.strip() for c in m.group(2).split("|")]
+        if rid in out:
+            sys.exit(f"duplicate ID in document: {rid}")
+        family = rid.split("-")[0]
+        e = {"id": rid, "kind": KIND.get(family, "requirement"), "section": section,
+             "text": cells[0]}
+        cls = cells[1] if len(cells) > 1 and CLASS.match(cells[1]) else ""
+        if cls:
+            e["class"] = cls
+            if len(cells) > 2 and cells[2] not in ("", "—"):
+                e["source"] = cells[2]
+        elif "Priority" in header and len(cells) > 1:
+            e["priority"] = cells[1]
+        elif family == "MECH" and len(cells) > 1:
+            e["protects"] = cells[1]
+        out[rid] = e
+    return out
+
+
+def draft(e):
+    rid, family = e["id"], e["id"].split("-")[0]
+    app, why = DRAFT_ID.get(rid) or DRAFT.get(family) or ("applicable", "")
+    if not why and "+COND" in e.get("class", ""):
+        why = "Conditional (+COND): confirm the feature exists in this firmware."
+    return app, (PENDING + why).strip()
+
+
+def load():
+    if not YAML_PATH.exists():
+        return []
+    return yaml.safe_load(YAML_PATH.read_text(encoding="utf-8"))["requirements"] or []
+
+
+def save(entries):
+    head = ("# Generated by tools/security-requirements generate; assessment fields are\n"
+            "# edited by agents and reviewers. Rules: AGENTS.md 'Security validation'.\n")
+    body = yaml.safe_dump({"document": str(DOC.relative_to(ROOT)), "requirements": entries},
+                          sort_keys=False, allow_unicode=True, width=100)
+    YAML_PATH.write_text(head + body, encoding="utf-8")
+
+
+def generate():
+    doc, old = parse_doc(), {e["id"]: e for e in load()}
+    gone = sorted(set(old) - set(doc))
+    if gone:
+        sys.exit(f"IDs in YAML but no longer in the document (resolve by hand): {gone}")
+    entries = []
+    for rid, d in doc.items():
+        e = old.get(rid)
+        if e is None:
+            app, why = draft(d)
+            e = {**d, "applicability": app, "applicability_reviewed": False,
+                 "rationale": why, "status": "not-assessed", "evidence": [], "owner": ""}
+        else:
+            e.update(d)  # refresh document-derived fields only
+        entries.append(e)
+    save(entries)
+    print(f"{len(entries)} entries ({len(doc) - len(old)} new) -> {YAML_PATH.relative_to(ROOT)}")
+
+
+def errors(entries, doc_ids):
+    errs, seen = [], set()
+    for e in entries:
+        rid = e.get("id", "?")
+        if rid in seen:
+            errs.append(f"{rid}: duplicate")
+        seen.add(rid)
+        if e.get("applicability") not in APPLICABILITY:
+            errs.append(f"{rid}: applicability {e.get('applicability')!r}")
+        if e.get("status") not in STATUS:
+            errs.append(f"{rid}: status {e.get('status')!r}")
+        if not isinstance(e.get("evidence"), list):
+            errs.append(f"{rid}: evidence must be a list")
+        elif e.get("status") in ("pass", "partial") and not e["evidence"]:
+            errs.append(f"{rid}: status {e['status']} without evidence")
+        if e.get("applicability") != "applicable" and not e.get("rationale"):
+            errs.append(f"{rid}: {e.get('applicability')} without rationale")
+        if e.get("applicability") == "not-applicable" and e.get("status") == "pass":
+            errs.append(f"{rid}: not-applicable entries cannot pass")
+    if doc_ids is not None:
+        errs += [f"{rid}: missing from YAML" for rid in sorted(set(doc_ids) - seen)]
+        errs += [f"{rid}: not in document" for rid in sorted(seen - set(doc_ids))]
+    return errs
+
+
+def check():
+    errs = errors(load(), parse_doc())
+    for err in errs:
+        print("ERROR", err)
+    print(f"check: {len(errs)} error(s)")
+    return 1 if errs else 0
+
+
+def dashboard():
+    entries = load()
+    if errors(entries, None):
+        sys.exit("YAML has errors; run check first")
+    fam = defaultdict(Counter)
+    for e in entries:
+        f = e["id"].split("-")[0]
+        fam[f][e["status"] if e["applicability"] == "applicable" else e["applicability"]] += 1
+        fam[f]["total"] += 1
+        fam[f]["unreviewed"] += not e.get("applicability_reviewed")
+    cols = ["total", "pass", "partial", "fail", "not-assessed", "not-applicable",
+            "residual-risk", "unreviewed"]
+    lines = ["# Security requirements dashboard", "",
+             "Generated by `tools/security-requirements dashboard` from "
+             "`security/requirements.yaml`. Do not edit by hand.", "",
+             "Status columns count applicable entries only; `unreviewed` counts "
+             "entries whose applicability is still a draft.", "",
+             "| Family | " + " | ".join(cols) + " |", "|---" * (len(cols) + 1) + "|"]
+    tot = Counter()
+    for f in fam:
+        tot.update(fam[f])
+        lines.append(f"| {f} | " + " | ".join(str(fam[f][c]) for c in cols) + " |")
+    lines.append("| **all** | " + " | ".join(f"**{tot[c]}**" for c in cols) + " |")
+    fails = [e for e in entries if e["status"] == "fail"]
+    if fails:
+        lines += ["", "## Failing", ""] + [f"- {e['id']}: {e['text']}" for e in fails]
+    DASHBOARD.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print(f"wrote {DASHBOARD.relative_to(ROOT)}")
+
+
+if __name__ == "__main__":
+    cmd = sys.argv[1] if len(sys.argv) > 1 else ""
+    if cmd == "generate":
+        generate()
+    elif cmd == "check":
+        sys.exit(check())
+    elif cmd == "dashboard":
+        dashboard()
+    else:
+        sys.exit(__doc__)

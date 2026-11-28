@@ -120,6 +120,12 @@ several items. (4) Performance work waits for measurements.
     the other items.
 17. **Remaining HARD-01 / RV-20261103-28.** Parser fuzzing and malformed-input
     recovery on ARM, after items 8 and 9.
+18. **SEC-VAL security validation.** Follow
+    `docs/security/pico2-jcvm_Security_Validation_Plan.md`. Phase 0 tracking
+    files are in place (`security/requirements.yaml`, `tools/security-requirements`).
+    Next: the user reviews the draft applicability (all 610 entries are
+    `applicability_reviewed: false`). Then do plan Steps 4, 5, 7 and 10.
+    TODO task `GP-01` is not requirement GP-01.
 
 ### P3 — measure first, optimise only if justified
 

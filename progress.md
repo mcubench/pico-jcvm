@@ -35001,3 +35001,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: CPLC `F5017B1D9B6BFCD9`. The default campaign can start with Java 8 and uses the supplied GPPro and jc32 client unchanged. Windows and physical card execution remain external validation.
 - Decision: Use the pinned bundle for future runs and retain prior results under their original identities.
 - Artifacts/logs: `build/external-test/pico2-jcvm-maxcrypto-f5017b1d_20261128.zip` SHA-256 `589853644208b4d876795cd0a78eda22018af064083f2db0685d18fea0c41f7a`. Empty-card UF2 SHA-256 `7867eb10b4519686086fcbd335f82856f4f4051527d370b176da8d3ef17fc762`. Build logs `build/windows-package-validation/{arm-pinned-gp,package-pinned-gp}.log`.
+
+## 2026-11-28 Security validation Phase 0 tracking files 18 min
+
+- Step-Id: `20261128-1639-security-validation-phase0`
+- Task: `SEC-VAL` Phase 0, Steps 1–3 of `docs/security/pico2-jcvm_Security_Validation_Plan.md`.
+- When: '2026-11-28 16:21 CET' - '2026-11-28 16:39 CET' (the start time is bounded by the document copy at 16:19; it was not measured separately)
+- Model: `claude-opus-5-5`
+- Change: Moved the requirements document (v3) and the validation plan into `docs/security/`. Added `tools/security-requirements` with three commands. `generate` parses every ID row and merges it into `security/requirements.yaml`, preserving assessment fields. `check` enforces the enums, rejects `pass`/`partial` without evidence and non-applicable entries without a rationale, and keeps the YAML and document IDs in sync. `dashboard` writes `security/DASHBOARD.md`. Added the security rules from plan Step 2 to AGENTS.md and an `SEC-VAL` TODO item. Draft applicability: CL N/A. T=1 N/A except T1-01, T1-09 and T1-10. FW-21 and AT-32 N/A (logical channels, SPEC INV-09). Residual risk for GP-01 and PRV-04 (SPEC INV-12), and for CRY-18, CLIB-09 and AT-34 (SPEC INV-20). MIF is applicable, against the plan table, because the full JCVM image has a USB CDC stdio interface. All other entries are applicable. None are reviewed.
+- Validation: `generate` run twice (610 entries, then 0 new, so it is idempotent). `check`: 0 errors. `python3 tests/unit/security_requirements_test.py`: PASS (negative cases for the evidence, rationale, enum, duplicate and missing-ID rules). No firmware source changed, so no ARM build and no hardware run.
+- Result: 610 entries: 483 requirements, 62 acceptance tests, 24 document invariants, 23 tools, 18 mechanisms. Applicability: 588 applicable, 17 not applicable, 5 residual risk. All entries are `not-assessed`. No security analysis was performed (user direction).
+- Decision: The user reviews the applicability draft. The security analysis (Steps 4, 5, 7, 10) starts only when the user asks.
+- Artifacts/logs: `security/requirements.yaml`, `security/DASHBOARD.md`.
