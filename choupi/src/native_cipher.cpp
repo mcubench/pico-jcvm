@@ -515,6 +515,7 @@ std::vector<unsigned char> transformSymmetric(JC_Instance &cipher,
   auto buffered = byteArray(cipher,
       ROM_FIELD_INDEX_JAVACARDX_CRYPTO_CIPHER_CIPHER_BUFFERED);
   std::vector<unsigned char> input = readArray(buffered, 0, length);
+  SensitiveBufferGuard<decltype(input)> inputWipe(input);
   std::vector<unsigned char> output(length);
   std::vector<unsigned char> key = symmetricKey(cipher);
   SensitiveBufferGuard<decltype(key)> keyWipe(key);
@@ -568,6 +569,7 @@ std::vector<unsigned char> transformSymmetric(JC_Instance &cipher,
       // These RSA workspace fields are otherwise unused by symmetric ciphers.
       std::vector<unsigned char> streamBlock =
           readArray(streamArray, 0, static_cast<uint16_t>(streamArray->size()));
+      SensitiveBufferGuard<decltype(streamBlock)> streamBlockWipe(streamBlock);
       size_t offset = static_cast<uint16_t>(cipher.getNativeSessionField_Short(
           ROM_FIELD_INDEX_JAVACARDX_CRYPTO_CIPHER_CIPHER_MODULUSLENGTH));
       result = cipherAesCtr(key, iv, offset, streamBlock, input, output);
@@ -816,7 +818,8 @@ jshort_t updateSymmetric(JC_Instance &cipher,
     if (processLength != 0) {
       if (static_cast<uint32_t>(produced) + processLength > expectedOutput)
         throwCryptoException(CryptoExceptionReason::IllegalUse);
-      const auto result = transformSymmetric(cipher, processLength);
+      auto result = transformSymmetric(cipher, processLength);
+      SensitiveBufferGuard<decltype(result)> resultWipe(result);
       writeArray(output,
           static_cast<uint16_t>(static_cast<uint16_t>(outputOffset) + produced),
           result, processLength);
@@ -879,7 +882,8 @@ jshort_t doFinalSymmetric(JC_Instance &cipher,
   if (isAesStreamAlgorithm(algorithm) || algorithm == kAlgorithmAesXts) {
     checkRangeForOutput(output, outputOffset, dataLength);
     if (dataLength != 0) {
-      const auto result = transformSymmetric(cipher, dataLength);
+      auto result = transformSymmetric(cipher, dataLength);
+      SensitiveBufferGuard<decltype(result)> resultWipe(result);
       writeArray(output, static_cast<uint16_t>(outputOffset), result, dataLength);
     }
     clearBuffer(cipher);
@@ -917,9 +921,11 @@ jshort_t doFinalSymmetric(JC_Instance &cipher,
     throwCryptoException(CryptoExceptionReason::IllegalUse);
   if (encrypt || padding == 1)
     checkRangeForOutput(output, outputOffset, dataLength);
-  const auto transformed = transformSymmetric(cipher, dataLength);
+  auto transformed = transformSymmetric(cipher, dataLength);
+  SensitiveBufferGuard<decltype(transformed)> transformedWipe(transformed);
   uint16_t resultLength = dataLength;
   std::vector<unsigned char> result = transformed;
+  SensitiveBufferGuard<decltype(result)> resultWipe(result);
   if (!encrypt && padding != 1 && padding != 2)
     resultLength = unpad(result, dataLength, padding, blockSize);
   checkRangeForOutput(output, outputOffset, resultLength);

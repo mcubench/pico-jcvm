@@ -35230,3 +35230,19 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Key and secret temporaries are wiped. Decrypted-plaintext buffers in `native_cipher.cpp` and the CTR keystream block remain.
 - Decision: CRY-12 stays `partial` until the plaintext buffers are guarded. Continue the backlog with G6-G8 and G10.
 - Artifacts/logs: `artifacts/logs/g5*.log`, `artifacts/logs/asymm-crypto-pcsc-20261128T200330Z.log` (ignored by git).
+
+## 2026-11-29 G5 remainder: wipe symmetric plaintext and CTR keystream buffers 20 min
+
+- Step-Id: `20261129-0105-g5-plaintext-wipe`
+- Task: `SEC-VAL` gap G5 (CRY-12).
+- When: '2026-11-29 00:50 CET' - '2026-11-29 01:10 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change: In `choupi/src/native_cipher.cpp`, guarded the `transformSymmetric` `input` and the AES-CTR `streamBlock`. The returned `output` is now wiped by its callers: the `update` result, the stream/XTS `doFinal` result, and the block `doFinal` `transformed`/`result`.
+- Validation:
+  - VPCD: `tools/test-symm-crypto-vpcd` 206 vectors pass, `tools/test-aes-ctr-vpcd` 8/8, `tools/test-cipher-lifecycle-vpcd` 31/31.
+  - `./tools/build arm --profile max_crypto` passed with no C/C++ warnings. UF2 SHA-256 `44a280ddac8a2fdd759b416fd3a69b9fd076969e97a34aef7e3e89416bd5b8a7`. No live campaigns.
+  - `cycle choupi` on F42DD9D07D6D2B07: CYCLE:PASS, no FAULT.
+  - `tools/test-symm-crypto-pcsc` on F42D: 208/208.
+- Result: The symmetric data path no longer leaves plaintext or keystream in freed heap memory.
+- Decision: CRY-12 stays `partial` until a separate reviewer confirms coverage; AEAD internals were not reviewed.
+- Artifacts/logs: `artifacts/logs/g5d-*.log` (ignored by git).
