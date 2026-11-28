@@ -24,36 +24,43 @@ and normal evidence contracts.
   bounded persistence scenario, and one VM sampler or long-operation trace.
   Share the profile provenance and log with the normal-run evidence.
 
-## WIN-CAMPAIGN-3BE60283-20261127 — one Windows campaign, no serial needed
+## WIN-CAMPAIGN-3BE60283-20261127 — partial result received, replacement bundle pending
 
-Created 2026-11-27 10:20 CET. Replaces WIN-KEYPAIR-107D7663, WIN-PQC-PERF-58B5EC0A
-and WIN-ECTESTER-9B03A1E0. Results already produced with those packages are
-still welcome. Return them with their original firmware identity.
+Created 2026-11-27 10:20 CET. Updated 2026-11-28 13:58 CET.
 
-- [Windows ZIP](../build/external-test/pico2-jcvm-maxcrypto-3be60283_20261127.zip),
-  SHA-256 `9199fa3a1e61b5dcde5bc5326cc34e2116b454eefdef5f9c23c8c5d4e98b1597`, 18,607,018 bytes.
-- [Empty-card UF2](../artifacts/firmware/pico2-jcvm-maxcrypto-3be60283_20261127-empty-card.uf2),
-  SHA-256 `dd745022ed6f700d59870ed93c9c33c2eaf23f153534b9fd72636a7969c601cb`,
-  CPLC source ID `3BE60283A059019A`. Normal max_crypto. Flashing clears applet storage.
+Received the Windows 11 `pqc` support run on `4CDA5BC1B136E46A` (CPLC
+`3BE60283A059019A`, pinned jc32 pair). GPPro listed the ISD-only card and
+installed the applet. All 19 PQC rows passed. Boot count stayed at 1 and
+all 8,934 client APDUs returned `9000`. DF7E already counted 14 internal
+errors before the client started, with the last at APDU 33 (`00A4 6999`).
+That count stayed at 14. The checker therefore failed the two absolute
+health checks. The earlier start failed at GPPro startup under Java 8.
+PowerShell reported a serial-capture parser error on the retry. See
+[`3be60283` return](../artifacts/results/windows-3be60283-4cda-20261128/)
+and progress `20261128-1358-windows-results`.
 
-Steps: extract the ZIP and run
-`powershell -ExecutionPolicy Bypass -File run-all.ps1` in that folder. At each
-prompt, reconnect the Pico 2 with BOOTSEL held. The order is `pqc` (30+ min),
-`pqcperf`, `jcmathlib`, three cold unplug/replug timings, `symmetric` (1–3 h),
-then `all` (5–8 h) with timed GPPro DELETE and `--list`. Use `-Modes` to
-resume. Return `results\campaign_<timestamp>.zip`. A serial log is not
-required: every run stores `health-*.txt` from GET DATA `DF7E` (boot count,
-`6F00`/`6999` count). If you run the client by hand instead, run
-`tools\health.ps1 -Reader '<reader>'` right after it, without unplugging, and
-return its output with the client log and CSV.
+The overnight variable-data run belongs to CPLC `9B03A1E0D653B0D1`
+and is [archived under that image](../artifacts/results/windows-9b03a1e0-vardata-20261127/).
+All 33 PQC cases returned `6F00`. Windows `pqcperf` remains outstanding.
 
-Closes on `tools/check-windows-results.py <zip>` passing: WIN-KEYPAIR and
-PQC regressions, JCMathLib shift, GP-01 DELETE watchdog (< 10 s, ISD only),
-HOST-02 (three cold reconnects), LONGOP-01/JC-RESET-01/AC-01 (`all` and
-`symmetric` complete, boot count 1, no internal-error SW).
+Follow-up waits for a verified replacement Windows ZIP. The old
+`3be60283` UF2 contains development strings (INV-24). Packaging work and
+the setup-error investigation are tracked in [TODO.md](../TODO.md).
 
-Linux validation of this exact UF2 on 07E7: see progress
-`20261127-1030-windows-campaign-request`. PowerShell was not executed here.
+Once the replacement is available, use Java 17+ for GPPro and run
+`powershell -ExecutionPolicy Bypass -File run-all.ps1` from the extracted ZIP.
+Use `-Modes` to resume. The remaining evidence is:
+
+- `pqc` on the trace-free image, with setup APDU logs or health snapshots
+  around GPPro listing and installation, followed by `pqcperf` with 33 clean
+  measurements and the JCMathLib shift check.
+- Three successful cold unplug/replug timings (HOST-02).
+- Complete `symmetric` and `all` with the pinned jc305 baseline, boot count 1
+  and no internal-error SWs (LONGOP-01, JC-RESET-01, AC-01). After `all`, GPPro
+  DELETE must finish in under 10 seconds and leave only the ISD (GP-01).
+
+Return `results\campaign_<timestamp>.zip` with each run's identity, client
+logs and CSVs, GPPro outputs and DF7E snapshots. Keep snapshots on the same boot.
 
 ## WIN-RSACRT2048-B4ADBE13-20261127 — answer from memory only
 

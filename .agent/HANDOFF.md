@@ -43,10 +43,11 @@ Updated 2026-11-28. See [TODO.md](../TODO.md) for active work and
 
 - Claude review fixes (`20261128-1139-review-findings-fixes`): 15 regressions pass in VPCD and on EE11 (42/42, cleanup to ISD-only). Open review items are listed in that progress record.
 
-- Windows: one request `WIN-CAMPAIGN-3BE60283-20261127` (`run-all.ps1`).
-  When the ZIP returns, run `tools/check-windows-results.py ZIP` and close the
-  items it passes. The ECTester comparison is closed on Linux evidence. Open:
-  the intermittent `6999` (HOST-01, see progress `20261127-1015-…`).
+- Windows 4CDA (`4CDA5BC1B136E46A`), last reported with `3be60283` and jc32
+  installed: 19/19 PQC support rows, no reset or new health errors in the
+  client; 14 pre-client errors remain unattributed. The overnight run was
+  `9b03a1e0`. Prepare a verified replacement Windows bundle before the next
+  campaign (TODO P0 and `20261128-1358-windows-results`).
 - Continue P0 physical acceptance. CAPIN-04 frame limit and RV-60 legal
   matrix passed on EE11, and fixture cleanup returned it to ISD-only.
   Remaining subcases are tracked in [TODO.md](../TODO.md).

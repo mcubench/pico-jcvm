@@ -1,6 +1,6 @@
 # Project TODO
 
-Updated 2026-11-27. Follow [AGENTS.md](AGENTS.md) and [SPEC.md](SPEC.md) for
+Updated 2026-11-28. Follow [AGENTS.md](AGENTS.md) and [SPEC.md](SPEC.md) for
 scope, fixtures and acceptance. Record evidence in [progress.md](progress.md).
 Detailed cases and earlier outcomes are in the [previous backlog](.agent/archive/2026-11-21-backlog-compaction/TODO.md)
 and its [archive index](.agent/archive/2026-11-21-backlog-compaction/README.md).
@@ -49,9 +49,15 @@ several items. (4) Performance work waits for measurements.
 4. **RAM-pressure reclamation on EE11 (physical check complete, INV-15/16).**
    Full symmetric KAT passed 208 checks, cleanup restored the ISD-only state,
    and the serial log had no runtime fault. See `20261127-0754-ee11-ram-pressure-kat`.
-5. **Review returned external results** (WIN-CAMPAIGN-3BE60283) with
-   `tools/check-windows-results.py` as soon as they arrive. They are blocked
-   until then, so do not wait on them.
+5. **Prepare the Windows campaign follow-up** (WIN-CAMPAIGN-3BE60283,
+   INV-24/25/26/27). The returned `pqc` run passed 19/19 support rows and
+   8,934 client APDUs with no added health errors or reset. The checker failed
+   the two health snapshots on 14 pre-client errors. The exact UF2 contains
+   development strings despite its normal provenance. Verify a trace-free
+   replacement UF2, fix the PowerShell capture parser, require Java 17+
+   for bundled GPPro and handle Windows ZIP entry separators in the checker.
+   Preserve and investigate the pre-client errors with GPPro APDU logs
+   or health snapshots around setup. See `20261128-1358-windows-results`.
 6. **One batched physical acceptance session (INV-18/22/27)** on a single
    identified token with a normal image. Every item here already has an
    offline fix and needs only a replay of an existing fixture:
@@ -243,6 +249,9 @@ several items. (4) Performance work waits for measurements.
 - [ ] Finish ML-DSA physical validation on 07E7/F42D. DHKEM and named-parameter
   XDH remain unavailable. For XDH, SDK exports supply the ABI and the reference
   CAP and expected outputs remain outstanding (CRYPTO-XDH-ABI-20261121).
+- [x] Windows jc32 support on `3be60283`: 12/12 PQC key-factory, 3/3 ML-KEM
+  and 4/4 ML-DSA rows reported `yes`. This records the support probe. The
+  physical KAT and Windows performance acceptance criteria remain open.
 
 ### CTX-01
 
@@ -277,15 +286,21 @@ several items. (4) Performance work waits for measurements.
 ### HOST-01
 
 - [ ] Investigate the Windows RSA-CRT-2048 `6F00`. Scoped simulator and EE11
-  replays did not reproduce it (`35f3459b`). Fuller-store resource exhaustion
-  remains a hypothesis. Keep Windows RSA-CRT-4096 confirmation for `d65eb278`
-  and the unsupported RSA-4096 KeyPair rows open.
+  replays did not reproduce it (`35f3459b`). Windows jc32 support on
+  `3be60283` reported on-card RSA and RSA-CRT key generation through 3072 bits,
+  including RSA-CRT-2048, and both 4096-bit rows reported `no`. The older
+  `b4adbe13` starting state is still outstanding. Fuller-store resource
+  exhaustion remains a hypothesis. Keep Windows RSA-CRT-4096 confirmation for
+  `d65eb278` and the unsupported RSA-4096 KeyPair rows open.
 - [ ] Diagnose the intermittent `6999` on package `15fdcc5d` (07E7, jc32
   `ALG_SUPPORT_BASIC`). The first `ALG_RSA_CRT` KeyPair `B0E2` took 1,306 ms
   and returned `6999`, every later APDU also returned `6999`, and there was no
   reset. It was not reproduced in a fresh run. `6999` means the VM had no selected
   applet context; a failed SELECT reproduces it. See
   `20261127-1015-health-6999-pkg-validation`. Health record v2 counts it.
+- [ ] Attribute the `3be60283` Windows setup errors separately. DF7E already
+  counted 14 errors before JCAlgTest, with the last at APDU 33 (`00A4 6999`).
+  The counter and last-error fields stayed unchanged throughout the run.
 - [ ] Own remaining CCID stalls and reader loss. Correlate exact-reader PC/SC state, USB visibility, VM return, filesystem sync and CCID submission/completion before assigning a cause.
 
 ### LONGOP-01
@@ -303,6 +318,9 @@ several items. (4) Performance work waits for measurements.
 ### AC-01
 
 - [ ] Verify Windows PC/SC, GlobalPlatformPro and both packaged profile workflows. Track the current RC request separately.
+  Windows 11 PC/SC listing and GPPro jc32 installation worked on
+  `4CDA5BC1B136E46A` with `3be60283`. The full pinned baseline and remaining
+  Windows campaign modes are outstanding.
 
 ### AC-02
 
@@ -402,6 +420,12 @@ See the [review](docs/archive/review_20261106.md) and [detailed cases](.agent/ar
 - [ ] **RV-20261106-30 — Prevent exception diagnostics from reading arbitrary field kinds as short.** P2; owner: HARD-01 / PROFILE-01 / CTX-01. Exercise fresh-boot hardware throws of custom exceptions with byte/int/reference/short first fields, exact/superclass catches and a following successful APDU; trace-budget state must not alter behavior. [R30](docs/archive/review_20261106.md#r30--p2-hardware-exception-diagnostics-assume-every-exceptions-first-field-is-a-short)
 
 ## Performance
+
+- [ ] Confirm Windows `pqcperf` on the replacement image. The 12 h 07 min
+  variable-data run returned with the campaign identifies itself by CPLC as
+  `9B03A1E0D653B0D1`. It completed with zero client reconnects and all 33 PQC
+  cases returned `6F00` (66 raw APDU replies). The exact `3be60283` UF2
+  produced all 33 measurements on Linux. See `20261128-1358-windows-results`.
 
 - [ ] Before changing dispatch or branch checks, reprofile the XOR control
   and interpreter fetch/decode phases. See the

@@ -37,6 +37,13 @@ Historical tokens: `8E464F4E2BBC0A19`, `D92E743D5F640C0F`,
 
 ## Campaigns and VPCD
 
+- Windows campaign return `20261128-1358-windows-results`: bundled GPPro
+  uses class-file major version 61, so use Java 17+ for GPPro. The serial
+  capture script fails to parse `$OutFile:` in an interpolated string. The
+  filename interpolation requires `${OutFile}:`. Windows ZIPs can store
+  paths with backslashes, which the current checker does not unpack into
+  directories on Linux. Pass the extracted results directory to the checker.
+  Identify firmware from CPLC before attributing results to a card-name label.
 - Verify fixtures before acceptance. Use the pinned CAP and explicit current client JAR from AGENTS.md. Trust the JAR SHA-256 over the CSV version. Record image hash, reader, chip ID and serial telemetry per token. Normal empty-card images are required for acceptance. A development cycle preserves storage.
 - Give each campaign a dedicated working directory and card name. Stale resume lists can silently skip methods. For an intentional resume, reuse the same card name and archived resume list, omit `-fresh`, and answer the actual resume prompt. Route reader selection by prompt.
 - Direct VPCD replay needs an allowed localhost socket. PC/SC-backed VPCD can show a connected emulator while GPPro exits before sending an APDU. Preserve GPPro stderr and emulator logs, use direct VPCD where it answers the question, and defer any shared service restart while physical campaigns run.
