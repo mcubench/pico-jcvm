@@ -41,11 +41,11 @@ Updated 2026-11-28. See [TODO.md](../TODO.md) for active work and
 
 - Windows 4CDA (`4CDA5BC1B136E46A`): `01a151df` intermediate return passed
   19/19 PQC support rows and 33/33 timings. Both health snapshots kept boot 1
-  and 14 pre-client errors. One cold reconnect succeeded. Symmetric was in
-  progress with a 1.8.6 client banner and the jc305 CAP after an intentional
-  client substitution. The verified `fe5d1bc9` bundle uses the pinned
-  Windows JARs and runs JCMathLib on Java 8. See
-  `20261128-1634-windows-intermediate` and EXT_REQUESTS.md.
+  and 14 pre-client errors. One cold reconnect succeeded. Symmetric completed
+  with the intentional 1.8.6 client substitution and the jc305 CAP. The
+  `all` snapshot is partial. The verified `fe5d1bc9` bundle uses the pinned
+  Windows JARs and runs JCMathLib on Java 8. No physical JCMathLib result
+  from that bundle has arrived. See `20261128-1820-windows-symmetric-return`.
 - Continue P0 physical acceptance. CAPIN-04 frame limit and RV-60 legal
   matrix passed on EE11, and fixture cleanup returned it to ISD-only.
   Remaining subcases are tracked in [TODO.md](../TODO.md).

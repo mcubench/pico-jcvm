@@ -32,11 +32,12 @@ identities. The JCMathLib loader now uses the pinned Java 8 GPPro.
 
 Intermediate `01a151df` results received on 2026-11-28. PQC support and
 performance completed. The absolute DF7E gate still sees 14 pre-client errors.
-One cold reconnect succeeded. JCMathLib stopped under Java 8, and the
-in-progress symmetric log reports JCAlgTest 1.8.6 with the jc305 CAP.
-The tester confirmed the substitution was intentional during the Java 17
-workaround. Preserve that result under its actual client hash.
-See `20261128-1634-windows-intermediate`.
+One cold reconnect succeeded. The old JCMathLib run stopped under Java 8.
+The symmetric run finished 337 cases with the jc305 CAP and the
+intentionally substituted 1.8.6 client. Boot stayed at 1 and the health
+error count stayed at 14. The `all` snapshot is partial and reports client
+1.8.6 as well. See `20261128-1634-windows-intermediate` and
+`20261128-1820-windows-symmetric-return`.
 
 - [Windows ZIP](../build/external-test/pico2-jcvm-maxcrypto-fe5d1bc9_20261128.zip),
   SHA-256 `62cee25ece1c474b77acfc00cc86a4eb30b449c8f3b9b5d3a388fad9ac3fa2ff`,

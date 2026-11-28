@@ -59,9 +59,11 @@ several items. (4) Performance work waits for measurements.
    Intermediate `01a151df` evidence on 4CDA passed 19/19 PQC support rows
    and 33/33 timings with no reset or new internal-error SW. The absolute
    health gate still fails on 14 errors present before the client. The
-   partial symmetric run paired the jc305 applet with an intentional
-   client substitution during the Java 17 workaround. Keep it as comparison
-   evidence and verify the client hash for pinned baseline acceptance.
+   completed symmetric run paired the jc305 applet with the supplied 1.8.6
+   client as an intentional substitution. It finished 337 cases with no
+   reset or additional internal-error SW. Keep it as comparison evidence.
+   The `all` snapshot also reports client 1.8.6 and has no completion or
+   timed DELETE evidence. See `20261128-1820-windows-symmetric-return`.
 6. **One batched physical acceptance session (INV-18/22/27)** on a single
    identified token with a normal image. Every item here already has an
    offline fix and needs only a replay of an existing fixture:

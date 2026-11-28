@@ -35051,3 +35051,16 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: INV-24 remains open. The existing test can also misclassify a hook-enabled artifact for INV-27. Default ARM artifacts are restored.
 - Decision: Keep physical validation open. No USB, flash, or hardware tests were performed.
 - Artifacts/logs: `docs/diagnostics-recheck-20261128.md`, `build/diagnostics-recheck/`
+
+## 2026-11-28 Review the completed Windows symmetric return 2 min
+
+- Step-Id: `20261128-1820-windows-symmetric-return`
+- Task: WIN-CAMPAIGN-FE5D1BC9-20261128, HOST-01, AC-01.
+- When: '2026-11-28 18:19 CET' - '2026-11-28 18:21 CET'
+- Model: `gpt-6`
+- Change: Archived the completed symmetric ZIP and updated the Windows evidence dispositions. Reviewed the partial `all` snapshot and searched the returned files for a new JCMathLib replay.
+- Validation: The symmetric ZIP passed integrity checks. Confirmed chip `4CDA5BC1B136E46A`, CPLC `01A151DF84869C9C`, reader `Pico2 JCVM CCID 0`, normal UF2 `2f61bfb3fee7c8ba7e8b980d3303d6271cd3cdabd3825f13faf765ed2c3eb3df`, the pinned 1.8.5/jc305 CAP and the intentionally substituted 1.8.6 client SHA-256 `a90fe5bbd137f34d355ba1cb94c4c9b603614c46713b4552ab4c3a192abc14fd`. The checker passes symmetric completion, client exit and reset checks, and fails the two absolute health checks. Total checker failures for the return: six absolute health checks and one incomplete reconnect check.
+- Result: Symmetric finished in 815 s, 337 cases (273 timings, 45 `NO_SUCH_ALGORITHM`, 19 `ILLEGAL_VALUE`), with 6,142 logged APDU replies all `9000` and zero client reconnects. DF7E boot stayed at 1 and the error count stayed at 14 while the APDU count rose from 172 to 6,317. Serial is empty and capture exited 1, so headroom remains unverified.
+- Result: The `all` snapshot identifies CPLC `01A151DF84869C9C` and a 1.8.6 client banner with the 1.8.5/jc305 applet. At review it had 383 cases and 5,637 APDU replies (5,627 `9000`, six `F101`, four `F105`, no `6F00`/`6999`); one successful reply took 276.723 s. No completion footer, final identity, post-run health or timed DELETE output was present. No physical JCMathLib result from `fe5d1bc9` was present.
+- Decision: Count the symmetric run as completed comparison evidence. Keep pinned baseline acceptance, the unresolved setup errors, reconnect and JCMathLib/DELETE open. No device access during this review.
+- Artifacts/logs: `artifacts/results/windows-01a151df-4cda-20261128/symmetric_20261128_163019.zip` SHA-256 `3f2083a5ccc5cffa527b716210d9e8f974e5a5e66b370351fe0500b0ae8f5e72`; `build/external-test/pico2-jcvm-maxcrypto-01a151df_20261128/results/all_20261128_172419/`.
