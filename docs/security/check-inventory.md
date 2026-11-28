@@ -206,7 +206,7 @@ in source.
 | G6 | Declared field/static type checks only for uploaded packages **with** a Descriptor (GPPro omits it by default). Runtime slot tags still block reference forging | BCV-*, FW-* | Med |
 | G7 | `putfield_a`, `putstatic_a` and `aastore` into Object[] don't check the stored object's class against the declared type. Combined with G1 this widens type confusion into natives | SEC_INV_004, API-02 | Med |
 | G8 | `invokespecial` via an internal StaticMethodref is not tied to the receiver's class | SEC_INV_007, RT-* | Med |
-| G9 | Out-of-range heap handles throw `std::out_of_range`, caught by `catch (...)`; the resulting status word and VM state are unverified | SEC_INV_015, RT-15, SPEC INV-22 | Med |
+| G9 | Non-Java C++ exceptions (e.g. `std::out_of_range` from `Heap::getArray`) are caught by `catch (...)` (`choupi/src/interpretor.cpp:371,433,663`). **Reviewed:** they are recorded as SecurityException, the stack is unwound to the entry frame, the card returns `6F00` and stays usable (review probe case 157 guards this). Java handlers are not invoked, which is fail-closed. No bytecode reproducer: a bad handle needs reference forging, which the typed stack blocks; field-index overflow surfaces as a catchable Java IndexOutOfBoundsException (G1 test) | SEC_INV_015, RT-15, SPEC INV-22 | Closed (no change) |
 | G10 | No rejection of external package-private virtual method tokens found | FW-*, LOAD-* | Med (needs test) |
 | G11 | Instance field token not bounded by the declaring class's `declared_instance_size` | MEM-*, FW-* | Low |
 | G12 | No per-owner allocation quota | RES-*, SEC_INV_017 | Med (availability) |

@@ -35185,3 +35185,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Cross-package static fields work. The stack over-read is gone.
 - Decision: G24 is optional hardening. Continue with G9 (the C++ catch-all mapping).
 - Artifacts/logs: `artifacts/logs/g3-*.log`, `artifacts/logs/g3b-*.log`, `artifacts/logs/static-offset-physical-*.log` (ignored by git).
+
+## 2026-11-28 G9 reviewed: C++ catch-all fails closed 10 min
+
+- Step-Id: `20261128-2325-g9-catch-all-review`
+- Task: `SEC-VAL` gap G9.
+- When: '2026-11-28 23:15 CET' - '2026-11-28 23:25 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change: Updated the G9 row in `docs/security/check-inventory.md` to closed, with no code change.
+- Validation: Source read of `choupi/src/interpretor.cpp:365-380,428-440,601-690`. The `catch (...)` paths set SecurityException, unwind to `entryFrameDepth` and return a status word (`6F00`). Applet handlers are not dispatched. Existing review probe case 157 guards that the card stays usable. No reproducer is possible from bytecode: the only `std::out_of_range` source needs a forged handle, which the typed stack blocks. The G1 test shows field-index overflow raising a Java IndexOutOfBoundsException.
+- Result: Fail-closed; no change needed.
+- Decision: Continue with G5 (wiping key material).
+- Artifacts/logs: none.
