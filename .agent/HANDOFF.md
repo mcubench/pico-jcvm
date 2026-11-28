@@ -5,8 +5,8 @@ Updated 2026-11-28. See [TODO.md](../TODO.md) for active work and
 
 ## Hazard3 ad-hoc build
 
-- The full Hazard3 `max_crypto` UF2 passes offline checks. The user granted a
-  session exception. HAZARD3-SHORT-CHECK-20261128 tracks the pending USB check.
+- The full Hazard3 `max_crypto` UF2 is packaged for Windows. The authorized
+  short physical check remains pending under HAZARD3-SHORT-CHECK-20261128.
 
 ## Development diagnostics audit
 

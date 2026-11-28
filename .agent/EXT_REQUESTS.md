@@ -7,6 +7,11 @@ physical checks for this session. The full normal `max_crypto` image and
 the ARM flash gate passed offline. Physical execution requires the host
 USB execution path described in [AGENTS.md](../AGENTS.md).
 
+- For Windows, use the [Hazard3 package](../build/external-test/pico2-jcvm-maxcrypto-riscv-9fb083f0_20261128.zip)
+  and follow its `README.md` for `run-short.ps1`. Use the storage-preserving
+  UF2 for an idle token with applets. Return the generated result ZIP. The
+  package CPLC source ID is `9FB083F0CB8F7646` and archive SHA-256 is
+  `5199ac9f68e734450355221523efde0d2cf8bb86975b2fa8a9d3d35d6a0473be`.
 - Build with `./tools/env ./tools/build riscv --profile max_crypto --full`.
   Run `./tools/test-no-debug-traces --arch riscv`. The full image is
   [pico2_choupi.uf2](../build/riscv/pico2_choupi.uf2) and the verified hash

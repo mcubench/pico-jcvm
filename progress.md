@@ -35124,3 +35124,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Baseline UF2 SHA-256 `4590545cfb031ef05c78a93826ce4332a950e6ec4ace27eab97a1636831b0d2c`. The restored max_crypto UF2 matched the previous post-commit build byte for byte, SHA-256 `b7b0b0e1ae1efc34b9d09e8f4b9405ac78664f6d06a5f0de3cb0f34703f27253`, CPLC source ID `A994EB92D223D4E1`.
 - Decision: Keep the verified max_crypto image for HAZARD3-SHORT-CHECK-20261128. Raspberry Pi's RP2350 datasheet section 3.9.1 confirms automatic architecture switching at boot. The actual flash and runtime check remain pending host USB access.
 - Artifacts/logs: `build/riscv-full-baseline.log`, `build/riscv-full-max-crypto-restored.log`, `build/hazard3-fixture-verify.log`, `build/hazard3-gp-help.log`.
+
+## 2026-11-28 Package Hazard3 for Windows testing 3 min
+
+- Step-Id: `20261128-2133-hazard3-windows-package`
+- Task: Prepare the Hazard3 package alongside the external ARM bundles.
+- When: '2026-11-28 21:33 CET' - '2026-11-28 21:36 CET'
+- Model: `gpt-6`
+- Change: Extended the ARM package wrapper with `--arch riscv`. The Hazard3 bundle includes the same pinned tools and fixtures, the storage-preserving image and the optional empty-card image, with a short serial and CCID runner as the documented entry point.
+- Validation: Verified both UF2s report the RP2350 RISC-V family and that the empty-card image preserves the checked firmware bytes. Verified 89 fixtures, ZIP integrity and all 28 archived file hashes. PowerShell parsed all scripts. Mock serial and GPPro responses exercised a passing run and rejection of a wrong CPLC source ID. Actual Windows and hardware execution remain unverified.
+- Result: Package CPLC source ID `9FB083F0CB8F7646`. ZIP SHA-256 `5199ac9f68e734450355221523efde0d2cf8bb86975b2fa8a9d3d35d6a0473be`. Empty-card image SHA-256 `703c497f7a92a3cb780247c7e47b4760c213c2b02a1c8b978e1331c7bb1d774f`.
+- Decision: Use the storage-preserving image and `run-short.ps1` for the authorized short physical test. HAZARD3-SHORT-CHECK-20261128 points to the package.
+- Artifacts/logs: `build/external-test/pico2-jcvm-maxcrypto-riscv-9fb083f0_20261128.zip`, `build/riscv-windows-package-build.log`, `build/riscv-windows-package.log`.

@@ -1,31 +1,38 @@
 #!/usr/bin/env bash
 # Assemble the external Windows test package for the current normal max_crypto
-# ARM build: empty-card UF2, pinned user-supplied JCAlgTest 1.8.5/jc305 CAP, supplied 1.8.5
+# build: empty-card UF2, pinned user-supplied JCAlgTest 1.8.5/jc305 CAP, supplied 1.8.5
 # client, GPPro, capture script, README, provenance and checksums.
 #
-# Usage: ./tools/package-maxcrypto-windows-test
-# Preconditions: ./tools/build arm --profile max_crypto was run from the
-# current HEAD (the CPLC personalizer id must match HEAD); no hardware needed.
+# Usage: ./tools/package-maxcrypto-windows-test [--arch arm|riscv]
+# Package a normal max_crypto build from the current HEAD. Use --full when
+# building for RISC-V. Packaging requires no hardware.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
 require_command zip
 require_command python3
-[[ $# -eq 0 ]] || die "usage: ./tools/package-maxcrypto-windows-test"
+require_command readelf
+arch=arm
+if [[ $# -eq 2 && "$1" == --arch && ( "$2" == arm || "$2" == riscv ) ]]; then
+  arch="$2"
+elif [[ $# -ne 0 ]]; then
+  die "usage: ./tools/package-maxcrypto-windows-test [--arch arm|riscv]"
+fi
 
-build_dir="${repo_root}/build/arm"
+build_dir="${repo_root}/build/${arch}"
 firmware="${build_dir}/pico2_choupi.uf2"
 provenance="${build_dir}/build-provenance.txt"
 elf="${build_dir}/pico2_choupi.elf"
 [[ -s "${firmware}" && -s "${provenance}" && -s "${elf}" ]] || \
-  die "run ./tools/build arm --profile max_crypto first"
+  die "build full ${arch} max_crypto firmware first"
 
 head_full="$(git -C "${repo_root}" rev-parse HEAD)"
 head_short="${head_full:0:8}"
 cplc_id="$(awk -F= '$1=="cplc_source_id"{print $2}' "${provenance}")"
-expected_prefix="$(printf '0x%s' "$(printf '%s' "${head_full:0:8}" | tr 'a-f' 'A-F')")"
-[[ "${cplc_id}" == "${expected_prefix}"* ]] || \
+head_id="${head_full:0:16}"
+[[ "${cplc_id}" == "0x${head_id^^}" ]] || \
   die "build CPLC id ${cplc_id} does not match HEAD ${head_short}; rebuild from HEAD"
+grep -qx "architecture=${arch}" "${provenance}" || die "build is not ${arch}"
 grep -qx 'profile=max_crypto' "${provenance}" || die "build is not the max_crypto profile"
 grep -qx 'mode=normal' "${provenance}" || die "build is not in normal mode"
 grep -qx 'object_deletion=ON' "${provenance}" || die "object deletion is not ON"
@@ -33,7 +40,11 @@ for flag in telemetry profiling test_hooks; do
   grep -qx "${flag}=OFF" "${provenance}" || die "${flag} is not OFF"
 done
 
-name="pico2-jcvm-maxcrypto-${head_short}_$(date +%Y%m%d)"
+prefix=pico2-jcvm-maxcrypto
+if [[ "${arch}" == riscv ]]; then
+  prefix+=-riscv
+fi
+name="${prefix}-${head_short}_$(date +%Y%m%d)"
 stage_root="${repo_root}/build/external-test"
 stage="${stage_root}/${name}"
 zip_path="${stage_root}/${name}.zip"
@@ -69,7 +80,7 @@ done
 
 "${repo_root}/tools/fixture-path" --verify >/dev/null
 "${repo_root}/tools/package-empty-card-uf2" "${firmware}" "${uf2_artifact}" >/dev/null
-"${repo_root}/tools/test-no-debug-traces" "${uf2_artifact}"
+"${repo_root}/tools/test-no-debug-traces" --arch "${arch}" "${uf2_artifact}"
 
 rm -rf -- "${stage}" "${zip_path}"
 mkdir -p "${stage}/firmware" "${stage}/tools/lib"
@@ -97,13 +108,12 @@ cap_jc32_sha="$(sha "${stage}/applet-jc32.cap")"
 client_jc32_sha="$(sha "${stage}/tools/AlgTestJClient_v1.8.6_jc32.jar")"
 gp_sha="$(sha "${stage}/tools/gp.jar")"
 fw_build_sha="$(sha "${firmware}")"
-nm_tool="$(command -v arm-none-eabi-nm)"
-linked_end="$("${nm_tool}" "${elf}" | awk '$3=="__flash_binary_end"{print $1}')"
+linked_end="$(readelf -sW "${elf}" | awk '$NF=="__flash_binary_end"{print $2}')"
 [[ -n "${linked_end}" ]] || die "cannot read __flash_binary_end from ${elf}"
 linked_end_dec=$((16#${linked_end}))
 remaining=$((0x10100000 - linked_end_dec))
 printf -v linked_end_hex '0x%08x' "${linked_end_dec}"
-compiler="$(arm-none-eabi-gcc --version | head -1)"
+compiler="$(readelf -p .comment "${elf}" | awk '/GCC:/ && !seen++ {sub(/^.*GCC: /, "GCC "); print}')"
 worktree_diff_sha="$(git -C "${repo_root}" diff --ignore-submodules=all HEAD | sha256sum | cut -d' ' -f1)"
 worktree_files="$(git -C "${repo_root}" status --porcelain --ignore-submodules=all | awk '{print $2}' | paste -sd, -)"
 
@@ -141,7 +151,7 @@ sed -e "s|@UF2_SHA@|${uf2_sha}|g" -e "s|@HEAD_SHORT@|${head_short}|g" "${run_all
 cat > "${stage}/README.md" <<EOF
 # Pico 2 JCVM max_crypto — object deletion ON, empty card
 
-RP2350 ARM normal-mode firmware built from commit \`${head_full}\`. Object deletion is ON, debug/trace flags are OFF, startup wait is 0 ms, and the empty-card image contains a fully erased 1 MiB persistent-storage region. No applet is preinstalled. It was built with ${compiler}. Changes since earlier packages are listed in the repository's \`progress.md\` and \`.agent/EXT_REQUESTS.md\` for this commit.
+RP2350 ${arch^^} normal-mode firmware built from commit \`${head_full}\`. Object deletion is ON, debug/trace flags are OFF, startup wait is 0 ms, and the empty-card image contains a fully erased 1 MiB persistent-storage region. No applet is preinstalled. It was built with ${compiler}. Changes since earlier packages are listed in the repository's \`progress.md\` and \`.agent/EXT_REQUESTS.md\` for this commit.
 
 This package is prepared for external Windows testing. Validation of this exact UF2 in the Linux development environment, if any, is recorded in \`.agent/EXT_REQUESTS.md\`; nothing in this package was tested on Windows. Treat results as candidate evidence until they are reviewed.
 
@@ -210,6 +220,40 @@ Return each \`results\\<mode>_<timestamp>.zip\` (client CSV/log, \`serial.log\`,
 
 The default GPPro test key (\`40 41 … 4F\`) is public and for educational testing only.
 EOF
+
+if [[ "${arch}" == riscv ]]; then
+  cp "${firmware}" "${stage}/firmware/pico2_choupi.uf2"
+  cp "${repo_root}/tools/windows-hazard3-check.ps1" "${stage}/run-short.ps1"
+  mv "${stage}/README.md" "${stage}/CAMPAIGN.md"
+  cat > "${stage}/README.md" <<EOF
+# Pico 2 JCVM max_crypto | Hazard3 RISC-V
+
+This package contains the full CHOUPI VM, the pinned host tools and CAPs,
+and the firmware provenance for commit \`${head_full}\`.
+
+1. Use one idle Pico 2. Record its 16-digit chip ID, then reconnect only
+   that token while holding BOOTSEL. Verify the firmware against
+   \`SHA256SUMS.txt\` before copying it to the \`rp2350\` drive.
+2. For the short check, copy \`firmware/pico2_choupi.uf2\`. This preserves
+   card storage. The optional \`firmware/${uf2_name}\` clears applet storage.
+3. After the board reboots, identify its COM port and exact PC/SC reader
+   name. With Java on PATH, run the following from the extracted directory,
+   substituting the selected token's values.
+
+\`\`\`powershell
+powershell -ExecutionPolicy Bypass -File run-short.ps1 -ChipId '<16 hex digits>' -Port 'COM5' -Reader '<exact PC/SC reader name>'
+\`\`\`
+
+Add \`-EmptyCard\` if you flashed the empty-card UF2. The short check captures
+eight seconds of serial output, sends ISD SELECT and CPLC GET DATA, and
+checks that the returned identity matches the package. Return the generated
+\`results/hazard3_*.zip\`, including results from a failed check.
+
+The bundled campaign scripts and pinned fixtures are described in
+\`CAMPAIGN.md\`. The short check installs no applet and starts no campaign.
+The package passed offline checks. Physical execution is pending.
+EOF
+fi
 
 (
   cd "${stage}"
