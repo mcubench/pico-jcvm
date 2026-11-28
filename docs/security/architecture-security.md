@@ -192,9 +192,46 @@ None of these is confirmed by a test yet. IDs refer to
 | C8 | `validate_control_flow` is not called at load; untaken edges and Descriptor-free method starts are unverified | SEC_INV_006, SEC_INV_007, BCV-*, CAP-* |
 | C9 | Persistent fields carry no package provenance; sibling applets in one package share heap storage | SEC_INV_001, SEC_INV_002, FW-* |
 | C10 | Static field access from uploaded code to ROM classes not restricted like instance fields (sampled, not exhaustive) | FW-*, SEC_INV_005 |
+| C11 | **`OwnerPIN.check` is not implemented natively (SPEC INV-03 violation).** See Section 7 | SPEC INV-03, FLT-04, TX-25, TX-30, AT-46 |
 
 Not inspected in Step 4: native API argument marshalling (`choupi/src/native_*.cpp`,
 `choupi/src/jni.cpp`, the generated dispatch header), checkcast, getstatic and
-putstatic in full, the VPCD path, and the classic `OwnerPIN.check`. Its Java
-source is in the `javacard-api` submodule, which this worktree does not have.
-These belong to plan Step 5.
+putstatic in full, and the VPCD path. These belong to plan Step 5.
+
+## 7. OwnerPIN implementation (SPEC INV-03)
+
+**`OwnerPIN.check` is not native. This violates SPEC INV-03** ("All Java Card
+API behavior … implemented in native C++"). It is a known invariant gap
+already tracked as TODO PROFILE-01 (449 concrete Java method bodies remain in
+ROM).
+
+- The classic `OwnerPIN` class is ROM Java bytecode compiled from the
+  `javacard-api` submodule (`choupi/javacard-sdk/javacard-api`, pinned at
+  `ea7259be`, file `src/javacard/framework/OwnerPIN.java`). The submodules are
+  not initialized in this worktree. The file was read from the main checkout
+  at the same pinned commit.
+- `check()` calls `checkPIN()`, whose control flow is Java (lines 209-238):
+  1. clear the validated flag;
+  2. return if `triesLeft == 0`;
+  3. call the native `ownerPinSetTries(triesLeft - 1)`, which is durable and
+     outside transactions;
+  4. check the length;
+  5. call the native constant-time `ownerPinCompare`;
+  6. on success, set the validated flag and restore the counter natively.
+- Only the primitives are native (`choupi/src/native_owner_pin.cpp:68-135`):
+  `ownerPinSetTries`, `ownerPinGetValidated`, `ownerPinSetValidated` and
+  `ownerPinCompare`. `reset()`, `resetAndUnblock()`, `update()` and
+  `getTriesRemaining()` (which reads the `triesLeft` field) are also Java.
+- The `OwnerPINx`/`OwnerPINxImpl` range checks are Java templates injected
+  into the ROM build from `tools/java-support/OwnerPINxBase.java` and
+  `OwnerPINxImpl.java` (`tools/javacard-support.py:876-885`). This is also
+  Java API behavior.
+- `OwnerPINxWithPredecrement` is fully native
+  (`choupi/src/native_owner_pin.cpp:160-270`).
+
+The security-relevant order is correct as written: the durable decrement
+happens before the comparison, and the comparison is constant time. The
+violation is where the logic lives. The order is enforced by ROM bytecode
+interpreted by the VM, not by native code, so it depends on the interpreter
+and on the ROM build. AT-46 and the plan Step 10 tear tests must exercise the
+ROM path.

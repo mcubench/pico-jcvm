@@ -35081,3 +35081,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The runtime typed-stack and owner checks are the primary barrier against hostile bytecode. Candidate findings C2-C10 are unconfirmed (no regression tests yet). No requirement status changed.
 - Decision: Next is plan Step 5, the security-check inventory, starting with native API marshalling, checkcast, static access and SensitiveResult support.
 - Artifacts/logs: `docs/security/architecture-security.md`.
+
+## 2026-11-28 Report OwnerPIN.check as non-native (SPEC INV-03) 8 min
+
+- Step-Id: `20261128-1825-ownerpin-not-native`
+- Task: `SEC-VAL` plan Step 4 (user question); PROFILE-01.
+- When: '2026-11-28 18:17 CET' - '2026-11-28 18:25 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change: Added candidate finding C11 and Section 7 to `docs/security/architecture-security.md`. The classic `OwnerPIN.check`/`checkPIN`, `reset`, `resetAndUnblock`, `update` and `getTriesRemaining` are ROM Java bytecode from the `javacard-api` submodule (pinned at `ea7259be`). Only `ownerPinSetTries`, `ownerPinGetValidated`, `ownerPinSetValidated` and `ownerPinCompare` are native. The `OwnerPINx` range checks are Java templates from `tools/java-support/`. `OwnerPINxWithPredecrement` is fully native. This is a SPEC INV-03 violation, already a known gap under PROFILE-01. Also corrects the Step 4 record: the uncalled loader function is `validate_control_flow`.
+- Validation: Read `OwnerPIN.java` lines 203-238 from the main checkout's submodule at the pinned commit (this worktree's submodules are uninitialized; `git submodule status` shows `-`). Read the native entry points in `choupi/src/native_owner_pin.cpp`.
+- Result: The decrement is durable and happens before a constant-time comparison, so the order is correct. The logic is interpreted ROM bytecode, not native.
+- Decision: The PIN tear tests (plan Step 10, AT-46) must cover the ROM Java path. Native migration stays PROFILE-01 work.
+- Artifacts/logs: `docs/security/architecture-security.md` Section 7.
