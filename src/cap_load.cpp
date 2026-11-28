@@ -10,6 +10,10 @@
 #include "cap_import_reference_validation.hpp"
 #include "cap_package_dependencies.hpp"
 
+#ifdef PICO_BUILD
+extern "C" void choupi_vm_cooperative_progress(void);
+#endif
+
 #if defined(PICO_BUILD) && defined(CHOUPI_ENABLE_PROFILING)
 #include "../choupi/src/vm_perf_profile.hpp"
 #endif
@@ -1324,6 +1328,12 @@ bool CapLoadSession::finishLoad() noexcept {
   }
   uint8_t cap_package_aid[16]{};
   uint8_t cap_package_aid_length = 0;
+  const auto report_progress = [] {
+#ifdef PICO_BUILD
+    choupi_vm_cooperative_progress();
+#endif
+  };
+  report_progress();
   const bool code_valid =
       validate_cap_code(load_data_ + offset, code_length,
                         cap_package_aid, cap_package_aid_length, applet_aid_,
@@ -1336,10 +1346,11 @@ bool CapLoadSession::finishLoad() noexcept {
                    cap_package_aid, cap_package_aid_length)) {
     return false;
   }
-  if (!recover_pending_lifecycle_state() ||
-      !clear_orphaned_dynamic_persistent_state()) {
-    return false;
-  }
+  report_progress();
+  if (!recover_pending_lifecycle_state()) return false;
+  report_progress();
+  if (!clear_orphaned_dynamic_persistent_state()) return false;
+  report_progress();
   const bool package_exists = cap_store_find_package(
       load_package_aid_, load_package_aid_length_, package_id_);
   const bool orphan_state_cleared = !package_exists;
@@ -1361,6 +1372,7 @@ bool CapLoadSession::finishLoad() noexcept {
 #endif
     return false;
   }
+  report_progress();
   if (!jcvm::FlashMemory_Handler::beginPersistentWriteTransaction()) {
     return false;
   }

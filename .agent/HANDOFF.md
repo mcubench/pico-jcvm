@@ -8,9 +8,9 @@ Updated 2026-11-28. See [TODO.md](../TODO.md) for active work and
 - Both 4CDA runs timed out on final LOAD at 15 seconds. DF7E flagged a
   watchdog reboot, and the registry was ISD-only. Windows runner now
   gates on the applet registry and passes failures through to the campaign.
-  Linux ARM fallback 07E7 passed final LOAD in 905 ms and retained
-  JCMathLib after cleanup. EE11 flashed and passed serial but was absent
-  in PC/SC. Matched Windows comparison remains pending.
+  Linux ARM fallback 07E7 passed final LOAD in 905 ms before and 973 ms
+  with cooperative LOAD progress. JCMathLib survived both cleanups. EE11 flashed and passed serial but was absent
+  in PC/SC. EE11 later returned. User authorized a focused Hazard3 run.
 
 ## Development diagnostics audit
 - Both [diagnostics recheck findings](../docs/diagnostics-recheck-20261128.md)
@@ -35,8 +35,8 @@ Updated 2026-11-28. See [TODO.md](../TODO.md) for active work and
   (chunked via `ECTester033b`): 309/413, no FAULT, no ECDH/ECDSA UXSUCCESS
   (`artifacts/results/ectester-full-05fb3d0b-9795/`). Open: compressed P-224.
   Check live processes and USB identities before hardware or PC/SC work.
-- 07E7 `07E74C5D7A038DEC` holds package `3be60283` (empty-card image plus
-  pqcperf and JCMathLib runs). It is not ISD-only. Wipe it before acceptance use.
+- 07E7 `07E74C5D7A038DEC` runs the ARM LOAD progress development image
+  (`afb6e014…9a19`) and holds JCMathLib. Wipe it before acceptance use.
 - EE11 is the working token for the P0 physical checks. 07E7 previously
   exhausted storage during an API probe. F42D retained ~83 KB of applet
   storage. Use the [QKB roster](QKB.md#physical-token-roster) for chip IDs.

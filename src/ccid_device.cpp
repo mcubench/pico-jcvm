@@ -946,10 +946,14 @@ void process_message(uint8_t rhport) {
         response[0] = 0x90;
         response[1] = 0x00;
       } else if (instruction == 0xe8) {
-        const bool accepted = apdu_length >= 5 &&
-                              command_data_length <= apdu_length - 5 &&
-                              cap_load_session.addLoadBlock(
-                                  p1, p2, command_data, command_data_length);
+        bool accepted = false;
+        if (apdu_length >= 5 && command_data_length <= apdu_length - 5) {
+          // Final LOAD validates the CAP and uses flash before replying.
+          NativeOperationScope operation(rhport, rx_buffer[6], apdu[0],
+                                         apdu[1], 0);
+          accepted = cap_load_session.addLoadBlock(
+              p1, p2, command_data, command_data_length);
+        }
         response[0] = accepted ? 0x90 : 0x6a;
         response[1] = accepted ? 0x00 : 0x80;
       } else if (instruction == 0xe6 && p1 == 0x0c && p2 == 0x00) {

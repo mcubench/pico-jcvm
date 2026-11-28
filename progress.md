@@ -35160,3 +35160,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: On 07E7, final LOAD `84 E8 80 73` returned `9000` in 905 ms; JCAlgTest appeared SELECTABLE. DF7E boot count remained 6 and SW error count remained 0. Removed the test package and verified JCMathLib was still selectable.
 - Decision: Linux ARM development comparison passed on 07E7. The test used a preexisting store, a different token and a different host from the Hazard3 return. Matched Windows comparison remains open.
 - Artifacts/logs: `build/arm-final-load-ee11/`, `build/arm-final-load-07e7/`.
+
+## 2026-11-28 Service watchdog and CCID during final CAP LOAD 8
+
+- Step-Id: `20261128-2214-cap-load-progress`
+- Task: Hazard3 final LOAD timeout
+- When: '2026-11-28 22:06 CET' - '2026-11-28 22:14 CET'
+- Model: `GPT-6`
+- Change: Run GP LOAD under the existing CCID native-operation scope. Refresh watchdog and service USB between completed final LOAD stages. CAP checks, transaction boundaries and flash writes are unchanged.
+- Validation: ARM normal max_crypto built warning-free. Release trace check and fixture verification passed. CCID progress 43/43 and constant pool validation 61/61. Full CHOUPI cycle on 07E7 passed serial self-tests. Pinned jc32 CAP installed on the same ARM token used for the previous test.
+- Result: Final LOAD returned `9000` in 973 ms. DF7E boot count remained 7 and SW error count remained zero. The applet became selectable; cleanup preserved JCMathLib. Normal ARM UF2 SHA-256 `afb6e014e46eaa58e934a166c9f970e9e5e3824a5e9d3a27d98e503895409a19`.
+- Decision: ARM regression passed as a development check. The user authorized a focused Hazard3 build and physical campaign to determine whether the original timeout remains. A stuck individual stage remains watchdog-bounded.
+- Artifacts/logs: `build/arm-load-progress-build.log`, `build/arm-load-progress-cycle-07e7.log`, `build/arm-load-progress-07e7/`.
