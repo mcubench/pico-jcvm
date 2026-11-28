@@ -3,6 +3,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <utility>
 #include <vector>
 
 namespace jcvm::cap_instruction_boundaries {
@@ -206,8 +207,10 @@ inline bool validate_switch_targets(const uint8_t *code,
 
 // Two passes so each target check is O(1): decode once into an
 // instruction-start bitmap, then check every branch and switch target.
-inline bool validate_control_flow(const uint8_t *code,
-                                  const std::size_t size) noexcept {
+// starts_out, if given, receives the bitmap (bit n = byte n starts an
+// instruction) so callers can check exception-handler offsets against it.
+inline bool validate_control_flow(const uint8_t *code, const std::size_t size,
+                                  std::vector<uint8_t> *starts_out = nullptr) noexcept {
   if (code == nullptr || size == 0) return false;
   try {
     std::vector<uint8_t> starts((size + 7) / 8, 0);
@@ -241,6 +244,7 @@ inline bool validate_control_flow(const uint8_t *code,
       }
       offset += width;
     }
+    if (starts_out != nullptr) *starts_out = std::move(starts);
     return true;
   } catch (...) {
     return false;

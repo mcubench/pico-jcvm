@@ -36,6 +36,7 @@
 #include "../../../src/cap_instruction_boundaries.hpp"
 #include <algorithm>
 #include <cstddef>
+#include <utility>
 #include <vector>
 #include <cstdio>
 #include <new>
@@ -231,6 +232,12 @@ bool validate_cap_control_flow(const JC_Cap &cap) noexcept {
     std::sort(starts.begin(), starts.end());
     starts.erase(std::unique(starts.begin(), starts.end()), starts.end());
     const auto *descriptor = cap.getDescriptor();
+    struct Body {
+      std::size_t begin;
+      std::size_t end;
+      std::vector<uint8_t> instruction_starts;
+    };
+    std::vector<Body> bodies;
     for (std::size_t n = 0; n < starts.size(); ++n) {
       const std::size_t index = starts[n];
       if (IS_ABSTRACT_METHOD(methods.data() + index)) continue;
@@ -249,8 +256,54 @@ bool validate_cap_control_flow(const JC_Cap &cap) noexcept {
         body.end = n + 1 < starts.size() ? starts[n + 1] : methods.size();
         if (body.end <= body.begin) return false;
       }
+      std::vector<uint8_t> instruction_starts;
       if (!cap_instruction_boundaries::validate_control_flow(
-              methods.data() + body.begin, body.end - body.begin)) {
+              methods.data() + body.begin, body.end - body.begin,
+              &instruction_starts)) {
+        return false;
+      }
+      bodies.push_back({body.begin, body.end, std::move(instruction_starts)});
+    }
+    // Exception handlers. The runtime dispatches a handler only when its range
+    // start is an instruction start of the executing body (bc_exceptions.cpp),
+    // decoded exactly as here, so validate every such handler: its range end
+    // and target must stay in that body on instruction boundaries (the end may
+    // also be the body end). Handlers of unreferenced methods (no body, or a
+    // misaligned start in a merged Descriptor-free body) are never dispatched
+    // and are skipped. Offsets are big-endian and one-based after the table.
+    const auto is_start = [](const Body &body, const std::size_t index) {
+      const std::size_t bit = index - body.begin;
+      return ((body.instruction_starts[bit / 8] >> (bit % 8)) & 1u) != 0;
+    };
+    const auto handlers = method_component->exception_handlers();
+    for (uint16_t n = 0; n < handlers.size(); ++n) {
+      const auto *record = reinterpret_cast<const uint8_t *>(&handlers[n]);
+      const std::size_t start = (std::size_t{record[0]} << 8) | record[1];
+      const std::size_t length =
+          ((std::size_t{record[2]} << 8) | record[3]) & 0x7fffu;
+      const std::size_t handler = (std::size_t{record[4]} << 8) | record[5];
+      if (start <= handler_table_bytes || handler <= handler_table_bytes ||
+          length == 0) {
+        return false;
+      }
+      const std::size_t range_begin = start - handler_table_bytes - 1;
+      const std::size_t range_end = range_begin + length;
+      const std::size_t target = handler - handler_table_bytes - 1;
+      // Outside the Method component, a handler breaks every exception
+      // dispatch in the package at runtime; no legitimate CAP has one.
+      if (range_end > methods.size() || target >= methods.size()) return false;
+      const Body *owner = nullptr;
+      for (const auto &body : bodies) {
+        if (range_begin >= body.begin && range_begin < body.end) {
+          owner = &body;
+          break;
+        }
+      }
+      if (owner == nullptr || !is_start(*owner, range_begin)) continue;
+      if (range_end > owner->end ||
+          (range_end != owner->end && !is_start(*owner, range_end)) ||
+          target < owner->begin || target >= owner->end ||
+          !is_start(*owner, target)) {
         return false;
       }
     }

@@ -183,9 +183,12 @@ G4_LOAD_REJECTIONS = (
     "invoke-virtual-cp-out-of-range", "invoke-special-cp-out-of-range",
     "itableswitch-into-operand", "slookupswitch-into-operand",
     "ilookupswitch-into-operand", "switch-into-operand",
-    # Exception-handler ranges and targets are checked at LOAD too.
+    # Handlers the runtime could dispatch (range start on an instruction
+    # boundary of a callable body) are checked at LOAD. A handler whose range
+    # start is misaligned can never be dispatched and is skipped; it
+    # stays a runtime case (range-into-operand). Ranges or targets outside the
+    # Method component are always rejected.
     "exception-handler-target-into-operand",
-    "exception-handler-range-into-operand",
     "exception-handler-range-out-of-bounds",
     "exception-handler-range-start-out-of-bounds",
 )

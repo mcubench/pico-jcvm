@@ -35418,3 +35418,24 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Confirms handler targets are not validated at LOAD.
 - Decision: Extend `validate_cap_control_flow` to check each handler range and target against the validated method bodies.
 - Artifacts/logs: `artifacts/logs/g4h-*.log` (ignored by git).
+
+## 2026-11-29 G4 remainder: validate exception handlers at LOAD 70 min
+
+- Step-Id: `20261129-1010-g4-handler-load-check`
+- Task: `SEC-VAL` gap G4 remainder (SEC_INV_007, SEC_INV_018).
+- When: '2026-11-29 09:00 CET' - '2026-11-29 10:10 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change:
+  - `validate_cap_control_flow` (`choupi/src/jc_handlers/jc_method.cpp`) now checks the exception-handler table. A handler whose range start is an instruction start of a callable body is one the runtime could dispatch; its range end must stay in that body on a boundary (or at the body end) and its target must be an instruction start in that body. Ranges or targets outside the Method component are rejected (review F2). Handlers of unreferenced methods are skipped, because the runtime never dispatches them.
+  - `validate_control_flow` (`src/cap_instruction_boundaries.hpp`) can now return its instruction-start bitmap.
+  - In `tests/integration/cap_malformed_vpcd_test.py`, `exception-handler-target-into-operand`, `-range-out-of-bounds` and `-range-start-out-of-bounds` are now expected LOAD rejections.
+- Validation:
+  - The test expectations failed first (`20261129-0900-g4-handler-test`).
+  - A strict first version falsely rejected 80/104 compatibility LOADs, because dead methods have no body or are merged into another; it was replaced by the dispatchable-handler rule.
+  - Final results: compatibility 104/104, all 34 mutations, `tools/test-cap-instruction-boundaries` 18/18, `tools/test-dead-branch-vpcd` 4/4.
+  - `./tools/build arm --profile max_crypto` passed with no C/C++ warnings. UF2 SHA-256 `75770914285e98f0a60b00032ed018116e745ef7c97ce6893ca160b408b8cbdd`. No live campaigns.
+  - `cycle choupi` on F42DD9D07D6D2B07: CYCLE:PASS. Physical dead-branch, key-confusion, SCP03-failure (5/5) and static-offset tests pass. `tools/test-asymm-crypto-pcsc` passed 101/101 on the image built just before F2 (UF2 `7080df24…`).
+  - An independent reviewer judged it sound, with one low false-reject risk F1: in a Descriptor-free merged dead method, a handler target placed before its range could be misaligned.
+- Result: Every exception handler the runtime could dispatch is validated before the CAP is stored.
+- Decision: G4 still open: revalidating CAPs stored by older firmware, and the PC registry-restore path.
+- Artifacts/logs: `artifacts/logs/g4h*.log` (ignored by git).
