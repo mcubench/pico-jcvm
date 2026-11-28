@@ -444,19 +444,20 @@ def build_malformed_load_code(mutation: str) -> Path:
         replacement = bytes((0x72, 0x00))
         if process_length < len(replacement):
             raise ValueError("process body is too short for RET fixture")
-    elif mutation in (
+    elif mutation.removesuffix("-aligned") in (
         "invoke-static-cp-out-of-range",
         "invoke-virtual-cp-out-of-range",
         "invoke-special-cp-out-of-range",
         "invoke-interface-cp-out-of-range",
     ):
         mutation_index = code_index
+        base = mutation.removesuffix("-aligned")
         # Each instruction is complete, but its CP index is outside the pool.
-        if mutation == "invoke-static-cp-out-of-range":
+        if base == "invoke-static-cp-out-of-range":
             replacement = bytes((0x8D, 0xFF, 0xFF))
-        elif mutation == "invoke-virtual-cp-out-of-range":
+        elif base == "invoke-virtual-cp-out-of-range":
             replacement = bytes((0x8B, 0xFF, 0xFF))
-        elif mutation == "invoke-special-cp-out-of-range":
+        elif base == "invoke-special-cp-out-of-range":
             replacement = bytes((0x8C, 0xFF, 0xFF))
         else:
             replacement = bytes((0x8E, 0x01, 0xFF, 0xFF, 0x00))
@@ -749,6 +750,16 @@ def build_malformed_load_code(mutation: str) -> Path:
         raise ValueError(f"process body is too short for {mutation} fixture")
     original_bytes = bytes(mutable[mutation_index :
                                    mutation_index + len(replacement)])
+    if mutation.endswith("-aligned"):
+        # G4: keep the body decodable so LOAD accepts it and the runtime
+        # CP-index check (not LOAD control flow) must catch the instruction.
+        from cap_method_body_deploy_caps import instruction_info
+        body = bytes(mutable[code_index:method_start + body_end])
+        offset = mutation_index - code_index
+        end = offset
+        while end - offset < len(replacement):
+            end += instruction_info(body, end)[0]
+        replacement = replacement + bytes(end - offset - len(replacement))
     mutable[mutation_index : mutation_index + len(replacement)] = replacement
 
     output = ROOT / f"build/rv28-malformed-{mutation}-load-code.bin"
@@ -776,6 +787,9 @@ def main() -> int:
                                 "invoke-static-cp-out-of-range",
                                 "invoke-virtual-cp-out-of-range",
                                 "invoke-special-cp-out-of-range",
+                                "invoke-static-cp-out-of-range-aligned",
+                                "invoke-virtual-cp-out-of-range-aligned",
+                                "invoke-special-cp-out-of-range-aligned",
                                 "invoke-interface-cp-out-of-range",
                                 "exception-catch-cp-out-of-range",
                                 "exception-handler-target-into-operand",

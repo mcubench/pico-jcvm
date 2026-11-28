@@ -240,7 +240,7 @@ and whether the built ROM applied every native override.
 | Closed without change | G2 (not reachable: ROM statics cannot be referenced), G9 (catch-all fails closed) |
 | Confirmed, low impact, deferred | G8 (`invokespecial` receiver; field access still guarded) |
 | Needs a user decision | GP-03 persistent SCP03 attempt limit (flash counter, policy); G12 per-owner allocation quota (policy values, RES-* +POL); C7 fail-closed when `GPKEYS` is lost after PUT KEY (needs a persistent marker design) |
-| Open, medium | G4 remainder (PC registry path, malformed variants that keep runtime coverage); G5 remainder (CCID buffers, flash-journal key retention) |
+| Open, medium | G4 remainder (PC registry path; runtime `ret`/branch checks still lack aligned malformed variants); G5 remainder (CCID buffers, flash-journal key retention) |
 | Mitigated by consumer-side checks (analysis) | G6, G7, G20 |
 | Residual risk under the platform-scope decision | C6, C7 (`docs/security/architecture-security.md`) |
 | Low, assessed (no change) | G11, G13–G17, G19 |

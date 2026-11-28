@@ -35562,3 +35562,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   - Rejecting `jsr`/`ret` at LOAD is listed as a policy option for the user (it would close G14/G15).
 - Decision: The open work is the user decisions (GP-03, G12, C7, the `jsr`/`ret` policy), the CCID buffers (C5), flash-journal key retention (CRY-12), and the PC registry path plus malformed variants for G4.
 - Artifacts/logs: none.
+
+## 2026-11-29 G4: aligned malformed variants restore runtime CP-index coverage 35 min
+
+- Step-Id: `20261129-1515-g4-aligned-variants`
+- Task: `SEC-VAL` gap G4 follow-up (review: lost end-to-end runtime coverage).
+- When: '2026-11-29 14:40 CET' - '2026-11-29 15:15 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change: Added `invoke-static-cp-out-of-range-aligned`, `invoke-virtual-cp-out-of-range-aligned` and `invoke-special-cp-out-of-range-aligned` to `tests/integration/cap_malformed_vpcd_test.py`. Each pads its replacement with NOPs up to the next instruction boundary, using `instruction_info` from `tests/integration/cap_method_body_deploy_caps.py`. The body stays decodable, so LOAD accepts the CAP and the runtime CP-index check must reject the invoke. For example, `19 8B 00` becomes `8D FF FF 00`.
+- Validation: The three variants PASS: no LOAD rejection, and the runtime outcome matches the existing runtime expectations. All 37 mutations PASS. Test-only change; no firmware rebuild or flash.
+- Result: The invokestatic/invokevirtual/invokespecial CP-index runtime checks have end-to-end coverage again.
+- Decision: Similar aligned variants for `ret` and branch targets are still to do (a taken invalid branch inside a decodable body is already a LOAD rejection by design).
+- Artifacts/logs: `artifacts/logs/g4v*.log` (ignored by git).
