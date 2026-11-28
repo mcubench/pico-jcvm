@@ -3,10 +3,12 @@
 Updated 2026-11-28. See [TODO.md](../TODO.md) for active work and
 [EXT_REQUESTS.md](EXT_REQUESTS.md) for external dependencies.
 
-## Hazard3 ad-hoc build
+## Hazard3 Windows return
 
-- The full Hazard3 `max_crypto` UF2 is packaged for Windows. The authorized
-  short physical check remains pending under HAZARD3-SHORT-CHECK-20261128.
+- Both 4CDA runs timed out on final LOAD at 15 seconds. DF7E flagged a
+  watchdog reboot, and the registry was ISD-only. Windows runner now
+  gates on the applet registry and passes failures through to the campaign.
+  ARM comparison pending under ARM-JC32-LOAD-COMPARISON-20261128.
 
 ## Development diagnostics audit
 

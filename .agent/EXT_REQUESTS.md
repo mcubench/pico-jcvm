@@ -1,33 +1,20 @@
 # External validation requests
 
-## HAZARD3-SHORT-CHECK-20261128 — run a short check on one idle token
+## ARM-JC32-LOAD-COMPARISON-20261128 — capture the final LOAD on Windows
 
-Created 2026-11-28 20:45 CET. The user authorized full Hazard3 builds and
-physical checks for this session. The full normal `max_crypto` image and
-the ARM flash gate passed offline. Physical execution requires the host
-USB execution path described in [AGENTS.md](../AGENTS.md).
+Created 2026-11-28 21:51 CET. The Hazard3 return supersedes the pending
+short-check request. Both returned campaigns lost the reader at final
+LOAD and reported a watchdog reboot in the subsequent DF7E record.
 
-- For Windows, use the [Hazard3 package](../build/external-test/pico2-jcvm-maxcrypto-riscv-9fb083f0_20261128.zip)
-  and follow its `README.md` for `run-short.ps1`. Use the storage-preserving
-  UF2 for an idle token with applets. Return the generated result ZIP. The
-  package CPLC source ID is `9FB083F0CB8F7646` and archive SHA-256 is
-  `5199ac9f68e734450355221523efde0d2cf8bb86975b2fa8a9d3d35d6a0473be`.
-- Build with `./tools/env ./tools/build riscv --profile max_crypto --full`.
-  Run `./tools/test-no-debug-traces --arch riscv`. The full image is
-  [pico2_choupi.uf2](../build/riscv/pico2_choupi.uf2) and the verified hash
-  and CPLC source ID are in [build provenance](../build/riscv/build-provenance.txt).
-- Confirm the current ARM build is warning-free. Check for active campaigns
-  and identify one idle token by chip ID. Through host access, flash with
-  `PICO2_HOST_USB_ACCESS=1 ./tools/flash --chipid CHIPID build/riscv/pico2_choupi.uf2`.
-  This UF2 writes only the firmware region.
-- Through host access, run `PICO2_HOST_USB_ACCESS=1 ./tools/monitor --serial CHIPID --seconds 8`.
-  Require `TEST:PASS choupi_runtime` and `TEST:SUMMARY pass=1 fail=0`, with
-  no `TEST:FAIL` or `FAULT`. With the exact reader, use the pinned GPPro
-  JAR (`./tools/fixture-path api.gp`) for a bounded ISD SELECT
-  (`00A4040008A00000015100000000`) and CPLC GET DATA (`80CA9F7F00`).
-  Require `9000` and match CPLC to the provenance. Return serial output,
-  APDU responses, chip ID, reader and UF2 SHA-256. Skip long campaigns.
-
+- Use the [normal ARM 91af9a85 ZIP](../build/external-test/pico2-jcvm-maxcrypto-91af9a85_20261128.zip)
+  and the same idle 4CDA token and Windows USB path. Flash the empty-card
+  image, then run one unchanged jc32 CAP install. Stop after setup.
+- Capture serial from before the install through its response or reboot.
+  Return GPPro APDU output, DF7E immediately before/after setup, CPLC, chip
+  ID, reader name and flashed image SHA-256. Compare the final LOAD
+  response against the [Hazard3 return](../build/external-test/pico2-jcvm-maxcrypto-riscv-9fb083f0_20261128/results).
+- If a Hazard3 firmware fix is wanted, confirm that INV-01 permits
+  firmware changes and another focused hardware run for this issue.
 
 ## DIAGNOSTICS-ARM-20261128 — physical validation of compile-time diagnostics
 

@@ -55,6 +55,9 @@ def check_run(run: pathlib.Path) -> None:
     ident = kv(run / "run-identity.txt")
     mode = ident.get("mode", "?")
     tag = f"{mode}[{run.name}]"
+    if ident.get("setup_exit_code"):
+        check(False, f"{tag}.cap_setup", ident["setup_exit_code"])
+        return
     check(ident.get("client_exit_code") == "0", f"{tag}.client_exit", ident.get("client_exit_code", "missing"))
     boot = kv(run / "health-before.txt").get("health_boot_count")
     for name in ("health-before", "health-after", "health-after-uninstall"):
@@ -68,11 +71,11 @@ def check_run(run: pathlib.Path) -> None:
               f"count={health.get('health_sw_error', 'missing')} last_apdu={health.get('health_last_error_apdu', '-')}"
               f" cla_ins={health.get('health_last_error_cla_ins', '-')} sw={health.get('health_last_error_sw', '-')}")
     serial = run / "serial.log"
-    if serial.is_file():
+    if serial.is_file() and serial.stat().st_size:
         faults = [l for l in serial.read_text(errors="replace").splitlines() if "FAULT" in l]
         check(not faults, f"{tag}.serial_no_fault", faults[0][:120] if faults else "")
     else:
-        print(f"CHECK:INFO {tag}.serial_missing (health record is the reset evidence)")
+        print(f"CHECK:INFO {tag}.serial_unavailable")
     if mode == "pqc":
         csvs = [str(p) for p in run.glob("*ALGSUPPORT*.csv")]
         rc = subprocess.run([sys.executable, str(HERE / "check-jcalgtest-pqc-support.py"), *csvs]).returncode if csvs else 1

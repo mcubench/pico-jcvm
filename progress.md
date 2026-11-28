@@ -35136,3 +35136,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Package CPLC source ID `9FB083F0CB8F7646`. ZIP SHA-256 `5199ac9f68e734450355221523efde0d2cf8bb86975b2fa8a9d3d35d6a0473be`. Empty-card image SHA-256 `703c497f7a92a3cb780247c7e47b4760c213c2b02a1c8b978e1331c7bb1d774f`.
 - Decision: Use the storage-preserving image and `run-short.ps1` for the authorized short physical test. HAZARD3-SHORT-CHECK-20261128 points to the package.
 - Artifacts/logs: `build/external-test/pico2-jcvm-maxcrypto-riscv-9fb083f0_20261128.zip`, `build/riscv-windows-package-build.log`, `build/riscv-windows-package.log`.
+
+## 2026-11-28 Diagnose Hazard3 final LOAD failure and fix Windows runner 3
+
+- Step-Id: `20261128-2151-windows-load-failure`
+- Task: HAZARD3-SHORT-CHECK-20261128 return
+- When: '2026-11-28 21:48 CET' - '2026-11-28 21:51 CET'
+- Model: `GPT-6`
+- Change: Gate Windows CAP setup on the expected selectable applet, capture health around setup failure, archive failed setup, and propagate nonzero mode and campaign statuses. The result checker recognizes setup failures and treats empty serial logs as unavailable.
+- Validation: `./tools/fixture-path --verify` passed (89 files). The Windows checker rejected both returned ZIPs and a synthetic setup failure. Compared the runner's registry marker against both failed registries and a successful ARM return. PowerShell execution and physical verification were unavailable.
+- Result: 4CDA, firmware SHA-256 `703c497f7a92a3cb780247c7e47b4760c213c2b02a1c8b978e1331c7bb1d774f`. Both installs lost PC/SC on final LOAD `84 E8 80 73` at 15.010 s and 15.013 s. Recovered health reported boot 2 and watchdog flag 01; both registries showed only the ISD. Serial capture was empty after an I/O abort. Both clients returned 1 with no applet and produced no measurements. The original campaign reported 0 for both modes.
+- Decision: The failure occurs before applet installation. The device rebooted via watchdog, but the point where final LOAD stalled is unresolved. Request matched ARM evidence. Firmware scope remains governed by INV-01.
+- Artifacts/logs: `build/external-test/pico2-jcvm-maxcrypto-riscv-9fb083f0_20261128/results`

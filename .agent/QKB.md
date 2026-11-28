@@ -90,3 +90,13 @@ Historical tokens: `8E464F4E2BBC0A19`, `D92E743D5F640C0F`,
 - PQC operations need a free persistent area and a heap block of up to 42.3 KB (ML-DSA-87 sign). EE11 with retained campaign state had 95.8 KB of 98.3 KB persistent bytes used and returned `9D05` (NO_RESOURCE) at the first ML-KEM key chunk. Viable: run the PQC suite on an empty-card image (`tools/package-empty-card-uf2` + `tools/flash`).
 - SDK 26.1 tools (`.local-toolchain/java-card/provided/jc_26_1`, fixture key `toolchain.jc261`) need JDK 17; `exp2text` reads the preview export files embedded in `lib/tools.jar` (`api_export_files_preview/`). The 3.0.5 converter cannot read export format 2.3, so `-exportmap` is unusable for the ROM build; ROM tokens of the new packages are checked against the official layout instead.
 - ECTester v0.3.2 extended applet (`ECTester033x`) fails every command whose data exceeds 255 bytes (P-384/P-521 external curve sets return `ILLEGAL_VALUE`). Its `readAPDU` hard-codes `cdata=5` for directly sent commands, and the reader sends extended APDUs directly whenever `…033x` selects. **Viable solution:** for full coverage, instantiate the unchanged applet class under `454354657374657230333362` (`ECTester033b`) with GPPro `--create … --params 00000000000000000000` and remove the `…033x` instance. The reader then uses `INS_BUFFER`/`INS_PERFORM` chunking. Restore `…033x` afterwards. ECTester also reads the hybrid/compressed parity byte one past the point (`buf[off+len]`), so hybrid failures are expected and correct.
+
+### GPPro can exit zero after a Windows reader loss during CAP LOAD
+
+The 4CDA Hazard3 return for `9fb083f0` lost the reader at final LOAD
+(`84 E8 80 73`) after about 15 seconds in both runs. GPPro's exit status
+allowed the old runner to continue, but the registry was ISD-only and both
+clients failed SELECT. Viable solution for campaign reporting: require the
+expected selectable applet in GPPro's post-install registry, preserve setup
+logs, and propagate failures from the test runner. For watchdog attribution,
+capture DF7E before setup and after recovery as well as serial during LOAD.

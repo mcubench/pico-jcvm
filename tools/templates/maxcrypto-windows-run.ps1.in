@@ -80,12 +80,40 @@ $null = $cap_proc.Handle
 Start-Sleep -Seconds 3
 
 # 4. Install the JCAlgTest CAP (1.8.5/jc305, or 1.8.6/jc32 for 'pqc'/'pqcperf') on the empty card.
+Save-Health 'health-before-install'
+$setup_rc = 0
 if ($mode -eq 'jcmathlib') {
   $loader = Start-Process -FilePath 'java' -ArgumentList "-cp `"$root\tools\loader;$gp`" LoadCapWithDescriptorJava8 `"$reader`" `"$cap`"" -NoNewWindow -Wait -PassThru -RedirectStandardOutput (Join-Path $run 'gp-install.txt') -RedirectStandardError (Join-Path $run 'gp-install.err.txt')
-  if ($loader.ExitCode -ne 0) { New-Item -ItemType File -Path $stop | Out-Null; throw "CAP load failed; see $run\gp-install*.txt" }
-} elseif ((Invoke-Gp 'gp-install' "--debug --install `"$cap`"") -ne 0) { New-Item -ItemType File -Path $stop | Out-Null; throw "CAP install failed; see $run\gp-install*.txt" }
-Invoke-Gp 'gp-list-after-install' '--list --debug' | Out-Null
-Get-Content (Join-Path $run 'gp-list-after-install.txt')
+  $setup_rc = $loader.ExitCode
+} else {
+  $setup_rc = Invoke-Gp 'gp-install' "--debug --install `"$cap`""
+}
+if ($setup_rc -eq 0) {
+  $setup_rc = Invoke-Gp 'gp-list-after-install' '--list --debug'
+  $registry = Join-Path $run 'gp-list-after-install.txt'
+  Get-Content $registry
+  # GPPro can exit zero after losing the reader during LOAD.
+  $aid = if ($mode -eq 'jcmathlib') { '4A434D6174684C69625554' } else { '4A43416C675465737431' }
+  if (-not (Select-String -Path $registry -Pattern "APP: $aid (SELECTABLE)" -SimpleMatch -Quiet)) { $setup_rc = 1 }
+}
+if ($setup_rc -ne 0) {
+  New-Item -ItemType File -Path $stop | Out-Null
+  $cap_proc.WaitForExit()
+  Save-Health 'health-after-install-failure'
+  @(
+    "mode=$mode",
+    "setup_exit_code=$setup_rc",
+    "chip_id=$chip",
+    "serial_port=$port",
+    "reader=$reader",
+    "firmware_sha256=$actual",
+    "cap_sha256=$((Get-FileHash $cap -Algorithm SHA256).Hash.ToLowerInvariant())",
+    "gppro_jar_sha256=$((Get-FileHash $gp -Algorithm SHA256).Hash.ToLowerInvariant())",
+    "capture_exit_code=$($cap_proc.ExitCode)"
+  ) | Set-Content (Join-Path $run 'run-identity.txt')
+  Compress-Archive -Path $run -DestinationPath ($run + '.zip') -Force
+  throw "CAP setup failed (exit $setup_rc). See $run.zip"
+}
 
 # 5. Run the JCAlgTest client. Results and the client log go to $run.
 $card = "pico2_maxcrypto_@HEAD_SHORT@_$chip"
@@ -95,6 +123,7 @@ if ($mode -eq 'jcmathlib') {
   $client_rc = Invoke-Gp 'jcmathlib-apdu' '--apdu 00A404000B4A434D6174684C69625554 --apdu B024010020D0910DC146EC6027B9318706FD14D6D86199B1324AF4B9B13B4D7D1C09E89DDB00 --debug'
   $ok = Select-String -Path (Join-Path $run 'jcmathlib-apdu.txt') -Pattern '684886E0A3763013DC98C3837E8A6B6C30CCD899257A5CD89DA6BE8E04F44EED 9000' -SimpleMatch -Quiet
   Write-Host "JCMATHLIB result=$(if ($ok) { 'PASS' } else { 'FAIL' })"
+  if (-not $ok -and $client_rc -eq 0) { $client_rc = 1 }
 } elseif (@('all', 'pqc') -contains $mode) {
   $op = if ($mode -eq 'pqc') { 'ALG_SUPPORT_BASIC' } else { 'ALG_PERFORMANCE_STATIC' }
   $client_proc = Start-Process -FilePath 'java' -ArgumentList "-jar `"$client`" -op $op -cardname $card -fresh -outpath `"$run`"" -WorkingDirectory $run -NoNewWindow -Wait -PassThru
@@ -159,4 +188,5 @@ Get-Content (Join-Path $run 'serial-capture-console.txt') -Tail 3
 $javaVersion.TrimEnd() | Add-Content (Join-Path $run 'run-identity.txt')
 Compress-Archive -Path $run -DestinationPath ($run + '.zip') -Force
 Write-Host "DONE mode=$mode client_exit_code=$client_rc results=$run.zip"
+exit $client_rc
 }
