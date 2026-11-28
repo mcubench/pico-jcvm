@@ -2,10 +2,12 @@
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
-[[ $# -ge 1 ]] || die "usage: ./tools/build arm|riscv [--profile PROFILE]"
+usage="usage: ./tools/build arm|riscv [--profile PROFILE] [--full (riscv only)]"
+[[ $# -ge 1 ]] || die "${usage}"
 arch_arg="$1"
 shift
 support_profile=baseline
+riscv_full=OFF
 source "${repo_root}/tools/lib/diagnostic_options.sh"
 enable_object_deletion=ON
 serial_wait_ms="${CHOUPI_SERIAL_WAIT_MS:-0}"
@@ -27,7 +29,8 @@ while [[ $# -gt 0 ]]; do
       support_profile="$2"
       shift 2
       ;;
-    *) die "usage: ./tools/build arm|riscv [--profile PROFILE]" ;;
+    --full) riscv_full=ON; shift ;;
+    *) die "${usage}" ;;
   esac
 done
 case "${arch_arg}" in
@@ -35,6 +38,11 @@ case "${arch_arg}" in
   riscv) arch=riscv; platform=rp2350-riscv ;;
   *) die "unsupported architecture '${arch_arg}' (choose arm or riscv)" ;;
 esac
+[[ "${riscv_full}" == OFF || "${arch}" == riscv ]] || die "${usage}"
+build_full=false
+if [[ "${arch}" == arm || "${riscv_full}" == ON ]]; then
+  build_full=true
+fi
 
 require_sdk
 require_command cmake
@@ -127,6 +135,7 @@ env -u CFLAGS -u CXXFLAGS -u ASMFLAGS cmake -S "${repo_root}" -B "${build_dir}" 
   -DCHOUPI_CPLC_PERSONALIZER_EQUIPMENT_ID="${personalizer_id}" \
   -DCHOUPI_CPLC_PREPERSONALIZATION_EQUIPMENT_ID="${prepersonalizer_id}" \
   "${diagnostic_cmake_args[@]}" \
+  -DCHOUPI_BUILD_RISCV_VM="${riscv_full}" \
   -DCHOUPI_ENABLE_OBJECT_DELETION="${enable_object_deletion}" \
   -DCHOUPI_SERIAL_WAIT_MS="${serial_wait_ms}" \
   -DLOCAL_ARM_NEWLIB_INCLUDE="${arm_newlib_include}" \
@@ -142,7 +151,7 @@ generation_manifest="${repo_root}/build/choupi-pc/generation.sha256"
 mkdir -p "${build_dir}/choupi-generated"
 cp "${generated_header}" "${build_dir}/choupi-generated/jni.hpp"
 targets=(pico2_jcvm_smoke choupi_vm_core)
-if [[ "${arch}" == arm ]]; then
+if [[ "${build_full}" == true ]]; then
   targets+=(pico2_choupi)
 fi
 cmake --build "${build_dir}" --target "${targets[@]}" --parallel "${build_jobs}"
@@ -150,13 +159,13 @@ image="${build_dir}/pico2_jcvm_smoke.uf2"
 [[ -s "${image}" ]] || die "build did not produce ${image}"
 picotool info -a "${image}"
 printf 'BUILD:PASS arch=%s image=%s\n' "${arch}" "${image#${repo_root}/}"
-if [[ "${arch}" == arm ]]; then
-  choupi_image="${build_dir}/pico2_choupi.uf2"
-  [[ -s "${choupi_image}" ]] || die "build did not produce ${choupi_image}"
-  picotool info -a "${choupi_image}"
+if [[ "${build_full}" == true ]]; then
+  image="${build_dir}/pico2_choupi.uf2"
+  [[ -s "${image}" ]] || die "build did not produce ${image}"
+  picotool info -a "${image}"
   python3 "${repo_root}/tools/check-firmware-flash-boundary" \
     "${build_dir}/pico2_choupi.elf.map"
-  printf 'BUILD:PASS target=choupi image=%s\n' "${choupi_image#${repo_root}/}"
+  printf 'BUILD:PASS target=choupi image=%s\n' "${image#${repo_root}/}"
 fi
 (cd "${build_pc_dir}" && sha256sum --check generation.sha256) || \
   die "shared ROM-mask generation changed during the locked firmware build"
@@ -168,16 +177,13 @@ printf 'BUILD:GENERATION profile=%s support_selection_sha256=%s rommask_sha256=%
   "${support_profile}" "${support_selection_sha256}" "${rommask_sha256}" \
   "${jni_header_sha256}"
 mode=normal
-if [[ "${arch}" != arm ]]; then
+if [[ "${build_full}" == false ]]; then
   mode=shared-code-build-only
 elif [[ "${enable_object_deletion}" == OFF ||
         "${CHOUPI_ENABLE_TELEMETRY}" == ON ||
         "${CHOUPI_ENABLE_PROFILING}" == ON ||
         "${CHOUPI_ENABLE_TEST_HOOKS}" == ON ]]; then
   mode=diagnostic
-fi
-if [[ "${arch}" == arm ]]; then
-  image="${choupi_image}"
 fi
 provenance_file="${build_dir}/build-provenance.txt"
 {
@@ -189,7 +195,7 @@ provenance_file="${build_dir}/build-provenance.txt"
     "${CHOUPI_ENABLE_TELEMETRY}" "${CHOUPI_ENABLE_PROFILING}" "${CHOUPI_ENABLE_TEST_HOOKS}" \
     "${enable_object_deletion}" "${mode}" "${image##*/}"
   sha256sum "${image}" "${repo_root}/config/javacard-support.json"
-  if [[ "${arch}" == arm ]]; then
+  if [[ "${build_full}" == true ]]; then
     sha256sum "${build_dir}/pico2_choupi.elf"
   fi
 } > "${provenance_file}"

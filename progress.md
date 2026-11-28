@@ -35100,3 +35100,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: RISC-V smoke UF2 SHA-256 `ab4f3fa654d65fa8fa1989a06740473d4dcc3b91c4d94ae9549b2cf08a4a39d9`. ARM full UF2 SHA-256 `b16da630f4cd6aee7ce9459af28216b19916b8012f0eb34a52a3528a29158b6b`. No device access, flash or runtime measurement occurred.
 - Decision: HAZARD3-SHORT-CHECK-20261128 tracks the INV-01 scope decision and required host USB access for a bounded full-VM hardware check.
 - Artifacts/logs: `build/riscv-adhoc-max-crypto-before.log`, `build/riscv-adhoc-max-crypto.log`, `build/arm-max-crypto-hazard3-regression.log`.
+
+## 2026-11-28 Build the full Hazard3 CHOUPI firmware 3 min
+
+- Step-Id: `20261128-2047-hazard3-full-build`
+- Task: User-authorized session exception for a full Hazard3 VM build and short token check.
+- When: '2026-11-28 20:47 CET' - '2026-11-28 20:50 CET'
+- Model: `gpt-6`
+- Change: Added `tools/build riscv --full` for ad-hoc builds. Matched the full target to the VM's C++17 setting to fix the GCC 16 volatile boot counter compile error. Made the boot banner report the CPU and enabled the existing UF2 and ELF checks for either architecture.
+- Validation: The full Hazard3 `max_crypto` build and normal ARM `max_crypto` regression passed without warnings. Picotool and readelf confirmed the RISC-V UF2 family and RV32 ELF. Both images passed the flash boundary and no-debug-traces checks. The RISC-V smoke-only command, offline flash target selection and flash boundary tests passed.
+- Result: The Hazard3 firmware ends at `0x10084688`, leaving 506,232 bytes before card storage. Its pre-commit UF2 SHA-256 was `dbeb6da215a99a05310e1fd1aca8985fbcb1ef0e2282dc94d0af341fb026e631`. No token was accessed, and no runtime or flash traffic was measured.
+- Decision: Keep the full RISC-V build opt-in. HAZARD3-SHORT-CHECK-20261128 now tracks only the bounded physical check. This environment cannot use the required host USB execution path.
+- Artifacts/logs: `build/riscv/pico2_choupi.uf2`, `build/riscv/build-provenance.txt`, `build/riscv-full-max-crypto-first.log`, `build/riscv-full-max-crypto.log`, `build/arm-max-crypto-full-riscv-regression.log`.

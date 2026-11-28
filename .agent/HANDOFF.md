@@ -5,8 +5,8 @@ Updated 2026-11-28. See [TODO.md](../TODO.md) for active work and
 
 ## Hazard3 ad-hoc build
 
-- The Hazard3 smoke UF2 and shared VM objects build with `max_crypto`.
-  HAZARD3-SHORT-CHECK-20261128 tracks full VM scope and USB access. No board was used.
+- The full Hazard3 `max_crypto` UF2 passes offline checks. The user granted a
+  session exception. HAZARD3-SHORT-CHECK-20261128 tracks the pending USB check.
 
 ## Development diagnostics audit
 

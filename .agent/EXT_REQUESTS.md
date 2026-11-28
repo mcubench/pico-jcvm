@@ -1,25 +1,27 @@
 # External validation requests
 
-## HAZARD3-SHORT-CHECK-20261128 — confirm scope for a one-token RISC-V check
+## HAZARD3-SHORT-CHECK-20261128 — run a short check on one idle token
 
-Created 2026-11-28 20:45 CET. [SPEC.md](../SPEC.md) INV-01 limits the
-product to ARM Cortex-M33, and [AGENTS.md](../AGENTS.md) permits the RISC-V
-wrapper for ad-hoc builds only. Confirm whether to authorize a one-off
-Hazard3 build of the full CHOUPI VM and a short physical check while
-keeping ARM as the sole supported product target.
+Created 2026-11-28 20:45 CET. The user authorized full Hazard3 builds and
+physical checks for this session. The full normal `max_crypto` image and
+the ARM flash gate passed offline. Physical execution requires the host
+USB execution path described in [AGENTS.md](../AGENTS.md).
 
-The existing `./tools/env ./tools/build riscv --profile max_crypto` builds
-the smoke image and shared VM objects. `./tools/cycle riscv` flashes the
-smoke image. The full firmware target `pico2_choupi` is ARM-only in
-[CMakeLists.txt](../CMakeLists.txt). The offline build log is
-`build/riscv-adhoc-max-crypto.log`.
-
-If authorized, resume in a session with the required host USB execution
-path. Build the full image, run the warning-free ARM flash gate, identify
-an idle token by chip ID, and use a storage-preserving flash. Capture up
-to 8 seconds of serial output and check CCID with ISD SELECT and CPLC
-readback. Record the chip ID, reader name, UF2 SHA-256, APDU status words
-and serial output. The current session cannot execute the USB steps.
+- Build with `./tools/env ./tools/build riscv --profile max_crypto --full`.
+  Run `./tools/test-no-debug-traces --arch riscv`. The full image is
+  [pico2_choupi.uf2](../build/riscv/pico2_choupi.uf2) and the verified hash
+  and CPLC source ID are in [build provenance](../build/riscv/build-provenance.txt).
+- Confirm the current ARM build is warning-free. Check for active campaigns
+  and identify one idle token by chip ID. Through host access, flash with
+  `PICO2_HOST_USB_ACCESS=1 ./tools/flash --chipid CHIPID build/riscv/pico2_choupi.uf2`.
+  This UF2 writes only the firmware region.
+- Through host access, run `PICO2_HOST_USB_ACCESS=1 ./tools/monitor --serial CHIPID --seconds 8`.
+  Require `TEST:PASS choupi_runtime` and `TEST:SUMMARY pass=1 fail=0`, with
+  no `TEST:FAIL` or `FAULT`. With the exact reader, use the pinned GPPro
+  JAR (`./tools/fixture-path api.gp`) for a bounded ISD SELECT
+  (`00A4040008A00000015100000000`) and CPLC GET DATA (`80CA9F7F00`).
+  Require `9000` and match CPLC to the provenance. Return serial output,
+  APDU responses, chip ID, reader and UF2 SHA-256. Skip long campaigns.
 
 
 ## DIAGNOSTICS-ARM-20261128 — physical validation of compile-time diagnostics

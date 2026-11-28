@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check the normal ARM firmware, optionally including its empty-card package."""
+"""Check normal CHOUPI firmware, optionally including its empty-card package."""
 
 import argparse
 import hashlib
@@ -10,7 +10,6 @@ import subprocess
 
 
 ROOT = Path(__file__).resolve().parents[1]
-BUILD = ROOT / "build/arm"
 FIRMWARE_START = 0x10000000
 STORAGE_START = 0x10100000
 STORAGE_END = 0x10200000
@@ -73,32 +72,33 @@ def read_flash(path):
     return bytes(firmware), bytes(storage)
 
 
-def check(archive):
-    provenance = (BUILD / "build-provenance.txt").read_text().splitlines()
+def check(archive, arch):
+    build = ROOT / "build" / arch
+    provenance = (build / "build-provenance.txt").read_text().splitlines()
     for entry in (
-        "architecture=arm", "mode=normal", "telemetry=OFF", "profiling=OFF",
+        f"architecture={arch}", "mode=normal", "telemetry=OFF", "profiling=OFF",
         "test_hooks=OFF", "object_deletion=ON", "serial_wait_ms=0",
         "image=pico2_choupi.uf2",
     ):
-        require(entry in provenance, f"expected {entry} in ARM provenance")
-    uf2 = BUILD / "pico2_choupi.uf2"
+        require(entry in provenance, f"expected {entry} in {arch} provenance")
+    uf2 = build / "pico2_choupi.uf2"
     digest = hashlib.sha256(uf2.read_bytes()).hexdigest()
     require(any(line.split() == [digest, str(uf2)] for line in provenance),
-            "ARM UF2 hash does not match provenance")
+            f"{arch} UF2 hash does not match provenance")
     firmware, storage = read_flash(uf2)
     require(not storage, "build UF2 unexpectedly contains card storage")
-    binary = (BUILD / "pico2_choupi.bin").read_bytes()
+    binary = (build / "pico2_choupi.bin").read_bytes()
     require(firmware[:len(binary)] == binary and not any(firmware[len(binary):]),
             "UF2 flash payload differs from the build binary")
-    elf = BUILD / "pico2_choupi.elf"
+    elf = build / "pico2_choupi.elf"
     elf_digest = hashlib.sha256(elf.read_bytes()).hexdigest()
     require(any(line.split() == [elf_digest, str(elf)] for line in provenance),
-            "ARM ELF hash does not match provenance")
+            f"{arch} ELF hash does not match provenance")
     symbols = subprocess.check_output(["readelf", "-sW", str(elf)])
     require(b"choupi_recoverable_allocation_enter" in symbols,
-            "ARM ELF lacks the reclaim allocation symbol needed for the hook check")
+            f"{arch} ELF lacks the reclaim allocation symbol needed for the hook check")
     require(b"inject_recoverable_failure" not in symbols,
-            "normal ARM ELF contains the reclaim allocation fault-injection hook")
+            f"normal {arch} ELF contains the reclaim allocation fault-injection hook")
     matches = sorted(set(DEVELOPMENT_MARKERS.findall(firmware)))
     require(not matches, "normal UF2 contains " + ", ".join(x.decode() for x in matches))
     for event in (b"OBJECT_DELETION:HEAP_GC", b"OBJECT_DELETION:PRE_CLEANUP"):
@@ -108,15 +108,16 @@ def check(archive):
         require(packaged_firmware == firmware, "package firmware differs from normal build")
         require(storage == b"\xff" * (STORAGE_END - STORAGE_START),
                 "package lacks a complete empty-card storage image")
-    print(f"NO_DEBUG_TRACES:PASS architecture=arm sha256={digest}")
+    print(f"NO_DEBUG_TRACES:PASS architecture={arch} sha256={digest}")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--arch", choices=("arm", "riscv"), default="arm")
     parser.add_argument("empty_card_uf2", type=Path, nargs="?")
     args = parser.parse_args()
     try:
-        check(args.empty_card_uf2)
+        check(args.empty_card_uf2, args.arch)
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
         parser.exit(1, f"TEST:FAIL {error}\n")
 

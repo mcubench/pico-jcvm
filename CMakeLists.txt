@@ -17,6 +17,7 @@ set(PICO_CXX_ENABLE_EXCEPTIONS 1 CACHE BOOL "Enable C++ exceptions for CHOUPI")
 include(choupi/diagnostics.cmake)
 option(CHOUPI_ENABLE_OBJECT_DELETION
   "Enable JCSystem object-deletion requests on the Pico (normal build; SPEC INV-24)" ON)
+option(CHOUPI_BUILD_RISCV_VM "Build the full VM for ad-hoc Hazard3 checks" OFF)
 set(CHOUPI_SERIAL_WAIT_MS "0" CACHE STRING
   "Bounded CDC DTR startup wait with development test hooks (milliseconds)")
 set(CHOUPI_CPLC_PERSONALIZER_EQUIPMENT_ID "0x00000000" CACHE STRING
@@ -204,7 +205,8 @@ if(CHOUPI_VM_SOURCES)
   set_target_properties(choupi_vm_core PROPERTIES CXX_STANDARD 17)
 endif()
 
-if(PICO_PLATFORM STREQUAL "rp2350-arm-s" AND CHOUPI_VM_SOURCES)
+if(CHOUPI_VM_SOURCES AND
+   (PICO_PLATFORM STREQUAL "rp2350-arm-s" OR (PICO_RISCV AND CHOUPI_BUILD_RISCV_VM)))
   if(TARGET pico_malloc AND CHOUPI_ENABLE_PROFILING)
     target_compile_definitions(pico_malloc INTERFACE
       PICO_DEBUG_MALLOC=1
@@ -252,6 +254,7 @@ if(PICO_PLATFORM STREQUAL "rp2350-arm-s" AND CHOUPI_VM_SOURCES)
     "${PICO_SDK_PATH}/lib/mbedtls/library/platform_util.c"
     "${CMAKE_CURRENT_BINARY_DIR}/choupi_rommask.S"
     $<TARGET_OBJECTS:choupi_vm_core>)
+  set_target_properties(pico2_choupi PROPERTIES CXX_STANDARD 17)
   # SCP03 provides the Pico zeroize implementation. Mbed TLS bignum's optional
   # millisecond clock hook is supplied by native_rsa_cipher.cpp when RSA is
   # selected. Keep both alternatives selected in every profile so Pico's

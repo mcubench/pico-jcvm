@@ -326,7 +326,11 @@ int main_arm(void) {
     sleep_ms(1);
   }
 #endif
+#if PICO_RISCV
+  printf("BOOT board=pico2 chip=rp2350 arch=riscv runtime=choupi\r\n");
+#else
   printf("BOOT board=pico2 chip=rp2350 arch=arm runtime=choupi\r\n");
+#endif
 #ifdef CHOUPI_ENABLE_TELEMETRY
   printf("CHOUPI:STAGE fs_init:start\r\n");
 #endif
