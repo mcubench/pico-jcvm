@@ -236,11 +236,10 @@ and whether the built ROM applied every native override.
 
 | State | Gaps |
 |---|---|
-| Fixed, with a regression test that failed first, independent review, and VPCD and hardware evidence | G1 (key class), G3 (static export stack over-read), G4 (LOAD/INSTALL/restore control flow and exception handlers), G5 (key, secret, plaintext, array, snapshot, stack and CCID rx wiping; partial), G10 (package-private method tokens), G18 (switch guard), G24 (accessors deleted); Step 4 C3/C4 (SCP03 failure handling, constant-time compares) |
+| Fixed, with a regression test that failed first, independent review, and VPCD and hardware evidence | G1 (key class), G3 (static export stack over-read), G4 (LOAD/INSTALL/restore control flow and exception handlers), G5 (key, secret, plaintext, array, snapshot, stack and CCID rx/tx/response-chain wiping), G10 (package-private method tokens), G18 (switch guard), G24 (accessors deleted); Step 4 C3/C4 (SCP03 failure handling, constant-time compares) |
 | Closed without change | G2 (not reachable: ROM statics cannot be referenced), G9 (catch-all fails closed) |
 | Confirmed, low impact, deferred | G8 (`invokespecial` receiver; field access still guarded) |
 | Needs a user decision | GP-03 persistent SCP03 attempt limit (flash counter, policy); G12 per-owner allocation quota (policy values, RES-* +POL); C7 fail-closed when `GPKEYS` is lost after PUT KEY (needs a persistent marker design) |
-| Open, needs a design | G5 remainder: CCID tx and response-chain buffers (kept for retries and GET RESPONSE) |
 | Residual risk (flash dump out of scope) | Superseded key records in the flash journal and the old COW slot |
 | Mitigated by consumer-side checks (analysis) | G6, G7, G20 |
 | Residual risk under the platform-scope decision | C6, C7 (`docs/security/architecture-security.md`) |

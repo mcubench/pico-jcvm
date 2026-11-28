@@ -35625,3 +35625,20 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Every inventory item is fixed, closed, mitigated, deferred with a reason, residual under the platform-scope decision, or waiting on a user decision. The one open engineering item is the CCID tx/response-chain wipe design.
 - Decision: Waiting on user decisions (GP-03, G12, C7, `jsr`/`ret` policy, erase-on-replace).
 - Artifacts/logs: none.
+
+## 2026-11-29 C5 closed: wipe CCID tx payload and response-chain data 40 min
+
+- Step-Id: `20261129-1745-c5-ccid-tx-wipe`
+- Task: `SEC-VAL` Step 4 candidate C5 (CCID-13, CRY-12).
+- When: '2026-11-29 17:05 CET' - '2026-11-29 17:45 CET' (approximate; not measured; includes physical runs)
+- Model: `claude-opus-5-5`
+- Change:
+  - `src/ccid_device.cpp` clears the `tx_buffer` payload when the final response's IN transfer completes (the branch that re-arms Bulk-OUT; no retry follows a successful completion).
+  - `ShortApduResponseChain` (`src/short_apdu.hpp`) clears its whole buffer at `queue()`, which is also the discard path, and after the last chunk is taken.
+- Validation:
+  - Unit tests: `tools/test-short-apdu`, `tools/test-ccid-rx-framing`, `tools/test-ccid-progress-flow` 43/43, `tools/test-ccid-apdu-route` 18/18.
+  - `./tools/build arm --profile max_crypto` passed with no C/C++ warnings. UF2 SHA-256 `0f29c6308595d6f688c6ca9224b46d38701220b3c9a0934ba824e5690e1f03e7`. No live campaigns.
+  - `cycle choupi` on F42DD9D07D6D2B07: CYCLE:PASS. Physical: `tools/test-get-status-multipage-physical` and `tools/test-get-status-le-physical` pass (response chaining and continuation), `tools/test-scp03-failure-physical` 5/5, `tools/test-key-confusion-physical` PASS, `tools/test-symm-crypto-pcsc` 208/208, `tools/test-asymm-crypto-pcsc` PASS with cleanup.
+- Result: No CCID buffer keeps APDU or response bytes after delivery. With the earlier array, snapshot and stack steps, every C5 area is addressed.
+- Decision: C5 closed. Remaining work is the user decisions listed in check-inventory section 6.
+- Artifacts/logs: `artifacts/logs/ccidtx-*.log`, `artifacts/logs/physical-get-status-*-20261128T2305*.log` (ignored by git).

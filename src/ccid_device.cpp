@@ -1542,6 +1542,9 @@ bool driver_xfer(uint8_t rhport, uint8_t endpoint, xfer_result_t result,
 #ifdef CHOUPI_ENABLE_TELEMETRY
       debug_stage = 7;
 #endif
+      // The final response is delivered and no retry follows; clear its
+      // payload (CCID-13, Step 4 C5).
+      std::memset(tx_buffer + 10, 0, sizeof(tx_buffer) - 10);
       queue_out(rhport);
     }
     return true;
