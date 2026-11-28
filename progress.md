@@ -35574,3 +35574,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The invokestatic/invokevirtual/invokespecial CP-index runtime checks have end-to-end coverage again.
 - Decision: Similar aligned variants for `ret` and branch targets are still to do (a taken invalid branch inside a decodable body is already a LOAD rejection by design).
 - Artifacts/logs: `artifacts/logs/g4v*.log` (ignored by git).
+
+## 2026-11-29 CRY-12: flash retention of superseded key records analysed 10 min
+
+- Step-Id: `20261129-1600-cry12-flash-retention`
+- Task: `SEC-VAL` CRY-12 / G5 remainder.
+- When: '2026-11-29 15:50 CET' - '2026-11-29 16:00 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change: Updated the G5 row in `docs/security/check-inventory.md`.
+- Validation: Source read of `src/pico_filesystem.cpp:232-273`. A full snapshot erases only its own sectors and the first journal sector, and an append erases each further sector just before use. So superseded journal entries and the previous COW slot keep old key and PIN record values until that space is reused.
+- Result: Superseded secrets are recoverable only through a raw flash dump (BOOTSEL or SWD), which is out of the current scope (user decision 2026-11-28). Residual risk; no code change.
+- Decision: An erase-on-key-replacement design would need a flash-wear and SPEC INV-14 analysis; it is listed for the user, together with platform lockdown.
+- Artifacts/logs: none.
