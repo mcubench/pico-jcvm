@@ -1062,7 +1062,16 @@ struct CandidateBatch {
   // More candidates than `capacity` were seen; another scan is needed.
   bool overflow = false;
   uint16_t skipped_unresolvable = 0;
+#ifdef CHOUPI_ENABLE_TELEMETRY
   PersistentInventory::Tag first_unresolvable{};
+#endif
+
+  void skipUnresolvable([[maybe_unused]] const PersistentInventory::Tag &tag) {
+#ifdef CHOUPI_ENABLE_TELEMETRY
+    if (skipped_unresolvable == 0) first_unresolvable = tag;
+#endif
+    ++skipped_unresolvable;
+  }
 };
 
 void logReadFailure(const char *stage,
@@ -1093,15 +1102,22 @@ bool reportSkippedCandidates(const char *namespace_name,
   if (integrity_logged == nullptr || !*integrity_logged) {
     if (integrity_logged != nullptr) *integrity_logged = true;
     std::printf("OBJECT_DELETION:INTEGRITY stage=candidate_scan "
-                "namespace=%s skipped=%u index_repair=%s tag=",
+                "namespace=%s skipped=%u index_repair=%s"
+#ifdef CHOUPI_ENABLE_TELEMETRY
+                " tag=",
+#else
+                "\r\n",
+#endif
                 namespace_name,
                 static_cast<unsigned>(batch.skipped_unresolvable), repair);
+#ifdef CHOUPI_ENABLE_TELEMETRY
     const uint8_t tag_length = std::min<uint8_t>(
         batch.first_unresolvable.len, PersistentInventory::kTagCapacity);
     for (uint8_t index = 0; index < tag_length; ++index) {
       std::printf("%02X", batch.first_unresolvable.value[index]);
     }
     std::printf("\r\n");
+#endif
     std::fflush(stdout);
   }
   return repaired;
@@ -1116,13 +1132,11 @@ bool collectCandidateBatch(const PersistentInventory::Tag &tag,
   auto &batch = *static_cast<CandidateBatch *>(opaque);
   if (tag.len == 0 || tag.len > PersistentInventory::kTagCapacity ||
       (tag.value[0] != 0x02 && tag.value[0] != 0x03)) {
-    if (batch.skipped_unresolvable == 0) batch.first_unresolvable = tag;
-    ++batch.skipped_unresolvable;
+    batch.skipUnresolvable(tag);
     return true;
   }
   if (fs_exists(tag.value, tag.len) == 0) {
-    if (batch.skipped_unresolvable == 0) batch.first_unresolvable = tag;
-    ++batch.skipped_unresolvable;
+    batch.skipUnresolvable(tag);
     return true;
   }
   // Keep visiting when the batch is full: the scan stays a complete
@@ -1297,9 +1311,7 @@ PersistentInventory::VisitResult reclaimUnreachableAppletTags(
       if (candidate.len < 2 || candidate.value[0] != 0x03 ||
           candidate.value[1] != applet_owner ||
           fs_exists(candidate.value, candidate.len) == 0) {
-        if (batch.skipped_unresolvable == 0)
-          batch.first_unresolvable = candidate;
-        ++batch.skipped_unresolvable;
+        batch.skipUnresolvable(candidate);
         continue;
       }
       fs::Tag tag{};
@@ -1407,9 +1419,7 @@ PersistentInventory::VisitResult reclaimUnreachablePackageStaticTags(
       if (candidate.len <= 4 || candidate.value[0] != 0x02 ||
           candidate.value[1] != package_id ||
           fs_exists(candidate.value, candidate.len) == 0) {
-        if (batch.skipped_unresolvable == 0)
-          batch.first_unresolvable = candidate;
-        ++batch.skipped_unresolvable;
+        batch.skipUnresolvable(candidate);
         continue;
       }
       fs::Tag tag{};

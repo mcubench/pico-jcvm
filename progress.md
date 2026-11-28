@@ -35064,3 +35064,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The `all` snapshot identifies CPLC `01A151DF84869C9C` and a 1.8.6 client banner with the 1.8.5/jc305 applet. At review it had 383 cases and 5,637 APDU replies (5,627 `9000`, six `F101`, four `F105`, no `6F00`/`6999`); one successful reply took 276.723 s. No completion footer, final identity, post-run health or timed DELETE output was present. No physical JCMathLib result from `fe5d1bc9` was present.
 - Decision: Count the symmetric run as completed comparison evidence. Keep pinned baseline acceptance, the unresolved setup errors, reconnect and JCMathLib/DELETE open. No device access during this review.
 - Artifacts/logs: `artifacts/results/windows-01a151df-4cda-20261128/symmetric_20261128_163019.zip` SHA-256 `3f2083a5ccc5cffa527b716210d9e8f974e5a5e66b370351fe0500b0ae8f5e72`; `build/external-test/pico2-jcvm-maxcrypto-01a151df_20261128/results/all_20261128_172419/`.
+
+## 2026-11-28 Close diagnostics recheck gaps 3 min
+
+- Step-Id: `20261128-1956-diagnostics-fixes`
+- Task: Fix both diagnostics recheck findings (INV-24, INV-27).
+- When: '2026-11-28 19:54' - '2026-11-28 19:57' CET
+- Model: `gpt-6`
+- Change: The ARM wrapper clears the environment and cached compiler flags used by CMake and records the ELF SHA-256. The release gate checks the matching ELF for the reclaim fault-injection symbol and rejects the raw tag trace in the flash payload. Normal object deletion retains the integrity summary and repair outcome. Telemetry alone captures and renders the first unresolved tag.
+- Validation: Warning-free ARM max_crypto builds with test hooks, telemetry and normal. The gate rejected a copy of the real hook-enabled build with normal-mode labels and matching hashes. The normal rebuild ignored both injected CFLAGS and CXXFLAGS and passed the packaged UF2 check. The telemetry build retained the raw tag marker and the normal image retained only the summary. Persistent inventory unit suite and staged whitespace checks passed.
+- Result: Both findings closed offline. Pre-commit normal UF2 SHA-256 `937dbe3a454786b9d623cb6bb00fe9aade5b4d5ba61f5fcd570c9e35a4369142`. No flash traffic measured.
+- Decision: Preserve the physical validation request for the fixed revision. The required host-access execution path remains unavailable here.
+- Artifacts/logs: `build/diagnostics-fixes/`, `.agent/EXT_REQUESTS.md` (DIAGNOSTICS-ARM-20261128).

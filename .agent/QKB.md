@@ -70,6 +70,7 @@ Historical tokens: `8E464F4E2BBC0A19`, `D92E743D5F640C0F`,
 
 ## Build and API troubleshooting
 
+- Ambient compiler flags could compile fault injection into normal ARM firmware. **Viable solution:** use the ARM wrapper, which resets compiler flags and records the matching ELF hash. Run `tools/test-no-debug-traces` against a fresh build and package. The checker requires the build ELF for its symbol check. See `20261128-1956-diagnostics-fixes`.
 - Follow the warning-free ARM flash gate. The pinned Rust OS and jobserver warnings were observed in [the digest build log](../artifacts/logs/build-arm-digest-streaming.log). Check the current wrapper output before treating the recorded blocker as current.
 - Append new `NativeImplementation` methods to preserve existing tokens. Re-run the transaction/API suite after ROM API changes. Preserve CRLF or mixed line endings in source edits and inspect diff size.
 - If ECTester v0.3.2 installs but `GET INFO` returns `FF05`, its constructor skips buffer initialization when the install argument length is nine bytes or less. Recreate the instance with GPPro `--params 00000000000000000000`. Run the supplied v0.3.3 distribution JAR on Java 8. On this Linux host, point `sun.security.smartcardio.library` at `/usr/lib/x86_64-linux-gnu/libpcsclite.so.1`.

@@ -115,8 +115,10 @@ if [[ "${arch}" == arm ]]; then
     linker_flags="-L${arm_newlib_dir}"
   fi
 fi
-cmake -S "${repo_root}" -B "${build_dir}" -G Ninja \
-  -U CMAKE_C_FLAGS -U CMAKE_CXX_FLAGS \
+# Diagnostic definitions must come from the recorded CMake options.
+env -u CFLAGS -u CXXFLAGS -u ASMFLAGS cmake -S "${repo_root}" -B "${build_dir}" -G Ninja \
+  -U CMAKE_C_FLAGS -U CMAKE_CXX_FLAGS -U CMAKE_ASM_FLAGS \
+  -U CMAKE_C_FLAGS_RELEASE -U CMAKE_CXX_FLAGS_RELEASE -U CMAKE_ASM_FLAGS_RELEASE \
   -DPICO_SDK_PATH="${PICO_SDK_PATH}" \
   -DPICO_BOARD=pico2 \
   -DPICO_PLATFORM="${platform}" \
@@ -187,5 +189,8 @@ provenance_file="${build_dir}/build-provenance.txt"
     "${CHOUPI_ENABLE_TELEMETRY}" "${CHOUPI_ENABLE_PROFILING}" "${CHOUPI_ENABLE_TEST_HOOKS}" \
     "${enable_object_deletion}" "${mode}" "${image##*/}"
   sha256sum "${image}" "${repo_root}/config/javacard-support.json"
+  if [[ "${arch}" == arm ]]; then
+    sha256sum "${build_dir}/pico2_choupi.elf"
+  fi
 } > "${provenance_file}"
 printf 'BUILD:PROVENANCE path=%s mode=%s\n' "${provenance_file#${repo_root}/}" "${mode}"

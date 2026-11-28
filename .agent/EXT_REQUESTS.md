@@ -8,7 +8,7 @@ The [migration plan](../docs/diagnostics-migration-plan.md) lists the instrument
 and normal evidence contracts.
 
 - Build normal `max_crypto` with `./tools/build arm --profile max_crypto` from the
-  migration commit and run `./tools/test-no-debug-traces`. The full image is
+  revision containing the diagnostics recheck fixes and run `./tools/test-no-debug-traces`. The full image is
   `build/arm/pico2_choupi.uf2`. Select a board by freshly observed chip ID and
   run the full `./tools/cycle choupi --profile max_crypto --serial ID` through
   host access. Save its finite serial log and exact UF2 SHA-256.

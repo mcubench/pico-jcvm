@@ -6,6 +6,7 @@ import hashlib
 from pathlib import Path
 import re
 import struct
+import subprocess
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -24,6 +25,7 @@ DEVELOPMENT_MARKERS = re.compile(
     rb"PERSIST_(?:EXCEPTION|WRITE_FAIL|TAG_LIMIT|INVALID)|PERSISTENT_TAG|"
     rb"RESTORE_(?:FIELD_TAG|READ_FAIL|STORAGE)|FS_(?:WRITE_FAIL|WRITE_REJECT|ERASE_FAIL))"
     rb"|VM2:|OBJECT_DELETION:(?:CANDIDATE|HEAP_INVENTORY|TIMING|POST_APDU)"
+    rb"|OBJECT_DELETION:INTEGRITY[^\x00\r\n]* tag="
 )
 
 
@@ -88,6 +90,15 @@ def check(archive):
     binary = (BUILD / "pico2_choupi.bin").read_bytes()
     require(firmware[:len(binary)] == binary and not any(firmware[len(binary):]),
             "UF2 flash payload differs from the build binary")
+    elf = BUILD / "pico2_choupi.elf"
+    elf_digest = hashlib.sha256(elf.read_bytes()).hexdigest()
+    require(any(line.split() == [elf_digest, str(elf)] for line in provenance),
+            "ARM ELF hash does not match provenance")
+    symbols = subprocess.check_output(["readelf", "-sW", str(elf)])
+    require(b"choupi_recoverable_allocation_enter" in symbols,
+            "ARM ELF lacks the reclaim allocation symbol needed for the hook check")
+    require(b"inject_recoverable_failure" not in symbols,
+            "normal ARM ELF contains the reclaim allocation fault-injection hook")
     matches = sorted(set(DEVELOPMENT_MARKERS.findall(firmware)))
     require(not matches, "normal UF2 contains " + ", ".join(x.decode() for x in matches))
     for event in (b"OBJECT_DELETION:HEAP_GC", b"OBJECT_DELETION:PRE_CLEANUP"):
@@ -106,7 +117,7 @@ def main():
     args = parser.parse_args()
     try:
         check(args.empty_card_uf2)
-    except (OSError, ValueError) as error:
+    except (OSError, ValueError, subprocess.CalledProcessError) as error:
         parser.exit(1, f"TEST:FAIL {error}\n")
 
 

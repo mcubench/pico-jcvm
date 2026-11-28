@@ -5,11 +5,11 @@ Updated 2026-11-28. See [TODO.md](../TODO.md) for active work and
 
 ## Development diagnostics audit
 
-- [Diagnostics recheck](../docs/diagnostics-recheck-20261128.md) confirmed
-  two INV-24 gaps. Ambient CXXFLAGS can enable fault injection in a build
-  labeled normal, and the default ARM UF2 contains a raw storage-tag dump.
-  The default ARM artifacts were rebuilt after the reproduction.
-  Physical checks remain open under DIAGNOSTICS-ARM-20261128.
+- Both [diagnostics recheck findings](../docs/diagnostics-recheck-20261128.md)
+  are fixed and verified offline. The ARM wrapper clears ambient compiler
+  flags, the release check detects linked reclaim fault injection, and only
+  telemetry builds capture and print the raw storage tag. Physical checks
+  remain open under DIAGNOSTICS-ARM-20261128.
 
 ## Current EE11 work
 
