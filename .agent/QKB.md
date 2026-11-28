@@ -41,8 +41,8 @@ Historical tokens: `8E464F4E2BBC0A19`, `D92E743D5F640C0F`,
   uses class-file major version 61, so use Java 17+ for GPPro. The serial
   capture script fails to parse `$OutFile:` in an interpolated string. The
   filename interpolation requires `${OutFile}:`. Windows ZIPs can store
-  paths with backslashes, which the current checker does not unpack into
-  directories on Linux. Pass the extracted results directory to the checker.
+  paths with backslashes. The checker now accepts those paths on Linux
+  (`20261128-1414-windows-runner-fixes`).
   Identify firmware from CPLC before attributing results to a card-name label.
 - Verify fixtures before acceptance. Use the pinned CAP and explicit current client JAR from AGENTS.md. Trust the JAR SHA-256 over the CSV version. Record image hash, reader, chip ID and serial telemetry per token. Normal empty-card images are required for acceptance. A development cycle preserves storage.
 - Give each campaign a dedicated working directory and card name. Stale resume lists can silently skip methods. For an intentional resume, reuse the same card name and archived resume list, omit `-fresh`, and answer the actual resume prompt. Route reader selection by prompt.

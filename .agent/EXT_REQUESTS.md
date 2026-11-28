@@ -24,43 +24,47 @@ and normal evidence contracts.
   bounded persistence scenario, and one VM sampler or long-operation trace.
   Share the profile provenance and log with the normal-run evidence.
 
-## WIN-CAMPAIGN-3BE60283-20261127 — partial result received, replacement bundle pending
+## WIN-CAMPAIGN-01A151DF-20261128 — validate the current Windows bundle
 
-Created 2026-11-27 10:20 CET. Updated 2026-11-28 13:58 CET.
+Created 2026-11-28 14:16 CET. Replaces WIN-CAMPAIGN-3BE60283-20261127.
+The [previous return](../artifacts/results/windows-3be60283-4cda-20261128/)
+passed all 19 PQC support rows. DF7E already counted 14 errors before the
+client ran and the count stayed at 14. The new runner records GPPro setup
+APDUs so those errors can be attributed if they recur. The older
+`9b03a1e0` performance failure is tracked separately in TODO and progress.
 
-Received the Windows 11 `pqc` support run on `4CDA5BC1B136E46A` (CPLC
-`3BE60283A059019A`, pinned jc32 pair). GPPro listed the ISD-only card and
-installed the applet. All 19 PQC rows passed. Boot count stayed at 1 and
-all 8,934 client APDUs returned `9000`. DF7E already counted 14 internal
-errors before the client started, with the last at APDU 33 (`00A4 6999`).
-That count stayed at 14. The checker therefore failed the two absolute
-health checks. The earlier start failed at GPPro startup under Java 8.
-PowerShell reported a serial-capture parser error on the retry. See
-[`3be60283` return](../artifacts/results/windows-3be60283-4cda-20261128/)
-and progress `20261128-1358-windows-results`.
+- [Windows ZIP](../build/external-test/pico2-jcvm-maxcrypto-01a151df_20261128.zip),
+  SHA-256 `bbe93e1a029b9ad7e822ee7c8f2bf0c7ed9031d8b44cdb07dbfbaa78b277894b`,
+  18,597,998 bytes.
+- [Empty-card UF2](../artifacts/firmware/pico2-jcvm-maxcrypto-01a151df_20261128-empty-card.uf2),
+  SHA-256 `2f61bfb3fee7c8ba7e8b980d3303d6271cd3cdabd3825f13faf765ed2c3eb3df`.
+  CPLC `01A151DF84869C9C`. Normal ARM `max_crypto`; the exact package passed
+  the trace check and fixture verification. Flashing clears applet storage.
 
-The overnight variable-data run belongs to CPLC `9B03A1E0D653B0D1`
-and is [archived under that image](../artifacts/results/windows-9b03a1e0-vardata-20261127/).
-All 33 PQC cases returned `6F00`. Windows `pqcperf` remains outstanding.
+Use Java 17+ on `PATH` and attach only the Pico 2 under test. Extract the ZIP
+and run this from its root:
 
-Follow-up waits for a verified replacement Windows ZIP. The old
-`3be60283` UF2 contains development strings (INV-24). Packaging work and
-the setup-error investigation are tracked in [TODO.md](../TODO.md).
+```powershell
+powershell -ExecutionPolicy Bypass -File run-all.ps1
+```
 
-Once the replacement is available, use Java 17+ for GPPro and run
-`powershell -ExecutionPolicy Bypass -File run-all.ps1` from the extracted ZIP.
-Use `-Modes` to resume. The remaining evidence is:
+At each flash prompt, reconnect the Pico 2 while holding BOOTSEL. To run a
+subset on the same image, pass the mode list within PowerShell, for example
+`powershell -ExecutionPolicy Bypass -Command "& .\run-all.ps1 -Modes pqc,pqcperf"`.
 
-- `pqc` on the trace-free image, with setup APDU logs or health snapshots
-  around GPPro listing and installation, followed by `pqcperf` with 33 clean
-  measurements and the JCMathLib shift check.
-- Three successful cold unplug/replug timings (HOST-02).
+- `pqc` should report 19/19 support rows and no internal-error SWs.
+  `pqcperf` should record 33 clean measurements. `jcmathlib` should pass
+  the shift replay.
+- `reconnect` should capture three successful cold unplug/replug timings
+  (HOST-02).
 - Complete `symmetric` and `all` with the pinned jc305 baseline, boot count 1
-  and no internal-error SWs (LONGOP-01, JC-RESET-01, AC-01). After `all`, GPPro
-  DELETE must finish in under 10 seconds and leave only the ISD (GP-01).
+  and no internal-error SWs (LONGOP-01, JC-RESET-01, AC-01). GPPro DELETE after
+  `all` must finish in under 10 seconds and leave only the ISD (GP-01).
 
-Return `results\campaign_<timestamp>.zip` with each run's identity, client
-logs and CSVs, GPPro outputs and DF7E snapshots. Keep snapshots on the same boot.
+Return `results\campaign_<timestamp>.zip`. It collects each mode's identity,
+client logs and CSVs, GPPro APDU traces, DF7E snapshots and any serial output.
+Return partial or failed runs too. Check the return with
+`tools/check-windows-results.py` and confirm that all requested modes are present.
 
 ## WIN-RSACRT2048-B4ADBE13-20261127 — answer from memory only
 

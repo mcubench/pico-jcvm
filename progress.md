@@ -34941,3 +34941,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Runner and checker changes only. No device was accessed and no Java Card fixture bytes changed.
 - Decision: Build a normal ARM max_crypto image from the committed tree and package it for physical Windows validation.
 - Artifacts/logs: `build/windows-package-validation/`.
+
+## 2026-11-28 Package the current normal ARM image for Windows validation 2 min
+
+- Step-Id: `20261128-1416-windows-current-package`
+- Task: `WIN-CAMPAIGN-01A151DF-20261128` (INV-24/25/26/27).
+- When: '2026-11-28 14:15 CET' - '2026-11-28 14:17 CET'
+- Model: `gpt-6`
+- Change: Built and packaged the full current JCVM from `01a151df84869c9ce85c42ecc6524a4b4c8b36ab`. The Windows ZIP contains the normal empty-card UF2, both unchanged pinned JCAlgTest pairs, JCMathLib CAP, GPPro and corrected runners. Replaced the obsolete external campaign request with the exact new artifact identities and run instructions.
+- Validation: `./tools/build arm --profile max_crypto` passed with no build warnings and normal provenance. `./tools/fixture-path --verify` passed (89 files). `./tools/package-maxcrypto-windows-test` and `./tools/test-no-debug-traces` on the exact packaged UF2 passed. Independently verified ZIP integrity, all 24 payload checksums and the runner's UF2 filename and SHA-256. PowerShell parsed all five staged scripts. The board and Windows execution were unavailable in this environment and remain external validation.
+- Result: CPLC `01A151DF84869C9C`, linked firmware end `0x10082c40`, 512,960 bytes free in the firmware window. Normal ARM image SHA-256 `a99463f692ed191b1afb6c7f019c73f5c4c0e1863144d3dcd0cb8c198d1fef31`. The build provenance records pre-existing untracked material and an empty tracked diff.
+- Decision: Use this bundle for the next Windows campaign. Review setup APDUs and DF7E together if the pre-client error count rises. Keep profiling and physical diagnostic validation tracked separately.
+- Artifacts/logs: `build/external-test/pico2-jcvm-maxcrypto-01a151df_20261128.zip` SHA-256 `bbe93e1a029b9ad7e822ee7c8f2bf0c7ed9031d8b44cdb07dbfbaa78b277894b`; `artifacts/firmware/pico2-jcvm-maxcrypto-01a151df_20261128-empty-card.uf2` SHA-256 `2f61bfb3fee7c8ba7e8b980d3303d6271cd3cdabd3825f13faf765ed2c3eb3df`; `build/windows-package-validation/{arm-max-crypto,package}.log`.

@@ -49,15 +49,13 @@ several items. (4) Performance work waits for measurements.
 4. **RAM-pressure reclamation on EE11 (physical check complete, INV-15/16).**
    Full symmetric KAT passed 208 checks, cleanup restored the ISD-only state,
    and the serial log had no runtime fault. See `20261127-0754-ee11-ram-pressure-kat`.
-5. **Prepare the Windows campaign follow-up** (WIN-CAMPAIGN-3BE60283,
-   INV-24/25/26/27). The returned `pqc` run passed 19/19 support rows and
-   8,934 client APDUs with no added health errors or reset. The checker failed
-   the two health snapshots on 14 pre-client errors. The exact UF2 contains
-   development strings despite its normal provenance. Verify a trace-free
-   replacement UF2, fix the PowerShell capture parser, require Java 17+
-   for bundled GPPro and handle Windows ZIP entry separators in the checker.
-   Preserve and investigate the pre-client errors with GPPro APDU logs
-   or health snapshots around setup. See `20261128-1358-windows-results`.
+5. **Validate the new Windows bundle** (WIN-CAMPAIGN-01A151DF-20261128,
+   INV-24/25/26/27). The replacement has a verified trace-free empty-card
+   UF2, Java 17 preflight, corrected serial capture and GPPro setup APDU
+   logs. The checker now reads Windows ZIPs. When results arrive, use the
+   setup logs and DF7E snapshots to investigate any recurrence of the 14
+   pre-client errors from `3be60283`. Check all six campaign modes against
+   [the request](.agent/EXT_REQUESTS.md#win-campaign-01a151df-20261128--validate-the-current-windows-bundle).
 6. **One batched physical acceptance session (INV-18/22/27)** on a single
    identified token with a normal image. Every item here already has an
    offline fix and needs only a replay of an existing fixture:
