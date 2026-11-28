@@ -34989,3 +34989,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: GPPro SHA-256 `1e22bd641ec72e81b221704d67d351b07b268805b2bebd3a9ef5b93352fea8f7`. JCAlgTest 1.8.6 SHA-256 `a90fe5bbd137f34d355ba1cb94c4c9b603614c46713b4552ab4c3a192abc14fd`. No fixture bytes or firmware source changed.
 - Decision: Build a fresh normal max_crypto bundle and verify its staged inputs and runner.
 - Artifacts/logs: `build/windows-package-validation/windows-gp8-help.txt`.
+
+## 2026-11-28 Package the pinned Java 8 Windows tools 2 min
+
+- Step-Id: `20261128-1618-pinned-windows-package`
+- Task: `WIN-CAMPAIGN-F5017B1D-20261128` (INV-24/25/26/27).
+- When: '2026-11-28 16:17 CET' - '2026-11-28 16:19 CET'
+- Model: `gpt-6`
+- Change: Built and packaged the current normal ARM max_crypto image from `f5017b1d9b6bfcd9686d043fa00088dad80e7aa0`. Recorded the package and its five Java 8-compatible campaign modes, plus the separate JCMathLib check, in the external request.
+- Validation: ARM build passed without warnings. The shipped empty-card UF2 passed the trace check. ZIP integrity and all 25 payload checksums passed. Compared both submitted JARs and the two pinned CAPs and baseline client against staged bytes. Parsed the shipped PowerShell scripts. With the shipped GPPro, the Java 8 `pqc` and `all` modes reached the mocked BOOTSEL boundary. JCMathLib stopped on Java 8 and reached the mocked boundary on Java 17.
+- Result: CPLC `F5017B1D9B6BFCD9`. The default campaign can start with Java 8 and uses the supplied GPPro and jc32 client unchanged. Windows and physical card execution remain external validation.
+- Decision: Use the pinned bundle for future runs and retain prior results under their original identities.
+- Artifacts/logs: `build/external-test/pico2-jcvm-maxcrypto-f5017b1d_20261128.zip` SHA-256 `589853644208b4d876795cd0a78eda22018af064083f2db0685d18fea0c41f7a`. Empty-card UF2 SHA-256 `7867eb10b4519686086fcbd335f82856f4f4051527d370b176da8d3ef17fc762`. Build logs `build/windows-package-validation/{arm-pinned-gp,package-pinned-gp}.log`.

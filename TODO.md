@@ -49,13 +49,13 @@ several items. (4) Performance work waits for measurements.
 4. **RAM-pressure reclamation on EE11 (physical check complete, INV-15/16).**
    Full symmetric KAT passed 208 checks, cleanup restored the ISD-only state,
    and the serial log had no runtime fault. See `20261127-0754-ee11-ram-pressure-kat`.
-5. **Validate the new Windows bundle** (WIN-CAMPAIGN-01A151DF-20261128,
+5. **Validate the new Windows bundle** (WIN-CAMPAIGN-F5017B1D-20261128,
    INV-24/25/26/27). The replacement has a verified trace-free empty-card
    UF2, a Java/GPPro compatibility check, corrected serial capture and setup APDU
    logs. The checker now reads Windows ZIPs. When results arrive, use the
    setup logs and DF7E snapshots to investigate any recurrence of the 14
    pre-client errors from `3be60283`. Check all six campaign modes against
-   [the request](.agent/EXT_REQUESTS.md#win-campaign-01a151df-20261128--validate-the-current-windows-bundle).
+   [the request](.agent/EXT_REQUESTS.md#win-campaign-f5017b1d-20261128--validate-the-pinned-windows-bundle).
 6. **One batched physical acceptance session (INV-18/22/27)** on a single
    identified token with a normal image. Every item here already has an
    offline fix and needs only a replay of an existing fixture:
