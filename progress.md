@@ -34953,3 +34953,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: CPLC `01A151DF84869C9C`, linked firmware end `0x10082c40`, 512,960 bytes free in the firmware window. Normal ARM image SHA-256 `a99463f692ed191b1afb6c7f019c73f5c4c0e1863144d3dcd0cb8c198d1fef31`. The build provenance records pre-existing untracked material and an empty tracked diff.
 - Decision: Use this bundle for the next Windows campaign. Review setup APDUs and DF7E together if the pre-client error count rises. Keep profiling and physical diagnostic validation tracked separately.
 - Artifacts/logs: `build/external-test/pico2-jcvm-maxcrypto-01a151df_20261128.zip` SHA-256 `bbe93e1a029b9ad7e822ee7c8f2bf0c7ed9031d8b44cdb07dbfbaa78b277894b`; `artifacts/firmware/pico2-jcvm-maxcrypto-01a151df_20261128-empty-card.uf2` SHA-256 `2f61bfb3fee7c8ba7e8b980d3303d6271cd3cdabd3825f13faf765ed2c3eb3df`; `build/windows-package-validation/{arm-max-crypto,package}.log`.
+
+## 2026-11-28 Document the Windows Java selection workaround 1 min
+
+- Step-Id: `20261128-1429-windows-java-path`
+- Task: `WIN-CAMPAIGN-01A151DF-20261128`.
+- When: '2026-11-28 14:29 CET' - '2026-11-28 14:30 CET'
+- Model: `gpt-6`
+- Change: Added a session-local PATH override and version check to the external request in response to the tester's Java 8 preflight output.
+- Validation: The reported `java version "1.8.0_202"` matches the Java 8 rejection exercised in `20261128-1414-windows-runner-fixes`. Verified the Microsoft Windows OpenJDK 17 ZIP link and checked the documentation diff. No Windows or USB session was available.
+- Result: The preflight stopped before flashing. The existing bundle can be used once Windows resolves Java 17 or newer.
+- Decision: Continue the same campaign from the Windows session with the updated PATH.
+- Artifacts/logs: Tester output in the conversation and `.agent/EXT_REQUESTS.md`.

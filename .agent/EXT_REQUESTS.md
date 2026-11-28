@@ -41,8 +41,21 @@ APDUs so those errors can be attributed if they recur. The older
   CPLC `01A151DF84869C9C`. Normal ARM `max_crypto`; the exact package passed
   the trace check and fixture verification. Flashing clears applet storage.
 
-Use Java 17+ on `PATH` and attach only the Pico 2 under test. Extract the ZIP
-and run this from its root:
+The first launch on 2026-11-28 resolved `java.exe` to Java 8 and stopped
+before flashing. In PowerShell, replace the example path below with the
+folder containing the Java 17+ JDK, then verify the resolved executable.
+If needed, extract the Windows ZIP for your architecture from the
+[Microsoft OpenJDK downloads](https://learn.microsoft.com/en-us/java/openjdk/download-major-urls).
+
+```powershell
+$jdk = 'C:\Tools\jdk-17'
+$env:Path = "$jdk\bin;$env:Path"
+Get-Command java.exe | Select-Object -ExpandProperty Source
+java --version
+```
+
+Once the version is 17 or newer, attach only the Pico 2 under test. Extract
+the campaign ZIP and run this from its root in the same PowerShell session:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File run-all.ps1
