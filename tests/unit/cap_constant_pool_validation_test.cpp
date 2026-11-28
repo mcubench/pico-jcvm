@@ -56,6 +56,19 @@ int main() {
             external_records, 6, 1),
         "out-of-range external import token rejected");
 
+  // G10: package-visible virtual method token (bit 7) in an external ref.
+  const uint8_t external_package_method[] = {3, 0x81, 0, 0x85};
+  check(!jcvm::cap_constant_pool_validation::valid_import_tokens(
+            external_package_method, 1, 2),
+        "external package-private virtual method token rejected");
+  const uint8_t internal_package_method[] = {3, 0x00, 0x10, 0x85};
+  check(jcvm::cap_constant_pool_validation::valid_import_tokens(
+            internal_package_method, 1, 0),
+        "internal package-private virtual method token accepted");
+  const uint8_t external_static_high_token[] = {6, 0x81, 0, 0x85};
+  check(jcvm::cap_constant_pool_validation::valid_import_tokens(
+            external_static_high_token, 1, 2),
+        "external static method token range is checked at INSTALL, not here");
   const uint8_t internal_record[] = {1, 0x7f, 0, 0};
   check(jcvm::cap_constant_pool_validation::valid_import_tokens(
             internal_record, 1, 0),

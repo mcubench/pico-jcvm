@@ -41,6 +41,13 @@ inline bool valid_import_tokens(const uint8_t *entries,
         (package_token & 0x7fu) >= import_count) {
       return false;
     }
+    // A package-visible virtual method token (bit 7) is valid only inside
+    // its own package (JCVMS 3.0.5 4.3.7.6, 6.8.2); reject it in an external
+    // reference (gap G10).
+    if (entry[0] == 3 && (package_token & 0x80u) != 0 &&
+        (entry[3] & 0x80u) != 0) {
+      return false;
+    }
   }
   return true;
 }

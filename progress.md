@@ -35361,3 +35361,22 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: On hardware, a bad C-MAC answers `6982` and ends the session, and a failed EXTERNAL AUTHENTICATE discards the challenge.
 - Decision: C3 is fixed apart from the persistent attempt limit (GP-03, a user policy decision). Other review notes, all pre-existing: PUT KEY is accepted at C-MAC-only level (GP-02 wants C-DECRYPTION for key loading); INITIALIZE UPDATE answers a wrong key version with `6A86`, where GP uses `6A88`.
 - Artifacts/logs: `artifacts/logs/c3f-*.log` (ignored by git).
+
+## 2026-11-29 Fix G10: reject external package-private virtual method tokens at LOAD 50 min
+
+- Step-Id: `20261129-0800-g10-package-method-token`
+- Task: `SEC-VAL` gap G10; review finding #3 (`docs/review_claude_20261127.md`).
+- When: '2026-11-29 07:10 CET' - '2026-11-29 08:00 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change:
+  - `valid_import_tokens` (`src/cap_constant_pool_validation.hpp`) now rejects an external CONSTANT_VirtualMethodref (tag 3) whose method token has bit 7 set, the package-visible namespace (JCVMS 3.0.5 §4.3.7.6, §6.8.2).
+  - Fixed the red check `tests/integration/cap_package_method_ref_vpcd_test.py`: it defined `VIRTUAL_METHODREF = 6`, which is StaticMethodref, so it never mutated a virtual method reference.
+  - Added three unit cases to `tests/unit/cap_constant_pool_validation_test.cpp`.
+- Validation:
+  - With the corrected test and without the rule: FAIL, LOAD accepts entry 51. With the rule: PASS, LOAD block `6A80`. A temporary diagnostic print, reverted, showed the old test never produced a tag-3 entry with a high token.
+  - Unit tests 64/64. Compatibility LOADs 104/104. `tools/test-jcsystem-transaction-applet` 141/141. `tools/test-dead-branch-vpcd`, `tools/test-static-offset-vpcd` and `tools/test-scp03-failure-vpcd` pass.
+  - `./tools/build arm --profile max_crypto` passed with no C/C++ warnings. UF2 SHA-256 `da23dc111626814969ce8543308d2aef2786873d617d75b3bb8faa1c6a4eb85b`. No live campaigns.
+  - `cycle choupi` on F42DD9D07D6D2B07: CYCLE:PASS. GPPro `--load` of the mutated probe CAP fails with `0x6A80`, and the unmutated probe loads; it was deleted afterwards and its absence confirmed. `tools/test-scp03-failure-physical` 5/5 and `tools/test-key-confusion-physical` PASS.
+- Result: An uploaded CAP can no longer reference another package's package-private virtual methods.
+- Decision: G10 is closed. Review item #3 now passes and can join the default regression list.
+- Artifacts/logs: `artifacts/logs/g10-*.log` (ignored by git).
