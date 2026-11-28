@@ -35025,3 +35025,19 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The YAML has no unprefixed document `INV-` IDs left. The remaining `INV-xx` text is `SPEC INV-xx` citations in rationales.
 - Decision: `SEC_SPEC.md` invariants are under user control, like `SPEC.md`.
 - Artifacts/logs: `SEC_SPEC.md`, `security/requirements.yaml`, `security/DASHBOARD.md`.
+
+## 2026-11-28 Record the user's applicability review 7 min
+
+- Step-Id: `20261128-1712-applicability-review`
+- Task: `SEC-VAL` Phase 0, plan Step 3.
+- When: '2026-11-28 17:05 CET' - '2026-11-28 17:12 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change: Applied the user's four answers and set `applicability_reviewed: true` on all 610 entries.
+  - GP-01 is applicable. The card ships with the test key, which must be replaceable (PUT KEY exists). Validation targets an issued card with changed keys.
+  - Not applicable: PRV-04 (the personalisation phase is out of scope), MIF-01..04 (the CDC serial port is output-only, with no read path in `src/` or `choupi/src/`), CL-01..08, APDU-19, AT-44, T1-02..08, TOOL-20, FW-21, AT-32, FW-26, FW-27, CAP-29, CAP-30, GP-05 and CCID-16 (the feature is absent).
+  - Residual risk: HW-09, HW-10, HW-11 and CCID-15 (physical possession: BOOTSEL, SWD, no secure boot), and CRY-18, CLIB-09 and AT-34 (physical side channels, SPEC INV-20).
+  - Removed the generator's draft tables. They encoded superseded decisions; new IDs now start as applicable and unreviewed.
+- Validation: `tools/security-requirements generate` (0 new entries), `check` (0 errors), `dashboard`, and `tests/unit/security_requirements_test.py` PASS. No firmware change.
+- Result: 572 applicable, 31 not applicable, 7 residual risk, 0 unreviewed. All entries are still `not-assessed`.
+- Decision: Phase 0 is complete. The security analysis starts only on user request.
+- Artifacts/logs: `security/requirements.yaml`, `security/DASHBOARD.md`.

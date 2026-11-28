@@ -123,8 +123,8 @@ several items. (4) Performance work waits for measurements.
 18. **SEC-VAL security validation.** Follow
     `docs/security/pico2-jcvm_Security_Validation_Plan.md`. Phase 0 tracking
     files are in place (`security/requirements.yaml`, `tools/security-requirements`).
-    Next: the user reviews the draft applicability (all 610 entries are
-    `applicability_reviewed: false`). Then do plan Steps 4, 5, 7 and 10.
+    Applicability was reviewed by the user on 2026-11-28: 572 applicable,
+    31 not applicable, 7 residual risk. Next: plan Steps 4, 5, 7 and 10.
     Security invariants: `SEC_SPEC.md` (`SEC_INV_xxx`). TODO task `GP-01`
     is not requirement GP-01.
 

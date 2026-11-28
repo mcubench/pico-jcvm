@@ -30,36 +30,8 @@ ROW = re.compile(r"^\|\s*([A-Z][A-Z0-9]{1,5}-\d{2,3}|SEC_INV_\d{3})\s*\|(.*)\|\s
 DOC_INV = re.compile(r"\bINV-(\d{2})\b")
 CLASS = re.compile(r"^(SPEC|MAND|REC|PROC)(\+[A-Z]+)*$")
 
-PENDING = "Draft from the validation plan Step 3 table; pending human review. "
-# Draft applicability (validation plan Step 3). Applied to new entries only;
-# a human review sets applicability_reviewed: true.
-DRAFT = {
-    "CL": ("not-applicable", "No ISO/IEC 14443 contactless interface (USB CCID only)."),
-    "T1": ("not-applicable", "No ISO/IEC 7816-3 electrical interface; CCID uses APDU-level "
-           "exchange (dwFeatures 0x00040042, src/ccid_device.cpp)."),
-    "MIF": ("applicable", "Deviation from plan table: the full JCVM image also exposes a USB "
-            "CDC stdio interface (pico_enable_stdio_usb, CMakeLists.txt); confirm scope."),
-    "HW": ("applicable", "Partly applicable: Cortex-M33 MPU and TrustZone-M, RP2350 OTP and "
-           "secure boot exist; rows needing absent hardware become residual-risk."),
-}
-DRAFT_ID = {
-    # ATR, waiting-time extension and reset still exist through CCID.
-    "T1-01": ("applicable", "CCID IccPowerOn returns an ATR."),
-    "T1-09": ("applicable", "CCID time extension is implemented (SPEC 'Deliberately unspecified')."),
-    "T1-10": ("applicable", "CCID IccPowerOff/IccPowerOn act as reset."),
-    "FW-21": ("not-applicable", "Logical channels are excluded by SPEC INV-09."),
-    "AT-32": ("not-applicable", "Logical channels are excluded by SPEC INV-09."),
-    "GP-01": ("residual-risk", "SPEC INV-12 mandates the well-known SCP03 test key; the project "
-              "is educational. Only the user can change this."),
-    "PRV-04": ("residual-risk", "Per-device diversified keys conflict with SPEC INV-12 (shared "
-               "test key); educational project."),
-    "CRY-18": ("residual-risk", "RP2350 is not a secure element; side-channel hardening is best "
-               "effort only (SPEC INV-20)."),
-    "CLIB-09": ("residual-risk", "No masked AES/DPA-resistant accelerator on RP2350 (plan Step 3; "
-                "SPEC INV-20)."),
-    "AT-34": ("residual-risk", "Physical side-channel resistance is not claimed (SPEC INV-20); "
-              "APDU-level timing stays covered by CLIB/COV rows."),
-}
+# New IDs start as applicable and unreviewed; the user sets applicability_reviewed.
+PENDING = "Pending human review. "
 
 
 def family(rid):
@@ -103,11 +75,9 @@ def parse_doc():
 
 
 def draft(e):
-    rid = e["id"]
-    app, why = DRAFT_ID.get(rid) or DRAFT.get(family(rid)) or ("applicable", "")
-    if not why and "+COND" in e.get("class", ""):
-        why = "Conditional (+COND): confirm the feature exists in this firmware."
-    return app, (PENDING + why).strip()
+    why = ("Conditional (+COND): confirm the feature exists in this firmware."
+           if "+COND" in e.get("class", "") else "")
+    return "applicable", (PENDING + why).strip()
 
 
 def load():
