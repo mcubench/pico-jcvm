@@ -160,7 +160,7 @@ This package is prepared for external Windows testing. Validation of this exact 
 
 ## Recommended: one campaign script (closes all open Windows checks)
 
-Requirements: Java 17 or newer on \`PATH\`, and only this Pico 2 attached as a smart-card reader.
+Requirements: Java compatible with \`tools/gp.jar\` on \`PATH\`, and only this Pico 2 attached as a smart-card reader. The bundled GPPro and JCMathLib mode require Java 17 or newer. With a compatible GPPro replacement on Java 8, select the other modes.
 
 \`\`\`powershell
 powershell -ExecutionPolicy Bypass -File run-all.ps1
@@ -178,7 +178,7 @@ powershell -ExecutionPolicy Bypass -File tools\\health.ps1 -Reader 'Pico2 JCVM C
 
 ## Run a single mode from Windows (one block)
 
-Requirements: Java 17 or newer on \`PATH\`, Windows PowerShell 5.1 or PowerShell 7, and only this Pico 2 attached as a smart-card reader. If any other reader is present, the client asks for a reader number.
+Requirements: Java compatible with \`tools/gp.jar\`, Windows PowerShell 5.1 or PowerShell 7, and only this Pico 2 attached as a smart-card reader. If any other reader is present, the client asks for a reader number.
 
 1. Extract this ZIP and open PowerShell in the extracted directory.
 2. Hold BOOTSEL while you connect the Pico 2, so that the \`rp2350\` drive appears.

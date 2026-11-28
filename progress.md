@@ -34965,3 +34965,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The preflight stopped before flashing. The existing bundle can be used once Windows resolves Java 17 or newer.
 - Decision: Continue the same campaign from the Windows session with the updated PATH.
 - Artifacts/logs: Tester output in the conversation and `.agent/EXT_REQUESTS.md`.
+
+## 2026-11-28 Restore Java 8 GPPro substitution for the Windows runner 3 min
+
+- Step-Id: `20261128-1552-windows-gp-compatibility`
+- Task: `WIN-CAMPAIGN-01A151DF-20261128`.
+- When: '2026-11-28 15:49 CET' - '2026-11-28 15:52 CET'
+- Model: `gpt-6`
+- Change: Replace the unconditional Java major-version gate with a startup check of the selected GPPro JAR. Keep the Java 17 requirement for the descriptor loader mode and record the actual GPPro hash in returned evidence. Render a drop-in runner for the existing package and document the Java 8 mode selection.
+- Validation: Inspected both GPPro help paths and verified the Java 8-compatible GPPro 20.01.23 starts on Java 8. The bundled 26.06.04 class-file major is 61 and startup rejects Java 8. PowerShell tests with the actual JARs and Java runtimes confirmed the bundled JAR on Java 8 and the JCMathLib Java 8 path stop before the mocked flash boundary, while the legacy JAR on Java 8 and the bundled JAR on Java 17 reach it. ZIP integrity and original hash passed. An initial legacy `--version` probe unexpectedly enumerated local PC/SC readers outside the host-access path. The `--help` path exits before enumeration. No APDU, flash or Windows hardware campaign was run.
+- Result: The update preserves the `01a151df` firmware and the pinned CAP/client bytes. Windows card behavior with the tester's replacement JAR is still to be validated.
+- Decision: Use the drop-in script with the same bundle, running JCMathLib separately with the original GPPro and Java 17+.
+- Artifacts/logs: `build/external-test/pico2-jcvm-maxcrypto-01a151df_20261128-runner-update/run-test.ps1` SHA-256 `8f2f3aaf6caa4f02193933db64d7e34fbe71f4d05e8e9b4b9f784c861c1c72b9`.

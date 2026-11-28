@@ -41,9 +41,23 @@ APDUs so those errors can be attributed if they recur. The older
   CPLC `01A151DF84869C9C`. Normal ARM `max_crypto`; the exact package passed
   the trace check and fixture verification. Flashing clears applet storage.
 
-The first launch on 2026-11-28 resolved `java.exe` to Java 8 and stopped
-before flashing. In PowerShell, replace the example path below with the
-folder containing the Java 17+ JDK, then verify the resolved executable.
+The first launch on 2026-11-28 stopped before flashing. The initial runner
+applied the bundled GPPro's Java 17 requirement even when the tester had
+replaced its JAR. Copy the [updated run-test.ps1](../build/external-test/pico2-jcvm-maxcrypto-01a151df_20261128-runner-update/run-test.ps1)
+over the same file in the extracted campaign folder. This runner tests
+whether the current `tools\gp.jar` starts with the current Java runtime and
+records the JAR's SHA-256 in each result.
+
+With the tester's Java 8-compatible `tools\gp.jar`, run this subset from
+the extracted campaign folder:
+
+```powershell
+powershell -ExecutionPolicy Bypass -Command "& .\run-all.ps1 -Modes pqc,pqcperf,reconnect,symmetric,all"
+```
+
+JCMathLib mode uses the bundled GPPro's library API and needs the original
+JAR with Java 17 or newer. To select Java 17 for this session, replace the
+example path with the JDK directory and verify the resolved executable.
 If needed, extract the Windows ZIP for your architecture from the
 [Microsoft OpenJDK downloads](https://learn.microsoft.com/en-us/java/openjdk/download-major-urls).
 
