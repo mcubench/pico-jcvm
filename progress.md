@@ -35380,3 +35380,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: An uploaded CAP can no longer reference another package's package-private virtual methods.
 - Decision: G10 is closed. Review item #3 now passes and can join the default regression list.
 - Artifacts/logs: `artifacts/logs/g10-*.log` (ignored by git).
+
+## 2026-11-29 Security backlog status summary 10 min
+
+- Step-Id: `20261129-0815-secval-status`
+- Task: `SEC-VAL`.
+- When: '2026-11-29 08:05 CET' - '2026-11-29 08:15 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change: Rewrote section 6 of `docs/security/check-inventory.md` as a status table: fixed, closed, deferred, needs a user decision, open. Updated the `SEC-VAL` TODO item.
+- Validation: Documentation only. `tools/security-requirements check` was not affected.
+- Result: Remaining work is classified. Three items need user decisions: GP-03 attempt limit, G12 quota policy, and C7 key-loss fail-closed design.
+- Decision: Continue with the open medium items (C6, G7, G6, G4/G5 remainders) unless the user reprioritizes.
+- Artifacts/logs: none.

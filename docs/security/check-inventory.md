@@ -232,11 +232,18 @@ built `jni.hpp` (the generator was read instead), the wrapping-arithmetic
 helpers, `remapVirtualMethodRef`, heap handle reuse with stale references,
 and whether the built ROM applied every native override.
 
-## 6. Next steps
+## 6. Status and next steps (updated 2026-11-29)
 
-Turn the High/Med gaps into reproducing tests before any fix:
+| State | Gaps |
+|---|---|
+| Fixed, with a regression test that failed first, independent review, and VPCD and hardware evidence | G1 (key class), G3 (static export stack over-read), G4 (LOAD control flow, partial), G5 (key/secret wiping, partial), G10 (package-private method tokens); Step 4 C3/C4 (SCP03 failure handling, constant-time compares) |
+| Closed without change | G2 (not reachable: ROM statics cannot be referenced), G9 (catch-all fails closed) |
+| Confirmed, low impact, deferred | G8 (`invokespecial` receiver; field access still guarded) |
+| Needs a user decision | GP-03 persistent SCP03 attempt limit (flash counter, policy); G12 per-owner allocation quota (policy values, RES-* +POL); C7 fail-closed when `GPKEYS` is lost after PUT KEY (needs a persistent marker design) |
+| Open, medium | G4 remainder (exception-handler targets at LOAD, revalidating CAPs stored by older firmware, PC registry path); G5 remainder (C5 VM-level stale memory, flash-journal key retention); G6 (declared types without Descriptor); G7 (stored-object class compatibility); C6 (silent rollback to an older snapshot) |
+| Open, low | G11, G13–G24 |
 
-- **G1, G2, G3, G7, G10:** hand-written attack applets for the malicious-CAP
-  suite (plan Step 8).
-- **G9:** host fuzzing of the interpreter (plan Step 7).
-- **G5:** a review-only fix with a unit test.
+Each fix follows the AGENTS.md security rules: a reproducing test is committed
+before the fix, a separate reviewer judges it, and it is validated in VPCD and on
+token F42DD9D07D6D2B07. See the `20261128-2005` to `20261129-0800` records in
+`progress.md`.
