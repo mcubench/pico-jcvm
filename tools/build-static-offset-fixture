@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Build the G3 cross-package static-offset fixture (library + client).
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+source_root="${repo_root}/tests/fixtures/local/static_offset_fixture"
+build_dir="${repo_root}/build/static-offset-fixture"
+kit="$("${repo_root}/tools/fixture-path" toolchain.jc305)"
+java8_home="${JAVA8_HOME:-${repo_root}/.local-toolchain/java8}"
+
+[[ -x "${java8_home}/bin/javac" ]] || {
+  printf 'ERROR: Java 8 compiler not found: %s\n' "${java8_home}" >&2
+  exit 1
+}
+rm -rf "${build_dir}"
+mkdir -p "${build_dir}"/{lib-classes,lib-cap,lib-exp,client-classes,client-cap}
+converter=(env "JAVA_HOME=${java8_home}" "PATH=${java8_home}/bin:${PATH}"
+  "${repo_root}/tools/env" java "-Duser.home=${build_dir}" "-Djc.home=${kit}"
+  -cp "${kit}/lib/tools.jar" com.sun.javacard.converter.Main -nobanner
+  -exportpath "${kit}/api_export_files:${build_dir}/lib-exp")
+javac=("${repo_root}/tools/env" "${java8_home}/bin/javac" -source 1.7 -target 1.7
+  -Xlint:-options)
+
+"${javac[@]}" -classpath "${kit}/lib/api_classic.jar" \
+  -d "${build_dir}/lib-classes" "${source_root}/lib"/*.java
+for output in CAP EXP; do
+  target="${build_dir}/lib-cap"
+  [[ "${output}" == EXP ]] && target="${build_dir}/lib-exp"
+  "${converter[@]}" -classdir "${build_dir}/lib-classes" -d "${target}" \
+    -out "${output}" staticoffset.lib 0xA0:0x00:0x00:0x01:0x51:0x00:0x00:0x0C 1.0
+done
+"${javac[@]}" -classpath "${kit}/lib/api_classic.jar:${build_dir}/lib-classes" \
+  -d "${build_dir}/client-classes" "${source_root}/client"/*.java
+"${converter[@]}" -classdir "${build_dir}/client-classes" \
+  -d "${build_dir}/client-cap" -out CAP \
+  -applet 0xA0:0x00:0x00:0x01:0x51:0x00:0x00:0x0D:0x01 \
+  staticoffset.client.ClientApplet staticoffset.client \
+  0xA0:0x00:0x00:0x01:0x51:0x00:0x00:0x0D 1.0
+printf 'CAP:PASS lib=%s client=%s\n' \
+  "$(find "${build_dir}/lib-cap" -name '*.cap')" \
+  "$(find "${build_dir}/client-cap" -name '*.cap')"

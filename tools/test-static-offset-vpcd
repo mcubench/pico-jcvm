@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Security regression for gap G3: cross-package static field offsets.
+set -euo pipefail
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+mkdir -p "${repo_root}/artifacts/logs"
+"${repo_root}/tools/build-pc" --profile max_crypto \
+  > "${repo_root}/artifacts/logs/build-pc-static-offset.log" 2>&1
+exec python3 "${repo_root}/tests/integration/static_offset_vpcd_test.py" "$@"

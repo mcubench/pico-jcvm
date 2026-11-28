@@ -35146,3 +35146,18 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Confused key objects are rejected deliberately rather than by field-array bounds. UF2 `build/arm/pico2_choupi.uf2` SHA-256 `153c3aa743279293981b727f6ae290420aa9c79ede3aa613354a6c2d81bfc9e1`, CPLC source `84458FEF`.
 - Decision: API-02 stays `partial` until G20 is done (the OwnerPIN native receiver, which must accept subclasses, and the SecureRandomData receivers). The reviewer's optional cleanup is to replace five duplicate NativeKey class checks with the helper. F42D now runs this branch's firmware with its storage preserved.
 - Artifacts/logs: `artifacts/logs/g1-*.log`, `artifacts/logs/key-confusion-physical-*.log` (ignored by git).
+
+## 2026-11-28 G2 not reachable; G3 cross-package static regression test (fails before fix) 60 min
+
+- Step-Id: `20261128-2210-g2-g3-static-tests`
+- Task: `SEC-VAL` gaps G2 and G3, plan Step 8.
+- When: '2026-11-28 21:10 CET' - '2026-11-28 22:10 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change:
+  - G2: added `tests/fixtures/local/rom_static_fixture` and `tools/build-rom-static-fixture`. The applet reads and writes `org.globalplatform.PlateformeGlobale.bGP_AID`. INSTALL rejects it at stage 9 (import linkage). A temporary diagnostic print, reverted and not committed, showed `static_field_count=0` in the ROM Export record for class 11. So ROM statics cannot be referenced by uploaded CAPs, and G2 is not reachable.
+  - G3: added `tests/fixtures/local/static_offset_fixture` (a LOAD-only library with a reference static and two short statics, plus a client applet), `tools/build-static-offset-fixture`, `tests/integration/static_offset_vpcd_test.py` and `tools/test-static-offset-vpcd`.
+  - Updated the G2/G3 rows in `docs/security/check-inventory.md`.
+- Validation: `./tools/test-static-offset-vpcd` fails as intended. All 3 cases return outcome `03` (SecurityException) with zero values, where `1234000001009000` is expected for the first case. VPCD only.
+- Result: Cross-package static fields at non-zero offsets are unusable. The failure is closed: there is no wrong-slot access. ROM static fields are unreachable from uploaded CAPs.
+- Decision: Fix the external offset byte order in `choupi/src/jc_bytecodes/bc_static.cpp:72`, then get an independent review.
+- Artifacts/logs: `artifacts/logs/rom-static-*.log` (ignored by git).
