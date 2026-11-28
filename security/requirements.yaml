@@ -1820,7 +1820,7 @@ requirements:
   source: JCVM ch. 7 (int support)
   applicability: applicable
   applicability_reviewed: true
-  rationale: 'User review 2026-11-28: applicable.'
+  rationale: 'User review 2026-11-28: int support is in scope, so mixed short/int stack tracking applies.'
   status: not-assessed
   evidence: []
   owner: ''
@@ -2871,9 +2871,10 @@ requirements:
   text: On multi-core devices, any core not running the TCB is disabled, or is isolated from all security-relevant
     memory, and shared-memory access between cores is synchronised.
   class: MAND+COND
-  applicability: applicable
+  applicability: not-applicable
   applicability_reviewed: true
-  rationale: 'User review 2026-11-28: applicable.'
+  rationale: 'User review 2026-11-28: Execution is single-core (SPEC INV-05); a second core is not assumed
+    to be present.'
   status: not-assessed
   evidence: []
   owner: ''
@@ -3604,7 +3605,8 @@ requirements:
   source: JCAPI `AEADCipher`
   applicability: applicable
   applicability_reviewed: true
-  rationale: 'User review 2026-11-28: applicable.'
+  rationale: 'User review 2026-11-28: Whether SensitiveResult is supported is still to be checked; the
+    row applies if it is.'
   status: not-assessed
   evidence: []
   owner: ''
@@ -3987,7 +3989,8 @@ requirements:
   source: JCRE §9.7; JCAPI `SensitiveResult`
   applicability: applicable
   applicability_reviewed: true
-  rationale: 'User review 2026-11-28: applicable.'
+  rationale: 'User review 2026-11-28: Whether SensitiveResult is supported is still to be checked; the
+    row applies if it is.'
   status: not-assessed
   evidence: []
   owner: ''
@@ -4000,7 +4003,8 @@ requirements:
   source: JCAPI `SensitiveResult`
   applicability: applicable
   applicability_reviewed: true
-  rationale: 'User review 2026-11-28: applicable.'
+  rationale: 'User review 2026-11-28: Whether SensitiveResult is supported is still to be checked; the
+    row applies if it is.'
   status: not-assessed
   evidence: []
   owner: ''
@@ -4013,7 +4017,8 @@ requirements:
   source: JCAPI `SensitiveResult`
   applicability: applicable
   applicability_reviewed: true
-  rationale: 'User review 2026-11-28: applicable.'
+  rationale: 'User review 2026-11-28: Whether SensitiveResult is supported is still to be checked; the
+    row applies if it is.'
   status: not-assessed
   evidence: []
   owner: ''
@@ -4882,9 +4887,9 @@ requirements:
   class: MAND
   applicability: applicable
   applicability_reviewed: true
-  rationale: 'User review 2026-11-28: The card ships with the default test key (SPEC INV-12). It must
-    support replacing it (PUT KEY, src/ccid_device.cpp), and validation targets an issued card whose keys
-    have been changed.'
+  rationale: 'User review 2026-11-28: SPEC INV-12: the test key is the default on an initial empty card
+    and must be replaceable through GP (PUT KEY, src/ccid_device.cpp). Validation targets an issued card
+    whose keys have been changed.'
   status: not-assessed
   evidence: []
   owner: ''
@@ -6576,7 +6581,8 @@ requirements:
   priority: High
   applicability: applicable
   applicability_reviewed: true
-  rationale: 'User review 2026-11-28: applicable.'
+  rationale: 'User review 2026-11-28: Whether SensitiveResult is supported is still to be checked; the
+    row applies if it is.'
   status: not-assessed
   evidence: []
   owner: ''

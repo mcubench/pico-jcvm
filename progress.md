@@ -35041,3 +35041,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: 572 applicable, 31 not applicable, 7 residual risk, 0 unreviewed. All entries are still `not-assessed`.
 - Decision: Phase 0 is complete. The security analysis starts only on user request.
 - Artifacts/logs: `security/requirements.yaml`, `security/DASHBOARD.md`.
+
+## 2026-11-28 Refine applicability: int, second core, SensitiveResult 3 min
+
+- Step-Id: `20261128-1722-applicability-refine`
+- Task: `SEC-VAL` Phase 0, plan Step 3.
+- When: '2026-11-28 17:19 CET' - '2026-11-28 17:22 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change: Applied the user's follow-up decisions. BCV-33 is applicable because int support is in scope. ASY-08 is not applicable: a second core is not assumed present (SPEC INV-05). FLT-01..03, CRY-15 and AT-55 stay applicable, with SensitiveResult support still to be checked. The GP-01 rationale now cites the user's updated SPEC INV-12 (test key by default, replaceable through GP). The user's `SPEC.md` edit is left uncommitted for the user.
+- Validation: `tools/security-requirements check` 0 errors; `dashboard` regenerated. No firmware change.
+- Result: 571 applicable, 32 not applicable, 7 residual risk, 0 unreviewed.
+- Decision: Checking SensitiveResult support belongs to plan Step 5 (security-check inventory).
+- Artifacts/logs: `security/requirements.yaml`, `security/DASHBOARD.md`.
