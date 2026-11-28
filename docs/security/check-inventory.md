@@ -208,18 +208,18 @@ in source.
 | G8 | `invokespecial` via an internal StaticMethodref is not tied to the receiver's class. **Confirmed, low impact (`tools/test-invokespecial-vpcd`):** a private method of class A runs on a receiver of an unrelated class B (XFAIL), but any A field access from it raises SecurityException (receiver class-chain check), so no data is exposed. A fix needs a method-to-class mapping that Descriptor-free CAPs do not carry; deferred | SEC_INV_007, RT-* | Low (confirmed) |
 | G9 | Non-Java C++ exceptions (e.g. `std::out_of_range` from `Heap::getArray`) are caught by `catch (...)` (`choupi/src/interpretor.cpp:371,433,663`). **Reviewed:** they are recorded as SecurityException, the stack is unwound to the entry frame, the card returns `6F00` and stays usable (review probe case 157 guards this). Java handlers are not invoked, which is fail-closed. No bytecode reproducer: a bad handle needs reference forging, which the typed stack blocks; field-index overflow surfaces as a catchable Java IndexOutOfBoundsException (G1 test) | SEC_INV_015, RT-15, SPEC INV-22 | Closed (no change) |
 | G10 | External package-private virtual method tokens were accepted at LOAD. The existing review-#3 test (`tools/test-cap-package-method-ref-vpcd`) never exercised this: it used tag 6 (StaticMethodref) instead of 3 (VirtualMethodref). With the tag corrected, LOAD accepted entry 51. **Fixed** (`src/cap_constant_pool_validation.hpp` `valid_import_tokens`): `6A80` in VPCD and on hardware; the 52 compatibility CAPs still load | FW-*, LOAD-*, SEC_INV_001 | Fixed |
-| G11 | Instance field token not bounded by the declaring class's `declared_instance_size` | MEM-*, FW-* | Low |
+| G11 | Instance field token not bounded by the declaring class's `declared_instance_size` **Assessed:** only slots of the same object are reachable, and field resolution checks the receiver's class chain and slot types; low. | MEM-*, FW-* | Low |
 | G12 | No per-owner allocation quota | RES-*, SEC_INV_017 | Med (availability) |
-| G13 | `aastore` and reference-array `checkcast` resolve the component type through the current package's CP, not the creating package's | SEC_INV_004 | Low |
-| G14 | A duplicated return address stays valid after `ret` frees its slot; the next `jsr` reuses the index, so the stale copy jumps to that jsr's return site (same method) ✔ | RT-*, §7.1 jsr/ret | Low |
-| G15 | ReturnAddress-tagged argument words pass into a callee's locals (not fully verified) | RT-* | Low |
-| G16 | Return opcode not checked against the declared return type (typed pops catch it later) | §7.1 return | Low |
-| G17 | `checkcast` re-tags a global (`0xFE`) reference as current (`0xFF`) | FW-* | Low |
+| G13 | `aastore` and reference-array `checkcast` resolve the component type through the current package's CP, not the creating package's **Assessed:** arrays never cross contexts (SIO wrapping rejects them), so the component lookup stays within the package; low. | SEC_INV_004 | Low |
+| G14 | A duplicated return address stays valid after `ret` frees its slot; the next `jsr` reuses the index, so the stale copy jumps to that jsr's return site (same method) ✔ **Assessed:** the stale address can only reach another jsr return site in the same method. Removing it would mean rejecting `jsr`/`ret` at LOAD (javac ≥ 6 does not emit them), a compatibility decision under SPEC INV-07; low. | RT-*, §7.1 jsr/ret | Low |
+| G15 | ReturnAddress-tagged argument words pass into a callee's locals (not fully verified) **Assessed:** the index resolves against the callee's own saved-PC list, so it stays in the callee; low (same option as G14). | RT-* | Low |
+| G16 | Return opcode not checked against the declared return type (typed pops catch it later) **Assessed:** typed pops on the caller side reject a kind mismatch; low. | §7.1 return | Low |
+| G17 | `checkcast` re-tags a global (`0xFE`) reference as current (`0xFF`) **Assessed:** the `jref` global bits are kept, so global-array store bans still apply; low. | FW-* | Low |
 | G18 | Security checks depend on compile-time macros with no assertion that they are on. **Fixed:** `choupi/src/interpretor.cpp` fails the build with `#error` if any security switch from `jc_config.h` is undefined | RT-16, DEV-* | Fixed |
-| G19 | `invokevirtual` receiver check, `invokeinterface` nargs and `invokespecial` receiver rules apply only to uploaded callers; ROM callers with applet-supplied receivers are not re-checked | SEC_INV_014 | Low |
+| G19 | `invokevirtual` receiver check, `invokeinterface` nargs and `invokespecial` receiver rules apply only to uploaded callers; ROM callers with applet-supplied receivers are not re-checked **Assessed:** ROM code with an applet-supplied receiver still passes field class-chain checks (G7/G8 analysis); low. | SEC_INV_014 | Low |
 | G20 | Native receivers not type-checked: `OwnerPIN` natives, `SecureRandomData_*`. **Mitigated (analysis 2026-11-29):** they are reached only from ROM methods passing `this`, and an uploaded caller's `invokevirtual` has already proven the receiver is an instance of that class (`choupi/src/jc_bytecodes/bc_invoke.cpp:485-516`). An explicit check would be defence in depth (it must accept OwnerPIN subclasses) | API-02 | Low (mitigated) |
-| G21 | The generated native dispatcher has no `default:` for an unknown index (ROM-only path) | RT-10 | Low |
-| G22 | ROM Java `Util.arrayCompare` exits early (timing) when called from ROM code such as `AID.equals`; `*NonAtomic` negative length returns silently | CRY-23, SPEC INV-03 | Low |
+| G21 | The generated native dispatcher has no `default:` for an unknown index (ROM-only path) **Deferred:** the fix is in the pinned `rommask` submodule generator (needs a submodule commit); only ROM code reaches this path; low. | RT-10 | Low |
+| G22 | ROM Java `Util.arrayCompare` exits early (timing) when called from ROM code such as `AID.equals`; `*NonAtomic` negative length returns silently **Deferred:** ROM Java in the pinned `javacard-api` submodule; tracked with PROFILE-01; low. | CRY-23, SPEC INV-03 | Low |
 | G23 | Security-relevant API logic in ROM Java (Section 3) | SPEC INV-03 (PROFILE-01) | Process |
 | G24 | Dormant fixed-stride accessors over variable-length records (`jc_cap_applet_component::applet()`, `jc_cap_directory_component::customcomponents()`). **Fixed:** both deleted (no callers) | MEM-*, DEV-* | Fixed |
 
@@ -243,7 +243,9 @@ and whether the built ROM applied every native override.
 | Open, medium | G4 remainder (PC registry path, malformed variants that keep runtime coverage); G5 remainder (CCID buffers, flash-journal key retention) |
 | Mitigated by consumer-side checks (analysis) | G6, G7, G20 |
 | Residual risk under the platform-scope decision | C6, C7 (`docs/security/architecture-security.md`) |
-| Open, low | G11, G13–G24 |
+| Low, assessed (no change) | G11, G13–G17, G19 |
+| Low, deferred (pinned submodules) | G21, G22; G23 is PROFILE-01 |
+| Possible policy option for the user | Reject `jsr`/`ret` in uploaded CAPs at LOAD (would close G14/G15; INV-07 compatibility) |
 
 Each fix follows the AGENTS.md security rules: a reproducing test is committed
 before the fix, a separate reviewer judges it, and it is validated in VPCD and on

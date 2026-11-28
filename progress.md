@@ -35541,3 +35541,24 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The security switches cannot be silently dropped, and the latent mis-indexing accessors are gone.
 - Decision: Remaining low items (G11, G13–G17, G19, G21, G22) are assessed in the next record.
 - Artifacts/logs: `artifacts/logs/g18-*.log` (ignored by git).
+
+## 2026-11-29 Low-severity gaps assessed 20 min
+
+- Step-Id: `20261129-1430-low-gaps-assessed`
+- Task: `SEC-VAL` gaps G11, G13–G17, G19, G21, G22.
+- When: '2026-11-29 14:10 CET' - '2026-11-29 14:30 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change: Added an assessment to each row of `docs/security/check-inventory.md` and updated the section 6 status table.
+- Validation: Analysis based on the checks verified in earlier steps:
+  - the field class-chain check (G8 test);
+  - the uploaded `invokevirtual` receiver check;
+  - SIO array rejection;
+  - the per-frame saved-PC list (`choupi/src/frame.cpp:203-245`);
+  - typed pops.
+  No code change.
+- Result:
+  - G11, G13–G17 and G19: low, with no change needed.
+  - G21 and G22: deferred, because their fixes are in the pinned `rommask` and `javacard-api` submodules.
+  - Rejecting `jsr`/`ret` at LOAD is listed as a policy option for the user (it would close G14/G15).
+- Decision: The open work is the user decisions (GP-03, G12, C7, the `jsr`/`ret` policy), the CCID buffers (C5), flash-journal key retention (CRY-12), and the PC registry path plus malformed variants for G4.
+- Artifacts/logs: none.
