@@ -7,9 +7,6 @@
 #include "ffi.h"
 #include "vm_filesystem.h"
 #include "mbedtls/aes.h"
-extern "C" { // this mbedtls header has no C++ linkage guard
-#include "mbedtls/constant_time.h"
-}
 #include "mbedtls/platform_util.h"
 #ifdef PC_VERSION
 #include <random>
@@ -55,6 +52,16 @@ bool load_keyset(uint8_t record[kKeysetLength]) noexcept {
   return status == FS_STATUS_OK && length == kKeysetLength &&
          fs_read(kKeysetTag, sizeof(kKeysetTag), record, kKeysetLength) ==
              FS_STATUS_OK;
+}
+
+// Constant-time comparison for cryptograms and MACs (C4). Local, because
+// mbedtls constant_time.c is not linked in every build profile.
+int constant_time_differs(const uint8_t *left, const uint8_t *right,
+                          size_t length) noexcept {
+  volatile uint8_t difference = 0;
+  for (size_t index = 0; index < length; ++index)
+    difference |= static_cast<uint8_t>(left[index] ^ right[index]);
+  return difference;
 }
 
 bool aes_cmac(const uint8_t key[16], const uint8_t *input, size_t input_length,
@@ -292,7 +299,7 @@ bool Scp03Session::verifyAndAdvance(uint8_t cla, uint8_t ins, uint8_t p1,
   }
   uint8_t mac[16];
   if (!aes_cmac(session_mac_key_, input.data(), input_length, mac) ||
-      mbedtls_ct_memcmp(mac, received_mac, kMacLength) != 0) {
+      constant_time_differs(mac, received_mac, kMacLength) != 0) {
     return false;
   }
   std::memcpy(chaining_value_, mac, sizeof(chaining_value_));
@@ -320,7 +327,7 @@ bool Scp03Session::externalAuthenticate(const uint8_t *apdu,
   uint8_t expected_host_cryptogram[16];
   if (!scp03_kdf(session_mac_key_, 0x01, context, 64,
                  expected_host_cryptogram) ||
-      mbedtls_ct_memcmp(expected_host_cryptogram, apdu + 5, kMacLength) != 0 ||
+      constant_time_differs(expected_host_cryptogram, apdu + 5, kMacLength) != 0 ||
       !verifyAndAdvance(apdu[0], apdu[1], apdu[2], apdu[3], apdu + 5,
                         kMacLength, apdu + 5 + kMacLength)) {
     // GP: a failed EXTERNAL AUTHENTICATE ends the attempt; the challenge

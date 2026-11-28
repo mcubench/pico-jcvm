@@ -35474,3 +35474,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Freed array contents and transaction before-images no longer remain in freed heap memory.
 - Decision: C5 remains open for the operand stack and the CCID buffers, which need a design given time-extension responses and retries. The `persistent-transaction` link failure should go in a TODO or QKB entry.
 - Artifacts/logs: `artifacts/logs/c5-*.log` (ignored by git).
+
+## 2026-11-29 Fix baseline-profile link failure from the C4 change 20 min
+
+- Step-Id: `20261129-1220-c4-local-ct-compare`
+- Task: `SEC-VAL` Step 4 candidate C4 (regression in `c4e6c731`).
+- When: '2026-11-29 12:00 CET' - '2026-11-29 12:20 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change: `src/scp03.cpp` now uses a local volatile-accumulator `constant_time_differs` instead of `mbedtls_ct_memcmp`. mbedtls `constant_time.c` is not linked in the `baseline` profile, so the `baseline` PC and ARM builds failed to link after `c4e6c731` (found via `tools/test-dup-x-vpcd`, which builds `baseline` with telemetry).
+- Validation: `tools/test-dup-x-vpcd` PASS (`baseline` profile). `./tools/build arm --profile baseline` and `--profile max_crypto` both pass with no C/C++ warnings. `tools/test-scp03-failure-vpcd` 5/5. On F42DD9D07D6D2B07 with UF2 `b29365a1699f3d7aea10413e15df586855cc4177a168825a8b94f2fabb08d354`: `tools/test-scp03-failure-physical` 5/5 and `tools/test-key-confusion-physical` PASS.
+- Result: Every build profile links again. The comparisons stay constant-time.
+- Decision: Future security changes must build at least the `baseline` and `max_crypto` profiles.
+- Artifacts/logs: `artifacts/logs/c5s-*.log` (ignored by git).
