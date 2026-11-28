@@ -1,6 +1,7 @@
 #pragma once
 
 #include "native_crypto_exception.hpp"
+#include "sensitive_buffer.hpp"
 
 #include "mbedtls/bignum.h"
 #include "mbedtls/platform_util.h"
@@ -18,28 +19,15 @@
 
 namespace jcvm {
 
-// Clear temporary byte buffers containing RSA keys, encoded blocks, or
-// decrypted material on every exit path (including Java Card exceptions).
-template <typename Buffer> class RsaSensitiveBufferGuard {
+// RSA name kept for existing callers; a class (not an alias) so C++17 class
+// template argument deduction still works.
+template <typename Buffer>
+class RsaSensitiveBufferGuard : public SensitiveBufferGuard<Buffer> {
  public:
-  explicit RsaSensitiveBufferGuard(Buffer &buffer) : buffer_(buffer) {}
-  RsaSensitiveBufferGuard(const RsaSensitiveBufferGuard &) = delete;
-  RsaSensitiveBufferGuard &operator=(const RsaSensitiveBufferGuard &) = delete;
-  ~RsaSensitiveBufferGuard() {
-    using Element = typename Buffer::value_type;
-    if constexpr (std::is_same_v<Element, unsigned char>) {
-      if (!buffer_.empty())
-        mbedtls_platform_zeroize(buffer_.data(), buffer_.size());
-    } else {
-      for (auto &element : buffer_)
-        if (!element.empty())
-          mbedtls_platform_zeroize(element.data(), element.size());
-    }
-  }
-
- private:
-  Buffer &buffer_;
+  using SensitiveBufferGuard<Buffer>::SensitiveBufferGuard;
 };
+template <typename Buffer>
+RsaSensitiveBufferGuard(Buffer &) -> RsaSensitiveBufferGuard<Buffer>;
 
 inline int rsaCrtRandomBytes(void *, unsigned char *output, size_t length) {
 #ifdef PC_VERSION

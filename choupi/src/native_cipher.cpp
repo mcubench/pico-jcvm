@@ -1,3 +1,4 @@
+#include "sensitive_buffer.hpp"
 #include "context.hpp"
 #include "exceptions.hpp"
 #include "javacard-rom-metadata.h"
@@ -516,6 +517,7 @@ std::vector<unsigned char> transformSymmetric(JC_Instance &cipher,
   std::vector<unsigned char> input = readArray(buffered, 0, length);
   std::vector<unsigned char> output(length);
   std::vector<unsigned char> key = symmetricKey(cipher);
+  SensitiveBufferGuard<decltype(key)> keyWipe(key);
   std::vector<unsigned char> iv = ecb ? std::vector<unsigned char>(blockSize, 0)
                                       : cipherIv(cipher, blockSize);
   [[maybe_unused]] const bool encrypt = cipher.getNativeSessionField_Byte(
@@ -983,7 +985,8 @@ public:
 };
 
 void setGcmKey(JC_Instance &cipher, GcmContext &context) {
-  const auto key = symmetricKey(cipher);
+  auto key = symmetricKey(cipher);
+  SensitiveBufferGuard<decltype(key)> keyWipe(key);
   checkAeadResult(mbedtls_gcm_setkey(&context.value, MBEDTLS_CIPHER_ID_AES,
       key.data(), static_cast<unsigned>(key.size() * 8)));
 }
@@ -1098,7 +1101,8 @@ public:
 };
 
 void setCcmKey(JC_Instance &cipher, CcmContext &context) {
-  const auto key = symmetricKey(cipher);
+  auto key = symmetricKey(cipher);
+  SensitiveBufferGuard<decltype(key)> keyWipe(key);
   checkAeadResult(mbedtls_ccm_setkey(&context.value, MBEDTLS_CIPHER_ID_AES,
       key.data(), static_cast<unsigned>(key.size() * 8)));
 }

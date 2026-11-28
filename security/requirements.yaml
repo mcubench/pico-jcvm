@@ -3579,8 +3579,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
+  status: partial
+  evidence:
+  - 'G5: key/secret temporaries wiped via choupi/src/sensitive_buffer.hpp; unit test tools/test-sensitive-buffer
+    (4/4); VPCD asymm 113, symm 208, PQC 972, key-confusion, static-offset pass; physical tools/test-asymm-crypto-pcsc
+    101/101 on F42DD9D07D6D2B07, UF2 sha256 8c86f7e0c8c46b9383df46d1c4c73dbebf286d9275adf264f1cadca9677895a9'
+  - 'Independent reviewer: approve with follow-ups; remaining plaintext buffers listed in docs/security/check-inventory.md
+    G5'
   owner: ''
 - id: CRY-13
   kind: requirement

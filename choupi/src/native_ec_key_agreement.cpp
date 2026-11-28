@@ -1,3 +1,4 @@
+#include "sensitive_buffer.hpp"
 #include "context.hpp"
 #include "exceptions.hpp"
 #include "javacard-rom-metadata.h"
@@ -209,7 +210,8 @@ void javacard_security_KeyAgreement_init(jref_t receiver, jref_t privateKeyRef) 
   Group group;
   const bool needsCofactor = algorithm == kAlgDhc || algorithm == kAlgDhcPlain;
   loadGroup(*key, group.value, bits, needsCofactor);
-  const auto scalar = component(*key, 6);
+  auto scalar = component(*key, 6);
+  SensitiveBufferGuard<decltype(scalar)> scalarWipe(scalar);
   mbedtls_mpi d;
   mbedtls_mpi_init(&d);
   int rc = mbedtls_mpi_read_binary(&d, scalar.data(), scalar.size());
@@ -260,7 +262,8 @@ jshort_t javacard_security_KeyAgreement_generateSecret(
   Group group;
   const bool needsCofactor = algorithm == kAlgDhc || algorithm == kAlgDhcPlain;
   loadGroup(*key, group.value, bits, needsCofactor);
-  const auto scalarBytes = component(*key, 6);
+  auto scalarBytes = component(*key, 6);
+  SensitiveBufferGuard<decltype(scalarBytes)> scalarBytesWipe(scalarBytes);
   mbedtls_mpi scalar;
   mbedtls_mpi_init(&scalar);
   int rc = mbedtls_mpi_read_binary(&scalar, scalarBytes.data(), scalarBytes.size());
@@ -313,10 +316,12 @@ jshort_t javacard_security_KeyAgreement_generateSecret(
   mbedtls_ecp_point_free(&peer);
   if (rc != 0) { mbedtls_ecp_point_free(&result); throwCryptoException(CryptoExceptionReason::IllegalValue); }
   std::vector<unsigned char> output;
+  SensitiveBufferGuard<decltype(output)> outputWipe(output);
   if (algorithm == kAlgDh || algorithm == kAlgDhc) {
 #if JC_SUPPORT_KEY_AGREEMENT_EC_SVDP_DH || JC_SUPPORT_KEY_AGREEMENT_EC_SVDP_DHC
     output.resize(20);
     std::vector<unsigned char> x(width);
+    SensitiveBufferGuard<decltype(x)> xWipe(x);
     rc = mbedtls_mpi_write_binary(&result.MBEDTLS_PRIVATE(X), x.data(), width);
     if (rc == 0) rc = mbedtls_sha1(x.data(), x.size(), output.data());
 #else

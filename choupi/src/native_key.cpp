@@ -1,3 +1,4 @@
+#include "sensitive_buffer.hpp"
 #include "context.hpp"
 #include "exceptions.hpp"
 #include "javacard-rom-metadata.h"
@@ -388,6 +389,7 @@ void storeHmacKey(JC_Instance &key, uint8_t type, const uint8_t *bytes,
     target = arrayField(key, ROM_FIELD_INDEX_JAVACARD_SECURITY_NATIVEKEY_NATIVEKEY_KEYDATA, JAVA_ARRAY_T_BYTE);
   }
   std::vector<uint8_t> contents(target->size(), 0);
+  SensitiveBufferGuard<decltype(contents)> contentsWipe(contents);
   std::copy(bytes, bytes + length, contents.begin());
   writeKeyBytes(target, contents);
   key.setField_Short(ROM_FIELD_INDEX_JAVACARD_SECURITY_NATIVEKEY_NATIVEKEY_ECK, static_cast<jshort_t>(length));
@@ -408,6 +410,7 @@ void setComponent(JC_Instance &key, uint16_t component,
   if (length == 0 || static_cast<uint16_t>(length) > destination->size())
     throwCryptoException(CryptoExceptionReason::IllegalValue);
   std::vector<uint8_t> contents(destination->size(), 0);
+  SensitiveBufferGuard<decltype(contents)> contentsWipe(contents);
   const uint16_t start = static_cast<uint16_t>(destination->size() - length);
   source->copyPrimitiveEntriesTo(static_cast<uint16_t>(offset),
                                  static_cast<uint16_t>(length),
@@ -429,6 +432,7 @@ jshort_t getComponent(JC_Instance &key, uint16_t component,
   auto source = componentArray(key, component);
   const uint16_t start = static_cast<uint16_t>(source->size() - length);
   std::vector<uint8_t> contents(static_cast<size_t>(length));
+  SensitiveBufferGuard<decltype(contents)> contentsWipe(contents);
   source->copyPrimitiveEntriesTo(start, static_cast<uint16_t>(length),
                                  contents.data());
   destination->copyPrimitiveEntriesFrom(static_cast<uint16_t>(offset),
@@ -442,6 +446,7 @@ void setEcComponent(JC_Instance &key, uint16_t component,
   checkInput(source, offset, length);
   if (length == 0) throwCryptoException(CryptoExceptionReason::IllegalValue);
   std::vector<uint8_t> contents(static_cast<size_t>(length));
+  SensitiveBufferGuard<decltype(contents)> contentsWipe(contents);
   source->copyPrimitiveEntriesTo(static_cast<uint16_t>(offset),
                                  static_cast<uint16_t>(length),
                                  contents.data());
@@ -458,7 +463,8 @@ jshort_t getEcComponent(JC_Instance &key, uint16_t component,
   if (offset < 0 || static_cast<uint32_t>(offset) > destination->size() ||
       static_cast<uint16_t>(length) > destination->size() - static_cast<uint32_t>(offset))
     throw Exceptions::ArrayIndexOutOfBoundsException;
-  const std::vector<uint8_t> contents = EcKeyStore::read(key, component);
+  std::vector<uint8_t> contents = EcKeyStore::read(key, component);
+  SensitiveBufferGuard<decltype(contents)> contentsWipe(contents);
   destination->copyPrimitiveEntriesFrom(static_cast<uint16_t>(offset),
                                         static_cast<uint16_t>(length),
                                         contents.data(), true);
@@ -583,6 +589,7 @@ void write(JC_Instance &key, uint16_t component, const uint8_t *bytes,
     if (byteLength == 0 || byteLength > destination->size())
       throwCryptoException(CryptoExceptionReason::IllegalValue);
     std::vector<uint8_t> contents(destination->size(), 0);
+    SensitiveBufferGuard<decltype(contents)> contentsWipe(contents);
     std::copy(bytes, bytes + byteLength,
               contents.begin() + (destination->size() - byteLength));
     writeKeyBytes(destination, contents);
@@ -597,6 +604,7 @@ void write(JC_Instance &key, uint16_t component, const uint8_t *bytes,
     throwCryptoException(CryptoExceptionReason::IllegalValue);
   // Component and length change in one record write.
   std::vector<uint8_t> contents(array->size());
+  SensitiveBufferGuard<decltype(contents)> contentsWipe(contents);
   array->copyPrimitiveEntriesTo(0, array->size(), contents.data());
   const uint16_t offset = componentOffset(bits, component);
   std::fill(contents.begin() + offset, contents.begin() + offset + capacity, 0);
@@ -753,6 +761,7 @@ void javacard_security_NativeKey_setKey(jref_t receiver,
     throwCryptoException(CryptoExceptionReason::IllegalValue);
   checkInput(source, offset, length);
   std::vector<uint8_t> bytes(static_cast<size_t>(length));
+  SensitiveBufferGuard<decltype(bytes)> bytesWipe(bytes);
   for (uint16_t i = 0; i < bytes.size(); ++i)
     bytes[i] = static_cast<uint8_t>(
         source->getByteEntry(static_cast<uint16_t>(offset + i)));
@@ -857,7 +866,8 @@ void javacard_security_NativeKey_copyDomainParametersFrom(jref_t receiver,
           from->getField_Short(ROM_FIELD_INDEX_JAVACARD_SECURITY_NATIVEKEY_NATIVEKEY_SIZE))
     throwCryptoException(CryptoExceptionReason::IllegalValue);
   for (uint16_t i = 0; i <= 4; ++i) {
-    const std::vector<uint8_t> contents = EcKeyStore::read(*from, i);
+    std::vector<uint8_t> contents = EcKeyStore::read(*from, i);
+    SensitiveBufferGuard<decltype(contents)> contentsWipe(contents);
     EcKeyStore::write(*destination, i, contents.data(),
                       static_cast<uint16_t>(contents.size()));
   }

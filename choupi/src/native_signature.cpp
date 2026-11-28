@@ -1,3 +1,4 @@
+#include "sensitive_buffer.hpp"
 #include "context.hpp"
 #include "exceptions.hpp"
 #include "javacard-rom-metadata.h"
@@ -953,6 +954,7 @@ std::vector<unsigned char> runMac(
   if (combinedLength > 32767)
     throw Exceptions::ArrayIndexOutOfBoundsException;
   std::vector<unsigned char> keyBytes(nativeKeyDataLength(*keyObject, *key));
+  SensitiveBufferGuard<decltype(keyBytes)> keyBytesWipe(keyBytes);
   const bool hmac = algorithm >= 24 && algorithm <= 29;
   const bool aes = algorithm == 18 || algorithm == 49;
   const size_t blockSize = hmac ? 0 : (aes ? 16 : 8);

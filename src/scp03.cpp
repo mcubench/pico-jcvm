@@ -1,3 +1,4 @@
+#include "sensitive_buffer.hpp"
 #include "scp03.hpp"
 
 #include <array>
@@ -66,6 +67,9 @@ bool aes_cmac(const uint8_t key[16], const uint8_t *input, size_t input_length,
   uint8_t l[16];
   uint8_t k1[16];
   uint8_t k2[16];
+  // CMAC subkeys derive from the session or static key.
+  jcvm::SensitiveBytesGuard lWipe(l, sizeof(l)), k1Wipe(k1, sizeof(k1)),
+      k2Wipe(k2, sizeof(k2));
   uint8_t state[16]{};
   uint8_t block[16]{};
   if (mbedtls_aes_crypt_ecb(&aes, MBEDTLS_AES_ENCRYPT, zero, l) != 0) {

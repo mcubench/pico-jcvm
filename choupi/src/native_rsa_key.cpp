@@ -1,3 +1,4 @@
+#include "sensitive_buffer.hpp"
 #include "context.hpp"
 #include "exceptions.hpp"
 #include "javacard-rom-metadata.h"
@@ -110,6 +111,7 @@ jshort_t getComponent(JC_Instance &instance, const uint16_t component,
   auto source = componentArray(instance, kComponentFields[component]);
   const uint16_t start = static_cast<uint16_t>(source->size() - length);
   std::vector<uint8_t> contents(static_cast<size_t>(length));
+  SensitiveBufferGuard<decltype(contents)> contentsWipe(contents);
   source->copyPrimitiveEntriesTo(start, static_cast<uint16_t>(length),
                                  contents.data());
   buffer->copyPrimitiveEntriesFrom(static_cast<uint16_t>(offset),

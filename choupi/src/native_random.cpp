@@ -1,3 +1,4 @@
+#include "sensitive_buffer.hpp"
 #include "context.hpp"
 #include "exceptions.hpp"
 #include "javacard-support.h"
@@ -5,6 +6,7 @@
 #include "native_crypto_exception.hpp"
 #include "native_random.hpp"
 
+#include <array>
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
@@ -221,10 +223,11 @@ void generateDrbg(JC_Instance &instance, JC_Array &output, uint16_t offset,
   auto state = drbgState(instance);
   Drbg drbg;
   loadDrbg(*state, drbg);
-  uint8_t chunk[64];
+  std::array<uint8_t, 64> chunk{};
+  SensitiveBufferGuard<decltype(chunk)> chunkWipe(chunk);
   while (length != 0) {
     const uint16_t count = std::min<uint16_t>(length, sizeof(chunk));
-    checkDrbg(mbedtls_ctr_drbg_random(&drbg.value, chunk, count));
+    checkDrbg(mbedtls_ctr_drbg_random(&drbg.value, chunk.data(), count));
     // Advance before the caller can observe bytes, including a failed write.
     saveDrbg(*state, drbg);
     for (uint16_t i = 0; i < count; ++i)

@@ -35197,3 +35197,36 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Fail-closed; no change needed.
 - Decision: Continue with G5 (wiping key material).
 - Artifacts/logs: none.
+
+## 2026-11-28 Fix G5: wipe key material and secrets on every exit path 80 min
+
+- Step-Id: `20261128-2110-g5-wipe-key-material`
+- Task: `SEC-VAL` gap G5 (CRY-12, SEC_INV_011).
+- When: '2026-11-28 23:30 CET' - '2026-11-29 00:50 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change:
+  - Moved the generic RSA wipe guard to `choupi/src/sensitive_buffer.hpp` as `SensitiveBufferGuard`. `RsaSensitiveBufferGuard` is now a derived class with a deduction guide, because the ARM build is C++17 and an alias template broke its existing argument deduction. Added `SensitiveBytesGuard` for raw buffers.
+  - Guarded these temporaries:
+    - cipher, GCM and CCM key copies;
+    - the MAC key copy in `runMac`;
+    - ECDSA private scalar copies; the ECDH scalar, `x` and shared-secret output;
+    - `native_key.cpp` setter/getter/`EcKeyStore`/copy buffers;
+    - `native_ec_keypair.cpp` RSA private components (`putRsaComponent` now takes the vector by value) and the EC scalar;
+    - the `native_rsa_key.cpp` component getter;
+    - CMAC and 3DES-MAC subkeys in `native_mac.cpp`;
+    - SCP03 `aes_cmac` subkeys;
+    - PQC shared secrets and seeds (manual `wipe()` calls that exceptions could skip were replaced by guards);
+    - the DRBG chunk (now `std::array`).
+  - Added `tests/unit/sensitive_buffer` and `tools/test-sensitive-buffer`.
+  - Aligned the stale vector counts in `tools/test-asymm-crypto-pcsc` (9 EC and 10 RSA key-pair vectors since `107d7663`; the VPCD suite already asserts these).
+  - Initialized the nested `rommask/capmap-free` submodule (QKB updated). Set CRY-12 to `partial`.
+- Validation:
+  - `tools/test-sensitive-buffer` 4/4 (normal exit, exception unwind, nested containers, raw buffer). This test checks the mechanism; it cannot fail before the per-site fix, so site coverage relies on review.
+  - VPCD: `tools/test-asymm-crypto-vpcd` 113/113, `tools/test-symm-crypto-vpcd` 208/208, `tools/test-aes-ctr-vpcd` 10/10, PQC `tests/integration/test_pqc_vpcd.py` 972/972, `tools/test-pqc-backend` 66/66, `tools/test-key-confusion-vpcd` PASS, `tools/test-static-offset-vpcd` 3/3. These include SCP03 LOAD/INSTALL, which exercises `aes_cmac`.
+  - ROM mask hash `242bc33d…` is unchanged and equal to the main checkout's.
+  - `./tools/build arm --profile max_crypto` passed: mode=normal, no C/C++ warnings. The first attempt failed with C++17 alias deduction errors; fixed as described. UF2 SHA-256 `8c86f7e0c8c46b9383df46d1c4c73dbebf286d9275adf264f1cadca9677895a9`. No live campaigns.
+  - `cycle choupi` on F42DD9D07D6D2B07: CYCLE:PASS, no FAULT. Physical runs on F42D: `tools/test-key-confusion-physical` PASS, `tools/test-static-offset-physical` 3/3, `tools/test-asymm-crypto-pcsc` 101/101 in 444 s.
+  - An independent reviewer approved with follow-ups and confirmed no guard wipes data still needed. Its remaining key-material sites (RSA getter, MAC subkeys, SCP03 subkeys, PQC exception paths) are included in this step.
+- Result: Key and secret temporaries are wiped. Decrypted-plaintext buffers in `native_cipher.cpp` and the CTR keystream block remain.
+- Decision: CRY-12 stays `partial` until the plaintext buffers are guarded. Continue the backlog with G6-G8 and G10.
+- Artifacts/logs: `artifacts/logs/g5*.log`, `artifacts/logs/asymm-crypto-pcsc-20261128T200330Z.log` (ignored by git).
