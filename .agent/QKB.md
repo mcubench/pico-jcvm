@@ -70,6 +70,11 @@ Historical tokens: `8E464F4E2BBC0A19`, `D92E743D5F640C0F`,
 
 ## Build and API troubleshooting
 
+- The ad-hoc RISC-V `max_crypto` build failed at `native_random.cpp` with
+  missing `hardware/riscv.h`. **Viable solution:** link `hardware_riscv_headers`
+  to the VM object target when compiling the TRNG backend for RISC-V. The Pico
+  SDK exposes the dependency through `hardware_hazard3` but omits it from
+  the headers-only target used by the object build.
 - Ambient compiler flags could compile fault injection into normal ARM firmware. **Viable solution:** use the ARM wrapper, which resets compiler flags and records the matching ELF hash. Run `tools/test-no-debug-traces` against a fresh build and package. The checker requires the build ELF for its symbol check. See `20261128-1956-diagnostics-fixes`.
 - Follow the warning-free ARM flash gate. The pinned Rust OS and jobserver warnings were observed in [the digest build log](../artifacts/logs/build-arm-digest-streaming.log). Check the current wrapper output before treating the recorded blocker as current.
 - Append new `NativeImplementation` methods to preserve existing tokens. Re-run the transaction/API suite after ROM API changes. Preserve CRLF or mixed line endings in source edits and inspect diff size.

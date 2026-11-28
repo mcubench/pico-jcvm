@@ -1,5 +1,26 @@
 # External validation requests
 
+## HAZARD3-SHORT-CHECK-20261128 — confirm scope for a one-token RISC-V check
+
+Created 2026-11-28 20:45 CET. [SPEC.md](../SPEC.md) INV-01 limits the
+product to ARM Cortex-M33, and [AGENTS.md](../AGENTS.md) permits the RISC-V
+wrapper for ad-hoc builds only. Confirm whether to authorize a one-off
+Hazard3 build of the full CHOUPI VM and a short physical check while
+keeping ARM as the sole supported product target.
+
+The existing `./tools/env ./tools/build riscv --profile max_crypto` builds
+the smoke image and shared VM objects. `./tools/cycle riscv` flashes the
+smoke image. The full firmware target `pico2_choupi` is ARM-only in
+[CMakeLists.txt](../CMakeLists.txt). The offline build log is
+`build/riscv-adhoc-max-crypto.log`.
+
+If authorized, resume in a session with the required host USB execution
+path. Build the full image, run the warning-free ARM flash gate, identify
+an idle token by chip ID, and use a storage-preserving flash. Capture up
+to 8 seconds of serial output and check CCID with ISD SELECT and CPLC
+readback. Record the chip ID, reader name, UF2 SHA-256, APDU status words
+and serial output. The current session cannot execute the USB steps.
+
 
 ## DIAGNOSTICS-ARM-20261128 — physical validation of compile-time diagnostics
 

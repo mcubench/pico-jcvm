@@ -3,6 +3,11 @@
 Updated 2026-11-28. See [TODO.md](../TODO.md) for active work and
 [EXT_REQUESTS.md](EXT_REQUESTS.md) for external dependencies.
 
+## Hazard3 ad-hoc build
+
+- The Hazard3 smoke UF2 and shared VM objects build with `max_crypto`.
+  HAZARD3-SHORT-CHECK-20261128 tracks full VM scope and USB access. No board was used.
+
 ## Development diagnostics audit
 
 - Both [diagnostics recheck findings](../docs/diagnostics-recheck-20261128.md)

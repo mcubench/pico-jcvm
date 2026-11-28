@@ -35088,3 +35088,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: ZIP SHA-256 `f052b3fcb6e17311f661e1c60c0bca385fd8945f71429288efcbc09297e92aaa` (11,702,423 bytes). Empty-card UF2 SHA-256 `b043b53bb40ac44fab7b5bb74d87a97a19a8e4055474c4cd9bdadcf5c8bea20a` (3,168,768 bytes).
 - Decision: New Windows runs use WIN-CAMPAIGN-91AF9A85-20261128. PowerShell and physical execution remain pending. No firmware source changes or hardware access.
 - Artifacts/logs: `build/external-test/pico2-jcvm-maxcrypto-91af9a85_20261128.zip`, `artifacts/firmware/pico2-jcvm-maxcrypto-91af9a85_20261128-empty-card.uf2`.
+
+## 2026-11-28 Repair the ad-hoc Hazard3 compile 2 min
+
+- Step-Id: `20261128-2045-hazard3-adhoc-build`
+- Task: Compile for Hazard3 and request scope confirmation for one short physical check.
+- When: '2026-11-28 20:45 CET' - '2026-11-28 20:47 CET'
+- Model: `gpt-6`
+- Change: Added the Pico SDK RISC-V headers to the VM object target when it compiles the RISC-V TRNG backend. The SDK's Hazard3 header target did not propagate the dependency needed by `hardware/sync.h`.
+- Validation: `./tools/env ./tools/build riscv --profile max_crypto` reproduced the missing `hardware/riscv.h` error and then passed without warnings. `./tools/env ./tools/build arm --profile max_crypto` passed without warnings, including the full CHOUPI flash layout check. `./tools/test-no-debug-traces` passed for that ARM build.
+- Result: RISC-V smoke UF2 SHA-256 `ab4f3fa654d65fa8fa1989a06740473d4dcc3b91c4d94ae9549b2cf08a4a39d9`. ARM full UF2 SHA-256 `b16da630f4cd6aee7ce9459af28216b19916b8012f0eb34a52a3528a29158b6b`. No device access, flash or runtime measurement occurred.
+- Decision: HAZARD3-SHORT-CHECK-20261128 tracks the INV-01 scope decision and required host USB access for a bounded full-VM hardware check.
+- Artifacts/logs: `build/riscv-adhoc-max-crypto-before.log`, `build/riscv-adhoc-max-crypto.log`, `build/arm-max-crypto-hazard3-regression.log`.
