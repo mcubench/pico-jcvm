@@ -35439,3 +35439,18 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Every exception handler the runtime could dispatch is validated before the CAP is stored.
 - Decision: G4 still open: revalidating CAPs stored by older firmware, and the PC registry-restore path.
 - Artifacts/logs: `artifacts/logs/g4h*.log` (ignored by git).
+
+## 2026-11-29 G6, G7, G20 analysed: mitigated by consumer-side checks 25 min
+
+- Step-Id: `20261129-1040-g6-g7-g20-analysis`
+- Task: `SEC-VAL` gaps G6, G7 and G20.
+- When: '2026-11-29 10:15 CET' - '2026-11-29 10:40 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change: Reclassified G6, G7 and G20 in `docs/security/check-inventory.md`, and updated the section 6 status table.
+- Validation: Source reads.
+  - The uploaded `invokevirtual` receiver class check (`choupi/src/jc_bytecodes/bc_invoke.cpp:485-516`).
+  - Typed slot reads (`choupi/src/jc_types/jc_instance.cpp:80-91`) and the split static regions (`choupi/src/jc_handlers/jc_static.cpp:39-57`).
+  - The G8 test result (field access re-checks the receiver's class chain) and the G1 native key class check.
+- Result: A mistyped stored object, a missing declared type, or an unchecked native receiver each fails closed at first use, so no reference forging or cross-class data access was found. No code change.
+- Decision: These stay low priority (defence-in-depth candidates for plan Step 14). Open medium work: G4 legacy CAP revalidation, and G5's VM-level stale memory (C5) and flash-journal key retention.
+- Artifacts/logs: none.
