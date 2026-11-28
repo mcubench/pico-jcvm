@@ -35613,3 +35613,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The runtime `ret` provenance check has end-to-end coverage again. Taken invalid branches inside a decodable body are LOAD rejections by design; the runtime branch checks remain covered by unit tests (`tools/test-cap-instruction-boundaries`).
 - Decision: Remaining G4 item: the VPCD-only PC registry-restore path.
 - Artifacts/logs: `artifacts/logs/g4v-ret.log` (ignored by git).
+
+## 2026-11-29 Backlog status refresh 10 min
+
+- Step-Id: `20261129-1700-secval-status-2`
+- Task: `SEC-VAL`.
+- When: '2026-11-29 16:50 CET' - '2026-11-29 17:00 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change: Refreshed section 6 of `docs/security/check-inventory.md`. The G4 PC registry-restore item is closed: `validate_cap_code` runs at every restore and SELECT since `20261129-1340-g4-validate-everywhere`. The C5 remainder is narrowed to the CCID tx and response-chain buffers. Flash-journal key retention is now listed as residual risk. User policy options are listed.
+- Validation: Documentation only.
+- Result: Every inventory item is fixed, closed, mitigated, deferred with a reason, residual under the platform-scope decision, or waiting on a user decision. The one open engineering item is the CCID tx/response-chain wipe design.
+- Decision: Waiting on user decisions (GP-03, G12, C7, `jsr`/`ret` policy, erase-on-replace).
+- Artifacts/logs: none.
