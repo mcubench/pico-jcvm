@@ -33,7 +33,10 @@ else
 fi
 support_dir="${repo_root}/build/javacard-support"
 java8_home="${JAVA8_HOME:-${repo_root}/.local-toolchain/java8}"
-jcvm_debug="${CHOUPI_JCVM_DEBUG:-OFF}"
+source "${repo_root}/tools/lib/diagnostic_options.sh"
+if [[ "${rommask_only}" == true ]]; then
+  diagnostic_cmake_args=(-DCHOUPI_ENABLE_TELEMETRY=OFF -DCHOUPI_ENABLE_PROFILING=OFF -DCHOUPI_ENABLE_TEST_HOOKS=OFF)
+fi
 require_command flock
 require_command readlink
 require_command date
@@ -68,8 +71,7 @@ python3 "${repo_root}/tools/javacard-support.py" \
   -DCHOUPI_TARGET_PC=ON \
   -DCHOUPI_TARGET_STM32=OFF \
   -DCHOUPI_PC_RP2350_FS_OVERLAY="${rp2350_overlay}" \
-  -DCHOUPI_OS_DEBUG=OFF \
-  -DCHOUPI_JCVM_DEBUG="${jcvm_debug}" \
+  "${diagnostic_cmake_args[@]}" \
   -DCHOUPI_CPLC_PERSONALIZER_EQUIPMENT_ID="${personalizer_id}" \
   -DCHOUPI_CPLC_PREPERSONALIZATION_EQUIPMENT_ID="${prepersonalizer_id}" \
   -DCHOUPI_JAVA8_HOME="${java8_home}"

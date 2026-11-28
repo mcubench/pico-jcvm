@@ -55,8 +55,7 @@ enable_language(ASM)
 
 # Enable link time optimizations for all targets.
 option(CHOUPI_ENABLE_LTO "Enable link time optimisations" ON)
-option(CHOUPI_OS_DEBUG "Build choupi-os with debug output" ON)
-option(CHOUPI_JCVM_DEBUG "Build choupi with debug output" OFF)
+include(diagnostics.cmake)
 
 option(CHOUPI_TARGET_PC "PC Version" ON)
 option(CHOUPI_TARGET_STM32 "STM32 Version" OFF)
@@ -177,12 +176,8 @@ endif(CHOUPI_TARGET_PC)
 # CHOUPI
 #
 
-if(CHOUPI_JCVM_DEBUG)
-  add_compile_definitions(DEBUG)
-endif(CHOUPI_JCVM_DEBUG)
-
 if(CHOUPI_TARGET_PC)
-  if(CHOUPI_OS_DEBUG)
+  if(CHOUPI_ENABLE_TELEMETRY)
     add_custom_target(
       javacardos
       WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}/os"
@@ -197,7 +192,7 @@ if(CHOUPI_TARGET_PC)
         ${CMAKE_BINARY_DIR}/javacard-os/debug/libjavacard_os.a
         ${CMAKE_BINARY_DIR}/libjavacard_os.a
       VERBATIM)
-  else(CHOUPI_OS_DEBUG)
+  else(CHOUPI_ENABLE_TELEMETRY)
     add_custom_target(
       javacardos
       WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}/os"
@@ -212,11 +207,11 @@ if(CHOUPI_TARGET_PC)
         ${CMAKE_BINARY_DIR}/javacard-os/release/libjavacard_os.a
         ${CMAKE_BINARY_DIR}/libjavacard_os.a
       VERBATIM)
-  endif(CHOUPI_OS_DEBUG)
+  endif(CHOUPI_ENABLE_TELEMETRY)
 
   set(CHOUPI_JAVACARDOS_LIB "${CMAKE_BINARY_DIR}")
 elseif(CHOUPI_TARGET_STM32)
-  if(CHOUPI_OS_DEBUG)
+  if(CHOUPI_ENABLE_TELEMETRY)
     set(ENV{CARGOPROFILE} "debug")
     add_custom_target(
       javacardos
@@ -229,7 +224,7 @@ elseif(CHOUPI_TARGET_STM32)
         unstable-options --out-dir ${CMAKE_BINARY_DIR} --target-dir
         ${CMAKE_BINARY_DIR}/javacard-os/
       VERBATIM)
-  else(CHOUPI_OS_DEBUG)
+  else(CHOUPI_ENABLE_TELEMETRY)
     set(ENV{CARGOPROFILE} "release")
     add_custom_target(
       javacardos
@@ -242,7 +237,7 @@ elseif(CHOUPI_TARGET_STM32)
         thumbv7em-none-eabi -Z unstable-options --out-dir ${CMAKE_BINARY_DIR}
         --target-dir ${CMAKE_BINARY_DIR}/javacard-os/
       VERBATIM)
-  endif(CHOUPI_OS_DEBUG)
+  endif(CHOUPI_ENABLE_TELEMETRY)
 
   set(CHOUPI_JAVACARDOS_LIB "${CMAKE_BINARY_DIR}")
 endif(CHOUPI_TARGET_PC)
@@ -422,6 +417,7 @@ if(CHOUPI_TARGET_PC)
                         "${CMAKE_SOURCE_DIR}/../src/scp03.cpp"
                         "$ENV{PICO_SDK_PATH}/lib/mbedtls/library/aes.c"
                         "$ENV{PICO_SDK_PATH}/lib/mbedtls/library/platform_util.c")
+  choupi_configure_diagnostics(choupi)
   if(JC_SUPPORT_RANDOM_PRESEEDED_DRBG OR JC_SUPPORT_RANDOM_PSEUDO)
     target_sources(choupi PRIVATE "$ENV{PICO_SDK_PATH}/lib/mbedtls/library/ctr_drbg.c")
   endif()

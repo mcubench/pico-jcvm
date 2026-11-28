@@ -34,6 +34,10 @@
 #include "../types.hpp"
 #include "../../../src/cap_instruction_boundaries.hpp"
 
+#if defined(PICO_BUILD) && defined(CHOUPI_ENABLE_PROFILING)
+#include "../vm_perf_profile.hpp"
+#endif
+
 #include <cstddef>
 #include <cstdint>
 
@@ -130,6 +134,9 @@ public:
     if (!this->offset_target(origin, offset, target))
       throw Exceptions::SecurityException;
     if (require_instruction_start) {
+#if defined(PICO_BUILD) && defined(CHOUPI_ENABLE_PROFILING)
+      const vm_perf::HandlerPhase vm_timing(&vm_perf::Opcode::branch_us);
+#endif
       const std::size_t code_size = static_cast<std::size_t>(
           this->address(this->end) - this->address(this->begin));
       const std::size_t target_offset = static_cast<std::size_t>(

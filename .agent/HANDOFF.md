@@ -11,7 +11,9 @@ Updated 2026-11-28. See [TODO.md](../TODO.md) for active work and
   Source, artifacts and package paths were inspected offline. No board state
   was checked or changed.
   The [migration plan](../docs/diagnostics-migration-plan.md) and standing
-  AGENTS.md review checks are documented. Firmware implementation is pending.
+  AGENTS.md review checks are documented. The three-switch migration is
+  implemented. Physical cycle, APDU verification and profiling measurements
+  remain open under DIAGNOSTICS-ARM-20261128 in EXT_REQUESTS.md.
 
 ## Current EE11 work
 

@@ -142,6 +142,7 @@ void checkRange(const std::shared_ptr<JC_Array> &array, jshort_t offset,
     throw Exceptions::ArrayIndexOutOfBoundsException;
 }
 
+#if JC_SUPPORT_PQC_ANY
 void fillRandom(uint8_t *out, size_t length) {
 #ifdef PC_VERSION
   static std::random_device source;
@@ -154,6 +155,7 @@ void fillRandom(uint8_t *out, size_t length) {
   }
 #endif
 }
+#endif
 
 void wipe(void *p, size_t n) {
   volatile uint8_t *v = static_cast<volatile uint8_t *>(p);
@@ -249,6 +251,7 @@ template <class F> void forEachChunk(const PqcKey &key, F f) {
   }
 }
 
+#if JC_SUPPORT_PQC_ANY
 void readKey(const PqcKey &key, uint8_t *out) {
   forEachChunk(key, [&](JC_Array &array, uint16_t offset, uint16_t n) {
     array.copyPrimitiveEntriesTo(0, n, out + offset);
@@ -262,6 +265,13 @@ void writeKey(const PqcKey &key, const uint8_t *in) {
   });
 }
 
+void storeKey(const PqcKey &key, const uint8_t *encoding) {
+  setInitialized(key, false);
+  writeKey(key, encoding);
+  setInitialized(key, true);
+}
+#endif
+
 void clearKeyValue(const PqcKey &key) {
   // Spec order: the key becomes uninitialized before its value changes.
   setInitialized(key, false);
@@ -272,12 +282,6 @@ void clearKeyValue(const PqcKey &key) {
       array.copyPrimitiveEntriesFrom(at, len, zeros, true);
     }
   });
-}
-
-void storeKey(const PqcKey &key, const uint8_t *encoding) {
-  setInitialized(key, false);
-  writeKey(key, encoding);
-  setInitialized(key, true);
 }
 
 jref_t newNamedParameterSpec(jshort_t name) {
@@ -315,6 +319,7 @@ constexpr size_t kAlign = 32;
 
 size_t alignUp(size_t n) { return (n + kAlign - 1) & ~(kAlign - 1); }
 
+#ifdef CHOUPI_ENABLE_PROFILING
 uint32_t nowUs() {
 #ifdef PC_VERSION
   return static_cast<uint32_t>(
@@ -326,20 +331,30 @@ uint32_t nowUs() {
 #endif
 }
 
+#endif
 class Workspace {
 public:
   Workspace(const char *op, const PqcParameterSet &set, size_t buffers)
-      : op_(op), set_(set), buffers_(alignUp(buffers)),
+      :
+#ifdef CHOUPI_ENABLE_PROFILING
+        op_(op), set_(set),
+#endif
+        buffers_(alignUp(buffers)),
         arena_(alignUp(set.kem ? pqc_mlkem_scratch(set.number)
                                : pqc_mldsa_scratch(set.number))),
         size_(buffers_ + arena_ + kPqcStackBytes + kAlign) {
+#ifndef CHOUPI_ENABLE_PROFILING
+    (void)op;
+#endif
     try {
       RecoverableAllocationScope scope;
       raw_ = new uint8_t[size_];
     } catch (const std::bad_alloc &) {
+#ifdef CHOUPI_ENABLE_PROFILING
       std::printf("CHOUPI:PQC op=%s set=%u alloc_fail=%u\r\n", op_,
                   static_cast<unsigned>(set_.number),
                   static_cast<unsigned>(size_));
+#endif
       throwNoResource();
     }
     base_ = reinterpret_cast<uint8_t *>(
@@ -362,17 +377,26 @@ public:
 #endif
     uint8_t *arena = base_ + buffers_;
     uint8_t *stack = arena + arena_;
+#ifdef CHOUPI_ENABLE_PROFILING
     const uint32_t start = nowUs();
+#endif
     pqc_arena_begin(arena, arena_);
     const int rc = pqc_run_on_stack(
         stack, kPqcStackBytes,
         [](void *p) -> int { return (*static_cast<F *>(p))(); }, &f);
+#ifdef CHOUPI_ENABLE_PROFILING
     const size_t peak = pqc_arena_end();
+#else
+    (void)pqc_arena_end();
+#endif
     const size_t stackUsed = pqc_stack_used(stack, kPqcStackBytes);
+#ifdef CHOUPI_ENABLE_PROFILING
     const uint32_t elapsed = nowUs() - start;
+#endif
 #ifndef PC_VERSION
     (void)choupi_native_crypto_progress();
 #endif
+#ifdef CHOUPI_ENABLE_PROFILING
     std::printf("CHOUPI:PQC op=%s set=%u rc=%d us=%lu arena=%u/%u stack=%u/%u "
                 "block=%u\r\n",
                 op_, static_cast<unsigned>(set_.number), rc,
@@ -381,6 +405,7 @@ public:
                 static_cast<unsigned>(stackUsed),
                 static_cast<unsigned>(kPqcStackBytes),
                 static_cast<unsigned>(size_));
+#endif
     if (stackUsed >= kPqcStackBytes) {
       // The private stack overflowed into the arena: results are untrusted.
       throw Exceptions::SecurityException;
@@ -389,8 +414,10 @@ public:
   }
 
 private:
+#ifdef CHOUPI_ENABLE_PROFILING
   const char *op_;
   const PqcParameterSet &set_;
+#endif
   size_t buffers_;
   size_t arena_;
   size_t size_;

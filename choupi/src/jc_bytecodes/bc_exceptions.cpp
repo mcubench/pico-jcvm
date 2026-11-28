@@ -152,7 +152,7 @@ void Bytecodes::bc_athrow() {
 
   TRACE_JCVM_DEBUG("ATHROW");
 
-#if !defined(PC_VERSION) && defined(CHOUPI_DEBUG_CCID_APPLET)
+#if !defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
   {
     const auto &frame = stack.getCurrentFrame();
     std::printf("CHOUPI:ATHROW depth=%u package=%u\r\n",
@@ -162,7 +162,7 @@ void Bytecodes::bc_athrow() {
   }
 #endif
   thrown_reference = stack.pop_ReferenceValue();
-#if !defined(PC_VERSION) && defined(CHOUPI_DEBUG_CCID_APPLET)
+#if !defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
   std::printf("CHOUPI:ATHROW ref=%08X\r\n",
               static_cast<unsigned>(thrown_reference.reference.compact()));
   std::fflush(stdout);
@@ -204,7 +204,7 @@ void Bytecodes::doThrow(jref_t objectref, const uint8_t reference_owner) {
   auto exception_class = exception_cp.resolveClassref(
       exception_cp.getClassRefFromClassIndex(exception->getClassIndex()));
   bool checking_caller_frame = false;
-#ifdef PC_VERSION
+#if defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
   const char *trace_setting = std::getenv("CHOUPI_VM_TRACE_EXCEPTIONS");
   const bool trace_dispatch = trace_setting != nullptr &&
                               std::strcmp(trace_setting, "1") == 0;
@@ -236,7 +236,7 @@ void Bytecodes::doThrow(jref_t objectref, const uint8_t reference_owner) {
   }
 #endif
 
-#if !defined(PC_VERSION) && defined(CHOUPI_DEBUG_CCID_APPLET)
+#if !defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
   static uint8_t exception_trace_budget = 0;
   if (exception_trace_budget < 8) {
     const auto field_count = exception->getNumberOfFields();
@@ -277,7 +277,7 @@ void Bytecodes::doThrow(jref_t objectref, const uint8_t reference_owner) {
 
     const uint32_t opcode_offset =
         static_cast<uint32_t>(throw_pc - method_offset);
-#ifdef PC_VERSION
+#if defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
     if (trace_dispatch) {
       std::fprintf(stderr,
                    "CHOUPI:EXCEPTION_FRAME package=%u pc=%u opcode=%02X caller=%u handlers=%u\n",
@@ -288,7 +288,7 @@ void Bytecodes::doThrow(jref_t objectref, const uint8_t reference_owner) {
                    static_cast<unsigned>(method_component->exception_handlers().size()));
     }
 #endif
-#if !defined(PC_VERSION) && defined(CHOUPI_DEBUG_CCID_APPLET)
+#if !defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
     if (exception_trace_budget <= 8) {
       std::printf("CHOUPI:EXCEPTION_FRAME package=%u pc=%u opcode=%02X caller=%u\r\n",
                   static_cast<unsigned>(package.getPackageID()),
@@ -310,7 +310,7 @@ void Bytecodes::doThrow(jref_t objectref, const uint8_t reference_owner) {
       const uint16_t handler_component_offset =
           BYTES_TO_SHORT(record[4], record[5]);
       const uint16_t catch_type_index = BYTES_TO_SHORT(record[6], record[7]);
-#ifdef PC_VERSION
+#if defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
       if (trace_dispatch) {
         std::fprintf(stderr,
                      "CHOUPI:EXCEPTION_RANGE index=%u start=%u len=%u handler=%u catch=%u\n",
@@ -360,7 +360,7 @@ void Bytecodes::doThrow(jref_t objectref, const uint8_t reference_owner) {
               method_start, static_cast<std::size_t>(range_end - method_start),
               static_cast<std::size_t>(range_start - method_start));
       const bool end_in_frame = frame_pc.containsAddress(range_end, true);
-#ifdef PC_VERSION
+#if defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
       if (trace_dispatch) {
         std::fprintf(stderr,
                      "CHOUPI:EXCEPTION_ACTIVE_RANGE index=%u start=%u end=%u "
@@ -378,7 +378,7 @@ void Bytecodes::doThrow(jref_t objectref, const uint8_t reference_owner) {
       bool matches = catch_type_index == 0;
       if (!matches) {
         ConstantPool_Handler catch_cp(package);
-#ifdef PC_VERSION
+#if defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
         if (trace_dispatch) {
           const auto cp_entry = catch_cp.getCPEntry(catch_type_index);
           std::fprintf(stderr,
@@ -388,7 +388,7 @@ void Bytecodes::doThrow(jref_t objectref, const uint8_t reference_owner) {
         }
 #endif
         const auto catch_ref = catch_cp.getClassRef(catch_type_index);
-#ifdef PC_VERSION
+#if defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
         if (trace_dispatch) {
           std::fprintf(stderr,
                        "CHOUPI:EXCEPTION_CATCH stage=class-ref index=%u\n",
@@ -396,7 +396,7 @@ void Bytecodes::doThrow(jref_t objectref, const uint8_t reference_owner) {
         }
 #endif
         const auto catch_class = catch_cp.resolveClassref(catch_ref);
-#if !defined(PC_VERSION) && defined(CHOUPI_DEBUG_CCID_APPLET)
+#if !defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
         if (exception_trace_budget <= 8) {
           std::printf(
               "CHOUPI:EXCEPTION_CATCH_REF index=%u external=%u "
@@ -416,14 +416,14 @@ void Bytecodes::doThrow(jref_t objectref, const uint8_t reference_owner) {
           std::fflush(stdout);
         }
 #endif
-#ifdef PC_VERSION
+#if defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
         if (trace_dispatch) {
           std::fprintf(stderr,
                        "CHOUPI:EXCEPTION_CATCH stage=class-resolved\n");
         }
 #endif
         matches = Class_Handler::docheckcast(exception_class, catch_class);
-#ifdef PC_VERSION
+#if defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
         if (trace_dispatch) {
           std::fprintf(stderr,
                        "CHOUPI:EXCEPTION_CATCH stage=assignable result=%u\n",
@@ -440,7 +440,7 @@ void Bytecodes::doThrow(jref_t objectref, const uint8_t reference_owner) {
           matches = true;
         }
       }
-#ifdef PC_VERSION
+#if defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
       if (trace_dispatch) {
         std::fprintf(stderr,
                      "CHOUPI:EXCEPTION_HANDLER index=%u range=%u..%u catch=%u match=%u\n",

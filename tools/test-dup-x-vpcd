@@ -6,7 +6,7 @@ timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
 log_dir="${repo_root}/artifacts/logs"
 mkdir -p "${log_dir}"
 
-CHOUPI_JCVM_DEBUG=ON "${repo_root}/tools/build-pc" \
+CHOUPI_ENABLE_TELEMETRY=ON "${repo_root}/tools/build-pc" \
   > "${log_dir}/build-pc-dup-x-${timestamp}.log" 2>&1
 DUP_X_MATRIX=1 DUP_X_INVALID_RUNTIME=1 DUP_X_INVALID_MATRIX=1 \
   "${repo_root}/tools/build-dup-x-fixture"

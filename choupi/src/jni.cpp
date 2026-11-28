@@ -379,7 +379,7 @@ ClearEvent getTransientClearEvent(const jbyte_t event) {
 std::shared_ptr<JC_Array> makeTransientArray(const jshort_t length,
                                              const jbyte_t event,
                                              const jc_array_type type) {
-#ifndef PC_VERSION
+#if !defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
   std::printf("CHOUPI:JC_TRANSIENT_ALLOC begin length=%d event=%u type=%u\r\n",
               static_cast<int>(length), static_cast<unsigned>(event),
               static_cast<unsigned>(type));
@@ -404,7 +404,7 @@ std::shared_ptr<JC_Array> makeTransientArray(const jshort_t length,
     Context::getActiveContext().setPendingSystemExceptionReason(2);
     throw Exceptions::SystemException;
   }
-#ifndef PC_VERSION
+#if !defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
   std::printf("CHOUPI:JC_TRANSIENT_ALLOC ok length=%d event=%u type=%u\r\n",
               static_cast<int>(length), static_cast<unsigned>(event),
               static_cast<unsigned>(type));

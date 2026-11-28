@@ -39,7 +39,10 @@ reboot, bit1 VM instruction trace retained from the previous boot), boot
 count since power-on (4, POWMAN scratch), POWMAN `CHIP_RESET` (4), retained
 trace PC (4) and info (4), uptime ms (4), APDU responses since boot (4),
 internal-error responses (`6F00`, `6999`) since boot (4), index of the last
-one (4), its CLA/INS (2) and its SW (2). `tools/windows-health.ps1` decodes it.
+one (4), its CLA/INS (2) and its SW (2). Normal firmware clears the retained
+trace flag and returns zero for trace PC, trace info, last APDU index and
+CLA/INS. A telemetry build fills these debug fields. The version and offsets
+stay compatible with `tools/windows-health.ps1`.
 This project is for educational use.
 
 Cryptographic capabilities are selected by `config/javacard-support.json`.

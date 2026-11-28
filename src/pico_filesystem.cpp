@@ -191,8 +191,10 @@ size_t overlay_bytes_used = 0;
 // the compaction trigger counts only tombstones created since then.
 size_t tombstones_after_last_compaction = 0;
 bool overlay_dirty = false;
-// Per-APDU telemetry, read and reset by choupi_fs_take_apdu_stats().
+#ifdef CHOUPI_ENABLE_PROFILING
+// Per-APDU profiling counters.
 ChoupiFsApduStats apdu_stats{};
+#endif
 
 // Committed value of every record touched since the overlay last matched the
 // active flash snapshot. A JCAlgTest measure APDU clears and re-sets the same
@@ -528,7 +530,9 @@ bool ensure_journal_erased(uint32_t until) {
       if (word != 0xffffffffu) return false;
     }
     journal_erased_end += FLASH_SECTOR_SIZE;
+#ifdef CHOUPI_ENABLE_PROFILING
     apdu_stats.journal_erase_bytes += FLASH_SECTOR_SIZE;
+#endif
   }
   return true;
 }
@@ -693,8 +697,10 @@ bool append_journal_entry() {
   }
   journal_next = writer.position;
   journal_sequence = writer.sequence;
+#ifdef CHOUPI_ENABLE_PROFILING
   ++apdu_stats.syncs_journaled;
   apdu_stats.journal_bytes += writer.total_padded;
+#endif
   return true;
 }
 
@@ -820,7 +826,9 @@ bool replay_journal() {
     overlay_dirty = true;
     note_untracked_change();
   }
+#ifdef CHOUPI_ENABLE_PROFILING
   apdu_stats = ChoupiFsApduStats{};
+#endif
   if (clean_tail && end - position >= FLASH_PAGE_SIZE) {
     journal_next = position;
     journal_end = end;
@@ -845,7 +853,9 @@ bool persist_overlay() {
     // again, so the active flash snapshot already describes this content.
     overlay_dirty = false;
     reset_change_log();
+#ifdef CHOUPI_ENABLE_PROFILING
     ++apdu_stats.syncs_elided;
+#endif
     return true;
   }
   if (!filesystem_layout_available) {
@@ -929,8 +939,10 @@ bool persist_overlay() {
   journal_end = journal_region_end(slot_offset, journal_start);
   journal_erased_end = journal_stop;
   journal_sequence = 0;
+#ifdef CHOUPI_ENABLE_PROFILING
   ++apdu_stats.syncs_written;
   apdu_stats.sync_bytes += erase_size + (journal_stop - journal_start);
+#endif
   return true;
 }
 
@@ -1018,7 +1030,7 @@ bool restore_overlay_slot(uint32_t offset, uint8_t slot,
                 static_cast<unsigned>(integrity_slot),
                 static_cast<unsigned>(slot));
     std::fflush(stdout);
-#ifdef CHOUPI_DEBUG_CCID_APPLET
+#ifdef CHOUPI_ENABLE_TELEMETRY
     if (integrity_reason != nullptr &&
         std::strcmp(integrity_reason, "tag_reconstruction") == 0) {
       uint8_t failed_tag[kMaxOverlayTagLength]{};
@@ -1112,6 +1124,7 @@ bool restore_overlay_snapshot(uint32_t offset0, uint32_t offset1,
 
 void report_fs_write_failure(const char *operation, const uint8_t *tag,
                              uint8_t tag_length, uint32_t length) {
+#ifdef CHOUPI_ENABLE_TELEMETRY
   const size_t payload_limit = overlay_byte_limit(overlay_file_count);
   const size_t free_file_slots =
       overlay_file_count <= kMaxOverlayFiles
@@ -1131,11 +1144,13 @@ void report_fs_write_failure(const char *operation, const uint8_t *tag,
   }
   std::printf("\r\n");
   std::fflush(stdout);
+#endif
 }
 
 void report_fs_write_rejection(const char *reason, const uint8_t *tag,
                                uint8_t tag_length, uint32_t offset,
                                uint32_t length, uint32_t file_length) {
+#ifdef CHOUPI_ENABLE_TELEMETRY
   std::printf("CHOUPI:FS_WRITE_REJECT reason=%s tag_len=%u offset=%lu size=%lu file_size=%lu files=%u bytes=%lu/%lu tag=",
               reason, static_cast<unsigned>(tag_length),
               static_cast<unsigned long>(offset),
@@ -1149,6 +1164,7 @@ void report_fs_write_rejection(const char *reason, const uint8_t *tag,
   }
   std::printf("\r\n");
   std::fflush(stdout);
+#endif
 }
 
 bool tags_equal(const uint8_t *left, uint8_t left_length,
@@ -1492,7 +1508,7 @@ bool reconstruct_overlay_tag(uint16_t slot, uint8_t *tag,
                              bool verify_hash = true) {
   const auto fail = [&](const char *reason, uint16_t parent_slot = UINT16_MAX,
                         uint8_t parent_length = 0, uint8_t root_length = 0) {
-#ifdef CHOUPI_DEBUG_CCID_APPLET
+#ifdef CHOUPI_ENABLE_TELEMETRY
     if (report_failure) {
       const OverlayFile *file =
           slot < kMaxOverlayFiles ? &overlay[slot] : nullptr;
@@ -2009,7 +2025,7 @@ uint8_t repair_overlay_index_if_needed(void) {
 
 bool append_overlay(OverlayFile &file, const uint8_t *tag, const uint8_t *data,
                     uint32_t length) {
-#ifdef CHOUPI_DEBUG_CCID_APPLET
+#ifdef CHOUPI_ENABLE_TELEMETRY
   static bool reject_reported = false;
   const auto reject = [](const char *reason, const size_t attempted_bytes) {
     if (!reject_reported) {
@@ -2128,7 +2144,7 @@ bool append_overlay(OverlayFile &file, const uint8_t *tag, const uint8_t *data,
   file.flags |= kOverlaySerialized;
   file.flags &= static_cast<uint8_t>(~kOverlayDeleted);
   overlay_bytes_used = new_used;
-#ifdef CHOUPI_DEBUG_CCID_APPLET
+#ifdef CHOUPI_ENABLE_TELEMETRY
   reject_reported = false;
 #endif
   return true;
@@ -2360,7 +2376,7 @@ uint8_t compact_deleted_overlay_records() {
   const size_t files_before = overlay_file_count;
   const size_t bytes_before = overlay_bytes_used;
 #endif
-#ifdef CHOUPI_DEBUG_CCID_APPLET
+#ifdef CHOUPI_ENABLE_TELEMETRY
   const auto reject = [](const uint8_t status, const char *reason) {
     std::printf("CHOUPI:FS_COMPACT_REJECT status=%u reason=%s files=%u "
                 "bytes=%lu\r\n",
@@ -2481,7 +2497,7 @@ uint8_t compact_deleted_overlay_records() {
 
   size_t kept_count = 0;
   size_t compacted_bytes = 0;
-#ifdef CHOUPI_DEBUG_CCID_APPLET
+#ifdef CHOUPI_ENABLE_TELEMETRY
   uint16_t previous_kept_slot = UINT16_MAX;
   uint32_t previous_kept_offset = 0;
   size_t previous_kept_key_length = 0;
@@ -2501,7 +2517,7 @@ uint8_t compact_deleted_overlay_records() {
     }
     const size_t record_size = 1 + key_length + file.size;
     if (record_size > overlay_bytes_used - offset) {
-#ifdef CHOUPI_DEBUG_CCID_APPLET
+#ifdef CHOUPI_ENABLE_TELEMETRY
       std::printf("CHOUPI:FS_COMPACT_LAYOUT reason=record_exceeds_tail "
                   "slot=%u offset=%lu key=%lu size=%lu record=%lu "
                   "remaining=%lu kept=%lu\r\n",
@@ -2517,7 +2533,7 @@ uint8_t compact_deleted_overlay_records() {
       return reject(FS_STATUS_IO_UNKNOWN, "record_exceeds_tail");
     }
     if (compacted_bytes > offset) {
-#ifdef CHOUPI_DEBUG_CCID_APPLET
+#ifdef CHOUPI_ENABLE_TELEMETRY
       std::printf("CHOUPI:FS_COMPACT_LAYOUT reason=records_overlap "
                   "slot=%u offset=%lu key=%lu size=%lu record=%lu "
                   "kept=%lu previous_slot=%u previous_offset=%lu "
@@ -2540,7 +2556,7 @@ uint8_t compact_deleted_overlay_records() {
       return reject(FS_STATUS_IO_UNKNOWN, "records_overlap");
     }
     compacted_bytes += record_size;
-#ifdef CHOUPI_DEBUG_CCID_APPLET
+#ifdef CHOUPI_ENABLE_TELEMETRY
     previous_kept_slot = slot;
     previous_kept_offset = offset;
     previous_kept_key_length = key_length;
@@ -2799,8 +2815,10 @@ uint8_t write_at(const uint8_t *tag, uint8_t tag_length, uint32_t offset,
     std::memcpy(overlay_data(*file) + offset, data, length);
     overlay_dirty = true;
     mark_journal_dirty(file);
+#ifdef CHOUPI_ENABLE_PROFILING
     ++apdu_stats.writes;
     apdu_stats.write_bytes += length;
+#endif
     return FS_STATUS_OK;
   }
 
@@ -2826,8 +2844,10 @@ uint8_t write_at(const uint8_t *tag, uint8_t tag_length, uint32_t offset,
   std::memcpy(overlay_data(*file) + offset, data, length);
   overlay_dirty = true;
   mark_journal_dirty(file);
+#ifdef CHOUPI_ENABLE_PROFILING
   ++apdu_stats.writes;
   apdu_stats.write_bytes += length;
+#endif
   return FS_STATUS_OK;
 }
 
@@ -3038,8 +3058,10 @@ extern "C" uint8_t fs_commit_tag(const uint8_t *tag, uint8_t tag_length) {
           writer.flush(false)) {
         journal_next = writer.position;
         journal_sequence = writer.sequence;
+#ifdef CHOUPI_ENABLE_PROFILING
         ++apdu_stats.syncs_journaled;
         apdu_stats.journal_bytes += writer.total_padded;
+#endif
         // The committed value of this tag changed: the change log can no
         // longer prove an empty net change for this commit window. The
         // slot stays dirty and is journaled again at the next sync.
@@ -3082,10 +3104,12 @@ extern "C" void rp2350_fs_test_hide_exists_tag(const uint8_t *tag,
 
 extern "C" void fs_drop(void) { (void)fs_sync(); }
 
+#ifdef CHOUPI_ENABLE_PROFILING
 extern "C" void choupi_fs_take_apdu_stats(ChoupiFsApduStats *stats) {
   if (stats != nullptr) *stats = apdu_stats;
   apdu_stats = ChoupiFsApduStats{};
 }
+#endif
 
 extern "C" uint8_t fs_exists(const uint8_t *tag, uint8_t tag_length) {
   if (validate_tag(tag, tag_length) != FS_STATUS_OK) return 0;
@@ -3177,7 +3201,7 @@ extern "C" uint8_t fs_write(const uint8_t *tag, uint8_t tag_length,
                             const uint8_t *data, uint32_t length) {
   const uint8_t tag_status = validate_tag(tag, tag_length);
   if (tag_status != FS_STATUS_OK) return tag_status;
-#ifdef CHOUPI_DEBUG_CCID_APPLET
+#ifdef CHOUPI_ENABLE_TELEMETRY
   static bool failure_path_reported = false;
   const auto report_failure_path = [](const char *reason) {
     if (!failure_path_reported) {
@@ -3235,9 +3259,11 @@ extern "C" uint8_t fs_write(const uint8_t *tag, uint8_t tag_length,
   }
   overlay_dirty = true;
   mark_journal_dirty(file);
+#ifdef CHOUPI_ENABLE_PROFILING
   ++apdu_stats.writes;
   apdu_stats.write_bytes += length;
-#ifdef CHOUPI_DEBUG_CCID_APPLET
+#endif
+#ifdef CHOUPI_ENABLE_TELEMETRY
   failure_path_reported = false;
 #endif
   return FS_STATUS_OK;
@@ -3337,7 +3363,9 @@ uint8_t erase_overlay_slot(uint16_t slot) {
   file.flags |= kOverlayHasRecord | kOverlayDeleted | kOverlaySerialized;
   overlay_dirty = true;
   mark_journal_dirty(&file);
+#ifdef CHOUPI_ENABLE_PROFILING
   ++apdu_stats.erases;
+#endif
   return FS_STATUS_OK;
 }
 } // namespace
@@ -3362,7 +3390,9 @@ extern "C" uint8_t fs_erase(const uint8_t *tag, uint8_t tag_length) {
     file->flags |= kOverlayHasRecord | kOverlayDeleted;
     overlay_dirty = true;
     mark_journal_dirty(file);
+#ifdef CHOUPI_ENABLE_PROFILING
     ++apdu_stats.erases;
+#endif
     return FS_STATUS_OK;
   } else if (!overlay_has_record(*file)) {
     return FS_STATUS_NO_SUCH_TAG;
@@ -3373,7 +3403,7 @@ extern "C" uint8_t fs_erase(const uint8_t *tag, uint8_t tag_length) {
 
 namespace {
 template <typename Match>
-uint8_t erase_overlay_records(Match matches) {
+uint8_t erase_overlay_records(Match matches, bool *erased = nullptr) {
   std::fill(&erase_bucket_head[0][0],
             &erase_bucket_head[0][0] +
                 (kMaxOverlayTagLength + 1) * 17,
@@ -3409,7 +3439,7 @@ uint8_t erase_overlay_records(Match matches) {
         uint8_t tag_length = 0;
         if (!reconstruct_overlay_tag(slot, tag, &tag_length) ||
             tag_length != length) {
-#ifndef RP2350_FS_OVERLAY_TEST
+#if !defined(RP2350_FS_OVERLAY_TEST) && defined(CHOUPI_ENABLE_TELEMETRY)
           std::printf("CHOUPI:FS_ERASE_FAIL reason=tag-reconstruct slot=%u depth=%u\r\n",
                       static_cast<unsigned>(slot),
                       static_cast<unsigned>(length));
@@ -3418,7 +3448,7 @@ uint8_t erase_overlay_records(Match matches) {
           return FS_STATUS_IO_UNKNOWN;
         }
         if (erase_overlay_slot(slot) != 0) {
-#ifndef RP2350_FS_OVERLAY_TEST
+#if !defined(RP2350_FS_OVERLAY_TEST) && defined(CHOUPI_ENABLE_TELEMETRY)
           std::printf("CHOUPI:FS_ERASE_FAIL reason=slot-delete slot=%u tag_len=%u size=%lu bytes=%lu/%lu tag=",
                       static_cast<unsigned>(slot),
                       static_cast<unsigned>(tag_length),
@@ -3433,6 +3463,7 @@ uint8_t erase_overlay_records(Match matches) {
 #endif
           return FS_STATUS_IO_UNKNOWN;
         }
+        if (erased != nullptr) *erased = true;
 #ifdef RP2350_FS_OVERLAY_TEST
         if (fail_bulk_erase_after >= 0 && --fail_bulk_erase_after == 0) {
           fail_bulk_erase_after = -1;
@@ -3458,7 +3489,7 @@ extern "C" uint8_t fs_erase_prefix(const uint8_t *prefix,
 }
 
 extern "C" uint8_t fs_erase_package_state(uint8_t package_id) {
-  const uint32_t erases_before = apdu_stats.erases;
+  bool erased = false;
   const uint8_t erase_status = erase_overlay_records([package_id](
       const uint8_t *tag, uint8_t length) {
     const bool static_field = length >= 2 && tag[0] == 0x02 &&
@@ -3468,11 +3499,11 @@ extern "C" uint8_t fs_erase_package_state(uint8_t package_id) {
     const bool lifecycle = length >= 3 && tag[0] == 0x02 && tag[1] == 0xff &&
                            tag[2] == package_id;
     return static_field || applet_field || lifecycle;
-  });
+  }, &erased);
   if (erase_status != FS_STATUS_OK) return erase_status;
   // Boot lifecycle recovery clears every unused package slot; compact only
   // when this call created tombstones.
-  if (apdu_stats.erases == erases_before) return FS_STATUS_OK;
+  if (!erased) return FS_STATUS_OK;
   return compact_deleted_overlay_records();
 }
 

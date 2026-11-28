@@ -2,6 +2,9 @@
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 require_host_usb_access
+provenance="${repo_root}/build/arm/build-provenance.txt"
+grep -qx 'profiling=ON' "$provenance" && grep -qx 'telemetry=ON' "$provenance" ||
+  die "RSA serial measurements require an installed ARM build with profiling and telemetry enabled"
 
 [[ $# -eq 2 ]] || die "usage: PICO2_HOST_USB_ACCESS=1 ./tools/test-longop01-rsa1984-physical <chip-id> '<exact PC/SC reader name>'"
 chip_id="$1"
@@ -20,6 +23,7 @@ mkdir -p "$build_dir"
 "${repo_root}/tools/env" javac -d "$build_dir" \
   "${repo_root}/tests/hardware/JCAlgTestRsa1984PhysicalProbe.java"
 printf 'PHYSICAL:IDENTITY chip_id=%s reader=%s\n' "$chip_id" "$reader_name" | tee "$client_log"
+printf 'FIRMWARE_MODE diagnostic\n' | tee -a "$client_log"
 printf 'FIRMWARE_SHA256 %s\n' \
   "$(sha256sum "${repo_root}/build/arm/pico2_choupi.uf2" | awk '{print $1}')" | tee -a "$client_log"
 printf 'JCALGTEST_CAP_VERSION 1.8.5_jc305 SHA256 %s\n' \

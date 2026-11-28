@@ -114,9 +114,12 @@ Class_Handler::docheckcast(const std::pair<Package, const uint8_t *> jtype_in,
     noexcept
 #endif
 {
+#ifdef CHOUPI_ENABLE_TELEMETRY
   const char *trace_setting = std::getenv("CHOUPI_VM_TRACE_EXCEPTIONS");
   const bool trace_types = trace_setting != nullptr &&
                            std::strcmp(trace_setting, "1") == 0;
+#endif
+#ifdef CHOUPI_ENABLE_TELEMETRY
   if (trace_types) {
     std::fprintf(stderr,
                  "CHOUPI:CLASS_CAST_TYPES in_package=%u in_ptr=%p in_flags=%u "
@@ -131,6 +134,7 @@ Class_Handler::docheckcast(const std::pair<Package, const uint8_t *> jtype_in,
                  static_cast<unsigned>(*jtype_out.second),
                  IS_INTERFACE(jtype_out.second) ? 1u : 0u);
   }
+#endif
   // case 1: type_in is a class type
   if (IS_CLASS(jtype_in.second)) {
     auto jclass_in = std::make_pair(
@@ -167,9 +171,11 @@ Class_Handler::docheckcast(const std::pair<Package, const uint8_t *> jtype_in,
     }
     // case 1.2: type_out is an interface type
     else {
+#ifdef CHOUPI_ENABLE_TELEMETRY
       const char *trace_setting = std::getenv("CHOUPI_VM_TRACE_EXCEPTIONS");
       const bool trace_interfaces = trace_setting != nullptr &&
                                     std::strcmp(trace_setting, "1") == 0;
+#endif
       // Interfaces may be declared on any superclass, including one from an
       // imported package. Keep the walk bounded so malformed cyclic CAP
       // metadata fails closed instead of looping forever.
@@ -177,6 +183,7 @@ Class_Handler::docheckcast(const std::pair<Package, const uint8_t *> jtype_in,
         if (jclass_in.second->isObjectClass()) return FALSE;
 
         for (uint8_t i = 0; i < jclass_in.second->interface_count; ++i) {
+#ifdef CHOUPI_ENABLE_TELEMETRY
           if (trace_interfaces) {
             std::fprintf(stderr,
                          "CHOUPI:INTERFACE_ENTRY package=%u index=%u count=%u\n",
@@ -184,6 +191,7 @@ Class_Handler::docheckcast(const std::pair<Package, const uint8_t *> jtype_in,
                          static_cast<unsigned>(i),
                          static_cast<unsigned>(jclass_in.second->interface_count));
           }
+#endif
           auto implemented_interface = jclass_in.second->interfaces(i);
           ConstantPool_Handler cp(jclass_in.first);
           std::pair<Package, const uint8_t *> resolved_interface(
@@ -191,6 +199,7 @@ Class_Handler::docheckcast(const std::pair<Package, const uint8_t *> jtype_in,
           try {
             resolved_interface =
                 cp.resolveClassref(implemented_interface.interface, true);
+#ifdef CHOUPI_ENABLE_TELEMETRY
             if (trace_interfaces) {
               std::fprintf(stderr,
                            "CHOUPI:INTERFACE_RESOLVED index=%u package=%u "
@@ -200,7 +209,9 @@ Class_Handler::docheckcast(const std::pair<Package, const uint8_t *> jtype_in,
                            IS_INTERFACE(resolved_interface.second) ? 1u : 0u,
                            static_cast<const void *>(resolved_interface.second));
             }
+#endif
           } catch (Exceptions exception) {
+#ifdef CHOUPI_ENABLE_TELEMETRY
             if (trace_interfaces) {
               const auto interface_ref = implemented_interface.interface;
               std::fprintf(stderr,
@@ -221,6 +232,7 @@ Class_Handler::docheckcast(const std::pair<Package, const uint8_t *> jtype_in,
                                : static_cast<unsigned>(interface_ref.internal_classref),
                            static_cast<unsigned>(exception));
             }
+#endif
             throw;
           }
           bool matches = false;
@@ -228,6 +240,7 @@ Class_Handler::docheckcast(const std::pair<Package, const uint8_t *> jtype_in,
             matches = Class_Handler::checkInterfaceCast(
                           resolved_interface, jtype_out) == TRUE;
           } catch (Exceptions exception) {
+#ifdef CHOUPI_ENABLE_TELEMETRY
             if (trace_interfaces) {
               std::fprintf(stderr,
                            "CHOUPI:INTERFACE_CHECK_EXCEPTION in_package=%u "
@@ -243,8 +256,10 @@ Class_Handler::docheckcast(const std::pair<Package, const uint8_t *> jtype_in,
                            IS_INTERFACE(jtype_out.second) ? 1u : 0u,
                            static_cast<unsigned>(exception));
             }
+#endif
             throw;
           }
+#ifdef CHOUPI_ENABLE_TELEMETRY
           if (trace_interfaces) {
             std::fprintf(stderr,
                          "CHOUPI:INTERFACE_CHECK in_package=%u in_class_ptr=%p "
@@ -261,6 +276,7 @@ Class_Handler::docheckcast(const std::pair<Package, const uint8_t *> jtype_in,
                          IS_INTERFACE(jtype_out.second) ? 1u : 0u,
                          matches ? 1u : 0u);
           }
+#endif
           if (matches) {
             return TRUE;
           }
@@ -421,7 +437,7 @@ Class_Handler::getObjectClassFromAnObjectRef(const jc_cap_class_ref classref)
 std::pair<Package, const uint16_t> Class_Handler::getPublicMethodOffset(
     const jc_cap_virtual_method_ref_info virtual_method_ref_info,
     const bool reverse_embedded_token_for_dynamic_class) {
-#ifndef PC_VERSION
+#if !defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
   choupi_install_stage(30);
   choupi_install_context(
       (static_cast<uint32_t>(
@@ -437,7 +453,7 @@ std::pair<Package, const uint16_t> Class_Handler::getPublicMethodOffset(
   ConstantPool_Handler cp_handler(this->package);
   const uint8_t method_token = virtual_method_ref_info.token;
   auto token = cp_handler.classref2class(virtual_method_ref_info.class_ref);
-#ifndef PC_VERSION
+#if !defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
   choupi_install_stage(27);
   choupi_install_context(
       (static_cast<uint32_t>(token.first.getPackageID()) << 24) |
@@ -531,7 +547,7 @@ Class_Handler::doGetPublicMethodOffset(Package &package,
     if (offset >= table.size()) {
       throw Exceptions::SecurityException;
     }
-#ifndef PC_VERSION
+#if !defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
     choupi_install_stage(28);
     choupi_install_context(
         (static_cast<uint32_t>(public_method_offset) << 24) |
@@ -539,7 +555,7 @@ Class_Handler::doGetPublicMethodOffset(Package &package,
         (static_cast<uint32_t>(table.size()) << 8) | offset);
 #endif
     const uint16_t method_offset = NTOHS(table.at(offset));
-#ifndef PC_VERSION
+#if !defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
     choupi_install_stage(29);
     choupi_install_context(static_cast<uint32_t>(method_offset));
 #endif
@@ -709,7 +725,7 @@ Class_Handler::getImplementedInterfaceMethodOffset(
 const uint16_t
 Class_Handler::getInstanceFieldsSize(const jclass_index_t claz_index) const
 {
-#ifndef PC_VERSION
+#if !defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
   choupi_install_stage(5);
 #endif
   // Native Checksum instances use private slots without changing ROM class
@@ -734,12 +750,12 @@ Class_Handler::getInstanceFieldsSize(const jclass_index_t claz_index) const
     if (claz->isObjectClass()) {
       return static_cast<uint16_t>(instance_size);
     }
-#ifndef PC_VERSION
+#if !defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
     choupi_install_stage(6);
     choupi_install_context(NTOHS(claz->super_class_ref.internal_classref));
 #endif
     auto pair = cp_handler.classref2class(claz->super_class_ref);
-#ifndef PC_VERSION
+#if !defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
     choupi_install_stage(7);
 #endif
     package = pair.first;

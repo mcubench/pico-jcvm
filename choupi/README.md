@@ -98,8 +98,9 @@ the usage of a debugger (but debugging works on embedded version :).
 | `CHOUPI_TARGET_PC`    | ON            | Building for PC                                                                                                                      |
 | `CHOUPI_TARGET_STM32` | OFF           | Building for STM32 board, currently only Nucleo [STM32f401](https://www.st.com/en/evaluation-tools/nucleo-f401re.html) is supported. |
 | `CHOUPI_ENABLE_LTO`   | ON            | Enable Link Time Optimization (LTO)                                                                                                  |
-| `CHOUPI_OS_DEBUG`     | ON            | Enable OS debug output                                                                                                               |
-| `CHOUPI_JCVM_DEBUG`   | OFF           | Enable JCVM debug output                                                                                                                                     |
+| `CHOUPI_ENABLE_TELEMETRY` | OFF | Compile development traces |
+| `CHOUPI_ENABLE_PROFILING` | OFF | Compile performance measurements |
+| `CHOUPI_ENABLE_TEST_HOOKS` | OFF | Compile development test hooks |
 
 ### CHOUPI for PC
 
@@ -108,7 +109,7 @@ the usage of a debugger (but debugging works on embedded version :).
   ``` sh
   mkdir -p build/pc
   cd build/pc
-  cmake -DCHOUPI_TARGET_PC=ON -DCHOUPI_OS_DEBUG=ON -DCHOUPI_JCVM_DEBUG=ON ../../
+  cmake -DCHOUPI_TARGET_PC=ON -DCHOUPI_ENABLE_TELEMETRY=ON ../../
   make
   ```
   
@@ -154,7 +155,7 @@ OS can easily be extended to support new target.
   ``` sh
   mkdir -p build/stm32
   cd build/stm32
-  cmake -DCHOUPI_TARGET_STM32=ON -DCHOUPI_OS_DEBUG=ON -DCHOUPI_JCVM_DEBUG=OFF ../../
+  cmake -DCHOUPI_TARGET_STM32=ON -DCHOUPI_ENABLE_TELEMETRY=ON ../../
   make
   ```
   

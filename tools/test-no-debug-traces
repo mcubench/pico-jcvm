@@ -1,22 +1,114 @@
-#!/usr/bin/env bash
-set -euo pipefail
-source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
+#!/usr/bin/env python3
+"""Check the normal ARM firmware, optionally including its empty-card package."""
 
-build_dir="${repo_root}/build/arm"
-provenance="${build_dir}/build-provenance.txt"
-binary="${build_dir}/pico2_choupi.elf"
-[[ -s "${provenance}" ]] || die "ARM build provenance is missing"
-grep -qx 'mode=normal' "${provenance}" ||
-  die "ARM build must be in normal mode for this check"
-[[ -s "${binary}" ]] || die "ARM CHOUPI ELF is missing; build it first"
+import argparse
+import hashlib
+from pathlib import Path
+import re
+import struct
 
-trace_strings="${build_dir}/no-debug-trace-strings.txt"
-strings "${binary}" > "${trace_strings}"
-debug_pattern='CHOUPI:(APDU_PROCESS stage=|PERSIST_REF tag_len=|ATHROW |EXCEPTION_(THROW|DISPATCH|CLASS|FRAME|CATCH_REF) |UNCAUGHT_JAVA |VM_CAUGHT_EXCEPTION |VM_PROGRESS |SELECT(_RX|_APDU)? )'
-if grep -E "${debug_pattern}" "${trace_strings}"; then
-  printf 'TEST:FAIL normal ARM image contains verbose VM or CCID trace strings\n' >&2
-  exit 1
-fi
-grep -q 'OBJECT_DELETION:HEAP_GC' "${trace_strings}" ||
-  die "ARM ELF lacks object-deletion event telemetry"
-printf 'NO_DEBUG_TRACES:PASS architecture=arm object_deletion_events=present\n'
+
+ROOT = Path(__file__).resolve().parents[1]
+BUILD = ROOT / "build/arm"
+FIRMWARE_START = 0x10000000
+STORAGE_START = 0x10100000
+STORAGE_END = 0x10200000
+DEVELOPMENT_MARKERS = re.compile(
+    rb"CHOUPI:(?:APDU_PROCESS|PERSIST_REF|ATHROW|EXCEPTION_|UNCAUGHT_JAVA|"
+    rb"VM_CAUGHT_EXCEPTION|VM_PROGRESS|VM_RUNTIME_FAILURE|SELECT(?:_RX|_APDU)? |"
+    rb"CCID_(?:APPLET|RESPONSE|COMMANDS|UNKNOWN|ERRORS|EXTENSION_RECOVER)|CCID stage=|"
+    rb"FIELD_(?:BOUNDS|CP_LOOKUP|WRITE)|PUTFIELD_|ARRAY_WRITE_FAIL|"
+    rb"PERSISTENT_RESTORE_FAIL|WATCHDOG_RECOVERY|USB_PROGRESS|FS_APDU|"
+    rb"RSA_MEMORY|PQC |MEMORY transient|HEAP_GC_TIMING|STAGE |NULL_RECEIVER|VM_ENTRY_EXCEPTION|"
+    rb"CAP_REMOTE_|CLASS_CAST|CHECKCAST|INTERFACE_|SIO_SERVER_RESULT|"
+    rb"PERSIST_(?:EXCEPTION|WRITE_FAIL|TAG_LIMIT|INVALID)|PERSISTENT_TAG|"
+    rb"RESTORE_(?:FIELD_TAG|READ_FAIL|STORAGE)|FS_(?:WRITE_FAIL|WRITE_REJECT|ERASE_FAIL))"
+    rb"|VM2:|OBJECT_DELETION:(?:CANDIDATE|HEAP_INVENTORY|TIMING|POST_APDU)"
+)
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def read_flash(path):
+    data = path.read_bytes()
+    require(data and len(data) % 512 == 0, f"{path}: incomplete UF2")
+    blocks = {}
+    for offset in range(0, len(data), 512):
+        magic1, magic2, flags, address, size, _, _, _ = struct.unpack_from(
+            "<8I", data, offset
+        )
+        end_magic = struct.unpack_from("<I", data, offset + 508)[0]
+        require(
+            (magic1, magic2, end_magic) == (0x0A324655, 0x9E5D5157, 0x0AB16F30),
+            f"{path}: invalid UF2 block at byte {offset}",
+        )
+        if flags & 1 or flags & 0x8000:
+            continue
+        require(
+            0 < size <= 476
+            and FIRMWARE_START <= address < address + size <= STORAGE_END
+            and address not in blocks,
+            f"{path}: invalid flash block at {address:#x}",
+        )
+        blocks[address] = data[offset + 32 : offset + 32 + size]
+    cursor = FIRMWARE_START
+    firmware = bytearray()
+    storage = bytearray()
+    for address, payload in sorted(blocks.items()):
+        if address < STORAGE_START:
+            require(address == cursor and address + len(payload) <= STORAGE_START,
+                    f"{path}: invalid firmware layout at {address:#x}")
+            firmware.extend(payload)
+            cursor += len(payload)
+        else:
+            require(address == STORAGE_START + len(storage),
+                    f"{path}: invalid storage layout at {address:#x}")
+            storage.extend(payload)
+    require(firmware, f"{path}: missing firmware")
+    return bytes(firmware), bytes(storage)
+
+
+def check(archive):
+    provenance = (BUILD / "build-provenance.txt").read_text().splitlines()
+    for entry in (
+        "architecture=arm", "mode=normal", "telemetry=OFF", "profiling=OFF",
+        "test_hooks=OFF", "object_deletion=ON", "serial_wait_ms=0",
+        "image=pico2_choupi.uf2",
+    ):
+        require(entry in provenance, f"expected {entry} in ARM provenance")
+    uf2 = BUILD / "pico2_choupi.uf2"
+    digest = hashlib.sha256(uf2.read_bytes()).hexdigest()
+    require(any(line.split() == [digest, str(uf2)] for line in provenance),
+            "ARM UF2 hash does not match provenance")
+    firmware, storage = read_flash(uf2)
+    require(not storage, "build UF2 unexpectedly contains card storage")
+    binary = (BUILD / "pico2_choupi.bin").read_bytes()
+    require(firmware[:len(binary)] == binary and not any(firmware[len(binary):]),
+            "UF2 flash payload differs from the build binary")
+    matches = sorted(set(DEVELOPMENT_MARKERS.findall(firmware)))
+    require(not matches, "normal UF2 contains " + ", ".join(x.decode() for x in matches))
+    for event in (b"OBJECT_DELETION:HEAP_GC", b"OBJECT_DELETION:PRE_CLEANUP"):
+        require(event in firmware, f"normal UF2 lacks {event.decode()}")
+    if archive is not None:
+        packaged_firmware, storage = read_flash(archive)
+        require(packaged_firmware == firmware, "package firmware differs from normal build")
+        require(storage == b"\xff" * (STORAGE_END - STORAGE_START),
+                "package lacks a complete empty-card storage image")
+    print(f"NO_DEBUG_TRACES:PASS architecture=arm sha256={digest}")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("empty_card_uf2", type=Path, nargs="?")
+    args = parser.parse_args()
+    try:
+        check(args.empty_card_uf2)
+    except (OSError, ValueError) as error:
+        parser.exit(1, f"TEST:FAIL {error}\n")
+
+
+if __name__ == "__main__":
+    main()

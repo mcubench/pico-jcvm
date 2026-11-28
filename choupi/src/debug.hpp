@@ -28,29 +28,29 @@
 #ifndef __DEBUG_HPP_
 #define __DEBUG_HPP_
 
-#ifdef DEBUG
+#if defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
 #include <stdio.h>
-#endif /* DEBUG */
+#endif /* CHOUPI_ENABLE_TELEMETRY */
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 //        Trace function
-#ifdef DEBUG
+#if defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
 #define TRACE_JCVM_DEBUG(fmt, ...) printf("[-] " fmt "\r\n", ##__VA_ARGS__)
 #define TRACE_JCVM_ERR(fmt, ...) printf("[!] " fmt "\r\n", ##__VA_ARGS__)
 #else
 #define TRACE_JCVM_DEBUG(fmt, ...) ;
 #define TRACE_JCVM_ERR(fmt, ...) ;
-#endif /* DEBUG */
+#endif /* CHOUPI_ENABLE_TELEMETRY */
 
 #ifdef __cplusplus
 }
 #endif
 
-#ifdef DEBUG
+#if defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
 #pragma message "CHOUPI Debug mode enable"
-#endif /* DEBUG */
+#endif /* CHOUPI_ENABLE_TELEMETRY */
 
 #endif /* __DEBUG_HPP_ */

@@ -14,19 +14,11 @@ set(JAVACARD_SUPPORT_GENERATED_DIR
   "${CMAKE_CURRENT_SOURCE_DIR}/build/javacard-support")
 include("${JAVACARD_SUPPORT_GENERATED_DIR}/javacard-support.cmake")
 set(PICO_CXX_ENABLE_EXCEPTIONS 1 CACHE BOOL "Enable C++ exceptions for CHOUPI")
-option(CHOUPI_DEBUG_HEAP_GC "Emit periodic CHOUPI heap GC summaries" OFF)
-option(CHOUPI_DEBUG_CCID_APPLET
-  "Emit CCID applet return, filesystem sync and response submission markers" OFF)
-option(CHOUPI_DEBUG_PERSISTENT_GC
-  "Exercise experimental persistent tag reclamation after each applet APDU" OFF)
+include(choupi/diagnostics.cmake)
 option(CHOUPI_ENABLE_OBJECT_DELETION
   "Enable JCSystem object-deletion requests on the Pico (normal build; SPEC INV-24)" ON)
-option(CHOUPI_DEBUG_FAIL_RECLAIM_ALLOC
-  "Diagnostic: fail one allocation in every fourth recoverable reclaim pass" OFF)
-option(CHOUPI_DEBUG_HEAP_GC_TRACE "Emit per-object CHOUPI heap GC tracing" OFF)
-option(CHOUPI_DEBUG_MALLOC "Emit Pico SDK allocator tracing" OFF)
-set(CHOUPI_DEBUG_SERIAL_WAIT_MS "0" CACHE STRING
-  "Bounded CDC DTR startup wait for diagnostic firmware builds (milliseconds)")
+set(CHOUPI_SERIAL_WAIT_MS "0" CACHE STRING
+  "Bounded CDC DTR startup wait with development test hooks (milliseconds)")
 set(CHOUPI_CPLC_PERSONALIZER_EQUIPMENT_ID "0x00000000" CACHE STRING
   "First 32 bits of the HEAD commit hash in CPLC personalization equipment ID")
 set(CHOUPI_CPLC_PREPERSONALIZATION_EQUIPMENT_ID "0x00000000" CACHE STRING
@@ -39,11 +31,14 @@ foreach(cplc_id_var IN ITEMS CHOUPI_CPLC_PERSONALIZER_EQUIPMENT_ID
     message(FATAL_ERROR "${cplc_id_var} must be 0x plus 8 hex digits")
   endif()
 endforeach()
-if(NOT CHOUPI_DEBUG_SERIAL_WAIT_MS MATCHES "^(0|[1-9][0-9]*)$")
-  message(FATAL_ERROR "CHOUPI_DEBUG_SERIAL_WAIT_MS must be an integer from 0 to 120000")
+if(NOT CHOUPI_SERIAL_WAIT_MS MATCHES "^(0|[1-9][0-9]*)$")
+  message(FATAL_ERROR "CHOUPI_SERIAL_WAIT_MS must be an integer from 0 to 120000")
 endif()
-if(CHOUPI_DEBUG_SERIAL_WAIT_MS GREATER 120000)
-  message(FATAL_ERROR "CHOUPI_DEBUG_SERIAL_WAIT_MS must be an integer from 0 to 120000")
+if(CHOUPI_SERIAL_WAIT_MS GREATER 120000)
+  message(FATAL_ERROR "CHOUPI_SERIAL_WAIT_MS must be an integer from 0 to 120000")
+endif()
+if(CHOUPI_SERIAL_WAIT_MS GREATER 0 AND NOT CHOUPI_ENABLE_TEST_HOOKS)
+  message(FATAL_ERROR "CHOUPI_SERIAL_WAIT_MS requires CHOUPI_ENABLE_TEST_HOOKS")
 endif()
 add_compile_options(-Wall -Wextra -Werror)
 if(LOCAL_ARM_NEWLIB_INCLUDE)
@@ -201,11 +196,12 @@ if(CHOUPI_VM_SOURCES)
     target_compile_definitions(choupi_vm_core PRIVATE
       CHOUPI_ENABLE_OBJECT_DELETION=1)
   endif()
+  choupi_configure_diagnostics(choupi_vm_core)
   set_target_properties(choupi_vm_core PROPERTIES CXX_STANDARD 17)
 endif()
 
 if(PICO_PLATFORM STREQUAL "rp2350-arm-s" AND CHOUPI_VM_SOURCES)
-  if(TARGET pico_malloc AND CHOUPI_DEBUG_MALLOC)
+  if(TARGET pico_malloc AND CHOUPI_ENABLE_PROFILING)
     target_compile_definitions(pico_malloc INTERFACE
       PICO_DEBUG_MALLOC=1
       PICO_DEBUG_MALLOC_LOW_WATER=0x20070000)
@@ -273,7 +269,7 @@ if(PICO_PLATFORM STREQUAL "rp2350-arm-s" AND CHOUPI_VM_SOURCES)
       "CHOUPI_CPLC_PREPERSONALIZATION_EQUIPMENT_ID=${CHOUPI_CPLC_PREPERSONALIZATION_EQUIPMENT_ID}")
   set_source_files_properties(src/choupi_pico2.cpp PROPERTIES
     COMPILE_DEFINITIONS
-      "CHOUPI_DEBUG_SERIAL_WAIT_MS=${CHOUPI_DEBUG_SERIAL_WAIT_MS}")
+      "CHOUPI_SERIAL_WAIT_MS=${CHOUPI_SERIAL_WAIT_MS}")
   if(JC_SUPPORT_CIPHER_DES_CBC_NOPAD OR JC_SUPPORT_CIPHER_GETINSTANCE_DES_CBC_NOPAD OR
      JC_SUPPORT_CIPHER_DES_CBC_ISO9797_M1 OR JC_SUPPORT_CIPHER_DES_CBC_ISO9797_M2 OR
      JC_SUPPORT_CIPHER_DES_CBC_PKCS5 OR JC_SUPPORT_CIPHER_DES_ECB_NOPAD OR
@@ -398,35 +394,9 @@ if(PICO_PLATFORM STREQUAL "rp2350-arm-s" AND CHOUPI_VM_SOURCES)
       "${PICO_SDK_PATH}/lib/mbedtls/library/asn1parse.c"
       "${PICO_SDK_PATH}/lib/mbedtls/library/asn1write.c")
   endif()
-  if(CHOUPI_DEBUG_HEAP_GC)
-    target_compile_definitions(choupi_vm_core PRIVATE CHOUPI_DEBUG_HEAP_GC=1)
-    target_compile_definitions(pico2_choupi PRIVATE CHOUPI_DEBUG_HEAP_GC=1)
-  endif()
-  if(CHOUPI_DEBUG_CCID_APPLET)
-    target_compile_definitions(choupi_vm_core PRIVATE
-      CHOUPI_DEBUG_CCID_APPLET=1)
-    target_compile_definitions(pico2_choupi PRIVATE
-      CHOUPI_DEBUG_CCID_APPLET=1)
-  endif()
-  if(CHOUPI_DEBUG_FAIL_RECLAIM_ALLOC)
-    target_compile_definitions(pico2_choupi PRIVATE
-      CHOUPI_DEBUG_FAIL_RECLAIM_ALLOC=1)
-  endif()
-  if(CHOUPI_DEBUG_PERSISTENT_GC)
-    target_compile_definitions(choupi_vm_core PRIVATE
-      CHOUPI_DEBUG_PERSISTENT_GC=1)
-    target_compile_definitions(pico2_choupi PRIVATE
-      CHOUPI_DEBUG_PERSISTENT_GC=1)
-  endif()
+  choupi_configure_diagnostics(pico2_choupi)
   if(CHOUPI_ENABLE_OBJECT_DELETION)
-    target_compile_definitions(pico2_choupi PRIVATE
-      CHOUPI_ENABLE_OBJECT_DELETION=1)
-  endif()
-  if(CHOUPI_DEBUG_HEAP_GC_TRACE)
-    target_compile_definitions(choupi_vm_core PRIVATE
-      CHOUPI_DEBUG_HEAP_GC_TRACE=1)
-    target_compile_definitions(pico2_choupi PRIVATE
-      CHOUPI_DEBUG_HEAP_GC_TRACE=1)
+    target_compile_definitions(pico2_choupi PRIVATE CHOUPI_ENABLE_OBJECT_DELETION=1)
   endif()
   pico_enable_stdio_usb(pico2_choupi 1)
   # This image owns TinyUSB's polling and CCID driver. Keep tud_task() and

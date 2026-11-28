@@ -1,0 +1,11 @@
+option(CHOUPI_ENABLE_TELEMETRY "Compile development traces and diagnostic data" OFF)
+option(CHOUPI_ENABLE_PROFILING "Compile development performance measurements" OFF)
+option(CHOUPI_ENABLE_TEST_HOOKS "Compile development fault injection and test hooks" OFF)
+
+function(choupi_configure_diagnostics target)
+  foreach(feature IN ITEMS TELEMETRY PROFILING TEST_HOOKS)
+    if(CHOUPI_ENABLE_${feature})
+      target_compile_definitions(${target} PRIVATE CHOUPI_ENABLE_${feature}=1)
+    endif()
+  endforeach()
+endfunction()

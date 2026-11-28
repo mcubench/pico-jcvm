@@ -39,7 +39,7 @@
 #ifdef PC_VERSION
 #include <cstdlib>
 #endif
-#if defined(CHOUPI_DEBUG_HEAP_GC)
+#if defined(CHOUPI_ENABLE_TELEMETRY)
 #include <cstdio>
 #endif
 
@@ -98,7 +98,7 @@ bool enumerateVectorRoots(Heap::ReferenceVisitor visitor,
   return true;
 }
 
-#if defined(CHOUPI_DEBUG_HEAP_GC)
+#if defined(CHOUPI_ENABLE_TELEMETRY)
 void logHeapTraceEdgeFailure(const char *kind, const uint16_t index,
                              const fs::Tag &owner_tag,
                              const fs::Tag &edge_tag,
@@ -1131,12 +1131,12 @@ jref_t Heap::addInstance(const jpackage_ID_t packageID,
   for (auto &slot : this->shared_storage->instances) {
     ++offset;
     if (!slot) {
-#ifndef PC_VERSION
+#if !defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
       choupi_install_stage(3);
 #endif
       slot = std::make_shared<JC_Instance>(*this, packageID,
                                            instantiated_class);
-#ifndef PC_VERSION
+#if !defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
       choupi_install_stage(10);
 #endif
       ref.setAsArray(false);
@@ -1149,12 +1149,12 @@ jref_t Heap::addInstance(const jpackage_ID_t packageID,
   }
 
   // Creating and adding new instance in the heap.
-#ifndef PC_VERSION
+#if !defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
   choupi_install_stage(3);
 #endif
   this->shared_storage->instances.push_back(
       std::make_shared<JC_Instance>(*this, packageID, instantiated_class));
-#ifndef PC_VERSION
+#if !defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
   choupi_install_stage(10);
 #endif
 
@@ -1472,7 +1472,7 @@ void Heap::visitChildReferences(JC_Array &array,
           visitor(child, visitor_context);
         }
       } catch (const Exceptions exception) {
-#if defined(CHOUPI_DEBUG_HEAP_GC)
+#if defined(CHOUPI_ENABLE_TELEMETRY)
         logHeapTraceEdgeFailure("array", index, array_tag, failing_tag,
                                 exception);
 #endif
@@ -1546,7 +1546,7 @@ void Heap::visitChildReferences(const JC_Instance &instance,
           throw Exceptions::SecurityException;
         }
       } catch (const Exceptions exception) {
-#if defined(CHOUPI_DEBUG_HEAP_GC)
+#if defined(CHOUPI_ENABLE_TELEMETRY)
         logHeapTraceEdgeFailure("instance", index, instance_tag, field_tag,
                                 exception);
 #endif
@@ -1657,6 +1657,7 @@ void Heap::visitChildReferences(const JC_Instance &instance,
 #ifndef PC_VERSION
 extern "C" uint32_t choupi_time_us_32(void);
 #endif
+#ifdef CHOUPI_ENABLE_PROFILING
 namespace {
 uint32_t heapTraceClockUs() noexcept {
 #ifdef PC_VERSION
@@ -1673,13 +1674,16 @@ uint32_t heapTraceClockUs() noexcept {
 Heap::TraceTimer::TraceTimer() noexcept : start_us(heapTraceClockUs()) {}
 Heap::TraceTimer::~TraceTimer() { trace_us += heapTraceClockUs() - start_us; }
 
+#endif
 Heap::ReachabilitySummary Heap::traceAndMark(
     const RootReferenceEnumerator enumerate_roots, void *root_context,
     const bool reset_marks, const bool include_all_persistent) {
   ReachabilitySummary summary;
   ++mark_epoch;
+#ifdef CHOUPI_ENABLE_PROFILING
   ++trace_count;
   const TraceTimer trace_timer;
+#endif
   this->shared_storage->reachability_complete = false;
   if (reset_marks) {
     ++mark_reset_epoch;
@@ -1755,7 +1759,7 @@ Heap::ReachabilitySummary Heap::traceAndMark(
     (*context.mark_fn)(child);
   };
 
-#if !defined(PC_VERSION) && defined(CHOUPI_DEBUG_HEAP_GC_TRACE)
+#if !defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
   uint32_t root_count = 0;
   std::printf("CHOUPI:HEAP_GC roots_begin arrays=%u instances=%u\r\n",
               static_cast<unsigned>(this->shared_storage->arrays.size()),
@@ -1786,7 +1790,7 @@ Heap::ReachabilitySummary Heap::traceAndMark(
       }
     }
   }
-#if !defined(PC_VERSION) && defined(CHOUPI_DEBUG_HEAP_GC_TRACE)
+#if !defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
   for (const auto &array : this->shared_storage->arrays) {
     root_count += array && array->heap_mark == 1 ? 1u : 0u;
   }
@@ -1805,7 +1809,7 @@ Heap::ReachabilitySummary Heap::traceAndMark(
   // heap allocations for a work queue and a per-object child buffer.
   do {
     found_new_reference = false;
-#if !defined(PC_VERSION) && defined(CHOUPI_DEBUG_HEAP_GC_TRACE)
+#if !defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
     uint32_t scanned_arrays = 0;
 #endif
     auto array = this->shared_storage->arrays.cbegin();
@@ -1816,7 +1820,7 @@ Heap::ReachabilitySummary Heap::traceAndMark(
       }
       (*array)->heap_mark = 2;
       longOperationProgress();
-#if !defined(PC_VERSION) && defined(CHOUPI_DEBUG_HEAP_GC_TRACE)
+#if !defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
       ++scanned_arrays;
       if (scanned_arrays == 1 || (scanned_arrays % 16) == 0) {
         std::printf("CHOUPI:HEAP_GC arrays_progress scanned=%lu slot=%lu\r\n",
@@ -1830,7 +1834,7 @@ Heap::ReachabilitySummary Heap::traceAndMark(
           this->visitChildReferences(**array, visit_child, &visitor_context);
         }
       } catch (const Exceptions exception) {
-#if defined(CHOUPI_DEBUG_HEAP_GC)
+#if defined(CHOUPI_ENABLE_TELEMETRY)
         const fs::Tag owner_tag = (*array)->hasPersistentTag()
                                       ? (*array)->getPersistentTag()
                                       : fs::Tag{};
@@ -1847,12 +1851,12 @@ Heap::ReachabilitySummary Heap::traceAndMark(
         summary.complete = false;
       }
     }
-#if !defined(PC_VERSION) && defined(CHOUPI_DEBUG_HEAP_GC_TRACE)
+#if !defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
     std::printf("CHOUPI:HEAP_GC arrays_end scanned=%lu\r\n",
                 static_cast<unsigned long>(scanned_arrays));
     std::fflush(stdout);
 #endif
-#if !defined(PC_VERSION) && defined(CHOUPI_DEBUG_HEAP_GC_TRACE)
+#if !defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
     uint32_t scanned_instances = 0;
 #endif
     auto instance = this->shared_storage->instances.cbegin();
@@ -1864,7 +1868,7 @@ Heap::ReachabilitySummary Heap::traceAndMark(
       }
       (*instance)->heap_mark = 2;
       longOperationProgress();
-#if !defined(PC_VERSION) && defined(CHOUPI_DEBUG_HEAP_GC_TRACE)
+#if !defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
       ++scanned_instances;
       if (scanned_instances == 1 || (scanned_instances % 16) == 0) {
         std::printf(
@@ -1880,7 +1884,7 @@ Heap::ReachabilitySummary Heap::traceAndMark(
                                      &visitor_context);
         }
       } catch (const Exceptions exception) {
-#if defined(CHOUPI_DEBUG_HEAP_GC)
+#if defined(CHOUPI_ENABLE_TELEMETRY)
         const fs::Tag owner_tag = (*instance)->hasPersistentTag()
                                       ? (*instance)->getPersistentTag()
                                       : fs::Tag{};
@@ -1897,7 +1901,7 @@ Heap::ReachabilitySummary Heap::traceAndMark(
         summary.complete = false;
       }
     }
-#if !defined(PC_VERSION) && defined(CHOUPI_DEBUG_HEAP_GC_TRACE)
+#if !defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
     std::printf("CHOUPI:HEAP_GC instances_end scanned=%lu\r\n",
                 static_cast<unsigned long>(scanned_instances));
     std::fflush(stdout);
@@ -1990,7 +1994,9 @@ struct TraceReuse {
   std::size_t instances = 0;
   uint32_t reset_epoch = 0;
   Heap::ReachabilitySummary summary;
+#ifdef CHOUPI_ENABLE_PROFILING
   uint32_t reused = 0;
+#endif
 };
 TraceReuse trace_reuse;
 } // namespace
@@ -2010,12 +2016,14 @@ Heap::TraceReuseScope::~TraceReuseScope() {
   if (this->outermost) trace_reuse.valid = false;
 }
 
+#ifdef CHOUPI_ENABLE_PROFILING
 uint32_t Heap::takeReusedTraceCount() noexcept {
   const uint32_t reused = trace_reuse.reused;
   trace_reuse.reused = 0;
   return reused;
 }
 
+#endif
 Heap::ReachabilitySummary Heap::traceReachableFrom(
     const RootReferenceEnumerator enumerate_roots, void *root_context) {
   ReachabilitySummary summary;
@@ -2032,7 +2040,9 @@ Heap::ReachabilitySummary Heap::traceReachableFrom(
       reuse.arrays == storage.arrays.size() &&
       reuse.instances == storage.instances.size() &&
       reuse.reset_epoch == mark_reset_epoch) {
+#ifdef CHOUPI_ENABLE_PROFILING
     ++reuse.reused;
+#endif
     return reuse.summary;
   }
   summary = this->traceAndMark(enumerate_roots, root_context);
@@ -2061,9 +2071,12 @@ Heap::ReachabilitySummary Heap::extendReachableFrom(
   return this->traceAndMark(enumerate_roots, root_context, false);
 }
 
+#ifdef CHOUPI_ENABLE_PROFILING
 uint32_t Heap::reachable_prefix_queries = 0;
+#endif
 uint32_t Heap::reachability_epoch = 0;
 uint32_t Heap::mark_epoch = 0;
+#ifdef CHOUPI_ENABLE_PROFILING
 uint32_t Heap::trace_count = 0;
 uint32_t Heap::trace_us = 0;
 
@@ -2075,6 +2088,7 @@ uint32_t Heap::takeTraceStats(uint32_t *elapsed_us) noexcept {
   return count;
 }
 
+#endif
 namespace {
 // Hashed identities of the marked tagged objects of one heap. `exact` holds
 // the sorted 64-bit digests of every marked tag; `extensions` holds the
@@ -2110,8 +2124,10 @@ struct ReachableTagIndex {
   std::size_t instances = 0;
   std::vector<TagDigest> exact;
   std::vector<TagDigest> extensions;
+#ifdef CHOUPI_ENABLE_PROFILING
   uint32_t peak_bytes = 0;
   uint32_t refused = 0;
+#endif
 
   void release() {
     built = false;
@@ -2191,6 +2207,7 @@ Heap::ReachableTagIndexScope::~ReachableTagIndexScope() {
   if (this->outermost) reachable_tag_index.release();
 }
 
+#ifdef CHOUPI_ENABLE_PROFILING
 uint32_t Heap::takeReachableTagIndexPeakBytes(uint32_t *refused) noexcept {
   const uint32_t peak = reachable_tag_index.peak_bytes;
   if (refused != nullptr) *refused = reachable_tag_index.refused;
@@ -2199,6 +2216,7 @@ uint32_t Heap::takeReachableTagIndexPeakBytes(uint32_t *refused) noexcept {
   return peak;
 }
 
+#endif
 bool Heap::indexedReachablePersistentTagPrefix(const fs::Tag &tag,
                                                bool &answered) const {
   answered = false;
@@ -2240,12 +2258,16 @@ bool Heap::indexedReachablePersistentTagPrefix(const fs::Tag &tag,
 #endif
     if (!fits) {
       index.unusable = true;
+#ifdef CHOUPI_ENABLE_PROFILING
       ++index.refused;
+#endif
       return false;
     }
+#ifdef CHOUPI_ENABLE_PROFILING
     if (needed > index.peak_bytes) {
       index.peak_bytes = static_cast<uint32_t>(needed);
     }
+#endif
     index.exact.reserve(entries);
     index.extensions.reserve(kExtensionReserve);
     const auto append = [&index](const fs::Tag &object_tag) {
@@ -2278,11 +2300,13 @@ bool Heap::indexedReachablePersistentTagPrefix(const fs::Tag &tag,
     }
     std::sort(index.exact.begin(), index.exact.end());
     std::sort(index.extensions.begin(), index.extensions.end());
+#ifdef CHOUPI_ENABLE_PROFILING
     const std::size_t used =
         (index.exact.size() + index.extensions.size()) * sizeof(TagDigest);
     if (used > index.peak_bytes) {
       index.peak_bytes = static_cast<uint32_t>(used);
     }
+#endif
     index.built = true;
   }
   if (index.unusable || !index.built) return false;
@@ -2308,17 +2332,21 @@ bool Heap::indexedReachablePersistentTagPrefix(const fs::Tag &tag,
   return false;
 }
 
+#ifdef CHOUPI_ENABLE_PROFILING
 uint32_t Heap::takeReachablePrefixQueryCount() noexcept {
   const uint32_t count = reachable_prefix_queries;
   reachable_prefix_queries = 0;
   return count;
 }
 
+#endif
 bool Heap::hasReachablePersistentTagPrefix(const fs::Tag &tag) const noexcept {
   if (tag.len == 0 || tag.len > sizeof(tag.value)) {
     return false;
   }
+#ifdef CHOUPI_ENABLE_PROFILING
   ++reachable_prefix_queries;
+#endif
   longOperationProgress();
   bool answered = false;
   try {

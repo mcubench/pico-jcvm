@@ -9,6 +9,7 @@ add_executable(pqc_backend_test
   "${PQC_DIR}/pqc_arena.c"
   "${PQC_DIR}/pqc_mlkem.c"
   "${PQC_DIR}/pqc_mldsa.c")
+target_compile_definitions(pqc_backend_test PRIVATE CHOUPI_ENABLE_PROFILING=1)
 target_include_directories(pqc_backend_test PRIVATE
   "${PQC_DIR}"
   "${REPO_ROOT}/third_party/mlkem-native"

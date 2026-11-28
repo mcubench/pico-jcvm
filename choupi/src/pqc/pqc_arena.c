@@ -5,22 +5,29 @@
 static uint8_t *arena_base;
 static size_t arena_length;
 static size_t arena_used;
+#ifdef CHOUPI_ENABLE_PROFILING
 static size_t arena_peak;
+#endif
 
 void pqc_arena_begin(void *buffer, size_t length)
 {
   arena_base = (uint8_t *)buffer;
   arena_length = length;
   arena_used = 0;
+#ifdef CHOUPI_ENABLE_PROFILING
   arena_peak = 0;
+#endif
 }
 
 size_t pqc_arena_end(void)
 {
-  size_t peak = arena_peak;
   arena_base = 0;
   arena_length = arena_used = 0;
-  return peak;
+#ifdef CHOUPI_ENABLE_PROFILING
+  return arena_peak;
+#else
+  return 0;
+#endif
 }
 
 void *choupi_pqc_alloc(size_t length)
@@ -29,7 +36,9 @@ void *choupi_pqc_alloc(size_t length)
   if (arena_base == 0 || length > arena_length - arena_used) return 0;
   void *p = arena_base + arena_used;
   arena_used += length;
+#ifdef CHOUPI_ENABLE_PROFILING
   if (arena_used > arena_peak) arena_peak = arena_used;
+#endif
   return p;
 }
 

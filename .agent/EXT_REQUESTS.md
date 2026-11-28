@@ -1,5 +1,29 @@
 # External validation requests
 
+
+## DIAGNOSTICS-ARM-20261128 — physical validation of compile-time diagnostics
+
+Created 2026-11-28 13:14 CET. This session has no host-access execution path.
+The [migration plan](../docs/diagnostics-migration-plan.md) lists the instrumented
+and normal evidence contracts.
+
+- Build normal `max_crypto` with `./tools/build arm --profile max_crypto` from the
+  migration commit and run `./tools/test-no-debug-traces`. The full image is
+  `build/arm/pico2_choupi.uf2`. Select a board by freshly observed chip ID and
+  run the full `./tools/cycle choupi --profile max_crypto --serial ID` through
+  host access. Save its finite serial log and exact UF2 SHA-256.
+- For acceptance, first run `./tools/fixture-path --verify`. Package and check the
+  normal empty-card UF2 with `./tools/package-empty-card-uf2` and
+  `./tools/test-no-debug-traces <empty-card.uf2>`. Use the pinned CAP/client
+  pairs in [tests/README.md](../tests/README.md) on the empty-card image. Check
+  ISD `DF7E` for preserved health counters and zeroed debug fields, and confirm
+  an INSTALL failure returns its SW with no trace payload. Include response
+  bytes, chip ID, reader name and hashes in the evidence.
+- In a separate diagnostic run, use `CHOUPI_ENABLE_PROFILING=ON` on the full
+  build/cycle. Capture `FS_APDU` `sync_bytes` and `journal_bytes` for the same
+  bounded persistence scenario, and one VM sampler or long-operation trace.
+  Share the profile provenance and log with the normal-run evidence.
+
 ## WIN-CAMPAIGN-3BE60283-20261127 — one Windows campaign, no serial needed
 
 Created 2026-11-27 10:20 CET. Replaces WIN-KEYPAIR-107D7663, WIN-PQC-PERF-58B5EC0A

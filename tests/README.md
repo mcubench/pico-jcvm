@@ -34,6 +34,20 @@ before acceptance. The [manifest](fixtures/manifest.json) pins paths and hashes.
 Record the CAP version and client hash separately. CSV version labels can be
 wrong, and evidence without the client hash does not count for acceptance.
 
+## Diagnostic and profiling runs
+
+Use `CHOUPI_ENABLE_TEST_HOOKS=ON ./tools/build-pc --profile max_crypto`
+before running VPCD install or delete recovery probes that inject a
+failure. Build with `CHOUPI_ENABLE_TELEMETRY=ON` for development traces.
+ARM profiling uses `CHOUPI_ENABLE_PROFILING=ON ./tools/build arm --profile
+max_crypto`. It emits `FS_APDU`, `USB_PROGRESS`, RSA/PQC resource samples and
+the VM sampler output. The RSA-1984 serial measurement probe also requires
+telemetry for its CCID response snapshots. Record all instrumented runs as
+diagnostic evidence. Use normal firmware for acceptance.
+
+For a normal ARM release, run `./tools/test-no-debug-traces` and pass the
+exact empty-card UF2 as its argument when checking a package.
+
 ## Physical campaigns
 
 Follow [AGENTS.md](../AGENTS.md) for host access, normal max_crypto and

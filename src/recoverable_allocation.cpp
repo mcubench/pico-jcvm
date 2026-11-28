@@ -34,7 +34,7 @@ uint32_t recoverable_allocation_depth = 0;
 uint32_t recoverable_allocation_failures = 0;
 } // namespace
 
-#ifdef CHOUPI_DEBUG_FAIL_RECLAIM_ALLOC
+#ifdef CHOUPI_ENABLE_TEST_HOOKS
 // Diagnostic build only (mode=diagnostic): the first allocation of every
 // fourth outermost scope fails, so the deferral path runs on hardware.
 static uint32_t recoverable_scope_entries = 0;
@@ -43,7 +43,7 @@ static bool inject_recoverable_failure = false;
 
 extern "C" void choupi_recoverable_allocation_enter(
     [[maybe_unused]] bool allow_reclaim_injection) {
-#ifdef CHOUPI_DEBUG_FAIL_RECLAIM_ALLOC
+#ifdef CHOUPI_ENABLE_TEST_HOOKS
   if (allow_reclaim_injection && recoverable_allocation_depth == 0 &&
       (++recoverable_scope_entries % 4u) == 0) {
     inject_recoverable_failure = true;
@@ -54,7 +54,7 @@ extern "C" void choupi_recoverable_allocation_enter(
 
 extern "C" void choupi_recoverable_allocation_exit(void) {
   if (recoverable_allocation_depth != 0) --recoverable_allocation_depth;
-#ifdef CHOUPI_DEBUG_FAIL_RECLAIM_ALLOC
+#ifdef CHOUPI_ENABLE_TEST_HOOKS
   if (recoverable_allocation_depth == 0) inject_recoverable_failure = false;
 #endif
 }
@@ -69,7 +69,7 @@ void *operator new(std::size_t size) {
     // Wrapped malloc: panics on failure, as for the rest of the firmware.
     return std::malloc(size);
   }
-#ifdef CHOUPI_DEBUG_FAIL_RECLAIM_ALLOC
+#ifdef CHOUPI_ENABLE_TEST_HOOKS
   if (inject_recoverable_failure) {
     inject_recoverable_failure = false;
     ++recoverable_allocation_failures;

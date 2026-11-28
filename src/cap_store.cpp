@@ -2,6 +2,10 @@
 #include "flash_layout.hpp"
 #include "applet_owner_allocator.hpp"
 
+#if defined(PICO_BUILD) && defined(CHOUPI_ENABLE_PROFILING)
+#include "../choupi/src/vm_perf_profile.hpp"
+#endif
+
 #include <cstddef>
 #include <cstring>
 
@@ -387,6 +391,9 @@ bool write_metadata(uint8_t slot, CapSlotHeader &header,
 } // namespace
 
 bool cap_store_initialize() noexcept {
+#if defined(PICO_BUILD) && defined(CHOUPI_ENABLE_PROFILING)
+  const vm_perf::Validation vm_timing("store_rescan", 0);
+#endif
   unpublish_code_views();
   if (!slot_is_inside_reserved_flash()) return false;
   for (uint8_t slot = 0; slot < kSlotCount; ++slot) {

@@ -660,23 +660,27 @@ bool Context::restoreAppletInstance(const jpackage_ID_t package_id,
     const jref_t reference =
         FlashMemory_Handler::getPersistentField_Reference(tag, this->getHeap());
     if (reference.isNullPointer() || reference.isArray()) {
+#ifdef CHOUPI_ENABLE_TELEMETRY
       std::printf("CHOUPI:RESTORE_REF null=%u array=%u package=%u class=%04X\r\n",
                   reference.isNullPointer() ? 1u : 0u,
                   reference.isArray() ? 1u : 0u,
                   static_cast<unsigned>(package_id),
                   static_cast<unsigned>(class_index));
       std::fflush(stdout);
+#endif
       return false;
     }
     const auto instance = this->getHeap().getInstance(reference);
     if (instance->getPackageID() != package_id ||
         instance->getClassIndex() != class_index) {
+#ifdef CHOUPI_ENABLE_TELEMETRY
       std::printf("CHOUPI:RESTORE_MISMATCH got=%u/%04X want=%u/%04X\r\n",
                   static_cast<unsigned>(instance->getPackageID()),
                   static_cast<unsigned>(instance->getClassIndex()),
                   static_cast<unsigned>(package_id),
                   static_cast<unsigned>(class_index));
       std::fflush(stdout);
+#endif
       return false;
     }
     (void)instance->getFields();
@@ -684,6 +688,7 @@ bool Context::restoreAppletInstance(const jpackage_ID_t package_id,
     this->activeAppletInstance().restored = true;
     return true;
   } catch (Exceptions exception) {
+#ifdef CHOUPI_ENABLE_TELEMETRY
     std::printf("CHOUPI:RESTORE_EXCEPTION id=%u\r\n",
                 static_cast<unsigned>(exception));
 #ifndef PC_VERSION
@@ -709,10 +714,13 @@ bool Context::restoreAppletInstance(const jpackage_ID_t package_id,
     }
 #endif
     std::fflush(stdout);
+#endif
     return false;
   } catch (...) {
+#ifdef CHOUPI_ENABLE_TELEMETRY
     std::printf("CHOUPI:RESTORE_EXCEPTION id=unknown\r\n");
     std::fflush(stdout);
+#endif
     return false;
   }
 }

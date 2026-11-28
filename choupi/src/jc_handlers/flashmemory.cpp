@@ -26,6 +26,9 @@
 */
 
 #include "flashmemory.hpp"
+#if defined(PICO_BUILD) && defined(CHOUPI_ENABLE_PROFILING)
+#include "../vm_perf_profile.hpp"
+#endif
 #include "../context.hpp"
 #include "../exceptions.hpp"
 #include "../heap.hpp"
@@ -333,6 +336,7 @@ void write_persistent_tag_or_throw(const fs::Tag &tag, const uint8_t *data,
   if (status == 0) {
     return;
   }
+#ifdef CHOUPI_ENABLE_TELEMETRY
   std::printf("CHOUPI:PERSIST_WRITE_FAIL status=%u size=%lu tag=",
               static_cast<unsigned>(status),
               static_cast<unsigned long>(length));
@@ -341,6 +345,7 @@ void write_persistent_tag_or_throw(const fs::Tag &tag, const uint8_t *data,
   }
   std::printf("\r\n");
   std::fflush(stdout);
+#endif
   // The filesystem ABI maps OutOfFlash to status 1. Java Card persistent
   // storage exhaustion is a resource limit, not an I/O device failure.
   if (status == 1) {
@@ -1066,7 +1071,7 @@ void FlashMemory_Handler::writeArray(const fs::Tag &tag, const FieldType type,
       try {
         objectref = array.getReferenceEntry(idx);
       } catch (Exceptions exception) {
-#ifndef PC_VERSION
+#if !defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
         choupi_vm_record_array_write_failure(
             1, idx, array.size(), 0, static_cast<uint8_t>(type),
             static_cast<uint8_t>(exception));
@@ -1077,7 +1082,7 @@ void FlashMemory_Handler::writeArray(const fs::Tag &tag, const FieldType type,
         FlashMemory_Handler::setPersistentField_Reference(new_tag, objectref,
                                                           heap);
       } catch (Exceptions exception) {
-#ifndef PC_VERSION
+#if !defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
         choupi_vm_record_array_write_failure(
             2, idx, array.size(), objectref.compact(),
             static_cast<uint8_t>(type), static_cast<uint8_t>(exception));
@@ -1157,9 +1162,11 @@ fs::Tag FlashMemory_Handler::computeTag(const fs::Tag &tag,
 #ifdef JCVM_SECURE_HEAP_ACCESS
 
   if (new_tag.len > (sizeof(new_tag.value) / sizeof(new_tag.value[0]))) {
+#ifdef CHOUPI_ENABLE_TELEMETRY
     std::printf("CHOUPI:PERSIST_TAG_LIMIT base_len=%u new_len=%u capacity=%u\r\n",
                 tag.len, new_tag.len,
                 static_cast<unsigned>(sizeof(new_tag.value)));
+#endif
     throw Exceptions::SecurityException;
   }
 
@@ -1220,7 +1227,7 @@ FlashMemory_Handler::getDataInPlaceFromTag(const fs::Tag &tag) {
 
   uint8_t read_status =
       fs_read_inplace(&(tag.value[0]), tag.len, &data, &data_length);
-#if defined(CHOUPI_DEBUG_HEAP_GC) && !defined(PC_VERSION)
+#if defined(CHOUPI_ENABLE_TELEMETRY) && !defined(PC_VERSION)
   const uint8_t primary_read_status = read_status;
   const uint32_t primary_data_length = data_length;
   const bool primary_data_is_null = data == nullptr;
@@ -1232,19 +1239,19 @@ FlashMemory_Handler::getDataInPlaceFromTag(const fs::Tag &tag) {
   fs::Tag legacy_tag;
   if ((read_status || data_length == 0 || data == nullptr) &&
       legacy_applet_tag(tag, legacy_tag)) {
-#if defined(CHOUPI_DEBUG_HEAP_GC) && !defined(PC_VERSION)
+#if defined(CHOUPI_ENABLE_TELEMETRY) && !defined(PC_VERSION)
     legacy_read_attempted = true;
 #endif
     read_status = fs_read_inplace(legacy_tag.value, legacy_tag.len, &data,
                                   &data_length);
-#if defined(CHOUPI_DEBUG_HEAP_GC) && !defined(PC_VERSION)
+#if defined(CHOUPI_ENABLE_TELEMETRY) && !defined(PC_VERSION)
     legacy_read_status = read_status;
     legacy_data_length = data_length;
     legacy_data_is_null = data == nullptr;
 #endif
   }
   if (read_status || data_length == 0 || data == nullptr) {
-#if defined(CHOUPI_DEBUG_HEAP_GC) && !defined(PC_VERSION)
+#if defined(CHOUPI_ENABLE_TELEMETRY) && !defined(PC_VERSION)
     std::printf("CHOUPI:HEAP_GC_FS_READ_FAIL status=%u exists=%u "
                 "primary_status=%u primary_length=%lu primary_null=%u "
                 "legacy_attempted=%u legacy_status=%u legacy_length=%lu "
@@ -1270,13 +1277,15 @@ FlashMemory_Handler::getDataInPlaceFromTag(const fs::Tag &tag) {
     std::printf("\r\n");
     std::fflush(stdout);
 #endif
+#ifdef CHOUPI_ENABLE_TELEMETRY
     if (tag.len == 5 && tag.value[0] == 0x03 && tag.value[4] == 0xff) {
       std::printf("CHOUPI:RESTORE_STORAGE status=%u length=%lu\r\n",
                   static_cast<unsigned>(read_status),
                   static_cast<unsigned long>(data_length));
       std::fflush(stdout);
     }
-#ifdef PC_VERSION
+#endif
+#if defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
     std::fprintf(stderr,
                  "PC_FS:READ_IN_PLACE status=%u length=%u tag_len=%u tag=",
                  read_status, data_length, tag.len);
@@ -1476,6 +1485,7 @@ jref_t FlashMemory_Handler::getPersistentField_ReferenceImpl(
     if (fail_on_read) {
       throw e;
     }
+#ifdef CHOUPI_ENABLE_TELEMETRY
     std::printf("CHOUPI:RESTORE_READ_FAIL id=%u tag=",
                 static_cast<unsigned>(e));
     for (uint8_t index = 0; index < tag.len; ++index) {
@@ -1483,13 +1493,14 @@ jref_t FlashMemory_Handler::getPersistentField_ReferenceImpl(
     }
     std::printf("\r\n");
     std::fflush(stdout);
+#endif
     jref_t out;
     out.setAsArray(false);
     out.setOffset(0);
     return out;
   }
 
-#ifdef CHOUPI_DEBUG_PERSISTENT_GC
+#ifdef CHOUPI_ENABLE_TELEMETRY
   if (tag.len == 5 && tag.value[0] == 0x03 && tag.value[4] == 0xff) {
     std::printf("CHOUPI:RESTORE_READ_OK len=%lu type=%02X tag=",
                 static_cast<unsigned long>(length), data[0]);
@@ -1787,7 +1798,7 @@ FieldType FlashMemory_Handler::getPersistentField_Type(const fs::Tag &tag) {
 void FlashMemory_Handler::setPersistentField_Reference(const fs::Tag &tag,
                                                        const jref_t value,
                                                        Heap &heap) {
-#ifdef CHOUPI_DEBUG_PERSISTENT_GC
+#ifdef CHOUPI_ENABLE_TELEMETRY
   static uint16_t deep_trace_count = 0;
   if (!value.isNullPointer() && tag.len >= 19 && deep_trace_count < 64) {
     if (value.isArray()) {
@@ -1906,6 +1917,7 @@ void FlashMemory_Handler::setPersistentField_Reference(const fs::Tag &tag,
   auto instance = heap.getInstance(value);
   FlashMemory_Handler::setPersistentField_Instance(tag, *instance, heap);
   } catch (Exceptions exception) {
+#ifdef CHOUPI_ENABLE_TELEMETRY
     std::printf("CHOUPI:PERSIST_EXCEPTION id=%u tag_len=%u ref=%04X\r\n",
                 static_cast<unsigned>(exception), tag.len, value.compact());
     std::printf("CHOUPI:PERSIST_EXCEPTION_TAG tag=");
@@ -1914,6 +1926,7 @@ void FlashMemory_Handler::setPersistentField_Reference(const fs::Tag &tag,
     }
     std::printf("\r\n");
     std::fflush(stdout);
+#endif
     throw;
   }
 }
@@ -2023,8 +2036,10 @@ void FlashMemory_Handler::setPersistentField_Array(const fs::Tag &tag,
     break;
 
   default:
+#ifdef CHOUPI_ENABLE_TELEMETRY
     std::printf("CHOUPI:PERSIST_INVALID array-type=%u tag_len=%u\r\n",
                 static_cast<unsigned>(array.getType()), tag.len);
+#endif
     throw Exceptions::SecurityException;
   }
 
@@ -2121,7 +2136,9 @@ void FlashMemory_Handler::setPersistentField_Instance(
   auto fields = instance.getFields();
 
   if (fields == nullptr) {
+#ifdef CHOUPI_ENABLE_TELEMETRY
     std::printf("CHOUPI:PERSIST_INVALID fields=null tag_len=%u\r\n", tag.len);
+#endif
     // TODO: It's a normal behavior?
     throw Exceptions::SecurityException;
   }
@@ -2191,8 +2208,10 @@ void FlashMemory_Handler::setPersistentField_Instance(
       jref_t objectref = static_cast<jref_t>(field.value);
 
       if (objectref.isArray()) {
+#ifdef CHOUPI_ENABLE_TELEMETRY
         std::printf("CHOUPI:PERSIST_INVALID object-field-is-array tag_len=%u ref=%04X\r\n",
                     field_tag.len, objectref.compact());
+#endif
         throw Exceptions::SecurityException;
       }
 
@@ -2225,9 +2244,11 @@ void FlashMemory_Handler::setPersistentField_Instance(
       jref_t arrayref = static_cast<jref_t>(field.value);
 
       if (!arrayref.isArray()) { // Is an array?
+#ifdef CHOUPI_ENABLE_TELEMETRY
         std::printf("CHOUPI:PERSIST_INVALID array-field-is-object tag_len=%u ref=%04X type=%u\r\n",
                     field_tag.len, arrayref.compact(),
                     static_cast<unsigned>(field.type));
+#endif
         throw Exceptions::SecurityException;
       }
 
@@ -2238,8 +2259,10 @@ void FlashMemory_Handler::setPersistentField_Instance(
     }
 
     default:
+#ifdef CHOUPI_ENABLE_TELEMETRY
       std::printf("CHOUPI:PERSIST_INVALID field-type=%u tag_len=%u\r\n",
                   static_cast<unsigned>(field.type), field_tag.len);
+#endif
       throw Exceptions::SecurityException;
     }
   }
@@ -2449,6 +2472,10 @@ void FlashMemory_Handler::setPersistentField_Int(const fs::Tag &tag,
  */
 std::shared_ptr<JC_Array>
 FlashMemory_Handler::getPersistentField_Array(const fs::Tag &tag, Heap &heap) {
+#if defined(PICO_BUILD) && defined(CHOUPI_ENABLE_PROFILING)
+  const vm_perf::HandlerPhase vm_timing(&vm_perf::Opcode::array_metadata_us,
+                                        &vm_perf::Opcode::array_metadata_calls);
+#endif
   auto [length, array_flash] = FlashMemory_Handler::getDataInPlaceFromTag(tag);
   if (array_flash == nullptr || length < 3) {
     throw Exceptions::SecurityException;
@@ -3057,6 +3084,11 @@ bool FlashMemory_Handler::findAppletByAID(
  * @return the read CAP file.
  */
 JC_Cap FlashMemory_Handler::getCap(const jpackage_ID_t packageID) {
+#if defined(PICO_BUILD) && defined(CHOUPI_ENABLE_PROFILING)
+  const vm_perf::HandlerPhase vm_timing(
+      isDynamicPackageID(packageID) ? &vm_perf::Opcode::dynamic_cap_us
+                                    : &vm_perf::Opcode::rom_cap_us);
+#endif
   if (FlashMemory_Handler::isDynamicPackageID(packageID)) {
     uint32_t cap_length = 0;
     uint32_t revision = 0;

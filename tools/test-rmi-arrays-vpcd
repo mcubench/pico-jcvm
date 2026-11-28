@@ -6,9 +6,9 @@ timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
 log_dir="${repo_root}/artifacts/logs"
 mkdir -p "${log_dir}"
 
-CHOUPI_JCVM_DEBUG=OFF "${repo_root}/tools/build" arm \
+CHOUPI_ENABLE_TELEMETRY=OFF "${repo_root}/tools/build" arm \
   > "${log_dir}/build-arm-rmi-arrays-${timestamp}.log" 2>&1
-CHOUPI_JCVM_DEBUG=OFF "${repo_root}/tools/build-pc" \
+CHOUPI_ENABLE_TELEMETRY=OFF "${repo_root}/tools/build-pc" \
   > "${log_dir}/build-pc-rmi-arrays-${timestamp}.log" 2>&1
 "${repo_root}/tools/build-rmi-array-fixture"
 

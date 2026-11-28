@@ -1,55 +1,21 @@
 # USB startup and diagnostic builds for agents
 
-**Implemented workflow.** The build wrapper consumes
-`PICO2_DEBUG_SERIAL_WAIT_MS`, defaults it to zero on every invocation, and
-rejects values outside `0..120000`. Diagnostic ARM UF2s are copied to a
-filename containing the wait duration. Build provenance records profile,
-wait, mode, image hash, and support-config hash.
-
-## Behavior and setting
-
-Normal firmware must start without a serial terminal. Remove the existing
-30-second CDC/DTR wait and unconditional 500 ms sleep from normal startup.
-Keep CDC logging available when a terminal connects later. Preserve one-context
-USB/CCID handling; do not reintroduce competing background USB workers.
-
-For agentic development, use an explicit diagnostic build only when early
-startup output is needed. Wrapper input:
-
-- `PICO2_DEBUG_SERIAL_WAIT_MS=0` (default): no console wait.
-- A positive value, such as `30000`: wait at most that many milliseconds for
-  CDC DTR, servicing USB frequently; continue when connected or at the deadline.
-- Reject malformed, negative, or out-of-range values. The finite upper bound
-  is 120000 ms; never allow an indefinite wait.
-
-The build wrapper translates the input into an explicit firmware setting on
-every invocation, including default zero. A diagnostic-to-normal build in an
-existing directory resets the CMake cache value. The option works independently
-of crypto profile. Normal output remains `pico2_choupi.uf2`; diagnostic output
-is copied to `pico2_choupi_debug_serial_wait_<N>ms.uf2` with a matching
-`.provenance.txt` sidecar.
-
-## Build commands
-
-Run from the repository root. Use these wrappers, not compiler binaries.
-
-Normal/release build, including after a diagnostic session:
+The normal ARM build starts without a serial terminal. The wrapper sets
+`CHOUPI_SERIAL_WAIT_MS=0` on each invocation by default, including builds
+that reuse a diagnostic CMake cache. Use both development switches below
+if the early startup trace needs to be captured. Test hooks allow the wait,
+and telemetry enables the startup trace.
 
 ```sh
-PICO2_DEBUG_SERIAL_WAIT_MS=0 ./tools/build arm --profile max_crypto
-PICO2_DEBUG_SERIAL_WAIT_MS=0 ./tools/build riscv --profile max_crypto
+./tools/build arm --profile max_crypto
+CHOUPI_ENABLE_TEST_HOOKS=ON CHOUPI_ENABLE_TELEMETRY=ON \
+  CHOUPI_SERIAL_WAIT_MS=30000 ./tools/build arm --profile max_crypto
 ```
 
-Diagnostic build for agents capturing early boot output:
-
-```sh
-PICO2_DEBUG_SERIAL_WAIT_MS=30000 ./tools/build arm --profile max_crypto
-PICO2_DEBUG_SERIAL_WAIT_MS=30000 ./tools/build riscv --profile max_crypto
-```
-
-The full JCVM target is ARM; RISC-V remains the required shared-code build
-check. Keep diagnostic images distinguishable from normal/release artifacts.
-Do not publish a diagnostic wait as the normal release default.
+The wait ends when CDC DTR is asserted or the deadline is reached. USB is
+serviced on the same context during the wait. Values are limited to
+0–120000 ms. The build image is `build/arm/pico2_choupi.uf2`. Its provenance
+records the wait, mode, flags and image SHA-256.
 
 ## Agent hardware workflow after implementation
 
@@ -64,7 +30,8 @@ preserves the wait option through its internal builds and captures a finite
 serial log:
 
 ```sh
-PICO2_HOST_USB_ACCESS=1 PICO2_DEBUG_SERIAL_WAIT_MS=30000 \
+PICO2_HOST_USB_ACCESS=1 CHOUPI_ENABLE_TEST_HOOKS=ON CHOUPI_ENABLE_TELEMETRY=ON \
+  CHOUPI_SERIAL_WAIT_MS=30000 \
   ./tools/cycle choupi --profile max_crypto --serial "$board_serial"
 ```
 

@@ -6,40 +6,14 @@ source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 arch_arg="$1"
 shift
 support_profile=baseline
-debug_heap_gc=OFF
-debug_ccid_applet=OFF
-debug_persistent_gc=OFF
-# Diagnostic only: fail one allocation in every fourth recoverable reclaim
-# pass, to exercise the deferral path on hardware.
-debug_fail_reclaim_alloc=OFF
-# SPEC INV-24: object deletion is ON in the normal build.
-# PICO2_ENABLE_OBJECT_DELETION=0 turns it off, which makes the build diagnostic.
+source "${repo_root}/tools/lib/diagnostic_options.sh"
 enable_object_deletion=ON
-debug_serial_wait_ms="${PICO2_DEBUG_SERIAL_WAIT_MS:-0}"
-[[ "${debug_serial_wait_ms}" =~ ^(0|[1-9][0-9]*)$ && \
-   ${#debug_serial_wait_ms} -le 6 ]] || \
-  die "PICO2_DEBUG_SERIAL_WAIT_MS must be an integer from 0 to 120000"
-(( debug_serial_wait_ms <= 120000 )) || \
-  die "PICO2_DEBUG_SERIAL_WAIT_MS must be an integer from 0 to 120000"
-if [[ "${PICO2_DEBUG_HEAP_GC:-0}" == 1 ]]; then
-  debug_heap_gc=ON
-elif [[ "${PICO2_DEBUG_HEAP_GC:-0}" != 0 ]]; then
-  die "PICO2_DEBUG_HEAP_GC must be 0 or 1"
-fi
-if [[ "${PICO2_DEBUG_CCID_APPLET:-0}" == 1 ]]; then
-  debug_ccid_applet=ON
-elif [[ "${PICO2_DEBUG_CCID_APPLET:-0}" != 0 ]]; then
-  die "PICO2_DEBUG_CCID_APPLET must be 0 or 1"
-fi
-if [[ "${PICO2_DEBUG_PERSISTENT_GC:-0}" == 1 ]]; then
-  debug_persistent_gc=ON
-elif [[ "${PICO2_DEBUG_PERSISTENT_GC:-0}" != 0 ]]; then
-  die "PICO2_DEBUG_PERSISTENT_GC must be 0 or 1"
-fi
-if [[ "${PICO2_DEBUG_FAIL_RECLAIM_ALLOC:-0}" == 1 ]]; then
-  debug_fail_reclaim_alloc=ON
-elif [[ "${PICO2_DEBUG_FAIL_RECLAIM_ALLOC:-0}" != 0 ]]; then
-  die "PICO2_DEBUG_FAIL_RECLAIM_ALLOC must be 0 or 1"
+serial_wait_ms="${CHOUPI_SERIAL_WAIT_MS:-0}"
+[[ "${serial_wait_ms}" =~ ^(0|[1-9][0-9]{0,5})$ ]] &&
+  (( serial_wait_ms <= 120000 )) ||
+  die "CHOUPI_SERIAL_WAIT_MS must be an integer from 0 to 120000"
+if (( serial_wait_ms > 0 )) && [[ "${CHOUPI_ENABLE_TEST_HOOKS}" != ON ]]; then
+  die "CHOUPI_SERIAL_WAIT_MS requires CHOUPI_ENABLE_TEST_HOOKS=ON"
 fi
 if [[ "${PICO2_ENABLE_OBJECT_DELETION:-1}" == 0 ]]; then
   enable_object_deletion=OFF
@@ -150,12 +124,9 @@ cmake -S "${repo_root}" -B "${build_dir}" -G Ninja \
   -DCMAKE_BUILD_TYPE=Release \
   -DCHOUPI_CPLC_PERSONALIZER_EQUIPMENT_ID="${personalizer_id}" \
   -DCHOUPI_CPLC_PREPERSONALIZATION_EQUIPMENT_ID="${prepersonalizer_id}" \
-  -DCHOUPI_DEBUG_HEAP_GC="${debug_heap_gc}" \
-  -DCHOUPI_DEBUG_CCID_APPLET="${debug_ccid_applet}" \
-  -DCHOUPI_DEBUG_PERSISTENT_GC="${debug_persistent_gc}" \
-  -DCHOUPI_DEBUG_FAIL_RECLAIM_ALLOC="${debug_fail_reclaim_alloc}" \
+  "${diagnostic_cmake_args[@]}" \
   -DCHOUPI_ENABLE_OBJECT_DELETION="${enable_object_deletion}" \
-  -DCHOUPI_DEBUG_SERIAL_WAIT_MS="${debug_serial_wait_ms}" \
+  -DCHOUPI_SERIAL_WAIT_MS="${serial_wait_ms}" \
   -DLOCAL_ARM_NEWLIB_INCLUDE="${arm_newlib_include}" \
   -DLOCAL_ARM_NEWLIB_LIBRARY_DIR="${arm_newlib_dir}" \
   -DCMAKE_EXE_LINKER_FLAGS="${linker_flags}"
@@ -184,10 +155,6 @@ if [[ "${arch}" == arm ]]; then
   python3 "${repo_root}/tools/check-firmware-flash-boundary" \
     "${build_dir}/pico2_choupi.elf.map"
   printf 'BUILD:PASS target=choupi image=%s\n' "${choupi_image#${repo_root}/}"
-  if (( debug_serial_wait_ms > 0 )); then
-    cp "${choupi_image}" \
-      "${build_dir}/pico2_choupi_debug_serial_wait_${debug_serial_wait_ms}ms.uf2"
-  fi
 fi
 (cd "${build_pc_dir}" && sha256sum --check generation.sha256) || \
   die "shared ROM-mask generation changed during the locked firmware build"
@@ -198,43 +165,27 @@ support_selection_sha256="$(awk '$2 == "support-selection" {print $1}' \
 printf 'BUILD:GENERATION profile=%s support_selection_sha256=%s rommask_sha256=%s jni_header_sha256=%s\n' \
   "${support_profile}" "${support_selection_sha256}" "${rommask_sha256}" \
   "${jni_header_sha256}"
+mode=normal
+if [[ "${arch}" != arm ]]; then
+  mode=shared-code-build-only
+elif [[ "${enable_object_deletion}" == OFF ||
+        "${CHOUPI_ENABLE_TELEMETRY}" == ON ||
+        "${CHOUPI_ENABLE_PROFILING}" == ON ||
+        "${CHOUPI_ENABLE_TEST_HOOKS}" == ON ]]; then
+  mode=diagnostic
+fi
+if [[ "${arch}" == arm ]]; then
+  image="${choupi_image}"
+fi
 provenance_file="${build_dir}/build-provenance.txt"
 {
   printf 'architecture=%s\nprofile=%s\nserial_wait_ms=%s\ncplc_source_id=%s\n' \
-    "${arch}" "${support_profile}" "${debug_serial_wait_ms}" \
-    "${cplc_source_id}"
+    "${arch}" "${support_profile}" "${serial_wait_ms}" "${cplc_source_id}"
   printf 'support_selection_sha256=%s\nrommask_sha256=%s\njni_header_sha256=%s\n' \
     "${support_selection_sha256}" "${rommask_sha256}" "${jni_header_sha256}"
-  printf 'debug_heap_gc=%s\ndebug_ccid_applet=%s\ndebug_persistent_gc=%s\ndebug_fail_reclaim_alloc=%s\nobject_deletion=%s\n' \
-    "${debug_heap_gc}" "${debug_ccid_applet}" "${debug_persistent_gc}" \
-    "${debug_fail_reclaim_alloc}" "${enable_object_deletion}"
-  if [[ "${arch}" == arm ]]; then
-    if (( debug_serial_wait_ms > 0 )); then
-      printf 'mode=diagnostic\nimage=%s\n' \
-        "pico2_choupi_debug_serial_wait_${debug_serial_wait_ms}ms.uf2"
-      sha256sum "${build_dir}/pico2_choupi_debug_serial_wait_${debug_serial_wait_ms}ms.uf2"
-    elif [[ "${enable_object_deletion}" == OFF || \
-            "${debug_persistent_gc}" == ON || \
-            "${debug_heap_gc}" == ON || \
-            "${debug_fail_reclaim_alloc}" == ON || \
-            "${debug_ccid_applet}" == ON ]]; then
-      printf 'mode=diagnostic\nimage=pico2_choupi.uf2\n'
-      sha256sum "${build_dir}/pico2_choupi.uf2"
-    else
-      printf 'mode=normal\nimage=pico2_choupi.uf2\n'
-      sha256sum "${build_dir}/pico2_choupi.uf2"
-    fi
-  else
-    printf 'mode=shared-code-build-only\nimage=pico2_jcvm_smoke.uf2\n'
-    sha256sum "${build_dir}/pico2_jcvm_smoke.uf2"
-  fi
-  sha256sum "${repo_root}/config/javacard-support.json"
+  printf 'telemetry=%s\nprofiling=%s\ntest_hooks=%s\nobject_deletion=%s\nmode=%s\nimage=%s\n' \
+    "${CHOUPI_ENABLE_TELEMETRY}" "${CHOUPI_ENABLE_PROFILING}" "${CHOUPI_ENABLE_TEST_HOOKS}" \
+    "${enable_object_deletion}" "${mode}" "${image##*/}"
+  sha256sum "${image}" "${repo_root}/config/javacard-support.json"
 } > "${provenance_file}"
-if [[ "${arch}" == arm && "${debug_serial_wait_ms}" != 0 ]]; then
-  cp "${provenance_file}" \
-    "${build_dir}/pico2_choupi_debug_serial_wait_${debug_serial_wait_ms}ms.uf2.provenance.txt"
-fi
-printf 'BUILD:PROVENANCE path=%s serial_wait_ms=%s mode=%s object_deletion=%s debug_persistent_gc=%s\n' \
-  "${provenance_file#${repo_root}/}" "${debug_serial_wait_ms}" \
-  "$([[ "${debug_serial_wait_ms}" == 0 && "${enable_object_deletion}" == ON && "${debug_persistent_gc}" == OFF && "${debug_heap_gc}" == OFF && "${debug_fail_reclaim_alloc}" == OFF && "${debug_ccid_applet}" == OFF ]] && echo normal || echo diagnostic)" \
-  "${enable_object_deletion}" "${debug_persistent_gc}"
+printf 'BUILD:PROVENANCE path=%s mode=%s\n' "${provenance_file#${repo_root}/}" "${mode}"

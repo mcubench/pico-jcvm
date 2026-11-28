@@ -28,6 +28,9 @@
 #include "interpretor.hpp"
 #include "debug.hpp"
 #include "execution_budget.hpp"
+#if defined(PICO_BUILD) && defined(CHOUPI_ENABLE_PROFILING)
+#include "vm_perf_profile.hpp"
+#endif
 #include "jc_bytecodes/bytecode_values.hpp"
 #include "jc_bytecodes/bytecodes.hpp"
 #include "jc_types/jc_array.hpp"
@@ -57,9 +60,9 @@ extern "C" bool choupi_vm_native_progress(void) {
 }
 #endif
 
-#ifdef DEBUG
+#if defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
 #include <string>
-#endif /* DEBUG */
+#endif /* CHOUPI_ENABLE_TELEMETRY */
 
 namespace jcvm {
 
@@ -158,7 +161,7 @@ uint16_t Interpretor::run() noexcept {
   Context &context = this->getCurrentContext();
   ActiveContextScope active_context(context);
   Package package = context.getCurrentPackage();
-#ifdef PC_VERSION
+#if defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
   const char *trace_apdu_setting = std::getenv("CHOUPI_VM_TRACE_APDU");
   const bool trace_apdu = trace_apdu_setting != nullptr &&
                           std::strcmp(trace_apdu_setting, "1") == 0;
@@ -188,7 +191,7 @@ uint16_t Interpretor::run() noexcept {
         stack.writeLocal_Reference(0, install_array);
         stack.writeLocal_Short(1, 0);
         stack.writeLocal_Short(2, static_cast<int8_t>(this->installLength));
-#ifdef PC_VERSION
+#if defined(PC_VERSION) && defined(CHOUPI_ENABLE_TEST_HOOKS)
         const char *expected_install_hex =
             std::getenv("CHOUPI_EXPECT_INSTALL_PARAMS");
         if (expected_install_hex != nullptr) {
@@ -271,7 +274,7 @@ uint16_t Interpretor::run() noexcept {
       return this->status_word;
     }
     try {
-#ifdef PC_VERSION
+#if defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
       if (trace_apdu) {
         std::fprintf(stderr,
                      "CHOUPI:VM_ENTRY stage=call_begin package=%u method=%u\n",
@@ -282,7 +285,7 @@ uint16_t Interpretor::run() noexcept {
       methodHandler.setPackage(Package(this->startingMethodPackage));
       methodHandler.callVirtualMethod(this->startingMethodOffset,
                                       this->initialLocals == nullptr);
-#ifdef PC_VERSION
+#if defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
       if (trace_apdu) {
         std::fprintf(stderr, "CHOUPI:VM_ENTRY stage=call_done\n");
       }
@@ -349,26 +352,30 @@ uint16_t Interpretor::run() noexcept {
           }
         }
       }
-#ifdef PC_VERSION
+#if defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
       if (trace_apdu) {
         std::fprintf(stderr, "CHOUPI:VM_ENTRY stage=locals_ready\n");
       }
 #endif
     } catch (Exceptions e) {
       this->last_exception_id = e;
+#ifdef CHOUPI_ENABLE_TELEMETRY
       std::fprintf(stderr,
                    "CHOUPI:VM_ENTRY_EXCEPTION id=%u package=%u offset=%u\n",
                    static_cast<unsigned>(e),
                    static_cast<unsigned>(this->startingMethodPackage),
                    static_cast<unsigned>(this->startingMethodOffset));
+#endif
       context.getStack().unwindToDepth(this->entryFrameDepth);
       return 0x6f00;
     } catch (...) {
       this->last_exception_id = Exceptions::SecurityException;
+#ifdef CHOUPI_ENABLE_TELEMETRY
       std::fprintf(stderr,
                    "CHOUPI:VM_ENTRY_EXCEPTION id=unknown package=%u offset=%u\n",
                    static_cast<unsigned>(this->startingMethodPackage),
                    static_cast<unsigned>(this->startingMethodOffset));
+#endif
       context.getStack().unwindToDepth(this->entryFrameDepth);
       return 0x6f00;
     }
@@ -379,7 +386,7 @@ uint16_t Interpretor::run() noexcept {
 
   //  the interpretor runs until the Java Card stack is empty
   uint32_t instruction_count = 0;
-#ifdef PC_VERSION
+#if defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
   uint32_t progress_interval = 0;
   if (const char *setting = std::getenv("CHOUPI_VM_PROGRESS_INTERVAL")) {
     char *end = nullptr;
@@ -394,8 +401,14 @@ uint16_t Interpretor::run() noexcept {
   applet_execution_budget.reportProgress(choupi_time_us_32());
 #endif
   while (stack.frameDepth() > this->entryFrameDepth) {
+#if defined(PICO_BUILD) && defined(CHOUPI_ENABLE_PROFILING)
+    vm_perf::Instruction vm_timing;
+#endif
 #ifndef PC_VERSION
     choupi_watchdog_update();
+#endif
+#if defined(PICO_BUILD) && defined(CHOUPI_ENABLE_PROFILING)
+    vm_timing.phase(vm_perf::profile.watchdog_us);
 #endif
     const uint8_t *instruction_pc = nullptr;
     uint8_t bytecode = 0;
@@ -409,21 +422,28 @@ uint16_t Interpretor::run() noexcept {
       bytecode = stack.getPC().getNextByte();
     } catch (Exceptions exception) {
       this->last_exception_id = exception;
+#ifdef CHOUPI_ENABLE_TELEMETRY
       this->last_exception_opcode = bytecode;
       this->last_exception_pc = static_cast<uint32_t>(
           reinterpret_cast<uintptr_t>(instruction_pc));
+#endif
       this->status_word = 0x6f00;
       stack.unwindToDepth(this->entryFrameDepth);
       return this->status_word;
     } catch (...) {
       this->last_exception_id = Exceptions::SecurityException;
+#ifdef CHOUPI_ENABLE_TELEMETRY
       this->last_exception_opcode = bytecode;
       this->last_exception_pc = static_cast<uint32_t>(
           reinterpret_cast<uintptr_t>(instruction_pc));
+#endif
       this->status_word = 0x6f00;
       stack.unwindToDepth(this->entryFrameDepth);
       return this->status_word;
     }
+#if defined(PICO_BUILD) && defined(CHOUPI_ENABLE_PROFILING)
+    vm_timing.phase(vm_perf::profile.fetch_us);
+#endif
     ++instruction_count;
 #ifndef PC_VERSION
     // Keep CCID control traffic and reader time extensions alive during long
@@ -434,22 +454,27 @@ uint16_t Interpretor::run() noexcept {
       choupi_vm_cooperative_progress();
     }
 #endif
+#ifdef CHOUPI_ENABLE_TELEMETRY
     const auto operand_depth = static_cast<uint8_t>(
         stack.getCurrentFrame().getTOS() - stack.getCurrentFrame().getOP());
     this->opcode_history = (this->opcode_history << 8) | bytecode;
     this->depth_history = (this->depth_history << 8) | operand_depth;
+#endif
 #ifndef PC_VERSION
+#ifdef CHOUPI_ENABLE_TELEMETRY
     if (this->startsAtMethodOffset) {
       choupi_install_trace(
           static_cast<uint32_t>(reinterpret_cast<uintptr_t>(instruction_pc)),
           bytecode, instruction_count);
     }
+#endif
     // Bound the complete top-level applet operation. Nested interpreter
     // entries share its immutable deadline; native progress updates only the
     // service timestamp and cannot renew the execution budget.
     if (this->startsAtMethodOffset && (instruction_count & 0xffu) == 0 &&
         applet_execution_budget.expired(choupi_time_us_32())) {
       this->last_exception_id = Exceptions::RuntimeException;
+#ifdef CHOUPI_ENABLE_TELEMETRY
       this->last_exception_opcode = bytecode;
       this->last_exception_pc =
           static_cast<uint32_t>(reinterpret_cast<uintptr_t>(instruction_pc));
@@ -473,12 +498,13 @@ uint16_t Interpretor::run() noexcept {
       this->last_exception_stack_depth = operand_depth;
       this->last_exception_opcode_history = this->opcode_history;
       this->last_exception_depth_history = this->depth_history;
+#endif
       this->status_word = 0x6400;
       stack.unwindToDepth(this->entryFrameDepth);
       return this->status_word;
     }
 #endif
-#ifdef PC_VERSION
+#if defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
     if (progress_interval != 0 &&
         instruction_count % progress_interval == 0) {
       const Package active_package = context.getCurrentPackage();
@@ -515,7 +541,7 @@ uint16_t Interpretor::run() noexcept {
           this->depth_history);
     }
 #endif
-#ifdef CHOUPI_DEBUG_CCID_APPLET
+#ifdef CHOUPI_ENABLE_TELEMETRY
     if (!this->startsAtMethodOffset && instruction_count % 1000000u == 0) {
       std::printf("CHOUPI:VM_PROGRESS ops=%lu opcode=0x%02X pc=%p\r\n",
                   static_cast<unsigned long>(instruction_count), bytecode,
@@ -523,25 +549,35 @@ uint16_t Interpretor::run() noexcept {
     }
 #endif
 
+#if defined(PICO_BUILD) && defined(CHOUPI_ENABLE_PROFILING)
+    vm_timing.phase(vm_perf::profile.bookkeeping_us);
+#endif
     // bytecodes interface
     Bytecodes bytecodes(context, this->entryFrameDepth,
                         this->capture_uncaught_exceptions);
 
     // decode: call the corresponding native function
-    // #ifdef DEBUG
+    // #ifdef CHOUPI_ENABLE_TELEMETRY
     //     std::cout << "(@" << static_cast<const void
     //     *>(stack.getPC().getValue())
     //               << ") "
     //               << "[0x" << std::hex << std::setw(2) << std::setfill('0')
     //               << (int)bytecode << "] " << std::dec;
-    // #endif /* DEBUG */
+    // #endif /* CHOUPI_ENABLE_TELEMETRY */
     try {
       auto bc = bytecodes.decode(bytecode);
+#if defined(PICO_BUILD) && defined(CHOUPI_ENABLE_PROFILING)
+      vm_timing.phase(vm_perf::profile.decode_us);
+      vm_timing.begin_handler(bytecode);
+#endif
 
       // execute
       (bytecodes.*bc)();
+#if defined(PICO_BUILD) && defined(CHOUPI_ENABLE_PROFILING)
+      vm_timing.end_handler();
+#endif
     } catch (const UncaughtJavaException &uncaught) {
-#if !defined(PC_VERSION) && defined(CHOUPI_DEBUG_CCID_APPLET)
+#if !defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
       std::printf("CHOUPI:UNCAUGHT_JAVA ref=%08X opcode=%02X depth=%u\r\n",
                   static_cast<unsigned>(uncaught.reference), bytecode,
                   static_cast<unsigned>(stack.frameDepth()));
@@ -563,7 +599,7 @@ uint16_t Interpretor::run() noexcept {
       stack.unwindToDepth(this->entryFrameDepth);
       return this->status_word;
     } catch (Exceptions e) {
-#if !defined(PC_VERSION) && defined(CHOUPI_DEBUG_CCID_APPLET)
+#if !defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
       std::printf("CHOUPI:VM_CAUGHT_EXCEPTION id=%u opcode=%02X depth=%u\r\n",
                   static_cast<unsigned>(e), bytecode,
                   static_cast<unsigned>(stack.getCurrentFrame().getTOS() -
@@ -586,6 +622,7 @@ uint16_t Interpretor::run() noexcept {
         // If no Java handler matches, retain the existing VM-fatal path.
       }
       this->last_exception_id = e;
+#ifdef CHOUPI_ENABLE_TELEMETRY
       this->last_exception_opcode = bytecode;
       this->last_exception_pc =
           static_cast<uint32_t>(reinterpret_cast<uintptr_t>(instruction_pc));
@@ -619,11 +656,13 @@ uint16_t Interpretor::run() noexcept {
                        static_cast<unsigned>(e), bytecode,
                        static_cast<const void *>(stack.getPC().getValue()));
       }
+#endif
       this->startJCVMException(e);
       stack.unwindToDepth(this->entryFrameDepth);
       return this->status_word;
     } catch (...) {
       this->last_exception_id = Exceptions::SecurityException;
+#ifdef CHOUPI_ENABLE_TELEMETRY
       this->last_exception_opcode = bytecode;
       this->last_exception_pc =
           static_cast<uint32_t>(reinterpret_cast<uintptr_t>(instruction_pc));
@@ -654,6 +693,7 @@ uint16_t Interpretor::run() noexcept {
                     bytecode,
                     static_cast<const void *>(stack.getPC().getValue()));
       }
+#endif
       this->startJCVMException(Exceptions::SecurityException);
       stack.unwindToDepth(this->entryFrameDepth);
       return this->status_word;
@@ -688,7 +728,7 @@ jref_t Interpretor::installAppletReference() noexcept {
 
 void Interpretor::startJCVMException(Exceptions e) {
 
-#ifdef DEBUG
+#if defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
 
   std::string msg;
 
@@ -790,7 +830,7 @@ void Interpretor::startJCVMException(Exceptions e) {
 
   TRACE_JCVM_ERR("The exception %s was thrown but not caught!", msg.c_str());
 
-#endif /* DEBUG */
+#endif /* CHOUPI_ENABLE_TELEMETRY */
 
 #ifdef PC_VERSION
   TRACE_JCVM_ERR("^C to stop the program execution ...");

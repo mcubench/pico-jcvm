@@ -23,6 +23,7 @@ target_compile_options(rp2350_fs_overlay_test PRIVATE
   -Wno-unused-parameter -Wno-format -Wno-ignored-qualifiers
   -Wno-address-of-packed-member)
 target_compile_definitions(rp2350_fs_overlay_test PRIVATE
+  CHOUPI_ENABLE_PROFILING=1
   RP2350_FS_OVERLAY_TEST=1
   CHOUPI_PC_RP2350_FS_OVERLAY=1)
 target_include_directories(rp2350_fs_overlay_test PRIVATE

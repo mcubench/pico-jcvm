@@ -102,6 +102,7 @@ bool pending_out_rearm = false;
 uint8_t pending_out_rearm_rhport = 0;
 uint32_t pending_out_rearm_after_us = 0;
 uint8_t pending_rhport = 0;
+#ifdef CHOUPI_ENABLE_TELEMETRY
 volatile uint8_t debug_stage = 0;
 volatile uint8_t debug_endpoint = 0;
 volatile uint16_t debug_rx_events = 0;
@@ -128,10 +129,11 @@ volatile uint8_t debug_last_unknown_message = 0;
 volatile uint8_t debug_recent_commands[12] = {};
 volatile uint8_t debug_recent_command_index = 0;
 volatile uint16_t debug_command_count = 0;
+#endif
 bool native_operation_active = false;
 bool native_extension_in_flight = false;
 uint32_t native_extension_submitted_at_us = 0;
-#ifdef CHOUPI_DEBUG_CCID_APPLET
+#ifdef CHOUPI_ENABLE_TELEMETRY
 bool debug_final_response_in_flight = false;
 uint32_t debug_final_response_submitted_at_us = 0;
 uint32_t debug_final_response_wait_report_us = 0;
@@ -147,8 +149,10 @@ uint8_t native_operation_rhport = 0;
 uint8_t native_operation_sequence = 0;
 uint32_t native_last_extension_us = 0;
 uint8_t native_extension_response[10]{};
+#ifdef CHOUPI_ENABLE_PROFILING
 choupi_ccid_native_progress_stats_t native_progress_stats{};
 bool native_progress_report_pending = false;
+#endif
 Scp03Session secure_channel;
 CapLoadSession cap_load_session;
 bool get_status_first_seen = false;
@@ -324,7 +328,9 @@ bool try_queue_out(uint8_t rhport) {
   const size_t transfer_length = ccid_rx::next_transfer_size(
       sizeof(rx_buffer), kEndpointSize, rx_length, rx_expected);
   if (transfer_length == 0) {
+#ifdef CHOUPI_ENABLE_TELEMETRY
     ++debug_invalid_messages;
+#endif
     rx_length = 0;
     rx_expected = 0;
     rx_armed_length = 0;
@@ -332,7 +338,9 @@ bool try_queue_out(uint8_t rhport) {
   }
   if (!usbd_edpt_xfer(rhport, ep_out, rx_buffer + rx_length,
                       static_cast<uint16_t>(transfer_length))) {
+#ifdef CHOUPI_ENABLE_TELEMETRY
     ++debug_out_rearm_errors;
+#endif
     return false;
   }
   rx_armed_length = transfer_length;
@@ -380,7 +388,7 @@ void service_pending_final_response() {
   if (choupi::stale_ccid_extension_completion(
           pending_final_response, native_extension_in_flight,
           endpoint_busy, native_extension_submitted_at_us, now)) {
-#ifdef CHOUPI_DEBUG_CCID_APPLET
+#ifdef CHOUPI_ENABLE_TELEMETRY
     std::printf("CHOUPI:CCID_EXTENSION_RECOVER age_us=%lu\r\n",
                 static_cast<unsigned long>(now -
                                           native_extension_submitted_at_us));
@@ -391,7 +399,7 @@ void service_pending_final_response() {
     // final response indefinitely.
     native_extension_in_flight = false;
   }
-#ifdef CHOUPI_DEBUG_CCID_APPLET
+#ifdef CHOUPI_ENABLE_TELEMETRY
   // The response-delivery watchdog needs a trace even when the endpoint is
   // reported busy or its extension timestamp is unexpectedly fresh. Without
   // this state, stage 6 alone cannot distinguish those two retry blockers.
@@ -424,13 +432,13 @@ void service_pending_final_response() {
   if (submitted) {
     pending_final_response_length = 0;
     pending_response_submit_failures = 0;
-#ifdef CHOUPI_DEBUG_CCID_APPLET
+#ifdef CHOUPI_ENABLE_TELEMETRY
     debug_final_response_in_flight = true;
     debug_final_response_submitted_at_us = now;
 #endif
     return;
   }
-#ifdef CHOUPI_DEBUG_CCID_APPLET
+#ifdef CHOUPI_ENABLE_TELEMETRY
   if (debug_final_response_in_flight &&
       static_cast<uint32_t>(now - debug_final_response_wait_report_us) >=
           1000000U) {
@@ -444,7 +452,9 @@ void service_pending_final_response() {
   }
 #endif
   if (submit_attempted) {
+#ifdef CHOUPI_ENABLE_TELEMETRY
     ++debug_in_submit_errors;
+#endif
     if (choupi::record_pending_ccid_submit_failure(
             pending_response_submit_failures)) {
       // A permanently rejected IN transfer must not leave Bulk-OUT disarmed.
@@ -467,7 +477,9 @@ void service_pending_final_response() {
       tx_zlp_pending = false;
       pending_response_submit_failures = 0;
     } else {
+#ifdef CHOUPI_ENABLE_TELEMETRY
       ++debug_in_submit_errors;
+#endif
       if (choupi::record_pending_ccid_submit_failure(
               pending_response_submit_failures)) {
         tx_zlp_pending = false;
@@ -481,8 +493,10 @@ void service_pending_final_response() {
 // Per-power-session APDU counters for the DF7E health record (RAM only).
 uint32_t health_apdus = 0;
 uint32_t health_sw_error = 0;
+#ifdef CHOUPI_ENABLE_TELEMETRY
 uint32_t health_last_error_index = 0;
 uint16_t health_last_error_command = 0;
+#endif
 uint16_t health_last_error_sw = 0;
 
 void send_response(uint8_t rhport, uint8_t type, const uint8_t *payload,
@@ -498,9 +512,11 @@ void send_response(uint8_t rhport, uint8_t type, const uint8_t *payload,
     // 6F00: internal error; 6999: VM lost the selected applet context.
     if (sw == 0x6f00 || sw == 0x6999) {
       ++health_sw_error;
+#ifdef CHOUPI_ENABLE_TELEMETRY
       health_last_error_index = health_apdus;
       health_last_error_command = static_cast<uint16_t>(
           (static_cast<uint16_t>(rx_buffer[10]) << 8) | rx_buffer[11]);
+#endif
       health_last_error_sw = sw;
     }
   }
@@ -519,6 +535,7 @@ void send_response(uint8_t rhport, uint8_t type, const uint8_t *payload,
   tx_buffer[7] = status;
   tx_buffer[8] = error;
   tx_buffer[9] = specific;
+#ifdef CHOUPI_ENABLE_TELEMETRY
   // Preserve the last APDU transfer result across the reader's subsequent
   // GetSlotStatus polling. Updating this snapshot for every CCID response
   // loses the useful APDU response before the periodic serial report.
@@ -549,6 +566,7 @@ void send_response(uint8_t rhport, uint8_t type, const uint8_t *payload,
     }
   }
   debug_stage = 6;
+#endif
   if (payload_length != 0) {
     std::memcpy(tx_buffer + 10, payload, payload_length);
   }
@@ -577,20 +595,25 @@ public:
     native_operation_rhport = rhport;
     native_operation_sequence = sequence;
     native_last_extension_us = time_us_32();
+#ifdef CHOUPI_ENABLE_PROFILING
     native_progress_stats = {};
     native_progress_stats.sequence = sequence;
     native_progress_report_pending = false;
     choupi_target_memory_operation_begin(cla, ins, profile);
+#endif
   }
   ~NativeOperationScope() {
     native_operation_active = false;
+#ifdef CHOUPI_ENABLE_PROFILING
     native_progress_report_pending = native_progress_stats.calls != 0;
     choupi_target_memory_operation_end();
+#endif
   }
   NativeOperationScope(const NativeOperationScope &) = delete;
   NativeOperationScope &operator=(const NativeOperationScope &) = delete;
 };
 
+#ifdef CHOUPI_ENABLE_PROFILING
 // One line per applet APDU: VM time (including post-APDU object deletion),
 // end-of-APDU filesystem sync time, and the overlay activity behind it.
 void report_fs_apdu(uint8_t ins, uint32_t vm_us, uint32_t sync_us) {
@@ -618,8 +641,10 @@ void report_fs_apdu(uint8_t ins, uint32_t vm_us, uint32_t sync_us) {
               static_cast<unsigned long>(stats.journal_erase_bytes));
 }
 
+#endif
 void process_message(uint8_t rhport) {
   const uint8_t command = rx_buffer[0];
+#ifdef CHOUPI_ENABLE_TELEMETRY
   debug_recent_commands[debug_recent_command_index] = command;
   debug_recent_command_index =
       static_cast<uint8_t>((debug_recent_command_index + 1) %
@@ -628,6 +653,7 @@ void process_message(uint8_t rhport) {
   debug_last_message_type = command;
   debug_last_payload_length = static_cast<uint8_t>(
       rx_expected >= 10 && rx_expected - 10 < 256 ? rx_expected - 10 : 0xff);
+#endif
   switch (command) {
   case 0x62: // PC_to_RDR_IccPowerOn
     // Treat every reader power-on as a card reset. This also drops the
@@ -658,7 +684,9 @@ void process_message(uint8_t rhport) {
     send_response(rhport, 0x81, nullptr, 0, slot_state);
     break;
   case 0x6f: { // PC_to_RDR_XfrBlock
+#ifdef CHOUPI_ENABLE_TELEMETRY
     ++debug_xfr_block_count;
+#endif
     if (rx_buffer[8] != 0 || rx_buffer[9] != 0) {
       // This bounded implementation takes one complete APDU per XfrBlock.
       send_response(rhport, 0x80, nullptr, 0, 0x40, 0x08);
@@ -679,15 +707,17 @@ void process_message(uint8_t rhport) {
       send_response(rhport, 0x80, nullptr, 0, 0x42);
       break;
     }
+#ifdef CHOUPI_ENABLE_TELEMETRY
     debug_last_apdu_length =
         static_cast<uint8_t>(apdu_length < 5 ? apdu_length : 5);
     for (uint8_t index = 0; index < sizeof(debug_last_apdu_header); ++index) {
       debug_last_apdu_header[index] =
           index < debug_last_apdu_length ? apdu[index] : 0;
     }
+#endif
     uint8_t response[kMaxApduResponse] = {0x6d, 0x00}; // instruction not supported
     size_t response_length = 2;
-#ifdef CHOUPI_DEBUG_CCID_APPLET
+#ifdef CHOUPI_ENABLE_TELEMETRY
     if (apdu_length >= 2 && apdu[0] == 0x00 && apdu[1] == 0xa4) {
       std::printf("CHOUPI:SELECT_RX len=%u bytes=",
                   static_cast<unsigned>(apdu_length));
@@ -869,7 +899,9 @@ void process_message(uint8_t rhport) {
                                         response, sizeof(response) - 2,
                                         data_length)
                 : 0x6a80;
+#ifdef CHOUPI_ENABLE_PROFILING
         report_fs_apdu(0xd8, 0, 0); // flash traffic of the keyset write
+#endif
         response[data_length++] = static_cast<uint8_t>(status >> 8);
         response[data_length++] = static_cast<uint8_t>(status);
         response_length = data_length;
@@ -926,6 +958,7 @@ void process_message(uint8_t rhport) {
           response[0] = 0x90;
           response[1] = 0x00;
         } else {
+#ifdef CHOUPI_ENABLE_TELEMETRY
           response[0] = cap_load_session.installFailureStage();
           response[1] = static_cast<uint8_t>(
               cap_load_session.installVmStatus() >> 8);
@@ -984,6 +1017,12 @@ void process_message(uint8_t rhport) {
           response[29] = static_cast<uint8_t>(install_status >> 8);
           response[30] = static_cast<uint8_t>(install_status);
           response_length = 31;
+#else
+          const uint16_t install_status =
+              cap_load_session.installFailureStatusWord();
+          response[0] = static_cast<uint8_t>(install_status >> 8);
+          response[1] = static_cast<uint8_t>(install_status);
+#endif
         }
       } else if (instruction == 0xf2 && apdu_length >= 5) {
         if (p2 != 0x02 && p2 != 0x03) {
@@ -1086,7 +1125,7 @@ void process_message(uint8_t rhport) {
           cap_load_session.installed() && apdu[4] == installed_aid_length &&
           std::memcmp(apdu + 5, cap_load_session.instanceAid(),
                       installed_aid_length) == 0;
-#ifdef CHOUPI_DEBUG_CCID_APPLET
+#ifdef CHOUPI_ENABLE_TELEMETRY
       std::printf("CHOUPI:SELECT_APDU len=%u lc=%u installed=%u aid_len=%u match=%u\r\n",
                   static_cast<unsigned>(apdu_length),
                   static_cast<unsigned>(apdu[4]),
@@ -1102,7 +1141,7 @@ void process_message(uint8_t rhport) {
             cap_load_session.instanceAid(),
             cap_load_session.instanceAidLength(), &package_id,
             &install_method_offset);
-#ifdef CHOUPI_DEBUG_CCID_APPLET
+#ifdef CHOUPI_ENABLE_TELEMETRY
         std::printf("CHOUPI:SELECT lookup=%u package=%u install=%04X\r\n",
                     static_cast<unsigned>(lookup_status),
                     static_cast<unsigned>(package_id),
@@ -1118,7 +1157,7 @@ void process_message(uint8_t rhport) {
           uint16_t applet_class_index = 0xffff;
           const bool has_applet_class =
               cap_load_session.appletClassIndex(applet_class_index);
-#ifdef CHOUPI_DEBUG_CCID_APPLET
+#ifdef CHOUPI_ENABLE_TELEMETRY
           std::printf("CHOUPI:SELECT class_found=%u class=%04X\r\n",
                       has_applet_class ? 1u : 0u,
                       static_cast<unsigned>(applet_class_index));
@@ -1129,7 +1168,7 @@ void process_message(uint8_t rhport) {
             const uint8_t restore_status = choupi_vm_restore_applet(
                 package_id, applet_class_index, cap_load_session.instanceAid(),
                 cap_load_session.instanceAidLength());
-#ifdef CHOUPI_DEBUG_CCID_APPLET
+#ifdef CHOUPI_ENABLE_TELEMETRY
             std::printf("CHOUPI:SELECT restore=%u\r\n",
                         static_cast<unsigned>(restore_status));
             std::fflush(stdout);
@@ -1143,7 +1182,7 @@ void process_message(uint8_t rhport) {
           }
         if (!select_failed && applet_class_index != 0xffff) {
             const uint16_t select_status = choupi_vm_select_applet();
-#ifdef CHOUPI_DEBUG_CCID_APPLET
+#ifdef CHOUPI_ENABLE_TELEMETRY
             std::printf("CHOUPI:SELECT select=%04X\r\n",
                         static_cast<unsigned>(select_status));
             std::fflush(stdout);
@@ -1161,7 +1200,7 @@ void process_message(uint8_t rhport) {
             // command. Flash once per incoming applet APDU, not for reader
             // polling or card-manager traffic.
             choupi_reader_led_activity();
-#ifdef CHOUPI_DEBUG_CCID_APPLET
+#ifdef CHOUPI_ENABLE_TELEMETRY
             std::printf("CHOUPI:SELECT process=begin\r\n");
             std::fflush(stdout);
 #endif
@@ -1175,7 +1214,7 @@ void process_message(uint8_t rhport) {
                   static_cast<uint16_t>(sizeof(response)),
                   &applet_response_length);
             }
-#ifdef CHOUPI_DEBUG_CCID_APPLET
+#ifdef CHOUPI_ENABLE_TELEMETRY
             std::printf("CHOUPI:SELECT process=end sw=%04X len=%u\r\n",
                         static_cast<unsigned>(process_status),
                         static_cast<unsigned>(applet_response_length));
@@ -1210,8 +1249,10 @@ void process_message(uint8_t rhport) {
       uint16_t applet_response_length = 0;
       choupi_reader_led_activity();
       uint16_t status = 0xffff;
+#ifdef CHOUPI_ENABLE_PROFILING
       choupi_fs_take_apdu_stats(nullptr);
       const uint32_t vm_started_us = time_us_32();
+#endif
       {
         NativeOperationScope operation(
             rhport, rx_buffer[6], apdu[0], apdu[1],
@@ -1220,8 +1261,10 @@ void process_message(uint8_t rhport) {
             apdu, static_cast<uint16_t>(apdu_length), response,
             static_cast<uint16_t>(sizeof(response)), &applet_response_length);
       }
+#ifdef CHOUPI_ENABLE_PROFILING
       const uint32_t vm_elapsed_us = time_us_32() - vm_started_us;
-#ifdef CHOUPI_DEBUG_CCID_APPLET
+#endif
+#ifdef CHOUPI_ENABLE_TELEMETRY
       std::printf("CHOUPI:CCID_APPLET stage=vm_return status=%04X len=%u\r\n",
                   static_cast<unsigned>(status),
                   static_cast<unsigned>(applet_response_length));
@@ -1229,16 +1272,20 @@ void process_message(uint8_t rhport) {
 #endif
       if (status != 0xffff) {
         response_length = applet_response_length;
-#ifdef CHOUPI_DEBUG_CCID_APPLET
+#ifdef CHOUPI_ENABLE_TELEMETRY
         std::printf("CHOUPI:CCID_APPLET stage=fs_sync_begin\r\n");
         std::fflush(stdout);
         const uint32_t fs_sync_started_us = time_us_32();
 #endif
+#ifdef CHOUPI_ENABLE_PROFILING
         const uint32_t sync_started_us = time_us_32();
+#endif
         const uint8_t sync_status = fs_sync();
+#ifdef CHOUPI_ENABLE_PROFILING
         report_fs_apdu(apdu[1], vm_elapsed_us,
                        time_us_32() - sync_started_us);
-#ifdef CHOUPI_DEBUG_CCID_APPLET
+#endif
+#ifdef CHOUPI_ENABLE_TELEMETRY
         const uint32_t fs_sync_elapsed_us =
             time_us_32() - fs_sync_started_us;
         std::printf("CHOUPI:CCID_APPLET stage=fs_sync_end status=%u "
@@ -1258,13 +1305,13 @@ void process_message(uint8_t rhport) {
       response[1] = 0x99;
       response_length = 2;
     }
-#ifdef CHOUPI_DEBUG_CCID_APPLET
+#ifdef CHOUPI_ENABLE_TELEMETRY
     std::printf("CHOUPI:CCID_APPLET stage=response_submit_begin len=%u\r\n",
                 static_cast<unsigned>(response_length));
     std::fflush(stdout);
 #endif
     send_response(rhport, 0x80, response, response_length);
-#ifdef CHOUPI_DEBUG_CCID_APPLET
+#ifdef CHOUPI_ENABLE_TELEMETRY
     std::printf("CHOUPI:CCID_APPLET stage=response_submit_return pending=%u "
                 "zlp=%u in_busy=%u submit_errors=%u\r\n",
                 pending_final_response ? 1u : 0u, tx_zlp_pending ? 1u : 0u,
@@ -1278,15 +1325,19 @@ void process_message(uint8_t rhport) {
     send_response(rhport, 0x81, nullptr, 0, slot_state);
     break;
   default:
+#ifdef CHOUPI_ENABLE_TELEMETRY
     ++debug_unknown_message_count;
     debug_last_unknown_message = command;
+#endif
     send_response(rhport, 0x81, nullptr, 0, slot_state);
     break;
   }
 }
 
 void driver_init() {
+#ifdef CHOUPI_ENABLE_TELEMETRY
   debug_stage = 1;
+#endif
   rx_length = 0;
   rx_expected = 0;
   rx_armed_length = 0;
@@ -1304,7 +1355,7 @@ void driver_init() {
   native_operation_active = false;
   native_extension_in_flight = false;
   native_extension_submitted_at_us = 0;
-#ifdef CHOUPI_DEBUG_CCID_APPLET
+#ifdef CHOUPI_ENABLE_TELEMETRY
   reset_debug_final_response_tracking();
 #endif
   slot_state = 1;
@@ -1319,7 +1370,7 @@ bool driver_deinit() {
   native_operation_active = false;
   native_extension_in_flight = false;
   native_extension_submitted_at_us = 0;
-#ifdef CHOUPI_DEBUG_CCID_APPLET
+#ifdef CHOUPI_ENABLE_TELEMETRY
   reset_debug_final_response_tracking();
 #endif
   tx_zlp_pending = false;
@@ -1353,7 +1404,7 @@ void driver_reset(uint8_t) {
   native_operation_active = false;
   native_extension_in_flight = false;
   native_extension_submitted_at_us = 0;
-#ifdef CHOUPI_DEBUG_CCID_APPLET
+#ifdef CHOUPI_ENABLE_TELEMETRY
   reset_debug_final_response_tracking();
 #endif
   slot_state = 1;
@@ -1396,7 +1447,9 @@ uint16_t driver_open(uint8_t rhport,
   if (ep_out == 0 || ep_in == 0) {
     return 0;
   }
+#ifdef CHOUPI_ENABLE_TELEMETRY
   debug_stage = 2;
+#endif
   choupi_reader_led_set_reader_mode(true);
   queue_out(rhport);
   return consumed;
@@ -1420,13 +1473,15 @@ bool driver_control(uint8_t rhport, uint8_t stage,
 bool driver_xfer(uint8_t rhport, uint8_t endpoint, xfer_result_t result,
                  uint32_t transferred) {
   if (result != XFER_RESULT_SUCCESS) {
+#ifdef CHOUPI_ENABLE_TELEMETRY
     debug_last_xfer_result = static_cast<uint8_t>(result);
     if (endpoint == ep_out) {
       ++debug_out_xfer_errors;
     } else if (endpoint == ep_in) {
       ++debug_in_xfer_errors;
     }
-#ifdef CHOUPI_DEBUG_CCID_APPLET
+#endif
+#ifdef CHOUPI_ENABLE_TELEMETRY
     if (endpoint == ep_in) {
       debug_final_response_in_flight = false;
       debug_final_response_submitted_at_us = 0;
@@ -1458,24 +1513,32 @@ bool driver_xfer(uint8_t rhport, uint8_t endpoint, xfer_result_t result,
     if (native_extension_in_flight) {
       native_extension_in_flight = false;
       native_extension_submitted_at_us = 0;
+#ifdef CHOUPI_ENABLE_PROFILING
       ++native_progress_stats.extensions_completed;
+#endif
+#ifdef CHOUPI_ENABLE_TELEMETRY
       debug_stage = 7;
+#endif
       // Keep Bulk-OUT unarmed until the original XfrBlock gets its final
       // response. Reusing rx_buffer for a concurrent slot-status command
       // would corrupt the APDU still executing in the VM.
       return true;
     }
     if (tx_zlp_pending) {
+#ifdef CHOUPI_ENABLE_TELEMETRY
       debug_stage = 7;
+#endif
       return true;
     }
-#ifdef CHOUPI_DEBUG_CCID_APPLET
+#ifdef CHOUPI_ENABLE_TELEMETRY
     debug_final_response_in_flight = false;
     debug_final_response_submitted_at_us = 0;
 #endif
     if (choupi::ccid_in_transfer_completion_rearms_out(
             native_extension_in_flight, tx_zlp_pending)) {
+#ifdef CHOUPI_ENABLE_TELEMETRY
       debug_stage = 7;
+#endif
       queue_out(rhport);
     }
     return true;
@@ -1486,21 +1549,27 @@ bool driver_xfer(uint8_t rhport, uint8_t endpoint, xfer_result_t result,
       !ccid_rx::transfer_fits(transferred, armed_length, rx_length,
                               sizeof(rx_buffer)) ||
       transferred == 0) {
+#ifdef CHOUPI_ENABLE_TELEMETRY
     ++debug_invalid_messages;
+#endif
     rx_length = 0;
     rx_expected = 0;
     queue_out(rhport);
     return false;
   }
+#ifdef CHOUPI_ENABLE_TELEMETRY
   debug_endpoint = endpoint;
   ++debug_rx_events;
   debug_stage = 3;
+#endif
   rx_length += transferred;
   const ccid_rx::FrameStatus frame_status = ccid_rx::inspect(
       rx_buffer, rx_length, sizeof(rx_buffer), kMaxCcidMessage, slot_state,
       rx_expected);
   if (frame_status == ccid_rx::FrameStatus::Invalid) {
+#ifdef CHOUPI_ENABLE_TELEMETRY
     ++debug_invalid_messages;
+#endif
     rx_length = 0;
     rx_expected = 0;
     queue_out(rhport);
@@ -1512,7 +1581,9 @@ bool driver_xfer(uint8_t rhport, uint8_t endpoint, xfer_result_t result,
     // loop so the IRQ never performs flash, allocation, or Java bytecode work.
     pending_rhport = rhport;
     message_pending = true;
+#ifdef CHOUPI_ENABLE_TELEMETRY
     debug_stage = 4;
+#endif
   } else {
     queue_out(rhport);
   }
@@ -1541,8 +1612,13 @@ extern "C" void choupi_ccid_health_counters(uint32_t *apdus, uint32_t *sw_error,
                                             uint16_t *last_error_sw) {
   *apdus = health_apdus;
   *sw_error = health_sw_error;
+#ifdef CHOUPI_ENABLE_TELEMETRY
   *last_error_index = health_last_error_index;
   *last_error_command = health_last_error_command;
+#else
+  *last_error_index = 0;
+  *last_error_command = 0;
+#endif
   *last_error_sw = health_last_error_sw;
 }
 
@@ -1550,8 +1626,10 @@ extern "C" void choupi_ccid_task(void) {
   const uint8_t rhport = pending_rhport;
   choupi::dispatch_pending_ccid_task(
       ccid_task_active, message_pending, [&] {
+#ifdef CHOUPI_ENABLE_TELEMETRY
         ++debug_task_count;
         debug_stage = 5;
+#endif
         process_message(rhport);
       });
   service_pending_final_response();
@@ -1563,6 +1641,7 @@ struct CcidProgressHooks {
   bool endpoint_ready() const { return ep_in != 0; }
   uint32_t now_us() const { return time_us_32(); }
   void service_usb() const {
+#ifdef CHOUPI_ENABLE_PROFILING
     const uint32_t started_us = time_us_32();
     const uint32_t events = tud_task_budgeted(choupi::kUsbTaskEventBudget);
     const uint32_t elapsed_us = time_us_32() - started_us;
@@ -1573,6 +1652,9 @@ struct CcidProgressHooks {
       native_progress_stats.usb_service_max_us = elapsed_us;
     if (events > native_progress_stats.usb_events_max)
       native_progress_stats.usb_events_max = events;
+#else
+    (void)tud_task_budgeted(choupi::kUsbTaskEventBudget);
+#endif
   }
   bool endpoint_busy() const {
     return usbd_edpt_busy(native_operation_rhport, ep_in);
@@ -1591,30 +1673,41 @@ struct CcidProgressHooks {
     if (usbd_edpt_xfer(native_operation_rhport, ep_in,
                        native_extension_response,
                        sizeof(native_extension_response))) {
+#ifdef CHOUPI_ENABLE_PROFILING
       ++native_progress_stats.extensions_submitted;
+#endif
+#ifdef CHOUPI_ENABLE_TELEMETRY
       debug_stage = 6;
+#endif
       native_extension_submitted_at_us = time_us_32();
       return true;
     }
+#ifdef CHOUPI_ENABLE_TELEMETRY
     ++debug_in_submit_errors;
+#endif
     return false;
   }
 };
 } // namespace
 
 extern "C" void choupi_ccid_native_crypto_progress(void) {
+#ifdef CHOUPI_ENABLE_PROFILING
   const uint32_t started_us = time_us_32();
+#endif
   choupi::service_ccid_native_progress(
       ccid_progress_active, native_operation_active,
       native_extension_in_flight, native_last_extension_us,
       native_operation_sequence, CcidProgressHooks{});
+#ifdef CHOUPI_ENABLE_PROFILING
   const uint32_t elapsed_us = time_us_32() - started_us;
   ++native_progress_stats.calls;
   native_progress_stats.total_us += elapsed_us;
   if (elapsed_us > native_progress_stats.max_call_us)
     native_progress_stats.max_call_us = elapsed_us;
+#endif
 }
 
+#ifdef CHOUPI_ENABLE_PROFILING
 extern "C" bool choupi_ccid_debug_take_native_progress_stats(
     choupi_ccid_native_progress_stats_t *stats) {
   if (stats == nullptr || !native_progress_report_pending) return false;
@@ -1623,6 +1716,8 @@ extern "C" bool choupi_ccid_debug_take_native_progress_stats(
   return true;
 }
 
+#endif
+#ifdef CHOUPI_ENABLE_TELEMETRY
 extern "C" void choupi_ccid_debug_state(uint8_t *stage, uint8_t *endpoint,
                                          uint16_t *rx_events,
                                          uint16_t *task_count,
@@ -1733,6 +1828,7 @@ extern "C" void choupi_ccid_debug_recent(uint8_t *commands,
   }
 }
 
+#endif
 extern "C" usbd_class_driver_t const *usbd_app_driver_get_cb(
     uint8_t *driver_count) {
   *driver_count = sizeof(kApplicationDrivers) / sizeof(kApplicationDrivers[0]);

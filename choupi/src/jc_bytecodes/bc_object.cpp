@@ -455,13 +455,13 @@ void Bytecodes::bc_new() {
 
   TRACE_JCVM_DEBUG("NEW 0x%02X", index);
 
-#ifndef PC_VERSION
+#if !defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
   choupi_install_stage(1);
   choupi_install_context(index);
 #endif
   ConstantPool_Handler cp(context.getCurrentPackage());
   auto instantiated_class = cp.getClassInformation(index);
-#ifdef PC_VERSION
+#if defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
   if (const char *trace_setting = std::getenv("CHOUPI_VM_TRACE_EXCEPTIONS");
       trace_setting != nullptr && std::strcmp(trace_setting, "1") == 0) {
     std::fprintf(stderr, "CHOUPI:NEW_RESOLVED cp=%u package=%u class=%u\n",
@@ -470,7 +470,7 @@ void Bytecodes::bc_new() {
                  static_cast<unsigned>(instantiated_class.second));
   }
 #endif
-#ifndef PC_VERSION
+#if !defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
   choupi_install_stage(2);
   choupi_install_context(
       (static_cast<uint32_t>(instantiated_class.first) << 16) |
@@ -478,7 +478,7 @@ void Bytecodes::bc_new() {
 #endif
   const bool is_runtime_crypto_exception =
       isRuntimeCryptoExceptionFactoryAllocation(context, instantiated_class);
-#ifdef PC_VERSION
+#if defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
   if (const char *trace_setting = std::getenv("CHOUPI_VM_TRACE_EXCEPTIONS");
       trace_setting != nullptr && std::strcmp(trace_setting, "1") == 0) {
     std::fprintf(stderr, "CHOUPI:NEW_RUNTIME_CRYPTO_EXCEPTION value=%u\n",
@@ -497,7 +497,7 @@ void Bytecodes::bc_new() {
     heap.getInstance(objectref)->markConstructorPending();
     this->context.noteTransactionAllocation(objectref);
   }
-#ifndef PC_VERSION
+#if !defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
   choupi_install_stage(3);
 #endif
   stack.push_Reference(objectref);
@@ -602,9 +602,12 @@ jbool_t Bytecodes::docheck(const jref_t objectref, const uint8_t atype,
     // resolution supplies the class candidate; when that candidate does not
     // match, also try the interface candidate from the independent token map.
     auto type_out_ref = std::make_pair(type_out_package, type_out_class);
+#ifdef CHOUPI_ENABLE_TELEMETRY
     const char *trace_setting = std::getenv("CHOUPI_VM_TRACE_EXCEPTIONS");
     const bool trace_cast = trace_setting != nullptr &&
                             std::strcmp(trace_setting, "1") == 0;
+#endif
+#ifdef CHOUPI_ENABLE_TELEMETRY
     if (trace_cast) {
       std::fprintf(stderr,
                    "CHOUPI:CHECKCAST cp=%u src_package=%u src_ext=%u "
@@ -624,6 +627,7 @@ jbool_t Bytecodes::docheck(const jref_t objectref, const uint8_t atype,
                    static_cast<unsigned>(type_out_package.getPackageID()),
                    IS_INTERFACE(type_out_class) ? 1u : 0u);
     }
+#endif
     try {
       const bool class_result =
           Class_Handler::docheckcast(type_in_ref, type_out_ref);
@@ -634,6 +638,7 @@ jbool_t Bytecodes::docheck(const jref_t objectref, const uint8_t atype,
         interface_result =
             Class_Handler::docheckcast(type_in_ref, interface_candidate);
       }
+#ifdef CHOUPI_ENABLE_TELEMETRY
       if (trace_cast) {
         std::fprintf(stderr,
                      "CHOUPI:CHECKCAST_RESULT cp=%u class_result=%u "
@@ -641,14 +646,17 @@ jbool_t Bytecodes::docheck(const jref_t objectref, const uint8_t atype,
                      static_cast<unsigned>(index), class_result ? 1u : 0u,
                      interface_result ? 1u : 0u);
       }
+#endif
       return (class_result || interface_result) ? TRUE : FALSE;
     } catch (Exceptions exception) {
+#ifdef CHOUPI_ENABLE_TELEMETRY
       if (trace_cast) {
         std::fprintf(stderr,
                      "CHOUPI:CHECKCAST_EXCEPTION cp=%u code=%u\n",
                      static_cast<unsigned>(index),
                      static_cast<unsigned>(exception));
       }
+#endif
       throw;
     }
 

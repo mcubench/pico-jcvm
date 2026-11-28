@@ -183,7 +183,7 @@ bool reachableAliasTargetsBody(const Tag &candidate, Heap &heap,
     std::memcpy(target.value, data + 2, target.len);
     if (target.len == candidate.len &&
         std::memcmp(target.value, candidate.value, candidate.len) == 0) {
-#if defined(CHOUPI_DEBUG_HEAP_GC) && !defined(PC_VERSION)
+#if defined(CHOUPI_ENABLE_TELEMETRY) && !defined(PC_VERSION)
       std::printf("OBJECT_DELETION:CANDIDATE stage=alias-protect source=");
       for (uint8_t index = 0; index < source.len; ++index) {
         std::printf("%02X", source.value[index]);
@@ -251,7 +251,7 @@ void countReachableAliasRoot(const Tag &candidate,
 
 #endif
 
-#if defined(CHOUPI_DEBUG_HEAP_GC) && !defined(PC_VERSION)
+#if defined(CHOUPI_ENABLE_TELEMETRY) && !defined(PC_VERSION)
 bool isHeapPayloadTag(const Tag &tag) {
   for (uint8_t index = 0; index + 3 < tag.len; ++index) {
     if (tag.value[index] == 0xff &&
@@ -292,7 +292,7 @@ bool visitUnreachableTag(const Tag &tag, void *opaque) {
   fs::Tag heap_tag{};
   heap_tag.len = tag.len;
   std::memcpy(heap_tag.value, tag.value, tag.len);
-#if defined(CHOUPI_DEBUG_HEAP_GC) && !defined(PC_VERSION)
+#if defined(CHOUPI_ENABLE_TELEMETRY) && !defined(PC_VERSION)
   const bool reachable = context.heap->hasReachablePersistentTagPrefix(heap_tag);
   const bool foreign_root =
       hasTagPrefixRoot(tag, *context.foreign_alias_targets);
@@ -1132,7 +1132,7 @@ bool collectCandidateBatch(const PersistentInventory::Tag &tag,
     return true;
   }
   batch.tags[batch.count++] = tag;
-#if defined(CHOUPI_DEBUG_HEAP_GC) && !defined(PC_VERSION)
+#if defined(CHOUPI_ENABLE_TELEMETRY) && !defined(PC_VERSION)
   std::printf("OBJECT_DELETION:CANDIDATE stage=batch index=%u tag=",
               static_cast<unsigned>(batch.count - 1));
   for (uint8_t index = 0; index < tag.len; ++index) {
@@ -1305,7 +1305,7 @@ PersistentInventory::VisitResult reclaimUnreachableAppletTags(
       fs::Tag tag{};
       tag.len = candidate.len;
       std::memcpy(tag.value, candidate.value, candidate.len);
-#if defined(CHOUPI_DEBUG_HEAP_GC) && !defined(PC_VERSION)
+#if defined(CHOUPI_ENABLE_TELEMETRY) && !defined(PC_VERSION)
       std::printf("OBJECT_DELETION:CANDIDATE stage=erase index=%u tag=",
                   static_cast<unsigned>(index));
       for (uint8_t tag_index = 0; tag_index < candidate.len; ++tag_index) {

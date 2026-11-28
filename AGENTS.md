@@ -115,7 +115,8 @@ Rules for VM work:
 - SPEC INV-14 is interpreted per data element and per transaction, as listed
   above; it is not weakened by this section.
 - Measure flash traffic (`CHOUPI:FS_APDU` `sync_bytes`, `journal_bytes`) for
-  any persistence change and record it in `progress.md`.
+  any persistence change in a profiling build and record it in `progress.md`.
+  Collect acceptance evidence on a normal build.
 
 ## Product specification
 

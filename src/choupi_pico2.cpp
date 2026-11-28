@@ -38,7 +38,9 @@ volatile bool usb_bootsel_requested = false;
 
 extern "C" void choupi_watchdog_update(void) { watchdog_update(); }
 extern "C" void choupi_vm_cooperative_progress(void) {
+#ifdef CHOUPI_ENABLE_PROFILING
   choupi_target_memory_sample_progress();
+#endif
   watchdog_update();
   (void)choupi::service_usb_then_bootsel_reset(
       usb_bootsel_requested,
@@ -61,6 +63,7 @@ extern "C" void choupi_mbedtls_exp_mod_progress(void) {
   choupi_vm_cooperative_progress();
 }
 extern "C" uint32_t choupi_time_us_32(void) { return time_us_32(); }
+#ifdef CHOUPI_ENABLE_TELEMETRY
 extern "C" void choupi_install_trace(uint32_t pc, uint8_t opcode,
                                       uint32_t instruction_count) {
   watchdog_hw->scratch[0] = 0x494e5354; // "INST"
@@ -85,16 +88,21 @@ extern "C" uint32_t choupi_install_debug_context(void) {
 extern "C" void choupi_install_origin(uint32_t origin) {
   watchdog_hw->scratch[5] = origin;
 }
+#endif
 namespace {
 
+#ifdef CHOUPI_ENABLE_TELEMETRY
 bool watchdog_recovery_pending = false;
+#endif
 bool watchdog_recovery_by_watchdog = false;
+#ifdef CHOUPI_ENABLE_TELEMETRY
 uint32_t watchdog_recovery_pc = 0;
 uint32_t watchdog_recovery_info = 0;
 uint32_t watchdog_recovery_stage = 0;
 uint32_t watchdog_recovery_context = 0;
 uint32_t watchdog_recovery_origin = 0;
 
+#endif
 // Boot snapshot for the DF7E health record. POWMAN scratch survives watchdog
 // and software resets but not power-on reset, so the boot count shows silent
 // resets within one USB power session without writing flash.
@@ -102,9 +110,11 @@ constexpr uint32_t kHealthBootMagic = 0x48454c54; // "HELT"
 uint32_t health_boot_count = 0;
 uint32_t health_chip_reset = 0;
 uint8_t health_boot_flags = 0;
+#ifdef CHOUPI_ENABLE_TELEMETRY
 uint32_t health_recovery_pc = 0;
 uint32_t health_recovery_info = 0;
 
+#endif
 void health_record_boot() {
   if (powman_hw->scratch[0] != kHealthBootMagic) {
     powman_hw->scratch[0] = kHealthBootMagic;
@@ -113,10 +123,12 @@ void health_record_boot() {
   health_boot_count = ++powman_hw->scratch[1];
   health_chip_reset = powman_hw->chip_reset;
   health_boot_flags = static_cast<uint8_t>(
-      (watchdog_recovery_by_watchdog ? 0x01 : 0) |
-      (watchdog_recovery_pending ? 0x02 : 0));
+      watchdog_recovery_by_watchdog ? 0x01 : 0);
+#ifdef CHOUPI_ENABLE_TELEMETRY
+  if (watchdog_recovery_pending) health_boot_flags |= 0x02;
   health_recovery_pc = watchdog_recovery_pc;
   health_recovery_info = watchdog_recovery_info;
+#endif
 }
 
 uint8_t *put32(uint8_t *out, uint32_t value) {
@@ -134,7 +146,7 @@ extern "C" void choupi_ccid_health_counters(uint32_t *apdus, uint32_t *sw_error,
                                             uint16_t *last_error_command,
                                             uint16_t *last_error_sw);
 
-// Layout (version 1) is documented in docs/supported-profile.md.
+// Layout (version 2) is documented in docs/supported-profile.md.
 extern "C" size_t choupi_health_record(uint8_t *out, size_t capacity) {
   constexpr size_t kValueLength = 38;
   if (out == nullptr || capacity < kValueLength + 3) return 0;
@@ -150,8 +162,13 @@ extern "C" size_t choupi_health_record(uint8_t *out, size_t capacity) {
   *p++ = health_boot_flags;
   p = put32(p, health_boot_count);
   p = put32(p, health_chip_reset);
+#ifdef CHOUPI_ENABLE_TELEMETRY
   p = put32(p, health_recovery_pc);
   p = put32(p, health_recovery_info);
+#else
+  p = put32(p, 0);
+  p = put32(p, 0);
+#endif
   p = put32(p, to_ms_since_boot(get_absolute_time()));
   p = put32(p, apdus);
   p = put32(p, sw_error);
@@ -186,7 +203,7 @@ extern "C" uint32_t choupi_available_transient_memory_bytes(void) {
   const size_t uncommitted = heap_end < heap_limit ? heap_limit - heap_end : 0;
   const uint64_t available =
       static_cast<uint64_t>(allocator.fordblks) + uncommitted;
-#ifdef CHOUPI_DEBUG_HEAP_GC
+#ifdef CHOUPI_ENABLE_PROFILING
   std::printf(
       "CHOUPI:MEMORY transient arena=%llu used=%llu free=%llu keep=%llu "
       "brk=%08lX limit=%08lX gap=%lu available=%llu\r\n",
@@ -213,6 +230,7 @@ extern "C" bool choupi_transient_memory_at_least(uint32_t bytes) {
   return choupi_available_transient_memory_bytes() >= bytes;
 }
 
+#ifdef CHOUPI_ENABLE_PROFILING
 namespace {
 choupi::MemoryLowWater rsa_apdu_memory_low_water;
 uint32_t rsa_apdu_memory_started_us = 0;
@@ -272,12 +290,14 @@ extern "C" void choupi_target_memory_operation_end(void) {
   std::fflush(stdout);
 }
 
+#endif
 int main_arm(void) {
   choupi_reader_led_init();
   // A stalled VM can stop servicing USB requests. Preserve and report its last
   // INSTALL opcode after a reset, even if BOOTROM/USB recovery replaced the
   // original watchdog reset-cause flag before this image started.
   watchdog_recovery_by_watchdog = watchdog_enable_caused_reboot();
+#ifdef CHOUPI_ENABLE_TELEMETRY
   if (watchdog_hw->scratch[0] == 0x494e5354) {
     watchdog_recovery_pending = true;
     watchdog_recovery_pc = watchdog_hw->scratch[1];
@@ -289,6 +309,7 @@ int main_arm(void) {
     // should report a new VM trace, not repeat this diagnostic indefinitely.
     watchdog_hw->scratch[0] = 0;
   }
+#endif
   health_record_boot();
 
   stdio_init_all();
@@ -297,16 +318,18 @@ int main_arm(void) {
   // open the diagnostic serial interface. A bounded opt-in wait is retained
   // for capturing early boot logs. Keep TinyUSB on this context during it.
   choupi::service_usb_task();
-#if CHOUPI_DEBUG_SERIAL_WAIT_MS > 0
+#if defined(CHOUPI_ENABLE_TEST_HOOKS) && CHOUPI_SERIAL_WAIT_MS > 0
   const absolute_time_t serial_wait_deadline =
-      make_timeout_time_ms(CHOUPI_DEBUG_SERIAL_WAIT_MS);
+      make_timeout_time_ms(CHOUPI_SERIAL_WAIT_MS);
   while (!stdio_usb_connected() && !time_reached(serial_wait_deadline)) {
     choupi::service_usb_task();
     sleep_ms(1);
   }
 #endif
   printf("BOOT board=pico2 chip=rp2350 arch=arm runtime=choupi\r\n");
+#ifdef CHOUPI_ENABLE_TELEMETRY
   printf("CHOUPI:STAGE fs_init:start\r\n");
+#endif
   fflush(stdout);
   if (fs_init() != 0) {
     printf("TEST:FAIL choupi_fs_init\r\n");
@@ -314,12 +337,15 @@ int main_arm(void) {
       tight_loop_contents();
     }
   }
+#ifdef CHOUPI_ENABLE_TELEMETRY
   printf("CHOUPI:STAGE fs_init:done\r\n");
+#endif
   fflush(stdout);
 
   // Refresh once per VM instruction. If a native operation or handler wedges,
   // the next boot enters BOOTSEL instead of returning to an unresponsive app.
   watchdog_enable(15000, true);
+#ifdef CHOUPI_ENABLE_TELEMETRY
   if (!watchdog_recovery_pending) {
     watchdog_hw->scratch[0] = 0;
     watchdog_hw->scratch[1] = 0;
@@ -329,13 +355,18 @@ int main_arm(void) {
     watchdog_hw->scratch[5] = 0;
   }
 
+#endif
   uint16_t status = 0x6F00;
   try {
+#ifdef CHOUPI_ENABLE_TELEMETRY
     printf("CHOUPI:STAGE runtime:start\r\n");
+#endif
     fflush(stdout);
     status = runtime(STARTING_JAVACARD_PACKAGE, STARTING_JAVACARD_CLASS,
                      STARTING_JAVACARD_METHOD);
+#ifdef CHOUPI_ENABLE_TELEMETRY
     printf("CHOUPI:STAGE runtime:done\r\n");
+#endif
     fflush(stdout);
   } catch (...) {
     printf("TEST:FAIL choupi_uncaught_exception\r\n");
@@ -351,6 +382,7 @@ int main_arm(void) {
         usb_bootsel_requested, [] { choupi::service_usb_task(); },
         [] { reset_usb_boot(0, 0); });
     choupi_ccid_task();
+#ifdef CHOUPI_ENABLE_PROFILING
     choupi_ccid_native_progress_stats_t native_progress_stats{};
     if (choupi_ccid_debug_take_native_progress_stats(
             &native_progress_stats)) {
@@ -375,9 +407,11 @@ int main_arm(void) {
              static_cast<unsigned long>(native_progress_stats.extensions_completed));
       fflush(stdout);
     }
+#endif
     choupi_reader_led_task();
     watchdog_update();
     if (time_reached(next_report)) {
+#ifdef CHOUPI_ENABLE_TELEMETRY
       uint8_t ccid_stage = 0;
       uint8_t ccid_endpoint = 0;
       uint16_t ccid_rx_events = 0;
@@ -465,10 +499,12 @@ int main_arm(void) {
         }
         printf("\r\n");
       }
+#endif
       printf("CHOUPI:STATUS sw=%04X\r\n", status);
       printf("TEST:%s choupi_runtime\r\n", passed ? "PASS" : "FAIL");
       printf("TEST:SUMMARY pass=%u fail=%u\r\n", passed ? 1u : 0u,
              passed ? 0u : 1u);
+#ifdef CHOUPI_ENABLE_TELEMETRY
       if (!passed) {
         uint16_t runtime_status = 0;
         uint16_t exception_id = 0;
@@ -626,6 +662,7 @@ int main_arm(void) {
                static_cast<unsigned long>(watchdog_recovery_origin));
         watchdog_recovery_pending = false;
       }
+#endif
       fflush(stdout);
       next_report = delayed_by_ms(next_report, 1000);
     }

@@ -30,7 +30,7 @@ restore_emulator_log="${log_dir}/vpcd-persistence-restore-emulator-${timestamp}.
 memory_image="${temporary_dir}/FLASH_MEMORY"
 
 set -o pipefail
-CHOUPI_JCVM_DEBUG=OFF "${repo_root}/tools/build-pc" 2>&1 | tee "${build_log}"
+CHOUPI_ENABLE_TELEMETRY=OFF "${repo_root}/tools/build-pc" 2>&1 | tee "${build_log}"
 "${repo_root}/tools/build-jcsystem-transaction-probe" 2>&1 | tee -a "${build_log}"
 
 "${repo_root}/tools/env" python3 \

@@ -39,6 +39,7 @@ mkdir -p "${package_dir}/firmware" "${package_dir}/applet" \
 
 for profile in symm_crypto asymm_crypto; do
   "${repo_root}/tools/build" arm --profile "${profile}"
+  "${repo_root}/tools/test-no-debug-traces"
   [[ "$(<"${repo_root}/build/javacard-support/profile.txt")" == "${profile}" ]] || \
     die "generated support metadata does not name ${profile}"
   install -m 0644 "${repo_root}/build/arm/pico2_choupi.uf2" \

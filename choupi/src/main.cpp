@@ -27,6 +27,9 @@
 
 #include "debug.hpp"
 #include "interpretor.hpp"
+#if defined(PICO_BUILD) && defined(CHOUPI_ENABLE_PROFILING)
+#include "vm_perf_profile.hpp"
+#endif
 #include "jc_bytecodes/bytecodes.hpp"
 #include "context.hpp"
 #include "context_registry.hpp"
@@ -309,7 +312,7 @@ jcvm::PersistentInventory::VisitResult enumerate_applet_context_root(
                                   const uint8_t root_count,
                                   const bool metadata_matches,
                                   const uint16_t class_index) {
-#ifdef CHOUPI_DEBUG_HEAP_GC
+#ifdef CHOUPI_ENABLE_TELEMETRY
     static bool failure_reported = false;
     if (!failure_reported) {
       std::printf("CHOUPI:APPLET_ROOT_SCAN_FAIL reason=%s owner=%u "
@@ -526,9 +529,11 @@ void service_physical_object_deletion_request(jcvm::Context &context) {
     }
     return;
   }
+#ifdef CHOUPI_ENABLE_PROFILING
   const uint32_t pass_start_us = choupi_time_us_32();
   (void)jcvm::Heap::takeReachablePrefixQueryCount();
   (void)jcvm::Heap::takeTraceStats(nullptr);
+#endif
   const auto heap_result = jcvm::Context::collectRetainedHeaps();
   if (!heap_result.complete) {
     std::printf("OBJECT_DELETION:SKIP package=%u owner=%u "
@@ -552,7 +557,9 @@ void service_physical_object_deletion_request(jcvm::Context &context) {
               static_cast<unsigned>(heap_result.arrays_reachable),
               static_cast<unsigned>(heap_result.instances_reachable));
 
+#ifdef CHOUPI_ENABLE_PROFILING
   const uint32_t heap_done_us = choupi_time_us_32();
+#endif
   PhysicalObjectDeletionRoots roots;
   if (!context.appendRetainedRootsForPackage(
           context.getAppletPackageID(), roots.references)) {
@@ -579,7 +586,9 @@ void service_physical_object_deletion_request(jcvm::Context &context) {
     return;
   }
 
+#ifdef CHOUPI_ENABLE_PROFILING
   const uint32_t roots_done_us = choupi_time_us_32();
+#endif
   const uint32_t ram_before_reclaim = choupi_available_transient_memory_bytes();
   bool reclaim_allocation_failed = false;
   const auto deletion_batch =
@@ -638,6 +647,7 @@ void service_physical_object_deletion_request(jcvm::Context &context) {
                     choupi_recoverable_allocation_failures()));
     return;
   }
+#ifdef CHOUPI_ENABLE_PROFILING
   const uint32_t reclaim_done_us = choupi_time_us_32();
   const uint32_t prefix_queries = jcvm::Heap::takeReachablePrefixQueryCount();
   uint32_t traces_us = 0;
@@ -645,6 +655,7 @@ void service_physical_object_deletion_request(jcvm::Context &context) {
   uint32_t tag_index_refused = 0;
   const uint32_t tag_index_bytes =
       jcvm::Heap::takeReachableTagIndexPeakBytes(&tag_index_refused);
+#endif
   const bool complete = deletion_batch.complete();
   std::printf("OBJECT_DELETION: package=%u owner=%u applet_result=%u "
               "package_result=%u erased_applet=%u erased_package=%u "
@@ -676,6 +687,7 @@ void service_physical_object_deletion_request(jcvm::Context &context) {
                 static_cast<unsigned long>(tombstones));
     if (compact_status != 0) return;
   }
+#ifdef CHOUPI_ENABLE_PROFILING
   const uint32_t pass_end_us = choupi_time_us_32();
   std::printf("OBJECT_DELETION:TIMING package=%u owner=%u heap_us=%lu "
               "roots_us=%lu reclaim_us=%lu compact_us=%lu total_us=%lu "
@@ -695,6 +707,7 @@ void service_physical_object_deletion_request(jcvm::Context &context) {
               static_cast<unsigned long>(traces),
               static_cast<unsigned long>(traces_us),
               static_cast<unsigned long>(jcvm::Heap::takeReusedTraceCount()));
+#endif
   if (complete) {
     context.clearObjectDeletionRequest();
     automatic_deletion_pending[owner] = false;
@@ -713,7 +726,7 @@ void service_physical_object_deletion_request(jcvm::Context &context) {
 }
 #endif
 
-#ifdef CHOUPI_DEBUG_HEAP_GC
+#ifdef CHOUPI_ENABLE_TELEMETRY
 struct PhysicalPersistentTagCount {
   unsigned count = 0;
 };
@@ -1023,13 +1036,13 @@ void service_object_deletion_request_if_enabled(jcvm::Context &context) {
   }
 
   try {
-#ifdef PC_VERSION
+#ifdef CHOUPI_ENABLE_PROFILING
     const auto pc_pass_start = std::chrono::steady_clock::now();
     (void)jcvm::Heap::takeReachablePrefixQueryCount();
     (void)jcvm::Heap::takeTraceStats(nullptr);
 #endif
     const auto heap_result = jcvm::Context::collectRetainedHeaps();
-#ifdef PC_VERSION
+#ifdef CHOUPI_ENABLE_PROFILING
     const auto pc_heap_done = std::chrono::steady_clock::now();
 #endif
     if (!heap_result.complete) {
@@ -1131,7 +1144,7 @@ void service_object_deletion_request_if_enabled(jcvm::Context &context) {
                    pre_cleanup_capacity);
     }
 #endif
-#ifdef PC_VERSION
+#ifdef CHOUPI_ENABLE_PROFILING
     const auto pc_roots_done = std::chrono::steady_clock::now();
 #endif
     const auto deletion_batch =
@@ -1141,7 +1154,7 @@ void service_object_deletion_request_if_enabled(jcvm::Context &context) {
             enumerate_persistent_root_vector, &root_vector,
             jcvm::PersistentReclaimer::kObjectDeletionMaxRecordsPerApdu);
     const bool complete = deletion_batch.complete();
-#ifdef PC_VERSION
+#ifdef CHOUPI_ENABLE_PROFILING
     {
       const auto pc_reclaim_done = std::chrono::steady_clock::now();
       uint32_t traces_us = 0;
@@ -1422,7 +1435,7 @@ void collect_heap_after_apdu() {
     return;
   }
 
-#ifdef CHOUPI_DEBUG_HEAP_GC
+#ifdef CHOUPI_ENABLE_TELEMETRY
   static uint32_t collection_sequence = 0;
 #endif
 
@@ -1449,6 +1462,7 @@ void collect_heap_after_apdu() {
   const bool collection_requested =
       request_context != nullptr || context.isObjectDeletionRequested();
   if (request_context != nullptr) {
+#ifdef CHOUPI_ENABLE_TELEMETRY
     std::printf("OBJECT_DELETION:POST_APDU request_context=%p "
                 "selected_context=%p same_context=%u requested=%u "
                 "stack_empty=%u package=%u owner=%u\r\n",
@@ -1459,6 +1473,7 @@ void collect_heap_after_apdu() {
                 request_context->getStack().empty() ? 1u : 0u,
                 static_cast<unsigned>(request_context->getAppletPackageID()),
                 static_cast<unsigned>(request_context->getAppletID()));
+#endif
     if (request_context->getStack().empty()) {
       service_physical_object_deletion_request(*request_context);
     } else {
@@ -1491,7 +1506,7 @@ void collect_heap_after_apdu() {
             choupi_transient_memory_at_least(
                 pico2_jcvm::kHeapReclaimWatermarkBytes);
         heap_reclaim_throttle.completed(headroom_restored ? 1 : 0);
-#ifdef CHOUPI_DEBUG_HEAP_GC
+#ifdef CHOUPI_ENABLE_TELEMETRY
         std::printf("CHOUPI:HEAP_GC_PRESSURE complete=%u arrays=%lu "
                     "instances=%lu\r\n", static_cast<unsigned>(summary.complete),
                     static_cast<unsigned long>(summary.arrays_reclaimed),
@@ -1507,7 +1522,7 @@ void collect_heap_after_apdu() {
 
   SelectedAppletRootContext roots{&context, nullptr, nullptr};
   try {
-#ifdef CHOUPI_DEBUG_PERSISTENT_GC
+#ifdef CHOUPI_ENABLE_TELEMETRY
     struct PersistentGcCounts {
       uint32_t count = 0;
       jcvm::Heap *heap = nullptr;
@@ -1542,27 +1557,22 @@ void collect_heap_after_apdu() {
         jcvm::PersistentInventory::visitUnreachableAppletTags(
             applet_owner, context.getHeap(), enumerate_selected_applet_roots,
             &roots, count_tag, &candidate_tag_count);
-    uint32_t erased_persistent_tags = 0;
-    const auto persistent_gc_result =
-        jcvm::PersistentReclaimer::reclaimUnreachableAppletTags(
-            applet_owner, context.getHeap(),
-            enumerate_selected_applet_roots, &roots,
-            &erased_persistent_tags);
     std::printf(
-        "CHOUPI:PERSISTENT_GC owner=%u result=%u erased=%lu "
-        "tags=%lu owner_scan=%u candidates=%lu candidate_scan=%u\r\n",
+        "CHOUPI:PERSISTENT_GC owner=%u tags=%lu owner_scan=%u "
+        "candidates=%lu candidate_scan=%u\r\n",
         static_cast<unsigned>(applet_owner),
-        static_cast<unsigned>(persistent_gc_result),
-        static_cast<unsigned long>(erased_persistent_tags),
         static_cast<unsigned long>(owner_tag_count.count),
         static_cast<unsigned>(owner_inventory_result),
         static_cast<unsigned long>(candidate_tag_count.count),
         static_cast<unsigned>(candidate_inventory_result));
     std::fflush(stdout);
 #endif
+#ifdef CHOUPI_ENABLE_PROFILING
     const uint32_t gc_start_us = choupi_time_us_32();
+#endif
     const auto summary = context.getHeap().collectUnreachableFrom(
         enumerate_selected_applet_roots, &roots);
+#ifdef CHOUPI_ENABLE_PROFILING
     const uint32_t gc_elapsed_us = choupi_time_us_32() - gc_start_us;
     if (gc_elapsed_us >= 250000u) {
       std::printf("CHOUPI:HEAP_GC_TIMING us=%lu arrays=%lu instances=%lu\r\n",
@@ -1570,7 +1580,8 @@ void collect_heap_after_apdu() {
                   static_cast<unsigned long>(summary.arrays_reachable),
                   static_cast<unsigned long>(summary.instances_reachable));
     }
-#ifdef CHOUPI_DEBUG_HEAP_GC
+#endif
+#ifdef CHOUPI_ENABLE_TELEMETRY
     ++collection_sequence;
     if ((collection_sequence % 32) == 0 || !summary.complete) {
       std::printf(
@@ -1659,7 +1670,7 @@ void collect_heap_after_apdu() {
       SelectedAppletRootContext inactive_roots{
           inactive_context.get(), nullptr, nullptr};
       try {
-#ifdef CHOUPI_DEBUG_HEAP_GC
+#ifdef CHOUPI_ENABLE_TELEMETRY
         const auto inactive_summary =
             inactive_context->getHeap().collectUnreachableFrom(
                 enumerate_selected_applet_roots, &inactive_roots);
@@ -1700,6 +1711,7 @@ void collect_heap_after_apdu() {
 }
 #endif
 
+#ifdef CHOUPI_ENABLE_TELEMETRY
 struct RuntimeDiagnostics {
   uint16_t status = 0x6f00;
   uint16_t exception_id = 0;
@@ -1752,6 +1764,7 @@ struct RuntimeDiagnostics {
   uint8_t array_write_exception_id = 0;
 };
 RuntimeDiagnostics runtime_diagnostics;
+#endif
 }
 
 #ifdef __cplusplus
@@ -1766,6 +1779,7 @@ uint16_t choupi_vm_last_native_method_index();
 
 void choupi_ccid_task(void);
 
+#ifdef CHOUPI_ENABLE_TELEMETRY
 void choupi_vm_runtime_debug_state(uint16_t *status, uint16_t *exception_id,
                                    uint8_t *opcode, uint32_t *pc,
                                    uint16_t *stack_depth,
@@ -1967,6 +1981,7 @@ void choupi_vm_array_write_failure_state(uint8_t *recorded, uint8_t *stage,
   if (exception_id != nullptr)
     *exception_id = runtime_diagnostics.array_write_exception_id;
 }
+#endif
 
 uint8_t choupi_vm_restore_applet(uint8_t package_id,
                                  uint16_t class_index, const uint8_t *aid,
@@ -2623,8 +2638,11 @@ uint16_t choupi_vm_process_applet(const uint8_t *command,
                                  uint8_t *response,
                                  uint16_t response_capacity,
                                  uint16_t *response_length) {
+#if defined(PICO_BUILD) && defined(CHOUPI_ENABLE_PROFILING)
+  const vm_perf::Apdu vm_timing(command && command_length > 1 ? command[1] : 0);
+#endif
   const jcvm::Bytecodes::FieldResolutionScope field_resolution_scope;
-#ifdef PC_VERSION
+#if defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
   const char *apdu_trace_setting = std::getenv("CHOUPI_VM_TRACE_APDU");
   const bool apdu_trace = apdu_trace_setting != nullptr &&
                           std::strcmp(apdu_trace_setting, "1") == 0;
@@ -2635,7 +2653,7 @@ uint16_t choupi_vm_process_applet(const uint8_t *command,
                  command != nullptr && command_length > 1 ? command[1] : 0);
   }
 #endif
-#if !defined(PC_VERSION) && defined(CHOUPI_DEBUG_CCID_APPLET)
+#if !defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
   std::printf("CHOUPI:APDU_PROCESS stage=begin\r\n");
   std::fflush(stdout);
 #endif
@@ -2657,7 +2675,7 @@ uint16_t choupi_vm_process_applet(const uint8_t *command,
   uint16_t data_length = 0;
   try {
     if (!selected_applet_context || !selected_applet_is_active) {
-#if !defined(PC_VERSION) && defined(CHOUPI_DEBUG_CCID_APPLET)
+#if !defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
       std::printf("CHOUPI:APDU_PROCESS stage=no_active_applet\r\n");
       std::fflush(stdout);
 #endif
@@ -2761,7 +2779,7 @@ uint16_t choupi_vm_process_applet(const uint8_t *command,
         implicit_le ? pico2_jcvm::kMaxExtendedApduData
                     : parsed_command.expected_response_length,
         implicit_le || parsed_command.has_expected_response_length, data_offset);
-#ifdef PC_VERSION
+#if defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
     if (apdu_trace) {
       std::fprintf(stderr, "CHOUPI:APDU_PROCESS stage=buffer_ready\n");
     }
@@ -2809,7 +2827,7 @@ uint16_t choupi_vm_process_applet(const uint8_t *command,
       context.setAPDUObjectRef(apdu_ref);
     }
 
-#ifdef PC_VERSION
+#if defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
     if (apdu_trace) {
       std::fprintf(stderr, "CHOUPI:APDU_PROCESS stage=method_lookup_done\n");
     }
@@ -2825,7 +2843,7 @@ uint16_t choupi_vm_process_applet(const uint8_t *command,
     jcvm::Interpretor interpretor(context, method.second,
                                   method.first.getPackageID(),
                                   initial_references, 2);
-#ifdef PC_VERSION
+#if defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
     if (apdu_trace) {
       std::fprintf(stderr,
                    "CHOUPI:APDU_PROCESS stage=interpreter_begin package=%u "
@@ -2833,7 +2851,7 @@ uint16_t choupi_vm_process_applet(const uint8_t *command,
                    static_cast<unsigned>(method.first.getPackageID()),
                    static_cast<unsigned>(method.second));
     }
-#elif defined(CHOUPI_DEBUG_CCID_APPLET)
+#elif defined(CHOUPI_ENABLE_TELEMETRY)
     std::printf("CHOUPI:APDU_PROCESS stage=interpreter_begin package=%u method=%u\r\n",
                 static_cast<unsigned>(method.first.getPackageID()),
                 static_cast<unsigned>(method.second));
@@ -2843,17 +2861,18 @@ uint16_t choupi_vm_process_applet(const uint8_t *command,
       APDUProcessScope process_scope(context);
       status = interpretor.run();
     }
-#if !defined(PC_VERSION) && defined(CHOUPI_DEBUG_CCID_APPLET)
+#if !defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
     std::printf("CHOUPI:APDU_PROCESS stage=interpreter_end sw=%04X\r\n",
                 static_cast<unsigned>(status));
     std::fflush(stdout);
 #endif
-#ifdef PC_VERSION
+#if defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
     if (apdu_trace) {
       std::fprintf(stderr, "CHOUPI:APDU_PROCESS stage=interpreter_end sw=%04X\n",
                    static_cast<unsigned>(status));
     }
 #endif
+#if defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
     if (status != 0x9000) {
       const uint8_t exception_opcode = interpretor.lastExceptionOpcode();
       const uint16_t exception_operand = exception_opcode == 0xFE
@@ -2872,6 +2891,7 @@ uint16_t choupi_vm_process_applet(const uint8_t *command,
                    static_cast<unsigned>(interpretor.lastExceptionOpcodeHistory()),
                    static_cast<unsigned>(interpretor.lastExceptionDepthHistory()));
     }
+#endif
     // ISO 7816-4 warnings (62xx, 63xx) may carry response data. Keep it only
     // when the applet completed its output and it fits the expected length.
     const bool warning_with_output =
@@ -2940,12 +2960,12 @@ uint16_t choupi_vm_process_applet(const uint8_t *command,
 #else
   // Keep Java handles stable by collecting only after interpreter/native call
   // scopes have returned and the complete typed root walk has succeeded.
-#ifdef CHOUPI_DEBUG_CCID_APPLET
+#ifdef CHOUPI_ENABLE_TELEMETRY
   std::printf("CHOUPI:APDU_PROCESS stage=gc_begin\r\n");
   std::fflush(stdout);
 #endif
   collect_heap_after_apdu();
-#ifdef CHOUPI_DEBUG_CCID_APPLET
+#ifdef CHOUPI_ENABLE_TELEMETRY
   std::printf("CHOUPI:APDU_PROCESS stage=gc_end\r\n");
   std::fflush(stdout);
 #endif
@@ -2958,7 +2978,7 @@ uint16_t choupi_vm_process_applet(const uint8_t *command,
   response[data_length] = static_cast<uint8_t>(status >> 8);
   response[data_length + 1] = static_cast<uint8_t>(status);
   *response_length = static_cast<uint16_t>(data_length + 2);
-#if !defined(PC_VERSION) && defined(CHOUPI_DEBUG_CCID_APPLET)
+#if !defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
   std::printf("CHOUPI:APDU_PROCESS stage=end sw=%04X len=%u\r\n",
               static_cast<unsigned>(status),
               static_cast<unsigned>(*response_length));
@@ -2980,6 +3000,7 @@ uint16_t runtime(uint8_t id_package, uint8_t id_class, uint8_t id_method) {
                                 static_cast<jcvm::jpackage_ID_t>(id_package),
                                 id_class, id_method, true);
   const uint16_t status = interpretor.run();
+#ifdef CHOUPI_ENABLE_TELEMETRY
   runtime_diagnostics.status = status;
   runtime_diagnostics.exception_id = interpretor.lastExceptionId();
   runtime_diagnostics.opcode = interpretor.lastExceptionOpcode();
@@ -3004,6 +3025,7 @@ uint16_t runtime(uint8_t id_package, uint8_t id_class, uint8_t id_method) {
     std::fflush(stdout);
   }
 #endif
+#endif
   return status;
 }
 
@@ -3027,7 +3049,7 @@ uint16_t runtime_install_method(uint8_t id_package, uint8_t applet_owner,
                                 uint32_t *install_debug_context) {
   TRACE_JCVM_DEBUG("Starting CAP install method at offset %u",
                    static_cast<unsigned>(method_offset));
-#ifndef PC_VERSION
+#if !defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
   choupi_install_stage(0);
   choupi_install_context(0);
 #endif
@@ -3067,6 +3089,7 @@ uint16_t runtime_install_method(uint8_t id_package, uint8_t applet_owner,
   if (applet_class_index != nullptr) {
     *applet_class_index = applet_persisted ? registered_class_index : 0xffff;
   }
+#ifdef CHOUPI_ENABLE_TELEMETRY
   if (exception_id != nullptr) {
     *exception_id = interpretor.lastExceptionId();
   }
@@ -3104,6 +3127,7 @@ uint16_t runtime_install_method(uint8_t id_package, uint8_t applet_owner,
 #else
   if (install_debug_stage != nullptr) *install_debug_stage = 0;
   if (install_debug_context != nullptr) *install_debug_context = 0;
+#endif
 #endif
   return applet_persisted || !interpretor.installAppletRegistered()
              ? status

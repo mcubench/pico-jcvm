@@ -10,20 +10,27 @@
 #include "cap_import_reference_validation.hpp"
 #include "cap_package_dependencies.hpp"
 
+#if defined(PICO_BUILD) && defined(CHOUPI_ENABLE_PROFILING)
+#include "../choupi/src/vm_perf_profile.hpp"
+#endif
+
 #ifdef PC_VERSION
 #include <cstdio>
 #include <cstdlib>
 // The host filesystem backend writes each record synchronously, so it has no
 // separate snapshot flush phase.
+#ifdef CHOUPI_ENABLE_TEST_HOOKS
 namespace {
 bool test_fail_install_journal_clear_sync_armed = false;
 bool test_fail_install_journal_clear_sync_injected = false;
 } // namespace
 
+#endif
 #ifndef CHOUPI_PC_RP2350_FS_OVERLAY
 // Host records are written synchronously: already durable.
 extern "C" uint8_t fs_commit_tag(const uint8_t *, uint8_t) { return 0; }
 extern "C" uint8_t fs_sync(void) {
+#ifdef CHOUPI_ENABLE_TEST_HOOKS
   if (test_fail_install_journal_clear_sync_armed) {
     test_fail_install_journal_clear_sync_armed = false;
     test_fail_install_journal_clear_sync_injected = true;
@@ -31,6 +38,7 @@ extern "C" uint8_t fs_sync(void) {
                  "VPCD:TEST_FAILED_INSTALL_JOURNAL_CLEAR_SYNC\n");
     return 1;
   }
+#endif
   return 0;
 }
 extern "C" uint8_t choupi_fs_erase_prefix(const uint8_t *prefix,
@@ -278,7 +286,7 @@ bool write_install_journal(const InstallJournalRecord &record) noexcept {
 }
 
 bool clear_install_journal(uint8_t package_id) noexcept {
-#ifdef PC_VERSION
+#if defined(PC_VERSION) && defined(CHOUPI_ENABLE_TEST_HOOKS)
   static bool failure_injected = false;
   const char *leave_journal =
       std::getenv("CHOUPI_TEST_LEAVE_INSTALL_JOURNAL_ONCE");
@@ -1098,6 +1106,9 @@ bool validate_cap_code(const uint8_t *code, size_t length,
                         uint8_t applet_aid[16],
                         uint8_t &applet_aid_length) noexcept {
   if (code == nullptr || length == 0 || length > UINT16_MAX) return false;
+#if defined(PICO_BUILD) && defined(CHOUPI_ENABLE_PROFILING)
+  const vm_perf::Validation vm_timing("structural_and_local", length);
+#endif
   try {
     // Validate every component payload while it is still in the LOAD buffer.
     // In particular, do not persist or publish a package whose component tag,
@@ -1730,7 +1741,7 @@ uint16_t CapLoadSession::deleteObject(const uint8_t *aid, uint8_t aid_length,
   if (delete_package) {
     const uint8_t deleted_package_id = package_id_;
     reset();
-#ifdef PC_VERSION
+#if defined(PC_VERSION) && defined(CHOUPI_ENABLE_TEST_HOOKS)
     static bool package_cleanup_failure_injected = false;
     const char *fail_package_cleanup =
         std::getenv("CHOUPI_TEST_FAIL_DELETE_PACKAGE_CLEANUP_ONCE");
@@ -1754,7 +1765,7 @@ uint16_t CapLoadSession::deleteObject(const uint8_t *aid, uint8_t aid_length,
     }
     return 0x9000;
   } else {
-#ifdef PC_VERSION
+#if defined(PC_VERSION) && defined(CHOUPI_ENABLE_TEST_HOOKS)
     static bool instance_cleanup_failure_injected = false;
     const char *fail_instance_cleanup =
         std::getenv("CHOUPI_TEST_FAIL_DELETE_INSTANCE_CLEANUP_ONCE");

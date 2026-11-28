@@ -144,19 +144,19 @@ JC_Instance::JC_Instance(Heap &owner, const Package &package_owner,
 JC_Instance::JC_Instance(Heap &owner, const jpackage_ID_t packageID,
                          const jclass_index_t claz)
     : JC_Object(owner, false), packageID(packageID), claz(claz) {
-#ifndef PC_VERSION
+#if !defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
   choupi_install_stage(4);
   choupi_install_origin((static_cast<uint32_t>(this->packageID) << 16) |
                         this->claz);
 #endif
   Class_Handler class_handler(this->packageID);
   uint16_t fields_size = class_handler.getInstanceFieldsSize(this->claz);
-#ifndef PC_VERSION
+#if !defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
   choupi_install_stage(8);
 #endif
   this->fields = new JCVMArray<jc_field_t>(fields_size);
   initialize_field_slots(this->fields);
-#ifndef PC_VERSION
+#if !defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
   choupi_install_stage(9);
 #endif
 };
@@ -766,12 +766,14 @@ void JC_Instance::setField_Reference(const uint16_t index, const jref_t ref,
   }
   const auto record_field_write = [&](uint8_t stage, uint8_t exception_id) {
 #ifndef PC_VERSION
+#ifdef CHOUPI_ENABLE_TELEMETRY
     choupi_vm_record_field_write(
         stage, this->packageID, this->claz, index, ref.compact(),
         static_cast<uint16_t>(this->fields->size()),
         static_cast<uint8_t>((this->isPersistent() ? 1u : 0u) |
                              (ref.isArray() ? 2u : 0u)),
         exception_id);
+#endif
 #else
     (void)stage;
     (void)exception_id;
@@ -790,9 +792,11 @@ void JC_Instance::setField_Reference(const uint16_t index, const jref_t ref,
 #ifdef JCVM_ARRAY_SIZE_CHECK
   if (index >= this->fields->size()) {
 #ifndef PC_VERSION
+#ifdef CHOUPI_ENABLE_TELEMETRY
     choupi_vm_record_field_bounds(
         index, static_cast<uint16_t>(this->fields->size()), this->packageID,
         this->claz, ref.compact());
+#endif
 #endif
   }
 #endif
@@ -848,11 +852,13 @@ void JC_Instance::setField_Reference(const uint16_t index, const jref_t ref,
                      : FieldType::FIELD_TYPE_ARRAY_OBJECT;
       break;
     default:
+#ifdef CHOUPI_ENABLE_TELEMETRY
       std::printf("CHOUPI:PERSIST_INVALID loaded-field-type=%u index=%u package=%u class=%u\r\n",
                   static_cast<unsigned>(field.type),
                   static_cast<unsigned>(index),
                   static_cast<unsigned>(this->packageID),
                   static_cast<unsigned>(this->claz));
+#endif
       throw Exceptions::SecurityException;
     }
   } else if (!ref.isGlobalInstance()) {
@@ -1016,6 +1022,7 @@ auto JC_Instance::getFields() const -> decltype(fields) {
     try {
       field.type = FlashMemory_Handler::getPersistentField_Type(field_tag);
     } catch (Exceptions exception) {
+#ifdef CHOUPI_ENABLE_TELEMETRY
 #ifndef PC_VERSION
       choupi_vm_record_persistent_restore_failure(
           this->packageID, this->claz, index,
@@ -1045,6 +1052,7 @@ auto JC_Instance::getFields() const -> decltype(fields) {
       }
       std::fprintf(stderr, " exception=%u\n",
                    static_cast<unsigned>(exception));
+#endif
 #endif
       throw;
     }
@@ -1096,20 +1104,24 @@ auto JC_Instance::getFields() const -> decltype(fields) {
                 .compact());
       } catch (Exceptions exception) {
 #ifndef PC_VERSION
+#ifdef CHOUPI_ENABLE_TELEMETRY
         choupi_vm_record_persistent_restore_failure(
             this->packageID, this->claz, index,
             static_cast<uint8_t>(field.type), 2,
             static_cast<uint8_t>(exception));
 #endif
+#endif
         throw;
       }
       break;
       default:
+#ifdef CHOUPI_ENABLE_TELEMETRY
         std::printf("CHOUPI:PERSIST_INVALID loaded-field-type=%u index=%u package=%u class=%u\r\n",
                     static_cast<unsigned>(field.type),
                     static_cast<unsigned>(index),
                     static_cast<unsigned>(this->packageID),
                     static_cast<unsigned>(this->claz));
+#endif
         throw Exceptions::SecurityException;
       }
     } catch (Exceptions exception) {

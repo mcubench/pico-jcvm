@@ -38,6 +38,7 @@
 namespace jcvm {
 
 namespace {
+#ifdef CHOUPI_ENABLE_TELEMETRY
 void print_package_aid(const char *prefix,
                        const jc_cap_package_info &package) {
   std::printf("CHOUPI:%s aid=", prefix);
@@ -49,6 +50,7 @@ void print_package_aid(const char *prefix,
               static_cast<unsigned>(package.minor_version));
 }
 
+#endif
 bool imported_aid_matches_resident(const jc_cap_package_info &imported,
                                    const jc_cap_package_info &resident) {
   if (imported.AID_length == resident.AID_length &&
@@ -259,14 +261,18 @@ Import_Handler::getPackageIndex(const jc_cap_package_info *pinfo) {
               this->package.getPackageID()) &&
           !FlashMemory_Handler::isDynamicPackageID(index) &&
           !isPublicApiPackage(*pinfo)) {
+#ifdef CHOUPI_ENABLE_TELEMETRY
         print_package_aid("CAP_IMPORT_FORBIDDEN", *pinfo);
+#endif
         throw Exceptions::SecurityException;
       }
       return index;
     }
   }
 
+#ifdef CHOUPI_ENABLE_TELEMETRY
   print_package_aid("CAP_IMPORT_PACKAGE_NOT_FOUND", *pinfo);
+#endif
   throw Exceptions::RuntimeException;
 }
 
@@ -313,6 +319,7 @@ void Import_Handler::validateRemoteInterfaceReferences() {
         const jc_cap_export_component *exports =
             Package(target_id).getCap().getExport();
         if (exports == nullptr || export_token >= exports->class_count) {
+#ifdef CHOUPI_ENABLE_TELEMETRY
           print_package_aid("CAP_REMOTE_EXPORT_MISSING", *imported_package);
           std::printf(
               "CHOUPI:CAP_REMOTE_EXPORT_DETAIL package=%u import=%u token=%u "
@@ -323,6 +330,7 @@ void Import_Handler::validateRemoteInterfaceReferences() {
               static_cast<unsigned>(export_token),
               exports == nullptr ? 0u
                                  : static_cast<unsigned>(exports->class_count));
+#endif
           return false;
         }
 
@@ -330,6 +338,7 @@ void Import_Handler::validateRemoteInterfaceReferences() {
         const bool valid_interface =
             resolved.second != nullptr &&
             !IS_CLASS(reinterpret_cast<const uint8_t *>(resolved.second));
+#ifdef CHOUPI_ENABLE_TELEMETRY
         if (!valid_interface) {
           print_package_aid("CAP_REMOTE_NOT_INTERFACE", *imported_package);
           std::printf(
@@ -340,11 +349,14 @@ void Import_Handler::validateRemoteInterfaceReferences() {
               static_cast<unsigned>(reference.external_classref.class_token),
               resolved.second == nullptr ? 0u : 1u);
         }
+#endif
         return valid_interface;
       });
   } catch (...) {
+#ifdef CHOUPI_ENABLE_TELEMETRY
     std::printf("CHOUPI:CAP_REMOTE_VALIDATION_EXCEPTION package=%u\r\n",
                 static_cast<unsigned>(this->package.getPackageID()));
+#endif
     throw;
   }
 }

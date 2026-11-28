@@ -34904,3 +34904,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: About 40 live files use the project name (CMake project and smoke target, C++ namespace, include guards, package tool outputs, README). Historical records stay unchanged.
 - Decision: Run plan steps 1–3 after the other session commits; file the GitHub and local directory renames as external requests.
 - Artifacts/logs: `docs/rename-embed-jcvm-plan.md`
+
+## 2026-11-28 Migrate compile-time development diagnostics 19 min
+
+- Step-Id: `20261128-1317-diagnostics-migration`
+- Task: Implement `docs/diagnostics-migration-plan.md` (INV-24, INV-27).
+- When: '2026-11-28 12:58' - '2026-11-28 13:17' CET
+- Model: `gpt-6`
+- Change: Replaced the legacy switches with telemetry, profiling and test hooks in the ARM and PC wrappers. Gated collection and output, moved the VM profiler into the regular build, and validated the exact UF2 payload in the release check. Normal firmware keeps startup, storage recovery, object-deletion headroom and aggregate DF7E records. DF7E zeros the VM breadcrumbs and last command details in normal mode, and normal INSTALL failures send only the status word. Flash profiling no longer controls whether package erasure compacts tombstones.
+- Validation: ARM `max_crypto` compiled with each switch alone and with all OFF in the same cache. Checked mode, loadable strings and presence/absence of fault injection and breadcrumb symbols. Normal `baseline`, `symm_crypto` and `asymm_crypto` built and passed the UF2 check. Fixed pre-existing unused PQC helper errors in the non-PQC profile. Verified empty-card UF2 equality and rejection of deliberate firmware and storage byte changes. PC JCAlgTest 1.8.5/jc305 passed 17/17 with journal-clear fault injection and 15/15 with that hook disabled. Dup-X diagnostic VPCD, APDU fuzz, overlay, GP GET DATA, INSTALL status, CCID progress, object deletion, native progress, PQC backend and fixture verification passed. Existing host SDK/Rust warnings remain.
+- Result: Normal `max_crypto` test image SHA-256 `54386d2acd068fd17f1508e711a4785d3425e54b046775af2c186b82395b5ef6` before the commit-identity rebuild. The concurrent rename-plan commit `b2342087` picked up the staged removal of the old profiler fixture header. This step adds its replacement under the VM source tree.
+- Decision: Hardware work was blocked by the unavailable host-access execution path. Record the full JCVM cycle, physical APDU checks and flash-traffic/profiling measurements under DIAGNOSTICS-ARM-20261128 when a host-access session is available. No physical flash traffic or profiler timings were measured here.
+- Artifacts/logs: `build/diagnostics-*-arm.log`, `build/diagnostics-pc-*.log`, `build/diagnostics-matrix/`, `.agent/EXT_REQUESTS.md`

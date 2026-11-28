@@ -10,6 +10,7 @@ require_command sha256sum
 # Use the repository wrappers and the exact capability profile included in the
 # package. RISC-V is out of scope; the archive contains the ARM image.
 "${repo_root}/tools/build" arm --profile symm_crypto
+"${repo_root}/tools/test-no-debug-traces"
 
 package_dir="${repo_root}/build/external-test/symm-only-package"
 archive="${repo_root}/build/external-test/symm-crypto-windows-test.zip"

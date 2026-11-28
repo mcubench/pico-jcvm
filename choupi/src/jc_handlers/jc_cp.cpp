@@ -821,7 +821,7 @@ ConstantPool_Handler::classref2class(const jc_cap_class_ref classref)
 #endif
 {
   auto claz = this->resolveClassref(classref);
-#ifndef PC_VERSION
+#if !defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
   choupi_install_stage(23);
   choupi_install_context(static_cast<uint32_t>(claz.first.getPackageID()));
   choupi_install_stage(25);
@@ -830,7 +830,7 @@ ConstantPool_Handler::classref2class(const jc_cap_class_ref classref)
 #ifdef JCVM_DYNAMIC_CHECKS_CAP
 
   const bool is_interface = IS_INTERFACE(claz.second);
-#ifndef PC_VERSION
+#if !defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
   choupi_install_stage(26);
   const uint32_t classref_context =
       (static_cast<uint32_t>(claz.first.getPackageID()) << 24) |
@@ -845,7 +845,7 @@ ConstantPool_Handler::classref2class(const jc_cap_class_ref classref)
 
 #endif /* JCVM_DYNAMIC_CHECKS_CAP */
 
-#ifndef PC_VERSION
+#if !defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
   choupi_install_stage(24);
 #endif
   return std::make_pair(
@@ -895,7 +895,7 @@ ConstantPool_Handler::resolveClassref(const jc_cap_class_ref classref,
     noexcept
 #endif
 {
-#ifndef PC_VERSION
+#if !defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
   choupi_install_stage(11);
 #endif
   const bool use_jc305_compatibility_tokens =
@@ -913,7 +913,7 @@ ConstantPool_Handler::resolveClassref(const jc_cap_class_ref classref,
     //  High byte is set to one => clear it
     const uint8_t imported_package_token =
         classref.external_classref.package_token & 0x7F;
-#ifndef PC_VERSION
+#if !defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
     choupi_install_stage(12);
     choupi_install_context(
         (static_cast<uint32_t>(imported_package_token) << 8) |
@@ -921,14 +921,14 @@ ConstantPool_Handler::resolveClassref(const jc_cap_class_ref classref,
 #endif
     const jc_cap_package_info *imported_package_ID =
         import_handler.getPackageAID(imported_package_token);
-#ifndef PC_VERSION
+#if !defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
     choupi_install_stage(13);
 #endif
-#ifndef PC_VERSION
+#if !defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
     choupi_install_stage(14);
 #endif
     auto package_index = import_handler.getPackageIndex(imported_package_ID);
-#ifndef PC_VERSION
+#if !defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
     choupi_install_stage(15);
     choupi_install_context(
         (static_cast<uint32_t>(package_index) << 16) |
@@ -960,14 +960,14 @@ ConstantPool_Handler::resolveClassref(const jc_cap_class_ref classref,
     } else {
       class_token = imported_class_token;
     }
-#ifndef PC_VERSION
+#if !defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
     choupi_install_stage(18);
     choupi_install_context(
         (static_cast<uint32_t>(package_index) << 16) | class_token);
 #endif
     Export_Handler export_handler(package);
     class_token = HTONS(export_handler.getExportedClassOffset(class_token));
-#ifndef PC_VERSION
+#if !defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
     choupi_install_stage(19);
     choupi_install_context(
         (static_cast<uint32_t>(package_index) << 16) | class_token);
@@ -984,13 +984,13 @@ ConstantPool_Handler::resolveClassref(const jc_cap_class_ref classref,
   }
 #endif /* JCVM_DYNAMIC_CHECKS_CAP */
 
-#ifndef PC_VERSION
+#if !defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
   choupi_install_stage(16);
   choupi_install_context((static_cast<uint32_t>(package.getPackageID()) << 16) |
                          class_token);
 #endif
   classFound = &(class_component->claz()[class_token]);
-#ifdef PC_VERSION
+#if defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
   if (const char *trace_setting = std::getenv("CHOUPI_VM_TRACE_EXCEPTIONS");
       trace_setting != nullptr && std::strcmp(trace_setting, "1") == 0 &&
       classref.isExternalClassRef() && is_interface) {
@@ -1004,7 +1004,7 @@ ConstantPool_Handler::resolveClassref(const jc_cap_class_ref classref,
                  classFound - class_base);
   }
 #endif
-#ifndef PC_VERSION
+#if !defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
   choupi_install_stage(17);
   choupi_install_stage(20);
   choupi_install_context((static_cast<uint32_t>(package.getPackageID()) << 16) |
@@ -1028,11 +1028,11 @@ ConstantPool_Handler::resolveClassref(const jc_cap_class_ref classref,
 
 #endif /* JCVM_DYNAMIC_CHECKS_CAP */
 
-#ifndef PC_VERSION
+#if !defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
   choupi_install_stage(21);
 #endif
   auto resolved = std::make_pair(package, classFound);
-#ifndef PC_VERSION
+#if !defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
   choupi_install_stage(22);
 #endif
   return resolved;

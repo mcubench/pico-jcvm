@@ -26,6 +26,9 @@
 */
 
 #include "jc_array.hpp"
+#if defined(PICO_BUILD) && defined(CHOUPI_ENABLE_PROFILING)
+#include "../vm_perf_profile.hpp"
+#endif
 #include "../jc_utils.hpp"
 #include "ffi.h"
 #include "jc_array_type.hpp"
@@ -442,6 +445,9 @@ void JC_Array::recoverMissingPersistentBody() const {
 
 const uint8_t *JC_Array::readPersistentPrimitiveEntry(
     const FieldType field_type, const uint16_t index, const uint8_t width) const {
+#if defined(PICO_BUILD) && defined(CHOUPI_ENABLE_PROFILING)
+  const vm_perf::HandlerPhase vm_timing(&vm_perf::Opcode::array_payload_us);
+#endif
   this->recoverMissingPersistentBody();
   const auto *data = FlashMemory_Handler::borrowPersistentArrayData(
       this->computeTag(), field_type, this->logical_length, width);

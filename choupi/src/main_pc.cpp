@@ -34,10 +34,10 @@
 #include "jni.hpp"
 #include "types.hpp"
 
-#ifdef DEBUG
+#ifdef CHOUPI_ENABLE_TELEMETRY
 #include <iomanip>
 #include <iostream>
-#endif /* DEBUG */
+#endif /* CHOUPI_ENABLE_TELEMETRY */
 
 #include "jc_handlers/flashmemory.hpp"
 #include <algorithm>
@@ -222,6 +222,7 @@ extern "C" uint8_t choupi_store_cap_instance(uint8_t package_id,
                                                uint8_t instance_aid_length,
                                                uint16_t applet_class_index,
                                                uint8_t owner_id) {
+#ifdef CHOUPI_ENABLE_TEST_HOOKS
   static bool failure_reported = false;
   const char *fail_store =
       std::getenv("CHOUPI_TEST_FAIL_CAP_INSTANCE_STORE_ONCE");
@@ -242,6 +243,7 @@ extern "C" uint8_t choupi_store_cap_instance(uint8_t package_id,
                  static_cast<unsigned>(package_id));
     return 0;
   }
+#endif
   HostCapPackage *package = host_package(package_id);
   if (package == nullptr || applet_aid == nullptr ||
       applet_aid_length < 5 || applet_aid_length > 16 ||
@@ -1228,6 +1230,7 @@ choupi::vpcd::CardCallbacks::RestoreStatus vpcd_restore_applet(
   if (aid == nullptr || aid_length < 5 || aid_length > 16) {
     return RestoreStatus::NotFound;
   }
+#ifdef CHOUPI_ENABLE_TEST_HOOKS
   static bool recovery_skipped = false;
   const char *skip_recovery =
       std::getenv("CHOUPI_TEST_SKIP_INSTALL_RECOVERY_ONCE");
@@ -1238,6 +1241,7 @@ choupi::vpcd::CardCallbacks::RestoreStatus vpcd_restore_applet(
                  "VPCD:TEST_SKIPPED_INSTALL_RECOVERY_ONCE\n");
     return RestoreStatus::Failed;
   }
+#endif
   if (!vpcd_cap_load_session.recoverPendingInstalls()) {
     return RestoreStatus::Failed;
   }
@@ -1268,10 +1272,12 @@ bool vpcd_applet_exists(void *, const uint8_t *aid, const uint8_t aid_length) {
   // Recover interrupted installs first, as restore does, so a fresh process
   // sees its applets. On a recovery failure (or the test hook that skips
   // recovery) let restore report the error instead.
+#ifdef CHOUPI_ENABLE_TEST_HOOKS
   const char *skip_recovery =
       std::getenv("CHOUPI_TEST_SKIP_INSTALL_RECOVERY_ONCE");
-  if ((skip_recovery != nullptr && skip_recovery[0] == '1') ||
-      !vpcd_cap_load_session.recoverPendingInstalls()) {
+  if (skip_recovery != nullptr && skip_recovery[0] == '1') return true;
+#endif
+  if (!vpcd_cap_load_session.recoverPendingInstalls()) {
     return true;
   }
   uint8_t package_id = 0xff;
@@ -2002,7 +2008,7 @@ int main_pc(int argc, char *argv[]) {
       }
       ++arg;
       install_parameters_present = true;
-#ifdef DEBUG
+#ifdef CHOUPI_ENABLE_TELEMETRY
     } else if (option == "-h" || option == "--help") {
       std::printf("USAGE: %s [OPTION] -m MEMORY_FILENAME\n\n"
                   "CHOUPI is a secure Java Card open-source implementation.\n"
@@ -2023,7 +2029,7 @@ int main_pc(int argc, char *argv[]) {
                   "  -h, --help\n",
                   argv[0], __DATE__, __TIME__);
       return EXIT_SUCCESS;
-#endif /* DEBUG */
+#endif /* CHOUPI_ENABLE_TELEMETRY */
     } else {
       std::fprintf(stderr, "ERROR: unknown option: %s\n", option.c_str());
       return EXIT_FAILURE;
@@ -2101,7 +2107,7 @@ int main_pc(int argc, char *argv[]) {
     return EXIT_FAILURE;
   }
 
-#ifdef DEBUG
+#ifdef CHOUPI_ENABLE_TELEMETRY
   std::cout << "Welcome to CHOUPI implementation!" << std::endl
             << "CHOUPI is a secure Java Card open-source implementation."
             << std::endl
@@ -2111,7 +2117,7 @@ int main_pc(int argc, char *argv[]) {
             << std::endl
             << "CHOUPI is starting :)" << std::endl
             << std::endl;
-#endif /* DEBUG */
+#endif /* CHOUPI_ENABLE_TELEMETRY */
 
   flash = flash_pointer();
   std::fill(flash, flash + kHostFlashLength, 0xff);
@@ -2135,13 +2141,13 @@ int main_pc(int argc, char *argv[]) {
     }
     flash_length = kHostFlashLength;
 
-#ifdef DEBUG
+#ifdef CHOUPI_ENABLE_TELEMETRY
     TRACE_JCVM_ERR("Flash length = %u Byte", flash_length);
-#endif /* DEBUG */
+#endif /* CHOUPI_ENABLE_TELEMETRY */
   } else {
-#ifdef DEBUG
+#ifdef CHOUPI_ENABLE_TELEMETRY
     TRACE_JCVM_ERR("ERROR: Unable to open %s", flash_filename.c_str());
-#endif /* DEBUG */
+#endif /* CHOUPI_ENABLE_TELEMETRY */
     return EXIT_FAILURE;
   }
 

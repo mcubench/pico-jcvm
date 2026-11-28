@@ -29,7 +29,7 @@ expected_prefix="$(printf '0x%s' "$(printf '%s' "${head_full:0:8}" | tr 'a-f' 'A
 grep -qx 'profile=max_crypto' "${provenance}" || die "build is not the max_crypto profile"
 grep -qx 'mode=normal' "${provenance}" || die "build is not in normal mode"
 grep -qx 'object_deletion=ON' "${provenance}" || die "object deletion is not ON"
-for flag in debug_heap_gc debug_ccid_applet debug_persistent_gc debug_fail_reclaim_alloc; do
+for flag in telemetry profiling test_hooks; do
   grep -qx "${flag}=OFF" "${provenance}" || die "${flag} is not OFF"
 done
 
@@ -67,6 +67,7 @@ done
 
 "${repo_root}/tools/fixture-path" --verify >/dev/null
 "${repo_root}/tools/package-empty-card-uf2" "${firmware}" "${uf2_artifact}" >/dev/null
+"${repo_root}/tools/test-no-debug-traces" "${uf2_artifact}"
 
 rm -rf -- "${stage}" "${zip_path}"
 mkdir -p "${stage}/firmware" "${stage}/tools/lib"

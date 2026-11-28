@@ -452,6 +452,7 @@ void Bytecodes::bc_invokevirtual() {
   }
   const jref_t receiver = stack.get_Pushed_Reference(nargs);
   if (receiver.isNullPointer()) {
+#ifdef CHOUPI_ENABLE_TELEMETRY
     const auto &frame = stack.getCurrentFrame();
     const auto *method_component =
         context.getCurrentPackage().getCap().getMethod();
@@ -472,6 +473,7 @@ void Bytecodes::bc_invokevirtual() {
         static_cast<unsigned>(index), static_cast<unsigned>(nargs),
         static_cast<unsigned>(receiver.compact()));
     std::fflush(stdout);
+#endif
     throw Exceptions::NullPointerException;
   }
   if (context.isShareableProxy(receiver)) {
@@ -926,20 +928,18 @@ void Bytecodes::bc_invokestatic() {
       if (method_token == 4)
         intercept_util_non_atomic = 3; // arrayCompare
     }
-    bool trace_security_call = false;
-#ifndef PC_VERSION
-    trace_security_call =
+    method_offset = export_handler.getExportedStaticMethodOffset(
+        class_token, method_token);
+#if !defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
+    const bool trace_security_call =
         use_jc305_compatibility_tokens && package_aid->AID_length == 7 &&
         std::memcmp(package_aid->AID,
                     "\xA0\x00\x00\x00\x62\x01\x02", 7) == 0;
-#endif
     if (trace_security_call) {
       static uint8_t security_call_trace_budget = 0;
       if (security_call_trace_budget < 24) {
         const uint16_t exported_class_offset =
             export_handler.getExportedClassOffset(class_token);
-        method_offset = export_handler.getExportedStaticMethodOffset(
-            class_token, method_token);
         Method_Handler exported_method_handler(context);
         exported_method_handler.setPackage(exported_package);
         const uint8_t argument_count =
@@ -982,14 +982,9 @@ void Bytecodes::bc_invokestatic() {
           }
         }
         ++security_call_trace_budget;
-      } else {
-        method_offset = export_handler.getExportedStaticMethodOffset(
-            class_token, method_token);
       }
-    } else {
-    method_offset = export_handler.getExportedStaticMethodOffset(
-        class_token, method_token);
     }
+#endif
     TRACE_JCVM_DEBUG("INVOKESTATIC method offset=%u",
                      static_cast<unsigned>(method_offset));
 
@@ -1282,6 +1277,7 @@ void Bytecodes::bc_invokeinterface() {
   jref_t objectref = stack.get_Pushed_Reference(nargs);
 
   if (objectref.isNullPointer()) {
+#ifdef CHOUPI_ENABLE_TELEMETRY
     const auto &frame = stack.getCurrentFrame();
     const auto *method_component =
         context.getCurrentPackage().getCap().getMethod();
@@ -1304,6 +1300,7 @@ void Bytecodes::bc_invokeinterface() {
         static_cast<unsigned>(method),
         static_cast<unsigned>(objectref.compact()));
     std::fflush(stdout);
+#endif
     throw Exceptions::NullPointerException;
   }
 
@@ -1445,6 +1442,7 @@ void Bytecodes::bc_invokeinterface() {
         target_method.first.getPackageID(), initial_locals.data(),
         initial_local_count, true);
     const uint16_t status = server_interpretor.run();
+#ifdef CHOUPI_ENABLE_TELEMETRY
     if (const char *trace_setting = std::getenv("CHOUPI_VM_TRACE_EXCEPTIONS");
         trace_setting != nullptr && std::strcmp(trace_setting, "1") == 0) {
       std::fprintf(stderr,
@@ -1462,6 +1460,7 @@ void Bytecodes::bc_invokeinterface() {
                        server_interpretor.lastUncaughtExceptionOwner()),
                    static_cast<unsigned>(server_context->getAppletID()));
     }
+#endif
     if (!restore_client_state()) {
       TRACE_JCVM_DEBUG("SIO_INVOKE caller context restoration failed");
       throw Exceptions::SecurityException;

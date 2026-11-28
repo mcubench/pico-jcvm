@@ -317,6 +317,7 @@ void Bytecodes::bc_getfield_a() {
   objectref = stack.pop_Reference();
   rejectShareableProxyFieldAccess(this->context, objectref);
   if (objectref.isNullPointer()) {
+#ifdef CHOUPI_ENABLE_TELEMETRY
     const auto &frame = stack.getCurrentFrame();
     const auto *method_component =
         this->context.getCurrentPackage().getCap().getMethod();
@@ -339,6 +340,7 @@ void Bytecodes::bc_getfield_a() {
         static_cast<unsigned>(objectref.compact()),
         static_cast<unsigned>(local_zero.compact()));
     std::fflush(stdout);
+#endif
     throw Exceptions::NullPointerException;
   }
   auto instance = heap.getInstance(objectref);

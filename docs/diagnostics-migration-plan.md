@@ -1,6 +1,6 @@
 # Compile-time diagnostics migration
 
-Status: proposed, 2026-11-28. The [source and artifact audit](debugging_code_20261128.md) records the baseline and repeatable searches. The standing review checks live in [AGENTS.md](../AGENTS.md#development-code-and-release-review). [SPEC.md](../SPEC.md#5-builds-identity-and-evidence) governs build modes and acceptance.
+Started 2026-11-28. The [source and artifact audit](debugging_code_20261128.md) records the baseline and repeatable searches. The standing review checks live in [AGENTS.md](../AGENTS.md#development-code-and-release-review). [SPEC.md](../SPEC.md#5-builds-identity-and-evidence) governs build modes and acceptance.
 
 Commit `ac50e0aa` gated VM exception, VM progress and SELECT traces with
 `CHOUPI_DEBUG_CCID_APPLET` and recorded a passing normal-image trace check.
@@ -15,7 +15,7 @@ artifact and the remaining review categories.
 | `CHOUPI_ENABLE_PROFILING` | Timing, flash traffic and resource measurements collected solely for performance analysis. | OFF |
 | `CHOUPI_ENABLE_TEST_HOOKS` | Fault injection, simulated interrupted operations and debug-only waits or assertions that alter runtime behavior. | OFF |
 
-Give the ARM and PC wrappers the same public switch names. Use affirmative CMake target definitions for enabled options and leave them undefined when disabled. Keep `PC_VERSION` for platform selection. Keep `pico2_jcvm_smoke`, the PC simulator, and host test harnesses in their existing separate targets. A normal ARM image has all three switches OFF and object deletion ON. Derive provenance from effective build definitions. Any enabled development switch or disabled object deletion makes an ARM build diagnostic.
+Give the ARM and PC wrappers the same public switch names. Use affirmative CMake target definitions for enabled options and leave them undefined when disabled. Keep `PC_VERSION` for platform selection. Keep `pico2_jcvm_smoke`, the PC simulator, and host test harnesses in their existing separate targets. A normal ARM image has all three switches OFF and object deletion ON. Derive provenance from effective build definitions. Any enabled development switch or disabled object deletion makes an ARM build diagnostic. On ARM, test hooks arm one recoverable reclaim allocation failure every fourth eligible pass. `CHOUPI_SERIAL_WAIT_MS` configures the optional wait within that class.
 
 ## 1. Resolve the evidence consumers
 
@@ -30,6 +30,23 @@ Record the agreed treatment of these contracts before moving their producers.
 | Startup status and fault messages | `tools/cycle choupi` uses the runtime pass marker. Define the supported startup/fault signals before changing the consumer or replacing them with a readiness check. |
 
 Any retained normal-image record needs a documented purpose, fields and interface. Resolve conflicts with INV-24 or INV-27 through the repository's external-request process. Diagnostic measurements can support investigation. Acceptance still requires normal-image evidence.
+
+### Evidence contracts used by the implementation
+
+- Normal firmware retains startup pass/fail, filesystem recovery events,
+  object-deletion headroom and collection summaries, and aggregate `DF7E`
+  health. These records support the current readiness and acceptance checks.
+- `DF7E` stays at version 2. With telemetry disabled the trace and last
+  error command fields are zero. With telemetry enabled they retain their
+  documented meanings. The Windows decoder and checker can read both forms.
+- Per-APDU flash traffic, USB service timing, RSA/PQC memory measurements
+  and VM sampling are profiling output. Record measurement runs separately.
+  The CCID progress check can verify live traffic during a long operation
+  on a normal image without the profiling output.
+- The telemetry switch reports persistent GC inventory without running the old experimental reclaim pass. Normal object deletion keeps its existing reclamation path.
+- INSTALL failure data carries only the required SW with telemetry OFF.
+  The telemetry build retains the older debug payload subject to SCP03
+  response handling.
 
 ## 2. Wire the switches through the build
 

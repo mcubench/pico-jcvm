@@ -37,6 +37,7 @@ extern void callJCNativeMethod(Context &, jshort_t);
 extern "C" void choupi_native_api_return_progress(void);
 #endif
 
+#ifdef CHOUPI_ENABLE_TELEMETRY
 namespace {
 uint16_t last_native_method_index = 0xFFFF;
 }
@@ -45,6 +46,7 @@ extern "C" uint16_t choupi_vm_last_native_method_index() {
   return last_native_method_index;
 }
 
+#endif
 /**
  * Do nothing
  *
@@ -98,7 +100,9 @@ void Bytecodes::bc_impdep1() {
   }
 
   index = stack.pop_Short();
+#ifdef CHOUPI_ENABLE_TELEMETRY
   last_native_method_index = static_cast<uint16_t>(index);
+#endif
   callJCNativeMethod(this->context, index);
 #ifndef PC_VERSION
   // Native APIs can run much longer than the interpreter's bytecode cadence.
