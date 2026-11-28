@@ -35246,3 +35246,19 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The symmetric data path no longer leaves plaintext or keystream in freed heap memory.
 - Decision: CRY-12 stays `partial` until a separate reviewer confirms coverage; AEAD internals were not reviewed.
 - Artifacts/logs: `artifacts/logs/g5d-*.log` (ignored by git).
+
+## 2026-11-29 G5: wipe AEAD plaintext and tag buffers 20 min
+
+- Step-Id: `20261129-0135-g5-aead-wipe`
+- Task: `SEC-VAL` gap G5 (CRY-12).
+- When: '2026-11-29 01:15 CET' - '2026-11-29 01:35 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change: In `choupi/src/native_cipher.cpp`, guarded the GCM and CCM decrypted `result` vectors, both computed `tag` arrays, the `retrieveTag` copy and the `verifyTag` expected-tag copy. These follow up the second independent review.
+- Validation:
+  - `tools/test-symm-crypto-vpcd` passes 206 cases, including the GCM and CCM vectors. `tools/test-javacardxsec-vpcd` was not run; it needs PC/SC.
+  - `./tools/build arm --profile max_crypto` passed with no C/C++ warnings. UF2 SHA-256 `f73e4d3cf855be2a93d58fda8136aafebb885339a8abacf7291a956d00e4ac80`. No live campaigns.
+  - `cycle choupi` on F42DD9D07D6D2B07: CYCLE:PASS, no FAULT. `tools/test-symm-crypto-pcsc` on F42D: 208/208.
+  - The second review confirmed the earlier wipes and listed exactly what still blocks CRY-12.
+- Result: The native temporary buffers that hold keys, secrets, plaintext and tags are wiped.
+- Decision: CRY-12 stays `partial`. Blockers: Step 4 C5 (VM-level stale memory) and flash-journal retention of superseded key records, both not analysed. Next is G4 (load-time control-flow validation).
+- Artifacts/logs: `artifacts/logs/g5e-*.log` (ignored by git).

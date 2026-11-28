@@ -1047,6 +1047,7 @@ jshort_t processGcm(JC_Instance &cipher,
   GcmContext context;
   loadGcm(cipher, context);
   std::vector<uint8_t> result(static_cast<uint16_t>(length));
+  SensitiveBufferGuard<decltype(result)> resultWipe(result);
   const auto *data = length == 0 ? nullptr : input->getByteDataView() + inOffset;
   size_t written = 0;
   checkAeadResult(mbedtls_gcm_update(&context.value, data, length, result.data(),
@@ -1054,6 +1055,7 @@ jshort_t processGcm(JC_Instance &cipher,
   if (written != result.size()) throwCryptoException(CryptoExceptionReason::IllegalUse);
 
   std::array<uint8_t, kAeadTagSize> tag{};
+  SensitiveBufferGuard<decltype(tag)> tagWipe(tag);
   if (final) {
     size_t extra = 0;
     checkAeadResult(mbedtls_gcm_finish(&context.value, nullptr, 0, &extra,
@@ -1170,12 +1172,14 @@ jshort_t processCcm(JC_Instance &cipher,
   if (cipher.getNativeSessionField_Short(kCcmAadRemaining) != 0)
     throwCryptoException(CryptoExceptionReason::IllegalUse);
   std::vector<uint8_t> result(static_cast<uint16_t>(length));
+  SensitiveBufferGuard<decltype(result)> resultWipe(result);
   const auto *data = length == 0 ? nullptr : input->getByteDataView() + inOffset;
   size_t written = 0;
   checkAeadResult(mbedtls_ccm_update(&context.value, data, length,
                                     result.data(), result.size(), &written));
   if (written != result.size()) throwCryptoException(CryptoExceptionReason::IllegalUse);
   std::array<uint8_t, kAeadTagSize> tag{};
+  SensitiveBufferGuard<decltype(tag)> tagWipe(tag);
   const auto tagLength = cipher.getNativeSessionField_Short(kCcmTagLength);
   if (final)
     checkAeadResult(mbedtls_ccm_finish(&context.value, tag.data(), tagLength));
@@ -1432,7 +1436,8 @@ jshort_t javacardx_crypto_AEADCipher_retrieveTag(jref_t receiver,
   auto cipher = aeadCipherInstance(receiver);
   checkAeadTag(*cipher, kModeEncrypt, length);
   checkArray(output, offset, length);
-  const auto tag = readArray(byteArray(*cipher, kAeadTag), 0, length);
+  auto tag = readArray(byteArray(*cipher, kAeadTag), 0, length);
+  SensitiveBufferGuard<decltype(tag)> tagWipe(tag);
   writeArray(output, offset, tag, length);
   context.setSensitiveResultShort(length);
   return length;
@@ -1451,7 +1456,8 @@ jbool_t javacardx_crypto_AEADCipher_verifyTag(jref_t receiver,
   auto cipher = aeadCipherInstance(receiver);
   checkAeadTag(*cipher, kModeDecrypt, requiredLength);
   checkArray(input, offset, receivedLength);
-  const auto expected = readArray(byteArray(*cipher, kAeadTag), 0, requiredLength);
+  auto expected = readArray(byteArray(*cipher, kAeadTag), 0, requiredLength);
+  SensitiveBufferGuard<decltype(expected)> expectedWipe(expected);
   uint8_t difference = receivedLength < requiredLength;
   if (receivedLength >= requiredLength) {
     const auto *received = input->getByteDataView() + offset;
