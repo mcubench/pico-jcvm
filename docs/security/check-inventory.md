@@ -215,13 +215,13 @@ in source.
 | G15 | ReturnAddress-tagged argument words pass into a callee's locals (not fully verified) | RT-* | Low |
 | G16 | Return opcode not checked against the declared return type (typed pops catch it later) | §7.1 return | Low |
 | G17 | `checkcast` re-tags a global (`0xFE`) reference as current (`0xFF`) | FW-* | Low |
-| G18 | Security checks depend on compile-time macros with no build-time assertion that they are on | RT-16, DEV-* | Low |
+| G18 | Security checks depend on compile-time macros with no assertion that they are on. **Fixed:** `choupi/src/interpretor.cpp` fails the build with `#error` if any security switch from `jc_config.h` is undefined | RT-16, DEV-* | Fixed |
 | G19 | `invokevirtual` receiver check, `invokeinterface` nargs and `invokespecial` receiver rules apply only to uploaded callers; ROM callers with applet-supplied receivers are not re-checked | SEC_INV_014 | Low |
 | G20 | Native receivers not type-checked: `OwnerPIN` natives, `SecureRandomData_*`. **Mitigated (analysis 2026-11-29):** they are reached only from ROM methods passing `this`, and an uploaded caller's `invokevirtual` has already proven the receiver is an instance of that class (`choupi/src/jc_bytecodes/bc_invoke.cpp:485-516`). An explicit check would be defence in depth (it must accept OwnerPIN subclasses) | API-02 | Low (mitigated) |
 | G21 | The generated native dispatcher has no `default:` for an unknown index (ROM-only path) | RT-10 | Low |
 | G22 | ROM Java `Util.arrayCompare` exits early (timing) when called from ROM code such as `AID.equals`; `*NonAtomic` negative length returns silently | CRY-23, SPEC INV-03 | Low |
 | G23 | Security-relevant API logic in ROM Java (Section 3) | SPEC INV-03 (PROFILE-01) | Process |
-| G24 | Dormant accessors index variable-length records with a fixed stride: `jc_cap_applet_component::applet()` (`choupi/src/jc_cap/jc_cap_applet.hpp:106-107`, also applies `NTOHS` to a `uint8_t` count) and `jc_cap_directory_component::customcomponents()` (`choupi/src/jc_cap/jc_cap_directory.hpp:65-68`). No callers today. Optional hardening: delete the copy constructors of the flexible-array structs | MEM-*, DEV-* | Low (latent) |
+| G24 | Dormant fixed-stride accessors over variable-length records (`jc_cap_applet_component::applet()`, `jc_cap_directory_component::customcomponents()`). **Fixed:** both deleted (no callers) | MEM-*, DEV-* | Fixed |
 
 Step 4 candidates C3–C7 and C9–C11 (SCP03 session/compare, wiping,
 rollback, `GPKEYS` loss, package-shared heap, ROM statics, OwnerPIN Java)

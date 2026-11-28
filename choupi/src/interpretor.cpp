@@ -64,6 +64,14 @@ extern "C" bool choupi_vm_native_progress(void) {
 #include <string>
 #endif /* CHOUPI_ENABLE_TELEMETRY */
 
+// Security checks gated by jc_config.h must stay compiled in (gap G18).
+#if !defined(JCRE_STACK_OVERFLOW_PROTECTION) || \
+    !defined(JCVM_SECURE_HEAP_ACCESS) || !defined(JCVM_DYNAMIC_CHECKS_CAP) || \
+    !defined(JCVM_FIREWALL_CHECKS) || !defined(JCVM_ARRAY_SIZE_CHECK) || \
+    !defined(JCRE_CLEAN_STACK)
+#error "a security check switch in jc_config.h is disabled"
+#endif
+
 namespace jcvm {
 
 namespace {

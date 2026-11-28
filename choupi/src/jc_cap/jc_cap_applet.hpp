@@ -102,10 +102,8 @@ struct __attribute__((__packed__)) jc_cap_applet_component {
     }
     return nullptr;
   }
-
-  const JCVMArray<const jc_cap_app> applet() const noexcept {
-    return JCVMArray<const jc_cap_app>(NTOHS(count), applets);
-  }
+  // No fixed-stride accessor: jc_cap_app records have variable AID lengths;
+  // walk them as findByAID does (G24).
 };
 
 } // namespace jcvm

@@ -35523,3 +35523,21 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: All uploaded code is control-flow checked before it runs, including CAPs stored before this branch. Cost: about +7 ms per SELECT.
 - Decision: Open G4 items: the PC registry-restore path (VPCD only), and malformed variants that keep runtime-check coverage.
 - Artifacts/logs: `artifacts/logs/g4r-*.log` (ignored by git).
+
+## 2026-11-29 G18/G24: guard security switches; delete fixed-stride accessors 25 min
+
+- Step-Id: `20261129-1410-g18-g24-hardening`
+- Task: `SEC-VAL` gaps G18 and G24.
+- When: '2026-11-29 13:45 CET' - '2026-11-29 14:10 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change:
+  - `choupi/src/interpretor.cpp` now fails the build with `#error` if `JCRE_STACK_OVERFLOW_PROTECTION`, `JCVM_SECURE_HEAP_ACCESS`, `JCVM_DYNAMIC_CHECKS_CAP`, `JCVM_FIREWALL_CHECKS`, `JCVM_ARRAY_SIZE_CHECK` or `JCRE_CLEAN_STACK` is undefined.
+  - Deleted the uncalled `jc_cap_applet_component::applet()` and `jc_cap_directory_component::customcomponents()`. They indexed variable-length records with a fixed stride.
+- Validation:
+  - `tools/test-cap-parser` PASS (4,213 checks, 100,000 fuzz inputs), `tools/test-cap-method-bounds` 7/7. `tools/test-cap-static-field` 0/3 is the known XFAIL review item #28, unchanged.
+  - `tools/test-dup-x-vpcd`, `tools/test-key-confusion-vpcd`, `tools/test-dead-branch-vpcd` PASS.
+  - ARM `baseline` and `max_crypto` builds pass with no C/C++ warnings. UF2 SHA-256 `33c201d98573690ab43039a8fd59e147e31c21119421e6c10a5fe0a76a90765f`. No live campaigns.
+  - `cycle choupi` on F42DD9D07D6D2B07: CYCLE:PASS. `tools/test-key-confusion-physical` and `tools/test-dead-branch-physical` PASS.
+- Result: The security switches cannot be silently dropped, and the latent mis-indexing accessors are gone.
+- Decision: Remaining low items (G11, G13–G17, G19, G21, G22) are assessed in the next record.
+- Artifacts/logs: `artifacts/logs/g18-*.log` (ignored by git).
