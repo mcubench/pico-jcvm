@@ -45,12 +45,12 @@ $javaVersion = & java -version 2>&1 | Out-String
 $javaVersion.TrimEnd() | Set-Content (Join-Path $run 'java-version.txt')
 if ($LASTEXITCODE -ne 0) { throw "Java could not start. See $run\java-version.txt" }
 if ($mode -eq 'jcmathlib' -and ($javaVersion -notmatch 'version "(\d+)' -or [int]$Matches[1] -lt 17)) {
-  throw 'The JCMathLib descriptor loader uses the bundled GPPro and requires Java 17 or newer.'
+  throw 'The JCMathLib descriptor loader requires Java 17 or newer.'
 }
 $gpHelp = & java -jar $gp --help 2>&1 | Out-String
 if ($LASTEXITCODE -ne 0) {
   $gpHelp.TrimEnd() | Set-Content (Join-Path $run 'gp-preflight.txt')
-  throw "Cannot start $gp with this Java. The bundled GPPro needs Java 17 or newer. See $run\gp-preflight.txt"
+  throw "Cannot start $gp with this Java. See $run\gp-preflight.txt"
 }
 $actual = (Get-FileHash $image -Algorithm SHA256).Hash.ToLowerInvariant()
 if ($actual -ne $expected) { throw "Firmware hash mismatch: $actual" }
@@ -84,7 +84,7 @@ Start-Sleep -Seconds 3
 
 # 4. Install the JCAlgTest CAP (1.8.5/jc305, or 1.8.6/jc32 for 'pqc'/'pqcperf') on the empty card.
 if ($mode -eq 'jcmathlib') {
-  $loader = Start-Process -FilePath 'java' -ArgumentList "-cp `"$root\tools\loader;$gp`" LoadCapWithDescriptor `"$reader`" `"$cap`"" -NoNewWindow -Wait -PassThru -RedirectStandardOutput (Join-Path $run 'gp-install.txt') -RedirectStandardError (Join-Path $run 'gp-install.err.txt')
+  $loader = Start-Process -FilePath 'java' -ArgumentList "-cp `"$root\tools\loader;$root\tools\loader\gp.jar`" LoadCapWithDescriptor `"$reader`" `"$cap`"" -NoNewWindow -Wait -PassThru -RedirectStandardOutput (Join-Path $run 'gp-install.txt') -RedirectStandardError (Join-Path $run 'gp-install.err.txt')
   if ($loader.ExitCode -ne 0) { New-Item -ItemType File -Path $stop | Out-Null; throw "CAP load failed; see $run\gp-install*.txt" }
 } elseif ((Invoke-Gp 'gp-install' "--debug --install `"$cap`"") -ne 0) { New-Item -ItemType File -Path $stop | Out-Null; throw "CAP install failed; see $run\gp-install*.txt" }
 Invoke-Gp 'gp-list-after-install' '--list --debug' | Out-Null

@@ -11,11 +11,12 @@ package_root="${repo_root}/build/external-test"
 package_dir="${package_root}/windows-profile-package"
 archive="${package_root}/pico2-jcvm-windows-test.zip"
 cap="$("${repo_root}/tools/fixture-path" jcalgtest.cap)"
-gp_jar="${repo_root}/.local-toolchain/globalplatformpro/tool/target/gp.jar"
+gp_jar="$("${repo_root}/tools/fixture-path" windows.gp)"
 # Always ship the 1.8.5 host client (user directive 2026-11-14); the
 # fixture catalog default is the historical 1.8.4 client.
 client_jar="${repo_root}/tests/fixtures/external/jcalgtest/1.8.5/client/AlgTestJClient_v1.8.5.jar"
 reference_csv="$("${repo_root}/tools/fixture-path" jcalgtest.reference)"
+"${repo_root}/tools/fixture-path" --verify
 
 for input in "${cap}" "${gp_jar}" "${client_jar}" "${reference_csv}" \
              "${repo_root}/tools/compare-jcalgtest-support.py" \

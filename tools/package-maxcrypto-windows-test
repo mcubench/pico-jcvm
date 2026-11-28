@@ -49,7 +49,8 @@ client_lib="$(dirname "${client}")/lib"
 # User directive 2026-11-25: the 1.8.6/jc32 PQC pair runs beside, never instead of, 1.8.5/jc305.
 cap_jc32="$("${repo_root}/tools/fixture-path" jcalgtest.cap.1.8.6-jc32)"
 client_jc32="$("${repo_root}/tools/fixture-path" jcalgtest.client.1.8.6)"
-gp_jar="${repo_root}/.local-toolchain/globalplatformpro/tool/target/gp.jar"
+gp_jar="$("${repo_root}/tools/fixture-path" windows.gp)"
+descriptor_gp_jar="${repo_root}/.local-toolchain/globalplatformpro/tool/target/gp.jar"
 capture_ps1="${repo_root}/tools/capture-object-deletion.ps1"
 run_template="${repo_root}/tools/templates/maxcrypto-windows-run.ps1.in"
 run_all_template="${repo_root}/tools/templates/windows-run-all.ps1.in"
@@ -58,7 +59,7 @@ reconnect_ps1="${repo_root}/tools/measure-windows-reconnect.ps1"
 # User-supplied JCMathLib unit-test CAP (bytes unchanged), pinned by hash.
 jcmathlib_cap="${repo_root}/inbox/problem_jcmathlib/unit_tests.cap"
 jcmathlib_cap_sha=9ad6debfcf7afb5c6cafc4d1ac598ce6c6e4397fe3cb415941ee18184c5ded3a
-for f in "${cap}" "${client}" "${cap_jc32}" "${client_jc32}" "${gp_jar}" "${capture_ps1}" "${run_template}" "${run_all_template}" "${health_ps1}" "${reconnect_ps1}" "${jcmathlib_cap}"; do
+for f in "${cap}" "${client}" "${cap_jc32}" "${client_jc32}" "${gp_jar}" "${descriptor_gp_jar}" "${capture_ps1}" "${run_template}" "${run_all_template}" "${health_ps1}" "${reconnect_ps1}" "${jcmathlib_cap}"; do
   [[ -s "${f}" ]] || die "missing input: ${f}"
 done
 [[ -d "${client_lib}" ]] || die "missing client lib directory: ${client_lib}"
@@ -82,9 +83,10 @@ cp -L "${client_lib}"/*.jar "${stage}/tools/lib/"
 cp "${health_ps1}" "${stage}/tools/health.ps1"
 cp "${reconnect_ps1}" "${stage}/tools/measure-windows-reconnect.ps1"
 cp "${jcmathlib_cap}" "${stage}/jcmathlib-unit_tests.cap"
-# Precompiled for Windows, where the bundled GPPro needs Java 17 or newer.
+# The JCMathLib descriptor loader uses the newer GPPro API.
 mkdir -p "${stage}/tools/loader"
-"${repo_root}/tools/env" javac --release 11 -cp "${gp_jar}" -d "${stage}/tools/loader" \
+cp "${descriptor_gp_jar}" "${stage}/tools/loader/gp.jar"
+"${repo_root}/tools/env" javac --release 11 -cp "${stage}/tools/loader/gp.jar" -d "${stage}/tools/loader" \
   "${repo_root}/tools/LoadCapWithDescriptor.java"
 
 sha() { sha256sum "$1" | cut -d' ' -f1; }
@@ -129,6 +131,7 @@ worktree_files="$(git -C "${repo_root}" status --porcelain --ignore-submodules=a
   printf 'jcalgtest_pqc_cap_sha256=%s\n' "${cap_jc32_sha}"
   printf 'jcalgtest_pqc_client_sha256=%s\n' "${client_jc32_sha}"
   printf 'gppro_sha256=%s\n' "${gp_sha}"
+  printf 'gppro_descriptor_loader_sha256=%s\n' "$(sha "${stage}/tools/loader/gp.jar")"
   printf 'local_validation=recorded_after_packaging_in_.agent/EXT_REQUESTS.md_and_progress.md_for_this_commit (not asserted at package time)\n'
   printf 'windows_test=not_performed\n'
 } > "${stage}/BUILD-PROVENANCE.txt"
@@ -160,13 +163,13 @@ This package is prepared for external Windows testing. Validation of this exact 
 
 ## Recommended: one campaign script (closes all open Windows checks)
 
-Requirements: Java compatible with \`tools/gp.jar\` on \`PATH\`, and only this Pico 2 attached as a smart-card reader. The bundled GPPro and JCMathLib mode require Java 17 or newer. With a compatible GPPro replacement on Java 8, select the other modes.
+Requirements: Java 8 or newer on \`PATH\` and only this Pico 2 attached as a smart-card reader. The supplied Windows GPPro and JCAlgTest clients are pinned. The separate JCMathLib mode uses Java 17 or newer.
 
 \`\`\`powershell
 powershell -ExecutionPolicy Bypass -File run-all.ps1
 \`\`\`
 
-It runs \`pqc\` (30+ minutes), \`pqcperf\`, \`jcmathlib\`, three cold-reconnect timings, \`symmetric\` and \`all\` in that order. Before each card mode it asks you to reconnect the Pico 2 with BOOTSEL held, and it reflashes the empty card. After \`all\` it times GPPro DELETE and lists the registry. The steps that need you come first, so \`all\` (5–8 hours) can run unattended. To resume or run a subset, use for example \`-Modes symmetric,all\`. Return the single \`results\\campaign_<timestamp>.zip\`.
+It runs \`pqc\` (30+ minutes), \`pqcperf\`, three cold-reconnect timings, \`symmetric\` and \`all\` in that order. Run the independent JCMathLib check with Java 17+ on \`PATH\` using \`powershell -ExecutionPolicy Bypass -File run-all.ps1 -Modes jcmathlib\`. Before each card mode it asks you to reconnect the Pico 2 with BOOTSEL held, and it reflashes the empty card. After \`all\` it times GPPro DELETE and lists the registry. The steps that need you come first, so \`all\` (5–8 hours) can run unattended. To resume or run a subset, use for example \`-Modes symmetric,all\`. Return the single \`results\\campaign_<timestamp>.zip\`.
 
 Every run records the card's health record (\`health-before.txt\`, \`health-after.txt\`) through GET DATA \`DF7E\`: boot count, reset cause, APDU count and internal-error SW count (\`6F00\` and \`6999\`) since power-on. GPPro setup logs include APDU traces for the reader and applet listing and CAP installation. These show silent card resets even when the serial capture is missing. \`health_boot_count\` must stay 1 for the whole run.
 
@@ -178,7 +181,7 @@ powershell -ExecutionPolicy Bypass -File tools\\health.ps1 -Reader 'Pico2 JCVM C
 
 ## Run a single mode from Windows (one block)
 
-Requirements: Java compatible with \`tools/gp.jar\`, Windows PowerShell 5.1 or PowerShell 7, and only this Pico 2 attached as a smart-card reader. If any other reader is present, the client asks for a reader number.
+Requirements: Java 8 or newer (17 for JCMathLib), Windows PowerShell 5.1 or PowerShell 7, and only this Pico 2 attached as a smart-card reader. If any other reader is present, the client asks for a reader number.
 
 1. Extract this ZIP and open PowerShell in the extracted directory.
 2. Hold BOOTSEL while you connect the Pico 2, so that the \`rp2350\` drive appears.

@@ -6,6 +6,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 require_command zip
 require_command unzip
 require_command sha256sum
+"${repo_root}/tools/fixture-path" --verify
 
 # Use the repository wrappers and the exact capability profile included in the
 # package. RISC-V is out of scope; the archive contains the ARM image.
@@ -16,7 +17,7 @@ package_dir="${repo_root}/build/external-test/symm-only-package"
 archive="${repo_root}/build/external-test/symm-crypto-windows-test.zip"
 firmware="${repo_root}/build/arm/pico2_choupi.uf2"
 cap="$("${repo_root}/tools/fixture-path" jcalgtest.cap)"
-gp_jar="${repo_root}/.local-toolchain/globalplatformpro/tool/target/gp.jar"
+gp_jar="$("${repo_root}/tools/fixture-path" windows.gp)"
 # Always ship the 1.8.5 host client (user directive 2026-11-14); the
 # fixture catalog default is the historical 1.8.4 client.
 client_jar="${repo_root}/tests/fixtures/external/jcalgtest/1.8.5/client/AlgTestJClient_v1.8.5.jar"

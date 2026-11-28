@@ -34977,3 +34977,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The update preserves the `01a151df` firmware and the pinned CAP/client bytes. Windows card behavior with the tester's replacement JAR is still to be validated.
 - Decision: Use the drop-in script with the same bundle, running JCMathLib separately with the original GPPro and Java 17+.
 - Artifacts/logs: `build/external-test/pico2-jcvm-maxcrypto-01a151df_20261128-runner-update/run-test.ps1` SHA-256 `8f2f3aaf6caa4f02193933db64d7e34fbe71f4d05e8e9b4b9f784c861c1c72b9`.
+
+## 2026-11-28 Pin the supplied Windows GPPro and JCAlgTest inputs 2 min
+
+- Step-Id: `20261128-1617-windows-fixture-defaults`
+- Task: Windows external test packaging (INV-25/26).
+- When: '2026-11-28 16:15 CET' - '2026-11-28 16:17 CET'
+- Model: `gpt-6`
+- Change: The files in `inbox/gp` match two already tracked fixtures byte for byte. Windows packagers now resolve the supplied GPPro via `windows.gp`. The max_crypto packager keeps the supplied 1.8.6 client for jc32 and the separate 1.8.5-20261121 client for the jc305 baseline. The newer GPPro library is staged only in the JCMathLib descriptor loader's classpath, and that separate check is selected explicitly.
+- Validation: Compared both inbox files to the pinned fixtures, verified all 89 fixture hashes, confirmed GPPro help starts on Java 8 without card access and checked the three shell scripts with `bash -n`.
+- Result: GPPro SHA-256 `1e22bd641ec72e81b221704d67d351b07b268805b2bebd3a9ef5b93352fea8f7`. JCAlgTest 1.8.6 SHA-256 `a90fe5bbd137f34d355ba1cb94c4c9b603614c46713b4552ab4c3a192abc14fd`. No fixture bytes or firmware source changed.
+- Decision: Build a fresh normal max_crypto bundle and verify its staged inputs and runner.
+- Artifacts/logs: `build/windows-package-validation/windows-gp8-help.txt`.

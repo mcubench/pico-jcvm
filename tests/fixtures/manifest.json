@@ -27,6 +27,7 @@
     "api.client": "tests/fixtures/external/javacard-api/provided-20261107/client/AlgTestJClient.jar",
     "api.runner": "tests/fixtures/external/javacard-api/provided-20261107/runner/api_card_runner.py",
     "api.gp": "tests/fixtures/external/javacard-api/provided-20261107/tools/gp.jar",
+    "windows.gp": "tests/fixtures/external/javacard-api/provided-20261107/tools/gp.jar",
     "toolchain.jc305": ".local-toolchain/java-card/provided/jc305u3_kit",
     "toolchain.ant-javacard": ".local-toolchain/java-card/provided/ant-javacard.jar",
     "jcalgtest.legacy.reference": "tests/fixtures/external/jcalgtest/legacy/1.8.2/reference/jcardsim-jcalgtest-v1.8.2-alg-support-extended.csv",
@@ -467,7 +468,8 @@
       "path": "tests/fixtures/external/javacard-api/provided-20261107/tools/gp.jar",
       "sha256": "1e22bd641ec72e81b221704d67d351b07b268805b2bebd3a9ef5b93352fea8f7",
       "size": 7838483,
-      "provided_path": "AlgTest_JavaCard/deploy/gp.jar"
+      "provided_path": "AlgTest_JavaCard/deploy/gp.jar",
+      "note": "Byte-identical to inbox/gp/gp.jar supplied for Windows on 2026-11-28. GPPro 20.01.23, Java 8."
     },
     {
       "path": "tests/fixtures/external/javacard-api/provided-20261107/runner/api_card_runner.py",
@@ -585,7 +587,7 @@
       "sha256": "a90fe5bbd137f34d355ba1cb94c4c9b603614c46713b4552ab4c3a192abc14fd",
       "size": 156762,
       "provided_path": "ant clean jar in ~/projects/algtest/AlgTest_JClient (1.8.5 sources + algtest-1.8.6-jc32-pqc.diff), 2026-11-25",
-      "note": "Host client with the PQC support tests and the PQC performance section (performance menu option 4 runs only PQC); embedded version string 1.8.6 (user directive 2026-11-25, with a 1.8.6 changelog entry); uses the 1.8.4/1.8.5 lib set. Pair only with AlgTest_v1.8.6_jc32.cap."
+      "note": "Host client with the PQC support tests and the PQC performance section (performance menu option 4 runs only PQC); embedded version string 1.8.6 (user directive 2026-11-25, with a 1.8.6 changelog entry); uses the 1.8.4/1.8.5 lib set. Pair only with AlgTest_v1.8.6_jc32.cap. Byte-identical to inbox/gp/AlgTestJClient_v1.8.6_jc32.jar supplied for Windows on 2026-11-28."
     }
   ]
 }
