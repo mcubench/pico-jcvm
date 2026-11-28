@@ -24,11 +24,12 @@ and normal evidence contracts.
   bounded persistence scenario, and one VM sampler or long-operation trace.
   Share the profile provenance and log with the normal-run evidence.
 
-## WIN-CAMPAIGN-FE5D1BC9-20261128 — validate the Java 8 Windows bundle
+## WIN-CAMPAIGN-91AF9A85-20261128 — test the diagnostics-fixed Windows bundle
 
-Created 2026-11-28 17:45 CET. Supersedes WIN-CAMPAIGN-F5017B1D-20261128.
-Keep results already captured on older builds under their original firmware
-identities. The JCMathLib loader now uses the pinned Java 8 GPPro.
+Created 2026-11-28 20:04 CET. Supersedes WIN-CAMPAIGN-FE5D1BC9-20261128
+for new runs. Keep earlier results under their original firmware identities.
+This bundle incorporates the ARM diagnostics fixes and includes the
+Java 8 JCMathLib loader with the pinned GPPro.
 
 Intermediate `01a151df` results received on 2026-11-28. PQC support and
 performance completed. The absolute DF7E gate still sees 14 pre-client errors.
@@ -39,13 +40,15 @@ error count stayed at 14. The `all` snapshot is partial and reports client
 1.8.6 as well. See `20261128-1634-windows-intermediate` and
 `20261128-1820-windows-symmetric-return`.
 
-- [Windows ZIP](../build/external-test/pico2-jcvm-maxcrypto-fe5d1bc9_20261128.zip),
-  SHA-256 `62cee25ece1c474b77acfc00cc86a4eb30b449c8f3b9b5d3a388fad9ac3fa2ff`,
-  11,702,614 bytes.
-- [Empty-card UF2](../artifacts/firmware/pico2-jcvm-maxcrypto-fe5d1bc9_20261128-empty-card.uf2),
-  SHA-256 `7ead8cd1265625ee33e321d96406780a61143f3995915465b39e39c3a6dabc91`,
-  CPLC `FE5D1BC94FF59B41`. Normal ARM `max_crypto`. The exact packaged image
-  passed the trace check. Flashing clears applet storage.
+- [Windows ZIP](../build/external-test/pico2-jcvm-maxcrypto-91af9a85_20261128.zip),
+  SHA-256 `f052b3fcb6e17311f661e1c60c0bca385fd8945f71429288efcbc09297e92aaa`,
+  11,702,423 bytes.
+- [Empty-card UF2](../artifacts/firmware/pico2-jcvm-maxcrypto-91af9a85_20261128-empty-card.uf2),
+  SHA-256 `b043b53bb40ac44fab7b5bb74d87a97a19a8e4055474c4cd9bdadcf5c8bea20a`,
+  CPLC `91AF9A851D9674B9`. Normal ARM `max_crypto`. The exact packaged image
+  passed the trace, ELF and empty-card checks. The ZIP hashes, pinned
+  inputs and Java 8 loader class version were verified offline. Flashing
+  clears applet storage. Windows execution remains pending.
 - The regular campaign uses the GPPro and JCAlgTest 1.8.6/jc32 JARs supplied
   in `inbox/gp`, from their byte-identical pinned fixtures. The 1.8.5/jc305
   baseline keeps its separately pinned 1.8.5-20261121 client. See the bundle's

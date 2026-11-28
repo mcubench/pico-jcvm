@@ -35076,3 +35076,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Both findings closed offline. Pre-commit normal UF2 SHA-256 `937dbe3a454786b9d623cb6bb00fe9aade5b4d5ba61f5fcd570c9e35a4369142`. No flash traffic measured.
 - Decision: Preserve the physical validation request for the fixed revision. The required host-access execution path remains unavailable here.
 - Artifacts/logs: `build/diagnostics-fixes/`, `.agent/EXT_REQUESTS.md` (DIAGNOSTICS-ARM-20261128).
+
+## 2026-11-28 Prepare diagnostics-fixed Windows campaign bundle 2 min
+
+- Step-Id: `20261128-2004-windows-diagnostics-bundle`
+- Task: Refresh the external Windows max_crypto test package after the diagnostics fixes.
+- When: '2026-11-28 20:03' - '2026-11-28 20:05' CET
+- Model: `gpt-6`
+- Change: Built and packaged normal ARM max_crypto from `91af9a85` (CPLC `91AF9A851D9674B9`). Updated the external request for new Windows runs and retained the older campaign history.
+- Validation: Warning-free ARM build, fixture verification (89), exact normal/empty-card UF2 gate including the ELF, ZIP CRC and all 25 manifest hashes passed. Both CAP/client pairs, GPPro and JCMathLib matched their fixture bytes. The descriptor loader is Java 8 class version 52. Both Windows launchers reference the packaged firmware hash.
+- Result: ZIP SHA-256 `f052b3fcb6e17311f661e1c60c0bca385fd8945f71429288efcbc09297e92aaa` (11,702,423 bytes). Empty-card UF2 SHA-256 `b043b53bb40ac44fab7b5bb74d87a97a19a8e4055474c4cd9bdadcf5c8bea20a` (3,168,768 bytes).
+- Decision: New Windows runs use WIN-CAMPAIGN-91AF9A85-20261128. PowerShell and physical execution remain pending. No firmware source changes or hardware access.
+- Artifacts/logs: `build/external-test/pico2-jcvm-maxcrypto-91af9a85_20261128.zip`, `artifacts/firmware/pico2-jcvm-maxcrypto-91af9a85_20261128-empty-card.uf2`.

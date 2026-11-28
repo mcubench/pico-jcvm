@@ -43,9 +43,10 @@ Updated 2026-11-28. See [TODO.md](../TODO.md) for active work and
   19/19 PQC support rows and 33/33 timings. Both health snapshots kept boot 1
   and 14 pre-client errors. One cold reconnect succeeded. Symmetric completed
   with the intentional 1.8.6 client substitution and the jc305 CAP. The
-  `all` snapshot is partial. The verified `fe5d1bc9` bundle uses the pinned
-  Windows JARs and runs JCMathLib on Java 8. No physical JCMathLib result
-  from that bundle has arrived. See `20261128-1820-windows-symmetric-return`.
+  `all` snapshot is partial. The new `91af9a85` bundle passed offline checks,
+  includes the diagnostics fixes and retains the Java 8 JCMathLib loader.
+  Windows execution remains open under WIN-CAMPAIGN-91AF9A85-20261128.
+  See `20261128-1820-windows-symmetric-return` for the older results.
 - Continue P0 physical acceptance. CAPIN-04 frame limit and RV-60 legal
   matrix passed on EE11, and fixture cleanup returned it to ISD-only.
   Remaining subcases are tracked in [TODO.md](../TODO.md).
