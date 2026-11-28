@@ -1125,7 +1125,12 @@ bool validate_cap_code(const uint8_t *code, size_t length,
         validated_cap.getStaticField() == nullptr ||
         validated_cap.getConstantPool() == nullptr ||
         validated_cap.getReferenceLocation() == nullptr ||
-        !validate_cap_import_independent(validated_cap)) {
+        !validate_cap_import_independent(validated_cap) ||
+        // Untaken branch and handler targets are otherwise never checked (the
+        // interpreter checks taken ones only). Running here covers LOAD,
+        // INSTALL and restore, so CAPs stored by older firmware are checked
+        // before they run again (G4).
+        !jcvm::validate_cap_control_flow(validated_cap)) {
       return false;
     }
   } catch (...) {
@@ -1335,12 +1340,6 @@ bool CapLoadSession::finishLoad() noexcept {
   if (!code_valid ||
       !aid_matches(load_package_aid_, load_package_aid_length_,
                    cap_package_aid, cap_package_aid_length)) {
-    return false;
-  }
-  // Untaken branch targets are otherwise never checked (the interpreter
-  // checks taken branches only). Run once at LOAD; stored code is CRC-checked.
-  if (!jcvm::validate_cap_control_flow(jcvm::JC_Cap(
-          static_cast<uint16_t>(code_length), load_data_ + offset))) {
     return false;
   }
   if (!recover_pending_lifecycle_state() ||

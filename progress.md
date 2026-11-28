@@ -35506,3 +35506,20 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Java Card frame contents no longer remain on the operand stack after return or unwinding.
 - Decision: C5 remains open for the CCID buffers only.
 - Artifacts/logs: `artifacts/logs/c5s-*.log`, `build/baseline-*.log` (ignored by git).
+
+## 2026-11-29 G4: run control-flow validation at LOAD, INSTALL and restore 30 min
+
+- Step-Id: `20261129-1340-g4-validate-everywhere`
+- Task: `SEC-VAL` gap G4 remainder (CAPs stored by older firmware).
+- When: '2026-11-29 13:10 CET' - '2026-11-29 13:40 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change: Moved the `validate_cap_control_flow` call from `CapLoadSession::finishLoad` into `validate_cap_code` (`src/cap_load.cpp`). That function runs at LOAD, INSTALL and applet restore (power-on and SELECT), so CAPs stored by older firmware are now checked before they execute.
+- Validation:
+  - VPCD: `tools/test-dead-branch-vpcd` 4/4; compatibility LOADs 104/104; all 34 malformed mutations; `tools/test-cap-upgrade-vpcd`, `tools/test-vpcd-persistence` (process restart) and `tools/test-jcsystem-transaction-applet` 141/141 pass. `tools/test-same-cap-restart` needs PC/SC and was not run.
+  - `./tools/build arm --profile max_crypto` passed with no C/C++ warnings. UF2 SHA-256 `ad527a0ffddcdd98fa9edcbd1afa2961889aa9c89b6f6c5f0d7b57f433d79b6c`. No live campaigns.
+  - `cycle choupi` on F42DD9D07D6D2B07: CYCLE:PASS.
+  - The JCAlgTest instance, installed on F42D by earlier firmware, still selects with `9000`. Its SELECT latency (GPPro `-d`) is 13/7/6/7/6/6 ms before and 20/14/14/14/14/14 ms after.
+  - `tools/test-dead-branch-physical` (large LOAD 1904 ms) and `tools/test-key-confusion-physical` PASS.
+- Result: All uploaded code is control-flow checked before it runs, including CAPs stored before this branch. Cost: about +7 ms per SELECT.
+- Decision: Open G4 items: the PC registry-restore path (VPCD only), and malformed variants that keep runtime-check coverage.
+- Artifacts/logs: `artifacts/logs/g4r-*.log` (ignored by git).
