@@ -35112,3 +35112,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The Hazard3 firmware ends at `0x10084688`, leaving 506,232 bytes before card storage. Its pre-commit UF2 SHA-256 was `dbeb6da215a99a05310e1fd1aca8985fbcb1ef0e2282dc94d0af341fb026e631`. No token was accessed, and no runtime or flash traffic was measured.
 - Decision: Keep the full RISC-V build opt-in. HAZARD3-SHORT-CHECK-20261128 now tracks only the bounded physical check. This environment cannot use the required host USB execution path.
 - Artifacts/logs: `build/riscv/pico2_choupi.uf2`, `build/riscv/build-provenance.txt`, `build/riscv-full-max-crypto-first.log`, `build/riscv-full-max-crypto.log`, `build/arm-max-crypto-full-riscv-regression.log`.
+
+## 2026-11-28 Verify Hazard3 profile switching 3 min
+
+- Step-Id: `20261128-2050-hazard3-profile-switch`
+- Task: Check the full Hazard3 build after regenerating the ROM mask for a second profile.
+- When: '2026-11-28 20:50 CET' - '2026-11-28 20:53 CET'
+- Model: `gpt-6`
+- Change: Built normal Hazard3 `baseline` and then restored `max_crypto` using `tools/build riscv --full` for both.
+- Validation: Each UF2 passed the flash boundary and no-debug-traces checks. `tools/fixture-path --verify` passed 89 files. The pinned GPPro help exposed the exact reader and raw APDU options without accessing a card. ROM-mask regeneration emitted Java and Maven warnings.
+- Result: Baseline UF2 SHA-256 `4590545cfb031ef05c78a93826ce4332a950e6ec4ace27eab97a1636831b0d2c`. The restored max_crypto UF2 matched the previous post-commit build byte for byte, SHA-256 `b7b0b0e1ae1efc34b9d09e8f4b9405ac78664f6d06a5f0de3cb0f34703f27253`, CPLC source ID `A994EB92D223D4E1`.
+- Decision: Keep the verified max_crypto image for HAZARD3-SHORT-CHECK-20261128. Raspberry Pi's RP2350 datasheet section 3.9.1 confirms automatic architecture switching at boot. The actual flash and runtime check remain pending host USB access.
+- Artifacts/logs: `build/riscv-full-baseline.log`, `build/riscv-full-max-crypto-restored.log`, `build/hazard3-fixture-verify.log`, `build/hazard3-gp-help.log`.
