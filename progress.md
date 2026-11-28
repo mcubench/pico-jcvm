@@ -35148,3 +35148,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: 4CDA, firmware SHA-256 `703c497f7a92a3cb780247c7e47b4760c213c2b02a1c8b978e1331c7bb1d774f`. Both installs lost PC/SC on final LOAD `84 E8 80 73` at 15.010 s and 15.013 s. Recovered health reported boot 2 and watchdog flag 01; both registries showed only the ISD. Serial capture was empty after an I/O abort. Both clients returned 1 with no applet and produced no measurements. The original campaign reported 0 for both modes.
 - Decision: The failure occurs before applet installation. The device rebooted via watchdog, but the point where final LOAD stalled is unresolved. Request matched ARM evidence. Firmware scope remains governed by INV-01.
 - Artifacts/logs: `build/external-test/pico2-jcvm-maxcrypto-riscv-9fb083f0_20261128/results`
+
+## 2026-11-28 Check jc32 final LOAD on physical ARM 8
+
+- Step-Id: `20261128-2203-arm-final-load-physical`
+- Task: ARM-JC32-LOAD-COMPARISON-20261128
+- When: '2026-11-28 21:55 CET' - '2026-11-28 22:03 CET'
+- Model: `GPT-6`
+- Change: Ran a bounded physical install comparison with the unchanged jc32 CAP and pinned GPPro. Used no sudo.
+- Validation: ARM normal max_crypto build at ed08ba6e passed with zero warnings; fixture verification passed (89 files). EE11 empty image SHA-256 `d0d60817e21f00fe0c7ea09ab40edcfd969560b01f393b5cd1e8507e8bdc1fd1` passed flash verification and serial self-test. EE11 did not reappear in PC/SC. Switched to 07E7 with its existing ARM build (CPLC `3BE60283A059019A`, originally flashed empty-card image SHA-256 `dd745022ed6f700d59870ed93c9c33c2eaf23f153534b9fd72636a7969c601cb`) and JCMathLib present.
+- Result: On 07E7, final LOAD `84 E8 80 73` returned `9000` in 905 ms; JCAlgTest appeared SELECTABLE. DF7E boot count remained 6 and SW error count remained 0. Removed the test package and verified JCMathLib was still selectable.
+- Decision: Linux ARM development comparison passed on 07E7. The test used a preexisting store, a different token and a different host from the Hazard3 return. Matched Windows comparison remains open.
+- Artifacts/logs: `build/arm-final-load-ee11/`, `build/arm-final-load-07e7/`.

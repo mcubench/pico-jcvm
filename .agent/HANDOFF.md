@@ -8,10 +8,11 @@ Updated 2026-11-28. See [TODO.md](../TODO.md) for active work and
 - Both 4CDA runs timed out on final LOAD at 15 seconds. DF7E flagged a
   watchdog reboot, and the registry was ISD-only. Windows runner now
   gates on the applet registry and passes failures through to the campaign.
-  ARM comparison pending under ARM-JC32-LOAD-COMPARISON-20261128.
+  Linux ARM fallback 07E7 passed final LOAD in 905 ms and retained
+  JCMathLib after cleanup. EE11 flashed and passed serial but was absent
+  in PC/SC. Matched Windows comparison remains pending.
 
 ## Development diagnostics audit
-
 - Both [diagnostics recheck findings](../docs/diagnostics-recheck-20261128.md)
   are fixed and verified offline. The ARM wrapper clears ambient compiler
   flags, the release check detects linked reclaim fault injection, and only
@@ -19,7 +20,6 @@ Updated 2026-11-28. See [TODO.md](../TODO.md) for active work and
   remain open under DIAGNOSTICS-ARM-20261128.
 
 ## Current EE11 work
-
 - P0 HOST-01 exact v0.3-rc1 jc32 replay completed 7,110 APDUs. APDU 7110
   returned `AA 9000`; Windows serial and starting state are requested.
 - P0 RAM-pressure ran 208/208 checks. EE11 (`EE116F37C7E4A04E`, reader
@@ -29,7 +29,6 @@ Updated 2026-11-28. See [TODO.md](../TODO.md) for active work and
   EE11 to ISD-only. See progress `20261127-0851-arraylogic-int-rollback`.
 
 ## Last observed physical state
-
 - Development token `22A9DEAAA3D09795` (reader suffix `03 00`) runs normal
   max_crypto firmware from `05fb3d0b` (UF2 `2736e15a…1e81`) with storage
   preserved. ECTester `ECTester033x` is installed. Full 12-suite campaign
@@ -43,7 +42,6 @@ Updated 2026-11-28. See [TODO.md](../TODO.md) for active work and
   storage. Use the [QKB roster](QKB.md#physical-token-roster) for chip IDs.
 
 ## Next work
-
 - Claude review fixes (`20261128-1139-review-findings-fixes`): 15 regressions pass in VPCD and on EE11 (42/42, cleanup to ISD-only). Open review items are listed in that progress record.
 
 - Windows 4CDA (`4CDA5BC1B136E46A`): `01a151df` intermediate return passed
