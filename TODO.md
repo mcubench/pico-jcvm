@@ -49,13 +49,13 @@ several items. (4) Performance work waits for measurements.
 4. **RAM-pressure reclamation on EE11 (physical check complete, INV-15/16).**
    Full symmetric KAT passed 208 checks, cleanup restored the ISD-only state,
    and the serial log had no runtime fault. See `20261127-0754-ee11-ram-pressure-kat`.
-5. **Validate the new Windows bundle** (WIN-CAMPAIGN-F5017B1D-20261128,
+5. **Validate the new Windows bundle** (WIN-CAMPAIGN-FE5D1BC9-20261128,
    INV-24/25/26/27). The replacement has a verified trace-free empty-card
    UF2, a Java/GPPro compatibility check, corrected serial capture and setup APDU
    logs. The checker now reads Windows ZIPs. When results arrive, use the
    setup logs and DF7E snapshots to investigate any recurrence of the 14
    pre-client errors from `3be60283`. Check all six campaign modes against
-   [the request](.agent/EXT_REQUESTS.md#win-campaign-f5017b1d-20261128--validate-the-pinned-windows-bundle).
+   [the request](.agent/EXT_REQUESTS.md#win-campaign-fe5d1bc9-20261128--validate-the-java-8-windows-bundle).
    Intermediate `01a151df` evidence on 4CDA passed 19/19 PQC support rows
    and 33/33 timings with no reset or new internal-error SW. The absolute
    health gate still fails on 14 errors present before the client. The

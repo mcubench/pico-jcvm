@@ -24,11 +24,11 @@ and normal evidence contracts.
   bounded persistence scenario, and one VM sampler or long-operation trace.
   Share the profile provenance and log with the normal-run evidence.
 
-## WIN-CAMPAIGN-F5017B1D-20261128 — validate the pinned Windows bundle
+## WIN-CAMPAIGN-FE5D1BC9-20261128 — validate the Java 8 Windows bundle
 
-Created 2026-11-28 16:18 CET. Supersedes the bundle from
-WIN-CAMPAIGN-01A151DF-20261128. Results already captured on that build remain
-useful under their original firmware identity.
+Created 2026-11-28 17:45 CET. Supersedes WIN-CAMPAIGN-F5017B1D-20261128.
+Keep results already captured on older builds under their original firmware
+identities. The JCMathLib loader now uses the pinned Java 8 GPPro.
 
 Intermediate `01a151df` results received on 2026-11-28. PQC support and
 performance completed. The absolute DF7E gate still sees 14 pre-client errors.
@@ -38,12 +38,12 @@ The tester confirmed the substitution was intentional during the Java 17
 workaround. Preserve that result under its actual client hash.
 See `20261128-1634-windows-intermediate`.
 
-- [Windows ZIP](../build/external-test/pico2-jcvm-maxcrypto-f5017b1d_20261128.zip),
-  SHA-256 `589853644208b4d876795cd0a78eda22018af064083f2db0685d18fea0c41f7a`,
-  25,432,707 bytes.
-- [Empty-card UF2](../artifacts/firmware/pico2-jcvm-maxcrypto-f5017b1d_20261128-empty-card.uf2),
-  SHA-256 `7867eb10b4519686086fcbd335f82856f4f4051527d370b176da8d3ef17fc762`,
-  CPLC `F5017B1D9B6BFCD9`. Normal ARM `max_crypto`. The exact packaged image
+- [Windows ZIP](../build/external-test/pico2-jcvm-maxcrypto-fe5d1bc9_20261128.zip),
+  SHA-256 `62cee25ece1c474b77acfc00cc86a4eb30b449c8f3b9b5d3a388fad9ac3fa2ff`,
+  11,702,614 bytes.
+- [Empty-card UF2](../artifacts/firmware/pico2-jcvm-maxcrypto-fe5d1bc9_20261128-empty-card.uf2),
+  SHA-256 `7ead8cd1265625ee33e321d96406780a61143f3995915465b39e39c3a6dabc91`,
+  CPLC `FE5D1BC94FF59B41`. Normal ARM `max_crypto`. The exact packaged image
   passed the trace check. Flashing clears applet storage.
 - The regular campaign uses the GPPro and JCAlgTest 1.8.6/jc32 JARs supplied
   in `inbox/gp`, from their byte-identical pinned fixtures. The 1.8.5/jc305
@@ -58,18 +58,18 @@ powershell -ExecutionPolicy Bypass -File run-all.ps1
 ```
 
 At each flash prompt, reconnect the Pico 2 while holding BOOTSEL. The
-campaign runs five modes:
+campaign runs six modes:
 
 - `pqc` should report 19/19 support rows and no internal-error SWs.
   `pqcperf` should record 33 clean measurements.
+- `jcmathlib` should preserve the CAP Descriptor and pass the shift check.
 - `reconnect` should capture three successful cold unplug/replug timings
   (HOST-02).
 - Complete `symmetric` and `all` with the pinned jc305 baseline, boot count 1
   and no internal-error SWs (LONGOP-01, JC-RESET-01, AC-01). GPPro DELETE
   after `all` must finish in under 10 seconds and leave only the ISD (GP-01).
 
-Run the JCMathLib shift check separately with Java 17+ on `PATH`. Its
-descriptor loader has its own GPPro library in the ZIP.
+To rerun just the JCMathLib shift check, use the same Java 8 runtime:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File run-all.ps1 -Modes jcmathlib

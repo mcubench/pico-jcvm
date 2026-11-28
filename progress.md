@@ -35027,3 +35027,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Java 17 is no longer needed by this Windows mode. The physical JCMathLib replay still needs a Windows return.
 - Decision: Build the normal ARM package and verify the shipped runner, loader and pins.
 - Artifacts/logs: `build/windows-package-validation/java8-descriptor/`.
+
+## 2026-11-28 Publish the Java 8 JCMathLib Windows bundle locally 1 min
+
+- Step-Id: `20261128-1745-java8-windows-bundle`
+- Task: WIN-CAMPAIGN-FE5D1BC9-20261128.
+- When: '2026-11-28 17:44 CET' - '2026-11-28 17:46 CET'
+- Model: `gpt-6`
+- Change: Built and packaged normal ARM max_crypto from `fe5d1bc9`. Updated the external request to identify the new ZIP and the Java 8 JCMathLib replay.
+- Validation: The warning-free ARM build, fixture verification and exact empty-card UF2 trace check passed. ZIP integrity and all 25 payload checksums passed. Compared the user's GPPro, jc32 client and JCMathLib CAP to the shipped bytes. PowerShell parsed all five shipped scripts. The shipped JCMathLib mode reached the mocked BOOTSEL boundary on Java 8 and the shipped loader classes passed the 126-block recording test with the packaged CAP and GPPro.
+- Result: CPLC `FE5D1BC94FF59B41`. The ZIP uses a single GPPro JAR and includes JCMathLib in the default Java 8 campaign. Physical Windows execution was unavailable here.
+- Decision: Use this ZIP to rerun the JCMathLib shift check and keep older evidence under its original image identity.
+- Artifacts/logs: `build/external-test/pico2-jcvm-maxcrypto-fe5d1bc9_20261128.zip` SHA-256 `62cee25ece1c474b77acfc00cc86a4eb30b449c8f3b9b5d3a388fad9ac3fa2ff`. Empty-card UF2 SHA-256 `7ead8cd1265625ee33e321d96406780a61143f3995915465b39e39c3a6dabc91`. Logs `build/windows-package-validation/{arm-java8-jcmathlib,package-java8-jcmathlib}.log`.

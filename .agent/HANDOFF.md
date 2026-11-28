@@ -47,8 +47,9 @@ Updated 2026-11-28. See [TODO.md](../TODO.md) for active work and
   19/19 PQC support rows and 33/33 timings. Both health snapshots kept boot 1
   and 14 pre-client errors. One cold reconnect succeeded. Symmetric was in
   progress with a 1.8.6 client banner and the jc305 CAP after an intentional
-  client substitution. The `f5017b1d` bundle uses the pinned Windows JARs.
-  See `20261128-1634-windows-intermediate` and EXT_REQUESTS.md.
+  client substitution. The verified `fe5d1bc9` bundle uses the pinned
+  Windows JARs and runs JCMathLib on Java 8. See
+  `20261128-1634-windows-intermediate` and EXT_REQUESTS.md.
 - Continue P0 physical acceptance. CAPIN-04 frame limit and RV-60 legal
   matrix passed on EE11, and fixture cleanup returned it to ISD-only.
   Remaining subcases are tracked in [TODO.md](../TODO.md).
