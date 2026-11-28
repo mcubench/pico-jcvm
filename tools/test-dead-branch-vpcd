@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# Security regression for gap G4 (docs/security/check-inventory.md): a CAP
+# whose never-executed branch targets the middle of an instruction must be
+# rejected at LOAD. The unpatched control CAP must install and run. Both
+# with and without the Descriptor component.
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
+log_dir="${repo_root}/artifacts/logs"
+mkdir -p "${log_dir}"
+"${repo_root}/tools/build-pc" --profile max_crypto \
+  > "${log_dir}/build-pc-dead-branch-${timestamp}.log" 2>&1
+
+failures=0
+for descriptor in 1 0; do
+  no_descriptor=$(( 1 - descriptor ))
+  for patch in 0 1; do
+    DEAD_BRANCH_PATCH="${patch}" DEAD_BRANCH_NO_DESCRIPTOR="${no_descriptor}" \
+      "${repo_root}/tools/build-dead-branch-fixture" > /dev/null
+    label="patched=${patch} descriptor=${descriptor}"
+    log="${log_dir}/dead-branch-vpcd-p${patch}-d${descriptor}-${timestamp}.log"
+    if "${repo_root}/tools/test-pc-vpcd-applet" --passes 1 \
+        --cap-code "${repo_root}/build/dead-branch-fixture/dead-branch-load-code.bin" \
+        --applet-aid A0000001510000006301 --package-id 63 \
+        --apdu 80010000 --log "${log}" > "${log}.host" 2>&1; then
+      installed=1
+    else
+      installed=0
+    fi
+    ok=0
+    if [[ "${patch}" == 0 ]]; then
+      [[ "${installed}" == 1 ]] && ok=1
+    elif [[ "${installed}" == 0 ]] && ! grep -q 'VPCD:APPLET_INSTALLED' "${log}"; then
+      ok=1
+    fi
+    if [[ "${ok}" == 1 ]]; then
+      printf 'TEST:PASS %s installed=%s\n' "${label}" "${installed}"
+    else
+      printf 'TEST:FAIL %s installed=%s log=%s\n' "${label}" "${installed}" "${log}"
+      failures=$(( failures + 1 ))
+    fi
+  done
+done
+printf 'TEST:SUMMARY pass=%d fail=%d\n' $(( 4 - failures )) "${failures}"
+(( failures == 0 ))

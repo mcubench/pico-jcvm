@@ -35262,3 +35262,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The native temporary buffers that hold keys, secrets, plaintext and tags are wiped.
 - Decision: CRY-12 stays `partial`. Blockers: Step 4 C5 (VM-level stale memory) and flash-journal retention of superseded key records, both not analysed. Next is G4 (load-time control-flow validation).
 - Artifacts/logs: `artifacts/logs/g5e-*.log` (ignored by git).
+
+## 2026-11-29 G4 dead-branch regression test (fails before fix) 25 min
+
+- Step-Id: `20261129-0200-g4-dead-branch-test`
+- Task: `SEC-VAL` gap G4 (SEC_INV_006, SEC_INV_007), plan Step 8.
+- When: '2026-11-29 01:35 CET' - '2026-11-29 02:00 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change: Added `tests/fixtures/local/dead_branch_fixture`, `tools/build-dead-branch-fixture` and `tools/test-dead-branch-vpcd`. The builder rewrites `deadBranch()` in the JCA so it contains a never-executed `goto`. With `DEAD_BRANCH_PATCH=1` it patches that goto's displacement to land inside the next instruction's operand. `DEAD_BRANCH_NO_DESCRIPTOR=1` drops the Descriptor component, as GPPro's default LOAD does. The test requires the control CAPs to install and run, and the patched CAPs to be rejected at LOAD.
+- Validation: `./tools/test-dead-branch-vpcd` fails as intended. Controls PASS with and without Descriptor. Both patched CAPs install and run (FAIL).
+- Result: Untaken invalid control-flow edges are accepted.
+- Decision: Run `validate_control_flow` at LOAD on every method body, resolved exactly as the interpreter resolves it.
+- Artifacts/logs: `artifacts/logs/dead-branch-vpcd-*.log` (ignored by git).

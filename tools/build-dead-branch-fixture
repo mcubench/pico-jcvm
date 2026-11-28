@@ -1,0 +1,110 @@
+#!/usr/bin/env bash
+# Build the G4 dead-branch fixture (docs/security/check-inventory.md).
+# DEAD_BRANCH_PATCH=1 points the never-executed goto into an operand.
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+source_dir="${repo_root}/tests/fixtures/local/dead_branch_fixture"
+build_dir="${repo_root}/build/dead-branch-fixture"
+kit="$("${repo_root}/tools/fixture-path" toolchain.jc305)"
+java8_home="${JAVA8_HOME:-${repo_root}/.local-toolchain/java8}"
+
+[[ -x "${java8_home}/bin/javac" ]] || {
+  printf 'ERROR: Java 8 compiler not found: %s\n' "${java8_home}" >&2
+  exit 1
+}
+rm -rf "${build_dir}"
+mkdir -p "${build_dir}/classes" "${build_dir}/output"
+
+"${repo_root}/tools/env" "${java8_home}/bin/javac" \
+  -source 1.7 -target 1.7 -Xlint:-options \
+  -classpath "${kit}/lib/api_classic.jar" \
+  -d "${build_dir}/classes" "${source_dir}/DeadBranchApplet.java" \
+  > "${build_dir}/compile.log" 2>&1
+
+cat > "${build_dir}/build.xml" <<EOF_ANT
+<?xml version="1.0" encoding="UTF-8"?>
+<project basedir="." default="build" name="DeadBranchFixture">
+  <property name="kit" location="${kit}"/>
+  <target name="build">
+    <java classname="com.sun.javacard.converter.Main" fork="true"
+          dir="\${basedir}/output" failonerror="true">
+      <classpath><pathelement location="\${kit}/lib/tools.jar"/></classpath>
+      <arg value="-i"/>
+      <arg value="-classdir"/><arg value="\${basedir}/classes"/>
+      <arg value="-exportpath"/><arg value="\${kit}/api_export_files"/>
+      <arg value="-d"/><arg value="\${basedir}/output"/>
+      <arg value="-out"/><arg value="JCA"/>
+      <arg value="-applet"/><arg value="0xA0:0x00:0x00:0x01:0x51:0x00:0x00:0x00:0x63:0x01"/>
+      <arg value="deadbranch.fixture.DeadBranchApplet"/>
+      <arg value="deadbranch.fixture"/>
+      <arg value="0xA0:0x00:0x00:0x01:0x51:0x00:0x00:0x00:0x63"/>
+      <arg value="1.0"/>
+    </java>
+  </target>
+</project>
+EOF_ANT
+
+JAVA_HOME="${java8_home}" "${repo_root}/tools/env" ant \
+  -f "${build_dir}/build.xml" > "${build_dir}/build.log" 2>&1
+
+jca="${build_dir}/output/deadbranch/fixture/javacard/fixture.jca"
+python3 - "${jca}" <<'PY'
+import re
+import sys
+from pathlib import Path
+
+path = Path(sys.argv[1])
+text = path.read_text()
+method = re.compile(
+    r"(?P<header>\.method[^\n]*deadBranch\(\)V[^\n]*\{)(?P<body>.*?)(?P<close>^\s*\})",
+    re.MULTILINE | re.DOTALL)
+match = method.search(text)
+if not match:
+    raise SystemExit("deadBranch JCA method not found")
+body = "\n".join((
+    "", "\t\t\t.stack 1;", "\t\t\t.locals 0;", "",
+    "\t\t\t\tL0: sconst_0;", "\t\t\t\t\tifeq Lskip;", "\t\t\t\t\tgoto Ltarget;",
+    "\t\t\t\tLtarget: sspush 31354;", "\t\t\t\t\tpop;",
+    "\t\t\t\tLskip: return;", ""))
+text = text[:match.start("body")] + body + text[match.end("body"):]
+path.write_text(text)
+print("DEAD_BRANCH_JCA:PASS")
+PY
+
+"${repo_root}/tools/env" java \
+  -cp "${kit}/lib/tools.jar" com.sun.javacard.jcasm.cap.Main \
+  -nobanner -o "${build_dir}/output/fixture.cap" "${jca}" \
+  > "${build_dir}/capgen.log" 2>&1
+
+python3 - "${build_dir}/output/fixture.cap" \
+  "${build_dir}/dead-branch-load-code.bin" <<'PY'
+import os
+import sys
+from zipfile import ZipFile
+
+source, target = sys.argv[1:3]
+prefix = "deadbranch/fixture/javacard/"
+components = ("Header", "Directory", "Applet", "Import", "ConstantPool",
+              "Class", "Method", "StaticField", "RefLocation", "Descriptor")
+patch = os.environ.get("DEAD_BRANCH_PATCH") == "1"
+# Standard GPPro LOAD omits Descriptor; cover both body-bounds paths.
+if os.environ.get("DEAD_BRANCH_NO_DESCRIPTOR") == "1":
+    components = components[:-1]
+with ZipFile(source) as cap, open(target, "wb") as output:
+    names = set(cap.namelist())
+    for component in components:
+        name = f"{prefix}{component}.cap"
+        if name not in names:
+            raise SystemExit(f"CAP is missing required component {name}")
+        data = cap.read(name)
+        if component == "Method":
+            # goto +2 lands on sspush; +3 lands inside its 0x7A7A operand.
+            marker = bytes.fromhex("7002117A7A")
+            if data.count(marker) != 1:
+                raise SystemExit("dead-branch marker not found exactly once")
+            if patch:
+                data = data.replace(marker, bytes.fromhex("7003117A7A"))
+        output.write(data)
+print(f"DEAD_BRANCH_CAP:PASS patched={int(patch)} descriptor={int('Descriptor' in components)} load_code={target}")
+PY
