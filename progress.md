@@ -35392,3 +35392,17 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Remaining work is classified. Three items need user decisions: GP-03 attempt limit, G12 quota policy, and C7 key-loss fail-closed design.
 - Decision: Continue with the open medium items (C6, G7, G6, G4/G5 remainders) unless the user reprioritizes.
 - Artifacts/logs: none.
+
+## 2026-11-29 C6/C7 analysed: residual risk under the platform-scope decision 15 min
+
+- Step-Id: `20261129-0835-c6-c7-analysis`
+- Task: `SEC-VAL` Step 4 candidates C6 and C7.
+- When: '2026-11-29 08:20 CET' - '2026-11-29 08:35 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change: Updated the C6 and C7 rows in `docs/security/architecture-security.md`.
+- Validation: Source read of `src/pico_filesystem.cpp:1080-1121,2970-2995`.
+  - Snapshot selection prefers the newest valid header and falls back to the other COW slot when restoring the newest fails. The header is programmed last, so a torn snapshot write cannot leave a valid newest header; falling back there yields the previous committed state, as SPEC INV-14 allows.
+  - `GPKEYS` uses a fixed tag that quarantine can always reconstruct.
+- Result: Both a committed-generation rollback (C6) and loss of `GPKEYS` (C7) need post-commit flash corruption, which is out of the current scope (user decision 2026-11-28). No code change.
+- Decision: Residual risk. An anti-rollback counter and a fail-closed key-personalisation marker are recorded as options for the user.
+- Artifacts/logs: none.
