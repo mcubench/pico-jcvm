@@ -1634,6 +1634,10 @@ extern "C" void choupi_ccid_task(void) {
         debug_stage = 5;
 #endif
         process_message(rhport);
+        // The command is answered; clear its APDU bytes (they can carry a PIN
+        // or key material) but keep the CCID header, which a deferred final
+        // response still echoes (CCID-13, Step 4 C5).
+        std::memset(rx_buffer + 10, 0, sizeof(rx_buffer) - 10);
       });
   service_pending_final_response();
   service_pending_out_rearm();

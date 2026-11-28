@@ -35586,3 +35586,18 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Superseded secrets are recoverable only through a raw flash dump (BOOTSEL or SWD), which is out of the current scope (user decision 2026-11-28). Residual risk; no code change.
 - Decision: An erase-on-key-replacement design would need a flash-wear and SPEC INV-14 analysis; it is listed for the user, together with platform lockdown.
 - Artifacts/logs: none.
+
+## 2026-11-29 C5 part: wipe the CCID APDU payload after each command 35 min
+
+- Step-Id: `20261129-1630-c5-ccid-rx-wipe`
+- Task: `SEC-VAL` Step 4 candidate C5 (CCID-13, CRY-12).
+- When: '2026-11-29 15:25 CET' - '2026-11-29 16:30 CET' (approximate; not measured; includes physical runs)
+- Model: `claude-opus-5-5`
+- Change: `choupi_ccid_task` (`src/ccid_device.cpp`) clears `rx_buffer[10..]` (the APDU payload) after `process_message` returns. The 10-byte CCID header is kept, because `service_pending_final_response` may still echo its slot and sequence bytes. The payload is otherwise read after processing only by telemetry-only diagnostics.
+- Validation:
+  - `tools/test-ccid-rx-framing` PASS, `tools/test-ccid-progress-flow` 43/43.
+  - `./tools/build arm --profile max_crypto` passed with no C/C++ warnings. UF2 SHA-256 `e60351645ba52ad84f1992fabaab75084e5325d31e0b0aa76942227464ffefc3`. No live campaigns.
+  - `cycle choupi` on F42DD9D07D6D2B07: CYCLE:PASS. Physical: `tools/test-scp03-failure-physical` 5/5, `tools/test-key-confusion-physical` PASS, `tools/test-dead-branch-physical` PASS, `tools/test-symm-crypto-pcsc` 208/208, and `tools/test-asymm-crypto-pcsc` 101/101 with cleanup. The asymmetric run includes long RSA operations that send time extensions mid-command.
+- Result: Host-sent APDU bytes (PINs, wrapped keys) no longer stay in the receive buffer after a command completes.
+- Decision: C5 still open for the CCID tx and response-chain buffers. Wiping them needs a retry and GET RESPONSE lifecycle design.
+- Artifacts/logs: `artifacts/logs/ccid-*.log`, `artifacts/logs/asymm-crypto-pcsc-20261128T225314Z.log` (ignored by git).
