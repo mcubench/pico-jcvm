@@ -7,6 +7,9 @@
 #include "ffi.h"
 #include "vm_filesystem.h"
 #include "mbedtls/aes.h"
+extern "C" { // this mbedtls header has no C++ linkage guard
+#include "mbedtls/constant_time.h"
+}
 #include "mbedtls/platform_util.h"
 #ifdef PC_VERSION
 #include <random>
@@ -289,7 +292,7 @@ bool Scp03Session::verifyAndAdvance(uint8_t cla, uint8_t ins, uint8_t p1,
   }
   uint8_t mac[16];
   if (!aes_cmac(session_mac_key_, input.data(), input_length, mac) ||
-      std::memcmp(mac, received_mac, kMacLength) != 0) {
+      mbedtls_ct_memcmp(mac, received_mac, kMacLength) != 0) {
     return false;
   }
   std::memcpy(chaining_value_, mac, sizeof(chaining_value_));
@@ -317,9 +320,12 @@ bool Scp03Session::externalAuthenticate(const uint8_t *apdu,
   uint8_t expected_host_cryptogram[16];
   if (!scp03_kdf(session_mac_key_, 0x01, context, 64,
                  expected_host_cryptogram) ||
-      std::memcmp(expected_host_cryptogram, apdu + 5, kMacLength) != 0 ||
+      mbedtls_ct_memcmp(expected_host_cryptogram, apdu + 5, kMacLength) != 0 ||
       !verifyAndAdvance(apdu[0], apdu[1], apdu[2], apdu[3], apdu + 5,
                         kMacLength, apdu + 5 + kMacLength)) {
+    // GP: a failed EXTERNAL AUTHENTICATE ends the attempt; the challenge
+    // cannot be retried.
+    reset();
     return false;
   }
   active_ = true;
@@ -346,6 +352,8 @@ bool Scp03Session::verifyCommand(const uint8_t *apdu, size_t apdu_length,
   const size_t body_length = lc - kMacLength;
   if (!verifyAndAdvance(apdu[0], apdu[1], apdu[2], apdu[3], apdu + 5,
                         body_length, apdu + 5 + body_length)) {
+    // GP: a C-MAC verification failure terminates the secure channel.
+    reset();
     return false;
   }
   data = apdu + 5;

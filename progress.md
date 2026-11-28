@@ -35311,3 +35311,23 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: A failed C-MAC or EXTERNAL AUTHENTICATE does not end the SCP03 session.
 - Decision: Reset the session on a C-MAC mismatch of a secure-messaging command and on a failed EXTERNAL AUTHENTICATE while one is pending. Compare with `mbedtls_ct_memcmp` (C4). A persistent attempt limit is a policy decision for the user.
 - Artifacts/logs: `artifacts/logs/scp03-failure-vpcd-*.log` (ignored by git).
+
+## 2026-11-29 Fix C3/C4: SCP03 failures end the session; constant-time compares 35 min
+
+- Step-Id: `20261129-0505-c3-c4-scp03-fix`
+- Task: `SEC-VAL` Step 4 candidates C3 and C4 (GP-03, GP-08, CRY-23).
+- When: '2026-11-29 04:30 CET' - '2026-11-29 05:05 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change: In `src/scp03.cpp`:
+  - A C-MAC mismatch in `verifyCommand` now calls `reset()`. Format mismatches, such as plain commands, keep the old behaviour.
+  - A failed host-cryptogram or MAC check in `externalAuthenticate`, while a session is pending, calls `reset()`, so the challenge cannot be retried.
+  - The cryptogram and MAC comparisons use `mbedtls_ct_memcmp`. Its header has no C++ linkage guard, so the include is wrapped in `extern "C"`.
+- Validation:
+  - `tools/test-scp03-failure-vpcd` 5/5 (it failed before the fix, `20261129-0430-c3-scp03-failure-test`).
+  - SCP03-dependent suites pass: `tools/test-static-offset-vpcd`, `tools/test-key-confusion-vpcd`, `tools/test-dead-branch-vpcd`, `tools/test-cap-upgrade-vpcd`, the 104 compatibility LOADs, `tools/test-ccid-apdu-route` 18/18, `tools/test-gp-registry` 54/54, `tools/test-gp-delete` 26/26. `tools/test-gp-get-data-vpcd` was not run; it needs PC/SC.
+  - `./tools/build arm --profile max_crypto` passed with no C/C++ warnings. UF2 SHA-256 `9177475fc7beb334a1ccc44afbe864d8ad473a5b4eb047a8b85d1daa45229cdd`. No live campaigns.
+  - `cycle choupi` on F42DD9D07D6D2B07: CYCLE:PASS. On F42D, the GPPro flows (each a full SCP03 authentication) pass: `tools/test-dead-branch-physical`, `tools/test-key-confusion-physical`, `tools/test-static-offset-physical`, and `tools/test-symm-crypto-pcsc` 208/208.
+  - The C3 failure cases were not run physically; that needs a host-side SCP03 PC/SC client.
+- Result: A failed C-MAC or EXTERNAL AUTHENTICATE ends the SCP03 session. The comparisons are constant-time by construction; timing was not measured.
+- Decision: The persistent attempt limit (GP-03) is a user policy decision. An independent review of this change is still pending.
+- Artifacts/logs: `artifacts/logs/c3-*.log` (ignored by git).
