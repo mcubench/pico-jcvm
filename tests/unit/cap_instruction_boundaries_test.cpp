@@ -1,6 +1,8 @@
 #include "../../src/cap_instruction_boundaries.hpp"
 
 #include <array>
+#include <chrono>
+#include <vector>
 #include <cstdio>
 #include <cstdint>
 
@@ -131,6 +133,27 @@ int main() {
   std::printf("FUZZ:SUMMARY inputs=%zu max_bytes=%zu\n", fuzz_inputs,
               fuzz_size);
 
+  {
+    // G4 review F1: one body of 10,900 goto_w to its final return. The old
+    // per-target re-decode took ~220 ms on the host (tens of seconds on the
+    // Pico, past the watchdog); the bitmap pass is linear.
+    const std::size_t count = 10900;
+    std::vector<uint8_t> body(count * 3 + 1);
+    for (std::size_t i = 0; i < count; ++i) {
+      const std::size_t displacement = (count - i) * 3;
+      body[i * 3] = 0xa8;
+      body[i * 3 + 1] = static_cast<uint8_t>(displacement >> 8);
+      body[i * 3 + 2] = static_cast<uint8_t>(displacement);
+    }
+    body.back() = 0x7a;
+    const auto start = std::chrono::steady_clock::now();
+    const bool accepted = jcvm::cap_instruction_boundaries::validate_control_flow(
+        body.data(), body.size());
+    const auto elapsed = std::chrono::steady_clock::now() - start;
+    check(accepted, "large all-branch body is accepted");
+    check(elapsed < std::chrono::milliseconds(50),
+          "large all-branch body validates in linear time");
+  }
   std::printf("TEST:SUMMARY pass=%u fail=%u\n", pass_count, fail_count);
   return fail_count == 0 ? 0 : 1;
 }

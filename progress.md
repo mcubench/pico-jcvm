@@ -35274,3 +35274,28 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Untaken invalid control-flow edges are accepted.
 - Decision: Run `validate_control_flow` at LOAD on every method body, resolved exactly as the interpreter resolves it.
 - Artifacts/logs: `artifacts/logs/dead-branch-vpcd-*.log` (ignored by git).
+
+## 2026-11-29 Fix G4: validate control flow of uploaded CAPs at LOAD 120 min
+
+- Step-Id: `20261129-0400-g4-load-control-flow`
+- Task: `SEC-VAL` gap G4 (SEC_INV_006, SEC_INV_007, SPEC INV-18).
+- When: '2026-11-29 02:00 CET' - '2026-11-29 04:00 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change:
+  - Added `validate_cap_control_flow` (`choupi/src/jc_handlers/jc_method.cpp`, declared in `jc_method.hpp`) and called it in `CapLoadSession::finishLoad` (`src/cap_load.cpp`) after `validate_cap_code`.
+  - It enumerates method offsets once with the interpreter's `visit_cap_method_offsets`, using the same entry rules as `find_from_offsets`, then deduplicates them. Each body is resolved as `callMethod` does: Descriptor `find`, otherwise up to the next callable method start.
+  - `src/cap_instruction_boundaries.hpp` `validate_control_flow` now decodes once into an instruction-start bitmap and checks targets in O(1) (review finding F1).
+  - Added the linear-time guard to `tests/unit/cap_instruction_boundaries_test.cpp`, `tests/integration/control_flow_compat_vpcd_test.py` and `tools/test-dead-branch-physical`. The builder now also writes a patched `.cap` for GPPro.
+  - Moved 17 mutations of `tests/integration/cap_malformed_vpcd_test.py` to the LOAD-rejection group (`G4_LOAD_REJECTIONS`).
+- Validation:
+  - `tools/test-dead-branch-vpcd` 4/4 (it failed before the fix, `20261129-0200-g4-dead-branch-test`).
+  - Compatibility: the 52 CAP fixtures (JCAlgTest 1.8.2/1.8.4/1.8.5/1.8.6 and 48 API-suite CAPs) LOAD with and without Descriptor, 104/104.
+  - All 34 malformed mutations PASS. `tools/test-cap-instruction-boundaries` 18/18, including 100,000 fuzz inputs.
+  - Host benchmark of a 32,701-byte all-`goto_w` body: 0.1 ms new against 221.8 ms old.
+  - `./tools/build arm --profile max_crypto` passed with no C/C++ warnings. UF2 SHA-256 `6b166b2e2f4aa10a958f869d212ba13aa20e3f0a4e93b852410f625b21ca18fe`. No live campaigns.
+  - `cycle choupi` on F42DD9D07D6D2B07: CYCLE:PASS. `tools/test-dead-branch-physical` PASS twice; the largest API-suite CAP loads in 1418/1901 ms, against 1033/1767 ms before. `tools/test-key-confusion-physical` and `tools/test-static-offset-physical` PASS.
+  - A first physical run falsely loaded the patched CAP because GPPro used the unpatched `.cap` file. The builder was fixed and the run repeated.
+  - An independent reviewer verdict: approve with follow-ups. F1 is fixed in this step.
+- Result: Uploaded CAPs with invalid untaken branch or switch targets, undecodable bodies or `impdep` are rejected at LOAD, before storage. No legitimate fixture CAP is rejected, and LOAD time is unchanged within noise.
+- Decision: G4 is partial. Open items: exception-handler targets are not checked at LOAD; CAPs stored by older firmware are not revalidated; the PC registry-restore path skips the check; malformed variants that keep runtime-check coverage, with reason assertions. The lost end-to-end runtime coverage for CP-index, `ret` and taken-branch checks is a defence-in-depth follow-up (plan Step 14).
+- Artifacts/logs: `artifacts/logs/g4*.log`, `artifacts/logs/dead-branch-physical-*.log` (ignored by git).

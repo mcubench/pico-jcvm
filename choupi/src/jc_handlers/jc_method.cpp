@@ -33,7 +33,10 @@
 #include "../../../src/cap_method_bounds.hpp"
 #include "../../../src/cap_method_body_bounds.hpp"
 #include "../../../src/cap_execution_policy.hpp"
+#include "../../../src/cap_instruction_boundaries.hpp"
+#include <algorithm>
 #include <cstddef>
+#include <vector>
 #include <cstdio>
 #include <new>
 
@@ -198,6 +201,64 @@ bool visit_cap_method_offsets(const JC_Cap &cap, VisitOffset &&visit) {
 }
 
 } // namespace
+
+bool validate_cap_control_flow(const JC_Cap &cap) noexcept {
+  try {
+    const auto *method_component = cap.getMethod();
+    if (method_component == nullptr) return false;
+    const auto methods = method_component->methods();
+    if (methods.size() == 0 || methods.data() == nullptr) return false;
+    const std::size_t handler_table_bytes =
+        static_cast<std::size_t>(method_component->handler_count) *
+        sizeof(jc_cap_exception_handler_info);
+    // Enumerate once and deduplicate, so cost stays O(n log n) for a hostile
+    // CAP that repeats one method offset many times (watchdog safety).
+    // Entry rules match the visitor in cap_method_body_bounds::find_from_offsets.
+    std::vector<std::size_t> starts;
+    const bool visited = visit_cap_method_offsets(cap, [&](uint16_t offset) {
+      if (offset == UINT16_MAX) return true;
+      if (offset <= handler_table_bytes) return false;
+      const std::size_t index = offset - handler_table_bytes - 1;
+      if (index >= methods.size() ||
+          cap_method_bounds::header_size(methods.data()[index]) >
+              methods.size() - index) {
+        return false;
+      }
+      starts.push_back(index);
+      return true;
+    });
+    if (!visited) return false;
+    std::sort(starts.begin(), starts.end());
+    starts.erase(std::unique(starts.begin(), starts.end()), starts.end());
+    const auto *descriptor = cap.getDescriptor();
+    for (std::size_t n = 0; n < starts.size(); ++n) {
+      const std::size_t index = starts[n];
+      if (IS_ABSTRACT_METHOD(methods.data() + index)) continue;
+      // Resolve each body as Method_Handler::callMethod does: Descriptor
+      // bounds if present, otherwise up to the next callable method start.
+      cap_method_body_bounds::Range body{};
+      if (descriptor != nullptr) {
+        if (!cap_method_body_bounds::find(
+                &descriptor->class_count, NTOHS(descriptor->size),
+                methods.data(), methods.size(), handler_table_bytes,
+                static_cast<uint16_t>(index + handler_table_bytes + 1), body))
+          return false;
+      } else {
+        body.begin =
+            index + cap_method_bounds::header_size(methods.data()[index]);
+        body.end = n + 1 < starts.size() ? starts[n + 1] : methods.size();
+        if (body.end <= body.begin) return false;
+      }
+      if (!cap_instruction_boundaries::validate_control_flow(
+              methods.data() + body.begin, body.end - body.begin)) {
+        return false;
+      }
+    }
+    return true;
+  } catch (...) {
+    return false;
+  }
+}
 
 /**
  * Get method from offset.

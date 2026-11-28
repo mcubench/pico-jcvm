@@ -3,6 +3,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <vector>
 
 namespace jcvm::cap_instruction_boundaries {
 
@@ -145,44 +146,45 @@ inline bool is_instruction_start(const uint8_t *code, const std::size_t size,
   return offset == target;
 }
 
-inline bool check_target(const uint8_t *code, const std::size_t size,
-                         const std::size_t origin,
-                         const int64_t displacement) noexcept {
+// is_start(target) answers whether target is an instruction start.
+template <typename IsStart>
+inline bool check_target(const std::size_t size, const std::size_t origin,
+                         const int64_t displacement, IsStart &&is_start) noexcept {
   const int64_t target = static_cast<int64_t>(origin) + displacement;
   return target >= 0 && static_cast<uint64_t>(target) < size &&
-         is_instruction_start(code, size, static_cast<std::size_t>(target));
+         is_start(static_cast<std::size_t>(target));
 }
 
+template <typename IsStart>
 inline bool validate_switch_targets(const uint8_t *code,
                                     const std::size_t size,
                                     const std::size_t origin,
                                     const uint8_t opcode,
-                                    const std::size_t width) noexcept {
+                                    const std::size_t width,
+                                    IsStart &&is_start) noexcept {
   if (opcode == 0x73) {
-    if (!check_target(code, size, origin, read_s16(code, origin + 1)))
+    if (!check_target(size, origin, read_s16(code, origin + 1), is_start))
       return false;
     const int16_t low = read_s16(code, origin + 3);
     const int16_t high = read_s16(code, origin + 5);
     for (std::size_t index = 0;
          index < static_cast<std::size_t>(static_cast<int32_t>(high) - low) + 1;
          ++index) {
-      if (!check_target(code, size, origin,
-                        read_s16(code, origin + 7 + index * 2))) {
+      if (!check_target(size, origin, read_s16(code, origin + 7 + index * 2), is_start)) {
         return false;
       }
     }
     return true;
   }
   if (opcode == 0x74) {
-    if (!check_target(code, size, origin, read_s16(code, origin + 1)))
+    if (!check_target(size, origin, read_s16(code, origin + 1), is_start))
       return false;
     const int32_t low = read_s32(code, origin + 3);
     const int32_t high = read_s32(code, origin + 7);
     const std::size_t entries =
         static_cast<std::size_t>(static_cast<int64_t>(high) - low) + 1;
     for (std::size_t index = 0; index < entries; ++index) {
-      if (!check_target(code, size, origin,
-                        read_s16(code, origin + 11 + index * 2))) {
+      if (!check_target(size, origin, read_s16(code, origin + 11 + index * 2), is_start)) {
         return false;
       }
     }
@@ -190,41 +192,59 @@ inline bool validate_switch_targets(const uint8_t *code,
   }
   const std::size_t pair_width = opcode == 0x75 ? 4 : 6;
   const std::size_t pairs = read_u16(code, origin + 3);
-  if (!check_target(code, size, origin, read_s16(code, origin + 1)))
+  if (!check_target(size, origin, read_s16(code, origin + 1), is_start))
     return false;
   for (std::size_t index = 0; index < pairs; ++index) {
     const std::size_t pair = origin + 5 + index * pair_width;
     const std::size_t target_offset = pair + pair_width - 2;
-    if (!check_target(code, size, origin,
-                      read_s16(code, target_offset))) {
+    if (!check_target(size, origin, read_s16(code, target_offset), is_start)) {
       return false;
     }
   }
   return width >= 5;
 }
 
+// Two passes so each target check is O(1): decode once into an
+// instruction-start bitmap, then check every branch and switch target.
 inline bool validate_control_flow(const uint8_t *code,
                                   const std::size_t size) noexcept {
   if (code == nullptr || size == 0) return false;
-  std::size_t offset = 0;
-  while (offset < size) {
-    std::size_t width = 0;
-    if (!instruction_width(code, size, offset, width)) return false;
-    const uint8_t opcode = code[offset];
-    if ((opcode >= 0x60 && opcode <= 0x71) ||
-        (opcode >= 0x98 && opcode <= 0xa8)) {
-      // jsr (0x71) carries a signed 16-bit displacement.
-      const int64_t displacement = opcode <= 0x70
-          ? static_cast<int8_t>(code[offset + 1])
-          : read_s16(code, offset + 1);
-      if (!check_target(code, size, offset, displacement)) return false;
-    } else if (opcode >= 0x73 && opcode <= 0x76) {
-      if (!validate_switch_targets(code, size, offset, opcode, width))
+  try {
+    std::vector<uint8_t> starts((size + 7) / 8, 0);
+    std::size_t offset = 0;
+    while (offset < size) {
+      std::size_t width = 0;
+      if (!instruction_width(code, size, offset, width) || width == 0)
         return false;
+      starts[offset / 8] |= static_cast<uint8_t>(1u << (offset % 8));
+      offset += width;
     }
-    offset += width;
+    if (offset != size) return false;
+    const auto is_start = [&](const std::size_t target) {
+      return ((starts[target / 8] >> (target % 8)) & 1u) != 0;
+    };
+    for (offset = 0; offset < size;) {
+      std::size_t width = 0;
+      (void)instruction_width(code, size, offset, width);
+      const uint8_t opcode = code[offset];
+      if ((opcode >= 0x60 && opcode <= 0x71) ||
+          (opcode >= 0x98 && opcode <= 0xa8)) {
+        // jsr (0x71) carries a signed 16-bit displacement.
+        const int64_t displacement = opcode <= 0x70
+            ? static_cast<int8_t>(code[offset + 1])
+            : read_s16(code, offset + 1);
+        if (!check_target(size, offset, displacement, is_start)) return false;
+      } else if (opcode >= 0x73 && opcode <= 0x76) {
+        if (!validate_switch_targets(code, size, offset, opcode, width,
+                                     is_start))
+          return false;
+      }
+      offset += width;
+    }
+    return true;
+  } catch (...) {
+    return false;
   }
-  return offset == size;
 }
 
 } // namespace jcvm::cap_instruction_boundaries

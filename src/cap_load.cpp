@@ -59,6 +59,7 @@ extern "C" uint8_t fs_erase_package_state(uint8_t package_id) {
 #include "jc_handlers/jc_cp.hpp"
 #include "jc_handlers/jc_export.hpp"
 #include "jc_handlers/jc_import.hpp"
+#include "jc_handlers/jc_method.hpp"
 #include "jc_handlers/package.hpp"
 
 #include <cstring>
@@ -1334,6 +1335,12 @@ bool CapLoadSession::finishLoad() noexcept {
   if (!code_valid ||
       !aid_matches(load_package_aid_, load_package_aid_length_,
                    cap_package_aid, cap_package_aid_length)) {
+    return false;
+  }
+  // Untaken branch targets are otherwise never checked (the interpreter
+  // checks taken branches only). Run once at LOAD; stored code is CRC-checked.
+  if (!jcvm::validate_cap_control_flow(jcvm::JC_Cap(
+          static_cast<uint16_t>(code_length), load_data_ + offset))) {
     return false;
   }
   if (!recover_pending_lifecycle_state() ||

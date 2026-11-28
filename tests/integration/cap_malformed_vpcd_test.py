@@ -172,6 +172,19 @@ RECEIVER_CHECK_OPCODES = {
 UNRELATED_SHORT_FIELD = bytes((0x02, 0x00, 0xC6, 0x02))
 
 
+# G4: LOAD-time control-flow validation rejects these before any bytecode
+# runs (invalid targets, undecodable or impdep bodies).
+G4_LOAD_REJECTIONS = (
+    "impdep1", "impdep2", "truncated-sipush", "zero-process-body-length",
+    "branch-into-operand", "branch-outside-method",
+    "conditional-branch-into-operand",
+    "wide-conditional-branch-into-operand", "jsr-into-operand",
+    "ret-non-return-address", "invoke-static-cp-out-of-range",
+    "invoke-virtual-cp-out-of-range", "invoke-special-cp-out-of-range",
+    "itableswitch-into-operand", "slookupswitch-into-operand",
+    "ilookupswitch-into-operand", "switch-into-operand",
+)
+
 def build_malformed_load_code(mutation: str) -> Path:
     raw_cap = CAP_PATH.read_bytes()
     digest = hashlib.sha256(raw_cap).hexdigest()
@@ -793,6 +806,7 @@ def main() -> int:
         "external-superclass-import-token-out-of-range",
         "superclass-self-cycle", "superclass-mid-record",
         "vtable-offset-out-of-range",
+        *G4_LOAD_REJECTIONS,
     )
     if args.mutation in load_rejection_mutations:
         log.unlink(missing_ok=True)
@@ -877,6 +891,8 @@ def main() -> int:
         elif args.mutation in ("superclass-self-cycle", "superclass-mid-record",
                                "vtable-offset-out-of-range"):
             reason = args.mutation.replace("-", "_")
+        elif args.mutation in G4_LOAD_REJECTIONS:
+            reason = args.mutation.replace("-", "_") + "_control_flow"
         else:
             component_name = {
                 "missing-reference-location": "reference_location",

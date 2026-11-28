@@ -106,5 +106,13 @@ with ZipFile(source) as cap, open(target, "wb") as output:
             if patch:
                 data = data.replace(marker, bytes.fromhex("7003117A7A"))
         output.write(data)
+# GPPro loads a .cap file: write one with the same Method bytes.
+patched_cap = os.path.join(os.path.dirname(source), "fixture-gp.cap")
+with ZipFile(source) as cap, ZipFile(patched_cap, "w") as out:
+    for info in cap.infolist():
+        data = cap.read(info.filename)
+        if patch and info.filename == prefix + "Method.cap":
+            data = data.replace(bytes.fromhex("7002117A7A"), bytes.fromhex("7003117A7A"))
+        out.writestr(info, data)
 print(f"DEAD_BRANCH_CAP:PASS patched={int(patch)} descriptor={int('Descriptor' in components)} load_code={target}")
 PY

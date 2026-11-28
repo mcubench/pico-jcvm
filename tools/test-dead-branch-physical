@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+# Physical run of the G4 regression (see tools/test-dead-branch-vpcd) plus a
+# LOAD timing of the largest API-suite CAP. GPPro omits the Descriptor, which
+# is the slower body-resolution path.
+set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
+
+require_host_usb_access
+[[ $# -eq 1 ]] || die "usage: PICO2_HOST_USB_ACCESS=1 ./tools/test-dead-branch-physical 'exact reader name'"
+reader_name="$1"
+root="${repo_root}"
+gp_jar="${root}/.local-toolchain/globalplatformpro/tool/target/gp.jar"
+cap="${root}/build/dead-branch-fixture/output/fixture-gp.cap"
+package_aid=A00000015100000063
+applet_aid=A0000001510000006301
+big_cap="${root}/tests/fixtures/external/javacard-api/provided-20261107/caps/AlgTestApiJavacardxInt_305.cap"
+timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
+log="${root}/artifacts/logs/dead-branch-physical-${timestamp}.log"
+mkdir -p "${root}/artifacts/logs"
+gp=(timeout --signal=TERM --kill-after=5s 180s
+    "${root}/tools/env" java -jar "${gp_jar}" "--reader=${reader_name}")
+exec > >(tee "${log}") 2>&1
+printf 'DEAD_BRANCH_PHYSICAL:START reader=%s\n' "${reader_name}"
+pcsc_refresh_if_reader_missing "${reader_name}"
+
+big_aid="$(python3 - "${big_cap}" <<'PY'
+import sys
+from zipfile import ZipFile
+with ZipFile(sys.argv[1]) as cap:
+    header = cap.read(next(n for n in cap.namelist() if n.endswith("/Header.cap")))
+print(header[13:13 + header[12]].hex().upper())
+PY
+)"
+"${gp[@]}" --list > "${log}.list" 2>&1 || die "GPPro list failed"
+for aid in "${package_aid}" "${big_aid}"; do
+  grep -Fq "${aid}" "${log}.list" && die "package ${aid} already present; refusing to replace it"
+done
+cleanup() {
+  local status=$?
+  trap - EXIT
+  for aid in "${package_aid}" "${big_aid}"; do
+    "${gp[@]}" --delete "${aid}" --force >> "${log}.delete" 2>&1 || true
+  done
+  "${gp[@]}" --list > "${log}.list" 2>&1 || status=1
+  if grep -Eq "${package_aid}|${big_aid}" "${log}.list"; then
+    printf 'DEAD_BRANCH_PHYSICAL:CLEANUP_FAIL\n'; status=1
+  fi
+  exit "${status}"
+}
+trap cleanup EXIT
+
+"${root}/tools/build-dead-branch-fixture" > /dev/null
+"${gp[@]}" --install "${cap}" > "${log}.control" 2>&1 || die "control CAP install failed"
+"${gp[@]}" -d -a "00A404000A${applet_aid}" -a 80010000 > "${log}.apdu" 2>&1 ||
+  die "control APDU failed"
+grep -Eq '^A<< \(0000\+2\) \([^)]*\) 9000' <(sed -n '/80010000/,$p' "${log}.apdu") ||
+  die "control applet APDU did not return 9000"
+"${gp[@]}" --delete "${package_aid}" --force > /dev/null 2>&1
+printf 'TEST:PASS control CAP installed and ran\n'
+
+DEAD_BRANCH_PATCH=1 "${root}/tools/build-dead-branch-fixture" > /dev/null
+if "${gp[@]}" --load "${cap}" > "${log}.patched" 2>&1; then
+  die "patched CAP with an invalid untaken branch was loaded"
+fi
+printf 'TEST:PASS patched CAP rejected at LOAD\n'
+"${root}/tools/build-dead-branch-fixture" > /dev/null
+
+start=$(date +%s%N)
+"${gp[@]}" --load "${big_cap}" > "${log}.big" 2>&1 || die "large CAP LOAD failed"
+elapsed_ms=$(( ($(date +%s%N) - start) / 1000000 ))
+printf 'TEST:PASS large CAP LOAD aid=%s elapsed_ms=%d\n' "${big_aid}" "${elapsed_ms}"
+printf 'DEAD_BRANCH_PHYSICAL:PASS\n'
