@@ -35039,3 +35039,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: CPLC `FE5D1BC94FF59B41`. The ZIP uses a single GPPro JAR and includes JCMathLib in the default Java 8 campaign. Physical Windows execution was unavailable here.
 - Decision: Use this ZIP to rerun the JCMathLib shift check and keep older evidence under its original image identity.
 - Artifacts/logs: `build/external-test/pico2-jcvm-maxcrypto-fe5d1bc9_20261128.zip` SHA-256 `62cee25ece1c474b77acfc00cc86a4eb30b449c8f3b9b5d3a388fad9ac3fa2ff`. Empty-card UF2 SHA-256 `7ead8cd1265625ee33e321d96406780a61143f3995915465b39e39c3a6dabc91`. Logs `build/windows-package-validation/{arm-java8-jcmathlib,package-java8-jcmathlib}.log`.
+
+## 2026-11-28 Recheck compile-time diagnostics 2 min
+
+- Step-Id: `20261128-1805-diagnostics-recheck`
+- Task: Verify implementation of the diagnostics migration (INV-24, INV-27).
+- When: '2026-11-28 18:04' - '2026-11-28 18:06' CET
+- Model: `gpt-6`
+- Change: Recorded two confirmed findings and the current artifact evidence in the diagnostics recheck. No source change.
+- Validation: ARM max_crypto with ambient CXXFLAGS enabled the fault-injection symbol while provenance recorded normal and the trace check passed. Rebuilt the warning-free default ARM image, verified its empty-card UF2 and located the unguarded GC tag dump in the exact flash payload. GP GET DATA (29), INSTALL status and persistent inventory passed.
+- Result: INV-24 remains open. The existing test can also misclassify a hook-enabled artifact for INV-27. Default ARM artifacts are restored.
+- Decision: Keep physical validation open. No USB, flash, or hardware tests were performed.
+- Artifacts/logs: `docs/diagnostics-recheck-20261128.md`, `build/diagnostics-recheck/`

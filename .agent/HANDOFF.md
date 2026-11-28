@@ -5,15 +5,11 @@ Updated 2026-11-28. See [TODO.md](../TODO.md) for active work and
 
 ## Development diagnostics audit
 
-- [Audit checklist](../docs/debugging_code_20261128.md) covers nine categories.
-  Existing normal ARM max_crypto artifact from `69c62719` fails the INV-24
-  trace check. VM and SELECT strings are present in its UF2 flash payload.
-  Source, artifacts and package paths were inspected offline. No board state
-  was checked or changed.
-  The [migration plan](../docs/diagnostics-migration-plan.md) and standing
-  AGENTS.md review checks are documented. The three-switch migration is
-  implemented. Physical cycle, APDU verification and profiling measurements
-  remain open under DIAGNOSTICS-ARM-20261128 in EXT_REQUESTS.md.
+- [Diagnostics recheck](../docs/diagnostics-recheck-20261128.md) confirmed
+  two INV-24 gaps. Ambient CXXFLAGS can enable fault injection in a build
+  labeled normal, and the default ARM UF2 contains a raw storage-tag dump.
+  The default ARM artifacts were rebuilt after the reproduction.
+  Physical checks remain open under DIAGNOSTICS-ARM-20261128.
 
 ## Current EE11 work
 
