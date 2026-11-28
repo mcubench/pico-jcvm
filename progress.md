@@ -35343,3 +35343,21 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: §7.1 deviation confirmed. It exposes no data, because field access re-checks the receiver's class chain.
 - Decision: The fix is deferred. It needs a method-to-class mapping that Descriptor-free CAPs do not carry; options are to require Descriptor or to infer class ownership from method ranges. Next: G10 and the Step 4 persistence candidates C6/C7.
 - Artifacts/logs: `artifacts/logs/invokespecial-*.log` (ignored by git).
+
+## 2026-11-29 C3 follow-up: keep 6982 for a bad C-MAC on the CCID path; physical SCP03 test 40 min
+
+- Step-Id: `20261129-0650-c3-ccid-status-fix`
+- Task: `SEC-VAL` Step 4 candidate C3 (review finding F1 on `c4e6c731`).
+- When: '2026-11-29 06:10 CET' - '2026-11-29 06:50 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change:
+  - `src/ccid_device.cpp` now authorizes with the session state captured before `verifyCommand`. Previously, after `verifyCommand` reset the session on a bad C-MAC, the router fell through to the default `6D00` instead of `6982`.
+  - Added `tests/hardware/scp03_failure_physical.py` (PC/SC through `ctypes`/libpcsclite, because pyscard is absent) and `tools/test-scp03-failure-physical`.
+  - Factored the scenario of `tests/integration/scp03_failure_vpcd_test.py` into `run()`, so the VPCD and physical runs share it.
+- Validation:
+  - Before the fix, on F42D with UF2 `9177475f…`: `tools/test-scp03-failure-physical` returned 4/5, with the bad C-MAC answered by `6D00`. This reproduces the reviewer's finding; VPCD had passed because the PC dispatcher answers `6982` itself.
+  - After the fix: `tools/test-scp03-failure-vpcd` 5/5. `./tools/build arm --profile max_crypto` passed with no C/C++ warnings; UF2 SHA-256 `3b77f428677f52ec5457cc4f568297afc269eabaef70c5afbfc6deb66d523ccc`.
+  - `cycle choupi` on F42DD9D07D6D2B07: CYCLE:PASS. `tools/test-scp03-failure-physical` 5/5. `tools/test-dead-branch-physical` and `tools/test-key-confusion-physical` PASS.
+- Result: On hardware, a bad C-MAC answers `6982` and ends the session, and a failed EXTERNAL AUTHENTICATE discards the challenge.
+- Decision: C3 is fixed apart from the persistent attempt limit (GP-03, a user policy decision). Other review notes, all pre-existing: PUT KEY is accepted at C-MAC-only level (GP-02 wants C-DECRYPTION for key loading); INITIALIZE UPDATE answers a wrong key version with `6A86`, where GP uses `6A88`.
+- Artifacts/logs: `artifacts/logs/c3f-*.log` (ignored by git).

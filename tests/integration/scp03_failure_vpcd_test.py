@@ -38,47 +38,52 @@ def protected(scp: vpcd.Scp03, corrupt: bool) -> bytes:
                          "GET STATUS (bad MAC)" if corrupt else "GET STATUS")
 
 
-def main() -> int:
+def run(connection, scp: vpcd.Scp03) -> int:
     results = []
-    with empty_card_session("scp03-failure-vpcd") as (connection, scp):
-        bad = protected(scp, corrupt=True)
-        results.append(("A bad C-MAC refused", bad[-2:] == b"\x69\x82", bad))
-        follow = protected(scp, corrupt=False)
-        results.append(("A session closed after bad C-MAC",
-                        follow[-2:] != b"\x90\x00", follow))
+    bad = protected(scp, corrupt=True)
+    results.append(("A bad C-MAC refused", bad[-2:] == b"\x69\x82", bad))
+    follow = protected(scp, corrupt=False)
+    results.append(("A session closed after bad C-MAC",
+                    follow[-2:] != b"\x90\x00", follow))
 
-        host_challenge = bytes.fromhex("0011223344556677")
-        init = vpcd.exchange(connection, bytes.fromhex("8050000008")
-                             + host_challenge + b"\x00", "INITIALIZE UPDATE")
-        if init[-2:] != b"\x90\x00":
-            raise RuntimeError(f"INITIALIZE UPDATE failed: {init.hex().upper()}")
-        context = host_challenge + init[13:21]
-        session_mac = vpcd.scp03_kdf(vpcd.STATIC_KEY, 0x06, context, 128)
-        cryptogram = vpcd.scp03_kdf(session_mac, 0x01, context, 64)[:8]
-        header = bytes.fromhex("8482010010")
+    host_challenge = bytes.fromhex("0011223344556677")
+    init = vpcd.exchange(connection, bytes.fromhex("8050000008")
+                         + host_challenge + b"\x00", "INITIALIZE UPDATE")
+    if init[-2:] != b"\x90\x00":
+        raise RuntimeError(f"INITIALIZE UPDATE failed: {init.hex().upper()}")
+    context = host_challenge + init[13:21]
+    session_mac = vpcd.scp03_kdf(vpcd.STATIC_KEY, 0x06, context, 128)
+    cryptogram = vpcd.scp03_kdf(session_mac, 0x01, context, 64)[:8]
+    header = bytes.fromhex("8482010010")
 
-        def auth(data: bytes) -> bytes:
-            mac = vpcd.aes_cmac(session_mac, bytes(16) + header[:4]
-                                + bytes((len(data) + 8,)) + data)[:8]
-            return vpcd.exchange(connection, header + data + mac + b"\x00",
-                                 "EXTERNAL AUTHENTICATE")
+    def auth(data: bytes) -> bytes:
+        mac = vpcd.aes_cmac(session_mac, bytes(16) + header[:4]
+                            + bytes((len(data) + 8,)) + data)[:8]
+        return vpcd.exchange(connection, header + data + mac + b"\x00",
+                             "EXTERNAL AUTHENTICATE")
 
-        wrong = auth(bytes(b ^ 0x01 for b in cryptogram))
-        results.append(("B wrong cryptogram refused", wrong[-2:] == b"\x69\x82", wrong))
-        retry = auth(cryptogram)
-        results.append(("B challenge discarded after failure",
-                        retry[-2:] != b"\x90\x00", retry))
+    wrong = auth(bytes(b ^ 0x01 for b in cryptogram))
+    results.append(("B wrong cryptogram refused", wrong[-2:] == b"\x69\x82", wrong))
+    retry = auth(cryptogram)
+    results.append(("B challenge discarded after failure",
+                    retry[-2:] != b"\x90\x00", retry))
 
-        fresh = vpcd.Scp03(connection)
-        fresh.authenticate()
-        ok = fresh.command(*GET_STATUS, "GET STATUS after fresh session")
-        results.append(("fresh session works", ok[-2:] in (b"\x90\x00", b"\x63\x10"), ok))
+    fresh = vpcd.Scp03(connection)
+    fresh.authenticate()
+    ok = fresh.command(*GET_STATUS, "GET STATUS after fresh session")
+    results.append(("fresh session works", ok[-2:] in (b"\x90\x00", b"\x63\x10"), ok))
     failures = 0
     for name, passed, response in results:
         print(f"TEST:{'PASS' if passed else 'FAIL'} {name} sw={response[-2:].hex().upper()}")
         failures += not passed
     print(f"TEST:SUMMARY pass={len(results) - failures} fail={failures}")
     return 1 if failures else 0
+
+
+
+def main() -> int:
+    with empty_card_session("scp03-failure-vpcd") as (connection, scp):
+        return run(connection, scp)
 
 
 if __name__ == "__main__":

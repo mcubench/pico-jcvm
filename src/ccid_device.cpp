@@ -860,12 +860,15 @@ void process_message(uint8_t rhport) {
 
     size_t command_data_length = 0;
     const uint8_t *command_data = nullptr; // plaintext after C-DECRYPTION
-    const bool authenticated = secure_channel.active() &&
+    // verifyCommand resets the session on a C-MAC failure, so authorize with
+    // the state the command arrived in (bad C-MAC still answers 6982).
+    const bool channel_was_active = secure_channel.active();
+    const bool authenticated = channel_was_active &&
                               secure_channel.verifyCommand(
                                   apdu, apdu_length, command_data,
                                   command_data_length);
     route = pico2_jcvm::authorize_ccid_apdu_route(
-        route, secure_channel.active(), authenticated);
+        route, channel_was_active, authenticated);
     if (route == pico2_jcvm::CcidApduRoute::AuthenticationFailed) {
       response[0] = 0x69;
       response[1] = 0x82;
