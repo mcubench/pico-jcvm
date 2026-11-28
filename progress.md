@@ -35161,3 +35161,27 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Cross-package static fields at non-zero offsets are unusable. The failure is closed: there is no wrong-slot access. ROM static fields are unreachable from uploaded CAPs.
 - Decision: Fix the external offset byte order in `choupi/src/jc_bytecodes/bc_static.cpp:72`, then get an independent review.
 - Artifacts/logs: `artifacts/logs/rom-static-*.log` (ignored by git).
+
+## 2026-11-28 Fix G3: by-value copy of an export record caused a stack over-read 55 min
+
+- Step-Id: `20261128-2310-g3-static-export-fix`
+- Task: `SEC-VAL` gap G3 (SEC_INV_005, SEC_INV_009).
+- When: '2026-11-28 22:15 CET' - '2026-11-28 23:10 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change:
+  - `choupi/src/jc_bytecodes/bc_static.cpp` `resolve_static_field`: `const auto exported_class = ...classexport()` copied a packed struct whose `static_field_offsets` is a flexible array member, so it read stack memory past the 4-byte copy. It now binds by reference and applies `NTOHS` to the big-endian export offset, matching the internal path and `jc_export.cpp`.
+  - Added `tools/test-static-offset-physical`.
+  - Added G24 to the check inventory: dormant fixed-stride accessors found by the reviewer.
+  - Recorded F42D's firmware in `.agent/HANDOFF.md`.
+  - My first edit converted the file's CRLF line endings to LF. I reverted it and reapplied the change preserving CRLF; the final diff is 5 lines.
+- Validation:
+  - Temporary diagnostic prints, reverted and not committed, showed raw offsets `CB00`/`55C0` against export bytes `0000 0002 0004`. `NTOHS` alone did not fix the test; adding the reference binding did.
+  - `tools/test-static-offset-vpcd` 3/3 PASS (it failed before the fix, `20261128-2210-g2-g3-static-tests`). `tools/test-asymm-crypto-vpcd` 113/113, `tools/test-symm-crypto-vpcd` 208/208, `tools/test-key-confusion-vpcd` PASS, `tools/test-cap-export-offset-vpcd` PASS.
+  - Review item #17 (`tools/test-load-only-static-vpcd`) moved from `6F00` at HEAD to `EE` (the static now resolves; array_init on LOAD remains open). `tools/test-cap-static-field` (#28) fails unchanged; it is a known XFAIL that does not touch this code.
+  - `tools/test-vpcd-multipackage` and `tools/test-hmac-vpcd` were not run; they need PC/SC.
+  - `./tools/build arm --profile max_crypto` passed: mode=normal, no C/C++ warnings. UF2 SHA-256 `7a70a5941039beba8c7fc55bad9c8cdb2abd5fa769cce36e820e6a872d53b082`. No live campaigns.
+  - `PICO2_HOST_USB_ACCESS=1 ./tools/cycle choupi --profile max_crypto --serial F42DD9D07D6D2B07`: CYCLE:PASS, no FAULT. On F42D, `tools/test-static-offset-physical` PASS 3/3 and `tools/test-key-confusion-physical` PASS 28 APDUs, with fixture cleanup confirmed by the scripts.
+  - An independent reviewer approved with follow-ups. NTOHS is required; the only other by-value copy (`jc_export.cpp:72`) reads only the header. The old bug could not cross packages, but within the exporting package a stack value could have selected a wrong in-range slot.
+- Result: Cross-package static fields work. The stack over-read is gone.
+- Decision: G24 is optional hardening. Continue with G9 (the C++ catch-all mapping).
+- Artifacts/logs: `artifacts/logs/g3-*.log`, `artifacts/logs/g3b-*.log`, `artifacts/logs/static-offset-physical-*.log` (ignored by git).

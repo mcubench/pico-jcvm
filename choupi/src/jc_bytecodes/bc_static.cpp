@@ -67,9 +67,12 @@ StaticFieldLocation resolve_static_field(
       class_token >= export_component->class_count) {
     throw Exceptions::SecurityException;
   }
-  const auto exported_class = export_component->classexport(class_token);
+  // Bind by reference: a copy would drop the flexible static_field_offsets
+  // array that follows the struct header.
+  const auto &exported_class = export_component->classexport(class_token);
   const auto field_offsets = exported_class.static_field_offsets();
-  return {package_id, field_offsets[external_ref.token]};
+  // Export offsets are big-endian, like internal_ref.offset above.
+  return {package_id, NTOHS(field_offsets[external_ref.token])};
 }
 
 } // namespace

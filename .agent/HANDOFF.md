@@ -33,6 +33,9 @@ Updated 2026-11-28. See [TODO.md](../TODO.md) for active work and
   (chunked via `ECTester033b`): 309/413, no FAULT, no ECDH/ECDSA UXSUCCESS
   (`artifacts/results/ectester-full-05fb3d0b-9795/`). Open: compressed P-224.
   Check live processes and USB identities before hardware or PC/SC work.
+- F42D `F42DD9D07D6D2B07` (reader suffix `02 00`) runs the `security-analysis`
+  branch firmware (normal max_crypto, UF2 `7a70a594…b082`) with storage preserved;
+  JCAlgTest is still installed. Reflash from `main` before using it there.
 - 07E7 `07E74C5D7A038DEC` holds package `3be60283` (empty-card image plus
   pqcperf and JCMathLib runs). It is not ISD-only. Wipe it before acceptance use.
 - EE11 is the working token for the P0 physical checks. 07E7 previously
