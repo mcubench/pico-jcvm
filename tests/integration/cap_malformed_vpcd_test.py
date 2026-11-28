@@ -183,6 +183,11 @@ G4_LOAD_REJECTIONS = (
     "invoke-virtual-cp-out-of-range", "invoke-special-cp-out-of-range",
     "itableswitch-into-operand", "slookupswitch-into-operand",
     "ilookupswitch-into-operand", "switch-into-operand",
+    # Exception-handler ranges and targets are checked at LOAD too.
+    "exception-handler-target-into-operand",
+    "exception-handler-range-into-operand",
+    "exception-handler-range-out-of-bounds",
+    "exception-handler-range-start-out-of-bounds",
 )
 
 def build_malformed_load_code(mutation: str) -> Path:

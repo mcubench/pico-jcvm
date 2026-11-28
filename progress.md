@@ -35406,3 +35406,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Both a committed-generation rollback (C6) and loss of `GPKEYS` (C7) need post-commit flash corruption, which is out of the current scope (user decision 2026-11-28). No code change.
 - Decision: Residual risk. An anti-rollback counter and a fail-closed key-personalisation marker are recorded as options for the user.
 - Artifacts/logs: none.
+
+## 2026-11-29 G4 remainder: exception-handler LOAD-rejection expectations (fail before fix) 15 min
+
+- Step-Id: `20261129-0900-g4-handler-test`
+- Task: `SEC-VAL` gap G4 remainder (SEC_INV_007).
+- When: '2026-11-29 08:45 CET' - '2026-11-29 09:00 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change: In `tests/integration/cap_malformed_vpcd_test.py`, moved `exception-handler-target-into-operand`, `exception-handler-range-into-operand`, `exception-handler-range-out-of-bounds` and `exception-handler-range-start-out-of-bounds` into `G4_LOAD_REJECTIONS`.
+- Validation: All four now fail (rc=1): their CAPs still LOAD, and handler targets and ranges are only checked when an exception is dispatched. The fifth handler mutation, `exception-catch-cp-out-of-range`, stays a runtime case, because its constant-pool type index is resolved lazily.
+- Result: Confirms handler targets are not validated at LOAD.
+- Decision: Extend `validate_cap_control_flow` to check each handler range and target against the validated method bodies.
+- Artifacts/logs: `artifacts/logs/g4h-*.log` (ignored by git).
