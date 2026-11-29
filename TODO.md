@@ -141,17 +141,18 @@ several items. (4) Performance work waits for measurements.
     (`20261129-2250-gp03-review-outcome`). Open: the user decision
     GP03-LIMIT-WEAR-20261129, and re-assessing the OwnerPIN part of SEC_INV_022.
     **SEC-INV-G25.** Done for LOAD (`20261130-0130-rmi-inherited-remote-fix`).
-    **RMI-PHYSICAL-6A88 (found 2026-11-30).** `tools/test-rmi-arrays-physical`
-    fails on F42D with a normal max_crypto image: LOAD succeeds, then INSTALL
-    returns `6A88` (install stage 10, "imported package not resident"). It
-    fails with and without the RMI fix. The VPCD path installs the same CAP.
-    The last physical pass was on profile `current` (progress line ~20588).
-    The same GPPro LOAD+INSTALL of `fixture.cap` succeeds on the max_crypto
-    emulator (2026-11-30), so the cause is card state or an ARM/PC ROM
-    difference. Next: a telemetry ARM build to log which import fails, or a
-    comparison on a freshly wiped token. Imports are java.lang,
-    java.rmi, javacard.framework.service, javacard.framework 1.6,
-    javacardx.security 1.0 and javacard.security 1.6.
+    **RMI-PHYSICAL-6A88 (found 2026-11-30).** INSTALL of the RMI array fixture
+    returns `6A88` (stage 10, imported package not resident) on F42D only. On
+    EE11, with the same image after its cleanup to ISD-only, the install
+    succeeds. The ARM and PC ROMs contain the same imported package AIDs. So
+    the cause is F42D's stored state. Next: wipe F42D with the empty-card UF2
+    and retry, keeping a record of what it held.
+    **RMI-PHYSICAL-PRESSURE (found 2026-11-30, pre-existing).** On EE11
+    `tools/test-rmi-arrays-physical` gets `6F00` on the fourth
+    `allocationPressure` call (256 × 64-byte persistent arrays per call). The
+    session-start sources (`5190018b`) give the same result. VPCD passes with
+    `PICO2_HEAP_GC=1`. Check whether persistent garbage is reclaimed between
+    APDUs on hardware, and the store capacity.
     **SEC-INV-G28.** Done: bytecode, makeTransient, buildKey and the native
     getInstance/PQC factories are tracked (`20261130-0410-g28-factories-fix`).
     **ASYMM-PCSC-RSA4096.** Done (`20261130-0450-asymm-pcsc-profile`): set

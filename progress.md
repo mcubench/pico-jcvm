@@ -36614,3 +36614,20 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The physical test matches the max_crypto limit from `44a56d0a`.
 - Decision: Pass the flashed profile when running this tool against max_crypto images.
 - Artifacts/logs: `artifacts/logs/asymm-pcsc-profile.log` (ignored by git).
+
+## 2026-11-30 Narrow RMI-PHYSICAL-6A88 to F42D state; find RMI allocation-pressure failure 30 min
+
+- Step-Id: `20261130-0525-rmi-physical-ee11`
+- Task: `RMI-PHYSICAL-6A88`.
+- When: '2026-11-30 04:55 CET' - '2026-11-30 05:25 CET' (approximate)
+- Model: `claude-opus-5-5`
+- Change: TODO only. EE11 (`EE116F37C7E4A04E`, reader suffix `00 00`, ISD-only) was used deliberately as a second token for this comparison.
+- Validation:
+  - The ARM `choupi_romfs.bin` and PC `flash` images contain the same counts of each imported package AID. java.rmi, javacard.framework.service and javacardx.security are all present.
+  - EE11 with the current normal max_crypto image: `tools/test-rmi-arrays-physical` installs the fixture (no `6A88`), and SELECT and the first three `allocationPressure` calls pass. The fourth returns `6F00`. Cleanup left EE11 ISD-only; the script's verify step reports failure only because EE11 never had JCAlgTest.
+  - Comparison: the session-start versions of all 12 source files changed this session were put back temporarily, built, flashed to EE11 and run. The result is the same `6F00` on the fourth call. The files were restored (`git checkout`) and EE11 was reflashed with the current image (UF2 `77dcb05a…bff9`, CYCLE:PASS).
+- Result:
+  - `6A88` happens on F42D only, so its stored state is the cause.
+  - The allocation-pressure `6F00` predates this session. It is recorded as TODO `RMI-PHYSICAL-PRESSURE`.
+- Decision: Wiping F42D (empty-card UF2) is the next step for 6A88. Neither failure is caused by this session's changes.
+- Artifacts/logs: `artifacts/logs/rmi6a88-*.log`, `artifacts/logs/rmi-pressure-base*.log` (ignored by git).
