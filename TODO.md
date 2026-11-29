@@ -146,8 +146,12 @@ several items. (4) Performance work waits for measurements.
     returns `6A88` (install stage 10, "imported package not resident"). It
     fails with and without the RMI fix. The VPCD path installs the same CAP.
     The last physical pass was on profile `current` (progress line ~20588).
-    Diagnose the import residency check for `java.rmi` and
-    `javacard.framework.service` on the card path.
+    The same GPPro LOAD+INSTALL of `fixture.cap` succeeds on the max_crypto
+    emulator (2026-11-30), so the cause is card state or an ARM/PC ROM
+    difference. Next: a telemetry ARM build to log which import fails, or a
+    comparison on a freshly wiped token. Imports are java.lang,
+    java.rmi, javacard.framework.service, javacard.framework 1.6,
+    javacardx.security 1.0 and javacard.security 1.6.
     **SEC-INV-G28 (SPEC INV-14 / JCRE 7.6.3).** Transaction abort leaves
     references to aborted-transaction objects non-null outside the aborting
     stack (`choupi/src/context.cpp:522-537` shortcut; inventory G28, G29).

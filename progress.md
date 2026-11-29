@@ -36493,3 +36493,18 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Legal CAPs with RMI subclasses now load. G25's walk is unreachable with converter output.
 - Decision: An independent review of this fix is next. Then diagnose `RMI-PHYSICAL-6A88`.
 - Artifacts/logs: `artifacts/logs/rmi-subclass-*.log`, `artifacts/logs/rmi-negctl-*.log` (ignored by git).
+
+## 2026-11-30 RMI fix review outcome; narrow RMI-PHYSICAL-6A88 to the card path 15 min
+
+- Step-Id: `20261130-0200-rmi-review-6a88`
+- Task: `SEC-INV-G25`, `RMI-PHYSICAL-6A88`.
+- When: '2026-11-30 01:45 CET' - '2026-11-30 02:00 CET' (approximate)
+- Model: `claude-opus-5-5` (the reviewer was a separate read-only agent)
+- Change: documentation only.
+  - Independent review of `eefc1cae`: pass. The upper bound still holds; INVOKE dispatches from the receiver's concrete class through the range-checked superclass walk (`jc_class.cpp:534-569`), so only public methods on the receiver's own chain are reachable. That is the same set as the applet's own `invokevirtual`.
+  - Residual recorded under SPEC INV-18: nothing checks that a remote token names a Remote-interface method; a mismatched signature fails closed on typed stack pops.
+  - `RMI-PHYSICAL-6A88`: a scratch copy of `tools/test-gppro-empty-install-vpcd` pointed at the RMI `fixture.cap` installs it on the max_crypto emulator through GPPro; the applet is listed SELECTABLE. The script's leftover JCAlgTest assertion was its only failure. So the card failure is card state or an ARM/PC ROM difference, not the CAP or the install logic. TODO updated with next steps.
+- Validation: none beyond the scratch emulator run (`artifacts/results/rmi-gppro-vpcd-20261129T215439Z/`, ignored by git).
+- Result: G25 follow-up closed. The 6A88 cause is narrowed to the card side.
+- Decision: The 6A88 diagnosis needs a telemetry ARM build or a wiped token; left in TODO.
+- Artifacts/logs: as above.
