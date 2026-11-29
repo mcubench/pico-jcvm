@@ -1854,6 +1854,14 @@ def main() -> int:
                     raise RuntimeError(f"{label} returned {response.hex().upper()}, "
                                        f"expected {expected or '...9000'}")
             print("TEST:PASS SensitiveResult Unassigned on select() and deselect() entry")
+            # G28 / JCRE 7.6.3: abortTransaction nulls references to objects it
+            # created; 6AA1 means the transient array survived, 6AA2 the instance.
+            response = vpcd.exchange(connection, bytes.fromhex("804D000000"),
+                                     "abort nulls transaction-created references")
+            if response != bytes.fromhex("6AA09000"):
+                raise RuntimeError("abort left references to transaction-created "
+                                   f"objects: {response.hex().upper()}, expected 6AA09000")
+            print("TEST:PASS abortTransaction nulls transient-array and instance references")
             if os.environ.get("SIO_CROSS_AID_TEST_PACKAGE_DELETE") == "1":
                 response = vpcd.exchange(
                     connection, bytes.fromhex("8015000000"),

@@ -36417,3 +36417,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The "Not inspected" list is closed. G25 is confirmed. G26–G29 are candidates that each need a reproducing test before a fix.
 - Decision: Next is a VPCD reproducer for G28 (SEC-INV-G28), then a G25 fixture test. No statuses changed.
 - Artifacts/logs: none.
+
+## 2026-11-29 G28 regression test: abort leaves transient-array references (fails before fix) 15 min
+
+- Step-Id: `20261129-2355-g28-test`
+- Task: `SEC-INV-G28` (inventory G28; SPEC INV-14 transactions, JCRE 7.6.3).
+- When: '2026-11-29 23:40 CET' - '2026-11-29 23:55 CET' (approximate)
+- Model: `claude-opus-5-5`
+- Change: In the SIO cross-AID client fixture, INS `4D` begins a transaction, creates a `makeTransientByteArray` and a `new Object()`, aborts, and reports which locals are still non-null. `tests/integration/sio_cross_aid_vpcd_test.py` expects `6AA0`.
+- Validation: `tools/test-sio-cross-aid-vpcd` fails as intended with `6AA19000`. The transient-array reference survives the abort; the bytecode-`new` instance (the control) is nulled.
+- Result: Confirms the untracked-allocation part of G28. The generated dispatcher's `Heap::addTransientArrayResult` never calls `noteTransactionAllocation`.
+- Decision: Fix by noting the allocation in `Heap::addTransientArrayResult` for the active context. The cross-context parts of G28 (SIO frames, tables) stay open.
+- Artifacts/logs: `artifacts/logs/g28-test-vpcd.log` (ignored by git).

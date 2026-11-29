@@ -352,6 +352,20 @@ public final class ClientApplet extends Applet {
       apdu.setOutgoingAndSend((short) 0, (short) 2);
       return;
     }
+    if (buffer[1] == 0x4D) {
+      // G28 / JCRE 7.6.3: references to objects created inside an aborted
+      // transaction become null, transient arrays included.
+      JCSystem.beginTransaction();
+      byte[] created = JCSystem.makeTransientByteArray((short) 1,
+                                                       JCSystem.CLEAR_ON_DESELECT);
+      Object plain = new Object();
+      JCSystem.abortTransaction();
+      buffer[0] = (byte) 0x6A;
+      buffer[1] = (byte) (0xA0 | (created == null ? 0 : 1) |
+                          (plain == null ? 0 : 2));
+      apdu.setOutgoingAndSend((short) 0, (short) 2);
+      return;
+    }
     if (buffer[1] == 0x48) {
       entryResetFlags = 0;
       assignNullResult();
