@@ -179,6 +179,7 @@ try {
   $rows = @()
   Write-Host "Windows: $([Environment]::OSVersion.VersionString)"
   Write-Host "Image: $BuildLabel SHA-256 $ImageSha256"
+  Write-Host "Reconnect helper SHA-256: $((Get-FileHash -LiteralPath $PSCommandPath -Algorithm SHA256).Hash)"
   Write-Host "Reader match: starts with '$ReaderPrefix'"
   Write-Host "Driver already installed: $DriverPreinstalled"
   Write-Host 'Close every serial terminal/monitor and any COM auto-connect tool.'

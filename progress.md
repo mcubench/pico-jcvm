@@ -35298,3 +35298,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: 4CDA normal ARM `6ca9856b` with the pinned jc305 pair completed the symmetric workload in 865 s. GPPro DELETE took 4.193 s end to end, including a 1.154 s DELETE APDU returning `9000`. The registry was ISD-only, boot remained 1, the known DF7E setup baseline remained 14 and serial had no fault. The first reconnect attempt stopped on unplug with `0x8010001E` and produced no timing rows.
 - Decision: Keep the focused DELETE result. Only reconnect needs a retry with the fixed helper. The separate full mixed-workload criterion still has no completed return.
 - Artifacts/logs: `build/external-test/pico2-jcvm-maxcrypto-6ca9856b_20261129/results/campaign_20261129_093859.zip`.
+
+## 2026-11-29 Package and exercise three Windows reconnect cycles 3
+
+- Step-Id: `20261129-1010-windows-reconnect-package`
+- Task: WIN-DELETE-RECONNECT-ARM-20261129
+- When: '2026-11-29 10:10 CET' - '2026-11-29 10:13 CET'
+- Model: GPT-6
+- Change: Prepared a fresh external folder and ZIP with the corrected reconnect helper, reconnect-only CMD launcher, and the prior firmware bytes. The helper prints its SHA-256 for transcript attribution.
+- Validation: ZIP and contents checksums passed. The packaged PowerShell helper ran three complete mocked unplug/replug cycles. The WinSCard mock injected PC/SC shutdown at context establishment on cycle 1, list sizing on cycle 2, and list data on cycle 3, then service unavailability during recovery. Each cycle produced its own successful SELECT and CSV row.
+- Result: The tester's previous run showed one successful SELECT in 320.6 ms; the second unplug failed in the one-argument Readers implementation. The new package requires no helper replacement or reflash and launches reconnect only. Physical Windows results are still pending.
+- Decision: Preserve the focused DELETE acceptance and use the new standalone folder for all three reconnect timings.
+- Artifacts/logs: `build/external-test/pico2-jcvm-arm-reconnect-6ca9856b_20261129.zip`, `build/windows-reconnect-mock/`.

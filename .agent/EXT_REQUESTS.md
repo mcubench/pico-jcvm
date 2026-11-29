@@ -13,11 +13,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\run-all.ps1 -Modes delete,
 
 The returned `6ca9856b` campaign verified focused DELETE in 4.193 s
 with ISD-only cleanup and unchanged DF7E. Only reconnect remains open.
-To retry reconnect,
-copy [the updated helper](../build/external-test/measure-windows-reconnect-fixed_20261129.ps1)
-over `tools\measure-windows-reconnect.ps1` in that extracted package.
-Run the command above with `-Modes reconnect`, keeping the same firmware.
-Press Enter while the device is unplugged. Plug it back in when prompted.
+For the retry, extract the [complete reconnect package](../build/external-test/pico2-jcvm-arm-reconnect-6ca9856b_20261129.zip)
+into a new folder and run `run-reconnect.cmd`. Keep the same firmware.
+Press Enter while the device is unplugged on every cycle, then plug it
+back in when prompted. The transcript records the helper SHA-256.
 
 The DELETE mode flashes the empty-card image, clearing installed applets.
 It runs the pinned jc305 symmetric workload, then validates GPPro DELETE
