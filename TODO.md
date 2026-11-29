@@ -152,11 +152,9 @@ several items. (4) Performance work waits for measurements.
     comparison on a freshly wiped token. Imports are java.lang,
     java.rmi, javacard.framework.service, javacard.framework 1.6,
     javacardx.security 1.0 and javacard.security 1.6.
-    **SEC-INV-G28 (SPEC INV-14 / JCRE 7.6.3).** Transaction abort leaves
-    references to aborted-transaction objects non-null outside the aborting
-    stack (`choupi/src/context.cpp:522-537` shortcut; inventory G28, G29).
-    Reproduce with a VPCD test (SIO call or SensitiveResult holding the
-    object, then abort) before any fix.
+    **SEC-INV-G28.** makeTransient and buildKey allocations are tracked, and the
+    cross-context checks pass. Residual: other native factories and the
+    SensitiveResult slot after an abort (inventory G28).
 
 ### P3 — measure first, optimise only if justified
 

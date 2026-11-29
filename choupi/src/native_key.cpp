@@ -636,6 +636,8 @@ jref_t javacard_security_KeyBuilder_buildKey(jbyte_t type, jshort_t length,
                                        static_cast<uint16_t>(length),
                                        encrypted != FALSE);
   context.setSensitiveResultObject(result);
+  // JCRE 7.6.3: an aborted transaction nulls keys built inside it (G28).
+  context.noteTransactionAllocation(result);
   return result;
 }
 jref_t javacard_security_KeyBuilder_buildKey(jbyte_t algorithm, jbyte_t memory,
@@ -647,6 +649,8 @@ jref_t javacard_security_KeyBuilder_buildKey(jbyte_t algorithm, jbyte_t memory,
   const jref_t result =
       buildNativeKey(type, static_cast<uint16_t>(length), encrypted != FALSE);
   context.setSensitiveResultObject(result);
+  // JCRE 7.6.3: an aborted transaction nulls keys built inside it (G28).
+  context.noteTransactionAllocation(result);
   return result;
 }
 

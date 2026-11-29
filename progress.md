@@ -36526,3 +36526,18 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The cross-context part of G28 holds; the return channel is blocked and server-transient entries are nulled. Native `buildKey` is untracked, as the `shortcut:` comment says.
 - Decision: Note the `buildKey` allocation for the transaction in `native_key.cpp`.
 - Artifacts/logs: `artifacts/logs/g28x-test-vpcd.log`, `artifacts/logs/g28k-test-vpcd.log` (ignored by git).
+
+## 2026-11-30 G28: null keys built inside an aborted transaction 20 min
+
+- Step-Id: `20261130-0250-g28-buildkey-fix`
+- Task: `SEC-INV-G28` (JCRE 7.6.3).
+- When: '2026-11-30 02:35 CET' - '2026-11-30 02:55 CET' (approximate)
+- Model: `claude-opus-5-5`
+- Change: Both `javacard_security_KeyBuilder_buildKey` overloads (`choupi/src/native_key.cpp`) call `noteTransactionAllocation` on the new key. `KeyPair` builds its keys through them, so it is covered too. The `shortcut:` comment in `choupi/src/context.cpp` was updated with a byte-mode edit; its CRLF line endings are preserved. Inventory G28 is downgraded to a low residual; TODO updated.
+- Validation:
+  - `tools/test-sio-cross-aid-vpcd` 35/35. The buildKey check failed with `6AC1` before the fix (`439b363a`); the cross-context check passes.
+  - `tools/test-jcsystem-transaction-applet` 141/141, `tools/test-symm-crypto-vpcd` 208/208, `tools/test-asymm-crypto-vpcd` 113/113.
+  - ARM max_crypto rc=0, mode=normal, no C/C++ warnings. F42D CYCLE:PASS, UF2 `d83695f3…6292`. `tools/test-jcsystem-transaction-physical` 42/42.
+- Result: Keys built in an aborted transaction now read as null.
+- Decision: An independent review of this step is next.
+- Artifacts/logs: `artifacts/logs/g28k-*.log` (ignored by git).
