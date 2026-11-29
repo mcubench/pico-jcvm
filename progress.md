@@ -35782,3 +35782,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: SCP03 brute force is limited to one attempt per card reset after 10 failures, without a permanent lock, and every attempt is charged durably first.
 - Decision: GP-03 status follows the independent review. Next: C7 (fail closed when changed keys are lost).
 - Artifacts/logs: `artifacts/logs/gp03-*.log`, `artifacts/logs/gp03-prof-serial2.log` (ignored by git).
+
+## 2026-11-30 C7 fail-closed regression test (fails before fix) 25 min
+
+- Step-Id: `20261130-0040-c7-test`
+- Task: `SEC-VAL` Step 4 candidate C7 / GP-01 (user decision 2026-11-29: fail closed).
+- When: '2026-11-30 00:15 CET' - '2026-11-30 00:40 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change: Added `tests/unit/scp03_keys` and `tools/test-scp03-keys`, a host unit test of `src/scp03.cpp` against an in-memory fake of `fs_length`, `fs_read`, `fs_read_1b_at`, `fs_write`, `fs_erase` and `fs_commit_tag`.
+- Validation: The test fails as intended, 2/3. With a `GPPERS` marker present but the `GPKEYS` keyset missing, INITIALIZE UPDATE still succeeds, because it falls back to the default key.
+- Result: Losing a changed keyset reverts to `40..4F`.
+- Decision: PUT KEY writes the `GPPERS` marker after the keyset is committed (a tear leaves keys without a marker, never a locked card), and `load_keyset` fails closed when the marker exists but the keyset does not.
+- Artifacts/logs: none.
