@@ -12,10 +12,10 @@ Updated 2026-11-29 23:00 CET. See [TODO.md](../TODO.md) for active work and
 - `docs/security/check-inventory.md`: every gap now has a status (§6).
   Fixed 2026-11-30 with test-first and independent review: GP-03 charging,
   G25 follow-up (inherited remote methods at LOAD), G28 (abort nulling).
-  Open: GP03-LIMIT-WEAR-20261129 (user), RMI-PHYSICAL-6A88 and
-  ASYMM-PCSC-RSA4096 (TODO), G8, G21/G22 (submodules).
-- EE11 last ran ARM `c6445d7d` diagnostic max_crypto with storage preserved.
-  Both release variants passed self-tests and diagnostic SELECT AID was verified.
+  Open: GP03-LIMIT-WEAR-20261129 (user), RMI-PHYSICAL-6A88 (F42D state;
+  wipe needs the user's OK) and RMI-PHYSICAL-PRESSURE (TODO), G8, G21/G22.
+- EE11 runs normal max_crypto `a29b54b9`-era source (UF2 `77dcb05a…bff9`),
+  ISD-only after the RMI comparison.
 - Diagnostic isolation fixes passed offline. Physical validation remains
   tracked under DIAGNOSTICS-ARM-20261128. Experimental diagnostics overlap
   SDK watchdog scratch 4. See `docs/riscv_support_20261129.md` for the deferred
