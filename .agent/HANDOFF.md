@@ -1,15 +1,18 @@
 # Handoff
 
-Updated 2026-11-29. See [TODO.md](../TODO.md) for active work and
+Updated 2026-11-29 23:00 CET. See [TODO.md](../TODO.md) for active work and
 [EXT_REQUESTS.md](EXT_REQUESTS.md) for external dependencies.
 
 ## Security integration
 
-- Merge commit `8ca6ab75` combines `82d5329a` and `638b4d0b`. The CAP LOAD
-  stash conflict was resolved after the merge. The full ARM build linked, but
-  SDK and Maven warnings blocked flashing. USB enumeration saw 9795.
-  SEC-INTEGRATION-GP03 is tracked in TODO as a fix for SEC_INV_022.
-- Logs are in `artifacts/logs/integration`. No integrated firmware flashed.
+- Merge `8ca6ab75` is integrated. SEC-INTEGRATION-GP03 is fixed (`74049720`)
+  and independently reviewed: GP-03 pass, SEC_INV_022 partial (OwnerPIN not
+  re-assessed). Open user decision: GP03-LIMIT-WEAR-20261129. The SDK/Maven
+  converter notices do not block flashing (precedent in progress.md).
+- Security work continues from `docs/security/check-inventory.md`: FLT-02
+  test added (`880d9ef4`). Read-only audits of the "Not inspected" items
+  (`processRemoteInvoke`/`remapVirtualMethodRef`, stale heap handles) were
+  running when this was written; see the latest progress record.
 - EE11 last ran ARM `c6445d7d` diagnostic max_crypto with storage preserved.
   Both release variants passed self-tests and diagnostic SELECT AID was verified.
 - Diagnostic isolation fixes passed offline. Physical validation remains
@@ -33,10 +36,9 @@ Updated 2026-11-29. See [TODO.md](../TODO.md) for active work and
   (chunked via `ECTester033b`): 309/413, no FAULT, no ECDH/ECDSA UXSUCCESS
   (`artifacts/results/ectester-full-05fb3d0b-9795/`). Open: compressed P-224.
   Check live processes and USB identities before hardware or PC/SC work.
-- F42D `F42DD9D07D6D2B07` (reader suffix `02 00`) runs a **diagnostic profiling**
-  build of the `security-analysis` branch (a GP-03 flash measurement was in flight when the
-  session ended). Reflash it (normal image, or from `main`) before any evidence or other use.
-  Storage preserved; JCAlgTest installed; keys are the default test key.
+- F42D `F42DD9D07D6D2B07` (reader suffix `02 00`) runs **normal** max_crypto
+  from `2933f3dc` + the GP-03 fix (UF2 `1684e7b3…8bb0`), storage preserved,
+  default SCP03 key (the C7 lock/unlock round trip ended on the default key).
 - 07E7 `07E74C5D7A038DEC` runs the ARM LOAD progress development image
   (`afb6e014…9a19`) and holds JCMathLib. Wipe it before acceptance use.
 - EE11 is the working token for the P0 physical checks. 07E7 previously
@@ -48,15 +50,10 @@ Updated 2026-11-29. See [TODO.md](../TODO.md) for active work and
 - Windows 4CDA completed jc32 PQC, jc305 symmetric and Java 8 JCMathLib on
   `91af9a85`. See `20261129-0817-windows-91af9a85-results` and
   `20261129-0907-close-windows-discovery`.
-
 - Continue P0 physical acceptance. CAPIN-04 frame limit and RV-60 legal
   matrix passed on EE11, and fixture cleanup returned it to ISD-only.
-- Focused Windows DELETE and HOST-02 reconnect passed on normal ARM
-  `6ca9856b`. DELETE took 4.193 s and left only the ISD. The corrected
-  helper measured three cold reconnects from 254.4 to 290.0 ms to SELECT
-  `9000`. The focused request is closed. The later `all` run was stopped
-  manually after 1,628 cases and manual DELETE passed in 4.732 s.
-  The release criterion is closed on prior completed physical ARM evidence.
+- Windows DELETE and HOST-02 reconnect are closed (normal ARM `6ca9856b`);
+  see progress for timings.
 - ARM v0.3 UF2s are in `build/release/v0.3`; the Windows bundle is
   `build/external-test/pico2-jcvm-v0.3-arm-external-test`. Both images passed
   matched Windows workloads. See `20261129-2041-v03-diagnostic-matched-return`.

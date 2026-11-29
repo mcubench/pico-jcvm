@@ -226,15 +226,60 @@ in source.
 | G22 | ROM Java `Util.arrayCompare` exits early (timing) when called from ROM code such as `AID.equals`; `*NonAtomic` negative length returns silently **Deferred:** ROM Java in the pinned `javacard-api` submodule; tracked with PROFILE-01; low. | CRY-23, SPEC INV-03 | Low |
 | G23 | Security-relevant API logic in ROM Java (Section 3) | SPEC INV-03 (PROFILE-01) | Process |
 | G24 | Dormant fixed-stride accessors over variable-length records (`jc_cap_applet_component::applet()`, `jc_cap_directory_component::customcomponents()`). **Fixed:** both deleted (no callers) | MEM-*, DEV-* | Fixed |
+| G25 | RMI (`processRemoteInvoke`) walks the superclass chain to find the Remote class. If that superclass is in the same package, `class_index` resets to the instance's own class on every pass (`choupi/src/jni.cpp:972-975`). The loop spins 64 times and returns error `0x0002`. **Confirmed by source; fails closed.** This is a compatibility bug, not a security one: RMI cannot invoke a remote object whose Remote-implementing superclass is in the same package. It needs a fixture test before a fix (SPEC INV-07) | RMI, SPEC INV-07 | Low (functional) |
+| G26 | RMI trusts the CAP's remote-method signature for the return type; only the argument slot count is compared with the method (`choupi/src/jni.cpp:1081,1229,1260-1359`). A mismatch leaves an extra word on `RMIService.processCommand`'s stack, or fails the typed pop (`0x99`). Stack bounds and value tags still apply. Candidate; not reproduced | SEC_INV_018 | Low |
+| G27 | The remote object table accepts global (JCRE) instances (`choupi/src/jni.cpp:740-755`). That includes temporary entry-point objects such as OneShot, which field stores refuse. A stale entry could resolve to a reused global slot. Invocation needs a Remote class, so no exploit path is known. Candidate; not reproduced | SEC_INV_005 | Low |
+| G28 | Transaction abort nulls references to objects created in the aborted transaction only for bytecode `new`, and only in the aborting context's stack and transient arrays. This is a documented `shortcut:` (`choupi/src/context.cpp:522-537`). References kept in SIO frames, remote/shareable tables, SensitiveResult or global Object[] arrays stay non-null (JCRE 7.6.3). The object stays alive, because GC sees those references, so there is no slot reuse. Not checked: whether a rolled-back object keeps a persistent tag that a later object could alias. Candidate; not reproduced | SPEC INV-14, SEC_INV_010, TX-* | Med (conformance) |
+| G29 | `Stack::nullReference` (`choupi/src/stack.cpp:212-226`) treats a current-owner (`0xFF`) slot as matching any package. During an SIO call it can therefore null an equal-valued handle that belongs to another package's frame in the same Context. That damages integrity but creates no alias. Only reachable together with G28's abort path. Candidate; not reproduced | SEC_INV_002 | Low |
 
 Step 4 candidates C3–C7 and C9–C11 (SCP03 session/compare, wiping,
 rollback, `GPKEYS` loss, package-shared heap, ROM statics, OwnerPIN Java)
 stay open alongside these.
 
-Not inspected: `processRemoteInvoke` (`choupi/src/jni.cpp:919-1450`), the
-built `jni.hpp` (the generator was read instead), the wrapping-arithmetic
-helpers, `remapVirtualMethodRef`, heap handle reuse with stale references,
-and whether the built ROM applied every native override.
+Follow-up of the items this inventory first left uninspected (2026-11-29,
+step `20261129-2340-inventory-uninspected`):
+
+- **`processRemoteInvoke` and `remapVirtualMethodRef`.** A separate reader
+  agent audited them and the results were re-checked by hand.
+  - Correct: APDU cursor and response bounds, signature-pool limits,
+    argument kinds, firewall on the receiver and the returned object, vtable
+    ranges, and unwinding on errors.
+  - The reader's "class index not at a record start" candidate is not
+    reachable from uploaded code. LOAD requires internal classrefs and
+    superclass refs to be record starts (`src/cap_load.cpp:626-753`).
+  - The external package-private token pass-through in
+    `remapVirtualMethodRef` is G10, rejected at LOAD.
+  - The "RMI arrays freed unwiped" candidate is refuted:
+    `JCVMArray::release()` zeroes the array.
+  - New items: G25 to G27.
+- **Built `jni.hpp`.** All 106 array parameters are element-type checked
+  after `heap.getArray`. There is no `default:` (G21 confirmed in the built
+  output).
+- **Wrapping arithmetic** (`choupi/src/jc_utils.hpp:88-150`). Arithmetic is
+  done in unsigned types and the short multiply widens to 32 bits, so there
+  is no signed-overflow UB. Shift counts are masked.
+- **Native overrides.** rommask exits with an error if any
+  `javacard-native-methods.txt` target is not found
+  (`choupi/javacard-sdk/rommask/.../Main.java:229-233`), and a missing C
+  implementation fails the link. So every override is applied, or the build
+  fails.
+- **Heap handle reuse with stale references.** A separate reader agent
+  audited this; key points were re-checked by hand. No way to reuse a freed
+  handle while a reachable reference survives was found.
+  - `jref_t` has no generation tag, so safety rests on every free following
+    a complete root walk. That holds: collection runs only at APDU
+    boundaries with all stacks empty (`choupi/src/context.cpp:184-190`).
+    The roots cover statics, exception roots, global arrays, remote and
+    shareable objects, the AID, applet refs, the APDU buffer, SensitiveResult
+    and the return value, and an incomplete trace frees nothing.
+  - Temporary global instances and arrays cannot be stored anywhere.
+  - Outside GC, the OneShot delegate free (`choupi/src/heap.cpp:770-822`)
+    releases only transient arrays referenced from the delegate's fields.
+    The natives sampled (cipher, digest, RSA/ECDSA signature, EC key
+    agreement, key) store only arrays they allocate themselves in those
+    fields. Key references are instances, which are skipped. Not every
+    native was read.
+  - New items: G28, G29.
 
 ## 6. Status and next steps (updated 2026-11-29)
 

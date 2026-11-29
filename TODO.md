@@ -140,6 +140,15 @@ several items. (4) Performance work waits for measurements.
     F42D physical tests pass). Independent review: SCP03 part pass, GP-03 pass
     (`20261129-2250-gp03-review-outcome`). Open: the user decision
     GP03-LIMIT-WEAR-20261129, and re-assessing the OwnerPIN part of SEC_INV_022.
+    **SEC-INV-G25 (functional, SPEC INV-07).** RMI cannot invoke a remote
+    object whose Remote superclass is in the same package
+    (`choupi/src/jni.cpp:972-975`, inventory G25). Add an RMI fixture test that
+    fails first, then fix the walk to use the instance class only at depth 0.
+    **SEC-INV-G28 (SPEC INV-14 / JCRE 7.6.3).** Transaction abort leaves
+    references to aborted-transaction objects non-null outside the aborting
+    stack (`choupi/src/context.cpp:522-537` shortcut; inventory G28, G29).
+    Reproduce with a VPCD test (SIO call or SensitiveResult holding the
+    object, then abort) before any fix.
 
 ### P3 — measure first, optimise only if justified
 

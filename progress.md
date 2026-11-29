@@ -36394,3 +36394,26 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Source and test confirm the reset on select and deselect entry. This closes the inventory's "not verified" note.
 - Decision: FLT-02 has evidence; a reviewer sets its status. Next inventory items are the "Not inspected" list (`processRemoteInvoke`, `remapVirtualMethodRef`, stale heap handles, ROM native-override coverage).
 - Artifacts/logs: `artifacts/logs/flt02-sio-vpcd.log`, `artifacts/logs/flt02-negctl-vpcd.log` (ignored by git).
+
+## 2026-11-29 Inventory: audit the previously uninspected items 45 min
+
+- Step-Id: `20261129-2340-inventory-uninspected`
+- Task: `SEC-VAL` Step 5 (`docs/security/check-inventory.md` "Not inspected" list).
+- When: '2026-11-29 22:55 CET' - '2026-11-29 23:40 CET' (approximate)
+- Model: `claude-opus-5-5`. Two separate read-only reader agents covered (a) `processRemoteInvoke`/`remapVirtualMethodRef` and (b) heap handle reuse. I re-checked their key claims by hand.
+- Change: documentation only. Inventory §5 gains G25–G29; the "Not inspected" paragraph is replaced by the results; TODO gains SEC-INV-G25 and SEC-INV-G28.
+  - Closed by hand reading:
+    - Built `build/choupi-pc/jni.hpp`: all 106 `heap.getArray` parameters are element-type checked, and there is no `default:`, which confirms G21.
+    - Wrapping arithmetic in `choupi/src/jc_utils.hpp`: no UB.
+    - Native overrides: rommask exits on any unmatched override (`Main.java:229-233`), so every override is applied or the build fails.
+  - RMI: correct on the checked properties. The "class index not at a record start" candidate is unreachable, because LOAD validates record starts (`src/cap_load.cpp:626-753`). The "arrays freed unwiped" candidate is refuted (`JCVMArray::release` zeroes). New items:
+    - G25: same-package Remote superclass walk, confirmed; fails closed, functional.
+    - G26: return type taken from the CAP signature.
+    - G27: global instances in the remote table.
+  - Heap: no stale-handle reuse found. Collection runs only at APDU boundaries with empty stacks and a complete root set. The OneShot free touches only native-allocated arrays in the natives sampled. New items:
+    - G28: transaction-abort nulling is partial (documented `shortcut:`); a conformance gap, with no slot reuse.
+    - G29: `nullReference` owner matching.
+- Validation: source reading only; no build and no test, because nothing executable changed. `tools/security-requirements check` 0 errors.
+- Result: The "Not inspected" list is closed. G25 is confirmed. G26–G29 are candidates that each need a reproducing test before a fix.
+- Decision: Next is a VPCD reproducer for G28 (SEC-INV-G28), then a G25 fixture test. No statuses changed.
+- Artifacts/logs: none.
