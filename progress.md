@@ -36293,3 +36293,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Firmware behavior is unchanged.
 - Decision: Track implementation as follow-up work. The merge remains uncommitted.
 - Artifacts/logs: `TODO.md`, `security/requirements.yaml`, and `security/DASHBOARD.md`.
+
+## 2026-11-29 Resolve CAP LOAD telemetry stash conflict 2 min
+
+- Step-Id: `20261129-2153-cap-load-stash-resolution`
+- When: '2026-11-29 21:52 CET' - '2026-11-29 21:54 CET'
+- Model: `GPT-6`
+- Change: Reconcile stashed telemetry with merge commit `8ca6ab75`. Keep CAP control-flow validation ahead of lifecycle recovery and keep both cooperative progress calls. Name the telemetry stages `validate_control_flow` and `recover`.
+- Validation: Normal baseline `./tools/build arm` linked the full JCVM. `./tools/test-no-debug-traces`, `./tools/fixture-path --verify`, `./tools/security-requirements check`, and `git diff --cached --check` passed. Git reported no unmerged paths.
+- Result: Java Card SDK and Maven generation warnings blocked flashing under AGENTS.md. USB enumeration observed development token `22A9DEAAA3D09795`. No firmware was flashed and no runtime evidence was collected.
+- Decision: Record the resolution as a follow-up to the existing merge. Keep the other staged changes for their original task.
+- Artifacts/logs: `/tmp/pico2-cap-merge-arm.log`. ARM ELF checked for release traces: SHA-256 `130cddddeb80cd1762ec32da65f9bcf2d99a8af00fbcb167f198580ef855452d`.

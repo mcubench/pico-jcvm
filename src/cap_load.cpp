@@ -10,6 +10,10 @@
 #include "cap_import_reference_validation.hpp"
 #include "cap_package_dependencies.hpp"
 
+#if defined(PICO_BUILD) && defined(CHOUPI_ENABLE_TELEMETRY)
+#include <cstdio>
+#endif
+
 #ifdef PICO_BUILD
 extern "C" void choupi_vm_cooperative_progress(void);
 #endif
@@ -1329,12 +1333,18 @@ bool CapLoadSession::finishLoad() noexcept {
   }
   uint8_t cap_package_aid[16]{};
   uint8_t cap_package_aid_length = 0;
-  const auto report_progress = [] {
+  const auto report_progress = [](const char *stage) {
+#if defined(PICO_BUILD) && defined(CHOUPI_ENABLE_TELEMETRY)
+    std::printf("CHOUPI:CAP_LOAD stage=%s\r\n", stage);
+    std::fflush(stdout);
+#else
+    (void)stage;
+#endif
 #ifdef PICO_BUILD
     choupi_vm_cooperative_progress();
 #endif
   };
-  report_progress();
+  report_progress("validate");
   const bool code_valid =
       validate_cap_code(load_data_ + offset, code_length,
                         cap_package_aid, cap_package_aid_length, applet_aid_,
@@ -1351,16 +1361,16 @@ bool CapLoadSession::finishLoad() noexcept {
   // interpreter checks taken ones only). Run at LOAD and INSTALL, in the card
   // manager; not at applet restore, where the PC emulator's MPU model rejects
   // host-heap use and SELECT latency matters (G4).
-  report_progress();
+  report_progress("validate_control_flow");
   if (!jcvm::validate_cap_control_flow(jcvm::JC_Cap(
           static_cast<uint16_t>(code_length), load_data_ + offset))) {
     return false;
   }
-  report_progress();
+  report_progress("recover");
   if (!recover_pending_lifecycle_state()) return false;
-  report_progress();
+  report_progress("clear_orphans");
   if (!clear_orphaned_dynamic_persistent_state()) return false;
-  report_progress();
+  report_progress("store");
   const bool package_exists = cap_store_find_package(
       load_package_aid_, load_package_aid_length_, package_id_);
   const bool orphan_state_cleared = !package_exists;
@@ -1382,7 +1392,7 @@ bool CapLoadSession::finishLoad() noexcept {
 #endif
     return false;
   }
-  report_progress();
+  report_progress("publish");
   if (!jcvm::FlashMemory_Handler::beginPersistentWriteTransaction()) {
     return false;
   }

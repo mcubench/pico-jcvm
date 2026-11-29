@@ -5,8 +5,10 @@ Updated 2026-11-29. See [TODO.md](../TODO.md) for active work and
 
 ## Security integration
 
-- The merge of `82d5329a` into `638b4d0b` is pending approval. Keep it
-  uncommitted. SEC-INTEGRATION-GP03 is tracked in TODO as a fix for SEC_INV_022.
+- Merge commit `8ca6ab75` combines `82d5329a` and `638b4d0b`. The CAP LOAD
+  stash conflict was resolved after the merge. The full ARM build linked, but
+  SDK and Maven warnings blocked flashing. USB enumeration saw 9795.
+  SEC-INTEGRATION-GP03 is tracked in TODO as a fix for SEC_INV_022.
 - Logs are in `artifacts/logs/integration`. No integrated firmware flashed.
 - EE11 last ran ARM `c6445d7d` diagnostic max_crypto with storage preserved.
   Both release variants passed self-tests and diagnostic SELECT AID was verified.
