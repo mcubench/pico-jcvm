@@ -49,13 +49,11 @@ several items. (4) Performance work waits for measurements.
 4. **RAM-pressure reclamation on EE11 (physical check complete, INV-15/16).**
    Full symmetric KAT passed 208 checks, cleanup restored the ISD-only state,
    and the serial log had no runtime fault. See `20261127-0754-ee11-ram-pressure-kat`.
-5. **Validate the new Windows bundle** (WIN-CAMPAIGN-FE5D1BC9-20261128,
+5. **Validate the new Windows bundle** (WIN-CAMPAIGN-91AF9A85-20261128,
    INV-24/25/26/27). The replacement has a verified trace-free empty-card
    UF2, a Java/GPPro compatibility check, corrected serial capture and setup APDU
-   logs. The checker now reads Windows ZIPs. When results arrive, use the
-   setup logs and DF7E snapshots to investigate any recurrence of the 14
-   pre-client errors from `3be60283`. Check all six campaign modes against
-   [the request](.agent/EXT_REQUESTS.md#win-campaign-fe5d1bc9-20261128--validate-the-java-8-windows-bundle).
+   logs. The checker now reads Windows ZIPs. Check all six campaign modes
+   against [the active request](.agent/EXT_REQUESTS.md#win-campaign-91af9a85-20261128--test-the-diagnostics-fixed-windows-bundle).
    Intermediate `01a151df` evidence on 4CDA passed 19/19 PQC support rows
    and 33/33 timings with no reset or new internal-error SW. The absolute
    health gate still fails on 14 errors present before the client. The
@@ -304,13 +302,10 @@ several items. (4) Performance work waits for measurements.
   reset. It was not reproduced in a fresh run. `6999` means the VM had no selected
   applet context; a failed SELECT reproduces it. See
   `20261127-1015-health-6999-pkg-validation`. Health record v2 counts it.
-- [ ] Attribute the `3be60283` Windows setup errors separately. DF7E already
-  counted 14 errors before JCAlgTest, with the last at APDU 33 (`00A4 6999`).
-  The counter and last-error fields stayed unchanged throughout the run.
-  The 14 errors recur before the client on `01a151df` even with the pinned
-  GPPro. Each PQC mode had 143 visible setup replies, all `9000`, versus
-  179 APDUs in DF7E at client start. The normal image intentionally zeros
-  the last-error index and CLA/INS. See `20261128-1634-windows-intermediate`.
+- [x] Close the recurring pre-client Windows discovery investigation as
+  expected host behavior. The 4CDA trace confirms seven rounds of three
+  documented AID probes and SELECT MF. See
+  `20261129-0907-close-windows-discovery` for the identifications and limits.
 - [ ] Own remaining CCID stalls and reader loss. Correlate exact-reader PC/SC state, USB visibility, VM return, filesystem sync and CCID submission/completion before assigning a cause.
 
 ### LONGOP-01

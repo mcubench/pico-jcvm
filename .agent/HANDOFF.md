@@ -50,11 +50,10 @@ Updated 2026-11-29. See [TODO.md](../TODO.md) for active work and
   14 pre-client errors in all four completed modes. Reconnect exited 1
   without timings. The `all` return ends in RSA-4096 without final health or
   DELETE evidence. See `20261129-0817-windows-91af9a85-results` and
-  WIN-CAMPAIGN-91AF9A85-20261128 for open evidence. The older 4CDA trace
-  places the last setup error at transfer 33 (00A4 6999). The Windows
-  diagnostic return confirms seven SELECT-by-file-ID commands for MF
-  `3F00` returned `6999`. The full CCID capture is still needed for
-  transfers 2, 7, 12, 17, 22, 27 and 32. See WIN-SETUP-6999-20261129.
+  WIN-CAMPAIGN-91AF9A85-20261128 for open evidence. The Windows discovery
+  issue is closed as expected host behavior. The diagnostic trace recorded
+  three documented AID probes and SELECT MF. See
+  `20261129-0907-close-windows-discovery`.
 - Continue P0 physical acceptance. CAPIN-04 frame limit and RV-60 legal
   matrix passed on EE11, and fixture cleanup returned it to ISD-only.
   Remaining subcases are tracked in [TODO.md](../TODO.md).

@@ -1,40 +1,5 @@
 # External validation requests
 
-## WIN-SETUP-6999-20261129 — capture the first 33 CCID transfers
-
-Created 2026-11-29 08:36 CET. The
-[ARM SELECT trace return](../build/external-test/pico2-jcvm-arm-select-trace_20261129/results)
-shows seven `00A40000023F00 → 6999` exchanges before GPPro. DF7E counted
-14 errors through transfer 33. The only seven transfers through 33 absent
-from the SELECT trace are 2, 7, 12, 17, 22, 27 and 32. The remaining request
-is to identify those seven commands with a full CCID trace on the normal
-image. The normal capture can also supply the ARM install evidence below.
-
-- Use the [91af9a85 Windows bundle](../build/external-test/pico2-jcvm-maxcrypto-91af9a85_20261128.zip)
-  and idle token `4CDA5BC1B136E46A` on the same Windows USB path. Start USB
-  capture on its controller before flashing the bundle's empty-card UF2
-  in BOOTSEL. Keep capturing across CCID enumeration. The capture must
-  include bulk OUT and IN, including traffic before the first Java process.
-- From the extracted bundle, run the following setup steps in PowerShell.
-  Keep the same Java, GPPro, CAP and reader as the original run. Stop after
-  health. No JCAlgTest client run is needed.
-
-  ```powershell
-  $reader = 'Pico2 JCVM CCID 0'
-  java -jar tools\gp.jar --reader $reader --list --debug *> setup-list-before.txt
-  java -jar tools\gp.jar --reader $reader --debug --install applet-jc32.cap *> setup-install.txt
-  java -jar tools\gp.jar --reader $reader --list --debug *> setup-list-after.txt
-  powershell -NoProfile -ExecutionPolicy Bypass -File tools\health.ps1 -Reader $reader -OutFile setup-health.txt
-  ```
-
-- Return the USB capture and those four text files, with chip ID and UF2
-  SHA-256. Preserve every `PC_to_RDR_XfrBlock` and
-  `RDR_to_PC_DataBlock` pair for the token. The evidence needed is the
-  first and last error APDUs, including P1/P2, command length and status.
-  Keep extra DF7E probes out of the first capture so they do not change
-  the setup ordering. If needed, take a separate run with checkpoints at
-  connection, preinstall and postinstall.
-
 ## ARM-JC32-LOAD-COMPARISON-20261128 — capture the final LOAD on Windows
 
 Created 2026-11-28 21:51 CET. The Hazard3 return supersedes the pending
@@ -105,7 +70,8 @@ error count stayed at 14. The `all` snapshot is partial and reports client
   runs continued, return the final artifacts. Otherwise, capture reconnect
   stdout/stderr and all three timing rows, and return the completed `all`
   run with post-run DF7E, timed DELETE and the ISD-only listing. The recurring
-  pre-client DF7E errors remain open.
+  Windows discovery investigation is closed. See
+  `20261129-0907-close-windows-discovery`.
 - The regular campaign uses the GPPro and JCAlgTest 1.8.6/jc32 JARs supplied
   in `inbox/gp`, from their byte-identical pinned fixtures. The 1.8.5/jc305
   baseline keeps its separately pinned 1.8.5-20261121 client. See the bundle's
@@ -138,9 +104,7 @@ powershell -ExecutionPolicy Bypass -File run-all.ps1 -Modes jcmathlib
 
 Return the generated `results\campaign_<timestamp>.zip` files, including
 partial or failed runs. Check the return with `tools/check-windows-results.py`
-and confirm that all requested modes are present. Use the GPPro setup APDU
-traces and DF7E counts to locate any recurrence of the pre-client
-`6999` from the [3be60283 run](../artifacts/results/windows-3be60283-4cda-20261128/).
+and confirm that all requested modes are present.
 
 ## WIN-RSACRT2048-B4ADBE13-20261127 — answer from memory only
 

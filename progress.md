@@ -35232,3 +35232,21 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: On 4CDA, before the first logged GPPro command at APDU 36, the trace shows seven repetitions each of three AID probes returning `6A82` and SELECT MF `00A40000023F00` returning `6999`. DF7E at transfer 181 records boot 1, 180 prior transfers, 14 errors and last error at transfer 33 (`00A4 6999`). Seven unlogged transfers (2, 7, 12, 17, 22, 27, 32) exactly account for the numerical gap through transfer 33. All 147 visible GPPro replies were `9000` and the jc32 instance was selectable. No dropped SELECTs or runtime failures appeared.
 - Decision: Capture the seven commands and statuses with a normal-image CCID trace before selecting the complete routing fix. The SELECT MF probe falls through to NoApplet; valid unknown AID probes already return `6A82`.
 - Artifacts/logs: `build/external-test/pico2-jcvm-arm-select-trace_20261129/results/select-trace_4CDA5BC1B136E46A_20261129_090253`
+
+## 2026-11-29 Close the Windows smart-card discovery finding 2
+
+- Step-Id: `20261129-0907-close-windows-discovery`
+- Task: WIN-SETUP-6999-20261129
+- When: '2026-11-29 09:07 CET' - '2026-11-29 09:09 CET'
+- Model: GPT-6
+- Change: Recorded the user's AID identifications and closed the discovery issue as expected Windows behavior. Removed its external capture request.
+- Validation: Cross-checked the captured AIDs and MF identifier against [Microsoft's Windows smart-card discovery documentation](https://learn.microsoft.com/en-us/windows-hardware/drivers/smartcard/discovery-process). Compared the seven repetitions and status words with the returned serial trace.
+- Result: The host sent each of the three documented AIDs seven times and received `6A82` on every attempt. It also sent SELECT by file ID for master file `3F00` seven times and received `6999`. The DF7E counter includes seven additional transfers whose command bytes and individual statuses were outside the SELECT trace. Microsoft documents a GET DATA probe for tag `7F68` even when the Plug and Play AID is absent. That is consistent with the gaps in the trace.
+- Decision: Close WIN-SETUP-6999-20261129 as expected host discovery, per the user. The existing campaign checker still applies its absolute DF7E gate.
+- Artifacts/logs: `build/external-test/pico2-jcvm-arm-select-trace_20261129/results/select-trace_4CDA5BC1B136E46A_20261129_090253/serial.log`
+
+| AID | Application and authority | RID / PIX | Purpose |
+| --- | --- | --- | --- |
+| `A0000003974349445F0100` | Smart Card Plug and Play, Microsoft | `A000000397` / `4349445F0100` (`CID_` followed by hex `0100`) | Smart-card identification and minidriver discovery |
+| `A00000030800001000` | Personal Identity Verification (PIV), US Government / NIST SP 800-73 and FIPS 201 | `A000000308` / `00001000` | Standardized authentication, digital signatures and PKI. The AID is shared across manufacturers, including implementations from Yubico, HID Global, IDEMIA, Thales and Aventra. |
+| `A00000039742544659` | Microsoft Generic Identity Device Specification (MS GIDS / IDMP), Microsoft | `A000000397` / `42544659` (`BTFY`) | Windows-compatible PKI smart-card functionality. MySmartLogon is an example Java Card implementation that uses this AID. |
