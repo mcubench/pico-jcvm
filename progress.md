@@ -35749,3 +35749,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: G14/G15 are closed by policy. The runtime `jsr`/`ret` checks remain as defence in depth, though malformed uploaded CAPs no longer reach them.
 - Decision: Next, the GP-03 persistent SCP03 failure counter with lock-out.
 - Artifacts/logs: `artifacts/logs/jsr-*.log` (ignored by git).
+
+## 2026-11-29 GP-03 rate-limit regression test (fails before fix) 15 min
+
+- Step-Id: `20261129-2300-gp03-test`
+- Task: `SEC-VAL` GP-03 / SEC_INV_022 (user decision 2026-11-29).
+- When: '2026-11-29 22:45 CET' - '2026-11-29 23:00 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change: Added `tests/integration/scp03_rate_limit_vpcd_test.py` and `tools/test-scp03-rate-limit-vpcd`. The user chose a persistent failure counter and, after 10 consecutive failures, one attempt per card reset (`6983` otherwise) until a success; never permanent, so SRX-03 holds.
+- Validation: The test fails as intended, 3/4: after 10 failed EXTERNAL AUTHENTICATEs the next attempt still returns `9000`.
+- Result: Failed SCP03 authentications are not limited.
+- Decision: Implement the counter in `src/scp03.cpp` (incremented durably before the comparison, reset on success) and a per-reset attempt flag.
+- Artifacts/logs: `artifacts/logs/scp03-rate-limit-vpcd-*.log` (ignored by git).
