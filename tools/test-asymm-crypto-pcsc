@@ -8,6 +8,8 @@ require_command timeout
 
 reader_name="$1"
 label_filter="${2:-}"
+# Profile of the flashed image; RSA key-pair expectations follow it.
+support_profile="${PICO2_SUPPORT_PROFILE:-asymm_crypto}"
 repo_log_dir="${repo_root}/artifacts/logs"
 build_dir="${repo_root}/build/symm-crypto-probe"
 gp_jar="${repo_root}/.local-toolchain/globalplatformpro/tool/target/gp.jar"
@@ -56,7 +58,7 @@ cleanup() {
 trap cleanup EXIT
 
 exec > >(tee -a "${log}") 2>&1
-printf 'PHYSICAL:START reader=%s profile=asymm_crypto\n' "${reader_name}"
+printf 'PHYSICAL:START reader=%s profile=%s\n' "${reader_name}" "${support_profile}"
 pcsc_refresh_if_reader_missing "${reader_name}"
 list="${build_dir}/physical-gp-list-${timestamp}.log"
 timeout --signal=TERM --kill-after=5s 30s "${gp[@]}" --list >"${list}" 2>&1 || \
@@ -65,13 +67,18 @@ if grep -Fq "APP: ${applet_aid} " "${list}" || grep -Fq "PKG: ${package_aid} " "
   die "probe package AID is already present; refusing to replace existing data"
 fi
 
-python3 - "${repo_root}" "${vectors}" "${label_filter}" <<'PY'
+python3 - "${repo_root}" "${vectors}" "${label_filter}" "${support_profile}" <<'PY'
 import importlib.util
+import json
 import sys
 from pathlib import Path
 
 root, output = Path(sys.argv[1]), Path(sys.argv[2])
-label_filter = sys.argv[3]
+label_filter, profile_name = sys.argv[3], sys.argv[4]
+profiles = json.loads((root / "config/javacard-support.json").read_text())["profiles"]
+if profile_name not in profiles:
+    raise SystemExit(f"unknown support profile: {profile_name}")
+profile = profiles[profile_name]
 source = root / "tests/integration/test_asymm_crypto_vpcd.py"
 spec = importlib.util.spec_from_file_location("asymm_vectors", source)
 module = importlib.util.module_from_spec(spec)
@@ -83,6 +90,18 @@ vectors = [case for case in module.vectors()
                                   "ECDSA algorithm=", "EC KeyPair generation"))
            or (case[2].startswith(("RSA ", "RSA-CRT "))
                and "generation" in case[2])]
+# A profile without an RSA key-pair length must refuse it with
+# CryptoException.NO_SUCH_ALGORITHM, which the probe reports as 0x13.
+def expected_for_profile(case):
+    command, expected, label = case
+    for prefix, key in (("RSA-CRT ", "keypair_rsa_crt_"), ("RSA ", "keypair_rsa_")):
+        if label.startswith(prefix) and "-bit generation" in label:
+            bits = label[len(prefix):].split("-bit", 1)[0]
+            if not profile.get(key + bits, False):
+                return command, b"\x13\x90\x00", label + " (refused by profile)"
+            break
+    return case
+vectors = [expected_for_profile(case) for case in vectors]
 ec_vectors = sum(case[2].startswith("EC prime-field private key")
                  for case in vectors)
 ecdsa_vectors = sum("ECDSA algorithm=" in case[2] for case in vectors)

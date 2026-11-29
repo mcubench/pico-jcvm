@@ -154,13 +154,8 @@ several items. (4) Performance work waits for measurements.
     javacardx.security 1.0 and javacard.security 1.6.
     **SEC-INV-G28.** Done: bytecode, makeTransient, buildKey and the native
     getInstance/PQC factories are tracked (`20261130-0410-g28-factories-fix`).
-    **ASYMM-PCSC-RSA4096 (found 2026-11-30).** `tools/test-asymm-crypto-pcsc`
-    expects RSA/RSA-CRT 4096 generation to succeed. Since `44a56d0a` max_crypto
-    disables `keypair_rsa_4096`, so F42D returns CryptoException
-    NO_SUCH_ALGORITHM (`13`), and the test fails 99/101. Align the test with the
-    profile (or the profile with the test). The VPCD variant passes because
-    `tools/test-asymm-crypto-vpcd` builds `--profile asymm_crypto`, which keeps
-    RSA-4096.
+    **ASYMM-PCSC-RSA4096.** Done (`20261130-0450-asymm-pcsc-profile`): set
+    `PICO2_SUPPORT_PROFILE` to the flashed profile (default `asymm_crypto`).
 
 ### P3 — measure first, optimise only if justified
 

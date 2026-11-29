@@ -36602,3 +36602,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: none needed (docs).
 - Result: All inventory gaps now have a status. Open: the GP-03 limit-wear decision (user), G21/G22 (pinned submodules), G8 (deferred), `RMI-PHYSICAL-6A88`, `ASYMM-PCSC-RSA4096`.
 - Artifacts/logs: none.
+
+## 2026-11-30 Physical asymmetric test follows the flashed profile 15 min
+
+- Step-Id: `20261130-0450-asymm-pcsc-profile`
+- Task: `ASYMM-PCSC-RSA4096`.
+- When: '2026-11-30 04:35 CET' - '2026-11-30 04:50 CET' (approximate)
+- Model: `claude-opus-5-5`
+- Change: `tools/test-asymm-crypto-pcsc` now reads `PICO2_SUPPORT_PROFILE` (default `asymm_crypto`, the profile the tool was written for and printed). For each RSA or RSA-CRT key-pair length that the profile disables in `config/javacard-support.json`, the case expects CryptoException.NO_SUCH_ALGORITHM (`139000`) and its label is marked "(refused by profile)". The refusal is still tested rather than skipped. The START line prints the profile.
+- Validation: F42DD9D07D6D2B07, normal max_crypto `9c3f2666…90e8`: `PICO2_SUPPORT_PROFILE=max_crypto tools/test-asymm-crypto-pcsc` 101/101, cleanup PASS. Both 4096 cases pass as refusals. Before this change the run was 99/101.
+- Result: The physical test matches the max_crypto limit from `44a56d0a`.
+- Decision: Pass the flashed profile when running this tool against max_crypto images.
+- Artifacts/logs: `artifacts/logs/asymm-pcsc-profile.log` (ignored by git).
