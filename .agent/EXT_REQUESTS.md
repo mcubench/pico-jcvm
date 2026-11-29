@@ -1,5 +1,19 @@
 # External validation requests
 
+## WIN-V03-ARM-RELEASE-IMAGES-20261129 — test both release UF2s
+
+Created 2026-11-29 17:12 CET. Use the
+[complete v0.3 Windows test folder](../build/external-test/pico2-jcvm-v0.3-arm-external-test/)
+or its [ZIP](../build/external-test/pico2-jcvm-v0.3-arm-external-test.zip).
+It contains the exact normal and diagnostic `c6445d7d` ARM release UF2s,
+pinned fixtures and the two launchers. Flashing either image clears card data.
+
+- Run `run-normal.cmd` for the focused symmetric and DELETE check. Follow
+  the BOOTSEL prompt and return `normal\results\campaign_*.zip`.
+- Flash the diagnostic UF2 as described in the README and run
+  `run-diagnostic.cmd -ChipId 4CDA5BC1B136E46A -Port COM11`, with the
+  actual chip ID and COM port. Return `diagnostic\results\select-trace_*.zip`.
+
 ## ARM-JC32-LOAD-COMPARISON-20261128 — capture the final LOAD on Windows
 
 Created 2026-11-28 21:51 CET. The Hazard3 return supersedes the pending

@@ -35370,3 +35370,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Normal UF2 SHA-256 `fb96fb56b70134b12929b9f9d8cc6a43303edfad56a9cb5d6fe16ebc7f234c71`; diagnostic UF2 SHA-256 `55db17c1301d46892d05f2aac26b29d11438e7d8a5f037266746686f9c2836f5`. Both use max_crypto with 3072-bit RSA and RSA-CRT cap and object deletion on. Diagnostic enables telemetry only. Neither image was published or subjected to a new long campaign.
 - Decision: Keep the earlier completed `9228c583` run under its original identity. The manually stopped Windows `6ca9856b` run supplies partial workload evidence and passing subsequent DELETE. Use the normal release UF2 for regular operation and the diagnostic UF2 for troubleshooting.
 - Artifacts/logs: `build/release/pico2-jcvm-v0.3-arm.zip`, `build/release/v0.3/`, `build/v0.3-release-cycle-normal.log`, `build/v0.3-release-cycle-diagnostic.log`.
+
+## 2026-11-29 Assemble the v0.3 ARM Windows test folder 2
+
+- Step-Id: `20261129-1712-arm-v03-external-test-folder`
+- Task: WIN-V03-ARM-RELEASE-IMAGES-20261129
+- When: '2026-11-29 17:12 CET' - '2026-11-29 17:14 CET'
+- Model: GPT-6
+- Change: Staged a complete external testing folder and ZIP with both release UF2s, a normal campaign launcher, a diagnostic capture launcher, pinned CAPs and clients, GPPro, provenance and checksums.
+- Validation: Both firmware images are byte-identical to the release artifacts. Checked fixture bytes, PowerShell syntax, ZIP integrity and all package checksums. A mocked launcher produced the normal DELETE campaign ZIP with the correct source ID and UF2 hash. The diagnostic runner read its packaged hash and reached the expected token identity guard.
+- Result: The normal launcher exercises the pinned jc305 symmetric workload and timed DELETE. The diagnostic launcher captures SELECT traces around the pinned jc32 install. The full original campaign remains available as an option. Physical Windows execution with this package is pending.
+- Decision: Use the complete folder for external validation of the exact v0.3 release images.
+- Artifacts/logs: `build/external-test/pico2-jcvm-v0.3-arm-external-test/`, `build/external-test/pico2-jcvm-v0.3-arm-external-test.zip`.

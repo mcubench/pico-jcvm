@@ -64,4 +64,5 @@ Updated 2026-11-29. See [TODO.md](../TODO.md) for active work and
   manually after 1,628 cases and manual DELETE passed in 4.732 s.
   The release criterion is closed on prior completed physical ARM evidence.
 - ARM v0.3 normal and diagnostic UF2s are staged in `build/release/v0.3`.
-  See `20261129-1534-prepare-arm-v03-release`. Publication is pending.
+  Full Windows test folder: `build/external-test/pico2-jcvm-v0.3-arm-external-test`.
+  See WIN-V03-ARM-RELEASE-IMAGES-20261129. Publication is pending.
