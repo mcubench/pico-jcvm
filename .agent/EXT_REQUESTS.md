@@ -2,8 +2,14 @@
 
 ## WIN-SETUP-6999-20261129 — capture the first 33 CCID transfers
 
-Created 2026-11-29 08:36 CET. This short capture can also supply the
-normal ARM install evidence requested below.
+Created 2026-11-29 08:36 CET. Updated 2026-11-29 with the
+[ARM SELECT trace ZIP](../build/external-test/pico2-jcvm-arm-select-trace_20261129.zip).
+For the diagnostic pass, use the ZIP's README and `run-select-trace.ps1`.
+Return the results ZIP even if setup fails. `CHOUPI:SELECT_TRACE` records
+include the APDU index, requested AID or raw header, and SW. If opening
+CDC changes the outcome, use the normal-image USB capture below. The
+normal capture can also supply the normal ARM install evidence requested
+below.
 
 - Use the [91af9a85 Windows bundle](../build/external-test/pico2-jcvm-maxcrypto-91af9a85_20261128.zip)
   and idle token `4CDA5BC1B136E46A` on the same Windows USB path. Start USB

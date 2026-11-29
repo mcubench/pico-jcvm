@@ -499,6 +499,86 @@ uint16_t health_last_error_command = 0;
 #endif
 uint16_t health_last_error_sw = 0;
 
+#ifdef CHOUPI_ENABLE_TELEMETRY
+struct SelectTrace {
+  uint32_t index;
+  uint16_t sw;
+  uint16_t length;
+  uint8_t bytes[23]; // Extended SELECT header and a full 16-byte AID.
+};
+
+std::array<SelectTrace, 64> select_traces{};
+size_t select_trace_head = 0;
+size_t select_trace_count = 0;
+uint32_t select_traces_dropped = 0;
+absolute_time_t select_trace_ready = nil_time;
+
+void record_select_trace(const uint8_t *apdu, uint16_t length, uint16_t sw) {
+  if (select_trace_count == select_traces.size()) {
+    ++select_traces_dropped;
+    return;
+  }
+  auto &trace =
+      select_traces[(select_trace_head + select_trace_count) % select_traces.size()];
+  trace.index = health_apdus;
+  trace.sw = sw;
+  trace.length = length;
+  const size_t captured =
+      length < sizeof(trace.bytes) ? length : sizeof(trace.bytes);
+  std::memcpy(trace.bytes, apdu, captured);
+  ++select_trace_count;
+}
+
+void print_select_trace() {
+  // Windows can probe CCID before the capture program has opened CDC.
+  if (!tud_cdc_connected()) {
+    select_trace_ready = nil_time;
+    return;
+  }
+  // Let the host finish configuring and opening the serial stream.
+  if (is_nil_time(select_trace_ready)) {
+    select_trace_ready = make_timeout_time_ms(100);
+  }
+  if (!time_reached(select_trace_ready)) return;
+  if (select_traces_dropped != 0) {
+    std::printf("CHOUPI:SELECT_TRACE dropped=%lu\r\n",
+                static_cast<unsigned long>(select_traces_dropped));
+    select_traces_dropped = 0;
+  }
+  if (select_trace_count == 0) return;
+
+  const auto &trace = select_traces[select_trace_head];
+  const size_t captured =
+      trace.length < sizeof(trace.bytes) ? trace.length : sizeof(trace.bytes);
+  std::printf("CHOUPI:SELECT_TRACE apdu=%lu len=%u sw=%04X bytes=",
+              static_cast<unsigned long>(trace.index),
+              static_cast<unsigned>(trace.length),
+              static_cast<unsigned>(trace.sw));
+  for (size_t index = 0; index < captured; ++index) {
+    std::printf("%02X", static_cast<unsigned>(trace.bytes[index]));
+  }
+  size_t offset = 5;
+  size_t aid_length = captured > 5 ? trace.bytes[4] : 0;
+  if (captured > 7 && aid_length == 0) {
+    offset = 7;
+    aid_length = (static_cast<size_t>(trace.bytes[5]) << 8) | trace.bytes[6];
+  }
+  std::printf(" aid=");
+  if (captured >= offset && trace.bytes[2] == 0x04 &&
+      aid_length >= 5 && aid_length <= 16 && aid_length <= captured - offset) {
+    for (size_t index = offset; index < offset + aid_length; ++index) {
+      std::printf("%02X", static_cast<unsigned>(trace.bytes[index]));
+    }
+  } else {
+    std::printf("-");
+  }
+  std::printf("\r\n");
+  std::fflush(stdout);
+  select_trace_head = (select_trace_head + 1) % select_traces.size();
+  --select_trace_count;
+}
+#endif
+
 void send_response(uint8_t rhport, uint8_t type, const uint8_t *payload,
                    size_t payload_length, uint8_t status = 0,
                    uint8_t error = 0, uint8_t specific = 0) {
@@ -509,6 +589,11 @@ void send_response(uint8_t rhport, uint8_t type, const uint8_t *payload,
         ? static_cast<uint16_t>((payload[payload_length - 2] << 8) |
                                 payload[payload_length - 1])
         : 0;
+#ifdef CHOUPI_ENABLE_TELEMETRY
+    if (sw != 0 && rx_expected >= 14 && rx_buffer[11] == 0xa4) {
+      record_select_trace(rx_buffer + 10, rx_expected - 10, sw);
+    }
+#endif
     // 6F00: internal error; 6999: VM lost the selected applet context.
     if (sw == 0x6f00 || sw == 0x6999) {
       ++health_sw_error;
@@ -717,18 +802,6 @@ void process_message(uint8_t rhport) {
 #endif
     uint8_t response[kMaxApduResponse] = {0x6d, 0x00}; // instruction not supported
     size_t response_length = 2;
-#ifdef CHOUPI_ENABLE_TELEMETRY
-    if (apdu_length >= 2 && apdu[0] == 0x00 && apdu[1] == 0xa4) {
-      std::printf("CHOUPI:SELECT_RX len=%u bytes=",
-                  static_cast<unsigned>(apdu_length));
-      const size_t shown = apdu_length < 16 ? apdu_length : 16;
-      for (size_t index = 0; index < shown; ++index) {
-        std::printf("%02X", static_cast<unsigned>(apdu[index]));
-      }
-      std::printf("\r\n");
-      std::fflush(stdout);
-    }
-#endif
     // ISO 7816-4: a SELECT for an AID that is not installed fails with 6A82
     // and leaves the current selection unchanged.
     bool select_target_known = false;
@@ -1638,6 +1711,9 @@ extern "C" void choupi_ccid_task(void) {
       });
   service_pending_final_response();
   service_pending_out_rearm();
+#ifdef CHOUPI_ENABLE_TELEMETRY
+  print_select_trace();
+#endif
 }
 
 namespace {

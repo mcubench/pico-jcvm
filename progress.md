@@ -35208,3 +35208,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: On the same 4CDA token, archived 3be60283 health records identify the last setup error as transfer 33, CLA/INS 00A4, SW 6999, with 14 total. The 91af9a85 PQC setup logs show 143 GPPro replies, all 9000, while DF7E counts 179 CCID transfers. The 36-transfer difference also includes the unlogged health probe. Default ISD SELECT and explicit ISD SELECT have card-manager routes. An unknown AID in a recognized SELECT form returns 6A82. A SELECT outside the recognized forms can fall through to NoApplet and return 6999 before an applet is selected. The archived record lacks P1/P2 and command length.
 - Decision: Capture the original setup on Windows from before CCID enumeration through the first DF7E snapshot, then match the error responses to their exact host APDUs before changing firmware behavior.
 - Artifacts/logs: `artifacts/results/windows-3be60283-4cda-20261128/pqc_20261128_110800/health-before.txt`, `build/external-test/pico2-jcvm-maxcrypto-91af9a85_20261128/results`
+
+## 2026-11-29 Add Windows SELECT trace capture 5
+
+- Step-Id: `20261129-0855-windows-select-trace`
+- Task: WIN-SETUP-6999-20261129
+- When: '2026-11-29 08:50 CET' - '2026-11-29 08:55 CET'
+- Model: GPT-6
+- Change: Added telemetry-only SELECT records with the transfer index, APDU bytes, requested AID and response status. Queue 64 records until the CDC stream opens, with an explicit dropped-record count. Added a Windows setup-only collector that opens CDC with DTR and returns serial, GPPro, DF7E and identity logs.
+- Validation: Warning-free ARM max_crypto normal and diagnostic builds. Normal ELF has no SELECT trace marker. CCID routing and RX framing tests passed. Fixture verification passed (89 files). PowerShell parser accepted the collector. Full diagnostic JCVM cycle passed on EE11 (runtime self-tests passed). Sent two SELECTs before opening CDC and then recovered both serial records.
+- Result: Explicit ISD AID `A000000151000000` logged `9000` at transfer 1. All 16 bytes of unknown AID `F00102030405060708090A0B0C0D0E0F` logged with `6A82` at transfer 2. The diagnostic Windows bundle uses the empty-card UF2 and pinned jc32 CAP. Its provenance records the pre-existing local source modifications in the package build worktree. No Windows capture has been returned yet.
+- Decision: Run the diagnostic capture on Windows 4CDA and match SELECT records to the DF7E error count. Retain the normal-image USB capture as a comparison if CDC changes the outcome.
+- Artifacts/logs: `build/external-test/pico2-jcvm-arm-select-trace_20261129.zip`, `build/select-trace-serial.log`, `artifacts/logs/cycle-choupi-20261129T075412Z.log`

@@ -5,8 +5,9 @@ Updated 2026-11-29. See [TODO.md](../TODO.md) for active work and
 
 ## CAP offset review
 
-- EE11 runs the normal ARM max_crypto image from the storage-preserving cycle.
-  Serial self-tests passed. See progress `20261129-0803-cap-offset-reads`.
+- EE11 now runs the diagnostic ARM max_crypto SELECT-trace image from a
+  storage-preserving cycle. Self-tests and the known-AID trace passed.
+  See `20261129-0855-windows-select-trace`.
 - Prior Hazard3 diagnostic LOAD passed. INSTALL timed out. Separate CREATE
   and GETVERSION passed. A normal Hazard3 install and Windows retest remain open.
 - Experimental diagnostics remain pending. The trap overlaps SDK watchdog scratch 4.
@@ -51,7 +52,8 @@ Updated 2026-11-29. See [TODO.md](../TODO.md) for active work and
   DELETE evidence. See `20261129-0817-windows-91af9a85-results` and
   WIN-CAMPAIGN-91AF9A85-20261128 for open evidence. The older 4CDA trace
   places the last setup error at transfer 33 (00A4 6999). The full Windows
-  CCID capture is requested under WIN-SETUP-6999-20261129.
+  CCID capture is requested under WIN-SETUP-6999-20261129. The dedicated
+  Windows SELECT-trace ZIP is in `build/external-test`.
 - Continue P0 physical acceptance. CAPIN-04 frame limit and RV-60 legal
   matrix passed on EE11, and fixture cleanup returned it to ISD-only.
   Remaining subcases are tracked in [TODO.md](../TODO.md).
