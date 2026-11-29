@@ -903,8 +903,10 @@ void nativeSecretKeySet(jref_t reference, const uint8_t *bytes,
   if (hmacType(type)) {
     storeHmacKey(*key, type, bytes, length);
   } else {
+    std::vector<uint8_t> contents(bytes, bytes + length);
+    SensitiveBufferGuard<decltype(contents)> contentsWipe(contents);
     writeKeyBytes(arrayField(*key, ROM_FIELD_INDEX_JAVACARD_SECURITY_NATIVEKEY_NATIVEKEY_KEYDATA, JAVA_ARRAY_T_BYTE),
-                  std::vector<uint8_t>(bytes, bytes + length));
+                  contents);
   }
   const jref_t transientRef = key->getField_Reference(
       ROM_FIELD_INDEX_JAVACARD_SECURITY_NATIVEKEY_NATIVEKEY_TRANSIENTINITIALIZED);

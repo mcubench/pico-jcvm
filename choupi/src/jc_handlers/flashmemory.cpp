@@ -128,6 +128,12 @@ void clear_persistent_write_snapshots() noexcept {
   persistent_write_snapshots.clear();
 }
 
+// Wipes a record image on every exit path, including exceptions.
+struct WipeBytesOnExit {
+  std::vector<uint8_t> &bytes;
+  ~WipeBytesOnExit() { wipe_bytes(bytes); }
+};
+
 void clear_volatile_undo_records() noexcept {
   for (auto &record : volatile_undo_records) wipe_bytes(record.contents);
   volatile_undo_records.clear();
@@ -843,6 +849,8 @@ void FlashMemory_Handler::addVolatileUndo(void *object,
 
 void FlashMemory_Handler::forgetVolatileUndo(const void *object) noexcept {
   if (volatile_undo_records.empty()) return;
+  for (auto &record : volatile_undo_records)
+    if (record.object == object) wipe_bytes(record.contents);
   volatile_undo_records.erase(
       std::remove_if(volatile_undo_records.begin(), volatile_undo_records.end(),
                      [object](const VolatileUndoRecord &record) {
@@ -2700,6 +2708,7 @@ void FlashMemory_Handler::writePersistentField_Array_Byte(
   }
 
   std::vector<uint8_t> updated(stored, stored + length);
+  WipeBytesOnExit updated_wipe{updated};
   std::copy(contents.begin(), contents.end(), updated.begin() + 3);
   write_persistent_tag_or_throw(tag, updated.data(), length);
 }
@@ -2770,6 +2779,7 @@ void FlashMemory_Handler::writePersistentArrayRange(
       throw Exceptions::TransactionException;
     }
     std::vector<uint8_t> updated(stored, stored + record_length);
+    WipeBytesOnExit updated_wipe{updated};
     std::memcpy(updated.data() + byte_offset, source, byte_length);
     write_persistent_tag_or_throw(tag, updated.data(), record_length);
   } else {

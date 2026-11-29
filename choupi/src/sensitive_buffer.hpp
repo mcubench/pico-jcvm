@@ -1,11 +1,16 @@
 #pragma once
 
-#include "mbedtls/platform_util.h"
-
 #include <cstddef>
 #include <type_traits>
 
 namespace jcvm {
+
+// Volatile byte stores, so the compiler cannot drop the wipe. Self-contained
+// (no mbedtls link dependency) because unit tests link VM files without it.
+inline void wipe_memory(void *bytes, std::size_t length) noexcept {
+  volatile unsigned char *cursor = static_cast<volatile unsigned char *>(bytes);
+  while (length--) *cursor++ = 0;
+}
 
 // Clear a temporary buffer holding key material, secrets or decrypted data on
 // every exit path, including Java Card exceptions (CRY-12). Buffer is a byte
@@ -19,11 +24,11 @@ template <typename Buffer> class SensitiveBufferGuard {
     using Element = typename Buffer::value_type;
     if constexpr (std::is_same_v<Element, unsigned char>) {
       if (!buffer_.empty())
-        mbedtls_platform_zeroize(buffer_.data(), buffer_.size());
+        wipe_memory(buffer_.data(), buffer_.size());
     } else {
       for (auto &element : buffer_)
         if (!element.empty())
-          mbedtls_platform_zeroize(element.data(), element.size());
+          wipe_memory(element.data(), element.size());
     }
   }
 
@@ -38,7 +43,7 @@ class SensitiveBytesGuard {
       : bytes_(bytes), length_(length) {}
   SensitiveBytesGuard(const SensitiveBytesGuard &) = delete;
   SensitiveBytesGuard &operator=(const SensitiveBytesGuard &) = delete;
-  ~SensitiveBytesGuard() { mbedtls_platform_zeroize(bytes_, length_); }
+  ~SensitiveBytesGuard() { wipe_memory(bytes_, length_); }
 
  private:
   void *bytes_;

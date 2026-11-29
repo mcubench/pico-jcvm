@@ -35659,3 +35659,26 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: VPCD suites work again. Uploaded code is checked at LOAD and INSTALL. Residual: instances installed by pre-branch firmware are not rechecked and rely on the runtime taken-branch checks.
 - Decision: The CRY-12 blocker fixes, held in the scratchpad, are reapplied next and validated with the full suite set. Every future VM change must run the asymmetric VPCD suite.
 - Artifacts/logs: `artifacts/logs/g4fix-*.log`, scratchpad bisect logs (not kept).
+
+## 2026-11-29 CRY-12 blockers: wipe arrayCopy, record-image, key-setter, overlay-tail, undo and unwind residue 90 min
+
+- Step-Id: `20261129-2000-cry12-blockers`
+- Task: `SEC-VAL` CRY-12 (reviewer blockers 1–6 after the C5 steps).
+- When: '2026-11-29 17:55 CET' - '2026-11-29 20:00 CET' (approximate; not measured; overlaps the G4 regression bisection)
+- Model: `claude-opus-5-5`
+- Change:
+  1. `choupi/src/jni.cpp` `copyArrayRange` (the `Util.arrayCopy` temporary) is now guarded.
+  2. `choupi/src/jc_handlers/flashmemory.cpp`: both full record-image vectors (`updated`) are wiped on every exit path (`WipeBytesOnExit`), and `forgetVolatileUndo` wipes the records it removes.
+  3. `choupi/src/native_key.cpp`: the temporary key vector passed to `writeKeyBytes` is now named and guarded.
+  4. `src/pico_filesystem.cpp`: `set_overlay_bytes_used` zeroes the RAM tail whenever compaction or a record rewrite shrinks the used area (four sites).
+  5. `choupi/src/stack.cpp` and `stack.hpp`: `Stack::wipeFrame` is shared by `pop_Frame`, `unwind` and `unwindToDepth`. It wipes only frames inside this stack's own array, because a copied `Context` can hold frames that point into another Stack. The earlier `pop_Frame` wipe (`7e7af529`) lacked this bounds check.
+  6. `choupi/src/sensitive_buffer.hpp` now wipes with its own volatile loop instead of `mbedtls_platform_zeroize`, because unit tests link VM files without mbedtls (`tools/test-jcarray` failed to link).
+  - `flashmemory.cpp` and `stack.hpp` have mixed CRLF/LF line endings; the edits keep them per line.
+- Validation:
+  - VPCD: `tools/test-asymm-crypto-vpcd` 113/113, `tools/test-symm-crypto-vpcd`, `tools/test-aes-ctr-vpcd`, PQC 972/972, `tools/test-jcsystem-transaction-applet` 141/141, `tools/test-vpcd-persistence`, `tools/test-dup-x-vpcd`, `tools/test-dead-branch-vpcd`, `tools/test-key-confusion-vpcd`, `tools/test-static-offset-vpcd`, `tools/test-scp03-failure-vpcd` and `tools/test-invokespecial-vpcd` pass.
+  - Unit tests: `tools/test-jcarray`, `tools/test-jcvmarray`, `tools/test-rp2350-fs-overlay`, `tools/test-persistent-inventory` and `tools/test-sensitive-buffer` 4/4 pass. `tools/test-stack-frame-guards` shows its known XFAIL 0/2.
+  - ARM `baseline` and `max_crypto` builds pass with no C/C++ warnings. UF2 SHA-256 `8ec4049ce548030f7b6cd27223004e79591e1ad0e4d2c996c6b3d2a0bc0387f8`. No live campaigns.
+  - F42D: CYCLE:PASS. `tools/test-scp03-failure-physical` 5/5, `tools/test-key-confusion-physical`, `tools/test-jcsystem-transaction-physical` (cleanup PASS), `tools/test-same-cap-transients-physical`, `tools/test-symm-crypto-pcsc` 208/208 and `tools/test-asymm-crypto-pcsc` (cleanup PASS) pass.
+- Result: All six reviewer blockers are addressed.
+- Decision: The reviewer re-judges CRY-12; its status is set from that verdict.
+- Artifacts/logs: `artifacts/logs/cry12c-*.log` (ignored by git).
