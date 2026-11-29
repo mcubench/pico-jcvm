@@ -35274,3 +35274,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The previous package could dispatch `delete,reconnect` as a single invalid mode. The normal ARM replacement uses the corrected runner and keeps the pinned fixtures.
 - Decision: Use the replacement package for the focused Windows DELETE and cold reconnect evidence.
 - Artifacts/logs: `build/external-test/`, mocked campaign under `build/windows-mode-mock.FNLzpH/`.
+
+## 2026-11-29 Handle stopped PC/SC service during Windows reconnect 2
+
+- Step-Id: `20261129-1004-windows-reconnect-service-stop`
+- Task: WIN-DELETE-RECONNECT-ARM-20261129
+- When: '2026-11-29 10:04 CET' - '2026-11-29 10:06 CET'
+- Model: GPT-6
+- Change: The Windows reconnect helper treats missing readers and stopped or unavailable PC/SC as an empty list and uses a fresh context for each poll. Clarified the unplugged Enter prompt. Staged a drop-in helper to preserve the tested firmware identity.
+- Validation: PowerShell syntax and embedded C# compiled. Mocked WinSCard calls checked context-open failure, both list stages, reader reappearance, context releases, SELECT retry status, and propagation of unexpected errors.
+- Result: Tester reported DELETE exit 0 on `6ca9856b` and reconnect exit 1 at unplug with `0x8010001E`. No Windows hardware retest in this session.
+- Decision: Keep the DELETE return and retry only reconnect from the same extracted package using the replacement helper.
+- Artifacts/logs: `build/external-test/measure-windows-reconnect-fixed_20261129.ps1`.

@@ -11,6 +11,13 @@ and only that Pico attached. From the extracted package in PowerShell:
 powershell -NoProfile -ExecutionPolicy Bypass -File .\run-all.ps1 -Modes delete,reconnect
 ```
 
+The tester reported DELETE exit 0 on package `6ca9856b`. Return that
+campaign ZIP for timing and registry verification. To retry only reconnect,
+copy [the updated helper](../build/external-test/measure-windows-reconnect-fixed_20261129.ps1)
+over `tools\measure-windows-reconnect.ps1` in that extracted package.
+Run the command above with `-Modes reconnect`, keeping the same firmware.
+Press Enter while the device is unplugged. Plug it back in when prompted.
+
 The DELETE mode flashes the empty-card image, clearing installed applets.
 It runs the pinned jc305 symmetric workload, then validates GPPro DELETE
 under 10 seconds and an ISD-only registry. DF7E should stay at boot 1 and

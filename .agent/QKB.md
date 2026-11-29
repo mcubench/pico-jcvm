@@ -100,3 +100,12 @@ clients failed SELECT. Viable solution for campaign reporting: require the
 expected selectable applet in GPPro's post-install registry, preserve setup
 logs, and propagate failures from the test runner. For watchdog attribution,
 capture DF7E before setup and after recovery as well as serial during LOAD.
+
+
+### Windows reconnect with the only reader unplugged
+
+The Windows tester saw `0x8010001E` (PC/SC resource manager stopped) during
+reader enumeration after disconnecting the last reader. The reconnect helper
+now treats stopped or unavailable service as an empty reader list and opens
+a fresh context on each poll. Unexpected PC/SC errors still surface. Mock
+tests passed. Windows confirmation awaits the next physical reconnect.

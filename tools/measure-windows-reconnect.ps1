@@ -35,6 +35,8 @@ public static class Pico2Pcsc {
   private const uint ProtocolT0 = 1;
   private const uint ProtocolT1 = 2;
   private const uint Success = 0;
+  private const uint NoService = 0x8010001D;
+  private const uint ServiceStopped = 0x8010001E;
   private const uint NoReaders = 0x8010002E;
   private const uint InsufficientBuffer = 0x80100008;
 
@@ -70,23 +72,29 @@ public static class Pico2Pcsc {
     byte[] sendBuffer, uint sendLength, IntPtr receivePci,
     byte[] receiveBuffer, ref uint receiveLength);
 
-  public static IntPtr OpenContext() {
+  private static bool ServiceUnavailable(uint result) {
+    return result == NoService || result == ServiceStopped;
+  }
+
+  public static string[] Readers() {
+    // A resource-manager shutdown invalidates existing contexts.
     IntPtr context;
     uint result = EstablishContext(ScopeSystem, IntPtr.Zero, IntPtr.Zero,
       out context);
+    if (ServiceUnavailable(result)) return new string[0];
     if (result != Success) throw new InvalidOperationException(
       "SCardEstablishContext failed: 0x" + result.ToString("X8"));
-    return context;
+    try {
+      return ReadersInContext(context);
+    } finally {
+      ReleaseContext(context);
+    }
   }
 
-  public static void CloseContext(IntPtr context) {
-    if (context != IntPtr.Zero) ReleaseContext(context);
-  }
-
-  public static string[] Readers(IntPtr context) {
+  private static string[] ReadersInContext(IntPtr context) {
     uint characters = 0;
     uint result = ListReaders(context, null, IntPtr.Zero, ref characters);
-    if (result == NoReaders) return new string[0];
+    if (result == NoReaders || ServiceUnavailable(result)) return new string[0];
     if (result != Success) throw new InvalidOperationException(
       "SCardListReaders(size) failed: 0x" + result.ToString("X8"));
     if (characters == 0) return new string[0];
@@ -94,7 +102,8 @@ public static class Pico2Pcsc {
     IntPtr names = Marshal.AllocHGlobal(checked(capacity * 2));
     try {
       result = ListReaders(context, null, names, ref characters);
-      if (result == InsufficientBuffer) return new string[0];
+      if (result == InsufficientBuffer || result == NoReaders ||
+          ServiceUnavailable(result)) return new string[0];
       if (result != Success) throw new InvalidOperationException(
         "SCardListReaders(data) failed: 0x" + result.ToString("X8"));
       List<string> readers = new List<string>();
@@ -117,11 +126,14 @@ public static class Pico2Pcsc {
 
   public static uint SelectIsd(string reader, out string response) {
     response = "";
-    IntPtr context = OpenContext();
+    IntPtr context;
+    uint result = EstablishContext(ScopeSystem, IntPtr.Zero, IntPtr.Zero,
+      out context);
+    if (result != Success) return result;
     IntPtr card = IntPtr.Zero;
     try {
       uint protocol;
-      uint result = Connect(context, reader, ShareShared,
+      result = Connect(context, reader, ShareShared,
         ProtocolT0 | ProtocolT1, out card, out protocol);
       if (result != Success) return result;
       IoRequest pci = new IoRequest();
@@ -145,7 +157,7 @@ public static class Pico2Pcsc {
       return Success;
     } finally {
       if (card != IntPtr.Zero) Disconnect(card, 0);
-      CloseContext(context);
+      ReleaseContext(context);
     }
   }
 }
@@ -162,7 +174,6 @@ if ($outputDirectory -and -not (Test-Path $outputDirectory)) {
   New-Item -ItemType Directory -Force -Path $outputDirectory | Out-Null
 }
 
-$context = [Pico2Pcsc]::OpenContext()
 $eventWatcher = $null
 try {
   $rows = @()
@@ -171,13 +182,13 @@ try {
   Write-Host "Reader match: starts with '$ReaderPrefix'"
   Write-Host "Driver already installed: $DriverPreinstalled"
   Write-Host 'Close every serial terminal/monitor and any COM auto-connect tool.'
-  Write-Host 'For each run, unplug the Pico. Press Enter after it is removed.'
+  Write-Host 'For each run, unplug the Pico and press Enter while it is still unplugged.'
 
   for ($run = 1; $run -le $Runs; $run++) {
-    [void](Read-Host "Run $run/$Runs - unplug the Pico, then press Enter")
+    [void](Read-Host "Run $run/$Runs - unplug the Pico, leave it unplugged, then press Enter")
     $removalDeadline = [DateTime]::UtcNow.AddSeconds(30)
     while ([DateTime]::UtcNow -lt $removalDeadline) {
-      $present = @([Pico2Pcsc]::Readers($context) | Where-Object {
+      $present = @([Pico2Pcsc]::Readers() | Where-Object {
         $_.StartsWith($ReaderPrefix, [StringComparison]::OrdinalIgnoreCase)
       })
       if ($present.Count -eq 0) { break }
@@ -219,7 +230,7 @@ try {
     $reader = $null
     $readerDeadline = [DateTime]::UtcNow.AddSeconds(30)
     while ([DateTime]::UtcNow -lt $readerDeadline -and -not $reader) {
-      $reader = [Pico2Pcsc]::Readers($context) | Where-Object {
+      $reader = [Pico2Pcsc]::Readers() | Where-Object {
         $_.StartsWith($ReaderPrefix, [StringComparison]::OrdinalIgnoreCase)
       } | Select-Object -First 1
       if (-not $reader) { Start-Sleep -Milliseconds 25 }
@@ -270,7 +281,6 @@ try {
     $eventWatcher.Stop()
     $eventWatcher.Dispose()
   }
-  [Pico2Pcsc]::CloseContext($context)
 }
 
 Write-Host "Completed $($rows.Count) reconnect(s)."
