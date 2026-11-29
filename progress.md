@@ -35794,3 +35794,22 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Losing a changed keyset reverts to `40..4F`.
 - Decision: PUT KEY writes the `GPPERS` marker after the keyset is committed (a tear leaves keys without a marker, never a locked card), and `load_keyset` fails closed when the marker exists but the keyset does not.
 - Artifacts/logs: none.
+
+## 2026-11-30 C7 fail closed; GP-03 review fixes (F2, F3) — hardware evidence pending 40 min
+
+- Step-Id: `20261130-0120-c7-gp03-review-fixes`
+- Task: `SEC-VAL` C7 / GP-01 and GP-03 (independent review findings F2 and F3).
+- When: '2026-11-30 00:40 CET' - '2026-11-30 01:20 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change:
+  - **C7:** PUT KEY writes a `GPPERS` marker after the keyset commit (once; a failed marker write keeps the new keys). `load_keyset` fails closed when the marker exists but `GPKEYS` does not, so a lost changed keyset no longer falls back to `40..4F`.
+  - **GP-03 F3:** at or past the limit the failure counter is no longer written, so an unauthenticated host can cause at most 10 counter writes.
+  - **GP-03 F2:** if the counter record does not exist and cannot be created (full store), the attempt proceeds uncharged instead of locking card management out for good. A success writes 0 only if the record exists.
+  - **GP-03 F1** (a host-triggered IccPowerOn counts as a card reset, so one guess per reconnect) is accepted under the user's rule and recorded as residual risk; brute force on AES-128 stays infeasible.
+- Validation:
+  - `tools/test-scp03-keys` 3/3 (it failed before the C7 fix, `20261130-0040-c7-test`). `tools/test-scp03-rate-limit-vpcd` 4/4. `tools/test-scp03-failure-vpcd` 5/5.
+  - NOT done for this step: the ARM build, physical runs, the profiling flash measurement of F2/F3, and the PUT KEY lock/unlock check of C7 on hardware. The session ended because credits were running out. A profiling cycle of F42D was in flight; see HANDOFF.
+  - GP-03 review verdict on `e6f32f73` was partial (findings F1–F3); a re-review is pending.
+- Result: Implemented and VPCD/unit-tested; acceptance evidence missing.
+- Decision: The next session must: build ARM (`baseline` and `max_crypto`); flash a normal image to F42D; run `tools/test-scp03-rate-limit-physical`, `tools/test-scp03-failure-physical`, and a GPPro `--lock`/`--unlock` round trip (end on the default key); measure `FS_APDU ins=82` in a profiling build (expect `writes=0` past the limit); get an independent re-review; then set GP-03 and GP-01 statuses.
+- Artifacts/logs: none kept.

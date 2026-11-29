@@ -32,6 +32,12 @@ constexpr size_t kKeyLength = 16;
 // write leaves either the old or the new keyset.
 constexpr uint8_t kKeysetTag[] = {0x02, 0xfe, 'G', 'P', 'K', 'E', 'Y', 'S'};
 constexpr size_t kKeysetLength = 1 + 3 * kKeyLength;
+// C7 (user decision 2026-11-29): written once, after the first PUT KEY commit.
+// If it exists and the keyset does not, the changed keys were lost and the
+// card refuses to fall back to the default key (fail closed). Written after
+// the keyset, so a tear in between leaves changed keys without a marker,
+// never a card locked out of card management.
+constexpr uint8_t kPersonalizedTag[] = {0x02, 0xfe, 'G', 'P', 'P', 'E', 'R', 'S'};
 // GP-03: consecutive failed EXTERNAL AUTHENTICATE attempts, 2 bytes big-endian.
 // Absent means 0; a malformed record counts as over the limit (fail closed).
 constexpr uint8_t kAuthFailureTag[] = {0x02, 0xfe, 'G', 'P', 'F', 'A', 'I', 'L'};
@@ -72,6 +78,11 @@ bool load_keyset(uint8_t record[kKeysetLength]) noexcept {
   uint32_t length = 0;
   const uint8_t status = fs_length(kKeysetTag, sizeof(kKeysetTag), &length);
   if (status == FS_STATUS_NO_SUCH_TAG) {
+    uint32_t marker_length = 0;
+    if (fs_length(kPersonalizedTag, sizeof(kPersonalizedTag),
+                  &marker_length) != FS_STATUS_NO_SUCH_TAG) {
+      return false;
+    }
     record[0] = 0x00;
     for (size_t offset = kEncOffset; offset < kKeysetLength;
          offset += kKeyLength) {
@@ -362,11 +373,21 @@ bool Scp03Session::externalAuthenticate(const uint8_t *apdu,
     return false;
   }
   attempt_used_since_reset_ = true;
-  const uint16_t charged =
-      failures == UINT16_MAX ? failures : static_cast<uint16_t>(failures + 1);
-  if (!store_auth_failures(charged)) {
-    reset();
-    return false;
+  // At the limit the gate already depends only on the RAM flag and a counter
+  // that only a success clears, so further charges add nothing but flash
+  // wear; stop writing (review F3: no unbounded unauthenticated writes).
+  if (failures < kAuthenticationFailureLimit &&
+      !store_auth_failures(static_cast<uint16_t>(failures + 1))) {
+    // A full store must not lock card management out for good (review F2):
+    // if the record does not exist yet and cannot be created, proceed
+    // uncharged. Any other write failure refuses the attempt.
+    uint32_t length = 0;
+    if (failures != 0 ||
+        fs_length(kAuthFailureTag, sizeof(kAuthFailureTag), &length) !=
+            FS_STATUS_NO_SUCH_TAG) {
+      reset();
+      return false;
+    }
   }
   uint8_t context[16];
   std::memcpy(context, host_challenge_, 8);
@@ -382,7 +403,10 @@ bool Scp03Session::externalAuthenticate(const uint8_t *apdu,
     reset();
     return false;
   }
-  if (!store_auth_failures(0)) {
+  uint32_t failure_record_length = 0;
+  if (fs_length(kAuthFailureTag, sizeof(kAuthFailureTag),
+                &failure_record_length) != FS_STATUS_NO_SUCH_TAG &&
+      !store_auth_failures(0)) {
     reset();
     return false;
   }
@@ -597,6 +621,19 @@ uint16_t Scp03Session::putKey(uint8_t p1, uint8_t p2, const uint8_t *data,
       (void)fs_write(kKeysetTag, sizeof(kKeysetTag), current, kKeysetLength);
     }
     status = 0x6581;
+  }
+  if (status == 0x9000) {
+    uint32_t marker_length = 0;
+    if (fs_length(kPersonalizedTag, sizeof(kPersonalizedTag), &marker_length) ==
+        FS_STATUS_NO_SUCH_TAG) {
+      const uint8_t marker = 1;
+      // A failed marker write keeps the new keys; only the C7 protection is
+      // missing until the next PUT KEY retries it.
+      if (fs_write(kPersonalizedTag, sizeof(kPersonalizedTag), &marker, 1) ==
+          FS_STATUS_OK) {
+        (void)fs_commit_tag(kPersonalizedTag, sizeof(kPersonalizedTag));
+      }
+    }
   }
   mbedtls_platform_zeroize(current, sizeof(current));
   mbedtls_platform_zeroize(keyset, sizeof(keyset));
