@@ -35682,3 +35682,19 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: All six reviewer blockers are addressed.
 - Decision: The reviewer re-judges CRY-12; its status is set from that verdict.
 - Artifacts/logs: `artifacts/logs/cry12c-*.log` (ignored by git).
+
+## 2026-11-29 CRY-12 set to pass on independent review 10 min
+
+- Step-Id: `20261129-2015-cry12-pass`
+- Task: `SEC-VAL` CRY-12.
+- When: '2026-11-29 20:05 CET' - '2026-11-29 20:15 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change: Set CRY-12 to `pass` in `security/requirements.yaml`, with evidence and the residual-risk list. Updated G5 in `docs/security/check-inventory.md`.
+- Validation:
+  - The independent reviewer judged all six blocker fixes in `6c3989bd` correct, with verdict pass.
+  - The residual risks it listed are recorded: flash-journal retention; CCID error-path buffers; `process_message` local `response[]`; `apdu_response_data`; SCP03 `input` when C-DECRYPTION is off; the overlay mirror after a failed restore.
+  - Its open question about `aes_cmac` subkeys is settled: they have been wiped since `db5388f3`.
+  - `tools/security-requirements check`: 0 errors.
+- Result: CRY-12 = pass. The requirement statuses are now API-02 partial and CRY-12 pass; all others are not-assessed.
+- Decision: The reviewer noted FS integrity `printf`s (`src/pico_filesystem.cpp` near line 1034) that may not sit under the telemetry guard. That is relevant to SPEC INV-24 and should be checked in the diagnostics audit (`docs/debugging_code_20261128.md`).
+- Artifacts/logs: none.

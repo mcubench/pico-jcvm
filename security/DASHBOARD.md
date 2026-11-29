@@ -21,7 +21,7 @@ Status columns count applicable entries only; `unreviewed` counts entries whose 
 | ASY | 9 | 0 | 0 | 0 | 8 | 1 | 0 | 0 |
 | TX | 30 | 0 | 0 | 0 | 30 | 0 | 0 | 0 |
 | API | 17 | 0 | 1 | 0 | 16 | 0 | 0 | 0 |
-| CRY | 25 | 0 | 1 | 0 | 23 | 0 | 1 | 0 |
+| CRY | 25 | 1 | 0 | 0 | 23 | 0 | 1 | 0 |
 | CLIB | 15 | 0 | 0 | 0 | 14 | 0 | 1 | 0 |
 | NVM | 6 | 0 | 0 | 0 | 6 | 0 | 0 | 0 |
 | FLT | 8 | 0 | 0 | 0 | 8 | 0 | 0 | 0 |
@@ -41,4 +41,4 @@ Status columns count applicable entries only; `unreviewed` counts entries whose 
 | AT | 62 | 0 | 0 | 0 | 59 | 2 | 1 | 0 |
 | MECH | 18 | 0 | 0 | 0 | 18 | 0 | 0 | 0 |
 | DEV | 22 | 0 | 0 | 0 | 22 | 0 | 0 | 0 |
-| **all** | **610** | **0** | **2** | **0** | **569** | **32** | **7** | **0** |
+| **all** | **610** | **1** | **1** | **0** | **569** | **32** | **7** | **0** |

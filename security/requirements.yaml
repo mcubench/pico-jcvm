@@ -3579,13 +3579,21 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: partial
+  status: pass
   evidence:
-  - 'G5: key/secret temporaries wiped via choupi/src/sensitive_buffer.hpp; unit test tools/test-sensitive-buffer
-    (4/4); VPCD asymm 113, symm 208, PQC 972, key-confusion, static-offset pass; physical tools/test-asymm-crypto-pcsc
-    101/101 on F42DD9D07D6D2B07, UF2 sha256 8c86f7e0c8c46b9383df46d1c4c73dbebf286d9275adf264f1cadca9677895a9'
-  - 'Independent reviewer: approve with follow-ups; remaining plaintext buffers listed in docs/security/check-inventory.md
-    G5'
+  - Native key/secret/plaintext/tag temporaries wiped via choupi/src/sensitive_buffer.hpp (commits db5388f3,
+    c16fed31, 8d10123b); unit test tools/test-sensitive-buffer 4/4
+  - 'VM residue wiped: JCVMArray storage, transaction snapshots/undo, Java Card frames incl. unwind, Util.arrayCopy
+    temporary, record images, overlay RAM tail, CCID rx/tx/response chains (commits 9f955bd8, 7e7af529,
+    6a1b198a, fa204843, 6c3989bd)'
+  - 'VPCD and physical suites on F42DD9D07D6D2B07 (UF2 sha256 8ec4049ce548030f7b6cd27223004e79591e1ad0e4d2c996c6b3d2a0bc0387f8):
+    asymm 113 VPCD + PHYSICAL:PASS, symm 208/208, transactions, transients, SCP03 5/5'
+  - 'Independent reviewer verdict 2026-11-29: pass'
+  - 'Residual risk (recorded): superseded key records retained in flash journal/old COW slot (raw flash
+    dump out of scope); CCID tx/rx not wiped on error paths (src/ccid_device.cpp:461,1499-1511,1556-1580,
+    driver_reset); process_message local response[] on C stack (ccid_device.cpp:718); apdu_response_data
+    cleared at next APDU (context.cpp:1042); SCP03 input plaintext when C-DECRYPTION off (scp03.cpp:294);
+    overlay RAM mirror not cleared after failed restore (pico_filesystem.cpp:1027,1067)'
   owner: ''
 - id: CRY-13
   kind: requirement
