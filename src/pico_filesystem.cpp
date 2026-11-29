@@ -186,6 +186,14 @@ alignas(FLASH_PAGE_SIZE) uint8_t overlay_bytes[kMaxOverlayBytes];
 uint16_t erase_bucket_head[kMaxOverlayTagLength + 1][17];
 uint16_t erase_bucket_next[kMaxOverlayFiles];
 size_t overlay_bytes_used = 0;
+
+// Compaction and record rewrites shrink the used area; zero the freed tail so
+// old record bytes (keys, PINs) do not stay in the RAM mirror (CRY-12).
+void set_overlay_bytes_used(const size_t used) noexcept {
+  if (used < overlay_bytes_used)
+    std::memset(overlay_bytes + used, 0, overlay_bytes_used - used);
+  overlay_bytes_used = used;
+}
 // Tombstones still present after the last successful compaction. Those that
 // remain must stay (they hide ROM records or are parents of kept records), so
 // the compaction trigger counts only tombstones created since then.
@@ -1016,6 +1024,7 @@ bool restore_overlay_slot(uint32_t offset, uint8_t slot,
   if (!valid) {
     for (auto &entry : overlay) entry = OverlayFile{};
     overlay_file_count = 0;
+    std::memset(overlay_bytes, 0, sizeof(overlay_bytes));
     overlay_bytes_used = 0;
     return false;
   }
@@ -1056,6 +1065,7 @@ bool restore_overlay_slot(uint32_t offset, uint8_t slot,
       }
       for (auto &entry : overlay) entry = OverlayFile{};
       overlay_file_count = 0;
+      std::memset(overlay_bytes, 0, sizeof(overlay_bytes));
       overlay_bytes_used = 0;
       return false;
     }
@@ -1878,7 +1888,7 @@ bool rebuild_overlay_index(const char **failure_reason,
       set_overlay_offset(file, static_cast<uint32_t>(packed_bytes));
       packed_bytes += record_length;
     }
-    overlay_bytes_used = packed_bytes;
+    set_overlay_bytes_used(packed_bytes);
   }
 
   // Recover canonical hashes from self-describing records only after the
@@ -2143,7 +2153,7 @@ bool append_overlay(OverlayFile &file, const uint8_t *tag, const uint8_t *data,
   file.flags |= kOverlayHasRecord;
   file.flags |= kOverlaySerialized;
   file.flags &= static_cast<uint8_t>(~kOverlayDeleted);
-  overlay_bytes_used = new_used;
+  set_overlay_bytes_used(new_used);
 #ifdef CHOUPI_ENABLE_TELEMETRY
   reject_reported = false;
 #endif
@@ -2684,7 +2694,7 @@ uint8_t compact_deleted_overlay_records() {
   }
 
   overlay_file_count = rebuilt_count;
-  overlay_bytes_used = write_offset;
+  set_overlay_bytes_used(write_offset);
   overlay_dirty = true;
   // Compaction keeps the logical content but renumbers slots and drops
   // tombstones, so pending changes can no longer be journaled.
@@ -3357,7 +3367,7 @@ uint8_t erase_overlay_slot(uint16_t slot) {
 
   const size_t new_offset = overlay_bytes_used - old_record_size;
   std::memcpy(overlay_bytes + new_offset, encoded_key, key_length + 1);
-  overlay_bytes_used = new_offset + key_length + 1;
+  set_overlay_bytes_used(new_offset + key_length + 1);
   set_overlay_offset(file, static_cast<uint32_t>(new_offset));
   file.size = 0;
   file.flags |= kOverlayHasRecord | kOverlayDeleted | kOverlaySerialized;

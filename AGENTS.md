@@ -127,6 +127,36 @@ invariant. If a task conflicts with one, stop and ask through
 violations by ID. "Known gap" entries in `SPEC.md` are TODO work, not
 permission to diverge.
 
+## Security validation
+
+The requirements are in
+`docs/security/Java_Card_VM_Security_Requirements_v3.md` and the plan is in
+`docs/security/pico2-jcvm_Security_Validation_Plan.md`. Track each requirement
+in `security/requirements.yaml`. Do not edit `security/DASHBOARD.md` by hand.
+The security invariants are in `SEC_SPEC.md` (`SEC_INV_xxx`). They are
+separate from the `SPEC.md` product invariants (`INV-xx`). Read `SEC_SPEC.md`
+before any security work. The rules that protect `SPEC.md` invariants apply to
+it as well. The requirements document's `INV-NN` means `SEC_INV_0NN`.
+
+- Run `tools/security-requirements generate` after the document changes, and
+  `tools/security-requirements check` and `dashboard` after every YAML edit.
+  `check` must pass before a commit.
+- Do not mark a requirement `pass` or `partial` without evidence: a test name,
+  a commit, or an archived log path that can be re-run.
+- Never weaken, skip or delete a security test to make a build pass.
+- Give every finding a requirement ID and a regression test **before** fixing
+  it. The test must fail before the fix and pass after it.
+- Keep implementing, attacking and judging separate. Do not grade your own
+  fix; let a separate reviewer agent or the user set its status.
+- Current scope (user decision 2026-11-28): security of the JCVM and
+  GlobalPlatform. Locking down the Pico 2 platform after the firmware is
+  uploaded (BOOTSEL, SWD, secure boot, OTP) is out of scope for now and is
+  recorded as residual risk.
+- Applicability is a human decision. Agents may draft it, with
+  `applicability_reviewed: false`. Only the user sets it to `true`. An
+  applicability decision never overrides a `SPEC.md` invariant. For example,
+  GP-01 against SPEC INV-12 is recorded as residual risk.
+
 ## Change discipline
 
 Preserve existing worktree changes. Validate each coherent step, append its

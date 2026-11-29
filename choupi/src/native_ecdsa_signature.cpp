@@ -1,3 +1,4 @@
+#include "sensitive_buffer.hpp"
 #include "context.hpp"
 #include "exceptions.hpp"
 #include "javacard-rom-metadata.h"
@@ -7,6 +8,7 @@
 #include "native_crypto_exception.hpp"
 #include "native_ec_key_store.hpp"
 #include "native_ec_group.hpp"
+#include "native_secret_key.hpp"
 #include "native_signature_digest.hpp"
 
 #include "mbedtls/ecdsa.h"
@@ -60,7 +62,7 @@ struct ScopedEcdsa {
 std::shared_ptr<JC_Instance> object(jref_t ref) {
   if (ref.isNullPointer() || ref.isArray()) throw Exceptions::NullPointerException;
   auto value = Context::getActiveContext().getHeap().getInstance(ref);
-  if (!value || value->getPackageID() != ROM_PACKAGE_INDEX_JAVACARD_SECURITY)
+  if (!value || !isNativeKeyInstance(*value))
     throwCryptoException(CryptoExceptionReason::IllegalValue);
   return value;
 }
@@ -305,7 +307,8 @@ void initializeEcdsaSignature(JC_Instance &signature, jref_t keyRef,
       ROM_FIELD_INDEX_JAVACARD_SECURITY_NATIVEKEY_NATIVEKEY_SIZE));
   ScopedGroup group;
   loadAndValidateGroup(*key, group.value, bits);
-  const auto scalarOrPoint = component(*key, signing ? 6 : 5);
+  auto scalarOrPoint = component(*key, signing ? 6 : 5);
+  SensitiveBufferGuard<decltype(scalarOrPoint)> scalarOrPointWipe(scalarOrPoint);
   const uint16_t width = static_cast<uint16_t>((bits + 7) / 8);
   int rc = 0;
   if (signing && scalarOrPoint.size() > width)
@@ -381,6 +384,7 @@ jshort_t ecdsaSignatureSignHash(JC_Instance &signature,
   int rc = 0;
   loadAndValidateGroup(*key, context.MBEDTLS_PRIVATE(grp), bits);
   auto privateBytes = component(*key, 6);
+  SensitiveBufferGuard<decltype(privateBytes)> privateBytesWipe(privateBytes);
   if (rc == 0) rc = mbedtls_mpi_read_binary(&context.MBEDTLS_PRIVATE(d), privateBytes.data(), privateBytes.size());
   if (rc == 0) rc = mbedtls_ecp_check_privkey(
       &context.MBEDTLS_PRIVATE(grp), &context.MBEDTLS_PRIVATE(d));

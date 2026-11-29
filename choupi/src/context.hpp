@@ -262,6 +262,8 @@ public:
   void setAPDUOutgoing(std::shared_ptr<JC_Array> buffer, uint16_t offset,
                        uint16_t length);
   uint8_t getAPDUOutgoingByte(uint16_t index) const;
+  /// Clear response bytes once copied to the transport (CRY-12).
+  void clearAPDUResponseData() noexcept { this->apdu_response_data.fill(0); }
   std::shared_ptr<JC_Array> getAPDUOutgoingBuffer() const noexcept;
   jref_t getAPDUOutgoingBufferRef() const noexcept;
   uint16_t getAPDUOutgoingOffset() const noexcept;

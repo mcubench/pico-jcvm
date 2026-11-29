@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Security regression for Step 4 candidate C3 (GP-03, GP-08).
+set -euo pipefail
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+mkdir -p "${repo_root}/artifacts/logs"
+"${repo_root}/tools/build-pc" --profile max_crypto \
+  > "${repo_root}/artifacts/logs/build-pc-scp03-failure.log" 2>&1
+exec python3 "${repo_root}/tests/integration/scp03_failure_vpcd_test.py" "$@"

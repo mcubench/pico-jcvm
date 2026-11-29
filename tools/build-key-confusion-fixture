@@ -1,0 +1,99 @@
+#!/usr/bin/env bash
+# Build the G1 key-confusion fixture (docs/security/check-inventory.md).
+# The converter emits checkcasts in KeyConfusionApplet.asKey()/asPrivateKey();
+# this script deletes them from the JCA before assembling, as a hostile CAP can.
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+source_dir="${repo_root}/tests/fixtures/local/key_confusion_fixture"
+build_dir="${repo_root}/build/key-confusion-fixture"
+kit="$("${repo_root}/tools/fixture-path" toolchain.jc305)"
+java8_home="${JAVA8_HOME:-${repo_root}/.local-toolchain/java8}"
+
+[[ -x "${java8_home}/bin/javac" ]] || {
+  printf 'ERROR: Java 8 compiler not found: %s\n' "${java8_home}" >&2
+  exit 1
+}
+rm -rf "${build_dir}"
+mkdir -p "${build_dir}/classes" "${build_dir}/output"
+
+"${repo_root}/tools/env" "${java8_home}/bin/javac" \
+  -source 1.7 -target 1.7 -Xlint:-options \
+  -classpath "${kit}/lib/api_classic.jar" \
+  -d "${build_dir}/classes" "${source_dir}/KeyConfusionApplet.java" \
+  > "${build_dir}/compile.log" 2>&1
+
+cat > "${build_dir}/build.xml" <<EOF_ANT
+<?xml version="1.0" encoding="UTF-8"?>
+<project basedir="." default="build" name="KeyConfusionFixture">
+  <property name="kit" location="${kit}"/>
+  <target name="build">
+    <java classname="com.sun.javacard.converter.Main" fork="true"
+          dir="\${basedir}/output" failonerror="true">
+      <classpath><pathelement location="\${kit}/lib/tools.jar"/></classpath>
+      <arg value="-i"/>
+      <arg value="-classdir"/><arg value="\${basedir}/classes"/>
+      <arg value="-exportpath"/><arg value="\${kit}/api_export_files"/>
+      <arg value="-d"/><arg value="\${basedir}/output"/>
+      <arg value="-out"/><arg value="JCA"/>
+      <arg value="-applet"/><arg value="0xA0:0x00:0x00:0x01:0x51:0x00:0x00:0x00:0x61:0x01"/>
+      <arg value="keyconfusion.fixture.KeyConfusionApplet"/>
+      <arg value="keyconfusion.fixture"/>
+      <arg value="0xA0:0x00:0x00:0x01:0x51:0x00:0x00:0x00:0x61"/>
+      <arg value="1.0"/>
+    </java>
+  </target>
+</project>
+EOF_ANT
+
+JAVA_HOME="${java8_home}" "${repo_root}/tools/env" ant \
+  -f "${build_dir}/build.xml" > "${build_dir}/build.log" 2>&1
+
+jca="${build_dir}/output/keyconfusion/fixture/javacard/fixture.jca"
+python3 - "${jca}" <<'PY'
+import re
+import sys
+from pathlib import Path
+
+path = Path(sys.argv[1])
+text = path.read_text()
+for name, descriptor in (("asKey", "Ljavacard/security/Key;"),
+                         ("asPrivateKey", "Ljavacard/security/PrivateKey;")):
+    method = re.compile(
+        r"(?P<header>\.method[^\n]*" + name + r"\(Ljava/lang/Object;\)"
+        + re.escape(descriptor) + r"[^\n]*\{)(?P<body>.*?)(?P<close>^\s*\})",
+        re.MULTILINE | re.DOTALL)
+    match = method.search(text)
+    if not match:
+        raise SystemExit(f"{name} JCA method not found")
+    body, removed = re.subn(r"^[^\n]*\bcheckcast\b[^\n]*\n", "",
+                            match.group("body"), flags=re.MULTILINE)
+    if removed != 1:
+        raise SystemExit(f"expected one checkcast in {name}, found {removed}")
+    text = text[:match.start("body")] + body + text[match.end("body"):]
+path.write_text(text)
+print("KEY_CONFUSION_JCA:PASS checkcast_removed=2")
+PY
+
+"${repo_root}/tools/env" java \
+  -cp "${kit}/lib/tools.jar" com.sun.javacard.jcasm.cap.Main \
+  -nobanner -o "${build_dir}/output/fixture.cap" "${jca}" \
+  > "${build_dir}/capgen.log" 2>&1
+
+python3 - "${build_dir}/output/fixture.cap" \
+  "${build_dir}/key-confusion-load-code.bin" <<'PY'
+import sys
+from zipfile import ZipFile
+
+source, target = sys.argv[1:3]
+components = ("Header", "Directory", "Applet", "Import", "ConstantPool",
+              "Class", "Method", "StaticField", "RefLocation", "Descriptor")
+with ZipFile(source) as cap, open(target, "wb") as output:
+    names = set(cap.namelist())
+    for component in components:
+        name = f"keyconfusion/fixture/javacard/{component}.cap"
+        if name not in names:
+            raise SystemExit(f"CAP is missing required component {name}")
+        output.write(cap.read(name))
+print(f"KEY_CONFUSION_CAP:PASS load_code={target}")
+PY

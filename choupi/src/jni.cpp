@@ -25,6 +25,7 @@
 **   - Guillaume Bouffard <guillaume.bouffard@ssi.gouv.fr>
 */
 
+#include "sensitive_buffer.hpp"
 #include "context.hpp"
 #include "exceptions.hpp"
 #include "interpretor.hpp"
@@ -517,6 +518,8 @@ jshort_t copyArrayRange(const jref_t sourceRef, const jshort_t sourceOffset,
   }
 
   std::vector<uint8_t> elements(byte_length);
+  // Util.arrayCopy often moves key or PIN bytes (CRY-12).
+  SensitiveBufferGuard<decltype(elements)> elementsWipe(elements);
   source->copyPrimitiveEntriesTo(static_cast<uint16_t>(sourceOffset),
                                  static_cast<uint16_t>(length),
                                  elements.data());

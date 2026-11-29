@@ -1,3 +1,4 @@
+#include "sensitive_buffer.hpp"
 #include "exceptions.hpp"
 #include "javacard-support.h"
 #include "native_crypto_exception.hpp"
@@ -70,6 +71,7 @@ std::vector<unsigned char> mac(bool aes, uint8_t algorithm,
 
   if (cmac) {
     std::vector<unsigned char> zero(block, 0), l(block), k1(block), k2(block);
+    SensitiveBufferGuard<decltype(l)> lWipe(l), k1Wipe(k1), k2Wipe(k2);
     cryptBlock(true, true, key, zero, l);
     k1 = l; shiftCmac(k1); k2 = k1; shiftCmac(k2);
     const size_t blocks = data.empty() ? 1 : (data.size() + block - 1) / block;
@@ -96,6 +98,7 @@ std::vector<unsigned char> mac(bool aes, uint8_t algorithm,
     xorBlock(in, state, block);
     if (alg3) {
       std::vector<unsigned char> k1(key.begin(), key.begin() + 8);
+      SensitiveBufferGuard<decltype(k1)> k1Wipe(k1);
       cryptBlock(false, true, k1, in, state);
     } else {
       cryptBlock(aes, true, key, in, state);
@@ -103,6 +106,7 @@ std::vector<unsigned char> mac(bool aes, uint8_t algorithm,
   }
   if (alg3) {
     std::vector<unsigned char> k2(key.begin() + 8, key.begin() + 16), temp(block), k1(key.begin(), key.begin() + 8);
+    SensitiveBufferGuard<decltype(k1)> k1Wipe(k1), k2Wipe(k2), tempWipe(temp);
     cryptBlock(false, false, k2, state, temp);
     cryptBlock(false, true, k1, temp, state);
   }

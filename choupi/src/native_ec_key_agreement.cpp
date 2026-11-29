@@ -1,3 +1,4 @@
+#include "sensitive_buffer.hpp"
 #include "context.hpp"
 #include "exceptions.hpp"
 #include "javacard-rom-metadata.h"
@@ -8,6 +9,7 @@
 #include "native_crypto_exception.hpp"
 #include "native_ec_key_store.hpp"
 #include "native_ec_group.hpp"
+#include "native_secret_key.hpp"
 
 #include <cstdint>
 #include <memory>
@@ -196,7 +198,7 @@ void javacard_security_KeyAgreement_init(jref_t receiver, jref_t privateKeyRef) 
   if (privateKeyRef.isNullPointer() || privateKeyRef.isArray())
     throw Exceptions::NullPointerException;
   auto key = Context::getActiveContext().getHeap().getInstance(privateKeyRef);
-  if (!key || key->getPackageID() != ROM_PACKAGE_INDEX_JAVACARD_SECURITY)
+  if (!key || !isNativeKeyInstance(*key))
     throwCryptoException(CryptoExceptionReason::IllegalValue);
   const uint8_t keyType = static_cast<uint8_t>(key->getField_Byte(
       ROM_FIELD_INDEX_JAVACARD_SECURITY_NATIVEKEY_NATIVEKEY_TYPE));
@@ -208,7 +210,8 @@ void javacard_security_KeyAgreement_init(jref_t receiver, jref_t privateKeyRef) 
   Group group;
   const bool needsCofactor = algorithm == kAlgDhc || algorithm == kAlgDhcPlain;
   loadGroup(*key, group.value, bits, needsCofactor);
-  const auto scalar = component(*key, 6);
+  auto scalar = component(*key, 6);
+  SensitiveBufferGuard<decltype(scalar)> scalarWipe(scalar);
   mbedtls_mpi d;
   mbedtls_mpi_init(&d);
   int rc = mbedtls_mpi_read_binary(&d, scalar.data(), scalar.size());
@@ -246,7 +249,8 @@ jshort_t javacard_security_KeyAgreement_generateSecret(
       ROM_FIELD_INDEX_JAVACARD_SECURITY_KEYAGREEMENT_KEYAGREEMENT_PRIVATEKEY);
   if (keyRef.isNullPointer()) throwCryptoException(CryptoExceptionReason::InvalidInit);
   auto key = Context::getActiveContext().getHeap().getInstance(keyRef);
-  if (!key) throwCryptoException(CryptoExceptionReason::InvalidInit);
+  if (!key || !isNativeKeyInstance(*key))
+    throwCryptoException(CryptoExceptionReason::InvalidInit);
   inputArray(publicData, publicOffset, publicLength);
   if (!secret) throw Exceptions::NullPointerException;
   if (secret->getType() != JAVA_ARRAY_T_BYTE) throw Exceptions::ArrayStoreException;
@@ -258,7 +262,8 @@ jshort_t javacard_security_KeyAgreement_generateSecret(
   Group group;
   const bool needsCofactor = algorithm == kAlgDhc || algorithm == kAlgDhcPlain;
   loadGroup(*key, group.value, bits, needsCofactor);
-  const auto scalarBytes = component(*key, 6);
+  auto scalarBytes = component(*key, 6);
+  SensitiveBufferGuard<decltype(scalarBytes)> scalarBytesWipe(scalarBytes);
   mbedtls_mpi scalar;
   mbedtls_mpi_init(&scalar);
   int rc = mbedtls_mpi_read_binary(&scalar, scalarBytes.data(), scalarBytes.size());
@@ -311,10 +316,12 @@ jshort_t javacard_security_KeyAgreement_generateSecret(
   mbedtls_ecp_point_free(&peer);
   if (rc != 0) { mbedtls_ecp_point_free(&result); throwCryptoException(CryptoExceptionReason::IllegalValue); }
   std::vector<unsigned char> output;
+  SensitiveBufferGuard<decltype(output)> outputWipe(output);
   if (algorithm == kAlgDh || algorithm == kAlgDhc) {
 #if JC_SUPPORT_KEY_AGREEMENT_EC_SVDP_DH || JC_SUPPORT_KEY_AGREEMENT_EC_SVDP_DHC
     output.resize(20);
     std::vector<unsigned char> x(width);
+    SensitiveBufferGuard<decltype(x)> xWipe(x);
     rc = mbedtls_mpi_write_binary(&result.MBEDTLS_PRIVATE(X), x.data(), width);
     if (rc == 0) rc = mbedtls_sha1(x.data(), x.size(), output.data());
 #else

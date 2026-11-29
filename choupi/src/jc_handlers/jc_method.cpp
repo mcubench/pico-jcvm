@@ -33,7 +33,11 @@
 #include "../../../src/cap_method_bounds.hpp"
 #include "../../../src/cap_method_body_bounds.hpp"
 #include "../../../src/cap_execution_policy.hpp"
+#include "../../../src/cap_instruction_boundaries.hpp"
+#include <algorithm>
 #include <cstddef>
+#include <utility>
+#include <vector>
 #include <cstdio>
 #include <new>
 
@@ -198,6 +202,125 @@ bool visit_cap_method_offsets(const JC_Cap &cap, VisitOffset &&visit) {
 }
 
 } // namespace
+
+bool validate_cap_control_flow(const JC_Cap &cap) noexcept {
+  try {
+    const auto *method_component = cap.getMethod();
+    if (method_component == nullptr) return false;
+    const auto methods = method_component->methods();
+    if (methods.size() == 0 || methods.data() == nullptr) return false;
+    const std::size_t handler_table_bytes =
+        static_cast<std::size_t>(method_component->handler_count) *
+        sizeof(jc_cap_exception_handler_info);
+    // Enumerate once and deduplicate, so cost stays O(n log n) for a hostile
+    // CAP that repeats one method offset many times (watchdog safety).
+    // Entry rules match the visitor in cap_method_body_bounds::find_from_offsets.
+    std::vector<std::size_t> starts;
+    const bool visited = visit_cap_method_offsets(cap, [&](uint16_t offset) {
+      if (offset == UINT16_MAX) return true;
+      if (offset <= handler_table_bytes) return false;
+      const std::size_t index = offset - handler_table_bytes - 1;
+      if (index >= methods.size() ||
+          cap_method_bounds::header_size(methods.data()[index]) >
+              methods.size() - index) {
+        return false;
+      }
+      starts.push_back(index);
+      return true;
+    });
+    if (!visited) return false;
+    std::sort(starts.begin(), starts.end());
+    starts.erase(std::unique(starts.begin(), starts.end()), starts.end());
+    const auto *descriptor = cap.getDescriptor();
+    struct Body {
+      std::size_t begin;
+      std::size_t end;
+      std::vector<uint8_t> instruction_starts;
+    };
+    std::vector<Body> bodies;
+    for (std::size_t n = 0; n < starts.size(); ++n) {
+      const std::size_t index = starts[n];
+      if (IS_ABSTRACT_METHOD(methods.data() + index)) continue;
+      // Resolve each body as Method_Handler::callMethod does: Descriptor
+      // bounds if present, otherwise up to the next callable method start.
+      cap_method_body_bounds::Range body{};
+      if (descriptor != nullptr) {
+        if (!cap_method_body_bounds::find(
+                &descriptor->class_count, NTOHS(descriptor->size),
+                methods.data(), methods.size(), handler_table_bytes,
+                static_cast<uint16_t>(index + handler_table_bytes + 1), body))
+          return false;
+      } else {
+        body.begin =
+            index + cap_method_bounds::header_size(methods.data()[index]);
+        body.end = n + 1 < starts.size() ? starts[n + 1] : methods.size();
+        if (body.end <= body.begin) return false;
+      }
+      std::vector<uint8_t> instruction_starts;
+      if (!cap_instruction_boundaries::validate_control_flow(
+              methods.data() + body.begin, body.end - body.begin,
+              &instruction_starts)) {
+        return false;
+      }
+      // Policy (user decision 2026-11-29, gaps G14/G15): uploaded code may not
+      // use the legacy jsr/ret subroutine instructions.
+      for (std::size_t offset = 0; offset < body.end - body.begin; ++offset) {
+        const bool starts_instruction =
+            ((instruction_starts[offset / 8] >> (offset % 8)) & 1u) != 0;
+        const uint8_t opcode = methods.data()[body.begin + offset];
+        if (starts_instruction && (opcode == 0x71 || opcode == 0x72))
+          return false;
+      }
+      bodies.push_back({body.begin, body.end, std::move(instruction_starts)});
+    }
+    // Exception handlers. The runtime dispatches a handler only when its range
+    // start is an instruction start of the executing body (bc_exceptions.cpp),
+    // decoded exactly as here, so validate every such handler: its range end
+    // and target must stay in that body on instruction boundaries (the end may
+    // also be the body end). Handlers of unreferenced methods (no body, or a
+    // misaligned start in a merged Descriptor-free body) are never dispatched
+    // and are skipped. Offsets are big-endian and one-based after the table.
+    const auto is_start = [](const Body &body, const std::size_t index) {
+      const std::size_t bit = index - body.begin;
+      return ((body.instruction_starts[bit / 8] >> (bit % 8)) & 1u) != 0;
+    };
+    const auto handlers = method_component->exception_handlers();
+    for (uint16_t n = 0; n < handlers.size(); ++n) {
+      const auto *record = reinterpret_cast<const uint8_t *>(&handlers[n]);
+      const std::size_t start = (std::size_t{record[0]} << 8) | record[1];
+      const std::size_t length =
+          ((std::size_t{record[2]} << 8) | record[3]) & 0x7fffu;
+      const std::size_t handler = (std::size_t{record[4]} << 8) | record[5];
+      if (start <= handler_table_bytes || handler <= handler_table_bytes ||
+          length == 0) {
+        return false;
+      }
+      const std::size_t range_begin = start - handler_table_bytes - 1;
+      const std::size_t range_end = range_begin + length;
+      const std::size_t target = handler - handler_table_bytes - 1;
+      // Outside the Method component, a handler breaks every exception
+      // dispatch in the package at runtime; no legitimate CAP has one.
+      if (range_end > methods.size() || target >= methods.size()) return false;
+      const Body *owner = nullptr;
+      for (const auto &body : bodies) {
+        if (range_begin >= body.begin && range_begin < body.end) {
+          owner = &body;
+          break;
+        }
+      }
+      if (owner == nullptr || !is_start(*owner, range_begin)) continue;
+      if (range_end > owner->end ||
+          (range_end != owner->end && !is_start(*owner, range_end)) ||
+          target < owner->begin || target >= owner->end ||
+          !is_start(*owner, target)) {
+        return false;
+      }
+    }
+    return true;
+  } catch (...) {
+    return false;
+  }
+}
 
 /**
  * Get method from offset.

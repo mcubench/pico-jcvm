@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# Physical run of the G3 cross-package static-offset regression
+# (see tests/integration/static_offset_vpcd_test.py). Loads the library,
+# installs the client, checks the cases, then deletes both packages.
+set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
+
+require_host_usb_access
+[[ $# -eq 1 ]] || die "usage: PICO2_HOST_USB_ACCESS=1 ./tools/test-static-offset-physical 'exact reader name'"
+reader_name="$1"
+root="${repo_root}"
+gp_jar="${root}/.local-toolchain/globalplatformpro/tool/target/gp.jar"
+build="${root}/build/static-offset-fixture"
+lib_aid=A00000015100000C
+client_aid=A00000015100000D
+applet_aid=A00000015100000D01
+"${root}/tools/build-static-offset-fixture" > /dev/null
+
+timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
+log="${root}/artifacts/logs/static-offset-physical-${timestamp}.log"
+mkdir -p "${root}/artifacts/logs"
+gp=(timeout --signal=TERM --kill-after=5s 120s
+    "${root}/tools/env" java -jar "${gp_jar}" "--reader=${reader_name}")
+exec > >(tee "${log}") 2>&1
+printf 'STATIC_OFFSET_PHYSICAL:START reader=%s\n' "${reader_name}"
+pcsc_refresh_if_reader_missing "${reader_name}"
+
+"${gp[@]}" --list > "${log}.list" 2>&1 || die "GPPro list failed"
+for aid in "${lib_aid}" "${client_aid}"; do
+  grep -Fq "${aid}" "${log}.list" &&
+    die "fixture package ${aid} already present; refusing to replace it"
+done
+cleanup() {
+  local status=$?
+  trap - EXIT
+  for aid in "${client_aid}" "${lib_aid}"; do
+    "${gp[@]}" --delete "${aid}" --force >> "${log}.delete" 2>&1 || true
+  done
+  "${gp[@]}" --list > "${log}.list" 2>&1 || status=1
+  if grep -Eq "${client_aid}|${lib_aid}" "${log}.list"; then
+    printf 'STATIC_OFFSET_PHYSICAL:CLEANUP_FAIL\n'
+    status=1
+  fi
+  exit "${status}"
+}
+trap cleanup EXIT
+"${gp[@]}" --load "${build}/lib-cap/staticoffset/lib/javacard/lib.cap" \
+  > "${log}.load" 2>&1 || die "library load failed; see ${log}.load"
+"${gp[@]}" --install "${build}/client-cap/staticoffset/client/javacard/client.cap" \
+  > "${log}.install" 2>&1 || die "client install failed; see ${log}.install"
+
+# Same cases as tests/integration/static_offset_vpcd_test.py.
+"${gp[@]}" -d -a "00A4040009${applet_aid}" -a 8030123406 -a 8031ABCD06 \
+  -a 8030000106 > "${log}.apdu" 2>&1 || die "APDU exchange failed"
+python3 - "${log}.apdu" <<'PY'
+import re
+import sys
+
+expected = ["9000", "1234000001009000", "1234ABCD01009000", "0001ABCD01009000"]
+text = open(sys.argv[1]).read()
+responses = [re.sub(r"\s+", "", m.group(1)).upper() for m in
+             re.finditer(r"^A<< \(\d+\+2\) \([^)]*\)\s*([0-9A-Fa-f ]*)$",
+                         text, re.MULTILINE)][:len(expected)]
+if responses != expected:
+    raise SystemExit(f"STATIC_OFFSET_PHYSICAL:FAIL expected={expected} actual={responses}")
+print("STATIC_OFFSET_PHYSICAL:PASS cases=3")
+PY

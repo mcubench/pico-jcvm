@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# GP-03 regression: persistent SCP03 failure counter with per-reset rate limit.
+set -euo pipefail
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+mkdir -p "${repo_root}/artifacts/logs"
+"${repo_root}/tools/build-pc" --profile max_crypto \
+  > "${repo_root}/artifacts/logs/build-pc-scp03-rate-limit.log" 2>&1
+exec python3 "${repo_root}/tests/integration/scp03_rate_limit_vpcd_test.py" "$@"

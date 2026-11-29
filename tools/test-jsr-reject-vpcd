@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Policy regression (user decision 2026-11-29, gaps G14/G15): an uploaded CAP
+# that uses jsr/ret is rejected at LOAD, with and without Descriptor.
+set -euo pipefail
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
+log_dir="${repo_root}/artifacts/logs"
+mkdir -p "${log_dir}"
+"${repo_root}/tools/build-pc" --profile max_crypto \
+  > "${log_dir}/build-pc-jsr-reject-${timestamp}.log" 2>&1
+failures=0
+for no_descriptor in 0 1; do
+  DEAD_BRANCH_JSR=1 DEAD_BRANCH_NO_DESCRIPTOR="${no_descriptor}" \
+    "${repo_root}/tools/build-dead-branch-fixture" > /dev/null
+  log="${log_dir}/jsr-reject-vpcd-d$(( 1 - no_descriptor ))-${timestamp}.log"
+  if "${repo_root}/tools/test-pc-vpcd-applet" --passes 1 \
+      --cap-code "${repo_root}/build/dead-branch-fixture/dead-branch-load-code.bin" \
+      --applet-aid A0000001510000006301 --package-id 63 \
+      --apdu 80010000 --log "${log}" > "${log}.host" 2>&1; then
+    printf 'TEST:FAIL jsr/ret CAP was installed descriptor=%d\n' $(( 1 - no_descriptor ))
+    failures=$(( failures + 1 ))
+  elif grep -q 'PC CAP LOAD data rejected' "${log}"; then
+    printf 'TEST:PASS jsr/ret CAP rejected at LOAD descriptor=%d\n' $(( 1 - no_descriptor ))
+  else
+    printf 'TEST:FAIL jsr/ret CAP failed, but not at LOAD descriptor=%d log=%s\n' \
+      $(( 1 - no_descriptor )) "${log}"
+    failures=$(( failures + 1 ))
+  fi
+done
+"${repo_root}/tools/build-dead-branch-fixture" > /dev/null
+printf 'TEST:SUMMARY pass=%d fail=%d\n' $(( 2 - failures )) "${failures}"
+(( failures == 0 ))

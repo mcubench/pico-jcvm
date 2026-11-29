@@ -1,3 +1,4 @@
+#include "sensitive_buffer.hpp"
 #include "scp03.hpp"
 
 #include <array>
@@ -31,6 +32,42 @@ constexpr size_t kKeyLength = 16;
 // write leaves either the old or the new keyset.
 constexpr uint8_t kKeysetTag[] = {0x02, 0xfe, 'G', 'P', 'K', 'E', 'Y', 'S'};
 constexpr size_t kKeysetLength = 1 + 3 * kKeyLength;
+// C7 (user decision 2026-11-29): written once, after the first PUT KEY commit.
+// If it exists and the keyset does not, the changed keys were lost and the
+// card refuses to fall back to the default key (fail closed). Written after
+// the keyset, so a tear in between leaves changed keys without a marker,
+// never a card locked out of card management.
+constexpr uint8_t kPersonalizedTag[] = {0x02, 0xfe, 'G', 'P', 'P', 'E', 'R', 'S'};
+// GP-03: consecutive failed EXTERNAL AUTHENTICATE attempts, 2 bytes big-endian.
+// Absent means 0; a malformed record counts as over the limit (fail closed).
+constexpr uint8_t kAuthFailureTag[] = {0x02, 0xfe, 'G', 'P', 'F', 'A', 'I', 'L'};
+constexpr uint16_t kAuthenticationFailureLimit = 10;
+
+uint16_t load_auth_failures() noexcept {
+  uint32_t length = 0;
+  const uint8_t status =
+      fs_length(kAuthFailureTag, sizeof(kAuthFailureTag), &length);
+  if (status == FS_STATUS_NO_SUCH_TAG) return 0;
+  uint8_t record[2]{};
+  if (status != FS_STATUS_OK || length != sizeof(record) ||
+      fs_read(kAuthFailureTag, sizeof(kAuthFailureTag), record,
+              sizeof(record)) != FS_STATUS_OK) {
+    return UINT16_MAX;
+  }
+  return static_cast<uint16_t>((record[0] << 8) | record[1]);
+}
+
+// Durable before return: the attempt is charged before the cryptogram is
+// compared, so a tear after the result is visible cannot undo it
+// (SEC_INV_022).
+bool store_auth_failures(uint16_t count) noexcept {
+  const uint8_t record[2] = {static_cast<uint8_t>(count >> 8),
+                             static_cast<uint8_t>(count)};
+  return fs_write(kAuthFailureTag, sizeof(kAuthFailureTag), record,
+                  sizeof(record)) == FS_STATUS_OK &&
+         fs_commit_tag(kAuthFailureTag, sizeof(kAuthFailureTag)) ==
+             FS_STATUS_OK;
+}
 constexpr size_t kEncOffset = 1;
 constexpr size_t kMacOffset = kEncOffset + kKeyLength;
 constexpr size_t kDekOffset = kMacOffset + kKeyLength;
@@ -41,6 +78,11 @@ bool load_keyset(uint8_t record[kKeysetLength]) noexcept {
   uint32_t length = 0;
   const uint8_t status = fs_length(kKeysetTag, sizeof(kKeysetTag), &length);
   if (status == FS_STATUS_NO_SUCH_TAG) {
+    uint32_t marker_length = 0;
+    if (fs_length(kPersonalizedTag, sizeof(kPersonalizedTag),
+                  &marker_length) != FS_STATUS_NO_SUCH_TAG) {
+      return false;
+    }
     record[0] = 0x00;
     for (size_t offset = kEncOffset; offset < kKeysetLength;
          offset += kKeyLength) {
@@ -51,6 +93,16 @@ bool load_keyset(uint8_t record[kKeysetLength]) noexcept {
   return status == FS_STATUS_OK && length == kKeysetLength &&
          fs_read(kKeysetTag, sizeof(kKeysetTag), record, kKeysetLength) ==
              FS_STATUS_OK;
+}
+
+// Constant-time comparison for cryptograms and MACs (C4). Local, because
+// mbedtls constant_time.c is not linked in every build profile.
+int constant_time_differs(const uint8_t *left, const uint8_t *right,
+                          size_t length) noexcept {
+  volatile uint8_t difference = 0;
+  for (size_t index = 0; index < length; ++index)
+    difference |= static_cast<uint8_t>(left[index] ^ right[index]);
+  return difference;
 }
 
 bool aes_cmac(const uint8_t key[16], const uint8_t *input, size_t input_length,
@@ -66,6 +118,9 @@ bool aes_cmac(const uint8_t key[16], const uint8_t *input, size_t input_length,
   uint8_t l[16];
   uint8_t k1[16];
   uint8_t k2[16];
+  // CMAC subkeys derive from the session or static key.
+  jcvm::SensitiveBytesGuard lWipe(l, sizeof(l)), k1Wipe(k1, sizeof(k1)),
+      k2Wipe(k2, sizeof(k2));
   uint8_t state[16]{};
   uint8_t block[16]{};
   if (mbedtls_aes_crypt_ecb(&aes, MBEDTLS_AES_ENCRYPT, zero, l) != 0) {
@@ -278,6 +333,8 @@ bool Scp03Session::verifyAndAdvance(uint8_t cla, uint8_t ins, uint8_t p1,
     return false;
   }
   std::array<uint8_t, 272> input{};
+  // Holds plaintext command data when C-DECRYPTION is off (CRY-12).
+  jcvm::SensitiveBytesGuard input_wipe(input.data(), input.size());
   size_t input_length = 0;
   if (!make_cmac_input(cla, ins, p1, p2, data, data_length, chaining_value_,
                        input.data(), input.size(), input_length)) {
@@ -285,7 +342,7 @@ bool Scp03Session::verifyAndAdvance(uint8_t cla, uint8_t ins, uint8_t p1,
   }
   uint8_t mac[16];
   if (!aes_cmac(session_mac_key_, input.data(), input_length, mac) ||
-      std::memcmp(mac, received_mac, kMacLength) != 0) {
+      constant_time_differs(mac, received_mac, kMacLength) != 0) {
     return false;
   }
   std::memcpy(chaining_value_, mac, sizeof(chaining_value_));
@@ -307,15 +364,50 @@ bool Scp03Session::externalAuthenticate(const uint8_t *apdu,
       level != 0x33) {
     return false;
   }
+  auth_blocked_ = false;
+  const uint16_t failures = load_auth_failures();
+  // At the limit, only the first attempt since the last card reset proceeds.
+  if (failures >= kAuthenticationFailureLimit && attempt_used_since_reset_) {
+    auth_blocked_ = true;
+    reset();
+    return false;
+  }
+  attempt_used_since_reset_ = true;
+  // At the limit the gate already depends only on the RAM flag and a counter
+  // that only a success clears, so further charges add nothing but flash
+  // wear; stop writing (review F3: no unbounded unauthenticated writes).
+  if (failures < kAuthenticationFailureLimit &&
+      !store_auth_failures(static_cast<uint16_t>(failures + 1))) {
+    // A full store must not lock card management out for good (review F2):
+    // if the record does not exist yet and cannot be created, proceed
+    // uncharged. Any other write failure refuses the attempt.
+    uint32_t length = 0;
+    if (failures != 0 ||
+        fs_length(kAuthFailureTag, sizeof(kAuthFailureTag), &length) !=
+            FS_STATUS_NO_SUCH_TAG) {
+      reset();
+      return false;
+    }
+  }
   uint8_t context[16];
   std::memcpy(context, host_challenge_, 8);
   std::memcpy(context + 8, card_challenge_, 8);
   uint8_t expected_host_cryptogram[16];
   if (!scp03_kdf(session_mac_key_, 0x01, context, 64,
                  expected_host_cryptogram) ||
-      std::memcmp(expected_host_cryptogram, apdu + 5, kMacLength) != 0 ||
+      constant_time_differs(expected_host_cryptogram, apdu + 5, kMacLength) != 0 ||
       !verifyAndAdvance(apdu[0], apdu[1], apdu[2], apdu[3], apdu + 5,
                         kMacLength, apdu + 5 + kMacLength)) {
+    // GP: a failed EXTERNAL AUTHENTICATE ends the attempt; the challenge
+    // cannot be retried.
+    reset();
+    return false;
+  }
+  uint32_t failure_record_length = 0;
+  if (fs_length(kAuthFailureTag, sizeof(kAuthFailureTag),
+                &failure_record_length) != FS_STATUS_NO_SUCH_TAG &&
+      !store_auth_failures(0)) {
+    reset();
     return false;
   }
   active_ = true;
@@ -342,6 +434,8 @@ bool Scp03Session::verifyCommand(const uint8_t *apdu, size_t apdu_length,
   const size_t body_length = lc - kMacLength;
   if (!verifyAndAdvance(apdu[0], apdu[1], apdu[2], apdu[3], apdu + 5,
                         body_length, apdu + 5 + body_length)) {
+    // GP: a C-MAC verification failure terminates the secure channel.
+    reset();
     return false;
   }
   data = apdu + 5;
@@ -527,6 +621,19 @@ uint16_t Scp03Session::putKey(uint8_t p1, uint8_t p2, const uint8_t *data,
       (void)fs_write(kKeysetTag, sizeof(kKeysetTag), current, kKeysetLength);
     }
     status = 0x6581;
+  }
+  if (status == 0x9000) {
+    uint32_t marker_length = 0;
+    if (fs_length(kPersonalizedTag, sizeof(kPersonalizedTag), &marker_length) ==
+        FS_STATUS_NO_SUCH_TAG) {
+      const uint8_t marker = 1;
+      // A failed marker write keeps the new keys; only the C7 protection is
+      // missing until the next PUT KEY retries it.
+      if (fs_write(kPersonalizedTag, sizeof(kPersonalizedTag), &marker, 1) ==
+          FS_STATUS_OK) {
+        (void)fs_commit_tag(kPersonalizedTag, sizeof(kPersonalizedTag));
+      }
+    }
   }
   mbedtls_platform_zeroize(current, sizeof(current));
   mbedtls_platform_zeroize(keyset, sizeof(keyset));

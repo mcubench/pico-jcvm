@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Security regression for gap G8 (docs/security/check-inventory.md).
+# Guard: invokespecial of A.get() on an unrelated B receiver must not read
+# A's field (SecurityException, 03). Known deviation, reported as XFAIL: a
+# private method without field access (A.id()) still runs on a B receiver.
+set -euo pipefail
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
+log_dir="${repo_root}/artifacts/logs"
+mkdir -p "${log_dir}"
+"${repo_root}/tools/build-pc" --profile max_crypto \
+  > "${log_dir}/build-pc-invokespecial-${timestamp}.log" 2>&1
+"${repo_root}/tools/build-invokespecial-fixture" > /dev/null
+host_log="${log_dir}/invokespecial-host-${timestamp}.log"
+"${repo_root}/tools/test-pc-vpcd-applet" --passes 1 \
+  --cap-code "${repo_root}/build/invokespecial-fixture/invokespecial-load-code.bin" \
+  --applet-aid A0000001510000006401 --package-id 63 \
+  --apdu 8042000003 --apdu 8040000003 --apdu 8041000003 \
+  --log "${log_dir}/invokespecial-vpcd-${timestamp}.log" > "${host_log}" 2>&1 || true
+for expected in 'custom APDU 1 response=005A5A9000' \
+                'custom APDU 2 response=0300009000'; do
+  grep -q "${expected}" "${host_log}" || {
+    printf 'INVOKESPECIAL_VPCD:FAIL missing "%s" log=%s\n' "${expected}" "${host_log}" >&2
+    exit 1
+  }
+done
+if grep -q 'custom APDU 3 response=001111' "${host_log}"; then
+  printf 'INVOKESPECIAL_VPCD:XFAIL id_on_unrelated_receiver=runs (G8 open)\n'
+else
+  printf 'INVOKESPECIAL_VPCD:XPASS id_on_unrelated_receiver=rejected\n'
+fi
+printf 'INVOKESPECIAL_VPCD:PASS field_access_on_unrelated_receiver=rejected\n'

@@ -72,5 +72,9 @@ public:
   void callStaticMethod(const uint16_t method_offset);
 };
 
+// LOAD-time check (G4): every branch and switch target of every method body
+// in an uploaded CAP lands on an instruction start inside that body.
+bool validate_cap_control_flow(const JC_Cap &cap) noexcept;
+
 } // namespace jcvm
 #endif /* _JC_METHOD_HPP */

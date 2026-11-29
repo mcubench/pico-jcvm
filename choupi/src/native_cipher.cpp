@@ -1,3 +1,4 @@
+#include "sensitive_buffer.hpp"
 #include "context.hpp"
 #include "exceptions.hpp"
 #include "javacard-rom-metadata.h"
@@ -514,8 +515,10 @@ std::vector<unsigned char> transformSymmetric(JC_Instance &cipher,
   auto buffered = byteArray(cipher,
       ROM_FIELD_INDEX_JAVACARDX_CRYPTO_CIPHER_CIPHER_BUFFERED);
   std::vector<unsigned char> input = readArray(buffered, 0, length);
+  SensitiveBufferGuard<decltype(input)> inputWipe(input);
   std::vector<unsigned char> output(length);
   std::vector<unsigned char> key = symmetricKey(cipher);
+  SensitiveBufferGuard<decltype(key)> keyWipe(key);
   std::vector<unsigned char> iv = ecb ? std::vector<unsigned char>(blockSize, 0)
                                       : cipherIv(cipher, blockSize);
   [[maybe_unused]] const bool encrypt = cipher.getNativeSessionField_Byte(
@@ -566,6 +569,7 @@ std::vector<unsigned char> transformSymmetric(JC_Instance &cipher,
       // These RSA workspace fields are otherwise unused by symmetric ciphers.
       std::vector<unsigned char> streamBlock =
           readArray(streamArray, 0, static_cast<uint16_t>(streamArray->size()));
+      SensitiveBufferGuard<decltype(streamBlock)> streamBlockWipe(streamBlock);
       size_t offset = static_cast<uint16_t>(cipher.getNativeSessionField_Short(
           ROM_FIELD_INDEX_JAVACARDX_CRYPTO_CIPHER_CIPHER_MODULUSLENGTH));
       result = cipherAesCtr(key, iv, offset, streamBlock, input, output);
@@ -814,7 +818,8 @@ jshort_t updateSymmetric(JC_Instance &cipher,
     if (processLength != 0) {
       if (static_cast<uint32_t>(produced) + processLength > expectedOutput)
         throwCryptoException(CryptoExceptionReason::IllegalUse);
-      const auto result = transformSymmetric(cipher, processLength);
+      auto result = transformSymmetric(cipher, processLength);
+      SensitiveBufferGuard<decltype(result)> resultWipe(result);
       writeArray(output,
           static_cast<uint16_t>(static_cast<uint16_t>(outputOffset) + produced),
           result, processLength);
@@ -877,7 +882,8 @@ jshort_t doFinalSymmetric(JC_Instance &cipher,
   if (isAesStreamAlgorithm(algorithm) || algorithm == kAlgorithmAesXts) {
     checkRangeForOutput(output, outputOffset, dataLength);
     if (dataLength != 0) {
-      const auto result = transformSymmetric(cipher, dataLength);
+      auto result = transformSymmetric(cipher, dataLength);
+      SensitiveBufferGuard<decltype(result)> resultWipe(result);
       writeArray(output, static_cast<uint16_t>(outputOffset), result, dataLength);
     }
     clearBuffer(cipher);
@@ -915,9 +921,11 @@ jshort_t doFinalSymmetric(JC_Instance &cipher,
     throwCryptoException(CryptoExceptionReason::IllegalUse);
   if (encrypt || padding == 1)
     checkRangeForOutput(output, outputOffset, dataLength);
-  const auto transformed = transformSymmetric(cipher, dataLength);
+  auto transformed = transformSymmetric(cipher, dataLength);
+  SensitiveBufferGuard<decltype(transformed)> transformedWipe(transformed);
   uint16_t resultLength = dataLength;
   std::vector<unsigned char> result = transformed;
+  SensitiveBufferGuard<decltype(result)> resultWipe(result);
   if (!encrypt && padding != 1 && padding != 2)
     resultLength = unpad(result, dataLength, padding, blockSize);
   checkRangeForOutput(output, outputOffset, resultLength);
@@ -983,7 +991,8 @@ public:
 };
 
 void setGcmKey(JC_Instance &cipher, GcmContext &context) {
-  const auto key = symmetricKey(cipher);
+  auto key = symmetricKey(cipher);
+  SensitiveBufferGuard<decltype(key)> keyWipe(key);
   checkAeadResult(mbedtls_gcm_setkey(&context.value, MBEDTLS_CIPHER_ID_AES,
       key.data(), static_cast<unsigned>(key.size() * 8)));
 }
@@ -1038,6 +1047,7 @@ jshort_t processGcm(JC_Instance &cipher,
   GcmContext context;
   loadGcm(cipher, context);
   std::vector<uint8_t> result(static_cast<uint16_t>(length));
+  SensitiveBufferGuard<decltype(result)> resultWipe(result);
   const auto *data = length == 0 ? nullptr : input->getByteDataView() + inOffset;
   size_t written = 0;
   checkAeadResult(mbedtls_gcm_update(&context.value, data, length, result.data(),
@@ -1045,6 +1055,7 @@ jshort_t processGcm(JC_Instance &cipher,
   if (written != result.size()) throwCryptoException(CryptoExceptionReason::IllegalUse);
 
   std::array<uint8_t, kAeadTagSize> tag{};
+  SensitiveBufferGuard<decltype(tag)> tagWipe(tag);
   if (final) {
     size_t extra = 0;
     checkAeadResult(mbedtls_gcm_finish(&context.value, nullptr, 0, &extra,
@@ -1098,7 +1109,8 @@ public:
 };
 
 void setCcmKey(JC_Instance &cipher, CcmContext &context) {
-  const auto key = symmetricKey(cipher);
+  auto key = symmetricKey(cipher);
+  SensitiveBufferGuard<decltype(key)> keyWipe(key);
   checkAeadResult(mbedtls_ccm_setkey(&context.value, MBEDTLS_CIPHER_ID_AES,
       key.data(), static_cast<unsigned>(key.size() * 8)));
 }
@@ -1160,12 +1172,14 @@ jshort_t processCcm(JC_Instance &cipher,
   if (cipher.getNativeSessionField_Short(kCcmAadRemaining) != 0)
     throwCryptoException(CryptoExceptionReason::IllegalUse);
   std::vector<uint8_t> result(static_cast<uint16_t>(length));
+  SensitiveBufferGuard<decltype(result)> resultWipe(result);
   const auto *data = length == 0 ? nullptr : input->getByteDataView() + inOffset;
   size_t written = 0;
   checkAeadResult(mbedtls_ccm_update(&context.value, data, length,
                                     result.data(), result.size(), &written));
   if (written != result.size()) throwCryptoException(CryptoExceptionReason::IllegalUse);
   std::array<uint8_t, kAeadTagSize> tag{};
+  SensitiveBufferGuard<decltype(tag)> tagWipe(tag);
   const auto tagLength = cipher.getNativeSessionField_Short(kCcmTagLength);
   if (final)
     checkAeadResult(mbedtls_ccm_finish(&context.value, tag.data(), tagLength));
@@ -1422,7 +1436,8 @@ jshort_t javacardx_crypto_AEADCipher_retrieveTag(jref_t receiver,
   auto cipher = aeadCipherInstance(receiver);
   checkAeadTag(*cipher, kModeEncrypt, length);
   checkArray(output, offset, length);
-  const auto tag = readArray(byteArray(*cipher, kAeadTag), 0, length);
+  auto tag = readArray(byteArray(*cipher, kAeadTag), 0, length);
+  SensitiveBufferGuard<decltype(tag)> tagWipe(tag);
   writeArray(output, offset, tag, length);
   context.setSensitiveResultShort(length);
   return length;
@@ -1441,7 +1456,8 @@ jbool_t javacardx_crypto_AEADCipher_verifyTag(jref_t receiver,
   auto cipher = aeadCipherInstance(receiver);
   checkAeadTag(*cipher, kModeDecrypt, requiredLength);
   checkArray(input, offset, receivedLength);
-  const auto expected = readArray(byteArray(*cipher, kAeadTag), 0, requiredLength);
+  auto expected = readArray(byteArray(*cipher, kAeadTag), 0, requiredLength);
+  SensitiveBufferGuard<decltype(expected)> expectedWipe(expected);
   uint8_t difference = receivedLength < requiredLength;
   if (receivedLength >= requiredLength) {
     const auto *received = input->getByteDataView() + offset;

@@ -174,8 +174,32 @@ void Stack::pop_Frame() {
     throw Exceptions::SecurityException;
   }
 
+  // Return values are popped before this call and pushed onto the caller
+  // afterwards, so wiping the dying frame never touches live data.
+  this->wipeFrame(this->frames.front());
   this->frames.pop_front();
   return;
+}
+
+void Stack::wipeFrame(const Frame &frame) noexcept {
+#ifdef JCRE_CLEAN_STACK
+  // EOS is exclusive (push_Frame bounds FP + frame words by JCVM_STACK_SIZE).
+  // A copied Context can hold frames that point into another Stack's array;
+  // wipe only words of this stack.
+  if (frame.getFP() < this->jc_stack ||
+      frame.getEOS() > this->jc_stack + JCVM_STACK_SIZE ||
+      frame.getEOS() < frame.getFP()) {
+    return;
+  }
+  for (jword_t *word = frame.getFP(); word < frame.getEOS(); ++word) {
+    *word = 0;
+    this->setValueKind(word, ValueKind::Unknown);
+    this->jc_stack_reference_owners[word - this->jc_stack] =
+        kCurrentReferenceOwner;
+  }
+#else
+  (void)frame;
+#endif /* JCRE_CLEAN_STACK */
 }
 
 /**

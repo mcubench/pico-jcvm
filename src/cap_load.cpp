@@ -63,6 +63,7 @@ extern "C" uint8_t fs_erase_package_state(uint8_t package_id) {
 #include "jc_handlers/jc_cp.hpp"
 #include "jc_handlers/jc_export.hpp"
 #include "jc_handlers/jc_import.hpp"
+#include "jc_handlers/jc_method.hpp"
 #include "jc_handlers/package.hpp"
 
 #include <cstring>
@@ -1346,6 +1347,15 @@ bool CapLoadSession::finishLoad() noexcept {
                    cap_package_aid, cap_package_aid_length)) {
     return false;
   }
+  // Untaken branch and handler targets are otherwise never checked (the
+  // interpreter checks taken ones only). Run at LOAD and INSTALL, in the card
+  // manager; not at applet restore, where the PC emulator's MPU model rejects
+  // host-heap use and SELECT latency matters (G4).
+  report_progress();
+  if (!jcvm::validate_cap_control_flow(jcvm::JC_Cap(
+          static_cast<uint16_t>(code_length), load_data_ + offset))) {
+    return false;
+  }
   report_progress();
   if (!recover_pending_lifecycle_state()) return false;
   report_progress();
@@ -1439,6 +1449,9 @@ bool CapLoadSession::installAndMakeSelectable(const uint8_t *data,
       !validate_cap_code(requested_cap, requested_cap_length,
                          stored_package_aid, stored_package_aid_length,
                          first_applet_aid, first_applet_aid_length) ||
+      // Also catches packages stored by firmware older than the G4 check.
+      !jcvm::validate_cap_control_flow(jcvm::JC_Cap(
+          static_cast<uint16_t>(requested_cap_length), requested_cap)) ||
       !aid_matches(package_aid, package_aid_length, stored_package_aid,
                    stored_package_aid_length) ||
       !read_aid(data, length, offset, applet_aid, applet_aid_length)) {

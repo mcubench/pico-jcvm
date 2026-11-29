@@ -86,9 +86,12 @@ class ShortApduResponseChain {
 public:
   static constexpr uint16_t capacity = kMaxExtendedApduData;
 
+  // Response data can carry secrets; queue() and the last take() clear the
+  // whole buffer so no earlier response survives (CCID-13, Step 4 C5).
   bool queue(const uint8_t *data, const uint16_t length) noexcept {
     this->length_ = 0;
     this->offset_ = 0;
+    std::memset(this->data_.data(), 0, this->data_.size());
     if ((data == nullptr && length != 0) || length > this->data_.size()) {
       return false;
     }
@@ -120,6 +123,7 @@ public:
     const uint16_t bytes_left = this->length_ - this->offset_;
     if (bytes_left == 0) {
       status_word = 0x9000;
+      std::memset(this->data_.data(), 0, this->length_);
       this->length_ = 0;
       this->offset_ = 0;
     } else {

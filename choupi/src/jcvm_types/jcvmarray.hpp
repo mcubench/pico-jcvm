@@ -48,6 +48,15 @@ private:
 
   void release() noexcept {
     if (this->allocated_data) {
+      // Array contents (keys, transient secrets) must not linger in freed
+      // heap memory (CRY-12, Step 4 candidate C5).
+      if constexpr (std::is_trivially_copyable_v<T> && !std::is_const_v<T>) {
+        volatile unsigned char *bytes =
+            reinterpret_cast<volatile unsigned char *>(this->array);
+        for (std::size_t index = 0;
+             index < static_cast<std::size_t>(this->length) * sizeof(T); ++index)
+          bytes[index] = 0;
+      }
       delete[] this->array;
     }
     this->array = nullptr;

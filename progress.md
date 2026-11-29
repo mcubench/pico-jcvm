@@ -35441,3 +35441,855 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The notes attribute exact-release and earlier-candidate results separately and state the educational-use restriction and default SCP03 test key.
 - Decision: Keep the notes in the repository for the GitHub release.
 - Artifacts/logs: `RELEASE_NOTES_v0.3.md`.
+
+## 2026-11-28 Security validation Phase 0 tracking files 18 min
+
+- Step-Id: `20261128-1639-security-validation-phase0`
+- Task: `SEC-VAL` Phase 0, Steps 1–3 of `docs/security/pico2-jcvm_Security_Validation_Plan.md`.
+- When: '2026-11-28 16:21 CET' - '2026-11-28 16:39 CET' (the start time is bounded by the document copy at 16:19; it was not measured separately)
+- Model: `claude-opus-5-5`
+- Change: Moved the requirements document (v3) and the validation plan into `docs/security/`. Added `tools/security-requirements` with three commands. `generate` parses every ID row and merges it into `security/requirements.yaml`, preserving assessment fields. `check` enforces the enums, rejects `pass`/`partial` without evidence and non-applicable entries without a rationale, and keeps the YAML and document IDs in sync. `dashboard` writes `security/DASHBOARD.md`. Added the security rules from plan Step 2 to AGENTS.md and an `SEC-VAL` TODO item. Draft applicability: CL N/A. T=1 N/A except T1-01, T1-09 and T1-10. FW-21 and AT-32 N/A (logical channels, SPEC INV-09). Residual risk for GP-01 and PRV-04 (SPEC INV-12), and for CRY-18, CLIB-09 and AT-34 (SPEC INV-20). MIF is applicable, against the plan table, because the full JCVM image has a USB CDC stdio interface. All other entries are applicable. None are reviewed.
+- Validation: `generate` run twice (610 entries, then 0 new, so it is idempotent). `check`: 0 errors. `python3 tests/unit/security_requirements_test.py`: PASS (negative cases for the evidence, rationale, enum, duplicate and missing-ID rules). No firmware source changed, so no ARM build and no hardware run.
+- Result: 610 entries: 483 requirements, 62 acceptance tests, 24 document invariants, 23 tools, 18 mechanisms. Applicability: 588 applicable, 17 not applicable, 5 residual risk. All entries are `not-assessed`. No security analysis was performed (user direction).
+- Decision: The user reviews the applicability draft. The security analysis (Steps 4, 5, 7, 10) starts only when the user asks.
+- Artifacts/logs: `security/requirements.yaml`, `security/DASHBOARD.md`.
+
+## 2026-11-28 Separate security invariants into SEC_SPEC.md 6 min
+
+- Step-Id: `20261128-1656-sec-spec-invariants`
+- Task: `SEC-VAL` Phase 0 (user request).
+- When: '2026-11-28 16:50 CET' - '2026-11-28 16:56 CET'
+- Model: `claude-opus-5-5`
+- Change: Created `SEC_SPEC.md` containing the 24 security invariants from §3 of the requirements document, copied word for word and renamed `INV-NN` → `SEC_INV_0NN`. `SPEC.md` and the requirements document are unchanged. `tools/security-requirements` now reads invariants from `SEC_SPEC.md`, skips the document's `INV-NN` rows, and rewrites the document's `INV-NN` references (e.g. MECH `protects`) to `SEC_INV_0NN`. The 24 YAML entries were renamed in place, preserving their assessment fields. `AGENTS.md` and `TODO.md` now point to `SEC_SPEC.md`.
+- Validation: `generate` (610 entries, 0 new), `check` (0 errors), `dashboard`, and `tests/unit/security_requirements_test.py` PASS. `git diff` confirms `SPEC.md` and `docs/security/` are untouched. No firmware change; no build or hardware run.
+- Result: The YAML has no unprefixed document `INV-` IDs left. The remaining `INV-xx` text is `SPEC INV-xx` citations in rationales.
+- Decision: `SEC_SPEC.md` invariants are under user control, like `SPEC.md`.
+- Artifacts/logs: `SEC_SPEC.md`, `security/requirements.yaml`, `security/DASHBOARD.md`.
+
+## 2026-11-28 Record the user's applicability review 7 min
+
+- Step-Id: `20261128-1712-applicability-review`
+- Task: `SEC-VAL` Phase 0, plan Step 3.
+- When: '2026-11-28 17:05 CET' - '2026-11-28 17:12 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change: Applied the user's four answers and set `applicability_reviewed: true` on all 610 entries.
+  - GP-01 is applicable. The card ships with the test key, which must be replaceable (PUT KEY exists). Validation targets an issued card with changed keys.
+  - Not applicable: PRV-04 (the personalisation phase is out of scope), MIF-01..04 (the CDC serial port is output-only, with no read path in `src/` or `choupi/src/`), CL-01..08, APDU-19, AT-44, T1-02..08, TOOL-20, FW-21, AT-32, FW-26, FW-27, CAP-29, CAP-30, GP-05 and CCID-16 (the feature is absent).
+  - Residual risk: HW-09, HW-10, HW-11 and CCID-15 (physical possession: BOOTSEL, SWD, no secure boot), and CRY-18, CLIB-09 and AT-34 (physical side channels, SPEC INV-20).
+  - Removed the generator's draft tables. They encoded superseded decisions; new IDs now start as applicable and unreviewed.
+- Validation: `tools/security-requirements generate` (0 new entries), `check` (0 errors), `dashboard`, and `tests/unit/security_requirements_test.py` PASS. No firmware change.
+- Result: 572 applicable, 31 not applicable, 7 residual risk, 0 unreviewed. All entries are still `not-assessed`.
+- Decision: Phase 0 is complete. The security analysis starts only on user request.
+- Artifacts/logs: `security/requirements.yaml`, `security/DASHBOARD.md`.
+
+## 2026-11-28 Refine applicability: int, second core, SensitiveResult 3 min
+
+- Step-Id: `20261128-1722-applicability-refine`
+- Task: `SEC-VAL` Phase 0, plan Step 3.
+- When: '2026-11-28 17:19 CET' - '2026-11-28 17:22 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change: Applied the user's follow-up decisions. BCV-33 is applicable because int support is in scope. ASY-08 is not applicable: a second core is not assumed present (SPEC INV-05). FLT-01..03, CRY-15 and AT-55 stay applicable, with SensitiveResult support still to be checked. The GP-01 rationale now cites the user's updated SPEC INV-12 (test key by default, replaceable through GP). The user's `SPEC.md` edit is left uncommitted for the user.
+- Validation: `tools/security-requirements check` 0 errors; `dashboard` regenerated. No firmware change.
+- Result: 571 applicable, 32 not applicable, 7 residual risk, 0 unreviewed.
+- Decision: Checking SensitiveResult support belongs to plan Step 5 (security-check inventory).
+- Artifacts/logs: `security/requirements.yaml`, `security/DASHBOARD.md`.
+
+## 2026-11-28 Commit the user's SPEC INV-12 update 1 min
+
+- Step-Id: `20261128-1726-spec-inv12-update`
+- Task: `SEC-VAL` (user request).
+- When: '2026-11-28 17:25 CET' - '2026-11-28 17:26 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change: Committed the user's own edit to SPEC INV-12 without changing its wording: the test key is the default on an initial empty card and must be replaceable through GP.
+- Validation: Reviewed `git diff SPEC.md`; no other files changed.
+- Result: SPEC INV-12 now matches the GP-01 applicability decision in `security/requirements.yaml`.
+- Decision: None.
+- Artifacts/logs: none.
+
+## 2026-11-28 Security architecture and memory map (plan Step 4) 40 min
+
+- Step-Id: `20261128-1810-security-architecture-map`
+- Task: `SEC-VAL` plan Step 4.
+- When: '2026-11-28 17:30 CET' - '2026-11-28 18:10 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change: Added `docs/security/architecture-security.md`.
+  - Verifier decision: there is no on-card bytecode verifier. Admission is structural and linkage-based, and `validate_cap_control_flow` is not called by the loader.
+  - It contains the SRAM and flash memory maps (requirement-document §8.2 structures), the runtime defensive checks, the trust boundaries, the pre-authentication entry points and candidate findings C1-C10.
+  - Corrected the MIF rationale (the CDC port accepts the 1200-baud line coding, which enters BOOTSEL) and the HW-09/10/11 and CCID-15 rationale (a host with USB access can reach BOOTSEL).
+  - Recorded the user's scope decision in AGENTS.md: the scope is the JCVM and GlobalPlatform, and platform lockdown is out of scope.
+- Validation: Three read-only research agents mapped the volatile state, persistent storage and trust boundaries. I re-checked the critical claims in source: `main_arm.cpp` is excluded from the Pico build (`CMakeLists.txt:90`, so there is no MPU), the 1200-baud BOOTSEL path (`src/choupi_pico2.cpp:185-191`) and the reset interface (`src/ccid_device.cpp:1605`), the SCP03 `memcmp` comparisons (`src/scp03.cpp:288,316`), and that C-MAC failure does not reset the session (`src/scp03.cpp:370-381`). `tools/security-requirements check`: 0 errors. No build, no hardware.
+- Result: The runtime typed-stack and owner checks are the primary barrier against hostile bytecode. Candidate findings C2-C10 are unconfirmed (no regression tests yet). No requirement status changed.
+- Decision: Next is plan Step 5, the security-check inventory, starting with native API marshalling, checkcast, static access and SensitiveResult support.
+- Artifacts/logs: `docs/security/architecture-security.md`.
+
+## 2026-11-28 Report OwnerPIN.check as non-native (SPEC INV-03) 8 min
+
+- Step-Id: `20261128-1825-ownerpin-not-native`
+- Task: `SEC-VAL` plan Step 4 (user question); PROFILE-01.
+- When: '2026-11-28 18:17 CET' - '2026-11-28 18:25 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change: Added candidate finding C11 and Section 7 to `docs/security/architecture-security.md`. The classic `OwnerPIN.check`/`checkPIN`, `reset`, `resetAndUnblock`, `update` and `getTriesRemaining` are ROM Java bytecode from the `javacard-api` submodule (pinned at `ea7259be`). Only `ownerPinSetTries`, `ownerPinGetValidated`, `ownerPinSetValidated` and `ownerPinCompare` are native. The `OwnerPINx` range checks are Java templates from `tools/java-support/`. `OwnerPINxWithPredecrement` is fully native. This is a SPEC INV-03 violation, already a known gap under PROFILE-01. Also corrects the Step 4 record: the uncalled loader function is `validate_control_flow`.
+- Validation: Read `OwnerPIN.java` lines 203-238 from the main checkout's submodule at the pinned commit (this worktree's submodules are uninitialized; `git submodule status` shows `-`). Read the native entry points in `choupi/src/native_owner_pin.cpp`.
+- Result: The decrement is durable and happens before a constant-time comparison, so the order is correct. The logic is interpreted ROM bytecode, not native.
+- Decision: The PIN tear tests (plan Step 10, AT-46) must cover the ROM Java path. Native migration stays PROFILE-01 work.
+- Artifacts/logs: `docs/security/architecture-security.md` Section 7.
+
+## 2026-11-28 Security-check inventory (plan Step 5) 75 min
+
+- Step-Id: `20261128-1945-security-check-inventory`
+- Task: `SEC-VAL` plan Step 5.
+- When: '2026-11-28 18:30 CET' - '2026-11-28 19:45 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change: Initialized the submodules at their pinned commits, which were fetched from the main checkout because the remote lacks them (QKB entry added). Added `docs/security/check-inventory.md`. It covers the per-instruction-group checks against requirement-document §7.1, the native API checks against §11.1, the security-relevant Java left in ROM (SPEC INV-03), and the SensitiveResult/SensitiveArrays verdict. It ends with a gap backlog, G1-G23. FLT-01..03, CRY-15 and AT-55 now record that SensitiveResult is supported. FLT-05 notes that SensitiveArrays is declared but unsupported, and leaves applicability to the user.
+- Validation: Four read-only research agents read the code. I re-checked these claims by hand in source:
+  - G1: Signature and ECDSA key helpers check the package only (`choupi/src/native_signature.cpp:791-797`, `choupi/src/native_ecdsa_signature.cpp:60-66`).
+  - G2: there are no non-final public statics in the ROM API; `PlateformeGlobale.bGP_AID` is a `public static final byte[]`; `org.globalplatform` is allow-listed.
+  - G3: byte order (`choupi/src/jc_bytecodes/bc_static.cpp:52,72` vs `choupi/src/jc_handlers/jc_export.cpp:121`).
+  - G14: jsr slot reuse (`choupi/src/frame.cpp:203-245`).
+  - `APDU.receiveBytes` returns 0 by design.
+  - `tools/security-requirements check` reports 0 errors. No build, no hardware.
+- Result: The runtime checks match §7.1 for stack, locals, arithmetic, arrays, exceptions and the Shareable firewall. They are partial for static access, declared field types, invokespecial and return types. Natives rely on the operand-stack owner tags as the only firewall point. Highest candidate gaps: G1 (key class confusion into natives), G2 (writable ROM static array), G3 (static offset byte order). No requirement status changed.
+- Decision: Write reproducing tests (plan Steps 7 and 8) for G1, G2, G3 and G9 before any fix.
+- Artifacts/logs: `docs/security/check-inventory.md`.
+
+## 2026-11-28 G1 key-confusion regression test (fails before fix) 50 min
+
+- Step-Id: `20261128-2005-g1-key-confusion-test`
+- Task: `SEC-VAL` gap G1 (API-02), plan Step 8.
+- When: '2026-11-28 19:15 CET' - '2026-11-28 20:05 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change: Added the fixture `tests/fixtures/local/key_confusion_fixture/KeyConfusionApplet.java`, the builder `tools/build-key-confusion-fixture` (removes the two converter-emitted `checkcast` instructions, as a hostile CAP can) and the test `tools/test-key-confusion-vpcd`. The test expects CryptoException.ILLEGAL_VALUE for 12 confused cases: 4 non-key objects × HMAC Signature, ECDSA Signature and ECDH KeyAgreement. It also expects a healthy applet after each case and successful init with genuine keys. Set API-02 to `fail` with this evidence. Downgraded G1 from High to Medium. Set up the worktree: copied `.local-toolchain` from the main checkout (reflink, about 0 extra bytes) and initialized the nested `javacard-api/sdks` submodule.
+- Validation: `./tools/build-pc --profile max_crypto` passed. `./tools/test-key-confusion-vpcd` fails as intended. Controls return `FF00`. The first confused case returns `0800` (IndexOutOfBoundsException) instead of `0101`. A separate probe showed all 12 cases return `0800`, with the follow-up APDU `9000` each time. VPCD only; no hardware.
+- Result: Native key validation relies on field-array bounds, not on a class check. There was no key confusion and no fault.
+- Decision: Fix by validating the key class in the Signature, ECDSA and KeyAgreement natives. Then have a separate reviewer judge the fix and run the test on hardware.
+- Artifacts/logs: `artifacts/logs/key-confusion-host-20261128T190153Z.log`, `artifacts/logs/key-confusion-ecdh-host.log` (ignored by git).
+
+## 2026-11-28 Fix G1: validate the key class in Signature, ECDSA and KeyAgreement natives 45 min
+
+- Step-Id: `20261128-2055-g1-key-class-fix`
+- Task: `SEC-VAL` gap G1 (API-02, SEC_INV_004).
+- When: '2026-11-28 20:10 CET' - '2026-11-28 20:55 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change:
+  - Added `isNativeKeyInstance()` to `choupi/src/native_key.cpp`, declared in `choupi/src/native_secret_key.hpp`.
+  - The Signature `keyInstance`, ECDSA `object` and ECDH `init`/`generateSecret` stored-key checks now require the NativeKey class instead of only the `javacard.security` package. A non-key object now raises CryptoException.ILLEGAL_VALUE (the stored-key path in `generateSecret` raises INVALID_INIT).
+  - Added the physical runner `tools/test-key-confusion-physical`. It refuses to run if the fixture is present, installs the fixture through GPPro, checks 28 responses and always deletes the fixture.
+  - Set API-02 to `partial`.
+- Validation:
+  - `tools/test-key-confusion-vpcd` PASS: 12 cases and 3 controls (it failed before the fix, `20261128-2005-g1-key-confusion-test`).
+  - Existing suites pass: `tools/test-asymm-crypto-vpcd` 113/113, `tools/test-symm-crypto-vpcd` 208/208, `tools/test-aes-ctr-vpcd` 10/10. `tools/test-hmac-vpcd` was not run (it needs PC/SC); the 58 MAC vectors in the symmetric suite cover HMAC init.
+  - `./tools/build arm --profile max_crypto` passed: mode=normal, no C/C++ warnings. Only the known make jobserver message and the ROM converter warnings appear.
+  - No live campaigns. Hardware board F42DD9D07D6D2B07 was used because EE11 and 22A9 are assigned to the main-checkout sessions.
+  - `PICO2_HOST_USB_ACCESS=1 ./tools/cycle choupi --profile max_crypto --serial F42DD9D07D6D2B07`: CYCLE:PASS, TEST:PASS choupi_runtime, no FAULT.
+  - `tools/test-key-confusion-physical 'Pico 2 CHOUPI CCID [JCVM CCID] (F42DD9D07D6D2B07) 02 00'`: PASS, 28 APDUs. Cleanup was confirmed: F42D has only the JCAlgTest package it had before.
+  - An independent reviewer agent gave the verdict "approve with follow-ups". It found no remaining NativeKey field read without a class check, and every key type is the single NativeKey class.
+- Result: Confused key objects are rejected deliberately rather than by field-array bounds. UF2 `build/arm/pico2_choupi.uf2` SHA-256 `153c3aa743279293981b727f6ae290420aa9c79ede3aa613354a6c2d81bfc9e1`, CPLC source `84458FEF`.
+- Decision: API-02 stays `partial` until G20 is done (the OwnerPIN native receiver, which must accept subclasses, and the SecureRandomData receivers). The reviewer's optional cleanup is to replace five duplicate NativeKey class checks with the helper. F42D now runs this branch's firmware with its storage preserved.
+- Artifacts/logs: `artifacts/logs/g1-*.log`, `artifacts/logs/key-confusion-physical-*.log` (ignored by git).
+
+## 2026-11-28 G2 not reachable; G3 cross-package static regression test (fails before fix) 60 min
+
+- Step-Id: `20261128-2210-g2-g3-static-tests`
+- Task: `SEC-VAL` gaps G2 and G3, plan Step 8.
+- When: '2026-11-28 21:10 CET' - '2026-11-28 22:10 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change:
+  - G2: added `tests/fixtures/local/rom_static_fixture` and `tools/build-rom-static-fixture`. The applet reads and writes `org.globalplatform.PlateformeGlobale.bGP_AID`. INSTALL rejects it at stage 9 (import linkage). A temporary diagnostic print, reverted and not committed, showed `static_field_count=0` in the ROM Export record for class 11. So ROM statics cannot be referenced by uploaded CAPs, and G2 is not reachable.
+  - G3: added `tests/fixtures/local/static_offset_fixture` (a LOAD-only library with a reference static and two short statics, plus a client applet), `tools/build-static-offset-fixture`, `tests/integration/static_offset_vpcd_test.py` and `tools/test-static-offset-vpcd`.
+  - Updated the G2/G3 rows in `docs/security/check-inventory.md`.
+- Validation: `./tools/test-static-offset-vpcd` fails as intended. All 3 cases return outcome `03` (SecurityException) with zero values, where `1234000001009000` is expected for the first case. VPCD only.
+- Result: Cross-package static fields at non-zero offsets are unusable. The failure is closed: there is no wrong-slot access. ROM static fields are unreachable from uploaded CAPs.
+- Decision: Fix the external offset byte order in `choupi/src/jc_bytecodes/bc_static.cpp:72`, then get an independent review.
+- Artifacts/logs: `artifacts/logs/rom-static-*.log` (ignored by git).
+
+## 2026-11-28 Fix G3: by-value copy of an export record caused a stack over-read 55 min
+
+- Step-Id: `20261128-2310-g3-static-export-fix`
+- Task: `SEC-VAL` gap G3 (SEC_INV_005, SEC_INV_009).
+- When: '2026-11-28 22:15 CET' - '2026-11-28 23:10 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change:
+  - `choupi/src/jc_bytecodes/bc_static.cpp` `resolve_static_field`: `const auto exported_class = ...classexport()` copied a packed struct whose `static_field_offsets` is a flexible array member, so it read stack memory past the 4-byte copy. It now binds by reference and applies `NTOHS` to the big-endian export offset, matching the internal path and `jc_export.cpp`.
+  - Added `tools/test-static-offset-physical`.
+  - Added G24 to the check inventory: dormant fixed-stride accessors found by the reviewer.
+  - Recorded F42D's firmware in `.agent/HANDOFF.md`.
+  - My first edit converted the file's CRLF line endings to LF. I reverted it and reapplied the change preserving CRLF; the final diff is 5 lines.
+- Validation:
+  - Temporary diagnostic prints, reverted and not committed, showed raw offsets `CB00`/`55C0` against export bytes `0000 0002 0004`. `NTOHS` alone did not fix the test; adding the reference binding did.
+  - `tools/test-static-offset-vpcd` 3/3 PASS (it failed before the fix, `20261128-2210-g2-g3-static-tests`). `tools/test-asymm-crypto-vpcd` 113/113, `tools/test-symm-crypto-vpcd` 208/208, `tools/test-key-confusion-vpcd` PASS, `tools/test-cap-export-offset-vpcd` PASS.
+  - Review item #17 (`tools/test-load-only-static-vpcd`) moved from `6F00` at HEAD to `EE` (the static now resolves; array_init on LOAD remains open). `tools/test-cap-static-field` (#28) fails unchanged; it is a known XFAIL that does not touch this code.
+  - `tools/test-vpcd-multipackage` and `tools/test-hmac-vpcd` were not run; they need PC/SC.
+  - `./tools/build arm --profile max_crypto` passed: mode=normal, no C/C++ warnings. UF2 SHA-256 `7a70a5941039beba8c7fc55bad9c8cdb2abd5fa769cce36e820e6a872d53b082`. No live campaigns.
+  - `PICO2_HOST_USB_ACCESS=1 ./tools/cycle choupi --profile max_crypto --serial F42DD9D07D6D2B07`: CYCLE:PASS, no FAULT. On F42D, `tools/test-static-offset-physical` PASS 3/3 and `tools/test-key-confusion-physical` PASS 28 APDUs, with fixture cleanup confirmed by the scripts.
+  - An independent reviewer approved with follow-ups. NTOHS is required; the only other by-value copy (`jc_export.cpp:72`) reads only the header. The old bug could not cross packages, but within the exporting package a stack value could have selected a wrong in-range slot.
+- Result: Cross-package static fields work. The stack over-read is gone.
+- Decision: G24 is optional hardening. Continue with G9 (the C++ catch-all mapping).
+- Artifacts/logs: `artifacts/logs/g3-*.log`, `artifacts/logs/g3b-*.log`, `artifacts/logs/static-offset-physical-*.log` (ignored by git).
+
+## 2026-11-28 G9 reviewed: C++ catch-all fails closed 10 min
+
+- Step-Id: `20261128-2325-g9-catch-all-review`
+- Task: `SEC-VAL` gap G9.
+- When: '2026-11-28 23:15 CET' - '2026-11-28 23:25 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change: Updated the G9 row in `docs/security/check-inventory.md` to closed, with no code change.
+- Validation: Source read of `choupi/src/interpretor.cpp:365-380,428-440,601-690`. The `catch (...)` paths set SecurityException, unwind to `entryFrameDepth` and return a status word (`6F00`). Applet handlers are not dispatched. Existing review probe case 157 guards that the card stays usable. No reproducer is possible from bytecode: the only `std::out_of_range` source needs a forged handle, which the typed stack blocks. The G1 test shows field-index overflow raising a Java IndexOutOfBoundsException.
+- Result: Fail-closed; no change needed.
+- Decision: Continue with G5 (wiping key material).
+- Artifacts/logs: none.
+
+## 2026-11-28 Fix G5: wipe key material and secrets on every exit path 80 min
+
+- Step-Id: `20261128-2110-g5-wipe-key-material`
+- Task: `SEC-VAL` gap G5 (CRY-12, SEC_INV_011).
+- When: '2026-11-28 23:30 CET' - '2026-11-29 00:50 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change:
+  - Moved the generic RSA wipe guard to `choupi/src/sensitive_buffer.hpp` as `SensitiveBufferGuard`. `RsaSensitiveBufferGuard` is now a derived class with a deduction guide, because the ARM build is C++17 and an alias template broke its existing argument deduction. Added `SensitiveBytesGuard` for raw buffers.
+  - Guarded these temporaries:
+    - cipher, GCM and CCM key copies;
+    - the MAC key copy in `runMac`;
+    - ECDSA private scalar copies; the ECDH scalar, `x` and shared-secret output;
+    - `native_key.cpp` setter/getter/`EcKeyStore`/copy buffers;
+    - `native_ec_keypair.cpp` RSA private components (`putRsaComponent` now takes the vector by value) and the EC scalar;
+    - the `native_rsa_key.cpp` component getter;
+    - CMAC and 3DES-MAC subkeys in `native_mac.cpp`;
+    - SCP03 `aes_cmac` subkeys;
+    - PQC shared secrets and seeds (manual `wipe()` calls that exceptions could skip were replaced by guards);
+    - the DRBG chunk (now `std::array`).
+  - Added `tests/unit/sensitive_buffer` and `tools/test-sensitive-buffer`.
+  - Aligned the stale vector counts in `tools/test-asymm-crypto-pcsc` (9 EC and 10 RSA key-pair vectors since `107d7663`; the VPCD suite already asserts these).
+  - Initialized the nested `rommask/capmap-free` submodule (QKB updated). Set CRY-12 to `partial`.
+- Validation:
+  - `tools/test-sensitive-buffer` 4/4 (normal exit, exception unwind, nested containers, raw buffer). This test checks the mechanism; it cannot fail before the per-site fix, so site coverage relies on review.
+  - VPCD: `tools/test-asymm-crypto-vpcd` 113/113, `tools/test-symm-crypto-vpcd` 208/208, `tools/test-aes-ctr-vpcd` 10/10, PQC `tests/integration/test_pqc_vpcd.py` 972/972, `tools/test-pqc-backend` 66/66, `tools/test-key-confusion-vpcd` PASS, `tools/test-static-offset-vpcd` 3/3. These include SCP03 LOAD/INSTALL, which exercises `aes_cmac`.
+  - ROM mask hash `242bc33d…` is unchanged and equal to the main checkout's.
+  - `./tools/build arm --profile max_crypto` passed: mode=normal, no C/C++ warnings. The first attempt failed with C++17 alias deduction errors; fixed as described. UF2 SHA-256 `8c86f7e0c8c46b9383df46d1c4c73dbebf286d9275adf264f1cadca9677895a9`. No live campaigns.
+  - `cycle choupi` on F42DD9D07D6D2B07: CYCLE:PASS, no FAULT. Physical runs on F42D: `tools/test-key-confusion-physical` PASS, `tools/test-static-offset-physical` 3/3, `tools/test-asymm-crypto-pcsc` 101/101 in 444 s.
+  - An independent reviewer approved with follow-ups and confirmed no guard wipes data still needed. Its remaining key-material sites (RSA getter, MAC subkeys, SCP03 subkeys, PQC exception paths) are included in this step.
+- Result: Key and secret temporaries are wiped. Decrypted-plaintext buffers in `native_cipher.cpp` and the CTR keystream block remain.
+- Decision: CRY-12 stays `partial` until the plaintext buffers are guarded. Continue the backlog with G6-G8 and G10.
+- Artifacts/logs: `artifacts/logs/g5*.log`, `artifacts/logs/asymm-crypto-pcsc-20261128T200330Z.log` (ignored by git).
+
+## 2026-11-29 G5 remainder: wipe symmetric plaintext and CTR keystream buffers 20 min
+
+- Step-Id: `20261129-0105-g5-plaintext-wipe`
+- Task: `SEC-VAL` gap G5 (CRY-12).
+- When: '2026-11-29 00:50 CET' - '2026-11-29 01:10 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change: In `choupi/src/native_cipher.cpp`, guarded the `transformSymmetric` `input` and the AES-CTR `streamBlock`. The returned `output` is now wiped by its callers: the `update` result, the stream/XTS `doFinal` result, and the block `doFinal` `transformed`/`result`.
+- Validation:
+  - VPCD: `tools/test-symm-crypto-vpcd` 206 vectors pass, `tools/test-aes-ctr-vpcd` 8/8, `tools/test-cipher-lifecycle-vpcd` 31/31.
+  - `./tools/build arm --profile max_crypto` passed with no C/C++ warnings. UF2 SHA-256 `44a280ddac8a2fdd759b416fd3a69b9fd076969e97a34aef7e3e89416bd5b8a7`. No live campaigns.
+  - `cycle choupi` on F42DD9D07D6D2B07: CYCLE:PASS, no FAULT.
+  - `tools/test-symm-crypto-pcsc` on F42D: 208/208.
+- Result: The symmetric data path no longer leaves plaintext or keystream in freed heap memory.
+- Decision: CRY-12 stays `partial` until a separate reviewer confirms coverage; AEAD internals were not reviewed.
+- Artifacts/logs: `artifacts/logs/g5d-*.log` (ignored by git).
+
+## 2026-11-29 G5: wipe AEAD plaintext and tag buffers 20 min
+
+- Step-Id: `20261129-0135-g5-aead-wipe`
+- Task: `SEC-VAL` gap G5 (CRY-12).
+- When: '2026-11-29 01:15 CET' - '2026-11-29 01:35 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change: In `choupi/src/native_cipher.cpp`, guarded the GCM and CCM decrypted `result` vectors, both computed `tag` arrays, the `retrieveTag` copy and the `verifyTag` expected-tag copy. These follow up the second independent review.
+- Validation:
+  - `tools/test-symm-crypto-vpcd` passes 206 cases, including the GCM and CCM vectors. `tools/test-javacardxsec-vpcd` was not run; it needs PC/SC.
+  - `./tools/build arm --profile max_crypto` passed with no C/C++ warnings. UF2 SHA-256 `f73e4d3cf855be2a93d58fda8136aafebb885339a8abacf7291a956d00e4ac80`. No live campaigns.
+  - `cycle choupi` on F42DD9D07D6D2B07: CYCLE:PASS, no FAULT. `tools/test-symm-crypto-pcsc` on F42D: 208/208.
+  - The second review confirmed the earlier wipes and listed exactly what still blocks CRY-12.
+- Result: The native temporary buffers that hold keys, secrets, plaintext and tags are wiped.
+- Decision: CRY-12 stays `partial`. Blockers: Step 4 C5 (VM-level stale memory) and flash-journal retention of superseded key records, both not analysed. Next is G4 (load-time control-flow validation).
+- Artifacts/logs: `artifacts/logs/g5e-*.log` (ignored by git).
+
+## 2026-11-29 G4 dead-branch regression test (fails before fix) 25 min
+
+- Step-Id: `20261129-0200-g4-dead-branch-test`
+- Task: `SEC-VAL` gap G4 (SEC_INV_006, SEC_INV_007), plan Step 8.
+- When: '2026-11-29 01:35 CET' - '2026-11-29 02:00 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change: Added `tests/fixtures/local/dead_branch_fixture`, `tools/build-dead-branch-fixture` and `tools/test-dead-branch-vpcd`. The builder rewrites `deadBranch()` in the JCA so it contains a never-executed `goto`. With `DEAD_BRANCH_PATCH=1` it patches that goto's displacement to land inside the next instruction's operand. `DEAD_BRANCH_NO_DESCRIPTOR=1` drops the Descriptor component, as GPPro's default LOAD does. The test requires the control CAPs to install and run, and the patched CAPs to be rejected at LOAD.
+- Validation: `./tools/test-dead-branch-vpcd` fails as intended. Controls PASS with and without Descriptor. Both patched CAPs install and run (FAIL).
+- Result: Untaken invalid control-flow edges are accepted.
+- Decision: Run `validate_control_flow` at LOAD on every method body, resolved exactly as the interpreter resolves it.
+- Artifacts/logs: `artifacts/logs/dead-branch-vpcd-*.log` (ignored by git).
+
+## 2026-11-29 Fix G4: validate control flow of uploaded CAPs at LOAD 120 min
+
+- Step-Id: `20261129-0400-g4-load-control-flow`
+- Task: `SEC-VAL` gap G4 (SEC_INV_006, SEC_INV_007, SPEC INV-18).
+- When: '2026-11-29 02:00 CET' - '2026-11-29 04:00 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change:
+  - Added `validate_cap_control_flow` (`choupi/src/jc_handlers/jc_method.cpp`, declared in `jc_method.hpp`) and called it in `CapLoadSession::finishLoad` (`src/cap_load.cpp`) after `validate_cap_code`.
+  - It enumerates method offsets once with the interpreter's `visit_cap_method_offsets`, using the same entry rules as `find_from_offsets`, then deduplicates them. Each body is resolved as `callMethod` does: Descriptor `find`, otherwise up to the next callable method start.
+  - `src/cap_instruction_boundaries.hpp` `validate_control_flow` now decodes once into an instruction-start bitmap and checks targets in O(1) (review finding F1).
+  - Added the linear-time guard to `tests/unit/cap_instruction_boundaries_test.cpp`, `tests/integration/control_flow_compat_vpcd_test.py` and `tools/test-dead-branch-physical`. The builder now also writes a patched `.cap` for GPPro.
+  - Moved 17 mutations of `tests/integration/cap_malformed_vpcd_test.py` to the LOAD-rejection group (`G4_LOAD_REJECTIONS`).
+- Validation:
+  - `tools/test-dead-branch-vpcd` 4/4 (it failed before the fix, `20261129-0200-g4-dead-branch-test`).
+  - Compatibility: the 52 CAP fixtures (JCAlgTest 1.8.2/1.8.4/1.8.5/1.8.6 and 48 API-suite CAPs) LOAD with and without Descriptor, 104/104.
+  - All 34 malformed mutations PASS. `tools/test-cap-instruction-boundaries` 18/18, including 100,000 fuzz inputs.
+  - Host benchmark of a 32,701-byte all-`goto_w` body: 0.1 ms new against 221.8 ms old.
+  - `./tools/build arm --profile max_crypto` passed with no C/C++ warnings. UF2 SHA-256 `6b166b2e2f4aa10a958f869d212ba13aa20e3f0a4e93b852410f625b21ca18fe`. No live campaigns.
+  - `cycle choupi` on F42DD9D07D6D2B07: CYCLE:PASS. `tools/test-dead-branch-physical` PASS twice; the largest API-suite CAP loads in 1418/1901 ms, against 1033/1767 ms before. `tools/test-key-confusion-physical` and `tools/test-static-offset-physical` PASS.
+  - A first physical run falsely loaded the patched CAP because GPPro used the unpatched `.cap` file. The builder was fixed and the run repeated.
+  - An independent reviewer verdict: approve with follow-ups. F1 is fixed in this step.
+- Result: Uploaded CAPs with invalid untaken branch or switch targets, undecodable bodies or `impdep` are rejected at LOAD, before storage. No legitimate fixture CAP is rejected, and LOAD time is unchanged within noise.
+- Decision: G4 is partial. Open items: exception-handler targets are not checked at LOAD; CAPs stored by older firmware are not revalidated; the PC registry-restore path skips the check; malformed variants that keep runtime-check coverage, with reason assertions. The lost end-to-end runtime coverage for CP-index, `ret` and taken-branch checks is a defence-in-depth follow-up (plan Step 14).
+- Artifacts/logs: `artifacts/logs/g4*.log`, `artifacts/logs/dead-branch-physical-*.log` (ignored by git).
+
+## 2026-11-29 C3 SCP03 failure-handling regression test (fails before fix) 20 min
+
+- Step-Id: `20261129-0430-c3-scp03-failure-test`
+- Task: `SEC-VAL` Step 4 candidate C3 (GP-03, GP-08).
+- When: '2026-11-29 04:10 CET' - '2026-11-29 04:30 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change: Added `tests/integration/scp03_failure_vpcd_test.py` and `tools/test-scp03-failure-vpcd`. Updated the C3 row in `docs/security/architecture-security.md`.
+- Validation: `python3 tests/integration/scp03_failure_vpcd_test.py` fails as intended, 3 pass and 2 fail. A bad C-MAC is refused with `6982`, but the next correctly MACed command returns `9000`. A wrong cryptogram is refused with `6982`, but the correct cryptogram for the same challenge then returns `9000`. A fresh session works.
+- Result: A failed C-MAC or EXTERNAL AUTHENTICATE does not end the SCP03 session.
+- Decision: Reset the session on a C-MAC mismatch of a secure-messaging command and on a failed EXTERNAL AUTHENTICATE while one is pending. Compare with `mbedtls_ct_memcmp` (C4). A persistent attempt limit is a policy decision for the user.
+- Artifacts/logs: `artifacts/logs/scp03-failure-vpcd-*.log` (ignored by git).
+
+## 2026-11-29 Fix C3/C4: SCP03 failures end the session; constant-time compares 35 min
+
+- Step-Id: `20261129-0505-c3-c4-scp03-fix`
+- Task: `SEC-VAL` Step 4 candidates C3 and C4 (GP-03, GP-08, CRY-23).
+- When: '2026-11-29 04:30 CET' - '2026-11-29 05:05 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change: In `src/scp03.cpp`:
+  - A C-MAC mismatch in `verifyCommand` now calls `reset()`. Format mismatches, such as plain commands, keep the old behaviour.
+  - A failed host-cryptogram or MAC check in `externalAuthenticate`, while a session is pending, calls `reset()`, so the challenge cannot be retried.
+  - The cryptogram and MAC comparisons use `mbedtls_ct_memcmp`. Its header has no C++ linkage guard, so the include is wrapped in `extern "C"`.
+- Validation:
+  - `tools/test-scp03-failure-vpcd` 5/5 (it failed before the fix, `20261129-0430-c3-scp03-failure-test`).
+  - SCP03-dependent suites pass: `tools/test-static-offset-vpcd`, `tools/test-key-confusion-vpcd`, `tools/test-dead-branch-vpcd`, `tools/test-cap-upgrade-vpcd`, the 104 compatibility LOADs, `tools/test-ccid-apdu-route` 18/18, `tools/test-gp-registry` 54/54, `tools/test-gp-delete` 26/26. `tools/test-gp-get-data-vpcd` was not run; it needs PC/SC.
+  - `./tools/build arm --profile max_crypto` passed with no C/C++ warnings. UF2 SHA-256 `9177475fc7beb334a1ccc44afbe864d8ad473a5b4eb047a8b85d1daa45229cdd`. No live campaigns.
+  - `cycle choupi` on F42DD9D07D6D2B07: CYCLE:PASS. On F42D, the GPPro flows (each a full SCP03 authentication) pass: `tools/test-dead-branch-physical`, `tools/test-key-confusion-physical`, `tools/test-static-offset-physical`, and `tools/test-symm-crypto-pcsc` 208/208.
+  - The C3 failure cases were not run physically; that needs a host-side SCP03 PC/SC client.
+- Result: A failed C-MAC or EXTERNAL AUTHENTICATE ends the SCP03 session. The comparisons are constant-time by construction; timing was not measured.
+- Decision: The persistent attempt limit (GP-03) is a user policy decision. An independent review of this change is still pending.
+- Artifacts/logs: `artifacts/logs/c3-*.log` (ignored by git).
+
+## 2026-11-29 G8 invokespecial receiver: confirmed, low impact 35 min
+
+- Step-Id: `20261129-0545-g8-invokespecial`
+- Task: `SEC-VAL` gap G8 (SEC_INV_007), plan Step 8.
+- When: '2026-11-29 05:10 CET' - '2026-11-29 05:45 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change: Added `tests/fixtures/local/invokespecial_fixture` and `tools/build-invokespecial-fixture`. The builder removes the `checkcast` in `A.asA`, so class A's private methods are invoked with `invokespecial` on an instance of the unrelated class B. Added `tools/test-invokespecial-vpcd`, which guards that A's field cannot be read through a B receiver and reports the remaining deviation as XFAIL. Updated G8 in the check inventory.
+- Validation: VPCD probe and test results: the control call returns `005A5A`; `get()` on a B receiver returns `03` (SecurityException); `id()` on a B receiver returns `001111` (it runs). `tools/test-invokespecial-vpcd`: PASS for the guard, XFAIL for `id()`.
+- Result: §7.1 deviation confirmed. It exposes no data, because field access re-checks the receiver's class chain.
+- Decision: The fix is deferred. It needs a method-to-class mapping that Descriptor-free CAPs do not carry; options are to require Descriptor or to infer class ownership from method ranges. Next: G10 and the Step 4 persistence candidates C6/C7.
+- Artifacts/logs: `artifacts/logs/invokespecial-*.log` (ignored by git).
+
+## 2026-11-29 C3 follow-up: keep 6982 for a bad C-MAC on the CCID path; physical SCP03 test 40 min
+
+- Step-Id: `20261129-0650-c3-ccid-status-fix`
+- Task: `SEC-VAL` Step 4 candidate C3 (review finding F1 on `c4e6c731`).
+- When: '2026-11-29 06:10 CET' - '2026-11-29 06:50 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change:
+  - `src/ccid_device.cpp` now authorizes with the session state captured before `verifyCommand`. Previously, after `verifyCommand` reset the session on a bad C-MAC, the router fell through to the default `6D00` instead of `6982`.
+  - Added `tests/hardware/scp03_failure_physical.py` (PC/SC through `ctypes`/libpcsclite, because pyscard is absent) and `tools/test-scp03-failure-physical`.
+  - Factored the scenario of `tests/integration/scp03_failure_vpcd_test.py` into `run()`, so the VPCD and physical runs share it.
+- Validation:
+  - Before the fix, on F42D with UF2 `9177475f…`: `tools/test-scp03-failure-physical` returned 4/5, with the bad C-MAC answered by `6D00`. This reproduces the reviewer's finding; VPCD had passed because the PC dispatcher answers `6982` itself.
+  - After the fix: `tools/test-scp03-failure-vpcd` 5/5. `./tools/build arm --profile max_crypto` passed with no C/C++ warnings; UF2 SHA-256 `3b77f428677f52ec5457cc4f568297afc269eabaef70c5afbfc6deb66d523ccc`.
+  - `cycle choupi` on F42DD9D07D6D2B07: CYCLE:PASS. `tools/test-scp03-failure-physical` 5/5. `tools/test-dead-branch-physical` and `tools/test-key-confusion-physical` PASS.
+- Result: On hardware, a bad C-MAC answers `6982` and ends the session, and a failed EXTERNAL AUTHENTICATE discards the challenge.
+- Decision: C3 is fixed apart from the persistent attempt limit (GP-03, a user policy decision). Other review notes, all pre-existing: PUT KEY is accepted at C-MAC-only level (GP-02 wants C-DECRYPTION for key loading); INITIALIZE UPDATE answers a wrong key version with `6A86`, where GP uses `6A88`.
+- Artifacts/logs: `artifacts/logs/c3f-*.log` (ignored by git).
+
+## 2026-11-29 Fix G10: reject external package-private virtual method tokens at LOAD 50 min
+
+- Step-Id: `20261129-0800-g10-package-method-token`
+- Task: `SEC-VAL` gap G10; review finding #3 (`docs/review_claude_20261127.md`).
+- When: '2026-11-29 07:10 CET' - '2026-11-29 08:00 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change:
+  - `valid_import_tokens` (`src/cap_constant_pool_validation.hpp`) now rejects an external CONSTANT_VirtualMethodref (tag 3) whose method token has bit 7 set, the package-visible namespace (JCVMS 3.0.5 §4.3.7.6, §6.8.2).
+  - Fixed the red check `tests/integration/cap_package_method_ref_vpcd_test.py`: it defined `VIRTUAL_METHODREF = 6`, which is StaticMethodref, so it never mutated a virtual method reference.
+  - Added three unit cases to `tests/unit/cap_constant_pool_validation_test.cpp`.
+- Validation:
+  - With the corrected test and without the rule: FAIL, LOAD accepts entry 51. With the rule: PASS, LOAD block `6A80`. A temporary diagnostic print, reverted, showed the old test never produced a tag-3 entry with a high token.
+  - Unit tests 64/64. Compatibility LOADs 104/104. `tools/test-jcsystem-transaction-applet` 141/141. `tools/test-dead-branch-vpcd`, `tools/test-static-offset-vpcd` and `tools/test-scp03-failure-vpcd` pass.
+  - `./tools/build arm --profile max_crypto` passed with no C/C++ warnings. UF2 SHA-256 `da23dc111626814969ce8543308d2aef2786873d617d75b3bb8faa1c6a4eb85b`. No live campaigns.
+  - `cycle choupi` on F42DD9D07D6D2B07: CYCLE:PASS. GPPro `--load` of the mutated probe CAP fails with `0x6A80`, and the unmutated probe loads; it was deleted afterwards and its absence confirmed. `tools/test-scp03-failure-physical` 5/5 and `tools/test-key-confusion-physical` PASS.
+- Result: An uploaded CAP can no longer reference another package's package-private virtual methods.
+- Decision: G10 is closed. Review item #3 now passes and can join the default regression list.
+- Artifacts/logs: `artifacts/logs/g10-*.log` (ignored by git).
+
+## 2026-11-29 Security backlog status summary 10 min
+
+- Step-Id: `20261129-0815-secval-status`
+- Task: `SEC-VAL`.
+- When: '2026-11-29 08:05 CET' - '2026-11-29 08:15 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change: Rewrote section 6 of `docs/security/check-inventory.md` as a status table: fixed, closed, deferred, needs a user decision, open. Updated the `SEC-VAL` TODO item.
+- Validation: Documentation only. `tools/security-requirements check` was not affected.
+- Result: Remaining work is classified. Three items need user decisions: GP-03 attempt limit, G12 quota policy, and C7 key-loss fail-closed design.
+- Decision: Continue with the open medium items (C6, G7, G6, G4/G5 remainders) unless the user reprioritizes.
+- Artifacts/logs: none.
+
+## 2026-11-29 C6/C7 analysed: residual risk under the platform-scope decision 15 min
+
+- Step-Id: `20261129-0835-c6-c7-analysis`
+- Task: `SEC-VAL` Step 4 candidates C6 and C7.
+- When: '2026-11-29 08:20 CET' - '2026-11-29 08:35 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change: Updated the C6 and C7 rows in `docs/security/architecture-security.md`.
+- Validation: Source read of `src/pico_filesystem.cpp:1080-1121,2970-2995`.
+  - Snapshot selection prefers the newest valid header and falls back to the other COW slot when restoring the newest fails. The header is programmed last, so a torn snapshot write cannot leave a valid newest header; falling back there yields the previous committed state, as SPEC INV-14 allows.
+  - `GPKEYS` uses a fixed tag that quarantine can always reconstruct.
+- Result: Both a committed-generation rollback (C6) and loss of `GPKEYS` (C7) need post-commit flash corruption, which is out of the current scope (user decision 2026-11-28). No code change.
+- Decision: Residual risk. An anti-rollback counter and a fail-closed key-personalisation marker are recorded as options for the user.
+- Artifacts/logs: none.
+
+## 2026-11-29 G4 remainder: exception-handler LOAD-rejection expectations (fail before fix) 15 min
+
+- Step-Id: `20261129-0900-g4-handler-test`
+- Task: `SEC-VAL` gap G4 remainder (SEC_INV_007).
+- When: '2026-11-29 08:45 CET' - '2026-11-29 09:00 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change: In `tests/integration/cap_malformed_vpcd_test.py`, moved `exception-handler-target-into-operand`, `exception-handler-range-into-operand`, `exception-handler-range-out-of-bounds` and `exception-handler-range-start-out-of-bounds` into `G4_LOAD_REJECTIONS`.
+- Validation: All four now fail (rc=1): their CAPs still LOAD, and handler targets and ranges are only checked when an exception is dispatched. The fifth handler mutation, `exception-catch-cp-out-of-range`, stays a runtime case, because its constant-pool type index is resolved lazily.
+- Result: Confirms handler targets are not validated at LOAD.
+- Decision: Extend `validate_cap_control_flow` to check each handler range and target against the validated method bodies.
+- Artifacts/logs: `artifacts/logs/g4h-*.log` (ignored by git).
+
+## 2026-11-29 G4 remainder: validate exception handlers at LOAD 70 min
+
+- Step-Id: `20261129-1010-g4-handler-load-check`
+- Task: `SEC-VAL` gap G4 remainder (SEC_INV_007, SEC_INV_018).
+- When: '2026-11-29 09:00 CET' - '2026-11-29 10:10 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change:
+  - `validate_cap_control_flow` (`choupi/src/jc_handlers/jc_method.cpp`) now checks the exception-handler table. A handler whose range start is an instruction start of a callable body is one the runtime could dispatch; its range end must stay in that body on a boundary (or at the body end) and its target must be an instruction start in that body. Ranges or targets outside the Method component are rejected (review F2). Handlers of unreferenced methods are skipped, because the runtime never dispatches them.
+  - `validate_control_flow` (`src/cap_instruction_boundaries.hpp`) can now return its instruction-start bitmap.
+  - In `tests/integration/cap_malformed_vpcd_test.py`, `exception-handler-target-into-operand`, `-range-out-of-bounds` and `-range-start-out-of-bounds` are now expected LOAD rejections.
+- Validation:
+  - The test expectations failed first (`20261129-0900-g4-handler-test`).
+  - A strict first version falsely rejected 80/104 compatibility LOADs, because dead methods have no body or are merged into another; it was replaced by the dispatchable-handler rule.
+  - Final results: compatibility 104/104, all 34 mutations, `tools/test-cap-instruction-boundaries` 18/18, `tools/test-dead-branch-vpcd` 4/4.
+  - `./tools/build arm --profile max_crypto` passed with no C/C++ warnings. UF2 SHA-256 `75770914285e98f0a60b00032ed018116e745ef7c97ce6893ca160b408b8cbdd`. No live campaigns.
+  - `cycle choupi` on F42DD9D07D6D2B07: CYCLE:PASS. Physical dead-branch, key-confusion, SCP03-failure (5/5) and static-offset tests pass. `tools/test-asymm-crypto-pcsc` passed 101/101 on the image built just before F2 (UF2 `7080df24…`).
+  - An independent reviewer judged it sound, with one low false-reject risk F1: in a Descriptor-free merged dead method, a handler target placed before its range could be misaligned.
+- Result: Every exception handler the runtime could dispatch is validated before the CAP is stored.
+- Decision: G4 still open: revalidating CAPs stored by older firmware, and the PC registry-restore path.
+- Artifacts/logs: `artifacts/logs/g4h*.log` (ignored by git).
+
+## 2026-11-29 G6, G7, G20 analysed: mitigated by consumer-side checks 25 min
+
+- Step-Id: `20261129-1040-g6-g7-g20-analysis`
+- Task: `SEC-VAL` gaps G6, G7 and G20.
+- When: '2026-11-29 10:15 CET' - '2026-11-29 10:40 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change: Reclassified G6, G7 and G20 in `docs/security/check-inventory.md`, and updated the section 6 status table.
+- Validation: Source reads.
+  - The uploaded `invokevirtual` receiver class check (`choupi/src/jc_bytecodes/bc_invoke.cpp:485-516`).
+  - Typed slot reads (`choupi/src/jc_types/jc_instance.cpp:80-91`) and the split static regions (`choupi/src/jc_handlers/jc_static.cpp:39-57`).
+  - The G8 test result (field access re-checks the receiver's class chain) and the G1 native key class check.
+- Result: A mistyped stored object, a missing declared type, or an unchecked native receiver each fails closed at first use, so no reference forging or cross-class data access was found. No code change.
+- Decision: These stay low priority (defence-in-depth candidates for plan Step 14). Open medium work: G4 legacy CAP revalidation, and G5's VM-level stale memory (C5) and flash-journal key retention.
+- Artifacts/logs: none.
+
+## 2026-11-29 C5 part: wipe freed array storage and transaction before-images 45 min
+
+- Step-Id: `20261129-1130-c5-wipe-arrays-snapshots`
+- Task: `SEC-VAL` Step 4 candidate C5 / check-inventory G5 remainder (CRY-12, SEC_INV_011, SEC_INV_016).
+- When: '2026-11-29 10:45 CET' - '2026-11-29 11:30 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change:
+  - `JCVMArray::release` (`choupi/src/jcvm_types/jcvmarray.hpp`) wipes owned storage with a volatile loop before `delete[]`, for trivially copyable non-const element types. That covers transient and persistent array contents in RAM.
+  - `choupi/src/jc_handlers/flashmemory.cpp` wipes transaction before-images (`persistent_write_snapshots`, 4 sites) and volatile undo records (3 sites) before clearing them.
+  - While checking a failure, I briefly ran a named `git stash push` by mistake. I restored it at once by SHA and dropped only my entry; another session's stash entry was untouched.
+- Validation:
+  - Unit tests pass: `tools/test-jcvmarray`, `tools/test-jcvmarray-allocation`, `tools/test-jcarray`, `tools/test-transient-allocation-failures`.
+  - `tools/test-persistent-transaction` fails to link at HEAD as well: `Heap::takeReusedTraceCount` and `takeReachableTagIndexPeakBytes` are defined only under `CHOUPI_ENABLE_PROFILING`. Not caused by this change.
+  - VPCD: `tools/test-jcsystem-transaction-applet` 141/141, symmetric and asymmetric suites pass. `tools/test-object-deletion-vpcd` and `tools/test-same-cap-transients` need PC/SC and were not run under VPCD.
+  - `./tools/build arm --profile max_crypto` passed with no C/C++ warnings. UF2 SHA-256 `1e03c52e91cec60dd9707896e07f69a308af42825a249a8f660337e045779f52`. No live campaigns.
+  - `cycle choupi` on F42DD9D07D6D2B07: CYCLE:PASS. Physical: `tools/test-symm-crypto-pcsc` 208/208, `tools/test-same-cap-transients-physical` PASS with cleanup, `tools/test-jcsystem-transaction-physical` PASS with cleanup.
+- Result: Freed array contents and transaction before-images no longer remain in freed heap memory.
+- Decision: C5 remains open for the operand stack and the CCID buffers, which need a design given time-extension responses and retries. The `persistent-transaction` link failure should go in a TODO or QKB entry.
+- Artifacts/logs: `artifacts/logs/c5-*.log` (ignored by git).
+
+## 2026-11-29 Fix baseline-profile link failure from the C4 change 20 min
+
+- Step-Id: `20261129-1220-c4-local-ct-compare`
+- Task: `SEC-VAL` Step 4 candidate C4 (regression in `c4e6c731`).
+- When: '2026-11-29 12:00 CET' - '2026-11-29 12:20 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change: `src/scp03.cpp` now uses a local volatile-accumulator `constant_time_differs` instead of `mbedtls_ct_memcmp`. mbedtls `constant_time.c` is not linked in the `baseline` profile, so the `baseline` PC and ARM builds failed to link after `c4e6c731` (found via `tools/test-dup-x-vpcd`, which builds `baseline` with telemetry).
+- Validation: `tools/test-dup-x-vpcd` PASS (`baseline` profile). `./tools/build arm --profile baseline` and `--profile max_crypto` both pass with no C/C++ warnings. `tools/test-scp03-failure-vpcd` 5/5. On F42DD9D07D6D2B07 with UF2 `b29365a1699f3d7aea10413e15df586855cc4177a168825a8b94f2fabb08d354`: `tools/test-scp03-failure-physical` 5/5 and `tools/test-key-confusion-physical` PASS.
+- Result: Every build profile links again. The comparisons stay constant-time.
+- Decision: Future security changes must build at least the `baseline` and `max_crypto` profiles.
+- Artifacts/logs: `artifacts/logs/c5s-*.log` (ignored by git).
+
+## 2026-11-29 C5 part: wipe Java Card frames on pop 60 min
+
+- Step-Id: `20261129-1300-c5-stack-wipe`
+- Task: `SEC-VAL` Step 4 candidate C5 (CRY-12, SEC_INV_011).
+- When: '2026-11-29 11:35 CET' - '2026-11-29 13:00 CET' (approximate; not measured; includes the SIO baseline investigation)
+- Model: `claude-opus-5-5`
+- Change:
+  - `Stack::pop_Frame` (`choupi/src/stack.cpp`) clears the dying frame's words `[FP, EOS)`, their kind tags and owners, under the existing `JCRE_CLEAN_STACK` switch, which was previously defined but unused. Return values are popped before the pop and pushed onto the caller afterwards, so nothing live is wiped.
+  - Added QKB entries for the pre-existing `persistent-transaction` link failure and the pre-existing physical SIO install failure.
+- Validation:
+  - VPCD: `tools/test-jcsystem-transaction-applet` 141/141; symmetric and asymmetric suites pass; PQC 972/972; `tools/test-dup-x-vpcd`, `tools/test-key-confusion-vpcd`, `tools/test-invokespecial-vpcd`, `tools/test-scp03-failure-vpcd` and `tools/test-static-offset-vpcd` pass.
+  - `tools/test-stack-frame-guards` fails 0/2 on its known XFAIL review items #4 and #25.
+  - ARM `baseline` and `max_crypto` builds pass with no C/C++ warnings. UF2 SHA-256 `b29365a1699f3d7aea10413e15df586855cc4177a168825a8b94f2fabb08d354`.
+  - F42D: CYCLE:PASS. `tools/test-jcsystem-transaction-physical` PASS with cleanup, `tools/test-scp03-failure-physical` 5/5, `tools/test-key-confusion-physical` PASS.
+  - `tools/test-sio-cross-aid-physical` failed with a service INSTALL `6A88`. The same failure occurred with firmware built from the pre-session commit `2f835ba0`, flashed to F42D from a temporary worktree under `build/` (since removed), so it is not a regression. F42D still holds only JCAlgTest after each run.
+  - A first attempt to create that worktree in the scratchpad filled the `/tmp` volume, which has no reflink support; I removed it at once with `git worktree remove`.
+- Result: Java Card frame contents no longer remain on the operand stack after return or unwinding.
+- Decision: C5 remains open for the CCID buffers only.
+- Artifacts/logs: `artifacts/logs/c5s-*.log`, `build/baseline-*.log` (ignored by git).
+
+## 2026-11-29 G4: run control-flow validation at LOAD, INSTALL and restore 30 min
+
+- Step-Id: `20261129-1340-g4-validate-everywhere`
+- Task: `SEC-VAL` gap G4 remainder (CAPs stored by older firmware).
+- When: '2026-11-29 13:10 CET' - '2026-11-29 13:40 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change: Moved the `validate_cap_control_flow` call from `CapLoadSession::finishLoad` into `validate_cap_code` (`src/cap_load.cpp`). That function runs at LOAD, INSTALL and applet restore (power-on and SELECT), so CAPs stored by older firmware are now checked before they execute.
+- Validation:
+  - VPCD: `tools/test-dead-branch-vpcd` 4/4; compatibility LOADs 104/104; all 34 malformed mutations; `tools/test-cap-upgrade-vpcd`, `tools/test-vpcd-persistence` (process restart) and `tools/test-jcsystem-transaction-applet` 141/141 pass. `tools/test-same-cap-restart` needs PC/SC and was not run.
+  - `./tools/build arm --profile max_crypto` passed with no C/C++ warnings. UF2 SHA-256 `ad527a0ffddcdd98fa9edcbd1afa2961889aa9c89b6f6c5f0d7b57f433d79b6c`. No live campaigns.
+  - `cycle choupi` on F42DD9D07D6D2B07: CYCLE:PASS.
+  - The JCAlgTest instance, installed on F42D by earlier firmware, still selects with `9000`. Its SELECT latency (GPPro `-d`) is 13/7/6/7/6/6 ms before and 20/14/14/14/14/14 ms after.
+  - `tools/test-dead-branch-physical` (large LOAD 1904 ms) and `tools/test-key-confusion-physical` PASS.
+- Result: All uploaded code is control-flow checked before it runs, including CAPs stored before this branch. Cost: about +7 ms per SELECT.
+- Decision: Open G4 items: the PC registry-restore path (VPCD only), and malformed variants that keep runtime-check coverage.
+- Artifacts/logs: `artifacts/logs/g4r-*.log` (ignored by git).
+
+## 2026-11-29 G18/G24: guard security switches; delete fixed-stride accessors 25 min
+
+- Step-Id: `20261129-1410-g18-g24-hardening`
+- Task: `SEC-VAL` gaps G18 and G24.
+- When: '2026-11-29 13:45 CET' - '2026-11-29 14:10 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change:
+  - `choupi/src/interpretor.cpp` now fails the build with `#error` if `JCRE_STACK_OVERFLOW_PROTECTION`, `JCVM_SECURE_HEAP_ACCESS`, `JCVM_DYNAMIC_CHECKS_CAP`, `JCVM_FIREWALL_CHECKS`, `JCVM_ARRAY_SIZE_CHECK` or `JCRE_CLEAN_STACK` is undefined.
+  - Deleted the uncalled `jc_cap_applet_component::applet()` and `jc_cap_directory_component::customcomponents()`. They indexed variable-length records with a fixed stride.
+- Validation:
+  - `tools/test-cap-parser` PASS (4,213 checks, 100,000 fuzz inputs), `tools/test-cap-method-bounds` 7/7. `tools/test-cap-static-field` 0/3 is the known XFAIL review item #28, unchanged.
+  - `tools/test-dup-x-vpcd`, `tools/test-key-confusion-vpcd`, `tools/test-dead-branch-vpcd` PASS.
+  - ARM `baseline` and `max_crypto` builds pass with no C/C++ warnings. UF2 SHA-256 `33c201d98573690ab43039a8fd59e147e31c21119421e6c10a5fe0a76a90765f`. No live campaigns.
+  - `cycle choupi` on F42DD9D07D6D2B07: CYCLE:PASS. `tools/test-key-confusion-physical` and `tools/test-dead-branch-physical` PASS.
+- Result: The security switches cannot be silently dropped, and the latent mis-indexing accessors are gone.
+- Decision: Remaining low items (G11, G13–G17, G19, G21, G22) are assessed in the next record.
+- Artifacts/logs: `artifacts/logs/g18-*.log` (ignored by git).
+
+## 2026-11-29 Low-severity gaps assessed 20 min
+
+- Step-Id: `20261129-1430-low-gaps-assessed`
+- Task: `SEC-VAL` gaps G11, G13–G17, G19, G21, G22.
+- When: '2026-11-29 14:10 CET' - '2026-11-29 14:30 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change: Added an assessment to each row of `docs/security/check-inventory.md` and updated the section 6 status table.
+- Validation: Analysis based on the checks verified in earlier steps:
+  - the field class-chain check (G8 test);
+  - the uploaded `invokevirtual` receiver check;
+  - SIO array rejection;
+  - the per-frame saved-PC list (`choupi/src/frame.cpp:203-245`);
+  - typed pops.
+  No code change.
+- Result:
+  - G11, G13–G17 and G19: low, with no change needed.
+  - G21 and G22: deferred, because their fixes are in the pinned `rommask` and `javacard-api` submodules.
+  - Rejecting `jsr`/`ret` at LOAD is listed as a policy option for the user (it would close G14/G15).
+- Decision: The open work is the user decisions (GP-03, G12, C7, the `jsr`/`ret` policy), the CCID buffers (C5), flash-journal key retention (CRY-12), and the PC registry path plus malformed variants for G4.
+- Artifacts/logs: none.
+
+## 2026-11-29 G4: aligned malformed variants restore runtime CP-index coverage 35 min
+
+- Step-Id: `20261129-1515-g4-aligned-variants`
+- Task: `SEC-VAL` gap G4 follow-up (review: lost end-to-end runtime coverage).
+- When: '2026-11-29 14:40 CET' - '2026-11-29 15:15 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change: Added `invoke-static-cp-out-of-range-aligned`, `invoke-virtual-cp-out-of-range-aligned` and `invoke-special-cp-out-of-range-aligned` to `tests/integration/cap_malformed_vpcd_test.py`. Each pads its replacement with NOPs up to the next instruction boundary, using `instruction_info` from `tests/integration/cap_method_body_deploy_caps.py`. The body stays decodable, so LOAD accepts the CAP and the runtime CP-index check must reject the invoke. For example, `19 8B 00` becomes `8D FF FF 00`.
+- Validation: The three variants PASS: no LOAD rejection, and the runtime outcome matches the existing runtime expectations. All 37 mutations PASS. Test-only change; no firmware rebuild or flash.
+- Result: The invokestatic/invokevirtual/invokespecial CP-index runtime checks have end-to-end coverage again.
+- Decision: Similar aligned variants for `ret` and branch targets are still to do (a taken invalid branch inside a decodable body is already a LOAD rejection by design).
+- Artifacts/logs: `artifacts/logs/g4v*.log` (ignored by git).
+
+## 2026-11-29 CRY-12: flash retention of superseded key records analysed 10 min
+
+- Step-Id: `20261129-1600-cry12-flash-retention`
+- Task: `SEC-VAL` CRY-12 / G5 remainder.
+- When: '2026-11-29 15:50 CET' - '2026-11-29 16:00 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change: Updated the G5 row in `docs/security/check-inventory.md`.
+- Validation: Source read of `src/pico_filesystem.cpp:232-273`. A full snapshot erases only its own sectors and the first journal sector, and an append erases each further sector just before use. So superseded journal entries and the previous COW slot keep old key and PIN record values until that space is reused.
+- Result: Superseded secrets are recoverable only through a raw flash dump (BOOTSEL or SWD), which is out of the current scope (user decision 2026-11-28). Residual risk; no code change.
+- Decision: An erase-on-key-replacement design would need a flash-wear and SPEC INV-14 analysis; it is listed for the user, together with platform lockdown.
+- Artifacts/logs: none.
+
+## 2026-11-29 C5 part: wipe the CCID APDU payload after each command 35 min
+
+- Step-Id: `20261129-1630-c5-ccid-rx-wipe`
+- Task: `SEC-VAL` Step 4 candidate C5 (CCID-13, CRY-12).
+- When: '2026-11-29 15:25 CET' - '2026-11-29 16:30 CET' (approximate; not measured; includes physical runs)
+- Model: `claude-opus-5-5`
+- Change: `choupi_ccid_task` (`src/ccid_device.cpp`) clears `rx_buffer[10..]` (the APDU payload) after `process_message` returns. The 10-byte CCID header is kept, because `service_pending_final_response` may still echo its slot and sequence bytes. The payload is otherwise read after processing only by telemetry-only diagnostics.
+- Validation:
+  - `tools/test-ccid-rx-framing` PASS, `tools/test-ccid-progress-flow` 43/43.
+  - `./tools/build arm --profile max_crypto` passed with no C/C++ warnings. UF2 SHA-256 `e60351645ba52ad84f1992fabaab75084e5325d31e0b0aa76942227464ffefc3`. No live campaigns.
+  - `cycle choupi` on F42DD9D07D6D2B07: CYCLE:PASS. Physical: `tools/test-scp03-failure-physical` 5/5, `tools/test-key-confusion-physical` PASS, `tools/test-dead-branch-physical` PASS, `tools/test-symm-crypto-pcsc` 208/208, and `tools/test-asymm-crypto-pcsc` 101/101 with cleanup. The asymmetric run includes long RSA operations that send time extensions mid-command.
+- Result: Host-sent APDU bytes (PINs, wrapped keys) no longer stay in the receive buffer after a command completes.
+- Decision: C5 still open for the CCID tx and response-chain buffers. Wiping them needs a retry and GET RESPONSE lifecycle design.
+- Artifacts/logs: `artifacts/logs/ccid-*.log`, `artifacts/logs/asymm-crypto-pcsc-20261128T225314Z.log` (ignored by git).
+
+## 2026-11-29 G4: aligned `ret` malformed variant 10 min
+
+- Step-Id: `20261129-1645-g4-ret-aligned`
+- Task: `SEC-VAL` gap G4 follow-up (runtime coverage).
+- When: '2026-11-29 16:35 CET' - '2026-11-29 16:45 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change: Added `ret-non-return-address-aligned` to `tests/integration/cap_malformed_vpcd_test.py`. It uses the same `ret 0` overwrite as the base mutation, padded with NOPs to the next instruction boundary (`72 00 00 00`).
+- Validation: The aligned variant PASSES: no LOAD rejection, and the runtime ReturnAddress-tag check rejects the `ret`. The base mutation still PASSES as a LOAD rejection. Test-only change.
+- Result: The runtime `ret` provenance check has end-to-end coverage again. Taken invalid branches inside a decodable body are LOAD rejections by design; the runtime branch checks remain covered by unit tests (`tools/test-cap-instruction-boundaries`).
+- Decision: Remaining G4 item: the VPCD-only PC registry-restore path.
+- Artifacts/logs: `artifacts/logs/g4v-ret.log` (ignored by git).
+
+## 2026-11-29 Backlog status refresh 10 min
+
+- Step-Id: `20261129-1700-secval-status-2`
+- Task: `SEC-VAL`.
+- When: '2026-11-29 16:50 CET' - '2026-11-29 17:00 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change: Refreshed section 6 of `docs/security/check-inventory.md`. The G4 PC registry-restore item is closed: `validate_cap_code` runs at every restore and SELECT since `20261129-1340-g4-validate-everywhere`. The C5 remainder is narrowed to the CCID tx and response-chain buffers. Flash-journal key retention is now listed as residual risk. User policy options are listed.
+- Validation: Documentation only.
+- Result: Every inventory item is fixed, closed, mitigated, deferred with a reason, residual under the platform-scope decision, or waiting on a user decision. The one open engineering item is the CCID tx/response-chain wipe design.
+- Decision: Waiting on user decisions (GP-03, G12, C7, `jsr`/`ret` policy, erase-on-replace).
+- Artifacts/logs: none.
+
+## 2026-11-29 C5 closed: wipe CCID tx payload and response-chain data 40 min
+
+- Step-Id: `20261129-1745-c5-ccid-tx-wipe`
+- Task: `SEC-VAL` Step 4 candidate C5 (CCID-13, CRY-12).
+- When: '2026-11-29 17:05 CET' - '2026-11-29 17:45 CET' (approximate; not measured; includes physical runs)
+- Model: `claude-opus-5-5`
+- Change:
+  - `src/ccid_device.cpp` clears the `tx_buffer` payload when the final response's IN transfer completes (the branch that re-arms Bulk-OUT; no retry follows a successful completion).
+  - `ShortApduResponseChain` (`src/short_apdu.hpp`) clears its whole buffer at `queue()`, which is also the discard path, and after the last chunk is taken.
+- Validation:
+  - Unit tests: `tools/test-short-apdu`, `tools/test-ccid-rx-framing`, `tools/test-ccid-progress-flow` 43/43, `tools/test-ccid-apdu-route` 18/18.
+  - `./tools/build arm --profile max_crypto` passed with no C/C++ warnings. UF2 SHA-256 `0f29c6308595d6f688c6ca9224b46d38701220b3c9a0934ba824e5690e1f03e7`. No live campaigns.
+  - `cycle choupi` on F42DD9D07D6D2B07: CYCLE:PASS. Physical: `tools/test-get-status-multipage-physical` and `tools/test-get-status-le-physical` pass (response chaining and continuation), `tools/test-scp03-failure-physical` 5/5, `tools/test-key-confusion-physical` PASS, `tools/test-symm-crypto-pcsc` 208/208, `tools/test-asymm-crypto-pcsc` PASS with cleanup.
+- Result: No CCID buffer keeps APDU or response bytes after delivery. With the earlier array, snapshot and stack steps, every C5 area is addressed.
+- Decision: C5 closed. Remaining work is the user decisions listed in check-inventory section 6.
+- Artifacts/logs: `artifacts/logs/ccidtx-*.log`, `artifacts/logs/physical-get-status-*-20261128T2305*.log` (ignored by git).
+
+## 2026-11-29 Fix G4 regression: control-flow check at restore crashed the PC emulator 75 min
+
+- Step-Id: `20261129-1840-g4-restore-regression`
+- Task: `SEC-VAL` gap G4 (regression introduced in `e9ef8bbc`).
+- When: '2026-11-29 17:30 CET' - '2026-11-29 18:40 CET' (approximate; not measured; includes bisection)
+- Model: `claude-opus-5-5`
+- Change: `src/cap_load.cpp` no longer calls `validate_cap_control_flow` inside `validate_cap_code`, so it no longer runs at applet restore. It runs in `finishLoad` (LOAD) and in the INSTALL validation, both in the card manager.
+- Validation:
+  - Bisection: `tools/test-asymm-crypto-vpcd` failed at HEAD and with every working-tree change reverted. The emulator panicked with "Tried to use unauthorized address" in the host heap, right after `VPCD:REGISTRY_AUTO_RESTORED`. Reverting only `e9ef8bbc`'s `src/cap_load.cpp` hunk restored 113/113. The PC MPU model rejects the validator's host-heap allocations during SELECT/restore. Hardware was unaffected; physical suites had passed with `e9ef8bbc`.
+  - `e9ef8bbc` had not been checked with the asymmetric suite; the first CRY-12 regression run exposed it.
+  - After the fix: `tools/test-asymm-crypto-vpcd` 113/113, `tools/test-symm-crypto-vpcd`, `tools/test-jcsystem-transaction-applet` 141/141, `tools/test-vpcd-persistence`, `tools/test-cap-upgrade-vpcd`, `tools/test-key-confusion-vpcd` and `tools/test-dead-branch-vpcd` 4/4 pass. Compatibility LOADs 104/104; all 38 malformed mutations pass.
+  - `./tools/build arm --profile max_crypto` passed with no C/C++ warnings. UF2 SHA-256 `dba0b93c3e3f70296158812e6059c7885282b0b891cf7b987eae9546dece83b4`. No live campaigns.
+  - `cycle choupi` on F42DD9D07D6D2B07: CYCLE:PASS. JCAlgTest SELECT is back to 6–7 ms (14 ms first). `tools/test-dead-branch-physical`, `tools/test-key-confusion-physical` and `tools/test-scp03-failure-physical` 5/5 pass.
+- Result: VPCD suites work again. Uploaded code is checked at LOAD and INSTALL. Residual: instances installed by pre-branch firmware are not rechecked and rely on the runtime taken-branch checks.
+- Decision: The CRY-12 blocker fixes, held in the scratchpad, are reapplied next and validated with the full suite set. Every future VM change must run the asymmetric VPCD suite.
+- Artifacts/logs: `artifacts/logs/g4fix-*.log`, scratchpad bisect logs (not kept).
+
+## 2026-11-29 CRY-12 blockers: wipe arrayCopy, record-image, key-setter, overlay-tail, undo and unwind residue 90 min
+
+- Step-Id: `20261129-2000-cry12-blockers`
+- Task: `SEC-VAL` CRY-12 (reviewer blockers 1–6 after the C5 steps).
+- When: '2026-11-29 17:55 CET' - '2026-11-29 20:00 CET' (approximate; not measured; overlaps the G4 regression bisection)
+- Model: `claude-opus-5-5`
+- Change:
+  1. `choupi/src/jni.cpp` `copyArrayRange` (the `Util.arrayCopy` temporary) is now guarded.
+  2. `choupi/src/jc_handlers/flashmemory.cpp`: both full record-image vectors (`updated`) are wiped on every exit path (`WipeBytesOnExit`), and `forgetVolatileUndo` wipes the records it removes.
+  3. `choupi/src/native_key.cpp`: the temporary key vector passed to `writeKeyBytes` is now named and guarded.
+  4. `src/pico_filesystem.cpp`: `set_overlay_bytes_used` zeroes the RAM tail whenever compaction or a record rewrite shrinks the used area (four sites).
+  5. `choupi/src/stack.cpp` and `stack.hpp`: `Stack::wipeFrame` is shared by `pop_Frame`, `unwind` and `unwindToDepth`. It wipes only frames inside this stack's own array, because a copied `Context` can hold frames that point into another Stack. The earlier `pop_Frame` wipe (`7e7af529`) lacked this bounds check.
+  6. `choupi/src/sensitive_buffer.hpp` now wipes with its own volatile loop instead of `mbedtls_platform_zeroize`, because unit tests link VM files without mbedtls (`tools/test-jcarray` failed to link).
+  - `flashmemory.cpp` and `stack.hpp` have mixed CRLF/LF line endings; the edits keep them per line.
+- Validation:
+  - VPCD: `tools/test-asymm-crypto-vpcd` 113/113, `tools/test-symm-crypto-vpcd`, `tools/test-aes-ctr-vpcd`, PQC 972/972, `tools/test-jcsystem-transaction-applet` 141/141, `tools/test-vpcd-persistence`, `tools/test-dup-x-vpcd`, `tools/test-dead-branch-vpcd`, `tools/test-key-confusion-vpcd`, `tools/test-static-offset-vpcd`, `tools/test-scp03-failure-vpcd` and `tools/test-invokespecial-vpcd` pass.
+  - Unit tests: `tools/test-jcarray`, `tools/test-jcvmarray`, `tools/test-rp2350-fs-overlay`, `tools/test-persistent-inventory` and `tools/test-sensitive-buffer` 4/4 pass. `tools/test-stack-frame-guards` shows its known XFAIL 0/2.
+  - ARM `baseline` and `max_crypto` builds pass with no C/C++ warnings. UF2 SHA-256 `8ec4049ce548030f7b6cd27223004e79591e1ad0e4d2c996c6b3d2a0bc0387f8`. No live campaigns.
+  - F42D: CYCLE:PASS. `tools/test-scp03-failure-physical` 5/5, `tools/test-key-confusion-physical`, `tools/test-jcsystem-transaction-physical` (cleanup PASS), `tools/test-same-cap-transients-physical`, `tools/test-symm-crypto-pcsc` 208/208 and `tools/test-asymm-crypto-pcsc` (cleanup PASS) pass.
+- Result: All six reviewer blockers are addressed.
+- Decision: The reviewer re-judges CRY-12; its status is set from that verdict.
+- Artifacts/logs: `artifacts/logs/cry12c-*.log` (ignored by git).
+
+## 2026-11-29 CRY-12 set to pass on independent review 10 min
+
+- Step-Id: `20261129-2015-cry12-pass`
+- Task: `SEC-VAL` CRY-12.
+- When: '2026-11-29 20:05 CET' - '2026-11-29 20:15 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change: Set CRY-12 to `pass` in `security/requirements.yaml`, with evidence and the residual-risk list. Updated G5 in `docs/security/check-inventory.md`.
+- Validation:
+  - The independent reviewer judged all six blocker fixes in `6c3989bd` correct, with verdict pass.
+  - The residual risks it listed are recorded: flash-journal retention; CCID error-path buffers; `process_message` local `response[]`; `apdu_response_data`; SCP03 `input` when C-DECRYPTION is off; the overlay mirror after a failed restore.
+  - Its open question about `aes_cmac` subkeys is settled: they have been wiped since `db5388f3`.
+  - `tools/security-requirements check`: 0 errors.
+- Result: CRY-12 = pass. The requirement statuses are now API-02 partial and CRY-12 pass; all others are not-assessed.
+- Decision: The reviewer noted FS integrity `printf`s (`src/pico_filesystem.cpp` near line 1034) that may not sit under the telemetry guard. That is relevant to SPEC INV-24 and should be checked in the diagnostics audit (`docs/debugging_code_20261128.md`).
+- Artifacts/logs: none.
+
+## 2026-11-29 CRY-12 residuals fixed; INV-24 gate checked 60 min
+
+- Step-Id: `20261129-2130-cry12-residuals`
+- Task: `SEC-VAL` CRY-12 residual items; reviewer's SPEC INV-24 question.
+- When: '2026-11-29 20:20 CET' - '2026-11-29 21:30 CET' (approximate; not measured; includes physical runs)
+- Model: `claude-opus-5-5`
+- Change:
+  - `src/ccid_device.cpp`: `wipe_ccid_payloads()` clears the rx buffer and tx payload on a transfer error, a permanently rejected submit and a bus reset. Both invalid-frame paths clear the rx buffer. The local `response[]` in `process_message` has a wipe guard.
+  - `choupi/src/context.hpp` and `main.cpp`: `clearAPDUResponseData()` runs right after the response is copied out to the transport.
+  - `src/scp03.cpp`: the CMAC `input` (plaintext when C-DECRYPTION is off) is guarded.
+  - `src/pico_filesystem.cpp`: both failed-restore paths clear the whole overlay RAM mirror.
+- Validation:
+  - SPEC INV-24: `tools/package-empty-card-uf2` followed by `tools/test-no-debug-traces` gives `NO_DEBUG_TRACES:PASS` (firmware SHA-256 `6840396a…`; it also passed for `8ec4049c…`). The `CHOUPI:FS_INTEGRITY_*` lines the reviewer flagged are filesystem recovery events, which `docs/diagnostics-migration-plan.md:36` keeps in normal firmware by design, so they are not a violation.
+  - Unit tests: `tools/test-ccid-rx-framing`, `tools/test-ccid-progress-flow` 43/43, `tools/test-ccid-apdu-route` 18/18, `tools/test-short-apdu`, `tools/test-rp2350-fs-overlay`.
+  - VPCD: symmetric, asymmetric 113/113, `tools/test-scp03-failure-vpcd` 5/5, `tools/test-jcsystem-transaction-applet` 141/141, `tools/test-key-confusion-vpcd`.
+  - ARM `baseline` and `max_crypto` builds pass with no C/C++ warnings. UF2 SHA-256 `6840396a99f9b0bd5a93d94d6817d690895680044fcba2cd1f4fea26ff312903`. No live campaigns.
+  - F42DD9D07D6D2B07: CYCLE:PASS. `tools/test-scp03-failure-physical` 5/5, `tools/test-key-confusion-physical`, `tools/test-get-status-multipage-physical`, `tools/test-get-status-le-physical`, `tools/test-symm-crypto-pcsc` 208/208 and `tools/test-asymm-crypto-pcsc` (cleanup PASS) pass.
+- Result: Every RAM residual from the CRY-12 review is fixed. The only residual risk left is retention of superseded records in flash, which needs an out-of-scope flash dump to read.
+- Decision: Remaining items are deferred with recorded reasons (G8, G21, G22, G23) or need user decisions (GP-03, G12, C7, `jsr`/`ret`, erase-on-replace).
+- Artifacts/logs: `artifacts/logs/res-*.log`, `artifacts/logs/asymm-crypto-pcsc-20261129T001230Z.log` (ignored by git).
+
+## 2026-11-29 jsr/ret LOAD-rejection test (fails before fix) 20 min
+
+- Step-Id: `20261129-2200-jsr-reject-test`
+- Task: `SEC-VAL` gaps G14/G15, as decided by the user on 2026-11-29: reject `jsr`/`ret` in uploaded CAPs at LOAD.
+- When: '2026-11-29 21:40 CET' - '2026-11-29 22:00 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- User decisions recorded on 2026-11-29: GP-03 persistent SCP03 failure counter with lock-out; G12 no quota (residual risk); C7 fail closed if changed keys are lost; reject `jsr`/`ret` at LOAD.
+- Change: `tools/build-dead-branch-fixture` gains `DEAD_BRANCH_JSR=1`, which builds a valid `jsr`/`ret` subroutine (`jsr Lsub; return; Lsub: astore_0; ret 0`). Added `tools/test-jsr-reject-vpcd`, which requires LOAD rejection with and without Descriptor.
+- Validation: `./tools/test-jsr-reject-vpcd` fails as intended, 0/2; both variants install.
+- Result: Uploaded `jsr`/`ret` code is accepted today.
+- Decision: Reject opcodes 0x71 and 0x72 at instruction starts of uploaded method bodies in `validate_cap_control_flow`.
+- Artifacts/logs: `artifacts/logs/jsr-reject-vpcd-*.log` (ignored by git).
+
+## 2026-11-29 Reject jsr/ret in uploaded CAPs at LOAD 30 min
+
+- Step-Id: `20261129-2240-jsr-reject`
+- Task: `SEC-VAL` gaps G14/G15 (user decision 2026-11-29).
+- When: '2026-11-29 22:05 CET' - '2026-11-29 22:40 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change: `validate_cap_control_flow` (`choupi/src/jc_handlers/jc_method.cpp`) rejects any method body of an uploaded CAP with `jsr` (0x71) or `ret` (0x72) at an instruction start. It runs at LOAD and INSTALL. `ret-non-return-address-aligned` moves to the LOAD-rejection group.
+- Validation:
+  - `tools/test-jsr-reject-vpcd` 2/2 (it failed before the fix, `20261129-2200-jsr-reject-test`).
+  - Compatibility: the 52 real CAP fixtures still LOAD with and without Descriptor, 104/104, so none of them use `jsr`/`ret`.
+  - All 38 malformed mutations, `tools/test-dead-branch-vpcd` 4/4, and the asymmetric, `dup_x`, key-confusion and transaction suites pass.
+  - `./tools/build arm --profile max_crypto` passed with no C/C++ warnings. UF2 SHA-256 `4cf0214703b9b6db1ff0fcd9320a3affe9c0c457aafac9d7079133255e532dc9`. No live campaigns.
+  - On F42DD9D07D6D2B07: CYCLE:PASS. GPPro `--load` of the `jsr`/`ret` CAP fails with `0x6A80`, leaving no package on the card. `tools/test-dead-branch-physical` and `tools/test-key-confusion-physical` PASS.
+- Result: G14/G15 are closed by policy. The runtime `jsr`/`ret` checks remain as defence in depth, though malformed uploaded CAPs no longer reach them.
+- Decision: Next, the GP-03 persistent SCP03 failure counter with lock-out.
+- Artifacts/logs: `artifacts/logs/jsr-*.log` (ignored by git).
+
+## 2026-11-29 GP-03 rate-limit regression test (fails before fix) 15 min
+
+- Step-Id: `20261129-2300-gp03-test`
+- Task: `SEC-VAL` GP-03 / SEC_INV_022 (user decision 2026-11-29).
+- When: '2026-11-29 22:45 CET' - '2026-11-29 23:00 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change: Added `tests/integration/scp03_rate_limit_vpcd_test.py` and `tools/test-scp03-rate-limit-vpcd`. The user chose a persistent failure counter and, after 10 consecutive failures, one attempt per card reset (`6983` otherwise) until a success; never permanent, so SRX-03 holds.
+- Validation: The test fails as intended, 3/4: after 10 failed EXTERNAL AUTHENTICATEs the next attempt still returns `9000`.
+- Result: Failed SCP03 authentications are not limited.
+- Decision: Implement the counter in `src/scp03.cpp` (incremented durably before the comparison, reset on success) and a per-reset attempt flag.
+- Artifacts/logs: `artifacts/logs/scp03-rate-limit-vpcd-*.log` (ignored by git).
+
+## 2026-11-29 GP-03: persistent SCP03 failure counter with per-reset rate limit 75 min
+
+- Step-Id: `20261129-2345-gp03-rate-limit`
+- Task: `SEC-VAL` GP-03 / SEC_INV_022 / SRX-03 (user decisions 2026-11-29).
+- When: '2026-11-29 23:00 CET' - '2026-11-30 00:15 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change:
+  - `src/scp03.cpp` and `scp03.hpp` add a persistent `GPFAIL` record holding the count of consecutive failed EXTERNAL AUTHENTICATEs. Absent means 0; a malformed record counts as over the limit (fail closed). The counter is incremented and committed (`fs_write` + `fs_commit_tag`) before the cryptogram is compared, and reset to 0 on success.
+  - At 10 failures, an attempt is refused (`6983`) if any attempt has already been made since the last card reset (`onCardReset()`: CCID IccPowerOn/Off, bus reset, driver init, and the VPCD reset). The limit is never permanent.
+  - CCID and VPCD map a blocked attempt to `6983`. The profiling build reports the counter's flash traffic (`FS_APDU ins=82`).
+  - Added `tests/hardware/scp03_rate_limit_physical.py` (reset via `SCardReconnect` with `SCARD_RESET_CARD`) and `tools/test-scp03-rate-limit-physical`. The scenario is shared with the VPCD test.
+- Validation:
+  - `tools/test-scp03-rate-limit-vpcd` 4/4 (it failed before the fix, `20261129-2300-gp03-test`). A first implementation allowed one attempt in the session that hit the limit; corrected.
+  - `tools/test-scp03-failure-vpcd` 5/5. `tools/test-key-confusion-vpcd`, `tools/test-static-offset-vpcd`, `tools/test-dead-branch-vpcd`, `tools/test-jsr-reject-vpcd`, `tools/test-asymm-crypto-vpcd`, `tools/test-jcsystem-transaction-applet`, `tools/test-gp-registry` and `tools/test-ccid-apdu-route` pass. Compatibility LOADs 104/104.
+  - Flash traffic, measured in the profiling build (diagnostic) on F42DD9D07D6D2B07 from `CHOUPI:FS_APDU ins=82`: a failed attempt costs 1 write of 2 bytes with `journal_bytes=256`; a successful attempt costs 2 writes with `journal_bytes=512` (once 768); a blocked attempt costs nothing; no erases.
+  - Normal ARM `baseline` and `max_crypto` builds pass with no C/C++ warnings. UF2 SHA-256 `83bf475c6a9525a99fdb9a35023f71ec96d930ca96c31886804d37ab4285a012`. `tools/test-no-debug-traces` PASS on the empty-card package.
+  - F42D with the normal image: CYCLE:PASS. `tools/test-scp03-rate-limit-physical` 4/4, `tools/test-scp03-failure-physical` 5/5, `tools/test-key-confusion-physical` and `tools/test-dead-branch-physical` PASS.
+- Result: SCP03 brute force is limited to one attempt per card reset after 10 failures, without a permanent lock, and every attempt is charged durably first.
+- Decision: GP-03 status follows the independent review. Next: C7 (fail closed when changed keys are lost).
+- Artifacts/logs: `artifacts/logs/gp03-*.log`, `artifacts/logs/gp03-prof-serial2.log` (ignored by git).
+
+## 2026-11-30 C7 fail-closed regression test (fails before fix) 25 min
+
+- Step-Id: `20261130-0040-c7-test`
+- Task: `SEC-VAL` Step 4 candidate C7 / GP-01 (user decision 2026-11-29: fail closed).
+- When: '2026-11-30 00:15 CET' - '2026-11-30 00:40 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change: Added `tests/unit/scp03_keys` and `tools/test-scp03-keys`, a host unit test of `src/scp03.cpp` against an in-memory fake of `fs_length`, `fs_read`, `fs_read_1b_at`, `fs_write`, `fs_erase` and `fs_commit_tag`.
+- Validation: The test fails as intended, 2/3. With a `GPPERS` marker present but the `GPKEYS` keyset missing, INITIALIZE UPDATE still succeeds, because it falls back to the default key.
+- Result: Losing a changed keyset reverts to `40..4F`.
+- Decision: PUT KEY writes the `GPPERS` marker after the keyset is committed (a tear leaves keys without a marker, never a locked card), and `load_keyset` fails closed when the marker exists but the keyset does not.
+- Artifacts/logs: none.
+
+## 2026-11-30 C7 fail closed; GP-03 review fixes (F2, F3) — hardware evidence pending 40 min
+
+- Step-Id: `20261130-0120-c7-gp03-review-fixes`
+- Task: `SEC-VAL` C7 / GP-01 and GP-03 (independent review findings F2 and F3).
+- When: '2026-11-30 00:40 CET' - '2026-11-30 01:20 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change:
+  - **C7:** PUT KEY writes a `GPPERS` marker after the keyset commit (once; a failed marker write keeps the new keys). `load_keyset` fails closed when the marker exists but `GPKEYS` does not, so a lost changed keyset no longer falls back to `40..4F`.
+  - **GP-03 F3:** at or past the limit the failure counter is no longer written, so an unauthenticated host can cause at most 10 counter writes.
+  - **GP-03 F2:** if the counter record does not exist and cannot be created (full store), the attempt proceeds uncharged instead of locking card management out for good. A success writes 0 only if the record exists.
+  - **GP-03 F1** (a host-triggered IccPowerOn counts as a card reset, so one guess per reconnect) is accepted under the user's rule and recorded as residual risk; brute force on AES-128 stays infeasible.
+- Validation:
+  - `tools/test-scp03-keys` 3/3 (it failed before the C7 fix, `20261130-0040-c7-test`). `tools/test-scp03-rate-limit-vpcd` 4/4. `tools/test-scp03-failure-vpcd` 5/5.
+  - NOT done for this step: the ARM build, physical runs, the profiling flash measurement of F2/F3, and the PUT KEY lock/unlock check of C7 on hardware. The session ended because credits were running out. A profiling cycle of F42D was in flight; see HANDOFF.
+  - GP-03 review verdict on `e6f32f73` was partial (findings F1–F3); a re-review is pending.
+- Result: Implemented and VPCD/unit-tested; acceptance evidence missing.
+- Decision: The next session must: build ARM (`baseline` and `max_crypto`); flash a normal image to F42D; run `tools/test-scp03-rate-limit-physical`, `tools/test-scp03-failure-physical`, and a GPPro `--lock`/`--unlock` round trip (end on the default key); measure `FS_APDU ins=82` in a profiling build (expect `writes=0` past the limit); get an independent re-review; then set GP-03 and GP-01 statuses.
+- Artifacts/logs: none kept.
+
+## 2026-11-30 GP-03 F3 confirmed on hardware (profiling build) 5 min
+
+- Step-Id: `20261130-0130-gp03-f3-measured`
+- Task: `SEC-VAL` GP-03 review finding F3.
+- When: '2026-11-30 01:20 CET' - '2026-11-30 01:30 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change: None (measurement only).
+- Validation: On F42DD9D07D6D2B07, profiling (diagnostic) build of `2af48baa`, `tools/test-scp03-rate-limit-physical` passed 4/4. `CHOUPI:FS_APDU ins=82` shows:
+  - 10 failed attempts with `writes=1 journal_bytes=256` each;
+  - the blocked attempt with `writes=0`;
+  - the success after the reset at the limit with `writes=1 journal_bytes=512` (reset only, no charge);
+  - later successes with `writes=2 journal_bytes=512`.
+- Result: No counter writes happen past the limit.
+- Decision: F42D still runs this diagnostic image; reflash a normal image before any evidence run (see HANDOFF). The remaining evidence steps are listed in `20261130-0120-c7-gp03-review-fixes`.
+- Artifacts/logs: `artifacts/logs/gp03b-prof-serial.log` (ignored by git).
+
+## 2026-11-29 Resolve and validate the security integration merge 9 min
+
+- Step-Id: `20261129-2131-security-integration-merge`
+- Task: Integrate `security-analysis` into `security-integration` for review.
+- When: '2026-11-29 21:31 CET' - '2026-11-29 21:40 CET'
+- Model: `GPT-6`
+- Change: Merge `82d5329a` into `638b4d0b` from common ancestor `2f835ba0` with `--no-ff --no-commit`. Combine reference binding with checked, alignment-safe offset decoding. Run control-flow validation before persistent recovery while retaining watchdog and CCID progress. Keep SELECT diagnostics on the clear SELECT path and capture before the CCID buffer wipe. Preserve both progress histories and the educational-use wording in INV-12. Update the jc305 VPCD runner to the documented 2026-11-21 client pin.
+- Validation: Compared the staged tree with each parent. Normal ARM and max_crypto PC builds passed, along with the release trace check, fixture verification, security requirements check, Java Card profile tests, 25 of 28 selected unit and fixture wrappers, and VPCD CAP compatibility (104), SCP03 (9), static-offset (3), export-offset, and crypto (208 symmetric, 113 asymmetric, 31 lifecycle) checks.
+- Result: CAP static-field parsing, stack guards and transaction-test linking failed in the same way on both parents. Both pinned JCAlgTest clients installed their corresponding applets and reported the correct versions. The bounded support probes did not finish and plain VPCD logged storage exhaustion. They were limited to installation and early execution checks because the CAP matrix and focused crypto tests reach the merge paths more cheaply. The clean ARM build emitted SDK and build-tool warnings, so the integrated firmware was not flashed. Physical acceptance and integration flash-traffic measurements remain outstanding.
+- Decision: Keep staged and uncommitted for review. The inherited GP-03 uncharged authentication paths conflict with SEC_INV_022. See SEC-INTEGRATION-GP03 in `.agent/EXT_REQUESTS.md`. Parent worktrees and committed tips were left untouched.
+- Artifacts/logs: `artifacts/logs/integration/`. Normal ARM candidate `build/arm/pico2_choupi.uf2`, SHA-256 `4afcc4c4e268257f99e4ddee7c90756891ef5f1a0baaa5084928e43b8c262a1d`. CPLC identifies the current parent while the merge is uncommitted.
+
+## 2026-11-29 Track the SCP03 retry-charging mismatch 2 min
+
+- Step-Id: `20261129-2148-track-scp03-retry-charging`
+- Task: SEC-INTEGRATION-GP03 / SEC_INV_022.
+- When: '2026-11-29 21:48 CET' - '2026-11-29 21:50 CET'
+- Model: `GPT-6`
+- Change: Record the current mismatch as a failed assessment and open fix. Preserve the invariant and replace the external decision request with the TODO entry.
+- Validation: Security requirements check and unit test passed. Dashboard regenerated.
+- Result: Firmware behavior is unchanged.
+- Decision: Track implementation as follow-up work. The merge remains uncommitted.
+- Artifacts/logs: `TODO.md`, `security/requirements.yaml`, and `security/DASHBOARD.md`.

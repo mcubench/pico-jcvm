@@ -9,6 +9,7 @@
 // (library arena, operand buffers and a private stack) that is zeroized and
 // released before returning.
 
+#include "sensitive_buffer.hpp"
 #include "native_pqc.hpp"
 
 #include "context.hpp"
@@ -435,6 +436,7 @@ int expandPrivate(Workspace &ws, const PqcKey &key, uint8_t *out,
     return 0;
   }
   uint8_t seed[64];
+  SensitiveBytesGuard seedWipe(seed, sizeof(seed));
   readKey(key, seed);
   const int set = key.set->number;
   int rc;
@@ -445,7 +447,6 @@ int expandPrivate(Workspace &ws, const PqcKey &key, uint8_t *out,
     auto f = [&]() noexcept { return pqc_mldsa_keypair(set, scratch, out, seed); };
     rc = ws.run(f);
   }
-  wipe(seed, sizeof(seed));
   return rc;
 }
 #endif // JC_SUPPORT_PQC_ANY
@@ -550,6 +551,7 @@ jshort_t encapsulate(jref_t receiver, const uint8_t *ekBytes, jref_t publicKey,
     readKey(key, ek);
   }
   uint8_t ss[kSharedSecretBytes];
+  SensitiveBytesGuard ssWipe(ss, sizeof(ss));
   encapsulateRaw(set, ek, ct, ss);
   cipherText->copyPrimitiveEntriesFrom(static_cast<uint16_t>(cipherTextOffset),
                                        set.extra, ct, false);
@@ -558,7 +560,6 @@ jshort_t encapsulate(jref_t receiver, const uint8_t *ekBytes, jref_t publicKey,
                                           kSharedSecretBytes, ss, false);
   else
     nativeSecretKeySet(secretKey, ss + from, static_cast<uint16_t>(to - from));
-  wipe(ss, sizeof(ss));
   context.setSensitiveResultShort(static_cast<jshort_t>(set.extra));
   return static_cast<jshort_t>(set.extra);
 #else
@@ -610,9 +611,9 @@ jshort_t decapsulate(jref_t receiver, jref_t privateKey,
   cipherText->copyPrimitiveEntriesTo(static_cast<uint16_t>(cipherTextOffset),
                                      set.extra, ct);
   uint8_t ss[kSharedSecretBytes];
+  SensitiveBytesGuard ssWipe(ss, sizeof(ss));
   auto f = [&]() noexcept { return pqc_mlkem_decaps(set.number, ss, ct, dk); };
   if (ws.run(f) != 0) {
-    wipe(ss, sizeof(ss));
     // The only decapsulation failure is the FIPS 203 dk hash check.
     throwCryptoException(CryptoExceptionReason::IllegalValue);
   }
@@ -625,7 +626,6 @@ jshort_t decapsulate(jref_t receiver, jref_t privateKey,
     nativeSecretKeySet(secretKey, ss + from, static_cast<uint16_t>(to - from));
     written = static_cast<jshort_t>(to - from);
   }
-  wipe(ss, sizeof(ss));
   context.setSensitiveResultShort(written);
   return written;
 #else
@@ -739,18 +739,15 @@ void pqcGenerateKeyPair(jref_t publicKey, jref_t privateKey) {
   uint8_t *pk = ws.buffer(0);
   uint8_t *sk = pk + set.pub;
   uint8_t seed[64];
+  SensitiveBytesGuard seedWipe(seed, sizeof(seed));
   fillRandom(seed, set.seed);
   auto f = [&]() noexcept {
     return set.kem ? pqc_mlkem_keypair(set.number, pk, sk, seed)
                    : pqc_mldsa_keypair(set.number, pk, sk, seed);
   };
   const int rc = ws.run(f);
-  if (rc != 0) {
-    wipe(seed, sizeof(seed));
-    throwCryptoException(CryptoExceptionReason::IllegalValue);
-  }
+  if (rc != 0) throwCryptoException(CryptoExceptionReason::IllegalValue);
   storeKey(priv, priv.isSeed() ? seed : sk);
-  wipe(seed, sizeof(seed));
   storeKey(pub, pk);
 #endif
 }

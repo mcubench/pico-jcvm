@@ -25,7 +25,7 @@ import pc_vpcd_multipackage_test as vpcd  # noqa: E402
 CONNECT_TIMEOUT = float(os.environ.get("CAP_PACKAGE_METHOD_CONNECT_TIMEOUT_S", "45"))
 APDU_TIMEOUT = float(os.environ.get("CAP_PACKAGE_METHOD_APDU_TIMEOUT_S", "60"))
 CONSTANT_POOL = "algtest/javacard/ConstantPool.cap"
-VIRTUAL_METHODREF = 6
+VIRTUAL_METHODREF = 3  # CAP CONSTANT_VirtualMethodref (6 is StaticMethodref)
 
 
 def mark_package_method_ref(source: Path, target: Path) -> int:

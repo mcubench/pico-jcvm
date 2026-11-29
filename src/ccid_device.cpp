@@ -3,6 +3,7 @@
 #include <cstdio>
 #include <cstring>
 
+#include "sensitive_buffer.hpp"
 #include "device/usbd.h"
 #include "device/usbd_pvt.h"
 #include "pico/time.h"
@@ -90,6 +91,14 @@ uint8_t slot_state = 1; // present, inactive
 uint8_t ep_out = 0;
 uint8_t ep_in = 0;
 volatile bool message_pending = false;
+
+// Clear APDU and response bytes on paths that drop a message (transfer
+// error, rejected submit, bus reset), so they do not stay in RAM until the
+// next message overwrites them (CCID-13, CRY-12).
+void wipe_ccid_payloads() noexcept {
+  std::memset(rx_buffer, 0, sizeof(rx_buffer));
+  std::memset(tx_buffer + 10, 0, sizeof(tx_buffer) - 10);
+}
 volatile bool tx_zlp_pending = false;
 bool pending_final_response = false;
 uint8_t pending_final_response_rhport = 0;
@@ -463,6 +472,7 @@ void service_pending_final_response() {
       pending_final_response_length = 0;
       pending_response_submit_failures = 0;
       tx_zlp_pending = false;
+      wipe_ccid_payloads();
       queue_out(pending_final_response_rhport);
       return;
     }
@@ -590,7 +600,8 @@ void send_response(uint8_t rhport, uint8_t type, const uint8_t *payload,
                                 payload[payload_length - 1])
         : 0;
 #ifdef CHOUPI_ENABLE_TELEMETRY
-    if (sw != 0 && rx_expected >= 14 && rx_buffer[11] == 0xa4) {
+    if (sw != 0 && rx_expected >= 14 && rx_buffer[10] == 0x00 &&
+        rx_buffer[11] == 0xa4) {
       record_select_trace(rx_buffer + 10, rx_expected - 10, sw);
     }
 #endif
@@ -747,6 +758,7 @@ void process_message(uint8_t rhport) {
     choupi_vm_clear_selected_applet();
     slot_state = 0;
     secure_channel.reset();
+    secure_channel.onCardReset();
     get_status_first_seen = false;
     cap_load_session.abortTransfer();
     cap_load_session.restoreInstalled();
@@ -760,6 +772,7 @@ void process_message(uint8_t rhport) {
     choupi_vm_clear_selected_applet();
     slot_state = 1;
     secure_channel.reset();
+    secure_channel.onCardReset();
     get_status_first_seen = false;
     cap_load_session.abortTransfer();
     pending_card_manager_response.queue(nullptr, 0);
@@ -801,6 +814,7 @@ void process_message(uint8_t rhport) {
     }
 #endif
     uint8_t response[kMaxApduResponse] = {0x6d, 0x00}; // instruction not supported
+    jcvm::SensitiveBytesGuard response_wipe(response, sizeof(response));
     size_t response_length = 2;
     // ISO 7816-4: a SELECT for an AID that is not installed fails with 6A82
     // and leaves the current selection unchanged.
@@ -925,20 +939,27 @@ void process_message(uint8_t rhport) {
         response[1] = 0x00;
       } else {
         response[0] = 0x69;
-        response[1] = 0x82;
+        // 6983: authentication blocked by the GP-03 rate limit.
+        response[1] = secure_channel.lastAuthenticationBlocked() ? 0x83 : 0x82;
       }
+#ifdef CHOUPI_ENABLE_PROFILING
+      report_fs_apdu(0x82, 0, 0); // flash traffic of the GP-03 counter
+#endif
       send_response(rhport, 0x80, response, response_length);
       break;
     }
 
     size_t command_data_length = 0;
     const uint8_t *command_data = nullptr; // plaintext after C-DECRYPTION
-    const bool authenticated = secure_channel.active() &&
+    // verifyCommand resets the session on a C-MAC failure, so authorize with
+    // the state the command arrived in (bad C-MAC still answers 6982).
+    const bool channel_was_active = secure_channel.active();
+    const bool authenticated = channel_was_active &&
                               secure_channel.verifyCommand(
                                   apdu, apdu_length, command_data,
                                   command_data_length);
     route = pico2_jcvm::authorize_ccid_apdu_route(
-        route, secure_channel.active(), authenticated);
+        route, channel_was_active, authenticated);
     if (route == pico2_jcvm::CcidApduRoute::AuthenticationFailed) {
       response[0] = 0x69;
       response[1] = 0x82;
@@ -1439,6 +1460,7 @@ void driver_init() {
   ep_out = 0;
   ep_in = 0;
   secure_channel.reset();
+  secure_channel.onCardReset();
   cap_load_session.reset();
   choupi_reader_led_set_reader_mode(false);
 }
@@ -1464,6 +1486,7 @@ bool driver_deinit() {
 
 void driver_reset(uint8_t) {
   choupi_vm_clear_selected_applet();
+  wipe_ccid_payloads();
   rx_length = 0;
   rx_expected = 0;
   rx_armed_length = 0;
@@ -1489,6 +1512,7 @@ void driver_reset(uint8_t) {
   ep_out = 0;
   ep_in = 0;
   secure_channel.reset();
+  secure_channel.onCardReset();
   cap_load_session.abortTransfer();
   choupi_reader_led_set_reader_mode(false);
 }
@@ -1583,6 +1607,7 @@ bool driver_xfer(uint8_t rhport, uint8_t endpoint, xfer_result_t result,
     pending_response_retry_deadline_armed = false;
     native_extension_in_flight = false;
     native_extension_submitted_at_us = 0;
+    wipe_ccid_payloads();
     queue_out(rhport);
     return true;
   }
@@ -1616,6 +1641,9 @@ bool driver_xfer(uint8_t rhport, uint8_t endpoint, xfer_result_t result,
 #ifdef CHOUPI_ENABLE_TELEMETRY
       debug_stage = 7;
 #endif
+      // The final response is delivered and no retry follows; clear its
+      // payload (CCID-13, Step 4 C5).
+      std::memset(tx_buffer + 10, 0, sizeof(tx_buffer) - 10);
       queue_out(rhport);
     }
     return true;
@@ -1631,6 +1659,7 @@ bool driver_xfer(uint8_t rhport, uint8_t endpoint, xfer_result_t result,
 #endif
     rx_length = 0;
     rx_expected = 0;
+    std::memset(rx_buffer, 0, sizeof(rx_buffer));
     queue_out(rhport);
     return false;
   }
@@ -1649,6 +1678,7 @@ bool driver_xfer(uint8_t rhport, uint8_t endpoint, xfer_result_t result,
 #endif
     rx_length = 0;
     rx_expected = 0;
+    std::memset(rx_buffer, 0, sizeof(rx_buffer));
     queue_out(rhport);
     return false;
   }
@@ -1708,6 +1738,10 @@ extern "C" void choupi_ccid_task(void) {
         debug_stage = 5;
 #endif
         process_message(rhport);
+        // The command is answered; clear its APDU bytes (they can carry a PIN
+        // or key material) but keep the CCID header, which a deferred final
+        // response still echoes (CCID-13, Step 4 C5).
+        std::memset(rx_buffer + 10, 0, sizeof(rx_buffer) - 10);
       });
   service_pending_final_response();
   service_pending_out_rearm();

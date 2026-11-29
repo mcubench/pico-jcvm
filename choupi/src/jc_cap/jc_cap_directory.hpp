@@ -61,12 +61,8 @@ struct __attribute__((__packed__)) jc_cap_directory_component {
   uint8_t applet_count; /* Number of applet defined in this package */
   uint8_t custom_count; /* Number of entries in the custom_components table */
   jc_cap_custom_component_info custom_components[/* custom_count */];
-
-  const JCVMArray<const jc_cap_custom_component_info> customcomponents() const
-      noexcept {
-    return JCVMArray<const jc_cap_custom_component_info>(custom_count,
-                                                         custom_components);
-  }
+  // No fixed-stride accessor: custom component entries have variable AID
+  // lengths (G24).
 };
 
 } // namespace jcvm

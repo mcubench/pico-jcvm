@@ -154,9 +154,14 @@ public:
 
   // Popping the current frame without return value
   void pop_Frame();
+  /// Clear a dying frame's words, kinds and owners (CRY-12, Step 4 C5).
+  void wipeFrame(const Frame &frame) noexcept;
   /// Discard frames and any saved root result after an aborted interpretation.
   void unwind() noexcept {
-    this->frames.clear();
+    while (!this->frames.empty()) {
+      this->wipeFrame(this->frames.front());
+      this->frames.pop_front();
+    }
     this->root_return_value_available = false;
     this->root_return_value_is_reference = false;
     this->root_return_value = 0;
@@ -167,6 +172,7 @@ public:
   /// Discard only frames above an existing interpreter caller.
   void unwindToDepth(const uint16_t depth) noexcept {
     while (this->frames.size() > depth) {
+      this->wipeFrame(this->frames.front());
       this->frames.pop_front();
     }
     if (depth == 0) {

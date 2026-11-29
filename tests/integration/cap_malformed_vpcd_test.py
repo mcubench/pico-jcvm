@@ -172,6 +172,29 @@ RECEIVER_CHECK_OPCODES = {
 UNRELATED_SHORT_FIELD = bytes((0x02, 0x00, 0xC6, 0x02))
 
 
+# G4: LOAD-time control-flow validation rejects these before any bytecode
+# runs (invalid targets, undecodable or impdep bodies).
+G4_LOAD_REJECTIONS = (
+    "impdep1", "impdep2", "truncated-sipush", "zero-process-body-length",
+    "branch-into-operand", "branch-outside-method",
+    "conditional-branch-into-operand",
+    "wide-conditional-branch-into-operand", "jsr-into-operand",
+    "ret-non-return-address", "invoke-static-cp-out-of-range",
+    "invoke-virtual-cp-out-of-range", "invoke-special-cp-out-of-range",
+    "itableswitch-into-operand", "slookupswitch-into-operand",
+    "ilookupswitch-into-operand", "switch-into-operand",
+    # Handlers the runtime could dispatch (range start on an instruction
+    # boundary of a callable body) are checked at LOAD. A handler whose range
+    # start is misaligned can never be dispatched and is skipped; it
+    # stays a runtime case (range-into-operand). Ranges or targets outside the
+    # Method component are always rejected.
+    "exception-handler-target-into-operand",
+    "exception-handler-range-out-of-bounds",
+    "exception-handler-range-start-out-of-bounds",
+    # jsr/ret are refused in uploaded CAPs (user decision 2026-11-29).
+    "ret-non-return-address-aligned",
+)
+
 def build_malformed_load_code(mutation: str) -> Path:
     raw_cap = CAP_PATH.read_bytes()
     digest = hashlib.sha256(raw_cap).hexdigest()
@@ -417,25 +440,26 @@ def build_malformed_load_code(mutation: str) -> Path:
         replacement = bytes((0x71, 0x00, 0x01))
         if process_length < len(replacement):
             raise ValueError("process body is too short for JSR fixture")
-    elif mutation == "ret-non-return-address":
+    elif mutation.removesuffix("-aligned") == "ret-non-return-address":
         mutation_index = code_index
         # Process local 0 is the receiver/reference argument, not a return PC.
         replacement = bytes((0x72, 0x00))
         if process_length < len(replacement):
             raise ValueError("process body is too short for RET fixture")
-    elif mutation in (
+    elif mutation.removesuffix("-aligned") in (
         "invoke-static-cp-out-of-range",
         "invoke-virtual-cp-out-of-range",
         "invoke-special-cp-out-of-range",
         "invoke-interface-cp-out-of-range",
     ):
         mutation_index = code_index
+        base = mutation.removesuffix("-aligned")
         # Each instruction is complete, but its CP index is outside the pool.
-        if mutation == "invoke-static-cp-out-of-range":
+        if base == "invoke-static-cp-out-of-range":
             replacement = bytes((0x8D, 0xFF, 0xFF))
-        elif mutation == "invoke-virtual-cp-out-of-range":
+        elif base == "invoke-virtual-cp-out-of-range":
             replacement = bytes((0x8B, 0xFF, 0xFF))
-        elif mutation == "invoke-special-cp-out-of-range":
+        elif base == "invoke-special-cp-out-of-range":
             replacement = bytes((0x8C, 0xFF, 0xFF))
         else:
             replacement = bytes((0x8E, 0x01, 0xFF, 0xFF, 0x00))
@@ -728,6 +752,16 @@ def build_malformed_load_code(mutation: str) -> Path:
         raise ValueError(f"process body is too short for {mutation} fixture")
     original_bytes = bytes(mutable[mutation_index :
                                    mutation_index + len(replacement)])
+    if mutation.endswith("-aligned"):
+        # G4: keep the body decodable so LOAD accepts it and the runtime
+        # CP-index check (not LOAD control flow) must catch the instruction.
+        from cap_method_body_deploy_caps import instruction_info
+        body = bytes(mutable[code_index:method_start + body_end])
+        offset = mutation_index - code_index
+        end = offset
+        while end - offset < len(replacement):
+            end += instruction_info(body, end)[0]
+        replacement = replacement + bytes(end - offset - len(replacement))
     mutable[mutation_index : mutation_index + len(replacement)] = replacement
 
     output = ROOT / f"build/rv28-malformed-{mutation}-load-code.bin"
@@ -755,6 +789,10 @@ def main() -> int:
                                 "invoke-static-cp-out-of-range",
                                 "invoke-virtual-cp-out-of-range",
                                 "invoke-special-cp-out-of-range",
+                                "ret-non-return-address-aligned",
+                                "invoke-static-cp-out-of-range-aligned",
+                                "invoke-virtual-cp-out-of-range-aligned",
+                                "invoke-special-cp-out-of-range-aligned",
                                 "invoke-interface-cp-out-of-range",
                                 "exception-catch-cp-out-of-range",
                                 "exception-handler-target-into-operand",
@@ -793,6 +831,7 @@ def main() -> int:
         "external-superclass-import-token-out-of-range",
         "superclass-self-cycle", "superclass-mid-record",
         "vtable-offset-out-of-range",
+        *G4_LOAD_REJECTIONS,
     )
     if args.mutation in load_rejection_mutations:
         log.unlink(missing_ok=True)
@@ -877,6 +916,8 @@ def main() -> int:
         elif args.mutation in ("superclass-self-cycle", "superclass-mid-record",
                                "vtable-offset-out-of-range"):
             reason = args.mutation.replace("-", "_")
+        elif args.mutation in G4_LOAD_REJECTIONS:
+            reason = args.mutation.replace("-", "_") + "_control_flow"
         else:
             component_name = {
                 "missing-reference-location": "reference_location",

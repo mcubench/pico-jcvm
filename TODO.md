@@ -121,6 +121,21 @@ several items. (4) Performance work waits for measurements.
     the other items.
 17. **Remaining HARD-01 / RV-20261103-28.** Parser fuzzing and malformed-input
     recovery on ARM, after items 8 and 9.
+18. **SEC-VAL security validation.** Follow
+    `docs/security/pico2-jcvm_Security_Validation_Plan.md`. Phase 0 tracking
+    files are in place (`security/requirements.yaml`, `tools/security-requirements`).
+    Applicability was reviewed by the user on 2026-11-28: 571 applicable,
+    32 not applicable, 7 residual risk. SensitiveResult support is still to be checked. Step 4 is done:
+    `docs/security/architecture-security.md` (no on-card verifier, no MPU on
+    RP2350, candidate findings C1-C10). Step 5 is done (`docs/security/check-inventory.md`).
+    Fixed so far: G1, G3, G4 (partial), G5 (partial), G10, C3/C4. See section 6 of
+    the inventory for status and the items needing user decisions (GP-03, G12, C7).
+    Security invariants: `SEC_SPEC.md` (`SEC_INV_xxx`). TODO task `GP-01`
+    is not requirement GP-01.
+    **SEC-INTEGRATION-GP03 (to fix, SEC_INV_022).** Durably charge every SCP03
+    authentication attempt before its result can influence behavior. Cover
+    failure to create the retry record and the attempt allowed after counter
+    saturation and reset. Verify both paths with regression tests.
 
 ### P3 — measure first, optimise only if justified
 

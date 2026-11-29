@@ -1,3 +1,4 @@
+#include "sensitive_buffer.hpp"
 #include "context.hpp"
 #include "exceptions.hpp"
 #include "javacard-rom-metadata.h"
@@ -149,8 +150,10 @@ std::vector<unsigned char> rsaMpiBytes(const mbedtls_mpi &value, size_t width) {
   return bytes;
 }
 
+// Takes the component by value so private components are wiped here.
 void putRsaComponent(const std::shared_ptr<JC_Instance> &key, uint16_t component,
-                     const std::vector<unsigned char> &bytes) {
+                     std::vector<unsigned char> bytes) {
+  SensitiveBufferGuard<decltype(bytes)> bytesWipe(bytes);
   auto &heap = Context::getActiveContext().getHeap();
   auto array = heap.getArray(key->getField_Reference(kRsaComponentFields[component]));
   auto lengths = heap.getArray(key->getField_Reference(
@@ -162,6 +165,7 @@ void putRsaComponent(const std::shared_ptr<JC_Instance> &key, uint16_t component
   const uint16_t start = static_cast<uint16_t>(array->size() - bytes.size());
   if (array->isPersistent() && !array->isTransientArray()) {
     std::vector<uint8_t> contents(array->size(), 0);
+    SensitiveBufferGuard<decltype(contents)> contentsWipe(contents);
     std::copy(bytes.begin(), bytes.end(), contents.begin() + start);
     FlashMemory_Handler::writePersistentField_Array_Byte(
         array->getPersistentTag(), contents);
@@ -385,7 +389,8 @@ void generateEcPair(jref_t publicRef, jref_t privateRef, uint16_t bits) {
           &pair.publicValue, randomBytes, nullptr) != 0)
     throwCryptoException(CryptoExceptionReason::IllegalUse);
   const auto w = pointBytes(group.value, pair.publicValue, width);
-  const auto s = mpiBytes(pair.privateValue, width);
+  auto s = mpiBytes(pair.privateValue, width);
+  SensitiveBufferGuard<decltype(s)> sWipe(s);
 
   for (uint16_t i = 0; i < domain.size(); ++i) {
     if (!supplied[i]) putComponent(publicKey, i, domain[i]);

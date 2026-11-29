@@ -93,7 +93,8 @@ INV-09 was updated by the user on 2026-11-26 to allow extended APDUs.
 - It is usable with unchanged GlobalPlatformPro.
 
 **INV-12 Card-manager keys.**
-- SCP03 uses the well-known test key `40 41 … 4F`.
+- An initial empty card uses the well-known SCP03 test key `40 41 … 4F`.
+- The test key must be replaceable via GlobalPlatform.
 - This is acceptable because the project is educational and must not be used
   for security-critical purposes; README and release notes must say so.
 
