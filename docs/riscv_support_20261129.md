@@ -1,0 +1,29 @@
+# RP2350 Hazard3 RISC-V investigation
+
+**Status as of 2026-11-29 — backlogged, pending explicit user approval.** Resume only after the user approves the scope of the next experiment. [INV-01](../SPEC.md) still defines ARM Cortex-M33 as the sole product target. The earlier focused Hazard3 run was a session exception. [INV-27](../SPEC.md) governs acceptance evidence.
+
+## What landed
+
+- `d74b7cf8` and `a994eb92` enable an ad hoc full Hazard3 build through `./tools/build riscv --full --profile max_crypto` and fix its TRNG header dependency. `9fb083f0` records profile-switch checks, and `72ae70a5` packages a short Windows check. A full CHOUPI image is required for Java Card testing. The RISC-V smoke image only checks basic firmware startup.
+- `ed08ba6e` makes the Windows runner fail when CAP setup fails or the applet is missing from the registry. It preserves the failed setup and health records.
+- `9148f29c` services CCID and refreshes the watchdog between completed final LOAD stages. A stall inside one stage can still reach the watchdog timeout.
+- `32dbb6db` decodes big-endian Class and Export offsets bytewise during CAP validation and VM dispatch. The prior implementation accessed CAP tables through 16-bit pointers even when a table began at an odd address. The change also corrects byte order in external static-field dispatch. The parser passed 4,215 checks and 100,000 fuzz inputs. The warning-free normal ARM `max_crypto` build passed a storage-preserving cycle and serial self-test on EE11. [Progress records](../progress.md)
+
+## Observed results and open failures
+
+| Run | Result |
+| --- | --- |
+| Windows Hazard3, 4CDA (`4CDA5BC1B136E46A`), pre-fix image | Both jc32 setup attempts lost PC/SC on final LOAD (`84 E8 80 73`) at about 15 seconds. Recovered DF7E reported boot 2 and watchdog flag 01, and the registry contained only the ISD. Serial capture was empty after an I/O abort. The old runner reported campaign success despite the setup failures. [Returned logs](../build/external-test/pico2-jcvm-maxcrypto-riscv-9fb083f0_20261128/results) |
+| Linux ARM, 07E7 (`07E74C5D7A038DEC`) | Final LOAD returned `9000` in 905 ms before the cooperative LOAD change and 973 ms afterward. The jc32 applet became selectable. These development runs used a different host and token from Windows, with JCMathLib already installed. [Before](../build/arm-final-load-07e7/) · [After](../build/arm-load-progress-07e7/) |
+| Linux Hazard3 diagnostic run after alignment work, EE11 (`EE116F37C7E4A04E`) | Final LOAD returned `9000` in 638 ms. INSTALL then lost PC/SC after 15.116 s. A separate CREATE retry returned `9000` in 307 ms, SELECT and GETVERSION succeeded, and GETVERSION returned `1.8.6_jc32`. Cleanup showed only the ISD. The combined install still needs an uninterrupted rerun. [Install](../build/riscv-unaligned-install.log) · [CREATE](../build/cap-offset-create.log) · [GETVERSION](../build/cap-offset-version.log) · [Cleanup](../build/cap-offset-diagnostic-cleanup.log) |
+| Normal Hazard3 `max_crypto` build | The inherited image built and passed the release trace check. Its UF2 SHA-256 was `bfeb0247fbb26d3e510b019f82c65540eba1b98388d24abda9796138608df49d`. Physical evidence for this image and a matched Windows comparison are still missing. [Build log](../build/cap-offset-riscv-normal.log) |
+
+The earlier Windows watchdog reset identifies how the run ended. The instruction or stage that stalled and the cause of the later Linux INSTALL failure remain unresolved. Successful CREATE after reconnect shows that the loaded package remained usable in that retry.
+
+The worktree still contains experimental LOAD stage markers in `src/cap_load.cpp`, their release trace check in `tools/test-no-debug-traces`, and a Hazard3 machine-exception handler in `src/choupi_pico2.cpp`. The handler stores `mtval` in watchdog scratch register 4. The Pico SDK uses that register in `watchdog_enable_caused_reboot()`, so this can change the reported reset classification. The diagnostics were left outside `32dbb6db`. The last observed EE11 firmware was normal ARM `max_crypto` after the review cycle. Recheck the current board state if work resumes. [ARM cycle log](../build/cap-offset-review-arm-cycle.log)
+
+## Experiments to try after approval
+
+1. **Run one normal Hazard3 install on Linux.** Use a clean checkout of the committed code, verify the pinned fixtures with `./tools/fixture-path --verify`, and build normal `max_crypto`. On one identified, idle token, use an empty-card UF2 and the unchanged jc32 CAP with pinned GPPro. Capture serial, GPPro APDU timings, and DF7E around setup. Record CPLC, UF2 SHA-256, chip ID, reader name, and starting registry. Stop after final LOAD, INSTALL, SELECT, and GETVERSION all succeed in one run, or at the first failure.
+2. **If setup fails, isolate the failing operation.** Record whether final LOAD or INSTALL lost its response, whether the token rebooted, and whether the package and applet are present after reconnect. If the registry shows a loaded package with no applet, one separate CREATE can test whether the loaded package remains usable. If retained diagnostics are needed, first keep the trap record away from SDK-owned watchdog scratch state and verify that watchdog resets are classified correctly. Keep diagnostic results identified as such.
+3. **If the normal Linux setup passes, repeat a bounded Windows comparison.** Use the same idle 4CDA token and Windows USB path for normal ARM and Hazard3 builds from the same source, with a fresh empty-card image for each run and identical fixtures and host tools. Stop after setup and capture the same evidence. Compare where each run succeeds or fails before deciding whether a wider campaign is warranted. Keep the jc305 baseline and jc32 preview pinned independently if broader testing is later approved. [Fixture and campaign procedures](../tests/README.md)
