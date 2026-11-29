@@ -35196,3 +35196,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Normal ARM max_crypto on Windows 11 with Java 8, chip `4CDA5BC1B136E46A`, reader `Pico2 JCVM CCID 0`, CPLC source `91AF9A851D9674B9`, empty-card UF2 SHA-256 `b043b53bb40ac44fab7b5bb74d87a97a19a8e4055474c4cd9bdadcf5c8bea20a`. PQC passed 19 support rows and 33 timings. JCMathLib SELECT and shift passed. Pinned jc305 symmetric finished in 835 s with 337 cases (273 timings, 45 NO_SUCH_ALGORITHM, 19 ILLEGAL_VALUE on AES-512 tuples). All four completed modes had boot count 1 and 14 internal-error responses already present before the client, last SW 6999, with no increase. Visible GPPro setup replies are all 9000. Serial files are empty and the normal image has telemetry disabled. Reconnect exited 1 without a CSV. The partial all run has 295 case records and 191 timings, and ends at an outgoing RSA-4096 measurement APDU without post-run health or DELETE evidence.
 - Decision: Attribute the recurring setup errors with a narrow setup trace and DF7E snapshots before and after each step. Keep the absolute health gate. Recover the remaining reconnect and all artifacts or isolate and rerun those modes with failure evidence collection. Collect object-deletion headroom in a separate diagnostic run. Check unsupported tuples against the support manifest before treating client-reported exceptions as VM defects.
 - Artifacts/logs: `build/external-test/pico2-jcvm-maxcrypto-91af9a85_20261128/results`
+
+## 2026-11-29 Narrow the Windows setup errors to CCID selection 3
+
+- Step-Id: `20261129-0836-windows-setup-6999`
+- Task: WIN-SETUP-6999-20261129
+- When: '2026-11-29 08:33 CET' - '2026-11-29 08:36 CET'
+- Model: GPT-6
+- Change: Compared the current and archived setup traces, checked the tested firmware's routing, and wrote a setup-only Windows capture request.
+- Validation: `./tools/test-ccid-apdu-route` passed 18/18. The 91af9a85 router matches the current router. No Windows host capture was available in the returned artifacts.
+- Result: On the same 4CDA token, archived 3be60283 health records identify the last setup error as transfer 33, CLA/INS 00A4, SW 6999, with 14 total. The 91af9a85 PQC setup logs show 143 GPPro replies, all 9000, while DF7E counts 179 CCID transfers. The 36-transfer difference also includes the unlogged health probe. Default ISD SELECT and explicit ISD SELECT have card-manager routes. An unknown AID in a recognized SELECT form returns 6A82. A SELECT outside the recognized forms can fall through to NoApplet and return 6999 before an applet is selected. The archived record lacks P1/P2 and command length.
+- Decision: Capture the original setup on Windows from before CCID enumeration through the first DF7E snapshot, then match the error responses to their exact host APDUs before changing firmware behavior.
+- Artifacts/logs: `artifacts/results/windows-3be60283-4cda-20261128/pqc_20261128_110800/health-before.txt`, `build/external-test/pico2-jcvm-maxcrypto-91af9a85_20261128/results`

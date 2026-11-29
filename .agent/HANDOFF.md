@@ -49,7 +49,9 @@ Updated 2026-11-29. See [TODO.md](../TODO.md) for active work and
   14 pre-client errors in all four completed modes. Reconnect exited 1
   without timings. The `all` return ends in RSA-4096 without final health or
   DELETE evidence. See `20261129-0817-windows-91af9a85-results` and
-  WIN-CAMPAIGN-91AF9A85-20261128 for open evidence.
+  WIN-CAMPAIGN-91AF9A85-20261128 for open evidence. The older 4CDA trace
+  places the last setup error at transfer 33 (00A4 6999). The full Windows
+  CCID capture is requested under WIN-SETUP-6999-20261129.
 - Continue P0 physical acceptance. CAPIN-04 frame limit and RV-60 legal
   matrix passed on EE11, and fixture cleanup returned it to ISD-only.
   Remaining subcases are tracked in [TODO.md](../TODO.md).

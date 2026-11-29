@@ -1,5 +1,35 @@
 # External validation requests
 
+## WIN-SETUP-6999-20261129 — capture the first 33 CCID transfers
+
+Created 2026-11-29 08:36 CET. This short capture can also supply the
+normal ARM install evidence requested below.
+
+- Use the [91af9a85 Windows bundle](../build/external-test/pico2-jcvm-maxcrypto-91af9a85_20261128.zip)
+  and idle token `4CDA5BC1B136E46A` on the same Windows USB path. Start USB
+  capture on its controller before flashing the bundle's empty-card UF2
+  in BOOTSEL. Keep capturing across CCID enumeration. The capture must
+  include bulk OUT and IN, including traffic before the first Java process.
+- From the extracted bundle, run the following setup steps in PowerShell.
+  Keep the same Java, GPPro, CAP and reader as the original run. Stop after
+  health. No JCAlgTest client run is needed.
+
+  ```powershell
+  $reader = 'Pico2 JCVM CCID 0'
+  java -jar tools\gp.jar --reader $reader --list --debug *> setup-list-before.txt
+  java -jar tools\gp.jar --reader $reader --debug --install applet-jc32.cap *> setup-install.txt
+  java -jar tools\gp.jar --reader $reader --list --debug *> setup-list-after.txt
+  powershell -NoProfile -ExecutionPolicy Bypass -File tools\health.ps1 -Reader $reader -OutFile setup-health.txt
+  ```
+
+- Return the USB capture and those four text files, with chip ID and UF2
+  SHA-256. Preserve every `PC_to_RDR_XfrBlock` and
+  `RDR_to_PC_DataBlock` pair for the token. The evidence needed is the
+  first and last error APDUs, including P1/P2, command length and status.
+  Keep extra DF7E probes out of the first capture so they do not change
+  the setup ordering. If needed, take a separate run with checkpoints at
+  connection, preinstall and postinstall.
+
 ## ARM-JC32-LOAD-COMPARISON-20261128 — capture the final LOAD on Windows
 
 Created 2026-11-28 21:51 CET. The Hazard3 return supersedes the pending
