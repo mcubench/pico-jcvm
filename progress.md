@@ -35719,3 +35719,16 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Every RAM residual from the CRY-12 review is fixed. The only residual risk left is retention of superseded records in flash, which needs an out-of-scope flash dump to read.
 - Decision: Remaining items are deferred with recorded reasons (G8, G21, G22, G23) or need user decisions (GP-03, G12, C7, `jsr`/`ret`, erase-on-replace).
 - Artifacts/logs: `artifacts/logs/res-*.log`, `artifacts/logs/asymm-crypto-pcsc-20261129T001230Z.log` (ignored by git).
+
+## 2026-11-29 jsr/ret LOAD-rejection test (fails before fix) 20 min
+
+- Step-Id: `20261129-2200-jsr-reject-test`
+- Task: `SEC-VAL` gaps G14/G15, as decided by the user on 2026-11-29: reject `jsr`/`ret` in uploaded CAPs at LOAD.
+- When: '2026-11-29 21:40 CET' - '2026-11-29 22:00 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- User decisions recorded on 2026-11-29: GP-03 persistent SCP03 failure counter with lock-out; G12 no quota (residual risk); C7 fail closed if changed keys are lost; reject `jsr`/`ret` at LOAD.
+- Change: `tools/build-dead-branch-fixture` gains `DEAD_BRANCH_JSR=1`, which builds a valid `jsr`/`ret` subroutine (`jsr Lsub; return; Lsub: astore_0; ret 0`). Added `tools/test-jsr-reject-vpcd`, which requires LOAD rejection with and without Descriptor.
+- Validation: `./tools/test-jsr-reject-vpcd` fails as intended, 0/2; both variants install.
+- Result: Uploaded `jsr`/`ret` code is accepted today.
+- Decision: Reject opcodes 0x71 and 0x72 at instruction starts of uploaded method bodies in `validate_cap_control_flow`.
+- Artifacts/logs: `artifacts/logs/jsr-reject-vpcd-*.log` (ignored by git).

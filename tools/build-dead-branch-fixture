@@ -62,11 +62,20 @@ method = re.compile(
 match = method.search(text)
 if not match:
     raise SystemExit("deadBranch JCA method not found")
-body = "\n".join((
-    "", "\t\t\t.stack 1;", "\t\t\t.locals 0;", "",
-    "\t\t\t\tL0: sconst_0;", "\t\t\t\t\tifeq Lskip;", "\t\t\t\t\tgoto Ltarget;",
-    "\t\t\t\tLtarget: sspush 31354;", "\t\t\t\t\tpop;",
-    "\t\t\t\tLskip: return;", ""))
+import os
+if os.environ.get("DEAD_BRANCH_JSR") == "1":
+    # A valid jsr/ret subroutine; uploaded CAPs must be rejected at LOAD
+    # because jsr/ret are refused by policy (user decision 2026-11-29).
+    body = "\n".join((
+        "", "\t\t\t.stack 1;", "\t\t\t.locals 1;", "",
+        "\t\t\t\tL0: jsr Lsub;", "\t\t\t\t\treturn;",
+        "\t\t\t\tLsub: astore_0;", "\t\t\t\t\tret 0;", ""))
+else:
+    body = "\n".join((
+        "", "\t\t\t.stack 1;", "\t\t\t.locals 0;", "",
+        "\t\t\t\tL0: sconst_0;", "\t\t\t\t\tifeq Lskip;", "\t\t\t\t\tgoto Ltarget;",
+        "\t\t\t\tLtarget: sspush 31354;", "\t\t\t\t\tpop;",
+        "\t\t\t\tLskip: return;", ""))
 text = text[:match.start("body")] + body + text[match.end("body"):]
 path.write_text(text)
 print("DEAD_BRANCH_JCA:PASS")
@@ -101,9 +110,11 @@ with ZipFile(source) as cap, open(target, "wb") as output:
         if component == "Method":
             # goto +2 lands on sspush; +3 lands inside its 0x7A7A operand.
             marker = bytes.fromhex("7002117A7A")
-            if data.count(marker) != 1:
+            if os.environ.get("DEAD_BRANCH_JSR") == "1":
+                marker = None
+            elif data.count(marker) != 1:
                 raise SystemExit("dead-branch marker not found exactly once")
-            if patch:
+            if patch and marker is not None:
                 data = data.replace(marker, bytes.fromhex("7003117A7A"))
         output.write(data)
 # GPPro loads a .cap file: write one with the same Method bytes.
