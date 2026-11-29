@@ -36304,3 +36304,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Java Card SDK and Maven generation warnings blocked flashing under AGENTS.md. USB enumeration observed development token `22A9DEAAA3D09795`. No firmware was flashed and no runtime evidence was collected.
 - Decision: Record the resolution as a follow-up to the existing merge. Keep the other staged changes for their original task.
 - Artifacts/logs: `/tmp/pico2-cap-merge-arm.log`. ARM ELF checked for release traces: SHA-256 `130cddddeb80cd1762ec32da65f9bcf2d99a8af00fbcb167f198580ef855452d`.
+
+## 2026-11-30 SEC-INTEGRATION-GP03 regression test (fails before fix) 15 min
+
+- Step-Id: `20261130-0950-gp03-charge-test`
+- Task: `SEC-INTEGRATION-GP03` (SEC_INV_022), `SEC-VAL` GP-03.
+- When: '2026-11-30 09:35 CET' - '2026-11-30 09:50 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change: `tests/unit/scp03_keys` now `#include`s `src/scp03.cpp` so it can build real host cryptograms with the same KDF and CMAC, and runs full INITIALIZE UPDATE + EXTERNAL AUTHENTICATE against the in-memory store. Ten new cases cover the two uncharged paths named in TODO: an attempt whose failure record cannot be created (full store), and the one attempt allowed per card reset at the limit. Also covered: blocked attempts write nothing, success clears the counter, and the counter saturates.
+- Validation: `tools/test-scp03-keys` 11/13. As intended, the two SEC_INV_022 cases fail: with an uncreatable record a correct cryptogram still authenticates, and the attempt after a reset at the limit is not written.
+- Result: Both review-F2/F3 exceptions are confirmed as uncharged attempts.
+- Decision: Fix by charging every attempt that proceeds (saturating at 0xFFFF) and refusing any attempt whose charge cannot be written. Blocked attempts still write nothing, so writes stay bounded to one per card reset.
+- Artifacts/logs: none.

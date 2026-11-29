@@ -1,6 +1,10 @@
 // C7 (user decision 2026-11-29): once PUT KEY has changed the SCP03 keys,
 // losing the keyset record must not fall back to the default 40..4F key.
-#include "scp03.hpp"
+// SEC_INV_022 (SEC-INTEGRATION-GP03): every EXTERNAL AUTHENTICATE attempt is
+// charged durably before its cryptogram is compared.
+// Included, not linked, so the test can build host cryptograms with the same
+// KDF and CMAC.
+#include "../../../src/scp03.cpp"
 
 #include <cstdio>
 #include <map>
@@ -15,6 +19,8 @@ std::string key(const uint8_t *tag, uint8_t length) {
   return std::string(reinterpret_cast<const char *>(tag), length);
 }
 int failures = 0;
+bool fail_writes = false;
+int failure_counter_writes = 0;
 void check(bool ok, const char *name) {
   std::printf("TEST:%s %s\n", ok ? "PASS" : "FAIL", name);
   failures += ok ? 0 : 1;
@@ -29,6 +35,37 @@ bool initialize_update() {
 }
 const std::string kKeyset("\x02\xfe" "GPKEYS", 8);
 const std::string kMarker("\x02\xfe" "GPPERS", 8);
+const std::string kFailures("\x02\xfe" "GPFAIL", 8);
+
+// INITIALIZE UPDATE then EXTERNAL AUTHENTICATE (C-MAC) with the default key.
+// `correct` false sends a wrong host cryptogram.
+bool authenticate(Scp03Session &session, bool correct) {
+  const uint8_t init[] = {0x80, 0x50, 0x00, 0x00, 0x08, 1, 2, 3, 4, 5, 6, 7, 8, 0x00};
+  uint8_t response[64];
+  size_t length = 0;
+  if (!session.initializeUpdate(init, sizeof(init), response, sizeof(response),
+                                length)) {
+    return false;
+  }
+  uint8_t context[16];
+  std::memcpy(context, init + 5, 8);
+  std::memcpy(context + 8, response + 13, 8);
+  uint8_t mac_key[16], cryptogram[16], mac[16];
+  scp03_kdf(kStaticKey, 0x06, context, 128, mac_key);
+  scp03_kdf(mac_key, 0x01, context, 64, cryptogram);
+  if (!correct) cryptogram[0] ^= 1;
+  uint8_t apdu[21] = {0x84, 0x82, 0x01, 0x00, 0x10};
+  std::memcpy(apdu + 5, cryptogram, 8);
+  uint8_t input[29]{};  // zero chaining value || header || cryptogram
+  std::memcpy(input + 16, apdu, 13);
+  aes_cmac(mac_key, input, sizeof(input), mac);
+  std::memcpy(apdu + 13, mac, 8);
+  return session.externalAuthenticate(apdu, sizeof(apdu));
+}
+uint16_t stored_failures() {
+  auto it = store.find(kFailures);
+  return it == store.end() ? 0 : static_cast<uint16_t>((it->second[0] << 8) | it->second[1]);
+}
 }  // namespace
 
 // In-memory stand-ins for the filesystem calls scp03.cpp uses.
@@ -46,6 +83,8 @@ uint8_t fs_read(const uint8_t *tag, uint8_t taglen, uint8_t *data, uint32_t leng
   return FS_STATUS_OK;
 }
 uint8_t fs_write(const uint8_t *tag, uint8_t taglen, const uint8_t *data, uint32_t length) {
+  if (fail_writes) return FS_STATUS_NO_SUCH_TAG;  // any non-OK status
+  if (key(tag, taglen) == kFailures) ++failure_counter_writes;
   store[key(tag, taglen)].assign(data, data + length);
   return FS_STATUS_OK;
 }
@@ -78,6 +117,55 @@ int main() {
   store[kKeyset] = keyset;
   check(initialize_update(), "changed keyset present: INITIALIZE UPDATE works");
 
-  std::printf("TEST:SUMMARY pass=%d fail=%d\n", 3 - failures, failures);
+  store.clear();
+  {
+    Scp03Session session;
+    check(authenticate(session, true), "default key authenticates");
+    check(stored_failures() == 0, "success leaves the counter at 0");
+  }
+
+  // SEC_INV_022: an attempt that cannot be charged must not be evaluated,
+  // even when the failure record does not exist yet and the store is full.
+  store.clear();
+  {
+    Scp03Session session;
+    fail_writes = true;
+    const bool ok = authenticate(session, true);
+    fail_writes = false;
+    check(!ok, "uncreatable failure record: attempt refused");
+  }
+
+  // SEC_INV_022: at the limit, the one attempt allowed per card reset is
+  // charged before the comparison like any other.
+  store.clear();
+  store[kFailures] = {0x00, 0x0a};
+  {
+    Scp03Session session;
+    session.onCardReset();
+    failure_counter_writes = 0;
+    check(!authenticate(session, false), "at limit: wrong cryptogram rejected");
+    check(failure_counter_writes == 1 && stored_failures() == 11,
+          "at limit: attempt after reset is charged durably");
+    failure_counter_writes = 0;
+    check(!authenticate(session, true), "at limit: second attempt per reset blocked");
+    check(session.lastAuthenticationBlocked() && failure_counter_writes == 0,
+          "at limit: blocked attempt writes nothing");
+    session.onCardReset();
+    check(authenticate(session, true), "at limit: correct key after reset works");
+    check(stored_failures() == 0, "success after limit clears the counter");
+  }
+
+  // The counter saturates instead of wrapping to 0.
+  store.clear();
+  store[kFailures] = {0xff, 0xff};
+  {
+    Scp03Session session;
+    session.onCardReset();
+    check(!authenticate(session, false) && stored_failures() == 0xffff,
+          "saturated counter does not wrap");
+  }
+
+  const int total = 13;
+  std::printf("TEST:SUMMARY pass=%d fail=%d\n", total - failures, failures);
   return failures == 0 ? 0 : 1;
 }

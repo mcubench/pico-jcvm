@@ -5,7 +5,8 @@ if(NOT DEFINED ENV{PICO_SDK_PATH})
 endif()
 set(REPO_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../../..")
 set(MBEDTLS_DIR "$ENV{PICO_SDK_PATH}/lib/mbedtls")
-add_executable(scp03_keys_test scp03_keys_test.cpp "${REPO_ROOT}/src/scp03.cpp"
+# scp03.cpp is #included by the test for its host-side KDF/CMAC helpers.
+add_executable(scp03_keys_test scp03_keys_test.cpp
   "${MBEDTLS_DIR}/library/aes.c" "${MBEDTLS_DIR}/library/platform_util.c")
 target_compile_features(scp03_keys_test PRIVATE cxx_std_17)
 target_compile_options(scp03_keys_test PRIVATE -fsanitize=address)
