@@ -36445,3 +36445,18 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The untracked-transient part of G28 is fixed. No status set; an independent review is pending.
 - Decision: The cross-context parts of G28 and G29 stay open as candidates.
 - Artifacts/logs: `artifacts/logs/g28-*.log` (ignored by git).
+
+## 2026-11-30 G28 review outcome; restore context.cpp line endings 10 min
+
+- Step-Id: `20261130-0030-g28-review-crlf`
+- Task: `SEC-INV-G28`.
+- When: '2026-11-30 00:15 CET' - '2026-11-30 00:30 CET' (approximate)
+- Model: `claude-opus-5-5` (the reviewer was a separate read-only agent)
+- Change:
+  - Independent review of `50edff99`: pass. The context and heap match the bytecode-`new` path, a failure inside `noteTransactionAllocation` leaves only an orphan slot until GC, and owner filtering prevents nulling another package's equal handle. The review noted that the test covers only a stack local, not transient Object[] entries, and that the new APDU did not run on hardware.
+  - The review also found that `50edff99` rewrote `choupi/src/context.cpp` with LF line endings. My Python edit read it in text mode; the file is mostly CRLF with 14 LF lines. It is now rebuilt from the original bytes, so it differs from `5190018b` only by the 2-line `shortcut:` comment. All other files edited this session were already LF.
+  - Inventory G28 is marked as reviewed.
+- Validation: `git diff --stat 5190018b -- choupi/src/context.cpp` shows 2 insertions and 2 deletions. No rebuild, because only line endings changed.
+- Result: The G28 transient part is reviewed; the line endings are repaired.
+- Decision: For future edits of CRLF files, use byte-mode edits (`open(..., 'rb')`) or the Edit tool.
+- Artifacts/logs: none.
