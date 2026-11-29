@@ -60,5 +60,7 @@ Updated 2026-11-29. See [TODO.md](../TODO.md) for active work and
 - Focused Windows DELETE and HOST-02 reconnect passed on normal ARM
   `6ca9856b`. DELETE took 4.193 s and left only the ISD. The corrected
   helper measured three cold reconnects from 254.4 to 290.0 ms to SELECT
-  `9000`. The focused request is closed. The full `all` run remains open.
+  `9000`. The focused request is closed. The later `all` run was stopped
+  manually after 1,628 cases and manual DELETE passed in 4.732 s.
+  Full-client completion remains open.
 - v0.2 is published per the prioritized TODO. Current release work targets v0.3.

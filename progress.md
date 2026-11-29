@@ -35346,3 +35346,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The script is staged under build/external-test. No physical execution in this session.
 - Decision: Keep the manual result with the partial campaign. Full mixed-workload client completion is a separate criterion.
 - Artifacts/logs: `build/external-test/run-manual-delete-6ca9856b.ps1`, `build/manual-delete-mock.baIX3D/`.
+
+## 2026-11-29 Review partial Windows mixed campaign and manual DELETE 2
+
+- Step-Id: `20261129-1517-windows-mixed-manual-delete-return`
+- Task: WIN-V03-ARM-FINAL-20261129
+- When: '2026-11-29 15:17 CET' - '2026-11-29 15:19 CET'
+- Model: GPT-6
+- Change: Correlated the manually stopped mixed workload with the subsequent manual DELETE return.
+- Validation: Manual ZIP integrity passed. Checked DF7E, CPLC, DELETE APDU, registry, client status words and serial flags.
+- Result: Windows 4CDA on ARM `6ca9856b` ran about 4 h 41 min and reached RSA-CRT private-key setters. The CSV contains 1,628 case records and 772 timings. The log has 18,714 `9000`, 12 `F101` and 14 `F105` replies, zero `6F00`/ `6999`, no PC/SC error and no completion footer. Serial shows no fault, failed self-test or watchdog recovery. Manual DELETE passed in 4.732 s, returned `9000` and left only the ISD. DF7E stayed at boot 1 and error count 14 across the manual test, matching the original pre-client baseline.
+- Decision: Retain successful DELETE on the exercised mixed workload. The full-client completion criterion remains open. No test was rerun.
+- Artifacts/logs: `build/external-test/pico2-jcvm-arm-v0.3-final-6ca9856b_20261129/results/`.

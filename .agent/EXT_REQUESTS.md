@@ -56,6 +56,11 @@ returns remain recorded under their respective image identities.
   completion, no increase over pre-client DF7E, boot count 1, no client
   `6F00` or `6999`, DELETE under ten seconds, and an ISD-only registry.
 
+The returned run was stopped manually after about 4 h 41 min with 1,628
+case records and 772 timings. Manual DELETE passed in 4.732 s on the
+same powered card. Keep that evidence. The full-client completion
+criterion remains open. See `20261129-1517-windows-mixed-manual-delete-return`.
+
 ## WIN-RSACRT2048-B4ADBE13-20261127 — answer from memory only
 
 Created 2026-11-27 07:51 CET, reduced 10:20. No serial log is needed. For the
