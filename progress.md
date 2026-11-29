@@ -36460,3 +36460,18 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The G28 transient part is reviewed; the line endings are repaired.
 - Decision: For future edits of CRLF files, use byte-mode edits (`open(..., 'rb')`) or the Edit tool.
 - Artifacts/logs: none.
+
+## 2026-11-30 RMI subclass regression test: LOAD rejects inherited remote methods (fails before fix) 35 min
+
+- Step-Id: `20261130-0110-rmi-subclass-test`
+- Task: `SEC-INV-G25` (inventory G25; SPEC INV-07 compatibility).
+- When: '2026-11-30 00:30 CET' - '2026-11-30 01:05 CET' (approximate)
+- Model: `claude-opus-5-5`
+- Change: New fixture `tests/fixtures/local/rmi_subclass_fixture` (package `A000000151000005`, applet `...0501`). `BasePinger extends CardRemoteObject implements Pinger`, `final DerivedPinger extends BasePinger`, and the applet exports a `DerivedPinger` over RMI. New scripts `tools/build-rmi-subclass-fixture` and `tools/test-rmi-subclass-vpcd`. The test sends INVOKE `ping()S` (hash `6EF8`, SHA-1 of the descriptor) and expects `81 1234 9000`.
+- Validation: `tools/test-rmi-subclass-vpcd` fails as intended: `PC CAP LOAD data rejected`. Control: the same fixture exporting `BasePinger` without the subclass loads, and `ping()` returns `8112349000`.
+- Result:
+  - The JCDK 3.0.5 converter marks `DerivedPinger` `.remote` itself and gives it remote method info with virtual token 1, inherited from `BasePinger`, while its own `public_method_table_base` is 2.
+  - `validate_remote_interface_info` (`choupi/src/jc_handlers/jc_cap.cpp:226`) rejects any remote token below the class's own base. Every RMI class that inherits a remote method is therefore refused at LOAD: a legal CAP is rejected (SPEC INV-07).
+  - Because the converter flags the subclass itself, the G25 superclass walk (`jni.cpp:972-975`) is not reached by converter output. It runs only for hand-built CAPs, where it fails closed.
+- Decision: Relax the lower bound so inherited tokens (below the base) are accepted, keeping `< 0x80` and the upper bound. Resolution of an inherited token is already checked at INVOKE.
+- Artifacts/logs: `artifacts/logs/rmi-subclass-before.log` (ignored by git).

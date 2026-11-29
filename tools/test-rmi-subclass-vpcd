@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Inventory G25: RMI invocation on an object whose Remote class is a
+# same-package superclass of its own class. Needs a current PC build.
+set -euo pipefail
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
+mkdir -p "${repo_root}/artifacts/logs"
+"${repo_root}/tools/build-rmi-subclass-fixture"
+"${repo_root}/tools/test-pc-vpcd-applet" \
+  --passes 1 \
+  --cap-code "${repo_root}/build/tests/fixtures/rmi-subclass-fixture/rmi-subclass-load-code.bin" \
+  --applet-aid A00000015100000501 \
+  --package-id 63 \
+  --apdu 803802020400016EF800 \
+  --expect-apdu-response 8112349000 \
+  --log "${repo_root}/artifacts/logs/rmi-subclass-vpcd-${timestamp}.log"
