@@ -35262,3 +35262,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: ARM max_crypto advertises 178 capabilities. No maintainer fixture changes. The focused Windows run uses the pinned 1.8.5/jc305 symmetric workload, requires DELETE under 10 seconds and ISD-only cleanup, and then measures three cold reconnects. Windows execution is pending. The full mixed-workload DELETE criterion remains a separate campaign check.
 - Decision: Use the normal ARM package in build/external-test for targeted Windows evidence. The asymm_crypto profile retains its previous 4096-bit settings. The historic RSA-CRT-2048 incident remains tracked separately.
 - Artifacts/logs: `build/arm-rsa3072-cycle.log`, `build/rsa3072-probe/`, `build/external-test/`.
+
+## 2026-11-29 Fix native PowerShell campaign mode arguments 2
+
+- Step-Id: `20261129-0921-windows-campaign-modes`
+- Task: WIN-DELETE-RECONNECT-ARM-20261129
+- When: '2026-11-29 09:21 CET' - '2026-11-29 09:23 CET'
+- Model: GPT-6
+- Change: Split comma-separated campaign modes and validate every mode before prompting for BOOTSEL. Updated the package README and external instructions to use the same native PowerShell -File invocation. Resolve run-test inputs relative to the script.
+- Validation: A native PowerShell process with mocked child runners accepted the literal string `delete,reconnect`, invoked both steps in order, and saved the campaign ZIP. An unknown mode failed before the flash prompt. Bash syntax and diff whitespace checks passed.
+- Result: The previous package could dispatch `delete,reconnect` as a single invalid mode. The normal ARM replacement uses the corrected runner and keeps the pinned fixtures.
+- Decision: Use the replacement package for the focused Windows DELETE and cold reconnect evidence.
+- Artifacts/logs: `build/external-test/`, mocked campaign under `build/windows-mode-mock.FNLzpH/`.

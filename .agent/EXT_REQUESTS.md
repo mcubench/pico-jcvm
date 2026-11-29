@@ -8,8 +8,7 @@ focused DELETE/reconnect section. Use the idle 4CDA token with Java 8 or newer
 and only that Pico attached. From the extracted package in PowerShell:
 
 ```powershell
-Set-ExecutionPolicy -Scope Process Bypass -Force
-.\run-all.ps1 -Modes delete,reconnect
+powershell -NoProfile -ExecutionPolicy Bypass -File .\run-all.ps1 -Modes delete,reconnect
 ```
 
 The DELETE mode flashes the empty-card image, clearing installed applets.

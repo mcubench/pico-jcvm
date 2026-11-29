@@ -8,6 +8,13 @@ param(
   [string[]]$Modes = @('pqc', 'pqcperf', 'jcmathlib', 'reconnect', 'symmetric', 'all'),
   [string]$Reader = 'Pico2 JCVM CCID 0'
 )
+# Windows PowerShell -File passes comma-separated mode names as one string.
+$Modes = @($Modes -split ',' | ForEach-Object { $_.Trim() })
+foreach ($mode in $Modes) {
+  if ($mode -notin @('pqc', 'pqcperf', 'jcmathlib', 'reconnect', 'symmetric', 'all', 'delete')) {
+    throw "Unknown campaign mode '$mode'"
+  }
+}
 $root = $PSScriptRoot
 $campaign = Join-Path $root ('results\campaign_' + (Get-Date -Format 'yyyyMMdd_HHmmss'))
 New-Item -ItemType Directory -Force -Path $campaign | Out-Null

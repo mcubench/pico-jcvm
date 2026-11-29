@@ -175,8 +175,7 @@ Connect only the Pico 2 under test and use Java 8 or newer. From the
 extracted folder run:
 
 \`\`\`powershell
-Set-ExecutionPolicy -Scope Process Bypass -Force
-.\run-all.ps1 -Modes delete,reconnect
+powershell -NoProfile -ExecutionPolicy Bypass -File .\run-all.ps1 -Modes delete,reconnect
 \`\`\`
 
 The DELETE mode flashes the normal empty-card image, installs the pinned

@@ -20,7 +20,7 @@ $mode = if ($env:PICO2_RUN_MODE) { $env:PICO2_RUN_MODE } else { 'all' }
 $reader = if ($env:PICO2_RUN_READER) { $env:PICO2_RUN_READER } else { 'Pico2 JCVM CCID 0' }
 # -----------------------------------------------------------------------------
 if (@('all', 'symmetric', 'delete', 'pqc', 'pqcperf', 'jcmathlib') -notcontains $mode) { throw "mode must be 'all', 'symmetric', 'delete', 'pqc', 'pqcperf' or 'jcmathlib'" }
-$root = (Get-Location).Path
+$root = $PSScriptRoot
 $image = Join-Path $root 'firmware\@UF2_NAME@'
 $expected = '@UF2_SHA@'
 $gp = Join-Path $root 'tools\gp.jar'
