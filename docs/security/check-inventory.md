@@ -239,7 +239,7 @@ and whether the built ROM applied every native override.
 | Fixed, with a regression test that failed first, independent review, and VPCD and hardware evidence | G1 (key class), G3 (static export stack over-read), G4 (LOAD/INSTALL/restore control flow and exception handlers), G5 (CRY-12 pass: key, secret, plaintext, array, snapshot, stack, record-image, overlay and CCID wiping), G10 (package-private method tokens), G18 (switch guard), G24 (accessors deleted); Step 4 C3/C4 (SCP03 failure handling, constant-time compares) |
 | Closed without change | G2 (not reachable: ROM statics cannot be referenced), G9 (catch-all fails closed) |
 | Confirmed, low impact, deferred | G8 (`invokespecial` receiver; field access still guarded) |
-| Decided by the user 2026-11-29 | GP-03 implemented: persistent counter; after 10 failures one EXTERNAL AUTHENTICATE per card reset (`tools/test-scp03-rate-limit-vpcd`/`-physical`). G12: no quota (residual risk). C7: fail closed (in progress). `jsr`/`ret` rejected (G14/G15) |
+| Decided by the user 2026-11-29 | GP-03 implemented: persistent counter; after 10 failures one EXTERNAL AUTHENTICATE per card reset (`tools/test-scp03-rate-limit-vpcd`/`-physical`). Every attempt that proceeds is charged before the comparison, and an attempt that cannot be charged is refused (SEC_INV_022, `tools/test-scp03-keys`); review pending. G12: no quota (residual risk). C7: fail closed, PUT KEY lock/unlock verified on hardware. `jsr`/`ret` rejected (G14/G15) |
 | Residual risk (flash dump out of scope) | Superseded key records in the flash journal and the old COW slot |
 | Mitigated by consumer-side checks (analysis) | G6, G7, G20 |
 | Residual risk under the platform-scope decision | C6, C7 (`docs/security/architecture-security.md`) |

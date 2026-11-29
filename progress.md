@@ -36336,3 +36336,24 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `git diff --check` passed. Verified the image path and that the warning and list markup stayed intact.
 - Result: README layout change only. Live GitHub rendering and firmware validation were skipped.
 - Artifacts/logs: `README.md`.
+
+## 2026-11-29 SEC-INTEGRATION-GP03: charge every SCP03 attempt before the comparison 40 min
+
+- Step-Id: `20261129-2215-gp03-charge-every-attempt`
+- Task: `SEC-INTEGRATION-GP03` (SEC_INV_022), `SEC-VAL` GP-03 and C7/GP-01 hardware evidence.
+- When: '2026-11-29 21:50 CET' - '2026-11-29 22:15 CET' (approximate). Correction: the previous record `20261130-0950-gp03-charge-test` is dated 2026-11-30 09:35–09:50 by mistake; it ran 2026-11-29 about 21:45–22:00 CET.
+- Model: `claude-opus-5-5`
+- Change: `Scp03Session::externalAuthenticate` (`src/scp03.cpp`) now writes the failure counter before every attempt that passes the gate. That includes the one attempt per card reset at the limit, and the counter saturates at 0xFFFF. It refuses the attempt if that write fails, also when the record does not exist yet. That removes both review exceptions (F2 uncharged on a full store, F3 no charge at the limit). Success always writes 0, because the charge has created the record. Blocked attempts still return before any write, so a host can cause at most one write per card reset. Residual: a card whose store fills before its first EXTERNAL AUTHENTICATE ever creates the record refuses card management until storage is freed or the card is reflashed. Fresh cards create the record on the first authentication, while the store is still empty.
+- Validation:
+  - `tools/test-scp03-keys` 13/13 (11/13 before). `tools/test-scp03-rate-limit-vpcd` 4/4. `tools/test-scp03-failure-vpcd` 5/5.
+  - `./tools/build arm` and `--profile max_crypto` rc=0, mode=normal. No C/C++ warnings; only the known converter, Maven, javac bootstrap and jobserver notices appear.
+  - F42DD9D07D6D2B07: `tools/cycle choupi --profile max_crypto` CYCLE:PASS, 18 TEST:PASS, no FAULT. `tools/test-scp03-rate-limit-physical` 4/4 and `tools/test-scp03-failure-physical` 5/5. The reader name is `... (F42DD9D07D6D2B07) 02 00`; `00 00` returned 0x80100009.
+  - C7 on hardware, GPPro: `--lock` new key, then the default key is refused ("Card cryptogram invalid"), the new key lists the ISD, `--lock` back to the default key, and the default key lists the ISD.
+- Result: Profiling build (diagnostic, UF2 `726b9952…b79f`), `CHOUPI:FS_APDU ins=82` during the physical rate-limit test:
+  - 10 failures: `writes=1 journal_bytes=256` each.
+  - The blocked attempt: `writes=0`.
+  - The attempt after a reset at the limit: `writes=2 journal_bytes=768` (charge plus clear). Before this change it was 1 write, 512 B.
+  - Later successes: `writes=2 journal_bytes=512`.
+  - No FAULT. F42D was then restored to normal max_crypto (UF2 `1684e7b3…8bb0`, dirty tree at `2933f3dc` plus this change), CYCLE:PASS, storage preserved, default SCP03 key.
+- Decision: SEC_INV_022 and GP-03 statuses are left unchanged until an independent reviewer judges this fix. SEC_INV_022 also covers OwnerPIN, which was not re-assessed here.
+- Artifacts/logs: `artifacts/logs/gp03-charge-*.log`, `artifacts/logs/gp03-c7-lock-f42d.log` (ignored by git).

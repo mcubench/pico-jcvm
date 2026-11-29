@@ -136,6 +136,9 @@ several items. (4) Performance work waits for measurements.
     authentication attempt before its result can influence behavior. Cover
     failure to create the retry record and the attempt allowed after counter
     saturation and reset. Verify both paths with regression tests.
+    Implemented in `20261129-2215-gp03-charge-every-attempt` (unit, VPCD and
+    F42D physical tests pass); independent review and the SEC_INV_022/GP-03
+    status decision remain.
 
 ### P3 — measure first, optimise only if justified
 

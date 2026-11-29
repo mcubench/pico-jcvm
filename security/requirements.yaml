@@ -227,6 +227,11 @@ requirements:
   evidence:
   - 'Integration source review: src/scp03.cpp, Scp03Session::externalAuthenticate. The first counter
     write can fail without blocking authentication, and the post-saturation attempt is uncharged.'
+  - 'SCP03 part, fix pending independent review (step 20261129-2215-gp03-charge-every-attempt): every
+    EXTERNAL AUTHENTICATE that proceeds is charged before the comparison and an uncharged attempt is
+    refused. tools/test-scp03-keys 13/13 (11/13 before the fix, commit 2933f3dc); tools/test-scp03-rate-limit-vpcd
+    4/4; tools/test-scp03-rate-limit-physical 4/4 on F42DD9D07D6D2B07 (normal max_crypto). OwnerPIN
+    part not re-assessed here.'
   owner: ''
 - id: SEC_INV_023
   kind: invariant

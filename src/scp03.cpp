@@ -373,21 +373,16 @@ bool Scp03Session::externalAuthenticate(const uint8_t *apdu,
     return false;
   }
   attempt_used_since_reset_ = true;
-  // At the limit the gate already depends only on the RAM flag and a counter
-  // that only a success clears, so further charges add nothing but flash
-  // wear; stop writing (review F3: no unbounded unauthenticated writes).
-  if (failures < kAuthenticationFailureLimit &&
-      !store_auth_failures(static_cast<uint16_t>(failures + 1))) {
-    // A full store must not lock card management out for good (review F2):
-    // if the record does not exist yet and cannot be created, proceed
-    // uncharged. Any other write failure refuses the attempt.
-    uint32_t length = 0;
-    if (failures != 0 ||
-        fs_length(kAuthFailureTag, sizeof(kAuthFailureTag), &length) !=
-            FS_STATUS_NO_SUCH_TAG) {
-      reset();
-      return false;
-    }
+  // SEC_INV_022: every attempt that proceeds is charged before the
+  // comparison, including the one allowed per reset at the limit; an attempt
+  // that cannot be charged is refused. Blocked attempts return above without
+  // writing, so writes stay bounded to one per card reset (review F3). The
+  // counter saturates rather than wrapping to 0.
+  if (!store_auth_failures(failures == UINT16_MAX
+                               ? failures
+                               : static_cast<uint16_t>(failures + 1))) {
+    reset();
+    return false;
   }
   uint8_t context[16];
   std::memcpy(context, host_challenge_, 8);
@@ -403,10 +398,7 @@ bool Scp03Session::externalAuthenticate(const uint8_t *apdu,
     reset();
     return false;
   }
-  uint32_t failure_record_length = 0;
-  if (fs_length(kAuthFailureTag, sizeof(kAuthFailureTag),
-                &failure_record_length) != FS_STATUS_NO_SUCH_TAG &&
-      !store_auth_failures(0)) {
+  if (!store_auth_failures(0)) {
     reset();
     return false;
   }
