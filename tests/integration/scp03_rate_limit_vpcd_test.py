@@ -44,9 +44,10 @@ def card_reset(connection) -> None:
     vpcd.exchange(connection, bytes.fromhex("00A4040000"), "SELECT ISD")
 
 
-def main() -> int:
+def run(connection, reset) -> int:
+    """Shared by the VPCD test and tests/hardware/scp03_rate_limit_physical.py."""
     results = []
-    with empty_card_session("scp03-rate-limit-vpcd") as (connection, _scp):
+    if True:
         statuses = [attempt(connection, False)[-2:].hex().upper()
                     for _ in range(LIMIT)]
         results.append((f"{LIMIT} wrong cryptograms refused",
@@ -54,7 +55,7 @@ def main() -> int:
         blocked = attempt(connection, True)[-2:].hex().upper()
         results.append(("further attempt in the same session blocked",
                         blocked == "6983", blocked))
-        card_reset(connection)
+        reset(connection)
         allowed = attempt(connection, True)[-2:].hex().upper()
         results.append(("one attempt after reset; correct key succeeds",
                         allowed == "9000", allowed))
@@ -67,6 +68,11 @@ def main() -> int:
         failures += not passed
     print(f"TEST:SUMMARY pass={len(results) - failures} fail={failures}")
     return 1 if failures else 0
+
+
+def main() -> int:
+    with empty_card_session("scp03-rate-limit-vpcd") as (connection, _scp):
+        return run(connection, card_reset)
 
 
 if __name__ == "__main__":

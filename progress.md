@@ -35761,3 +35761,24 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Failed SCP03 authentications are not limited.
 - Decision: Implement the counter in `src/scp03.cpp` (incremented durably before the comparison, reset on success) and a per-reset attempt flag.
 - Artifacts/logs: `artifacts/logs/scp03-rate-limit-vpcd-*.log` (ignored by git).
+
+## 2026-11-29 GP-03: persistent SCP03 failure counter with per-reset rate limit 75 min
+
+- Step-Id: `20261129-2345-gp03-rate-limit`
+- Task: `SEC-VAL` GP-03 / SEC_INV_022 / SRX-03 (user decisions 2026-11-29).
+- When: '2026-11-29 23:00 CET' - '2026-11-30 00:15 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change:
+  - `src/scp03.cpp` and `scp03.hpp` add a persistent `GPFAIL` record holding the count of consecutive failed EXTERNAL AUTHENTICATEs. Absent means 0; a malformed record counts as over the limit (fail closed). The counter is incremented and committed (`fs_write` + `fs_commit_tag`) before the cryptogram is compared, and reset to 0 on success.
+  - At 10 failures, an attempt is refused (`6983`) if any attempt has already been made since the last card reset (`onCardReset()`: CCID IccPowerOn/Off, bus reset, driver init, and the VPCD reset). The limit is never permanent.
+  - CCID and VPCD map a blocked attempt to `6983`. The profiling build reports the counter's flash traffic (`FS_APDU ins=82`).
+  - Added `tests/hardware/scp03_rate_limit_physical.py` (reset via `SCardReconnect` with `SCARD_RESET_CARD`) and `tools/test-scp03-rate-limit-physical`. The scenario is shared with the VPCD test.
+- Validation:
+  - `tools/test-scp03-rate-limit-vpcd` 4/4 (it failed before the fix, `20261129-2300-gp03-test`). A first implementation allowed one attempt in the session that hit the limit; corrected.
+  - `tools/test-scp03-failure-vpcd` 5/5. `tools/test-key-confusion-vpcd`, `tools/test-static-offset-vpcd`, `tools/test-dead-branch-vpcd`, `tools/test-jsr-reject-vpcd`, `tools/test-asymm-crypto-vpcd`, `tools/test-jcsystem-transaction-applet`, `tools/test-gp-registry` and `tools/test-ccid-apdu-route` pass. Compatibility LOADs 104/104.
+  - Flash traffic, measured in the profiling build (diagnostic) on F42DD9D07D6D2B07 from `CHOUPI:FS_APDU ins=82`: a failed attempt costs 1 write of 2 bytes with `journal_bytes=256`; a successful attempt costs 2 writes with `journal_bytes=512` (once 768); a blocked attempt costs nothing; no erases.
+  - Normal ARM `baseline` and `max_crypto` builds pass with no C/C++ warnings. UF2 SHA-256 `83bf475c6a9525a99fdb9a35023f71ec96d930ca96c31886804d37ab4285a012`. `tools/test-no-debug-traces` PASS on the empty-card package.
+  - F42D with the normal image: CYCLE:PASS. `tools/test-scp03-rate-limit-physical` 4/4, `tools/test-scp03-failure-physical` 5/5, `tools/test-key-confusion-physical` and `tools/test-dead-branch-physical` PASS.
+- Result: SCP03 brute force is limited to one attempt per card reset after 10 failures, without a permanent lock, and every attempt is charged durably first.
+- Decision: GP-03 status follows the independent review. Next: C7 (fail closed when changed keys are lost).
+- Artifacts/logs: `artifacts/logs/gp03-*.log`, `artifacts/logs/gp03-prof-serial2.log` (ignored by git).

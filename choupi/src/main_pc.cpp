@@ -1292,6 +1292,7 @@ uint16_t vpcd_deselect_applet(void *, const bool selecting_same_applet) {
 
 void vpcd_reset_card_manager(void *) {
   vpcd_secure_channel.reset();
+  vpcd_secure_channel.onCardReset();
   vpcd_pending_card_manager_response.queue(nullptr, 0);
   vpcd_get_status_first_seen = false;
   vpcd_get_status_cursor = 0;
@@ -1609,7 +1610,8 @@ uint16_t vpcd_process_card_manager_plain(
 
   if (command[0] == 0x84 && command[1] == 0x82) {
     if (!vpcd_secure_channel.externalAuthenticate(command, command_length)) {
-      return status_response(0x6982);
+      return status_response(
+          vpcd_secure_channel.lastAuthenticationBlocked() ? 0x6983 : 0x6982);
     }
     return status_response(0x9000);
   }

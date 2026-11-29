@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Physical run of the GP-03 SCP03 rate-limit regression over PC/SC.
+set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
+require_host_usb_access
+[[ $# -eq 1 ]] || die "usage: PICO2_HOST_USB_ACCESS=1 ./tools/test-scp03-rate-limit-physical 'exact reader name'"
+pcsc_refresh_if_reader_missing "$1"
+exec python3 "${repo_root}/tests/hardware/scp03_rate_limit_physical.py" "$1"

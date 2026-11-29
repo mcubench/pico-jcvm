@@ -672,6 +672,7 @@ void process_message(uint8_t rhport) {
     choupi_vm_clear_selected_applet();
     slot_state = 0;
     secure_channel.reset();
+    secure_channel.onCardReset();
     get_status_first_seen = false;
     cap_load_session.abortTransfer();
     cap_load_session.restoreInstalled();
@@ -685,6 +686,7 @@ void process_message(uint8_t rhport) {
     choupi_vm_clear_selected_applet();
     slot_state = 1;
     secure_channel.reset();
+    secure_channel.onCardReset();
     get_status_first_seen = false;
     cap_load_session.abortTransfer();
     pending_card_manager_response.queue(nullptr, 0);
@@ -863,8 +865,12 @@ void process_message(uint8_t rhport) {
         response[1] = 0x00;
       } else {
         response[0] = 0x69;
-        response[1] = 0x82;
+        // 6983: authentication blocked by the GP-03 rate limit.
+        response[1] = secure_channel.lastAuthenticationBlocked() ? 0x83 : 0x82;
       }
+#ifdef CHOUPI_ENABLE_PROFILING
+      report_fs_apdu(0x82, 0, 0); // flash traffic of the GP-03 counter
+#endif
       send_response(rhport, 0x80, response, response_length);
       break;
     }
@@ -1376,6 +1382,7 @@ void driver_init() {
   ep_out = 0;
   ep_in = 0;
   secure_channel.reset();
+  secure_channel.onCardReset();
   cap_load_session.reset();
   choupi_reader_led_set_reader_mode(false);
 }
@@ -1427,6 +1434,7 @@ void driver_reset(uint8_t) {
   ep_out = 0;
   ep_in = 0;
   secure_channel.reset();
+  secure_channel.onCardReset();
   cap_load_session.abortTransfer();
   choupi_reader_led_set_reader_mode(false);
 }

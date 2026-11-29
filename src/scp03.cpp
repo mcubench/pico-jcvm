@@ -32,6 +32,36 @@ constexpr size_t kKeyLength = 16;
 // write leaves either the old or the new keyset.
 constexpr uint8_t kKeysetTag[] = {0x02, 0xfe, 'G', 'P', 'K', 'E', 'Y', 'S'};
 constexpr size_t kKeysetLength = 1 + 3 * kKeyLength;
+// GP-03: consecutive failed EXTERNAL AUTHENTICATE attempts, 2 bytes big-endian.
+// Absent means 0; a malformed record counts as over the limit (fail closed).
+constexpr uint8_t kAuthFailureTag[] = {0x02, 0xfe, 'G', 'P', 'F', 'A', 'I', 'L'};
+constexpr uint16_t kAuthenticationFailureLimit = 10;
+
+uint16_t load_auth_failures() noexcept {
+  uint32_t length = 0;
+  const uint8_t status =
+      fs_length(kAuthFailureTag, sizeof(kAuthFailureTag), &length);
+  if (status == FS_STATUS_NO_SUCH_TAG) return 0;
+  uint8_t record[2]{};
+  if (status != FS_STATUS_OK || length != sizeof(record) ||
+      fs_read(kAuthFailureTag, sizeof(kAuthFailureTag), record,
+              sizeof(record)) != FS_STATUS_OK) {
+    return UINT16_MAX;
+  }
+  return static_cast<uint16_t>((record[0] << 8) | record[1]);
+}
+
+// Durable before return: the attempt is charged before the cryptogram is
+// compared, so a tear after the result is visible cannot undo it
+// (SEC_INV_022).
+bool store_auth_failures(uint16_t count) noexcept {
+  const uint8_t record[2] = {static_cast<uint8_t>(count >> 8),
+                             static_cast<uint8_t>(count)};
+  return fs_write(kAuthFailureTag, sizeof(kAuthFailureTag), record,
+                  sizeof(record)) == FS_STATUS_OK &&
+         fs_commit_tag(kAuthFailureTag, sizeof(kAuthFailureTag)) ==
+             FS_STATUS_OK;
+}
 constexpr size_t kEncOffset = 1;
 constexpr size_t kMacOffset = kEncOffset + kKeyLength;
 constexpr size_t kDekOffset = kMacOffset + kKeyLength;
@@ -323,6 +353,21 @@ bool Scp03Session::externalAuthenticate(const uint8_t *apdu,
       level != 0x33) {
     return false;
   }
+  auth_blocked_ = false;
+  const uint16_t failures = load_auth_failures();
+  // At the limit, only the first attempt since the last card reset proceeds.
+  if (failures >= kAuthenticationFailureLimit && attempt_used_since_reset_) {
+    auth_blocked_ = true;
+    reset();
+    return false;
+  }
+  attempt_used_since_reset_ = true;
+  const uint16_t charged =
+      failures == UINT16_MAX ? failures : static_cast<uint16_t>(failures + 1);
+  if (!store_auth_failures(charged)) {
+    reset();
+    return false;
+  }
   uint8_t context[16];
   std::memcpy(context, host_challenge_, 8);
   std::memcpy(context + 8, card_challenge_, 8);
@@ -334,6 +379,10 @@ bool Scp03Session::externalAuthenticate(const uint8_t *apdu,
                         kMacLength, apdu + 5 + kMacLength)) {
     // GP: a failed EXTERNAL AUTHENTICATE ends the attempt; the challenge
     // cannot be retried.
+    reset();
+    return false;
+  }
+  if (!store_auth_failures(0)) {
     reset();
     return false;
   }
