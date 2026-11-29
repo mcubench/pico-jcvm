@@ -1,5 +1,27 @@
 # External validation requests
 
+## WIN-DELETE-RECONNECT-ARM-20261129 — run the focused Windows campaign
+
+Created 2026-11-29 09:13 CET. Use the latest normal ARM max_crypto package
+in [build/external-test](../build/external-test/) whose README has the
+focused DELETE/reconnect section. Use the idle 4CDA token with Java 8 or newer
+and only that Pico attached. From the extracted package in PowerShell:
+
+```powershell
+Set-ExecutionPolicy -Scope Process Bypass -Force
+.\run-all.ps1 -Modes delete,reconnect
+```
+
+The DELETE mode flashes the empty-card image, clearing installed applets.
+It runs the pinned jc305 symmetric workload, then validates GPPro DELETE
+under 10 seconds and an ISD-only registry. DF7E should stay at boot 1 and
+show no increase over the pre-client error count. Reconnect measures three
+cold unplug/replugs with no BOOTSEL or concurrent serial client.
+Return the campaign ZIP from `results` even after a failure. It contains
+GPPro and health logs, identity, reconnect timing rows and transcript.
+The longer mixed workload and its post-campaign DELETE remain separate
+criteria in the full Windows campaign.
+
 ## ARM-JC32-LOAD-COMPARISON-20261128 — capture the final LOAD on Windows
 
 Created 2026-11-28 21:51 CET. The Hazard3 return supersedes the pending

@@ -17,7 +17,7 @@ $failed = $false
 foreach ($mode in $Modes) {
   if ($mode -eq 'reconnect') {
     Write-Host '== reconnect: three cold unplug/replug timings (no BOOTSEL) =='
-    & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root 'tools\measure-windows-reconnect.ps1') -BuildLabel normal -ImageSha256 '@UF2_SHA@' -ReaderPrefix $Reader -Runs 3 -OutputPath (Join-Path $campaign 'reconnect.csv')
+    & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root 'tools\measure-windows-reconnect.ps1') -BuildLabel normal -ImageSha256 '@UF2_SHA@' -ReaderPrefix $Reader -Runs 3 -OutputPath (Join-Path $campaign 'reconnect.csv') -TranscriptPath (Join-Path $campaign 'reconnect-transcript.txt')
     $rc = $LASTEXITCODE
     if ($rc -ne 0) { $failed = $true }
     "reconnect exit_code=$rc" | Add-Content $summary
@@ -26,10 +26,11 @@ foreach ($mode in $Modes) {
   [void](Read-Host "== $mode == Unplug the Pico 2, hold BOOTSEL while reconnecting it, then press Enter")
   $before = @(Get-ChildItem (Join-Path $root 'results') -Filter "$($mode)_*" -ErrorAction SilentlyContinue | ForEach-Object FullName)
   $env:PICO2_RUN_MODE = $mode
+  $env:PICO2_RUN_READER = $Reader
   & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root 'run-test.ps1')
   $rc = $LASTEXITCODE
   if ($rc -ne 0) { $failed = $true }
-  Remove-Item Env:PICO2_RUN_MODE
+  Remove-Item Env:PICO2_RUN_MODE, Env:PICO2_RUN_READER
   $new = @(Get-ChildItem (Join-Path $root 'results') -Filter "$($mode)_*" -ErrorAction SilentlyContinue | Where-Object { $before -notcontains $_.FullName })
   $zip = $new | Where-Object Extension -eq '.zip' | Select-Object -First 1
   if ($zip) { Copy-Item $zip.FullName $campaign }

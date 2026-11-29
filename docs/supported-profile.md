@@ -113,11 +113,9 @@ resolve to an invalid token and fail closed.
   message limit and require transient workspace for the accumulated message.
 - Optional API packages absent from the ROM mask, including
   `javacardx.external`, are rejected when CAP imports are resolved.
-- The asymmetric and maximum crypto profiles enable RSA and RSA-CRT
-  4096-bit key-pair generation. Historical JCAlgTest runs sent length 4096
-  under the 3072 label and length 64 under the 4096 label. Use the actual
-  requested key length when interpreting those rows. Physical 4096-bit validation
-  is deferred.
+- The maximum crypto profile (`max_crypto`) supports RSA and RSA-CRT keys
+  and key-pair generation through 3072 bits. The asymmetric profile
+  (`asymm_crypto`) still enables 4096 bits, with physical validation deferred.
 - The max crypto profile selects the Java Card 3.1 AES-CFB and AES-XTS
   identifiers through the existing Cipher factories. XTS accepts concatenated
   256- or 512-bit keys and buffers one data unit of 16 to 32,767 bytes for

@@ -5,9 +5,9 @@ Updated 2026-11-29. See [TODO.md](../TODO.md) for active work and
 
 ## CAP offset review
 
-- EE11 now runs the diagnostic ARM max_crypto SELECT-trace image from a
-  storage-preserving cycle. Self-tests and the known-AID trace passed.
-  See `20261129-0855-windows-select-trace`.
+- EE11 runs a normal ARM max_crypto build with the 3072-bit RSA cap from a
+  storage-preserving cycle. Runtime self-tests and the targeted key-size
+  check passed. See `20261129-0913-rsa3072-windows-delete-reconnect`.
 - Prior Hazard3 diagnostic LOAD passed. INSTALL timed out. Separate CREATE
   and GETVERSION passed. A normal Hazard3 install and Windows retest remain open.
 - Experimental diagnostics remain pending. The trap overlaps SDK watchdog scratch 4.
@@ -57,6 +57,7 @@ Updated 2026-11-29. See [TODO.md](../TODO.md) for active work and
 - Continue P0 physical acceptance. CAPIN-04 frame limit and RV-60 legal
   matrix passed on EE11, and fixture cleanup returned it to ISD-only.
   Remaining subcases are tracked in [TODO.md](../TODO.md).
-- Continue batched P0 physical checks on EE11. RSA/RSA-CRT 4096 physical runs
-  remain deferred at user request.
+- ARM max_crypto 4096-bit RSA support is closed by scope. The focused Windows
+  package runs DELETE after the symmetric workload and three cold reconnects.
+  See WIN-DELETE-RECONNECT-ARM-20261129 for external evidence.
 - v0.2 is published per the prioritized TODO. Current release work targets v0.3.

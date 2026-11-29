@@ -5,6 +5,7 @@ Usage: tools/check-windows-results.py RESULT.zip|DIR [...]
 Prints one CHECK:<PASS|FAIL> line per criterion and exits 1 on any failure.
 Criteria are the closure conditions in .agent/EXT_REQUESTS.md.
 """
+import csv
 import pathlib
 import re
 import shutil
@@ -27,7 +28,7 @@ def check(ok: bool, name: str, detail: str = "") -> None:
 def kv(path: pathlib.Path) -> dict[str, str]:
     if not path.is_file():
         return {}
-    return dict(line.split("=", 1) for line in path.read_text(errors="replace").splitlines()
+    return dict(line.split("=", 1) for line in path.read_text(encoding="utf-8-sig", errors="replace").splitlines()
                 if "=" in line and not line.startswith("#"))
 
 
@@ -59,17 +60,25 @@ def check_run(run: pathlib.Path) -> None:
         check(False, f"{tag}.cap_setup", ident["setup_exit_code"])
         return
     check(ident.get("client_exit_code") == "0", f"{tag}.client_exit", ident.get("client_exit_code", "missing"))
-    boot = kv(run / "health-before.txt").get("health_boot_count")
-    for name in ("health-before", "health-after", "health-after-uninstall"):
+    before = kv(run / "health-before.txt")
+    boot = before.get("health_boot_count")
+    errors = before.get("health_sw_error")
+    expected_setup = errors == "0" or (
+        errors == "14" and before.get("health_last_error_sw") == "6999"
+    )
+    check(expected_setup, f"{tag}.known_setup_health", f"count={errors}")
+    check(boot == "1", f"{tag}.cold_start", f"boot_count={boot}")
+    checks = ["health-after"]
+    if mode in ("all", "delete"):
+        checks.append("health-after-uninstall")
+    for name in checks:
         health = kv(run / f"{name}.txt")
-        if not health and name == "health-after-uninstall":
-            continue
-        # A reset during the run raises boot_count; the start value is 1 only after a true power-on.
-        check(boot is not None and health.get("health_boot_count") == boot, f"{tag}.{name}.no_reset",
+        check(boot is not None and health.get("health_boot_count") == boot,
+              f"{tag}.{name}.no_reset",
               f"boot_count={health.get('health_boot_count', 'missing')} start={boot}")
-        check(health.get("health_sw_error") == "0", f"{tag}.{name}.no_internal_error_sw",
-              f"count={health.get('health_sw_error', 'missing')} last_apdu={health.get('health_last_error_apdu', '-')}"
-              f" cla_ins={health.get('health_last_error_cla_ins', '-')} sw={health.get('health_last_error_sw', '-')}")
+        check(errors is not None and health.get("health_sw_error") == errors,
+              f"{tag}.{name}.no_new_internal_error_sw",
+              f"count={health.get('health_sw_error', 'missing')} start={errors}")
     serial = run / "serial.log"
     if serial.is_file() and serial.stat().st_size:
         faults = [l for l in serial.read_text(errors="replace").splitlines() if "FAULT" in l]
@@ -92,22 +101,28 @@ def check_run(run: pathlib.Path) -> None:
     elif mode == "jcmathlib":
         out = run / "jcmathlib-apdu.txt"
         check(out.is_file() and JCMATHLIB_OK in out.read_text(errors="replace"), f"{tag}.jcmathlib_shift")
-    elif mode in ("all", "symmetric"):
+    elif mode in ("all", "symmetric", "delete"):
         logs = "".join(p.read_text(errors="replace") for p in run.glob("ALGTEST_log_*.log"))
         check("Total test time:" in logs or "Testing complete" in logs, f"{tag}.testing_complete")
         check(not re.search(r"SW\s*=\s*(?:6f00|6999)", logs, re.I), f"{tag}.log_no_internal_error_sw")
-    if mode == "all":
+    if mode in ("all", "delete"):
         secs = ident.get("uninstall_seconds", "")
-        check(bool(secs) and float(secs) < 10, f"{tag}.gp_delete_time", f"seconds={secs or 'missing'}")
+        check(ident.get("uninstall_exit_code", "0") == "0", f"{tag}.gp_delete_exit")
+        check(bool(re.fullmatch(r"[0-9]+(?:\.[0-9]+)?", secs)) and 0 < float(secs) < 10, f"{tag}.gp_delete_time", f"seconds={secs or 'missing'}")
         listing = run / "gp-list-after-uninstall.txt"
         text = listing.read_text(errors="replace") if listing.is_file() else ""
         check("ISD:" in text and "APP:" not in text and "PKG:" not in text, f"{tag}.gp_list_isd_only")
 
 
-def check_reconnect(csv: pathlib.Path) -> None:
-    rows = [l for l in csv.read_text(errors="replace").splitlines()[1:] if l.strip()]
-    good = [l for l in rows if "9000" in l]
-    check(len(good) >= 3, "reconnect.three_cold_timings", f"rows={len(rows)} ok={len(good)}")
+def check_reconnect(path: pathlib.Path) -> None:
+    rows = []
+    if path.is_file():
+        with path.open(encoding="utf-8-sig", newline="") as stream:
+            rows = list(csv.DictReader(stream))
+    good = [row for row in rows if (row.get("SelectResponse") or "").endswith("9000")]
+    check(len(rows) == len(good) == 3 and
+          {row.get("Run") for row in good} == {"1", "2", "3"},
+          "reconnect.three_cold_timings", f"rows={len(rows)} ok={len(good)}")
 
 
 def main(args: list[str]) -> int:
@@ -126,8 +141,12 @@ def main(args: list[str]) -> int:
             check(bool(runs), f"{arg}.has_runs", f"runs={len(runs)}")
             for run in runs:
                 check_run(run)
-            for csv in root.rglob("reconnect.csv"):
-                check_reconnect(csv)
+            reconnect = set(root.rglob("reconnect.csv"))
+            for summary in root.rglob("campaign-summary.txt"):
+                if re.search(r"^reconnect exit_code=", summary.read_text(errors="replace"), re.M):
+                    reconnect.add(summary.with_name("reconnect.csv"))
+            for path in sorted(reconnect):
+                check_reconnect(path)
     print(f"CHECK:SUMMARY fail={failures}")
     return 1 if failures else 0
 

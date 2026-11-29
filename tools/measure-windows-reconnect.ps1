@@ -15,10 +15,12 @@ param(
   [ValidateSet('yes', 'no', 'unknown')]
   [string]$DriverPreinstalled = 'unknown',
 
-  [string]$OutputPath
+  [string]$OutputPath,
+  [string]$TranscriptPath
 )
 
 $ErrorActionPreference = 'Stop'
+if ($TranscriptPath) { Start-Transcript -Path $TranscriptPath | Out-Null }
 
 if (-not ('Pico2Pcsc' -as [type])) {
   Add-Type -TypeDefinition @'

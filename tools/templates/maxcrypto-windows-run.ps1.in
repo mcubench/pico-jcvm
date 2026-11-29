@@ -6,6 +6,7 @@
 #               cryptography (1-3 hours). The 1.8.5 client has no command-line
 #               switch for this choice, so the block answers the two menu prompts
 #               itself after it sees each one in the client log.
+# 'delete'    = symmetric workload followed by timed GPPro DELETE.
 # 'pqc'       = ALG_SUPPORT_BASIC with the JCAlgTest 1.8.6/jc32 CAP and client
 #               (JC 3.2 ML-KEM/ML-DSA rows; 30+ minutes, on-card RSA generation dominates). Installs applet-jc32.cap
 #               instead of the unchanged 1.8.5/jc305 applet.cap.
@@ -16,9 +17,9 @@
 #               loader and replays the BnShiftRight APDU (seconds).
 # run-all.ps1 sets PICO2_RUN_MODE; when it is unset, the line below decides.
 $mode = if ($env:PICO2_RUN_MODE) { $env:PICO2_RUN_MODE } else { 'all' }
-$reader = 'Pico2 JCVM CCID 0'
+$reader = if ($env:PICO2_RUN_READER) { $env:PICO2_RUN_READER } else { 'Pico2 JCVM CCID 0' }
 # -----------------------------------------------------------------------------
-if (@('all', 'symmetric', 'pqc', 'pqcperf', 'jcmathlib') -notcontains $mode) { throw "mode must be 'all', 'symmetric', 'pqc', 'pqcperf' or 'jcmathlib'" }
+if (@('all', 'symmetric', 'delete', 'pqc', 'pqcperf', 'jcmathlib') -notcontains $mode) { throw "mode must be 'all', 'symmetric', 'delete', 'pqc', 'pqcperf' or 'jcmathlib'" }
 $root = (Get-Location).Path
 $image = Join-Path $root 'firmware\@UF2_NAME@'
 $expected = '@UF2_SHA@'
@@ -35,8 +36,15 @@ function Save-Health([string]$Name) {
 foreach ($f in @($image, $gp, $client, $cap, $capture, $health)) { if (-not (Test-Path $f)) { throw "Missing $f; run this block in the extracted package directory" } }
 $run = Join-Path $root ('results\' + $mode + '_' + (Get-Date -Format 'yyyyMMdd_HHmmss'))
 New-Item -ItemType Directory -Force -Path $run | Out-Null
-function Invoke-Gp([string]$Name, [string]$Arguments) {
-  $p = Start-Process -FilePath 'java' -ArgumentList ("-jar `"$gp`" --reader `"$reader`" " + $Arguments) -NoNewWindow -Wait -PassThru -RedirectStandardOutput (Join-Path $run "$Name.txt") -RedirectStandardError (Join-Path $run "$Name.err.txt")
+function Invoke-Gp([string]$Name, [string]$Arguments, [int]$TimeoutSeconds = 120) {
+  $p = Start-Process -FilePath 'java' -ArgumentList ("-jar `"$gp`" --reader `"$reader`" " + $Arguments) -NoNewWindow -PassThru -RedirectStandardOutput (Join-Path $run "$Name.txt") -RedirectStandardError (Join-Path $run "$Name.err.txt")
+  $null = $p.Handle
+  if (-not $p.WaitForExit($TimeoutSeconds * 1000)) {
+    Stop-Process -Id $p.Id -ErrorAction SilentlyContinue
+    $null = $p.WaitForExit(2000)
+    "GPPro timed out after $TimeoutSeconds seconds" | Add-Content (Join-Path $run "$Name.err.txt")
+    return 124
+  }
   return $p.ExitCode
 }
 
@@ -75,7 +83,7 @@ Write-Host "BOARD chip_id=$chip serial_port=$port reader=$reader"
 
 # 3. Start the serial capture (it stops when the client finishes).
 $stop = Join-Path $run 'serial.stop'
-$cap_proc = Start-Process -FilePath 'powershell' -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$capture`" -Port $port -Seconds 36000 -OutFile `"$run\serial.log`" -StopFile `"$stop`"" -NoNewWindow -PassThru -RedirectStandardOutput (Join-Path $run 'serial-capture-console.txt') -RedirectStandardError (Join-Path $run 'serial-capture-errors.txt')
+$cap_proc = Start-Process -FilePath 'powershell' -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$capture`" -Port $port -Seconds 36000 -OutFile `"$run\serial.log`" -StopFile `"$stop`" -SerialOnly" -NoNewWindow -PassThru -RedirectStandardOutput (Join-Path $run 'serial-capture-console.txt') -RedirectStandardError (Join-Path $run 'serial-capture-errors.txt')
 $null = $cap_proc.Handle
 Start-Sleep -Seconds 3
 
@@ -156,11 +164,18 @@ $finished = Get-Date
 Save-Health 'health-after'
 Get-Content (Join-Path $run 'health-after.txt')
 $uninstall_seconds = ''
-if ($mode -eq 'all') {
-  # GP-01: timed DELETE right after the long run, then the registry.
-  $uninstall_seconds = (Measure-Command { Invoke-Gp 'uninstall' "-d --uninstall `"$cap`"" | Out-Null }).TotalSeconds
-  Invoke-Gp 'gp-list-after-uninstall' '--list' | Out-Null
-  Write-Host "UNINSTALL seconds=$uninstall_seconds"
+$delete_rc = 0
+if (@('all', 'delete') -contains $mode -and $client_rc -eq 0) {
+  $clock = [Diagnostics.Stopwatch]::StartNew()
+  $delete_rc = Invoke-Gp 'uninstall' "-d --uninstall `"$cap`"" 20
+  $clock.Stop()
+  $uninstall_seconds = $clock.Elapsed.TotalSeconds.ToString('F3', [Globalization.CultureInfo]::InvariantCulture)
+  $list_rc = Invoke-Gp 'gp-list-after-uninstall' '--list' 20
+  $registry = @(Get-Content (Join-Path $run 'gp-list-after-uninstall.txt'))
+  if ($list_rc -ne 0 -or -not ($registry -match '^ISD:') -or $registry -match '^(APP|PKG):' -or $clock.Elapsed.TotalSeconds -ge 10) {
+    if ($delete_rc -eq 0) { $delete_rc = 1 }
+  }
+  Write-Host "UNINSTALL seconds=$uninstall_seconds exit_code=$delete_rc"
   Save-Health 'health-after-uninstall'
 }
 
@@ -183,10 +198,12 @@ Get-Content (Join-Path $run 'serial-capture-console.txt') -Tail 3
   "client_jar_sha256=$((Get-FileHash $client -Algorithm SHA256).Hash.ToLowerInvariant())",
   "gppro_jar_sha256=$((Get-FileHash $gp -Algorithm SHA256).Hash.ToLowerInvariant())",
   "capture_exit_code=$($cap_proc.ExitCode)",
-  "uninstall_seconds=$uninstall_seconds"
+  "uninstall_seconds=$uninstall_seconds",
+  "uninstall_exit_code=$delete_rc"
 ) | Set-Content (Join-Path $run 'run-identity.txt')
 $javaVersion.TrimEnd() | Add-Content (Join-Path $run 'run-identity.txt')
 Compress-Archive -Path $run -DestinationPath ($run + '.zip') -Force
 Write-Host "DONE mode=$mode client_exit_code=$client_rc results=$run.zip"
-exit $client_rc
+if ($client_rc -ne 0) { exit $client_rc }
+exit $delete_rc
 }

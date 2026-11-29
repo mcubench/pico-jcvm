@@ -3,7 +3,8 @@ param(
   [int] $Seconds = 3600,
   [string] $OutFile = ".\object-deletion-serial.log",
   # Optional: stop early (and still summarize) once this file exists.
-  [string] $StopFile = ""
+  [string] $StopFile = "",
+  [switch] $SerialOnly
 )
 
 $ErrorActionPreference = "Stop"
@@ -16,6 +17,7 @@ if ($parent) { New-Item -ItemType Directory -Force -Path $parent | Out-Null }
 $serial = [System.IO.Ports.SerialPort]::new(
   $Port, 115200, [System.IO.Ports.Parity]::None, 8,
   [System.IO.Ports.StopBits]::One)
+$serial.DtrEnable = $true
 $serial.ReadTimeout = 250
 $serial.NewLine = "`n"
 $stream = $null
@@ -45,6 +47,8 @@ try {
   if ($writer) { $writer.Dispose() }
   elseif ($stream) { $stream.Dispose() }
 }
+
+if ($SerialOnly) { return }
 
 $lines = @(Select-String -Path $OutFile -Pattern '^OBJECT_DELETION:' -ErrorAction SilentlyContinue)
 $positive = @($lines | Where-Object { $_.Line -match 'result=0' -and $_.Line -match 'erased_(applet|package)=[1-9][0-9]*' })

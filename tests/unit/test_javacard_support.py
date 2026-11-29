@@ -270,13 +270,13 @@ class JavaCardSupportTests(unittest.TestCase):
                 "CIPHER_AES_CTR PAD_NOPAD",
             ), rows)
 
-    def test_max_crypto_profile_is_union_of_supported_crypto_profiles(self):
+    def test_max_crypto_profile_capabilities(self):
         with tempfile.TemporaryDirectory() as temporary:
             out = Path(temporary) / "generated"
             result = self.run_named_profile("max_crypto", out)
             self.assertEqual(result.returncode, 0, result.stderr)
             profile = json.loads((out / "javacard-support.json").read_text())
-            self.assertEqual(sum(profile.values()), 183)
+            self.assertEqual(sum(profile.values()), 178)
             for key in ("mlkem_512", "mlkem_768", "mlkem_1024",
                         "mldsa_44", "mldsa_65", "mldsa_87"):
                 self.assertTrue(profile[key], key)
@@ -302,10 +302,11 @@ class JavaCardSupportTests(unittest.TestCase):
             self.assertTrue(profile["cipher_aes_ctr"])
             self.assertTrue(profile["cipher_getinstance_aes_ctr"])
             self.assertTrue(profile["signature_ecdsa_sha_512"])
-            self.assertTrue(profile["key_rsa_public_4096"])
             self.assertTrue(profile["key_ec_fp_private_112"])
-            self.assertTrue(profile["keypair_rsa_4096"])
-            self.assertTrue(profile["keypair_rsa_crt_4096"])
+            for key in ("key_rsa_public", "key_rsa_private", "key_rsa_crt_private",
+                        "keypair_rsa", "keypair_rsa_crt"):
+                self.assertTrue(profile[f"{key}_3072"], key)
+                self.assertFalse(profile[f"{key}_4096"], key)
 
     def test_ctr_pair_factory_can_be_selected_without_single_factory(self):
         pair_only = {key: False for key in CONFIG}

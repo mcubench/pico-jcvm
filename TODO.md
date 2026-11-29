@@ -56,7 +56,8 @@ several items. (4) Performance work waits for measurements.
    against [the active request](.agent/EXT_REQUESTS.md#win-campaign-91af9a85-20261128--test-the-diagnostics-fixed-windows-bundle).
    Intermediate `01a151df` evidence on 4CDA passed 19/19 PQC support rows
    and 33/33 timings with no reset or new internal-error SW. The absolute
-   health gate still fails on 14 errors present before the client. The
+   health gate now allows the observed 14 discovery responses as its
+   pre-client baseline and requires no increase. The
    completed symmetric run paired the jc305 applet with the supplied 1.8.6
    client as an intentional substitution. It finished 337 cases with no
    reset or additional internal-error SW. Keep it as comparison evidence.
@@ -143,7 +144,7 @@ several items. (4) Performance work waits for measurements.
   run on 07E7/F42D happens only when one of those tokens is free.
 - GP-01 Windows DELETE watchdog confirmation, LONGOP-01 and JC-RESET-01 are
   tracked under HOST-01. HMAC-01 reopens only if a new failure appears.
-- RSA/RSA-CRT 4096 physical runs are deferred at the user's request.
+- RSA/RSA-CRT 4096-bit validation is outside the ARM max_crypto release scope.
 
 ## CAP and interpreter safety
 
@@ -243,7 +244,7 @@ several items. (4) Performance work waits for measurements.
 
 - [ ] Remove the remaining built-in Java method bodies under INV-03 while preserving CAP linkage and installed object layouts. The ARM max_crypto ROM inventory after the native JCSystem transaction step has 449 concrete Java method bodies. Convert API behavior to C++ and verify the linked firmware ROM has no executable Java API bodies.
 
-- [ ] Audit advertised API capabilities against actual behavior and tests. Finish physical KATs for newly enabled crypto and deferred RSA/RSA-CRT 4096 validation. See progress for committed implementations and [external requests](.agent/EXT_REQUESTS.md) for XDH ABI inputs.
+- [ ] Audit advertised API capabilities against actual behavior and tests. Finish physical KATs for newly enabled crypto. See progress for committed implementations and [external requests](.agent/EXT_REQUESTS.md) for XDH ABI inputs.
 - [x] Windows ECTester comparison closed on Linux evidence (user decision
   2026-11-27: EC results are card-side; transport is covered by the `all`
   campaign). ExtendedLength landed in `aa65ea94` and `39fd4199`. INV-09 retains
@@ -294,8 +295,8 @@ several items. (4) Performance work waits for measurements.
   `3be60283` reported on-card RSA and RSA-CRT key generation through 3072 bits,
   including RSA-CRT-2048, and both 4096-bit rows reported `no`. The older
   `b4adbe13` starting state is still outstanding. Fuller-store resource
-  exhaustion remains a hypothesis. Keep Windows RSA-CRT-4096 confirmation for
-  `d65eb278` and the unsupported RSA-4096 KeyPair rows open.
+  exhaustion remains a hypothesis. The 4096-bit support question is closed.
+  ARM `max_crypto` now caps RSA and RSA-CRT at 3072 bits.
 - [ ] Diagnose the intermittent `6999` on package `15fdcc5d` (07E7, jc32
   `ALG_SUPPORT_BASIC`). The first `ALG_RSA_CRT` KeyPair `B0E2` took 1,306 ms
   and returned `6999`, every later APDU also returned `6999`, and there was no

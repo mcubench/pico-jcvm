@@ -131,7 +131,6 @@ worktree_files="$(git -C "${repo_root}" status --porcelain --ignore-submodules=a
   printf 'empty_card_storage_range=0x10100000-0x101FFFFF\n'
   printf 'empty_card_uf2_sha256=%s\n' "${uf2_sha}"
   printf 'compiler=%s\n' "${compiler}"
-  printf 'telemetry=OBJECT_DELETION:PRE_CLEANUP (serial), 90%% arena gate checked by tools/check-object-deletion-headroom.py\n'
   printf 'jcalgtest_cap=1.8.5_jc305_unchanged\n'
   printf 'jcalgtest_cap_sha256=%s\n' "${cap_sha}"
   printf 'jcalgtest_client=1.8.5-20261121\n'
@@ -168,6 +167,26 @@ This package is prepared for external Windows testing. Validation of this exact 
 - PQC CAP (modes \`pqc\` and \`pqcperf\`): JCAlgTest 1.8.6 / jc32 (\`applet-jc32.cap\`, CAP 2.3, built from the user's AlgTest sources with Java Card 3.2 ML-KEM/ML-DSA support and performance tests), SHA-256 \`${cap_jc32_sha}\`
 - PQC client (modes \`pqc\` and \`pqcperf\`): \`tools/AlgTestJClient_v1.8.6_jc32.jar\`, SHA-256 \`${client_jc32_sha}\`
 - GPPro: \`tools/gp.jar\`
+
+## Focused Windows DELETE and reconnect
+
+This max_crypto image supports RSA and RSA-CRT through 3072 bits.
+Connect only the Pico 2 under test and use Java 8 or newer. From the
+extracted folder run:
+
+\`\`\`powershell
+Set-ExecutionPolicy -Scope Process Bypass -Force
+.\run-all.ps1 -Modes delete,reconnect
+\`\`\`
+
+The DELETE mode flashes the normal empty-card image, installs the pinned
+jc305 CAP, completes the symmetric workload, and times GPPro uninstall.
+This tests DELETE after symmetric use. The existing \`all\` mode covers
+the longer mixed workload and its separate post-campaign DELETE gate.
+DELETE must take less than 10 seconds and leave only the ISD. The client
+and DELETE must leave the pre-client DF7E counter unchanged. Next, follow
+the on-screen prompts for three cold unplug/replug timings without BOOTSEL.
+Return the campaign ZIP, including any failure logs and reconnect transcript.
 
 ## Recommended: one campaign script (closes all open Windows checks)
 

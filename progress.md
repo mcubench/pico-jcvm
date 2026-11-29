@@ -35250,3 +35250,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 | `A0000003974349445F0100` | Smart Card Plug and Play, Microsoft | `A000000397` / `4349445F0100` (`CID_` followed by hex `0100`) | Smart-card identification and minidriver discovery |
 | `A00000030800001000` | Personal Identity Verification (PIV), US Government / NIST SP 800-73 and FIPS 201 | `A000000308` / `00001000` | Standardized authentication, digital signatures and PKI. The AID is shared across manufacturers, including implementations from Yubico, HID Global, IDEMIA, Thales and Aventra. |
 | `A00000039742544659` | Microsoft Generic Identity Device Specification (MS GIDS / IDMP), Microsoft | `A000000397` / `42544659` (`BTFY`) | Windows-compatible PKI smart-card functionality. MySmartLogon is an example Java Card implementation that uses this AID. |
+
+## 2026-11-29 Cap max_crypto RSA and prepare Windows DELETE/reconnect 5
+
+- Step-Id: `20261129-0913-rsa3072-windows-delete-reconnect`
+- Task: WIN-DELETE-RECONNECT-ARM-20261129
+- When: '2026-11-29 09:13 CET' - '2026-11-29 09:18 CET'
+- Model: GPT-6
+- Change: Disabled all five 4096-bit RSA key and key-pair capabilities in max_crypto, kept all five 3072-bit capabilities, and closed the 4096-bit support question. Added a Windows mode for timed DELETE after symmetric use, with final registry and health checks, and retained the reconnect transcript. The checker accepts the observed discovery baseline and requires no additional errors or reset.
+- Validation: Profile tests 15/15, fixture verification 89 files, incremental ARM max_crypto build and release trace checks passed. Full normal JCVM cycle passed on EE11. The unchanged pinned jc32 CAP accepted building public, private and CRT keys at 3072 bits and rejected all three at 4096. Explicit 4096-bit RSA and RSA-CRT key-pair requests returned unsupported in 66 ms each. Temporary test CAP was uninstalled. PowerShell syntax checks and synthetic checker tests passed, covering a healthy run, counter increase, unexpected baseline, absent reconnect CSV and residual package.
+- Result: ARM max_crypto advertises 178 capabilities. No maintainer fixture changes. The focused Windows run uses the pinned 1.8.5/jc305 symmetric workload, requires DELETE under 10 seconds and ISD-only cleanup, and then measures three cold reconnects. Windows execution is pending. The full mixed-workload DELETE criterion remains a separate campaign check.
+- Decision: Use the normal ARM package in build/external-test for targeted Windows evidence. The asymm_crypto profile retains its previous 4096-bit settings. The historic RSA-CRT-2048 incident remains tracked separately.
+- Artifacts/logs: `build/arm-rsa3072-cycle.log`, `build/rsa3072-probe/`, `build/external-test/`.
