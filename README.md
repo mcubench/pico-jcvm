@@ -1,5 +1,7 @@
 # Pico 2 Java Card VM
 
+<img src="docs/pico-jcvm_logo.png" alt="Pico 2 Java Card VM logo" width="200">
+
 ## 1. Educational project — read first
 
 > [!WARNING]
@@ -20,6 +22,8 @@ The firmware implements a functional **Java Card virtual machine** and **GlobalP
 
 The implementation is based on [CHOUPI, an open-source Java Card Virtual Machine](https://github.com/gavz/choupi), extended with Pico 2 hardware support, USB CCID transport, applet management, persistence, and native cryptography.
 
+**v0.3** adds a Java Card 3.2 preview for ML-KEM and ML-DSA, extended APDUs, and expanded SCP03 support. Java Card Classic 3.0.5 remains the compatibility baseline. See the [v0.3 release notes](RELEASE_NOTES_v0.3.md).
+
 ![Pico 2 Java Card VM firmware architecture](docs/pico2_jcvm_firmware_architecture_flat.png)
 
 ## 3. Try it
@@ -28,7 +32,7 @@ You need a Raspberry Pi Pico 2, a USB data cable, Java, and PC/SC support.
 
 1. Download the following files.
 
-   - The ARM firmware `pico2-jcvm-max_crypto-arm__latest.uf2` from the [latest Pico 2 JCVM release](https://github.com/mcubench/pico2-jcvm/releases/latest).
+   - The normal ARM empty-card firmware from the [Pico 2 JCVM v0.3 release](https://github.com/mcubench/pico2-jcvm/releases/tag/v0.3).
    - `gp.jar` from the [latest GlobalPlatformPro release](https://github.com/martinpaljak/GlobalPlatformPro/releases/latest).
    - The Java Card 3.0.5 applet CAP and `AlgTestJClient.jar` from the [latest JCAlgTest release](https://github.com/crocs-muni/JCAlgTest/releases/latest). Save the CAP as `jcalgtest.cap` beside `gp.jar`.
 
@@ -108,7 +112,7 @@ The compatibility baseline is **Java Card Classic 3.0.5**, with a **Java Card 3.
 | Post-quantum cryptography | ML-KEM-512/768/1024 encapsulation and decapsulation, and ML-DSA-44/65/87 signing and verification, including pure ML-DSA with streaming messages and the external-μ variants. Hardware vector tests passed on Pico 2. |
 | Random data | Pseudo-random, secure random and preseeded DRBG, plus hardware TRNG on the Pico 2. |
 
-The [build profile configuration](config/javacard-support.json) lists the exact capability selections and key sizes for each image. Key allocation and supported curve operations have distinct limits.
+The [build profile configuration](config/javacard-support.json) lists the exact capability selections and key sizes for each image. In v0.3, `max_crypto` supports RSA and RSA-CRT through 3072 bits. Key allocation and supported curve operations have distinct limits.
 
 `ALG_XDH` remains unavailable because the ROM lacks its named-parameter key types. The legacy RSA ISO14888/ISO9796 **Cipher** IDs and the 192-/256-bit-block AES CBC/ECB and MAC NOPAD IDs are excluded. Standard 128-bit-block AES CBC/ECB and MAC support 192- and 256-bit keys.
 

@@ -36316,3 +36316,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Both review-F2/F3 exceptions are confirmed as uncharged attempts.
 - Decision: Fix by charging every attempt that proceeds (saturating at 0xFFFF) and refusing any attempt whose charge cannot be written. Blocked attempts still write nothing, so writes stay bounded to one per card reset.
 - Artifacts/logs: none.
+
+## 2026-11-29 Refresh README for v0.3 2 min
+
+- Step-Id: `20261129-2210-readme-v03-logo`
+- When: '2026-11-29 22:09 CET' - '2026-11-29 22:10 CET'
+- Model: `GPT-6`
+- Change: Add the supplied logo and summarize v0.3 in the README. Point the quick start to the tagged release and update RSA and ArrayLogic coverage.
+- Validation: Checked the README diff for whitespace, compared the logo bytes with the inbox PNG, and verified the local release notes and v0.3 tag. The public release page could not be fetched from this environment.
+- Result: Documentation and image only. Firmware build and hardware validation were skipped.
+- Artifacts/logs: `docs/pico-jcvm_logo.png`, `README.md`.
