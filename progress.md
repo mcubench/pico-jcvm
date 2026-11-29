@@ -35220,3 +35220,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Explicit ISD AID `A000000151000000` logged `9000` at transfer 1. All 16 bytes of unknown AID `F00102030405060708090A0B0C0D0E0F` logged with `6A82` at transfer 2. The diagnostic Windows bundle uses the empty-card UF2 and pinned jc32 CAP. Its provenance records the pre-existing local source modifications in the package build worktree. No Windows capture has been returned yet.
 - Decision: Run the diagnostic capture on Windows 4CDA and match SELECT records to the DF7E error count. Retain the normal-image USB capture as a comparison if CDC changes the outcome.
 - Artifacts/logs: `build/external-test/pico2-jcvm-arm-select-trace_20261129.zip`, `build/select-trace-serial.log`, `artifacts/logs/cycle-choupi-20261129T075412Z.log`
+
+## 2026-11-29 Identify Windows SELECT MF setup errors 2
+
+- Step-Id: `20261129-0903-windows-select-trace-return`
+- Task: WIN-SETUP-6999-20261129
+- When: '2026-11-29 09:03 CET' - '2026-11-29 09:05 CET'
+- Model: GPT-6
+- Change: Correlated the returned SELECT trace with GPPro, DF7E and the build identity. Updated the outstanding request for the seven remaining command bytes.
+- Validation: Return ZIP integrity passed. Run identity matches empty-card UF2 SHA-256 `6a27d765addff4806959f611d02e042d831d92a0f8115c678e6c332acbddbbc3`; CPLC encodes `5383BE78B131E8B5`. No source or hardware changes.
+- Result: On 4CDA, before the first logged GPPro command at APDU 36, the trace shows seven repetitions each of three AID probes returning `6A82` and SELECT MF `00A40000023F00` returning `6999`. DF7E at transfer 181 records boot 1, 180 prior transfers, 14 errors and last error at transfer 33 (`00A4 6999`). Seven unlogged transfers (2, 7, 12, 17, 22, 27, 32) exactly account for the numerical gap through transfer 33. All 147 visible GPPro replies were `9000` and the jc32 instance was selectable. No dropped SELECTs or runtime failures appeared.
+- Decision: Capture the seven commands and statuses with a normal-image CCID trace before selecting the complete routing fix. The SELECT MF probe falls through to NoApplet; valid unknown AID probes already return `6A82`.
+- Artifacts/logs: `build/external-test/pico2-jcvm-arm-select-trace_20261129/results/select-trace_4CDA5BC1B136E46A_20261129_090253`
