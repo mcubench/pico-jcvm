@@ -35732,3 +35732,20 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Uploaded `jsr`/`ret` code is accepted today.
 - Decision: Reject opcodes 0x71 and 0x72 at instruction starts of uploaded method bodies in `validate_cap_control_flow`.
 - Artifacts/logs: `artifacts/logs/jsr-reject-vpcd-*.log` (ignored by git).
+
+## 2026-11-29 Reject jsr/ret in uploaded CAPs at LOAD 30 min
+
+- Step-Id: `20261129-2240-jsr-reject`
+- Task: `SEC-VAL` gaps G14/G15 (user decision 2026-11-29).
+- When: '2026-11-29 22:05 CET' - '2026-11-29 22:40 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change: `validate_cap_control_flow` (`choupi/src/jc_handlers/jc_method.cpp`) rejects any method body of an uploaded CAP with `jsr` (0x71) or `ret` (0x72) at an instruction start. It runs at LOAD and INSTALL. `ret-non-return-address-aligned` moves to the LOAD-rejection group.
+- Validation:
+  - `tools/test-jsr-reject-vpcd` 2/2 (it failed before the fix, `20261129-2200-jsr-reject-test`).
+  - Compatibility: the 52 real CAP fixtures still LOAD with and without Descriptor, 104/104, so none of them use `jsr`/`ret`.
+  - All 38 malformed mutations, `tools/test-dead-branch-vpcd` 4/4, and the asymmetric, `dup_x`, key-confusion and transaction suites pass.
+  - `./tools/build arm --profile max_crypto` passed with no C/C++ warnings. UF2 SHA-256 `4cf0214703b9b6db1ff0fcd9320a3affe9c0c457aafac9d7079133255e532dc9`. No live campaigns.
+  - On F42DD9D07D6D2B07: CYCLE:PASS. GPPro `--load` of the `jsr`/`ret` CAP fails with `0x6A80`, leaving no package on the card. `tools/test-dead-branch-physical` and `tools/test-key-confusion-physical` PASS.
+- Result: G14/G15 are closed by policy. The runtime `jsr`/`ret` checks remain as defence in depth, though malformed uploaded CAPs no longer reach them.
+- Decision: Next, the GP-03 persistent SCP03 failure counter with lock-out.
+- Artifacts/logs: `artifacts/logs/jsr-*.log` (ignored by git).

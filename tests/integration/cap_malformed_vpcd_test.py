@@ -191,6 +191,8 @@ G4_LOAD_REJECTIONS = (
     "exception-handler-target-into-operand",
     "exception-handler-range-out-of-bounds",
     "exception-handler-range-start-out-of-bounds",
+    # jsr/ret are refused in uploaded CAPs (user decision 2026-11-29).
+    "ret-non-return-address-aligned",
 )
 
 def build_malformed_load_code(mutation: str) -> Path:

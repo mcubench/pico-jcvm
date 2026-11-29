@@ -262,6 +262,15 @@ bool validate_cap_control_flow(const JC_Cap &cap) noexcept {
               &instruction_starts)) {
         return false;
       }
+      // Policy (user decision 2026-11-29, gaps G14/G15): uploaded code may not
+      // use the legacy jsr/ret subroutine instructions.
+      for (std::size_t offset = 0; offset < body.end - body.begin; ++offset) {
+        const bool starts_instruction =
+            ((instruction_starts[offset / 8] >> (offset % 8)) & 1u) != 0;
+        const uint8_t opcode = methods.data()[body.begin + offset];
+        if (starts_instruction && (opcode == 0x71 || opcode == 0x72))
+          return false;
+      }
       bodies.push_back({body.begin, body.end, std::move(instruction_starts)});
     }
     // Exception handlers. The runtime dispatches a handler only when its range

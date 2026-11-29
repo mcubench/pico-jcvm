@@ -211,8 +211,8 @@ in source.
 | G11 | Instance field token not bounded by the declaring class's `declared_instance_size` **Assessed:** only slots of the same object are reachable, and field resolution checks the receiver's class chain and slot types; low. | MEM-*, FW-* | Low |
 | G12 | No per-owner allocation quota | RES-*, SEC_INV_017 | Med (availability) |
 | G13 | `aastore` and reference-array `checkcast` resolve the component type through the current package's CP, not the creating package's **Assessed:** arrays never cross contexts (SIO wrapping rejects them), so the component lookup stays within the package; low. | SEC_INV_004 | Low |
-| G14 | A duplicated return address stays valid after `ret` frees its slot; the next `jsr` reuses the index, so the stale copy jumps to that jsr's return site (same method) ✔ **Assessed:** the stale address can only reach another jsr return site in the same method. Removing it would mean rejecting `jsr`/`ret` at LOAD (javac ≥ 6 does not emit them), a compatibility decision under SPEC INV-07; low. | RT-*, §7.1 jsr/ret | Low |
-| G15 | ReturnAddress-tagged argument words pass into a callee's locals (not fully verified) **Assessed:** the index resolves against the callee's own saved-PC list, so it stays in the callee; low (same option as G14). | RT-* | Low |
+| G14 | A duplicated return address stays valid after `ret` frees its slot; the next `jsr` reuses the index, so the stale copy jumps to that jsr's return site (same method) ✔ **Assessed:** the stale address can only reach another jsr return site in the same method. Removing it would mean rejecting `jsr`/`ret` at LOAD (javac ≥ 6 does not emit them), a compatibility decision under SPEC INV-07; low. **Fixed (user decision 2026-11-29):** uploaded CAPs that contain `jsr`/`ret` are rejected at LOAD (`tools/test-jsr-reject-vpcd`). | RT-*, §7.1 jsr/ret | Fixed |
+| G15 | ReturnAddress-tagged argument words pass into a callee's locals (not fully verified) **Assessed:** the index resolves against the callee's own saved-PC list, so it stays in the callee; low (same option as G14). **Fixed (user decision 2026-11-29):** uploaded CAPs that contain `jsr`/`ret` are rejected at LOAD (`tools/test-jsr-reject-vpcd`). | RT-* | Fixed |
 | G16 | Return opcode not checked against the declared return type (typed pops catch it later) **Assessed:** typed pops on the caller side reject a kind mismatch; low. | §7.1 return | Low |
 | G17 | `checkcast` re-tags a global (`0xFE`) reference as current (`0xFF`) **Assessed:** the `jref` global bits are kept, so global-array store bans still apply; low. | FW-* | Low |
 | G18 | Security checks depend on compile-time macros with no assertion that they are on. **Fixed:** `choupi/src/interpretor.cpp` fails the build with `#error` if any security switch from `jc_config.h` is undefined | RT-16, DEV-* | Fixed |
@@ -243,9 +243,9 @@ and whether the built ROM applied every native override.
 | Residual risk (flash dump out of scope) | Superseded key records in the flash journal and the old COW slot |
 | Mitigated by consumer-side checks (analysis) | G6, G7, G20 |
 | Residual risk under the platform-scope decision | C6, C7 (`docs/security/architecture-security.md`) |
-| Low, assessed (no change) | G11, G13–G17, G19 |
+| Low, assessed (no change) | G11, G13, G16, G17, G19 |
 | Low, deferred (pinned submodules) | G21, G22; G23 is PROFILE-01 |
-| Possible policy options for the user | Reject `jsr`/`ret` in uploaded CAPs at LOAD (would close G14/G15; INV-07 compatibility); erase superseded key records on replacement (flash wear, INV-14) |
+| Possible policy options for the user | erase superseded key records on replacement (flash wear, INV-14) |
 
 Each fix follows the AGENTS.md security rules: a reproducing test is committed
 before the fix, a separate reviewer judges it, and it is validated in VPCD and on
