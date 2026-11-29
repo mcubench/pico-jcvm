@@ -9,11 +9,11 @@ Updated 2026-11-29 23:00 CET. See [TODO.md](../TODO.md) for active work and
   and independently reviewed: GP-03 pass, SEC_INV_022 partial (OwnerPIN not
   re-assessed). Open user decision: GP03-LIMIT-WEAR-20261129. The SDK/Maven
   converter notices do not block flashing (precedent in progress.md).
-- Security work continues from `docs/security/check-inventory.md`. Done this
-  session: FLT-02 test (`880d9ef4`); "Not inspected" list audited, adding
-  G25–G29 (`0429aef4`); G28 transient part fixed and reviewed (`50edff99`).
-  Next: G25 RMI fixture test, cross-context G28, G29.
-  `tools/test-persistent-transaction` does not link (pre-existing).
+- `docs/security/check-inventory.md`: every gap now has a status (§6).
+  Fixed 2026-11-30 with test-first and independent review: GP-03 charging,
+  G25 follow-up (inherited remote methods at LOAD), G28 (abort nulling).
+  Open: GP03-LIMIT-WEAR-20261129 (user), RMI-PHYSICAL-6A88 and
+  ASYMM-PCSC-RSA4096 (TODO), G8, G21/G22 (submodules).
 - EE11 last ran ARM `c6445d7d` diagnostic max_crypto with storage preserved.
   Both release variants passed self-tests and diagnostic SELECT AID was verified.
 - Diagnostic isolation fixes passed offline. Physical validation remains
@@ -38,8 +38,8 @@ Updated 2026-11-29 23:00 CET. See [TODO.md](../TODO.md) for active work and
   (`artifacts/results/ectester-full-05fb3d0b-9795/`). Open: compressed P-224.
   Check live processes and USB identities before hardware or PC/SC work.
 - F42D `F42DD9D07D6D2B07` (reader suffix `02 00`) runs **normal** max_crypto
-  from `56588050` + the G28 fix (UF2 `ba3654e8…0ff3`), storage preserved,
-  default SCP03 key.
+  from `44d4dfc1` + the G28 factory fix (UF2 `9c3f2666…90e8`), storage
+  preserved, default SCP03 key.
 - 07E7 `07E74C5D7A038DEC` runs the ARM LOAD progress development image
   (`afb6e014…9a19`) and holds JCMathLib. Wipe it before acceptance use.
 - EE11 is the working token for the P0 physical checks. 07E7 previously
