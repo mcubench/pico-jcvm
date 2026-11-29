@@ -10,6 +10,12 @@ import javacard.framework.SystemException;
 import javacard.security.CryptoException;
 import javacard.security.Key;
 import javacard.security.KeyBuilder;
+import javacard.security.MessageDigest;
+import javacard.security.RandomData;
+import javacard.security.Signature;
+import javacard.security.Checksum;
+import javacard.security.KeyAgreement;
+import javacardx.crypto.Cipher;
 import javacardx.security.SensitiveResult;
 import sio.contract.Probe;
 import sio.contract.Registry;
@@ -387,6 +393,50 @@ public final class ClientApplet extends Applet {
       short result = checkSensitiveJCSystemResults();
       buffer[0] = (byte) (result >> 8);
       buffer[1] = (byte) result;
+      apdu.setOutgoingAndSend((short) 0, (short) 2);
+      return;
+    }
+    if (buffer[1] == 0x51) {
+      // G28 / JCRE 7.6.3: crypto objects from getInstance inside an aborted
+      // transaction must become null. Reports the created mask, then the
+      // survivor mask.
+      JCSystem.beginTransaction();
+      MessageDigest digest = null;
+      Signature signature = null;
+      Cipher cipher = null;
+      RandomData random = null;
+      Checksum checksum = null;
+      KeyAgreement agreement = null;
+      // Unsupported algorithms leave the local null; every call is tried.
+      try { digest = MessageDigest.getInstance(MessageDigest.ALG_SHA_256, false); }
+      catch (CryptoException unsupported) { }
+      try { signature = Signature.getInstance(Signature.ALG_AES_MAC_128_NOPAD, false); }
+      catch (CryptoException unsupported) { }
+      try { cipher = Cipher.getInstance(Cipher.ALG_AES_BLOCK_128_CBC_NOPAD, false); }
+      catch (CryptoException unsupported) { }
+      try { random = RandomData.getInstance(RandomData.ALG_KEYGENERATION); }
+      catch (CryptoException unsupported) { }
+      try { checksum = Checksum.getInstance(Checksum.ALG_ISO3309_CRC16, false); }
+      catch (CryptoException unsupported) { }
+      try { agreement = KeyAgreement.getInstance(KeyAgreement.ALG_EC_SVDP_DH_PLAIN, false); }
+      catch (CryptoException unsupported) { }
+      short created = 0;
+      if (digest != null) created |= 1;
+      if (signature != null) created |= 2;
+      if (cipher != null) created |= 4;
+      if (random != null) created |= 8;
+      if (checksum != null) created |= 16;
+      if (agreement != null) created |= 32;
+      JCSystem.abortTransaction();
+      short survivors = 0;
+      if (digest != null) survivors |= 1;
+      if (signature != null) survivors |= 2;
+      if (cipher != null) survivors |= 4;
+      if (random != null) survivors |= 8;
+      if (checksum != null) survivors |= 16;
+      if (agreement != null) survivors |= 32;
+      buffer[0] = (byte) created;
+      buffer[1] = (byte) survivors;
       apdu.setOutgoingAndSend((short) 0, (short) 2);
       return;
     }

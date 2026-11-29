@@ -36558,3 +36558,18 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: G29 cannot occur, because aborted allocations are nulled per Context. No code change.
 - Decision: The G28 residual (other native factories) is low. Next: a decision on whether to track every native allocator.
 - Artifacts/logs: `artifacts/logs/g29-*.log` (ignored by git).
+
+## 2026-11-30 G28 regression test: crypto getInstance results survive abort (fails before fix) 20 min
+
+- Step-Id: `20261130-0345-g28-getinstance-test`
+- Task: `SEC-INV-G28` residual (JCRE 7.6.3).
+- When: '2026-11-30 03:25 CET' - '2026-11-30 03:45 CET' (approximate)
+- Model: `claude-opus-5-5`
+- Change: SIO fixture client INS `51`.
+  - Inside a transaction it calls `getInstance` for MessageDigest SHA-256, Signature AES-MAC-128, Cipher AES-CBC, RandomData KEYGENERATION, Checksum CRC16 and KeyAgreement ECDH-plain. Each call has its own catch, so an unsupported algorithm just leaves its local null.
+  - After the abort it returns a created mask and a survivor mask. The test requires digest, signature and cipher to exist, and no survivors.
+  - First attempts without per-call catches got `6F00`.
+- Validation: `tools/test-sio-cross-aid-vpcd` fails as intended with `37379000`. Five objects were created and all five survive the abort. RandomData `ALG_KEYGENERATION` is not supported.
+- Result: The native factories are confirmed untracked.
+- Decision: Note each factory's new instance with `noteTransactionAllocation`. Explicit sites are used rather than `Heap::addInstance`, which also creates SIO proxies, exception roots and objects restored from flash.
+- Artifacts/logs: `artifacts/logs/g28f-test-vpcd.log` (ignored by git).

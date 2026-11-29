@@ -1876,6 +1876,19 @@ def main() -> int:
                 raise RuntimeError("abort left a buildKey reference: "
                                    f"{response.hex().upper()}, expected 6AC09000")
             print("TEST:PASS abortTransaction nulls a KeyBuilder.buildKey reference")
+            # G28: crypto getInstance results created inside an aborted
+            # transaction (1 digest, 2 signature, 4 cipher, 8 random,
+            # 16 checksum, 32 agreement).
+            response = vpcd.exchange(connection, bytes.fromhex("8051000000"),
+                                     "abort nulls getInstance results")
+            # Byte 0: objects created (digest, signature, cipher must exist);
+            # byte 1: objects still referenced after the abort (must be 0).
+            if len(response) != 4 or response[2:] != b"\x90\x00" or \
+                    (response[0] & 0x07) != 0x07 or response[1] != 0:
+                raise RuntimeError("abort left getInstance references: "
+                                   f"{response.hex().upper()}, expected xx009000 "
+                                   "with bits 0-2 of xx set")
+            print("TEST:PASS abortTransaction nulls crypto getInstance references")
             # G29: the abort must not null the client's own references that
             # share a handle number with the server's aborted allocation.
             response = vpcd.exchange(connection, bytes.fromhex("8050000000"),
