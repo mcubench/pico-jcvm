@@ -36508,3 +36508,21 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: G25 follow-up closed. The 6A88 cause is narrowed to the card side.
 - Decision: The 6A88 diagnosis needs a telemetry ARM build or a wiped token; left in TODO.
 - Artifacts/logs: as above.
+
+## 2026-11-30 G28 cross-context and buildKey tests (buildKey fails before fix) 30 min
+
+- Step-Id: `20261130-0235-g28-crossctx-buildkey-test`
+- Task: `SEC-INV-G28` (JCRE 7.6.3).
+- When: '2026-11-30 02:00 CET' - '2026-11-30 02:35 CET' (approximate)
+- Model: `claude-opus-5-5`
+- Change: SIO cross-AID fixture.
+  - The Probe contract adds `storeCreatedObject()`/`createdObjectIsNull()` (appended, so existing tokens are unchanged). The service keeps the object it creates in its own CLEAR_ON_RESET `Object[]`.
+  - Client INS `4E`: begin a transaction, have the service store a new object, abort, then ask whether the entry is null (expect `6AB0`).
+  - Client INS `4F`: begin a transaction, `KeyBuilder.buildKey(AES-128)`, abort, then check the local (expect `6AC0`).
+- Validation: `tools/test-sio-cross-aid-vpcd`:
+  - INS `4E` passes; the server-side entry is nulled.
+  - INS `4F` fails as intended with `6AC19000`: the key reference survives the abort.
+  - A first variant, in which the service returned a plain new `Object` to the client, got `6AB4`: the firewall refuses to return a non-Shareable server object, so that channel cannot leak a reference.
+- Result: The cross-context part of G28 holds; the return channel is blocked and server-transient entries are nulled. Native `buildKey` is untracked, as the `shortcut:` comment says.
+- Decision: Note the `buildKey` allocation for the transaction in `native_key.cpp`.
+- Artifacts/logs: `artifacts/logs/g28x-test-vpcd.log`, `artifacts/logs/g28k-test-vpcd.log` (ignored by git).

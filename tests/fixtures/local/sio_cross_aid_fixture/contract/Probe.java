@@ -59,4 +59,8 @@ public interface Probe extends Shareable {
   short throwIso(short reason);
   short raiseVmArrayIndex();
   short raiseNativeCrypto();
+  // Inventory G28: the server keeps an object it creates inside the
+  // caller's transaction in its own CLEAR_ON_RESET Object[].
+  void storeCreatedObject();
+  boolean createdObjectIsNull();
 }

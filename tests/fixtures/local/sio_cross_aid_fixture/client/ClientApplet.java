@@ -8,6 +8,8 @@ import javacard.framework.JCSystem;
 import javacard.framework.Shareable;
 import javacard.framework.SystemException;
 import javacard.security.CryptoException;
+import javacard.security.Key;
+import javacard.security.KeyBuilder;
 import javacardx.security.SensitiveResult;
 import sio.contract.Probe;
 import sio.contract.Registry;
@@ -385,6 +387,37 @@ public final class ClientApplet extends Applet {
       short result = checkSensitiveJCSystemResults();
       buffer[0] = (byte) (result >> 8);
       buffer[1] = (byte) result;
+      apdu.setOutgoingAndSend((short) 0, (short) 2);
+      return;
+    }
+    if (buffer[1] == 0x4F) {
+      // G28 / JCRE 7.6.3: a key built inside an aborted transaction must
+      // become null. 6AC1: the reference survived the abort.
+      JCSystem.beginTransaction();
+      Key built = KeyBuilder.buildKey(KeyBuilder.TYPE_AES, KeyBuilder.LENGTH_AES_128,
+                                      false);
+      JCSystem.abortTransaction();
+      buffer[0] = (byte) 0x6A;
+      buffer[1] = (byte) (0xC0 | (built == null ? 0 : 1));
+      apdu.setOutgoingAndSend((short) 0, (short) 2);
+      return;
+    }
+    if (buffer[1] == 0x4E) {
+      // G28 / JCRE 7.6.3 across SIO: the server creates an object inside the
+      // client's transaction and keeps it in its own transient Object[];
+      // after the abort that entry must be null. 6AB2: the store did not
+      // happen; 6AB1: the reference survived the abort.
+      Probe probe = (Probe) JCSystem.getAppletShareableInterfaceObject(
+          JCSystem.lookupAID(SERVICE_AID, (short) 0, (byte) SERVICE_AID.length),
+          (byte) 0x5A);
+      JCSystem.beginTransaction();
+      probe.storeCreatedObject();
+      boolean stored = !probe.createdObjectIsNull();
+      JCSystem.abortTransaction();
+      short marker = (short) (0x6AB0 | (stored ? 0 : 2) |
+                              (probe.createdObjectIsNull() ? 0 : 1));
+      buffer[0] = (byte) (marker >> 8);
+      buffer[1] = (byte) marker;
       apdu.setOutgoingAndSend((short) 0, (short) 2);
       return;
     }

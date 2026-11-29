@@ -43,8 +43,11 @@ public final class ServiceApplet extends Applet implements Probe {
   private Object[] retainedForeignArray;
   private static boolean installDeselectTransientAllowed;
   private byte[] deselectTransient;
+  private Object[] createdObjectSlot;
 
   private ServiceApplet() {
+    createdObjectSlot = JCSystem.makeTransientObjectArray((short) 1,
+                                                          JCSystem.CLEAR_ON_RESET);
     try {
       byte[] transientBytes = JCSystem.makeTransientByteArray(
           (short) 1, JCSystem.CLEAR_ON_DESELECT);
@@ -648,6 +651,14 @@ public final class ServiceApplet extends Applet implements Probe {
   public short throwIso(short reason) {
     ISOException.throwIt(reason);
     return 0;
+  }
+
+  public void storeCreatedObject() {
+    createdObjectSlot[0] = new Object();
+  }
+
+  public boolean createdObjectIsNull() {
+    return createdObjectSlot[0] == null;
   }
 
   public short raiseVmArrayIndex() {
