@@ -35382,3 +35382,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The normal launcher exercises the pinned jc305 symmetric workload and timed DELETE. The diagnostic launcher captures SELECT traces around the pinned jc32 install. The full original campaign remains available as an option. Physical Windows execution with this package is pending.
 - Decision: Use the complete folder for external validation of the exact v0.3 release images.
 - Artifacts/logs: `build/external-test/pico2-jcvm-v0.3-arm-external-test/`, `build/external-test/pico2-jcvm-v0.3-arm-external-test.zip`.
+
+## 2026-11-29 Accept the v0.3 normal Windows return 2
+
+- Step-Id: `20261129-1923-v03-normal-windows-return`
+- Task: WIN-V03-ARM-RELEASE-IMAGES-20261129
+- When: '2026-11-29 19:23 CET' - '2026-11-29 19:25 CET'
+- Model: GPT-6
+- Change: Verified the focused Windows campaign from the exact normal ARM v0.3 release image and closed the normal part of the external request.
+- Validation: The returned campaign and mode ZIPs passed integrity checks and the Windows results checker reported zero failures. Checked CPLC, UF2 and fixture identity, registry before and after, raw DELETE APDU, client and serial logs.
+- Result: On 4CDA with Windows 11 and Java 8, UF2 SHA-256 `fb96fb56b70134b12929b9f9d8cc6a43303edfad56a9cb5d6fe16ebc7f234c71`, CPLC `C6445D7DBAE67B55`, the pinned jc305 run finished 337 cases in 866 s. It produced 273 timings, 45 NO_SUCH_ALGORITHM and 19 ILLEGAL_VALUE rows. All 6,142 client APDU replies returned 9000. Boot count stayed 1 and DF7E stayed at the expected baseline of 14. Serial had no fault, test failure, watchdog recovery or SELECT trace. DELETE was 3.984 s total (1.165 s for the DELETE APDU, SW 9000) and left only the ISD.
+- Decision: Keep the exact normal release-image result. The diagnostic Windows capture has no return in these artifacts.
+- Artifacts/logs: `build/external-test/pico2-jcvm-v0.3-arm-external-test/normal/results/campaign_20261129_182825.zip`.
