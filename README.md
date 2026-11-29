@@ -1,8 +1,8 @@
 # Pico 2 Java Card VM
 
-<img src="docs/pico-jcvm_logo.png" alt="Pico 2 Java Card VM logo" width="200">
-
 ## 1. Educational project — read first
+
+<img src="docs/pico-jcvm_logo.png" alt="Pico 2 Java Card VM logo" align="right" width="33%">
 
 > [!WARNING]
 > This project is **NOT production-ready. Do not use it for security-critical tasks.** It was almost completely coded by large language models, mostly GPT-6 Sol, GPT-6 Luna, and Claude Opus 5.5.
@@ -13,6 +13,8 @@
 > 3. Conduct effective functional, performance, and security reviews.
 > 4. Give humans insight into what agents implemented over a day, week, or month.
 > 5. Understand the architecture of the resulting system.
+
+<br clear="right">
 
 ## 2. What this project does
 

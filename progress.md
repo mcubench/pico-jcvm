@@ -36326,3 +36326,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: Checked the README diff for whitespace, compared the logo bytes with the inbox PNG, and verified the local release notes and v0.3 tag. The public release page could not be fetched from this environment.
 - Result: Documentation and image only. Firmware build and hardware validation were skipped.
 - Artifacts/logs: `docs/pico-jcvm_logo.png`, `README.md`.
+
+## 2026-11-29 Align the README logo beside the introduction 1 min
+
+- Step-Id: `20261129-2212-readme-logo-alignment`
+- When: '2026-11-29 22:12 CET' - '2026-11-29 22:12 CET'
+- Model: `GPT-6`
+- Change: Place the logo to the right of section 1 at 33% width and clear the float before section 2.
+- Validation: `git diff --check` passed. Verified the image path and that the warning and list markup stayed intact.
+- Result: README layout change only. Live GitHub rendering and firmware validation were skipped.
+- Artifacts/logs: `README.md`.
