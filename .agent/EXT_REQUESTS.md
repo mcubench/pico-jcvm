@@ -63,7 +63,14 @@ error count stayed at 14. The `all` snapshot is partial and reports client
   CPLC `91AF9A851D9674B9`. Normal ARM `max_crypto`. The exact packaged image
   passed the trace, ELF and empty-card checks. The ZIP hashes, pinned
   inputs and Java 8 loader class version were verified offline. Flashing
-  clears applet storage. Windows execution remains pending.
+  clears applet storage. The 2026-11-29 return covers both PQC modes,
+  the Java 8 JCMathLib shift and pinned jc305 symmetric. See
+  `20261129-0817-windows-91af9a85-results`. Reconnect exited 1 without a CSV.
+  The `all` snapshot ends at a pending RSA-4096 measurement. If those
+  runs continued, return the final artifacts. Otherwise, capture reconnect
+  stdout/stderr and all three timing rows, and return the completed `all`
+  run with post-run DF7E, timed DELETE and the ISD-only listing. The recurring
+  pre-client DF7E errors remain open.
 - The regular campaign uses the GPPro and JCAlgTest 1.8.6/jc32 JARs supplied
   in `inbox/gp`, from their byte-identical pinned fixtures. The 1.8.5/jc305
   baseline keeps its separately pinned 1.8.5-20261121 client. See the bundle's
