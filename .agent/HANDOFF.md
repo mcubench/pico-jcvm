@@ -33,7 +33,7 @@ Updated 2026-11-28. See [TODO.md](../TODO.md) for active work and
   (chunked via `ECTester033b`): 309/413, no FAULT, no ECDH/ECDSA UXSUCCESS
   (`artifacts/results/ectester-full-05fb3d0b-9795/`). Open: compressed P-224.
   Check live processes and USB identities before hardware or PC/SC work.
-- F42D `F42DD9D07D6D2B07` (reader suffix `02 00`) may be running a **diagnostic profiling**
+- F42D `F42DD9D07D6D2B07` (reader suffix `02 00`) runs a **diagnostic profiling**
   build of the `security-analysis` branch (a GP-03 flash measurement was in flight when the
   session ended). Reflash it (normal image, or from `main`) before any evidence or other use.
   Storage preserved; JCAlgTest installed; keys are the default test key.

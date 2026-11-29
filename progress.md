@@ -35813,3 +35813,19 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Implemented and VPCD/unit-tested; acceptance evidence missing.
 - Decision: The next session must: build ARM (`baseline` and `max_crypto`); flash a normal image to F42D; run `tools/test-scp03-rate-limit-physical`, `tools/test-scp03-failure-physical`, and a GPPro `--lock`/`--unlock` round trip (end on the default key); measure `FS_APDU ins=82` in a profiling build (expect `writes=0` past the limit); get an independent re-review; then set GP-03 and GP-01 statuses.
 - Artifacts/logs: none kept.
+
+## 2026-11-30 GP-03 F3 confirmed on hardware (profiling build) 5 min
+
+- Step-Id: `20261130-0130-gp03-f3-measured`
+- Task: `SEC-VAL` GP-03 review finding F3.
+- When: '2026-11-30 01:20 CET' - '2026-11-30 01:30 CET' (approximate; not measured)
+- Model: `claude-opus-5-5`
+- Change: None (measurement only).
+- Validation: On F42DD9D07D6D2B07, profiling (diagnostic) build of `2af48baa`, `tools/test-scp03-rate-limit-physical` passed 4/4. `CHOUPI:FS_APDU ins=82` shows:
+  - 10 failed attempts with `writes=1 journal_bytes=256` each;
+  - the blocked attempt with `writes=0`;
+  - the success after the reset at the limit with `writes=1 journal_bytes=512` (reset only, no charge);
+  - later successes with `writes=2 journal_bytes=512`.
+- Result: No counter writes happen past the limit.
+- Decision: F42D still runs this diagnostic image; reflash a normal image before any evidence run (see HANDOFF). The remaining evidence steps are listed in `20261130-0120-c7-gp03-review-fixes`.
+- Artifacts/logs: `artifacts/logs/gp03b-prof-serial.log` (ignored by git).
