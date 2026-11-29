@@ -43,14 +43,13 @@ Updated 2026-11-29. See [TODO.md](../TODO.md) for active work and
 ## Next work
 - Claude review fixes (`20261128-1139-review-findings-fixes`): 15 regressions pass in VPCD and on EE11 (42/42, cleanup to ISD-only). Open review items are listed in that progress record.
 
-- Windows 4CDA (`4CDA5BC1B136E46A`): `01a151df` intermediate return passed
-  19/19 PQC support rows and 33/33 timings. Both health snapshots kept boot 1
-  and 14 pre-client errors. One cold reconnect succeeded. Symmetric completed
-  with the intentional 1.8.6 client substitution and the jc305 CAP. The
-  `all` snapshot is partial. The new `91af9a85` bundle passed offline checks,
-  includes the diagnostics fixes and retains the Java 8 JCMathLib loader.
-  Windows execution remains open under WIN-CAMPAIGN-91AF9A85-20261128.
-  See `20261128-1820-windows-symmetric-return` for the older results.
+- Windows 4CDA (`4CDA5BC1B136E46A`), normal ARM `91af9a85`: jc32 PQC
+  19/19 support rows and 33/33 timings passed. Java 8 JCMathLib shift passed.
+  Pinned jc305 symmetric completed 337 cases. DF7E stayed at boot 1 and
+  14 pre-client errors in all four completed modes. Reconnect exited 1
+  without timings. The `all` return ends in RSA-4096 without final health or
+  DELETE evidence. See `20261129-0817-windows-91af9a85-results` and
+  WIN-CAMPAIGN-91AF9A85-20261128 for open evidence.
 - Continue P0 physical acceptance. CAPIN-04 frame limit and RV-60 legal
   matrix passed on EE11, and fixture cleanup returned it to ISD-only.
   Remaining subcases are tracked in [TODO.md](../TODO.md).
