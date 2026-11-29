@@ -1,5 +1,28 @@
 # External validation requests
 
+## GP03-LIMIT-WEAR-20261129 — decide charging at the SCP03 limit
+
+Created 2026-11-29 22:45 CET. This is a user decision; the agent cannot set it.
+Commit `74049720` charges every EXTERNAL AUTHENTICATE attempt before the
+comparison (SEC_INV_022). That includes the one attempt allowed per card reset
+once 10 failures are recorded. The independent review found that a host can
+reset the card freely (IccPowerOn/Off, USB reset), so a loop of reset,
+INITIALIZE UPDATE and a wrong EXTERNAL AUTHENTICATE now writes 256 to 768 B
+of journal on every pass, with no end. Before `74049720` it wrote nothing at
+the limit. These writes add no security, because the gate at the limit reads
+only the RAM per-reset flag.
+
+- Option A (current behaviour): keep the write. SEC_INV_022 is met
+  literally, and flash wear is host-controlled at about one write per reset.
+- Option B: saturate the counter at the limit and skip the write when the
+  stored value would not change. The limit is not lifted and a tear gains
+  nothing. But the attempt at the limit is then "charged" only by a counter
+  that is already saturated. Choose B only if you accept that as meeting
+  SEC_INV_022.
+- Reply with A or B. Evidence: progress records
+  `20261129-2215-gp03-charge-every-attempt` and
+  `20261129-2250-gp03-review-outcome`.
+
 ## ARM-JC32-LOAD-COMPARISON-20261128 — capture the final LOAD on Windows
 
 Created 2026-11-28 21:51 CET. The Hazard3 return supersedes the pending

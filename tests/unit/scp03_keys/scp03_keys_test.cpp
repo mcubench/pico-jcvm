@@ -20,6 +20,7 @@ std::string key(const uint8_t *tag, uint8_t length) {
 }
 int failures = 0;
 bool fail_writes = false;
+bool fail_commits = false;
 int failure_counter_writes = 0;
 void check(bool ok, const char *name) {
   std::printf("TEST:%s %s\n", ok ? "PASS" : "FAIL", name);
@@ -92,7 +93,9 @@ uint8_t fs_erase(const uint8_t *tag, uint8_t taglen) {
   store.erase(key(tag, taglen));
   return FS_STATUS_OK;
 }
-uint8_t fs_commit_tag(const uint8_t *, uint8_t) { return FS_STATUS_OK; }
+uint8_t fs_commit_tag(const uint8_t *, uint8_t) {
+  return fail_commits ? FS_STATUS_NO_SUCH_TAG : FS_STATUS_OK;
+}
 uint8_t fs_read_1b_at(const uint8_t *tag, uint8_t taglen, uint32_t offset,
                       uint8_t *data) {
   auto it = store.find(key(tag, taglen));
@@ -165,7 +168,28 @@ int main() {
           "saturated counter does not wrap");
   }
 
-  const int total = 13;
+  // A write that cannot be committed is not a durable charge.
+  store.clear();
+  {
+    Scp03Session session;
+    fail_commits = true;
+    const bool ok = authenticate(session, true);
+    fail_commits = false;
+    check(!ok, "uncommitted charge: attempt refused");
+  }
+
+  // A malformed counter counts as over the limit: one attempt per reset,
+  // and that attempt rewrites a well-formed record.
+  store.clear();
+  store[kFailures] = {0x01};
+  {
+    Scp03Session session;
+    session.onCardReset();
+    check(authenticate(session, true) && stored_failures() == 0,
+          "malformed counter: one attempt after reset, record repaired");
+  }
+
+  const int total = 15;
   std::printf("TEST:SUMMARY pass=%d fail=%d\n", total - failures, failures);
   return failures == 0 ? 0 : 1;
 }

@@ -223,7 +223,7 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: fail
+  status: partial
   evidence:
   - 'Integration source review: src/scp03.cpp, Scp03Session::externalAuthenticate. The first counter
     write can fail without blocking authentication, and the post-saturation attempt is uncharged.'
@@ -232,6 +232,9 @@ requirements:
     refused. tools/test-scp03-keys 13/13 (11/13 before the fix, commit 2933f3dc); tools/test-scp03-rate-limit-vpcd
     4/4; tools/test-scp03-rate-limit-physical 4/4 on F42DD9D07D6D2B07 (normal max_crypto). OwnerPIN
     part not re-assessed here.'
+  - 'Independent review 2026-11-29 (separate reviewer agent, step 20261129-2250-gp03-review-outcome): SCP03
+    part pass; tools/test-scp03-keys 15/15 adds commit-failure and malformed-record cases. Status partial
+    because the OwnerPIN part was not re-assessed. Open user decision GP03-LIMIT-WEAR-20261129.'
   owner: ''
 - id: SEC_INV_023
   kind: invariant
@@ -4957,8 +4960,14 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
+  status: pass
+  evidence:
+  - 'Commits e6f32f73 and 74049720: persistent SCP03 failure counter. After 10 failures, one EXTERNAL
+    AUTHENTICATE per card reset. Every attempt is charged before the comparison. Tests: tools/test-scp03-keys
+    15/15, tools/test-scp03-rate-limit-vpcd 4/4, tools/test-scp03-failure-vpcd 5/5, tools/test-scp03-rate-limit-physical
+    4/4 and tools/test-scp03-failure-physical 5/5 on F42DD9D07D6D2B07 (normal max_crypto). An independent
+    reviewer set the verdict to pass (step 20261129-2250-gp03-review-outcome). Residuals: F1 (a reset grants
+    one attempt) and limit wear (GP03-LIMIT-WEAR-20261129).'
   owner: ''
 - id: GP-04
   kind: requirement

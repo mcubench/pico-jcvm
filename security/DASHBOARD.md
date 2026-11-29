@@ -6,7 +6,7 @@ Status columns count applicable entries only; `unreviewed` counts entries whose 
 
 | Family | total | pass | partial | fail | not-assessed | not-applicable | residual-risk | unreviewed |
 |---|---|---|---|---|---|---|---|---|
-| SEC_INV | 24 | 0 | 0 | 1 | 23 | 0 | 0 | 0 |
+| SEC_INV | 24 | 0 | 1 | 0 | 23 | 0 | 0 | 0 |
 | FW | 29 | 0 | 0 | 0 | 26 | 3 | 0 | 0 |
 | SHR | 12 | 0 | 0 | 0 | 12 | 0 | 0 | 0 |
 | CAP | 33 | 0 | 0 | 0 | 31 | 2 | 0 | 0 |
@@ -30,7 +30,7 @@ Status columns count applicable entries only; `unreviewed` counts entries whose 
 | CL | 8 | 0 | 0 | 0 | 0 | 8 | 0 | 0 |
 | CCID | 16 | 0 | 0 | 0 | 14 | 1 | 1 | 0 |
 | MIF | 4 | 0 | 0 | 0 | 0 | 4 | 0 | 0 |
-| GP | 8 | 0 | 0 | 0 | 7 | 1 | 0 | 0 |
+| GP | 8 | 1 | 0 | 0 | 6 | 1 | 0 | 0 |
 | RES | 20 | 0 | 0 | 0 | 20 | 0 | 0 | 0 |
 | COV | 6 | 0 | 0 | 0 | 6 | 0 | 0 | 0 |
 | SRX | 7 | 0 | 0 | 0 | 7 | 0 | 0 | 0 |
@@ -41,8 +41,4 @@ Status columns count applicable entries only; `unreviewed` counts entries whose 
 | AT | 62 | 0 | 0 | 0 | 59 | 2 | 1 | 0 |
 | MECH | 18 | 0 | 0 | 0 | 18 | 0 | 0 | 0 |
 | DEV | 22 | 0 | 0 | 0 | 22 | 0 | 0 | 0 |
-| **all** | **610** | **1** | **1** | **1** | **568** | **32** | **7** | **0** |
-
-## Failing
-
-- SEC_INV_022: Every authentication attempt is charged durably against its retry counter before the comparison result can influence behavior or be observed (anti-tearing).
+| **all** | **610** | **2** | **2** | **0** | **567** | **32** | **7** | **0** |

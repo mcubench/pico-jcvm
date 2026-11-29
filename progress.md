@@ -36357,3 +36357,20 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   - No FAULT. F42D was then restored to normal max_crypto (UF2 `1684e7b3…8bb0`, dirty tree at `2933f3dc` plus this change), CYCLE:PASS, storage preserved, default SCP03 key.
 - Decision: SEC_INV_022 and GP-03 statuses are left unchanged until an independent reviewer judges this fix. SEC_INV_022 also covers OwnerPIN, which was not re-assessed here.
 - Artifacts/logs: `artifacts/logs/gp03-charge-*.log`, `artifacts/logs/gp03-c7-lock-f42d.log` (ignored by git).
+
+## 2026-11-29 GP-03 independent review outcome and extra unit cases 15 min
+
+- Step-Id: `20261129-2250-gp03-review-outcome`
+- Task: `SEC-INTEGRATION-GP03` (SEC_INV_022), `SEC-VAL` GP-03.
+- When: '2026-11-29 22:30 CET' - '2026-11-29 22:45 CET' (approximate)
+- Model: `claude-opus-5-5` (the reviewer was a separate agent with its own context; it edited nothing and used no hardware)
+- Change:
+  - Recorded the review verdicts. The SCP03 part of SEC_INV_022 passes: every path charges before the compare, and a tear between charge and compare, or between success and clear, never yields an extra attempt or a lock-out. GP-03 passes.
+  - SEC_INV_022 moves `fail` → `partial`, because its OwnerPIN part was not re-assessed. GP-03 moves `not-assessed` → `pass`.
+  - Added the two unit cases the review found missing: `fs_write` succeeds but `fs_commit_tag` fails (refused), and a malformed counter (one attempt per reset, record repaired).
+  - Review finding 1 (medium): resets are host-controlled, so the charge at the limit gives unbounded, security-free journal writes, one per reset. This conflicts with the AGENTS.md flash rule. Behaviour is unchanged and the choice goes to the user as `GP03-LIMIT-WEAR-20261129`.
+  - Residual widened per the review. A journal that is full during an open persistent transaction, or a failed `persist_overlay`, also refuses authentication. Not checked: whether rewriting the existing 2-byte record can fail on a store full of live data.
+- Validation: `tools/test-scp03-keys` 15/15. `tools/security-requirements check` 0 errors; dashboard regenerated.
+- Result: GP-03 implemented and reviewed. One policy decision is open.
+- Decision: wait for the user's A/B answer on limit wear. The OwnerPIN part of SEC_INV_022 is a separate assessment.
+- Artifacts/logs: none.

@@ -137,8 +137,9 @@ several items. (4) Performance work waits for measurements.
     failure to create the retry record and the attempt allowed after counter
     saturation and reset. Verify both paths with regression tests.
     Implemented in `20261129-2215-gp03-charge-every-attempt` (unit, VPCD and
-    F42D physical tests pass); independent review and the SEC_INV_022/GP-03
-    status decision remain.
+    F42D physical tests pass). Independent review: SCP03 part pass, GP-03 pass
+    (`20261129-2250-gp03-review-outcome`). Open: the user decision
+    GP03-LIMIT-WEAR-20261129, and re-assessing the OwnerPIN part of SEC_INV_022.
 
 ### P3 — measure first, optimise only if justified
 
