@@ -36429,3 +36429,19 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Confirms the untracked-allocation part of G28. The generated dispatcher's `Heap::addTransientArrayResult` never calls `noteTransactionAllocation`.
 - Decision: Fix by noting the allocation in `Heap::addTransientArrayResult` for the active context. The cross-context parts of G28 (SIO frames, tables) stay open.
 - Artifacts/logs: `artifacts/logs/g28-test-vpcd.log` (ignored by git).
+
+## 2026-11-30 G28: null transient arrays created in an aborted transaction 20 min
+
+- Step-Id: `20261130-0010-g28-transient-fix`
+- Task: `SEC-INV-G28` (inventory G28; JCRE 7.6.3, SPEC INV-14).
+- When: '2026-11-29 23:55 CET' - '2026-11-30 00:15 CET' (approximate)
+- Model: `claude-opus-5-5`
+- Change: `Heap::addTransientArrayResult` (`choupi/src/heap.cpp`) calls `noteTransactionAllocation` on both success paths. The generated dispatcher uses it only for the five `JCSystem.makeTransient*Array` natives, so an aborted transaction now nulls those references like bytecode `new`. The `shortcut:` comment in `choupi/src/context.cpp` is updated: native `buildKey` and references outside the aborting stack remain untracked.
+- Validation:
+  - `tools/build-pc --profile max_crypto`; `tools/test-sio-cross-aid-vpcd` 35/35, including the new check (it failed with `6AA1` before the fix, commit `56588050`); `tools/test-jcsystem-transaction-applet` 141/141.
+  - `tools/test-persistent-transaction` does not link: undefined `Heap::takeReusedTraceCount` and `takeReachableTagIndexPeakBytes`. These are profiling symbols, unrelated to this change, and the 2026-11-29 integration record shows the same failure.
+  - `./tools/build arm --profile max_crypto` rc=0, mode=normal, no C/C++ warnings. F42DD9D07D6D2B07: `tools/cycle choupi` CYCLE:PASS, UF2 `ba3654e8…0ff3`. `tools/test-jcsystem-transaction-physical` 42/42.
+  - The new G28 APDU was not run on hardware: the physical SIO probe sends its own APDU set. The change is shared VM logic.
+- Result: The untracked-transient part of G28 is fixed. No status set; an independent review is pending.
+- Decision: The cross-context parts of G28 and G29 stay open as candidates.
+- Artifacts/logs: `artifacts/logs/g28-*.log` (ignored by git).

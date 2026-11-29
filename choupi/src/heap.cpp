@@ -1033,6 +1033,8 @@ jref_t Heap::addArray(JC_Array array) {
   return ref;
 }
 
+// Only the JCSystem.makeTransient*Array natives return through here; note the
+// allocation so an aborted transaction nulls it (JCRE 7.6.3, inventory G28).
 jref_t Heap::addTransientArrayResult(const JC_Array &array) {
   noteReachabilityChange();
   ensureJavaAllocationReserve();
@@ -1045,6 +1047,7 @@ jref_t Heap::addTransientArrayResult(const JC_Array &array) {
         slot = std::make_shared<JC_Array>(array);
         ref.setAsArray(true);
         ref.setOffset(offset);
+        Context::getActiveContext().noteTransactionAllocation(ref);
         return ref;
       }
     }
@@ -1054,6 +1057,7 @@ jref_t Heap::addTransientArrayResult(const JC_Array &array) {
     this->shared_storage->arrays.push_back(std::make_shared<JC_Array>(array));
     ref.setAsArray(true);
     ref.setOffset(this->shared_storage->arrays.size());
+    Context::getActiveContext().noteTransactionAllocation(ref);
     return ref;
   } catch (const Exceptions exception) {
     if (exception != Exceptions::RuntimeException) throw;

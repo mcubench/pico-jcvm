@@ -522,8 +522,8 @@ std::vector<TransactionAllocation> transaction_allocations;
 // JCRE 7.6.3: references to objects created in an aborted transaction become
 // null. Persistent fields were rolled back already; null the typed stack slots
 // and transient reference arrays, which no record snapshot covers.
-// shortcut: only bytecode allocations are tracked (not makeTransient* or
-// native buildKey), and only this context's stack is scanned; extend
+// shortcut: bytecode and makeTransient* allocations are tracked (not native
+// buildKey), and only this context's stack is scanned (inventory G28); extend
 // noteTransactionAllocation callers if an applet relies on those cases.
 void on_applet_transaction_end(const bool aborted) {
   if (aborted) {
