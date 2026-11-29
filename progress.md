@@ -35334,3 +35334,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The image SHA-256 is `9b7d06ea90d1ef8b6eb38bc07d2bd4f593d057bbc0c0ff74b333a406f7040186`. It is the same empty-card image used for the successful focused DELETE and reconnect evidence. The full Windows campaign has not run.
 - Decision: Use this external return to close the mixed-workload and post-campaign DELETE evidence. Keep the prior external results by firmware identity.
 - Artifacts/logs: `build/external-test/pico2-jcvm-arm-v0.3-final-6ca9856b_20261129.zip`, `build/windows-final-mock.NJA3kR/`.
+
+## 2026-11-29 Prepare manual Windows DELETE after an interrupted run 3
+
+- Step-Id: `20261129-1511-windows-manual-delete`
+- Task: WIN-V03-ARM-FINAL-20261129
+- When: '2026-11-29 15:11 CET' - '2026-11-29 15:14 CET'
+- Model: GPT-6
+- Change: Added a standalone PowerShell runner for DELETE on the still-powered Windows candidate after the mixed client stops. It verifies the selected token, CPLC, pinned inputs, DF7E baseline and installed package before DELETE, then records status, timing, health and registry in a ZIP.
+- Validation: Ran the actual PowerShell script against mocked process calls using returned GPPro and DF7E responses and the current run's CPLC. The valid card passed. A wrong CPLC produced a failure ZIP before DELETE.
+- Result: The script is staged under build/external-test. No physical execution in this session.
+- Decision: Keep the manual result with the partial campaign. Full mixed-workload client completion is a separate criterion.
+- Artifacts/logs: `build/external-test/run-manual-delete-6ca9856b.ps1`, `build/manual-delete-mock.baIX3D/`.
