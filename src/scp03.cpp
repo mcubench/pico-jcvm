@@ -292,6 +292,8 @@ bool Scp03Session::verifyAndAdvance(uint8_t cla, uint8_t ins, uint8_t p1,
     return false;
   }
   std::array<uint8_t, 272> input{};
+  // Holds plaintext command data when C-DECRYPTION is off (CRY-12).
+  jcvm::SensitiveBytesGuard input_wipe(input.data(), input.size());
   size_t input_length = 0;
   if (!make_cmac_input(cla, ins, p1, p2, data, data_length, chaining_value_,
                        input.data(), input.size(), input_length)) {

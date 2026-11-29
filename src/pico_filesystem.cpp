@@ -1024,6 +1024,7 @@ bool restore_overlay_slot(uint32_t offset, uint8_t slot,
   if (!valid) {
     for (auto &entry : overlay) entry = OverlayFile{};
     overlay_file_count = 0;
+    std::memset(overlay_bytes, 0, sizeof(overlay_bytes));
     overlay_bytes_used = 0;
     return false;
   }
@@ -1064,6 +1065,7 @@ bool restore_overlay_slot(uint32_t offset, uint8_t slot,
       }
       for (auto &entry : overlay) entry = OverlayFile{};
       overlay_file_count = 0;
+      std::memset(overlay_bytes, 0, sizeof(overlay_bytes));
       overlay_bytes_used = 0;
       return false;
     }

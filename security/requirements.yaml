@@ -3589,11 +3589,12 @@ requirements:
   - 'VPCD and physical suites on F42DD9D07D6D2B07 (UF2 sha256 8ec4049ce548030f7b6cd27223004e79591e1ad0e4d2c996c6b3d2a0bc0387f8):
     asymm 113 VPCD + PHYSICAL:PASS, symm 208/208, transactions, transients, SCP03 5/5'
   - 'Independent reviewer verdict 2026-11-29: pass'
-  - 'Residual risk (recorded): superseded key records retained in flash journal/old COW slot (raw flash
-    dump out of scope); CCID tx/rx not wiped on error paths (src/ccid_device.cpp:461,1499-1511,1556-1580,
-    driver_reset); process_message local response[] on C stack (ccid_device.cpp:718); apdu_response_data
-    cleared at next APDU (context.cpp:1042); SCP03 input plaintext when C-DECRYPTION off (scp03.cpp:294);
-    overlay RAM mirror not cleared after failed restore (pico_filesystem.cpp:1027,1067)'
+  - 'Former residual items fixed in step 20261129-2130-cry12-residuals: CCID error/reset/invalid-frame
+    paths, process_message response[], apdu_response_data after copy-out, SCP03 input, overlay mirror
+    after failed restore (UF2 6840396a99f9b0bd5a93d94d6817d690895680044fcba2cd1f4fea26ff312903; physical
+    suites pass)'
+  - 'Residual risk (recorded): superseded key records retained in the flash journal / old COW slot until
+    reuse; raw flash dump (BOOTSEL/SWD) is out of scope by user decision 2026-11-28'
   owner: ''
 - id: CRY-13
   kind: requirement

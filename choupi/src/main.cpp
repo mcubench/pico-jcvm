@@ -2911,6 +2911,7 @@ uint16_t choupi_vm_process_applet(const uint8_t *command,
         for (uint16_t index = 0; index < data_length; ++index) {
           response[index] = context.getAPDUOutgoingByte(index);
         }
+        context.clearAPDUResponseData();
       }
     }
     if (status == 0x9000 && parsed_command.has_expected_response_length &&

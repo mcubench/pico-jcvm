@@ -35698,3 +35698,24 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: CRY-12 = pass. The requirement statuses are now API-02 partial and CRY-12 pass; all others are not-assessed.
 - Decision: The reviewer noted FS integrity `printf`s (`src/pico_filesystem.cpp` near line 1034) that may not sit under the telemetry guard. That is relevant to SPEC INV-24 and should be checked in the diagnostics audit (`docs/debugging_code_20261128.md`).
 - Artifacts/logs: none.
+
+## 2026-11-29 CRY-12 residuals fixed; INV-24 gate checked 60 min
+
+- Step-Id: `20261129-2130-cry12-residuals`
+- Task: `SEC-VAL` CRY-12 residual items; reviewer's SPEC INV-24 question.
+- When: '2026-11-29 20:20 CET' - '2026-11-29 21:30 CET' (approximate; not measured; includes physical runs)
+- Model: `claude-opus-5-5`
+- Change:
+  - `src/ccid_device.cpp`: `wipe_ccid_payloads()` clears the rx buffer and tx payload on a transfer error, a permanently rejected submit and a bus reset. Both invalid-frame paths clear the rx buffer. The local `response[]` in `process_message` has a wipe guard.
+  - `choupi/src/context.hpp` and `main.cpp`: `clearAPDUResponseData()` runs right after the response is copied out to the transport.
+  - `src/scp03.cpp`: the CMAC `input` (plaintext when C-DECRYPTION is off) is guarded.
+  - `src/pico_filesystem.cpp`: both failed-restore paths clear the whole overlay RAM mirror.
+- Validation:
+  - SPEC INV-24: `tools/package-empty-card-uf2` followed by `tools/test-no-debug-traces` gives `NO_DEBUG_TRACES:PASS` (firmware SHA-256 `6840396a…`; it also passed for `8ec4049c…`). The `CHOUPI:FS_INTEGRITY_*` lines the reviewer flagged are filesystem recovery events, which `docs/diagnostics-migration-plan.md:36` keeps in normal firmware by design, so they are not a violation.
+  - Unit tests: `tools/test-ccid-rx-framing`, `tools/test-ccid-progress-flow` 43/43, `tools/test-ccid-apdu-route` 18/18, `tools/test-short-apdu`, `tools/test-rp2350-fs-overlay`.
+  - VPCD: symmetric, asymmetric 113/113, `tools/test-scp03-failure-vpcd` 5/5, `tools/test-jcsystem-transaction-applet` 141/141, `tools/test-key-confusion-vpcd`.
+  - ARM `baseline` and `max_crypto` builds pass with no C/C++ warnings. UF2 SHA-256 `6840396a99f9b0bd5a93d94d6817d690895680044fcba2cd1f4fea26ff312903`. No live campaigns.
+  - F42DD9D07D6D2B07: CYCLE:PASS. `tools/test-scp03-failure-physical` 5/5, `tools/test-key-confusion-physical`, `tools/test-get-status-multipage-physical`, `tools/test-get-status-le-physical`, `tools/test-symm-crypto-pcsc` 208/208 and `tools/test-asymm-crypto-pcsc` (cleanup PASS) pass.
+- Result: Every RAM residual from the CRY-12 review is fixed. The only residual risk left is retention of superseded records in flash, which needs an out-of-scope flash dump to read.
+- Decision: Remaining items are deferred with recorded reasons (G8, G21, G22, G23) or need user decisions (GP-03, G12, C7, `jsr`/`ret`, erase-on-replace).
+- Artifacts/logs: `artifacts/logs/res-*.log`, `artifacts/logs/asymm-crypto-pcsc-20261129T001230Z.log` (ignored by git).

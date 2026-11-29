@@ -3,6 +3,7 @@
 #include <cstdio>
 #include <cstring>
 
+#include "sensitive_buffer.hpp"
 #include "device/usbd.h"
 #include "device/usbd_pvt.h"
 #include "pico/time.h"
@@ -90,6 +91,14 @@ uint8_t slot_state = 1; // present, inactive
 uint8_t ep_out = 0;
 uint8_t ep_in = 0;
 volatile bool message_pending = false;
+
+// Clear APDU and response bytes on paths that drop a message (transfer
+// error, rejected submit, bus reset), so they do not stay in RAM until the
+// next message overwrites them (CCID-13, CRY-12).
+void wipe_ccid_payloads() noexcept {
+  std::memset(rx_buffer, 0, sizeof(rx_buffer));
+  std::memset(tx_buffer + 10, 0, sizeof(tx_buffer) - 10);
+}
 volatile bool tx_zlp_pending = false;
 bool pending_final_response = false;
 uint8_t pending_final_response_rhport = 0;
@@ -463,6 +472,7 @@ void service_pending_final_response() {
       pending_final_response_length = 0;
       pending_response_submit_failures = 0;
       tx_zlp_pending = false;
+      wipe_ccid_payloads();
       queue_out(pending_final_response_rhport);
       return;
     }
@@ -716,6 +726,7 @@ void process_message(uint8_t rhport) {
     }
 #endif
     uint8_t response[kMaxApduResponse] = {0x6d, 0x00}; // instruction not supported
+    jcvm::SensitiveBytesGuard response_wipe(response, sizeof(response));
     size_t response_length = 2;
 #ifdef CHOUPI_ENABLE_TELEMETRY
     if (apdu_length >= 2 && apdu[0] == 0x00 && apdu[1] == 0xa4) {
@@ -1390,6 +1401,7 @@ bool driver_deinit() {
 
 void driver_reset(uint8_t) {
   choupi_vm_clear_selected_applet();
+  wipe_ccid_payloads();
   rx_length = 0;
   rx_expected = 0;
   rx_armed_length = 0;
@@ -1509,6 +1521,7 @@ bool driver_xfer(uint8_t rhport, uint8_t endpoint, xfer_result_t result,
     pending_response_retry_deadline_armed = false;
     native_extension_in_flight = false;
     native_extension_submitted_at_us = 0;
+    wipe_ccid_payloads();
     queue_out(rhport);
     return true;
   }
@@ -1560,6 +1573,7 @@ bool driver_xfer(uint8_t rhport, uint8_t endpoint, xfer_result_t result,
 #endif
     rx_length = 0;
     rx_expected = 0;
+    std::memset(rx_buffer, 0, sizeof(rx_buffer));
     queue_out(rhport);
     return false;
   }
@@ -1578,6 +1592,7 @@ bool driver_xfer(uint8_t rhport, uint8_t endpoint, xfer_result_t result,
 #endif
     rx_length = 0;
     rx_expected = 0;
+    std::memset(rx_buffer, 0, sizeof(rx_buffer));
     queue_out(rhport);
     return false;
   }
