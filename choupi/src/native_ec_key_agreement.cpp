@@ -173,6 +173,8 @@ jref_t javacard_security_KeyAgreement_getInstance(jbyte_t algorithm,
   Heap &heap = Context::getActiveContext().getHeap();
   const jref_t result = heap.addInstance(ROM_PACKAGE_INDEX_JAVACARD_SECURITY,
                                         classIndex());
+  // JCRE 7.6.3: an aborted transaction nulls objects created in it (G28).
+  Context::getActiveContext().noteTransactionAllocation(result);
   auto agreement = heap.getInstance(result);
   if (!agreement) throw Exceptions::RuntimeException;
   agreement->setField_Byte(

@@ -36573,3 +36573,18 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The native factories are confirmed untracked.
 - Decision: Note each factory's new instance with `noteTransactionAllocation`. Explicit sites are used rather than `Heap::addInstance`, which also creates SIO proxies, exception roots and objects restored from flash.
 - Artifacts/logs: `artifacts/logs/g28f-test-vpcd.log` (ignored by git).
+
+## 2026-11-30 G28: null native factory objects created in an aborted transaction 30 min
+
+- Step-Id: `20261130-0410-g28-factories-fix`
+- Task: `SEC-INV-G28` residual (JCRE 7.6.3).
+- When: '2026-11-30 03:45 CET' - '2026-11-30 04:15 CET' (approximate)
+- Model: `claude-opus-5-5`
+- Change: After each native factory's `heap.addInstance` (MessageDigest, KeyAgreement, Checksum, RandomData, Cipher, Signature, ML-DSA Signature, PQCKeyFactory.buildKey, KEM.getInstance), call `noteTransactionAllocation`. Explicit sites were chosen over `Heap::addInstance`, which also creates SIO proxies, exception roots and objects restored from flash. NamedParameterSpec is left untracked.
+- Validation:
+  - `tools/test-sio-cross-aid-vpcd` 35/35, including INS `51`, which failed with `37379000` before the fix (`44d4dfc1`). `tools/test-jcsystem-transaction-applet` 141/141. `tools/test-symm-crypto-vpcd` 208/208. `tools/test-asymm-crypto-vpcd` 113/113.
+  - ARM max_crypto rc=0, mode=normal, no C/C++ warnings. F42D CYCLE:PASS, UF2 `9c3f2666…90e8`. `tools/test-jcsystem-transaction-physical` 42/42. `tools/test-symm-crypto-pcsc` 208/208.
+  - `tools/test-asymm-crypto-pcsc` 99/101: RSA and RSA-CRT 4096 return `13` (CryptoException NO_SUCH_ALGORITHM). This is unrelated: since `44a56d0a` max_crypto sets `keypair_rsa_4096: false` while the test still expects success. Tracked as TODO `ASYMM-PCSC-RSA4096`.
+- Result: Every allocation path an applet can reach in a transaction is now tracked, except NamedParameterSpec.
+- Decision: An independent review is next.
+- Artifacts/logs: `artifacts/logs/g28f-*.log` (ignored by git).

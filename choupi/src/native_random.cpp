@@ -289,6 +289,8 @@ jref_t javacard_security_RandomData_getInstance(jbyte_t algorithm) {
   auto &heap = Context::getActiveContext().getHeap();
   const auto reference = heap.addInstance(ROM_PACKAGE_INDEX_JAVACARD_SECURITY,
                                           nativeRandomClass());
+  // JCRE 7.6.3: an aborted transaction nulls objects created in it (G28).
+  Context::getActiveContext().noteTransactionAllocation(reference);
   auto instance = randomInstance(reference);
   instance->setField_Byte(kAlgorithmField, algorithm);
 #if JC_SUPPORT_RANDOM_PRESEEDED_DRBG || JC_SUPPORT_RANDOM_PSEUDO

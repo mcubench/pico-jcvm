@@ -95,6 +95,8 @@ jref_t javacard_security_Checksum_getInstance(jbyte_t algorithm,
   auto &heap = Context::getActiveContext().getHeap();
   const auto reference = heap.addInstance(ROM_PACKAGE_INDEX_JAVACARD_SECURITY,
                                           nativeChecksumClass());
+  // JCRE 7.6.3: an aborted transaction nulls objects created in it (G28).
+  Context::getActiveContext().noteTransactionAllocation(reference);
   checksumInstance(reference)->setField_Byte(kAlgorithm, algorithm);
   return reference;
 }

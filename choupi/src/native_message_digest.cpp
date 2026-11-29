@@ -241,6 +241,8 @@ jref_t newDigest(const jbyte_t algorithm, const jbool_t externalAccess,
   const jref_t reference = heap.addInstance(
       ROM_PACKAGE_INDEX_JAVACARD_SECURITY,
       classOffset);
+  // JCRE 7.6.3: an aborted transaction nulls objects created in it (G28).
+  Context::getActiveContext().noteTransactionAllocation(reference);
   auto instance = heap.getInstance(reference);
   if (!instance) throw Exceptions::RuntimeException;
   const jref_t buffer = heap.addArray(

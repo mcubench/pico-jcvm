@@ -372,6 +372,8 @@ jref_t newCipher(const CipherSpec &spec) {
   const jref_t reference = heap.addInstance(ROM_PACKAGE_INDEX_JAVACARDX_CRYPTO,
       spec.algorithm == kAlgorithmAesGcm || spec.algorithm == kAlgorithmAesCcm
           ? aeadCipherClassIndex() : cipherClassIndex());
+  // JCRE 7.6.3: an aborted transaction nulls objects created in it (G28).
+  Context::getActiveContext().noteTransactionAllocation(reference);
   auto cipher = heap.getInstance(reference);
   if (!cipher) throw Exceptions::RuntimeException;
   cipher->setField_Byte(ROM_FIELD_INDEX_JAVACARDX_CRYPTO_CIPHER_CIPHER_ALGORITHM,

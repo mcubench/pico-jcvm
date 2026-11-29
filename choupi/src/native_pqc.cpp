@@ -674,6 +674,8 @@ jref_t javacardx_security_pqc_PQCKeyFactory_buildKey(jshort_t algName,
   Heap &heap = context.getHeap();
   const jref_t reference = heap.addInstance(
       ROM_PACKAGE_INDEX_JAVACARDX_SECURITY_PQC, keyClass(set->kem, privateKey));
+  // JCRE 7.6.3: an aborted transaction nulls objects created in it (G28).
+  Context::getActiveContext().noteTransactionAllocation(reference);
   auto instance = heap.getInstance(reference);
   if (!instance) throw Exceptions::RuntimeException;
   const uint8_t flags = static_cast<uint8_t>(
@@ -942,6 +944,8 @@ jref_t javacardx_crypto_kem_KEM_getInstance(jshort_t algorithm, jref_t params,
   Heap &heap = Context::getActiveContext().getHeap();
   const jref_t reference =
       heap.addInstance(ROM_PACKAGE_INDEX_JAVACARDX_CRYPTO_KEM, kemClass(mode));
+  // JCRE 7.6.3: an aborted transaction nulls objects created in it (G28).
+  Context::getActiveContext().noteTransactionAllocation(reference);
   auto instance = heap.getInstance(reference);
   if (!instance) throw Exceptions::RuntimeException;
   instance->setField_Short(

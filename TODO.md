@@ -152,9 +152,14 @@ several items. (4) Performance work waits for measurements.
     comparison on a freshly wiped token. Imports are java.lang,
     java.rmi, javacard.framework.service, javacard.framework 1.6,
     javacardx.security 1.0 and javacard.security 1.6.
-    **SEC-INV-G28.** makeTransient and buildKey allocations are tracked, and the
-    cross-context checks pass. Residual: other native factories and the
-    SensitiveResult slot after an abort (inventory G28).
+    **SEC-INV-G28.** Done: bytecode, makeTransient, buildKey and the native
+    getInstance/PQC factories are tracked (`20261130-0410-g28-factories-fix`).
+    **ASYMM-PCSC-RSA4096 (found 2026-11-30).** `tools/test-asymm-crypto-pcsc`
+    expects RSA/RSA-CRT 4096 generation to succeed. Since `44a56d0a` max_crypto
+    disables `keypair_rsa_4096`, so F42D returns CryptoException
+    NO_SUCH_ALGORITHM (`13`), and the test fails 99/101. Align the test with the
+    profile (or the profile with the test). The VPCD variant still passes those
+    cases; check why the PC build accepts them.
 
 ### P3 — measure first, optimise only if justified
 
