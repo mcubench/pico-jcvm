@@ -68,6 +68,15 @@ namespace jcvm {
   static_cast<uint16_t>((static_cast<uint16_t>(static_cast<uint8_t>(x)) << 8) | \
                          static_cast<uint8_t>(y))
 
+// CAP offset tables can start at odd addresses.
+struct CapOffset {
+  uint8_t high;
+  uint8_t low;
+
+  uint16_t offset() const noexcept { return BYTES_TO_SHORT(high, low); }
+};
+static_assert(sizeof(CapOffset) == 2 && alignof(CapOffset) == 1);
+
 #ifdef JCVM_INT_SUPPORTED
 #define SHORTS_TO_INT(x, y)                                                   \
   ((static_cast<uint32_t>(static_cast<uint16_t>(x)) << 16) |                  \

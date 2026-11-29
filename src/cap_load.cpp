@@ -671,7 +671,7 @@ bool validate_internal_class_references(
         method_component == nullptr ? 0 : NTOHS(method_component->size);
     const auto check_table = [&](const auto &table) {
       for (uint16_t entry = 0; entry < table.size(); ++entry) {
-        const uint16_t method_offset = NTOHS(table.at(entry));
+        const uint16_t method_offset = table.at(entry).offset();
         if (method_offset != 0xFFFF && method_offset >= method_info_size) {
           return false;
         }

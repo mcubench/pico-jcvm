@@ -1,16 +1,15 @@
 # Handoff
 
-Updated 2026-11-28. See [TODO.md](../TODO.md) for active work and
+Updated 2026-11-29. See [TODO.md](../TODO.md) for active work and
 [EXT_REQUESTS.md](EXT_REQUESTS.md) for external dependencies.
 
-## Hazard3 Windows return
+## CAP offset review
 
-- Both 4CDA runs timed out on final LOAD at 15 seconds. DF7E flagged a
-  watchdog reboot, and the registry was ISD-only. Windows runner now
-  gates on the applet registry and passes failures through to the campaign.
-  Linux ARM fallback 07E7 passed final LOAD in 905 ms before and 973 ms
-  with cooperative LOAD progress. JCMathLib survived both cleanups. EE11 flashed and passed serial but was absent
-  in PC/SC. EE11 later returned. User authorized a focused Hazard3 run.
+- EE11 runs the normal ARM max_crypto image from the storage-preserving cycle.
+  Serial self-tests passed. See progress `20261129-0803-cap-offset-reads`.
+- Prior Hazard3 diagnostic LOAD passed. INSTALL timed out. Separate CREATE
+  and GETVERSION passed. A normal Hazard3 install and Windows retest remain open.
+- Experimental diagnostics remain pending. The trap overlaps SDK watchdog scratch 4.
 
 ## Development diagnostics audit
 - Both [diagnostics recheck findings](../docs/diagnostics-recheck-20261128.md)
@@ -23,7 +22,7 @@ Updated 2026-11-28. See [TODO.md](../TODO.md) for active work and
 - P0 HOST-01 exact v0.3-rc1 jc32 replay completed 7,110 APDUs. APDU 7110
   returned `AA 9000`; Windows serial and starting state are requested.
 - P0 RAM-pressure ran 208/208 checks. EE11 (`EE116F37C7E4A04E`, reader
-  suffix `00 00`) now runs the normal max_crypto build from `5f24421e`. The expanded transaction probe passed 25/25, including
+  suffix `00 00`) ran the normal max_crypto build from `5f24421e`. The expanded transaction probe passed 25/25, including
   ArrayLogic exception catches and persistent byte, short and int rollback, and atomic capacity rejection. Cleanup passed.
   Oversized non-atomic updates survived a firmware reboot. Cleanup returned
   EE11 to ISD-only. See progress `20261127-0851-arraylogic-int-rollback`.

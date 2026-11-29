@@ -241,7 +241,7 @@ struct __attribute__((__packed__)) jc_cap_class_info {
   uint8_t package_method_table_base; /* Package method table base */
   uint8_t
       package_method_table_count; /* Number of package method table entries */
-  uint16_t data[];
+  CapOffset data[];
   // {
   //   uint16_t public_virtual_method_table [/* public_method_table_count */];
   //   uint16_t package_virtual_method_table [/* package_method_table_count */];
@@ -318,15 +318,14 @@ public:
     return (NTOHS(super_class_ref.internal_classref) == (uint16_t)0xFFFF);
   }
 
-  const JCVMArray<const uint16_t> public_virtual_method_table() const noexcept {
-    return JCVMArray<const uint16_t>(public_method_table_count, data);
+  JCVMArray<const CapOffset> public_virtual_method_table()
+      const noexcept {
+    return {public_method_table_count, data};
   }
 
-  const JCVMArray<const uint16_t> package_virtual_method_table() const
-      noexcept {
-    return JCVMArray<const uint16_t>(
-        package_method_table_count,
-        (data + public_method_table_count));
+  JCVMArray<const CapOffset> package_virtual_method_table()
+      const noexcept {
+    return {package_method_table_count, data + public_method_table_count};
   }
 
   const jc_cap_implemented_interface_info &

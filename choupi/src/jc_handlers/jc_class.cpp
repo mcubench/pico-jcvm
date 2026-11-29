@@ -554,7 +554,7 @@ Class_Handler::doGetPublicMethodOffset(Package &package,
         (static_cast<uint32_t>(base) << 16) |
         (static_cast<uint32_t>(table.size()) << 8) | offset);
 #endif
-    const uint16_t method_offset = NTOHS(table.at(offset));
+    const uint16_t method_offset = table.at(offset).offset();
 #if !defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
     choupi_install_stage(29);
     choupi_install_context(static_cast<uint32_t>(method_offset));
@@ -597,7 +597,7 @@ std::pair<Package, const uint16_t> Class_Handler::getPackageMethodOffset(
     if (offset >= table.size()) {
       throw Exceptions::SecurityException;
     }
-    const uint16_t method_offset = NTOHS(table.at(offset));
+    const uint16_t method_offset = table.at(offset).offset();
     if (method_offset != 0xFFFF) {
       return std::make_pair(token.first, method_offset);
     }

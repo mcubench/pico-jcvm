@@ -92,10 +92,10 @@ uint16_t Export_Handler::getExportedStaticMethodOffset(
   const jc_cap_class_export_info &exported_class =
       this->getExportedClass(class_export_offset);
 
-  const JCVMArray<const uint16_t> method_offsets =
+  const auto method_offsets =
       exported_class.static_method_offsets();
 
-  return HTONS(method_offsets.at(static_method_offset));
+  return method_offsets.at(static_method_offset).offset();
 }
 
 /**
@@ -115,10 +115,10 @@ uint16_t Export_Handler::getExportedStaticFieldOffset(
   const jc_cap_class_export_info &exported_class =
       this->getExportedClass(class_export_offset);
 
-  const JCVMArray<const uint16_t> field_offsets =
+  const auto field_offsets =
       exported_class.static_field_offsets();
 
-  return HTONS(field_offsets.at(static_field_offset));
+  return field_offsets.at(static_field_offset).offset();
 }
 
 } // namespace jcvm

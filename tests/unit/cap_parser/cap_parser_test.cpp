@@ -284,6 +284,15 @@ void test_type_descriptor_offsets() {
          "shifted_constant_pool_type_base_parses");
 }
 
+void test_unaligned_export_offsets() {
+  alignas(2) const uint8_t bytes[] = {0, 0, 0, 1, 1, 0x01, 0x23, 0x04, 0x56};
+  const auto &info =
+      *reinterpret_cast<const jcvm::jc_cap_class_export_info *>(bytes + 1);
+  expect(info.static_field_offsets().at(0).offset() == 0x0123 &&
+             info.static_method_offsets().at(0).offset() == 0x0456,
+         "unaligned_export_offsets_decode_big_endian");
+}
+
 void test_class_component_22() {
   const auto append_component = [](std::vector<uint8_t> &cap, uint8_t tag,
                                    const std::vector<uint8_t> &payload) {
@@ -480,6 +489,12 @@ void test_class_component_22() {
       reinterpret_cast<const jcvm::jc_cap_class_info *>(
           reinterpret_cast<const uint8_t *>(emitted_interface) +
           emitted_interface->getSize());
+  const auto emitted_method_table =
+      emitted_remote_class->public_virtual_method_table();
+  expect(emitted_method_table.size() == 2 &&
+             emitted_method_table.at(0).offset() == 8 &&
+             emitted_method_table.at(1).offset() == 21,
+         "class_component_22_virtual_method_table_reads_big_endian_offsets");
   const auto *emitted_remote_info =
       emitted_remote_class->remoteInterfaceInfo();
   expect(emitted_remote_info != nullptr &&
@@ -617,6 +632,7 @@ int main(int argc, char **argv) {
   test_class_component_21();
   test_type_descriptor_grammar();
   test_type_descriptor_offsets();
+  test_unaligned_export_offsets();
   test_class_component_22();
 
   std::mt19937 generator(0x4a43564d);

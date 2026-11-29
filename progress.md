@@ -35172,3 +35172,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Final LOAD returned `9000` in 973 ms. DF7E boot count remained 7 and SW error count remained zero. The applet became selectable; cleanup preserved JCMathLib. Normal ARM UF2 SHA-256 `afb6e014e46eaa58e934a166c9f970e9e5e3824a5e9d3a27d98e503895409a19`.
 - Decision: ARM regression passed as a development check. The user authorized a focused Hazard3 build and physical campaign to determine whether the original timeout remains. A stuck individual stage remains watchdog-bounded.
 - Artifacts/logs: `build/arm-load-progress-build.log`, `build/arm-load-progress-cycle-07e7.log`, `build/arm-load-progress-07e7/`.
+
+## 2026-11-29 Decode CAP offsets without aligned loads 6
+
+- Step-Id: `20261129-0803-cap-offset-reads`
+- Task: Review and finish the shared CAP offset fix from the focused Hazard3 LOAD investigation.
+- When: '2026-11-29 08:03 CET' - '2026-11-29 08:09 CET'
+- Model: `GPT-6`
+- Change: Decode big-endian Class and Export table offsets from byte-aligned entries in validation and dispatch. This also corrects external static-field dispatch, which previously used the raw 16-bit value. Added parser checks for odd-address Export entries and emitted virtual method offsets.
+- Validation: CAP parser passed 4,215 checks, 100,000 fuzz inputs and 48 corpus files. Fixture verification passed for 89 files. Warning-free normal ARM max_crypto build and full storage-preserving cycle on EE11 passed. The wrapper recovered the runtime flash rejection (249) through CDC BOOTSEL, and serial showed TEST:SUMMARY pass=1 fail=0. Release trace checks passed on the ARM UF2 and inherited normal Hazard3 UF2.
+- Result: The inherited Hazard3 diagnostic run on EE11 (`Pico 2 CHOUPI CCID [JCVM CCID] (EE116F37C7E4A04E) 00 00`) returned final LOAD `9000` in 638 ms, then lost PC/SC during INSTALL after 15.116 s. A separate diagnostic CREATE returned `9000` in 307 ms, SELECT and GETVERSION returned `1.8.6_jc32`, and cleanup showed only the ISD. ARM UF2 SHA-256 `fe0aed626773583f0207c4aa8d0fcabf71ade255f19389bc7d364357f30e54a4`. Inherited normal Hazard3 UF2 SHA-256 `bfeb0247fbb26d3e510b019f82c65540eba1b98388d24abda9796138608df49d`.
+- Decision: Commit the shared offset fix under the existing ARM product scope. Preserve experimental telemetry in the worktree. The trap writes to SDK watchdog scratch register 4, which can change reboot classification. A single uninterrupted normal Hazard3 install, a matched Windows run and INV-27 acceptance remain unverified. Flash traffic was not measured because the change reads CAP tables and leaves persistence operations intact.
+- Artifacts/logs: `build/cap-offset-review-parser.log`, `build/cap-offset-review-arm.log`, `build/cap-offset-review-arm-cycle.log`, `build/riscv-unaligned-install.log`, `build/cap-offset-create.log`, `build/cap-offset-version.log`, `build/cap-offset-diagnostic-cleanup.log`.

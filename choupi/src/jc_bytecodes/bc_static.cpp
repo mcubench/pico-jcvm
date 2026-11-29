@@ -69,7 +69,7 @@ StaticFieldLocation resolve_static_field(
   }
   const auto exported_class = export_component->classexport(class_token);
   const auto field_offsets = exported_class.static_field_offsets();
-  return {package_id, field_offsets[external_ref.token]};
+  return {package_id, field_offsets.at(external_ref.token).offset()};
 }
 
 } // namespace

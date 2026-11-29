@@ -41,7 +41,7 @@ struct __attribute__((__packed__)) jc_cap_class_export_info {
   uint8_t static_field_count;
   /// Number of elements in the static_method_offsets array
   uint8_t static_method_count;
-  uint16_t data[/* static_field_count + static_method_count */];
+  CapOffset data[/* static_field_count + static_method_count */];
   // {
   //   /// List each static field in the static field component
   //   uint16_t static_field_offsets [/* static_field_count */];
@@ -49,12 +49,12 @@ struct __attribute__((__packed__)) jc_cap_class_export_info {
   //   uint16_t static_method_offsets [/* static_method_count */];
   // }
 
-  const JCVMArray<const uint16_t> static_field_offsets() const noexcept {
-    return JCVMArray<const uint16_t>(static_field_count, data);
+  JCVMArray<const CapOffset> static_field_offsets() const noexcept {
+    return JCVMArray<const CapOffset>(static_field_count, data);
   }
 
-  const JCVMArray<const uint16_t> static_method_offsets() const noexcept {
-    return JCVMArray<const uint16_t>(
+  JCVMArray<const CapOffset> static_method_offsets() const noexcept {
+    return JCVMArray<const CapOffset>(
         static_method_count, (data + static_field_count));
   }
 
