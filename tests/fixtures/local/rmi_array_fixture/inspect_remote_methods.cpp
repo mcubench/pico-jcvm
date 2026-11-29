@@ -39,7 +39,7 @@ int main(int argc, char **argv) {
   while (offset < class_bytes.size()) {
     const auto *class_info = reinterpret_cast<const jcvm::jc_cap_class_info *>(
         class_bytes.data() + offset);
-    const uint16_t size = class_info->getSize();
+    const uint16_t size = class_info->getSize(false);  // jc305 converter: CAP 2.2
     if (size == 0 || static_cast<uint32_t>(offset) + size > class_bytes.size()) {
       break;
     }

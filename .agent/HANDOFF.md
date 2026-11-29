@@ -11,10 +11,9 @@ Updated 2026-11-29 23:00 CET. See [TODO.md](../TODO.md) for active work and
   converter notices do not block flashing (precedent in progress.md).
 - Security work continues from `docs/security/check-inventory.md`. Done this
   session: FLT-02 test (`880d9ef4`); "Not inspected" list audited, adding
-  G25–G29 (`0429aef4`); G28 transient-array part fixed and reviewed (`50edff99`, test
-  `56588050`). Next: G25 RMI fixture test, the
-  cross-context parts of G28, G29. `tools/test-persistent-transaction` does not
-  link (profiling symbols, pre-existing).
+  G25–G29 (`0429aef4`); G28 transient part fixed and reviewed (`50edff99`).
+  Next: G25 RMI fixture test, cross-context G28, G29.
+  `tools/test-persistent-transaction` does not link (pre-existing).
 - EE11 last ran ARM `c6445d7d` diagnostic max_crypto with storage preserved.
   Both release variants passed self-tests and diagnostic SELECT AID was verified.
 - Diagnostic isolation fixes passed offline. Physical validation remains

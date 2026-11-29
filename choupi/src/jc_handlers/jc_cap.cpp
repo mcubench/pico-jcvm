@@ -223,9 +223,10 @@ bool validate_remote_interface_info(const uint8_t *payload,
     if ((index != 0 && method_hash <= previous_method_hash) ||
         signature_offset >= signature_pool_length ||
         virtual_method_token >= 0x80 ||
-        virtual_method_token < public_method_table_base ||
-        virtual_method_token - public_method_table_base >=
-            public_method_table_count ||
+        // Tokens below the base are inherited remote methods; the converter
+        // emits them for subclasses and INVOKE resolves them up the chain.
+        virtual_method_token >=
+            public_method_table_base + public_method_table_count ||
         (signature_start_bits[signature_offset / 8] &
          static_cast<uint8_t>(1u << (signature_offset & 7))) == 0) {
       return false;

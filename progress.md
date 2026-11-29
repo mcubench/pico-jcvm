@@ -36475,3 +36475,21 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   - Because the converter flags the subclass itself, the G25 superclass walk (`jni.cpp:972-975`) is not reached by converter output. It runs only for hand-built CAPs, where it fails closed.
 - Decision: Relax the lower bound so inherited tokens (below the base) are accepted, keeping `< 0x80` and the upper bound. Resolution of an inherited token is already checked at INVOKE.
 - Artifacts/logs: `artifacts/logs/rmi-subclass-before.log` (ignored by git).
+
+## 2026-11-30 Accept inherited remote methods at LOAD (G25 follow-up) 40 min
+
+- Step-Id: `20261130-0130-rmi-inherited-remote-fix`
+- Task: `SEC-INV-G25` (SPEC INV-07 compatibility).
+- When: '2026-11-30 01:05 CET' - '2026-11-30 01:45 CET' (approximate)
+- Model: `claude-opus-5-5`
+- Change:
+  - `validate_remote_interface_info` (`choupi/src/jc_handlers/jc_cap.cpp`) no longer rejects remote method tokens below the class's own `public_method_table_base`. Those tokens are inherited methods, which the converter emits for subclasses. Kept: `< 0x80` and `< base + count`. INVOKE already resolves a token up the class chain with vtable range checks. The edit was byte-mode, so the CRLF line endings are preserved.
+  - Also repaired `tests/fixtures/local/rmi_array_fixture/inspect_remote_methods.cpp`, which had not compiled since `8a56f4e0` added the CAP-2.3 flag to `getSize`; it now calls `getSize(false)` (jc305 output is CAP 2.2). `tools/test-rmi-client-vpcd` builds through this tool.
+- Validation:
+  - `tools/test-rmi-subclass-vpcd` 3/3: `ping()` on the `DerivedPinger` returns `8112349000`. It failed before the fix with a LOAD rejection (`5849302a`).
+  - `tools/test-cap-parser` PASS (4215 checks, 100000 fuzz inputs). `tools/test-cap-malformed-vpcd` PASS. `tools/test-rmi-client-vpcd` 18/18. `tools/test-rmi-arrays-vpcd` 42/42 and 3/3.
+  - ARM `--profile max_crypto` rc=0, mode=normal, no C/C++ warnings. F42D CYCLE:PASS, UF2 `4a2bb7a3…9dc7`; a rebuild gave the same hash.
+  - `tools/test-rmi-arrays-physical` on F42D **fails**: INSTALL returns `6A88` (stage 10, imported package not resident). It fails identically with the fix reverted, which I built and flashed as a negative control, so the failure predates this change. Tracked as TODO `RMI-PHYSICAL-6A88`. F42D runs the fixed image again.
+- Result: Legal CAPs with RMI subclasses now load. G25's walk is unreachable with converter output.
+- Decision: An independent review of this fix is next. Then diagnose `RMI-PHYSICAL-6A88`.
+- Artifacts/logs: `artifacts/logs/rmi-subclass-*.log`, `artifacts/logs/rmi-negctl-*.log` (ignored by git).
