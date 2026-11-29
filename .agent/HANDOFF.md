@@ -5,9 +5,9 @@ Updated 2026-11-29. See [TODO.md](../TODO.md) for active work and
 
 ## CAP offset review
 
-- EE11 runs a normal ARM max_crypto build with the 3072-bit RSA cap from a
-  storage-preserving cycle. Runtime self-tests and the targeted key-size
-  check passed. See `20261129-0913-rsa3072-windows-delete-reconnect`.
+- EE11 runs the ARM `c6445d7d` diagnostic max_crypto build from a
+  storage-preserving cycle. Both release variants passed self-tests.
+  Diagnostic SELECT AID output was verified on EE11.
 - Prior Hazard3 diagnostic LOAD passed. INSTALL timed out. Separate CREATE
   and GETVERSION passed. A normal Hazard3 install and Windows retest remain open.
 - Experimental diagnostics remain pending. The trap overlaps SDK watchdog scratch 4.
@@ -49,8 +49,8 @@ Updated 2026-11-29. See [TODO.md](../TODO.md) for active work and
   Pinned jc305 symmetric completed 337 cases. DF7E stayed at boot 1 and
   14 pre-client errors in all four completed modes. Reconnect exited 1
   without timings. The `all` return ends in RSA-4096 without final health or
-  DELETE evidence. See `20261129-0817-windows-91af9a85-results` and
-  WIN-V03-ARM-FINAL-20261129 for open evidence. The Windows discovery
+  DELETE evidence. See `20261129-0817-windows-91af9a85-results`.
+  The Windows discovery
   issue is closed as expected host behavior. The diagnostic trace recorded
   three documented AID probes and SELECT MF. See
   `20261129-0907-close-windows-discovery`.
@@ -62,5 +62,6 @@ Updated 2026-11-29. See [TODO.md](../TODO.md) for active work and
   helper measured three cold reconnects from 254.4 to 290.0 ms to SELECT
   `9000`. The focused request is closed. The later `all` run was stopped
   manually after 1,628 cases and manual DELETE passed in 4.732 s.
-  Full-client completion remains open.
-- v0.2 is published per the prioritized TODO. Current release work targets v0.3.
+  The release criterion is closed on prior completed physical ARM evidence.
+- ARM v0.3 normal and diagnostic UF2s are staged in `build/release/v0.3`.
+  See `20261129-1534-prepare-arm-v03-release`. Publication is pending.

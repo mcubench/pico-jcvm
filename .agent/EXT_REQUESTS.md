@@ -39,28 +39,6 @@ and normal evidence contracts.
   bounded persistence scenario, and one VM sampler or long-operation trace.
   Share the profile provenance and log with the normal-run evidence.
 
-## WIN-V03-ARM-FINAL-20261129 — complete the Windows mixed-workload run
-
-Created 2026-11-29 10:23 CET. Use the
-[final ARM Windows test ZIP](../build/external-test/pico2-jcvm-arm-v0.3-final-6ca9856b_20261129.zip).
-It uses the same normal ARM `6ca9856b` UF2 that passed focused DELETE and
-three cold reconnects. The earlier Windows PQC, JCMathLib and symmetric
-returns remain recorded under their respective image identities.
-
-- Extract to a new folder, use Java 8 or newer, and attach only the intended
-  Pico 2. Run `run-final-test.cmd` and follow the BOOTSEL prompt. The runner
-  flashes the empty-card image and clears installed applets.
-- Let the fresh pinned jc305 mixed-workload client complete. Keep Windows
-  awake and the device connected. The client is bounded to ten hours.
-- Return the campaign ZIP under `results`, even if it fails. Verify client
-  completion, no increase over pre-client DF7E, boot count 1, no client
-  `6F00` or `6999`, DELETE under ten seconds, and an ISD-only registry.
-
-The returned run was stopped manually after about 4 h 41 min with 1,628
-case records and 772 timings. Manual DELETE passed in 4.732 s on the
-same powered card. Keep that evidence. The full-client completion
-criterion remains open. See `20261129-1517-windows-mixed-manual-delete-return`.
-
 ## WIN-RSACRT2048-B4ADBE13-20261127 — answer from memory only
 
 Created 2026-11-27 07:51 CET, reduced 10:20. No serial log is needed. For the

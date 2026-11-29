@@ -49,20 +49,14 @@ several items. (4) Performance work waits for measurements.
 4. **RAM-pressure reclamation on EE11 (physical check complete, INV-15/16).**
    Full symmetric KAT passed 208 checks, cleanup restored the ISD-only state,
    and the serial log had no runtime fault. See `20261127-0754-ee11-ram-pressure-kat`.
-5. **Validate the new Windows bundle** (WIN-V03-ARM-FINAL-20261129,
-   INV-24/25/26/27). The replacement has a verified trace-free empty-card
-   UF2, a Java/GPPro compatibility check, corrected serial capture and setup APDU
-   logs. The checker now reads Windows ZIPs. Complete the mixed-workload campaign
-   against [the active request](.agent/EXT_REQUESTS.md#win-v03-arm-final-20261129--complete-the-windows-mixed-workload-run).
-   Intermediate `01a151df` evidence on 4CDA passed 19/19 PQC support rows
-   and 33/33 timings with no reset or new internal-error SW. The absolute
-   health gate now allows the observed 14 discovery responses as its
-   pre-client baseline and requires no increase. The
-   completed symmetric run paired the jc305 applet with the supplied 1.8.6
-   client as an intentional substitution. It finished 337 cases with no
-   reset or additional internal-error SW. Keep it as comparison evidence.
-   The `all` snapshot also reports client 1.8.6 and has no completion or
-   timed DELETE evidence. See `20261128-1820-windows-symmetric-return`.
+5. **Mixed-workload release criterion (passed, user decision 2026-11-29).**
+   The earlier physical ARM option-1 campaign completed 1,901 methods on
+   `9228c583` with the unchanged jc305 CAP and its then-pinned client.
+   The Windows `6ca9856b` run was manually stopped after 1,628 cases
+   and 772 timings, and its subsequent DELETE passed in 4.732 s with an
+   ISD-only registry. Three Windows cold reconnects also passed on
+   `6ca9856b`. See `20261121-1226-t8-option1-pass` and
+   `20261129-1517-windows-mixed-manual-delete-return`.
 6. **One batched physical acceptance session (INV-18/22/27)** on a single
    identified token with a normal image. Every item here already has an
    offline fix and needs only a replay of an existing fixture:

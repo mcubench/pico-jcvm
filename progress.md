@@ -35358,3 +35358,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Windows 4CDA on ARM `6ca9856b` ran about 4 h 41 min and reached RSA-CRT private-key setters. The CSV contains 1,628 case records and 772 timings. The log has 18,714 `9000`, 12 `F101` and 14 `F105` replies, zero `6F00`/ `6999`, no PC/SC error and no completion footer. Serial shows no fault, failed self-test or watchdog recovery. Manual DELETE passed in 4.732 s, returned `9000` and left only the ISD. DF7E stayed at boot 1 and error count 14 across the manual test, matching the original pre-client baseline.
 - Decision: Retain successful DELETE on the exercised mixed workload. The full-client completion criterion remains open. No test was rerun.
 - Artifacts/logs: `build/external-test/pico2-jcvm-arm-v0.3-final-6ca9856b_20261129/results/`.
+
+## 2026-11-29 Accept prior mixed-workload completion and stage ARM v0.3 5
+
+- Step-Id: `20261129-1534-prepare-arm-v03-release`
+- Task: ARM v0.3 release / WIN-V03-ARM-FINAL-20261129
+- When: '2026-11-29 15:34 CET' - '2026-11-29 15:39 CET'
+- Model: GPT-6
+- Change: Marked the mixed-workload release criterion passed by user decision using the previously completed physical ARM run. Prepared normal and telemetry-enabled empty-card UF2s from isolated committed source `c6445d7dbae67b550454485da3bac4de20544c30` with pinned dependencies. Existing worktree edits were preserved and excluded.
+- Validation: 89 fixture hashes and 15 profile tests passed. Warning-free incremental ARM builds and full storage-preserving cycles passed on EE11 for both modes. Normal CPLC and DF7E returned successfully. Diagnostic CPLC and SELECT AID trace matched. Verified the exact normal package has no debug traces, the exact diagnostic package has the trace, and both have a fully erased 1 MiB storage payload. ZIP integrity and checksums passed.
+- Result: Normal UF2 SHA-256 `fb96fb56b70134b12929b9f9d8cc6a43303edfad56a9cb5d6fe16ebc7f234c71`; diagnostic UF2 SHA-256 `55db17c1301d46892d05f2aac26b29d11438e7d8a5f037266746686f9c2836f5`. Both use max_crypto with 3072-bit RSA and RSA-CRT cap and object deletion on. Diagnostic enables telemetry only. Neither image was published or subjected to a new long campaign.
+- Decision: Keep the earlier completed `9228c583` run under its original identity. The manually stopped Windows `6ca9856b` run supplies partial workload evidence and passing subsequent DELETE. Use the normal release UF2 for regular operation and the diagnostic UF2 for troubleshooting.
+- Artifacts/logs: `build/release/pico2-jcvm-v0.3-arm.zip`, `build/release/v0.3/`, `build/v0.3-release-cycle-normal.log`, `build/v0.3-release-cycle-diagnostic.log`.
