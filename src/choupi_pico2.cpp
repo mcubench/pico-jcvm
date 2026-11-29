@@ -28,6 +28,22 @@ extern "C" bool choupi_vm_native_progress(void);
 extern "C" uint32_t choupi_available_transient_memory_bytes(void);
 extern "C" void choupi_target_memory_sample_progress(void);
 
+#if PICO_RISCV && defined(CHOUPI_ENABLE_TELEMETRY)
+extern "C" void __not_in_flash_func(isr_riscv_machine_exception)(void) {
+  uint32_t pc, cause, address;
+  asm volatile("csrr %0, mepc" : "=r"(pc));
+  asm volatile("csrr %0, mcause" : "=r"(cause));
+  asm volatile("csrr %0, mtval" : "=r"(address));
+  watchdog_hw->scratch[1] = pc;
+  watchdog_hw->scratch[2] = cause;
+  watchdog_hw->scratch[3] = 0;
+  watchdog_hw->scratch[4] = address;
+  watchdog_hw->scratch[5] = 0x52; // RISC-V machine exception
+  watchdog_hw->scratch[0] = 0x494e5354; // Existing retained trace format
+  for (;;) asm volatile("wfi");
+}
+#endif
+
 namespace {
 uint32_t last_native_api_progress_us = 0;
 }
