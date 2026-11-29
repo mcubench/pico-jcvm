@@ -30,6 +30,41 @@ public final class ClientApplet extends Applet {
     register();
   }
 
+  // FLT-02: an applet entry point starts with SensitiveResult Unassigned.
+  // Looking up a missing AID assigns the Object result null, which stays
+  // assigned until the next entry point. Bit 0: select() saw Unassigned;
+  // bit 1: deselect() did.
+  private static final byte[] MISSING_AID = {0x01, 0x02, 0x03, 0x04, 0x05};
+  private static short entryResetFlags;
+
+  private static void assignNullResult() {
+    JCSystem.lookupAID(MISSING_AID, (short) 0, (byte) MISSING_AID.length);
+  }
+
+  private static boolean nullResultAssigned() {
+    try {
+      SensitiveResult.assertEquals((Object) null);
+      return true;
+    } catch (SecurityException unassigned) {
+      return false;
+    }
+  }
+
+  public boolean select() {
+    if ((entryResetFlags & 1) == 0 && !nullResultAssigned()) {
+      entryResetFlags |= 1;
+    }
+    assignNullResult();
+    return true;
+  }
+
+  public void deselect() {
+    if ((entryResetFlags & 2) == 0 && !nullResultAssigned()) {
+      entryResetFlags |= 2;
+    }
+    assignNullResult();
+  }
+
   public static void install(byte[] buffer, short offset, byte length) {
     new ClientApplet();
   }
@@ -314,6 +349,21 @@ public final class ClientApplet extends Applet {
       retainedSiblingArrayAlias = null;
       buffer[0] = (byte) 0x6A;
       buffer[1] = (byte) 0x77;
+      apdu.setOutgoingAndSend((short) 0, (short) 2);
+      return;
+    }
+    if (buffer[1] == 0x48) {
+      entryResetFlags = 0;
+      assignNullResult();
+      short marker = nullResultAssigned() ? (short) 0x6A60 : (short) 0x6A6F;
+      buffer[0] = (byte) (marker >> 8);
+      buffer[1] = (byte) marker;
+      apdu.setOutgoingAndSend((short) 0, (short) 2);
+      return;
+    }
+    if (buffer[1] == 0x49) {
+      buffer[0] = (byte) 0x6A;
+      buffer[1] = (byte) (0x60 | entryResetFlags);
       apdu.setOutgoingAndSend((short) 0, (short) 2);
       return;
     }

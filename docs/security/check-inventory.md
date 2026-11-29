@@ -182,10 +182,14 @@ classes, KeyBuilder, NativeKey, RandomData, transactions and
   - Natives: `choupi/src/context.cpp:1194-1240` and `choupi/src/jni.cpp:1542-1575`.
   - The result resets to Unassigned on APDU processing, install and selected
     applet method entry (`choupi/src/main.cpp:2492,2664,3059`).
-  - Coverage of select/deselect entry was not verified.
+  - select (token 6) and deselect (token 4) also reset it. Both run through
+    `invoke_selected_applet_method` (`choupi/src/main.cpp`). The SIO cross-AID
+    VPCD suite checks this: the client assigns a result in `process()`, and
+    `deselect()` and the next `select()` each see it Unassigned (FLT-02). The
+    check fails when the reset is removed (negative control).
   - Tagging fires only when the caller is an uploaded package (FLT-01..03).
-  - `config/javacard-support.json` and `docs/supported-profile.md` do not
-    declare it.
+  - `docs/supported-profile.md` declares it.
+    `config/javacard-support.json` lists optional per-profile features; SensitiveResult is always built in, so it has no entry.
 - **SensitiveArrays: declared, unsupported.**
   - `isIntegritySensitiveArraysSupported` returns false.
   - The other methods throw SystemException (`choupi/src/jni.cpp:2044-2112`).

@@ -1841,6 +1841,19 @@ def main() -> int:
             response = vpcd.exchange(connection, select_client, "SELECT client")
             if response[-2:] != b"\x90\x00":
                 raise RuntimeError(f"SELECT client failed: {response.hex().upper()}")
+            # FLT-02: process() leaves a SensitiveResult assigned; deselect()
+            # and the following select() must each start with it Unassigned.
+            for apdu, label, expected in (
+                    ("8048000000", "assign SensitiveResult in process()", "6A609000"),
+                    ("00A4040000", "SELECT ISD runs client deselect()", None),
+                    (select_client.hex(), "SELECT client runs select()", None),
+                    ("8049000000", "report entry-point reset flags", "6A639000")):
+                response = vpcd.exchange(connection, bytes.fromhex(apdu), label)
+                if (expected is None and response[-2:] != b"\x90\x00") or \
+                        (expected is not None and response != bytes.fromhex(expected)):
+                    raise RuntimeError(f"{label} returned {response.hex().upper()}, "
+                                       f"expected {expected or '...9000'}")
+            print("TEST:PASS SensitiveResult Unassigned on select() and deselect() entry")
             if os.environ.get("SIO_CROSS_AID_TEST_PACKAGE_DELETE") == "1":
                 response = vpcd.exchange(
                     connection, bytes.fromhex("8015000000"),

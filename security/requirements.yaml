@@ -4040,7 +4040,11 @@ requirements:
   rationale: 'User review 2026-11-28: applicable. Step 5 found SensitiveResult supported natively (choupi/src/context.hpp:49,
     choupi/src/jni.cpp:1542-1575); see docs/security/check-inventory.md section 4.'
   status: not-assessed
-  evidence: []
+  evidence:
+  - 'tools/test-sio-cross-aid-vpcd step "SensitiveResult Unassigned on select() and deselect() entry"
+    (step 20261129-2310-flt02-entry-reset-test). The negative control without the entry reset fails
+    with 6A60. Process, install and abnormal-return cases are covered by the existing suite. Status
+    is for a reviewer to set.'
   owner: ''
 - id: FLT-03
   kind: requirement

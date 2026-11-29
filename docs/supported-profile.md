@@ -19,7 +19,12 @@ its imports resolved at installation.
 The currently exercised applet path includes the Java Card framework and
 applet lifecycle, short APDUs and response chaining, `Util`, the implemented
 `JCSystem` transient-memory and transaction operations, Security key classes,
-and native `javacardx.crypto` operations. GlobalPlatform card management
+and native `javacardx.crypto` operations. `javacardx.security.SensitiveResult`
+is supported natively for uploaded callers and is reset to Unassigned on
+entry to install, select, deselect and process
+(`tests/integration/sio_cross_aid_vpcd_test.py`).
+`javacard.framework.SensitiveArrays` is not supported:
+`isIntegritySensitiveArraysSupported` returns false. GlobalPlatform card management
 supports the tested SCP03, CAP LOAD/INSTALL, SELECT, DELETE, GET DATA, and GET
 STATUS flows. Package and applet AIDs can be loaded dynamically, subject to
 available storage and supported imports. SCP03 supports S8 with an

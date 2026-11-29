@@ -36374,3 +36374,23 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: GP-03 implemented and reviewed. One policy decision is open.
 - Decision: wait for the user's A/B answer on limit wear. The OwnerPIN part of SEC_INV_022 is a separate assessment.
 - Artifacts/logs: none.
+
+## 2026-11-29 FLT-02: SensitiveResult reset on select()/deselect() entry 25 min
+
+- Step-Id: `20261129-2310-flt02-entry-reset-test`
+- Task: `SEC-VAL` Step 5 inventory §4 (SensitiveResult), FLT-02.
+- When: '2026-11-29 22:20 CET' - '2026-11-29 22:50 CET' (approximate)
+- Model: `claude-opus-5-5`
+- Change:
+  - The SIO cross-AID client fixture now overrides `select()` and `deselect()`. Each records whether SensitiveResult was Unassigned on entry, then assigns Object(null) by looking up a missing AID.
+  - New INS `48` assigns the result in `process()`. New INS `49` reports the flags. My first choice, `3F`/`40`, collided with existing commands, and the full suite caught it.
+  - `tests/integration/sio_cross_aid_vpcd_test.py` runs: assign, SELECT ISD (client `deselect()`), SELECT client (`select()`), then report. It expects `6A63`.
+  - Inventory §4 and `docs/supported-profile.md` now declare SensitiveResult support and its reset points. They also state that SensitiveArrays is unsupported.
+- Validation:
+  - `tools/build-pc --profile max_crypto`, then `tools/test-sio-cross-aid-vpcd`: 35/35 pass.
+  - Negative control: with the reset in `invoke_selected_applet_method` commented out, the new check fails with `6A609000` (expected `6A639000`). The change was reverted and the emulator rebuilt.
+  - `tools/security-requirements check` 0 errors.
+  - No physical run; this is VM logic shared with ARM.
+- Result: Source and test confirm the reset on select and deselect entry. This closes the inventory's "not verified" note.
+- Decision: FLT-02 has evidence; a reviewer sets its status. Next inventory items are the "Not inspected" list (`processRemoteInvoke`, `remapVirtualMethodRef`, stale heap handles, ROM native-override coverage).
+- Artifacts/logs: `artifacts/logs/flt02-sio-vpcd.log`, `artifacts/logs/flt02-negctl-vpcd.log` (ignored by git).
