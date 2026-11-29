@@ -57,8 +57,8 @@ Updated 2026-11-29. See [TODO.md](../TODO.md) for active work and
 - Continue P0 physical acceptance. CAPIN-04 frame limit and RV-60 legal
   matrix passed on EE11, and fixture cleanup returned it to ISD-only.
   Remaining subcases are tracked in [TODO.md](../TODO.md).
-- ARM max_crypto 4096-bit RSA support is closed by scope. Focused Windows
-  DELETE passed on 4CDA in 4.193 s, with ISD-only cleanup. Reconnect stopped
-  during the first unplug with PC/SC service stopped. Retry reconnect only
-  with the updated helper under WIN-DELETE-RECONNECT-ARM-20261129.
+- Focused Windows DELETE and HOST-02 reconnect passed on normal ARM
+  `6ca9856b`. DELETE took 4.193 s and left only the ISD. The corrected
+  helper measured three cold reconnects from 254.4 to 290.0 ms to SELECT
+  `9000`. The focused request is closed. The full `all` run remains open.
 - v0.2 is published per the prioritized TODO. Current release work targets v0.3.

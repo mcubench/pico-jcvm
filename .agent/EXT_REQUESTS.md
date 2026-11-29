@@ -1,33 +1,5 @@
 # External validation requests
 
-## WIN-DELETE-RECONNECT-ARM-20261129 — run the focused Windows campaign
-
-Created 2026-11-29 09:13 CET. Use the latest normal ARM max_crypto package
-in [build/external-test](../build/external-test/) whose README has the
-focused DELETE/reconnect section. Use the idle 4CDA token with Java 8 or newer
-and only that Pico attached. From the extracted package in PowerShell:
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\run-all.ps1 -Modes delete,reconnect
-```
-
-The returned `6ca9856b` campaign verified focused DELETE in 4.193 s
-with ISD-only cleanup and unchanged DF7E. Only reconnect remains open.
-For the retry, extract the [complete reconnect package](../build/external-test/pico2-jcvm-arm-reconnect-6ca9856b_20261129.zip)
-into a new folder and run `run-reconnect.cmd`. Keep the same firmware.
-Press Enter while the device is unplugged on every cycle, then plug it
-back in when prompted. The transcript records the helper SHA-256.
-
-The DELETE mode flashes the empty-card image, clearing installed applets.
-It runs the pinned jc305 symmetric workload, then validates GPPro DELETE
-under 10 seconds and an ISD-only registry. DF7E should stay at boot 1 and
-show no increase over the pre-client error count. Reconnect measures three
-cold unplug/replugs with no BOOTSEL or concurrent serial client.
-Return the campaign ZIP from `results` even after a failure. It contains
-GPPro and health logs, identity, reconnect timing rows and transcript.
-The longer mixed workload and its post-campaign DELETE remain separate
-criteria in the full Windows campaign.
-
 ## ARM-JC32-LOAD-COMPARISON-20261128 — capture the final LOAD on Windows
 
 Created 2026-11-28 21:51 CET. The Hazard3 return supersedes the pending
@@ -93,13 +65,10 @@ error count stayed at 14. The `all` snapshot is partial and reports client
   inputs and Java 8 loader class version were verified offline. Flashing
   clears applet storage. The 2026-11-29 return covers both PQC modes,
   the Java 8 JCMathLib shift and pinned jc305 symmetric. See
-  `20261129-0817-windows-91af9a85-results`. Reconnect exited 1 without a CSV.
-  The `all` snapshot ends at a pending RSA-4096 measurement. If those
-  runs continued, return the final artifacts. Otherwise, capture reconnect
-  stdout/stderr and all three timing rows, and return the completed `all`
-  run with post-run DF7E, timed DELETE and the ISD-only listing. The recurring
-  Windows discovery investigation is closed. See
-  `20261129-0907-close-windows-discovery`.
+  `20261129-0817-windows-91af9a85-results`. Focused DELETE and three cold
+  reconnects passed on the newer normal ARM `6ca9856b` image. See
+  `20261129-1020-windows-reconnect-return`. The full `all` run with
+  post-run DF7E, timed DELETE and the ISD-only listing remains open.
 - The regular campaign uses the GPPro and JCAlgTest 1.8.6/jc32 JARs supplied
   in `inbox/gp`, from their byte-identical pinned fixtures. The 1.8.5/jc305
   baseline keeps its separately pinned 1.8.5-20261121 client. See the bundle's
@@ -118,8 +87,7 @@ campaign runs six modes:
 - `pqc` should report 19/19 support rows and no internal-error SWs.
   `pqcperf` should record 33 clean measurements.
 - `jcmathlib` should preserve the CAP Descriptor and pass the shift check.
-- `reconnect` should capture three successful cold unplug/replug timings
-  (HOST-02).
+- HOST-02 reconnect is covered by the separate `6ca9856b` return.
 - Complete `symmetric` and `all` with the pinned jc305 baseline, boot count 1
   and no internal-error SWs (LONGOP-01, JC-RESET-01, AC-01). GPPro DELETE
   after `all` must finish in under 10 seconds and leave only the ISD (GP-01).

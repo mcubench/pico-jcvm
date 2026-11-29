@@ -35310,3 +35310,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The tester's previous run showed one successful SELECT in 320.6 ms; the second unplug failed in the one-argument Readers implementation. The new package requires no helper replacement or reflash and launches reconnect only. Physical Windows results are still pending.
 - Decision: Preserve the focused DELETE acceptance and use the new standalone folder for all three reconnect timings.
 - Artifacts/logs: `build/external-test/pico2-jcvm-arm-reconnect-6ca9856b_20261129.zip`, `build/windows-reconnect-mock/`.
+
+## 2026-11-29 Accept three Windows cold reconnects 2
+
+- Step-Id: `20261129-1020-windows-reconnect-return`
+- Task: HOST-02 / WIN-DELETE-RECONNECT-ARM-20261129
+- When: '2026-11-29 10:20 CET' - '2026-11-29 10:22 CET'
+- Model: GPT-6
+- Change: Verified the Windows reconnect return, closed HOST-02 for normal ARM and removed the completed focused external request.
+- Validation: ZIP integrity and the reconnect checker passed. Verified campaign exit 0, three matching transcript and CSV rows, the packaged UF2 SHA-256 in every row, and the corrected helper SHA-256 in the transcript.
+- Result: On Windows build 26300.0, reader `Pico2 JCVM CCID 0`, normal ARM `6ca9856b`, the three PnP-to-reader times were 270.6, 251.1 and 270.4 ms. Reader-to-SELECT times were 19.4, 3.3 and 3.7 ms. Total times were 290.0, 254.4 and 274.1 ms. All SELECTs returned ISD FCI and `9000`.
+- Decision: Keep the focused DELETE and reconnect evidence. The full mixed-workload campaign and its post-campaign DELETE remain separate.
+- Artifacts/logs: `build/external-test/pico2-jcvm-arm-reconnect-6ca9856b_20261129/results/campaign_20261129_101923.zip`.

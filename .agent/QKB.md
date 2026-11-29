@@ -108,4 +108,5 @@ The Windows tester saw `0x8010001E` (PC/SC resource manager stopped) during
 reader enumeration after disconnecting the last reader. The reconnect helper
 now treats stopped or unavailable service as an empty reader list and opens
 a fresh context on each poll. Unexpected PC/SC errors still surface. Mock
-tests passed. Windows confirmation awaits the next physical reconnect.
+tests passed. The corrected helper then passed all three physical Windows
+reconnects on normal ARM `6ca9856b`.

@@ -319,9 +319,9 @@ several items. (4) Performance work waits for measurements.
 
 ### HOST-02
 
-- [ ] Complete three or more no-console Windows cold-reconnect timings per comparison image, including PnP, reader and ISD timing.
-  The `01a151df` return contains one successful timing (337.6 ms to ISD
-  SELECT), and the reconnect helper exited 1. The cause of the exit is open.
+- [x] Normal ARM `6ca9856b`: three cold Windows reconnects passed without a
+  serial console. PnP arrival to ISD SELECT took 290.0, 254.4 and 274.1 ms.
+  See `20261129-1020-windows-reconnect-return`.
 
 ### AC-01
 
