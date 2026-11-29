@@ -35430,3 +35430,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: On Windows 11 / Java 8, 4CDA ran the exact diagnostic UF2 `55db17c1301d46892d05f2aac26b29d11438e7d8a5f037266746686f9c2836f5`. Diagnostic matches normal on 337 cases, 273 timings, 45 NO_SUCH_ALGORITHM and 19 ILLEGAL_VALUE, all 6,142 client replies 9000 and zero client reconnects. Diagnostic took 2,423 s versus normal 866 s (2.80×). Diagnostic serial was 92,656,350 bytes versus 516,968. DF7E stayed boot 1 and errors 14. DELETE took 4.663 s versus normal 3.984 s. Both DELETE APDUs took 1.165 s, returned 9000 and left the ISD-only registry.
 - Decision: Keep the diagnostic result as a matched comparison. The normal image remains the acceptance reference. No tests were rerun.
 - Artifacts/logs: `build/external-test/pico2-jcvm-v0.3-arm-matched-test/diagnostic/results/`.
+
+## 2026-11-29 Draft GitHub release notes for v0.3 2 min
+
+- Step-Id: `20261129-2058-v03-release-notes`
+- When: '2026-11-29 20:58 CET' - '2026-11-29 21:00 CET'
+- Model: GPT-6
+- Change: Summarized the v0.2 to v0.3 tagged changes, the RSA profile limit, and physical Windows results in GitHub-ready Markdown.
+- Validation: Checked the tag range, tagged supported profile, recorded Windows firmware identities and campaign results, and whitespace. Documentation only.
+- Result: The notes attribute exact-release and earlier-candidate results separately and state the educational-use restriction and default SCP03 test key.
+- Decision: Keep the notes in the repository for the GitHub release.
+- Artifacts/logs: `RELEASE_NOTES_v0.3.md`.
