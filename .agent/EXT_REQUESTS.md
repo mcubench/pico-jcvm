@@ -11,8 +11,9 @@ and only that Pico attached. From the extracted package in PowerShell:
 powershell -NoProfile -ExecutionPolicy Bypass -File .\run-all.ps1 -Modes delete,reconnect
 ```
 
-The tester reported DELETE exit 0 on package `6ca9856b`. Return that
-campaign ZIP for timing and registry verification. To retry only reconnect,
+The returned `6ca9856b` campaign verified focused DELETE in 4.193 s
+with ISD-only cleanup and unchanged DF7E. Only reconnect remains open.
+To retry reconnect,
 copy [the updated helper](../build/external-test/measure-windows-reconnect-fixed_20261129.ps1)
 over `tools\measure-windows-reconnect.ps1` in that extracted package.
 Run the command above with `-Modes reconnect`, keeping the same firmware.

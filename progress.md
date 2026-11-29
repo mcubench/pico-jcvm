@@ -35286,3 +35286,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Tester reported DELETE exit 0 on `6ca9856b` and reconnect exit 1 at unplug with `0x8010001E`. No Windows hardware retest in this session.
 - Decision: Keep the DELETE return and retry only reconnect from the same extracted package using the replacement helper.
 - Artifacts/logs: `build/external-test/measure-windows-reconnect-fixed_20261129.ps1`.
+
+## 2026-11-29 Verify the Windows focused DELETE return 2
+
+- Step-Id: `20261129-1006-windows-delete-return`
+- Task: WIN-DELETE-RECONNECT-ARM-20261129
+- When: '2026-11-29 10:06 CET' - '2026-11-29 10:08 CET'
+- Model: GPT-6
+- Change: Verified the returned run and marked the focused DELETE evidence complete.
+- Validation: Campaign ZIP integrity passed. The results checker passed every DELETE criterion and failed the single reconnect criterion for the missing CSV. Reviewed the complete reconnect transcript and raw DELETE and registry output. No tests were rerun.
+- Result: 4CDA normal ARM `6ca9856b` with the pinned jc305 pair completed the symmetric workload in 865 s. GPPro DELETE took 4.193 s end to end, including a 1.154 s DELETE APDU returning `9000`. The registry was ISD-only, boot remained 1, the known DF7E setup baseline remained 14 and serial had no fault. The first reconnect attempt stopped on unplug with `0x8010001E` and produced no timing rows.
+- Decision: Keep the focused DELETE result. Only reconnect needs a retry with the fixed helper. The separate full mixed-workload criterion still has no completed return.
+- Artifacts/logs: `build/external-test/pico2-jcvm-maxcrypto-6ca9856b_20261129/results/campaign_20261129_093859.zip`.
