@@ -66,6 +66,6 @@ Updated 2026-11-29. See [TODO.md](../TODO.md) for active work and
 - ARM v0.3 normal and diagnostic UF2s are staged in `build/release/v0.3`.
   Full Windows test folder: `build/external-test/pico2-jcvm-v0.3-arm-external-test`.
   The exact normal image passed Windows symmetric and DELETE (3.984 s).
-  The diagnostic Windows SELECT trace and jc32 install passed. A package
-  with matched normal/diagnostic symmetric and DELETE launchers is staged
-  at `build/external-test/pico2-jcvm-v0.3-arm-matched-test`.
+  The diagnostic Windows SELECT trace and jc32 install passed. Its matched
+  symmetric workload and DELETE also passed (2,423 s and 4.663 s). See
+  `20261129-2041-v03-diagnostic-matched-return`.

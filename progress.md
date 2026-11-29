@@ -35418,3 +35418,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: On Windows 4CDA the diagnostic capture completed, with boot 1, discovery count 14 and last error transfer 33 (`00A4 6999`). The earlier normal image symmetric and DELETE pass stands. The matched diagnostic benchmark was prepared but not physically run.
 - Decision: Use the matched package when comparing build modes with the same workload and artifacts.
 - Artifacts/logs: `build/external-test/pico2-jcvm-v0.3-arm-diagnostic-retry/results/select-trace_4CDA5BC1B136E46A_20261129_193622.zip`, `build/external-test/pico2-jcvm-v0.3-arm-matched-test.zip`.
+
+## 2026-11-29 Verify the matched Windows diagnostic benchmark 2
+
+- Step-Id: `20261129-2041-v03-diagnostic-matched-return`
+- Task: WIN-V03-ARM-RELEASE-IMAGES-20261129
+- When: '2026-11-29 20:41 CET' - '2026-11-29 20:43 CET'
+- Model: GPT-6
+- Change: Compared the matched diagnostic return with the previous normal release-image run.
+- Validation: Campaign and separate serial ZIP integrity passed. The Windows results checker passed all applicable criteria and reported serial unavailable in the extracted root. Read the serial ZIP separately and verified 39 SELECT traces, zero drops, faults, failed self-tests or watchdog recovery. Checked fixture and firmware identity and the DELETE APDU.
+- Result: On Windows 11 / Java 8, 4CDA ran the exact diagnostic UF2 `55db17c1301d46892d05f2aac26b29d11438e7d8a5f037266746686f9c2836f5`. Diagnostic matches normal on 337 cases, 273 timings, 45 NO_SUCH_ALGORITHM and 19 ILLEGAL_VALUE, all 6,142 client replies 9000 and zero client reconnects. Diagnostic took 2,423 s versus normal 866 s (2.80×). Diagnostic serial was 92,656,350 bytes versus 516,968. DF7E stayed boot 1 and errors 14. DELETE took 4.663 s versus normal 3.984 s. Both DELETE APDUs took 1.165 s, returned 9000 and left the ISD-only registry.
+- Decision: Keep the diagnostic result as a matched comparison. The normal image remains the acceptance reference. No tests were rerun.
+- Artifacts/logs: `build/external-test/pico2-jcvm-v0.3-arm-matched-test/diagnostic/results/`.
