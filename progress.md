@@ -35394,3 +35394,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: On 4CDA with Windows 11 and Java 8, UF2 SHA-256 `fb96fb56b70134b12929b9f9d8cc6a43303edfad56a9cb5d6fe16ebc7f234c71`, CPLC `C6445D7DBAE67B55`, the pinned jc305 run finished 337 cases in 866 s. It produced 273 timings, 45 NO_SUCH_ALGORITHM and 19 ILLEGAL_VALUE rows. All 6,142 client APDU replies returned 9000. Boot count stayed 1 and DF7E stayed at the expected baseline of 14. Serial had no fault, test failure, watchdog recovery or SELECT trace. DELETE was 3.984 s total (1.165 s for the DELETE APDU, SW 9000) and left only the ISD.
 - Decision: Keep the exact normal release-image result. The diagnostic Windows capture has no return in these artifacts.
 - Artifacts/logs: `build/external-test/pico2-jcvm-v0.3-arm-external-test/normal/results/campaign_20261129_182825.zip`.
+
+## 2026-11-29 Diagnose the v0.3 Windows diagnostic capture failure 3
+
+- Step-Id: `20261129-1932-v03-diagnostic-flash-retry`
+- Task: WIN-V03-ARM-RELEASE-IMAGES-20261129
+- When: '2026-11-29 19:32 CET' - '2026-11-29 19:35 CET'
+- Model: GPT-6
+- Change: Identified normal-mode telemetry behavior in the diagnostic return and staged a diagnostic-only retry. The launcher now flashes its verified UF2 on explicit BOOTSEL confirmation and checks an actual ISD SELECT trace before CAP install.
+- Validation: Returned ZIP integrity passed. The diagnostic UF2 in the retry is byte-identical to the release image. PowerShell parsed, mocked BOOTSEL copy and COM-port selection passed, and the preflight pattern accepted an actual EE11 diagnostic trace and rejected the Windows return.
+- Result: GPPro installed the pinned jc32 CAP and SELECT returned 9000. CPLC was shared by both modes. The live DF7E counter had 14 errors with zero last-command fields, and the serial log contained only normal runtime records. The returned diagnostic UF2 hash came from the local file, not a readback. The failed trace therefore does not establish diagnostic CAP install behavior.
+- Decision: Preserve the normal Windows pass. Retry only the diagnostic workflow using the bundled flash step and early trace control.
+- Artifacts/logs: `build/external-test/pico2-jcvm-v0.3-arm-external-test/diagnostic/results/`, `build/external-test/pico2-jcvm-v0.3-arm-diagnostic-retry.zip`.

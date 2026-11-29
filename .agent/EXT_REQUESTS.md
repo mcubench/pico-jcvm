@@ -11,9 +11,13 @@ pinned fixtures and the two launchers. Flashing either image clears card data.
 - Normal Windows check passed on the exact release UF2. The pinned
   symmetric run completed 337 cases, then DELETE took 3.984 s and left
   only the ISD. See `20261129-1923-v03-normal-windows-return`.
-- Flash the diagnostic UF2 as described in the README and run
-  `run-diagnostic.cmd -ChipId 4CDA5BC1B136E46A -Port COM11`, with the
-  actual chip ID and COM port. Return `diagnostic\results\select-trace_*.zip`.
+- The first diagnostic attempt installed jc32 successfully on a card
+  returning normal-mode DF7E fields and no telemetry. The old diagnostic
+  launcher verified the file on disk and left flashing to the operator.
+  Use the [diagnostic retry ZIP](../build/external-test/pico2-jcvm-v0.3-arm-diagnostic-retry.zip).
+  Its launcher prompts for BOOTSEL, copies the verified diagnostic UF2,
+  and requires a live SELECT trace before installing jc32.
+  Return its `results\select-trace_*.zip`. No normal rerun is needed.
 
 ## ARM-JC32-LOAD-COMPARISON-20261128 — capture the final LOAD on Windows
 
