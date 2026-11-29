@@ -35322,3 +35322,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: On Windows build 26300.0, reader `Pico2 JCVM CCID 0`, normal ARM `6ca9856b`, the three PnP-to-reader times were 270.6, 251.1 and 270.4 ms. Reader-to-SELECT times were 19.4, 3.3 and 3.7 ms. Total times were 290.0, 254.4 and 274.1 ms. All SELECTs returned ISD FCI and `9000`.
 - Decision: Keep the focused DELETE and reconnect evidence. The full mixed-workload campaign and its post-campaign DELETE remain separate.
 - Artifacts/logs: `build/external-test/pico2-jcvm-arm-reconnect-6ca9856b_20261129/results/campaign_20261129_101923.zip`.
+
+## 2026-11-29 Stage final ARM Windows mixed-workload campaign 3
+
+- Step-Id: `20261129-1021-arm-v03-final-windows`
+- Task: WIN-V03-ARM-FINAL-20261129
+- When: '2026-11-29 10:21 CET' - '2026-11-29 10:24 CET'
+- Model: GPT-6
+- Change: Staged a fresh external folder and ZIP with a single CMD launcher for the remaining jc305 mixed workload on the already tested normal ARM `6ca9856b` UF2. Bound the mixed client to ten hours, capture console and errors, and require a completion footer before DELETE.
+- Validation: Packaged PowerShell syntax, checksums, ZIP integrity and pinned CAP/client/GPPro byte comparisons passed. Mocked launcher dispatched all only and archived the result. Mocked client completion triggered DELETE, while timeout and incomplete exit did not.
+- Result: The image SHA-256 is `9b7d06ea90d1ef8b6eb38bc07d2bd4f593d057bbc0c0ff74b333a406f7040186`. It is the same empty-card image used for the successful focused DELETE and reconnect evidence. The full Windows campaign has not run.
+- Decision: Use this external return to close the mixed-workload and post-campaign DELETE evidence. Keep the prior external results by firmware identity.
+- Artifacts/logs: `build/external-test/pico2-jcvm-arm-v0.3-final-6ca9856b_20261129.zip`, `build/windows-final-mock.NJA3kR/`.

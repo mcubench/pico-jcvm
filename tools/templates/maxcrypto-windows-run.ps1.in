@@ -83,7 +83,7 @@ Write-Host "BOARD chip_id=$chip serial_port=$port reader=$reader"
 
 # 3. Start the serial capture (it stops when the client finishes).
 $stop = Join-Path $run 'serial.stop'
-$cap_proc = Start-Process -FilePath 'powershell' -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$capture`" -Port $port -Seconds 36000 -OutFile `"$run\serial.log`" -StopFile `"$stop`" -SerialOnly" -NoNewWindow -PassThru -RedirectStandardOutput (Join-Path $run 'serial-capture-console.txt') -RedirectStandardError (Join-Path $run 'serial-capture-errors.txt')
+$cap_proc = Start-Process -FilePath 'powershell' -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$capture`" -Port $port -Seconds 43200 -OutFile `"$run\serial.log`" -StopFile `"$stop`" -SerialOnly" -NoNewWindow -PassThru -RedirectStandardOutput (Join-Path $run 'serial-capture-console.txt') -RedirectStandardError (Join-Path $run 'serial-capture-errors.txt')
 $null = $cap_proc.Handle
 Start-Sleep -Seconds 3
 
@@ -132,9 +132,25 @@ if ($mode -eq 'jcmathlib') {
   $ok = Select-String -Path (Join-Path $run 'jcmathlib-apdu.txt') -Pattern '684886E0A3763013DC98C3837E8A6B6C30CCD899257A5CD89DA6BE8E04F44EED 9000' -SimpleMatch -Quiet
   Write-Host "JCMATHLIB result=$(if ($ok) { 'PASS' } else { 'FAIL' })"
   if (-not $ok -and $client_rc -eq 0) { $client_rc = 1 }
-} elseif (@('all', 'pqc') -contains $mode) {
-  $op = if ($mode -eq 'pqc') { 'ALG_SUPPORT_BASIC' } else { 'ALG_PERFORMANCE_STATIC' }
-  $client_proc = Start-Process -FilePath 'java' -ArgumentList "-jar `"$client`" -op $op -cardname $card -fresh -outpath `"$run`"" -WorkingDirectory $run -NoNewWindow -Wait -PassThru
+} elseif ($mode -eq 'all') {
+  $client_proc = Start-Process -FilePath 'java' -ArgumentList "-jar `"$client`" -op ALG_PERFORMANCE_STATIC -cardname $card -fresh -outpath `"$run`"" -WorkingDirectory $run -NoNewWindow -PassThru -RedirectStandardOutput (Join-Path $run 'client-console.txt') -RedirectStandardError (Join-Path $run 'client-errors.txt')
+  $null = $client_proc.Handle
+  if (-not $client_proc.WaitForExit(36000000)) {
+    Stop-Process -Id $client_proc.Id -ErrorAction SilentlyContinue
+    $null = $client_proc.WaitForExit(2000)
+    Write-Host 'JCAlgTest reached the 10-hour campaign limit'
+    $client_rc = 124
+  } else {
+    $client_rc = $client_proc.ExitCode
+  }
+  $logs = @(Get-ChildItem $run -Filter 'ALGTEST_log_*.log')
+  if ($client_rc -eq 0 -and ($logs.Count -ne 1 -or
+      -not (Select-String -Path $logs[0].FullName -Pattern '^Total test time:' -Quiet))) {
+    Write-Host 'JCAlgTest exited without a completion record'
+    $client_rc = 1
+  }
+} elseif ($mode -eq 'pqc') {
+  $client_proc = Start-Process -FilePath 'java' -ArgumentList "-jar `"$client`" -op ALG_SUPPORT_BASIC -cardname $card -fresh -outpath `"$run`"" -WorkingDirectory $run -NoNewWindow -Wait -PassThru
   $client_rc = $client_proc.ExitCode
 } else {
   $psi = New-Object System.Diagnostics.ProcessStartInfo

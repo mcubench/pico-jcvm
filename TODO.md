@@ -49,11 +49,11 @@ several items. (4) Performance work waits for measurements.
 4. **RAM-pressure reclamation on EE11 (physical check complete, INV-15/16).**
    Full symmetric KAT passed 208 checks, cleanup restored the ISD-only state,
    and the serial log had no runtime fault. See `20261127-0754-ee11-ram-pressure-kat`.
-5. **Validate the new Windows bundle** (WIN-CAMPAIGN-91AF9A85-20261128,
+5. **Validate the new Windows bundle** (WIN-V03-ARM-FINAL-20261129,
    INV-24/25/26/27). The replacement has a verified trace-free empty-card
    UF2, a Java/GPPro compatibility check, corrected serial capture and setup APDU
-   logs. The checker now reads Windows ZIPs. Check all six campaign modes
-   against [the active request](.agent/EXT_REQUESTS.md#win-campaign-91af9a85-20261128--test-the-diagnostics-fixed-windows-bundle).
+   logs. The checker now reads Windows ZIPs. Complete the mixed-workload campaign
+   against [the active request](.agent/EXT_REQUESTS.md#win-v03-arm-final-20261129--complete-the-windows-mixed-workload-run).
    Intermediate `01a151df` evidence on 4CDA passed 19/19 PQC support rows
    and 33/33 timings with no reset or new internal-error SW. The absolute
    health gate now allows the observed 14 discovery responses as its

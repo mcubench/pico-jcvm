@@ -39,68 +39,22 @@ and normal evidence contracts.
   bounded persistence scenario, and one VM sampler or long-operation trace.
   Share the profile provenance and log with the normal-run evidence.
 
-## WIN-CAMPAIGN-91AF9A85-20261128 — test the diagnostics-fixed Windows bundle
+## WIN-V03-ARM-FINAL-20261129 — complete the Windows mixed-workload run
 
-Created 2026-11-28 20:04 CET. Supersedes WIN-CAMPAIGN-FE5D1BC9-20261128
-for new runs. Keep earlier results under their original firmware identities.
-This bundle incorporates the ARM diagnostics fixes and includes the
-Java 8 JCMathLib loader with the pinned GPPro.
+Created 2026-11-29 10:23 CET. Use the
+[final ARM Windows test ZIP](../build/external-test/pico2-jcvm-arm-v0.3-final-6ca9856b_20261129.zip).
+It uses the same normal ARM `6ca9856b` UF2 that passed focused DELETE and
+three cold reconnects. The earlier Windows PQC, JCMathLib and symmetric
+returns remain recorded under their respective image identities.
 
-Intermediate `01a151df` results received on 2026-11-28. PQC support and
-performance completed. The absolute DF7E gate still sees 14 pre-client errors.
-One cold reconnect succeeded. The old JCMathLib run stopped under Java 8.
-The symmetric run finished 337 cases with the jc305 CAP and the
-intentionally substituted 1.8.6 client. Boot stayed at 1 and the health
-error count stayed at 14. The `all` snapshot is partial and reports client
-1.8.6 as well. See `20261128-1634-windows-intermediate` and
-`20261128-1820-windows-symmetric-return`.
-
-- [Windows ZIP](../build/external-test/pico2-jcvm-maxcrypto-91af9a85_20261128.zip),
-  SHA-256 `f052b3fcb6e17311f661e1c60c0bca385fd8945f71429288efcbc09297e92aaa`,
-  11,702,423 bytes.
-- [Empty-card UF2](../artifacts/firmware/pico2-jcvm-maxcrypto-91af9a85_20261128-empty-card.uf2),
-  SHA-256 `b043b53bb40ac44fab7b5bb74d87a97a19a8e4055474c4cd9bdadcf5c8bea20a`,
-  CPLC `91AF9A851D9674B9`. Normal ARM `max_crypto`. The exact packaged image
-  passed the trace, ELF and empty-card checks. The ZIP hashes, pinned
-  inputs and Java 8 loader class version were verified offline. Flashing
-  clears applet storage. The 2026-11-29 return covers both PQC modes,
-  the Java 8 JCMathLib shift and pinned jc305 symmetric. See
-  `20261129-0817-windows-91af9a85-results`. Focused DELETE and three cold
-  reconnects passed on the newer normal ARM `6ca9856b` image. See
-  `20261129-1020-windows-reconnect-return`. The full `all` run with
-  post-run DF7E, timed DELETE and the ISD-only listing remains open.
-- The regular campaign uses the GPPro and JCAlgTest 1.8.6/jc32 JARs supplied
-  in `inbox/gp`, from their byte-identical pinned fixtures. The 1.8.5/jc305
-  baseline keeps its separately pinned 1.8.5-20261121 client. See the bundle's
-  `BUILD-PROVENANCE.txt` for all hashes.
-
-With Java 8 or newer on `PATH`, attach only the Pico 2 under test. Extract
-the ZIP and run from its root:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File run-all.ps1
-```
-
-At each flash prompt, reconnect the Pico 2 while holding BOOTSEL. The
-campaign runs six modes:
-
-- `pqc` should report 19/19 support rows and no internal-error SWs.
-  `pqcperf` should record 33 clean measurements.
-- `jcmathlib` should preserve the CAP Descriptor and pass the shift check.
-- HOST-02 reconnect is covered by the separate `6ca9856b` return.
-- Complete `symmetric` and `all` with the pinned jc305 baseline, boot count 1
-  and no internal-error SWs (LONGOP-01, JC-RESET-01, AC-01). GPPro DELETE
-  after `all` must finish in under 10 seconds and leave only the ISD (GP-01).
-
-To rerun just the JCMathLib shift check, use the same Java 8 runtime:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File run-all.ps1 -Modes jcmathlib
-```
-
-Return the generated `results\campaign_<timestamp>.zip` files, including
-partial or failed runs. Check the return with `tools/check-windows-results.py`
-and confirm that all requested modes are present.
+- Extract to a new folder, use Java 8 or newer, and attach only the intended
+  Pico 2. Run `run-final-test.cmd` and follow the BOOTSEL prompt. The runner
+  flashes the empty-card image and clears installed applets.
+- Let the fresh pinned jc305 mixed-workload client complete. Keep Windows
+  awake and the device connected. The client is bounded to ten hours.
+- Return the campaign ZIP under `results`, even if it fails. Verify client
+  completion, no increase over pre-client DF7E, boot count 1, no client
+  `6F00` or `6999`, DELETE under ten seconds, and an ISD-only registry.
 
 ## WIN-RSACRT2048-B4ADBE13-20261127 — answer from memory only
 

@@ -50,7 +50,7 @@ Updated 2026-11-29. See [TODO.md](../TODO.md) for active work and
   14 pre-client errors in all four completed modes. Reconnect exited 1
   without timings. The `all` return ends in RSA-4096 without final health or
   DELETE evidence. See `20261129-0817-windows-91af9a85-results` and
-  WIN-CAMPAIGN-91AF9A85-20261128 for open evidence. The Windows discovery
+  WIN-V03-ARM-FINAL-20261129 for open evidence. The Windows discovery
   issue is closed as expected host behavior. The diagnostic trace recorded
   three documented AID probes and SELECT MF. See
   `20261129-0907-close-windows-discovery`.
