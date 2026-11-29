@@ -35406,3 +35406,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: GPPro installed the pinned jc32 CAP and SELECT returned 9000. CPLC was shared by both modes. The live DF7E counter had 14 errors with zero last-command fields, and the serial log contained only normal runtime records. The returned diagnostic UF2 hash came from the local file, not a readback. The failed trace therefore does not establish diagnostic CAP install behavior.
 - Decision: Preserve the normal Windows pass. Retry only the diagnostic workflow using the bundled flash step and early trace control.
 - Artifacts/logs: `build/external-test/pico2-jcvm-v0.3-arm-external-test/diagnostic/results/`, `build/external-test/pico2-jcvm-v0.3-arm-diagnostic-retry.zip`.
+
+## 2026-11-29 Accept the diagnostic retry and match the Windows launchers 2
+
+- Step-Id: `20261129-1940-v03-matched-windows-launchers`
+- Task: WIN-V03-ARM-RELEASE-IMAGES-20261129
+- When: '2026-11-29 19:40 CET' - '2026-11-29 19:42 CET'
+- Model: GPT-6
+- Change: Verified the diagnostic retry and closed the two-image external request. Prepared a comparison package with identical jc305 symmetric and DELETE flows in both launchers, using the exact respective release UF2s.
+- Validation: Diagnostic return ZIP passed integrity checks. Verified successful ISD SELECT trace, selectable jc32 instance, CPLC, DF7E and lack of serial faults. Matched package PowerShell syntax, image hashes, identical pinned jc305 fixtures and both mocked launcher dispatches passed.
+- Result: On Windows 4CDA the diagnostic capture completed, with boot 1, discovery count 14 and last error transfer 33 (`00A4 6999`). The earlier normal image symmetric and DELETE pass stands. The matched diagnostic benchmark was prepared but not physically run.
+- Decision: Use the matched package when comparing build modes with the same workload and artifacts.
+- Artifacts/logs: `build/external-test/pico2-jcvm-v0.3-arm-diagnostic-retry/results/select-trace_4CDA5BC1B136E46A_20261129_193622.zip`, `build/external-test/pico2-jcvm-v0.3-arm-matched-test.zip`.

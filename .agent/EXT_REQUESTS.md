@@ -1,24 +1,5 @@
 # External validation requests
 
-## WIN-V03-ARM-RELEASE-IMAGES-20261129 — test both release UF2s
-
-Created 2026-11-29 17:12 CET. Use the
-[complete v0.3 Windows test folder](../build/external-test/pico2-jcvm-v0.3-arm-external-test/)
-or its [ZIP](../build/external-test/pico2-jcvm-v0.3-arm-external-test.zip).
-It contains the exact normal and diagnostic `c6445d7d` ARM release UF2s,
-pinned fixtures and the two launchers. Flashing either image clears card data.
-
-- Normal Windows check passed on the exact release UF2. The pinned
-  symmetric run completed 337 cases, then DELETE took 3.984 s and left
-  only the ISD. See `20261129-1923-v03-normal-windows-return`.
-- The first diagnostic attempt installed jc32 successfully on a card
-  returning normal-mode DF7E fields and no telemetry. The old diagnostic
-  launcher verified the file on disk and left flashing to the operator.
-  Use the [diagnostic retry ZIP](../build/external-test/pico2-jcvm-v0.3-arm-diagnostic-retry.zip).
-  Its launcher prompts for BOOTSEL, copies the verified diagnostic UF2,
-  and requires a live SELECT trace before installing jc32.
-  Return its `results\select-trace_*.zip`. No normal rerun is needed.
-
 ## ARM-JC32-LOAD-COMPARISON-20261128 — capture the final LOAD on Windows
 
 Created 2026-11-28 21:51 CET. The Hazard3 return supersedes the pending
