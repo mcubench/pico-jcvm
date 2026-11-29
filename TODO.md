@@ -158,8 +158,9 @@ several items. (4) Performance work waits for measurements.
     expects RSA/RSA-CRT 4096 generation to succeed. Since `44a56d0a` max_crypto
     disables `keypair_rsa_4096`, so F42D returns CryptoException
     NO_SUCH_ALGORITHM (`13`), and the test fails 99/101. Align the test with the
-    profile (or the profile with the test). The VPCD variant still passes those
-    cases; check why the PC build accepts them.
+    profile (or the profile with the test). The VPCD variant passes because
+    `tools/test-asymm-crypto-vpcd` builds `--profile asymm_crypto`, which keeps
+    RSA-4096.
 
 ### P3 — measure first, optimise only if justified
 

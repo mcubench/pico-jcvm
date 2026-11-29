@@ -36588,3 +36588,17 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Every allocation path an applet can reach in a transaction is now tracked, except NamedParameterSpec.
 - Decision: An independent review is next.
 - Artifacts/logs: `artifacts/logs/g28f-*.log` (ignored by git).
+
+## 2026-11-30 G28 factory review; G26/G27 assessed; RSA-4096 test mismatch explained 15 min
+
+- Step-Id: `20261130-0430-g28-review-g26-g27`
+- Task: inventory G26, G27, G28; `ASYMM-PCSC-RSA4096`.
+- When: '2026-11-30 04:15 CET' - '2026-11-30 04:30 CET' (approximate)
+- Model: `claude-opus-5-5` (the reviewer was a separate read-only agent)
+- Change: documentation only.
+  - Independent review of `99c014a3`: pass. The only internal factory caller is OneShot open, which keeps the delegate in its native slot table, and nulling clears references without freeing slots. Each note follows a `getActiveContext().getHeap()` call, so no new failure path is added. Remaining gap: the NamedParameterSpec instance that `PQCKeyFactory.buildKey` creates (`native_pqc.cpp:690`).
+  - Inventory: G26 and G27 are moved to "Low, assessed (no change)"; both fail closed per two independent readings. G29 is added to "Closed without change". A row lists the 2026-11-30 fixes.
+  - TODO `ASYMM-PCSC-RSA4096`: the VPCD suite passes because it builds `--profile asymm_crypto`, which keeps RSA-4096; max_crypto has disabled it since `44a56d0a`.
+- Validation: none needed (docs).
+- Result: All inventory gaps now have a status. Open: the GP-03 limit-wear decision (user), G21/G22 (pinned submodules), G8 (deferred), `RMI-PHYSICAL-6A88`, `ASYMM-PCSC-RSA4096`.
+- Artifacts/logs: none.
