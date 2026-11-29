@@ -36541,3 +36541,20 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Keys built in an aborted transaction now read as null.
 - Decision: An independent review of this step is next.
 - Artifacts/logs: `artifacts/logs/g28k-*.log` (ignored by git).
+
+## 2026-11-30 G29 shown not reachable; buildKey review outcome 30 min
+
+- Step-Id: `20261130-0320-g29-not-reachable`
+- Task: inventory G29 and G28 (follow-up review).
+- When: '2026-11-30 02:55 CET' - '2026-11-30 03:25 CET' (approximate)
+- Model: `claude-opus-5-5` (the reviewer was a separate read-only agent)
+- Change:
+  - Client INS `50` (SIO fixture) is a G29 guard. It fills a CLEAR_ON_RESET `Object[64]` and 4 locals with its own objects, has the server allocate inside a transaction, aborts, and expects no entry nulled (`6D00`).
+  - Inventory G29 is set to "Not reachable" and the G28 residual list is updated. The independent review of `7aec21d5` passed the fix; it noted that `4E` is a cross-context check, not a buildKey regression test, and that other native factories remain untracked.
+- Validation:
+  - `tools/test-sio-cross-aid-vpcd` 35/35.
+  - Temporary `fprintf` instrumentation in `Stack::nullReference` on the PC build only, reverted afterwards and the emulator rebuilt; the final run shows no debug output. Server allocations were nulled under package `39` and client allocations under `3a`, and only the expected client slots (`0008`, `0009`, `000c`) were nulled. The server's handles `0004`/`0006` matched no client slot, so the `8050` guard did not force a collision.
+  - Source: the SIO server runs on its own Context and stack (`bc_invoke.cpp:1361-1494`).
+- Result: G29 cannot occur, because aborted allocations are nulled per Context. No code change.
+- Decision: The G28 residual (other native factories) is low. Next: a decision on whether to track every native allocator.
+- Artifacts/logs: `artifacts/logs/g29-*.log` (ignored by git).

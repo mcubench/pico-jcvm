@@ -1876,6 +1876,14 @@ def main() -> int:
                 raise RuntimeError("abort left a buildKey reference: "
                                    f"{response.hex().upper()}, expected 6AC09000")
             print("TEST:PASS abortTransaction nulls a KeyBuilder.buildKey reference")
+            # G29: the abort must not null the client's own references that
+            # share a handle number with the server's aborted allocation.
+            response = vpcd.exchange(connection, bytes.fromhex("8050000000"),
+                                     "abort keeps the client's unrelated references")
+            if response != bytes.fromhex("6D009000"):
+                raise RuntimeError("abort nulled unrelated client references: "
+                                   f"{response.hex().upper()}, expected 6D009000")
+            print("TEST:PASS abortTransaction keeps unrelated references of another package")
             if os.environ.get("SIO_CROSS_AID_TEST_PACKAGE_DELETE") == "1":
                 response = vpcd.exchange(
                     connection, bytes.fromhex("8015000000"),

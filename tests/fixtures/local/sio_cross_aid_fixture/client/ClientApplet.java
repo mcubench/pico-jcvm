@@ -390,6 +390,38 @@ public final class ClientApplet extends Applet {
       apdu.setOutgoingAndSend((short) 0, (short) 2);
       return;
     }
+    if (buffer[1] == 0x50) {
+      // G29: aborting a transaction in which the server allocated must not
+      // null the client's own, unrelated references that happen to share
+      // the server object's handle number. Reports 0x6D00 | wrongly nulled.
+      Object[] mine = JCSystem.makeTransientObjectArray((short) 64,
+                                                        JCSystem.CLEAR_ON_RESET);
+      for (short index = 0; index < (short) 64; index++) {
+        mine[index] = new Object();
+      }
+      Object local0 = new Object();
+      Object local1 = new Object();
+      Object local2 = new Object();
+      Object local3 = new Object();
+      Probe probe = (Probe) JCSystem.getAppletShareableInterfaceObject(
+          JCSystem.lookupAID(SERVICE_AID, (short) 0, (byte) SERVICE_AID.length),
+          (byte) 0x5A);
+      JCSystem.beginTransaction();
+      probe.storeCreatedObject();
+      JCSystem.abortTransaction();
+      short nulled = 0;
+      for (short index = 0; index < (short) 64; index++) {
+        if (mine[index] == null) nulled++;
+      }
+      if (local0 == null) nulled++;
+      if (local1 == null) nulled++;
+      if (local2 == null) nulled++;
+      if (local3 == null) nulled++;
+      buffer[0] = (byte) 0x6D;
+      buffer[1] = (byte) nulled;
+      apdu.setOutgoingAndSend((short) 0, (short) 2);
+      return;
+    }
     if (buffer[1] == 0x4F) {
       // G28 / JCRE 7.6.3: a key built inside an aborted transaction must
       // become null. 6AC1: the reference survived the abort.
