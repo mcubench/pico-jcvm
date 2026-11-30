@@ -161,10 +161,24 @@ void check_command_rejects_unknown_bad_slot_and_inactive_xfr() {
   assert(!ccid_rx::check_command(header.data(), 0).reject);
 
   // Unknown bMessageType: SlotStatus, failed, CMD_NOT_SUPPORTED.
-  for (const uint8_t type : {0x00, 0x61, 0x6b, 0x6c, 0x73, 0xff}) {
+  for (const uint8_t type : {0x00, 0x60, 0x74, 0xff}) {
     header[0] = type;
     const auto r = ccid_rx::check_command(header.data(), 0);
     assert(r.reject && r.type == 0x81 && r.status == 0x40 && r.error == 0x00);
+  }
+  // Defined but unsupported commands: CMD_NOT_SUPPORTED in the reply type
+  // the spec assigns to each (CCID Rev 1.1 §6.1/§6.2).
+  const uint8_t unsupported[][2] = {
+      {0x61, 0x82}, {0x6c, 0x82}, {0x6d, 0x82}, // Set/Get/ResetParameters
+      {0x6b, 0x83},                             // Escape
+      {0x69, 0x80},                             // Secure
+      {0x6a, 0x81}, {0x6e, 0x81}, {0x71, 0x81}, // T0APDU, IccClock, Mechanical
+      {0x73, 0x84}};                            // SetDataRateAndClockFrequency
+  for (const auto &entry : unsupported) {
+    header[0] = entry[0];
+    const auto r = ccid_rx::check_command(header.data(), 0);
+    assert(r.reject && r.type == entry[1] && r.status == 0x40 &&
+           r.error == 0x00);
   }
 
   // Bad slot: failed, no ICC present, bError = offset of bSlot (5); the

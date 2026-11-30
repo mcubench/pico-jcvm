@@ -37445,3 +37445,20 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   - Residual risks noted outside these requirements: after power-on, USB treats the ISD as implicitly selected while VPCD needs an explicit SELECT; logical channels (APDU-07).
 - Validation: `tools/security-requirements check` 0 errors.
 - Artifacts/logs: none.
+
+## 2026-11-30 CCID-02 reply types for unsupported commands: regression test (fails before fix) 5 min
+
+- Step-Id: `20261130-2045-ccid02-reply-type-test`
+- Task: CCID-02 re-review gap 2 (`20261130-2030-ccid02-apdu06-rereview`).
+- When: '2026-11-30 20:40 CET' - '2026-11-30 20:45 CET' (approximate)
+- Model: `claude-opus-5-5`
+- Change: `tests/unit/ccid_rx_framing_test.cpp` expects CMD_NOT_SUPPORTED in the reply type the spec assigns to each defined but unsupported command:
+  - Set/Get/ResetParameters 0x82;
+  - Escape 0x83;
+  - Secure 0x80;
+  - T0APDU, IccClock and Mechanical 0x81;
+  - SetDataRateAndClockFrequency 0x84.
+  
+  Undefined types keep SlotStatus.
+- Validation: `tools/test-ccid-rx-framing` aborts (0x61 answered with 0x81).
+- Artifacts/logs: none.
