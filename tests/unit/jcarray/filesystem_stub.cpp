@@ -51,6 +51,7 @@ Export_Handler::getExportedClassOffset(const uint16_t) const {
   return 0;
 }
 
+bool FlashMemory_Handler::isPackageExist(const jpackage_ID_t) { return true; }
 uint32_t FlashMemory_Handler::persistentWriteRollbackGeneration() noexcept {
   return 0;
 }
@@ -64,7 +65,7 @@ JC_Instance::~JC_Instance() noexcept { delete this->fields; }
 
 bool JC_Instance::hasPersistentTag() const noexcept { return false; }
 fs::Tag JC_Instance::getPersistentTag() const noexcept { return {}; }
-auto JC_Instance::getNumberOfFields() const noexcept -> decltype(fields->size()) {
+auto JC_Instance::getNumberOfFields() const -> decltype(fields->size()) {
   return fields->size();
 }
 jpackage_ID_t JC_Instance::getPackageID() const noexcept { return 0; }

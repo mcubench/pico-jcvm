@@ -37025,3 +37025,21 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: An authenticated GP DELETE after a package delete no longer takes the card down.
 - Decision: An independent review is next.
 - Artifacts/logs: `artifacts/logs/sioc-*.log` (ignored by git).
+
+## 2026-11-30 SIO cleanup fix review (partial): placeholder guard and unit-test stub 15 min
+
+- Step-Id: `20261130-1135-sio-cleanup-review-fixes`
+- Task: `SIO-PHYSICAL-CLEANUP` (independent review of `67fc0d8f`).
+- When: '2026-11-30 11:20 CET' - '2026-11-30 11:35 CET' (approximate)
+- Model: `claude-opus-5-5` (the reviewer was a separate read-only agent)
+- Change:
+  - The review judged GC correctness safe. The surviving object is the deliberate SIO proxy placeholder: no fields, marked before its children are visited, and freed once unreferenced. No caller of `getNumberOfFields` depends on it not throwing, and no other noexcept GC/DELETE path reaches `getCap`.
+  - Review finding 1: the guard keyed only on `isPackageExist`, but package IDs are reusable, so a placeholder could be traced with another package's class. The guard now also skips any `isShareableProxyPlaceholder()` instance (`choupi/src/heap.cpp`).
+  - Review finding 2: `tests/unit/jcarray/filesystem_stub.cpp` still declared `getNumberOfFields() noexcept`, so `tools/test-jcarray` no longer compiled. I missed that because I had not run the unit tests. The stub now matches the header and gains an `isPackageExist` stub.
+  - Review note 4, a policy question (DELETE of a service while a client holds a proxy), is recorded in TODO for the user.
+- Validation:
+  - `tools/test-jcarray` 35/35, 0 fail. `tools/test-sio-cleanup-vpcd` PASS. `tools/test-sio-cross-aid-vpcd` 35/35.
+  - ARM max_crypto rc=0, mode=normal, no C/C++ warnings. F42D CYCLE:PASS, UF2 `54b60ae3…c262`. `tools/test-sio-cross-aid-physical` PASS with `CLEANUP result=PASS`; F42D ends ISD-only.
+- Result: Both review findings are fixed.
+- Decision: SIO-PHYSICAL-CLEANUP is closed.
+- Artifacts/logs: `artifacts/logs/sioc2-*.log` (ignored by git).
