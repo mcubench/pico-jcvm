@@ -4942,7 +4942,7 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: partial
+  status: pass
   evidence:
   - 'Independent review 2026-11-30 (reviewer C): Known open review item #16: ISO GET DATA (00 CB) is routed
     to the card manager while an applet is selected. CCID_ROUTE_REVIEW_CASES=1 tools/test-ccid-apdu-route
@@ -4960,6 +4960,21 @@ requirements:
     when selected; applets using GPSystem.getSecureChannel() must receive 80 50 / 84 82 themselves. The VPCD
     dispatcher (choupi/src/vpcd_session.cpp, card_manager_selected_) already routes this way, so CCID and VPCD
     diverge. An applet CLA 84 APDU also fails ISD C-MAC verification and resets the ISD session.'
+  - 'Independent re-review 2026-11-30 (follow-up reviewer): commits c389fe1b (tests) and 61ac81ec (fix) reviewed.
+    tools/test-ccid-apdu-route 30/30 PASS; the tests fail against the 61ac81ec^ header (GP-space command reaches
+    the selected applet). With an applet selected route_ccid_apdu returns Applet for every non-SELECT APDU
+    (src/ccid_apdu_route.hpp:100-105), and every card-manager intercept (open-channel 80 CA / 00 CB, 6982 for
+    protected INS, INITIALIZE UPDATE, EXTERNAL AUTHENTICATE, SCP03 verifyCommand) is gated on to_card_manager
+    (src/ccid_device.cpp:873, 977), so no applet command reaches the card manager and an applet CLA 84 APDU no
+    longer resets the ISD session. Routing with no applet selected is unchanged, so no new unauthenticated
+    card-manager reach. The pending-GET-RESPONSE exception cannot fire while an applet is selected: any
+    non-GET-RESPONSE APDU, including the SELECT that selects the applet, clears the pending response first
+    (src/ccid_device.cpp:880), and IccPowerOn/Off clear it too. Physical log
+    artifacts/logs/jcsystem-transaction-physical-20261130T174950Z.log (42/0; 80CAFE0000 and 8050FE0000 -> 6D00
+    from the applet) and sio-cross-aid-physical-20261130T175015Z.log (INSTALL/DELETE flow) checked, not re-run.
+    Parity with choupi/src/vpcd_session.cpp for a selected applet. Residual, outside APDU-06: after power-on CCID
+    treats the ISD as implicitly selected while VPCD needs an explicit SELECT ISD (pre-existing); logical channels
+    and MANAGE CHANNEL are not routed (APDU-07 scope).'
   owner: independent reviewer agent 2026-11-30
 - id: APDU-07
   kind: requirement
@@ -5486,6 +5501,18 @@ requirements:
     IccPowerOff/GetSlotStatus/Abort abRFU bytes 7-9, XfrBlock bBWI byte 7, nonzero dwLength on no-payload
     commands are accepted), with no regression test for them; no process_message-level test that check_command
     precedes dispatch.'
+  - 'Independent re-review 2026-11-30 (follow-up reviewer): commits a6247d82 (test) and 66cf25ee (fix)
+    reviewed. tools/test-ccid-rx-framing PASS (check_command_rejects_reserved_fields); the test aborts against
+    the 66cf25ee^ header (fails before fix). Reserved-field rules match CCID Rev 1.1 6.1: IccPowerOn bPowerSelect
+    0..3 and abRFU 8-9, IccPowerOff/GetSlotStatus/Abort abRFU 7-9, dwLength 0 on payload-free commands, each
+    rejected with bError = field offset (src/ccid_rx_framing.hpp:68-94). XfrBlock bBWI is a defined field,
+    not reserved (the earlier reviewer listed it wrongly); wLevelParameter, RFU at the declared short-APDU level
+    (dwFeatures 0x00040042), is rejected with bError 8 (src/ccid_device.cpp:797). Nothing a libccid host sends
+    (bPowerSelect 0 or 1..3, zero abRFU, dwLength 0) is rejected; Windows usbccid not checked. Still partial:
+    check_command runs first in process_message (src/ccid_device.cpp:753) only by inspection, with no
+    process_message-level or raw-CCID test; defined but unsupported commands (SetParameters 0x61, GetParameters
+    0x6C, ResetParameters 0x6D, Escape 0x6B, Secure 0x69, T0APDU 0x6A, SetDataRateAndClockFrequency 0x73) get
+    RDR_to_PC_SlotStatus with CMD_NOT_SUPPORTED instead of their own response type (0x82/0x83/0x80/0x84).'
   owner: independent reviewer agent 2026-11-30
 - id: CCID-03
   kind: requirement

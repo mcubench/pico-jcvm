@@ -37429,3 +37429,19 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: On USB, as on VPCD, the card manager handles GP commands only while it is the selected application.
 - Decision: Status waits for an independent review. Not checked: MANAGE CHANNEL and logical channels; Windows hosts.
 - Artifacts/logs: as above (ignored by git).
+
+## 2026-11-30 Re-review of the CCID-02 and APDU-06 follow-ups: APDU-06 pass, CCID-02 partial 5 min
+
+- Step-Id: `20261130-2030-ccid02-apdu06-rereview`
+- Task: independent re-review of `66cf25ee` (CCID-02 reserved fields) and `61ac81ec` (APDU-06 GP-space routing).
+- When: '2026-11-30 20:25 CET' - '2026-11-30 20:30 CET' (approximate)
+- Model: `claude-opus-5-5` (coordinator); the verdicts are a separate reviewer agent's.
+- Change: The reviewer set APDU-06 to `pass` and kept CCID-02 at `partial`, adding evidence to both; dashboard regenerated.
+- Result:
+  - APDU-06: every APDU except SELECT reaches the selected applet, and every card-manager handler is skipped while an applet is selected. Routing with no applet selected is unchanged. The pending-GET-RESPONSE exception cannot fire while an applet is selected. Matches VPCD. Both tests fail when rebuilt against the pre-fix headers.
+  - CCID-02: the reserved-field rules match CCID §6.1, and nothing libccid sends is rejected. Still missing:
+    - a test at the `process_message` or raw-CCID level showing that `check_command` runs first;
+    - command-specific reply types (0x82/0x83/0x84) for defined but unsupported commands; today they get SlotStatus with CMD_NOT_SUPPORTED.
+  - Residual risks noted outside these requirements: after power-on, USB treats the ISD as implicitly selected while VPCD needs an explicit SELECT; logical channels (APDU-07).
+- Validation: `tools/security-requirements check` 0 errors.
+- Artifacts/logs: none.

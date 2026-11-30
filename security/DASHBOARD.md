@@ -25,7 +25,7 @@ Status columns count applicable entries only; `unreviewed` counts entries whose 
 | CLIB | 15 | 0 | 5 | 3 | 6 | 0 | 1 | 0 |
 | NVM | 6 | 0 | 2 | 1 | 3 | 0 | 0 | 0 |
 | FLT | 8 | 1 | 4 | 0 | 3 | 0 | 0 | 0 |
-| APDU | 25 | 1 | 7 | 0 | 16 | 1 | 0 | 0 |
+| APDU | 25 | 2 | 6 | 0 | 16 | 1 | 0 | 0 |
 | T1 | 10 | 0 | 0 | 0 | 3 | 7 | 0 | 0 |
 | CL | 8 | 0 | 0 | 0 | 0 | 8 | 0 | 0 |
 | CCID | 16 | 1 | 2 | 0 | 11 | 1 | 1 | 0 |
@@ -41,7 +41,7 @@ Status columns count applicable entries only; `unreviewed` counts entries whose 
 | AT | 62 | 3 | 5 | 0 | 51 | 2 | 1 | 0 |
 | MECH | 18 | 2 | 3 | 1 | 12 | 0 | 0 | 0 |
 | DEV | 22 | 2 | 4 | 1 | 15 | 0 | 0 | 0 |
-| **all** | **610** | **56** | **170** | **38** | **307** | **32** | **7** | **0** |
+| **all** | **610** | **57** | **169** | **38** | **307** | **32** | **7** | **0** |
 
 ## Failing
 
