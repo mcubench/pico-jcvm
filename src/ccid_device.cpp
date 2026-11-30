@@ -869,7 +869,9 @@ void process_message(uint8_t rhport) {
     // channel before authentication, so expose GET DATA on the open channel.
     const bool gp_get_data = apdu_length >= 5 && apdu[0] == 0x80 &&
                              apdu[1] == 0xca;
-    const bool iso_get_data = apdu_length >= 5 && apdu[0] == 0x00 &&
+    // With an applet selected, ISO GET DATA is the applet's (APDU-06).
+    const bool iso_get_data = route != pico_jcvm::CcidApduRoute::Applet &&
+                              apdu_length >= 5 && apdu[0] == 0x00 &&
                               apdu[1] == 0xcb;
     const bool get_response = apdu_length >= 5 && apdu[1] == 0xc0 &&
                               (apdu[0] == 0x00 || apdu[0] == 0x84);

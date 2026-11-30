@@ -37325,3 +37325,22 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `tools/security-requirements check` 0 errors. The reviewer ran `tools/test-ccid-rx-framing` and `tools/test-ccid-apdu-route`.
 - Decision: The reserved-field validation is a follow-up.
 - Artifacts/logs: none.
+
+## 2026-11-30 APDU-06: ISO GET DATA goes to the selected applet (review finding #16) 30 min
+
+- Step-Id: `20261130-1845-apdu06-get-data-route`
+- Task: APDU-06 fail from the 2026-11-30 evidence review (review finding #16). The red regression test existed already (`CCID_ROUTE_REVIEW_CASES=1 tools/test-ccid-apdu-route`).
+- When: '2026-11-30 18:15 CET' - '2026-11-30 18:45 CET' (approximate)
+- Model: `claude-opus-5-5`
+- Change:
+  - Before this step: checked that this session's work still holds after the parallel Pico JCVM rename (`8a277a7e`..`d53b876c`). ARM normal build passes; `test-ccid-rx-framing`, `test-ccid-apdu-route`, `test-native-index`, `test-util-compare`, `test-scp03-keys`, `test-jcarray`, `test-transient-allocation-failures` and `test-persistent-transaction` all pass.
+  - `src/ccid_apdu_route.hpp`: with an applet selected, `00 CB` routes to the applet. The card manager answers it only while no applet is selected; the PC/VPCD dispatcher already did this.
+  - `src/ccid_device.cpp`: the open-channel GET DATA intercept no longer takes `00 CB` when the route is Applet.
+  - The review case joins the default run of `tests/unit/ccid_apdu_route_test.cpp` (19 checks), and its line is removed from `tools/test-review-regressions`.
+  - `tests/hardware/JCSystemTransactionPhysicalProbe.java` gains the case `00CB3FFF00` → `439000`.
+- Validation:
+  - Before the fix, on F42DD9D07D6D2B07 (image from `f444c0f2`): the physical probe got `6A88` from the card manager instead of the applet's `43 9000`.
+  - After the fix: ARM max_crypto rc=0, mode=normal, no C/C++ warnings. `cycle choupi` CYCLE:PASS (`artifacts/logs/cycle-choupi-20261130T173915Z.log`), UF2 `ccfc48d7582aacd2…`. `tools/test-jcsystem-transaction-physical` PASS, including the new case (`artifacts/logs/jcsystem-transaction-physical-20261130T173944Z.log`). `tools/probe-gp-get-data` `gp_get_data_open_and_authenticated` PASS (GET DATA with the ISD selected still works). `tools/test-ccid-apdu-route` 19/19. F42D ends ISD-only.
+- Result: APDU-06 finding #16 is fixed on ARM.
+- Decision: Status waits for an independent review. Proprietary GP GET DATA (`80 CA`) still goes to the card manager while an applet is selected (an existing unit-test expectation). The reviewer should judge whether APDU-06 covers it.
+- Artifacts/logs: as above (ignored by git).

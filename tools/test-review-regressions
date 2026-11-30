@@ -26,7 +26,6 @@ checks=(
   "load-only-static|#17|${repo_root}/tools/test-load-only-static-vpcd"
   "stack-frame-guards|#4 #25|${repo_root}/tools/test-stack-frame-guards"
   "cap-static-field|#28|${repo_root}/tools/test-cap-static-field"
-  "ccid-apdu-route|#16|env CCID_ROUTE_REVIEW_CASES=1 ${repo_root}/tools/test-ccid-apdu-route"
   "randomness-sources|#11 C|${repo_root}/tools/test-randomness-sources"
 )
 xpass=0

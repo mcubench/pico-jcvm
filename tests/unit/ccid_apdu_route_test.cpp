@@ -99,12 +99,9 @@ int main() {
   check(route_ccid_apdu(iso_get_data.data(), iso_get_data.size(), true,
                         false) == CcidApduRoute::PublicCardManager,
         "ISO GET DATA without a selected applet stays with the card manager");
-  // Red until #16 is fixed; tools/test-review-regressions sets the variable.
-  if (std::getenv("CCID_ROUTE_REVIEW_CASES") != nullptr) {
-    check(route_ccid_apdu(iso_get_data.data(), iso_get_data.size(), true,
-                          true) == CcidApduRoute::Applet,
-          "ISO GET DATA reaches the selected applet");
-  }
-  std::puts("TEST:SUMMARY pass=18 fail=0");
+  check(route_ccid_apdu(iso_get_data.data(), iso_get_data.size(), true,
+                        true) == CcidApduRoute::Applet,
+        "ISO GET DATA reaches the selected applet");
+  std::puts("TEST:SUMMARY pass=19 fail=0");
   return 0;
 }

@@ -103,6 +103,11 @@ inline CcidApduRoute route_ccid_apdu(const uint8_t *apdu,
     return applet_selected ? CcidApduRoute::Applet
                            : CcidApduRoute::NoApplet;
   }
+  // ISO GET DATA belongs to the selected applet; the card manager answers it
+  // only while no applet is selected (APDU-06, review finding #16).
+  if (applet_selected && apdu[0] == 0x00 && apdu[1] == 0xcb) {
+    return CcidApduRoute::Applet;
+  }
   if (ccid_is_gp_manager_command(apdu, apdu_length)) {
     return ccid_is_protected_gp_command(apdu, apdu_length)
                ? CcidApduRoute::ProtectedCardManager
