@@ -37125,3 +37125,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Review findings F1–F3 are addressed.
 - Decision: F1/F2-specific fixtures are left as optional hardening.
 - Artifacts/logs: `artifacts/logs/delpol3-*.log` (ignored by git).
+
+## 2026-11-30 G8: on-card verifier planned (G8 stays open) 5 min
+
+- Step-Id: `20261130-1435-g8-verifier-planned`
+- Task: inventory G8 (user decision 2026-11-30: plan a verifier).
+- When: '2026-11-30 14:30 CET' - '2026-11-30 14:35 CET' (approximate)
+- Model: `claude-opus-5-5`
+- Change: documentation only. TODO gains `ONCARD-BCV`, a future project for an on-card bytecode verifier for uploaded CAPs (SPEC INV-18 known gap), with the scope questions listed. Inventory G8 status: open, awaiting the verifier, hardened meanwhile.
+- Validation: none needed.
+- Result: Every inventory item now has an owner and status. G8 is the one item that stays open, by user decision, pending the verifier project.
+- Artifacts/logs: none.

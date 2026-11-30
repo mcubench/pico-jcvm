@@ -144,6 +144,13 @@ several items. (4) Performance work waits for measurements.
     re-assessing the OwnerPIN part of SEC_INV_022.
     **GP-LOCKED-CLEANUP.** Done 2026-11-30 (`20261130-1350-gp-locked-cleanup`):
     the lock erases the stored SCP03 keyset. Applet data is not touched.
+    **ONCARD-BCV (user decision 2026-11-30; future project).** Plan an on-card
+    bytecode verifier for uploaded CAPs (SPEC INV-18 known gap). It would close
+    inventory G8 for hostile CAPs, which can omit or forge the Descriptor
+    today; G8 stays open until then. Scope to decide: type/stack verification
+    at LOAD versus targeted structural checks (invokespecial targets,
+    method-to-class ownership), RAM/time budget on RP2350, and compatibility
+    with the 52 compatibility CAPs.
     **SEC-INV-G25.** Done for LOAD (`20261130-0130-rmi-inherited-remote-fix`).
     **RMI-PHYSICAL-6A88.** Resolved 2026-11-30: after wiping F42D with the
     empty-card UF2 (user-approved) the RMI fixture installs. The cause was
