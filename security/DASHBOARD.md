@@ -6,43 +6,82 @@ Status columns count applicable entries only; `unreviewed` counts entries whose 
 
 | Family | total | pass | partial | fail | not-assessed | not-applicable | residual-risk | unreviewed |
 |---|---|---|---|---|---|---|---|---|
-| SEC_INV | 24 | 0 | 1 | 0 | 23 | 0 | 0 | 0 |
-| FW | 29 | 0 | 0 | 0 | 26 | 3 | 0 | 0 |
-| SHR | 12 | 0 | 0 | 0 | 12 | 0 | 0 | 0 |
-| CAP | 33 | 0 | 0 | 0 | 31 | 2 | 0 | 0 |
-| LOAD | 18 | 0 | 0 | 0 | 18 | 0 | 0 | 0 |
-| INST | 7 | 0 | 0 | 0 | 7 | 0 | 0 | 0 |
-| BCV | 35 | 0 | 0 | 0 | 35 | 0 | 0 | 0 |
-| RT | 20 | 0 | 0 | 0 | 20 | 0 | 0 | 0 |
-| MEM | 24 | 0 | 0 | 0 | 24 | 0 | 0 | 0 |
-| TRM | 17 | 0 | 0 | 0 | 17 | 0 | 0 | 0 |
-| MIE | 7 | 0 | 0 | 0 | 7 | 0 | 0 | 0 |
-| HW | 14 | 0 | 0 | 0 | 11 | 0 | 3 | 0 |
+| SEC_INV | 24 | 0 | 16 | 4 | 4 | 0 | 0 | 0 |
+| FW | 29 | 2 | 7 | 4 | 13 | 3 | 0 | 0 |
+| SHR | 12 | 2 | 1 | 3 | 6 | 0 | 0 | 0 |
+| CAP | 33 | 8 | 22 | 0 | 1 | 2 | 0 | 0 |
+| LOAD | 18 | 4 | 10 | 0 | 4 | 0 | 0 | 0 |
+| INST | 7 | 1 | 3 | 0 | 3 | 0 | 0 | 0 |
+| BCV | 35 | 11 | 5 | 0 | 19 | 0 | 0 | 0 |
+| RT | 20 | 3 | 8 | 1 | 8 | 0 | 0 | 0 |
+| MEM | 24 | 0 | 11 | 2 | 11 | 0 | 0 | 0 |
+| TRM | 17 | 0 | 1 | 0 | 16 | 0 | 0 | 0 |
+| MIE | 7 | 0 | 4 | 1 | 2 | 0 | 0 | 0 |
+| HW | 14 | 0 | 0 | 4 | 7 | 0 | 3 | 0 |
 | ASY | 9 | 0 | 0 | 0 | 8 | 1 | 0 | 0 |
-| TX | 30 | 0 | 0 | 0 | 30 | 0 | 0 | 0 |
-| API | 17 | 0 | 1 | 0 | 16 | 0 | 0 | 0 |
-| CRY | 25 | 1 | 0 | 0 | 23 | 0 | 1 | 0 |
-| CLIB | 15 | 0 | 0 | 0 | 14 | 0 | 1 | 0 |
-| NVM | 6 | 0 | 0 | 0 | 6 | 0 | 0 | 0 |
-| FLT | 8 | 0 | 0 | 0 | 8 | 0 | 0 | 0 |
-| APDU | 25 | 0 | 0 | 0 | 24 | 1 | 0 | 0 |
+| TX | 30 | 7 | 16 | 0 | 7 | 0 | 0 | 0 |
+| API | 17 | 1 | 8 | 0 | 8 | 0 | 0 | 0 |
+| CRY | 25 | 2 | 3 | 2 | 17 | 0 | 1 | 0 |
+| CLIB | 15 | 0 | 5 | 3 | 6 | 0 | 1 | 0 |
+| NVM | 6 | 0 | 2 | 1 | 3 | 0 | 0 | 0 |
+| FLT | 8 | 1 | 4 | 0 | 3 | 0 | 0 | 0 |
+| APDU | 25 | 1 | 6 | 1 | 16 | 1 | 0 | 0 |
 | T1 | 10 | 0 | 0 | 0 | 3 | 7 | 0 | 0 |
 | CL | 8 | 0 | 0 | 0 | 0 | 8 | 0 | 0 |
-| CCID | 16 | 0 | 0 | 0 | 14 | 1 | 1 | 0 |
+| CCID | 16 | 1 | 1 | 1 | 11 | 1 | 1 | 0 |
 | MIF | 4 | 0 | 0 | 0 | 0 | 4 | 0 | 0 |
-| GP | 8 | 1 | 0 | 0 | 6 | 1 | 0 | 0 |
-| RES | 20 | 0 | 0 | 0 | 20 | 0 | 0 | 0 |
+| GP | 8 | 1 | 2 | 1 | 3 | 1 | 0 | 0 |
+| RES | 20 | 0 | 2 | 0 | 18 | 0 | 0 | 0 |
 | COV | 6 | 0 | 0 | 0 | 6 | 0 | 0 | 0 |
-| SRX | 7 | 0 | 0 | 1 | 6 | 0 | 0 | 0 |
-| LIFE | 16 | 0 | 0 | 0 | 16 | 0 | 0 | 0 |
-| PRV | 7 | 0 | 0 | 0 | 6 | 1 | 0 | 0 |
-| UPD | 8 | 0 | 0 | 0 | 8 | 0 | 0 | 0 |
-| TOOL | 23 | 0 | 0 | 0 | 22 | 1 | 0 | 0 |
-| AT | 62 | 0 | 0 | 0 | 59 | 2 | 1 | 0 |
-| MECH | 18 | 0 | 0 | 0 | 18 | 0 | 0 | 0 |
-| DEV | 22 | 0 | 0 | 0 | 22 | 0 | 0 | 0 |
-| **all** | **610** | **2** | **2** | **1** | **566** | **32** | **7** | **0** |
+| SRX | 7 | 0 | 2 | 1 | 4 | 0 | 0 | 0 |
+| LIFE | 16 | 2 | 9 | 0 | 5 | 0 | 0 | 0 |
+| PRV | 7 | 0 | 1 | 2 | 3 | 1 | 0 | 0 |
+| UPD | 8 | 0 | 0 | 7 | 1 | 0 | 0 | 0 |
+| TOOL | 23 | 2 | 7 | 0 | 13 | 1 | 0 | 0 |
+| AT | 62 | 3 | 5 | 0 | 51 | 2 | 1 | 0 |
+| MECH | 18 | 2 | 3 | 1 | 12 | 0 | 0 | 0 |
+| DEV | 22 | 2 | 4 | 1 | 15 | 0 | 0 | 0 |
+| **all** | **610** | **56** | **168** | **40** | **307** | **32** | **7** | **0** |
 
 ## Failing
 
+- SEC_INV_001: No unauthorized cross-context private data read.
+- SEC_INV_002: No unauthorized cross-context private data modification.
+- SEC_INV_023: A security decision cannot be reversed by a single fault: critical decisions are redundantly computed or verified and inconsistency fails closed.
+- SEC_INV_024: Every reset, power-loss and interface-deactivation event has a documented security effect (Section 8.6) that is at least the specification-defined effect; no host-triggerable event leaves authentication, secure-channel or CLEAR_ON_DESELECT state usable by a session the event was meant to terminate.
+- FW-01: Every allocated object has an unambiguous owning context.
+- FW-04: Reject unauthorized cross-context array reads and writes.
+- FW-25: Access to a CLEAR_ON_DESELECT transient object is permitted only when the currently active context is the context of the currently selected applet (SecurityException otherwise).
+- FW-28: JCRE-owned exception instances and other temporary entry-point objects cannot be stored in fields or used to carry data between contexts.
+- SHR-01: Cross-context access only through specification-defined mechanisms.
+- SHR-07: JCRE entry-point objects follow defined access rules.
+- SHR-08: Temporary JCRE references and restricted global arrays cannot escape permitted lifetime.
+- RT-16: Security-critical runtime checks (ownership, bounds, type) are protected against single-fault skipping: duplicated or complementary evaluation, or hardware-assisted checking.
+- MEM-19: Production debug cannot expose protected memory.
+- MEM-20: Wear management does not expose obsolete secret copies.
+- MIE-03: Persistent memory outside the chip's security boundary (e.g. external flash) holding secrets or integrity-critical metadata is protected by authenticated encryption with a device-unique key, and replay is prevented by binding to a monotonic counter in on-chip storage.
+- HW-02: Data memory non-executable.
+- HW-03: Native privilege levels separate sensitive services.
+- HW-04: Configure MPU/MMU before untrusted execution.
+- HW-06: Protect native stack boundaries or guards.
+- CRY-07: Reject uninitialized or invalidated keys.
+- CRY-09: Transient keys obey clearing events.
+- CLIB-02: RNG: physical entropy source with online health tests and total-failure detection; DRBG per a recognised standard (e.g. NIST SP 800-90A, AIS 20/31 class); reseeding policy documented.
+- CLIB-04: RSA-CRT signing and decryption verify the result (or use equivalent infective countermeasures) before output to resist fault-based factorisation.
+- CLIB-12: Weak or legacy algorithms and key sizes (single DES, RSA < 2048 where policy requires, SHA-1 for signatures) are disabled or restricted by policy; no silent downgrade.
+- NVM-03: Wear levelling and remapping do not leave readable stale copies of secrets (MEM-20, LIFE-11).
+- APDU-06: Route only to appropriate selected application.
+- CCID-02: Unknown `bMessageType` values, invalid `bSlot` indexes and reserved field values are rejected with the specified slot-error response; no default case falls through to another handler.
+- GP-02: Card management commands require a secure channel with the security level mandated by policy (at minimum C-MAC; C-DECRYPTION for key loading).
 - SRX-03: Unauthenticated external input alone (APDU, CCID, T=1, RF frames) triggers at most temporary reactions (e.g. mute until reset), never permanent lock or termination.
+- PRV-01: The RNG is seeded from health-tested hardware entropy before the first key generation; production firmware contains no fixed seeds; any persistent seed is updated before it is used.
+- PRV-03: Manufacturing and test credentials, test applets and test commands are removed or disabled before issuance; the transition to the production lifecycle (e.g. GPCS SECURED, OTP fuses, debug lock) is irreversible.
+- UPD-01: Firmware and library images are signed; the signature is verified before installation and at every boot (HW-10, HW-11).
+- UPD-02: Signing keys can be rotated: the device trusts a set of key slots or key hashes, a rotation is authorised by a currently trusted key, and compromised keys can be revoked irreversibly (e.g. OTP revocation bits). Revocation is tear-safe.
+- UPD-03: A monotonic security version counter, stored in on-chip OTP or an equivalent tamper-resistant counter, prevents rollback. The update order is defined so that a tear during any step, including the counter increment, leaves a bootable trusted image and never permits rollback below the committed version.
+- UPD-04: Recovery or bootloader firmware is minimal and immutable or separately signed; entering recovery mode requires authorisation, does not bypass signature checks, and does not expose secrets (keys stay locked or are zeroised according to policy).
+- UPD-05: Image installation is power-fail safe (A/B images or equivalent); a failed or interrupted update falls back to the previous trusted image.
+- UPD-07: Development, test and debug images are signed with keys that production devices do not accept.
+- UPD-08: The cryptographic library is updatable through this mechanism where the product lifetime requires it (CLIB-14).
+- MECH-02: Load-time type verification (Tier T, Options A/C)
+- DEV-15: Maintain continuous fuzzing and regression testing.

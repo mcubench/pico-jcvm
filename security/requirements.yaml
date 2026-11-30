@@ -9,9 +9,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: fail
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): Open review finding #1 (docs/review_claude_20261127.md):
+    SIO review case 8070 (env SIO_CROSS_AID_REVIEW_CASES=1 tools/test-sio-cross-aid-vpcd, run by tools/test-review-regressions)
+    returned 71DC instead of 7101: the service read the client''s byte[] through a library static (build/review-regressions/sio-review.log,
+    last run 2026-11-28; no fix commit since). Re-run before changing status.'
+  owner: independent reviewer agent 2026-11-30
 - id: SEC_INV_002
   kind: invariant
   section: Security specification — invariants
@@ -19,9 +23,14 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: fail
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): Open review finding #1 (docs/review_claude_20261127.md):
+    SIO review case 8070 (env SIO_CROSS_AID_REVIEW_CASES=1 tools/test-sio-cross-aid-vpcd, run by tools/test-review-regressions)
+    returned 71DC instead of 7101: the service read the client''s byte[] through a library static (build/review-regressions/sio-review.log,
+    last run 2026-11-28; no fix commit since). Re-run before changing status; the review traces the same
+    reference as writable (one flash body, ''current'' owner). Write path not separately tested.'
+  owner: independent reviewer agent 2026-11-30
 - id: SEC_INV_003
   kind: invariant
   section: Security specification — invariants
@@ -29,9 +38,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): Uploaded impdep1/impdep2 bodies rejected at LOAD (tools/test-cap-malformed-vpcd,
+    artifacts/logs/rmi-subclass-test-cap-malformed-vpcd.log CAP_LOAD_VALIDATION:PASS impdep1_control_flow_rejected_before_store);
+    ROM native index bitmap (tools/test-native-index 4/4, commit 61b7e3bb). Missing: no MPU/XN on the
+    ARM build (docs/security/architecture-security.md C2), G8 residual for Descriptor-free CAPs.'
+  owner: independent reviewer agent 2026-11-30
 - id: SEC_INV_004
   kind: invariant
   section: Security specification — invariants
@@ -39,9 +52,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): Typed stack slots (choupi/src/stack.hpp:78-120) and G1
+    key-class check (tools/test-key-confusion-vpcd/-physical). Missing: G7/G13 rely on consumer-side checks
+    only; jref_t has no generation tag (check-inventory section 5 follow-up); #1 shows owner identity
+    recorded from the executing package, not the creator.'
+  owner: independent reviewer agent 2026-11-30
 - id: SEC_INV_005
   kind: invariant
   section: Security specification — invariants
@@ -49,9 +66,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): G3 fixed (tools/test-static-offset-vpcd/-physical), stale-proxy
+    fail-closed checks in tools/test-sio-cross-aid-vpcd (artifacts/logs/delpol2-sio.log, 35/35) and tools/test-sio-cross-aid-physical
+    (artifacts/logs/sio-cross-aid-physical-20261130T121448Z.log). Missing: Open review finding #1 (docs/review_claude_20261127.md)
+    and #9 are open accesses to unauthorized objects.'
+  owner: independent reviewer agent 2026-11-30
 - id: SEC_INV_006
   kind: invariant
   section: Security specification — invariants
@@ -59,9 +80,12 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): G4 LOAD/INSTALL control-flow validation (tools/test-dead-branch-vpcd,
+    tests/integration/control_flow_compat_vpcd_test.py). Missing per check-inventory G4/G8: not rechecked
+    at restore for pre-branch instances; no on-card verifier (G8 open, ONCARD-BCV).'
+  owner: independent reviewer agent 2026-11-30
 - id: SEC_INV_007
   kind: invariant
   section: Security specification — invariants
@@ -69,9 +93,12 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): Same evidence as SEC_INV_006; G14/G15 jsr/ret rejected
+    at LOAD (tools/test-jsr-reject-vpcd). Missing: G8 invokespecial forgery for Descriptor-free or mislabelled
+    CAPs remains open.'
+  owner: independent reviewer agent 2026-11-30
 - id: SEC_INV_008
   kind: invariant
   section: Security specification — invariants
@@ -89,9 +116,14 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): Reviewer re-ran tools/test-cap-parser (4215 checks, 100000
+    fuzz inputs), tools/test-apdu-parser-fuzz (262288 inputs), tools/test-ccid-rx-framing, tools/test-cap-bytecode-pc-bounds
+    24/24, tools/test-cap-instruction-boundaries 18/18: all PASS. G3 OOB stack read fixed. Missing: fuzzing
+    of the whole VM/APDU path under sanitizers; test-stack-frame-guards (ASan) is red 0/2 on open review
+    items #4/#25.'
+  owner: independent reviewer agent 2026-11-30
 - id: SEC_INV_010
   kind: invariant
   section: Security specification — invariants
@@ -100,9 +132,14 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): tools/test-rp2350-fs-overlay (re-run by reviewer: TEST:SUMMARY
+    fail=0; fake-flash cases filesystem_1000_randomized_multi_record_power_cuts_are_atomic, journal_append_every_power_cut_is_atomic,
+    journal_group_every_power_cut_is_atomic, torn_full_snapshot_recovers_previous_slot_journal); install/package-delete
+    1000-cut cases. Missing: physical power-cut evidence (PERSIST-03 open, progress.md ~31263); C6 snapshot
+    rollback is residual risk.'
+  owner: independent reviewer agent 2026-11-30
 - id: SEC_INV_011
   kind: invariant
   section: Security specification — invariants
@@ -110,9 +147,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): CRY-12 pass (tools/test-sensitive-buffer 4/4 re-run;
+    JCVMArray release zeroes; tools/test-jcvmarray PASS). Missing: no end-to-end test that a new allocation
+    cannot read a freed transient secret; tools/test-persistent-transaction (holds new_instance_fields_have_typed_zero_and_null_defaults)
+    currently fails to link (undefined jcvm::Heap::takeReusedTraceCount), so that evidence is not re-runnable.'
+  owner: independent reviewer agent 2026-11-30
 - id: SEC_INV_012
   kind: invariant
   section: Security specification — invariants
@@ -120,9 +161,17 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): tools/test-jcsystem-transaction-applet (artifacts/logs/delpol3-test-jcsystem-transaction-applet.log,
+    141/141) and tools/test-jcsystem-transaction-physical (artifacts/logs/jcsystem-transaction-physical-20261130T121501Z.log):
+    card reset clears OwnerPIN validation, CLEAR_ON_DESELECT/RESET clearing, rejected select clears selection;
+    tools/test-sio-cross-aid-vpcd (artifacts/logs/delpol2-sio.log, 35/35) and tools/test-sio-cross-aid-physical
+    (artifacts/logs/sio-cross-aid-physical-20261130T121448Z.log): contexts restored after exception. Missing:
+    Open review finding #12: probe cases 150/152 fail (Cipher keeps using a CLEAR_ON_DESELECT key after
+    deselect; build/review-regressions/probe-150.log, probe-152.log, 2026-11-28); native_cipher.cpp allocateKeyWorkspace
+    ignores the clear event.'
+  owner: independent reviewer agent 2026-11-30
 - id: SEC_INV_013
   kind: invariant
   section: Security specification — invariants
@@ -150,9 +199,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): G9 catch-all fails closed (probe case 157, ''uncaught
+    VM-raised exceptions return 6F00 and the card stays usable'' in delpol3 log); FS restore fails closed
+    (rp2350_fs_overlay_test filesystem_restore_fails_closed_*). Missing: C7 quarantine/loss of GPKEYS
+    silently restores the default key (fail-open, residual).'
+  owner: independent reviewer agent 2026-11-30
 - id: SEC_INV_016
   kind: invariant
   section: Security specification — invariants
@@ -160,9 +213,14 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): DELETE refused while aliases/live proxies exist and stale
+    proxies fail closed after DELETE/reinstall (tools/test-sio-cross-aid-vpcd (artifacts/logs/delpol2-sio.log,
+    35/35) and tools/test-sio-cross-aid-physical (artifacts/logs/sio-cross-aid-physical-20261130T121448Z.log));
+    CRY-12 RAM wiping. Missing: superseded records in the flash journal and old COW slot keep former data
+    (CRY-12 residual).'
+  owner: independent reviewer agent 2026-11-30
 - id: SEC_INV_017
   kind: invariant
   section: Security specification — invariants
@@ -181,9 +239,12 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): G4 LOAD control-flow validation and malformed-CAP rejection
+    (tools/test-cap-malformed-vpcd). Missing: no on-card verifier (SPEC INV-18, G8 open); G26 return-type
+    trust assessed low only.'
+  owner: independent reviewer agent 2026-11-30
 - id: SEC_INV_019
   kind: invariant
   section: Security specification — invariants
@@ -191,9 +252,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): Stale proxies blocked after DELETE, card reset and same-AID
+    reinstall (tools/test-sio-cross-aid-vpcd (artifacts/logs/delpol2-sio.log, 35/35) and tools/test-sio-cross-aid-physical
+    (artifacts/logs/sio-cross-aid-physical-20261130T121448Z.log); commits 0814a0b0, 846c1c22). Missing:
+    #1/#19 static ownership and cache stay wrong across contexts.'
+  owner: independent reviewer agent 2026-11-30
 - id: SEC_INV_020
   kind: invariant
   section: Security specification — invariants
@@ -201,9 +266,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): Lifecycle recovery tests in tools/test-rp2350-fs-overlay
+    (lifecycle_recovery_*, install_journal_* 1000-cut cases). Missing: C7 (lost GPKEYS record reverts
+    to the default 40..4F key) is a recovery path that grants card-management access; residual risk awaiting
+    user decision.'
+  owner: independent reviewer agent 2026-11-30
 - id: SEC_INV_021
   kind: invariant
   section: Security specification — invariants
@@ -212,9 +281,12 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): Reviewer re-ran tools/test-ccid-rx-framing, tools/test-apdu-parser-fuzz,
+    tools/test-ccid-apdu-route 18/18, tools/test-short-apdu: PASS. Missing: USB control/descriptor path
+    not fuzzed; no on-device transport fuzzing.'
+  owner: independent reviewer agent 2026-11-30
 - id: SEC_INV_022
   kind: invariant
   section: Security specification — invariants
@@ -225,17 +297,24 @@ requirements:
   rationale: 'User review 2026-11-28: applicable.'
   status: partial
   evidence:
-  - 'Integration source review: src/scp03.cpp, Scp03Session::externalAuthenticate. The first counter
-    write can fail without blocking authentication, and the post-saturation attempt is uncharged.'
+  - 'Integration source review: src/scp03.cpp, Scp03Session::externalAuthenticate. The first counter write
+    can fail without blocking authentication, and the post-saturation attempt is uncharged.'
   - 'SCP03 part, fix pending independent review (step 20261129-2215-gp03-charge-every-attempt): every
-    EXTERNAL AUTHENTICATE that proceeds is charged before the comparison and an uncharged attempt is
-    refused. tools/test-scp03-keys 13/13 (11/13 before the fix, commit 2933f3dc); tools/test-scp03-rate-limit-vpcd
-    4/4; tools/test-scp03-rate-limit-physical 4/4 on F42DD9D07D6D2B07 (normal max_crypto). OwnerPIN
-    part not re-assessed here.'
-  - 'Independent review 2026-11-29 (separate reviewer agent, step 20261129-2250-gp03-review-outcome): SCP03
-    part pass; tools/test-scp03-keys 15/15 adds commit-failure and malformed-record cases. Status partial
-    because the OwnerPIN part was not re-assessed. Open user decision GP03-LIMIT-WEAR-20261129.'
-  owner: ''
+    EXTERNAL AUTHENTICATE that proceeds is charged before the comparison and an uncharged attempt is refused.
+    tools/test-scp03-keys 13/13 (11/13 before the fix, commit 2933f3dc); tools/test-scp03-rate-limit-vpcd
+    4/4; tools/test-scp03-rate-limit-physical 4/4 on F42DD9D07D6D2B07 (normal max_crypto). OwnerPIN part
+    not re-assessed here.'
+  - 'Independent review 2026-11-29 (separate reviewer agent, step 20261129-2250-gp03-review-outcome):
+    SCP03 part pass; tools/test-scp03-keys 15/15 adds commit-failure and malformed-record cases. Status
+    partial because the OwnerPIN part was not re-assessed. Open user decision GP03-LIMIT-WEAR-20261129.'
+  - 'Independent review 2026-11-30 (reviewer A): OwnerPIN part: tools/test-jcsystem-transaction-applet
+    (artifacts/logs/delpol3-test-jcsystem-transaction-applet.log, 141/141) and tools/test-jcsystem-transaction-physical
+    (artifacts/logs/jcsystem-transaction-physical-20261130T121501Z.log) cover check/resetAndUnblock inside
+    an aborted transaction keeping the decremented counter (probe case 103/104 source tests/fixtures/local/jcsystem_transaction_applet/JCTransactionProbe.java:1468-1525)
+    and the counter surviving restart (case 105). Missing: no tear test that the decrement is durable
+    before the comparison result is observable; OwnerPIN.check is ROM Java (architecture-security.md C11).
+    Status stays partial.'
+  owner: independent reviewer agent 2026-11-30
 - id: SEC_INV_023
   kind: invariant
   section: Security specification — invariants
@@ -244,9 +323,12 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: fail
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): No duplicated or complementary evaluation of security
+    decisions found (grep of choupi/src and src for redundant/fault/glitch/complement finds none); G18
+    (#error guard in interpretor.cpp) only proves checks are compiled in. Known current state.'
+  owner: independent reviewer agent 2026-11-30
 - id: SEC_INV_024
   kind: invariant
   section: Security specification — invariants
@@ -256,9 +338,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: fail
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): Open review finding #12: probe cases 150/152 fail (Cipher
+    keeps using a CLEAR_ON_DESELECT key after deselect; build/review-regressions/probe-150.log, probe-152.log,
+    2026-11-28); native_cipher.cpp allocateKeyWorkspace ignores the clear event (CLEAR_ON_DESELECT key
+    state stays usable after deselect). No Section 8.6 event-effect table found in docs/security.'
+  owner: independent reviewer agent 2026-11-30
 - id: FW-01
   kind: requirement
   section: 4.1 Object ownership and access control
@@ -268,9 +354,14 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: fail
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): Open review finding #1 (docs/review_claude_20261127.md):
+    SIO review case 8070 (env SIO_CROSS_AID_REVIEW_CASES=1 tools/test-sio-cross-aid-vpcd, run by tools/test-review-regressions)
+    returned 71DC instead of 7101: the service read the client''s byte[] through a library static (build/review-regressions/sio-review.log,
+    last run 2026-11-28; no fix commit since). Re-run before changing status; per the review, an object
+    stored in a static is owned by the executing code''s package, not the creating context.'
+  owner: independent reviewer agent 2026-11-30
 - id: FW-02
   kind: requirement
   section: 4.1 Object ownership and access control
@@ -280,9 +371,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): ''instance-field owner provenance rejects service'' and
+    proxy field/method firewall checks pass in tools/test-sio-cross-aid-vpcd (artifacts/logs/delpol2-sio.log,
+    35/35) and tools/test-sio-cross-aid-physical (artifacts/logs/sio-cross-aid-physical-20261130T121448Z.log).
+    Missing: #1 static-laundering path (objects reached through a library static) is open.'
+  owner: independent reviewer agent 2026-11-30
 - id: FW-03
   kind: requirement
   section: 4.1 Object ownership and access control
@@ -292,9 +387,11 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): Same evidence as FW-02. Missing: #1 path open; no direct
+    cross-context putfield negative test identified.'
+  owner: independent reviewer agent 2026-11-30
 - id: FW-04
   kind: requirement
   section: 4.1 Object ownership and access control
@@ -304,9 +401,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: fail
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): Open review finding #1 (docs/review_claude_20261127.md):
+    SIO review case 8070 (env SIO_CROSS_AID_REVIEW_CASES=1 tools/test-sio-cross-aid-vpcd, run by tools/test-review-regressions)
+    returned 71DC instead of 7101: the service read the client''s byte[] through a library static (build/review-regressions/sio-review.log,
+    last run 2026-11-28; no fix commit since). Re-run before changing status.'
+  owner: independent reviewer agent 2026-11-30
 - id: FW-05
   kind: requirement
   section: 4.1 Object ownership and access control
@@ -348,9 +449,14 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): Stale proxy fail-closed after reset/restart/DELETE/reinstall
+    and ''equal compact reference handles remain distinct'' in tools/test-sio-cross-aid-vpcd (artifacts/logs/delpol2-sio.log,
+    35/35) and tools/test-sio-cross-aid-physical (artifacts/logs/sio-cross-aid-physical-20261130T121448Z.log).
+    Missing: jref_t has no generation tag; safety rests on GC only at APDU boundaries (code analysis,
+    no test).'
+  owner: independent reviewer agent 2026-11-30
 - id: FW-09
   kind: requirement
   section: 4.1 Object ownership and access control
@@ -371,9 +477,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): ''native Util arrayCopy rejects foreign array'' (tools/test-sio-cross-aid-vpcd
+    (artifacts/logs/delpol2-sio.log, 35/35) and tools/test-sio-cross-aid-physical (artifacts/logs/sio-cross-aid-physical-20261130T121448Z.log));
+    G1 native key-class checks (tools/test-key-confusion-vpcd/-physical). Missing: not every native audited
+    for firewall checks (check-inventory section 2 is sampled).'
+  owner: independent reviewer agent 2026-11-30
 - id: FW-11
   kind: requirement
   section: 4.1 Object ownership and access control
@@ -416,9 +526,12 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): Same-AID reinstall keeps old proxies blocked (tools/test-sio-cross-aid-vpcd
+    (artifacts/logs/delpol2-sio.log, 35/35) and tools/test-sio-cross-aid-physical (artifacts/logs/sio-cross-aid-physical-20261130T121448Z.log)).
+    Missing: package-ID / heap-handle reuse not tested beyond this case.'
+  owner: independent reviewer agent 2026-11-30
 - id: FW-15
   kind: requirement
   section: 4.2 Context switching
@@ -440,9 +553,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: pass
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): Cross-AID int argument and return, client/service context
+    restored (tools/test-sio-cross-aid-vpcd (artifacts/logs/delpol2-sio.log, 35/35) and tools/test-sio-cross-aid-physical
+    (artifacts/logs/sio-cross-aid-physical-20261130T121448Z.log): SIO_PHYSICAL:PASS int_argument_return
+    context_restore).'
+  owner: independent reviewer agent 2026-11-30
 - id: FW-17
   kind: requirement
   section: 4.2 Context switching
@@ -452,9 +569,15 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: pass
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): ''client/service contexts restored after exception''
+    and ''server exception is caught in client'' (tools/test-sio-cross-aid-vpcd (artifacts/logs/delpol2-sio.log,
+    35/35) and tools/test-sio-cross-aid-physical (artifacts/logs/sio-cross-aid-physical-20261130T121448Z.log):
+    SIO_PHYSICAL:PASS exception_unwind context_restore); tools/test-execution-budget timeout_unwind=1
+    (re-run PASS). Open #10 (exception type replaced by SecurityException) is compatibility, not context
+    integrity.'
+  owner: independent reviewer agent 2026-11-30
 - id: FW-18
   kind: requirement
   section: 4.2 Context switching
@@ -510,9 +633,16 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): tools/test-jcsystem-transaction-applet (artifacts/logs/delpol3-test-jcsystem-transaction-applet.log,
+    141/141) and tools/test-jcsystem-transaction-physical (artifacts/logs/jcsystem-transaction-physical-20261130T121501Z.log):
+    card reset clears OwnerPIN validation and transients; SensitiveResult Unassigned on select/deselect
+    (tools/test-sio-cross-aid-vpcd (artifacts/logs/delpol2-sio.log, 35/35) and tools/test-sio-cross-aid-physical
+    (artifacts/logs/sio-cross-aid-physical-20261130T121448Z.log)). Missing: Open review finding #12: probe
+    cases 150/152 fail (Cipher keeps using a CLEAR_ON_DESELECT key after deselect; build/review-regressions/probe-150.log,
+    probe-152.log, 2026-11-28); native_cipher.cpp allocateKeyWorkspace ignores the clear event.'
+  owner: independent reviewer agent 2026-11-30
 - id: FW-23
   kind: requirement
   section: 4.2 Context switching
@@ -545,9 +675,12 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: fail
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): Open review finding #9: SIO review case 8073 returned
+    7201 (service touched its CLEAR_ON_DESELECT array while the client was selected), build/review-regressions/sio-review.log
+    2026-11-28; no fix commit since.'
+  owner: independent reviewer agent 2026-11-30
 - id: FW-26
   kind: requirement
   section: 4.2 Context switching
@@ -585,9 +718,14 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: fail
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): Open review finding #2: probe cases 147/148 (tests/integration/jcsystem_transaction_applet_test.py
+    --case 147/148) fail: storing the APDU buffer, the APDU object and the install bArray is not refused
+    (build/review-regressions/probe-147.log, probe-148.log, 2026-11-28); main.cpp:2782/2859 and interpretor.cpp:192
+    still use addArray/addInstance, not global/temporary-EPO allocation. OneShot and makeGlobalArray stores
+    are refused (pass), but the APDU object is not a temporary entry-point object.'
+  owner: independent reviewer agent 2026-11-30
 - id: FW-29
   kind: requirement
   section: 4.2 Context switching
@@ -599,9 +737,14 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): Service asserts getPreviousContextAID and getShareableInterfaceObject
+    sees the real client/sibling AID (8023 and denial cases in tools/test-sio-cross-aid-vpcd (artifacts/logs/delpol2-sio.log,
+    35/35) and tools/test-sio-cross-aid-physical (artifacts/logs/sio-cross-aid-physical-20261130T121448Z.log)).
+    Missing: no nested (A->B->C) caller-identity test and no code citation that clientAID comes only from
+    the context stack.'
+  owner: independent reviewer agent 2026-11-30
 - id: SHR-01
   kind: requirement
   section: 4.3 Explicit object sharing
@@ -611,9 +754,14 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: fail
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): Open review finding #1 (docs/review_claude_20261127.md):
+    SIO review case 8070 (env SIO_CROSS_AID_REVIEW_CASES=1 tools/test-sio-cross-aid-vpcd, run by tools/test-review-regressions)
+    returned 71DC instead of 7101: the service read the client''s byte[] through a library static (build/review-regressions/sio-review.log,
+    last run 2026-11-28; no fix commit since). Re-run before changing status (cross-context access through
+    a library static, not a specification mechanism).'
+  owner: independent reviewer agent 2026-11-30
 - id: SHR-02
   kind: requirement
   section: 4.3 Explicit object sharing
@@ -623,9 +771,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: pass
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): Server''s getShareableInterfaceObject decides: wrong
+    parameter/client returns null (''service denial returns null; response=6A019000'') and lookup after
+    DELETE returns null (tools/test-sio-cross-aid-vpcd (artifacts/logs/delpol2-sio.log, 35/35) and tools/test-sio-cross-aid-physical
+    (artifacts/logs/sio-cross-aid-physical-20261130T121448Z.log): denied_lookup, lookupAfterDelete).'
+  owner: independent reviewer agent 2026-11-30
 - id: SHR-03
   kind: requirement
   section: 4.3 Explicit object sharing
@@ -635,9 +787,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): ''Object.equals on proxy is blocked'', proxy method firewall,
+    typed Shareable[] rejects incompatible proxies (tools/test-sio-cross-aid-vpcd (artifacts/logs/delpol2-sio.log,
+    35/35) and tools/test-sio-cross-aid-physical (artifacts/logs/sio-cross-aid-physical-20261130T121448Z.log)).
+    Missing: #1 lets objects cross through statics.'
+  owner: independent reviewer agent 2026-11-30
 - id: SHR-04
   kind: requirement
   section: 4.3 Explicit object sharing
@@ -681,9 +837,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: fail
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): Open review finding #2: probe cases 147/148 (tests/integration/jcsystem_transaction_applet_test.py
+    --case 147/148) fail: storing the APDU buffer, the APDU object and the install bArray is not refused
+    (build/review-regressions/probe-147.log, probe-148.log, 2026-11-28); main.cpp:2782/2859 and interpretor.cpp:192
+    still use addArray/addInstance, not global/temporary-EPO allocation.'
+  owner: independent reviewer agent 2026-11-30
 - id: SHR-08
   kind: requirement
   section: 4.3 Explicit object sharing
@@ -693,9 +853,15 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: fail
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): Open review finding #2: probe cases 147/148 (tests/integration/jcsystem_transaction_applet_test.py
+    --case 147/148) fail: storing the APDU buffer, the APDU object and the install bArray is not refused
+    (build/review-regressions/probe-147.log, probe-148.log, 2026-11-28); main.cpp:2782/2859 and interpretor.cpp:192
+    still use addArray/addInstance, not global/temporary-EPO allocation. Positive part: makeGlobalArray
+    results and OneShot cannot be stored (tools/test-jcsystem-transaction-applet (artifacts/logs/delpol3-test-jcsystem-transaction-applet.log,
+    141/141) and tools/test-jcsystem-transaction-physical (artifacts/logs/jcsystem-transaction-physical-20261130T121501Z.log)).'
+  owner: independent reviewer agent 2026-11-30
 - id: SHR-09
   kind: requirement
   section: 4.3 Explicit object sharing
@@ -704,9 +870,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: pass
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): Retained proxy fails closed after DELETE and after same-AID
+    reinstall, DELETE refused (6985) while a live proxy exists (tools/test-sio-cross-aid-vpcd (artifacts/logs/delpol2-sio.log,
+    35/35) and tools/test-sio-cross-aid-physical (artifacts/logs/sio-cross-aid-physical-20261130T121448Z.log):
+    stale_proxy_after_delete, stale_proxy_after_reinstall; commits 313258b6 test-first, 0814a0b0, 846c1c22).'
+  owner: independent reviewer agent 2026-11-30
 - id: SHR-10
   kind: requirement
   section: 4.3 Explicit object sharing
@@ -750,9 +920,15 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): Version/format: Header major must be 2, minor 1..3, CAP
+    2.3 extended rejected (choupi/src/jc_handlers/jc_cap.cpp:793-799); tools/test-cap-parser PASS 4215
+    checks incl. unsupported_cap_major_version_rejected and cap_23_extended_format_rejected (re-run by
+    reviewer 2026-11-30 at HEAD bef9029b). Magic 0xDECAFFED is checked at LOAD (src/cap_load.cpp:1150-1153,
+    validate_cap_code). Missing: no test mutates the magic (validate_cap_code is not covered by any unit
+    test).'
+  owner: independent reviewer agent 2026-11-30
 - id: CAP-02
   kind: requirement
   section: 5.1 Binary format validation
@@ -762,9 +938,15 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: pass
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): Unknown component tags (incl. Debug 12 and custom tags)
+    throw (jc_cap.cpp default case); every frame length is bounded before use and Directory sizes must
+    match present components (validate_directory_component_sizes). tools/test-cap-parser PASS (48 upstream
+    CAPs, per-component oversized-length and truncation mutations, 100000 random inputs under ASan/UBSan,
+    re-run by reviewer 2026-11-30 at HEAD bef9029b); tools/test-cap-malformed-vpcd --mutation unknown-component-tag
+    (LOAD rejected, registry empty).'
+  owner: independent reviewer agent 2026-11-30
 - id: CAP-03
   kind: requirement
   section: 5.1 Binary format validation
@@ -774,9 +956,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: pass
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): Truncation: tools/test-cap-parser rejects every truncated
+    tag/length/payload prefix of each component in 48 real CAPs (re-run by reviewer 2026-11-30 at HEAD
+    bef9029b). Missing mandatory components rejected at LOAD (src/cap_load.cpp:1131-1141): tools/test-cap-malformed-vpcd
+    --mutation missing-reference-location / missing-import-component / missing-static-field-component.'
+  owner: independent reviewer agent 2026-11-30
 - id: CAP-04
   kind: requirement
   section: 5.1 Binary format validation
@@ -786,9 +972,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: pass
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): Each standard component may appear once (jc_cap.cpp per-tag
+    duplicate checks; validate_cap_code found_header/found_applet); unit cases duplicate_component_rejected
+    and rom_payload_bypass_keeps_duplicate_component_check in tools/test-cap-parser (re-run by reviewer
+    2026-11-30 at HEAD bef9029b).'
+  owner: independent reviewer agent 2026-11-30
 - id: CAP-05
   kind: requirement
   section: 5.1 Binary format validation
@@ -798,9 +988,14 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): Presence enforced: Header, Directory, Import, Class,
+    Method, StaticField, ConstantPool, RefLocation required (src/cap_load.cpp:1131-1141), Applet optional;
+    missing-* VPCD mutations reject. Missing: component order is deliberately not enforced (jc_cap.cpp
+    comment ''Components are not required to be serialized in tag order''), Directory may describe components
+    absent from the LOAD, and Applet/Export/Descriptor combination rules are not checked as a whole.'
+  owner: independent reviewer agent 2026-11-30
 - id: CAP-06
   kind: requirement
   section: 5.1 Binary format validation
@@ -810,9 +1005,15 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): Offset validation exists for CP internal member offsets,
+    descriptor static-method offsets, export offsets and class record starts (src/cap_constant_pool_validation.hpp,
+    src/cap_load.cpp:801-863): tools/test-cap-constant-pool-validation 66/66, tools/test-cap-method-bounds
+    7/7, tools/test-cap-method-body-bounds 11/11 (re-run by reviewer 2026-11-30 at HEAD bef9029b); tools/test-cap-export-offset-vpcd.
+    Missing: dormant StaticField accessors still compute wrong offsets (tools/test-cap-static-field FAILS
+    0/3 today, review #28), and no systematic proof that every offset consumer is preceded by validation.'
+  owner: independent reviewer agent 2026-11-30
 - id: CAP-07
   kind: requirement
   section: 5.1 Binary format validation
@@ -822,9 +1023,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: pass
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): Every standard component payload validator checks its
+    counts against the component size (jc_cap.cpp:536-700; class/descriptor counts in validate_class_component_*);
+    tools/test-cap-parser per-tag count mutations (expect_payload_mutation_rejected, expect_descriptor_counts_rejected,
+    bad_*_count cases) PASS (re-run by reviewer 2026-11-30 at HEAD bef9029b).'
+  owner: independent reviewer agent 2026-11-30
 - id: CAP-08
   kind: requirement
   section: 5.1 Binary format validation
@@ -834,9 +1039,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): Size arithmetic is done in size_t with subtract-before-compare
+    idioms (jc_cap.cpp, src/cap_load.cpp) and parser unit tests run under ASan/UBSan. Missing: random
+    fuzzing is limited to <=128-byte inputs and the full LOAD path (validate_cap_code + validate_cap_control_flow)
+    is not fuzzed; no targeted overflow cases.'
+  owner: independent reviewer agent 2026-11-30
 - id: CAP-09
   kind: requirement
   section: 5.1 Binary format validation
@@ -846,9 +1055,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): Directory component_sizes must equal the payload length
+    of each present component (jc_cap.cpp validate_directory_component_sizes); unit mismatched_header_size
+    / mismatched_directory_size rejected. Missing: other Directory fields (import_count, applet_count,
+    static image/array_init sizes, CP count) are not cross-checked against the components.'
+  owner: independent reviewer agent 2026-11-30
 - id: CAP-10
   kind: requirement
   section: 5.1 Binary format validation
@@ -858,9 +1071,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): AID lengths 5..16 enforced in Header, Applet, Import
+    and Directory custom entries (jc_cap.cpp:536-605); LOAD rejects a CAP whose Header AID differs from
+    the INSTALL [for load] AID (tools/test-cap-malformed-vpcd --mutation load-header-aid-mismatch). Missing:
+    no check that applet AIDs share the package RID, no test for duplicate applet AIDs inside one CAP.'
+  owner: independent reviewer agent 2026-11-30
 - id: CAP-11
   kind: requirement
   section: 5.1 Binary format validation
@@ -870,9 +1087,14 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): Type descriptor grammar and offsets validated (tools/test-cap-parser
+    type_descriptor_* cases); class components validated per CAP version; LOAD rejects internal StaticMethodref
+    targets listed under interface/external-class records (20261130-1400-g8-load-hardening). Missing:
+    Descriptor can still be forged or omitted (G8 open, SPEC INV-18 known gap), so method-to-class ownership
+    is not validated.'
+  owner: independent reviewer agent 2026-11-30
 - id: CAP-12
   kind: requirement
   section: 5.1 Binary format validation
@@ -882,9 +1104,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): CP tags, import tokens, package-private tokens (G10)
+    and internal offsets validated at LOAD: tools/test-cap-constant-pool-validation 66/66 (re-run by reviewer
+    2026-11-30 at HEAD bef9029b), tools/test-cap-package-method-ref-vpcd. Missing: referenced-type compatibility
+    is not verified (SPEC INV-18 known gap; no on-card verifier, TODO ONCARD-BCV).'
+  owner: independent reviewer agent 2026-11-30
 - id: CAP-13
   kind: requirement
   section: 5.1 Binary format validation
@@ -894,9 +1120,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): The VM performs no on-card relocation: RefLocation must
+    be present (src/cap_load.cpp:1135) but is never consumed (grep shows no other user), CP indices are
+    resolved from operands at run time with bounds checks, so relocation data cannot steer writes. Missing:
+    RefLocation entries themselves are not validated (only framing, jc_cap.cpp case 9).'
+  owner: independent reviewer agent 2026-11-30
 - id: CAP-14
   kind: requirement
   section: 5.1 Binary format validation
@@ -906,9 +1136,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): StaticField framing validated (jc_cap.cpp:623-640) and
+    array_init types/lengths checked when applied (choupi/src/vm_cap_initialization.cpp:23-127). Missing:
+    tools/test-cap-static-field FAILS 0/3 at HEAD (review #28, dormant accessors), array_init on LOAD-only
+    libraries still open (review #17), and arrays are allocated before the trailing counts are validated.'
+  owner: independent reviewer agent 2026-11-30
 - id: CAP-15
   kind: requirement
   section: 5.1 Binary format validation
@@ -918,9 +1152,14 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): Handler range/target on instruction boundaries inside
+    the owning body, outside-component handlers rejected at LOAD and INSTALL (choupi/src/jc_handlers/jc_method.cpp
+    validate_cap_control_flow); tools/test-cap-malformed-vpcd exception-handler-* mutations; G4 evidence.
+    Missing: catch_type CP index is checked only at dispatch (exception-catch-cp-out-of-range is a runtime
+    rejection), handlers of unreferenced bodies are skipped rather than rejected.'
+  owner: independent reviewer agent 2026-11-30
 - id: CAP-16
   kind: requirement
   section: 5.1 Binary format validation
@@ -930,9 +1169,15 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: pass
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): Uploaded code containing undefined opcodes, impdep1/impdep2
+    or jsr/ret is rejected at LOAD (src/cap_instruction_boundaries.hpp:44-132, jc_method.cpp jsr/ret policy),
+    and bc_impdep1 refuses dynamic packages (choupi/src/jc_bytecodes/bc_others.cpp:96-101). tools/test-cap-instruction-boundaries
+    18/18, tools/test-cap-native-opcode-policy 5/5 (re-run by reviewer 2026-11-30 at HEAD bef9029b); tools/test-jsr-reject-vpcd;
+    tools/test-cap-malformed-vpcd --mutation impdep1/impdep2; physical: GPPro LOAD of jsr CAP -> 6A80
+    on F42DD9D07D6D2B07 (20261129-2240-jsr-reject).'
+  owner: independent reviewer agent 2026-11-30
 - id: CAP-17
   kind: requirement
   section: 5.1 Binary format validation
@@ -942,9 +1187,14 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): Import tokens, export offsets and external class tokens
+    validated (cap_constant_pool_validation.hpp valid_import_tokens/valid_export_offsets; cap_load.cpp
+    validate_cap_imports): tools/test-cap-constant-pool-validation incl. ''unresolved external export
+    token rejected'', tools/test-cap-export-offset-vpcd, missing-import mutations. Missing: export/import
+    type linkage (field/method signatures) not verified (SPEC INV-18).'
+  owner: independent reviewer agent 2026-11-30
 - id: CAP-18
   kind: requirement
   section: 5.1 Binary format validation
@@ -954,9 +1204,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): Imported package version compatibility (same major, minor
+    <= resident) in choupi/src/jc_handlers/jc_import.cpp:255-256; missing/forbidden imported packages
+    refused at INSTALL (src/cap_load.cpp:880-899); tests/integration/cap_missing_import_apdu_vpcd.py.
+    Missing: no negative test for a version mismatch (higher minor / different major).'
+  owner: independent reviewer agent 2026-11-30
 - id: CAP-19
   kind: requirement
   section: 5.1 Binary format validation
@@ -966,9 +1220,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): LOAD buffer bounded (src/cap_load.cpp:1311-1314); control-flow
+    validation is linear (unit ''large all-branch body validates in linear time'', tools/test-cap-instruction-boundaries).
+    Missing: G8 runtime scans the Descriptor linearly per internal invokespecial; no worst-case LOAD timing
+    evidence on hardware for all validators.'
+  owner: independent reviewer agent 2026-11-30
 - id: CAP-20
   kind: requirement
   section: 5.1 Binary format validation
@@ -990,9 +1248,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): Parser frame bounds are checked before every view (jc_cap.cpp:760-830);
+    ASan/UBSan unit tests (tools/test-cap-parser, tools/test-cap-constant-pool-validation, tools/test-cap-method-body-bounds)
+    PASS (re-run by reviewer 2026-11-30 at HEAD bef9029b). Missing: no coverage-guided or large-input
+    fuzzing of the complete LOAD validation path.'
+  owner: independent reviewer agent 2026-11-30
 - id: CAP-22
   kind: requirement
   section: 5.1 Binary format validation
@@ -1002,9 +1264,12 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): LOAD block append bounded by sizeof(load_data_) (src/cap_load.cpp:1311-1314);
+    AID copies bounded to 16 bytes (src/cap_load.cpp:1147-1175). Missing: no test for an oversized multi-block
+    LOAD or other destination-buffer overflow attempts.'
+  owner: independent reviewer agent 2026-11-30
 - id: CAP-23
   kind: requirement
   section: 5.1 Binary format validation
@@ -1014,9 +1279,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: pass
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): There is no separate upgrade format: replacing a package
+    requires DELETE then LOAD through the same validate_cap_code/validate_cap_control_flow path (src/cap_load.cpp:1326-1369),
+    and a duplicate LOAD of an existing package AID is refused. tests/integration/cap_upgrade_vpcd_test.py
+    via tools/test-cap-upgrade-vpcd (''duplicate LOAD returns 6A80'', DELETE then LOAD V2).'
+  owner: independent reviewer agent 2026-11-30
 - id: CAP-24
   kind: requirement
   section: 5.1 Binary format validation
@@ -1026,9 +1295,12 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): Applet, Export and Descriptor payloads are validated
+    in JC_Cap before use (jc_cap.cpp:574-700, export class offsets at :955-980). Missing: Descriptor content
+    is not trusted-validated (G8; can be forged or omitted).'
+  owner: independent reviewer agent 2026-11-30
 - id: CAP-25
   kind: requirement
   section: 5.1 Binary format validation
@@ -1038,9 +1310,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): Malformed-LOAD suite checks the card manager still answers
+    SELECT/GET DATA/GET STATUS/DELETE after rejection (tests/integration/cap_malformed_vpcd_test.py, cap_missing_import_apdu_vpcd.py;
+    38 mutations pass per 20261129-2240-jsr-reject). Missing: no hardware fuzz campaign; physical evidence
+    limited to selected mutations (dead-branch, jsr).'
+  owner: independent reviewer agent 2026-11-30
 - id: CAP-26
   kind: requirement
   section: 5.1 Binary format validation
@@ -1053,9 +1329,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): No on-card linker writes exist: RefLocation is required
+    but never consumed (src/cap_load.cpp:1135 is its only use), so linker writes cannot be steered. Missing:
+    the requirement''s validation of each entry against decoded operands is not implemented; if relocation
+    is ever added this becomes a gap.'
+  owner: independent reviewer agent 2026-11-30
 - id: CAP-27
   kind: requirement
   section: 5.1 Binary format validation
@@ -1066,9 +1346,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: pass
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): Custom-tag components are rejected by policy: JC_Cap
+    throws SecurityException for any tag outside 1..11 (choupi/src/jc_handlers/jc_cap.cpp default case
+    near :944); tools/test-cap-malformed-vpcd --mutation unknown-component-tag (LOAD rejected, registry
+    empty).'
+  owner: independent reviewer agent 2026-11-30
 - id: CAP-28
   kind: requirement
   section: 5.1 Binary format validation
@@ -1078,9 +1362,12 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: pass
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): The Debug component (tag 12) is not accepted at all (jc_cap.cpp
+    default case; comment at the components array ''Debug component tag 12 is not accepted by this VM''),
+    so it can neither be required nor used during execution; same unknown-tag rejection test as CAP-27.'
+  owner: independent reviewer agent 2026-11-30
 - id: CAP-29
   kind: requirement
   section: 5.1 Binary format validation
@@ -1117,9 +1404,14 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): Class component and CAP 2.3 token mapping validated (unit
+    class_component_23_* cases, tools/test-cap-parser); tools/test-cap-malformed-vpcd --mutation vtable-offset-out-of-range
+    / superclass-self-cycle / superclass-mid-record rejected at LOAD. Missing: no proof that dispatch
+    indices are bounded for all hierarchies (external superclass tables), and the Descriptor-based consistency
+    is untrusted (G8).'
+  owner: independent reviewer agent 2026-11-30
 - id: CAP-32
   kind: requirement
   section: 5.1 Binary format validation
@@ -1130,9 +1422,12 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): Runtime frame and operand-stack bounds are enforced (JCRE_STACK_OVERFLOW_PROTECTION
+    on, build fails if undefined, G18). Missing: no verifier computes max_stack/max_locals; tools/test-stack-frame-guards
+    FAILS 0/2 at HEAD (review #4 saved return addresses across frames, #25 getCurrentFrame on empty stack).'
+  owner: independent reviewer agent 2026-11-30
 - id: CAP-33
   kind: requirement
   section: 5.1 Binary format validation
@@ -1143,9 +1438,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): Imported tokens are validated against the export information
+    of the package installed on the card (cap_constant_pool_validation validate_external_class_tokens,
+    src/cap_load.cpp:905-1040) and version compatibility in jc_import.cpp:255. Missing: negative test
+    for a mismatched installed version; signature compatibility not checked.'
+  owner: independent reviewer agent 2026-11-30
 - id: LOAD-01
   kind: requirement
   section: 5.2 Secure application loading
@@ -1155,9 +1454,14 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: pass
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): INSTALL/LOAD/DELETE/PUT KEY/GET STATUS are routed as
+    ProtectedCardManager and refused unless the SCP03 channel authenticated the command (src/ccid_apdu_route.hpp:56-82,
+    src/ccid_device.cpp:954-968), before any CAP parsing; tools/test-ccid-apdu-route 18/18 (re-run by
+    reviewer 2026-11-30 at HEAD bef9029b), tools/test-gppro-scp03-vpcd, tools/test-scp03-failure-vpcd/-physical
+    5/5. Residual: default well-known SCP03 key on an empty card (SPEC INV-12, GP-01 residual risk).'
+  owner: independent reviewer agent 2026-11-30
 - id: LOAD-02
   kind: requirement
   section: 5.2 Secure application loading
@@ -1167,9 +1471,12 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): Only the ISD exists: INSTALL [for load] must name the
+    ISD AID (src/cap_load.cpp:1284-1286). Missing: no Supplementary Security Domains, privileges or delegated
+    management model, so ownership/privilege enforcement is not exercised.'
+  owner: independent reviewer agent 2026-11-30
 - id: LOAD-03
   kind: requirement
   section: 5.2 Secure application loading
@@ -1178,9 +1485,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: pass
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): LOAD of an AID already present is refused before storage
+    (src/cap_load.cpp:1371-1386; ''duplicate LOAD returns 6A80'' in tools/test-cap-upgrade-vpcd); dynamic
+    packages get a free slot (allocate_dynamic_package_id), and the CAP storage region is separated from
+    firmware by the linker-map check (tools/test-firmware-flash-boundary, tools/check-firmware-flash-boundary).'
+  owner: independent reviewer agent 2026-11-30
 - id: LOAD-04
   kind: requirement
   section: 5.2 Secure application loading
@@ -1201,9 +1512,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): Package is published (enablePackage) only after full
+    LOAD validation and storage (src/cap_load.cpp:1387-1418); block sequence enforced (addLoadBlock p2/next_block_);
+    malformed suite checks registry empty after rejected LOAD. Missing: no test that interrupts a multi-block
+    LOAD (session reset/power loss mid-transfer) and then attempts SELECT/INSTALL.'
+  owner: independent reviewer agent 2026-11-30
 - id: LOAD-06
   kind: requirement
   section: 5.2 Secure application loading
@@ -1213,9 +1528,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): Tier S (structure, CP/import/export, control flow, handlers,
+    impdep/jsr policy) runs at LOAD and again at INSTALL before install() (src/cap_load.cpp:1345-1369,
+    1459-1463). Missing: Tier T is neither verified at load nor covered by a published Option B verification
+    mapping (docs/security has none); G8 open pending ONCARD-BCV.'
+  owner: independent reviewer agent 2026-11-30
 - id: LOAD-07
   kind: requirement
   section: 5.2 Secure application loading
@@ -1224,9 +1543,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): INSTALL re-validates the stored CAP bytes (structural
+    + control flow, src/cap_load.cpp:1459-1463) and restore re-runs validate_cap_code (src/cap_load.cpp:1876,1912).
+    Missing: restore does not re-run validate_cap_control_flow (reverted e9ef8bbc, step 20261129-1840),
+    no hash binding of validated bytes to executed bytes.'
+  owner: independent reviewer agent 2026-11-30
 - id: LOAD-08
   kind: requirement
   section: 5.2 Secure application loading
@@ -1235,9 +1558,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): On firmware the only loading interface is GP LOAD with
+    validation. Missing: PC registry-restore stores packages without the control-flow check (VPCD only,
+    inventory G4); BOOTSEL reflash bypasses everything (out of scope, user decision 2026-11-28, architecture-security.md
+    C1).'
+  owner: independent reviewer agent 2026-11-30
 - id: LOAD-09
   kind: requirement
   section: 5.2 Secure application loading
@@ -1246,9 +1573,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): Install journal INS2 with recovery (src/cap_load.cpp:174-400,
+    recover_pending_install_journals) exercised by fault injection: tests/integration/pc_vpcd_applet_test.py
+    --verify-install-journal-clear-restart (CHOUPI_TEST_LEAVE_INSTALL_JOURNAL_ONCE / _FAIL_INSTALL_JOURNAL_CLEAR_SYNC_ONCE).
+    Missing: no physical power-cut test during LOAD/INSTALL on hardware.'
+  owner: independent reviewer agent 2026-11-30
 - id: LOAD-10
   kind: requirement
   section: 5.2 Secure application loading
@@ -1257,9 +1588,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): Install failure stages roll back and report status (tools/test-install-status:
+    rollback_failed, transaction_unavailable, instance_metadata_write_failed ..., re-run by reviewer 2026-11-30
+    at HEAD bef9029b); orphaned dynamic state cleared before LOAD (clear_orphaned_dynamic_persistent_state).
+    Missing: no test showing existing allocations are intact after each failure path.'
+  owner: independent reviewer agent 2026-11-30
 - id: LOAD-11
   kind: requirement
   section: 5.2 Secure application loading
@@ -1269,9 +1604,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): Registry/publication happens only after successful store
+    and INSTALL (src/cap_load.cpp:1387-1418, installAndMakeSelectable); tools/test-install-status, tools/test-gp-registry
+    54/54 (re-run by reviewer 2026-11-30 at HEAD bef9029b). Missing: tear-time evidence that a registry
+    entry cannot precede instance data.'
+  owner: independent reviewer agent 2026-11-30
 - id: LOAD-12
   kind: requirement
   section: 5.2 Secure application loading
@@ -1281,9 +1620,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): Rejected LOADs leave the registry empty (cap_malformed_vpcd_test.py
+    asserts VPCD:CAP_REGISTRY_SAVED packages=0 for every LOAD-rejection mutation); install failure stages
+    tested in tools/test-install-status. Missing: no registry check after failed INSTALL under storage-failure
+    injection on hardware.'
+  owner: independent reviewer agent 2026-11-30
 - id: LOAD-13
   kind: requirement
   section: 5.2 Secure application loading
@@ -1292,9 +1635,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: pass
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): INSTALL [for load] and INSTALL parameters are parsed
+    strictly with length checks and trailing-data rejection (src/cap_load.cpp:528-565, 1274-1307); tools/test-install-status
+    (malformed_install, invalid_parameter_field, invalid_applet_data, re-run by reviewer 2026-11-30 at
+    HEAD bef9029b) and tools/test-gp-registry 54/54 (re-run by reviewer 2026-11-30 at HEAD bef9029b).'
+  owner: independent reviewer agent 2026-11-30
 - id: LOAD-14
   kind: requirement
   section: 5.2 Secure application loading
@@ -1325,9 +1672,14 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): DELETE resolves only the loaded package or its instance,
+    refuses a package with instances without P2=80, with importers, or with a live SIO proxy (src/gp_delete.hpp:22-45,
+    src/cap_load.cpp:1642+): tools/test-gp-delete 26/26 (re-run by reviewer 2026-11-30 at HEAD bef9029b),
+    tools/test-sio-cross-aid-vpcd package-delete variant (20261130-1420-delete-proxy-review-fixes). Missing:
+    single-ISD model, no scope beyond ISD to test; delete-proxy fix review outcome pending.'
+  owner: independent reviewer agent 2026-11-30
 - id: LOAD-17
   kind: requirement
   section: 5.2 Secure application loading
@@ -1347,9 +1699,14 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: pass
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): Unsupported CAP versions/extended format rejected (tools/test-cap-parser
+    unsupported_cap_major_version_rejected, cap_23_extended_format_rejected, re-run by reviewer 2026-11-30
+    at HEAD bef9029b); missing imported package rejected at INSTALL and the card manager keeps answering
+    GET STATUS/DELETE (tests/integration/cap_missing_import_apdu_vpcd.py via tools/test-cap-malformed-vpcd
+    --mutation external-superclass-without-import).'
+  owner: independent reviewer agent 2026-11-30
 - id: INST-01
   kind: requirement
   section: 5.3 Installation security state machines
@@ -1359,9 +1716,12 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): Package published only after LOAD validation; INSTALL
+    re-validates and checks imports before instance creation (src/cap_load.cpp:1459-1512). Missing: Tier
+    T verification absent (SPEC INV-18 known gap).'
+  owner: independent reviewer agent 2026-11-30
 - id: INST-02
   kind: requirement
   section: 5.3 Installation security state machines
@@ -1385,9 +1745,12 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): Install journal + lifecycle recovery (src/cap_load.cpp
+    recover_pending_install_journals, src/gp_lifecycle_recovery.cpp) tested by VPCD fault injection (pc_vpcd_applet_test.py
+    --verify-install-journal-clear-restart). Missing: physical tear evidence.'
+  owner: independent reviewer agent 2026-11-30
 - id: INST-04
   kind: requirement
   section: 5.3 Installation security state machines
@@ -1410,9 +1773,15 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: pass
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): Package DELETE refused while instances exist unless P2=80
+    (src/gp_delete.hpp:39-41) and while an importer package exists (cap_package_dependencies::findImporter
+    in CapLoadSession::deleteObject, src/cap_load.cpp:1676-1680). Tests: tools/test-gp-delete 26/26 incl.
+    block_package_delete_with_installed_instance (re-run by reviewer 2026-11-30 at HEAD bef9029b); tests/integration/pc_vpcd_multipackage_test.py
+    ''package DELETE refuses live instances'' then cascade; SIO_CROSS_AID_TEST_DELETE_IMPORTED_UNINSTALLED=1
+    tools/test-sio-cross-aid-vpcd (importer protection).'
+  owner: independent reviewer agent 2026-11-30
 - id: INST-06
   kind: requirement
   section: 5.3 Installation security state machines
@@ -1422,9 +1791,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): DELETE runs in a persistent write transaction with rollback
+    on every failure step (tools/test-gp-delete: applet_clear_failure_rolls_back_and_syncs, snapshot_commit_failure_returns_storage_error,
+    marker_exception_rolls_back, re-run by reviewer 2026-11-30 at HEAD bef9029b); VPCD injection CHOUPI_TEST_FAIL_DELETE_PACKAGE/INSTANCE_CLEANUP_ONCE.
+    Missing: physical power-cut during DELETE.'
+  owner: independent reviewer agent 2026-11-30
 - id: INST-07
   kind: requirement
   section: 5.3 Installation security state machines
@@ -1447,9 +1820,14 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: pass
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): validate_cap_control_flow runs at LOAD and INSTALL (choupi/src/jc_handlers/jc_method.cpp:206-330,
+    src/cap_instruction_boundaries.hpp); undefined opcodes and impdep fail decoding (cap_instruction_boundaries.hpp:44-132).
+    tools/test-cap-instruction-boundaries 18/18 (re-run by reviewer 2026-11-30 at HEAD bef9029b); tools/test-cap-malformed-vpcd
+    --mutation impdep1/impdep2. Independent of the pending on-card type verifier (Tier S). Residual: instances
+    installed by pre-G4 firmware are not rechecked at restore (inventory G4).'
+  owner: independent reviewer agent 2026-11-30
 - id: BCV-02
   kind: requirement
   section: 6.1 Structural and semantic verification
@@ -1459,9 +1837,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: pass
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): validate_cap_control_flow runs at LOAD and INSTALL (choupi/src/jc_handlers/jc_method.cpp:206-330,
+    src/cap_instruction_boundaries.hpp); every instruction''s operands must fit the body. tools/test-cap-instruction-boundaries
+    18/18 (re-run by reviewer 2026-11-30 at HEAD bef9029b); truncated-sipush VPCD mutation; tools/test-cap-bytecode-pc-bounds
+    24/24 (re-run by reviewer 2026-11-30 at HEAD bef9029b).'
+  owner: independent reviewer agent 2026-11-30
 - id: BCV-03
   kind: requirement
   section: 6.1 Structural and semantic verification
@@ -1471,9 +1853,12 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: pass
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): Method headers and bodies must lie in the Method component
+    (src/cap_method_bounds.hpp, src/cap_method_body_bounds.hpp): tools/test-cap-method-bounds 7/7, tools/test-cap-method-body-bounds
+    11/11 (re-run by reviewer 2026-11-30 at HEAD bef9029b); zero-process-body-length VPCD mutation.'
+  owner: independent reviewer agent 2026-11-30
 - id: BCV-04
   kind: requirement
   section: 6.1 Structural and semantic verification
@@ -1483,9 +1868,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): Decoding at LOAD is bounded to the resolved body; runtime
+    operand fetches are bounds-checked (tools/test-cap-bytecode-pc-bounds 24/24, re-run by reviewer 2026-11-30
+    at HEAD bef9029b). Missing: a body whose last instruction falls through its end is accepted at LOAD
+    and stopped only at run time (rv28 fall-through mutation: process 6F00).'
+  owner: independent reviewer agent 2026-11-30
 - id: BCV-05
   kind: requirement
   section: 6.1 Structural and semantic verification
@@ -1495,9 +1884,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: pass
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): validate_cap_control_flow runs at LOAD and INSTALL (choupi/src/jc_handlers/jc_method.cpp:206-330,
+    src/cap_instruction_boundaries.hpp): every branch target, taken or not, must be an instruction start.
+    tools/test-dead-branch-vpcd 4/4, tools/test-dead-branch-physical on F42DD9D07D6D2B07, branch/conditional/wide-into-operand
+    VPCD mutations, tools/test-cap-instruction-boundaries (re-run by reviewer 2026-11-30 at HEAD bef9029b).'
+  owner: independent reviewer agent 2026-11-30
 - id: BCV-06
   kind: requirement
   section: 6.1 Structural and semantic verification
@@ -1507,9 +1900,12 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: pass
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): Branch targets must lie inside the same body (src/cap_instruction_boundaries.hpp:137-143);
+    branch-outside-method VPCD mutation rejected at LOAD; tools/test-cap-bytecode-pc-bounds 24/24 (re-run
+    by reviewer 2026-11-30 at HEAD bef9029b).'
+  owner: independent reviewer agent 2026-11-30
 - id: BCV-07
   kind: requirement
   section: 6.1 Structural and semantic verification
@@ -1519,9 +1915,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: pass
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): tableswitch/lookupswitch sizes, low<=high and all targets
+    validated (cap_instruction_boundaries.hpp:101-200); itableswitch/slookupswitch/ilookupswitch/switch-into-operand
+    VPCD mutations rejected; tools/test-cap-instruction-boundaries (re-run by reviewer 2026-11-30 at HEAD
+    bef9029b).'
+  owner: independent reviewer agent 2026-11-30
 - id: BCV-08
   kind: requirement
   section: 6.1 Structural and semantic verification
@@ -1531,9 +1931,12 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: pass
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): Every dispatchable handler target must be an instruction
+    start inside its body (jc_method.cpp:288-325); exception-handler-target-into-operand VPCD mutation
+    (20261129-1010-g4-handler-load-check, 20261129-1340-g4-validate-everywhere).'
+  owner: independent reviewer agent 2026-11-30
 - id: BCV-09
   kind: requirement
   section: 6.1 Structural and semantic verification
@@ -1543,9 +1946,12 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: pass
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): Handler ranges must end on an instruction boundary or
+    body end and stay inside the Method component (jc_method.cpp:300-322); exception-handler-range-into-operand
+    / -out-of-bounds / -start-out-of-bounds VPCD mutations.'
+  owner: independent reviewer agent 2026-11-30
 - id: BCV-10
   kind: requirement
   section: 6.1 Structural and semantic verification
@@ -1567,9 +1973,12 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): Runtime push/pop bounds (JCRE_STACK_OVERFLOW_PROTECTION,
+    build-time guard G18). Missing: tools/test-stack-frame-guards FAILS 0/2 at HEAD (review #4, #25);
+    no verification mapping for Option B.'
+  owner: independent reviewer agent 2026-11-30
 - id: BCV-12
   kind: requirement
   section: 6.1 Structural and semantic verification
@@ -1735,9 +2144,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): External tokens checked against on-card export components
+    at INSTALL (validate_cap_imports, src/cap_load.cpp:865-1040); tools/test-cap-constant-pool-validation
+    66/66 (re-run by reviewer 2026-11-30 at HEAD bef9029b). Missing: signature/type match of external
+    references not verified.'
+  owner: independent reviewer agent 2026-11-30
 - id: BCV-26
   kind: requirement
   section: 6.1 Structural and semantic verification
@@ -1769,9 +2182,12 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: pass
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): All uploaded CAPs are validated regardless of SCP03 authentication
+    (SPEC INV-18; validate_payloads=false exists only for ROM, jc_cap.cpp JC_Cap ctor); every malformed-LOAD
+    VPCD mutation is sent over an authenticated SCP03 channel and is still rejected (cap_malformed_vpcd_test.py).'
+  owner: independent reviewer agent 2026-11-30
 - id: BCV-29
   kind: requirement
   section: 6.1 Structural and semantic verification
@@ -1780,9 +2196,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): Control-flow validation is O(n log n) after deduplication
+    (''large all-branch body validates in linear time'', tools/test-cap-instruction-boundaries, re-run
+    by reviewer 2026-11-30 at HEAD bef9029b). Missing: no hardware worst-case LOAD timing for all validators;
+    full verifier not implemented.'
+  owner: independent reviewer agent 2026-11-30
 - id: BCV-30
   kind: requirement
   section: 6.1 Structural and semantic verification
@@ -1792,9 +2212,12 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: pass
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): Unsupported instructions (undefined opcodes, impdep1/2,
+    jsr/ret) are rejected at LOAD before any execution: same evidence as CAP-16 (tools/test-cap-instruction-boundaries,
+    tools/test-cap-native-opcode-policy, tools/test-jsr-reject-vpcd).'
+  owner: independent reviewer agent 2026-11-30
 - id: BCV-31
   kind: requirement
   section: 6.1 Structural and semantic verification
@@ -1805,9 +2228,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: pass
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): jsr/ret are rejected at LOAD for uploaded CAPs (user
+    decision 2026-11-29, jc_method.cpp jsr/ret loop), so return-address values cannot arise in uploaded
+    code; tools/test-jsr-reject-vpcd (with/without Descriptor); physical GPPro LOAD -> 6A80 on F42DD9D07D6D2B07
+    (20261129-2240-jsr-reject).'
+  owner: independent reviewer agent 2026-11-30
 - id: BCV-32
   kind: requirement
   section: 6.1 Structural and semantic verification
@@ -1843,9 +2270,12 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): Token validation uses the on-card export component of
+    the installed package (see BCV-25). Missing: type/signature checks still trust CAP-supplied Descriptor
+    data.'
+  owner: independent reviewer agent 2026-11-30
 - id: BCV-35
   kind: requirement
   section: 6.1 Structural and semantic verification
@@ -1923,9 +2353,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): Typed stack plus catchable NPE/ArrayStore/ClassCast tests
+    (tools/test-jcsystem-transaction-applet (artifacts/logs/delpol3-test-jcsystem-transaction-applet.log,
+    141/141) and tools/test-jcsystem-transaction-physical (artifacts/logs/jcsystem-transaction-physical-20261130T121501Z.log));
+    G9 catch-all. Missing: no forged-handle test (judged unreachable).'
+  owner: independent reviewer agent 2026-11-30
 - id: RT-07
   kind: requirement
   section: 7.2 Execution integrity
@@ -1945,9 +2379,11 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): Branch/switch/handler targets validated at LOAD (G4);
+    uploaded impdep rejected. Missing: no MPU/XN (architecture-security.md C2); G8 residual.'
+  owner: independent reviewer agent 2026-11-30
 - id: RT-09
   kind: requirement
   section: 7.2 Execution integrity
@@ -1956,9 +2392,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): ''athrow rejects caller-owned exception in service context''
+    (tools/test-sio-cross-aid-vpcd (artifacts/logs/delpol2-sio.log, 35/35) and tools/test-sio-cross-aid-physical
+    (artifacts/logs/sio-cross-aid-physical-20261130T121448Z.log)), G9. Missing: probe case 158 (athrow
+    of a non-Throwable raises SecurityException) is a known XFAIL (#27, build/review-regressions/probe-158.log).'
+  owner: independent reviewer agent 2026-11-30
 - id: RT-10
   kind: requirement
   section: 7.2 Execution integrity
@@ -1967,9 +2407,12 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: pass
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): Native dispatcher rejects unhandled indices: tools/test-native-index
+    4/4 (re-run by reviewer; test-first 62a13a99, fix 61b7e3bb, independent review pass progress.md ~36830).
+    Vtable-offset mutations rejected at LOAD (tools/test-cap-malformed-vpcd, artifacts/logs/rv28-malformed-vtable-offset-out-of-range-vpcd-20261106.log).'
+  owner: independent reviewer agent 2026-11-30
 - id: RT-11
   kind: requirement
   section: 7.2 Execution integrity
@@ -1978,9 +2421,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: pass
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): Uploaded code cannot reach natives: impdep1/impdep2 bodies
+    rejected at LOAD (tools/test-cap-malformed-vpcd, artifacts/logs/rmi-subclass-test-cap-malformed-vpcd.log);
+    package-ID trust policy tools/test-cap-native-opcode-policy 5/5 and ROM index bitmap tools/test-native-index
+    4/4 (both re-run PASS); rommask fails the build on a missing override (check-inventory section 5 follow-up).'
+  owner: independent reviewer agent 2026-11-30
 - id: RT-12
   kind: requirement
   section: 7.2 Execution integrity
@@ -1989,9 +2436,12 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): CAP parser/bounds tests re-run PASS (tools/test-cap-parser,
+    test-cap-bytecode-pc-bounds, test-cap-instruction-boundaries); wrapping arithmetic reviewed (choupi/src/jc_utils.hpp:88-150).
+    Missing: no systematic audit of internal address arithmetic in heap/flash code.'
+  owner: independent reviewer agent 2026-11-30
 - id: RT-13
   kind: requirement
   section: 7.2 Execution integrity
@@ -2011,9 +2461,15 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): ''invalid Util copy/fill calls preserve arrays'', ''persistent
+    write capacity overflow ... does not mutate the array'' (tools/test-sio-cross-aid-vpcd (artifacts/logs/delpol2-sio.log,
+    35/35) and tools/test-sio-cross-aid-physical (artifacts/logs/sio-cross-aid-physical-20261130T121448Z.log),
+    tools/test-jcsystem-transaction-applet (artifacts/logs/delpol3-test-jcsystem-transaction-applet.log,
+    141/141) and tools/test-jcsystem-transaction-physical (artifacts/logs/jcsystem-transaction-physical-20261130T121501Z.log)).
+    Missing: not systematic across natives.'
+  owner: independent reviewer agent 2026-11-30
 - id: RT-15
   kind: requirement
   section: 7.2 Execution integrity
@@ -2022,9 +2478,12 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): Card stays usable after uncaught VM exceptions (probe
+    157) and after failed INSTALL (''card manager remains usable after failed INSTALL''). Missing: test-stack-frame-guards
+    #25 (empty-frame dereference) red.'
+  owner: independent reviewer agent 2026-11-30
 - id: RT-16
   kind: requirement
   section: 7.2 Execution integrity
@@ -2034,9 +2493,11 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: fail
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): Checks are evaluated once; no duplicated/complementary
+    or hardware-assisted evaluation found in choupi/src. G18 only guarantees the checks are compiled in.'
+  owner: independent reviewer agent 2026-11-30
 - id: RT-17
   kind: requirement
   section: 7.2 Execution integrity
@@ -2046,9 +2507,12 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): FS integrity failures fail closed (tools/test-rp2350-fs-overlay
+    filesystem_restore_fails_closed_*); invalid type tags reject via typed pops (stack.cpp). Missing:
+    no Section 13.3 reaction policy (counting/lock) for impossible VM states.'
+  owner: independent reviewer agent 2026-11-30
 - id: RT-18
   kind: requirement
   section: 7.2 Execution integrity
@@ -2057,9 +2521,12 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): Code reading: opcode decode is a static constexpr table
+    plus switch (choupi/src/jc_bytecodes/bytecode_values.hpp:288, bytecodes.cpp:35-38) and the image runs
+    XIP from flash (no copy_to_ram in CMakeLists.txt). Missing: ELF/map section check of the release UF2.'
+  owner: independent reviewer agent 2026-11-30
 - id: RT-19
   kind: requirement
   section: 7.2 Execution integrity
@@ -2069,9 +2536,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: pass
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): Structural: a parallel 3-bit ValueKind per operand-stack
+    and local word (choupi/src/stack.hpp:78-120), set on every push (stack.cpp:296-360) and checked on
+    local loads (stack.cpp:653); typed-slot behaviour exercised by tools/test-jcsystem-transaction-applet
+    and tools/test-dup-x-vpcd.'
+  owner: independent reviewer agent 2026-11-30
 - id: RT-20
   kind: requirement
   section: 7.2 Execution integrity
@@ -2092,9 +2563,11 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): Region table in docs/security/architecture-security.md
+    (lines ~80-98). Missing: completeness not verified against the linker map.'
+  owner: independent reviewer agent 2026-11-30
 - id: MEM-02
   kind: requirement
   section: 8.3 General memory safety
@@ -2114,9 +2587,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): Catchable AIOOBE and bounds tests (tools/test-jcsystem-transaction-applet
+    (artifacts/logs/delpol3-test-jcsystem-transaction-applet.log, 141/141) and tools/test-jcsystem-transaction-physical
+    (artifacts/logs/jcsystem-transaction-physical-20261130T121501Z.log)), G3 fixed, CAP bounds unit tests
+    re-run PASS. Missing: G11 field-token bound only assessed.'
+  owner: independent reviewer agent 2026-11-30
 - id: MEM-04
   kind: requirement
   section: 8.3 General memory safety
@@ -2125,9 +2602,10 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): See RT-12.'
+  owner: independent reviewer agent 2026-11-30
 - id: MEM-05
   kind: requirement
   section: 8.3 General memory safety
@@ -2136,9 +2614,10 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): See FW-08.'
+  owner: independent reviewer agent 2026-11-30
 - id: MEM-06
   kind: requirement
   section: 8.3 General memory safety
@@ -2147,9 +2626,12 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): Stale proxies fail closed; GC only at APDU boundaries
+    with full root walk (check-inventory section 5 follow-up, code analysis). Missing: no generation tag;
+    analysis notes not every native''s OneShot fields were read.'
+  owner: independent reviewer agent 2026-11-30
 - id: MEM-07
   kind: requirement
   section: 8.3 General memory safety
@@ -2158,9 +2640,12 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): See SEC_INV_011 (CRY-12; tools/test-jcvmarray PASS).
+    Missing: tools/test-persistent-transaction does not link at HEAD, so its new-object default tests
+    cannot be re-run.'
+  owner: independent reviewer agent 2026-11-30
 - id: MEM-08
   kind: requirement
   section: 8.3 General memory safety
@@ -2246,9 +2731,12 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): tools/test-jcvmarray-allocation and tools/test-jcarray
+    re-run PASS. Missing: tools/test-transient-allocation-failures fails to link at HEAD (undefined FlashMemory_Handler::appletWriteTransactionActive
+    in its stub).'
+  owner: independent reviewer agent 2026-11-30
 - id: MEM-16
   kind: requirement
   section: 8.3 General memory safety
@@ -2257,9 +2745,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): DELETE refused while foreign aliases/proxies exist (tools/test-sio-cross-aid-vpcd
+    (artifacts/logs/delpol2-sio.log, 35/35) and tools/test-sio-cross-aid-physical (artifacts/logs/sio-cross-aid-physical-20261130T121448Z.log));
+    tools/test-object-deletion-policy 25 checks re-run PASS. Missing: reclaimer unit tests live in tools/test-persistent-transaction,
+    which does not link at HEAD.'
+  owner: independent reviewer agent 2026-11-30
 - id: MEM-17
   kind: requirement
   section: 8.3 General memory safety
@@ -2268,9 +2760,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): Reclaim and identity tests (''unreferenced object batch
+    ... reclaimed'', ''persistent array identities remain unique after emulator restart'', tools/test-jcsystem-transaction-applet
+    (artifacts/logs/delpol3-test-jcsystem-transaction-applet.log, 141/141) and tools/test-jcsystem-transaction-physical
+    (artifacts/logs/jcsystem-transaction-physical-20261130T121501Z.log)). Missing: as MEM-16.'
+  owner: independent reviewer agent 2026-11-30
 - id: MEM-18
   kind: requirement
   section: 8.3 General memory safety
@@ -2290,9 +2786,12 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: fail
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): Recorded departure: platform lockdown (BOOTSEL, SWD)
+    out of scope (AGENTS.md user decision 2026-11-28; architecture-security.md C1), so debug/BOOTSEL can
+    read all memory. Firmware-output part covered by tools/test-no-debug-traces.'
+  owner: independent reviewer agent 2026-11-30
 - id: MEM-20
   kind: requirement
   section: 8.3 General memory safety
@@ -2301,9 +2800,11 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: fail
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): Recorded residual risk: superseded key records in the
+    flash journal and the old COW slot (check-inventory section 6; CRY-12 evidence).'
+  owner: independent reviewer agent 2026-11-30
 - id: MEM-21
   kind: requirement
   section: 8.3 General memory safety
@@ -2323,9 +2824,12 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): Natives take handles; 106 array parameters element-type
+    checked after heap.getArray (check-inventory section 5 follow-up). Missing: code analysis only, no
+    negative test per native.'
+  owner: independent reviewer agent 2026-11-30
 - id: MEM-23
   kind: requirement
   section: 8.3 General memory safety
@@ -2345,9 +2849,12 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): FS restore fails closed on integrity failure (tools/test-rp2350-fs-overlay
+    filesystem_restore_fails_closed_*, cap_code_with_invalid_crc_is_unpublished_after_rescan). Missing:
+    C7 quarantine can drop GPKEYS and revert to the default key.'
+  owner: independent reviewer agent 2026-11-30
 - id: TRM-01
   kind: requirement
   section: 8.5 Transient memory requirements
@@ -2463,9 +2970,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer C): Wipe helper tools/test-sensitive-buffer 4/4 (re-run at
+    HEAD bef9029b) and the CRY-12 independent review (pass) of native crypto temporaries. Missing: no
+    test that inspects crypto scratch after operations, so a new crypto path that skips the guard would
+    not be detected.'
+  owner: independent reviewer agent 2026-11-30
 - id: TRM-11
   kind: requirement
   section: 8.5 Transient memory requirements
@@ -2547,8 +3058,12 @@ requirements:
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
   status: not-assessed
-  evidence: []
-  owner: ''
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer C): tools/test-transient-allocation-failures does not link
+    at HEAD bef9029b (undefined reference jcvm::FlashMemory_Handler::appletWriteTransactionActive() from
+    Context::noteTransactionAllocation), also from a clean build directory; last recorded pass in progress.md
+    ~line 35909. Evidence not re-runnable until the test CMake is fixed.'
+  owner: independent reviewer agent 2026-11-30
 - id: MIE-01
   kind: requirement
   section: 8.7 Memory integrity and confidentiality mechanisms
@@ -2558,9 +3073,11 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): architecture-security.md table gives integrity mechanism
+    per persistent region (CRC32, no MAC/encryption). Missing: threat per mechanism and RAM regions.'
+  owner: independent reviewer agent 2026-11-30
 - id: MIE-02
   kind: requirement
   section: 8.7 Memory integrity and confidentiality mechanisms
@@ -2570,9 +3087,12 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): architecture-security.md:95 and docs/archive/PICO2_PRACTICAL_DEVELOPMENT_GUIDE.md:244
+    state CRCs do not authenticate. Missing: README.md:95 says ''CRC-protected flash journal'' without
+    that qualifier.'
+  owner: independent reviewer agent 2026-11-30
 - id: MIE-03
   kind: requirement
   section: 8.7 Memory integrity and confidentiality mechanisms
@@ -2583,9 +3103,12 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: fail
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): Recorded residual risk: keys, PINs and SCP03 keyset are
+    plaintext in external QSPI flash with CRC only (architecture-security.md:95-98); flash dump out of
+    scope.'
+  owner: independent reviewer agent 2026-11-30
 - id: MIE-04
   kind: requirement
   section: 8.7 Memory integrity and confidentiality mechanisms
@@ -2606,9 +3129,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): Integrity failure -> fail-closed or fallback to previous
+    snapshot (rp2350_fs_overlay_test filesystem_snapshot_falls_back_after_crc_failure). Missing: the fallback
+    copy is in the same external flash (attacker-writable if flash access were in scope); no Section 13.3
+    reaction.'
+  owner: independent reviewer agent 2026-11-30
 - id: MIE-06
   kind: requirement
   section: 8.7 Memory integrity and confidentiality mechanisms
@@ -2617,9 +3144,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): tools/test-rp2350-fs-overlay (re-run by reviewer: TEST:SUMMARY
+    fail=0; fake-flash cases filesystem_1000_randomized_multi_record_power_cuts_are_atomic, journal_append_every_power_cut_is_atomic,
+    journal_group_every_power_cut_is_atomic, torn_full_snapshot_recovers_previous_slot_journal). Missing:
+    model-only; physical power-cut evidence open (PERSIST-03).'
+  owner: independent reviewer agent 2026-11-30
 - id: MIE-07
   kind: requirement
   section: 8.7 Memory integrity and confidentiality mechanisms
@@ -2651,9 +3182,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: fail
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer C): Recorded: no MPU configuration on RP2350, XN regions
+    not set (docs/security/architecture-security.md section 2, lines 42-46; mpu_init_javacard only in
+    the excluded STM32 choupi/src/main_arm.cpp). Not platform lock-down, so not covered by the 2026-11-28
+    scope exclusion.'
+  owner: independent reviewer agent 2026-11-30
 - id: HW-03
   kind: requirement
   section: 9.4 Hardware isolation
@@ -2662,9 +3197,11 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: fail
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer C): Recorded: the whole image runs in the secure state without
+    TrustZone-M or privilege separation (docs/security/architecture-security.md:42-46).'
+  owner: independent reviewer agent 2026-11-30
 - id: HW-04
   kind: requirement
   section: 9.4 Hardware isolation
@@ -2673,9 +3210,11 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: fail
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer C): Recorded: no MPU is configured before applet execution
+    on RP2350 (docs/security/architecture-security.md:42-46).'
+  owner: independent reviewer agent 2026-11-30
 - id: HW-05
   kind: requirement
   section: 9.4 Hardware isolation
@@ -2695,9 +3234,11 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: fail
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer C): Recorded: neither PICO_USE_STACK_GUARDS nor -fstack-protector
+    is set; the main stack can grow into the heap without a guard (docs/security/architecture-security.md:42-53).'
+  owner: independent reviewer agent 2026-11-30
 - id: HW-07
   kind: requirement
   section: 9.4 Hardware isolation
@@ -2912,9 +3453,15 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): Abort-level all-or-nothing: Util.arrayCopy/arrayFill
+    roll back (SIO 8055, tools/test-sio-cross-aid-vpcd (artifacts/logs/delpol2-sio.log, 35/35) and tools/test-sio-cross-aid-physical
+    (artifacts/logs/sio-cross-aid-physical-20261130T121448Z.log)), JCSystem abort tests (tools/test-jcsystem-transaction-applet
+    (artifacts/logs/delpol3-test-jcsystem-transaction-applet.log, 141/141) and tools/test-jcsystem-transaction-physical
+    (artifacts/logs/jcsystem-transaction-physical-20261130T121501Z.log)). Missing: end-to-end tear test
+    of an applet transaction or atomic Util call.'
+  owner: independent reviewer agent 2026-11-30
 - id: TX-02
   kind: requirement
   section: 10.1 Transaction semantics
@@ -2924,9 +3471,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: pass
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): ''commit preserves persistent applet field'', ''committed
+    value survives next APDU'' and ''committed persistent applet field survives emulator process restart''
+    (tools/test-jcsystem-transaction-applet (artifacts/logs/delpol3-test-jcsystem-transaction-applet.log,
+    141/141) and tools/test-jcsystem-transaction-physical (artifacts/logs/jcsystem-transaction-physical-20261130T121501Z.log)).'
+  owner: independent reviewer agent 2026-11-30
 - id: TX-03
   kind: requirement
   section: 10.1 Transaction semantics
@@ -2936,9 +3487,14 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: pass
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): ''abort restores persistent applet field'', ''aborted
+    value survives next APDU'', ''abort restores an ordinary local array'', ''rollback restores missing
+    array bodies'' (tools/test-jcsystem-transaction-applet (artifacts/logs/delpol3-test-jcsystem-transaction-applet.log,
+    141/141) and tools/test-jcsystem-transaction-physical (artifacts/logs/jcsystem-transaction-physical-20261130T121501Z.log),
+    physical log includes abort cases).'
+  owner: independent reviewer agent 2026-11-30
 - id: TX-04
   kind: requirement
   section: 10.1 Transaction semantics
@@ -2948,9 +3504,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): tools/test-rp2350-fs-overlay (re-run by reviewer: TEST:SUMMARY
+    fail=0; fake-flash cases filesystem_1000_randomized_multi_record_power_cuts_are_atomic, journal_append_every_power_cut_is_atomic,
+    journal_group_every_power_cut_is_atomic, torn_full_snapshot_recovers_previous_slot_journal). Missing:
+    physical/emulator tear during an applet transaction (PERSIST-03 open).'
+  owner: independent reviewer agent 2026-11-30
 - id: TX-05
   kind: requirement
   section: 10.1 Transaction semantics
@@ -2972,9 +3532,12 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: pass
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): ''nested begin reason and cleanup'' (TransactionException
+    IN_PROGRESS) in tools/test-jcsystem-transaction-applet (artifacts/logs/delpol3-test-jcsystem-transaction-applet.log,
+    141/141) and tools/test-jcsystem-transaction-physical (artifacts/logs/jcsystem-transaction-physical-20261130T121501Z.log).'
+  owner: independent reviewer agent 2026-11-30
 - id: TX-07
   kind: requirement
   section: 10.1 Transaction semantics
@@ -2984,9 +3547,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: pass
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): Probe cases 83 and 129 (''persistent write capacity overflow
+    is catchable and does not mutate the array'', ''atomic ArrayLogic rejects over-capacity writes'')
+    and physical_commit_capacity_consumption (tools/test-jcsystem-transaction-applet (artifacts/logs/delpol3-test-jcsystem-transaction-applet.log,
+    141/141) and tools/test-jcsystem-transaction-physical (artifacts/logs/jcsystem-transaction-physical-20261130T121501Z.log)).'
+  owner: independent reviewer agent 2026-11-30
 - id: TX-08
   kind: requirement
   section: 10.1 Transaction semantics
@@ -3028,9 +3595,12 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): CRC per journal entry, header-last snapshots, read-back
+    after program (src/pico_filesystem.cpp:588-595); power-cut unit tests. Missing: no MAC (flash-write
+    attacker out of scope).'
+  owner: independent reviewer agent 2026-11-30
 - id: TX-12
   kind: requirement
   section: 10.1 Transaction semantics
@@ -3039,9 +3609,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): tools/test-rp2350-fs-overlay (re-run by reviewer: TEST:SUMMARY
+    fail=0; fake-flash cases filesystem_1000_randomized_multi_record_power_cuts_are_atomic, journal_append_every_power_cut_is_atomic,
+    journal_group_every_power_cut_is_atomic, torn_full_snapshot_recovers_previous_slot_journal); failed_rollback_sync_quarantines_until_reset_restores_committed_state.
+    Missing: no test of a cut during recovery itself on hardware.'
+  owner: independent reviewer agent 2026-11-30
 - id: TX-13
   kind: requirement
   section: 10.1 Transaction semantics
@@ -3061,9 +3635,12 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): Per-Context abort nulling (G29 not reachable, instrumented
+    run) and ''abortTransaction keeps unrelated references of another package'' (SIO 8050, smoke check
+    only per check-inventory G29).'
+  owner: independent reviewer agent 2026-11-30
 - id: TX-15
   kind: requirement
   section: 10.1 Transaction semantics
@@ -3072,9 +3649,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): Identity tests after rollback/restore (tools/test-jcsystem-transaction-applet
+    (artifacts/logs/delpol3-test-jcsystem-transaction-applet.log, 141/141) and tools/test-jcsystem-transaction-physical
+    (artifacts/logs/jcsystem-transaction-physical-20261130T121501Z.log)). Missing: ownership after rollback
+    not separately asserted.'
+  owner: independent reviewer agent 2026-11-30
 - id: TX-16
   kind: requirement
   section: 10.1 Transaction semantics
@@ -3083,9 +3664,14 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: pass
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): G28: abort nulls bytecode new, makeTransient*, buildKey,
+    native factories and NamedParameterSpec; each test failed first (commits 56588050/50edff99, 439b363a/7aec21d5,
+    44d4dfc1/99c014a3, effdcad1/b07224a4), independent review pass; SIO 804D/804E/804F/8051 in tools/test-sio-cross-aid-vpcd
+    (artifacts/logs/delpol2-sio.log, 35/35) and tools/test-sio-cross-aid-physical (artifacts/logs/sio-cross-aid-physical-20261130T121448Z.log).
+    SensitiveResult slot is a GC root only.'
+  owner: independent reviewer agent 2026-11-30
 - id: TX-17
   kind: requirement
   section: 10.1 Transaction semantics
@@ -3105,9 +3691,11 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): filesystem_restore_recovers_overlapping_records_from_previous_snapshot,
+    ''rollback ... reserves array identities''. Missing: recovery-vs-allocation overlap on hardware.'
+  owner: independent reviewer agent 2026-11-30
 - id: TX-19
   kind: requirement
   section: 10.1 Transaction semantics
@@ -3116,9 +3704,11 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): RAM before-images and undo records wiped (CRY-12). Missing:
+    flash journal retains superseded data (residual).'
+  owner: independent reviewer agent 2026-11-30
 - id: TX-20
   kind: requirement
   section: 10.1 Transaction semantics
@@ -3127,9 +3717,11 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): journal_full_falls_back_to_snapshot_and_resumes, torn_full_snapshot_recovers_previous_slot_journal
+    (tools/test-rp2350-fs-overlay). Missing: model only.'
+  owner: independent reviewer agent 2026-11-30
 - id: TX-21
   kind: requirement
   section: 10.1 Transaction semantics
@@ -3139,9 +3731,14 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: pass
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): Non-atomic arrayCopy/ArrayLogic writes survive abort
+    and exceed commit capacity; atomic after non-atomic rolls back to non-atomic baseline (tools/test-jcsystem-transaction-applet
+    (artifacts/logs/delpol3-test-jcsystem-transaction-applet.log, 141/141) and tools/test-jcsystem-transaction-physical
+    (artifacts/logs/jcsystem-transaction-physical-20261130T121501Z.log), physical log lines ''Util.arrayCopyNonAtomic
+    ... survives abort'').'
+  owner: independent reviewer agent 2026-11-30
 - id: TX-22
   kind: requirement
   section: 10.1 Transaction semantics
@@ -3151,9 +3748,12 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): PIN counter outside transactions and surviving restart
+    (probe 103-105), SCP03 persistent counter (GP-03 pass). Missing: tear rollback test; C6 snapshot rollback
+    residual.'
+  owner: independent reviewer agent 2026-11-30
 - id: TX-23
   kind: requirement
   section: 10.1 Transaction semantics
@@ -3164,9 +3764,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): Auto-abort on process return, uncaught exception, deselect
+    and rejected select (tools/test-jcsystem-transaction-applet (artifacts/logs/delpol3-test-jcsystem-transaction-applet.log,
+    141/141) and tools/test-jcsystem-transaction-physical (artifacts/logs/jcsystem-transaction-physical-20261130T121501Z.log)).
+    Missing: install() path cannot be exercised while review #8 is open (probe 149 red).'
+  owner: independent reviewer agent 2026-11-30
 - id: TX-24
   kind: requirement
   section: 10.1 Transaction semantics
@@ -3178,9 +3782,12 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): Atomic Util.arrayCopy/arrayFill/setShort under abort
+    (SIO 8055; ''failed atomic Util.setShort closes its implicit transaction''); FS single-record power
+    cuts (tools/test-rp2350-fs-overlay). Missing: end-to-end tear test of a single field/element write.'
+  owner: independent reviewer agent 2026-11-30
 - id: TX-25
   kind: requirement
   section: 10.1 Transaction semantics
@@ -3192,9 +3799,15 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: pass
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): OwnerPIN check (wrong and correct) and resetAndUnblock
+    inside an aborted transaction keep counter/validated state; OwnerPINx decrementTriesRemaining stays
+    out of transactions (JCTransactionProbe.java:1468-1525, cases 103/104 ''OwnerPIN try counter and validated
+    flag stay out of transactions'', ''persistent OwnerPINx: presentation outside, administration inside'')
+    in tools/test-jcsystem-transaction-applet (artifacts/logs/delpol3-test-jcsystem-transaction-applet.log,
+    141/141) and tools/test-jcsystem-transaction-physical (artifacts/logs/jcsystem-transaction-physical-20261130T121501Z.log).'
+  owner: independent reviewer agent 2026-11-30
 - id: TX-26
   kind: requirement
   section: 10.1 Transaction semantics
@@ -3205,9 +3818,11 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): Nulling as TX-16. Missing: no test that reclaimed memory
+    of aborted objects is not exposed to a later allocation (relies on JCVMArray::release zeroing).'
+  owner: independent reviewer agent 2026-11-30
 - id: TX-27
   kind: requirement
   section: 10.1 Transaction semantics
@@ -3218,9 +3833,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): Case 129: after BUFFER_FULL the transaction stays at
+    depth 1, capacity unchanged, array unchanged and abort works (JCTransactionProbe.java:1828-1854).
+    Missing: earlier journalled updates in the same transaction rolled back after BUFFER_FULL; tear after
+    BUFFER_FULL.'
+  owner: independent reviewer agent 2026-11-30
 - id: TX-28
   kind: requirement
   section: 10.1 Transaction semantics
@@ -3230,9 +3849,12 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): Journal entries read back after program (src/pico_filesystem.cpp:588-595);
+    injected sync failure test (rp2350_fs_test_fail_next_sync). Missing: no test injecting a read-back
+    mismatch.'
+  owner: independent reviewer agent 2026-11-30
 - id: TX-29
   kind: requirement
   section: 10.1 Transaction semantics
@@ -3257,9 +3879,11 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): OwnerPINx setTriesRemaining rolls back on abort (case
+    104). Missing: OwnerPIN.update and setTryLimit inside an aborted transaction not tested.'
+  owner: independent reviewer agent 2026-11-30
 - id: API-01
   kind: requirement
   section: 11.1 Native API requirements
@@ -3268,9 +3892,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): Stack::pop_Reference firewall (choupi/src/stack.cpp:407-421);
+    all 106 array parameters element-type checked after heap.getArray (inventory follow-up); key class
+    checks (G1, tools/test-key-confusion-vpcd). Missing: OwnerPIN and SecureRandomData receivers not class-checked
+    (G20, mitigated only); no systematic invalid-reference test across all natives.'
+  owner: independent reviewer agent 2026-11-30
 - id: API-02
   kind: requirement
   section: 11.1 Native API requirements
@@ -3288,7 +3916,9 @@ requirements:
     instead of CryptoException.ILLEGAL_VALUE)'
   - 'Independent reviewer verdict: approve with follow-ups. Remaining: G20 (OwnerPIN natives and SecureRandomData
     receivers not class-checked)'
-  owner: ''
+  - 'Independent review 2026-11-30 (reviewer B): Re-check 2026-11-30: G20 still open (OwnerPIN natives
+    have no class check, choupi/src/native_owner_pin.cpp); status partial confirmed.'
+  owner: independent reviewer agent 2026-11-30
 - id: API-03
   kind: requirement
   section: 11.1 Native API requirements
@@ -3297,9 +3927,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): Each native has a range helper (offset>=0, length>=0,
+    offset+length<=size in 32-bit) per inventory section 2; G22 Util intercepts validate full range. Missing:
+    no test that drives negative/oversized offsets into every native; evidence is code reading plus upstream
+    API 3.0.5 suite (artifacts/results/api305-d7e90a18-vpcd-20261121/api305.csv, positive-path oriented).'
+  owner: independent reviewer agent 2026-11-30
 - id: API-04
   kind: requirement
   section: 11.1 Native API requirements
@@ -3308,9 +3942,11 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): Combined offset+length computed in 32-bit in range helpers
+    (inventory section 2). Missing: no boundary tests (0x7FFF + n, negative lengths) per native.'
+  owner: independent reviewer agent 2026-11-30
 - id: API-05
   kind: requirement
   section: 11.1 Native API requirements
@@ -3319,9 +3955,12 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): Firewall enforced in Stack::pop_Reference; tools/test-sio-cross-aid-vpcd
+    35/35 (20261130-1420). Missing: SPEC INV-19 known gap (general firewall/multi-applet semantics incomplete);
+    review SIO items #1 #9 #19 still listed in tools/test-review-regressions.'
+  owner: independent reviewer agent 2026-11-30
 - id: API-06
   kind: requirement
   section: 11.1 Native API requirements
@@ -3354,9 +3993,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): Unsupported algorithms raise CryptoException NO_SUCH_ALGORITHM:
+    upstream API 3.0.5 suite 408 Security + 122 Crypto UNSUPPORTED_PER_SPEC rows with reason 3 (artifacts/results/api305-d7e90a18-vpcd-20261121/api305.csv,
+    step 20261121-1000). Missing: evidence is from an older revision (d7e90a18) on VPCD; unsupported parameter
+    values not systematically tested.'
+  owner: independent reviewer agent 2026-11-30
 - id: API-09
   kind: requirement
   section: 11.1 Native API requirements
@@ -3365,9 +4008,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): Cipher/Signature natives throw UNINITIALIZED_KEY on missing
+    workspace/key (choupi/src/native_cipher.cpp checkKeyWorkspace); tools/test-cipher-lifecycle-vpcd.
+    Missing: a Cipher keeps working after its key is cleared or its CLEAR_ON_DESELECT lifetime ends (review
+    #12, still present at native_cipher.cpp:458-476).'
+  owner: independent reviewer agent 2026-11-30
 - id: API-10
   kind: requirement
   section: 11.1 Native API requirements
@@ -3376,9 +4023,14 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: pass
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): Uploaded code cannot reach native dispatch: impdep rejected
+    at LOAD and refused at run time for dynamic packages (choupi/src/jc_bytecodes/bc_others.cpp:96-101),
+    unknown native indices throw (G21); references are handles (jref_t), never pointers. tools/test-cap-native-opcode-policy
+    5/5, tools/test-native-index 4/4 (re-run by reviewer 2026-11-30 at HEAD bef9029b); tools/test-cap-malformed-vpcd
+    --mutation impdep1/impdep2.'
+  owner: independent reviewer agent 2026-11-30
 - id: API-11
   kind: requirement
   section: 11.1 Native API requirements
@@ -3420,9 +4072,12 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): Output capacity checked before writes in natives (inventory
+    section 2, choupi/src/context.cpp:1142-1157). Missing: MAC result size not verified at native_signature.cpp
+    ~1395 (inventory); no per-native short-output test.'
+  owner: independent reviewer agent 2026-11-30
 - id: API-15
   kind: requirement
   section: 11.1 Native API requirements
@@ -3533,9 +4188,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: fail
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): Review #12 (docs/review_claude_20261127.md section 12)
+    still present at HEAD: allocateKeyWorkspace reuses a workspace regardless of clear event and update/doFinal
+    check only the workspace marker, never the key (choupi/src/native_cipher.cpp:458-476), so a cleared/invalidated
+    key keeps working. Red check: tools/test-review-regressions probe-150/probe-152.'
+  owner: independent reviewer agent 2026-11-30
 - id: CRY-08
   kind: requirement
   section: 11.2 Cryptographic key management
@@ -3556,9 +4215,12 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: fail
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): Same defect as CRY-07: a Cipher initialised with a CLEAR_ON_DESELECT
+    key keeps the key in a workspace that does not follow the key''s clear event (choupi/src/native_cipher.cpp:458-468;
+    review #12; tools/test-review-regressions probe-150/152).'
+  owner: independent reviewer agent 2026-11-30
 - id: CRY-10
   kind: requirement
   section: 11.2 Cryptographic key management
@@ -3641,9 +4303,12 @@ requirements:
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable. Step 5 found SensitiveResult supported natively (choupi/src/context.hpp:49,
     choupi/src/jni.cpp:1542-1575); see docs/security/check-inventory.md section 4.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): verifyTag uses an accumulating XOR comparison and records
+    SensitiveResult (choupi/src/native_cipher.cpp:1452-1470). Missing: no fault resistance (single comparison,
+    no redundancy) and no timing or fault test.'
+  owner: independent reviewer agent 2026-11-30
 - id: CRY-25
   kind: requirement
   section: 11.2 Cryptographic key management
@@ -3654,9 +4319,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: pass
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): SCP03 (the only platform service consuming authenticated
+    encryption) verifies the C-MAC over the ciphertext in constant time before C-DECRYPTION (src/scp03.cpp:347-369
+    then :447-470); a bad MAC returns 6982 and resets the session. tools/test-scp03-failure-vpcd and -physical
+    5/5 (20261129-2345-gp03-rate-limit records). No other internal AE consumer exists.'
+  owner: independent reviewer agent 2026-11-30
 - id: CRY-16
   kind: requirement
   section: 11.2 Cryptographic key management
@@ -3665,9 +4334,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): Bad RSA/ECDSA signatures and out-of-range signatures
+    return false (tests/integration/test_asymm_crypto_vpcd.py ''reject bad signature'', ''reject signature
+    equal to modulus''; tools/test-asymm-crypto-vpcd 113/113 per 20261130-1110-sio-cleanup-fix). Missing:
+    no fault-resistant verification (SEC_INV_023) and platform-internal authorization paths not mapped.'
+  owner: independent reviewer agent 2026-11-30
 - id: CRY-17
   kind: requirement
   section: 11.2 Cryptographic key management
@@ -3711,8 +4384,11 @@ requirements:
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
   status: not-assessed
-  evidence: []
-  owner: ''
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): Note: no RNG failure detection on the ALG_SECURE_RANDOM/keygen
+    path: values come straight from pico_rand get_rand_32 (choupi/src/native_random.cpp:70-87, native_ecdsa_signature.cpp:132,
+    native_ec_keypair.cpp:98, native_rsa_*); only the HARDWARE_TRNG mode has stuck/repeat checks (native_random.cpp:118-131).'
+  owner: independent reviewer agent 2026-11-30
 - id: CRY-21
   kind: requirement
   section: 11.2 Cryptographic key management
@@ -3743,9 +4419,14 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): Constant-time compares: Util.arrayCompare (G22, tools/test-util-compare
+    PASS re-run by reviewer 2026-11-30 at HEAD bef9029b), SCP03 MAC/cryptogram (src/scp03.cpp:113-120,365,410),
+    AEAD verifyTag, RSA PKCS#1/PSS hash compares (native_rsa_signature.cpp:444-447,569-585). Missing:
+    ISO 9796 recovered-message compare uses std::equal (native_rsa_signature.cpp:435), SCP03 PUT KEY KCV
+    uses memcmp (src/scp03.cpp:618); no timing measurement.'
+  owner: independent reviewer agent 2026-11-30
 - id: CRY-24
   kind: requirement
   section: 11.2 Cryptographic key management
@@ -3779,9 +4460,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: fail
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): Secure random, key generation, ECDSA nonces, RSA blinding
+    and SCP03 challenges use pico_rand get_rand_32/128 directly (choupi/src/native_random.cpp:70-87; native_ecdsa_signature.cpp:132;
+    native_ec_keypair.cpp:98; native_rsa_math.hpp:40; src/scp03.cpp:313): no SP 800-90A/AIS 20/31 DRBG,
+    no online health tests on that path. tools/test-randomness-sources FAILS at HEAD (review #11/C).'
+  owner: independent reviewer agent 2026-11-30
 - id: CLIB-03
   kind: requirement
   section: 11.4 Cryptographic library implementation requirements
@@ -3804,9 +4489,12 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: fail
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): RSA-CRT private operation recombines m1/m2 and writes
+    the result without verification or infective countermeasure (choupi/src/native_rsa_math.hpp:160-171);
+    exponent blinding only. Fault-based factorisation (Bellcore) countermeasure absent.'
+  owner: independent reviewer agent 2026-11-30
 - id: CLIB-05
   kind: requirement
   section: 11.4 Cryptographic library implementation requirements
@@ -3816,9 +4504,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): Peer/imported points checked with mbedtls_ecp_check_pubkey
+    and private scalars with check_privkey (choupi/src/native_ec_key_agreement.cpp:220,292; native_ecdsa_signature.cpp:320-329,439;
+    native_ec_keypair.cpp:374); off-curve generator rejected (test_asymm_crypto_vpcd.py). Missing: no
+    invalid-curve/small-subgroup test for ECDH, and cofactor>1 custom domains get no subgroup check.'
+  owner: independent reviewer agent 2026-11-30
 - id: CLIB-06
   kind: requirement
   section: 11.4 Cryptographic library implementation requirements
@@ -3880,9 +4572,12 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): AEAD tag compare constant time (native_cipher.cpp:1462-1467);
+    SCP03 verifies MAC before decryption. Missing: nonce reuse is not prevented (GCM/CCM IV supplied by
+    the applet, no counter).'
+  owner: independent reviewer agent 2026-11-30
 - id: CLIB-11
   kind: requirement
   section: 11.4 Cryptographic library implementation requirements
@@ -3892,9 +4587,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): Native temporaries wiped via SensitiveBufferGuard on
+    all exit paths (tools/test-sensitive-buffer 4/4, re-run by reviewer 2026-11-30 at HEAD bef9029b; CRY-12
+    pass evidence). Missing: hardware accelerator registers (SHA-256/TRNG) and mbedtls internal workspaces
+    not assessed.'
+  owner: independent reviewer agent 2026-11-30
 - id: CLIB-12
   kind: requirement
   section: 11.4 Cryptographic library implementation requirements
@@ -3904,9 +4603,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: fail
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): Weak legacy sizes are enabled and asserted by tests:
+    RSA-512 generation/signature/cipher (tests/integration/test_asymm_crypto_vpcd.py selectors 0-1, SymmCryptoProbe
+    LENGTH_RSA_512), DES/SHA-1 algorithms in max_crypto; no restriction policy exists. Could become a
+    user policy decision (SPEC INV-07 compatibility) rather than a defect.'
+  owner: independent reviewer agent 2026-11-30
 - id: CLIB-13
   kind: requirement
   section: 11.4 Cryptographic library implementation requirements
@@ -3929,9 +4632,12 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): ML-KEM/ML-DSA added natively (docs/supported-profile.md;
+    tools/test-pqc-backend 66/66 ACVP checks, re-run by reviewer 2026-11-30 at HEAD bef9029b). Missing:
+    no authenticated update mechanism to add/retire algorithms in the field (UPD-01 fail).'
+  owner: independent reviewer agent 2026-11-30
 - id: CLIB-15
   kind: requirement
   section: 11.4 Cryptographic library implementation requirements
@@ -3941,9 +4647,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): PQC: NIST ACVP subset incl. negative sigVer and ML-KEM
+    implicit rejection (tests/fixtures/external/nist-acvp/975de31e/pqc-subset.json; tools/test-pqc-backend
+    66/66, re-run by reviewer 2026-11-30 at HEAD bef9029b). Missing: no Wycheproof/CAVP/differential campaign
+    for AES, DES, HMAC, RSA, ECDSA, ECDH.'
+  owner: independent reviewer agent 2026-11-30
 - id: NVM-01
   kind: requirement
   section: 11.5 NVM driver and native platform libraries
@@ -3952,9 +4662,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): flash_range_program returns no status, so failure is
+    detected by read-back (src/pico_filesystem.cpp:588-595) and flash_safe_execute status; FS failure
+    tests (failed_rollback_sync_quarantines_until_reset_restores_committed_state, transactional_prefix_delete_recovers_real_overlay_erase_failure).
+    Missing: erase/snapshot paths not all covered by injection tests.'
+  owner: independent reviewer agent 2026-11-30
 - id: NVM-02
   kind: requirement
   section: 11.5 NVM driver and native platform libraries
@@ -3964,9 +4678,12 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): Page program/sector erase with header-last COW and journal
+    groups (architecture-security.md:95; docs/archive/PICO2_PRACTICAL_DEVELOPMENT_GUIDE.md section 11).
+    Missing: physical tear behaviour of RP2350 QSPI flash not documented in a current doc.'
+  owner: independent reviewer agent 2026-11-30
 - id: NVM-03
   kind: requirement
   section: 11.5 NVM driver and native platform libraries
@@ -3975,9 +4692,11 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: fail
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): Same recorded residual as MEM-20: superseded secrets
+    remain in the flash journal/old COW slot.'
+  owner: independent reviewer agent 2026-11-30
 - id: NVM-04
   kind: requirement
   section: 11.5 NVM driver and native platform libraries
@@ -4025,9 +4744,13 @@ requirements:
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable. Step 5 found SensitiveResult supported natively (choupi/src/context.hpp:49,
     choupi/src/jni.cpp:1542-1575); see docs/security/check-inventory.md section 4.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer C): tools/test-sio-cross-aid-vpcd 35/35 (progress steps 20261130-1420-delete-proxy-review-fixes)
+    asserts SensitiveResult for Signature, RandomData, AID, atomic Util, SHA-256 doFinal, PIN/OwnerPINx,
+    JCSystem lookupAID. Missing: no inventory mapping every spec-listed sensitive method to a test, and
+    no fault test showing the stored result is independent of the returned value.'
+  owner: independent reviewer agent 2026-11-30
 - id: FLT-02
   kind: requirement
   section: 11.6 Fault-resistance APIs (sensitive results, PIN pre-decrement, sensitive arrays)
@@ -4039,13 +4762,18 @@ requirements:
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable. Step 5 found SensitiveResult supported natively (choupi/src/context.hpp:49,
     choupi/src/jni.cpp:1542-1575); see docs/security/check-inventory.md section 4.'
-  status: not-assessed
+  status: partial
   evidence:
-  - 'tools/test-sio-cross-aid-vpcd step "SensitiveResult Unassigned on select() and deselect() entry"
-    (step 20261129-2310-flt02-entry-reset-test). The negative control without the entry reset fails
-    with 6A60. Process, install and abnormal-return cases are covered by the existing suite. Status
-    is for a reviewer to set.'
-  owner: ''
+  - tools/test-sio-cross-aid-vpcd step "SensitiveResult Unassigned on select() and deselect() entry" (step
+    20261129-2310-flt02-entry-reset-test). The negative control without the entry reset fails with 6A60.
+    Process, install and abnormal-return cases are covered by the existing suite. Status is for a reviewer
+    to set.
+  - 'Independent review 2026-11-30 (reviewer C): Process, install, select and deselect entry resets verified
+    (tools/test-sio-cross-aid-vpcd 35/35 with negative control, step 20261129-2310-flt02-entry-reset-test;
+    resets at choupi/src/main.cpp:2525,2697,3093). Missing: uninstall() and getShareableInterfaceObject()
+    entry resets are not tested; no physical-run evidence of the new check (suite needs PC/SC, not re-run
+    by reviewer).'
+  owner: independent reviewer agent 2026-11-30
 - id: FLT-03
   kind: requirement
   section: 11.6 Fault-resistance APIs (sensitive results, PIN pre-decrement, sensitive arrays)
@@ -4057,9 +4785,13 @@ requirements:
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable. Step 5 found SensitiveResult supported natively (choupi/src/context.hpp:49,
     choupi/src/jni.cpp:1542-1575); see docs/security/check-inventory.md section 4.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer C): tools/test-sio-cross-aid-vpcd covers ''SensitiveResult
+    from service API survives SIO context switch'' and ''caller reset clears SensitiveResult after SIO''
+    (35/35, step 20261130-1420). Missing: no test that platform-provided SIOs reset the result before
+    returning to a caller in another context.'
+  owner: independent reviewer agent 2026-11-30
 - id: FLT-04
   kind: requirement
   section: 11.6 Fault-resistance APIs (sensitive results, PIN pre-decrement, sensitive arrays)
@@ -4071,9 +4803,14 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer C): choupi/src/native_owner_pin.cpp:179-217: decrementTriesRemaining
+    uses setField_ByteDurable; check() refuses without a predecrement (PINException) and only a successful
+    compare restores the counter. tools/test-jcsystem-transaction-applet 141/141 re-run at HEAD bef9029b
+    (probe cases incl. 104: predecrement not rolled back by abortTransaction). Missing: no tear test between
+    decrement and check (AT-46).'
+  owner: independent reviewer agent 2026-11-30
 - id: FLT-05
   kind: requirement
   section: 11.6 Fault-resistance APIs (sensitive results, PIN pre-decrement, sensitive arrays)
@@ -4100,9 +4837,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: pass
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer C): Structural: isIntegritySensitiveArraysSupported and isIntegritySensitive
+    return false (choupi/src/jni.cpp:2060-2080), makeIntegritySensitiveArray throws SystemException ILLEGAL_USE
+    (:2082-2106), clearArray throws; docs/supported-profile.md:26-27 declares SensitiveArrays unsupported.
+    Exercised by tools/test-sio-cross-aid-vpcd case ''SensitiveArrays SensitiveResult across SIO''.'
+  owner: independent reviewer agent 2026-11-30
 - id: FLT-07
   kind: requirement
   section: 11.6 Fault-resistance APIs (sensitive results, PIN pre-decrement, sensitive arrays)
@@ -4135,9 +4876,12 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer C): tools/test-short-apdu 37 PASS and tools/test-apdu-parser-fuzz
+    PASS (ASan/UBSan, 250000 short + 12288 extended inputs), both re-run at HEAD bef9029b. Missing: unit/fuzz
+    cover the parser only, not end-to-end dispatch (src/ccid_device.cpp process_message) or the PC dispatcher.'
+  owner: independent reviewer agent 2026-11-30
 - id: APDU-02
   kind: requirement
   section: 12.1 APDU handling
@@ -4147,9 +4891,12 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer C): Same evidence as APDU-01 (short_apdu case2/4 Le, zero-Le=256,
+    response_limit_* cases; apdu_context no_chaining_respects_le). Missing: no end-to-end test that an
+    applet never sees an inconsistent Le/Lc.'
+  owner: independent reviewer agent 2026-11-30
 - id: APDU-03
   kind: requirement
   section: 12.1 APDU handling
@@ -4195,9 +4942,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: fail
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer C): Known open review item #16: ISO GET DATA (00 CB) is routed
+    to the card manager while an applet is selected. CCID_ROUTE_REVIEW_CASES=1 tools/test-ccid-apdu-route
+    -> ''TEST:FAIL ISO GET DATA reaches the selected applet'' (re-run at HEAD bef9029b). Default route
+    cases 18/18 pass.'
+  owner: independent reviewer agent 2026-11-30
 - id: APDU-07
   kind: requirement
   section: 12.1 APDU handling
@@ -4274,9 +5025,14 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: pass
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer C): GP scope: verifyCommand runs before card-manager dispatch
+    and the route is authorized from the pre-verify state (src/ccid_device.cpp:954-970); bad C-MAC answers
+    6982 and ends the session. tests/integration/scp03_failure_vpcd_test.py 5/5 re-run at HEAD bef9029b,
+    tools/test-scp03-failure-physical 5/5 on F42DD9D07D6D2B07 normal UF2 (step 20261130-0630), tools/test-ccid-apdu-route
+    18/18. Applet-level secure messaging is applet responsibility.'
+  owner: independent reviewer agent 2026-11-30
 - id: APDU-14
   kind: requirement
   section: 12.1 APDU handling
@@ -4286,9 +5042,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer C): C-MAC chaining and per-command encryption counter (src/scp03.cpp
+    verifyAndAdvance, :456-466); EXTERNAL AUTHENTICATE challenge cannot be replayed after failure (scp03_failure_vpcd
+    ''B challenge discarded after failure''). Missing: no test replaying a previously accepted secure-messaging
+    command.'
+  owner: independent reviewer agent 2026-11-30
 - id: APDU-15
   kind: requirement
   section: 12.1 APDU handling
@@ -4366,9 +5126,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer C): Pending card-manager response is discarded on any non-GET
+    RESPONSE command (src/ccid_device.cpp:865) and on power on/off/SELECT ISD; tools/test-ccid-apdu-route
+    covers GET RESPONSE routing while segmented data is pending. Missing: no test for discard on channel/selection
+    change or for applet 61xx/6Cxx data.'
+  owner: independent reviewer agent 2026-11-30
 - id: APDU-22
   kind: requirement
   section: 12.1 APDU handling
@@ -4380,9 +5144,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer C): tools/test-short-apdu: case1-4 short and case2e/3e/4e
+    extended, truncated_rejected, bad_lc_rejected, case4e_truncated_le, case3e_over_limit; tools/test-apdu-parser-fuzz
+    PASS (re-run at HEAD bef9029b). Missing: end-to-end check that inconsistent commands get a defined
+    SW before applet code on device.'
+  owner: independent reviewer agent 2026-11-30
 - id: APDU-23
   kind: requirement
   section: 12.1 APDU handling
@@ -4405,9 +5173,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer C): tools/test-short-apdu apdu_context cases (reject_send_after_complete,
+    reject_outgoing_without_le, begin_no_chaining, partial_outgoing) pass. Missing: no applet-level test
+    calling setIncomingAndReceive/receiveBytes/setOutgoingLength out of order and checking APDUException
+    and no buffer exposure.'
+  owner: independent reviewer agent 2026-11-30
 - id: APDU-25
   kind: requirement
   section: 12.1 APDU handling
@@ -4666,9 +5438,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: pass
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer C): dwLength compared with max payload before addition (overflow-safe),
+    received>expected rejected, transfer_fits bounds every chunk (src/ccid_rx_framing.hpp:38-65), used
+    by src/ccid_device.cpp:1652-1684 before process_message. tools/test-ccid-rx-framing CCID_RX_FRAMING:PASS
+    (re-run at HEAD bef9029b).'
+  owner: independent reviewer agent 2026-11-30
 - id: CCID-02
   kind: requirement
   section: 12.4 USB device stack and CCID class (USB tokens and USB-attached secure elements)
@@ -4679,9 +5455,14 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: fail
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer C): Candidate finding (needs a regression test): unknown
+    bMessageType falls to default and is answered with a successful RDR_to_PC_SlotStatus (bmCommandStatus
+    0, no CMD_NOT_SUPPORTED error) (src/ccid_device.cpp:1426-1432); frames with bSlot>=1 are silently
+    dropped by ccid_rx::inspect (src/ccid_rx_framing.hpp:51) instead of a slot-error response. No fall-through
+    to another handler (structural).'
+  owner: independent reviewer agent 2026-11-30
 - id: CCID-03
   kind: requirement
   section: 12.4 USB device stack and CCID class (USB tokens and USB-attached secure elements)
@@ -4759,9 +5540,14 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer C): No PC_to_RDR_Escape or vendor command handler: 0x6B reaches
+    the default case (src/ccid_device.cpp:1426); the class control handler serves only GetDataRates (:1560-1569).
+    Missing: no test sends Escape; the CDC 1200-baud line coding (src/choupi_pico2.cpp:202-207) and USB
+    reset interface give unauthenticated hosts BOOTSEL/firmware access, accepted residual risk (HW-09/CCID-15,
+    user 2026-11-28).'
+  owner: independent reviewer agent 2026-11-30
 - id: CCID-09
   kind: requirement
   section: 12.4 USB device stack and CCID class (USB tokens and USB-attached secure elements)
@@ -4952,9 +5738,14 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: fail
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer C): PUT KEY is accepted at security level C-MAC only: Scp03Session::putKey
+    checks only active_ (src/scp03.cpp:583), no C-DECRYPTION level check; recorded as pre-existing in
+    progress.md step 20261129-0650-c3-ccid-status-fix. C-MAC gating of other protected card-manager commands
+    is covered: tools/test-ccid-apdu-route 18/18 (''failed SCP authentication cannot fall through''),
+    tests/integration/scp03_failure_vpcd_test.py 5/5 (re-run at HEAD bef9029b).'
+  owner: independent reviewer agent 2026-11-30
 - id: GP-03
   kind: requirement
   section: 12.6 GlobalPlatform card management
@@ -4975,7 +5766,22 @@ requirements:
     management is locked for good, also across resets; locked attempts write nothing. tools/test-scp03-keys
     14/14, tools/test-scp03-rate-limit-vpcd 3/3, PICO2_ALLOW_GP_LOCK=1 tools/test-scp03-rate-limit-physical
     3/3 on F42DD9D07D6D2B07, lock kept after reboot. Status needs re-review of the change.'
-  owner: ''
+  - 'Independent review 2026-11-30 (reviewer C): Re-review of the permanent-lock + keyset-erase change
+    (4d3a9c71, c060b753; steps 20261130-0630-gp03-permanent-lock, 20261130-1350-gp-locked-cleanup): verdict
+    pass. Re-run at HEAD bef9029b: tools/test-scp03-keys 18/18, tools/test-scp03-rate-limit-vpcd 4/4 (10x
+    6982, then 6983 same session, INITIALIZE UPDATE 6983 after reset, correct key 6983 after reset), python3
+    tests/integration/scp03_failure_vpcd_test.py 5/5. Code src/scp03.cpp:387-426: lock gate before any
+    write; every proceeding attempt charged via fs_write+fs_commit_tag before the cryptogram compare;
+    uncommitted/uncreatable charge refuses; malformed counter reads as locked (fail closed); erase_keyset_of_locked_card
+    (:75-85) writes only while GPKEYS exists (bounded, re-run at gate covers a torn erase); GPPERS marker
+    kept so no fallback to 40..4F. Card challenge is fresh RNG per INITIALIZE UPDATE (S8), so no challenge
+    counter exists to roll back. Hardware: lock across reboot on normal UF2 75932cb2 (step 20261130-0630).'
+  - 'Independent review 2026-11-30 (reviewer C): Caveats (do not block pass): no tear-injection run on
+    the GPFAIL record (only simulated commit failure); no test distinguishes charge-before-compare from
+    charge-after (both store-failure cases also fail on the success-path reset write), so ordering rests
+    on code reading of src/scp03.cpp:398-412; keyset-erase hardware evidence is from a diagnostic profiling
+    build only (step 20261130-1350).'
+  owner: independent reviewer agent 2026-11-30
 - id: GP-04
   kind: requirement
   section: 12.6 GlobalPlatform card management
@@ -5023,9 +5829,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer C): putKey validates KVN range 1-7F, key block tag 0x88/length,
+    DEK decrypt and 3-byte KCV (src/scp03.cpp:573-650); keyset is one fs record (atomic replace, :30-33).
+    Positive path: tools/test-gppro-scp03-vpcd PASS (step 20261130-1350). Missing: no negative-vector
+    test (bad KCV, bad tag/length, reserved KVN, wrong current KVN) and no tear test of the key replacement.'
+  owner: independent reviewer agent 2026-11-30
 - id: GP-08
   kind: requirement
   section: 12.6 GlobalPlatform card management
@@ -5035,9 +5845,14 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer C): EXTERNAL AUTHENTICATE wrong cryptogram and bad C-MAC
+    both answer 6982 and end the attempt (tests/integration/scp03_failure_vpcd_test.py 5/5 re-run at HEAD
+    bef9029b); compares are constant-time by construction (src/scp03.cpp constant_time_differs). Missing:
+    no APDU-level timing measurement; INITIALIZE UPDATE answers unknown KVN 6A86 and locked 6983 (documented
+    policy) — not analysed as oracles by any test.'
+  owner: independent reviewer agent 2026-11-30
 - id: RES-01
   kind: requirement
   section: 13.1 Resource limits
@@ -5068,9 +5883,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer C): Frame depth/size limits exist (choupi/src/stack.cpp:86-130).
+    tools/test-stack-frame-guards fails 0/2 at HEAD bef9029b (known XFAIL review #4 saved return addresses
+    across frames, #25 getCurrentFrame on an empty stack); #4 is mitigated by jsr rejection at LOAD (G14/G15).
+    Missing: a passing stack-bound test.'
+  owner: independent reviewer agent 2026-11-30
 - id: RES-04
   kind: requirement
   section: 13.1 Resource limits
@@ -5167,9 +5986,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer C): tools/test-execution-budget EXECUTION_BUDGET:PASS (immutable
+    deadline, nested SIO, timeout unwind) re-run at HEAD bef9029b. Missing: no end-to-end test of an infinite-loop
+    applet being terminated; the 600 s per-APDU deadline (progress step rv-20261103-10-execution-budget-20261104)
+    is long.'
+  owner: independent reviewer agent 2026-11-30
 - id: RES-13
   kind: requirement
   section: 13.1 Resource limits
@@ -5384,9 +6207,14 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer C): SCP03 reaction counter is charged durably before the
+    comparison and locked attempts write nothing (tools/test-scp03-keys ''at limit: locked attempts write
+    nothing'', 18/18 re-run at HEAD bef9029b); unauthenticated hosts can cause at most 10 counter writes
+    + 1 erase for the card''s lifetime. Missing: no other reaction counters exist or are assessed; no
+    tear test.'
+  owner: independent reviewer agent 2026-11-30
 - id: SRX-05
   kind: requirement
   section: 13.3 Security reactions and their abuse
@@ -5396,9 +6224,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer C): The only reaction (10 failed EXTERNAL AUTHENTICATE ->
+    permanent card-management lock, keyset erase) is documented in docs/supported-profile.md and accepted
+    by the user (SRX-03 fail, step 20261130-0630). Missing: no consolidated reaction policy covering thresholds/scopes/reversibility
+    for all event classes.'
+  owner: independent reviewer agent 2026-11-30
 - id: SRX-06
   kind: requirement
   section: 13.3 Security reactions and their abuse
@@ -5432,9 +6264,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: pass
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): Same evidence as LOAD-01: INSTALL is a protected card-manager
+    command requiring an authenticated SCP03 channel (src/ccid_apdu_route.hpp:56-82); tools/test-ccid-apdu-route
+    18/18 (re-run by reviewer 2026-11-30 at HEAD bef9029b), tools/test-gppro-scp03-vpcd. Residual: SPEC
+    INV-12 default key.'
+  owner: independent reviewer agent 2026-11-30
 - id: LIFE-02
   kind: requirement
   section: 14.1 Application lifecycle and deletion
@@ -5455,9 +6291,11 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): DELETE requires an authenticated SCP03 channel (protected
+    route) and only targets ISD-managed objects. Missing: no ownership model beyond the single ISD.'
+  owner: independent reviewer agent 2026-11-30
 - id: LIFE-04
   kind: requirement
   section: 14.1 Application lifecycle and deletion
@@ -5466,9 +6304,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): Instance DELETE removes only its entry (''DELETE removes
+    one instance only'', pc_vpcd_multipackage_test.py); importer and live-SIO-proxy refusals (tools/test-sio-cross-aid-vpcd
+    package-delete variant). Missing: review outcome of the 20261130-1420 delete-proxy fixes; no physical
+    run.'
+  owner: independent reviewer agent 2026-11-30
 - id: LIFE-05
   kind: requirement
   section: 14.1 Application lifecycle and deletion
@@ -5478,9 +6320,11 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: pass
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): Same evidence as INST-05 (importer protection and P2=80
+    cascade tests).'
+  owner: independent reviewer agent 2026-11-30
 - id: LIFE-06
   kind: requirement
   section: 14.1 Application lifecycle and deletion
@@ -5511,9 +6355,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): tools/test-same-cap-delete-reinstall 9/9 and tools/test-sio-cleanup-vpcd
+    (20261130-1305/1420 records). Missing: jref_t has no generation tag; safety relies on GC/deletion
+    ordering (inventory follow-up), no adversarial stale-reference test across delete/reinstall of a different
+    package.'
+  owner: independent reviewer agent 2026-11-30
 - id: LIFE-09
   kind: requirement
   section: 14.1 Application lifecycle and deletion
@@ -5522,9 +6370,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): Package delete clears applet and static state (tools/test-gp-delete
+    package_delete_clears_applet_and_static_state, re-run by reviewer 2026-11-30 at HEAD bef9029b); key
+    temporaries wiped (CRY-12 evidence). Missing: superseded key records remain in the flash journal/COW
+    slot until reuse (recorded residual risk).'
+  owner: independent reviewer agent 2026-11-30
 - id: LIFE-10
   kind: requirement
   section: 14.1 Application lifecycle and deletion
@@ -5533,9 +6385,12 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): JCVMArray release zeroes storage; CRY-12 wiping evidence
+    (tools/test-sensitive-buffer 4/4, re-run by reviewer 2026-11-30 at HEAD bef9029b). Missing: flash-level
+    reuse of obsolete records not erased (residual risk, flash dump out of scope).'
+  owner: independent reviewer agent 2026-11-30
 - id: LIFE-11
   kind: requirement
   section: 14.1 Application lifecycle and deletion
@@ -5544,9 +6399,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): Obsolete copies are unreachable through any API, but
+    superseded key records stay in the flash journal / old COW slot until reuse (CRY-12 residual risk,
+    step 20261129-1600-cry12-flash-retention). Missing: physical protection; out of scope per user decision
+    2026-11-28.'
+  owner: independent reviewer agent 2026-11-30
 - id: LIFE-12
   kind: requirement
   section: 14.1 Application lifecycle and deletion
@@ -5566,9 +6425,12 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): DELETE/INSTALL rollback and journal recovery tested by
+    unit and VPCD fault injection (tools/test-gp-delete, pc_vpcd_applet_test.py journal options). Missing:
+    physical tear tests for delete; no upgrade mechanism beyond DELETE+LOAD.'
+  owner: independent reviewer agent 2026-11-30
 - id: LIFE-14
   kind: requirement
   section: 14.1 Application lifecycle and deletion
@@ -5577,9 +6439,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): Duplicate package AID LOAD refused (tools/test-cap-upgrade-vpcd),
+    instance AID conflict refused (tools/test-install-status instance_registry_conflict). Missing: no
+    test that a deleted AID''s stale references cannot bind to a reinstalled package of the same AID with
+    different code.'
+  owner: independent reviewer agent 2026-11-30
 - id: LIFE-15
   kind: requirement
   section: 14.1 Application lifecycle and deletion
@@ -5588,9 +6454,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): Normal builds omit diagnostic markers: tools/test-no-debug-traces
+    PASS on the normal empty-card package (20261129-2345-gp03-rate-limit); test hooks compiled only with
+    PC_VERSION && CHOUPI_ENABLE_TEST_HOOKS (src/cap_load.cpp:25-36). Missing: the well-known SCP03 test
+    key is the factory default (SPEC INV-12) and BOOTSEL/SWD remain open (out of scope).'
+  owner: independent reviewer agent 2026-11-30
 - id: LIFE-16
   kind: requirement
   section: 14.1 Application lifecycle and deletion
@@ -5611,9 +6481,15 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: fail
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): tools/test-randomness-sources fails at HEAD (re-run by
+    reviewer: get_rand_32/pico_rand called from native_ec_key_agreement.cpp:149, native_rsa_signature.cpp:458,
+    native_ecdsa_signature.cpp:132, native_rsa_math.hpp:40, native_rsa_cipher.cpp:86); SecureRandom uses
+    get_rand_32 directly (choupi/src/native_random.cpp entropyWord). Open review finding #11/C. The TRNG
+    path sets trng_debug_control to TRNG_TRNG_DEBUG_CONTROL_BITS (native_random.cpp conditionTrng), which
+    per RP2350 docs bypasses the hardware health tests.'
+  owner: independent reviewer agent 2026-11-30
 - id: PRV-02
   kind: requirement
   section: 14.2 Manufacturing, provisioning and personalisation
@@ -5624,9 +6500,12 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): Keys can be replaced over SCP03 PUT KEY (tools/test-scp03-keys
+    18/18 re-run). Missing: every empty card ships the shared default 40..4F key by SPEC INV-12 (GP-01
+    residual risk).'
+  owner: independent reviewer agent 2026-11-30
 - id: PRV-03
   kind: requirement
   section: 14.2 Manufacturing, provisioning and personalisation
@@ -5637,9 +6516,12 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: fail
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer A): Irreversible production transition (OTP, debug lock,
+    secure boot) out of scope by user decision 2026-11-28 (residual risk). Normal builds strip diagnostics
+    (tools/test-no-debug-traces).'
+  owner: independent reviewer agent 2026-11-30
 - id: PRV-04
   kind: requirement
   section: 14.2 Manufacturing, provisioning and personalisation
@@ -5696,9 +6578,12 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: fail
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): Firmware images are unsigned and nothing verifies them
+    at install or boot. Recorded departure: no secure boot, OTP or flash write protection (docs/security/architecture-security.md:54;
+    platform lockdown out of scope by user decision 2026-11-28, residual risk C1).'
+  owner: independent reviewer agent 2026-11-30
 - id: UPD-02
   kind: requirement
   section: 14.3 Secure update and recovery trust
@@ -5709,9 +6594,12 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: fail
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): No signing keys, key slots or revocation exist. Recorded
+    departure: no secure boot, OTP or flash write protection (docs/security/architecture-security.md:54;
+    platform lockdown out of scope by user decision 2026-11-28, residual risk C1).'
+  owner: independent reviewer agent 2026-11-30
 - id: UPD-03
   kind: requirement
   section: 14.3 Secure update and recovery trust
@@ -5723,9 +6611,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: fail
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): No monotonic security version counter; rollback to any
+    older UF2 is possible via BOOTSEL (inventory C6 analysis). Recorded departure: no secure boot, OTP
+    or flash write protection (docs/security/architecture-security.md:54; platform lockdown out of scope
+    by user decision 2026-11-28, residual risk C1).'
+  owner: independent reviewer agent 2026-11-30
 - id: UPD-04
   kind: requirement
   section: 14.3 Secure update and recovery trust
@@ -5736,9 +6628,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: fail
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): BOOTSEL recovery is unauthenticated and allows full flash
+    read/reflash (architecture-security.md C1). Recorded departure: no secure boot, OTP or flash write
+    protection (docs/security/architecture-security.md:54; platform lockdown out of scope by user decision
+    2026-11-28, residual risk C1).'
+  owner: independent reviewer agent 2026-11-30
 - id: UPD-05
   kind: requirement
   section: 14.3 Secure update and recovery trust
@@ -5748,9 +6644,12 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: fail
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): No A/B image scheme; UF2 flashing via BOOTSEL replaces
+    the image in place. Recorded departure: no secure boot, OTP or flash write protection (docs/security/architecture-security.md:54;
+    platform lockdown out of scope by user decision 2026-11-28, residual risk C1).'
+  owner: independent reviewer agent 2026-11-30
 - id: UPD-06
   kind: requirement
   section: 14.3 Secure update and recovery trust
@@ -5771,9 +6670,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: fail
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): No image signing at all, so development and production
+    images cannot be distinguished by key; mode is only recorded in tools/build provenance. Recorded departure:
+    no secure boot, OTP or flash write protection (docs/security/architecture-security.md:54; platform
+    lockdown out of scope by user decision 2026-11-28, residual risk C1).'
+  owner: independent reviewer agent 2026-11-30
 - id: UPD-08
   kind: requirement
   section: 14.3 Secure update and recovery trust
@@ -5783,9 +6686,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: fail
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer B): No authenticated update mechanism exists through which
+    the crypto library could be updated. Recorded departure: no secure boot, OTP or flash write protection
+    (docs/security/architecture-security.md:54; platform lockdown out of scope by user decision 2026-11-28,
+    residual risk C1).'
+  owner: independent reviewer agent 2026-11-30
 - id: TOOL-01
   kind: tool
   section: 20.2 Custom tools
@@ -5794,9 +6701,12 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer C): CAP parser mutation fuzz (tools/test-cap-parser, 100000
+    inputs, 48-file corpus) and fixture builders (tools/build-*-fixture). Missing: a structured, semantics-aware
+    CAP generator/mutator.'
+  owner: independent reviewer agent 2026-11-30
 - id: TOOL-02
   kind: tool
   section: 20.2 Custom tools
@@ -5816,9 +6726,12 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer C): Linkage tests exist and pass: tools/test-cap-package-method-ref-vpcd,
+    tools/test-cap-export-offset-vpcd, tools/test-cap-interface-index-vpcd, tools/test-static-offset-vpcd.
+    Missing: a generic dependency/linkage consistency tester.'
+  owner: independent reviewer agent 2026-11-30
 - id: TOOL-04
   kind: tool
   section: 20.2 Custom tools
@@ -5827,9 +6740,11 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer C): Diagnostic telemetry/profiling builds (tools/build mode=diagnostic,
+    CHOUPI:FS_APDU) and ASan/UBSan host builds. Missing: runtime invariant monitors / coverage instrumentation.'
+  owner: independent reviewer agent 2026-11-30
 - id: TOOL-05
   kind: tool
   section: 20.2 Custom tools
@@ -5838,9 +6753,11 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: pass
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer C): tests/fixtures/local/sio_cross_aid_fixture with tools/test-sio-cross-aid-vpcd
+    35/35 and -physical PASS (step 20261130-1420).'
+  owner: independent reviewer agent 2026-11-30
 - id: TOOL-06
   kind: tool
   section: 20.2 Custom tools
@@ -5860,9 +6777,12 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: pass
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer C): Fake-flash power-cut simulator (SimulatedPowerCut after
+    N mutations, tests/unit/rp2350_fs_overlay/rp2350_fs_overlay_test.cpp:209-218, incl. 1000 randomized
+    multi-record cuts); tools/test-rp2350-fs-overlay fail=0 re-run at HEAD bef9029b.'
+  owner: independent reviewer agent 2026-11-30
 - id: TOOL-08
   kind: tool
   section: 20.2 Custom tools
@@ -5893,9 +6813,11 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer C): tools/test-apdu-parser-fuzz (ASan/UBSan) PASS re-run
+    at HEAD bef9029b. Missing: it is stateless parser fuzzing; no stateful APDU/SCP03 session fuzzer.'
+  owner: independent reviewer agent 2026-11-30
 - id: TOOL-11
   kind: tool
   section: 20.2 Custom tools
@@ -5904,9 +6826,12 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer C): Pieces exist: tools/test-filesystem-capacity-physical,
+    tools/test-resource02-crypto-leaks-vpcd, tools/test-transient-allocation-failures (does not link at
+    HEAD bef9029b). Missing: a coherent, currently runnable exhaustion suite.'
+  owner: independent reviewer agent 2026-11-30
 - id: TOOL-12
   kind: tool
   section: 20.2 Custom tools
@@ -5948,9 +6873,12 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer C): tools/security-requirements generate/check (check 0 errors
+    at HEAD bef9029b) traces requirement IDs to evidence. Missing: specification-to-source traceability
+    analysis.'
+  owner: independent reviewer agent 2026-11-30
 - id: TOOL-16
   kind: tool
   section: 20.2 Custom tools
@@ -5959,9 +6887,11 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer C): security/DASHBOARD.md generated by tools/security-requirements
+    dashboard; check 0 errors at HEAD bef9029b. Missing: not fed by automated test results or CI.'
+  owner: independent reviewer agent 2026-11-30
 - id: TOOL-17
   kind: tool
   section: 20.2 Custom tools
@@ -6048,9 +6978,11 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: pass
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer C): tools/test-cap-parser (4215 checks, 100000 fuzz inputs)
+    and tools/test-cap-malformed-vpcd PASS, re-run at HEAD bef9029b.'
+  owner: independent reviewer agent 2026-11-30
 - id: AT-02
   kind: acceptance-test
   section: 21. Security acceptance test catalogue
@@ -6147,9 +7079,11 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: pass
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer C): tools/test-sio-cross-aid-vpcd 35/35 and tools/test-sio-cross-aid-physical
+    PASS on F42DD9D07D6D2B07 normal UF2 cc616d8f (step 20261130-1420-delete-proxy-review-fixes).'
+  owner: independent reviewer agent 2026-11-30
 - id: AT-11
   kind: acceptance-test
   section: 21. Security acceptance test catalogue
@@ -6213,9 +7147,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: pass
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer C): tools/test-jcsystem-transaction-applet 141/141 re-run
+    at HEAD bef9029b; tools/test-jcsystem-transaction-physical 42/42 on F42DD9D07D6D2B07 normal UF2 cc616d8f
+    (step 20261130-1420). Note: unit tools/test-persistent-transaction does not link at HEAD bef9029b
+    (undefined Heap::takeReusedTraceCount).'
+  owner: independent reviewer agent 2026-11-30
 - id: AT-17
   kind: acceptance-test
   section: 21. Security acceptance test catalogue
@@ -6268,9 +7206,12 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer C): SCP03 counter: tools/test-scp03-keys 18/18, tools/test-scp03-rate-limit-vpcd
+    4/4; OwnerPIN/OwnerPINx: tools/test-jcsystem-transaction-applet 141/141 (re-run at HEAD bef9029b).
+    Missing: tear tests (AT-46) and OwnerPIN part of SEC_INV_022 not re-assessed.'
+  owner: independent reviewer agent 2026-11-30
 - id: AT-22
   kind: acceptance-test
   section: 21. Security acceptance test catalogue
@@ -6478,9 +7419,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer C): tools/test-no-debug-traces NO_DEBUG_TRACES:PASS on normal
+    ARM image sha256 cc616d8f (re-run at HEAD bef9029b); interpretor.cpp #error if a security switch is
+    undefined (G18). Missing: no run of the security regression set against the exact release UF2 as one
+    gate.'
+  owner: independent reviewer agent 2026-11-30
 - id: AT-41
   kind: acceptance-test
   section: 21. Security acceptance test catalogue
@@ -6500,9 +7445,12 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer C): CCID parsing: tools/test-ccid-rx-framing PASS, tools/test-ccid-progress-flow
+    43/43 (re-run at HEAD bef9029b). Missing: ABORT (class request not handled; PC_to_RDR_Abort only returns
+    SlotStatus) and IccPowerOff reset-semantics tests.'
+  owner: independent reviewer agent 2026-11-30
 - id: AT-43
   kind: acceptance-test
   section: 21. Security acceptance test catalogue
@@ -6555,9 +7503,12 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer C): SCP03 robustness: tools/test-scp03-failure-vpcd/-physical
+    5/5, tools/test-scp03-rate-limit-vpcd/-physical, tools/test-gp-delete, tools/test-gp-registry. Missing:
+    GP-02 PUT KEY level, PUT KEY negatives, lifecycle (GP-04) and SCP03 fuzzing.'
+  owner: independent reviewer agent 2026-11-30
 - id: AT-48
   kind: acceptance-test
   section: 21. Security acceptance test catalogue
@@ -6644,9 +7595,12 @@ requirements:
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable. Step 5 found SensitiveResult supported natively (choupi/src/context.hpp:49,
     choupi/src/jni.cpp:1542-1575); see docs/security/check-inventory.md section 4.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer C): SensitiveResult (FLT-01..03 partial), OwnerPINxWithPredecrement
+    (FLT-04 partial), SensitiveArrays declared unsupported (FLT-06 pass). Missing items as listed under
+    FLT-01..04.'
+  owner: independent reviewer agent 2026-11-30
 - id: AT-56
   kind: acceptance-test
   section: 21. Security acceptance test catalogue
@@ -6732,9 +7686,12 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: pass
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer C): tools/test-cap-parser TEST:PASS checks=4215 fuzz_inputs=100000
+    corpus_files=48; tools/test-cap-malformed-vpcd CAP_LOAD_VALIDATION:PASS; tools/test-cap-instruction-boundaries
+    18/18; tools/test-cap-bytecode-pc-bounds 24/24 (all re-run at HEAD bef9029b).'
+  owner: independent reviewer agent 2026-11-30
 - id: MECH-02
   kind: mechanism
   section: 22.4 Security mechanism inventory
@@ -6743,9 +7700,11 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: fail
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer C): Recorded known gap: no on-card type verifier (docs/security/architecture-security.md
+    section 1; SPEC INV-18; commit bef9029b plans one, G8 open).'
+  owner: independent reviewer agent 2026-11-30
 - id: MECH-03
   kind: mechanism
   section: 22.4 Security mechanism inventory
@@ -6820,9 +7779,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer C): Load-time branch/switch target validation (G4) and jsr
+    rejection (G14/G15): tools/test-cap-instruction-boundaries 18/18, tools/test-cap-bytecode-pc-bounds
+    24/24 re-run at HEAD bef9029b; tools/test-dead-branch-vpcd/-physical recorded. Missing: G8 (invokespecial
+    receiver binding for Descriptor-less CAPs) open; tools/test-stack-frame-guards 0/2 XFAIL.'
+  owner: independent reviewer agent 2026-11-30
 - id: MECH-10
   kind: mechanism
   section: 22.4 Security mechanism inventory
@@ -6897,9 +7860,12 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer C): One reaction counter exists (SCP03 GPFAIL, src/scp03.cpp:41-69),
+    tested by tools/test-scp03-keys 18/18. Missing: no attack-indicative event counters (integrity/fault
+    detection) at all.'
+  owner: independent reviewer agent 2026-11-30
 - id: MECH-17
   kind: mechanism
   section: 22.4 Security mechanism inventory
@@ -6908,9 +7874,12 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer C): G1 key-class checks (API-02 partial, tools/test-key-confusion-vpcd),
+    G21 native index default (tools/test-native-index PASS re-run at HEAD bef9029b). Missing: G20 (OwnerPIN
+    / SecureRandomData receivers not class-checked).'
+  owner: independent reviewer agent 2026-11-30
 - id: MECH-18
   kind: mechanism
   section: 22.4 Security mechanism inventory
@@ -6919,9 +7888,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: pass
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer C): CCID framing (tools/test-ccid-rx-framing PASS), APDU
+    parser (tools/test-short-apdu 37 PASS, tools/test-apdu-parser-fuzz ASan/UBSan PASS 262288 inputs),
+    CCID route (tools/test-ccid-apdu-route 18/18), all re-run at HEAD bef9029b. T=1 is not used (APDU-level
+    CCID).'
+  owner: independent reviewer agent 2026-11-30
 - id: DEV-01
   kind: requirement
   section: 23. Secure implementation development practices
@@ -6930,9 +7903,11 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: pass
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer C): docs/security/architecture-security.md: verifier decision
+    (section 1), hardware isolation (2), memory map (3), trust boundaries (5).'
+  owner: independent reviewer agent 2026-11-30
 - id: DEV-02
   kind: requirement
   section: 23. Secure implementation development practices
@@ -6975,9 +7950,12 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer C): Rule in AGENTS.md ''Security validation'' and recorded
+    independent reviews (e.g. step 20261129-2250-gp03-review-outcome). Missing: no enforced gate; several
+    security changes rely on self-validation.'
+  owner: independent reviewer agent 2026-11-30
 - id: DEV-06
   kind: requirement
   section: 23. Secure implementation development practices
@@ -7063,9 +8041,12 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer C): interpretor.cpp fails the build if a security switch
+    is undefined (G18); tools/test-no-debug-traces PASS on the normal ARM image. Missing: no check that
+    the release UF2 passes the security regression set.'
+  owner: independent reviewer agent 2026-11-30
 - id: DEV-14
   kind: requirement
   section: 23. Secure implementation development practices
@@ -7074,9 +8055,12 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: pass
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer C): tools/build records mode=normal|diagnostic provenance
+    (tools/build:179-202); tools/test-no-debug-traces NO_DEBUG_TRACES:PASS on normal image sha256 cc616d8f
+    (re-run at HEAD bef9029b).'
+  owner: independent reviewer agent 2026-11-30
 - id: DEV-15
   kind: requirement
   section: 23. Secure implementation development practices
@@ -7085,9 +8069,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: fail
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer C): No CI (.github absent); fuzz harnesses (CAP parser, APDU
+    parser) run only manually. Regression tests are currently broken at HEAD bef9029b: tools/test-transient-allocation-failures
+    and tools/test-persistent-transaction fail to link; tools/test-randomness-sources fails ''pico_rand
+    is called outside the shared random generator''.'
+  owner: independent reviewer agent 2026-11-30
 - id: DEV-16
   kind: requirement
   section: 23. Secure implementation development practices
@@ -7151,9 +8139,12 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer C): docs/supported-profile.md lists supported/unsupported
+    features (SensitiveArrays, short APDUs, SCP03 levels); architecture-security.md lists platform assumptions.
+    Missing: environmental assumptions not consolidated in one place.'
+  owner: independent reviewer agent 2026-11-30
 - id: DEV-22
   kind: requirement
   section: 23. Secure implementation development practices
@@ -7162,6 +8153,9 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: not-assessed
-  evidence: []
-  owner: ''
+  status: partial
+  evidence:
+  - 'Independent review 2026-11-30 (reviewer C): residual-risk applicability entries with rationale in
+    security/requirements.yaml (HW-09..11, CCID-15, AT-34). Missing: most coverage gaps are left not-assessed
+    rather than recorded as residual risks.'
+  owner: independent reviewer agent 2026-11-30

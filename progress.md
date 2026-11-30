@@ -37148,3 +37148,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Identified the transient-array generator name match and the fixed SIO export selector as behavior-sensitive rename points.
 - Decision: Leave implementation pending. Require generated ROM and installed-state compatibility checks during migration.
 - Artifacts/logs: `docs/choupi-naming-migration-plan.md`.
+
+## 2026-11-30 Requirement statuses from independent evidence review 25 min
+
+- Step-Id: `20261130-1600-req-status-review`
+- Task: validation-plan follow-up step 1: turn existing evidence into requirement statuses in `security/requirements.yaml`.
+- When: '2026-11-30 15:35 CET' - '2026-11-30 16:00 CET'
+- Model: `claude-opus-5-5` (coordinator); verdicts by three separate reviewer agents that wrote no fix.
+- Change: Reviewers A (SEC_INV, FW, SHR, RT, MEM, MIE, TX, NVM, PRV), B (CAP, LOAD, BCV, INST, LIFE, UPD, API, CRY, ASY, CLIB) and C (APDU, CCID, T1, GP, SRX, FLT, RES, TRM, DEV, HW, COV, AT, MECH, TOOL) wrote verdicts with evidence. The coordinator copied 264 verdicts into the YAML unchanged; no applicability changed. Long evidence strings that were already there are now wrapped at different points; the text is unchanged.
+- Result: Applicable requirements: 56 pass, 168 partial, 40 fail, 307 not-assessed (before: 2 / 2 / 1 / 566). GP-03 re-reviewed after the permanent lock and keyset erase: pass. The fails are mostly open items from `docs/review_claude_20261127.md` (#1 cross-context read, #2 storing APDU buffer refs, #9/#12 CLEAR_ON_DESELECT), crypto (CRY-07/09, CLIB-02/04/12, PRV-01), GP-02 (PUT KEY without encryption), APDU-06, a new candidate CCID-02 (unknown message type answered with success), and recorded departures (UPD, HW, MEM-19/20, SRX-03).
+- Validation: `tools/security-requirements check` 0 errors; dashboard regenerated. The reviewers re-ran the offline unit tests. Failing at HEAD: `test-cap-static-field`, `test-stack-frame-guards` (known red), `test-randomness-sources`. `test-persistent-transaction` and `test-transient-allocation-failures` do not link (handled in the next step).
+- Decision: Several fail verdicts rest on regressions last run 2026-11-28. Re-run `tools/test-review-regressions` before relying on them.
+- Artifacts/logs: the reviewers' JSON files were scratch files and are not kept; the evidence strings are now in the YAML.
