@@ -81,6 +81,23 @@ int main() {
   throttle.completed(1);
   check(throttle.cooldown_apdus == 0,
         "successful_reclaim_does_not_delay_followup");
+  // Post-APDU heap reclaim (user decision 2026-11-30): collect when RAM is
+  // low, and also when many handles were allocated since the last collection,
+  // so an applet that never requests deletion cannot exhaust RAM mid-APDU.
+  check(pico2_jcvm::should_reclaim_heap(true, 0, true, false),
+        "heap_reclaim_when_ram_below_watermark");
+  check(pico2_jcvm::should_reclaim_heap(
+            false, pico2_jcvm::kHeapReclaimHandleThreshold, true, false),
+        "heap_reclaim_when_many_handles_allocated");
+  check(!pico2_jcvm::should_reclaim_heap(
+            false, pico2_jcvm::kHeapReclaimHandleThreshold - 1, true, false),
+        "no_heap_reclaim_for_few_handles_with_ram");
+  check(!pico2_jcvm::should_reclaim_heap(
+            true, pico2_jcvm::kHeapReclaimHandleThreshold, false, false),
+        "heap_reclaim_respects_cooldown");
+  check(!pico2_jcvm::should_reclaim_heap(
+            true, pico2_jcvm::kHeapReclaimHandleThreshold, true, true),
+        "no_heap_reclaim_during_transaction");
   std::printf("TEST:PASS object_deletion_policy checks=%u\n", checks);
   return EXIT_SUCCESS;
 }

@@ -36802,3 +36802,20 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: G22 fixed. The constant-time compare covers both ROM-internal and external callers.
 - Decision: An independent review of G21 and G22 is next.
 - Artifacts/logs: `artifacts/logs/g22-*.log` (ignored by git).
+
+## 2026-11-30 Heap reclaim policy test: collect when many handles were allocated (fails before change) 15 min
+
+- Step-Id: `20261130-1015-heap-reclaim-policy-test`
+- Task: `RMI-PHYSICAL-PRESSURE` (user decision 2026-11-30: collect when handles run low).
+- When: '2026-11-30 10:00 CET' - '2026-11-30 10:15 CET' (approximate)
+- Model: `claude-opus-5-5`
+- Change: `tests/unit/object_deletion_policy_test.cpp` adds five cases for a new `should_reclaim_heap(ram_below_watermark, handles_since_collection, cooldown_elapsed, transaction_active)`:
+  - reclaim when RAM is below the watermark;
+  - reclaim when at least `kHeapReclaimHandleThreshold` handles were allocated since the last collection;
+  - no reclaim for fewer handles while RAM is available;
+  - respect the cooldown;
+  - never reclaim during a transaction.
+- Validation: `tools/test-object-deletion-policy` fails to compile as intended: the function and threshold do not exist yet. The physical reproducer is `tools/test-rmi-arrays-physical`: the fourth `allocationPressure` returns `6F00` on EE11 and F42D.
+- Result: Test in place.
+- Decision: Count RAM handle allocations in `Heap` since the last collection, and let the ARM post-APDU collector use `should_reclaim_heap`.
+- Artifacts/logs: none.
