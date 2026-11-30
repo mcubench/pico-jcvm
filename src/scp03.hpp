@@ -53,7 +53,8 @@ public:
   // GP-03 (user decision 2026-11-30): after kAuthenticationFailureLimit
   // consecutive failed EXTERNAL AUTHENTICATEs (persistent counter), card
   // management is locked for good; only an empty-card reflash recovers it.
-  // True if the last externalAuthenticate() was refused by that lock
+  // True if the last initializeUpdate() or externalAuthenticate() was refused
+  // by that lock
   // (answer 6983 instead of 6982).
   bool lastAuthenticationBlocked() const noexcept { return auth_blocked_; }
 

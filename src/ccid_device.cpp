@@ -924,6 +924,9 @@ void process_message(uint8_t rhport) {
         response[data_length] = 0x90;
         response[data_length + 1] = 0x00;
         response_length = data_length + 2;
+      } else if (secure_channel.lastAuthenticationBlocked()) {
+        response[0] = 0x69; // 6983: card management locked (GP-03)
+        response[1] = 0x83;
       } else {
         response[0] = apdu_length >= 5 && apdu[4] != 0x08 ? 0x67 : 0x6a;
         response[1] = apdu_length >= 5 && apdu[4] != 0x08 ? 0x00 : 0x86;

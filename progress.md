@@ -36691,3 +36691,19 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: F1 reproduced.
 - Decision: Gate INITIALIZE UPDATE on the lock and answer `6983` on both the CCID and VPCD paths.
 - Artifacts/logs: none.
+
+## 2026-11-30 GP-03: a locked card refuses INITIALIZE UPDATE 20 min
+
+- Step-Id: `20261130-0735-gp03-init-lock`
+- Task: GP-03 (re-review finding F1, note F2).
+- When: '2026-11-30 07:10 CET' - '2026-11-30 07:35 CET' (approximate)
+- Model: `claude-opus-5-5`
+- Change: `Scp03Session::initializeUpdate` sets the blocked flag and refuses when the counter is at the limit, so a locked card returns no card cryptograms. `src/ccid_device.cpp` and `choupi/src/main_pc.cpp` answer `6983` in that case. `docs/supported-profile.md` documents the lock, including that any host can lock a blank default-key card (F2).
+- Validation:
+  - `tools/test-scp03-keys` 15/15 and `tools/test-scp03-rate-limit-vpcd` 4/4 (both failed before, `5040c176`). `tools/test-scp03-failure-vpcd` 5/5. `tools/test-gppro-scp03-vpcd` PASS.
+  - ARM max_crypto rc=0, mode=normal, no C/C++ warnings. F42D CYCLE:PASS, UF2 `0891465a…9ce4`.
+  - `tools/test-scp03-failure-physical` 5/5. `PICO2_ALLOW_GP_LOCK=1 tools/test-scp03-rate-limit-physical` 4/4, including a bare `6983` for INITIALIZE UPDATE.
+  - F42D was re-wiped with the empty-card UF2 of this image: ISD only, default key works.
+- Result: The lock is complete. F42D is an empty card on `0891465a…9ce4` firmware.
+- Decision: None open for GP-03. GP-LOCKED-CLEANUP remains future work.
+- Artifacts/logs: `artifacts/logs/gp03init-*.log` (ignored by git).

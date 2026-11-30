@@ -266,6 +266,9 @@ bool Scp03Session::initializeUpdate(const uint8_t *apdu, size_t apdu_length,
                                    size_t &response_length) noexcept {
   reset();
   response_length = 0;
+  // GP-03: a locked card returns no card cryptograms (re-review F1).
+  auth_blocked_ = load_auth_failures() >= kAuthenticationFailureLimit;
+  if (auth_blocked_) return false;
   // Short case-4 INITIALIZE UPDATE, key version 0 (any) or the stored
   // version, key ID 0, S8 challenge.
   uint8_t keyset[kKeysetLength];

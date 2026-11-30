@@ -9,11 +9,11 @@ Updated 2026-11-29 23:00 CET. See [TODO.md](../TODO.md) for active work and
   and independently reviewed: GP-03 pass, SEC_INV_022 partial (OwnerPIN not
   re-assessed). Open user decision: GP03-LIMIT-WEAR-20261129. The SDK/Maven
   converter notices do not block flashing (precedent in progress.md).
-- `docs/security/check-inventory.md`: every gap now has a status (§6).
-  Fixed 2026-11-30 with test-first and independent review: GP-03 charging,
-  G25 follow-up (inherited remote methods at LOAD), G28 (abort nulling).
-  Open: GP03-LIMIT-WEAR-20261129 (user), RMI-PHYSICAL-6A88 (F42D state;
-  wipe needs the user's OK) and RMI-PHYSICAL-PRESSURE (TODO), G8, G21/G22.
+- `docs/security/check-inventory.md`: every gap has a status (§6). GP-03 now
+  locks card management for good at 10 failures (user 2026-11-30), reviewed;
+  `tools/test-scp03-rate-limit-physical` locks a token (needs
+  PICO2_ALLOW_GP_LOCK=1; wipe afterwards). Open: RMI-PHYSICAL-PRESSURE,
+  GP-LOCKED-CLEANUP (future), G8, G21/G22.
 - EE11 runs normal max_crypto `a29b54b9`-era source (UF2 `77dcb05a…bff9`),
   ISD-only after the RMI comparison.
 - Diagnostic isolation fixes passed offline. Physical validation remains
@@ -37,9 +37,8 @@ Updated 2026-11-29 23:00 CET. See [TODO.md](../TODO.md) for active work and
   (chunked via `ECTester033b`): 309/413, no FAULT, no ECDH/ECDSA UXSUCCESS
   (`artifacts/results/ectester-full-05fb3d0b-9795/`). Open: compressed P-224.
   Check live processes and USB identities before hardware or PC/SC work.
-- F42D `F42DD9D07D6D2B07` (reader suffix `02 00`) runs **normal** max_crypto
-  from `44d4dfc1` + the G28 factory fix (UF2 `9c3f2666…90e8`), storage
-  preserved, default SCP03 key.
+- F42D `F42DD9D07D6D2B07` (reader suffix `02 00`) was wiped (user-approved)
+  and is an **empty card** on normal max_crypto (UF2 `0891465a…9ce4`), default key.
 - 07E7 `07E74C5D7A038DEC` runs the ARM LOAD progress development image
   (`afb6e014…9a19`) and holds JCMathLib. Wipe it before acceptance use.
 - EE11 is the working token for the P0 physical checks. 07E7 previously

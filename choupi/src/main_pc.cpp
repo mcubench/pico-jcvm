@@ -1597,6 +1597,9 @@ uint16_t vpcd_process_card_manager_plain(
             command, command_length, response,
             static_cast<size_t>(response_capacity - 2), data_length) ||
         data_length + 2 > response_capacity) {
+      if (vpcd_secure_channel.lastAuthenticationBlocked()) {
+        return status_response(0x6983); // card management locked (GP-03)
+      }
       return status_response(command_length >= 5 && command[4] != 0x08
                                  ? 0x6700
                                  : 0x6a86);

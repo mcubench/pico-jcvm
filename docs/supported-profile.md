@@ -37,6 +37,11 @@ are not chained: GET STATUS pages shrink to fit the MAC and padding. The card ma
 test key `40..4F` by default. PUT KEY (`gp --lock KEY`) replaces it with one
 AES-128 ENC/MAC/DEK keyset (KVN 1-7F) that persists across power cycles and is
 reported by GET DATA `00E0`; an empty-card wipe restores the default key.
+After 10 consecutive failed EXTERNAL AUTHENTICATE attempts, card management
+is locked for good. INITIALIZE UPDATE and EXTERNAL AUTHENTICATE then answer
+`6983`, also after a reset and with the correct key. Any host can lock a blank
+card that still has the default key. Only an empty-card reflash, which erases
+all applets, recovers the card.
 Proprietary GET DATA `DF7E` (ISD selected, no secure channel) returns a
 health record for runs without a serial capture. It never writes flash.
 Value, version 2, big-endian: version (1), flags (1: bit0 watchdog-caused
