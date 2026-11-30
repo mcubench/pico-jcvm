@@ -461,8 +461,12 @@ void allocateKeyWorkspace(JC_Instance &cipher, uint16_t field,
   if (!currentReference.isNullPointer()) {
     auto current = Context::getActiveContext().getHeap().getArray(
         currentReference);
+    // Review #12 (CRY-07/09): a workspace with another clear event would keep
+    // a CLEAR_ON_DESELECT key across deselect (or drop a reset key), so reuse
+    // it only when the event matches, as RSA Cipher does.
     if (current && current->getType() == JAVA_ARRAY_T_BYTE &&
-        current->isTransientArray() && current->size() == length) {
+        current->isTransientArray() && current->getClearEvent() == event &&
+        current->size() == length) {
       return;
     }
   }

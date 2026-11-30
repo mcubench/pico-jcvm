@@ -37599,3 +37599,21 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `tools/test-short-apdu` PASS, including the new checks.
 - Decision: The `expectedLength == 0` check in ROM `APDU.java` (`setOutgoing`, `setOutgoingNoChaining`) can no longer trigger. It is left in place, because removing it means a ROM-mask submodule patch for no behaviour change.
 - Artifacts/logs: none.
+
+## 2026-11-30 Review #12 part 1 (CRY-07/09): Cipher key workspace follows the key's clear event 25 min
+
+- Step-Id: `20261130-2320-cipher-workspace-event`
+- Task: CRY-07/CRY-09 fail; review finding #12, part 1. Red tests existed: probe cases 150/152 in `tools/test-review-regressions`.
+- When: '2026-11-30 22:55 CET' - '2026-11-30 23:20 CET' (approximate)
+- Model: `claude-opus-5-5`
+- Change:
+  - `allocateKeyWorkspace` (`choupi/src/native_cipher.cpp`) reuses the transient key workspace only when its clear event matches the key's, as RSA Cipher does (`native_rsa_cipher.cpp:379`). Before, `init(persistent)` then `init(CLEAR_ON_DESELECT key)` kept the deselect key in a CLEAR_ON_RESET workspace across deselect, and the reverse dropped a reset key.
+  - Cases 150 and 152 move into the default case list of `tests/integration/jcsystem_transaction_applet_test.py`, and their lines are removed from `tools/test-review-regressions`.
+- Validation:
+  - Before the fix (VPCD): case 150 got `02`, expected `01`; case 152 got `03`, expected `01`. After: both PASS.
+  - `tools/test-jcsystem-transaction-applet` 144/144; `tools/test-symm-crypto-vpcd` 208/208.
+  - ARM max_crypto rc=0, mode=normal, no C/C++ warnings. `cycle choupi` on F42DD9D07D6D2B07 CYCLE:PASS (`artifacts/logs/cycle-choupi-20261130T204041Z.log`), UF2 `349ed713c76137ec…`.
+  - Physical: `tools/test-jcsystem-transaction-physical` PASS (`artifacts/logs/jcsystem-transaction-physical-20261130T204111Z.log`); `tools/test-symm-crypto-pcsc` 208/208, transient cipher lifecycle pass.
+- Result: Part 1 of #12 is fixed.
+- Decision: Part 2 is still open: `init(k); k.clearKey(); doFinal()` must throw UNINITIALIZED_KEY and must not keep using the copied key. It needs its own probe case first.
+- Artifacts/logs: as above (ignored by git).

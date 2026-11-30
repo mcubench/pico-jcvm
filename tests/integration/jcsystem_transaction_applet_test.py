@@ -362,6 +362,8 @@ def main() -> int:
                     (154, b"\x01", "GCM no-IV init equals a zero IV and doFinal resets"),
                     (155, b"\x43", "00 CB reaches the selected applet"),
                     (159, b"\x43", "case-3 command without Le returns response data"),
+                    (150, b"\x01", "Cipher stops using a CLEAR_ON_DESELECT key after deselect"),
+                    (152, b"\x01", "Cipher re-initialized with a CLEAR_ON_RESET key survives deselect"),
                     (157, b"", "uncaught VM-raised exceptions return 6F00 and the card stays usable"),
                 )
                 if args.case:
@@ -371,8 +373,6 @@ def main() -> int:
                         (147, b"\x0f", "APDU buffer and APDU object stores are refused"),
                         (148, b"\x01", "storing the install argument array is refused"),
                         (149, b"\x01\x01", "INSTALL lets the applet begin and commit its own transaction"),
-                        (150, b"\x01", "Cipher stops using a CLEAR_ON_DESELECT key after deselect"),
-                        (152, b"\x01", "Cipher re-initialized with a CLEAR_ON_RESET key survives deselect"),
                         (156, b"", "uncaught applet ISOException subclass keeps its status word"),
                         (158, b"\x00", "athrow of a non-Throwable object raises SecurityException"),
                     )
