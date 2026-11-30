@@ -37733,3 +37733,18 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Change: The probe applet gains case 161: AES-CBC `init(k1)`, then `init(k2)` with a 15-byte IV (refused), then `doFinal`. It returns 1 when doFinal throws, 2 when doFinal succeeds and 3 when the bad init was accepted. Added as a default VPCD case and to the physical probe.
 - Validation: `tools/test-jcsystem-transaction-applet` fails: case 161 returned `02`.
 - Artifacts/logs: scratch only.
+
+## 2026-11-30 Cipher failed re-init leaves the Cipher uninitialized
+
+- Step-Id: `20261130-2232-cipher-failed-init-fix`
+- Task: review #12 fix review, finding 1 (test `e0054625`).
+- When: '2026-11-30 22:25 CET' - '2026-11-30 22:32 CET'
+- Model: `claude-opus-5-5`
+- Change: `initializeSymmetricCipher` (`choupi/src/native_cipher.cpp`) and `initializeRsaCipher` (`choupi/src/native_rsa_cipher.cpp`) clear the INITIALIZED session flag first. A failed init leaves the Cipher uninitialized; a successful init sets the flag again. TODO CIPHER-CLEARKEY lists the remaining review findings (2), (3), (5) and (6).
+- Validation:
+  - VPCD: `tools/test-jcsystem-transaction-applet` 146/146 (case 161 got `02` before), `tools/test-symm-crypto-vpcd` 208/208, `tools/test-asymm-crypto-vpcd` 113/113.
+  - ARM max_crypto rc=0, mode=normal, no C/C++ warnings. `cycle choupi` on F42DD9D07D6D2B07 CYCLE:PASS (`artifacts/logs/cycle-choupi-20261130T212745Z.log`), UF2 `27f15fbd5a0edec0…`.
+  - Physical: `tools/test-jcsystem-transaction-physical` PASS including case 161 (`artifacts/logs/jcsystem-transaction-physical-20261130T212814Z.log`); `tools/test-symm-crypto-pcsc` 208/208. F42D ends ISD-only.
+- Result: Finding 1 is fixed.
+- Decision: Findings 2, 3 and 5 need a design change; ask the user.
+- Artifacts/logs: as above (ignored by git).

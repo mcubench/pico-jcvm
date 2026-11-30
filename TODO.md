@@ -159,11 +159,19 @@ several items. (4) Performance work waits for measurements.
     response data; `setOutgoing()` reports 256. The reported JCMathLib command
     now returns 32 bytes `9000` (zeros: P1 16 is outside the applet helper's
     documented 0-7 shift range).
-    **CIPHER-CLEARKEY.** Fixed 2026-11-30 (`20261131-0020-cipher-clearkey-fix`,
-    user decision: ROM key-reference field). Open: independent review; flash
-    traffic of the init-time key write not measured (one reference-field write
-    only when the key changes); persistent Cipher objects created before the
-    upgrade have no stored key and need a fresh init().
+    **CIPHER-CLEARKEY.** Fixed 2026-11-30 with a ROM key-reference field (user
+    decision); CRY-07/09 partial after independent review
+    (`20261130-2240-cipher-review-verdict`). Finding 1 (failed re-init) fixed
+    (`20261130-2232-cipher-failed-init-fix`). Open:
+    (2) the key field write is transactional but the key workspace is not, so
+    abortTransaction after init(k2) leaves k1 recorded and k2 in use;
+    (3) clearKey then setKey revives the copied bytes (needs a key generation
+    or a byte comparison with the key at doFinal);
+    (5) the persistent field write is not needed for durability and was not
+    measured (consider a GC-traced session reference instead);
+    (6) tests cover AES-ECB/CBC only.
+    Persistent Cipher objects from older firmware fail closed with
+    SecurityException (field index shift) and need an applet reinstall.
     **SEC-INV-G25.** Done for LOAD (`20261130-0130-rmi-inherited-remote-fix`).
     **RMI-PHYSICAL-6A88.** Resolved 2026-11-30: after wiping F42D with the
     empty-card UF2 (user-approved) the RMI fixture installs. The cause was

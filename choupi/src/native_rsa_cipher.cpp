@@ -466,6 +466,10 @@ void clearInput(JC_Instance &cipher) {
 
 void initializeRsaCipher(std::shared_ptr<JC_Instance> cipher,
                          jref_t keyReference, jbyte_t requestedMode) {
+  // A failed init must not leave the Cipher usable (review #12 fix review,
+  // finding 1); success sets INITIALIZED again.
+  cipher->setNativeSessionField_Byte(
+      ROM_FIELD_INDEX_JAVACARDX_CRYPTO_CIPHER_CIPHER_INITIALIZED, 0);
   if (keyReference.isNullPointer()) throw Exceptions::NullPointerException;
   const uint8_t mode = static_cast<uint8_t>(requestedMode);
   if (mode != kModeEncrypt && mode != kModeDecrypt)
