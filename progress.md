@@ -37670,3 +37670,36 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   - Not rerun: JCAlgTest and API acceptance campaigns, PQC suite.
   - Independent review is next.
 - Artifacts/logs: as above (ignored by git).
+
+## 2026-11-30 Correction: real times for this session's records since 17:45 5 min
+
+- Step-Id: `20261130-2225-record-time-correction`
+- Task: correct the record times. The Step-Id times and "When" windows of the records listed here were estimated, not measured, and ran ahead of the clock. One Step-Id, `20261131-0020-cipher-clearkey-fix`, names a date that does not exist; its record heading says 2026-12-01, but the work was done on 2026-11-30.
+- When: '2026-11-30 22:18 CET' - '2026-11-30 22:25 CET'
+- Model: `claude-opus-5-5`
+- Change: none to code. The measured reference is each step's commit time (CET), which matches the UTC timestamps of the artifacts the records cite (for example `cycle-choupi-20261130T211619Z` and commit 22:17):
+  - `20261130-1745-ccid02-review` 18:37
+  - `20261130-1845-apdu06-get-data-route` 18:40
+  - `20261130-1900-ccid02-reserved-test` 18:41
+  - `20261130-1915-ccid02-reserved-fix` 18:42
+  - `20261130-1930-apdu06-review` 18:43
+  - `20261130-1950-apdu06-gp-route-test` 18:48
+  - `20261130-2015-apdu06-gp-route-fix` 18:50
+  - `20261130-2030-ccid02-apdu06-rereview` 18:56
+  - `20261130-2035-handoff-apdu06` 18:57
+  - `20261130-2045-ccid02-reply-type-test` 18:57
+  - `20261130-2100-ccid02-reply-type-fix` 18:58
+  - `20261130-2120-jcmathlib-inbox-recheck` 19:05
+  - `20261130-2140-gp02-putkey-test` 21:03
+  - `20261130-2155-gp02-putkey-fix` 21:06
+  - `20261130-2215-case3-outgoing-test` 21:33
+  - `20261130-2230-gp02-review` 21:34
+  - `20261130-2250-case3-outgoing-fix` 21:37
+  - `20261130-2300-case3-review-tests` 21:38
+  - `20261130-2320-cipher-workspace-event` 21:41
+  - `20261130-2335-cipher-clearkey-test` 21:42
+  - `20261130-2350-cipher-clearkey-design` 21:43
+  - `20261131-0020-cipher-clearkey-fix` 22:17
+- Result: The listed "When" windows and the minute counts in their headings are void. The real duration of each step is at most the gap since the previous commit.
+- Decision: Future records take Step-Id and "When" from `date` at the start and end of the step.
+- Artifacts/logs: none.
