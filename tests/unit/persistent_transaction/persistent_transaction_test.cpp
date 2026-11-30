@@ -110,6 +110,20 @@ void expect(bool condition, const char *name) {
   }
 }
 
+// GC tracing skips persistent instances whose package is not installed
+// (heap.cpp visitChildReferences), so the fixture models a card on which
+// every static package ID is installed.
+void install_all_static_packages() {
+  const uint8_t package_list_tag[] = {0x00};
+  std::vector<uint8_t> package_bits(JCVM_MAX_PACKAGES / 8, 0);
+  for (unsigned id = 0; id < jcvm::FlashMemory_Handler::DYNAMIC_PACKAGE_ID_FIRST;
+       ++id) {
+    package_bits[id / 8] |= static_cast<uint8_t>(1u << (id % 8));
+  }
+  persistent_transaction_test::seed(package_list_tag, sizeof(package_list_tag),
+                                    package_bits);
+}
+
 jcvm::fs::Tag make_tag(uint8_t first) {
   jcvm::fs::Tag tag;
   tag.len = 3;
@@ -157,6 +171,7 @@ bool enumerate_root_vector(jcvm::Heap::ReferenceVisitor visitor,
 } // namespace
 
 int main() {
+  install_all_static_packages();
   {
     const auto tag = make_tag(0xcc);
     const uint8_t value = 0x42;
@@ -360,8 +375,9 @@ int main() {
   {
     constexpr uint8_t server_aid[] = {0xA0, 0x00, 0x00, 0x00, 0x64};
     constexpr uint8_t owner = 0x6d;
-    constexpr uint8_t server_package = 0x6e;
-    constexpr uint8_t client_package = 0x70;
+    // Valid static package IDs (< JCVM_MAX_PACKAGES).
+    constexpr uint8_t server_package = 0x2e;
+    constexpr uint8_t client_package = 0x30;
     const uint8_t server_tag_bytes[] = {0x03, owner, 0x20, 0x01};
     const uint8_t remote_tag_bytes[] = {0x03, owner, 0x20, 0x02};
     const uint8_t orphan_tag_bytes[] = {0x03, owner, 0x20, 0x03};
@@ -1577,6 +1593,8 @@ int main() {
          "dynamic_package_bitmap_with_cap_slot_is_present");
   expect(!FlashMemory_Handler::isPackageExist(58),
          "dynamic_package_without_bitmap_bit_is_absent");
+  persistent_transaction_test::dynamic_cap_present[1] = false;
+  install_all_static_packages();
 
   jcvm::fs::Tag journal_tag;
   journal_tag.len = 2;
@@ -2891,7 +2909,7 @@ int main() {
 
   {
     constexpr uint8_t owner = 0x54;
-    constexpr uint8_t package_id = 0x56;
+    constexpr uint8_t package_id = 0x16;  // valid static package ID
     const uint16_t previous_field_count =
         persistent_transaction_test::instance_field_count;
     persistent_transaction_test::instance_field_count = 1;
@@ -2969,7 +2987,7 @@ int main() {
     // layout does not enumerate that slot. Reclamation must keep the target
     // body while a reachable alias source still names it.
     constexpr uint8_t owner = 0x58;
-    constexpr uint8_t package_id = 0x56;
+    constexpr uint8_t package_id = 0x16;  // valid static package ID
     const uint16_t previous_field_count =
         persistent_transaction_test::instance_field_count;
     persistent_transaction_test::instance_field_count = 0;

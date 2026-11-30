@@ -37174,3 +37174,23 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Regression test in place before the fix.
 - Decision: Fix in `ccid_rx_framing.hpp` (pure helper, host-testable) and use it in `process_message`.
 - Artifacts/logs: none.
+
+## 2026-11-30 Repair unit suites that stopped linking (persistent-transaction, transient-allocation-failures) 30 min
+
+- Step-Id: `20261130-1640-unit-suite-link-repair`
+- Task: the 2026-11-30 evidence review found two unit suites that no longer link, so the evidence that cites them could not be re-run.
+- When: '2026-11-30 16:00 CET' - '2026-11-30 16:40 CET' (overlaps the CCID-02 test step)
+- Model: `claude-opus-5-5`; reviewed by a separate reviewer agent.
+- Change:
+  - `tests/unit/persistent_transaction/CMakeLists.txt` defines `CHOUPI_ENABLE_PROFILING`: the reclaimer tests read `Heap::takeReusedTraceCount` and `takeReachableTagIndexPeakBytes`, which `4d10a935` moved under that switch.
+  - `tests/unit/jcarray/filesystem_stub.cpp` gains `appletWriteTransactionActive()` returning false. `Context::noteTransactionAllocation` (G28) needs it; these tests open no applet transaction.
+  - Once linking, `test-persistent-transaction` showed 4 FAILs and a `std::terminate`. Cause: since `67fc0d8f`, GC tracing skips children of persistent instances whose package is not installed. The fixtures never installed their packages, and some used impossible IDs (0x56, 0x6e, 0x70, all ≥ `JCVM_MAX_PACKAGES` 64). For those, `isPackageExist` read past the bitmap and threw. The fixture now installs every static package ID (`install_all_static_packages()`, at start and after the stale-bitmap checks). Two tests move to valid IDs (0x16; 0x2e/0x30). No assertion changed.
+- Validation: `tools/test-persistent-transaction` 186 PASS, fail=0. `tools/test-transient-allocation-failures` 10 PASS. `tools/test-jcarray` 35 PASS.
+- Review (separate agent):
+  - Fixture change approved: no assertion weakened, and no test relies on a package being absent apart from the stale-bitmap checks, which keep their own bitmap.
+  - Attribution approved: on a real card a live instance's package is always in the bitmap. Install sets the bit first (`src/cap_load.cpp:1402`), delete clears the state and the bit in one transaction, and the ARM ROM packages are in the ROM bitmap.
+  - jcarray stub approved.
+- Decision: Reviewer follow-ups, recorded and not done:
+  - (a) GC tracing calls `isPackageExist` once per persistent instance. It reads flash each time and can throw `IOException`, which makes the trace incomplete and fail closed.
+  - (b) No unit test covers the skip itself. `tools/test-sio-cleanup-vpcd` covers it end to end.
+- Artifacts/logs: none.

@@ -52,6 +52,8 @@ Export_Handler::getExportedClassOffset(const uint16_t) const {
 }
 
 bool FlashMemory_Handler::isPackageExist(const jpackage_ID_t) { return true; }
+// No applet transaction in these tests (Context::noteTransactionAllocation).
+bool FlashMemory_Handler::appletWriteTransactionActive() noexcept { return false; }
 uint32_t FlashMemory_Handler::persistentWriteRollbackGeneration() noexcept {
   return 0;
 }
