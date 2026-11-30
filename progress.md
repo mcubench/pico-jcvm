@@ -37344,3 +37344,19 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: APDU-06 finding #16 is fixed on ARM.
 - Decision: Status waits for an independent review. Proprietary GP GET DATA (`80 CA`) still goes to the card manager while an applet is selected (an existing unit-test expectation). The reviewer should judge whether APDU-06 covers it.
 - Artifacts/logs: as above (ignored by git).
+
+## 2026-11-30 CCID-02 reserved-field regression test (fails before fix) 10 min
+
+- Step-Id: `20261130-1900-ccid02-reserved-test`
+- Task: CCID-02 follow-up 1 from its independent review (`20261130-1745-ccid02-review`).
+- When: '2026-11-30 18:50 CET' - '2026-11-30 19:00 CET' (approximate)
+- Model: `claude-opus-5-5`
+- Change: `tests/unit/ccid_rx_framing_test.cpp` gains `check_command_rejects_reserved_fields`:
+  - nonzero abRFU (bytes 7-9) of IccPowerOff, GetSlotStatus and Abort;
+  - bPowerSelect > 3 and abRFU of IccPowerOn;
+  - nonzero dwLength on those payload-free commands.
+  
+  Each fails with bError = the field offset. bPowerSelect 0..3 and XfrBlock's bBWI (not reserved) stay accepted.
+- Validation: `tools/test-ccid-rx-framing` aborts on the first reserved-field assertion (IccPowerOff byte 7 accepted).
+- Result: Regression test before the fix. `TODO.md` also gains GP02-PUTKEY-LEVEL: requiring C-DECRYPTION for PUT KEY would break `gp --lock` in GPPro's default MAC mode, so this is a user decision.
+- Artifacts/logs: none.

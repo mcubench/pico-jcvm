@@ -190,11 +190,49 @@ void check_command_rejects_unknown_bad_slot_and_inactive_xfr() {
   assert(r.reject && r.type == 0x80 && r.status == 0x41 && r.error == 0xfe);
 }
 
+// CCID-02 reserved fields (CCID Rev 1.1 §6.1, §6.2.6): a nonzero reserved
+// byte fails with bError = its offset. bBWI of XfrBlock is not reserved.
+void check_command_rejects_reserved_fields() {
+  std::array<uint8_t, 10> header{};
+  const auto expect_field = [&](uint8_t type, size_t offset, uint8_t value,
+                                uint8_t reply) {
+    header.fill(0);
+    header[0] = type;
+    header[offset] = value;
+    const auto r = ccid_rx::check_command(header.data(), 0);
+    assert(r.reject && r.type == reply && r.status == 0x40 &&
+           r.error == offset);
+  };
+  for (const uint8_t type : {0x63, 0x65, 0x72}) {
+    for (size_t offset = 7; offset <= 9; ++offset) {
+      expect_field(type, offset, 1, 0x81);
+    }
+    expect_field(type, 1, 1, 0x81); // dwLength must be 0
+    expect_field(type, 4, 1, 0x81);
+  }
+  expect_field(0x62, 7, 4, 0x80); // bPowerSelect 0..3
+  expect_field(0x62, 8, 1, 0x80);
+  expect_field(0x62, 9, 1, 0x80);
+  expect_field(0x62, 2, 1, 0x80);
+  header.fill(0);
+  header[0] = 0x62;
+  for (uint8_t power = 0; power <= 3; ++power) {
+    header[7] = power;
+    assert(!ccid_rx::check_command(header.data(), 1).reject);
+  }
+  header.fill(0);
+  header[0] = 0x6f;
+  header[1] = 5;    // XfrBlock carries a payload
+  header[7] = 0x0a; // bBWI
+  assert(!ccid_rx::check_command(header.data(), 0).reject);
+}
+
 int main() {
   framing_rejects_wrapped_lengths();
   framing_accepts_exact_maximum_and_fragmentation();
   framing_simulates_fragmented_usb_transfers();
   check_command_rejects_unknown_bad_slot_and_inactive_xfr();
+  check_command_rejects_reserved_fields();
   framing_rejects_oversize_slot_and_bad_state();
   framing_rejects_extra_bytes_and_bounds_every_transfer();
   std::puts("CCID_RX_FRAMING:PASS wrapped lengths, boundaries, slots, state, fragmentation");

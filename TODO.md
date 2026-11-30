@@ -151,6 +151,14 @@ several items. (4) Performance work waits for measurements.
     at LOAD versus targeted structural checks (invokespecial targets,
     method-to-class ownership), RAM/time budget on RP2350, and compatibility
     with the 52 compatibility CAPs.
+    **GP02-PUTKEY-LEVEL (user decision needed, 2026-11-30).** GP-02 is a fail:
+    PUT KEY is accepted at C-MAC-only security level (`src/scp03.cpp` `putKey`
+    checks only that the session is active). The key components are still
+    wrapped under the DEK. Requiring C-DECRYPTION (level 03 or 33) satisfies
+    GP-02, but `gp --lock` at GPPro's default mode (MAC) would then fail, and
+    users would need `gp --mode enc --lock ...`. `tools/test-gppro-scp03-vpcd`
+    uses the default mode. Options: require C-DECRYPTION (and update the docs and
+    tests), or keep MAC-only and record GP-02 as an accepted departure.
     **SEC-INV-G25.** Done for LOAD (`20261130-0130-rmi-inherited-remote-fix`).
     **RMI-PHYSICAL-6A88.** Resolved 2026-11-30: after wiping F42D with the
     empty-card UF2 (user-approved) the RMI fixture installs. The cause was
