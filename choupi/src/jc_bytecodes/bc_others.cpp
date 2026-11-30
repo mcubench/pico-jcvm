@@ -29,6 +29,7 @@
 #include "../exceptions.hpp"
 #include "../../../src/cap_execution_policy.hpp"
 #include "bytecodes.hpp"
+#include "javacard-rom-metadata.h"
 
 namespace jcvm {
 
@@ -100,6 +101,11 @@ void Bytecodes::bc_impdep1() {
   }
 
   index = stack.pop_Short();
+  // The generated dispatcher has no default case (inventory G21): an index it
+  // does not handle would return without touching the operand stack.
+  if (!isKnownNativeMethodIndex(index)) {
+    throw Exceptions::SecurityException;
+  }
 #ifdef CHOUPI_ENABLE_TELEMETRY
   last_native_method_index = static_cast<uint16_t>(index);
 #endif

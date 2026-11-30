@@ -21,11 +21,30 @@ def main() -> int:
     )
     if not definitions:
         parser.error(f"no ROM metadata macros found in {args.jni_header}")
+    # Inventory G21: the generated dispatcher has no default case and its
+    # indices have gaps, so record which indices it actually handles.
+    values = dict(re.findall(r"^#define ([\w$]+)\s+(0x[0-9A-Fa-f]+)$", header,
+                             flags=re.MULTILINE))
+    natives = sorted({int(values[name], 16)
+                      for name in re.findall(r"case ([\w$]+):", header)})
+    if not natives:
+        parser.error(f"no native dispatcher cases found in {args.jni_header}")
+    limit = natives[-1] + 1
+    bitmap = [0] * ((limit + 7) // 8)
+    for index in natives:
+        bitmap[index // 8] |= 1 << (index % 8)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     generated = (
         "/* Generated from the ROM-mask JNI header; do not edit. */\n#pragma once\n"
         + "\n".join(definitions)
-        + "\n"
+        + "\n#ifdef __cplusplus\n"
+        + f"inline constexpr unsigned kRomNativeMethodIndexLimit = {limit};\n"
+        + "inline constexpr unsigned char kRomNativeMethodIndexBitmap[] = {"
+        + ", ".join(f"0x{b:02x}" for b in bitmap) + "};\n"
+        + "inline constexpr bool isKnownNativeMethodIndex(int index) {\n"
+        + "  return index >= 0 && static_cast<unsigned>(index) < kRomNativeMethodIndexLimit &&\n"
+        + "         ((kRomNativeMethodIndexBitmap[index / 8] >> (index % 8)) & 1) != 0;\n"
+        + "}\n#endif\n"
     )
     encoded = generated.encode("utf-8")
     if not args.output.is_file() or args.output.read_bytes() != encoded:

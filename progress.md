@@ -36746,3 +36746,21 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: G21 confirmed in the built dispatcher.
 - Decision: Emit the bitmap from the extractor (repo-local; the rommask generator stays untouched) and reject unknown indices with SecurityException in `bc_impdep1`.
 - Artifacts/logs: none.
+
+## 2026-11-30 G21: reject native indices the generated dispatcher does not handle 40 min
+
+- Step-Id: `20261130-0915-g21-native-index`
+- Task: inventory G21 (user decision 2026-11-30: fix in this repo).
+- When: '2026-11-30 08:35 CET' - '2026-11-30 09:15 CET' (approximate)
+- Model: `claude-opus-5-5`
+- Change:
+  - `tools/extract-rom-metadata.py` also emits `kRomNativeMethodIndexLimit`, `kRomNativeMethodIndexBitmap` and `isKnownNativeMethodIndex()` into `javacard-rom-metadata.h`, built from the dispatcher's `case` labels. `bc_impdep1` (`choupi/src/jc_bytecodes/bc_others.cpp`, byte-mode edit so its CRLF lines are kept) throws SecurityException for an index outside the bitmap.
+  - First attempt bug: the regexes used `\w+`, which misses macro names containing `$` (`RANDOMDATA$ONESHOT_*`). Indices 148/149 were then rejected and `tools/test-symm-crypto-vpcd` failed at APDU 187 (`6F00`). Both the extractor and the test now use `[\w$]+`, and the test has a fourth check: every raw `case` line must be parsed.
+  - Note: `tools/build-pc` runs the extractor after compiling. After an extractor change, regenerate the header first; the ARM build regenerates it before compiling.
+- Validation:
+  - `tools/test-native-index` 4/4 (0/3 before, `62a13a99`).
+  - VPCD: `tools/test-symm-crypto-vpcd` 208/208, `tools/test-asymm-crypto-vpcd` 113/113, `tools/test-sio-cross-aid-vpcd` 35/35, `tools/test-jcsystem-transaction-applet` 141/141, `tests/integration/test_pqc_vpcd.py` 973/973.
+  - ARM max_crypto rc=0, mode=normal, no C/C++ warnings. F42D CYCLE:PASS, UF2 `4731dd5b…865e`. `tools/test-symm-crypto-pcsc` 208/208. `tools/test-pqc-pcsc` 971/971, cleanup PASS.
+- Result: G21 fixed without touching the submodules.
+- Decision: G22 next.
+- Artifacts/logs: `artifacts/logs/g21-*.log` (ignored by git).

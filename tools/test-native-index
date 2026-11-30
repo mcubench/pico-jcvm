@@ -11,8 +11,8 @@ python3 "${repo_root}/tools/extract-rom-metadata.py" --jni-header "${jni}" --out
 python3 - "${jni}" "${out}" "${repo_root}/choupi/src/jc_bytecodes/bc_others.cpp" <<'PY'
 import re, sys
 jni, generated, caller = (open(p).read() for p in sys.argv[1:])
-defs = dict(re.findall(r"#define (\w+)\s+(0x[0-9A-Fa-f]+)", jni))
-known = {int(defs[c], 16) for c in re.findall(r"case (\w+):", jni)}
+defs = dict(re.findall(r"#define ([\w$]+)\s+(0x[0-9A-Fa-f]+)", jni))
+known = {int(defs[c], 16) for c in re.findall(r"case ([\w$]+):", jni)}
 m = re.search(r"kRomNativeMethodIndexBitmap\[\] = \{([^}]*)\}", generated)
 limit = re.search(r"kRomNativeMethodIndexLimit = (\d+)", generated)
 failures = total = 0
@@ -21,6 +21,9 @@ def check(ok, name):
     print(f"TEST:{'PASS' if ok else 'FAIL'} {name}")
     failures += not ok
     total += 1
+raw_cases = len(re.findall(r"^\s*case ", jni, flags=re.MULTILINE))
+check(raw_cases == len(re.findall(r"case ([\w$]+):", jni)),
+      f"every one of the {raw_cases} dispatcher case labels is parsed")
 check(m is not None and limit is not None, "generated header has the native index bitmap")
 if m and limit:
     bits = [int(x, 0) for x in m.group(1).split(",") if x.strip()]

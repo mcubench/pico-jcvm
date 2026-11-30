@@ -222,7 +222,7 @@ in source.
 | G18 | Security checks depend on compile-time macros with no assertion that they are on. **Fixed:** `choupi/src/interpretor.cpp` fails the build with `#error` if any security switch from `jc_config.h` is undefined | RT-16, DEV-* | Fixed |
 | G19 | `invokevirtual` receiver check, `invokeinterface` nargs and `invokespecial` receiver rules apply only to uploaded callers; ROM callers with applet-supplied receivers are not re-checked **Assessed:** ROM code with an applet-supplied receiver still passes field class-chain checks (G7/G8 analysis); low. | SEC_INV_014 | Low |
 | G20 | Native receivers not type-checked: `OwnerPIN` natives, `SecureRandomData_*`. **Mitigated (analysis 2026-11-29):** they are reached only from ROM methods passing `this`, and an uploaded caller's `invokevirtual` has already proven the receiver is an instance of that class (`choupi/src/jc_bytecodes/bc_invoke.cpp:485-516`). An explicit check would be defence in depth (it must accept OwnerPIN subclasses) | API-02 | Low (mitigated) |
-| G21 | The generated native dispatcher has no `default:` for an unknown index (ROM-only path) **Deferred:** the fix is in the pinned `rommask` submodule generator (needs a submodule commit); only ROM code reaches this path; low. | RT-10 | Low |
+| G21 | The generated native dispatcher has no `default:`, and its indices have gaps (219 cases over 0..220), so an unhandled index returned without touching the stack. **Fixed in this repo (`20261130-0915-g21-native-index`, user decision 2026-11-30):** `tools/extract-rom-metadata.py` emits a bitmap of the handled indices from `jni.hpp`, and `bc_impdep1` throws SecurityException for any other index. The rommask generator is untouched. `tools/test-native-index` (4 checks) failed before the fix | RT-10 | Fixed |
 | G22 | ROM Java `Util.arrayCompare` exits early (timing) when called from ROM code such as `AID.equals`; `*NonAtomic` negative length returns silently **Deferred:** ROM Java in the pinned `javacard-api` submodule; tracked with PROFILE-01; low. | CRY-23, SPEC INV-03 | Low |
 | G23 | Security-relevant API logic in ROM Java (Section 3) | SPEC INV-03 (PROFILE-01) | Process |
 | G24 | Dormant fixed-stride accessors over variable-length records (`jc_cap_applet_component::applet()`, `jc_cap_directory_component::customcomponents()`). **Fixed:** both deleted (no callers) | MEM-*, DEV-* | Fixed |
@@ -298,7 +298,7 @@ step `20261129-2340-inventory-uninspected`):
 | Mitigated by consumer-side checks (analysis) | G6, G7, G20 |
 | Residual risk under the platform-scope decision | C6, C7 (`docs/security/architecture-security.md`) |
 | Low, assessed (no change) | G11, G13, G16, G17, G19, G26, G27 |
-| Low, deferred (pinned submodules) | G21, G22; G23 is PROFILE-01 |
+| Low, deferred (pinned submodules) | G22 (in progress); G23 is PROFILE-01 |
 | Possible policy options for the user | erase superseded key records on replacement (flash wear, INV-14) |
 
 Each fix follows the AGENTS.md security rules: a reproducing test is committed
