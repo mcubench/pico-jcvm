@@ -1,5 +1,5 @@
-#ifndef PICO2_JCVM_VM_CAP_INITIALIZATION_H
-#define PICO2_JCVM_VM_CAP_INITIALIZATION_H
+#ifndef PICO_JCVM_VM_CAP_INITIALIZATION_H
+#define PICO_JCVM_VM_CAP_INITIALIZATION_H
 
 #include <cstdint>
 
@@ -12,4 +12,4 @@ bool initializeCapStaticArrays(uint8_t package_id);
 
 } // namespace jcvm
 
-#endif // PICO2_JCVM_VM_CAP_INITIALIZATION_H
+#endif // PICO_JCVM_VM_CAP_INITIALIZATION_H

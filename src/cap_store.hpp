@@ -1,5 +1,5 @@
-#ifndef PICO2_JCVM_CAP_STORE_HPP
-#define PICO2_JCVM_CAP_STORE_HPP
+#ifndef PICO_JCVM_CAP_STORE_HPP
+#define PICO_JCVM_CAP_STORE_HPP
 
 #include <cstddef>
 #include <cstdint>

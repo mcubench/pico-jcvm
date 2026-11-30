@@ -17,7 +17,7 @@ void expect(bool condition, const char *label) {
 }
 
 bool reference_parse(const std::vector<uint8_t> &bytes,
-                     pico2_jcvm::ShortApduCommand &parsed) {
+                     pico_jcvm::ShortApduCommand &parsed) {
   parsed = {};
   const size_t length = bytes.size();
   if (length < 4) return false;
@@ -45,10 +45,10 @@ bool reference_parse(const std::vector<uint8_t> &bytes,
 } // namespace
 
 int main() {
-  pico2_jcvm::ShortApduCommand parsed;
-  expect(!pico2_jcvm::parse_short_apdu(nullptr, 0, parsed),
+  pico_jcvm::ShortApduCommand parsed;
+  expect(!pico_jcvm::parse_short_apdu(nullptr, 0, parsed),
          "null_empty_rejected");
-  expect(!pico2_jcvm::parse_short_apdu(nullptr, 4, parsed),
+  expect(!pico_jcvm::parse_short_apdu(nullptr, 4, parsed),
          "null_nonempty_rejected");
 
   constexpr unsigned iterations = 250000;
@@ -61,10 +61,10 @@ int main() {
       value = static_cast<uint8_t>(byte_distribution(generator));
     }
 
-    const bool actual = pico2_jcvm::parse_short_apdu(
+    const bool actual = pico_jcvm::parse_short_apdu(
         input.empty() ? nullptr : input.data(),
         static_cast<uint16_t>(input.size()), parsed);
-    pico2_jcvm::ShortApduCommand expected;
+    pico_jcvm::ShortApduCommand expected;
     const bool reference = reference_parse(input, expected);
     expect(actual == reference, "acceptance_matches_reference");
     expect(parsed.incoming_length == expected.incoming_length &&
@@ -76,7 +76,7 @@ int main() {
   }
 
   constexpr unsigned extended_iterations = 4096;
-  constexpr uint16_t maximum = pico2_jcvm::kMaxExtendedApduData;
+  constexpr uint16_t maximum = pico_jcvm::kMaxExtendedApduData;
   std::uniform_int_distribution<uint16_t> incoming_distribution(1, maximum);
   std::uniform_int_distribution<uint16_t> outgoing_distribution(0, UINT16_MAX);
   for (unsigned iteration = 0; iteration < extended_iterations; ++iteration) {
@@ -85,18 +85,18 @@ int main() {
     std::vector<uint8_t> input(7 + incoming);
     input[5] = static_cast<uint8_t>(incoming >> 8);
     input[6] = static_cast<uint8_t>(incoming);
-    expect(pico2_jcvm::parse_applet_apdu(input.data(), input.size(), parsed) &&
+    expect(pico_jcvm::parse_applet_apdu(input.data(), input.size(), parsed) &&
                parsed.extended && parsed.data_offset == 7 &&
                parsed.incoming_length == incoming &&
                !parsed.has_expected_response_length,
            "case3e_with_random_lc");
 
     input.push_back(static_cast<uint8_t>(outgoing >> 8));
-    expect(!pico2_jcvm::parse_applet_apdu(input.data(), input.size(), parsed),
+    expect(!pico_jcvm::parse_applet_apdu(input.data(), input.size(), parsed),
            "case4e_rejects_one_byte_le");
     input.push_back(static_cast<uint8_t>(outgoing));
     const auto expected = outgoing == 0 ? 32767 : std::min<int>(32767, outgoing);
-    expect(pico2_jcvm::parse_applet_apdu(input.data(), input.size(), parsed) &&
+    expect(pico_jcvm::parse_applet_apdu(input.data(), input.size(), parsed) &&
                parsed.incoming_length == incoming &&
                parsed.has_expected_response_length &&
                parsed.expected_response_length == expected,

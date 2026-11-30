@@ -1,11 +1,11 @@
-#ifndef PICO2_JCVM_SHORT_APDU_HPP
-#define PICO2_JCVM_SHORT_APDU_HPP
+#ifndef PICO_JCVM_SHORT_APDU_HPP
+#define PICO_JCVM_SHORT_APDU_HPP
 
 #include <array>
 #include <cstdint>
 #include <cstring>
 
-namespace pico2_jcvm {
+namespace pico_jcvm {
 
 constexpr uint16_t kMaxExtendedApduData = 1022;
 
@@ -139,6 +139,6 @@ private:
   uint16_t offset_ = 0;
 };
 
-} // namespace pico2_jcvm
+} // namespace pico_jcvm
 
-#endif // PICO2_JCVM_SHORT_APDU_HPP
+#endif // PICO_JCVM_SHORT_APDU_HPP

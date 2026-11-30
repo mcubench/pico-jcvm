@@ -1,5 +1,5 @@
-#ifndef PICO2_JCVM_CCID_RX_FRAMING_HPP
-#define PICO2_JCVM_CCID_RX_FRAMING_HPP
+#ifndef PICO_JCVM_CCID_RX_FRAMING_HPP
+#define PICO_JCVM_CCID_RX_FRAMING_HPP
 
 #include <algorithm>
 #include <cstddef>
@@ -88,4 +88,4 @@ inline bool transfer_fits(size_t transferred, size_t armed,
 
 } // namespace ccid_rx
 
-#endif // PICO2_JCVM_CCID_RX_FRAMING_HPP
+#endif // PICO_JCVM_CCID_RX_FRAMING_HPP

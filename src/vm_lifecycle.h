@@ -1,5 +1,5 @@
-#ifndef PICO2_JCVM_VM_LIFECYCLE_H
-#define PICO2_JCVM_VM_LIFECYCLE_H
+#ifndef PICO_JCVM_VM_LIFECYCLE_H
+#define PICO_JCVM_VM_LIFECYCLE_H
 
 #include <stdint.h>
 
@@ -49,4 +49,4 @@ uint16_t choupi_vm_process_applet(const uint8_t *command,
 }
 #endif
 
-#endif // PICO2_JCVM_VM_LIFECYCLE_H
+#endif // PICO_JCVM_VM_LIFECYCLE_H

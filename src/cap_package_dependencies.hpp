@@ -1,5 +1,5 @@
-#ifndef PICO2_JCVM_CAP_PACKAGE_DEPENDENCIES_HPP
-#define PICO2_JCVM_CAP_PACKAGE_DEPENDENCIES_HPP
+#ifndef PICO_JCVM_CAP_PACKAGE_DEPENDENCIES_HPP
+#define PICO_JCVM_CAP_PACKAGE_DEPENDENCIES_HPP
 
 #include "cap_execution_policy.hpp"
 #include "cap_store.hpp"
@@ -67,4 +67,4 @@ inline CheckResult findImporter(const uint8_t package_id) noexcept {
 
 } // namespace cap_package_dependencies
 
-#endif // PICO2_JCVM_CAP_PACKAGE_DEPENDENCIES_HPP
+#endif // PICO_JCVM_CAP_PACKAGE_DEPENDENCIES_HPP

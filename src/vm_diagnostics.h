@@ -1,5 +1,5 @@
-#ifndef PICO2_JCVM_VM_DIAGNOSTICS_H
-#define PICO2_JCVM_VM_DIAGNOSTICS_H
+#ifndef PICO_JCVM_VM_DIAGNOSTICS_H
+#define PICO_JCVM_VM_DIAGNOSTICS_H
 
 #include <stdbool.h>
 #include <stdint.h>
@@ -107,4 +107,4 @@ uint32_t choupi_install_debug_context(void);
 }
 #endif
 
-#endif // PICO2_JCVM_VM_DIAGNOSTICS_H
+#endif // PICO_JCVM_VM_DIAGNOSTICS_H

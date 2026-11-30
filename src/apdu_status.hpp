@@ -1,5 +1,5 @@
-#ifndef PICO2_JCVM_APDU_STATUS_HPP
-#define PICO2_JCVM_APDU_STATUS_HPP
+#ifndef PICO_JCVM_APDU_STATUS_HPP
+#define PICO_JCVM_APDU_STATUS_HPP
 
 #include <cstddef>
 #include <cstdint>

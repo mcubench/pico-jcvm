@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-namespace pico2_jcvm {
+namespace pico_jcvm {
 
 // Keep space for native allocations and reachability tracing. Start reclaiming
 // RAM handles before the Java allocation guard starts rejecting requests.
@@ -78,4 +78,4 @@ struct AutomaticObjectDeletionThrottle {
   }
 };
 
-} // namespace pico2_jcvm
+} // namespace pico_jcvm

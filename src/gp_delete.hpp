@@ -1,5 +1,5 @@
-#ifndef PICO2_JCVM_GP_DELETE_HPP
-#define PICO2_JCVM_GP_DELETE_HPP
+#ifndef PICO_JCVM_GP_DELETE_HPP
+#define PICO_JCVM_GP_DELETE_HPP
 
 #include <cstddef>
 #include <cstdint>

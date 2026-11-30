@@ -102,7 +102,7 @@ bool vpcd_restore_applet_requested = false;
 CapLoadSession vpcd_cap_load_session;
 Scp03Session vpcd_secure_channel;
 bool vpcd_get_status_first_seen = false;
-pico2_jcvm::ShortApduResponseChain vpcd_pending_card_manager_response;
+pico_jcvm::ShortApduResponseChain vpcd_pending_card_manager_response;
 uint16_t vpcd_get_status_cursor = 0;
 uint8_t vpcd_get_status_p1 = 0;
 std::vector<uint8_t> vpcd_get_status_search_data;
@@ -1526,10 +1526,10 @@ uint16_t vpcd_process_card_manager_plain(
   if (!vpcd_secure_channel.active() && command_length >= 5 &&
       command[0] == 0x00 && command[1] == 0xc0 &&
       vpcd_pending_card_manager_response.has_pending()) {
-    pico2_jcvm::ShortApduCommand parsed{};
+    pico_jcvm::ShortApduCommand parsed{};
     uint16_t status = 0x6a86;
     uint16_t data_length = 0;
-    if (pico2_jcvm::parse_short_apdu(command, command_length, parsed) &&
+    if (pico_jcvm::parse_short_apdu(command, command_length, parsed) &&
         command[2] == 0x00 && command[3] == 0x00 &&
         parsed.has_expected_response_length) {
       status = 0x9000;
@@ -1572,7 +1572,7 @@ uint16_t vpcd_process_card_manager_plain(
                                          response_capacity - 2));
       if (data_length > data_limit) {
         const size_t remaining = data_length - data_limit;
-        if (remaining > pico2_jcvm::ShortApduResponseChain::capacity ||
+        if (remaining > pico_jcvm::ShortApduResponseChain::capacity ||
             !vpcd_pending_card_manager_response.queue(
                 response + data_limit, static_cast<uint16_t>(remaining))) {
           return status_response(0x6f00);
@@ -1630,11 +1630,11 @@ uint16_t vpcd_process_card_manager_plain(
   const uint8_t p1 = command[2];
   const uint8_t p2 = command[3];
   if (instruction == 0xc0 && vpcd_pending_card_manager_response.has_pending()) {
-    pico2_jcvm::ShortApduCommand parsed{};
+    pico_jcvm::ShortApduCommand parsed{};
     uint16_t status = 0x6a86;
     uint16_t data_length = 0;
     if (p1 == 0 && p2 == 0 &&
-        pico2_jcvm::parse_short_apdu(command, command_length, parsed) &&
+        pico_jcvm::parse_short_apdu(command, command_length, parsed) &&
         parsed.has_expected_response_length) {
       status = 0x9000;
       data_length = vpcd_pending_card_manager_response.take(
@@ -1747,7 +1747,7 @@ uint16_t vpcd_process_card_manager_plain(
                                          response_capacity - 2));
       if (data_length > data_limit) {
         const size_t remaining = data_length - data_limit;
-        if (remaining > pico2_jcvm::ShortApduResponseChain::capacity ||
+        if (remaining > pico_jcvm::ShortApduResponseChain::capacity ||
             !vpcd_pending_card_manager_response.queue(
                 response + data_limit, static_cast<uint16_t>(remaining))) {
           return status_response(0x6f00);

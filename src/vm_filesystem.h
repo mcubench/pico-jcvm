@@ -1,5 +1,5 @@
-#ifndef PICO2_JCVM_VM_FILESYSTEM_H
-#define PICO2_JCVM_VM_FILESYSTEM_H
+#ifndef PICO_JCVM_VM_FILESYSTEM_H
+#define PICO_JCVM_VM_FILESYSTEM_H
 
 #include <stdint.h>
 
@@ -54,4 +54,4 @@ void choupi_fs_erase_journal_ahead(uint32_t bytes);
 }
 #endif
 
-#endif // PICO2_JCVM_VM_FILESYSTEM_H
+#endif // PICO_JCVM_VM_FILESYSTEM_H

@@ -1,5 +1,5 @@
-#ifndef PICO2_JCVM_CAP_IMPORT_REFERENCE_VALIDATION_HPP
-#define PICO2_JCVM_CAP_IMPORT_REFERENCE_VALIDATION_HPP
+#ifndef PICO_JCVM_CAP_IMPORT_REFERENCE_VALIDATION_HPP
+#define PICO_JCVM_CAP_IMPORT_REFERENCE_VALIDATION_HPP
 
 #include "jc_handlers/jc_cap.hpp"
 
@@ -87,4 +87,4 @@ inline bool valid_class_import_tokens(const jcvm::JC_Cap &cap) noexcept {
 
 } // namespace cap_import_reference_validation
 
-#endif // PICO2_JCVM_CAP_IMPORT_REFERENCE_VALIDATION_HPP
+#endif // PICO_JCVM_CAP_IMPORT_REFERENCE_VALIDATION_HPP

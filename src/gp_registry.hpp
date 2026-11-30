@@ -1,5 +1,5 @@
-#ifndef PICO2_JCVM_GP_REGISTRY_HPP
-#define PICO2_JCVM_GP_REGISTRY_HPP
+#ifndef PICO_JCVM_GP_REGISTRY_HPP
+#define PICO_JCVM_GP_REGISTRY_HPP
 
 #include <cstddef>
 #include <cstdint>

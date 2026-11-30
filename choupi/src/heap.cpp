@@ -71,7 +71,7 @@ void ensureJavaAllocationReserve() {
   ++java_allocations_since_collection;
 #ifndef PC_VERSION
   if (!choupi_transient_memory_at_least(
-          pico2_jcvm::kJavaAllocationReserveBytes)) {
+          pico_jcvm::kJavaAllocationReserveBytes)) {
     Context::getActiveContext().setPendingSystemExceptionReason(
         5); // SystemException.NO_RESOURCE
     throw Exceptions::SystemException;

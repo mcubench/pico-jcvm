@@ -1,5 +1,5 @@
-#ifndef PICO2_JCVM_GP_GET_DATA_HPP
-#define PICO2_JCVM_GP_GET_DATA_HPP
+#ifndef PICO_JCVM_GP_GET_DATA_HPP
+#define PICO_JCVM_GP_GET_DATA_HPP
 
 #include <cstddef>
 #include <cstdint>

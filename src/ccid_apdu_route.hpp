@@ -1,10 +1,10 @@
-#ifndef PICO2_JCVM_CCID_APDU_ROUTE_HPP
-#define PICO2_JCVM_CCID_APDU_ROUTE_HPP
+#ifndef PICO_JCVM_CCID_APDU_ROUTE_HPP
+#define PICO_JCVM_CCID_APDU_ROUTE_HPP
 
 #include <cstddef>
 #include <cstdint>
 
-namespace pico2_jcvm {
+namespace pico_jcvm {
 
 enum class CcidApduRoute : uint8_t {
   Invalid,
@@ -134,6 +134,6 @@ inline CcidApduRoute authorize_ccid_apdu_route(
   return route;
 }
 
-} // namespace pico2_jcvm
+} // namespace pico_jcvm
 
-#endif // PICO2_JCVM_CCID_APDU_ROUTE_HPP
+#endif // PICO_JCVM_CCID_APDU_ROUTE_HPP

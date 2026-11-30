@@ -148,7 +148,7 @@ bool selected_applet_is_reselecting = false;
 bool selected_applet_is_selecting = false;
 bool selected_applet_select_process_pending = false;
 bool selected_applet_reselection_process_pending = false;
-pico2_jcvm::ShortApduResponseChain pending_apdu_response;
+pico_jcvm::ShortApduResponseChain pending_apdu_response;
 
 extern "C" bool choupi_vm_applet_owner_in_use(const uint8_t owner_id) noexcept {
   if (selected_applet_context &&
@@ -495,7 +495,7 @@ void service_physical_object_deletion_request(jcvm::Context &context) {
   // by reclaiming at most one fixed-size batch before returning to the host.
   // The request remains latched while either namespace still has work, so a
   // later APDU safely resumes the sweep.
-  static std::array<pico2_jcvm::AutomaticObjectDeletionThrottle, 256>
+  static std::array<pico_jcvm::AutomaticObjectDeletionThrottle, 256>
       automatic_deletion_throttle{};
   static std::array<bool, 256> automatic_deletion_pending{};
   const uint8_t owner = static_cast<uint8_t>(context.getAppletID());
@@ -513,7 +513,7 @@ void service_physical_object_deletion_request(jcvm::Context &context) {
           : UINT32_MAX;
   if (!request_pending && !transaction_active && stack_empty) {
     const uint32_t available_bytes = available_before_reclaim;
-    if (pico2_jcvm::should_request_automatic_object_deletion(
+    if (pico_jcvm::should_request_automatic_object_deletion(
             available_bytes, request_pending, stack_empty,
             transaction_active, throttle.cooldown_apdus == 0)) {
       context.requestObjectDeletion();
@@ -531,13 +531,13 @@ void service_physical_object_deletion_request(jcvm::Context &context) {
                   static_cast<unsigned>(owner),
                   static_cast<unsigned long>(available_bytes),
                   static_cast<unsigned>(
-                      pico2_jcvm::kObjectDeletionLowWatermarkBytes),
+                      pico_jcvm::kObjectDeletionLowWatermarkBytes),
                   static_cast<unsigned long>(files_used),
                   static_cast<unsigned long>(bytes_used),
                   static_cast<unsigned long>(byte_capacity));
     }
   }
-  if (!pico2_jcvm::may_service_object_deletion(
+  if (!pico_jcvm::may_service_object_deletion(
           request_pending, stack_empty, transaction_active)) {
     // Keep the request latched. It will be retried at a later safe boundary;
     // collecting during a transaction could invalidate its rollback journal.
@@ -702,7 +702,7 @@ void service_physical_object_deletion_request(jcvm::Context &context) {
       automatic_deletion_pending[owner]
           ? 0u
           : choupi_persistent_tombstones_since_compaction();
-  if (pico2_jcvm::should_compact_after_object_deletion(
+  if (pico_jcvm::should_compact_after_object_deletion(
           available_before_reclaim, deletion_batch.erasedTotal(),
           tombstones)) {
     const uint8_t compact_status = choupi_compact_persistent_memory();
@@ -1003,7 +1003,7 @@ void service_object_deletion_request_if_enabled(jcvm::Context &context) {
   return;
 #endif
 #if defined(PC_VERSION) && defined(CHOUPI_PC_RP2350_FS_OVERLAY)
-  static std::array<pico2_jcvm::AutomaticObjectDeletionThrottle, 256>
+  static std::array<pico_jcvm::AutomaticObjectDeletionThrottle, 256>
       automatic_deletion_throttle{};
   static std::array<bool, 256> automatic_deletion_pending{};
   const uint8_t owner = static_cast<uint8_t>(context.getAppletID());
@@ -1022,7 +1022,7 @@ void service_object_deletion_request_if_enabled(jcvm::Context &context) {
   }
   if (!request_pending && stack_empty && !transaction_active) {
     const uint32_t available_bytes = available_before_reclaim;
-    if (pico2_jcvm::should_request_automatic_object_deletion(
+    if (pico_jcvm::should_request_automatic_object_deletion(
             available_bytes, request_pending, stack_empty,
             transaction_active, throttle.cooldown_apdus == 0)) {
       context.requestObjectDeletion();
@@ -1039,12 +1039,12 @@ void service_object_deletion_request_if_enabled(jcvm::Context &context) {
                    static_cast<unsigned>(context.getAppletPackageID()),
                    static_cast<unsigned>(owner), available_bytes,
                    static_cast<unsigned>(
-                       pico2_jcvm::kObjectDeletionLowWatermarkBytes),
+                       pico_jcvm::kObjectDeletionLowWatermarkBytes),
                    files_used, bytes_used, byte_capacity);
     }
   }
 #endif
-  if (!pico2_jcvm::may_service_object_deletion(
+  if (!pico_jcvm::may_service_object_deletion(
           request_pending, stack_empty, transaction_active)) {
     return;
   }
@@ -1227,7 +1227,7 @@ void service_object_deletion_request_if_enabled(jcvm::Context &context) {
         automatic_deletion_pending[owner]
             ? 0u
             : choupi_persistent_tombstones_since_compaction();
-    if (pico2_jcvm::should_compact_after_object_deletion(
+    if (pico_jcvm::should_compact_after_object_deletion(
             available_before_reclaim, deletion_batch.erasedTotal(),
             tombstones)) {
       const uint8_t compact_status = choupi_compact_persistent_memory();
@@ -1519,11 +1519,11 @@ void collect_heap_after_apdu() {
   if (!collection_requested) {
     (void)jcvm::Heap::reclaimTransientGlobalArrays();
 #ifdef CHOUPI_ENABLE_OBJECT_DELETION
-    static pico2_jcvm::AutomaticObjectDeletionThrottle heap_reclaim_throttle;
+    static pico_jcvm::AutomaticObjectDeletionThrottle heap_reclaim_throttle;
     heap_reclaim_throttle.on_apdu_boundary();
-    if (pico2_jcvm::should_reclaim_heap(
+    if (pico_jcvm::should_reclaim_heap(
             !choupi_transient_memory_at_least(
-                pico2_jcvm::kHeapReclaimWatermarkBytes),
+                pico_jcvm::kHeapReclaimWatermarkBytes),
             jcvm::Heap::javaAllocationsSinceCollection(),
             heap_reclaim_throttle.cooldown_apdus == 0,
             jcvm::FlashMemory_Handler::persistentWriteTransactionActive())) {
@@ -1535,7 +1535,7 @@ void collect_heap_after_apdu() {
         if (summary.complete) jcvm::Heap::resetJavaAllocationCount();
         const bool headroom_restored = summary.complete &&
             choupi_transient_memory_at_least(
-                pico2_jcvm::kHeapReclaimWatermarkBytes);
+                pico_jcvm::kHeapReclaimWatermarkBytes);
         heap_reclaim_throttle.completed(headroom_restored ? 1 : 0);
 #ifdef CHOUPI_ENABLE_TELEMETRY
         std::printf("CHOUPI:HEAP_GC_PRESSURE complete=%u arrays=%lu "
@@ -2731,8 +2731,8 @@ uint16_t choupi_vm_process_applet(const uint8_t *command,
 
     jcvm::Context &context = *selected_applet_context;
     jcvm::Heap &heap = context.getHeap();
-    pico2_jcvm::ShortApduCommand parsed_command;
-    if (!pico2_jcvm::parse_applet_apdu(command, command_length,
+    pico_jcvm::ShortApduCommand parsed_command;
+    if (!pico_jcvm::parse_applet_apdu(command, command_length,
                                        parsed_command)) {
       pending_apdu_response.queue(nullptr, 0);
       status = 0x6700;
@@ -2771,7 +2771,7 @@ uint16_t choupi_vm_process_applet(const uint8_t *command,
     const uint16_t lc = parsed_command.incoming_length;
     const uint8_t data_offset = parsed_command.data_offset;
     constexpr uint16_t extended_buffer_size =
-        7 + pico2_jcvm::kMaxExtendedApduData;
+        7 + pico_jcvm::kMaxExtendedApduData;
     jcvm::jref_t buffer_ref = context.getAPDUBufferRef();
     if (buffer_ref.isNullPointer()) {
       const bool supports_extended = applet_supports_extended_length(
@@ -2809,7 +2809,7 @@ uint16_t choupi_vm_process_applet(const uint8_t *command,
                              !parsed_command.has_expected_response_length;
     context.setAPDUBufferRef(
         buffer_ref, lc,
-        implicit_le ? pico2_jcvm::kMaxExtendedApduData
+        implicit_le ? pico_jcvm::kMaxExtendedApduData
                     : parsed_command.expected_response_length,
         implicit_le || parsed_command.has_expected_response_length, data_offset);
 #if defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)

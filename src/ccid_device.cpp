@@ -40,10 +40,10 @@ constexpr uint8_t kResetString = 6;
 constexpr uint8_t kEndpointOut = 0x03;
 constexpr uint8_t kEndpointIn = 0x83;
 constexpr uint16_t kEndpointSize = 64;
-constexpr size_t kMaxCcidMessage = 10 + 9 + pico2_jcvm::kMaxExtendedApduData;
+constexpr size_t kMaxCcidMessage = 10 + 9 + pico_jcvm::kMaxExtendedApduData;
 // A 4096-bit RSA signature is 512 bytes; include room for the APDU status
 // word and CCID header so valid algorithm responses are not converted to 6F00.
-constexpr size_t kMaxApduResponse = pico2_jcvm::kMaxExtendedApduData + 2;
+constexpr size_t kMaxApduResponse = pico_jcvm::kMaxExtendedApduData + 2;
 constexpr size_t kMaxCcidResponse = kMaxApduResponse + 10;
 constexpr uint8_t kAtr[] = {0x3b, 0x80, 0x01, 0x81};
 constexpr bool response_requires_zlp(size_t transfer_length) noexcept {
@@ -54,7 +54,7 @@ static_assert(!response_requires_zlp(63));
 static_assert(!response_requires_zlp(0));
 
 bool is_select_by_aid(const uint8_t *apdu, size_t apdu_length) {
-  return pico2_jcvm::ccid_is_select_by_aid(apdu, apdu_length);
+  return pico_jcvm::ccid_is_select_by_aid(apdu, apdu_length);
 }
 
 // The standard CDC interface remains available for diagnostics. CCID is the
@@ -173,7 +173,7 @@ size_t get_status_search_length = 0;
 // maximum module-AID scratch list out of the Pico main stack (127 entries use
 // over 2 KiB by themselves).
 gp::ExecutableModuleAid get_status_modules[127]{};
-pico2_jcvm::ShortApduResponseChain pending_card_manager_response;
+pico_jcvm::ShortApduResponseChain pending_card_manager_response;
 
 bool segment_card_manager_response(const uint8_t *command,
                                   size_t command_length, uint8_t *response,
@@ -189,7 +189,7 @@ bool segment_card_manager_response(const uint8_t *command,
                                      response_capacity - 2));
   if (data_length <= data_limit) return true;
   const size_t remaining = data_length - data_limit;
-  if (remaining > pico2_jcvm::ShortApduResponseChain::capacity ||
+  if (remaining > pico_jcvm::ShortApduResponseChain::capacity ||
       !pending_card_manager_response.queue(response + data_limit,
                                            static_cast<uint16_t>(remaining))) {
     response_length = 0;
@@ -801,16 +801,16 @@ void process_message(uint8_t rhport) {
     }
     const size_t apdu_length = rx_expected - 10;
     const uint8_t *apdu = rx_buffer + 10;
-    pico2_jcvm::CcidApduRoute route =
-        pico2_jcvm::route_ccid_xfr_block(
+    pico_jcvm::CcidApduRoute route =
+        pico_jcvm::route_ccid_xfr_block(
             rx_buffer[5], apdu, apdu_length, slot_state == 0,
             choupi_vm_is_applet_selected() != 0,
             pending_card_manager_response.has_pending());
-    if (route == pico2_jcvm::CcidApduRoute::InvalidSlot) {
+    if (route == pico_jcvm::CcidApduRoute::InvalidSlot) {
       send_response(rhport, 0x80, nullptr, 0, 0x40, 0x05);
       break;
     }
-    if (route == pico2_jcvm::CcidApduRoute::PoweredOff) {
+    if (route == pico_jcvm::CcidApduRoute::PoweredOff) {
       send_response(rhport, 0x80, nullptr, 0, 0x42);
       break;
     }
@@ -828,7 +828,7 @@ void process_message(uint8_t rhport) {
     // ISO 7816-4: a SELECT for an AID that is not installed fails with 6A82
     // and leaves the current selection unchanged.
     bool select_target_known = false;
-    if (route == pico2_jcvm::CcidApduRoute::SelectApplet && apdu_length >= 5 &&
+    if (route == pico_jcvm::CcidApduRoute::SelectApplet && apdu_length >= 5 &&
         apdu[4] >= 5 && apdu[4] <= 16 && apdu_length >= 5u + apdu[4]) {
       uint8_t found_package = 0xff;
       uint8_t found_applet_aid[16]{};
@@ -848,7 +848,7 @@ void process_message(uint8_t rhport) {
           std::memcmp(apdu + 5, cap_load_session.instanceAid(),
                       instance_aid_length) == 0;
       const bool selecting_isd =
-          route == pico2_jcvm::CcidApduRoute::SelectIsd;
+          route == pico_jcvm::CcidApduRoute::SelectIsd;
       if (select_target_known || selecting_isd) {
         // GP: deselecting the ISD (or reselecting it) ends its secure channel
         // session; PC/SC reconnects without a power cycle must not inherit it.
@@ -857,7 +857,7 @@ void process_message(uint8_t rhport) {
         (void)choupi_vm_deselect_applet(selecting_same_applet ? 1 : 0);
       }
     }
-    if (route == pico2_jcvm::CcidApduRoute::SelectIsd) {
+    if (route == pico_jcvm::CcidApduRoute::SelectIsd) {
       constexpr uint8_t isd_fci[] = {
           0x6f, 0x0a, 0x84, 0x08, 0xa0, 0x00, 0x00,
           0x01, 0x51, 0x00, 0x00, 0x00, 0x90, 0x00};
@@ -877,10 +877,10 @@ void process_message(uint8_t rhport) {
     if (!secure_channel.active() && apdu_length >= 5 &&
         apdu[0] == 0x00 && apdu[1] == 0xc0 &&
         pending_card_manager_response.has_pending()) {
-      pico2_jcvm::ShortApduCommand parsed{};
+      pico_jcvm::ShortApduCommand parsed{};
       uint16_t status = 0x6a86;
       size_t data_length = 0;
-      if (pico2_jcvm::parse_short_apdu(apdu, apdu_length, parsed) &&
+      if (pico_jcvm::parse_short_apdu(apdu, apdu_length, parsed) &&
           apdu[2] == 0x00 && apdu[3] == 0x00 &&
           parsed.has_expected_response_length) {
         status = 0x9000;
@@ -922,7 +922,7 @@ void process_message(uint8_t rhport) {
       break;
     }
     if (!secure_channel.active() &&
-        route == pico2_jcvm::CcidApduRoute::ProtectedCardManager) {
+        route == pico_jcvm::CcidApduRoute::ProtectedCardManager) {
       response[0] = 0x69;
       response[1] = 0x82;
       send_response(rhport, 0x80, response, response_length);
@@ -970,9 +970,9 @@ void process_message(uint8_t rhport) {
                               secure_channel.verifyCommand(
                                   apdu, apdu_length, command_data,
                                   command_data_length);
-    route = pico2_jcvm::authorize_ccid_apdu_route(
+    route = pico_jcvm::authorize_ccid_apdu_route(
         route, channel_was_active, authenticated);
-    if (route == pico2_jcvm::CcidApduRoute::AuthenticationFailed) {
+    if (route == pico_jcvm::CcidApduRoute::AuthenticationFailed) {
       response[0] = 0x69;
       response[1] = 0x82;
       send_response(rhport, 0x80, response, response_length);
@@ -983,11 +983,11 @@ void process_message(uint8_t rhport) {
       const uint8_t p1 = apdu[2];
       const uint8_t p2 = apdu[3];
       if (instruction == 0xc0 && pending_card_manager_response.has_pending()) {
-        pico2_jcvm::ShortApduCommand parsed{};
+        pico_jcvm::ShortApduCommand parsed{};
         uint16_t status = 0x6a86;
         size_t data_length = 0;
         if (p1 == 0x00 && p2 == 0x00 &&
-            pico2_jcvm::parse_short_apdu(apdu, apdu_length, parsed) &&
+            pico_jcvm::parse_short_apdu(apdu, apdu_length, parsed) &&
             parsed.has_expected_response_length) {
           status = 0x9000;
           data_length = pending_card_manager_response.take(
@@ -1222,12 +1222,12 @@ void process_message(uint8_t rhport) {
       send_response(rhport, 0x80, response, response_length);
       break;
     }
-    if (route == pico2_jcvm::CcidApduRoute::SelectApplet &&
+    if (route == pico_jcvm::CcidApduRoute::SelectApplet &&
         !select_target_known) {
       response[0] = 0x6a;
       response[1] = 0x82;
       response_length = 2;
-    } else if (route == pico2_jcvm::CcidApduRoute::SelectApplet) {
+    } else if (route == pico_jcvm::CcidApduRoute::SelectApplet) {
       (void)cap_load_session.restoreInstalledForAid(apdu + 5, apdu[4]);
       const uint8_t installed_aid_length =
           cap_load_session.instanceAidLength();
@@ -1354,7 +1354,7 @@ void process_message(uint8_t rhport) {
         response[1] = 0x82;
         response_length = 2;
       }
-    } else if (route == pico2_jcvm::CcidApduRoute::Applet &&
+    } else if (route == pico_jcvm::CcidApduRoute::Applet &&
                apdu_length <= UINT16_MAX) {
       uint16_t applet_response_length = 0;
       choupi_reader_led_activity();
@@ -1410,7 +1410,7 @@ void process_message(uint8_t rhport) {
           response_length = 2;
         }
       }
-    } else if (route == pico2_jcvm::CcidApduRoute::NoApplet) {
+    } else if (route == pico_jcvm::CcidApduRoute::NoApplet) {
       response[0] = 0x69;
       response[1] = 0x99;
       response_length = 2;

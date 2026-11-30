@@ -17,8 +17,8 @@ void check(const bool condition, const char *name) {
 } // namespace
 
 int main() {
-  using pico2_jcvm::CcidApduRoute;
-  using pico2_jcvm::route_ccid_apdu;
+  using pico_jcvm::CcidApduRoute;
+  using pico_jcvm::route_ccid_apdu;
 
   constexpr std::array<uint8_t, 5> select_default_isd = {
       0x00, 0xa4, 0x04, 0x00, 0x00};
@@ -50,18 +50,18 @@ int main() {
   check(route_ccid_apdu(gp_delete.data(), gp_delete.size(), true, true) ==
             CcidApduRoute::ProtectedCardManager,
         "protected GP command has one card-manager route while applet selected");
-  check(pico2_jcvm::authorize_ccid_apdu_route(
+  check(pico_jcvm::authorize_ccid_apdu_route(
             CcidApduRoute::ProtectedCardManager, true, false) ==
             CcidApduRoute::AuthenticationFailed,
         "failed SCP authentication cannot fall through to selected applet");
-  check(pico2_jcvm::authorize_ccid_apdu_route(
+  check(pico_jcvm::authorize_ccid_apdu_route(
             CcidApduRoute::ProtectedCardManager, true, true) ==
             CcidApduRoute::ProtectedCardManager,
         "authenticated GP command remains on the card-manager route");
-  check(pico2_jcvm::authorize_ccid_apdu_route(
+  check(pico_jcvm::authorize_ccid_apdu_route(
             CcidApduRoute::Applet, true, false) == CcidApduRoute::Applet,
         "active SCP03 does not block ordinary applet APDUs");
-  check(pico2_jcvm::authorize_ccid_apdu_route(
+  check(pico_jcvm::authorize_ccid_apdu_route(
             CcidApduRoute::PublicCardManager, true, false) ==
             CcidApduRoute::PublicCardManager,
         "active SCP03 does not block public card-manager commands");
@@ -71,7 +71,7 @@ int main() {
   check(route_ccid_apdu(gp_delete.data(), gp_delete.size(), false, true) ==
             CcidApduRoute::PoweredOff,
         "powered-off card rejects card-manager APDU before dispatch");
-  check(pico2_jcvm::route_ccid_xfr_block(
+  check(pico_jcvm::route_ccid_xfr_block(
             1, gp_delete.data(), gp_delete.size(), true, true) ==
             CcidApduRoute::InvalidSlot,
         "nonzero CCID slot is rejected before APDU dispatch");

@@ -37226,3 +37226,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The plans use `pico-jcvm`, `pico_jcvm`, `PICO_JCVM_*` and `pico.jcvm` consistently.
 - Decision: Schedule the CHOUPI naming changes after the project code identity step. Implementation remains pending.
 - Artifacts/logs: `docs/rename-pico-jcvm-plan.md`, `docs/choupi-naming-migration-plan.md`.
+
+## 2026-11-30 Rename the project code identity to pico-jcvm 3 min
+
+- Step-Id: `20261130-1617-pico-jcvm-code-identity`
+- Task: RENAME-01 code identity.
+- When: '2026-11-30 16:15 CET' - '2026-11-30 16:18 CET'
+- Model: `gpt-6.2`
+- Change: Renamed the CMake project and smoke target, C++ namespace, and include guards. Updated all build, runtime and test callers.
+- Validation: ARM baseline and max_crypto builds passed. Short APDU, CCID route/framing, object deletion policy, RP2350 overlay and APDU parser fuzz passed. The full max_crypto cycle on `22A9DEAAA3D09795` reported `TEST:SUMMARY pass=1 fail=0` and `CYCLE:PASS`.
+- Result: At the same source revision the full baseline `.bin` was byte-identical before and after the rename (SHA-256 `5134a5a75e3ce71469672b02948fc430a9eda066982e7d1a662b10edd8b9f67b`). The ROM payload and generated dispatch header also matched.
+- Decision: Carry forward the normal max_crypto build as the ROM rename comparison baseline.
+- Artifacts/logs: `build/rename-baseline/`. Identity development UF2 SHA-256 `9216056cec8dacb62353d6731fb44d9ad58bd82ba5600df685dd38d1830dce11`.

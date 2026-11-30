@@ -1755,12 +1755,12 @@ int main(const int argc, char **argv) {
     const uint32_t available = choupi_available_persistent_memory_bytes();
     tombstone_ok = tombstone_ok && tombstones == tombstone_records &&
                    rp2350_fs_test_overlay_file_count() == files_with_records &&
-                   available > pico2_jcvm::kObjectDeletionLowWatermarkBytes &&
-                   pico2_jcvm::should_compact_after_object_deletion(
+                   available > pico_jcvm::kObjectDeletionLowWatermarkBytes &&
+                   pico_jcvm::should_compact_after_object_deletion(
                        available, 8, tombstones) &&
-                   !pico2_jcvm::should_compact_after_object_deletion(
+                   !pico_jcvm::should_compact_after_object_deletion(
                        available, 8,
-                       pico2_jcvm::kObjectDeletionTombstoneCompactThreshold -
+                       pico_jcvm::kObjectDeletionTombstoneCompactThreshold -
                            1) &&
                    choupi_compact_persistent_memory() == FS_STATUS_OK &&
                    choupi_persistent_tombstones_since_compaction() == 0 &&
@@ -1799,7 +1799,7 @@ int main(const int argc, char **argv) {
   uint32_t overlay_churn_auto_requests = 0;
   uint32_t overlay_churn_erased = 0;
   bool overlay_churn_deletion_pending = false;
-  pico2_jcvm::AutomaticObjectDeletionThrottle overlay_churn_throttle;
+  pico_jcvm::AutomaticObjectDeletionThrottle overlay_churn_throttle;
   for (uint32_t cycle = 0; cycle < overlay_churn_cycles && overlay_churn_ok;
        ++cycle) {
     size_t bytes_before_reclaim = 0;
@@ -1859,7 +1859,7 @@ int main(const int argc, char **argv) {
           std::max(overlay_churn_peak_files, files_before_reclaim);
       const uint32_t available_before_reclaim =
           choupi_available_persistent_memory_bytes();
-      if (pico2_jcvm::should_request_automatic_object_deletion(
+      if (pico_jcvm::should_request_automatic_object_deletion(
               available_before_reclaim, overlay_churn_deletion_pending, true,
               false, overlay_churn_throttle.cooldown_apdus == 0)) {
         overlay_churn_deletion_pending = true;
@@ -1877,7 +1877,7 @@ int main(const int argc, char **argv) {
                 jcvm::PersistentReclaimer::kObjectDeletionMaxRecordsPerApdu);
         erased_this_cycle = batch.erasedTotal();
         overlay_churn_erased += erased_this_cycle;
-        if (pico2_jcvm::should_compact_after_object_deletion(
+        if (pico_jcvm::should_compact_after_object_deletion(
                 available_before_reclaim, erased_this_cycle,
                 choupi_persistent_tombstones_since_compaction()) &&
             choupi_compact_persistent_memory() != FS_STATUS_OK) {
@@ -1972,7 +1972,7 @@ int main(const int argc, char **argv) {
               enumerate_reclaimer_roots, &root_context,
               jcvm::PersistentReclaimer::kObjectDeletionMaxRecordsPerApdu);
       overlay_churn_erased += batch.erasedTotal();
-      if (pico2_jcvm::should_compact_after_object_deletion(
+      if (pico_jcvm::should_compact_after_object_deletion(
               choupi_available_persistent_memory_bytes(),
               batch.erasedTotal(),
               choupi_persistent_tombstones_since_compaction())) {

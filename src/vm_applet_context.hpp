@@ -1,5 +1,5 @@
-#ifndef PICO2_JCVM_VM_APPLET_CONTEXT_HPP
-#define PICO2_JCVM_VM_APPLET_CONTEXT_HPP
+#ifndef PICO_JCVM_VM_APPLET_CONTEXT_HPP
+#define PICO_JCVM_VM_APPLET_CONTEXT_HPP
 
 #include <cstdint>
 
@@ -21,4 +21,4 @@ jcvm::jref_t choupi_vm_get_applet_shareable_interface_object(
     jcvm::Context &client_context, jcvm::jref_t client_aid, int8_t parameter);
 }
 
-#endif // PICO2_JCVM_VM_APPLET_CONTEXT_HPP
+#endif // PICO_JCVM_VM_APPLET_CONTEXT_HPP
