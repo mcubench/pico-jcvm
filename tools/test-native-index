@@ -32,6 +32,20 @@ if m and limit:
 else:
     check(False, "bitmap matches the dispatcher cases")
 check("isKnownNativeMethodIndex" in caller, "bc_impdep1 checks the index before dispatch")
+transient_calls = {
+    match.group(1)
+    for match in re.finditer(r"auto ret = runtime_RuntimeBridge_(\w+)\([^;]*\);\s+"
+                             r"auto retRef = heap.addTransientArrayResult", jni)
+}
+check(transient_calls == {
+    "makeTransientBooleanArray", "makeTransientByteArray",
+    "makeTransientShortArray", "makeTransientIntArray",
+    "makeTransientObjectArray",
+}, "all five runtime bridge array factories use transient registration")
+check(jni.count("heap.addTransientArrayResult") == len(transient_calls),
+      "other native array results use ordinary registration")
+check(defs.get("ROM_CLASS_EXPORT_TOKEN_PICO_JCVM_RUNTIME_RUNTIMEBRIDGE") == "0x00",
+      "runtime bridge keeps the class token used by SIO dispatch")
 print(f"TEST:SUMMARY pass={total - failures} fail={failures}")
 sys.exit(1 if failures else 0)
 PY

@@ -1,4 +1,4 @@
-package fr.gouv.ssi.nativeimpl;
+package pico.jcvm.runtime;
 
 /** One-shot Mbed TLS digest operations used by the buffered Java Card provider. */
 public final class MbedTlsDigestNativeBridge {

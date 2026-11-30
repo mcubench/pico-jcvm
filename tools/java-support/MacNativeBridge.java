@@ -1,4 +1,4 @@
-package fr.gouv.ssi.nativeimpl;
+package pico.jcvm.runtime;
 
 /** Native implementation of the selected symmetric MAC algorithms. */
 public final class MacNativeBridge {

@@ -20,12 +20,12 @@ public:
   static void releaseAll() noexcept;
 };
 
-jref_t fr_gouv_ssi_nativeimpl_NativeImplementation_oneShotOpen(
+jref_t runtime_RuntimeBridge_oneShotOpen(
     jbyte_t kind, jbyte_t first, jbyte_t second, jbyte_t third);
-jref_t fr_gouv_ssi_nativeimpl_NativeImplementation_oneShotDelegate(
+jref_t runtime_RuntimeBridge_oneShotDelegate(
     jref_t oneShot);
-void fr_gouv_ssi_nativeimpl_NativeImplementation_oneShotClose(jref_t oneShot);
-void fr_gouv_ssi_nativeimpl_NativeImplementation_oneShotRandom(
+void runtime_RuntimeBridge_oneShotClose(jref_t oneShot);
+void runtime_RuntimeBridge_oneShotRandom(
     jref_t oneShot, std::shared_ptr<JC_Array> buffer, jshort_t offset,
     jshort_t length);
 

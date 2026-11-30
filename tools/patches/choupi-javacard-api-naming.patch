@@ -1,0 +1,1559 @@
+diff --git a/README.md b/README.md
+index 95d03d1..0ff231d 100644
+--- a/README.md
++++ b/README.md
+@@ -30,7 +30,7 @@ tools to interact with the Java Card Virtual Machine (JCVM), or utilities
+ functions. As they are standard, they should be able to work with an application
+ programmed for another Java Card environment.
+ 
+-#### fr.gouv.ssi.starter
++#### pico.jcvm.boot
+ 
+ This is the first package launched when starting the platform. Create a
+ GlobalPlatform instance if there is not one already existing. Then, execute it.
+diff --git a/build.xml b/build.xml
+index add3945..35ef312 100644
+--- a/build.xml
++++ b/build.xml
+@@ -63,7 +63,7 @@
+       </javadoc>
+       <mkdir dir="${JCdoc.dir}"/>
+       <javadoc sourcepath="${javacard.dir}" destdir="${JCdoc.dir}" 
+-               packagenames="fr.gouv.ssi.*,javacard.*,javacardx.*"
++               packagenames="pico.jcvm.*,javacard.*,javacardx.*"
+                access="protected"
+                author="true"
+                version="true"
+@@ -317,7 +317,7 @@
+             <arg value="."/>
+             <arg value="-out"/>
+             <arg value="EXP"/>
+-            <arg value="fr.gouv.ssi.starter"/>
++            <arg value="pico.jcvm.boot"/>
+             <arg value="0x01:0x23:0x45:0x56:0x78:0x9A:0xBC:0xDE"/>
+             <arg value="1.0"/>
+             <classpath refid="jc-classpath"/>
+@@ -342,7 +342,7 @@
+             <arg value="."/>
+             <arg value="-out"/>
+             <arg value="EXP"/>
+-            <arg value="fr.gouv.ssi.nativeimpl"/>
++            <arg value="pico.jcvm.runtime"/>
+             <arg value="0xA0:0x00:0x00:0x00:0x60:0x00:0x01"/>
+             <arg value="1.0"/>
+             <classpath refid="jc-classpath"/>
+@@ -597,7 +597,7 @@
+             <arg value="."/>
+             <arg value="-out"/>
+             <arg value="JCA"/>
+-            <arg value="fr.gouv.ssi.starter"/>
++            <arg value="pico.jcvm.boot"/>
+             <arg value="0x01:0x23:0x45:0x56:0x78:0x9A:0xBC:0xDE"/>
+             <arg value="1.0"/>
+             <classpath refid="jc-classpath"/>
+@@ -622,7 +622,7 @@
+             <arg value="."/>
+             <arg value="-out"/>
+             <arg value="JCA"/>
+-            <arg value="fr.gouv.ssi.nativeimpl"/>
++            <arg value="pico.jcvm.runtime"/>
+             <arg value="0xA0:0x00:0x00:0x00:0x60:0x00:0x01"/>
+             <arg value="1.0"/>
+             <classpath refid="jc-classpath"/>
+diff --git a/src/javacard/framework/AID.java b/src/javacard/framework/AID.java
+index 4b5072a..d69dbcd 100644
+--- a/src/javacard/framework/AID.java
++++ b/src/javacard/framework/AID.java
+@@ -8,7 +8,7 @@
+ package javacard.framework;
+ 
+ import javacardx.security.SensitiveResult;
+-import fr.gouv.ssi.nativeimpl.NativeImplementation;
++import pico.jcvm.runtime.RuntimeBridge;
+ 
+ /**
+  * This class encapsulates the Application Identifier (AID) associated with an
+@@ -133,24 +133,24 @@ public class AID {
+    *                caller's context
+    */
+   public final boolean equals(Object anObject) throws SecurityException {
+-    NativeImplementation.resetSensitiveResult();
++    RuntimeBridge.resetSensitiveResult();
+ 
+     byte anAID[] = new byte[16];
+ 
+     if (anObject == null) {
+-      NativeImplementation.setSensitiveResultBoolean(false);
++      RuntimeBridge.setSensitiveResultBoolean(false);
+       return false;
+     }
+ 
+     if (!(anObject instanceof AID)) {
+-      NativeImplementation.setSensitiveResultBoolean(false);
++      RuntimeBridge.setSensitiveResultBoolean(false);
+       return false;
+     }
+ 
+     byte aidLength = ((AID)anObject).getBytes(anAID, (byte)0);
+ 
+     if (aidLength == (short)-1 || aidLength != aid.length) {
+-      NativeImplementation.setSensitiveResultBoolean(false);
++      RuntimeBridge.setSensitiveResultBoolean(false);
+       return false;
+     }
+ 
+@@ -160,7 +160,7 @@ public class AID {
+       res = true;
+     }
+ 
+-    NativeImplementation.setSensitiveResultBoolean(res);
++    RuntimeBridge.setSensitiveResultBoolean(res);
+ 
+     return res;
+   }
+@@ -198,10 +198,10 @@ public class AID {
+    */
+   public final boolean equals(byte[] bArray, short offset, byte length)
+       throws ArrayIndexOutOfBoundsException, SecurityException {
+-    NativeImplementation.resetSensitiveResult();
++    RuntimeBridge.resetSensitiveResult();
+ 
+     if (bArray == null) {
+-      NativeImplementation.setSensitiveResultBoolean(false);
++      RuntimeBridge.setSensitiveResultBoolean(false);
+       return false;
+     }
+     boolean res = false;
+@@ -210,7 +210,7 @@ public class AID {
+       res = true;
+     }
+ 
+-    NativeImplementation.setSensitiveResultBoolean(res);
++    RuntimeBridge.setSensitiveResultBoolean(res);
+ 
+     return res;
+   }
+@@ -250,14 +250,14 @@ public class AID {
+    */
+   public final boolean partialEquals(byte[] bArray, short offset, byte length)
+       throws ArrayIndexOutOfBoundsException, SecurityException {
+-    NativeImplementation.resetSensitiveResult();
++    RuntimeBridge.resetSensitiveResult();
+ 
+     if (bArray == null) {
+-      NativeImplementation.setSensitiveResultBoolean(false);
++      RuntimeBridge.setSensitiveResultBoolean(false);
+       return false;
+     }
+     if (length > aid.length) {
+-      NativeImplementation.setSensitiveResultBoolean(false);
++      RuntimeBridge.setSensitiveResultBoolean(false);
+       return false;
+     }
+ 
+@@ -266,7 +266,7 @@ public class AID {
+       res = true;
+     }
+ 
+-    NativeImplementation.setSensitiveResultBoolean(res);
++    RuntimeBridge.setSensitiveResultBoolean(res);
+ 
+     return res;
+   }
+@@ -296,12 +296,12 @@ public class AID {
+    *                the caller's context
+    */
+   public final boolean RIDEquals(AID otherAID) throws SecurityException {
+-    NativeImplementation.resetSensitiveResult();
++    RuntimeBridge.resetSensitiveResult();
+ 
+     byte anAID[] = new byte[16];
+ 
+     if (otherAID == null) {
+-      NativeImplementation.setSensitiveResultBoolean(false);
++      RuntimeBridge.setSensitiveResultBoolean(false);
+       return false;
+     }
+ 
+@@ -309,11 +309,11 @@ public class AID {
+ 
+     if (aidLength != (short)-1 &&
+         Util.arrayCompare(aid, (short)0, anAID, (short)0, (short)5) == 0) {
+-      NativeImplementation.setSensitiveResultBoolean(true);
++      RuntimeBridge.setSensitiveResultBoolean(true);
+       return true;
+     }
+ 
+-    NativeImplementation.setSensitiveResultBoolean(false);
++    RuntimeBridge.setSensitiveResultBoolean(false);
+     return false;
+   }
+ 
+diff --git a/src/javacard/framework/APDU.java b/src/javacard/framework/APDU.java
+index ab1cbbd..12dece2 100644
+--- a/src/javacard/framework/APDU.java
++++ b/src/javacard/framework/APDU.java
+@@ -7,7 +7,7 @@
+ 
+ package javacard.framework;
+ 
+-import fr.gouv.ssi.nativeimpl.NativeImplementation;
++import pico.jcvm.runtime.RuntimeBridge;
+ import javacardx.apdu.util.APDUUtil;
+ 
+ /**
+@@ -294,8 +294,8 @@ public final class APDU {
+    */
+   public byte[] getBuffer() {
+     if (buffer == null) {
+-      buffer = NativeImplementation.getAPDUBuffer();
+-      NativeImplementation.setAPDUBuffer(buffer);
++      buffer = RuntimeBridge.getAPDUBuffer();
++      RuntimeBridge.setAPDUBuffer(buffer);
+     }
+     return buffer;
+   }
+@@ -428,11 +428,11 @@ public final class APDU {
+    */
+   public short setOutgoing() throws APDUException, ISOException {
+     final short expectedLength =
+-        NativeImplementation.getAPDUExpectedResponseLength();
++        RuntimeBridge.getAPDUExpectedResponseLength();
+     if (expectedLength == 0) {
+       APDUException.throwIt(APDUException.ILLEGAL_USE);
+     }
+-    return NativeImplementation.beginAPDUOutgoing(false);
++    return RuntimeBridge.beginAPDUOutgoing(false);
+   }
+ 
+   /**
+@@ -482,11 +482,11 @@ public final class APDU {
+    */
+   public short setOutgoingNoChaining() throws APDUException, ISOException {
+     final short expectedLength =
+-        NativeImplementation.getAPDUExpectedResponseLength();
++        RuntimeBridge.getAPDUExpectedResponseLength();
+     if (expectedLength == 0) {
+       APDUException.throwIt(APDUException.ILLEGAL_USE);
+     }
+-    return NativeImplementation.beginAPDUOutgoing(true);
++    return RuntimeBridge.beginAPDUOutgoing(true);
+   }
+ 
+   /**
+@@ -544,13 +544,13 @@ public final class APDU {
+    * @see #getOutBlockSize() getOutBlockSize()
+    */
+   public void setOutgoingLength(short len) throws APDUException {
+-    if (NativeImplementation.getAPDUState() != STATE_OUTGOING) {
++    if (RuntimeBridge.getAPDUState() != STATE_OUTGOING) {
+       APDUException.throwIt(APDUException.ILLEGAL_USE);
+     }
+     if (len < 0) {
+       APDUException.throwIt(APDUException.BAD_LENGTH);
+     }
+-    NativeImplementation.setAPDUOutgoingLength(len);
++    RuntimeBridge.setAPDUOutgoingLength(len);
+   }
+ 
+   /**
+@@ -600,7 +600,7 @@ public final class APDU {
+    * @see #getInBlockSize() getInBlockSize()
+    */
+   public short receiveBytes(short bOff) throws APDUException {
+-    final byte state = NativeImplementation.getAPDUState();
++    final byte state = RuntimeBridge.getAPDUState();
+     if (state != STATE_PARTIAL_INCOMING && state != STATE_FULL_INCOMING) {
+       APDUException.throwIt(APDUException.ILLEGAL_USE);
+     }
+@@ -664,7 +664,7 @@ public final class APDU {
+    * @see #getOffsetCdata() getOffsetCdata()
+    */
+   public short setIncomingAndReceive() throws APDUException {
+-    return NativeImplementation.receiveAPDUIncoming();
++    return RuntimeBridge.receiveAPDUIncoming();
+   }
+ 
+   /**
+@@ -744,7 +744,7 @@ public final class APDU {
+    * @see #setOutgoingNoChaining() setOutgoingNoChaining()
+    */
+   public void sendBytes(short bOff, short len) throws APDUException {
+-    final byte state = NativeImplementation.getAPDUState();
++    final byte state = RuntimeBridge.getAPDUState();
+     if (state != STATE_OUTGOING_LENGTH_KNOWN &&
+         state != STATE_PARTIAL_OUTGOING) {
+       APDUException.throwIt(APDUException.ILLEGAL_USE);
+@@ -756,7 +756,7 @@ public final class APDU {
+     if ((short)(bOff + len) > apduBuffer.length) {
+       APDUException.throwIt(APDUException.BUFFER_BOUNDS);
+     }
+-    NativeImplementation.setAPDUOutgoing(apduBuffer, bOff, len);
++    RuntimeBridge.setAPDUOutgoing(apduBuffer, bOff, len);
+   }
+ 
+   /**
+@@ -839,7 +839,7 @@ public final class APDU {
+     if (outData == null) {
+       throw new NullPointerException();
+     }
+-    final byte state = NativeImplementation.getAPDUState();
++    final byte state = RuntimeBridge.getAPDUState();
+     if (state != STATE_OUTGOING_LENGTH_KNOWN &&
+         state != STATE_PARTIAL_OUTGOING) {
+       APDUException.throwIt(APDUException.ILLEGAL_USE);
+@@ -850,7 +850,7 @@ public final class APDU {
+     if ((short)(bOff + len) > outData.length) {
+       APDUException.throwIt(APDUException.BUFFER_BOUNDS);
+     }
+-    NativeImplementation.setAPDUOutgoing(outData, bOff, len);
++    RuntimeBridge.setAPDUOutgoing(outData, bOff, len);
+   }
+ 
+   /**
+@@ -895,7 +895,7 @@ public final class APDU {
+    *                </ul>
+    */
+   public void setOutgoingAndSend(short bOff, short len) throws APDUException {
+-    if (NativeImplementation.getAPDUState() >= STATE_OUTGOING) {
++    if (RuntimeBridge.getAPDUState() >= STATE_OUTGOING) {
+       APDUException.throwIt(APDUException.ILLEGAL_USE);
+     }
+     setOutgoing();
+@@ -915,7 +915,7 @@ public final class APDU {
+    *      javacard.framework.service.BasicService
+    */
+   public byte getCurrentState() {
+-    return NativeImplementation.getAPDUState();
++    return RuntimeBridge.getAPDUState();
+   }
+ 
+   /**
+@@ -946,7 +946,7 @@ public final class APDU {
+    *                </ul>
+    */
+   public static APDU getCurrentAPDU() throws SecurityException {
+-    return NativeImplementation.getCurrentAPDU();
++    return RuntimeBridge.getCurrentAPDU();
+   }
+ 
+   /**
+@@ -1036,10 +1036,10 @@ public final class APDU {
+    *                </ul>
+    */
+   public static void waitExtension() throws APDUException {
+-    if (NativeImplementation.getAPDUState() < STATE_INITIAL) {
++    if (RuntimeBridge.getAPDUState() < STATE_INITIAL) {
+       APDUException.throwIt(APDUException.IO_ERROR);
+     }
+-    if (NativeImplementation.isAPDUOutgoingNoChaining()) {
++    if (RuntimeBridge.isAPDUOutgoingNoChaining()) {
+       APDUException.throwIt(APDUException.ILLEGAL_USE);
+     }
+     // The CCID transport owns command timeouts and cannot yield a T=1 WTX
+@@ -1150,7 +1150,7 @@ public final class APDU {
+    * @see #getOffsetCdata() getOffsetCdata()
+    */
+   public short getIncomingLength() {
+-    return NativeImplementation.getAPDUIncomingLength();
++    return RuntimeBridge.getAPDUIncomingLength();
+   }
+ 
+   /**
+@@ -1176,6 +1176,6 @@ public final class APDU {
+    * @see #getIncomingLength() getIncomingLength()
+    */
+   public short getOffsetCdata() {
+-    return NativeImplementation.getAPDUDataOffset();
++    return RuntimeBridge.getAPDUDataOffset();
+   }
+ }
+diff --git a/src/javacard/framework/Applet.java b/src/javacard/framework/Applet.java
+index 0fa5c6b..9ce462a 100644
+--- a/src/javacard/framework/Applet.java
++++ b/src/javacard/framework/Applet.java
+@@ -7,7 +7,7 @@
+ 
+ package javacard.framework;
+ 
+-import fr.gouv.ssi.nativeimpl.NativeImplementation;
++import pico.jcvm.runtime.RuntimeBridge;
+ 
+ /**
+  * This abstract class defines an Java Card technology-based applet.
+@@ -319,7 +319,7 @@ public abstract class Applet extends Object {
+    *                </ul>
+    */
+   protected final void register() throws SystemException {
+-    NativeImplementation.registerAppletUsingInstallAID(this);
++    RuntimeBridge.registerAppletUsingInstallAID(this);
+   }
+ 
+   /**
+@@ -362,7 +362,7 @@ public abstract class Applet extends Object {
+     if (bLength < 5 || bLength > 16) {
+       SystemException.throwIt(SystemException.ILLEGAL_VALUE);
+     }
+-    NativeImplementation.registerApplet(this, bArray, bOffset, bLength);
++    RuntimeBridge.registerApplet(this, bArray, bOffset, bLength);
+   }
+ 
+   /**
+@@ -375,7 +375,7 @@ public abstract class Applet extends Object {
+    *         selected
+    */
+   protected final boolean selectingApplet() {
+-    return NativeImplementation.isAppletSelecting();
++    return RuntimeBridge.isAppletSelecting();
+   }
+ 
+   /**
+@@ -391,6 +391,6 @@ public abstract class Applet extends Object {
+    * @since 3.0.4
+    */
+   protected static boolean reSelectingApplet() {
+-    return NativeImplementation.isAppletReselecting();
++    return RuntimeBridge.isAppletReselecting();
+   }
+ }
+diff --git a/src/javacard/framework/JCSystem.java b/src/javacard/framework/JCSystem.java
+index d0e0159..5b605a2 100644
+--- a/src/javacard/framework/JCSystem.java
++++ b/src/javacard/framework/JCSystem.java
+@@ -7,7 +7,7 @@
+ 
+ package javacard.framework;
+ 
+-import fr.gouv.ssi.nativeimpl.NativeImplementation;
++import pico.jcvm.runtime.RuntimeBridge;
+ 
+ /**
+  * The <code>JCSystem</code> class includes a collection of methods to control
+@@ -143,7 +143,7 @@ public final class JCSystem {
+    *      byte)
+    */
+   public static byte isTransient(Object theObj) {
+-    return NativeImplementation.isTransient(theObj);
++    return RuntimeBridge.isTransient(theObj);
+   }
+ 
+   /**
+@@ -172,7 +172,7 @@ public final class JCSystem {
+    */
+   public static boolean[] makeTransientBooleanArray(short length, byte event)
+       throws NegativeArraySizeException, SystemException {
+-    return NativeImplementation.makeTransientBooleanArray(length, event);
++    return RuntimeBridge.makeTransientBooleanArray(length, event);
+   }
+ 
+   /**
+@@ -201,7 +201,7 @@ public final class JCSystem {
+    */
+   public static byte[] makeTransientByteArray(short length, byte event)
+       throws NegativeArraySizeException, SystemException {
+-    return NativeImplementation.makeTransientByteArray(length, event);
++    return RuntimeBridge.makeTransientByteArray(length, event);
+   }
+ 
+   /**
+@@ -230,7 +230,7 @@ public final class JCSystem {
+    */
+   public static short[] makeTransientShortArray(short length, byte event)
+       throws NegativeArraySizeException, SystemException {
+-    return NativeImplementation.makeTransientShortArray(length, event);
++    return RuntimeBridge.makeTransientShortArray(length, event);
+   }
+ 
+   /**
+@@ -260,7 +260,7 @@ public final class JCSystem {
+    */
+   public static Object[] makeTransientObjectArray(short length, byte event)
+       throws NegativeArraySizeException, SystemException {
+-    return NativeImplementation.makeTransientObjectArray(length, event);
++    return RuntimeBridge.makeTransientObjectArray(length, event);
+   }
+ 
+   /**
+@@ -301,7 +301,7 @@ public final class JCSystem {
+    * @since 3.0.4
+    */
+   public static Object makeGlobalArray(byte type, short length) {
+-    return NativeImplementation.makeGlobalArray(type, length);
++    return RuntimeBridge.makeGlobalArray(type, length);
+   }
+ 
+   /**
+@@ -333,7 +333,7 @@ public final class JCSystem {
+    *
+    * @return the <code>AID</code> object
+    */
+-  public static AID getAID() { return NativeImplementation.getAID(); }
++  public static AID getAID() { return RuntimeBridge.getAID(); }
+ 
+   /**
+    * Returns the Java Card runtime environment-owned instance of the
+@@ -366,7 +366,7 @@ public final class JCSystem {
+    *         <code>length</code> are out of range.
+    */
+   public static AID lookupAID(byte[] buffer, short offset, byte length) {
+-    return NativeImplementation.lookupAID(buffer, offset, length);
++    return RuntimeBridge.lookupAID(buffer, offset, length);
+   }
+ 
+   /**
+@@ -391,7 +391,7 @@ public final class JCSystem {
+    * @see #abortTransaction() abortTransaction()
+    */
+   public static void beginTransaction() throws TransactionException {
+-    byte status = NativeImplementation.beginTransaction();
++    byte status = RuntimeBridge.beginTransaction();
+     if (status != 0) {
+       TransactionException.throwIt(status == 1
+                                        ? TransactionException.IN_PROGRESS
+@@ -431,7 +431,7 @@ public final class JCSystem {
+    * @see #commitTransaction() commitTransaction()
+    */
+   public static void abortTransaction() throws TransactionException {
+-    byte status = NativeImplementation.abortTransaction();
++    byte status = RuntimeBridge.abortTransaction();
+     if (status != 0) {
+       TransactionException.throwIt(status == 1
+                                        ? TransactionException.NOT_IN_PROGRESS
+@@ -462,7 +462,7 @@ public final class JCSystem {
+    * @see #abortTransaction() abortTransaction()
+    */
+   public static void commitTransaction() throws TransactionException {
+-    byte status = NativeImplementation.commitTransaction();
++    byte status = RuntimeBridge.commitTransaction();
+     if (status != 0) {
+       TransactionException.throwIt(status == 1
+                                        ? TransactionException.NOT_IN_PROGRESS
+@@ -477,7 +477,7 @@ public final class JCSystem {
+    * @return 1 if transaction in progress, 0 if not
+    */
+   public static byte getTransactionDepth() {
+-    return NativeImplementation.getTransactionDepth();
++    return RuntimeBridge.getTransactionDepth();
+   }
+ 
+   /**
+@@ -493,7 +493,7 @@ public final class JCSystem {
+    * @see #getMaxCommitCapacity() getMaxCommitCapacity()
+    */
+   public static short getUnusedCommitCapacity() {
+-    return NativeImplementation.getUnusedCommitCapacity();
++    return RuntimeBridge.getUnusedCommitCapacity();
+   }
+ 
+   /**
+@@ -516,7 +516,7 @@ public final class JCSystem {
+    * @see #getUnusedCommitCapacity() getUnusedCommitCapacity()
+    */
+   public static short getMaxCommitCapacity() {
+-    return NativeImplementation.getMaxCommitCapacity();
++    return RuntimeBridge.getMaxCommitCapacity();
+   }
+ 
+   /**
+@@ -542,7 +542,7 @@ public final class JCSystem {
+    *         <code>null</code> if Java Card runtime environment
+    */
+   public static AID getPreviousContextAID() {
+-    return NativeImplementation.getPreviousContextAID();
++    return RuntimeBridge.getPreviousContextAID();
+   }
+ 
+   /**
+@@ -580,7 +580,7 @@ public final class JCSystem {
+    * @see #getAvailableMemory(short[], short, byte)
+    */
+   public static short getAvailableMemory(byte memoryType) {
+-    return NativeImplementation.getAvailableMemory(memoryType);
++    return RuntimeBridge.getAvailableMemory(memoryType);
+   }
+ 
+   /**
+@@ -636,7 +636,7 @@ public final class JCSystem {
+         memoryType > MEMORY_TYPE_TRANSIENT_DESELECT) {
+       SystemException.throwIt(SystemException.ILLEGAL_VALUE);
+     }
+-    NativeImplementation.getAvailableMemory(buffer, offset, memoryType);
++    RuntimeBridge.getAvailableMemory(buffer, offset, memoryType);
+   }
+ 
+   /**
+@@ -671,7 +671,7 @@ public final class JCSystem {
+    */
+   public static Shareable getAppletShareableInterfaceObject(AID serverAID,
+                                                             byte parameter) {
+-    return NativeImplementation.getAppletShareableInterfaceObject(serverAID,
++    return RuntimeBridge.getAppletShareableInterfaceObject(serverAID,
+                                                                   parameter);
+   }
+ 
+@@ -683,7 +683,7 @@ public final class JCSystem {
+    *         supported, <code>false</code> otherwise
+    */
+   public static boolean isObjectDeletionSupported() {
+-    return NativeImplementation.isObjectDeletionSupported();
++    return RuntimeBridge.isObjectDeletionSupported();
+   }
+ 
+   /**
+@@ -712,7 +712,7 @@ public final class JCSystem {
+    *                </ul>
+    */
+   public static void requestObjectDeletion() throws SystemException {
+-    NativeImplementation.requestObjectDeletion();
++    RuntimeBridge.requestObjectDeletion();
+   }
+ 
+   /**
+@@ -733,7 +733,7 @@ public final class JCSystem {
+    *         currently selected applet instance
+    */
+   public static byte getAssignedChannel() {
+-    return NativeImplementation.getAssignedChannel();
++    return RuntimeBridge.getAssignedChannel();
+   }
+ 
+   /**
+@@ -760,6 +760,6 @@ public final class JCSystem {
+    *      byte[] buffer, short offset, byte length )
+    */
+   public static boolean isAppletActive(AID theApplet) {
+-    return NativeImplementation.isAppletActive(theApplet);
++    return RuntimeBridge.isAppletActive(theApplet);
+   }
+ }
+diff --git a/src/javacard/framework/OwnerPIN.java b/src/javacard/framework/OwnerPIN.java
+index a6ca169..2801575 100644
+--- a/src/javacard/framework/OwnerPIN.java
++++ b/src/javacard/framework/OwnerPIN.java
+@@ -7,7 +7,7 @@
+ 
+ package javacard.framework;
+ 
+-import fr.gouv.ssi.nativeimpl.NativeImplementation;
++import pico.jcvm.runtime.RuntimeBridge;
+ 
+ /**
+  * This class represents an Owner PIN, implements Personal Identification Number
+@@ -92,7 +92,7 @@ public class OwnerPIN implements PIN {
+   protected boolean getValidatedFlag() {
+     // Kept in RAM by the runtime: never written to flash, outside
+     // transactions, cleared on card reset.
+-    return NativeImplementation.ownerPinGetValidated(this);
++    return RuntimeBridge.ownerPinGetValidated(this);
+   }
+ 
+   /**
+@@ -104,7 +104,7 @@ public class OwnerPIN implements PIN {
+    *            the new value for the validated flag
+    */
+   protected void setValidatedFlag(boolean value) {
+-    NativeImplementation.ownerPinSetValidated(this, value);
++    RuntimeBridge.ownerPinSetValidated(this, value);
+   }
+ 
+   /**
+@@ -219,18 +219,18 @@ public class OwnerPIN implements PIN {
+     // The runtime writes the decrement outside any transaction and makes it
+     // durable before returning, so neither an abort nor a power cut after
+     // the comparison can restore the counter.
+-    NativeImplementation.ownerPinSetTries(this, (byte)(this.triesLeft - 1));
++    RuntimeBridge.ownerPinSetTries(this, (byte)(this.triesLeft - 1));
+ 
+     if (length != this.pinSize) {
+       return false;
+     }
+ 
+     // Constant-time comparison.
+-    if (NativeImplementation.ownerPinCompare(pin, offset, pinValue, length)) {
++    if (RuntimeBridge.ownerPinCompare(pin, offset, pinValue, length)) {
+       this.setValidatedFlag(true);
+       // Do not dispatch through reset(): subclasses may override it to update
+       // auxiliary state, but a successful check must remain validated.
+-      NativeImplementation.ownerPinSetTries(this, this.tryLimit);
++      RuntimeBridge.ownerPinSetTries(this, this.tryLimit);
+       return true;
+     }
+ 
+@@ -260,7 +260,7 @@ public class OwnerPIN implements PIN {
+    */
+   public void reset() {
+     if (this.isValidated()) {
+-      NativeImplementation.ownerPinSetTries(this, this.tryLimit);
++      RuntimeBridge.ownerPinSetTries(this, this.tryLimit);
+       this.setValidatedFlag(false);
+     }
+   }
+@@ -312,7 +312,7 @@ public class OwnerPIN implements PIN {
+    * <code>PIN</code>.
+    */
+   public void resetAndUnblock() {
+-    NativeImplementation.ownerPinSetTries(this, this.tryLimit);
++    RuntimeBridge.ownerPinSetTries(this, this.tryLimit);
+     setValidatedFlag(false);
+   }
+ 
+diff --git a/src/javacard/framework/SensitiveArrays.java b/src/javacard/framework/SensitiveArrays.java
+index 35787fa..d397a16 100644
+--- a/src/javacard/framework/SensitiveArrays.java
++++ b/src/javacard/framework/SensitiveArrays.java
+@@ -7,7 +7,7 @@
+ 
+ package javacard.framework;
+ 
+-import fr.gouv.ssi.nativeimpl.NativeImplementation;
++import pico.jcvm.runtime.RuntimeBridge;
+ 
+ /**
+  * The {@code SensitiveArrays} class provides methods for creating and handling
+@@ -46,7 +46,7 @@ public class SensitiveArrays {
+    * @see #makeIntegritySensitiveArray(byte, byte, short)
+    */
+   public static void assertIntegrity(Object obj) {
+-    NativeImplementation.assertIntegrity(obj);
++    RuntimeBridge.assertIntegrity(obj);
+   }
+ 
+   /**
+@@ -66,7 +66,7 @@ public class SensitiveArrays {
+    * @see #makeIntegritySensitiveArray(byte, byte, short)
+    */
+   public static boolean isIntegritySensitive(Object obj) {
+-    return NativeImplementation.isIntegritySensitive(obj);
++    return RuntimeBridge.isIntegritySensitive(obj);
+   }
+ 
+   /**
+@@ -83,7 +83,7 @@ public class SensitiveArrays {
+    * @see #makeIntegritySensitiveArray(byte, byte, short)
+    */
+   public static boolean isIntegritySensitiveArraysSupported() {
+-    return NativeImplementation.isIntegritySensitiveArraysSupported();
++    return RuntimeBridge.isIntegritySensitiveArraysSupported();
+   }
+ 
+   /**
+@@ -126,7 +126,7 @@ public class SensitiveArrays {
+    */
+   public static Object makeIntegritySensitiveArray(byte type, byte memory,
+                                                    short length) {
+-    return NativeImplementation.makeIntegritySensitiveArray(type, memory,
++    return RuntimeBridge.makeIntegritySensitiveArray(type, memory,
+                                                             length);
+   }
+ 
+@@ -167,6 +167,6 @@ public class SensitiveArrays {
+    * @see JCSystem#getUnusedCommitCapacity()
+    */
+   public static short clearArray(Object obj) throws TransactionException {
+-    return NativeImplementation.clearArray(obj);
++    return RuntimeBridge.clearArray(obj);
+   }
+ }
+diff --git a/src/javacard/framework/Util.java b/src/javacard/framework/Util.java
+index 28eed92..6981797 100644
+--- a/src/javacard/framework/Util.java
++++ b/src/javacard/framework/Util.java
+@@ -7,7 +7,7 @@
+ 
+ package javacard.framework;
+ 
+-import fr.gouv.ssi.nativeimpl.NativeImplementation;
++import pico.jcvm.runtime.RuntimeBridge;
+ 
+ /**
+  * The <code>Util</code> class contains common utility functions. Some of the
+@@ -94,7 +94,7 @@ public class Util {
+       throws ArrayIndexOutOfBoundsException, NullPointerException,
+              TransactionException {
+ 
+-    NativeImplementation.resetSensitiveResult();
++    RuntimeBridge.resetSensitiveResult();
+ 
+     if (src == null || dest == null) {
+       throw new NullPointerException();
+@@ -118,7 +118,7 @@ public class Util {
+       ret = Util.arrayCopyNonAtomic(src, srcOff, dest, destOff, length);
+       // The nested non-atomic copy has its own result. Clear it until this
+       // atomic operation, including commit, has completed successfully.
+-      NativeImplementation.resetSensitiveResult();
++      RuntimeBridge.resetSensitiveResult();
+ 
+       if (startedTransaction) {
+         JCSystem.commitTransaction();
+@@ -131,7 +131,7 @@ public class Util {
+       }
+     }
+ 
+-    NativeImplementation.setSensitiveResultShort(ret);
++    RuntimeBridge.setSensitiveResultShort(ret);
+ 
+     return ret;
+   }
+@@ -218,7 +218,7 @@ public class Util {
+                                                short length)
+       throws ArrayIndexOutOfBoundsException, NullPointerException,
+              SystemException {
+-    NativeImplementation.resetSensitiveResult();
++    RuntimeBridge.resetSensitiveResult();
+     // Use memmove ordering when the source and destination are the same array
+     // and the destination starts inside the source range. A forward copy would
+     // overwrite bytes that later iterations still need to read.
+@@ -234,7 +234,7 @@ public class Util {
+     }
+ 
+     short result = (short)(destOff + length);
+-    NativeImplementation.setSensitiveResultShort(result);
++    RuntimeBridge.setSensitiveResultShort(result);
+     return result;
+   }
+ 
+@@ -289,7 +289,7 @@ public class Util {
+   public static final short arrayFill(byte[] bArray, short bOff, short bLen,
+                                       byte bValue)
+       throws ArrayIndexOutOfBoundsException, NullPointerException {
+-    NativeImplementation.resetSensitiveResult();
++    RuntimeBridge.resetSensitiveResult();
+     if (bArray == null) {
+       throw new NullPointerException();
+     }
+@@ -309,7 +309,7 @@ public class Util {
+     short ret = 0;
+     try {
+       ret = Util.arrayFillNonAtomic(bArray, bOff, bLen, bValue);
+-      NativeImplementation.resetSensitiveResult();
++      RuntimeBridge.resetSensitiveResult();
+ 
+       if (startedTransaction) {
+         JCSystem.commitTransaction();
+@@ -322,7 +322,7 @@ public class Util {
+       }
+     }
+ 
+-    NativeImplementation.setSensitiveResultShort(ret);
++    RuntimeBridge.setSensitiveResultShort(ret);
+ 
+     return ret;
+   }
+@@ -390,14 +390,14 @@ public class Util {
+                                                short bLen, byte bValue)
+       throws ArrayIndexOutOfBoundsException, NullPointerException,
+              SystemException {
+-    NativeImplementation.resetSensitiveResult();
++    RuntimeBridge.resetSensitiveResult();
+ 
+     for (short idx = 0; idx < bLen; idx++) {
+       bArray[(short)(bOff + idx)] = bValue;
+     }
+ 
+     short result = (short)(bOff + bLen);
+-    NativeImplementation.setSensitiveResultShort(result);
++    RuntimeBridge.setSensitiveResultShort(result);
+     return result;
+   }
+ 
+@@ -458,20 +458,20 @@ public class Util {
+   public static final byte arrayCompare(byte[] src, short srcOff, byte[] dest,
+                                         short destOff, short length)
+       throws ArrayIndexOutOfBoundsException, NullPointerException {
+-    NativeImplementation.resetSensitiveResult();
++    RuntimeBridge.resetSensitiveResult();
+     for (short idx = 0; idx < length; idx++) {
+       if (src[(short)(srcOff + idx)] < dest[(short)(destOff + idx)]) {
+-        NativeImplementation.setSensitiveResultShort((short)-1);
++        RuntimeBridge.setSensitiveResultShort((short)-1);
+         return -1;
+       } else if (src[(short)(srcOff + idx)] == dest[(short)(destOff + idx)]) {
+         continue;
+       } else if (src[(short)(srcOff + idx)] > dest[(short)(destOff + idx)]) {
+-        NativeImplementation.setSensitiveResultShort((short)1);
++        RuntimeBridge.setSensitiveResultShort((short)1);
+         return 1;
+       }
+     }
+ 
+-    NativeImplementation.setSensitiveResultShort((short)0);
++    RuntimeBridge.setSensitiveResultShort((short)0);
+     return 0;
+   }
+ 
+@@ -545,7 +545,7 @@ public class Util {
+   public static final short setShort(byte[] bArray, short bOff, short sValue)
+       throws TransactionException, NullPointerException,
+              ArrayIndexOutOfBoundsException {
+-    NativeImplementation.resetSensitiveResult();
++    RuntimeBridge.resetSensitiveResult();
+ 
+     if (bArray == null) {
+       throw new NullPointerException();
+@@ -579,7 +579,7 @@ public class Util {
+     }
+ 
+     short result = (short)(bOff + 2);
+-    NativeImplementation.setSensitiveResultShort(result);
++    RuntimeBridge.setSensitiveResultShort(result);
+     return result;
+   }
+ }
+diff --git a/src/javacard/framework/service/BasicService.java b/src/javacard/framework/service/BasicService.java
+index 350d969..85225dc 100644
+--- a/src/javacard/framework/service/BasicService.java
++++ b/src/javacard/framework/service/BasicService.java
+@@ -7,7 +7,7 @@
+ 
+ package javacard.framework.service;
+ 
+-import fr.gouv.ssi.nativeimpl.NativeImplementation;
++import pico.jcvm.runtime.RuntimeBridge;
+ import javacard.framework.APDU;
+ import javacard.framework.ISO7816;
+ import javacard.framework.Util;
+@@ -505,7 +505,7 @@ public class BasicService implements Service {
+    *         processed
+    */
+   public boolean selectingApplet() {
+-    NativeImplementation n = new NativeImplementation();
++    RuntimeBridge n = new RuntimeBridge();
+     return n.selectingApplet();
+   }
+ }
+diff --git a/src/javacard/framework/service/CardRemoteObject.java b/src/javacard/framework/service/CardRemoteObject.java
+index 98ac06d..6718811 100644
+--- a/src/javacard/framework/service/CardRemoteObject.java
++++ b/src/javacard/framework/service/CardRemoteObject.java
+@@ -8,7 +8,7 @@
+ package javacard.framework.service;
+ 
+ import java.rmi.Remote;
+-import fr.gouv.ssi.nativeimpl.NativeImplementation;
++import pico.jcvm.runtime.RuntimeBridge;
+ import javacard.framework.SystemException;
+ 
+ /**
+@@ -51,7 +51,7 @@ public class CardRemoteObject extends Object implements java.rmi.Remote {
+    *             </ul>
+    */
+   public static void export(Remote obj) throws SecurityException {
+-    NativeImplementation.exportRemoteObject(obj);
++    RuntimeBridge.exportRemoteObject(obj);
+   }
+ 
+   /**
+@@ -75,6 +75,6 @@ public class CardRemoteObject extends Object implements java.rmi.Remote {
+    *             context
+    */
+   public static void unexport(Remote obj) throws SecurityException {
+-    NativeImplementation.unexportRemoteObject(obj);
++    RuntimeBridge.unexportRemoteObject(obj);
+   }
+ }
+diff --git a/src/javacard/framework/service/RMIService.java b/src/javacard/framework/service/RMIService.java
+index 9f7b0a7..970c1ff 100644
+--- a/src/javacard/framework/service/RMIService.java
++++ b/src/javacard/framework/service/RMIService.java
+@@ -19,7 +19,7 @@ import javacard.framework.SystemException;
+ import javacard.framework.TransactionException;
+ import javacard.framework.UserException;
+ import javacard.framework.Util;
+-import fr.gouv.ssi.nativeimpl.NativeImplementation;
++import pico.jcvm.runtime.RuntimeBridge;
+ 
+ /**
+  * An implementation of a service that is used to process Java Card platform RMI
+@@ -97,13 +97,13 @@ public class RMIService extends BasicService implements RemoteService {
+ 
+   boolean beginSelectionSession() {
+     invokeInstructionByte = nextInvokeInstructionByte;
+-    if (!NativeImplementation.retainRemoteObjectForSession(initialObject)) {
++    if (!RuntimeBridge.retainRemoteObjectForSession(initialObject)) {
+       // The VM rebuilds the applet object graph when restoring an installed
+       // applet. CardRemoteObject's transient export registry is not part of
+       // that graph, so restore the service's initial reference on first use.
+-      NativeImplementation.exportRemoteObject(initialObject);
++      RuntimeBridge.exportRemoteObject(initialObject);
+     }
+-    return NativeImplementation.retainRemoteObjectForSession(initialObject);
++    return RuntimeBridge.retainRemoteObjectForSession(initialObject);
+   }
+ 
+   /**
+@@ -208,7 +208,7 @@ public class RMIService extends BasicService implements RemoteService {
+         ServiceException.throwIt(ServiceException.CANNOT_ACCESS_IN_COMMAND);
+       }
+       short incomingLength = receiveInData(apdu);
+-      short responseLength = NativeImplementation.processRemoteInvoke(
++      short responseLength = RuntimeBridge.processRemoteInvoke(
+           buffer, incomingLength, referenceWithInterfaces);
+       if (responseLength < 1 ||
+           responseLength > (short)(buffer.length - 5)) {
+@@ -224,7 +224,7 @@ public class RMIService extends BasicService implements RemoteService {
+     if ((buffer[(short)1] & (byte)0xff) != (byte)0xa4 ||
+         (buffer[(short)2] & (byte)0xff) != (byte)0x04 ||
+         (buffer[(short)3] & (byte)0xef) != 0 ||
+-        !NativeImplementation.isAppletSelecting()) {
++        !RuntimeBridge.isAppletSelecting()) {
+       return false;
+     }
+ 
+@@ -238,12 +238,12 @@ public class RMIService extends BasicService implements RemoteService {
+ 
+     referenceWithInterfaces = (buffer[(short)3] & (byte)0x10) != 0;
+     beginSelectionSession();
+-    short objectId = NativeImplementation.getRemoteObjectId(initialObject);
++    short objectId = RuntimeBridge.getRemoteObjectId(initialObject);
+     short descriptorLength = 0;
+     byte referenceTag = (byte)0x81;
+     short referenceLength = 3;
+     if (objectId >= 0) {
+-      descriptorLength = NativeImplementation.encodeRemoteReference(
++      descriptorLength = RuntimeBridge.encodeRemoteReference(
+           initialObject, referenceWithInterfaces, referenceBuffer);
+       if (descriptorLength > 0) {
+         referenceLength = (short)(descriptorLength + 1);
+diff --git a/src/javacard/security/InitializedMessageDigest.java b/src/javacard/security/InitializedMessageDigest.java
+index 8d34930..dfa1865 100644
+--- a/src/javacard/security/InitializedMessageDigest.java
++++ b/src/javacard/security/InitializedMessageDigest.java
+@@ -7,7 +7,7 @@
+ 
+ package javacard.security;
+ 
+-import fr.gouv.ssi.nativeimpl.NativeImplementation;
++import pico.jcvm.runtime.RuntimeBridge;
+ import javacard.framework.JCSystem;
+ import javacard.framework.SystemException;
+ 
+@@ -178,7 +178,7 @@ public abstract class InitializedMessageDigest extends MessageDigest {
+     public static final OneShot open(byte algorithm) throws CryptoException {
+       // JCRE-owned temporary instance in RAM; its state is never written to
+       // persistent memory and is lost on reset or power loss.
+-      return (OneShot) NativeImplementation.oneShotOpen((byte) 5, algorithm,
++      return (OneShot) RuntimeBridge.oneShotOpen((byte) 5, algorithm,
+                                                         (byte) 0, (byte) 0);
+     }
+ 
+@@ -192,7 +192,7 @@ public abstract class InitializedMessageDigest extends MessageDigest {
+      * caller.
+      */
+     public void close() {
+-      NativeImplementation.oneShotClose(this);
++      RuntimeBridge.oneShotClose(this);
+     }
+ 
+     /**
+@@ -286,7 +286,7 @@ public abstract class InitializedMessageDigest extends MessageDigest {
+      * called from a context other than the one that opened it.
+      */
+     private InitializedMessageDigest delegate() {
+-      return (InitializedMessageDigest) NativeImplementation.oneShotDelegate(this);
++      return (InitializedMessageDigest) RuntimeBridge.oneShotDelegate(this);
+     }
+   }
+ }
+diff --git a/src/javacard/security/MessageDigest.java b/src/javacard/security/MessageDigest.java
+index dbe28f6..05c9db5 100644
+--- a/src/javacard/security/MessageDigest.java
++++ b/src/javacard/security/MessageDigest.java
+@@ -7,7 +7,7 @@
+ 
+ package javacard.security;
+ 
+-import fr.gouv.ssi.nativeimpl.NativeImplementation;
++import pico.jcvm.runtime.RuntimeBridge;
+ import javacard.framework.SystemException;
+ import javacard.security.InitializedMessageDigest;
+ 
+@@ -440,7 +440,7 @@ public abstract class MessageDigest {
+     public static final OneShot open(byte algorithm) throws CryptoException {
+       // JCRE-owned temporary instance in RAM; its state is never written to
+       // persistent memory and is lost on reset or power loss.
+-      return (OneShot) NativeImplementation.oneShotOpen((byte) 3, algorithm,
++      return (OneShot) RuntimeBridge.oneShotOpen((byte) 3, algorithm,
+                                                         (byte) 0, (byte) 0);
+     }
+ 
+@@ -454,7 +454,7 @@ public abstract class MessageDigest {
+      * caller.
+      */
+     public void close() {
+-      NativeImplementation.oneShotClose(this);
++      RuntimeBridge.oneShotClose(this);
+     }
+ 
+     /**
+@@ -528,7 +528,7 @@ public abstract class MessageDigest {
+      * called from a context other than the one that opened it.
+      */
+     private MessageDigest delegate() {
+-      return (MessageDigest) NativeImplementation.oneShotDelegate(this);
++      return (MessageDigest) RuntimeBridge.oneShotDelegate(this);
+     }
+   }
+ }
+diff --git a/src/javacard/security/RandomData.java b/src/javacard/security/RandomData.java
+index 9a17f27..3ad6424 100644
+--- a/src/javacard/security/RandomData.java
++++ b/src/javacard/security/RandomData.java
+@@ -7,7 +7,7 @@
+ 
+ package javacard.security;
+ 
+-import fr.gouv.ssi.nativeimpl.NativeImplementation;
++import pico.jcvm.runtime.RuntimeBridge;
+ 
+ /**
+  * The <code>RandomData</code> abstract class is the base class for random
+@@ -279,7 +279,7 @@ public class RandomData {
+     public static final OneShot open(byte algorithm) throws CryptoException {
+       // JCRE-owned temporary instance in RAM; nothing is written to persistent
+       // memory.
+-      return (OneShot) NativeImplementation.oneShotOpen((byte) 4, algorithm,
++      return (OneShot) RuntimeBridge.oneShotOpen((byte) 4, algorithm,
+                                                         (byte) 0, (byte) 0);
+     }
+ 
+@@ -293,7 +293,7 @@ public class RandomData {
+      * caller.
+      */
+     public void close() {
+-      NativeImplementation.oneShotClose(this);
++      RuntimeBridge.oneShotClose(this);
+     }
+ 
+     /**
+@@ -305,7 +305,7 @@ public class RandomData {
+      */
+     @Override
+     public byte getAlgorithm() {
+-      NativeImplementation.oneShotDelegate(this);
++      RuntimeBridge.oneShotDelegate(this);
+       return ALG_SECURE_RANDOM;
+     }
+ 
+@@ -320,7 +320,7 @@ public class RandomData {
+      */
+     @Override
+     public void generateData(byte[] buffer, short offset, short length) {
+-      NativeImplementation.oneShotRandom(this, buffer, offset, length);
++      RuntimeBridge.oneShotRandom(this, buffer, offset, length);
+     }
+ 
+     /**
+@@ -333,7 +333,7 @@ public class RandomData {
+     @Override
+     public short nextBytes(byte[] buffer, short offset, short length)
+         throws CryptoException {
+-      NativeImplementation.oneShotRandom(this, buffer, offset, length);
++      RuntimeBridge.oneShotRandom(this, buffer, offset, length);
+       return (short) (offset + length);
+     }
+ 
+@@ -348,7 +348,7 @@ public class RandomData {
+     public void setSeed(byte[] buffer, short offset, short length) {
+       // The secure generator is reseeded by the platform; supplemental seed
+       // material is checked and otherwise ignored, as in getInstance().
+-      NativeImplementation.oneShotDelegate(this);
++      RuntimeBridge.oneShotDelegate(this);
+       if (buffer == null) {
+         throw new NullPointerException();
+       }
+diff --git a/src/javacard/security/Signature.java b/src/javacard/security/Signature.java
+index 4872d5b..49a1824 100644
+--- a/src/javacard/security/Signature.java
++++ b/src/javacard/security/Signature.java
+@@ -7,7 +7,7 @@
+ 
+ package javacard.security;
+ 
+-import fr.gouv.ssi.nativeimpl.NativeImplementation;
++import pico.jcvm.runtime.RuntimeBridge;
+ import javacard.framework.JCSystem;
+ import javacard.framework.SystemException;
+ import javacardx.crypto.Cipher;
+@@ -1786,7 +1786,7 @@ public abstract class Signature implements SignatureMessageRecovery {
+         throws CryptoException {
+       // JCRE-owned temporary instance in RAM; its state is never written to
+       // persistent memory and is lost on reset or power loss.
+-      return (OneShot) NativeImplementation.oneShotOpen(
++      return (OneShot) RuntimeBridge.oneShotOpen(
+           (byte) 2, messageDigestAlgorithm, cipherAlgorithm, paddingAlgorithm);
+     }
+ 
+@@ -1800,7 +1800,7 @@ public abstract class Signature implements SignatureMessageRecovery {
+      * caller.
+      */
+     public void close() {
+-      NativeImplementation.oneShotClose(this);
++      RuntimeBridge.oneShotClose(this);
+     }
+ 
+     /**
+@@ -1999,7 +1999,7 @@ public abstract class Signature implements SignatureMessageRecovery {
+      * called from a context other than the one that opened it.
+      */
+     private Signature delegate() {
+-      return (Signature) NativeImplementation.oneShotDelegate(this);
++      return (Signature) RuntimeBridge.oneShotDelegate(this);
+     }
+   }
+ }
+diff --git a/src/javacardx/crypto/Cipher.java b/src/javacardx/crypto/Cipher.java
+index 4b8ce26..b40ae68 100644
+--- a/src/javacardx/crypto/Cipher.java
++++ b/src/javacardx/crypto/Cipher.java
+@@ -7,7 +7,7 @@
+ 
+ package javacardx.crypto;
+ 
+-import fr.gouv.ssi.nativeimpl.NativeImplementation;
++import pico.jcvm.runtime.RuntimeBridge;
+ import static javacardx.crypto.AEADCipher.ALG_AES_CCM;
+ import static javacardx.crypto.AEADCipher.ALG_AES_GCM;
+ 
+@@ -1205,7 +1205,7 @@ public abstract class Cipher {
+         throws CryptoException {
+       // JCRE-owned temporary instance in RAM; its state is never written to
+       // persistent memory and is lost on reset or power loss.
+-      return (OneShot) NativeImplementation.oneShotOpen((byte) 1, cipherAlgorithm,
++      return (OneShot) RuntimeBridge.oneShotOpen((byte) 1, cipherAlgorithm,
+                                                         paddingAlgorithm, (byte) 0);
+     }
+ 
+@@ -1219,7 +1219,7 @@ public abstract class Cipher {
+      * caller.
+      */
+     public void close() {
+-      NativeImplementation.oneShotClose(this);
++      RuntimeBridge.oneShotClose(this);
+     }
+ 
+     /**
+@@ -1322,7 +1322,7 @@ public abstract class Cipher {
+      * called from a context other than the one that opened it.
+      */
+     private Cipher delegate() {
+-      return (Cipher) NativeImplementation.oneShotDelegate(this);
++      return (Cipher) RuntimeBridge.oneShotDelegate(this);
+     }
+   }
+ }
+diff --git a/src/javacardx/framework/util/ArrayLogic.java b/src/javacardx/framework/util/ArrayLogic.java
+index 17ac997..c5d76fe 100644
+--- a/src/javacardx/framework/util/ArrayLogic.java
++++ b/src/javacardx/framework/util/ArrayLogic.java
+@@ -7,7 +7,7 @@
+ 
+ package javacardx.framework.util;
+ 
+-import fr.gouv.ssi.nativeimpl.NativeImplementation;
++import pico.jcvm.runtime.RuntimeBridge;
+ import javacard.framework.SystemException;
+ import javacard.framework.TransactionException;
+ 
+@@ -18,7 +18,7 @@ import javacard.framework.TransactionException;
+  * the methods in <code>ArrayLogic</code> class are static methods.
+  * <p>
+  * Some methods of <code>ArrayLogic</code>, namely
+- * <code>arrayCopyRepack()</code>, <code>arrayCopyRepackNonAtomic()</code>
++ * <code>copyPrimitiveArrayRangeAtomic()</code>, <code>copyPrimitiveArrayRangeNonAtomic()</code>
+  * and <code>arrayFillGenericNonAtomic()</code>, refer to the persistence of
+  * array objects. The term <em>persistent</em> means that arrays and their
+  * values persist from one CAD session to the next, indefinitely. The
+@@ -135,12 +135,12 @@ public final class ArrayLogic {
+    *                incorrect
+    *                </ul>
+    */
+-  public static final short arrayCopyRepack(Object src, short srcOff,
++  public static final short copyPrimitiveArrayRangeAtomic(Object src, short srcOff,
+                                             short srcLen, Object dest,
+                                             short destOff)
+       throws ArrayIndexOutOfBoundsException, NullPointerException,
+              TransactionException, UtilException {
+-    return NativeImplementation.arrayCopyRepack(src, srcOff, srcLen, dest,
++    return RuntimeBridge.copyPrimitiveArrayRangeAtomic(src, srcOff, srcLen, dest,
+                                                 destOff);
+   }
+ 
+@@ -256,12 +256,12 @@ public final class ArrayLogic {
+    * if {@code dest} is a persistent integrity-sensitive array object.</li>
+    * </ul>
+    */
+-  public static final short arrayCopyRepackNonAtomic(Object src, short srcOff,
++  public static final short copyPrimitiveArrayRangeNonAtomic(Object src, short srcOff,
+                                                      short srcLen, Object dest,
+                                                      short destOff)
+       throws ArrayIndexOutOfBoundsException, NullPointerException,
+              UtilException, SystemException {
+-    return NativeImplementation.arrayCopyRepackNonAtomic(src, srcOff, srcLen,
++    return RuntimeBridge.copyPrimitiveArrayRangeNonAtomic(src, srcOff, srcLen,
+                                                          dest, destOff);
+   }
+ 
+@@ -344,7 +344,7 @@ public final class ArrayLogic {
+                                              short valOff)
+       throws ArrayIndexOutOfBoundsException, NullPointerException,
+              UtilException, TransactionException {
+-    return NativeImplementation.arrayFillGeneric(theArray, off, len, valArray,
++    return RuntimeBridge.arrayFillGeneric(theArray, off, len, valArray,
+                                                  valOff);
+   }
+ 
+@@ -440,7 +440,7 @@ public final class ArrayLogic {
+                             Object valArray, short valOff)
+       throws ArrayIndexOutOfBoundsException, NullPointerException,
+              UtilException, SystemException {
+-    return NativeImplementation.arrayFillGenericNonAtomic(theArray, off, len,
++    return RuntimeBridge.arrayFillGenericNonAtomic(theArray, off, len,
+                                                           valArray, valOff);
+   }
+ 
+@@ -512,7 +512,7 @@ public final class ArrayLogic {
+                                                short length)
+       throws ArrayIndexOutOfBoundsException, NullPointerException,
+              UtilException {
+-    return NativeImplementation.arrayCompareGeneric(src, srcOff, dest, destOff,
++    return RuntimeBridge.arrayCompareGeneric(src, srcOff, dest, destOff,
+                                                     length);
+   }
+ 
+@@ -590,7 +590,7 @@ public final class ArrayLogic {
+                                              byte[] valArray, short valOff)
+       throws ArrayIndexOutOfBoundsException, NullPointerException,
+              UtilException {
+-    return NativeImplementation.arrayFindGeneric(theArray, off, valArray,
++    return RuntimeBridge.arrayFindGeneric(theArray, off, valArray,
+                                                  valOff);
+   }
+ }
+diff --git a/src/javacardx/framework/util/intx/JCint.java b/src/javacardx/framework/util/intx/JCint.java
+index aebe245..7417524 100644
+--- a/src/javacardx/framework/util/intx/JCint.java
++++ b/src/javacardx/framework/util/intx/JCint.java
+@@ -7,7 +7,7 @@
+ 
+ package javacardx.framework.util.intx;
+ 
+-import fr.gouv.ssi.nativeimpl.NativeImplementation;
++import pico.jcvm.runtime.RuntimeBridge;
+ import javacard.framework.JCSystem;
+ import javacard.framework.SystemException;
+ import javacard.framework.TransactionException;
+@@ -166,6 +166,6 @@ public final class JCint {
+    */
+   public static int[] makeTransientIntArray(short length, byte event)
+       throws NegativeArraySizeException, SystemException {
+-    return NativeImplementation.makeTransientIntArray(length, event);
++    return RuntimeBridge.makeTransientIntArray(length, event);
+   }
+ }
+diff --git a/src/javacardx/security/SensitiveResult.java b/src/javacardx/security/SensitiveResult.java
+index b1a8486..37d88a8 100644
+--- a/src/javacardx/security/SensitiveResult.java
++++ b/src/javacardx/security/SensitiveResult.java
+@@ -7,7 +7,7 @@
+ 
+ package javacardx.security;
+ 
+-import fr.gouv.ssi.nativeimpl.NativeImplementation;
++import pico.jcvm.runtime.RuntimeBridge;
+ 
+ /**
+  * The {@code SensitiveResult} class provides methods for asserting results of
+@@ -121,7 +121,7 @@ public final class SensitiveResult {
+    * that of the stored result.
+    */
+   public static void assertEquals(Object obj) throws SecurityException {
+-    NativeImplementation.assertSensitiveResultObject(obj);
++    RuntimeBridge.assertSensitiveResultObject(obj);
+   }
+ 
+   /**
+@@ -131,7 +131,7 @@ public final class SensitiveResult {
+    * @throws SecurityException if the stored result is not set to {@code true}.
+    */
+   public static void assertTrue() throws SecurityException {
+-    NativeImplementation.assertSensitiveResultBoolean(true);
++    RuntimeBridge.assertSensitiveResultBoolean(true);
+   }
+ 
+   /**
+@@ -141,7 +141,7 @@ public final class SensitiveResult {
+    * @throws SecurityException if the stored result is not set to {@code false}.
+    */
+   public static void assertFalse() throws SecurityException {
+-    NativeImplementation.assertSensitiveResultBoolean(false);
++    RuntimeBridge.assertSensitiveResultBoolean(false);
+   }
+ 
+   /**
+@@ -152,7 +152,7 @@ public final class SensitiveResult {
+    * @throws SecurityException if the stored result is not negative.
+    */
+   public static void assertNegative() throws SecurityException {
+-    NativeImplementation.assertSensitiveResultShort((short)0, (byte)2);
++    RuntimeBridge.assertSensitiveResultShort((short)0, (byte)2);
+   }
+ 
+   /**
+@@ -163,7 +163,7 @@ public final class SensitiveResult {
+    * @throws SecurityException if the stored result is not positive.
+    */
+   public static void assertPositive() throws SecurityException {
+-    NativeImplementation.assertSensitiveResultShort((short)0, (byte)1);
++    RuntimeBridge.assertSensitiveResultShort((short)0, (byte)1);
+   }
+ 
+   /**
+@@ -174,7 +174,7 @@ public final class SensitiveResult {
+    * @throws SecurityException if the stored result is not zero.
+    */
+   public static void assertZero() throws SecurityException {
+-    NativeImplementation.assertSensitiveResultShort((short)0, (byte)0);
++    RuntimeBridge.assertSensitiveResultShort((short)0, (byte)0);
+   }
+ 
+   /**
+@@ -187,7 +187,7 @@ public final class SensitiveResult {
+    * stored result.
+    */
+   public static void assertEquals(short val) throws SecurityException {
+-    NativeImplementation.assertSensitiveResultShort(val, (byte)0);
++    RuntimeBridge.assertSensitiveResultShort(val, (byte)0);
+   }
+ 
+   /**
+@@ -200,7 +200,7 @@ public final class SensitiveResult {
+    * the stored result.
+    */
+   public static void assertGreaterThan(short val) throws SecurityException {
+-    NativeImplementation.assertSensitiveResultShort(val, (byte)1);
++    RuntimeBridge.assertSensitiveResultShort(val, (byte)1);
+   }
+ 
+   /**
+@@ -213,7 +213,7 @@ public final class SensitiveResult {
+    * the stored result.
+    */
+   public static void assertLessThan(short val) throws SecurityException {
+-    NativeImplementation.assertSensitiveResultShort(val, (byte)2);
++    RuntimeBridge.assertSensitiveResultShort(val, (byte)2);
+   }
+ 
+   /**
+@@ -221,6 +221,6 @@ public final class SensitiveResult {
+    * <em>Unassigned</em> and any subsequent assertion of the result will fail.
+    */
+   public static void reset() {
+-    NativeImplementation.resetSensitiveResult();
++    RuntimeBridge.resetSensitiveResult();
+   }
+ } // end class
+diff --git a/src/fr/gouv/ssi/starter/Starter.java b/src/pico/jcvm/boot/VmBootstrap.java
+similarity index 90%
+rename from src/fr/gouv/ssi/starter/Starter.java
+rename to src/pico/jcvm/boot/VmBootstrap.java
+index 1032770..ed5fa97 100644
+--- a/src/fr/gouv/ssi/starter/Starter.java
++++ b/src/pico/jcvm/boot/VmBootstrap.java
+@@ -1,4 +1,4 @@
+-package fr.gouv.ssi.starter;
++package pico.jcvm.boot;
+ 
+ /*-
+  * #%L
+@@ -33,7 +33,7 @@ import org.globalplatform.*;
+  *
+  * @author Guillaume Bouffard
+  */
+-public class Starter {
++public class VmBootstrap {
+ 
+   /**
+    * <p>Starting method.</p>
+@@ -41,7 +41,7 @@ public class Starter {
+    * <p>This method is call by the Java Card Runtime Environment to run the
+    * VM</p>
+    */
+-  public static void run() {
++  public static void initializeCardRegistry() {
+     PlateformeGlobale gp = PlateformeGlobale.getInstance();
+   }
+ 
+@@ -52,7 +52,7 @@ public class Starter {
+    * The VM still calls this method in installer context so native filesystem
+    * initialization performed by the host runtime keeps its normal privileges.
+    */
+-  public static void runVPCD() {
++  public static void enterVpcdInstallerContext() {
+     // Intentionally empty.
+   }
+ }
+diff --git a/src/fr/gouv/ssi/nativeimpl/NativeImplementation.java b/src/pico/jcvm/runtime/RuntimeBridge.java
+similarity index 98%
+rename from src/fr/gouv/ssi/nativeimpl/NativeImplementation.java
+rename to src/pico/jcvm/runtime/RuntimeBridge.java
+index 65be3a6..5e00873 100644
+--- a/src/fr/gouv/ssi/nativeimpl/NativeImplementation.java
++++ b/src/pico/jcvm/runtime/RuntimeBridge.java
+@@ -1,4 +1,4 @@
+-package fr.gouv.ssi.nativeimpl;
++package pico.jcvm.runtime;
+ 
+ /*-
+  * #%L
+@@ -40,7 +40,7 @@ import javacardx.framework.util.UtilException;
+  * @author Guillaume Bouffard
+  */
+ 
+-public class NativeImplementation {
++public class RuntimeBridge {
+ 
+   /**
+    * Native implementation of
+@@ -724,7 +724,7 @@ public class NativeImplementation {
+ 
+   /**
+    * Native implementation of
+-   * <code>javacardx.framework.util.ArrayLogic.arrayCopyRepack</code>
++   * <code>javacardx.framework.util.ArrayLogic.copyPrimitiveArrayRangeAtomic</code>
+    * function.
+    *
+    * @param src
+@@ -759,9 +759,9 @@ public class NativeImplementation {
+    *                </ul>
+    *
+    *  @see
+-   *     javacardx.framework.util.ArrayLogic#arrayCopyRepack(Object,short,short,Object,short)
++   *     javacardx.framework.util.ArrayLogic#copyPrimitiveArrayRangeAtomic(Object,short,short,Object,short)
+    */
+-  public static final native short arrayCopyRepack(Object src, short srcOff,
++  public static final native short copyPrimitiveArrayRangeAtomic(Object src, short srcOff,
+                                                    short srcLen, Object dest,
+                                                    short destOff)
+       throws ArrayIndexOutOfBoundsException, NullPointerException,
+@@ -769,7 +769,7 @@ public class NativeImplementation {
+ 
+   /**
+    * Native implementation of
+-   * <code>javacardx.framework.util.ArrayLogic.arrayCopyRepackNonAtomic</code>
++   * <code>javacardx.framework.util.ArrayLogic.copyPrimitiveArrayRangeNonAtomic</code>
+    * function.
+    *
+    * @param src
+@@ -805,10 +805,10 @@ public class NativeImplementation {
+    * </ul>
+    *
+    *  @see
+-   *     javacardx.framework.util.ArrayLogic#arrayCopyRepackNonAtomic(Object,short,short,Object,short)
++   *     javacardx.framework.util.ArrayLogic#copyPrimitiveArrayRangeNonAtomic(Object,short,short,Object,short)
+    */
+   public static final native short
+-  arrayCopyRepackNonAtomic(Object src, short srcOff, short srcLen, Object dest,
++  copyPrimitiveArrayRangeNonAtomic(Object src, short srcOff, short srcLen, Object dest,
+                            short destOff)
+       throws ArrayIndexOutOfBoundsException, NullPointerException,
+              UtilException, SystemException;

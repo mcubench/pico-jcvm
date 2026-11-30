@@ -567,6 +567,17 @@ ONESHOT_ROWS: tuple[tuple[tuple[str, ...], str, str], ...] = (
 
 def emit(config: dict[str, bool], out_dir: Path, profile: str) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
+    runtime_dir = out_dir / "java/pico/jcvm/runtime"
+    legacy_runtime_dir = out_dir / "java/fr/gouv/ssi/nativeimpl"
+    # The converter still scans existing generated trees after an upgrade.
+    for filename in (
+        "RSAKeyProvider.java", "RandomDataNativeBridge.java",
+        "CbcCipherNativeBridge.java", "RsaCipherNativeBridge.java",
+        "RSACipherProvider.java", "MacNativeBridge.java",
+        "RSASignatureProvider.java", "Sha256NativeBridge.java",
+        "MbedTlsDigestNativeBridge.java",
+    ):
+        (legacy_runtime_dir / filename).unlink(missing_ok=True)
     # Generated Java support is an input tree to the API converter. Remove
     # legacy key provider files left by older profiles before emitting outputs.
     for stale in (
@@ -574,7 +585,7 @@ def emit(config: dict[str, bool], out_dir: Path, profile: str) -> None:
         out_dir / "java/javacard/security/KeyProviderBase.java",
         out_dir / "java/javacard/security/AESKeyProvider.java",
         out_dir / "java/javacard/security/DESKeyProvider.java",
-        out_dir / "java/fr/gouv/ssi/nativeimpl/RSAKeyProvider.java",
+        runtime_dir / "RSAKeyProvider.java",
     ):
         stale.unlink(missing_ok=True)
     csv_output = io.StringIO(newline="")
@@ -777,8 +788,7 @@ def emit(config: dict[str, bool], out_dir: Path, profile: str) -> None:
     write_if_changed(out_dir / "profile.txt", profile + "\n")
     java_dir = out_dir / "java/javacard/security"
     java_dir.mkdir(parents=True, exist_ok=True)
-    nativeimpl_dir = out_dir / "java/fr/gouv/ssi/nativeimpl"
-    nativeimpl_dir.mkdir(parents=True, exist_ok=True)
+    runtime_dir.mkdir(parents=True, exist_ok=True)
     random_provider = [
         "package javacard.security;",
         "",
@@ -805,33 +815,31 @@ def emit(config: dict[str, bool], out_dir: Path, profile: str) -> None:
         provider_path = java_dir / "SecureRandomData.java"
         write_if_changed(provider_path, template.read_text(encoding="utf-8"))
         write_if_changed(
-            out_dir / "java/fr/gouv/ssi/nativeimpl/RandomDataNativeBridge.java",
+            runtime_dir / "SecureRandomBridge.java",
             (Path(__file__).resolve().parent /
-             "java-support/RandomDataNativeBridge.java").read_text(encoding="utf-8"),
+             "java-support/SecureRandomBridge.java").read_text(encoding="utf-8"),
         )
     else:
         (java_dir / "SecureRandomData.java").unlink(missing_ok=True)
-        (out_dir / "java/fr/gouv/ssi/nativeimpl/RandomDataNativeBridge.java").unlink(missing_ok=True)
+        (runtime_dir / "SecureRandomBridge.java").unlink(missing_ok=True)
     cipher_dir = out_dir / "java/javacardx/crypto"
-    nativeimpl_dir = out_dir / "java/fr/gouv/ssi/nativeimpl"
     for filename in ("CipherProvider.java", "SymmetricCipherProvider.java",
                      "RSACipherProvider.java"):
         (cipher_dir / filename).unlink(missing_ok=True)
     for filename in ("CbcCipherNativeBridge.java", "RsaCipherNativeBridge.java",
                      "RSACipherProvider.java"):
-        (nativeimpl_dir / filename).unlink(missing_ok=True)
+        (runtime_dir / filename).unlink(missing_ok=True)
     signature_dir = out_dir / "java/javacard/security"
     for filename in ("SignatureProvider.java", "SymmetricMacProvider.java"):
         (signature_dir / filename).unlink(missing_ok=True)
-    (nativeimpl_dir / "MacNativeBridge.java").unlink(missing_ok=True)
-    rsa_signature_provider = nativeimpl_dir / "RSASignatureProvider.java"
-    rsa_signature_provider.unlink(missing_ok=True)
+    (runtime_dir / "MacNativeBridge.java").unlink(missing_ok=True)
+    (runtime_dir / "RSASignatureProvider.java").unlink(missing_ok=True)
     for generated_digest_class in (
         java_dir / "MessageDigestProvider.java",
         java_dir / "Sha256DigestProvider.java",
         java_dir / "MbedTlsDigestProvider.java",
-        nativeimpl_dir / "Sha256NativeBridge.java",
-        nativeimpl_dir / "MbedTlsDigestNativeBridge.java",
+        runtime_dir / "Sha256NativeBridge.java",
+        runtime_dir / "MbedTlsDigestNativeBridge.java",
     ):
         generated_digest_class.unlink(missing_ok=True)
     framework_dir = out_dir / "java/javacard/framework"

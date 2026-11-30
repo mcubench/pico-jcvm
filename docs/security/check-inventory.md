@@ -173,7 +173,7 @@ classes, KeyBuilder, NativeKey, RandomData, transactions and
 | Array copy/compare | ROM-internal calls to `arrayCopyNonAtomic`/`arrayFillNonAtomic`/`arrayCompare` run Java loops. Only external calls are intercepted natively (`choupi/src/jc_bytecodes/bc_invoke.cpp:883,916-930`). `arrayCompare` exits early | `Util.java:216-239,389-402,458-476` |
 | AID | equals/partialEquals/RIDEquals; `new byte[16]` per call | `AID.java:76-358` |
 | APDU | state and bounds checks (native re-checks output limits); `receiveBytes` returns 0 by design, since the whole APDU is buffered | `APDU.java:429-1047` |
-| SIO fallback | `NativeImplementation.getAppletShareableInterfaceObject` Java body, normally replaced by the token-53 intercept | `fr/gouv/ssi/nativeimpl/NativeImplementation.java:500-513`; `choupi/src/jc_bytecodes/bc_invoke.cpp:912-915,995-1010` |
+| SIO fallback | `RuntimeBridge.getAppletShareableInterfaceObject` Java body, normally replaced by the token-53 intercept | `pico/jcvm/runtime/RuntimeBridge.java:500-513`; `choupi/src/jc_bytecodes/bc_invoke.cpp:912-915,995-1010` |
 
 ## 4. SensitiveResult and SensitiveArrays
 

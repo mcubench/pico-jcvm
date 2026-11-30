@@ -15,39 +15,39 @@ extern bool fail_persistent_reference_read;
 }
 
 namespace jcvm {
-jshort_t fr_gouv_ssi_nativeimpl_NativeImplementation_arrayCopyRepack(
+jshort_t runtime_RuntimeBridge_copyPrimitiveArrayRangeAtomic(
     jref_t, jshort_t, jshort_t, jref_t, jshort_t);
-jshort_t fr_gouv_ssi_nativeimpl_NativeImplementation_arrayFillGeneric(
+jshort_t runtime_RuntimeBridge_arrayFillGeneric(
     jref_t, jshort_t, jshort_t, jref_t, jshort_t);
-jbyte_t fr_gouv_ssi_nativeimpl_NativeImplementation_arrayCompareGeneric(
+jbyte_t runtime_RuntimeBridge_arrayCompareGeneric(
     jref_t, jshort_t, jref_t, jshort_t, jshort_t);
-jshort_t fr_gouv_ssi_nativeimpl_NativeImplementation_arrayFindGeneric(
+jshort_t runtime_RuntimeBridge_arrayFindGeneric(
     jref_t, jshort_t, std::shared_ptr<JC_Array>, jshort_t);
-jbyte_t fr_gouv_ssi_nativeimpl_NativeImplementation_isTransient(jref_t);
-jbool_t fr_gouv_ssi_nativeimpl_NativeImplementation_selectingApplet(jref_t);
-jbyte_t fr_gouv_ssi_nativeimpl_NativeImplementation_getAssignedChannel();
+jbyte_t runtime_RuntimeBridge_isTransient(jref_t);
+jbool_t runtime_RuntimeBridge_selectingApplet(jref_t);
+jbyte_t runtime_RuntimeBridge_getAssignedChannel();
 jbool_t
-fr_gouv_ssi_nativeimpl_NativeImplementation_isIntegritySensitiveArraysSupported();
+runtime_RuntimeBridge_isIntegritySensitiveArraysSupported();
 jbool_t
-fr_gouv_ssi_nativeimpl_NativeImplementation_isIntegritySensitive(jref_t);
-jshort_t fr_gouv_ssi_nativeimpl_NativeImplementation_getAvailableMemory(jbyte_t);
-void fr_gouv_ssi_nativeimpl_NativeImplementation_getAvailableMemory(
+runtime_RuntimeBridge_isIntegritySensitive(jref_t);
+jshort_t runtime_RuntimeBridge_getAvailableMemory(jbyte_t);
+void runtime_RuntimeBridge_getAvailableMemory(
     std::shared_ptr<JC_Array>, jshort_t, jbyte_t);
-jref_t fr_gouv_ssi_nativeimpl_NativeImplementation_getPreviousContextAID();
+jref_t runtime_RuntimeBridge_getPreviousContextAID();
 std::shared_ptr<JC_Array>
-fr_gouv_ssi_nativeimpl_NativeImplementation_makeTransientByteArray(jshort_t,
+runtime_RuntimeBridge_makeTransientByteArray(jshort_t,
                                                                    jbyte_t);
 std::shared_ptr<JC_Array>
-fr_gouv_ssi_nativeimpl_NativeImplementation_makeTransientBooleanArray(
+runtime_RuntimeBridge_makeTransientBooleanArray(
     jshort_t, jbyte_t);
 std::shared_ptr<JC_Array>
-fr_gouv_ssi_nativeimpl_NativeImplementation_makeTransientShortArray(jshort_t,
+runtime_RuntimeBridge_makeTransientShortArray(jshort_t,
                                                                     jbyte_t);
 std::shared_ptr<JC_Array>
-fr_gouv_ssi_nativeimpl_NativeImplementation_makeTransientIntArray(jshort_t,
+runtime_RuntimeBridge_makeTransientIntArray(jshort_t,
                                                                   jbyte_t);
 std::shared_ptr<JC_Array>
-fr_gouv_ssi_nativeimpl_NativeImplementation_makeTransientObjectArray(
+runtime_RuntimeBridge_makeTransientObjectArray(
     jshort_t, jbyte_t);
 }
 
@@ -109,24 +109,24 @@ int main() {
     return 1;
   }
   context.setAppletInstallationActive(true);
-  if (jcvm::fr_gouv_ssi_nativeimpl_NativeImplementation_selectingApplet(
+  if (jcvm::runtime_RuntimeBridge_selectingApplet(
           jcvm::jref_t{}) !=
       jcvm::FALSE) {
     std::cerr << "selectingApplet reported a pending selection without a JCRE\n";
     return 1;
   }
-  if (jcvm::fr_gouv_ssi_nativeimpl_NativeImplementation_getAssignedChannel() !=
+  if (jcvm::runtime_RuntimeBridge_getAssignedChannel() !=
       0) {
     std::cerr << "default transport did not select the basic channel\n";
     return 1;
   }
-  if (!jcvm::fr_gouv_ssi_nativeimpl_NativeImplementation_getPreviousContextAID()
+  if (!jcvm::runtime_RuntimeBridge_getPreviousContextAID()
            .isNullPointer()) {
     std::cerr << "previous applet context should be null without sharing\n";
     return 1;
   }
   const auto integrityArraysSupported =
-      jcvm::fr_gouv_ssi_nativeimpl_NativeImplementation_isIntegritySensitiveArraysSupported();
+      jcvm::runtime_RuntimeBridge_isIntegritySensitiveArraysSupported();
   if (integrityArraysSupported != jcvm::FALSE) {
     std::cerr << "unsupported integrity-sensitive arrays were reported available\n";
     return 1;
@@ -337,13 +337,13 @@ int main() {
   pattern.setByteEntry(0, 0x12);
   pattern.setByteEntry(1, 0x34);
   const jcvm::jref_t patternRef = heap.addArray(pattern);
-  if (jcvm::fr_gouv_ssi_nativeimpl_NativeImplementation_isIntegritySensitive(
+  if (jcvm::runtime_RuntimeBridge_isIntegritySensitive(
           bytesRef) != jcvm::FALSE) {
     std::cerr << "ordinary array was reported as integrity-sensitive\n";
     return 1;
   }
   try {
-    jcvm::fr_gouv_ssi_nativeimpl_NativeImplementation_isIntegritySensitive(
+    jcvm::runtime_RuntimeBridge_isIntegritySensitive(
         jcvm::jref_t{});
     std::cerr << "isIntegritySensitive accepted a null reference\n";
     return 1;
@@ -355,19 +355,19 @@ int main() {
   }
 
   const auto nativeTransient =
-      jcvm::fr_gouv_ssi_nativeimpl_NativeImplementation_makeTransientByteArray(
+      jcvm::runtime_RuntimeBridge_makeTransientByteArray(
           3, static_cast<jcvm::jbyte_t>(jcvm::CLEAR_ON_RESET));
   const auto nativeBoolean =
-      jcvm::fr_gouv_ssi_nativeimpl_NativeImplementation_makeTransientBooleanArray(
+      jcvm::runtime_RuntimeBridge_makeTransientBooleanArray(
           2, static_cast<jcvm::jbyte_t>(jcvm::CLEAR_ON_DESELECT));
   const auto nativeShort =
-      jcvm::fr_gouv_ssi_nativeimpl_NativeImplementation_makeTransientShortArray(
+      jcvm::runtime_RuntimeBridge_makeTransientShortArray(
           4, static_cast<jcvm::jbyte_t>(jcvm::CLEAR_ON_RESET));
   const auto nativeInt =
-      jcvm::fr_gouv_ssi_nativeimpl_NativeImplementation_makeTransientIntArray(
+      jcvm::runtime_RuntimeBridge_makeTransientIntArray(
           5, static_cast<jcvm::jbyte_t>(jcvm::CLEAR_ON_DESELECT));
   const auto nativeObject =
-      jcvm::fr_gouv_ssi_nativeimpl_NativeImplementation_makeTransientObjectArray(
+      jcvm::runtime_RuntimeBridge_makeTransientObjectArray(
           3, static_cast<jcvm::jbyte_t>(jcvm::CLEAR_ON_DESELECT));
   if (nativeTransient->size() != 3 || !nativeTransient->isTransientArray() ||
       nativeTransient->getClearEvent() != jcvm::CLEAR_ON_RESET ||
@@ -382,21 +382,21 @@ int main() {
       !nativeObject->isTransientArray() ||
       nativeObject->getClearEvent() != jcvm::CLEAR_ON_DESELECT ||
       !nativeObject->getReferenceEntry(0).isNullPointer() ||
-      jcvm::fr_gouv_ssi_nativeimpl_NativeImplementation_isTransient(bytesRef) !=
+      jcvm::runtime_RuntimeBridge_isTransient(bytesRef) !=
           static_cast<jcvm::jbyte_t>(jcvm::CLEAR_ON_DESELECT)) {
     std::cerr << "transient native factory or query returned wrong metadata\n";
     return 1;
   }
 
   // JCSystem.isTransient lists no exception; null is NOT_A_TRANSIENT_OBJECT.
-  if (jcvm::fr_gouv_ssi_nativeimpl_NativeImplementation_isTransient(
+  if (jcvm::runtime_RuntimeBridge_isTransient(
           jcvm::jref_t{}) != 0) {
     std::cerr << "isTransient(null) did not return NOT_A_TRANSIENT_OBJECT\n";
     return 1;
   }
 
   try {
-    jcvm::fr_gouv_ssi_nativeimpl_NativeImplementation_makeTransientByteArray(
+    jcvm::runtime_RuntimeBridge_makeTransientByteArray(
         -1, static_cast<jcvm::jbyte_t>(jcvm::CLEAR_ON_RESET));
     std::cerr << "negative transient array length was accepted\n";
     return 1;
@@ -408,7 +408,7 @@ int main() {
   }
 
   try {
-    jcvm::fr_gouv_ssi_nativeimpl_NativeImplementation_makeTransientByteArray(
+    jcvm::runtime_RuntimeBridge_makeTransientByteArray(
         1, 0);
     std::cerr << "invalid transient clear event was accepted\n";
     return 1;
@@ -420,7 +420,7 @@ int main() {
   }
 
   const auto copyEnd =
-      jcvm::fr_gouv_ssi_nativeimpl_NativeImplementation_arrayCopyRepack(
+      jcvm::runtime_RuntimeBridge_copyPrimitiveArrayRangeAtomic(
           bytesRef, 0, 4, bytesRef, 2);
   auto storedBytes = heap.getArray(bytesRef);
   if (copyEnd != 6 || storedBytes->getByteEntry(0) != 1 ||
@@ -432,7 +432,7 @@ int main() {
   }
 
   try {
-    jcvm::fr_gouv_ssi_nativeimpl_NativeImplementation_arrayCopyRepack(
+    jcvm::runtime_RuntimeBridge_copyPrimitiveArrayRangeAtomic(
         bytesRef, -1, 1, bytesRef, 0);
     std::cerr << "negative array copy offset was accepted\n";
     return 1;
@@ -443,24 +443,24 @@ int main() {
     }
   }
 
-  if (jcvm::fr_gouv_ssi_nativeimpl_NativeImplementation_arrayCompareGeneric(
+  if (jcvm::runtime_RuntimeBridge_arrayCompareGeneric(
           bytesRef, 0, bytesRef, 0, 6) != 0 ||
-      jcvm::fr_gouv_ssi_nativeimpl_NativeImplementation_arrayCompareGeneric(
+      jcvm::runtime_RuntimeBridge_arrayCompareGeneric(
           bytesRef, 0, bytesRef, 1, 1) >= 0 ||
-      jcvm::fr_gouv_ssi_nativeimpl_NativeImplementation_arrayCompareGeneric(
+      jcvm::runtime_RuntimeBridge_arrayCompareGeneric(
           bytesRef, 0, bytesRef, 6, 1) <= 0) {
     std::cerr << "byte array comparison returned an incorrect ordering\n";
     return 1;
   }
-  if (jcvm::fr_gouv_ssi_nativeimpl_NativeImplementation_arrayCompareGeneric(
+  if (jcvm::runtime_RuntimeBridge_arrayCompareGeneric(
           bytesRef, 6, bytesRef, 0, 1) >= 0 ||
-      jcvm::fr_gouv_ssi_nativeimpl_NativeImplementation_arrayCompareGeneric(
+      jcvm::runtime_RuntimeBridge_arrayCompareGeneric(
           shortsRef, 0, shortsRef, 1, 1) >= 0) {
     std::cerr << "signed primitive array comparison returned wrong ordering\n";
     return 1;
   }
 
-  if (jcvm::fr_gouv_ssi_nativeimpl_NativeImplementation_arrayFindGeneric(
+  if (jcvm::runtime_RuntimeBridge_arrayFindGeneric(
           bytesRef, 0, heap.getArray(patternRef), 0) != -1) {
     std::cerr << "byte search matched a multi-byte pattern as a single byte\n";
     return 1;
@@ -468,7 +468,7 @@ int main() {
   auto bytePattern = std::make_shared<jcvm::JC_Array>(
       heap, 1, jcvm::JAVA_ARRAY_T_BYTE, true, jcvm::CLEAR_ON_RESET);
   bytePattern->setByteEntry(0, static_cast<jcvm::jbyte_t>(0xFF));
-  if (jcvm::fr_gouv_ssi_nativeimpl_NativeImplementation_arrayFindGeneric(
+  if (jcvm::runtime_RuntimeBridge_arrayFindGeneric(
           bytesRef, 0, bytePattern, 0) != 6) {
     std::cerr << "byte array search failed to find the requested byte\n";
     return 1;
@@ -478,7 +478,7 @@ int main() {
       heap, 2, jcvm::JAVA_ARRAY_T_BYTE, true, jcvm::CLEAR_ON_RESET);
   shortPattern->setByteEntry(0, 0);
   shortPattern->setByteEntry(1, 3);
-  if (jcvm::fr_gouv_ssi_nativeimpl_NativeImplementation_arrayFindGeneric(
+  if (jcvm::runtime_RuntimeBridge_arrayFindGeneric(
           shortsRef, 0, shortPattern, 0) != 2) {
     std::cerr << "short array search did not decode its big-endian value\n";
     return 1;
@@ -496,9 +496,9 @@ int main() {
   intPattern->setByteEntry(1, 0);
   intPattern->setByteEntry(2, 0);
   intPattern->setByteEntry(3, 0);
-  if (jcvm::fr_gouv_ssi_nativeimpl_NativeImplementation_arrayFindGeneric(
+  if (jcvm::runtime_RuntimeBridge_arrayFindGeneric(
           intsRef, 0, intPattern, 0) != 1 ||
-      jcvm::fr_gouv_ssi_nativeimpl_NativeImplementation_arrayCompareGeneric(
+      jcvm::runtime_RuntimeBridge_arrayCompareGeneric(
           intsRef, 1, intsRef, 0, 1) >= 0) {
     std::cerr << "int array search or signed comparison failed\n";
     return 1;
@@ -506,7 +506,7 @@ int main() {
   auto intFillValue = std::make_shared<jcvm::JC_Array>(
       heap, 1, jcvm::JAVA_ARRAY_T_INT, true, jcvm::CLEAR_ON_RESET);
   intFillValue->setIntEntry(0, 0x12345678);
-  if (jcvm::fr_gouv_ssi_nativeimpl_NativeImplementation_arrayFillGeneric(
+  if (jcvm::runtime_RuntimeBridge_arrayFillGeneric(
           intsRef, 0, 2, heap.addArray(*intFillValue), 0) != 2 ||
       heap.getArray(intsRef)->getIntEntry(0) != 0x12345678 ||
       heap.getArray(intsRef)->getIntEntry(1) != 0x12345678) {
@@ -517,7 +517,7 @@ int main() {
   std::cout << "TEST:PASS jni_array_find\n";
 
   const auto fillEnd =
-      jcvm::fr_gouv_ssi_nativeimpl_NativeImplementation_arrayFillGeneric(
+      jcvm::runtime_RuntimeBridge_arrayFillGeneric(
           bytesRef, 4, 3, patternRef, 0);
   if (fillEnd != 7 || storedBytes->getByteEntry(4) != 0x12 ||
       storedBytes->getByteEntry(5) != 0x12 ||
@@ -530,7 +530,7 @@ int main() {
       heap, 1, jcvm::JAVA_ARRAY_T_SHORT, true, jcvm::CLEAR_ON_RESET);
   shortFillValue->setShortEntry(0, 0x1234);
   const auto shortFillEnd =
-      jcvm::fr_gouv_ssi_nativeimpl_NativeImplementation_arrayFillGeneric(
+      jcvm::runtime_RuntimeBridge_arrayFillGeneric(
           shortsRef, 1, 3, heap.addArray(*shortFillValue), 0);
   if (shortFillEnd != 4 || storedShorts->getShortEntry(1) != 0x1234 ||
       storedShorts->getShortEntry(3) != 0x1234) {
@@ -538,12 +538,12 @@ int main() {
     return 1;
   }
   std::cout << "TEST:PASS jni_array_fill_primitive_types\n";
-  using jcvm::fr_gouv_ssi_nativeimpl_NativeImplementation_arrayCopyRepack;
+  using jcvm::runtime_RuntimeBridge_copyPrimitiveArrayRangeAtomic;
   const auto packed_end =
-      fr_gouv_ssi_nativeimpl_NativeImplementation_arrayCopyRepack(
+      runtime_RuntimeBridge_copyPrimitiveArrayRangeAtomic(
           bytesRef, 0, 2, shortsRef, 1);
   const auto unpacked_end =
-      fr_gouv_ssi_nativeimpl_NativeImplementation_arrayCopyRepack(
+      runtime_RuntimeBridge_copyPrimitiveArrayRangeAtomic(
           shortsRef, 1, 1, bytesRef, 0);
   if (packed_end != 2 || unpacked_end != 2 ||
       storedShorts->getShortEntry(1) != 0x0102 ||
@@ -554,20 +554,20 @@ int main() {
 #ifdef JCVM_INT_SUPPORTED
   auto storedInts = heap.getArray(intsRef);
   storedInts->setIntEntry(0, jcvm::signedIntFromBits(0x80ff5678u));
-  if (fr_gouv_ssi_nativeimpl_NativeImplementation_arrayCopyRepack(
+  if (runtime_RuntimeBridge_copyPrimitiveArrayRangeAtomic(
           intsRef, 0, 1, bytesRef, 2) != 6 ||
       static_cast<uint8_t>(storedBytes->getByteEntry(2)) != 0x80 ||
       static_cast<uint8_t>(storedBytes->getByteEntry(3)) != 0xff ||
       storedBytes->getByteEntry(4) != 0x56 ||
       storedBytes->getByteEntry(5) != 0x78 ||
-      fr_gouv_ssi_nativeimpl_NativeImplementation_arrayCopyRepack(
+      runtime_RuntimeBridge_copyPrimitiveArrayRangeAtomic(
           bytesRef, 2, 4, intsRef, 1) != 2 ||
       storedInts->getIntEntry(1) != storedInts->getIntEntry(0) ||
-      fr_gouv_ssi_nativeimpl_NativeImplementation_arrayCopyRepack(
+      runtime_RuntimeBridge_copyPrimitiveArrayRangeAtomic(
           intsRef, 0, 1, shortsRef, 1) != 3 ||
       static_cast<uint16_t>(storedShorts->getShortEntry(1)) != 0x80ff ||
       storedShorts->getShortEntry(2) != 0x5678 ||
-      fr_gouv_ssi_nativeimpl_NativeImplementation_arrayCopyRepack(
+      runtime_RuntimeBridge_copyPrimitiveArrayRangeAtomic(
           shortsRef, 1, 2, intsRef, 2) != 3 ||
       storedInts->getIntEntry(2) != storedInts->getIntEntry(0)) {
     std::cerr << "int repack failed\n";
@@ -576,7 +576,7 @@ int main() {
 #endif
   std::cout << "TEST:PASS jni_array_repack_primitive_widths\n";
   try {
-    jcvm::fr_gouv_ssi_nativeimpl_NativeImplementation_arrayCopyRepack(
+    jcvm::runtime_RuntimeBridge_copyPrimitiveArrayRangeAtomic(
         bytesRef, 0, 1, shortsRef, 0);
     std::cerr << "incomplete byte-to-short packing was accepted\n";
     return 1;
@@ -589,7 +589,7 @@ int main() {
   }
 
   try {
-    jcvm::fr_gouv_ssi_nativeimpl_NativeImplementation_arrayFillGeneric(
+    jcvm::runtime_RuntimeBridge_arrayFillGeneric(
         bytesRef, 0, 1, shortsRef, 0);
     std::cerr << "mismatched primitive fill was accepted\n";
     return 1;
@@ -604,7 +604,7 @@ int main() {
     const auto destination =
         source == bytesRef ? sessionInstanceReference : bytesRef;
     try {
-      fr_gouv_ssi_nativeimpl_NativeImplementation_arrayCopyRepack(
+      runtime_RuntimeBridge_copyPrimitiveArrayRangeAtomic(
           source, 0, 1, destination, 0);
       std::cerr << "repack accepted a non-array reference\n";
       return 1;
@@ -617,7 +617,7 @@ int main() {
     }
   }
   try {
-    fr_gouv_ssi_nativeimpl_NativeImplementation_arrayCopyRepack(
+    runtime_RuntimeBridge_copyPrimitiveArrayRangeAtomic(
         jcvm::jref_t{}, 0, 1, bytesRef, 0);
     std::cerr << "repack accepted a null reference\n";
     return 1;
@@ -628,13 +628,13 @@ int main() {
     }
   }
   const auto byte_array_end = static_cast<jcvm::jshort_t>(storedBytes->size());
-  if (fr_gouv_ssi_nativeimpl_NativeImplementation_arrayCopyRepack(
+  if (runtime_RuntimeBridge_copyPrimitiveArrayRangeAtomic(
           shortsRef, 0, 0, bytesRef, byte_array_end) != byte_array_end) {
     std::cerr << "zero-length repack rejected the destination end\n";
     return 1;
   }
   try {
-    fr_gouv_ssi_nativeimpl_NativeImplementation_arrayCopyRepack(
+    runtime_RuntimeBridge_copyPrimitiveArrayRangeAtomic(
         shortsRef, 0, 1, bytesRef, byte_array_end - 1);
     std::cerr << "repack accepted insufficient destination space\n";
     return 1;
@@ -677,7 +677,7 @@ int main() {
   for (jcvm::jbyte_t memoryType = 0; memoryType <= 2; ++memoryType) {
     memoryInfo->setShortEntry(0, 0x1234);
     memoryInfo->setShortEntry(1, 0x5678);
-    jcvm::fr_gouv_ssi_nativeimpl_NativeImplementation_getAvailableMemory(
+    jcvm::runtime_RuntimeBridge_getAvailableMemory(
         memoryInfo, 1, memoryType);
     if (memoryInfo->getShortEntry(0) != 0x1234 ||
         memoryInfo->getShortEntry(1) != 0 ||
@@ -689,7 +689,7 @@ int main() {
   }
   for (const jcvm::jbyte_t memoryType : {-1, 3}) {
     try {
-      (void)jcvm::fr_gouv_ssi_nativeimpl_NativeImplementation_getAvailableMemory(
+      (void)jcvm::runtime_RuntimeBridge_getAvailableMemory(
           memoryType);
       std::cerr << "scalar available-memory query accepted an invalid type\n";
       return 1;
@@ -700,7 +700,7 @@ int main() {
       }
     }
     try {
-      jcvm::fr_gouv_ssi_nativeimpl_NativeImplementation_getAvailableMemory(
+      jcvm::runtime_RuntimeBridge_getAvailableMemory(
           memoryInfo, 0, memoryType);
       std::cerr << "buffer available-memory query accepted an invalid type\n";
       return 1;
@@ -712,7 +712,7 @@ int main() {
     }
   }
   try {
-    jcvm::fr_gouv_ssi_nativeimpl_NativeImplementation_getAvailableMemory(
+    jcvm::runtime_RuntimeBridge_getAvailableMemory(
         nullptr, 0, 0);
     std::cerr << "buffer available-memory query accepted null\n";
     return 1;
@@ -724,7 +724,7 @@ int main() {
   }
   for (const jcvm::jshort_t offset : {-1, 3}) {
     try {
-      jcvm::fr_gouv_ssi_nativeimpl_NativeImplementation_getAvailableMemory(
+      jcvm::runtime_RuntimeBridge_getAvailableMemory(
           memoryInfo, offset, 0);
       std::cerr << "buffer available-memory query accepted an invalid range\n";
       return 1;

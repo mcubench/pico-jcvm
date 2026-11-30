@@ -178,7 +178,7 @@ void OneShotNative::releaseAll() noexcept {
   }
 }
 
-jref_t fr_gouv_ssi_nativeimpl_NativeImplementation_oneShotOpen(
+jref_t runtime_RuntimeBridge_oneShotOpen(
     const jbyte_t kind_value, const jbyte_t first, const jbyte_t second,
     const jbyte_t third) {
   const uint8_t kind = static_cast<uint8_t>(kind_value);
@@ -238,12 +238,12 @@ jref_t fr_gouv_ssi_nativeimpl_NativeImplementation_oneShotOpen(
   return free_slot->instance;
 }
 
-jref_t fr_gouv_ssi_nativeimpl_NativeImplementation_oneShotDelegate(
+jref_t runtime_RuntimeBridge_oneShotDelegate(
     const jref_t oneShot) {
   return checkedOpenSlot(oneShot).delegate;
 }
 
-void fr_gouv_ssi_nativeimpl_NativeImplementation_oneShotClose(
+void runtime_RuntimeBridge_oneShotClose(
     const jref_t oneShot) {
   Slot &slot = slotFor(oneShot);
   if (!slot.open) return; // closing again does nothing
@@ -251,7 +251,7 @@ void fr_gouv_ssi_nativeimpl_NativeImplementation_oneShotClose(
   releaseSlot(slot);
 }
 
-void fr_gouv_ssi_nativeimpl_NativeImplementation_oneShotRandom(
+void runtime_RuntimeBridge_oneShotRandom(
     const jref_t oneShot, std::shared_ptr<JC_Array> buffer,
     const jshort_t offset, const jshort_t length) {
   const auto &slot = checkedOpenSlot(oneShot);

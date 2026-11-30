@@ -1,6 +1,6 @@
 package javacard.security;
 
-import fr.gouv.ssi.nativeimpl.MbedTlsDigestNativeBridge;
+import pico.jcvm.runtime.MbedTlsDigestNativeBridge;
 import javacard.framework.JCSystem;
 import javacard.framework.Util;
 

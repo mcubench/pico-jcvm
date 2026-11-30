@@ -283,6 +283,7 @@ file(GLOB_RECURSE CHOUPI_ROMMASK_INPUTS CONFIGURE_DEPENDS
   "${CHOUPI_ROMMASK_ROOT}/capmap-free/*")
 list(FILTER CHOUPI_ROMMASK_INPUTS EXCLUDE REGEX "/(target|build|\\.git)/")
 list(APPEND CHOUPI_ROMMASK_INPUTS "${CHOUPI_ROMMASK_ROOT}/Makefile")
+list(APPEND CHOUPI_ROMMASK_INPUTS "${CHOUPI_ROMMASK_ROOT}/pom.xml")
 list(APPEND CHOUPI_ROMMASK_INPUTS
   "${CMAKE_SOURCE_DIR}/../config/javacard-support.json"
   "${JAVACARD_SUPPORT_GENERATED_DIR}/javacard-support.cmake"
@@ -304,7 +305,7 @@ if(CHOUPI_TARGET_PC)
     COMMAND
       java -jar "${CMAKE_BINARY_DIR}/rommask/rommask.jar"
       "${CMAKE_BINARY_DIR}/javacard-api" "${CMAKE_BINARY_DIR}/flash"
-      "${CMAKE_BINARY_DIR}/jni.hpp" fr.gouv.ssi.starter.Starter.runVPCD
+      "${CMAKE_BINARY_DIR}/jni.hpp" pico.jcvm.boot.VmBootstrap.enterVpcdInstallerContext
       --native-methods "${JAVACARD_SUPPORT_GENERATED_DIR}/javacard-native-methods.txt"
     COMMAND python3 "${CMAKE_SOURCE_DIR}/../tools/extract-rom-metadata.py"
       --jni-header "${CMAKE_BINARY_DIR}/jni.hpp"
@@ -333,7 +334,7 @@ elseif(CHOUPI_TARGET_STM32)
     COMMAND
       java -jar "${CMAKE_BINARY_DIR}/rommask/rommask.jar" --compactHex 08020000
       "${CMAKE_BINARY_DIR}/javacard-api" "${CMAKE_BINARY_DIR}/flash.hex"
-      "${CMAKE_BINARY_DIR}/jni.hpp" fr.gouv.ssi.starter.Starter.run
+      "${CMAKE_BINARY_DIR}/jni.hpp" pico.jcvm.boot.VmBootstrap.initializeCardRegistry
       --native-methods "${JAVACARD_SUPPORT_GENERATED_DIR}/javacard-native-methods.txt"
     COMMAND ${CMAKE_COMMAND} -E touch "${CHOUPI_ROMMASK_STAMP}"
     DEPENDS "${CHOUPI_JAVACARD_API_STAMP}" ${CHOUPI_ROMMASK_INPUTS}

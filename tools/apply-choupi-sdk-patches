@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Keep SDK changes reproducible from the published submodule pins.
+set -euo pipefail
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+apply_sdk_patch() {
+  local sdk="$1" expected_commit="$2"
+  local checkout="${repo_root}/choupi/javacard-sdk/${sdk}"
+  local patch="${repo_root}/tools/patches/choupi-${sdk}-naming.patch"
+  [[ -e "${checkout}/.git" ]] || {
+    printf 'ERROR: SDK submodule is missing: %s\n' "${checkout}" >&2
+    return 1
+  }
+  local actual_commit
+  actual_commit="$(git -C "${checkout}" rev-parse HEAD)"
+  [[ "${actual_commit}" == "${expected_commit}" ]] || {
+    printf 'ERROR: %s revision mismatch: expected %s, found %s\n' \
+      "${sdk}" "${expected_commit}" "${actual_commit}" >&2
+    return 1
+  }
+  if git -C "${checkout}" apply --reverse --check "${patch}" 2>/dev/null; then
+    return
+  fi
+  git -C "${checkout}" apply --check "${patch}"
+  git -C "${checkout}" apply --whitespace=nowarn "${patch}"
+  printf 'CHOUPI_SDK_PATCH:applied %s\n' "${sdk}"
+}
+
+apply_sdk_patch javacard-api ea7259be9508ffb4b29c6104ac0a7fa01494f2ba
+apply_sdk_patch rommask 6736a0cd93bcb1318e4064134218f5ffb6d5dfe6

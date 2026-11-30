@@ -1,6 +1,6 @@
 package javacard.security;
 
-import fr.gouv.ssi.nativeimpl.MacNativeBridge;
+import pico.jcvm.runtime.MacNativeBridge;
 import javacard.framework.Util;
 
 /** Buffered implementation of DES MAC, AES CBC-MAC, and AES-CMAC. */

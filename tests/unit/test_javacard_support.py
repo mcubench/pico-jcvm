@@ -41,8 +41,12 @@ class JavaCardSupportTests(unittest.TestCase):
     def test_baseline_config_generates_exactly_fifteen_expected_rows(self):
         with tempfile.TemporaryDirectory() as temporary:
             out = Path(temporary) / "generated"
+            stale_bridge = out / "java/fr/gouv/ssi/nativeimpl/RandomDataNativeBridge.java"
+            stale_bridge.parent.mkdir(parents=True)
+            stale_bridge.write_text("package fr.gouv.ssi.nativeimpl;\n")
             result = self.run_generator(CONFIG, out)
             self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertFalse(stale_bridge.exists())
             with (out / "jcalgtest-supported.csv").open(newline="") as source:
                 rows = list(csv.reader(source, delimiter=";"))
             # One row per enabled capability, plus the OneShot rows derived
@@ -63,7 +67,7 @@ class JavaCardSupportTests(unittest.TestCase):
             self.assertFalse((out / "java/javacard/security/KeyBuilderProvider.java").exists())
             self.assertFalse((out / "java/javacard/security/AESKeyProvider.java").exists())
             self.assertFalse((out / "java/javacard/security/DESKeyProvider.java").exists())
-            self.assertFalse((out / "java/fr/gouv/ssi/nativeimpl/RSAKeyProvider.java").exists())
+            self.assertFalse((out / "java/pico/jcvm/runtime/RSAKeyProvider.java").exists())
             native_methods = (out / "javacard-native-methods.txt").read_text()
             self.assertIn("javacard/security|KeyBuilder|KeyBuilder/buildKey(BSZ)Ljavacard/security/Key;|static", native_methods)
             self.assertIn("javacard/security|NativeKey|NativeKey/setModulus([BSS)V|instance", native_methods)
@@ -73,16 +77,17 @@ class JavaCardSupportTests(unittest.TestCase):
                     "MessageDigestProvider.java", "Sha256DigestProvider.java",
                     "MbedTlsDigestProvider.java"):
                 self.assertFalse((out / "java/javacard/security" / implementation).exists())
-            self.assertFalse((out / "java/fr/gouv/ssi/nativeimpl/Sha256NativeBridge.java").exists())
-            self.assertFalse((out / "java/fr/gouv/ssi/nativeimpl/MbedTlsDigestNativeBridge.java").exists())
+            self.assertFalse((out / "java/pico/jcvm/runtime/Sha256NativeBridge.java").exists())
+            self.assertFalse((out / "java/pico/jcvm/runtime/MbedTlsDigestNativeBridge.java").exists())
             self.assertFalse((out / "java/javacard/security/SignatureProvider.java").exists())
             self.assertFalse((out / "java/javacard/security/SymmetricMacProvider.java").exists())
-            self.assertFalse((out / "java/fr/gouv/ssi/nativeimpl/MacNativeBridge.java").exists())
-            self.assertFalse((out / "java/fr/gouv/ssi/nativeimpl/CbcCipherNativeBridge.java").exists())
-            self.assertFalse((out / "java/fr/gouv/ssi/nativeimpl/RSACipherProvider.java").exists())
+            self.assertFalse((out / "java/pico/jcvm/runtime/MacNativeBridge.java").exists())
+            self.assertFalse((out / "java/pico/jcvm/runtime/CbcCipherNativeBridge.java").exists())
+            self.assertFalse((out / "java/pico/jcvm/runtime/RSACipherProvider.java").exists())
             self.assertFalse((out / "java/javacardx/crypto/CipherProvider.java").exists())
             self.assertFalse((out / "java/javacardx/crypto/SymmetricCipherProvider.java").exists())
-            self.assertTrue((out / "java/fr/gouv/ssi/nativeimpl/RandomDataNativeBridge.java").is_file())
+            bridge = out / "java/pico/jcvm/runtime/SecureRandomBridge.java"
+            self.assertIn("package pico.jcvm.runtime;", bridge.read_text())
             self.assertTrue((out / "java/javacard/framework/OwnerPINxBase.java").is_file())
             self.assertTrue((out / "java/javacard/framework/OwnerPINxImpl.java").is_file())
             self.assertTrue((out / "java/javacard/framework/OwnerPINxWithPredecrementImpl.java").is_file())
@@ -139,10 +144,10 @@ class JavaCardSupportTests(unittest.TestCase):
             self.assertFalse((out / "java/javacard/security/Sha256DigestProvider.java").exists())
             self.assertFalse((out / "java/javacard/security/MessageDigestProvider.java").exists())
             self.assertFalse((out / "java/javacard/security/MbedTlsDigestProvider.java").exists())
-            self.assertFalse((out / "java/fr/gouv/ssi/nativeimpl/Sha256NativeBridge.java").exists())
-            self.assertFalse((out / "java/fr/gouv/ssi/nativeimpl/MbedTlsDigestNativeBridge.java").exists())
-            self.assertFalse((out / "java/fr/gouv/ssi/nativeimpl/CbcCipherNativeBridge.java").exists())
-            self.assertFalse((out / "java/fr/gouv/ssi/nativeimpl/RandomDataNativeBridge.java").exists())
+            self.assertFalse((out / "java/pico/jcvm/runtime/Sha256NativeBridge.java").exists())
+            self.assertFalse((out / "java/pico/jcvm/runtime/MbedTlsDigestNativeBridge.java").exists())
+            self.assertFalse((out / "java/pico/jcvm/runtime/CbcCipherNativeBridge.java").exists())
+            self.assertFalse((out / "java/pico/jcvm/runtime/SecureRandomBridge.java").exists())
             self.assertFalse((out / "java/javacard/framework/OwnerPINxBase.java").exists())
             self.assertFalse((out / "java/javacard/framework/OwnerPINxImpl.java").exists())
             self.assertFalse((out / "java/javacard/framework/OwnerPINxWithPredecrementImpl.java").exists())
@@ -202,7 +207,7 @@ class JavaCardSupportTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual((out / "profile.txt").read_text(), "symm_crypto\n")
             self.assertFalse((out / "java/javacard/security/KeyBuilderProvider.java").exists())
-            self.assertFalse((out / "java/fr/gouv/ssi/nativeimpl/RSAKeyProvider.java").exists())
+            self.assertFalse((out / "java/pico/jcvm/runtime/RSAKeyProvider.java").exists())
             with (out / "jcalgtest-supported.csv").open(newline="") as source:
                 rows = {tuple(row) for row in list(csv.reader(source, delimiter=";"))[1:]}
             symmetric = {
@@ -219,7 +224,7 @@ class JavaCardSupportTests(unittest.TestCase):
                 ("javacard.security.KeyBuilder", "TYPE_DES_TRANSIENT_DESELECT"),
             }.issubset(symmetric))
             self.assertFalse((out / "java/javacard/security/SymmetricMacProvider.java").exists())
-            self.assertFalse((out / "java/fr/gouv/ssi/nativeimpl/MacNativeBridge.java").exists())
+            self.assertFalse((out / "java/pico/jcvm/runtime/MacNativeBridge.java").exists())
 
             expected = set()
             with REFERENCE.open(newline="", encoding="utf-8") as source:
@@ -350,19 +355,19 @@ class JavaCardSupportTests(unittest.TestCase):
                     "MessageDigestProvider.java", "Sha256DigestProvider.java",
                     "MbedTlsDigestProvider.java"):
                 self.assertFalse((out / "java/javacard/security" / generated_class).exists())
-            self.assertFalse((out / "java/fr/gouv/ssi/nativeimpl/Sha256NativeBridge.java").exists())
-            self.assertFalse((out / "java/fr/gouv/ssi/nativeimpl/MbedTlsDigestNativeBridge.java").exists())
-            self.assertFalse((out / "java/fr/gouv/ssi/nativeimpl/RSAKeyProvider.java").exists())
+            self.assertFalse((out / "java/pico/jcvm/runtime/Sha256NativeBridge.java").exists())
+            self.assertFalse((out / "java/pico/jcvm/runtime/MbedTlsDigestNativeBridge.java").exists())
+            self.assertFalse((out / "java/pico/jcvm/runtime/RSAKeyProvider.java").exists())
             self.assertFalse((out / "java/javacard/security/KeyBuilderProvider.java").exists())
             native_methods = (out / "javacard-native-methods.txt").read_text()
             self.assertIn("javacard/security|KeyBuilder|KeyBuilder/buildKey(BSZ)Ljavacard/security/Key;|static", native_methods)
             self.assertIn("javacard/security|NativeKey|NativeKey/getModulus([BS)S|instance", native_methods)
-            self.assertFalse((out / "java/fr/gouv/ssi/nativeimpl/RSASignatureProvider.java").exists())
+            self.assertFalse((out / "java/pico/jcvm/runtime/RSASignatureProvider.java").exists())
             self.assertFalse((out / "java/javacard/security/SignatureProvider.java").exists())
-            self.assertFalse((out / "java/fr/gouv/ssi/nativeimpl/RSACipherProvider.java").exists())
+            self.assertFalse((out / "java/pico/jcvm/runtime/RSACipherProvider.java").exists())
             self.assertFalse((out / "java/javacardx/crypto/RSACipherProvider.java").exists())
-            self.assertFalse((out / "java/fr/gouv/ssi/nativeimpl/RsaCipherNativeBridge.java").exists())
-            self.assertFalse((out / "java/fr/gouv/ssi/nativeimpl/CbcCipherNativeBridge.java").exists())
+            self.assertFalse((out / "java/pico/jcvm/runtime/RsaCipherNativeBridge.java").exists())
+            self.assertFalse((out / "java/pico/jcvm/runtime/CbcCipherNativeBridge.java").exists())
             self.assertFalse((out / "java/javacardx/crypto/CipherProvider.java").exists())
             self.assertFalse((out / "java/javacardx/crypto/SymmetricCipherProvider.java").exists())
             header = (out / "javacard-support.h").read_text()

@@ -8,17 +8,17 @@
 
 namespace jcvm {
 std::shared_ptr<JC_Array>
-fr_gouv_ssi_nativeimpl_NativeImplementation_makeTransientObjectArray(
+runtime_RuntimeBridge_makeTransientObjectArray(
     jshort_t, jbyte_t);
 std::shared_ptr<JC_Array>
-fr_gouv_ssi_nativeimpl_NativeImplementation_makeTransientByteArray(jshort_t,
+runtime_RuntimeBridge_makeTransientByteArray(jshort_t,
                                                                    jbyte_t);
 #ifdef JCVM_INT_SUPPORTED
 std::shared_ptr<JC_Array>
-fr_gouv_ssi_nativeimpl_NativeImplementation_makeTransientIntArray(jshort_t,
+runtime_RuntimeBridge_makeTransientIntArray(jshort_t,
                                                                   jbyte_t);
 #endif
-jref_t fr_gouv_ssi_nativeimpl_NativeImplementation_makeGlobalArray(jbyte_t,
+jref_t runtime_RuntimeBridge_makeGlobalArray(jbyte_t,
                                                                     jshort_t);
 }
 
@@ -51,21 +51,21 @@ int main() {
 
 #ifdef JCVM_INT_SUPPORTED
   if (!expectSystemReason(context, "local_int_backing_limit", [&] {
-        (void)jcvm::fr_gouv_ssi_nativeimpl_NativeImplementation_makeTransientIntArray(
+        (void)jcvm::runtime_RuntimeBridge_makeTransientIntArray(
             16384, clear_on_reset);
       }, 2) ||
       !expectSystemReason(context, "global_int_backing_limit", [&] {
-        (void)jcvm::fr_gouv_ssi_nativeimpl_NativeImplementation_makeGlobalArray(
+        (void)jcvm::runtime_RuntimeBridge_makeGlobalArray(
             4, 16384);
       }, 2)) {
     return 1;
   }
 #else
   auto local_max =
-      jcvm::fr_gouv_ssi_nativeimpl_NativeImplementation_makeTransientObjectArray(
+      jcvm::runtime_RuntimeBridge_makeTransientObjectArray(
           32767, clear_on_reset);
   const jcvm::jref_t global_max =
-      jcvm::fr_gouv_ssi_nativeimpl_NativeImplementation_makeGlobalArray(5,
+      jcvm::runtime_RuntimeBridge_makeGlobalArray(5,
                                                                          32767);
   if (!local_max || local_max->size() != 32767 || global_max.isNullPointer()) {
     std::cerr << "TEST:FAIL maximum int-disabled transient array length\n";
@@ -73,14 +73,14 @@ int main() {
   }
   jcvm::Heap::releaseGlobalArray(global_max);
   if (!expectSystemReason(context, "global_int_disabled", [&] {
-        (void)jcvm::fr_gouv_ssi_nativeimpl_NativeImplementation_makeGlobalArray(
+        (void)jcvm::runtime_RuntimeBridge_makeGlobalArray(
             4, 1);
       }, 1)) {
     return 1;
   }
 #endif
   try {
-    (void)jcvm::fr_gouv_ssi_nativeimpl_NativeImplementation_makeTransientByteArray(
+    (void)jcvm::runtime_RuntimeBridge_makeTransientByteArray(
         -1, clear_on_reset);
     std::cerr << "TEST:FAIL negative_local_length unexpectedly succeeded\n";
     return 1;
@@ -92,7 +92,7 @@ int main() {
     }
   }
   try {
-    (void)jcvm::fr_gouv_ssi_nativeimpl_NativeImplementation_makeGlobalArray(5,
+    (void)jcvm::runtime_RuntimeBridge_makeGlobalArray(5,
                                                                             -1);
     std::cerr << "TEST:FAIL negative_global_length unexpectedly succeeded\n";
     return 1;
@@ -106,7 +106,7 @@ int main() {
   }
 
   auto valid_local =
-      jcvm::fr_gouv_ssi_nativeimpl_NativeImplementation_makeTransientByteArray(
+      jcvm::runtime_RuntimeBridge_makeTransientByteArray(
           1, clear_on_reset);
   const jcvm::jref_t local_ref =
       context.getHeap().addTransientArrayResult(*valid_local);
@@ -116,7 +116,7 @@ int main() {
     return 1;
   }
   const jcvm::jref_t valid_global =
-      jcvm::fr_gouv_ssi_nativeimpl_NativeImplementation_makeGlobalArray(5, 1);
+      jcvm::runtime_RuntimeBridge_makeGlobalArray(5, 1);
   if (valid_global.isNullPointer()) {
     std::cerr << "TEST:FAIL global_registration_after_rejection\n";
     return 1;
@@ -131,7 +131,7 @@ int main() {
     last_handle = full_heap.addArray(0, jcvm::JAVA_ARRAY_T_BYTE);
   }
   auto unregistered =
-      jcvm::fr_gouv_ssi_nativeimpl_NativeImplementation_makeTransientByteArray(
+      jcvm::runtime_RuntimeBridge_makeTransientByteArray(
           1, clear_on_reset);
   if (!expectSystemReason(full_context, "local_handle_table_exhaustion", [&] {
         (void)full_heap.addTransientArrayResult(*unregistered);
@@ -148,7 +148,7 @@ int main() {
         jcvm::Heap::addGlobalArray(0, jcvm::JAVA_ARRAY_T_BYTE));
   }
   if (!expectSystemReason(full_context, "global_handle_table_exhaustion", [&] {
-        (void)jcvm::fr_gouv_ssi_nativeimpl_NativeImplementation_makeGlobalArray(
+        (void)jcvm::runtime_RuntimeBridge_makeGlobalArray(
             2, 0);
       }, 2) ||
       !jcvm::Heap::getGlobalArray(global_handles.back())) {

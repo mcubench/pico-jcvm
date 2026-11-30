@@ -99,7 +99,7 @@ static void computeSha256(
 #endif
 }
 
-void fr_gouv_ssi_nativeimpl_Sha256NativeBridge_doFinal(
+void runtime_Sha256NativeBridge_doFinal(
     std::shared_ptr<JC_Array> state, const jshort_t inputLength,
     std::shared_ptr<JC_Array> output, const jshort_t outputOffset) {
   if (!state || !output) {

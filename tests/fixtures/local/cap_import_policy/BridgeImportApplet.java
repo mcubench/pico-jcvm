@@ -1,6 +1,6 @@
 package capimportpolicy;
 
-import fr.gouv.ssi.nativeimpl.NativeImplementation;
+import pico.jcvm.runtime.RuntimeBridge;
 import javacard.framework.Applet;
 import javacard.framework.ISOException;
 import javacard.framework.APDU;
@@ -16,6 +16,6 @@ public final class BridgeImportApplet extends Applet {
 
     public void process(APDU apdu) throws ISOException {
         if (selectingApplet()) return;
-        NativeImplementation.getAID();
+        RuntimeBridge.getAID();
     }
 }

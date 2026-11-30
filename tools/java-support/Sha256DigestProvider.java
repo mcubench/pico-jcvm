@@ -1,6 +1,6 @@
 package javacard.security;
 
-import fr.gouv.ssi.nativeimpl.Sha256NativeBridge;
+import pico.jcvm.runtime.Sha256NativeBridge;
 import javacard.framework.JCSystem;
 
 final class Sha256DigestProvider extends MessageDigest {

@@ -241,7 +241,7 @@ void generateDrbg(JC_Instance &instance, JC_Array &output, uint16_t offset,
 } // namespace
 
 #if JC_SUPPORT_SECURE_RANDOM
-void fr_gouv_ssi_nativeimpl_RandomDataNativeBridge_generateRandomData(
+void runtime_SecureRandomBridge_generateRandomData(
     std::shared_ptr<JC_Array> output, jshort_t offset, jshort_t length) {
   checkRange(output, offset, length);
   if (length == 0) throwCryptoException(CryptoExceptionReason::IllegalValue);
@@ -259,7 +259,7 @@ jshort_t javacard_security_SecureRandomData_nextBytes(
     jref_t, std::shared_ptr<JC_Array> output, jshort_t offset, jshort_t length) {
   auto &context = Context::getActiveContext();
   context.resetSensitiveResult();
-  fr_gouv_ssi_nativeimpl_RandomDataNativeBridge_generateRandomData(
+  runtime_SecureRandomBridge_generateRandomData(
       std::move(output), offset, length);
   const auto end = signedShortFromBits(static_cast<uint16_t>(offset + length));
   context.setSensitiveResultShort(end);

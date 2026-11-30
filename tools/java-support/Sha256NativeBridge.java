@@ -1,4 +1,4 @@
-package fr.gouv.ssi.nativeimpl;
+package pico.jcvm.runtime;
 
 /** Native operations for the buffered SHA-256 implementation. */
 public final class Sha256NativeBridge {

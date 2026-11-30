@@ -6,7 +6,7 @@ source_root="${repo_root}/tests/fixtures/local/cap_import_policy"
 build_dir="${repo_root}/build/cap-import-policy-fixture"
 kit="$("${repo_root}/tools/fixture-path" toolchain.jc305)"
 api_classes="${repo_root}/build/choupi-pc/javacard-api"
-nativeimpl_exp="${api_classes}/fr/gouv/ssi/nativeimpl/javacard/nativeimpl.exp"
+nativeimpl_exp="${api_classes}/pico/jcvm/runtime/javacard/runtime.exp"
 java8_home="${JAVA8_HOME:-${repo_root}/.local-toolchain/java8}"
 package_aid='0xA0:0x00:0x00:0x01:0x51:0x00:0x00:0x31'
 applet_aid='0xA0:0x00:0x00:0x01:0x51:0x00:0x00:0x31:0x01'
@@ -47,11 +47,11 @@ jca_file="${build_dir}/jca/capimportpolicy/javacard/capimportpolicy.jca"
   printf 'ERROR: converted CAP fixture missing: %s\n' "${cap_file}" >&2
   exit 1
 }
-rg -q '0x60:0x0:0x1.*fr/gouv/ssi/nativeimpl' "${jca_file}" || {
+rg -q '0x60:0x0:0x1.*pico/jcvm/runtime' "${jca_file}" || {
   printf 'ERROR: hostile fixture does not import the native bridge AID\n' >&2
   exit 1
 }
-rg -q 'staticMethodRef .*fr/gouv/ssi/nativeimpl/NativeImplementation\.getAID' \
+rg -q 'staticMethodRef .*pico/jcvm/runtime/RuntimeBridge\.getAID' \
   "${jca_file}" || {
   printf 'ERROR: hostile fixture has no external StaticMethodref to bridge\n' >&2
   exit 1

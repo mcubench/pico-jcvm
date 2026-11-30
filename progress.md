@@ -37262,3 +37262,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Historical releases, evidence and paths to pending external artifacts retain their recorded names.
 - Decision: The new GitHub link becomes active when the repository owner switches the remote project name.
 - Artifacts/logs: `README.md`, `docs/pico_jcvm_firmware_architecture_flat.png`.
+
+## 2026-11-30 Migrate the CHOUPI ROM and native names 14 min
+
+- Step-Id: `20261130-1634-pico-jcvm-rom-naming`
+- Task: CHOUPI class, package and method naming migration.
+- When: '2026-11-30 16:20 CET' - '2026-11-30 16:34 CET'
+- Model: `gpt-6.2`
+- Change: Renamed the SDK bridge, bootstrap and host generator packages to `pico.jcvm`. Native dispatch uses short `runtime_*` symbols and transient-array return handling uses exact method signatures. Explicit ROM package order and the secure-random bridge name preserve numeric layout. The local import-policy fixture and generated support paths match the new names.
+- Validation: PC and ARM baseline and max_crypto builds passed. Both ROM payloads match the old bytes (SHA-256 `a0a0e1b5b7ed13f26cbb4b66401596852920549fb676463630ea43dddbbc5c7b`), and generated dispatch matches after normalizing names. Profile generation 15/15, native dispatch 7/7, array and allocation/persistence units, private-import rejection, transaction applet 141/141, RMI 18/18 and max_crypto SIO 35/35 passed. The baseline SIO run lacked algorithms the test requires, so it was repeated on max_crypto. Restoring a copy of a pre-rename max_crypto emulator store passed 43/43 checks.
+- Result: The full ARM cycle on `22A9DEAAA3D09795` passed with UF2 SHA-256 `047d8e2bf298c944d19e0cf77f3f8b76b7ad4bf681eef0f95f1946eb8ec51f60`. All three installed applets remained registered. JCMathLib and the other probe selected successfully. The ECTester selection returned `6A82` on both old and new firmware when rechecked with the same command and store. The old image was temporarily restored for that comparison.
+- Decision: Keep the existing SDK gitlinks and use checked-in patches so the rename introduces no new unpublished submodule dependencies. Preserve the old SDK fixture bytes and published artifact names.
+- Artifacts/logs: `build/rename-baseline/`, including `upgrade-old.log`, `upgrade-after.log`, `rom-rename-cycle.log` and the two SELECT comparison logs.

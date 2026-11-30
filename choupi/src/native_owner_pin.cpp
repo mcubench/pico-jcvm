@@ -65,13 +65,13 @@ void OwnerPinNative::clearValidated() noexcept {
   validated_pin_next = 0;
 }
 
-void fr_gouv_ssi_nativeimpl_NativeImplementation_ownerPinSetTries(
+void runtime_RuntimeBridge_ownerPinSetTries(
     const jref_t pin, const jbyte_t tries) {
   owner_pin_instance(pin)->setField_ByteDurable(
       ROM_FIELD_INDEX_JAVACARD_FRAMEWORK_OWNERPIN_OWNERPIN_TRIESLEFT, tries);
 }
 
-jbool_t fr_gouv_ssi_nativeimpl_NativeImplementation_ownerPinGetValidated(
+jbool_t runtime_RuntimeBridge_ownerPinGetValidated(
     const jref_t pin) {
   const auto instance = owner_pin_instance(pin);
   if (!instance->isPersistent()) {
@@ -81,7 +81,7 @@ jbool_t fr_gouv_ssi_nativeimpl_NativeImplementation_ownerPinGetValidated(
   return find_validated(instance->getPersistentTag()) >= 0 ? TRUE : FALSE;
 }
 
-void fr_gouv_ssi_nativeimpl_NativeImplementation_ownerPinSetValidated(
+void runtime_RuntimeBridge_ownerPinSetValidated(
     const jref_t pin, const jbool_t value) {
   const auto instance = owner_pin_instance(pin);
   if (!instance->isPersistent()) {
@@ -111,7 +111,7 @@ void fr_gouv_ssi_nativeimpl_NativeImplementation_ownerPinSetValidated(
   validated_pin_next = (validated_pin_next + 1) % kValidatedPinCapacity;
 }
 
-jbool_t fr_gouv_ssi_nativeimpl_NativeImplementation_ownerPinCompare(
+jbool_t runtime_RuntimeBridge_ownerPinCompare(
     const std::shared_ptr<JC_Array> pin, const jshort_t offset,
     const std::shared_ptr<JC_Array> value, const jbyte_t length) {
   if (!pin || !value) throw Exceptions::NullPointerException;
@@ -132,7 +132,7 @@ jbool_t fr_gouv_ssi_nativeimpl_NativeImplementation_ownerPinCompare(
 }
 
 #if defined(ROM_CLASS_INDEX_JAVACARD_FRAMEWORK_OWNERPINXWITHPREDECREMENTIMPL)
-jshort_t fr_gouv_ssi_nativeimpl_NativeImplementation_arrayCopyRepack(
+jshort_t runtime_RuntimeBridge_copyPrimitiveArrayRangeAtomic(
     jref_t source, jshort_t source_offset, jshort_t length, jref_t destination,
     jshort_t destination_offset);
 
@@ -157,7 +157,7 @@ std::shared_ptr<JC_Array> predecrementFlag(JC_Instance &instance) {
 }
 
 void clearValidated(jref_t pin) {
-  fr_gouv_ssi_nativeimpl_NativeImplementation_ownerPinSetValidated(pin, FALSE);
+  runtime_RuntimeBridge_ownerPinSetValidated(pin, FALSE);
 }
 } // namespace
 
@@ -206,14 +206,14 @@ jbool_t javacard_framework_OwnerPINxWithPredecrementImpl_check(
   }
 
   auto value = heap.getArray(instance->getField_Reference(kPinValue));
-  if (fr_gouv_ssi_nativeimpl_NativeImplementation_ownerPinCompare(
+  if (runtime_RuntimeBridge_ownerPinCompare(
           supplied, offset, value, length) == FALSE) {
     return FALSE;
   }
   // The predecrement was already durable. Only a successful comparison
   // restores the counter, so a tear cannot refund a failed presentation.
   instance->setField_ByteDurable(kTriesLeft, instance->getField_Byte(kTryLimit));
-  fr_gouv_ssi_nativeimpl_NativeImplementation_ownerPinSetValidated(pin, TRUE);
+  runtime_RuntimeBridge_ownerPinSetValidated(pin, TRUE);
   return TRUE;
 }
 
@@ -224,7 +224,7 @@ void javacard_framework_OwnerPINxWithPredecrementImpl_update(
   if (length > instance->getField_Byte(kMaxPinSize)) throwPinException(1);
   auto supplied = Context::getActiveContext().getHeap().getArray(input);
   if (supplied->getType() != JAVA_ARRAY_T_BYTE) throw Exceptions::SecurityException;
-  (void)fr_gouv_ssi_nativeimpl_NativeImplementation_arrayCopyRepack(
+  (void)runtime_RuntimeBridge_copyPrimitiveArrayRangeAtomic(
       input, offset, length, instance->getField_Reference(kPinValue), 0);
   instance->setField_Byte(kPinSize, length);
   instance->setField_Byte(kTriesLeft, instance->getField_Byte(kTryLimit));
@@ -261,7 +261,7 @@ void javacard_framework_OwnerPINxWithPredecrementImpl_resetAndUnblock(jref_t pin
 
 void javacard_framework_OwnerPINxWithPredecrementImpl_reset(jref_t pin) {
   predecrementFlag(*owner_pin_instance(pin))->setByteEntry(0, 0);
-  if (fr_gouv_ssi_nativeimpl_NativeImplementation_ownerPinGetValidated(pin) == TRUE) {
+  if (runtime_RuntimeBridge_ownerPinGetValidated(pin) == TRUE) {
     javacard_framework_OwnerPINxWithPredecrementImpl_resetAndUnblock(pin);
   }
 }

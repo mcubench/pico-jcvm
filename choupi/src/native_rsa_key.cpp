@@ -122,7 +122,7 @@ jshort_t getComponent(JC_Instance &instance, const uint16_t component,
 
 } // namespace
 
-jbool_t fr_gouv_ssi_nativeimpl_RSAKeyProvider_isInitialized(jref_t receiver) {
+jbool_t runtime_RSAKeyProvider_isInitialized(jref_t receiver) {
   auto instance = instanceFor(receiver);
   auto lengths = lengthsArray(*instance);
   const uint8_t type = static_cast<uint8_t>(instance->getField_Byte(
@@ -138,7 +138,7 @@ jbool_t fr_gouv_ssi_nativeimpl_RSAKeyProvider_isInitialized(jref_t receiver) {
              : FALSE;
 }
 
-void fr_gouv_ssi_nativeimpl_RSAKeyProvider_clearKey(jref_t receiver) {
+void runtime_RSAKeyProvider_clearKey(jref_t receiver) {
   auto instance = instanceFor(receiver);
   for (uint16_t i = 0; i < kComponentFields.size(); ++i) {
     auto array = componentArray(*instance, kComponentFields[i]);
@@ -149,24 +149,24 @@ void fr_gouv_ssi_nativeimpl_RSAKeyProvider_clearKey(jref_t receiver) {
   for (uint16_t i = 0; i < 7; ++i) lengths->setShortEntry(i, 0);
 }
 
-jbyte_t fr_gouv_ssi_nativeimpl_RSAKeyProvider_getType(jref_t receiver) {
+jbyte_t runtime_RSAKeyProvider_getType(jref_t receiver) {
   return instanceFor(receiver)->getField_Byte(
       ROM_FIELD_INDEX_FR_GOUV_SSI_NATIVEIMPL_RSAKEYPROVIDER_RSAKEYPROVIDER_TYPE);
 }
 
-jshort_t fr_gouv_ssi_nativeimpl_RSAKeyProvider_getSize(jref_t receiver) {
+jshort_t runtime_RSAKeyProvider_getSize(jref_t receiver) {
   return instanceFor(receiver)->getField_Short(
       ROM_FIELD_INDEX_FR_GOUV_SSI_NATIVEIMPL_RSAKEYPROVIDER_RSAKEYPROVIDER_SIZE);
 }
 
 #define RSA_KEY_COMPONENT_METHODS(name, index)                                  \
-  void fr_gouv_ssi_nativeimpl_RSAKeyProvider_set##name(                              \
+  void runtime_RSAKeyProvider_set##name(                              \
       jref_t receiver, std::shared_ptr<JC_Array> buffer, jshort_t offset,       \
       jshort_t length) {                                                        \
     auto instance = instanceFor(receiver);                                      \
     setComponent(*instance, index, buffer, offset, length);                     \
   }                                                                             \
-  jshort_t fr_gouv_ssi_nativeimpl_RSAKeyProvider_get##name(                          \
+  jshort_t runtime_RSAKeyProvider_get##name(                          \
       jref_t receiver, std::shared_ptr<JC_Array> buffer, jshort_t offset) {     \
     auto instance = instanceFor(receiver);                                      \
     return getComponent(*instance, index, buffer, offset);                      \

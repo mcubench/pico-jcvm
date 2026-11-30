@@ -568,21 +568,21 @@ jshort_t fillArrayRange(const jref_t destinationRef,
 }
 } // namespace
 
-jshort_t fr_gouv_ssi_nativeimpl_NativeImplementation_arrayCopyRepack(
+jshort_t runtime_RuntimeBridge_copyPrimitiveArrayRangeAtomic(
     const jref_t source, const jshort_t sourceOffset, const jshort_t length,
     const jref_t destination, const jshort_t destinationOffset) {
   return copyArrayRange(source, sourceOffset, length, destination,
                         destinationOffset, true);
 };
 
-jshort_t fr_gouv_ssi_nativeimpl_NativeImplementation_arrayCopyRepackNonAtomic(
+jshort_t runtime_RuntimeBridge_copyPrimitiveArrayRangeNonAtomic(
     const jref_t source, const jshort_t sourceOffset, const jshort_t length,
     const jref_t destination, const jshort_t destinationOffset) {
   return copyArrayRange(source, sourceOffset, length, destination,
                         destinationOffset, false);
 }
 
-jshort_t fr_gouv_ssi_nativeimpl_NativeImplementation_arrayFillGeneric(
+jshort_t runtime_RuntimeBridge_arrayFillGeneric(
     const jref_t destination, const jshort_t destinationOffset,
     const jshort_t length, const jref_t pattern,
     const jshort_t patternOffset) {
@@ -590,7 +590,7 @@ jshort_t fr_gouv_ssi_nativeimpl_NativeImplementation_arrayFillGeneric(
                         patternOffset, true);
 }
 
-jshort_t fr_gouv_ssi_nativeimpl_NativeImplementation_arrayFillGenericNonAtomic(
+jshort_t runtime_RuntimeBridge_arrayFillGenericNonAtomic(
     const jref_t destination, const jshort_t destinationOffset,
     const jshort_t length, const jref_t pattern,
     const jshort_t patternOffset) {
@@ -598,7 +598,7 @@ jshort_t fr_gouv_ssi_nativeimpl_NativeImplementation_arrayFillGenericNonAtomic(
                         patternOffset, false);
 }
 
-jbyte_t fr_gouv_ssi_nativeimpl_NativeImplementation_arrayCompareGeneric(
+jbyte_t runtime_RuntimeBridge_arrayCompareGeneric(
     const jref_t firstRef, const jshort_t firstOffset,
     const jref_t secondRef, const jshort_t secondOffset,
     const jshort_t length) {
@@ -630,7 +630,7 @@ jbyte_t fr_gouv_ssi_nativeimpl_NativeImplementation_arrayCompareGeneric(
   return 0;
 }
 
-jshort_t fr_gouv_ssi_nativeimpl_NativeImplementation_arrayFindGeneric(
+jshort_t runtime_RuntimeBridge_arrayFindGeneric(
     const jref_t array_ref, const jshort_t offset,
     std::shared_ptr<JC_Array> value_array, const jshort_t value_offset) {
   if (array_ref.isNullPointer() || value_array == nullptr) {
@@ -669,16 +669,16 @@ jshort_t fr_gouv_ssi_nativeimpl_NativeImplementation_arrayFindGeneric(
   return -1;
 }
 
-jbool_t fr_gouv_ssi_nativeimpl_NativeImplementation_selectingApplet(
+jbool_t runtime_RuntimeBridge_selectingApplet(
     const jref_t) {
   return choupi_vm_is_selecting_applet() != 0 ? TRUE : FALSE;
 }
 
-jbool_t fr_gouv_ssi_nativeimpl_NativeImplementation_isAppletReselecting() {
+jbool_t runtime_RuntimeBridge_isAppletReselecting() {
   return choupi_vm_is_reselecting_applet() != 0 ? TRUE : FALSE;
 }
 
-jbool_t fr_gouv_ssi_nativeimpl_NativeImplementation_isAppletSelecting() {
+jbool_t runtime_RuntimeBridge_isAppletSelecting() {
   return choupi_vm_is_selecting_applet() != 0 ? TRUE : FALSE;
 }
 
@@ -695,14 +695,14 @@ void requireAppletRegistrationAllowed(Context &context,
 }
 } // namespace
 
-void fr_gouv_ssi_nativeimpl_NativeImplementation_registerAppletUsingInstallAID(
+void runtime_RuntimeBridge_registerAppletUsingInstallAID(
     const jref_t applet_reference) {
   Context &context = Context::getActiveContext();
   requireAppletRegistrationAllowed(context, applet_reference);
   context.markAppletRegistered(applet_reference);
 }
 
-void fr_gouv_ssi_nativeimpl_NativeImplementation_registerApplet(
+void runtime_RuntimeBridge_registerApplet(
     const jref_t applet_reference, std::shared_ptr<JC_Array> requested_aid,
     const jshort_t offset, const jbyte_t length) {
   Context &context = Context::getActiveContext();
@@ -739,7 +739,7 @@ void fr_gouv_ssi_nativeimpl_NativeImplementation_registerApplet(
   context.markAppletRegistered(applet_reference);
 }
 
-jshort_t fr_gouv_ssi_nativeimpl_NativeImplementation_exportRemoteObject(
+jshort_t runtime_RuntimeBridge_exportRemoteObject(
     const jref_t object_reference) {
   Context &context = Context::getActiveContext();
   if (object_reference.isNullPointer()) {
@@ -757,7 +757,7 @@ jshort_t fr_gouv_ssi_nativeimpl_NativeImplementation_exportRemoteObject(
   return static_cast<jshort_t>(object_id);
 }
 
-void fr_gouv_ssi_nativeimpl_NativeImplementation_unexportRemoteObject(
+void runtime_RuntimeBridge_unexportRemoteObject(
     const jref_t object_reference) {
   Context &context = Context::getActiveContext();
   if (object_reference.isNullPointer()) {
@@ -771,7 +771,7 @@ void fr_gouv_ssi_nativeimpl_NativeImplementation_unexportRemoteObject(
 }
 
 jbool_t
-fr_gouv_ssi_nativeimpl_NativeImplementation_retainRemoteObjectForSession(
+runtime_RuntimeBridge_retainRemoteObjectForSession(
     const jref_t object_reference) {
   Context &context = Context::getActiveContext();
   if (object_reference.isNullPointer()) {
@@ -784,7 +784,7 @@ fr_gouv_ssi_nativeimpl_NativeImplementation_retainRemoteObjectForSession(
   return context.retainRemoteObjectForSession(object_reference) ? TRUE : FALSE;
 }
 
-jshort_t fr_gouv_ssi_nativeimpl_NativeImplementation_getRemoteObjectId(
+jshort_t runtime_RuntimeBridge_getRemoteObjectId(
     const jref_t object_reference) {
   Context &context = Context::getActiveContext();
   if (object_reference.isNullPointer()) {
@@ -896,7 +896,7 @@ static uint16_t encodeRemoteReferenceDescriptor(
   return descriptor_length;
 }
 
-jshort_t fr_gouv_ssi_nativeimpl_NativeImplementation_encodeRemoteReference(
+jshort_t runtime_RuntimeBridge_encodeRemoteReference(
     const jref_t object_reference, const jbool_t with_interfaces,
     std::shared_ptr<JC_Array> output) {
   Context &context = Context::getActiveContext();
@@ -921,7 +921,7 @@ jshort_t fr_gouv_ssi_nativeimpl_NativeImplementation_encodeRemoteReference(
   return static_cast<jshort_t>(descriptor_length);
 }
 
-jshort_t fr_gouv_ssi_nativeimpl_NativeImplementation_processRemoteInvoke(
+jshort_t runtime_RuntimeBridge_processRemoteInvoke(
     std::shared_ptr<JC_Array> apdu_buffer,
     const jshort_t incoming_length, const jbool_t with_interfaces) {
   if (apdu_buffer == nullptr) {
@@ -1454,7 +1454,7 @@ jshort_t fr_gouv_ssi_nativeimpl_NativeImplementation_processRemoteInvoke(
   }
 }
 
-jref_t fr_gouv_ssi_nativeimpl_NativeImplementation_getRemoteObject(
+jref_t runtime_RuntimeBridge_getRemoteObject(
     const jshort_t object_id) {
   Context &context = Context::getActiveContext();
   jref_t reference;
@@ -1465,7 +1465,7 @@ jref_t fr_gouv_ssi_nativeimpl_NativeImplementation_getRemoteObject(
 }
 
 std::shared_ptr<JC_Array>
-fr_gouv_ssi_nativeimpl_NativeImplementation_getAPDUBuffer() {
+runtime_RuntimeBridge_getAPDUBuffer() {
   Context &context = Context::getActiveContext();
   const jref_t reference = context.getAPDUBufferRef();
   if (reference.isNullPointer() || !reference.isArray()) {
@@ -1474,12 +1474,12 @@ fr_gouv_ssi_nativeimpl_NativeImplementation_getAPDUBuffer() {
   return context.getHeap().getArray(reference);
 }
 
-void fr_gouv_ssi_nativeimpl_NativeImplementation_setAPDUBuffer(
+void runtime_RuntimeBridge_setAPDUBuffer(
     std::shared_ptr<JC_Array> buffer) {
   Context::getActiveContext().setAPDUJavaBuffer(std::move(buffer));
 }
 
-jref_t fr_gouv_ssi_nativeimpl_NativeImplementation_getCurrentAPDU() {
+jref_t runtime_RuntimeBridge_getCurrentAPDU() {
   Context &context = Context::getActiveContext();
   const jref_t reference = context.getAPDUObjectRef();
   if (!context.isAPDUProcessActive() || reference.isNullPointer() ||
@@ -1489,28 +1489,28 @@ jref_t fr_gouv_ssi_nativeimpl_NativeImplementation_getCurrentAPDU() {
   return reference;
 }
 
-jshort_t fr_gouv_ssi_nativeimpl_NativeImplementation_getAPDUIncomingLength() {
+jshort_t runtime_RuntimeBridge_getAPDUIncomingLength() {
   return static_cast<jshort_t>(
       Context::getActiveContext().getAPDUIncomingLength());
 }
 
-jshort_t fr_gouv_ssi_nativeimpl_NativeImplementation_getAPDUDataOffset() {
+jshort_t runtime_RuntimeBridge_getAPDUDataOffset() {
   return Context::getActiveContext().getAPDUDataOffset();
 }
 
 jshort_t
-fr_gouv_ssi_nativeimpl_NativeImplementation_getAPDUExpectedResponseLength() {
+runtime_RuntimeBridge_getAPDUExpectedResponseLength() {
   return static_cast<jshort_t>(
       Context::getActiveContext().getAPDUExpectedResponseLength());
 }
 
-jshort_t fr_gouv_ssi_nativeimpl_NativeImplementation_beginAPDUOutgoing(
+jshort_t runtime_RuntimeBridge_beginAPDUOutgoing(
     const jbool_t no_chaining) {
   return static_cast<jshort_t>(
       Context::getActiveContext().beginAPDUOutgoing(no_chaining != FALSE));
 }
 
-void fr_gouv_ssi_nativeimpl_NativeImplementation_setAPDUOutgoingLength(
+void runtime_RuntimeBridge_setAPDUOutgoingLength(
     const jshort_t length) {
   if (length < 0) {
     throw Exceptions::APDUException;
@@ -1519,21 +1519,21 @@ void fr_gouv_ssi_nativeimpl_NativeImplementation_setAPDUOutgoingLength(
       static_cast<uint16_t>(length));
 }
 
-jbyte_t fr_gouv_ssi_nativeimpl_NativeImplementation_getAPDUState() {
+jbyte_t runtime_RuntimeBridge_getAPDUState() {
   return static_cast<jbyte_t>(Context::getActiveContext().getAPDUState());
 }
 
-jbool_t fr_gouv_ssi_nativeimpl_NativeImplementation_isAPDUOutgoingNoChaining() {
+jbool_t runtime_RuntimeBridge_isAPDUOutgoingNoChaining() {
   return Context::getActiveContext().isAPDUOutgoingNoChaining() ? TRUE : FALSE;
 }
 
-jshort_t fr_gouv_ssi_nativeimpl_NativeImplementation_receiveAPDUIncoming() {
+jshort_t runtime_RuntimeBridge_receiveAPDUIncoming() {
   Context &context = Context::getActiveContext();
   context.markAPDUIncomingReceived();
   return static_cast<jshort_t>(context.getAPDUIncomingLength());
 }
 
-void fr_gouv_ssi_nativeimpl_NativeImplementation_setAPDUOutgoing(
+void runtime_RuntimeBridge_setAPDUOutgoing(
     std::shared_ptr<JC_Array> buffer, const jshort_t offset,
     const jshort_t length) {
   if (offset < 0 || length < 0) {
@@ -1544,43 +1544,43 @@ void fr_gouv_ssi_nativeimpl_NativeImplementation_setAPDUOutgoing(
                           static_cast<uint16_t>(length));
 }
 
-void fr_gouv_ssi_nativeimpl_NativeImplementation_resetSensitiveResult() {
+void runtime_RuntimeBridge_resetSensitiveResult() {
   Context::getActiveContext().resetSensitiveResult();
 }
 
-void fr_gouv_ssi_nativeimpl_NativeImplementation_setSensitiveResultBoolean(
+void runtime_RuntimeBridge_setSensitiveResultBoolean(
     const jbool_t value) {
   Context::getActiveContext().setSensitiveResultBoolean(value != FALSE);
 }
 
-void fr_gouv_ssi_nativeimpl_NativeImplementation_setSensitiveResultShort(
+void runtime_RuntimeBridge_setSensitiveResultShort(
     const jshort_t value) {
   Context::getActiveContext().setSensitiveResultShort(value);
 }
 
-void fr_gouv_ssi_nativeimpl_NativeImplementation_setSensitiveResultObject(
+void runtime_RuntimeBridge_setSensitiveResultObject(
     const jref_t value) {
   Context::getActiveContext().setSensitiveResultObject(value);
 }
 
-void fr_gouv_ssi_nativeimpl_NativeImplementation_assertSensitiveResultObject(
+void runtime_RuntimeBridge_assertSensitiveResultObject(
     const jref_t value) {
   Context::getActiveContext().assertSensitiveResultObject(value);
 }
 
-void fr_gouv_ssi_nativeimpl_NativeImplementation_assertSensitiveResultBoolean(
+void runtime_RuntimeBridge_assertSensitiveResultBoolean(
     const jbool_t value) {
   Context::getActiveContext().assertSensitiveResultBoolean(value != FALSE);
 }
 
-void fr_gouv_ssi_nativeimpl_NativeImplementation_assertSensitiveResultShort(
+void runtime_RuntimeBridge_assertSensitiveResultShort(
     const jshort_t value, const jbyte_t comparison) {
   Context::getActiveContext().assertSensitiveResultShort(
       value, static_cast<uint8_t>(comparison));
 }
 
 
-jbyte_t fr_gouv_ssi_nativeimpl_NativeImplementation_isTransient(
+jbyte_t runtime_RuntimeBridge_isTransient(
     const jref_t objectref) {
   // JCSystem.isTransient lists no NullPointerException; null is not transient.
   if (objectref.isNullPointer()) return 0;
@@ -1600,25 +1600,25 @@ jbyte_t fr_gouv_ssi_nativeimpl_NativeImplementation_isTransient(
 
 
 std::shared_ptr<JC_Array>
-fr_gouv_ssi_nativeimpl_NativeImplementation_makeTransientBooleanArray(
+runtime_RuntimeBridge_makeTransientBooleanArray(
     const jshort_t length, const jbyte_t event) {
   return makeTransientArray(length, event, JAVA_ARRAY_T_BOOLEAN);
 }
 
 std::shared_ptr<JC_Array>
-fr_gouv_ssi_nativeimpl_NativeImplementation_makeTransientByteArray(
+runtime_RuntimeBridge_makeTransientByteArray(
     const jshort_t length, const jbyte_t event) {
   return makeTransientArray(length, event, JAVA_ARRAY_T_BYTE);
 }
 
 std::shared_ptr<JC_Array>
-fr_gouv_ssi_nativeimpl_NativeImplementation_makeTransientShortArray(
+runtime_RuntimeBridge_makeTransientShortArray(
     const jshort_t length, const jbyte_t event) {
   return makeTransientArray(length, event, JAVA_ARRAY_T_SHORT);
 }
 
 std::shared_ptr<JC_Array>
-fr_gouv_ssi_nativeimpl_NativeImplementation_makeTransientObjectArray(
+runtime_RuntimeBridge_makeTransientObjectArray(
     const jshort_t length, const jbyte_t event) {
   if (length < 0) {
     throw Exceptions::NegativeArraySizeException;
@@ -1644,7 +1644,7 @@ fr_gouv_ssi_nativeimpl_NativeImplementation_makeTransientObjectArray(
   }
 }
 
-jref_t fr_gouv_ssi_nativeimpl_NativeImplementation_makeGlobalArray(
+jref_t runtime_RuntimeBridge_makeGlobalArray(
     const jbyte_t type, const jshort_t length) {
   Context &context = Context::getActiveContext();
   context.resetSensitiveResult();
@@ -1735,7 +1735,7 @@ jref_t runtimeAIDObject(Context &context, const uint8_t *aid,
 }
 } // namespace
 
-jref_t fr_gouv_ssi_nativeimpl_NativeImplementation_getAID() {
+jref_t runtime_RuntimeBridge_getAID() {
   Context &context = Context::getActiveContext();
   context.resetSensitiveResult();
   if (!context.wasAppletRegistered() && !context.hasRestoredAppletInstance()) {
@@ -1755,7 +1755,7 @@ jref_t fr_gouv_ssi_nativeimpl_NativeImplementation_getAID() {
   return aid_object_ref;
 }
 
-jref_t fr_gouv_ssi_nativeimpl_NativeImplementation_lookupAID(
+jref_t runtime_RuntimeBridge_lookupAID(
     const std::shared_ptr<JC_Array> buffer, const jshort_t offset,
     const jbyte_t length) {
   Context &context = Context::getActiveContext();
@@ -1789,7 +1789,7 @@ jref_t fr_gouv_ssi_nativeimpl_NativeImplementation_lookupAID(
       active_aid_length == static_cast<uint8_t>(length) &&
       std::equal(requested_aid, requested_aid + active_aid_length,
                  active_aid)) {
-    return fr_gouv_ssi_nativeimpl_NativeImplementation_getAID();
+    return runtime_RuntimeBridge_getAID();
   }
 
   for (uint8_t package_id = 0; package_id < 64; ++package_id) {
@@ -1832,29 +1832,29 @@ jref_t fr_gouv_ssi_nativeimpl_NativeImplementation_lookupAID(
   return result;
 }
 
-jbyte_t fr_gouv_ssi_nativeimpl_NativeImplementation_beginTransaction() {
+jbyte_t runtime_RuntimeBridge_beginTransaction() {
   return FlashMemory_Handler::beginAppletWriteTransaction() ? 0 : 1;
 }
 
-jbyte_t fr_gouv_ssi_nativeimpl_NativeImplementation_abortTransaction() {
+jbyte_t runtime_RuntimeBridge_abortTransaction() {
   if (!FlashMemory_Handler::appletWriteTransactionActive()) return 1;
   return FlashMemory_Handler::abortAppletWriteTransaction() ? 0 : 2;
 }
 
-jbyte_t fr_gouv_ssi_nativeimpl_NativeImplementation_commitTransaction() {
+jbyte_t runtime_RuntimeBridge_commitTransaction() {
   if (!FlashMemory_Handler::appletWriteTransactionActive()) return 1;
   return FlashMemory_Handler::commitPersistentWriteTransaction() ? 0 : 2;
 }
 
-jbyte_t fr_gouv_ssi_nativeimpl_NativeImplementation_getTransactionDepth() {
+jbyte_t runtime_RuntimeBridge_getTransactionDepth() {
   return FlashMemory_Handler::persistentWriteTransactionActive() ? 1 : 0;
 }
 
-jshort_t fr_gouv_ssi_nativeimpl_NativeImplementation_getUnusedCommitCapacity() {
+jshort_t runtime_RuntimeBridge_getUnusedCommitCapacity() {
   return static_cast<jshort_t>(FlashMemory_Handler::unusedCommitCapacity());
 }
 
-jshort_t fr_gouv_ssi_nativeimpl_NativeImplementation_getMaxCommitCapacity() {
+jshort_t runtime_RuntimeBridge_getMaxCommitCapacity() {
   return static_cast<jshort_t>(FlashMemory_Handler::maxCommitCapacity());
 }
 
@@ -1871,38 +1871,38 @@ void checkTransactionStatus(jbyte_t status, uint16_t inactive_reason) {
 void javacard_framework_JCSystem_beginTransaction() {
   constexpr uint16_t in_progress = 1;
   checkTransactionStatus(
-      fr_gouv_ssi_nativeimpl_NativeImplementation_beginTransaction(), in_progress);
+      runtime_RuntimeBridge_beginTransaction(), in_progress);
 }
 
 void javacard_framework_JCSystem_abortTransaction() {
   constexpr uint16_t not_in_progress = 2;
   checkTransactionStatus(
-      fr_gouv_ssi_nativeimpl_NativeImplementation_abortTransaction(), not_in_progress);
+      runtime_RuntimeBridge_abortTransaction(), not_in_progress);
 }
 
 void javacard_framework_JCSystem_commitTransaction() {
   constexpr uint16_t not_in_progress = 2;
   checkTransactionStatus(
-      fr_gouv_ssi_nativeimpl_NativeImplementation_commitTransaction(), not_in_progress);
+      runtime_RuntimeBridge_commitTransaction(), not_in_progress);
 }
 
 jbyte_t javacard_framework_JCSystem_getTransactionDepth() {
-  return fr_gouv_ssi_nativeimpl_NativeImplementation_getTransactionDepth();
+  return runtime_RuntimeBridge_getTransactionDepth();
 }
 
 jshort_t javacard_framework_JCSystem_getUnusedCommitCapacity() {
-  return fr_gouv_ssi_nativeimpl_NativeImplementation_getUnusedCommitCapacity();
+  return runtime_RuntimeBridge_getUnusedCommitCapacity();
 }
 
 jshort_t javacard_framework_JCSystem_getMaxCommitCapacity() {
-  return fr_gouv_ssi_nativeimpl_NativeImplementation_getMaxCommitCapacity();
+  return runtime_RuntimeBridge_getMaxCommitCapacity();
 }
 
 extern "C" void choupi_record_transaction_buffer_full(void) {
   Context::getActiveContext().setPendingTransactionExceptionReason(3);
 }
 
-jref_t fr_gouv_ssi_nativeimpl_NativeImplementation_getPreviousContextAID() {
+jref_t runtime_RuntimeBridge_getPreviousContextAID() {
   Context &context = Context::getActiveContext();
   context.resetSensitiveResult();
   uint8_t previous_aid[16]{};
@@ -1920,7 +1920,7 @@ jref_t fr_gouv_ssi_nativeimpl_NativeImplementation_getPreviousContextAID() {
 }
 
 jshort_t
-fr_gouv_ssi_nativeimpl_NativeImplementation_getAvailableMemory(jbyte_t type) {
+runtime_RuntimeBridge_getAvailableMemory(jbyte_t type) {
   if (type < 0 || type > 2) {
     throw Exceptions::SystemException;
   }
@@ -1935,7 +1935,7 @@ fr_gouv_ssi_nativeimpl_NativeImplementation_getAvailableMemory(jbyte_t type) {
       std::min<uint32_t>(available, 0x7fffu));
 }
 
-void fr_gouv_ssi_nativeimpl_NativeImplementation_getAvailableMemory(
+void runtime_RuntimeBridge_getAvailableMemory(
     std::shared_ptr<JC_Array> output, jshort_t offset, jbyte_t type) {
   if (output == nullptr) {
     throw Exceptions::NullPointerException;
@@ -1960,7 +1960,7 @@ void fr_gouv_ssi_nativeimpl_NativeImplementation_getAvailableMemory(
 }
 
 jref_t
-fr_gouv_ssi_nativeimpl_NativeImplementation_getCurrentAppletInstance() {
+runtime_RuntimeBridge_getCurrentAppletInstance() {
   Context &context = Context::getActiveContext();
   if (context.hasRestoredAppletInstance()) {
     return context.getRestoredAppletRef();
@@ -1972,7 +1972,7 @@ fr_gouv_ssi_nativeimpl_NativeImplementation_getCurrentAppletInstance() {
 }
 
 jbool_t
-fr_gouv_ssi_nativeimpl_NativeImplementation_isObjectDeletionSupported() {
+runtime_RuntimeBridge_isObjectDeletionSupported() {
 #ifdef CHOUPI_ENABLE_OBJECT_DELETION
   return TRUE;
 #endif
@@ -1985,7 +1985,7 @@ fr_gouv_ssi_nativeimpl_NativeImplementation_isObjectDeletionSupported() {
   return FALSE;
 }
 
-void fr_gouv_ssi_nativeimpl_NativeImplementation_requestObjectDeletion() {
+void runtime_RuntimeBridge_requestObjectDeletion() {
 #ifdef CHOUPI_ENABLE_OBJECT_DELETION
   Context &context = Context::getActiveContext();
   context.requestObjectDeletion();
@@ -2008,12 +2008,12 @@ void fr_gouv_ssi_nativeimpl_NativeImplementation_requestObjectDeletion() {
   throw Exceptions::SystemException;
 }
 
-jbyte_t fr_gouv_ssi_nativeimpl_NativeImplementation_getAssignedChannel() {
+jbyte_t runtime_RuntimeBridge_getAssignedChannel() {
   // The current transport has no logical-channel support; use the basic channel.
   return 0;
 }
 
-jbool_t fr_gouv_ssi_nativeimpl_NativeImplementation_isAppletActive(
+jbool_t runtime_RuntimeBridge_isAppletActive(
     const jref_t aid_reference) {
   if (aid_reference.isNullPointer()) {
     return FALSE;
@@ -2046,7 +2046,7 @@ jbool_t fr_gouv_ssi_nativeimpl_NativeImplementation_isAppletActive(
              : FALSE;
 }
 
-void fr_gouv_ssi_nativeimpl_NativeImplementation_assertIntegrity(
+void runtime_RuntimeBridge_assertIntegrity(
     const jref_t objectref) {
   if (objectref.isNullPointer()) {
     throw Exceptions::NullPointerException;
@@ -2057,7 +2057,7 @@ void fr_gouv_ssi_nativeimpl_NativeImplementation_assertIntegrity(
   throw Exceptions::SystemException;
 }
 
-jbool_t fr_gouv_ssi_nativeimpl_NativeImplementation_isIntegritySensitive(
+jbool_t runtime_RuntimeBridge_isIntegritySensitive(
     const jref_t objectref) {
   Context &context = Context::getActiveContext();
   context.resetSensitiveResult();
@@ -2071,7 +2071,7 @@ jbool_t fr_gouv_ssi_nativeimpl_NativeImplementation_isIntegritySensitive(
 }
 
 jbool_t
-fr_gouv_ssi_nativeimpl_NativeImplementation_isIntegritySensitiveArraysSupported() {
+runtime_RuntimeBridge_isIntegritySensitiveArraysSupported() {
   Context &context = Context::getActiveContext();
   context.resetSensitiveResult();
   // Integrity-sensitive array storage and verification are not implemented.
@@ -2079,7 +2079,7 @@ fr_gouv_ssi_nativeimpl_NativeImplementation_isIntegritySensitiveArraysSupported(
   return FALSE;
 }
 
-jref_t fr_gouv_ssi_nativeimpl_NativeImplementation_makeIntegritySensitiveArray(
+jref_t runtime_RuntimeBridge_makeIntegritySensitiveArray(
     const jbyte_t type, const jbyte_t memory, const jshort_t length) {
   Context &context = Context::getActiveContext();
   if (length < 0) {
@@ -2105,7 +2105,7 @@ jref_t fr_gouv_ssi_nativeimpl_NativeImplementation_makeIntegritySensitiveArray(
   throw Exceptions::SystemException;
 }
 
-jshort_t fr_gouv_ssi_nativeimpl_NativeImplementation_clearArray(
+jshort_t runtime_RuntimeBridge_clearArray(
     const jref_t objectref) {
   if (objectref.isNullPointer()) {
     throw Exceptions::NullPointerException;
@@ -2118,7 +2118,7 @@ jshort_t fr_gouv_ssi_nativeimpl_NativeImplementation_clearArray(
 
 #ifdef JCVM_INT_SUPPORTED
 std::shared_ptr<JC_Array>
-fr_gouv_ssi_nativeimpl_NativeImplementation_makeTransientIntArray(
+runtime_RuntimeBridge_makeTransientIntArray(
     const jshort_t length, const jbyte_t event) {
   return makeTransientArray(length, event, JAVA_ARRAY_T_INT);
 }

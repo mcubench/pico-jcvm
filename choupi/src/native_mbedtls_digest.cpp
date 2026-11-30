@@ -21,7 +21,7 @@ void checkRange(const JC_Array &array, jshort_t offset, jshort_t length) {
 }
 }
 
-jbool_t fr_gouv_ssi_nativeimpl_MbedTlsDigestNativeBridge_digest(
+jbool_t runtime_MbedTlsDigestNativeBridge_digest(
     jbyte_t algorithm, std::shared_ptr<JC_Array> input, jshort_t inputLength,
     std::shared_ptr<JC_Array> output, jshort_t outputOffset) {
   if (!input || !output) throw Exceptions::NullPointerException;

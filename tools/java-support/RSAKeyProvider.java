@@ -1,4 +1,4 @@
-package fr.gouv.ssi.nativeimpl;
+package pico.jcvm.runtime;
 
 import javacard.security.KeyBuilder;
 import javacard.security.RSAPrivateCrtKey;

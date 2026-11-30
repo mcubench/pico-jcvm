@@ -5,8 +5,8 @@
 [submodule "choupi/javacard-sdk/rommask"]
 	path = choupi/javacard-sdk/rommask
 	url = https://github.com/gavz/rommask
-	ignore = untracked
+	ignore = dirty
 [submodule "choupi/javacard-sdk/javacard-api"]
 	path = choupi/javacard-sdk/javacard-api
 	url = https://github.com/gavz/javacard-api
-	ignore = untracked
+	ignore = dirty

@@ -7,3 +7,6 @@ tests/fixtures/reference/** -text -diff -whitespace
 
 # Existing planning document uses CRLF.
 plan.md whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+
+# SDK patches contain context lines from the pinned upstream sources.
+tools/patches/choupi-*-naming.patch -whitespace
