@@ -1138,7 +1138,7 @@ uint8_t Context::getAPDUDataOffset() const noexcept {
 uint16_t Context::getAPDUExpectedResponseLength() const noexcept {
   return this->apdu_has_expected_response_length
              ? this->apdu_expected_response_length
-             : 0;
+             : 256; // case 3 (no Le): JCMATHLIB-CASE3-OUTGOING
 }
 
 uint16_t Context::beginAPDUOutgoing(const bool no_chaining) {
@@ -1146,8 +1146,12 @@ uint16_t Context::beginAPDUOutgoing(const bool no_chaining) {
       this->apdu_state != 2) {
     throw Exceptions::APDUException;
   }
+  // A case-3 command (no Le) may still return data, as on lenient cards
+  // (user decision 2026-11-30, JCMATHLIB-CASE3-OUTGOING): report 256, the
+  // value used when Le is unknown, and allow that many bytes.
   if (!this->apdu_has_expected_response_length) {
-    throw Exceptions::APDUException;
+    this->apdu_expected_response_length = 256;
+    this->apdu_has_expected_response_length = true;
   }
   this->apdu_outgoing_no_chaining = no_chaining;
   this->apdu_state = 3;

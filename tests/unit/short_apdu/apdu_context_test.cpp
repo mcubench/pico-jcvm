@@ -86,6 +86,9 @@ int main() {
   // (no Le) may still carry response data, as on lenient cards; setOutgoing
   // reports 256, the value used when Le is unknown.
   context.setAPDUBufferRef(jcvm::jref_t{}, 0, 0, false);
+  // APDU.setOutgoing() checks this value in ROM Java before the native call.
+  expect(context.getAPDUExpectedResponseLength() == 256,
+         "expected_length_without_le_is_256");
   expect(context.beginAPDUOutgoing(false) == 256, "outgoing_without_le_is_256");
   context.setAPDUOutgoingLength(32);
   expect(context.getAPDUState() == 4, "outgoing_without_le_accepts_data");

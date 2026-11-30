@@ -154,16 +154,11 @@ several items. (4) Performance work waits for measurements.
     **GP02-PUTKEY-LEVEL.** Decided 2026-11-30: PUT KEY requires C-DECRYPTION
     (`20261130-2155-gp02-putkey-fix`); use `gp --mode enc --lock`. Needs an
     independent review for the GP-02 status.
-    **JCMATHLIB-CASE3-OUTGOING (user decision 2026-11-30: accept case 3; to do).** Report in
-    `inbox/problem_jcmathlib` (BnShiftRight `F103`). Re-checked on F42D at
-    `7e58ccac` with the unchanged CAP (descriptor loader): the `F103` is gone
-    (fixed `20261126-1440-jcmathlib-ec-keypair`). The exact reported command
-    (case 3, no Le) now returns `F501`, because `Context::beginAPDUOutgoing`
-    (`choupi/src/context.cpp`) throws APDUException.ILLEGAL_USE when no Le is
-    present. With Le (`...DDB00`, P1 01) it returns the expected
-    `684886E0…4EED 9000`. Decide whether `setOutgoing()` on a case-3 command
-    should be accepted (return 256 or Ne=0, as lenient cards do) or stay
-    strict and be documented in `docs/supported-profile.md`.
+    **JCMATHLIB-CASE3-OUTGOING.** Done 2026-11-30
+    (`20261130-2250-case3-outgoing-fix`): a case-3 command (no Le) can return
+    response data; `setOutgoing()` reports 256. The reported JCMathLib command
+    now returns 32 bytes `9000` (zeros: P1 16 is outside the applet helper's
+    documented 0-7 shift range).
     **SEC-INV-G25.** Done for LOAD (`20261130-0130-rmi-inherited-remote-fix`).
     **RMI-PHYSICAL-6A88.** Resolved 2026-11-30: after wiping F42D with the
     empty-card UF2 (user-approved) the RMI fixture installs. The cause was

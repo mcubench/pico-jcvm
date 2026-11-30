@@ -116,6 +116,8 @@ resolve to an invalid token and fail closed.
 - Applets implementing `javacardx.apdu.ExtendedLength` can exchange
   extended APDUs with up to 1,022 bytes of command data and 1,022 bytes of
   response data. Each command fits in one CCID XfrBlock.
+- A short command without Le (case 3) may still return response data:
+  `APDU.setOutgoing()` reports 256, as when Le is unknown.
 - T=1 waiting-time extension is not implemented.
 - Logical channels are out of scope for the current firmware. The runtime
   implements retained applet contexts, owner-aware references and SIO

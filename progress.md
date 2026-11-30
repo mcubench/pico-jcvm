@@ -37565,3 +37565,21 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   - Not covered: no physical PUT KEY refusal on a token (same code as VPCD); the unit test covers the level check, not a full PUT KEY at 13 or 33.
 - Validation: `tools/security-requirements check` 0 errors. The reviewer re-ran `tools/test-scp03-keys` 18/18 and read the archived VPCD runs before and after the fix.
 - Artifacts/logs: none.
+
+## 2026-11-30 JCMATHLIB-CASE3-OUTGOING: case-3 commands may return response data 35 min
+
+- Step-Id: `20261130-2250-case3-outgoing-fix`
+- Task: JCMATHLIB-CASE3-OUTGOING (user decision 2026-11-30; tests `c67f2b39`).
+- When: '2026-11-30 22:15 CET' - '2026-11-30 22:50 CET' (approximate)
+- Model: `claude-opus-5-5`
+- Change: `choupi/src/context.cpp` (byte-mode edit keeps its CRLF endings). With no Le, `getAPDUExpectedResponseLength()` reports 256, which ROM `APDU.setOutgoing()`/`setOutgoingNoChaining()` check before the native call. `beginAPDUOutgoing()` then treats Le as 256 instead of throwing ILLEGAL_USE. The response path in `main.cpp` keys on the parsed command, so a case-3 response is returned whole without 61xx chaining. `docs/supported-profile.md` documents it; the TODO entry is done.
+- Validation:
+  - `tools/test-short-apdu` PASS (it failed before).
+  - `tools/test-jcsystem-transaction-applet` (VPCD) 142/142: case 159 `00CB3FFF0100` → `43 9000`, `6F00` before. A first attempt that changed only `beginAPDUOutgoing` still failed, because ROM Java checks the getter first.
+  - No other test expects the strict behaviour.
+  - ARM max_crypto rc=0, mode=normal, no C/C++ warnings. `cycle choupi` on F42DD9D07D6D2B07 CYCLE:PASS (`artifacts/logs/cycle-choupi-20261130T203609Z.log`), UF2 `875a392ec5cfa07c…`. `tools/test-jcsystem-transaction-physical` PASS with the case-3 case (`artifacts/logs/jcsystem-transaction-physical-20261130T203638Z.log`).
+  - The inbox JCMathLib CAP (descriptor loader) with the exact reported command (`B024100020…DDB`, no Le) returns 32 bytes `9000`; `F501` before.
+  - The package was deleted; F42D is ISD-only.
+- Result: The user's JCMathLib command works as on lenient cards. The 32 result bytes are zero because P1 16 is outside the applet helper's documented 0–7 shift range (noted 2026-11-26).
+- Decision: Independent review not yet done. The JCAlgTest and API acceptance campaigns were not rerun for this change.
+- Artifacts/logs: as above (ignored by git).
