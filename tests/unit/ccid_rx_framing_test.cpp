@@ -108,14 +108,17 @@ void framing_rejects_oversize_slot_and_bad_state() {
   assert(ccid_rx::inspect(frame.data(), 10, frame.size(), kMaxMessage, 0,
                           expected) == ccid_rx::FrameStatus::Invalid);
 
+  // CCID-02: a well-framed message for a bad slot, or an XfrBlock while the
+  // card is off, is consumed whole so it can be answered with a slot error
+  // (check_command) instead of being dropped without a reply.
   set_payload(frame, 0);
   frame[5] = 1;
   assert(ccid_rx::inspect(frame.data(), 10, frame.size(), kMaxMessage, 0,
-                          expected) == ccid_rx::FrameStatus::Invalid);
+                          expected) == ccid_rx::FrameStatus::Complete);
 
   frame[5] = 0;
   assert(ccid_rx::inspect(frame.data(), 10, frame.size(), kMaxMessage, 1,
-                          expected) == ccid_rx::FrameStatus::Invalid);
+                          expected) == ccid_rx::FrameStatus::Complete);
 
   frame[0] = 0x65; // GetSlotStatus is valid while the card is inactive.
   assert(ccid_rx::inspect(frame.data(), 10, frame.size(), kMaxMessage, 1,
@@ -145,10 +148,53 @@ void framing_rejects_extra_bytes_and_bounds_every_transfer() {
 }
 } // namespace
 
+// CCID-02 (CCID Rev 1.1 §6.2.6): bmCommandStatus=1 (0x40), bmICCStatus in
+// bits 0-1, bError names the failure. Unknown types: CMD_NOT_SUPPORTED (0).
+void check_command_rejects_unknown_bad_slot_and_inactive_xfr() {
+  std::array<uint8_t, 10> header{};
+  // Supported commands on slot 0 pass.
+  for (const uint8_t type : {0x62, 0x63, 0x65, 0x72}) {
+    header[0] = type;
+    assert(!ccid_rx::check_command(header.data(), 1).reject);
+  }
+  header[0] = 0x6f;
+  assert(!ccid_rx::check_command(header.data(), 0).reject);
+
+  // Unknown bMessageType: SlotStatus, failed, CMD_NOT_SUPPORTED.
+  for (const uint8_t type : {0x00, 0x61, 0x6b, 0x6c, 0x73, 0xff}) {
+    header[0] = type;
+    const auto r = ccid_rx::check_command(header.data(), 0);
+    assert(r.reject && r.type == 0x81 && r.status == 0x40 && r.error == 0x00);
+  }
+
+  // Bad slot: failed, no ICC present, bError = offset of bSlot (5); the
+  // reply type matches the command.
+  header[5] = 1;
+  header[0] = 0x6f;
+  auto r = ccid_rx::check_command(header.data(), 0);
+  assert(r.reject && r.type == 0x80 && r.status == 0x42 && r.error == 0x05);
+  header[0] = 0x62;
+  r = ccid_rx::check_command(header.data(), 0);
+  assert(r.reject && r.type == 0x80 && r.status == 0x42 && r.error == 0x05);
+  header[0] = 0x65;
+  r = ccid_rx::check_command(header.data(), 0);
+  assert(r.reject && r.type == 0x81 && r.status == 0x42 && r.error == 0x05);
+  header[5] = 0xff;
+  r = ccid_rx::check_command(header.data(), 0);
+  assert(r.reject && r.status == 0x42 && r.error == 0x05);
+  header[5] = 0;
+
+  // XfrBlock while the card is off: DataBlock, failed, ICC inactive, ICC_MUTE.
+  header[0] = 0x6f;
+  r = ccid_rx::check_command(header.data(), 1);
+  assert(r.reject && r.type == 0x80 && r.status == 0x41 && r.error == 0xfe);
+}
+
 int main() {
   framing_rejects_wrapped_lengths();
   framing_accepts_exact_maximum_and_fragmentation();
   framing_simulates_fragmented_usb_transfers();
+  check_command_rejects_unknown_bad_slot_and_inactive_xfr();
   framing_rejects_oversize_slot_and_bad_state();
   framing_rejects_extra_bytes_and_bounds_every_transfer();
   std::puts("CCID_RX_FRAMING:PASS wrapped lengths, boundaries, slots, state, fragmentation");

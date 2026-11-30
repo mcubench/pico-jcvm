@@ -37160,3 +37160,17 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `tools/security-requirements check` 0 errors; dashboard regenerated. The reviewers re-ran the offline unit tests. Failing at HEAD: `test-cap-static-field`, `test-stack-frame-guards` (known red), `test-randomness-sources`. `test-persistent-transaction` and `test-transient-allocation-failures` do not link (handled in the next step).
 - Decision: Several fail verdicts rest on regressions last run 2026-11-28. Re-run `tools/test-review-regressions` before relying on them.
 - Artifacts/logs: the reviewers' JSON files were scratch files and are not kept; the evidence strings are now in the YAML.
+
+## 2026-11-30 CCID-02 regression test: unknown commands and bad slots (fails before fix) 15 min
+
+- Step-Id: `20261130-1625-ccid02-test`
+- Task: CCID-02 (candidate finding from the 2026-11-30 independent evidence review, reviewer C).
+- When: '2026-11-30 16:10 CET' - '2026-11-30 16:25 CET'
+- Model: `claude-opus-5-5`
+- Change: `tests/unit/ccid_rx_framing_test.cpp`:
+  - New `check_command_rejects_unknown_bad_slot_and_inactive_xfr`. Per CCID Rev 1.1 §6.2.6: an unknown bMessageType gets RDR_to_PC_SlotStatus, failed, CMD_NOT_SUPPORTED. A bad bSlot gets failed, no ICC present, bError 5, with a reply type matching the command. An XfrBlock while the card is off gets DataBlock, failed, ICC inactive, ICC_MUTE.
+  - `framing_rejects_oversize_slot_and_bad_state` now expects a well-framed bad-slot or inactive-XfrBlock message to be consumed whole (`Complete`), so it can be answered.
+- Validation: `tools/test-ccid-rx-framing` fails: `check_command` is not a member of `ccid_rx`. Today `src/ccid_device.cpp:1426` answers unknown types with a successful SlotStatus, and `ccid_rx::inspect` (`src/ccid_rx_framing.hpp:49`) drops bad-slot and inactive-XfrBlock frames without a reply, so the host times out.
+- Result: Regression test in place before the fix.
+- Decision: Fix in `ccid_rx_framing.hpp` (pure helper, host-testable) and use it in `process_message`.
+- Artifacts/logs: none.
