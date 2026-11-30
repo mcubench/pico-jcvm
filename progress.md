@@ -36675,3 +36675,19 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The card locks for good at the limit, with no host-driven flash wear. `RMI-PHYSICAL-6A88` is resolved by the wipe.
 - Decision: Get an independent re-review of the lock. F42D is now an empty card on the current image.
 - Artifacts/logs: `artifacts/logs/gp03lock-*.log`, `artifacts/logs/rmi-f42d-wiped.log` (ignored by git).
+
+## 2026-11-30 GP-03 re-review; INITIALIZE UPDATE lock test (fails before change) 15 min
+
+- Step-Id: `20261130-0710-gp03-init-lock-test`
+- Task: GP-03 (re-review finding F1).
+- When: '2026-11-30 06:50 CET' - '2026-11-30 07:10 CET' (approximate)
+- Model: `claude-opus-5-5` (the reviewer was a separate read-only agent)
+- Change:
+  - The independent re-review of `68a6368d` passed GP-03. The lock gates the only place a channel opens; the counter clears only after both cryptograms verify; a malformed record locks; there are no writes on locked attempts; reset handling is intact (SEC_INV_024).
+  - F1: a locked card still answered INITIALIZE UPDATE with a card cryptogram for any host challenge, without limit.
+  - F2: any host can lock a blank card that still uses the default key. That follows from the user's decision; it is now noted in the docs.
+  - Tests added for F1: unit case "at limit: INITIALIZE UPDATE refused as locked" and VPCD case "locked card refuses INITIALIZE UPDATE" (expect bare `6983`).
+- Validation: `tools/test-scp03-keys` 14/15 and `tools/test-scp03-rate-limit-vpcd` 3/4; both new cases fail as intended (the VPCD case gets a `9000` with a card cryptogram).
+- Result: F1 reproduced.
+- Decision: Gate INITIALIZE UPDATE on the lock and answer `6983` on both the CCID and VPCD paths.
+- Artifacts/logs: none.

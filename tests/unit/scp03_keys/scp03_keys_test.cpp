@@ -155,6 +155,15 @@ int main() {
           "at limit: still locked in a new session (card reset)");
     check(failure_counter_writes == 0 && stored_failures() == 10,
           "at limit: locked attempts write nothing");
+    // Review F1: a locked card no longer returns card cryptograms.
+    Scp03Session init_only;
+    const uint8_t init[] = {0x80, 0x50, 0x00, 0x00, 0x08, 1, 2, 3, 4, 5, 6, 7, 8, 0x00};
+    uint8_t response[64];
+    size_t length = 0;
+    check(!init_only.initializeUpdate(init, sizeof(init), response, sizeof(response),
+                                      length) &&
+              init_only.lastAuthenticationBlocked() && length == 0,
+          "at limit: INITIALIZE UPDATE refused as locked");
   }
 
   // The tenth failure reaches the lock.
@@ -187,7 +196,7 @@ int main() {
           "malformed counter: locked");
   }
 
-  const int total = 14;
+  const int total = 15;
   std::printf("TEST:SUMMARY pass=%d fail=%d\n", total - failures, failures);
   return failures == 0 ? 0 : 1;
 }

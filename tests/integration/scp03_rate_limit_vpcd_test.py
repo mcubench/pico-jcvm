@@ -57,6 +57,11 @@ def run(connection, reset) -> int:
         results.append(("further attempt in the same session blocked",
                         blocked == "6983", blocked))
         reset(connection)
+        init = vpcd.exchange(connection, bytes.fromhex("80500000080011223344556677"
+                                                       "00"), "INITIALIZE UPDATE")
+        init_sw = init[-2:].hex().upper()
+        results.append(("locked card refuses INITIALIZE UPDATE",
+                        init_sw == "6983" and len(init) == 2, init.hex().upper()))
         after_reset = attempt(connection, True)[-2:].hex().upper()
         results.append(("still locked after a card reset, correct key refused",
                         after_reset == "6983", after_reset))
