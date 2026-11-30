@@ -37077,3 +37077,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: A server that another applet still references cannot be deleted. A card reset releases live proxies; persisted references then fail closed as stale proxies.
 - Decision: An independent review is next.
 - Artifacts/logs: `artifacts/logs/delpol*.log` (ignored by git).
+
+## 2026-11-30 GP-LOCKED-CLEANUP regression tests (fail before change) 15 min
+
+- Step-Id: `20261130-1320-gp-locked-cleanup-test`
+- Task: `GP-LOCKED-CLEANUP` (user decision 2026-11-30: implement now).
+- When: '2026-11-30 13:05 CET' - '2026-11-30 13:20 CET' (approximate)
+- Model: `claude-opus-5-5`
+- Change: `tests/unit/scp03_keys` adds cases for a personalised card (`GPPERS` marker and `GPKEYS` keyset). The tenth failure must erase the keyset and keep the marker, so the card keeps failing closed instead of reverting to `40..4F`. A card already at the limit that still stores a keyset (torn or skipped erase) must erase it on the next refused attempt. Scope: the SCP03 card-management keyset; applet data is not touched.
+- Validation: `tools/test-scp03-keys` 16/18; both cleanup cases fail as intended.
+- Result: Tests in place.
+- Decision: Erase `GPKEYS` when the charge reaches the limit and the attempt fails, and at the lock gate (INITIALIZE UPDATE and EXTERNAL AUTHENTICATE) while the record exists. Writes stay bounded: one erase.
+- Artifacts/logs: none.

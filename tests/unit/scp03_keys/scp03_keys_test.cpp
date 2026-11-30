@@ -187,6 +187,39 @@ int main() {
     check(!ok, "uncommitted charge: attempt refused");
   }
 
+  // GP-LOCKED-CLEANUP (user decision 2026-11-30): the failure that reaches
+  // the limit erases the stored SCP03 keyset; the personalisation marker
+  // stays, so the card keeps failing closed rather than reverting to 40..4F.
+  store.clear();
+  store[kMarker] = {1};
+  {
+    std::vector<uint8_t> keyset(49, 0x22);
+    keyset[0] = 0x01;
+    store[kKeyset] = keyset;
+  }
+  store[kFailures] = {0x00, 0x09};
+  {
+    Scp03Session session;
+    const uint8_t init[] = {0x80, 0x50, 0x00, 0x00, 0x08, 1, 2, 3, 4, 5, 6, 7, 8, 0x00};
+    uint8_t response[64];
+    size_t length = 0;
+    session.initializeUpdate(init, sizeof(init), response, sizeof(response), length);
+    uint8_t wrong[21] = {0x84, 0x82, 0x01, 0x00, 0x10};
+    check(!session.externalAuthenticate(wrong, sizeof(wrong)) &&
+              stored_failures() == 10,
+          "tenth failure with a changed keyset reaches the limit");
+    check(store.count(kKeyset) == 0 && store.count(kMarker) == 1,
+          "reaching the limit erases the keyset and keeps the marker");
+  }
+  // A card already at the limit with a keyset still stored (an erase torn
+  // or skipped) erases it on the next refused attempt.
+  store.clear();
+  store[kMarker] = {1};
+  store[kKeyset] = std::vector<uint8_t>(49, 0x33);
+  store[kFailures] = {0x00, 0x0a};
+  check(!initialize_update() && store.count(kKeyset) == 0,
+        "locked card erases a leftover keyset on the next attempt");
+
   // A malformed counter counts as over the limit: locked (fail closed).
   store.clear();
   store[kFailures] = {0x01};
@@ -196,7 +229,7 @@ int main() {
           "malformed counter: locked");
   }
 
-  const int total = 15;
+  const int total = 18;
   std::printf("TEST:SUMMARY pass=%d fail=%d\n", total - failures, failures);
   return failures == 0 ? 0 : 1;
 }
