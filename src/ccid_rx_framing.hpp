@@ -74,6 +74,18 @@ inline Rejection check_command(const uint8_t *header,
   if (!known) return {true, 0x81, static_cast<uint8_t>(kFailed | slot_state), 0x00};
   const uint8_t reply = (type == 0x62 || type == kXfrBlock) ? 0x80 : 0x81;
   if (header[5] >= kSlotCount) return {true, reply, kFailed | 0x02, 0x05};
+  const uint8_t failed = static_cast<uint8_t>(kFailed | slot_state);
+  if (type != kXfrBlock) {
+    // Payload-free commands: dwLength (bytes 1-4) must be 0.
+    for (uint8_t offset = 1; offset <= 4; ++offset) {
+      if (header[offset] != 0) return {true, reply, failed, offset};
+    }
+    // Byte 7 is bPowerSelect (0..3) for IccPowerOn, else reserved, as 8-9.
+    const uint8_t max_byte7 = type == 0x62 ? 3 : 0;
+    if (header[7] > max_byte7) return {true, reply, failed, 7};
+    if (header[8] != 0) return {true, reply, failed, 8};
+    if (header[9] != 0) return {true, reply, failed, 9};
+  }
   if (type == kXfrBlock && slot_state != kSlotActive) {
     return {true, 0x80, kFailed | 0x01, 0xfe};
   }

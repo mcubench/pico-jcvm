@@ -37360,3 +37360,22 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `tools/test-ccid-rx-framing` aborts on the first reserved-field assertion (IccPowerOff byte 7 accepted).
 - Result: Regression test before the fix. `TODO.md` also gains GP02-PUTKEY-LEVEL: requiring C-DECRYPTION for PUT KEY would break `gp --lock` in GPPro's default MAC mode, so this is a user decision.
 - Artifacts/logs: none.
+
+## 2026-11-30 CCID-02 reserved fields validated 15 min
+
+- Step-Id: `20261130-1915-ccid02-reserved-fix`
+- Task: CCID-02 follow-up 1 (test `a6247d82`).
+- When: '2026-11-30 19:00 CET' - '2026-11-30 19:15 CET' (approximate)
+- Model: `claude-opus-5-5`
+- Change: `ccid_rx::check_command` (`src/ccid_rx_framing.hpp`) rejects, for payload-free commands:
+  - a nonzero dwLength;
+  - a nonzero abRFU, or bPowerSelect > 3 for IccPowerOn.
+  
+  It answers with bError = the field offset and bmCommandStatus failed. XfrBlock fields are unchanged; wLevelParameter is still checked in `process_message`.
+- Validation:
+  - `tools/test-ccid-rx-framing` PASS (failed before); `tools/test-ccid-apdu-route` 19/19.
+  - ARM max_crypto rc=0, mode=normal, no C/C++ warnings. `cycle choupi` on F42DD9D07D6D2B07 CYCLE:PASS (`artifacts/logs/cycle-choupi-20261130T174123Z.log`), UF2 `3deda889065506ba…`.
+  - Over pcscd and libccid: `tools/test-jcsystem-transaction-physical` PASS (`artifacts/logs/jcsystem-transaction-physical-20261130T174153Z.log`) and `tools/probe-gp-get-data` PASS, so libccid sends no nonzero reserved bytes. F42D ends ISD-only.
+- Result: Follow-up 1 of the CCID-02 review is done.
+- Decision: Follow-up 2 (a test that `process_message` calls `check_command`) needs a raw-CCID host test, which does not exist; left open. Windows hosts not checked.
+- Artifacts/logs: as above (ignored by git).
