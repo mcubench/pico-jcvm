@@ -37481,3 +37481,20 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: CCID-02 gap 2 is closed.
 - Decision: Gap 1, a raw-CCID test of `process_message`, stays open. The libusb tools claim interface 2, which pcscd holds; releasing it needs the pcscd-restart helper, which drops other sessions' tokens. The tools also open the first 2E8A:0009 device rather than selecting by chip ID. A safe harness needs chip-ID selection and a window with no live campaign.
 - Artifacts/logs: as above (ignored by git).
+
+## 2026-11-30 Inbox JCMathLib F103 report re-checked on hardware 15 min
+
+- Step-Id: `20261130-2120-jcmathlib-inbox-recheck`
+- Task: user report `inbox/problem_jcmathlib/info.txt`: JCMathLib unit tests (JCOP4_P71 build), `testBnShiftRight` returns `F103`.
+- When: '2026-11-30 21:05 CET' - '2026-11-30 21:20 CET' (approximate)
+- Model: `claude-opus-5-5`
+- Change: none in code. TODO gains JCMATHLIB-CASE3-OUTGOING (user decision).
+- Validation:
+  - The inbox CAP is byte-identical (SHA-256 `9ad6debf…ded3a`) to `jcmathlib-unit_tests.cap` in every Windows package since 2026-11-28.
+  - On F42DD9D07D6D2B07, running firmware `7e58ccac` (normal max_crypto), `tools/load-cap-with-descriptor` reported DESCRIPTOR_LOAD:PASS.
+  - The reported APDUs (`B0241000 20 …DDB`, no Le) returned `F501` after 1.2 s. The package variant with P1 01 and Le 00 returned `684886E0A3763013DC98C3837E8A6B6C30CCD899257A5CD89DA6BE8E04F44EED 9000`.
+  - The package was then deleted; F42D is ISD-only.
+- Result:
+  - The reported `F103` (NO_SUCH_ALGORITHM from the EC KeyPair constructor) is fixed by `20261126-1440-jcmathlib-ec-keypair`; the report probably came from older firmware.
+  - Without Le, the applet's `setOutgoing()` now fails with ILLEGAL_USE (`Context::beginAPDUOutgoing`, strict since `9e71a4e0`). Whether to accept a case-3 command there is a compatibility decision for the user. The behaviour is not documented in `docs/supported-profile.md`.
+- Artifacts/logs: scratch only.

@@ -159,6 +159,16 @@ several items. (4) Performance work waits for measurements.
     users would need `gp --mode enc --lock ...`. `tools/test-gppro-scp03-vpcd`
     uses the default mode. Options: require C-DECRYPTION (and update the docs and
     tests), or keep MAC-only and record GP-02 as an accepted departure.
+    **JCMATHLIB-CASE3-OUTGOING (user decision needed, 2026-11-30).** Report in
+    `inbox/problem_jcmathlib` (BnShiftRight `F103`). Re-checked on F42D at
+    `7e58ccac` with the unchanged CAP (descriptor loader): the `F103` is gone
+    (fixed `20261126-1440-jcmathlib-ec-keypair`). The exact reported command
+    (case 3, no Le) now returns `F501`, because `Context::beginAPDUOutgoing`
+    (`choupi/src/context.cpp`) throws APDUException.ILLEGAL_USE when no Le is
+    present. With Le (`...DDB00`, P1 01) it returns the expected
+    `684886E0…4EED 9000`. Decide whether `setOutgoing()` on a case-3 command
+    should be accepted (return 256 or Ne=0, as lenient cards do) or stay
+    strict and be documented in `docs/supported-profile.md`.
     **SEC-INV-G25.** Done for LOAD (`20261130-0130-rmi-inherited-remote-fix`).
     **RMI-PHYSICAL-6A88.** Resolved 2026-11-30: after wiping F42D with the
     empty-card UF2 (user-approved) the RMI fixture installs. The cause was
