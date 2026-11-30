@@ -97,16 +97,17 @@ inline CcidApduRoute route_ccid_apdu(const uint8_t *apdu,
   if (ccid_is_select_by_aid(apdu, apdu_length)) {
     return CcidApduRoute::SelectApplet;
   }
+  // APDU-06: with an applet selected every command except SELECT is the
+  // applet's, apart from GET RESPONSE for a pending card-manager response.
+  if (applet_selected &&
+      !(card_manager_response_pending && apdu[1] == 0xc0)) {
+    return CcidApduRoute::Applet;
+  }
   if (apdu[1] == 0xc0 && (apdu[0] == 0x00 || apdu[0] == 0x84)) {
     if (apdu[0] == 0x84 || card_manager_response_pending)
       return CcidApduRoute::PublicCardManager;
     return applet_selected ? CcidApduRoute::Applet
                            : CcidApduRoute::NoApplet;
-  }
-  // ISO GET DATA belongs to the selected applet; the card manager answers it
-  // only while no applet is selected (APDU-06, review finding #16).
-  if (applet_selected && apdu[0] == 0x00 && apdu[1] == 0xcb) {
-    return CcidApduRoute::Applet;
   }
   if (ccid_is_gp_manager_command(apdu, apdu_length)) {
     return ccid_is_protected_gp_command(apdu, apdu_length)

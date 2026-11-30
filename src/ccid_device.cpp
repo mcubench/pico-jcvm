@@ -867,12 +867,14 @@ void process_message(uint8_t rhport) {
     }
     // Card Recognition Data is used to discover the card and its secure
     // channel before authentication, so expose GET DATA on the open channel.
-    const bool gp_get_data = apdu_length >= 5 && apdu[0] == 0x80 &&
-                             apdu[1] == 0xca;
-    // With an applet selected, ISO GET DATA is the applet's (APDU-06).
-    const bool iso_get_data = route != pico_jcvm::CcidApduRoute::Applet &&
-                              apdu_length >= 5 && apdu[0] == 0x00 &&
-                              apdu[1] == 0xcb;
+    // APDU-06: with an applet selected every command except SELECT is the
+    // applet's; the card manager handles GP commands only while it is
+    // selected (route_ccid_apdu). Gate every card-manager intercept on it.
+    const bool to_card_manager = route != pico_jcvm::CcidApduRoute::Applet;
+    const bool gp_get_data = to_card_manager && apdu_length >= 5 &&
+                             apdu[0] == 0x80 && apdu[1] == 0xca;
+    const bool iso_get_data = to_card_manager && apdu_length >= 5 &&
+                              apdu[0] == 0x00 && apdu[1] == 0xcb;
     const bool get_response = apdu_length >= 5 && apdu[1] == 0xc0 &&
                               (apdu[0] == 0x00 || apdu[0] == 0x84);
     if (!get_response) pending_card_manager_response.queue(nullptr, 0);
@@ -930,7 +932,8 @@ void process_message(uint8_t rhport) {
       send_response(rhport, 0x80, response, response_length);
       break;
     }
-    if (apdu_length >= 2 && apdu[0] == 0x80 && apdu[1] == 0x50) {
+    if (to_card_manager && apdu_length >= 2 && apdu[0] == 0x80 &&
+        apdu[1] == 0x50) {
       size_t data_length = 0;
       if (secure_channel.initializeUpdate(apdu, apdu_length, response,
                                           sizeof(response) - 2, data_length)) {
@@ -947,7 +950,8 @@ void process_message(uint8_t rhport) {
       send_response(rhport, 0x80, response, response_length);
       break;
     }
-    if (apdu_length >= 2 && apdu[0] == 0x84 && apdu[1] == 0x82) {
+    if (to_card_manager && apdu_length >= 2 && apdu[0] == 0x84 &&
+        apdu[1] == 0x82) {
       if (secure_channel.externalAuthenticate(apdu, apdu_length)) {
         response[0] = 0x90;
         response[1] = 0x00;
@@ -968,7 +972,9 @@ void process_message(uint8_t rhport) {
     // verifyCommand resets the session on a C-MAC failure, so authorize with
     // the state the command arrived in (bad C-MAC still answers 6982).
     const bool channel_was_active = secure_channel.active();
-    const bool authenticated = channel_was_active &&
+    // An applet's own CLA 84 command must not be checked (and fail) against
+    // the card manager's session.
+    const bool authenticated = to_card_manager && channel_was_active &&
                               secure_channel.verifyCommand(
                                   apdu, apdu_length, command_data,
                                   command_data_length);

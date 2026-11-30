@@ -37407,3 +37407,25 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `tools/test-ccid-apdu-route` fails on "GP-space command reaches the selected applet". On F42DD9D07D6D2B07 (image from `66cf25ee`), the physical probe gets `6A88` from the card manager for `80CAFE0000`.
 - Result: Regression tests in place before the fix.
 - Artifacts/logs: none kept (scratch).
+
+## 2026-11-30 APDU-06: the card manager takes GP commands only while it is selected 25 min
+
+- Step-Id: `20261130-2015-apdu06-gp-route-fix`
+- Task: APDU-06 follow-up (tests `c389fe1b`).
+- When: '2026-11-30 19:50 CET' - '2026-11-30 20:15 CET' (approximate)
+- Model: `claude-opus-5-5`
+- Change:
+  - `src/ccid_apdu_route.hpp` `route_ccid_apdu`: with an applet selected, every command except SELECT, and GET RESPONSE for a pending card-manager response, routes to the applet. The GP command space goes to the card manager only when no applet is selected. This matches VPCD (`choupi/src/vpcd_session.cpp`, `card_manager_selected_`). SELECT of the ISD already deselects the applet. The `00 CB` special case from `3e38e7ee` is subsumed.
+  - `src/ccid_device.cpp`: the card-manager intercepts are gated on the route: open-channel 80 CA/00 CB GET DATA, INITIALIZE UPDATE, EXTERNAL AUTHENTICATE, and SCP03 `verifyCommand`. An applet's own CLA 84 command is no longer checked against the ISD session (the review noted it could reset that session).
+- Validation:
+  - `tools/test-ccid-apdu-route` 30/30 (failed before).
+  - ARM max_crypto rc=0, mode=normal, no C/C++ warnings. `cycle choupi` on F42DD9D07D6D2B07 CYCLE:PASS (`artifacts/logs/cycle-choupi-20261130T174921Z.log`), UF2 `55863edf3be871a1…`.
+  - Physical:
+    - `tools/test-jcsystem-transaction-physical` PASS, including `80CAFE0000` and `8050FE0000` → `6D00` from the applet; `6A88` from the card manager before (`artifacts/logs/jcsystem-transaction-physical-20261130T174950Z.log`);
+    - `tools/probe-gp-get-data` PASS (ISD GET DATA, open and authenticated);
+    - `tools/test-sio-cross-aid-physical` PASS with cleanup PASS (`artifacts/logs/sio-cross-aid-physical-20261130T175015Z.log`).
+  
+  F42D ends ISD-only.
+- Result: On USB, as on VPCD, the card manager handles GP commands only while it is the selected application.
+- Decision: Status waits for an independent review. Not checked: MANAGE CHANNEL and logical channels; Windows hosts.
+- Artifacts/logs: as above (ignored by git).
