@@ -37510,3 +37510,18 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   - `tools/test-gppro-scp03-vpcd`: a default-mode (C-MAC) `gp --lock` must be refused and leave the default key working. The lock steps use `--mode enc`.
 - Validation: `tools/test-scp03-keys` 16 pass, 2 fail (both MAC-only cases accepted). `tools/test-gppro-scp03-vpcd` fails: "gp step lock-mac-only unexpectedly succeeded".
 - Artifacts/logs: scratch only.
+
+## 2026-11-30 GP-02: PUT KEY requires C-DECRYPTION 15 min
+
+- Step-Id: `20261130-2155-gp02-putkey-fix`
+- Task: GP-02 (user decision 2026-11-30; tests `934e93fa`).
+- When: '2026-11-30 21:40 CET' - '2026-11-30 21:55 CET' (approximate)
+- Model: `claude-opus-5-5`
+- Change: `Scp03Session::putKey` (`src/scp03.cpp`) refuses PUT KEY with `6982` unless the session's security level includes C-DECRYPTION (03, 13 or 33). `docs/supported-profile.md` and `README.md` now say `gp --mode enc --lock`. TODO: GP02-PUTKEY-LEVEL is decided; JCMATHLIB-CASE3-OUTGOING is decided (accept case 3) and still to do.
+- Validation:
+  - `tools/test-scp03-keys` 18/18 (2 failed before).
+  - `tools/test-gppro-scp03-vpcd` PASS: a MAC-mode `--lock` is refused and the default key keeps working; `--mode enc` and R-ENC locks work, also across an emulator restart (`artifacts/results/gppro-scp03-vpcd-20261130T200353Z`).
+  - ARM max_crypto rc=0, mode=normal, no C/C++ warnings. `cycle choupi` on F42DD9D07D6D2B07 CYCLE:PASS (`artifacts/logs/cycle-choupi-20261130T200513Z.log`), UF2 `be74eb19e6736d69…`. `tools/test-jcsystem-transaction-physical` PASS (`artifacts/logs/jcsystem-transaction-physical-20261130T200543Z.log`). F42D ends ISD-only with the default key.
+- Result: GP-02 key loading now needs C-DECRYPTION.
+- Decision: GP-02 status waits for an independent review. Windows package scripts do not use `--lock`. Not run: PUT KEY on hardware, which would change F42D's keys.
+- Artifacts/logs: as above (ignored by git).

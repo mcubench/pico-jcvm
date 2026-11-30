@@ -34,7 +34,8 @@ C-MAC+C-DECRYPTION+R-MAC+R-ENCRYPTION (`33`), i.e. gppro `--mode mac`, `enc`,
 `rmac`, `enc --mode rmac` and `renc`. Responses with error status words
 carry no data and no R-MAC, as Amendment D requires. Long R-MAC responses
 are not chained: GET STATUS pages shrink to fit the MAC and padding. The card manager uses the well-known
-test key `40..4F` by default. PUT KEY (`gp --lock KEY`) replaces it with one
+test key `40..4F` by default. PUT KEY (`gp --mode enc --lock KEY`; it requires C-DECRYPTION, so the
+default MAC-only mode is refused with `6982`) replaces it with one
 AES-128 ENC/MAC/DEK keyset (KVN 1-7F) that persists across power cycles and is
 reported by GET DATA `00E0`; an empty-card wipe restores the default key.
 After 10 consecutive failed EXTERNAL AUTHENTICATE attempts, card management

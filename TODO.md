@@ -151,15 +151,10 @@ several items. (4) Performance work waits for measurements.
     at LOAD versus targeted structural checks (invokespecial targets,
     method-to-class ownership), RAM/time budget on RP2350, and compatibility
     with the 52 compatibility CAPs.
-    **GP02-PUTKEY-LEVEL (user decision needed, 2026-11-30).** GP-02 is a fail:
-    PUT KEY is accepted at C-MAC-only security level (`src/scp03.cpp` `putKey`
-    checks only that the session is active). The key components are still
-    wrapped under the DEK. Requiring C-DECRYPTION (level 03 or 33) satisfies
-    GP-02, but `gp --lock` at GPPro's default mode (MAC) would then fail, and
-    users would need `gp --mode enc --lock ...`. `tools/test-gppro-scp03-vpcd`
-    uses the default mode. Options: require C-DECRYPTION (and update the docs and
-    tests), or keep MAC-only and record GP-02 as an accepted departure.
-    **JCMATHLIB-CASE3-OUTGOING (user decision needed, 2026-11-30).** Report in
+    **GP02-PUTKEY-LEVEL.** Decided 2026-11-30: PUT KEY requires C-DECRYPTION
+    (`20261130-2155-gp02-putkey-fix`); use `gp --mode enc --lock`. Needs an
+    independent review for the GP-02 status.
+    **JCMATHLIB-CASE3-OUTGOING (user decision 2026-11-30: accept case 3; to do).** Report in
     `inbox/problem_jcmathlib` (BnShiftRight `F103`). Re-checked on F42D at
     `7e58ccac` with the unchanged CAP (descriptor loader): the `F103` is gone
     (fixed `20261126-1440-jcmathlib-ec-keypair`). The exact reported command

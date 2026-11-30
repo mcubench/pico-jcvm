@@ -580,6 +580,8 @@ uint16_t Scp03Session::putKey(uint8_t p1, uint8_t p2, const uint8_t *data,
   constexpr size_t kDataLength = 1 + 3 * kKeyBlockLength;
   response_length = 0;
   if (!active_) return 0x6982;
+  // GP-02 (user decision 2026-11-30): key loading needs C-DECRYPTION.
+  if ((security_level_ & 0x02) == 0) return 0x6982;
   if (p2 != 0x81) return 0x6a86;
   if (data == nullptr || data_length != kDataLength || response == nullptr ||
       response_capacity < 10) {
