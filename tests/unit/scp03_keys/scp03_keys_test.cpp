@@ -138,34 +138,34 @@ int main() {
     check(!ok, "uncreatable failure record: attempt refused");
   }
 
-  // SEC_INV_022: at the limit, the one attempt allowed per card reset is
-  // charged before the comparison like any other.
+  // GP-03 (user decision 2026-11-30): at the limit card management is
+  // locked for good. No attempt is evaluated, not even after a card reset or
+  // with the correct key, and a refused attempt writes nothing.
   store.clear();
   store[kFailures] = {0x00, 0x0a};
   {
     Scp03Session session;
-    session.onCardReset();
     failure_counter_writes = 0;
-    check(!authenticate(session, false), "at limit: wrong cryptogram rejected");
-    check(failure_counter_writes == 1 && stored_failures() == 11,
-          "at limit: attempt after reset is charged durably");
-    failure_counter_writes = 0;
-    check(!authenticate(session, true), "at limit: second attempt per reset blocked");
-    check(session.lastAuthenticationBlocked() && failure_counter_writes == 0,
-          "at limit: blocked attempt writes nothing");
-    session.onCardReset();
-    check(authenticate(session, true), "at limit: correct key after reset works");
-    check(stored_failures() == 0, "success after limit clears the counter");
+    check(!authenticate(session, false) && session.lastAuthenticationBlocked(),
+          "at limit: attempt refused as locked");
+    check(!authenticate(session, true) && session.lastAuthenticationBlocked(),
+          "at limit: correct key refused as locked");
+    Scp03Session after_reset;
+    check(!authenticate(after_reset, true) && after_reset.lastAuthenticationBlocked(),
+          "at limit: still locked in a new session (card reset)");
+    check(failure_counter_writes == 0 && stored_failures() == 10,
+          "at limit: locked attempts write nothing");
   }
 
-  // The counter saturates instead of wrapping to 0.
+  // The tenth failure reaches the lock.
   store.clear();
-  store[kFailures] = {0xff, 0xff};
+  store[kFailures] = {0x00, 0x09};
   {
     Scp03Session session;
-    session.onCardReset();
-    check(!authenticate(session, false) && stored_failures() == 0xffff,
-          "saturated counter does not wrap");
+    check(!authenticate(session, false) && stored_failures() == 10,
+          "tenth failure is charged");
+    check(!authenticate(session, true) && session.lastAuthenticationBlocked(),
+          "after the tenth failure: locked");
   }
 
   // A write that cannot be committed is not a durable charge.
@@ -178,18 +178,16 @@ int main() {
     check(!ok, "uncommitted charge: attempt refused");
   }
 
-  // A malformed counter counts as over the limit: one attempt per reset,
-  // and that attempt rewrites a well-formed record.
+  // A malformed counter counts as over the limit: locked (fail closed).
   store.clear();
   store[kFailures] = {0x01};
   {
     Scp03Session session;
-    session.onCardReset();
-    check(authenticate(session, true) && stored_failures() == 0,
-          "malformed counter: one attempt after reset, record repaired");
+    check(!authenticate(session, true) && session.lastAuthenticationBlocked(),
+          "malformed counter: locked");
   }
 
-  const int total = 15;
+  const int total = 14;
   std::printf("TEST:SUMMARY pass=%d fail=%d\n", total - failures, failures);
   return failures == 0 ? 0 : 1;
 }

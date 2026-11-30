@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""GP-03 (user decision 2026-11-29): persistent SCP03 failure counter.
+"""GP-03 (user decision 2026-11-30): persistent SCP03 failure counter.
 
-After 10 consecutive failed EXTERNAL AUTHENTICATE attempts, the card accepts
-only one attempt per card reset (others answer 6983) until one succeeds. The
-limit is never permanent (SRX-03). Build the max_crypto PC VM first.
+After 10 consecutive failed EXTERNAL AUTHENTICATE attempts, card management
+is locked for good: every further attempt answers 6983, also after a card
+reset and with the correct key. Only an empty-card reflash recovers the card.
+This deliberately departs from SRX-03. Build the max_crypto PC VM first.
 """
 
 from __future__ import annotations
@@ -56,12 +57,9 @@ def run(connection, reset) -> int:
         results.append(("further attempt in the same session blocked",
                         blocked == "6983", blocked))
         reset(connection)
-        allowed = attempt(connection, True)[-2:].hex().upper()
-        results.append(("one attempt after reset; correct key succeeds",
-                        allowed == "9000", allowed))
-        again = [attempt(connection, True)[-2:].hex().upper() for _ in range(2)]
-        results.append(("counter cleared by success",
-                        again == ["9000", "9000"], ",".join(again)))
+        after_reset = attempt(connection, True)[-2:].hex().upper()
+        results.append(("still locked after a card reset, correct key refused",
+                        after_reset == "6983", after_reset))
     failures = 0
     for name, passed, detail in results:
         print(f"TEST:{'PASS' if passed else 'FAIL'} {name} sw={detail}")

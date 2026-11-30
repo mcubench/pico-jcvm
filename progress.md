@@ -36631,3 +36631,22 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   - The allocation-pressure `6F00` predates this session. It is recorded as TODO `RMI-PHYSICAL-PRESSURE`.
 - Decision: Wiping F42D (empty-card UF2) is the next step for 6A88. Neither failure is caused by this session's changes.
 - Artifacts/logs: `artifacts/logs/rmi6a88-*.log`, `artifacts/logs/rmi-pressure-base*.log` (ignored by git).
+
+## 2026-11-30 GP-03 lock regression tests (fail before change) 20 min
+
+- Step-Id: `20261130-0600-gp03-lock-test`
+- Task: `GP03-LIMIT-WEAR-20261129`. User decision 2026-11-30: when the retry limit is reached, logically lock the card and allow no more authentication attempts. Cleaning keys on a locked card is future work, to be tracked but not implemented now.
+- When: '2026-11-30 05:40 CET' - '2026-11-30 06:00 CET' (approximate)
+- Model: `claude-opus-5-5`
+- Change:
+  - `tests/unit/scp03_keys`: the per-reset cases are replaced by lock cases:
+    - at the limit, a wrong and a correct key are both refused as blocked;
+    - a new session (card reset) is still locked;
+    - locked attempts write nothing;
+    - the tenth failure is charged and then locks;
+    - a malformed counter locks (fail closed).
+  - `tests/integration/scp03_rate_limit_vpcd_test.py`: after a reset the correct key must get `6983`; the "counter cleared by success" case is removed.
+  - `tests/hardware/scp03_rate_limit_physical.py` now refuses to run unless `PICO2_ALLOW_GP_LOCK=1`, because it permanently locks the token's card management.
+- Validation: `tools/test-scp03-keys` 10/14 (4 lock cases fail). `tools/test-scp03-rate-limit-vpcd` 2/3: the correct key after a reset still gets `9000`.
+- Result: Tests encode the lock decision. This conflicts with requirement SRX-03 (unauthenticated input must never cause a permanent lock). No SEC_SPEC or SPEC invariant forbids it, so the user's decision is followed and SRX-03 will be recorded as failing by decision.
+- Artifacts/logs: none.
