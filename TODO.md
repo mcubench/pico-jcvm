@@ -153,8 +153,14 @@ several items. (4) Performance work waits for measurements.
     `allocationPressure` call (256 × 64-byte persistent arrays per call); F42D
     gives the same after its wipe. The
     session-start sources (`5190018b`) give the same result. VPCD passes with
-    `PICO2_HEAP_GC=1`. Check whether persistent garbage is reclaimed between
-    APDUs on hardware, and the store capacity.
+    `PICO2_HEAP_GC=1`. Analysis: normal ARM builds collect after an APDU only on
+    `requestObjectDeletion` or when free transient RAM falls below
+    `kHeapReclaimWatermarkBytes` (throttled; `choupi/src/main.cpp` around
+    line 1494), while the PC VM collects after every APDU. Three calls'
+    garbage stays above the watermark, and the fourth call runs out mid-APDU,
+    where no collection can run. Java Card does not require automatic GC, so
+    decide whether to lower the watermark, collect when handles run low, or
+    make the fixture call `requestObjectDeletion` (RESOURCE-01/02 territory).
     **SEC-INV-G28.** Done: bytecode, makeTransient, buildKey and the native
     getInstance/PQC factories are tracked (`20261130-0410-g28-factories-fix`).
     **ASYMM-PCSC-RSA4096.** Done (`20261130-0450-asymm-pcsc-profile`): set
