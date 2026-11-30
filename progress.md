@@ -36988,3 +36988,21 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The extra collections cost nothing measurable here; total time fell 14 % and the worst APDU dropped from 78 s to 24 s. The likely reason is that frequent small collections avoid a few very slow low-RAM collections.
 - Decision: The heap-reclaim review item is closed. A byte-based threshold stays optional.
 - Artifacts/logs: `artifacts/results/heap-reclaim-jcalgtest-new/`, `artifacts/results/heap-reclaim-jcalgtest-base/` (ignored by git).
+
+## 2026-11-30 SIO-PHYSICAL-CLEANUP root cause and emulator regression test (fails before fix) 50 min
+
+- Step-Id: `20261130-1015-sio-cleanup-test`
+- Task: `SIO-PHYSICAL-CLEANUP`.
+- When: '2026-11-30 10:05 CET' - '2026-11-30 10:55 CET' (approximate)
+- Model: `claude-opus-5-5`
+- Change:
+  - New `tools/test-sio-cleanup-vpcd`: runs `tools/test-sio-cross-aid-physical`, including its GP DELETE cleanup, against the PC emulator's VPCD reader. It requires cleanup PASS and no `terminate called` in the emulator log.
+  - Diagnosis:
+    - A debug GPPro run on F42D showed the client-applet DELETE (`84E40000 … A00000015100000401`) getting no answer for 15 s, then `SCARD_E_NOT_TRANSACTED`.
+    - The same scenario on the emulator aborts with `terminate called after throwing an instance of 'jcvm::Exceptions'`.
+    - A temporary `std::set_terminate` backtrace (PC build only, reverted) plus `addr2line` gave the chain: `CapLoadSession::deleteObject` → `collect_context_before_applet_delete` → `Heap::collectUnreachableFrom` → `traceAndMark` → `visitChildReferences(JC_Instance)` → `JC_Instance::getNumberOfFields()` (declared `noexcept`) → `Class_Handler::getInstanceFieldsSize` → `FlashMemory_Handler::getCap` → `getCapTag` throws.
+    - The traced persistent instance belongs to the service package, which the cleanup deleted just before. The throw crossed the `noexcept` function, so the `catch(...)` in `collect_context_before_applet_delete` never ran.
+- Validation: `tools/test-sio-cleanup-vpcd` fails as intended ("emulator aborted during the scenario").
+- Result: The pre-existing DELETE hang on hardware is a VM abort: an authenticated DELETE after a package delete can take the card down until it is reset.
+- Decision: Skip children of persistent instances whose package no longer exists while tracing, and drop the incorrect `noexcept` from `getNumberOfFields()` so similar failures reach the existing handler.
+- Artifacts/logs: `artifacts/results/sio-cleanup-vpcd-20261130T090354Z/` (ignored by git).

@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# SIO-PHYSICAL-CLEANUP regression: run the physical cross-AID SIO scenario,
+# including its GP DELETE cleanup, against the PC emulator over VPCD. The
+# client-applet DELETE after the service package was deleted used to abort
+# the VM (an exception escaped a noexcept call while tracing an instance of
+# the deleted package). Needs a max_crypto PC build.
+set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
+require_host_usb_access
+"${repo_root}/tools/build-jcalgtest-load-code" >/dev/null
+timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
+out_dir="${repo_root}/artifacts/results/sio-cleanup-vpcd-${timestamp}"
+mkdir -p "${out_dir}"
+: > "${out_dir}/card.bin"
+timeout --signal=TERM --kill-after=2s 10s "${repo_root}/tools/list-readers" --timeout 6 \
+  > "${out_dir}/readers.log" 2>&1 || true
+grep -Fq "Virtual PCD 00 00" "${out_dir}/readers.log" || die "VPCD reader not found"
+"${repo_root}/tools/env" "${repo_root}/build/choupi-pc/choupi" -m "${out_dir}/card.bin" -s \
+  --vpcd 127.0.0.1:35963 --vpcd-idle-timeout 120 \
+  --applet-aid 4A43416C675465737431 --package-id 63 \
+  --cap-code "${repo_root}/build/tests/jcalgtest/algtest-v184-load-code.bin" \
+  --rom-mask "${repo_root}/build/choupi-pc/flash" > "${out_dir}/emulator.log" 2>&1 &
+emulator_pid=$!
+trap 'kill -TERM "${emulator_pid}" 2>/dev/null || true; wait "${emulator_pid}" 2>/dev/null || true' EXIT
+sleep 5
+status=0
+timeout 900 "${repo_root}/tools/test-sio-cross-aid-physical" "Virtual PCD 00 00" \
+  > "${out_dir}/run.log" 2>&1 || status=$?
+if grep -q "terminate called" "${out_dir}/emulator.log"; then
+  printf 'TEST:FAIL emulator aborted during the scenario (see %s)\n' "${out_dir}/emulator.log"
+  exit 1
+fi
+if (( status != 0 )) || ! grep -q "SIO_PHYSICAL:CLEANUP result=PASS" "${out_dir}/run.log"; then
+  printf 'TEST:FAIL SIO scenario or its DELETE cleanup failed (status=%s, see %s)\n' \
+    "${status}" "${out_dir}/run.log"
+  exit 1
+fi
+printf 'TEST:PASS SIO scenario and DELETE cleanup on the emulator (%s)\n' "${out_dir#${repo_root}/}"
