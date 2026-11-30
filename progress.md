@@ -36734,3 +36734,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: No known G28 allocation path remains untracked.
 - Decision: The fix follows the pattern already reviewed for `99c014a3` (pass); no separate review was run for this one-line addition.
 - Artifacts/logs: `artifacts/logs/g28pqc-*.log`, `artifacts/logs/pqc-pcsc-F42DD9D07D6D2B07-20261130T053234Z/` (ignored by git).
+
+## 2026-11-30 G21 regression test: unknown native index (fails before fix) 15 min
+
+- Step-Id: `20261130-0835-g21-test`
+- Task: inventory G21 (user decision 2026-11-30: fix G21/G22 in this repo, not in the submodules).
+- When: '2026-11-30 08:20 CET' - '2026-11-30 08:35 CET' (approximate)
+- Model: `claude-opus-5-5`
+- Change: New `tools/test-native-index`. It runs `tools/extract-rom-metadata.py` on the generated `jni.hpp`, requires a native-index bitmap that marks exactly the indices with a `case` in `callJCNativeMethod`, and requires `bc_impdep1` to check the index before dispatch. The generated switch has 219 cases over 0..220, so two gap indices currently fall through silently.
+- Validation: `tools/test-native-index` fails as intended, 0/3.
+- Result: G21 confirmed in the built dispatcher.
+- Decision: Emit the bitmap from the extractor (repo-local; the rommask generator stays untouched) and reject unknown indices with SecurityException in `bc_impdep1`.
+- Artifacts/logs: none.

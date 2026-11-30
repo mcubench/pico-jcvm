@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Inventory G21: impdep1 must reject a native index the generated dispatcher
+# has no case for. Checks the bitmap that tools/extract-rom-metadata.py emits
+# against the dispatcher's case labels, and that bc_impdep1 consults it.
+set -euo pipefail
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+jni="${1:-${repo_root}/build/choupi-pc/jni.hpp}"
+out="$(mktemp)"
+trap 'rm -f "${out}"' EXIT
+python3 "${repo_root}/tools/extract-rom-metadata.py" --jni-header "${jni}" --output "${out}"
+python3 - "${jni}" "${out}" "${repo_root}/choupi/src/jc_bytecodes/bc_others.cpp" <<'PY'
+import re, sys
+jni, generated, caller = (open(p).read() for p in sys.argv[1:])
+defs = dict(re.findall(r"#define (\w+)\s+(0x[0-9A-Fa-f]+)", jni))
+known = {int(defs[c], 16) for c in re.findall(r"case (\w+):", jni)}
+m = re.search(r"kRomNativeMethodIndexBitmap\[\] = \{([^}]*)\}", generated)
+limit = re.search(r"kRomNativeMethodIndexLimit = (\d+)", generated)
+failures = total = 0
+def check(ok, name):
+    global failures, total
+    print(f"TEST:{'PASS' if ok else 'FAIL'} {name}")
+    failures += not ok
+    total += 1
+check(m is not None and limit is not None, "generated header has the native index bitmap")
+if m and limit:
+    bits = [int(x, 0) for x in m.group(1).split(",") if x.strip()]
+    marked = {i for i in range(int(limit.group(1))) if bits[i // 8] >> (i % 8) & 1}
+    check(marked == known, f"bitmap matches the {len(known)} dispatcher cases")
+else:
+    check(False, "bitmap matches the dispatcher cases")
+check("isKnownNativeMethodIndex" in caller, "bc_impdep1 checks the index before dispatch")
+print(f"TEST:SUMMARY pass={total - failures} fail={failures}")
+sys.exit(1 if failures else 0)
+PY
