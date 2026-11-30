@@ -37194,3 +37194,23 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   - (a) GC tracing calls `isPackageExist` once per persistent instance. It reads flash each time and can throw `IOException`, which makes the trace incomplete and fail closed.
   - (b) No unit test covers the skip itself. `tools/test-sio-cleanup-vpcd` covers it end to end.
 - Artifacts/logs: none.
+
+## 2026-11-30 CCID-02 fix: answer unknown CCID commands and bad slots with a slot error 20 min
+
+- Step-Id: `20261130-1710-ccid02-fix`
+- Task: CCID-02 (regression test `75bba920`).
+- When: '2026-11-30 16:25 CET' - '2026-11-30 16:45 CET' (approximate)
+- Model: `claude-opus-5-5`
+- Change:
+  - `src/ccid_rx_framing.hpp`: `inspect` rejects only malformed framing (length beyond the maximum, extra bytes). A well-framed message for a bad bSlot, or an XfrBlock while the card is off, is now consumed whole. New `check_command()` returns the CCID Rev 1.1 §6.2.6 reply:
+    - unknown type: SlotStatus, failed, CMD_NOT_SUPPORTED;
+    - bad slot: failed, no ICC present, bError 5;
+    - inactive XfrBlock: DataBlock, failed, ICC inactive, ICC_MUTE.
+  - `src/ccid_device.cpp` `process_message` answers with it before the command switch. The old default (successful SlotStatus) is now unreachable and answers CMD_NOT_SUPPORTED as well.
+- Validation:
+  - `tools/test-ccid-rx-framing` PASS (it failed before the fix). `tools/test-ccid-apdu-route` default cases unchanged.
+  - ARM max_crypto rc=0, mode=normal, no C/C++ warnings. `cycle choupi` on F42DD9D07D6D2B07: CYCLE:PASS (`artifacts/logs/cycle-choupi-20261130T150635Z.log`).
+  - Over pcscd and libccid: `tools/test-jcsystem-transaction-physical` 42/42 with GPPro install and cleanup. libccid sends no command that is now rejected (dwFeatures 0x00040042: automatic parameters and PPS). F42D ends ISD-only.
+- Result: Unknown CCID commands, bad slots and an XfrBlock to a powered-off card get a defined error reply. Before, they got a false success or no reply.
+- Decision: CCID-02 status waits for an independent review. No raw-CCID hardware test sends an unknown type or a bad slot; the unit test covers the decision logic only. Windows hosts not checked.
+- Artifacts/logs: `artifacts/logs/jcsystem-transaction-physical-20261130T150731Z.log` (ignored by git).

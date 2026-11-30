@@ -750,6 +750,17 @@ void process_message(uint8_t rhport) {
   debug_last_payload_length = static_cast<uint8_t>(
       rx_expected >= 10 && rx_expected - 10 < 256 ? rx_expected - 10 : 0xff);
 #endif
+  const ccid_rx::Rejection rejection =
+      ccid_rx::check_command(rx_buffer, slot_state);
+  if (rejection.reject) {
+#ifdef CHOUPI_ENABLE_TELEMETRY
+    ++debug_unknown_message_count;
+    debug_last_unknown_message = command;
+#endif
+    send_response(rhport, rejection.type, nullptr, 0, rejection.status,
+                  rejection.error);
+    return;
+  }
   switch (command) {
   case 0x62: // PC_to_RDR_IccPowerOn
     // Treat every reader power-on as a card reset. This also drops the
@@ -1423,12 +1434,8 @@ void process_message(uint8_t rhport) {
   case 0x72: // PC_to_RDR_Abort
     send_response(rhport, 0x81, nullptr, 0, slot_state);
     break;
-  default:
-#ifdef CHOUPI_ENABLE_TELEMETRY
-    ++debug_unknown_message_count;
-    debug_last_unknown_message = command;
-#endif
-    send_response(rhport, 0x81, nullptr, 0, slot_state);
+  default: // unreachable: check_command() rejects unknown types
+    send_response(rhport, 0x81, nullptr, 0, 0x40 | slot_state, 0x00);
     break;
   }
 }

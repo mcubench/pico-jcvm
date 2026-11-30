@@ -46,15 +46,38 @@ inline FrameStatus inspect(const uint8_t *buffer, size_t received,
   const uint32_t payload_length = read_le32(buffer + 1);
   const size_t max_payload = max_message - kHeaderSize;
   // Compare before adding: the wire length is untrusted and 32-bit.
-  if (payload_length > max_payload || buffer[5] >= kSlotCount) {
+  if (payload_length > max_payload) {
     return FrameStatus::Invalid;
   }
   expected = kHeaderSize + static_cast<size_t>(payload_length);
-  if (buffer[0] == kXfrBlock && active_slot_state != kSlotActive) {
-    return FrameStatus::Invalid;
-  }
+  // A bad bSlot or an XfrBlock to an inactive card is well framed: consume it
+  // whole and let check_command() answer it with a slot error (CCID-02).
+  static_cast<void>(active_slot_state);
   if (received > expected) return FrameStatus::Invalid;
   return received == expected ? FrameStatus::Complete : FrameStatus::NeedMore;
+}
+
+struct Rejection {
+  bool reject;
+  uint8_t type;   // RDR_to_PC message type
+  uint8_t status; // bStatus: bmCommandStatus (bits 6-7) | bmICCStatus
+  uint8_t error;  // bError
+};
+
+// CCID Rev 1.1 §6.2.6 slot-error replies for a complete message (CCID-02).
+inline Rejection check_command(const uint8_t *header,
+                               uint8_t slot_state) noexcept {
+  constexpr uint8_t kFailed = 0x40;
+  const uint8_t type = header[0];
+  const bool known = type == 0x62 || type == 0x63 || type == 0x65 ||
+                     type == kXfrBlock || type == 0x72;
+  if (!known) return {true, 0x81, static_cast<uint8_t>(kFailed | slot_state), 0x00};
+  const uint8_t reply = (type == 0x62 || type == kXfrBlock) ? 0x80 : 0x81;
+  if (header[5] >= kSlotCount) return {true, reply, kFailed | 0x02, 0x05};
+  if (type == kXfrBlock && slot_state != kSlotActive) {
+    return {true, 0x80, kFailed | 0x01, 0xfe};
+  }
+  return {false, 0, 0, 0};
 }
 
 inline bool transfer_fits(size_t transferred, size_t armed,

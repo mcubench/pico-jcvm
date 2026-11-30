@@ -1,6 +1,6 @@
 # Handoff
 
-Updated 2026-11-30 15:55 CET. Active work and dependencies are in [TODO.md](../TODO.md) and [EXT_REQUESTS.md](EXT_REQUESTS.md).
+Updated 2026-11-30 16:10 CET. Active work and dependencies are in [TODO.md](../TODO.md) and [EXT_REQUESTS.md](EXT_REQUESTS.md).
 
 ## Security integration
 
@@ -14,12 +14,14 @@ Updated 2026-11-30 15:55 CET. Active work and dependencies are in [TODO.md](../T
   PICO2_ALLOW_GP_LOCK=1; wipe afterwards). G21/G22/G28 fixed (G22 corrected
   for INV-14), G8 hardened (honest Descriptor CAPs). Open: on-card verifier
   (future, keeps G8 open).
+- 2026-11-30: requirement statuses set by independent reviewers (56 pass, 168
+  partial, 40 fail; `ca03bc6c`). CCID-02 fixed (`check_command`), awaiting an
+  independent review and a status. Next fails worth taking: GP-02, APDU-06, CRY-07/09.
 - EE11 runs normal max_crypto `a29b54b9`-era source (UF2 `77dcb05a…bff9`),
   ISD-only after the RMI comparison.
 - Diagnostic isolation fixes passed offline. Physical validation remains
-  tracked under DIAGNOSTICS-ARM-20261128. Experimental diagnostics overlap
-  SDK watchdog scratch 4. See `docs/riscv_support_20261129.md` for the deferred
-  Hazard3 findings.
+  tracked under DIAGNOSTICS-ARM-20261128 (Hazard3 notes:
+  `docs/riscv_support_20261129.md`).
 
 ## Current EE11 work
 - P0 HOST-01 exact v0.3-rc1 jc32 replay completed 7,110 APDUs. APDU 7110
