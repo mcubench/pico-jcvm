@@ -21,7 +21,7 @@ Status columns count applicable entries only; `unreviewed` counts entries whose 
 | ASY | 9 | 0 | 0 | 0 | 8 | 1 | 0 | 0 |
 | TX | 30 | 7 | 16 | 0 | 7 | 0 | 0 | 0 |
 | API | 17 | 1 | 8 | 0 | 8 | 0 | 0 | 0 |
-| CRY | 25 | 2 | 3 | 2 | 17 | 0 | 1 | 0 |
+| CRY | 25 | 2 | 5 | 0 | 17 | 0 | 1 | 0 |
 | CLIB | 15 | 0 | 5 | 3 | 6 | 0 | 1 | 0 |
 | NVM | 6 | 0 | 2 | 1 | 3 | 0 | 0 | 0 |
 | FLT | 8 | 1 | 4 | 0 | 3 | 0 | 0 | 0 |
@@ -41,7 +41,7 @@ Status columns count applicable entries only; `unreviewed` counts entries whose 
 | AT | 62 | 3 | 5 | 0 | 51 | 2 | 1 | 0 |
 | MECH | 18 | 2 | 3 | 1 | 12 | 0 | 0 | 0 |
 | DEV | 22 | 2 | 4 | 1 | 15 | 0 | 0 | 0 |
-| **all** | **610** | **58** | **169** | **37** | **307** | **32** | **7** | **0** |
+| **all** | **610** | **58** | **171** | **35** | **307** | **32** | **7** | **0** |
 
 ## Failing
 
@@ -64,8 +64,6 @@ Status columns count applicable entries only; `unreviewed` counts entries whose 
 - HW-03: Native privilege levels separate sensitive services.
 - HW-04: Configure MPU/MMU before untrusted execution.
 - HW-06: Protect native stack boundaries or guards.
-- CRY-07: Reject uninitialized or invalidated keys.
-- CRY-09: Transient keys obey clearing events.
 - CLIB-02: RNG: physical entropy source with online health tests and total-failure detection; DRBG per a recognised standard (e.g. NIST SP 800-90A, AIS 20/31 class); reseeding policy documented.
 - CLIB-04: RSA-CRT signing and decryption verify the result (or use equivalent infective countermeasures) before output to resist fault-based factorisation.
 - CLIB-12: Weak or legacy algorithms and key sizes (single DES, RSA < 2048 where policy requires, SHA-1 for signatures) are disabled or restricted by policy; no silent downgrade.

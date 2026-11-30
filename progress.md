@@ -37703,3 +37703,23 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The listed "When" windows and the minute counts in their headings are void. The real duration of each step is at most the gap since the previous commit.
 - Decision: Future records take Step-Id and "When" from `date` at the start and end of the step.
 - Artifacts/logs: none.
+
+## 2026-11-30 Review #12 fix review: CRY-07 and CRY-09 partial
+
+- Step-Id: `20261130-2240-cipher-review-verdict`
+- Task: independent review of `401fc671`, `947de40a` and `04becd20` (review finding #12).
+- When: started after commit `f2ff728e` (22:18); recorded at the time of this commit.
+- Model: `claude-opus-5-5` (coordinator); the verdict is a separate reviewer agent's (code reading, no builds run).
+- Change: The reviewer set CRY-07 and CRY-09 from fail to `partial` in `security/requirements.yaml`; dashboard regenerated.
+- Result:
+  - Works: every key-using path reaches the check, a missing persistent field reads as null (fail-closed), and GC/firewall are fine.
+  - Findings:
+    - (1) A failed init leaves the new key in use while the old key is the one recorded. `init(k1); init(k2, badIV)` keeps INITIALIZED set, with k2's bytes in the workspace.
+    - (2) The key field is a transactional write, but the workspace and INITIALIZED are not, so `abortTransaction` after `init(k2)` leaves k1 recorded and k2 in use.
+    - (3) `clearKey()` then `setKey()` makes the old copied bytes usable again (a boolean check, not a generation).
+    - (4) Correction to `20261131-0020-cipher-clearkey-fix`: the new field takes index 6 and shifts the later Cipher fields. A persistent Cipher from older firmware therefore throws SecurityException rather than UNINITIALIZED_KEY, and re-init cannot recover it. Fail-closed, but the record was wrong.
+    - (5) The field write is not needed for durability, because INITIALIZED resets at power-up.
+    - (6) Tests cover only AES-ECB; transient DES, RSA-CRT and GCM/CCM/CTR are covered by code reading only.
+- Validation: `tools/security-requirements check` 0 errors.
+- Decision: Fix (1) next, test first. Items (2)-(5) need a design change (see TODO CIPHER-CLEARKEY).
+- Artifacts/logs: none.

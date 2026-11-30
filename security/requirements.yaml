@@ -4188,12 +4188,28 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: fail
+  status: partial
   evidence:
   - 'Independent review 2026-11-30 (reviewer B): Review #12 (docs/review_claude_20261127.md section 12)
     still present at HEAD: allocateKeyWorkspace reuses a workspace regardless of clear event and update/doFinal
     check only the workspace marker, never the key (choupi/src/native_cipher.cpp:458-476), so a cleared/invalidated
     key keeps working. Red check: tools/test-review-regressions probe-150/probe-152.'
+  - 'Independent review 2026-11-30 (review #12 fix reviewer): commits 401fc671, 947de40a, 04becd20. The init-then-clearKey
+    path is closed for every key-using Cipher path: checkCipherKeyStillInitialized (choupi/src/native_cipher.cpp:476-482)
+    runs in checkKeyWorkspace (ECB/CBC/CTR/XTS update/doFinal, RSA update/doFinal) and symmetricKey (GCM/CCM init, updateAAD,
+    update/doFinal; Cipher.OneShot uses the same natives). Evidence: probe case 160 in tests/integration/jcsystem_transaction_applet_test.py
+    (fails before 04becd20, passes after) and artifacts/logs/jcsystem-transaction-physical-20261130T211648Z.log. Open gaps
+    (partial): (1) rememberCipherKey runs last (native_cipher.cpp:773, native_rsa_cipher.cpp:586), after the new key bytes
+    are already in the workspace (native_cipher.cpp:727-737) while INITIALIZED keeps its old value, so init(k1); init(k2, bad
+    IV) throws at native_cipher.cpp:744, then k2.clearKey(); doFinal still encrypts with k2 because k1 is checked; the same
+    for an RSA loadKeyComponent failure (native_rsa_cipher.cpp:547-563); (2) the key field is a transactional persistent write
+    while the workspace and INITIALIZED are not, so beginTransaction; init(k2); abortTransaction leaves k1 in the field and
+    k2 in the workspace; (3) the workspace is not wiped on clearKey and the check is a boolean, so init(k); k.clearKey(); k.setKey(x)
+    makes the cleared bytes usable again (no key generation counter). Probe 160 covers only AES-ECB, persistent key, doFinal;
+    no test for update, CBC/CTR, GCM/CCM, DES, RSA, OneShot, failed init or abort. Persisted Ciphers from older firmware: the
+    new reference field takes index 6 and shifts ALGORITHM..MODULUSLENGTH by one (build/javacard-support/javacard-rom-metadata.h:265-273),
+    so the old ALGORITHM byte record is read as `key` and require_field_type throws SecurityException (fail-closed, but not
+    UNINITIALIZED_KEY as the record claims, and re-init cannot recover it). Flash traffic of the write-on-change not measured.'
   owner: independent reviewer agent 2026-11-30
 - id: CRY-08
   kind: requirement
@@ -4215,11 +4231,20 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: fail
+  status: partial
   evidence:
   - 'Independent review 2026-11-30 (reviewer B): Same defect as CRY-07: a Cipher initialised with a CLEAR_ON_DESELECT
     key keeps the key in a workspace that does not follow the key''s clear event (choupi/src/native_cipher.cpp:458-468;
     review #12; tools/test-review-regressions probe-150/152).'
+  - 'Independent review 2026-11-30 (review #12 fix reviewer): commit 401fc671 makes allocateKeyWorkspace reuse a workspace
+    only when its clear event matches the key (choupi/src/native_cipher.cpp:484-500), as RSA already did (native_rsa_cipher.cpp:373-388);
+    04becd20 adds the key re-check, and NativeKey_isInitialized reads the transient flag array, which the clear event zeroes.
+    Evidence: probe cases 150/151 and 152/153 in tests/integration/jcsystem_transaction_applet_test.py and
+    artifacts/logs/jcsystem-transaction-physical-20261130T211648Z.log. Partial: tests cover only AES-128 ECB; transient DES,
+    RSA-CRT CLEAR_ON_DESELECT and GCM/CCM/CTR with transient keys are verified by code reading only. GCM/CCM state and CTR
+    keystream arrays (ensureTransientByteArray, native_cipher.cpp:152-163) ignore the key clear event; they hold key-derived
+    data (E_K(Y0), keystream), not the key, so this is low risk but not tested. The CRY-07 gaps (failed init, transaction
+    abort) do not break the clear event: the workspace still follows the new key''s event.'
   owner: independent reviewer agent 2026-11-30
 - id: CRY-10
   kind: requirement
