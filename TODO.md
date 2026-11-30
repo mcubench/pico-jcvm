@@ -154,19 +154,9 @@ several items. (4) Performance work waits for measurements.
     The same happens without the G22 change. A manual GPPro `--delete` right
     afterwards succeeds in about 0.5 s, and no PANIC was seen on serial.
     Suspect PC/SC timing right after the probe disconnects (reset).
-    **RMI-PHYSICAL-PRESSURE (found 2026-11-30, pre-existing).** On EE11
-    `tools/test-rmi-arrays-physical` gets `6F00` on the fourth
-    `allocationPressure` call (256 × 64-byte persistent arrays per call); F42D
-    gives the same after its wipe. The
-    session-start sources (`5190018b`) give the same result. VPCD passes with
-    `PICO2_HEAP_GC=1`. Analysis: normal ARM builds collect after an APDU only on
-    `requestObjectDeletion` or when free transient RAM falls below
-    `kHeapReclaimWatermarkBytes` (throttled; `choupi/src/main.cpp` around
-    line 1494), while the PC VM collects after every APDU. Three calls'
-    garbage stays above the watermark, and the fourth call runs out mid-APDU,
-    where no collection can run. Java Card does not require automatic GC, so
-    decide whether to lower the watermark, collect when handles run low, or
-    make the fixture call `requestObjectDeletion` (RESOURCE-01/02 territory).
+    **RMI-PHYSICAL-PRESSURE.** Fixed 2026-11-30 (user decision: collect when
+    handles run low; `20261130-1135-heap-reclaim-handles`). The ARM post-APDU
+    collector also runs after 128 Java allocations since the last collection.
     **SEC-INV-G28.** Done: bytecode, makeTransient, buildKey and the native
     getInstance/PQC factories and NamedParameterSpec are tracked
     (`20261130-0410-g28-factories-fix`, `20261130-0815-g28-pqc-params-fix`).

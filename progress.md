@@ -36854,3 +36854,26 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: INV-14 restored. G22's constant-time part is kept. F42D ran the regressed image from 10:55 to 11:15; no evidence or campaign used it beyond the runs recorded here.
 - Decision: An independent re-review of the corrected G22 is next. Then resume the heap-reclaim change.
 - Artifacts/logs: `artifacts/logs/g22r-*.log` (ignored by git).
+
+## 2026-11-30 Heap reclaim after many Java allocations; G22 re-review pass 25 min
+
+- Step-Id: `20261130-1135-heap-reclaim-handles`
+- Task: `RMI-PHYSICAL-PRESSURE` (user decision 2026-11-30: collect when handles run low); G22 re-review.
+- When: '2026-11-30 11:20 CET' - '2026-11-30 11:45 CET' (approximate)
+- Model: `claude-opus-5-5` (the reviewer was a separate read-only agent)
+- Change:
+  - `src/object_deletion_policy.hpp`: new `kHeapReclaimHandleThreshold = 128` and `should_reclaim_heap()`. Reclaim after an APDU when RAM is below the watermark *or* at least 128 Java allocations happened since the last collection; cooldown is respected and nothing runs inside a transaction.
+  - `choupi/src/heap.cpp` and `heap.hpp`: `ensureJavaAllocationReserve()` counts allocations. `heap.hpp` was edited in byte mode to keep its CRLF line endings.
+  - `choupi/src/main.cpp`: the ARM post-APDU collector uses the policy and resets the count after a complete collection. It is RAM-only; no flash writes and no persistent erase.
+  - G22 re-review of `0987b4b8`: pass. INV-14 is restored, the intercept is unchanged, and the disassembled ARM compare loop is branch-free. Noted:
+    - `AID.partialEquals`/`equals` with an invalid range now throw as the spec says (before: returned true/false);
+    - rollback is tested only inside an applet-opened transaction; depth 0 would need a power-cut test.
+- Validation:
+  - `tools/test-object-deletion-policy` 25 checks (did not compile before, `affc9f57`).
+  - VPCD: `tools/test-sio-cross-aid-vpcd` 35/35, `tools/test-jcsystem-transaction-applet` 141/141.
+  - ARM max_crypto rc=0, mode=normal, no C/C++ warnings. F42D CYCLE:PASS, UF2 `51c3c595…91f8`.
+  - `tools/test-rmi-arrays-physical`: all four `allocationPressure` calls return `81FF809000` (the fourth was `6F00` before) and the RMI checks pass. Its final step reports VERIFY_FAILED only because the empty F42D has no JCAlgTest; the registry is ISD-only.
+  - `tools/test-jcsystem-transaction-physical` 42/42, `tools/test-symm-crypto-pcsc` 208/208, `PICO2_SUPPORT_PROFILE=max_crypto tools/test-asymm-crypto-pcsc` 101/101.
+- Result: Applets that allocate heavily without `requestObjectDeletion` no longer run out of RAM. Not measured: the time cost of the extra collections on allocation-heavy workloads.
+- Decision: Get an independent review of the reclaim change.
+- Artifacts/logs: `artifacts/logs/gc-*.log` (ignored by git).

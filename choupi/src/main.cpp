@@ -1493,15 +1493,18 @@ void collect_heap_after_apdu() {
 #ifdef CHOUPI_ENABLE_OBJECT_DELETION
     static pico2_jcvm::AutomaticObjectDeletionThrottle heap_reclaim_throttle;
     heap_reclaim_throttle.on_apdu_boundary();
-    if (heap_reclaim_throttle.cooldown_apdus == 0 &&
-        !jcvm::FlashMemory_Handler::persistentWriteTransactionActive() &&
-        !choupi_transient_memory_at_least(
-            pico2_jcvm::kHeapReclaimWatermarkBytes)) {
+    if (pico2_jcvm::should_reclaim_heap(
+            !choupi_transient_memory_at_least(
+                pico2_jcvm::kHeapReclaimWatermarkBytes),
+            jcvm::Heap::javaAllocationsSinceCollection(),
+            heap_reclaim_throttle.cooldown_apdus == 0,
+            jcvm::FlashMemory_Handler::persistentWriteTransactionActive())) {
       // Trace all retained contexts before dropping handles. This sweep does
       // not erase persistent records or request Java Card object deletion.
       try {
         const jcvm::RecoverableAllocationScope recoverable;
         const auto summary = jcvm::Context::collectRetainedHeaps();
+        if (summary.complete) jcvm::Heap::resetJavaAllocationCount();
         const bool headroom_restored = summary.complete &&
             choupi_transient_memory_at_least(
                 pico2_jcvm::kHeapReclaimWatermarkBytes);

@@ -65,7 +65,10 @@ constexpr uint16_t kMaximumLocalArrayHandles = 0x3fff;
 // SystemException.NO_RESOURCE, which the applet can observe (OOM T9). The
 // largest native need measured is about 5.4 KB for an RSA-3072 CRT private
 // operation; 16 KB also covers RSA-4096 and key generation.
+uint32_t java_allocations_since_collection = 0;
+
 void ensureJavaAllocationReserve() {
+  ++java_allocations_since_collection;
 #ifndef PC_VERSION
   if (!choupi_transient_memory_at_least(
           pico2_jcvm::kJavaAllocationReserveBytes)) {
@@ -2629,6 +2632,14 @@ std::shared_ptr<JC_Instance> Heap::getInstance(const jref_t objectref)
     throw Exceptions::SecurityException;
   }
   return instance;
+}
+
+uint32_t Heap::javaAllocationsSinceCollection() noexcept {
+  return java_allocations_since_collection;
+}
+
+void Heap::resetJavaAllocationCount() noexcept {
+  java_allocations_since_collection = 0;
 }
 
 } // namespace jcvm

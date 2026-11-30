@@ -332,6 +332,9 @@ public:
   /// or an applet/package lifecycle change. A deletion pass that completed
   /// at the current value would find nothing new, so it can be skipped.
   static void noteReachabilityChange() noexcept { ++reachability_epoch; }
+  /// Java allocations since the last post-APDU reclaim (heap reclaim policy).
+  static uint32_t javaAllocationsSinceCollection() noexcept;
+  static void resetJavaAllocationCount() noexcept;
   static uint32_t reachabilityEpoch() noexcept { return reachability_epoch; }
   /// While an instance is alive, hasReachablePersistentTagPrefix() answers
   /// from a sorted copy of the marked objects' tags instead of walking every

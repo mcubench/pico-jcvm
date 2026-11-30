@@ -10,6 +10,22 @@ inline constexpr uint32_t kJavaAllocationReserveBytes = 16u * 1024u;
 inline constexpr uint32_t kHeapReclaimWatermarkBytes =
     kJavaAllocationReserveBytes + 8u * 1024u;
 
+// Post-APDU heap reclaim (user decision 2026-11-30): besides low RAM, also
+// collect after this many Java allocations since the last collection, so an
+// applet that allocates heavily and never requests deletion is collected at
+// the APDU boundary instead of running out of RAM inside a later APDU, where
+// no collection can run.
+inline constexpr uint32_t kHeapReclaimHandleThreshold = 128;
+
+constexpr bool should_reclaim_heap(const bool ram_below_watermark,
+                                   const uint32_t handles_since_collection,
+                                   const bool cooldown_elapsed,
+                                   const bool transaction_active) {
+  return cooldown_elapsed && !transaction_active &&
+         (ram_below_watermark ||
+          handles_since_collection >= kHeapReclaimHandleThreshold);
+}
+
 // Leave enough headroom for the largest expected persistent-write burst in a
 // single APDU; the collector only runs after the APDU reaches a safe point.
 inline constexpr uint32_t kObjectDeletionLowWatermarkBytes = 20u * 1024u;
