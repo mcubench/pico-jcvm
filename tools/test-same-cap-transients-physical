@@ -3,7 +3,7 @@ set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
 require_host_usb_access
-[[ $# -eq 1 ]] || die "usage: PICO2_HOST_USB_ACCESS=1 ./tools/test-same-cap-transients-physical 'exact reader name'"
+[[ $# -eq 1 ]] || die "usage: PICO_JCVM_HOST_USB_ACCESS=1 ./tools/test-same-cap-transients-physical 'exact reader name'"
 require_command timeout
 
 reader="$1"
@@ -93,6 +93,6 @@ gp --list >"${list_log}" 2>&1 || die "GPPro list after CREATE failed; see ${list
 for aid in "${writer_aid}" "${reader_aid}"; do
   grep -Fq "${aid}" "${list_log}" || die "installed applet is missing: ${aid}"
 done
-PICO2_HOST_USB_ACCESS=1 "${repo_root}/tools/env" java \
+PICO_JCVM_HOST_USB_ACCESS=1 "${repo_root}/tools/env" java \
   -cp "${probe_classes}" SameCapTransientPhysicalProbe "${reader}"
 printf 'SAME_CAP_TRANSIENT:PASS log=%s\n' "${log#${repo_root}/}"

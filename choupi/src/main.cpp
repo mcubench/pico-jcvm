@@ -117,6 +117,7 @@ int main
 }
 
 namespace {
+#if defined(PC_VERSION) || defined(CHOUPI_ENABLE_OBJECT_DELETION)
 // Heap reachability epoch at the end of each owner's last complete deletion
 // pass. If it is unchanged, no object can have become unreachable since, so
 // another pass would find nothing: skipping it only defers work and never
@@ -134,6 +135,7 @@ void note_complete_deletion_pass(const uint8_t owner) {
   complete_pass_epoch[owner] = jcvm::Heap::reachabilityEpoch();
   complete_pass_valid[owner] = true;
 }
+#endif
 
 std::unique_ptr<jcvm::Context> selected_applet_context;
 // The selected context plus this bounded inactive table cover the runtime's
@@ -788,7 +790,7 @@ struct PersistentRootVector {
 
 unsigned long persistent_inventory_interval() {
   const char *setting =
-      std::getenv("PICO2_PERSISTENT_INVENTORY_EVERY");
+      std::getenv("PICO_JCVM_PERSISTENT_INVENTORY_EVERY");
   if (setting == nullptr || *setting == '\0') return 0;
   for (const char *character = setting; *character != '\0'; ++character) {
     if (*character < '0' || *character > '9') return 0;
@@ -875,7 +877,7 @@ bool inventory_unreachable_tags_for_owner(
 }
 
 void inventory_persistent_roots_if_enabled(jcvm::Context &context) {
-  const char *setting = std::getenv("PICO2_PERSISTENT_INVENTORY");
+  const char *setting = std::getenv("PICO_JCVM_PERSISTENT_INVENTORY");
   const unsigned long interval = persistent_inventory_interval();
   const bool explicitly_enabled =
       setting != nullptr &&
@@ -908,7 +910,7 @@ void inventory_persistent_roots_if_enabled(jcvm::Context &context) {
   global_records.source = "global";
   package_unreachable_records.source = "package-unreachable";
   const char *tag_dump_setting =
-      std::getenv("PICO2_PERSISTENT_INVENTORY_TAGS");
+      std::getenv("PICO_JCVM_PERSISTENT_INVENTORY_TAGS");
   global_records.dump_tags = tag_dump_setting != nullptr &&
                              std::strcmp(tag_dump_setting, "1") == 0;
   const auto owner_inventory_result = jcvm::PersistentInventory::visitApplet(
@@ -995,7 +997,7 @@ void inventory_persistent_roots_if_enabled(jcvm::Context &context) {
 
 void service_object_deletion_request_if_enabled(jcvm::Context &context) {
 #ifdef PC_VERSION
-  const char *setting = std::getenv("PICO2_TEST_OBJECT_DELETION");
+  const char *setting = std::getenv("PICO_JCVM_TEST_OBJECT_DELETION");
   if (setting == nullptr || std::strcmp(setting, "1") != 0) {
     return;
   }
@@ -1099,7 +1101,7 @@ void service_object_deletion_request_if_enabled(jcvm::Context &context) {
 #if defined(PC_VERSION) && defined(__GLIBC__) && \
     (__GLIBC__ > 2 || (__GLIBC__ == 2 && __GLIBC_MINOR__ >= 33))
     const char *rsa_heap_diagnostics =
-        std::getenv("PICO2_RSA_HEAP_DIAGNOSTICS");
+        std::getenv("PICO_JCVM_RSA_HEAP_DIAGNOSTICS");
     if (rsa_heap_diagnostics != nullptr && rsa_heap_diagnostics[0] == '1' &&
         rsa_heap_diagnostics[1] == '\0') {
       std::fprintf(stderr,
@@ -1260,12 +1262,12 @@ void service_object_deletion_request_if_enabled(jcvm::Context &context) {
 }
 
 void collect_heap_after_apdu() {
-  const char *trace_setting = std::getenv("PICO2_HEAP_TRACE");
-  const char *collect_setting = std::getenv("PICO2_HEAP_GC");
-  const char *inventory_setting = std::getenv("PICO2_PERSISTENT_INVENTORY");
+  const char *trace_setting = std::getenv("PICO_JCVM_HEAP_TRACE");
+  const char *collect_setting = std::getenv("PICO_JCVM_HEAP_GC");
+  const char *inventory_setting = std::getenv("PICO_JCVM_PERSISTENT_INVENTORY");
   // Match the Pico runtime: collect the selected applet's RAM heap after every
   // APDU, rotate one inactive heap every 32 APDUs, and reclaim transient global
-  // arrays each time. PICO2_HEAP_GC retains its diagnostic role (extra
+  // arrays each time. PICO_JCVM_HEAP_GC retains its diagnostic role (extra
   // collection of all retained contexts plus telemetry), not the switch that
   // turns the normal PC VM collector on.
   const bool collect_all_contexts = collect_setting != nullptr &&

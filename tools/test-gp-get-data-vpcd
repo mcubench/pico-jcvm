@@ -2,7 +2,7 @@
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
-[[ $# -eq 0 ]] || die "usage: PICO2_HOST_USB_ACCESS=1 ./tools/test-gp-get-data-vpcd"
+[[ $# -eq 0 ]] || die "usage: PICO_JCVM_HOST_USB_ACCESS=1 ./tools/test-gp-get-data-vpcd"
 require_host_usb_access
 require_command timeout
 require_command pcsc_scan
@@ -60,7 +60,7 @@ if ! timeout --signal=TERM --kill-after=2s 15s \
   die "emulator did not make the clean VPCD card present"
 fi
 
-PICO2_HOST_USB_ACCESS=1 "${repo_root}/tools/probe-gp-get-data" "${reader}" \
+PICO_JCVM_HOST_USB_ACCESS=1 "${repo_root}/tools/probe-gp-get-data" "${reader}" \
   | tee "${out_dir}/apdu-probe.log"
 printf 'GP_GET_DATA_VPCD:PASS reader=%s artifacts=%s\n' \
   "${reader}" "${out_dir#${repo_root}/}"

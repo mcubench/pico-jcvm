@@ -71,7 +71,7 @@ size_t fake_flash_dirty_end = 0;
 bool load_fake_flash() {
   if (fake_flash_loaded) return true;
   fake_flash.fill(0xff);
-  const char *path = std::getenv("PICO2_RP2350_OVERLAY_FLASH");
+  const char *path = std::getenv("PICO_JCVM_RP2350_OVERLAY_FLASH");
   if (path != nullptr && *path != '\0') {
     FILE *input = std::fopen(path, "rb");
     if (input != nullptr) {
@@ -99,7 +99,7 @@ bool load_fake_flash() {
 }
 
 bool save_fake_flash() {
-  const char *path = std::getenv("PICO2_RP2350_OVERLAY_FLASH");
+  const char *path = std::getenv("PICO_JCVM_RP2350_OVERLAY_FLASH");
   if (path == nullptr || *path == '\0') {
     fake_flash_dirty_begin = kFlashBytes;
     fake_flash_dirty_end = 0;
@@ -267,7 +267,7 @@ extern "C" void __wrap_fs_drop(void) {
 }
 extern "C" uint8_t __wrap_fs_sync(void) {
   const uint8_t status = rp2350_overlay_fs_sync();
-  const char *scan_diagnostics = std::getenv("PICO2_GC_SCAN_DIAGNOSTICS");
+  const char *scan_diagnostics = std::getenv("PICO_JCVM_GC_SCAN_DIAGNOSTICS");
   static uint32_t sync_sequence = 0;
   if (scan_diagnostics != nullptr &&
       std::strcmp(scan_diagnostics, "1") == 0 &&
@@ -285,8 +285,8 @@ extern "C" uint8_t __wrap_fs_sync(void) {
   if (status != 0) {
     std::fprintf(stderr, "RP2350_OVERLAY:sync_failed status=%u flash_path=%s\n",
                  static_cast<unsigned>(status),
-                 std::getenv("PICO2_RP2350_OVERLAY_FLASH") != nullptr
-                     ? std::getenv("PICO2_RP2350_OVERLAY_FLASH")
+                 std::getenv("PICO_JCVM_RP2350_OVERLAY_FLASH") != nullptr
+                     ? std::getenv("PICO_JCVM_RP2350_OVERLAY_FLASH")
                      : "<unset>");
   }
   return status;

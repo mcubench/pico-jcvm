@@ -3,7 +3,7 @@ set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
 require_host_usb_access
-[[ $# -ge 1 && $# -le 3 ]] || die "usage: PICO2_HOST_USB_ACCESS=1 ./tools/test-persistent-reclaimer-physical 'exact reader name' [RSA cycles 1..16] [RSA bits 512|1024|2048|4096]"
+[[ $# -ge 1 && $# -le 3 ]] || die "usage: PICO_JCVM_HOST_USB_ACCESS=1 ./tools/test-persistent-reclaimer-physical 'exact reader name' [RSA cycles 1..16] [RSA bits 512|1024|2048|4096]"
 reader_name="$1"
 rsa_cycles="${2:-8}"
 rsa_bits="${3:-4096}"
@@ -114,7 +114,7 @@ installed=1
 timeout --signal=TERM --kill-after=5s 90s "${gp[@]}" --install "${cap}" \
   >"${install_log}" 2>&1 || die "probe install failed; see ${install_log}"
 cat "${install_log}"
-PICO2_HOST_USB_ACCESS=1 "${repo_root}/tools/monitor" \
+PICO_JCVM_HOST_USB_ACCESS=1 "${repo_root}/tools/monitor" \
   --serial "${chip_id}" --seconds "${monitor_seconds}" >"${serial_log}" 2>&1 &
 monitor_pid=$!
 monitor_ready=0
@@ -129,7 +129,7 @@ for _ in $(seq 1 140); do
   sleep 0.25
 done
 (( monitor_ready == 1 )) || die "serial monitor did not attach; see ${serial_log}"
-PICO2_HOST_USB_ACCESS=1 timeout --signal=TERM --kill-after=5s \
+PICO_JCVM_HOST_USB_ACCESS=1 timeout --signal=TERM --kill-after=5s \
   "${probe_timeout}s" "${repo_root}/tools/env" java -cp "${host_build}" \
   PersistentReclaimerPhysicalProbe "${reader_name}" "${rsa_cycles}" "${rsa_bits}"
 monitor_status=0

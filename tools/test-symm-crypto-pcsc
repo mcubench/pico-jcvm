@@ -4,7 +4,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
 require_host_usb_access
 require_command timeout
-[[ $# -eq 1 || $# -eq 2 ]] || die "usage: PICO2_HOST_USB_ACCESS=1 ./tools/test-symm-crypto-pcsc '<exact PC/SC reader name>' [label-substring]"
+[[ $# -eq 1 || $# -eq 2 ]] || die "usage: PICO_JCVM_HOST_USB_ACCESS=1 ./tools/test-symm-crypto-pcsc '<exact PC/SC reader name>' [label-substring]"
 
 reader_name="$1"
 label_filter="${2:-}"
@@ -16,8 +16,8 @@ applet_aid="A00000015100020101"
 gp=("${repo_root}/tools/env" java -jar "${gp_jar}" "--reader=${reader_name}")
 log_dir="${repo_root}/artifacts/logs"
 log_file="${log_dir}/symm-crypto-kat-pcsc-$(date -u +%Y%m%dT%H%M%SZ).log"
-timeout_seconds="${PICO2_APDU_TIMEOUT_SECONDS:-120}"
-[[ "${timeout_seconds}" =~ ^[1-9][0-9]*$ ]] || die "PICO2_APDU_TIMEOUT_SECONDS must be a positive integer"
+timeout_seconds="${PICO_JCVM_APDU_TIMEOUT_SECONDS:-120}"
+[[ "${timeout_seconds}" =~ ^[1-9][0-9]*$ ]] || die "PICO_JCVM_APDU_TIMEOUT_SECONDS must be a positive integer"
 [[ -f "${build_dir}/output/symm-crypto-probe.cap" ]] || die "probe CAP missing; run ./tools/build-symm-crypto-probe"
 [[ -s "${gp_jar}" ]] || die "GlobalPlatformPro jar not found: ${gp_jar}"
 

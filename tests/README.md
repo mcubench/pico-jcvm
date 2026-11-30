@@ -54,7 +54,7 @@ Follow [AGENTS.md](../AGENTS.md) for host access, normal max_crypto and
 empty-card acceptance. Use the exact reader and an explicit client override:
 
 ```bash
-PICO2_HOST_USB_ACCESS=1 ./tools/run-jcalgtest \
+PICO_JCVM_HOST_USB_ACCESS=1 ./tools/run-jcalgtest \
   --client-jar "$(./tools/fixture-path jcalgtest.client.1.8.5-20261121)" \
   --reader-name '<exact identified PC/SC reader name>'
 ```

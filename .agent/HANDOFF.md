@@ -11,7 +11,7 @@ Updated 2026-11-30 16:10 CET. Active work and dependencies are in [TODO.md](../T
 - `docs/security/check-inventory.md`: every gap has a status (§6). GP-03 now
   locks card management for good at 10 failures (user 2026-11-30), reviewed;
   `tools/test-scp03-rate-limit-physical` locks a token (needs
-  PICO2_ALLOW_GP_LOCK=1; wipe afterwards). G21/G22/G28 fixed (G22 corrected
+  PICO_JCVM_ALLOW_GP_LOCK=1; wipe afterwards). G21/G22/G28 fixed (G22 corrected
   for INV-14), G8 hardened (honest Descriptor CAPs). Open: on-card verifier
   (future, keeps G8 open).
 - Req statuses set by reviewers (`ca03bc6c`); CCID-02 fixed, needs review.

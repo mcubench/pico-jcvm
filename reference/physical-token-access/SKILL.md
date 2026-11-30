@@ -15,7 +15,7 @@ Every USB/PCSC command must start through the host-access execution path by
 setting `sandbox_permissions: "require_escalated"` on that command. Do not
 probe USB visibility, `picotool`, serial ports, or PC/SC from the default
 restricted context first. For repository USB wrappers, also pass
-`PICO2_HOST_USB_ACCESS=1` on that one escalated command; the wrapper checks
+`PICO_JCVM_HOST_USB_ACCESS=1` on that one escalated command; the wrapper checks
 both the explicit marker and `NoNewPrivs: 0` before touching libusb or PC/SC.
 If host access cannot be selected, stop hardware work and continue offline.
 
@@ -46,7 +46,7 @@ lsusb -d 2e8a:000f
   unavailable. Do not treat VPCD visibility as hardware validation. Never use
   `pcsc_scan` for physical readers; it has previously remained running at high
   CPU after a timed invocation. When a reader listing is really needed, use
-  the bounded `PICO2_HOST_USB_ACCESS=1 ./tools/list-readers [--pico-only]`.
+  the bounded `PICO_JCVM_HOST_USB_ACCESS=1 ./tools/list-readers [--pico-only]`.
   Otherwise identify tokens from `lsusb -v -d 2e8a:0009` (`iSerial` is the
   chip ID) and use the exact reader name
   `Pico 2 CHOUPI CCID [JCVM CCID] (<CHIPID>) 00 00`.

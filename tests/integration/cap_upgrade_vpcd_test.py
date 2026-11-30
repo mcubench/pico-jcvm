@@ -124,7 +124,7 @@ def main() -> int:
             str(dummy), "--rom-mask", str(rom_mask),
         ]
         emulator_env = os.environ.copy()
-        emulator_env["PICO2_PERSISTENT_INVENTORY"] = "once"
+        emulator_env["PICO_JCVM_PERSISTENT_INVENTORY"] = "once"
         with log_path.open("wb") as log:
             process = subprocess.Popen(command, cwd=ROOT, stdout=log,
                                        stderr=log, start_new_session=True,

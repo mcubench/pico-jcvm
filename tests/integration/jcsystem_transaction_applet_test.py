@@ -829,7 +829,7 @@ def main() -> int:
                         except subprocess.TimeoutExpired:
                             process.kill()
                             process.wait(timeout=2)
-    if os.environ.get("PICO2_HEAP_GC") == "1" and args.gc_pressure_rounds:
+    if os.environ.get("PICO_JCVM_HEAP_GC") == "1" and args.gc_pressure_rounds:
         log_contents = log_path.read_text(errors="replace")
         reclaimed_batches = log_contents.count(
             "HEAP_TRACE_GLOBAL_ARRAY_GC reclaimed=257"

@@ -208,7 +208,7 @@ Requirements: Java 8 or newer, Windows PowerShell 5.1 or PowerShell 7, and only 
 
 1. Extract this ZIP and open PowerShell in the extracted directory.
 2. Hold BOOTSEL while you connect the Pico 2, so that the \`rp2350\` drive appears.
-3. Set \`PICO2_RUN_MODE\` to the mode you want and launch \`run-test.ps1\` in a child PowerShell process.
+3. Set \`PICO_JCVM_RUN_MODE\` to the mode you want and launch \`run-test.ps1\` in a child PowerShell process.
 
 | \`\$mode\` | JCAlgTest menu equivalent | Duration | How the client is driven |
 |---|---|---|---|
@@ -228,7 +228,7 @@ The script does the following:
 The script flashes the empty-card image for each mode.
 
 \`\`\`powershell
-\$env:PICO2_RUN_MODE = 'pqc'
+\$env:PICO_JCVM_RUN_MODE = 'pqc'
 powershell -ExecutionPolicy Bypass -File .\run-test.ps1
 \`\`\`
 

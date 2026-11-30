@@ -3,7 +3,7 @@ set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
 require_host_usb_access
-[[ $# -ge 1 && $# -le 2 ]] || die "usage: PICO2_HOST_USB_ACCESS=1 ./tools/test-jcsystem-transaction-physical 'exact reader name' [--cycle-board]"
+[[ $# -ge 1 && $# -le 2 ]] || die "usage: PICO_JCVM_HOST_USB_ACCESS=1 ./tools/test-jcsystem-transaction-physical 'exact reader name' [--cycle-board]"
 require_command timeout
 reader_name="$1"
 cycle_board=0
@@ -101,7 +101,7 @@ if (( cycle_board )); then
     "${repo_root}/tools/env" java -cp "${java_build}" \
     JCSystemTransactionPhysicalProbe --reader "${reader_name}" \
     --prepare-persistence
-  PICO2_HOST_USB_ACCESS=1 "${repo_root}/tools/cycle" choupi \
+  PICO_JCVM_HOST_USB_ACCESS=1 "${repo_root}/tools/cycle" choupi \
     --profile symm_crypto --chipid "${chipid}"
   pcsc_refresh_if_reader_missing "${reader_name}"
   timeout --signal=TERM --kill-after=5s 30s "${gp[@]}" --list \

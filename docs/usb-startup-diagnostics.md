@@ -20,7 +20,7 @@ records the wait, mode, flags and image SHA-256.
 ## Agent hardware workflow after implementation
 
 All commands below that touch USB/PCSC require **host-access execution**:
-`PICO2_HOST_USB_ACCESS=1` on that command **and**
+`PICO_JCVM_HOST_USB_ACCESS=1` on that command **and**
 `sandbox_permissions: "require_escalated"` on the execution tool call.
 The environment marker alone is insufficient. Follow [AGENTS.md](../AGENTS.md),
 refresh board identity, and stop hardware work if host access is unavailable.
@@ -30,7 +30,7 @@ preserves the wait option through its internal builds and captures a finite
 serial log:
 
 ```sh
-PICO2_HOST_USB_ACCESS=1 CHOUPI_ENABLE_TEST_HOOKS=ON CHOUPI_ENABLE_TELEMETRY=ON \
+PICO_JCVM_HOST_USB_ACCESS=1 CHOUPI_ENABLE_TEST_HOOKS=ON CHOUPI_ENABLE_TELEMETRY=ON \
   CHOUPI_SERIAL_WAIT_MS=30000 \
   ./tools/cycle choupi --profile max_crypto --serial "$board_serial"
 ```
@@ -38,7 +38,7 @@ PICO2_HOST_USB_ACCESS=1 CHOUPI_ENABLE_TEST_HOOKS=ON CHOUPI_ENABLE_TELEMETRY=ON \
 An additional bounded capture, if needed:
 
 ```sh
-PICO2_HOST_USB_ACCESS=1 ./tools/monitor --serial "$board_serial" --seconds 8
+PICO_JCVM_HOST_USB_ACCESS=1 ./tools/monitor --serial "$board_serial" --seconds 8
 ```
 
 The existing cycle builds the ARM image before flashing and then opens

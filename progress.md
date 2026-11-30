@@ -37274,3 +37274,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The full ARM cycle on `22A9DEAAA3D09795` passed with UF2 SHA-256 `047d8e2bf298c944d19e0cf77f3f8b76b7ad4bf681eef0f95f1946eb8ec51f60`. All three installed applets remained registered. JCMathLib and the other probe selected successfully. The ECTester selection returned `6A82` on both old and new firmware when rechecked with the same command and store. The old image was temporarily restored for that comparison.
 - Decision: Keep the existing SDK gitlinks and use checked-in patches so the rename introduces no new unpublished submodule dependencies. Preserve the old SDK fixture bytes and published artifact names.
 - Artifacts/logs: `build/rename-baseline/`, including `upgrade-old.log`, `upgrade-after.log`, `rom-rename-cycle.log` and the two SELECT comparison logs.
+
+## 2026-11-30 Rename Pico JCVM runtime and tooling switches 4 min
+
+- Step-Id: `20261130-1637-pico-jcvm-switches`
+- Task: RENAME-01 project-owned environment variables and macros.
+- When: '2026-11-30 16:34 CET' - '2026-11-30 16:38 CET'
+- Model: `gpt-6.2`
+- Change: Migrated project-owned switches, their callers and live guidance to `PICO_JCVM_*`. The host gate accepts the legacy explicit marker while preserving the elevated-context check. Scoped reachability helpers to builds that use them so disabling object deletion remains buildable (INV-24, DEV-14).
+- Validation: Checked shell and Python syntax and both host guard implementations with a disabled canonical marker. The ARM diagnostic build initially failed under `-Werror` on two unused reachability helpers. It then passed with object deletion OFF. The normal max_crypto build passed the no-debug checker. Physical validation of the committed image is recorded separately.
+- Result: `PICO_JCVM_ENABLE_OBJECT_DELETION=0` produces `mode=diagnostic`. The same default toolchain and ROM produce a normal build with the option unset. An invalid value fails before configuring the build.
+- Decision: Keep the legacy host marker accepted for existing delegated commands and older runbooks. Historical configuration evidence retains its original spellings.
+- Artifacts/logs: `build/rename-baseline/macro-*.log` and `new-marker-*-rejection.log`.

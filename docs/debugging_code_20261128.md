@@ -95,8 +95,8 @@ Check `tools/build-vm-perf-profile` as a distinct build path. It copies source a
 Inspect options that enable diagnostics or alter behavior for a test. Follow defaults to cache values, generated compiler definitions and provenance. The ARM wrapper records heap-GC summaries, CCID applet traces, persistent-GC traces, reclaim allocation injection, serial wait and object deletion. Root CMake additionally defines `CHOUPI_DEBUG_HEAP_GC_TRACE` and `CHOUPI_DEBUG_MALLOC`. The wrapper neither sets nor records those two switches, so an existing CMake cache can leave them enabled despite a normal provenance label. The cache inspected for this audit had both OFF.
 
 ```bash
-rg -n 'CHOUPI_DEBUG_|PICO2_DEBUG_|PICO_DEBUG_MALLOC|CHOUPI_(JCVM|OS)_DEBUG|CHOUPI_ENABLE_OBJECT_DELETION|mode=(normal|diagnostic)' CMakeLists.txt choupi/CMakeLists.txt tools/build tools/build-pc build/arm/CMakeCache.txt
-rg -n 'getenv\(|var_os\(|PICO2_TEST_|CHOUPI_TEST_|CHOUPI_EXPECT_|FAIL_RECLAIM_ALLOC' src choupi/src choupi/os/src
+rg -n 'CHOUPI_DEBUG_|PICO_JCVM_DEBUG_|PICO_DEBUG_MALLOC|CHOUPI_(JCVM|OS)_DEBUG|CHOUPI_ENABLE_OBJECT_DELETION|mode=(normal|diagnostic)' CMakeLists.txt choupi/CMakeLists.txt tools/build tools/build-pc build/arm/CMakeCache.txt
+rg -n 'getenv\(|var_os\(|PICO_JCVM_TEST_|CHOUPI_TEST_|CHOUPI_EXPECT_|FAIL_RECLAIM_ALLOC' src choupi/src choupi/os/src
 ```
 
 Examples include simulated allocation failure in reclaim, a service delay waiting for a serial listener, and PC-only faults in install journal clearing/recovery, CAP instance persistence and delete cleanup. For each, find the guard around the call and the action. Check dependencies for `MLKEM_DEBUG`, `MLDSA_DEBUG`, `MBEDTLS_DEBUG_C`, `CFG_TUSB_DEBUG`, Rust `debug_assertions` and C/C++ assertion flags in the actual build. A library's debug source file alone does not establish linkage. Check that production input checks remain active when development assertions are compiled out. [Build switches](../CMakeLists.txt) · [Allocation injection](../src/recoverable_allocation.cpp) · [Load and delete hooks](../src/cap_load.cpp) · [Rust debug sink](../choupi/os/src/debug.rs)

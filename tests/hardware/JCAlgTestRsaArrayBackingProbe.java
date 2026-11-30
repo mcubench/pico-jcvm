@@ -6,7 +6,7 @@ import java.util.HexFormat;
 // firmware's CHOUPI:RSA_MEMORY start_free line of each B043 x0.
 // Run: tools/env javac -d build/h2probe tests/hardware/JCAlgTestRsaArrayBackingProbe.java
 // then tools/env java -cp build/h2probe JCAlgTestRsaArrayBackingProbe "<exact reader>"
-// alongside PICO2_HOST_USB_ACCESS=1 tools/monitor --serial <chip> --seconds 150.
+// alongside PICO_JCVM_HOST_USB_ACCESS=1 tools/monitor --serial <chip> --seconds 150.
 public class JCAlgTestRsaArrayBackingProbe {
   static final String PREPARE =
       "B0310000160011000AFFFF000507C00007007CFFFF00010032000100";

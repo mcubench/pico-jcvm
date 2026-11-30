@@ -3,9 +3,9 @@ set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
 require_command timeout
-timeout_seconds="${PICO2_APDU_TIMEOUT_SECONDS:-30}"
+timeout_seconds="${PICO_JCVM_APDU_TIMEOUT_SECONDS:-30}"
 [[ "${timeout_seconds}" =~ ^[1-9][0-9]*$ ]] || \
-  die "PICO2_APDU_TIMEOUT_SECONDS must be a positive integer"
+  die "PICO_JCVM_APDU_TIMEOUT_SECONDS must be a positive integer"
 require_host_usb_access
 
 build_dir="${repo_root}/build/jc-algtest-apdu-probe"

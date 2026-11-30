@@ -7,7 +7,7 @@
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
-[[ $# -eq 0 ]] || die "usage: PICO2_HOST_USB_ACCESS=1 ./tools/test-gppro-scp03-vpcd"
+[[ $# -eq 0 ]] || die "usage: PICO_JCVM_HOST_USB_ACCESS=1 ./tools/test-gppro-scp03-vpcd"
 require_host_usb_access
 require_command timeout
 require_command grep

@@ -249,7 +249,7 @@ def run(args: argparse.Namespace) -> int:
                 difference = original_sw is not None and sw != original_sw
                 changed_statuses += int(difference)
                 deletion_support_improvement = (
-                    os.environ.get("PICO2_TEST_OBJECT_DELETION") == "1"
+                    os.environ.get("PICO_JCVM_TEST_OBJECT_DELETION") == "1"
                     and command == bytes.fromhex("B0E2000000")
                     and original_sw == 0xF206 and sw == 0x9000
                 )

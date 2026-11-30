@@ -5,8 +5,8 @@ local_root="${repo_root}/.local-toolchain"
 tool_root="${local_root}/root"
 export PICO_HOME="${PICO_HOME:-${local_root}}"
 # The repo pins a TinyUSB-patched SDK; ignore an ambient PICO_SDK_PATH (e.g. from
-# ~/.bashrc). Override explicitly with PICO2_SDK_PATH.
-export PICO_SDK_PATH="${PICO2_SDK_PATH:-${PICO_HOME}/sdk}"
+# ~/.bashrc). Override explicitly with PICO_JCVM_SDK_PATH.
+export PICO_SDK_PATH="${PICO_JCVM_SDK_PATH:-${PICO_HOME}/sdk}"
 export MAVEN_OPTS="${MAVEN_OPTS:-} -Dmaven.repo.local=${local_root}/m2"
 source "${repo_root}/tools/toolchain-path.sh"
 toolchain_select_path "${local_root}"
@@ -22,8 +22,8 @@ require_command() {
 
 require_host_usb_access() {
   local no_new_privileges
-  if [[ "${PICO2_HOST_USB_ACCESS:-}" != 1 ]]; then
-    die "USB/PCSC commands require the explicit host-access marker; rerun this command with sandbox_permissions=require_escalated and PICO2_HOST_USB_ACCESS=1"
+  if [[ "${PICO_JCVM_HOST_USB_ACCESS:-${PICO2_HOST_USB_ACCESS:-}}" != 1 ]]; then
+    die "USB/PCSC commands require the explicit host-access marker; rerun this command with sandbox_permissions=require_escalated and PICO_JCVM_HOST_USB_ACCESS=1"
   fi
   no_new_privileges="$(awk '/^NoNewPrivs:/ { print $2; found=1 } END { if (!found) exit 1 }' /proc/self/status 2>/dev/null)" || \
     die "cannot verify USB/PCSC execution context; rerun with sandbox_permissions=require_escalated"
@@ -57,5 +57,5 @@ pcsc_refresh_if_reader_missing() {
   if cut -f2- <<<"${listing}" | grep -Fxq -- "${reader}"; then
     return 0
   fi
-  PICO2_HOST_USB_ACCESS=1 sudo -n "${helper}"
+  sudo -n "${helper}"
 }

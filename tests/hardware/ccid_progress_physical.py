@@ -259,7 +259,7 @@ def main() -> int:
     monitor_path = log_dir / f"ccid-progress-monitor-{args.serial}-{timestamp}.log"
     monitor_log = monitor_path.open("w", encoding="utf-8")
     env = os.environ.copy()
-    env["PICO2_HOST_USB_ACCESS"] = "1"
+    env["PICO_JCVM_HOST_USB_ACCESS"] = "1"
     monitor_process = subprocess.Popen(
         [str(ROOT / "tools/monitor"), "--serial", args.serial,
          "--seconds", "240"],

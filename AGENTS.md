@@ -44,11 +44,12 @@ Runtime output uses `TEST:PASS`, `TEST:FAIL`, and `TEST:SUMMARY` for known-answe
 Safety constraints:
 
 - Never run `picotool otp`, `picotool erase`, or commands that alter boot security, OTP, flash partition tables, or machine configuration.
-- Run every USB/PCSC operation (`lsusb`, attached-device `picotool`, serial monitor, raw CCID, or physical SmartcardIO) through the host-access execution path from its first attempt. For repository wrappers, pass `PICO2_HOST_USB_ACCESS=1` on that single command and invoke it with `sandbox_permissions: "require_escalated"`; both are required, and the wrapper refuses to reach libusb/PCSC without them. For direct system commands, use `sandbox_permissions: "require_escalated"` on the command itself. Never probe one of these commands in the default restricted context or retry there after a failure. If host access is unavailable, stop hardware work and continue offline.
+- Run every USB/PCSC operation (`lsusb`, attached-device `picotool`, serial monitor, raw CCID, or physical SmartcardIO) through the host-access execution path from its first attempt. For repository wrappers, pass `PICO_JCVM_HOST_USB_ACCESS=1` on that single command and invoke it with `sandbox_permissions: "require_escalated"`; both are required, and the wrapper refuses to reach libusb/PCSC without them. For direct system commands, use `sandbox_permissions: "require_escalated"` on the command itself. Never probe one of these commands in the default restricted context or retry there after a failure. If host access is unavailable, stop hardware work and continue offline.
+  The wrappers also recognize `PICO2_HOST_USB_ACCESS=1` for existing callers.
 - Do not use `sudo` from an autonomous coding cycle except exceptions listed in section 'sudo exception'.
 - Do not modify files outside this repository.
 - Do not flash unless the ARM build currently passes without errors or warnings.
-- Physical board availability is volatile. Never treat an old "boards disconnected / no hardware work" note as standing. Before hardware work, identify the available boards by chip ID with `PICO2_HOST_USB_ACCESS=1 lsusb -v -d 2e8a:0009` (`iSerial` is the chip ID) and use whatever identified board is available (failover pool). The exact PC/SC reader name is `Pico 2 CHOUPI CCID [JCVM CCID] (<CHIPID>) 00 00`.
+- Physical board availability is volatile. Never treat an old "boards disconnected / no hardware work" note as standing. Before hardware work, identify the available boards by chip ID with `PICO_JCVM_HOST_USB_ACCESS=1 lsusb -v -d 2e8a:0009` (`iSerial` is the chip ID) and use whatever identified board is available (failover pool). The exact PC/SC reader name is `Pico 2 CHOUPI CCID [JCVM CCID] (<CHIPID>) 00 00`.
 - **Warning: PC/SC refresh and reader listing can abort other campaigns.** Several sessions share one pcscd. Before any PC/SC step, check for live runs (`pgrep -fa 'AlgTestJClient|jcalgtest-apdu-watchdog|tools/monitor'` and `.agent/HANDOFF.md`).
   - The approved helper `sudo -n /usr/local/sbin/pico2-pcsc-reader` always restarts `pcscd.service`, dropping every open PC/SC session on every token. Never run it while any campaign (yours or another session's) is live. Run it only when a token is on USB but missing from PC/SC and nothing is running. pcscd normally picks up re-enumerated tokens by hotplug.
   - Use `./tools/list-readers` only when a reader name must be confirmed, not as a routine step.
@@ -59,7 +60,7 @@ Safety constraints:
 sudo -n /usr/local/sbin/pico2-pcsc-reader
 ```
 The agent runs this helper itself, with elevated execution, in exactly this form
-(no `PICO2_HOST_USB_ACCESS=1` prefix or other additions). It is not a user-only
+(no `PICO_JCVM_HOST_USB_ACCESS=1` prefix or other additions). It is not a user-only
 step.
 It restarts `pcscd.service` and aborts all live PC/SC sessions; run it only when
 needed and never during a live campaign (see Safety constraints).
@@ -194,7 +195,7 @@ use the separate API suite's own client, and run `./tools/fixture-path --verify`
 before acceptance.
 
 ### Build modes and card state (SPEC INV-24, INV-27)
-- There are two build modes. **normal** is the default: object deletion ON and all debug/trace switches OFF. **diagnostic** is any debug switch ON, or `PICO2_ENABLE_OBJECT_DELETION=0`. `tools/build` records `mode=normal|diagnostic` in its provenance. Only normal images are evidence.
+- There are two build modes. **normal** is the default: object deletion ON and all debug/trace switches OFF. **diagnostic** is any debug switch ON, or `PICO_JCVM_ENABLE_OBJECT_DELETION=0`. `tools/build` records `mode=normal|diagnostic` in its provenance. Only normal images are evidence.
 - **Acceptance and campaign runs** (MEM-01 T8, RESOURCE-01/02, PERSIST, AC, option 1/2 campaigns) use a normal `max_crypto` image.
 - Acceptance runs start from an **empty card**: wipe with an empty-card UF2 (built by `tools/package-empty-card-uf2`, flashed with `tools/flash` to the identified board), then install the unchanged CAP. Never use `picotool erase`.
 - **Development cycles** (`./tools/cycle choupi`) preserve installed storage. PERSIST power-loss tests create their own state on a freshly wiped normal image rather than relying on older stores.

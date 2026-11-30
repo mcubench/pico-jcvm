@@ -7,14 +7,14 @@ require_command mktemp
 require_command tee
 require_command date
 
-timeout_seconds="${PICO2_VPCD_PERSISTENCE_TIMEOUT:-180}"
+timeout_seconds="${PICO_JCVM_VPCD_PERSISTENCE_TIMEOUT:-180}"
 [[ "${timeout_seconds}" =~ ^[1-9][0-9]*$ ]] || \
-  die "PICO2_VPCD_PERSISTENCE_TIMEOUT must be a positive integer"
-gc_pressure_rounds="${PICO2_VPCD_PERSISTENCE_GC_ROUNDS:-4}"
+  die "PICO_JCVM_VPCD_PERSISTENCE_TIMEOUT must be a positive integer"
+gc_pressure_rounds="${PICO_JCVM_VPCD_PERSISTENCE_GC_ROUNDS:-4}"
 [[ "${gc_pressure_rounds}" =~ ^[0-9]+$ ]] || \
-  die "PICO2_VPCD_PERSISTENCE_GC_ROUNDS must be a nonnegative integer"
+  die "PICO_JCVM_VPCD_PERSISTENCE_GC_ROUNDS must be a nonnegative integer"
 (( gc_pressure_rounds <= 1000 )) || \
-  die "PICO2_VPCD_PERSISTENCE_GC_ROUNDS must not exceed 1000"
+  die "PICO_JCVM_VPCD_PERSISTENCE_GC_ROUNDS must not exceed 1000"
 
 timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
 log_dir="${repo_root}/artifacts/logs"
@@ -52,7 +52,7 @@ PY
 [[ -n "${class_index:-}" ]] || die "installed applet class index not found in ${install_emulator_log}"
 echo "VPCD:PERSISTENCE_PACKAGE_ID package=${package_id} class_index=${class_index}"
 
-PICO2_HEAP_GC=1 "${repo_root}/tools/env" python3 \
+PICO_JCVM_HEAP_GC=1 "${repo_root}/tools/env" python3 \
   "${repo_root}/tests/integration/jcsystem_transaction_applet_test.py" \
   --case 14 --case 15 --case 16 --case 17 --case 58 --case 80 --case 81 --case 82 --case 131 \
   --gc-pressure-rounds "${gc_pressure_rounds}" \

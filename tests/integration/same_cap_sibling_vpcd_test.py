@@ -71,7 +71,7 @@ def main() -> int:
         ]
         child_env = os.environ.copy()
         if os.environ.get("SAME_CAP_TEST_OBJECT_DELETION") == "1":
-            child_env["PICO2_TEST_OBJECT_DELETION"] = "1"
+            child_env["PICO_JCVM_TEST_OBJECT_DELETION"] = "1"
         with log_path.open("wb") as log:
             process = subprocess.Popen(command, cwd=ROOT, stdout=log,
                                        stderr=log, start_new_session=True,

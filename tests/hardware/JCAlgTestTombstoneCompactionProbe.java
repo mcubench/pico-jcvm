@@ -8,7 +8,7 @@ import java.util.HexFormat;
 // B0E2 is printed so the compaction cost is visible.
 // Run: tools/env javac -d build/h3probe tests/hardware/JCAlgTestTombstoneCompactionProbe.java
 // then tools/env java -cp build/h3probe JCAlgTestTombstoneCompactionProbe "<exact reader>" [cycles]
-// alongside PICO2_HOST_USB_ACCESS=1 tools/monitor --serial <chip> --seconds N.
+// alongside PICO_JCVM_HOST_USB_ACCESS=1 tools/monitor --serial <chip> --seconds N.
 public class JCAlgTestTombstoneCompactionProbe {
   static final String PREPARE_RSA1536 =
       "B0310000160011000DFFFF000F008000040100FFFF00020032000100";

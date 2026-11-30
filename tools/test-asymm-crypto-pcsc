@@ -4,12 +4,12 @@ source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
 require_host_usb_access
 require_command timeout
-[[ $# -eq 1 || $# -eq 2 ]] || die "usage: PICO2_HOST_USB_ACCESS=1 ./tools/test-asymm-crypto-pcsc '<exact PC/SC reader name>' [label-substring]"
+[[ $# -eq 1 || $# -eq 2 ]] || die "usage: PICO_JCVM_HOST_USB_ACCESS=1 ./tools/test-asymm-crypto-pcsc '<exact PC/SC reader name>' [label-substring]"
 
 reader_name="$1"
 label_filter="${2:-}"
 # Profile of the flashed image; RSA key-pair expectations follow it.
-support_profile="${PICO2_SUPPORT_PROFILE:-asymm_crypto}"
+support_profile="${PICO_JCVM_SUPPORT_PROFILE:-asymm_crypto}"
 repo_log_dir="${repo_root}/artifacts/logs"
 build_dir="${repo_root}/build/symm-crypto-probe"
 gp_jar="${repo_root}/.local-toolchain/globalplatformpro/tool/target/gp.jar"

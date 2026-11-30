@@ -620,7 +620,7 @@ jshort_t doFinalRsaCipher(std::shared_ptr<JC_Instance> cipher,
   const jshort_t modulusLength = cipher->getNativeSessionField_Short(
       ROM_FIELD_INDEX_JAVACARDX_CRYPTO_CIPHER_CIPHER_MODULUSLENGTH);
   Heap &heap = Context::getActiveContext().getHeap();
-  const char *heap_diagnostics = std::getenv("PICO2_RSA_HEAP_DIAGNOSTICS");
+  const char *heap_diagnostics = std::getenv("PICO_JCVM_RSA_HEAP_DIAGNOSTICS");
   const bool report_heap = heap_diagnostics != nullptr &&
                            heap_diagnostics[0] == '1' &&
                            heap_diagnostics[1] == '\0';

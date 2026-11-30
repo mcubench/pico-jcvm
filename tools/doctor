@@ -55,7 +55,7 @@ report_command picotool no
 
 printf '\nPico SDK\n'
 # Report the SDK the repo wrappers will use; tools/env ignores an ambient
-# PICO_SDK_PATH (override: PICO2_SDK_PATH), so do not read the ambient value here.
+# PICO_SDK_PATH (override: PICO_JCVM_SDK_PATH), so do not read the ambient value here.
 sdk_path=""
 if [[ -x "${repo_root}/tools/env" ]]; then
   sdk_path="$(${repo_root}/tools/env bash -c 'printf %s "${PICO_SDK_PATH:-}"' 2>/dev/null || true)"

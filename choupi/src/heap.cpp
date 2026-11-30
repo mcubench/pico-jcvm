@@ -1939,7 +1939,7 @@ Heap::ReachabilitySummary Heap::traceAndMark(
                                        : 0u;
   }
 #ifdef PC_VERSION
-  const char *gc_diagnostics = std::getenv("PICO2_GC_SCAN_DIAGNOSTICS");
+  const char *gc_diagnostics = std::getenv("PICO_JCVM_GC_SCAN_DIAGNOSTICS");
   static bool dumped_reachable_object_inventory = false;
   if (!dumped_reachable_object_inventory && gc_diagnostics != nullptr &&
       std::strcmp(gc_diagnostics, "1") == 0 &&

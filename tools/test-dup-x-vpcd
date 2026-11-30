@@ -11,7 +11,7 @@ CHOUPI_ENABLE_TELEMETRY=ON "${repo_root}/tools/build-pc" \
 DUP_X_MATRIX=1 DUP_X_INVALID_RUNTIME=1 DUP_X_INVALID_MATRIX=1 \
   "${repo_root}/tools/build-dup-x-fixture"
 
-PICO2_HEAP_GC=1 "${repo_root}/tools/test-pc-vpcd-applet" \
+PICO_JCVM_HEAP_GC=1 "${repo_root}/tools/test-pc-vpcd-applet" \
   --passes 1 \
   --cap-code "${repo_root}/build/dup-x-fixture/dup-x-fixture-load-code.bin" \
   --applet-aid A0000001510000006001 \
@@ -130,7 +130,7 @@ rg -q 'VPCD:APPLET_INSTALLED package-id=56' \
 DUP_X_OPERAND=23 "${repo_root}/tools/build-dup-x-fixture"
 invalid_log="${log_dir}/dup-x-invalid-vpcd-${timestamp}.log"
 invalid_host_log="${log_dir}/dup-x-invalid-host-${timestamp}.log"
-if PICO2_HEAP_GC=1 "${repo_root}/tools/test-pc-vpcd-applet" \
+if PICO_JCVM_HEAP_GC=1 "${repo_root}/tools/test-pc-vpcd-applet" \
   --passes 1 \
   --cap-code "${repo_root}/build/dup-x-fixture/dup-x-fixture-load-code.bin" \
   --applet-aid A0000001510000006001 \

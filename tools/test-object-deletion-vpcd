@@ -6,17 +6,17 @@ require_host_usb_access
 iterations="${1:-8}"
 mode="${2:-byte-array}"
 key_bits="${3:-512}"
-apdu_timeout="${PICO2_VPCD_APDU_TIMEOUT:-20}"
-rp2350_overlay="${PICO2_VPCD_RP2350_OVERLAY:-0}"
+apdu_timeout="${PICO_JCVM_VPCD_APDU_TIMEOUT:-20}"
+rp2350_overlay="${PICO_JCVM_VPCD_RP2350_OVERLAY:-0}"
 if ! [[ "${iterations}" =~ ^[1-9][0-9]*$ ]] || \
   ((iterations < 1 || iterations > 512)); then
   die "usage: $0 [iterations 1..512] [byte-array|auto-gc|rsa-public|rsa-live-static|rsa-batch] [rsa-bits for rsa-public]"
 fi
 if ! [[ "${apdu_timeout}" =~ ^[1-9][0-9]{0,3}$ ]]; then
-  die "PICO2_VPCD_APDU_TIMEOUT must be an integer from 1 to 9999 seconds"
+  die "PICO_JCVM_VPCD_APDU_TIMEOUT must be an integer from 1 to 9999 seconds"
 fi
 [[ "${rp2350_overlay}" == 0 || "${rp2350_overlay}" == 1 ]] || \
-  die "PICO2_VPCD_RP2350_OVERLAY must be 0 or 1"
+  die "PICO_JCVM_VPCD_RP2350_OVERLAY must be 0 or 1"
 [[ "${mode}" == "byte-array" || "${mode}" == "auto-gc" || \
    "${mode}" == "rsa-public" || \
    "${mode}" == "rsa-live-static" || "${mode}" == "rsa-batch" ]] || \
@@ -28,7 +28,7 @@ if [[ "${mode}" != "rsa-public" && "${key_bits}" != 512 ]]; then
   die "RSA key size selection is available only in rsa-public mode"
 fi
 if [[ "${mode}" == "auto-gc" && "${rp2350_overlay}" != 1 ]]; then
-  die "auto-gc requires PICO2_VPCD_RP2350_OVERLAY=1"
+  die "auto-gc requires PICO_JCVM_VPCD_RP2350_OVERLAY=1"
 fi
 # Per-pass record budget, read from the firmware so the test follows it.
 batch_limit="$(sed -n 's/^constexpr uint32_t kObjectDeletionMaxRecordsPerApdu = \([0-9][0-9]*\);$/\1/p' \
@@ -121,13 +121,13 @@ if [[ "${mode}" != "auto-gc" ]]; then
 fi
 
 if [[ "${rp2350_overlay}" == 1 ]]; then
-  PICO2_HOST_USB_ACCESS=1 PICO2_TEST_OBJECT_DELETION=1 \
-    PICO2_RP2350_OVERLAY_FLASH="${overlay_flash}" \
+  PICO_JCVM_HOST_USB_ACCESS=1 PICO_JCVM_TEST_OBJECT_DELETION=1 \
+    PICO_JCVM_RP2350_OVERLAY_FLASH="${overlay_flash}" \
     "${repo_root}/tools/env" python3 \
     "${repo_root}/tests/integration/pc_vpcd_applet_test.py" \
     "${probe_args[@]}"
 else
-  PICO2_HOST_USB_ACCESS=1 PICO2_TEST_OBJECT_DELETION=1 \
+  PICO_JCVM_HOST_USB_ACCESS=1 PICO_JCVM_TEST_OBJECT_DELETION=1 \
     "${repo_root}/tools/env" python3 \
     "${repo_root}/tests/integration/pc_vpcd_applet_test.py" \
     "${probe_args[@]}"

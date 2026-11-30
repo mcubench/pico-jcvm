@@ -172,7 +172,7 @@ each image.
 Non-diagnostic images contain no debug strings.
 
 `tools/build` records the mode (`mode=normal|diagnostic`) in its build
-provenance. Building with `PICO2_ENABLE_OBJECT_DELETION=0` is diagnostic.
+provenance. Building with `PICO_JCVM_ENABLE_OBJECT_DELETION=0` is diagnostic.
 
 **INV-25 Firmware identity.**
 - Every image is identifiable on the card: CPLC carries the source commit

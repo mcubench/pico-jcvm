@@ -8,7 +8,7 @@ before reserving a token.
 
 Before any PC/SC operation, check for live campaigns and monitors with
 `pgrep -fa 'AlgTestJClient|jcalgtest-apdu-watchdog|tools/monitor'`.
-Identify cards by chip ID using `PICO2_HOST_USB_ACCESS=1 lsusb -v -d 2e8a:0009`
+Identify cards by chip ID using `PICO_JCVM_HOST_USB_ACCESS=1 lsusb -v -d 2e8a:0009`
 with elevated execution. Every hardware command below also requires elevated
 execution and the host-access environment marker as shown. Verify the exact
 PC/SC reader name for the selected chip ID. Use bounded reader listing only
@@ -52,8 +52,8 @@ cp build/javacard-support/jcalgtest-supported.csv "$result_dir/expected.csv"
 image="$result_dir/max_crypto-empty-card.uf2"
 ./tools/package-empty-card-uf2 build/arm/pico2_choupi.uf2 "$image"
 sha256sum "$image" "$cap" "$client_jar" > "$result_dir/input-sha256.txt"
-PICO2_HOST_USB_ACCESS=1 ./tools/flash --chipid "$chip_id" "$image"
-PICO2_HOST_USB_ACCESS=1 ./tools/monitor --serial "$chip_id" --seconds 8 > "$result_dir/startup.log"
+PICO_JCVM_HOST_USB_ACCESS=1 ./tools/flash --chipid "$chip_id" "$image"
+PICO_JCVM_HOST_USB_ACCESS=1 ./tools/monitor --serial "$chip_id" --seconds 8 > "$result_dir/startup.log"
 ```
 
 Check the serial startup result for failures, then verify the re-enumerated
@@ -61,9 +61,9 @@ reader and set `reader_name` to its exact PC/SC name. Use GPPro to verify
 only the ISD is present before installing the CAP.
 
 ```sh
-PICO2_HOST_USB_ACCESS=1 ./tools/env java -jar .local-toolchain/globalplatformpro/tool/target/gp.jar \
+PICO_JCVM_HOST_USB_ACCESS=1 ./tools/env java -jar .local-toolchain/globalplatformpro/tool/target/gp.jar \
   --reader "$reader_name" --list
-PICO2_HOST_USB_ACCESS=1 ./tools/env java -jar .local-toolchain/globalplatformpro/tool/target/gp.jar \
+PICO_JCVM_HOST_USB_ACCESS=1 ./tools/env java -jar .local-toolchain/globalplatformpro/tool/target/gp.jar \
   --reader "$reader_name" --install "$cap"
 ```
 
@@ -72,7 +72,7 @@ PICO2_HOST_USB_ACCESS=1 ./tools/env java -jar .local-toolchain/globalplatformpro
 For a focused support report:
 
 ```sh
-PICO2_HOST_USB_ACCESS=1 ./tools/run-jcalgtest --client-jar "$client_jar" \
+PICO_JCVM_HOST_USB_ACCESS=1 ./tools/run-jcalgtest --client-jar "$client_jar" \
   --reader-name "$reader_name" -op ALG_SUPPORT_EXTENDED -fresh -outpath "$result_dir"
 ./tools/compare-jcalgtest-support.py "$result_dir"/*ALGSUPPORT*.csv \
   tests/fixtures/reference/jcalgtest/1.8.5/jcardsim-alg-support-extended.csv \

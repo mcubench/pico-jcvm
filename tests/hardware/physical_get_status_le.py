@@ -171,7 +171,8 @@ def main() -> int:
     parser.add_argument("--expected-aid", action="append", default=[],
                         help="expected applet AID in the concatenated pages; repeatable")
     args = parser.parse_args()
-    if os.environ.get("PICO2_HOST_USB_ACCESS") != "1":
+    marker = os.environ.get("PICO_JCVM_HOST_USB_ACCESS") or os.environ.get("PICO2_HOST_USB_ACCESS")
+    if marker != "1":
         print("PHYSICAL_TEST:FAIL host USB access marker is required",
               file=sys.stderr)
         return 2

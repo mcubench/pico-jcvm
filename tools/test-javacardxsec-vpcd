@@ -6,8 +6,8 @@ timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
 out_dir="${1:-${repo_root}/artifacts/results/javacardxsec-vpcd-${timestamp}}"
 out_dir="$(mkdir -p "${out_dir}" && cd "${out_dir}" && pwd)"
 
-if [[ "${PICO2_HOST_USB_ACCESS:-}" != "1" ]]; then
-  echo "ERROR: set PICO2_HOST_USB_ACCESS=1 and use the elevated host-access path" >&2
+if [[ "${PICO_JCVM_HOST_USB_ACCESS:-${PICO2_HOST_USB_ACCESS:-}}" != "1" ]]; then
+  echo "ERROR: set PICO_JCVM_HOST_USB_ACCESS=1 and use the elevated host-access path" >&2
   exit 2
 fi
 if ! python3 - <<'PY'
@@ -64,7 +64,7 @@ fi
   | tee "${out_dir}/card-ready-query.log"
 
 set +e
-PICO2_HOST_USB_ACCESS=1 timeout --signal=TERM --kill-after=5s 200s \
+PICO_JCVM_HOST_USB_ACCESS=1 timeout --signal=TERM --kill-after=5s 200s \
   python3 "$("${repo_root}/tools/fixture-path" api.runner)" \
     --test-only --cap-dir "$("${repo_root}/tools/fixture-path" api.caps)" --api 305 --areas JavacardxSec --reader-index 1 \
     --client "$("${repo_root}/tools/fixture-path" api.client)" \

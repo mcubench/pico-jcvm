@@ -7,11 +7,12 @@ import sys
 
 def require_host_usb_access():
     """Exit before USB/PCSC calls unless the execution context is verified."""
-    if os.environ.get("PICO2_HOST_USB_ACCESS") != "1":
+    marker = os.environ.get("PICO_JCVM_HOST_USB_ACCESS") or os.environ.get("PICO2_HOST_USB_ACCESS")
+    if marker != "1":
         print(
             "ERROR: USB/PCSC commands require the explicit host-access marker; "
             "rerun this command with sandbox_permissions=require_escalated "
-            "and PICO2_HOST_USB_ACCESS=1",
+            "and PICO_JCVM_HOST_USB_ACCESS=1",
             file=sys.stderr,
             flush=True,
         )

@@ -84,7 +84,7 @@ def main() -> int:
             "--cap-code", str(dummy_code), "--rom-mask", str(rom_mask),
         ]
         child_env = os.environ.copy()
-        child_env["PICO2_TEST_OBJECT_DELETION"] = "1"
+        child_env["PICO_JCVM_TEST_OBJECT_DELETION"] = "1"
         with emulator_log.open("wb") as log:
             process = subprocess.Popen(
                 command, cwd=ROOT, stdout=log, stderr=log,

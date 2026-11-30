@@ -7,7 +7,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
 usage() {
   cat <<'EOF'
-Usage: PICO2_HOST_USB_ACCESS=1 tools/list-readers [--timeout SECONDS] [--pico-only]
+Usage: PICO_JCVM_HOST_USB_ACCESS=1 tools/list-readers [--timeout SECONDS] [--pico-only]
 
 Lists PC/SC readers through javax.smartcardio within a hard timeout
 (default 20 s). --pico-only keeps only readers whose name contains "Pico".

@@ -4,7 +4,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
 if [[ "${1:-}" == "--help" || "${1:-}" == "-h" ]]; then
   cat <<'USAGE'
-Usage: PICO2_HOST_USB_ACCESS=1 ./tools/test-jcalgtest-support-vpcd
+Usage: PICO_JCVM_HOST_USB_ACCESS=1 ./tools/test-jcalgtest-support-vpcd
 
 Runs an unchanged JCAlgTest operation against an empty PC/SC-published VPCD
 reader. Set JCALGTEST_OPERATION to ALG_SUPPORT_BASIC, ALG_SUPPORT_EXTENDED,
@@ -142,7 +142,7 @@ reader_found=false
 for attempt in 1 2 3; do
   inventory="${out_dir}/reader-inventory-${attempt}.log"
   timeout --signal=TERM --kill-after=2s 20s \
-    env PICO2_HOST_USB_ACCESS=1 "${repo_root}/tools/list-readers" --timeout 15 \
+    env PICO_JCVM_HOST_USB_ACCESS=1 "${repo_root}/tools/list-readers" --timeout 15 \
     > "${inventory}" 2>&1 || true
   if grep -Fq "${reader}" "${inventory}"; then
     reader_found=true
@@ -168,8 +168,8 @@ else
   emulator_args+=(--package-id 63
     --cap-code "${repo_root}/build/tests/jcalgtest/${load_code_name}")
 fi
-PICO2_RP2350_OVERLAY_FLASH="${overlay_flash}" \
-PICO2_TEST_OBJECT_DELETION="${object_deletion}" \
+PICO_JCVM_RP2350_OVERLAY_FLASH="${overlay_flash}" \
+PICO_JCVM_TEST_OBJECT_DELETION="${object_deletion}" \
   "${repo_root}/tools/env" "${emulator}" "${emulator_args[@]}" \
   > "${emulator_log}" 2>&1 &
 emulator_pid=$!

@@ -14,7 +14,7 @@ ID), so it never touches pcscd or readers that pcscd owns. CCID time
 extensions (bmCommandStatus=2) are followed; a 30 s silence or a vanished
 device is reported as DEVICE_LOST.
 
-Run: PICO2_HOST_USB_ACCESS=1 tests/hardware/jcalgtest_rsa_cache_deletion_probe.py \
+Run: PICO_JCVM_HOST_USB_ACCESS=1 tests/hardware/jcalgtest_rsa_cache_deletion_probe.py \
          --serial F42DD9D07D6D2B07 [--sizes 512,736,...] [--types private,crt]
 """
 

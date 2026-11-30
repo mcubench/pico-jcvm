@@ -41,8 +41,8 @@ def reader_names(java, javac):
 
 
 def require_host_access(parser):
-    if os.environ.get("PICO2_HOST_USB_ACCESS") != "1":
-        parser.error("PC/SC enumeration requires PICO2_HOST_USB_ACCESS=1 and elevated host access")
+    if os.environ.get("PICO_JCVM_HOST_USB_ACCESS") != "1":
+        parser.error("PC/SC enumeration requires PICO_JCVM_HOST_USB_ACCESS=1 and elevated host access")
     try:
         status = Path("/proc/self/status").read_text(encoding="ascii")
         match = re.search(r"^NoNewPrivs:\s*(\d+)$", status, re.MULTILINE)

@@ -27,7 +27,7 @@ public final class GPGetDataApduProbe {
       if (actual[i] != CPLC_DATA[i]) return false;
     }
     String expectedCommitPrefix =
-        System.getenv("PICO2_EXPECTED_CPLC_COMMIT_PREFIX");
+        System.getenv("PICO_JCVM_EXPECTED_CPLC_COMMIT_PREFIX");
     if (expectedCommitPrefix == null ||
         !expectedCommitPrefix.matches("0[xX][0-9A-Fa-f]{16}")) {
       return false;

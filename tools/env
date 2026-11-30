@@ -18,7 +18,7 @@ toolchain_select_path "${local_home}"
 export PATH="${CARGO_HOME}/bin:${PATH}"
 export PICO_HOME="${PICO_HOME:-${local_home}}"
 # Ignore an ambient PICO_SDK_PATH; the repo pins a TinyUSB-patched SDK.
-export PICO_SDK_PATH="${PICO2_SDK_PATH:-${PICO_HOME}/sdk}"
+export PICO_SDK_PATH="${PICO_JCVM_SDK_PATH:-${PICO_HOME}/sdk}"
 
 if [[ $# -eq 0 ]]; then
   printf 'Usage: %s <command> [args...]\n' "$0" >&2

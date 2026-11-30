@@ -583,7 +583,7 @@ bool collectReachableAliasTarget(const Tag &source_tag, void *opaque) {
     target.len = data[1];
     std::memcpy(target.value, data + 2, target.len);
 #ifdef PC_VERSION
-    const char *scan_diagnostics = std::getenv("PICO2_GC_SCAN_DIAGNOSTICS");
+    const char *scan_diagnostics = std::getenv("PICO_JCVM_GC_SCAN_DIAGNOSTICS");
     static std::vector<std::pair<Tag, Tag>> alias_diagnostic_samples;
     const bool sample_alias =
         scan_diagnostics != nullptr &&
@@ -661,7 +661,7 @@ VisitResult collectReachableAliasTargets(const uint8_t owner, Heap &heap,
       ++passes;
 
 #ifdef PC_VERSION
-      if (std::getenv("PICO2_GC_SCAN_DIAGNOSTICS") != nullptr &&
+      if (std::getenv("PICO_JCVM_GC_SCAN_DIAGNOSTICS") != nullptr &&
           passes <= 32) {
         std::fprintf(stderr,
                      "OBJECT_DELETION:ALIAS_RETRACE pass=%u roots=%zu first=",
@@ -1197,7 +1197,7 @@ PersistentInventory::VisitResult reclaimUnreachableAppletTags(
   // each pass still performs a fresh strict heap-root trace.
 #ifdef PC_VERSION
   PersistentInventory::CandidateScanSummary preflight_summary{};
-  const char *diagnostics = std::getenv("PICO2_GC_SCAN_DIAGNOSTICS");
+  const char *diagnostics = std::getenv("PICO_JCVM_GC_SCAN_DIAGNOSTICS");
   const bool collect_diagnostics = diagnostics != nullptr &&
                                    std::strcmp(diagnostics, "1") == 0;
   PersistentInventory::CandidateScanSummary *scan_summary =

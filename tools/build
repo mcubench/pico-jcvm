@@ -17,10 +17,10 @@ serial_wait_ms="${CHOUPI_SERIAL_WAIT_MS:-0}"
 if (( serial_wait_ms > 0 )) && [[ "${CHOUPI_ENABLE_TEST_HOOKS}" != ON ]]; then
   die "CHOUPI_SERIAL_WAIT_MS requires CHOUPI_ENABLE_TEST_HOOKS=ON"
 fi
-if [[ "${PICO2_ENABLE_OBJECT_DELETION:-1}" == 0 ]]; then
+if [[ "${PICO_JCVM_ENABLE_OBJECT_DELETION:-1}" == 0 ]]; then
   enable_object_deletion=OFF
-elif [[ "${PICO2_ENABLE_OBJECT_DELETION:-1}" != 1 ]]; then
-  die "PICO2_ENABLE_OBJECT_DELETION must be 0 or 1"
+elif [[ "${PICO_JCVM_ENABLE_OBJECT_DELETION:-1}" != 1 ]]; then
+  die "PICO_JCVM_ENABLE_OBJECT_DELETION must be 0 or 1"
 fi
 while [[ $# -gt 0 ]]; do
   case "$1" in

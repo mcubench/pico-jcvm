@@ -1977,7 +1977,7 @@ runtime_RuntimeBridge_isObjectDeletionSupported() {
   return TRUE;
 #endif
 #ifdef PC_VERSION
-  const char *test_setting = std::getenv("PICO2_TEST_OBJECT_DELETION");
+  const char *test_setting = std::getenv("PICO_JCVM_TEST_OBJECT_DELETION");
   if (test_setting != nullptr && std::strcmp(test_setting, "1") == 0) {
     return TRUE;
   }
@@ -1997,7 +1997,7 @@ void runtime_RuntimeBridge_requestObjectDeletion() {
   return;
 #endif
 #ifdef PC_VERSION
-  const char *test_setting = std::getenv("PICO2_TEST_OBJECT_DELETION");
+  const char *test_setting = std::getenv("PICO_JCVM_TEST_OBJECT_DELETION");
   if (test_setting != nullptr && std::strcmp(test_setting, "1") == 0) {
     Context::getActiveContext().requestObjectDeletion();
     return;

@@ -173,7 +173,7 @@ several items. (4) Performance work waits for measurements.
     getInstance/PQC factories and NamedParameterSpec are tracked
     (`20261130-0410-g28-factories-fix`, `20261130-0815-g28-pqc-params-fix`).
     **ASYMM-PCSC-RSA4096.** Done (`20261130-0450-asymm-pcsc-profile`): set
-    `PICO2_SUPPORT_PROFILE` to the flashed profile (default `asymm_crypto`).
+    `PICO_JCVM_SUPPORT_PROFILE` to the flashed profile (default `asymm_crypto`).
 
 ### P3 — measure first, optimise only if justified
 
@@ -329,7 +329,7 @@ several items. (4) Performance work waits for measurements.
 
 ### RENAME-01
 
-- [ ] Rename the project to `pico-jcvm` per [the plan](docs/rename-pico-jcvm-plan.md). Start after the in-flight diagnostics work is committed or handed off. Follow the code identity step with the [CHOUPI naming migration](docs/choupi-naming-migration-plan.md). The broader `PICO2_*` to `PICO_JCVM_*` migration is a later step.
+- [ ] Rename the project to `pico-jcvm` per [the plan](docs/rename-pico-jcvm-plan.md). Start after the in-flight diagnostics work is committed or handed off. Follow the code identity step with the [CHOUPI naming migration](docs/choupi-naming-migration-plan.md). The project-owned runtime switches use the `PICO_JCVM_*` prefix.
 
 ### BOOTSEL-01
 

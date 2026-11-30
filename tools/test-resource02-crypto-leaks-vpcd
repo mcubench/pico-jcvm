@@ -21,7 +21,7 @@ run_case() {
   local repeat_hex log_file
   printf -v repeat_hex '%02X' "${passes}"
   log_file="${log_dir}/${name}.log"
-  PICO2_PERSISTENT_INVENTORY_EVERY=1 "${repo_root}/tools/env" python3 \
+  PICO_JCVM_PERSISTENT_INVENTORY_EVERY=1 "${repo_root}/tools/env" python3 \
     "${repo_root}/tests/integration/pc_vpcd_applet_test.py" \
     --passes 1 \
     --emulator "${repo_root}/build/choupi-pc/choupi" \
