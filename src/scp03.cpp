@@ -366,21 +366,18 @@ bool Scp03Session::externalAuthenticate(const uint8_t *apdu,
   }
   auth_blocked_ = false;
   const uint16_t failures = load_auth_failures();
-  // At the limit, only the first attempt since the last card reset proceeds.
-  if (failures >= kAuthenticationFailureLimit && attempt_used_since_reset_) {
+  // GP-03 (user decision 2026-11-30): at the limit card management is locked
+  // for good, also across card resets. Refused attempts write nothing, so a
+  // host cannot cause flash wear once the card is locked.
+  // TODO(GP-LOCKED-CLEANUP): erase the keys of a locked card.
+  if (failures >= kAuthenticationFailureLimit) {
     auth_blocked_ = true;
     reset();
     return false;
   }
-  attempt_used_since_reset_ = true;
   // SEC_INV_022: every attempt that proceeds is charged before the
-  // comparison, including the one allowed per reset at the limit; an attempt
-  // that cannot be charged is refused. Blocked attempts return above without
-  // writing, so writes stay bounded to one per card reset (review F3). The
-  // counter saturates rather than wrapping to 0.
-  if (!store_auth_failures(failures == UINT16_MAX
-                               ? failures
-                               : static_cast<uint16_t>(failures + 1))) {
+  // comparison; an attempt that cannot be charged is refused.
+  if (!store_auth_failures(static_cast<uint16_t>(failures + 1))) {
     reset();
     return false;
   }

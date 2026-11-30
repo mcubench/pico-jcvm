@@ -50,12 +50,10 @@ public:
 
   bool active() const noexcept { return active_; }
 
-  // GP-03 (user decision 2026-11-29): after kAuthenticationFailureLimit
-  // consecutive failed EXTERNAL AUTHENTICATEs (persistent counter), only one
-  // attempt is accepted per card reset until one succeeds. Never permanent
-  // (SRX-03). Call onCardReset() on card power-on/reset only.
-  void onCardReset() noexcept { attempt_used_since_reset_ = false; }
-  // True if the last externalAuthenticate() was refused by the rate limit
+  // GP-03 (user decision 2026-11-30): after kAuthenticationFailureLimit
+  // consecutive failed EXTERNAL AUTHENTICATEs (persistent counter), card
+  // management is locked for good; only an empty-card reflash recovers it.
+  // True if the last externalAuthenticate() was refused by that lock
   // (answer 6983 instead of 6982).
   bool lastAuthenticationBlocked() const noexcept { return auth_blocked_; }
 
@@ -72,7 +70,6 @@ private:
   uint8_t chaining_value_[16]{};
   uint8_t encryption_counter_[16]{};
   uint8_t command_data_[240]{};
-  bool attempt_used_since_reset_ = false;
   bool auth_blocked_ = false;
 
   bool verifyAndAdvance(uint8_t cla, uint8_t ins, uint8_t p1, uint8_t p2,

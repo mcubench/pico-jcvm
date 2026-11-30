@@ -1292,7 +1292,6 @@ uint16_t vpcd_deselect_applet(void *, const bool selecting_same_applet) {
 
 void vpcd_reset_card_manager(void *) {
   vpcd_secure_channel.reset();
-  vpcd_secure_channel.onCardReset();
   vpcd_pending_card_manager_response.queue(nullptr, 0);
   vpcd_get_status_first_seen = false;
   vpcd_get_status_cursor = 0;

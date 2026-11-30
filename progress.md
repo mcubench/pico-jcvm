@@ -36650,3 +36650,28 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `tools/test-scp03-keys` 10/14 (4 lock cases fail). `tools/test-scp03-rate-limit-vpcd` 2/3: the correct key after a reset still gets `9000`.
 - Result: Tests encode the lock decision. This conflicts with requirement SRX-03 (unauthenticated input must never cause a permanent lock). No SEC_SPEC or SPEC invariant forbids it, so the user's decision is followed and SRX-03 will be recorded as failing by decision.
 - Artifacts/logs: none.
+
+## 2026-11-30 GP-03: permanent card-management lock at the retry limit; F42D wiped 45 min
+
+- Step-Id: `20261130-0630-gp03-permanent-lock`
+- Task: `GP03-LIMIT-WEAR-20261129` (user decision 2026-11-30); `RMI-PHYSICAL-6A88` (user-approved wipe of F42D).
+- When: '2026-11-30 06:00 CET' - '2026-11-30 06:45 CET' (approximate)
+- Model: `claude-opus-5-5`
+- Change:
+  - `Scp03Session::externalAuthenticate` refuses every attempt once the persistent counter reaches 10 (`6983`), also after a card reset and with the correct key. Refused attempts write nothing, so a locked card takes no flash wear. Below the limit, every attempt is still charged before the comparison.
+  - The per-reset flag `attempt_used_since_reset_` and `onCardReset()` are removed, along with their five calls (`src/ccid_device.cpp`, `choupi/src/main_pc.cpp`). A `TODO(GP-LOCKED-CLEANUP)` marks key erasure as future work, which the user asked to track but not implement.
+  - Tracking:
+    - SRX-03 is set to `fail` with the user's decision as evidence;
+    - GP-03 evidence is updated, and its status needs re-review;
+    - inventory §6 and TODO are updated;
+    - the answered EXT request is removed.
+- Validation:
+  - `tools/test-scp03-keys` 14/14 (10/14 before, `c7fb8485`). `tools/test-scp03-rate-limit-vpcd` 3/3 (2/3 before). `tools/test-scp03-failure-vpcd` 5/5. `tools/test-gppro-scp03-vpcd` PASS.
+  - ARM max_crypto rc=0, mode=normal, no C/C++ warnings. F42D CYCLE:PASS, UF2 `75932cb2…f3f2`.
+  - `tools/test-scp03-failure-physical` 5/5. `PICO2_ALLOW_GP_LOCK=1 tools/test-scp03-rate-limit-physical` 3/3: the correct key after a reset gets `6983`.
+  - GPPro `--list` fails with `6983` before and after a reboot (storage preserved).
+  - F42D was then wiped with `tools/package-empty-card-uf2` + `tools/flash --chipid F42DD9D07D6D2B07` (FLASH:PASS): ISD only, default key works.
+  - `tools/test-rmi-arrays-physical` now installs the fixture (no `6A88`). It still fails at the fourth `allocationPressure` (`6F00`), as on EE11 (TODO `RMI-PHYSICAL-PRESSURE`).
+- Result: The card locks for good at the limit, with no host-driven flash wear. `RMI-PHYSICAL-6A88` is resolved by the wipe.
+- Decision: Get an independent re-review of the lock. F42D is now an empty card on the current image.
+- Artifacts/logs: `artifacts/logs/gp03lock-*.log`, `artifacts/logs/rmi-f42d-wiped.log` (ignored by git).

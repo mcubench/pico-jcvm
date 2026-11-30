@@ -33,7 +33,7 @@ Status columns count applicable entries only; `unreviewed` counts entries whose 
 | GP | 8 | 1 | 0 | 0 | 6 | 1 | 0 | 0 |
 | RES | 20 | 0 | 0 | 0 | 20 | 0 | 0 | 0 |
 | COV | 6 | 0 | 0 | 0 | 6 | 0 | 0 | 0 |
-| SRX | 7 | 0 | 0 | 0 | 7 | 0 | 0 | 0 |
+| SRX | 7 | 0 | 0 | 1 | 6 | 0 | 0 | 0 |
 | LIFE | 16 | 0 | 0 | 0 | 16 | 0 | 0 | 0 |
 | PRV | 7 | 0 | 0 | 0 | 6 | 1 | 0 | 0 |
 | UPD | 8 | 0 | 0 | 0 | 8 | 0 | 0 | 0 |
@@ -41,4 +41,8 @@ Status columns count applicable entries only; `unreviewed` counts entries whose 
 | AT | 62 | 0 | 0 | 0 | 59 | 2 | 1 | 0 |
 | MECH | 18 | 0 | 0 | 0 | 18 | 0 | 0 | 0 |
 | DEV | 22 | 0 | 0 | 0 | 22 | 0 | 0 | 0 |
-| **all** | **610** | **2** | **2** | **0** | **567** | **32** | **7** | **0** |
+| **all** | **610** | **2** | **2** | **1** | **566** | **32** | **7** | **0** |
+
+## Failing
+
+- SRX-03: Unauthenticated external input alone (APDU, CCID, T=1, RF frames) triggers at most temporary reactions (e.g. mute until reset), never permanent lock or termination.
