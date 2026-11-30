@@ -37043,3 +37043,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Both review findings are fixed.
 - Decision: SIO-PHYSICAL-CLEANUP is closed.
 - Artifacts/logs: `artifacts/logs/sioc2-*.log` (ignored by git).
+
+## 2026-11-30 DELETE-with-live-proxy policy test (fails before change) 30 min
+
+- Step-Id: `20261130-1215-delete-proxy-test`
+- Task: DELETE policy (user decision 2026-11-30: refuse DELETE of a service while a client holds a live SIO proxy, as JCRE refuses deletion of objects referenced from another applet; SEC_INV_005/019).
+- When: '2026-11-30 11:45 CET' - '2026-11-30 12:15 CET' (approximate)
+- Model: `claude-opus-5-5`
+- Change: In `tests/integration/sio_cross_aid_vpcd_test.py`, before the existing "DELETE cross-AID service applet", the client retains a fresh proxy and the test DELETEs the service applet, expecting `6985`. A card reset follows; it ends the session and clears every proxy table (`Context::clearShareableSessionState`). The existing DELETE and stale-proxy checks then run unchanged.
+- Validation: `tools/test-sio-cross-aid-vpcd` fails as intended: the DELETE returns `9000`.
+- Result: The current policy allows deleting a server that a client still references.
+- Decision: Refuse DELETE (`6985`) of an applet, or of a package (with related objects), while any loaded context has a registered proxy whose server AID or server package matches. Proxies live only within a card session; persisted references restore as stale placeholders that fail closed.
+- Artifacts/logs: `artifacts/logs/delpol-test.log` (ignored by git).

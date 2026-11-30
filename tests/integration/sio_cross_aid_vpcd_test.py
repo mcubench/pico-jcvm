@@ -2955,6 +2955,31 @@ def main() -> int:
                     "expected 6A109000"
                 )
             response = vpcd.exchange(connection, bytes.fromhex("00A4040000"),
+                                     "SELECT ISD before refused DELETE")
+            if response[-2:] != b"\x90\x00":
+                raise RuntimeError(
+                    f"SELECT ISD before refused DELETE {response.hex().upper()}"
+                )
+            # DELETE policy (user decision 2026-11-30, SEC_INV_005/019): the
+            # service cannot be deleted while a client holds a live proxy to it.
+            # A card reset ends the session and releases the proxies.
+            refuse_scp = vpcd.Scp03(connection)
+            refuse_scp.authenticate()
+            response = vpcd.delete_object(
+                refuse_scp, SERVICE_APPLET, False,
+                "DELETE service applet while a client holds a live proxy",
+                expected_statuses=(0x6985, 0x9000),
+            )
+            if response != bytes.fromhex("6985"):
+                raise RuntimeError(
+                    "DELETE of a service with a live client proxy returned "
+                    f"{response.hex().upper()}, expected 6985"
+                )
+            print("TEST:PASS DELETE refused while a client holds a live proxy")
+            vpcd.send_message(connection, b"\x02")
+            vpcd.send_message(connection, b"\x04")
+            vpcd.receive_message(connection)
+            response = vpcd.exchange(connection, bytes.fromhex("00A4040000"),
                                      "SELECT ISD before DELETE")
             if response[-2:] != b"\x90\x00":
                 raise RuntimeError(
