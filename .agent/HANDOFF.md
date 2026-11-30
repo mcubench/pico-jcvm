@@ -1,7 +1,6 @@
 # Handoff
 
-Updated 2026-11-29 23:00 CET. See [TODO.md](../TODO.md) for active work and
-[EXT_REQUESTS.md](EXT_REQUESTS.md) for external dependencies.
+Updated 2026-11-30 15:55 CET. Active work and dependencies are in [TODO.md](../TODO.md) and [EXT_REQUESTS.md](EXT_REQUESTS.md).
 
 ## Security integration
 
@@ -47,14 +46,15 @@ Updated 2026-11-29 23:00 CET. See [TODO.md](../TODO.md) for active work and
   storage. Use the [QKB roster](QKB.md#physical-token-roster) for chip IDs.
 
 ## Next work
+
+- [CHOUPI naming migration](../docs/choupi-naming-migration-plan.md) is drafted for review. No implementation or hardware work for the rename has started.
 - Claude review fixes (`20261128-1139-review-findings-fixes`): 15 regressions pass in VPCD and on EE11 (42/42, cleanup to ISD-only). Open review items are listed in that progress record.
 - Windows 4CDA completed jc32 PQC, jc305 symmetric and Java 8 JCMathLib on
   `91af9a85`. See `20261129-0817-windows-91af9a85-results` and
   `20261129-0907-close-windows-discovery`.
 - Continue P0 physical acceptance. CAPIN-04 frame limit and RV-60 legal
   matrix passed on EE11, and fixture cleanup returned it to ISD-only.
-- Windows DELETE and HOST-02 reconnect are closed (normal ARM `6ca9856b`);
-  see progress for timings.
+- Windows DELETE and HOST-02 reconnect are closed (normal ARM `6ca9856b`). See progress for timings.
 - ARM v0.3 UF2s are in `build/release/v0.3`; the Windows bundle is
   `build/external-test/pico2-jcvm-v0.3-arm-external-test`. Both images passed
   matched Windows workloads. See `20261129-2041-v03-diagnostic-matched-return`.

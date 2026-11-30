@@ -37136,3 +37136,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: none needed.
 - Result: Every inventory item now has an owner and status. G8 is the one item that stays open, by user decision, pending the verifier project.
 - Artifacts/logs: none.
+
+## 2026-11-30 CHOUPI naming migration plan 5 min
+
+- Step-Id: `20261130-1555-choupi-naming-plan`
+- Task: Plan migration of inherited CHOUPI class, package and method names.
+- When: '2026-11-30 15:51 CET' - '2026-11-30 15:56 CET'
+- Model: `gpt-6.2`
+- Change: Documented the source, generator and fixture dependencies and proposed a staged naming migration alongside RENAME-01.
+- Validation: Inspected tracked source in the parent and pinned submodules and checked existing generated headers. Checked plan links and diff whitespace. No build or hardware work for this planning step.
+- Result: Identified the transient-array generator name match and the fixed SIO export selector as behavior-sensitive rename points.
+- Decision: Leave implementation pending. Require generated ROM and installed-state compatibility checks during migration.
+- Artifacts/logs: `docs/choupi-naming-migration-plan.md`.
