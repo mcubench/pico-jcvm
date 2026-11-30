@@ -991,6 +991,9 @@ bool Context::hasShareableProxyTo(const uint8_t *server_aid,
       try {
         if (!roots_ready) {
           this->appendRootReferences(roots);
+          // References stored in other applets' statics (a proxy handed on to
+          // a third applet) are retained roots of this package.
+          (void)this->appendRetainedRootsForPackage(this->applet_package_ID, roots);
           // Drop one occurrence per proxy-table entry; a proxy that is also a
           // direct root elsewhere (a static field) keeps its other occurrence.
           for (const auto &table_instance : this->applet_instances) {

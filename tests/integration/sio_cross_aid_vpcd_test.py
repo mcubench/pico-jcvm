@@ -2059,10 +2059,16 @@ def main() -> int:
                         )
                     print("TEST:PASS old proxy remains blocked and fresh lookup "
                           "reaches service after package reinstall")
+                elif response[-2:] == bytes.fromhex("6985"):
+                    # DELETE policy (user decision 2026-11-30): the client
+                    # retained a live proxy, so the package DELETE with
+                    # related objects is refused.
+                    print("TEST:PASS package DELETE (P2=80) refused while a "
+                          "client holds a live proxy")
                 else:
-                    print("TEST:INFO package DELETE refused with "
-                          f"{response[-2:].hex().upper()}; no stale-route path "
-                          "was exercised")
+                    raise RuntimeError(
+                        "package DELETE with a live client proxy returned "
+                        f"{response[-2:].hex().upper()}, expected 6985")
                 print("TEST:SUMMARY pass=1 fail=0")
                 return 0
             if os.environ.get("SIO_CROSS_AID_ONLY_GLOBAL_ARRAY") == "1":

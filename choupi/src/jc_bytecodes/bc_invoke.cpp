@@ -386,7 +386,7 @@ jref_t wrapShareableReference(Context &client_context,
       server_object->getPackageID(), server_object->getClassIndex());
   if (!client_context.registerShareableProxy(
           proxy, server_aid, server_aid_length, server_reference,
-          server_object->getPackageID())) {
+          server_context.getAppletPackageID())) {
     throw Exceptions::SecurityException;
   }
   server_root.commit();

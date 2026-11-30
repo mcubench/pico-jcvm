@@ -37107,3 +37107,21 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: A locked card no longer keeps its card-management keys. Flash cost: one extra erase on the locking failure.
 - Decision: GP-LOCKED-CLEANUP is closed.
 - Artifacts/logs: `artifacts/logs/lockclean-*.log` (ignored by git).
+
+## 2026-11-30 DELETE live-proxy policy: review fixes (server package, third-applet statics, collect first) 40 min
+
+- Step-Id: `20261130-1420-delete-proxy-review-fixes`
+- Task: DELETE policy (independent review of `0814a0b0`: partial).
+- When: '2026-11-30 13:50 CET' - '2026-11-30 14:30 CET' (approximate)
+- Model: `claude-opus-5-5` (the reviewer was a separate read-only agent)
+- Change:
+  - F1 (false allow): both proxy registrations (`choupi/src/main.cpp`, `choupi/src/jc_bytecodes/bc_invoke.cpp`) recorded `server_package_id` as the shared object's class package. They now record the server applet's package (`server_context` package). A package DELETE now matches a server whose shared object's class lives in a library. GC rooting (`visitRetainedRootsForPackage`) and `forgetShareableProxiesForPackage` also key by the server heap.
+  - F2 (false allow): `Context::hasShareableProxyTo` adds `appendRetainedRootsForPackage(own package)` to its roots, so a proxy handed on to a third applet's static still counts as held.
+  - F3 (false refusal): `choupi_vm_has_live_proxy_to` collects all contexts first, so a dropped proxy that is still garbage does not block DELETE.
+  - Tests: the package-delete variant (`SIO_CROSS_AID_TEST_PACKAGE_DELETE=1`) now asserts `6985` for a package DELETE with P2=80 while the client holds a proxy; it used to only log INFO. The negative case (a lookup the client does not keep does not block DELETE) is covered by `tools/test-same-cap-delete-reinstall`. No dedicated F1/F2 fixture was written.
+- Validation:
+  - VPCD: `tools/test-sio-cross-aid-vpcd` 35/35; the package-delete variant PASS; `tools/test-same-cap-delete-reinstall`, `tools/test-gp-delete`, `tools/test-same-cap-siblings`, `tools/test-sio-cleanup-vpcd` and `tools/test-object-deletion-vpcd` pass; `tools/test-jcarray` 0 fail; symmetric, asymmetric, transaction, RMI client and PQC 973/973 pass.
+  - ARM max_crypto rc=0, mode=normal, no C/C++ warnings. F42D CYCLE:PASS, UF2 `cc616d8f…ad55`. `tools/test-sio-cross-aid-physical` PASS with cleanup PASS. `tools/test-jcsystem-transaction-physical` 42/42.
+- Result: Review findings F1–F3 are addressed.
+- Decision: F1/F2-specific fixtures are left as optional hardening.
+- Artifacts/logs: `artifacts/logs/delpol3-*.log` (ignored by git).

@@ -178,6 +178,14 @@ extern "C" uint8_t choupi_vm_has_live_proxy_to(const uint8_t *server_aid,
                                                const uint8_t server_aid_length,
                                                const uint8_t server_package_id,
                                                const uint8_t whole_package) {
+  // Reclaim dead objects first so a dropped proxy that is still garbage in
+  // another heap does not count as held.
+  if (selected_applet_context) {
+    collect_context_before_applet_delete(*selected_applet_context);
+  }
+  for (auto &context : inactive_applet_contexts) {
+    if (context) collect_context_before_applet_delete(*context);
+  }
   const auto holds = [&](jcvm::Context &context) {
     return context.hasShareableProxyTo(
         server_aid, server_aid_length,
@@ -2494,9 +2502,11 @@ jcvm::jref_t choupi_vm_get_applet_shareable_interface_object(
   restore_client_state();
   const jcvm::jref_t proxy = client_context.getHeap().addInstance(
       server_object->getPackageID(), server_object->getClassIndex());
+  // The server's applet package (not the shared object's class package):
+  // GC rooting and the DELETE policy both key proxies by the server heap.
   if (!client_context.registerShareableProxy(
           proxy, server_aid, server_aid_length, server_reference,
-          server_object->getPackageID())) {
+          server_context->getAppletPackageID())) {
     throw jcvm::Exceptions::SecurityException;
   }
   server_root.commit();
