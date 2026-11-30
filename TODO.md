@@ -329,7 +329,8 @@ several items. (4) Performance work waits for measurements.
 
 ### RENAME-01
 
-- [ ] Rename the project to `pico-jcvm` per [the plan](docs/rename-pico-jcvm-plan.md). Start after the in-flight diagnostics work is committed or handed off. Follow the code identity step with the [CHOUPI naming migration](docs/choupi-naming-migration-plan.md). The project-owned runtime switches use the `PICO_JCVM_*` prefix.
+- [x] Apply the [local project rename](docs/rename-pico-jcvm-plan.md), including `PICO_JCVM_*` switches and the [CHOUPI naming migration](docs/choupi-naming-migration-plan.md).
+- [ ] Complete the [owner-side cutover](.agent/EXT_REQUESTS.md#pico-jcvm-cutover-20261130--github-and-workspace-rename).
 
 ### BOOTSEL-01
 

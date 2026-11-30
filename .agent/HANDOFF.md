@@ -1,6 +1,6 @@
 # Handoff
 
-Updated 2026-11-30 16:10 CET. Active work and dependencies are in [TODO.md](../TODO.md) and [EXT_REQUESTS.md](EXT_REQUESTS.md).
+Updated 2026-11-30 16:46 CET. Active work and dependencies are in [TODO.md](../TODO.md) and [EXT_REQUESTS.md](EXT_REQUESTS.md).
 
 ## Security integration
 
@@ -32,13 +32,13 @@ Updated 2026-11-30 16:10 CET. Active work and dependencies are in [TODO.md](../T
 
 ## Last observed physical state
 - Development token `22A9DEAAA3D09795` (reader suffix `03 00`) runs normal
-  max_crypto firmware from `05fb3d0b` (UF2 `2736e15a…1e81`) with storage
-  preserved. ECTester `ECTester033x` is installed. Full 12-suite campaign
-  (chunked via `ECTester033b`): 309/413, no FAULT, no ECDH/ECDSA UXSUCCESS
-  (`artifacts/results/ectester-full-05fb3d0b-9795/`). Open: compressed P-224.
+  max_crypto `c258cd3e` (UF2 `fb8971b2…cb9fd`) with all three applets
+  preserved. The latest ECTester SELECT returns `6A82` on both old and new
+  images. Historical campaign evidence is in
+  `artifacts/results/ectester-full-05fb3d0b-9795/`.
   Check live processes and USB identities before hardware or PC/SC work.
-- F42D `F42DD9D07D6D2B07` (reader suffix `02 00`): empty card (ISD only),
-  normal max_crypto with the DELETE policy fixes (UF2 `cc616d8f…ad55`), default key.
+- F42D `F42DD9D07D6D2B07` (reader suffix `02 00`) runs the Pico JCVM
+  support checks from clean `c258cd3e` max_crypto (UF2 `b0fb125b…e74dfa`).
 - 07E7 `07E74C5D7A038DEC` runs the ARM LOAD progress development image
   (`afb6e014…9a19`) and holds JCMathLib. Wipe it before acceptance use.
 - EE11 is the working token for the P0 physical checks. 07E7 previously
@@ -47,7 +47,7 @@ Updated 2026-11-30 16:10 CET. Active work and dependencies are in [TODO.md](../T
 
 ## Next work
 
-- [CHOUPI naming migration](../docs/choupi-naming-migration-plan.md) is drafted for review. No implementation or hardware work for the rename has started.
+- Pico JCVM naming is implemented locally. Physical support checks use F42D. The [external cutover](EXT_REQUESTS.md#pico-jcvm-cutover-20261130--github-and-workspace-rename) is pending.
 - Claude review fixes (`20261128-1139-review-findings-fixes`): 15 regressions pass in VPCD and on EE11 (42/42, cleanup to ISD-only). Open review items are listed in that progress record.
 - Windows 4CDA completed jc32 PQC, jc305 symmetric and Java 8 JCMathLib on
   `91af9a85`. See `20261129-0817-windows-91af9a85-results` and

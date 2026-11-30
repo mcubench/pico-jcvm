@@ -37298,3 +37298,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: No compiled SDK or C++ source relies on the inherited namespace. Historical evidence, patch context and the stale-output migration retain the old spellings.
 - Decision: Package and validate the committed release image including this source-only cleanup.
 - Artifacts/logs: `build/rename-baseline/arm-after-retiring-dormant-rsa-bridge.log`.
+
+## 2026-11-30 Stage the Pico JCVM release and file the owner cutover 5 min
+
+- Step-Id: `20261130-1646-pico-jcvm-release-cutover`
+- Task: RENAME-01 release artifacts and external cutover.
+- When: '2026-11-30 16:41 CET' - '2026-11-30 16:46 CET'
+- Model: `gpt-6.2`
+- Change: Staged the renamed normal ARM release asset and Windows bundle. Filed `PICO-JCVM-CUTOVER-20261130` for the GitHub rename, reachable SDK gitlinks and workspace move.
+- Validation: Fixture verification, release ZIP and no-debug checks passed. The full JCVM cycle on `22A9DEAAA3D09795` passed. The final PC binary restored the pre-rename store copy with 43/43 checks. The alternate bootstrap compact binary, startup indexes and dispatch matched before and after the rename. Legacy STM32 Intel HEX export failed in the old generator and is outside Pico 2 acceptance.
+- Result: Firmware source `c258cd3e`. Empty-card release asset SHA-256 `b0fb125b4bedacf6f7a33742d12883fcbf1981398b054bc5e3696ef391e74dfa`. The only project-name references left are history, existing artifacts, pre-move workspace references and the cutover instructions. Inherited SDK spellings survive in historical evidence, removed patch context, the bundled old CAP fixture and stale-output cleanup tests.
+- Decision: The owner must complete the external steps. Continue the two pinned physical JCAlgTest support runs on F42D.
+- Artifacts/logs: `build/release/pico-jcvm/`, `build/rename-baseline/` and `build/external-test/pico-jcvm-max_crypto-arm-pico2-c258cd3e_20261130.zip`.

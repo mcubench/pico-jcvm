@@ -1,6 +1,8 @@
 # Rename pico2-jcvm to pico-jcvm
 
-The user selected `pico-jcvm` on 2026-11-30. Implementation is pending.
+The user selected `pico-jcvm` on 2026-11-30. The local implementation is
+complete. The [owner-side cutover](../.agent/EXT_REQUESTS.md#pico-jcvm-cutover-20261130--github-and-workspace-rename)
+tracks GitHub, remote configuration and the workspace move.
 
 ## Decisions
 
@@ -12,7 +14,7 @@ The user selected `pico-jcvm` on 2026-11-30. Implementation is pending.
 - **Keep** the hardware platform names (`choupi_pico2.cpp`, `pico2_choupi.uf2`,
   USB/reader name `Pico 2 CHOUPI CCID`, `tools/libccid_add_pico2.py`,
   `pico2-pcsc-reader`).
-- **Later, separate step:** `PICO2_*` environment variables and macros
+- **Separate switch migration:** `PICO2_*` environment variables and macros
   (`PICO2_HOST_USB_ACCESS`, `PICO2_ENABLE_OBJECT_DELETION`, `PICO2_DEBUG_*`)
   move to the `PICO_JCVM_*` project prefix. Update the AGENTS.md safety rules
   and wrapper callers in the same step.
@@ -44,7 +46,8 @@ The user selected `pico-jcvm` on 2026-11-30. Implementation is pending.
      `package-asymm-symm-windows-test` produce `pico-jcvm-*` names. Firmware
      image names put the board after the architecture
      (`pico-jcvm-max_crypto-arm-pico2-…`).
-   - `git mv` the current empty-card UF2.
+   - Generate the current empty-card UF2 at its new path. The generated UF2 is
+     ignored by Git.
    - Update the live references to it: AGENTS.md, `tests/README.md`,
      `reference/` and README.
 3. **Docs.**

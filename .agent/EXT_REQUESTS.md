@@ -1,5 +1,28 @@
 # External validation requests
 
+## PICO-JCVM-CUTOVER-20261130 — GitHub and workspace rename
+
+Created 2026-11-30 16:41 CET. The [rename plan](../docs/rename-pico-jcvm-plan.md)
+covers the owner-side cutover.
+
+- Rename `mcubench/pico2-jcvm` to `mcubench/pico-jcvm` on GitHub, then run
+  `git remote set-url origin git@github.com:mcubench/pico-jcvm.git` in the checkout.
+- Make the existing SDK gitlinks available to fresh clones. The required
+  commits are `ea7259be9508ffb4b29c6104ac0a7fa01494f2ba` for
+  `choupi/javacard-sdk/javacard-api` and
+  `6736a0cd93bcb1318e4064134218f5ffb6d5dfe6` for
+  `choupi/javacard-sdk/rommask`. Check `choupi/os` at
+  `f12c59797c24e86af9419ebdf5b00df4132b749c` as well. The workspace has them locally. Publish
+  reachable refs in owner-controlled forks and set their URLs in
+  `.gitmodules` if required. Check a fresh recursive checkout.
+- After all sessions are stopped, move the workspace to
+  `/home/agentdev/projects/pico-jcvm`, migrate the session configurations
+  and Claude memory paths, and reconfigure the build from a clean directory.
+  Preserve the existing build logs and release evidence when moving.
+- For the next release, use the staged [ARM empty-card image](../build/release/pico-jcvm/pico-jcvm-max_crypto-arm-pico2__latest.uf2)
+  and [checksum](../build/release/pico-jcvm/SHA256SUMS.txt). Report the confirmed
+  remote URL, new workspace path and fresh-checkout build result.
+
 ## ARM-JC32-LOAD-COMPARISON-20261128 — capture the final LOAD on Windows
 
 Created 2026-11-28 21:51 CET. The Hazard3 return supersedes the pending
