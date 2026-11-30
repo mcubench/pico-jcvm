@@ -36944,3 +36944,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: G8 status is stated accurately.
 - Decision: Possible further hardening: reject Descriptor records that are interfaces or name external classes as StaticMethodref targets. That would close two of the three forgeries; not done here.
 - Artifacts/logs: `artifacts/logs/sio-cleanup-*.log` (ignored by git).
+
+## 2026-11-30 G8 LOAD hardening test: Descriptor targets in interface/external records (fails before fix) 10 min
+
+- Step-Id: `20261130-1345-g8-load-test`
+- Task: inventory G8 residual (review finding: forged Descriptor records).
+- When: '2026-11-30 13:35 CET' - '2026-11-30 13:45 CET' (approximate)
+- Model: `claude-opus-5-5`
+- Change: `tests/unit/cap_constant_pool_validation_test.cpp` gains two cases. A Descriptor that lists an internal StaticMethodref target under an interface record, or under a record whose `this_class_ref` is external, must be rejected by `valid_descriptor_static_method_offsets`. The runtime G8 check skips such records and would fail open.
+- Validation: `tools/test-cap-constant-pool-validation` 64/66; both new cases fail as intended.
+- Result: Two of the three Descriptor forgeries reproduced at the unit level.
+- Decision: Count a target only in internal class records, and reject it when it appears in any other record.
+- Artifacts/logs: none.

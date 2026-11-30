@@ -254,6 +254,24 @@ int main() {
             valid_descriptor_static_method_offsets(
                 internal_static_method, 1, descriptor_for_method_0x17, 10),
         "truncated Descriptor method record rejected");
+  // Inventory G8: invokespecial resolves the declaring class from the record
+  // that lists the target, so that record must be an internal class record.
+  const uint8_t descriptor_method_in_interface[] = {
+      1, 0, 0x80, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0x17,
+      0, 0, 0, 0, 0, 0, 0, 0};
+  check(!jcvm::cap_constant_pool_validation::
+            valid_descriptor_static_method_offsets(
+                internal_static_method, 1, descriptor_method_in_interface,
+                sizeof(descriptor_method_in_interface)),
+        "StaticMethodref target listed under an interface record rejected");
+  const uint8_t descriptor_method_in_external_class[] = {
+      1, 0, 0, 0x81, 0x02, 0, 0, 0, 0, 1, 0, 0, 0, 0x17,
+      0, 0, 0, 0, 0, 0, 0, 0};
+  check(!jcvm::cap_constant_pool_validation::
+            valid_descriptor_static_method_offsets(
+                internal_static_method, 1, descriptor_method_in_external_class,
+                sizeof(descriptor_method_in_external_class)),
+        "StaticMethodref target listed under an external class record rejected");
 
   const uint8_t one_exported_method[] = {1, 0, 0, 0, 1, 0, 3};
   const uint8_t method_stream[] = {0, 0, 0, 0};
