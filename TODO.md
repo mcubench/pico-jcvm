@@ -142,8 +142,8 @@ several items. (4) Performance work waits for measurements.
     GP03-LIMIT-WEAR-20261129 was answered 2026-11-30: lock card management for
     good at the limit (`20261130-0630-gp03-permanent-lock`). Still open:
     re-assessing the OwnerPIN part of SEC_INV_022.
-    **GP-LOCKED-CLEANUP (future, user 2026-11-30; do not implement yet).** Erase
-    the keys and related secrets of a card whose card management is locked.
+    **GP-LOCKED-CLEANUP.** Done 2026-11-30 (`20261130-1350-gp-locked-cleanup`):
+    the lock erases the stored SCP03 keyset. Applet data is not touched.
     **SEC-INV-G25.** Done for LOAD (`20261130-0130-rmi-inherited-remote-fix`).
     **RMI-PHYSICAL-6A88.** Resolved 2026-11-30: after wiping F42D with the
     empty-card UF2 (user-approved) the RMI fixture installs. The cause was

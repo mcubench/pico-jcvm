@@ -68,6 +68,20 @@ bool store_auth_failures(uint16_t count) noexcept {
          fs_commit_tag(kAuthFailureTag, sizeof(kAuthFailureTag)) ==
              FS_STATUS_OK;
 }
+// GP-LOCKED-CLEANUP (user decision 2026-11-30): a locked card erases its
+// stored SCP03 keyset. The personalisation marker stays, so the card keeps
+// failing closed instead of reverting to the default key. Only writes while
+// the record exists, so a locked card takes at most one erase.
+void erase_keyset_of_locked_card() noexcept {
+  uint32_t length = 0;
+  if (fs_length(kKeysetTag, sizeof(kKeysetTag), &length) ==
+      FS_STATUS_NO_SUCH_TAG) {
+    return;
+  }
+  if (fs_erase(kKeysetTag, sizeof(kKeysetTag)) == FS_STATUS_OK) {
+    (void)fs_commit_tag(kKeysetTag, sizeof(kKeysetTag));
+  }
+}
 constexpr size_t kEncOffset = 1;
 constexpr size_t kMacOffset = kEncOffset + kKeyLength;
 constexpr size_t kDekOffset = kMacOffset + kKeyLength;
@@ -268,7 +282,10 @@ bool Scp03Session::initializeUpdate(const uint8_t *apdu, size_t apdu_length,
   response_length = 0;
   // GP-03: a locked card returns no card cryptograms (re-review F1).
   auth_blocked_ = load_auth_failures() >= kAuthenticationFailureLimit;
-  if (auth_blocked_) return false;
+  if (auth_blocked_) {
+    erase_keyset_of_locked_card();
+    return false;
+  }
   // Short case-4 INITIALIZE UPDATE, key version 0 (any) or the stored
   // version, key ID 0, S8 challenge.
   uint8_t keyset[kKeysetLength];
@@ -372,9 +389,9 @@ bool Scp03Session::externalAuthenticate(const uint8_t *apdu,
   // GP-03 (user decision 2026-11-30): at the limit card management is locked
   // for good, also across card resets. Refused attempts write nothing, so a
   // host cannot cause flash wear once the card is locked.
-  // TODO(GP-LOCKED-CLEANUP): erase the keys of a locked card.
   if (failures >= kAuthenticationFailureLimit) {
     auth_blocked_ = true;
+    erase_keyset_of_locked_card();
     reset();
     return false;
   }
@@ -394,7 +411,10 @@ bool Scp03Session::externalAuthenticate(const uint8_t *apdu,
       !verifyAndAdvance(apdu[0], apdu[1], apdu[2], apdu[3], apdu + 5,
                         kMacLength, apdu + 5 + kMacLength)) {
     // GP: a failed EXTERNAL AUTHENTICATE ends the attempt; the challenge
-    // cannot be retried.
+    // cannot be retried. The failure that reaches the limit locks the card.
+    if (failures + 1u >= kAuthenticationFailureLimit) {
+      erase_keyset_of_locked_card();
+    }
     reset();
     return false;
   }

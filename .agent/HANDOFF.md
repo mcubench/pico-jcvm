@@ -13,8 +13,8 @@ Updated 2026-11-29 23:00 CET. See [TODO.md](../TODO.md) for active work and
   locks card management for good at 10 failures (user 2026-11-30), reviewed;
   `tools/test-scp03-rate-limit-physical` locks a token (needs
   PICO2_ALLOW_GP_LOCK=1; wipe afterwards). G21/G22/G28 fixed (G22 corrected
-  for INV-14), G8 hardened (honest Descriptor CAPs). Open: GP-LOCKED-CLEANUP
-  (future).
+  for INV-14), G8 hardened (honest Descriptor CAPs). Open: DELETE policy review fixes
+  (in progress).
 - EE11 runs normal max_crypto `a29b54b9`-era source (UF2 `77dcb05a…bff9`),
   ISD-only after the RMI comparison.
 - Diagnostic isolation fixes passed offline. Physical validation remains
@@ -39,7 +39,7 @@ Updated 2026-11-29 23:00 CET. See [TODO.md](../TODO.md) for active work and
   (`artifacts/results/ectester-full-05fb3d0b-9795/`). Open: compressed P-224.
   Check live processes and USB identities before hardware or PC/SC work.
 - F42D `F42DD9D07D6D2B07` (reader suffix `02 00`): empty card (ISD only),
-  normal max_crypto with the DELETE live-proxy policy (UF2 `61eaff36…210f`), default key.
+  empty-card wipe of normal max_crypto (UF2 `80fec0a4…6aec`), default key.
 - 07E7 `07E74C5D7A038DEC` runs the ARM LOAD progress development image
   (`afb6e014…9a19`) and holds JCMathLib. Wipe it before acceptance use.
 - EE11 is the working token for the P0 physical checks. 07E7 previously

@@ -37089,3 +37089,21 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Tests in place.
 - Decision: Erase `GPKEYS` when the charge reaches the limit and the attempt fails, and at the lock gate (INITIALIZE UPDATE and EXTERNAL AUTHENTICATE) while the record exists. Writes stay bounded: one erase.
 - Artifacts/logs: none.
+
+## 2026-11-30 GP-LOCKED-CLEANUP: erase the SCP03 keyset when card management locks 30 min
+
+- Step-Id: `20261130-1350-gp-locked-cleanup`
+- Task: `GP-LOCKED-CLEANUP` (user decision 2026-11-30).
+- When: '2026-11-30 13:20 CET' - '2026-11-30 13:50 CET' (approximate)
+- Model: `claude-opus-5-5`
+- Change:
+  - `src/scp03.cpp` gains `erase_keyset_of_locked_card()`: `fs_erase` plus `fs_commit_tag` of `GPKEYS`, only while the record exists. It runs on the failed attempt whose charge reaches the limit, and at the lock gate of INITIALIZE UPDATE and EXTERNAL AUTHENTICATE (covers a torn or skipped erase).
+  - The `GPPERS` marker stays, so a personalised card keeps failing closed and never reverts to `40..4F`. Applet data is not touched.
+  - `docs/supported-profile.md`, inventory §6 and TODO updated.
+- Validation:
+  - `tools/test-scp03-keys` 18/18 (16/18 before, `c060b753`). `tools/test-scp03-rate-limit-vpcd` 4/4. `tools/test-scp03-failure-vpcd` 5/5. `tools/test-gppro-scp03-vpcd` PASS.
+  - Hardware, profiling build (diagnostic) on F42D: personalised with GPPro `--lock`, then `PICO2_ALLOW_GP_LOCK=1 tools/test-scp03-rate-limit-physical` 4/4. `CHOUPI:FS_APDU ins=82`: the first nine failures show `writes=1 erases=0`; the tenth shows `writes=1 erases=1` (the keyset erase).
+  - F42D was then wiped with the empty-card UF2 of the normal build (`80fec0a4…6aec`, mode=normal, no C/C++ warnings): ISD only, default key.
+- Result: A locked card no longer keeps its card-management keys. Flash cost: one extra erase on the locking failure.
+- Decision: GP-LOCKED-CLEANUP is closed.
+- Artifacts/logs: `artifacts/logs/lockclean-*.log` (ignored by git).

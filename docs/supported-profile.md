@@ -40,8 +40,9 @@ reported by GET DATA `00E0`; an empty-card wipe restores the default key.
 After 10 consecutive failed EXTERNAL AUTHENTICATE attempts, card management
 is locked for good. INITIALIZE UPDATE and EXTERNAL AUTHENTICATE then answer
 `6983`, also after a reset and with the correct key. Any host can lock a blank
-card that still has the default key. Only an empty-card reflash, which erases
-all applets, recovers the card.
+card that still has the default key. When the lock triggers, a keyset set by
+PUT KEY is erased; applet data is kept. Only an empty-card reflash, which
+erases all applets, recovers the card.
 GP DELETE of an applet or package returns `6985` while another applet can
 still reach a Shareable (SIO) proxy to it. Proxies last only for the card
 session, so a card reset releases them; a reference persisted in a field
