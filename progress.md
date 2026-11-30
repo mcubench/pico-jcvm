@@ -36907,3 +36907,24 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: G8 reproduced as a hard failure.
 - Decision: For uploaded packages with a Descriptor, find the class that declares the invokespecial target offset and require the receiver's class chain to contain it.
 - Artifacts/logs: `artifacts/logs/invokespecial-host-20261130T080541Z.log` (ignored by git).
+
+## 2026-11-30 G8: tie invokespecial private/constructor targets to the receiver class (Descriptor CAPs) 35 min
+
+- Step-Id: `20261130-1300-g8-invokespecial-class`
+- Task: inventory G8 (SEC_INV_007).
+- When: '2026-11-30 12:25 CET' - '2026-11-30 13:00 CET' (approximate)
+- Model: `claude-opus-5-5`
+- Change:
+  - `choupi/src/jc_bytecodes/bc_invoke.cpp` gains `descriptorDeclaringClass()`, which finds the class whose Descriptor method list contains a method offset; class descriptor records are bounds-checked.
+  - In `bc_invokespecial`, when an uploaded package invokes through an internal StaticMethodref and the Descriptor names the declaring class, the receiver's class chain must contain that class, otherwise SecurityException. This is the same walk as the field-access check.
+  - Line-based byte-mode edit, so the file's mixed CRLF line endings are kept.
+  - Descriptor-free CAPs are unchanged: residual, guarded by field-access class checks.
+- Validation:
+  - `tools/test-invokespecial-vpcd` PASS: the private method on an unrelated receiver now gets `0300009000` (it ran before, `e20b5a99`); field access is still rejected.
+  - VPCD: `tools/test-sio-cross-aid-vpcd` 35/35, `tools/test-symm-crypto-vpcd` 208/208, `tools/test-asymm-crypto-vpcd` 113/113, `tools/test-jcsystem-transaction-applet` 141/141, PQC 973/973, `tools/test-rmi-client-vpcd` 18/18.
+  - `tools/test-gppro-empty-install-vpcd` PASS (JCAlgTest install, constructors through invokespecial). JCAlgTest `ALG_SUPPORT_BASIC` over VPCD PASS (`artifacts/results/jcalgtest-support-vpcd-20261130T081107Z`).
+  - ARM max_crypto rc=0, mode=normal, no C/C++ warnings. F42D CYCLE:PASS, UF2 `f4139866…39f7`.
+  - Physical: `tools/test-jcsystem-transaction-physical` 42/42, `tools/test-symm-crypto-pcsc` 208/208, `PICO2_SUPPORT_PROFILE=max_crypto tools/test-asymm-crypto-pcsc` 101/101, `tools/test-rmi-arrays-physical` RMI checks pass. F42D ends ISD-only.
+- Result: G8 is closed for CAPs that carry a Descriptor.
+- Decision: An independent review is next.
+- Artifacts/logs: `artifacts/logs/g8-*.log` (ignored by git).

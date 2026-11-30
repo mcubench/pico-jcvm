@@ -189,6 +189,50 @@ jref_t copySioExceptionToCaller(Context &caller, Context &server,
   return local_reference;
 }
 
+// Inventory G8: the class whose Descriptor lists the method at
+// method_offset, or nullptr when the package has no Descriptor or no class
+// declares it. Class descriptor records are bounds-checked as below.
+const jc_cap_class_info *descriptorDeclaringClass(const Package &package,
+                                                  const uint16_t method_offset) {
+  const auto *descriptor = package.getCap().getDescriptor();
+  if (descriptor == nullptr) return nullptr;
+  const auto *descriptor_bytes = reinterpret_cast<const uint8_t *>(descriptor);
+  const uint8_t *component_end = descriptor_bytes + 3 + NTOHS(descriptor->size);
+  const uint8_t *cursor = descriptor->data;
+  ConstantPool_Handler cp(package);
+  for (uint8_t class_index = 0; class_index < descriptor->class_count;
+       ++class_index) {
+    if (cursor + sizeof(jc_cap_class_descriptor_info) > component_end) {
+      throw Exceptions::SecurityException;
+    }
+    const auto *class_descriptor =
+        reinterpret_cast<const jc_cap_class_descriptor_info *>(cursor);
+    const size_t class_record_size =
+        sizeof(jc_cap_class_descriptor_info) +
+        static_cast<size_t>(class_descriptor->interface_count) *
+            sizeof(jc_cap_class_ref) +
+        NTOHS(class_descriptor->field_count) *
+            sizeof(jc_cap_field_descriptor_info) +
+        NTOHS(class_descriptor->method_count) *
+            sizeof(jc_cap_method_descriptor_info);
+    if (class_record_size > static_cast<size_t>(component_end - cursor)) {
+      throw Exceptions::SecurityException;
+    }
+    if ((class_descriptor->access_flags & JC_CAP_DESCRIPTOR_ACC_INTERFACE) == 0 &&
+        !class_descriptor->this_class_ref.isExternalClassRef()) {
+      const auto methods = class_descriptor->methods();
+      for (uint16_t method_index = 0; method_index < methods.size();
+           ++method_index) {
+        if (NTOHS(methods.at(method_index).method_offset) == method_offset) {
+          return cp.classref2class(class_descriptor->this_class_ref).second;
+        }
+      }
+    }
+    cursor += class_record_size;
+  }
+  return nullptr;
+}
+
 ShareableSignatureStatus getShareableMethodSignature(
     const Package &package, const jc_cap_interface_info *interface_info,
     const uint8_t method_token, std::array<uint8_t, 128> &nibbles,
@@ -637,6 +681,7 @@ void Bytecodes::bc_invokespecial() {
   ConstantPool_Handler cp_handler(context.getCurrentPackage());
   Method_Handler method_handler(context);
   uint16_t method_offset = 0;
+  bool internal_static_target = false;
   pc_t &pc = stack.getPC();
 
   uint16_t index = pc.getNextShort();
@@ -659,6 +704,7 @@ void Bytecodes::bc_invokespecial() {
 
       if (IS_CP_INTERNAL_REF(method_ref.static_method_ref)) {
         method_offset = HTONS(method_ref.static_method_ref.internal_ref.offset);
+        internal_static_target = true;
       } else { // Is external static method ref
         TRACE_JCVM_DEBUG(
             "INVOKESPECIAL external package=%u class=%u method=%u",
@@ -791,6 +837,38 @@ void Bytecodes::bc_invokespecial() {
       // and already-constructed objects are rejected. Super calls on the
       // applet's own `this` have an uploaded-class receiver.
       throw Exceptions::SecurityException;
+    }
+  }
+
+  // Inventory G8: a private method or constructor reached through an
+  // internal StaticMethodref runs only on an instance of its declaring class
+  // or a subclass. Needs the Descriptor's method-to-class map; Descriptor-free
+  // CAPs keep the field-access class-chain check as their only guard.
+  if (internal_static_target &&
+      FlashMemory_Handler::isDynamicPackageID(context.getCurrentPackageID())) {
+    const Package &method_package = method_handler.getPackage();
+    const jc_cap_class_info *declaring =
+        descriptorDeclaringClass(method_package, method_offset);
+    if (declaring != nullptr) {
+      const auto receiver_instance = context.getHeap().getInstance(receiver);
+      if (!receiver_instance) throw Exceptions::SecurityException;
+      ConstantPool_Handler receiver_cp(Package(receiver_instance->getPackageID()));
+      auto receiver_class = receiver_cp.classref2class(
+          receiver_cp.getClassRefFromClassIndex(receiver_instance->getClassIndex()));
+      bool assignable = false;
+      for (size_t depth = 0; depth < 256 && receiver_class.second != nullptr;
+           ++depth) {
+        if (receiver_class.first.getPackageID() == method_package.getPackageID() &&
+            receiver_class.second == declaring) {
+          assignable = true;
+          break;
+        }
+        if (receiver_class.second->isObjectClass()) break;
+        ConstantPool_Handler superclass_cp(receiver_class.first);
+        receiver_class = superclass_cp.classref2class(
+            receiver_class.second->super_class_ref);
+      }
+      if (!assignable) throw Exceptions::SecurityException;
     }
   }
 
