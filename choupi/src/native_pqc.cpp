@@ -289,6 +289,8 @@ jref_t newNamedParameterSpec(jshort_t name) {
   Heap &heap = Context::getActiveContext().getHeap();
   const jref_t reference = heap.addInstance(ROM_PACKAGE_INDEX_JAVACARD_SECURITY,
                                             namedParameterSpecClass());
+  // JCRE 7.6.3: an aborted transaction nulls objects created in it (G28).
+  Context::getActiveContext().noteTransactionAllocation(reference);
   auto instance = heap.getInstance(reference);
   if (!instance) throw Exceptions::RuntimeException;
   instance->setField_Short(

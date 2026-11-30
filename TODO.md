@@ -162,7 +162,8 @@ several items. (4) Performance work waits for measurements.
     decide whether to lower the watermark, collect when handles run low, or
     make the fixture call `requestObjectDeletion` (RESOURCE-01/02 territory).
     **SEC-INV-G28.** Done: bytecode, makeTransient, buildKey and the native
-    getInstance/PQC factories are tracked (`20261130-0410-g28-factories-fix`).
+    getInstance/PQC factories and NamedParameterSpec are tracked
+    (`20261130-0410-g28-factories-fix`, `20261130-0815-g28-pqc-params-fix`).
     **ASYMM-PCSC-RSA4096.** Done (`20261130-0450-asymm-pcsc-profile`): set
     `PICO2_SUPPORT_PROFILE` to the flashed profile (default `asymm_crypto`).
 

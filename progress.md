@@ -36719,3 +36719,18 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: G28 residual confirmed.
 - Decision: Note the allocation in `newNamedParameterSpec` (`choupi/src/native_pqc.cpp`), which also covers `NamedParameterSpec.getInstance`.
 - Artifacts/logs: `artifacts/logs/g28pqc-test.log` (ignored by git).
+
+## 2026-11-30 G28: null NamedParameterSpec objects created in an aborted transaction 15 min
+
+- Step-Id: `20261130-0815-g28-pqc-params-fix`
+- Task: `SEC-INV-G28` residual.
+- When: '2026-11-30 08:00 CET' - '2026-11-30 08:15 CET' (approximate)
+- Model: `claude-opus-5-5`
+- Change: `newNamedParameterSpec` (`choupi/src/native_pqc.cpp`) calls `noteTransactionAllocation`. That covers both `PQCKeyFactory.buildKey`'s params and `NamedParameterSpec.getInstance`. Inventory G28 is now "Fixed"; TODO updated.
+- Validation:
+  - `tests/integration/test_pqc_vpcd.py` 973/973 on the max_crypto emulator; the new case failed with `829000` before the fix (`effdcad1`).
+  - ARM max_crypto rc=0, mode=normal, no C/C++ warnings. F42D CYCLE:PASS, UF2 `5f8b8fe8…6dfc`.
+  - `tools/test-pqc-pcsc` 971/971 on F42D, including "abort nulls buildKey key and its params" `809000`; cleanup PASS.
+- Result: No known G28 allocation path remains untracked.
+- Decision: The fix follows the pattern already reviewed for `99c014a3` (pass); no separate review was run for this one-line addition.
+- Artifacts/logs: `artifacts/logs/g28pqc-*.log`, `artifacts/logs/pqc-pcsc-F42DD9D07D6D2B07-20261130T053234Z/` (ignored by git).
