@@ -329,7 +329,7 @@ several items. (4) Performance work waits for measurements.
 
 ### RENAME-01
 
-- [ ] Rename the project pico2-jcvm to embed-jcvm per [the plan](docs/rename-embed-jcvm-plan.md). Start only after the in-flight diagnostics migration work is committed. `PICO2_*` to `EMBED_*` is a later, separate step.
+- [ ] Rename the project to `pico-jcvm` per [the plan](docs/rename-pico-jcvm-plan.md). Start after the in-flight diagnostics work is committed or handed off. Follow the code identity step with the [CHOUPI naming migration](docs/choupi-naming-migration-plan.md). The broader `PICO2_*` to `PICO_JCVM_*` migration is a later step.
 
 ### BOOTSEL-01
 

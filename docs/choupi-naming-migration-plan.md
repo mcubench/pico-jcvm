@@ -1,6 +1,6 @@
 # CHOUPI class and method naming migration
 
-**Status** Proposed, pending implementation. This extends the source-naming work alongside the [embed-jcvm project rename](rename-embed-jcvm-plan.md). The proposed names below follow that project identity.
+**Status** Proposed, pending implementation. Start after the code identity step of the [pico-jcvm project rename](rename-pico-jcvm-plan.md). The GitHub and workspace moves can proceed independently of this source migration.
 
 ## Where the inherited names appear
 
@@ -18,11 +18,11 @@
 
 ## Naming convention
 
-- Use `embed.jcvm.runtime.RuntimeBridge` for the private ROM bridge and `embed.jcvm.boot.VmBootstrap` for startup. Name the entry methods `initializeCardRegistry` and `enterVpcdInstallerContext` to describe their distinct roles.
+- Use `pico.jcvm.runtime.RuntimeBridge` for the private ROM bridge and `pico.jcvm.boot.VmBootstrap` for startup. Name the entry methods `initializeCardRegistry` and `enterVpcdInstallerContext` to describe their distinct roles.
 - Use concise C++ names in the existing `jcvm` namespace. Keep the owning class in generated entry-point names for clarity. The default for private ROM methods can be `runtime_<Class>_<method>`, for example `jcvm::runtime_RuntimeBridge_makeTransientByteArray`. Use one generator rule scoped to the private bridge package. Preserve existing symbols for standard Java Card and GlobalPlatform packages.
 - Keep method names that already say what they do, such as `makeTransientByteArray` and `registerAppletUsingInstallAID`. Where names need clarification, map them explicitly in the migration. For example, `arrayCopyRepack` and `arrayCopyRepackNonAtomic` can become `copyPrimitiveArrayRangeAtomic` and `copyPrimitiveArrayRangeNonAtomic`. These methods copy the encoded primitive range, which can span different element widths. Retain distinctions such as atomic versus non-atomic writes and current versus previous context.
 - Use ordinary operation names for direct C++ calls where an existing helper already expresses the behavior. Keep generated dispatch identity and array handling based on the JCA method and descriptor, including overloads. Preserve standardized Java Card API spellings.
-- Use `embed.jcvm.rommask` for the host generator. Keep upstream attribution, licenses and historical evidence. Keep the hardware-facing names agreed in the [project rename plan](rename-embed-jcvm-plan.md).
+- Use `pico.jcvm.rommask` for the host generator. Keep upstream attribution, licenses and historical evidence. Keep the hardware-facing names listed in the [project rename plan](rename-pico-jcvm-plan.md).
 
 ## Migration sequence
 

@@ -37214,3 +37214,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Unknown CCID commands, bad slots and an XfrBlock to a powered-off card get a defined error reply. Before, they got a false success or no reply.
 - Decision: CCID-02 status waits for an independent review. No raw-CCID hardware test sends an unknown type or a bad slot; the unit test covers the decision logic only. Windows hosts not checked.
 - Artifacts/logs: `artifacts/logs/jcsystem-transaction-physical-20261130T150731Z.log` (ignored by git).
+
+## 2026-11-30 Update both naming plans for pico-jcvm 2 min
+
+- Step-Id: `20261130-1608-pico-jcvm-naming-plans`
+- Task: RENAME-01 and the CHOUPI naming migration.
+- When: '2026-11-30 16:07 CET' - '2026-11-30 16:09 CET'
+- Model: `gpt-6.2`
+- Change: Renamed the project plan and updated both plans and the backlog to use the user-selected `pico-jcvm` identity.
+- Validation: Checked live plan links and name consistency, diff whitespace and `tools/security-requirements check`. No builds or hardware runs for this documentation step.
+- Result: The plans use `pico-jcvm`, `pico_jcvm`, `PICO_JCVM_*` and `pico.jcvm` consistently.
+- Decision: Schedule the CHOUPI naming changes after the project code identity step. Implementation remains pending.
+- Artifacts/logs: `docs/rename-pico-jcvm-plan.md`, `docs/choupi-naming-migration-plan.md`.
