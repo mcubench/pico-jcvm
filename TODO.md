@@ -148,6 +148,12 @@ several items. (4) Performance work waits for measurements.
     **RMI-PHYSICAL-6A88.** Resolved 2026-11-30: after wiping F42D with the
     empty-card UF2 (user-approved) the RMI fixture installs. The cause was
     F42D's old stored state, which is now gone.
+    **SIO-PHYSICAL-CLEANUP (found 2026-11-30, pre-existing).**
+    `tools/test-sio-cross-aid-physical` passes its checks on F42D, but its
+    cleanup DELETE of the client applet fails with `SCARD_E_NOT_TRANSACTED`.
+    The same happens without the G22 change. A manual GPPro `--delete` right
+    afterwards succeeds in about 0.5 s, and no PANIC was seen on serial.
+    Suspect PC/SC timing right after the probe disconnects (reset).
     **RMI-PHYSICAL-PRESSURE (found 2026-11-30, pre-existing).** On EE11
     `tools/test-rmi-arrays-physical` gets `6F00` on the fourth
     `allocationPressure` call (256 × 64-byte persistent arrays per call); F42D

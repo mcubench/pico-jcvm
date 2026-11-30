@@ -14,12 +14,12 @@ void check(bool ok, const char *name) {
 struct Counted {
   const std::vector<int> &values;
   int &reads;
-  int operator()(jshort_t index) const { ++reads; return values[index]; }
+  int operator()(jcvm::jshort_t index) const { ++reads; return values[index]; }
 };
 int compare(const std::vector<int> &left, const std::vector<int> &right, int &reads) {
   reads = 0;
   return jcvm::compareSignedConstantTime(Counted{left, reads}, Counted{right, reads},
-                                         static_cast<jshort_t>(left.size()));
+                                         static_cast<jcvm::jshort_t>(left.size()));
 }
 }  // namespace
 

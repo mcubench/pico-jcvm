@@ -36779,3 +36779,26 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: G22 confirmed.
 - Decision: Add a constant-time compare and shared range-checked copy/fill in this repo. List the three Util methods as native in `tools/javacard-support.py`, and have the external intercept use the same code. Submodules stay untouched.
 - Artifacts/logs: none.
+
+## 2026-11-30 G22: constant-time native Util.arrayCompare and range-checked non-atomic ops for ROM callers 75 min
+
+- Step-Id: `20261130-1000-g22-util-native`
+- Task: inventory G22 / CRY-23 (user decision 2026-11-30: fix in this repo, submodules untouched).
+- When: '2026-11-30 09:40 CET' - '2026-11-30 10:55 CET' (approximate)
+- Model: `claude-opus-5-5`
+- Change:
+  - `tools/javacard-support.py` lists `Util.arrayCompare`, `arrayCopyNonAtomic` and `arrayFillNonAtomic` as native, so ROM-internal callers such as `AID.equals` use C++.
+  - New `choupi/src/util_array_compare.hpp`: constant-time compare that reads every element and returns the sign of the first difference.
+  - New `choupi/src/util_array_ops.hpp`, implemented in `choupi/src/jni.cpp`: `utilArrayCompare`, `utilArrayCopyNonAtomic` and `utilArrayFillNonAtomic`, which check full ranges first.
+  - The external-call intercept in `choupi/src/jc_bytecodes/bc_invoke.cpp` now calls these, so its compare is constant-time too (83 lines replaced by 8).
+  - Line-based byte-mode edits keep the mixed CRLF line endings in `jni.cpp` and `bc_invoke.cpp`.
+  - The unit test needed `jcvm::jshort_t` (a type-name fix only).
+- Validation:
+  - `tools/test-util-compare` 6/6 unit checks and 3/3 dispatcher checks (failed before, `0af4da1c`). `tools/test-native-index` 4/4.
+  - VPCD: `tools/test-sio-cross-aid-vpcd` 35/35, `tools/test-symm-crypto-vpcd` 208/208, `tools/test-asymm-crypto-vpcd` 113/113, `tools/test-jcsystem-transaction-applet` 141/141, `tools/test-rmi-client-vpcd` 18/18, `tests/integration/test_pqc_vpcd.py` 973/973, `tools/test-gppro-scp03-vpcd` PASS, `tools/test-cap-malformed-vpcd` PASS.
+  - ARM max_crypto rc=0, mode=normal, no C/C++ warnings. F42D CYCLE:PASS, UF2 `eda6f728…cc51`; a rebuild gave the same hash.
+  - Physical: `tools/test-symm-crypto-pcsc` 208/208; `PICO2_SUPPORT_PROFILE=max_crypto tools/test-asymm-crypto-pcsc` 101/101; `tools/test-jcsystem-transaction-physical` 42/42.
+  - `tools/test-sio-cross-aid-physical` passes its checks, but its cleanup DELETE fails with `SCARD_E_NOT_TRANSACTED`. The same failure happens on a build with the G22 files reverted, so it predates this change; tracked as TODO `SIO-PHYSICAL-CLEANUP`. Leftovers were deleted manually, and F42D is ISD-only on the G22 image.
+- Result: G22 fixed. The constant-time compare covers both ROM-internal and external callers.
+- Decision: An independent review of G21 and G22 is next.
+- Artifacts/logs: `artifacts/logs/g22-*.log` (ignored by git).

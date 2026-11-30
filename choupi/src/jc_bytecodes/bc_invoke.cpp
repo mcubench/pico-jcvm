@@ -48,6 +48,7 @@
 #include "javacard-rom-metadata.h"
 #include "shareable_arguments.hpp"
 #include "bytecodes.hpp"
+#include "../util_array_ops.hpp"
 #include "../../../src/vm_applet_context.hpp"
 
 #include <array>
@@ -1033,23 +1034,10 @@ void Bytecodes::bc_invokestatic() {
           destination->getType() != JAVA_ARRAY_T_BYTE) {
         throw Exceptions::ArrayStoreException;
       }
-      for (const auto &[array, offset] :
-           {std::pair{source.get(), source_offset},
-            std::pair{destination.get(), destination_offset}}) {
-        if (offset < 0 || length < 0 ||
-            static_cast<uint32_t>(offset) + static_cast<uint32_t>(length) >
-                array->size()) {
-          throw Exceptions::ArrayIndexOutOfBoundsException;
-        }
-      }
-      jbyte_t result = 0;
-      for (jshort_t index = 0; index < length && result == 0; ++index) {
-        const jbyte_t left =
-            source->getByteEntry(static_cast<uint16_t>(source_offset + index));
-        const jbyte_t right = destination->getByteEntry(
-            static_cast<uint16_t>(destination_offset + index));
-        if (left != right) result = left < right ? -1 : 1;
-      }
+      // Constant time (CRY-23, inventory G22); ranges are checked inside.
+      const jbyte_t result = utilArrayCompare(*source, source_offset,
+                                              *destination, destination_offset,
+                                              length);
       Context::getActiveContext().setSensitiveResultShort(result);
       stack.push_Byte(result);
       return;
@@ -1070,53 +1058,8 @@ void Bytecodes::bc_invokestatic() {
           destination->getType() != JAVA_ARRAY_T_BYTE) {
         throw Exceptions::ArrayStoreException;
       }
-      const auto check_range = [length](const JC_Array &array,
-                                        const jshort_t offset) {
-        if (offset < 0 || length < 0 ||
-            static_cast<uint32_t>(offset) +
-                    static_cast<uint32_t>(length) > array.size()) {
-          throw Exceptions::ArrayIndexOutOfBoundsException;
-        }
-      };
-      check_range(*source, source_offset);
-      check_range(*destination, destination_offset);
-
-      if ((source->isPersistent() && !source->isTransientArray()) ||
-          (destination->isPersistent() &&
-           !destination->isTransientArray())) {
-        std::vector<uint8_t> copied(static_cast<size_t>(length));
-        source->copyPrimitiveEntriesTo(static_cast<uint16_t>(source_offset),
-                                       static_cast<uint16_t>(length),
-                                       copied.data());
-        destination->copyPrimitiveEntriesFrom(
-            static_cast<uint16_t>(destination_offset),
-            static_cast<uint16_t>(length), copied.data(), false);
-      } else {
-        if (source == destination && destination_offset > source_offset &&
-            static_cast<uint32_t>(destination_offset) <
-                static_cast<uint32_t>(source_offset) +
-                    static_cast<uint32_t>(length)) {
-          for (jshort_t index = length; index > 0; --index) {
-            const uint16_t source_index = static_cast<uint16_t>(
-                source_offset + index - 1);
-            const uint16_t destination_index = static_cast<uint16_t>(
-                destination_offset + index - 1);
-            destination->setByteEntryNonAtomic(
-                destination_index, source->getByteEntry(source_index));
-          }
-        } else {
-          for (jshort_t index = 0; index < length; ++index) {
-            const uint16_t source_index =
-                static_cast<uint16_t>(source_offset + index);
-            const uint16_t destination_index =
-                static_cast<uint16_t>(destination_offset + index);
-            destination->setByteEntryNonAtomic(
-                destination_index, source->getByteEntry(source_index));
-          }
-        }
-      }
-      const jshort_t result = static_cast<jshort_t>(
-          static_cast<uint16_t>(destination_offset + length));
+      const jshort_t result = utilArrayCopyNonAtomic(
+          *source, source_offset, *destination, destination_offset, length);
       Context::getActiveContext().setSensitiveResultShort(result);
       stack.push_Short(result);
       return;
@@ -1131,25 +1074,7 @@ void Bytecodes::bc_invokestatic() {
     if (array->getType() != JAVA_ARRAY_T_BYTE) {
       throw Exceptions::ArrayStoreException;
     }
-    if (offset < 0 || length < 0 ||
-        static_cast<uint32_t>(offset) + static_cast<uint32_t>(length) >
-            array->size()) {
-      throw Exceptions::ArrayIndexOutOfBoundsException;
-    }
-    if (array->isPersistent() && !array->isTransientArray()) {
-      std::vector<uint8_t> repeated(static_cast<size_t>(length),
-                                    static_cast<uint8_t>(value));
-      array->copyPrimitiveEntriesFrom(static_cast<uint16_t>(offset),
-                                      static_cast<uint16_t>(length),
-                                      repeated.data(), false);
-    } else {
-      for (jshort_t index = 0; index < length; ++index) {
-        array->setByteEntryNonAtomic(static_cast<uint16_t>(offset + index),
-                                     value);
-      }
-    }
-    const jshort_t result = static_cast<jshort_t>(
-        static_cast<uint16_t>(offset + length));
+    const jshort_t result = utilArrayFillNonAtomic(*array, offset, length, value);
     Context::getActiveContext().setSensitiveResultShort(result);
     stack.push_Short(result);
     return;

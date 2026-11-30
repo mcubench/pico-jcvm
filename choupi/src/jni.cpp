@@ -42,6 +42,8 @@
 #include "jc_types/jc_instance.hpp"
 #include "jc_types/jref_t.hpp"
 #include "types.hpp"
+#include "util_array_compare.hpp"
+#include "util_array_ops.hpp"
 #include "javacard-class-token-map.h"
 #include "../../src/cap_store.hpp"
 #include "../../src/vm_lifecycle.h"
@@ -2121,5 +2123,109 @@ fr_gouv_ssi_nativeimpl_NativeImplementation_makeTransientIntArray(
   return makeTransientArray(length, event, JAVA_ARRAY_T_INT);
 }
 #endif
+
+namespace {
+void checkUtilByteRange(const JC_Array &array, const jshort_t offset,
+                        const jshort_t length) {
+  if (offset < 0 || length < 0 ||
+      static_cast<uint32_t>(offset) + static_cast<uint32_t>(length) >
+          array.size()) {
+    throw Exceptions::ArrayIndexOutOfBoundsException;
+  }
+}
+} // namespace
+
+jbyte_t utilArrayCompare(JC_Array &source, const jshort_t source_offset,
+                         JC_Array &destination,
+                         const jshort_t destination_offset,
+                         const jshort_t length) {
+  checkUtilByteRange(source, source_offset, length);
+  checkUtilByteRange(destination, destination_offset, length);
+  return compareSignedConstantTime(
+      [&](const jshort_t index) {
+        return source.getByteEntry(static_cast<uint16_t>(source_offset + index));
+      },
+      [&](const jshort_t index) {
+        return destination.getByteEntry(
+            static_cast<uint16_t>(destination_offset + index));
+      },
+      length);
+}
+
+jshort_t utilArrayCopyNonAtomic(JC_Array &source, const jshort_t source_offset,
+                                JC_Array &destination,
+                                const jshort_t destination_offset,
+                                const jshort_t length) {
+  checkUtilByteRange(source, source_offset, length);
+  checkUtilByteRange(destination, destination_offset, length);
+  if ((source.isPersistent() && !source.isTransientArray()) ||
+      (destination.isPersistent() && !destination.isTransientArray())) {
+    std::vector<uint8_t> copied(static_cast<size_t>(length));
+    source.copyPrimitiveEntriesTo(static_cast<uint16_t>(source_offset),
+                                  static_cast<uint16_t>(length), copied.data());
+    destination.copyPrimitiveEntriesFrom(
+        static_cast<uint16_t>(destination_offset),
+        static_cast<uint16_t>(length), copied.data(), false);
+  } else if (&source == &destination && destination_offset > source_offset &&
+             static_cast<uint32_t>(destination_offset) <
+                 static_cast<uint32_t>(source_offset) +
+                     static_cast<uint32_t>(length)) {
+    for (jshort_t index = length; index > 0; --index) {
+      destination.setByteEntryNonAtomic(
+          static_cast<uint16_t>(destination_offset + index - 1),
+          source.getByteEntry(static_cast<uint16_t>(source_offset + index - 1)));
+    }
+  } else {
+    for (jshort_t index = 0; index < length; ++index) {
+      destination.setByteEntryNonAtomic(
+          static_cast<uint16_t>(destination_offset + index),
+          source.getByteEntry(static_cast<uint16_t>(source_offset + index)));
+    }
+  }
+  return static_cast<jshort_t>(
+      static_cast<uint16_t>(destination_offset + length));
+}
+
+jshort_t utilArrayFillNonAtomic(JC_Array &array, const jshort_t offset,
+                                const jshort_t length, const jbyte_t value) {
+  checkUtilByteRange(array, offset, length);
+  if (array.isPersistent() && !array.isTransientArray()) {
+    std::vector<uint8_t> repeated(static_cast<size_t>(length),
+                                  static_cast<uint8_t>(value));
+    array.copyPrimitiveEntriesFrom(static_cast<uint16_t>(offset),
+                                   static_cast<uint16_t>(length),
+                                   repeated.data(), false);
+  } else {
+    for (jshort_t index = 0; index < length; ++index) {
+      array.setByteEntryNonAtomic(static_cast<uint16_t>(offset + index), value);
+    }
+  }
+  return static_cast<jshort_t>(static_cast<uint16_t>(offset + length));
+}
+
+// ROM Util methods made native (inventory G22): ROM-internal callers such as
+// AID.equals get the same checks and the constant-time compare. External
+// calls are intercepted in bc_invoke.cpp before reaching these.
+jbyte_t javacard_framework_Util_arrayCompare(
+    std::shared_ptr<JC_Array> source, const jshort_t source_offset,
+    std::shared_ptr<JC_Array> destination, const jshort_t destination_offset,
+    const jshort_t length) {
+  return utilArrayCompare(*source, source_offset, *destination,
+                          destination_offset, length);
+}
+
+jshort_t javacard_framework_Util_arrayCopyNonAtomic(
+    std::shared_ptr<JC_Array> source, const jshort_t source_offset,
+    std::shared_ptr<JC_Array> destination, const jshort_t destination_offset,
+    const jshort_t length) {
+  return utilArrayCopyNonAtomic(*source, source_offset, *destination,
+                                destination_offset, length);
+}
+
+jshort_t javacard_framework_Util_arrayFillNonAtomic(
+    std::shared_ptr<JC_Array> array, const jshort_t offset,
+    const jshort_t length, const jbyte_t value) {
+  return utilArrayFillNonAtomic(*array, offset, length, value);
+}
 
 } // namespace jcvm
