@@ -37723,3 +37723,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `tools/security-requirements check` 0 errors.
 - Decision: Fix (1) next, test first. Items (2)-(5) need a design change (see TODO CIPHER-CLEARKEY).
 - Artifacts/logs: none.
+
+## 2026-11-30 Cipher failed re-init regression test (fails before fix)
+
+- Step-Id: `20261130-2228-cipher-failed-init-test`
+- Task: review #12 fix review, finding 1 (`20261130-2240-cipher-review-verdict`). That Step-Id's time was a slip; its commit is at 22:23.
+- When: '2026-11-30 22:23 CET' - '2026-11-30 22:28 CET'
+- Model: `claude-opus-5-5`
+- Change: The probe applet gains case 161: AES-CBC `init(k1)`, then `init(k2)` with a 15-byte IV (refused), then `doFinal`. It returns 1 when doFinal throws, 2 when doFinal succeeds and 3 when the bad init was accepted. Added as a default VPCD case and to the physical probe.
+- Validation: `tools/test-jcsystem-transaction-applet` fails: case 161 returned `02`.
+- Artifacts/logs: scratch only.

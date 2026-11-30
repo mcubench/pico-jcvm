@@ -2204,6 +2204,29 @@ public final class JCTransactionProbe extends Applet {
         buffer[0] = result;
         break;
       }
+      case (byte)161: {
+        // Review #12 fix review finding 1: a failed init must not leave the
+        // Cipher usable with the new key while the old key is the recorded one.
+        Cipher failedInitCipher =
+            Cipher.getInstance(Cipher.ALG_AES_BLOCK_128_CBC_NOPAD, false);
+        failedInitCipher.init(aesKey(KeyBuilder.TYPE_AES, (byte)0x55),
+            Cipher.MODE_ENCRYPT);
+        byte result = 3;
+        try {
+          failedInitCipher.init(aesKey(KeyBuilder.TYPE_AES, (byte)0x66),
+              Cipher.MODE_ENCRYPT, new byte[15], (short)0, (short)15);
+        } catch (CryptoException expected) {
+          result = 2;
+          try {
+            failedInitCipher.doFinal(new byte[16], (short)0, (short)16,
+                new byte[16], (short)0);
+          } catch (CryptoException refused) {
+            result = 1;
+          }
+        }
+        buffer[0] = result;
+        break;
+      }
       case (byte)153: {
         byte result = 2;
         try {
