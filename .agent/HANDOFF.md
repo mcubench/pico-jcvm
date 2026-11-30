@@ -39,7 +39,7 @@ Updated 2026-11-29 23:00 CET. See [TODO.md](../TODO.md) for active work and
   (`artifacts/results/ectester-full-05fb3d0b-9795/`). Open: compressed P-224.
   Check live processes and USB identities before hardware or PC/SC work.
 - F42D `F42DD9D07D6D2B07` (reader suffix `02 00`): empty card (ISD only),
-  normal max_crypto at `9736d8e7`-era source (UF2 `f4139866…39f7`), default key.
+  normal max_crypto at current source (UF2 `66f63d8b…7543`), default key.
 - 07E7 `07E74C5D7A038DEC` runs the ARM LOAD progress development image
   (`afb6e014…9a19`) and holds JCMathLib. Wipe it before acceptance use.
 - EE11 is the working token for the P0 physical checks. 07E7 previously

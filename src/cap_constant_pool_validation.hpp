@@ -267,10 +267,17 @@ inline bool valid_descriptor_static_method_offsets(
           methods > (descriptor_size - method_start) / 12) {
         return false;
       }
+      // Inventory G8: invokespecial takes the declaring class from this
+      // record, so the target must be listed under an internal class record,
+      // not an interface (access 0x80) or an external class reference.
+      const bool internal_class_record =
+          (descriptor_payload[offset + 1] & 0x80u) == 0 &&
+          (descriptor_payload[offset + 2] & 0x80u) == 0;
       for (std::size_t method_index = 0; method_index < methods;
            ++method_index) {
         if (read_be16(descriptor_payload + method_start + method_index * 12 +
                       2) == target) {
+          if (!internal_class_record) return false;
           ++matches;
         }
       }

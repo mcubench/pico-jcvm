@@ -36956,3 +36956,19 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Two of the three Descriptor forgeries reproduced at the unit level.
 - Decision: Count a target only in internal class records, and reject it when it appears in any other record.
 - Artifacts/logs: none.
+
+## 2026-11-30 G8 LOAD hardening: Descriptor targets must sit in internal class records 20 min
+
+- Step-Id: `20261130-1400-g8-load-hardening`
+- Task: inventory G8 residual.
+- When: '2026-11-30 13:45 CET' - '2026-11-30 14:05 CET' (approximate)
+- Model: `claude-opus-5-5`
+- Change: `valid_descriptor_static_method_offsets` (`src/cap_constant_pool_validation.hpp`) now rejects a Descriptor whose record listing an internal StaticMethodref target is an interface (access `0x80`) or names an external class. Inventory G8 updated: two of the three forgeries are closed. The remaining forgery (wrong internal class) and an omitted Descriptor are the SPEC INV-18 no-verifier residual.
+- Validation:
+  - `tools/test-cap-constant-pool-validation` 66/66 (64/66 before, commit of `20261130-1345-g8-load-test`).
+  - `tests/integration/control_flow_compat_vpcd_test.py` 104/104: all 52 real CAPs LOAD with and without a Descriptor.
+  - `tools/test-invokespecial-vpcd` PASS. `tools/test-sio-cross-aid-vpcd` 35/35. PQC 973/973.
+  - ARM max_crypto rc=0, mode=normal, no C/C++ warnings. F42D CYCLE:PASS, UF2 `66f63d8b…7543`. `tools/test-jcsystem-transaction-physical` 42/42. `tools/test-symm-crypto-pcsc` 208/208.
+- Result: G8 hardening is as far as possible without an on-card verifier.
+- Decision: The G8 residual is the known no-verifier gap (SPEC INV-18); no further code change is planned here.
+- Artifacts/logs: `artifacts/logs/g8l-*.log` (ignored by git).
