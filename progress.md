@@ -36877,3 +36877,21 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Applets that allocate heavily without `requestObjectDeletion` no longer run out of RAM. Not measured: the time cost of the extra collections on allocation-heavy workloads.
 - Decision: Get an independent review of the reclaim change.
 - Artifacts/logs: `artifacts/logs/gc-*.log` (ignored by git).
+
+## 2026-11-30 Heap reclaim review (partial) and latency measurement 25 min
+
+- Step-Id: `20261130-1205-heap-reclaim-timing`
+- Task: `RMI-PHYSICAL-PRESSURE` follow-up (independent review of `cf6d0f99`).
+- When: '2026-11-30 11:45 CET' - '2026-11-30 12:10 CET' (approximate)
+- Model: `claude-opus-5-5` (the reviewer was a separate read-only agent)
+- Change: none to firmware. TODO and HANDOFF updated.
+  - The review found no correctness or safety defect: the collect preconditions are unchanged, it never runs in a transaction, and the counter covers all reserve-checked Java allocations.
+  - The verdict was partial, because the latency cost of collecting after every allocation-heavy APDU was unmeasured.
+  - Minor points: the counter resets only on a complete collection, so a full attempt can run every 9th APDU if collection keeps failing; deletion-path collections do not reset it.
+- Validation: on F42D, a scratch PC/SC timer (`allocationPressure`, 256 × 64-byte arrays per call, 20 calls) on the empty card, with the RMI fixture installed and deleted afterwards:
+  - with the trigger (`cf6d0f99`): 20/20 return `81FF809000`, 80 ms each (max 80.4 ms);
+  - baseline (`0987b4b8` reclaim files): calls fail with `6F00` and `822500059000` (SystemException via RMI); median 94.4 ms, max 108.8 ms.
+  - F42D was restored to the HEAD build (UF2 `835b1a73…c3c0`, CYCLE:PASS, ISD only).
+- Result: For the reproducer the change is both correct and faster. Not measured: JCAlgTest or other allocation-heavy real workloads.
+- Decision: Keep the change. A JCAlgTest-slice timing and a byte-based threshold stay as TODO notes.
+- Artifacts/logs: `artifacts/logs/gc-timing-new.log`, `artifacts/logs/gc-timing-base.log` (ignored by git).

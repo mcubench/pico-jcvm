@@ -157,6 +157,10 @@ several items. (4) Performance work waits for measurements.
     **RMI-PHYSICAL-PRESSURE.** Fixed 2026-11-30 (user decision: collect when
     handles run low; `20261130-1135-heap-reclaim-handles`). The ARM post-APDU
     collector also runs after 128 Java allocations since the last collection.
+    Review (partial): no defect found. The latency for the pressure fixture
+    was measured (80 ms per call with the trigger, 94 ms median without it;
+    the baseline also failed calls). Open: time a JCAlgTest slice, and
+    consider a byte-based threshold.
     **SEC-INV-G28.** Done: bytecode, makeTransient, buildKey and the native
     getInstance/PQC factories and NamedParameterSpec are tracked
     (`20261130-0410-g28-factories-fix`, `20261130-0815-g28-pqc-params-fix`).
