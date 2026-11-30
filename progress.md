@@ -36819,3 +36819,19 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Test in place.
 - Decision: Count RAM handle allocations in `Heap` since the last collection, and let the ARM post-APDU collector use `should_reclaim_heap`.
 - Artifacts/logs: none.
+
+## 2026-11-30 G22 review FAIL: Util.arrayCopy/arrayFill lost transaction rollback; regression test (fails) 25 min
+
+- Step-Id: `20261130-1050-g22-atomic-regression-test`
+- Task: inventory G22 (independent review of `61b7e3bb` and `5532810a`).
+- When: '2026-11-30 10:25 CET' - '2026-11-30 10:50 CET' (approximate)
+- Model: `claude-opus-5-5` (the reviewer was a separate read-only agent)
+- Change:
+  - Review verdicts: G21 pass; G22 **fail**. ROM Java `Util.arrayCopy`/`arrayFill` (`Util.java:107-131`, `300-330`) open their own transaction and call `arrayCopyNonAtomic`/`arrayFillNonAtomic`. Making those two native moved the inner writes onto the non-atomic path, so a persistent destination of `Util.arrayCopy`/`arrayFill` is no longer rolled back by `abortTransaction()` or protected against a tear. That violates SPEC INV-14. It was introduced by `5532810a` and had been on F42D since 10:55.
+  - Review also asked for a value barrier in the constant-time compare.
+  - New client INS `55` (SIO fixture): writes `01 02 03 04` to a persistent array, then inside a transaction runs `Util.arrayCopy` (and separately `Util.arrayFill`), aborts, and checks the old contents. Expected `6AD0`.
+  - The first fixture variants hit a JC 3.0.5 converter internal error (a final array field, then int arithmetic); rewritten with helper methods.
+- Validation: `tools/test-sio-cross-aid-vpcd` fails as intended with `6AD39000`: both writes survive the abort.
+- Result: Regression confirmed. The existing transaction suites (141 VPCD, 42 physical) had not covered `Util.arrayCopy`/`arrayFill` rollback into persistent arrays.
+- Decision: Keep only `Util.arrayCompare` native (the CRY-23 part). Return the two NonAtomic methods to ROM Java so the ROM atomic methods stay transactional; external NonAtomic calls keep the checked native intercept. Add the value barrier.
+- Artifacts/logs: `artifacts/logs/g22r-test.log` (ignored by git).

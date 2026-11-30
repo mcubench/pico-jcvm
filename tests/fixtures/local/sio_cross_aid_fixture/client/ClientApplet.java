@@ -7,6 +7,7 @@ import javacard.framework.Applet;
 import javacard.framework.JCSystem;
 import javacard.framework.Shareable;
 import javacard.framework.SystemException;
+import javacard.framework.Util;
 import javacard.security.CryptoException;
 import javacard.security.Key;
 import javacard.security.KeyBuilder;
@@ -34,7 +35,24 @@ public final class ClientApplet extends Applet {
   private Object[] retainedSiblingArrayAlias;
   private Object[] retainedGlobalInstance;
 
+  // SPEC INV-14: persistent target for the Util.arrayCopy/arrayFill rollback
+  // check (G22 review).
+  private byte[] atomicTarget;
+
+  private void resetAtomicTarget() {
+    atomicTarget[0] = 1;
+    atomicTarget[1] = 2;
+    atomicTarget[2] = 3;
+    atomicTarget[3] = 4;
+  }
+
+  private boolean atomicTargetIsReset() {
+    return atomicTarget[0] == 1 && atomicTarget[1] == 2 &&
+        atomicTarget[2] == 3 && atomicTarget[3] == 4;
+  }
+
   private ClientApplet() {
+    atomicTarget = new byte[4];
     register();
   }
 
@@ -393,6 +411,28 @@ public final class ClientApplet extends Applet {
       short result = checkSensitiveJCSystemResults();
       buffer[0] = (byte) (result >> 8);
       buffer[1] = (byte) result;
+      apdu.setOutgoingAndSend((short) 0, (short) 2);
+      return;
+    }
+    if (buffer[1] == 0x55) {
+      // Util.arrayCopy and Util.arrayFill into a persistent array are undone
+      // by abortTransaction (SPEC INV-14). Bit 0: arrayCopy survived the
+      // abort; bit 1: arrayFill survived.
+      byte[] source = {9, 9, 9, 9};
+      resetAtomicTarget();
+      JCSystem.beginTransaction();
+      Util.arrayCopy(source, (short) 0, atomicTarget, (short) 0, (short) 4);
+      JCSystem.abortTransaction();
+      boolean copySurvived = !atomicTargetIsReset();
+      resetAtomicTarget();
+      JCSystem.beginTransaction();
+      Util.arrayFill(atomicTarget, (short) 0, (short) 4, (byte) 7);
+      JCSystem.abortTransaction();
+      boolean fillSurvived = !atomicTargetIsReset();
+      buffer[0] = (byte) 0x6A;
+      buffer[1] = (byte) 0xD0;
+      if (copySurvived) buffer[1] |= (byte) 1;
+      if (fillSurvived) buffer[1] |= (byte) 2;
       apdu.setOutgoingAndSend((short) 0, (short) 2);
       return;
     }

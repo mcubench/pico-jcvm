@@ -1889,6 +1889,14 @@ def main() -> int:
                                    f"{response.hex().upper()}, expected xx009000 "
                                    "with bits 0-2 of xx set")
             print("TEST:PASS abortTransaction nulls crypto getInstance references")
+            # SPEC INV-14: Util.arrayCopy/arrayFill into a persistent array are
+            # rolled back by abortTransaction (bit 0 copy, bit 1 fill survived).
+            response = vpcd.exchange(connection, bytes.fromhex("8055000000"),
+                                     "abort rolls back Util.arrayCopy/arrayFill")
+            if response != bytes.fromhex("6AD09000"):
+                raise RuntimeError("abort did not roll back Util.arrayCopy/arrayFill: "
+                                   f"{response.hex().upper()}, expected 6AD09000")
+            print("TEST:PASS abortTransaction rolls back Util.arrayCopy and arrayFill")
             # G29: the abort must not null the client's own references that
             # share a handle number with the server's aborted allocation.
             response = vpcd.exchange(connection, bytes.fromhex("8050000000"),
