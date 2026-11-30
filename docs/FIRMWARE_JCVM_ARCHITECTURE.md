@@ -1,6 +1,6 @@
 # Pico 2 Java Card VM architecture
 
-Pico2-JCVM turns a Raspberry Pi Pico 2 into a USB CCID reader containing an emulated Java Card. Its native C++ runtime interprets installed CAP bytecode, implements a selected Java Card API surface, manages applets through GlobalPlatform commands, and persists objects in flash. The full firmware targets the RP2350 Cortex-M33 on Raspberry Pi Pico 2 and runs on one core. The Java Card compatibility target and current exclusions are in [the declared profile](supported-profile.md).
+Pico JCVM turns a Raspberry Pi Pico 2 into a USB CCID reader containing an emulated Java Card. Its native C++ runtime interprets installed CAP bytecode, implements a selected Java Card API surface, manages applets through GlobalPlatform commands, and persists objects in flash. The full firmware targets the RP2350 Cortex-M33 on Raspberry Pi Pico 2 and runs on one core. The Java Card compatibility target and current exclusions are in [the declared profile](supported-profile.md).
 
 ## Architecture Overview
 

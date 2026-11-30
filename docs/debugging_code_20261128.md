@@ -2,7 +2,7 @@
 
 2026-11-28 · Source baseline `9d2c2e49` · Raspberry Pi Pico 2, ARM Cortex-M33
 
-The shipped target is the native JCVM in `pico2_choupi.uf2`. The ARM wrapper also builds `pico2_jcvm_smoke`, and the PC build generates the ROM mask and native dispatch header that feed the ARM build. This audit follows those build paths, the card's USB interfaces, and the tools that collect campaign evidence. Examples below are search anchors for a repeatable audit.
+The shipped target is the native JCVM in `pico2_choupi.uf2`. The ARM wrapper also builds `pico_jcvm_smoke`, and the PC build generates the ROM mask and native dispatch header that feed the ARM build. This audit follows those build paths, the card's USB interfaces, and the tools that collect campaign evidence. Examples below are search anchors for a repeatable audit.
 
 **Confirmed INV-24 violation.** The existing `max_crypto` ARM build identifies itself as `mode=normal` in provenance, with CPLC source ID `0x69C62719AD2AFB79`. `./tools/test-no-debug-traces` failed on it. The actual UF2 flash payload contains `CHOUPI:VM_PROGRESS`, `CHOUPI:EXCEPTION_DISPATCH` and `CHOUPI:SELECT_RX`. It also contains the CCID response-data, per-APDU filesystem, PQC profiling and object-deletion headroom messages described below. UF2 SHA-256 was `8a85c1f107ab06335fd72a43c8b071c3ac6cb32911294ab611cfcda62a8af706`. This artifact predates the source baseline. The source still has the trace sites. [INV-24](../SPEC.md#5-builds-identity-and-evidence) · [Earlier review](review_claude_20261127_validation_codex.md) · [Existing check](../tools/test-no-debug-traces)
 

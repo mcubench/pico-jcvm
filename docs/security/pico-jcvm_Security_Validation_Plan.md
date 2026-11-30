@@ -1,6 +1,6 @@
-# pico2-jcvm – Security Validation Plan
+# pico-jcvm – Security Validation Plan
 
-**Project:** [mcubench/pico2-jcvm](https://github.com/mcubench/pico2-jcvm)
+**Project:** [mcubench/pico-jcvm](https://github.com/mcubench/pico-jcvm)
 **Requirements baseline:** *Java Card Virtual Machine – Security Requirements, Invariants and Verification Strategy*, version 2.0
 **Development style:** agentic (LLM agents guided by `AGENTS.md`, `TODO.md`, `progress.md`, skills and acceptance gates)
 

@@ -122,7 +122,7 @@ several items. (4) Performance work waits for measurements.
 17. **Remaining HARD-01 / RV-20261103-28.** Parser fuzzing and malformed-input
     recovery on ARM, after items 8 and 9.
 18. **SEC-VAL security validation.** Follow
-    `docs/security/pico2-jcvm_Security_Validation_Plan.md`. Phase 0 tracking
+    `docs/security/pico-jcvm_Security_Validation_Plan.md`. Phase 0 tracking
     files are in place (`security/requirements.yaml`, `tools/security-requirements`).
     Applicability was reviewed by the user on 2026-11-28: 571 applicable,
     32 not applicable, 7 residual risk. SensitiveResult support is still to be checked. Step 4 is done:

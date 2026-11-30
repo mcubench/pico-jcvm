@@ -18,8 +18,8 @@ the target consistently.
 
 Each architecture has its own CMake cache and output directory. The wrapper
 configures Ninja and a Release build for `PICO_BOARD=pico2`, then builds
-`pico2_jcvm_smoke`. The UF2 artifact is
-`build/<arch>/pico2_jcvm_smoke.uf2`.
+`pico_jcvm_smoke`. The UF2 artifact is
+`build/<arch>/pico_jcvm_smoke.uf2`.
 
 After changing source, build ARM (RISC-V is out of scope since 2026-11-14;
 `./tools/build riscv` remains available for ad-hoc checks only):

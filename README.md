@@ -1,8 +1,8 @@
-# Pico 2 Java Card VM
+# Pico JCVM
 
 ## 1. Educational project — read first
 
-<img src="docs/pico-jcvm_logo.png" alt="Pico 2 Java Card VM logo" align="right" width="33%">
+<img src="docs/pico-jcvm_logo.png" alt="Pico JCVM logo" align="right" width="33%">
 
 > [!WARNING]
 > This project is **NOT production-ready. Do not use it for security-critical tasks.** It was almost completely coded by large language models, mostly GPT-6 Sol, GPT-6 Luna, and Claude Opus 5.5.
@@ -26,7 +26,7 @@ The implementation is based on [CHOUPI, an open-source Java Card Virtual Machine
 
 **v0.3** adds a Java Card 3.2 preview for ML-KEM and ML-DSA, extended APDUs, and expanded SCP03 support. Java Card Classic 3.0.5 remains the compatibility baseline. See the [v0.3 release notes](RELEASE_NOTES_v0.3.md).
 
-![Pico 2 Java Card VM firmware architecture](docs/pico2_jcvm_firmware_architecture_flat.png)
+![Pico JCVM firmware architecture on Pico 2](docs/pico_jcvm_firmware_architecture_flat.png)
 
 ## 3. Try it
 
@@ -34,7 +34,7 @@ You need a Raspberry Pi Pico 2, a USB data cable, Java, and PC/SC support.
 
 1. Download the following files.
 
-   - The normal ARM empty-card firmware from the [Pico 2 JCVM v0.3 release](https://github.com/mcubench/pico2-jcvm/releases/tag/v0.3).
+   - The normal ARM empty-card firmware from the [Pico JCVM v0.3 release](https://github.com/mcubench/pico-jcvm/releases/tag/v0.3). Starting with the next release, the current ARM asset is named `pico-jcvm-max_crypto-arm-pico2__latest.uf2`.
    - `gp.jar` from the [latest GlobalPlatformPro release](https://github.com/martinpaljak/GlobalPlatformPro/releases/latest).
    - The Java Card 3.0.5 applet CAP and `AlgTestJClient.jar` from the [latest JCAlgTest release](https://github.com/crocs-muni/JCAlgTest/releases/latest). Save the CAP as `jcalgtest.cap` beside `gp.jar`.
 

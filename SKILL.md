@@ -1,6 +1,6 @@
 ---
 name: rp2350-development
-description: Develop, optimize, and validate the Cortex-M33 Java Card VM on Raspberry Pi Pico 2. Covers board identity, silicon behavior, and measurement discipline.
+description: Develop, optimize, and validate Pico JCVM on Raspberry Pi Pico 2. Covers board identity, silicon behavior, and measurement discipline.
 ---
 
 # RP2350 / Pico 2 development

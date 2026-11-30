@@ -37250,3 +37250,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The new archive is `build/external-test/pico-jcvm-windows-test.zip`. The current empty-card UF2 is ignored by Git and was generated at the new path. Existing images remain available under their original names.
 - Decision: Keep the packaging wrappers' Pico 2 firmware input names.
 - Artifacts/logs: `build/rename-baseline/package-*.log`.
+
+## 2026-11-30 Update live documentation for Pico JCVM 2 min
+
+- Step-Id: `20261130-1624-pico-jcvm-docs`
+- Task: RENAME-01 documentation.
+- When: '2026-11-30 16:22 CET' - '2026-11-30 16:25 CET'
+- Model: `gpt-6.2`
+- Change: Updated current branding, build references, validation-plan paths and next release asset name. Moved the architecture PNG without changing its bytes.
+- Validation: Checked live document links and `tools/security-requirements generate` and `check`. The catalogue generated zero new requirements and its bytes were unchanged.
+- Result: Historical releases, evidence and paths to pending external artifacts retain their recorded names.
+- Decision: The new GitHub link becomes active when the repository owner switches the remote project name.
+- Artifacts/logs: `README.md`, `docs/pico_jcvm_firmware_architecture_flat.png`.

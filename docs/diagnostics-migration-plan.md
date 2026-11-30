@@ -15,7 +15,7 @@ artifact and the remaining review categories.
 | `CHOUPI_ENABLE_PROFILING` | Timing, flash traffic and resource measurements collected solely for performance analysis. | OFF |
 | `CHOUPI_ENABLE_TEST_HOOKS` | Fault injection, simulated interrupted operations and debug-only waits or assertions that alter runtime behavior. | OFF |
 
-Give the ARM and PC wrappers the same public switch names. Use affirmative CMake target definitions for enabled options and leave them undefined when disabled. Keep `PC_VERSION` for platform selection. Keep `pico2_jcvm_smoke`, the PC simulator, and host test harnesses in their existing separate targets. A normal ARM image has all three switches OFF and object deletion ON. Derive provenance from effective build definitions. Any enabled development switch or disabled object deletion makes an ARM build diagnostic. On ARM, test hooks arm one recoverable reclaim allocation failure every fourth eligible pass. `CHOUPI_SERIAL_WAIT_MS` configures the optional wait within that class.
+Give the ARM and PC wrappers the same public switch names. Use affirmative CMake target definitions for enabled options and leave them undefined when disabled. Keep `PC_VERSION` for platform selection. Keep `pico_jcvm_smoke`, the PC simulator, and host test harnesses in their existing separate targets. A normal ARM image has all three switches OFF and object deletion ON. Derive provenance from effective build definitions. Any enabled development switch or disabled object deletion makes an ARM build diagnostic. On ARM, test hooks arm one recoverable reclaim allocation failure every fourth eligible pass. `CHOUPI_SERIAL_WAIT_MS` configures the optional wait within that class.
 
 ## 1. Resolve the evidence consumers
 

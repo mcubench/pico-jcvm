@@ -1,4 +1,4 @@
-# Pico 2 development instructions
+# Pico JCVM development instructions
 
 The target is a Raspberry Pi Pico 2 with an RP2350 connected by its USB port.
 
@@ -131,7 +131,7 @@ permission to diverge.
 
 The requirements are in
 `docs/security/Java_Card_VM_Security_Requirements_v3.md` and the plan is in
-`docs/security/pico2-jcvm_Security_Validation_Plan.md`. Track each requirement
+`docs/security/pico-jcvm_Security_Validation_Plan.md`. Track each requirement
 in `security/requirements.yaml`. Do not edit `security/DASHBOARD.md` by hand.
 The security invariants are in `SEC_SPEC.md` (`SEC_INV_xxx`). They are
 separate from the `SPEC.md` product invariants (`INV-xx`). Read `SEC_SPEC.md`
