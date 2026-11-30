@@ -71,7 +71,16 @@ inline Rejection check_command(const uint8_t *header,
   const uint8_t type = header[0];
   const bool known = type == 0x62 || type == 0x63 || type == 0x65 ||
                      type == kXfrBlock || type == 0x72;
-  if (!known) return {true, 0x81, static_cast<uint8_t>(kFailed | slot_state), 0x00};
+  if (!known) {
+    // Defined but unsupported commands answer in their own reply type.
+    uint8_t unsupported_reply = 0x81; // SlotStatus (also for undefined types)
+    if (type == 0x61 || type == 0x6c || type == 0x6d) unsupported_reply = 0x82;
+    if (type == 0x6b) unsupported_reply = 0x83;
+    if (type == 0x69) unsupported_reply = 0x80;
+    if (type == 0x73) unsupported_reply = 0x84;
+    return {true, unsupported_reply,
+            static_cast<uint8_t>(kFailed | slot_state), 0x00};
+  }
   const uint8_t reply = (type == 0x62 || type == kXfrBlock) ? 0x80 : 0x81;
   if (header[5] >= kSlotCount) return {true, reply, kFailed | 0x02, 0x05};
   const uint8_t failed = static_cast<uint8_t>(kFailed | slot_state);

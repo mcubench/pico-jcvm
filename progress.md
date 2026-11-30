@@ -37462,3 +37462,22 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   Undefined types keep SlotStatus.
 - Validation: `tools/test-ccid-rx-framing` aborts (0x61 answered with 0x81).
 - Artifacts/logs: none.
+
+## 2026-11-30 CCID-02: spec reply types for unsupported commands 10 min
+
+- Step-Id: `20261130-2100-ccid02-reply-type-fix`
+- Task: CCID-02 re-review gap 2 (test from step `20261130-2045-ccid02-reply-type-test`).
+- When: '2026-11-30 20:45 CET' - '2026-11-30 21:00 CET' (approximate)
+- Model: `claude-opus-5-5`
+- Change: `ccid_rx::check_command` answers defined but unsupported commands with CMD_NOT_SUPPORTED in their own reply type:
+  - 0x82 for Set/Get/ResetParameters;
+  - 0x83 for Escape;
+  - 0x80 for Secure;
+  - 0x84 for SetDataRateAndClockFrequency;
+  - SlotStatus otherwise.
+- Validation:
+  - `tools/test-ccid-rx-framing` PASS (failed before); `tools/test-ccid-apdu-route` 30/30.
+  - ARM max_crypto rc=0, mode=normal, no C/C++ warnings. `cycle choupi` on F42DD9D07D6D2B07 CYCLE:PASS (`artifacts/logs/cycle-choupi-20261130T175758Z.log`), UF2 `01542a0e2d3adbbc…`. `tools/test-jcsystem-transaction-physical` PASS (`artifacts/logs/jcsystem-transaction-physical-20261130T175828Z.log`). F42D ends ISD-only.
+- Result: CCID-02 gap 2 is closed.
+- Decision: Gap 1, a raw-CCID test of `process_message`, stays open. The libusb tools claim interface 2, which pcscd holds; releasing it needs the pcscd-restart helper, which drops other sessions' tokens. The tools also open the first 2E8A:0009 device rather than selecting by chip ID. A safe harness needs chip-ID selection and a window with no live campaign.
+- Artifacts/logs: as above (ignored by git).
