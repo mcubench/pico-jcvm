@@ -352,7 +352,7 @@ file(GLOB_RECURSE JCVM_CORE_SOURCES_FILES
      CONFIGURE_DEPENDS
      "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp")
 list(FILTER JCVM_CORE_SOURCES_FILES EXCLUDE REGEX
-  "/native_(random|cipher|aes_cbc|aes_ctr|des_cbc|sha256|hmac|mbedtls_digest|rsa_cipher|rsa_key|rsa_signature|ecdsa_signature|key)\\.cpp$")
+  "/native_(random|cipher|aes_cbc|aes_ctr|des_cbc|sha256|hmac|mbedtls_digest|rsa_cipher|rsa_signature|ecdsa_signature|key)\\.cpp$")
 # Keep the optional CTR source out of the globbed core list before conditionally
 # adding it below. The explicit removal also handles an already-configured
 # build directory when a profile switches CTR off.

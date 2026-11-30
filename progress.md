@@ -37286,3 +37286,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: `PICO_JCVM_ENABLE_OBJECT_DELETION=0` produces `mode=diagnostic`. The same default toolchain and ROM produce a normal build with the option unset. An invalid value fails before configuring the build.
 - Decision: Keep the legacy host marker accepted for existing delegated commands and older runbooks. Historical configuration evidence retains its original spellings.
 - Artifacts/logs: `build/rename-baseline/macro-*.log` and `new-marker-*-rejection.log`.
+
+## 2026-11-30 Retire the inactive inherited RSA provider bridge 2 min
+
+- Step-Id: `20261130-1639-retire-legacy-rsa-bridge`
+- Task: CHOUPI naming residual scan.
+- When: '2026-11-30 16:39 CET' - '2026-11-30 16:41 CET'
+- Model: `gpt-6.2`
+- Change: Removed the obsolete RSA provider source and Java template. Both CMake configurations excluded the native source and the profile generator no longer emitted the provider. Retained bounded cleanup for stale output from old build trees.
+- Validation: Profile generator 15/15 and native index 7/7 passed. ARM max_crypto rebuilt and its full binary and ROM mask matched the pre-removal bytes at the same CPLC revision.
+- Result: No compiled SDK or C++ source relies on the inherited namespace. Historical evidence, patch context and the stale-output migration retain the old spellings.
+- Decision: Package and validate the committed release image including this source-only cleanup.
+- Artifacts/logs: `build/rename-baseline/arm-after-retiring-dormant-rsa-bridge.log`.

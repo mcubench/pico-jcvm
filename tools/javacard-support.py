@@ -585,7 +585,6 @@ def emit(config: dict[str, bool], out_dir: Path, profile: str) -> None:
         out_dir / "java/javacard/security/KeyProviderBase.java",
         out_dir / "java/javacard/security/AESKeyProvider.java",
         out_dir / "java/javacard/security/DESKeyProvider.java",
-        runtime_dir / "RSAKeyProvider.java",
     ):
         stale.unlink(missing_ok=True)
     csv_output = io.StringIO(newline="")
