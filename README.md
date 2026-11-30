@@ -68,7 +68,7 @@ From the repository root, use the wrappers:
 Outputs:
 
 - Firmware: `build/arm/pico2_choupi.uf2`
-- Empty-card image: `artifacts/firmware/pico2-jcvm-max_crypto-arm-empty-card-current.uf2`
+- Empty-card image: `artifacts/firmware/pico-jcvm-max_crypto-arm-pico2-empty-card-current.uf2`
 
 ARM Cortex-M33 runs the complete JCVM firmware; RISC-V (Hazard3) is out of scope.
 

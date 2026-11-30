@@ -15,9 +15,9 @@ JC305 artifact.
    open PowerShell in the extracted directory and verify/copy the firmware:
 
    ```powershell
-   Get-FileHash .\firmware\pico2_choupi_symm_crypto.uf2 -Algorithm SHA256
+   Get-FileHash .\firmware\pico-jcvm-symm_crypto-arm-pico2.uf2 -Algorithm SHA256
    $boot = (Get-Volume -FileSystemLabel 'RPI-RP2').DriveLetter + ':\'
-   Copy-Item .\firmware\pico2_choupi_symm_crypto.uf2 $boot
+   Copy-Item .\firmware\pico-jcvm-symm_crypto-arm-pico2.uf2 $boot
    ```
 
    Wait for the board to reboot.

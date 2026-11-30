@@ -6,7 +6,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 require_command python3
 
 firmware="${1:-${repo_root}/build/arm/pico2_choupi.uf2}"
-output="${2:-${repo_root}/artifacts/firmware/pico2-jcvm-max_crypto-arm-empty-card-current.uf2}"
+output="${2:-${repo_root}/artifacts/firmware/pico-jcvm-max_crypto-arm-pico2-empty-card-current.uf2}"
 [[ -s "${firmware}" ]] || die "firmware UF2 not found: ${firmware}"
 mkdir -p "$(dirname "${output}")"
 

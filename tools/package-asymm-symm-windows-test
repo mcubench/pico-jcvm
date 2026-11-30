@@ -9,7 +9,7 @@ require_command sha256sum
 
 package_root="${repo_root}/build/external-test"
 package_dir="${package_root}/windows-profile-package"
-archive="${package_root}/pico2-jcvm-windows-test.zip"
+archive="${package_root}/pico-jcvm-windows-test.zip"
 cap="$("${repo_root}/tools/fixture-path" jcalgtest.cap)"
 gp_jar="$("${repo_root}/tools/fixture-path" windows.gp)"
 # Always ship the 1.8.5 host client (user directive 2026-11-14); the
@@ -44,7 +44,7 @@ for profile in symm_crypto asymm_crypto; do
   [[ "$(<"${repo_root}/build/javacard-support/profile.txt")" == "${profile}" ]] || \
     die "generated support metadata does not name ${profile}"
   install -m 0644 "${repo_root}/build/arm/pico2_choupi.uf2" \
-    "${package_dir}/firmware/pico2_choupi_${profile}.uf2"
+    "${package_dir}/firmware/pico-jcvm-${profile}-arm-pico2.uf2"
   install -m 0644 "${repo_root}/build/javacard-support/jcalgtest-supported.csv" \
     "${package_dir}/expected/expected-support-${profile}.csv"
 

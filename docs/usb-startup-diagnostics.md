@@ -83,7 +83,7 @@ an already-installed CCID driver and run three unplug/replug cycles:
 
 ```powershell
 Set-ExecutionPolicy -Scope Process Bypass
-$image = 'C:\path\to\pico2-jcvm-max_crypto-arm-empty-card-current.uf2'
+$image = 'C:\path\to\pico-jcvm-max_crypto-arm-pico2-empty-card-current.uf2'
 $hash = (Get-FileHash -Algorithm SHA256 $image).Hash
 .\tools\measure-windows-reconnect.ps1 `
   -BuildLabel normal `

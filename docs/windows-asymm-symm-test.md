@@ -10,7 +10,7 @@ profile's enabled capabilities plus the current asymmetric selections.
 
 ## Files
 
-The generated archive `build/external-test/pico2-jcvm-windows-test.zip`
+The generated archive `build/external-test/pico-jcvm-windows-test.zip`
 contains both UF2 images, the user-supplied AlgTest 1.8.5/jc305 CAP, GPPro, the JCAlgTest
 1.8.5 host client, expected support CSVs, a CSV comparator, and this
 run sheet. Check `SHA256SUMS.txt` before use.
@@ -18,7 +18,7 @@ run sheet. Check `SHA256SUMS.txt` before use.
 ## Flash and check PC/SC
 
 1. Extract the archive. Hold BOOTSEL while connecting the Pico 2, then copy
-   `firmware/pico2_choupi_symm_crypto.uf2` to the `RPI-RP2` drive. Wait for the
+   `firmware/pico-jcvm-symm_crypto-arm-pico2.uf2` to the `RPI-RP2` drive. Wait for the
    board to reboot. Run this test first; repeat with the asymmetric image for
    the second profile.
 2. In PowerShell, check the Windows Smart Card service and reader:
@@ -82,7 +82,7 @@ py .\tools\compare-jcalgtest-support.py .\results\symm_crypto\<actual-file>.csv 
 ```
 
 For the second profile, repeat BOOTSEL flashing with
-`firmware/pico2_choupi_asymm_crypto.uf2`, then repeat installation and testing
+`firmware/pico-jcvm-asymm_crypto-arm-pico2.uf2`, then repeat installation and testing
 with `asymm_crypto` in the output path and card name, and use
 `expected-support-asymm_crypto.csv`.
 

@@ -37238,3 +37238,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: At the same source revision the full baseline `.bin` was byte-identical before and after the rename (SHA-256 `5134a5a75e3ce71469672b02948fc430a9eda066982e7d1a662b10edd8b9f67b`). The ROM payload and generated dispatch header also matched.
 - Decision: Carry forward the normal max_crypto build as the ROM rename comparison baseline.
 - Artifacts/logs: `build/rename-baseline/`. Identity development UF2 SHA-256 `9216056cec8dacb62353d6731fb44d9ad58bd82ba5600df685dd38d1830dce11`.
+
+## 2026-11-30 Rename Pico JCVM package outputs 2 min
+
+- Step-Id: `20261130-1619-pico-jcvm-package-outputs`
+- Task: RENAME-01 tool output names.
+- When: '2026-11-30 16:18 CET' - '2026-11-30 16:20 CET'
+- Model: `gpt-6.2`
+- Change: Applied the project prefix and board/architecture naming to new empty-card and Windows package outputs and updated their live instructions.
+- Validation: Fixture verification, normal ARM max_crypto build, empty-card packaging, max_crypto Windows packaging and symmetric/asymmetric Windows packaging passed.
+- Result: The new archive is `build/external-test/pico-jcvm-windows-test.zip`. The current empty-card UF2 is ignored by Git and was generated at the new path. Existing images remain available under their original names.
+- Decision: Keep the packaging wrappers' Pico 2 firmware input names.
+- Artifacts/logs: `build/rename-baseline/package-*.log`.

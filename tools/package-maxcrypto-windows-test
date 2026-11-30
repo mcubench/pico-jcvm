@@ -40,10 +40,7 @@ for flag in telemetry profiling test_hooks; do
   grep -qx "${flag}=OFF" "${provenance}" || die "${flag} is not OFF"
 done
 
-prefix=pico2-jcvm-maxcrypto
-if [[ "${arch}" == riscv ]]; then
-  prefix+=-riscv
-fi
+prefix="pico-jcvm-max_crypto-${arch}-pico2"
 name="${prefix}-${head_short}_$(date +%Y%m%d)"
 stage_root="${repo_root}/build/external-test"
 stage="${stage_root}/${name}"
