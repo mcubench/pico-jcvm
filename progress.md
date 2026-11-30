@@ -37550,3 +37550,18 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   - `tests/hardware/JCSystemTransactionPhysicalProbe.java` gains the same case.
 - Validation: `tools/test-short-apdu` aborts (APDUException from `beginAPDUOutgoing`). `tools/test-jcsystem-transaction-applet` fails: case 159 answered `6F00`.
 - Artifacts/logs: scratch only.
+
+## 2026-11-30 GP-02 independent review: pass 5 min
+
+- Step-Id: `20261130-2230-gp02-review`
+- Task: independent review of `934e93fa`/`2024ec36` (GP-02, PUT KEY requires C-DECRYPTION).
+- When: '2026-11-30 22:25 CET' - '2026-11-30 22:30 CET' (approximate)
+- Model: `claude-opus-5-5` (coordinator); the verdict is a separate reviewer agent's.
+- Change: The reviewer set GP-02 to `pass` in `security/requirements.yaml`; dashboard regenerated.
+- Result:
+  - The level is set only by EXTERNAL AUTHENTICATE, which is refused inside an active session, so it cannot be lowered.
+  - The ARM and VPCD paths call `putKey` only after `verifyCommand`, with the decrypted data.
+  - INSTALL, LOAD, DELETE and GET STATUS need C-MAC on both paths. Only GET DATA, GET RESPONSE, INITIALIZE UPDATE and EXTERNAL AUTHENTICATE are open.
+  - Not covered: no physical PUT KEY refusal on a token (same code as VPCD); the unit test covers the level check, not a full PUT KEY at 13 or 33.
+- Validation: `tools/security-requirements check` 0 errors. The reviewer re-ran `tools/test-scp03-keys` 18/18 and read the archived VPCD runs before and after the fix.
+- Artifacts/logs: none.

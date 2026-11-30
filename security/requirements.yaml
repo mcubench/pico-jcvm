@@ -5789,13 +5789,25 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: fail
+  status: pass
   evidence:
   - 'Independent review 2026-11-30 (reviewer C): PUT KEY is accepted at security level C-MAC only: Scp03Session::putKey
     checks only active_ (src/scp03.cpp:583), no C-DECRYPTION level check; recorded as pre-existing in
     progress.md step 20261129-0650-c3-ccid-status-fix. C-MAC gating of other protected card-manager commands
     is covered: tools/test-ccid-apdu-route 18/18 (''failed SCP authentication cannot fall through''),
     tests/integration/scp03_failure_vpcd_test.py 5/5 (re-run at HEAD bef9029b).'
+  - 'Independent review 2026-11-30 (GP-02 fix reviewer): verdict pass for commits 934e93fa (tests) and
+    2024ec36 (fix). Scp03Session::putKey refuses unless security_level_ has C-DECRYPTION (src/scp03.cpp:584);
+    the level is set only in externalAuthenticate (src/scp03.cpp:427), which refuses while active_, so it
+    cannot be lowered within a session. Both dispatchers (src/ccid_device.cpp:1008, choupi/src/main_pc.cpp:1659)
+    call putKey only after verifyCommand succeeded and pass its decrypted command_data. All other protected
+    commands (INSTALL, LOAD, DELETE, GET STATUS) need C-MAC on both paths (src/ccid_apdu_route.hpp:129,
+    src/ccid_device.cpp:928, choupi/src/main_pc.cpp:1622); STORE DATA/SET STATUS are not implemented (6D00).
+    Re-run at HEAD c67f2b39: tools/test-scp03-keys 18/18, tools/test-ccid-apdu-route 30/30. Fail-before
+    from archived VPCD runs: artifacts/results/gppro-scp03-vpcd-20261130T200314Z/lock-mac-only.log (lock
+    succeeded) vs gppro-scp03-vpcd-20261130T200353Z (6982, then lock with --mode enc passes). Unit fail-before
+    not re-run (old tree does not build standalone); by inspection the 03-level check returned 6A80 before the
+    fix. Gap: the ARM PUT KEY refusal has no physical-token run.'
   owner: independent reviewer agent 2026-11-30
 - id: GP-03
   kind: requirement
