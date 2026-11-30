@@ -5455,13 +5455,25 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: fail
+  status: partial
   evidence:
   - 'Independent review 2026-11-30 (reviewer C): Candidate finding (needs a regression test): unknown
     bMessageType falls to default and is answered with a successful RDR_to_PC_SlotStatus (bmCommandStatus
     0, no CMD_NOT_SUPPORTED error) (src/ccid_device.cpp:1426-1432); frames with bSlot>=1 are silently
     dropped by ccid_rx::inspect (src/ccid_rx_framing.hpp:51) instead of a slot-error response. No fall-through
     to another handler (structural).'
+  - 'Independent review 2026-11-30 (CCID-02 fix reviewer): commits 75bba920 (test) and f444c0f2 (fix)
+    reviewed at HEAD. tools/test-ccid-rx-framing (check_command_rejects_unknown_bad_slot_and_inactive_xfr)
+    and tools/test-ccid-apdu-route pass; the test does not compile against the 75bba920 header (fails
+    before fix). ccid_rx::check_command (src/ccid_rx_framing.hpp:68-81) runs in process_message
+    (src/ccid_device.cpp:753) before any state change on the only path (deferred main loop); unknown
+    type -> SlotStatus 0x40|ICC, bError 0; bad bSlot -> 0x42, bError 5, reply type per command; XfrBlock
+    while off -> DataBlock 0x41, ICC_MUTE; default case is unreachable and fails closed. Oversize length
+    and extra bytes still rejected by inspect; route_ccid_xfr_block keeps a second powered/slot check.
+    Missing for pass: reserved fields are not validated (IccPowerOn bPowerSelect>3 and abRFU bytes 8-9,
+    IccPowerOff/GetSlotStatus/Abort abRFU bytes 7-9, XfrBlock bBWI byte 7, nonzero dwLength on no-payload
+    commands are accepted), with no regression test for them; no process_message-level test that check_command
+    precedes dispatch.'
   owner: independent reviewer agent 2026-11-30
 - id: CCID-03
   kind: requirement

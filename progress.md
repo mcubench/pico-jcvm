@@ -37310,3 +37310,18 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Firmware source `c258cd3e`. Empty-card release asset SHA-256 `b0fb125b4bedacf6f7a33742d12883fcbf1981398b054bc5e3696ef391e74dfa`. The only project-name references left are history, existing artifacts, pre-move workspace references and the cutover instructions. Inherited SDK spellings survive in historical evidence, removed patch context, the bundled old CAP fixture and stale-output cleanup tests.
 - Decision: The owner must complete the external steps. Continue the two pinned physical JCAlgTest support runs on F42D.
 - Artifacts/logs: `build/release/pico-jcvm/`, `build/rename-baseline/` and `build/external-test/pico-jcvm-max_crypto-arm-pico2-c258cd3e_20261130.zip`.
+
+## 2026-11-30 CCID-02 independent review: partial 5 min
+
+- Step-Id: `20261130-1745-ccid02-review`
+- Task: independent review of the CCID-02 fix (`75bba920`, `f444c0f2`).
+- When: '2026-11-30 17:40 CET' - '2026-11-30 17:45 CET' (approximate)
+- Model: `claude-opus-5-5` (coordinator); the verdict is a separate reviewer agent's.
+- Change: The reviewer set CCID-02 to `partial` in `security/requirements.yaml` and added its evidence; dashboard regenerated.
+- Result: The fix is correct and caused no security regression. `check_command` runs before any state change; the replies match CCID §6.2.6; oversize length and extra bytes are still rejected. Missing for pass:
+  - (1) Reserved fields are not validated: IccPowerOn bPowerSelect > 3 and abRFU, abRFU of PowerOff/GetSlotStatus/Abort, XfrBlock bBWI, and a nonzero dwLength on commands without payload.
+  - (2) No test shows that `process_message` calls `check_command`.
+  - Minor: GetParameters, SetParameters and Escape get SlotStatus instead of 0x82/0x83.
+- Validation: `tools/security-requirements check` 0 errors. The reviewer ran `tools/test-ccid-rx-framing` and `tools/test-ccid-apdu-route`.
+- Decision: The reserved-field validation is a follow-up.
+- Artifacts/logs: none.

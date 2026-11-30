@@ -28,7 +28,7 @@ Status columns count applicable entries only; `unreviewed` counts entries whose 
 | APDU | 25 | 1 | 6 | 1 | 16 | 1 | 0 | 0 |
 | T1 | 10 | 0 | 0 | 0 | 3 | 7 | 0 | 0 |
 | CL | 8 | 0 | 0 | 0 | 0 | 8 | 0 | 0 |
-| CCID | 16 | 1 | 1 | 1 | 11 | 1 | 1 | 0 |
+| CCID | 16 | 1 | 2 | 0 | 11 | 1 | 1 | 0 |
 | MIF | 4 | 0 | 0 | 0 | 0 | 4 | 0 | 0 |
 | GP | 8 | 1 | 2 | 1 | 3 | 1 | 0 | 0 |
 | RES | 20 | 0 | 2 | 0 | 18 | 0 | 0 | 0 |
@@ -41,7 +41,7 @@ Status columns count applicable entries only; `unreviewed` counts entries whose 
 | AT | 62 | 3 | 5 | 0 | 51 | 2 | 1 | 0 |
 | MECH | 18 | 2 | 3 | 1 | 12 | 0 | 0 | 0 |
 | DEV | 22 | 2 | 4 | 1 | 15 | 0 | 0 | 0 |
-| **all** | **610** | **56** | **168** | **40** | **307** | **32** | **7** | **0** |
+| **all** | **610** | **56** | **169** | **39** | **307** | **32** | **7** | **0** |
 
 ## Failing
 
@@ -71,7 +71,6 @@ Status columns count applicable entries only; `unreviewed` counts entries whose 
 - CLIB-12: Weak or legacy algorithms and key sizes (single DES, RSA < 2048 where policy requires, SHA-1 for signatures) are disabled or restricted by policy; no silent downgrade.
 - NVM-03: Wear levelling and remapping do not leave readable stale copies of secrets (MEM-20, LIFE-11).
 - APDU-06: Route only to appropriate selected application.
-- CCID-02: Unknown `bMessageType` values, invalid `bSlot` indexes and reserved field values are rejected with the specified slot-error response; no default case falls through to another handler.
 - GP-02: Card management commands require a secure channel with the security level mandated by policy (at minimum C-MAC; C-DECRYPTION for key loading).
 - SRX-03: Unauthenticated external input alone (APDU, CCID, T=1, RF frames) triggers at most temporary reactions (e.g. mute until reset), never permanent lock or termination.
 - PRV-01: The RNG is seeded from health-tested hardware entropy before the first key generation; production firmware contains no fixed seeds; any persistent seed is updated before it is used.
