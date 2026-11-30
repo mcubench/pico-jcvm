@@ -37394,3 +37394,16 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `tools/security-requirements check` 0 errors; the reviewer re-ran `tools/test-ccid-apdu-route` 19/19.
 - Decision: Next step: route the GP command space by ISD selection, as VPCD does, test first.
 - Artifacts/logs: none.
+
+## 2026-11-30 APDU-06 GP-space routing regression tests (fail before fix) 15 min
+
+- Step-Id: `20261130-1950-apdu06-gp-route-test`
+- Task: APDU-06 follow-up from its independent review (`20261130-1930-apdu06-review`).
+- When: '2026-11-30 19:35 CET' - '2026-11-30 19:50 CET' (approximate)
+- Model: `claude-opus-5-5`
+- Change:
+  - `tests/unit/ccid_apdu_route_test.cpp`: with an applet selected, the GP-space commands (80 E4, 80 CA, 80 50, 84 82, 80 D8, 80 E6, 80 E8, 80 F2, 80 CB) and 84 C0 without pending manager data now expect the Applet route. The card-manager routes are asserted with no applet selected (30 checks). The old assertions expected the card manager while an applet was selected, which is the reviewed defect.
+  - `tests/hardware/JCSystemTransactionPhysicalProbe.java` gains `80CAFE0000` and `8050FE0000` → `6D00`, the probe applet's answer for an unknown P1.
+- Validation: `tools/test-ccid-apdu-route` fails on "GP-space command reaches the selected applet". On F42DD9D07D6D2B07 (image from `66cf25ee`), the physical probe gets `6A88` from the card manager for `80CAFE0000`.
+- Result: Regression tests in place before the fix.
+- Artifacts/logs: none kept (scratch).

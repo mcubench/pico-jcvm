@@ -47,9 +47,14 @@ int main() {
   check(route_ccid_apdu(select_applet.data(), select_applet.size(), true,
                         false) == CcidApduRoute::SelectApplet,
         "applet SELECT routes to applet selection handler");
+  // APDU-06: with an applet selected, every command except SELECT goes to it;
+  // the card manager takes GP commands only while it is itself selected.
   check(route_ccid_apdu(gp_delete.data(), gp_delete.size(), true, true) ==
+            CcidApduRoute::Applet,
+        "GP-space command reaches the selected applet");
+  check(route_ccid_apdu(gp_delete.data(), gp_delete.size(), true, false) ==
             CcidApduRoute::ProtectedCardManager,
-        "protected GP command has one card-manager route while applet selected");
+        "protected GP command routes to the card manager when it is selected");
   check(pico_jcvm::authorize_ccid_apdu_route(
             CcidApduRoute::ProtectedCardManager, true, false) ==
             CcidApduRoute::AuthenticationFailed,
@@ -66,8 +71,18 @@ int main() {
             CcidApduRoute::PublicCardManager,
         "active SCP03 does not block public card-manager commands");
   check(route_ccid_apdu(public_get_data.data(), public_get_data.size(), true,
-                        true) == CcidApduRoute::PublicCardManager,
-        "public GP GET DATA has one card-manager route while applet selected");
+                        true) == CcidApduRoute::Applet,
+        "GP GET DATA reaches the selected applet");
+  check(route_ccid_apdu(public_get_data.data(), public_get_data.size(), true,
+                        false) == CcidApduRoute::PublicCardManager,
+        "GP GET DATA routes to the card manager when it is selected");
+  for (const uint8_t ins : {0x50, 0x82, 0xd8, 0xe6, 0xe8, 0xf2, 0xcb}) {
+    const std::array<uint8_t, 5> gp_command = {
+        static_cast<uint8_t>(ins == 0x82 ? 0x84 : 0x80), ins, 0, 0, 0};
+    check(route_ccid_apdu(gp_command.data(), gp_command.size(), true, true) ==
+              CcidApduRoute::Applet,
+          "GP INS reaches the selected applet");
+  }
   check(route_ccid_apdu(gp_delete.data(), gp_delete.size(), false, true) ==
             CcidApduRoute::PoweredOff,
         "powered-off card rejects card-manager APDU before dispatch");
@@ -88,8 +103,11 @@ int main() {
                         true, true, true) == CcidApduRoute::PublicCardManager,
         "GET RESPONSE routes to manager while its segmented response is pending");
   check(route_ccid_apdu(secure_get_response.data(), secure_get_response.size(),
-                        true, true) == CcidApduRoute::PublicCardManager,
+                        true, false) == CcidApduRoute::PublicCardManager,
         "secure-channel GET RESPONSE stays on manager path");
+  check(route_ccid_apdu(secure_get_response.data(), secure_get_response.size(),
+                        true, true) == CcidApduRoute::Applet,
+        "84 C0 without pending manager data reaches the selected applet");
   check(route_ccid_apdu(nullptr, 5, true, false) == CcidApduRoute::Invalid,
         "null APDU input is invalid");
   // Review finding #16: ISO GET DATA belongs to the selected applet; the
@@ -102,6 +120,6 @@ int main() {
   check(route_ccid_apdu(iso_get_data.data(), iso_get_data.size(), true,
                         true) == CcidApduRoute::Applet,
         "ISO GET DATA reaches the selected applet");
-  std::puts("TEST:SUMMARY pass=19 fail=0");
+  std::puts("TEST:SUMMARY pass=30 fail=0");
   return 0;
 }
