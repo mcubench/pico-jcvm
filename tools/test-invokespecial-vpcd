@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Security regression for gap G8 (docs/security/check-inventory.md).
 # Guard: invokespecial of A.get() on an unrelated B receiver must not read
-# A's field (SecurityException, 03). Known deviation, reported as XFAIL: a
-# private method without field access (A.id()) still runs on a B receiver.
+# A's field (SecurityException, 03). With a Descriptor component, a private
+# method of A (A.id()) must not run on an unrelated B receiver either.
+# Descriptor-free CAPs carry no method-to-class map; that case stays a
+# documented residual.
 set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
@@ -24,9 +26,10 @@ for expected in 'custom APDU 1 response=005A5A9000' \
     exit 1
   }
 done
-if grep -q 'custom APDU 3 response=001111' "${host_log}"; then
-  printf 'INVOKESPECIAL_VPCD:XFAIL id_on_unrelated_receiver=runs (G8 open)\n'
-else
-  printf 'INVOKESPECIAL_VPCD:XPASS id_on_unrelated_receiver=rejected\n'
+if ! grep -q 'custom APDU 3 response=0300009000' "${host_log}"; then
+  printf 'INVOKESPECIAL_VPCD:FAIL id_on_unrelated_receiver not rejected (G8) log=%s\n' \
+    "${host_log}" >&2
+  exit 1
 fi
+printf 'INVOKESPECIAL_VPCD:PASS id_on_unrelated_receiver=rejected\n'
 printf 'INVOKESPECIAL_VPCD:PASS field_access_on_unrelated_receiver=rejected\n'

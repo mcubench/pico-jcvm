@@ -36895,3 +36895,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: For the reproducer the change is both correct and faster. Not measured: JCAlgTest or other allocation-heavy real workloads.
 - Decision: Keep the change. A JCAlgTest-slice timing and a byte-based threshold stay as TODO notes.
 - Artifacts/logs: `artifacts/logs/gc-timing-new.log`, `artifacts/logs/gc-timing-base.log` (ignored by git).
+
+## 2026-11-30 G8 regression test made strict (fails before fix) 15 min
+
+- Step-Id: `20261130-1225-g8-test-strict`
+- Task: inventory G8.
+- When: '2026-11-30 12:10 CET' - '2026-11-30 12:25 CET' (approximate)
+- Model: `claude-opus-5-5`
+- Change: `tools/test-invokespecial-vpcd` treated the G8 deviation (private `A.id()` runs on an unrelated `B` receiver through an internal StaticMethodref) as XFAIL. It now requires SecurityException (`0300009000`) for that call. The fixture CAP carries a Descriptor component, which maps method offsets to classes. Descriptor-free CAPs stay a documented residual.
+- Validation: `tools/test-invokespecial-vpcd` fails as intended. APDU 3 returns `001111`, so the method ran.
+- Result: G8 reproduced as a hard failure.
+- Decision: For uploaded packages with a Descriptor, find the class that declares the invokespecial target offset and require the receiver's class chain to contain it.
+- Artifacts/logs: `artifacts/logs/invokespecial-host-20261130T080541Z.log` (ignored by git).
