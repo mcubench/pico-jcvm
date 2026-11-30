@@ -96,14 +96,17 @@ expect_refused() {
 
 start_emulator first
 expect_ok list-default --list
-expect_ok lock-new --lock "${new_key}"
+# GP-02: key loading needs C-DECRYPTION; GPPro's default MAC mode is refused.
+expect_refused lock-mac-only --lock "${new_key}"
+expect_ok list-after-refused-lock --list
+expect_ok lock-new --mode enc --lock "${new_key}"
 expect_refused list-old-key --list
 expect_ok list-new-key --key "${new_key}" --list
 finish_emulator
 
 start_emulator restart
 expect_ok list-new-key-after-restart --key "${new_key}" --list
-expect_ok lock-default --key "${new_key}" --lock "${default_key}"
+expect_ok lock-default --mode enc --key "${new_key}" --lock "${default_key}"
 expect_ok list-default-again --list
 expect_refused list-replaced-key --key "${new_key}" --list
 finish_emulator

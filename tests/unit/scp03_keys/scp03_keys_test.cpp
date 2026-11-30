@@ -38,9 +38,9 @@ const std::string kKeyset("\x02\xfe" "GPKEYS", 8);
 const std::string kMarker("\x02\xfe" "GPPERS", 8);
 const std::string kFailures("\x02\xfe" "GPFAIL", 8);
 
-// INITIALIZE UPDATE then EXTERNAL AUTHENTICATE (C-MAC) with the default key.
-// `correct` false sends a wrong host cryptogram.
-bool authenticate(Scp03Session &session, bool correct) {
+// INITIALIZE UPDATE then EXTERNAL AUTHENTICATE at `level` (default C-MAC)
+// with the default key. `correct` false sends a wrong host cryptogram.
+bool authenticate(Scp03Session &session, bool correct, uint8_t level = 0x01) {
   const uint8_t init[] = {0x80, 0x50, 0x00, 0x00, 0x08, 1, 2, 3, 4, 5, 6, 7, 8, 0x00};
   uint8_t response[64];
   size_t length = 0;
@@ -55,7 +55,7 @@ bool authenticate(Scp03Session &session, bool correct) {
   scp03_kdf(kStaticKey, 0x06, context, 128, mac_key);
   scp03_kdf(mac_key, 0x01, context, 64, cryptogram);
   if (!correct) cryptogram[0] ^= 1;
-  uint8_t apdu[21] = {0x84, 0x82, 0x01, 0x00, 0x10};
+  uint8_t apdu[21] = {0x84, 0x82, level, 0x00, 0x10};
   std::memcpy(apdu + 5, cryptogram, 8);
   uint8_t input[29]{};  // zero chaining value || header || cryptogram
   std::memcpy(input + 16, apdu, 13);
@@ -125,6 +125,31 @@ int main() {
     Scp03Session session;
     check(authenticate(session, true), "default key authenticates");
     check(stored_failures() == 0, "success leaves the counter at 0");
+  }
+
+  // GP-02 (user decision 2026-11-30): key loading needs C-DECRYPTION. At
+  // C-MAC-only level PUT KEY is refused before its data is examined.
+  store.clear();
+  {
+    const uint8_t data[4] = {0x02, 0x88, 0x11, 0x10};
+    uint8_t response[16];
+    size_t length = 0;
+    Scp03Session mac_only;
+    check(authenticate(mac_only, true, 0x01) &&
+              mac_only.putKey(0x00, 0x81, data, sizeof(data), response,
+                              sizeof(response), length) == 0x6982 &&
+              length == 0,
+          "PUT KEY at C-MAC level is refused with 6982");
+    Scp03Session mac_rmac;
+    check(authenticate(mac_rmac, true, 0x11) &&
+              mac_rmac.putKey(0x00, 0x81, data, sizeof(data), response,
+                              sizeof(response), length) == 0x6982,
+          "PUT KEY at C-MAC+R-MAC level is refused with 6982");
+    Scp03Session encrypted;
+    check(authenticate(encrypted, true, 0x03) &&
+              encrypted.putKey(0x00, 0x81, data, sizeof(data), response,
+                               sizeof(response), length) == 0x6a80,
+          "PUT KEY at C-DECRYPTION level passes the level check");
   }
 
   // SEC_INV_022: an attempt that cannot be charged must not be evaluated,

@@ -37498,3 +37498,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   - The reported `F103` (NO_SUCH_ALGORITHM from the EC KeyPair constructor) is fixed by `20261126-1440-jcmathlib-ec-keypair`; the report probably came from older firmware.
   - Without Le, the applet's `setOutgoing()` now fails with ILLEGAL_USE (`Context::beginAPDUOutgoing`, strict since `9e71a4e0`). Whether to accept a case-3 command there is a compatibility decision for the user. The behaviour is not documented in `docs/supported-profile.md`.
 - Artifacts/logs: scratch only.
+
+## 2026-11-30 GP-02 regression tests: PUT KEY needs C-DECRYPTION (fail before fix) 15 min
+
+- Step-Id: `20261130-2140-gp02-putkey-test`
+- Task: GP-02 (user decision 2026-11-30: require C-DECRYPTION for PUT KEY; TODO GP02-PUTKEY-LEVEL). Also user decision 2026-11-30 on the JCMathLib report: accept `setOutgoing()` on case-3 commands (next task, not done here).
+- When: '2026-11-30 21:25 CET' - '2026-11-30 21:40 CET' (approximate)
+- Model: `claude-opus-5-5`
+- Change:
+  - `tests/unit/scp03_keys/scp03_keys_test.cpp`: `authenticate()` takes a security level. PUT KEY at levels 01 and 11 must return `6982`; at level 03 the same command must pass the level check (`6A80` for its short data).
+  - `tools/test-gppro-scp03-vpcd`: a default-mode (C-MAC) `gp --lock` must be refused and leave the default key working. The lock steps use `--mode enc`.
+- Validation: `tools/test-scp03-keys` 16 pass, 2 fail (both MAC-only cases accepted). `tools/test-gppro-scp03-vpcd` fails: "gp step lock-mac-only unexpectedly succeeded".
+- Artifacts/logs: scratch only.
