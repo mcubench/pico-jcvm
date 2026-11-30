@@ -92,6 +92,22 @@ int main() {
   expect(context.beginAPDUOutgoing(false) == 256, "outgoing_without_le_is_256");
   context.setAPDUOutgoingLength(32);
   expect(context.getAPDUState() == 4, "outgoing_without_le_accepts_data");
+  // Review follow-ups: the case-3 window keeps the short limits, and a case-1
+  // command (no Lc, no Le) behaves the same way.
+  context.setAPDUBufferRef(jcvm::jref_t{}, 0, 0, false);
+  (void)context.beginAPDUOutgoing(false);
+  expect(throws_apdu_exception(
+             [&context] { context.setAPDUOutgoingLength(257); }),
+         "outgoing_without_le_rejects_257");
+  context.setAPDUBufferRef(jcvm::jref_t{}, 0, 0, false);
+  expect(context.beginAPDUOutgoing(true) == 256,
+         "no_chaining_without_le_is_256");
+  expect(throws_apdu_exception(
+             [&context] { context.setAPDUOutgoingLength(253); }),
+         "no_chaining_without_le_rejects_253");
+  context.setAPDUBufferRef(jcvm::jref_t{}, 0, 0, false);
+  context.markAPDUIncomingReceived();
+  expect(context.beginAPDUOutgoing(false) == 256, "case1_outgoing_is_256");
   jcvm::Context::setActiveContext(nullptr);
   return EXIT_SUCCESS;
 }

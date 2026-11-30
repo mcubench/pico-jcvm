@@ -37583,3 +37583,19 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The user's JCMathLib command works as on lenient cards. The 32 result bytes are zero because P1 16 is outside the applet helper's documented 0–7 shift range (noted 2026-11-26).
 - Decision: Independent review not yet done. The JCAlgTest and API acceptance campaigns were not rerun for this change.
 - Artifacts/logs: as above (ignored by git).
+
+## 2026-11-30 Case-3 change review (approve with follow-ups) and boundary tests 10 min
+
+- Step-Id: `20261130-2300-case3-review-tests`
+- Task: independent review of `c67f2b39`/`d114b930` (JCMATHLIB-CASE3-OUTGOING) and its test follow-ups.
+- When: '2026-11-30 22:50 CET' - '2026-11-30 23:00 CET' (approximate)
+- Model: `claude-opus-5-5`; the verdict is a separate reviewer agent's.
+- Change:
+  - Review verdict: approve with follow-ups; no blocking defect.
+    - Bounds are safe on both paths: 256-byte cap without ExtendedLength, 252 with no-chaining, length checked before the copy into the 1024-byte CCID buffer, and no 61xx split for case 3.
+    - The changed flag is read only by the getter and is reset per APDU.
+    - No stale-data leak, because the response and buffer tail are zeroed per APDU.
+  - Follow-up tests added to `tests/unit/short_apdu/apdu_context_test.cpp`: `setOutgoingLength(257)` refused on a case-3 command, 253 refused with no-chaining (which reports 256), and case 1 behaves like case 3.
+- Validation: `tools/test-short-apdu` PASS, including the new checks.
+- Decision: The `expectedLength == 0` check in ROM `APDU.java` (`setOutgoing`, `setOutgoingNoChaining`) can no longer trigger. It is left in place, because removing it means a ROM-mask submodule patch for no behaviour change.
+- Artifacts/logs: none.
