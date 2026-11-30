@@ -37379,3 +37379,18 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Follow-up 1 of the CCID-02 review is done.
 - Decision: Follow-up 2 (a test that `process_message` calls `check_command`) needs a raw-CCID host test, which does not exist; left open. Windows hosts not checked.
 - Artifacts/logs: as above (ignored by git).
+
+## 2026-11-30 APDU-06 independent review: partial 5 min
+
+- Step-Id: `20261130-1930-apdu06-review`
+- Task: independent review of `3e38e7ee` (APDU-06, review finding #16).
+- When: '2026-11-30 19:25 CET' - '2026-11-30 19:30 CET' (approximate)
+- Model: `claude-opus-5-5` (coordinator); the verdict is a separate reviewer agent's.
+- Change: The reviewer set APDU-06 from fail to `partial` in `security/requirements.yaml`; dashboard regenerated.
+- Result:
+  - `00 CB` reaches the selected applet, also while SCP03 is active, with no security regression. The ISD's GET DATA is unchanged.
+  - Still wrong: while an applet is selected, the USB path diverts CLA 80/84 with INS CA, CB, 50, 82, D8, E4, E6, E8 and F2 to the card manager (`src/ccid_apdu_route.hpp:63-77`, `src/ccid_device.cpp:870`, `920-945`). Java Card sends everything except SELECT and MANAGE CHANNEL to the selected applet, so applets using `GPSystem.getSecureChannel()` never get 80 50 / 84 82. An applet's CLA 84 command can also reset an open ISD session (`scp03.cpp:449`).
+  - VPCD already routes by `card_manager_selected_` (`choupi/src/vpcd_session.cpp:218-222`).
+- Validation: `tools/security-requirements check` 0 errors; the reviewer re-ran `tools/test-ccid-apdu-route` 19/19.
+- Decision: Next step: route the GP command space by ISD selection, as VPCD does, test first.
+- Artifacts/logs: none.

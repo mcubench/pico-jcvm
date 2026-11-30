@@ -4942,12 +4942,24 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: fail
+  status: partial
   evidence:
   - 'Independent review 2026-11-30 (reviewer C): Known open review item #16: ISO GET DATA (00 CB) is routed
     to the card manager while an applet is selected. CCID_ROUTE_REVIEW_CASES=1 tools/test-ccid-apdu-route
     -> ''TEST:FAIL ISO GET DATA reaches the selected applet'' (re-run at HEAD bef9029b). Default route
     cases 18/18 pass.'
+  - 'Independent review 2026-11-30 (APDU-06 fix reviewer): Commit 3e38e7ee fixes finding #16: 00 CB with an applet
+    selected now routes to the applet (src/ccid_apdu_route.hpp route_ccid_apdu; src/ccid_device.cpp iso_get_data
+    gate), also with SCP03 active (CLA 00 never verifies, Applet route passes authorize). No new card-manager exposure;
+    ISD GET DATA unchanged while no applet is selected. tools/test-ccid-apdu-route 19/19 re-run; physical log
+    artifacts/logs/jcsystem-transaction-physical-20261130T173944Z.log shows 00CB3FFF00 -> 439000 (pre-fix 6A88 per
+    progress record, not re-run). Remaining gap, so partial: with an applet selected the CCID path still intercepts
+    CLA 80/84 INS CA/CB/50/82/D8/E4/E6/E8/F2 (ccid_is_gp_manager_command; open-channel 80 CA intercept; 6982 for
+    protected INS; INITIALIZE UPDATE / EXTERNAL AUTHENTICATE handlers), and unit tests still assert this. JCRE 3.0.5
+    routes every non-SELECT/MANAGE CHANNEL APDU to the selected applet and GP lets the ISD process its commands only
+    when selected; applets using GPSystem.getSecureChannel() must receive 80 50 / 84 82 themselves. The VPCD
+    dispatcher (choupi/src/vpcd_session.cpp, card_manager_selected_) already routes this way, so CCID and VPCD
+    diverge. An applet CLA 84 APDU also fails ISD C-MAC verification and resets the ISD session.'
   owner: independent reviewer agent 2026-11-30
 - id: APDU-07
   kind: requirement
