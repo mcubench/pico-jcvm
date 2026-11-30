@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Inventory G22: constant-time Util.arrayCompare helper (unit), and the ROM
+# Util compare/non-atomic methods implemented natively in the built dispatcher.
+set -euo pipefail
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+build_dir="${repo_root}/build/tests/unit/util-compare"
+jni="${1:-${repo_root}/build/choupi-pc/jni.hpp}"
+status=0
+if "${repo_root}/tools/env" cmake -S "${repo_root}/tests/unit/util_compare" -B "${build_dir}" > /dev/null &&
+   "${repo_root}/tools/env" cmake --build "${build_dir}" --target util_compare_test > "${build_dir}.log" 2>&1; then
+  "${build_dir}/util_compare_test" || status=1
+else
+  printf 'TEST:FAIL util_compare_test does not build (see %s)\n' "${build_dir}.log"
+  status=1
+fi
+for method in ARRAYCOMPARE ARRAYCOPYNONATOMIC ARRAYFILLNONATOMIC; do
+  if grep -Eq "case JAVACARD_FRAMEWORK_UTIL_${method}(__[A-Z_]+)?:" "${jni}"; then
+    printf 'TEST:PASS ROM Util.%s is native\n' "${method}"
+  else
+    printf 'TEST:FAIL ROM Util.%s is native\n' "${method}"
+    status=1
+  fi
+done
+exit "${status}"

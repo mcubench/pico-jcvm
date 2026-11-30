@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.20)
+project(util_compare_test LANGUAGES CXX)
+set(REPO_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../../..")
+add_executable(util_compare_test util_compare_test.cpp)
+target_compile_features(util_compare_test PRIVATE cxx_std_17)
+target_compile_definitions(util_compare_test PRIVATE PC_VERSION)
+target_include_directories(util_compare_test PRIVATE "${REPO_ROOT}/choupi/src")

@@ -36764,3 +36764,18 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: G21 fixed without touching the submodules.
 - Decision: G22 next.
 - Artifacts/logs: `artifacts/logs/g21-*.log` (ignored by git).
+
+## 2026-11-30 G22 regression tests: early-exit compare and Java-only ROM Util methods (fail before fix) 20 min
+
+- Step-Id: `20261130-0940-g22-test`
+- Task: inventory G22 / CRY-23 (user decision 2026-11-30: fix in this repo).
+- When: '2026-11-30 09:20 CET' - '2026-11-30 09:40 CET' (approximate)
+- Model: `claude-opus-5-5`
+- Change:
+  - New `tests/unit/util_compare` (host): `jcvm::compareSignedConstantTime` must read every element for any mismatch position and return the sign of the first difference.
+  - New `tools/test-util-compare`: runs that unit test, and requires generated dispatcher cases for ROM `Util.arrayCompare`, `arrayCopyNonAtomic` and `arrayFillNonAtomic`. Today ROM-internal callers such as `AID.equals` run the ROM Java loops, which exit early and return silently on a negative length.
+  - The intercept for external calls (`bc_invoke.cpp`) also stops at the first difference.
+- Validation: `tools/test-util-compare` fails as intended: the helper does not exist, and none of the three methods is native.
+- Result: G22 confirmed.
+- Decision: Add a constant-time compare and shared range-checked copy/fill in this repo. List the three Util methods as native in `tools/javacard-support.py`, and have the external intercept use the same code. Submodules stay untouched.
+- Artifacts/logs: none.
