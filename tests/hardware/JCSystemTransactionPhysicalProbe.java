@@ -131,6 +131,7 @@ public final class JCSystemTransactionPhysicalProbe {
         {"80008D0000", "010203049000", "dense int switch uses 32-bit bounds"},
         {"00C0000001", "429000", "GET RESPONSE without pending data reaches the applet"},
         {"00CB3FFF00", "439000", "ISO GET DATA reaches the selected applet (APDU-06)"},
+        {"00CB3FFF0100", "439000", "case-3 command without Le returns response data"},
         {"80CAFE0000", "6D00", "GP GET DATA reaches the selected applet (APDU-06)"},
         {"8050FE0000", "6D00", "INITIALIZE UPDATE reaches the selected applet (APDU-06)"},
         {"8000900000", "0300009000", "failed atomic Util.setShort closes its transaction"},

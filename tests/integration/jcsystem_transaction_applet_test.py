@@ -53,7 +53,7 @@ def main() -> int:
     parser.add_argument("--timeout", type=float, default=300)
     parser.add_argument("--log", type=Path)
     parser.add_argument(
-        "--case", type=int, action="append", choices=range(1, 159),
+        "--case", type=int, action="append", choices=range(1, 160),
         help="run only this numbered APDU case; may be repeated",
     )
     parser.add_argument(
@@ -361,6 +361,7 @@ def main() -> int:
                      "HMAC length replacement reuses storage and rolls back key bytes"),
                     (154, b"\x01", "GCM no-IV init equals a zero IV and doFinal resets"),
                     (155, b"\x43", "00 CB reaches the selected applet"),
+                    (159, b"\x43", "case-3 command without Le returns response data"),
                     (157, b"", "uncaught VM-raised exceptions return 6F00 and the card stays usable"),
                 )
                 if args.case:
@@ -509,6 +510,12 @@ def main() -> int:
                         exchange(connection, bytes((0x80, 0, p1, 0, 0)), label + " setup")
                         exchange(connection, select, "reselect before " + label)
                         data = exchange(connection, bytes((0x80, 0, p1 + 1, 0, 0)), label)
+                        if data != expected:
+                            raise RuntimeError(f"{label}: expected {expected.hex()}, got {data.hex()}")
+                        print(f"TEST:PASS {label}")
+                        continue
+                    if p1 == 159:
+                        data = exchange(connection, bytes.fromhex("00CB3FFF0100"), label)
                         if data != expected:
                             raise RuntimeError(f"{label}: expected {expected.hex()}, got {data.hex()}")
                         print(f"TEST:PASS {label}")

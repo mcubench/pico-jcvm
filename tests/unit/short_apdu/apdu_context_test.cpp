@@ -82,10 +82,13 @@ int main() {
   context.setAPDUOutgoingLength(252);
   expect(context.getAPDUState() == 4, "no_chaining_frame_valid_length");
 
+  // User decision 2026-11-30 (JCMATHLIB-CASE3-OUTGOING): a case-3 command
+  // (no Le) may still carry response data, as on lenient cards; setOutgoing
+  // reports 256, the value used when Le is unknown.
   context.setAPDUBufferRef(jcvm::jref_t{}, 0, 0, false);
-  expect(throws_apdu_exception(
-             [&context] { (void)context.beginAPDUOutgoing(false); }),
-         "reject_outgoing_without_le");
+  expect(context.beginAPDUOutgoing(false) == 256, "outgoing_without_le_is_256");
+  context.setAPDUOutgoingLength(32);
+  expect(context.getAPDUState() == 4, "outgoing_without_le_accepts_data");
   jcvm::Context::setActiveContext(nullptr);
   return EXIT_SUCCESS;
 }

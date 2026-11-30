@@ -37537,3 +37537,16 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The tested max_crypto firmware payload differs from the pre-rename image only in eight bytes carrying the CPLC source revision. The support manifest and ROM payload match byte for byte. Cleanup returned F42D to ISD-only and a final registry comparison confirmed that development token `22A9DEAAA3D09795` retained its applets. Later security work reflashed F42D separately.
 - Decision: Rename-specific compatibility checks passed. Route the jc305 support discrepancy to PROFILE-01 before treating that manifest check as acceptance. The owner-side cutover remains filed separately.
 - Artifacts/logs: `build/rename-baseline/acceptance-F42DD9D07D6D2B07/`, `build/rename-baseline/firmware-cplc-only.log`, and `build/release/pico-jcvm/SHA256SUMS.txt` (tested empty-card UF2 SHA-256 `b0fb125b4bedacf6f7a33742d12883fcbf1981398b054bc5e3696ef391e74dfa`).
+
+## 2026-11-30 JCMATHLIB-CASE3-OUTGOING regression tests (fail before fix) 15 min
+
+- Step-Id: `20261130-2215-case3-outgoing-test`
+- Task: JCMATHLIB-CASE3-OUTGOING (user decision 2026-11-30: accept `setOutgoing()` on a case-3 command, as lenient cards do).
+- When: '2026-11-30 22:00 CET' - '2026-11-30 22:15 CET' (approximate)
+- Model: `claude-opus-5-5`
+- Change:
+  - `tests/unit/short_apdu/apdu_context_test.cpp`: the strict assertion `reject_outgoing_without_le` is replaced, by user decision, with `outgoing_without_le_is_256` and `outgoing_without_le_accepts_data`.
+  - `tests/integration/jcsystem_transaction_applet_test.py` gains case 159: `00CB3FFF0100` (case 3) must return `43 9000`.
+  - `tests/hardware/JCSystemTransactionPhysicalProbe.java` gains the same case.
+- Validation: `tools/test-short-apdu` aborts (APDUException from `beginAPDUOutgoing`). `tools/test-jcsystem-transaction-applet` fails: case 159 answered `6F00`.
+- Artifacts/logs: scratch only.
