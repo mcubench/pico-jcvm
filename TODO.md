@@ -305,6 +305,7 @@ several items. (4) Performance work waits for measurements.
 - [ ] Remove the remaining built-in Java method bodies under INV-03 while preserving CAP linkage and installed object layouts. The ARM max_crypto ROM inventory after the native JCSystem transaction step has 449 concrete Java method bodies. Convert API behavior to C++ and verify the linked firmware ROM has no executable Java API bodies.
 
 - [ ] Audit advertised API capabilities against actual behavior and tests. Finish physical KATs for newly enabled crypto. See progress for committed implementations and [external requests](.agent/EXT_REQUESTS.md) for XDH ABI inputs.
+- [ ] Resolve the jc305 basic support mismatch for RSA and RSA-CRT 3072 key-pair generation (INV-08). The pinned client on F42D reported both unsupported on `c258cd3e`, with 248/250 measured declared identities supported after aligning report labels. See `20261130-2107-pico-jcvm-physical-support` in [progress.md](progress.md).
 - [x] Windows ECTester comparison closed on Linux evidence (user decision
   2026-11-27: EC results are card-side; transport is covered by the `all`
   campaign). ExtendedLength landed in `aa65ea94` and `39fd4199`. INV-09 retains

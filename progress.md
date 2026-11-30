@@ -37525,3 +37525,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: GP-02 key loading now needs C-DECRYPTION.
 - Decision: GP-02 status waits for an independent review. Windows package scripts do not use `--lock`. Not run: PUT KEY on hardware, which would change F42D's keys.
 - Artifacts/logs: as above (ignored by git).
+
+## 2026-11-30 Record Pico JCVM physical support results 35 min
+
+- Step-Id: `20261130-2107-pico-jcvm-physical-support`
+- Task: RENAME-01 physical validation and PROFILE-01 manifest follow-up (INV-08).
+- When: '2026-11-30 16:42 CET' - '2026-11-30 17:15 CET' for campaigns and cleanup. Diagnostics recorded after resuming at '2026-11-30 21:07 CET'.
+- Model: `gpt-6.2`
+- Change: Completed both pinned JCAlgTest basic support runs on F42D. Each started with an ISD-only card flashed with the exact normal max_crypto release candidate `c258cd3e`. Preserved the discarded jc305 extended run separately after stopping it when its initial deadline proved too short.
+- Validation: On `F42DD9D07D6D2B07`, reader `Pico 2 CHOUPI CCID [JCVM CCID] (F42DD9D07D6D2B07) 02 00`, JCAlgTest 1.8.6/jc32 passed all 19 PQC support rows. JCAlgTest 1.8.5/jc305 with the 20261121 client completed, matching all 4,444 jCardSim comparison row identities with zero error statuses. Its strict manifest comparison failed. Diagnostically aligning the Signature.OneShot section spelling and the PRESEEDED_DRBG spelling leaves 248/250 measured declared identities supported and zero unexpected measured identities. The missing entries are RSA and RSA-CRT 3072 key-pair generation. The unchanged comparison and its diagnostic breakdown are both retained.
+- Result: The tested max_crypto firmware payload differs from the pre-rename image only in eight bytes carrying the CPLC source revision. The support manifest and ROM payload match byte for byte. Cleanup returned F42D to ISD-only and a final registry comparison confirmed that development token `22A9DEAAA3D09795` retained its applets. Later security work reflashed F42D separately.
+- Decision: Rename-specific compatibility checks passed. Route the jc305 support discrepancy to PROFILE-01 before treating that manifest check as acceptance. The owner-side cutover remains filed separately.
+- Artifacts/logs: `build/rename-baseline/acceptance-F42DD9D07D6D2B07/`, `build/rename-baseline/firmware-cplc-only.log`, and `build/release/pico-jcvm/SHA256SUMS.txt` (tested empty-card UF2 SHA-256 `b0fb125b4bedacf6f7a33742d12883fcbf1981398b054bc5e3696ef391e74dfa`).

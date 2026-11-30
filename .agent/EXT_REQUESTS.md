@@ -19,9 +19,11 @@ covers the owner-side cutover.
   `/home/agentdev/projects/pico-jcvm`, migrate the session configurations
   and Claude memory paths, and reconfigure the build from a clean directory.
   Preserve the existing build logs and release evidence when moving.
-- For the next release, use the staged [ARM empty-card image](../build/release/pico-jcvm/pico-jcvm-max_crypto-arm-pico2__latest.uf2)
-  and [checksum](../build/release/pico-jcvm/SHA256SUMS.txt). Report the confirmed
-  remote URL, new workspace path and fresh-checkout build result.
+- The staged [ARM empty-card image](../build/release/pico-jcvm/pico-jcvm-max_crypto-arm-pico2__latest.uf2)
+  and [checksum](../build/release/pico-jcvm/SHA256SUMS.txt) identify the
+  `c258cd3e` rename candidate. Its jc305 manifest check remains open under
+  PROFILE-01. Use the same asset basename for the accepted release revision.
+  Report the confirmed remote URL, new workspace path and fresh-checkout build result.
 
 ## ARM-JC32-LOAD-COMPARISON-20261128 — capture the final LOAD on Windows
 
