@@ -167,7 +167,7 @@ public:
   void clearNativeSessionFields() noexcept;
 
   ///  Get the number of instance field.
-  auto getNumberOfFields() const noexcept -> decltype(fields->size());
+  auto getNumberOfFields() const -> decltype(fields->size());
   /// Whether this object's in-memory field cache is current and loaded.
   bool hasLoadedFields() const noexcept;
   /// Get fields arrays

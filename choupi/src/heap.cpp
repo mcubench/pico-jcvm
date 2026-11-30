@@ -1502,6 +1502,13 @@ void Heap::visitChildReferences(JC_Array &array,
 void Heap::visitChildReferences(const JC_Instance &instance,
                                 const ReferenceVisitor visitor,
                                 void *visitor_context) {
+  // A persistent instance can outlive its package in another heap until it is
+  // collected. Its class metadata is gone, so it has no children to trace
+  // (SIO-PHYSICAL-CLEANUP: tracing it used to abort GP DELETE).
+  if (instance.isPersistent() &&
+      !FlashMemory_Handler::isPackageExist(instance.getPackageID())) {
+    return;
+  }
   if (instance.isPersistent() && instance.hasPersistentTag()) {
     const fs::Tag instance_tag = instance.getPersistentTag();
     const uint16_t field_count = instance.getNumberOfFields();

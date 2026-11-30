@@ -37006,3 +37006,22 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The pre-existing DELETE hang on hardware is a VM abort: an authenticated DELETE after a package delete can take the card down until it is reset.
 - Decision: Skip children of persistent instances whose package no longer exists while tracing, and drop the incorrect `noexcept` from `getNumberOfFields()` so similar failures reach the existing handler.
 - Artifacts/logs: `artifacts/results/sio-cleanup-vpcd-20261130T090354Z/` (ignored by git).
+
+## 2026-11-30 Fix VM abort on GP DELETE after a package delete (SIO-PHYSICAL-CLEANUP) 25 min
+
+- Step-Id: `20261130-1110-sio-cleanup-fix`
+- Task: `SIO-PHYSICAL-CLEANUP`.
+- When: '2026-11-30 10:55 CET' - '2026-11-30 11:20 CET' (approximate)
+- Model: `claude-opus-5-5`
+- Change:
+  - `Heap::visitChildReferences(const JC_Instance &)` (`choupi/src/heap.cpp`) traces no children of a persistent instance whose package no longer exists; its class metadata is gone.
+  - `JC_Instance::getNumberOfFields()` loses its incorrect `noexcept`, because it reads class metadata that can throw. Any similar failure now reaches the existing `catch(...)` in the DELETE collector instead of `std::terminate`. Byte-mode edits keep the CRLF line endings in `jc_instance.hpp/.cpp`.
+- Validation:
+  - `tools/test-sio-cleanup-vpcd` PASS (the emulator aborted before, `3bd8659f`).
+  - VPCD: `tools/test-sio-cross-aid-vpcd` 35/35, `tools/test-symm-crypto-vpcd` 208/208, `tools/test-asymm-crypto-vpcd` 113/113, `tools/test-jcsystem-transaction-applet` 141/141, PQC 973/973, `tools/test-object-deletion-vpcd` 19/19.
+  - ARM max_crypto rc=0, mode=normal, no C/C++ warnings. F42D CYCLE:PASS, UF2 `50b8f9ab…4cd6`.
+  - Physical: `tools/test-sio-cross-aid-physical` passes with `SIO_PHYSICAL:CLEANUP result=PASS`, the first full pass this session. `tools/test-jcsystem-transaction-physical` 42/42. `tools/test-rmi-arrays-physical` RMI checks pass.
+  - Leftovers from the earlier debug run were removed first. F42D ends ISD-only.
+- Result: An authenticated GP DELETE after a package delete no longer takes the card down.
+- Decision: An independent review is next.
+- Artifacts/logs: `artifacts/logs/sioc-*.log` (ignored by git).

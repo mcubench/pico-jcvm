@@ -924,7 +924,7 @@ void JC_Instance::setField_Reference(const uint16_t index, const jref_t ref,
  *
  * @return the number of instance field.
  */
-auto JC_Instance::getNumberOfFields() const noexcept
+auto JC_Instance::getNumberOfFields() const
     -> decltype(fields->size()) {
   if (this->isPersistent()) {
     Class_Handler class_handler(this->packageID);
