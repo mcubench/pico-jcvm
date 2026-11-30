@@ -37629,3 +37629,17 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   - Default VPCD case `(160, 01)`; physical probe `8000A00000` → `019000`.
 - Validation: `tools/test-jcsystem-transaction-applet` fails: case 160 returned `02`, so doFinal succeeded with the cleared key.
 - Artifacts/logs: scratch only.
+
+## 2026-11-30 Review #12 part 2: design needed; probe-160 moved to the red list 15 min
+
+- Step-Id: `20261130-2350-cipher-clearkey-design`
+- Task: CRY-07/CRY-09; review finding #12, part 2.
+- When: '2026-11-30 23:35 CET' - '2026-11-30 23:50 CET' (approximate)
+- Model: `claude-opus-5-5`
+- Change:
+  - Case 160 moves from the default list to the review (red) list of `tests/integration/jcsystem_transaction_applet_test.py` and is added to `tools/test-review-regressions` as probe-160. It is removed from the physical probe until it is fixed. The default suites stay green.
+  - TODO gains CIPHER-CLEARKEY with the design options.
+- Validation: `tools/test-jcsystem-transaction-applet` 144/144; `--case 160` still fails (red, as recorded).
+- Result: The fix needs a design decision. The ROM `Cipher` keeps only a copy of the key bytes (fields ALGORITHM, BUFFERED, …, KEYDATA, …; no key reference), so `update`/`doFinal` cannot see `clearKey()`. A ROM field change alters the persistent Cipher layout of already-installed applets.
+- Decision: Ask the user (TODO CIPHER-CLEARKEY). Do not improvise a stored-handle scheme (forged-reference risk, SEC_INV_004).
+- Artifacts/logs: scratch only.
