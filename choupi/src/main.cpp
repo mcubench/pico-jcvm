@@ -171,6 +171,26 @@ void collect_context_before_applet_delete(jcvm::Context &context) noexcept {
   }
 }
 
+// DELETE policy (user decision 2026-11-30, SEC_INV_005/019): refuse DELETE of
+// a server applet or package while any loaded client context holds a live SIO
+// proxy to it. Proxies live only within a card session (a reset clears them).
+extern "C" uint8_t choupi_vm_has_live_proxy_to(const uint8_t *server_aid,
+                                               const uint8_t server_aid_length,
+                                               const uint8_t server_package_id,
+                                               const uint8_t whole_package) {
+  const auto holds = [&](jcvm::Context &context) {
+    return context.hasShareableProxyTo(
+        server_aid, server_aid_length,
+        static_cast<jcvm::jpackage_ID_t>(server_package_id),
+        whole_package != 0);
+  };
+  if (selected_applet_context && holds(*selected_applet_context)) return 1;
+  for (auto &context : inactive_applet_contexts) {
+    if (context && holds(*context)) return 1;
+  }
+  return 0;
+}
+
 extern "C" uint8_t choupi_vm_has_foreign_reference_to_applet(
     const uint8_t package_id, const uint8_t applet_owner) {
   // SIO can clear the last edge in an inactive context. Reclaim its now-dead

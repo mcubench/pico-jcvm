@@ -37055,3 +37055,25 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The current policy allows deleting a server that a client still references.
 - Decision: Refuse DELETE (`6985`) of an applet, or of a package (with related objects), while any loaded context has a registered proxy whose server AID or server package matches. Proxies live only within a card session; persisted references restore as stale placeholders that fail closed.
 - Artifacts/logs: `artifacts/logs/delpol-test.log` (ignored by git).
+
+## 2026-11-30 Refuse DELETE while a client can reach a live SIO proxy 60 min
+
+- Step-Id: `20261130-1305-delete-live-proxy`
+- Task: DELETE policy (user decision 2026-11-30; SEC_INV_005/019).
+- When: '2026-11-30 12:15 CET' - '2026-11-30 13:05 CET' (approximate)
+- Model: `claude-opus-5-5`
+- Change:
+  - `CapLoadSession::deleteObject` (`src/cap_load.cpp`) returns `6985` when `choupi_vm_has_live_proxy_to()` (`choupi/src/main.cpp`, declared in `src/vm_lifecycle.h`) reports a live proxy to the target applet AID, or to any applet of the target package for a package DELETE.
+  - `Context::hasShareableProxyTo()` (`choupi/src/context.cpp/.hpp`) counts a registered proxy only if the client can still reach it from its own roots, excluding the proxy table: one occurrence is removed per table entry, so a proxy also stored directly in a static still counts.
+  - Reachability comes from the new `Heap::isReachableFrom()`, which traces the given roots and then clears `reachability_complete` so a later sweep never trusts the partial marks. An incomplete trace or an exception counts as held (fail safe).
+  - My first version counted every registered entry. It blocked DELETE after a transient lookup that the client never stored (`tools/test-same-cap-delete-reinstall` failed with `6985`), which JCRE would allow; hence the reachability check.
+  - `docs/supported-profile.md` documents the policy; TODO updated.
+- Validation:
+  - `tools/test-sio-cross-aid-vpcd` 35/35, including "DELETE refused while a client holds a live proxy" (`9000` before, `313258b6`).
+  - `tools/test-same-cap-delete-reinstall` 9/9 (a lookup that is not retained does not block DELETE). `tools/test-gp-delete` 26/26. `tools/test-same-cap-siblings` 6/6. `tools/test-sio-cleanup-vpcd` PASS. The package-delete variant gets `6985` (accepted by that test).
+  - `tools/test-jcarray` 0 fail. VPCD symmetric, asymmetric, transaction, object-deletion, RMI client and PQC 973/973 pass.
+  - ARM max_crypto rc=0, mode=normal, no C/C++ warnings. F42D CYCLE:PASS, UF2 `61eaff36…210f`.
+  - Physical: `tools/test-sio-cross-aid-physical` PASS with cleanup PASS; `tools/test-jcsystem-transaction-physical` 42/42; `tools/test-symm-crypto-pcsc` 208/208; `tools/test-rmi-arrays-physical` RMI checks pass. F42D ends ISD-only.
+- Result: A server that another applet still references cannot be deleted. A card reset releases live proxies; persisted references then fail closed as stale proxies.
+- Decision: An independent review is next.
+- Artifacts/logs: `artifacts/logs/delpol*.log` (ignored by git).

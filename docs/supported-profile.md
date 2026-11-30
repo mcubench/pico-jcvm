@@ -42,6 +42,10 @@ is locked for good. INITIALIZE UPDATE and EXTERNAL AUTHENTICATE then answer
 `6983`, also after a reset and with the correct key. Any host can lock a blank
 card that still has the default key. Only an empty-card reflash, which erases
 all applets, recovers the card.
+GP DELETE of an applet or package returns `6985` while another applet can
+still reach a Shareable (SIO) proxy to it. Proxies last only for the card
+session, so a card reset releases them; a reference persisted in a field
+then fails closed as a stale proxy.
 Proprietary GET DATA `DF7E` (ISD selected, no secure channel) returns a
 health record for runs without a serial capture. It never writes flash.
 Value, version 2, big-endian: version (1), flags (1: bit0 watchdog-caused

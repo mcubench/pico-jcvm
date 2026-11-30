@@ -27,6 +27,10 @@ uint8_t choupi_vm_find_applet(const uint8_t *aid, uint8_t aid_length,
 uint8_t choupi_vm_is_dynamic_package(uint8_t package_id);
 uint8_t choupi_vm_has_foreign_reference_to_applet(
     uint8_t package_id, uint8_t applet_owner);
+uint8_t choupi_vm_has_live_proxy_to(const uint8_t *server_aid,
+                                    uint8_t server_aid_length,
+                                    uint8_t server_package_id,
+                                    uint8_t whole_package);
 void choupi_vm_clear_selected_applet(void);
 uint8_t choupi_vm_is_applet_selected(void);
 uint8_t choupi_vm_is_selecting_applet(void);

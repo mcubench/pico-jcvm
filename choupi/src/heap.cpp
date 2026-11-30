@@ -1999,6 +1999,22 @@ Heap::ReachabilitySummary Heap::traceReachableFrom(
   return this->traceAndMark(enumerateVectorRoots, &root_context);
 }
 
+bool Heap::isReachableFrom(const std::vector<jref_t> &roots,
+                           const jref_t target) {
+  VectorRootContext root_context{&roots};
+  const ReachabilitySummary summary =
+      this->traceAndMark(enumerateVectorRoots, &root_context);
+  bool reachable = true;
+  if (summary.complete && !target.isNullPointer() && !target.isArray() &&
+      !target.isGlobalInstance()) {
+    const auto instance = this->getInstance(target);
+    reachable = instance && instance->heap_mark != 0;
+  }
+  // These marks come from a partial root set; a later sweep must retrace.
+  this->shared_storage->reachability_complete = false;
+  return reachable;
+}
+
 namespace {
 // Result of the last complete root trace inside a TraceReuseScope.
 struct TraceReuse {

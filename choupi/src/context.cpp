@@ -967,6 +967,53 @@ void Context::forgetShareableProxiesForPackage(
   }
 }
 
+bool Context::hasShareableProxyTo(const uint8_t *server_aid,
+                                  const uint8_t server_aid_length,
+                                  const jpackage_ID_t server_package_id,
+                                  const bool whole_package) noexcept {
+  // A proxy entry stays registered for the whole card session, even after the
+  // client dropped its reference. Count it only while the client can still
+  // reach the proxy from its own roots, ignoring the proxy table itself (as
+  // JCRE deletion refuses only objects still referenced by another applet).
+  std::vector<jref_t> roots;
+  bool roots_ready = false;
+  for (const auto &instance : this->applet_instances) {
+    for (const auto &proxy : instance.shareable_proxies) {
+      if (proxy.proxy_reference.isNullPointer()) continue;
+      const bool matches =
+          whole_package
+              ? proxy.server_package_id == server_package_id
+              : (server_aid != nullptr &&
+                 proxy.server_aid_length == server_aid_length &&
+                 std::equal(server_aid, server_aid + server_aid_length,
+                            proxy.server_aid.begin()));
+      if (!matches) continue;
+      try {
+        if (!roots_ready) {
+          this->appendRootReferences(roots);
+          // Drop one occurrence per proxy-table entry; a proxy that is also a
+          // direct root elsewhere (a static field) keeps its other occurrence.
+          for (const auto &table_instance : this->applet_instances) {
+            for (const auto &entry : table_instance.shareable_proxies) {
+              if (entry.proxy_reference.isNullPointer()) continue;
+              const auto found =
+                  std::find(roots.begin(), roots.end(), entry.proxy_reference);
+              if (found != roots.end()) roots.erase(found);
+            }
+          }
+          roots_ready = true;
+        }
+        if (this->getHeap().isReachableFrom(roots, proxy.proxy_reference)) {
+          return true;
+        }
+      } catch (...) {
+        return true; // fail safe: refuse DELETE
+      }
+    }
+  }
+  return false;
+}
+
 bool Context::getShareableProxy(const jref_t proxy_reference,
                                 uint8_t server_aid[16],
                                 uint8_t &server_aid_length,

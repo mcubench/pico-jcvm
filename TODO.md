@@ -151,10 +151,9 @@ several items. (4) Performance work waits for measurements.
     **SIO-PHYSICAL-CLEANUP.** Fixed 2026-11-30 (`20261130-1110-sio-cleanup-fix`):
     the client DELETE aborted the VM while tracing an instance of the
     just-deleted service package. `tools/test-sio-cleanup-vpcd` covers it.
-    Review note for the user (policy): DELETE of a service applet/package is
-    allowed while a client still holds a proxy to it (the proxy becomes a stale
-    placeholder that fails closed). JCRE would refuse a DELETE of objects
-    referenced from another applet; consider a SEC_INV_005/019 review.
+    DELETE policy (user decision 2026-11-30): DELETE of a service applet or
+    package returns 6985 while a client can still reach a live SIO proxy to it
+    (`20261130-1305-delete-live-proxy`).
     **RMI-PHYSICAL-PRESSURE.** Fixed 2026-11-30 (user decision: collect when
     handles run low; `20261130-1135-heap-reclaim-handles`). The ARM post-APDU
     collector also runs after 128 Java allocations since the last collection.

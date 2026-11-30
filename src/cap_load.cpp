@@ -1665,6 +1665,13 @@ uint16_t CapLoadSession::deleteObject(const uint8_t *aid, uint8_t aid_length,
       delete_related_objects, target);
   if (target_status != 0x9000) return target_status;
   const bool delete_package = target.package;
+  // DELETE policy (user decision 2026-11-30, SEC_INV_005/019): a server that a
+  // client still references through a live SIO proxy is not deleted.
+  if (choupi_vm_has_live_proxy_to(delete_package ? nullptr : instance_aid_,
+                                  delete_package ? 0 : instance_aid_length_,
+                                  package_id_, delete_package ? 1 : 0)) {
+    return 0x6985;
+  }
   if (delete_package) {
     const cap_package_dependencies::CheckResult dependency_check =
         cap_package_dependencies::findImporter(package_id_);

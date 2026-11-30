@@ -179,6 +179,12 @@ public:
                             uint8_t aid_length) noexcept;
   /// Retain a deleted owner's identity while its facade still owns live objects.
   bool isAppletOwnerRetained(japplet_ID_t owner) noexcept;
+  /// DELETE policy: whether this context holds a live SIO proxy to the
+  /// server applet (AID) or, when whole_package is set, to any applet of the
+  /// server package.
+  bool hasShareableProxyTo(const uint8_t *server_aid, uint8_t server_aid_length,
+                           jpackage_ID_t server_package_id,
+                           bool whole_package) noexcept;
   bool hasForeignArrayReferenceToAppletOwner(japplet_ID_t owner) noexcept;
   /// Get the context ID.
   jpackage_ID_t getCurrentPackageID() noexcept;

@@ -301,6 +301,10 @@ public:
   /// Mark reachable handles from a supplied root set without freeing slots.
   ReachabilitySummary traceReachableFrom(
       const std::vector<jref_t> &roots);
+  /// Whether `target` is reachable from `roots`. A query only: the marks it
+  /// leaves are not trusted by a later sweep. An incomplete trace answers
+  /// true (fail safe).
+  bool isReachableFrom(const std::vector<jref_t> &roots, jref_t target);
   /// Mark reachable handles from a streamed root set without freeing slots.
   ReachabilitySummary traceReachableFrom(
       RootReferenceEnumerator enumerate_roots, void *root_context);
