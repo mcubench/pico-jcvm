@@ -31,6 +31,7 @@
 #include <vector>
 
 namespace jcvm {
+jbool_t javacard_security_NativeKey_isInitialized(jref_t receiver);
 #if JC_SUPPORT_CIPHER_AES_CBC_NOPAD || JC_SUPPORT_CIPHER_GETINSTANCE_AES_CBC_NOPAD || \
     JC_SUPPORT_CIPHER_AES_ECB_NOPAD || JC_SUPPORT_CIPHER_AES_CBC_ISO9797_M1 || \
     JC_SUPPORT_CIPHER_AES_CBC_ISO9797_M2 || JC_SUPPORT_CIPHER_AES_CBC_PKCS5 || \
@@ -452,8 +453,35 @@ std::vector<unsigned char> symmetricKey(JC_Instance &cipher) {
       ROM_FIELD_INDEX_JAVACARDX_CRYPTO_CIPHER_CIPHER_KEYDATA);
   if (key->size() < 2 || key->getByteEntry(0) != kCipherKeyWorkspaceMarker)
     throwCryptoException(CryptoExceptionReason::UninitializedKey);
+  checkCipherKeyStillInitialized(cipher);
   return readArray(key, 1, static_cast<uint16_t>(key->size() - 1));
 }
+
+} // namespace
+
+// Review #12 part 2 (CRY-07/09): the Cipher keeps the key given to init() in
+// its ROM `key` field (traced by GC), and update/doFinal re-check that the key
+// is still initialized, so clearKey() stops the Cipher.
+void rememberCipherKey(JC_Instance &cipher, jref_t keyReference) {
+  // Write only on change: Cipher objects are persistent, so this avoids a
+  // flash write on every init with the same key.
+  if (!(cipher.getField_Reference(
+            ROM_FIELD_INDEX_JAVACARDX_CRYPTO_CIPHER_CIPHER_KEY) ==
+        keyReference)) {
+    cipher.setField_Reference(ROM_FIELD_INDEX_JAVACARDX_CRYPTO_CIPHER_CIPHER_KEY,
+                              keyReference);
+  }
+}
+
+void checkCipherKeyStillInitialized(JC_Instance &cipher) {
+  const jref_t keyReference = cipher.getField_Reference(
+      ROM_FIELD_INDEX_JAVACARDX_CRYPTO_CIPHER_CIPHER_KEY);
+  if (keyReference.isNullPointer() || keyReference.isArray() ||
+      javacard_security_NativeKey_isInitialized(keyReference) != TRUE)
+    throwCryptoException(CryptoExceptionReason::UninitializedKey);
+}
+
+namespace {
 
 void allocateKeyWorkspace(JC_Instance &cipher, uint16_t field,
                           uint16_t length, ClearEvent event) {
@@ -480,6 +508,7 @@ void checkKeyWorkspace(JC_Instance &cipher) {
       ROM_FIELD_INDEX_JAVACARDX_CRYPTO_CIPHER_CIPHER_KEYDATA);
   if (key->size() == 0 || key->getByteEntry(0) != kCipherKeyWorkspaceMarker)
     throwCryptoException(CryptoExceptionReason::UninitializedKey);
+  checkCipherKeyStillInitialized(cipher);
 }
 
 std::vector<unsigned char> cipherIv(JC_Instance &cipher, uint16_t blockSize) {
@@ -741,6 +770,7 @@ void initializeSymmetricCipher(JC_Instance &cipher, jref_t keyReference,
       ROM_FIELD_INDEX_JAVACARDX_CRYPTO_CIPHER_CIPHER_PRIVATEOPERATION, 0);
   cipher.setNativeSessionField_Byte(
       ROM_FIELD_INDEX_JAVACARDX_CRYPTO_CIPHER_CIPHER_INITIALIZED, 1);
+  rememberCipherKey(cipher, keyReference);
 }
 
 void appendToVector(JC_Instance &cipher, const std::shared_ptr<JC_Array> &input,

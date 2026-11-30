@@ -8,6 +8,11 @@ namespace jcvm {
 class JC_Array;
 class JC_Instance;
 
+// Review #12 part 2: remember the init() key and re-check it in update/doFinal
+// (defined in native_cipher.cpp, shared by the RSA Cipher).
+void rememberCipherKey(JC_Instance &cipher, jref_t keyReference);
+void checkCipherKeyStillInitialized(JC_Instance &cipher);
+
 #if JC_SUPPORT_CIPHER_RSA_PKCS1 || JC_SUPPORT_CIPHER_RSA_NOPAD || \
     JC_SUPPORT_CIPHER_RSA_OAEP
 void initializeRsaCipher(std::shared_ptr<JC_Instance> cipher, jref_t key,

@@ -18,7 +18,6 @@ checks=(
   "probe-148|#2|${probe} --case 148"
   "probe-149|#8|${probe} --case 149"
   "probe-156|#21|${probe} --case 156"
-  "probe-160|#12 part 2|${probe} --case 160"
   "probe-158|#27|${probe} --case 158"
   "sio-review|#1 #9 #10 #19 B|env SIO_CROSS_AID_REVIEW_CASES=1 ${repo_root}/tools/test-sio-cross-aid-vpcd"
   "cap-package-method-ref|#3|${repo_root}/tools/test-cap-package-method-ref-vpcd"

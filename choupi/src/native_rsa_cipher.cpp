@@ -7,6 +7,7 @@
 #include "jc_types/jc_array_type.hpp"
 #include "jc_types/jc_instance.hpp"
 #include "native_crypto_exception.hpp"
+#include "native_rsa_cipher.hpp"
 #include "native_rsa_math.hpp"
 
 #include "mbedtls/bignum.h"
@@ -391,6 +392,7 @@ void checkKeyWorkspace(JC_Instance &cipher) {
       ROM_FIELD_INDEX_JAVACARDX_CRYPTO_CIPHER_CIPHER_KEYDATA);
   if (marker->size() == 0 || marker->getByteEntry(0) != kCipherKeyWorkspaceMarker)
     throwCryptoException(CryptoExceptionReason::UninitializedKey);
+  checkCipherKeyStillInitialized(cipher);
 }
 
 void loadKeyComponent(const JC_Instance &key, const uint16_t valueField,
@@ -581,6 +583,7 @@ void initializeRsaCipher(std::shared_ptr<JC_Instance> cipher,
                           : (privateKey ? kPrivateOperationPlain : 0));
   cipher->setNativeSessionField_Byte(
       ROM_FIELD_INDEX_JAVACARDX_CRYPTO_CIPHER_CIPHER_INITIALIZED, 1);
+  rememberCipherKey(*cipher, keyReference);
 }
 
 void rejectRsaCipherParameters(std::shared_ptr<JC_Instance> cipher,

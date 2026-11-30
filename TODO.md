@@ -159,21 +159,11 @@ several items. (4) Performance work waits for measurements.
     response data; `setOutgoing()` reports 256. The reported JCMathLib command
     now returns 32 bytes `9000` (zeros: P1 16 is outside the applet helper's
     documented 0-7 shift range).
-    **CIPHER-CLEARKEY (review #12 part 2, CRY-07/09; design decision needed).**
-    After `init(k); k.clearKey()`, `Cipher.doFinal` still succeeds with the
-    copied key bytes (red: `tools/test-review-regressions` probe-160). The
-    Cipher keeps no reference to its key, only a copy in KEYDATA, so update and
-    doFinal cannot re-check it. Options: (a) add a key-reference field to ROM
-    `Cipher` (and RSA Cipher). Clean, but it changes the persistent Cipher field
-    layout, so already-installed applets with persistent Cipher objects need a
-    migration or a reinstall. (b) Keep a per-key generation counter that
-    clearKey/setKey bump, stored in the key and copied into the workspace;
-    doFinal compares them. That still needs the key, so it does not work
-    without (a). (c) clearKey zeroizes through a VM-side registry of the
-    Cipher workspaces initialized from each key (bounded table, RAM only).
-    Recommendation: (a), with a field-layout version check on persistent
-    Cipher instances. Part 1 (clear-event workspace) is fixed in
-    `20261130-2320-cipher-workspace-event`.
+    **CIPHER-CLEARKEY.** Fixed 2026-11-30 (`20261131-0020-cipher-clearkey-fix`,
+    user decision: ROM key-reference field). Open: independent review; flash
+    traffic of the init-time key write not measured (one reference-field write
+    only when the key changes); persistent Cipher objects created before the
+    upgrade have no stored key and need a fresh init().
     **SEC-INV-G25.** Done for LOAD (`20261130-0130-rmi-inherited-remote-fix`).
     **RMI-PHYSICAL-6A88.** Resolved 2026-11-30: after wiping F42D with the
     empty-card UF2 (user-approved) the RMI fixture installs. The cause was

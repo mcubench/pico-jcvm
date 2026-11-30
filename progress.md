@@ -37643,3 +37643,30 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The fix needs a design decision. The ROM `Cipher` keeps only a copy of the key bytes (fields ALGORITHM, BUFFERED, …, KEYDATA, …; no key reference), so `update`/`doFinal` cannot see `clearKey()`. A ROM field change alters the persistent Cipher layout of already-installed applets.
 - Decision: Ask the user (TODO CIPHER-CLEARKEY). Do not improvise a stored-handle scheme (forged-reference risk, SEC_INV_004).
 - Artifacts/logs: scratch only.
+
+## 2026-12-01 Review #12 part 2 (CRY-07/09): Cipher re-checks its key, so clearKey stops it 40 min
+
+- Step-Id: `20261131-0020-cipher-clearkey-fix`
+- Task: CIPHER-CLEARKEY (user decision 2026-11-30: add a key-reference field to ROM Cipher). Test `947de40a` (probe case 160).
+- When: '2026-11-30 23:40 CET' - '2026-12-01 00:20 CET' (approximate)
+- Model: `claude-opus-5-5`
+- Change:
+  - ROM `javacardx.crypto.Cipher` gains `private Key key;` as its last field. The SDK patch `tools/patches/choupi-javacard-api-naming.patch` is regenerated with `git diff -M --binary` and the new files marked intent-to-add; before the edit, that command reproduced the committed patch byte for byte. The only patch change is the new field.
+  - `choupi/src/native_cipher.cpp`:
+    - `rememberCipherKey()` stores the init() key in that field, writing only when the key changes, because Cipher objects are persistent. The field is a real field, so GC traces it.
+    - `checkCipherKeyStillInitialized()` calls `javacard_security_NativeKey_isInitialized` on it. It runs in `checkKeyWorkspace` (update/doFinal) and in `symmetricKey()`, which the AEAD paths use too.
+  - `choupi/src/native_rsa_cipher.cpp` does the same for RSA Cipher; the helpers are declared in `native_rsa_cipher.hpp`.
+  - Case 160 returns to the default list and the physical probe; probe-160 leaves `tools/test-review-regressions`.
+- Validation:
+  - Before the fix, case 160 returned `02` (doFinal succeeded); after, `01`.
+  - VPCD: `tools/test-jcsystem-transaction-applet` 145/145, `tools/test-symm-crypto-vpcd` 208/208, `tools/test-asymm-crypto-vpcd` 113/113.
+  - ARM max_crypto rc=0, mode=normal, no C/C++ warnings. GNU make prints "jobserver unavailable" when the ROM mask regenerates; it also appeared on the first build after the rename and is not a compiler warning.
+  - `cycle choupi` on F42DD9D07D6D2B07 CYCLE:PASS (`artifacts/logs/cycle-choupi-20261130T211619Z.log`), UF2 `1bde8e766b80d07b…`.
+  - Physical: `tools/test-jcsystem-transaction-physical` PASS including case 160 (`artifacts/logs/jcsystem-transaction-physical-20261130T211648Z.log`); `tools/test-symm-crypto-pcsc` 208/208. F42D ends ISD-only.
+- Result: Review finding #12 is fixed in both parts.
+- Decision: Open items:
+  - Flash traffic was not measured. Analytically: one persistent reference-field write when init() gets a different key, none for the same key. No existing probe isolates it.
+  - Persistent Cipher objects created before this upgrade have no stored key and throw UNINITIALIZED_KEY until init() is called again; noted in TODO.
+  - Not rerun: JCAlgTest and API acceptance campaigns, PQC suite.
+  - Independent review is next.
+- Artifacts/logs: as above (ignored by git).

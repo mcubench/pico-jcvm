@@ -1202,7 +1202,7 @@ index 4872d5b..49a1824 100644
    }
  }
 diff --git a/src/javacardx/crypto/Cipher.java b/src/javacardx/crypto/Cipher.java
-index 4b8ce26..b40ae68 100644
+index 4b8ce26..dfcff06 100644
 --- a/src/javacardx/crypto/Cipher.java
 +++ b/src/javacardx/crypto/Cipher.java
 @@ -7,7 +7,7 @@
@@ -1214,7 +1214,17 @@ index 4b8ce26..b40ae68 100644
  import static javacardx.crypto.AEADCipher.ALG_AES_CCM;
  import static javacardx.crypto.AEADCipher.ALG_AES_GCM;
  
-@@ -1205,7 +1205,7 @@ public abstract class Cipher {
+@@ -67,6 +67,9 @@ public abstract class Cipher {
+   private byte[] modulus;
+   private byte[] exponent;
+   private byte[] buffered;
++  // The key given to init(); update/doFinal re-check that it is still
++  // initialized (review #12 part 2: clearKey() must stop the Cipher).
++  private Key key;
+ 
+   /**
+    * Cipher algorithm <code>ALG_DES_CBC_NOPAD</code> provides a cipher using
+@@ -1205,7 +1208,7 @@ public abstract class Cipher {
          throws CryptoException {
        // JCRE-owned temporary instance in RAM; its state is never written to
        // persistent memory and is lost on reset or power loss.
@@ -1223,7 +1233,7 @@ index 4b8ce26..b40ae68 100644
                                                          paddingAlgorithm, (byte) 0);
      }
  
-@@ -1219,7 +1219,7 @@ public abstract class Cipher {
+@@ -1219,7 +1222,7 @@ public abstract class Cipher {
       * caller.
       */
      public void close() {
@@ -1232,7 +1242,7 @@ index 4b8ce26..b40ae68 100644
      }
  
      /**
-@@ -1322,7 +1322,7 @@ public abstract class Cipher {
+@@ -1322,7 +1325,7 @@ public abstract class Cipher {
       * called from a context other than the one that opened it.
       */
      private Cipher delegate() {
