@@ -2185,6 +2185,25 @@ public final class JCTransactionProbe extends Applet {
         buffer[0] = 1;
         break;
       }
+      case (byte)160: {
+        // Review #12 part 2 (CRY-07/09): after clearKey() the Cipher must not
+        // keep using its copy of the key; doFinal throws UNINITIALIZED_KEY.
+        AESKey clearedKey = aesKey(KeyBuilder.TYPE_AES, (byte)0x44);
+        Cipher clearedKeyCipher =
+            Cipher.getInstance(Cipher.ALG_AES_BLOCK_128_ECB_NOPAD, false);
+        clearedKeyCipher.init(clearedKey, Cipher.MODE_ENCRYPT);
+        clearedKey.clearKey();
+        byte result = 2;
+        try {
+          clearedKeyCipher.doFinal(new byte[16], (short)0, (short)16,
+              new byte[16], (short)0);
+        } catch (CryptoException e) {
+          result = e.getReason() == CryptoException.UNINITIALIZED_KEY
+              ? (byte)1 : (byte)3;
+        }
+        buffer[0] = result;
+        break;
+      }
       case (byte)153: {
         byte result = 2;
         try {

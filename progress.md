@@ -37617,3 +37617,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Part 1 of #12 is fixed.
 - Decision: Part 2 is still open: `init(k); k.clearKey(); doFinal()` must throw UNINITIALIZED_KEY and must not keep using the copied key. It needs its own probe case first.
 - Artifacts/logs: as above (ignored by git).
+
+## 2026-11-30 Review #12 part 2 regression test: doFinal after clearKey (fails before fix) 10 min
+
+- Step-Id: `20261130-2335-cipher-clearkey-test`
+- Task: CRY-07/CRY-09; review finding #12, part 2.
+- When: '2026-11-30 23:25 CET' - '2026-11-30 23:35 CET' (approximate)
+- Model: `claude-opus-5-5`
+- Change:
+  - The probe applet (`tests/fixtures/local/jcsystem_transaction_applet/JCTransactionProbe.java`, a test fixture) gains case 160: AES-128 ECB `init(k)`, `k.clearKey()`, then `doFinal`. It returns 1 for UNINITIALIZED_KEY, 2 when doFinal succeeds and 3 for another reason.
+  - Default VPCD case `(160, 01)`; physical probe `8000A00000` → `019000`.
+- Validation: `tools/test-jcsystem-transaction-applet` fails: case 160 returned `02`, so doFinal succeeded with the cleared key.
+- Artifacts/logs: scratch only.
