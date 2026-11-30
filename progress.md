@@ -36972,3 +36972,19 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: G8 hardening is as far as possible without an on-card verifier.
 - Decision: The G8 residual is the known no-verifier gap (SPEC INV-18); no further code change is planned here.
 - Artifacts/logs: `artifacts/logs/g8l-*.log` (ignored by git).
+
+## 2026-11-30 Heap reclaim: JCAlgTest ALG_SUPPORT_BASIC timing on F42D 45 min
+
+- Step-Id: `20261130-0900-heap-reclaim-jcalgtest`
+- Task: `RMI-PHYSICAL-PRESSURE` follow-up (review asked for a JCAlgTest timing).
+- When: '2026-11-30 09:20 CET' - '2026-11-30 10:05 CET' (approximate; clock time of the runs)
+- Model: `claude-opus-5-5`
+- Change: none to firmware. TODO and HANDOFF updated.
+- Validation: On F42DD9D07D6D2B07, normal max_crypto, empty card plus the unchanged JCAlgTest 1.8.5/jc305 CAP, client `jcalgtest.client.1.8.5-20261121`, `tools/run-jcalgtest -op ALG_SUPPORT_BASIC`:
+  - with the heap-reclaim change (HEAD `82d1f0be`): 8,896 APDUs, 637 s wall time (635.0 s of APDU time), median 60 ms, max 23,820 ms;
+  - baseline (the four reclaim files at `0987b4b8`, otherwise HEAD): 8,896 APDUs, 737 s (734.9 s), median 62 ms, max 78,189 ms;
+  - the support CSVs match except the CPLC build stamp and `MEMORY_TYPE_PERSISTENT` (94227 B against 94230 B).
+  - JCAlgTest was uninstalled after each run. F42D was restored to the HEAD build (UF2 `c04fe978…1dd1`, CYCLE:PASS, ISD only).
+- Result: The extra collections cost nothing measurable here; total time fell 14 % and the worst APDU dropped from 78 s to 24 s. The likely reason is that frequent small collections avoid a few very slow low-RAM collections.
+- Decision: The heap-reclaim review item is closed. A byte-based threshold stays optional.
+- Artifacts/logs: `artifacts/results/heap-reclaim-jcalgtest-new/`, `artifacts/results/heap-reclaim-jcalgtest-base/` (ignored by git).

@@ -163,8 +163,9 @@ several items. (4) Performance work waits for measurements.
     collector also runs after 128 Java allocations since the last collection.
     Review (partial): no defect found. The latency for the pressure fixture
     was measured (80 ms per call with the trigger, 94 ms median without it;
-    the baseline also failed calls). Open: time a JCAlgTest slice, and
-    consider a byte-based threshold.
+    the baseline also failed calls). JCAlgTest ALG_SUPPORT_BASIC on F42D:
+    635 s with the change against 735 s without, with identical support results
+    (`20261130-0900-heap-reclaim-jcalgtest`). Optional: a byte-based threshold.
     **SEC-INV-G28.** Done: bytecode, makeTransient, buildKey and the native
     getInstance/PQC factories and NamedParameterSpec are tracked
     (`20261130-0410-g28-factories-fix`, `20261130-0815-g28-pqc-params-fix`).
