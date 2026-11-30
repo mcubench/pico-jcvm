@@ -335,6 +335,10 @@ def vectors(kem: bool = True, dsa: bool = True) -> list[tuple[bytes, bytes, str]
           crypto(NO_SUCH_ALGORITHM), "KEM.getInstance ALG_DHKEM unsupported")
     b.add(apdu(0x29, data=s16(0x0103), le=True), crypto(NO_SUCH_ALGORITHM),
           "NamedParameterSpec.getInstance X25519 unsupported")
+    # G28: abort nulls a PQC key built in the transaction and its
+    # NamedParameterSpec (0x80 = params were stored; no survivor bits).
+    b.add(apdu(0x61, data=s16(NAME[512], ATTR_PUBLIC), le=True), b"\x80" + OK,
+          "abort nulls buildKey key and its params")
     if kem:
         kem_vectors(b, data)
     if dsa:

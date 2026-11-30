@@ -36707,3 +36707,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The lock is complete. F42D is an empty card on `0891465a…9ce4` firmware.
 - Decision: None open for GP-03. GP-LOCKED-CLEANUP remains future work.
 - Artifacts/logs: `artifacts/logs/gp03init-*.log` (ignored by git).
+
+## 2026-11-30 G28 regression test: PQC key params survive abort (fails before fix) 20 min
+
+- Step-Id: `20261130-0800-g28-pqc-params-test`
+- Task: `SEC-INV-G28` residual (NamedParameterSpec from `PQCKeyFactory.buildKey`).
+- When: '2026-11-30 07:40 CET' - '2026-11-30 08:00 CET' (approximate)
+- Model: `claude-opus-5-5`
+- Change: The PQC probe (`tests/fixtures/local/pqc_applet`, SDK 26.1, CAP 2.3) gains INS `61`. Inside a transaction it builds an ML-KEM-512 public key, stores `getParams()` in a CLEAR_ON_DESELECT `Object[]`, aborts, and reports the survivors. `tests/integration/pqc_vectors.py` expects `80` (params were stored; nothing survives). The earlier "untestable" note was wrong: this fixture already builds with the JC 3.2 preview API.
+- Validation: `tests/integration/test_pqc_vpcd.py` on the max_crypto emulator fails as intended with `829000`. The key reference is nulled; the NamedParameterSpec reference survives.
+- Result: G28 residual confirmed.
+- Decision: Note the allocation in `newNamedParameterSpec` (`choupi/src/native_pqc.cpp`), which also covers `NamedParameterSpec.getInstance`.
+- Artifacts/logs: `artifacts/logs/g28pqc-test.log` (ignored by git).

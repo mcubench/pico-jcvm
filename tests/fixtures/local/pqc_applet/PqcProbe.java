@@ -238,6 +238,22 @@ public class PqcProbe extends Applet {
         out = 1;
         break;
       }
+      case 0x61: { // TX_ABORT_PARAMS (G28): data = name, attributes.
+        // Objects created inside an aborted transaction must become null
+        // (JCRE 7.6.3): bit 0 = key survived, bit 1 = its params survived
+        // in a transient Object[], bit 7 = params were stored.
+        Object[] held = JCSystem.makeTransientObjectArray((short) 1,
+                                                          JCSystem.CLEAR_ON_DESELECT);
+        JCSystem.beginTransaction();
+        Key built = PQCKeyFactory.buildKey(s(a, d), s(a, (short) (d + 2)));
+        held[0] = ((EncodableKey) built).getParams();
+        boolean stored = held[0] != null;
+        JCSystem.abortTransaction();
+        a[0] = (byte) ((built == null ? 0 : 1) | (held[0] == null ? 0 : 2)
+                       | (stored ? 0x80 : 0));
+        out = 1;
+        break;
+      }
       case 0x60: // FREE: drop references and request object deletion (0x50 is GP INITIALIZE UPDATE)
         keys[0] = keys[1] = keys[2] = null;
         kem = null;
