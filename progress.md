@@ -36928,3 +36928,19 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: G8 is closed for CAPs that carry a Descriptor.
 - Decision: An independent review is next.
 - Artifacts/logs: `artifacts/logs/g8-*.log` (ignored by git).
+
+## 2026-11-30 G8 review (partial) recorded; SIO cleanup capture 20 min
+
+- Step-Id: `20261130-1330-g8-review-sio-capture`
+- Task: inventory G8; `SIO-PHYSICAL-CLEANUP`.
+- When: '2026-11-30 13:05 CET' - '2026-11-30 13:25 CET' (approximate)
+- Model: `claude-opus-5-5` (the reviewer was a separate read-only agent)
+- Change: documentation only.
+  - G8 review of `9736d8e7`: partial. The code is memory-safe, uses matching offset units, and LOAD already rejects duplicate Descriptor offsets. No legitimate call is wrongly rejected (constructors, super constructors, private calls on `this` and on same-class instances).
+  - But the check fails open for a hostile CAP, which can omit the Descriptor or forge class membership, and GPPro LOADs omit the Descriptor anyway. The compatibility evidence is weak, because GPPro-loaded JCAlgTest has no Descriptor.
+  - Inventory G8 is reworded to "hardened for honest Descriptor CAPs"; the field-access class-chain check remains the guard against hostile CAPs. This is the no-on-card-verifier residual (SPEC INV-18).
+  - SIO cleanup: another physical run failed cleanup on package `A000000151000002`. The 300 s serial capture shows only periodic `CHOUPI:STATUS`/`choupi_runtime` lines, so it is inconclusive about a reset. Leftovers were deleted manually and F42D is ISD-only. TODO updated.
+- Validation: none beyond the run above.
+- Result: G8 status is stated accurately.
+- Decision: Possible further hardening: reject Descriptor records that are interfaces or name external classes as StaticMethodref targets. That would close two of the three forgeries; not done here.
+- Artifacts/logs: `artifacts/logs/sio-cleanup-*.log` (ignored by git).

@@ -153,7 +153,11 @@ several items. (4) Performance work waits for measurements.
     cleanup DELETE of the client applet fails with `SCARD_E_NOT_TRANSACTED`.
     The same happens without the G22 change. A manual GPPro `--delete` right
     afterwards succeeds in about 0.5 s, and no PANIC was seen on serial.
-    Suspect PC/SC timing right after the probe disconnects (reset).
+    Suspect PC/SC timing right after the probe disconnects (reset). A serial
+    capture (2026-11-30) showed only the runtime's periodic status lines, which
+    neither confirms nor rules out a card reset. The failing AID varies between
+    runs (client applet, then package `A000000151000002`). Next: run a
+    telemetry build with the serial monitor across the cleanup DELETEs.
     **RMI-PHYSICAL-PRESSURE.** Fixed 2026-11-30 (user decision: collect when
     handles run low; `20261130-1135-heap-reclaim-handles`). The ARM post-APDU
     collector also runs after 128 Java allocations since the last collection.
