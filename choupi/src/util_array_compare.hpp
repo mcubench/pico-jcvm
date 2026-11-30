@@ -15,7 +15,12 @@ inline jbyte_t compareSignedConstantTime(Left left, Right right,
     const int a = left(index);
     const int b = right(index);
     const int difference = (a > b) - (a < b);
-    result += difference & -static_cast<int>(result == 0);
+    int keep = -static_cast<int>(result == 0);
+#if defined(__GNUC__)
+    // Value barrier: keep the compiler from turning the mask into a branch.
+    __asm__ volatile("" : "+r"(keep));
+#endif
+    result += difference & keep;
   }
   return static_cast<jbyte_t>(result);
 }

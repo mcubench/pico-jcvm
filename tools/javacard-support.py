@@ -647,10 +647,11 @@ def emit(config: dict[str, bool], out_dir: Path, profile: str) -> None:
             "javacard/framework|JCSystem|JCSystem/getUnusedCommitCapacity()S|static",
             "javacard/framework|JCSystem|JCSystem/getMaxCommitCapacity()S|static",
             # Inventory G22 / CRY-23: ROM-internal callers (AID.equals, ...)
-            # get the constant-time compare and range-checked non-atomic ops.
+            # get the constant-time compare. arrayCopyNonAtomic/arrayFillNonAtomic
+            # must stay ROM Java: ROM Util.arrayCopy/arrayFill call them inside
+            # their own transaction, and a native non-atomic write would escape
+            # it (SPEC INV-14).
             "javacard/framework|Util|Util/arrayCompare([BS[BSS)B|static",
-            "javacard/framework|Util|Util/arrayCopyNonAtomic([BS[BSS)S|static",
-            "javacard/framework|Util|Util/arrayFillNonAtomic([BSSB)S|static",
             "javacard/security|RandomData|RandomData/getInstance(B)Ljavacard/security/RandomData;|static",
             "javacard/security|RandomData|RandomData/getAlgorithm()B|instance",
             "javacard/security|RandomData|RandomData/generateData([BSS)V|instance",

@@ -36835,3 +36835,22 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Regression confirmed. The existing transaction suites (141 VPCD, 42 physical) had not covered `Util.arrayCopy`/`arrayFill` rollback into persistent arrays.
 - Decision: Keep only `Util.arrayCompare` native (the CRY-23 part). Return the two NonAtomic methods to ROM Java so the ROM atomic methods stay transactional; external NonAtomic calls keep the checked native intercept. Add the value barrier.
 - Artifacts/logs: `artifacts/logs/g22r-test.log` (ignored by git).
+
+## 2026-11-30 G22 correction: keep NonAtomic Util methods in ROM Java (restore arrayCopy/arrayFill atomicity) 30 min
+
+- Step-Id: `20261130-1110-g22-keep-nonatomic-java`
+- Task: inventory G22, SPEC INV-14 (independent review finding).
+- When: '2026-11-30 10:50 CET' - '2026-11-30 11:20 CET' (approximate)
+- Model: `claude-opus-5-5`
+- Change:
+  - `tools/javacard-support.py` keeps only `Util.arrayCompare` native. The `arrayCopyNonAtomic`/`arrayFillNonAtomic` natives are removed from `choupi/src/jni.cpp`; the shared range-checked ops stay for the external intercept.
+  - `compareSignedConstantTime` gets a GCC value barrier on the mask, as the reviewer asked.
+  - `tools/test-util-compare` now requires the two NonAtomic methods to stay ROM Java. That is a corrected requirement (SPEC INV-14), not a weaker test. The uncommitted heap-reclaim work was set aside during validation, so this evidence is for the G22 correction alone.
+- Validation:
+  - `tools/test-sio-cross-aid-vpcd` 35/35, including "abortTransaction rolls back Util.arrayCopy and arrayFill" (`6AD3` before, `43cc387b`). `tools/test-util-compare` 6/6 unit checks and 3/3 dispatcher checks. `tools/test-native-index` 4/4.
+  - VPCD: `tools/test-symm-crypto-vpcd` 208/208, `tools/test-asymm-crypto-vpcd` 113/113, `tools/test-jcsystem-transaction-applet` 141/141, PQC 973/973, `tools/test-gppro-scp03-vpcd` PASS.
+  - ARM max_crypto rc=0, mode=normal, no C/C++ warnings. F42D CYCLE:PASS, UF2 `cff35095…4a4a`. `tools/test-jcsystem-transaction-physical` 42/42, `tools/test-symm-crypto-pcsc` 208/208, `PICO2_SUPPORT_PROFILE=max_crypto tools/test-asymm-crypto-pcsc` 101/101.
+  - The `8055` rollback check was not run on hardware, because the physical SIO probe has its own APDU set.
+- Result: INV-14 restored. G22's constant-time part is kept. F42D ran the regressed image from 10:55 to 11:15; no evidence or campaign used it beyond the runs recorded here.
+- Decision: An independent re-review of the corrected G22 is next. Then resume the heap-reclaim change.
+- Artifacts/logs: `artifacts/logs/g22r-*.log` (ignored by git).

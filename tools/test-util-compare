@@ -13,12 +13,21 @@ else
   printf 'TEST:FAIL util_compare_test does not build (see %s)\n' "${build_dir}.log"
   status=1
 fi
-for method in ARRAYCOMPARE ARRAYCOPYNONATOMIC ARRAYFILLNONATOMIC; do
+if grep -Eq "case JAVACARD_FRAMEWORK_UTIL_ARRAYCOMPARE(__[A-Z_]+)?:" "${jni}"; then
+  printf 'TEST:PASS ROM Util.arrayCompare is native\n'
+else
+  printf 'TEST:FAIL ROM Util.arrayCompare is native\n'
+  status=1
+fi
+# ROM Util.arrayCopy/arrayFill call the NonAtomic methods inside their own
+# transaction; those must stay ROM Java so the writes are journalled (SPEC
+# INV-14, G22 review). External calls use the checked bc_invoke intercept.
+for method in ARRAYCOPYNONATOMIC ARRAYFILLNONATOMIC; do
   if grep -Eq "case JAVACARD_FRAMEWORK_UTIL_${method}(__[A-Z_]+)?:" "${jni}"; then
-    printf 'TEST:PASS ROM Util.%s is native\n' "${method}"
-  else
-    printf 'TEST:FAIL ROM Util.%s is native\n' "${method}"
+    printf 'TEST:FAIL ROM Util.%s stays ROM Java\n' "${method}"
     status=1
+  else
+    printf 'TEST:PASS ROM Util.%s stays ROM Java\n' "${method}"
   fi
 done
 exit "${status}"

@@ -2203,29 +2203,15 @@ jshort_t utilArrayFillNonAtomic(JC_Array &array, const jshort_t offset,
   return static_cast<jshort_t>(static_cast<uint16_t>(offset + length));
 }
 
-// ROM Util methods made native (inventory G22): ROM-internal callers such as
-// AID.equals get the same checks and the constant-time compare. External
-// calls are intercepted in bc_invoke.cpp before reaching these.
+// ROM Util.arrayCompare made native (inventory G22): ROM-internal callers such
+// as AID.equals get the constant-time compare. External calls are intercepted
+// in bc_invoke.cpp before reaching it.
 jbyte_t javacard_framework_Util_arrayCompare(
     std::shared_ptr<JC_Array> source, const jshort_t source_offset,
     std::shared_ptr<JC_Array> destination, const jshort_t destination_offset,
     const jshort_t length) {
   return utilArrayCompare(*source, source_offset, *destination,
                           destination_offset, length);
-}
-
-jshort_t javacard_framework_Util_arrayCopyNonAtomic(
-    std::shared_ptr<JC_Array> source, const jshort_t source_offset,
-    std::shared_ptr<JC_Array> destination, const jshort_t destination_offset,
-    const jshort_t length) {
-  return utilArrayCopyNonAtomic(*source, source_offset, *destination,
-                                destination_offset, length);
-}
-
-jshort_t javacard_framework_Util_arrayFillNonAtomic(
-    std::shared_ptr<JC_Array> array, const jshort_t offset,
-    const jshort_t length, const jbyte_t value) {
-  return utilArrayFillNonAtomic(*array, offset, length, value);
 }
 
 } // namespace jcvm
