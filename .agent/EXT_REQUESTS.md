@@ -1,5 +1,24 @@
 # External validation requests
 
+## WIN-PQC-CLIENT-20261201 — verify the shared JCAlgTest client on Windows
+
+Created 2026-12-01 12:07 CET. Download the [ARM max_crypto Windows bundle](../build/external-test/pico-jcvm-max_crypto-arm-pico2-d5cf278c_20261201.zip)
+and its [SHA-256 file](../build/external-test/pico-jcvm-max_crypto-arm-pico2-d5cf278c_20261201.zip.sha256).
+The bundle uses source `d5cf278c` and the supplied client `1.8.6-20261201-1155`.
+
+On Windows, verify the ZIP hash and extract it. With Java 8 or newer on
+`PATH`, open PowerShell in the extracted folder and use an idle Pico 2 whose
+card storage can be cleared. Follow the BOOTSEL prompts for each mode.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\run-all.ps1 -Modes pqc,pqcperf
+```
+
+Return `results\campaign_<timestamp>.zip`, including failure logs if a test
+stops. The package README describes the expected 19 PQC support rows and 33
+performance measurements. The recorded chip ID, reader, UF2 hash and serial
+output identify each run.
+
 ## PICO-JCVM-CUTOVER-20261130 — GitHub and workspace rename
 
 Created 2026-11-30 16:41 CET. The [rename plan](../docs/rename-pico-jcvm-plan.md)

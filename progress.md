@@ -38299,3 +38299,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The 45-second plain VPCD jc32 basic run exhausted storage and did not finish. Retried with the RP2350 storage overlay and object deletion to exercise the unchanged jc32 CAP through PC/SC, which jCardSim cannot do. All 19 PQC support rows passed and peak storage was 23305/98304 bytes (23.707%). The full basic run reached its 120-second bound during later non-PQC signature probes.
 - Decision: Use the shared pin for new runs. Hardware acceptance, PQC performance and Windows package execution were outside this check.
 - Artifacts/logs: `build/jcalgtest-pin-20261201-1155/`, `artifacts/results/jcalgtest-support-vpcd-20261201T105937Z/` (plain), `artifacts/results/jcalgtest-support-vpcd-20261201T110138Z/` (overlay); JAR SHA-256 `5563f25c6f788620e39a5037ed8566d509d14b5c53bb9eff7f12d49306def8f2`.
+
+## 2026-12-01 Prepare the Windows PQC test bundle 3 min
+
+- Step-Id: `20261201-1207-windows-pqc-package`
+- Task: WIN-PQC-CLIENT-20261201.
+- When: '2026-12-01 12:05 CET' - '2026-12-01 12:08 CET'.
+- Model: `gpt-6`.
+- Change: Built normal ARM max_crypto firmware from `d5cf278c` in an isolated checkout with the pinned submodules and repository patches. Packaged the empty-card image, unchanged jc305 and jc32 CAPs, shared 1.8.6-20261201-1155 client, and Windows runners. Added the external validation request.
+- Validation: `./tools/build arm --profile max_crypto` succeeded. The build emitted Java/SDK notices and a make jobserver warning, with no ARM compiler warnings. Copied the Java Card toolchain fixtures into the isolated checkout after the catalog rejected their external symlink. Verified all 92 fixture records, ran the no-debug and empty-storage gate on the bundled UF2, compared archived CAP/JAR bytes against their pins, checked all 24 archived payload hashes and the ZIP checksum, and started the packaged client under Java 8 with `--help`. Windows and physical execution remain pending.
+- Result: The image CPLC source ID is `0xD5CF278C0AAFCEEA`. The empty-card UF2 SHA-256 is `2d999296a66e9bd5c575eacf203bb5f95ca3b19da58fda98920b7b5fd895e60b`.
+- Decision: Return the Windows campaign ZIP under WIN-PQC-CLIENT-20261201. The package excludes the shared checkout's in-progress VM changes.
+- Artifacts/logs: `build/external-test/pico-jcvm-max_crypto-arm-pico2-d5cf278c_20261201.zip` (SHA-256 `e2d467d085980bb58ff75dabe7e3b3e6e0cda1d57e518e2e961d37506f9ddb17`); `build/windows-external-d5cf278c-build.log`.

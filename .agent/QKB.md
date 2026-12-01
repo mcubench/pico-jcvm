@@ -72,6 +72,8 @@ Historical tokens: `8E464F4E2BBC0A19`, `D92E743D5F640C0F`,
 
 ## Build and API troubleshooting
 
+- In an isolated checkout, `fixture-path --verify` reports `fixture escapes repository: toolchain.jc305` if `.local-toolchain` is a symlink outside that checkout. Copy the `.local-toolchain/java-card` fixture directory into the checkout. The other toolchain entries can link to the original workspace.
+
 - LeakSanitizer can fail at startup in the restricted sandbox. The EC-group test requires leak detection and passes through host execution. Native SCP03 key and sensitive-buffer tests pass with ASan enabled and `ASAN_OPTIONS=detect_leaks=0`.
 - The jc305 VPCD runner once rejected the documented client override because it pinned the older 1.8.5 JAR. The runner now checks the 2026-11-21 pin from the fixture catalog.
 - The ad-hoc RISC-V `max_crypto` build failed at `native_random.cpp` with

@@ -1,6 +1,6 @@
 # Handoff
 
-Updated 2026-12-01 09:19 CET. Active work and dependencies are in [TODO.md](../TODO.md) and [EXT_REQUESTS.md](EXT_REQUESTS.md).
+Updated 2026-12-01 12:07 CET. Active work and dependencies are in [TODO.md](../TODO.md) and [EXT_REQUESTS.md](EXT_REQUESTS.md).
 
 ## Security integration
 
@@ -55,6 +55,6 @@ Updated 2026-12-01 09:19 CET. Active work and dependencies are in [TODO.md](../T
 - Continue P0 physical acceptance. CAPIN-04 frame limit and RV-60 legal
   matrix passed on EE11, and fixture cleanup returned it to ISD-only.
 - Windows DELETE and HOST-02 reconnect are closed (normal ARM `6ca9856b`). See progress for timings.
-- ARM v0.3 UF2s are in `build/release/v0.3`; the Windows bundle is
-  `build/external-test/pico2-jcvm-v0.3-arm-external-test`. Both images passed
-  matched Windows workloads. See `20261129-2041-v03-diagnostic-matched-return`.
+- The ARM Windows bundle for `d5cf278c` with the shared PQC client is ready.
+  Windows results are pending under [WIN-PQC-CLIENT-20261201](EXT_REQUESTS.md#win-pqc-client-20261201--verify-the-shared-jcalgtest-client-on-windows).
+  Earlier v0.3 matched Windows evidence is in `20261129-2041-v03-diagnostic-matched-return`.
