@@ -39181,3 +39181,16 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   - F42DD9D07D6D2B07 (firmware `e3f0f294f20397a9…`): 31 LOAD rejections, 3/3 runtime cases, positive control and recovery all PASS (`artifacts/logs/cap-malformed-physical-20261201T191340Z.log`).
   - `tools/monitor --seconds 8`: no FAULT or TEST:FAIL. GPPro list: ISD only.
 - Artifacts/logs: as above (ignored by git).
+
+## 2026-12-01 CAPIN-07 resolveClassref bound analysis and handoff refresh
+
+- Step-Id: `20261201-2018-capin07-analysis-handoff`
+- Task: CAPIN-07 `resolveClassref` full-record bound; keep HANDOFF current.
+- When: '2026-12-01 20:14 CET' - '2026-12-01 20:18 CET'
+- Model: `claude-opus-5-5`
+- Change:
+  - TODO CAPIN-07 now records the likely cause of the reverted 2026-11-21 attempt: `getSize(cap23)` must use the CAP format of the resolved, possibly imported ROM, package.
+  - It also records why no fix landed: no red test is possible through APDUs, because LOAD bounds uploaded records, and the unit harness would need installed `Package` objects.
+  - HANDOFF records F42D's current firmware and state, CCID-02's external dependency, and the CAPIN-07/RV-01 physical results.
+- Validation: HANDOFF is under 60 lines. No code change.
+- Artifacts/logs: none.

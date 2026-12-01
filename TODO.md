@@ -61,7 +61,7 @@ normal image where practical. Measure before optimizing.
 
 ### CAPIN-07
 
-- [ ] Physical LOAD rejection and recovery passed on F42D 2026-12-01 (`tools/test-cap-malformed-physical`, 31 images incl. superclass cycle/mid-record and vtable bounds). Open: resolve the full-record bound in `resolveClassref` with the SIO SensitiveResult regression covered.
+- [ ] Physical LOAD rejection and recovery passed on F42D 2026-12-01 (`tools/test-cap-malformed-physical`, 31 images incl. superclass cycle/mid-record and vtable bounds). Open: resolve the full-record bound in `resolveClassref` with the SIO SensitiveResult regression covered. The 2026-11-21 attempt (`getSize()` bound) broke SIO Signature SensitiveResult; likely cause: `jc_cap_class_info::getSize(cap23)` needs the CAP format of the *resolved* (possibly imported ROM) package, not the caller's. LOAD already bounds uploaded records, so no APDU reaches the gap; a red test needs a unit harness that builds installed `Package` objects.
 
 ### CAPIN-08
 
