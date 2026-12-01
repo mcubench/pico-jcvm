@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+# CAPIN-07 / G4 physical acceptance: every LOAD-rejected malformed JCAlgTest
+# image from tests/integration/cap_malformed_vpcd_test.py must be refused
+# (6A80) on the token, store nothing, and leave the card manager usable.
+set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
+require_host_usb_access
+[[ $# -eq 1 ]] || die "usage: PICO_JCVM_HOST_USB_ACCESS=1 ./tools/test-cap-malformed-physical 'exact reader name'"
+reader="$1"
+gp_jar="${repo_root}/.local-toolchain/globalplatformpro/tool/target/gp.jar"
+build_dir="${repo_root}/build/cap-malformed-physical"
+package_aid=4A43416C6754657374
+mkdir -p "${build_dir}/classes" "${repo_root}/artifacts/logs"
+log="${repo_root}/artifacts/logs/cap-malformed-physical-$(date -u +%Y%m%dT%H%M%SZ).log"
+exec > >(tee "${log}") 2>&1
+gp=("${repo_root}/tools/env" java -jar "${gp_jar}" "--reader=${reader}")
+pcsc_refresh_if_reader_missing "${reader}"
+timeout 45 "${gp[@]}" --list > "${build_dir}/list-before.txt" 2>&1 ||
+  die "initial GPPro list failed"
+grep -qi "${package_aid}" "${build_dir}/list-before.txt" &&
+  die "package ${package_aid} is already on the card; refusing to test over it"
+mapfile -t images < <(python3 - <<'PY'
+import sys
+sys.path.insert(0, "tests/integration")
+import contextlib, io
+import cap_malformed_vpcd_test as m
+names = list(m.G4_LOAD_REJECTIONS) + [
+    "unknown-component-tag", "missing-reference-location",
+    "missing-import-component", "external-superclass-without-import",
+    "missing-static-field-component",
+    "external-superclass-import-token-out-of-range",
+    "superclass-self-cycle", "superclass-mid-record",
+    "vtable-offset-out-of-range"]
+for name in names:
+    with contextlib.redirect_stdout(io.StringIO()):
+        path = m.build_malformed_load_code(name)
+    print(path)
+PY
+)
+# Positive control: the unmodified image through the same probe must load.
+control="${build_dir}/unmodified-load-code.bin"
+python3 - "${control}" <<'PY'
+import sys
+from zipfile import ZipFile
+sys.path.insert(0, "tests/integration")
+import cap_malformed_vpcd_test as m
+with ZipFile(m.CAP_PATH) as archive:
+    parts = []
+    for name, tag in m.COMPONENTS:
+        try:
+            parts.append(m.component(archive, "algtest/javacard", name, tag))
+        except KeyError:
+            pass
+open(sys.argv[1], "wb").write(b"".join(parts))
+PY
+echo "CAP_MALFORMED_PHYSICAL:IMAGES count=${#images[@]}"
+"${repo_root}/tools/env" javac -cp "${gp_jar}" -d "${build_dir}/classes" \
+  "${repo_root}/tests/hardware/RawLoadCodeProbe.java"
+status=0
+"${repo_root}/tools/env" java -cp "${build_dir}/classes:${gp_jar}" RawLoadCodeProbe \
+  "${reader}" "${package_aid}" 6A80 "${images[@]}" || status=1
+timeout 45 "${gp[@]}" --list > "${build_dir}/list-after.txt" 2>&1 || die "GPPro list after rejections failed"
+if grep -qi "${package_aid}" "${build_dir}/list-after.txt"; then
+  echo "CAP_MALFORMED_PHYSICAL:FAIL rejected package was stored"; status=1
+fi
+"${repo_root}/tools/env" java -cp "${build_dir}/classes:${gp_jar}" RawLoadCodeProbe \
+  "${reader}" "${package_aid}" 9000 "${control}" || status=1
+timeout 45 "${gp[@]}" --list > "${build_dir}/list-control.txt" 2>&1 || true
+if grep -qi "${package_aid}" "${build_dir}/list-control.txt"; then
+  timeout 60 "${gp[@]}" --delete "${package_aid}" || status=1
+else
+  echo "CAP_MALFORMED_PHYSICAL:FAIL positive control package not listed"; status=1
+fi
+"${repo_root}/tools/build-interface-only-library-fixture" > /dev/null
+timeout 90 "${gp[@]}" --load "${repo_root}/build/interface-only-library/out/ifonly/javacard/ifonly.cap" &&
+  timeout 60 "${gp[@]}" --delete A000000151000601 ||
+  { echo "CAP_MALFORMED_PHYSICAL:FAIL card manager did not recover"; status=1; }
+if (( status == 0 )); then
+  echo "CAP_MALFORMED_PHYSICAL:PASS images=${#images[@]} log=${log}"
+fi
+exit "${status}"

@@ -39144,3 +39144,21 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   - The step `20261201-1915-library-empty-method-red` keeps its wrong Step-Id time, as already noted in its record.
 - Validation: No `When` range in today's records is reversed now.
 - Artifacts/logs: none.
+
+## 2026-12-01 CAPIN-07 / G4 physical acceptance: malformed LOAD images are refused on hardware
+
+- Step-Id: `20261201-2011-cap-malformed-physical`
+- Task: P0 CAPIN-07 (physical LOAD rejection and recovery) and the LOAD part of RV-20261106-01.
+- When: '2026-12-01 20:08 CET' - '2026-12-01 20:11 CET'
+- Model: `claude-opus-5-5`
+- Change:
+  - New `tests/hardware/RawLoadCodeProbe.java` LOADs exact raw load images over PC/SC, with a fresh SCP03 session per image, and checks the final status word.
+  - New `tools/test-cap-malformed-physical '<reader>'` builds every LOAD-rejected image of `tests/integration/cap_malformed_vpcd_test.py`: the G4 control-flow set, missing components, an unknown tag, superclass cycle and mid-record, vtable bounds and import token. 31 images in all.
+  - Each image must return 6A80, and the package must not be listed afterwards.
+  - A positive control, the unmodified image through the same probe, must load with 9000 and is then deleted.
+  - Recovery: the interface-only library loads and deletes.
+  - The tool refuses to run if the JCAlgTest package is already on the card.
+  - TODO CAPIN-07 and RV-20261106-01 updated.
+- Validation: F42DD9D07D6D2B07 (firmware `e3f0f294f20397a9…`): 31/31 rejected with 6A80, positive control 9000, recovery PASS, card ISD-only afterwards (`artifacts/logs/cap-malformed-physical-20261201T191039Z.log`).
+- Decision: CAPIN-07 stays open for the `resolveClassref` full-record bound. RV-01 stays open for the fall-through runtime case on hardware.
+- Artifacts/logs: as above (ignored by git).
