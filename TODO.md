@@ -207,10 +207,17 @@ normal image where practical. Measure before optimizing.
   (`0x24`) into a transient PQC key (CLEAR_ON_RESET or CLEAR_ON_DESELECT)
   fails with CryptoException ILLEGAL_VALUE (9C01); persistent keys work.
   Not investigated: limitation or defect.
-- [ ] **VPCD-MULTIPACKAGE-ABORT (found 2026-12-01).** `tools/test-vpcd-multipackage`
-  ends with "first VPCD process exited with -6" (abort) after its checks
-  pass, also on `ea2d2e10` without the LIBRARY-EMPTY-METHOD-LOAD fix. The
-  emulator log shows no reason. Reproduce under gdb and find the abort.
+- [ ] **INSTALL-OFFSET-DEFENCE-IN-DEPTH (found 2026-12-01, CAP-06 review).**
+  `find_cap_applet_install_offset` (`src/cap_load.cpp`) rejects offset 0
+  but not 0xFFFF. It reads only stored CAPs that LOAD and INSTALL validated
+  (which now reject 0xFFFF), so it is not reachable through APDUs; a fix
+  needs a unit-level regression first.
+- [ ] **SIO-INSTALL-6F00-FLAKE (seen 2026-12-01).** One of five
+  `tools/test-sio-cross-aid-vpcd` runs failed at service INSTALL
+  (`VPCD:INSTALL_FAIL stage=5 sw=6A80 vm=6F00`,
+  `artifacts/logs/sio-cross-aid-vpcd-20261201T182709Z.log`); the other four
+  passed 35/0 on the same binary. Reproduce in a loop and capture the VM
+  exception.
 - [ ] **SAME-CAP-TRANSIENTS-6A82.** Investigate the pre-existing VPCD
   `tools/test-same-cap-transients` failure at writer SELECT after restore
   (max_crypto PC). Reproduced before applying review #9 changes.

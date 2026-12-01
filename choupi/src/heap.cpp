@@ -84,8 +84,11 @@ struct VectorRootContext {
 };
 
 Heap &globalArrayHeap() {
-  static Heap heap(0, true);
-  return heap;
+  // Never destroyed: Context destructors release their global APDU objects
+  // here, and static Contexts can be destroyed after a function-local static
+  // (process exit on the PC emulator).
+  static Heap *const heap = new Heap(0, true);
+  return *heap;
 }
 
 void appendRootToVector(const jref_t reference, void *opaque) {

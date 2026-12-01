@@ -38938,3 +38938,31 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   - After an exact restore (`git diff choupi/src` empty) and a rebuild: 10/0.
 - Decision: The fix is accepted. CAP-06 stays `partial` because the StaticField accessor and systematic offset-consumer coverage gaps remain. An evidence entry was appended to `security/requirements.yaml`. `check` reports 0 errors and the dashboard was regenerated with no change.
 - Artifacts/logs: `artifacts/logs/interface-only-library-vpcd-*.log` (ignored by git).
+
+## 2026-12-01 VPCD-MULTIPACKAGE-ABORT fix: the global heap outlives static Contexts at emulator exit
+
+- Step-Id: `20261201-1931-global-heap-exit-order`
+- Task: TODO VPCD-MULTIPACKAGE-ABORT.
+- When: '2026-12-01 19:00 CET' - '2026-12-01 19:31 CET'
+- Model: `claude-opus-5-5`
+- Diagnosis:
+  - A core dump of the abort showed a Rust panic in the emulator MPU model (`handle_segfault` → `single_step_with_address_allowed`). The VM touched the wild address 0x5617f9b0cb35 after `VPCD:CAP_REGISTRY_SAVED`, during process exit.
+  - Bisect in a scratch worktree (`build/bisect-mp`, now removed), `aeecd243` good to `78b00802` bad. The first bad commit is `36f47482` (review #2: global APDU objects).
+  - That commit made `~Context` release the global APDU object and buffer through `globalArrayHeap()`. That heap is a function-local static, constructed lazily, so it is destroyed before static Contexts that were constructed earlier. Releasing into it at exit was a use-after-free.
+  - The device never exits, so only the PC emulator was affected.
+- Change: `choupi/src/heap.cpp` `globalArrayHeap()` allocates the heap once and never destroys it.
+- Validation:
+  - The existing regression `tools/test-vpcd-multipackage` was red (-6 at exit) and is now 48/0.
+  - VPCD (max_crypto PC):
+    - `test-vpcd-persistence` PASS, `test-jcarray` PASS;
+    - `test-jcsystem-transaction-applet` 164/0, `test-pc-vpcd-applet` 30/0;
+    - `test-object-deletion-vpcd` PASS;
+    - `test-sio-cross-aid-vpcd` 35/0 in four of five runs. The fifth failed once at service INSTALL (vm 6F00); recorded as TODO SIO-INSTALL-6F00-FLAKE.
+  - ARM `max_crypto` build: mode=normal, no C/C++ warnings.
+  - Hardware, F42DD9D07D6D2B07 (firmware `73764fba1710b71d…`):
+    - `cycle choupi` PASS;
+    - `tools/test-sio-cross-aid-physical` PASS, cleanup PASS (`artifacts/logs/sio-cross-aid-physical-20261201T183037Z.log`);
+    - `tools/test-jcsystem-transaction-physical` 42/0 (`artifacts/logs/jcsystem-transaction-physical-20261201T183055Z.log`).
+  - TODO also gains INSTALL-OFFSET-DEFENCE-IN-DEPTH from the CAP-06 review.
+- Decision: The bisect needed submodules cloned from the local checkouts, the OS patches applied (`build-pc` does not apply them), and the git environment that `git bisect run` exports unset.
+- Artifacts/logs: as above (ignored by git).
