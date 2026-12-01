@@ -247,8 +247,8 @@ std::shared_ptr<JC_Array> Heap::getGlobalArray(const jref_t reference) {
 
 namespace {
 // Review finding #2: APDU buffers are transient global arrays that live as long
-// as their context; one per context, so a small fixed table is enough.
-constexpr std::size_t kMaximumPinnedGlobalArrays = 32;
+// as their context; one per context the VM can keep (JCVM_MAX_APPLETS).
+constexpr std::size_t kMaximumPinnedGlobalArrays = JCVM_MAX_APPLETS;
 std::array<uint16_t, kMaximumPinnedGlobalArrays> pinned_global_arrays{};
 
 bool isPinnedGlobalArrayIndex(const uint16_t index) noexcept {
@@ -799,8 +799,11 @@ namespace {
 // Global instance indexes of JCRE-owned temporary Entry Point Objects. Only
 // OneShot instances are registered (a few per kind), so a linear scan is
 // cheaper than any index.
-// OneShot kinds plus one APDU object per context (review finding #2).
-constexpr std::size_t kMaximumTemporaryGlobalInstances = 48;
+// One APDU object per context the VM can keep, plus the OneShot instances
+// (one per kind, never released; 10 kinds today) with margin (finding #2).
+constexpr std::size_t kOneShotKindsWithMargin = 16;
+constexpr std::size_t kMaximumTemporaryGlobalInstances =
+    JCVM_MAX_APPLETS + kOneShotKindsWithMargin;
 std::array<uint16_t, kMaximumTemporaryGlobalInstances>
     temporary_global_instances{};
 std::size_t temporary_global_instance_count = 0;

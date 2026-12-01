@@ -185,6 +185,12 @@ several items. (4) Performance work waits for measurements.
     and 173 (init with an unset key); CRY-07 pass (2026-12-01 final
     re-review). Not blocking: RSA private/CRT, AES-CMAC/DES MAC and CCM/XTS
     are untested for unset-key init.
+    **REVIEW2-EXCEPTIONS (FW-28/SHR-07 partial).** Review finding #2 is fixed
+    for the APDU buffer, the APDU object and the install bArray (`36f47482`).
+    Still open: JCRE exception instances (the system exception objects,
+    `heap.cpp:1271,1283`) are ordinary applet-heap objects without a store
+    guard. Tests do not cover the APDU object in a static or array, or the
+    bArray in a field or array.
     **SEC-INV-G25.** Done for LOAD (`20261130-0130-rmi-inherited-remote-fix`).
     **RMI-PHYSICAL-6A88.** Resolved 2026-11-30: after wiping F42D with the
     empty-card UF2 (user-approved) the RMI fixture installs. The cause was

@@ -38151,3 +38151,21 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Change: `tests/unit/jcarray/transient_allocation_failure_test.cpp` pins one global APDU buffer for each of the `JCVM_MAX_APPLETS` (40) contexts the VM can keep, then releases them.
 - Validation: `tools/test-transient-allocation-failures` fails: `pinned=33` (the pin table holds 32).
 - Artifacts/logs: scratch only.
+
+## 2026-12-01 Review #2 capacity: pin and temporary tables sized from JCVM_MAX_APPLETS
+
+- Step-Id: `20261201-0916-review2-capacity-fix`
+- Task: finding (1) of the review #2 fix review (test from the previous step).
+- When: '2026-12-01 09:14 CET' - '2026-12-01 09:16 CET'
+- Model: `claude-opus-5-5`
+- Change: `choupi/src/heap.cpp`:
+  - The pin table holds `JCVM_MAX_APPLETS` (40) entries, one per context the VM keeps.
+  - The temporary-instance table holds `JCVM_MAX_APPLETS + 16` entries: one APDU object per context, plus the OneShot instances (8 kinds in `native_oneshot.cpp`) with margin.
+  - Before, the 33rd selected applet made every APDU return 6F00 until reset.
+  - TODO gains REVIEW2-EXCEPTIONS for the open FW-28/SHR-07 part.
+- Validation:
+  - `tools/test-transient-allocation-failures` PASS (`pinned=33` before); `test-jcarray` and `test-persistent-transaction` PASS.
+  - VPCD: `tools/test-jcsystem-transaction-applet` 159/159; `tools/test-sio-cross-aid-vpcd` PASS.
+  - ARM max_crypto rc=0, mode=normal, no C/C++ warnings. `cycle choupi` on F42DD9D07D6D2B07 CYCLE:PASS (`artifacts/logs/cycle-choupi-20261201T081527Z.log`), UF2 `12717e77f9bcdd96…`. `tools/test-jcsystem-transaction-physical` PASS (`artifacts/logs/jcsystem-transaction-physical-20261201T081557Z.log`). F42D ends ISD-only.
+- Decision: The temporary table has no runtime test (building global instances needs class metadata in the unit harness); its size is derived from the same constant. The JCRE exception objects remain open.
+- Artifacts/logs: as above (ignored by git).
