@@ -14,6 +14,7 @@
 
 namespace {
 bool fail_next_allocation = false;
+std::size_t allocation_count = 0;
 }
 
 // GNU linker test seam for operator new(size_t) in the separately built VM.
@@ -26,6 +27,7 @@ bool fail_next_allocation = false;
 #endif
 extern "C" void *REAL_OPERATOR_NEW(std::size_t size);
 extern "C" void *WRAP_OPERATOR_NEW(std::size_t size) {
+  ++allocation_count;
   if (fail_next_allocation) {
     fail_next_allocation = false;
     throw std::bad_alloc();
@@ -345,6 +347,28 @@ void verify_method_entry_allocation_failure_preserves_caller() {
   stack.pop_Frame();
   assert(context.getCurrentPackageID() == 20);
   std::puts("RMI_REGISTRY:PASS method_entry_allocation_failure caller_preserved=1");
+}
+
+// RV-20261106-43 measurement: heap allocations per interpreted call/return.
+// Frames live in a std::list, so each push should cost exactly one node.
+void measure_frame_allocations() {
+  const uint8_t code[] = {0};
+  jcvm::Context context(92, 10);
+  auto &stack = context.getStack();
+  stack.push_Frame(0, 1, 1, code, code, code + 1);
+  constexpr unsigned kCalls = 32;
+  const std::size_t before_push = allocation_count;
+  for (unsigned call = 0; call < kCalls; ++call) {
+    stack.push_Frame(0, 1, 1, code, code, code + 1);
+    context.changePackageID(static_cast<jcvm::jpackage_ID_t>(20 + (call & 1)));
+  }
+  const std::size_t pushes = allocation_count - before_push;
+  const std::size_t before_pop = allocation_count;
+  for (unsigned call = 0; call < kCalls; ++call) stack.pop_Frame();
+  const std::size_t pops = allocation_count - before_pop;
+  assert(pushes == kCalls && pops == 0);
+  std::printf("RMI_REGISTRY:MEASURE frame_allocations_per_call=%zu "
+              "per_return=%zu calls=%u\n", pushes / kCalls, pops / kCalls, kCalls);
 }
 
 template <typename Operation>
@@ -1968,6 +1992,7 @@ int main() {
   verify_package_id_tracks_unwound_frames();
   verify_zero_word_frames_have_a_hard_depth_limit();
   verify_method_entry_allocation_failure_preserves_caller();
+  measure_frame_allocations();
   verify_local_bounds_before_metadata_access();
   jcvm::Stack argument_stack;
   push_test_frame(argument_stack, 0, 0, 3);

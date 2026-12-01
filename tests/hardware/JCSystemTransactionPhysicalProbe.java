@@ -60,6 +60,26 @@ public final class JCSystemTransactionPhysicalProbe {
     System.out.println("TEST:PASS persistent_array_access_benchmark");
   }
 
+  // RV-20261106-43: interpreted call/return cost (one frame-list node per
+  // call). Case 125 recurses P2 extra frames; compare depth 62 with depth 0.
+  private static void benchmarkMethodCalls(CardChannel channel)
+      throws Exception {
+    for (int round = 0; round < 3; round++) {
+      long[] elapsed = new long[2];
+      int[] depths = {0, 62};
+      for (int i = 0; i < 2; i++) {
+        long started = System.nanoTime();
+        exchange(channel, "JCTransactionProbe_125_depth" + depths[i],
+            new CommandAPDU(0x80, 0x00, 125, depths[i], new byte[0], 256));
+        elapsed[i] = System.nanoTime() - started;
+      }
+      System.out.printf("BENCHMARK:METHOD_CALLS round=%d depth0_us=%d " +
+          "depth62_us=%d per_call_us=%d%n", round + 1, elapsed[0] / 1000,
+          elapsed[1] / 1000, (elapsed[1] - elapsed[0]) / 62 / 1000);
+    }
+    System.out.println("TEST:PASS method_call_benchmark");
+  }
+
   private static void benchmarkPersistentArrayLength(CardChannel channel)
       throws Exception {
     for (int round = 0; round < 3; round++) {
@@ -301,6 +321,7 @@ public final class JCSystemTransactionPhysicalProbe {
           "large persistent array length is readable");
       benchmarkPersistentArray(channel);
       benchmarkPersistentArrayLength(channel);
+      benchmarkMethodCalls(channel);
 
       byte[] overflow = probe(channel, 83);
       if (overflow.length != 2 || (overflow[0] & 0xff) != 3 ||

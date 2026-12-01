@@ -39228,3 +39228,21 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   - Indirect callees are not traced.
 - Decision: RV-43 stays open for the allocation count and method-heavy latency measurement.
 - Artifacts/logs: none.
+
+## 2026-12-01 RV-20261106-43 measurement: frame allocations and method-call latency
+
+- Step-Id: `20261201-2027-rv43-measurement`
+- Task: RV-20261106-43 "measure allocation count and method-heavy latency".
+- When: '2026-12-01 20:25 CET' - '2026-12-01 20:27 CET'
+- Model: `claude-opus-5-5`
+- Change:
+  - `tests/unit/rmi_registry/rmi_registry_test.cpp`: the existing `operator new` seam now counts allocations. `measure_frame_allocations` asserts that 32 calls (push_Frame plus changePackageID) allocate exactly 32 times and 32 returns allocate nothing.
+  - `tests/hardware/JCSystemTransactionPhysicalProbe.java`: `benchmarkMethodCalls` times case 125 (recursion) at depth 0 and depth 62, three rounds.
+  - TODO RV-43 updated.
+- Validation:
+  - `tools/test-rmi-registry` PASS: `frame_allocations_per_call=1 per_return=0 calls=32`.
+  - F42DD9D07D6D2B07 (firmware `66e3d2fee4bd9947…`): `tools/test-jcsystem-transaction-physical` 42/0, cleanup PASS. `BENCHMARK:METHOD_CALLS`: depth 0 ≈ 19.6–20.2 ms, depth 62 ≈ 23.9–24.1 ms, so 62–70 µs per interpreted call/return (`artifacts/logs/jcsystem-transaction-physical-20261201T192646Z.log`).
+- Decision:
+  - All RV-43 sub-items are done: host injection, APDU injection, noexcept audit, measurement. Independent acceptance is pending.
+  - No representation change was made. The cost includes interpretation, and the allocation's share was not isolated.
+- Artifacts/logs: as above (ignored by git).
