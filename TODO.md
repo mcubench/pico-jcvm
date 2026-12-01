@@ -175,9 +175,9 @@ several items. (4) Performance work waits for measurements.
     RSA-512 NOPAD only. Persistent
     Cipher objects from older firmware need an applet reinstall (ROM field
     index shift).
-    Also open from that review: the transaction-abort hook
-    (`choupi/src/context.cpp:527-537`) does not clear session references, so a
-    key built inside an aborted transaction stays in use by the Cipher (low);
+    The review's transaction-abort item is not reproducible: the key's own
+    fields roll back, so it reads uninitialized (probe case 168 guards it).
+    Still open:
     setKey(new) without a new init now throws UNINITIALIZED_KEY (fails
     closed; reason code debatable); tests cover AES-128 ECB only.
     **SEC-INV-G25.** Done for LOAD (`20261130-0130-rmi-inherited-remote-fix`).

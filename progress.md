@@ -37983,3 +37983,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: VPCD `tools/test-jcsystem-transaction-applet` 152/152 (case 167 `00`). Physical `tools/test-jcsystem-transaction-physical` on F42DD9D07D6D2B07, firmware `7219142e1da880f4…` (built from this source), PASS with case 167 `00` (`artifacts/logs/jcsystem-transaction-physical-20261201T072245Z.log`). F42D ends ISD-only.
 - Decision: Ask a reviewer whether CRY-07/09 can now pass. The ROM field-index shift and the transaction-abort hook (TODO CIPHER-CLEARKEY) remain open.
 - Artifacts/logs: as above (ignored by git).
+
+## 2026-12-01 Cipher key created in an aborted transaction: not reproducible; guard case 168 added
+
+- Step-Id: `20261201-0824-cipher-abort-key-guard`
+- Task: CIPHER-CLEARKEY review item 4: the transaction-abort hook does not clear session references.
+- When: '2026-12-01 08:23 CET' - '2026-12-01 08:24 CET'
+- Model: `claude-opus-5-5`
+- Change: The probe applet gains case 168. The Cipher is initialized first, so the transaction reuses the same transient workspace. Then, inside a transaction, it is re-initialized with a newly built transient AES key, and the transaction is aborted; doFinal must refuse. It is in the default VPCD list and the physical probe. TODO updated.
+- Validation: Case 168 passes at HEAD with no code change, on VPCD (`tools/test-jcsystem-transaction-applet` 153/153) and on F42DD9D07D6D2B07 (`artifacts/logs/jcsystem-transaction-physical-20261201T072425Z.log`). A variant without the prior init also passes. The abort rolls back the key object's own persistent fields (and the Cipher's KEYDATA reference on a fresh Cipher), so the key reads uninitialized and the Cipher refuses.
+- Result: Review item 4 is not reproducible, and no code change was made. The case guards it.
+- Decision: The remaining CIPHER-CLEARKEY items are the ROM field-index shift for older persistent Ciphers and the setKey-without-init reason code.
+- Artifacts/logs: as above (ignored by git).

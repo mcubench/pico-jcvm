@@ -137,6 +137,7 @@ public final class JCSystemTransactionPhysicalProbe {
         {"8000A20000", "019000", "Cipher refuses to run after an aborted re-init with a cleared key"},
         {"8000A30000", "019000", "clearKey then setKey does not revive the init key bytes"},
         {"8000A70000", "009000", "Cipher refuses after clearKey or setKey for DES, transient AES update, GCM, RSA-CRT"},
+        {"8000A80000", "019000", "Cipher refuses a key created in an aborted transaction"},
         {"8000A60000", "019000", "RSA Cipher refuses to run after clearKey and new components"},
         {"8000A40000", "019000", "Cipher holding the only key reference requests object deletion"},
         {"8000A50000", "019000", "Cipher key survives object deletion when only the Cipher holds it"},

@@ -2402,6 +2402,23 @@ public final class JCTransactionProbe extends Applet {
         buffer[0] = failed;
         break;
       }
+      case (byte)168: {
+        // JCRE 7.6.3 / CIPHER-CLEARKEY 4: a key created inside an aborted
+        // transaction becomes null, so a Cipher initialized with it inside
+        // that transaction must not keep using it.
+        Cipher abortedKeyCipher =
+            Cipher.getInstance(Cipher.ALG_AES_BLOCK_128_ECB_NOPAD, false);
+        // Initialized before, so the transaction reuses the same transient
+        // workspace and writes no persistent Cipher field that could roll back.
+        abortedKeyCipher.init(aesKey(KeyBuilder.TYPE_AES_TRANSIENT_RESET, (byte)0x42),
+            Cipher.MODE_ENCRYPT);
+        JCSystem.beginTransaction();
+        abortedKeyCipher.init(aesKey(KeyBuilder.TYPE_AES_TRANSIENT_RESET, (byte)0x41),
+            Cipher.MODE_ENCRYPT);
+        JCSystem.abortTransaction();
+        buffer[0] = refuses(abortedKeyCipher, false) ? (byte)1 : (byte)2;
+        break;
+      }
       case (byte)153: {
         byte result = 2;
         try {
