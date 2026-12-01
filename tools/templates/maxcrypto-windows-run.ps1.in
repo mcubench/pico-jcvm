@@ -24,9 +24,9 @@ $root = $PSScriptRoot
 $image = Join-Path $root 'firmware\@UF2_NAME@'
 $expected = '@UF2_SHA@'
 $gp = Join-Path $root 'tools\gp.jar'
-$client = Join-Path $root 'tools\AlgTestJClient_v1.8.6_jc305.jar'
+$client = Join-Path $root 'tools\AlgTestJClient_v1.8.6.jar'
 $cap = Join-Path $root 'applet.cap'
-if ($mode -like 'pqc*') { $client = Join-Path $root 'tools\AlgTestJClient_v1.8.6_jc32.jar'; $cap = Join-Path $root 'applet-jc32.cap' }
+if ($mode -like 'pqc*') { $cap = Join-Path $root 'applet-jc32.cap' }
 if ($mode -eq 'jcmathlib') { $cap = Join-Path $root 'jcmathlib-unit_tests.cap' }
 $capture = Join-Path $root 'tools\capture-object-deletion.ps1'
 $health = Join-Path $root 'tools\health.ps1'

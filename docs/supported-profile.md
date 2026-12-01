@@ -149,9 +149,10 @@ resolve to an invalid token and fail closed.
 
 ## Evidence and remaining work
 
-New JCAlgTest runs use the unchanged 1.8.5/jc305 CAP and the supplied
-1.8.6-20261201-1149 host client, identified separately by SHA-256. The
-[physical runbook](jcalgtest-physical-runbook.md) records how to select them.
+New JCAlgTest runs use the supplied 1.8.6-20261201-1155 host client with the
+unchanged 1.8.5/jc305 baseline CAP and the 1.8.6/jc32 CAP for the PQC preview.
+Record the CAP and client SHA-256 separately. See the
+[physical runbook](jcalgtest-physical-runbook.md).
 
 The completed Linux campaigns apply to their recorded firmware and input
 hashes. The active backlog tracks clean-card API coverage, physical recovery

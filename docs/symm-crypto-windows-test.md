@@ -84,8 +84,8 @@ The expected CSV lists the 46 capabilities selected for this profile. A
 complete Windows enumeration and client run must be performed on the target
 Windows system; this package itself does not claim that result.
 
-This package ships the JCAlgTest **1.8.6-20261201-1149** host client (SHA-256
-`631eb61f82d0aa371b607d22ff9c4b6f5cddbf015cbfb22e08c2475df7d68ecf`) as
+This package ships the JCAlgTest **1.8.6-20261201-1155** host client (SHA-256
+`5563f25c6f788620e39a5037ed8566d509d14b5c53bb9eff7f12d49306def8f2`) as
 `tools\AlgTestJClient.jar`, with applet 1.8.5_jc305. Older clients do not
 deliver the card-reset/object-deletion APDU. The client needs the adjacent
 tools/lib directory. The CSV's embedded client version is unreliable; report

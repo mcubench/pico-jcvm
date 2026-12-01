@@ -38287,3 +38287,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The client reports 1.8.6 on startup. The simulator trace confirms both RSA and RSA-CRT KeyPair requests send `0C 00` and `10 00` for 3072 and 4096 bits and all four rows report success.
 - Decision: Use this pin for new jc305 runs. Physical acceptance remains tracked under PROFILE-01. Windows packages were not rebuilt for this fixture update.
 - Artifacts/logs: `build/jcalgtest-pin-20261201-1149/results/ALGTEST_log_1796122247314.log`; JAR SHA-256 `631eb61f82d0aa371b607d22ff9c4b6f5cddbf015cbfb22e08c2475df7d68ecf`.
+
+## 2026-12-01 Pin the shared PQC-capable JCAlgTest client 7 min
+
+- Step-Id: `20261201-1203-jcalgtest-pqc-client`
+- Task: PROFILE-01 fixture update.
+- When: '2026-12-01 11:57 CET' - '2026-12-01 12:04 CET'.
+- Model: `gpt-6`.
+- Change: Pinned the supplied JAR byte-for-byte as 1.8.6-20261201-1155 for both jc305 and jc32. Updated the fixture instructions, VPCD runner and Windows packaging to use the shared client. Kept the earlier client pins and both CAPs.
+- Validation: Verified 92 fixtures, both fixture catalog tests, shell syntax, Windows runner/package path agreement and the security catalog. The jCardSim basic run confirmed all four RSA and RSA-CRT 3072/4096 KeyPair lengths. Inspected the client bytecode for the PQC-only performance menu and ML-KEM/ML-DSA entry points.
+- Result: The 45-second plain VPCD jc32 basic run exhausted storage and did not finish. Retried with the RP2350 storage overlay and object deletion to exercise the unchanged jc32 CAP through PC/SC, which jCardSim cannot do. All 19 PQC support rows passed and peak storage was 23305/98304 bytes (23.707%). The full basic run reached its 120-second bound during later non-PQC signature probes.
+- Decision: Use the shared pin for new runs. Hardware acceptance, PQC performance and Windows package execution were outside this check.
+- Artifacts/logs: `build/jcalgtest-pin-20261201-1155/`, `artifacts/results/jcalgtest-support-vpcd-20261201T105937Z/` (plain), `artifacts/results/jcalgtest-support-vpcd-20261201T110138Z/` (overlay); JAR SHA-256 `5563f25c6f788620e39a5037ed8566d509d14b5c53bb9eff7f12d49306def8f2`.

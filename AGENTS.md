@@ -189,8 +189,8 @@ Maintain `.agent/QKB.md` file containing issues encountered (e.g., inaccessible 
 
 Follow [tests/README.md](tests/README.md) for fixture selection, verification,
 campaigns and evidence. Use the unchanged 1.8.5/jc305 CAP with the pinned
-`jcalgtest.client` (1.8.6-20261201-1149) as the baseline. Run the
-pinned 1.8.6/jc32 pair in addition for the 3.2 preview. Preserve fixture bytes,
+`jcalgtest.client` (1.8.6-20261201-1155) as the baseline. Run the
+pinned 1.8.6/jc32 CAP with the same client for the 3.2 preview. Preserve fixture bytes,
 use the separate API suite's own client, and run `./tools/fixture-path --verify`
 before acceptance.
 

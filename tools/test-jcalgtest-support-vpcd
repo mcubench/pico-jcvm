@@ -18,11 +18,10 @@ empty-card.bin and empty-card.bin.cap-registry pair. Provide client prompt
 answers in JCALGTEST_STDIN_LINES (newline-separated). Full logs and intermediate
 artifacts go under artifacts/results/.
 
-JCALGTEST_VARIANT selects the CAP/client pair: jc305 (default, the unchanged
-JCAlgTest 1.8.5/jc305 CAP with the pinned 1.8.6-20261201-1149 client and reference comparison) or
-jc32 (AlgTest_v1.8.6_jc32.cap, CAP 2.3 with the PQC support tests, and its
-1.8.6 client). jc32 replaces the jCardSim reference comparison with a check
-that every PQC support row reports yes.
+JCALGTEST_VARIANT selects the CAP: jc305 (default, the unchanged JCAlgTest
+1.8.5/jc305 CAP) or jc32 (AlgTest_v1.8.6_jc32.cap, CAP 2.3 with PQC tests).
+Both use the same pinned client. jc32 replaces the jCardSim reference
+comparison with a check that every PQC support row reports yes.
 USAGE
   exit 0
 fi
@@ -46,21 +45,19 @@ case "${variant}" in
   jc305)
     cap_asset=jcalgtest.cap
     load_code_name=algtest-v184-load-code.bin
-    default_client="$("${repo_root}/tools/fixture-path" jcalgtest.client)"
-    client_sha256=631eb61f82d0aa371b607d22ff9c4b6f5cddbf015cbfb22e08c2475df7d68ecf
     applet_version=1.8.5_jc305
     ;;
   jc32)
     cap_asset=jcalgtest.cap.1.8.6-jc32
     load_code_name=algtest-v186-jc32-load-code.bin
-    default_client="$("${repo_root}/tools/fixture-path" jcalgtest.client.1.8.6)"
-    client_sha256=a90fe5bbd137f34d355ba1cb94c4c9b603614c46713b4552ab4c3a192abc14fd
     applet_version=1.8.6_jc32
     ;;
   *)
     die "unsupported JCALGTEST_VARIANT '${variant}' (choose jc305 or jc32)"
     ;;
 esac
+default_client="$("${repo_root}/tools/fixture-path" jcalgtest.client)"
+client_sha256=5563f25c6f788620e39a5037ed8566d509d14b5c53bb9eff7f12d49306def8f2
 "${repo_root}/tools/build-jcalgtest-load-code" "${cap_asset}" "${load_code_name}" >/dev/null
 
 reader="${JCALGTEST_VPCD_READER:-Virtual PCD 00 00}"

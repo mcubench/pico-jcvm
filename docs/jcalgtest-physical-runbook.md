@@ -25,10 +25,13 @@ sha256sum "$cap" "$client_jar"
 | Input | SHA-256 |
 | --- | --- |
 | JCAlgTest 1.8.5/jc305 CAP | `fa64582e0dc968f7440434f01851c1aa72b57821e099fb08091dae32521b48fb` |
-| JCAlgTest 1.8.6-20261201-1149 client | `631eb61f82d0aa371b607d22ff9c4b6f5cddbf015cbfb22e08c2475df7d68ecf` |
+| JCAlgTest 1.8.6/jc32 PQC CAP | `5f19662dfa8c1941299423a6c4dcac44c931bb7c29e631d07abc82647b816f8f` |
+| JCAlgTest 1.8.6-20261201-1155 client | `5563f25c6f788620e39a5037ed8566d509d14b5c53bb9eff7f12d49306def8f2` |
 
 The wrapper defaults to this pin. Pass `--client-jar "$client_jar"` to make
 the selection explicit and record its SHA-256 with the results.
+For the PQC preview, set `cap=$(./tools/fixture-path jcalgtest.cap.1.8.6-jc32)`
+and use the same client.
 
 ## Prepare a clean card for acceptance
 

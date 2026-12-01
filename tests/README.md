@@ -13,21 +13,25 @@ for original distributions and provenance.
   (`./tools/fixture-path jcalgtest.cap`, GETVERSION `1.8.5_jc305`,
   SHA-256 `fa64582e0dc968f7440434f01851c1aa72b57821e099fb08091dae32521b48fb`)
   and client `jcalgtest.client` (SHA-256
-  `631eb61f82d0aa371b607d22ff9c4b6f5cddbf015cbfb22e08c2475df7d68ecf`).
-  This 1.8.6-20261201-1149 build reports 1.8.6 in its startup banner and uses
-  the corrected 3072- and 4096-bit RSA and RSA-CRT KeyPair requests. The
-  physical and VPCD wrappers select it by default for jc305. Use
-  `jcalgtest.client.1.8.6-20261201-1149` to reproduce this specific pin.
+  `5563f25c6f788620e39a5037ed8566d509d14b5c53bb9eff7f12d49306def8f2`).
+  This 1.8.6-20261201-1155 build includes PQC support and performance tests
+  and uses the corrected 3072- and 4096-bit RSA and RSA-CRT KeyPair requests.
+  The physical and VPCD wrappers select it by default for both variants. Use
+  `jcalgtest.client.1.8.6-20261201-1155` to reproduce this specific pin.
 - **Supplemental 3.2 preview.** Use CAP key `jcalgtest.cap.1.8.6-jc32`
-  and client key `jcalgtest.client.1.8.6`. See the
+  with the same `jcalgtest.client`. Use this CAP for PQC results and
+  performance option 4. See the
   [1.8.6 fixture notes](fixtures/external/jcalgtest/1.8.6/README.md).
-  Run `JCALGTEST_VARIANT=jc32 ./tools/test-jcalgtest-support-vpcd`.
+  For VPCD, run
+  `JCALGTEST_VARIANT=jc32 JCALGTEST_OBJECT_DELETION=1 ./tools/test-jcalgtest-support-vpcd`
+  to use the RP2350 storage overlay.
   Both CAPs share package and applet AIDs. Delete the installed variant
   before switching and restore 1.8.5/jc305 after board testing.
 - **Historical inputs.** Preserve 1.8.2, 1.8.4, and earlier 1.8.5 results under
   their original identities. Existing campaigns may finish with their
-  original client. The 1.8.4 client did not deliver INS_CARD_RESET because
-  of a negative APDU length bug. The current baseline CAP fixes the RSA
+  original client. The original workspace-built jc32 client remains
+  available as `jcalgtest.client.1.8.6`. The 1.8.4 client did not deliver
+  INS_CARD_RESET because of a negative APDU length bug. The current baseline CAP fixes the RSA
   NOPAD setup input. For simulator comparisons, the 1.8.5-client reference
   used the 1.8.4/jc305 CAP and applies to support probing only.
 

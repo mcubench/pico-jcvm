@@ -181,17 +181,17 @@ provenance. Building with `PICO_JCVM_ENABLE_OBJECT_DELETION=0` is diagnostic.
 
 **INV-26 Reference test inputs.**
 - Use the unchanged user-supplied JCAlgTest 1.8.5/jc305 CAP (user directive
-  2026-11-18; SHA-256 `fa64582e…b48fb`) with the pinned 1.8.6-20261201-1149
+  2026-11-18; SHA-256 `fa64582e…b48fb`) with the pinned 1.8.6-20261201-1155
   host client (user directive 2026-12-01), identified by its JAR SHA-256.
   1.8.4/jc305 CAP results are historical.
 - For the Java Card 3.2 preview subset (INV-07), also use the JCAlgTest
   1.8.6/jc32 pair (user directive 2026-11-25): CAP `AlgTest_v1.8.6_jc32.cap`
-  (CAP 2.3, GETVERSION `1.8.6_jc32`) and the 1.8.6 client, both identified by
-  the SHA-256 pinned in `tests/fixtures/manifest.json`. The pair is built in
-  this workspace from the user's AlgTest sources
-  (`tests/fixtures/external/jcalgtest/1.8.6/README.md`), not supplied
-  upstream. It is run in addition to the 1.8.5/jc305 baseline, never instead
-  of it. A rebuild is a new pin, and results record which pin was used.
+  (CAP 2.3, GETVERSION `1.8.6_jc32`) and the same pinned 1.8.6-20261201-1155
+  client. Identify both by the SHA-256 pinned in `tests/fixtures/manifest.json`.
+  The CAP was built in this workspace from the user's AlgTest sources
+  (`tests/fixtures/external/jcalgtest/1.8.6/README.md`). Run it in addition
+  to the 1.8.5/jc305 baseline. A rebuild is a new pin, and results record
+  which pin was used.
 - Supplied CAP and JAR bytes, and the bytes of a pinned build, are never
   modified.
 

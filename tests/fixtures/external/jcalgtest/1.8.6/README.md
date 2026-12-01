@@ -7,6 +7,10 @@ directories here, these files were **built in this workspace** from the user's
 AlgTest sources (`~/projects/algtest`, not a git checkout); they are not
 upstream releases.
 
+For new jc32 runs, use `./tools/fixture-path jcalgtest.client` to select the
+shared user-supplied host client. The client in the table below is the original
+workspace-built JAR retained for reproducing historical results.
+
 | File | SHA-256 | Bytes |
 |---|---|---|
 | `AlgTest_v1.8.6_jc32.cap` | `5f19662dfa8c1941299423a6c4dcac44c931bb7c29e631d07abc82647b816f8f` | 156883 |

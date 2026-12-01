@@ -53,7 +53,6 @@ client="$("${repo_root}/tools/fixture-path" jcalgtest.client)"
 client_lib="$(dirname "${client}")/lib"
 # User directive 2026-11-25: the 1.8.6/jc32 PQC pair runs beside, never instead of, 1.8.5/jc305.
 cap_jc32="$("${repo_root}/tools/fixture-path" jcalgtest.cap.1.8.6-jc32)"
-client_jc32="$("${repo_root}/tools/fixture-path" jcalgtest.client.1.8.6)"
 gp_jar="$("${repo_root}/tools/fixture-path" windows.gp)"
 java8_home="${JAVA8_HOME:-${repo_root}/.local-toolchain/java8}"
 [[ -x "${java8_home}/bin/javac" ]] || die "Java 8 compiler not found: ${java8_home}/bin/javac"
@@ -65,7 +64,7 @@ reconnect_ps1="${repo_root}/tools/measure-windows-reconnect.ps1"
 # User-supplied JCMathLib unit-test CAP (bytes unchanged), pinned by hash.
 jcmathlib_cap="${repo_root}/inbox/problem_jcmathlib/unit_tests.cap"
 jcmathlib_cap_sha=9ad6debfcf7afb5c6cafc4d1ac598ce6c6e4397fe3cb415941ee18184c5ded3a
-for f in "${cap}" "${client}" "${cap_jc32}" "${client_jc32}" "${gp_jar}" "${capture_ps1}" "${run_template}" "${run_all_template}" "${health_ps1}" "${reconnect_ps1}" "${jcmathlib_cap}"; do
+for f in "${cap}" "${client}" "${cap_jc32}" "${gp_jar}" "${capture_ps1}" "${run_template}" "${run_all_template}" "${health_ps1}" "${reconnect_ps1}" "${jcmathlib_cap}"; do
   [[ -s "${f}" ]] || die "missing input: ${f}"
 done
 [[ -d "${client_lib}" ]] || die "missing client lib directory: ${client_lib}"
@@ -80,9 +79,8 @@ rm -rf -- "${stage}" "${zip_path}"
 mkdir -p "${stage}/firmware" "${stage}/tools/lib"
 cp "${uf2_artifact}" "${stage}/firmware/${uf2_name}"
 cp "${cap}" "${stage}/applet.cap"
-cp "${client}" "${stage}/tools/AlgTestJClient_v1.8.6_jc305.jar"
+cp "${client}" "${stage}/tools/AlgTestJClient_v1.8.6.jar"
 cp "${cap_jc32}" "${stage}/applet-jc32.cap"
-cp "${client_jc32}" "${stage}/tools/AlgTestJClient_v1.8.6_jc32.jar"
 cp "${gp_jar}" "${stage}/tools/gp.jar"
 cp "${capture_ps1}" "${stage}/tools/capture-object-deletion.ps1"
 cp -L "${client_lib}"/*.jar "${stage}/tools/lib/"
@@ -97,9 +95,8 @@ sha() { sha256sum "$1" | cut -d' ' -f1; }
 uf2_sha="$(sha "${stage}/firmware/${uf2_name}")"
 uf2_size="$(stat -c %s "${stage}/firmware/${uf2_name}")"
 cap_sha="$(sha "${stage}/applet.cap")"
-client_sha="$(sha "${stage}/tools/AlgTestJClient_v1.8.6_jc305.jar")"
+client_sha="$(sha "${stage}/tools/AlgTestJClient_v1.8.6.jar")"
 cap_jc32_sha="$(sha "${stage}/applet-jc32.cap")"
-client_jc32_sha="$(sha "${stage}/tools/AlgTestJClient_v1.8.6_jc32.jar")"
 gp_sha="$(sha "${stage}/tools/gp.jar")"
 fw_build_sha="$(sha "${firmware}")"
 linked_end="$(readelf -sW "${elf}" | awk '$NF=="__flash_binary_end"{print $2}')"
@@ -127,11 +124,11 @@ worktree_files="$(git -C "${repo_root}" status --porcelain --ignore-submodules=a
   printf 'compiler=%s\n' "${compiler}"
   printf 'jcalgtest_cap=1.8.5_jc305_unchanged\n'
   printf 'jcalgtest_cap_sha256=%s\n' "${cap_sha}"
-  printf 'jcalgtest_client=1.8.6-20261201-1149\n'
+  printf 'jcalgtest_client=1.8.6-20261201-1155\n'
   printf 'jcalgtest_client_sha256=%s\n' "${client_sha}"
   printf 'jcalgtest_pqc_cap=1.8.6_jc32\n'
   printf 'jcalgtest_pqc_cap_sha256=%s\n' "${cap_jc32_sha}"
-  printf 'jcalgtest_pqc_client_sha256=%s\n' "${client_jc32_sha}"
+  printf 'jcalgtest_pqc_client_sha256=%s\n' "${client_sha}"
   printf 'gppro_sha256=%s\n' "${gp_sha}"
   printf 'local_validation=recorded_after_packaging_in_.agent/EXT_REQUESTS.md_and_progress.md_for_this_commit (not asserted at package time)\n'
   printf 'windows_test=not_performed\n'
@@ -157,9 +154,8 @@ This package is prepared for external Windows testing. Validation of this exact 
 - CPLC source identifier: \`${cplc_id}\`
 - Linked firmware end: \`${linked_end_hex}\`; remaining firmware window: ${remaining} bytes
 - CAP: unchanged user-supplied JCAlgTest 1.8.5 / jc305 (\`applet.cap\`), SHA-256 \`${cap_sha}\`
-- Host client: supplied JCAlgTest 1.8.6-20261201-1149 build (\`tools/AlgTestJClient_v1.8.6_jc305.jar\`, corrected RSA-3072 and RSA-4096 key lengths), SHA-256 \`${client_sha}\`
+- Host client for both CAPs: supplied JCAlgTest 1.8.6-20261201-1155 build (\`tools/AlgTestJClient_v1.8.6.jar\`, corrected RSA-3072 and RSA-4096 key lengths), SHA-256 \`${client_sha}\`
 - PQC CAP (modes \`pqc\` and \`pqcperf\`): JCAlgTest 1.8.6 / jc32 (\`applet-jc32.cap\`, CAP 2.3, built from the user's AlgTest sources with Java Card 3.2 ML-KEM/ML-DSA support and performance tests), SHA-256 \`${cap_jc32_sha}\`
-- PQC client (modes \`pqc\` and \`pqcperf\`): \`tools/AlgTestJClient_v1.8.6_jc32.jar\`, SHA-256 \`${client_jc32_sha}\`
 - GPPro: \`tools/gp.jar\`
 
 ## Focused Windows DELETE and reconnect
