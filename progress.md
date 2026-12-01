@@ -38492,3 +38492,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `tools/security-requirements check` 0 errors. The reviewer re-ran `test-sio-cross-aid-vpcd` 35/0, `test-jcsystem-transaction-applet` 163/0 and `test-cipher-lifecycle-vpcd` 31/0.
 - Decision: Next: the Util native shortcuts, test first.
 - Artifacts/logs: none.
+
+## 2026-12-01 FW-25 Util native shortcut regression test (fails before fix)
+
+- Step-Id: `20261201-1527-fw25-util-test`
+- Task: FW-25 bypass through the Util native shortcuts (review `4112bc5d`).
+- When: '2026-12-01 15:26 CET' - '2026-12-01 15:27 CET'
+- Model: `claude-opus-5-5`
+- Change: In the SIO fixture, `Probe` gains `touchDeselectTransientNative()`. The service calls `Util.arrayFillNonAtomic` and `Util.arrayCompare` on its CLEAR_ON_DESELECT array while the client is selected and returns `7210|refused-bits`. Client sub-command 0x57; the VPCD test expects `72139000`.
+- Validation: `tools/test-sio-cross-aid-vpcd` fails with `72109000`: neither call was refused.
+- Artifacts/logs: scratch only.

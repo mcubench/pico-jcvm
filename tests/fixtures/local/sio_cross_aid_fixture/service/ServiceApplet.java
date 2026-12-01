@@ -698,6 +698,22 @@ public final class ServiceApplet extends Applet implements Probe {
     }
   }
 
+  public short touchDeselectTransientNative() {
+    byte refused = 0;
+    try {
+      Util.arrayFillNonAtomic(deselectTransient, (short) 0, (short) 1, (byte) 1);
+    } catch (SecurityException expected) {
+      refused |= 1;
+    }
+    try {
+      Util.arrayCompare(deselectTransient, (short) 0, deselectTransient,
+          (short) 0, (short) 1);
+    } catch (SecurityException expected) {
+      refused |= 2;
+    }
+    return (short) (0x7210 | refused);
+  }
+
   public short throwCryptoException() {
     CryptoException.throwIt((short) 0x1234);
     return (short) 0;

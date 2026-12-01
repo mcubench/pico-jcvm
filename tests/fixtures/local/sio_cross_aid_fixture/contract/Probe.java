@@ -66,4 +66,7 @@ public interface Probe extends Shareable {
   // FW-28/SHR-07 (finding B): a caller's JCRE-owned exception passed in must
   // not be storable by the service.
   short retainJcreException(RuntimeException exception);
+  // FW-25: the Util native shortcuts also refuse this service's
+  // CLEAR_ON_DESELECT array while another applet is selected.
+  short touchDeselectTransientNative();
 }

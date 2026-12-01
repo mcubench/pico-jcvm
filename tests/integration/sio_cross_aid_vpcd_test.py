@@ -2638,6 +2638,17 @@ def main() -> int:
                 )
             print("TEST:PASS review #9: CLEAR_ON_DESELECT array refused while another applet is selected")
             response = vpcd.exchange(
+                connection, bytes.fromhex("8057000000"),
+                "Util native shortcuts refuse the service's CLEAR_ON_DESELECT array"
+            )
+            if response != bytes.fromhex("72139000"):
+                raise RuntimeError(
+                    "Util arrayFillNonAtomic/arrayCompare on a non-selected "
+                    f"CLEAR_ON_DESELECT array returned {response.hex().upper()}, "
+                    "expected 72139000 (both refused)"
+                )
+            print("TEST:PASS FW-25: Util native shortcuts refuse a non-selected CLEAR_ON_DESELECT array")
+            response = vpcd.exchange(
                 connection, bytes.fromhex("802C000000"),
                 "check implemented interfaces inherited through local and imported superclasses"
             )
