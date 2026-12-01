@@ -38734,3 +38734,18 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Change: SIO case 0x58 adds `new KeyPair(ecPublic, deselectEcKey).genKeyPair()` (bit 0x20); the VPCD test expects `743F9000`.
 - Validation: `tools/test-sio-cross-aid-vpcd` fails with `741F9000`: genKeyPair wrote the deselect private key.
 - Artifacts/logs: scratch only.
+
+## 2026-12-01 FW-25: EC genKeyPair refuses a deselect private key outside the selected context
+
+- Step-Id: `20261201-1738-fw25-ec-genkeypair-fix`
+- Task: FW-25 key coverage review finding 1 (test `120ea77f`).
+- When: '2026-12-01 17:29 CET' - '2026-12-01 17:38 CET'
+- Model: `claude-opus-5-5`
+- Change: `generateEcPair` (`choupi/src/native_ec_keypair.cpp`) calls `checkDeselectKeyAccess` on the private key before generating. TODO updated.
+- Validation:
+  - Before: `741F`; after: `tools/test-sio-cross-aid-vpcd` PASS `743F`.
+  - VPCD: `test-asymm-crypto-vpcd`, `test-jcsystem-transaction-applet` and `test-cipher-lifecycle-vpcd` PASS.
+  - ARM max_crypto rc=0, mode=normal, no C/C++ warnings. `cycle choupi` on F42DD9D07D6D2B07 CYCLE:PASS (`artifacts/logs/cycle-choupi-20261201T163346Z.log`), UF2 `ae19a1c503b36c48…`.
+  - Physical: `tools/test-jcsystem-transaction-physical` PASS (`artifacts/logs/jcsystem-transaction-physical-20261201T163415Z.log`), `test-sio-cross-aid-physical` PASS, `test-asymm-crypto-pcsc` (max_crypto) PASS. F42D ends ISD-only.
+- Decision: Remaining FW-25 test gaps: a direct PQC deselect-key case, and selected-context use of RSA-CRT/EC/HMAC/PQC deselect keys. Status re-review pending.
+- Artifacts/logs: as above (ignored by git).

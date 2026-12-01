@@ -332,6 +332,12 @@ std::vector<unsigned char> pointBytes(const mbedtls_ecp_group &group,
 }
 
 void generateEcPair(jref_t publicRef, jref_t privateRef, uint16_t bits) {
+  // FW-25: genKeyPair writes the private key; refuse a TRANSIENT_DESELECT
+  // private key outside its selected context before generating.
+  if (!privateRef.isNullPointer() && !privateRef.isArray()) {
+    auto privateKey = Context::getActiveContext().getHeap().getInstance(privateRef);
+    if (privateKey) checkDeselectKeyAccess(*privateKey);
+  }
   ScopedGroup group;
   if (native_ec::loadGroupForBits(group.value, bits) != 0)
     throwCryptoException(CryptoExceptionReason::NoSuchAlgorithm);
