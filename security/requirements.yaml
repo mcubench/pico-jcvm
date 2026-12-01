@@ -4221,6 +4221,21 @@ requirements:
     new reference field takes index 6 and shifts ALGORITHM..MODULUSLENGTH by one (build/javacard-support/javacard-rom-metadata.h:265-273),
     so the old ALGORITHM byte record is read as `key` and require_field_type throws SecurityException (fail-closed, but not
     UNINITIALIZED_KEY as the record claims, and re-init cannot recover it). Flash traffic of the write-on-change not measured.'
+  - 'Independent review 2026-12-01 (Cipher session-key reviewer): commit d29428ed (tests 60714728). Findings 2, 3 and 5 are
+    fixed for symmetric Ciphers. The init key is now a RAM session reference (choupi/src/native_cipher.cpp:467-473): no flash
+    write, not rolled back by abortTransaction. checkSymmetricKeyBytes (native_cipher.cpp:487-508) compares the workspace with
+    the key KEYDATA in constant time, failing closed on length/type mismatch. It runs in checkKeyWorkspace and symmetricKey, so
+    ECB/CBC/CTR/XTS(64 B)/DES/GCM/CCM/OneShot are all covered. Heap::visitChildReferences (heap.cpp:1515-1525) traces session
+    references; traceAndMark, isReachableFrom, collectUnreachableFrom, the DELETE live-proxy check and the persistent inventory
+    (via hasReachablePersistentTagPrefix marks) all go through it. The array-reference SecurityException is unreachable (only
+    validated NativeKey instances are stored), and callers catch it as an edge failure or refuse DELETE (fail-safe). Session fields
+    are cleared at CLEAR_ON_RESET for all contexts (heap.cpp:1089-1092). Re-run: PICO_JCVM_TEST_OBJECT_DELETION=1 tools/test-jcsystem-transaction-applet
+    --case 160..165 passes 8/8 (2026-12-01). Open (partial): (a) RSA Cipher has no byte comparison (native_rsa_cipher.cpp:390-396):
+    init(rsa); clearKey(); setModulus/setExponent(other) still runs on the components copied at init, so finding 3 is open for RSA.
+    (b) Tests cover AES-128 ECB only. (c) The ROM key field still sits at index 6, shifting ALGORITHM..MODULUSLENGTH for Ciphers
+    persisted before 04becd20 (javacard-rom-metadata.h:265-273), and it is now unused. (d) Low: the abort hook (context.cpp:527-537)
+    does not null session references, so a key built inside an aborted transaction stays in use by a Cipher. (e) setKey(new) without
+    re-init now throws UNINITIALIZED_KEY (fail-closed; reason code debatable).'
   owner: independent reviewer agent 2026-11-30
 - id: CRY-08
   kind: requirement
@@ -4256,6 +4271,12 @@ requirements:
     keystream arrays (ensureTransientByteArray, native_cipher.cpp:152-163) ignore the key clear event; they hold key-derived
     data (E_K(Y0), keystream), not the key, so this is low risk but not tested. The CRY-07 gaps (failed init, transaction
     abort) do not break the clear event: the workspace still follows the new key''s event.'
+  - 'Independent review 2026-12-01 (Cipher session-key reviewer): commit d29428ed does not change clear-event handling. A transient
+    key whose event fired fails both the workspace marker check (workspace follows the key event) and NativeKey_isInitialized, before
+    the byte comparison runs, so the result fails closed for AES, DES and XTS. Session references are dropped at CLEAR_ON_RESET for
+    the selected and inactive contexts (choupi/src/heap.cpp:1089-1092, choupi/src/main.cpp:2165-2182). Cases 150-153 and 160-165 pass on
+    VPCD with object deletion on (2026-12-01). Partial: there are still no tests for transient DES, RSA or GCM/CCM/CTR keys, and the
+    RSA gap from CRY-07 remains.'
   owner: independent reviewer agent 2026-11-30
 - id: CRY-10
   kind: requirement

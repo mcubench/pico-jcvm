@@ -37899,3 +37899,24 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The pinned host client's `SingleModeTest.KEY_LENGTHS_HEX` supplies `10 00` (4096) for the two 3072 labels and `00 40` (64) for the two 4096 labels. The card returns applet reason `03` (NO_SUCH_ALGORITHM) with SW `9000` for all four requests. The two declared 3072-bit capabilities were unprobed by this basic campaign.
 - Decision: Retain the raw 248/250 result across the 250 measured declared row identities, with ten other declarations outside that comparison. Collect supplemental true 3072-bit evidence on the same normal release image using the unchanged CAP before closing PROFILE-01.
 - Artifacts/logs: `build/rename-baseline/acceptance-F42DD9D07D6D2B07/jc305-basic/ALGTEST_log_1796054554207.log`, `manifest-diagnosis.log` in the same directory, and `artifacts/logs/test-rsa3072-hardware.log` for the earlier 07E7 evidence.
+
+## 2026-12-01 Cipher session-key redesign review: CRY-07/09 stay partial; symmetric findings fixed
+
+- Step-Id: `20261201-0810-cipher-session-key-review`
+- Task: independent review of `d29428ed`.
+- When: '2026-12-01 08:05 CET' - '2026-12-01 08:10 CET'
+- Model: `claude-opus-5-5` (coordinator); the verdict is a separate reviewer agent's.
+- Change: The reviewer appended evidence to CRY-07 and CRY-09 (both stay `partial`); dashboard regenerated. TODO CIPHER-CLEARKEY is updated with the open items.
+- Result:
+  - Fixed for symmetric ciphers (AES, DES, XTS, GCM, CCM, OneShot): finding 2 (abort), finding 5 (no flash write) and finding 3 (constant-time byte comparison, fail-closed).
+  - GC: session references are traced on every path (traceAndMark, isReachableFrom, collectUnreachableFrom, the DELETE live-proxy check, the persistent inventory). They are cleared at card reset in every context. The reviewer re-ran cases 160-165 with object deletion on: 8/8.
+  - Firewall: no cross-context exposure.
+  - Open:
+    - (1) RSA has no byte comparison: finding 3 is still open for RSA.
+    - (2) Tests cover AES-128 ECB only.
+    - (3) The ROM `key` field stays at index 6: older persistent Ciphers read shifted fields, and the field is now unused.
+    - (4) Low: the transaction-abort hook does not clear session references.
+    - (5) setKey(new) without a new init throws UNINITIALIZED_KEY.
+- Validation: `tools/security-requirements check` 0 errors.
+- Decision: Next candidates: the RSA byte comparison and broader cipher tests. Item 3 could be removed by keeping the field index without a persistent slot, but that is a ROM layout question for the user.
+- Artifacts/logs: none.

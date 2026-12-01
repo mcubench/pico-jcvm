@@ -169,11 +169,17 @@ several items. (4) Performance work waits for measurements.
     **CIPHER-CLEARKEY.** Done 2026-12-01 (`cipher-session-key-fix`): the init()
     key is kept as a GC-traced RAM session reference (no flash write, not in
     transactions), and symmetric ciphers compare the copied key bytes with
-    the key's current bytes (constant time). Open: independent review; RSA
+    the key's current bytes (constant time). Reviewed 2026-12-01: symmetric
+    findings fixed, CRY-07/09 stay partial. Open: RSA
     Cipher has the isInitialized check but no byte comparison (clearKey then
     setKey(other) on RSA is not refused); tests cover AES only. Persistent
     Cipher objects from older firmware need an applet reinstall (ROM field
     index shift).
+    Also open from that review: the transaction-abort hook
+    (`choupi/src/context.cpp:527-537`) does not clear session references, so a
+    key built inside an aborted transaction stays in use by the Cipher (low);
+    setKey(new) without a new init now throws UNINITIALIZED_KEY (fails
+    closed; reason code debatable); tests cover AES-128 ECB only.
     **SEC-INV-G25.** Done for LOAD (`20261130-0130-rmi-inherited-remote-fix`).
     **RMI-PHYSICAL-6A88.** Resolved 2026-11-30: after wiping F42D with the
     empty-card UF2 (user-approved) the RMI fixture installs. The cause was
