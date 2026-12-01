@@ -48,9 +48,11 @@ covers the owner-side cutover.
 
 ## ARM-JC32-LOAD-COMPARISON-20261128 — capture the final LOAD on Windows
 
-Created 2026-11-28 21:51 CET. The Hazard3 return supersedes the pending
-short-check request. Both returned campaigns lost the reader at final
-LOAD and reported a watchdog reboot in the subsequent DF7E record.
+Created 2026-11-28 21:51 CET. Both Hazard3 setup attempts lost the reader
+at final LOAD and reported a watchdog reboot in the subsequent DF7E record.
+Windows 4CDA subsequently completed jc32 PQC on ARM `91af9a85`
+(`20261129-0817-windows-91af9a85-results`). The focused comparison still
+needs the serial and before/after health capture below.
 
 - Use the [normal ARM 91af9a85 ZIP](../build/external-test/pico2-jcvm-maxcrypto-91af9a85_20261128.zip)
   and the same idle 4CDA token and Windows USB path. Flash the empty-card
@@ -64,9 +66,10 @@ LOAD and reported a watchdog reboot in the subsequent DF7E record.
 
 ## DIAGNOSTICS-ARM-20261128 — physical validation of compile-time diagnostics
 
-Created 2026-11-28 13:14 CET. This session has no host-access execution path.
-The [migration plan](../docs/diagnostics-migration-plan.md) lists the instrumented
-and normal evidence contracts.
+Created 2026-11-28 13:14 CET. Offline isolation checks are recorded in
+`20261128-1956-diagnostics-fixes`. The
+[diagnostics contract](../docs/diagnostics-migration-plan.md) lists the
+instrumented and normal evidence still needed from physical ARM.
 
 - Build normal `max_crypto` with `./tools/build arm --profile max_crypto` from the
   revision containing the diagnostics recheck fixes and run `./tools/test-no-debug-traces`. The full image is

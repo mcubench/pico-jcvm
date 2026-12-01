@@ -1,18 +1,17 @@
 # Session continuity
 
-For substantial work, read [AGENTS.md](../AGENTS.md),
-[SPEC.md](../SPEC.md), and [HANDOFF.md](HANDOFF.md) at startup. Use
-[TODO.md](../TODO.md) for open work and [EXT_REQUESTS.md](EXT_REQUESTS.md)
-for external dependencies. The [original port plan](../docs/archive/plan.md)
-is historical. Search [progress.md](../progress.md) by task ID, Step-Id, or
-commit and read the matching records. Consult [QKB.md](QKB.md) for relevant
-troubleshooting and [TOOLCHAIN.md](TOOLCHAIN.md) for dependency setup.
+For substantial work, read [HANDOFF.md](HANDOFF.md) at startup after the
+required repository instructions and product specification. Consult
+[TODO.md](../TODO.md), [EXT_REQUESTS.md](EXT_REQUESTS.md), [QKB.md](QKB.md),
+and [TOOLCHAIN.md](TOOLCHAIN.md) as the task needs them.
 
-Re-read the handoff before updating it. Keep it to 60 lines or fewer and
-overwrite the current handoff with last-observed board state, active runs,
-blockers, and immediate next steps. Put durable tasks in TODO and completed
-work in progress. Preserve other sessions' work and verify that the pinned OS
-and Java Card SDK submodules are populated before a full build.
+Search the evidence log with `rg -n -F '<task ID, Step-Id, or commit>' progress.md`
+and read the matching records. The dated archives preserve superseded notes.
+
+Re-read the handoff immediately before editing. Overwrite it with last observed
+board state, active runs, blockers and next steps, within 60 lines. Record
+durable tasks in TODO and completed work in progress. Verify the pinned OS and
+Java Card SDK submodules are populated before a full build.
 
 ## Progress record
 

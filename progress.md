@@ -38675,3 +38675,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Change: The SIO fixture service builds an RSA-CRT-512 and an EC-FP-256 private key of the TRANSIENT_DESELECT types while installing. New `Probe.useDeselectKeysNative()` (client 0x58) tries RSA `setP`, EC `setS`, ECDH init, ECDSA init and RSA-SHA256-PKCS1 Signature init; all must throw SecurityException. The VPCD test expects `741F9000`.
 - Validation: `tools/test-sio-cross-aid-vpcd` fails with `74009000`: none is refused.
 - Artifacts/logs: scratch only.
+
+## 2026-12-01 Consolidate repository documentation and agent context 7 min
+
+- Step-Id: `20261201-1709-repository-docs-cleanup`
+- Task: Repository cleanup and context consolidation
+- When: '2026-12-01 17:09 CET' - '2026-12-01 17:16 CET'
+- Model: `GPT-6`
+- Change: Compacted startup rules, agent notes and backlog. Consolidated public coverage in the supported profile. Removed two identical security document copies, relocated three dated investigations, and indexed completed substeps and old paths in the disposition record.
+- Validation: Checked affected local Markdown links and anchors, task IDs and request IDs, protected files byte for byte, and `git diff --check`. `tools/security-requirements check` reported zero errors and `tools/fixture-path --verify` verified 92 files. The six existing source diffs and all inbox files matched the pre-cleanup snapshot. Firmware build and hardware checks were outside this documentation step.
+- Result: Root agent instructions decreased from 15,213 to 8,825 bytes. The startup set including SPEC, continuity, and handoff decreased from 31,728 to 23,244 bytes. TODO decreased from 54,056 to 38,761 bytes. Open acceptance and security verdicts retain their original scope.
+- Decision: Keep startup instructions at their discovery paths and use task IDs to locate archived evidence. Preserve local artifacts and the active external request inputs.
+- Artifacts/logs: `.agent/archive/2026-12-01-task-dispositions.md`.
