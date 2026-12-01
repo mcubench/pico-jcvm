@@ -477,10 +477,11 @@ struct __attribute__((__packed__)) jc_cap_class_component {
   }
 };
 
+// Parenthesized like IS_ABSTRACT_METHOD (G31); the struct is 1 byte today.
 #define IS_INTERFACE(classref)                                                 \
-  ((((uint8_t)(((jc_cap_interface_info *)classref)->flags)) &                  \
+  ((((uint8_t)(((const jc_cap_interface_info *)(classref))->flags)) &       \
     JC_CAP_CLASS_ACC_INTERFACE))
-#define IS_CLASS(classref) (!IS_INTERFACE(classref))
+#define IS_CLASS(classref) (!IS_INTERFACE((classref)))
 
 } // namespace jcvm
 

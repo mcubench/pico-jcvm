@@ -5,6 +5,7 @@
 // `methods + 2 * index` (out of bounds, and a wrong abstract/extended verdict
 // that let validate_cap_control_flow skip a method).
 #include "jc_cap/jc_cap_method.hpp"
+#include "jc_cap/jc_cap_class.hpp"
 
 #include <cstdio>
 #include <cstdint>
@@ -27,7 +28,17 @@ int run_cap_method_flags_test() {
   std::printf("TEST:%s extended_flag_of_base_plus_index\n",
               extended_ok ? "PASS" : "FAIL");
   failures += extended_ok ? 0 : 1;
-  std::printf("TEST:SUMMARY pass=%d fail=%d\n", 2 - failures, failures);
+  // IS_INTERFACE has the same cast pattern (G31 follow-up): byte 1 is an
+  // interface header, byte 0 and the rest are classes.
+  uint8_t classes[8] = {0x00, JC_CAP_CLASS_ACC_INTERFACE << 4,
+                        0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+  const uint8_t *class_base = classes;
+  const bool interface_ok = IS_INTERFACE(class_base + index) != 0 &&
+                            IS_CLASS(class_base + 0);
+  std::printf("TEST:%s interface_flag_of_base_plus_index sizeof_interface_info=%zu\n",
+              interface_ok ? "PASS" : "FAIL", sizeof(jc_cap_interface_info));
+  failures += interface_ok ? 0 : 1;
+  std::printf("TEST:SUMMARY pass=%d fail=%d\n", 3 - failures, failures);
   return failures == 0 ? 0 : 1;
 }
 } // namespace jcvm

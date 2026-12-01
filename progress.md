@@ -37870,3 +37870,20 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   - The ROM `key` field stays only as the session-field index. Its persistent layout shift (reinstall of older persistent Ciphers) is unchanged.
   - Independent review is next.
 - Artifacts/logs: as above (ignored by git).
+
+## 2026-12-01 G31 follow-up: IS_INTERFACE parenthesized (hygiene), guard test added
+
+- Step-Id: `20261201-0808-g31-is-interface`
+- Task: G31 review follow-up (latent same-pattern macro).
+- When: '2026-12-01 08:05 CET' - '2026-12-01 08:08 CET'
+- Model: `claude-opus-5-5`
+- Change:
+  - `IS_INTERFACE`/`IS_CLASS` (`choupi/src/jc_cap/jc_cap_class.hpp`, byte-mode edit) cast `(classref)` with parentheses.
+  - `tests/unit/cap_method_flags` gains an `IS_INTERFACE(base + index)` check. It passes before and after the change, because `sizeof(jc_cap_interface_info)` is 1, so no expression can mis-scale today. The check guards against a future struct change. This is hygiene, not a finding fix, so no red test was possible.
+  - `tools/test-cap-method-flags` adds `-Wno-ignored-qualifiers` for the class header's existing const-return warnings.
+- Validation:
+  - `tools/test-cap-method-flags` 3/3; `test-cap-parser`, `test-cap-instruction-boundaries`, `test-cap-method-body-bounds` PASS.
+  - VPCD: `tools/test-jcsystem-transaction-applet` 150/150; `tools/test-cap-malformed-vpcd` PASS.
+  - ARM max_crypto rc=0, mode=normal, no C/C++ warnings. `cycle choupi` on F42DD9D07D6D2B07 CYCLE:PASS (`artifacts/logs/cycle-choupi-20261201T070751Z.log`), UF2 `efaa68afa37984a9…`. `tools/test-jcsystem-transaction-physical` PASS. F42D ends ISD-only.
+- Decision: The end-to-end G31 CAP that relied on the skip is still open (TODO G31).
+- Artifacts/logs: as above (ignored by git).
