@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# CAPIN-07: resolveClassref bounds the whole class record (see the test).
+set -euo pipefail
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+build_dir="$(mktemp -d)"
+trap 'rm -rf "${build_dir}"' EXIT
+python3 - "${build_dir}/load-code.bin" <<'PY'
+import sys
+from zipfile import ZipFile
+sys.path.insert(0, "tests/integration")
+import cap_malformed_vpcd_test as m
+with ZipFile(m.CAP_PATH) as archive:
+    parts = []
+    for name, tag in m.COMPONENTS:
+        try:
+            parts.append(m.component(archive, "algtest/javacard", name, tag))
+        except KeyError:
+            pass
+open(sys.argv[1], "wb").write(b"".join(parts))
+PY
+sdk="$("${repo_root}/tools/env" sh -c 'printf %s "${PICO_SDK_PATH}"')"
+"${repo_root}/tools/env" "${CXX:-c++}" -std=c++17 -Wall -Wextra -Werror -Wno-ignored-qualifiers -fsanitize=address,undefined \
+  -DPC_VERSION '-DMBEDTLS_CONFIG_FILE="mbedtls_config_pc.h"' \
+  -I"${repo_root}/choupi/os/src" -I"${repo_root}/choupi/src" -I"${repo_root}/src" \
+  -I"${repo_root}/build/javacard-support" -I"${repo_root}/build/choupi-pc" \
+  -I"${sdk}/lib/mbedtls/include" -I"${sdk}/lib/mbedtls/include/mbedtls" \
+  "${repo_root}/tests/unit/cap_classref_bound/cap_classref_bound_test.cpp" \
+  "${repo_root}/choupi/src/jc_handlers/jc_cp.cpp" \
+  "${repo_root}/choupi/src/jc_handlers/package.cpp" \
+  "${repo_root}/choupi/src/jc_handlers/jc_cap.cpp" \
+  -o "${build_dir}/cap_classref_bound_test"
+"${build_dir}/cap_classref_bound_test" "${build_dir}/load-code.bin"

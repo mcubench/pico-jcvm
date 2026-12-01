@@ -39328,3 +39328,16 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   - Normal firmware is restored (`test_hooks=OFF mode=normal`, UF2 `795ab52e55a32e0a…`), ISD only.
 - Decision: The cold-restore gap is closed. Other residual risks stay as the reviewer recorded them (erase/write failures host-only; a queued failure can land late on diagnostic images).
 - Artifacts/logs: as above (ignored by git).
+
+## 2026-12-01 CAPIN-07 resolveClassref full-record bound: unit harness and red regression
+
+- Step-Id: `20261201-2055-capin07-classref-bound-red`
+- Task: CAPIN-07 (bound the whole class record in `ConstantPool_Handler::resolveClassref`).
+- When: '2026-12-01 20:53 CET' - '2026-12-01 20:55 CET'
+- Model: `claude-opus-5-5`
+- Change: New `tests/unit/cap_classref_bound` and `tools/test-cap-classref-bound`.
+  - The harness links `jc_cp.cpp`, `package.cpp` and `jc_cap.cpp`, and stubs `FlashMemory_Handler::getCap` (it serves the upstream JCAlgTest load image) plus three Import/Export lookups that the internal path never uses.
+  - It resolves internal classrefs at offsets near the end of the Class component, where the 10-byte class header fits but the declared method tables run past the component. Each must raise SecurityException.
+  - A real first record must still resolve.
+- Validation: red. Offsets 206–208 (tables 294–676 bytes, component 218 bytes) resolve without error; `first_record_resolves` passes.
+- Artifacts/logs: none.
