@@ -306,7 +306,7 @@ See the [review](docs/archive/review_20261106.md) and [detailed cases](.agent/ar
   frame representation is optional, to be weighed against that cost. [R43](docs/archive/review_20261106.md#r43--p1-method-entry-package-bookkeeping-can-terminate-on-allocation-failure)
   Accepted 2026-12-01 by independent review (`20261201-2031-rv43-acceptance`): injection, recovery APDUs, negative control and host tests reran green. Residual risk: on ARM, frame-path allocation failure is injected only on PC; the ARM recoverable allocator throw is covered by the reclaim injection on F42D.
 
-- [ ] **RV-20261106-44 — Preserve recovery state when rollback itself fails.** P1. Owners: PERSIST-03 / STORE-01 / HARD-01. Host failure injection
+- [x] **RV-20261106-44 — Preserve recovery state when rollback itself fails.** P1. Owners: PERSIST-03 / STORE-01 / HARD-01. Host failure injection
   verifies journal retention, `6581` while recovery is blocked, no partial
   publication, retry and simulated cold restore. Hardware (2026-12-01, F42D,
   diagnostic image, `tools/test-rollback-failure-physical`): failed commit
@@ -315,6 +315,7 @@ See the [review](docs/archive/review_20261106.md) and [detailed cases](.agent/ar
   recovers, and a reboot with recovery pending restores the old value. Sync
   and tag-commit failures only; erase/write failures on hardware remain
   host-only. [R44](docs/archive/review_20261106.md#r44--p1-failed-rollback-discards-the-recovery-journal-and-reopens-ordinary-writes)
+  Accepted 2026-12-01 by independent review (`20261201-2045-rv44-review`): hook and 80 FD absent from the normal ARM image, injection scoped to one applet APDU, the 6581 check discriminates, overlay test green. Residual risk: on hardware the cold-restore check passes even without the fix (all syncs fail, so nothing durable changes); partial publication and erase/write failure are host-only.
 
 - [ ] **RV-20261106-45 — Make snapshot publication and capacity charging exception-safe.** P2; owner: PERSIST-02/03 / HARD-01. The source publishes the charge only after vector insertion. Host injection verified unchanged capacity and storage for both a new record followed by retry/abort and an existing record after a prior successful snapshot followed by retry/commit. Physical injection and flash traffic remain open. [R45](docs/archive/review_20261106.md#r45--p2-snapshot-insertion-failure-leaves-commit-capacity-charged-without-a-snapshot)
 

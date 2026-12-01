@@ -39292,3 +39292,23 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   - Normal and diagnostic ARM builds have no C/C++ warnings. `tools/test-rp2350-fs-overlay` passes.
 - Decision: RV-44 hardware coverage is sync and tag-commit failure only; erase/write failure stays host-only. Independent acceptance is pending.
 - Artifacts/logs: as above (ignored by git).
+
+## 2026-12-01 RV-20261106-44 independent review of the hardware validation
+
+- Step-Id: `20261201-2045-rv44-review`
+- Task: Independent review of commit `b8f90a14` (RV-44 diagnostic sync-failure hook, `80 FD` APDU, `RollbackFailureProbe`, `tools/test-rollback-failure-physical`).
+- When: '2026-12-01 20:41 CET' - '2026-12-01 20:47 CET'
+- Model: `claude-opus-5-5`
+- Change: TODO RV-44 marked done with an acceptance note. No source change.
+- Validation:
+  - Normal build isolation: `CHOUPI_ENABLE_TEST_HOOKS` defaults to OFF (`choupi/diagnostics.cmake`, `tools/lib/diagnostic_options.sh`), and ON makes `tools/build` record `mode=diagnostic`. `./tools/build arm --profile max_crypto` with hooks unset: exit 0, no warnings, `build/arm/build-provenance.txt` `test_hooks=OFF mode=normal`, CMakeCache `CHOUPI_ENABLE_TEST_HOOKS:BOOL=OFF`. `arm-none-eabi-nm` of `pico2_choupi.elf` and all `build/arm/*.map`: no `choupi_test_fail_fs_syncs`, `rp2350_fs_test_sync_failures` or `test_pending_fs_sync_failures`. Disassembly of `process_message`: no `#253`/`#0xfd` immediate. The neighbouring `0xd8` compare is present as a control.
+  - Leakage (code reading): the `80 FD` branch is inside `if (authenticated ...)`, which needs a verified SCP03 C-MAC. The counter is set only around `choupi_vm_process_applet` on the `CcidApduRoute::Applet` path and set back to 0 right after. The SELECT branch, card-manager commands and EXTERNAL AUTHENTICATE (GP-03 counter) run with the counter at 0. `choupi_vm_process_applet` returns a status code, so no exception skips the clear.
+  - Probe: the discriminating check is `blocked recovery answers 6581`. With the old code the card would answer 9000. That check passes only if the journal was retained and ordinary APDUs were blocked. The retry and recovery checks then confirm the old value. Evidence log `artifacts/logs/rollback-failure-physical-20261201T193915Z.log`: run 21/21, prepare-cold and verify-cold pass, final reflash `mode=normal`. The earlier `...193830Z.log` stopped at its guard (probe already installed) and is not evidence.
+  - `./tools/test-rp2350-fs-overlay`: `TEST:SUMMARY fail=0`.
+- Gaps (non-blocking):
+  - Hardware cold restore does not discriminate. All syncs and tag commits fail in that APDU, so the durable state stays pre-transaction with or without the fix, and the probe does not assert "pending" before the reboot. Restart recovery rests on the host simulation.
+  - The first `retried rollback restores` check would also read 0x11 under the old code, because the RAM overlay was already restored.
+  - Erase/write failure and partial publication: host only.
+  - A queued `80 FD` failure survives ICC reset and session change until the next applet APDU of any applet. This affects the diagnostic image only.
+- Decision: Accepted.
+- Artifacts/logs: the build log was kept in session scratch only. The evidence logs above are ignored by git.
