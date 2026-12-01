@@ -691,6 +691,18 @@ requirements:
     buffers, KeyBuilder *_TRANSIENT_DESELECT keys, APDU.sendBytesLong); an SIO server can still write its CLEAR_ON_DESELECT
     array with arrayFillNonAtomic while another applet is selected. No regression test covers these. Status
     partial.'
+  - 'Independent review 2026-12-01 (FW-25 native coverage reviewer): Commits 62e6aa25 (Util arrayCopyNonAtomic/arrayFillNonAtomic/arrayCompare
+    intercepts in bc_invoke.cpp) and 2119a4e7 (generator emits checkDeselectTransientAccess for every array-typed
+    native argument, 108 sites in build/choupi-pc/jni.hpp) are correct; same predicate, so no new false refusals
+    (install, select/process/deselect with instance still active, applet groups pass; uninstall outside selection
+    is refused, which matches the spec). SIO case 0x57 returns 7217; tools/test-sio-cross-aid-vpcd (35/0),
+    test-jcsystem-transaction-applet (163/0), test-cipher-lifecycle-vpcd (31/0) PASS. Still bypassed: natives
+    whose array parameters are typed Object (jref_t) are not covered by the generator, so javacardx.framework.util.ArrayLogic
+    copyPrimitiveArrayRange(Non)Atomic, arrayFillGeneric(NonAtomic), arrayCompareGeneric and arrayFindGeneric (jni.cpp
+    copyArrayRange/fillArrayRange/getArrayLogicOperand) read and write a CLEAR_ON_DESELECT array from a non-selected
+    context; OwnerPINxWithPredecrementImpl check/update (rawPinArray, native_owner_pin.cpp) read the supplied
+    array unchecked; *_TRANSIENT_DESELECT key storage reached through key objects is unchecked (TODO FW25-NATIVE-PATHS);
+    arrayCopyNonAtomic has no regression case. Status partial.'
   owner: independent reviewer agent 2026-12-01
 - id: FW-26
   kind: requirement

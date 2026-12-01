@@ -38548,3 +38548,21 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   - Physical: `tools/test-jcsystem-transaction-physical` PASS (`artifacts/logs/jcsystem-transaction-physical-20261201T145059Z.log`), `test-sio-cross-aid-physical` PASS, `test-symm-crypto-pcsc` PASS, `test-asymm-crypto-pcsc` (max_crypto) PASS, `test-pqc-pcsc` 971/971. F42D ends ISD-only.
 - Decision: `*_TRANSIENT_DESELECT` keys remain (the key's own storage, reached through the key object). Independent review pending.
 - Artifacts/logs: as above (ignored by git).
+
+## 2026-12-01 FW-25 native coverage review: still partial (ArrayLogic bypass, OwnerPINx raw arrays, deselect keys)
+
+- Step-Id: `20261201-1606-fw25-native-review`
+- Task: independent review of `62e6aa25` and `2119a4e7`.
+- When: '2026-12-01 16:01 CET' - '2026-12-01 16:06 CET'
+- Model: `claude-opus-5-5` (coordinator); the verdict is a separate reviewer agent's.
+- Change: The reviewer appended evidence to FW-25 (still `partial`). TODO FW25-NATIVE-PATHS is updated with items 1-4.
+- Result:
+  - The Util shortcuts and the dispatcher-wide check are correct, with no false refusals (install, select, process, deselect, applet groups).
+  - Open:
+    - (1) ArrayLogic natives take Object-typed arrays the generator does not see, a real bypass (`jni.cpp` `getArrayLogicOperand`).
+    - (2) OwnerPINx raw PIN arrays.
+    - (3) `*_TRANSIENT_DESELECT` key storage.
+    - (4) There is no regression case for arrayCopyNonAtomic.
+- Validation: `tools/security-requirements check` 0 errors. The reviewer re-ran SIO 35/0 (0x57 `7217`), the transaction suite 163/0 and the cipher lifecycle suite 31/0.
+- Decision: Fix (1) with (4) next, test first.
+- Artifacts/logs: none.
