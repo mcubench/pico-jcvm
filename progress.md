@@ -38311,3 +38311,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The image CPLC source ID is `0xD5CF278C0AAFCEEA`. The empty-card UF2 SHA-256 is `2d999296a66e9bd5c575eacf203bb5f95ca3b19da58fda98920b7b5fd895e60b`.
 - Decision: Return the Windows campaign ZIP under WIN-PQC-CLIENT-20261201. The package excludes the shared checkout's in-progress VM changes.
 - Artifacts/logs: `build/external-test/pico-jcvm-max_crypto-arm-pico2-d5cf278c_20261201.zip` (SHA-256 `e2d467d085980bb58ff75dabe7e3b3e6e0cda1d57e518e2e961d37506f9ddb17`); `build/windows-external-d5cf278c-build.log`.
+
+## 2026-12-01 Stage the unpacked Windows test bundle 1 min
+
+- Step-Id: `20261201-1209-windows-bundle-layout`
+- Task: WIN-PQC-CLIENT-20261201.
+- When: '2026-12-01 12:09 CET' - '2026-12-01 12:10 CET'.
+- Model: `gpt-6`.
+- Change: Extracted the verified bundle beside its ZIP in `build/external-test`, matching the directory-and-ZIP layout of the previous ARM max_crypto packages. Linked the unpacked README from the external request.
+- Validation: Verified the ZIP SHA-256 and every unpacked file against its checksum manifest. Compared the unpacked directory with the packager's staging directory.
+- Result: The unpacked files exactly match the staging directory. The ZIP is byte-for-byte unchanged.
+- Decision: Use either the ZIP or the unpacked directory for the same external campaign.
+- Artifacts/logs: `build/external-test/pico-jcvm-max_crypto-arm-pico2-d5cf278c_20261201/`.

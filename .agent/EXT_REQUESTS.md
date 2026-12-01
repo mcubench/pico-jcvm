@@ -4,6 +4,8 @@
 
 Created 2026-12-01 12:07 CET. Download the [ARM max_crypto Windows bundle](../build/external-test/pico-jcvm-max_crypto-arm-pico2-d5cf278c_20261201.zip)
 and its [SHA-256 file](../build/external-test/pico-jcvm-max_crypto-arm-pico2-d5cf278c_20261201.zip.sha256).
+The matching [unpacked package README](../build/external-test/pico-jcvm-max_crypto-arm-pico2-d5cf278c_20261201/README.md)
+is also available in `build/external-test`.
 The bundle uses source `d5cf278c` and the supplied client `1.8.6-20261201-1155`.
 
 On Windows, verify the ZIP hash and extract it. With Java 8 or newer on
