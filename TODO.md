@@ -180,6 +180,17 @@ several items. (4) Performance work waits for measurements.
     Still open:
     setKey(new) without a new init now throws UNINITIALIZED_KEY (fails
     closed; reason code debatable); tests cover AES-128 ECB only.
+    **CRY-07/09-COVERAGE (2026-12-01 status review: both partial).** To reach
+    pass:
+    (a) case 167 must first run each scenario successfully and then expect
+    reason UNINITIALIZED_KEY, not any CryptoException;
+    (b) one cleared/uninitialized-key case per engine: Signature (MAC, RSA,
+    ECDSA), KeyAgreement (ECDH), Cipher CTR/CCM/XTS/OneShot;
+    (c) CRY-09: transient DES, EC and HMAC keys after their clear event,
+    GCM/CCM/CTR state after the event, and isInitialized()/getKey right after
+    the event.
+    `tools/test-cipher-lifecycle-vpcd` (31 checks) already covers transient
+    AES/RSA across deselect and reset.
     **SEC-INV-G25.** Done for LOAD (`20261130-0130-rmi-inherited-remote-fix`).
     **RMI-PHYSICAL-6A88.** Resolved 2026-11-30: after wiping F42D with the
     empty-card UF2 (user-approved) the RMI fixture installs. The cause was

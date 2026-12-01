@@ -4248,6 +4248,19 @@ requirements:
     first, so not expected). Re-run 2026-12-01: tools/test-jcsystem-transaction-applet --case 166 PASS; tools/test-asymm-crypto-vpcd 113/113
     (RSA/RSA-CRT PKCS1/OAEP, generated keys). Partial stays: probe 166 covers RSA-512 public NOPAD encrypt only; no test for RSA private,
     CRT, transient keys, update(), or a component changed without clearKey; open items (b)-(e) above remain.'
+  - 'Independent review 2026-12-01 (CRY-07/09 status reviewer): commits fd11bc50, 615b857f. Cipher coverage is now broad: AES ECB/CBC update,
+    DES3 CBC, GCM, RSA public and generated RSA-CRT private, clearKey, setKey without clearKey, failed and aborted init, key built in an
+    aborted transaction, deselect/reset. Re-run 2026-12-01: PICO_JCVM_TEST_OBJECT_DELETION=1 tools/test-jcsystem-transaction-applet --case
+    150,152,160..168 13/13 PASS (167 -> 00); tools/test-cipher-lifecycle-vpcd 31/31 (artifacts/logs/cipher-lifecycle-vpcd-20261201T072627Z.log).
+    Stays partial because the requirement is not Cipher-only: Signature (keyBytes, native_signature.cpp:805-825; RSA 738-788; ECDSA via
+    EcKeyStore::read, native_key.cpp:563-582) and ECDH re-read the key at each use and throw UNINITIALIZED_KEY, but by code reading only;
+    no test drives Signature (HMAC, AES-CMAC/DES MAC, RSA, ECDSA), KeyAgreement or Cipher CTR/CCM/XTS/OneShot with a never-initialized
+    key or after clearKey (only PQC, pqc_vectors.py:199-203, and HMAC isInitialized). Case 167 also accepts any CryptoException and has no
+    per-scenario positive run, so a Cipher failing for an unrelated reason would pass; only 160 and the lifecycle test check the reason code.
+    To pass: one case per engine (init with uninitialized key, use after clearKey) expecting UNINITIALIZED_KEY, and positive runs plus
+    reason checks in 167. Not part of CRY-07/09: the ROM key-field index shift for Ciphers persisted by older firmware is an upgrade/persistence
+    compatibility item (fails closed with SecurityException, never accepts an invalidated key; reinstall accepted by the user). The
+    setKey-without-init UNINITIALIZED_KEY reason is fail-closed and not a blocker.'
   owner: independent reviewer agent 2026-11-30
 - id: CRY-08
   kind: requirement
@@ -4293,6 +4306,14 @@ requirements:
     whose event fired fails the workspace marker (RSA workspaces take the key clear event, native_rsa_cipher.cpp:568-600) and NativeKey_isInitialized
     before checkRsaKeyComponents runs, and if reached a zeroed component length fails closed. The CRY-07 RSA byte-comparison gap is closed.
     Partial: still no test for transient RSA/RSA-CRT, DES or GCM/CCM/CTR keys.'
+  - 'Independent review 2026-12-01 (CRY-07/09 status reviewer): earlier reviews missed tools/test-cipher-lifecycle-vpcd: it drives a
+    TYPE_AES_TRANSIENT_DESELECT key and a TYPE_RSA_PRIVATE_TRANSIENT_DESELECT key through Cipher across deselect (UNINITIALIZED_KEY 0x42,
+    refilled key does not revive the copy) and reader reset (INVALID_INIT 0x44), plus a power-cycle resume. Re-run 2026-12-01: 31/31
+    (artifacts/logs/cipher-lifecycle-vpcd-20261201T072627Z.log); cases 150/152 PASS. So transient RSA is now tested. Case 167 bit 0x02
+    uses a transient key but clearKey, not a clear event, and case 168 uses no event, so neither adds clear-event evidence. Stays partial:
+    no test for a transient DES, EC private (ECDSA/ECDH) or HMAC key after its event, for GCM/CCM/CTR state after the event, for any non-Cipher
+    engine holding an event-cleared key, or for key.isInitialized()/getKey on each transient type right after deselect and reset. The
+    persistent-layout shift is unrelated to clear events.'
   owner: independent reviewer agent 2026-11-30
 - id: CRY-10
   kind: requirement

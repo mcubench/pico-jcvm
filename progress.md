@@ -37995,3 +37995,19 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Review item 4 is not reproducible, and no code change was made. The case guards it.
 - Decision: The remaining CIPHER-CLEARKEY items are the ROM field-index shift for older persistent Ciphers and the setKey-without-init reason code.
 - Artifacts/logs: as above (ignored by git).
+
+## 2026-12-01 CRY-07/09 status review: both stay partial; gaps listed
+
+- Step-Id: `20261201-0827-cry0709-status-review`
+- Task: independent status re-assessment after coverage cases 167/168.
+- When: '2026-12-01 08:24 CET' - '2026-12-01 08:27 CET'
+- Model: `claude-opus-5-5` (coordinator); the verdict is a separate reviewer agent's.
+- Change: The reviewer appended evidence to CRY-07 and CRY-09 (both stay `partial`). TODO gains CRY-07/09-COVERAGE with the concrete gaps.
+- Result:
+  - Cipher coverage is broad. CRY-07, however, covers every key user: Signature (MAC/RSA/ECDSA) and ECDH re-read the key at each use, which is shown by code reading only.
+  - Case 167 accepts any CryptoException and never runs a scenario successfully first.
+  - CRY-09: `tools/test-cipher-lifecycle-vpcd` (31/31) already tests transient AES/RSA across deselect and reset. Missing: transient DES/EC/HMAC, AEAD/CTR state after the event, other engines, and direct isInitialized/getKey checks.
+  - The ROM layout shift for older persistent Ciphers is an upgrade-compatibility issue, outside CRY-07/09. The setKey-without-init reason code is not a blocker.
+- Validation: `tools/security-requirements check` 0 errors. The reviewer re-ran cases 150, 152 and 160-168 with `PICO_JCVM_TEST_OBJECT_DELETION=1` (13/13) and `tools/test-cipher-lifecycle-vpcd` 31/31.
+- Decision: Next: tighten case 167 and add per-engine cases.
+- Artifacts/logs: `artifacts/logs/cipher-lifecycle-vpcd-20261201T072627Z.log` (ignored by git).
