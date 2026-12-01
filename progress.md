@@ -38813,3 +38813,17 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   - No firmware source changed, so there was no ARM rebuild or physical rerun. The physical evidence for firmware `ae19a1c503b36c48…` stands.
 - Decision: Request an independent FW-25 re-review.
 - Artifacts/logs: `artifacts/logs/pqc-sio-vpcd-20261201T17*.log` (ignored by git).
+
+## 2026-12-01 FW-25 independent re-review: pass
+
+- Step-Id: `20261201-1833-fw25-pqc-rereview`
+- Task: independent review of `c49cc1e2` (the PQC refusal regression that blocked the FW-25 final review).
+- When: '2026-12-01 18:32 CET' - '2026-12-01 18:33 CET'
+- Model: `claude-opus-5-5` (independent reviewer agent)
+- Change: FW-25 status `partial` -> `pass` in `security/requirements.yaml` with reviewer evidence; dashboard regenerated.
+- Result:
+  - The service owns the ML-KEM-512 TRANSIENT_DESELECT key, the client is selected, and the SIO call runs in the service context. `isInitialized` goes native -> `receiverKey` -> `loadPqcKey` with no array bytecode on the path, so 0x7501 can only come from the FW-25 check.
+  - Red re-run here: with the check disabled (scratch edit, restored; `git diff choupi/src` empty) the test fails with `75009000`. Green: 2/0 before and after the restore.
+- Validation: `tools/test-pqc-sio-vpcd` PASS 2/0; `tools/security-requirements check` 0 errors.
+- Decision: FW-25 pass. Residual: the PQC refusal case runs only on the PC emulator (no firmware change in `c49cc1e2`).
+- Artifacts/logs: `artifacts/logs/pqc-sio-vpcd-20261201T173247Z.log` (green), `...T173256Z.log` (red), `...T173304Z.log` (green after restore), all ignored by git.

@@ -675,7 +675,7 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: partial
+  status: pass
   evidence:
   - 'Independent review 2026-11-30 (reviewer A): Open review finding #9: SIO review case 8073 returned
     7201 (service touched its CLEAR_ON_DESELECT array while the client was selected), build/review-regressions/sio-review.log
@@ -743,6 +743,17 @@ requirements:
     check would go unnoticed. Missing: a case where an SIO server (or another non-selected context) uses a
     PQC *_TRANSIENT_DESELECT key (e.g. KEM decapsulate or encoding read) and expects SecurityException. Status
     partial; pass once that case lands and passes.'
+  - 'Independent review 2026-12-01 (FW-25 PQC re-reviewer): Commit c49cc1e2 closes the last blocker. The PQC SIO fixture''s
+    service owns an ML-KEM-512 PRIVATE TRANSIENT_DESELECT key (built at install); the client is selected and calls
+    PqcProbe.usePqcDeselectKey over SIO, so the service context is active but not selected. The service calls
+    deselectKey.isInitialized(), whose native (PQCKeyImpl_isInitialized -> receiverKey -> loadPqcKey) reaches the
+    FW-25 check; no array bytecode is on the path, and 0x7501 is returned only from a SecurityException catch.
+    Not vacuous: re-run here with the check disabled (scratch edit, restored, git diff choupi/src empty) the test
+    fails with 75009000 (artifacts/logs/pqc-sio-vpcd-20261201T173256Z.log); with the check it passes 2/0
+    (artifacts/logs/pqc-sio-vpcd-20261201T173247Z.log, and 20261201T173304Z.log after restoring). Rerunnable: tools/test-pqc-sio-vpcd
+    (max_crypto PC emulator over VPCD). All PQC natives share loadPqcKey, so one entry point covers them. Earlier
+    reviews cover arrays, native array arguments, symmetric/RSA/EC/HMAC keys, genKeyPair and the positive controls.
+    Status pass. Residual: the PQC refusal case runs on the PC emulator only (firmware unchanged by c49cc1e2).'
   owner: independent reviewer agent 2026-12-01
 - id: FW-26
   kind: requirement
