@@ -186,9 +186,9 @@ several items. (4) Performance work waits for measurements.
     a positive run per Cipher scenario is still missing;
     (b) Signature (HMAC, ECDSA, RSA PKCS1) and ECDH done in case 169
     (positive run, then UNINITIALIZED_KEY); Cipher CTR/CCM/XTS/OneShot open;
-    (c) CRY-09: transient DES, EC and HMAC keys after their clear event,
-    GCM/CCM/CTR state after the event, and isInitialized()/getKey right after
-    the event.
+    (c) CRY-09: transient DES, HMAC and EC deselect keys plus their engines
+    and isInitialized() after the event done (cases 170/171); GCM/CCM/CTR
+    state after the event and getKey after the event open.
     `tools/test-cipher-lifecycle-vpcd` (31 checks) already covers transient
     AES/RSA across deselect and reset.
     **SEC-INV-G25.** Done for LOAD (`20261130-0130-rmi-inherited-remote-fix`).

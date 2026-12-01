@@ -87,6 +87,12 @@ public final class JCTransactionProbe extends Applet {
   private byte installTransactionAfterRegister;
   private Cipher deselectKeyCipher;
   private Cipher onlyCipherHoldsKey;
+  private DESKey deselectDes;
+  private HMACKey deselectHmac;
+  private ECPrivateKey deselectEc;
+  private Cipher deselectDesCipher;
+  private Signature deselectHmacSignature;
+  private Signature deselectEcSignature;
   private Cipher reinitializedCipher;
   private byte[] cipherReference;
   private byte beginTransactionOnNextSelect;
@@ -2485,6 +2491,58 @@ public final class JCTransactionProbe extends Applet {
           }
         } catch (CryptoException unexpected) {
           failed |= (byte)0x80;
+        }
+        buffer[0] = failed;
+        break;
+      }
+      case (byte)170: {
+        // CRY-09: transient DES, HMAC and EC keys with CLEAR_ON_DESELECT and
+        // engines initialized with them; case 171 checks after reselection.
+        deselectDes = (DESKey)KeyBuilder.buildKey(
+            KeyBuilder.TYPE_DES_TRANSIENT_DESELECT, KeyBuilder.LENGTH_DES3_2KEY, false);
+        byte[] bytes = new byte[32];
+        Util.arrayFillNonAtomic(bytes, (short)0, (short)32, (byte)0x61);
+        deselectDes.setKey(bytes, (short)0);
+        deselectDesCipher = Cipher.getInstance(Cipher.ALG_DES_CBC_NOPAD, false);
+        deselectDesCipher.init(deselectDes, Cipher.MODE_ENCRYPT);
+        deselectHmac = (HMACKey)KeyBuilder.buildKey(
+            KeyBuilder.TYPE_HMAC_TRANSIENT_DESELECT,
+            KeyBuilder.LENGTH_HMAC_SHA_256_BLOCK_64, false);
+        deselectHmac.setKey(bytes, (short)0, (short)32);
+        deselectHmacSignature =
+            Signature.getInstance(Signature.ALG_HMAC_SHA_256, false);
+        deselectHmacSignature.init(deselectHmac, Signature.MODE_SIGN);
+        deselectEc = (ECPrivateKey)KeyBuilder.buildKey(
+            KeyBuilder.TYPE_EC_FP_PRIVATE_TRANSIENT_DESELECT,
+            KeyBuilder.LENGTH_EC_FP_256, false);
+        ECPublicKey ecPublic = (ECPublicKey)KeyBuilder.buildKey(
+            KeyBuilder.TYPE_EC_FP_PUBLIC, KeyBuilder.LENGTH_EC_FP_256, false);
+        new KeyPair(ecPublic, deselectEc).genKeyPair();
+        deselectEcSignature =
+            Signature.getInstance(Signature.ALG_ECDSA_SHA_256, false);
+        deselectEcSignature.init(deselectEc, Signature.MODE_SIGN);
+        buffer[0] = deselectDes.isInitialized() && deselectHmac.isInitialized() &&
+            deselectEc.isInitialized() ? (byte)1 : (byte)0;
+        break;
+      }
+      case (byte)171: {
+        byte failed = 0;
+        if (deselectDes.isInitialized()) failed |= 0x01;
+        if (deselectHmac.isInitialized()) failed |= 0x02;
+        if (deselectEc.isInitialized()) failed |= 0x04;
+        if (!refuses(deselectDesCipher, false)) failed |= 0x08;
+        byte[] out = new byte[80];
+        try {
+          deselectHmacSignature.sign(out, (short)0, (short)16, out, (short)16);
+          failed |= 0x10;
+        } catch (CryptoException refused) {
+          if (refused.getReason() != CryptoException.UNINITIALIZED_KEY) failed |= 0x10;
+        }
+        try {
+          deselectEcSignature.sign(out, (short)0, (short)16, out, (short)16);
+          failed |= 0x20;
+        } catch (CryptoException refused) {
+          if (refused.getReason() != CryptoException.UNINITIALIZED_KEY) failed |= 0x20;
         }
         buffer[0] = failed;
         break;

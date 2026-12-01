@@ -53,7 +53,7 @@ def main() -> int:
     parser.add_argument("--timeout", type=float, default=300)
     parser.add_argument("--log", type=Path)
     parser.add_argument(
-        "--case", type=int, action="append", choices=range(1, 170),
+        "--case", type=int, action="append", choices=range(1, 172),
         help="run only this numbered APDU case; may be repeated",
     )
     parser.add_argument(
@@ -371,6 +371,7 @@ def main() -> int:
                     (167, b"\x00", "Cipher refuses after clearKey or setKey for DES, transient AES update, GCM, RSA-CRT"),
                     (168, b"\x01", "Cipher refuses a key created in an aborted transaction"),
                     (169, b"\x00", "Signature and KeyAgreement refuse a cleared key with UNINITIALIZED_KEY"),
+                    (170, b"\x00", "transient DES, HMAC and EC deselect keys and their engines are cleared after deselect"),
                     (166, b"\x01", "RSA Cipher refuses to run after clearKey and new components"),
                     (164, b"\x01", "Cipher holding the only key reference requests object deletion"),
                     (165, b"\x01", "Cipher key survives object deletion when only the Cipher holds it"),
@@ -516,7 +517,7 @@ def main() -> int:
                             )
                         print(f"TEST:PASS {label}")
                         continue
-                    if p1 in (150, 152):
+                    if p1 in (150, 152, 170):
                         exchange(connection, bytes((0x80, 0, p1, 0, 0)), label + " setup")
                         exchange(connection, select, "reselect before " + label)
                         data = exchange(connection, bytes((0x80, 0, p1 + 1, 0, 0)), label)

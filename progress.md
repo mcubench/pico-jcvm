@@ -38026,3 +38026,17 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The other engines re-check their keys and use the correct reason code.
 - Decision: Still open for CRY-07/09: a positive run per case-167 scenario, Cipher CTR/CCM/XTS/OneShot, and the CRY-09 items (transient DES/EC/HMAC, AEAD/CTR state after the event, isInitialized/getKey after the event).
 - Artifacts/logs: as above (ignored by git).
+
+## 2026-12-01 CRY-09 coverage: transient DES, HMAC and EC deselect keys and their engines after deselect
+
+- Step-Id: `20261201-0830-cry09-deselect-coverage`
+- Task: TODO CRY-07/09-COVERAGE item (c).
+- When: '2026-12-01 08:29 CET' - '2026-12-01 08:30 CET'
+- Model: `claude-opus-5-5`
+- Change: The probe applet gains cases 170/171, using the 150/151 setup, reselect and check pattern.
+  - Case 170 builds CLEAR_ON_DESELECT DES3, HMAC-SHA256 and EC-256 private keys (the EC key via `KeyPair(pub, priv).genKeyPair()`) and initializes a DES-CBC Cipher, an HMAC Signature and an ECDSA Signature with them.
+  - After reselection, case 171 checks that `isInitialized()` is false for all three and that each engine throws UNINITIALIZED_KEY. The expected mask is `00`.
+  - Both are in the VPCD list (`p1 in (150, 152, 170)`) and the physical probe (setup, SELECT, check). These are coverage tests; they pass at HEAD.
+- Validation: VPCD `tools/test-jcsystem-transaction-applet` 155/155. Physical `tools/test-jcsystem-transaction-physical` on F42DD9D07D6D2B07, firmware `7219142e1da880f4…`, PASS (`artifacts/logs/jcsystem-transaction-physical-20261201T073009Z.log`). F42D ends ISD-only.
+- Decision: Still open for CRY-07/09: a positive run per case-167 scenario, Cipher CTR/CCM/XTS/OneShot, AEAD/CTR state after the clear event, and getKey after the event.
+- Artifacts/logs: as above (ignored by git).
