@@ -188,9 +188,9 @@ several items. (4) Performance work waits for measurements.
     **REVIEW2-EXCEPTIONS (FW-28/SHR-07 partial).** Review finding #2 is fixed
     for the APDU buffer, the APDU object and the install bArray (`36f47482`).
     JCRE exception instances (VM-raised exceptions and CryptoException.throwIt)
-    are refused by the store guards (`jcre-exception-store-guard`). Still
-    open: ISOException.throwIt (and other ROM exception throwIt factories)
-    allocate an applet object instead of the JCRE instance (red probe-175). Tests do not cover the APDU object in a static or array, or the
+    are refused by the store guards (`jcre-exception-store-guard`); the
+    javacard.framework throwIt factories now throw JCRE instances
+    (`framework-exception-factories`). Independent review pending. Tests do not cover the APDU object in a static or array, or the
     bArray in a field or array.
     **SEC-INV-G25.** Done for LOAD (`20261130-0130-rmi-inherited-remote-fix`).
     **RMI-PHYSICAL-6A88.** Resolved 2026-11-30: after wiping F42D with the
@@ -333,7 +333,7 @@ several items. (4) Performance work waits for measurements.
 - [ ] Remove the remaining built-in Java method bodies under INV-03 while preserving CAP linkage and installed object layouts. The ARM max_crypto ROM inventory after the native JCSystem transaction step has 449 concrete Java method bodies. Convert API behavior to C++ and verify the linked firmware ROM has no executable Java API bodies.
 
 - [ ] Audit advertised API capabilities against actual behavior and tests. Finish physical KATs for newly enabled crypto. See progress for committed implementations and [external requests](.agent/EXT_REQUESTS.md) for XDH ABI inputs.
-- [ ] Complete jc305 acceptance evidence for RSA and RSA-CRT 3072 key-pair generation (INV-08). Rerun basic support with the pinned 1.8.5-20261201 client on the same normal release image and identified token. Keep the old client's raw 248/250 result with its original identity. See `20261201-0808-jc305-rsa-support-query` in [progress.md](progress.md).
+- [ ] Complete jc305 acceptance evidence for RSA and RSA-CRT 3072 key-pair generation (INV-08). Rerun basic support with the pinned 1.8.6-20261201 client on the same normal release image and identified token. Keep the old client's raw 248/250 result with its original identity. See `20261201-0808-jc305-rsa-support-query` in [progress.md](progress.md).
 - [x] Windows ECTester comparison closed on Linux evidence (user decision
   2026-11-27: EC results are card-side; transport is covered by the `all`
   campaign). ExtendedLength landed in `aa65ea94` and `39fd4199`. INV-09 retains

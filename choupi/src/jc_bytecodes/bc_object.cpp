@@ -236,6 +236,42 @@ bool isRuntimeCryptoExceptionFactoryAllocation(
   return instantiated_class.second == crypto_exception_index;
 }
 
+// JCRE 6.2.1 / probe 175: the javacard.framework exception throwIt factories
+// (ISOException.throwIt and the others) throw the JCRE-owned instance, as
+// CryptoException.throwIt does. Only ROM code allocating its own exception
+// class is redirected; applet code that calls `new` keeps an applet object.
+bool isRuntimeFrameworkExceptionFactoryAllocation(
+    Context &context,
+    const std::pair<jpackage_ID_t, jclass_index_t> instantiated_class) {
+  static constexpr uint8_t framework_package_aid[] = {
+      0xA0, 0x00, 0x00, 0x00, 0x62, 0x01, 0x01};
+  if (context.getCurrentPackageID() != instantiated_class.first) return false;
+  const auto *header = Package(instantiated_class.first).getCap().getHeader();
+  if (header == nullptr ||
+      header->package.AID_length != sizeof(framework_package_aid) ||
+      std::memcmp(header->package.AID, framework_package_aid,
+                  sizeof(framework_package_aid)) != 0) {
+    return false;
+  }
+  static constexpr uint8_t exception_tokens[] = {
+      ROM_CLASS_EXPORT_TOKEN_JAVACARD_FRAMEWORK_ISOEXCEPTION,
+      ROM_CLASS_EXPORT_TOKEN_JAVACARD_FRAMEWORK_SYSTEMEXCEPTION,
+      ROM_CLASS_EXPORT_TOKEN_JAVACARD_FRAMEWORK_APDUEXCEPTION,
+      ROM_CLASS_EXPORT_TOKEN_JAVACARD_FRAMEWORK_PINEXCEPTION,
+      ROM_CLASS_EXPORT_TOKEN_JAVACARD_FRAMEWORK_TRANSACTIONEXCEPTION,
+      ROM_CLASS_EXPORT_TOKEN_JAVACARD_FRAMEWORK_USEREXCEPTION,
+      ROM_CLASS_EXPORT_TOKEN_JAVACARD_FRAMEWORK_CARDRUNTIMEEXCEPTION,
+      ROM_CLASS_EXPORT_TOKEN_JAVACARD_FRAMEWORK_CARDEXCEPTION};
+  Export_Handler exports{Package(instantiated_class.first)};
+  for (const uint8_t token : exception_tokens) {
+    if (instantiated_class.second ==
+        HTONS(exports.getExportedClassOffset(token))) {
+      return true;
+    }
+  }
+  return false;
+}
+
 jref_t runtimeExceptionReference(Context &context,
                                  const uint8_t *exception_package_aid,
                                  const size_t exception_package_aid_length,
@@ -485,13 +521,20 @@ void Bytecodes::bc_new() {
                  is_runtime_crypto_exception ? 1u : 0u);
   }
 #endif
+  const bool is_runtime_framework_exception =
+      !is_runtime_crypto_exception &&
+      isRuntimeFrameworkExceptionFactoryAllocation(context, instantiated_class);
   const jref_t objectref = is_runtime_crypto_exception
                                ? heap.addRuntimeCryptoException(
                                      instantiated_class.first,
                                      instantiated_class.second)
+                           : is_runtime_framework_exception
+                               ? heap.addRuntimeException(
+                                     instantiated_class.first,
+                                     instantiated_class.second)
                                : heap.addInstance(instantiated_class.first,
                                                   instantiated_class.second);
-  if (!is_runtime_crypto_exception) {
+  if (!is_runtime_crypto_exception && !is_runtime_framework_exception) {
     // CAPIN-05 (3): lets uploaded code run one ROM constructor on this
     // object through invokespecial, and on no other ROM-class object.
     heap.getInstance(objectref)->markConstructorPending();

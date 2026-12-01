@@ -2673,8 +2673,7 @@ public final class JCTransactionProbe extends Applet {
       }
       case (byte)175: {
         // ISOException.throwIt must throw the JCRE-owned instance, which
-        // cannot be stored (JCRE 6.2.1). Today throwIt allocates an applet
-        // object; red until the factory is redirected.
+        // cannot be stored (JCRE 6.2.1).
         byte rejected = 0;
         try {
           ISOException.throwIt((short)0x6A80);

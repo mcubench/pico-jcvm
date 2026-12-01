@@ -374,6 +374,7 @@ def main() -> int:
                     (170, b"\x00", "transient DES, HMAC and EC deselect keys and their engines are cleared after deselect"),
                     (172, b"\x00", "DES-CBC, AES-CTR, AES-GCM and OneShot refuse after clearKey with a positive run first"),
                     (173, b"\x00", "init with a built but unset key throws UNINITIALIZED_KEY for Cipher, Signature and KeyAgreement"),
+                    (175, b"\x01", "ISOException.throwIt instance cannot be stored"),
                     (174, b"\x07", "JCRE-owned CryptoException cannot be stored in a field, static or array"),
                     (166, b"\x01", "RSA Cipher refuses to run after clearKey and new components"),
                     (147, b"\x0f", "APDU buffer and APDU object stores are refused"),
@@ -387,7 +388,6 @@ def main() -> int:
                     # fail until fixed; tools/test-review-regressions runs them.
                     cases += (
                         (149, b"\x01\x01", "INSTALL lets the applet begin and commit its own transaction"),
-                        (175, b"\x01", "ISOException.throwIt instance cannot be stored"),
                         (156, b"", "uncaught applet ISOException subclass keeps its status word"),
                         (158, b"\x00", "athrow of a non-Throwable object raises SecurityException"),
                     )

@@ -38211,3 +38211,35 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: JCRE-owned exception instances (VM-raised exceptions and CryptoException.throwIt) cannot be stored.
 - Decision: Open: redirect the ROM exception throwIt factories (ISOException and the others) to JCRE instances, like CryptoException; then case 175 can move to the default list. Independent review pending.
 - Artifacts/logs: as above (ignored by git).
+
+## 2026-12-01 Correct the pinned jc305 client version 2 min
+
+- Step-Id: `20261201-0948-jc305-client-version`
+- Task: PROFILE-01 fixture metadata.
+- When: '2026-12-01 09:47 CET' - '2026-12-01 09:49 CET'.
+- Model: `gpt-6`.
+- Change: Recorded the user-confirmed host client version as 1.8.6-20261201 in the fixture catalog, SPEC, and current testing instructions. Renamed the fixture path and packaged Windows filename to match. The JAR banner still reports 1.8.5.
+- Validation: Verified all 90 pinned files and two fixture catalog tests. Compared the default and versioned jc305 keys byte-for-byte with the supplied JAR. Checked the Windows runner and package entry names and the edited shell scripts.
+- Result: The baseline JAR keeps SHA-256 `8345b66e3b4815d8d21cb8ef2ce04482cb9bb68f7105315353ec723269b2dd3f`. The catalog still resolves the separate jc32 client to `a90fe5bbd137f34d355ba1cb94c4c9b603614c46713b4552ab4c3a192abc14fd`.
+- Decision: Cite 1.8.6-20261201 and the JAR hash in new jc305 evidence. Physical tests and Windows package builds were not repeated for the version correction.
+- Artifacts/logs: `tests/fixtures/external/jcalgtest/1.8.6-20261201/client/AlgTestJClient.jar`.
+
+## 2026-12-01 javacard.framework exception throwIt factories throw the JCRE-owned instance
+
+- Step-Id: `20261201-0959-framework-exception-factories`
+- Task: REVIEW2-EXCEPTIONS remainder (red probe-175 from `c8284b2a`).
+- When: '2026-12-01 09:38 CET' - '2026-12-01 09:59 CET'
+- Model: `claude-opus-5-5`
+- Change:
+  - `choupi/src/jc_bytecodes/bc_object.cpp` gains `isRuntimeFrameworkExceptionFactoryAllocation`. When ROM code in the javacard.framework package (matched by its AID) executes `new` of its own ISOException, SystemException, APDUException, PINException, TransactionException, UserException, CardRuntimeException or CardException, NEW returns the context's JCRE runtime instance (`Heap::addRuntimeException`), the same one VM-raised exceptions use. This mirrors `isRuntimeCryptoExceptionFactoryAllocation`. The ROM constructor then runs on that instance and sets the reason. Applet code that calls `new` itself still gets an applet object.
+  - The store guards from `c8284b2a` therefore refuse a caught `ISOException.throwIt` instance.
+  - Case 175 moves to the default list and the physical probe; probe-175 leaves `tools/test-review-regressions`.
+- Validation:
+  - Before: case 175 `00`; after: `01`.
+  - VPCD: `tools/test-jcsystem-transaction-applet` 161/161; `test-symm-crypto-vpcd`, `test-asymm-crypto-vpcd`, `test-sio-cross-aid-vpcd`, `test-rmi-client-vpcd`, `test-vpcd-persistence`, `test-cipher-lifecycle-vpcd`, `test-object-deletion-vpcd` and `test-gppro-scp03-vpcd` PASS.
+  - JCAlgTest `ALG_SUPPORT_BASIC` (unchanged jc305 CAP, `tools/test-jcalgtest-support-vpcd`) PASS in 449 s (`artifacts/results/jcalgtest-support-vpcd-20261201T084645Z`). It was run because JCAlgTest catches exceptions heavily; the shorter suites do not exercise its code; bounded at 30 min.
+  - ARM max_crypto rc=0, mode=normal, no C/C++ warnings. `cycle choupi` on F42DD9D07D6D2B07 CYCLE:PASS (`artifacts/logs/cycle-choupi-20261201T085803Z.log`), UF2 `02d4aa840fcb255c…`.
+  - Physical: `tools/test-jcsystem-transaction-physical` PASS with cases 174 `07` and 175 `01` (`artifacts/logs/jcsystem-transaction-physical-20261201T085832Z.log`); `tools/test-sio-cross-aid-physical` PASS with cleanup PASS. F42D ends ISD-only.
+- Result: JCRE-owned exception instances, from the framework factories, CryptoException and VM-raised exceptions, are shared runtime objects that applets cannot store.
+- Decision: Independent review next. It should look at the shared-instance semantics, for example a caught exception's reason changing when the next throw reuses the instance, which the JCRE spec permits.
+- Artifacts/logs: as above (ignored by git).
