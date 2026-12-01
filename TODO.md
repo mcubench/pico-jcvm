@@ -203,11 +203,10 @@ several items. (4) Performance work waits for measurements.
     (`fw25-util-fix`) and every array argument of every native dispatcher
     entry (`fw25-native-args-fix`, 108 sites; engine buffers, sendBytesLong).
     Review 2026-12-01 (still partial), unchecked:
-    (1) ArrayLogic natives whose arrays are typed Object (`jni.cpp`
-    `getArrayLogicOperand`, copyArrayRange, fillArrayRange) - real bypass;
+    (1) ArrayLogic fixed (`fw25-arraylogic-fix`);
     (2) OwnerPINx raw PIN arrays (`native_owner_pin.cpp`, rawPinArray);
     (3) `*_TRANSIENT_DESELECT` key storage reached through the key object;
-    (4) no regression case for arrayCopyNonAtomic.
+    (4) arrayCopyNonAtomic now has a regression case (SIO 0x57 bit 0x10).
     **SAME-CAP-TRANSIENTS-6A82 (found 2026-12-01, pre-existing).**
     `tools/test-same-cap-transients` fails at "SELECT writer after fresh
     restore failed: 6A82", also with the review #9 change stashed (max_crypto

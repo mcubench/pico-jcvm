@@ -38576,3 +38576,18 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Change: The SIO fixture's `touchDeselectTransientNative()` adds `ArrayLogic.arrayFillGeneric` (bit 8) and `Util.arrayCopyNonAtomic` into the CLEAR_ON_DESELECT array (bit 0x10). The result is now `0x7220|bits`; the VPCD test expects `723F9000`.
 - Validation: `tools/test-sio-cross-aid-vpcd` fails with `72379000`: ArrayLogic is not refused (bit 8); arrayCopyNonAtomic already is (covered by `62e6aa25`).
 - Artifacts/logs: scratch only.
+
+## 2026-12-01 FW-25: ArrayLogic checks CLEAR_ON_DESELECT access
+
+- Step-Id: `20261201-1613-fw25-arraylogic-fix`
+- Task: TODO FW25-NATIVE-PATHS item 1 (test `1e6f5f6f`).
+- When: '2026-12-01 16:06 CET' - '2026-12-01 16:13 CET'
+- Model: `claude-opus-5-5`
+- Change: `getArrayLogicOperand` (`choupi/src/jni.cpp`) calls `checkDeselectTransientAccess` on each ArrayLogic operand. Those arrays are typed Object, so the dispatcher-wide array check does not see them. TODO updated.
+- Validation:
+  - Before: `7237`; after: `tools/test-sio-cross-aid-vpcd` PASS `723F`.
+  - VPCD: `test-jcsystem-transaction-applet` (with its ArrayLogic probe cases), `test-symm-crypto-vpcd`, `test-cipher-lifecycle-vpcd` and `test-object-deletion-vpcd` PASS; `test-jcarray` PASS.
+  - ARM max_crypto rc=0, mode=normal, no C/C++ warnings. `cycle choupi` on F42DD9D07D6D2B07 CYCLE:PASS (`artifacts/logs/cycle-choupi-20261201T151228Z.log`), UF2 `f42511834e1fc506…`.
+  - Physical: `tools/test-jcsystem-transaction-physical` PASS (`artifacts/logs/jcsystem-transaction-physical-20261201T151257Z.log`); `tools/test-sio-cross-aid-physical` PASS. F42D ends ISD-only.
+- Decision: Remaining for FW-25: the OwnerPINx raw PIN arrays (item 2) and `*_TRANSIENT_DESELECT` key storage (item 3).
+- Artifacts/logs: as above (ignored by git).

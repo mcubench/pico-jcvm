@@ -27,6 +27,7 @@
 
 #include "sensitive_buffer.hpp"
 #include "context.hpp"
+#include "deselect_transient_access.hpp"
 #include "exceptions.hpp"
 #include "interpretor.hpp"
 #include "heap.hpp"
@@ -470,7 +471,11 @@ std::shared_ptr<JC_Array> getArrayLogicOperand(Heap &heap, const jref_t ref) {
   if (!ref.isNullPointer() && !ref.isArray()) {
     throwUtilException(UtilExceptionReason::IllegalValue);
   }
-  return heap.getArray(ref);
+  auto array = heap.getArray(ref);
+  // FW-25: ArrayLogic arrays are typed Object, so the dispatcher's array
+  // check does not see them; check CLEAR_ON_DESELECT access here.
+  checkDeselectTransientAccess(Context::getActiveContext(), *array);
+  return array;
 }
 
 int32_t readSignedArrayElement(JC_Array &array, const uint16_t index) {
