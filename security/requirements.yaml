@@ -717,6 +717,19 @@ requirements:
     case 0x57 exercises only an AES key (setKey, Cipher.init) and has no positive case that the deselect key
     works in the selected context. HMAC goes through initializeMac/runMac keyInstance (covered); Checksum takes
     no key and its buffers are generator-checked. Status partial.'
+  - 'Independent review 2026-12-01 (FW-25 key coverage reviewer): Commit b07a1bab (test b800e760) is correct
+    where applied: checkDeselectKeyAccess types 2/14/20/23/25/31 match native_key.cpp kDes/kAes/kHmac/kRsaPrivate/kRsaCrt/kEcFpPrivate
+    TransientDeselect and clearEvent(); the memory-type buildKey path maps to the same types; PQC loadPqcKey
+    checks the CLEAR_ON_DESELECT flag array. Same predicate as the array bytecodes, so no false refusal at
+    install, select/process/deselect or in an applet group (getSize/getType of a deselect key outside the
+    selected context are also refused, conservative). Symmetric Cipher update/doFinal reach the check through
+    NativeKey_isInitialized. SIO 0x58 returns 741F, 0x57 72FF; tools/test-sio-cross-aid-vpcd (35/0), test-cipher-lifecycle-vpcd
+    (31/0), test-asymm-crypto-vpcd (fail=0) PASS. Still open: (a) EC KeyPair.genKeyPair is unchecked: generateEcPair
+    (native_ec_keypair.cpp, heap.getInstance(privateRef) then EcKeyStore::write) writes an EC_FP_PRIVATE_TRANSIENT_DESELECT
+    key from a non-selected context; the keyPairInstance call is a no-op (KeyPair is not a NativeKey) and only
+    generateRsaPair got the check; no regression case covers genKeyPair; (b) no direct PQC deselect-key case;
+    (c) no positive selected-context case for RSA-CRT, EC, HMAC or PQC deselect keys (only AES and RSA private,
+    cipher_lifecycle). Status partial.'
   owner: independent reviewer agent 2026-12-01
 - id: FW-26
   kind: requirement

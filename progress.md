@@ -38707,3 +38707,20 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   - Physical: `tools/test-jcsystem-transaction-physical` PASS (`artifacts/logs/jcsystem-transaction-physical-20261201T161008Z.log`), `test-sio-cross-aid-physical`, `test-symm-crypto-pcsc` and `test-asymm-crypto-pcsc` (max_crypto) PASS, `test-pqc-pcsc` 971/971. F42D ends ISD-only.
 - Decision: PQC deselect keys have no direct regression case. Positive selected-context use of deselect keys is covered indirectly (cipher lifecycle suite, JCAlgTest). Independent re-review next.
 - Artifacts/logs: as above (ignored by git).
+
+## 2026-12-01 FW-25 key coverage review: still partial (EC genKeyPair)
+
+- Step-Id: `20261201-1727-fw25-key-coverage-review`
+- Task: independent review of `b07a1bab`.
+- When: '2026-12-01 17:20 CET' - '2026-12-01 17:27 CET'
+- Model: `claude-opus-5-5` (coordinator); the verdict is a separate reviewer agent's.
+- Change: The reviewer appended evidence to FW-25 (still `partial`).
+- Result:
+  - The type numbers are correct and there are no false refusals. Side effect: `getSize`/`getType` on a deselect key are also refused outside the selected context; that is stricter and acceptable.
+  - Missing:
+    - (1) EC `KeyPair.genKeyPair` (`generateEcPair`, `native_ec_keypair.cpp`) writes an EC deselect private key without the check; the added `keyPairInstance` call is a no-op because a KeyPair is not a key.
+    - (2) There is no direct PQC deselect-key test.
+    - (3) Selected-context use is tested only for AES and RSA-private deselect keys.
+- Validation: `tools/security-requirements check` 0 errors. The reviewer re-ran SIO 35/0 (0x58 `741F`, 0x57 `72FF`), cipher lifecycle 31/0 and asymm-crypto (fail=0).
+- Decision: Fix (1) next, test first.
+- Artifacts/logs: none.
