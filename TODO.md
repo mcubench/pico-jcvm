@@ -207,13 +207,6 @@ normal image where practical. Measure before optimizing.
   (`0x24`) into a transient PQC key (CLEAR_ON_RESET or CLEAR_ON_DESELECT)
   fails with CryptoException ILLEGAL_VALUE (9C01); persistent keys work.
   Not investigated: limitation or defect.
-- [ ] **APPLET-INSTALL-OFFSET-FFFF (found 2026-12-01, review of b550825a).**
-  `visit_cap_method_offsets` exempts offset 0xFFFF for every source, so an
-  Applet install offset of 0xFFFF passes LOAD (INSTALL then fails safely with
-  6A80, VM 6F00). Limit the exemption to Class vtable entries and correct the
-  comment at `jc_method.cpp` `validate_cap_control_flow` ("no method offset
-  ... can point into it"). Add a LOAD-rejection case to
-  `tests/integration/interface_only_library_vpcd_test.py`.
 - [ ] **VPCD-MULTIPACKAGE-ABORT (found 2026-12-01).** `tools/test-vpcd-multipackage`
   ends with "first VPCD process exited with -6" (abort) after its checks
   pass, also on `ea2d2e10` without the LIBRARY-EMPTY-METHOD-LOAD fix. The

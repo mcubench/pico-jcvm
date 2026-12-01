@@ -38894,3 +38894,28 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Change: `tests/integration/interface_only_library_vpcd_test.py` adds the variant `applet_install_offset_ffff`, which must be rejected at LOAD with 6A80.
 - Validation: red, `TEST:FAIL LOAD of malformed applet_install_offset_ffff returned 9000, expected 6A80`.
 - Artifacts/logs: `artifacts/logs/interface-only-library-vpcd-*.log` (ignored by git).
+
+## 2026-12-01 CAP-06 fix: LOAD rejects an Applet install offset of 0xFFFF
+
+- Step-Id: `20261201-1859-cap06-install-ffff-fix`
+- Task: TODO APPLET-INSTALL-OFFSET-FFFF; requirement CAP-06.
+- When: '2026-12-01 18:53 CET' - '2026-12-01 18:59 CET'
+- Model: `claude-opus-5-5`
+- Change:
+  - `choupi/src/jc_handlers/jc_method.cpp` `visit_cap_method_offsets`: an Applet install entry of 0xFFFF is rejected before the visitor runs. The visitor skips 0xFFFF because it marks an inherited Class vtable entry.
+  - The `validate_cap_control_flow` comment now says that offsets or handlers into an empty Method component fail later checks. The old wording ("no method offset ... can point into it") was wrong.
+  - TODO entry removed.
+- Validation:
+  - VPCD (max_crypto PC):
+    - `test-interface-only-library-vpcd` 10/0, including `applet_install_offset_ffff` → 6A80;
+    - `test-sio-cross-aid-vpcd` 35/0, `test-pc-vpcd-applet` 30/0, `test-pqc-sio-vpcd` 2/0;
+    - `test-dead-branch-vpcd` 4/0, `test-jsr-reject-vpcd` 2/0;
+    - `test-cap-malformed-vpcd` and `test-gppro-scp03-vpcd` PASS.
+  - Unit: `test-cap-bytecode-pc-bounds` 24/0.
+  - ARM `max_crypto` build: mode=normal, no C/C++ warnings.
+  - Hardware, F42DD9D07D6D2B07 (firmware `42dfaac30239051c…`):
+    - `cycle choupi` PASS;
+    - GPPro LOAD of the malformed 0xFFFF CAP returns 6A80, then the valid library loads, is listed and is deleted (`artifacts/logs/cap06-install-ffff-physical-20261201T175739Z.log`);
+    - `tools/test-sio-cross-aid-physical` PASS (`artifacts/logs/sio-cross-aid-physical-20261201T175749Z.log`), cleanup PASS. F42D ends ISD-only.
+- Decision: The independent reviewer sets the CAP-06 status.
+- Artifacts/logs: as above (ignored by git).

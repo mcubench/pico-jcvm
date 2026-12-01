@@ -65,7 +65,10 @@ bool visit_cap_method_offsets(const JC_Cap &cap, VisitOffset &&visit) {
       if (remaining < 1) return false;
       const std::size_t aid_length = cursor[0];
       const std::size_t record_size = 1 + aid_length + 2;
+      // 0xFFFF marks an inherited vtable entry; it is never an install method
+      // (CAP-06), so reject it here instead of letting the visitor skip it.
       if (aid_length < 5 || aid_length > 16 || record_size > remaining ||
+          method_offset_be16(cursor + 1 + aid_length) == UINT16_MAX ||
           !visit(method_offset_be16(cursor + 1 + aid_length))) {
         return false;
       }
@@ -209,7 +212,7 @@ bool validate_cap_control_flow(const JC_Cap &cap) noexcept {
     if (method_component == nullptr) return false;
     const auto methods = method_component->methods();
     // An interface-only library has a Method component with no methods; it
-    // stays valid because no method offset or handler can point into it.
+    // stays valid because any method offset or handler into it fails below.
     if (methods.size() != 0 && methods.data() == nullptr) return false;
     const std::size_t handler_table_bytes =
         static_cast<std::size_t>(method_component->handler_count) *
