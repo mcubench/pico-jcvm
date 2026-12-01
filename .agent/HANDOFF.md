@@ -1,6 +1,6 @@
 # Handoff
 
-Updated 2026-12-01 12:07 CET. Active work and dependencies are in [TODO.md](../TODO.md) and [EXT_REQUESTS.md](EXT_REQUESTS.md).
+Updated 2026-12-01 13:18 CET. Active work and dependencies are in [TODO.md](../TODO.md) and [EXT_REQUESTS.md](EXT_REQUESTS.md).
 
 ## Security integration
 
@@ -14,7 +14,7 @@ Updated 2026-12-01 12:07 CET. Active work and dependencies are in [TODO.md](../T
   PICO_JCVM_ALLOW_GP_LOCK=1; wipe afterwards). G21/G22/G28 fixed (G22 corrected
   for INV-14), G8 hardened (honest Descriptor CAPs). Open: on-card verifier
   (future, keeps G8 open).
-- Reqs (12-01): GP-02, APDU-06, CRY-07, CRY-09 pass; G31 (LOAD validator OOB/bypass) fixed+reviewed; CCID-02 partial.
+- Reqs (12-01): GP-02, APDU-06, CRY-07/09, FW-28, SHR-07/08 pass; G31 fixed; CCID-02 partial. Next: SEC_INV_001/002 (#1).
 - EE11 runs normal max_crypto `a29b54b9`-era source (UF2 `77dcb05a…bff9`),
   ISD-only after the RMI comparison.
 - Diagnostic isolation fixes passed offline. Physical validation remains
