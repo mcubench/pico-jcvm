@@ -51,7 +51,10 @@ inline bool find_cap_applet_install_offset(const uint8_t *code, size_t length,
         }
         cursor = offset_index + 2;
       }
-      if (cursor != component_length || !found || resolved_offset == 0)
+      // 0 is the Method handler-count byte and 0xFFFF the inherited-vtable
+      // marker; neither is ever an install method (CAP-06).
+      if (cursor != component_length || !found || resolved_offset == 0 ||
+          resolved_offset == UINT16_MAX)
         return false;
       install_offset = resolved_offset;
       return true;

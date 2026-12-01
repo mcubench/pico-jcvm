@@ -39089,3 +39089,26 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   - Red: `inherited_marker_ffff_rejected` FAIL (the valid-offset and zero-offset cases pass).
   - The move builds cleanly: `build-pc` and ARM `max_crypto` (mode=normal, no C/C++ warnings); `test-pc-vpcd-applet` 30/0.
 - Artifacts/logs: none.
+
+## 2026-12-01 INSTALL-OFFSET-DEFENCE-IN-DEPTH fix: stored-CAP lookup refuses an install offset of 0xFFFF
+
+- Step-Id: `20261201-2005-install-offset-ffff-fix`
+- Task: TODO INSTALL-OFFSET-DEFENCE-IN-DEPTH; requirement CAP-06.
+- When: '2026-12-01 20:08 CET' - '2026-12-01 20:05 CET'
+- Model: `claude-opus-5-5`
+- Change:
+  - `src/cap_applet_install_offset.hpp`: `find_cap_applet_install_offset` rejects 0xFFFF as well as 0. It is used by SELECT (`choupi_vm_find_applet`) and install, on CAPs already stored.
+  - TODO entry removed.
+- Validation:
+  - `tools/test-cap-applet-install-offset` 3/0, red before the fix.
+  - VPCD (max_crypto PC):
+    - `test-pc-vpcd-applet` 30/0, `test-sio-cross-aid-vpcd` 35/0;
+    - `test-vpcd-multipackage` 48/0, `test-same-cap-transients` 6/0;
+    - `test-interface-only-library-vpcd` 10/0.
+  - ARM `max_crypto` build: mode=normal, no C/C++ warnings.
+  - F42DD9D07D6D2B07 (firmware `e3f0f294f20397a9…`):
+    - `cycle choupi` PASS;
+    - `tools/test-sio-cross-aid-physical` PASS, cleanup PASS;
+    - `tools/test-jcsystem-transaction-physical` 42/0.
+- Decision: The independent reviewer sets CAP-06.
+- Artifacts/logs: `artifacts/logs/cycle-choupi-20261201T190430Z.log` (ignored by git).

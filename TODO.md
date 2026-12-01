@@ -191,11 +191,6 @@ normal image where practical. Measure before optimizing.
   reviewed failures for SEC_INV_001/002, FW-01/04 and SHR-01 and red cases
   8070/8071. The pending design is to refuse foreign stores or persist owner
   identity and enforce it on access. See the tracker and review findings #1/#19.
-- [ ] **INSTALL-OFFSET-DEFENCE-IN-DEPTH (found 2026-12-01, CAP-06 review).**
-  `find_cap_applet_install_offset` (`src/cap_load.cpp`) rejects offset 0
-  but not 0xFFFF. It reads only stored CAPs that LOAD and INSTALL validated
-  (which now reject 0xFFFF), so it is not reachable through APDUs; a fix
-  needs a unit-level regression first.
 
 ## Host and integration
 
