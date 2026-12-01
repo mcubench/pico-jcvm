@@ -79,6 +79,20 @@ namespace jcvm {
  *   If a virtual machine does not support the int data type, the value of
  *   atype may not be 13 (array type = T_INT).
  */
+namespace {
+// Review finding #9 (JCRE 3.0.5 6.1.6, FW-25): a CLEAR_ON_DESELECT array is
+// accessible only while its applet context is the selected one; an SIO server
+// called while another applet is selected gets SecurityException.
+void checkDeselectTransientAccess(const Context &context,
+                                  const JC_Array &array) {
+  if (array.isTransientArray() &&
+      array.getClearEvent() == ClearEvent::CLEAR_ON_DESELECT &&
+      !context.canAllocateDeselectTransientArray()) {
+    throw Exceptions::SecurityException;
+  }
+}
+} // namespace
+
 void Bytecodes::bc_newarray() {
   jshort_t count;
   uint8_t atype;
@@ -242,6 +256,7 @@ void Bytecodes::bc_arraylength() {
 
   arrayref = stack.pop_ReferenceFromPackage(context.getCurrentPackageID());
   auto array = heap.getArray(arrayref);
+  checkDeselectTransientAccess(context, *array);
 
   switch (array->getType()) {
   case JAVA_ARRAY_T_BOOLEAN:
@@ -320,6 +335,7 @@ void Bytecodes::bc_aaload() {
   }
 
   auto array = heap.getArray(arrayref);
+  checkDeselectTransientAccess(context, *array);
   jref_t ref = array->getReferenceEntry(index);
   uint8_t reference_owner = array->getReferenceEntryOwner(index);
   if (reference_owner == Stack::kGlobalReferenceOwner || ref.isNullPointer() ||
@@ -447,6 +463,7 @@ void Bytecodes::bc_aastore() {
   }
 
   auto array = heap.getArray(arrayref);
+  checkDeselectTransientAccess(context, *array);
   array->setReferenceEntry(index, value, context, reference_value.owner);
 
   return;
@@ -508,6 +525,7 @@ void Bytecodes::bc_baload() {
   }
 
   auto array = heap.getArray(arrayref);
+  checkDeselectTransientAccess(context, *array);
   stack.push_Byte(array->getByteEntry(index));
 
   return;
@@ -580,6 +598,7 @@ void Bytecodes::bc_bastore() {
   }
 
   auto array = heap.getArray(arrayref);
+  checkDeselectTransientAccess(context, *array);
   TRACE_JCVM_DEBUG("BASTORE ref=0x%04X index=%d value=%d type=0x%02X",
                    static_cast<unsigned>(arrayref.compact()),
                    static_cast<int>(index), static_cast<int>(value),
@@ -644,6 +663,7 @@ void Bytecodes::bc_saload() {
   }
 
   auto array = heap.getArray(arrayref);
+  checkDeselectTransientAccess(context, *array);
   stack.push_Short(array->getShortEntry(index));
 
   return;
@@ -708,6 +728,7 @@ void Bytecodes::bc_iaload() {
   }
 
   auto array = heap.getArray(arrayref);
+  checkDeselectTransientAccess(context, *array);
   stack.push_Int(array->getIntEntry(index));
 
   return;
@@ -781,6 +802,7 @@ void Bytecodes::bc_sastore() {
   }
 
   auto array = heap.getArray(arrayref);
+  checkDeselectTransientAccess(context, *array);
   array->setShortEntry(index, value);
 
   return;
@@ -857,6 +879,7 @@ void Bytecodes::bc_iastore() {
   }
 
   auto array = heap.getArray(arrayref);
+  checkDeselectTransientAccess(context, *array);
   array->setIntEntry(index, value);
 
   return;

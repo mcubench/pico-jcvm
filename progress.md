@@ -38460,3 +38460,21 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The root cause: `bc_putstatic_a` (`choupi/src/jc_bytecodes/bc_static.cpp`) maps the current owner to the executing code package, so `Static_Handler::setPersistentRef` stores the object as package-local. The static-reference path supports foreign owners for instances only (foreign arrays throw).
 - Decision: The user deferred #1 (AskUserQuestion, 2026-12-01). Next: review finding #9 (FW-25).
 - Artifacts/logs: scratch only.
+
+## 2026-12-01 Review finding #9 (FW-25): CLEAR_ON_DESELECT arrays refused outside the selected context
+
+- Step-Id: `20261201-1519-review9-deselect-access`
+- Task: review finding #9 (FW-25; SEC_INV_024 part). The red test existed: SIO review case 8073 (`SIO_CROSS_AID_REVIEW_CASES=1`).
+- When: '2026-12-01 15:01 CET' - '2026-12-01 15:19 CET'
+- Model: `claude-opus-5-5`
+- Change:
+  - `choupi/src/jc_bytecodes/bc_array_access.cpp` (CRLF kept): a new `checkDeselectTransientAccess` runs after each of the 9 `heap.getArray` calls (arraylength and every array load and store). A CLEAR_ON_DESELECT transient array accessed while the active context is not the selected (or installing) applet throws SecurityException, using the same predicate as allocation (`Context::canAllocateDeselectTransientArray`, JCRE 3.0.5 6.1.6).
+  - Case 8073 moves into the default `tests/integration/sio_cross_aid_vpcd_test.py` flow.
+  - TODO gains SAME-CAP-TRANSIENTS-6A82: `tools/test-same-cap-transients` fails at "SELECT writer after fresh restore failed: 6A82" with this change stashed too, so the failure is pre-existing.
+- Validation:
+  - Before: case 8073 `7201` (the service wrote its array); after: `7200` (SecurityException).
+  - VPCD: `tools/test-sio-cross-aid-vpcd` PASS; `test-jcsystem-transaction-applet`, `test-symm-crypto-vpcd`, `test-asymm-crypto-vpcd`, `test-cipher-lifecycle-vpcd`, `test-vpcd-persistence`, `test-object-deletion-vpcd` and `test-rmi-client-vpcd` PASS. JCAlgTest `ALG_SUPPORT_BASIC` VPCD PASS (449 s, `artifacts/results/jcalgtest-support-vpcd-20261201T140918Z`).
+  - ARM max_crypto rc=0, mode=normal, no C/C++ warnings. `cycle choupi` on F42DD9D07D6D2B07 CYCLE:PASS (`artifacts/logs/cycle-choupi-20261201T141725Z.log`), UF2 `5b7cdf229252823c…`.
+  - Physical: `tools/test-jcsystem-transaction-physical` PASS (`artifacts/logs/jcsystem-transaction-physical-20261201T141754Z.log`); `tools/test-symm-crypto-pcsc` PASS (transient cipher lifecycle with deselect); `tools/test-sio-cross-aid-physical` PASS. F42D ends ISD-only.
+- Decision: Natives that take arrays (Util.arrayCopy and similar) are not covered by this bytecode-level check; a reviewer should judge that. Independent review pending.
+- Artifacts/logs: as above (ignored by git).

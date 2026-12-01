@@ -198,6 +198,10 @@ several items. (4) Performance work waits for measurements.
     package's static) or spec-complete (persist foreign-owned arrays with
     their owner and enforce the firewall on use). SEC_INV_001/002, FW-01/04
     and SHR-01 stay fail; the red SIO review cases 8070/8071 remain.
+    **SAME-CAP-TRANSIENTS-6A82 (found 2026-12-01, pre-existing).**
+    `tools/test-same-cap-transients` fails at "SELECT writer after fresh
+    restore failed: 6A82", also with the review #9 change stashed (max_crypto
+    PC build). Not investigated yet.
     **SEC-INV-G25.** Done for LOAD (`20261130-0130-rmi-inherited-remote-fix`).
     **RMI-PHYSICAL-6A88.** Resolved 2026-11-30: after wiping F42D with the
     empty-card UF2 (user-approved) the RMI fixture installs. The cause was

@@ -1300,8 +1300,6 @@ def main() -> int:
                      "#1 library static keeps the client owner for a service read"),
                     ("8071000000", "73019000",
                      "#19 service sees the client's later library static write"),
-                    ("8073000000", "72009000",
-                     "#9 service cannot touch its CLEAR_ON_DESELECT array while the client is selected"),
                     ("8074000000", "75009000",
                      "#10/B ISOException 6A88 and 9000, VM AIOOBE and native CryptoException cross SIO unchanged"),
                 )
@@ -2629,6 +2627,16 @@ def main() -> int:
                     "service stored the client's exception)"
                 )
             print("TEST:PASS JCRE-owned exceptions stay unstorable across SIO")
+            response = vpcd.exchange(
+                connection, bytes.fromhex("8073000000"),
+                "service cannot touch its CLEAR_ON_DESELECT array while the client is selected"
+            )
+            if response != bytes.fromhex("72009000"):
+                raise RuntimeError(
+                    "CLEAR_ON_DESELECT access from a non-selected context returned "
+                    f"{response.hex().upper()}, expected SecurityException marker 72009000"
+                )
+            print("TEST:PASS review #9: CLEAR_ON_DESELECT array refused while another applet is selected")
             response = vpcd.exchange(
                 connection, bytes.fromhex("802C000000"),
                 "check implemented interfaces inherited through local and imported superclasses"
