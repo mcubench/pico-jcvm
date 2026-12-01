@@ -28,6 +28,16 @@
 #include "ccid_rx_framing.hpp"
 #include "ccid_apdu_route.hpp"
 
+#ifdef CHOUPI_ENABLE_TEST_HOOKS
+extern "C" void choupi_test_fail_fs_syncs(uint8_t count);
+namespace {
+// RV-20261106-44: failures queued by the card manager apply only inside the
+// next non-SELECT applet APDU and are cleared after it, so they can never
+// reach SELECT, card management or the GP-03 authentication counter.
+uint8_t test_pending_fs_sync_failures[2] = {0, 0};
+}
+#endif
+
 namespace {
 extern "C" void choupi_target_memory_operation_begin(uint8_t cla,
                                                        uint8_t ins,
@@ -1005,6 +1015,15 @@ void process_message(uint8_t rhport) {
         response[data_length++] = static_cast<uint8_t>(status >> 8);
         response[data_length++] = static_cast<uint8_t>(status);
         response_length = data_length;
+#ifdef CHOUPI_ENABLE_TEST_HOOKS
+      } else if (instruction == 0xfd && (p1 == 0x01 || p1 == 0x02)) {
+        // RV-20261106-44 diagnostic firmware only (authenticated): applet
+        // APDU number P1 from now sees its first P2 syncs/tag commits fail.
+        test_pending_fs_sync_failures[p1 - 1] = p2;
+        response[0] = 0x90;
+        response[1] = 0x00;
+        response_length = 2;
+#endif
       } else if (instruction == 0xd8) {
         size_t data_length = 0;
         const uint16_t status =
@@ -1375,9 +1394,17 @@ void process_message(uint8_t rhport) {
         NativeOperationScope operation(
             rhport, rx_buffer[6], apdu[0], apdu[1],
             apdu_length > 8 ? apdu[8] : 0);
+#ifdef CHOUPI_ENABLE_TEST_HOOKS
+        choupi_test_fail_fs_syncs(test_pending_fs_sync_failures[0]);
+        test_pending_fs_sync_failures[0] = test_pending_fs_sync_failures[1];
+        test_pending_fs_sync_failures[1] = 0;
+#endif
         status = choupi_vm_process_applet(
             apdu, static_cast<uint16_t>(apdu_length), response,
             static_cast<uint16_t>(sizeof(response)), &applet_response_length);
+#ifdef CHOUPI_ENABLE_TEST_HOOKS
+        choupi_test_fail_fs_syncs(0);
+#endif
       }
 #ifdef CHOUPI_ENABLE_PROFILING
       const uint32_t vm_elapsed_us = time_us_32() - vm_started_us;

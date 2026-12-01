@@ -308,9 +308,13 @@ See the [review](docs/archive/review_20261106.md) and [detailed cases](.agent/ar
 
 - [ ] **RV-20261106-44 — Preserve recovery state when rollback itself fails.** P1. Owners: PERSIST-03 / STORE-01 / HARD-01. Host failure injection
   verifies journal retention, `6581` while recovery is blocked, no partial
-  publication, retry and simulated cold restore. Validate the same recovery
-  on hardware, including erase/write/sync failure and failed commit followed
-  by failed rollback. [R44](docs/archive/review_20261106.md#r44--p1-failed-rollback-discards-the-recovery-journal-and-reopens-ordinary-writes)
+  publication, retry and simulated cold restore. Hardware (2026-12-01, F42D,
+  diagnostic image, `tools/test-rollback-failure-physical`): failed commit
+  followed by failed rollbacks is refused (6F00), the next APDU's retry
+  restores the old value, a blocked retry answers 6581 and the following APDU
+  recovers, and a reboot with recovery pending restores the old value. Sync
+  and tag-commit failures only; erase/write failures on hardware remain
+  host-only. [R44](docs/archive/review_20261106.md#r44--p1-failed-rollback-discards-the-recovery-journal-and-reopens-ordinary-writes)
 
 - [ ] **RV-20261106-45 — Make snapshot publication and capacity charging exception-safe.** P2; owner: PERSIST-02/03 / HARD-01. The source publishes the charge only after vector insertion. Host injection verified unchanged capacity and storage for both a new record followed by retry/abort and an existing record after a prior successful snapshot followed by retry/commit. Physical injection and flash traffic remain open. [R45](docs/archive/review_20261106.md#r45--p2-snapshot-insertion-failure-leaves-commit-capacity-charged-without-a-snapshot)
 

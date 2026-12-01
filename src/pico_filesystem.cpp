@@ -35,8 +35,12 @@ extern "C" uint8_t rp2350_fs_test_manual_transaction_active(void);
 #endif
 
 namespace {
-#ifdef RP2350_FS_OVERLAY_TEST
+#if defined(RP2350_FS_OVERLAY_TEST) || defined(CHOUPI_ENABLE_TEST_HOOKS)
+// Overlay unit test, and RV-20261106-44 diagnostic firmware: the next N
+// syncs/tag commits fail as flash I/O errors.
 uint8_t rp2350_fs_test_sync_failures = 0;
+#endif
+#ifdef RP2350_FS_OVERLAY_TEST
 uint8_t rp2350_fs_test_hidden_tag[128]{};
 uint8_t rp2350_fs_test_hidden_tag_length = 0;
 #endif
@@ -3025,6 +3029,8 @@ extern "C" uint8_t fs_sync(void) {
   if (choupi_persistent_write_transaction_active() != 0) return FS_STATUS_OK;
 #ifdef RP2350_FS_OVERLAY_TEST
   if (rp2350_fs_test_manual_transaction_active() != 0) return FS_STATUS_OK;
+#endif
+#if defined(RP2350_FS_OVERLAY_TEST) || defined(CHOUPI_ENABLE_TEST_HOOKS)
   if (rp2350_fs_test_sync_failures != 0) {
     --rp2350_fs_test_sync_failures;
     return FS_STATUS_IO_UNKNOWN;
@@ -3033,10 +3039,16 @@ extern "C" uint8_t fs_sync(void) {
   return persist_overlay() ? FS_STATUS_OK : FS_STATUS_IO_UNKNOWN;
 }
 
+#if defined(CHOUPI_ENABLE_TEST_HOOKS) && !defined(RP2350_FS_OVERLAY_TEST)
+extern "C" void choupi_test_fail_fs_syncs(uint8_t count) {
+  rp2350_fs_test_sync_failures = count;
+}
+#endif
+
 extern "C" uint8_t fs_commit_tag(const uint8_t *tag, uint8_t tag_length) {
   const uint8_t tag_status = validate_tag(tag, tag_length);
   if (tag_status != FS_STATUS_OK) return tag_status;
-#ifdef RP2350_FS_OVERLAY_TEST
+#if defined(RP2350_FS_OVERLAY_TEST) || defined(CHOUPI_ENABLE_TEST_HOOKS)
   if (rp2350_fs_test_sync_failures != 0) {
     --rp2350_fs_test_sync_failures;
     return FS_STATUS_IO_UNKNOWN;

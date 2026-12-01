@@ -39266,3 +39266,29 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Residual risk: APDU-level injection of a frame allocation failure runs only on the PC emulator. On PC, `RecoverableAllocationScope` is a no-op. On ARM, the scope's throw path is covered by the diagnostic reclaim injection on F42D (`reclaim-faultinject-diag-20261121T1409Z`), but not on the frame path.
 - Decision: Accepted.
 - Artifacts/logs: `artifacts/logs/build-pc-frame-alloc-{hooks,restore}.log` (ignored by git).
+
+## 2026-12-01 RV-20261106-44 hardware validation: failed commit, failed rollback, 6581, retry and cold restore
+
+- Step-Id: `20261201-2041-rv44-physical-rollback-failure`
+- Task: RV-20261106-44 hardware validation of rollback-failure recovery.
+- When: '2026-12-01 20:31 CET' - '2026-12-01 20:41 CET'
+- Model: `claude-opus-5-5`
+- Change:
+  - Diagnostic firmware only (`CHOUPI_ENABLE_TEST_HOOKS`):
+    - `src/pico_filesystem.cpp` makes the overlay test's sync-failure counter available, so the next N `fs_sync`/`fs_commit_tag` calls fail as flash I/O errors.
+    - `src/ccid_device.cpp` adds an authenticated card-manager APDU `80 FD 0x NN` that queues NN failures for applet APDU x (1 or 2) from now.
+    - The queue becomes active only inside non-SELECT applet APDUs and is cleared after each one, so injected failures never reach SELECT, card management or the GP-03 authentication counter.
+  - New `tests/hardware/RollbackFailureProbe.java` (JCTransactionProbe cases 5, 6, 7) and `tools/test-rollback-failure-physical '<reader>' <CHIPID>`, which flashes the diagnostic image, installs the probe, runs all modes, removes the probe and reflashes the normal image.
+  - TODO RV-44 updated.
+- Diagnosis during the step:
+  - A first version made the failures active at once. The applet SELECT then consumed them (6F00), and the next SCP03 EXTERNAL AUTHENTICATE was refused (6982) while the GP-03 charge could not be stored.
+  - By code reading, a refused charge is not counted, but a failed reset-to-0 after a good authentication would leave the counter one higher. That is why the queue is scoped to one applet APDU.
+  - With 2 armed failures the commit APDU still recovered inside the same APDU. 8 failures are needed to leave recovery pending.
+- Validation:
+  - F42DD9D07D6D2B07:
+    - The diagnostic image runs 21/21 checks: commit refused 6F00; retried rollback restores 0x11; with the retry failing, the card answers 6581, and the next APDU restores 0x11; a normal commit then gives 0x33.
+    - Cold restore: recovery left pending, reboot, value 0x11.
+    - The end-to-end tool passes (`artifacts/logs/rollback-failure-physical-20261201T193915Z.log`). F42D is back on normal firmware (`test_hooks=OFF mode=normal`, UF2 `f99022968ec1e6e0…`) and holds only the card manager.
+  - Normal and diagnostic ARM builds have no C/C++ warnings. `tools/test-rp2350-fs-overlay` passes.
+- Decision: RV-44 hardware coverage is sync and tag-commit failure only; erase/write failure stays host-only. Independent acceptance is pending.
+- Artifacts/logs: as above (ignored by git).

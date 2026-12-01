@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# RV-20261106-44 physical check: failed commit plus failed rollback keeps the
+# journal, the card answers 6581 while recovery is blocked, a retry restores
+# the old value, and a reboot with recovery pending restores it too. Flashes a
+# CHOUPI_ENABLE_TEST_HOOKS (diagnostic) image, runs, then reflashes normal.
+set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
+require_host_usb_access
+[[ $# -eq 2 ]] || die "usage: PICO_JCVM_HOST_USB_ACCESS=1 ./tools/test-rollback-failure-physical 'exact reader name' <CHIPID>"
+reader="$1"; chipid="$2"
+[[ "${chipid}" =~ ^[0-9A-F]{16}$ ]] || die "CHIPID must be 16 upper-case hex digits"
+gp_jar="${repo_root}/.local-toolchain/globalplatformpro/tool/target/gp.jar"
+gp=("${repo_root}/tools/env" java -jar "${gp_jar}" "--reader=${reader}")
+build_dir="${repo_root}/build/rollback-probe"
+mkdir -p "${build_dir}" "${repo_root}/artifacts/logs"
+log="${repo_root}/artifacts/logs/rollback-failure-physical-$(date -u +%Y%m%dT%H%M%SZ).log"
+exec > >(tee "${log}") 2>&1
+probe=("${repo_root}/tools/env" java -cp "${build_dir}:${gp_jar}" RollbackFailureProbe "${reader}")
+cycle() { CHOUPI_ENABLE_TEST_HOOKS="$1" "${repo_root}/tools/cycle" choupi \
+  --profile max_crypto --serial "${chipid}"; pcsc_refresh_if_reader_missing "${reader}"; }
+"${repo_root}/tools/build-jcsystem-transaction-probe" > /dev/null
+"${repo_root}/tools/env" javac -cp "${gp_jar}" -d "${build_dir}" \
+  "${repo_root}/tests/hardware/RollbackFailureProbe.java"
+cycle ON
+timeout 45 "${gp[@]}" --list | grep -q "A0000000620301" &&
+  die "transaction probe already installed; refusing to replace it"
+status=0
+"${repo_root}/tools/load-cap-with-descriptor" "${reader}" \
+  "${repo_root}/build/jcsystem-transaction-probe/output/JCTransactionProbe.cap"
+"${probe[@]}" run || status=1
+"${probe[@]}" prepare-cold || status=1
+cycle ON
+"${probe[@]}" verify-cold || status=1
+timeout 60 "${gp[@]}" --delete A000000062030101 &&
+  timeout 60 "${gp[@]}" --delete A0000000620301 || status=1
+cycle OFF
+timeout 45 "${gp[@]}" --list
+(( status == 0 )) && echo "ROLLBACK_PHYSICAL:PASS log=${log}" || echo "ROLLBACK_PHYSICAL:FAIL log=${log}"
+exit "${status}"
