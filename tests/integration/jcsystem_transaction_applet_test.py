@@ -53,7 +53,7 @@ def main() -> int:
     parser.add_argument("--timeout", type=float, default=300)
     parser.add_argument("--log", type=Path)
     parser.add_argument(
-        "--case", type=int, action="append", choices=range(1, 166),
+        "--case", type=int, action="append", choices=range(1, 167),
         help="run only this numbered APDU case; may be repeated",
     )
     parser.add_argument(
@@ -368,6 +368,7 @@ def main() -> int:
                     (161, b"\x01", "Cipher is unusable after a failed re-init"),
                     (162, b"\x01", "Cipher refuses to run after an aborted re-init with a cleared key"),
                     (163, b"\x01", "clearKey then setKey does not revive the init key bytes"),
+                    (166, b"\x01", "RSA Cipher refuses to run after clearKey and new components"),
                     (164, b"\x01", "Cipher holding the only key reference requests object deletion"),
                     (165, b"\x01", "Cipher key survives object deletion when only the Cipher holds it"),
                     (157, b"", "uncaught VM-raised exceptions return 6F00 and the card stays usable"),

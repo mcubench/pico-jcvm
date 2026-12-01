@@ -37920,3 +37920,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `tools/security-requirements check` 0 errors.
 - Decision: Next candidates: the RSA byte comparison and broader cipher tests. Item 3 could be removed by keeping the field index without a persistent slot, but that is a ROM layout question for the user.
 - Artifacts/logs: none.
+
+## 2026-12-01 RSA Cipher clearKey-plus-new-components regression test (fails before fix)
+
+- Step-Id: `20261201-0811-rsa-cipher-clearkey-test`
+- Task: CIPHER-CLEARKEY finding 3 for RSA (review `aed227a8`).
+- When: '2026-12-01 08:10 CET' - '2026-12-01 08:11 CET'
+- Model: `claude-opus-5-5`
+- Change: The probe applet gains case 166: RSA-512 public key, `ALG_RSA_NOPAD` `init(ENCRYPT)`, `clearKey()`, a new modulus and exponent, then `doFinal`. It must be refused (1); 2 means doFinal used the copied components. Added as a default VPCD case and to the physical probe.
+- Validation: `tools/test-jcsystem-transaction-applet` fails: case 166 returned `02`.
+- Artifacts/logs: scratch only.

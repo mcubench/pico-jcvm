@@ -22,6 +22,7 @@ import javacard.security.MessageDigest;
 import javacard.security.InitializedMessageDigest;
 import javacard.security.CryptoException;
 import javacard.security.AESKey;
+import javacard.security.RSAPublicKey;
 import javacard.security.ECPrivateKey;
 import javacard.security.HMACKey;
 import javacard.security.KeyBuilder;
@@ -2298,6 +2299,33 @@ public final class JCTransactionProbe extends Applet {
           result = 1;
         } catch (CryptoException lost) {
           result = 3;
+        }
+        buffer[0] = result;
+        break;
+      }
+      case (byte)166: {
+        // CIPHER-CLEARKEY 3 for RSA: clearKey() then new components must not
+        // let the Cipher keep using the modulus/exponent copied at init().
+        RSAPublicKey rsa = (RSAPublicKey)KeyBuilder.buildKey(
+            KeyBuilder.TYPE_RSA_PUBLIC, KeyBuilder.LENGTH_RSA_512, false);
+        byte[] modulus = new byte[64];
+        Util.arrayFillNonAtomic(modulus, (short)0, (short)64, (byte)0xC5);
+        byte[] exponent = {0x01, 0x00, 0x01};
+        rsa.setModulus(modulus, (short)0, (short)64);
+        rsa.setExponent(exponent, (short)0, (short)3);
+        Cipher rsaCipher = Cipher.getInstance(Cipher.ALG_RSA_NOPAD, false);
+        rsaCipher.init(rsa, Cipher.MODE_ENCRYPT);
+        rsa.clearKey();
+        modulus[63] = (byte)0xC7;
+        rsa.setModulus(modulus, (short)0, (short)64);
+        rsa.setExponent(exponent, (short)0, (short)3);
+        byte[] input = new byte[64];
+        input[63] = 2;
+        byte result = 2;
+        try {
+          rsaCipher.doFinal(input, (short)0, (short)64, new byte[64], (short)0);
+        } catch (CryptoException refused) {
+          result = 1;
         }
         buffer[0] = result;
         break;
