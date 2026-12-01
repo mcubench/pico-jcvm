@@ -1,0 +1,187 @@
+#!/usr/bin/env python3
+"""CCID-02 raw-USB regression: send malformed and unsupported CCID messages
+straight to the token's bulk endpoints and check each slot-error reply
+(type, bStatus, bError) on the wire, past pcscd and libccid.
+
+Usage: PICO_JCVM_HOST_USB_ACCESS=1 tools/test-ccid-raw-frames <CHIPID>
+
+pcscd holds the CCID interface of every token it serves, so this needs a
+window in which pcscd does not hold this token (claim otherwise fails with
+LIBUSB_ERROR_BUSY and the test stops without sending anything).
+"""
+import ctypes
+import ctypes.util
+import struct
+import sys
+
+from host_usb_access import require_host_usb_access
+
+VID, PID = 0x2E8A, 0x0009
+CCID_INTERFACE, ENDPOINT_OUT, ENDPOINT_IN = 2, 0x03, 0x83
+LIBUSB_ERROR_BUSY = -6
+FAILED = 0x40
+
+
+class RawCcid:
+    def __init__(self, chip_id: str):
+        library = ctypes.util.find_library("usb-1.0")
+        if library is None:
+            raise RuntimeError("libusb-1.0 is not installed")
+        lib = self.lib = ctypes.CDLL(library)
+        lib.libusb_init.argtypes = [ctypes.POINTER(ctypes.c_void_p)]
+        lib.libusb_get_device_list.argtypes = [
+            ctypes.c_void_p, ctypes.POINTER(ctypes.POINTER(ctypes.c_void_p))]
+        lib.libusb_get_device_list.restype = ctypes.c_ssize_t
+        lib.libusb_free_device_list.argtypes = [
+            ctypes.POINTER(ctypes.c_void_p), ctypes.c_int]
+        lib.libusb_get_device_descriptor.argtypes = [ctypes.c_void_p, ctypes.c_char_p]
+        lib.libusb_open.argtypes = [ctypes.c_void_p, ctypes.POINTER(ctypes.c_void_p)]
+        lib.libusb_get_string_descriptor_ascii.argtypes = [
+            ctypes.c_void_p, ctypes.c_uint8, ctypes.c_char_p, ctypes.c_int]
+        lib.libusb_close.argtypes = [ctypes.c_void_p]
+        lib.libusb_claim_interface.argtypes = [ctypes.c_void_p, ctypes.c_int]
+        lib.libusb_release_interface.argtypes = [ctypes.c_void_p, ctypes.c_int]
+        lib.libusb_bulk_transfer.argtypes = [
+            ctypes.c_void_p, ctypes.c_ubyte, ctypes.POINTER(ctypes.c_ubyte),
+            ctypes.c_int, ctypes.POINTER(ctypes.c_int), ctypes.c_uint]
+        lib.libusb_exit.argtypes = [ctypes.c_void_p]
+        self.context = ctypes.c_void_p()
+        self.handle = None
+        self.claimed = False
+        if lib.libusb_init(ctypes.byref(self.context)) != 0:
+            raise RuntimeError("libusb init failed")
+        self.handle = self._open_by_serial(chip_id)
+        status = lib.libusb_claim_interface(self.handle, CCID_INTERFACE)
+        if status == LIBUSB_ERROR_BUSY:
+            raise RuntimeError(
+                f"CCID interface of {chip_id} is busy (held by pcscd); "
+                "nothing was sent. Run in a window without pcscd on this token.")
+        if status != 0:
+            raise RuntimeError(f"libusb claim failed: {status}")
+        self.claimed = True
+        self.sequence = 1
+
+    def _open_by_serial(self, chip_id: str):
+        open_errors = []
+        devices = ctypes.POINTER(ctypes.c_void_p)()
+        count = self.lib.libusb_get_device_list(self.context, ctypes.byref(devices))
+        try:
+            for index in range(max(0, count)):
+                descriptor = ctypes.create_string_buffer(18)
+                if self.lib.libusb_get_device_descriptor(devices[index], descriptor) != 0:
+                    continue
+                vid, pid = struct.unpack_from("<HH", descriptor.raw, 8)
+                if (vid, pid) != (VID, PID) or descriptor.raw[16] == 0:
+                    continue
+                handle = ctypes.c_void_p()
+                status = self.lib.libusb_open(devices[index], ctypes.byref(handle))
+                if status != 0:
+                    open_errors.append(status)
+                    continue
+                serial = ctypes.create_string_buffer(64)
+                length = self.lib.libusb_get_string_descriptor_ascii(
+                    handle, descriptor.raw[16], serial, len(serial))
+                if length > 0 and serial.value.decode(errors="replace") == chip_id:
+                    return handle
+                self.lib.libusb_close(handle)
+        finally:
+            self.lib.libusb_free_device_list(devices, 1)
+        if open_errors:
+            # -3 is LIBUSB_ERROR_ACCESS: no permission on the USB device nodes.
+            raise RuntimeError(
+                f"token {chip_id} not opened: libusb_open failed for "
+                f"{len(open_errors)} 2E8A:0009 device(s) with {sorted(set(open_errors))}; "
+                "nothing was sent")
+        raise RuntimeError(f"token {chip_id} (2E8A:0009) not found")
+
+    def _bulk(self, endpoint, payload, length):
+        buffer = (ctypes.c_ubyte * max(1, length))(*(payload or b""))
+        transferred = ctypes.c_int()
+        status = self.lib.libusb_bulk_transfer(
+            self.handle, endpoint, buffer, length, ctypes.byref(transferred), 5000)
+        if status != 0:
+            raise RuntimeError(f"bulk transfer 0x{endpoint:02X} failed: {status}")
+        return bytes(buffer[:transferred.value])
+
+    def exchange(self, message_type, payload=b"", slot=0, byte7=0, byte8=0, byte9=0):
+        sequence = self.sequence
+        self.sequence = (sequence + 1) & 0xFF
+        header = (bytes((message_type,)) + struct.pack("<I", len(payload)) +
+                  bytes((slot, sequence, byte7, byte8, byte9)))
+        self._bulk(ENDPOINT_OUT, header + payload, len(header) + len(payload))
+        reply = self._bulk(ENDPOINT_IN, None, 512)
+        if len(reply) < 10 or reply[6] != sequence or \
+                len(reply) != 10 + int.from_bytes(reply[1:5], "little"):
+            raise RuntimeError(f"bad CCID reply framing: {reply.hex()}")
+        return reply[0], reply[7], reply[8], reply[10:]
+
+    def close(self):
+        if self.claimed:
+            self.lib.libusb_release_interface(self.handle, CCID_INTERFACE)
+        if self.handle:
+            self.lib.libusb_close(self.handle)
+        if self.context:
+            self.lib.libusb_exit(self.context)
+
+
+def main() -> int:
+    if len(sys.argv) != 2 or len(sys.argv[1]) != 16:
+        print("usage: PICO_JCVM_HOST_USB_ACCESS=1 tools/test-ccid-raw-frames <CHIPID>",
+              file=sys.stderr)
+        return 2
+    require_host_usb_access()
+    try:
+        ccid = RawCcid(sys.argv[1])
+    except RuntimeError as error:
+        print(f"TEST:FAIL {error}")
+        return 1
+    passed = failed = 0
+
+    def expect(label, got, want):
+        nonlocal passed, failed
+        if got[:3] == want:
+            passed += 1
+            print(f"TEST:PASS {label}")
+        else:
+            failed += 1
+            print(f"TEST:FAIL {label} got={bytes(got[:3]).hex()} want={bytes(want).hex()}")
+
+    try:
+        message_type, status, _, atr = ccid.exchange(0x62)  # IccPowerOn: slot active
+        if message_type != 0x80 or status != 0 or not atr:
+            raise RuntimeError("IccPowerOn did not activate the slot")
+        expect("GetSlotStatus on an active slot", ccid.exchange(0x65), (0x81, 0x00, 0x00))
+        expect("undefined message type 0x50", ccid.exchange(0x50), (0x81, FAILED, 0x00))
+        for message_type, reply in ((0x61, 0x82), (0x6C, 0x82), (0x6D, 0x82),
+                                    (0x6B, 0x83), (0x69, 0x80), (0x6A, 0x81),
+                                    (0x73, 0x84)):
+            expect(f"unsupported command 0x{message_type:02X} answers 0x{reply:02X}",
+                   ccid.exchange(message_type), (reply, FAILED, 0x00))
+        expect("GetSlotStatus to bSlot 1", ccid.exchange(0x65, slot=1),
+               (0x81, FAILED | 0x02, 0x05))
+        expect("XfrBlock to bSlot 1", ccid.exchange(0x6F, b"\x00\xa4\x04\x00\x00", slot=1),
+               (0x80, FAILED | 0x02, 0x05))
+        expect("GetSlotStatus with dwLength 1", ccid.exchange(0x65, b"\x00"),
+               (0x81, FAILED, 0x01))
+        expect("GetSlotStatus reserved byte 7", ccid.exchange(0x65, byte7=1),
+               (0x81, FAILED, 0x07))
+        expect("IccPowerOn bPowerSelect 4", ccid.exchange(0x62, byte7=4),
+               (0x80, FAILED, 0x07))
+        expect("IccPowerOff reserved byte 9", ccid.exchange(0x63, byte9=1),
+               (0x81, FAILED, 0x09))
+        expect("IccPowerOff", ccid.exchange(0x63), (0x81, 0x01, 0x00))
+        expect("XfrBlock while the card is off",
+               ccid.exchange(0x6F, b"\x00\xa4\x04\x00\x00"), (0x80, FAILED | 0x01, 0xFE))
+        message_type, status, _, _ = ccid.exchange(0x62)
+        expect("IccPowerOn after the rejections", (message_type, status, 0), (0x80, 0x00, 0))
+    except RuntimeError as error:
+        failed += 1
+        print(f"TEST:FAIL {error}")
+    finally:
+        ccid.close()
+    print(f"TEST:SUMMARY pass={passed} fail={failed}")
+    return 0 if failed == 0 else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

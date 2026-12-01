@@ -1,5 +1,26 @@
 # External validation requests
 
+## CCID02-RAW-USB-20261201 — run the raw CCID frame test on one token
+
+Created 2026-12-01 19:59 CET. CCID-02 stays partial without a raw-CCID run:
+the slot-error replies are unit-tested (`tools/test-ccid-rx-framing`) but
+never seen on the wire, because pcscd and libccid never send such frames.
+The agent cannot run it: libusb_open on the token nodes fails with
+LIBUSB_ERROR_ACCESS (-3) for this user, and pcscd holds each token's CCID
+interface. Granting device access or stopping pcscd is the owner's call.
+
+Steps, with no PC/SC campaign live and on an idle token (F42DD9D07D6D2B07
+runs normal max_crypto `dd7d0632`+, UF2 `7893f1ac…`):
+
+1. Give the running user access to that token's USB node and make pcscd
+   release it (for example stop `pcscd.service`/`pcscd.socket` for the run).
+2. `PICO_JCVM_HOST_USB_ACCESS=1 tools/test-ccid-raw-frames F42DD9D07D6D2B07`
+3. Restart pcscd and confirm the reader is listed again.
+
+Expected return: the tool output (`TEST:SUMMARY pass=18 fail=0` expected),
+or any `TEST:FAIL` line. The tool refuses to send anything if the interface
+is busy or the node cannot be opened.
+
 ## WIN-PQC-CLIENT-20261201 — verify the shared JCAlgTest client on Windows
 
 Created 2026-12-01 12:07 CET. Download the [ARM max_crypto Windows bundle](../build/external-test/pico-jcvm-max_crypto-arm-pico2-d5cf278c_20261201.zip)

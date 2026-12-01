@@ -39050,3 +39050,27 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   - ARM `max_crypto` build: mode=normal, no C/C++ warnings.
   - F42DD9D07D6D2B07 (firmware `7893f1acb8e63c67…`): `cycle choupi` PASS; `tools/test-cipher-lifecycle-pcsc` 36/0, cleanup PASS.
 - Artifacts/logs: `artifacts/logs/cycle-choupi-20261201T185514Z.log` (ignored by git).
+
+## 2026-12-01 CCID-02 raw-USB frame test prepared; run requested externally
+
+- Step-Id: `20261201-1959-ccid02-raw-frames-tool`
+- Task: CCID-02 (partial: no raw-CCID or process_message-level test).
+- When: '2026-12-01 20:00 CET' - '2026-12-01 19:59 CET'
+- Model: `claude-opus-5-5`
+- Change:
+  - New `tools/test-ccid-raw-frames <CHIPID>` uses libusb through ctypes and selects the token by iSerial. It sends malformed and unsupported CCID messages to the bulk endpoints and checks each reply's type, bStatus and bError:
+    - an undefined type;
+    - the defined but unsupported 0x61/0x6C/0x6D/0x6B/0x69/0x6A/0x73;
+    - bSlot 1 for GetSlotStatus and XfrBlock;
+    - a nonzero dwLength and reserved bytes;
+    - IccPowerOn with bPowerSelect 4;
+    - XfrBlock while the card is off;
+    - the slot powers on again afterwards.
+  - It sends nothing if the interface is busy or the node cannot be opened.
+  - New request CCID02-RAW-USB-20261201 in `.agent/EXT_REQUESTS.md`.
+- Validation:
+  - `py_compile` passes.
+  - Run on F42DD9D07D6D2B07 with host access, the tool stops before sending: `libusb_open` fails with LIBUSB_ERROR_ACCESS (-3) for all four tokens, and pcscd also holds the interfaces.
+  - A `process_message` host harness was not built: the function is about 1,000 lines tied to TinyUSB, the VM, SCP03 and the CAP store, and its first statement is the unit-tested `check_command`.
+- Decision: CCID-02 stays partial until the owner runs the raw test.
+- Artifacts/logs: none.
