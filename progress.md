@@ -38356,3 +38356,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `tools/security-requirements check` 0 errors. The reviewer re-ran `tools/test-sio-cross-aid-vpcd` (68 cases incl. 8056) and `tools/test-jcsystem-transaction-applet` 161/161 on a max_crypto emulator build.
 - Decision: C is the next candidate.
 - Artifacts/logs: `artifacts/logs/sio-cross-aid-vpcd-20261201T115236Z.log` (ignored by git).
+
+## 2026-12-01 ServiceException/UtilException throwIt store regression test (fails before fix)
+
+- Step-Id: `20261201-1256-other-exception-factories-test`
+- Task: REVIEW2-EXCEPTIONS finding C.
+- When: '2026-12-01 12:55 CET' - '2026-12-01 12:56 CET'
+- Model: `claude-opus-5-5`
+- Change: The probe applet gains case 176: caught `ServiceException.throwIt` and `UtilException.throwIt` instances must not be storable in a field. The expected mask is `03`; it is in the default VPCD list and the physical probe.
+- Validation: `tools/test-jcsystem-transaction-applet` fails: case 176 returned `00`.
+- Artifacts/logs: scratch only.

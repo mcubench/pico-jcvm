@@ -38,6 +38,7 @@ import javacardx.crypto.AEADCipher;
 import javacardx.crypto.Cipher;
 import javacardx.framework.util.ArrayLogic;
 import javacardx.framework.util.UtilException;
+import javacard.framework.service.ServiceException;
 
 public final class JCTransactionProbe extends Applet {
   private static Object staticReferenceRoot;
@@ -2679,6 +2680,25 @@ public final class JCTransactionProbe extends Applet {
           ISOException.throwIt((short)0x6A80);
         } catch (ISOException e) {
           try { exceptionStoreField = e; } catch (SecurityException s) { rejected = 1; }
+        }
+        exceptionStoreField = null;
+        buffer[0] = rejected;
+        break;
+      }
+      case (byte)176: {
+        // REVIEW2-EXCEPTIONS C: the throwIt factories outside
+        // javacard.framework (ServiceException, UtilException) throw
+        // JCRE-owned instances, which cannot be stored.
+        byte rejected = 0;
+        try {
+          ServiceException.throwIt(ServiceException.ILLEGAL_PARAM);
+        } catch (ServiceException e) {
+          try { exceptionStoreField = e; } catch (SecurityException s) { rejected |= 1; }
+        }
+        try {
+          UtilException.throwIt(UtilException.ILLEGAL_VALUE);
+        } catch (UtilException e) {
+          try { exceptionStoreField = e; } catch (SecurityException s) { rejected |= 2; }
         }
         exceptionStoreField = null;
         buffer[0] = rejected;

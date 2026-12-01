@@ -53,7 +53,7 @@ def main() -> int:
     parser.add_argument("--timeout", type=float, default=300)
     parser.add_argument("--log", type=Path)
     parser.add_argument(
-        "--case", type=int, action="append", choices=range(1, 176),
+        "--case", type=int, action="append", choices=range(1, 177),
         help="run only this numbered APDU case; may be repeated",
     )
     parser.add_argument(
@@ -375,6 +375,7 @@ def main() -> int:
                     (172, b"\x00", "DES-CBC, AES-CTR, AES-GCM and OneShot refuse after clearKey with a positive run first"),
                     (173, b"\x00", "init with a built but unset key throws UNINITIALIZED_KEY for Cipher, Signature and KeyAgreement"),
                     (175, b"\x01", "ISOException.throwIt instance cannot be stored"),
+                    (176, b"\x03", "ServiceException and UtilException throwIt instances cannot be stored"),
                     (174, b"\x07", "JCRE-owned CryptoException cannot be stored in a field, static or array"),
                     (166, b"\x01", "RSA Cipher refuses to run after clearKey and new components"),
                     (147, b"\x0f", "APDU buffer and APDU object stores are refused"),
