@@ -38648,3 +38648,20 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   - Physical: `tools/test-jcsystem-transaction-physical` PASS (`artifacts/logs/jcsystem-transaction-physical-20261201T154108Z.log`), `test-sio-cross-aid-physical` PASS, `test-symm-crypto-pcsc` PASS, `test-asymm-crypto-pcsc` (max_crypto) PASS, `test-pqc-pcsc` 971/971. F42D ends ISD-only.
 - Decision: Every item of FW25-NATIVE-PATHS is now addressed. KeyAgreement, EC and PQC key lookups not routed through these helpers are untested; an independent re-review decides FW-25.
 - Artifacts/logs: as above (ignored by git).
+
+## 2026-12-01 FW-25 completeness review: still partial (RSA/EC/PQC deselect keys, uncovered lookups)
+
+- Step-Id: `20261201-1653-fw25-completeness-review`
+- Task: independent review of `2a6bb6e3`, `7b18bc94` and `33fec2ee`.
+- When: '2026-12-01 16:50 CET' - '2026-12-01 16:53 CET'
+- Model: `claude-opus-5-5` (coordinator); the verdict is a separate reviewer agent's.
+- Change: The reviewer appended evidence to FW-25 (still `partial`). TODO FW25-NATIVE-PATHS item 3 is updated.
+- Result:
+  - The three commits are correct, with no false refusals.
+  - Missing:
+    - (1) `checkDeselectKeyAccess` keys on TRANSIENTINITIALIZED, which only DES/AES/HMAC keys have, so RSA (23/25) and EC (31) deselect keys are unchecked.
+    - (2) The RSA Signature `rsaKeyInstance`, ECDSA `object()`, ECDH init/generateSecret, EC KeyPair genKeyPair/init and PQC `loadPqcKey` lookups never call it.
+    - (3) Case 0x57 covers only an AES key, and there is no positive selected-context case.
+- Validation: `tools/security-requirements check` 0 errors. The reviewer re-ran `test-sio-cross-aid-vpcd` 35/0 and `test-asymm-crypto-vpcd` 113/0.
+- Decision: Next: make the key check type-based (all deselect key types) and add it to the remaining lookups, test first.
+- Artifacts/logs: none.

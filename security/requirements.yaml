@@ -703,6 +703,20 @@ requirements:
     context; OwnerPINxWithPredecrementImpl check/update (rawPinArray, native_owner_pin.cpp) read the supplied
     array unchecked; *_TRANSIENT_DESELECT key storage reached through key objects is unchecked (TODO FW25-NATIVE-PATHS);
     arrayCopyNonAtomic has no regression case. Status partial.'
+  - 'Independent review 2026-12-01 (FW-25 completeness reviewer): Commits 2a6bb6e3 (ArrayLogic getArrayLogicOperand),
+    7b18bc94 (OwnerPINx rawPinArray) and 33fec2ee (checkDeselectKeyAccess in nativeKey, symmetric cipher init,
+    native_rsa_cipher rsaKeyInstance, native_signature keyInstance) are correct and use the same predicate,
+    so no new false refusals (install, select/process/deselect); SIO case 0x57 returns 72FF, tools/test-sio-cross-aid-vpcd
+    (35/0) and test-asymm-crypto-vpcd (113/0) PASS. Still incomplete: (a) checkDeselectKeyAccess keys off
+    NATIVEKEY_TRANSIENTINITIALIZED, which native_key.cpp allocates only for DES/AES/HMAC keys, so for RSA
+    (types 23/25) and EC_FP_PRIVATE_TRANSIENT_DESELECT keys it is a no-op everywhere (their component/ECFIELD
+    arrays are CLEAR_ON_DESELECT but read/written unchecked); (b) key lookups without the helper: native_rsa_signature.cpp
+    rsaKeyInstance (Signature RSA init/sign), native_ecdsa_signature.cpp object() (ECDSA init/sign), native_ec_key_agreement.cpp
+    init/generateSecret (raw heap.getInstance), native_ec_keypair.cpp genKeyPair/init (writes the deselect
+    private key), and native_pqc.cpp loadPqcKey (PQC *_TRANSIENT_DESELECT keys and their data chunks); (c) regression
+    case 0x57 exercises only an AES key (setKey, Cipher.init) and has no positive case that the deselect key
+    works in the selected context. HMAC goes through initializeMac/runMac keyInstance (covered); Checksum takes
+    no key and its buffers are generator-checked. Status partial.'
   owner: independent reviewer agent 2026-12-01
 - id: FW-26
   kind: requirement
