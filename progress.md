@@ -38169,3 +38169,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   - ARM max_crypto rc=0, mode=normal, no C/C++ warnings. `cycle choupi` on F42DD9D07D6D2B07 CYCLE:PASS (`artifacts/logs/cycle-choupi-20261201T081527Z.log`), UF2 `12717e77f9bcdd96…`. `tools/test-jcsystem-transaction-physical` PASS (`artifacts/logs/jcsystem-transaction-physical-20261201T081557Z.log`). F42D ends ISD-only.
 - Decision: The temporary table has no runtime test (building global instances needs class metadata in the unit harness); its size is derived from the same constant. The JCRE exception objects remain open.
 - Artifacts/logs: as above (ignored by git).
+
+## 2026-12-01 JCRE exception objects store regression test (fails before fix)
+
+- Step-Id: `20261201-0917-jcre-exception-store-test`
+- Task: REVIEW2-EXCEPTIONS (FW-28/SHR-07 partial).
+- When: '2026-12-01 09:16 CET' - '2026-12-01 09:17 CET'
+- Model: `claude-opus-5-5`
+- Change: The probe applet gains case 174. It catches a JCRE-thrown CryptoException and ISOException and tries to store them in an instance field, a static field and an Object[] element. Every store must throw SecurityException (JCRE 6.2.1). The expected mask is `0F`; it is in the default VPCD list and the physical probe.
+- Validation: `tools/test-jcsystem-transaction-applet` fails: case 174 returned `00` (every store succeeds).
+- Artifacts/logs: scratch only.

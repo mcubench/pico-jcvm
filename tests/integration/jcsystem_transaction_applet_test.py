@@ -53,7 +53,7 @@ def main() -> int:
     parser.add_argument("--timeout", type=float, default=300)
     parser.add_argument("--log", type=Path)
     parser.add_argument(
-        "--case", type=int, action="append", choices=range(1, 174),
+        "--case", type=int, action="append", choices=range(1, 175),
         help="run only this numbered APDU case; may be repeated",
     )
     parser.add_argument(
@@ -374,6 +374,7 @@ def main() -> int:
                     (170, b"\x00", "transient DES, HMAC and EC deselect keys and their engines are cleared after deselect"),
                     (172, b"\x00", "DES-CBC, AES-CTR, AES-GCM and OneShot refuse after clearKey with a positive run first"),
                     (173, b"\x00", "init with a built but unset key throws UNINITIALIZED_KEY for Cipher, Signature and KeyAgreement"),
+                    (174, b"\x0f", "JCRE-owned exception objects cannot be stored"),
                     (166, b"\x01", "RSA Cipher refuses to run after clearKey and new components"),
                     (147, b"\x0f", "APDU buffer and APDU object stores are refused"),
                     (148, b"\x01", "storing the install argument array is refused"),

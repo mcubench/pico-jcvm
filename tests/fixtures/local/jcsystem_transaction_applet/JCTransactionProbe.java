@@ -83,6 +83,8 @@ public final class JCTransactionProbe extends Applet {
   private Object apduBufferField;
   private Object apduObjectField;
   private Object[] apduStoreArray;
+  private Object exceptionStoreField;
+  private static Object staticExceptionStore;
   private byte installTransactionBeforeRegister;
   private byte installTransactionAfterRegister;
   private Cipher deselectKeyCipher;
@@ -2649,6 +2651,29 @@ public final class JCTransactionProbe extends Applet {
           failed |= 0x20;
         } catch (CryptoException e) { if (!isUninitialized(e)) failed |= 0x20; }
         buffer[0] = failed;
+        break;
+      }
+      case (byte)174: {
+        // FW-28/SHR-07: JCRE-owned exception objects are temporary entry
+        // point objects (JCRE 6.2.1); storing them is refused.
+        byte rejected = 0;
+        if (apduStoreArray == null) apduStoreArray = new Object[1];
+        try {
+          CryptoException.throwIt(CryptoException.ILLEGAL_VALUE);
+        } catch (CryptoException e) {
+          try { exceptionStoreField = e; } catch (SecurityException s) { rejected |= 1; }
+          try { staticExceptionStore = e; } catch (SecurityException s) { rejected |= 2; }
+          try { apduStoreArray[0] = e; } catch (SecurityException s) { rejected |= 4; }
+        }
+        try {
+          ISOException.throwIt((short)0x6A80);
+        } catch (ISOException e) {
+          try { exceptionStoreField = e; } catch (SecurityException s) { rejected |= 8; }
+        }
+        exceptionStoreField = null;
+        staticExceptionStore = null;
+        apduStoreArray[0] = null;
+        buffer[0] = rejected;
         break;
       }
       case (byte)153: {
