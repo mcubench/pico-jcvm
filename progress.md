@@ -38520,3 +38520,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   - Physical: `tools/test-jcsystem-transaction-physical` PASS (`artifacts/logs/jcsystem-transaction-physical-20261201T143259Z.log`); `tools/test-sio-cross-aid-physical` PASS; `tools/test-symm-crypto-pcsc` PASS. F42D ends ISD-only.
 - Decision: The crypto engine buffers, sendBytesLong and transient-deselect keys remain (TODO FW25-NATIVE-PATHS).
 - Artifacts/logs: as above (ignored by git).
+
+## 2026-12-01 FW-25 native engine buffer regression test (fails before fix)
+
+- Step-Id: `20261201-1534-fw25-native-buffer-test`
+- Task: TODO FW25-NATIVE-PATHS.
+- When: '2026-12-01 15:33 CET' - '2026-12-01 15:34 CET'
+- Model: `claude-opus-5-5`
+- Change: The SIO fixture's `touchDeselectTransientNative()` also feeds the service's CLEAR_ON_DESELECT array to a native `MessageDigest.doFinal` (bit 4); the VPCD test expects `72179000`.
+- Validation: `tools/test-sio-cross-aid-vpcd` fails with `72139000`: the digest accepted the array.
+- Artifacts/logs: scratch only.
