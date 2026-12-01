@@ -19,6 +19,8 @@ import javacard.security.CryptoException;
 import javacard.security.RandomData;
 import javacard.security.MessageDigest;
 import javacard.security.AESKey;
+import javacard.security.ECPublicKey;
+import javacard.security.KeyPair;
 import javacard.security.KeyAgreement;
 import javacard.security.ECPrivateKey;
 import javacard.security.RSAPrivateCrtKey;
@@ -798,6 +800,14 @@ public final class ServiceApplet extends Applet implements Probe {
     try { Signature.getInstance(Signature.ALG_RSA_SHA_256_PKCS1, false).init(deselectRsaKey, Signature.MODE_SIGN); }
     catch (SecurityException expected) { refused |= 0x10; }
     catch (CryptoException notRefused) { }
+    try {
+      ECPublicKey ecPublic = (ECPublicKey) KeyBuilder.buildKey(
+          KeyBuilder.TYPE_EC_FP_PUBLIC, KeyBuilder.LENGTH_EC_FP_256, false);
+      new KeyPair(ecPublic, deselectEcKey).genKeyPair();
+    } catch (SecurityException expected) {
+      refused |= 0x20;
+    } catch (CryptoException notRefused) {
+    }
     return (short) (0x7400 | (refused & 0xFF));
   }
 

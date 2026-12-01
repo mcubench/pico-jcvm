@@ -2655,11 +2655,12 @@ def main() -> int:
                 connection, bytes.fromhex("8058000000"),
                 "RSA/EC TRANSIENT_DESELECT keys and their engines refuse a non-selected context"
             )
-            if response != bytes.fromhex("741F9000"):
+            if response != bytes.fromhex("743F9000"):
                 raise RuntimeError(
                     "RSA/EC deselect keys from a non-selected context returned "
-                    f"{response.hex().upper()}, expected 741F9000 (RSA setP, EC "
-                    "setS, ECDH init, ECDSA init and RSA Signature init refused)"
+                    f"{response.hex().upper()}, expected 743F9000 (RSA setP, EC "
+                    "setS, ECDH init, ECDSA init, RSA Signature init and EC "
+                    "genKeyPair refused)"
                 )
             print("TEST:PASS FW-25: RSA/EC deselect keys and engines refuse a non-selected context")
             response = vpcd.exchange(

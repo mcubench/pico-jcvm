@@ -38724,3 +38724,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `tools/security-requirements check` 0 errors. The reviewer re-ran SIO 35/0 (0x58 `741F`, 0x57 `72FF`), cipher lifecycle 31/0 and asymm-crypto (fail=0).
 - Decision: Fix (1) next, test first.
 - Artifacts/logs: none.
+
+## 2026-12-01 FW-25 EC genKeyPair regression case (fails before fix)
+
+- Step-Id: `20261201-1729-fw25-ec-genkeypair-test`
+- Task: FW-25 key coverage review finding 1 (`ae547cec`).
+- When: '2026-12-01 17:27 CET' - '2026-12-01 17:29 CET'
+- Model: `claude-opus-5-5`
+- Change: SIO case 0x58 adds `new KeyPair(ecPublic, deselectEcKey).genKeyPair()` (bit 0x20); the VPCD test expects `743F9000`.
+- Validation: `tools/test-sio-cross-aid-vpcd` fails with `741F9000`: genKeyPair wrote the deselect private key.
+- Artifacts/logs: scratch only.
