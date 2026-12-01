@@ -38919,3 +38919,22 @@ Validation note for this step: the byte-identical upstream CSV retains original 
     - `tools/test-sio-cross-aid-physical` PASS (`artifacts/logs/sio-cross-aid-physical-20261201T175749Z.log`), cleanup PASS. F42D ends ISD-only.
 - Decision: The independent reviewer sets the CAP-06 status.
 - Artifacts/logs: as above (ignored by git).
+
+## 2026-12-01 CAP-06 independent review of the Applet install offset 0xFFFF fix
+
+- Step-Id: `20261201-1903-cap06-review`
+- Task: Independent review of `0e86d1fb` (red) and `bdb6e31e` (fix); requirement CAP-06.
+- When: '2026-12-01 19:00 CET' - '2026-12-01 19:03 CET'
+- Model: `claude-opus-5-5`
+- Review:
+  - The record bounds check (`record_size > remaining`) short-circuits before the offset is read.
+  - 0xFFFF can never be a legitimate install offset: the Method component info is at most 0xFFFF bytes, so valid offsets end at 0xFFFE.
+  - `find_from_offsets` is reached only for dynamic packages without a Descriptor. Those packages have already passed the same visitor at LOAD, so valid CAPs are unaffected.
+  - INSTALL re-runs `validate_cap_control_flow` on the stored CAP.
+  - `find_cap_applet_install_offset` in `src/cap_load.cpp` still accepts 0xFFFF, but it reads only CAPs that passed this check. This is a residual defence-in-depth gap, not a bypass.
+- Validation (max_crypto PC):
+  - `tools/test-interface-only-library-vpcd` 10/0 at HEAD.
+  - With only the fix reverted: red, `applet_install_offset_ffff returned 9000, expected 6A80`.
+  - After an exact restore (`git diff choupi/src` empty) and a rebuild: 10/0.
+- Decision: The fix is accepted. CAP-06 stays `partial` because the StaticField accessor and systematic offset-consumer coverage gaps remain. An evidence entry was appended to `security/requirements.yaml`. `check` reports 0 errors and the dashboard was regenerated with no change.
+- Artifacts/logs: `artifacts/logs/interface-only-library-vpcd-*.log` (ignored by git).

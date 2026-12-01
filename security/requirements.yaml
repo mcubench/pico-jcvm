@@ -1098,6 +1098,14 @@ requirements:
     7/7, tools/test-cap-method-body-bounds 11/11 (re-run by reviewer 2026-11-30 at HEAD bef9029b); tools/test-cap-export-offset-vpcd.
     Missing: dormant StaticField accessors still compute wrong offsets (tools/test-cap-static-field FAILS
     0/3 today, review #28), and no systematic proof that every offset consumer is preceded by validation.'
+  - 'Independent review 2026-12-01 (reviewer, fix bdb6e31e, regression 0e86d1fb): LOAD and INSTALL
+    (validate_cap_control_flow via visit_cap_method_offsets) now reject an Applet install method offset
+    of 0xFFFF, which the visitor otherwise skipped as an inherited vtable marker; the offset is read only
+    after the record bounds check. tools/test-interface-only-library-vpcd 10/0 at HEAD, red with the fix
+    reverted (applet_install_offset_ffff returned 9000, expected 6A80), green after exact restore. Author
+    physical log artifacts/logs/cap06-install-ffff-physical-20261201T175739Z.log (F42DD9D07D6D2B07). src/cap_load.cpp
+    find_cap_applet_install_offset still accepts 0xFFFF but only reads CAPs that passed this check. Status
+    stays partial: the StaticField and systematic-coverage gaps above are unchanged.'
   owner: independent reviewer agent 2026-11-30
 - id: CAP-07
   kind: requirement
