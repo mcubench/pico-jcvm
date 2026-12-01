@@ -38243,3 +38243,22 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: JCRE-owned exception instances, from the framework factories, CryptoException and VM-raised exceptions, are shared runtime objects that applets cannot store.
 - Decision: Independent review next. It should look at the shared-instance semantics, for example a caught exception's reason changing when the next throw reuses the instance, which the JCRE spec permits.
 - Artifacts/logs: as above (ignored by git).
+
+## 2026-12-01 JCRE exception changes review: FW-28 and SHR-07 stay partial
+
+- Step-Id: `20261201-1005-jcre-exception-review`
+- Task: independent review of `c8284b2a` and `2c4c70d6`.
+- When: '2026-12-01 09:59 CET' - '2026-12-01 10:05 CET'
+- Model: `claude-opus-5-5` (coordinator); the verdict is a separate reviewer agent's.
+- Change: The reviewer appended evidence to FW-28 and SHR-07 (both stay `partial`). TODO REVIEW2-EXCEPTIONS lists findings A-E.
+- Result:
+  - Same-context storage of JCRE exceptions is refused. The factory redirect is exact and profile-independent, and there are no false positives (an applet's own `new` and `super()` chains, foreign offsets).
+  - Open, by code reading:
+    - (A) An uncaught server JCRE exception is copied into the SIO client as a plain new object.
+    - (B) A client JCRE exception passed as an SIO argument carries the client owner, so the server can store it.
+    - (C) The ServiceException and javacardx exception throwIt factories still allocate storable objects.
+    - (D) The guard is not fail-closed when its own check throws (minor).
+    - (E) Test gaps.
+- Validation: `tools/security-requirements check` 0 errors. The reviewer re-ran `tools/test-jcsystem-transaction-applet` 161/161 and `tools/test-sio-cross-aid-vpcd` 35/35.
+- Decision: A and B (cross-context) are the next candidates, test first through the SIO fixture.
+- Artifacts/logs: none.

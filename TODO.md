@@ -190,7 +190,20 @@ several items. (4) Performance work waits for measurements.
     JCRE exception instances (VM-raised exceptions and CryptoException.throwIt)
     are refused by the store guards (`jcre-exception-store-guard`); the
     javacard.framework throwIt factories now throw JCRE instances
-    (`framework-exception-factories`). Independent review pending. Tests do not cover the APDU object in a static or array, or the
+    (`framework-exception-factories`). Review 2026-12-01 (FW-28/SHR-07 stay
+    partial), open:
+    (A) an uncaught server JCRE exception is copied into the SIO client as a
+    plain new object (`bc_invoke.cpp:166`), so the client can store it;
+    (B) a client JCRE exception passed as an SIO argument carries the client
+    owner (`shareable_arguments.hpp:91`), so the server can store it in a
+    static field;
+    (C) ServiceException and the javacardx TLV/Util/String/Bio/Bio1toN/External
+    exception throwIt factories still allocate storable objects;
+    (D) `isUnstorableJcreReference` returns false when its own check throws
+    (SEC_INV_015, minor; returning true would refuse VM-internal stores made
+    without an active context, so this needs care);
+    (E) tests cover only ISOException of the 8 framework classes, no
+    applet-own exception store, and no cross-context case. Tests do not cover the APDU object in a static or array, or the
     bArray in a field or array.
     **SEC-INV-G25.** Done for LOAD (`20261130-0130-rmi-inherited-remote-fix`).
     **RMI-PHYSICAL-6A88.** Resolved 2026-11-30: after wiping F42D with the
