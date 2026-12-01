@@ -14,6 +14,7 @@ import javacard.framework.SensitiveArrays;
 import javacard.framework.Shareable;
 import javacard.framework.SystemException;
 import javacard.framework.Util;
+import javacardx.framework.util.ArrayLogic;
 import javacard.security.CryptoException;
 import javacard.security.RandomData;
 import javacard.security.MessageDigest;
@@ -717,7 +718,18 @@ public final class ServiceApplet extends Applet implements Probe {
     } catch (SecurityException expected) {
       refused |= 4;
     }
-    return (short) (0x7210 | refused);
+    try {
+      byte[] value = {(byte) 7};
+      ArrayLogic.arrayFillGeneric(deselectTransient, (short) 0, (short) 1, value, (short) 0);
+    } catch (SecurityException expected) {
+      refused |= 8;
+    }
+    try {
+      Util.arrayCopyNonAtomic(new byte[1], (short) 0, deselectTransient, (short) 0, (short) 1);
+    } catch (SecurityException expected) {
+      refused |= 0x10;
+    }
+    return (short) (0x7200 | 0x20 | refused);
   }
 
   public short throwCryptoException() {

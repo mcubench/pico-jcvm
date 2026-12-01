@@ -38566,3 +38566,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `tools/security-requirements check` 0 errors. The reviewer re-ran SIO 35/0 (0x57 `7217`), the transaction suite 163/0 and the cipher lifecycle suite 31/0.
 - Decision: Fix (1) with (4) next, test first.
 - Artifacts/logs: none.
+
+## 2026-12-01 FW-25 ArrayLogic and arrayCopyNonAtomic regression cases (ArrayLogic fails before fix)
+
+- Step-Id: `20261201-1606-fw25-arraylogic-test`
+- Task: TODO FW25-NATIVE-PATHS items 1 and 4.
+- When: '2026-12-01 16:06 CET' - '2026-12-01 16:06 CET'
+- Model: `claude-opus-5-5`
+- Change: The SIO fixture's `touchDeselectTransientNative()` adds `ArrayLogic.arrayFillGeneric` (bit 8) and `Util.arrayCopyNonAtomic` into the CLEAR_ON_DESELECT array (bit 0x10). The result is now `0x7220|bits`; the VPCD test expects `723F9000`.
+- Validation: `tools/test-sio-cross-aid-vpcd` fails with `72379000`: ArrayLogic is not refused (bit 8); arrayCopyNonAtomic already is (covered by `62e6aa25`).
+- Artifacts/logs: scratch only.

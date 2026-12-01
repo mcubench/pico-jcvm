@@ -2641,12 +2641,13 @@ def main() -> int:
                 connection, bytes.fromhex("8057000000"),
                 "Util native shortcuts refuse the service's CLEAR_ON_DESELECT array"
             )
-            if response != bytes.fromhex("72179000"):
+            if response != bytes.fromhex("723F9000"):
                 raise RuntimeError(
                     "Util arrayFillNonAtomic/arrayCompare on a non-selected "
                     f"CLEAR_ON_DESELECT array returned {response.hex().upper()}, "
-                    "expected 72179000 (arrayFillNonAtomic, arrayCompare and a "
-                    "native MessageDigest all refused)"
+                    "expected 723F9000 (arrayFillNonAtomic, arrayCompare, a native "
+                    "MessageDigest, ArrayLogic.arrayFillGeneric and "
+                    "arrayCopyNonAtomic all refused)"
                 )
             print("TEST:PASS FW-25: Util native shortcuts refuse a non-selected CLEAR_ON_DESELECT array")
             response = vpcd.exchange(
