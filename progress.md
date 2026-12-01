@@ -37826,3 +37826,20 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: G31 is fixed. Its impact was an out-of-bounds read in LOAD validation and a possible G4 control-flow validation bypass for crafted CAPs, present since `11fd54e3` (2026-11-28).
 - Decision: Independent review next. The BCV-05..09 pass verdicts (reviewer B, 2026-11-30) relied on G4 and should be re-reviewed.
 - Artifacts/logs: as above (ignored by git).
+
+## 2026-12-01 G31 independent review: fix correct and complete; BCV/CAP passes kept with notes
+
+- Step-Id: `20261201-0802-g31-review`
+- Task: independent review of `d306a465`/`1801ade0` (G31).
+- When: '2026-12-01 07:59 CET' - '2026-12-01 08:02 CET'
+- Model: `claude-opus-5-5` (coordinator); the verdict is a separate reviewer agent's.
+- Change: The reviewer kept BCV-01/02/03/05-09/30/31 and CAP-16 at pass, each with a note that the evidence was re-run at HEAD after the fix; dashboard regenerated.
+- Result:
+  - Severity high, for anyone allowed to LOAD (GP-authenticated). Setting bit 0x40 of `methods[2i]` made a referenced non-abstract method skip every G4 check (opcodes, operands, branch/switch/handler targets, the jsr/ret ban). Descriptor bounds ran only after the skip, and at runtime the method ran unvalidated within the runtime PC and body bounds. The out-of-bounds read reached up to about 64 KiB past the Method component.
+  - The fix is complete; the other macro call sites pass plain pointers. `IS_INTERFACE` (`choupi/src/jc_cap/jc_cap_class.hpp:480-482`) has the same unparenthesized cast but no unsafe call site today (latent).
+  - The unit test fails 0/2 on the `11fd54e3` header and passes 2/2 at HEAD.
+- Validation: `tools/security-requirements check` 0 errors. The reviewer re-ran `test-cap-instruction-boundaries` 18/18, `test-cap-method-body-bounds` 11/11 and `test-cap-parser`.
+- Decision: Follow-ups:
+  - Parenthesize `IS_INTERFACE`.
+  - Add a VPCD CAP that relied on the skip (for example a jsr in method i with `methods[2i] & 0x40`) as an end-to-end G31 regression.
+- Artifacts/logs: none.

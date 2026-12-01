@@ -1177,6 +1177,7 @@ requirements:
     18/18, tools/test-cap-native-opcode-policy 5/5 (re-run by reviewer 2026-11-30 at HEAD bef9029b); tools/test-jsr-reject-vpcd;
     tools/test-cap-malformed-vpcd --mutation impdep1/impdep2; physical: GPPro LOAD of jsr CAP -> 6A80
     on F42DD9D07D6D2B07 (20261129-2240-jsr-reject).'
+  - 'Independent review 2026-12-01 (G31 reviewer): From 11fd54e3 to 1801ade0, validate_cap_control_flow read the abstract flag at methods[2*index] (unparenthesized macro cast), so a crafted CAP with bit 0x40 set at that byte skipped a referenced non-abstract method; Descriptor bounds were not consulted for it and callMethod reads the real flag, so that method ran unvalidated. Reviewer B''s 2026-11-30 pass (at bef9029b) was therefore bypassable; its tests used benign layouts and never exercised the skip. Fix 1801ade0 is correct; every macro call site was checked (jc_method.cpp:243,405,413,540). tests/unit/cap_method_flags fails 0/2 against the 11fd54e3 header and passes 2/2 at HEAD. Re-run at HEAD 1801ade0: tools/test-cap-instruction-boundaries 18/18, test-cap-method-body-bounds 11/11, test-cap-parser rc=0. VPCD mutations not re-run (PC/SC). Pass holds at HEAD. Recommended: add an integration regression, a VPCD CAP whose non-abstract method at index i (with methods[2i]&0x40) contains jsr or a branch into an operand. It should be rejected at HEAD and accepted with the 11fd54e3 header.'
   owner: independent reviewer agent 2026-11-30
 - id: CAP-17
   kind: requirement
@@ -1827,6 +1828,7 @@ requirements:
     tools/test-cap-instruction-boundaries 18/18 (re-run by reviewer 2026-11-30 at HEAD bef9029b); tools/test-cap-malformed-vpcd
     --mutation impdep1/impdep2. Independent of the pending on-card type verifier (Tier S). Residual: instances
     installed by pre-G4 firmware are not rechecked at restore (inventory G4).'
+  - 'Independent review 2026-12-01 (G31 reviewer): From 11fd54e3 to 1801ade0, validate_cap_control_flow read the abstract flag at methods[2*index] (unparenthesized macro cast), so a crafted CAP with bit 0x40 set at that byte skipped a referenced non-abstract method; Descriptor bounds were not consulted for it and callMethod reads the real flag, so that method ran unvalidated. Reviewer B''s 2026-11-30 pass (at bef9029b) was therefore bypassable; its tests used benign layouts and never exercised the skip. Fix 1801ade0 is correct; every macro call site was checked (jc_method.cpp:243,405,413,540). tests/unit/cap_method_flags fails 0/2 against the 11fd54e3 header and passes 2/2 at HEAD. Re-run at HEAD 1801ade0: tools/test-cap-instruction-boundaries 18/18, test-cap-method-body-bounds 11/11, test-cap-parser rc=0. VPCD mutations not re-run (PC/SC). Pass holds at HEAD. Recommended: add an integration regression, a VPCD CAP whose non-abstract method at index i (with methods[2i]&0x40) contains jsr or a branch into an operand. It should be rejected at HEAD and accepted with the 11fd54e3 header.'
   owner: independent reviewer agent 2026-11-30
 - id: BCV-02
   kind: requirement
@@ -1843,6 +1845,7 @@ requirements:
     src/cap_instruction_boundaries.hpp); every instruction''s operands must fit the body. tools/test-cap-instruction-boundaries
     18/18 (re-run by reviewer 2026-11-30 at HEAD bef9029b); truncated-sipush VPCD mutation; tools/test-cap-bytecode-pc-bounds
     24/24 (re-run by reviewer 2026-11-30 at HEAD bef9029b).'
+  - 'Independent review 2026-12-01 (G31 reviewer): From 11fd54e3 to 1801ade0, validate_cap_control_flow read the abstract flag at methods[2*index] (unparenthesized macro cast), so a crafted CAP with bit 0x40 set at that byte skipped a referenced non-abstract method; Descriptor bounds were not consulted for it and callMethod reads the real flag, so that method ran unvalidated. Reviewer B''s 2026-11-30 pass (at bef9029b) was therefore bypassable; its tests used benign layouts and never exercised the skip. Fix 1801ade0 is correct; every macro call site was checked (jc_method.cpp:243,405,413,540). tests/unit/cap_method_flags fails 0/2 against the 11fd54e3 header and passes 2/2 at HEAD. Re-run at HEAD 1801ade0: tools/test-cap-instruction-boundaries 18/18, test-cap-method-body-bounds 11/11, test-cap-parser rc=0. VPCD mutations not re-run (PC/SC). Pass holds at HEAD. Recommended: add an integration regression, a VPCD CAP whose non-abstract method at index i (with methods[2i]&0x40) contains jsr or a branch into an operand. It should be rejected at HEAD and accepted with the 11fd54e3 header.'
   owner: independent reviewer agent 2026-11-30
 - id: BCV-03
   kind: requirement
@@ -1858,6 +1861,7 @@ requirements:
   - 'Independent review 2026-11-30 (reviewer B): Method headers and bodies must lie in the Method component
     (src/cap_method_bounds.hpp, src/cap_method_body_bounds.hpp): tools/test-cap-method-bounds 7/7, tools/test-cap-method-body-bounds
     11/11 (re-run by reviewer 2026-11-30 at HEAD bef9029b); zero-process-body-length VPCD mutation.'
+  - 'Independent review 2026-12-01 (G31 reviewer): Not dependent on the G4 skip: header and body bounds are enforced at LOAD and in callMethod (jc_method.cpp:465-505). Pass holds.'
   owner: independent reviewer agent 2026-11-30
 - id: BCV-04
   kind: requirement
@@ -1890,6 +1894,7 @@ requirements:
     src/cap_instruction_boundaries.hpp): every branch target, taken or not, must be an instruction start.
     tools/test-dead-branch-vpcd 4/4, tools/test-dead-branch-physical on F42DD9D07D6D2B07, branch/conditional/wide-into-operand
     VPCD mutations, tools/test-cap-instruction-boundaries (re-run by reviewer 2026-11-30 at HEAD bef9029b).'
+  - 'Independent review 2026-12-01 (G31 reviewer): From 11fd54e3 to 1801ade0, validate_cap_control_flow read the abstract flag at methods[2*index] (unparenthesized macro cast), so a crafted CAP with bit 0x40 set at that byte skipped a referenced non-abstract method; Descriptor bounds were not consulted for it and callMethod reads the real flag, so that method ran unvalidated. Reviewer B''s 2026-11-30 pass (at bef9029b) was therefore bypassable; its tests used benign layouts and never exercised the skip. Fix 1801ade0 is correct; every macro call site was checked (jc_method.cpp:243,405,413,540). tests/unit/cap_method_flags fails 0/2 against the 11fd54e3 header and passes 2/2 at HEAD. Re-run at HEAD 1801ade0: tools/test-cap-instruction-boundaries 18/18, test-cap-method-body-bounds 11/11, test-cap-parser rc=0. VPCD mutations not re-run (PC/SC). Pass holds at HEAD. Recommended: add an integration regression, a VPCD CAP whose non-abstract method at index i (with methods[2i]&0x40) contains jsr or a branch into an operand. It should be rejected at HEAD and accepted with the 11fd54e3 header.'
   owner: independent reviewer agent 2026-11-30
 - id: BCV-06
   kind: requirement
@@ -1905,6 +1910,7 @@ requirements:
   - 'Independent review 2026-11-30 (reviewer B): Branch targets must lie inside the same body (src/cap_instruction_boundaries.hpp:137-143);
     branch-outside-method VPCD mutation rejected at LOAD; tools/test-cap-bytecode-pc-bounds 24/24 (re-run
     by reviewer 2026-11-30 at HEAD bef9029b).'
+  - 'Independent review 2026-12-01 (G31 reviewer): From 11fd54e3 to 1801ade0, validate_cap_control_flow read the abstract flag at methods[2*index] (unparenthesized macro cast), so a crafted CAP with bit 0x40 set at that byte skipped a referenced non-abstract method; Descriptor bounds were not consulted for it and callMethod reads the real flag, so that method ran unvalidated. Reviewer B''s 2026-11-30 pass (at bef9029b) was therefore bypassable; its tests used benign layouts and never exercised the skip. Fix 1801ade0 is correct; every macro call site was checked (jc_method.cpp:243,405,413,540). tests/unit/cap_method_flags fails 0/2 against the 11fd54e3 header and passes 2/2 at HEAD. Re-run at HEAD 1801ade0: tools/test-cap-instruction-boundaries 18/18, test-cap-method-body-bounds 11/11, test-cap-parser rc=0. VPCD mutations not re-run (PC/SC). Runtime PC bounds (test-cap-bytecode-pc-bounds) contained branches even during the skip window. Pass holds at HEAD.'
   owner: independent reviewer agent 2026-11-30
 - id: BCV-07
   kind: requirement
@@ -1921,6 +1927,7 @@ requirements:
     validated (cap_instruction_boundaries.hpp:101-200); itableswitch/slookupswitch/ilookupswitch/switch-into-operand
     VPCD mutations rejected; tools/test-cap-instruction-boundaries (re-run by reviewer 2026-11-30 at HEAD
     bef9029b).'
+  - 'Independent review 2026-12-01 (G31 reviewer): From 11fd54e3 to 1801ade0, validate_cap_control_flow read the abstract flag at methods[2*index] (unparenthesized macro cast), so a crafted CAP with bit 0x40 set at that byte skipped a referenced non-abstract method; Descriptor bounds were not consulted for it and callMethod reads the real flag, so that method ran unvalidated. Reviewer B''s 2026-11-30 pass (at bef9029b) was therefore bypassable; its tests used benign layouts and never exercised the skip. Fix 1801ade0 is correct; every macro call site was checked (jc_method.cpp:243,405,413,540). tests/unit/cap_method_flags fails 0/2 against the 11fd54e3 header and passes 2/2 at HEAD. Re-run at HEAD 1801ade0: tools/test-cap-instruction-boundaries 18/18, test-cap-method-body-bounds 11/11, test-cap-parser rc=0. VPCD mutations not re-run (PC/SC). Pass holds at HEAD. Recommended: add an integration regression, a VPCD CAP whose non-abstract method at index i (with methods[2i]&0x40) contains jsr or a branch into an operand. It should be rejected at HEAD and accepted with the 11fd54e3 header.'
   owner: independent reviewer agent 2026-11-30
 - id: BCV-08
   kind: requirement
@@ -1936,6 +1943,7 @@ requirements:
   - 'Independent review 2026-11-30 (reviewer B): Every dispatchable handler target must be an instruction
     start inside its body (jc_method.cpp:288-325); exception-handler-target-into-operand VPCD mutation
     (20261129-1010-g4-handler-load-check, 20261129-1340-g4-validate-everywhere).'
+  - 'Independent review 2026-12-01 (G31 reviewer): From 11fd54e3 to 1801ade0, validate_cap_control_flow read the abstract flag at methods[2*index] (unparenthesized macro cast), so a crafted CAP with bit 0x40 set at that byte skipped a referenced non-abstract method; Descriptor bounds were not consulted for it and callMethod reads the real flag, so that method ran unvalidated. Reviewer B''s 2026-11-30 pass (at bef9029b) was therefore bypassable; its tests used benign layouts and never exercised the skip. Fix 1801ade0 is correct; every macro call site was checked (jc_method.cpp:243,405,413,540). tests/unit/cap_method_flags fails 0/2 against the 11fd54e3 header and passes 2/2 at HEAD. Re-run at HEAD 1801ade0: tools/test-cap-instruction-boundaries 18/18, test-cap-method-body-bounds 11/11, test-cap-parser rc=0. VPCD mutations not re-run (PC/SC). Pass holds at HEAD. Recommended: add an integration regression, a VPCD CAP whose non-abstract method at index i (with methods[2i]&0x40) contains jsr or a branch into an operand. It should be rejected at HEAD and accepted with the 11fd54e3 header.'
   owner: independent reviewer agent 2026-11-30
 - id: BCV-09
   kind: requirement
@@ -1951,6 +1959,7 @@ requirements:
   - 'Independent review 2026-11-30 (reviewer B): Handler ranges must end on an instruction boundary or
     body end and stay inside the Method component (jc_method.cpp:300-322); exception-handler-range-into-operand
     / -out-of-bounds / -start-out-of-bounds VPCD mutations.'
+  - 'Independent review 2026-12-01 (G31 reviewer): From 11fd54e3 to 1801ade0, validate_cap_control_flow read the abstract flag at methods[2*index] (unparenthesized macro cast), so a crafted CAP with bit 0x40 set at that byte skipped a referenced non-abstract method; Descriptor bounds were not consulted for it and callMethod reads the real flag, so that method ran unvalidated. Reviewer B''s 2026-11-30 pass (at bef9029b) was therefore bypassable; its tests used benign layouts and never exercised the skip. Fix 1801ade0 is correct; every macro call site was checked (jc_method.cpp:243,405,413,540). tests/unit/cap_method_flags fails 0/2 against the 11fd54e3 header and passes 2/2 at HEAD. Re-run at HEAD 1801ade0: tools/test-cap-instruction-boundaries 18/18, test-cap-method-body-bounds 11/11, test-cap-parser rc=0. VPCD mutations not re-run (PC/SC). Pass holds at HEAD. Recommended: add an integration regression, a VPCD CAP whose non-abstract method at index i (with methods[2i]&0x40) contains jsr or a branch into an operand. It should be rejected at HEAD and accepted with the 11fd54e3 header.'
   owner: independent reviewer agent 2026-11-30
 - id: BCV-10
   kind: requirement
@@ -2217,6 +2226,7 @@ requirements:
   - 'Independent review 2026-11-30 (reviewer B): Unsupported instructions (undefined opcodes, impdep1/2,
     jsr/ret) are rejected at LOAD before any execution: same evidence as CAP-16 (tools/test-cap-instruction-boundaries,
     tools/test-cap-native-opcode-policy, tools/test-jsr-reject-vpcd).'
+  - 'Independent review 2026-12-01 (G31 reviewer): From 11fd54e3 to 1801ade0, validate_cap_control_flow read the abstract flag at methods[2*index] (unparenthesized macro cast), so a crafted CAP with bit 0x40 set at that byte skipped a referenced non-abstract method; Descriptor bounds were not consulted for it and callMethod reads the real flag, so that method ran unvalidated. Reviewer B''s 2026-11-30 pass (at bef9029b) was therefore bypassable; its tests used benign layouts and never exercised the skip. Fix 1801ade0 is correct; every macro call site was checked (jc_method.cpp:243,405,413,540). tests/unit/cap_method_flags fails 0/2 against the 11fd54e3 header and passes 2/2 at HEAD. Re-run at HEAD 1801ade0: tools/test-cap-instruction-boundaries 18/18, test-cap-method-body-bounds 11/11, test-cap-parser rc=0. VPCD mutations not re-run (PC/SC). Pass holds at HEAD. Recommended: add an integration regression, a VPCD CAP whose non-abstract method at index i (with methods[2i]&0x40) contains jsr or a branch into an operand. It should be rejected at HEAD and accepted with the 11fd54e3 header.'
   owner: independent reviewer agent 2026-11-30
 - id: BCV-31
   kind: requirement
@@ -2234,6 +2244,7 @@ requirements:
     decision 2026-11-29, jc_method.cpp jsr/ret loop), so return-address values cannot arise in uploaded
     code; tools/test-jsr-reject-vpcd (with/without Descriptor); physical GPPro LOAD -> 6A80 on F42DD9D07D6D2B07
     (20261129-2240-jsr-reject).'
+  - 'Independent review 2026-12-01 (G31 reviewer): From 11fd54e3 to 1801ade0, validate_cap_control_flow read the abstract flag at methods[2*index] (unparenthesized macro cast), so a crafted CAP with bit 0x40 set at that byte skipped a referenced non-abstract method; Descriptor bounds were not consulted for it and callMethod reads the real flag, so that method ran unvalidated. Reviewer B''s 2026-11-30 pass (at bef9029b) was therefore bypassable; its tests used benign layouts and never exercised the skip. Fix 1801ade0 is correct; every macro call site was checked (jc_method.cpp:243,405,413,540). tests/unit/cap_method_flags fails 0/2 against the 11fd54e3 header and passes 2/2 at HEAD. Re-run at HEAD 1801ade0: tools/test-cap-instruction-boundaries 18/18, test-cap-method-body-bounds 11/11, test-cap-parser rc=0. VPCD mutations not re-run (PC/SC). Pass holds at HEAD. Recommended: add an integration regression, a VPCD CAP whose non-abstract method at index i (with methods[2i]&0x40) contains jsr or a branch into an operand. It should be rejected at HEAD and accepted with the 11fd54e3 header.'
   owner: independent reviewer agent 2026-11-30
 - id: BCV-32
   kind: requirement
