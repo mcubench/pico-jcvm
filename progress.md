@@ -38971,7 +38971,7 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 
 - Step-Id: `20261201-1938-sio-wrapper-profile`
 - Task: TODO SIO-INSTALL-6F00-FLAKE.
-- When: '2026-12-01 18:31 CET' - '2026-12-01 19:38 CET'
+- When: '2026-12-01 19:31 CET' - '2026-12-01 19:38 CET'
 - Model: `claude-opus-5-5`
 - Diagnosis:
   - Twelve back-to-back `test-sio-cross-aid-vpcd` runs passed 35/0.
@@ -38985,7 +38985,7 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 
 - Step-Id: `20261201-1940-same-cap-transients-restore`
 - Task: TODO SAME-CAP-TRANSIENTS-6A82.
-- When: '2026-12-01 18:38 CET' - '2026-12-01 19:40 CET'
+- When: '2026-12-01 19:38 CET' - '2026-12-01 19:40 CET'
 - Model: `claude-opus-5-5`
 - Diagnosis:
   - The failure is not caused by the build profile: on max_crypto the test still fails at "SELECT writer after fresh restore" with 6A82.
@@ -38999,7 +38999,7 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 
 - Step-Id: `20261201-1948-pqc-transient-seed-expand`
 - Task: TODO PQC-TRANSIENT-SEED-EXPAND.
-- When: '2026-12-01 18:40 CET' - '2026-12-01 19:48 CET'
+- When: '2026-12-01 19:40 CET' - '2026-12-01 19:48 CET'
 - Model: `claude-opus-5-5`
 - Diagnosis:
   - A scratch matrix on the max_crypto PC ran `PQCKeyFactory.generateKeyPair(seed, pub, priv)` over every combination of persistent, CLEAR_ON_RESET and CLEAR_ON_DESELECT for seed, public and private keys, plus private-only expansion. All 63 cases passed.
@@ -39024,7 +39024,7 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 
 - Step-Id: `20261201-1952-g31-vpcd-regression`
 - Task: TODO G31 (VPCD end-to-end regression for an input that formerly skipped control-flow validation). TODO FW25-NATIVE-PATHS is also closed: FW-25 passed independent review `30a46878`.
-- When: '2026-12-01 19:47 CET' - '2026-12-01 19:52 CET'
+- When: '2026-12-01 19:48 CET' - '2026-12-01 19:52 CET'
 - Model: `claude-opus-5-5`
 - Change: `tests/integration/cap_malformed_vpcd_test.py` adds the mutation `g31-abstract-alias` to the G4 LOAD rejections.
   - The old `IS_ABSTRACT_METHOD(methods + index)` read `methods[2 * index]`. In the upstream JCAlgTest CAP, Method-area index 9002 aliases the start of method 18004.
@@ -39039,7 +39039,7 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 
 - Step-Id: `20261201-1956-cipher-setkey-doc`
 - Task: TODO CIPHER-CLEARKEY follow-up (reason for `setKey(new)` without a new `init`).
-- When: '2026-12-01 19:50 CET' - '2026-12-01 19:56 CET'
+- When: '2026-12-01 19:52 CET' - '2026-12-01 19:56 CET'
 - Model: `claude-opus-5-5`
 - Change:
   - `choupi/src/native_cipher.cpp` (comment only): JC 3.0.5 `Cipher.init` requires `init()` to update the Cipher with a new key and leaves `update`/`doFinal` unspecified when the Key is modified after `init()`. Failing closed with UNINITIALIZED_KEY is conformant and is the chosen behavior.
@@ -39055,7 +39055,7 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 
 - Step-Id: `20261201-1959-ccid02-raw-frames-tool`
 - Task: CCID-02 (partial: no raw-CCID or process_message-level test).
-- When: '2026-12-01 20:00 CET' - '2026-12-01 19:59 CET'
+- When: '2026-12-01 19:56 CET' - '2026-12-01 19:59 CET'
 - Model: `claude-opus-5-5`
 - Change:
   - New `tools/test-ccid-raw-frames <CHIPID>` uses libusb through ctypes and selects the token by iSerial. It sends malformed and unsupported CCID messages to the bulk endpoints and checks each reply's type, bStatus and bError:
@@ -39079,7 +39079,7 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 
 - Step-Id: `20261201-2001-install-offset-ffff-red`
 - Task: TODO INSTALL-OFFSET-DEFENCE-IN-DEPTH (CAP-06 review).
-- When: '2026-12-01 20:05 CET' - '2026-12-01 20:01 CET'
+- When: '2026-12-01 19:59 CET' - '2026-12-01 20:01 CET'
 - Model: `claude-opus-5-5`
 - Change:
   - `find_cap_applet_install_offset` moved verbatim from `src/cap_load.cpp` (anonymous namespace) to `src/cap_applet_install_offset.hpp` (`pico_jcvm::cap_applet`), so it can be tested on its own, like the other `src/cap_*.hpp` helpers.
@@ -39094,7 +39094,7 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 
 - Step-Id: `20261201-2005-install-offset-ffff-fix`
 - Task: TODO INSTALL-OFFSET-DEFENCE-IN-DEPTH; requirement CAP-06.
-- When: '2026-12-01 20:08 CET' - '2026-12-01 20:05 CET'
+- When: '2026-12-01 20:01 CET' - '2026-12-01 20:05 CET'
 - Model: `claude-opus-5-5`
 - Change:
   - `src/cap_applet_install_offset.hpp`: `find_cap_applet_install_offset` rejects 0xFFFF as well as 0. It is used by SELECT (`choupi_vm_find_applet`) and install, on CAPs already stored.
@@ -39129,4 +39129,18 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   - `tools/test-cap-static-field` still 0/3.
 - Findings: in the two author records, the `When` ranges are reversed (end before start).
 - Decision: CAP-06 stays partial (StaticField and systematic-coverage gaps). Evidence appended; `security-requirements check` 0 errors; dashboard regenerated (unchanged).
+- Artifacts/logs: none.
+
+## 2026-12-01 Record-time correction: measured starts for eight records
+
+- Step-Id: `20261201-2008-record-time-correction`
+- Task: The CAP-06 install-offset reviewer reported reversed `When` ranges.
+- When: '2026-12-01 20:07 CET' - '2026-12-01 20:08 CET'
+- Model: `claude-opus-5-5`
+- Change: Eight of my records written since 19:31 had a guessed start time, so three ranges were reversed and five overlapped. Each start is now the end time of the previous record, a measured anchor because the steps ran in sequence:
+  - `sio-wrapper-profile`, `same-cap-transients-restore`, `pqc-transient-seed-expand`;
+  - `g31-vpcd-regression`, `cipher-setkey-doc`, `ccid02-raw-frames-tool`;
+  - `install-offset-ffff-red`, `install-offset-ffff-fix`.
+  - The step `20261201-1915-library-empty-method-red` keeps its wrong Step-Id time, as already noted in its record.
+- Validation: No `When` range in today's records is reversed now.
 - Artifacts/logs: none.
