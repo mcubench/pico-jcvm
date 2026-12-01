@@ -38994,3 +38994,18 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Change: `tests/integration/same_cap_transients_vpcd_test.py` now waits for the first process to exit and requires exit status 0 before starting the restore process, as `test-vpcd-multipackage` does. TODO entry removed.
 - Validation: `tools/test-same-cap-transients` 6/0 (max_crypto PC), red before the change. No firmware change.
 - Artifacts/logs: `artifacts/logs/same-cap-transient-vpcd-20261201T184002Z.log` (ignored by git).
+
+## 2026-12-01 PQC-TRANSIENT-SEED-EXPAND: not a defect; transient seed-expansion KAT added
+
+- Step-Id: `20261201-1948-pqc-transient-seed-expand`
+- Task: TODO PQC-TRANSIENT-SEED-EXPAND.
+- When: '2026-12-01 18:40 CET' - '2026-12-01 19:48 CET'
+- Model: `claude-opus-5-5`
+- Diagnosis:
+  - A scratch matrix on the max_crypto PC ran `PQCKeyFactory.generateKeyPair(seed, pub, priv)` over every combination of persistent, CLEAR_ON_RESET and CLEAR_ON_DESELECT for seed, public and private keys, plus private-only expansion. All 63 cases passed.
+  - The earlier 9C01 came from that step's own vector. It rebuilt only slot 2 (an ML-KEM-512 seed), while slots 0 and 1 still held ML-KEM-1024 keys from the preceding loop. `requireSameSet` correctly refuses mismatched parameter sets with ILLEGAL_VALUE.
+- Change:
+  - `tests/integration/pqc_vectors.py`: new ML-KEM-512 keygen KAT with a CLEAR_ON_DESELECT seed, a CLEAR_ON_RESET public key and a CLEAR_ON_DESELECT private key. ek and dk must match ACVP.
+  - Dropped the wrong comment that seed expansion into transient keys fails. TODO entry removed.
+- Validation: `tests/integration/test_pqc_vpcd.py` 999 cases PASS. Physical `tools/test-pqc-pcsc` on F42DD9D07D6D2B07 (firmware `73764fba1710b71d…`) 999/999, cleanup PASS (`artifacts/logs/pqc-pcsc-F42DD9D07D6D2B07-20261201T184318Z`). No firmware change.
+- Artifacts/logs: as above (ignored by git).

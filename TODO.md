@@ -203,10 +203,6 @@ normal image where practical. Measure before optimizing.
   (`fw25-ec-genkeypair-fix`). Open: independent review; a direct PQC
   deselect-key refusal case (selected-context use of EC, HMAC, RSA-CRT and an
   ML-KEM deselect key is covered: probe case 178, PQC vectors).
-- [ ] **PQC-TRANSIENT-SEED-EXPAND (found 2026-12-01).** Expanding a seed
-  (`0x24`) into a transient PQC key (CLEAR_ON_RESET or CLEAR_ON_DESELECT)
-  fails with CryptoException ILLEGAL_VALUE (9C01); persistent keys work.
-  Not investigated: limitation or defect.
 - [ ] **INSTALL-OFFSET-DEFENCE-IN-DEPTH (found 2026-12-01, CAP-06 review).**
   `find_cap_applet_install_offset` (`src/cap_load.cpp`) rejects offset 0
   but not 0xFFFF. It reads only stored CAPs that LOAD and INSTALL validated

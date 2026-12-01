@@ -209,8 +209,6 @@ def kem_vectors(b: Builder, data: dict) -> None:
         b.add(apdu(0x60), OK, f"{tag} release objects")
     # FW-25 positive control: a TRANSIENT_DESELECT (memory type 2) PQC key is
     # usable while its applet is selected.
-    # (Seed expansion into any transient PQC key fails with ILLEGAL_VALUE, so
-    # this uses an expanded private key and a decapsulation KAT.)
     ATTR_MEMORY_TRANSIENT_DESELECT = 0x0002
     number = 512
     name = NAME[number]
@@ -226,6 +224,26 @@ def kem_vectors(b: Builder, data: dict) -> None:
     b.write(B, bytes.fromhex(case["c"]), tag)
     b.add(apdu(0x32, 2, 0, s16(B, C), le=True), s16(32) + OK, f"{tag} decapsulate")
     b.read_is(C, bytes.fromhex(case["k"]), f"{tag} shared secret matches ACVP")
+    b.add(apdu(0x60), OK, f"{tag} release objects")
+    # Seed expansion with every key transient (seed CLEAR_ON_DESELECT, targets
+    # CLEAR_ON_RESET and CLEAR_ON_DESELECT): the keygen KAT must still hold.
+    # All three slots are rebuilt with the same parameter set (a mismatched set
+    # is refused with ILLEGAL_VALUE).
+    ek_len = KEM_SIZES[number][0]
+    case = by_kind[("mlkem-keygen", number)][0]
+    tag = "ML-KEM-512 transient seed expansion"
+    b.build(0, name, ATTR_PUBLIC | 0x0001, f"{tag} buildKey public CLEAR_ON_RESET")
+    b.build(1, name, ATTR_PRIVATE | ATTR_MEMORY_TRANSIENT_DESELECT,
+            f"{tag} buildKey private CLEAR_ON_DESELECT")
+    b.build(2, name, ATTR_PRIVATE | ATTR_SEED | ATTR_MEMORY_TRANSIENT_DESELECT,
+            f"{tag} buildKey seed CLEAR_ON_DESELECT")
+    b.write(A, bytes.fromhex(case["d"] + case["z"]), tag)
+    b.set_encoded(2, A, 64, f"{tag} setEncoded seed")
+    b.add(apdu(0x24, 2, 0, bytes((0, 1))), OK, f"{tag} expand seed")
+    b.get_encoded(0, A, ek_len, f"{tag} getEncoded ek")
+    b.hash_is(A, bytes.fromhex(case["ek"]), f"{tag} ek matches ACVP")
+    b.get_encoded(1, B, dk_len, f"{tag} getEncoded dk")
+    b.hash_is(B, bytes.fromhex(case["dk"]), f"{tag} dk matches ACVP")
     b.add(apdu(0x60), OK, f"{tag} release objects")
 
 
