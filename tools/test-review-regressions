@@ -14,8 +14,6 @@ mkdir -p "${log_dir}"
 probe="python3 ${repo_root}/tests/integration/jcsystem_transaction_applet_test.py"
 # name|finding|command
 checks=(
-  "probe-147|#2|${probe} --case 147"
-  "probe-148|#2|${probe} --case 148"
   "probe-149|#8|${probe} --case 149"
   "probe-156|#21|${probe} --case 156"
   "probe-158|#27|${probe} --case 158"

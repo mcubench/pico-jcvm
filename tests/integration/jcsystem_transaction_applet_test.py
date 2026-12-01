@@ -375,6 +375,8 @@ def main() -> int:
                     (172, b"\x00", "DES-CBC, AES-CTR, AES-GCM and OneShot refuse after clearKey with a positive run first"),
                     (173, b"\x00", "init with a built but unset key throws UNINITIALIZED_KEY for Cipher, Signature and KeyAgreement"),
                     (166, b"\x01", "RSA Cipher refuses to run after clearKey and new components"),
+                    (147, b"\x0f", "APDU buffer and APDU object stores are refused"),
+                    (148, b"\x01", "storing the install argument array is refused"),
                     (164, b"\x01", "Cipher holding the only key reference requests object deletion"),
                     (165, b"\x01", "Cipher key survives object deletion when only the Cipher holds it"),
                     (157, b"", "uncaught VM-raised exceptions return 6F00 and the card stays usable"),
@@ -383,8 +385,6 @@ def main() -> int:
                     # Open findings of docs/review_claude_20261127.md. They
                     # fail until fixed; tools/test-review-regressions runs them.
                     cases += (
-                        (147, b"\x0f", "APDU buffer and APDU object stores are refused"),
-                        (148, b"\x01", "storing the install argument array is refused"),
                         (149, b"\x01\x01", "INSTALL lets the applet begin and commit its own transaction"),
                         (156, b"", "uncaught applet ISOException subclass keeps its status word"),
                         (158, b"\x00", "athrow of a non-Throwable object raises SecurityException"),

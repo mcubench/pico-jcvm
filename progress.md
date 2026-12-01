@@ -38091,3 +38091,35 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `tools/security-requirements check` 0 errors. The reviewer re-ran cases 160, 169 and 173 on VPCD (5/5) and read `artifacts/logs/jcsystem-transaction-physical-20261201T073505Z.log`.
 - Decision: CRY-07 and CRY-09 are both pass. The ROM field-index shift for older persistent Ciphers stays recorded as an upgrade-compatibility item, by user decision.
 - Artifacts/logs: none.
+
+## 2026-12-01 Review finding #2: APDU buffer, APDU object and install bArray are JCRE global objects
+
+- Step-Id: `20261201-0906-review2-global-apdu-objects`
+- Task: fails FW-28, SHR-07, SHR-08 (review finding #2, docs/review_claude_20261127.md). Red tests existed: probe cases 147/148 in `tools/test-review-regressions`.
+- When: '2026-12-01 08:37 CET' - '2026-12-01 09:06 CET'
+- Model: `claude-opus-5-5`
+- Change:
+  - `choupi/src/main.cpp`:
+    - The APDU buffer is allocated with `Heap::addGlobalArray` (transient CLEAR_ON_RESET global) and pinned.
+    - The APDU object is allocated with `Heap::addGlobalInstance` and `markTemporaryGlobalInstance` (JCRE 6.2.1/6.2.2).
+    - The existing store guards (instance field, static field, array element) now refuse them with SecurityException. The buffer is no longer promoted to a persistent body, so command data never goes to flash.
+  - `choupi/src/interpretor.cpp`: the install `bArray` is a global array, released by a scope guard when `run()` returns.
+  - `choupi/src/heap.{hpp,cpp}`:
+    - `pinGlobalArray()` keeps a pinned APDU buffer out of the per-APDU `reclaimTransientGlobalArrays` (which freed it after the first APDU).
+    - `releaseGlobalArray` unpins it.
+    - `globalArrayResult()` returns the existing global reference for a native-returned global array.
+    - `releaseGlobalInstance` drops the index from the temporary-instance table, so a reused index does not inherit the unstorable status. The table grows from 16 to 48 entries (OneShot kinds plus one APDU object per context).
+  - Generator (`JCNativeFunctions.java`, delivered as `tools/patches/choupi-rommask-naming.patch`): for `RuntimeBridge.getAPDUBuffer()` it emits `Heap::globalArrayResult(ret)` instead of `heap.addArray(*ret)`, which made a new local handle and lost the global identity. Before the edit, `git diff -M --binary` with the new files marked intent-to-add reproduced the committed patch byte for byte.
+  - `choupi/src/context.cpp`:
+    - The context GC roots skip global references and global-heap arrays. Before this, object deletion skipped every pass with `root_failures=1`, because `append_array_mirror` threw on the global buffer.
+    - `~Context` releases the pinned buffer and the APDU object.
+  - Cases 147/148 move to the default list and the physical probe, and their lines are removed from `tools/test-review-regressions`.
+- Validation:
+  - Before: 147 `00`, 148 `00`. After: `0F` and `01`.
+  - VPCD: `tools/test-jcsystem-transaction-applet` 159/159; `test-symm-crypto-vpcd` 208/208; `test-asymm-crypto-vpcd` 113/113; `test-sio-cross-aid-vpcd` 35/35; `test-rmi-client-vpcd` 18/18; `test-vpcd-persistence`, `test-cipher-lifecycle-vpcd` 31/31, `test-gppro-scp03-vpcd`, `test-sio-cleanup-vpcd` and `test-object-deletion-vpcd` PASS.
+  - Unit: `test-jcarray`, `test-transient-allocation-failures`, `test-persistent-transaction` and `test-short-apdu` 0 fail.
+  - ARM max_crypto rc=0, mode=normal, no C/C++ warnings. `cycle choupi` on F42DD9D07D6D2B07 CYCLE:PASS (`artifacts/logs/cycle-choupi-20261201T080451Z.log`), UF2 `4feec1bcde1e5950…`.
+  - Physical: `tools/test-jcsystem-transaction-physical` PASS including 147 `0F` and 148 `01` (`artifacts/logs/jcsystem-transaction-physical-20261201T080611Z.log`); `tools/test-symm-crypto-pcsc` 208/208; `tools/test-sio-cross-aid-physical` PASS with cleanup PASS. F42D ends ISD-only.
+- Result: Review finding #2 is fixed. Applets cannot keep the APDU buffer, the APDU object or the install array, and the APDU buffer stays in RAM.
+- Decision: An independent review is next. It should cover the SIO interop note of the finding (a server can now read a client's APDU buffer as a global array) and the pin-table capacity of 32 against the maximum number of contexts.
+- Artifacts/logs: as above (ignored by git).

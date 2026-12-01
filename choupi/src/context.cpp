@@ -549,6 +549,13 @@ void Context::noteTransactionAllocation(const jref_t reference) {
 }
 
 Context::~Context() noexcept {
+  // The pinned global APDU buffer lives as long as its context (finding #2).
+  if (this->apdu_object_ref.isGlobalInstance()) {
+    Heap::releaseGlobalInstance(this->apdu_object_ref);
+  }
+  if (this->apdu_buffer_ref.isGlobalArray()) {
+    Heap::releaseGlobalArray(this->apdu_buffer_ref);
+  }
   transaction_allocations.erase(
       std::remove_if(transaction_allocations.begin(), transaction_allocations.end(),
                      [this](const TransactionAllocation &allocation) {
@@ -1392,7 +1399,10 @@ void Context::visitRootReferences(const Heap::ReferenceVisitor visitor,
   const jref_t direct_roots[] = {this->apdu_buffer_ref, this->apdu_object_ref,
                                  this->apdu_outgoing_buffer_ref};
   for (const jref_t &reference : direct_roots) {
-    if (!reference.isNullPointer()) {
+    // Global JCRE objects (the APDU buffer and APDU object, finding #2) live
+    // in the global heap and are not collected per applet.
+    if (!reference.isNullPointer() && !reference.isGlobalArray() &&
+        !reference.isGlobalInstance()) {
       visitor(reference, visitor_context);
     }
   }
@@ -1413,7 +1423,8 @@ void Context::visitRootReferences(const Heap::ReferenceVisitor visitor,
     visitor(root_return_reference.reference, visitor_context);
   }
   const auto append_array_mirror = [&](const std::shared_ptr<JC_Array> &array) {
-    if (!array) {
+    // The global APDU buffer (finding #2) is not collected per applet.
+    if (!array || array->getOwner().isGlobalHeap()) {
       return;
     }
     jref_t reference;

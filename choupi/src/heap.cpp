@@ -245,11 +245,56 @@ std::shared_ptr<JC_Array> Heap::getGlobalArray(const jref_t reference) {
   return globalArrayHeap().shared_storage->arrays.at(index - 1);
 }
 
+namespace {
+// Review finding #2: APDU buffers are transient global arrays that live as long
+// as their context; one per context, so a small fixed table is enough.
+constexpr std::size_t kMaximumPinnedGlobalArrays = 32;
+std::array<uint16_t, kMaximumPinnedGlobalArrays> pinned_global_arrays{};
+
+bool isPinnedGlobalArrayIndex(const uint16_t index) noexcept {
+  for (const uint16_t pinned : pinned_global_arrays) {
+    if (pinned == index) return true;
+  }
+  return false;
+}
+} // namespace
+
+void Heap::pinGlobalArray(const jref_t reference) {
+  if (!reference.isGlobalArray()) throw Exceptions::SecurityException;
+  const uint16_t index = reference.getGlobalArrayIndex();
+  if (index == 0 || isPinnedGlobalArrayIndex(index)) return;
+  for (uint16_t &pinned : pinned_global_arrays) {
+    if (pinned == 0) {
+      pinned = index;
+      return;
+    }
+  }
+  throw Exceptions::RuntimeException;
+}
+
+jref_t Heap::globalArrayResult(const std::shared_ptr<JC_Array> &array) {
+  uint16_t slot = 0;
+  for (const auto &existing : globalArrayHeap().shared_storage->arrays) {
+    ++slot;
+    if (existing && existing == array && existing->isTransientArray()) {
+      jref_t reference;
+      reference.setAsArray(true);
+      reference.setOffset(slot);
+      reference.setAsGlobalArray();
+      return reference;
+    }
+  }
+  throw Exceptions::SecurityException;
+}
+
 void Heap::releaseGlobalArray(const jref_t reference) noexcept {
   if (!reference.isGlobalArray()) {
     return;
   }
   const uint16_t index = reference.getGlobalArrayIndex();
+  for (uint16_t &pinned : pinned_global_arrays) {
+    if (pinned == index) pinned = 0;
+  }
   Heap &heap = globalArrayHeap();
   if (index == 0 || index > heap.shared_storage->arrays.size()) {
     return;
@@ -271,8 +316,10 @@ void Heap::clearGlobalArrays(const ClearEvent event) {
 
 uint32_t Heap::reclaimTransientGlobalArrays() noexcept {
   uint32_t reclaimed = 0;
+  uint16_t slot = 0;
   for (auto &array : globalArrayHeap().shared_storage->arrays) {
-    if (array && array->isTransientArray()) {
+    ++slot; // global array indexes are slot + 1
+    if (array && array->isTransientArray() && !isPinnedGlobalArrayIndex(slot)) {
       array.reset();
       ++reclaimed;
     }
@@ -752,7 +799,8 @@ namespace {
 // Global instance indexes of JCRE-owned temporary Entry Point Objects. Only
 // OneShot instances are registered (a few per kind), so a linear scan is
 // cheaper than any index.
-constexpr std::size_t kMaximumTemporaryGlobalInstances = 16;
+// OneShot kinds plus one APDU object per context (review finding #2).
+constexpr std::size_t kMaximumTemporaryGlobalInstances = 48;
 std::array<uint16_t, kMaximumTemporaryGlobalInstances>
     temporary_global_instances{};
 std::size_t temporary_global_instance_count = 0;
@@ -828,6 +876,15 @@ void Heap::releaseRuntimeDelegate(const jref_t reference) noexcept {
 void Heap::releaseGlobalInstance(const jref_t reference) noexcept {
   if (!reference.isGlobalInstance()) return;
   const uint16_t index = reference.getGlobalInstanceIndex();
+  // A reused index must not inherit the temporary (unstorable) status.
+  for (std::size_t slot = 0; slot < temporary_global_instance_count; ++slot) {
+    if (temporary_global_instances[slot] == index) {
+      temporary_global_instances[slot] =
+          temporary_global_instances[--temporary_global_instance_count];
+      temporary_global_instances[temporary_global_instance_count] = 0;
+      break;
+    }
+  }
   Heap &heap = globalArrayHeap();
   if (index == 0 || index > heap.shared_storage->instances.size()) return;
   heap.shared_storage->instances.at(static_cast<uint16_t>(index - 1)).reset();

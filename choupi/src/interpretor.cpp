@@ -157,7 +157,17 @@ Interpretor::Interpretor(
 /**
  * Runs the Java Card interpretor.
  */
+namespace {
+// Review finding #2: the install bArray is a JCRE global array, so applets
+// cannot store it (SecurityException). It lives only for the install call.
+struct GlobalArrayReleaseGuard {
+  jref_t reference{};
+  ~GlobalArrayReleaseGuard() { Heap::releaseGlobalArray(reference); }
+};
+} // namespace
+
 uint16_t Interpretor::run() noexcept {
+  GlobalArrayReleaseGuard install_array_guard;
 
 #ifndef PC_VERSION
   const uint32_t applet_execution_budget_us =
@@ -189,8 +199,9 @@ uint16_t Interpretor::run() noexcept {
       try {
         methodHandler.callStaticMethod(this->startingMethodOffset);
         Stack &stack = context.getStack();
-        const jref_t install_array = context.getHeap().addArray(
+        const jref_t install_array = Heap::addGlobalArray(
             this->installLength, JAVA_ARRAY_T_BYTE);
+        install_array_guard.reference = install_array;
         const auto install_bytes = context.getHeap().getArray(install_array);
         for (uint16_t index = 0; index < this->installLength; ++index) {
           install_bytes->setByteEntry(

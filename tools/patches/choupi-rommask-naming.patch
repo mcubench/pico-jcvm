@@ -5365,10 +5365,10 @@ index 31027e6..24e59b8 100644
  /*-
   * #%L
 diff --git a/src/main/java/fr/gouv/ssi/rommask/jcaparser/mask/JCNativeFunctions.java b/src/main/java/pico/jcvm/rommask/jcaparser/mask/JCNativeFunctions.java
-similarity index 93%
+similarity index 91%
 rename from src/main/java/fr/gouv/ssi/rommask/jcaparser/mask/JCNativeFunctions.java
 rename to src/main/java/pico/jcvm/rommask/jcaparser/mask/JCNativeFunctions.java
-index 8dc07e6..edd8cd1 100644
+index 8dc07e6..fdd080f 100644
 --- a/src/main/java/fr/gouv/ssi/rommask/jcaparser/mask/JCNativeFunctions.java
 +++ b/src/main/java/pico/jcvm/rommask/jcaparser/mask/JCNativeFunctions.java
 @@ -1,4 +1,4 @@
@@ -5402,7 +5402,7 @@ index 8dc07e6..edd8cd1 100644
  
  import java.io.PrintWriter;
  import java.util.ArrayList;
-@@ -75,9 +75,28 @@ public class JCNativeFunctions {
+@@ -75,9 +75,35 @@ public class JCNativeFunctions {
          // contain angle brackets, so normalize the constructor token anywhere
          // in the fully-qualified method name.
          methodName = methodName.replace("<init>", "init");
@@ -5412,6 +5412,13 @@ index 8dc07e6..edd8cd1 100644
          return method.getPackageName().replace("/", "_") + "_" + methodName;
      }
  
++    // Review finding #2: natives that return a JCRE global array (the APDU
++    // buffer) must keep its global reference, so store guards still apply.
++    private boolean returnsGlobalArray(JCANativeMethod method) {
++        return "pico/jcvm/runtime".equals(method.getPackageName())
++                && "RuntimeBridge/getAPDUBuffer()[B".equals(method.getSignature().getFullName());
++    }
++
 +    private boolean returnsTransientArray(JCANativeMethod method) {
 +        if (!"pico/jcvm/runtime".equals(method.getPackageName())) {
 +            return false;
@@ -5431,13 +5438,15 @@ index 8dc07e6..edd8cd1 100644
      private boolean usesRawPinArray(JCANativeMethod method) {
          String name = nativeFunctionName(method);
          return name.equals("javacard_framework_OwnerPINxWithPredecrementImpl_check")
-@@ -410,8 +429,7 @@ public class JCNativeFunctions {
+@@ -410,8 +436,9 @@ public class JCNativeFunctions {
              out.write(");\n");
  
              if (returnType.isArray()) {
 -                if (name.startsWith(
 -                        "fr_gouv_ssi_nativeimpl_NativeImplementation_makeTransient")) {
-+                if (returnsTransientArray(method)) {
++                if (returnsGlobalArray(method)) {
++                    out.write("    auto retRef = Heap::globalArrayResult(ret);\n");
++                } else if (returnsTransientArray(method)) {
                      out.write("    auto retRef = heap.addTransientArrayResult(*ret);\n");
                  } else {
                      out.write("    auto retRef = heap.addArray(*ret);\n");

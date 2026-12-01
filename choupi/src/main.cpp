@@ -2781,8 +2781,18 @@ uint16_t choupi_vm_process_applet(const uint8_t *command,
       if (parsed_command.extended && !supports_extended) {
         throw static_cast<uint16_t>(0x6700);
       }
-      buffer_ref = heap.addArray(supports_extended ? extended_buffer_size : 260,
-                                 jcvm::JAVA_ARRAY_T_BYTE);
+      // Review finding #2 (JCRE 6.2.2): the APDU buffer is a global array, so
+      // the store guards refuse to keep it in fields or arrays and it is never
+      // promoted to flash.
+      buffer_ref = jcvm::Heap::addGlobalArray(
+          supports_extended ? extended_buffer_size : 260,
+          jcvm::JAVA_ARRAY_T_BYTE);
+      try {
+        jcvm::Heap::pinGlobalArray(buffer_ref);
+      } catch (...) {
+        jcvm::Heap::releaseGlobalArray(buffer_ref);
+        throw;
+      }
     }
     auto buffer = context.getAPDUJavaBuffer();
     if (!buffer) {
@@ -2858,7 +2868,16 @@ uint16_t choupi_vm_process_applet(const uint8_t *command,
       const uint16_t apdu_class_index = HTONS(
           jcvm::Export_Handler(framework_package)
               .getExportedClassOffset(apdu_export_token));
-      apdu_ref = heap.addInstance(framework_package_id, apdu_class_index);
+      // Review finding #2 (JCRE 6.2.1): the APDU object is a temporary JCRE
+      // entry point object; applets cannot store it in fields or arrays.
+      apdu_ref = jcvm::Heap::addGlobalInstance(framework_package_id,
+                                               apdu_class_index);
+      try {
+        jcvm::Heap::markTemporaryGlobalInstance(apdu_ref);
+      } catch (...) {
+        jcvm::Heap::releaseGlobalInstance(apdu_ref);
+        throw;
+      }
       context.setAPDUObjectRef(apdu_ref);
     }
 

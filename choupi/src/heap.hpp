@@ -171,6 +171,12 @@ public:
                                        jc_array_type type);
   static std::shared_ptr<JC_Array> getGlobalArray(jref_t reference);
   static void releaseGlobalArray(jref_t reference) noexcept;
+  /// Keep a transient global array (an APDU buffer) out of the per-APDU
+  /// reclaim of JCRE temporaries; releaseGlobalArray unpins it.
+  static void pinGlobalArray(jref_t reference);
+  /// Reference of an array a native returned from the global heap (the APDU
+  /// buffer); throws SecurityException if it is not a global array.
+  static jref_t globalArrayResult(const std::shared_ptr<JC_Array> &array);
   static uint32_t reclaimTransientGlobalArrays() noexcept;
   static void clearGlobalArrays(ClearEvent event);
   static void visitGlobalArrayReferencesForPackage(
