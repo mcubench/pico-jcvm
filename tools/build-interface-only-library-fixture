@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# LIBRARY-EMPTY-METHOD-LOAD: an interface-only library CAP (its Method
+# component holds no methods). Output under build/interface-only-library.
+set -euo pipefail
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+source_root="${repo_root}/tests/fixtures/local/interface_only_library"
+build_dir="${repo_root}/build/interface-only-library"
+kit="$("${repo_root}/tools/fixture-path" toolchain.jc305)"
+java8_home="${JAVA8_HOME:-${repo_root}/.local-toolchain/java8}"
+[[ -x "${java8_home}/bin/javac" ]] || { echo "ERROR: Java 8 compiler not found" >&2; exit 1; }
+rm -rf "${build_dir}"
+mkdir -p "${build_dir}/classes" "${build_dir}/out"
+"${repo_root}/tools/env" "${java8_home}/bin/javac" -source 1.7 -target 1.7 -Xlint:-options \
+  -classpath "${kit}/lib/api_classic.jar" -d "${build_dir}/classes" "${source_root}/ifonly"/*.java
+env "JAVA_HOME=${java8_home}" "PATH=${java8_home}/bin:${PATH}" \
+  "${repo_root}/tools/env" java "-Duser.home=${build_dir}" "-Djc.home=${kit}" \
+  -cp "${kit}/lib/tools.jar" com.sun.javacard.converter.Main -nobanner -i \
+  -exportpath "${kit}/api_export_files" -classdir "${build_dir}/classes" \
+  -d "${build_dir}/out" -out CAP ifonly 0xA0:0x00:0x00:0x01:0x51:0x00:0x06:0x01 1.0 \
+  > "${build_dir}/convert.log" 2>&1 || { cat "${build_dir}/convert.log" >&2; exit 1; }
+echo "INTERFACE_ONLY_LIBRARY_FIXTURE:PASS ${build_dir}/out/ifonly/javacard/ifonly.cap"
