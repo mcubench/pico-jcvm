@@ -39312,3 +39312,19 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   - A queued `80 FD` failure survives ICC reset and session change until the next applet APDU of any applet. This affects the diagnostic image only.
 - Decision: Accepted.
 - Artifacts/logs: the build log was kept in session scratch only. The evidence logs above are ignored by git.
+
+## 2026-12-01 RV-20261106-44 cold-restore check proves recovery is pending before the reboot
+
+- Step-Id: `20261201-2053-rv44-cold-pending-proof`
+- Task: RV-44 reviewer gap: the hardware cold-restore check would pass without the fix, because nothing showed recovery was pending before the reboot.
+- When: '2026-12-01 20:47 CET' - '2026-12-01 20:53 CET'
+- Model: `claude-opus-5-5`
+- Change: `tests/hardware/RollbackFailureProbe.java` `prepare-cold` arms 8 failures for the commit APDU and 1 for the following APDU in one session. The failed commit must be refused and the next APDU must answer 6581, so the journal is retained when the board reboots.
+  - A first attempt armed the second failure in a separate card-manager session. That session or the reselect completed recovery first, and the check saw 9000.
+- Validation: `tools/test-rollback-failure-physical` on F42DD9D07D6D2B07 PASS (`artifacts/logs/rollback-failure-physical-20261201T195048Z.log`):
+  - run 21/21;
+  - prepare-cold: "recovery pending before reboot answers 6581";
+  - verify-cold after the reboot: value 0x11.
+  - Normal firmware is restored (`test_hooks=OFF mode=normal`, UF2 `795ab52e55a32e0a…`), ISD only.
+- Decision: The cold-restore gap is closed. Other residual risks stay as the reviewer recorded them (erase/write failures host-only; a queued failure can land late on diagnostic images).
+- Artifacts/logs: as above (ignored by git).

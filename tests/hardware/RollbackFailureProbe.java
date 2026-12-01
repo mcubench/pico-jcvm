@@ -96,7 +96,14 @@ public final class RollbackFailureProbe {
         check("baseline value write", probeCase(channel, 5).getSW(), 0x9000);
         expectValue(channel, "baseline", 0x11);
         if (mode.equals("prepare-cold")) {
-          failedCommit(channel, 8);  // commit and in-APDU rollbacks fail; reboot before any retry
+          // Commit and in-APDU rollbacks fail; the next APDU's retry fails
+          // too (6581), proving recovery is pending when the board reboots.
+          armSyncFailures(channel, 8, 1);
+          selectApplet(channel);
+          int sw = probeCase(channel, 6).getSW();
+          check("commit with failing flash is refused (not 9000)", sw == 0x9000 ? 0 : 1, 1);
+          check("recovery pending before reboot answers 6581",
+              probeCase(channel, 7).getSW(), 0x6581);
           return null;
         }
         // Commit sync fails and so does the rollback sync: recovery pending.
