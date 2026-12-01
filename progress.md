@@ -39162,3 +39162,22 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: F42DD9D07D6D2B07 (firmware `e3f0f294f20397a9…`): 31/31 rejected with 6A80, positive control 9000, recovery PASS, card ISD-only afterwards (`artifacts/logs/cap-malformed-physical-20261201T191039Z.log`).
 - Decision: CAPIN-07 stays open for the `resolveClassref` full-record bound. RV-01 stays open for the fall-through runtime case on hardware.
 - Artifacts/logs: as above (ignored by git).
+
+## 2026-12-01 RV-20261106-01 physical runtime cases: faulting process recovers on hardware
+
+- Step-Id: `20261201-2014-rv01-runtime-physical`
+- Task: RV-20261106-01 fall-through runtime case on hardware.
+- When: '2026-12-01 20:11 CET' - '2026-12-01 20:14 CET'
+- Model: `claude-opus-5-5`
+- Change: `tests/hardware/RawLoadCodeProbe.java` gained a `run` mode, and `tools/test-cap-malformed-physical` runs it for the three runtime images of the VPCD test: `fall-through`, `exception-catch-cp-out-of-range` and `exception-handler-range-into-operand`. Each image goes through:
+  - LOAD and INSTALL, then SELECT applet 9000;
+  - `B0E1000000` → 6F00;
+  - SELECT ISD → FCI, reSELECT applet 9000, SELECT ISD again;
+  - GP GET DATA → card recognition data;
+  - deletion of the package.
+  - TODO RV-20261106-01 updated.
+- Validation:
+  - The VPCD runs of the three mutations pass (after rebuilding `build/choupi-pc`, whose binary the 20:07 ARM build had left missing).
+  - F42DD9D07D6D2B07 (firmware `e3f0f294f20397a9…`): 31 LOAD rejections, 3/3 runtime cases, positive control and recovery all PASS (`artifacts/logs/cap-malformed-physical-20261201T191340Z.log`).
+  - `tools/monitor --seconds 8`: no FAULT or TEST:FAIL. GPPro list: ISD only.
+- Artifacts/logs: as above (ignored by git).

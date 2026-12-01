@@ -3,7 +3,10 @@ import apdu4j.pcsc.Readers;
 import java.io.ByteArrayOutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.EnumSet;
 import java.util.List;
+import pro.javacard.capfile.AID;
+import pro.javacard.gp.GPRegistryEntry;
 import apdu4j.core.CommandAPDU;
 import apdu4j.core.ResponseAPDU;
 import pro.javacard.gp.GPSession;
@@ -15,6 +18,10 @@ import pro.javacard.gp.keys.PlaintextKeys;
  * VPCD malformed-CAP test sends) and check each final LOAD status word.
  * Usage: RawLoadCodeProbe <reader> <package AID hex> <expected SW hex> <file>...
  * Each file gets a fresh SCP03 session. Prints RAW_LOAD:PASS/FAIL per file.
+ * Runtime mode (RV-20261106-01): RawLoadCodeProbe <reader> <package AID hex>
+ * run <applet AID hex> <file>... loads and installs each image, runs the
+ * VPCD test's APDU sequence (process must fail with 6F00, then the card
+ * manager and applet stay selectable) and deletes the package.
  */
 public final class RawLoadCodeProbe {
   private static byte[] hex(String value) {
@@ -52,7 +59,80 @@ public final class RawLoadCodeProbe {
     return 0x9000;
   }
 
+  private static boolean expect(BIBO channel, String label, String command, String expected) {
+    ResponseAPDU response = new ResponseAPDU(channel.transceive(hex(command)));
+    String actual = hexString(response.getBytes());
+    boolean ok = actual.equalsIgnoreCase(expected);
+    System.out.printf("RAW_RUN:%s %s actual=%s expected=%s%n", ok ? "PASS" : "FAIL",
+        label, actual, expected);
+    return ok;
+  }
+
+  private static String hexString(byte[] bytes) {
+    StringBuilder out = new StringBuilder();
+    for (byte b : bytes) out.append(String.format("%02X", b));
+    return out.toString();
+  }
+
+  private static int run(String reader, byte[] packageAid, byte[] appletAid, Path file)
+      throws Exception {
+    byte[] code = Files.readAllBytes(file);
+    int[] failures = new int[1];
+    Readers.select(reader).transactions(true).reset(false).run((BIBO channel) -> {
+      try {
+        int sw = load(channel, packageAid, code);
+        if (sw != 0x9000) {
+          System.out.printf("RAW_RUN:FAIL %s LOAD sw=%04X%n", file.getFileName(), sw);
+          failures[0]++;
+          return null;
+        }
+        GPSession gp = GPSession.discover(channel);
+        gp.openSecureChannel(PlaintextKeys.defaultKey(), null, null,
+            GPSession.defaultMode.clone());
+        gp.installAndMakeSelectable(new AID(packageAid), new AID(appletAid),
+            new AID(appletAid), EnumSet.noneOf(GPRegistryEntry.Privilege.class), null);
+        String select = String.format("00A40400%02X%s00", appletAid.length, hexString(appletAid));
+        String isd = "00A4040008A00000015100000000";
+        String fci = "6F0A8408A0000001510000009000";
+        if (!expect(channel, "SELECT applet", select, "9000")) failures[0]++;
+        if (!expect(channel, "faulting process", "B0E1000000", "6F00")) failures[0]++;
+        if (!expect(channel, "SELECT ISD after fault", isd, fci)) failures[0]++;
+        if (!expect(channel, "reSELECT applet", select, "9000")) failures[0]++;
+        if (!expect(channel, "SELECT ISD again", isd, fci)) failures[0]++;
+        if (!expect(channel, "GP GET DATA", "80CA006600",
+            "6618731606072A864886FC6B01640B06092A864886FC6B0403609000")) failures[0]++;
+      } catch (Exception e) {
+        System.out.printf("RAW_RUN:FAIL %s %s%n", file.getFileName(), e);
+        failures[0]++;
+      }
+      return null;
+    });
+    Readers.select(reader).transactions(true).reset(false).run((BIBO channel) -> {
+      try {
+        GPSession gp = GPSession.discover(channel);
+        gp.openSecureChannel(PlaintextKeys.defaultKey(), null, null,
+            GPSession.defaultMode.clone());
+        gp.deleteAID(new AID(packageAid), true);
+      } catch (Exception e) {
+        System.out.printf("RAW_RUN:FAIL delete %s %s%n", file.getFileName(), e);
+        failures[0]++;
+      }
+      return null;
+    });
+    System.out.printf("RAW_RUN:%s file=%s%n", failures[0] == 0 ? "PASS" : "FAIL",
+        file.getFileName());
+    return failures[0];
+  }
+
   public static void main(String[] args) throws Exception {
+    if (args.length >= 5 && args[2].equals("run")) {
+      int failures = 0;
+      for (int index = 4; index < args.length; index++)
+        failures += run(args[0], hex(args[1]), hex(args[3]), Path.of(args[index])) == 0 ? 0 : 1;
+      System.out.printf("RAW_RUN:SUMMARY files=%d fail=%d%n", args.length - 4, failures);
+      if (failures != 0) System.exit(1);
+      return;
+    }
     if (args.length < 4)
       throw new IllegalArgumentException(
           "usage: RawLoadCodeProbe <reader> <package AID hex> <expected SW hex> <file>...");

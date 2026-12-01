@@ -37,6 +37,21 @@ for name in names:
     print(path)
 PY
 )
+# RV-20261106-01 runtime cases: LOAD and INSTALL succeed, process must fail
+# in a controlled way (6F00) and the card stays usable.
+mapfile -t runtime_images < <(python3 - <<'PY'
+import sys
+sys.path.insert(0, "tests/integration")
+import contextlib, io
+import cap_malformed_vpcd_test as m
+for name in ("fall-through", "exception-catch-cp-out-of-range",
+             "exception-handler-range-into-operand"):
+    with contextlib.redirect_stdout(io.StringIO()):
+        path = m.build_malformed_load_code(name)
+    print(path)
+PY
+)
+(( ${#runtime_images[@]} == 3 )) || die "expected 3 runtime images"
 # Positive control: the unmodified image through the same probe must load.
 control="${build_dir}/unmodified-load-code.bin"
 python3 - "${control}" <<'PY'
@@ -64,6 +79,8 @@ if grep -qi "${package_aid}" "${build_dir}/list-after.txt"; then
   echo "CAP_MALFORMED_PHYSICAL:FAIL rejected package was stored"; status=1
 fi
 "${repo_root}/tools/env" java -cp "${build_dir}/classes:${gp_jar}" RawLoadCodeProbe \
+  "${reader}" "${package_aid}" run 4A43416C675465737431 "${runtime_images[@]}" || status=1
+"${repo_root}/tools/env" java -cp "${build_dir}/classes:${gp_jar}" RawLoadCodeProbe \
   "${reader}" "${package_aid}" 9000 "${control}" || status=1
 timeout 45 "${gp[@]}" --list > "${build_dir}/list-control.txt" 2>&1 || true
 if grep -qi "${package_aid}" "${build_dir}/list-control.txt"; then
@@ -76,6 +93,6 @@ timeout 90 "${gp[@]}" --load "${repo_root}/build/interface-only-library/out/ifon
   timeout 60 "${gp[@]}" --delete A000000151000601 ||
   { echo "CAP_MALFORMED_PHYSICAL:FAIL card manager did not recover"; status=1; }
 if (( status == 0 )); then
-  echo "CAP_MALFORMED_PHYSICAL:PASS images=${#images[@]} log=${log}"
+  echo "CAP_MALFORMED_PHYSICAL:PASS images=${#images[@]} runtime=${#runtime_images[@]} log=${log}"
 fi
 exit "${status}"
