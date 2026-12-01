@@ -13,6 +13,7 @@
 //   - compare PIN bytes in constant time.
 
 #include "context.hpp"
+#include "deselect_transient_access.hpp"
 #include "exceptions.hpp"
 #include "heap.hpp"
 #include "javacard-rom-metadata.h"
@@ -188,6 +189,13 @@ jbyte_t javacard_framework_OwnerPINxWithPredecrementImpl_decrementTriesRemaining
 
 jbool_t javacard_framework_OwnerPINxWithPredecrementImpl_check(
     jref_t pin, jref_t input, jshort_t offset, jbyte_t length) {
+  // FW-25: refuse a CLEAR_ON_DESELECT PIN array outside its selected context
+  // before any PIN state changes (raw arrays bypass the dispatcher check).
+  if (!input.isNullPointer() && input.isArray()) {
+    checkDeselectTransientAccess(
+        Context::getActiveContext(),
+        *Context::getActiveContext().getHeap().getArray(input));
+  }
   auto instance = owner_pin_instance(pin);
   auto flag = predecrementFlag(*instance);
   if (flag->getByteEntry(0) == 0) throwPinException(2);
@@ -219,6 +227,11 @@ jbool_t javacard_framework_OwnerPINxWithPredecrementImpl_check(
 
 void javacard_framework_OwnerPINxWithPredecrementImpl_update(
     jref_t pin, jref_t input, jshort_t offset, jbyte_t length) {
+  if (!input.isNullPointer() && input.isArray()) {
+    checkDeselectTransientAccess(
+        Context::getActiveContext(),
+        *Context::getActiveContext().getHeap().getArray(input));
+  }
   auto instance = owner_pin_instance(pin);
   predecrementFlag(*instance)->setByteEntry(0, 0);
   if (length > instance->getField_Byte(kMaxPinSize)) throwPinException(1);

@@ -38601,3 +38601,21 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Change: The SIO fixture's `touchDeselectTransientNative()` builds an `OwnerPINxWithPredecrement` and presents its CLEAR_ON_DESELECT array to `update()` and, after `decrementTriesRemaining()`, to `check()`. Both must throw SecurityException (bit 0x40); the VPCD test expects `727F9000`.
 - Validation: `tools/test-sio-cross-aid-vpcd` fails with `723F9000`: neither PIN native refuses the array.
 - Artifacts/logs: scratch only.
+
+## 2026-12-01 FW-25: OwnerPINx raw PIN arrays check CLEAR_ON_DESELECT access
+
+- Step-Id: `20261201-1621-fw25-ownerpin-fix`
+- Task: TODO FW25-NATIVE-PATHS item 2 (test `09913d4f`).
+- When: '2026-12-01 16:14 CET' - '2026-12-01 16:21 CET'
+- Model: `claude-opus-5-5`
+- Change:
+  - `javacard_framework_OwnerPINxWithPredecrementImpl_check` and `_update` (`choupi/src/native_owner_pin.cpp`) call `checkDeselectTransientAccess` on the supplied PIN array before any PIN state changes. Raw PIN arrays bypass the dispatcher check.
+  - The check runs only for a non-null array input. A first version resolved the input unconditionally, and the probe's OwnerPINx case returned 6F03 instead of its expected exception; that order is now unchanged.
+  - TODO updated.
+- Validation:
+  - Before: `723F`; after: `tools/test-sio-cross-aid-vpcd` PASS `727F`.
+  - VPCD: `test-jcsystem-transaction-applet` 163/163 (OwnerPINx cases), `test-cipher-lifecycle-vpcd`, `test-object-deletion-vpcd` and `test-vpcd-persistence` PASS.
+  - ARM max_crypto rc=0, mode=normal, no C/C++ warnings. `cycle choupi` on F42DD9D07D6D2B07 CYCLE:PASS (`artifacts/logs/cycle-choupi-20261201T152042Z.log`), UF2 `0702ef8b329e417f…`.
+  - Physical: `tools/test-jcsystem-transaction-physical` PASS (`artifacts/logs/jcsystem-transaction-physical-20261201T152112Z.log`); `tools/test-sio-cross-aid-physical` PASS. F42D ends ISD-only.
+- Decision: The remaining FW-25 item is `*_TRANSIENT_DESELECT` key storage (item 3).
+- Artifacts/logs: as above (ignored by git).
