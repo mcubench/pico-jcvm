@@ -38687,3 +38687,23 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Root agent instructions decreased from 15,213 to 8,825 bytes. The startup set including SPEC, continuity, and handoff decreased from 31,728 to 23,244 bytes. TODO decreased from 54,056 to 38,761 bytes. Open acceptance and security verdicts retain their original scope.
 - Decision: Keep startup instructions at their discovery paths and use task IDs to locate archived evidence. Preserve local artifacts and the active external request inputs.
 - Artifacts/logs: `.agent/archive/2026-12-01-task-dispositions.md`.
+
+## 2026-12-01 FW-25: every TRANSIENT_DESELECT key type refused outside the selected context
+
+- Step-Id: `20261201-1720-fw25-all-deselect-keys-fix`
+- Task: TODO FW25-NATIVE-PATHS item 3 remainder (test `b800e760`).
+- When: '2026-12-01 16:54 CET' - '2026-12-01 17:20 CET'
+- Model: `claude-opus-5-5`
+- Change:
+  - `checkDeselectKeyAccess` (`choupi/src/deselect_transient_access.hpp`) is now type-based: NativeKey types DES 2, AES 14, HMAC 20, RSA 23, RSA-CRT 25 and EC 31. It does nothing for non-key objects, so generic engine lookups can call it.
+  - It is added to `native_rsa_signature.cpp` (`rsaKeyInstance`), `native_ecdsa_signature.cpp` (`object`), `native_ec_key_agreement.cpp` (key lookups in init and generateSecret) and `native_ec_keypair.cpp` (key lookup and genKeyPair private key).
+  - `native_pqc.cpp` `loadPqcKey` checks the key's CLEAR_ON_DESELECT transient-initialized array.
+  - TODO updated.
+- Validation:
+  - Before: `7400`; after: `tools/test-sio-cross-aid-vpcd` PASS `741F` (RSA setP, EC setS, ECDH init, ECDSA init, RSA Signature init).
+  - Unit: `test-jcarray`, `test-transient-allocation-failures` and `test-persistent-transaction` PASS.
+  - VPCD: `test-jcsystem-transaction-applet`, `test-symm-crypto-vpcd`, `test-asymm-crypto-vpcd`, `test-cipher-lifecycle-vpcd`, `test-object-deletion-vpcd`, `test-gppro-scp03-vpcd` and `test-vpcd-persistence` PASS. `tools/test-pqc-backend` PASS. JCAlgTest `ALG_SUPPORT_BASIC` VPCD PASS (`artifacts/results/jcalgtest-support-vpcd-20261201T160140Z`).
+  - ARM max_crypto rc=0, mode=normal, no C/C++ warnings. `cycle choupi` on F42DD9D07D6D2B07 CYCLE:PASS (`artifacts/logs/cycle-choupi-20261201T160938Z.log`), UF2 `40732da8b6ef7c6f…`.
+  - Physical: `tools/test-jcsystem-transaction-physical` PASS (`artifacts/logs/jcsystem-transaction-physical-20261201T161008Z.log`), `test-sio-cross-aid-physical`, `test-symm-crypto-pcsc` and `test-asymm-crypto-pcsc` (max_crypto) PASS, `test-pqc-pcsc` 971/971. F42D ends ISD-only.
+- Decision: PQC deselect keys have no direct regression case. Positive selected-context use of deselect keys is covered indirectly (cipher lifecycle suite, JCAlgTest). Independent re-review next.
+- Artifacts/logs: as above (ignored by git).

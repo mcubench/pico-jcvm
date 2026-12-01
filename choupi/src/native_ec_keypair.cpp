@@ -1,5 +1,6 @@
 #include "sensitive_buffer.hpp"
 #include "context.hpp"
+#include "deselect_transient_access.hpp"
 #include "exceptions.hpp"
 #include "javacard-rom-metadata.h"
 #include "javacard-support.h"
@@ -71,6 +72,7 @@ std::shared_ptr<JC_Instance> keyPairInstance(jref_t reference) {
   if (reference.isNullPointer() || reference.isArray())
     throw Exceptions::NullPointerException;
   auto value = Context::getActiveContext().getHeap().getInstance(reference);
+  if (value) checkDeselectKeyAccess(*value);
   if (!value || value->getPackageID() != ROM_PACKAGE_INDEX_JAVACARD_SECURITY ||
       value->getClassIndex() != keyPairClassIndex())
     throw Exceptions::SecurityException;
@@ -201,6 +203,7 @@ void generateRsaPair(jref_t publicRef, jref_t privateRef, uint16_t bits,
   auto &heap = Context::getActiveContext().getHeap();
   auto publicKey = heap.getInstance(publicRef);
   auto privateKey = heap.getInstance(privateRef);
+  if (privateKey) checkDeselectKeyAccess(*privateKey);
   if (!publicKey || !privateKey) throw Exceptions::RuntimeException;
   auto lengths = heap.getArray(publicKey->getField_Reference(
       ROM_FIELD_INDEX_JAVACARD_SECURITY_NATIVEKEY_NATIVEKEY_LENGTHS));

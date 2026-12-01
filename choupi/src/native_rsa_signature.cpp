@@ -1,4 +1,5 @@
 #include "context.hpp"
+#include "deselect_transient_access.hpp"
 #include "exceptions.hpp"
 #include "javacard-rom-metadata.h"
 #include "javacard-support.h"
@@ -48,6 +49,7 @@ std::shared_ptr<JC_Instance> rsaKeyInstance(const jref_t reference) {
   if (reference.isNullPointer() || reference.isArray())
     throw Exceptions::NullPointerException;
   auto instance = Context::getActiveContext().getHeap().getInstance(reference);
+  if (instance) checkDeselectKeyAccess(*instance);
   const uint16_t expectedClass = HTONS(
       Export_Handler(Package(ROM_PACKAGE_INDEX_JAVACARD_SECURITY))
           .getExportedClassOffset(

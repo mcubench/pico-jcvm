@@ -1,5 +1,6 @@
 #include "sensitive_buffer.hpp"
 #include "context.hpp"
+#include "deselect_transient_access.hpp"
 #include "exceptions.hpp"
 #include "javacard-rom-metadata.h"
 #include "javacard-support.h"
@@ -78,6 +79,7 @@ std::shared_ptr<JC_Instance> instance(jref_t reference) {
   if (reference.isNullPointer() || reference.isArray())
     throw Exceptions::NullPointerException;
   auto value = Context::getActiveContext().getHeap().getInstance(reference);
+  if (value) checkDeselectKeyAccess(*value);
   if (!value || value->getPackageID() != ROM_PACKAGE_INDEX_JAVACARD_SECURITY ||
       value->getClassIndex() != classIndex())
     throw Exceptions::SecurityException;
@@ -200,6 +202,7 @@ void javacard_security_KeyAgreement_init(jref_t receiver, jref_t privateKeyRef) 
   if (privateKeyRef.isNullPointer() || privateKeyRef.isArray())
     throw Exceptions::NullPointerException;
   auto key = Context::getActiveContext().getHeap().getInstance(privateKeyRef);
+  if (key) checkDeselectKeyAccess(*key);
   if (!key || !isNativeKeyInstance(*key))
     throwCryptoException(CryptoExceptionReason::IllegalValue);
   const uint8_t keyType = static_cast<uint8_t>(key->getField_Byte(
@@ -251,6 +254,7 @@ jshort_t javacard_security_KeyAgreement_generateSecret(
       ROM_FIELD_INDEX_JAVACARD_SECURITY_KEYAGREEMENT_KEYAGREEMENT_PRIVATEKEY);
   if (keyRef.isNullPointer()) throwCryptoException(CryptoExceptionReason::InvalidInit);
   auto key = Context::getActiveContext().getHeap().getInstance(keyRef);
+  if (key) checkDeselectKeyAccess(*key);
   if (!key || !isNativeKeyInstance(*key))
     throwCryptoException(CryptoExceptionReason::InvalidInit);
   inputArray(publicData, publicOffset, publicLength);

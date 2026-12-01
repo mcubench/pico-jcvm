@@ -24,18 +24,25 @@ inline void checkDeselectTransientAccess(const Context &context,
 #include "heap.hpp"
 #include "javacard-rom-metadata.h"
 #include "jc_types/jc_instance.hpp"
+#include "native_secret_key.hpp"
 
 namespace jcvm {
 
-// FW-25: a *_TRANSIENT_DESELECT key keeps its value in CLEAR_ON_DESELECT
-// storage (its transient-initialized flag array), so using the key outside
-// the selected context is refused like any other CLEAR_ON_DESELECT access.
+// FW-25: a *_TRANSIENT_DESELECT key (DES 2, AES 14, HMAC 20, RSA private 23,
+// RSA-CRT 25, EC private 31) holds its value in CLEAR_ON_DESELECT storage, so
+// using it outside the selected context is refused. No-op for non-keys, so
+// generic object lookups in the engines can call it.
 inline void checkDeselectKeyAccess(JC_Instance &key) {
-  const jref_t state = key.getField_Reference(
-      ROM_FIELD_INDEX_JAVACARD_SECURITY_NATIVEKEY_NATIVEKEY_TRANSIENTINITIALIZED);
-  if (state.isNullPointer() || !state.isArray()) return;
-  Context &context = Context::getActiveContext();
-  checkDeselectTransientAccess(context, *context.getHeap().getArray(state));
+  if (!isNativeKeyInstance(key)) return;
+  const uint8_t type = static_cast<uint8_t>(key.getField_Byte(
+      ROM_FIELD_INDEX_JAVACARD_SECURITY_NATIVEKEY_NATIVEKEY_TYPE));
+  if (type != 2 && type != 14 && type != 20 && type != 23 && type != 25 &&
+      type != 31) {
+    return;
+  }
+  if (!Context::getActiveContext().canAllocateDeselectTransientArray()) {
+    throw Exceptions::SecurityException;
+  }
 }
 
 } // namespace jcvm

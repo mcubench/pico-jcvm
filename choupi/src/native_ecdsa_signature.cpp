@@ -1,5 +1,6 @@
 #include "sensitive_buffer.hpp"
 #include "context.hpp"
+#include "deselect_transient_access.hpp"
 #include "exceptions.hpp"
 #include "javacard-rom-metadata.h"
 #include "javacard-support.h"
@@ -62,6 +63,7 @@ struct ScopedEcdsa {
 std::shared_ptr<JC_Instance> object(jref_t ref) {
   if (ref.isNullPointer() || ref.isArray()) throw Exceptions::NullPointerException;
   auto value = Context::getActiveContext().getHeap().getInstance(ref);
+  if (value) checkDeselectKeyAccess(*value);
   if (!value || !isNativeKeyInstance(*value))
     throwCryptoException(CryptoExceptionReason::IllegalValue);
   return value;

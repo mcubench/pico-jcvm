@@ -13,6 +13,7 @@
 #include "native_pqc.hpp"
 
 #include "context.hpp"
+#include "deselect_transient_access.hpp"
 #include "exceptions.hpp"
 #include "heap.hpp"
 #include "javacard-rom-metadata.h"
@@ -196,6 +197,14 @@ bool loadPqcKey(jref_t reference, PqcKey &key) {
   key.flags = static_cast<uint8_t>(instance->getField_Byte(
       ROM_FIELD_INDEX_JAVACARDX_SECURITY_PQC_PQCKEYIMPL_PQCKEYIMPL_FLAGS));
   if (key.set == nullptr) throw Exceptions::SecurityException;
+  // FW-25: a TRANSIENT_DESELECT PQC key is unusable outside the selected
+  // context (its data and flag arrays are CLEAR_ON_DESELECT).
+  const jref_t state = instance->getField_Reference(
+      ROM_FIELD_INDEX_JAVACARDX_SECURITY_PQC_PQCKEYIMPL_PQCKEYIMPL_TRANSIENTINITIALIZED);
+  if (!state.isNullPointer() && state.isArray()) {
+    checkDeselectTransientAccess(Context::getActiveContext(),
+                                 *Context::getActiveContext().getHeap().getArray(state));
+  }
   return true;
 }
 
