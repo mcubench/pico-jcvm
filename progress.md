@@ -38792,3 +38792,24 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `tools/security-requirements check` 0 errors. The reviewer re-ran SIO 35/0 and the transaction suite 164/0.
 - Decision: Add a non-selected-context PQC deselect-key refusal case.
 - Artifacts/logs: none.
+
+## 2026-12-01 FW-25 PQC refusal regression: a service's ML-KEM TRANSIENT_DESELECT key is refused over SIO
+
+- Step-Id: `20261201-1833-fw25-pqc-sio-regression`
+- Task: FW-25 final review blocker (no PQC deselect-key refusal regression). The user chose a new PQC SIO pair and left the existing SIO fixture untouched.
+- When: '2026-12-01 18:02 CET' - '2026-12-01 18:33 CET'
+- Model: `claude-opus-5-5`
+- Change:
+  - `tests/fixtures/local/pqc_sio_fixture/`: three packages.
+    - Contract `pqcsio.contract`: the `PqcProbe` shareable interface plus the abstract `PqcProbeBase`.
+    - Service `pqcsio.service`: at install it builds a CLEAR_ON_DESELECT ML-KEM-512 key. `usePqcDeselectKey()` returns 0x7501 when the key access raises SecurityException.
+    - Client `pqcsio.client`: INS 0x10 calls the service over SIO.
+  - `tools/build-pqc-sio-fixture`: builds the contract and client with JC 3.0.5 and the service with the SDK 26.1 converter (`-enable-preview`).
+  - `tests/integration/pqc_sio_vpcd_test.py` and `tools/test-pqc-sio-vpcd`: the wrapper builds the max_crypto PC emulator, installs the three packages, selects the client and expects `75019000`.
+  - The contract held only the interface at first, and LOAD returned 6A80 (an empty Method component). The abstract class works around it. Recorded as TODO LIBRARY-EMPTY-METHOD-LOAD.
+- Validation:
+  - Red: with the `loadPqcKey` deselect check disabled in `choupi/src/native_pqc.cpp` (scratch edit, reverted), the test fails with `75009000`.
+  - Green: with the check restored, `tools/test-pqc-sio-vpcd` passes 2/2.
+  - No firmware source changed, so there was no ARM rebuild or physical rerun. The physical evidence for firmware `ae19a1c503b36c48…` stands.
+- Decision: Request an independent FW-25 re-review.
+- Artifacts/logs: `artifacts/logs/pqc-sio-vpcd-20261201T17*.log` (ignored by git).

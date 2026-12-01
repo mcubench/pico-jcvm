@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# FW-25: build the PQC cross-applet (SIO) fixture. The contract (shareable
+# interface) and the client use the JC 3.0.5 converter like the SIO fixture;
+# only the service, which owns a PQC TRANSIENT_DESELECT key, needs the Java
+# Card SDK 26.1 converter. Output under build/pqc-sio-fixture.
+set -euo pipefail
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+source_root="${repo_root}/tests/fixtures/local/pqc_sio_fixture"
+build_dir="${repo_root}/build/pqc-sio-fixture"
+kit305="$("${repo_root}/tools/fixture-path" toolchain.jc305)"
+kit261="$("${repo_root}/tools/fixture-path" toolchain.jc261)"
+java8_home="${JAVA8_HOME:-${repo_root}/.local-toolchain/java8}"
+java17_home="${JAVA17_HOME:-/usr/lib/jvm/java-17-openjdk-amd64}"
+[[ -x "${java8_home}/bin/javac" ]] || { echo "ERROR: Java 8 compiler not found" >&2; exit 1; }
+[[ -x "${java17_home}/bin/javac" ]] || { echo "ERROR: JDK 17 not found" >&2; exit 1; }
+rm -rf "${build_dir}"
+mkdir -p "${build_dir}"/{contract-classes,contract-out,service-classes,service-out,client-classes,client-out}
+log="${build_dir}/convert.log"
+javac305() {
+  "${repo_root}/tools/env" "${java8_home}/bin/javac" -source 1.7 -target 1.7 -Xlint:-options \
+    -classpath "${kit305}/lib/api_classic.jar:$1" -d "$2" "${@:3}"
+}
+convert305() {
+  env "JAVA_HOME=${java8_home}" "PATH=${java8_home}/bin:${PATH}" \
+    "${repo_root}/tools/env" java "-Duser.home=${build_dir}" "-Djc.home=${kit305}" \
+    -cp "${kit305}/lib/tools.jar" com.sun.javacard.converter.Main -nobanner -i \
+    -exportpath "${kit305}/api_export_files:${build_dir}/contract-out" "$@" >> "${log}" 2>&1 ||
+    { cat "${log}" >&2; exit 1; }
+}
+javac305 "" "${build_dir}/contract-classes" "${source_root}/contract"/*.java
+convert305 -classdir "${build_dir}/contract-classes" -d "${build_dir}/contract-out" -out CAP EXP \
+  pqcsio.contract 0xA0:0x00:0x00:0x01:0x51:0x00:0x05:0x01 1.0
+"${java17_home}/bin/javac" -source 8 -target 8 -Xlint:-options \
+  -bootclasspath "${kit261}/lib/api_classic-preview.jar" \
+  -classpath "${kit261}/lib/api_classic_annotations-preview.jar:${build_dir}/contract-classes" \
+  -d "${build_dir}/service-classes" "${source_root}/service"/*.java
+JAVA_HOME="${java17_home}" bash "${kit261}/bin/converter.sh" -nobanner -enable-preview \
+  -classdir "${build_dir}/service-classes" -exportpath "${build_dir}/contract-out" \
+  -d "${build_dir}/service-out" -out CAP \
+  -applet 0xA0:0x00:0x00:0x01:0x51:0x00:0x05:0x02:0x01 pqcsio.service.PqcService \
+  pqcsio.service 0xA0:0x00:0x00:0x01:0x51:0x00:0x05:0x02 1.0 >> "${log}" 2>&1 ||
+  { cat "${log}" >&2; exit 1; }
+javac305 "${build_dir}/contract-classes" "${build_dir}/client-classes" "${source_root}/client"/*.java
+convert305 -classdir "${build_dir}/client-classes" -d "${build_dir}/client-out" -out CAP \
+  -applet 0xA0:0x00:0x00:0x01:0x51:0x00:0x05:0x03:0x01 pqcsio.client.PqcClient \
+  pqcsio.client 0xA0:0x00:0x00:0x01:0x51:0x00:0x05:0x03 1.0
+find "${build_dir}" -name '*.cap' | sort
+echo "PQC_SIO_FIXTURE:PASS ${build_dir}"
