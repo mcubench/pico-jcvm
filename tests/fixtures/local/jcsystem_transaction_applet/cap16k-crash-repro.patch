@@ -1,0 +1,40 @@
+--- JCTransactionProbe.java	2026-12-01 07:46:34.992038224 +0100
++++ JCTransactionProbe.java	2026-12-01 07:46:34.996038304 +0100
+@@ -79,6 +79,7 @@
+   private byte installTransactionBeforeRegister;
+   private byte installTransactionAfterRegister;
+   private Cipher deselectKeyCipher;
++  private Cipher onlyCipherHoldsKey;
+   private Cipher reinitializedCipher;
+   private byte[] cipherReference;
+   private byte beginTransactionOnNextSelect;
+@@ -2270,6 +2271,29 @@
+         }
+         buffer[0] = result;
+         break;
++      }
++      case (byte)164: {
++        // GC guard: the key is reachable only through the Cipher. Object
++        // deletion after this APDU must keep it (checked by case 165).
++        onlyCipherHoldsKey =
++            Cipher.getInstance(Cipher.ALG_AES_BLOCK_128_ECB_NOPAD, false);
++        onlyCipherHoldsKey.init(aesKey(KeyBuilder.TYPE_AES, (byte)0x75),
++            Cipher.MODE_ENCRYPT);
++        JCSystem.requestObjectDeletion();
++        buffer[0] = 1;
++        break;
++      }
++      case (byte)165: {
++        byte result = 2;
++        try {
++          onlyCipherHoldsKey.doFinal(new byte[16], (short)0, (short)16,
++              new byte[16], (short)0);
++          result = 1;
++        } catch (CryptoException lost) {
++          result = 3;
++        }
++        buffer[0] = result;
++        break;
+       }
+       case (byte)153: {
+         byte result = 2;

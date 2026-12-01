@@ -53,7 +53,7 @@ def main() -> int:
     parser.add_argument("--timeout", type=float, default=300)
     parser.add_argument("--log", type=Path)
     parser.add_argument(
-        "--case", type=int, action="append", choices=range(1, 162),
+        "--case", type=int, action="append", choices=range(1, 166),
         help="run only this numbered APDU case; may be repeated",
     )
     parser.add_argument(
@@ -366,6 +366,8 @@ def main() -> int:
                     (152, b"\x01", "Cipher re-initialized with a CLEAR_ON_RESET key survives deselect"),
                     (160, b"\x01", "Cipher doFinal after clearKey throws UNINITIALIZED_KEY"),
                     (161, b"\x01", "Cipher is unusable after a failed re-init"),
+                    (162, b"\x01", "Cipher refuses to run after an aborted re-init with a cleared key"),
+                    (163, b"\x01", "clearKey then setKey does not revive the init key bytes"),
                     (157, b"", "uncaught VM-raised exceptions return 6F00 and the card stays usable"),
                 )
                 if args.case:

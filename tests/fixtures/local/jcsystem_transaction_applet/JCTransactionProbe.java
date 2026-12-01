@@ -2227,6 +2227,50 @@ public final class JCTransactionProbe extends Applet {
         buffer[0] = result;
         break;
       }
+      case (byte)162: {
+        // Review #12 fix review finding 2: after an aborted init(k2) the key
+        // in use and the key on record must not differ; with k2 cleared the
+        // Cipher must refuse to run.
+        Cipher abortCipher =
+            Cipher.getInstance(Cipher.ALG_AES_BLOCK_128_ECB_NOPAD, false);
+        AESKey first = aesKey(KeyBuilder.TYPE_AES, (byte)0x71);
+        AESKey second = aesKey(KeyBuilder.TYPE_AES, (byte)0x72);
+        abortCipher.init(first, Cipher.MODE_ENCRYPT);
+        JCSystem.beginTransaction();
+        abortCipher.init(second, Cipher.MODE_ENCRYPT);
+        JCSystem.abortTransaction();
+        second.clearKey();
+        byte result = 2;
+        try {
+          abortCipher.doFinal(new byte[16], (short)0, (short)16,
+              new byte[16], (short)0);
+        } catch (CryptoException refused) {
+          result = 1;
+        }
+        buffer[0] = result;
+        break;
+      }
+      case (byte)163: {
+        // Finding 3: clearKey() then setKey(new bytes) must not revive the
+        // bytes copied at init().
+        Cipher revivedCipher =
+            Cipher.getInstance(Cipher.ALG_AES_BLOCK_128_ECB_NOPAD, false);
+        AESKey revived = aesKey(KeyBuilder.TYPE_AES, (byte)0x73);
+        revivedCipher.init(revived, Cipher.MODE_ENCRYPT);
+        revived.clearKey();
+        byte[] other = new byte[16];
+        Util.arrayFillNonAtomic(other, (short)0, (short)16, (byte)0x74);
+        revived.setKey(other, (short)0);
+        byte result = 2;
+        try {
+          revivedCipher.doFinal(new byte[16], (short)0, (short)16,
+              new byte[16], (short)0);
+        } catch (CryptoException refused) {
+          result = 1;
+        }
+        buffer[0] = result;
+        break;
+      }
       case (byte)153: {
         byte result = 2;
         try {

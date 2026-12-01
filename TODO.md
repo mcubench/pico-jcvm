@@ -159,6 +159,16 @@ several items. (4) Performance work waits for measurements.
     response data; `setOutgoing()` reports 256. The reported JCMathLib command
     now returns 32 bytes `9000` (zeros: P1 16 is outside the applet helper's
     documented 0-7 shift range).
+    **VPCD-CAP16K-CRASH (new finding 2026-12-01, memory safety; SEC_INV_005,
+    CAP family; needs a requirement-ID decision).** When the probe CAP's load
+    file grows past 16 KiB (16,372 bytes works, 16,467 crashes), the PC
+    emulator aborts at startup install with a wild access ("Tried to use
+    unauthorized address", RAM offset 0x3efff2fa). It depends on size, not on
+    any one bytecode. Reproduce: apply
+    `tests/fixtures/local/jcsystem_transaction_applet/cap16k-crash-repro.patch`,
+    then run `tools/test-jcsystem-transaction-applet`. Not yet checked on
+    ARM hardware. CAP slots are 0x11000 bytes, so the slot size is not the
+    limit. Root cause unknown; regression test and fix are next.
     **CIPHER-CLEARKEY.** Fixed 2026-11-30 with a ROM key-reference field (user
     decision); CRY-07/09 partial after independent review
     (`20261130-2240-cipher-review-verdict`). Finding 1 (failed re-init) fixed

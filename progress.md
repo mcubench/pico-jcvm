@@ -37748,3 +37748,16 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Finding 1 is fixed.
 - Decision: Findings 2, 3 and 5 need a design change; ask the user.
 - Artifacts/logs: as above (ignored by git).
+
+## 2026-12-01 Cipher session-key regression tests (fail before fix); new finding: emulator crash on CAPs over 16 KiB
+
+- Step-Id: `20261201-0748-cipher-session-key-tests`
+- Task: CIPHER-CLEARKEY findings 2 and 3 (user decision 2026-11-30: session key reference plus byte comparison).
+- When: '2026-12-01 07:42 CET' - '2026-12-01 07:48 CET'
+- Model: `claude-opus-5-5`
+- Change:
+  - The probe applet gains case 162 (abortTransaction after `init(k2)`, then `k2.clearKey()`: doFinal must be refused) and case 163 (`clearKey()` then `setKey(new bytes)`: doFinal must be refused). Both are in the default VPCD list and the physical probe.
+  - New finding: adding GC-guard cases 164/165 pushed the probe's load file past 16 KiB, and the PC emulator then crashed at install with a wild memory access. Size bisection: 16,144 bytes (HEAD) and 16,372 bytes work; 16,467 crashes; the field alone works. The reproducer is committed as `tests/fixtures/local/jcsystem_transaction_applet/cap16k-crash-repro.patch` and recorded as TODO VPCD-CAP16K-CRASH. The GC guard moves to a host unit test, so it does not depend on that bug.
+- Validation: `tools/test-jcsystem-transaction-applet` fails on case 162 (`02`); `--case 163` fails (`02`).
+- Decision: The 16 KiB crash is a memory-safety finding that needs a requirement ID, a minimal regression test and an ARM check. It is not fixed in this step.
+- Artifacts/logs: `artifacts/repro/cap-16k-crash/` (ignored by git; the patch is the committed reproducer).
