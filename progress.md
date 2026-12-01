@@ -38749,3 +38749,19 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   - Physical: `tools/test-jcsystem-transaction-physical` PASS (`artifacts/logs/jcsystem-transaction-physical-20261201T163415Z.log`), `test-sio-cross-aid-physical` PASS, `test-asymm-crypto-pcsc` (max_crypto) PASS. F42D ends ISD-only.
 - Decision: Remaining FW-25 test gaps: a direct PQC deselect-key case, and selected-context use of RSA-CRT/EC/HMAC/PQC deselect keys. Status re-review pending.
 - Artifacts/logs: as above (ignored by git).
+
+## 2026-12-01 FW-25 positive control: EC, HMAC and RSA-CRT deselect keys work in the selected context
+
+- Step-Id: `20261201-1739-fw25-deselect-key-positive`
+- Task: FW-25 key coverage review finding 3 (selected-context use).
+- When: '2026-12-01 17:38 CET' - '2026-12-01 17:39 CET'
+- Model: `claude-opus-5-5`
+- Change: The probe applet gains case 178, run in the selected context:
+  - an EC-256 TRANSIENT_DESELECT private key gets a pair from `genKeyPair` and signs with ECDSA;
+  - an HMAC-SHA256 TRANSIENT_DESELECT key signs;
+  - an RSA-CRT-512 TRANSIENT_DESELECT key receives the components of a generated pair and decrypts with NOPAD.
+  
+  The expected mask is `07`; it is in the default VPCD list and the physical probe. This is a coverage test (no false refusal); it passes at HEAD.
+- Validation: VPCD `tools/test-jcsystem-transaction-applet` 164/164. Physical `tools/test-jcsystem-transaction-physical` on F42DD9D07D6D2B07, firmware `ae19a1c503b36c48…` built from the current VM source, PASS (`artifacts/logs/jcsystem-transaction-physical-20261201T163919Z.log`). F42D ends ISD-only.
+- Decision: PQC deselect keys remain without a direct case, negative or positive.
+- Artifacts/logs: as above (ignored by git).

@@ -201,7 +201,8 @@ normal image where practical. Measure before optimizing.
   the selected context in the key natives and the RSA, ECDSA, ECDH, EC KeyPair
   and PQC lookups (`b07a1bab`; regression SIO 0x58), and EC genKeyPair
   (`fw25-ec-genkeypair-fix`). Open: independent review; a direct PQC
-  deselect-key case; selected-context use of RSA-CRT/EC/HMAC/PQC deselect keys.
+  deselect-key case; selected-context use of a PQC deselect key (EC, HMAC
+  and RSA-CRT covered by probe case 178).
 - [ ] **SAME-CAP-TRANSIENTS-6A82.** Investigate the pre-existing VPCD
   `tools/test-same-cap-transients` failure at writer SELECT after restore
   (max_crypto PC). Reproduced before applying review #9 changes.

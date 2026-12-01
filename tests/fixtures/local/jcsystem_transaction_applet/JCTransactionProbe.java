@@ -2723,6 +2723,64 @@ public final class JCTransactionProbe extends Applet {
         buffer[0] = result;
         break;
       }
+      case (byte)178: {
+        // FW-25 positive control: TRANSIENT_DESELECT keys of other types stay
+        // usable while their applet is selected. Bit set = worked.
+        byte worked = 0;
+        byte[] message = new byte[20];
+        byte[] out = new byte[128];
+        try {
+          ECPrivateKey ecDeselect = (ECPrivateKey) KeyBuilder.buildKey(
+              KeyBuilder.TYPE_EC_FP_PRIVATE_TRANSIENT_DESELECT,
+              KeyBuilder.LENGTH_EC_FP_256, false);
+          ECPublicKey ecPublic = (ECPublicKey) KeyBuilder.buildKey(
+              KeyBuilder.TYPE_EC_FP_PUBLIC, KeyBuilder.LENGTH_EC_FP_256, false);
+          new KeyPair(ecPublic, ecDeselect).genKeyPair();
+          Signature ecdsa = Signature.getInstance(Signature.ALG_ECDSA_SHA_256, false);
+          ecdsa.init(ecDeselect, Signature.MODE_SIGN);
+          ecdsa.sign(message, (short)0, (short)20, out, (short)0);
+          worked |= 1;
+        } catch (CardRuntimeException e) {
+        }
+        try {
+          HMACKey hmacDeselect = (HMACKey) KeyBuilder.buildKey(
+              KeyBuilder.TYPE_HMAC_TRANSIENT_DESELECT,
+              KeyBuilder.LENGTH_HMAC_SHA_256_BLOCK_64, false);
+          hmacDeselect.setKey(new byte[32], (short)0, (short)32);
+          Signature hmac = Signature.getInstance(Signature.ALG_HMAC_SHA_256, false);
+          hmac.init(hmacDeselect, Signature.MODE_SIGN);
+          hmac.sign(message, (short)0, (short)20, out, (short)0);
+          worked |= 2;
+        } catch (CardRuntimeException e) {
+        }
+        try {
+          KeyPair source = new KeyPair(KeyPair.ALG_RSA_CRT, KeyBuilder.LENGTH_RSA_512);
+          source.genKeyPair();
+          RSAPrivateCrtKey generated = (RSAPrivateCrtKey) source.getPrivate();
+          RSAPrivateCrtKey crtDeselect = (RSAPrivateCrtKey) KeyBuilder.buildKey(
+              KeyBuilder.TYPE_RSA_CRT_PRIVATE_TRANSIENT_DESELECT,
+              KeyBuilder.LENGTH_RSA_512, false);
+          short n = generated.getP(out, (short)0);
+          crtDeselect.setP(out, (short)0, n);
+          n = generated.getQ(out, (short)0);
+          crtDeselect.setQ(out, (short)0, n);
+          n = generated.getDP1(out, (short)0);
+          crtDeselect.setDP1(out, (short)0, n);
+          n = generated.getDQ1(out, (short)0);
+          crtDeselect.setDQ1(out, (short)0, n);
+          n = generated.getPQ(out, (short)0);
+          crtDeselect.setPQ(out, (short)0, n);
+          Cipher rsa = Cipher.getInstance(Cipher.ALG_RSA_NOPAD, false);
+          rsa.init(crtDeselect, Cipher.MODE_DECRYPT);
+          byte[] block = new byte[64];
+          block[63] = 2;
+          rsa.doFinal(block, (short)0, (short)64, out, (short)0);
+          worked |= 4;
+        } catch (CardRuntimeException e) {
+        }
+        buffer[0] = worked;
+        break;
+      }
       case (byte)153: {
         byte result = 2;
         try {
