@@ -37788,3 +37788,20 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The bad read happens during execution, not CAP parsing. The next step is an instrumented host run of the interpreter's CAP accessors.
 - Decision: Correction to `20261201-0800-cap16k-crash-analysis`: its Step-Id time and "When" end (08:00) were estimated; its commit is at 07:48.
 - Artifacts/logs: scratch only.
+
+## 2026-12-01 G31 regression test: method-flag macros mis-scale expression arguments (fails before fix)
+
+- Step-Id: `20261201-0755-g31-method-flags-test`
+- Task: VPCD-CAP16K-CRASH root cause, now G31: a memory-safety defect and a load-validation bypass. Requirements: SEC_INV_005 and the BCV control-flow family (BCV-05..09 rely on G4 load-time control-flow validation).
+- When: '2026-12-01 07:49 CET' - '2026-12-01 07:55 CET'
+- Model: `claude-opus-5-5`
+- Change:
+  - Root cause, found by printing the guest RIP from the emulator panic (temporary local edit, reverted) and running `addr2line`:
+    - The fault is `testb $0x40,(%r13,%r9,2)` at `choupi/src/jc_handlers/jc_method.cpp:243`: `IS_ABSTRACT_METHOD(methods.data() + index)` in `validate_cap_control_flow` (G4, `11fd54e3`).
+    - `IS_ABSTRACT_METHOD` and `IS_EXTENDED_METHOD` (`choupi/src/jc_cap/jc_cap_method.hpp:101-106`) cast their argument without parentheses. The cast binds tighter than `+`, so the pointer arithmetic runs on the 2-byte `jc_cap_method_info` and reads `methods + 2*index`.
+    - On the reproducer the read lands 9,431 bytes past the 16,467-byte CAP buffer. On smaller CAPs it reads other data unnoticed.
+    - Impact: an out-of-bounds read during LOAD validation of an uploaded CAP. A wrong abstract verdict can also make the validator `continue`, i.e. skip control-flow validation of a real method, which bypasses G4 for a crafted CAP. Only line 243 passes an expression; the other uses pass plain pointers.
+  - New `tests/unit/cap_method_flags/cap_method_flags_test.cpp` and `tools/test-cap-method-flags` (ASan/UBSan): the macros must read the flags of `base + index`.
+- Validation: `tools/test-cap-method-flags` fails 0/2 (both macros read the wrong byte).
+- Decision: Fix the macros next. Then re-run the 16 KiB reproducer and the BCV evidence, and flag BCV-05..09 for re-review.
+- Artifacts/logs: none.
