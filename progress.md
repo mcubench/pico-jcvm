@@ -38380,3 +38380,19 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   - ARM max_crypto rc=0, mode=normal, no C/C++ warnings. `cycle choupi` on F42DD9D07D6D2B07 CYCLE:PASS (`artifacts/logs/cycle-choupi-20261201T115929Z.log`), UF2 `a3a538d1abfd887e…`. `tools/test-jcsystem-transaction-physical` PASS with case 176 `03` (`artifacts/logs/jcsystem-transaction-physical-20261201T115958Z.log`). F42D ends ISD-only.
 - Decision: TLV/String/Bio/Bio1toN/External use the same table but are untested (packages outside the probe's imports). D (fail-open catch) and E (test gaps) remain. Independent review pending.
 - Artifacts/logs: as above (ignored by git).
+
+## 2026-12-01 Exception factories review: C correct; FW-28/SHR-07 stay partial (D, E)
+
+- Step-Id: `20261201-1304-exception-factories-review`
+- Task: independent review of `79bc7ad7`.
+- When: '2026-12-01 13:00 CET' - '2026-12-01 13:04 CET'
+- Model: `claude-opus-5-5` (coordinator); the verdict is a separate reviewer agent's.
+- Change: The reviewer appended evidence to FW-28 and SHR-07 (both stay `partial`).
+- Result:
+  - C is correct: `ROM_PACKAGE_INDEX_*` values are the runtime package IDs, the tokens match `jni.hpp`, the table covers all 16 throwIt factories in the API source, and there are no false positives.
+  - Open:
+    - D: `Heap::isUnstorableJcreReference` returns false when there is no active context (`catch`) or when the owner context is not found. Bytecode cannot reach either branch, but it breaks SEC_INV_015 fail-closed.
+    - E: tests are missing for the TLV/String/Bio/Bio1toN/External factories, an applet-own-exception negative control, a foreign-owned JCRE exception through the Object[] fast path, the APDU object in a static or array, and the bArray in a field or array.
+- Validation: `tools/security-requirements check` 0 errors. The reviewer re-ran the transaction applet suite 162/162 and SIO VPCD 35/35.
+- Decision: Add the E coverage that the probe can reach, then judge D: failing closed there could refuse VM-internal stores made without an active context, such as a restore at boot, so it needs analysis first.
+- Artifacts/logs: none.
