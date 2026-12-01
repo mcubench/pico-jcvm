@@ -46,6 +46,23 @@ bool expectSystemReason(jcvm::Context &context, const char *name,
 int main() {
   jcvm::Context context(0, 0);
   jcvm::Context::setActiveContext(&context);
+  {
+    // Review #2 capacity: every context the VM can keep (JCVM_MAX_APPLETS)
+    // owns one pinned global APDU buffer; pinning them all must succeed.
+    std::vector<jcvm::jref_t> pinned;
+    try {
+      for (uint16_t index = 0; index < JCVM_MAX_APPLETS; ++index) {
+        pinned.push_back(jcvm::Heap::addGlobalArray(8, jcvm::JAVA_ARRAY_T_BYTE));
+        jcvm::Heap::pinGlobalArray(pinned.back());
+      }
+    } catch (...) {
+      std::cerr << "TEST:FAIL pinned_apdu_buffers_for_every_context pinned="
+                << pinned.size() << "\n";
+      return 1;
+    }
+    for (const auto &reference : pinned) jcvm::Heap::releaseGlobalArray(reference);
+    std::cout << "TEST:PASS pinned_apdu_buffers_for_every_context\n";
+  }
   constexpr auto clear_on_reset =
       static_cast<jcvm::jbyte_t>(jcvm::CLEAR_ON_RESET);
 

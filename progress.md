@@ -38141,3 +38141,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `tools/security-requirements check` 0 errors. The reviewer re-ran the VPCD probe 159/159.
 - Decision: Fix (1) next by deriving the table sizes from the context limit.
 - Artifacts/logs: none.
+
+## 2026-12-01 Review #2 capacity regression test (fails before fix)
+
+- Step-Id: `20261201-0914-review2-capacity-test`
+- Task: finding (1) of the review #2 fix review (`5c8b68a6`).
+- When: '2026-12-01 09:13 CET' - '2026-12-01 09:14 CET'
+- Model: `claude-opus-5-5`
+- Change: `tests/unit/jcarray/transient_allocation_failure_test.cpp` pins one global APDU buffer for each of the `JCVM_MAX_APPLETS` (40) contexts the VM can keep, then releases them.
+- Validation: `tools/test-transient-allocation-failures` fails: `pinned=33` (the pin table holds 32).
+- Artifacts/logs: scratch only.
