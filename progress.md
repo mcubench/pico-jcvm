@@ -39367,3 +39367,23 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   - F42DD9D07D6D2B07 (firmware `ae70bd1a4a1e9a62…`): `cycle choupi` PASS; SIO physical PASS; transaction physical 42/0; `test-cap-malformed-physical` PASS (31+3); `test-cipher-lifecycle-pcsc` 36/0.
 - Decision: The independent reviewer sets CAPIN-07 and CAP-06.
 - Artifacts/logs: `artifacts/logs/cycle-choupi-20261201T202844Z.log` (ignored by git).
+
+## 2026-12-01 CAPIN-07 independent review: resolveClassref full-record bound
+
+- Step-Id: `20261201-2135-capin07-review`
+- Task: independent review of cecdc33c (red harness) and ba6683aa (fix) for CAPIN-07 / CAP-06.
+- When: '2026-12-01 21:30 CET' - '2026-12-01 21:35 CET'
+- Model: `claude-opus-5-5`
+- Change: review only. CAP-06 evidence entry appended (status stays partial), CAPIN-07 TODO verdict, dashboard regenerated (no status change).
+- Findings:
+  - Every read in the new walk follows a bound check; `class_token < size` is checked first, so `size - class_token` cannot wrap. Base is `claz()` with the component size; `cap23` comes from the resolved package header.
+  - Remote class info lengths are read before the final check (documented shortcut). Accepted: LOAD frames remote records, CAP 2.1 rejects ACC_REMOTE, and `src/cap_load.cpp` requires classrefs to be record starts.
+  - `classInfoStartOffset()` production callers (`jc_method.cpp`, `validateRemoteInterfaceTargets`) are both gated to CAP 2.2+. No misuse.
+  - The jc_cp.cpp diff also normalizes mixed line endings to CRLF. That is whitespace-only noise, and `-w` shows only the bound hunk.
+  - Unproven: the author's November root cause (caller-header `cap23`) was not reproduced.
+- Validation:
+  - `tools/test-cap-classref-bound` 4/0 at HEAD.
+  - Red reproduced in a scratch `git archive` copy with the pre-fix jc_cp.cpp: the HEAD test fails 1/3, and the cecdc33c test also fails 1/3 (its `first_record_resolves` at offset 130 is mid-record on CAP 2.1).
+  - `build-pc --profile max_crypto` OK; `test-sio-cross-aid-vpcd` 35/0; `test-rmi-subclass-vpcd` 3/0.
+- Decision: CAPIN-07 resolveClassref bound accepted. Gap: the unit harness covers only the CAP 2.1 JCAlgTest image.
+- Artifacts/logs: `artifacts/logs/sio-cross-aid-vpcd-20261201T203523Z.log` (ignored by git).

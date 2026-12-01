@@ -1114,6 +1114,21 @@ requirements:
     3/0 at HEAD; the same test against the 90022dec header fails inherited_marker_ffff_rejected (2/1).
     ARM build at HEAD warning-free. Status stays partial: tools/test-cap-static-field still 0/3 and the
     systematic-coverage gap is unchanged.'
+  - 'Independent review 2026-12-01 (reviewer, CAPIN-07 fix ba6683aa, regression cecdc33c): ConstantPool_Handler::resolveClassref
+    (choupi/src/jc_handlers/jc_cp.cpp) now bounds the whole class/interface record against the resolved
+    Class component (class_token < size checked first, so available = size - class_token cannot wrap):
+    fixed header, method tables, each implemented-interface header before its count, remote interface
+    name, then getSize(cap23) with cap23 from the resolved package header. Remote class info lengths are
+    still read before the final check (documented shortcut); accepted because LOAD frames every remote
+    record (validate_remote_interface_info), CAP 2.1 rejects ACC_REMOTE, and src/cap_load.cpp requires
+    CP/superclass/interface/export classrefs to be record starts, so only an over-read of trusted or
+    LOAD-framed bytes remains. classInfoStartOffset production callers (jc_method.cpp, validateRemoteInterfaceTargets)
+    are gated to CAP 2.2+. tools/test-cap-classref-bound 4/0 at HEAD; the HEAD test and the cecdc33c
+    test against the pre-fix jc_cp.cpp both fail the 3 truncated offsets (1/3). Reviewer reran build-pc
+    max_crypto, test-sio-cross-aid-vpcd 35/0 (artifacts/logs/sio-cross-aid-vpcd-20261201T203523Z.log),
+    test-rmi-subclass-vpcd 3/0. Author physical evidence on F42DD9D07D6D2B07 (progress 20261201-2130-capin07-classref-bound-fix).
+    Unit harness covers only the CAP 2.1 JCAlgTest image; interface/remote/2.3 records are covered only
+    by VPCD suites. Status stays partial: StaticField and systematic-coverage gaps unchanged.'
   owner: independent reviewer agent 2026-11-30
 - id: CAP-07
   kind: requirement
