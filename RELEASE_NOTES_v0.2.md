@@ -82,7 +82,7 @@ Covers v0.1 (2026-11-05) to v0.2 (2026-11-24). This release adds a lot of native
 ## Validation
 
 - Long unchanged-client JCAlgTest campaigns passed on physical Pico 2 tokens: option 2 on F42D, and option 1 on 07E7 (MEM-01 T8 closed).
-- The baseline for new runs is the JCAlgTest 1.8.5-20261121 client with the 1.8.5/jc305 CAP.
+- The v0.2 baseline used the JCAlgTest 1.8.5-20261121 client with the 1.8.5/jc305 CAP. See the [fixture instructions](tests/README.md) for the current client.
 - The Java Card API validation suite results were refreshed (d7e90a18), and README support coverage and the API class inventory are updated.
 
 ## Notes

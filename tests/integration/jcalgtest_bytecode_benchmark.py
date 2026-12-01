@@ -92,7 +92,7 @@ def main():
     code_path = out / "load-code.bin"
     code_path.write_bytes(code)
     for path in (executable, build / "flash", cap_path, code_path,
-                 fixture_path("jcalgtest.client.1.8.5-20261121")):
+                 fixture_path("jcalgtest.client")):
         print(f"SHA256 {replay.sha256_file(path)} {path}", flush=True)
 
     memory = out / "store.bin"

@@ -1,6 +1,6 @@
 # Handoff
 
-Updated 2026-12-01 08:37 CET. Active work and dependencies are in [TODO.md](../TODO.md) and [EXT_REQUESTS.md](EXT_REQUESTS.md).
+Updated 2026-12-01 09:19 CET. Active work and dependencies are in [TODO.md](../TODO.md) and [EXT_REQUESTS.md](EXT_REQUESTS.md).
 
 ## Security integration
 
@@ -47,7 +47,7 @@ Updated 2026-12-01 08:37 CET. Active work and dependencies are in [TODO.md](../T
 
 ## Next work
 
-- Pico JCVM naming is implemented locally. F42D passed jc32 PQC 19/19. The jc305 basic client sends 4096 for both 3072 KeyPair labels. PROFILE-01 tracks same-image physical evidence using the correct size. The [external cutover](EXT_REQUESTS.md#pico-jcvm-cutover-20261130--github-and-workspace-rename) is pending.
+- Pico JCVM naming is implemented locally. F42D passed jc32 PQC 19/19. The pinned jc305 client now sends the correct 3072- and 4096-bit KeyPair lengths. PROFILE-01 tracks the same-image physical rerun. The [external cutover](EXT_REQUESTS.md#pico-jcvm-cutover-20261130--github-and-workspace-rename) is pending.
 - Claude review fixes (`20261128-1139-review-findings-fixes`): 15 regressions pass in VPCD and on EE11 (42/42, cleanup to ISD-only). Open review items are listed in that progress record.
 - Windows 4CDA completed jc32 PQC, jc305 symmetric and Java 8 JCMathLib on
   `91af9a85`. See `20261129-0817-windows-91af9a85-results` and

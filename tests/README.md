@@ -12,10 +12,11 @@ for original distributions and provenance.
 - **Baseline for all new 3.0.5 runs.** The unchanged 1.8.5/jc305 CAP
   (`./tools/fixture-path jcalgtest.cap`, GETVERSION `1.8.5_jc305`,
   SHA-256 `fa64582e0dc968f7440434f01851c1aa72b57821e099fb08091dae32521b48fb`)
-  and client `jcalgtest.client.1.8.5-20261121` (SHA-256
-  `3cca70cbc243a773b998fa43792a135e26934d4bf616e7baa88c5369db18a703`).
-  Pass this client explicitly for focused and full runs, including VPCD.
-  The generic `jcalgtest.client` key still selects historical 1.8.4.
+  and client `jcalgtest.client` (SHA-256
+  `8345b66e3b4815d8d21cb8ef2ce04482cb9bb68f7105315353ec723269b2dd3f`).
+  This 1.8.5-20261201 build corrects the 3072- and 4096-bit RSA and RSA-CRT
+  KeyPair requests. The physical and VPCD wrappers select it by default for
+  jc305. Use `jcalgtest.client.1.8.5-20261201` to reproduce this specific pin.
 - **Supplemental 3.2 preview.** Use CAP key `jcalgtest.cap.1.8.6-jc32`
   and client key `jcalgtest.client.1.8.6`. See the
   [1.8.6 fixture notes](fixtures/external/jcalgtest/1.8.6/README.md).
@@ -51,11 +52,11 @@ exact empty-card UF2 as its argument when checking a package.
 ## Physical campaigns
 
 Follow [AGENTS.md](../AGENTS.md) for host access, normal max_crypto and
-empty-card acceptance. Use the exact reader and an explicit client override:
+empty-card acceptance. Use the exact reader and the pinned client:
 
 ```bash
 PICO_JCVM_HOST_USB_ACCESS=1 ./tools/run-jcalgtest \
-  --client-jar "$(./tools/fixture-path jcalgtest.client.1.8.5-20261121)" \
+  --client-jar "$(./tools/fixture-path jcalgtest.client)" \
   --reader-name '<exact identified PC/SC reader name>'
 ```
 

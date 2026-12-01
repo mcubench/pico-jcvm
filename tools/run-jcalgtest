@@ -13,7 +13,7 @@ one-based index to JCAlgTest. The selected name is also used as -cardname
 unless -cardname is supplied explicitly.
 --simulator uses the client's bundled jCardSim simulator (-simulator).
 --client-jar selects a client JAR; relative paths are resolved from the repo
-root. The default is the pinned supplied JCAlgTest 1.8.4 client.
+root. The default is the pinned JCAlgTest client for the 1.8.5/jc305 CAP.
 
 Pass options such as -op, -fresh and -outpath after the mode selector.
 EOF

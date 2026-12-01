@@ -18,18 +18,17 @@ USB, absent from PC/SC, and no campaign is live.
 ```sh
 ./tools/fixture-path --verify
 cap=$(./tools/fixture-path jcalgtest.cap)
-client_jar=$(./tools/fixture-path jcalgtest.client.1.8.5-20261121)
+client_jar=$(./tools/fixture-path jcalgtest.client)
 sha256sum "$cap" "$client_jar"
 ```
 
 | Input | SHA-256 |
 | --- | --- |
 | JCAlgTest 1.8.5/jc305 CAP | `fa64582e0dc968f7440434f01851c1aa72b57821e099fb08091dae32521b48fb` |
-| JCAlgTest 1.8.5-20261121 client | `3cca70cbc243a773b998fa43792a135e26934d4bf616e7baa88c5369db18a703` |
+| JCAlgTest 1.8.5-20261201 client | `8345b66e3b4815d8d21cb8ef2ce04482cb9bb68f7105315353ec723269b2dd3f` |
 
-Pass `--client-jar "$client_jar"` explicitly for every run. The wrapper's
-default client and the embedded CSV version are unsuitable for identifying
-the required JAR.
+The wrapper defaults to this pin. Pass `--client-jar "$client_jar"` to make
+the selection explicit and record its SHA-256 with the results.
 
 ## Prepare a clean card for acceptance
 

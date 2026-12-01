@@ -4,7 +4,7 @@ Completed 7 November 2026 under explicit user authorization. No firmware
 runtime, native API implementation, or external CAP/JAR/runner bytes changed.
 
 For new runs, use the unchanged 1.8.5/jc305 CAP and the
-`jcalgtest.client.1.8.5-20261121` host client. See the
+`jcalgtest.client` host client. See the
 [fixture catalog](../tests/fixtures/manifest.json) and
 [physical runbook](jcalgtest-physical-runbook.md) for current inputs.
 The inventory and verification below describe the migration and its

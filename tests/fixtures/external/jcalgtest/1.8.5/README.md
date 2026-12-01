@@ -1,18 +1,14 @@
-# JCAlgTest host client 1.8.5
+# Historical JCAlgTest host client 1.8.5
 
 User supplied `build/AlgTestJClient_v1.8.5.jar` on 2026-11-12; moved unchanged
 into `client/AlgTestJClient_v1.8.5.jar` (164953 bytes).
 SHA-256: `b6a753be280a225efc1b237fd53319c01946af15b4f2ae2e57adaad8e3eacec3`.
 
-Use this host client for new full JCAlgTest support and performance campaigns
-against the 1.8.5/jc305 CAP below. Record client and CAP versions
-separately in results; old results retain their original client identity.
-`client/lib` links to the preserved 1.8.4 distribution dependencies referenced
-by the new JAR manifest. Runtime compatibility has not yet been tested.
-
-Scripts and the fixture manifest intentionally retain their previous defaults.
-Workers must explicitly select this JAR with `tools/run-jcalgtest --client-jar`
-or a supported equivalent; see `tests/README.md`.
+This JAR is retained for reproducing historical runs. For new campaigns,
+resolve `jcalgtest.client` with `./tools/fixture-path` as described in
+[tests/README.md](../../../../README.md). Record client and CAP versions
+separately. The adjacent `client/lib` symlink points to the preserved 1.8.4
+distribution dependencies.
 This JAR contains `algtestjclient.AlgTestJClient`, but does not contain
 `algtestjclient.ApiTestJClient`. Keep the independent Java Card API suite on
 its own supplied client.
@@ -35,4 +31,4 @@ Descriptor components are identical to the 1.8.4/jc305 CAP. Only
 same size) and `RefLocation.cap` (10 bytes) differ. That matches the
 `perftest_class_Cipher` change that clears the RSA NOPAD input's top byte
 before the setup encryption, removing the random `F105` (x >= n) failures. Use
-this CAP with the 1.8.5 client for all new runs; the 1.8.4 CAP is historical.
+this CAP with the current pinned jc305 client.

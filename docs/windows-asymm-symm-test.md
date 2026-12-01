@@ -1,7 +1,6 @@
 # Windows Pico 2 profile test
 
-> This guide describes a historical Windows profile package and its bundled
-> client. For new Windows campaigns, use the current max_crypto package and
+> For general Windows campaigns, use the current max_crypto package and
 > instructions in [the Windows request](../.agent/EXT_REQUESTS.md).
 
 Use the supplied ARM UF2s to compare the `symm_crypto` and `asymm_crypto`
@@ -12,7 +11,7 @@ profile's enabled capabilities plus the current asymmetric selections.
 
 The generated archive `build/external-test/pico-jcvm-windows-test.zip`
 contains both UF2 images, the user-supplied AlgTest 1.8.5/jc305 CAP, GPPro, the JCAlgTest
-1.8.5 host client, expected support CSVs, a CSV comparator, and this
+1.8.5-20261201 host client, expected support CSVs, a CSV comparator, and this
 run sheet. Check `SHA256SUMS.txt` before use.
 
 ## Flash and check PC/SC
@@ -86,13 +85,10 @@ For the second profile, repeat BOOTSEL flashing with
 with `asymm_crypto` in the output path and card name, and use
 `expected-support-asymm_crypto.csv`.
 
-The current asymmetric profile has 145 declared positive entries. The physical
-comparison is expected to show 143/145. The JCAlgTest host client (1.8.3–1.8.5)
-labels two RSA/RSA-CRT key-pair probes as 3072 but sends 4096 (0x1000); the
-CAP only passes that length through. Preserve the upstream client and CAP and
-record these two known query mismatches;
-independent 3072-bit generation checks passed on hardware. Do not treat this
-known comparator result as a failed package or alter the CAP to hide it.
+Compare against the asymmetric profile CSV packaged with the image. The
+bundled client sends the requested lengths for the 3072- and 4096-bit
+RSA and RSA-CRT KeyPair probes. The historical 143/145 result came from an
+older client that sent 4096 for the 3072-bit rows.
 
 ## Notes
 
@@ -104,8 +100,8 @@ known comparator result as a failed package or alter the CAP to hide it.
 - This test checks Windows PC/SC enumeration and the standard client flow. It
   does not establish Windows driver behavior for other host configurations.
 
-This package ships the JCAlgTest **1.8.5** host client (SHA-256
-`b6a753be280a225efc1b237fd53319c01946af15b4f2ae2e57adaad8e3eacec3`) as
+This package ships the JCAlgTest **1.8.5-20261201** host client (SHA-256
+`8345b66e3b4815d8d21cb8ef2ce04482cb9bb68f7105315353ec723269b2dd3f`) as
 `tools\AlgTestJClient.jar`, with applet 1.8.5_jc305. Older clients do not
 deliver the card-reset/object-deletion APDU. The client needs the adjacent
 tools/lib directory. The CSV's embedded client version is unreliable; report

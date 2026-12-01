@@ -38179,3 +38179,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Change: The probe applet gains case 174. It catches a JCRE-thrown CryptoException and ISOException and tries to store them in an instance field, a static field and an Object[] element. Every store must throw SecurityException (JCRE 6.2.1). The expected mask is `0F`; it is in the default VPCD list and the physical probe.
 - Validation: `tools/test-jcsystem-transaction-applet` fails: case 174 returned `00` (every store succeeds).
 - Artifacts/logs: scratch only.
+
+## 2026-12-01 Pin the corrected jc305 JCAlgTest client 5 min
+
+- Step-Id: `20261201-0919-jc305-client-pin`
+- Task: PROFILE-01 fixture update.
+- When: '2026-12-01 09:15 CET' - '2026-12-01 09:20 CET'.
+- Model: `gpt-6`.
+- Change: Copied the supplied `inbox/AlgTestJClient.jar` unchanged into the fixture catalog as 1.8.5-20261201. Updated the jc305 runner, VPCD and benchmark selection, Windows packaging, and current testing instructions. Preserved historical pins, the jc305 CAP, the jc32 pair and the separate API client.
+- Validation: `./tools/fixture-path --verify` passed (90 files), `cmp` matched both active fixture keys to the supplied JAR, and the fixture catalog tests passed (2/2). Shell syntax and security requirement catalog checks passed. Ran `tools/run-jcalgtest --simulator -op ALG_SUPPORT_BASIC -fresh` with a 45-second bound using the default client.
+- Result: The simulator trace shows `0C 00` and `10 00` in the matching RSA and RSA-CRT KeyPair requests, and all four rows reported success. No physical acceptance run or Windows package rebuild in this fixture-only step.
+- Decision: Use this pin for new jc305 runs. Keep PROFILE-01 open for the physical rerun.
+- Artifacts/logs: `build/jcalgtest-pin-20261201/results/ALGTEST_log_1796113073977.log`; JAR SHA-256 `8345b66e3b4815d8d21cb8ef2ce04482cb9bb68f7105315353ec723269b2dd3f`.

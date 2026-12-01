@@ -1,7 +1,6 @@
 # Windows test package: `symm_crypto`
 
-> This guide describes a historical Windows profile package and its bundled
-> client. For new Windows campaigns, use the current max_crypto package and
+> For general Windows campaigns, use the current max_crypto package and
 > instructions in [the Windows request](../.agent/EXT_REQUESTS.md).
 
 This package tests only the `symm_crypto` ARM firmware profile. It contains no
@@ -85,8 +84,8 @@ The expected CSV lists the 46 capabilities selected for this profile. A
 complete Windows enumeration and client run must be performed on the target
 Windows system; this package itself does not claim that result.
 
-This package ships the JCAlgTest **1.8.5** host client (SHA-256
-`b6a753be280a225efc1b237fd53319c01946af15b4f2ae2e57adaad8e3eacec3`) as
+This package ships the JCAlgTest **1.8.5-20261201** host client (SHA-256
+`8345b66e3b4815d8d21cb8ef2ce04482cb9bb68f7105315353ec723269b2dd3f`) as
 `tools\AlgTestJClient.jar`, with applet 1.8.5_jc305. Older clients do not
 deliver the card-reset/object-deletion APDU. The client needs the adjacent
 tools/lib directory. The CSV's embedded client version is unreliable; report
