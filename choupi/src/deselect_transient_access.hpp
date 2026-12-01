@@ -20,3 +20,22 @@ inline void checkDeselectTransientAccess(const Context &context,
 }
 
 } // namespace jcvm
+
+#include "heap.hpp"
+#include "javacard-rom-metadata.h"
+#include "jc_types/jc_instance.hpp"
+
+namespace jcvm {
+
+// FW-25: a *_TRANSIENT_DESELECT key keeps its value in CLEAR_ON_DESELECT
+// storage (its transient-initialized flag array), so using the key outside
+// the selected context is refused like any other CLEAR_ON_DESELECT access.
+inline void checkDeselectKeyAccess(JC_Instance &key) {
+  const jref_t state = key.getField_Reference(
+      ROM_FIELD_INDEX_JAVACARD_SECURITY_NATIVEKEY_NATIVEKEY_TRANSIENTINITIALIZED);
+  if (state.isNullPointer() || !state.isArray()) return;
+  Context &context = Context::getActiveContext();
+  checkDeselectTransientAccess(context, *context.getHeap().getArray(state));
+}
+
+} // namespace jcvm

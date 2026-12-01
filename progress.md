@@ -38629,3 +38629,22 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Change: The SIO fixture service builds an AES `TYPE_AES_TRANSIENT_DESELECT` key while installing. `touchDeselectTransientNative()` calls `setKey` and `Cipher.init` with it while the client is selected; both must throw SecurityException (bit 0x80). The VPCD test expects `72FF9000`.
 - Validation: `tools/test-sio-cross-aid-vpcd` fails with `727F9000`: the key was usable.
 - Artifacts/logs: scratch only.
+
+## 2026-12-01 FW-25: TRANSIENT_DESELECT keys refused outside the selected context
+
+- Step-Id: `20261201-1650-fw25-deselect-key-fix`
+- Task: TODO FW25-NATIVE-PATHS item 3 (test `7d03addb`).
+- When: '2026-12-01 16:23 CET' - '2026-12-01 16:50 CET'
+- Model: `claude-opus-5-5`
+- Change:
+  - `choupi/src/deselect_transient_access.hpp` gains `checkDeselectKeyAccess(key)`, which applies the CLEAR_ON_DESELECT check to the key's transient-initialized array.
+  - It is called in `nativeKey()` (all key natives: setKey, getKey, clearKey, isInitialized), in the symmetric cipher's init key lookup, in RSA `rsaKeyInstance` and in the signature `keyInstance`.
+  - Test fix: the SIO service's result used a signed `byte`, so bit 0x80 sign-extended to `FFFF`; it now returns `refused & 0xFF`.
+  - TODO updated.
+- Validation:
+  - Without the VM change (stashed and rebuilt): `727F`. With it: `tools/test-sio-cross-aid-vpcd` PASS `72FF`.
+  - VPCD: `test-jcsystem-transaction-applet`, `test-symm-crypto-vpcd`, `test-asymm-crypto-vpcd`, `test-cipher-lifecycle-vpcd`, `test-object-deletion-vpcd` and `test-gppro-scp03-vpcd` PASS. `tools/test-pqc-backend` PASS. JCAlgTest `ALG_SUPPORT_BASIC` VPCD PASS (`artifacts/results/jcalgtest-support-vpcd-20261201T153143Z`).
+  - ARM max_crypto rc=0, mode=normal, no C/C++ warnings. `cycle choupi` on F42DD9D07D6D2B07 CYCLE:PASS (`artifacts/logs/cycle-choupi-20261201T154039Z.log`), UF2 `d52d5f8550156771…`.
+  - Physical: `tools/test-jcsystem-transaction-physical` PASS (`artifacts/logs/jcsystem-transaction-physical-20261201T154108Z.log`), `test-sio-cross-aid-physical` PASS, `test-symm-crypto-pcsc` PASS, `test-asymm-crypto-pcsc` (max_crypto) PASS, `test-pqc-pcsc` 971/971. F42D ends ISD-only.
+- Decision: Every item of FW25-NATIVE-PATHS is now addressed. KeyAgreement, EC and PQC key lookups not routed through these helpers are untested; an independent re-review decides FW-25.
+- Artifacts/logs: as above (ignored by git).

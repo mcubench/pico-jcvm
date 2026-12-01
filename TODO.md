@@ -205,7 +205,8 @@ several items. (4) Performance work waits for measurements.
     Review 2026-12-01 (still partial), unchecked:
     (1) ArrayLogic fixed (`fw25-arraylogic-fix`);
     (2) OwnerPINx raw PIN arrays fixed (`fw25-ownerpin-fix`);
-    (3) `*_TRANSIENT_DESELECT` key storage reached through the key object;
+    (3) `*_TRANSIENT_DESELECT` keys fixed (`fw25-deselect-key-fix`; key
+    natives, symmetric/RSA cipher and signature key lookups);
     (4) arrayCopyNonAtomic now has a regression case (SIO 0x57 bit 0x10).
     **SAME-CAP-TRANSIENTS-6A82 (found 2026-12-01, pre-existing).**
     `tools/test-same-cap-transients` fails at "SELECT writer after fresh

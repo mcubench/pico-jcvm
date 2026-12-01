@@ -2,6 +2,7 @@
 #include "javacard-support.h"
 #include "javacard-rom-metadata.h"
 #include "context.hpp"
+#include "deselect_transient_access.hpp"
 #include "jc_handlers/jc_export.hpp"
 #include "jc_types/jc_array.hpp"
 #include "jc_types/jc_array_type.hpp"
@@ -336,6 +337,7 @@ std::shared_ptr<JC_Instance> rsaKeyInstance(const jref_t reference) {
                        ROM_PACKAGE_INDEX_JAVACARD_SECURITY ||
       instance->getClassIndex() != expectedClass)
     throwCryptoException(CryptoExceptionReason::IllegalValue);
+  checkDeselectKeyAccess(*instance);
   return instance;
 }
 

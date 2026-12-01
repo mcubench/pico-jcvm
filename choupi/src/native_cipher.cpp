@@ -1,5 +1,6 @@
 #include "sensitive_buffer.hpp"
 #include "context.hpp"
+#include "deselect_transient_access.hpp"
 #include "exceptions.hpp"
 #include "javacard-rom-metadata.h"
 #include "javacard-support.h"
@@ -714,6 +715,7 @@ void initializeSymmetricCipher(JC_Instance &cipher, jref_t keyReference,
           Package(ROM_PACKAGE_INDEX_JAVACARD_SECURITY)).getExportedClassOffset(
               ROM_CLASS_EXPORT_TOKEN_JAVACARD_SECURITY_NATIVEKEY)))
     throwCryptoException(CryptoExceptionReason::IllegalValue);
+  checkDeselectKeyAccess(*key);
   const uint8_t algorithm = static_cast<uint8_t>(cipher.getField_Byte(
       ROM_FIELD_INDEX_JAVACARDX_CRYPTO_CIPHER_CIPHER_ALGORITHM));
   const bool aes = isAesAlgorithm(algorithm);

@@ -1,5 +1,6 @@
 #include "sensitive_buffer.hpp"
 #include "context.hpp"
+#include "deselect_transient_access.hpp"
 #include "exceptions.hpp"
 #include "javacard-rom-metadata.h"
 #include "javacard-support.h"
@@ -799,6 +800,7 @@ std::shared_ptr<JC_Instance> keyInstance(jref_t keyReference) {
   auto key = Context::getActiveContext().getHeap().getInstance(keyReference);
   if (!key || !isNativeKeyInstance(*key))
     throwCryptoException(CryptoExceptionReason::IllegalValue);
+  checkDeselectKeyAccess(*key);
   return key;
 }
 

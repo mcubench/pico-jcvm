@@ -767,7 +767,7 @@ public final class ServiceApplet extends Applet implements Probe {
       // not refused by the firewall
     }
     if (keyRefused == 3) refused |= 0x80;
-    return (short) (0x7200 | 0x20 | refused);
+    return (short) (0x7200 | 0x20 | (refused & 0xFF)); // byte is signed
   }
 
   public short throwCryptoException() {

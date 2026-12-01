@@ -1,5 +1,6 @@
 #include "sensitive_buffer.hpp"
 #include "context.hpp"
+#include "deselect_transient_access.hpp"
 #include "exceptions.hpp"
 #include "javacard-rom-metadata.h"
 #include "javacard-support.h"
@@ -81,6 +82,7 @@ std::shared_ptr<JC_Instance> nativeKey(const jref_t reference) {
       instance->getClassIndex() != nativeKeyClassIndex()) {
     throw Exceptions::SecurityException;
   }
+  checkDeselectKeyAccess(*instance);
   return instance;
 }
 
