@@ -7,8 +7,8 @@ Status columns count applicable entries only; `unreviewed` counts entries whose 
 | Family | total | pass | partial | fail | not-assessed | not-applicable | residual-risk | unreviewed |
 |---|---|---|---|---|---|---|---|---|
 | SEC_INV | 24 | 0 | 16 | 4 | 4 | 0 | 0 | 0 |
-| FW | 29 | 2 | 7 | 4 | 13 | 3 | 0 | 0 |
-| SHR | 12 | 2 | 1 | 3 | 6 | 0 | 0 | 0 |
+| FW | 29 | 2 | 8 | 3 | 13 | 3 | 0 | 0 |
+| SHR | 12 | 3 | 2 | 1 | 6 | 0 | 0 | 0 |
 | CAP | 33 | 8 | 22 | 0 | 1 | 2 | 0 | 0 |
 | LOAD | 18 | 4 | 10 | 0 | 4 | 0 | 0 | 0 |
 | INST | 7 | 1 | 3 | 0 | 3 | 0 | 0 | 0 |
@@ -41,7 +41,7 @@ Status columns count applicable entries only; `unreviewed` counts entries whose 
 | AT | 62 | 3 | 5 | 0 | 51 | 2 | 1 | 0 |
 | MECH | 18 | 2 | 3 | 1 | 12 | 0 | 0 | 0 |
 | DEV | 22 | 2 | 4 | 1 | 15 | 0 | 0 | 0 |
-| **all** | **610** | **60** | **169** | **35** | **307** | **32** | **7** | **0** |
+| **all** | **610** | **61** | **171** | **32** | **307** | **32** | **7** | **0** |
 
 ## Failing
 
@@ -52,10 +52,7 @@ Status columns count applicable entries only; `unreviewed` counts entries whose 
 - FW-01: Every allocated object has an unambiguous owning context.
 - FW-04: Reject unauthorized cross-context array reads and writes.
 - FW-25: Access to a CLEAR_ON_DESELECT transient object is permitted only when the currently active context is the context of the currently selected applet (SecurityException otherwise).
-- FW-28: JCRE-owned exception instances and other temporary entry-point objects cannot be stored in fields or used to carry data between contexts.
 - SHR-01: Cross-context access only through specification-defined mechanisms.
-- SHR-07: JCRE entry-point objects follow defined access rules.
-- SHR-08: Temporary JCRE references and restricted global arrays cannot escape permitted lifetime.
 - RT-16: Security-critical runtime checks (ownership, bounds, type) are protected against single-fault skipping: duplicated or complementary evaluation, or hardware-assisted checking.
 - MEM-19: Production debug cannot expose protected memory.
 - MEM-20: Wear management does not expose obsolete secret copies.

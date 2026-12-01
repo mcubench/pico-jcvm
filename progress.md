@@ -38123,3 +38123,21 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Review finding #2 is fixed. Applets cannot keep the APDU buffer, the APDU object or the install array, and the APDU buffer stays in RAM.
 - Decision: An independent review is next. It should cover the SIO interop note of the finding (a server can now read a client's APDU buffer as a global array) and the pin-table capacity of 32 against the maximum number of contexts.
 - Artifacts/logs: as above (ignored by git).
+
+## 2026-12-01 Review #2 fix review: SHR-08 pass, FW-28 and SHR-07 partial; capacity finding
+
+- Step-Id: `20261201-0913-review2-fix-review`
+- Task: independent review of `36f47482`.
+- When: '2026-12-01 09:06 CET' - '2026-12-01 09:13 CET'
+- Model: `claude-opus-5-5` (coordinator); the verdict is a separate reviewer agent's.
+- Change: The reviewer set SHR-08 to `pass` and FW-28 and SHR-07 to `partial`, with evidence; dashboard regenerated.
+- Result:
+  - The fix works: all store paths are refused, there is no other native leak, the firewall allows access only as a stack argument, the buffer is never promoted to flash, and the lifetime handling is correct.
+  - Findings:
+    - (1) Capacity: the pin table (32) and the temporary table (48) are smaller than 40 contexts plus 10 OneShot instances. From the 33rd applet selected in a session, every APDU returns 6F00 until reset (fails closed).
+    - (2) JCRE exception instances are still ordinary applet-heap objects with no store guard (`heap.cpp:1271,1283`); this keeps FW-28 and SHR-07 partial.
+    - (3) Test gaps: the APDU object in a static or array, the buffer in a transient or global Object[], and the bArray in a field or array. Low risk, because the same guard code is used.
+  - Not cleared at deselect: the last command and response stay in RAM (low).
+- Validation: `tools/security-requirements check` 0 errors. The reviewer re-ran the VPCD probe 159/159.
+- Decision: Fix (1) next by deriving the table sizes from the context limit.
+- Artifacts/logs: none.

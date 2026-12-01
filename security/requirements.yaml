@@ -718,13 +718,14 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: fail
+  status: partial
   evidence:
   - 'Independent review 2026-11-30 (reviewer A): Open review finding #2: probe cases 147/148 (tests/integration/jcsystem_transaction_applet_test.py
     --case 147/148) fail: storing the APDU buffer, the APDU object and the install bArray is not refused
     (build/review-regressions/probe-147.log, probe-148.log, 2026-11-28); main.cpp:2782/2859 and interpretor.cpp:192
     still use addArray/addInstance, not global/temporary-EPO allocation. OneShot and makeGlobalArray stores
     are refused (pass), but the APDU object is not a temporary entry-point object.'
+  - 'Independent review 2026-12-01 (review #2 fix reviewer): commit 36f47482 makes the APDU buffer and install bArray global arrays (main.cpp:2787, interpretor.cpp:202) and the APDU object a temporary global instance (main.cpp:2873); the existing guards (jc_instance.cpp:765, jc_static.cpp:340, jc_array.cpp:932) refuse them; RuntimeBridge.getAPDUBuffer is the only native returning the buffer and now emits Heap::globalArrayResult (build/choupi-pc/jni.hpp:1026); no other native leaks a local handle. Re-ran tools/test-jcsystem-transaction-applet 159/159, case 147 0F, 148 01; physical artifacts/logs/jcsystem-transaction-physical-20261201T080611Z.log 147 0F, 148 01. Partial: JCRE-owned exception instances (heap.cpp:1271/1283) are still ordinary applet-heap objects with no store guard, so the exception half of FW-28 is not met. Test gaps: APDU object to static/array, buffer to transient/global Object[], bArray to instance field/array are untested (same guard code).'
   owner: independent reviewer agent 2026-11-30
 - id: FW-29
   kind: requirement
@@ -837,12 +838,13 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: fail
+  status: partial
   evidence:
   - 'Independent review 2026-11-30 (reviewer A): Open review finding #2: probe cases 147/148 (tests/integration/jcsystem_transaction_applet_test.py
     --case 147/148) fail: storing the APDU buffer, the APDU object and the install bArray is not refused
     (build/review-regressions/probe-147.log, probe-148.log, 2026-11-28); main.cpp:2782/2859 and interpretor.cpp:192
     still use addArray/addInstance, not global/temporary-EPO allocation.'
+  - 'Independent review 2026-12-01 (review #2 fix reviewer): APDU object is now a temporary JCRE entry point object (main.cpp:2873-2876, heap.cpp:809) and stores are refused (probe 147 bit 8; VPCD 159/159 re-run, physical log jcsystem-transaction-physical-20261201T080611Z.log). Partial: JCRE exception EPOs are not temporary (heap.cpp:1271/1283); availability gap: pin table 32 (heap.cpp:251) and temporary table 48 (heap.cpp:803) are below 40 contexts (jc_config.h:35, main.cpp:145) plus 10 OneShot instances, so applets 33+ selected in one session get 6F00 on every APDU (fail-closed, no unguarded object) until reset.'
   owner: independent reviewer agent 2026-11-30
 - id: SHR-08
   kind: requirement
@@ -853,7 +855,7 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: fail
+  status: pass
   evidence:
   - 'Independent review 2026-11-30 (reviewer A): Open review finding #2: probe cases 147/148 (tests/integration/jcsystem_transaction_applet_test.py
     --case 147/148) fail: storing the APDU buffer, the APDU object and the install bArray is not refused
@@ -861,6 +863,7 @@ requirements:
     still use addArray/addInstance, not global/temporary-EPO allocation. Positive part: makeGlobalArray
     results and OneShot cannot be stored (tools/test-jcsystem-transaction-applet (artifacts/logs/delpol3-test-jcsystem-transaction-applet.log,
     141/141) and tools/test-jcsystem-transaction-physical (artifacts/logs/jcsystem-transaction-physical-20261130T121501Z.log)).'
+  - 'Independent review 2026-12-01 (review #2 fix reviewer): APDU buffer, APDU object and install bArray can no longer be kept beyond their lifetime: stores to instance/static fields and array components throw SecurityException (probe 147 0F, 148 01; tools/test-jcsystem-transaction-applet re-run 159/159; physical artifacts/logs/jcsystem-transaction-physical-20261201T080611Z.log). Buffer is pinned per context, zero-filled after each command copy (main.cpp:2811-2816), never reachable from persistent roots (global arrays are refused by all store guards and skipped in persistent_inventory.cpp:560), released in ~Context (context.cpp:553-558); install bArray released by scope guard (interpretor.cpp:163-167). releaseGlobalInstance compaction (heap.cpp:879-887) is correct and clears temporary status on index reuse. Residual: capacity overflow noted under SHR-07 is fail-closed.'
   owner: independent reviewer agent 2026-11-30
 - id: SHR-09
   kind: requirement
