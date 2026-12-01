@@ -39387,3 +39387,16 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   - `build-pc --profile max_crypto` OK; `test-sio-cross-aid-vpcd` 35/0; `test-rmi-subclass-vpcd` 3/0.
 - Decision: CAPIN-07 resolveClassref bound accepted. Gap: the unit harness covers only the CAP 2.1 JCAlgTest image.
 - Artifacts/logs: `artifacts/logs/sio-cross-aid-vpcd-20261201T203523Z.log` (ignored by git).
+
+## 2026-12-01 QKB findings and handoff refresh
+
+- Step-Id: `20261201-2138-qkb-handoff-refresh`
+- Task: Record reusable recovery findings and keep HANDOFF current.
+- When: '2026-12-01 21:37 CET' - '2026-12-01 21:38 CET'
+- Model: `claude-opus-5-5`
+- Change:
+  - `.agent/QKB.md` gains three entries: worktree bisect pitfalls (OS patches, `GIT_DIR` from `git bisect run`), the PC emulator binary missing after an ARM build, and `classInfoStartOffset()` being valid only for CAP 2.2+.
+  - `.agent/HANDOFF.md` records F42D's current firmware and state, today's accepted items, and the pending owner decision on RV-43.
+  - Note: the CAPIN-07 fix commit `ba6683aa` also normalized `jc_cp.cpp` line endings to CRLF. This is whitespace only; left as is to avoid a second churn.
+- Validation: HANDOFF is under 60 lines. No code change.
+- Artifacts/logs: none.

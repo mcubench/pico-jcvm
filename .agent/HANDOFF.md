@@ -11,9 +11,9 @@ Updated 2026-12-01. Use [TODO.md](../TODO.md) for priorities and
   (UF2 `fb8971b2…cb9fd`) with three applets preserved. ECTester SELECT
   returned `6A82` on both compared images. Prior results:
   `artifacts/results/ectester-full-05fb3d0b-9795/`.
-- F42D (reader suffix `02 00`) runs normal max_crypto `6068b223`
-  (UF2 `e3f0f294…`) and is ISD-only after `tools/test-cap-malformed-physical`
-  (31 LOAD rejections, 3 runtime faults, 2026-12-01 20:13 CET).
+- F42D (reader suffix `02 00`) runs normal max_crypto `ba6683aa`
+  (UF2 `ae70bd1a…`) and is ISD-only after the SIO, transaction, malformed-CAP
+  and cipher physical suites (2026-12-01 21:3x CET).
 - 07E7 runs the ARM LOAD progress development image (`afb6e014…9a19`)
   and holds JCMathLib. It previously exhausted storage during an API probe.
   Start acceptance from a fresh empty card.
@@ -31,8 +31,9 @@ Updated 2026-12-01. Use [TODO.md](../TODO.md) for priorities and
   and same-CAP transients restore (test fixes). VPCD wrappers that need
   max_crypto must build it: `test-vpcd-persistence` leaves a baseline build.
 - CCID-02 needs the owner-run raw-USB window (EXT CCID02-RAW-USB-20261201).
-  CAPIN-07 and RV-01 physical acceptance passed; their remaining items are in
-  TODO.
+  Accepted 2026-12-01: RV-43, RV-44 (hardware via diagnostic image,
+  `tools/test-rollback-failure-physical`), CAPIN-07 resolveClassref bound.
+  Owner decision pending: whether RV-43 needs a physical frame-path injection.
 - Continue the batched P0 physical cases in TODO. The exact EE11 RSA-CRT
   replay passed at APDU 7110. The external request asks for Windows starting
   state from memory. The EE11 transaction and RAM-pressure checks are
