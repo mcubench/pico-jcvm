@@ -49,7 +49,7 @@ normal image where practical. Measure before optimizing.
 
 ### CAPIN-04
 
-- [ ] EE11 verified the 64/65-frame boundary and same-session recovery. Exercise injected method-entry allocation failure through the full APDU path (RV-20261106-43).
+- [ ] EE11 verified the 64/65-frame boundary and same-session recovery. Injected method-entry allocation failure through the full APDU path passed on the PC emulator (RV-20261106-43, `tools/test-frame-alloc-injection-vpcd`); the hook exists only in diagnostic PC builds.
 
 ### CAPIN-05
 
@@ -294,8 +294,10 @@ See the [review](docs/archive/review_20261106.md) and [detailed cases](.agent/ar
 
 - [ ] **RV-20261106-43 — Contain allocation failure during package-stack insertion at method entry.** P1. Owners: HARD-01 / CTX-01 / EMU-01. Host injection preserves the
   caller frame, package, locals and arguments. The target path maps allocation
-  failure to the stack-overflow path. Inject through an APDU, audit analogous
-  noexcept paths, and measure allocation count and method-heavy latency. [R43](docs/archive/review_20261106.md#r43--p1-method-entry-package-bookkeeping-can-terminate-on-allocation-failure)
+  failure to the stack-overflow path. APDU-level injection passed on the PC
+  emulator 2026-12-01 (`tools/test-frame-alloc-injection-vpcd`: 6F00, then the
+  same session recurses to 64 frames). Open: audit analogous noexcept paths,
+  and measure allocation count and method-heavy latency. [R43](docs/archive/review_20261106.md#r43--p1-method-entry-package-bookkeeping-can-terminate-on-allocation-failure)
 
 - [ ] **RV-20261106-44 — Preserve recovery state when rollback itself fails.** P1. Owners: PERSIST-03 / STORE-01 / HARD-01. Host failure injection
   verifies journal retention, `6581` while recovery is blocked, no partial

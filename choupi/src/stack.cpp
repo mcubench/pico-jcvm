@@ -35,6 +35,7 @@
 #ifdef PC_VERSION
 #include <cstdio>
 #include <cstdlib>
+#include <new>
 #endif
 
 namespace jcvm {
@@ -144,6 +145,19 @@ void Stack::push_Frame(const uint8_t nargs, const uint8_t max_locals,
                      nargs > 3 ? static_cast<unsigned>(new_fp[3]) : 0);
   }
 
+#if defined(PC_VERSION) && defined(CHOUPI_ENABLE_TEST_HOOKS)
+  // RV-20261106-43 test hook: the first insertion of frame number
+  // CHOUPI_TEST_FAIL_FRAME_INSERT_DEPTH fails like a list-node allocation.
+  static long fail_depth = [] {
+    const char *value = std::getenv("CHOUPI_TEST_FAIL_FRAME_INSERT_DEPTH");
+    return value != nullptr ? std::atol(value) : 0L;
+  }();
+  if (fail_depth > 0 &&
+      this->frames.size() + 1 == static_cast<size_t>(fail_depth)) {
+    fail_depth = 0;
+    throw std::bad_alloc();
+  }
+#endif
   this->frames.emplace_front(new_fp, new_op, new_tos, new_eos, new_pc);
 
   if (previous_frame != nullptr && adjust_previous_tos) {

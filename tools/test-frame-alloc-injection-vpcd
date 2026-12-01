@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# RV-20261106-43: inject a frame-insertion allocation failure through an APDU
+# (transaction probe case 125, recursion) on a CHOUPI_ENABLE_TEST_HOOKS PC
+# build, then restore the normal max_crypto PC build.
+set -euo pipefail
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+source "${repo_root}/tools/common.sh"
+require_host_usb_access
+log_dir="${repo_root}/artifacts/logs"
+mkdir -p "${log_dir}"
+"${repo_root}/tools/build-jcsystem-transaction-probe" > /dev/null
+restore_normal() {
+  CHOUPI_ENABLE_TEST_HOOKS=OFF "${repo_root}/tools/build-pc" --profile max_crypto \
+    > "${log_dir}/build-pc-frame-alloc-restore.log" 2>&1
+}
+trap restore_normal EXIT
+CHOUPI_ENABLE_TEST_HOOKS=ON "${repo_root}/tools/build-pc" --profile max_crypto \
+  > "${log_dir}/build-pc-frame-alloc-hooks.log" 2>&1
+python3 "${repo_root}/tests/integration/jcsystem_transaction_applet_test.py" \
+  --case 125 --inject-frame-alloc-depth "${FRAME_ALLOC_DEPTH:-10}" "$@"

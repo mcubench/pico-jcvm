@@ -39194,3 +39194,22 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   - HANDOFF records F42D's current firmware and state, CCID-02's external dependency, and the CAPIN-07/RV-01 physical results.
 - Validation: HANDOFF is under 60 lines. No code change.
 - Artifacts/logs: none.
+
+## 2026-12-01 RV-20261106-43 APDU-level frame allocation failure injection
+
+- Step-Id: `20261201-2024-rv43-apdu-frame-alloc-injection`
+- Task: CAPIN-04 / RV-20261106-43 (inject method-entry allocation failure through an APDU).
+- When: '2026-12-01 20:18 CET' - '2026-12-01 20:24 CET'
+- Model: `claude-opus-5-5`
+- Change:
+  - `choupi/src/stack.cpp`: a test hook, PC and `CHOUPI_ENABLE_TEST_HOOKS` only. When `CHOUPI_TEST_FAIL_FRAME_INSERT_DEPTH=N` is set, the first insertion of frame number N throws `std::bad_alloc` just before the frame-list allocation.
+  - `tests/integration/jcsystem_transaction_applet_test.py --inject-frame-alloc-depth N`: for case 125 (recursion), the depth-62 APDU must return 6F00 (injected failure mapped to StackOverflowException). The same session must then return 3F9000 at depth 62, 6F00 at depth 63, and 3F9000 again.
+  - `tools/test-frame-alloc-injection-vpcd` builds the test-hooks PC emulator, runs it, and restores the normal max_crypto PC build.
+  - TODO CAPIN-04 and RV-43 updated.
+- Validation:
+  - Injection run: 3/0. The first APDU returned 6F00 where depth 62 normally returns 3F9000, so the hook fired.
+  - The restored build has `CHOUPI_ENABLE_TEST_HOOKS=OFF`. The normal transaction suite passes 164/0.
+  - ARM `max_crypto` build: mode=normal, no C/C++ warnings. `cycle choupi` PASS on F42DD9D07D6D2B07 (UF2 `66e3d2fee4bd9947…`).
+  - The hook is not compiled into normal or ARM builds, so there is no physical injection. The containment code (`RecoverableAllocationScope` and the `bad_alloc` to StackOverflowException mapping, `20261127-0818`) is the same on both targets.
+- Decision: RV-43 stays open for the noexcept-path audit and the allocation/latency measurement.
+- Artifacts/logs: `artifacts/logs/build-pc-frame-alloc-{hooks,restore}.log`, `artifacts/logs/cycle-choupi-20261201T192334Z.log` (ignored by git).

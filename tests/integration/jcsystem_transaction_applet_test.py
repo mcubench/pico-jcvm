@@ -57,6 +57,12 @@ def main() -> int:
         help="run only this numbered APDU case; may be repeated",
     )
     parser.add_argument(
+        "--inject-frame-alloc-depth", type=int,
+        help=("RV-20261106-43: with a CHOUPI_ENABLE_TEST_HOOKS PC build, fail the "
+              "first insertion of this frame depth as an allocation failure "
+              "during case 125"),
+    )
+    parser.add_argument(
         "--restore-existing", action="store_true",
         help="reuse saved emulator memory and restore the installed applet",
     )
@@ -95,6 +101,9 @@ def main() -> int:
         help="expected explicit Applet.register(AID) failure reason reported by case 70",
     )
     args = parser.parse_args()
+    if args.inject_frame_alloc_depth:
+        os.environ["CHOUPI_TEST_FAIL_FRAME_INSERT_DEPTH"] = str(
+            args.inject_frame_alloc_depth)
     if not 0 <= args.gc_pressure_rounds <= 1000:
         parser.error("--gc-pressure-rounds must be between 0 and 1000")
     if args.light_install and args.install_params is not None:
@@ -400,6 +409,24 @@ def main() -> int:
                     else cases
                 )
                 for p1, expected, label in selected_cases:
+                    if p1 == 125 and args.inject_frame_alloc_depth:
+                        # RV-20261106-43: the injected frame-insertion failure
+                        # surfaces as StackOverflowException (6F00); the same
+                        # session then recurses to 64 frames normally.
+                        injected = exchange(connection, bytes((0x80, 0, p1, 62, 0)),
+                                            "injected frame allocation failure",
+                                            b"\x6f\x00")
+                        after = exchange(connection, bytes((0x80, 0, p1, 62, 0)),
+                                         "64 frames are usable after the failure")
+                        limit = exchange(connection, bytes((0x80, 0, p1, 63, 0)),
+                                         "65th frame is still rejected", b"\x6f\x00")
+                        again = exchange(connection, bytes((0x80, 0, p1, 62, 0)),
+                                         "64 frames are usable again")
+                        if injected or after != expected or limit or again != expected:
+                            raise RuntimeError(f"{label}: unexpected response data")
+                        print("TEST:PASS RV-20261106-43 frame allocation failure "
+                              "is contained and the session recovers")
+                        continue
                     if p1 == 125:
                         # process() consumes one frame. Depth 62 adds 63
                         # recursive frames, and depth 63 requires one more.
