@@ -4236,6 +4236,18 @@ requirements:
     persisted before 04becd20 (javacard-rom-metadata.h:265-273), and it is now unused. (d) Low: the abort hook (context.cpp:527-537)
     does not null session references, so a key built inside an aborted transaction stays in use by a Cipher. (e) setKey(new) without
     re-init now throws UNINITIALIZED_KEY (fail-closed; reason code debatable).'
+  - 'Independent review 2026-12-01 (RSA Cipher check reviewer): commit 34c8a43a (test b8d0590b). Gap (a) is closed: checkRsaKeyComponents
+    (choupi/src/native_rsa_cipher.cpp:456-492) runs in checkKeyWorkspace for RSA update/doFinal and compares, in constant time (OR-accumulate,
+    asm barrier, one final branch), exactly the layout init() writes: plain/public MODULUS[0,k) and EXPONENT[0,k), CRT P,Q,DP,DQ,PQ at
+    i*ceil(k/2), with k from MODULUSLENGTH (= init keyLength). expectedKeyComponent (402-421) is shared with loadKeyComponent, and NativeKey
+    stores components right-aligned (native_key.cpp:405-420), so an unchanged key (leading zeros, short Q) cannot false-reject; the derived
+    CRT modulus is a function of the compared P,Q, so not comparing it is safe. Cleared components fail closed (length<=0 -> UNINITIALIZED_KEY);
+    null/array key refs are rejected earlier by checkCipherKeyStillInitialized. The expected buffer is wiped by RsaSensitiveBufferGuard. The
+    loadKeyComponent reorder is not observable (workspaces are allocated at exact size and init already checked lengths). Low: the vector
+    in expectedKeyComponent (416) is unguarded until it returns, so a throw inside copyByteEntriesTo would free it unwiped (bounds are checked
+    first, so not expected). Re-run 2026-12-01: tools/test-jcsystem-transaction-applet --case 166 PASS; tools/test-asymm-crypto-vpcd 113/113
+    (RSA/RSA-CRT PKCS1/OAEP, generated keys). Partial stays: probe 166 covers RSA-512 public NOPAD encrypt only; no test for RSA private,
+    CRT, transient keys, update(), or a component changed without clearKey; open items (b)-(e) above remain.'
   owner: independent reviewer agent 2026-11-30
 - id: CRY-08
   kind: requirement
@@ -4277,6 +4289,10 @@ requirements:
     the selected and inactive contexts (choupi/src/heap.cpp:1089-1092, choupi/src/main.cpp:2165-2182). Cases 150-153 and 160-165 pass on
     VPCD with object deletion on (2026-12-01). Partial: there are still no tests for transient DES, RSA or GCM/CCM/CTR keys, and the
     RSA gap from CRY-07 remains.'
+  - 'Independent review 2026-12-01 (RSA Cipher check reviewer): commit 34c8a43a does not change clear-event handling. A transient RSA key
+    whose event fired fails the workspace marker (RSA workspaces take the key clear event, native_rsa_cipher.cpp:568-600) and NativeKey_isInitialized
+    before checkRsaKeyComponents runs, and if reached a zeroed component length fails closed. The CRY-07 RSA byte-comparison gap is closed.
+    Partial: still no test for transient RSA/RSA-CRT, DES or GCM/CCM/CTR keys.'
   owner: independent reviewer agent 2026-11-30
 - id: CRY-10
   kind: requirement

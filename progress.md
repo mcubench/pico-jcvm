@@ -37949,3 +37949,19 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Finding 3 is now fixed for RSA too.
 - Decision: The cost per doFinal is one component rebuild and comparison, small next to the RSA operation. Independent review pending. The tests still do not cover DES, CBC/CTR/XTS, GCM/CCM, RSA-CRT or transient keys.
 - Artifacts/logs: as above (ignored by git).
+
+## 2026-12-01 RSA Cipher check review: correct; CRY-07/09 stay partial (test breadth)
+
+- Step-Id: `20261201-0821-rsa-cipher-check-review`
+- Task: independent review of `34c8a43a`.
+- When: '2026-12-01 08:17 CET' - '2026-12-01 08:21 CET'
+- Model: `claude-opus-5-5` (coordinator); the verdict is a separate reviewer agent's.
+- Change: The reviewer appended evidence to CRY-07 and CRY-09 (both stay `partial`); dashboard regenerated.
+- Result:
+  - Correct; it closes CIPHER-CLEARKEY 3 for RSA. The comparison matches init's layout through the shared `expectedKeyComponent`. There is no false-reject path (components are right-aligned), and the CRT modulus is derived from the compared P and Q.
+  - The loop is constant-time with a barrier, and the check fails closed.
+  - Low: the vector built in `expectedKeyComponent` is unguarded until it returns.
+  - The reviewer re-ran `--case 166` and `tools/test-asymm-crypto-vpcd` 113/113.
+- Validation: `tools/security-requirements check` 0 errors.
+- Decision: What keeps CRY-07/09 partial is test breadth: no case covers DES, CBC/CTR/XTS, GCM/CCM, RSA private or CRT, transient keys, update(), or a component changed without clearKey(). Also open: the ROM field-index shift for older persistent Ciphers and the transaction-abort hook (TODO CIPHER-CLEARKEY).
+- Artifacts/logs: none.
