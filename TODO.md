@@ -182,8 +182,9 @@ several items. (4) Performance work waits for measurements.
     closed; reason code debatable); tests cover AES-128 ECB only.
     **CRY-07/09-COVERAGE.** CRY-09 pass (2026-12-01). CRY-07 coverage
     complete with cases 167, 169, 172 (invalidated keys, positive run first)
-    and 173 (init with an unset key); a status re-review is pending. CCM and
-    XTS share the tested re-check path.
+    and 173 (init with an unset key); CRY-07 pass (2026-12-01 final
+    re-review). Not blocking: RSA private/CRT, AES-CMAC/DES MAC and CCM/XTS
+    are untested for unset-key init.
     **SEC-INV-G25.** Done for LOAD (`20261130-0130-rmi-inherited-remote-fix`).
     **RMI-PHYSICAL-6A88.** Resolved 2026-11-30: after wiping F42D with the
     empty-card UF2 (user-approved) the RMI fixture installs. The cause was

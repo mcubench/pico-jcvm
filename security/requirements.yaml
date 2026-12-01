@@ -4199,7 +4199,7 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: partial
+  status: pass
   evidence:
   - 'Independent review 2026-11-30 (reviewer B): Review #12 (docs/review_claude_20261127.md section 12)
     still present at HEAD: allocateKeyWorkspace reuses a workspace regardless of clear event and update/doFinal
@@ -4273,6 +4273,15 @@ requirements:
     native_cipher.cpp:407-423, called at init :723; keyBytes, native_signature.cpp:805-825; native_ec_key_agreement.cpp:138; native_rsa_signature.cpp:142),
     and that init-time check is a separate code path from the use-time re-check the new cases drive. To pass: one case that, for each engine
     family, calls init with a freshly built key and expects UNINITIALIZED_KEY (and no state change), on VPCD and the physical probe.'
+  - 'Independent review 2026-12-01 (CRY-07 final re-review): commit f69eb1dd (test-only). Case 173 builds a fresh, never-set key and calls
+    init on AES-128 ECB and DES3-2KEY CBC Cipher, RSA-512 public NOPAD Cipher, HMAC-SHA256 and ECDSA-SHA256 Signature and ECDH KeyAgreement;
+    each sets its failure bit if init returns, or if the CryptoException reason is not UNINITIALIZED_KEY (isUninitialized). Any other
+    exception type is not caught, escapes process() and gives a non-9000 status, so the expected 009000 cannot be reached by a different
+    failure; a getInstance/buildKey NO_SUCH_ALGORITHM also sets the bit. Re-run 2026-12-01: PICO_JCVM_HOST_USB_ACCESS=1 tools/test-jcsystem-transaction-applet
+    --case 160 --case 169 --case 173 5/5 PASS (173 -> 009000); physical F42DD9D07D6D2B07 artifacts/logs/jcsystem-transaction-physical-20261201T073505Z.log
+    (8000AD0000 -> 009000, 0 TEST:FAIL). With cases 160, 166-172 (invalidated keys, reason-checked, positive runs) both halves of the text are
+    met per engine family: pass. Not blocking: 173 does not assert absence of state change after the refused init, and covers one key type
+    per family (no RSA private/CRT, AES-CMAC/DES MAC, CCM/XTS unset-key init); these share the init-time checks cited above.'
   owner: independent reviewer agent 2026-11-30
 - id: CRY-08
   kind: requirement

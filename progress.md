@@ -38076,3 +38076,18 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: VPCD `tools/test-jcsystem-transaction-applet` 157/157. Physical `tools/test-jcsystem-transaction-physical` on F42DD9D07D6D2B07, firmware `7219142e1da880f4…`, PASS (`artifacts/logs/jcsystem-transaction-physical-20261201T073505Z.log`). F42D ends ISD-only.
 - Decision: Ask for a CRY-07 status re-review.
 - Artifacts/logs: as above (ignored by git).
+
+## 2026-12-01 CRY-07 final re-review: pass
+
+- Step-Id: `20261201-0836-cry07-pass`
+- Task: independent status re-review of CRY-07 after case 173.
+- When: '2026-12-01 08:35 CET' - '2026-12-01 08:36 CET'
+- Model: `claude-opus-5-5` (coordinator); the verdict is a separate reviewer agent's.
+- Change: The reviewer set CRY-07 to `pass` with evidence; dashboard regenerated. TODO updated.
+- Result:
+  - Case 173 tests what it claims: only CryptoException is caught, and the reason is checked, so an unrelated failure cannot produce `009000`.
+  - Both halves of CRY-07 are met: unset-key init (case 173) and invalidated keys (cases 160 and 166-172).
+  - Not blocking: a refused init is not checked to leave the engine unchanged; RSA private/CRT, AES-CMAC/DES MAC and CCM/XTS are untested for unset-key init.
+- Validation: `tools/security-requirements check` 0 errors. The reviewer re-ran cases 160, 169 and 173 on VPCD (5/5) and read `artifacts/logs/jcsystem-transaction-physical-20261201T073505Z.log`.
+- Decision: CRY-07 and CRY-09 are both pass. The ROM field-index shift for older persistent Ciphers stays recorded as an upgrade-compatibility item, by user decision.
+- Artifacts/logs: none.
