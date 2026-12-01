@@ -11,7 +11,9 @@ Updated 2026-12-01. Use [TODO.md](../TODO.md) for priorities and
   (UF2 `fb8971b2…cb9fd`) with three applets preserved. ECTester SELECT
   returned `6A82` on both compared images. Prior results:
   `artifacts/results/ectester-full-05fb3d0b-9795/`.
-- F42D (reader suffix `02 00`) was last ISD-only after GP-02.
+- F42D (reader suffix `02 00`) runs normal max_crypto `dd7d0632`
+  (UF2 `73764fba…`) and is ISD-only after the PQC, SIO and transaction
+  physical suites (2026-12-01 19:4x CET).
 - 07E7 runs the ARM LOAD progress development image (`afb6e014…9a19`)
   and holds JCMathLib. It previously exhausted storage during an API probe.
   Start acceptance from a fresh empty card.
@@ -20,10 +22,14 @@ Updated 2026-12-01. Use [TODO.md](../TODO.md) for priorities and
 
 ## Work in progress and next actions
 
-- FW-25 remains partial in the requirements tracker. The existing six-file
-  worktree change is outside the documentation cleanup. The latest committed
-  RSA/EC deselect regression is `b800e760`. The library-statics finding
-  affecting SEC_INV_001/002 is deferred by user decision.
+- FW-25 is `pass` (independent review `30a46878`). CAP-06 stays partial
+  after the 0xFFFF install-offset fix (review `78b00802`). The
+  library-statics finding affecting SEC_INV_001/002 is deferred by user
+  decision.
+- Fixed 2026-12-01: interface-only library LOAD (`b550825a`), emulator exit
+  use-after-free in the global heap (`dd7d0632`), SIO VPCD wrapper profile
+  and same-CAP transients restore (test fixes). VPCD wrappers that need
+  max_crypto must build it: `test-vpcd-persistence` leaves a baseline build.
 - Continue the batched P0 physical cases in TODO. The exact EE11 RSA-CRT
   replay passed at APDU 7110. The external request asks for Windows starting
   state from memory. The EE11 transaction and RAM-pressure checks are

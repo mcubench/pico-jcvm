@@ -39009,3 +39009,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   - Dropped the wrong comment that seed expansion into transient keys fails. TODO entry removed.
 - Validation: `tests/integration/test_pqc_vpcd.py` 999 cases PASS. Physical `tools/test-pqc-pcsc` on F42DD9D07D6D2B07 (firmware `73764fba1710b71d…`) 999/999, cleanup PASS (`artifacts/logs/pqc-pcsc-F42DD9D07D6D2B07-20261201T184318Z`). No firmware change.
 - Artifacts/logs: as above (ignored by git).
+
+## 2026-12-01 Handoff refresh after FW-25, CAP-06 and emulator fixes
+
+- Step-Id: `20261201-1948-handoff-refresh`
+- Task: Keep HANDOFF current.
+- When: '2026-12-01 19:48 CET' - '2026-12-01 19:48 CET'
+- Model: `claude-opus-5-5`
+- Change: `.agent/HANDOFF.md` records F42D's current firmware and state, the FW-25 and CAP-06 results, today's fixes, and the profile-ordering pitfall for VPCD wrappers.
+- Validation: HANDOFF is under 60 lines.
+- Artifacts/logs: none.
