@@ -200,8 +200,10 @@ several items. (4) Performance work waits for measurements.
     (D) `isUnstorableJcreReference` returns false when its own check throws
     (SEC_INV_015, minor; returning true would refuse VM-internal stores made
     without an active context, so this needs care);
-    (E) tests cover only ISOException of the 8 framework classes, no
-    applet-own exception store, and no cross-context case. Tests do not cover the APDU object in a static or array, or the
+    (E) partly covered: case 177 (applet-own exception stays storable; APDU
+    object refused in static and array), case 176, SIO 0x56. Still untested:
+    TLV/String/Bio/Bio1toN/External factories, the foreign-owned Object[]
+    fast path, and the bArray in a field or array. Tests do not cover the APDU object in a static or array, or the
     bArray in a field or array.
     **SEC-INV-G25.** Done for LOAD (`20261130-0130-rmi-inherited-remote-fix`).
     **RMI-PHYSICAL-6A88.** Resolved 2026-11-30: after wiping F42D with the

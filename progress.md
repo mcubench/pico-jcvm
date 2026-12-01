@@ -38396,3 +38396,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `tools/security-requirements check` 0 errors. The reviewer re-ran the transaction applet suite 162/162 and SIO VPCD 35/35.
 - Decision: Add the E coverage that the probe can reach, then judge D: failing closed there could refuse VM-internal stores made without an active context, such as a restore at boot, so it needs analysis first.
 - Artifacts/logs: none.
+
+## 2026-12-01 REVIEW2-EXCEPTIONS E coverage: negative control and APDU object in static/array
+
+- Step-Id: `20261201-1305-review2-e-coverage`
+- Task: REVIEW2-EXCEPTIONS finding E (test gaps).
+- When: '2026-12-01 13:04 CET' - '2026-12-01 13:05 CET'
+- Model: `claude-opus-5-5`
+- Change: The probe applet gains case 177: an applet's own `new ISOException` stays storable (negative control: no false positive), and the APDU object is refused in a static field and in an Object[]. The expected mask is `07`; it is in the default VPCD list and the physical probe. This is a coverage test; it passes at HEAD.
+- Validation: VPCD `tools/test-jcsystem-transaction-applet` 163/163. Physical `tools/test-jcsystem-transaction-physical` on F42DD9D07D6D2B07, firmware `a3a538d1abfd887e…` built from the current VM source, PASS with case 177 `07` (`artifacts/logs/jcsystem-transaction-physical-20261201T120444Z.log`). F42D ends ISD-only.
+- Decision: Still untested: the TLV/String/Bio/Bio1toN/External factories, the foreign-owned Object[] fast path, and the bArray in a field or array. D remains.
+- Artifacts/logs: as above (ignored by git).

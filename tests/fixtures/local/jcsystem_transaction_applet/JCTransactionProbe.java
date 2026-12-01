@@ -2704,6 +2704,25 @@ public final class JCTransactionProbe extends Applet {
         buffer[0] = rejected;
         break;
       }
+      case (byte)177: {
+        // REVIEW2-EXCEPTIONS E: an applet's own exception stays storable
+        // (negative control); the APDU object is refused in a static field
+        // and in an array.
+        byte result = 0;
+        if (apduStoreArray == null) apduStoreArray = new Object[1];
+        try {
+          exceptionStoreField = new ISOException((short)0x6A81);
+          result |= 1;
+        } catch (SecurityException unexpected) {
+        }
+        try { staticExceptionStore = apdu; } catch (SecurityException s) { result |= 2; }
+        try { apduStoreArray[0] = apdu; } catch (SecurityException s) { result |= 4; }
+        exceptionStoreField = null;
+        staticExceptionStore = null;
+        apduStoreArray[0] = null;
+        buffer[0] = result;
+        break;
+      }
       case (byte)153: {
         byte result = 2;
         try {
