@@ -37761,3 +37761,18 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `tools/test-jcsystem-transaction-applet` fails on case 162 (`02`); `--case 163` fails (`02`).
 - Decision: The 16 KiB crash is a memory-safety finding that needs a requirement ID, a minimal regression test and an ARM check. It is not fixed in this step.
 - Artifacts/logs: `artifacts/repro/cap-16k-crash/` (ignored by git; the patch is the committed reproducer).
+
+## 2026-12-01 VPCD-CAP16K-CRASH analysis: probable out-of-bounds CAP read in the VM
+
+- Step-Id: `20261201-0800-cap16k-crash-analysis`
+- Task: TODO VPCD-CAP16K-CRASH (new memory-safety finding).
+- When: '2026-12-01 07:48 CET' - '2026-12-01 08:00 CET'
+- Model: `claude-opus-5-5`
+- Change: analysis only; TODO updated.
+- Validation:
+  - Under gdb, the reproducer (16,467-byte load file, `--package-id 63 --cap-code`) ends in `javacard_os::arch::host::emulator::single_step_with_address_allowed` panicking on "unauthorized address 0x5555567d522a (RAM 0x555555800000, offset 0xfd522a)".
+  - The emulator panics only when an access still faults after the page has been unlocked, so the guest read unmapped host memory.
+  - `CapLoadSession::addLoadBlock` (`src/cap_load.cpp:1311-1318`) bounds the copy. The PC CAP store serves the code from a host heap vector, `host_package_read(...)->code` (`main_pc.cpp:170-176`).
+- Result: Probable out-of-bounds read of CAP data during execution. It surfaces only when the read crosses into unmapped memory, which happens for this CAP size.
+- Decision: Next, a bounds-checked or ASan host run of the CAP accessors with the reproducer, then a requirement ID and a minimal regression test. Check ARM with the same CAP only after the cause is known.
+- Artifacts/logs: scratch only.

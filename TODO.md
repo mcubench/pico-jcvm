@@ -168,7 +168,19 @@ several items. (4) Performance work waits for measurements.
     `tests/fixtures/local/jcsystem_transaction_applet/cap16k-crash-repro.patch`,
     then run `tools/test-jcsystem-transaction-applet`. Not yet checked on
     ARM hardware. CAP slots are 0x11000 bytes, so the slot size is not the
-    limit. Root cause unknown; regression test and fix are next.
+    limit. Analysis 2026-12-01:
+    - The install path (`install_vpcd_applet`, `addLoadBlock`) is
+      bounds-checked and accepts the code.
+    - The crash happens later, while the VM executes ("REMOTE CALL TO CTX 2").
+    - The emulator unlocks protected guest pages and panics only when an
+      access still faults. So the VM read genuinely unmapped host memory, at
+      an address past the host heap buffer that holds the CAP code
+      (`host_package_read(...)->code`, `main_pc.cpp:170-176`).
+    - Likely cause: an out-of-bounds read of CAP data in the VM. With smaller
+      CAPs the same read would land in mapped memory and go unnoticed, on ARM
+      as well.
+    Next: an ASan or bounds-checked host build of the CAP accessors (`JC_Cap`,
+    the component readers) with the reproducer, to find the reading site.
     **CIPHER-CLEARKEY.** Fixed 2026-11-30 with a ROM key-reference field (user
     decision); CRY-07/09 partial after independent review
     (`20261130-2240-cipher-review-verdict`). Finding 1 (failed re-init) fixed
