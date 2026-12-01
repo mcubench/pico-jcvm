@@ -182,10 +182,11 @@ several items. (4) Performance work waits for measurements.
     closed; reason code debatable); tests cover AES-128 ECB only.
     **CRY-07/09-COVERAGE (2026-12-01 status review: both partial).** To reach
     pass:
-    (a) done for the reason code (case 167 now expects UNINITIALIZED_KEY);
-    a positive run per Cipher scenario is still missing;
+    (a) done: reason code (case 167) and positive-run-then-clear for DES-CBC,
+    AES-CTR, AES-GCM and OneShot (case 172);
     (b) Signature (HMAC, ECDSA, RSA PKCS1) and ECDH done in case 169
-    (positive run, then UNINITIALIZED_KEY); Cipher CTR/CCM/XTS/OneShot open;
+    (positive run, then UNINITIALIZED_KEY); CCM and XTS (no public constant)
+    not covered;
     (c) CRY-09: transient DES, HMAC and EC deselect keys plus their engines
     and isInitialized() after the event done (cases 170/171); GCM/CCM/CTR
     state after the event and getKey after the event open.

@@ -38040,3 +38040,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: VPCD `tools/test-jcsystem-transaction-applet` 155/155. Physical `tools/test-jcsystem-transaction-physical` on F42DD9D07D6D2B07, firmware `7219142e1da880f4…`, PASS (`artifacts/logs/jcsystem-transaction-physical-20261201T073009Z.log`). F42D ends ISD-only.
 - Decision: Still open for CRY-07/09: a positive run per case-167 scenario, Cipher CTR/CCM/XTS/OneShot, AEAD/CTR state after the clear event, and getKey after the event.
 - Artifacts/logs: as above (ignored by git).
+
+## 2026-12-01 CRY-07 coverage: positive run then clearKey for DES-CBC, AES-CTR, AES-GCM and Cipher.OneShot
+
+- Step-Id: `20261201-0832-cry07-mode-coverage`
+- Task: TODO CRY-07/09-COVERAGE item (a) (positive run first) and the CTR/OneShot part of (b).
+- When: '2026-12-01 08:30 CET' - '2026-12-01 08:32 CET'
+- Model: `claude-opus-5-5`
+- Change: The probe applet gains the helper `cipherCheck()` (doFinal must work, then after clearKey it must throw UNINITIALIZED_KEY) and case 172. The case covers DES3-CBC, AES-CTR (`ALG_AES_CTR`, IV given), AES-GCM (12-byte nonce) and `Cipher.OneShot` AES-CBC. The expected mask is `00`; it is in the default VPCD list and the physical probe. These are coverage tests; they pass at HEAD.
+- Validation: VPCD `tools/test-jcsystem-transaction-applet` 156/156. Physical `tools/test-jcsystem-transaction-physical` on F42DD9D07D6D2B07, firmware `7219142e1da880f4…`, PASS (`artifacts/logs/jcsystem-transaction-physical-20261201T073142Z.log`). F42D ends ISD-only.
+- Decision: CCM (needs AEAD length parameters) and XTS (no public algorithm constant in the API) remain uncovered. AEAD/CTR state after a clear event and getKey after the event remain open. A status re-review of CRY-07/09 is next.
+- Artifacts/logs: as above (ignored by git).

@@ -53,7 +53,7 @@ def main() -> int:
     parser.add_argument("--timeout", type=float, default=300)
     parser.add_argument("--log", type=Path)
     parser.add_argument(
-        "--case", type=int, action="append", choices=range(1, 172),
+        "--case", type=int, action="append", choices=range(1, 173),
         help="run only this numbered APDU case; may be repeated",
     )
     parser.add_argument(
@@ -372,6 +372,7 @@ def main() -> int:
                     (168, b"\x01", "Cipher refuses a key created in an aborted transaction"),
                     (169, b"\x00", "Signature and KeyAgreement refuse a cleared key with UNINITIALIZED_KEY"),
                     (170, b"\x00", "transient DES, HMAC and EC deselect keys and their engines are cleared after deselect"),
+                    (172, b"\x00", "DES-CBC, AES-CTR, AES-GCM and OneShot refuse after clearKey with a positive run first"),
                     (166, b"\x01", "RSA Cipher refuses to run after clearKey and new components"),
                     (164, b"\x01", "Cipher holding the only key reference requests object deletion"),
                     (165, b"\x01", "Cipher key survives object deletion when only the Cipher holds it"),

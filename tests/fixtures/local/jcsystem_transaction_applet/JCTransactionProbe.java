@@ -384,6 +384,25 @@ public final class JCTransactionProbe extends Applet {
     return bit;
   }
 
+  // 0 when doFinal works before clearKey() and throws UNINITIALIZED_KEY
+  // after; bit when not refused; bit << 4 when the positive run failed.
+  private static byte cipherCheck(Cipher cipher, Key key, byte bit) {
+    byte[] data = new byte[16];
+    byte[] out = new byte[48];
+    try {
+      cipher.doFinal(data, (short)0, (short)16, out, (short)0);
+    } catch (CryptoException unexpected) {
+      return (byte)(bit << 4);
+    }
+    key.clearKey();
+    try {
+      cipher.doFinal(data, (short)0, (short)16, out, (short)0);
+    } catch (CryptoException refused) {
+      return refused.getReason() == CryptoException.UNINITIALIZED_KEY ? 0 : bit;
+    }
+    return bit;
+  }
+
   private static boolean sameBytes(byte[] left, byte[] right, short length) {
     return Util.arrayCompare(left, (short)0, right, (short)0, length) == 0;
   }
@@ -2543,6 +2562,41 @@ public final class JCTransactionProbe extends Applet {
           failed |= 0x20;
         } catch (CryptoException refused) {
           if (refused.getReason() != CryptoException.UNINITIALIZED_KEY) failed |= 0x20;
+        }
+        buffer[0] = failed;
+        break;
+      }
+      case (byte)172: {
+        // CRY-07: positive run, then clearKey, then UNINITIALIZED_KEY, for
+        // DES-CBC, AES-CTR, AES-GCM and Cipher.OneShot (AES-CBC).
+        byte failed = 0;
+        DESKey des = (DESKey)KeyBuilder.buildKey(KeyBuilder.TYPE_DES,
+            KeyBuilder.LENGTH_DES3_2KEY, false);
+        byte[] bytes = new byte[16];
+        Util.arrayFillNonAtomic(bytes, (short)0, (short)16, (byte)0x71);
+        des.setKey(bytes, (short)0);
+        Cipher desCipher = Cipher.getInstance(Cipher.ALG_DES_CBC_NOPAD, false);
+        desCipher.init(des, Cipher.MODE_ENCRYPT);
+        failed |= cipherCheck(desCipher, des, (byte)0x01);
+
+        AESKey ctrKey = aesKey(KeyBuilder.TYPE_AES, (byte)0x72);
+        Cipher ctr = Cipher.getInstance(Cipher.ALG_AES_CTR, false);
+        ctr.init(ctrKey, Cipher.MODE_ENCRYPT, new byte[16], (short)0, (short)16);
+        failed |= cipherCheck(ctr, ctrKey, (byte)0x02);
+
+        AESKey gcmKey = aesKey(KeyBuilder.TYPE_AES, (byte)0x73);
+        AEADCipher gcm = (AEADCipher)Cipher.getInstance(AEADCipher.ALG_AES_GCM, false);
+        gcm.init(gcmKey, Cipher.MODE_ENCRYPT, new byte[12], (short)0, (short)12);
+        failed |= cipherCheck(gcm, gcmKey, (byte)0x04);
+
+        AESKey oneShotKey = aesKey(KeyBuilder.TYPE_AES, (byte)0x74);
+        Cipher.OneShot oneShot = null;
+        try {
+          oneShot = Cipher.OneShot.open(Cipher.CIPHER_AES_CBC, Cipher.PAD_NOPAD);
+          oneShot.init(oneShotKey, Cipher.MODE_ENCRYPT);
+          failed |= cipherCheck(oneShot, oneShotKey, (byte)0x08);
+        } finally {
+          if (oneShot != null) oneShot.close();
         }
         buffer[0] = failed;
         break;

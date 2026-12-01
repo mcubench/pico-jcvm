@@ -142,6 +142,7 @@ public final class JCSystemTransactionPhysicalProbe {
         {"8000AA0000", "019000", "transient DES, HMAC and EC deselect keys set up"},
         {"00A4040008A000000062030101", "9000", "reselect clears CLEAR_ON_DESELECT keys"},
         {"8000AB0000", "009000", "transient DES, HMAC and EC deselect keys and their engines are cleared after deselect"},
+        {"8000AC0000", "009000", "DES-CBC, AES-CTR, AES-GCM and OneShot refuse after clearKey with a positive run first"},
         {"8000A60000", "019000", "RSA Cipher refuses to run after clearKey and new components"},
         {"8000A40000", "019000", "Cipher holding the only key reference requests object deletion"},
         {"8000A50000", "019000", "Cipher key survives object deletion when only the Cipher holds it"},
