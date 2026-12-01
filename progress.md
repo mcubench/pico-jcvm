@@ -38407,3 +38407,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: VPCD `tools/test-jcsystem-transaction-applet` 163/163. Physical `tools/test-jcsystem-transaction-physical` on F42DD9D07D6D2B07, firmware `a3a538d1abfd887e…` built from the current VM source, PASS with case 177 `07` (`artifacts/logs/jcsystem-transaction-physical-20261201T120444Z.log`). F42D ends ISD-only.
 - Decision: Still untested: the TLV/String/Bio/Bio1toN/External factories, the foreign-owned Object[] fast path, and the bArray in a field or array. D remains.
 - Artifacts/logs: as above (ignored by git).
+
+## 2026-12-01 REVIEW2-EXCEPTIONS D fail-closed regression test (fails before change)
+
+- Step-Id: `20261201-1305-review2-d-test`
+- Task: REVIEW2-EXCEPTIONS finding D (SEC_INV_015).
+- When: '2026-12-01 13:05 CET' - '2026-12-01 13:05 CET'
+- Model: `claude-opus-5-5`
+- Change: `tests/unit/jcarray/transient_allocation_failure_test.cpp`: with no active context, `Heap::isUnstorableJcreReference(local, 0xFF)` must return true (fail closed).
+- Validation: `tools/test-transient-allocation-failures` fails: `jcre_store_check_fails_closed_without_context`.
+- Artifacts/logs: scratch only.

@@ -63,6 +63,20 @@ int main() {
     for (const auto &reference : pinned) jcvm::Heap::releaseGlobalArray(reference);
     std::cout << "TEST:PASS pinned_apdu_buffers_for_every_context\n";
   }
+  {
+    // REVIEW2-EXCEPTIONS D (SEC_INV_015): with no active context the JCRE
+    // store check cannot be evaluated, so it must fail closed.
+    jcvm::Context::setActiveContext(nullptr);
+    jcvm::jref_t local;
+    local.setOffset(1);
+    const bool refused = jcvm::Heap::isUnstorableJcreReference(local, 0xFF);
+    jcvm::Context::setActiveContext(&context);
+    if (!refused) {
+      std::cerr << "TEST:FAIL jcre_store_check_fails_closed_without_context\n";
+      return 1;
+    }
+    std::cout << "TEST:PASS jcre_store_check_fails_closed_without_context\n";
+  }
   constexpr auto clear_on_reset =
       static_cast<jcvm::jbyte_t>(jcvm::CLEAR_ON_RESET);
 
