@@ -304,6 +304,29 @@ void JC_Instance::setNativeSessionField_Short(const uint16_t index,
   field.value = static_cast<jword_t>(value);
 }
 
+jref_t JC_Instance::getNativeSessionField_Reference(
+    const uint16_t index) const noexcept {
+  if (!this->native_session_fields ||
+      index >= this->native_session_fields->size()) {
+    return jref_t();
+  }
+  const jc_field_t &field = (*this->native_session_fields)[index];
+  if (field.type != FIELD_TYPE_OBJECT) return jref_t();
+  return jref_t(static_cast<uint16_t>(field.value));
+}
+
+void JC_Instance::setNativeSessionField_Reference(const uint16_t index,
+                                                   const jref_t value) {
+  if (index >= this->fields->size()) throw Exceptions::ArrayIndexOutOfBoundsException;
+  if (!this->native_session_fields) {
+    this->native_session_fields =
+        std::make_unique<std::vector<jc_field_t>>(this->fields->size());
+  }
+  jc_field_t &field = this->native_session_fields->at(index);
+  field.type = FIELD_TYPE_OBJECT;
+  field.value = static_cast<jword_t>(value.compact());
+}
+
 void JC_Instance::clearNativeSessionFields() noexcept {
   this->native_session_fields.reset();
 }

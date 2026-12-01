@@ -67,6 +67,7 @@ int cipherDesEcb(bool encrypt, std::vector<unsigned char> &key,
 #endif
 
 namespace {
+void checkSymmetricKeyBytes(JC_Instance &cipher, JC_Array &workspace);
 constexpr uint8_t kModeDecrypt = 1;
 constexpr uint8_t kModeEncrypt = 2;
 constexpr uint8_t kDesTransientReset = 1;
@@ -454,6 +455,7 @@ std::vector<unsigned char> symmetricKey(JC_Instance &cipher) {
   if (key->size() < 2 || key->getByteEntry(0) != kCipherKeyWorkspaceMarker)
     throwCryptoException(CryptoExceptionReason::UninitializedKey);
   checkCipherKeyStillInitialized(cipher);
+  checkSymmetricKeyBytes(cipher, *key);
   return readArray(key, 1, static_cast<uint16_t>(key->size() - 1));
 }
 
@@ -463,23 +465,47 @@ std::vector<unsigned char> symmetricKey(JC_Instance &cipher) {
 // its ROM `key` field (traced by GC), and update/doFinal re-check that the key
 // is still initialized, so clearKey() stops the Cipher.
 void rememberCipherKey(JC_Instance &cipher, jref_t keyReference) {
-  // Write only on change: Cipher objects are persistent, so this avoids a
-  // flash write on every init with the same key.
-  if (!(cipher.getField_Reference(
-            ROM_FIELD_INDEX_JAVACARDX_CRYPTO_CIPHER_CIPHER_KEY) ==
-        keyReference)) {
-    cipher.setField_Reference(ROM_FIELD_INDEX_JAVACARDX_CRYPTO_CIPHER_CIPHER_KEY,
-                              keyReference);
-  }
+  // A RAM session reference, like INITIALIZED: no flash write, not part of a
+  // transaction, dropped at card reset. GC traces session references, so the
+  // key stays reachable while the Cipher holds it (CIPHER-CLEARKEY 2/5).
+  cipher.setNativeSessionField_Reference(
+      ROM_FIELD_INDEX_JAVACARDX_CRYPTO_CIPHER_CIPHER_KEY, keyReference);
 }
 
 void checkCipherKeyStillInitialized(JC_Instance &cipher) {
-  const jref_t keyReference = cipher.getField_Reference(
+  const jref_t keyReference = cipher.getNativeSessionField_Reference(
       ROM_FIELD_INDEX_JAVACARDX_CRYPTO_CIPHER_CIPHER_KEY);
   if (keyReference.isNullPointer() || keyReference.isArray() ||
       javacard_security_NativeKey_isInitialized(keyReference) != TRUE)
     throwCryptoException(CryptoExceptionReason::UninitializedKey);
 }
+
+namespace {
+// CIPHER-CLEARKEY 3: the bytes copied at init() must still be the key's
+// current bytes, so clearKey() then setKey(other) cannot revive them.
+// Constant-time, because both sides are secret.
+void checkSymmetricKeyBytes(JC_Instance &cipher, JC_Array &workspace) {
+  const jref_t keyReference = cipher.getNativeSessionField_Reference(
+      ROM_FIELD_INDEX_JAVACARDX_CRYPTO_CIPHER_CIPHER_KEY);
+  auto key = Context::getActiveContext().getHeap().getInstance(keyReference);
+  if (!key) throwCryptoException(CryptoExceptionReason::UninitializedKey);
+  auto keyData = Context::getActiveContext().getHeap().getArray(
+      key->getField_Reference(
+          ROM_FIELD_INDEX_JAVACARD_SECURITY_NATIVEKEY_NATIVEKEY_KEYDATA));
+  if (!keyData || keyData->getType() != JAVA_ARRAY_T_BYTE ||
+      workspace.size() < 1 || keyData->size() != workspace.size() - 1)
+    throwCryptoException(CryptoExceptionReason::UninitializedKey);
+  uint8_t difference = 0;
+  for (uint16_t i = 0; i < keyData->size(); ++i) {
+    difference |= static_cast<uint8_t>(
+        static_cast<uint8_t>(keyData->getByteEntry(i)) ^
+        static_cast<uint8_t>(workspace.getByteEntry(static_cast<uint16_t>(i + 1))));
+  }
+  __asm__ volatile("" : "+r"(difference));
+  if (difference != 0)
+    throwCryptoException(CryptoExceptionReason::UninitializedKey);
+}
+} // namespace
 
 namespace {
 
@@ -509,6 +535,7 @@ void checkKeyWorkspace(JC_Instance &cipher) {
   if (key->size() == 0 || key->getByteEntry(0) != kCipherKeyWorkspaceMarker)
     throwCryptoException(CryptoExceptionReason::UninitializedKey);
   checkCipherKeyStillInitialized(cipher);
+  checkSymmetricKeyBytes(cipher, *key);
 }
 
 std::vector<unsigned char> cipherIv(JC_Instance &cipher, uint16_t blockSize) {

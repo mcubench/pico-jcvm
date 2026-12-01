@@ -163,6 +163,12 @@ public:
   jshort_t getNativeSessionField_Short(uint16_t index) const noexcept;
   void setNativeSessionField_Byte(uint16_t index, jbyte_t value);
   void setNativeSessionField_Short(uint16_t index, jshort_t value);
+  /// Session reference (RAM only, not in transactions); traced by GC.
+  jref_t getNativeSessionField_Reference(uint16_t index) const noexcept;
+  void setNativeSessionField_Reference(uint16_t index, jref_t value);
+  const std::vector<jc_field_t> *getNativeSessionFields() const noexcept {
+    return this->native_session_fields.get();
+  }
   /// Drop native session metadata at card reset; never serialized.
   void clearNativeSessionFields() noexcept;
 

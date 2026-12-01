@@ -37843,3 +37843,30 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   - Parenthesize `IS_INTERFACE`.
   - Add a VPCD CAP that relied on the skip (for example a jsr in method i with `methods[2i] & 0x40`) as an end-to-end G31 regression.
 - Artifacts/logs: none.
+
+## 2026-12-01 CIPHER-CLEARKEY redesign: GC-traced session key reference plus byte comparison
+
+- Step-Id: `20261201-0805-cipher-session-key-fix`
+- Task: CIPHER-CLEARKEY findings 2, 3 and 5 (user decision 2026-11-30; tests `60714728`, GC guard in `1801ade0`).
+- When: '2026-12-01 08:00 CET' - '2026-12-01 08:05 CET'
+- Model: `claude-opus-5-5`
+- Change:
+  - `JC_Instance` (`choupi/src/jc_types/jc_instance.{hpp,cpp}`, byte-mode edits keep the line endings) gains `get/setNativeSessionField_Reference` and `getNativeSessionFields()`.
+  - `Heap::visitChildReferences(JC_Instance)` (`choupi/src/heap.cpp`) visits session references, so their targets stay reachable.
+  - `rememberCipherKey` stores the init() key as a session reference instead of a persistent field: no flash write, not part of transactions, dropped at card reset like INITIALIZED.
+  - `checkCipherKeyStillInitialized` reads it.
+  - New `checkSymmetricKeyBytes` compares the workspace copy with the key's current KEYDATA in constant time. It runs in `checkKeyWorkspace` and `symmetricKey()`.
+  - Cases 162/163 return to the default list and the physical probe; probe-162/163 leave `tools/test-review-regressions`.
+- Validation:
+  - Before: case 162 `02`, case 163 `02`. After: both `01`.
+  - VPCD: `tools/test-jcsystem-transaction-applet` 150/150, `tools/test-symm-crypto-vpcd` 208/208, `tools/test-asymm-crypto-vpcd` 113/113.
+  - Unit: `test-jcarray`, `test-transient-allocation-failures`, `test-persistent-transaction` and `test-persistent-inventory` 0 fail.
+  - ARM max_crypto rc=0, mode=normal, no C/C++ warnings. `cycle choupi` on F42DD9D07D6D2B07 CYCLE:PASS (`artifacts/logs/cycle-choupi-20261201T070427Z.log`), UF2 `656c4f17a172de5c…`.
+  - Physical: `tools/test-jcsystem-transaction-physical` PASS including 162-165, with object deletion on, so the GC guard holds (`artifacts/logs/jcsystem-transaction-physical-20261201T070457Z.log`). `tools/test-symm-crypto-pcsc` 208/208. F42D ends ISD-only.
+- Result: Findings 2 (transaction abort), 3 (clearKey plus setKey) and 5 (flash write) are fixed for symmetric ciphers.
+- Decision: Open items:
+  - RSA Cipher re-checks isInitialized but does not compare bytes.
+  - Tests cover AES only.
+  - The ROM `key` field stays only as the session-field index. Its persistent layout shift (reinstall of older persistent Ciphers) is unchanged.
+  - Independent review is next.
+- Artifacts/logs: as above (ignored by git).

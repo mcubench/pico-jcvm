@@ -366,6 +366,8 @@ def main() -> int:
                     (152, b"\x01", "Cipher re-initialized with a CLEAR_ON_RESET key survives deselect"),
                     (160, b"\x01", "Cipher doFinal after clearKey throws UNINITIALIZED_KEY"),
                     (161, b"\x01", "Cipher is unusable after a failed re-init"),
+                    (162, b"\x01", "Cipher refuses to run after an aborted re-init with a cleared key"),
+                    (163, b"\x01", "clearKey then setKey does not revive the init key bytes"),
                     (164, b"\x01", "Cipher holding the only key reference requests object deletion"),
                     (165, b"\x01", "Cipher key survives object deletion when only the Cipher holds it"),
                     (157, b"", "uncaught VM-raised exceptions return 6F00 and the card stays usable"),
@@ -377,8 +379,6 @@ def main() -> int:
                         (147, b"\x0f", "APDU buffer and APDU object stores are refused"),
                         (148, b"\x01", "storing the install argument array is refused"),
                         (149, b"\x01\x01", "INSTALL lets the applet begin and commit its own transaction"),
-                        (162, b"\x01", "Cipher refuses to run after an aborted re-init with a cleared key"),
-                        (163, b"\x01", "clearKey then setKey does not revive the init key bytes"),
                         (156, b"", "uncaught applet ISOException subclass keeps its status word"),
                         (158, b"\x00", "athrow of a non-Throwable object raises SecurityException"),
                     )
