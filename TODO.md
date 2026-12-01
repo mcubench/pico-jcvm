@@ -196,11 +196,11 @@ normal image where practical. Measure before optimizing.
   reviewed failures for SEC_INV_001/002, FW-01/04 and SHR-01 and red cases
   8070/8071. The pending design is to refuse foreign stores or persist owner
   identity and enforce it on access. See the tracker and review findings #1/#19.
-- [ ] **FW25-NATIVE-PATHS (partial).** Complete and independently review access enforcement for
-  deselect-transient keys in RSA, ECDSA, ECDH, EC KeyPair and PQC, including
-  key representations without the DES/AES/HMAC initialization marker. Keep
-  committed regressions and independent review evidence. See `0d7e6a5d` and
-  `b800e760`.
+- [ ] **FW25-NATIVE-PATHS (partial, fix landed).** Deselect-transient keys of
+  every type (DES, AES, HMAC, RSA, RSA-CRT, EC) and PQC keys are refused outside
+  the selected context in the key natives and the RSA, ECDSA, ECDH, EC KeyPair
+  and PQC lookups (`b07a1bab`; regression SIO 0x58). Open: independent review;
+  a direct PQC deselect-key regression case.
 - [ ] **SAME-CAP-TRANSIENTS-6A82.** Investigate the pre-existing VPCD
   `tools/test-same-cap-transients` failure at writer SELECT after restore
   (max_crypto PC). Reproduced before applying review #9 changes.
