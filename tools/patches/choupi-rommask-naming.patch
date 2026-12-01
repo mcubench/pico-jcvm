@@ -5365,10 +5365,10 @@ index 31027e6..24e59b8 100644
  /*-
   * #%L
 diff --git a/src/main/java/fr/gouv/ssi/rommask/jcaparser/mask/JCNativeFunctions.java b/src/main/java/pico/jcvm/rommask/jcaparser/mask/JCNativeFunctions.java
-similarity index 91%
+similarity index 89%
 rename from src/main/java/fr/gouv/ssi/rommask/jcaparser/mask/JCNativeFunctions.java
 rename to src/main/java/pico/jcvm/rommask/jcaparser/mask/JCNativeFunctions.java
-index 8dc07e6..fdd080f 100644
+index 8dc07e6..649fe21 100644
 --- a/src/main/java/fr/gouv/ssi/rommask/jcaparser/mask/JCNativeFunctions.java
 +++ b/src/main/java/pico/jcvm/rommask/jcaparser/mask/JCNativeFunctions.java
 @@ -1,4 +1,4 @@
@@ -5438,7 +5438,26 @@ index 8dc07e6..fdd080f 100644
      private boolean usesRawPinArray(JCANativeMethod method) {
          String name = nativeFunctionName(method);
          return name.equals("javacard_framework_OwnerPINxWithPredecrementImpl_check")
-@@ -410,8 +436,9 @@ public class JCNativeFunctions {
+@@ -131,6 +157,7 @@ public class JCNativeFunctions {
+         out.write("#include \"context.hpp\"\n");
+         out.write("#include \"jc_types/jc_array.hpp\"\n");
+         out.write("#include \"jc_types/jc_array_type.hpp\"\n");
++        out.write("#include \"deselect_transient_access.hpp\"\n");
+         out.write("\n");
+ 
+         out.write("/* STARTING METHOD PARAMETERS */\n");
+@@ -335,6 +362,10 @@ public class JCNativeFunctions {
+                     }
+                     out.write("      auto array_" + String.format("%02x", pindex) +
+                             "= heap.getArray(" + "param_" + String.format("%02x", pindex) + ");\n");
++                    // FW-25 (review #9): natives must not touch a CLEAR_ON_DESELECT
++                    // array outside its selected context.
++                    out.write("      checkDeselectTransientAccess(Context::getActiveContext(), *array_" +
++                            String.format("%02x", pindex) + ");\n");
+                     out.write("      if(array_" + String.format("%02x", pindex) + "->getType() != ");
+                     switch (param.getType()) {
+                         case BYTE:
+@@ -410,8 +441,9 @@ public class JCNativeFunctions {
              out.write(");\n");
  
              if (returnType.isArray()) {
