@@ -38867,3 +38867,20 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   - The first GPPro attempt used reader suffix `00 00`. F42D was at `02 00`, so GPPro only listed readers and touched no card.
 - Decision: Request an independent review, because the change relaxes a LOAD validator.
 - Artifacts/logs: as above (ignored by git).
+
+## 2026-12-01 LIBRARY-EMPTY-METHOD-LOAD review: accepted; negative LOAD cases added
+
+- Step-Id: `20261201-1852-library-empty-method-review`
+- Task: Independent review of `ea2d2e10` and `b550825a`, and follow-up.
+- When: '2026-12-01 18:48 CET' - '2026-12-01 18:53 CET'
+- Model: `claude-opus-5-5` (coordinator); the verdict comes from a separate reviewer agent.
+- Result:
+  - Verdict: accept.
+  - The reviewer found no out-of-bounds path. Framing (`jc_cap.cpp` case 7), the offset visitor, the handler checks, the constant pool, Export and Class validators, and the runtime `getMethodFromOffset` all reject references into an empty component.
+  - The new `methods.data() == nullptr` guard is effectively dead code, because `data()` is never null.
+  - Pre-existing gap: an Applet install offset of 0xFFFF passes LOAD and INSTALL fails safely. Recorded as TODO APPLET-INSTALL-OFFSET-FFFF.
+- Change: `tests/integration/interface_only_library_vpcd_test.py` gained the reviewer's malformed variants as permanent cases.
+  - LOAD must return 6A80 for each: `method_size0`, `handler_into_empty`, `handler_huge`, `export_static_method`, `cp_internal_static_ref` and `applet_install_offset_1`.
+  - After those rejections, the valid library must load and delete again.
+- Validation: `tools/test-interface-only-library-vpcd` 9/0 (max_crypto PC built from `b550825a`). No firmware change.
+- Artifacts/logs: `artifacts/logs/interface-only-library-vpcd-*.log` (ignored by git).
