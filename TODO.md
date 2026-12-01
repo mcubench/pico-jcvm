@@ -170,9 +170,9 @@ several items. (4) Performance work waits for measurements.
     key is kept as a GC-traced RAM session reference (no flash write, not in
     transactions), and symmetric ciphers compare the copied key bytes with
     the key's current bytes (constant time). Reviewed 2026-12-01: symmetric
-    findings fixed, CRY-07/09 stay partial. Open: RSA
-    Cipher has the isInitialized check but no byte comparison (clearKey then
-    setKey(other) on RSA is not refused); tests cover AES only. Persistent
+    findings fixed, CRY-07/09 stay partial. RSA byte
+    comparison done 2026-12-01 (`rsa-cipher-clearkey-fix`). Tests cover AES and
+    RSA-512 NOPAD only. Persistent
     Cipher objects from older firmware need an applet reinstall (ROM field
     index shift).
     Also open from that review: the transaction-abort hook

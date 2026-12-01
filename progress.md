@@ -37930,3 +37930,22 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Change: The probe applet gains case 166: RSA-512 public key, `ALG_RSA_NOPAD` `init(ENCRYPT)`, `clearKey()`, a new modulus and exponent, then `doFinal`. It must be refused (1); 2 means doFinal used the copied components. Added as a default VPCD case and to the physical probe.
 - Validation: `tools/test-jcsystem-transaction-applet` fails: case 166 returned `02`.
 - Artifacts/logs: scratch only.
+
+## 2026-12-01 RSA Cipher compares its copied components with the key's current components
+
+- Step-Id: `20261201-0817-rsa-cipher-clearkey-fix`
+- Task: CIPHER-CLEARKEY finding 3 for RSA (test `b8d0590b`).
+- When: '2026-12-01 08:11 CET' - '2026-12-01 08:17 CET'
+- Model: `claude-opus-5-5`
+- Change: `choupi/src/native_rsa_cipher.cpp`:
+  - `expectedKeyComponent()` builds a component exactly as init() lays it out; `loadKeyComponent` now uses it.
+  - `componentDifference()` compares a workspace region with it in constant time.
+  - `checkRsaKeyComponents()` covers the five CRT parts in EXPONENT, or MODULUS and EXPONENT for plain keys, using the key from the session reference and `keyLength` from the MODULUSLENGTH session field. It runs in `checkKeyWorkspace` (update/doFinal). A mismatch or a cleared component throws UNINITIALIZED_KEY.
+- Validation:
+  - Before: case 166 `02`; after: `01`.
+  - VPCD: `tools/test-jcsystem-transaction-applet` 151/151, `tools/test-asymm-crypto-vpcd` 113/113 (all RSA vectors), `tools/test-symm-crypto-vpcd` 208/208.
+  - ARM max_crypto rc=0, mode=normal, no C/C++ warnings. `cycle choupi` on F42DD9D07D6D2B07 CYCLE:PASS (`artifacts/logs/cycle-choupi-20261201T071430Z.log`), UF2 `7219142e1da880f4…`.
+  - Physical: `tools/test-jcsystem-transaction-physical` PASS including case 166; `PICO_JCVM_SUPPORT_PROFILE=max_crypto tools/test-asymm-crypto-pcsc` PHYSICAL:PASS (`artifacts/logs/asymm-crypto-pcsc-20261201T071520Z.log`). F42D ends ISD-only.
+- Result: Finding 3 is now fixed for RSA too.
+- Decision: The cost per doFinal is one component rebuild and comparison, small next to the RSA operation. Independent review pending. The tests still do not cover DES, CBC/CTR/XTS, GCM/CCM, RSA-CRT or transient keys.
+- Artifacts/logs: as above (ignored by git).

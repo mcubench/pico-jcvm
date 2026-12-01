@@ -387,37 +387,109 @@ void allocateTransientCipherArray(JC_Instance &cipher, const uint16_t field,
       JC_Array(heap, length, JAVA_ARRAY_T_BYTE, true, event)));
 }
 
+void checkRsaKeyComponents(JC_Instance &cipher);
+
 void checkKeyWorkspace(JC_Instance &cipher) {
   auto marker = getByteArray(cipher,
       ROM_FIELD_INDEX_JAVACARDX_CRYPTO_CIPHER_CIPHER_KEYDATA);
   if (marker->size() == 0 || marker->getByteEntry(0) != kCipherKeyWorkspaceMarker)
     throwCryptoException(CryptoExceptionReason::UninitializedKey);
   checkCipherKeyStillInitialized(cipher);
+  checkRsaKeyComponents(cipher);
 }
 
-void loadKeyComponent(const JC_Instance &key, const uint16_t valueField,
-                      const uint16_t lengthField, JC_Array &destination,
-                      const uint16_t destinationOffset,
-                      const uint16_t destinationLength) {
+// The component as init() lays it out: right-aligned in destinationLength.
+std::vector<uint8_t> expectedKeyComponent(const JC_Instance &key,
+                                          const uint16_t valueField,
+                                          const uint16_t lengthField,
+                                          const uint16_t destinationLength) {
   auto value = getByteArray(const_cast<JC_Instance &>(key), valueField);
   auto lengths = getShortArray(const_cast<JC_Instance &>(key),
       ROM_FIELD_INDEX_JAVACARD_SECURITY_NATIVEKEY_NATIVEKEY_LENGTHS);
   const jshort_t componentLength = lengths->getShortEntry(lengthField);
   if (componentLength <= 0)
     throwCryptoException(CryptoExceptionReason::UninitializedKey);
-  if (static_cast<uint32_t>(destinationOffset) + destinationLength >
-          destination.size() ||
-      static_cast<uint16_t>(componentLength) > destinationLength ||
+  if (static_cast<uint16_t>(componentLength) > destinationLength ||
       static_cast<uint16_t>(componentLength) > value->size())
     throwCryptoException(CryptoExceptionReason::IllegalValue);
   const uint16_t srcStart = static_cast<uint16_t>(value->size() - componentLength);
   std::vector<uint8_t> component(destinationLength, 0);
-  RsaSensitiveBufferGuard componentGuard(component);
   value->copyByteEntriesTo(srcStart, static_cast<uint16_t>(componentLength),
                            component.data() + destinationLength -
                                static_cast<uint16_t>(componentLength));
+  return component;
+}
+
+void loadKeyComponent(const JC_Instance &key, const uint16_t valueField,
+                      const uint16_t lengthField, JC_Array &destination,
+                      const uint16_t destinationOffset,
+                      const uint16_t destinationLength) {
+  if (static_cast<uint32_t>(destinationOffset) + destinationLength >
+      destination.size())
+    throwCryptoException(CryptoExceptionReason::IllegalValue);
+  std::vector<uint8_t> component =
+      expectedKeyComponent(key, valueField, lengthField, destinationLength);
+  RsaSensitiveBufferGuard componentGuard(component);
   destination.copyByteEntriesFrom(destinationOffset, destinationLength,
                                   component.data());
+}
+
+// CIPHER-CLEARKEY 3 for RSA: the components copied at init() must still be
+// the key's current components (constant-time; both sides are secret).
+uint8_t componentDifference(const JC_Instance &key, const uint16_t valueField,
+                            const uint16_t lengthField, JC_Array &workspace,
+                            const uint16_t offset, const uint16_t length) {
+  if (static_cast<uint32_t>(offset) + length > workspace.size())
+    throwCryptoException(CryptoExceptionReason::UninitializedKey);
+  std::vector<uint8_t> expected =
+      expectedKeyComponent(key, valueField, lengthField, length);
+  RsaSensitiveBufferGuard expectedGuard(expected);
+  uint8_t difference = 0;
+  for (uint16_t i = 0; i < length; ++i) {
+    difference |= static_cast<uint8_t>(
+        expected[i] ^ static_cast<uint8_t>(
+                          workspace.getByteEntry(static_cast<uint16_t>(offset + i))));
+  }
+  return difference;
+}
+
+void checkRsaKeyComponents(JC_Instance &cipher) {
+  auto key = rsaKeyInstance(cipher.getNativeSessionField_Reference(
+      ROM_FIELD_INDEX_JAVACARDX_CRYPTO_CIPHER_CIPHER_KEY));
+  const uint8_t type = static_cast<uint8_t>(key->getField_Byte(
+      ROM_FIELD_INDEX_JAVACARD_SECURITY_NATIVEKEY_NATIVEKEY_TYPE));
+  const uint16_t keyLength = static_cast<uint16_t>(cipher.getNativeSessionField_Short(
+      ROM_FIELD_INDEX_JAVACARDX_CRYPTO_CIPHER_CIPHER_MODULUSLENGTH));
+  const uint16_t crtPartLength = static_cast<uint16_t>((keyLength + 1U) / 2U);
+  auto modulus = getByteArray(cipher,
+      ROM_FIELD_INDEX_JAVACARDX_CRYPTO_CIPHER_CIPHER_MODULUS);
+  auto exponent = getByteArray(cipher,
+      ROM_FIELD_INDEX_JAVACARDX_CRYPTO_CIPHER_CIPHER_EXPONENT);
+  uint8_t difference = 0;
+  if (rsaCrtKeyType(type)) {
+    static constexpr uint16_t crtFields[] = {
+        ROM_FIELD_INDEX_JAVACARD_SECURITY_NATIVEKEY_NATIVEKEY_P,
+        ROM_FIELD_INDEX_JAVACARD_SECURITY_NATIVEKEY_NATIVEKEY_Q,
+        ROM_FIELD_INDEX_JAVACARD_SECURITY_NATIVEKEY_NATIVEKEY_DP,
+        ROM_FIELD_INDEX_JAVACARD_SECURITY_NATIVEKEY_NATIVEKEY_DQ,
+        ROM_FIELD_INDEX_JAVACARD_SECURITY_NATIVEKEY_NATIVEKEY_PQ};
+    for (uint16_t i = 0; i < std::size(crtFields); ++i) {
+      difference |= componentDifference(*key, crtFields[i],
+                                        static_cast<uint16_t>(i + 2), *exponent,
+                                        static_cast<uint16_t>(i * crtPartLength),
+                                        crtPartLength);
+    }
+  } else {
+    difference |= componentDifference(*key,
+        ROM_FIELD_INDEX_JAVACARD_SECURITY_NATIVEKEY_NATIVEKEY_MODULUS, 0,
+        *modulus, 0, keyLength);
+    difference |= componentDifference(*key,
+        ROM_FIELD_INDEX_JAVACARD_SECURITY_NATIVEKEY_NATIVEKEY_EXPONENT, 1,
+        *exponent, 0, keyLength);
+  }
+  __asm__ volatile("" : "+r"(difference));
+  if (difference != 0)
+    throwCryptoException(CryptoExceptionReason::UninitializedKey);
 }
 
 void appendInput(JC_Instance &cipher, const std::shared_ptr<JC_Array> &input,
