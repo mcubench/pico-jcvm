@@ -830,8 +830,15 @@ bool Heap::isUnstorableJcreReference(const jref_t reference,
   }
   try {
     Context &context = Context::getActiveContext();
-    if (owner != 0xFF && owner != context.getAppletPackageID()) return false;
-    return context.getHeap().isRuntimeExceptionReference(reference);
+    if (owner == 0xFF || owner == context.getAppletPackageID()) {
+      return context.getHeap().isRuntimeExceptionReference(reference);
+    }
+    if (owner == 0xFE) return false;
+    // A reference owned by another applet (e.g. an SIO argument): check that
+    // applet's own JCRE exception instances (FW-28 B).
+    const Context *owner_context = Context::findRetainedPackageContext(owner);
+    return owner_context != nullptr &&
+           owner_context->getHeap().isRuntimeExceptionReference(reference);
   } catch (...) {
     return false;
   }

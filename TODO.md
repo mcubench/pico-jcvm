@@ -192,11 +192,8 @@ several items. (4) Performance work waits for measurements.
     javacard.framework throwIt factories now throw JCRE instances
     (`framework-exception-factories`). Review 2026-12-01 (FW-28/SHR-07 stay
     partial), open:
-    (A) an uncaught server JCRE exception is copied into the SIO client as a
-    plain new object (`bc_invoke.cpp:166`), so the client can store it;
-    (B) a client JCRE exception passed as an SIO argument carries the client
-    owner (`shareable_arguments.hpp:91`), so the server can store it in a
-    static field;
+    (A) and (B) fixed 2026-12-01 (`sio-jcre-exception-fix`): JCRE exceptions
+    stay unstorable when they cross SIO in either direction;
     (C) ServiceException and the javacardx TLV/Util/String/Bio/Bio1toN/External
     exception throwIt factories still allocate storable objects;
     (D) `isUnstorableJcreReference` returns false when its own check throws

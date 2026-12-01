@@ -163,8 +163,15 @@ jref_t copySioExceptionToCaller(Context &caller, Context &server,
   const auto source = server.getHeap().getInstance(jref_t(compact_reference));
   if (source == nullptr) throw Exceptions::SecurityException;
 
-  const jref_t local_reference = caller.getHeap().addInstance(
-      source->getPackageID(), source->getClassIndex());
+  // A JCRE-owned exception stays JCRE-owned in the caller: reuse the caller's
+  // runtime instance of that class, which applets cannot store (FW-28 A).
+  const bool jcre_owned =
+      server.getHeap().isRuntimeExceptionReference(jref_t(compact_reference));
+  const jref_t local_reference =
+      jcre_owned ? caller.getHeap().addRuntimeException(source->getPackageID(),
+                                                        source->getClassIndex())
+                 : caller.getHeap().addInstance(source->getPackageID(),
+                                                source->getClassIndex());
   const auto destination = caller.getHeap().getInstance(local_reference);
   if (destination == nullptr) throw Exceptions::SecurityException;
 

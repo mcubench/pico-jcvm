@@ -38323,3 +38323,21 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The unpacked files exactly match the staging directory. The ZIP is byte-for-byte unchanged.
 - Decision: Use either the ZIP or the unpacked directory for the same external campaign.
 - Artifacts/logs: `build/external-test/pico-jcvm-max_crypto-arm-pico2-d5cf278c_20261201/`.
+
+## 2026-12-01 JCRE exceptions stay unstorable across SIO (FW-28/SHR-07 findings A and B)
+
+- Step-Id: `20261201-1248-sio-jcre-exception-fix`
+- Task: REVIEW2-EXCEPTIONS findings A and B (test `dd9aaf9f`).
+- When: '2026-12-01 10:12 CET' - '2026-12-01 12:48 CET'. The session paused for a usage limit between 10:15 and 12:40.
+- Model: `claude-opus-5-5`
+- Change:
+  - (A) `copySioExceptionToCaller` (`choupi/src/jc_bytecodes/bc_invoke.cpp`): when the server's uncaught exception is a JCRE runtime instance, it is copied into the caller's own JCRE runtime instance of that class (`Heap::addRuntimeException`) instead of a fresh object.
+  - (B) `Heap::isUnstorableJcreReference` (`choupi/src/heap.cpp`): a reference owned by another applet, such as an SIO argument, is checked against that applet's JCRE exception roots through `Context::findRetainedPackageContext`. Owner 0xFE (global) is skipped.
+- Validation:
+  - Before: `tools/test-sio-cross-aid-vpcd` returned `6A729000`; after: PASS `6A749000`.
+  - VPCD: `tools/test-jcsystem-transaction-applet`, `test-symm-crypto-vpcd`, `test-asymm-crypto-vpcd`, `test-vpcd-persistence`, `test-object-deletion-vpcd`, `test-sio-cleanup-vpcd` and `test-rmi-client-vpcd` PASS. Unit: `test-jcarray` and `test-persistent-transaction` PASS.
+  - ARM max_crypto rc=0, mode=normal, no C/C++ warnings. `cycle choupi` on F42DD9D07D6D2B07 CYCLE:PASS (`artifacts/logs/cycle-choupi-20261201T114735Z.log`), UF2 `2580737d01bb3bc8…`.
+  - Physical: `tools/test-jcsystem-transaction-physical` PASS (`artifacts/logs/jcsystem-transaction-physical-20261201T114804Z.log`); `tools/test-sio-cross-aid-physical` PASS with cleanup PASS (`artifacts/logs/sio-cross-aid-physical-20261201T114823Z.log`). F42D ends ISD-only.
+- Result: Findings A and B are fixed.
+- Decision: Still open in REVIEW2-EXCEPTIONS: (C) the ServiceException/javacardx throwIt factories, (D) the fail-open catch, and (E) the remaining test gaps. Independent review pending.
+- Artifacts/logs: as above (ignored by git).
