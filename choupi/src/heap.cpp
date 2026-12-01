@@ -837,9 +837,14 @@ bool Heap::isUnstorableJcreReference(const jref_t reference,
     // A reference owned by another applet (e.g. an SIO argument): check that
     // applet's own JCRE exception instances (FW-28 B).
     const Context *owner_context = Context::findRetainedPackageContext(owner);
-    return owner_context != nullptr &&
+    // Fail closed (SEC_INV_015): a foreign owner whose context is not loaded
+    // refuses the store.
+    return owner_context == nullptr ||
            owner_context->getHeap().isRuntimeExceptionReference(reference);
   } catch (...) {
+    // Only getActiveContext() throws here: no applet code is running, so
+    // this is a VM-internal store (object restore, install setup), which no
+    // bytecode can reach. Refusing it would break those paths.
     return false;
   }
 }

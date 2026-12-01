@@ -197,9 +197,10 @@ several items. (4) Performance work waits for measurements.
     (C) fixed 2026-12-01 (`other-exception-factories-fix`; ServiceException
     and UtilException tested, TLV/String/Bio/Bio1toN/External by the same
     table, untested);
-    (D) `isUnstorableJcreReference` returns false when its own check throws
-    (SEC_INV_015, minor; returning true would refuse VM-internal stores made
-    without an active context, so this needs care);
+    (D) fixed for the applet-reachable branch (`review2-d-fix`): an unknown
+    foreign owner is refused. With no active context (VM-internal restore and
+    install paths) the store stays allowed by design; failing closed there
+    aborted `test-persistent-transaction`;
     (E) partly covered: case 177 (applet-own exception stays storable; APDU
     object refused in static and array), case 176, SIO 0x56. Still untested:
     TLV/String/Bio/Bio1toN/External factories, the foreign-owned Object[]

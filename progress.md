@@ -38417,3 +38417,21 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Change: `tests/unit/jcarray/transient_allocation_failure_test.cpp`: with no active context, `Heap::isUnstorableJcreReference(local, 0xFF)` must return true (fail closed).
 - Validation: `tools/test-transient-allocation-failures` fails: `jcre_store_check_fails_closed_without_context`.
 - Artifacts/logs: scratch only.
+
+## 2026-12-01 REVIEW2-EXCEPTIONS D: unknown foreign owner fails closed
+
+- Step-Id: `20261201-1312-review2-d-fix`
+- Task: REVIEW2-EXCEPTIONS finding D (SEC_INV_015). Test from step `eaff4366`, revised in this step.
+- When: '2026-12-01 13:05 CET' - '2026-12-01 13:12 CET'
+- Model: `claude-opus-5-5`
+- Change:
+  - `Heap::isUnstorableJcreReference` (`choupi/src/heap.cpp`) refuses a reference whose foreign owner has no loaded context; it used to allow it.
+  - The no-active-context branch still allows the store, with the reason in the code. My first attempt refused that branch too, and `tools/test-persistent-transaction` aborted (`terminate`): VM-internal stores (object restore, install setup) run without an active context, and no bytecode reaches that branch.
+  - The regression test committed in `eaff4366` asserted the no-context branch, so it now checks the reachable branch instead: an active context, owner 0x3E (not loaded) gives `true`. Renamed `jcre_store_check_fails_closed_for_unknown_owner`. It fails without the heap change and passes with it.
+- Validation:
+  - Unit: `test-transient-allocation-failures`, `test-jcarray`, `test-persistent-transaction` and `test-persistent-inventory` PASS.
+  - VPCD: `tools/test-jcsystem-transaction-applet`, `test-sio-cross-aid-vpcd`, `test-sio-cleanup-vpcd`, `test-rmi-client-vpcd`, `test-vpcd-persistence`, `test-object-deletion-vpcd` and `test-symm-crypto-vpcd` PASS.
+  - ARM max_crypto rc=0, mode=normal, no C/C++ warnings. `cycle choupi` on F42DD9D07D6D2B07 CYCLE:PASS (`artifacts/logs/cycle-choupi-20261201T121105Z.log`), UF2 `6638ab69656ad663…`.
+  - Physical: `tools/test-jcsystem-transaction-physical` PASS (`artifacts/logs/jcsystem-transaction-physical-20261201T121134Z.log`); `tools/test-sio-cross-aid-physical` PASS with cleanup PASS. F42D ends ISD-only.
+- Decision: The no-context branch stays fail-open by design (VM-internal only); a reviewer should judge that against SEC_INV_015.
+- Artifacts/logs: as above (ignored by git).

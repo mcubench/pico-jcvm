@@ -64,18 +64,18 @@ int main() {
     std::cout << "TEST:PASS pinned_apdu_buffers_for_every_context\n";
   }
   {
-    // REVIEW2-EXCEPTIONS D (SEC_INV_015): with no active context the JCRE
-    // store check cannot be evaluated, so it must fail closed.
-    jcvm::Context::setActiveContext(nullptr);
+    // REVIEW2-EXCEPTIONS D (SEC_INV_015): while applet code runs, a reference
+    // whose foreign owner has no loaded context cannot be checked, so the
+    // store fails closed. (With no active context, VM-internal stores such as
+    // object restore stay allowed; no bytecode reaches that branch.)
     jcvm::jref_t local;
     local.setOffset(1);
-    const bool refused = jcvm::Heap::isUnstorableJcreReference(local, 0xFF);
-    jcvm::Context::setActiveContext(&context);
+    const bool refused = jcvm::Heap::isUnstorableJcreReference(local, 0x3E);
     if (!refused) {
-      std::cerr << "TEST:FAIL jcre_store_check_fails_closed_without_context\n";
+      std::cerr << "TEST:FAIL jcre_store_check_fails_closed_for_unknown_owner\n";
       return 1;
     }
-    std::cout << "TEST:PASS jcre_store_check_fails_closed_without_context\n";
+    std::cout << "TEST:PASS jcre_store_check_fails_closed_for_unknown_owner\n";
   }
   constexpr auto clear_on_reset =
       static_cast<jcvm::jbyte_t>(jcvm::CLEAR_ON_RESET);
