@@ -37776,3 +37776,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Probable out-of-bounds read of CAP data during execution. It surfaces only when the read crosses into unmapped memory, which happens for this CAP size.
 - Decision: Next, a bounds-checked or ASan host run of the CAP accessors with the reproducer, then a requirement ID and a minimal regression test. Check ARM with the same CAP only after the cause is known.
 - Artifacts/logs: scratch only.
+
+## 2026-12-01 VPCD-CAP16K-CRASH: the CAP parser under ASan is clean for the reproducer
+
+- Step-Id: `20261201-0749-cap16k-parser-asan`
+- Task: TODO VPCD-CAP16K-CRASH.
+- When: '2026-12-01 07:48 CET' - '2026-12-01 07:49 CET'
+- Model: `claude-opus-5-5`
+- Change: none to code.
+- Validation: `build/tests/unit/cap-parser/cap_parser_test <reproducer load-code.bin>` (ASan/UBSan): PASS, 159 checks, corpus_files=1. Parsing and framing of the crashing load file do not read out of bounds.
+- Result: The bad read happens during execution, not CAP parsing. The next step is an instrumented host run of the interpreter's CAP accessors.
+- Decision: Correction to `20261201-0800-cap16k-crash-analysis`: its Step-Id time and "When" end (08:00) were estimated; its commit is at 07:48.
+- Artifacts/logs: scratch only.
