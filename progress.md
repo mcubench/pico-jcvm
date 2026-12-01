@@ -38341,3 +38341,18 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Findings A and B are fixed.
 - Decision: Still open in REVIEW2-EXCEPTIONS: (C) the ServiceException/javacardx throwIt factories, (D) the fail-open catch, and (E) the remaining test gaps. Independent review pending.
 - Artifacts/logs: as above (ignored by git).
+
+## 2026-12-01 Cross-SIO exception fix review: A and B correct; FW-28/SHR-07 stay partial
+
+- Step-Id: `20261201-1255-sio-jcre-exception-review`
+- Task: independent review of `dab0ce94`.
+- When: '2026-12-01 12:48 CET' - '2026-12-01 12:55 CET'
+- Model: `claude-opus-5-5` (coordinator); the verdict is a separate reviewer agent's.
+- Change: The reviewer appended evidence to FW-28 and SHR-07 (both stay `partial`).
+- Result:
+  - A and B are correct: the owner byte is a package ID, the exception roots are per package (multi-applet packages are covered), and a match means the same object.
+  - Hardening note: the Object[] wildcard array path (`jc_array.cpp:998`) does not look up the owner. That would matter only if two loaded contexts shared a package ID, which the package lookup prevents.
+  - Still open: C (ServiceException and javacardx throwIt factories), D (fail-open catch when there is no active context) and E (test gaps: an applet-created exception staying storable across SIO; B tested only through a static field, A only through an instance field).
+- Validation: `tools/security-requirements check` 0 errors. The reviewer re-ran `tools/test-sio-cross-aid-vpcd` (68 cases incl. 8056) and `tools/test-jcsystem-transaction-applet` 161/161 on a max_crypto emulator build.
+- Decision: C is the next candidate.
+- Artifacts/logs: `artifacts/logs/sio-cross-aid-vpcd-20261201T115236Z.log` (ignored by git).
