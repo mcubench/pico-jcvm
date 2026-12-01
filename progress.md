@@ -37965,3 +37965,21 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `tools/security-requirements check` 0 errors.
 - Decision: What keeps CRY-07/09 partial is test breadth: no case covers DES, CBC/CTR/XTS, GCM/CCM, RSA private or CRT, transient keys, update(), or a component changed without clearKey(). Also open: the ROM field-index shift for older persistent Ciphers and the transaction-abort hook (TODO CIPHER-CLEARKEY).
 - Artifacts/logs: none.
+
+## 2026-12-01 CRY-07/09 coverage: DES, transient AES update, GCM, RSA-CRT, setKey without clearKey
+
+- Step-Id: `20261201-0823-cipher-key-coverage`
+- Task: test breadth named by the CRY-07/09 reviews.
+- When: '2026-12-01 08:21 CET' - '2026-12-01 08:23 CET'
+- Model: `claude-opus-5-5`
+- Change: The probe applet gains case 167 and the helper `refuses()`. Case 167 returns a bitmask of scenarios that did NOT refuse:
+  - DES3 2-key CBC doFinal after clearKey;
+  - transient AES CBC update() after clearKey;
+  - AES-GCM doFinal after clearKey;
+  - RSA-CRT 512 private NOPAD decrypt (generated key) after clearKey;
+  - AES setKey(other) without clearKey.
+  
+  The expected mask is `00`. It is in the default VPCD list and the physical probe. These are coverage tests for code fixed in `d29428ed` and `34c8a43a`, so they pass at HEAD; there is no before-fix run.
+- Validation: VPCD `tools/test-jcsystem-transaction-applet` 152/152 (case 167 `00`). Physical `tools/test-jcsystem-transaction-physical` on F42DD9D07D6D2B07, firmware `7219142e1da880f4…` (built from this source), PASS with case 167 `00` (`artifacts/logs/jcsystem-transaction-physical-20261201T072245Z.log`). F42D ends ISD-only.
+- Decision: Ask a reviewer whether CRY-07/09 can now pass. The ROM field-index shift and the transaction-abort hook (TODO CIPHER-CLEARKEY) remain open.
+- Artifacts/logs: as above (ignored by git).

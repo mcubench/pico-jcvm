@@ -22,6 +22,9 @@ import javacard.security.MessageDigest;
 import javacard.security.InitializedMessageDigest;
 import javacard.security.CryptoException;
 import javacard.security.AESKey;
+import javacard.security.RSAPrivateCrtKey;
+import javacard.security.KeyPair;
+import javacard.security.DESKey;
 import javacard.security.RSAPublicKey;
 import javacard.security.ECPrivateKey;
 import javacard.security.HMACKey;
@@ -336,6 +339,22 @@ public final class JCTransactionProbe extends Applet {
     Util.arrayFillNonAtomic(bytes, (short)0, (short)16, fill);
     key.setKey(bytes, (short)0);
     return key;
+  }
+
+  // CRY-07/09 coverage: true when the Cipher refused (CryptoException).
+  private static boolean refuses(Cipher cipher, boolean useUpdate) {
+    byte[] data = new byte[64];
+    data[63] = 2;
+    try {
+      if (useUpdate) {
+        cipher.update(data, (short)0, (short)16, new byte[80], (short)0);
+      } else {
+        cipher.doFinal(data, (short)0, (short)16, new byte[80], (short)0);
+      }
+    } catch (CryptoException refused) {
+      return true;
+    }
+    return false;
   }
 
   private static boolean sameBytes(byte[] left, byte[] right, short length) {
@@ -2328,6 +2347,59 @@ public final class JCTransactionProbe extends Applet {
           result = 1;
         }
         buffer[0] = result;
+        break;
+      }
+      case (byte)167: {
+        // CRY-07/09 coverage beyond AES-ECB: each bit is a scenario whose
+        // Cipher did NOT refuse after its key was cleared or changed.
+        byte failed = 0;
+        DESKey des = (DESKey)KeyBuilder.buildKey(KeyBuilder.TYPE_DES,
+            KeyBuilder.LENGTH_DES3_2KEY, false);
+        byte[] desBytes = new byte[16];
+        Util.arrayFillNonAtomic(desBytes, (short)0, (short)16, (byte)0x3C);
+        des.setKey(desBytes, (short)0);
+        Cipher desCipher = Cipher.getInstance(Cipher.ALG_DES_CBC_NOPAD, false);
+        desCipher.init(des, Cipher.MODE_ENCRYPT);
+        des.clearKey();
+        if (!refuses(desCipher, false)) failed |= 0x01;
+
+        AESKey transientKey = aesKey(KeyBuilder.TYPE_AES_TRANSIENT_RESET, (byte)0x3D);
+        Cipher updateCipher =
+            Cipher.getInstance(Cipher.ALG_AES_BLOCK_128_CBC_NOPAD, false);
+        updateCipher.init(transientKey, Cipher.MODE_ENCRYPT);
+        transientKey.clearKey();
+        if (!refuses(updateCipher, true)) failed |= 0x02;
+
+        AESKey gcmKey = aesKey(KeyBuilder.TYPE_AES, (byte)0x3E);
+        AEADCipher gcmCipher =
+            (AEADCipher)Cipher.getInstance(AEADCipher.ALG_AES_GCM, false);
+        gcmCipher.init(gcmKey, Cipher.MODE_ENCRYPT, new byte[12], (short)0, (short)12);
+        gcmKey.clearKey();
+        if (!refuses(gcmCipher, false)) failed |= 0x04;
+
+        KeyPair crtPair = new KeyPair(KeyPair.ALG_RSA_CRT, KeyBuilder.LENGTH_RSA_512);
+        crtPair.genKeyPair();
+        RSAPrivateCrtKey crt = (RSAPrivateCrtKey)crtPair.getPrivate();
+        Cipher crtCipher = Cipher.getInstance(Cipher.ALG_RSA_NOPAD, false);
+        crtCipher.init(crt, Cipher.MODE_DECRYPT);
+        crt.clearKey();
+        byte[] block = new byte[64];
+        block[63] = 2;
+        try {
+          crtCipher.doFinal(block, (short)0, (short)64, new byte[64], (short)0);
+          failed |= 0x08;
+        } catch (CryptoException refused) {
+        }
+
+        AESKey changed = aesKey(KeyBuilder.TYPE_AES, (byte)0x3F);
+        Cipher changedCipher =
+            Cipher.getInstance(Cipher.ALG_AES_BLOCK_128_ECB_NOPAD, false);
+        changedCipher.init(changed, Cipher.MODE_ENCRYPT);
+        byte[] other = new byte[16];
+        Util.arrayFillNonAtomic(other, (short)0, (short)16, (byte)0x40);
+        changed.setKey(other, (short)0);
+        if (!refuses(changedCipher, false)) failed |= 0x10;
+        buffer[0] = failed;
         break;
       }
       case (byte)153: {
