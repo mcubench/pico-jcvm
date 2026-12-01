@@ -207,6 +207,26 @@ def kem_vectors(b: Builder, data: dict) -> None:
         b.add(apdu(0x30, data=s16(ALG_ML_KEM, name, MODE_ENC | MODE_EXPAND), le=True),
               crypto(ILLEGAL_VALUE), f"{tag} KEM MODE_EXPAND without decapsulation")
         b.add(apdu(0x60), OK, f"{tag} release objects")
+    # FW-25 positive control: a TRANSIENT_DESELECT (memory type 2) PQC key is
+    # usable while its applet is selected.
+    # (Seed expansion into any transient PQC key fails with ILLEGAL_VALUE, so
+    # this uses an expanded private key and a decapsulation KAT.)
+    ATTR_MEMORY_TRANSIENT_DESELECT = 0x0002
+    number = 512
+    name = NAME[number]
+    dk_len = KEM_SIZES[number][1]
+    case = by_kind[("mlkem-decaps", number)][0]
+    tag = "ML-KEM-512 TRANSIENT_DESELECT"
+    b.build(2, name, ATTR_PRIVATE | ATTR_MEMORY_TRANSIENT_DESELECT,
+            f"{tag} buildKey private expanded")
+    b.add(apdu(0x30, data=s16(ALG_ML_KEM, name, MODE_DEC), le=True), b"\x02" + OK,
+          f"{tag} KEM.getInstance decapsulation")
+    b.write(A, bytes.fromhex(case["dk"]), tag)
+    b.set_encoded(2, A, dk_len, f"{tag} setEncoded dk")
+    b.write(B, bytes.fromhex(case["c"]), tag)
+    b.add(apdu(0x32, 2, 0, s16(B, C), le=True), s16(32) + OK, f"{tag} decapsulate")
+    b.read_is(C, bytes.fromhex(case["k"]), f"{tag} shared secret matches ACVP")
+    b.add(apdu(0x60), OK, f"{tag} release objects")
 
 
 def dsa_vectors(b: Builder, data: dict) -> None:

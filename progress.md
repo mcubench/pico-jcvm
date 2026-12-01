@@ -38765,3 +38765,16 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: VPCD `tools/test-jcsystem-transaction-applet` 164/164. Physical `tools/test-jcsystem-transaction-physical` on F42DD9D07D6D2B07, firmware `ae19a1c503b36c48…` built from the current VM source, PASS (`artifacts/logs/jcsystem-transaction-physical-20261201T163919Z.log`). F42D ends ISD-only.
 - Decision: PQC deselect keys remain without a direct case, negative or positive.
 - Artifacts/logs: as above (ignored by git).
+
+## 2026-12-01 FW-25 PQC positive control: an ML-KEM TRANSIENT_DESELECT key works in the selected context
+
+- Step-Id: `20261201-1758-fw25-pqc-deselect-positive`
+- Task: FW-25 key coverage review finding 3 (PQC selected-context use).
+- When: '2026-12-01 17:39 CET' - '2026-12-01 17:58 CET'
+- Model: `claude-opus-5-5`
+- Change:
+  - `tests/integration/pqc_vectors.py`: after the ML-KEM block, an ML-KEM-512 expanded private key built with memory type 2 (CLEAR_ON_DESELECT) gets an ACVP `dk` and decapsulates the ACVP ciphertext; the shared secret must match.
+  - A first version used seed expansion. `0x24` returned `9C01` for both CLEAR_ON_DESELECT and CLEAR_ON_RESET memory, so seed expansion into transient PQC keys fails independently of FW-25. Recorded as TODO PQC-TRANSIENT-SEED-EXPAND.
+- Validation: `tests/integration/test_pqc_vpcd.py` PASS (988 cases). Physical `tools/test-pqc-pcsc` on F42DD9D07D6D2B07 (firmware `ae19a1c503b36c48…`) 988/988. F42D ends ISD-only.
+- Decision: A direct PQC deselect-key refusal case (non-selected context) is still missing; it would need a PQC-enabled SIO fixture.
+- Artifacts/logs: scratch only.
