@@ -38966,3 +38966,17 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   - TODO also gains INSTALL-OFFSET-DEFENCE-IN-DEPTH from the CAP-06 review.
 - Decision: The bisect needed submodules cloned from the local checkouts, the OS patches applied (`build-pc` does not apply them), and the git environment that `git bisect run` exports unset.
 - Artifacts/logs: as above (ignored by git).
+
+## 2026-12-01 SIO-INSTALL-6F00-FLAKE: the SIO wrapper builds the max_crypto emulator itself
+
+- Step-Id: `20261201-1938-sio-wrapper-profile`
+- Task: TODO SIO-INSTALL-6F00-FLAKE.
+- When: '2026-12-01 18:31 CET' - '2026-12-01 19:38 CET'
+- Model: `claude-opus-5-5`
+- Diagnosis:
+  - Twelve back-to-back `test-sio-cross-aid-vpcd` runs passed 35/0.
+  - The suite fails at service INSTALL (`stage=5 vm=6F00`) every time it runs after `tools/test-vpcd-persistence`. That test rebuilds `build/choupi-pc` with the default baseline profile, and the SIO service applet needs max_crypto. `test-jcarray` alone does not trigger it.
+  - This is test-environment ordering, not a VM defect.
+- Change: `tools/test-sio-cross-aid-vpcd` runs `tools/build-pc --profile max_crypto` first (a no-op build takes 1 s), like `tools/test-pqc-sio-vpcd`. TODO entry removed.
+- Validation: before the change, `test-vpcd-persistence` then `test-sio-cross-aid-vpcd` failed three of three times. After it, the same order passes 35/0. No firmware change.
+- Artifacts/logs: scratch only.

@@ -212,12 +212,6 @@ normal image where practical. Measure before optimizing.
   but not 0xFFFF. It reads only stored CAPs that LOAD and INSTALL validated
   (which now reject 0xFFFF), so it is not reachable through APDUs; a fix
   needs a unit-level regression first.
-- [ ] **SIO-INSTALL-6F00-FLAKE (seen 2026-12-01).** One of five
-  `tools/test-sio-cross-aid-vpcd` runs failed at service INSTALL
-  (`VPCD:INSTALL_FAIL stage=5 sw=6A80 vm=6F00`,
-  `artifacts/logs/sio-cross-aid-vpcd-20261201T182709Z.log`); the other four
-  passed 35/0 on the same binary. Reproduce in a loop and capture the VM
-  exception.
 - [ ] **SAME-CAP-TRANSIENTS-6A82.** Investigate the pre-existing VPCD
   `tools/test-same-cap-transients` failure at writer SELECT after restore
   (max_crypto PC). Reproduced before applying review #9 changes.
