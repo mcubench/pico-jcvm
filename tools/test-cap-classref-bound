@@ -4,19 +4,30 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 build_dir="$(mktemp -d)"
 trap 'rm -rf "${build_dir}"' EXIT
-python3 - "${build_dir}/load-code.bin" <<'PY'
+"${repo_root}/tools/build-sio-cross-aid-fixture" > /dev/null
+"${repo_root}/tools/build-rmi-array-fixture" > /dev/null
+"${repo_root}/tools/build-pqc-probe" > /dev/null
+python3 - "${build_dir}" <<'PY'
 import sys
+from pathlib import Path
 from zipfile import ZipFile
 sys.path.insert(0, "tests/integration")
 import cap_malformed_vpcd_test as m
-with ZipFile(m.CAP_PATH) as archive:
-    parts = []
-    for name, tag in m.COMPONENTS:
-        try:
-            parts.append(m.component(archive, "algtest/javacard", name, tag))
-        except KeyError:
-            pass
-open(sys.argv[1], "wb").write(b"".join(parts))
+out = Path(sys.argv[1])
+order = ("Header", "Directory", "Import", "Applet", "Class", "Method",
+         "StaticField", "Export", "ConstantPool", "RefLocation", "Descriptor")
+images = {
+    "jcalgtest-cap21": m.CAP_PATH,
+    "sio-contract-cap21": Path("build/sio-cross-aid-fixture/contract-cap/sio/contract/javacard/contract.cap"),
+    "rmi-array-cap22": Path("build/rmi-array-fixture/output/fixture.cap"),
+    "pqc-probe-cap23": Path("build/pqc-probe/pqc-probe.cap"),
+}
+for name, cap in images.items():
+    with ZipFile(cap) as archive:
+        parts = {n.rsplit("/", 1)[1][:-4]: archive.read(n)
+                 for n in archive.namelist() if n.endswith(".cap")}
+    (out / f"{name}.bin").write_bytes(b"".join(parts[k] for k in order if k in parts))
+    print(out / f"{name}.bin")
 PY
 sdk="$("${repo_root}/tools/env" sh -c 'printf %s "${PICO_SDK_PATH}"')"
 "${repo_root}/tools/env" "${CXX:-c++}" -std=c++17 -Wall -Wextra -Werror -Wno-ignored-qualifiers -fsanitize=address,undefined \
@@ -29,4 +40,4 @@ sdk="$("${repo_root}/tools/env" sh -c 'printf %s "${PICO_SDK_PATH}"')"
   "${repo_root}/choupi/src/jc_handlers/package.cpp" \
   "${repo_root}/choupi/src/jc_handlers/jc_cap.cpp" \
   -o "${build_dir}/cap_classref_bound_test"
-"${build_dir}/cap_classref_bound_test" "${build_dir}/load-code.bin"
+"${build_dir}/cap_classref_bound_test" "${build_dir}"/*.bin

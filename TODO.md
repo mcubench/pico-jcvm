@@ -61,7 +61,7 @@ normal image where practical. Measure before optimizing.
 
 ### CAPIN-07
 
-- [ ] Physical LOAD rejection and recovery passed on F42D 2026-12-01 (`tools/test-cap-malformed-physical`, 31 images incl. superclass cycle/mid-record and vtable bounds). The `resolveClassref` full-record bound landed 2026-12-01 (`tools/test-cap-classref-bound`); independent review 2026-12-01 accepted it (red/green reproduced; remote-info read-before-check shortcut accepted behind LOAD framing). Remaining: unit cases for truncated interface, remote and CAP 2.3 records.
+- [x] Physical LOAD rejection and recovery passed on F42D 2026-12-01 (`tools/test-cap-malformed-physical`, 31 images incl. superclass cycle/mid-record and vtable bounds). The `resolveClassref` full-record bound landed 2026-12-01 (`tools/test-cap-classref-bound`); independent review 2026-12-01 accepted it (red/green reproduced; remote-info read-before-check shortcut accepted behind LOAD framing). The harness now covers CAP 2.1/2.2/2.3 images (JCAlgTest, SIO contract, RMI array, PQC probe): every real record resolves (5 interfaces, 1 remote class) and 20 truncated class/interface offsets are refused. All CAPIN-07 sub-items are done; close after the owner confirms.
 
 ### CAPIN-08
 

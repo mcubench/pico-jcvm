@@ -39400,3 +39400,17 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   - Note: the CAPIN-07 fix commit `ba6683aa` also normalized `jc_cp.cpp` line endings to CRLF. This is whitespace only; left as is to avoid a second churn.
 - Validation: HANDOFF is under 60 lines. No code change.
 - Artifacts/logs: none.
+
+## 2026-12-01 CAPIN-07 harness covers interface, remote and CAP 2.3 records
+
+- Step-Id: `20261201-2140-capin07-harness-coverage`
+- Task: CAPIN-07 reviewer gap (unit cases for truncated interface, remote and CAP 2.3 records).
+- When: '2026-12-01 21:38 CET' - '2026-12-01 21:40 CET'
+- Model: `claude-opus-5-5`
+- Change:
+  - `tests/unit/cap_classref_bound` takes several load images. For each it walks every real record and requires it to resolve, counting interfaces, classes and remote classes.
+  - It then probes offsets in the last 64 bytes where a class or interface header fits but its tables or superinterfaces run past the component, and requires each to be refused.
+  - `tools/test-cap-classref-bound` builds four images: JCAlgTest (CAP 2.1), the SIO contract (2.1, 4 interfaces), the RMI array fixture (2.2, 1 interface and 1 remote class) and the PQC probe (2.3).
+  - TODO CAPIN-07 is marked done.
+- Validation: `tools/test-cap-classref-bound`: `images=4 truncated_cases=20 fail=0`. Every real record resolves, including the remote class and the CAP 2.3 record. No firmware change.
+- Artifacts/logs: none.
