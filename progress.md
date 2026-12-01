@@ -38591,3 +38591,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   - Physical: `tools/test-jcsystem-transaction-physical` PASS (`artifacts/logs/jcsystem-transaction-physical-20261201T151257Z.log`); `tools/test-sio-cross-aid-physical` PASS. F42D ends ISD-only.
 - Decision: Remaining for FW-25: the OwnerPINx raw PIN arrays (item 2) and `*_TRANSIENT_DESELECT` key storage (item 3).
 - Artifacts/logs: as above (ignored by git).
+
+## 2026-12-01 FW-25 OwnerPINx raw PIN array regression case (fails before fix)
+
+- Step-Id: `20261201-1614-fw25-ownerpin-test`
+- Task: TODO FW25-NATIVE-PATHS item 2.
+- When: '2026-12-01 16:13 CET' - '2026-12-01 16:14 CET'
+- Model: `claude-opus-5-5`
+- Change: The SIO fixture's `touchDeselectTransientNative()` builds an `OwnerPINxWithPredecrement` and presents its CLEAR_ON_DESELECT array to `update()` and, after `decrementTriesRemaining()`, to `check()`. Both must throw SecurityException (bit 0x40); the VPCD test expects `727F9000`.
+- Validation: `tools/test-sio-cross-aid-vpcd` fails with `723F9000`: neither PIN native refuses the array.
+- Artifacts/logs: scratch only.

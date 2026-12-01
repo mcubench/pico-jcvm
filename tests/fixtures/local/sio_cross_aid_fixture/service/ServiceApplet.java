@@ -729,6 +729,23 @@ public final class ServiceApplet extends Applet implements Probe {
     } catch (SecurityException expected) {
       refused |= 0x10;
     }
+    // FW-25 item 2: OwnerPINx raw PIN arrays (check and update).
+    OwnerPINxWithPredecrement deselectPin =
+        (OwnerPINxWithPredecrement) OwnerPINBuilder.buildOwnerPIN(
+            (byte) 3, (byte) 1, OwnerPINBuilder.OWNER_PIN_X_WITH_PREDECREMENT);
+    byte pinRefused = 0;
+    try {
+      deselectPin.update(deselectTransient, (short) 0, (byte) 1);
+    } catch (SecurityException expected) {
+      pinRefused |= 1;
+    }
+    try {
+      deselectPin.decrementTriesRemaining();
+      deselectPin.check(deselectTransient, (short) 0, (byte) 1);
+    } catch (SecurityException expected) {
+      pinRefused |= 2;
+    }
+    if (pinRefused == 3) refused |= 0x40;
     return (short) (0x7200 | 0x20 | refused);
   }
 
