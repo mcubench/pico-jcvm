@@ -296,8 +296,11 @@ See the [review](docs/archive/review_20261106.md) and [detailed cases](.agent/ar
   caller frame, package, locals and arguments. The target path maps allocation
   failure to the stack-overflow path. APDU-level injection passed on the PC
   emulator 2026-12-01 (`tools/test-frame-alloc-injection-vpcd`: 6F00, then the
-  same session recurses to 64 frames). Open: audit analogous noexcept paths,
-  and measure allocation count and method-heavy latency. [R43](docs/archive/review_20261106.md#r43--p1-method-entry-package-bookkeeping-can-terminate-on-allocation-failure)
+  same session recurses to 64 frames). A 2026-12-01 source scan of
+  choupi/src and src found no noexcept function or destructor with a direct
+  allocating call outside try/catch (indirect callees not traced). Open:
+  measure allocation count and method-heavy latency (one std::list node per
+  frame). [R43](docs/archive/review_20261106.md#r43--p1-method-entry-package-bookkeeping-can-terminate-on-allocation-failure)
 
 - [ ] **RV-20261106-44 — Preserve recovery state when rollback itself fails.** P1. Owners: PERSIST-03 / STORE-01 / HARD-01. Host failure injection
   verifies journal retention, `6581` while recovery is blocked, no partial

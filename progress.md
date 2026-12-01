@@ -39213,3 +39213,18 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   - The hook is not compiled into normal or ARM builds, so there is no physical injection. The containment code (`RecoverableAllocationScope` and the `bad_alloc` to StackOverflowException mapping, `20261127-0818`) is the same on both targets.
 - Decision: RV-43 stays open for the noexcept-path audit and the allocation/latency measurement.
 - Artifacts/logs: `artifacts/logs/build-pc-frame-alloc-{hooks,restore}.log`, `artifacts/logs/cycle-choupi-20261201T192334Z.log` (ignored by git).
+
+## 2026-12-01 RV-20261106-43 noexcept allocation audit (direct calls)
+
+- Step-Id: `20261201-2025-rv43-noexcept-audit`
+- Task: RV-20261106-43 "audit analogous noexcept paths".
+- When: '2026-12-01 20:24 CET' - '2026-12-01 20:25 CET'
+- Model: `claude-opus-5-5`
+- Change: TODO RV-43 records the audit result. No code change.
+- Validation: A comment-stripped scan of `choupi/src` and `src` covered every function whose `noexcept` (including `#if` variants) appears up to 200 characters before the body brace, and every destructor.
+  - It looked for direct allocating calls (push/emplace, insert, make_shared/make_unique, new, resize/reserve, std::string or std::vector construction) without try/catch in the same body.
+  - Hits: one false positive (a comment in `scp03.cpp`). Also `Interpretor::Interpretor`, whose `noexcept` is conditional on `List<Context>::push_back` and therefore false.
+  - `Context::changePackageID` no longer allocates.
+  - Indirect callees are not traced.
+- Decision: RV-43 stays open for the allocation count and method-heavy latency measurement.
+- Artifacts/logs: none.
