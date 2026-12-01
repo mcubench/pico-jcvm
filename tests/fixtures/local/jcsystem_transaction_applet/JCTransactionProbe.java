@@ -23,7 +23,10 @@ import javacard.security.InitializedMessageDigest;
 import javacard.security.CryptoException;
 import javacard.security.AESKey;
 import javacard.security.RSAPrivateCrtKey;
+import javacard.security.Key;
 import javacard.security.KeyPair;
+import javacard.security.KeyAgreement;
+import javacard.security.ECPublicKey;
 import javacard.security.DESKey;
 import javacard.security.RSAPublicKey;
 import javacard.security.ECPrivateKey;
@@ -352,9 +355,27 @@ public final class JCTransactionProbe extends Applet {
         cipher.doFinal(data, (short)0, (short)16, new byte[80], (short)0);
       }
     } catch (CryptoException refused) {
-      return true;
+      return refused.getReason() == CryptoException.UNINITIALIZED_KEY;
     }
     return false;
+  }
+
+  // 0 when sign() works before clearKey() and throws UNINITIALIZED_KEY after.
+  private static byte signatureCheck(Signature signature, Key key, byte bit) {
+    byte[] message = new byte[20];
+    byte[] out = new byte[256];
+    try {
+      signature.sign(message, (short)0, (short)20, out, (short)0);
+    } catch (CryptoException unexpected) {
+      return (byte)(bit << 4); // the positive run failed: test is not valid
+    }
+    key.clearKey();
+    try {
+      signature.sign(message, (short)0, (short)20, out, (short)0);
+    } catch (CryptoException refused) {
+      return refused.getReason() == CryptoException.UNINITIALIZED_KEY ? 0 : bit;
+    }
+    return bit;
   }
 
   private static boolean sameBytes(byte[] left, byte[] right, short length) {
@@ -2389,6 +2410,7 @@ public final class JCTransactionProbe extends Applet {
           crtCipher.doFinal(block, (short)0, (short)64, new byte[64], (short)0);
           failed |= 0x08;
         } catch (CryptoException refused) {
+          if (refused.getReason() != CryptoException.UNINITIALIZED_KEY) failed |= 0x08;
         }
 
         AESKey changed = aesKey(KeyBuilder.TYPE_AES, (byte)0x3F);
@@ -2417,6 +2439,54 @@ public final class JCTransactionProbe extends Applet {
             Cipher.MODE_ENCRYPT);
         JCSystem.abortTransaction();
         buffer[0] = refuses(abortedKeyCipher, false) ? (byte)1 : (byte)2;
+        break;
+      }
+      case (byte)169: {
+        // CRY-07 for engines other than Cipher: each runs once, then its key
+        // is cleared and the next use must throw UNINITIALIZED_KEY. Low bits:
+        // not refused; high bits: the positive run failed.
+        byte failed = 0;
+        HMACKey mac = (HMACKey)KeyBuilder.buildKey(
+            KeyBuilder.TYPE_HMAC, KeyBuilder.LENGTH_HMAC_SHA_256_BLOCK_64, false);
+        byte[] macBytes = new byte[32];
+        Util.arrayFillNonAtomic(macBytes, (short)0, (short)32, (byte)0x51);
+        mac.setKey(macBytes, (short)0, (short)32);
+        Signature hmac = Signature.getInstance(Signature.ALG_HMAC_SHA_256, false);
+        hmac.init(mac, Signature.MODE_SIGN);
+        failed |= signatureCheck(hmac, mac, (byte)0x01);
+
+        KeyPair ecPair = new KeyPair(KeyPair.ALG_EC_FP, KeyBuilder.LENGTH_EC_FP_256);
+        ecPair.genKeyPair();
+        Signature ecdsa = Signature.getInstance(Signature.ALG_ECDSA_SHA_256, false);
+        ecdsa.init(ecPair.getPrivate(), Signature.MODE_SIGN);
+        failed |= signatureCheck(ecdsa, ecPair.getPrivate(), (byte)0x02);
+
+        KeyPair rsaPair = new KeyPair(KeyPair.ALG_RSA, KeyBuilder.LENGTH_RSA_512);
+        rsaPair.genKeyPair();
+        Signature rsaSig = Signature.getInstance(Signature.ALG_RSA_SHA_256_PKCS1, false);
+        rsaSig.init(rsaPair.getPrivate(), Signature.MODE_SIGN);
+        failed |= signatureCheck(rsaSig, rsaPair.getPrivate(), (byte)0x04);
+
+        KeyPair dhPair = new KeyPair(KeyPair.ALG_EC_FP, KeyBuilder.LENGTH_EC_FP_256);
+        dhPair.genKeyPair();
+        byte[] peer = new byte[65];
+        short peerLength = ((ECPublicKey)dhPair.getPublic()).getW(peer, (short)0);
+        KeyAgreement ecdh = KeyAgreement.getInstance(KeyAgreement.ALG_EC_SVDP_DH, false);
+        ecdh.init(dhPair.getPrivate());
+        byte[] secret = new byte[64];
+        try {
+          ecdh.generateSecret(peer, (short)0, peerLength, secret, (short)0);
+          dhPair.getPrivate().clearKey();
+          try {
+            ecdh.generateSecret(peer, (short)0, peerLength, secret, (short)0);
+            failed |= 0x08;
+          } catch (CryptoException refused) {
+            if (refused.getReason() != CryptoException.UNINITIALIZED_KEY) failed |= 0x08;
+          }
+        } catch (CryptoException unexpected) {
+          failed |= (byte)0x80;
+        }
+        buffer[0] = failed;
         break;
       }
       case (byte)153: {

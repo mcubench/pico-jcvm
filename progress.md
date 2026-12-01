@@ -38011,3 +38011,18 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `tools/security-requirements check` 0 errors. The reviewer re-ran cases 150, 152 and 160-168 with `PICO_JCVM_TEST_OBJECT_DELETION=1` (13/13) and `tools/test-cipher-lifecycle-vpcd` 31/31.
 - Decision: Next: tighten case 167 and add per-engine cases.
 - Artifacts/logs: `artifacts/logs/cipher-lifecycle-vpcd-20261201T072627Z.log` (ignored by git).
+
+## 2026-12-01 CRY-07 coverage: Signature and KeyAgreement refuse a cleared key; case 167 checks the reason
+
+- Step-Id: `20261201-0829-cry07-engine-coverage`
+- Task: TODO CRY-07/09-COVERAGE items (a) and (b).
+- When: '2026-12-01 08:27 CET' - '2026-12-01 08:29 CET'
+- Model: `claude-opus-5-5`
+- Change:
+  - The probe helper `refuses()` accepts only reason UNINITIALIZED_KEY, and so does case 167's RSA-CRT scenario.
+  - New case 169: HMAC-SHA256 Signature, ECDSA-SHA256 (generated EC-256 pair), RSA-SHA256-PKCS1 (generated RSA-512 pair) and ECDH `ALG_EC_SVDP_DH`. Each runs successfully first, then its key is cleared and the next use must throw UNINITIALIZED_KEY. Low bits mean "not refused"; high bits mean "the positive run failed". The expected mask is `00`. It is in the default VPCD list and the physical probe.
+  - These are coverage tests; they pass at HEAD without a code change.
+- Validation: VPCD `tools/test-jcsystem-transaction-applet` 154/154 (cases 167 and 169 `00`). Physical `tools/test-jcsystem-transaction-physical` on F42DD9D07D6D2B07, firmware `7219142e1da880f4…` built from this source, PASS (`artifacts/logs/jcsystem-transaction-physical-20261201T072836Z.log`). F42D ends ISD-only.
+- Result: The other engines re-check their keys and use the correct reason code.
+- Decision: Still open for CRY-07/09: a positive run per case-167 scenario, Cipher CTR/CCM/XTS/OneShot, and the CRY-09 items (transient DES/EC/HMAC, AEAD/CTR state after the event, isInitialized/getKey after the event).
+- Artifacts/logs: as above (ignored by git).
