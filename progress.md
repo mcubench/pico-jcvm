@@ -39074,3 +39074,18 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   - A `process_message` host harness was not built: the function is about 1,000 lines tied to TinyUSB, the VM, SCP03 and the CAP store, and its first statement is the unit-tested `check_command`.
 - Decision: CCID-02 stays partial until the owner runs the raw test.
 - Artifacts/logs: none.
+
+## 2026-12-01 INSTALL-OFFSET-DEFENCE-IN-DEPTH red regression (parser moved to a header)
+
+- Step-Id: `20261201-2001-install-offset-ffff-red`
+- Task: TODO INSTALL-OFFSET-DEFENCE-IN-DEPTH (CAP-06 review).
+- When: '2026-12-01 20:05 CET' - '2026-12-01 20:01 CET'
+- Model: `claude-opus-5-5`
+- Change:
+  - `find_cap_applet_install_offset` moved verbatim from `src/cap_load.cpp` (anonymous namespace) to `src/cap_applet_install_offset.hpp` (`pico_jcvm::cap_applet`), so it can be tested on its own, like the other `src/cap_*.hpp` helpers.
+  - The now-unused `read_u16_be` was removed.
+  - New `tests/unit/cap_applet_install_offset` and `tools/test-cap-applet-install-offset`.
+- Validation:
+  - Red: `inherited_marker_ffff_rejected` FAIL (the valid-offset and zero-offset cases pass).
+  - The move builds cleanly: `build-pc` and ARM `max_crypto` (mode=normal, no C/C++ warnings); `test-pc-vpcd-applet` 30/0.
+- Artifacts/logs: none.

@@ -69,17 +69,14 @@ extern "C" uint8_t fs_erase_package_state(uint8_t package_id) {
 #include "jc_handlers/jc_import.hpp"
 #include "jc_handlers/jc_method.hpp"
 #include "jc_handlers/package.hpp"
+#include "cap_applet_install_offset.hpp"
 
 #include <cstring>
 #include <array>
 #include <cstddef>
 #include <cstdio>
 
-namespace {
-bool find_cap_applet_install_offset(const uint8_t *code, size_t length,
-                                    const uint8_t *aid, uint8_t aid_length,
-                                    uint16_t &install_offset) noexcept;
-}
+using pico_jcvm::cap_applet::find_cap_applet_install_offset;
 
 extern "C" uint8_t choupi_vm_find_applet(const uint8_t *aid,
                                            uint8_t aid_length,
@@ -1104,11 +1101,6 @@ bool allocate_dynamic_package_id(uint8_t &package_id) noexcept {
   return false;
 }
 
-uint16_t read_u16_be(const uint8_t *data) noexcept {
-  return static_cast<uint16_t>((static_cast<uint16_t>(data[0]) << 8) |
-                               data[1]);
-}
-
 bool validate_cap_code(const uint8_t *code, size_t length,
                         uint8_t package_aid[16],
                         uint8_t &package_aid_length,
@@ -1191,51 +1183,6 @@ bool validate_cap_code(const uint8_t *code, size_t length,
   return found_header && offset == length;
 }
 
-bool find_cap_applet_install_offset(const uint8_t *code, size_t length,
-                                    const uint8_t *aid, uint8_t aid_length,
-                                    uint16_t &install_offset) noexcept {
-  if (code == nullptr || aid == nullptr || aid_length < 5 || aid_length > 16)
-    return false;
-  size_t offset = 0;
-  while (offset + 3 <= length) {
-    const uint8_t tag = code[offset];
-    const size_t component_length = read_u16_be(code + offset + 1);
-    if (component_length > length - offset - 3) return false;
-    if (tag == 3) {
-      if (component_length < 1) return false;
-      const uint8_t *payload = code + offset + 3;
-      const uint8_t count = payload[0];
-      size_t cursor = 1;
-      bool found = false;
-      uint16_t resolved_offset = 0;
-      for (uint8_t index = 0; index < count; ++index) {
-        if (cursor >= component_length) return false;
-        const uint8_t current_length = payload[cursor++];
-        if (current_length < 5 || current_length > 16 ||
-            current_length > component_length - cursor ||
-            component_length - cursor - current_length < 2) {
-          return false;
-        }
-        const bool matches = current_length == aid_length &&
-                             std::memcmp(payload + cursor, aid,
-                                         aid_length) == 0;
-        const size_t offset_index = cursor + current_length;
-        if (matches) {
-          if (found) return false;
-          found = true;
-          resolved_offset = read_u16_be(payload + offset_index);
-        }
-        cursor = offset_index + 2;
-      }
-      if (cursor != component_length || !found || resolved_offset == 0)
-        return false;
-      install_offset = resolved_offset;
-      return true;
-    }
-    offset += 3 + component_length;
-  }
-  return false;
-}
 } // namespace
 
 CapLoadSession::CapLoadSession() noexcept = default;
