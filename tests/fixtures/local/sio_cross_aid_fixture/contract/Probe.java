@@ -69,4 +69,7 @@ public interface Probe extends Shareable {
   // FW-25: the Util native shortcuts also refuse this service's
   // CLEAR_ON_DESELECT array while another applet is selected.
   short touchDeselectTransientNative();
+  // FW-25: RSA and EC TRANSIENT_DESELECT keys and the RSA Signature, ECDSA and
+  // ECDH engines refuse them while another applet is selected.
+  short useDeselectKeysNative();
 }

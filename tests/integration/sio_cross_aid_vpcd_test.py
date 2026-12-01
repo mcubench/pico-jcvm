@@ -2652,6 +2652,17 @@ def main() -> int:
                 )
             print("TEST:PASS FW-25: Util native shortcuts refuse a non-selected CLEAR_ON_DESELECT array")
             response = vpcd.exchange(
+                connection, bytes.fromhex("8058000000"),
+                "RSA/EC TRANSIENT_DESELECT keys and their engines refuse a non-selected context"
+            )
+            if response != bytes.fromhex("741F9000"):
+                raise RuntimeError(
+                    "RSA/EC deselect keys from a non-selected context returned "
+                    f"{response.hex().upper()}, expected 741F9000 (RSA setP, EC "
+                    "setS, ECDH init, ECDSA init and RSA Signature init refused)"
+                )
+            print("TEST:PASS FW-25: RSA/EC deselect keys and engines refuse a non-selected context")
+            response = vpcd.exchange(
                 connection, bytes.fromhex("802C000000"),
                 "check implemented interfaces inherited through local and imported superclasses"
             )

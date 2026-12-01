@@ -19,6 +19,9 @@ import javacard.security.CryptoException;
 import javacard.security.RandomData;
 import javacard.security.MessageDigest;
 import javacard.security.AESKey;
+import javacard.security.KeyAgreement;
+import javacard.security.ECPrivateKey;
+import javacard.security.RSAPrivateCrtKey;
 import javacard.security.KeyBuilder;
 import javacard.security.Signature;
 import javacardx.crypto.Cipher;
@@ -46,6 +49,8 @@ public final class ServiceApplet extends Applet implements Probe {
   private byte[] deselectTransient;
   private Object[] createdObjectSlot;
   private AESKey deselectKey;
+  private RSAPrivateCrtKey deselectRsaKey;
+  private ECPrivateKey deselectEcKey;
 
   private ServiceApplet() {
     createdObjectSlot = JCSystem.makeTransientObjectArray((short) 1,
@@ -62,6 +67,12 @@ public final class ServiceApplet extends Applet implements Probe {
     // FW-25 item 3: a CLEAR_ON_DESELECT key, created while installing.
     deselectKey = (AESKey) KeyBuilder.buildKey(
         KeyBuilder.TYPE_AES_TRANSIENT_DESELECT, KeyBuilder.LENGTH_AES_128, false);
+    deselectRsaKey = (RSAPrivateCrtKey) KeyBuilder.buildKey(
+        KeyBuilder.TYPE_RSA_CRT_PRIVATE_TRANSIENT_DESELECT,
+        KeyBuilder.LENGTH_RSA_512, false);
+    deselectEcKey = (ECPrivateKey) KeyBuilder.buildKey(
+        KeyBuilder.TYPE_EC_FP_PRIVATE_TRANSIENT_DESELECT,
+        KeyBuilder.LENGTH_EC_FP_256, false);
     register();
   }
 
@@ -768,6 +779,26 @@ public final class ServiceApplet extends Applet implements Probe {
     }
     if (keyRefused == 3) refused |= 0x80;
     return (short) (0x7200 | 0x20 | (refused & 0xFF)); // byte is signed
+  }
+
+  public short useDeselectKeysNative() {
+    byte refused = 0;
+    byte[] value = new byte[32];
+    value[0] = (byte) 0x80;
+    try { deselectRsaKey.setP(value, (short) 0, (short) 32); }
+    catch (SecurityException expected) { refused |= 1; }
+    try { deselectEcKey.setS(value, (short) 0, (short) 32); }
+    catch (SecurityException expected) { refused |= 2; }
+    try { KeyAgreement.getInstance(KeyAgreement.ALG_EC_SVDP_DH, false).init(deselectEcKey); }
+    catch (SecurityException expected) { refused |= 4; }
+    catch (CryptoException notRefused) { }
+    try { Signature.getInstance(Signature.ALG_ECDSA_SHA_256, false).init(deselectEcKey, Signature.MODE_SIGN); }
+    catch (SecurityException expected) { refused |= 8; }
+    catch (CryptoException notRefused) { }
+    try { Signature.getInstance(Signature.ALG_RSA_SHA_256_PKCS1, false).init(deselectRsaKey, Signature.MODE_SIGN); }
+    catch (SecurityException expected) { refused |= 0x10; }
+    catch (CryptoException notRefused) { }
+    return (short) (0x7400 | (refused & 0xFF));
   }
 
   public short throwCryptoException() {

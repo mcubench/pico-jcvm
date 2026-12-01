@@ -781,6 +781,8 @@ public final class ClientApplet extends Applet {
           result = (short)0x6A59;
         }
       }
+    } else if (buffer[1] == 0x58) {
+      result = ((Probe) shareable).useDeselectKeysNative();
     } else if (buffer[1] == 0x57) {
       result = ((Probe) shareable).touchDeselectTransientNative();
     } else if (buffer[1] == 0x56) {

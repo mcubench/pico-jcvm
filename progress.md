@@ -38665,3 +38665,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `tools/security-requirements check` 0 errors. The reviewer re-ran `test-sio-cross-aid-vpcd` 35/0 and `test-asymm-crypto-vpcd` 113/0.
 - Decision: Next: make the key check type-based (all deselect key types) and add it to the remaining lookups, test first.
 - Artifacts/logs: none.
+
+## 2026-12-01 FW-25 RSA/EC deselect key regression case (fails before fix)
+
+- Step-Id: `20261201-1654-fw25-rsa-ec-key-test`
+- Task: TODO FW25-NATIVE-PATHS item 3 remainder (review `0d7e6a5d`).
+- When: '2026-12-01 16:53 CET' - '2026-12-01 16:54 CET'
+- Model: `claude-opus-5-5`
+- Change: The SIO fixture service builds an RSA-CRT-512 and an EC-FP-256 private key of the TRANSIENT_DESELECT types while installing. New `Probe.useDeselectKeysNative()` (client 0x58) tries RSA `setP`, EC `setS`, ECDH init, ECDSA init and RSA-SHA256-PKCS1 Signature init; all must throw SecurityException. The VPCD test expects `741F9000`.
+- Validation: `tools/test-sio-cross-aid-vpcd` fails with `74009000`: none is refused.
+- Artifacts/logs: scratch only.
