@@ -99,7 +99,7 @@ Rationale marked **inferred** is architectural interpretation, not a recorded au
 
 - Explicit trust rules are executable: native-opcode restrictions, method-body limits, and branch-target checks provide defense beyond CAP structural parsing (`docs/CAP_EXECUTION_TRUST_MODEL.md`).
 - Persistence addresses publication failures rather than only steady-state serialization: mirrored metadata, snapshots, journals, and lifecycle reconciliation have distinct responsibilities (`src/cap_store.cpp`, `src/gp_lifecycle_recovery.cpp`).
-- Hardware-independent testing covers parser, transactions, ownership, and VPCD integration. Versioned fixtures pin the JCAlgTest 1.8.5/jc305 CAP and 1.8.6-20261201 client for new runs (`tests/README.md`, `tests/fixtures/manifest.json`).
+- Hardware-independent testing covers parser, transactions, ownership, and VPCD integration. Versioned fixtures pin the JCAlgTest 1.8.5/jc305 CAP and 1.8.6-20261201-1149 client for new runs (`tests/README.md`, `tests/fixtures/manifest.json`).
 - Execution budgets distinguish hard deadlines from progress servicing, preventing nested work from indefinitely renewing its allowance (`choupi/src/execution_budget.*`).
 
 **Risks and consequences**

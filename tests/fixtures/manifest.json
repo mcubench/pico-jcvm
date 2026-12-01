@@ -22,7 +22,7 @@
   "assets": {
     "jcalgtest.cap": "tests/fixtures/external/jcalgtest/1.8.5/AlgTest_v1.8.5_jc305.cap",
     "jcalgtest.cap.1.8.4": "tests/fixtures/external/jcalgtest/1.8.4/AlgTest_v1.8.4_jc305.cap",
-    "jcalgtest.client": "tests/fixtures/external/jcalgtest/1.8.6-20261201/client/AlgTestJClient.jar",
+    "jcalgtest.client": "tests/fixtures/external/jcalgtest/1.8.6-20261201-1149/client/AlgTestJClient.jar",
     "jcalgtest.client.1.8.4": "tests/fixtures/external/jcalgtest/1.8.4/client/AlgTestJClient_v1.8.4.jar",
     "api.caps": "tests/fixtures/external/javacard-api/provided-20261107/caps",
     "api.client": "tests/fixtures/external/javacard-api/provided-20261107/client/AlgTestJClient.jar",
@@ -40,6 +40,7 @@
     "jcalgtest.client.1.8.5-20261120": "tests/fixtures/external/jcalgtest/1.8.5-20261120/client/AlgTestJClient.jar",
     "jcalgtest.client.1.8.5-20261121": "tests/fixtures/external/jcalgtest/1.8.5-20261121/client/AlgTestJClient.jar",
     "jcalgtest.client.1.8.6-20261201": "tests/fixtures/external/jcalgtest/1.8.6-20261201/client/AlgTestJClient.jar",
+    "jcalgtest.client.1.8.6-20261201-1149": "tests/fixtures/external/jcalgtest/1.8.6-20261201-1149/client/AlgTestJClient.jar",
     "jcalgtest.cap.1.8.6-jc32": "tests/fixtures/external/jcalgtest/1.8.6/AlgTest_v1.8.6_jc32.cap",
     "jcalgtest.client.1.8.6": "tests/fixtures/external/jcalgtest/1.8.6/client/AlgTestJClient.jar",
     "nist-acvp.pqc-subset": "tests/fixtures/external/nist-acvp/975de31e/pqc-subset.json",
@@ -577,6 +578,13 @@
       "size": 165499,
       "provided_path": "inbox/AlgTestJClient.jar (user supplied 2026-12-01)",
       "note": "User-confirmed 1.8.6 host client for the jc305 CAP, with corrected 3072- and 4096-bit RSA and RSA-CRT KeyPair requests. The banner reports 1.8.5. Uses the shared 1.8.4/1.8.5 lib set."
+    },
+    {
+      "path": "tests/fixtures/external/jcalgtest/1.8.6-20261201-1149/client/AlgTestJClient.jar",
+      "sha256": "631eb61f82d0aa371b607d22ff9c4b6f5cddbf015cbfb22e08c2475df7d68ecf",
+      "size": 165499,
+      "provided_path": "inbox/AlgTestJClient.jar (user supplied 2026-12-01 at 11:49 CET)",
+      "note": "Pinned 1.8.6 host client for the jc305 CAP. The startup banner reports 1.8.6 and the RSA and RSA-CRT KeyPair requests use the corrected 3072- and 4096-bit lengths. Uses the shared 1.8.4/1.8.5 lib set."
     },
     {
       "path": "tests/fixtures/external/nist-acvp/975de31e/pqc-subset.json",

@@ -150,7 +150,7 @@ resolve to an invalid token and fail closed.
 ## Evidence and remaining work
 
 New JCAlgTest runs use the unchanged 1.8.5/jc305 CAP and the supplied
-1.8.6-20261201 host client, identified separately by SHA-256. The
+1.8.6-20261201-1149 host client, identified separately by SHA-256. The
 [physical runbook](jcalgtest-physical-runbook.md) records how to select them.
 
 The completed Linux campaigns apply to their recorded firmware and input

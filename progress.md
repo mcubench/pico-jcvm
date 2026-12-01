@@ -38275,3 +38275,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   - `tests/integration/sio_cross_aid_vpcd_test.py` expects `6A749000`.
 - Validation: `tools/test-sio-cross-aid-vpcd` fails with `6A729000`: the client stored the received exception (finding A).
 - Artifacts/logs: scratch only.
+
+## 2026-12-01 Pin the refreshed JCAlgTest 1.8.6 client 2 min
+
+- Step-Id: `20261201-1151-jc305-client-refresh`
+- Task: PROFILE-01 fixture update.
+- When: '2026-12-01 11:50 CET' - '2026-12-01 11:52 CET'.
+- Model: `gpt-6`.
+- Change: Pinned the newer supplied JAR byte-for-byte as 1.8.6-20261201-1149 and made it the jc305 default. Updated fixture hashes, testing instructions and Windows package provenance. Kept the earlier build as a separate pin.
+- Validation: Verified 91 pinned files, both fixture catalog tests, shell syntax and the security catalog. Compared the default and versioned jc305 keys with the inbox JAR. Ran the default client with `--simulator -op ALG_SUPPORT_BASIC -fresh` under a 45-second bound.
+- Result: The client reports 1.8.6 on startup. The simulator trace confirms both RSA and RSA-CRT KeyPair requests send `0C 00` and `10 00` for 3072 and 4096 bits and all four rows report success.
+- Decision: Use this pin for new jc305 runs. Physical acceptance remains tracked under PROFILE-01. Windows packages were not rebuilt for this fixture update.
+- Artifacts/logs: `build/jcalgtest-pin-20261201-1149/results/ALGTEST_log_1796122247314.log`; JAR SHA-256 `631eb61f82d0aa371b607d22ff9c4b6f5cddbf015cbfb22e08c2475df7d68ecf`.

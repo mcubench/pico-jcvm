@@ -13,11 +13,11 @@ for original distributions and provenance.
   (`./tools/fixture-path jcalgtest.cap`, GETVERSION `1.8.5_jc305`,
   SHA-256 `fa64582e0dc968f7440434f01851c1aa72b57821e099fb08091dae32521b48fb`)
   and client `jcalgtest.client` (SHA-256
-  `8345b66e3b4815d8d21cb8ef2ce04482cb9bb68f7105315353ec723269b2dd3f`).
-  This 1.8.6-20261201 build corrects the 3072- and 4096-bit RSA and RSA-CRT
-  KeyPair requests. Its startup banner still reports 1.8.5. The physical and
-  VPCD wrappers select it by default for jc305. Use
-  `jcalgtest.client.1.8.6-20261201` to reproduce this specific pin.
+  `631eb61f82d0aa371b607d22ff9c4b6f5cddbf015cbfb22e08c2475df7d68ecf`).
+  This 1.8.6-20261201-1149 build reports 1.8.6 in its startup banner and uses
+  the corrected 3072- and 4096-bit RSA and RSA-CRT KeyPair requests. The
+  physical and VPCD wrappers select it by default for jc305. Use
+  `jcalgtest.client.1.8.6-20261201-1149` to reproduce this specific pin.
 - **Supplemental 3.2 preview.** Use CAP key `jcalgtest.cap.1.8.6-jc32`
   and client key `jcalgtest.client.1.8.6`. See the
   [1.8.6 fixture notes](fixtures/external/jcalgtest/1.8.6/README.md).
