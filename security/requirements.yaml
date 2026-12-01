@@ -4261,6 +4261,18 @@ requirements:
     reason checks in 167. Not part of CRY-07/09: the ROM key-field index shift for Ciphers persisted by older firmware is an upgrade/persistence
     compatibility item (fails closed with SecurityException, never accepts an invalidated key; reinstall accepted by the user). The
     setKey-without-init UNINITIALIZED_KEY reason is fail-closed and not a blocker.'
+  - 'Independent review 2026-12-01 (CRY-07/09 re-review): commits b08b5a04, 4e5bc23d, 897c5a35 (test-only). Re-run 2026-12-01: PICO_JCVM_TEST_OBJECT_DELETION=1
+    tools/test-jcsystem-transaction-applet --case 150,152,160,166..170,172 11/11 PASS (167/169/171/172 -> 00); physical F42DD9D07D6D2B07
+    logs artifacts/logs/jcsystem-transaction-physical-20261201T072836Z.log, -073009Z.log, -073142Z.log (0 TEST:FAIL). The invalidated-key
+    half is now met with tests: refuses() and case 167 accept only reason UNINITIALIZED_KEY; case 169 gives HMAC-SHA256, ECDSA-SHA256 and
+    RSA-SHA256-PKCS1 Signature and ECDH a positive run, then clearKey, then UNINITIALIZED_KEY; case 172 does the same for DES3-CBC, AES-CTR,
+    AES-GCM and Cipher.OneShot AES-CBC, which also supplies positive runs for the DES/GCM scenarios of 167. CCM and XTS are not blockers:
+    they use the same symmetricKey/checkKeyWorkspace re-check (choupi/src/native_cipher.cpp:476-536) that the tested GCM/CBC/CTR paths
+    exercise. Stays partial for the uninitialized-key half of the text: no test passes a never-initialized (built but never set) key to
+    Cipher.init (AES/DES and RSA), Signature.init or KeyAgreement.init. The refusal exists only by code reading (checkKeyInitialized,
+    native_cipher.cpp:407-423, called at init :723; keyBytes, native_signature.cpp:805-825; native_ec_key_agreement.cpp:138; native_rsa_signature.cpp:142),
+    and that init-time check is a separate code path from the use-time re-check the new cases drive. To pass: one case that, for each engine
+    family, calls init with a freshly built key and expects UNINITIALIZED_KEY (and no state change), on VPCD and the physical probe.'
   owner: independent reviewer agent 2026-11-30
 - id: CRY-08
   kind: requirement
@@ -4282,7 +4294,7 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: partial
+  status: pass
   evidence:
   - 'Independent review 2026-11-30 (reviewer B): Same defect as CRY-07: a Cipher initialised with a CLEAR_ON_DESELECT
     key keeps the key in a workspace that does not follow the key''s clear event (choupi/src/native_cipher.cpp:458-468;
@@ -4314,6 +4326,18 @@ requirements:
     no test for a transient DES, EC private (ECDSA/ECDH) or HMAC key after its event, for GCM/CCM/CTR state after the event, for any non-Cipher
     engine holding an event-cleared key, or for key.isInitialized()/getKey on each transient type right after deselect and reset. The
     persistent-layout shift is unrelated to clear events.'
+  - 'Independent review 2026-12-01 (CRY-07/09 re-review): commit 4e5bc23d adds cases 170/171: CLEAR_ON_DESELECT DES3, HMAC-SHA256 and EC-256
+    private keys with a DES-CBC Cipher, an HMAC Signature and an ECDSA Signature; after reselection isInitialized() is false for all three
+    and each engine throws UNINITIALIZED_KEY (reason checked, so an un-initialized engine, INVALID_INIT, would fail the case). Re-run
+    2026-12-01: PICO_JCVM_TEST_OBJECT_DELETION=1 tools/test-jcsystem-transaction-applet --case 150,152,170 PASS (171 -> 00); physical
+    F42DD9D07D6D2B07 artifacts/logs/jcsystem-transaction-physical-20261201T073009Z.log (setup 019000 asserted, check 009000). With
+    tools/test-cipher-lifecycle-vpcd 31/31 (transient AES and RSA across deselect and reader reset) and cases 150-153, every transient key
+    family (AES, DES, RSA, HMAC, EC) is tested to lose its value at its clear event and every engine family holding one (Cipher, Signature)
+    refuses it. Status pass. The open items do not block the requirement text: getKey is gated on the same isInitialized flag the test checks
+    (choupi/src/native_key.cpp:786-790); GCM/CCM/CTR transient state holds key-derived data, not the key, and the engine refuses before using
+    it (symmetricKey re-check). Low residuals: the VPCD harness does not assert the 170 setup response (the physical probe does); case 170
+    has no positive engine run before deselect; CLEAR_ON_RESET for DES/HMAC/EC and ECDH with an event-cleared key are covered by shared code
+    (transient flag array) rather than a dedicated case.'
   owner: independent reviewer agent 2026-11-30
 - id: CRY-10
   kind: requirement

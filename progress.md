@@ -38051,3 +38051,17 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: VPCD `tools/test-jcsystem-transaction-applet` 156/156. Physical `tools/test-jcsystem-transaction-physical` on F42DD9D07D6D2B07, firmware `7219142e1da880f4…`, PASS (`artifacts/logs/jcsystem-transaction-physical-20261201T073142Z.log`). F42D ends ISD-only.
 - Decision: CCM (needs AEAD length parameters) and XTS (no public algorithm constant in the API) remain uncovered. AEAD/CTR state after a clear event and getKey after the event remain open. A status re-review of CRY-07/09 is next.
 - Artifacts/logs: as above (ignored by git).
+
+## 2026-12-01 CRY-07/09 re-review: CRY-09 pass, CRY-07 partial (init with an unset key untested)
+
+- Step-Id: `20261201-0834-cry0709-rereview`
+- Task: independent status re-review after cases 169-172.
+- When: '2026-12-01 08:32 CET' - '2026-12-01 08:34 CET'
+- Model: `claude-opus-5-5` (coordinator); the verdict is a separate reviewer agent's.
+- Change: The reviewer set CRY-09 to `pass` and kept CRY-07 `partial`, with evidence; dashboard regenerated.
+- Result:
+  - CRY-09: cases 150-153 and 170/171 plus `tools/test-cipher-lifecycle-vpcd` show AES, DES, RSA, HMAC and EC transient keys losing their value at the clear event, after which the engines refuse. Low residuals: the VPCD harness does not check case 170's setup response, and there is no positive engine run before deselect.
+  - CRY-07: the invalidated-key half is tested for every engine family. CCM and XTS share the tested re-check path. Missing: a test that init() on Cipher, Signature or KeyAgreement refuses a key that was built but never set (`checkKeyInitialized`, `native_cipher.cpp:723`).
+- Validation: `tools/security-requirements check` 0 errors. The reviewer re-ran cases 150, 152, 160 and 166-172 on VPCD with object deletion on (11/11).
+- Decision: Add the unset-key init case next.
+- Artifacts/logs: none.
