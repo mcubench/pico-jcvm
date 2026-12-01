@@ -39414,3 +39414,16 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   - TODO CAPIN-07 is marked done.
 - Validation: `tools/test-cap-classref-bound`: `images=4 truncated_cases=20 fail=0`. Every real record resolves, including the remote class and the CAP 2.3 record. No firmware change.
 - Artifacts/logs: none.
+
+## 2026-12-01 JCAlgTest extended-reference mismatch analysis
+
+- Step-Id: `20261201-2141-jcalgtest-reference-analysis`
+- Task: TODO JCALGTEST-EXTENDED-REFERENCE-VERSION.
+- When: '2026-12-01 21:40 CET' - '2026-12-01 21:41 CET'
+- Model: `claude-opus-5-5`
+- Change:
+  - TODO records the cause. `tests/fixtures/reference/jcalgtest/1.8.5/README.md` says the reference used the 1.8.4/jc305 CAP, that the version label is unreliable, and to regenerate if a comparison disagrees. `tools/compare-jcalgtest-support.py` still fails on the label.
+  - It lists two options (a new reference identity, or accepting the documented pair) and the coordination point with today's client-pin work.
+  - Corrected the CAPIN-07 wording (done, no extra owner gate).
+- Validation: none needed (analysis only). No fixture or comparator change, because fixtures are immutable and the client-pin work is in progress.
+- Artifacts/logs: none.

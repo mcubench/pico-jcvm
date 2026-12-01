@@ -61,7 +61,7 @@ normal image where practical. Measure before optimizing.
 
 ### CAPIN-07
 
-- [x] Physical LOAD rejection and recovery passed on F42D 2026-12-01 (`tools/test-cap-malformed-physical`, 31 images incl. superclass cycle/mid-record and vtable bounds). The `resolveClassref` full-record bound landed 2026-12-01 (`tools/test-cap-classref-bound`); independent review 2026-12-01 accepted it (red/green reproduced; remote-info read-before-check shortcut accepted behind LOAD framing). The harness now covers CAP 2.1/2.2/2.3 images (JCAlgTest, SIO contract, RMI array, PQC probe): every real record resolves (5 interfaces, 1 remote class) and 20 truncated class/interface offsets are refused. All CAPIN-07 sub-items are done; close after the owner confirms.
+- [x] Physical LOAD rejection and recovery passed on F42D 2026-12-01 (`tools/test-cap-malformed-physical`, 31 images incl. superclass cycle/mid-record and vtable bounds). The `resolveClassref` full-record bound landed 2026-12-01 (`tools/test-cap-classref-bound`); independent review 2026-12-01 accepted it (red/green reproduced; remote-info read-before-check shortcut accepted behind LOAD framing). The harness now covers CAP 2.1/2.2/2.3 images (JCAlgTest, SIO contract, RMI array, PQC probe): every real record resolves (5 interfaces, 1 remote class) and 20 truncated class/interface offsets are refused. All CAPIN-07 sub-items are done.
 
 ### CAPIN-08
 
@@ -197,8 +197,13 @@ normal image where practical. Measure before optimizing.
   `COMPARE:FAIL applet_version_mismatch`: the reference
   `tests/fixtures/reference/jcalgtest/1.8.5/jcardsim-alg-support-extended.csv`
   records applet 1.8.4_jc305 while the pinned CAP is 1.8.5_jc305.
-  ALG_SUPPORT_BASIC passes. Fixtures are immutable; needs a reference refresh
-  or a documented exception.
+  ALG_SUPPORT_BASIC passes. The reference README documents that it was
+  generated with the 1.8.4/jc305 CAP, that 1.8.5 changes only performance code
+  and the version string, and to regenerate if a comparison disagrees; the
+  comparator still rejects on the version label. Options: regenerate a 1.8.5
+  jCardSim reference under a new manifest identity (`tools/run-jcalgtest
+  --simulator`), or let the comparator accept the documented 1.8.4/1.8.5
+  pair. Coordinate with the 2026-12-01 client-pin work (`d5cf278c`).
 
 ## Host and integration
 
