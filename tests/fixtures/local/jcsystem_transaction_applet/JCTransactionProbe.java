@@ -79,6 +79,7 @@ public final class JCTransactionProbe extends Applet {
   private byte installTransactionBeforeRegister;
   private byte installTransactionAfterRegister;
   private Cipher deselectKeyCipher;
+  private Cipher onlyCipherHoldsKey;
   private Cipher reinitializedCipher;
   private byte[] cipherReference;
   private byte beginTransactionOnNextSelect;
@@ -2267,6 +2268,36 @@ public final class JCTransactionProbe extends Applet {
               new byte[16], (short)0);
         } catch (CryptoException refused) {
           result = 1;
+        }
+        buffer[0] = result;
+        break;
+      }
+      case (byte)164: {
+        // GC guard: the key is reachable only through the Cipher. Object
+        // deletion after this APDU must keep it (checked by case 165).
+        onlyCipherHoldsKey =
+            Cipher.getInstance(Cipher.ALG_AES_BLOCK_128_ECB_NOPAD, false);
+        onlyCipherHoldsKey.init(aesKey(KeyBuilder.TYPE_AES, (byte)0x75),
+            Cipher.MODE_ENCRYPT);
+        try {
+          JCSystem.requestObjectDeletion();
+        } catch (SystemException unsupported) {
+          // The PC emulator reports deletion unsupported unless
+          // PICO_JCVM_TEST_OBJECT_DELETION=1; normal ARM images run it, so
+          // the physical probe is the GC guard.
+          if (unsupported.getReason() != SystemException.ILLEGAL_USE) throw unsupported;
+        }
+        buffer[0] = 1;
+        break;
+      }
+      case (byte)165: {
+        byte result = 2;
+        try {
+          onlyCipherHoldsKey.doFinal(new byte[16], (short)0, (short)16,
+              new byte[16], (short)0);
+          result = 1;
+        } catch (CryptoException lost) {
+          result = 3;
         }
         buffer[0] = result;
         break;

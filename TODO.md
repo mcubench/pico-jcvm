@@ -159,29 +159,16 @@ several items. (4) Performance work waits for measurements.
     response data; `setOutgoing()` reports 256. The reported JCMathLib command
     now returns 32 bytes `9000` (zeros: P1 16 is outside the applet helper's
     documented 0-7 shift range).
-    **VPCD-CAP16K-CRASH (new finding 2026-12-01, memory safety; SEC_INV_005,
-    CAP family; needs a requirement-ID decision).** When the probe CAP's load
-    file grows past 16 KiB (16,372 bytes works, 16,467 crashes), the PC
-    emulator aborts at startup install with a wild access ("Tried to use
-    unauthorized address", RAM offset 0x3efff2fa). It depends on size, not on
-    any one bytecode. Reproduce: apply
-    `tests/fixtures/local/jcsystem_transaction_applet/cap16k-crash-repro.patch`,
-    then run `tools/test-jcsystem-transaction-applet`. Not yet checked on
-    ARM hardware. CAP slots are 0x11000 bytes, so the slot size is not the
-    limit. Analysis 2026-12-01:
-    - The install path (`install_vpcd_applet`, `addLoadBlock`) is
-      bounds-checked and accepts the code.
-    - The crash happens later, while the VM executes ("REMOTE CALL TO CTX 2").
-    - The emulator unlocks protected guest pages and panics only when an
-      access still faults. So the VM read genuinely unmapped host memory, at
-      an address past the host heap buffer that holds the CAP code
-      (`host_package_read(...)->code`, `main_pc.cpp:170-176`).
-    - Likely cause: an out-of-bounds read of CAP data in the VM. With smaller
-      CAPs the same read would land in mapped memory and go unnoticed, on ARM
-      as well.
-    Next: an ASan or bounds-checked host build of the CAP accessors (`JC_Cap`,
-    the component readers) with the reproducer, to find the reading site.
-    **CIPHER-CLEARKEY.** Fixed 2026-11-30 with a ROM key-reference field (user
+    **G31 (was VPCD-CAP16K-CRASH).** Fixed 2026-12-01: `IS_ABSTRACT_METHOD`
+    and `IS_EXTENDED_METHOD` cast an unparenthesized argument, so
+    `validate_cap_control_flow` (G4) read `methods + 2*index`. That was an
+    out-of-bounds read during LOAD and could skip control-flow validation of
+    a crafted CAP. `tools/test-cap-method-flags`; the probe CAP is now over
+    16 KiB as an end-to-end check. Open: independent review; BCV-05..09
+    (pass, based on G4) should be re-reviewed.
+    **CIPHER-CLEARKEY.** Red tests: probe-162/163 in `tools/test-review-regressions`
+    (session reference plus byte comparison, user decision 2026-11-30, to do).
+    Fixed 2026-11-30 with a ROM key-reference field (user
     decision); CRY-07/09 partial after independent review
     (`20261130-2240-cipher-review-verdict`). Finding 1 (failed re-init) fixed
     (`20261130-2232-cipher-failed-init-fix`). Open:

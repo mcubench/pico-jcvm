@@ -98,11 +98,12 @@ struct __attribute__((__packed__)) jc_cap_extended_method_info {
   uint8_t bytecodes[]; /* Method bytecodes */
 };
 
+// G31: parenthesize the argument; `p + i` must not become `(T *)p + i`.
 #define IS_EXTENDED_METHOD(method_info)                                        \
-  (((struct jc_cap_method_info *)method_info)->method_header.flags &           \
+  (((const struct jc_cap_method_info *)(method_info))->method_header.flags &  \
    JC_CAP_METHOD_HEADER_FLAGS_ACC_EXTENDED)
 #define IS_ABSTRACT_METHOD(method_info)                                        \
-  (((struct jc_cap_method_info *)method_info)->method_header.flags &           \
+  (((const struct jc_cap_method_info *)(method_info))->method_header.flags &  \
    JC_CAP_METHOD_HEADER_FLAGS_ACC_ABSTRACT)
 
 struct __attribute__((__packed__)) jc_cap_method_component {

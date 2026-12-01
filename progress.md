@@ -37805,3 +37805,24 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `tools/test-cap-method-flags` fails 0/2 (both macros read the wrong byte).
 - Decision: Fix the macros next. Then re-run the 16 KiB reproducer and the BCV evidence, and flag BCV-05..09 for re-review.
 - Artifacts/logs: none.
+
+## 2026-12-01 G31 fix: method-flag macros parenthesize their argument
+
+- Step-Id: `20261201-0759-g31-method-flags-fix`
+- Task: G31 (test `d306a465`).
+- When: '2026-12-01 07:55 CET' - '2026-12-01 07:59 CET'
+- Model: `claude-opus-5-5`
+- Change:
+  - `choupi/src/jc_cap/jc_cap_method.hpp` (byte-mode edit, CRLF kept): `IS_EXTENDED_METHOD` and `IS_ABSTRACT_METHOD` cast `(method_info)` with parentheses (and as const), so `validate_cap_control_flow` reads the flags of `methods + index`.
+  - Probe cases 164/165 (GC guard for the Cipher key) join the default list and the physical probe. They push the probe's load file to 16,493 bytes, above the old crash size, as an end-to-end check. Case 164 accepts ILLEGAL_USE from `requestObjectDeletion`, because the PC emulator has deletion off unless `PICO_JCVM_TEST_OBJECT_DELETION=1`; the normal ARM image runs it.
+  - The size reproducer patch is removed; the probe now covers it.
+  - Cipher cases 162/163, red until the session-reference redesign, move to the review list and `tools/test-review-regressions` (probe-162/163).
+- Validation:
+  - Before the fix: `tools/test-cap-method-flags` 0/2, and the over-16 KiB probe crashed the emulator at install. After: 2/2 and the probe installs.
+  - Host: `tools/test-cap-parser`, `test-cap-instruction-boundaries`, `test-cap-method-bounds`, `test-cap-method-body-bounds` and `test-cap-bytecode-pc-bounds` PASS.
+  - VPCD: `tools/test-cap-malformed-vpcd` and `tools/test-jsr-reject-vpcd` PASS; `tools/test-jcsystem-transaction-applet` 148/148.
+  - ARM max_crypto rc=0, mode=normal, no C/C++ warnings. `cycle choupi` on F42DD9D07D6D2B07 CYCLE:PASS (`artifacts/logs/cycle-choupi-20261201T065748Z.log`), UF2 `c84255f3d412f7f1…`.
+  - Physical: `tools/test-jcsystem-transaction-physical` PASS including 164/165 with object deletion on; `tools/test-symm-crypto-pcsc` 208/208. F42D ends ISD-only.
+- Result: G31 is fixed. Its impact was an out-of-bounds read in LOAD validation and a possible G4 control-flow validation bypass for crafted CAPs, present since `11fd54e3` (2026-11-28).
+- Decision: Independent review next. The BCV-05..09 pass verdicts (reviewer B, 2026-11-30) relied on G4 and should be re-reviewed.
+- Artifacts/logs: as above (ignored by git).
