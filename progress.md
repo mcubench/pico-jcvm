@@ -38366,3 +38366,17 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Change: The probe applet gains case 176: caught `ServiceException.throwIt` and `UtilException.throwIt` instances must not be storable in a field. The expected mask is `03`; it is in the default VPCD list and the physical probe.
 - Validation: `tools/test-jcsystem-transaction-applet` fails: case 176 returned `00`.
 - Artifacts/logs: scratch only.
+
+## 2026-12-01 ServiceException and javacardx exception throwIt factories throw JCRE instances
+
+- Step-Id: `20261201-1300-other-exception-factories-fix`
+- Task: REVIEW2-EXCEPTIONS finding C (test `ba44c469`).
+- When: '2026-12-01 12:56 CET' - '2026-12-01 13:00 CET'
+- Model: `claude-opus-5-5`
+- Change: `choupi/src/jc_bytecodes/bc_object.cpp` gains `isRuntimeLibraryExceptionFactoryAllocation`. It is a table of (ROM package index, exception export token) for ServiceException, UtilException, TLVException, StringException, BioException, Bio1toNException and ExternalException. When ROM code in that package executes `new` of its own exception class, NEW returns the JCRE runtime instance, like the framework factories. TODO updated.
+- Validation:
+  - Before: case 176 `00`; after: `03`.
+  - VPCD: `tools/test-jcsystem-transaction-applet` 162/162; `test-sio-cross-aid-vpcd`, `test-symm-crypto-vpcd`, `test-asymm-crypto-vpcd`, `test-vpcd-persistence` and `test-object-deletion-vpcd` PASS.
+  - ARM max_crypto rc=0, mode=normal, no C/C++ warnings. `cycle choupi` on F42DD9D07D6D2B07 CYCLE:PASS (`artifacts/logs/cycle-choupi-20261201T115929Z.log`), UF2 `a3a538d1abfd887e…`. `tools/test-jcsystem-transaction-physical` PASS with case 176 `03` (`artifacts/logs/jcsystem-transaction-physical-20261201T115958Z.log`). F42D ends ISD-only.
+- Decision: TLV/String/Bio/Bio1toN/External use the same table but are untested (packages outside the probe's imports). D (fail-open catch) and E (test gaps) remain. Independent review pending.
+- Artifacts/logs: as above (ignored by git).

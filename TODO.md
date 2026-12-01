@@ -194,8 +194,9 @@ several items. (4) Performance work waits for measurements.
     partial), open:
     (A) and (B) fixed 2026-12-01 (`sio-jcre-exception-fix`): JCRE exceptions
     stay unstorable when they cross SIO in either direction;
-    (C) ServiceException and the javacardx TLV/Util/String/Bio/Bio1toN/External
-    exception throwIt factories still allocate storable objects;
+    (C) fixed 2026-12-01 (`other-exception-factories-fix`; ServiceException
+    and UtilException tested, TLV/String/Bio/Bio1toN/External by the same
+    table, untested);
     (D) `isUnstorableJcreReference` returns false when its own check throws
     (SEC_INV_015, minor; returning true would refuse VM-internal stores made
     without an active context, so this needs care);
