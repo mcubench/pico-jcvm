@@ -193,6 +193,14 @@ public:
   /// may hold them in locals only, never in fields, statics or arrays.
   static void markTemporaryGlobalInstance(jref_t reference);
   static bool isTemporaryGlobalInstance(jref_t reference) noexcept;
+  /// JCRE temporary objects that applets cannot store (JCRE 6.2.1/6.2.2):
+  /// global arrays, temporary global instances and the JCRE-owned exception
+  /// instances of the active context.
+  /// `owner` is the stored reference's owner (0xFF = the current context);
+  /// exception roots are checked only for references of the active context,
+  /// since offsets of other heaps can coincide.
+  static bool isUnstorableJcreReference(jref_t reference,
+                                        uint8_t owner) noexcept;
   /// Zero and free a runtime-private volatile instance (a OneShot delegate)
   /// together with the transient arrays its fields reference. The caller
   /// guarantees that nothing else references these objects.

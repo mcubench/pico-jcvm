@@ -146,7 +146,7 @@ public final class JCSystemTransactionPhysicalProbe {
         {"8000AD0000", "009000", "init with a built but unset key throws UNINITIALIZED_KEY for Cipher, Signature and KeyAgreement"},
         {"8000930000", "0F9000", "APDU buffer and APDU object stores are refused (review #2)"},
         {"8000940000", "019000", "storing the install argument array is refused (review #2)"},
-        {"8000AE0000", "0F9000", "JCRE-owned exception objects cannot be stored"},
+        {"8000AE0000", "079000", "JCRE-owned CryptoException cannot be stored in a field, static or array"},
         {"8000A60000", "019000", "RSA Cipher refuses to run after clearKey and new components"},
         {"8000A40000", "019000", "Cipher holding the only key reference requests object deletion"},
         {"8000A50000", "019000", "Cipher key survives object deletion when only the Cipher holds it"},

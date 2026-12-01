@@ -2665,14 +2665,23 @@ public final class JCTransactionProbe extends Applet {
           try { staticExceptionStore = e; } catch (SecurityException s) { rejected |= 2; }
           try { apduStoreArray[0] = e; } catch (SecurityException s) { rejected |= 4; }
         }
-        try {
-          ISOException.throwIt((short)0x6A80);
-        } catch (ISOException e) {
-          try { exceptionStoreField = e; } catch (SecurityException s) { rejected |= 8; }
-        }
         exceptionStoreField = null;
         staticExceptionStore = null;
         apduStoreArray[0] = null;
+        buffer[0] = rejected;
+        break;
+      }
+      case (byte)175: {
+        // ISOException.throwIt must throw the JCRE-owned instance, which
+        // cannot be stored (JCRE 6.2.1). Today throwIt allocates an applet
+        // object; red until the factory is redirected.
+        byte rejected = 0;
+        try {
+          ISOException.throwIt((short)0x6A80);
+        } catch (ISOException e) {
+          try { exceptionStoreField = e; } catch (SecurityException s) { rejected = 1; }
+        }
+        exceptionStoreField = null;
         buffer[0] = rejected;
         break;
       }

@@ -38191,3 +38191,23 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The simulator trace shows `0C 00` and `10 00` in the matching RSA and RSA-CRT KeyPair requests, and all four rows reported success. No physical acceptance run or Windows package rebuild in this fixture-only step.
 - Decision: Use this pin for new jc305 runs. Keep PROFILE-01 open for the physical rerun.
 - Artifacts/logs: `build/jcalgtest-pin-20261201/results/ALGTEST_log_1796113073977.log`; JAR SHA-256 `8345b66e3b4815d8d21cb8ef2ce04482cb9bb68f7105315353ec723269b2dd3f`.
+
+## 2026-12-01 JCRE-owned exception instances cannot be stored (FW-28/SHR-07, part)
+
+- Step-Id: `20261201-0938-jcre-exception-store-guard`
+- Task: REVIEW2-EXCEPTIONS (test `1070dfaa`).
+- When: '2026-12-01 09:17 CET' - '2026-12-01 09:38 CET'
+- Model: `claude-opus-5-5`
+- Change:
+  - `choupi/src/heap.{hpp,cpp}` gains `Heap::isUnstorableJcreReference(reference, owner)`: true for a global array, a temporary global instance, or a JCRE runtime exception instance of the active context. The exception roots are checked only when the reference belongs to the active context, because offsets of foreign heaps can coincide. The first, owner-blind version made the SIO suite's typed foreign reference-array store return 6F00.
+  - The instance-field, static-field and array-element guards (`jc_instance.cpp`, `jc_static.cpp`, `jc_array.cpp`) use it.
+  - The probe test is split. Case 174 (CryptoException stored in a field, static or array; expected `07`) is in the default list and the physical probe. New case 175 (ISOException.throwIt instance stored in a field) is on the red list (`tools/test-review-regressions` probe-175): `ISOException.throwIt` allocates an ordinary applet object instead of the JCRE instance. TODO updated.
+- Validation:
+  - Before: case 174 `00`; after: `07`. Case 175 is still red.
+  - VPCD: `tools/test-jcsystem-transaction-applet` 160/160; `tools/test-sio-cross-aid-vpcd` 35/35; `test-symm-crypto-vpcd`, `test-asymm-crypto-vpcd`, `test-rmi-client-vpcd`, `test-vpcd-persistence`, `test-cipher-lifecycle-vpcd` and `test-object-deletion-vpcd` PASS.
+  - Unit: `test-jcarray`, `test-transient-allocation-failures` and `test-persistent-transaction` PASS.
+  - ARM max_crypto rc=0, mode=normal, no C/C++ warnings. `cycle choupi` on F42DD9D07D6D2B07 CYCLE:PASS (`artifacts/logs/cycle-choupi-20261201T083742Z.log`), UF2 `25567ef9ad2e0b1c…`.
+  - Physical: `tools/test-jcsystem-transaction-physical` PASS with case 174 `07` (`artifacts/logs/jcsystem-transaction-physical-20261201T083812Z.log`); `tools/test-sio-cross-aid-physical` PASS with cleanup PASS. F42D ends ISD-only.
+- Result: JCRE-owned exception instances (VM-raised exceptions and CryptoException.throwIt) cannot be stored.
+- Decision: Open: redirect the ROM exception throwIt factories (ISOException and the others) to JCRE instances, like CryptoException; then case 175 can move to the default list. Independent review pending.
+- Artifacts/logs: as above (ignored by git).

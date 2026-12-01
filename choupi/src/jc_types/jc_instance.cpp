@@ -762,7 +762,7 @@ void JC_Instance::setField_Reference(const uint16_t index, const jref_t ref,
   this->snapshotVolatileFields();
   // Temporary JCRE Entry Point Objects (global arrays such as the APDU
   // buffer, OneShot instances) cannot be stored in instance fields.
-  if ((ref.isGlobalArray() || Heap::isTemporaryGlobalInstance(ref)) &&
+  if (Heap::isUnstorableJcreReference(ref, reference_owner) &&
       !this->getOwner().isGlobalHeap()) {
     throw Exceptions::SecurityException;
   }

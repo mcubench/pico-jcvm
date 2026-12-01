@@ -819,6 +819,24 @@ void Heap::markTemporaryGlobalInstance(const jref_t reference) {
       reference.getGlobalInstanceIndex();
 }
 
+bool Heap::isUnstorableJcreReference(const jref_t reference,
+                                     const uint8_t owner) noexcept {
+  if (reference.isGlobalArray() || isTemporaryGlobalInstance(reference)) {
+    return true;
+  }
+  if (reference.isNullPointer() || reference.isArray() ||
+      reference.isGlobalInstance()) {
+    return false;
+  }
+  try {
+    Context &context = Context::getActiveContext();
+    if (owner != 0xFF && owner != context.getAppletPackageID()) return false;
+    return context.getHeap().isRuntimeExceptionReference(reference);
+  } catch (...) {
+    return false;
+  }
+}
+
 bool Heap::isTemporaryGlobalInstance(const jref_t reference) noexcept {
   if (!reference.isGlobalInstance()) return false;
   const uint16_t index = reference.getGlobalInstanceIndex();

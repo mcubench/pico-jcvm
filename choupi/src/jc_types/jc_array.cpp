@@ -929,7 +929,7 @@ void JC_Array::setReferenceEntry(const uint16_t index, const jref_t value,
   Heap::noteReachabilityChange();
   checkArrayEntryIndex(*this, index);
   this->snapshotVolatileContents();
-  if (value.isGlobalArray() || Heap::isTemporaryGlobalInstance(value)) {
+  if (Heap::isUnstorableJcreReference(value, static_cast<uint8_t>(value_owner))) {
     // A global array or a temporary JCRE Entry Point Object (OneShot) cannot
     // be stored in an array component.
     throw Exceptions::SecurityException;
