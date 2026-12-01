@@ -190,6 +190,14 @@ several items. (4) Performance work waits for measurements.
     TLV/String/Bio/Bio1toN/External factories and the bArray in a field or
     array are covered by shared code but untested; optional hardening is an
     explicit VM-internal store flag instead of the no-active-context branch.
+    **REVIEW1-LIBRARY-STATICS (user decision 2026-12-01: deferred).** Review
+    finding #1 (and #19): an applet-owned array stored in another package's
+    static (a library) is readable from another context, because putstatic_a
+    records the executing code package, not the creating context. Options
+    offered: strict (refuse storing an applet-owned array into another
+    package's static) or spec-complete (persist foreign-owned arrays with
+    their owner and enforce the firewall on use). SEC_INV_001/002, FW-01/04
+    and SHR-01 stay fail; the red SIO review cases 8070/8071 remain.
     **SEC-INV-G25.** Done for LOAD (`20261130-0130-rmi-inherited-remote-fix`).
     **RMI-PHYSICAL-6A88.** Resolved 2026-11-30: after wiping F42D with the
     empty-card UF2 (user-approved) the RMI fixture installs. The cause was

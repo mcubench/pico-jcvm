@@ -38448,3 +38448,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   - The E gaps do not block pass: shared guard code, and every store target and object kind has a refusal test, plus a negative control.
 - Validation: `tools/security-requirements check` 0 errors. The reviewer re-ran the transaction applet suite 163/163, SIO 35/35 and both unit tools (fail=0).
 - Artifacts/logs: none.
+
+## 2026-12-01 Review finding #1 (library statics): user decision to defer
+
+- Step-Id: `20261201-1501-review1-deferred`
+- Task: review finding #1 (SEC_INV_001/002, FW-01/04, SHR-01).
+- When: '2026-12-01 13:18 CET' - '2026-12-01 15:01 CET'
+- Model: `claude-opus-5-5`
+- Change: none to code. TODO gains REVIEW1-LIBRARY-STATICS with the analysis and the options offered (strict refusal, or spec-complete persisted foreign-owned arrays).
+- Validation: `SIO_CROSS_AID_REVIEW_CASES=1 tools/test-sio-cross-aid-vpcd`: #1 returns `71DC` (the service reads the client's byte), #19 `7300`, #9 `7201`, #10/B `75FF`; all four are still red.
+- Result: The root cause: `bc_putstatic_a` (`choupi/src/jc_bytecodes/bc_static.cpp`) maps the current owner to the executing code package, so `Static_Handler::setPersistentRef` stores the object as package-local. The static-reference path supports foreign owners for instances only (foreign arrays throw).
+- Decision: The user deferred #1 (AskUserQuestion, 2026-12-01). Next: review finding #9 (FW-25).
+- Artifacts/logs: scratch only.
