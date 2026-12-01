@@ -730,6 +730,19 @@ requirements:
     generateRsaPair got the check; no regression case covers genKeyPair; (b) no direct PQC deselect-key case;
     (c) no positive selected-context case for RSA-CRT, EC, HMAC or PQC deselect keys (only AES and RSA private,
     cipher_lifecycle). Status partial.'
+  - 'Independent review 2026-12-01 (FW-25 final reviewer): Commit c07b6287 (test 120ea77f) is correct: generateEcPair
+    calls checkDeselectKeyAccess on the private key before generation, same predicate; SIO 0x58 now returns
+    743F (all six refusals: RSA setP, EC setS, ECDH init, ECDSA init, RSA Signature init, EC genKeyPair).
+    Positive controls e53d6589 (probe case 178, EC/HMAC/RSA-CRT deselect keys usable when selected, 07) and
+    7cdc668c (ML-KEM-512 deselect key decapsulates when selected) close the earlier positive-case gap. Re-run
+    here: tools/test-sio-cross-aid-vpcd 35/0 (artifacts/logs/sio-cross-aid-vpcd-20261201T170150Z.log), tools/test-jcsystem-transaction-applet
+    164/0. Code reading: every PQC native reaches keys through loadPqcKey, and buildPqcKey always gives a
+    TRANSIENT_DESELECT key a CLEAR_ON_DESELECT TRANSIENTINITIALIZED array, so the checkDeselectTransientAccess
+    call there should refuse. Remaining blocker: the PQC refusal fixed a reviewer finding (completeness review
+    item b) but has no regression case, and AGENTS.md requires one for every fixed finding; removing that
+    check would go unnoticed. Missing: a case where an SIO server (or another non-selected context) uses a
+    PQC *_TRANSIENT_DESELECT key (e.g. KEM decapsulate or encoding read) and expects SecurityException. Status
+    partial; pass once that case lands and passes.'
   owner: independent reviewer agent 2026-12-01
 - id: FW-26
   kind: requirement

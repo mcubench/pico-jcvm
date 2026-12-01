@@ -38778,3 +38778,17 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `tests/integration/test_pqc_vpcd.py` PASS (988 cases). Physical `tools/test-pqc-pcsc` on F42DD9D07D6D2B07 (firmware `ae19a1c503b36c48…`) 988/988. F42D ends ISD-only.
 - Decision: A direct PQC deselect-key refusal case (non-selected context) is still missing; it would need a PQC-enabled SIO fixture.
 - Artifacts/logs: scratch only.
+
+## 2026-12-01 FW-25 final review: partial until a PQC refusal regression exists
+
+- Step-Id: `20261201-1802-fw25-final-review`
+- Task: independent review of `c07b6287`, `e53d6589` and `7cdc668c`.
+- When: '2026-12-01 17:58 CET' - '2026-12-01 18:02 CET'
+- Model: `claude-opus-5-5` (coordinator); the verdict is a separate reviewer agent's.
+- Change: The reviewer appended evidence to FW-25 (still `partial`).
+- Result:
+  - All six refusals in case 0x58 work, and the positive controls close the earlier gap.
+  - By code reading, every PQC native goes through `loadPqcKey` and the check refuses correctly. The reviewer still counts the missing PQC refusal regression as a blocker: AGENTS.md requires a regression test for every fixed finding.
+- Validation: `tools/security-requirements check` 0 errors. The reviewer re-ran SIO 35/0 and the transaction suite 164/0.
+- Decision: Add a non-selected-context PQC deselect-key refusal case.
+- Artifacts/logs: none.
