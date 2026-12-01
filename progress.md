@@ -38065,3 +38065,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `tools/security-requirements check` 0 errors. The reviewer re-ran cases 150, 152, 160 and 166-172 on VPCD with object deletion on (11/11).
 - Decision: Add the unset-key init case next.
 - Artifacts/logs: none.
+
+## 2026-12-01 CRY-07 coverage: init with a built but unset key refused by every engine
+
+- Step-Id: `20261201-0835-cry07-unset-key-init`
+- Task: the CRY-07 gap named by the re-review (`4b73c6ff`).
+- When: '2026-12-01 08:34 CET' - '2026-12-01 08:35 CET'
+- Model: `claude-opus-5-5`
+- Change: The probe applet gains case 173: `init()` with a key that was built but never set must throw UNINITIALIZED_KEY. It covers AES-ECB and DES-CBC Cipher, RSA NOPAD Cipher (public key), HMAC-SHA256 and ECDSA-SHA256 Signature, and ECDH KeyAgreement. The expected mask is `00`; it is in the default VPCD list and the physical probe. This is a coverage test; it passes at HEAD.
+- Validation: VPCD `tools/test-jcsystem-transaction-applet` 157/157. Physical `tools/test-jcsystem-transaction-physical` on F42DD9D07D6D2B07, firmware `7219142e1da880f4…`, PASS (`artifacts/logs/jcsystem-transaction-physical-20261201T073505Z.log`). F42D ends ISD-only.
+- Decision: Ask for a CRY-07 status re-review.
+- Artifacts/logs: as above (ignored by git).

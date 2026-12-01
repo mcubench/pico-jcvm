@@ -403,6 +403,11 @@ public final class JCTransactionProbe extends Applet {
     return bit;
   }
 
+  // true when the throwable is CryptoException.UNINITIALIZED_KEY.
+  private static boolean isUninitialized(CryptoException e) {
+    return e.getReason() == CryptoException.UNINITIALIZED_KEY;
+  }
+
   private static boolean sameBytes(byte[] left, byte[] right, short length) {
     return Util.arrayCompare(left, (short)0, right, (short)0, length) == 0;
   }
@@ -2598,6 +2603,51 @@ public final class JCTransactionProbe extends Applet {
         } finally {
           if (oneShot != null) oneShot.close();
         }
+        buffer[0] = failed;
+        break;
+      }
+      case (byte)173: {
+        // CRY-07: init() with a key that was built but never set must throw
+        // UNINITIALIZED_KEY for every engine. Bit set = not refused that way.
+        byte failed = 0;
+        try {
+          Cipher.getInstance(Cipher.ALG_AES_BLOCK_128_ECB_NOPAD, false).init(
+              KeyBuilder.buildKey(KeyBuilder.TYPE_AES, KeyBuilder.LENGTH_AES_128, false),
+              Cipher.MODE_ENCRYPT);
+          failed |= 0x01;
+        } catch (CryptoException e) { if (!isUninitialized(e)) failed |= 0x01; }
+        try {
+          Cipher.getInstance(Cipher.ALG_DES_CBC_NOPAD, false).init(
+              KeyBuilder.buildKey(KeyBuilder.TYPE_DES, KeyBuilder.LENGTH_DES3_2KEY, false),
+              Cipher.MODE_ENCRYPT);
+          failed |= 0x02;
+        } catch (CryptoException e) { if (!isUninitialized(e)) failed |= 0x02; }
+        try {
+          Cipher.getInstance(Cipher.ALG_RSA_NOPAD, false).init(
+              KeyBuilder.buildKey(KeyBuilder.TYPE_RSA_PUBLIC, KeyBuilder.LENGTH_RSA_512, false),
+              Cipher.MODE_ENCRYPT);
+          failed |= 0x04;
+        } catch (CryptoException e) { if (!isUninitialized(e)) failed |= 0x04; }
+        try {
+          Signature.getInstance(Signature.ALG_HMAC_SHA_256, false).init(
+              KeyBuilder.buildKey(KeyBuilder.TYPE_HMAC,
+                  KeyBuilder.LENGTH_HMAC_SHA_256_BLOCK_64, false),
+              Signature.MODE_SIGN);
+          failed |= 0x08;
+        } catch (CryptoException e) { if (!isUninitialized(e)) failed |= 0x08; }
+        try {
+          Signature.getInstance(Signature.ALG_ECDSA_SHA_256, false).init(
+              KeyBuilder.buildKey(KeyBuilder.TYPE_EC_FP_PRIVATE,
+                  KeyBuilder.LENGTH_EC_FP_256, false),
+              Signature.MODE_SIGN);
+          failed |= 0x10;
+        } catch (CryptoException e) { if (!isUninitialized(e)) failed |= 0x10; }
+        try {
+          KeyAgreement.getInstance(KeyAgreement.ALG_EC_SVDP_DH, false).init(
+              (javacard.security.PrivateKey)KeyBuilder.buildKey(
+                  KeyBuilder.TYPE_EC_FP_PRIVATE, KeyBuilder.LENGTH_EC_FP_256, false));
+          failed |= 0x20;
+        } catch (CryptoException e) { if (!isUninitialized(e)) failed |= 0x20; }
         buffer[0] = failed;
         break;
       }
