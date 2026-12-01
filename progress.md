@@ -39019,3 +39019,18 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Change: `.agent/HANDOFF.md` records F42D's current firmware and state, the FW-25 and CAP-06 results, today's fixes, and the profile-ordering pitfall for VPCD wrappers.
 - Validation: HANDOFF is under 60 lines.
 - Artifacts/logs: none.
+
+## 2026-12-01 G31 end-to-end VPCD regression: an aliased abstract flag no longer skips LOAD validation
+
+- Step-Id: `20261201-1952-g31-vpcd-regression`
+- Task: TODO G31 (VPCD end-to-end regression for an input that formerly skipped control-flow validation). TODO FW25-NATIVE-PATHS is also closed: FW-25 passed independent review `30a46878`.
+- When: '2026-12-01 19:47 CET' - '2026-12-01 19:52 CET'
+- Model: `claude-opus-5-5`
+- Change: `tests/integration/cap_malformed_vpcd_test.py` adds the mutation `g31-abstract-alias` to the G4 LOAD rejections.
+  - The old `IS_ABSTRACT_METHOD(methods + index)` read `methods[2 * index]`. In the upstream JCAlgTest CAP, Method-area index 9002 aliases the start of method 18004.
+  - The mutation marks method 18004 abstract and puts impdep1 as method 9002's first instruction.
+- Validation:
+  - Fixed VM: LOAD rejects it before store (`CAP_LOAD_VALIDATION:PASS g31_abstract_alias_control_flow_rejected_before_store`).
+  - Red, with the pre-`1801ade0` unparenthesized method macros restored as a scratch edit and then reverted (`git diff choupi/src` empty): `CAP_LOAD_VALIDATION:FAIL load_rejected=0 registry_saved_packages=1`. The bypassed body was stored.
+  - Mutations `impdep1`, `vtable-offset-out-of-range` and `branch-outside-method` still pass. No firmware change.
+- Artifacts/logs: scratch only.

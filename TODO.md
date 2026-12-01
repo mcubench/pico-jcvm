@@ -183,10 +183,6 @@ normal image where practical. Measure before optimizing.
   type/stack verification versus targeted structural checks, device RAM/time,
   and compatibility with the 52 CAP fixtures. Descriptor validation alone
   leaves the untrusted-Descriptor gap open.
-- [ ] **G31.** Add a VPCD end-to-end regression for an input that formerly
-  skipped control-flow validation. The method macro fix was independently
-  reviewed. The related class macro guard also landed. See
-  `20261201-0802-g31-review` and `20261201-0808-g31-is-interface`.
 - [ ] **CIPHER-CLEARKEY follow-up.** Verify or document the reason for
   `setKey(new)` without a new init, currently UNINITIALIZED_KEY. Preserve
   optional coverage gaps for RSA private/CRT, AES-CMAC, DES MAC, CCM and XTS.
@@ -196,13 +192,6 @@ normal image where practical. Measure before optimizing.
   reviewed failures for SEC_INV_001/002, FW-01/04 and SHR-01 and red cases
   8070/8071. The pending design is to refuse foreign stores or persist owner
   identity and enforce it on access. See the tracker and review findings #1/#19.
-- [ ] **FW25-NATIVE-PATHS (partial, fix landed).** Deselect-transient keys of
-  every type (DES, AES, HMAC, RSA, RSA-CRT, EC) and PQC keys are refused outside
-  the selected context in the key natives and the RSA, ECDSA, ECDH, EC KeyPair
-  and PQC lookups (`b07a1bab`; regression SIO 0x58), and EC genKeyPair
-  (`fw25-ec-genkeypair-fix`). Open: independent review; a direct PQC
-  deselect-key refusal case (selected-context use of EC, HMAC, RSA-CRT and an
-  ML-KEM deselect key is covered: probe case 178, PQC vectors).
 - [ ] **INSTALL-OFFSET-DEFENCE-IN-DEPTH (found 2026-12-01, CAP-06 review).**
   `find_cap_applet_install_offset` (`src/cap_load.cpp`) rejects offset 0
   but not 0xFFFF. It reads only stored CAPs that LOAD and INSTALL validated

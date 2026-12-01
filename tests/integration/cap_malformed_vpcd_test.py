@@ -193,7 +193,13 @@ G4_LOAD_REJECTIONS = (
     "exception-handler-range-start-out-of-bounds",
     # jsr/ret are refused in uploaded CAPs (user decision 2026-11-29).
     "ret-non-return-address-aligned",
+    # G31: an invalid body whose abstract verdict the old unparenthesized
+    # IS_ABSTRACT_METHOD(methods + index) read from methods[2 * index].
+    "g31-abstract-alias",
 )
+# G31: Method-area indexes of two upstream method starts with alias == 2 * index.
+G31_VALIDATED_METHOD_INDEX = 9002
+G31_ALIAS_METHOD_INDEX = 18004
 
 def build_malformed_load_code(mutation: str) -> Path:
     raw_cap = CAP_PATH.read_bytes()
@@ -356,6 +362,19 @@ def build_malformed_load_code(mutation: str) -> Path:
     elif mutation == "load-header-aid-mismatch":
         mutation_index = 0
         replacement = b""
+    elif mutation == "g31-abstract-alias":
+        # Mark the method at the alias index abstract (it is then skipped by
+        # both old and fixed code) and make the validated method's first
+        # instruction impdep1. Old code took the validated method's abstract
+        # verdict from the alias header and skipped its body.
+        area = method_start + 4 + handler_bytes
+        alias = area + G31_ALIAS_METHOD_INDEX
+        validated = area + G31_VALIDATED_METHOD_INDEX
+        if (mutable[alias] & 0x40) or (mutable[validated] & 0x40):
+            raise ValueError("G31 fixture methods are already abstract")
+        mutable[alias] |= 0x40
+        mutation_index = validated + (4 if mutable[validated] & 0x80 else 2)
+        replacement = b"\xfe"
     elif mutation in ("impdep1", "impdep2"):
         mutation_index = code_index
         replacement = bytes((0xFE if mutation == "impdep1" else 0xFF,))
@@ -780,7 +799,7 @@ def build_malformed_load_code(mutation: str) -> Path:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument(
-        "--mutation", choices=("unknown-component-tag", "load-header-aid-mismatch", "missing-reference-location", "missing-import-component", "external-superclass-without-import", "missing-static-field-component", "external-superclass-import-token-out-of-range", "impdep1", "impdep2", "truncated-sipush",
+        "--mutation", choices=("unknown-component-tag", "load-header-aid-mismatch", "missing-reference-location", "missing-import-component", "external-superclass-without-import", "missing-static-field-component", "external-superclass-import-token-out-of-range", "impdep1", "impdep2", "g31-abstract-alias", "truncated-sipush",
                                 "fall-through", "zero-process-body-length",
                                 "branch-into-operand", "branch-outside-method",
                                 "conditional-branch-into-operand",
