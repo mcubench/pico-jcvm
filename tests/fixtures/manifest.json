@@ -22,7 +22,7 @@
   "assets": {
     "jcalgtest.cap": "tests/fixtures/external/jcalgtest/1.8.5/AlgTest_v1.8.5_jc305.cap",
     "jcalgtest.cap.1.8.4": "tests/fixtures/external/jcalgtest/1.8.4/AlgTest_v1.8.4_jc305.cap",
-    "jcalgtest.client": "tests/fixtures/external/jcalgtest/1.8.5-20261201/client/AlgTestJClient.jar",
+    "jcalgtest.client": "tests/fixtures/external/jcalgtest/1.8.6-20261201/client/AlgTestJClient.jar",
     "jcalgtest.client.1.8.4": "tests/fixtures/external/jcalgtest/1.8.4/client/AlgTestJClient_v1.8.4.jar",
     "api.caps": "tests/fixtures/external/javacard-api/provided-20261107/caps",
     "api.client": "tests/fixtures/external/javacard-api/provided-20261107/client/AlgTestJClient.jar",
@@ -39,7 +39,7 @@
     "jcalgtest.client.1.8.5": "tests/fixtures/external/jcalgtest/1.8.5/client/AlgTestJClient_v1.8.5.jar",
     "jcalgtest.client.1.8.5-20261120": "tests/fixtures/external/jcalgtest/1.8.5-20261120/client/AlgTestJClient.jar",
     "jcalgtest.client.1.8.5-20261121": "tests/fixtures/external/jcalgtest/1.8.5-20261121/client/AlgTestJClient.jar",
-    "jcalgtest.client.1.8.5-20261201": "tests/fixtures/external/jcalgtest/1.8.5-20261201/client/AlgTestJClient.jar",
+    "jcalgtest.client.1.8.6-20261201": "tests/fixtures/external/jcalgtest/1.8.6-20261201/client/AlgTestJClient.jar",
     "jcalgtest.cap.1.8.6-jc32": "tests/fixtures/external/jcalgtest/1.8.6/AlgTest_v1.8.6_jc32.cap",
     "jcalgtest.client.1.8.6": "tests/fixtures/external/jcalgtest/1.8.6/client/AlgTestJClient.jar",
     "nist-acvp.pqc-subset": "tests/fixtures/external/nist-acvp/975de31e/pqc-subset.json",
@@ -572,11 +572,11 @@
       "note": "User-supplied immutable host client (2026-11-21 14:50 build, directive 2026-11-21): fewer internal repetitions of the tested method for asymmetric algorithms; embedded version string 1.8.5; uses the 1.8.4/1.8.5 lib set. Supersedes 1.8.5-20261120 for new runs."
     },
     {
-      "path": "tests/fixtures/external/jcalgtest/1.8.5-20261201/client/AlgTestJClient.jar",
+      "path": "tests/fixtures/external/jcalgtest/1.8.6-20261201/client/AlgTestJClient.jar",
       "sha256": "8345b66e3b4815d8d21cb8ef2ce04482cb9bb68f7105315353ec723269b2dd3f",
       "size": 165499,
       "provided_path": "inbox/AlgTestJClient.jar (user supplied 2026-12-01)",
-      "note": "Pinned 1.8.5 jc305 host client with corrected 3072- and 4096-bit RSA and RSA-CRT KeyPair requests. Uses the shared 1.8.4/1.8.5 lib set."
+      "note": "User-confirmed 1.8.6 host client for the jc305 CAP, with corrected 3072- and 4096-bit RSA and RSA-CRT KeyPair requests. The banner reports 1.8.5. Uses the shared 1.8.4/1.8.5 lib set."
     },
     {
       "path": "tests/fixtures/external/nist-acvp/975de31e/pqc-subset.json",

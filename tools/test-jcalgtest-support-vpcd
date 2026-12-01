@@ -19,7 +19,7 @@ answers in JCALGTEST_STDIN_LINES (newline-separated). Full logs and intermediate
 artifacts go under artifacts/results/.
 
 JCALGTEST_VARIANT selects the CAP/client pair: jc305 (default, the unchanged
-JCAlgTest 1.8.5/jc305 CAP with the 1.8.5 client and reference comparison) or
+JCAlgTest 1.8.5/jc305 CAP with the pinned 1.8.6-20261201 client and reference comparison) or
 jc32 (AlgTest_v1.8.6_jc32.cap, CAP 2.3 with the PQC support tests, and its
 1.8.6 client). jc32 replaces the jCardSim reference comparison with a check
 that every PQC support row reports yes.

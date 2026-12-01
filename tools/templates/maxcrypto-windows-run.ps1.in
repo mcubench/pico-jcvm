@@ -3,7 +3,7 @@
 # 'all'       = menu 2 -> PERFORMANCE TEST -> 1 All algorithms (5-8 hours).
 #               Runs fully from the command line: -op ALG_PERFORMANCE_STATIC.
 # 'symmetric' = menu 2 -> PERFORMANCE TEST -> 2 Only algorithms WITHOUT asymmetric
-#               cryptography (1-3 hours). The 1.8.5 client has no command-line
+#               cryptography (1-3 hours). The jc305 client has no command-line
 #               switch for this choice, so the block answers the two menu prompts
 #               itself after it sees each one in the client log.
 # 'delete'    = symmetric workload followed by timed GPPro DELETE.
@@ -24,7 +24,7 @@ $root = $PSScriptRoot
 $image = Join-Path $root 'firmware\@UF2_NAME@'
 $expected = '@UF2_SHA@'
 $gp = Join-Path $root 'tools\gp.jar'
-$client = Join-Path $root 'tools\AlgTestJClient_v1.8.5.jar'
+$client = Join-Path $root 'tools\AlgTestJClient_v1.8.6_jc305.jar'
 $cap = Join-Path $root 'applet.cap'
 if ($mode -like 'pqc*') { $client = Join-Path $root 'tools\AlgTestJClient_v1.8.6_jc32.jar'; $cap = Join-Path $root 'applet-jc32.cap' }
 if ($mode -eq 'jcmathlib') { $cap = Join-Path $root 'jcmathlib-unit_tests.cap' }

@@ -11,7 +11,7 @@ profile's enabled capabilities plus the current asymmetric selections.
 
 The generated archive `build/external-test/pico-jcvm-windows-test.zip`
 contains both UF2 images, the user-supplied AlgTest 1.8.5/jc305 CAP, GPPro, the JCAlgTest
-1.8.5-20261201 host client, expected support CSVs, a CSV comparator, and this
+1.8.6-20261201 host client, expected support CSVs, a CSV comparator, and this
 run sheet. Check `SHA256SUMS.txt` before use.
 
 ## Flash and check PC/SC
@@ -100,7 +100,7 @@ older client that sent 4096 for the 3072-bit rows.
 - This test checks Windows PC/SC enumeration and the standard client flow. It
   does not establish Windows driver behavior for other host configurations.
 
-This package ships the JCAlgTest **1.8.5-20261201** host client (SHA-256
+This package ships the JCAlgTest **1.8.6-20261201** host client (SHA-256
 `8345b66e3b4815d8d21cb8ef2ce04482cb9bb68f7105315353ec723269b2dd3f`) as
 `tools\AlgTestJClient.jar`, with applet 1.8.5_jc305. Older clients do not
 deliver the card-reset/object-deletion APDU. The client needs the adjacent

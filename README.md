@@ -36,7 +36,7 @@ You need a Raspberry Pi Pico 2, a USB data cable, Java, and PC/SC support.
 
    - The normal ARM empty-card firmware from the [Pico JCVM v0.3 release](https://github.com/mcubench/pico-jcvm/releases/tag/v0.3). Starting with the next release, the current ARM asset is named `pico-jcvm-max_crypto-arm-pico2__latest.uf2`.
    - `gp.jar` from the [latest GlobalPlatformPro release](https://github.com/martinpaljak/GlobalPlatformPro/releases/latest).
-   - The pinned [1.8.5/jc305 applet CAP](tests/fixtures/external/jcalgtest/1.8.5/AlgTest_v1.8.5_jc305.cap) and [1.8.5-20261201 host client](tests/fixtures/external/jcalgtest/1.8.5-20261201/client/AlgTestJClient.jar) from this repository. Save the CAP as `jcalgtest.cap` beside `gp.jar`. Keep the client's [dependency directory](tests/fixtures/external/jcalgtest/1.8.4/client/lib) beside its JAR as `lib`. A repository checkout already has this layout.
+   - The pinned [1.8.5/jc305 applet CAP](tests/fixtures/external/jcalgtest/1.8.5/AlgTest_v1.8.5_jc305.cap) and [1.8.6-20261201 host client](tests/fixtures/external/jcalgtest/1.8.6-20261201/client/AlgTestJClient.jar) from this repository. Save the CAP as `jcalgtest.cap` beside `gp.jar`. Keep the client's [dependency directory](tests/fixtures/external/jcalgtest/1.8.4/client/lib) beside its JAR as `lib`. A repository checkout already has this layout.
 
 2. Hold **BOOTSEL** while connecting the Pico 2. Copy the image onto the **RPI-RP2** drive; the board reboots as a USB smart-card reader. An **empty-card image erases installed applets and persistent data**.
 3. Install the pinned JCAlgTest applet.
