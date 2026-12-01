@@ -484,6 +484,10 @@ void checkCipherKeyStillInitialized(JC_Instance &cipher) {
 namespace {
 // CIPHER-CLEARKEY 3: the bytes copied at init() must still be the key's
 // current bytes, so clearKey() then setKey(other) cannot revive them.
+// A setKey() after init() without a new init() therefore fails with
+// UNINITIALIZED_KEY: JC 3.0.5 Cipher.init says init() must be used to update
+// the Cipher with a new key and leaves update/doFinal unspecified if the Key
+// is modified after init(); failing closed is the chosen behavior.
 // Constant-time, because both sides are secret.
 void checkSymmetricKeyBytes(JC_Instance &cipher, JC_Array &workspace) {
   const jref_t keyReference = cipher.getNativeSessionField_Reference(

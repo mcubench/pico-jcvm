@@ -183,11 +183,10 @@ normal image where practical. Measure before optimizing.
   type/stack verification versus targeted structural checks, device RAM/time,
   and compatibility with the 52 CAP fixtures. Descriptor validation alone
   leaves the untrusted-Descriptor gap open.
-- [ ] **CIPHER-CLEARKEY follow-up.** Verify or document the reason for
-  `setKey(new)` without a new init, currently UNINITIALIZED_KEY. Preserve
-  optional coverage gaps for RSA private/CRT, AES-CMAC, DES MAC, CCM and XTS.
-  Older persisted Cipher objects require applet reinstall after the ROM field
-  index change. See CRY-07/09 for scoped verdicts.
+- [ ] **CIPHER-PERSISTED-REINSTALL (note).** Cipher objects persisted
+  before the CIPHER-CLEARKEY ROM field-index change need an applet
+  reinstall. Optional coverage gaps (RSA private/CRT, AES-CMAC, DES MAC,
+  CCM, XTS) are tracked under CRY-07/09.
 - [ ] **REVIEW1-LIBRARY-STATICS (deferred by user 2026-12-01).** Keep the
   reviewed failures for SEC_INV_001/002, FW-01/04 and SHR-01 and red cases
   8070/8071. The pending design is to refuse foreign stores or persist owner

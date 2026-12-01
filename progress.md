@@ -39034,3 +39034,19 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   - Red, with the pre-`1801ade0` unparenthesized method macros restored as a scratch edit and then reverted (`git diff choupi/src` empty): `CAP_LOAD_VALIDATION:FAIL load_rejected=0 registry_saved_packages=1`. The bypassed body was stored.
   - Mutations `impdep1`, `vtable-offset-out-of-range` and `branch-outside-method` still pass. No firmware change.
 - Artifacts/logs: scratch only.
+
+## 2026-12-01 CIPHER-CLEARKEY: setKey-without-init behavior documented; physical cipher probe follows APDU-06
+
+- Step-Id: `20261201-1956-cipher-setkey-doc`
+- Task: TODO CIPHER-CLEARKEY follow-up (reason for `setKey(new)` without a new `init`).
+- When: '2026-12-01 19:50 CET' - '2026-12-01 19:56 CET'
+- Model: `claude-opus-5-5`
+- Change:
+  - `choupi/src/native_cipher.cpp` (comment only): JC 3.0.5 `Cipher.init` requires `init()` to update the Cipher with a new key and leaves `update`/`doFinal` unspecified when the Key is modified after `init()`. Failing closed with UNINITIALIZED_KEY is conformant and is the chosen behavior.
+  - `tests/hardware/CipherLifecyclePcscProbe.java`: `tools/test-cipher-lifecycle-pcsc` failed at "card-manager GET DATA while applet selected", expecting card recognition data and getting 6D00. Since APDU-06 (`61ac81ec`), GP commands route to the selected applet. Both GP checks now expect 6D00 from the applet, and the unused constant is gone.
+  - TODO: the follow-up entry is replaced by a short note on persisted Ciphers and the CRY-07/09 coverage gaps.
+- Validation:
+  - VPCD: `test-cipher-lifecycle-vpcd` 31/0, `test-symm-crypto-vpcd` PASS, `test-cipher-workspace-vpcd` PASS.
+  - ARM `max_crypto` build: mode=normal, no C/C++ warnings.
+  - F42DD9D07D6D2B07 (firmware `7893f1acb8e63c67…`): `cycle choupi` PASS; `tools/test-cipher-lifecycle-pcsc` 36/0, cleanup PASS.
+- Artifacts/logs: `artifacts/logs/cycle-choupi-20261201T185514Z.log` (ignored by git).

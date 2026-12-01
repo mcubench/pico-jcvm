@@ -14,8 +14,6 @@ public final class CipherLifecyclePcscProbe {
   private static final byte[] CARD_MANAGER_AID = {
       (byte)0xA0, 0x00, 0x00, 0x01, 0x51, 0x00, 0x00, 0x00
   };
-  private static final String CARD_RECOGNITION_DATA =
-      "6618731606072A864886FC6B01640B06092A864886FC6B0403609000";
   private static final String ISD_FCI =
       "6F0A8408A0000001510000009000";
 
@@ -82,12 +80,13 @@ public final class CipherLifecyclePcscProbe {
           new CommandAPDU(0x00, 0xA4, 0x04, 0x00, CARD_MANAGER_AID, 256),
           ISD_FCI);
       channel = selectApplet(channel);
-      transmit(channel, "card-manager GET DATA while applet selected",
-          new CommandAPDU(0x80, 0xCA, 0x00, 0x66, 256),
-          CARD_RECOGNITION_DATA);
-      transmit(channel, "unauthenticated protected GP command while applet selected",
+      // APDU-06 (61ac81ec): with an applet selected, GP commands route to the
+      // applet, which does not implement them; the card manager is not reached.
+      transmit(channel, "GP GET DATA routes to the selected applet",
+          new CommandAPDU(0x80, 0xCA, 0x00, 0x66, 256), "6D00");
+      transmit(channel, "protected GP command routes to the selected applet",
           new CommandAPDU(0x84, 0xF2, 0x40, 0x02,
-              new byte[] {0x4f, 0x00}, 256), "6982");
+              new byte[] {0x4f, 0x00}, 256), "6D00");
       expectCommand(channel, 10, "build transient key into Key local", "019000");
       expectCommand(channel, 9, "build transient key without retaining it", "019000");
       expectCommand(channel, 1, "build transient AES key", "019000");
