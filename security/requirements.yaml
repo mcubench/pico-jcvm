@@ -675,12 +675,23 @@ requirements:
   applicability: applicable
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
-  status: fail
+  status: partial
   evidence:
   - 'Independent review 2026-11-30 (reviewer A): Open review finding #9: SIO review case 8073 returned
     7201 (service touched its CLEAR_ON_DESELECT array while the client was selected), build/review-regressions/sio-review.log
     2026-11-28; no fix commit since.'
-  owner: independent reviewer agent 2026-11-30
+  - 'Independent review 2026-12-01 (review #9 reviewer): Commit 69f8c77e adds checkDeselectTransientAccess
+    (bc_array_access.cpp) to arraylength and all array load/store bytecodes; the predicate (Context::canAllocateDeselectTransientArray)
+    is correct for select/process/deselect (active set before select(), cleared after deselect()), install,
+    applet groups (shared Context) and re-entrant SIO into the selected context. SIO case 8073 now returns
+    7200 (SecurityException catch only); tools/test-sio-cross-aid-vpcd (35/0), test-jcsystem-transaction-applet
+    (163/0) and test-cipher-lifecycle-vpcd (31/0) PASS. Atomic Util.arrayCopy/arrayFill run as ROM bytecode
+    and are covered. Still bypassed: the native intercepts Util.arrayCopyNonAtomic/arrayFillNonAtomic/arrayCompare
+    (bc_invoke.cpp), and natives taking arrays or transient-deselect keys (Cipher/Signature/MessageDigest/RandomData
+    buffers, KeyBuilder *_TRANSIENT_DESELECT keys, APDU.sendBytesLong); an SIO server can still write its CLEAR_ON_DESELECT
+    array with arrayFillNonAtomic while another applet is selected. No regression test covers these. Status
+    partial.'
+  owner: independent reviewer agent 2026-12-01
 - id: FW-26
   kind: requirement
   section: 4.2 Context switching

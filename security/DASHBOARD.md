@@ -7,7 +7,7 @@ Status columns count applicable entries only; `unreviewed` counts entries whose 
 | Family | total | pass | partial | fail | not-assessed | not-applicable | residual-risk | unreviewed |
 |---|---|---|---|---|---|---|---|---|
 | SEC_INV | 24 | 0 | 16 | 4 | 4 | 0 | 0 | 0 |
-| FW | 29 | 3 | 7 | 3 | 13 | 3 | 0 | 0 |
+| FW | 29 | 3 | 8 | 2 | 13 | 3 | 0 | 0 |
 | SHR | 12 | 4 | 1 | 1 | 6 | 0 | 0 | 0 |
 | CAP | 33 | 8 | 22 | 0 | 1 | 2 | 0 | 0 |
 | LOAD | 18 | 4 | 10 | 0 | 4 | 0 | 0 | 0 |
@@ -41,7 +41,7 @@ Status columns count applicable entries only; `unreviewed` counts entries whose 
 | AT | 62 | 3 | 5 | 0 | 51 | 2 | 1 | 0 |
 | MECH | 18 | 2 | 3 | 1 | 12 | 0 | 0 | 0 |
 | DEV | 22 | 2 | 4 | 1 | 15 | 0 | 0 | 0 |
-| **all** | **610** | **63** | **169** | **32** | **307** | **32** | **7** | **0** |
+| **all** | **610** | **63** | **170** | **31** | **307** | **32** | **7** | **0** |
 
 ## Failing
 
@@ -51,7 +51,6 @@ Status columns count applicable entries only; `unreviewed` counts entries whose 
 - SEC_INV_024: Every reset, power-loss and interface-deactivation event has a documented security effect (Section 8.6) that is at least the specification-defined effect; no host-triggerable event leaves authentication, secure-channel or CLEAR_ON_DESELECT state usable by a session the event was meant to terminate.
 - FW-01: Every allocated object has an unambiguous owning context.
 - FW-04: Reject unauthorized cross-context array reads and writes.
-- FW-25: Access to a CLEAR_ON_DESELECT transient object is permitted only when the currently active context is the context of the currently selected applet (SecurityException otherwise).
 - SHR-01: Cross-context access only through specification-defined mechanisms.
 - RT-16: Security-critical runtime checks (ownership, bounds, type) are protected against single-fault skipping: duplicated or complementary evaluation, or hardware-assisted checking.
 - MEM-19: Production debug cannot expose protected memory.

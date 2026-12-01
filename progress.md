@@ -38478,3 +38478,17 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   - Physical: `tools/test-jcsystem-transaction-physical` PASS (`artifacts/logs/jcsystem-transaction-physical-20261201T141754Z.log`); `tools/test-symm-crypto-pcsc` PASS (transient cipher lifecycle with deselect); `tools/test-sio-cross-aid-physical` PASS. F42D ends ISD-only.
 - Decision: Natives that take arrays (Util.arrayCopy and similar) are not covered by this bytecode-level check; a reviewer should judge that. Independent review pending.
 - Artifacts/logs: as above (ignored by git).
+
+## 2026-12-01 Review #9 fix review: FW-25 partial (native paths bypass)
+
+- Step-Id: `20261201-1526-review9-review`
+- Task: independent review of `69f8c77e`.
+- When: '2026-12-01 15:19 CET' - '2026-12-01 15:26 CET'
+- Model: `claude-opus-5-5` (coordinator); the verdict is a separate reviewer agent's.
+- Change: The reviewer set FW-25 to `partial` with evidence; dashboard regenerated.
+- Result:
+  - The predicate is right in every phase: select/process/deselect, install, applet groups, re-entrant SIO; logical channels are unsupported. Atomic `Util.arrayCopy`/`arrayFill` run as ROM bytecode, so the check covers them.
+  - Bypasses: the native shortcuts for `Util.arrayCopyNonAtomic`, `arrayFillNonAtomic` and `arrayCompare` (`bc_invoke.cpp:1098-1160`), native crypto/digest/random buffers, `APDU.sendBytesLong`, and `*_TRANSIENT_DESELECT` keys. None has a test.
+- Validation: `tools/security-requirements check` 0 errors. The reviewer re-ran `test-sio-cross-aid-vpcd` 35/0, `test-jcsystem-transaction-applet` 163/0 and `test-cipher-lifecycle-vpcd` 31/0.
+- Decision: Next: the Util native shortcuts, test first.
+- Artifacts/logs: none.
