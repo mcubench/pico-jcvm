@@ -185,27 +185,11 @@ several items. (4) Performance work waits for measurements.
     and 173 (init with an unset key); CRY-07 pass (2026-12-01 final
     re-review). Not blocking: RSA private/CRT, AES-CMAC/DES MAC and CCM/XTS
     are untested for unset-key init.
-    **REVIEW2-EXCEPTIONS (FW-28/SHR-07 partial).** Review finding #2 is fixed
-    for the APDU buffer, the APDU object and the install bArray (`36f47482`).
-    JCRE exception instances (VM-raised exceptions and CryptoException.throwIt)
-    are refused by the store guards (`jcre-exception-store-guard`); the
-    javacard.framework throwIt factories now throw JCRE instances
-    (`framework-exception-factories`). Review 2026-12-01 (FW-28/SHR-07 stay
-    partial), open:
-    (A) and (B) fixed 2026-12-01 (`sio-jcre-exception-fix`): JCRE exceptions
-    stay unstorable when they cross SIO in either direction;
-    (C) fixed 2026-12-01 (`other-exception-factories-fix`; ServiceException
-    and UtilException tested, TLV/String/Bio/Bio1toN/External by the same
-    table, untested);
-    (D) fixed for the applet-reachable branch (`review2-d-fix`): an unknown
-    foreign owner is refused. With no active context (VM-internal restore and
-    install paths) the store stays allowed by design; failing closed there
-    aborted `test-persistent-transaction`;
-    (E) partly covered: case 177 (applet-own exception stays storable; APDU
-    object refused in static and array), case 176, SIO 0x56. Still untested:
-    TLV/String/Bio/Bio1toN/External factories, the foreign-owned Object[]
-    fast path, and the bArray in a field or array. Tests do not cover the APDU object in a static or array, or the
-    bArray in a field or array.
+    **REVIEW2-EXCEPTIONS.** Done 2026-12-01: FW-28, SHR-07 and SHR-08 pass
+    after independent review. Residual (recorded, not blocking): the
+    TLV/String/Bio/Bio1toN/External factories and the bArray in a field or
+    array are covered by shared code but untested; optional hardening is an
+    explicit VM-internal store flag instead of the no-active-context branch.
     **SEC-INV-G25.** Done for LOAD (`20261130-0130-rmi-inherited-remote-fix`).
     **RMI-PHYSICAL-6A88.** Resolved 2026-11-30: after wiping F42D with the
     empty-card UF2 (user-approved) the RMI fixture installs. The cause was

@@ -38435,3 +38435,16 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   - Physical: `tools/test-jcsystem-transaction-physical` PASS (`artifacts/logs/jcsystem-transaction-physical-20261201T121134Z.log`); `tools/test-sio-cross-aid-physical` PASS with cleanup PASS. F42D ends ISD-only.
 - Decision: The no-context branch stays fail-open by design (VM-internal only); a reviewer should judge that against SEC_INV_015.
 - Artifacts/logs: as above (ignored by git).
+
+## 2026-12-01 FW-28 and SHR-07 pass (independent status review)
+
+- Step-Id: `20261201-1318-fw28-shr07-pass`
+- Task: status re-review after D and E (`0b20a9f2`, `f4eaf3b5`).
+- When: '2026-12-01 13:12 CET' - '2026-12-01 13:18 CET'
+- Model: `claude-opus-5-5` (coordinator); the verdict is a separate reviewer agent's.
+- Change: The reviewer set FW-28 and SHR-07 to `pass` with evidence; dashboard regenerated. TODO REVIEW2-EXCEPTIONS is closed, with the residual items recorded.
+- Result:
+  - The D design is acceptable under SEC_INV_015. Every bytecode and native, including nested SIO/RMI runs, executes inside `Interpretor::run` with a context set. The only callers outside it store VM-allocated values.
+  - The E gaps do not block pass: shared guard code, and every store target and object kind has a refusal test, plus a negative control.
+- Validation: `tools/security-requirements check` 0 errors. The reviewer re-ran the transaction applet suite 163/163, SIO 35/35 and both unit tools (fail=0).
+- Artifacts/logs: none.
