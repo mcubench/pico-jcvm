@@ -201,6 +201,32 @@ public final class ClientApplet extends Applet {
     }
   }
 
+  private Object sioExceptionStore;
+
+  // FW-28/SHR-07: JCRE-owned exceptions stay unstorable across SIO.
+  // A: the exception of an uncaught service throw, received by the client.
+  // B: the client's own JCRE exception passed to the service (6A74 refused).
+  private short checkJcreExceptionAcrossSio(Probe probe) {
+    try {
+      probe.throwCryptoException();
+      return (short) 0x6A71;
+    } catch (CryptoException received) {
+      try {
+        sioExceptionStore = received;
+        sioExceptionStore = null;
+        return (short) 0x6A72;
+      } catch (SecurityException refused) {
+        // expected
+      }
+    }
+    try {
+      ISOException.throwIt((short) 0x6A80);
+    } catch (ISOException own) {
+      return probe.retainJcreException(own);
+    }
+    return (short) 0x6A73;
+  }
+
   private short checkSioExceptionPropagation(Probe probe) {
     try {
       probe.throwCryptoException();
@@ -755,6 +781,8 @@ public final class ClientApplet extends Applet {
           result = (short)0x6A59;
         }
       }
+    } else if (buffer[1] == 0x56) {
+      result = checkJcreExceptionAcrossSio((Probe) shareable);
     } else if (buffer[1] == 0x2B) {
       result = checkSioExceptionPropagation((Probe) shareable);
     } else if (buffer[1] == 0x2C) {

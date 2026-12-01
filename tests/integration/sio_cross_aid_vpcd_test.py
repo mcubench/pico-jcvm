@@ -2618,6 +2618,18 @@ def main() -> int:
                 )
             print("TEST:PASS athrow rejects caller-owned exception in service context")
             response = vpcd.exchange(
+                connection, bytes.fromhex("8056000000"),
+                "JCRE-owned exceptions stay unstorable across SIO"
+            )
+            if response != bytes.fromhex("6A749000"):
+                raise RuntimeError(
+                    "JCRE exception across SIO returned "
+                    f"{response.hex().upper()}, expected 6A749000 (6A72: the "
+                    "client stored a received service exception; 6A75: the "
+                    "service stored the client's exception)"
+                )
+            print("TEST:PASS JCRE-owned exceptions stay unstorable across SIO")
+            response = vpcd.exchange(
                 connection, bytes.fromhex("802C000000"),
                 "check implemented interfaces inherited through local and imported superclasses"
             )

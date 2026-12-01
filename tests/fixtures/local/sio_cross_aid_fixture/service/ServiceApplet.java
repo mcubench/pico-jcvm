@@ -686,6 +686,18 @@ public final class ServiceApplet extends Applet implements Probe {
     }
   }
 
+  private static Object retainedJcreException;
+
+  public short retainJcreException(RuntimeException exception) {
+    try {
+      retainedJcreException = exception;
+      retainedJcreException = null;
+      return (short) 0x6A75;
+    } catch (SecurityException refused) {
+      return (short) 0x6A74;
+    }
+  }
+
   public short throwCryptoException() {
     CryptoException.throwIt((short) 0x1234);
     return (short) 0;

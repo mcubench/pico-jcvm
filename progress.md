@@ -38262,3 +38262,16 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `tools/security-requirements check` 0 errors. The reviewer re-ran `tools/test-jcsystem-transaction-applet` 161/161 and `tools/test-sio-cross-aid-vpcd` 35/35.
 - Decision: A and B (cross-context) are the next candidates, test first through the SIO fixture.
 - Artifacts/logs: none.
+
+## 2026-12-01 Cross-SIO JCRE exception store regression test (fails before fix)
+
+- Step-Id: `20261201-1012-sio-jcre-exception-test`
+- Task: REVIEW2-EXCEPTIONS findings A and B (FW-28/SHR-07).
+- When: '2026-12-01 10:05 CET' - '2026-12-01 10:12 CET'
+- Model: `claude-opus-5-5`
+- Change: In the SIO fixture (`tests/fixtures/local/sio_cross_aid_fixture`):
+  - `Probe` gains `retainJcreException(RuntimeException)`. The service tries to keep the argument in a static field and returns `6A74` when that is refused.
+  - Client sub-command 0x56: (A) catches the CryptoException of the service's uncaught `throwCryptoException()` and tries to store it (`6A72` if that is allowed); (B) passes its own caught `ISOException.throwIt` instance to `retainJcreException`.
+  - `tests/integration/sio_cross_aid_vpcd_test.py` expects `6A749000`.
+- Validation: `tools/test-sio-cross-aid-vpcd` fails with `6A729000`: the client stored the received exception (finding A).
+- Artifacts/logs: scratch only.

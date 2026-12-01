@@ -63,4 +63,7 @@ public interface Probe extends Shareable {
   // caller's transaction in its own CLEAR_ON_RESET Object[].
   void storeCreatedObject();
   boolean createdObjectIsNull();
+  // FW-28/SHR-07 (finding B): a caller's JCRE-owned exception passed in must
+  // not be storable by the service.
+  short retainJcreException(RuntimeException exception);
 }
