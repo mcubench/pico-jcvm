@@ -39112,3 +39112,21 @@ Validation note for this step: the byte-identical upstream CSV retains original 
     - `tools/test-jcsystem-transaction-physical` 42/0.
 - Decision: The independent reviewer sets CAP-06.
 - Artifacts/logs: `artifacts/logs/cycle-choupi-20261201T190430Z.log` (ignored by git).
+
+## 2026-12-01 Independent review: CAP-06 stored-CAP install-offset lookup refuses 0xFFFF
+
+- Step-Id: `20261201-2007-cap06-install-offset-review`
+- Task: independent review of 90022dec (red) and 6068b223 (fix) against CAP-06.
+- When: '2026-12-01 20:05 CET' - '2026-12-01 20:07 CET'
+- Model: `claude-opus-5-5`
+- Verdict: accept.
+  - Move is behavior-neutral: the header body matches the removed `cap_load.cpp` copy exactly, apart from `read_u16_be` -> `be16`. `read_u16_be` had no other users. Both callers (`choupi_vm_find_applet`, INSTALL) resolve to the header function through the `using` declaration.
+  - The fix cannot reject a legitimate CAP: Method component offsets are at most 0xFFFE.
+- Validation:
+  - `tools/test-cap-applet-install-offset` 3/0 at HEAD.
+  - The same test compiled against `git show 90022dec:src/cap_applet_install_offset.hpp` (scratch copy) fails `inherited_marker_ffff_rejected` (2/1).
+  - `./tools/build arm` after rebuilding `cap_load.cpp`: mode=normal, no warnings.
+  - `tools/test-cap-static-field` still 0/3.
+- Findings: in the two author records, the `When` ranges are reversed (end before start).
+- Decision: CAP-06 stays partial (StaticField and systematic-coverage gaps). Evidence appended; `security-requirements check` 0 errors; dashboard regenerated (unchanged).
+- Artifacts/logs: none.

@@ -1106,6 +1106,14 @@ requirements:
     physical log artifacts/logs/cap06-install-ffff-physical-20261201T175739Z.log (F42DD9D07D6D2B07). src/cap_load.cpp
     find_cap_applet_install_offset still accepts 0xFFFF but only reads CAPs that passed this check. Status
     stays partial: the StaticField and systematic-coverage gaps above are unchanged.'
+  - 'Independent review 2026-12-01 (reviewer, fix 6068b223, regression 90022dec): the stored-CAP lookup
+    find_cap_applet_install_offset (moved verbatim to src/cap_applet_install_offset.hpp; body identical
+    to the removed cap_load.cpp copy modulo read_u16_be->be16; both callers, choupi_vm_find_applet and
+    INSTALL, resolve to it) now also rejects install offset 0xFFFF, as defence in depth behind LOAD/INSTALL.
+    No legitimate CAP is affected: Method component offsets are at most 0xFFFE. tools/test-cap-applet-install-offset
+    3/0 at HEAD; the same test against the 90022dec header fails inherited_marker_ffff_rejected (2/1).
+    ARM build at HEAD warning-free. Status stays partial: tools/test-cap-static-field still 0/3 and the
+    systematic-coverage gap is unchanged.'
   owner: independent reviewer agent 2026-11-30
 - id: CAP-07
   kind: requirement
