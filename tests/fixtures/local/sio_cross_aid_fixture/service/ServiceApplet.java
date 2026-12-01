@@ -45,6 +45,7 @@ public final class ServiceApplet extends Applet implements Probe {
   private static boolean installDeselectTransientAllowed;
   private byte[] deselectTransient;
   private Object[] createdObjectSlot;
+  private AESKey deselectKey;
 
   private ServiceApplet() {
     createdObjectSlot = JCSystem.makeTransientObjectArray((short) 1,
@@ -58,6 +59,9 @@ public final class ServiceApplet extends Applet implements Probe {
     } catch (SystemException rejected) {
       installDeselectTransientAllowed = false;
     }
+    // FW-25 item 3: a CLEAR_ON_DESELECT key, created while installing.
+    deselectKey = (AESKey) KeyBuilder.buildKey(
+        KeyBuilder.TYPE_AES_TRANSIENT_DESELECT, KeyBuilder.LENGTH_AES_128, false);
     register();
   }
 
@@ -746,6 +750,23 @@ public final class ServiceApplet extends Applet implements Probe {
       pinRefused |= 2;
     }
     if (pinRefused == 3) refused |= 0x40;
+    // FW-25 item 3: the service's TRANSIENT_DESELECT key is unusable while
+    // another applet is selected (setKey and Cipher.init both refused).
+    byte keyRefused = 0;
+    try {
+      deselectKey.setKey(new byte[16], (short) 0);
+    } catch (SecurityException expected) {
+      keyRefused |= 1;
+    }
+    try {
+      Cipher.getInstance(Cipher.ALG_AES_BLOCK_128_ECB_NOPAD, false)
+          .init(deselectKey, Cipher.MODE_ENCRYPT);
+    } catch (SecurityException expected) {
+      keyRefused |= 2;
+    } catch (CryptoException uninitialized) {
+      // not refused by the firewall
+    }
+    if (keyRefused == 3) refused |= 0x80;
     return (short) (0x7200 | 0x20 | refused);
   }
 

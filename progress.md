@@ -38619,3 +38619,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   - Physical: `tools/test-jcsystem-transaction-physical` PASS (`artifacts/logs/jcsystem-transaction-physical-20261201T152112Z.log`); `tools/test-sio-cross-aid-physical` PASS. F42D ends ISD-only.
 - Decision: The remaining FW-25 item is `*_TRANSIENT_DESELECT` key storage (item 3).
 - Artifacts/logs: as above (ignored by git).
+
+## 2026-12-01 FW-25 TRANSIENT_DESELECT key regression case (fails before fix)
+
+- Step-Id: `20261201-1623-fw25-deselect-key-test`
+- Task: TODO FW25-NATIVE-PATHS item 3.
+- When: '2026-12-01 16:21 CET' - '2026-12-01 16:23 CET'
+- Model: `claude-opus-5-5`
+- Change: The SIO fixture service builds an AES `TYPE_AES_TRANSIENT_DESELECT` key while installing. `touchDeselectTransientNative()` calls `setKey` and `Cipher.init` with it while the client is selected; both must throw SecurityException (bit 0x80). The VPCD test expects `72FF9000`.
+- Validation: `tools/test-sio-cross-aid-vpcd` fails with `727F9000`: the key was usable.
+- Artifacts/logs: scratch only.
