@@ -39246,3 +39246,23 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   - All RV-43 sub-items are done: host injection, APDU injection, noexcept audit, measurement. Independent acceptance is pending.
   - No representation change was made. The cost includes interpretation, and the allocation's share was not isolated.
 - Artifacts/logs: as above (ignored by git).
+
+## 2026-12-01 RV-20261106-43 independent acceptance
+
+- Step-Id: `20261201-2031-rv43-acceptance`
+- Task: Independent review of RV-20261106-43 (R43) completion claims.
+- When: '2026-12-01 20:27 CET' - '2026-12-01 20:33 CET'
+- Model: `claude-opus-5-5`
+- Change: TODO RV-43 marked done with an acceptance note. No source change.
+- Validation:
+  - Hook isolation: `choupi/src/stack.cpp` hook requires `PC_VERSION && CHOUPI_ENABLE_TEST_HOOKS`. `PC_VERSION` is defined only under `CHOUPI_TARGET_PC` (`choupi/CMakeLists.txt`). `CHOUPI_ENABLE_TEST_HOOKS` defaults to OFF (`choupi/diagnostics.cmake`, `tools/lib/diagnostic_options.sh`), and ON makes `tools/build` record `mode=diagnostic`. `build/arm/build-provenance.txt`: `test_hooks=OFF mode=normal`.
+  - `PICO_JCVM_HOST_USB_ACCESS=1 ./tools/test-frame-alloc-injection-vpcd`: exit 0. Responses: injected 6F00, then 3F9000 at 64 frames, 6F00 at 65 frames, 3F9000 again. `TEST:SUMMARY pass=3 fail=0`. Restore confirmed: `build/choupi-pc/CMakeCache.txt` has `CHOUPI_ENABLE_TEST_HOOKS:BOOL=OFF`.
+  - Negative control: the same `--inject-frame-alloc-depth 10` run on the restored normal PC build gives `TEST:FAIL ... SW=9000 data=3F9000`. The PASS therefore depends on the injected path.
+  - `./tools/test-rmi-registry`: exit 0, including `method_entry_allocation_failure caller_preserved=1` and `MEASURE frame_allocations_per_call=1 per_return=0`.
+- Findings against R43 "Needed":
+  - Bookkeeping: package ID now lives in the frame, so `changePackageID` does not allocate. The only allocation at entry is frame insertion, which is recoverable and becomes StackOverflowException. The caller is preserved on failure.
+  - Audit: it covers direct calls only. That limit is stated, and indirect callees are not traced.
+  - Measurement: done before choosing a representation. The latency figure includes interpretation, as stated.
+- Residual risk: APDU-level injection of a frame allocation failure runs only on the PC emulator. On PC, `RecoverableAllocationScope` is a no-op. On ARM, the scope's throw path is covered by the diagnostic reclaim injection on F42D (`reclaim-faultinject-diag-20261121T1409Z`), but not on the frame path.
+- Decision: Accepted.
+- Artifacts/logs: `artifacts/logs/build-pc-frame-alloc-{hooks,restore}.log` (ignored by git).

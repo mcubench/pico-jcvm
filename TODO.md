@@ -292,7 +292,7 @@ See the [review](docs/archive/review_20261106.md) and [detailed cases](.agent/ar
 
 - [ ] **RV-20261106-42 — Enforce outgoing API length limits and preserve BAD_LENGTH reasons.** P2; owner: PROFILE-01 / HOST-01. Separate applet capability and chaining limits from the 1,022-byte buffer capacity; test -1/0/252/253/256/257/1022/1023, chaining modes and invalid states. Catch/read reasons rather than asserting only APDU failure; explicitly disclose any supported long-response extension. [R42](docs/archive/review_20261106.md#r42--p2-outgoing-length-validation-follows-buffer-capacity-rather-than-the-declared-apdu-contract)
 
-- [ ] **RV-20261106-43 — Contain allocation failure during package-stack insertion at method entry.** P1. Owners: HARD-01 / CTX-01 / EMU-01. Host injection preserves the
+- [x] **RV-20261106-43 — Contain allocation failure during package-stack insertion at method entry.** P1. Owners: HARD-01 / CTX-01 / EMU-01. Host injection preserves the
   caller frame, package, locals and arguments. The target path maps allocation
   failure to the stack-overflow path. APDU-level injection passed on the PC
   emulator 2026-12-01 (`tools/test-frame-alloc-injection-vpcd`: 6F00, then the
@@ -304,6 +304,7 @@ See the [review](docs/archive/review_20261106.md) and [detailed cases](.agent/ar
   (`BENCHMARK:METHOD_CALLS` in `tools/test-jcsystem-transaction-physical`).
   All listed sub-items done; awaiting independent acceptance. A preallocated
   frame representation is optional, to be weighed against that cost. [R43](docs/archive/review_20261106.md#r43--p1-method-entry-package-bookkeeping-can-terminate-on-allocation-failure)
+  Accepted 2026-12-01 by independent review (`20261201-2031-rv43-acceptance`): injection, recovery APDUs, negative control and host tests reran green. Residual risk: on ARM, frame-path allocation failure is injected only on PC; the ARM recoverable allocator throw is covered by the reclaim injection on F42D.
 
 - [ ] **RV-20261106-44 — Preserve recovery state when rollback itself fails.** P1. Owners: PERSIST-03 / STORE-01 / HARD-01. Host failure injection
   verifies journal retention, `6581` while recovery is blocked, no partial
