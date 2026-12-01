@@ -38827,3 +38827,43 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `tools/test-pqc-sio-vpcd` PASS 2/0; `tools/security-requirements check` 0 errors.
 - Decision: FW-25 pass. Residual: the PQC refusal case runs only on the PC emulator (no firmware change in `c49cc1e2`).
 - Artifacts/logs: `artifacts/logs/pqc-sio-vpcd-20261201T173247Z.log` (green), `...T173256Z.log` (red), `...T173304Z.log` (green after restore), all ignored by git.
+
+## 2026-12-01 LIBRARY-EMPTY-METHOD-LOAD red regression
+
+- Step-Id: `20261201-1915-library-empty-method-red`. The ID's time part was wrong; the commit was made at 18:38 CET. Kept unchanged because it is unique and amending is not allowed.
+- Task: TODO LIBRARY-EMPTY-METHOD-LOAD (found while building the FW-25 PQC SIO fixture).
+- When: '2026-12-01 18:33 CET' - '2026-12-01 18:38 CET'
+- Model: `claude-opus-5-5`
+- Change: The new fixture `tests/fixtures/local/interface_only_library` (package `ifonly`, A000000151000601) contains one interface. Its Method component is `07 0001 00`. Added `tools/build-interface-only-library-fixture`, `tests/integration/interface_only_library_vpcd_test.py` and `tools/test-interface-only-library-vpcd` (GP LOAD then DELETE over VPCD).
+- Diagnosis: Temporary stderr prints in `src/cap_load.cpp` (scratch, reverted) showed that `validate_cap_code` accepts the CAP and `validate_cap_control_flow` rejects it.
+- Validation: red, `TEST:FAIL LOAD block a000000151000601 #0 failed: 6A80`.
+- Artifacts/logs: `artifacts/logs/interface-only-library-vpcd-*.log` (ignored by git).
+
+## 2026-12-01 LIBRARY-EMPTY-METHOD-LOAD fix: LOAD accepts an interface-only library
+
+- Step-Id: `20261201-1847-library-empty-method-fix`
+- Task: Fix LIBRARY-EMPTY-METHOD-LOAD.
+- When: '2026-12-01 18:38 CET' - '2026-12-01 18:48 CET'
+- Model: `claude-opus-5-5`
+- Change:
+  - `choupi/src/jc_handlers/jc_method.cpp` `validate_cap_control_flow`: a Method component with no methods is no longer rejected; only a null data pointer with a nonzero size is.
+  - With no methods, every method offset fails `index >= methods.size()` in the offset visitor, and every handler fails `target >= methods.size()`. A CAP that references the empty component is therefore still rejected.
+  - Removed the `PqcProbeBase` workaround from the PQC SIO fixture. Its contract is now interface-only, as originally written.
+  - TODO: removed LIBRARY-EMPTY-METHOD-LOAD; added VPCD-MULTIPACKAGE-ABORT.
+- Validation:
+  - VPCD (max_crypto PC):
+    - `tools/test-interface-only-library-vpcd` 2/2;
+    - `tools/test-pqc-sio-vpcd` 2/2, with an interface-only contract imported across SIO;
+    - `test-sio-cross-aid-vpcd` 35/0;
+    - `test-cap-malformed-vpcd`, `test-cap-export-offset-vpcd` and `test-cap-package-method-ref-vpcd` PASS;
+    - `test-dead-branch-vpcd` 4/0, `test-jsr-reject-vpcd` 2/0.
+  - Unit: `test-cap-bytecode-pc-bounds` 24/0, `test-cap-native-opcode-policy` 5/0, `test-cap-method-flags` 3/0.
+  - `test-vpcd-multipackage` aborts (-6) at the end on the baseline too. This is pre-existing; see the new TODO.
+  - ARM `max_crypto` build: mode=normal, no C/C++ warnings.
+  - Hardware, F42DD9D07D6D2B07 (firmware `233a4c7ffdec99d5…`):
+    - `cycle choupi` PASS;
+    - GPPro load, list (`PKG: A000000151000601 (LOADED)`), delete, list (`artifacts/logs/interface-only-library-physical-20261201T174256Z.log`);
+    - `tools/test-sio-cross-aid-physical` PASS (`artifacts/logs/sio-cross-aid-physical-20261201T174711Z.log`), cleanup PASS.
+  - The first GPPro attempt used reader suffix `00 00`. F42D was at `02 00`, so GPPro only listed readers and touched no card.
+- Decision: Request an independent review, because the change relaxes a LOAD validator.
+- Artifacts/logs: as above (ignored by git).

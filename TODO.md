@@ -207,11 +207,10 @@ normal image where practical. Measure before optimizing.
   (`0x24`) into a transient PQC key (CLEAR_ON_RESET or CLEAR_ON_DESELECT)
   fails with CryptoException ILLEGAL_VALUE (9C01); persistent keys work.
   Not investigated: limitation or defect.
-- [ ] **LIBRARY-EMPTY-METHOD-LOAD (found 2026-12-01).** LOAD returns 6A80
-  for a valid library CAP that contains only an interface, so its Method
-  component has no methods (`build/pqc-sio-fixture` before `PqcProbeBase`
-  was added). The PQC SIO fixture works around it with an abstract class.
-  Find the loader check and decide: defect or deliberate restriction.
+- [ ] **VPCD-MULTIPACKAGE-ABORT (found 2026-12-01).** `tools/test-vpcd-multipackage`
+  ends with "first VPCD process exited with -6" (abort) after its checks
+  pass, also on `ea2d2e10` without the LIBRARY-EMPTY-METHOD-LOAD fix. The
+  emulator log shows no reason. Reproduce under gdb and find the abort.
 - [ ] **SAME-CAP-TRANSIENTS-6A82.** Investigate the pre-existing VPCD
   `tools/test-same-cap-transients` failure at writer SELECT after restore
   (max_crypto PC). Reproduced before applying review #9 changes.

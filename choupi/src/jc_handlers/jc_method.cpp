@@ -208,7 +208,9 @@ bool validate_cap_control_flow(const JC_Cap &cap) noexcept {
     const auto *method_component = cap.getMethod();
     if (method_component == nullptr) return false;
     const auto methods = method_component->methods();
-    if (methods.size() == 0 || methods.data() == nullptr) return false;
+    // An interface-only library has a Method component with no methods; it
+    // stays valid because no method offset or handler can point into it.
+    if (methods.size() != 0 && methods.data() == nullptr) return false;
     const std::size_t handler_table_bytes =
         static_cast<std::size_t>(method_component->handler_count) *
         sizeof(jc_cap_exception_handler_info);
