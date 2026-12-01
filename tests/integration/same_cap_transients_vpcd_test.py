@@ -168,10 +168,14 @@ def main() -> int:
                     f"{response.hex().upper()}"
                 )
             print("TEST:PASS card reset cleared both sibling transient arrays")
+            # The emulator saves its memory image only on a clean exit after
+            # the VPCD disconnect; SIGTERM here would restore stale state.
             connection.close()
             connection = None
-            process.terminate()
-            process.wait(timeout=10)
+            process.wait(timeout=APDU_TIMEOUT)
+            if process.returncode != 0:
+                raise RuntimeError(
+                    f"first emulator process exited with {process.returncode}")
             with log_path.open("ab") as log:
                 process = subprocess.Popen(resume_command, cwd=ROOT, stdout=log,
                                            stderr=log, start_new_session=True)

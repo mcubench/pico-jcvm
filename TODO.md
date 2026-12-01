@@ -212,9 +212,6 @@ normal image where practical. Measure before optimizing.
   but not 0xFFFF. It reads only stored CAPs that LOAD and INSTALL validated
   (which now reject 0xFFFF), so it is not reachable through APDUs; a fix
   needs a unit-level regression first.
-- [ ] **SAME-CAP-TRANSIENTS-6A82.** Investigate the pre-existing VPCD
-  `tools/test-same-cap-transients` failure at writer SELECT after restore
-  (max_crypto PC). Reproduced before applying review #9 changes.
 
 ## Host and integration
 

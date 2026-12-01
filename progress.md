@@ -38980,3 +38980,17 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Change: `tools/test-sio-cross-aid-vpcd` runs `tools/build-pc --profile max_crypto` first (a no-op build takes 1 s), like `tools/test-pqc-sio-vpcd`. TODO entry removed.
 - Validation: before the change, `test-vpcd-persistence` then `test-sio-cross-aid-vpcd` failed three of three times. After it, the same order passes 35/0. No firmware change.
 - Artifacts/logs: scratch only.
+
+## 2026-12-01 SAME-CAP-TRANSIENTS-6A82: wait for the emulator's clean exit before the restore
+
+- Step-Id: `20261201-1940-same-cap-transients-restore`
+- Task: TODO SAME-CAP-TRANSIENTS-6A82.
+- When: '2026-12-01 18:38 CET' - '2026-12-01 19:40 CET'
+- Model: `claude-opus-5-5`
+- Diagnosis:
+  - The failure is not caused by the build profile: on max_crypto the test still fails at "SELECT writer after fresh restore" with 6A82.
+  - The log shows the first process at `VPCD:DISCONNECTED` with no `CAP_REGISTRY_SAVED`. The test closed the connection and sent SIGTERM at once, so the emulator never saved its memory image, and the restored process had no applet state.
+  - Before `dd7d0632`, a clean exit also aborted (global heap use-after-free), so waiting for the exit would have failed too.
+- Change: `tests/integration/same_cap_transients_vpcd_test.py` now waits for the first process to exit and requires exit status 0 before starting the restore process, as `test-vpcd-multipackage` does. TODO entry removed.
+- Validation: `tools/test-same-cap-transients` 6/0 (max_crypto PC), red before the change. No firmware change.
+- Artifacts/logs: `artifacts/logs/same-cap-transient-vpcd-20261201T184002Z.log` (ignored by git).
