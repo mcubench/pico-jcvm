@@ -53,6 +53,10 @@ def malformed_variants(cap: Path, package_aid: bytes) -> dict[str, bytes]:
         "cp_internal_static_ref": {"ConstantPool": component(5, bytes.fromhex("000106000001"))},
         "applet_install_offset_1": {"Applet": component(
             3, bytes([1, len(applet)]) + applet + b"\x00\x01")},
+        # APPLET-INSTALL-OFFSET-FFFF: 0xFFFF ("inherited") is valid only in a
+        # Class virtual method table, never as an applet install method.
+        "applet_install_offset_ffff": {"Applet": component(
+            3, bytes([1, len(applet)]) + applet + b"\xff\xff")},
     }.items()}
 
 

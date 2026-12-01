@@ -38884,3 +38884,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   - After those rejections, the valid library must load and delete again.
 - Validation: `tools/test-interface-only-library-vpcd` 9/0 (max_crypto PC built from `b550825a`). No firmware change.
 - Artifacts/logs: `artifacts/logs/interface-only-library-vpcd-*.log` (ignored by git).
+
+## 2026-12-01 CAP-06 red regression: an Applet install offset of 0xFFFF passes LOAD
+
+- Step-Id: `20261201-1853-cap06-install-ffff-red`
+- Task: TODO APPLET-INSTALL-OFFSET-FFFF (review of `b550825a`); requirement CAP-06.
+- When: '2026-12-01 18:53 CET' - '2026-12-01 18:53 CET'
+- Model: `claude-opus-5-5`
+- Change: `tests/integration/interface_only_library_vpcd_test.py` adds the variant `applet_install_offset_ffff`, which must be rejected at LOAD with 6A80.
+- Validation: red, `TEST:FAIL LOAD of malformed applet_install_offset_ffff returned 9000, expected 6A80`.
+- Artifacts/logs: `artifacts/logs/interface-only-library-vpcd-*.log` (ignored by git).
