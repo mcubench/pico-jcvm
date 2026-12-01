@@ -32,6 +32,11 @@ const jpackage_ID_t Import_Handler::getPackageIndex(const jc_cap_package_info *)
 }
 // IS_INTERFACE names its struct unqualified, as VM code does.
 bool isInterfaceRecord(const uint8_t *record) { return IS_INTERFACE(record) != 0; }
+uint16_t recordSize(const uint8_t *record, bool cap23) {
+  return IS_INTERFACE(record)
+             ? reinterpret_cast<const jc_cap_interface_info *>(record)->getSize()
+             : reinterpret_cast<const jc_cap_class_info *>(record)->getSize(cap23);
+}
 } // namespace jcvm
 
 int main(int argc, char **argv) {
@@ -73,17 +78,27 @@ int main(int argc, char **argv) {
     std::printf("TEST:FAIL no_truncated_record_offset_found\n");
     return 1;
   }
-  // A real record start still resolves.
-  jcvm::jc_cap_class_ref first{};
-  const uint16_t start = classes->classInfoStartOffset();
-  first.internal_classref = HTONS(start);
-  bool resolved = false;
-  try {
-    resolved = jcvm::ConstantPool_Handler(package).resolveClassref(first).second != nullptr;
-  } catch (...) {
+  // Every real record start still resolves. CAP 2.1 has no signature pool:
+  // records start at 0 (interfaces first); 2.2+ starts after the pool.
+  const bool cap23 = cap.getHeader()->minor_version >= 3;
+  uint16_t start = cap.getHeader()->minor_version >= 2 ? classes->classInfoStartOffset() : 0;
+  unsigned records = 0;
+  bool all_resolved = true;
+  while (start < size) {
+    jcvm::jc_cap_class_ref ref{};
+    ref.internal_classref = HTONS(start);
+    try {
+      all_resolved &= jcvm::ConstantPool_Handler(package).resolveClassref(ref).second != nullptr;
+    } catch (...) {
+      all_resolved = false;
+      std::printf("TEST:INFO record_refused offset=%u\n", start);
+    }
+    ++records;
+    start = static_cast<uint16_t>(start + jcvm::recordSize(info + start, cap23));
   }
-  std::printf("TEST:%s first_record_resolves offset=%u\n", resolved ? "PASS" : "FAIL", start);
-  failures += resolved ? 0 : 1;
+  all_resolved &= start == size && records > 0;
+  std::printf("TEST:%s all_real_records_resolve records=%u\n", all_resolved ? "PASS" : "FAIL", records);
+  failures += all_resolved ? 0 : 1;
   std::printf("TEST:SUMMARY pass=%d fail=%d\n", cases + 1 - failures, failures);
   return failures == 0 ? 0 : 1;
 }

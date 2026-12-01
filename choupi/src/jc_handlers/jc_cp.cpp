@@ -1013,17 +1013,48 @@ ConstantPool_Handler::resolveClassref(const jc_cap_class_ref classref,
 
 #ifdef JCVM_DYNAMIC_CHECKS_CAP
 
-  uint16_t classref_length = sizeof(jc_cap_class_info);
-
+  // CAPIN-07: bound the whole record, not only its fixed header, checking
+  // each variable part before reading its length. The CAP format comes from
+  // the resolved (possibly imported) package, which owns the record.
+  const size_t available =
+      static_cast<size_t>(NTOHS(class_component->size)) - class_token;
+  const auto require = [available](const size_t bytes) {
+    if (bytes > available) throw Exceptions::SecurityException;
+  };
   if (IS_INTERFACE(classFound)) {
-    classref_length = sizeof(struct jc_cap_interface_info);
-    classref_length +=
-        sizeof(union jc_cap_class_ref) *
-        (((struct jc_cap_interface_info *)classFound)->interface_count);
-  }
-
-  if ((class_token + classref_length) > NTOHS(class_component->size)) {
-    throw Exceptions::SecurityException;
+    require(sizeof(struct jc_cap_interface_info));
+    const auto *interface_record =
+        reinterpret_cast<const struct jc_cap_interface_info *>(classFound);
+    size_t length = sizeof(struct jc_cap_interface_info) +
+                    sizeof(union jc_cap_class_ref) *
+                        interface_record->interface_count;
+    require(length);
+    if ((interface_record->flags & JC_CAP_CLASS_ACC_REMOTE) != 0) {
+      require(length + 1);
+      require(interface_record->getSize());
+    }
+  } else {
+    require(sizeof(jc_cap_class_info));
+    const auto *class_record =
+        reinterpret_cast<const jc_cap_class_info *>(classFound);
+    size_t length = sizeof(jc_cap_class_info) +
+                    (static_cast<size_t>(class_record->public_method_table_count) +
+                     class_record->package_method_table_count) *
+                        sizeof(uint16_t);
+    require(length);
+    for (uint8_t index = 0; index < class_record->interface_count; ++index) {
+      require(length + sizeof(jc_cap_implemented_interface_info));
+      const auto *implemented =
+          reinterpret_cast<const jc_cap_implemented_interface_info *>(
+              classFound + length);
+      length += implemented->getSizeOf();
+      require(length);
+    }
+    const auto *resolved_header = cap.getHeader();
+    if (resolved_header == nullptr) throw Exceptions::SecurityException;
+    // shortcut: remote_interface_info lengths are read by getSize() before
+    // this final check; LOAD validates uploaded RMI records first.
+    require(class_record->getSize(resolved_header->minor_version >= 3));
   }
 
 #endif /* JCVM_DYNAMIC_CHECKS_CAP */

@@ -39341,3 +39341,29 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   - A real first record must still resolve.
 - Validation: red. Offsets 206–208 (tables 294–676 bytes, component 218 bytes) resolve without error; `first_record_resolves` passes.
 - Artifacts/logs: none.
+
+## 2026-12-01 CAPIN-07 fix: resolveClassref bounds the whole class record
+
+- Step-Id: `20261201-2130-capin07-classref-bound-fix`
+- Task: CAPIN-07 `resolveClassref` full-record bound.
+- When: '2026-12-01 20:55 CET' - '2026-12-01 21:30 CET'
+- Model: `claude-opus-5-5`
+- Change:
+  - `choupi/src/jc_handlers/jc_cp.cpp`: the header-only check is replaced by a bounded walk. It checks the fixed header, then the method tables, then each implemented-interface record before reading its count, then the remote name for interfaces, then `getSize(cap23)`.
+  - `cap23` now comes from the resolved, possibly imported, package's own header. The reverted November attempt probably failed for lack of this.
+  - Remote class info lengths are still read by `getSize` before the final check; this is marked as a shortcut in the code.
+  - Harness fix: `classInfoStartOffset()` is only meaningful for CAP 2.2+. On the CAP 2.1 JCAlgTest image it returned 130, mid-record, so the red commit's "first record" check was wrong. It now walks every real record from offset 0 (CAP 2.1) and requires that each resolves.
+  - TODO CAPIN-07 updated. New TODO JCALGTEST-EXTENDED-REFERENCE-VERSION (a fixture mismatch that predates this change).
+- Validation:
+  - `tools/test-cap-classref-bound` 4/0: three truncated offsets are refused, all 10 real records resolve. Red before the fix.
+  - VPCD (max_crypto PC):
+    - `test-sio-cross-aid-vpcd` 35/0 (the suite the November attempt broke), `test-pc-vpcd-applet` 30/0;
+    - `test-jcsystem-transaction-applet` 164/0, `test-vpcd-multipackage` 48/0;
+    - `test-rmi-client/arrays/subclass` PASS, `test-cap-malformed-vpcd`, `test-cap-interface-index-vpcd` and `test-invokespecial-vpcd` PASS;
+    - `test-interface-only-library-vpcd` 10/0, `test-pqc-sio-vpcd` 2/0;
+    - `test-object-deletion-vpcd`, `test-asymm-crypto-vpcd`, `test-symm-crypto-vpcd` and `test-cipher-lifecycle-vpcd` PASS;
+    - PQC vectors 999, JCAlgTest ALG_SUPPORT_BASIC PASS.
+  - ARM `max_crypto` build: mode=normal, no C/C++ warnings.
+  - F42DD9D07D6D2B07 (firmware `ae70bd1a4a1e9a62…`): `cycle choupi` PASS; SIO physical PASS; transaction physical 42/0; `test-cap-malformed-physical` PASS (31+3); `test-cipher-lifecycle-pcsc` 36/0.
+- Decision: The independent reviewer sets CAPIN-07 and CAP-06.
+- Artifacts/logs: `artifacts/logs/cycle-choupi-20261201T202844Z.log` (ignored by git).

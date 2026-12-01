@@ -61,7 +61,7 @@ normal image where practical. Measure before optimizing.
 
 ### CAPIN-07
 
-- [ ] Physical LOAD rejection and recovery passed on F42D 2026-12-01 (`tools/test-cap-malformed-physical`, 31 images incl. superclass cycle/mid-record and vtable bounds). Open: resolve the full-record bound in `resolveClassref` with the SIO SensitiveResult regression covered. The 2026-11-21 attempt (`getSize()` bound) broke SIO Signature SensitiveResult; likely cause: `jc_cap_class_info::getSize(cap23)` needs the CAP format of the *resolved* (possibly imported ROM) package, not the caller's. LOAD already bounds uploaded records, so no APDU reaches the gap; a red test needs a unit harness that builds installed `Package` objects.
+- [ ] Physical LOAD rejection and recovery passed on F42D 2026-12-01 (`tools/test-cap-malformed-physical`, 31 images incl. superclass cycle/mid-record and vtable bounds). The `resolveClassref` full-record bound landed 2026-12-01 (`tools/test-cap-classref-bound`); awaiting independent review.
 
 ### CAPIN-08
 
@@ -191,6 +191,14 @@ normal image where practical. Measure before optimizing.
   reviewed failures for SEC_INV_001/002, FW-01/04 and SHR-01 and red cases
   8070/8071. The pending design is to refuse foreign stores or persist owner
   identity and enforce it on access. See the tracker and review findings #1/#19.
+
+- [ ] **JCALGTEST-EXTENDED-REFERENCE-VERSION (found 2026-12-01).**
+  `tools/test-jcalgtest-support-vpcd` (default ALG_SUPPORT_EXTENDED) fails
+  `COMPARE:FAIL applet_version_mismatch`: the reference
+  `tests/fixtures/reference/jcalgtest/1.8.5/jcardsim-alg-support-extended.csv`
+  records applet 1.8.4_jc305 while the pinned CAP is 1.8.5_jc305.
+  ALG_SUPPORT_BASIC passes. Fixtures are immutable; needs a reference refresh
+  or a documented exception.
 
 ## Host and integration
 
