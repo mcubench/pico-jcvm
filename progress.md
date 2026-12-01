@@ -37887,3 +37887,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   - ARM max_crypto rc=0, mode=normal, no C/C++ warnings. `cycle choupi` on F42DD9D07D6D2B07 CYCLE:PASS (`artifacts/logs/cycle-choupi-20261201T070751Z.log`), UF2 `efaa68afa37984a9…`. `tools/test-jcsystem-transaction-physical` PASS. F42D ends ISD-only.
 - Decision: The end-to-end G31 CAP that relied on the skip is still open (TODO G31).
 - Artifacts/logs: as above (ignored by git).
+
+## 2026-12-01 Trace the jc305 3072-bit KeyPair discrepancies 3 min
+
+- Step-Id: `20261201-0808-jc305-rsa-support-query`
+- Task: PROFILE-01 (INV-08).
+- When: '2026-12-01 08:06 CET' - '2026-12-01 08:09 CET'.
+- Model: `gpt-6`
+- Change: Recorded the root cause of the two discrepancies in the CTYO summary and updated the acceptance follow-up.
+- Validation: `./tools/fixture-path --verify` passed (89 files). Inspected the archived F42D APDUs, the pinned client with `javap`, and the tested `c258cd3e` profile. The profile enables both 3072-bit variants and disables both 4096-bit variants. Earlier physical 3072-bit generation probes on 07E7 passed for RSA and RSA-CRT. No new flash or hardware test for this analysis.
+- Result: The pinned host client's `SingleModeTest.KEY_LENGTHS_HEX` supplies `10 00` (4096) for the two 3072 labels and `00 40` (64) for the two 4096 labels. The card returns applet reason `03` (NO_SUCH_ALGORITHM) with SW `9000` for all four requests. The two declared 3072-bit capabilities were unprobed by this basic campaign.
+- Decision: Retain the raw 248/250 result across the 250 measured declared row identities, with ten other declarations outside that comparison. Collect supplemental true 3072-bit evidence on the same normal release image using the unchanged CAP before closing PROFILE-01.
+- Artifacts/logs: `build/rename-baseline/acceptance-F42DD9D07D6D2B07/jc305-basic/ALGTEST_log_1796054554207.log`, `manifest-diagnosis.log` in the same directory, and `artifacts/logs/test-rsa3072-hardware.log` for the earlier 07E7 evidence.
