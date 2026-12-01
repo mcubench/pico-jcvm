@@ -38502,3 +38502,21 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Change: In the SIO fixture, `Probe` gains `touchDeselectTransientNative()`. The service calls `Util.arrayFillNonAtomic` and `Util.arrayCompare` on its CLEAR_ON_DESELECT array while the client is selected and returns `7210|refused-bits`. Client sub-command 0x57; the VPCD test expects `72139000`.
 - Validation: `tools/test-sio-cross-aid-vpcd` fails with `72109000`: neither call was refused.
 - Artifacts/logs: scratch only.
+
+## 2026-12-01 FW-25: Util native shortcuts check CLEAR_ON_DESELECT access
+
+- Step-Id: `20261201-1533-fw25-util-fix`
+- Task: FW-25 bypass through the Util native shortcuts (test `1b077de5`).
+- When: '2026-12-01 15:27 CET' - '2026-12-01 15:33 CET'
+- Model: `claude-opus-5-5`
+- Change:
+  - New `choupi/src/deselect_transient_access.hpp` holds `checkDeselectTransientAccess`, moved out of `bc_array_access.cpp`.
+  - `bc_invoke.cpp` calls it for the source and destination of the native `Util.arrayCompare`/`arrayCopyNonAtomic` shortcuts and for the array of `arrayFillNonAtomic`.
+  - TODO gains FW25-NATIVE-PATHS for the remaining native paths.
+- Validation:
+  - Before: `7210`; after: `tools/test-sio-cross-aid-vpcd` PASS `7213`.
+  - VPCD: `test-jcsystem-transaction-applet`, `test-symm-crypto-vpcd`, `test-asymm-crypto-vpcd`, `test-cipher-lifecycle-vpcd`, `test-vpcd-persistence` and `test-object-deletion-vpcd` PASS. Unit: `test-util-compare` and `test-jcarray` PASS.
+  - ARM max_crypto rc=0, mode=normal, no C/C++ warnings. `cycle choupi` on F42DD9D07D6D2B07 CYCLE:PASS (`artifacts/logs/cycle-choupi-20261201T143230Z.log`), UF2 `2fef5892cf1c0f50…`.
+  - Physical: `tools/test-jcsystem-transaction-physical` PASS (`artifacts/logs/jcsystem-transaction-physical-20261201T143259Z.log`); `tools/test-sio-cross-aid-physical` PASS; `tools/test-symm-crypto-pcsc` PASS. F42D ends ISD-only.
+- Decision: The crypto engine buffers, sendBytesLong and transient-deselect keys remain (TODO FW25-NATIVE-PATHS).
+- Artifacts/logs: as above (ignored by git).

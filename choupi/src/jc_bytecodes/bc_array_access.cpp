@@ -25,6 +25,7 @@
 **   - Guillaume Bouffard <guillaume.bouffard@ssi.gouv.fr>
 */
 
+#include "../deselect_transient_access.hpp"
 #include "../debug.hpp"
 #include "../heap.hpp"
 #include "../jc_handlers/flashmemory.hpp"
@@ -79,19 +80,7 @@ namespace jcvm {
  *   If a virtual machine does not support the int data type, the value of
  *   atype may not be 13 (array type = T_INT).
  */
-namespace {
-// Review finding #9 (JCRE 3.0.5 6.1.6, FW-25): a CLEAR_ON_DESELECT array is
-// accessible only while its applet context is the selected one; an SIO server
-// called while another applet is selected gets SecurityException.
-void checkDeselectTransientAccess(const Context &context,
-                                  const JC_Array &array) {
-  if (array.isTransientArray() &&
-      array.getClearEvent() == ClearEvent::CLEAR_ON_DESELECT &&
-      !context.canAllocateDeselectTransientArray()) {
-    throw Exceptions::SecurityException;
-  }
-}
-} // namespace
+
 
 void Bytecodes::bc_newarray() {
   jshort_t count;

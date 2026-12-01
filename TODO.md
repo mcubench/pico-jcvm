@@ -198,6 +198,10 @@ several items. (4) Performance work waits for measurements.
     package's static) or spec-complete (persist foreign-owned arrays with
     their owner and enforce the firewall on use). SEC_INV_001/002, FW-01/04
     and SHR-01 stay fail; the red SIO review cases 8070/8071 remain.
+    **FW25-NATIVE-PATHS (FW-25 partial).** CLEAR_ON_DESELECT access is checked
+    in the array bytecodes (`69f8c77e`) and the Util native shortcuts
+    (`fw25-util-fix`). Still unchecked: native crypto/digest/random engine
+    buffers, `APDU.sendBytesLong`, and `*_TRANSIENT_DESELECT` keys.
     **SAME-CAP-TRANSIENTS-6A82 (found 2026-12-01, pre-existing).**
     `tools/test-same-cap-transients` fails at "SELECT writer after fresh
     restore failed: 6A82", also with the review #9 change stashed (max_crypto

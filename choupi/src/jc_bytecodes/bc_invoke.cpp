@@ -25,6 +25,7 @@
 **   - Guillaume Bouffard <guillaume.bouffard@ssi.gouv.fr>
 */
 
+#include "../deselect_transient_access.hpp"
 #include "../jc_config.h"
 
 #include "../types.hpp"
@@ -1115,6 +1116,8 @@ void Bytecodes::bc_invokestatic() {
       auto &heap = Context::getActiveContext().getHeap();
       auto source = heap.getArray(source_ref);
       auto destination = heap.getArray(destination_ref);
+      checkDeselectTransientAccess(context, *source);
+      checkDeselectTransientAccess(context, *destination);
       if (source->getType() != JAVA_ARRAY_T_BYTE ||
           destination->getType() != JAVA_ARRAY_T_BYTE) {
         throw Exceptions::ArrayStoreException;
@@ -1139,6 +1142,8 @@ void Bytecodes::bc_invokestatic() {
       auto &heap = Context::getActiveContext().getHeap();
       auto source = heap.getArray(source_ref);
       auto destination = heap.getArray(destination_ref);
+      checkDeselectTransientAccess(context, *source);
+      checkDeselectTransientAccess(context, *destination);
       if (source->getType() != JAVA_ARRAY_T_BYTE ||
           destination->getType() != JAVA_ARRAY_T_BYTE) {
         throw Exceptions::ArrayStoreException;
@@ -1156,6 +1161,7 @@ void Bytecodes::bc_invokestatic() {
     const jref_t array_ref = stack.pop_Reference();
     if (array_ref.isNullPointer()) throw Exceptions::NullPointerException;
     auto array = Context::getActiveContext().getHeap().getArray(array_ref);
+    checkDeselectTransientAccess(Context::getActiveContext(), *array);
     if (array->getType() != JAVA_ARRAY_T_BYTE) {
       throw Exceptions::ArrayStoreException;
     }
