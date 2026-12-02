@@ -39443,3 +39443,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   - TODO and HANDOFF updated.
 - Validation: `tools/run-jcalgtest --simulator -op ALG_SUPPORT_EXTENDED` with the pinned client, exit 0 (`artifacts/logs/jcardsim-ref-185-regen.log`). Row comparison done in a scratch script.
 - Artifacts/logs: `artifacts/results/jcardsim-ref-185-regen/jcardsim_ref_regen_ALGSUPPORT__3B_FA_18_00_00_81_31_FE_45_4A_43_4F_50_33_31_56_32_33_32_98_(provided_by_Licel_jCardSim).csv` (ignored by git).
+
+## 2026-12-02 Restore README support tables 1 min
+
+- Step-Id: `20261202-1522-readme-support-tables`
+- When: '2026-12-02 15:21 CET' - '2026-12-02 15:22 CET'
+- Model: `GPT-6`
+- Change: Restored the runtime, crypto and Java Card API tables removed by `aff7caf9`. Updated the JCAlgTest pin and coverage details using the declared profile and recorded physical results. Moved Build from source after Architecture and development and renumbered both sections.
+- Validation: `git diff --check` passed. Checked section order, unchanged build commands, table dimensions, and relative links and anchors in the architecture section.
+- Result: The README contains all three support tables. This step changed documentation only and ran no build or hardware validation.
+- Artifacts/logs: `README.md`.
