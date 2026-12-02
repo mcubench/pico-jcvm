@@ -33,7 +33,9 @@ Updated 2026-12-01. Use [TODO.md](../TODO.md) for priorities and
 - CCID-02 needs the owner-run raw-USB window (EXT CCID02-RAW-USB-20261201).
   Accepted 2026-12-01: RV-43, RV-44 (hardware via diagnostic image,
   `tools/test-rollback-failure-physical`), CAPIN-07 resolveClassref bound.
-  Owner decision pending: whether RV-43 needs a physical frame-path injection.
+  User decisions 2026-12-02: RV-43 emulator-only injection is enough
+  (residual risk accepted); JCAlgTest extended reference = new 1.8.6-client
+  jCardSim reference + declared version pair (TODO, not yet implemented).
 - Continue the batched P0 physical cases in TODO. The exact EE11 RSA-CRT
   replay passed at APDU 7110. The external request asks for Windows starting
   state from memory. The EE11 transaction and RAM-pressure checks are

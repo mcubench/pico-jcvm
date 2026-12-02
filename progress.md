@@ -39427,3 +39427,19 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   - Corrected the CAPIN-07 wording (done, no extra owner gate).
 - Validation: none needed (analysis only). No fixture or comparator change, because fixtures are immutable and the client-pin work is in progress.
 - Artifacts/logs: none.
+
+## 2026-12-02 User decisions recorded: RV-43 scope and JCAlgTest extended reference
+
+- Step-Id: `20261202-1050-user-decisions-rv43-jcalg-ref`
+- Task: Record the user's answers and stop gracefully.
+- When: '2026-12-01 21:41 CET' - '2026-12-02 10:50 CET'
+- Model: `claude-opus-5-5`
+- Change:
+  - User decision: RV-20261106-43 needs no hardware frame-path injection. The emulator-only APDU injection is accepted, with the residual risk noted.
+  - User decision: the JCAlgTest extended comparison gets a new reference plus a declared applet-version pair.
+  - Finding: jCardSim runs the client-bundled applet. With the pinned 1.8.6 client (`5563f25c…`) it reports 1.8.6_jc305, so a regenerated reference can never match the 1.8.5_jc305 CAP label.
+  - The new simulator CSV matches the current reference on all 4,406 shared yes/no rows and adds 19 PQC rows (all "no").
+  - The implementation (pinning the fixture, wrapper and comparator change) is recorded as a TODO and not done. The user asked to stop.
+  - TODO and HANDOFF updated.
+- Validation: `tools/run-jcalgtest --simulator -op ALG_SUPPORT_EXTENDED` with the pinned client, exit 0 (`artifacts/logs/jcardsim-ref-185-regen.log`). Row comparison done in a scratch script.
+- Artifacts/logs: `artifacts/results/jcardsim-ref-185-regen/jcardsim_ref_regen_ALGSUPPORT__3B_FA_18_00_00_81_31_FE_45_4A_43_4F_50_33_31_56_32_33_32_98_(provided_by_Licel_jCardSim).csv` (ignored by git).

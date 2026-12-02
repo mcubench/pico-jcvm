@@ -204,6 +204,14 @@ normal image where practical. Measure before optimizing.
   jCardSim reference under a new manifest identity (`tools/run-jcalgtest
   --simulator`), or let the comparator accept the documented 1.8.4/1.8.5
   pair. Coordinate with the 2026-12-01 client-pin work (`d5cf278c`).
+  **User decision 2026-12-02: new reference + declared pair.** jCardSim runs
+  the applet bundled in the client JAR, so no simulator reference can carry
+  1.8.5_jc305. To do: pin the 1.8.6-client simulator CSV (applet 1.8.6_jc305;
+  4,406 shared rows identical to the current reference plus 19 PQC rows, all
+  "no") as a new manifest identity with a README, point the extended
+  comparison at it, and let `tools/compare-jcalgtest-support.py` accept an
+  explicitly declared reference/CAP applet-version pair passed by the wrapper.
+  Candidate CSV (ignored by git, regenerate if lost): `artifacts/results/jcardsim-ref-185-regen/jcardsim_ref_regen_ALGSUPPORT__3B_FA_18_00_00_81_31_FE_45_4A_43_4F_50_33_31_56_32_33_32_98_(provided_by_Licel_jCardSim).csv`.
 
 ## Host and integration
 
