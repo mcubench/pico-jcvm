@@ -40193,3 +40193,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The tests close the catalog's specific gap for injected journal read-back mismatch at the host storage boundary. The single-tag case reopens flash immediately after the error. It leaves the live VM's staged-record handling unexercised. In the VM, a failed durable-byte commit throws `SystemException.NO_RESOURCE` after staging the new value and updating any matching rollback snapshot (`choupi/src/jc_handlers/flashmemory.cpp:2356-2380`).
 - Decision: Coverage remains open for continuing or aborting the live VM transaction after this fault, a read-back mismatch later in a multi-entry append, snapshot verification failure after successful flash programming, and physical read-back faults. Existing power-cut coverage exercises interruption rather than those verification branches. No new firmware build or physical run was made. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/tx28-review-overlay.log`.
+
+## 2026-12-03 Recheck EC cofactor validation changes 1 min
+
+- Step-Id: `20261203-1957-ec-cofactor-recheck`
+- Task: API-08 / RV-20261106-37 and RV-20261106-28, with CRY-07 evidence cross-check. SPEC INV-04 and INV-07, SEC_INV_015.
+- When: '2026-12-03 19:57 CET' - '2026-12-03 19:58 CET'
+- Model: `GPT-6`
+- Change: Reviewed the concurrent EC worktree changes over `0be11ce3`. Generic EC key readiness now checks the component lengths without requiring K. ECDSA validates supplied K at initialization and operation time. KeyAgreement validates it at initialization and derivation time, with missing K still reported as `UNINITIALIZED_KEY` for DHC. KeyPair applies the same check to the public template and writes K=1 to both generated keys (`choupi/src/native_key.cpp:672-677`, `choupi/src/native_ec_group.hpp:10-14`, `choupi/src/native_ec_key_agreement.cpp:137-142,217-220,270-273`, `choupi/src/native_ecdsa_signature.cpp:110-114,311,387,437`, `choupi/src/native_ec_keypair.cpp:367-371,405-412`).
+- Validation: `LSAN_OPTIONS=detect_leaks=0 tools/test-native-ec-group` passed three cofactor predicate cases and seven group load/free cases. `tools/security-requirements check` reported 0 errors.
+- Result: The predicate covers unset, explicit 1, positive inconsistency and negative input. The reviewed call sites apply it before cryptographic use. The API setter still accepts positive K and the getter returns it, so applet-visible rejection of an inconsistent K occurs at operation time. The unit test calls the predicate directly and does not establish Java Card exception translation, operation results or memory leak behavior.
+- Decision: Actual generic readiness, omitted-K ECDSA signing and verification, KeyAgreement reasons and behavior after a key is modified, and KeyPair refusal before either key changes remain unverified for this worktree. No new firmware build or physical run was made in this review. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/ec-cofactor-evidence-review.log`.
