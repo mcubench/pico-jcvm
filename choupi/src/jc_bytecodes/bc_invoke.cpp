@@ -50,6 +50,7 @@
 #include "shareable_arguments.hpp"
 #include "bytecodes.hpp"
 #include "../util_array_ops.hpp"
+#include "../../../src/cap_constant_pool_validation.hpp"
 #include "../../../src/vm_applet_context.hpp"
 
 #include <array>
@@ -146,9 +147,6 @@ Frame::SensitiveReturn randomDataVirtualSensitiveReturn(
   return Frame::SensitiveReturn::None;
 }
 
-// Descriptor access_flags use java.lang.reflect.Modifier bit values, unlike
-// the compact Class component flags used by JC_CAP_CLASS_ACC_INTERFACE.
-constexpr uint8_t JC_CAP_DESCRIPTOR_ACC_INTERFACE = 0x80;
 
 enum class ShareableSignatureStatus { Found, DescriptorUnavailable, Invalid };
 
@@ -226,7 +224,8 @@ const jc_cap_class_info *descriptorDeclaringClass(const Package &package,
     if (class_record_size > static_cast<size_t>(component_end - cursor)) {
       throw Exceptions::SecurityException;
     }
-    if ((class_descriptor->access_flags & JC_CAP_DESCRIPTOR_ACC_INTERFACE) == 0 &&
+    if ((class_descriptor->access_flags &
+         cap_constant_pool_validation::kClassDescriptorInterfaceFlag) == 0 &&
         !class_descriptor->this_class_ref.isExternalClassRef()) {
       const auto methods = class_descriptor->methods();
       for (uint16_t method_index = 0; method_index < methods.size();
@@ -268,8 +267,8 @@ ShareableSignatureStatus getShareableMethodSignature(
     const auto *class_descriptor =
         reinterpret_cast<const jc_cap_class_descriptor_info *>(cursor);
     const bool is_interface =
-        (class_descriptor->access_flags & JC_CAP_DESCRIPTOR_ACC_INTERFACE) !=
-        0;
+        (class_descriptor->access_flags &
+         cap_constant_pool_validation::kClassDescriptorInterfaceFlag) != 0;
     const bool matches_interface =
         is_interface &&
         cp.classref2interface(class_descriptor->this_class_ref).second ==

@@ -242,6 +242,14 @@ int main() {
                 internal_static_method, 1, descriptor_for_method_0x17,
                 sizeof(descriptor_for_method_0x17)),
         "Descriptor method offset accepts internal StaticMethodref");
+  const uint8_t descriptor_method_in_abstract_class[] = {
+      1, 0, 0x81, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0x17,
+      0, 0, 0, 0, 0, 0, 0, 0};
+  check(jcvm::cap_constant_pool_validation::
+            valid_descriptor_static_method_offsets(
+                internal_static_method, 1, descriptor_method_in_abstract_class,
+                sizeof(descriptor_method_in_abstract_class)),
+        "StaticMethodref target listed under an abstract class accepted");
   const uint8_t descriptor_with_different_method[] = {
       1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0x18,
       0, 0, 0, 0, 0, 0, 0, 0};
@@ -257,7 +265,7 @@ int main() {
   // Inventory G8: invokespecial resolves the declaring class from the record
   // that lists the target, so that record must be an internal class record.
   const uint8_t descriptor_method_in_interface[] = {
-      1, 0, 0x80, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0x17,
+      1, 0, 0x40, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0x17,
       0, 0, 0, 0, 0, 0, 0, 0};
   check(!jcvm::cap_constant_pool_validation::
             valid_descriptor_static_method_offsets(

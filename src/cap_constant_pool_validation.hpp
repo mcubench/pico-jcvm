@@ -7,6 +7,9 @@
 
 namespace jcvm::cap_constant_pool_validation {
 
+// JCVMS §6.13.1 class_descriptor_info access_flags.
+inline constexpr uint8_t kClassDescriptorInterfaceFlag = 0x40;
+
 // CAP ConstantPool entries have a one-byte tag and a three-byte payload.
 // The component validator calls this before creating the packed runtime view,
 // so malformed tags cannot reach the interpreter's tag-specific unions.
@@ -269,9 +272,9 @@ inline bool valid_descriptor_static_method_offsets(
       }
       // Inventory G8: invokespecial takes the declaring class from this
       // record, so the target must be listed under an internal class record,
-      // not an interface (access 0x80) or an external class reference.
+      // not an interface or an external class reference.
       const bool internal_class_record =
-          (descriptor_payload[offset + 1] & 0x80u) == 0 &&
+          (descriptor_payload[offset + 1] & kClassDescriptorInterfaceFlag) == 0 &&
           (descriptor_payload[offset + 2] & 0x80u) == 0;
       for (std::size_t method_index = 0; method_index < methods;
            ++method_index) {

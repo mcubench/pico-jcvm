@@ -62,6 +62,10 @@ normal image where practical. Measure before optimizing.
 ### CAPIN-06
 
 - [ ] Mirror static dispatch checks in the loader and add package-token and interface `nargs` mismatch fixtures. Receiver checks and mismatch/array fixtures exist.
+- [ ] Descriptor LOAD validation and runtime resolution now distinguish classes
+  from interfaces using the Java Card Descriptor flag. The unchanged ECTester
+  CAP installs and runs scoped EC cases in the emulator. Physical validation
+  remains open.
 
 ### CAPIN-07
 
@@ -176,6 +180,9 @@ normal image where practical. Measure before optimizing.
 - [ ] Complete jc305 acceptance evidence for RSA and RSA-CRT 3072 key-pair generation (INV-08). Rerun basic support with the pinned 1.8.6-20261201-1155 client on the same normal release image and identified token. Keep the old client's raw 248/250 result with its original identity. See `20261201-0808-jc305-rsa-support-query` in [progress.md](progress.md).
 - [ ] Keep PROFILE-02 deferred. Review remaining ECTester cases (309/413 on `05fb3d0b`), including
   compressed P-224. See `20261126-1843-ectester-full-05fb3d0b`.
+- [ ] Investigate ECTester cold restart in the plain PC emulator. The saved
+  flash file and CAP registry agree on CRC `F92DFD78`, but startup computes
+  `DE61A9F0` before restoring the registry. Fresh LOAD and SELECT pass.
 - [ ] Finish ML-DSA physical validation on 07E7/F42D. DHKEM and named-parameter
   XDH remain unavailable. For XDH, SDK exports supply the ABI and the reference
   CAP and expected outputs remain outstanding (CRYPTO-XDH-ABI-20261121).
@@ -335,7 +342,7 @@ See the [review](docs/archive/review_20261106.md) and [detailed cases](.agent/ar
 
 - [ ] **RV-20261106-36 — Align physical CCID and VPCD reset/power callback semantics.** P2; owner: CTX-03 / HOST-01 / PERSIST-03. Prevent reset/power-off from invoking applet deselect code. Verify persistent callback counter, reset/deselect transients, transactions and native session cleanup through logical off/on and reader reset on each backend; test supply loss separately. [R36](docs/archive/review_20261106.md#r36--p2-physical-ccid-power-off-executes-an-applet-callback-unlike-vpcd-power-off)
 
-- [ ] **RV-20261106-37 — Make EC cofactor requirements algorithm-specific.** P2; owner: API-03 / PROFILE-01. Native readiness and ECDSA allow omitted K. DHC requires K, and operations reject inconsistent supplied K (R28). The 24 host applet vectors cover both key readiness checks, ECDSA sign and verify, DH and DHC in both output forms, mutation after agreement init, and invalid setter values. The physical wrapper can select the matrix with the `cofactor` label filter. Physical evidence and the separate ECTester LOAD failure remain open. [R37](docs/archive/review_20261106.md#r37--p2-ec-initialization-and-ecdsa-require-an-optional-cofactor)
+- [ ] **RV-20261106-37 — Make EC cofactor requirements algorithm-specific.** P2; owner: API-03 / PROFILE-01. Native readiness and ECDSA allow omitted K. DHC requires K, and operations reject inconsistent supplied K (R28). The 24 host applet vectors cover both key readiness checks, ECDSA sign and verify, DH and DHC in both output forms, mutation after agreement init, and invalid setter values. The unchanged ECTester CAP confirms scoped P-256 cases. The physical wrapper can select the repository matrix with the `cofactor` label filter. Physical evidence remains open. [R37](docs/archive/review_20261106.md#r37--p2-ec-initialization-and-ecdsa-require-an-optional-cofactor)
 
 - [ ] **RV-20261106-38 — Honor or reject preinitialized key-pair parameters explicitly.** P2; owner: API-03 / PROFILE-01. Existing-key constructors and preloaded parameter handling landed in `e0614fc3` and `107d7663`. Confirm externally and finish the parameter matrix. Test default/nondefault/invalid exponents and supported/invalid/unsupported EC domains, parameter readback, pair consistency and repeated generation. A named-curve restriction may reject unsupported domains explicitly. [R38](docs/archive/review_20261106.md#r38--p2-key-pair-generation-silently-replaces-preinitialized-parameters)
 
