@@ -40133,3 +40133,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The original two array bytes and the new scalar survived commit, collection and reopening. The reclaimer erased exactly one record, the unlinked replacement body. The initial test needed an explicit setup commit and an active Context to drive the intended durable-state and exception paths.
 - Decision: RV-05 stays open for the full failure matrix, applet exception dispatch and actual power-loss evidence. The test exercises a backend write refusal. TX-28 flash read-back mismatch coverage remains open. Production code was untouched, so the ARM build and flash-traffic profiling were skipped.
 - Artifacts/logs: `build/rv05-alias-commit.log`, `build/rv05-overlay-recheck.log`.
+
+## 2026-12-03 Review native service allocation headroom 1 min
+
+- Step-Id: `20261203-1953-native-headroom-review`
+- Task: RES-10 and OOM T9. SPEC INV-16, SEC_INV_017.
+- When: '2026-12-03 19:53 CET' - '2026-12-03 19:54 CET'
+- Model: `GPT-6`
+- Change: Reviewed the Java allocation reserve, ARM free-memory estimate, exception allocation and automatic heap reclamation. Application heap entry points check the 16 KiB reserve before allocation without charging the pending allocation to the threshold. The ARM fallback adds aggregate free blocks to uncommitted heap space. Lazy runtime exception creation bypasses the reserve and can still allocate a root entry and instance (`choupi/src/heap.cpp:70-78,1013-1033,1319-1337`, `src/choupi_pico2.cpp:210-246`, `choupi/src/main.cpp:1521-1540`).
+- Validation: `tools/test-transient-allocation-failures` passed seven cases in each of two host configurations, including exact refusal reasons and global-slot cleanup. Its host build emitted ignored-return-qualifier warnings. `tools/test-object-deletion-policy` passed 25 checks. `tools/security-requirements check` reported 0 errors.
+- Result: The reserve check gates new allocations using a pre-allocation aggregate threshold. The reviewed checks establish host refusal and cleanup behavior, but leave the largest usable ARM block and remaining headroom after applet allocation unmeasured. Archived 07E7 evidence ran past the previous RSA OOM point with 51,008 B minimum sampled free memory before the campaign timeout, well above the reserve threshold.
+- Decision: ARM behavior at the threshold remains open, including exception delivery, subsequent platform service availability and heap recovery under fragmentation. No new firmware build or physical run was made. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/res10-object-deletion-policy.log`, `artifacts/results/option1-a1639b68-20261120T0320Z/07E74C5D7A038DEC/`.
