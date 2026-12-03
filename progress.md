@@ -39715,3 +39715,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The warning-free normal max_crypto ARM build and no-debug-traces check passed. The build UF2 SHA-256 is `47cd86220ddb32a762e00f3b950faacada1cee75b935cf3e91a922dbe55292f5`. The test confirmed the wrapper's routing and evidence fields with both firmware classes.
 - Decision: Confirm the full-runtime cycle log on the next authorized physical ARM run. Required host USB access was unavailable. The empty-card and pinned-client acceptance gates remain in AC-02.
 - Artifacts/logs: `artifacts/logs/cycle-targets-{red,green,arm}-20261203.log`.
+
+## 2026-12-03 Review exception diagnostics and fail-closed recovery
+
+- Step-Id: `20261203-1355-exception-telemetry-review`
+- Task: RT-15 / RV-20261106-30, SPEC INV-22 and INV-24, SEC_INV_015.
+- When: '2026-12-03 13:52 CET' - '2026-12-03 13:55 CET'
+- Model: `GPT-6`
+- Finding (INV-22, diagnostic build): ARM telemetry reads field zero as a short whenever the thrown object has any fields, before searching handlers (`choupi/src/jc_bytecodes/bc_exceptions.cpp:239-265`). The short getter enforces field type (`choupi/src/jc_types/jc_instance.cpp:507-515`), so the trace can throw a VM exception in place of the applet's original exception. The trace counter advances only after the read succeeds. A rejected diagnostic read therefore does not consume one of the eight successful trace slots. The normal build excludes this telemetry block.
+- Validation: `tools/test-no-debug-traces` passed on the available normal ARM max_crypto artifact, SHA-256 `47cd86220ddb32a762e00f3b950faacada1cee75b935cf3e91a922dbe55292f5`, with CPLC source ID `7AB58500FE3A8FC9` in build provenance. `tools/test-stack-frame-guards` passed 5/5, including the empty-frame lookup cited as red in the older RT-15 evidence. `tools/security-requirements check` reported 0 errors.
+- Remaining gaps: The offline tests establish trace exclusion for that artifact and guard behavior in the host stack. They do not execute diagnostic exception dispatch. Fresh-boot hardware evidence for custom exceptions with different first-field kinds, exact and superclass catches, and a following successful APDU remains open. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/arm/build-provenance.txt` and the rerunnable host wrappers listed above.
