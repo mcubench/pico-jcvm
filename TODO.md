@@ -1,6 +1,6 @@
 # Project TODO
 
-Updated 2026-12-01. Follow [AGENTS.md](AGENTS.md) and [SPEC.md](SPEC.md).
+Updated 2026-12-03. Follow [AGENTS.md](AGENTS.md) and [SPEC.md](SPEC.md).
 Use [HANDOFF](.agent/HANDOFF.md) for current session state,
 [external requests](.agent/EXT_REQUESTS.md) for outside dependencies, and
 [progress.md](progress.md) for evidence. See [November dispositions](.agent/archive/2026-11-26-task-dispositions.md),
@@ -130,6 +130,11 @@ normal image where practical. Measure before optimizing.
 ### API-03
 
 - [ ] Finish physical deploy coverage, Service/JavacardxSec retests and `ALG_SUPPORT_EXTENDED` including the three Cipher aliases. Maintain area/profile results and use the pinned current JCAlgTest CAP/client. Reuse T8 for completed static performance campaign evidence and investigate only outstanding unexpected results.
+- [ ] Rerun jc305 `ALG_SUPPORT_EXTENDED` with the new reference and current
+  image/manifest. The saved 2026-12-01 VPCD report matches all 8,626 row
+  identities and fails the status/support checks with 110 error statuses,
+  39 unexpected positive identities and 72 missing declared identities.
+  See `20261203-1322-jcalgtest-extended-reference` in [progress.md](progress.md).
 
 ### HMAC-01
 
@@ -192,26 +197,10 @@ normal image where practical. Measure before optimizing.
   8070/8071. The pending design is to refuse foreign stores or persist owner
   identity and enforce it on access. See the tracker and review findings #1/#19.
 
-- [ ] **JCALGTEST-EXTENDED-REFERENCE-VERSION (found 2026-12-01).**
-  `tools/test-jcalgtest-support-vpcd` (default ALG_SUPPORT_EXTENDED) fails
-  `COMPARE:FAIL applet_version_mismatch`: the reference
-  `tests/fixtures/reference/jcalgtest/1.8.5/jcardsim-alg-support-extended.csv`
-  records applet 1.8.4_jc305 while the pinned CAP is 1.8.5_jc305.
-  ALG_SUPPORT_BASIC passes. The reference README documents that it was
-  generated with the 1.8.4/jc305 CAP, that 1.8.5 changes only performance code
-  and the version string, and to regenerate if a comparison disagrees; the
-  comparator still rejects on the version label. Options: regenerate a 1.8.5
-  jCardSim reference under a new manifest identity (`tools/run-jcalgtest
-  --simulator`), or let the comparator accept the documented 1.8.4/1.8.5
-  pair. Coordinate with the 2026-12-01 client-pin work (`d5cf278c`).
-  **User decision 2026-12-02: new reference + declared pair.** jCardSim runs
-  the applet bundled in the client JAR, so no simulator reference can carry
-  1.8.5_jc305. To do: pin the 1.8.6-client simulator CSV (applet 1.8.6_jc305;
-  4,406 shared rows identical to the current reference plus 19 PQC rows, all
-  "no") as a new manifest identity with a README, point the extended
-  comparison at it, and let `tools/compare-jcalgtest-support.py` accept an
-  explicitly declared reference/CAP applet-version pair passed by the wrapper.
-  Candidate CSV (ignored by git, regenerate if lost): `artifacts/results/jcardsim-ref-185-regen/jcardsim_ref_regen_ALGSUPPORT__3B_FA_18_00_00_81_31_FE_45_4A_43_4F_50_33_31_56_32_33_32_98_(provided_by_Licel_jCardSim).csv`.
+- [x] **JCALGTEST-EXTENDED-REFERENCE-VERSION.** The active reference comes from
+  the pinned 1.8.6-20261201-1155 client. Extended baseline comparisons declare
+  the exact simulator/card pair `1.8.6_jc305` and `1.8.5_jc305`.
+  The remaining status and support discrepancies are tracked under [API-03](#api-03).
 
 ## Host and integration
 

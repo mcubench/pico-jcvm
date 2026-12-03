@@ -215,6 +215,12 @@ def main() -> int:
     parser.add_argument("choupi_csv", type=Path)
     parser.add_argument("reference_csv", type=Path)
     parser.add_argument(
+        "--applet-version-pair",
+        nargs=2,
+        metavar=("REFERENCE", "CHOUPI"),
+        help="require these exact applet versions (default: both versions must match)",
+    )
+    parser.add_argument(
         "--expected-support",
         type=Path,
         default=Path(__file__).resolve().parent.parent
@@ -231,7 +237,11 @@ def main() -> int:
         parser.error(str(error))
 
     print(f"JCAlgTest applet: CHOUPI={choupi.applet_version} reference={reference.applet_version}")
-    if choupi.applet_version != reference.applet_version:
+    versions = (reference.applet_version, choupi.applet_version)
+    expected_versions = tuple(
+        args.applet_version_pair or (reference.applet_version, reference.applet_version)
+    )
+    if versions != expected_versions:
         print("COMPARE:FAIL applet_version_mismatch")
         return 1
 

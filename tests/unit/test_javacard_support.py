@@ -434,6 +434,32 @@ class JavaCardSupportTests(unittest.TestCase):
             self.assertNotEqual(failed.returncode, 0)
             self.assertIn("CHOUPI:UNEXPECTED_SUPPORT", failed.stdout)
 
+    def test_comparator_requires_the_declared_applet_version_pair(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            expected = directory / "expected.csv"
+            expected.write_text("section;algorithm_name\n")
+            report = directory / "result.csv"
+            reference = directory / "reference.csv"
+            rows = "algorithm_name;is_supported\nExample\nALGORITHM;no\n"
+            report.write_text("AlgTest applet version;1.8.5_jc305\n" + rows)
+            reference.write_text("AlgTest applet version;1.8.6_jc305\n" + rows)
+            command = [
+                sys.executable, str(COMPARATOR), str(report), str(reference),
+                "--expected-support", str(expected),
+            ]
+            pair = ("1.8.6_jc305", "1.8.5_jc305")
+            for declared_pair in ((), pair[::-1], pair):
+                with self.subTest(declared_pair=declared_pair):
+                    options = ["--applet-version-pair", *declared_pair] if declared_pair else []
+                    result = subprocess.run(command + options, text=True, capture_output=True)
+                    if declared_pair == pair:
+                        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                        self.assertIn("COMPARE:PASS", result.stdout)
+                    else:
+                        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                        self.assertIn("COMPARE:FAIL applet_version_mismatch", result.stdout)
+
     def test_comparator_canonicalizes_crypto_factory_aliases(self):
         with tempfile.TemporaryDirectory() as temporary:
             directory = Path(temporary)

@@ -76,8 +76,9 @@ For a focused support report:
 ```sh
 PICO_JCVM_HOST_USB_ACCESS=1 ./tools/run-jcalgtest --client-jar "$client_jar" \
   --reader-name "$reader_name" -op ALG_SUPPORT_EXTENDED -fresh -outpath "$result_dir"
-./tools/compare-jcalgtest-support.py "$result_dir"/*ALGSUPPORT*.csv \
-  tests/fixtures/reference/jcalgtest/1.8.5/jcardsim-alg-support-extended.csv \
+python3 ./tools/compare-jcalgtest-support.py "$result_dir"/*ALGSUPPORT*.csv \
+  "$(./tools/fixture-path jcalgtest.reference)" \
+  --applet-version-pair 1.8.6_jc305 1.8.5_jc305 \
   --expected-support "$result_dir/expected.csv"
 ```
 

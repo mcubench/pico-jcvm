@@ -27,13 +27,18 @@ for original distributions and provenance.
   to use the RP2350 storage overlay.
   Both CAPs share package and applet AIDs. Delete the installed variant
   before switching and restore 1.8.5/jc305 after board testing.
+- **Extended baseline support reference.** Resolve `jcalgtest.reference`
+  for the pinned 1.8.6 client’s bundled jCardSim applet report. Compare it
+  with 1.8.5/jc305 card results using
+  `--applet-version-pair 1.8.6_jc305 1.8.5_jc305`. See the
+  [reference provenance](fixtures/reference/jcalgtest/1.8.6-20261201-1155/README.md).
 - **Historical inputs.** Preserve 1.8.2, 1.8.4, and earlier 1.8.5 results under
   their original identities. Existing campaigns may finish with their
   original client. The original workspace-built jc32 client remains
   available as `jcalgtest.client.1.8.6`. The 1.8.4 client did not deliver
   INS_CARD_RESET because of a negative APDU length bug. The current baseline CAP fixes the RSA
-  NOPAD setup input. For simulator comparisons, the 1.8.5-client reference
-  used the 1.8.4/jc305 CAP and applies to support probing only.
+  NOPAD setup input. The historical 1.8.5-client simulator reference used
+  the 1.8.4/jc305 applet and is available as `jcalgtest.reference.1.8.5`.
 
 Keep supplied CAP/JAR bytes unchanged. Run `./tools/fixture-path --verify`
 before acceptance. The [manifest](fixtures/manifest.json) pins paths and hashes.

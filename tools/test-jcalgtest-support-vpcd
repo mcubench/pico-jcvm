@@ -76,7 +76,6 @@ rom_mask="${JCALGTEST_VPCD_ROM_MASK:-${repo_root}/build/choupi-pc/flash}"
 gp_jar="${repo_root}/.local-toolchain/globalplatformpro/tool/target/gp.jar"
 client="${JCALGTEST_CLIENT_JAR:-${default_client}}"
 cap="$("${repo_root}/tools/fixture-path" "${cap_asset}")"
-reference="${repo_root}/tests/fixtures/reference/jcalgtest/1.8.5/jcardsim-alg-support-extended.csv"
 expected="${repo_root}/build/javacard-support/jcalgtest-supported.csv"
 resume_dir="${JCALGTEST_VPCD_RESUME_DIR:-}"
 resume_memory_dir="${JCALGTEST_VPCD_RESUME_MEMORY_DIR:-}"
@@ -110,7 +109,7 @@ emulator="${JCALGTEST_VPCD_EMULATOR:-${build_directory}/choupi}"
 rom_mask="${JCALGTEST_VPCD_ROM_MASK:-${build_directory}/flash}"
 
 for input in "${emulator}" "${rom_mask}" "${gp_jar}" "${client}" "${cap}" \
-    "${reference}" "${expected}"; do
+    "${expected}"; do
   [[ -s "${input}" ]] || die "required input is missing: ${input}"
 done
 client_hash="$(sha256sum "${client}" | cut -d ' ' -f 1)"
@@ -276,7 +275,7 @@ if [[ "${operation}" == ALG_SUPPORT_* ]]; then
     die "result CSV does not report applet version ${applet_version}; see ${out_dir}"
 fi
 if [[ "${variant}" == jc32 && "${operation}" == ALG_SUPPORT_* ]]; then
-  # The 1.8.6 PQC sections have no jCardSim reference; require all 19 PQC rows to be supported.
+  # The baseline simulator reports no PQC support. Require all 19 jc32 rows to report yes.
   python3 "${repo_root}/tools/check-jcalgtest-pqc-support.py" "${result_csvs[@]}" \
     > "${out_dir}/pqc-support.log" 2>&1 || {
     cat "${out_dir}/pqc-support.log" >&2
@@ -284,6 +283,7 @@ if [[ "${variant}" == jc32 && "${operation}" == ALG_SUPPORT_* ]]; then
   }
   cat "${out_dir}/pqc-support.log"
 elif [[ "${operation}" == ALG_SUPPORT_EXTENDED ]]; then
+  reference="$("${repo_root}/tools/fixture-path" jcalgtest.reference)"
   mapfile -t reports < <(find "${out_dir}" -maxdepth 1 -type f \
     -iname '*ALGSUPPORT*.csv' -print | sort)
   [[ "${#reports[@]}" -eq 1 ]] || {
@@ -291,7 +291,8 @@ elif [[ "${operation}" == ALG_SUPPORT_EXTENDED ]]; then
     die "expected one JCAlgTest support CSV, found ${#reports[@]}"
   }
   python3 "${repo_root}/tools/compare-jcalgtest-support.py" "${reports[0]}" \
-    "${reference}" --expected-support "${out_dir}/expected-support.csv" \
+    "${reference}" --applet-version-pair 1.8.6_jc305 "${applet_version}" \
+    --expected-support "${out_dir}/expected-support.csv" \
     > "${out_dir}/comparison.log" 2>&1 || {
     cat "${out_dir}/comparison.log" >&2
     die "JCAlgTest support comparison failed; see ${out_dir}"

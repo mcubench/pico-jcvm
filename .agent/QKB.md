@@ -61,6 +61,11 @@ Historical tokens: `8E464F4E2BBC0A19`, `D92E743D5F640C0F`,
 - A historical JCAlgTest client mislabeled the RSA/RSA-CRT 3072 and 4096
   KeyPair requests. Use the current pin and preserve old results with their
   original JAR hash (`20261201-0808-jc305-rsa-support-query`).
+- **Viable solution (2026-12-03).** The pinned 1.8.6 client runs its bundled
+  1.8.6_jc305 applet in jCardSim. For a 1.8.5_jc305 extended card report,
+  use `jcalgtest.reference` with
+  `--applet-version-pair 1.8.6_jc305 1.8.5_jc305`. A status or profile
+  failure after `COMPARE:ROWS` needs separate investigation.
 
 - `tools/run-jcalgtest` stops the client after `JCALGTEST_TIMEOUT_SECONDS` (default 900 s; prints `JCALGTEST_WATCHDOG:TIMEOUT suite exceeded 900s`). Set it explicitly for any run longer than 15 minutes.
 - A wait loop using `pgrep -f AlgTestJClient` matches its own shell command line and never sees the client exit. Use `pgrep -a java | grep AlgTest`.

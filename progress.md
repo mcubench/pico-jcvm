@@ -39453,3 +39453,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `git diff --check` passed. Checked section order, unchanged build commands, table dimensions, and relative links and anchors in the architecture section.
 - Result: The README contains all three support tables. This step changed documentation only and ran no build or hardware validation.
 - Artifacts/logs: `README.md`.
+
+## 2026-12-03 Pin the JCAlgTest extended support reference 3 min
+
+- Step-Id: `20261203-1322-jcalgtest-extended-reference`
+- Task: `JCALGTEST-EXTENDED-REFERENCE-VERSION` (INV-08)
+- When: '2026-12-03 13:22 CET' - '2026-12-03 13:25 CET'
+- Model: `GPT-6`
+- Change: Fetched `origin/main` and confirmed it matches `1711050b`. The P0 checks need physical host access or an external reply. Pinned the raw 1.8.6-20261201-1155 jCardSim report and wired the extended baseline comparison to the exact simulator/card applet-version pair. Updated the Windows package inputs and the comparison commands. Preserved historical fixtures and all status and profile checks.
+- Validation: The new comparator regression failed before implementation. All 16 support-tool tests, `tools/fixture-path --verify` (93 files), `tools/security-requirements check`, wrapper syntax checks and `git diff --check` passed. A fresh `tools/run-jcalgtest --simulator -op ALG_SUPPORT_EXTENDED` run with a 120-second limit exited zero and reproduced all 8,626 statuses, including the 19 new PQC rows reporting `no`. The other 8,607 match the previous reference.
+- Result: The saved VPCD report from `20261201T200446Z` passes the version and row-identity checks. Its comparison still exits 1 with 110 status errors (95 resource failures and 15 replies with `6A86`), 39 unexpected positive identities and 72 missing declared identities. `./tools/build arm --profile max_crypto` passed in normal mode. The build emitted Java SDK, Maven and make warnings from the existing toolchain. `tools/test-no-debug-traces` passed for UF2 SHA-256 `0a616de1e4023343e27f54d2bdf7199f5668ebaf6c8b5b66ca43999ab3db26ba`.
+- Decision: Close the reference-version task and keep the extended status and support rerun under API-03. Required host USB and PC/SC access was unavailable, so no cycle or live VPCD pass was attempted. Windows package validation covered script syntax.
+- Artifacts/logs: `jcalgtest.reference.1.8.6-20261201-1155` (SHA-256 `7594cc2317bf096592f95e8692456a48349d1c01a41b74e38e438a9b92c88790`). Logs under `artifacts/logs/`: `jcalgtest-extended-reference-arm.log`, `jcalgtest-extended-reference-replay.log`, `jcardsim-reference-validation-20261203.log`, and `jcardsim-reference-row-validation-20261203.log`.
