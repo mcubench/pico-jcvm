@@ -40397,3 +40397,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The tests establish rejection of empty slots and retention on incomplete scans in scoped host cases. Compact references have no generation, so those checks do not establish that a previous handle stays unusable once its slot is reassigned. The test catches any exception and does not establish applet-visible exception translation.
 - Decision: Reference provenance across slot reuse and out-of-range exception delivery remain open. The user-deferred library-static FW-04 finding was outside this check. No new VPCD or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/fw08-jcarray-review.log` and `build/fw08-rmi-review.log`.
+
+## 2026-12-03 Review stack reference ownership metadata 1 min
+
+- Step-Id: `20261203-2009-stack-owner-metadata`
+- Task: FW-05, with FW-07 evidence cross-check. SPEC INV-18 and INV-19, SEC_INV_001 and SEC_INV_008.
+- When: '2026-12-03 20:09 CET' - '2026-12-03 20:10 CET'
+- Model: `GPT-6`
+- Change: Reviewed reference-kind and owner fields across indexed and fixed local access, stack rearrangement and return. The VM keeps type and owner metadata alongside stack words. Reference load, store and return copy the reference together with its owner. Typed reads reject scalar and return-address words, and stack rearrangement copies the value, kind and owner as a unit (`choupi/src/stack.cpp:346-358,697-708,767-782,853-888,923-981`, `choupi/src/jc_bytecodes/bc_stack_load.cpp:62-76`, `choupi/src/jc_bytecodes/bc_stack_store.cpp:65-81`, `choupi/src/jc_bytecodes/bc_return.cpp:58-75`).
+- Validation: `tools/test-rmi-registry` passed under ASan/UBSan, including typed locals, typed operand pops, receiver replacement and stack rearrangement. `tools/test-stack-frame-guards` passed 5/5 for frame and saved-return bounds. `tools/security-requirements check` reported 0 errors.
+- Result: The typed-local and operand tests provide direct evidence for rejecting wrong-kind values at the stack boundary. They do not execute the full bytecode and native reference-provenance pipeline or establish the correctness of owner metadata supplied by field, static and heap lookups.
+- Decision: End-to-end owner preservation through reference load, store, shuffle and return across an applet context switch remains unverified. No new VPCD or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/fw05-rmi-registry.log` and `build/fw05-stack-guards.log`.
