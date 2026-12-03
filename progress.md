@@ -39830,3 +39830,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `tools/test-gp-delete` passed 26/26, including erase, sync, commit and marker failure handling. `tools/test-rp2350-fs-overlay` reported `fail=0`, including transactional prefix erase failure, package-delete compaction cut points, and recovery of a registry entry with a missing applet root. `tools/security-requirements check` reported 0 errors.
 - Existing evidence and gaps: Archived `gp-delete-late-cleanup-restart-20261106` covers both package and instance cleanup failures after commit. The tests record stale SIO proxy refusal, usable unrelated applets, and successful reinstall. Simulated flash cuts and process restart do not verify physical interruption or the selectability of sibling instances after a real cut. No new VPCD or hardware run was made. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `a1365c63a`, archived restart evidence and rerunnable host wrappers listed above.
+
+## 2026-12-03 Review GlobalPlatform applet lifecycle transitions
+
+- Step-Id: `20261203-1404-lifecycle-state-review`
+- Task: INST-07, with GP-02 and INST-03 evidence cross-check. SPEC INV-11 and INV-14, SEC_INV_015 and SEC_INV_019.
+- When: '2026-12-03 13:59 CET' - '2026-12-03 14:04 CET'
+- Model: `GPT-6`
+- Change: Reviewed the lifecycle commands and registry encoding. LOAD, INSTALL and DELETE are protected manager commands. Both dispatchers implement combined INSTALL and make selectable for P1 `0C`, with registry publication following the install journal commit. GET STATUS emits loaded-file state `01` and selectable applet state `07` for current entries (`src/ccid_apdu_route.hpp:60-82`, `src/ccid_device.cpp:1076-1096`, `choupi/src/main_pc.cpp:1689-1706`, `src/gp_registry.hpp:194-195,298-312`).
+- Finding: The reviewed command handlers provide neither a separate Installed-only applet transition nor a card-manager SET STATUS path for locking an instance. The SCP03 retry lock is card-manager authentication state and supplies no evidence for applet Locked lifecycle transitions. The implemented combined path fits the minimal command set listed in SPEC INV-11. Full INST-07 lifecycle coverage remains open.
+- Validation: `tools/test-gp-registry` passed 54/54 and `tools/test-ccid-apdu-route` passed 30/30. The former verifies registry responses and the latter verifies routing and authorization decisions. `tools/security-requirements check` reported 0 errors.
+- Remaining gaps: The prior INST-03 review provides simulated interruption and archived restart evidence for combined installation. There is no physical tear result for that transition, and neither host suite verifies authorization or recovery of an applet locking transition. No new VPCD or hardware run was made. Fix status is for the independent reviewer or user.
+- Artifacts/logs: Rerunnable host wrappers listed above and step `20261203-1402-install-recovery-review`.
