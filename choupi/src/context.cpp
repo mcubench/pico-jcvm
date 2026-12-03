@@ -1149,8 +1149,10 @@ uint16_t Context::getAPDUExpectedResponseLength() const noexcept {
 }
 
 uint16_t Context::beginAPDUOutgoing(const bool no_chaining) {
-  if (this->apdu_state != 0 && this->apdu_state != 1 &&
-      this->apdu_state != 2) {
+  if (this->getAPDUExpectedResponseLength() == 0 ||
+      (this->apdu_state != 0 && this->apdu_state != 1 &&
+       this->apdu_state != 2)) {
+    this->pending_apdu_exception_reason = 1; // APDUException.ILLEGAL_USE
     throw Exceptions::APDUException;
   }
   // A case-3 command (no Le) may still return data, as on lenient cards
@@ -1196,6 +1198,7 @@ bool Context::isAPDUOutgoingNoChaining() const noexcept {
 
 void Context::markAPDUIncomingReceived() {
   if (this->apdu_state != 0) {
+    this->pending_apdu_exception_reason = 1; // APDUException.ILLEGAL_USE
     throw Exceptions::APDUException;
   }
   this->apdu_state = 2;

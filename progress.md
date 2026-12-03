@@ -40046,3 +40046,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `tools/test-cap-parser` passed 4,215 checks with 100,000 fuzz inputs and 48 corpus files. `tools/test-firmware-flash-boundary` passed its firmware-window cases. `tools/security-requirements check` reported 0 errors.
 - Remaining gaps: The parser suite and firmware-window check do not exercise cumulative authenticated LOAD size or prove recovery after rejecting an oversized transfer. Exact-size and over-limit multi-block cases, with subsequent registry and valid-LOAD checks, remain unverified. Fix status is for the independent reviewer or user.
 - Artifacts/logs: Rerunnable host wrappers listed above.
+
+## 2026-12-03 Native APDU direction entry and state reporting 4 min
+
+- Step-Id: `20261203-1945-native-apdu-direction`
+- Task: PROFILE-01 / APDU-24. SPEC INV-03 and INV-09.
+- When: '2026-12-03 19:45 CET' - '2026-12-03 19:49 CET'
+- Model: `GPT-6`
+- Change: Bind `setIncomingAndReceive`, `setOutgoing`, `setOutgoingNoChaining` and `getCurrentState` to trusted C++ dispatch. Move the outgoing Java wrapper's expected-length guard into Context and report the existing ILLEGAL_USE reason for invalid direction transitions. Method signatures, fields and no-Le behavior are preserved.
+- Validation: Before the implementation, the generator missed all four bindings and the Context test failed to reject an explicitly zero expected length. Afterward, `tools/test-javacard-support.py` passed 17 tests, `tools/test-short-apdu` passed 23 parser and 104 Context checks, and `tools/test-native-index build/arm/choupi-generated/jni.hpp` passed all seven checks. Inspected the ARM dispatcher for the four C++ calls. Fixture verification passed 93 files and the security requirements check reported zero errors.
+- Result: `tools/build arm --profile max_crypto` regenerated the ROM and linked successfully. ROM generation emitted SDK, make and Maven warnings. The subsequent ARM build logged no warnings and `tools/test-no-debug-traces` passed on its normal UF2. No hardware commands were issued because required elevated host access is unavailable.
+- Decision: Keep PROFILE-01 and APDU-24 open for remaining ROM conversions, applet-level behavior and physical acceptance.
+- Artifacts/logs: `build/apdu-direction-arm.log`, `build/apdu-direction-arm-recheck.log`, `build/apdu-direction-host.log`. Normal max_crypto UF2 SHA-256 `dfa3851f1046052ad3c37cea6e81c4b2dd5609e6e909d7164b221cc9032bb8db`.

@@ -158,6 +158,11 @@ normal image where practical. Measure before optimizing.
 ### PROFILE-01
 
 - [ ] Remove the remaining built-in Java method bodies under INV-03 while preserving CAP linkage and installed object layouts. The last recorded ARM max_crypto ROM inventory had 449 concrete Java method bodies. Convert API behavior to C++ and verify the linked firmware ROM has no executable Java API bodies.
+- [ ] Confirm native APDU direction entry and state reporting with an unchanged
+  applet on physical ARM. The generated ROM binds `setIncomingAndReceive()`,
+  both `setOutgoing` variants and `getCurrentState()` to C++. Host checks
+  cover illegal transitions, Le and chaining behavior. Continue converting the
+  remaining APDU methods under INV-03.
 
 - [ ] Audit advertised API capabilities against actual behavior and tests. Finish physical KATs for newly enabled crypto. See progress for committed implementations and [external requests](.agent/EXT_REQUESTS.md) for XDH ABI inputs.
 - [ ] Complete jc305 acceptance evidence for RSA and RSA-CRT 3072 key-pair generation (INV-08). Rerun basic support with the pinned 1.8.6-20261201-1155 client on the same normal release image and identified token. Keep the old client's raw 248/250 result with its original identity. See `20261201-0808-jc305-rsa-support-query` in [progress.md](progress.md).

@@ -61,13 +61,38 @@ int main() {
              context.getAPDUOutgoingByte(3) == 0x44,
          "full_outgoing_appends_chunks");
   expect(throws_apdu_exception(
+             [&context] { context.beginAPDUOutgoing(true); }) &&
+             context.consumePendingAPDUExceptionReason() == 1 &&
+             context.getAPDUState() == 6 && !context.isAPDUOutgoingNoChaining(),
+         "reject_direction_change_after_sending");
+  expect(throws_apdu_exception(
              [&context, &buffer] { context.setAPDUOutgoing(buffer, 0, 1); }),
          "reject_send_after_complete");
 
-  context.setAPDUBufferRef(jcvm::jref_t{}, 0, 16, true);
+  context.setAPDUBufferRef(jcvm::jref_t{}, 0, 0, true);
+  expect(throws_apdu_exception(
+             [&context] { context.beginAPDUOutgoing(false); }) &&
+             context.consumePendingAPDUExceptionReason() == 1 &&
+             context.getAPDUState() == 0,
+         "reject_explicit_zero_expected_length_without_changing_state");
+
+  context.setAPDUBufferRef(jcvm::jref_t{}, 3, 16, true);
   context.markAPDUIncomingReceived();
-  expect(context.getAPDUState() == 2, "full_incoming");
-  expect(context.beginAPDUOutgoing(true) == 16, "begin_no_chaining");
+  expect(context.getAPDUState() == 2 && context.getAPDUIncomingLength() == 3,
+         "full_incoming");
+  expect(throws_apdu_exception(
+             [&context] { context.markAPDUIncomingReceived(); }) &&
+             context.consumePendingAPDUExceptionReason() == 1 &&
+             context.getAPDUState() == 2,
+         "reject_duplicate_incoming_without_changing_state");
+  expect(context.beginAPDUOutgoing(true) == 16 &&
+             context.getAPDUState() == 3 && context.isAPDUOutgoingNoChaining(),
+         "begin_no_chaining");
+  expect(throws_apdu_exception(
+             [&context] { context.markAPDUIncomingReceived(); }) &&
+             context.consumePendingAPDUExceptionReason() == 1 &&
+             context.getAPDUState() == 3,
+         "reject_incoming_after_outgoing");
   expect(throws_apdu_exception(
              [&context] { context.setAPDUOutgoingLength(17); }),
          "no_chaining_respects_le");
@@ -87,7 +112,6 @@ int main() {
   // (no Le) may still carry response data, as on lenient cards; setOutgoing
   // reports 256, the value used when Le is unknown.
   context.setAPDUBufferRef(jcvm::jref_t{}, 0, 0, false);
-  // APDU.setOutgoing() checks this value in ROM Java before the native call.
   expect(context.getAPDUExpectedResponseLength() == 256,
          "expected_length_without_le_is_256");
   expect(context.beginAPDUOutgoing(false) == 256, "outgoing_without_le_is_256");

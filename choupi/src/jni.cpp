@@ -1515,6 +1515,14 @@ jshort_t runtime_RuntimeBridge_beginAPDUOutgoing(
       Context::getActiveContext().beginAPDUOutgoing(no_chaining != FALSE));
 }
 
+jshort_t javacard_framework_APDU_setOutgoing(jref_t) {
+  return runtime_RuntimeBridge_beginAPDUOutgoing(FALSE);
+}
+
+jshort_t javacard_framework_APDU_setOutgoingNoChaining(jref_t) {
+  return runtime_RuntimeBridge_beginAPDUOutgoing(TRUE);
+}
+
 void runtime_RuntimeBridge_setAPDUOutgoingLength(
     const jshort_t length) {
   Context::getActiveContext().setAPDUOutgoingLength(length);
@@ -1528,6 +1536,10 @@ jbyte_t runtime_RuntimeBridge_getAPDUState() {
   return static_cast<jbyte_t>(Context::getActiveContext().getAPDUState());
 }
 
+jbyte_t javacard_framework_APDU_getCurrentState(jref_t) {
+  return runtime_RuntimeBridge_getAPDUState();
+}
+
 jbool_t runtime_RuntimeBridge_isAPDUOutgoingNoChaining() {
   return Context::getActiveContext().isAPDUOutgoingNoChaining() ? TRUE : FALSE;
 }
@@ -1536,6 +1548,10 @@ jshort_t runtime_RuntimeBridge_receiveAPDUIncoming() {
   Context &context = Context::getActiveContext();
   context.markAPDUIncomingReceived();
   return static_cast<jshort_t>(context.getAPDUIncomingLength());
+}
+
+jshort_t javacard_framework_APDU_setIncomingAndReceive(jref_t) {
+  return runtime_RuntimeBridge_receiveAPDUIncoming();
 }
 
 jshort_t javacard_framework_APDU_receiveBytes(jref_t, jshort_t offset) {

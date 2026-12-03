@@ -54,7 +54,7 @@ Updated 2026-12-03. Use [TODO.md](../TODO.md) for priorities and
 - Diagnostics isolation passed offline. Physical normal-image and profiling
   evidence is pending under DIAGNOSTICS-ARM-20261128. The
   [Hazard3 investigation](../docs/archive/riscv_support_20261129.md) is historical.
-- PROFILE-01 needs the same-image jc305 rerun with the pinned client.
-  The `d5cf278c` Windows PQC bundle is pending under WIN-PQC-CLIENT-20261201.
+- PROFILE-01 native APDU dispatch passed offline. Applet validation and the
+  pinned jc305 rerun are due. Windows PQC: WIN-PQC-CLIENT-20261201 (`d5cf278c`).
 - AC-01 profile packs passed offline empty-card UF2 verification. Windows
   runs are pending under WIN-PROFILES-EMPTY-CARD-20261203, along with cutover.

@@ -56,6 +56,11 @@ class JavaCardSupportTests(unittest.TestCase):
             self.assertEqual(sum(CONFIG.values()), 15)
             self.assertIn("#define JC_SUPPORT_SHA256 1", (out / "javacard-support.h").read_text())
             native_methods = (out / "javacard-native-methods.txt").read_text().splitlines()
+            for method in ("getCurrentState()B", "setIncomingAndReceive()S",
+                           "setOutgoing()S", "setOutgoingNoChaining()S"):
+                with self.subTest(method=method):
+                    self.assertIn(f"javacard/framework|APDU|APDU/{method}|instance",
+                                  native_methods)
             self.assertIn("javacard/framework|APDU|APDU/receiveBytes(S)S|instance", native_methods)
             self.assertIn("javacard/framework|APDU|APDU/setOutgoingLength(S)V|instance", native_methods)
             self.assertIn("javacard/security|MessageDigest|MessageDigest/getInstance(BZ)Ljavacard/security/MessageDigest;|static", native_methods)
