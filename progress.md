@@ -40337,3 +40337,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The archived EE11 install traces contain successful level-11 and level-13 GET STATUS responses up to 37 protected data bytes, and level-33 responses up to 40. They establish ordinary interoperability and do not reach the 256-byte wrapping bound. No plaintext release was identified on the reviewed wrapping failure branch.
 - Decision: Actual behavior at the protected response capacity limit and the VPCD/CCID Le discrepancy remain unverified. No new firmware build, VPCD or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/apdu21-response-capacity-scp03.log`, `build/apdu21-response-capacity-short.log` and `artifacts/results/gppro-scp03-physical-EE11-20261125T072128Z/`.
+
+## 2026-12-03 Review authentication across CCID transport failure 1 min
+
+- Step-Id: `20261203-2006-ccid-auth-recovery`
+- Task: APDU-20 with APDU-14 and CCID-02 evidence cross-check. SPEC INV-09, INV-11 and INV-22, SEC_INV_015 and SEC_INV_021.
+- When: '2026-12-03 20:06 CET' - '2026-12-03 20:07 CET'
+- Model: `GPT-6`
+- Change: Reviewed incomplete receive, final send retry, transfer errors and USB reset. Invalid input is wiped before dispatch. A send retry submits the already built response rather than rerunning the APDU. Terminal transfer errors clear staging buffers and rearm receive without rolling back a completed command's SCP03 state. USB reset drops the channel and aborts LOAD. A later protected command still passes through command authentication before manager dispatch (`src/ccid_device.cpp:440-486,980-998,1529-1558,1637-1653,1692-1737`).
+- Validation: `tools/test-ccid-rx-framing` passed, `tools/test-ccid-progress-flow` passed 43/43, `tools/test-ccid-apdu-route` passed 30/30, `tools/test-vpcd-session` passed 29/29, and `tools/security-requirements check` reported 0 errors.
+- Result: The host checks cover framing, transport state and APDU routing separately. Source review found no APDU reexecution in the final-response retry path. A host that missed a response may have to establish a fresh session to recover synchronization. The pending-response binding gap from `20261203-2003-scp03-response-binding` remains relevant to session failure.
+- Decision: A combined physical check of authenticated command completion, response loss, retry and subsequent reauthentication remains open. No new VPCD or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/apdu20-ccid-rx-framing.log`, `build/apdu20-ccid-progress-flow.log`, `build/apdu20-ccid-apdu-route.log` and `build/apdu20-vpcd-session.log`.
