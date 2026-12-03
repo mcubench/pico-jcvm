@@ -40241,3 +40241,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The input size ceiling limits total input, while the Descriptor lookup can still incur work proportional to the product of concrete method and Descriptor record counts. The admission pass also retains temporary vectors for method starts and instruction maps. Its catch block handles exceptions, while ARM's default allocator panics on exhaustion outside a recoverable scope. No such scope was found around the reviewed LOAD and INSTALL validation calls (`src/cap_load.cpp:1296-1315,1406-1413`, `src/recoverable_allocation.cpp:57-63`).
 - Decision: Peak ARM heap usage, worst-case full admission runtime and clean rejection under allocation pressure remain unverified. No new firmware build or physical run was made. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/res07-cap-parser.log`, `build/res07-cap-method-body-bounds.log` and `build/res07-cap-instruction-boundaries.log`.
+
+## 2026-12-03 Apply algorithm-specific EC cofactor requirements 5 min
+
+- Step-Id: `20261203-1955-native-ec-cofactor`
+- Task: RV-20261106-37 and RV-20261106-28 / API-08. SPEC INV-04 and INV-07, SEC_INV_015.
+- When: '2026-12-03 19:55 CET' - '2026-12-03 20:00 CET'
+- Model: `GPT-6`
+- Change: Treat EC keys with all mandatory components as initialized even when K is absent. Accept omitted K in ECDSA and ordinary ECDH. Keep the missing-K DHC exception and check supplied K against the supported curves at operation time. KeyPair applies the same check to its public template and populates K on generated keys.
+- Validation: The new policy regression did not compile before its implementation. It then passed, with all ten checks in `tools/test-native-ec-group`. The current PC build passed all 25 selected EC APDU vectors from the unchanged asymmetric probe, including generated pairs, manual ECDSA with K=1, missing-K DH success and missing-K DHC reason 2. `tools/build arm --profile max_crypto` passed without warnings, and the normal image passed `tools/test-no-debug-traces`. Fixture verification, the security requirements check and diff check passed.
+- Result: The PC build emitted SDK, Maven and OS compiler warnings. Both current host and earlier overlay emulators rejected the unchanged ECTester CAP at LOAD, before the missing-K ECDSA and invalid-K agreement cases. Required elevated hardware access was unavailable.
+- Decision: Keep RV-37 open for the ECTester LOAD blocker and applet-level and physical coverage of the full K matrix. Existing algorithm and profile selections are unchanged.
+- Artifacts/logs: `build/rv37-cofactor-{red,host,arm,pc}.log`, `build/rv37-unchanged-probe.log`, `build/rv37-{current,baseline}-emulator.log`. Normal max_crypto UF2 SHA-256 `3d564bbc029194c397886dca8344e86f8b0567c3f260c93bba4adf9e29099306`. ECTester CAP SHA-256 `0b4d493607dd9d4ff0234fca344a6d086c606c90670b608fad2906a4afd6d708`.

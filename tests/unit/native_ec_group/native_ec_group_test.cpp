@@ -19,6 +19,13 @@ void expect(bool condition, const char *name) {
 } // namespace
 
 int main() {
+  expect(jcvm::native_ec::cofactorMatchesSupportedCurve(0),
+         "named_curve_allows_unspecified_cofactor");
+  expect(jcvm::native_ec::cofactorMatchesSupportedCurve(1),
+         "named_curve_accepts_explicit_cofactor_one");
+  expect(!jcvm::native_ec::cofactorMatchesSupportedCurve(2) &&
+             !jcvm::native_ec::cofactorMatchesSupportedCurve(-1),
+         "named_curve_rejects_inconsistent_cofactor");
   static constexpr uint16_t kBits[] = {128, 160, 192, 224, 256, 384, 521};
   for (const uint16_t bits : kBits) {
     bool loaded = true;

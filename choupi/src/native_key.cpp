@@ -674,9 +674,7 @@ jbool_t javacard_security_NativeKey_isInitialized(jref_t receiver) {
       if (EcKeyStore::length(*key, i) <= 0) return FALSE;
     if (EcKeyStore::length(*key, type == kEcFpPublic ? 5 : 6) <= 0)
       return FALSE;
-    return key->getField_Short(
-        ROM_FIELD_INDEX_JAVACARD_SECURITY_NATIVEKEY_NATIVEKEY_ECK) > 0
-        ? TRUE : FALSE;
+    return TRUE;
   }
   const jref_t transientRef = key->getField_Reference(
       ROM_FIELD_INDEX_JAVACARD_SECURITY_NATIVEKEY_NATIVEKEY_TRANSIENTINITIALIZED);

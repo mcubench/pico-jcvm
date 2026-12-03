@@ -77,6 +77,10 @@ generation retains a preloaded public exponent. EC generation validates
 preloaded public domain parameters against the built-in curve for the key
 size and supports an alternative generator on that curve.
 
+EC key initialization and ECDSA allow an omitted cofactor K. Cofactor ECDH
+requires explicit K. The supported prime-field curves all have K equal to 1,
+and EC operations reject an inconsistent supplied value.
+
 ### Java Card 3.2 preview post-quantum API
 
 The ROM mask also carries the Java Card 3.2 preview packages

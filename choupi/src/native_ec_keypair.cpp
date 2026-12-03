@@ -366,7 +366,8 @@ void generateEcPair(jref_t publicRef, jref_t privateRef, uint16_t bits) {
   // selected curve before using it for scalar multiplication.
   constexpr auto cofactorField =
       ROM_FIELD_INDEX_JAVACARD_SECURITY_NATIVEKEY_NATIVEKEY_ECK;
-  if (publicKey->getField_Short(cofactorField) > 1)
+  if (!native_ec::cofactorMatchesSupportedCurve(
+          publicKey->getField_Short(cofactorField)))
     throwCryptoException(CryptoExceptionReason::IllegalValue);
   const std::array defaults{prime, a, b, g, order};
   auto domain = defaults;

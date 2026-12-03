@@ -134,9 +134,11 @@ void loadGroup(JC_Instance &key, mbedtls_ecp_group &group, uint16_t bits,
                   mbedtls_mpi_cmp_mpi(&gy, &group.G.MBEDTLS_PRIVATE(Y)) != 0)) rc = -1;
   mbedtls_mpi_free(&supplied); mbedtls_mpi_free(&expectedA);
   mbedtls_mpi_free(&gx); mbedtls_mpi_free(&gy);
-  if (rc != 0) throwCryptoException(CryptoExceptionReason::IllegalValue);
-  if (requireCofactor && key.getField_Short(
-          ROM_FIELD_INDEX_JAVACARD_SECURITY_NATIVEKEY_NATIVEKEY_ECK) <= 0)
+  const auto cofactor = key.getField_Short(
+      ROM_FIELD_INDEX_JAVACARD_SECURITY_NATIVEKEY_NATIVEKEY_ECK);
+  if (rc != 0 || !native_ec::cofactorMatchesSupportedCurve(cofactor))
+    throwCryptoException(CryptoExceptionReason::IllegalValue);
+  if (requireCofactor && cofactor == 0)
     throwCryptoException(CryptoExceptionReason::UninitializedKey);
 }
 

@@ -107,9 +107,9 @@ void loadAndValidateGroup(JC_Instance &key, mbedtls_ecp_group &group,
     mbedtls_mpi_free(&expectedA);
   }
   mbedtls_mpi_free(&supplied);
-  if (rc != 0 || key.getField_Short(
-          ROM_FIELD_INDEX_JAVACARD_SECURITY_NATIVEKEY_NATIVEKEY_ECK) != 1)
-  {
+  const auto cofactor = key.getField_Short(
+      ROM_FIELD_INDEX_JAVACARD_SECURITY_NATIVEKEY_NATIVEKEY_ECK);
+  if (rc != 0 || !native_ec::cofactorMatchesSupportedCurve(cofactor)) {
     throwCryptoException(CryptoExceptionReason::IllegalValue);
   }
   mbedtls_mpi gx, gy;

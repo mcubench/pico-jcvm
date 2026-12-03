@@ -7,6 +7,12 @@
 namespace jcvm {
 namespace native_ec {
 
+inline bool cofactorMatchesSupportedCurve(int16_t cofactor) {
+  // The supported curves all have cofactor 1. NativeKey stores 0 when K
+  // has not been supplied.
+  return cofactor == 0 || cofactor == 1;
+}
+
 inline int readHex(mbedtls_mpi &target, const char *value) {
   return mbedtls_mpi_read_string(&target, 16, value);
 }
