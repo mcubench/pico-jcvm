@@ -9,6 +9,9 @@ JC305 artifact.
 
 ## Flash and check PC/SC
 
+Flashing the packaged UF2 replaces card storage. Use a test token whose installed
+applets, keys and persistent data may be cleared.
+
 1. Extract `build/external-test/symm-crypto-windows-test.zip` on Windows.
 2. Hold BOOTSEL while connecting the Pico 2. When the `RPI-RP2` drive appears,
    open PowerShell in the extracted directory and verify/copy the firmware:
@@ -29,38 +32,23 @@ JC305 artifact.
    certutil -scinfo
    ```
 
-   Confirm that a Pico2 JCVM CCID reader appears. Use the exact reader name
+   Confirm that a Pico 2 CHOUPI CCID reader appears. Use the exact reader name
    shown by Windows in the commands below. If `SCardSvr` was already running,
    skip `Start-Service`.
 
 ## Ensure an empty card, then install JCAlgTest explicitly
 
-Set `$reader` to the full name reported by Windows. Firmware updates preserve
-CAPs previously written to the card's persistent filesystem. These commands
-remove only the known JCAlgTest applet and package, then verify that no package
-or applet remains before the explicit install:
+Set the reader name and confirm the freshly flashed card contains only the
+ISD before installing the CAP.
 
 ```powershell
-$reader = Read-Host 'Paste the exact Pico2 JCVM reader name shown by certutil -scinfo'
-$appletAid = '4A43416C675465737431'
-$packageAid = '4A43416C6754657374'
+$reader = Read-Host 'Paste the exact Pico 2 CHOUPI CCID reader name'
 $listed = & java -jar .\tools\gp.jar --reader $reader --list 2>&1
 if ($LASTEXITCODE -ne 0) { throw 'GPPro --list failed' }
 $listing = $listed | Out-String
-if ($listing -match "APP:\s+$appletAid") {
-  & java -jar .\tools\gp.jar --reader $reader --delete $appletAid
-  if ($LASTEXITCODE -ne 0) { throw 'Failed to delete the JCAlgTest applet' }
-}
-if ($listing -match "PKG:\s+$packageAid") {
-  & java -jar .\tools\gp.jar --reader $reader --delete $packageAid
-  if ($LASTEXITCODE -ne 0) { throw 'Failed to delete the JCAlgTest package' }
-}
-$listed = & java -jar .\tools\gp.jar --reader $reader --list 2>&1
-if ($LASTEXITCODE -ne 0) { throw 'GPPro --list failed after cleanup' }
-$listing = $listed | Out-String
 $listing
-if ($listing -match '(?m)^(APP|PKG):') {
-  throw 'Other applications/packages remain; review them before continuing'
+if ($listing -notmatch '(?m)^ISD:' -or $listing -match '(?m)^(APP|SSD|PKG):') {
+  throw 'Expected an empty card with only the ISD'
 }
 
 # Upload the unchanged upstream CAP only after the empty-card check.
@@ -70,9 +58,9 @@ java -jar .\tools\AlgTestJClient.jar -op ALG_SUPPORT_EXTENDED -fresh -cardname C
 if ($LASTEXITCODE -ne 0) { throw 'JCAlgTest client failed' }
 ```
 
-At the client reader prompt, select the Pico entry. The applet is explicitly
-installed by the command above and is not part of the firmware. Compare the
-result CSV against the generated support list:
+At the client reader prompt, select the same Pico entry. Record its chip ID,
+reader name and the flashed UF2 SHA-256 with the results. Compare the result
+CSV against the generated support list:
 
 ```powershell
 $csv = Get-ChildItem .\results\symm_crypto\*ALGSUPPORT*.csv | Select-Object -First 1
@@ -80,9 +68,7 @@ $reference = '.\reference\jcardsim-alg-support-extended.csv'
 py .\tools\compare-jcalgtest-support.py $csv.FullName $reference --applet-version-pair 1.8.6_jc305 1.8.5_jc305 --expected-support .\expected\expected-support-symm_crypto.csv
 ```
 
-The expected CSV lists the 46 capabilities selected for this profile. A
-complete Windows enumeration and client run must be performed on the target
-Windows system; this package itself does not claim that result.
+The expected CSV lists the capabilities selected for this build profile.
 
 This package ships the JCAlgTest **1.8.6-20261201-1155** host client (SHA-256
 `5563f25c6f788620e39a5037ed8566d509d14b5c53bb9eff7f12d49306def8f2`) as

@@ -10,8 +10,11 @@ require_command sha256sum
 
 # Use the repository wrappers and the exact capability profile included in the
 # package. RISC-V is out of scope; the archive contains the ARM image.
+source "${repo_root}/tools/lib/build_lock.sh"
+acquire_build_lock "${repo_root}/build/.tools-build.lock" "windows profile=symm_crypto"
 "${repo_root}/tools/build" arm --profile symm_crypto
-"${repo_root}/tools/test-no-debug-traces"
+[[ "$(<"${repo_root}/build/javacard-support/profile.txt")" == symm_crypto ]] || \
+  die "generated support metadata does not name symm_crypto"
 
 package_dir="${repo_root}/build/external-test/symm-only-package"
 archive="${repo_root}/build/external-test/symm-crypto-windows-test.zip"
@@ -38,8 +41,9 @@ rm -rf -- "${package_dir}"
 mkdir -p "${package_dir}/firmware" "${package_dir}/applet" \
   "${package_dir}/tools" "${package_dir}/expected" \
   "${package_dir}/reference"
-install -m 0644 "${firmware}" \
-  "${package_dir}/firmware/pico2_choupi_symm_crypto.uf2"
+image="${package_dir}/firmware/pico-jcvm-symm_crypto-arm-pico2.uf2"
+"${repo_root}/tools/package-empty-card-uf2" "${firmware}" "${image}"
+"${repo_root}/tools/test-no-debug-traces" "${image}"
 install -m 0644 "${cap}" \
   "${package_dir}/applet/AlgTest_v1.8.5_jc305.cap"
 install -m 0644 "${gp_jar}" "${package_dir}/tools/gp.jar"
@@ -69,6 +73,6 @@ rm -f -- "${archive}"
 unzip -t "${archive}" >/dev/null
 (cd "${package_dir}" && sha256sum --check SHA256SUMS.txt >/dev/null)
 printf 'WINDOWS_PACKAGE:PASS profile=symm_crypto image_sha256=%s archive=%s archive_sha256=%s\n' \
-  "$(sha256sum "${firmware}" | cut -d ' ' -f 1)" \
+  "$(sha256sum "${image}" | cut -d ' ' -f 1)" \
   "${archive#${repo_root}/}" \
   "$(sha256sum "${archive}" | cut -d ' ' -f 1)"

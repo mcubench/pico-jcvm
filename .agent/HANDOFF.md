@@ -56,6 +56,5 @@ Updated 2026-12-03. Use [TODO.md](../TODO.md) for priorities and
   [Hazard3 investigation](../docs/archive/riscv_support_20261129.md) is historical.
 - PROFILE-01 needs the same-image jc305 rerun with the pinned client.
   The `d5cf278c` Windows PQC bundle is pending under WIN-PQC-CLIENT-20261201.
-- AC-01 profile packs passed offline empty-card UF2 verification. The
-  Windows symmetric and asymmetric runs are pending under
-  WIN-PROFILES-EMPTY-CARD-20261203. The owner-side cutover is also pending.
+- AC-01 profile packs passed offline empty-card UF2 verification. Windows
+  runs are pending under WIN-PROFILES-EMPTY-CARD-20261203, along with cutover.

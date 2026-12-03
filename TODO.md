@@ -254,6 +254,9 @@ normal image where practical. Measure before optimizing.
   Windows 11 PC/SC listing and GPPro jc32 installation worked on
   `4CDA5BC1B136E46A` with `3be60283`. The full pinned baseline and remaining
   Windows campaign modes are outstanding.
+  The symmetric and asymmetric profile bundles now pass offline checks on
+  their packaged empty-card UF2s. Windows runtime evidence is pending under
+  [WIN-PROFILES-EMPTY-CARD-20261203](.agent/EXT_REQUESTS.md#win-profiles-empty-card-20261203--verify-the-symmetric-and-asymmetric-windows-profiles).
 
 ### AC-02
 

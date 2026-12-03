@@ -27,6 +27,9 @@ cap_hash="$(sha256sum "${cap}" | cut -d ' ' -f 1)"
 [[ "${cap_hash}" == "fa64582e0dc968f7440434f01851c1aa72b57821e099fb08091dae32521b48fb" ]] || \
   die "the pinned JCAlgTest 1.8.5 CAP hash changed: ${cap_hash}"
 
+source "${repo_root}/tools/lib/build_lock.sh"
+acquire_build_lock "${repo_root}/build/.tools-build.lock" "windows profiles=symm_crypto,asymm_crypto"
+
 rm -rf -- "${package_dir}"
 mkdir -p "${package_dir}/firmware" "${package_dir}/applet" \
   "${package_dir}/tools" "${package_dir}/expected" \
@@ -34,11 +37,11 @@ mkdir -p "${package_dir}/firmware" "${package_dir}/applet" \
 
 for profile in symm_crypto asymm_crypto; do
   "${repo_root}/tools/build" arm --profile "${profile}"
-  "${repo_root}/tools/test-no-debug-traces"
   [[ "$(<"${repo_root}/build/javacard-support/profile.txt")" == "${profile}" ]] || \
     die "generated support metadata does not name ${profile}"
-  install -m 0644 "${repo_root}/build/arm/pico2_choupi.uf2" \
-    "${package_dir}/firmware/pico-jcvm-${profile}-arm-pico2.uf2"
+  image="${package_dir}/firmware/pico-jcvm-${profile}-arm-pico2.uf2"
+  "${repo_root}/tools/package-empty-card-uf2" "${repo_root}/build/arm/pico2_choupi.uf2" "${image}"
+  "${repo_root}/tools/test-no-debug-traces" "${image}"
   install -m 0644 "${repo_root}/build/javacard-support/jcalgtest-supported.csv" \
     "${package_dir}/expected/expected-support-${profile}.csv"
 

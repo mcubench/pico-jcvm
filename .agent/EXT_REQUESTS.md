@@ -42,6 +42,26 @@ stops. The package README describes the expected 19 PQC support rows and 33
 performance measurements. The recorded chip ID, reader, UF2 hash and serial
 output identify each run.
 
+## WIN-PROFILES-EMPTY-CARD-20261203 — verify the symmetric and asymmetric Windows profiles
+
+Created 2026-12-03 13:40 CET for AC-01. Use the
+[verified combined archive](../artifacts/results/windows-profile-packaging-20261203T123639Z/verified/pico-jcvm-windows-test.zip)
+and [archive checksums](../artifacts/results/windows-profile-packaging-20261203T123639Z/verified/SHA256SUMS.txt).
+The combined archive covers both profile images. The separate symmetric
+archive covers the same workflow for `symm_crypto`.
+
+1. Verify and extract the ZIP on Windows. Use a test Pico 2 whose card
+   storage may be cleared.
+2. Follow the enclosed README for `symm_crypto` and then `asymm_crypto`.
+   After flashing each UF2, confirm the exact PC/SC reader name and an
+   ISD-only GPPro listing, then install the pinned jc305 CAP.
+3. Keep the raw JCAlgTest extended report and comparison output for each
+   profile, including any comparator failures.
+
+Expected return: the chip ID, exact reader name, flashed UF2 SHA-256,
+pre-install listing, CAP install result, raw support CSV, and comparator
+output and exit status for each profile.
+
 ## PICO-JCVM-CUTOVER-20261130 — GitHub and workspace rename
 
 Created 2026-11-30 16:41 CET. The [rename plan](../docs/rename-pico-jcvm-plan.md)

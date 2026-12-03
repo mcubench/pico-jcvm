@@ -42,6 +42,11 @@ Historical tokens: `8E464F4E2BBC0A19`, `D92E743D5F640C0F`,
   The 2026-11-28 bundle used class-file major version 61 (Java 17+).
   See `20261128-1414-windows-runner-fixes` for the PowerShell interpolation
   and ZIP separator fixes. Attribute firmware using CPLC.
+- **Viable solution (2026-12-03).** The Windows profile packagers use
+  `tools/package-empty-card-uf2` and check the packaged UF2 against its normal
+  build. The plain build UF2 preserves card storage. Packaging holds the
+  shared build lock through staging so each image stays paired with its
+  generated support CSV.
 - The legacy GPPro 20.01.23 `--version` lists PC/SC readers. Use `--help`
   for a card-free Java compatibility check on the bundled and legacy JARs.
   Use the host-access path whenever intentionally listing readers.
