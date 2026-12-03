@@ -40019,3 +40019,12 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `tools/test-ccid-rx-framing` passed, including fragmentation and length bounds. `tools/test-short-apdu` passed against the current worktree with existing host compiler warnings. It covers APDU parser and context behavior. `tools/security-requirements check` reported 0 errors.
 - Remaining gaps: The host framing test does not execute the ARM wLevelParameter rejection branch. Direct physical evidence of rejection followed by a valid command and maximum-length host interoperability remains open. Fix status is for the independent reviewer or user.
 - Artifacts/logs: Rerunnable host wrappers listed above and the one-XfrBlock limit in `docs/supported-profile.md`.
+
+## 2026-12-03 Review PUT KEY validation and durable replacement
+
+- Step-Id: `20261203-1948-put-key-review`
+- Task: GP-07, with GP-02 evidence cross-check. SPEC INV-12 and INV-14, SEC_INV_010 and SEC_INV_015.
+- Finding: PUT KEY requires C-DECRYPTION and validates the current and new versions, the three AES key blocks and their check values before writing one keyset record. If the commit fails, it attempts to restore the prior record or erase the staged replacement. The return value of that recovery operation is ignored. The personalization marker is committed separately after the keyset, with its own failure tolerated (`src/scp03.cpp:578-655`). Single-record publication does not establish atomicity across the marker and keyset or recovery from a failed restore.
+- Validation: `ASAN_OPTIONS=detect_leaks=0 ./tools/test-scp03-keys` passed 28/28. Its PUT KEY cases exercise security-level rejection and progression past that gate. They do not verify replacement with invalid key-block data or injected storage failures. `tools/security-requirements check` reported 0 errors.
+- Existing evidence and gaps: GP-07 cites successful replacement in archived GPPro/VPCD evidence. Negative key-format and check-value vectors, failed-restore behavior and interruption between keyset and marker commits remain unverified. No new VPCD or hardware run was made. Fix status is for the independent reviewer or user.
+- Artifacts/logs: Archived GP-07 and GP-02 evidence and the rerunnable host wrapper above.
