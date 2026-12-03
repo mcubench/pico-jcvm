@@ -218,27 +218,21 @@ public:
   bool getRootReferenceReturnValue(ReferenceValue &value) const noexcept;
 
   // Pushing a byte to the operand stack
-  void push_Byte(const jbyte_t value) noexcept(
-      noexcept(std::declval<Frame &>().push_Value(value)));
+  void push_Byte(const jbyte_t value);
   // Pushing a short to the operand the stack
-  void push_Short(const jshort_t value) noexcept(
-      noexcept(std::declval<Frame &>().push_Value(value)));
+  void push_Short(const jshort_t value);
   // Pushing an integer to the operand the stack
 #ifdef JCVM_INT_SUPPORTED
-  void push_Int(const jint_t value) noexcept(
-      noexcept(std::declval<Frame &>().push_Value(value)));
+  void push_Int(const jint_t value);
 #endif /* JCVM_INT_SUPPORTED */
   // Pushing a reference to the operand the stack
-  void push_Reference(
-      const jref_t value,
-      const uint8_t owner = kCurrentReferenceOwner) noexcept(
-      noexcept(std::declval<Frame &>().push_Value(value.compact())));
+  void push_Reference(const jref_t value,
+                      const uint8_t owner = kCurrentReferenceOwner);
   // Pushing a return address element to the operand the stack
-  void push_ReturnAddress(const jreturnaddress_t value) noexcept(
-      noexcept(std::declval<Frame &>().push_Value(value)));
+  void push_ReturnAddress(const jreturnaddress_t value);
 
   // Popping to the trash, an untyped element
-  void pop() noexcept(noexcept(std::declval<Frame &>().pop_Value()));
+  void pop();
   // Popping a byte from the stack
   jbyte_t pop_Byte();
   // Popping a short from the stack
@@ -262,20 +256,11 @@ public:
   jref_t get_Pushed_Element(uint16_t n);
   /// Read a reference operand, rejecting non-reference and foreign-owner words.
   jref_t get_Pushed_Reference(uint16_t n);
-  void set_Pushed_Element(
-      uint16_t n, jref_t value,
-      uint8_t owner = kCurrentReferenceOwner)
-#if !defined(JCRE_STACK_OVERFLOW_PROTECTION) && !defined(JCVM_ARRAY_SIZE_CHECK)
-      noexcept
-#endif
-      ;
+  void set_Pushed_Element(uint16_t n, jref_t value,
+                          uint8_t owner = kCurrentReferenceOwner);
 
   /// Return the runtime type category for the n-th pushed operand word.
-  ValueKind get_Pushed_ValueKind(uint16_t n)
-#if !defined(JCRE_STACK_OVERFLOW_PROTECTION) && !defined(JCVM_ARRAY_SIZE_CHECK)
-      noexcept
-#endif
-      ;
+  ValueKind get_Pushed_ValueKind(uint16_t n);
   /// Return the owner tag for the n-th pushed reference word.
   uint8_t get_Pushed_ReferenceOwner(uint16_t n);
   /// Read a reference operand and its owner without dropping provenance.

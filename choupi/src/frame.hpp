@@ -98,8 +98,10 @@ public:
   void setPackageID(jpackage_ID_t value) noexcept { package_id = value; }
   /// Discard all operands in this frame.
   void clearOperands() noexcept;
+  static constexpr size_t kMaximumSavedPCs = 256;
+  size_t savedPCSlots() const noexcept { return old_pcs.size(); }
   /// Save PC value for jsr instruction
-  uint8_t savePC();
+  uint8_t savePC(bool can_allocate_slot);
   /// Restore PC value for ret instruction
   pc_t &restorePC(const uint8_t index)
 #if !defined(JCVM_FIREWALL_CHECKS) && !defined(JCVM_ARRAY_SIZE_CHECK)

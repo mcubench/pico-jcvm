@@ -30,27 +30,31 @@ int main() {
   // so nested frames cannot multiply the per-frame limit of 256.
   {
     jcvm::Stack stack;
-    unsigned saved = 0;
+    push_frame(stack);
+    for (unsigned index = 0; index < 200; ++index) {
+      (void)stack.savePC();
+    }
+    push_frame(stack);
+    for (unsigned index = 0; index < 56; ++index) {
+      (void)stack.savePC();
+    }
     bool limited = false;
     try {
-      for (unsigned frame = 0; frame < 4; ++frame) {
-        push_frame(stack);
-        for (unsigned index = 0; index < 200; ++index) {
-          (void)stack.savePC();
-          ++saved;
-        }
-      }
-    } catch (jcvm::Exceptions) {
-      limited = true;
+      (void)stack.savePC();
+    } catch (jcvm::Exceptions exception) {
+      limited = exception == jcvm::Exceptions::StackOverflowException;
     }
-    std::printf("RETURN_ADDRESSES:SAVED count=%u\n", saved);
-    check(limited && saved <= 256,
+    check(limited,
           "saved return addresses are limited across all live frames");
+    check(stack.restorePC(0).getValue() == method_code + 3 && stack.savePC() == 0,
+          "the current frame can reuse a saved return slot at capacity");
+    stack.unwindToDepth(1);
+    check(stack.savePC() == 200,
+          "unwinding a frame releases its saved return address capacity");
   }
 
   // #25: after an uncaught exception unwinds the last frame, frame accessors
   // must fail with a VM exception instead of reading freed or missing state.
-  // Kept last: without the guard AddressSanitizer stops the process here.
   {
     jcvm::Stack stack;
     push_frame(stack);
@@ -58,10 +62,17 @@ int main() {
     bool guarded = false;
     try {
       (void)stack.getCurrentFrame();
-    } catch (jcvm::Exceptions) {
-      guarded = true;
+    } catch (jcvm::Exceptions exception) {
+      guarded = exception == jcvm::Exceptions::StackUnderflowException;
     }
     check(guarded, "getCurrentFrame on an empty stack raises a VM exception");
+    bool push_guarded = false;
+    try {
+      stack.push_Short(0);
+    } catch (jcvm::Exceptions exception) {
+      push_guarded = exception == jcvm::Exceptions::StackUnderflowException;
+    }
+    check(push_guarded, "pushing an operand requires a live frame");
   }
 
   std::printf("TEST:SUMMARY pass=%u fail=%u\n", passes, failures);

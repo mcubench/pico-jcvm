@@ -299,8 +299,7 @@ bool Stack::getRootReferenceReturnValue(ReferenceValue &value) const noexcept {
  *
  * @param[value] the byte value to push.
  */
-void Stack::push_Byte(const jbyte_t value) noexcept(
-    noexcept(std::declval<Frame &>().push_Value(value))) {
+void Stack::push_Byte(const jbyte_t value) {
   // The Java-language, as the C-language, propagates the sign when a cast
   // arrives. For example, the value 0xFF in byte is casted to the value
   // 0xFFFF in short, and so on.
@@ -315,8 +314,7 @@ void Stack::push_Byte(const jbyte_t value) noexcept(
  *
  * @param[value] the short value to push.
  */
-void Stack::push_Short(const jshort_t value) noexcept(
-    noexcept(std::declval<Frame &>().push_Value(value))) {
+void Stack::push_Short(const jshort_t value) {
   Frame &frame = this->getCurrentFrame();
   jword_t *slot = frame.getTOS();
   frame.push_Value((jword_t)value);
@@ -329,8 +327,7 @@ void Stack::push_Short(const jshort_t value) noexcept(
  *
  * @param[value] the integer value to push.
  */
-void Stack::push_Int(const jint_t value) noexcept(
-    noexcept(std::declval<Frame &>().push_Value(value))) {
+void Stack::push_Int(const jint_t value) {
   Frame &current_frame = this->getCurrentFrame();
   jword_t *low_word = current_frame.getTOS();
   current_frame.push_Value((jword_t)INT_2_LSSHORTS(value));
@@ -346,8 +343,7 @@ void Stack::push_Int(const jint_t value) noexcept(
  *
  * @param[value] the reference value to push.
  */
-void Stack::push_Reference(const jref_t value, const uint8_t owner) noexcept(
-    noexcept(std::declval<Frame &>().push_Value(value.compact()))) {
+void Stack::push_Reference(const jref_t value, const uint8_t owner) {
   Frame &current_frame = this->getCurrentFrame();
   jword_t *slot = current_frame.getTOS();
   current_frame.push_Value(value.compact());
@@ -366,8 +362,7 @@ void Stack::push_Reference(const jref_t value, const uint8_t owner) noexcept(
  *
  * @param [value] the reference value to push.
  */
-void Stack::push_ReturnAddress(const jreturnaddress_t value) noexcept(
-    noexcept(std::declval<Frame &>().push_Value(value))) {
+void Stack::push_ReturnAddress(const jreturnaddress_t value) {
   Frame &current_frame = this->getCurrentFrame();
   jword_t *slot = current_frame.getTOS();
   current_frame.push_Value(value);
@@ -377,7 +372,7 @@ void Stack::push_ReturnAddress(const jreturnaddress_t value) noexcept(
 /**
  * Popping to the trash, an untyped element.
  */
-void Stack::pop() noexcept(noexcept(std::declval<Frame &>().pop_Value())) {
+void Stack::pop() {
   Frame &current_frame = this->getCurrentFrame();
   current_frame.pop_Value(); // The return value is ignored.
 }
@@ -581,11 +576,7 @@ jref_t Stack::get_Pushed_Reference(const uint16_t n) {
 }
 
 void Stack::set_Pushed_Element(const uint16_t n, const jref_t value,
-                               const uint8_t owner)
-#if !defined(JCRE_STACK_OVERFLOW_PROTECTION) && !defined(JCVM_ARRAY_SIZE_CHECK)
-    noexcept
-#endif
-{
+                               const uint8_t owner) {
   assert(n > 0);
 
   Frame &current_frame = this->getCurrentFrame();
@@ -639,11 +630,7 @@ Stack::ReferenceValue Stack::get_Pushed_ReferenceValue(const uint16_t n) {
           this->jc_stack_reference_owners[word - this->jc_stack]};
 }
 
-Stack::ValueKind Stack::get_Pushed_ValueKind(const uint16_t n)
-#if !defined(JCRE_STACK_OVERFLOW_PROTECTION) && !defined(JCVM_ARRAY_SIZE_CHECK)
-    noexcept
-#endif
-{
+Stack::ValueKind Stack::get_Pushed_ValueKind(const uint16_t n) {
   assert(n > 0);
   Frame &current_frame = this->getCurrentFrame();
   jword_t *word = current_frame.getTOS() - n;
@@ -1018,7 +1005,12 @@ pc_t &Stack::getPC() {
  */
 uint8_t Stack::savePC() {
   Frame &current_frame = this->getCurrentFrame();
-  return current_frame.savePC();
+  // Released slots still occupy memory until their owning frame unwinds.
+  size_t slots = 0;
+  for (const Frame &frame : this->frames) {
+    slots += frame.savedPCSlots();
+  }
+  return current_frame.savePC(slots < Frame::kMaximumSavedPCs);
 }
 
 pc_t &Stack::restorePC(const uint8_t index) {
@@ -1031,7 +1023,12 @@ pc_t &Stack::restorePC(const uint8_t index) {
  *
  * @return the current frame.
  */
-Frame &Stack::getCurrentFrame() { return *(this->frames.begin()); }
+Frame &Stack::getCurrentFrame() {
+  if (this->frames.empty()) {
+    throw Exceptions::StackUnderflowException;
+  }
+  return this->frames.front();
+}
 
 void Stack::setCurrentPackageID(const jpackage_ID_t package_id) noexcept {
   if (this->frames.empty()) return;

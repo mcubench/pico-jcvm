@@ -39645,3 +39645,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `tools/test-cap-method-bounds` passed 7/7, `tools/test-cap-method-body-bounds` passed 11/11, and `tools/test-cap-constant-pool-validation` passed 66/66. These checks cover header/body bounds and token validation helpers. `tools/security-requirements check` reported 0 errors.
 - Existing evidence and gaps: Archived step `20261120-2135-capin05-06-receiver-fixtures` covers an unrelated virtual receiver and an array interface receiver. Direct package-token and interface argument-count mismatch evidence remains open, as does admission-time verification of exact static dispatch and method frame declarations. No new VPCD or hardware run was made. Fix status is for the independent reviewer or user.
 - Artifacts/logs: Archived progress step and rerunnable host wrappers listed above.
+
+## 2026-12-03 Bound saved return addresses and reject empty frames 3 min
+
+- Step-Id: `20261203-1345-res03-stack-guards`
+- Task: RES-03 / CAPIN-04 (INV-18, INV-22, SEC_INV_009, SEC_INV_015 and SEC_INV_017)
+- When: '2026-12-03 13:45 CET' - '2026-12-03 13:48 CET'
+- Model: `GPT-6`
+- Change: Cap saved return-address storage at 256 slots across the frames of one VM stack. Charge allocated slots until frame unwind and let the current frame reuse a released slot at capacity. Empty-frame lookup now raises StackUnderflowException. Operand wrappers allow that exception to propagate in all build configurations.
+- Validation: Strengthened the existing native regression before editing the VM. It failed on the cross-frame limit and empty frame lookup. After the fix, ASan/UBSan stack guards passed 5/5, and the RMI registry suite passed its frame, unwind, and local-slot checks. The normal max_crypto ARM build passed without warnings, and the no-debug-traces gate passed for UF2 SHA-256 `8b9b5f30ef6c8888a6fa04e99a40a8bc7f6868a7ff1657fa362a1eb19bbc56d9`. Pinned fixture, security catalog and CRLF-aware diff checks passed.
+- Result: The rebuilt max_crypto RP2350-overlay emulator installed the unchanged jc305 CAP and replayed the saved baseline transcript through APDU 428 with no resource failures or out-of-flash events. The target RSA-CRT-1024 support query returned `1900FF…9000`. The replay used 12-second APDU and 120-second suite bounds, with the pass conditioned on reaching the target and preserving the expected statuses under the replay tool's existing allowances.
+- Decision: Refer the scoped RES-03 fix for independent review. The admission policy for uploaded subroutines is unchanged. The per-stack limit supplies no evidence about the native stack across nested interpreter contexts. The cycle and hardware evidence remain pending host access.
+- Artifacts/logs: `artifacts/logs/res03-stack-guards-{red,green,arm,pc,vpcd}-20261203.log`, `artifacts/logs/res03-rmi-registry-20261203.log`, and `artifacts/results/resource01-apdu-replay-vpcd-20261203T124815Z/`.

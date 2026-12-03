@@ -200,7 +200,7 @@ void Frame::clearOperands() noexcept { this->tos = this->op; }
  *
  * @return the pc index.
  */
-uint8_t Frame::savePC() {
+uint8_t Frame::savePC(const bool can_allocate_slot) {
   for (uint16_t index = 0; index < this->old_pcs.size(); ++index) {
     old_pc_t &saved = this->old_pcs.at(index);
     if (saved.isUsed) {
@@ -210,7 +210,7 @@ uint8_t Frame::savePC() {
     }
   }
 
-  if (this->old_pcs.size() >= 256) {
+  if (!can_allocate_slot || this->old_pcs.size() >= kMaximumSavedPCs) {
     throw Exceptions::StackOverflowException;
   }
   pc_t saved_pc = this->pc;

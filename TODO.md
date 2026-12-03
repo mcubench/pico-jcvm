@@ -50,6 +50,10 @@ normal image where practical. Measure before optimizing.
 ### CAPIN-04
 
 - [ ] EE11 verified the 64/65-frame boundary and same-session recovery. Injected method-entry allocation failure through the full APDU path passed on the PC emulator (RV-20261106-43, `tools/test-frame-alloc-injection-vpcd`); the hook exists only in diagnostic PC builds.
+- [ ] RES-03 stack guards now cap saved return-address storage across each
+  VM stack and reject empty-frame access. The host regression passes five
+  checks, including reuse and unwind. Independent review and current
+  hardware evidence remain pending.
 
 ### CAPIN-05
 
