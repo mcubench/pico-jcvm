@@ -40325,3 +40325,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The warning-free normal ARM max_crypto build and release diagnostics check passed. The PC build logged existing upstream SDK and OS warnings. Fixture verification passed 93 files, the security requirements checker reported zero errors, and the diff check passed.
 - Decision: Keep RV-39 open for physical validation. This change only clears transient native working state. Hardware cycling was unavailable because repository rules require elevated host access.
 - Artifacts/logs: `build/rv39-mac-{red,green-recheck,arm}.log`, `build/rv39-jcalgtest-mac.log`, `artifacts/logs/symm-crypto-kat-vpcd-20261203T190358Z.log`. Normal max_crypto UF2 SHA-256 `f5f0822c57197b311f904af7e9422dd1202df00f9c6102a87048eec2147331f4`. Local probe CAP SHA-256 `0ab734401f0ffb1d37a81827c150a742379a8e861ac5db498f87aa62426018d5`.
+
+## 2026-12-03 Review SCP03 response size and protection limits 1 min
+
+- Step-Id: `20261203-2004-scp03-response-size`
+- Task: APDU-21 follow-up with APDU-22 evidence cross-check. SPEC INV-09, INV-11 and INV-22, SEC_INV_015 and SEC_INV_021.
+- When: '2026-12-03 20:04 CET' - '2026-12-03 20:05 CET'
+- Model: `GPT-6`
+- Change: Reviewed the response size contract between the card manager and SCP03 wrapper. GET STATUS preflights MAC and padding overhead. The helper subtracts those costs from the caller limit, while wrapping independently caps the protected response body at 256 bytes through its MAC input buffer. With no short Le, callers can supply a larger fallback limit, so preflight may accept data that wrapping later replaces with bare 6F00. The protected VPCD GET DATA path applies its Le preflight only to the application list, while CCID applies it to all supported GET DATA objects (`src/apdu_status.hpp:16-33`, `src/scp03.cpp:495-501,523-555`, `src/ccid_device.cpp:1193-1208,1215-1234`, `choupi/src/main_pc.cpp:1727-1763`).
+- Validation: `ASAN_OPTIONS=detect_leaks=0 tools/test-scp03-keys` passed 28/28, `tools/test-short-apdu` passed, and `tools/security-requirements check` reported 0 errors. The short-APDU cases establish the explicit-Le and fallback rules. The SCP03 tests do not exercise response wrapping or the output-capacity failure branch.
+- Result: The archived EE11 install traces contain successful level-11 and level-13 GET STATUS responses up to 37 protected data bytes, and level-33 responses up to 40. They establish ordinary interoperability and do not reach the 256-byte wrapping bound. No plaintext release was identified on the reviewed wrapping failure branch.
+- Decision: Actual behavior at the protected response capacity limit and the VPCD/CCID Le discrepancy remain unverified. No new firmware build, VPCD or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/apdu21-response-capacity-scp03.log`, `build/apdu21-response-capacity-short.log` and `artifacts/results/gppro-scp03-physical-EE11-20261125T072128Z/`.
