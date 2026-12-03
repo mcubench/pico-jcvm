@@ -3,5 +3,5 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 build_dir="${repo_root}/build/tests/unit/scp03-keys"
 "${repo_root}/tools/env" cmake -S "${repo_root}/tests/unit/scp03_keys" -B "${build_dir}" > /dev/null
-"${repo_root}/tools/env" cmake --build "${build_dir}" --target scp03_keys_test 2>&1 | grep -E 'error|undefined' || true
+"${repo_root}/tools/env" cmake --build "${build_dir}" --target scp03_keys_test
 "${build_dir}/scp03_keys_test"

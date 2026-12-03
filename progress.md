@@ -39980,3 +39980,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The rechecked normal max_crypto ARM build passed without warnings and its no-debug-traces gate passed for UF2 SHA-256 `405b9ce2f4949bbb7b33524b0a1a3742b46450713398dfdd911df27441b26960`. The current overlay emulator installed the unchanged jc305 CAP and replayed the ordinary baseline prefix through APDU 428 with zero resource failures, under a 12-second APDU timeout and a 120-second suite bound.
 - Decision: Refer the scoped fix for review. The host tests establish capacity and reason handling. The replay verifies ordinary pinned-CAP execution with the regenerated ROM. Applet-level exception observations, extended response delivery through PC/SC, and the physical cycle remain pending host access.
 - Artifacts/logs: `artifacts/logs/apdu-outgoing-length-{red,green,arm,arm-recheck,pc,vpcd}-20261203.log` and `artifacts/results/resource01-apdu-replay-vpcd-20261203T130947Z/`.
+
+## 2026-12-03 Accept SCP03 no-data commands without Le 2 min
+
+- Step-Id: `20261203-1919-scp03-case3-framing`
+- Task: RV-20261106-12 / APDU-14 (INV-11, INV-22, SEC_INV_015 and SEC_INV_021)
+- When: '2026-12-03 19:19 CET' - '2026-12-03 19:21 CET'
+- Model: `GPT-6`
+- Change: Derive the minimum protected short APDU length from the five-byte header and the C-MAC. A zero-data case-3 command reaches the existing verifier just like its case-4 form. The test wrapper now propagates compiler failures, and the test summary counts the actual cases.
+- Validation: The new host tests failed before the fix on a valid command without Le and on channel termination after a bad MAC for that same form. Afterward all 28 ASan-enabled SCP03 checks and 30 CCID routing checks passed. The framing tests assemble their own command MAC input using the existing crypto helpers. Fixture verification, security requirements check and diff check passed.
+- Result: The normal max_crypto ARM build passed without warnings, and the no-debug-traces gate passed for UF2 SHA-256 `e71013559f79a3da90cbd5a961a167d628141e1e8d61746d14293c4abe516ddd`.
+- Decision: Refer the scoped change for review. Independent crypto vectors and the hardware/PC/SC validation remain open. The required host access was unavailable for a cycle.
+- Artifacts/logs: `artifacts/logs/scp03-case3-{red,green,route,arm}-20261203.log`.

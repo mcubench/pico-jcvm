@@ -18,13 +18,14 @@ std::map<std::string, std::vector<uint8_t>> store;
 std::string key(const uint8_t *tag, uint8_t length) {
   return std::string(reinterpret_cast<const char *>(tag), length);
 }
+int passes = 0;
 int failures = 0;
 bool fail_writes = false;
 bool fail_commits = false;
 int failure_counter_writes = 0;
 void check(bool ok, const char *name) {
   std::printf("TEST:%s %s\n", ok ? "PASS" : "FAIL", name);
-  failures += ok ? 0 : 1;
+  ++(ok ? passes : failures);
 }
 bool initialize_update() {
   Scp03Session session;
@@ -37,10 +38,12 @@ bool initialize_update() {
 const std::string kKeyset("\x02\xfe" "GPKEYS", 8);
 const std::string kMarker("\x02\xfe" "GPPERS", 8);
 const std::string kFailures("\x02\xfe" "GPFAIL", 8);
+constexpr uint8_t kNoDataCommandHeader[] = {0x84, 0xF2, 0x80, 0x02, 0x08};
 
 // INITIALIZE UPDATE then EXTERNAL AUTHENTICATE at `level` (default C-MAC)
 // with the default key. `correct` false sends a wrong host cryptogram.
-bool authenticate(Scp03Session &session, bool correct, uint8_t level = 0x01) {
+bool authenticate(Scp03Session &session, bool correct, uint8_t level = 0x01,
+                  std::array<uint8_t, 16> *next_command_mac = nullptr) {
   const uint8_t init[] = {0x80, 0x50, 0x00, 0x00, 0x08, 1, 2, 3, 4, 5, 6, 7, 8, 0x00};
   uint8_t response[64];
   size_t length = 0;
@@ -61,6 +64,16 @@ bool authenticate(Scp03Session &session, bool correct, uint8_t level = 0x01) {
   std::memcpy(input + 16, apdu, 13);
   aes_cmac(mac_key, input, sizeof(input), mac);
   std::memcpy(apdu + 13, mac, 8);
+  if (next_command_mac) {
+    uint8_t command_input[sizeof(mac) + sizeof(kNoDataCommandHeader)];
+    std::memcpy(command_input, mac, sizeof(mac));
+    std::memcpy(command_input + sizeof(mac), kNoDataCommandHeader,
+                sizeof(kNoDataCommandHeader));
+    if (!aes_cmac(mac_key, command_input, sizeof(command_input),
+                  next_command_mac->data())) {
+      return false;
+    }
+  }
   return session.externalAuthenticate(apdu, sizeof(apdu));
 }
 uint16_t stored_failures() {
@@ -125,6 +138,44 @@ int main() {
     Scp03Session session;
     check(authenticate(session, true), "default key authenticates");
     check(stored_failures() == 0, "success leaves the counter at 0");
+  }
+
+  for (const bool with_le : {false, true}) {
+    Scp03Session session;
+    std::array<uint8_t, 16> mac{};
+    const bool authenticated = authenticate(session, true, 0x01, &mac);
+    uint8_t command[14]{};
+    std::memcpy(command, kNoDataCommandHeader, sizeof(kNoDataCommandHeader));
+    std::memcpy(command + sizeof(kNoDataCommandHeader), mac.data(), 8);
+    const uint8_t *data = command;
+    size_t length = sizeof(command);
+    check(authenticated && !session.verifyCommand(command, 12, data, length) &&
+              data == nullptr && length == 0,
+          "truncated no-data command is rejected without plaintext");
+    command[4] = 9;
+    check(!session.verifyCommand(command, 13, data, length) &&
+              data == nullptr && length == 0,
+          "short protected command with inconsistent Lc is rejected");
+    command[4] = kNoDataCommandHeader[4];
+    check(session.verifyCommand(command, with_le ? 14 : 13, data, length) &&
+              data == command + sizeof(kNoDataCommandHeader) && length == 0,
+          with_le ? "authenticated no-data command with Le"
+                  : "authenticated no-data command without Le");
+  }
+
+  {
+    Scp03Session session;
+    std::array<uint8_t, 16> mac{};
+    const bool authenticated = authenticate(session, true, 0x01, &mac);
+    uint8_t command[13];
+    std::memcpy(command, kNoDataCommandHeader, sizeof(kNoDataCommandHeader));
+    std::memcpy(command + sizeof(kNoDataCommandHeader), mac.data(), 8);
+    command[sizeof(kNoDataCommandHeader)] ^= 1;
+    const uint8_t *data = command;
+    size_t length = sizeof(command);
+    check(authenticated && !session.verifyCommand(command, sizeof(command), data, length) &&
+              !session.active() && data == nullptr && length == 0,
+          "bad C-MAC on no-data command terminates the channel");
   }
 
   // GP-02 (user decision 2026-11-30): key loading needs C-DECRYPTION. At
@@ -254,7 +305,6 @@ int main() {
           "malformed counter: locked");
   }
 
-  const int total = 18;
-  std::printf("TEST:SUMMARY pass=%d fail=%d\n", total - failures, failures);
+  std::printf("TEST:SUMMARY pass=%d fail=%d\n", passes, failures);
   return failures == 0 ? 0 : 1;
 }

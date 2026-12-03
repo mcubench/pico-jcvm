@@ -35,7 +35,7 @@ Updated 2026-12-03. Use [TODO.md](../TODO.md) for priorities and
   `tools/test-rollback-failure-physical`), CAPIN-07 resolveClassref bound.
   The 2026-12-02 user decision accepts the residual risk of emulator-only
   RV-43 injection.
-- RES-03/BCV-32 stack checks and R41/R42 native APDU checks pass offline.
+- RES-03/BCV-32, R41/R42 and SCP03 no-data framing pass offline.
   BCV-04 nested fetch and current physical checks remain open.
 - The new JCAlgTest extended reference and declared applet-version pair
   are in place. A fresh jCardSim run reproduced all 8,626 statuses. The saved

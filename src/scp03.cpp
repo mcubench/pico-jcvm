@@ -435,8 +435,8 @@ bool Scp03Session::verifyCommand(const uint8_t *apdu, size_t apdu_length,
   wrap_pending_ = false;
   data = nullptr;
   data_length = 0;
-  if (!active_ || apdu == nullptr || apdu_length < 14 || apdu[0] != 0x84 ||
-      apdu[4] < kMacLength) {
+  if (!active_ || apdu == nullptr || apdu_length < 5 + kMacLength ||
+      apdu[0] != 0x84 || apdu[4] < kMacLength) {
     return false;
   }
   const size_t lc = apdu[4];
