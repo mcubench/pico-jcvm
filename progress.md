@@ -40349,3 +40349,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The host checks cover framing, transport state and APDU routing separately. Source review found no APDU reexecution in the final-response retry path. A host that missed a response may have to establish a fresh session to recover synchronization. The pending-response binding gap from `20261203-2003-scp03-response-binding` remains relevant to session failure.
 - Decision: A combined physical check of authenticated command completion, response loss, retry and subsequent reauthentication remains open. No new VPCD or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/apdu20-ccid-rx-framing.log`, `build/apdu20-ccid-progress-flow.log`, `build/apdu20-ccid-apdu-route.log` and `build/apdu20-vpcd-session.log`.
+
+## 2026-12-03 Review session teardown at selection boundaries 1 min
+
+- Step-Id: `20261203-2006-session-selection-teardown`
+- Task: APDU-15, with LOAD-05 and APDU-21 evidence cross-check. SPEC INV-09 and INV-11, SEC_INV_012, SEC_INV_015 and SEC_INV_024.
+- When: '2026-12-03 20:06 CET' - '2026-12-03 20:07 CET'
+- Model: `GPT-6`
+- Change: Compared card-manager cleanup at power, transport and selection boundaries. CCID virtual power events reset SCP03, abort LOAD and clear pending manager response data. Known applet SELECT and SELECT ISD reset SCP03, but the early SELECT ISD response returns before the general pending-response clear and selection does not abort LOAD. VPCD power-off, reset and disconnect invoke the manager reset callback, which clears all three resources. Its SELECT paths change routing and applet selection without invoking that callback (`src/ccid_device.cpp:775-798,851-890`, `choupi/src/vpcd_session.cpp:103-133,150-169,256-265`, `choupi/src/main_pc.cpp:1293-1300`).
+- Validation: `tools/test-vpcd-session` passed 29/29 and `tools/test-ccid-apdu-route` passed 30/30. `tools/security-requirements check` reported 0 errors. The VPCD test checks callback delivery on power-off, reset and disconnect with a fake manager. The routing test does not execute cleanup.
+- Result: The source paths show different selection-boundary cleanup between CCID and VPCD. Earlier reviews covered malformed secure commands and USB reset. This step identifies ordinary selection as a separate lifetime boundary for testing.
+- Decision: Actual cleanup of an active session, pending response and partial LOAD during ISD reselection or applet selection remains unverified. No new VPCD or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: Rerunnable host wrappers listed above and progress steps `20261203-1401-load-session-review`, `20261203-2003-scp03-response-binding`.
