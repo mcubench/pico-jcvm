@@ -39888,3 +39888,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `tools/test-rmi-registry` passed under ASan/UBSan, including receiver replacement, shareable argument handling and the new swap underflow check. `tools/test-stack-frame-guards` passed 5/5, updating the older red stack-guard evidence in BCV-11. `tools/security-requirements check` reported 0 errors.
 - Remaining gaps: The tested stack cases do not establish safe indexed operand rejection before pointer formation. Admission-time stack-depth verification and end-to-end recovery for an invalid indexed operand remain unverified. No new VPCD or hardware run was made. Fix status is for the independent reviewer or user.
 - Artifacts/logs: Rerunnable host wrappers listed above and swap ordering reference `cc928c5f`.
+
+## 2026-12-03 Review exception operand validation
+
+- Step-Id: `20261203-1408-exception-operand-review`
+- Task: RT-09, related BCV-08 and CAP-15 evidence. SPEC INV-18, INV-19 and INV-22, SEC_INV_005, SEC_INV_012 and SEC_INV_015.
+- When: '2026-12-03 14:02 CET' - '2026-12-03 14:08 CET'
+- Model: `GPT-6`
+- Finding: The throw path checks null, array and foreign-owner operands, resolves the instance class, then searches handlers without first verifying Throwable ancestry (`choupi/src/jc_bytecodes/bc_exceptions.cpp:179-206`). Catch-all selection does not perform class matching and a matching handler receives the original reference (`bc_exceptions.cpp:378-398,454-473`). The archived case 158 returned `6F00` instead of reaching its expected SecurityException catch. The reviewed source still lacks the throw-site ancestry guard.
+- Validation: `tools/test-cap-instruction-boundaries` passed 18/18 and `tools/test-stack-frame-guards` passed 5/5. These host checks exercise structural decoder and frame guards. They do not execute the exception operand check. `tools/security-requirements check` reported 0 errors.
+- Existing evidence and gaps: Archived SIO evidence confirms foreign-owner throw rejection. Archived physical malformed CAP checks confirm LOAD rejection of out-of-range exception handlers and controlled runtime failure with subsequent recovery for a range-boundary case. These check separate restrictions and do not close RT-09's type requirement. No fresh diagnostic, emulator or hardware run was made. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/review-regressions/probe-158.log`, `artifacts/logs/delpol2-sio.log`, `artifacts/logs/cap-malformed-physical-20261201T191340Z.log`.
