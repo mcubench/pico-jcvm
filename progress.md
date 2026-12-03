@@ -40169,3 +40169,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The new cases exercise read-back mismatch independently of the existing interrupted-program cases. All test hooks are local to the host fixture.
 - Decision: Keep the TX-28 verdict with the independent reviewer or user. The tests cover the journal path in the host flash shim. Physical read-back faults and other write paths remain open. No firmware source changed, so ARM build, device cycling and profiling were skipped.
 - Artifacts/logs: `build/tx28-readback-mismatch.log`.
+
+## 2026-12-03 Review GlobalPlatform registry capacity 1 min
+
+- Step-Id: `20261203-1955-registry-capacity-review`
+- Task: RES-16, with APDU-05 and APDU-07 evidence cross-check. SPEC INV-09, INV-11 and INV-28, SEC_INV_017 and SEC_INV_021.
+- When: '2026-12-03 19:55 CET' - '2026-12-03 19:56 CET'
+- Model: `GPT-6`
+- Change: Reviewed the eight dynamic package slots, 40 instance records per package, finite owner-ID allocation and fixed retained-context cache. LOAD requires a free ID in both package stores before writing the CAP. INSTALL rejects a full per-package registry before starting applet execution and repeats the check before journal publication. Owner-ID allocation separately skips durable and retained owners (`src/cap_load.cpp:1090-1102,1322-1333,1478-1491,1529-1533`, `src/cap_store.cpp:556-574,735-757`, `choupi/src/applet_owner_allocator.hpp:8-19`, `choupi/src/main.cpp:145-146,2110-2116`).
+- Validation: `tools/test-gp-registry` passed 54/54 for encoding, capacity checks and continuation query handling. `tools/test-rp2350-fs-overlay` reported `fail=0` and passed full per-package registry and cross-package duplicate preflight cases. `tools/security-requirements check` reported 0 errors.
+- Result: The overlay fixture reaches the instance-record limit through direct storage calls. Channel resource bounds follow the single selection context reviewed in `20261203-1946-apdu-channel-review`. That review's unsupported-channel dispatch coverage gap remains.
+- Decision: The full authenticated LOAD and INSTALL refusal paths, owner-ID exhaustion, registry preservation across reboot and reuse after deletion remain unverified at capacity. No new firmware build or physical run was made. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/res16-overlay.log` and rerunnable host wrappers listed above.
