@@ -382,7 +382,9 @@ See the [review](docs/archive/review_20261106.md) and [detailed cases](.agent/ar
   legal and invalid operands, follow-on APDU recovery, typed reference/int
   cases and cross-AID SIO identity. EE11 passed the 24 legal operands and
   typed cases. Verify physical invalid-operand recovery and cross-AID SIO.
-  Keep integer-range checks ahead of pointer arithmetic as in R03. [R60](docs/archive/review_20261106.md#r60--p1-positive-depth-dup_x-duplicates-the-wrong-stack-segment)
+  The related BCV-32 `swap_x` check now validates operand depth before pointer
+  arithmetic and passes the host underflow regression. Current-image physical
+  evidence remains open. [R60](docs/archive/review_20261106.md#r60--p1-positive-depth-dup_x-duplicates-the-wrong-stack-segment)
 
 - [ ] **RV-20261106-12 — Accept 13-byte no-data case-3 SCP03 commands.** Owner: GP-01. Test valid independent MAC vectors with/without Le, malformed lengths and failed-MAC recovery; derive minimum length from supported APDU cases. [R12](docs/archive/review_20261106.md#r12--p2-scp03-rejects-a-valid-no-data-case-3-protected-command)
 

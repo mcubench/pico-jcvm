@@ -39853,3 +39853,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `tools/test-rp2350-fs-overlay` reported `fail=0`, including unpublication of CRC-invalid code after rescan, replacement after CRC failure and a revision change when slot address and length are reused. `tools/test-firmware-flash-boundary` passed. `tools/security-requirements check` reported 0 errors.
 - Remaining gaps: The byte comparison binds the staged LOAD input to the just-written ARM payload. The CRC protects accidental storage corruption on rescan. Neither is a policy-version record proving that an already-installed CAP passed the current admission rules, and the cached lookup does not recompute the CRC. Archived step `20261129-1840-g4-restore-regression` explains the restore validator removal. Physical corrupt-slot recovery and current-policy validation of legacy restored CAPs remain unverified. No new VPCD or hardware run was made. Fix status is for the independent reviewer or user.
 - Artifacts/logs: Rerunnable host wrappers listed above and archived restore-regression evidence.
+
+## 2026-12-03 Validate swap operand depth before pointer access 2 min
+
+- Step-Id: `20261203-1358-bcv32-swap-depth`
+- Task: BCV-32 / RV-20261106-60 (INV-18, INV-22, SEC_INV_005, SEC_INV_009 and SEC_INV_015)
+- When: '2026-12-03 13:58 CET' - '2026-12-03 14:00 CET'
+- Model: `GPT-6`
+- Change: Compare the requested swap width against the current frame's available operand depth before forming any of the requested pointers. Route underflow through the same VM exception as `dup_x`, with no Java exception dispatch for the invalid operand stack. Keep legal swap ordering and word metadata.
+- Validation: The new native regression failed before the change because the short stack produced SecurityException. The RMI registry suite then passed under ASan/UBSan, with the underflow preserving the single operand and its reference owner. Fixture verification, the security requirements check and CRLF-aware diff checks passed. The normal max_crypto ARM build passed without warnings, and the no-debug-traces gate passed for UF2 SHA-256 `e70bc562a81514f782520f25ec45fdcba07e04e1eca43ee31662c84086b71b55`.
+- Result: The rebuilt max_crypto RP2350-overlay emulator replayed the unchanged jc305 baseline transcript through APDU 428 with no resource failures. This exercised ordinary applet behavior, while the targeted native test covered the swap boundary. The replay used 12-second APDU and 120-second suite bounds and required reaching the target with the replay tool's expected statuses.
+- Decision: Refer the scoped BCV-32 fix for independent review. Current-image physical stack evidence and the cycle are pending host access.
+- Artifacts/logs: `artifacts/logs/bcv32-swap-bounds-{red,green,arm,pc,vpcd}-20261203.log` and `artifacts/results/resource01-apdu-replay-vpcd-20261203T130009Z/`.

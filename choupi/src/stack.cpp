@@ -943,21 +943,17 @@ void Stack::swap(const uint8_t m, const uint8_t n) {
     throw Exceptions::RuntimeException;
   }
 
-#ifdef JCRE_STACK_OVERFLOW_PROTECTION
-
-  // Checking if the operand stack has enough words to swap.
-  if ((jword_t *)(current_frame.getTOS() - (m + n)) < current_frame.getOP()) {
-    // Stack overflow detected!!!!
-    throw Exceptions::SecurityException;
+  jword_t *const old_tos = current_frame.getTOS();
+  const std::ptrdiff_t available = old_tos - current_frame.getOP();
+  if (available < m + n) {
+    throw Exceptions::StackUnderflowException;
   }
-
-#endif /* JCRE_STACK_OVERFLOW_PROTECTION */
 
   tmp_index = 0;
 
   // copy m word(s) from the stack to tmp array.
   for (foo = m; foo > 0; foo--) {
-    jword_t *word = current_frame.getTOS() - foo;
+    jword_t *word = old_tos - foo;
     tmp[tmp_index] = *word;
     tmp_kinds[tmp_index] = this->getValueKind(word);
     tmp_reference_owners[tmp_index] =
@@ -967,7 +963,7 @@ void Stack::swap(const uint8_t m, const uint8_t n) {
 
   // copy n word(s) from the stack to tmp array.
   for (foo = (uint8_t)(n + m); foo > m; foo--) {
-    jword_t *word = current_frame.getTOS() - foo;
+    jword_t *word = old_tos - foo;
     tmp[tmp_index] = *word;
     tmp_kinds[tmp_index] = this->getValueKind(word);
     tmp_reference_owners[tmp_index] =
@@ -975,7 +971,7 @@ void Stack::swap(const uint8_t m, const uint8_t n) {
     tmp_index++;
   }
 
-  bar = (int16_t *)(current_frame.getTOS() - (n + m));
+  bar = old_tos - (n + m);
 
   for (foo = 0; foo < n + m; foo++) {
     *bar = tmp[foo];

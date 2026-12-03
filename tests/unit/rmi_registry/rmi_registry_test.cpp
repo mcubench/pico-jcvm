@@ -1627,6 +1627,17 @@ void verify_shareable_cross_context_arguments() {
     assert(shuffled_stack.pop_Reference() == receiver);
     assert(shuffled_stack.pop_Short() == 0x1357);
 
+    shuffled_stack.push_Reference(receiver, 22);
+    bool swap_underflow = false;
+    try {
+      shuffled_stack.swap(1, 1);
+    } catch (jcvm::Exceptions error) {
+      swap_underflow = error == jcvm::Exceptions::StackUnderflowException;
+    }
+    assert(swap_underflow);
+    const auto unswapped = shuffled_stack.pop_ReferenceValue();
+    assert(unswapped.reference == receiver && unswapped.owner == 22);
+
     jcvm::Stack private_reference_stack;
     push_test_frame(private_reference_stack, 0, 0, 2);
     private_reference_stack.push_Reference(receiver);
