@@ -39932,3 +39932,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `tools/test-short-apdu` passed against the worktree changes. Both the 260-byte and 1,029-byte fixtures checked pre-receive and outgoing state rejection, the reported reason codes, negative and past-end offsets, and zero bytes returned at the buffer end. `tools/test-apdu-parser-fuzz` passed 250,000 short and 12,288 extended inputs. `tools/security-requirements check` reported 0 errors.
 - Remaining gaps: The context tests do not invoke the native override through an installed applet. The fuzz suite exercises parsing and leaves transport-to-applet delivery, out-of-order sequences across all three API calls, and buffer non-exposure evidence open. No new VPCD or hardware run was made. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `tests/unit/short_apdu/apdu_context_test.cpp` and rerunnable host wrappers listed above.
+
+## 2026-12-03 Review extended APDU limits and capability advertisement
+
+- Step-Id: `20261203-1412-extended-apdu-review`
+- Task: APDU-25 and APDU-03. SPEC INV-06, INV-09 and INV-22, SEC_INV_009 and SEC_INV_021.
+- When: '2026-12-03 14:05 CET' - '2026-12-03 14:12 CET'
+- Model: `GPT-6`
+- Change: Reviewed the declared 1,022-byte command and response limits. The CCID descriptor advertises extended APDU exchange and derives its message size from the same constant as the receive buffer. The ATR is fixed and contains no historical bytes (`src/ccid_device.cpp:50-95`). The parser enforces the extended command data limit and exact case length (`src/short_apdu.hpp:55-82`). The VM resolves ExtendedLength in trusted ROM and rejects extended commands for a non-opted-in applet (`choupi/src/main.cpp:2643-2670,2781-2807`).
+- Finding: Extended Le can be exposed to the applet up to the Java short limit. `setOutgoingLength` enforces the smaller response buffer limit (`choupi/src/context.cpp:1145-1182`). The applet-visible Le describes the host request and may exceed the capacity the applet can use. The descriptor and source checks do not establish which hosts negotiate extended operation with this ATR and CCID descriptor.
+- Validation: `tools/test-short-apdu` passed, including extended parse and response-limit checks. `tools/test-ccid-rx-framing` passed lengths, bounds, slot state and fragmentation checks. `tools/security-requirements check` reported 0 errors.
+- Remaining gaps: The host tests do not exercise installed applet opt-in, maximum-sized commands and responses through PC/SC, or host enumeration on Linux and Windows with the current image. No new VPCD or hardware run was made. Fix status is for the independent reviewer or user.
+- Artifacts/logs: Rerunnable host wrappers listed above and `docs/supported-profile.md` extended APDU profile.
