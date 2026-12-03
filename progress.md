@@ -39796,3 +39796,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The warning-free normal max_crypto ARM build and no-debug-traces check passed for UF2 SHA-256 `954bda5c6592b7b32d6ddd5cac1769a44ac323e1de64cab8176058271c702cdd`. The updated probe logs both actual reader identities and retains `power_cycle=not_verified_by_script`.
 - Decision: Confirm the live wrapper with identified hardware when host access is available. USB, PC/SC, a firmware cycle and physical power removal were outside this offline run.
 - Artifacts/logs: `artifacts/logs/powerup-reader-selection-{red,green,arm}-20261203.log` and the rerunnable `tools/test-powerup-reader-selection` wrapper.
+
+## 2026-12-03 Review interrupted GlobalPlatform LOAD staging
+
+- Step-Id: `20261203-1401-load-session-review`
+- Task: LOAD-05, with APDU-15 and INST-01 evidence cross-check. SPEC INV-11, INV-18 and INV-22, SEC_INV_015, SEC_INV_018 and SEC_INV_024.
+- When: '2026-12-03 13:57 CET' - '2026-12-03 14:01 CET'
+- Model: `GPT-6`
+- Change: Reviewed transfer setup, continuation and reset. Non-final blocks append to the bounded RAM buffer. Only the final block calls validation and publication. Invalid block input resets the loader. Transfer abort clears the active flag, byte count and expected block number, and is reached from CCID virtual power and bus reset and the VPCD card-manager reset hook (`src/cap_load.cpp:1215-1278`, `src/ccid_device.cpp:775-798,1556-1558`, `choupi/src/main_pc.cpp:1293-1300`).
+- Finding: The SCP03 verification-failure return paths do not call the loader's transfer abort (`src/ccid_device.cpp:980-998`, `choupi/src/main_pc.cpp:1621-1628`). A C-MAC failure can end SCP03 while staged LOAD state remains. Later LOAD admission checks command authentication and the loader's transfer state independently, without a channel identity in the transfer state. This is a source finding about transfer lifetime. No cross-session behavior or partial package publication was demonstrated.
+- Validation: `tools/test-vpcd-session` passed 29/29 and `tools/test-gp-registry` passed 54/54. The first uses a fake card-manager reset callback and the second covers registry behavior. Neither drives an interrupted real LOAD through reset and subsequent lookup. `tools/security-requirements check` reported 0 errors.
+- Remaining gaps: Direct SELECT and INSTALL checks following mid-transfer reset or power loss, and handling of a staged LOAD across SCP03 termination and re-authentication, remain unverified. No new VPCD or hardware run was made. Fix status is for the independent reviewer or user.
+- Artifacts/logs: Rerunnable host wrappers listed above and archived malformed final-LOAD evidence under LOAD-05.
