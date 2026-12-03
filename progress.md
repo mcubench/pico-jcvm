@@ -40157,3 +40157,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The assertion-enabled run verifies deadline arithmetic and scope cleanup with a simulated clock. It does not execute the interpreter timeout branch or exercise the physical watchdog.
 - Decision: Actual APDU abort, transaction and context cleanup, and a subsequent authorized command after timeout or watchdog reboot remain unverified. No new firmware build or physical run was made. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/tests/unit/execution-budget-assertions/`.
+
+## 2026-12-03 Exercise flash journal read-back mismatch handling 2 min
+
+- Step-Id: `20261203-1953-tx28-journal-readback`
+- Task: TX-28 / PERSIST-03. SPEC INV-14, SEC_INV_010 and SEC_INV_015.
+- When: '2026-12-03 19:53 CET' - '2026-12-03 19:55 CET'
+- Model: `GPT-6`
+- Change: Add two cases to the RP2350 filesystem overlay suite. The host flash shim omits one programmed byte while reporting a successful flash call, so the real journal read-back comparison detects the mismatch.
+- Validation: `tools/test-rp2350-fs-overlay` passed 173 checks with zero failures. Ordinary sync rejected the journal append, recorded one snapshot and zero journal successes, and reopened with the complete new state. An in-transaction single-tag commit rejected the same mismatch, invalidated the append position, and reopened with both original records intact. `tools/security-requirements check` and `git diff --check` passed.
+- Result: The new cases exercise read-back mismatch independently of the existing interrupted-program cases. All test hooks are local to the host fixture.
+- Decision: Keep the TX-28 verdict with the independent reviewer or user. The tests cover the journal path in the host flash shim. Physical read-back faults and other write paths remain open. No firmware source changed, so ARM build, device cycling and profiling were skipped.
+- Artifacts/logs: `build/tx28-readback-mismatch.log`.

@@ -78,6 +78,7 @@ std::array<uint8_t, 2 * 1024 * 1024> cross_store_committed_flash;
 std::array<uint8_t, 0x27000> filesystem_snapshot_scratch;
 size_t flash_mutation_count = 0;
 size_t fail_after_mutations = static_cast<size_t>(-1);
+bool skip_next_programmed_byte = false;
 bool persistent_transaction_active = false;
 
 struct ReclaimerRootContext {
@@ -347,6 +348,11 @@ void flash_range_program(uint32_t offset, const uint8_t *data, size_t count) {
     before_flash_mutation();
     if ((fake_flash[offset + index] & data[index]) != data[index]) {
       std::abort();
+    }
+    if (skip_next_programmed_byte && fake_flash[offset + index] != data[index]) {
+      // Simulate a missed programming pulse while the flash call succeeds.
+      skip_next_programmed_byte = false;
+      continue;
     }
     fake_flash[offset + index] &= data[index];
   }
@@ -4733,6 +4739,21 @@ int main(const int argc, char **argv) {
          append_mutations == 256 && fs_init() == 0 && new_state();
     expect(ok, "journal_append_commits_tracked_change_and_replays");
 
+    fake_flash = base_flash;
+    reset_flash_failure();
+    const bool mismatch_staged = fs_init() == 0 &&
+                                 rp2350_fs_test_journal_next() != 0 &&
+                                 apply_change();
+    skip_next_programmed_byte = mismatch_staged;
+    const bool mismatch_sync_succeeded = mismatch_staged && fs_sync() == 0;
+    const bool mismatch_injected = !skip_next_programmed_byte;
+    skip_next_programmed_byte = false;
+    choupi_fs_take_apdu_stats(&stats);
+    expect(mismatch_sync_succeeded && mismatch_injected &&
+               stats.syncs_journaled == 0 && stats.syncs_written == 1 &&
+               fs_init() == 0 && new_state(),
+           "journal_readback_mismatch_recovers_with_full_snapshot");
+
     bool every_cut_atomic = ok;
     for (size_t cut = 0; every_cut_atomic && cut < append_mutations; ++cut) {
       fake_flash = base_flash;
@@ -5050,6 +5071,25 @@ int main(const int argc, char **argv) {
                   equals(other, sizeof(other), other_old, sizeof(other_old));
     }
     expect(every_cut, "commit_tag_every_power_cut_is_atomic");
+
+    fake_flash = commit_base;
+    reset_flash_failure();
+    persistent_transaction_active = true;
+    const bool mismatch_staged =
+        fs_init() == 0 && rp2350_fs_test_journal_next() != 0 &&
+        fs_write(other, sizeof(other), other_new, sizeof(other_new)) == 0 &&
+        fs_write(counter, sizeof(counter), new_value, sizeof(new_value)) == 0;
+    skip_next_programmed_byte = mismatch_staged;
+    const bool mismatch_refused =
+        mismatch_staged && fs_commit_tag(counter, sizeof(counter)) != 0;
+    const bool mismatch_injected = !skip_next_programmed_byte;
+    skip_next_programmed_byte = false;
+    persistent_transaction_active = false;
+    expect(mismatch_refused && mismatch_injected &&
+               rp2350_fs_test_journal_next() == 0 && fs_init() == 0 &&
+               equals(counter, sizeof(counter), old_value, sizeof(old_value)) &&
+               equals(other, sizeof(other), other_old, sizeof(other_old)),
+           "commit_tag_readback_mismatch_refuses_transactional_publication");
 
     // Without a usable journal, a transaction cannot commit one record alone.
     fake_flash = commit_base;
