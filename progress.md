@@ -39910,3 +39910,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `tools/test-cap-native-opcode-policy` passed 5/5 for package classification. `tools/test-native-index` passed 7/7 against the available PC generated header, matching 222 dispatcher labels to bitmap entries and checking runtime guard presence in source. Neither host check executes the opcode guard. `tools/security-requirements check` reported 0 errors.
 - Existing evidence and gaps: Archived F42D logs show LOAD returning `6A80` for both native-opcode rejection cases. The evidence supports the direct bytecode boundary. It does not establish transitive ROM entry-point authorization or data-memory execute protection on ARM, which remain separate gaps under SEC_INV_003 and RT-08. No new VPCD or hardware run was made. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `artifacts/logs/cap-malformed-physical-20261201T191340Z.log` and rerunnable host wrappers listed above.
+
+## 2026-12-03 Review private ROM import authorization
+
+- Step-Id: `20261203-1410-rom-import-review`
+- Task: API-11 and BCV-27, with RT-11 and CAP-18 evidence cross-check. SPEC INV-03, INV-07 and INV-18, SEC_INV_003 and SEC_INV_015.
+- When: '2026-12-03 14:03 CET' - '2026-12-03 14:10 CET'
+- Model: `GPT-6`
+- Change: Reviewed dynamic-to-ROM import resolution. Resolver candidates must match package AID and compatible version or an explicit ROM compatibility rule. The resolver then refuses a dynamic caller's ROM import unless the requested AID exactly matches the public API list. INSTALL invokes this resolver for every declared import (`choupi/src/jc_handlers/jc_import.cpp:144-181,229-276`, `src/cap_load.cpp:862-897`). Compatibility aliases still pass through the public-AID gate. The gate decides package access and supplies no independent public-member authorization proof.
+- Validation: `tools/test-cap-constant-pool-validation` passed 66/66, including export helper checks. `tools/test-native-index` passed 7/7 against the available PC generated header with 223 dispatcher entries. This is generated metadata evidence, with no integrated ROM import resolution in either host check. `tools/security-requirements check` reported 0 errors.
+- Existing evidence and gaps: Archived `CAPIN-02-IMPORT-POLICY` records INSTALL changing from `9000` to `6982` for direct private-ROM import, with no installed instance and a passing normal control. This establishes the tested direct package boundary. Transitive public ROM entry-point authorization and a complete trusted member-access mapping remain unverified. No new VPCD or hardware run was made. Fix status is for the independent reviewer or user.
+- Artifacts/logs: Archived `CAPIN-02-IMPORT-POLICY` evidence and rerunnable host wrappers listed above.
