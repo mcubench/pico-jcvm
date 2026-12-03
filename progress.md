@@ -40421,3 +40421,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The original scalar and complete array survive abort and simulated cold restore. The same array update succeeds in a fresh transaction, consumes the exact capacity and survives reopening the store.
 - Decision: Keep applet-level exception dispatch and actual power interruption open. The change is confined to host tests, so no ARM rebuild, hardware cycle or flash-traffic profiling was required.
 - Artifacts/logs: `build/tx27-capacity-reset.log`, `build/tx27-persistent-recheck.log`.
+
+## 2026-12-03 Verify transient ECDSA private-key lifetimes 4 min
+
+- Step-Id: `20261203-2011-ecdsa-key-lifetimes`
+- Task: RV-20261106-57 / CRY-07 and CRY-09. SPEC INV-04, INV-07 and INV-13.
+- When: '2026-12-03 20:11 CET' - '2026-12-03 20:15 CET'
+- Model: `GPT-6`
+- Change: Extend the repository-owned probe to exercise the existing native ECDSA API with the same P-256 components in persistent, clear-on-reset and clear-on-deselect private keys. Return signatures for independent Python Cryptography verification. Reuse an applet-held key after each clear event and reload it with scalar 2. Add a focused selector to the asymmetric VPCD wrapper.
+- Validation: `tools/test-asymm-crypto-vpcd --ecdsa-lifetimes-only` passed 22 checks, including independent verification of 14 SHA-256 and SHA-384 signatures. Clear-on-deselect and reader-reset clearing produced uninitialized-key reason 2. The reset-transient key survived deselection and the persistent key survived reader reset. All 25 existing EC APDU vectors and all 215 symmetric vectors passed. Fixture verification passed 93 files, the security requirements checker reported zero errors and the diff check passed.
+- Result: The current native implementation passed the matrix without firmware changes. The PC build logged upstream toolchain warnings. Archived F42D case 178 already confirms selected-context ECDSA signing with a clear-on-deselect key (`artifacts/logs/jcsystem-transaction-physical-20261201T163919Z.log`, `8000B20000 → 079000`).
+- Decision: Keep the full physical matrix open. Production source and pinned CAPs were untouched, so this test-only change did not require a new ARM build. The standard wrapper leaves the emulator configured for asymm_crypto.
+- Artifacts/logs: `build/rv57-ecdsa-wrapper.log`, `build/rv57-legacy-ec-recheck.log`, `build/rv57-probe-symm-recheck.log`. Local probe CAP SHA-256 `7b1f5d3ce497359a83a527fdeb3e0c3cdf532e438783d25fc4163bfc9fb30375`.

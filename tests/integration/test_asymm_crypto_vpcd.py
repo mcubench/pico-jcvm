@@ -3,11 +3,18 @@
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import math
 import random
+import re
 import subprocess
+import sys
 from pathlib import Path
+
+from cryptography.exceptions import InvalidSignature
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.asymmetric import ec
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -362,7 +369,77 @@ def _rsa_fixture(bits: int) -> tuple[int, int, int]:
                 return n, pow(e, -1, phi), e
 
 
+def check_ecdsa_key_lifetimes() -> int:
+    message = b"ECDSA key lifetime"
+    select_manager = bytes.fromhex("00A4040008A00000015100000000")
+    select_applet = bytes.fromhex(f"00A4040009{APPLET_AID}00")
+    command = [
+        sys.executable, str(ROOT / "tests/integration/pc_vpcd_applet_test.py"),
+        "--cap-code", str(ROOT / "build/symm-crypto-probe/load-code.bin"),
+        "--applet-aid", APPLET_AID, "--package-id", "56", "--passes", "1",
+        "--flash-copy", str(ROOT / "build/symm-crypto-probe/flash-ecdsa-lifetimes.bin"),
+        "--log", str(ROOT / "build/symm-crypto-probe/ecdsa-lifetimes.log"),
+        "--connect-timeout", "15", "--apdu-timeout", "20",
+    ]
+    checks = []
+
+    def add(apdu, expected, label, digest, reset=False):
+        command.extend(("--apdu", apdu.hex(), "--expect-apdu-status", "9000"))
+        checks.append((expected, label, digest))
+        if reset:
+            command.extend(("--reset-after-custom-apdu", str(len(checks))))
+
+    for algorithm, digest in ((33, hashes.SHA256()), (34, hashes.SHA384())):
+        def sign(operation, scalar, label, reset=False):
+            apdu = bytes((0x80, 0x17, algorithm, operation, len(message)))
+            add(apdu + message + b"\x00", scalar, label, digest, reset)
+
+        state = bytes((0x80, 0x17, algorithm, 4, 0))
+        for operation, label in ((1, "persistent"), (2, "clear-on-reset"),
+                                 (3, "clear-on-deselect")):
+            sign(operation, 1, label)
+        add(select_manager, None, "deselect", digest)
+        add(select_applet, None, "reselect", digest)
+        add(state, b"\x00\x02", "cleared on deselect", digest)
+        sign(5, 2, "reload after deselect")
+
+        sign(2, 1, "clear-on-reset before deselect")
+        add(select_manager, None, "deselect", digest)
+        add(select_applet, None, "reselect", digest)
+        add(state, b"\x01\x00", "clear-on-reset survives deselect", digest, reset=True)
+        add(state, b"\x00\x02", "cleared on reader reset", digest)
+        sign(5, 2, "reload after reader reset")
+        sign(1, 1, "persistent before reader reset", reset=True)
+        add(state, b"\x01\x00", "persistent survives reader reset", digest)
+
+    completed = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
+    print(completed.stdout, end="")
+    print(completed.stderr, end="", file=sys.stderr)
+    if completed.returncode:
+        return completed.returncode
+    responses = dict(re.findall(r"^TEST:PASS custom APDU (\d+) response=([0-9A-F]+)$",
+                                completed.stdout, re.MULTILINE))
+    for index, (expected, label, digest) in enumerate(checks, start=1):
+        data = bytes.fromhex(responses[str(index)])[:-2]
+        if isinstance(expected, int):
+            public = ec.derive_private_key(expected, ec.SECP256R1()).public_key()
+            try:
+                public.verify(data, message, ec.ECDSA(digest))
+            except InvalidSignature as error:
+                raise RuntimeError(f"{digest.name} {label}: invalid signature") from error
+        elif expected is not None and data != expected:
+            raise RuntimeError(f"{digest.name} {label}: expected {expected.hex()}, got {data.hex()}")
+        if expected is not None:
+            print(f"TEST:PASS ECDSA {digest.name} {label}")
+    print(f"TEST:SUMMARY ecdsa_key_lifetimes={sum(expected is not None for expected, _, _ in checks)} fail=0")
+    return 0
+
+
 def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--ecdsa-lifetimes-only", action="store_true")
+    if parser.parse_args().ecdsa_lifetimes_only:
+        return check_ecdsa_key_lifetimes()
     log = ROOT / "artifacts/logs/asymm-crypto-keypair-vpcd-20261027.log"
     command = [
         str(ROOT / "tools/env"), "python3",
@@ -398,7 +475,7 @@ def main() -> int:
                               for _, _, label in cases)
     print(f"TEST:SUMMARY asymmetric_vectors={len(cases)} sha_vectors=10 rsa_key_builder_vectors=5 ec_key_builder_vectors=3 ecdsa_vectors={ecdsa_vectors} ec_key_agreement_vectors={agreement_vectors} ec_keypair_vectors={keypair_vectors} rsa_keypair_vectors={rsa_keypair_vectors} rsa_signature_vectors={rsa_signature_vectors} fail=0")
     print(f"TEST:LOG {log}")
-    return 0
+    return check_ecdsa_key_lifetimes()
 
 
 if __name__ == "__main__":
