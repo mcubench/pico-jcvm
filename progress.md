@@ -39737,3 +39737,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `tools/test-jcarray` and `tools/test-rmi-registry` passed. The array host build emitted existing qualifier and range-loop warnings. The passing tests cover array behavior and foreign-reference lifetime and ownership, including handle collision checks for GC. `tools/security-requirements check` reported 0 errors.
 - Remaining gaps: The observed tests do not exercise two packages with differing component types at the same constant-pool index, or validate the type again after persistent restore. This remains a source finding. No new VPCD or hardware run was made. Fix status is for the independent reviewer or user.
 - Artifacts/logs: Rerunnable host wrappers listed above and archived review R27.
+
+## 2026-12-03 Review transitive CAP dependency preflight
+
+- Step-Id: `20261203-1357-transitive-import-review`
+- Task: CAP-18 / RV-20261106-55, with LOAD-18 and INST-05 evidence cross-check. SPEC INV-07, INV-11 and INV-18, SEC_INV_015 and SEC_INV_018.
+- When: '2026-12-03 13:53 CET' - '2026-12-03 13:57 CET'
+- Model: `GPT-6`
+- Change: Reviewed the INSTALL closure and package-version resolution. The preflight visits each queued dynamic package once and checks all of its declared imports before validating referenced exports. A visited bitmap bounds revisits in a cycle (`src/cap_load.cpp:862-915,1037-1087`). Dynamic imports require the same major version, a resident minor version at least as new as requested, and a matching AID. The newer-API exception is limited to ROM packages (`choupi/src/jc_handlers/jc_import.cpp:249-269`). Package DELETE checks dependency presence separately (`src/cap_load.cpp:1622-1632`).
+- Validation: `tools/test-gp-delete` passed 26/26 and `tools/test-cap-constant-pool-validation` passed 66/66. These host checks cover deletion policy and export helper behavior. `tools/security-requirements check` reported 0 errors.
+- Existing evidence: The archived `CAPIN-01-TRANSITIVE-DEPENDENCIES` step records a red/green INSTALL result from `9000` to `6A88` for an applet importing a library with a missing declared dependency. The fixture leaves that dependency unused by the library's constant pool. This supplies a scoped transitive INSTALL rejection case beyond the direct-import evidence cited by CAP-18.
+- Remaining gaps: The existing positive case is an ordinary staged link. It does not show the same three-package installation succeeding after the correct dependency arrives, or rejecting an incompatible version. A transitive dependency used by library bytecode, a package cycle through INSTALL, and normal-image physical acceptance remain unverified. No new VPCD or hardware run was made. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `4a2f0996`, `artifacts/logs/rmi-external-link-missing-library-dependency-20261112T162034Z.log`, and the rerunnable host wrappers listed above.
