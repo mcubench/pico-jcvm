@@ -39550,3 +39550,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Remaining gaps: The LOAD control-flow pass checks instruction widths and branch destinations (`src/cap_instruction_boundaries.hpp:212-248`). It does not compare local operands to the declared local count. The unit evidence covers the runtime guard for the exercised cases. It leaves end-to-end opcode dispatch and APDU recovery at these boundaries and admission-time local-index validation unverified. No new hardware run was made.
 - Decision: Refer RT-05 runtime evidence and the BCV-12 admission gap for independent review. The reviewer or user retains the fix verdict.
 - Artifacts/logs: `tools/test-rmi-registry`, implementation commit `b36e9cf1`.
+
+## 2026-12-03 Review nested context and frame restoration
+
+- Step-Id: `20261203-1344-nested-context-review`
+- Task: FW-18 / RV-20261106-02 (P1), with FW-17 and RES-12 evidence cross-checks. SPEC INV-19 and INV-22, SEC_INV_012 and SEC_INV_015.
+- When: '2026-12-03 13:42 CET' - '2026-12-03 13:44 CET'
+- Model: `GPT-6`
+- Change: Reviewed nested interpreter entry, failure cleanup and context restoration. The interpreter captures the entry frame depth, and `Stack::unwindToDepth` wipes and removes the newest frames first (`choupi/src/interpretor.cpp:131-155`, `choupi/src/stack.hpp:172-185`). `ActiveContextScope` restores the previous context pointer on exit (`interpretor.cpp:78-86`).
+- Finding (FW-18 / INV-19): Restoration calls the same setter as entry. The setter overwrites the resumed context's saved previous AID with the context being exited (`choupi/src/context.cpp:50-62`). The native previous-context API reads that saved AID (`choupi/src/jni.cpp:1910-1925`). Source review therefore indicates that a nested return can replace the resumed caller's context history even though the active context pointer is restored. The unit test covers simple switches and explicitly expects the immediately departed context's AID after switching back. It does not assert preservation of the resumed context's original caller across interpreter scopes.
+- Validation: `tools/test-rmi-registry` passed under ASan/UBSan, including `unwind_callers=1`, `package_id_unwind=1` and `previous_context_aid=1`. Its frame assertions cover caller PCs and scalar locals. `tools/test-execution-budget` passed. Its timeout-unwind assertion covers release of a simulated budget scope, with no interpreter frame or applet identity assertion. The archived F42D SIO log confirms one cross-AID exception unwind and active context restore. `tools/security-requirements check` reported 0 errors.
+- Remaining gaps: Previous-AID behavior across nested interpreter returns remains a source finding. Integrated preservation of PCs, locals, roots and identity through multiple nested callbacks under Java/ISO exceptions, allocation failure and timeout remains unverified. No new hardware run was made. Fix status remains with the independent reviewer or user.
+- Artifacts/logs: `artifacts/logs/sio-cross-aid-physical-20261130T121448Z.log`, rerunnable host wrappers listed above.
