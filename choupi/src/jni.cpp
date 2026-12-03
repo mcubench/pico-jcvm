@@ -1538,6 +1538,10 @@ jshort_t runtime_RuntimeBridge_receiveAPDUIncoming() {
   return static_cast<jshort_t>(context.getAPDUIncomingLength());
 }
 
+jshort_t javacard_framework_APDU_receiveBytes(jref_t, jshort_t offset) {
+  return Context::getActiveContext().receiveAPDUBytes(offset);
+}
+
 void runtime_RuntimeBridge_setAPDUOutgoing(
     std::shared_ptr<JC_Array> buffer, const jshort_t offset,
     const jshort_t length) {

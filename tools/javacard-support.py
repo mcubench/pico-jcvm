@@ -650,6 +650,7 @@ def emit(config: dict[str, bool], out_dir: Path, profile: str) -> None:
     write_if_changed(
         out_dir / "javacard-native-methods.txt",
         "\n".join((
+            "javacard/framework|APDU|APDU/receiveBytes(S)S|instance",
             "javacard/framework|JCSystem|JCSystem/beginTransaction()V|static",
             "javacard/framework|JCSystem|JCSystem/abortTransaction()V|static",
             "javacard/framework|JCSystem|JCSystem/commitTransaction()V|static",

@@ -116,6 +116,10 @@ resolve to an invalid token and fail closed.
 - Applets implementing `javacardx.apdu.ExtendedLength` can exchange
   extended APDUs with up to 1,022 bytes of command data and 1,022 bytes of
   response data. Each command fits in one CCID XfrBlock.
+- After `setIncomingAndReceive()`, `receiveBytes()` returns zero for a
+  valid offset because the command is fully buffered. It reports
+  `ILLEGAL_USE` outside the incoming state and `BUFFER_BOUNDS` for offsets
+  outside the APDU buffer. An empty receive can start at the buffer end.
 - A short command without Le (case 3) may still return response data:
   `APDU.setOutgoing()` reports 256, as when Le is unknown.
 - T=1 waiting-time extension is not implemented.

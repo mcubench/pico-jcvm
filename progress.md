@@ -39944,3 +39944,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `tools/test-short-apdu` passed, including extended parse and response-limit checks. `tools/test-ccid-rx-framing` passed lengths, bounds, slot state and fragmentation checks. `tools/security-requirements check` reported 0 errors.
 - Remaining gaps: The host tests do not exercise installed applet opt-in, maximum-sized commands and responses through PC/SC, or host enumeration on Linux and Windows with the current image. No new VPCD or hardware run was made. Fix status is for the independent reviewer or user.
 - Artifacts/logs: Rerunnable host wrappers listed above and `docs/supported-profile.md` extended APDU profile.
+
+## 2026-12-03 Validate buffered APDU reception through native dispatch 4 min
+
+- Step-Id: `20261203-1401-native-receive-bytes`
+- Task: RV-20261106-41 / APDU-04 (INV-03, INV-09, INV-22)
+- When: '2026-12-03 14:01 CET' - '2026-12-03 14:05 CET'
+- Model: `GPT-6`
+- Change: Bind `APDU.receiveBytes(short)` through the existing ROM native-method generator. The native runtime checks incoming state and offsets against the live APDU buffer. A zero-byte receive at the buffer end is valid because the complete command is already buffered. Documented that behavior in the supported profile. The SDK pins and CAP bytes are unchanged.
+- Validation: The new native-map assertion failed before implementation. All 17 support-tool tests and 53 short-APDU tests passed afterward. The receive cases exercise both buffer sizes, the exact ILLEGAL_USE and BUFFER_BOUNDS reasons, and a valid zero-byte receive after bounds errors. The generated ARM and PC dispatch headers both call the native APDU method. Fixture verification, security requirements and CRLF-aware diff checks passed.
+- Result: The initial ARM build regenerated the ROM mask and reported existing SDK/Maven setup warnings. A subsequent normal max_crypto ARM build passed without warnings and passed the no-debug-traces gate for UF2 SHA-256 `1e23922e986b0cc0ddf7af9b15899207c017537797e2ff7c6760273a899e6ac8`. The current overlay emulator installed the unchanged jc305 CAP and replayed the ordinary baseline prefix through APDU 428 with zero resource failures, using a 12-second APDU timeout and a 120-second suite bound.
+- Decision: The host tests establish native state and reason handling. The replay verifies ordinary pinned-CAP execution with the new ROM mask. Applet-level exception observations and a physical cycle remain open pending host access.
+- Artifacts/logs: `artifacts/logs/apdu-receive-native-{red,context,arm,arm-recheck,pc,vpcd}-20261203.log` and `artifacts/results/resource01-apdu-replay-vpcd-20261203T130540Z/`.

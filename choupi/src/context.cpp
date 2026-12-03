@@ -1200,6 +1200,21 @@ void Context::markAPDUIncomingReceived() {
   this->apdu_state = 2;
 }
 
+jshort_t Context::receiveAPDUBytes(const jshort_t offset) {
+  if (this->apdu_state != 1 && this->apdu_state != 2) {
+    this->pending_apdu_exception_reason = 1; // APDUException.ILLEGAL_USE
+    throw Exceptions::APDUException;
+  }
+  if (offset < 0 || this->apdu_buffer_ref.isNullPointer() ||
+      static_cast<uint16_t>(offset) >
+          this->heap.getArray(this->apdu_buffer_ref)->size()) {
+    this->pending_apdu_exception_reason = 2; // APDUException.BUFFER_BOUNDS
+    throw Exceptions::APDUException;
+  }
+  // The transport already buffered all input for setIncomingAndReceive().
+  return 0;
+}
+
 void Context::setAPDUOutgoing(std::shared_ptr<JC_Array> buffer,
                               const uint16_t offset,
                               const uint16_t length) {

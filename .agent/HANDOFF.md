@@ -35,8 +35,8 @@ Updated 2026-12-03. Use [TODO.md](../TODO.md) for priorities and
   `tools/test-rollback-failure-physical`), CAPIN-07 resolveClassref bound.
   The 2026-12-02 user decision accepts the residual risk of emulator-only
   RV-43 injection.
-- RES-03 frame guards and BCV-32 swap bounds pass offline. BCV-04 nested
-  fetch recovery and physical stack checks remain open.
+- RES-03 frame guards, BCV-32 swap bounds and R41 native reception checks
+  pass offline. BCV-04 nested fetch and current physical checks remain open.
 - The new JCAlgTest extended reference and declared applet-version pair
   are in place. A fresh jCardSim run reproduced all 8,626 statuses. The saved
   plain VPCD run exhausted storage. Its replay now has zero unexpected

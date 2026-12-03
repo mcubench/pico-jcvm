@@ -2,6 +2,7 @@
 #include "exceptions.hpp"
 #include "jc_types/jc_array.hpp"
 #include "jc_types/jc_array_type.hpp"
+#include "short_apdu.hpp"
 
 #include <cstdio>
 #include <cstdlib>
@@ -108,6 +109,32 @@ int main() {
   context.setAPDUBufferRef(jcvm::jref_t{}, 0, 0, false);
   context.markAPDUIncomingReceived();
   expect(context.beginAPDUOutgoing(false) == 256, "case1_outgoing_is_256");
+
+  for (const uint16_t capacity : {260, 7 + pico_jcvm::kMaxExtendedApduData}) {
+    const auto incoming =
+        jcvm::Heap::addGlobalArray(capacity, jcvm::JAVA_ARRAY_T_BYTE);
+    context.setAPDUBufferRef(incoming, 8, 24, true);
+    expect(throws_apdu_exception([&context] { context.receiveAPDUBytes(0); }) &&
+               context.consumePendingAPDUExceptionReason() == 1,
+           "receive_bytes_requires_incoming_state");
+    context.markAPDUIncomingReceived();
+    expect(throws_apdu_exception([&context] { context.receiveAPDUBytes(-1); }) &&
+               context.consumePendingAPDUExceptionReason() == 2,
+           "receive_bytes_rejects_negative_offset");
+    expect(throws_apdu_exception([&context, capacity] {
+             context.receiveAPDUBytes(static_cast<jcvm::jshort_t>(capacity + 1));
+           }) && context.consumePendingAPDUExceptionReason() == 2,
+           "receive_bytes_rejects_offset_past_buffer");
+    expect(context.receiveAPDUBytes(static_cast<jcvm::jshort_t>(capacity)) == 0 &&
+               context.receiveAPDUBytes(5) == 0 && context.getAPDUState() == 2,
+           "receive_bytes_at_end_returns_zero_preserving_state");
+    (void)context.beginAPDUOutgoing(capacity > 260);
+    expect(throws_apdu_exception([&context] { context.receiveAPDUBytes(0); }) &&
+               context.consumePendingAPDUExceptionReason() == 1,
+           "receive_bytes_rejects_outgoing_state");
+    jcvm::Heap::releaseGlobalArray(incoming);
+  }
+
   jcvm::Context::setActiveContext(nullptr);
   return EXIT_SUCCESS;
 }

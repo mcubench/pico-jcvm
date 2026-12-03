@@ -265,6 +265,7 @@ public:
   uint8_t getAPDUState() const noexcept;
   bool isAPDUOutgoingNoChaining() const noexcept;
   void markAPDUIncomingReceived();
+  jshort_t receiveAPDUBytes(jshort_t offset);
   void setAPDUOutgoing(std::shared_ptr<JC_Array> buffer, uint16_t offset,
                        uint16_t length);
   uint8_t getAPDUOutgoingByte(uint16_t index) const;
