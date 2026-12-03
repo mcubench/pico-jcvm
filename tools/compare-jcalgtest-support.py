@@ -22,16 +22,11 @@ SIGNATURE_FACTORY_SECTION = (
 
 # JCAlgTest v1.8.2 emits the same selected cipher/signature support through
 # both the one-byte algorithm query and the getInstance parameter matrix.
-# Canonicalize those aliases to the capability row generated from the profile.
+# Keep parameter rows that the profile lists separately out of this map.
 CIPHER_FACTORY_ALGORITHMS = {
     "CIPHER_RSA PAD_NOPAD": ("javacardx.crypto.Cipher", "ALG_RSA_NOPAD"),
     "CIPHER_RSA PAD_PKCS1": ("javacardx.crypto.Cipher", "ALG_RSA_PKCS1"),
     "CIPHER_RSA PAD_PKCS1_OAEP": ("javacardx.crypto.Cipher", "ALG_RSA_PKCS1_OAEP"),
-    "CIPHER_AES_XTS PAD_NULL": ("javacardx.crypto.Cipher", "ALG_AES_XTS"),
-    "CIPHER_AES_CCM PAD_NULL": ("javacardx.crypto.AEADCipher", "CIPHER_AES_CCM"),
-    "CIPHER_AES_GCM PAD_NULL": ("javacardx.crypto.AEADCipher", "CIPHER_AES_GCM"),
-    "CIPHER_AES_CFB PAD_NULL": ("javacardx.crypto.Cipher", "ALG_AES_CFB"),
-    "CIPHER_AES_CBC PAD_NOPAD": ("javacardx.crypto.Cipher", "ALG_AES_BLOCK_128_CBC_NOPAD"),
     "CIPHER_AES_ECB PAD_NOPAD": ("javacardx.crypto.Cipher", "ALG_AES_BLOCK_128_ECB_NOPAD"),
     "CIPHER_AES_CBC PAD_ISO9797_M1": ("javacardx.crypto.Cipher", "ALG_AES_CBC_ISO9797_M1"),
     "CIPHER_AES_CBC PAD_ISO9797_M2": ("javacardx.crypto.Cipher", "ALG_AES_CBC_ISO9797_M2"),
@@ -39,7 +34,6 @@ CIPHER_FACTORY_ALGORITHMS = {
     "CIPHER_AES_ECB PAD_ISO9797_M1": ("javacardx.crypto.Cipher", "ALG_AES_ECB_ISO9797_M1"),
     "CIPHER_AES_ECB PAD_ISO9797_M2": ("javacardx.crypto.Cipher", "ALG_AES_ECB_ISO9797_M2"),
     "CIPHER_AES_ECB PAD_PKCS5": ("javacardx.crypto.Cipher", "ALG_AES_ECB_PKCS5"),
-    "CIPHER_DES_CBC PAD_NOPAD": ("javacardx.crypto.Cipher", "ALG_DES_CBC_NOPAD"),
     "CIPHER_DES_ECB PAD_NOPAD": ("javacardx.crypto.Cipher", "ALG_DES_ECB_NOPAD"),
     "CIPHER_DES_CBC PAD_ISO9797_M1": ("javacardx.crypto.Cipher", "ALG_DES_CBC_ISO9797_M1"),
     "CIPHER_DES_CBC PAD_ISO9797_M2": ("javacardx.crypto.Cipher", "ALG_DES_CBC_ISO9797_M2"),
@@ -115,10 +109,7 @@ def canonical_support_identity(section: str, algorithm: str) -> tuple[str, str]:
         if algorithm.startswith("ALG_EC_FP LENGTH_EC_FP_"):
             return section, "ALG_EC_FP"
     if section == CIPHER_FACTORY_SECTION:
-        # These two parameterized overloads are separately selectable flags.
-        if algorithm in ("CIPHER_AES_CBC PAD_NOPAD", "CIPHER_DES_CBC PAD_NOPAD"):
-            return section, algorithm
-        return CIPHER_FACTORY_ALGORITHMS.get((algorithm), (section, algorithm))
+        return CIPHER_FACTORY_ALGORITHMS.get(algorithm, (section, algorithm))
     if section == SIGNATURE_FACTORY_SECTION:
         signature_algorithm = SIGNATURE_FACTORY_ALGORITHMS.get(algorithm)
         if signature_algorithm:

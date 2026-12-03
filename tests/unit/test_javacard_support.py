@@ -460,6 +460,33 @@ class JavaCardSupportTests(unittest.TestCase):
                         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
                         self.assertIn("COMPARE:FAIL applet_version_mismatch", result.stdout)
 
+    def test_comparator_keeps_declared_cipher_factory_rows_distinct(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            expected = directory / "expected.csv"
+            report = directory / "report.csv"
+            reference = directory / "reference.csv"
+            section = (
+                "javacardx.crypto.Cipher.getInstance(byte cipherAlgorithm, "
+                "byte paddingAlgorithm, boolean externalAccess)"
+            )
+            algorithms = ("AES_CFB", "AES_XTS", "AES_GCM", "AES_CCM")
+            rows = [f"CIPHER_{algorithm} PAD_NULL" for algorithm in algorithms]
+            expected.write_text(
+                "section;algorithm_name\n" + "".join(f"{section};{row}\n" for row in rows)
+            )
+            contents = "AlgTest applet version;1.8.5_jc305\nalgorithm_name;is_supported\n"
+            contents += section + "\n" + "".join(f"{row};yes\n" for row in rows)
+            report.write_text(contents)
+            reference.write_text(contents)
+            command = [
+                sys.executable, str(COMPARATOR), str(report), str(reference),
+                "--expected-support", str(expected),
+            ]
+            compared = subprocess.run(command, text=True, capture_output=True)
+            self.assertEqual(compared.returncode, 0, compared.stdout + compared.stderr)
+            self.assertIn("expected=4 actual=4 unexpected=0 missing=0", compared.stdout)
+
     def test_comparator_canonicalizes_crypto_factory_aliases(self):
         with tempfile.TemporaryDirectory() as temporary:
             directory = Path(temporary)

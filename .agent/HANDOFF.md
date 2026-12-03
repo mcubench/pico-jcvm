@@ -44,7 +44,9 @@ Updated 2026-12-03. Use [TODO.md](../TODO.md) for priorities and
   positives, 33 missing declared identities and 110 error statuses.
   The overlay replay recovered the first resource failure and reproduced
   the 15 jc305 PQCKeyFactory/KEM `6A86` replies with 15.313% peak storage.
-  [API-03](../TODO.md#api-03) tracks the full support rerun.
+  The comparator preserves declared Cipher factory rows, and scoped overlay
+  CFB/XTS and AEADCipher CCM/GCM probes passed. [API-03](../TODO.md#api-03)
+  tracks the full support rerun and physical factory coverage.
 - Continue the batched P0 physical cases in TODO. The exact EE11 RSA-CRT
   replay passed at APDU 7110. The external request asks for Windows starting
   state from memory. The EE11 transaction and RAM-pressure checks are
