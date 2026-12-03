@@ -39842,3 +39842,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `tools/test-gp-registry` passed 54/54 and `tools/test-ccid-apdu-route` passed 30/30. The former verifies registry responses and the latter verifies routing and authorization decisions. `tools/security-requirements check` reported 0 errors.
 - Remaining gaps: The prior INST-03 review provides simulated interruption and archived restart evidence for combined installation. There is no physical tear result for that transition, and neither host suite verifies authorization or recovery of an applet locking transition. No new VPCD or hardware run was made. Fix status is for the independent reviewer or user.
 - Artifacts/logs: Rerunnable host wrappers listed above and step `20261203-1402-install-recovery-review`.
+
+## 2026-12-03 Review validated CAP content binding
+
+- Step-Id: `20261203-1405-cap-content-binding-review`
+- Task: LOAD-07, with LOAD-06 and LOAD-14 cross-checks. SPEC INV-14 and INV-18, SEC_INV_006, SEC_INV_015 and SEC_INV_018.
+- When: '2026-12-03 14:00 CET' - '2026-12-03 14:05 CET'
+- Model: `GPT-6`
+- Change: Reviewed the ARM CAP store and LOAD, INSTALL and restore handoff. The store records a code CRC, rescans the written slot and compares the mapped payload byte for byte with the input before returning success (`src/cap_store.cpp:478-518`). Rescan refuses to publish a slot with a mismatched code CRC. Lookup returns a cached pointer, length and optional revision (`cap_store.cpp:439-444,532-542`). INSTALL revalidates the stored payload including control flow. Restore repeats structural and local linkage checks, without repeating control-flow admission (`src/cap_load.cpp:1405-1416,1848-1865`).
+- Validation: `tools/test-rp2350-fs-overlay` reported `fail=0`, including unpublication of CRC-invalid code after rescan, replacement after CRC failure and a revision change when slot address and length are reused. `tools/test-firmware-flash-boundary` passed. `tools/security-requirements check` reported 0 errors.
+- Remaining gaps: The byte comparison binds the staged LOAD input to the just-written ARM payload. The CRC protects accidental storage corruption on rescan. Neither is a policy-version record proving that an already-installed CAP passed the current admission rules, and the cached lookup does not recompute the CRC. Archived step `20261129-1840-g4-restore-regression` explains the restore validator removal. Physical corrupt-slot recovery and current-policy validation of legacy restored CAPs remain unverified. No new VPCD or hardware run was made. Fix status is for the independent reviewer or user.
+- Artifacts/logs: Rerunnable host wrappers listed above and archived restore-regression evidence.
