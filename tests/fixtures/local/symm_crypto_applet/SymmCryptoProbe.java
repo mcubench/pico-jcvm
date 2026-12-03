@@ -8,6 +8,7 @@ import javacard.framework.JCSystem;
 import javacard.framework.Util;
 import javacard.security.AESKey;
 import javacard.security.DESKey;
+import javacard.security.ECKey;
 import javacard.security.ECPrivateKey;
 import javacard.security.ECPublicKey;
 import javacard.security.CryptoException;
@@ -404,37 +405,57 @@ public final class SymmCryptoProbe extends Applet {
     byte[] n = {(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xff,0,0,0,0,(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xbc,(byte)0xe6,(byte)0xfa,(byte)0xad,(byte)0xa7,0x17,(byte)0x9e,(byte)0x84,(byte)0xf3,(byte)0xb9,(byte)0xca,(byte)0xc2,(byte)0xfc,0x63,0x25,0x51};
     // Operations 1 through 3 export a signature for the three key lifetimes.
     // Operation 5 reloads the same key object with a different scalar.
+    // Operations 6 through 8 exercise omitted and inconsistent cofactors.
     byte[] scalar = {operation == 5 ? (byte)2 : (byte)1};
     byte type = operation == 2 ? KeyBuilder.TYPE_EC_FP_PRIVATE_TRANSIENT_RESET :
         operation == 3 ? KeyBuilder.TYPE_EC_FP_PRIVATE_TRANSIENT_DESELECT :
         KeyBuilder.TYPE_EC_FP_PRIVATE;
     ECPrivateKey privateKey = operation == 5 ? retainedEcdsaKey :
         (ECPrivateKey)KeyBuilder.buildKey(type, KeyBuilder.LENGTH_EC_FP_256, false);
-    setEcDomain(privateKey, p, a, b, g, n);
+    setEcDomain(privateKey, p, a, b, g, n, operation != 6);
     privateKey.setS(scalar, (short)0, (short)scalar.length);
-    signature.init(privateKey, Signature.MODE_SIGN);
+    if (operation == 6 && !privateKey.isInitialized()) {
+      output[0] = 3;
+      return 1;
+    }
+    if (operation == 7) privateKey.setK((short)2);
+    try {
+      signature.init(privateKey, Signature.MODE_SIGN);
+    } catch (CryptoException exception) {
+      if (operation != 7) throw exception;
+      output[0] = 0x11;
+      output[1] = (byte)exception.getReason();
+      return 2;
+    }
     short signedLength = signature.sign(message, (short)0, messageLength,
         output, (short)0);
-    if (operation != 0) {
+    if (operation > 0 && operation <= 5) {
       retainedEcdsaKey = privateKey;
       return signedLength;
     }
     ECPublicKey publicKey = (ECPublicKey)KeyBuilder.buildKey(
         KeyBuilder.TYPE_EC_FP_PUBLIC, KeyBuilder.LENGTH_EC_FP_256, false);
-    setEcDomain(publicKey, p, a, b, g, n);
+    setEcDomain(publicKey, p, a, b, g, n, operation != 6);
     publicKey.setW(g, (short)0, (short)g.length);
-    signature.init(publicKey, Signature.MODE_VERIFY);
+    if (operation == 6 && !publicKey.isInitialized()) {
+      output[0] = 4;
+      return 1;
+    }
+    if (operation == 8) publicKey.setK((short)2);
+    try {
+      signature.init(publicKey, Signature.MODE_VERIFY);
+    } catch (CryptoException exception) {
+      if (operation != 8) throw exception;
+      output[0] = 0x12;
+      output[1] = (byte)exception.getReason();
+      return 2;
+    }
     output[0] = signature.verify(message, (short)0, messageLength, output,
         (short)0, signedLength) ? (byte)1 : (byte)2;
     return 1;
   }
 
-  private static void setEcDomain(ECPrivateKey key, byte[] p, byte[] a,
-      byte[] b, byte[] g, byte[] n) {
-    setEcDomain(key, p, a, b, g, n, true);
-  }
-
-  private static void setEcDomain(ECPrivateKey key, byte[] p, byte[] a,
+  private static void setEcDomain(ECKey key, byte[] p, byte[] a,
       byte[] b, byte[] g, byte[] n, boolean initializeCofactor) {
     key.setFieldFP(p, (short)0, (short)p.length);
     key.setA(a, (short)0, (short)a.length);
@@ -442,16 +463,6 @@ public final class SymmCryptoProbe extends Applet {
     key.setG(g, (short)0, (short)g.length);
     key.setR(n, (short)0, (short)n.length);
     if (initializeCofactor) key.setK((short)1);
-  }
-
-  private static void setEcDomain(ECPublicKey key, byte[] p, byte[] a,
-      byte[] b, byte[] g, byte[] n) {
-    key.setFieldFP(p, (short)0, (short)p.length);
-    key.setA(a, (short)0, (short)a.length);
-    key.setB(b, (short)0, (short)b.length);
-    key.setG(g, (short)0, (short)g.length);
-    key.setR(n, (short)0, (short)n.length);
-    key.setK((short)1);
   }
 
   private static short runKeyAgreement(byte algorithm, byte options,
@@ -463,12 +474,27 @@ public final class SymmCryptoProbe extends Applet {
     byte[] n = {(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xff,0,0,0,0,(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xbc,(byte)0xe6,(byte)0xfa,(byte)0xad,(byte)0xa7,0x17,(byte)0x9e,(byte)0x84,(byte)0xf3,(byte)0xb9,(byte)0xca,(byte)0xc2,(byte)0xfc,0x63,0x25,0x51};
     ECPrivateKey privateKey = (ECPrivateKey)KeyBuilder.buildKey(
         KeyBuilder.TYPE_EC_FP_PRIVATE, KeyBuilder.LENGTH_EC_FP_256, false);
-    setEcDomain(privateKey, p, a, b, g, n, options == 0);
+    // Options 0 and 5 start with K=1. Options 1 through 4 exercise omission
+    // or an explicit setter value. Option 5 changes K after initialization.
+    setEcDomain(privateKey, p, a, b, g, n, options == 0 || options == 5);
     byte[] scalar = {1};
     privateKey.setS(scalar, (short)0, (short)1);
+    if (options == 3 || options == 4) {
+      try {
+        privateKey.setK(options == 3 ? (short)0 : (short)-1);
+        output[0] = 0;
+      } catch (CryptoException exception) {
+        output[0] = (byte)exception.getReason();
+      }
+      return 1;
+    }
+    if (options == 2) privateKey.setK((short)2);
     KeyAgreement agreement = KeyAgreement.getInstance(algorithm, false);
     try {
       agreement.init(privateKey);
+      if (options == 5) privateKey.setK((short)2);
+      return agreement.generateSecret(g, (short)0, (short)g.length, output,
+          (short)0);
     } catch (CryptoException exception) {
       if (options != 0) {
         output[0] = (byte)exception.getReason();
@@ -476,8 +502,6 @@ public final class SymmCryptoProbe extends Applet {
       }
       throw exception;
     }
-    return agreement.generateSecret(g, (short)0, (short)g.length, output,
-        (short)0);
   }
 
   private static byte runEcKeyPair(byte selector) {

@@ -21,6 +21,40 @@ ROOT = Path(__file__).resolve().parents[2]
 APPLET_AID = "A00000015100020101"
 
 
+def ec_cofactor_vectors() -> list[tuple[bytes, bytes, str]]:
+    cases = []
+    message = b"ECDSA cofactor"
+    for algorithm, name in ((33, "SHA-256"), (34, "SHA-384")):
+        for operation, response, label in (
+                (6, b"\x01", "omitted K leaves both keys initialized and permits sign/verify"),
+                (7, b"\x11\x01", "inconsistent private K rejects sign init"),
+                (8, b"\x12\x01", "inconsistent public K rejects verify init")):
+            apdu = bytes((0x80, 0x17, algorithm, operation, len(message)))
+            cases.append((apdu + message + b"\x00", response + b"\x90\x00",
+                          f"ECDSA algorithm={algorithm} {name} cofactor: {label}"))
+
+    public = ec.derive_private_key(1, ec.SECP256R1()).public_key()
+    generator_x = public.public_numbers().x.to_bytes(32, "big")
+    hashed_x = hashlib.sha1(generator_x).digest()
+    for algorithm, name, secret, requires_k in (
+            (1, "DH", hashed_x, False), (2, "DHC", hashed_x, True),
+            (3, "DH plain", generator_x, False), (4, "DHC plain", generator_x, True)):
+        for option, response, label in (
+                (0, secret, "accepts K=1"),
+                (1, b"\x02" if requires_k else secret, "handles omitted K"),
+                (2, b"\x01", "rejects inconsistent K at init"),
+                (5, b"\x01", "rejects inconsistent K after init")):
+            apdu = bytes((0x80, 0x18, algorithm, option, 0))
+            cases.append((apdu, response + b"\x90\x00",
+                          f"EC key agreement {name} cofactor: {label}"))
+
+    for option, cofactor in ((3, 0), (4, -1)):
+        apdu = bytes((0x80, 0x18, 1, option, 0))
+        cases.append((apdu, b"\x01\x90\x00",
+                      f"EC key agreement cofactor: setK rejects explicit {cofactor}"))
+    return cases
+
+
 def vectors() -> list[tuple[bytes, bytes, str]]:
     algorithms = {
         1: hashlib.sha1,
@@ -78,6 +112,7 @@ def vectors() -> list[tuple[bytes, bytes, str]]:
                     "EC DH accepts a key without cofactor"))
     results.append((bytes((0x80, 0x18, 2, 0, 1, 1, 0)), b"\x02\x90\x00",
                     "EC DHC rejects an uninitialized cofactor"))
+    results.extend(ec_cofactor_vectors())
     for selector, bits in enumerate((192, 224, 256, 384, 521, 128, 160)):
         command = bytes((0x80, 0x19, selector, 0, 0))
         results.append((command, b"\x01\x90\x00",
@@ -435,11 +470,35 @@ def check_ecdsa_key_lifetimes() -> int:
     return 0
 
 
+def check_ec_cofactors() -> int:
+    command = [
+        sys.executable, str(ROOT / "tests/integration/pc_vpcd_applet_test.py"),
+        "--cap-code", str(ROOT / "build/symm-crypto-probe/load-code.bin"),
+        "--applet-aid", APPLET_AID, "--package-id", "56", "--passes", "1",
+        "--flash-copy", str(ROOT / "build/symm-crypto-probe/flash-ec-cofactors.bin"),
+        "--log", str(ROOT / "build/symm-crypto-probe/ec-cofactors.log"),
+        "--connect-timeout", "15", "--apdu-timeout", "20",
+    ]
+    cases = ec_cofactor_vectors()
+    for index, (apdu, expected, label) in enumerate(cases, start=1):
+        print(f"TEST:CASE custom APDU {index} {label}", flush=True)
+        command.extend(("--apdu", apdu.hex(), "--expect-apdu-response", expected.hex()))
+    completed = subprocess.run(command, cwd=ROOT, check=False)
+    if completed.returncode == 0:
+        print(f"TEST:SUMMARY ec_cofactor_vectors={len(cases)} fail=0")
+    return completed.returncode
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--ecdsa-lifetimes-only", action="store_true")
-    if parser.parse_args().ecdsa_lifetimes_only:
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--ecdsa-lifetimes-only", action="store_true")
+    modes.add_argument("--ec-cofactors-only", action="store_true")
+    args = parser.parse_args()
+    if args.ecdsa_lifetimes_only:
         return check_ecdsa_key_lifetimes()
+    if args.ec_cofactors_only:
+        return check_ec_cofactors()
     log = ROOT / "artifacts/logs/asymm-crypto-keypair-vpcd-20261027.log"
     command = [
         str(ROOT / "tools/env"), "python3",

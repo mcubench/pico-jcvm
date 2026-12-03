@@ -40433,3 +40433,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The current native implementation passed the matrix without firmware changes. The PC build logged upstream toolchain warnings. Archived F42D case 178 already confirms selected-context ECDSA signing with a clear-on-deselect key (`artifacts/logs/jcsystem-transaction-physical-20261201T163919Z.log`, `8000B20000 → 079000`).
 - Decision: Keep the full physical matrix open. Production source and pinned CAPs were untouched, so this test-only change did not require a new ARM build. The standard wrapper leaves the emulator configured for asymm_crypto.
 - Artifacts/logs: `build/rv57-ecdsa-wrapper.log`, `build/rv57-legacy-ec-recheck.log`, `build/rv57-probe-symm-recheck.log`. Local probe CAP SHA-256 `7b1f5d3ce497359a83a527fdeb3e0c3cdf532e438783d25fc4163bfc9fb30375`.
+
+## 2026-12-03 Verify EC cofactor rules through applet API calls 3 min
+
+- Step-Id: `20261203-2016-ec-cofactor-applet-matrix`
+- Task: RV-20261106-37 and RV-20261106-28 / API-08. SPEC INV-04 and INV-07.
+- When: '2026-12-03 20:16 CET' - '2026-12-03 20:19 CET'
+- Model: `GPT-6`
+- Change: Extend the repository-owned probe and asymmetric vector runner to verify omitted K for public and private readiness and ECDSA sign/verify. Check exact rejection reasons for inconsistent K in ECDSA initialization and in both hashed and plain DH/DHC. Check inconsistency introduced after agreement initialization and rejection of explicit zero and negative setter values. Reuse the same vectors in the existing physical wrapper with the cofactor label filter.
+- Validation: The older overlay emulator returned `039000` for the first omitted-K ECDSA case, indicating that the private key still reported uninitialized. The current emulator returned `019000`. `tools/test-asymm-crypto-vpcd --ec-cofactors-only` passed all 24 cases. The final rebuilt probe repeated the 24 checks and all 22 ECDSA key-lifetime checks. Fixture verification passed 93 files, the security requirements checker reported zero errors and the diff check passed.
+- Result: The applet checks confirm the earlier native cofactor fix with exact operation responses. This change only extends tests. No ARM build or hardware access was required for the host checks.
+- Decision: Keep physical acceptance open. ECTester LOAD remains a separate issue because the applet matrix uses the repository-owned probe.
+- Artifacts/logs: `build/rv37-applet-{baseline,cofactors,wrapper,lifetime-recheck}.log`. Local probe CAP SHA-256 `20cf2d58bb3cbe749c2cfee4ab50dba8e0935ae110c2be063ef6464c42bf3308`.
