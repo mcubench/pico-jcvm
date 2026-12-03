@@ -39621,3 +39621,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Existing evidence: Commit `8d73cb7c` records F42D rejection of missing required components with no package in the subsequent inventory, followed by a successful control install. The later F42D run records 31/31 malformed LOAD rejects and a passing positive control. Both are scoped hardware results.
 - Remaining gaps: The A-to-B-to-C dependency cases from RV-55 remain unverified. Restore rechecks structure and local linkage through `validate_cap_code`, with no repeat of the LOAD control-flow pass on that path (`src/cap_load.cpp:1807-1870`). Legacy stored CAP lookup and exact Descriptor-free method-start evidence remain open. No new hardware run was made. Fix status remains with the independent reviewer or user.
 - Artifacts/logs: `artifacts/logs/cap-malformed-physical-20261201T191340Z.log`, `8d73cb7c` and the rerunnable host wrappers listed above.
+
+## 2026-12-03 Review instance-field linkage and receiver checks
+
+- Step-Id: `20261203-1349-instance-field-review`
+- Task: CAPIN-05 (P1), CAP-12 and related RT-06. SPEC INV-18 and INV-19, SEC_INV_005 and SEC_INV_015.
+- When: '2026-12-03 13:47 CET' - '2026-12-03 13:49 CET'
+- Model: `GPT-6`
+- Change: Reviewed the separate field linkage and runtime checks. LOAD checks internal field tokens against the declaring class layout (`src/cap_load.cpp:733-762`). INSTALL resolves external classes and rejects a ROM-declared InstanceFieldref for uploaded code (`src/cap_load.cpp:943-955`). At access time the resolver checks the declaring package and field kind, walks the receiver hierarchy with a depth bound, and checks for overflow before applying inherited offsets (`choupi/src/jc_bytecodes/bc_object_field.cpp:145-201`). The related constructor guard consumes pending initialization when uploaded code invokes a ROM method on a ROM-class receiver (`choupi/src/jc_bytecodes/bc_invoke.cpp:841`).
+- Validation: `tools/test-cap-constant-pool-validation` passed 66/66, including internal field-token layout and external export-validation helper cases. `tools/security-requirements check` reported 0 errors. The adjacent `tools/test-cap-static-field` check still fails 0/3 on the previously recorded dormant StaticField accessor offsets (review item #28). That suite exercises static initialization parsing.
+- Existing evidence: Archived steps `20261120-2128-rv06-field-receiver-fixtures` and `20261120-2135-capin05-06-receiver-fixtures` record controlled receiver rejection and follow-on manager recovery. The case with a ROM object as receiver uses an internal field reference. It does not cover the separate INSTALL-time external ROM field-reference rejection.
+- Remaining gaps: Dedicated external ROM InstanceFieldref rejection evidence remains missing, and constant-pool compatibility at admission remains incomplete. No new VPCD or hardware run was made. Fix status is for the independent reviewer or user.
+- Artifacts/logs: Archived progress steps and the rerunnable host wrappers listed above.
