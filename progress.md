@@ -39680,3 +39680,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Existing evidence: Archived step `jcalgtest-install-params-c900-20261016` verifies bytes and the three Java frame locals for a two-byte install parameter in VPCD. Archived step `20261128-2310-g3-static-export-fix` records 3/3 positive static-offset checks in VPCD and on F42D.
 - Remaining gaps: The cited checks leave malformed BER or trailing fields through actual INSTALL and end-to-end parameter delivery around the signed-byte length boundary unverified. The positive static-offset replay does not establish rejection of all malformed external field offsets. No new VPCD or hardware run was made. Fix status is for the independent reviewer or user.
 - Artifacts/logs: Archived progress steps and rerunnable host wrappers listed above.
+
+## 2026-12-03 Review transaction-created references and reclamation
+
+- Step-Id: `20261203-1353-aborted-allocation-review`
+- Task: TX-26 / RV-20261106-47, with TX-16 evidence cross-check. SPEC INV-14, INV-15 and INV-19, SEC_INV_004, SEC_INV_010 and SEC_INV_011.
+- When: '2026-12-03 13:50 CET' - '2026-12-03 13:53 CET'
+- Model: `GPT-6`
+- Change: Reviewed the abort order, reference cleanup and array release. Transaction finish restores RAM undo records before invoking the applet transaction hook (`choupi/src/jc_handlers/flashmemory.cpp:143-154`). The hook nulls typed stack aliases and local transient array entries in the allocating context and clears the tracking list (`choupi/src/context.cpp:515-547`, `stack.cpp:226-239`, `jc_types/jc_array.cpp:1379-1399`). Foreign-tagged transient array entries are skipped. The hook does not itself reclaim allocator slots. The array release path wipes owned mutable trivially copyable storage before freeing it (`choupi/src/jcvm_types/jcvmarray.hpp:49-65`).
+- Validation: `tools/test-persistent-transaction` reported `fail=0`, including restoration of prior static references as GC roots. `tools/test-jcvmarray` passed fill and copy/move cases. These checks do not test reuse after transaction abort. `tools/security-requirements check` reported 0 errors.
+- Existing evidence and gaps: Archived SIO results confirm nulling of a server-local transient entry and preservation of unrelated client references with colliding handle numbers. The cleanup scope and those cases leave true aliases retained outside the allocating context unverified, including their permitted reachability. No existing evidence examined in this pass demonstrates abort followed by reclamation, handle reuse and absence of residual contents through the applet interface. No new VPCD or hardware run was made. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `artifacts/logs/delpol2-sio.log` and rerunnable host wrappers listed above.
