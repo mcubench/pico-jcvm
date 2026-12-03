@@ -62,6 +62,18 @@ Context *Context::setActiveContext(Context *context) noexcept {
   return previous;
 }
 
+Context::ActiveScope::ActiveScope(Context &context) noexcept
+    : entered(context), saved_caller_aid(context.previous_context_aid),
+      saved_caller_aid_length(context.previous_context_aid_length),
+      previous(Context::setActiveContext(&context)) {}
+
+Context::ActiveScope::~ActiveScope() noexcept {
+  // A reentrant call can temporarily replace a suspended context's caller.
+  entered.previous_context_aid = saved_caller_aid;
+  entered.previous_context_aid_length = saved_caller_aid_length;
+  active_context = previous;
+}
+
 Context &Context::getActiveContext() {
   if (active_context == nullptr) {
     throw Exceptions::RuntimeException;

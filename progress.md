@@ -40373,3 +40373,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The scope test supplies direct host evidence for caller history restoration and active-context identity, refining the source finding in `20261203-1344-nested-context-review`. The test constructs scopes directly. Production SIO invocation also restores active applet state through a separate owner/AID path, including sibling instances that share a Context (`choupi/src/jc_bytecodes/bc_invoke.cpp:1352-1383`).
 - Decision: Actual nested Java Card callbacks across distinct packages and sibling instances, including Java exception and timeout paths, remain unverified for this worktree. No fresh VPCD, ARM or physical validation was performed in this review. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/fw18-context-history-review.log` and the existing archived physical SIO evidence cited in the prior step.
+
+## 2026-12-03 Preserve caller AIDs across nested interpreter returns 3 min
+
+- Step-Id: `20261203-2005-nested-context-history`
+- Task: FW-18 / RV-20261106-02. SPEC INV-19, SEC_INV_012.
+- When: '2026-12-03 20:05 CET' - '2026-12-03 20:08 CET'
+- Model: `GPT-6`
+- Change: Move the interpreter's active-context scope into Context so it can save the entered context's caller AID before a switch. On return or unwind, restore that history and the previous active context. A reentrant callback can then temporarily use the suspended context without replacing its caller.
+- Validation: With the original return behavior moved into the testable scope, the new three-context test failed its caller AID assertion. After the fix, `tools/test-rmi-registry` passed under ASan/UBSan, including nested returns, reentry into a context with a saved caller and exception unwinding. The execution-budget suite passed. The pinned JCAlgTest CAP smoke passed 15 checks and the RMI subclass direct VPCD regression passed three checks. Fixture verification passed 93 files, the security requirements checker reported zero errors, and the diff check passed.
+- Result: The normal ARM max_crypto build and release diagnostics check passed without ARM build warnings. The PC build logged upstream Rust warnings. No hardware commands were issued because elevated host access was unavailable.
+- Decision: Retain FW-18 and RV-02 for applet-level nested SIO exception history, fault and timeout coverage, and physical acceptance. The C++ regression supplies direct scope coverage and the smoke tests supply interpreter integration coverage.
+- Artifacts/logs: `build/fw18-context-{red,host,budget,arm,pc}.log`, `build/fw18-{jcalgtest,rmi-integration}.log`. Normal max_crypto UF2 SHA-256 `d42c39549a8f7494871859c7a892579e521d74fa1e9f147d0be2bf3f23a1e8db`.

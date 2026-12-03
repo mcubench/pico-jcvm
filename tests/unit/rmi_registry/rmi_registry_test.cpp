@@ -572,6 +572,59 @@ void verify_previous_context_aid() {
   jcvm::Context::setActiveContext(nullptr);
 }
 
+void verify_nested_context_history() {
+  jcvm::Context client(2, 1);
+  jcvm::Context server(3, 2);
+  jcvm::Context service(4, 3);
+  constexpr std::array<uint8_t, 5> client_aid{0xa0, 0x00, 0x00, 0x01, 0x01};
+  constexpr std::array<uint8_t, 5> server_aid{0xa0, 0x00, 0x00, 0x01, 0x02};
+  constexpr std::array<uint8_t, 5> service_aid{0xa0, 0x00, 0x00, 0x01, 0x03};
+  assert(client.setAppletAID(client_aid.data(), client_aid.size()));
+  assert(server.setAppletAID(server_aid.data(), server_aid.size()));
+  assert(service.setAppletAID(service_aid.data(), service_aid.size()));
+
+  const auto expect_caller = [](const jcvm::Context &context,
+                               const std::array<uint8_t, 5> &expected) {
+    uint8_t aid[16]{};
+    uint8_t length = 0;
+    assert(&jcvm::Context::getActiveContext() == &context);
+    assert(context.copyPreviousContextAID(aid, length));
+    assert(length == expected.size());
+    assert(std::equal(expected.begin(), expected.end(), aid));
+  };
+  jcvm::Context::ActiveScope client_call(client);
+  {
+    jcvm::Context::ActiveScope server_call(server);
+    expect_caller(server, client_aid);
+    {
+      jcvm::Context::ActiveScope service_call(service);
+      expect_caller(service, server_aid);
+      {
+        jcvm::Context::ActiveScope callback(server);
+        expect_caller(server, service_aid);
+      }
+      expect_caller(service, server_aid);
+    }
+    expect_caller(server, client_aid);
+    try {
+      jcvm::Context::ActiveScope callback(client);
+      expect_caller(client, server_aid);
+      jcvm::Context::ActiveScope same_context(client);
+      expect_caller(client, server_aid);
+      throw jcvm::Exceptions::RuntimeException;
+    } catch (jcvm::Exceptions exception) {
+      assert(exception == jcvm::Exceptions::RuntimeException);
+      expect_caller(server, client_aid);
+    }
+  }
+  uint8_t aid[16]{};
+  uint8_t length = 0;
+  assert(&jcvm::Context::getActiveContext() == &client);
+  assert(!client.copyPreviousContextAID(aid, length));
+  assert(length == 0);
+  std::puts("RMI_REGISTRY:PASS nested_context_history=1");
+}
+
 void verify_retained_applet_context_lookup() {
   jcvm::Context selected(1, 1);
   auto cached_a = std::make_unique<jcvm::Context>(2, 1);
@@ -2030,6 +2083,7 @@ int main() {
   verify_sensitive_result_owner_provenance();
   verify_sensitive_result_roots_heap_object_until_reset();
   verify_previous_context_aid();
+  verify_nested_context_history();
   verify_retained_applet_context_lookup();
   verify_package_context_lookup();
   verify_context_retains_sibling_instance_state();

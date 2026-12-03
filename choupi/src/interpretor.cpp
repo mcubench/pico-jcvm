@@ -74,19 +74,6 @@ extern "C" bool choupi_vm_native_progress(void) {
 
 namespace jcvm {
 
-namespace {
-class ActiveContextScope {
-private:
-  Context *previous;
-
-public:
-  explicit ActiveContextScope(Context &context) noexcept
-      : previous(Context::setActiveContext(&context)) {}
-
-  ~ActiveContextScope() noexcept { Context::setActiveContext(previous); }
-};
-} // namespace
-
 /**
  * Default constructor.
  *
@@ -177,7 +164,7 @@ uint16_t Interpretor::run() noexcept {
       choupi_time_us_32(), applet_execution_budget_us);
 #endif
   Context &context = this->getCurrentContext();
-  ActiveContextScope active_context(context);
+  Context::ActiveScope active_context(context);
   Package package = context.getCurrentPackage();
 #if defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
   const char *trace_apdu_setting = std::getenv("CHOUPI_VM_TRACE_APDU");

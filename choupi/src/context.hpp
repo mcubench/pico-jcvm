@@ -133,6 +133,20 @@ private:
   void pruneForgottenAppletInstances() noexcept;
 
 public:
+  class ActiveScope {
+  public:
+    explicit ActiveScope(Context &context) noexcept;
+    ~ActiveScope() noexcept;
+    ActiveScope(const ActiveScope &) = delete;
+    ActiveScope &operator=(const ActiveScope &) = delete;
+
+  private:
+    Context &entered;
+    std::array<uint8_t, 16> saved_caller_aid;
+    uint8_t saved_caller_aid_length;
+    Context *previous;
+  };
+
   /// Set the active VM context and return the context previously active.
   static Context *setActiveContext(Context *context) noexcept;
   /// Get the context used by context-free native method implementations.
