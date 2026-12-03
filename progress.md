@@ -39921,3 +39921,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `tools/test-cap-constant-pool-validation` passed 66/66, including export helper checks. `tools/test-native-index` passed 7/7 against the available PC generated header with 223 dispatcher entries. This is generated metadata evidence, with no integrated ROM import resolution in either host check. `tools/security-requirements check` reported 0 errors.
 - Existing evidence and gaps: Archived `CAPIN-02-IMPORT-POLICY` records INSTALL changing from `9000` to `6982` for direct private-ROM import, with no installed instance and a passing normal control. This establishes the tested direct package boundary. Transitive public ROM entry-point authorization and a complete trusted member-access mapping remain unverified. No new VPCD or hardware run was made. Fix status is for the independent reviewer or user.
 - Artifacts/logs: Archived `CAPIN-02-IMPORT-POLICY` evidence and rerunnable host wrappers listed above.
+
+## 2026-12-03 Review native APDU receive state checks
+
+- Step-Id: `20261203-1411-apdu-receive-review`
+- Task: APDU-24, with APDU-01 through APDU-04 evidence cross-check. SPEC INV-03, INV-09 and INV-22, SEC_INV_005, SEC_INV_009 and SEC_INV_021.
+- When: '2026-12-03 14:04 CET' - '2026-12-03 14:11 CET'
+- Model: `GPT-6`
+- Change: Reviewed the concurrent worktree implementation of native `APDU.receiveBytes` without editing it. The bridge calls the active Context. The new method checks the incoming state before inspecting the buffer, rejects negative offsets and offsets past the actual buffer, and returns zero after fully buffered input without changing the state (`choupi/src/jni.cpp:1541-1543`, `choupi/src/context.cpp:1196-1215`). The earlier nested-context history finding is unaffected by this APDU change.
+- Validation: `tools/test-short-apdu` passed against the worktree changes. Both the 260-byte and 1,029-byte fixtures checked pre-receive and outgoing state rejection, the reported reason codes, negative and past-end offsets, and zero bytes returned at the buffer end. `tools/test-apdu-parser-fuzz` passed 250,000 short and 12,288 extended inputs. `tools/security-requirements check` reported 0 errors.
+- Remaining gaps: The context tests do not invoke the native override through an installed applet. The fuzz suite exercises parsing and leaves transport-to-applet delivery, out-of-order sequences across all three API calls, and buffer non-exposure evidence open. No new VPCD or hardware run was made. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `tests/unit/short_apdu/apdu_context_test.cpp` and rerunnable host wrappers listed above.
