@@ -40067,3 +40067,12 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `ASAN_OPTIONS=detect_leaks=0 ./tools/test-sensitive-buffer` passed 4/4 after LeakSanitizer could not start under ptrace. It checks temporary buffer zeroization and does not execute Cipher lifecycle transitions. `tools/security-requirements check` reported 0 errors. Archived VPCD workspace and lifecycle suites passed, and the F42D lifecycle probe passed 36/36.
 - Remaining gaps: The examined evidence does not establish that update, abort and final keep counters and workspace bytes coherent for all modes, or that a fresh restore leaves no operational bytes in persistent records. No new VPCD or hardware run was made. Fix status is for the independent reviewer or user.
 - Artifacts/logs: Archived step `20261201-1956-cipher-setkey-doc` and the rerunnable host wrapper above.
+
+## 2026-12-03 Review EC cofactor validation
+
+- Step-Id: `20261203-1952-ec-cofactor-review`
+- Task: API-08 / RV-20261106-37 and RV-20261106-28. SPEC INV-04 and INV-07, SEC_INV_015.
+- Finding: The EC key's generic initialization predicate requires positive K even when the remaining public or private components are present. KeyAgreement separately requires K only for DHC modes. The named-group loader validates domain components but checks only positivity when K is required, and DHC consumes the supplied value (`choupi/src/native_key.cpp:660-679`, `choupi/src/native_ec_key_agreement.cpp:105-140,207-217,307-313`). This leaves generic key readiness more restrictive than non-DHC agreement and leaves inconsistent positive K unverified.
+- Validation: `LSAN_OPTIONS=detect_leaks=0 ./tools/test-native-ec-group` passed seven named-group load/free cases after LeakSanitizer failed under ptrace. This run supplies no leak evidence or cofactor validation evidence. `tools/security-requirements check` reported 0 errors.
+- Existing evidence and gaps: Archived `asymm-crypto-ec-key-agreement` confirms missing-K DH success and DHC rejection in the emulator. Generic readiness, ECDSA with omitted K, and validation of inconsistent positive K remain open. No new VPCD or hardware run was made. Fix status is for the independent reviewer or user.
+- Artifacts/logs: Archived KeyAgreement progress entry and the rerunnable host wrapper above.
