@@ -40121,3 +40121,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `LSAN_OPTIONS=detect_leaks=0 ./tools/test-native-ec-group` passed seven named-group cases. That check does not sign or verify. `tools/security-requirements check` reported 0 errors. The archived F42D probe confirms initialization with a deselect-transient EC key and refusal after deselection (`20261201-0830-cry09-deselect-coverage`).
 - Remaining gaps: The archived probe does not establish successful signing with each transient key lifetime before clearing, independent signature verification across digests, or successful reinit with new material. No new VPCD or hardware run was made. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `artifacts/logs/jcsystem-transaction-physical-20261201T073009Z.log` and the rerunnable host wrapper above.
+
+## 2026-12-03 Verify persistent reference write failure through commit and restore 4 min
+
+- Step-Id: `20261203-1949-rv05-failed-alias-commit`
+- Task: RV-20261106-05 / PERSIST-03. SPEC INV-13, INV-14 and INV-15, SEC_INV_010 and SEC_INV_015.
+- When: '2026-12-03 19:49 CET' - '2026-12-03 19:53 CET'
+- Model: `GPT-6`
+- Change: Add host coverage for a persistent reference assignment whose array body is staged before its alias write runs out of space. Use an active applet Context and a dedicated storage owner. Check the exact failed tag and NO_RESOURCE reason, the original cache and record, and successful commit of a previously staged scalar update.
+- Validation: `tools/test-persistent-transaction` passed 195 checks. The new case verifies reclaimer and heap collection results, reopens the stub store, and restores into a fresh heap. `tools/test-rp2350-fs-overlay`, `tools/security-requirements check` and `git diff --check` passed.
+- Result: The original two array bytes and the new scalar survived commit, collection and reopening. The reclaimer erased exactly one record, the unlinked replacement body. The initial test needed an explicit setup commit and an active Context to drive the intended durable-state and exception paths.
+- Decision: RV-05 stays open for the full failure matrix, applet exception dispatch and actual power-loss evidence. The test exercises a backend write refusal. TX-28 flash read-back mismatch coverage remains open. Production code was untouched, so the ARM build and flash-traffic profiling were skipped.
+- Artifacts/logs: `build/rv05-alias-commit.log`, `build/rv05-overlay-recheck.log`.

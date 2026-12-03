@@ -35,7 +35,8 @@ Updated 2026-12-03. Use [TODO.md](../TODO.md) for priorities and
   `tools/test-rollback-failure-physical`), CAPIN-07 resolveClassref bound.
   The 2026-12-02 user decision accepts the residual risk of emulator-only
   RV-43 injection.
-- RES-03/BCV-32, R41/R42 and SCP03 no-data framing pass offline.
+- RES-03/BCV-32, R41/R42 and SCP03 no-data framing pass offline. RV-05 host
+  alias failure preserves the old reference through commit, GC and restore.
   BCV-04 nested fetch and current physical checks remain open.
 - The new JCAlgTest extended reference and declared applet-version pair
   are in place. A fresh jCardSim run reproduced all 8,626 statuses. The saved
@@ -50,11 +51,10 @@ Updated 2026-12-03. Use [TODO.md](../TODO.md) for priorities and
   replay passed at APDU 7110. The external request asks for Windows starting
   state from memory. The EE11 transaction and RAM-pressure checks are
   indexed in the [disposition record](archive/2026-12-01-task-dispositions.md).
-  Cycle evidence and exact-reader power-up checks passed offline. Host access is pending.
+  Cycle and exact-reader checks passed offline. Host access is pending.
 - Diagnostics isolation passed offline. Physical normal-image and profiling
   evidence is pending under DIAGNOSTICS-ARM-20261128. The
   [Hazard3 investigation](../docs/archive/riscv_support_20261129.md) is historical.
 - PROFILE-01 native APDU dispatch passed offline. Applet validation and the
   pinned jc305 rerun are due. Windows PQC: WIN-PQC-CLIENT-20261201 (`d5cf278c`).
-- AC-01 profile packs passed offline empty-card UF2 verification. Windows
-  runs are pending under WIN-PROFILES-EMPTY-CARD-20261203, along with cutover.
+- AC-01 empty-card UF2s passed offline. Cutover and WIN-PROFILES-EMPTY-CARD-20261203 remain open.

@@ -4,6 +4,7 @@
 #include "persistent_inventory.hpp"
 #include "jc_types/jc_array.hpp"
 #include "../../../choupi/os/src/ffi.h"
+#include "../../../src/vm_filesystem.h"
 
 #include <algorithm>
 #include <array>
@@ -1569,6 +1570,96 @@ int main() {
                storage_unchanged,
            "failed_persistent_reference_write_keeps_old_root_canonical");
     persistent_transaction_test::instance_field_count = 0;
+  }
+  {
+    using jcvm::FlashMemory_Handler;
+    namespace tx = persistent_transaction_test;
+    constexpr uint8_t owner = 0x9d;
+    constexpr uint8_t package_id = 2;
+    constexpr uint16_t root_class = 3;
+    const auto applet_root =
+        FlashMemory_Handler::getAppletInstanceTag(owner, package_id, root_class);
+    tx::instance_field_count = 2;
+    jcvm::Context context(owner, package_id);
+    auto &heap = context.getHeap();
+    const auto root_reference =
+        heap.addInstance(jcvm::JC_Instance(heap, package_id, root_class));
+    const auto root = heap.getInstance(root_reference);
+    const auto old_array = heap.addArray(2, jcvm::JAVA_ARRAY_T_BYTE);
+    heap.getArray(old_array)->setByteEntry(0, 0x31);
+    heap.getArray(old_array)->setByteEntry(1, 0x32);
+    root->setField_Reference(0, old_array);
+    root->setField_Short(1, 0x11);
+    expect(FlashMemory_Handler::beginAppletWriteTransaction(),
+           "begin_initial_applet_transaction");
+    FlashMemory_Handler::setPersistentField_Reference(applet_root,
+                                                     root_reference, heap);
+    expect(FlashMemory_Handler::commitPersistentWriteTransaction(),
+           "commit_initial_applet_fields");
+    const auto field_tag =
+        FlashMemory_Handler::computeTag(root->getPersistentTag(), 0);
+    const auto old_record = tx::read_durable(field_tag.value, field_tag.len);
+    expect(!old_record.empty(), "failed_alias_test_starts_with_durable_root");
+
+    const auto replacement = heap.addArray(2, jcvm::JAVA_ARRAY_T_BYTE);
+    heap.getArray(replacement)->setByteEntry(0, 0x41);
+    expect(FlashMemory_Handler::beginAppletWriteTransaction(),
+           "begin_applet_transaction_before_failed_alias_write");
+    root->setField_Short(1, 0x22);
+    // Let the new array body be staged, then refuse publication of its alias.
+    tx::fail_write_after(1);
+    bool caught_out_of_flash = false;
+    auto *previous_context = jcvm::Context::setActiveContext(&context);
+    try {
+      root->setField_Reference(0, replacement);
+    } catch (jcvm::Exceptions exception) {
+      caught_out_of_flash = exception == jcvm::Exceptions::SystemException &&
+                            context.consumePendingSystemExceptionReason() == 5;
+    }
+    jcvm::Context::setActiveContext(previous_context);
+    expect(caught_out_of_flash &&
+               tx::failed_write_tag() == std::vector<uint8_t>(
+                   field_tag.value, field_tag.value + field_tag.len) &&
+               root->getField_Reference(0) == old_array &&
+               root->getField_Short(1) == 0x22 &&
+               tx::read(field_tag.value, field_tag.len) == old_record,
+           "caught_alias_failure_preserves_field_and_earlier_staged_write");
+    expect(FlashMemory_Handler::commitPersistentWriteTransaction() &&
+               tx::read_durable(field_tag.value, field_tag.len) == old_record,
+           "commit_after_alias_failure_keeps_original_durable_edge");
+
+    const std::vector<jcvm::jref_t> roots{root_reference};
+    RootVectorContext root_context{&roots};
+    const auto replacement_tag = heap.getArray(replacement)->getPersistentTag();
+    const auto replacement_record =
+        tx::read_durable(replacement_tag.value, replacement_tag.len);
+    expect(replacement_tag.len > 0 && !replacement_record.empty(),
+           "commit_makes_unreachable_replacement_available_for_reclamation");
+    uint32_t erased = 0;
+    const auto reclaimed =
+        jcvm::PersistentReclaimer::reclaimUnreachableAppletTags(
+            owner, heap, enumerate_root_vector, &root_context, &erased);
+    expect(reclaimed == jcvm::PersistentInventory::VisitResult::Complete &&
+               erased == 1 && fs_sync() == 0 &&
+               tx::read_durable(replacement_tag.value, replacement_tag.len)
+                   .empty() &&
+               heap.collectUnreachableFrom(roots).complete &&
+               array_reference_was_reclaimed(heap, replacement) &&
+               heap.getArray(root->getField_Reference(0))->getByteEntry(0) == 0x31,
+           "reclamation_preserves_old_edge_and_removes_unpublished_array");
+
+    expect(fs_init() == 0, "reopen_stub_storage_from_durable_records");
+    jcvm::Heap restored_heap(owner);
+    const auto restored = restored_heap.getInstance(
+        FlashMemory_Handler::getPersistentField_ReferenceStrict(applet_root,
+                                                              restored_heap));
+    const auto restored_array =
+        restored_heap.getArray(restored->getField_Reference(0));
+    expect(restored->getField_Short(1) == 0x22 &&
+               restored_array->getByteEntry(0) == 0x31 &&
+               restored_array->getByteEntry(1) == 0x32,
+           "restore_after_failed_alias_commit_recovers_original_array_and_new_scalar");
+    tx::instance_field_count = 0;
   }
   using jcvm::FlashMemory_Handler;
   using persistent_transaction_test::read;
