@@ -39633,3 +39633,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Existing evidence: Archived steps `20261120-2128-rv06-field-receiver-fixtures` and `20261120-2135-capin05-06-receiver-fixtures` record controlled receiver rejection and follow-on manager recovery. The case with a ROM object as receiver uses an internal field reference. It does not cover the separate INSTALL-time external ROM field-reference rejection.
 - Remaining gaps: Dedicated external ROM InstanceFieldref rejection evidence remains missing, and constant-pool compatibility at admission remains incomplete. No new VPCD or hardware run was made. Fix status is for the independent reviewer or user.
 - Artifacts/logs: Archived progress steps and the rerunnable host wrappers listed above.
+
+## 2026-12-03 Review method dispatch linkage and argument bounds
+
+- Step-Id: `20261203-1350-dispatch-linkage-review`
+- Task: CAPIN-06 (P1), CAP-12 and CAP-32. SPEC INV-18 and INV-22, SEC_INV_005, SEC_INV_009 and SEC_INV_015.
+- When: '2026-12-03 13:48 CET' - '2026-12-03 13:50 CET'
+- Model: `GPT-6`
+- Change: Reviewed external static dispatch and interface argument validation. INSTALL accepts either a valid static-method remap or a valid constructor remap for compatibility StaticMethodref entries (`src/cap_load.cpp:1008-1024`). Their constant-pool tag is shared. At a static call site the interpreter uses the static mapping only (`choupi/src/jc_bytecodes/bc_invoke.cpp:955-998,1018-1019`). INSTALL's token check therefore does not prove that the exact opcode-specific target will resolve. Interface dispatch rejects zero arguments and uploaded array receivers. It checks the resolved method header against the encoded argument word count before dispatch on both the uploaded instance and SIO paths (`bc_invoke.cpp:1270-1293,1404-1408,1561-1605`).
+- Finding (INV-22, diagnostic build): The static-call telemetry at `bc_invoke.cpp:1020-1038` reads an argument word using the target header count before the frame-entry guard checks available operand depth. The trace lacks its own depth check. This is a source finding. Runtime behavior was not exercised.
+- Validation: `tools/test-cap-method-bounds` passed 7/7, `tools/test-cap-method-body-bounds` passed 11/11, and `tools/test-cap-constant-pool-validation` passed 66/66. These checks cover header/body bounds and token validation helpers. `tools/security-requirements check` reported 0 errors.
+- Existing evidence and gaps: Archived step `20261120-2135-capin05-06-receiver-fixtures` covers an unrelated virtual receiver and an array interface receiver. Direct package-token and interface argument-count mismatch evidence remains open, as does admission-time verification of exact static dispatch and method frame declarations. No new VPCD or hardware run was made. Fix status is for the independent reviewer or user.
+- Artifacts/logs: Archived progress step and rerunnable host wrappers listed above.
