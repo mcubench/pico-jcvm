@@ -39784,3 +39784,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `tools/test-scp03-keys` passed 18/18 with LeakSanitizer disabled after its ptrace startup failure. ASan/UBSan remained enabled. `tools/test-ccid-apdu-route` passed 30/30 and `tools/security-requirements check` reported 0 errors. The key test covers authentication, retry records and PUT KEY level policy. The routing test covers authorization decisions. Neither exercises successful no-data protected command verification.
 - Existing evidence and gaps: Archived F42D failure tests record a bad C-MAC returning `6982` and terminating the session. Independent known-answer coverage for valid no-data commands with and without Le, malformed framing, and replay of a previously accepted protected command remains open. This review used offline checks and archived hardware evidence. Fix status is for the independent reviewer or user.
 - Artifacts/logs: Archived SCP03 failure evidence cited under APDU-13 and rerunnable host wrappers listed above.
+
+## 2026-12-03 Pin power-up evidence to one PC/SC reader 4 min
+
+- Step-Id: `20261203-1353-powerup-reader-selection`
+- Task: RV-20261106-35 / HOST-01 / PERSIST-03 / AC-02 (INV-13, INV-25)
+- When: '2026-12-03 13:53 CET' - '2026-12-03 13:57 CET'
+- Model: `GPT-6`
+- Change: Pass the same exact reader name to GPPro and the Java APDU probe. Require GPPro's connection trace and the APDU attempt's selected-reader marker to match that name before accepting the two results. SmartcardIO rejects ambiguous automatic and exact-name selection. Keep the existing power-cycle scope marker.
+- Validation: The mocked two-reader regression failed on the old wrapper, which accepted registry evidence from one reader and APDU evidence from the other. The updated wrapper passed matching-reader, opposing-result and reported-identity cases. The Java test exercised exact-name selection in reversed order, unique automatic selection, ambiguous automatic and duplicate exact names, and a missing exact name. These tests compile and run the selector offline. Shell syntax, fixture verification, security requirements and CRLF-aware diff checks passed.
+- Result: The warning-free normal max_crypto ARM build and no-debug-traces check passed for UF2 SHA-256 `954bda5c6592b7b32d6ddd5cac1769a44ac323e1de64cab8176058271c702cdd`. The updated probe logs both actual reader identities and retains `power_cycle=not_verified_by_script`.
+- Decision: Confirm the live wrapper with identified hardware when host access is available. USB, PC/SC, a firmware cycle and physical power removal were outside this offline run.
+- Artifacts/logs: `artifacts/logs/powerup-reader-selection-{red,green,arm}-20261203.log` and the rerunnable `tools/test-powerup-reader-selection` wrapper.

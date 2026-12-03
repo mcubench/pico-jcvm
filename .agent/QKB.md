@@ -26,6 +26,10 @@ Historical tokens: `8E464F4E2BBC0A19`, `D92E743D5F640C0F`,
   Driver installation can interrupt PC/SC campaigns too. A storage-preserving
   cycle of the same image recovered a live-but-unregistered token after a restart.
 - Wait for the exact nonempty reader name before invoking GPPro or SmartcardIO. GPPro with an empty reader redirected management APDUs to another token and disrupted its campaign. GPPro CAP inspection can initialize PC/SC too.
+- **Viable solution (2026-12-03).** The power-up probe checks GPPro's
+  connection trace and the SmartcardIO reader name against the same
+  exact reader. The two-reader regression passes offline. Use the
+  standalone APDU probe's `--reader` option whenever several readers match.
 - After an apparently successful flash followed by picotool failure, inspect the selected token's re-enumeration and bounded runtime output before deciding whether to retry. See [verified-flash incident](archive/2026-11-21-backlog-compaction/QKB.md#picotool-aborts-after-verified-flash--identity-pinned-runtime-recovery--2026-11-14).
 - On a CDC-to-BOOTSEL transition, the disappearing runtime sysfs directory
   can temporarily lack its serial. The wrapper waits for the selected chip

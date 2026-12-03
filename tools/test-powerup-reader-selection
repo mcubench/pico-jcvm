@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+set -euo pipefail
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+mkdir -p "${repo_root}/build/tests"
+test_root="$(mktemp -d "${repo_root}/build/tests/powerup-reader.XXXXXX")"
+trap 'rm -rf -- "${test_root}"' EXIT
+mkdir -p "${test_root}/tools" "${test_root}/.local-toolchain/globalplatformpro/tool/target"
+cp "${repo_root}/tools/test-pico-powerup" "${test_root}/tools/"
+printf 'fake GPPro\n' > "${test_root}/.local-toolchain/globalplatformpro/tool/target/gp.jar"
+cat > "${test_root}/tools/common.sh" <<'EOF'
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+die() { printf '%s\n' "$*" >&2; exit 1; }
+require_host_usb_access() { :; }
+require_command() { command -v "$1" >/dev/null; }
+pcsc_refresh_if_reader_missing() { :; }
+EOF
+cat > "${test_root}/tools/env" <<'EOF'
+#!/usr/bin/env bash
+[[ "$4" == --reader && "$5" == "${REGISTRY_READER}" ]] || exit 1
+printf '# SCardConnect("%s", T=*) -> T=1, 3B800181\n' "${CONNECTED_READER:-$5}"
+printf 'APP: 4A43416C675465737431 (SELECTABLE)\nPKG: 4A43416C6754657374 (LOADED)\n'
+EOF
+cat > "${test_root}/tools/probe-jc-algtest" <<'EOF'
+#!/usr/bin/env bash
+reader="${FIRST_READER}"
+if [[ "$1" == --reader ]]; then
+  reader="$2"
+  shift 2
+fi
+[[ "$*" == --version-only && "${reader}" == "${APDU_READER}" ]] || exit 1
+printf 'PCSC:SELECTED_READER %s\n' "${REPORTED_READER:-${reader}}"
+printf 'TEST:PASS jc_algtest_persistence_probe version=%s\n' "${JCALGTEST_EXPECTED_VERSION}"
+EOF
+chmod +x "${test_root}/tools/"{env,probe-jc-algtest}
+export REGISTRY_READER='Pico 2 CHOUPI CCID [JCVM CCID] (1111111111111111) 00 00'
+export FIRST_READER='Pico 2 CHOUPI CCID [JCVM CCID] (2222222222222222) 00 00'
+export PICO_JCVM_POWERUP_ATTEMPTS=1
+probe="${test_root}/tools/test-pico-powerup"
+
+if output="$(APDU_READER="${FIRST_READER}" "${probe}" "${REGISTRY_READER}" 2>&1)"; then
+  printf 'TEST:FAIL registry and APDU results from different readers were accepted\n' >&2
+  exit 1
+fi
+output="$(APDU_READER="${REGISTRY_READER}" "${probe}" "${REGISTRY_READER}")"
+grep -Fxq "PCSC:SELECTED_READER ${REGISTRY_READER}" <<<"${output}"
+grep -Fq 'power_cycle=not_verified_by_script' <<<"${output}"
+if APDU_READER="${REGISTRY_READER}" REPORTED_READER="${FIRST_READER}" \
+    "${probe}" "${REGISTRY_READER}" >/dev/null 2>&1; then
+  printf 'TEST:FAIL probe reported a different reader\n' >&2
+  exit 1
+fi
+if APDU_READER="${REGISTRY_READER}" CONNECTED_READER="${FIRST_READER}" \
+    "${probe}" "${REGISTRY_READER}" >/dev/null 2>&1; then
+  printf 'TEST:FAIL GPPro connected to a different reader\n' >&2
+  exit 1
+fi
+printf 'TEST:PASS power-up registry and APDU evidence identify one reader\n'
+"${repo_root}/tools/env" javac -d "${test_root}" \
+  "${repo_root}/tests/hardware/JCAlgTestApduProbe.java" \
+  "${repo_root}/tests/unit/JCAlgTestReaderSelectionTest.java"
+"${repo_root}/tools/env" java -cp "${test_root}" JCAlgTestReaderSelectionTest

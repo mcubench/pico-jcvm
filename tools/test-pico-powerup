@@ -43,13 +43,17 @@ for ((attempt = 1; attempt <= attempts; ++attempt)); do
   list_status=0
   if listing="$(timeout --signal=TERM --kill-after=2s \
       "${list_timeout}s" "${repo_root}/tools/env" java -jar "${gp_jar}" \
-      --reader "${reader_name}" --list 2>&1)"; then
+      --reader "${reader_name}" --debug --list 2>&1)"; then
     list_status=0
   else
     list_status=$?
   fi
   printf '%s\n' "${listing}" | tee -a "${log}"
+  # GPPro can match a reader-name fragment. Require its actual connection trace.
+  connections="$(grep -F 'SCardConnect("' <<<"${listing}" || true)"
   if [[ "${list_status}" == 0 ]] && \
+      [[ -n "${connections}" ]] && \
+      ! grep -Fqv "SCardConnect(\"${reader_name}\", T=" <<<"${connections}" && \
       grep -Fq 'APP: 4A43416C675465737431 (SELECTABLE)' <<<"${listing}" && \
       grep -Fq 'PKG: 4A43416C6754657374 (LOADED)' <<<"${listing}"; then
     registry_verified=1
@@ -69,18 +73,16 @@ for ((attempt = 1; attempt <= attempts; ++attempt)); do
     pcsc_refresh_if_reader_missing "${reader_name}"
   fi
   probe_status=0
-  if PICO_JCVM_HOST_USB_ACCESS=1 \
+  probe_output="$(PICO_JCVM_HOST_USB_ACCESS=1 \
       JCALGTEST_EXPECTED_VERSION="${expected_version}" \
       PICO_JCVM_APDU_TIMEOUT_SECONDS="${apdu_timeout}" \
-      "${repo_root}/tools/probe-jc-algtest" --version-only 2>&1 | \
-      tee -a "${log}"; then
-    probe_status=0
-  else
+      "${repo_root}/tools/probe-jc-algtest" --reader "${reader_name}" --version-only 2>&1)" || \
     probe_status=$?
-  fi
+  printf '%s\n' "${probe_output}" | tee -a "${log}"
   if [[ "${probe_status}" == 0 ]] && \
-      grep -Fq "TEST:PASS jc_algtest_persistence_probe version=${expected_version}" \
-        "${log}"; then
+      grep -Fxq "PCSC:SELECTED_READER ${reader_name}" <<<"${probe_output}" && \
+      grep -Fxq "TEST:PASS jc_algtest_persistence_probe version=${expected_version}" \
+        <<<"${probe_output}"; then
     probe_verified=1
     break
   fi
@@ -90,5 +92,5 @@ done
 [[ "${probe_verified}" == 1 ]] || \
   die "JCAlgTest process probe did not confirm the restored applet after ${attempts} attempts; see ${log}"
 
-printf 'PERSISTENCE:PASS registry_applet_and_jcsystem_verified power_cycle=not_verified_by_script log=%s\n' \
-  "${log}"
+printf 'PERSISTENCE:PASS registry_applet_and_jcsystem_verified power_cycle=not_verified_by_script log=%s reader=%s\n' \
+  "${log}" "${reader_name}" | tee -a "${log}"

@@ -51,6 +51,28 @@ public final class JCAlgTestApduProbe {
     return response;
   }
 
+  static CardTerminal selectReader(List<CardTerminal> terminals,
+                                   String requestedReader) {
+    String selection = requestedReader == null ? "JCVM CCID" : requestedReader;
+    CardTerminal terminal = null;
+    for (CardTerminal candidate : terminals) {
+      String name = candidate.getName();
+      boolean matches = requestedReader == null
+          ? name.contains(selection) : name.equals(selection);
+      if (matches) {
+        if (terminal != null) {
+          throw new IllegalStateException("PC/SC reader selection is ambiguous: "
+              + selection + "; supply a unique exact reader name");
+        }
+        terminal = candidate;
+      }
+    }
+    if (terminal == null) {
+      throw new IllegalStateException("PC/SC reader " + selection + " not found");
+    }
+    return terminal;
+  }
+
   public static void main(String[] args) throws Exception {
     String requestedReader = null;
     String expectedVersion = System.getenv("JCALGTEST_EXPECTED_VERSION");
@@ -89,20 +111,8 @@ public final class JCAlgTestApduProbe {
     for (CardTerminal terminal : terminals) {
       System.out.println("PCSC:READER " + terminal.getName());
     }
-    CardTerminal terminal = null;
-    for (CardTerminal candidate : terminals) {
-      if (requestedReader == null
-              ? candidate.getName().contains("JCVM CCID")
-              : candidate.getName().equals(requestedReader)) {
-        terminal = candidate;
-        break;
-      }
-    }
-    if (terminal == null) {
-      throw new IllegalStateException("PC/SC reader " +
-          (requestedReader == null ? "JCVM CCID" : requestedReader) +
-          " not found");
-    }
+    CardTerminal terminal = selectReader(terminals, requestedReader);
+    System.out.println("PCSC:SELECTED_READER " + terminal.getName());
 
     Card card = terminal.connect("*");
     try {
