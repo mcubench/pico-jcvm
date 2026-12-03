@@ -40289,3 +40289,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Successful command decryption leaves plaintext in the session buffer after response processing, and a shorter subsequent command replaces only a prefix. Reset is the only explicit wipe of the full buffer. On the PC build, an exception from challenge generation returns after loading a static keyset and before its explicit stack wipe (`src/scp03.cpp:291-330,461-492,504-520`). These are source-level residual-memory observations. No cross-applet disclosure was observed.
 - Decision: Memory-clearing evidence for normal command completion, rejected framing and the PC random-source failure remains open. No new firmware build, memory readout or physical run was made. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/scp03-session-evidence-review.log` and the rerunnable host wrappers listed above.
+
+## 2026-12-03 Review pending SCP03 response binding 1 min
+
+- Step-Id: `20261203-2003-scp03-response-binding`
+- Task: APDU-21 with APDU-15 and CRY-12 evidence cross-check. SPEC INV-09 and INV-11, SEC_INV_013, SEC_INV_015 and SEC_INV_021.
+- When: '2026-12-03 20:03 CET' - '2026-12-03 20:04 CET'
+- Model: `GPT-6`
+- Change: Reviewed card-manager response segmentation and channel teardown in CCID and VPCD. Both use a shared pending-response buffer for protected and plain responses. Invalid command authentication can reset the SCP03 session while the separately managed response buffer remains pending. The buffer carries no indication of which session produced the data. A protected continuation also takes data using Le before reserving MAC and encryption overhead (`src/ccid_device.cpp:186-211,888-909,980-1017`, `choupi/src/main_pc.cpp:1523-1544,1621-1647`, `src/scp03.cpp:447-450,495-501`).
+- Validation: `tools/test-ccid-apdu-route` passed 30/30, `tools/test-gp-get-data` passed 29/29, `tools/test-short-apdu` passed, and `tools/security-requirements check` reported 0 errors. The host checks exercise routing, response generation and the short response helper separately.
+- Result: The source shows a channel-binding gap at secure-session termination. No response disclosure was exercised. The archived all-level interoperability run covered ordinary protected responses, while its record explicitly excludes small-Le R-MAC chaining. Current wrapping removes the data accompanying a 61xx response (`src/scp03.cpp:504-521`).
+- Decision: Pending buffer invalidation on secure-channel failure and end-to-end protected continuation with small Le remain unverified. No new VPCD or hardware run was made. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/apdu21-ccid-apdu-route.log`, `build/apdu21-gp-get-data.log`, `build/apdu21-short-apdu.log` and the 2026-11-25 progress record titled SCP03 command encryption, R-MAC and R-ENC.
