@@ -40205,3 +40205,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The predicate covers unset, explicit 1, positive inconsistency and negative input. The reviewed call sites apply it before cryptographic use. The API setter still accepts positive K and the getter returns it, so applet-visible rejection of an inconsistent K occurs at operation time. The unit test calls the predicate directly and does not establish Java Card exception translation, operation results or memory leak behavior.
 - Decision: Actual generic readiness, omitted-K ECDSA signing and verification, KeyAgreement reasons and behavior after a key is modified, and KeyPair refusal before either key changes remain unverified for this worktree. No new firmware build or physical run was made in this review. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/ec-cofactor-evidence-review.log`.
+
+## 2026-12-03 Review reservation cleanup after failed installation 1 min
+
+- Step-Id: `20261203-1958-install-reservation-review`
+- Task: RES-08, with RES-16 and INST-02 evidence cross-check. SPEC INV-11, INV-13, INV-14 and INV-28, SEC_INV_010, SEC_INV_017 and SEC_INV_019.
+- When: '2026-12-03 19:58 CET' - '2026-12-03 19:59 CET'
+- Model: `GPT-6`
+- Change: Traced the three resources acquired before publication. Owner selection produces a local ID from the durable owner maps and retained contexts. The install interpreter owns its context, whose destructor frees global APDU entries and clears retained-context and allocation references. Applet construction and CAP static initialization run inside the persistent write transaction, and precommit failures roll it back. After the intent record commits, a publication or cleanup failure leaves durable state for lifecycle recovery (`src/cap_store.cpp:556-574`, `src/cap_load.cpp:1484-1513,1524-1579`, `choupi/src/main.cpp:3111-3145`, `choupi/src/context.cpp:551-568`).
+- Validation: `tools/test-install-status` passed all 12 stage-to-status checks. `tools/security-requirements check` reported 0 errors. Rechecked the current overlay run in `build/tx28-review-overlay.log`. It passed owner-ID exhaustion at 255 and owner-ID reuse after removing a registry entry. The fixture fills the owner map through direct CAP-store calls (`tests/unit/rp2350_fs_overlay/rp2350_fs_overlay_test.cpp:3121-3169`).
+- Result: The overlay checks supply host storage evidence for two RES-16 cases previously listed without this evidence in `20261203-1955-registry-capacity-review`. They do not execute an applet's failing INSTALL. The status suite establishes response mapping only.
+- Decision: Repeated failed applet construction followed by successful reuse of the same AID, with stable owner, registry and storage usage, remains unverified across the live VM and physical reset. No new firmware build or physical run was made. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/tx28-review-overlay.log` and the rerunnable status wrapper above.
