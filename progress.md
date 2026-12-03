@@ -40361,3 +40361,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The source paths show different selection-boundary cleanup between CCID and VPCD. Earlier reviews covered malformed secure commands and USB reset. This step identifies ordinary selection as a separate lifetime boundary for testing.
 - Decision: Actual cleanup of an active session, pending response and partial LOAD during ISD reselection or applet selection remains unverified. No new VPCD or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: Rerunnable host wrappers listed above and progress steps `20261203-1401-load-session-review`, `20261203-2003-scp03-response-binding`.
+
+## 2026-12-03 Recheck nested caller identity restoration 1 min
+
+- Step-Id: `20261203-2007-nested-context-history-recheck`
+- Task: FW-18 / RV-20261106-02 with FW-16 and FW-17 evidence cross-check. SPEC INV-19 and INV-22, SEC_INV_012 and SEC_INV_015.
+- When: '2026-12-03 20:07 CET' - '2026-12-03 20:08 CET'
+- Model: `GPT-6`
+- Change: Reviewed the concurrent worktree guard over `5d03a7e5`. It snapshots the entered context's previous-caller AID before assigning the current caller. On scope exit it restores the saved caller history and the active context pointer directly. The resumed caller's metadata is no longer rewritten as a side effect of restoring the pointer. The interpreter uses the guard from its entry point (`choupi/src/context.cpp:50-75`, `choupi/src/interpretor.cpp:166-169`).
+- Validation: `tools/test-rmi-registry` passed under ASan/UBSan with assertions enabled and emitted `nested_context_history=1`. The new test checks a three-context chain, reentry into a suspended context, a same-context nested scope, and C++ exception unwind. `tools/security-requirements check` reported 0 errors.
+- Result: The scope test supplies direct host evidence for caller history restoration and active-context identity, refining the source finding in `20261203-1344-nested-context-review`. The test constructs scopes directly. Production SIO invocation also restores active applet state through a separate owner/AID path, including sibling instances that share a Context (`choupi/src/jc_bytecodes/bc_invoke.cpp:1352-1383`).
+- Decision: Actual nested Java Card callbacks across distinct packages and sibling instances, including Java exception and timeout paths, remain unverified for this worktree. No fresh VPCD, ARM or physical validation was performed in this review. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/fw18-context-history-review.log` and the existing archived physical SIO evidence cited in the prior step.
