@@ -40076,3 +40076,12 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `LSAN_OPTIONS=detect_leaks=0 ./tools/test-native-ec-group` passed seven named-group load/free cases after LeakSanitizer failed under ptrace. This run supplies no leak evidence or cofactor validation evidence. `tools/security-requirements check` reported 0 errors.
 - Existing evidence and gaps: Archived `asymm-crypto-ec-key-agreement` confirms missing-K DH success and DHC rejection in the emulator. Generic readiness, ECDSA with omitted K, and validation of inconsistent positive K remain open. No new VPCD or hardware run was made. Fix status is for the independent reviewer or user.
 - Artifacts/logs: Archived KeyAgreement progress entry and the rerunnable host wrapper above.
+
+## 2026-12-03 Review CBC-MAC state after finalization
+
+- Step-Id: `20261203-1953-cbc-mac-review`
+- Task: RV-20261106-39, related CRY-16 verification boundary. SPEC INV-04 and INV-07, SEC_INV_015.
+- Finding: The MAC operation reads the initialized IV for each message. Both legacy sign and normal verification call `clearMacMessage` after processing. That helper wipes buffered bytes and resets the message length but leaves the IV unchanged, including on an empty message (`choupi/src/native_signature.cpp:912-925,961-974,1406-1410,1519-1526`). The earlier R39 lifecycle finding still applies to CBC MAC reuse. No false authorization was demonstrated.
+- Validation: `ASAN_OPTIONS=detect_leaks=0 ./tools/test-sensitive-buffer` passed 4/4 for temporary buffer wiping. It does not exercise Signature state. `tools/security-requirements check` reported 0 errors. Existing DES MAC output vectors and default-IV reuse do not establish the post-finalization IV transition.
+- Remaining gaps: No fresh check exercised reuse after nonzero-IV init, successful or false verification, multipart input, and explicit reinit on the same instance. Fix status is for the independent reviewer or user.
+- Artifacts/logs: Archived review R39 and rerunnable host wrapper above.
