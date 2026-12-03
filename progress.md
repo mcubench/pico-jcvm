@@ -40028,3 +40028,12 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `ASAN_OPTIONS=detect_leaks=0 ./tools/test-scp03-keys` passed 28/28. Its PUT KEY cases exercise security-level rejection and progression past that gate. They do not verify replacement with invalid key-block data or injected storage failures. `tools/security-requirements check` reported 0 errors.
 - Existing evidence and gaps: GP-07 cites successful replacement in archived GPPro/VPCD evidence. Negative key-format and check-value vectors, failed-restore behavior and interruption between keyset and marker commits remain unverified. No new VPCD or hardware run was made. Fix status is for the independent reviewer or user.
 - Artifacts/logs: Archived GP-07 and GP-02 evidence and the rerunnable host wrapper above.
+
+## 2026-12-03 Review SCP03 initiation failure responses
+
+- Step-Id: `20261203-1949-scp03-initiation-review`
+- Task: GP-08, with GP-03 evidence cross-check. SPEC INV-11, INV-12 and INV-20, SEC_INV_013 and SEC_INV_015.
+- Finding: For a well-formed EXTERNAL AUTHENTICATE with an incorrect cryptogram or MAC, the handler uses the same failure return and resets the attempted channel. The comparisons use fixed-length accumulation, but the checks short-circuit and therefore do not establish equal work across failure causes (`src/scp03.cpp:372-423`). INITIALIZE UPDATE rejects unavailable key versions before generating a cryptogram and distinguishes a locked card in the dispatcher (`src/scp03.cpp:277-299`, `src/ccid_device.cpp:947-959`). These are source observations. No timing oracle was demonstrated.
+- Validation: `ASAN_OPTIONS=detect_leaks=0 ./tools/test-scp03-keys` passed 28/28, including locked and uncharged authentication refusal. `tools/security-requirements check` reported 0 errors. Archived F42D failure tests cover channel termination and challenge discard.
+- Remaining gaps: The host tests do not compare response timing across initiation failures or characterize key-version and lock-state observability on the current image. No new VPCD or hardware run was made. Fix status is for the independent reviewer or user.
+- Artifacts/logs: Archived GP-08 evidence and the rerunnable host wrapper above.
