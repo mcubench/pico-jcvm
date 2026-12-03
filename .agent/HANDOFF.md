@@ -35,9 +35,8 @@ Updated 2026-12-03. Use [TODO.md](../TODO.md) for priorities and
   `tools/test-rollback-failure-physical`), CAPIN-07 resolveClassref bound.
   The 2026-12-02 user decision accepts the residual risk of emulator-only
   RV-43 injection.
-- RES-03 / CAPIN-04 review in `20261203-1334-res03-stack-review`.
-  Offline frame-bound and allocation recovery checks passed. Both
-  existing stack-guard regressions still fail. See progress for scope.
+- Interpreter reviews in progress.md cover RES-03, BCV-04 and BCV-32.
+  Open findings cover frame guards, nested fetch recovery and swap bounds.
 - The new JCAlgTest extended reference and declared applet-version pair
   are in place. A fresh jCardSim run reproduced all 8,626 statuses. The saved
   plain VPCD run exhausted storage. Its replay now has zero unexpected
@@ -55,7 +54,8 @@ Updated 2026-12-03. Use [TODO.md](../TODO.md) for priorities and
 - Diagnostics isolation passed offline. Physical normal-image and profiling
   evidence is pending under DIAGNOSTICS-ARM-20261128. The
   [Hazard3 investigation](../docs/archive/riscv_support_20261129.md) is historical.
-- PROFILE-01 needs the same-image jc305 support rerun with the
-  1.8.6-20261201-1155 client. The ARM Windows bundle for `d5cf278c` is ready,
-  with results pending under [WIN-PQC-CLIENT-20261201](EXT_REQUESTS.md#win-pqc-client-20261201--verify-the-shared-jcalgtest-client-on-windows).
-  The owner-side GitHub and workspace cutover is also pending.
+- PROFILE-01 needs the same-image jc305 rerun with the pinned client.
+  The `d5cf278c` Windows PQC bundle is pending under WIN-PQC-CLIENT-20261201.
+- AC-01 profile packs passed offline empty-card UF2 verification. The
+  Windows symmetric and asymmetric runs are pending under
+  WIN-PROFILES-EMPTY-CARD-20261203. The owner-side cutover is also pending.
