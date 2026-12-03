@@ -39992,3 +39992,12 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The normal max_crypto ARM build passed without warnings, and the no-debug-traces gate passed for UF2 SHA-256 `e71013559f79a3da90cbd5a961a167d628141e1e8d61746d14293c4abe516ddd`.
 - Decision: Refer the scoped change for review. Independent crypto vectors and the hardware/PC/SC validation remain open. The required host access was unavailable for a cycle.
 - Artifacts/logs: `artifacts/logs/scp03-case3-{red,green,route,arm}-20261203.log`.
+
+## 2026-12-03 Recheck SCP03 no-data command framing
+
+- Step-Id: `20261203-1945-scp03-framing-recheck`
+- Task: RV-20261106-12 / APDU-14, with APDU-13 evidence cross-check. SPEC INV-11 and INV-22, SEC_INV_015 and SEC_INV_021.
+- Change: Reviewed `030afecd` against the earlier framing finding. The minimum now follows the short header and MAC length. The exact length check still precedes verification, and a bad C-MAC still ends the channel (`src/scp03.cpp:432-452`).
+- Validation: `ASAN_OPTIONS=detect_leaks=0 ./tools/test-scp03-keys` passed 28/28. It covers both no-data forms, truncation, inconsistent Lc and channel termination on a bad MAC. `tools/security-requirements check` reported 0 errors. These results supersede the earlier source finding for the 13-byte form.
+- Remaining gaps: The framing tests use the in-tree MAC helper. Independent known-answer vectors, replay of an already accepted command and current-image PC/SC interoperability remain unverified. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `030afecd` and the rerunnable host wrapper above.
