@@ -39538,3 +39538,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Existing evidence: The later F42D diagnostic run from step `20261201-2053-rv44-cold-pending-proof` records `6581` immediately before reboot and restores `0011` afterward. This resolves the earlier uncertainty about whether recovery was pending before reboot. The injected sync failures establish the rollback quarantine and recovery sequence. They do not measure interruption during durable publication.
 - Remaining gaps: TX-04 still needs end-to-end old-or-new observations when power is interrupted during an applet commit on a normal image. Hardware erase and write failure coverage remains open. This review used archived hardware logs and left the fix verdict to the independent reviewer or user.
 - Artifacts/logs: `artifacts/logs/rollback-failure-physical-20261201T195048Z.log` and rerunnable host wrappers listed above.
+
+## 2026-12-03 Review interpreter local-slot bounds
+
+- Step-Id: `20261203-1343-local-slot-review`
+- Task: RT-05 and BCV-12 / RV-20261106-03 (P1). SPEC INV-18 and INV-22, SEC_INV_005 and SEC_INV_009.
+- When: '2026-12-03 13:41 CET' - '2026-12-03 13:43 CET'
+- Model: `GPT-6`
+- Change: Reviewed the local access paths after `b36e9cf1`. `Stack::validatedLocalIndex` checks aligned frame endpoints against the backing stack, then checks the complete local range before pointer or metadata access (`choupi/src/stack.cpp:43-69`). Both int-local accessors validate two words before inspecting or mutating either word. Scalar, reference and return-address paths validate one word. The underlying Frame accessors also check their local limits (`choupi/src/frame.cpp:83-113`). Startup argument marshalling checks total local words before writing through these accessors (`choupi/src/interpretor.cpp:312-360`).
+- Validation: `tools/test-rmi-registry` passed under ASan/UBSan with `local_bounds=1` and `typed_local_access=1`. The assertions exercise a rejected two-word write with the original short intact, high indices at frame base 255, and preservation of the caller operand when a new frame would exceed capacity (`tests/unit/rmi_registry/rmi_registry_test.cpp:384-436`). `tools/security-requirements check` reported 0 errors.
+- Remaining gaps: The LOAD control-flow pass checks instruction widths and branch destinations (`src/cap_instruction_boundaries.hpp:212-248`). It does not compare local operands to the declared local count. The unit evidence covers the runtime guard for the exercised cases. It leaves end-to-end opcode dispatch and APDU recovery at these boundaries and admission-time local-index validation unverified. No new hardware run was made.
+- Decision: Refer RT-05 runtime evidence and the BCV-12 admission gap for independent review. The reviewer or user retains the fix verdict.
+- Artifacts/logs: `tools/test-rmi-registry`, implementation commit `b36e9cf1`.
