@@ -40385,3 +40385,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The normal ARM max_crypto build and release diagnostics check passed without ARM build warnings. The PC build logged upstream Rust warnings. No hardware commands were issued because elevated host access was unavailable.
 - Decision: Retain FW-18 and RV-02 for applet-level nested SIO exception history, fault and timeout coverage, and physical acceptance. The C++ regression supplies direct scope coverage and the smoke tests supply interpreter integration coverage.
 - Artifacts/logs: `build/fw18-context-{red,host,budget,arm,pc}.log`, `build/fw18-{jcalgtest,rmi-integration}.log`. Normal max_crypto UF2 SHA-256 `d42c39549a8f7494871859c7a892579e521d74fa1e9f147d0be2bf3f23a1e8db`.
+
+## 2026-12-03 Review firewall array and object handle resolution 1 min
+
+- Step-Id: `20261203-2008-heap-handle-review`
+- Task: FW-07 and FW-08, with FW-04 evidence cross-check. SPEC INV-19 and INV-22, SEC_INV_001, SEC_INV_009 and SEC_INV_015.
+- When: '2026-12-03 20:08 CET' - '2026-12-03 20:09 CET'
+- Model: `GPT-6`
+- Change: Reviewed typed operand checks and handle resolution. Array bytecodes pop a reference-kind operand with an allowed owner and resolve it through the current heap. Compact references are table handles. Secure heap access checks array versus instance kind; empty local slots raise a VM SecurityException, and out-of-range local slots use the bounds-checked container exception path. The interpreter converts an unexpected C++ exception to a security failure and unwinds the entry frames (`choupi/src/stack.cpp:457-473`, `choupi/src/jc_bytecodes/bc_array_access.cpp:238-248,309-328`, `choupi/src/heap.cpp:2694-2721,2738-2765`, `choupi/src/interpretor.cpp:669-704`).
+- Validation: `tools/test-jcarray` and `tools/test-rmi-registry` passed. The latter asserts rejection of reclaimed array handles before reuse, including after clearing a SensitiveResult root and collecting an unrooted cross-heap cycle. The former verifies the collector skips reclamation after an incomplete root scan or invalid child reference. `tools/security-requirements check` reported 0 errors.
+- Result: The tests establish rejection of empty slots and retention on incomplete scans in scoped host cases. Compact references have no generation, so those checks do not establish that a previous handle stays unusable once its slot is reassigned. The test catches any exception and does not establish applet-visible exception translation.
+- Decision: Reference provenance across slot reuse and out-of-range exception delivery remain open. The user-deferred library-static FW-04 finding was outside this check. No new VPCD or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/fw08-jcarray-review.log` and `build/fw08-rmi-review.log`.
