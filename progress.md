@@ -39761,3 +39761,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `tools/test-persistent-transaction` and `tools/test-rp2350-fs-overlay` reported `fail=0`. The latter verifies isolated durable tag commit inside a transaction, atomicity across simulated flash cut points, and refusal when journal commit is unavailable. `tools/security-requirements check` reported 0 errors.
 - Existing evidence and gaps: Archived probe cases 103–105 cover retry state surviving abort and restart. The flash tests exercise the backend directly. End-to-end PIN presentation with failed decrement or retry restoration, and interruption around the durable decrement and comparison, remain unverified. No new VPCD or hardware run was made. Fix status is for the independent reviewer or user.
 - Artifacts/logs: Archived evidence cited under SEC_INV_022 and the rerunnable host wrappers listed above.
+
+## 2026-12-03 Review reset and deactivation session effects
+
+- Step-Id: `20261203-1359-reset-session-review`
+- Task: SEC_INV_024, TRM-16 and CCID-12. SPEC INV-09, INV-13 and INV-14, with SEC_INV_012 and SEC_INV_015.
+- When: '2026-12-03 13:55 CET' - '2026-12-03 13:59 CET'
+- Model: `GPT-6`
+- Change: Reviewed CCID virtual power events and USB bus reset. Each resets SCP03, aborts LOAD transfer and clears active applet state (`src/ccid_device.cpp:775-798,1529-1558`). VM cleanup clears OwnerPIN validation, applet response state and both transient categories in retained contexts, and attempts to abort applet-owned transactions without invoking deselect (`choupi/src/main.cpp:2148-2184`). USB bus reset marks the slot inactive without explicitly clearing the manager response chain. Inactive-slot framing blocks APDU transport, and the next virtual power-on clears that chain before returning the ATR.
+- Validation: `tools/test-vpcd-session` passed 29/29 and `tools/test-ccid-apdu-route` passed 30/30. These host suites cover emulator session and routing logic. They do not execute the ARM USB reset callback or verify all event effects. `tools/security-requirements check` reported 0 errors.
+- Existing evidence: The newer independent CRY-09 record in step `20261201-0834-cry0709-rereview` reports passing cases 150–153 and 170/171 for invalidation of transient keys and dependent engines, including the prior 150/152 failures cited under SEC_INV_024. The saved physical transaction log also records DES, HMAC and EC deselect cases. This updates the evidence for that particular failure.
+- Remaining gaps: The product event-effect record and normal-image verification remain incomplete, including retained-power USB suspend and resume, bus reset, and physical power removal. The reviewed source does not establish that USB suspend has the same effect as the bus-reset callback. No new VPCD or hardware run was made. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `artifacts/logs/jcsystem-transaction-physical-20261201T141754Z.log`, the archived CRY-09 step, and the rerunnable host wrappers listed above.
