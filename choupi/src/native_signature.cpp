@@ -826,6 +826,12 @@ std::shared_ptr<JC_Array> keyBytes(JC_Instance &key) {
   return data;
 }
 
+void clearMacIv(JC_Instance &signature) {
+  auto iv = byteArray(signature,
+      ROM_FIELD_INDEX_JAVACARD_SECURITY_SIGNATURE_SIGNATURE_INITIALVECTOR);
+  for (uint16_t i = 0; i < iv->size(); ++i) iv->setByteEntry(i, 0);
+}
+
 void initializeMac(JC_Instance &signature, jref_t keyReference, uint8_t mode) {
   if (mode != kModeSign && mode != kModeVerify)
     throwCryptoException(CryptoExceptionReason::IllegalValue);
@@ -862,9 +868,7 @@ void initializeMac(JC_Instance &signature, jref_t keyReference, uint8_t mode) {
     throwCryptoException(CryptoExceptionReason::IllegalValue);
   signature.setField_Reference(
       ROM_FIELD_INDEX_JAVACARD_SECURITY_SIGNATURE_SIGNATURE_KEY, keyReference);
-  auto iv = byteArray(signature,
-      ROM_FIELD_INDEX_JAVACARD_SECURITY_SIGNATURE_SIGNATURE_INITIALVECTOR);
-  for (uint16_t i = 0; i < iv->size(); ++i) iv->setByteEntry(i, 0);
+  clearMacIv(signature);
   signature.setNativeSessionField_Short(
       ROM_FIELD_INDEX_JAVACARD_SECURITY_SIGNATURE_SIGNATURE_MESSAGELENGTH, 0);
   signature.setNativeSessionField_Byte(
@@ -909,20 +913,21 @@ void clearMessage(JC_Instance &signature) {
       recoveryHash->setByteEntry(i, 0);
 }
 
-void clearMacMessage(JC_Instance &signature) {
+void finishMac(JC_Instance &signature) {
   const uint16_t countField =
       ROM_FIELD_INDEX_JAVACARD_SECURITY_SIGNATURE_SIGNATURE_MESSAGELENGTH;
   const jshort_t length = signature.getNativeSessionField_Short(countField);
   if (length < 0) throw Exceptions::ArrayIndexOutOfBoundsException;
-  if (length == 0) return;
-
-  auto message = byteArray(signature,
-      ROM_FIELD_INDEX_JAVACARD_SECURITY_SIGNATURE_SIGNATURE_MESSAGEBUFFER);
-  if (static_cast<uint16_t>(length) > message->size())
-    throw Exceptions::ArrayIndexOutOfBoundsException;
-  for (jshort_t i = 0; i < length; ++i)
-    message->setByteEntry(static_cast<uint16_t>(i), 0);
-  signature.setNativeSessionField_Short(countField, 0);
+  if (length != 0) {
+    auto message = byteArray(signature,
+        ROM_FIELD_INDEX_JAVACARD_SECURITY_SIGNATURE_SIGNATURE_MESSAGEBUFFER);
+    if (static_cast<uint16_t>(length) > message->size())
+      throw Exceptions::ArrayIndexOutOfBoundsException;
+    for (jshort_t i = 0; i < length; ++i)
+      message->setByteEntry(static_cast<uint16_t>(i), 0);
+    signature.setNativeSessionField_Short(countField, 0);
+  }
+  clearMacIv(signature);
 }
 
 void requireInitialized(JC_Instance &signature, uint8_t mode = 0) {
@@ -1407,7 +1412,7 @@ jshort_t javacard_security_Signature_sign(
   for (jshort_t i = 0; i < resultSize; ++i)
     output->setByteEntry(static_cast<uint16_t>(outputOffset + i),
                          static_cast<jbyte_t>(result[static_cast<size_t>(i)]));
-  clearMacMessage(*signature);
+  finishMac(*signature);
   context.setSensitiveResultShort(resultSize);
   return resultSize;
 }
@@ -1523,7 +1528,7 @@ jbool_t javacard_security_Signature_verify(
       difference |= static_cast<uint8_t>(result[static_cast<size_t>(i)] ^
           static_cast<uint8_t>(expected->getByteEntry(
               static_cast<uint16_t>(expectedOffset + i))));
-  clearMacMessage(*signature);
+  finishMac(*signature);
   const jbool_t verified = difference == 0 ? TRUE : FALSE;
   context.setSensitiveResultBoolean(verified != FALSE);
   return verified;

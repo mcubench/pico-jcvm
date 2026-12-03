@@ -190,7 +190,7 @@ public final class SymmCryptoProbe extends Applet {
           ? new byte[(short)3] : new byte[(short)(inputLength + 32)];
       outputLength = runCipher(algorithm, operation, input, inputLength, output);
     } else {
-      output = new byte[(short)32];
+      output = new byte[operation == 10 ? (short)48 : (short)32];
       outputLength = runMac(algorithm, operation, input, inputLength, output);
     }
     apdu.setOutgoing();
@@ -1290,18 +1290,44 @@ public final class SymmCryptoProbe extends Applet {
       ((DESKey)key).setKey(keyBytes, (short)0);
     }
     Signature signature = Signature.getInstance(algorithm, false);
-    boolean withIv = operation == 4 || operation == 5;
+    boolean withIv = operation == 4 || operation == 5 ||
+        operation == 10 || operation == 11;
     short blockLength = (short)(aes ? 16 : 8);
     short messageOffset = withIv ? blockLength : (short)0;
     short ivMessageLength = (short)(inputLength - messageOffset);
     if (ivMessageLength < 0) ISOException.throwIt(ISO7816.SW_WRONG_LENGTH);
     if (withIv) {
-      signature.init(key, operation == 5 ? Signature.MODE_VERIFY : Signature.MODE_SIGN,
+      signature.init(key, operation == 5 || operation == 11
+              ? Signature.MODE_VERIFY : Signature.MODE_SIGN,
           input, (short)0, blockLength);
     } else {
       signature.init(key, operation == 1 ? Signature.MODE_VERIFY : Signature.MODE_SIGN);
     }
     if (withIv) {
+      // Reuse the same Signature across finalization and explicit reinit.
+      if (operation == 10) {
+        short prefixLength = (short)(ivMessageLength / 2);
+        signature.update(input, messageOffset, prefixLength);
+        short first = signature.sign(input, (short)(messageOffset + prefixLength),
+            (short)(ivMessageLength - prefixLength), output, (short)0);
+        short second = signature.sign(input, messageOffset, ivMessageLength, output, first);
+        signature.init(key, Signature.MODE_SIGN, input, (short)0, blockLength);
+        short third = signature.sign(input, messageOffset, ivMessageLength, output,
+            (short)(first + second));
+        return (short)(first + second + third);
+      }
+      if (operation == 11) {
+        short signatureLength = signature.getLength();
+        short plainLength = (short)(ivMessageLength - 2 * signatureLength);
+        if (plainLength < 0) ISOException.throwIt(ISO7816.SW_WRONG_LENGTH);
+        short firstTag = (short)(messageOffset + plainLength);
+        output[0] = signature.verify(input, messageOffset, plainLength,
+            input, firstTag, signatureLength) ? (byte)1 : (byte)0;
+        output[1] = signature.verify(input, messageOffset, plainLength,
+            input, (short)(firstTag + signatureLength), signatureLength)
+            ? (byte)1 : (byte)0;
+        return 2;
+      }
       if (operation == 5) {
         short signatureLength = signature.getLength();
         short plainLength = (short)(ivMessageLength - signatureLength);

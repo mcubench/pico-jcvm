@@ -40313,3 +40313,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The expected values distinguish the old retained-IV behavior from zero-IV reuse. Vector generation checks the fixture inputs and oracle only. The existing wipe suite exercises generic helpers.
 - Decision: Actual applet results, reuse after exception, and finalization across any additional MAC modes remain unverified in this review. No fresh VPCD, ARM or physical validation was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `tests/integration/test_symm_crypto_vpcd.py` and `tests/fixtures/local/symm_crypto_applet/SymmCryptoProbe.java` worktree changes, plus the rerunnable host wrapper above.
+
+## 2026-12-03 Reset CBC-MAC IV after sign and verify 4 min
+
+- Step-Id: `20261203-2001-cbc-mac-zero-iv`
+- Task: RV-20261106-39 / CRY-16, SPEC INV-04 and INV-07.
+- When: '2026-12-03 20:01 CET' - '2026-12-03 20:05 CET'
+- Model: `GPT-6`
+- Change: Share the transient MAC IV reset between initialization and finalization. Native sign and verify clear the IV and buffered message after finalization, including false verification and operations without a buffered prefix. The repository-owned probe only sequences Signature API calls. The host computes independent expected tags.
+- Validation: Before the fix, the second DES MAC was `C9BCE762D0500E5A` (the initialized IV) instead of `626C67F3AF379647` (zero IV). The first green suite exposed a test fixture with only 32 output bytes for three 16-byte AES tags. Expanding the fixture buffer to 48 bytes resolved it. The full direct VPCD suite passed 215 vectors, including nine new DES/AES lifecycle cases. An unchanged pinned jc305 CAP passed the default smoke checks and separate DES CBC-MAC support probes for algorithms 2 and 6.
+- Result: The warning-free normal ARM max_crypto build and release diagnostics check passed. The PC build logged existing upstream SDK and OS warnings. Fixture verification passed 93 files, the security requirements checker reported zero errors, and the diff check passed.
+- Decision: Keep RV-39 open for physical validation. This change only clears transient native working state. Hardware cycling was unavailable because repository rules require elevated host access.
+- Artifacts/logs: `build/rv39-mac-{red,green-recheck,arm}.log`, `build/rv39-jcalgtest-mac.log`, `artifacts/logs/symm-crypto-kat-vpcd-20261203T190358Z.log`. Normal max_crypto UF2 SHA-256 `f5f0822c57197b311f904af7e9422dd1202df00f9c6102a87048eec2147331f4`. Local probe CAP SHA-256 `0ab734401f0ffb1d37a81827c150a742379a8e861ac5db498f87aa62426018d5`.

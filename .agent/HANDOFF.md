@@ -55,6 +55,6 @@ Updated 2026-12-03. Use [TODO.md](../TODO.md) for priorities and
 - Diagnostics isolation passed offline. Physical normal-image and profiling
   evidence is pending under DIAGNOSTICS-ARM-20261128. The
   [Hazard3 investigation](../docs/archive/riscv_support_20261129.md) is historical.
-- PROFILE-01 native APDU and EC cofactor checks passed offline. ECTester LOAD,
-  applet validation and the pinned jc305 rerun remain due. Windows PQC: WIN-PQC-CLIENT-20261201 (`d5cf278c`).
+- PROFILE-01 APDU, EC cofactor and CBC-MAC reuse checks passed offline. ECTester
+  LOAD, physical checks and the jc305 rerun remain due. Windows PQC: WIN-PQC-CLIENT-20261201 (`d5cf278c`).
 - AC-01 empty-card UF2s passed offline. Cutover and WIN-PROFILES-EMPTY-CARD-20261203 remain open.

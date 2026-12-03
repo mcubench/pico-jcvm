@@ -239,6 +239,16 @@ def mac_vectors() -> list[tuple[bytes, bytes, str]]:
         verified_input = iv + message + calculated
         apdu = bytes((0x80, 0x11, algorithm, 5, len(verified_input))) + verified_input + b"\x00"
         results.append((apdu, b"\x01\x90\x00", f"MAC {algorithm} verify with IV"))
+
+        zero_iv_tag = cbc_mac(key, prepared, block, algorithm3=False)
+        apdu = bytes((0x80, 0x11, algorithm, 10, len(signed_input))) + signed_input + b"\x00"
+        results.append((apdu, calculated + zero_iv_tag + calculated + b"\x90\x00",
+                        f"MAC {algorithm} multipart sign, reuse and reinit with IV"))
+        for tag, outcome in ((calculated, 1), (zero_iv_tag, 0)):
+            verify_reuse = signed_input + tag + zero_iv_tag
+            apdu = bytes((0x80, 0x11, algorithm, 11, len(verify_reuse))) + verify_reuse + b"\x00"
+            results.append((apdu, bytes((outcome, 1, 0x90, 0)),
+                            f"MAC {algorithm} reuse after verify result {outcome}"))
     return results
 
 
