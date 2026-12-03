@@ -39657,3 +39657,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The rebuilt max_crypto RP2350-overlay emulator installed the unchanged jc305 CAP and replayed the saved baseline transcript through APDU 428 with no resource failures or out-of-flash events. The target RSA-CRT-1024 support query returned `1900FF…9000`. The replay used 12-second APDU and 120-second suite bounds, with the pass conditioned on reaching the target and preserving the expected statuses under the replay tool's existing allowances.
 - Decision: Refer the scoped RES-03 fix for independent review. The admission policy for uploaded subroutines is unchanged. The per-stack limit supplies no evidence about the native stack across nested interpreter contexts. The cycle and hardware evidence remain pending host access.
 - Artifacts/logs: `artifacts/logs/res03-stack-guards-{red,green,arm,pc,vpcd}-20261203.log`, `artifacts/logs/res03-rmi-registry-20261203.log`, and `artifacts/results/resource01-apdu-replay-vpcd-20261203T124815Z/`.
+
+## 2026-12-03 Recheck RES-03 after stack guard changes
+
+- Step-Id: `20261203-1351-res03-evidence-refresh`
+- Task: RES-03 / CAPIN-04 (P0 evidence refresh). SPEC INV-18 and INV-22, SEC_INV_009, SEC_INV_015 and SEC_INV_017.
+- When: '2026-12-03 13:48 CET' - '2026-12-03 13:51 CET'
+- Model: `GPT-6`
+- Change: Reviewed `c7236dd1` against the earlier RES-03 findings. `Stack::savePC` sums retained slots across its frames and permits allocation only below 256. `Frame::savePC` can reuse a released slot in the active frame without increasing the count. The cap therefore covers retained slots even after a return releases one for reuse. Removing a frame removes its contribution. Empty-frame lookup now throws StackUnderflowException (`choupi/src/stack.cpp:1006-1033`, `choupi/src/frame.cpp:203-220`).
+- Validation: Fresh `tools/test-stack-frame-guards` passed 5/5 under ASan/UBSan, covering cross-frame quota rejection, reuse at capacity, release on unwind, and empty-stack lookup and operand push. `tools/test-rmi-registry` passed its caller and package unwind, depth-limit and local-slot checks. `tools/security-requirements check` reported 0 errors. These results supersede the 0/2 host result in step `20261203-1334-res03-stack-review` for current source.
+- Remaining gaps: The cap is per VM stack. Nested cross-context native stack headroom remains unverified. The current review ran offline. The archived EE11 frame-boundary evidence came from an earlier image, and current-image physical validation remains open. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `c7236dd1`, rerunnable host wrappers listed above and archived EE11 evidence in step `20261127-0814-ee11-frame-dupx`.
