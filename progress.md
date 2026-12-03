@@ -40085,3 +40085,12 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `ASAN_OPTIONS=detect_leaks=0 ./tools/test-sensitive-buffer` passed 4/4 for temporary buffer wiping. It does not exercise Signature state. `tools/security-requirements check` reported 0 errors. Existing DES MAC output vectors and default-IV reuse do not establish the post-finalization IV transition.
 - Remaining gaps: No fresh check exercised reuse after nonzero-IV init, successful or false verification, multipart input, and explicit reinit on the same instance. Fix status is for the independent reviewer or user.
 - Artifacts/logs: Archived review R39 and rerunnable host wrapper above.
+
+## 2026-12-03 Review persistent-key initialization across reset
+
+- Step-Id: `20261203-1954-crypto-reset-review`
+- Task: RV-20261106-40, with CRY-09 and TRM-16 evidence cross-check. SPEC INV-07 and INV-13, SEC_INV_011 and SEC_INV_024.
+- Finding: Reader reset clears native-session sidecars in selected and inactive applet heaps. The getters return zero when the sidecar is absent, and Cipher and Signature store their initialization state there (`choupi/src/main.cpp:2148-2184`, `choupi/src/heap.cpp:1184`, `choupi/src/jc_types/jc_instance.cpp:267-280,330-331`). That path discards initialization even when the underlying key is persistent. Clearing transient key material remains a separate requirement.
+- Validation: `tools/test-vpcd-session` passed 29/29 for session routing and reset callbacks. `ASAN_OPTIONS=detect_leaks=0 ./tools/test-sensitive-buffer` passed 4/4 for temporary buffer wiping. Neither executes a retained crypto object after reset. `tools/security-requirements check` reported 0 errors.
+- Remaining gaps: Archived transient-key lifecycle evidence does not prove that retained persistent-key objects can resume in the required initialized state. Logical reset and cold restore without reinit, partial input discard, zero-IV behavior and retained Signature length metadata remain unverified. No new VPCD or hardware run was made. Fix status is for the independent reviewer or user.
+- Artifacts/logs: Archived review R40 and rerunnable host wrappers listed above.
