@@ -40103,3 +40103,12 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `tools/test-jcarray` passed, including all six cross-width directions, invalid operands, incomplete elements, insufficient space, empty range and overlap. `tools/security-requirements check` reported 0 errors. Archived EE11 step `20261127-0840-arraylogic-jc305-linkage` confirms applet-level repack and exception dispatch for a scoped case.
 - Remaining gaps: The archived physical case covers a subset of the host matrix. Physical conversion and overflow cases across all widths, with post-rejection state and subsequent APDU recovery, remain open. No new hardware run was made. Fix status is for the independent reviewer or user.
 - Artifacts/logs: Archived EE11 step and rerunnable host wrapper above.
+
+## 2026-12-03 Recheck failed reference writes through commit and restore
+
+- Step-Id: `20261203-1956-reference-write-evidence`
+- Task: TX-28 / RV-20261106-05 follow-up. SPEC INV-13, INV-14 and INV-15, SEC_INV_010 and SEC_INV_015.
+- Change: Reviewed the concurrent worktree regression for a failed persistent alias update. It injects a backend write failure after an earlier scalar update, checks that the original reference remains cached and durable, then commits. It exercises reclamation and reopens the stub store before checking that the original array and the committed scalar are restored (`tests/unit/persistent_transaction/persistent_transaction_test.cpp:1572-1659`).
+- Validation: `tools/test-persistent-transaction` reported `fail=0` with the new regression present, including preservation before commit and restoration afterward. `tools/security-requirements check` reported 0 errors. This supplies host coverage for part of the commit, collection and restore gap identified in `20261203-1345-persistent-write-review`.
+- Remaining gaps: The regression calls native storage and instance paths directly. It does not exercise applet exception dispatch, physical cold restore or flash read-back mismatch. The separate persistent short/int array-element paths still perform multiple backend byte writes (`choupi/src/jc_handlers/flashmemory.cpp:2818-2828,2870-2878`). This regression supplies no evidence for their atomicity. Fix status is for the independent reviewer or user.
+- Artifacts/logs: Rerunnable host wrapper and worktree regression cited above.
