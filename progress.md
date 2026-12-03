@@ -40229,3 +40229,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The lifecycle run verifies reuse for the same AID. Source review identifies a separate retained-cache growth concern when many distinct AIDs are materialized through the Java Card API over successive applet lifetimes. No runtime exhaustion or resource slope was measured.
 - Decision: Longitudinal resource use with distinct AIDs and safety of reclaiming entries no longer reachable from any applet remain open. No new VPCD or hardware run was made. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `artifacts/logs/same-cap-delete-reinstall-vpcd-20261124T211813Z.log`, `build/tx28-review-overlay.log` and the rerunnable host wrappers above.
+
+## 2026-12-03 Review CAP validation resource bounds 1 min
+
+- Step-Id: `20261203-2000-cap-validation-resources`
+- Task: RES-07 and BCV-29. SPEC INV-18, INV-22 and INV-28, SEC_INV_017 and SEC_INV_018.
+- When: '2026-12-03 20:00 CET' - '2026-12-03 20:01 CET'
+- Model: `GPT-6`
+- Change: Reviewed component framing and control-flow admission. CAP framing checks payload length before parsing each component. The admission pass sorts and deduplicates method starts. For CAPs with a Descriptor, it then rescans Descriptor method records for each concrete method, so the complete pass does not inherit the single-body decoder's bound. Handler validation additionally scans the body list per handler (`choupi/src/jc_handlers/jc_cap.cpp:806-825`, `choupi/src/jc_handlers/jc_method.cpp:223-279,292-321`, `src/cap_method_body_bounds.hpp:25-100`).
+- Validation: `tools/test-cap-parser` passed 4,215 checks with 100,000 fuzz inputs and 48 corpus files. `tools/test-cap-method-body-bounds` passed 11/11 and `tools/test-cap-instruction-boundaries` passed 18/18. The latter timings cover one large body and do not benchmark the complete upload validator. `tools/security-requirements check` reported 0 errors.
+- Result: The input size ceiling limits total input, while the Descriptor lookup can still incur work proportional to the product of concrete method and Descriptor record counts. The admission pass also retains temporary vectors for method starts and instruction maps. Its catch block handles exceptions, while ARM's default allocator panics on exhaustion outside a recoverable scope. No such scope was found around the reviewed LOAD and INSTALL validation calls (`src/cap_load.cpp:1296-1315,1406-1413`, `src/recoverable_allocation.cpp:57-63`).
+- Decision: Peak ARM heap usage, worst-case full admission runtime and clean rejection under allocation pressure remain unverified. No new firmware build or physical run was made. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/res07-cap-parser.log`, `build/res07-cap-method-body-bounds.log` and `build/res07-cap-instruction-boundaries.log`.
