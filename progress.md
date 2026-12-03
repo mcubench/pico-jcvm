@@ -39526,3 +39526,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `tools/test-cap-bytecode-pc-bounds` passed 24/24. `tools/test-cap-instruction-boundaries` passed 18/18, including 100,000 bounded decoder inputs. `tools/test-rmi-registry` passed with ASan/UBSan, including dup_x underflow and overflow and caller unwind. `tools/security-requirements check` reported 0 errors.
 - Decision: Submit the scoped results and open gaps for independent review. This pass used offline checks and archived hardware logs. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `artifacts/logs/cap-malformed-physical-20261201T191340Z.log`, `artifacts/results/p0-rc1-ee11/dup-x-apdu.log`, steps `20261201-2014-rv01-runtime-physical` and `20261127-0814-ee11-frame-dupx`.
+
+## 2026-12-03 Review interrupted transaction recovery
+
+- Step-Id: `20261203-1342-tx04-recovery-review`
+- Task: TX-04 / RV-20261106-44 (P0 evidence follow-up). SPEC INV-14, SEC_INV_010 and SEC_INV_015.
+- When: '2026-12-03 13:40 CET' - '2026-12-03 13:42 CET'
+- Model: `GPT-6`
+- Change: Reviewed commit failure, rollback and the applet dispatch gate. A failed commit sync enters rollback. Failed restore or rollback sync retains the recovery state and snapshots (`choupi/src/jc_handlers/flashmemory.cpp:392-454,752-809`). Applet dispatch attempts recovery before processing and returns `6581` while the retry fails (`choupi/src/main.cpp:2719-2727`).
+- Validation: `tools/test-persistent-transaction` and `tools/test-rp2350-fs-overlay` both reported `fail=0`. The first includes failed rollback write, erase and sync with retry. The second includes quarantine after rollback sync failure, journal-group cut points and randomized multi-record cuts in fake flash. `tools/security-requirements check` reported 0 errors.
+- Existing evidence: The later F42D diagnostic run from step `20261201-2053-rv44-cold-pending-proof` records `6581` immediately before reboot and restores `0011` afterward. This resolves the earlier uncertainty about whether recovery was pending before reboot. The injected sync failures establish the rollback quarantine and recovery sequence. They do not measure interruption during durable publication.
+- Remaining gaps: TX-04 still needs end-to-end old-or-new observations when power is interrupted during an applet commit on a normal image. Hardware erase and write failure coverage remains open. This review used archived hardware logs and left the fix verdict to the independent reviewer or user.
+- Artifacts/logs: `artifacts/logs/rollback-failure-physical-20261201T195048Z.log` and rerunnable host wrappers listed above.
