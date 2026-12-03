@@ -39877,3 +39877,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `tools/test-rmi-registry` passed under ASan/UBSan on the source included in `cc928c5f`. The new swap case checks StackUnderflowException and preservation of the untouched reference and owner. Existing typed operand cases reject swapped int halves. `tools/security-requirements check` reported 0 errors.
 - Remaining gaps: Physical invalid-operand recovery and cross-AID SIO acceptance remain open. The typed operand tests do not check an int push with only one word of frame capacity remaining. No new VPCD or hardware run was made. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `cc928c5f` and rerunnable host wrapper listed above.
+
+## 2026-12-03 Review indexed operand stack bounds
+
+- Step-Id: `20261203-1407-indexed-operand-review`
+- Task: BCV-11 and RT-03, related to RV-20261106-03. SPEC INV-18 and INV-22, SEC_INV_005, SEC_INV_008 and SEC_INV_009.
+- When: '2026-12-03 14:01 CET' - '2026-12-03 14:07 CET'
+- Model: `GPT-6`
+- Finding: Indexed operand helpers form a candidate address by subtracting depth from TOS before checking the address against the operand base. This affects reference replacement, reference and owner reads, and kind lookup (`choupi/src/stack.cpp:578-642`). With an out-of-range depth the candidate can lie outside the backing array, which is undefined C++ pointer arithmetic even if the following check rejects the access. Invocation and stack-store handlers call these helpers. This is a source finding and establishes no observed metadata overwrite.
+- Validation: `tools/test-rmi-registry` passed under ASan/UBSan, including receiver replacement, shareable argument handling and the new swap underflow check. `tools/test-stack-frame-guards` passed 5/5, updating the older red stack-guard evidence in BCV-11. `tools/security-requirements check` reported 0 errors.
+- Remaining gaps: The tested stack cases do not establish safe indexed operand rejection before pointer formation. Admission-time stack-depth verification and end-to-end recovery for an invalid indexed operand remain unverified. No new VPCD or hardware run was made. Fix status is for the independent reviewer or user.
+- Artifacts/logs: Rerunnable host wrappers listed above and swap ordering reference `cc928c5f`.
