@@ -39773,3 +39773,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Existing evidence: The newer independent CRY-09 record in step `20261201-0834-cry0709-rereview` reports passing cases 150–153 and 170/171 for invalidation of transient keys and dependent engines, including the prior 150/152 failures cited under SEC_INV_024. The saved physical transaction log also records DES, HMAC and EC deselect cases. This updates the evidence for that particular failure.
 - Remaining gaps: The product event-effect record and normal-image verification remain incomplete, including retained-power USB suspend and resume, bus reset, and physical power removal. The reviewed source does not establish that USB suspend has the same effect as the bus-reset callback. No new VPCD or hardware run was made. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `artifacts/logs/jcsystem-transaction-physical-20261201T141754Z.log`, the archived CRY-09 step, and the rerunnable host wrappers listed above.
+
+## 2026-12-03 Review SCP03 no-data command framing
+
+- Step-Id: `20261203-1400-scp03-framing-review`
+- Task: RV-20261106-12 / APDU-14, with APDU-13 and GP-02 evidence cross-check. SPEC INV-11 and INV-22, SEC_INV_015 and SEC_INV_021.
+- When: '2026-12-03 13:56 CET' - '2026-12-03 14:00 CET'
+- Model: `GPT-6`
+- Finding: The minimum-length check in `Scp03Session::verifyCommand` rejects the short no-data protected command without Le before authentication (`src/scp03.cpp:432-446`). The subsequent length and body logic supports zero data and either presence or absence of Le, but the minimum blocks the 13-byte case. This is a framing compatibility gap. The source still checks C-MAC before dispatch and resets the session on verification failure (`scp03.cpp:447-492`).
+- Validation: `tools/test-scp03-keys` passed 18/18 with LeakSanitizer disabled after its ptrace startup failure. ASan/UBSan remained enabled. `tools/test-ccid-apdu-route` passed 30/30 and `tools/security-requirements check` reported 0 errors. The key test covers authentication, retry records and PUT KEY level policy. The routing test covers authorization decisions. Neither exercises successful no-data protected command verification.
+- Existing evidence and gaps: Archived F42D failure tests record a bad C-MAC returning `6982` and terminating the session. Independent known-answer coverage for valid no-data commands with and without Le, malformed framing, and replay of a previously accepted protected command remains open. This review used offline checks and archived hardware evidence. Fix status is for the independent reviewer or user.
+- Artifacts/logs: Archived SCP03 failure evidence cited under APDU-13 and rerunnable host wrappers listed above.
