@@ -39957,6 +39957,18 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Decision: The host tests establish native state and reason handling. The replay verifies ordinary pinned-CAP execution with the new ROM mask. Applet-level exception observations and a physical cycle remain open pending host access.
 - Artifacts/logs: `artifacts/logs/apdu-receive-native-{red,context,arm,arm-recheck,pc,vpcd}-20261203.log` and `artifacts/results/resource01-apdu-replay-vpcd-20261203T130540Z/`.
 
+## 2026-12-03 Review APDU buffer clearing and handoff
+
+- Step-Id: `20261203-1413-apdu-buffer-review`
+- Task: APDU-23, with FW-28 evidence cross-check. SPEC INV-09, INV-19 and INV-22, SEC_INV_001, SEC_INV_005 and SEC_INV_011.
+- When: '2026-12-03 14:06 CET' - '2026-12-03 14:13 CET'
+- Model: `GPT-6`
+- Change: Reviewed input buffer preparation and deselection. The VM uses a pinned global byte array for the context. Before `process()` it copies the command header and data and zeroes every remaining byte. Context setup separately zeros the accumulated outgoing response array (`choupi/src/main.cpp:2777-2826`, `choupi/src/context.cpp:1085-1104`).
+- Finding: The deselect path clears the pending response chain and CLEAR_ON_DESELECT arrays, without an explicit wipe of the pinned APDU command buffer (`choupi/src/main.cpp:2605-2632`). The native current-APDU API requires active processing, while the internal buffer accessor resolves the active Context's array (`choupi/src/jni.cpp:1472-1494`). This establishes wipe timing in source. It does not show that another applet can observe the retained bytes.
+- Validation: `tools/test-short-apdu` passed (worktree with concurrent native receive checks), `tools/test-vpcd-session` passed 29/29 and `tools/security-requirements check` reported 0 errors. The archived physical transaction probe rejected storing the APDU buffer and APDU object. That check covers persistent alias retention.
+- Remaining gaps: No examined test verifies zero tail bytes after a shorter command or confirms non-exposure throughout applet switch, sibling activation and SIO handoff. No new VPCD or hardware run was made. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `artifacts/logs/jcsystem-transaction-physical-20261201T202926Z.log` and rerunnable host wrappers listed above.
+
 ## 2026-12-03 Validate outgoing APDU length through native dispatch 4 min
 
 - Step-Id: `20261203-1406-apdu-outgoing-length`
