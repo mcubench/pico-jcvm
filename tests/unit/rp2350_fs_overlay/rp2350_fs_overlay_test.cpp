@@ -5109,6 +5109,88 @@ int main(const int argc, char **argv) {
     expect(refused, "commit_tag_without_journal_refuses_inside_transaction");
   }
 
+  {
+    using jcvm::FlashMemory_Handler;
+    constexpr jcvm::fs::Tag scalar{3, {0xf2, 0x80, 0x01}};
+    constexpr jcvm::fs::Tag array{3, {0xf2, 0x80, 0x02}};
+    constexpr auto byte_array_type = jcvm::FieldType::FIELD_TYPE_ARRAY_BYTE;
+    // The array snapshot by itself uses exactly the 32,767-byte capacity:
+    // 3 bytes of array header, 3 of tag and 3 of snapshot metadata.
+    constexpr uint16_t element_count = 32767 - 9;
+    std::vector<uint8_t> original_array(element_count + 3, 0x5a);
+    original_array[0] = static_cast<uint8_t>(byte_array_type);
+    original_array[1] = static_cast<uint8_t>(element_count >> 8);
+    original_array[2] = static_cast<uint8_t>(element_count);
+    std::vector<uint8_t> restored_array(original_array.size());
+    constexpr uint8_t replacement = 0x7e;
+
+    fake_flash.fill(0xff);
+    reset_flash_failure();
+    const bool ready = fs_init() == 0;
+    if (ready) FlashMemory_Handler::setPersistentField_Byte(scalar, 0x21);
+    const bool seeded =
+        ready && fs_write(array.value, array.len, original_array.data(),
+                          original_array.size()) == 0 && fs_sync() == 0;
+    committed_flash = fake_flash;
+
+    const auto records_match = [&]() {
+      return FlashMemory_Handler::getPersistentField_Byte(scalar) == 0x21 &&
+             fs_read(array.value, array.len, restored_array.data(),
+                     restored_array.size()) == 0 &&
+             restored_array == original_array;
+    };
+    const auto stage_then_exhaust_capacity = [&]() {
+      if (!seeded || !FlashMemory_Handler::beginAppletWriteTransaction()) {
+        return false;
+      }
+      FlashMemory_Handler::setPersistentField_Byte(scalar, 0x34);
+      const auto remaining = FlashMemory_Handler::unusedCommitCapacity();
+      bool rejected = false;
+      try {
+        FlashMemory_Handler::writePersistentArrayRange(
+            array, byte_array_type, element_count, 0, 1, 1, &replacement, true);
+      } catch (jcvm::Exceptions exception) {
+        rejected = exception == jcvm::Exceptions::TransactionException;
+      }
+      uint8_t current = 0;
+      return rejected && FlashMemory_Handler::appletWriteTransactionActive() &&
+             remaining < FlashMemory_Handler::maxCommitCapacity() &&
+             FlashMemory_Handler::unusedCommitCapacity() == remaining &&
+             FlashMemory_Handler::getPersistentField_Byte(scalar) == 0x34 &&
+             fs_read_1b_at(array.value, array.len, 3, &current) == 0 &&
+             current == original_array[3] && fs_sync() == 0 &&
+             flash_mutation_count == 0 && fake_flash == committed_flash;
+    };
+
+    reset_flash_failure();
+    const bool refused_before_abort = stage_then_exhaust_capacity();
+    const bool aborted = FlashMemory_Handler::abortAppletWriteTransaction();
+    expect(refused_before_abort && aborted && records_match(),
+           "commit_capacity_refusal_leaves_earlier_overlay_write_abortable");
+
+    committed_flash = fake_flash;
+    reset_flash_failure();
+    const bool refused_before_reset = stage_then_exhaust_capacity();
+    // Lose the transaction and overlay RAM. Reopen the actual flash bytes.
+    rp2350_fs_test_reset_persistent_transaction_state();
+    const bool restored = fs_init() == 0 && seeded && records_match() &&
+                          !FlashMemory_Handler::appletWriteTransactionActive();
+    expect(refused_before_reset && restored,
+           "reset_after_commit_capacity_refusal_restores_original_records");
+
+    bool exact_capacity =
+        restored && FlashMemory_Handler::beginAppletWriteTransaction();
+    if (exact_capacity) {
+      FlashMemory_Handler::writePersistentArrayRange(
+          array, byte_array_type, element_count, 0, 1, 1, &replacement, true);
+      exact_capacity = FlashMemory_Handler::unusedCommitCapacity() == 0 &&
+                       FlashMemory_Handler::commitPersistentWriteTransaction();
+    }
+    original_array[3] = replacement;
+    expect(exact_capacity && fs_init() == 0 && records_match(),
+           "exact_capacity_update_commits_after_reset_from_refusal");
+  }
+
   std::printf("TEST:SUMMARY fail=%d\n", failures);
   return failures == 0 ? EXIT_SUCCESS : EXIT_FAILURE;
 }

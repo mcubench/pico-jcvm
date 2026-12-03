@@ -36,7 +36,7 @@ Updated 2026-12-03. Use [TODO.md](../TODO.md) for priorities and
   The 2026-12-02 user decision accepts the residual risk of emulator-only
   RV-43 injection.
 - RES-03/BCV-32, R41/R42, RV-05 alias recovery and SCP03 framing pass offline.
-  TX-28 journal mismatch and FW-18 nested caller history pass offline.
+  TX-27 capacity recovery, TX-28 journal mismatch and FW-18 history pass offline.
   BCV-04 nested fetch and current physical checks remain open.
 - The new JCAlgTest extended reference and declared applet-version pair
   are in place. A fresh jCardSim run reproduced all 8,626 statuses. The saved

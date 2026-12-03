@@ -124,6 +124,10 @@ normal image where practical. Measure before optimizing.
 ### PERSIST-03
 
 - [ ] Finish physical cross-store INSTALL/DELETE/rollback and interruption recovery on a fresh normal image. Inject cuts around journal and CAP metadata publication, verify fail-closed behavior and post-reboot state, and record flash traffic.
+- [ ] TX-27 host RP2350 overlay checks cover refusal after an earlier staged
+  write, explicit abort, simulated cold restore, and a subsequent exact-capacity
+  commit. Applet-level rollback across the same sequence and physical power
+  interruption remain open.
 - [ ] TX-28 host coverage now injects a flash programming read-back mismatch.
   Ordinary sync recovers through a verified snapshot. An in-transaction
   single-record commit refuses publication and restores the old records on

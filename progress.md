@@ -40409,3 +40409,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The typed-local and operand tests provide direct evidence for rejecting wrong-kind values at the stack boundary. They do not execute the full bytecode and native reference-provenance pipeline or establish the correctness of owner metadata supplied by field, static and heap lookups.
 - Decision: End-to-end owner preservation through reference load, store, shuffle and return across an applet context switch remains unverified. No new VPCD or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/fw05-rmi-registry.log` and `build/fw05-stack-guards.log`.
+
+## 2026-12-03 Exercise cold recovery after commit-capacity refusal 3 min
+
+- Step-Id: `20261203-2008-tx27-capacity-reset`
+- Task: TX-27 / PERSIST-03 and RV-20261106-45. SPEC INV-14, SEC_INV_010.
+- When: '2026-12-03 20:08 CET' - '2026-12-03 20:11 CET'
+- Model: `GPT-6`
+- Change: Add an RP2350 overlay regression with a scalar update staged before an array update whose snapshot needs the entire 32,767-byte commit capacity. Verify that capacity refusal leaves the transaction active, preserves the staged scalar and original array, and leaves flash byte-for-byte unchanged even after a sync request.
+- Validation: `tools/test-rp2350-fs-overlay` passed 176 checks. The new cases verify explicit abort, simulated cold restore from the actual flash bytes after discarding volatile state, and an exact-capacity update that commits after recovery. `tools/test-persistent-transaction` passed 195 checks. The security requirements checker reported zero errors and the diff check passed.
+- Result: The original scalar and complete array survive abort and simulated cold restore. The same array update succeeds in a fresh transaction, consumes the exact capacity and survives reopening the store.
+- Decision: Keep applet-level exception dispatch and actual power interruption open. The change is confined to host tests, so no ARM rebuild, hardware cycle or flash-traffic profiling was required.
+- Artifacts/logs: `build/tx27-capacity-reset.log`, `build/tx27-persistent-recheck.log`.
