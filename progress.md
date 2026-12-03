@@ -39726,3 +39726,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `tools/test-no-debug-traces` passed on the available normal ARM max_crypto artifact, SHA-256 `47cd86220ddb32a762e00f3b950faacada1cee75b935cf3e91a922dbe55292f5`, with CPLC source ID `7AB58500FE3A8FC9` in build provenance. `tools/test-stack-frame-guards` passed 5/5, including the empty-frame lookup cited as red in the older RT-15 evidence. `tools/security-requirements check` reported 0 errors.
 - Remaining gaps: The offline tests establish trace exclusion for that artifact and guard behavior in the host stack. They do not execute diagnostic exception dispatch. Fresh-boot hardware evidence for custom exceptions with different first-field kinds, exact and superclass catches, and a following successful APDU remains open. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/arm/build-provenance.txt` and the rerunnable host wrappers listed above.
+
+## 2026-12-03 Review reference-array component type provenance
+
+- Step-Id: `20261203-1356-array-component-review`
+- Task: RV-20261106-27, CAP-12 and RT-07. SPEC INV-13, INV-18 and INV-19, SEC_INV_004 and SEC_INV_005.
+- When: '2026-12-03 13:53 CET' - '2026-12-03 13:56 CET'
+- Model: `GPT-6`
+- Finding: The recorded component type is a constant-pool index with no defining-package field. `anewarray` passes the index to the allocator, and persistence serializes and restores the same index (`choupi/src/jc_bytecodes/bc_array_access.cpp:175-200`, `jc_types/jc_array.hpp:71`, `jc_handlers/flashmemory.cpp:1039-1083,2584-2633`). Store checks and array casts resolve through the executing package's constant pool (`jc_types/jc_array.cpp:944-1060`, `jc_bytecodes/bc_object.cpp:798`). The component type can therefore be interpreted in the wrong package namespace. Per-element owner metadata does not carry component type provenance.
+- Validation: `tools/test-jcarray` and `tools/test-rmi-registry` passed. The array host build emitted existing qualifier and range-loop warnings. The passing tests cover array behavior and foreign-reference lifetime and ownership, including handle collision checks for GC. `tools/security-requirements check` reported 0 errors.
+- Remaining gaps: The observed tests do not exercise two packages with differing component types at the same constant-pool index, or validate the type again after persistent restore. This remains a source finding. No new VPCD or hardware run was made. Fix status is for the independent reviewer or user.
+- Artifacts/logs: Rerunnable host wrappers listed above and archived review R27.
