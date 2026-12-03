@@ -40145,3 +40145,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The reserve check gates new allocations using a pre-allocation aggregate threshold. The reviewed checks establish host refusal and cleanup behavior, but leave the largest usable ARM block and remaining headroom after applet allocation unmeasured. Archived 07E7 evidence ran past the previous RSA OOM point with 51,008 B minimum sampled free memory before the campaign timeout, well above the reserve threshold.
 - Decision: ARM behavior at the threshold remains open, including exception delivery, subsequent platform service availability and heap recovery under fragmentation. No new firmware build or physical run was made. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/res10-object-deletion-policy.log`, `artifacts/results/option1-a1639b68-20261120T0320Z/07E74C5D7A038DEC/`.
+
+## 2026-12-03 Review execution timeout and watchdog recovery 1 min
+
+- Step-Id: `20261203-1954-execution-recovery-review`
+- Task: RES-11 and RES-12. SPEC INV-19 and INV-22, SEC_INV_017 and SEC_INV_020.
+- When: '2026-12-03 19:54 CET' - '2026-12-03 19:55 CET'
+- Model: `GPT-6`
+- Change: Reviewed ARM deadline enforcement and host evidence. INSTALL enters with a 5 s budget and normal applet execution uses 3,600 s, superseding the 600 s cited in RES-12. Nested applet execution shares the initial deadline. The interpreter checks periodically, unwinds to the entry frame and returns 6400 on expiry. It feeds the hardware watchdog during ordinary instruction execution, so interpreter deadline enforcement is what stops a continuously executing bytecode loop (`choupi/src/interpretor.cpp:46-60,172-177,420-427,491-523`, `choupi/src/execution_budget.cpp:5-33`). Native cooperation can feed the watchdog without enforcing the deadline, for example the modular exponentiation callback (`src/choupi_pico2.cpp:55-80,365-367`).
+- Validation: `tools/test-execution-budget` printed PASS, but its effective Release flags include `-DNDEBUG` and the checks are assertions. Rebuilt and ran the same unit through `tools/env cmake` with `-DCMAKE_BUILD_TYPE=Debug`, verified effective flags omit `NDEBUG`, and observed `EXECUTION_BUDGET:PASS immutable_deadline=1 nested_sio=1 native_progress=1 wraparound=1 timeout_unwind=1 fresh_apdu=1`. `tools/security-requirements check` reported 0 errors.
+- Result: The assertion-enabled run verifies deadline arithmetic and scope cleanup with a simulated clock. It does not execute the interpreter timeout branch or exercise the physical watchdog.
+- Decision: Actual APDU abort, transaction and context cleanup, and a subsequent authorized command after timeout or watchdog reboot remain unverified. No new firmware build or physical run was made. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/tests/unit/execution-budget-assertions/`.
