@@ -39749,3 +39749,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Existing evidence: The archived `CAPIN-01-TRANSITIVE-DEPENDENCIES` step records a red/green INSTALL result from `9000` to `6A88` for an applet importing a library with a missing declared dependency. The fixture leaves that dependency unused by the library's constant pool. This supplies a scoped transitive INSTALL rejection case beyond the direct-import evidence cited by CAP-18.
 - Remaining gaps: The existing positive case is an ordinary staged link. It does not show the same three-package installation succeeding after the correct dependency arrives, or rejecting an incompatible version. A transitive dependency used by library bytecode, a package cycle through INSTALL, and normal-image physical acceptance remain unverified. No new VPCD or hardware run was made. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `4a2f0996`, `artifacts/logs/rmi-external-link-missing-library-dependency-20261112T162034Z.log`, and the rerunnable host wrappers listed above.
+
+## 2026-12-03 Reassess OwnerPIN durable retry charging
+
+- Step-Id: `20261203-1358-ownerpin-retry-review`
+- Task: SEC_INV_022 / SEC-INTEGRATION-GP03 and AT-46. SPEC INV-14 and INV-03.
+- When: '2026-12-03 13:54 CET' - '2026-12-03 13:58 CET'
+- Model: `GPT-6`
+- Change: Reviewed classic OwnerPIN and the native predecrement variant. Classic ROM `checkPIN` clears the validated flag and calls the native durable decrement before the length-dependent result or comparison. The native setter returns only after its persistent tag commit succeeds, and throws on storage failure (`OwnerPIN.java:209-237`, `choupi/src/native_owner_pin.cpp:69-73`, `choupi/src/jc_handlers/flashmemory.cpp:2356-2380`). The predecrement variant arms its transient flag after charging and consumes the flag before comparing (`native_owner_pin.cpp:180-224`). Classic orchestration remains in ROM bytecode, the existing INV-03 gap.
+- Finding: On successful classic comparison the validated flag is set before restoring the retry counter. A failure restoring the counter can therefore leave validation set while `checkPIN` throws. The attempt was charged before comparison, so this is a separate failure-state question from decrement ordering. No applet-level failure injection was performed.
+- Validation: `tools/test-persistent-transaction` and `tools/test-rp2350-fs-overlay` reported `fail=0`. The latter verifies isolated durable tag commit inside a transaction, atomicity across simulated flash cut points, and refusal when journal commit is unavailable. `tools/security-requirements check` reported 0 errors.
+- Existing evidence and gaps: Archived probe cases 103–105 cover retry state surviving abort and restart. The flash tests exercise the backend directly. End-to-end PIN presentation with failed decrement or retry restoration, and interruption around the durable decrement and comparison, remain unverified. No new VPCD or hardware run was made. Fix status is for the independent reviewer or user.
+- Artifacts/logs: Archived evidence cited under SEC_INV_022 and the rerunnable host wrappers listed above.
