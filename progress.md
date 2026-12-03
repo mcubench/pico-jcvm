@@ -40253,3 +40253,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The PC build emitted SDK, Maven and OS compiler warnings. Both current host and earlier overlay emulators rejected the unchanged ECTester CAP at LOAD, before the missing-K ECDSA and invalid-K agreement cases. Required elevated hardware access was unavailable.
 - Decision: Keep RV-37 open for the ECTester LOAD blocker and applet-level and physical coverage of the full K matrix. Existing algorithm and profile selections are unchanged.
 - Artifacts/logs: `build/rv37-cofactor-{red,host,arm,pc}.log`, `build/rv37-unchanged-probe.log`, `build/rv37-{current,baseline}-emulator.log`. Normal max_crypto UF2 SHA-256 `3d564bbc029194c397886dca8344e86f8b0567c3f260c93bba4adf9e29099306`. ECTester CAP SHA-256 `0b4d493607dd9d4ff0234fca344a6d086c606c90670b608fad2906a4afd6d708`.
+
+## 2026-12-03 Review firewall behavior at SIO registry capacity 1 min
+
+- Step-Id: `20261203-2001-sio-capacity-review`
+- Task: RES-15, with SHR-07 evidence cross-check. SPEC INV-19, SEC_INV_012, SEC_INV_015 and SEC_INV_017.
+- When: '2026-12-03 20:01 CET' - '2026-12-03 20:02 CET'
+- Model: `GPT-6`
+- Change: Reviewed the separate 32-entry proxy and server-root tables and both production paths that create proxies. Full tables refuse insertion. Initial lookup and return wrapping both require successful server-root retention and proxy registration before returning a proxy. Failure raises SecurityException and releases a newly retained root under the original owner. The client heap slot is allocated before registration, so the refusal leaves the unpublished placeholder for later collection (`choupi/src/context.hpp:84-85`, `choupi/src/context.cpp:925-963,1052-1083`, `choupi/src/main.cpp:2488-2518`, `choupi/src/jc_bytecodes/bc_invoke.cpp:384-401`).
+- Validation: `tools/test-rmi-registry` passed under ASan/UBSan with assertions enabled, including server-root lease rollback after owner change, preservation of an existing root, and independent lookup and invalidation of proxy entries. `tools/security-requirements check` reported 0 errors.
+- Result: The unit tests verify rollback mechanics and proxy identity checks. They do not fill either SIO table and enter the production refusal paths. The suite's `ids=32` output describes the remote-object table, a separate resource.
+- Decision: Actual full-table exception delivery, subsequent use of existing proxies and reclamation of unpublished placeholders remain unverified. No new VPCD or hardware run was made. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/res15-rmi-registry.log`.
