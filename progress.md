@@ -39477,3 +39477,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: For the saved `20261201T200446Z` run, all 8,626 rows still match. The 39 unexpected positives were naming discrepancies with matching expected identities. The comparator still exits 1 with 33 missing identities and 110 error statuses. The saved plain VPCD emulator log has 110 `FS_OUT_OF_FLASH` events.
 - Decision: Use the RP2350 overlay with object deletion for the fresh support rerun. Required host USB and PC/SC access was unavailable for a cycle or live PC/SC run.
 - Artifacts/logs: `artifacts/logs/jcalgtest-report-aliases-saved-vpcd.log` and `artifacts/logs/jcalgtest-report-aliases-arm.log`.
+
+## 2026-12-03 Isolate storage and PQC probe failures in the extended support run 2 min
+
+- Step-Id: `20261203-1330-jcalgtest-overlay-prefix`
+- Task: API-03 (INV-08)
+- When: '2026-12-03 13:30 CET' - '2026-12-03 13:32 CET'
+- Model: `GPT-6`
+- Change: Document the overlay invocation and the jc305 PQC factory probe limitation. The plain 2026-12-01 trace first returns F205 at APDU 428 (RSA-CRT-1024) and returns 6A86 to all 15 PQCKeyFactory/KEM probes. Replay only through those boundaries to test whether the two failures persist with RP2350 overlay storage.
+- Validation: `./tools/build-pc --profile max_crypto --rp2350-overlay` passed, with existing toolchain and pinned OS warnings. Replayed the saved transcript with `tools/test-jcalgtest-apdu-replay-vpcd --client-log artifacts/results/jcalgtest-support-vpcd-20261201T200446Z/client.log --stop-after-apdu-index 428` using `JCALGTEST_RP2350_OVERLAY=1` and `PICO_JCVM_TEST_OBJECT_DELETION=1` and `0` on separate fresh states. With deletion enabled, repeated through APDU 538 to include a baseline probe after all 15 preview factory requests. The runs used 12-second APDU and 120-second suite bounds. Required success was reaching each stop with zero resource failures and checking the recorded response data. This was direct VPCD replay using the pinned CAP, without a new client or PC/SC session.
+- Result: APDU 428 returned `1900FF…9000` in both configurations. At APDUs 508–536, all 15 captured PQC factory probes still returned 6A86. APDU 538 returned `2600FF…9000` in place of the captured F205. The 538-command removal-enabled prefix reports zero resource failures, no out-of-flash events and headroom of 15,054/98,304 bytes (15.313% peak).
+- Decision: Use the overlay with object deletion for a full pinned-client VPCD rerun and the jc32 CAP for PQC factory evidence. The strict extended comparison still reports the raw jc305 errors. Live PC/SC and physical acceptance remain pending host access.
+- Artifacts/logs: `artifacts/results/resource01-apdu-replay-vpcd-20261203T123118Z/` (deletion, APDU 428), `…T123142Z/` (deletion disabled, APDU 428), and `…T123212Z/` (deletion, APDU 538). Emulator SHA-256 `df6467cb3cc3b770fa06da5bb0ed90d1ae37a004028894cefe34b25f7fb8bcd3`. Build log `artifacts/logs/jcalgtest-extended-overlay-build.log`.

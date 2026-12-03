@@ -32,6 +32,14 @@ for original distributions and provenance.
   with 1.8.5/jc305 card results using
   `--applet-version-pair 1.8.6_jc305 1.8.5_jc305`. See the
   [reference provenance](fixtures/reference/jcalgtest/1.8.6-20261201-1155/README.md).
+  For a full VPCD support run, use the RP2350 overlay with object deletion
+  enabled. The plain emulator exhausted its store during the saved extended
+  run. The pinned jc305 CAP returns `6A86` for the shared client's 15
+  PQCKeyFactory and KEM probes. Use the jc32 CAP for those probes.
+
+  ```sh
+  PICO_JCVM_HOST_USB_ACCESS=1 JCALGTEST_OBJECT_DELETION=1 ./tools/test-jcalgtest-support-vpcd
+  ```
 - **Historical inputs.** Preserve 1.8.2, 1.8.4, and earlier 1.8.5 results under
   their original identities. Existing campaigns may finish with their
   original client. The original workspace-built jc32 client remains

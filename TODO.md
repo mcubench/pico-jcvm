@@ -135,7 +135,10 @@ normal image where practical. Measure before optimizing.
   identities. After resolving the report naming discrepancies, it still has
   110 error statuses and 33 missing declared identities. Its plain VPCD log
   records 110 out-of-flash events. Use the RP2350 overlay with object deletion
-  for the rerun. See `20261203-1328-jcalgtest-report-aliases` in
+  for the rerun. A replay through APDU 538 recovered the first resource failure
+  and confirmed that the 15 PQCKeyFactory/KEM `6A86` responses persist with
+  storage headroom. Resolve the baseline/preview evidence boundary for the
+  full support comparison. See `20261203-1330-jcalgtest-overlay-prefix` in
   [progress.md](progress.md).
 
 ### HMAC-01

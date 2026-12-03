@@ -39,7 +39,9 @@ Updated 2026-12-03. Use [TODO.md](../TODO.md) for priorities and
   are in place. A fresh jCardSim run reproduced all 8,626 statuses. The saved
   plain VPCD run exhausted storage. Its replay now has zero unexpected
   positives, 33 missing declared identities and 110 error statuses.
-  [API-03](../TODO.md#api-03) tracks the overlay rerun with object deletion.
+  The overlay replay recovered the first resource failure and reproduced
+  the 15 jc305 PQCKeyFactory/KEM `6A86` replies with 15.313% peak storage.
+  [API-03](../TODO.md#api-03) tracks the full support rerun.
 - Continue the batched P0 physical cases in TODO. The exact EE11 RSA-CRT
   replay passed at APDU 7110. The external request asks for Windows starting
   state from memory. The EE11 transaction and RAM-pressure checks are
