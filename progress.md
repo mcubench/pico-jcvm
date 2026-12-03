@@ -40037,3 +40037,12 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `ASAN_OPTIONS=detect_leaks=0 ./tools/test-scp03-keys` passed 28/28, including locked and uncharged authentication refusal. `tools/security-requirements check` reported 0 errors. Archived F42D failure tests cover channel termination and challenge discard.
 - Remaining gaps: The host tests do not compare response timing across initiation failures or characterize key-version and lock-state observability on the current image. No new VPCD or hardware run was made. Fix status is for the independent reviewer or user.
 - Artifacts/logs: Archived GP-08 evidence and the rerunnable host wrapper above.
+
+## 2026-12-03 Review CAP installation size limits
+
+- Step-Id: `20261203-1950-cap-size-review`
+- Task: RES-06 and CAP-22. SPEC INV-18, INV-22 and INV-28, SEC_INV_009 and SEC_INV_017.
+- Change: Reviewed the separate staging, decoded CAP and storage limits. The loader checks remaining staging space before copying a block, then requires the declared TLV length to match the assembled payload. Structural validation rejects code larger than UINT16_MAX before casting the length, and the ARM store independently rejects oversize code before programming (`src/cap_load.hpp:111-112`, `src/cap_load.cpp:1104-1109,1256-1279`, `src/cap_store.cpp:478-482`). The staging buffer can hold more bytes than the maximum accepted CAP, so the final length check matters independently of the append guard.
+- Validation: `tools/test-cap-parser` passed 4,215 checks with 100,000 fuzz inputs and 48 corpus files. `tools/test-firmware-flash-boundary` passed its firmware-window cases. `tools/security-requirements check` reported 0 errors.
+- Remaining gaps: The parser suite and firmware-window check do not exercise cumulative authenticated LOAD size or prove recovery after rejecting an oversized transfer. Exact-size and over-limit multi-block cases, with subsequent registry and valid-LOAD checks, remain unverified. Fix status is for the independent reviewer or user.
+- Artifacts/logs: Rerunnable host wrappers listed above.
