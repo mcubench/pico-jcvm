@@ -40010,3 +40010,12 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `tools/test-ccid-apdu-route` passed 30/30, `tools/test-vpcd-session` passed 29/29 and `tools/security-requirements check` reported 0 errors. The host fixtures exercise applet and manager routing, with no systematic channel encoding coverage.
 - Remaining gaps: The exact behavior for invalid channel information and unsupported channel commands through CCID and VPCD remains unverified. No hardware run was made. Fix status is for the independent reviewer or user.
 - Artifacts/logs: Rerunnable host wrappers listed above.
+
+## 2026-12-03 Review APDU partial reception and chaining
+
+- Step-Id: `20261203-1947-apdu-chaining-review`
+- Task: APDU-04 and CCID-07. SPEC INV-09 and INV-22, SEC_INV_009 and SEC_INV_021.
+- Finding: The CCID receive path assembles USB fragments of a single bounded message. The XfrBlock handler rejects nonzero wLevelParameter before APDU routing and supports one complete APDU per block (`src/ccid_rx_framing.hpp`, `src/ccid_device.cpp:805-818`). There is no multi-block command reassembly. Applet `receiveBytes` returns zero for a valid offset after the transport has supplied the complete input. VM response chaining uses a separate bounded GET RESPONSE queue (`choupi/src/main.cpp:2739-2764,2976-3002`).
+- Validation: `tools/test-ccid-rx-framing` passed, including fragmentation and length bounds. `tools/test-short-apdu` passed against the current worktree with existing host compiler warnings. It covers APDU parser and context behavior. `tools/security-requirements check` reported 0 errors.
+- Remaining gaps: The host framing test does not execute the ARM wLevelParameter rejection branch. Direct physical evidence of rejection followed by a valid command and maximum-length host interoperability remains open. Fix status is for the independent reviewer or user.
+- Artifacts/logs: Rerunnable host wrappers listed above and the one-XfrBlock limit in `docs/supported-profile.md`.
