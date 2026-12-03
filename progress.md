@@ -40112,3 +40112,12 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `tools/test-persistent-transaction` reported `fail=0` with the new regression present, including preservation before commit and restoration afterward. `tools/security-requirements check` reported 0 errors. This supplies host coverage for part of the commit, collection and restore gap identified in `20261203-1345-persistent-write-review`.
 - Remaining gaps: The regression calls native storage and instance paths directly. It does not exercise applet exception dispatch, physical cold restore or flash read-back mismatch. The separate persistent short/int array-element paths still perform multiple backend byte writes (`choupi/src/jc_handlers/flashmemory.cpp:2818-2828,2870-2878`). This regression supplies no evidence for their atomicity. Fix status is for the independent reviewer or user.
 - Artifacts/logs: Rerunnable host wrapper and worktree regression cited above.
+
+## 2026-12-03 Review transient ECDSA private-key support
+
+- Step-Id: `20261203-1957-transient-ecdsa-review`
+- Task: RV-20261106-57, CRY-07 and CRY-09. SPEC INV-04, INV-07 and INV-13, SEC_INV_011 and SEC_INV_015.
+- Finding: The current native ECDSA initializer accepts persistent, reset-transient and deselect-transient EC private-key types for signing and reads the private component for all three (`choupi/src/native_ecdsa_signature.cpp:303-318`). The earlier TODO statement that only persistent type 12 is accepted is stale. The accepted type check does not establish signing success or lifecycle behavior for each type.
+- Validation: `LSAN_OPTIONS=detect_leaks=0 ./tools/test-native-ec-group` passed seven named-group cases. That check does not sign or verify. `tools/security-requirements check` reported 0 errors. The archived F42D probe confirms initialization with a deselect-transient EC key and refusal after deselection (`20261201-0830-cry09-deselect-coverage`).
+- Remaining gaps: The archived probe does not establish successful signing with each transient key lifetime before clearing, independent signature verification across digests, or successful reinit with new material. No new VPCD or hardware run was made. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `artifacts/logs/jcsystem-transaction-physical-20261201T073009Z.log` and the rerunnable host wrapper above.
