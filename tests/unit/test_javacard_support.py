@@ -469,6 +469,9 @@ class JavaCardSupportTests(unittest.TestCase):
                 "javacardx.crypto.Cipher;ALG_AES_BLOCK_128_CBC_NOPAD\n"
                 "javacardx.crypto.Cipher.getInstance(byte cipherAlgorithm, byte paddingAlgorithm, boolean externalAccess);CIPHER_AES_CBC PAD_NOPAD\n"
                 "javacard.security.Signature;ALG_AES_MAC_128_NOPAD\n"
+                "javacard.crypto.Signature.OneShot.getInstance(byte messageDigestAlgorithm, byte cipherAlgorithm, byte paddingAlgorithm, boolean externalAccess);SIG_CIPHER_AES_MAC128 PAD_NOPAD ALG_NULL\n"
+                "javacard.security.RandomData;ALG_PRESEEDED_DRBG\n"
+                "javacard.security.RandomData.OneShot;ALG_PRESEEDED_DRBG\n"
             )
             result = directory / "result.csv"
             result.write_text(
@@ -482,6 +485,12 @@ class JavaCardSupportTests(unittest.TestCase):
                 "ALG_AES_MAC_128_NOPAD;yes\n"
                 "javacard.crypto.Signature.getInstance(byte messageDigestAlgorithm, byte cipherAlgorithm, byte paddingAlgorithm, boolean externalAccess)\n"
                 "SIG_CIPHER_AES_MAC128 PAD_NOPAD ALG_NULL;yes\n"
+                "javacard.crypto.Signature.OneShot.getInstance(byte messageDigestAlgorithm, byte cipherAlgorithm, byte paddingAlgorithm, boolean externalAccess)\n"
+                "SIG_CIPHER_AES_MAC128 PAD_NOPAD ALG_NULL;yes\n"
+                "javacard.security.RandomData\n"
+                "ALG_ALG_PRESEEDED_DRBG;yes\n"
+                "javacard.security.RandomData.OneShot\n"
+                "ALG_ALG_PRESEEDED_DRBG;yes\n"
             )
             reference = directory / "reference.csv"
             reference.write_text(result.read_text())

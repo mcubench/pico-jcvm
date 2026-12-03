@@ -132,9 +132,11 @@ normal image where practical. Measure before optimizing.
 - [ ] Finish physical deploy coverage, Service/JavacardxSec retests and `ALG_SUPPORT_EXTENDED` including the three Cipher aliases. Maintain area/profile results and use the pinned current JCAlgTest CAP/client. Reuse T8 for completed static performance campaign evidence and investigate only outstanding unexpected results.
 - [ ] Rerun jc305 `ALG_SUPPORT_EXTENDED` with the new reference and current
   image/manifest. The saved 2026-12-01 VPCD report matches all 8,626 row
-  identities and fails the status/support checks with 110 error statuses,
-  39 unexpected positive identities and 72 missing declared identities.
-  See `20261203-1322-jcalgtest-extended-reference` in [progress.md](progress.md).
+  identities. After resolving the report naming discrepancies, it still has
+  110 error statuses and 33 missing declared identities. Its plain VPCD log
+  records 110 out-of-flash events. Use the RP2350 overlay with object deletion
+  for the rerun. See `20261203-1328-jcalgtest-report-aliases` in
+  [progress.md](progress.md).
 
 ### HMAC-01
 

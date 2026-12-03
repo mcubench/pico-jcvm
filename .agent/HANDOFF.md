@@ -36,9 +36,10 @@ Updated 2026-12-03. Use [TODO.md](../TODO.md) for priorities and
   The 2026-12-02 user decision accepts the residual risk of emulator-only
   RV-43 injection.
 - The new JCAlgTest extended reference and declared applet-version pair
-  are in place. A fresh jCardSim run reproduced all 8,626 statuses. The
-  saved VPCD report matched row identities and failed capability checks.
-  [API-03](../TODO.md#api-03) tracks the rerun.
+  are in place. A fresh jCardSim run reproduced all 8,626 statuses. The saved
+  plain VPCD run exhausted storage. Its replay now has zero unexpected
+  positives, 33 missing declared identities and 110 error statuses.
+  [API-03](../TODO.md#api-03) tracks the overlay rerun with object deletion.
 - Continue the batched P0 physical cases in TODO. The exact EE11 RSA-CRT
   replay passed at APDU 7110. The external request asks for Windows starting
   state from memory. The EE11 transaction and RAM-pressure checks are

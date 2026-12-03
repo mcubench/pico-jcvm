@@ -39465,3 +39465,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The saved VPCD report from `20261201T200446Z` passes the version and row-identity checks. Its comparison still exits 1 with 110 status errors (95 resource failures and 15 replies with `6A86`), 39 unexpected positive identities and 72 missing declared identities. `./tools/build arm --profile max_crypto` passed in normal mode. The build emitted Java SDK, Maven and make warnings from the existing toolchain. `tools/test-no-debug-traces` passed for UF2 SHA-256 `0a616de1e4023343e27f54d2bdf7199f5668ebaf6c8b5b66ca43999ab3db26ba`.
 - Decision: Close the reference-version task and keep the extended status and support rerun under API-03. Required host USB and PC/SC access was unavailable, so no cycle or live VPCD pass was attempted. Windows package validation covered script syntax.
 - Artifacts/logs: `jcalgtest.reference.1.8.6-20261201-1155` (SHA-256 `7594cc2317bf096592f95e8692456a48349d1c01a41b74e38e438a9b92c88790`). Logs under `artifacts/logs/`: `jcalgtest-extended-reference-arm.log`, `jcalgtest-extended-reference-replay.log`, `jcardsim-reference-validation-20261203.log`, and `jcardsim-reference-row-validation-20261203.log`.
+
+## 2026-12-03 Reconcile JCAlgTest support report aliases 2 min
+
+- Step-Id: `20261203-1328-jcalgtest-report-aliases`
+- Task: API-03 (INV-08)
+- When: '2026-12-03 13:28 CET' - '2026-12-03 13:30 CET'
+- Model: `GPT-6`
+- Change: Apply the existing Signature package normalization to expected CSV sections and recognize the exact `ALG_ALG_PRESEEDED_DRBG` client spelling for RandomData and RandomData.OneShot during capability matching. The captured APDUs use selector `04`, which is `ALG_PRESEEDED_DRBG` in the pinned SDK. Raw rows and status checks are preserved.
+- Validation: Extended the comparator regression to cover the generated legacy Signature OneShot section and both DRBG rows. It failed before the change and all 16 tests passed afterward. Fixture verification (93 files), security requirements check and diff check passed. The normal max_crypto ARM build completed without warnings and the no-debug-traces check passed (UF2 SHA-256 `959b869c2435202d203a59baaf02fc9985b1dc5aded85b60c42d5b6c15299764`).
+- Result: For the saved `20261201T200446Z` run, all 8,626 rows still match. The 39 unexpected positives were naming discrepancies with matching expected identities. The comparator still exits 1 with 33 missing identities and 110 error statuses. The saved plain VPCD emulator log has 110 `FS_OUT_OF_FLASH` events.
+- Decision: Use the RP2350 overlay with object deletion for the fresh support rerun. Required host USB and PC/SC access was unavailable for a cycle or live PC/SC run.
+- Artifacts/logs: `artifacts/logs/jcalgtest-report-aliases-saved-vpcd.log` and `artifacts/logs/jcalgtest-report-aliases-arm.log`.

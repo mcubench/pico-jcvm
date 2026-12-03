@@ -99,6 +99,10 @@ def canonical_section(section: str) -> str:
 def canonical_support_identity(section: str, algorithm: str) -> tuple[str, str]:
     """Map result-matrix aliases back to their selected algorithm capability."""
     section = canonical_section(section)
+    if algorithm == "ALG_ALG_PRESEEDED_DRBG" and section in (
+        "javacard.security.RandomData", "javacard.security.RandomData.OneShot",
+    ):
+        return section, "ALG_PRESEEDED_DRBG"
     if section == "javacard.security.KeyAgreement":
         # JCAlgTest reports the KDF overload next to the base operation even
         # though the CHOUPI support manifest selects the Java Card algorithm.
@@ -200,7 +204,7 @@ def load_expected_support(path: Path) -> set[tuple[str, str]]:
                 continue
             if max(section_index, algorithm_index) >= len(cells):
                 raise ValueError(f"{path}:{row_number}: incomplete support row")
-            key = (cells[section_index], cells[algorithm_index])
+            key = (canonical_section(cells[section_index]), cells[algorithm_index])
             if not all(key):
                 raise ValueError(f"{path}:{row_number}: empty support identity")
             if key in expected:
