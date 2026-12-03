@@ -40217,3 +40217,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The overlay checks supply host storage evidence for two RES-16 cases previously listed without this evidence in `20261203-1955-registry-capacity-review`. They do not execute an applet's failing INSTALL. The status suite establishes response mapping only.
 - Decision: Repeated failed applet construction followed by successful reuse of the same AID, with stable owner, registry and storage usage, remains unverified across the live VM and physical reset. No new firmware build or physical run was made. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/tx28-review-overlay.log` and the rerunnable status wrapper above.
+
+## 2026-12-03 Review resource reuse across applet lifecycle operations 1 min
+
+- Step-Id: `20261203-1959-lifecycle-resource-review`
+- Task: RES-17 with RES-09 evidence cross-check. SPEC INV-15 and INV-19, SEC_INV_016 and SEC_INV_017.
+- When: '2026-12-03 19:59 CET' - '2026-12-03 20:00 CET'
+- Model: `GPT-6`
+- Change: Reviewed the lifecycle of applet owner IDs and canonical AID objects. Instance DELETE clears roots and collects the retained heap. Owner allocation prunes forgotten entries with no live objects. Package DELETE drops its contexts and clears foreign routes. The separate canonical AID cache retains objects across DELETE to preserve references held by other applets. Cache misses append a global instance and retained byte array. The reviewed transient global array sweep does not reclaim those backing arrays (`choupi/src/context.cpp:413-482`, `choupi/src/main.cpp:2191-2253`, `choupi/src/heap.cpp:320-330,932-982`).
+- Validation: `tools/test-rmi-registry` passed with deleted-owner reservation, owner exhaustion and eight repeated three-heap collection cycles. `tools/test-gp-delete` passed 26/26 and `tools/security-requirements check` reported 0 errors. The current overlay log records persistent namespace reclamation across restarts. The archived VPCD lifecycle run recorded writer owners `1,3,3,3,1` through instance and package replacement.
+- Result: The lifecycle run verifies reuse for the same AID. Source review identifies a separate retained-cache growth concern when many distinct AIDs are materialized through the Java Card API over successive applet lifetimes. No runtime exhaustion or resource slope was measured.
+- Decision: Longitudinal resource use with distinct AIDs and safety of reclaiming entries no longer reachable from any applet remain open. No new VPCD or hardware run was made. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `artifacts/logs/same-cap-delete-reinstall-vpcd-20261124T211813Z.log`, `build/tx28-review-overlay.log` and the rerunnable host wrappers above.
