@@ -40001,3 +40001,12 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `ASAN_OPTIONS=detect_leaks=0 ./tools/test-scp03-keys` passed 28/28. It covers both no-data forms, truncation, inconsistent Lc and channel termination on a bad MAC. `tools/security-requirements check` reported 0 errors. These results supersede the earlier source finding for the 13-byte form.
 - Remaining gaps: The framing tests use the in-tree MAC helper. Independent known-answer vectors, replay of an already accepted command and current-image PC/SC interoperability remain unverified. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `030afecd` and the rerunnable host wrapper above.
+
+## 2026-12-03 Review logical channel rejection
+
+- Step-Id: `20261203-1946-apdu-channel-review`
+- Task: APDU-05 and APDU-07. SPEC INV-09, INV-11 and INV-22, SEC_INV_021.
+- Finding: The card has one selection context and no logical-channel management. The CCID router matches SELECT and protected manager commands against specific CLA values, then forwards other traffic to the selected applet. The VPCD session also matches SELECT by exact CLA and otherwise forwards commands to the selected applet. Neither path implements a general malformed or unsupported channel rejection gate before applet dispatch (`src/ccid_apdu_route.hpp:85-116`, `choupi/src/vpcd_session.cpp:154-248`). This is an applet-delivery policy gap. No cross-channel authentication or selection was observed.
+- Validation: `tools/test-ccid-apdu-route` passed 30/30, `tools/test-vpcd-session` passed 29/29 and `tools/security-requirements check` reported 0 errors. The host fixtures exercise applet and manager routing, with no systematic channel encoding coverage.
+- Remaining gaps: The exact behavior for invalid channel information and unsupported channel commands through CCID and VPCD remains unverified. No hardware run was made. Fix status is for the independent reviewer or user.
+- Artifacts/logs: Rerunnable host wrappers listed above.
