@@ -39703,3 +39703,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `tools/test-persistent-transaction` reported `fail=0`, including exact and over-capacity standalone atomic range checks and non-atomic overlap surviving abort. `tools/security-requirements check` reported 0 errors.
 - Existing evidence and gaps: Archived EE11 steps `20261127-0845-arraylogic-capacity` and `20261127-0847-arraylogic-capacity-bypass` show standalone atomic fill and caller-transaction repack capacity rejection, and oversized non-atomic writes surviving abort. Step `20261127-0849-arraylogic-reboot-readback` verifies non-atomic durability across a firmware reboot. Step `20261127-0851-arraylogic-int-rollback` records 0 sync bytes and 256 journal bytes for its scoped APDU. End-to-end physical interruption, failure of the second short-element write, and flash traffic for the atomic capacity case remain unverified. No new hardware run was made. Fix status is for the independent reviewer or user.
 - Artifacts/logs: Archived progress steps and rerunnable host wrappers listed above.
+
+## 2026-12-03 Distinguish full JCVM and board smoke cycles 3 min
+
+- Step-Id: `20261203-1349-cycle-target-evidence`
+- Task: RV-20261106-20 / AC-02 (INV-01, INV-25, INV-27)
+- When: '2026-12-03 13:49 CET' - '2026-12-03 13:52 CET'
+- Model: `GPT-6`
+- Change: Expose explicit `arm-smoke` and `riscv-smoke` targets and retain their legacy spellings. Both cycle result markers identify the target, firmware class, profile and exact UF2 SHA-256. Full runtime results carry the build mode from provenance. Hold the shared build lock through the flash step so its input cannot change after hashing, and release it before the bounded serial capture.
+- Validation: `tools/test-cycle-targets` failed with the old wrapper and passed with the updated wrapper. It uses local build, flash and monitor stubs to verify the selected UF2 and its hash, diagnostic-mode reporting, both smoke aliases and rejection of the wrong serial marker. Shell syntax, fixture verification, security requirements and diff checks passed.
+- Result: The warning-free normal max_crypto ARM build and no-debug-traces check passed. The build UF2 SHA-256 is `47cd86220ddb32a762e00f3b950faacada1cee75b935cf3e91a922dbe55292f5`. The test confirmed the wrapper's routing and evidence fields with both firmware classes.
+- Decision: Confirm the full-runtime cycle log on the next authorized physical ARM run. Required host USB access was unavailable. The empty-card and pinned-client acceptance gates remain in AC-02.
+- Artifacts/logs: `artifacts/logs/cycle-targets-{red,green,arm}-20261203.log`.

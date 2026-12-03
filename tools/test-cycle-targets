@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+set -euo pipefail
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+mkdir -p "${repo_root}/build/tests"
+test_root="$(mktemp -d "${repo_root}/build/tests/cycle-targets.XXXXXX")"
+trap 'rm -rf -- "${test_root}"' EXIT
+mkdir -p "${test_root}/tools/lib"
+cp "${repo_root}/tools/cycle" "${test_root}/tools/"
+cp "${repo_root}/tools/lib/build_lock.sh" "${test_root}/tools/lib/"
+cat > "${test_root}/tools/common.sh" <<'EOF'
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+die() { printf '%s\n' "$*" >&2; exit 1; }
+require_host_usb_access() { :; }
+require_command() { command -v "$1" >/dev/null; }
+EOF
+cat > "${test_root}/tools/build" <<'EOF'
+#!/usr/bin/env bash
+build="${0%/tools/build}/build/$1"
+mkdir -p "${build}"
+printf '%s\n' 'smoke image' > "${build}/pico_jcvm_smoke.uf2"
+printf '%s\n' 'runtime image' > "${build}/pico2_choupi.uf2"
+printf 'profile=%s\nmode=%s\n' "$3" "${CYCLE_TEST_MODE:-normal}" > "${build}/build-provenance.txt"
+EOF
+cat > "${test_root}/tools/flash" <<'EOF'
+#!/usr/bin/env bash
+printf 'MOCK_FLASH: %s\n' "$*"
+EOF
+cat > "${test_root}/tools/monitor" <<'EOF'
+#!/usr/bin/env bash
+printf 'TEST:PASS %s\nTEST:SUMMARY pass=1 fail=0\n' "${CYCLE_TEST_MARKER}"
+EOF
+chmod +x "${test_root}/tools/"{build,flash,monitor}
+cycle="${test_root}/tools/cycle"
+
+output="$(CYCLE_TEST_MARKER=choupi_runtime "${cycle}" choupi --profile max_crypto --chipid 0123456789ABCDEF)"
+runtime_hash="$(sha256sum "${test_root}/build/arm/pico2_choupi.uf2" | cut -d ' ' -f 1)"
+grep -Fxq "MOCK_FLASH: --chipid 0123456789ABCDEF ${test_root}/build/arm/pico2_choupi.uf2" <<< "${output}"
+grep -Eq "^CYCLE:PASS .*target=choupi firmware=jcvm profile=max_crypto mode=normal sha256=${runtime_hash}$" <<< "${output}"
+output="$(CYCLE_TEST_MARKER=choupi_runtime CYCLE_TEST_MODE=diagnostic "${cycle}" choupi)"
+grep -Fq 'target=choupi firmware=jcvm profile=baseline mode=diagnostic' <<< "${output}"
+
+for target in arm arm-smoke riscv riscv-smoke; do
+  arch="${target%-smoke}"
+  output="$(CYCLE_TEST_MARKER=random_stream_varies "${cycle}" "${target}")"
+  smoke_hash="$(sha256sum "${test_root}/build/${arch}/pico_jcvm_smoke.uf2" | cut -d ' ' -f 1)"
+  grep -Fxq "MOCK_FLASH: ${test_root}/build/${arch}/pico_jcvm_smoke.uf2" <<< "${output}"
+  grep -Eq "^CYCLE:PASS .*target=${arch}-smoke firmware=smoke profile=baseline sha256=${smoke_hash}$" <<< "${output}"
+done
+
+if CYCLE_TEST_MARKER=random_stream_varies "${cycle}" choupi >/dev/null 2>&1 ||
+   CYCLE_TEST_MARKER=choupi_runtime "${cycle}" arm-smoke >/dev/null 2>&1; then
+  printf 'TEST:FAIL cycle accepted the wrong firmware marker\n' >&2
+  exit 1
+fi
+help="$("${cycle}" --help)"
+grep -Fq 'arm-smoke' <<< "${help}"
+printf 'TEST:PASS cycle target routing, image hashes and marker checks\n'

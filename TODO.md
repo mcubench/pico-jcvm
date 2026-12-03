@@ -52,8 +52,8 @@ normal image where practical. Measure before optimizing.
 - [ ] EE11 verified the 64/65-frame boundary and same-session recovery. Injected method-entry allocation failure through the full APDU path passed on the PC emulator (RV-20261106-43, `tools/test-frame-alloc-injection-vpcd`); the hook exists only in diagnostic PC builds.
 - [ ] RES-03 stack guards now cap saved return-address storage across each
   VM stack and reject empty-frame access. The host regression passes five
-  checks, including reuse and unwind. Independent review and current
-  hardware evidence remain pending.
+  checks, including reuse and unwind. The offline recheck is recorded in
+  progress.md. Current hardware evidence remains pending.
 
 ### CAPIN-05
 
@@ -292,7 +292,12 @@ See the [review](docs/archive/review_20261106.md) and [detailed cases](.agent/ar
 
 - [ ] **RV-20261106-08 — Make all Cipher operational bytes consistent with native session lifetime.** Owner: PROFILE-01 / PERSIST-02. Audit IV, saved IV, buffered input, CTR stream and grown buffers; test update/abort/final, reset and fresh restore and inspect persistent records for retained operational data. Preserve existing transient key-workspace safeguards. [R08](docs/archive/review_20261106.md#r08--p1-cipher-operational-byte-arrays-still-have-persistenttransactional-lifetime)
 
-- [ ] **RV-20261106-20 — Remove ARM cycle/smoke-image ambiguity.** Owner: HOST-01 / AC-02. Align wrapper target names and instructions; require exact full-runtime image/profile/hash and runtime marker in JCVM acceptance. Current `cycle arm` selects the smoke image; `cycle choupi` selects the full VM. [R20](docs/archive/review_20261106.md#r20--p1-the-documented-arm-cycle-flashes-the-smoke-firmware)
+- [ ] **RV-20261106-20 — Remove ARM cycle/smoke-image ambiguity.** Owner:
+  HOST-01 / AC-02. The wrapper and instructions now distinguish `choupi`
+  from `arm-smoke` and `riscv-smoke`, with legacy aliases preserved.
+  The offline wrapper test checks target selection, image hashes and marker
+  rejection. Confirm the full-runtime cycle log on physical ARM hardware.
+  [R20](docs/archive/review_20261106.md#r20--p1-the-documented-arm-cycle-flashes-the-smoke-firmware)
 
 - [ ] **RV-20261106-16 — Measure repeated branch-boundary rescans.** Prerequisite of CAPIN-08 (its branch-result cache must wait for this measurement). Owner: HARD-01 / API-03. Compare equivalent loops at increasing method offsets; record device latency and RAM cost before introducing a validated instruction-start cache. Keep boundary checks and package invalidation intact. [R16](docs/archive/review_20261106.md#r16--p2-branch-validation-rescans-from-method-start-on-every-taken-branch)
 

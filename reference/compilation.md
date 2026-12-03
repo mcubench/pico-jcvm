@@ -51,7 +51,13 @@ or `PICO_HOME` to the managed tools root when using a non-default installation.
 
 `./tools/build <arch>` only configures and builds. `./tools/cycle <target>` builds
 the flashed architecture, flashes it, and captures runtime output. Use
-`./tools/cycle choupi` for the full JCVM; `arm`/`riscv` flash only the smoke image. Use
-the latter only when a hardware cycle is requested and the repository's safety
-conditions for flashing are met. In particular, do not flash until the ARM build passes. Never use commands that alter OTP, boot
-security, flash partition tables, or machine configuration.
+`./tools/cycle choupi` for the full JCVM. Use `arm-smoke` for the ARM board
+smoke test and `riscv-smoke` for an ad hoc RISC-V smoke test. The older
+`arm` and `riscv` spellings still select their smoke images.
+
+The cycle log records the image path, SHA-256 and profile. A full runtime
+cycle also records the build mode and requires the `choupi_runtime` serial
+result with `target=choupi firmware=jcvm`. For physical acceptance, follow the
+empty-card procedure in [the test instructions](../tests/README.md).
+Only flash after the ARM build passes and the hardware access conditions
+in [AGENTS.md](../AGENTS.md) are met.

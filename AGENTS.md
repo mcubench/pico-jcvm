@@ -18,8 +18,10 @@ Use repository wrappers for all compiler work.
 
 - After source changes run `./tools/build arm [--profile P]`, fix every error
   and warning, then run `./tools/cycle choupi [--profile P] --serial ID` (or
-  `--chipid`/`--usb-path`) for the full VM. The `arm` and `riscv` cycle
-  targets flash smoke firmware. Their `CYCLE:PASS` gives no JCVM validation.
+  `--chipid`/`--usb-path`) for the full VM. The `arm-smoke` and `riscv-smoke`
+  targets flash smoke firmware (legacy names `arm` and `riscv`). Full VM
+  bring-up requires `CYCLE:PASS` with `target=choupi firmware=jcvm` and
+  `TEST:PASS choupi_runtime`. Keep the logged profile, mode and UF2 hash.
 - Inspect finite serial output from the cycle or `./tools/monitor --seconds 8`.
   Treat `TEST:FAIL`, `FAULT`, timeouts, and nonzero status as failures.
   Diagnose and repeat until hardware passes or host access is unavailable.

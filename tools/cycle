@@ -2,9 +2,24 @@
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
-[[ $# -ge 1 ]] || die "usage: ./tools/cycle arm|riscv|choupi [--profile PROFILE] [--serial SERIAL | --chipid CHIPID | --usb-path PATH]"
-arch="$1"
-[[ "$arch" == arm || "$arch" == riscv || "$arch" == choupi ]] || die "choose arm, riscv, or choupi"
+usage() {
+  cat <<'EOF'
+Usage: ./tools/cycle choupi|arm-smoke|riscv-smoke [--profile PROFILE]
+                     [--serial SERIAL | --chipid CHIPID | --usb-path PATH]
+
+choupi      Full ARM Java Card runtime
+arm-smoke   ARM board smoke test (legacy spelling: arm)
+riscv-smoke Ad hoc RISC-V board smoke test (legacy spelling: riscv)
+EOF
+}
+
+case "${1:-}" in
+  --help|-h) usage; exit 0 ;;
+  choupi) arch=choupi; target=choupi; firmware=jcvm ;;
+  arm|arm-smoke) arch=arm; target=arm-smoke; firmware=smoke ;;
+  riscv|riscv-smoke) arch=riscv; target=riscv-smoke; firmware=smoke ;;
+  *) usage >&2; exit 2 ;;
+esac
 shift
 serial=""
 chipid=""
@@ -32,7 +47,7 @@ while [[ $# -gt 0 ]]; do
       usb_path="$2"
       shift 2
       ;;
-    *) die "usage: ./tools/cycle arm|riscv|choupi [--profile PROFILE] [--serial SERIAL | --chipid CHIPID | --usb-path PATH]" ;;
+    *) usage >&2; exit 2 ;;
   esac
 done
 selector_count=0
@@ -41,23 +56,35 @@ selector_count=0
 [[ -z "$usb_path" ]] || ((selector_count += 1))
 ((selector_count <= 1)) || die "choose only one of --serial, --chipid, or --usb-path"
 require_host_usb_access
-# RISC-V is out of scope (user decision 2026-11-14): build only the
-# architecture that is flashed. `choupi` is the full JCVM; `arm`/`riscv` flash
-# the smoke-test image only.
+require_command flock
+require_command sha256sum
+source "${repo_root}/tools/lib/build_lock.sh"
+acquire_build_lock "${repo_root}/build/.tools-build.lock" "cycle target=${target}"
+# RISC-V is outside the product build gate. Build only the flashed architecture.
 if [[ "${arch}" == riscv ]]; then
   "${repo_root}/tools/build" riscv --profile "${support_profile}"
 else
   "${repo_root}/tools/build" arm --profile "${support_profile}"
 fi
+mode_field=""
 if [[ "${arch}" == choupi ]]; then
   image="${repo_root}/build/arm/pico2_choupi.uf2"
+  provenance="${repo_root}/build/arm/build-provenance.txt"
+  grep -Fxq "profile=${support_profile}" "${provenance}" || \
+    die "runtime build provenance does not name profile ${support_profile}"
+  mode="$(sed -n 's/^mode=//p' "${provenance}")"
+  [[ "${mode}" == normal || "${mode}" == diagnostic ]] || \
+    die "runtime build provenance has an invalid mode"
+  mode_field=" mode=${mode}"
 else
   image="${repo_root}/build/${arch}/pico_jcvm_smoke.uf2"
 fi
+digest="$(sha256sum "${image}")"
+evidence="target=${target} firmware=${firmware} profile=${support_profile}${mode_field} sha256=${digest%% *}"
 log_dir="${repo_root}/artifacts/logs"
 mkdir -p "$log_dir"
 log_file="${log_dir}/cycle-${arch}-$(date -u +%Y%m%dT%H%M%SZ).log"
-printf 'CYCLE:FLASH arch=%s profile=%s image=%s\n' "$arch" "$support_profile" "${image#${repo_root}/}" | tee "$log_file"
+printf 'CYCLE:FLASH arch=%s image=%s %s\n' "$arch" "${image#${repo_root}/}" "$evidence" | tee "$log_file"
 flash_args=()
 monitor_args=()
 if [[ -n "$serial" ]]; then
@@ -71,6 +98,7 @@ elif [[ -n "$usb_path" ]]; then
   monitor_args=(--usb-path "$usb_path")
 fi
 "${repo_root}/tools/flash" "${flash_args[@]}" "$image" 2>&1 | tee -a "$log_file"
+release_build_lock
 capture_seconds=8
 if [[ "${arch}" == choupi ]]; then
   capture_seconds=18
@@ -93,4 +121,4 @@ elif ! grep -q '^TEST:PASS random_stream_varies$' <<<"${normalized_log}" || \
     grep -Eq '^TEST:FAIL|^FAULT' <<<"${normalized_log}"; then
   die "hardware test output did not pass; inspect ${log_file}"
 fi
-printf 'CYCLE:PASS arch=%s log=%s\n' "$arch" "${log_file#${repo_root}/}" | tee -a "$log_file"
+printf 'CYCLE:PASS arch=%s log=%s %s\n' "$arch" "${log_file#${repo_root}/}" "$evidence" | tee -a "$log_file"

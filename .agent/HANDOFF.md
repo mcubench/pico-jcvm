@@ -35,7 +35,7 @@ Updated 2026-12-03. Use [TODO.md](../TODO.md) for priorities and
   `tools/test-rollback-failure-physical`), CAPIN-07 resolveClassref bound.
   The 2026-12-02 user decision accepts the residual risk of emulator-only
   RV-43 injection.
-- RES-03 frame guards pass offline and await review. BCV-04 nested fetch
+- RES-03 frame guards passed an offline recheck. BCV-04 nested fetch
   recovery and BCV-32 swap bounds remain open.
 - The new JCAlgTest extended reference and declared applet-version pair
   are in place. A fresh jCardSim run reproduced all 8,626 statuses. The saved
@@ -50,7 +50,7 @@ Updated 2026-12-03. Use [TODO.md](../TODO.md) for priorities and
   replay passed at APDU 7110. The external request asks for Windows starting
   state from memory. The EE11 transaction and RAM-pressure checks are
   indexed in the [disposition record](archive/2026-12-01-task-dispositions.md).
-  The 2026-12-03 session lacked the required host USB and PC/SC access.
+  The cycle target and UF2 hash checks passed offline. Host access is pending.
 - Diagnostics isolation passed offline. Physical normal-image and profiling
   evidence is pending under DIAGNOSTICS-ARM-20261128. The
   [Hazard3 investigation](../docs/archive/riscv_support_20261129.md) is historical.
