@@ -40058,3 +40058,12 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: `tools/build arm --profile max_crypto` regenerated the ROM and linked successfully. ROM generation emitted SDK, make and Maven warnings. The subsequent ARM build logged no warnings and `tools/test-no-debug-traces` passed on its normal UF2. No hardware commands were issued because required elevated host access is unavailable.
 - Decision: Keep PROFILE-01 and APDU-24 open for remaining ROM conversions, applet-level behavior and physical acceptance.
 - Artifacts/logs: `build/apdu-direction-arm.log`, `build/apdu-direction-arm-recheck.log`, `build/apdu-direction-host.log`. Normal max_crypto UF2 SHA-256 `dfa3851f1046052ad3c37cea6e81c4b2dd5609e6e909d7164b221cc9032bb8db`.
+
+## 2026-12-03 Review Cipher operational workspace lifetime
+
+- Step-Id: `20261203-1951-cipher-workspace-review`
+- Task: RV-20261106-08, CRY-12 and SEC_INV_011. SPEC INV-13, INV-14 and INV-16.
+- Change: Reviewed native symmetric Cipher workspace allocation and reinitialization. IV, saved IV, buffered data, CTR stream and grown input buffers use the transient reset-lifetime allocator. Initialization replaces legacy persistent workspaces before using them. Key copies use a separate clear-event check so a deselect-lifetime key copy does not acquire reset lifetime (`choupi/src/native_cipher.cpp:142-175,517-531,749-775`).
+- Validation: `ASAN_OPTIONS=detect_leaks=0 ./tools/test-sensitive-buffer` passed 4/4 after LeakSanitizer could not start under ptrace. It checks temporary buffer zeroization and does not execute Cipher lifecycle transitions. `tools/security-requirements check` reported 0 errors. Archived VPCD workspace and lifecycle suites passed, and the F42D lifecycle probe passed 36/36.
+- Remaining gaps: The examined evidence does not establish that update, abort and final keep counters and workspace bytes coherent for all modes, or that a fresh restore leaves no operational bytes in persistent records. No new VPCD or hardware run was made. Fix status is for the independent reviewer or user.
+- Artifacts/logs: Archived step `20261201-1956-cipher-setkey-doc` and the rerunnable host wrapper above.
