@@ -40277,3 +40277,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The native case supplies host rollback evidence for an earlier staged update after `BUFFER_FULL`, refining the gap in `20261203-1345-persistent-write-review`. The archived EE11 applet test establishes catchable refusal and unchanged depth and capacity for a separately constructed case.
 - Decision: Applet-level rollback of an earlier staged update after refusal and tear at that boundary remain unverified. The advertised capacity bounds charged persistent snapshots. It does not bound peak temporary allocations or separate RAM undo storage, which remain unmeasured on ARM. No new firmware build or physical run was made. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/res05-persistent-transaction.log` and `artifacts/results/p1-ee11-arraylogic-capacity/probe.log`.
+
+## 2026-12-03 Review SCP03 session memory cleanup 1 min
+
+- Step-Id: `20261203-2002-scp03-session-cleanup`
+- Task: CRY-12 with APDU-13 and GP-03 evidence cross-check. SPEC INV-11 and INV-21, SEC_INV_011, SEC_INV_013 and SEC_INV_015.
+- When: '2026-12-03 20:02 CET' - '2026-12-03 20:03 CET'
+- Model: `GPT-6`
+- Change: Reviewed SCP03 key and plaintext lifetimes. Reset zeroizes all three session keys and the decrypted-command buffer. Bad C-MAC, bad authenticated ciphertext and failed cryptogram validation invoke reset. Malformed EXTERNAL AUTHENTICATE and unsupported security levels return earlier, leaving the pending session as it was. The reviewed CCID and VPCD callers return the status without clearing that session (`src/scp03.cpp:262-275,372-423,432-485`, `src/ccid_device.cpp:963-977`, `choupi/src/main_pc.cpp:1613-1619`).
+- Validation: `ASAN_OPTIONS=detect_leaks=0 tools/test-scp03-keys` passed 28/28 and `ASAN_OPTIONS=detect_leaks=0 tools/test-sensitive-buffer` passed 4/4. `tools/security-requirements check` reported 0 errors. The SCP03 suite checks protocol behavior and persistent authentication accounting. The sensitive-buffer suite exercises generic wipe guards.
+- Result: Successful command decryption leaves plaintext in the session buffer after response processing, and a shorter subsequent command replaces only a prefix. Reset is the only explicit wipe of the full buffer. On the PC build, an exception from challenge generation returns after loading a static keyset and before its explicit stack wipe (`src/scp03.cpp:291-330,461-492,504-520`). These are source-level residual-memory observations. No cross-applet disclosure was observed.
+- Decision: Memory-clearing evidence for normal command completion, rejected framing and the PC random-source failure remains open. No new firmware build, memory readout or physical run was made. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/scp03-session-evidence-review.log` and the rerunnable host wrappers listed above.
