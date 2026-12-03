@@ -40301,3 +40301,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The source shows a channel-binding gap at secure-session termination. No response disclosure was exercised. The archived all-level interoperability run covered ordinary protected responses, while its record explicitly excludes small-Le R-MAC chaining. Current wrapping removes the data accompanying a 61xx response (`src/scp03.cpp:504-521`).
 - Decision: Pending buffer invalidation on secure-channel failure and end-to-end protected continuation with small Le remain unverified. No new VPCD or hardware run was made. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/apdu21-ccid-apdu-route.log`, `build/apdu21-gp-get-data.log`, `build/apdu21-short-apdu.log` and the 2026-11-25 progress record titled SCP03 command encryption, R-MAC and R-ENC.
+
+## 2026-12-03 Recheck CBC-MAC finalization and reuse evidence 1 min
+
+- Step-Id: `20261203-2004-cbc-mac-reuse-recheck`
+- Task: RV-20261106-39, with CRY-16 evidence cross-check. SPEC INV-04 and INV-07, SEC_INV_015.
+- When: '2026-12-03 20:04 CET' - '2026-12-03 20:05 CET'
+- Model: `GPT-6`
+- Change: Reviewed the concurrent worktree changes over `fdef52ea`. Legacy MAC sign and verify now clear the IV and any buffered multipart input on normal finalization. A false verification follows the same cleanup as a true result. Argument and processing exceptions upstream of finalization do not take that path (`choupi/src/native_signature.cpp:829-833,916-931,1411-1417,1495-1498,1524-1534`).
+- Validation: Ran the Python fixture generator directly through `tools/env` and checked all nine new cases for short-APDU length and distinct nonzero-IV and zero-IV expected tags. Three algorithms each cover multipart signing and explicit reinit, plus reuse after both verification outcomes. `ASAN_OPTIONS=detect_leaks=0 tools/test-sensitive-buffer` passed 4/4, and `tools/security-requirements check` reported 0 errors.
+- Result: The expected values distinguish the old retained-IV behavior from zero-IV reuse. Vector generation checks the fixture inputs and oracle only. The existing wipe suite exercises generic helpers.
+- Decision: Actual applet results, reuse after exception, and finalization across any additional MAC modes remain unverified in this review. No fresh VPCD, ARM or physical validation was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `tests/integration/test_symm_crypto_vpcd.py` and `tests/fixtures/local/symm_crypto_applet/SymmCryptoProbe.java` worktree changes, plus the rerunnable host wrapper above.
