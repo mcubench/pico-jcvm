@@ -39808,3 +39808,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `tools/test-vpcd-session` passed 29/29 and `tools/test-gp-registry` passed 54/54. The first uses a fake card-manager reset callback and the second covers registry behavior. Neither drives an interrupted real LOAD through reset and subsequent lookup. `tools/security-requirements check` reported 0 errors.
 - Remaining gaps: Direct SELECT and INSTALL checks following mid-transfer reset or power loss, and handling of a staged LOAD across SCP03 termination and re-authentication, remain unverified. No new VPCD or hardware run was made. Fix status is for the independent reviewer or user.
 - Artifacts/logs: Rerunnable host wrappers listed above and archived malformed final-LOAD evidence under LOAD-05.
+
+## 2026-12-03 Review interrupted instance construction and publication
+
+- Step-Id: `20261203-1402-install-recovery-review`
+- Task: INST-02 and INST-03. SPEC INV-11, INV-13 and INV-14, SEC_INV_010, SEC_INV_015 and SEC_INV_019.
+- When: '2026-12-03 13:57 CET' - '2026-12-03 14:02 CET'
+- Model: `GPT-6`
+- Change: Reviewed the construction transaction and the separate registry publication. INSTALL runs initialization and the applet entry inside a persistent transaction. Only successful registration and preflight lead to writing the intent journal and committing the applet data. Registry publication and journal cleanup follow that commit (`src/cap_load.cpp:1493-1577`). Recovery validates the saved package identity, checks any existing registry entry for matching applet identity, class and owner, and publishes a missing entry before clearing the journal (`src/cap_load.cpp:327-389`). The construction path does not rewrite the loaded CAP payload.
+- Validation: `tools/test-rp2350-fs-overlay` reported `fail=0`. The suite covers 1,000 simulated cuts during journal and applet-record creation and 1,000 cuts during cross-store registry publication. The first checks both records absent or both committed. The second checks registry recovery and journal cleanup after storage reinitialization. A separate lifecycle case checks removal of an entry whose applet root is missing. `tools/security-requirements check` reported 0 errors.
+- Existing evidence and gaps: Archived `install-journal-clear-sync-process-restart` passed 17/17 and recovered an already published instance after an injected cleanup-sync failure. The overlay checks stage synthetic storage records and do not interrupt a real applet's `install()`. Physical precommit interruption with a load file and sibling instance present, followed by verification of unchanged payload and sibling state, remains unverified. No new VPCD or hardware run was made. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `artifacts/logs/install-journal-clear-sync-restart-20261022-retry.log` and rerunnable host wrapper listed above.
