@@ -39899,3 +39899,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `tools/test-cap-instruction-boundaries` passed 18/18 and `tools/test-stack-frame-guards` passed 5/5. These host checks exercise structural decoder and frame guards. They do not execute the exception operand check. `tools/security-requirements check` reported 0 errors.
 - Existing evidence and gaps: Archived SIO evidence confirms foreign-owner throw rejection. Archived physical malformed CAP checks confirm LOAD rejection of out-of-range exception handlers and controlled runtime failure with subsequent recovery for a range-boundary case. These check separate restrictions and do not close RT-09's type requirement. No fresh diagnostic, emulator or hardware run was made. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/review-regressions/probe-158.log`, `artifacts/logs/delpol2-sio.log`, `artifacts/logs/cap-malformed-physical-20261201T191340Z.log`.
+
+## 2026-12-03 Review uploaded CAP native-dispatch boundary
+
+- Step-Id: `20261203-1409-native-dispatch-review`
+- Task: SEC_INV_003 and RT-08, with CAP-16 and API-10 evidence cross-check. SPEC INV-02, INV-03 and INV-18.
+- When: '2026-12-03 14:02 CET' - '2026-12-03 14:09 CET'
+- Model: `GPT-6`
+- Change: Reviewed structural opcode admission and the interpreter's native gate. The instruction-width decoder does not admit either native opcode in uploaded method bodies. At runtime, `impdep1` checks the executing frame's package before popping an index and checks the generated index bitmap before dispatch. `impdep2` has no native dispatch implementation (`src/cap_instruction_boundaries.hpp:43-132`, `choupi/src/jc_bytecodes/bc_others.cpp:89-150`, `choupi/src/context.cpp:576-579`).
+- Validation: `tools/test-cap-native-opcode-policy` passed 5/5 for package classification. `tools/test-native-index` passed 7/7 against the available PC generated header, matching 222 dispatcher labels to bitmap entries and checking runtime guard presence in source. Neither host check executes the opcode guard. `tools/security-requirements check` reported 0 errors.
+- Existing evidence and gaps: Archived F42D logs show LOAD returning `6A80` for both native-opcode rejection cases. The evidence supports the direct bytecode boundary. It does not establish transitive ROM entry-point authorization or data-memory execute protection on ARM, which remain separate gaps under SEC_INV_003 and RT-08. No new VPCD or hardware run was made. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `artifacts/logs/cap-malformed-physical-20261201T191340Z.log` and rerunnable host wrappers listed above.
