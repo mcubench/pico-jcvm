@@ -1517,11 +1517,11 @@ jshort_t runtime_RuntimeBridge_beginAPDUOutgoing(
 
 void runtime_RuntimeBridge_setAPDUOutgoingLength(
     const jshort_t length) {
-  if (length < 0) {
-    throw Exceptions::APDUException;
-  }
-  Context::getActiveContext().setAPDUOutgoingLength(
-      static_cast<uint16_t>(length));
+  Context::getActiveContext().setAPDUOutgoingLength(length);
+}
+
+void javacard_framework_APDU_setOutgoingLength(jref_t, jshort_t length) {
+  runtime_RuntimeBridge_setAPDUOutgoingLength(length);
 }
 
 jbyte_t runtime_RuntimeBridge_getAPDUState() {

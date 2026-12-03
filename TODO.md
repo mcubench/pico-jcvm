@@ -334,7 +334,14 @@ See the [review](docs/archive/review_20261106.md) and [detailed cases](.agent/ar
   handling and recovery through current applet and physical evidence.
   [R41](docs/archive/review_20261106.md#r41--p2-receivebytes-ignores-its-state-and-offset-contract)
 
-- [ ] **RV-20261106-42 — Enforce outgoing API length limits and preserve BAD_LENGTH reasons.** P2; owner: PROFILE-01 / HOST-01. Separate applet capability and chaining limits from the 1,022-byte buffer capacity; test -1/0/252/253/256/257/1022/1023, chaining modes and invalid states. Catch/read reasons rather than asserting only APDU failure; explicitly disclose any supported long-response extension. [R42](docs/archive/review_20261106.md#r42--p2-outgoing-length-validation-follows-buffer-capacity-rather-than-the-declared-apdu-contract)
+- [ ] **RV-20261106-42 — Enforce outgoing API length limits and preserve
+  BAD_LENGTH reasons.** P2; owner: PROFILE-01 / HOST-01. The ROM now calls the
+  native setter with the signed length and uses the actual APDU buffer to
+  distinguish short and extended capacity. The host matrix covers both
+  chaining modes, exact reasons, retry after rejection and a 1,022-byte
+  response without `getBuffer()`. Applet-level exception and physical
+  extended response evidence remain pending.
+  [R42](docs/archive/review_20261106.md#r42--p2-outgoing-length-validation-follows-buffer-capacity-rather-than-the-declared-apdu-contract)
 
 - [x] **RV-20261106-43 — Contain allocation failure during package-stack insertion at method entry.** P1. Owners: HARD-01 / CTX-01 / EMU-01. Host injection preserves the
   caller frame, package, locals and arguments. The target path maps allocation

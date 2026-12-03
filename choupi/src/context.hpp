@@ -261,7 +261,7 @@ public:
   uint8_t getAPDUDataOffset() const noexcept;
   uint16_t getAPDUExpectedResponseLength() const noexcept;
   uint16_t beginAPDUOutgoing(bool no_chaining);
-  void setAPDUOutgoingLength(uint16_t length);
+  void setAPDUOutgoingLength(jshort_t length);
   uint8_t getAPDUState() const noexcept;
   bool isAPDUOutgoingNoChaining() const noexcept;
   void markAPDUIncomingReceived();

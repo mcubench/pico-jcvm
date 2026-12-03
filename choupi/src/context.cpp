@@ -1165,16 +1165,17 @@ uint16_t Context::beginAPDUOutgoing(const bool no_chaining) {
   return this->apdu_expected_response_length;
 }
 
-void Context::setAPDUOutgoingLength(const uint16_t length) {
+void Context::setAPDUOutgoingLength(const jshort_t length) {
   if (this->apdu_state != 3) {
+    this->pending_apdu_exception_reason = 1; // APDUException.ILLEGAL_USE
     throw Exceptions::APDUException;
   }
-  // Applets without ExtendedLength get the 260-byte buffer and a 256-byte limit.
-  const auto buffer = this->getAPDUJavaBuffer();
-  const uint16_t limit = buffer && buffer->size() > 260
-                             ? static_cast<uint16_t>(this->apdu_response_data.size())
-                             : 256;
-  if (length > limit ||
+  // The transport assigns the buffer before any applet call to getBuffer().
+  const bool extended = !this->apdu_buffer_ref.isNullPointer() &&
+                        this->heap.getArray(this->apdu_buffer_ref)->size() > 260;
+  const uint16_t limit = extended
+      ? static_cast<uint16_t>(this->apdu_response_data.size()) : 256;
+  if (length < 0 || length > limit ||
       (this->apdu_outgoing_no_chaining &&
        (length > 252 || length > this->apdu_expected_response_length))) {
     this->pending_apdu_exception_reason = 3; // APDUException.BAD_LENGTH

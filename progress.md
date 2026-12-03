@@ -39956,3 +39956,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The initial ARM build regenerated the ROM mask and reported existing SDK/Maven setup warnings. A subsequent normal max_crypto ARM build passed without warnings and passed the no-debug-traces gate for UF2 SHA-256 `1e23922e986b0cc0ddf7af9b15899207c017537797e2ff7c6760273a899e6ac8`. The current overlay emulator installed the unchanged jc305 CAP and replayed the ordinary baseline prefix through APDU 428 with zero resource failures, using a 12-second APDU timeout and a 120-second suite bound.
 - Decision: The host tests establish native state and reason handling. The replay verifies ordinary pinned-CAP execution with the new ROM mask. Applet-level exception observations and a physical cycle remain open pending host access.
 - Artifacts/logs: `artifacts/logs/apdu-receive-native-{red,context,arm,arm-recheck,pc,vpcd}-20261203.log` and `artifacts/results/resource01-apdu-replay-vpcd-20261203T130540Z/`.
+
+## 2026-12-03 Validate outgoing APDU length through native dispatch 4 min
+
+- Step-Id: `20261203-1406-apdu-outgoing-length`
+- Task: RV-20261106-42 / APDU-25 (INV-03, INV-09, INV-22)
+- When: '2026-12-03 14:06 CET' - '2026-12-03 14:10 CET'
+- Model: `GPT-6`
+- Change: Bind `APDU.setOutgoingLength(short)` through the existing ROM native-method generator. Validate the signed length and derive capability from the actual APDU buffer. The no-chaining limit still enforces the smaller of 252 and Le. Documented that a host Le can exceed the response capacity.
+- Validation: The new host matrix failed before implementation when a valid extended length above 256 was rejected without `getBuffer()`. With the fix, all 123 short-APDU checks and 17 support-tool tests passed. The added matrix covers both buffer sizes and chaining modes at -1/0/252/253/256/257/1022/1023, exact APDUException reasons and retry after rejection. A direct context test completed a 1,022-byte response in two writes with Le 2048 and no cached Java buffer. Generated ARM and PC dispatch headers call the native setter. Fixture verification, security requirements and CRLF-aware diff checks passed.
+- Result: The rechecked normal max_crypto ARM build passed without warnings and its no-debug-traces gate passed for UF2 SHA-256 `405b9ce2f4949bbb7b33524b0a1a3742b46450713398dfdd911df27441b26960`. The current overlay emulator installed the unchanged jc305 CAP and replayed the ordinary baseline prefix through APDU 428 with zero resource failures, under a 12-second APDU timeout and a 120-second suite bound.
+- Decision: Refer the scoped fix for review. The host tests establish capacity and reason handling. The replay verifies ordinary pinned-CAP execution with the regenerated ROM. Applet-level exception observations, extended response delivery through PC/SC, and the physical cycle remain pending host access.
+- Artifacts/logs: `artifacts/logs/apdu-outgoing-length-{red,green,arm,arm-recheck,pc,vpcd}-20261203.log` and `artifacts/results/resource01-apdu-replay-vpcd-20261203T130947Z/`.

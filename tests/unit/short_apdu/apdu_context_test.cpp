@@ -132,6 +132,51 @@ int main() {
     expect(throws_apdu_exception([&context] { context.receiveAPDUBytes(0); }) &&
                context.consumePendingAPDUExceptionReason() == 1,
            "receive_bytes_rejects_outgoing_state");
+
+    const uint16_t buffer_limit = capacity > 260 ? pico_jcvm::kMaxExtendedApduData : 256;
+    for (const bool no_chaining : {false, true}) {
+      const uint16_t limit = no_chaining ? 252 : buffer_limit;
+      context.setAPDUBufferRef(incoming, 8, 1022, true);
+      expect(throws_apdu_exception([&] { context.setAPDUOutgoingLength(-1); }) &&
+                 context.consumePendingAPDUExceptionReason() == 1,
+             "outgoing_length_requires_outgoing_state");
+      for (const jcvm::jshort_t length : {-1, 0, 252, 253, 256, 257, 1022, 1023}) {
+        context.setAPDUBufferRef(incoming, 8, 1022, true);
+        (void)context.beginAPDUOutgoing(no_chaining);
+        const bool rejected = throws_apdu_exception(
+            [&] { context.setAPDUOutgoingLength(length); });
+        if (length < 0 || length > limit) {
+          expect(rejected && context.consumePendingAPDUExceptionReason() == 3 &&
+                     context.getAPDUState() == 3,
+                 "outgoing_rejects_bad_length_without_changing_state");
+          context.setAPDUOutgoingLength(0);
+        } else {
+          expect(!rejected, "outgoing_accepts_length_within_buffer_and_chaining_limits");
+        }
+        expect(context.getAPDUState() == 4 &&
+                   throws_apdu_exception([&] { context.setAPDUOutgoingLength(0); }) &&
+                   context.consumePendingAPDUExceptionReason() == 1,
+               "outgoing_declares_length_once_and_rejects_later_calls");
+      }
+    }
+
+    if (capacity > 260) {
+      context.setAPDUBufferRef(incoming, 8, 2048, true);
+      expect(context.beginAPDUOutgoing(false) == 2048, "extended_outgoing_reports_host_le");
+      context.setAPDUOutgoingLength(buffer_limit);
+      auto reply = std::make_shared<jcvm::JC_Array>(
+          context.getHeap(), buffer_limit, jcvm::JAVA_ARRAY_T_BYTE);
+      reply->setByteEntry(0, 0x11);
+      reply->setByteEntry(buffer_limit - 1, 0x22);
+      context.setAPDUOutgoing(reply, 0, 256);
+      context.setAPDUOutgoing(reply, 256, buffer_limit - 256);
+      expect(context.getAPDUState() == 6 &&
+                 context.getAPDUOutgoingLength() == buffer_limit &&
+                 context.getAPDUOutgoingByte(0) == 0x11 &&
+                 context.getAPDUOutgoingByte(buffer_limit - 1) == 0x22,
+             "extended_outgoing_appends_maximum_response_without_get_buffer");
+    }
+
     jcvm::Heap::releaseGlobalArray(incoming);
   }
 

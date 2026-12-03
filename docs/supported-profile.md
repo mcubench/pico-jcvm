@@ -122,6 +122,11 @@ resolve to an invalid token and fail closed.
   outside the APDU buffer. An empty receive can start at the buffer end.
 - A short command without Le (case 3) may still return response data:
   `APDU.setOutgoing()` reports 256, as when Le is unknown.
+- `setOutgoingLength()` allows up to 256 bytes for a short-buffer applet
+  and 1,022 bytes for an `ExtendedLength` applet. After
+  `setOutgoingNoChaining()`, the limit is 252 bytes or the host's Le,
+  whichever is smaller. `setOutgoing()` can report a host Le larger than
+  the applet's usable response capacity.
 - T=1 waiting-time extension is not implemented.
 - Logical channels are out of scope for the current firmware. The runtime
   implements retained applet contexts, owner-aware references and SIO
