@@ -40445,3 +40445,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The applet checks confirm the earlier native cofactor fix with exact operation responses. This change only extends tests. No ARM build or hardware access was required for the host checks.
 - Decision: Keep physical acceptance open. ECTester LOAD remains a separate issue because the applet matrix uses the repository-owned probe.
 - Artifacts/logs: `build/rv37-applet-{baseline,cofactors,wrapper,lifetime-recheck}.log`. Local probe CAP SHA-256 `20cf2d58bb3cbe749c2cfee4ab50dba8e0935ae110c2be063ef6464c42bf3308`.
+
+## 2026-12-04 Review bytecode isolation from object headers 1 min
+
+- Step-Id: `20261204-0046-object-header-review`
+- Task: FW-06, with CAPIN-05 and FW-05 evidence cross-check. SPEC INV-18, INV-19 and INV-22, SEC_INV_008 and SEC_INV_009.
+- When: '2026-12-04 00:46 CET' - '2026-12-04 00:47 CET'
+- Model: `GPT-6`
+- Change: Reviewed the representation boundary for instance fields. Package and class identity, persistent tags, constructor state, and native session state live outside the indexed instance-field array. Bytecode field resolution yields a token, checks receiver compatibility and blocks access to ROM-declared fields from uploaded code. The byte and short accessors index the separate field array with checked access for both RAM and persistent instances. Persistent byte setters validate the field slot before deriving a storage tag (`choupi/src/jc_types/jc_instance.hpp:50-78`, `choupi/src/jc_bytecodes/bc_object_field.cpp:146-201`, `choupi/src/jc_types/jc_instance.cpp:488-518,636-650`).
+- Validation: `tools/test-cap-constant-pool-validation` passed 66/66 and `tools/test-persistent-transaction` reported `fail=0`. `tools/security-requirements check` reported 0 errors. The host checks exercise admission helpers and instance persistence separately.
+- Result: The reviewed field path accesses a checked logical field slot and has no path to a native header offset through that slot. Earlier CAPIN-05 evidence verifies controlled rejection for a mismatched receiver. The available evidence does not establish metadata preservation after out-of-range field access through every bytecode variant.
+- Decision: End-to-end rejection and identity preservation for both live and restored instances remain unverified across all field kinds and optimized opcodes. No new VPCD or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/fw06-cap-constant-pool-validation.log`, `build/fw06-persistent-transaction.log` and progress step `20261203-1349-instance-field-review`.
