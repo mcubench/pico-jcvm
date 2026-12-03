@@ -40265,3 +40265,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The unit tests verify rollback mechanics and proxy identity checks. They do not fill either SIO table and enter the production refusal paths. The suite's `ids=32` output describes the remote-object table, a separate resource.
 - Decision: Actual full-table exception delivery, subsequent use of existing proxies and reclamation of unpublished placeholders remain unverified. No new VPCD or hardware run was made. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/res15-rmi-registry.log`.
+
+## 2026-12-03 Review transaction capacity and rollback evidence 1 min
+
+- Step-Id: `20261203-2001-transaction-buffer-review`
+- Task: RES-05 and TX-27. SPEC INV-14 and INV-16, SEC_INV_010 and SEC_INV_017.
+- When: '2026-12-03 20:01 CET' - '2026-12-03 20:02 CET'
+- Model: `GPT-6`
+- Change: Reviewed the scope of the 32,767-byte commit-capacity check. Applet transactions charge the previous record and tag overhead, with new records charged only for their rollback erase marker. The implementation allocates and reads a new snapshot before charging it. It removes the rejected snapshot and leaves the existing charge unchanged on overflow. RAM undo copies use separate storage and the default internal installation transaction does not enforce the applet commit capacity (`choupi/src/jc_handlers/flashmemory.cpp:173-225,718-749,829-847`, `choupi/src/jc_handlers/flashmemory.hpp:147-154`).
+- Validation: `tools/test-persistent-transaction` reported `fail=0`, including exact capacity, overflow, repeated writes and allocation-failure cases. The native overflow case stages two writes to one record, rejects a write to a second record with reason 3 and unchanged capacity, and verifies rollback restores both originals (`tests/unit/persistent_transaction/persistent_transaction_test.cpp:1761-1789`). `tools/security-requirements check` reported 0 errors.
+- Result: The native case supplies host rollback evidence for an earlier staged update after `BUFFER_FULL`, refining the gap in `20261203-1345-persistent-write-review`. The archived EE11 applet test establishes catchable refusal and unchanged depth and capacity for a separately constructed case.
+- Decision: Applet-level rollback of an earlier staged update after refusal and tear at that boundary remain unverified. The advertised capacity bounds charged persistent snapshots. It does not bound peak temporary allocations or separate RAM undo storage, which remain unmeasured on ARM. No new firmware build or physical run was made. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/res05-persistent-transaction.log` and `artifacts/results/p1-ee11-arraylogic-capacity/probe.log`.
