@@ -39865,3 +39865,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The rebuilt max_crypto RP2350-overlay emulator replayed the unchanged jc305 baseline transcript through APDU 428 with no resource failures. This exercised ordinary applet behavior, while the targeted native test covered the swap boundary. The replay used 12-second APDU and 120-second suite bounds and required reaching the target with the replay tool's expected statuses.
 - Decision: Refer the scoped BCV-32 fix for independent review. Current-image physical stack evidence and the cycle are pending host access.
 - Artifacts/logs: `artifacts/logs/bcv32-swap-bounds-{red,green,arm,pc,vpcd}-20261203.log` and `artifacts/results/resource01-apdu-replay-vpcd-20261203T130009Z/`.
+
+## 2026-12-03 Recheck stack shuffle bounds and review int word pairing
+
+- Step-Id: `20261203-1406-stack-word-review`
+- Task: BCV-32 / RV-20261106-60 follow-up and BCV-33. SPEC INV-18 and INV-22, SEC_INV_005, SEC_INV_008 and SEC_INV_009.
+- When: '2026-12-03 14:00 CET' - '2026-12-03 14:06 CET'
+- Model: `GPT-6`
+- Change: Reviewed `cc928c5f` against the P0 swap bounds finding. The guard compares current operand depth with the requested word count before deriving any operand address. On rejection it throws before modifying words or metadata (`choupi/src/stack.cpp:934-961`). The earlier finding in step `20261203-1340-interpreter-boundary-review` is superseded for this source path.
+- Finding (BCV-33 / INV-22): Int pops check depth and both word kinds before consuming either word. Int pushes append and tag each half separately. When only one slot is free, the first half is stored before the second push reports overflow (`choupi/src/stack.cpp:330-337,418-431`, `choupi/src/frame.cpp:36-51`). This source finding leaves exception-path handling of a partially pushed int unverified. It does not show a write beyond the frame.
+- Validation: `tools/test-rmi-registry` passed under ASan/UBSan on the source included in `cc928c5f`. The new swap case checks StackUnderflowException and preservation of the untouched reference and owner. Existing typed operand cases reject swapped int halves. `tools/security-requirements check` reported 0 errors.
+- Remaining gaps: Physical invalid-operand recovery and cross-AID SIO acceptance remain open. The typed operand tests do not check an int push with only one word of frame capacity remaining. No new VPCD or hardware run was made. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `cc928c5f` and rerunnable host wrapper listed above.
