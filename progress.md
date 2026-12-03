@@ -40094,3 +40094,12 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `tools/test-vpcd-session` passed 29/29 for session routing and reset callbacks. `ASAN_OPTIONS=detect_leaks=0 ./tools/test-sensitive-buffer` passed 4/4 for temporary buffer wiping. Neither executes a retained crypto object after reset. `tools/security-requirements check` reported 0 errors.
 - Remaining gaps: Archived transient-key lifecycle evidence does not prove that retained persistent-key objects can resume in the required initialized state. Logical reset and cold restore without reinit, partial input discard, zero-IV behavior and retained Signature length metadata remain unverified. No new VPCD or hardware run was made. Fix status is for the independent reviewer or user.
 - Artifacts/logs: Archived review R40 and rerunnable host wrappers listed above.
+
+## 2026-12-03 Review ArrayLogic repack bounds and overlap
+
+- Step-Id: `20261203-1955-arraylogic-repack-review`
+- Task: RV-20261106-48, API-03 and API-07. SPEC INV-07, INV-14 and INV-22, SEC_INV_005 and SEC_INV_009.
+- Change: Reviewed native primitive repack. The implementation checks the source range, destination offset, supported kinds, complete destination elements and converted destination end before writing. It snapshots source bytes in canonical big-endian order before updating the destination, preserving the original values for overlap (`choupi/src/jni.cpp:498-537`). Atomic and non-atomic calls share those checks and pass their write policy to the destination.
+- Validation: `tools/test-jcarray` passed, including all six cross-width directions, invalid operands, incomplete elements, insufficient space, empty range and overlap. `tools/security-requirements check` reported 0 errors. Archived EE11 step `20261127-0840-arraylogic-jc305-linkage` confirms applet-level repack and exception dispatch for a scoped case.
+- Remaining gaps: The archived physical case covers a subset of the host matrix. Physical conversion and overflow cases across all widths, with post-rejection state and subsequent APDU recovery, remain open. No new hardware run was made. Fix status is for the independent reviewer or user.
+- Artifacts/logs: Archived EE11 step and rerunnable host wrapper above.
