@@ -39668,3 +39668,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: Fresh `tools/test-stack-frame-guards` passed 5/5 under ASan/UBSan, covering cross-frame quota rejection, reuse at capacity, release on unwind, and empty-stack lookup and operand push. `tools/test-rmi-registry` passed its caller and package unwind, depth-limit and local-slot checks. `tools/security-requirements check` reported 0 errors. These results supersede the 0/2 host result in step `20261203-1334-res03-stack-review` for current source.
 - Remaining gaps: The cap is per VM stack. Nested cross-context native stack headroom remains unverified. The current review ran offline. The archived EE11 frame-boundary evidence came from an earlier image, and current-image physical validation remains open. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `c7236dd1`, rerunnable host wrappers listed above and archived EE11 evidence in step `20261127-0814-ee11-frame-dupx`.
+
+## 2026-12-03 Review INSTALL parameter delivery and static offsets
+
+- Step-Id: `20261203-1352-install-parameter-review`
+- Task: CAPIN-11 (P1), LOAD-13 and related CAP-06. SPEC INV-11, INV-18 and INV-22, SEC_INV_005, SEC_INV_009 and SEC_INV_015.
+- When: '2026-12-03 13:49 CET' - '2026-12-03 13:52 CET'
+- Model: `GPT-6`
+- Change: Reviewed the card-manager INSTALL parser through the applet entry frame. The parser bounds the BER length against the remaining command and 255 bytes, checks the optional token field and requires exact consumption (`src/cap_load.cpp:1422-1441`). The interpreter copies the accepted byte span into a temporary global array controlled by an exit guard, then supplies offset zero and the sign-extended Java byte length in locals (`choupi/src/interpretor.cpp:163-170,198-212`). The external static resolver validates the class token, binds the Export record by reference and reads the member through a checked big-endian offset accessor (`choupi/src/jc_bytecodes/bc_static.cpp:55-74`).
+- Validation: `tools/test-install-status` passed all 12 status mappings. It invokes only `failureStatusWordForStage` and does not send malformed install parameters to the parser. The LOAD-13 evidence text currently cites those names as parser cases. `tools/test-gp-registry` passed 54/54 and covers registry behavior. `tools/security-requirements check` reported 0 errors.
+- Existing evidence: Archived step `jcalgtest-install-params-c900-20261016` verifies bytes and the three Java frame locals for a two-byte install parameter in VPCD. Archived step `20261128-2310-g3-static-export-fix` records 3/3 positive static-offset checks in VPCD and on F42D.
+- Remaining gaps: The cited checks leave malformed BER or trailing fields through actual INSTALL and end-to-end parameter delivery around the signed-byte length boundary unverified. The positive static-offset replay does not establish rejection of all malformed external field offsets. No new VPCD or hardware run was made. Fix status is for the independent reviewer or user.
+- Artifacts/logs: Archived progress steps and rerunnable host wrappers listed above.
