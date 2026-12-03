@@ -40181,3 +40181,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The overlay fixture reaches the instance-record limit through direct storage calls. Channel resource bounds follow the single selection context reviewed in `20261203-1946-apdu-channel-review`. That review's unsupported-channel dispatch coverage gap remains.
 - Decision: The full authenticated LOAD and INSTALL refusal paths, owner-ID exhaustion, registry preservation across reboot and reuse after deletion remain unverified at capacity. No new firmware build or physical run was made. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/res16-overlay.log` and rerunnable host wrappers listed above.
+
+## 2026-12-03 Review TX-28 journal read-back evidence 1 min
+
+- Step-Id: `20261203-1956-tx28-evidence-review`
+- Task: TX-28 follow-up to `0feeeaa4`. SPEC INV-14, SEC_INV_010 and SEC_INV_015.
+- When: '2026-12-03 19:56 CET' - '2026-12-03 19:57 CET'
+- Model: `GPT-6`
+- Change: Traced the new regressions through journal verification, snapshot publication and the VM's transaction adapters. Both injected cases reach a successful flash callback followed by the real byte comparison. The normal sync path disables further appends after the comparison fails and publishes the alternate snapshot only after validating its header and payload CRC. The deferred single-tag path returns a storage error without performing a full sync (`src/pico_filesystem.cpp:379-390,591-598,701-709,928-948,3072-3100`).
+- Validation: Fresh `tools/test-rp2350-fs-overlay` reported `fail=0`, including both read-back mismatch cases and every-cut grouped-journal coverage. `tools/security-requirements check` reported 0 errors.
+- Result: The tests close the catalog's specific gap for injected journal read-back mismatch at the host storage boundary. The single-tag case reopens flash immediately after the error. It leaves the live VM's staged-record handling unexercised. In the VM, a failed durable-byte commit throws `SystemException.NO_RESOURCE` after staging the new value and updating any matching rollback snapshot (`choupi/src/jc_handlers/flashmemory.cpp:2356-2380`).
+- Decision: Coverage remains open for continuing or aborting the live VM transaction after this fault, a read-back mismatch later in a multi-entry append, snapshot verification failure after successful flash programming, and physical read-back faults. Existing power-cut coverage exercises interruption rather than those verification branches. No new firmware build or physical run was made. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/tx28-review-overlay.log`.
