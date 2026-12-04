@@ -40925,3 +40925,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The tested flash model supports tear-safe publication and the intended fallback or refusal for the exercised corruption cases. Recovery may republish the previous CRC-valid copy and record a filesystem event. Both copies use CRC in the same external flash, so this evidence addresses corruption and power interruption with the physical flash-access residual risk already recorded. The reviewed mount path does not implement a separate Section 13.3 security reaction.
 - Decision: Physical interruption evidence under PERSIST-03 and the Section 13.3 recovery policy remain open. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/mie-recovery-review-20261204.log` and `docs/security/architecture-security.md` C6.
+
+## 2026-12-04 Review redundant persistent copies and fault separation 1 min
+
+- Step-Id: `20261204-1729-mie-copy-separation-review`
+- Task: MIE-07. SPEC INV-14, SEC_INV_010 and SEC_INV_023.
+- When: '2026-12-04 17:29 CET' - '2026-12-04 17:30 CET'
+- Model: `GPT-6`
+- Change: Reviewed the persistent heap snapshots and CAP registry mirror. The flash layout disjoins the two heap slots and gives each registry mirror its own erase sector outside the primary CAP slots. Snapshot restore checks each slot independently. CAP scan checks header and owner-map validity independently before selecting a generation, then validates the CAP code against that header (`src/flash_layout.hpp:9-54`, `src/pico_filesystem.cpp:1090-1135`, `src/cap_store.cpp:402-446`).
+- Validation: Cross-checked the 176-check overlay run from `20261204-1728-mie-recovery-review`. It passed registry mirror recovery after a cut, previous snapshot and journal recovery after a torn write, and fail-closed behavior with two invalid snapshots. `tools/security-requirements check` reported 0 errors.
+- Result: The layout and tests support separation for localized flash erase or program interruption. Both copies share one external flash and the same firmware validation path. The alternate generations are recovery copies and do not provide independent evaluation of a critical security decision.
+- Decision: Physical fault effects across the shared storage and validation path remain unverified. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/mie-recovery-review-20261204.log`.
