@@ -41165,3 +41165,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The tests establish software rollback and modeled flash publication separately. They do not establish end-to-end tear behavior of an applet transaction or atomic Util call. The single-element staged write-refusal gap remains separately tracked under TX-24.
 - Decision: Physical interruption evidence under PERSIST-03 remains open. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/tx01-review-20261204.log` and progress step `20261204-0822-tx24-element-publication`.
+
+## 2026-12-04 Review transient element updates across abort 1 min
+
+- Step-Id: `20261204-1739-transient-abort-review`
+- Task: TX-05. SPEC INV-13 and INV-14, with TRM-09 evidence cross-check.
+- When: '2026-12-04 17:38 CET' - '2026-12-04 17:39 CET'
+- Model: `GPT-6`
+- Change: Reviewed transient element writes and volatile undo enrollment. `snapshotVolatileContents` excludes transient arrays, including restored arrays that have persistent identity. Primitive and reference setters update live backing storage for transient destinations. Abort-time nulling of a reference to an object created in the aborted transaction is a separate lifetime rule (`choupi/src/jc_types/jc_array.cpp:181-205,757-784,1098-1128,1379-1399`).
+- Validation: `tools/test-jcarray` passed 35 checks and `tools/security-requirements check` reported 0 errors. The archived transaction applet passed its empty-abort check with live transient fields.
+- Result: The implementation excludes transient contents from ordinary rollback. The archived empty-abort check does not exercise a transient element overwritten during an active transaction. Array host checks verify storage and clearing behavior separately.
+- Decision: End-to-end evidence for an in-transaction transient mutation surviving abort remains open. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/tx05-array-review-20261204.log` and `artifacts/logs/delpol3-test-jcsystem-transaction-applet.log`.
