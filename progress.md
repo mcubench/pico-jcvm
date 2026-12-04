@@ -41055,3 +41055,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The build setting and foreground event path support the separation for the reviewed USB flow. The receive callback comment describing a low-priority USB worker IRQ does not describe the current product configuration. The host checks do not prove isolation during all ARM exceptions and interrupts.
 - Decision: Hardware runtime evidence for exception and interrupt isolation remains open. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/arm/pico2_choupi.elf` and `tools/test-ccid-progress-flow`.
+
+## 2026-12-04 Bind Util short decoding to C++
+
+- Step-Id: `20261204-1734-native-util-short`
+- Task: PROFILE-01, SPEC INV-03.
+- Change: Bind `Util.makeShort` and `Util.getShort` to native dispatch. Decode big-endian signed shorts and check the full two-byte range before reading the array. The methods do not write persistent state.
+- Validation: 17 generator tests, 8 native-index checks, verification of 93 immutable fixture artifacts, and the security requirements check passed. The unchanged jc305 Core CAP passed five VPCD checks, including positive and negative signed decoding. The normal max_crypto ARM build had no warnings and passed the diagnostics isolation check. The PC build passed with upstream Java and Rust toolchain warnings.
+- Result: The PC and ARM generated dispatchers match and contain 278 native signatures. The generated inputs still contain 388 concrete Java signatures outside dispatch.
+- Decision: Physical full-VM validation is pending because this session cannot request the required elevated host access. Normal max_crypto ARM UF2 SHA-256 `dd96617a055b52acaf20451078f880666d35c9560d034acf50501872147b503a`.
+- Artifacts/logs: `build/util-native-short-{arm,pc,generator,upstream,inventory}.log`, `build/util-native-short-probe.py`, and `build/arm/build-provenance.txt`.

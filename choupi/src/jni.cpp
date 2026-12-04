@@ -2416,9 +2416,18 @@ jshort_t utilArrayFillNonAtomic(JC_Array &array, const jshort_t offset,
   return static_cast<jshort_t>(static_cast<uint16_t>(offset + length));
 }
 
-// ROM Util.arrayCompare made native (inventory G22): ROM-internal callers such
-// as AID.equals get the constant-time compare. External calls are intercepted
-// in bc_invoke.cpp before reaching it.
+jshort_t javacard_framework_Util_makeShort(jbyte_t high, jbyte_t low) {
+  return signedShortFromBits(
+      BYTES_TO_SHORT(static_cast<uint8_t>(high), static_cast<uint8_t>(low)));
+}
+
+jshort_t javacard_framework_Util_getShort(std::shared_ptr<JC_Array> bytes,
+                                         jshort_t offset) {
+  checkUtilByteRange(*bytes, offset, 2);
+  return javacard_framework_Util_makeShort(bytes->getByteEntry(offset),
+                                         bytes->getByteEntry(offset + 1));
+}
+
 jbyte_t javacard_framework_Util_arrayCompare(
     std::shared_ptr<JC_Array> source, const jshort_t source_offset,
     std::shared_ptr<JC_Array> destination, const jshort_t destination_offset,

@@ -716,6 +716,8 @@ def emit(config: dict[str, bool], out_dir: Path, profile: str) -> None:
             # their own transaction, and a native non-atomic write would escape
             # it (SPEC INV-14).
             "javacard/framework|Util|Util/arrayCompare([BS[BSS)B|static",
+            "javacard/framework|Util|Util/makeShort(BB)S|static",
+            "javacard/framework|Util|Util/getShort([BS)S|static",
             "javacard/security|RandomData|RandomData/getInstance(B)Ljavacard/security/RandomData;|static",
             "javacard/security|RandomData|RandomData/getAlgorithm()B|instance",
             "javacard/security|RandomData|RandomData/generateData([BSS)V|instance",
