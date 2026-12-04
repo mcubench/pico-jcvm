@@ -40601,3 +40601,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The warning-free ARM `max_crypto` build and diagnostics exclusion check passed in normal mode. The PC build logged existing upstream Rust warnings. Hardware cycle and physical APDU acceptance remain unverified because host USB access was unavailable.
 - Decision: Continue native APDU conversion under PROFILE-01 and retain the physical validation item.
 - Artifacts/logs: `build/apdu-native-send-{red,green,generator,pc,transaction,hmac,ectester,jcalgtest,native-index,arm,release}.log`. Normal ARM UF2 SHA-256 `cdc9de78dd703b9954921c327453786987b96b302f8cee8694aa910cc0252b34`.
+
+## 2026-12-04 Review PIN administrative transaction behavior 1 min
+
+- Step-Id: `20261204-0824-pin-administration-review`
+- Task: TX-30 with TX-25 evidence cross-check. SPEC INV-14, SEC_INV_010 and SEC_INV_022.
+- When: '2026-12-04 08:24 CET' - '2026-12-04 08:25 CET'
+- Model: `GPT-6`
+- Change: Reviewed ordinary OwnerPIN and native OwnerPINx predecrement administration. Ordinary update copies the PIN through atomic Util.arrayCopy and writes PIN size and try count through ordinary field updates. The native variant also uses atomic copy and ordinary field updates for update, setTryLimit and setTriesRemaining. The same native implementation uses the durable field setter for resetAndUnblock. Administrative calls clear validation, and the predecrement variant clears its transient flag before field changes (`choupi/javacard-sdk/javacard-api/src/javacard/framework/OwnerPIN.java:293-342`, `choupi/src/native_owner_pin.cpp:228-272`).
+- Validation: `tools/test-persistent-transaction` reported `fail=0` and `tools/security-requirements check` reported 0 errors. The host suite checks generic storage rollback. Archived applet case 104 confirms setTriesRemaining rolls back, while a presentation decrement survives abort. The same case calls PIN update before starting its transaction (`tests/fixtures/local/jcsystem_transaction_applet/JCTransactionProbe.java:1572-1598`).
+- Result: Source paths support the intended distinction between administrative and presentation changes. The reviewed applet evidence does not establish rollback of PIN bytes, PIN size or a changed try limit. The only explicit mixing warning located in the reviewed project docs was the requirement wording itself.
+- Decision: Applet-facing documentation for mixing operations and scoped rollback evidence for update and setTryLimit remain open. No new firmware, VPCD or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/tx30-persistent-20261204.log` and `artifacts/logs/delpol3-test-jcsystem-transaction-applet.log`.
