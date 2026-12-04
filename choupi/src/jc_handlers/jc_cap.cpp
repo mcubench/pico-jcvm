@@ -623,7 +623,9 @@ bool validate_component_payload(const uint8_t tag, const uint8_t *payload,
   case 8: { // Static Field
     if (size < 10) return false;
     const uint16_t image_size = read_be16(payload);
+    const size_t reference_count = read_be16(payload + 2);
     const uint16_t array_count = read_be16(payload + 4);
+    if (array_count > reference_count) return false;
     offset = 6;
     for (uint16_t index = 0; index < array_count; ++index) {
       if (size - offset < 3) return false;
@@ -635,7 +637,7 @@ bool validate_component_payload(const uint8_t tag, const uint8_t *payload,
     const uint16_t default_count = read_be16(payload + offset);
     const uint16_t non_default_count = read_be16(payload + offset + 2);
     offset += 4;
-    return default_count <= image_size &&
+    return reference_count * 2 + default_count + non_default_count == image_size &&
            non_default_count == size - offset;
   }
   case 9: { // Reference Location

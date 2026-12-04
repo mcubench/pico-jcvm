@@ -41379,3 +41379,12 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The journal checks establish handling of modeled read-back mismatches. Registry rescan can preserve the previous valid header, and the standalone metadata write return does not distinguish successful publication of the new header from that fallback. No metadata-write mismatch was reproduced in this pass.
 - Decision: Verification of the intended registry generation on successful return and physical read-back evidence remain open. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/tx10-tx11-review-20261204.log`.
+
+## 2026-12-04 Validate StaticField layout at CAP admission
+
+- Step-Id: `20261204-1746-static-field-layout`
+- Task: CAPIN-12 and CAP-14. SPEC INV-18 and INV-22.
+- Change: Require the StaticField image size to account for every two-byte reference slot and both primitive regions. Require a reference slot for each array initializer. Apply the checks during CAP payload validation before initialization.
+- Validation: The new image-size regression failed before the change. The updated CAP parser passed 4,219 checks, 48 corpus CAPs and 100,000 deterministic inputs. Fixture verification passed for 93 files. The fresh normal max_crypto PC build and all 48 authenticated multipackage VPCD checks passed. The normal max_crypto ARM build was warning-free. Diagnostics isolation and the security requirements check passed.
+- Remaining: Descriptor and Directory consistency and runtime initialization coverage remain open. The physical cycle requires elevated host access unavailable here. Normal ARM UF2 SHA-256 `7cb2e094d71f91f1c8aef247545bae44c5cb13eb1c5bce3ebce812d90a4ed0d2`.
+- Artifacts/logs: `build/capin12-static-layout-{red,parser,fixtures,arm,pc,vpcd}.log`.

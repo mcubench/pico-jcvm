@@ -57,6 +57,15 @@ void test_static_field_initializer_records() {
   --truncated[2]; // Shorten the payload by one explicit primitive byte.
   expect(!parses(truncated.data(), truncated.size() - 1),
          "static_field_requires_all_explicit_primitive_bytes");
+  auto short_image = component;
+  --short_image[4];
+  expect(!parses(short_image.data(), short_image.size()),
+         "static_field_image_covers_all_declared_slots");
+  auto short_references = component;
+  --short_references[6];
+  short_references[4] -= 2;
+  expect(!parses(short_references.data(), short_references.size()),
+         "static_field_has_reference_slot_for_each_array_initializer");
 }
 
 void test_trusted_rom_payload_validation_boundary() {
