@@ -41412,3 +41412,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The source supports range validation in the reviewed paths. The constant-time compare tests exercise comparison behavior, and the array suite exercises other range consumers. Neither establishes the complete signed-boundary matrix through current AID and getShort applet dispatch.
 - Decision: End-to-end boundary coverage for the reviewed native entry points remains open. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/api03-range-review-20261204.log` and the rerunnable Util comparison wrapper.
+
+## 2026-12-04 Review null handling in native AID and Util dispatch 1 min
+
+- Step-Id: `20261204-1748-native-null-contract-review`
+- Task: API-06. SPEC INV-19 and INV-22, SEC_INV_005 and SEC_INV_009.
+- When: '2026-12-04 17:47 CET' - '2026-12-04 17:48 CET'
+- Model: `GPT-6`
+- Change: Reviewed native null handling for comparison and array access. AID comparisons take the false result path for a null comparison argument. Generated Util.getShort dispatch resolves the byte array through Heap::getArray, which throws NullPointerException before the native method dereferences it. AID copy destination handling also depends on generated array resolution (`choupi/src/jni.cpp:2483-2524`, `choupi/src/heap.cpp:2694-2705`, `build/arm/choupi-generated/jni.hpp:2204-2213`).
+- Validation: `tools/test-native-index` passed 8/8 and `tools/security-requirements check` reported 0 errors. Existing focused VPCD evidence covers AID byte-array equality with null and JCSystem.lookupAID null validation.
+- Result: The source supports distinct null handling for the reviewed methods. The archived and current checks do not prove all required null exception reasons through native dispatch, including null AID copy destinations and Util.getShort input on physical ARM.
+- Decision: Method-level null handling coverage remains open. No new firmware, VPCD or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/aid-native-copy-vpcd.log` and `build/jcsystem-native-context-vpcd.log`.
