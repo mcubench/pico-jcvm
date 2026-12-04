@@ -40553,3 +40553,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The new context checks validate when parsed metadata can be observed. The archived VPCD metadata case supplies positive applet-level evidence for native dispatch. Neither exercises the malformed-frame return path through the physical transport or checks that applet execution is skipped there.
 - Decision: Physical rejection with a defined status and successful subsequent applet processing remain unverified. No new firmware, VPCD or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/apdu22-short-apdu-20261204.log`, `build/apdu22-apdu-parser-fuzz-20261204.log` and `build/apdu-incoming-metadata-vpcd.log`.
+
+## 2026-12-04 Review OwnerPIN retry charge before comparison 1 min
+
+- Step-Id: `20261204-0822-ownerpin-charge-review`
+- Task: SEC-INTEGRATION-GP03 OwnerPIN follow-up. SPEC INV-14, SEC_INV_010 and SEC_INV_022.
+- When: '2026-12-04 08:22 CET' - '2026-12-04 08:23 CET'
+- Model: `GPT-6`
+- Change: Traced ordinary OwnerPIN and the native predecrement variant to the durable byte setter. Ordinary OwnerPIN calls the setter before testing supplied length or comparing bytes. The persistent setter returns only after the backend commits the retry record and throws on failure. The predecrement variant sets its one-use flag after the durable setter returns, then consumes the flag before comparison (`choupi/javacard-sdk/javacard-api/src/javacard/framework/OwnerPIN.java:209-237`, `choupi/src/native_owner_pin.cpp:180-224`, `choupi/src/jc_types/jc_instance.cpp:660-678`, `choupi/src/jc_handlers/flashmemory.cpp:2356-2380`).
+- Validation: Fresh `tools/test-persistent-transaction` reported `fail=0` and `tools/security-requirements check` reported 0 errors. Reviewed current overlay logs for single-tag durability across all simulated cuts and rejection on journal read-back mismatch. The archived applet run verifies retry count survival across transaction abort and restore.
+- Result: The source orders the durable charge before the result and the storage tests establish durability and refusal at the backend boundary. Ordinary OwnerPIN separately marks validation true before restoring the try limit after a successful, already charged comparison. The behavior if that later restore fails was not exercised.
+- Decision: Actual power loss at the charge boundary, applet-visible behavior after a failed charge, and validation state after a failed post-success restore remain unverified. No new firmware, VPCD or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/ownerpin-charge-review.log`, `build/extended-tag-overlay-review.log` and `artifacts/logs/delpol3-test-jcsystem-transaction-applet.log`.
