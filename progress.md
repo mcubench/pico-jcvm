@@ -41502,3 +41502,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The source supports suppression of incomplete output for the reviewed transport path. The tests do not observe actual wire bytes after a failure during native copy-out or establish error handling for all native result buffers. The separate accumulator retention finding remains under TRM-11.
 - Decision: End-to-end native failure output coverage remains open. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/api12-review-20261204.log` and progress step `20261204-0838-exception-cleanup-review`.
+
+## 2026-12-04 Review Shareable callback context binding 1 min
+
+- Step-Id: `20261204-1751-shareable-context-binding-review`
+- Task: API-13 with ASY-09 evidence cross-check. SPEC INV-18 and INV-19, SEC_INV_001, SEC_INV_002 and SEC_INV_012.
+- When: '2026-12-04 17:51 CET' - '2026-12-04 17:52 CET'
+- Model: `GPT-6`
+- Change: Reviewed the Shareable interface invocation boundary. The VM resolves the client proxy to server metadata, validates marshalled arguments before popping the caller stack, runs the target in the server context and explicitly restores caller instance state. Interpreter scope separately restores the active context. A scope guard attempts caller restoration during unwind (`choupi/src/jc_bytecodes/bc_invoke.cpp:1299-1350,1398-1458`, `choupi/src/context.cpp:66-77`).
+- Validation: `tools/test-native-index` passed 8/8 and `tools/security-requirements check` reported 0 errors. The archived SIO run confirmed caller and service context restoration after an exception and rejection of a caller-owned exception object in the server context.
+- Result: The tested SIO path supports context binding and restoration in the archived scenario. The native index check concerns dispatcher structure. The combined evidence does not exercise all native callbacks, reentrant paths or restoration failure on the current image.
+- Decision: Broader physical callback and reentry coverage remains open. No new firmware, VPCD or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `artifacts/logs/delpol2-sio.log` and the rerunnable native index wrapper.
