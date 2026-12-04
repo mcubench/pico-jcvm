@@ -40997,3 +40997,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The ELF establishes a reserved stack region and lacks evidence of the optional software guards. SDK startup also permits a Boot ROM-provided stack limit. Neither the linker symbols nor the absence of the optional routines establishes the effective limit after normal hardware boot.
 - Decision: Effective MSPLIM and controlled stack-boundary handling on the normal ARM image remain unverified. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/arm/pico2_choupi.elf` and `build/arm/build-provenance.txt`.
+
+## 2026-12-04 Review crypto register access in the ARM product 1 min
+
+- Step-Id: `20261204-1734-crypto-register-review`
+- Task: HW-07 with TRM-14 evidence cross-check. SPEC INV-04 and INV-19, SEC_INV_003 and SEC_INV_013.
+- When: '2026-12-04 17:33 CET' - '2026-12-04 17:34 CET'
+- Model: `GPT-6`
+- Change: Reviewed the native RandomData path from factory selection through output validation and entropy collection. The current ARM ELF retains the SDK TRNG sample collector. RandomData validates the receiver and output range and uses firmware-selected entropy routines. The reviewed Java entry points supply array references, ranges and algorithm selectors, while the firmware supplies the register addresses (`choupi/src/native_random.cpp:59-156,283-296,314-335`).
+- Validation: `tools/test-native-index` passed 8/8 and `tools/security-requirements check` reported 0 errors. `readelf -sW` confirmed the TRNG collector is linked into the product ELF.
+- Result: The path supports mediation by trusted native software. The reviewed product firmware uses no independent native privilege boundary between its internal services. These checks do not establish which bus masters or privilege levels can access crypto registers at runtime.
+- Decision: Peripheral access attribution and hardware enforcement of authorized service access remain unverified. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/arm/pico2_choupi.elf` and progress step `20261204-1732-native-privilege-review`.
