@@ -41514,3 +41514,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The tested SIO path supports context binding and restoration in the archived scenario. The native index check concerns dispatcher structure. The combined evidence does not exercise all native callbacks, reentrant paths or restoration failure on the current image.
 - Decision: Broader physical callback and reentry coverage remains open. No new firmware, VPCD or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `artifacts/logs/delpol2-sio.log` and the rerunnable native index wrapper.
+
+## 2026-12-04 Review MAC output capacity and result length 1 min
+
+- Step-Id: `20261204-1752-mac-output-review`
+- Task: API-14. SPEC INV-04 and INV-22, SEC_INV_005 and SEC_INV_009.
+- When: '2026-12-04 17:51 CET' - '2026-12-04 17:52 CET'
+- Model: `GPT-6`
+- Change: Reviewed native Signature.sign output checks from initialized session metadata through MAC generation and copy. The native validates the destination range against resultSize before producing output. For MACs it then indexes the returned vector up to resultSize without a separate size comparison (`choupi/src/native_signature.cpp:942-1008,1378-1417`).
+- Validation: `tools/test-short-apdu` passed 153 checks, `tools/test-native-index` passed 8/8 and `tools/security-requirements check` reported 0 errors. These checks cover APDU output assembly and generator structure without executing a short-output MAC case.
+- Result: The older tracker finding remains visible in source. The MAC copy relies on agreement between the initialized output length and the backend result. No disagreement or out-of-bounds read was reproduced in this pass.
+- Decision: Explicit result-length validation and method-level output capacity evidence remain open. No new firmware, VPCD or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/api14-review-20261204.log` and the API-14 tracker entry.
