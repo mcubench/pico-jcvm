@@ -81,7 +81,7 @@ normal image where practical. Measure before optimizing.
 
 ### CAPIN-10
 
-- [ ] Align `jsr`/`ret` handling between decoder and executor and verify malformed subroutines fail safely.
+- [ ] Verify compatibility and policy behavior for pre-policy installed applets on restore. LOAD and INSTALL reject uploaded `jsr`/`ret`. The pinned JC305 deployment check verifies that none of its 978 Descriptor-bounded method bodies uses either opcode.
 
 ### CAPIN-11
 

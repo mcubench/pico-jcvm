@@ -39,6 +39,7 @@ Updated 2026-12-04. Use [TODO.md](../TODO.md) for priorities and
   TX-27 capacity recovery, TX-28 journal mismatch and FW-18 history pass offline.
   CAPIN-09 decoding and runtime offset selection pass in host tests. Full-VM
   switch execution, BCV-04 nested fetch and current physical checks remain open.
+  CAPIN-10 confirms pinned JC305 deploy CAPs contain no legacy subroutine opcodes.
 - The new JCAlgTest extended reference and declared applet-version pair
   are in place. A fresh jCardSim run reproduced all 8,626 statuses. The saved
   plain VPCD run exhausted storage. Its replay now has zero unexpected

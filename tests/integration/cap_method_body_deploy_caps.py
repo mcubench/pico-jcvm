@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate Descriptor-derived method body bounds in deployed JC305 CAPs."""
+"""Validate method body bounds and legacy subroutine policy in deployed JC305 CAPs."""
 
 import sys
 from pathlib import Path
@@ -130,6 +130,8 @@ def validate_instruction_boundaries(code: bytes) -> tuple[int, int, int]:
     branches: list[tuple[int, int]] = []
     offset = 0
     while offset < len(code):
+        if code[offset] in (0x71, 0x72):
+            raise ValueError(f"legacy subroutine opcode at method byte {offset}")
         starts.add(offset)
         width, targets = instruction_info(code, offset)
         branches.extend((offset, target) for target in targets)
@@ -257,7 +259,7 @@ def main() -> int:
     print(
         f"CAP:SUMMARY checked={len(caps)} concrete_methods={methods} "
         f"clamps={clamps} out_of_range_targets={out_of_range_targets} "
-        f"misaligned_targets={misaligned_targets}"
+        f"misaligned_targets={misaligned_targets} legacy_subroutines=0"
     )
     return 0
 

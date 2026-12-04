@@ -41144,3 +41144,24 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The source supports VM context restoration and cleanup of guarded native resources. The helper tests do not observe native resources during cross-context Java exception handling, and the APDU accumulator cleanup gap noted under TRM-11 remains relevant.
 - Decision: End-to-end cleanup and context equivalence across native services remain unverified. ASY-08 retains the user-reviewed applicability decision. The linked ARM image contains the startup branch that returns non-core-0 execution to Boot ROM and no second-core launch symbol. No new firmware or hardware run was performed.
 - Artifacts/logs: `build/arm/pico2_choupi.elf` and progress step `20261204-0838-exception-cleanup-review`.
+
+## 2026-12-04 Check pinned JC305 deployment against legacy subroutine policy
+
+- Step-Id: `20261204-1738-jc305-subroutine-policy`
+- Task: CAPIN-10, BCV-31 and CAP-16. SPEC INV-18 and INV-22.
+- Change: Extend the deployed-CAP body check to reject legacy `jsr` and `ret` at decoded instruction starts. Operand bytes with the same values remain valid.
+- Validation: `tools/fixture-path --verify` passed for 93 files. `tools/test-cap-method-body-deploy-caps` scanned all 978 concrete methods in 11 pinned JC305 packages and found zero legacy subroutines. A direct decoder check distinguished both opcodes from literal operands. `tools/security-requirements check` reported zero errors.
+- Remaining: Verify policy and compatibility for already-installed applets on restore. This check covers the pinned deployment inputs. Firmware and physical runtime were not exercised in this test-only step.
+- Artifacts/logs: `build/capin10-jc305-opcode-policy.log` and `build/capin10-fixture-verification.log`.
+
+## 2026-12-04 Review atomic update evidence across VM and flash 1 min
+
+- Step-Id: `20261204-1738-atomic-update-evidence-review`
+- Task: TX-01 with TX-24 evidence cross-check. SPEC INV-14, SEC_INV_010 and SEC_INV_015.
+- When: '2026-12-04 17:38 CET' - '2026-12-04 17:39 CET'
+- Model: `GPT-6`
+- Change: Reviewed the native persistent array range writer and its distinction from the multi-byte element setters. The atomic range path validates capacity before publishing a standalone record and writes the updated record through the persistence handler. The non-atomic path uses a range write and preserves that range independently of rollback. The short-element setter uses multiple overlay byte writes (`choupi/src/jc_handlers/flashmemory.cpp:2747-2830`).
+- Validation: `tools/test-persistent-transaction` reported zero failures, including exact capacity, refusal before modification and overlapping atomic/non-atomic rollback. `tools/security-requirements check` reported 0 errors. Existing physical applet evidence verifies abort behavior and the overlay suite verifies simulated cut points at publication.
+- Result: The tests establish software rollback and modeled flash publication separately. They do not establish end-to-end tear behavior of an applet transaction or atomic Util call. The single-element staged write-refusal gap remains separately tracked under TX-24.
+- Decision: Physical interruption evidence under PERSIST-03 remains open. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/tx01-review-20261204.log` and progress step `20261204-0822-tx24-element-publication`.
