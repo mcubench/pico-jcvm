@@ -131,6 +131,7 @@ private:
   AppletInstanceState &activeAppletInstance() noexcept;
   const AppletInstanceState &activeAppletInstance() const noexcept;
   void pruneForgottenAppletInstances() noexcept;
+  void requireAPDUIncomingState();
 
 public:
   class ActiveScope {
@@ -271,8 +272,8 @@ public:
   jref_t getAPDUObjectRef() const noexcept;
   void setAPDUProcessActive(bool active) noexcept;
   bool isAPDUProcessActive() const noexcept;
-  uint16_t getAPDUIncomingLength() const noexcept;
-  uint8_t getAPDUDataOffset() const noexcept;
+  uint16_t getAPDUIncomingLength();
+  uint8_t getAPDUDataOffset();
   uint16_t getAPDUExpectedResponseLength() const noexcept;
   uint16_t beginAPDUOutgoing(bool no_chaining);
   void setAPDUOutgoingLength(jshort_t length);

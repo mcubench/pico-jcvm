@@ -132,16 +132,31 @@ int main() {
          "no_chaining_without_le_rejects_253");
   context.setAPDUBufferRef(jcvm::jref_t{}, 0, 0, false);
   context.markAPDUIncomingReceived();
+  expect(context.getAPDUIncomingLength() == 0 && context.getAPDUDataOffset() == 5,
+         "case1_incoming_metadata");
   expect(context.beginAPDUOutgoing(false) == 256, "case1_outgoing_is_256");
 
   for (const uint16_t capacity : {260, 7 + pico_jcvm::kMaxExtendedApduData}) {
     const auto incoming =
         jcvm::Heap::addGlobalArray(capacity, jcvm::JAVA_ARRAY_T_BYTE);
-    context.setAPDUBufferRef(incoming, 8, 24, true);
+    const uint8_t data_offset = capacity == 260 ? 5 : 7;
+    context.setAPDUBufferRef(incoming, 8, 24, true, data_offset);
+    const auto rejects_incoming_metadata = [&context] {
+      return throws_apdu_exception([&context] { context.getAPDUIncomingLength(); }) &&
+             context.consumePendingAPDUExceptionReason() == 1 &&
+             throws_apdu_exception([&context] { context.getAPDUDataOffset(); }) &&
+             context.consumePendingAPDUExceptionReason() == 1;
+    };
+    expect(rejects_incoming_metadata() && context.getAPDUState() == 0,
+           "incoming_metadata_requires_receive");
     expect(throws_apdu_exception([&context] { context.receiveAPDUBytes(0); }) &&
                context.consumePendingAPDUExceptionReason() == 1,
            "receive_bytes_requires_incoming_state");
     context.markAPDUIncomingReceived();
+    expect(context.getAPDUIncomingLength() == 8 &&
+               context.getAPDUDataOffset() == data_offset &&
+               context.getAPDUState() == 2,
+           "incoming_metadata_reports_transport_values");
     expect(throws_apdu_exception([&context] { context.receiveAPDUBytes(-1); }) &&
                context.consumePendingAPDUExceptionReason() == 2,
            "receive_bytes_rejects_negative_offset");
@@ -164,6 +179,9 @@ int main() {
       expect(throws_apdu_exception([&] { context.setAPDUOutgoingLength(-1); }) &&
                  context.consumePendingAPDUExceptionReason() == 1,
              "outgoing_length_requires_outgoing_state");
+      (void)context.beginAPDUOutgoing(no_chaining);
+      expect(rejects_incoming_metadata() && context.getAPDUState() == 3,
+             "incoming_metadata_rejects_outgoing_state");
       for (const jcvm::jshort_t length : {-1, 0, 252, 253, 256, 257, 1022, 1023}) {
         context.setAPDUBufferRef(incoming, 8, 1022, true);
         (void)context.beginAPDUOutgoing(no_chaining);

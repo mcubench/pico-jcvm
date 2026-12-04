@@ -1503,6 +1503,14 @@ jshort_t runtime_RuntimeBridge_getAPDUDataOffset() {
   return Context::getActiveContext().getAPDUDataOffset();
 }
 
+jshort_t javacard_framework_APDU_getIncomingLength(jref_t) {
+  return runtime_RuntimeBridge_getAPDUIncomingLength();
+}
+
+jshort_t javacard_framework_APDU_getOffsetCdata(jref_t) {
+  return runtime_RuntimeBridge_getAPDUDataOffset();
+}
+
 jshort_t
 runtime_RuntimeBridge_getAPDUExpectedResponseLength() {
   return static_cast<jshort_t>(

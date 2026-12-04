@@ -1146,11 +1146,20 @@ bool Context::isAPDUProcessActive() const noexcept {
   return this->apdu_process_active;
 }
 
-uint16_t Context::getAPDUIncomingLength() const noexcept {
+void Context::requireAPDUIncomingState() {
+  if (this->apdu_state != 1 && this->apdu_state != 2) {
+    this->pending_apdu_exception_reason = 1; // APDUException.ILLEGAL_USE
+    throw Exceptions::APDUException;
+  }
+}
+
+uint16_t Context::getAPDUIncomingLength() {
+  this->requireAPDUIncomingState();
   return this->apdu_incoming_length;
 }
 
-uint8_t Context::getAPDUDataOffset() const noexcept {
+uint8_t Context::getAPDUDataOffset() {
+  this->requireAPDUIncomingState();
   return this->apdu_data_offset;
 }
 
@@ -1217,10 +1226,7 @@ void Context::markAPDUIncomingReceived() {
 }
 
 jshort_t Context::receiveAPDUBytes(const jshort_t offset) {
-  if (this->apdu_state != 1 && this->apdu_state != 2) {
-    this->pending_apdu_exception_reason = 1; // APDUException.ILLEGAL_USE
-    throw Exceptions::APDUException;
-  }
+  this->requireAPDUIncomingState();
   if (offset < 0 || this->apdu_buffer_ref.isNullPointer() ||
       static_cast<uint16_t>(offset) >
           this->heap.getArray(this->apdu_buffer_ref)->size()) {

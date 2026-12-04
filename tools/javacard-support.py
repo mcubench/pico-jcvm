@@ -651,6 +651,8 @@ def emit(config: dict[str, bool], out_dir: Path, profile: str) -> None:
         out_dir / "javacard-native-methods.txt",
         "\n".join((
             "javacard/framework|APDU|APDU/getCurrentState()B|instance",
+            "javacard/framework|APDU|APDU/getIncomingLength()S|instance",
+            "javacard/framework|APDU|APDU/getOffsetCdata()S|instance",
             "javacard/framework|APDU|APDU/receiveBytes(S)S|instance",
             "javacard/framework|APDU|APDU/setIncomingAndReceive()S|instance",
             "javacard/framework|APDU|APDU/setOutgoing()S|instance",

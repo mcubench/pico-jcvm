@@ -170,10 +170,11 @@ normal image where practical. Measure before optimizing.
 ### PROFILE-01
 
 - [ ] Remove the remaining built-in Java method bodies under INV-03 while preserving CAP linkage and installed object layouts. The last recorded ARM max_crypto ROM inventory had 449 concrete Java method bodies. Convert API behavior to C++ and verify the linked firmware ROM has no executable Java API bodies.
-- [ ] Confirm native APDU direction entry and state reporting with an unchanged
+- [ ] Confirm native APDU direction, state and incoming metadata with an unchanged
   applet on physical ARM. The generated ROM binds `setIncomingAndReceive()`,
-  both `setOutgoing` variants and `getCurrentState()` to C++. Host checks
-  cover illegal transitions, Le and chaining behavior. Continue converting the
+  both `setOutgoing` variants, `getCurrentState()`, `getIncomingLength()` and
+  `getOffsetCdata()` to C++. Host checks cover illegal transitions, short and
+  extended input metadata, Le and chaining behavior. Continue converting the
   remaining APDU methods under INV-03.
 
 - [ ] Audit advertised API capabilities against actual behavior and tests. Finish physical KATs for newly enabled crypto. See progress for committed implementations and [external requests](.agent/EXT_REQUESTS.md) for XDH ABI inputs.

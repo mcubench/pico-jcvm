@@ -40529,3 +40529,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The archived host regression exercises a 35-byte tag with both long and short data-length encodings by replacing and then deleting across separate reopens. Its red and green results, along with two 30/30 applet restart runs, support the fresh-image PC recovery result. The archived legacy image still fails its registry checksum check after mount recovery.
 - Decision: The PC regression adds no physical tear evidence for TX-24. An ARM long-tag replace/delete case across power interruption and end-to-end single-field tear recovery remain unverified. No new firmware, VPCD or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/extended-tag-overlay-review.log` and `build/ectester-cold-restart-{fs-red,fs-green,final,jcalgtest-final,legacy-final}.log`.
+
+## 2026-12-04 Convert APDU incoming metadata getters to native dispatch 3 min
+
+- Step-Id: `20261204-0818-native-apdu-incoming-metadata`
+- Task: PROFILE-01, SPEC INV-03 and INV-09.
+- When: '2026-12-04 08:18 CET' - '2026-12-04 08:21 CET'
+- Model: `GPT-6`
+- Change: Bind `APDU.getIncomingLength()` and `APDU.getOffsetCdata()` to C++ in the generated ROM. The two getters share the incoming-state check used by `receiveBytes()`. They return the transport's Lc and data offset after reception and raise `APDUException.ILLEGAL_USE` before reception or after starting either outgoing mode.
+- Validation: The new host check failed before the fix. Afterward `tools/test-short-apdu` passed 23 parser and 113 context checks, including case 1, offsets 5 and 7, and both outgoing modes. The generator suite passed 17 tests. The generated ARM dispatcher calls both C++ entry points and `tools/test-native-index` passed seven checks. Direct loopback multipackage VPCD passed 48 checks, including the jc305 lookup fixture's metadata response. The unchanged pinned jc305 JCAlgTest CAP passed 30 checks across two processes. Fixture verification passed 93 files and the security requirements check reported zero errors.
+- Result: The warning-free ARM `max_crypto` build and diagnostics exclusion check passed in normal mode. The PC build logged existing upstream Rust warnings. Hardware cycle and physical metadata behavior remain unverified because host USB access was unavailable.
+- Decision: Continue native APDU conversion under PROFILE-01 and retain the physical validation item.
+- Artifacts/logs: `build/apdu-incoming-metadata-{red,green,generator,pc,vpcd,jcalgtest,native-index,arm,release}.log`. Normal ARM UF2 SHA-256 `f7ee4ea029f252c854ad52d3f997e1432ad60a5282cfe5af32d47213f9e689bd`.
