@@ -40685,3 +40685,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Current source confirms the gap in AT-42. The SlotStatus reply alone does not establish command termination or cleanup of transaction, LOAD, session or pending response state.
 - Decision: Paired ABORT implementation and physical cleanup evidence remain open. No new firmware, VPCD or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/ccid05-ccid-rx-framing.log` and `build/ccid05-ccid-progress-flow.log`.
+
+## 2026-12-04 Convert APDU transport methods and CLA utilities to native dispatch 5 min
+
+- Step-Id: `20261204-0825-native-apdu-transport`
+- Task: PROFILE-01, RV-20261106-41/42 and APDU-04. SPEC INV-03 and INV-09.
+- When: '2026-12-04 08:25 CET' - '2026-12-04 08:30 CET'
+- Model: `GPT-6`
+- Change: Bind APDU block sizes, protocol, NAD, channel query and `waitExtension()`, and the five APDUUtil CLA decoders, to C++. The outgoing block size shares the existing CCID descriptor value and no-chaining limit. The decoders retain both CLA encodings, with transport routing and waiting-time behavior preserved. Native APDU exceptions now use the generated framework ROM class token so a framework native method can raise a catchable APDUException independently of its imports.
+- Validation: The new generator assertions failed before the bindings. The initial native VPCD `waitExtension()` no-chaining case returned `6F00` before the exception mapping fix. Afterward the transaction fixture passed 13 checks, including duplicate reception, receive-before-start, both outgoing BAD_LENGTH cases, and both waiting modes. The multipackage run passed 48 checks, including jc305 CLA reporting, and pinned jc305 JCAlgTest passed 30 checks across two processes. `tools/test-short-apdu` passed 150 checks, the support generator and original Java CLA suite passed 17 each, CCID routing passed 30 and native index validation passed seven. Fixture verification passed 93 files and the security requirements check reported zero errors.
+- Result: The warning-free ARM `max_crypto` build and diagnostics exclusion check passed in normal mode. The PC build logged existing upstream Rust warnings. Hardware cycle and physical APDU acceptance remain unverified because host USB access was unavailable.
+- Decision: Finish the instance CLA accessors together with APDU object and buffer access so native calls preserve identity across SIO contexts. Keep physical checks open.
+- Artifacts/logs: `build/apdu-native-transport-{red,unit,generator,java-cla,ccid,transaction,fixed-transaction,fixed-multipackage,fixed-jcalgtest,pc-fixed,arm-final,native-index,release}.log`. Normal ARM UF2 SHA-256 `40b42ddfa884b2938ef3204bf5e06cf8e3ce8a9bff9cb443b03b8c25244ad887`.

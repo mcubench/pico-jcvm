@@ -28,6 +28,7 @@
 #include "context.hpp"
 #include "exceptions.hpp"
 #include "jc_types/jc_array.hpp"
+#include "../../src/short_apdu.hpp"
 #include "../../src/vm_diagnostics.h"
 
 #include <algorithm>
@@ -1200,7 +1201,8 @@ void Context::setAPDUOutgoingLength(const jshort_t length) {
       ? static_cast<uint16_t>(this->apdu_response_data.size()) : 256;
   if (length < 0 || length > limit ||
       (this->apdu_outgoing_no_chaining &&
-       (length > 252 || length > this->apdu_expected_response_length))) {
+       (length > pico_jcvm::kCcidMaxIfsd - 2 ||
+        length > this->apdu_expected_response_length))) {
     this->pending_apdu_exception_reason = 3; // APDUException.BAD_LENGTH
     throw Exceptions::APDUException;
   }
@@ -1215,6 +1217,18 @@ uint8_t Context::getAPDUState() const noexcept { return this->apdu_state; }
 
 bool Context::isAPDUOutgoingNoChaining() const noexcept {
   return this->apdu_outgoing_no_chaining;
+}
+
+void Context::waitAPDUExtension() {
+  if (static_cast<jbyte_t>(this->apdu_state) < 0) {
+    this->pending_apdu_exception_reason = 4; // APDUException.IO_ERROR
+    throw Exceptions::APDUException;
+  }
+  if (this->apdu_outgoing_no_chaining) {
+    this->pending_apdu_exception_reason = 1; // APDUException.ILLEGAL_USE
+    throw Exceptions::APDUException;
+  }
+  // The CCID transport owns command timing while the VM runs synchronously.
 }
 
 void Context::markAPDUIncomingReceived() {

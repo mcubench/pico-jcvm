@@ -8,6 +8,8 @@
 namespace pico_jcvm {
 
 constexpr uint16_t kMaxExtendedApduData = 1022;
+constexpr uint8_t kT1DefaultIfsc = 32;
+constexpr uint8_t kCcidMaxIfsd = 254;
 
 struct ShortApduCommand {
   uint16_t incoming_length = 0;

@@ -174,8 +174,9 @@ normal image where practical. Measure before optimizing.
   sending with unchanged applets on physical ARM. The ROM routes the three
   send methods to the same native response path. Host checks cover illegal
   transitions, short and extended input metadata, Le, chaining and retry
-  after a rejected send. Continue converting the remaining APDU methods
-  under INV-03.
+  after a rejected send. The transport queries, `waitExtension()` and
+  `APDUUtil` CLA decoding also run natively. Migrate the remaining APDU
+  accessors while preserving receiver and buffer identity across SIO calls.
 
 - [ ] Audit advertised API capabilities against actual behavior and tests. Finish physical KATs for newly enabled crypto. See progress for committed implementations and [external requests](.agent/EXT_REQUESTS.md) for XDH ABI inputs.
 - [ ] Complete jc305 acceptance evidence for RSA and RSA-CRT 3072 key-pair generation (INV-08). Rerun basic support with the pinned 1.8.6-20261201-1155 client on the same normal release image and identified token. Keep the old client's raw 248/250 result with its original identity. See `20261201-0808-jc305-rsa-support-query` in [progress.md](progress.md).
@@ -355,8 +356,8 @@ See the [review](docs/archive/review_20261106.md) and [detailed cases](.agent/ar
 - [ ] **RV-20261106-41 — Validate receiveBytes state and offsets despite fully
   buffered input.** P2; owner: PROFILE-01 / HOST-01 / HARD-01. The ROM now
   dispatches this method natively. Host tests check both buffer sizes, exact
-  APDUException reasons and zero after valid reception. Confirm exception
-  handling and recovery through current applet and physical evidence.
+  APDUException reasons and zero after valid reception. The VPCD applet
+  catches `ILLEGAL_USE` before reception. Physical evidence remains open.
   [R41](docs/archive/review_20261106.md#r41--p2-receivebytes-ignores-its-state-and-offset-contract)
 
 - [ ] **RV-20261106-42 — Enforce outgoing API length limits and preserve
@@ -364,8 +365,8 @@ See the [review](docs/archive/review_20261106.md) and [detailed cases](.agent/ar
   native setter with the signed length and uses the actual APDU buffer to
   distinguish short and extended capacity. The host matrix covers both
   chaining modes, exact reasons, retry after rejection and a 1,022-byte
-  response without `getBuffer()`. Applet-level exception and physical
-  extended response evidence remain pending.
+  response without `getBuffer()`. The VPCD applet catches `BAD_LENGTH` for
+  both short mode limits. Physical extended response evidence remains open.
   [R42](docs/archive/review_20261106.md#r42--p2-outgoing-length-validation-follows-buffer-capacity-rather-than-the-declared-apdu-contract)
 
 - [x] **RV-20261106-43 — Contain allocation failure during package-stack insertion at method entry.** P1. Owners: HARD-01 / CTX-01 / EMU-01. Host injection preserves the

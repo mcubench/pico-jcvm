@@ -63,6 +63,16 @@ class JavaCardSupportTests(unittest.TestCase):
                                   native_methods)
             self.assertIn("javacard/framework|APDU|APDU/receiveBytes(S)S|instance", native_methods)
             self.assertIn("javacard/framework|APDU|APDU/setOutgoingLength(S)V|instance", native_methods)
+            for method in ("getInBlockSize()S", "getOutBlockSize()S", "getProtocol()B",
+                           "getCLAChannel()B", "waitExtension()V"):
+                self.assertIn(f"javacard/framework|APDU|APDU/{method}|static", native_methods)
+            self.assertIn("javacard/framework|APDU|APDU/getNAD()B|instance", native_methods)
+            for method in ("isCommandChainingCLA", "isSecureMessagingCLA",
+                           "isISOInterindustryCLA", "isValidCLA"):
+                self.assertIn(f"javacardx/apdu/util|APDUUtil|APDUUtil/{method}(B)Z|static",
+                              native_methods)
+            self.assertIn("javacardx/apdu/util|APDUUtil|APDUUtil/getCLAChannel(B)B|static",
+                          native_methods)
             self.assertIn("javacard/security|MessageDigest|MessageDigest/getInstance(BZ)Ljavacard/security/MessageDigest;|static", native_methods)
             self.assertIn("javacard/security|MessageDigest|MessageDigest/doFinal([BSS[BS)S|instance", native_methods)
             self.assertIn("javacard/security|Signature|Signature/getInstance(BZ)Ljavacard/security/Signature;|static", native_methods)

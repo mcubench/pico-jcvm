@@ -46,6 +46,8 @@
 #include "util_array_compare.hpp"
 #include "util_array_ops.hpp"
 #include "javacard-class-token-map.h"
+#include "../../src/apdu_cla.hpp"
+#include "../../src/short_apdu.hpp"
 #include "../../src/cap_store.hpp"
 #include "../../src/vm_lifecycle.h"
 
@@ -1492,6 +1494,53 @@ jref_t runtime_RuntimeBridge_getCurrentAPDU() {
     throw Exceptions::SecurityException;
   }
   return reference;
+}
+
+jshort_t javacard_framework_APDU_getInBlockSize() {
+  // The T=1 ATR omits TA3, so the default IFSC applies.
+  return pico_jcvm::kT1DefaultIfsc;
+}
+
+jshort_t javacard_framework_APDU_getOutBlockSize() {
+  return pico_jcvm::kCcidMaxIfsd;
+}
+
+jbyte_t javacard_framework_APDU_getProtocol() {
+  return 1; // APDU.PROTOCOL_T1
+}
+
+jbyte_t javacard_framework_APDU_getNAD(jref_t) {
+  return 0; // NAD is unused by this CCID transport.
+}
+
+void javacard_framework_APDU_waitExtension() {
+  Context::getActiveContext().waitAPDUExtension();
+}
+
+jbyte_t javacardx_apdu_util_APDUUtil_getCLAChannel(jbyte_t cla) {
+  return pico_jcvm::cla_channel(cla);
+}
+
+jbool_t javacardx_apdu_util_APDUUtil_isCommandChainingCLA(jbyte_t cla) {
+  return pico_jcvm::is_chaining_cla(cla) ? TRUE : FALSE;
+}
+
+jbool_t javacardx_apdu_util_APDUUtil_isISOInterindustryCLA(jbyte_t cla) {
+  return pico_jcvm::is_interindustry_cla(cla) ? TRUE : FALSE;
+}
+
+jbool_t javacardx_apdu_util_APDUUtil_isSecureMessagingCLA(jbyte_t cla) {
+  return pico_jcvm::is_secure_messaging_cla(cla) ? TRUE : FALSE;
+}
+
+jbool_t javacardx_apdu_util_APDUUtil_isValidCLA(jbyte_t cla) {
+  return pico_jcvm::is_valid_cla(cla) ? TRUE : FALSE;
+}
+
+jbyte_t javacard_framework_APDU_getCLAChannel() {
+  runtime_RuntimeBridge_getCurrentAPDU();
+  return javacardx_apdu_util_APDUUtil_getCLAChannel(
+      runtime_RuntimeBridge_getAPDUBuffer()->getByteEntry(0));
 }
 
 jshort_t runtime_RuntimeBridge_getAPDUIncomingLength() {

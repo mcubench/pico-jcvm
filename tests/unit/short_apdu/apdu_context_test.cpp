@@ -40,6 +40,8 @@ int main() {
   expect(context.beginAPDUOutgoing(false) == 8 &&
              context.getAPDUState() == 3,
          "begin_outgoing");
+  context.waitAPDUExtension();
+  expect(context.getAPDUState() == 3, "wait_extension_preserves_outgoing_state");
   context.setAPDUOutgoingLength(4);
   expect(context.getAPDUState() == 4, "outgoing_length_known");
 
@@ -102,6 +104,10 @@ int main() {
   expect(context.beginAPDUOutgoing(true) == 16 &&
              context.getAPDUState() == 3 && context.isAPDUOutgoingNoChaining(),
          "begin_no_chaining");
+  expect(throws_apdu_exception([&context] { context.waitAPDUExtension(); }) &&
+             context.consumePendingAPDUExceptionReason() == 1 &&
+             context.getAPDUState() == 3,
+         "wait_extension_rejects_no_chaining");
   expect(throws_apdu_exception(
              [&context] { context.markAPDUIncomingReceived(); }) &&
              context.consumePendingAPDUExceptionReason() == 1 &&

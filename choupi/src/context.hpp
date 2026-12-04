@@ -279,6 +279,7 @@ public:
   void setAPDUOutgoingLength(jshort_t length);
   uint8_t getAPDUState() const noexcept;
   bool isAPDUOutgoingNoChaining() const noexcept;
+  void waitAPDUExtension();
   void markAPDUIncomingReceived();
   jshort_t receiveAPDUBytes(jshort_t offset);
   void setAPDUOutgoing(std::shared_ptr<JC_Array> buffer, jshort_t offset,

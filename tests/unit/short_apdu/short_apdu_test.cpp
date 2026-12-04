@@ -1,4 +1,5 @@
 #include "short_apdu.hpp"
+#include "apdu_cla.hpp"
 #include "apdu_status.hpp"
 
 #include <array>
@@ -19,6 +20,27 @@ void expect(const bool condition, const char *name) {
 int main() {
   using pico_jcvm::ShortApduCommand;
   using pico_jcvm::parse_short_apdu;
+
+  expect(pico_jcvm::cla_channel(0x00) == 0 && pico_jcvm::cla_channel(0x03) == 3 &&
+             pico_jcvm::cla_channel(0x40) == 4 && pico_jcvm::cla_channel(0x4f) == 19,
+         "cla_channels_for_both_encodings");
+  expect(pico_jcvm::is_chaining_cla(0x10) && pico_jcvm::is_chaining_cla(0x50) &&
+             !pico_jcvm::is_chaining_cla(0x40),
+         "cla_chaining_bit_for_both_encodings");
+  expect(pico_jcvm::is_secure_messaging_cla(0x04) &&
+             !pico_jcvm::is_secure_messaging_cla(0x44) &&
+             pico_jcvm::is_secure_messaging_cla(0x60),
+         "cla_secure_messaging_bits_for_both_encodings");
+  expect(pico_jcvm::is_interindustry_cla(0x00) &&
+             !pico_jcvm::is_interindustry_cla(0x80) &&
+             pico_jcvm::is_valid_cla(0x80),
+         "cla_interindustry_excludes_proprietary_class");
+  for (const uint8_t cla : {0x20, 0x3f, 0xff}) {
+    expect(!pico_jcvm::is_valid_cla(cla) && pico_jcvm::cla_channel(cla) == 0 &&
+               !pico_jcvm::is_chaining_cla(cla) &&
+               !pico_jcvm::is_secure_messaging_cla(cla),
+           "invalid_cla_has_no_channel_chaining_or_secure_messaging");
+  }
 
   constexpr std::array<uint8_t, 5> le16{0x80, 0xf2, 0x40, 0x02, 0x10};
   expect(short_apdu_response_data_limit(le16.data(), le16.size(), 600) == 16,
