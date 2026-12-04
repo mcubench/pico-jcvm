@@ -40937,3 +40937,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The layout and tests support separation for localized flash erase or program interruption. Both copies share one external flash and the same firmware validation path. The alternate generations are recovery copies and do not provide independent evaluation of a critical security decision.
 - Decision: Physical fault effects across the shared storage and validation path remain unverified. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/mie-recovery-review-20261204.log`.
+
+## 2026-12-04 Review applet isolation from firmware flash writes 1 min
+
+- Step-Id: `20261204-1731-firmware-write-boundary`
+- Task: HW-01. SPEC INV-14, INV-18 and INV-19, SEC_INV_003 and SEC_INV_008.
+- When: '2026-12-04 17:31 CET' - '2026-12-04 17:32 CET'
+- Model: `GPT-6`
+- Change: Reviewed the trusted CAP and filesystem flash paths. The flash layout reserves the first MiB for firmware and places CAP slots, snapshots and registry mirrors above it. CAP writes derive their erase and program destinations from slot offsets. Filesystem initialization checks the linked image end against the firmware boundary before mount (`src/flash_layout.hpp:8-54`, `src/cap_store.cpp:286-364`, `src/pico_filesystem.cpp:2951-2957`).
+- Validation: `tools/security-requirements check` reported 0 errors. The recorded overlay run for `20261204-1728-mie-recovery-review` passed tests that exercise CAP and filesystem region separation in both directions.
+- Result: The reviewed native storage paths constrain ordinary writes to product storage regions. Their host tests cover separation among storage regions. They do not prove the full applet-to-firmware boundary. The RP2350 design has no configured MPU for independent isolation of native execution.
+- Decision: End-to-end firmware immutability evidence under ordinary applet operations remains open. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/mie-recovery-review-20261204.log` and `docs/security/architecture-security.md`.
