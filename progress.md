@@ -41478,3 +41478,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The newer physical evidence addresses the older tracker concern for the tested Cipher paths. It does not establish initialization-state checks for every native engine, mode or method on the current image.
 - Decision: Retain the independent tracker verdict and the remaining broader initialization-state coverage. No new firmware, VPCD or hardware run was performed.
 - Artifacts/logs: `artifacts/logs/cipher-lifecycle-pcsc-20261201T203001Z.log` and `artifacts/logs/jcsystem-transaction-physical-20261201T141754Z.log`.
+
+## 2026-12-04 Review native APDU authority across context switches 1 min
+
+- Step-Id: `20261204-1750-native-apdu-authority-review`
+- Task: API-11 with API-10 evidence cross-check. SPEC INV-09 and INV-19, SEC_INV_004 and SEC_INV_005.
+- When: '2026-12-04 17:50 CET' - '2026-12-04 17:51 CET'
+- Model: `GPT-6`
+- Change: Reviewed native APDU object and buffer lookup. Static current-APDU lookup requires active processing in the current context. Instance buffer lookup accepts a global receiver reference only when it matches an active APDU object and returns that object's original global buffer, even if an SIO call temporarily changes the current context (`choupi/src/jni.cpp:1490-1509`, `choupi/src/context.cpp:1130-1149`).
+- Validation: `tools/test-short-apdu` passed 153 checks, including original buffer identity, preservation across context switch, and rejection after processing. `tools/test-native-index` passed 8/8 and `tools/security-requirements check` reported 0 errors.
+- Result: The tested lookup ties instance access to receiver identity and active processing. The tests exercise Context directly. They do not prove reference provenance through all SIO and native paths or authorize unrelated JCRE services.
+- Decision: Full cross-context applet dispatch evidence for these APDU native entry points remains open. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/api11-review-20261204.log`.
