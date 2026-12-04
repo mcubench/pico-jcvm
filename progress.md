@@ -41526,3 +41526,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The older tracker finding remains visible in source. The MAC copy relies on agreement between the initialized output length and the backend result. No disagreement or out-of-bounds read was reproduced in this pass.
 - Decision: Explicit result-length validation and method-level output capacity evidence remain open. No new firmware, VPCD or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/api14-review-20261204.log` and the API-14 tracker entry.
+
+## 2026-12-04 Review active accelerator buffer lifetimes 1 min
+
+- Step-Id: `20261204-1752-accelerator-buffer-review`
+- Task: API-15 with TRM-14 evidence cross-check. SPEC INV-04 and INV-19, SEC_INV_005 and SEC_INV_013.
+- When: '2026-12-04 17:52 CET' - '2026-12-04 17:53 CET'
+- Model: `GPT-6`
+- Change: Rechecked accelerator reachability against the current normal ARM image. The ELF contains Mbed TLS SHA finalization and the SDK entropy collector, with no live Pico SHA accelerator finish or DMA channel symbol. The linked entropy path waits for the hardware and copies words synchronously into a native sample cache (`pico_rand/rand.c:135-179`).
+- Validation: `tools/test-no-debug-traces` passed for normal ARM UF2 SHA-256 `9aa4332f8cb5f844c09789a2911a7418fdd7e4f82570f353ded50126145f33e6`. `tools/security-requirements check` reported 0 errors. ELF symbols were checked against this build.
+- Result: The reviewed live entropy path has no asynchronous applet-buffer handoff. The unused SDK SHA accelerator path cannot serve as product completion evidence. TRM-14 separately records retention of consumed sample words in the SDK cache.
+- Decision: Peripheral fault and completion behavior on physical hardware remains unverified. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/arm/pico2_choupi.elf` and `build/arm/build-provenance.txt`.
