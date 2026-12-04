@@ -41538,3 +41538,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The reviewed live entropy path has no asynchronous applet-buffer handoff. The unused SDK SHA accelerator path cannot serve as product completion evidence. TRM-14 separately records retention of consumed sample words in the SDK cache.
 - Decision: Peripheral fault and completion behavior on physical hardware remains unverified. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/arm/pico2_choupi.elf` and `build/arm/build-provenance.txt`.
+
+## 2026-12-04 Review RNG failure handling in native services 1 min
+
+- Step-Id: `20261204-1753-native-rng-failure-review`
+- Task: API-16. SPEC INV-04 and INV-22, SEC_INV_015 and SEC_INV_024.
+- When: '2026-12-04 17:52 CET' - '2026-12-04 17:53 CET'
+- Model: `GPT-6`
+- Change: Compared RNG fault handling across the native entropy paths. The conditional direct TRNG path uses a deadline, restores peripheral settings, and wipes local sample arrays on return. The linked SDK entropy collector used by get_rand_32 waits on TRNG busy without a local timeout. The ARM VM enables a 15-second watchdog after filesystem startup (`choupi/src/native_random.cpp:68-85,117-149`, `pico_rand/rand.c:139-177`, `src/choupi_pico2.cpp:367`).
+- Validation: `ASAN_OPTIONS=detect_leaks=0 tools/test-sensitive-buffer` passed 4/4 and `tools/security-requirements check` reported 0 errors. The API-15 review verified the SDK entropy collector is linked into the normal ARM image. The guard tests exercise C++ cleanup without a peripheral fault.
+- Result: The SDK busy wait does not return a local crypto error if the peripheral remains busy. Once the watchdog is enabled, recovery depends on the system reset path. The available evidence does not establish application state or output-buffer behavior across that reset.
+- Decision: Physical entropy fault handling and safe recovery remain unverified. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: Progress steps `20261204-1752-accelerator-buffer-review` and `20261204-1737-arm-exception-reset-review`.
