@@ -40469,3 +40469,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The normal ARM max_crypto build and release diagnostics check passed without ARM build warnings. The PC build logged upstream Rust warnings. In a separate two-pass ECTester run the second process refused startup with registry CRC `F92DFD78` and memory CRC `DE61A9F0`. The CRC calculated directly from the saved flash file matches the registry.
 - Decision: Continue the separate emulator restart investigation and physical acceptance when host access is available. The fresh LOAD fix does not require changing the CAP.
 - Artifacts/logs: `build/ectester-linkage-diagnosis.log`, `build/ectester-descriptor-{red,green,normal-probe,normal-restart,sio,sio-signature,jcalgtest,arm}.log`, and the exact APDU matrix in `build/ectester-descriptor-probe.py`. ECTester CAP SHA-256 `0b4d493607dd9d4ff0234fca344a6d086c606c90670b608fad2906a4afd6d708`. Normal ARM UF2 SHA-256 `d06210105d0573f221e91e32a9c9338cf5ebd4f661861fe457e4393b838cfbbf`.
+
+## 2026-12-04 Review commit-capacity refusal and overlay recovery 1 min
+
+- Step-Id: `20261204-0751-tx27-overlay-evidence`
+- Task: TX-27 and RES-05 follow-up to `b766e8e8`. SPEC INV-14, SEC_INV_010 and SEC_INV_017.
+- When: '2026-12-04 07:51 CET' - '2026-12-04 07:52 CET'
+- Model: `GPT-6`
+- Change: Reviewed the new test against the earlier host and physical capacity evidence. The test enters an applet-owned transaction, stages a scalar update, and checks that rejecting a second write preserves the first staged value, the original array, and the remaining capacity. It checks both explicit abort and recovery from unchanged flash bytes after discarding transaction RAM. A subsequent exact-capacity update commits and survives reopening (`tests/unit/rp2350_fs_overlay/rp2350_fs_overlay_test.cpp:5112-5190`).
+- Validation: Fresh `tools/test-rp2350-fs-overlay` passed all three new cases and reported `fail=0`. `tools/security-requirements check` reported 0 errors. The archived EE11 case separately verifies applet-visible capacity refusal.
+- Result: The overlay check supplies direct host evidence for abort and restart after rejection with an earlier staged update. Its sync request is deferred by the active transaction, with zero flash mutations verified. Thus the restart case covers loss of volatile state at that boundary. It does not interrupt an active flash program or check Java exception reason dispatch, which the overlay fixture stubs (`src/pico_filesystem.cpp:3028-3039`, `tests/unit/rp2350_fs_overlay/rp2350_fs_overlay_test.cpp:328`).
+- Decision: A single applet-level run combining earlier staged writes, a caught refusal and physical power interruption remains unverified. No new firmware build or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/tx27-overlay-review-20261204.log` and `artifacts/results/p1-ee11-arraylogic-capacity/probe.log`.
