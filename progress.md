@@ -41289,3 +41289,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The tests establish nulling for the covered allocation paths and separate reclamation behavior. They do not observe a retained applet alias after the original slot has been reclaimed and reused.
 - Decision: End-to-end evidence across abort, reclamation and actual slot reuse remains open. No new firmware, VPCD or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/tx17-review-20261204.log` and `artifacts/logs/delpol2-sio.log`.
+
+## 2026-12-04 Review allocation separation during recovery 1 min
+
+- Step-Id: `20261204-1744-recovery-allocation-review`
+- Task: TX-18 with TX-15 evidence cross-check. SPEC INV-14, INV-15 and INV-19, SEC_INV_004 and SEC_INV_010.
+- When: '2026-12-04 17:43 CET' - '2026-12-04 17:44 CET'
+- Model: `GPT-6`
+- Change: Reviewed storage layout restoration and object identity reservation separately. The overlay integrity check rejects overlapping record intervals before accepting the layout. The transaction test retargets a persistent reference, aborts, resolves the prior arrays in a newly opened heap, and checks that the next persisted array identity does not collide (`src/pico_filesystem.cpp:1718-1735,1815-1827`, `tests/unit/persistent_transaction/persistent_transaction_test.cpp:2304-2360`).
+- Validation: `tools/test-persistent-transaction` reported zero failures, including prior-identity preservation and array identity counter survival after abort. `tools/security-requirements check` reported 0 errors. The recorded overlay run also passed fallback after detecting overlapping records in the newest snapshot.
+- Result: The checked cases cover rejection of overlapping physical record ranges and separation of logical array identities after rollback. They do not combine restored allocation, owner identity and fresh allocation on the physical VM after a power cut.
+- Decision: Physical recovery followed by allocation in the recovered store remains unverified. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/tx18-review-20261204.log` and `build/tx10-tx11-review-20261204.log`.
