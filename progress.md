@@ -41301,3 +41301,24 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The checked cases cover rejection of overlapping physical record ranges and separation of logical array identities after rollback. They do not combine restored allocation, owner identity and fresh allocation on the physical VM after a power cut.
 - Decision: Physical recovery followed by allocation in the recovered store remains unverified. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/tx18-review-20261204.log` and `build/tx10-tx11-review-20261204.log`.
+
+## 2026-12-04 Exercise StaticField initializer traversal in the CAP parser
+
+- Step-Id: `20261204-1744-static-field-parser-records`
+- Task: CAPIN-12. SPEC INV-18 and INV-22.
+- Change: Add CAP parser cases for two unequal-length array initializer records followed by primitive initializer data, and for a framed component missing the last explicit primitive byte.
+- Validation: `tools/test-cap-parser` passed 4,217 checks, 100,000 deterministic inputs, and 48 CAP corpus files. The host test build reported a pre-existing ignored-qualifier warning. Fixture verification passed and the security requirements check reported zero errors.
+- Remaining: Verify cross-component consistency and runtime initialization. The standalone review regression for unused StaticField accessors is separate. Firmware and physical runtime were not exercised in this test-only step.
+- Artifacts/logs: `build/capin12-static-record-parser.log` and `build/capin12-static-record-fixtures.log`.
+
+## 2026-12-04 Review sensitive journal data during recovery 1 min
+
+- Step-Id: `20261204-1744-journal-residue-review`
+- Task: TX-19 with TRM-13 and CRY-12 evidence cross-check. SPEC INV-14, INV-19 and INV-21, SEC_INV_011 and SEC_INV_013.
+- When: '2026-12-04 17:44 CET' - '2026-12-04 17:45 CET'
+- Model: `GPT-6`
+- Change: Reviewed wipe paths for transaction before-images and the separate ARM journal scratch buffer. The VM explicitly wipes before-images before releasing their vectors. The filesystem packs and replays journal payloads using a static `journal_buffer`. The reviewed append and replay paths have no explicit wipe of that buffer after use. The normal replay message reports metadata rather than payload bytes (`choupi/src/jc_handlers/flashmemory.cpp:119-146`, `src/pico_filesystem.cpp:285,583-630,764-794,846-856`).
+- Validation: `ASAN_OPTIONS=detect_leaks=0 tools/test-sensitive-buffer` passed 4/4 and `tools/security-requirements check` reported 0 errors. The host checks exercise generic wipe guards, without inspecting ARM journal scratch.
+- Result: The source supports wipe of VM before-images and identifies a separate retained RAM copy from journal work. No exposure of that scratch to applet or diagnostic interfaces was demonstrated. Superseded raw flash records remain within the recorded flash-access residual risk.
+- Decision: Explicit journal scratch cleanup and dynamic observation of the normal recovery output remain open. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: Rerunnable wipe wrapper and progress step `20261204-0839-transient-diagnostics-review`.
