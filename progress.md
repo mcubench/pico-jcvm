@@ -40505,3 +40505,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The tests verify method limits, frame unwind and caller-history restoration independently. The archived F42D run exercised top-level fall-through and subsequent command recovery. Neither source of runtime evidence reaches the nested fetch-failure status handling above.
 - Decision: Actual preservation of caller locals, execution state and applet identity across a nested fetch failure remains open. No new firmware build, VPCD or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/bcv04-cap-bytecode-pc-bounds-20261204.log`, `build/bcv04-cap-method-body-bounds-20261204.log`, `build/bcv04-rmi-registry-20261204.log` and the archived evidence in prior BCV-04 progress.
+
+## 2026-12-04 Review CAP Descriptor interface classification 1 min
+
+- Step-Id: `20261204-0819-cap11-interface-review`
+- Task: CAP-11 and CAPIN-06 evidence cross-check after `29a1fbda`. SPEC INV-18 and INV-22, SEC_INV_005 and SEC_INV_018.
+- When: '2026-12-04 08:19 CET' - '2026-12-04 08:20 CET'
+- Model: `GPT-6`
+- Change: Reviewed the shared Descriptor interface flag through LOAD, special invocation and SIO signature selection. LOAD requires a unique internal class record for the static method target when a Descriptor exists. The three changed consumers use the same flag, which also agrees with the existing public Export consistency check. That last check compares public Descriptor records with Class records and does not establish ownership for every method (`src/cap_load.cpp:830-839`, `src/cap_constant_pool_validation.hpp:151-185,262-291`, `choupi/src/jc_bytecodes/bc_invoke.cpp:224-231,262-300`).
+- Validation: `tools/test-cap-constant-pool-validation` passed 67/67, including acceptance of a concrete static method listed under an abstract class and rejection under an interface record. `tools/test-cap-parser` passed 4,215 checks over 100,000 fuzz inputs and 48 corpus files, with host compiler warnings about ignored qualifiers. `tools/security-requirements check` reported 0 errors.
+- Result: The archived ECTester fresh LOAD and applet probe ended with 15 passes, including 13 scoped APDUs. The two archived SIO runs confirm inherited-interface checks and the AES-MAC Signature result. These successes exercise the valid linkage path. Full method ownership validation, including non-public Descriptor records and Descriptor-free admission, remains the documented gap.
+- Decision: No new firmware, VPCD or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/cap11-cap-constant-pool-validation-20261204.log`, `build/cap11-cap-parser-20261204.log` and `build/ectester-descriptor-{normal-probe,sio,sio-signature}.log`.
