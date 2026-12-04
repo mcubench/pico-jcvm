@@ -41065,3 +41065,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The PC and ARM generated dispatchers match and contain 278 native signatures. The generated inputs still contain 388 concrete Java signatures outside dispatch.
 - Decision: Physical full-VM validation is pending because this session cannot request the required elevated host access. Normal max_crypto ARM UF2 SHA-256 `dd96617a055b52acaf20451078f880666d35c9560d034acf50501872147b503a`.
 - Artifacts/logs: `build/util-native-short-{arm,pc,generator,upstream,inventory}.log`, `build/util-native-short-probe.py`, and `build/arm/build-provenance.txt`.
+
+## 2026-12-04 Review applet context transitions during USB service 1 min
+
+- Step-Id: `20261204-1736-async-context-transition-review`
+- Task: ASY-02. SPEC INV-05 and INV-19, SEC_INV_001, SEC_INV_002 and SEC_INV_012.
+- When: '2026-12-04 17:35 CET' - '2026-12-04 17:36 CET'
+- Model: `GPT-6`
+- Change: Traced interpreter context entry and exit and the USB service call points. ActiveScope saves caller metadata, updates it before publishing the active context, and restores it on exit. Neither transition pumps USB. Cooperative progress can pump USB events while applet execution is suspended inside native code (`choupi/src/context.cpp:51-77`, `choupi/src/interpretor.cpp:167`, `src/choupi_pico2.cpp:55-80`).
+- Validation: `tools/test-ccid-progress-flow` passed 43/43 and `tools/security-requirements check` reported 0 errors. The host checks exercise service and rearm decisions but do not interrupt a context transition on Cortex-M33.
+- Result: The foreground event pump does not run inside the reviewed context transition. A reset callback can run at a cooperative service point, and prior review established that it reaches VM cleanup. The available evidence does not establish correct resumption if reset occurs during a nested applet call or a native operation.
+- Decision: Reset during nested execution and privilege behavior across actual ARM exceptions remain unverified. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `tools/test-ccid-progress-flow` and progress step `20261204-1735-usb-interrupt-isolation-review`.
