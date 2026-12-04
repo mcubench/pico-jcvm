@@ -66,6 +66,25 @@ void test_static_field_initializer_records() {
   short_references[4] -= 2;
   expect(!parses(short_references.data(), short_references.size()),
          "static_field_has_reference_slot_for_each_array_initializer");
+
+  std::vector<uint8_t> with_directory(34, 0);
+  with_directory[0] = 2;
+  with_directory[2] = 31;
+  with_directory[6] = 31;
+  with_directory[18] = component[2];
+  constexpr size_t static_summary = 3 + 22;
+  with_directory[static_summary + 1] = 8;
+  with_directory[static_summary + 3] = 2;
+  with_directory[static_summary + 5] = 7;
+  with_directory.insert(with_directory.end(), component.begin(), component.end());
+  expect(parses(with_directory.data(), with_directory.size()),
+         "directory_static_field_summary_matches_component");
+  for (const size_t field : {1u, 3u, 5u}) {
+    auto inconsistent = with_directory;
+    ++inconsistent[static_summary + field];
+    expect(!parses(inconsistent.data(), inconsistent.size()),
+           "directory_static_field_summary_must_match_component");
+  }
 }
 
 void test_trusted_rom_payload_validation_boundary() {

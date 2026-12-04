@@ -41424,3 +41424,12 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The source supports distinct null handling for the reviewed methods. The archived and current checks do not prove all required null exception reasons through native dispatch, including null AID copy destinations and Util.getShort input on physical ARM.
 - Decision: Method-level null handling coverage remains open. No new firmware, VPCD or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/aid-native-copy-vpcd.log` and `build/jcsystem-native-context-vpcd.log`.
+
+## 2026-12-04 Reconcile Directory and StaticField summaries
+
+- Step-Id: `20261204-1748-directory-static-field-summary`
+- Task: CAPIN-12 and CAP-14. SPEC INV-18 and INV-22.
+- Change: When a CAP supplies both components, compare the Directory's static image size, initializer count and initialized byte count with the validated StaticField payload. Accumulate bytes during the existing initializer walk.
+- Validation: The new mismatch regression failed before the change. The updated CAP parser passed 4,223 checks, 48 corpus CAPs and 100,000 deterministic inputs. Fixture verification passed for 93 files. The fresh normal max_crypto PC build and all 48 authenticated VPCD multipackage checks passed. The normal max_crypto ARM build was warning-free. Diagnostics isolation and the security requirements check passed.
+- Remaining: Descriptor consistency and focused runtime initialization coverage remain open. The physical cycle requires elevated host access unavailable here. Normal ARM UF2 SHA-256 `6ec64738eb7bd66ce5e506b28f92f5a6fb4137712976051ae3bdd3f3a9925078`.
+- Artifacts/logs: `build/capin12-directory-static-{red,parser,fixtures,arm,pc,vpcd}.log`.

@@ -530,7 +530,8 @@ bool validate_component_payload(const uint8_t tag, const uint8_t *payload,
                                 const size_t size, const uint8_t cap_major,
                                 const uint8_t cap_minor,
                                 const uint8_t *class_payload,
-                                const size_t class_payload_size) {
+                                const size_t class_payload_size,
+                                size_t &static_array_bytes) {
   size_t offset = 0;
   switch (tag) {
   case 1: { // Header
@@ -631,6 +632,7 @@ bool validate_component_payload(const uint8_t tag, const uint8_t *payload,
       if (size - offset < 3) return false;
       const size_t value_size = read_be16(payload + offset + 1);
       if (value_size > size - offset - 3) return false;
+      static_array_bytes += value_size;
       offset += 3 + value_size;
     }
     if (size - offset < 4) return false;
@@ -715,7 +717,8 @@ bool validate_component_payload(const uint8_t tag, const uint8_t *payload,
 bool validate_directory_component_sizes(
     const uint8_t *directory_component,
     const std::array<const uint8_t *, 12> &components,
-    const uint8_t cap_major, const uint8_t cap_minor) {
+    const uint8_t cap_major, const uint8_t cap_minor,
+    const size_t static_array_bytes) {
   if (directory_component == nullptr) return true;
   const size_t component_count =
       cap_major == 2 && cap_minor >= 2 ? 12 : 11;
@@ -739,7 +742,15 @@ bool validate_directory_component_sizes(
       return false;
     }
   }
-  return true;
+  const uint8_t *static_fields = components[7];
+  if (static_fields == nullptr) return true;
+  const size_t summary_offset = component_count * sizeof(uint16_t) +
+      (cap_major == 2 && cap_minor >= 3 ? sizeof(uint32_t) : 0);
+  if (directory_payload_size < summary_offset + 6) return false;
+  const uint8_t *summary = directory_payload + summary_offset;
+  return read_be16(summary) == read_be16(static_fields + 3) &&
+         read_be16(summary + 2) == read_be16(static_fields + 7) &&
+         read_be16(summary + 4) == static_array_bytes;
 }
 
 } // namespace
@@ -778,6 +789,7 @@ JC_Cap::JC_Cap(uint16_t length, const uint8_t *cap_file,
   uint8_t cap_minor = 1;
   const uint8_t *class_payload = nullptr;
   size_t class_payload_size = 0;
+  size_t static_array_bytes = 0;
 
   // Components are not required to be serialized in tag order. Read the
   // Header version before validating the Class component so a preceding Class
@@ -823,7 +835,7 @@ JC_Cap::JC_Cap(uint16_t length, const uint8_t *cap_file,
     if (validate_payloads &&
         !validate_component_payload(component[0], payload, payload_size,
                                     cap_major, cap_minor, class_payload,
-                                    class_payload_size)) {
+                                    class_payload_size, static_array_bytes)) {
       throw Exceptions::SecurityException;
     }
     if (component[0] == CAP_COMPONENT_CLASS) {
@@ -1006,7 +1018,7 @@ JC_Cap::JC_Cap(uint16_t length, const uint8_t *cap_file,
         nullptr}; // Debug component tag 12 is not accepted by this VM.
     if (!validate_directory_component_sizes(
             reinterpret_cast<const uint8_t *>(this->directory_comp),
-            components, cap_major, cap_minor)) {
+            components, cap_major, cap_minor, static_array_bytes)) {
       throw Exceptions::SecurityException;
     }
   }
