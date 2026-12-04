@@ -41466,3 +41466,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: The new unsupported-type regression failed before the change. The updated CAP parser passed 4,225 checks, 48 corpus CAPs and 100,000 deterministic inputs. Fixture verification passed for 93 files. The fresh normal max_crypto PC build and all 48 authenticated VPCD multipackage checks passed. The normal max_crypto ARM build was warning-free. Diagnostics isolation and the security requirements check passed.
 - Remaining: Descriptor consistency and focused runtime initialization coverage remain open. The physical cycle requires elevated host access unavailable here. Normal ARM UF2 SHA-256 `9aa4332f8cb5f844c09789a2911a7418fdd7e4f82570f353ded50126145f33e6`.
 - Artifacts/logs: `build/capin12-static-types-{red,parser,fixtures,arm,pc,vpcd}.log`.
+
+## 2026-12-04 Recheck native Cipher initialization evidence 1 min
+
+- Step-Id: `20261204-1749-cipher-state-review`
+- Task: API-09 with CRY-07 and CRY-09 evidence cross-check. SPEC INV-04 and INV-13, SEC_INV_013 and SEC_INV_015.
+- When: '2026-12-04 17:49 CET' - '2026-12-04 17:50 CET'
+- Model: `GPT-6`
+- Change: Rechecked the older Cipher lifetime finding. The current workspace guard tests the underlying key's initialized state and compares current symmetric key bytes with the workspace captured at init. The comparison can refuse a changed key even when it is initialized again (`choupi/src/native_cipher.cpp:476-543,827,940`).
+- Validation: `tools/test-native-index` passed 8/8 and `tools/security-requirements check` reported 0 errors. Cross-checked the 2026-12-01 physical Cipher lifecycle log (36/36), including AES and RSA refusal after reset, and physical transaction evidence on clearKey and transient-key deselection.
+- Result: The newer physical evidence addresses the older tracker concern for the tested Cipher paths. It does not establish initialization-state checks for every native engine, mode or method on the current image.
+- Decision: Retain the independent tracker verdict and the remaining broader initialization-state coverage. No new firmware, VPCD or hardware run was performed.
+- Artifacts/logs: `artifacts/logs/cipher-lifecycle-pcsc-20261201T203001Z.log` and `artifacts/logs/jcsystem-transaction-physical-20261201T141754Z.log`.
