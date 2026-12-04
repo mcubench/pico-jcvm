@@ -40697,3 +40697,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The warning-free ARM `max_crypto` build and diagnostics exclusion check passed in normal mode. The PC build logged existing upstream Rust warnings. Hardware cycle and physical APDU acceptance remain unverified because host USB access was unavailable.
 - Decision: Finish the instance CLA accessors together with APDU object and buffer access so native calls preserve identity across SIO contexts. Keep physical checks open.
 - Artifacts/logs: `build/apdu-native-transport-{red,unit,generator,java-cla,ccid,transaction,fixed-transaction,fixed-multipackage,fixed-jcalgtest,pc-fixed,arm-final,native-index,release}.log`. Normal ARM UF2 SHA-256 `40b42ddfa884b2938ef3204bf5e06cf8e3ce8a9bff9cb443b03b8c25244ad887`.
+
+## 2026-12-04 Review USB control request parameter validation 2 min
+
+- Step-Id: `20261204-0831-ccid-control-review`
+- Task: CCID-11. SPEC INV-09 and INV-22, SEC_INV_021.
+- When: '2026-12-04 08:29 CET' - '2026-12-04 08:31 CET'
+- Model: `GPT-6`
+- Change: Reviewed the JCVM descriptor callbacks and the local SDK TinyUSB EP0 dispatch. TinyUSB caps the IN transfer at the lesser of the supplied response length and host wLength. The device uses a fixed-size descriptor, the configuration array has a compile-time length check, and string lengths fit the static string buffer (`src/ccid_device.cpp:73-93,1993-2045`, `device/usbd.c:1087-1161`, `device/usbd_control.c:104-121`).
+- Validation: `tools/security-requirements check` reported 0 errors, `tools/test-ccid-rx-framing` passed and `tools/test-ccid-progress-flow` passed 43/43. These suites exercise bulk framing and progress flow. The archived ARCH-08 run recorded 5,608 successful descriptor requests during ordinary control traffic.
+- Result: Descriptor bounds are supported by the reviewed source. For request validation, the configuration and device descriptor paths ignore the descriptor index, and the string callback ignores the language ID. SET_CONFIGURATION narrows wValue to eight bits and lacks explicit wIndex and wLength checks. The configuration callback returns the same descriptor for every index, including during configuration selection. GetDataRates checks setup stage, class, interface and direction, with no explicit wValue check or wLength handling beyond the transfer cap (`src/ccid_device.cpp:1600-1613,2013-2025`, `device/usbd.c:790-832,992-996,1087-1159`).
+- Decision: Request-field validation and physical endpoint behavior for rejected requests and oversized descriptor reads remain open. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: ARCH-08 progress step `arch08-physical-control-traffic-rsa3072-20261102` and `artifacts/logs/ccid-progress-monitor-2BED26ED20556535-20261102T133921Z.log`.
