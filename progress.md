@@ -41367,3 +41367,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The tests establish backend durability and higher-level retry semantics separately. They do not prove an authentication outcome and its charge stay coupled through a physical interruption, or that fallback to a previous snapshot preserves the newest committed retry state.
 - Decision: Physical interruption at the authentication charge boundary remains open. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/tx22-review-20261204.log`, `build/tx10-tx11-review-20261204.log` and `artifacts/logs/delpol3-test-jcsystem-transaction-applet.log`.
+
+## 2026-12-04 Review write verification at CAP registry publication 1 min
+
+- Step-Id: `20261204-1746-cap-metadata-readback-review`
+- Task: TX-28. SPEC INV-14 and INV-18, SEC_INV_010 and SEC_INV_015.
+- When: '2026-12-04 17:46 CET' - '2026-12-04 17:47 CET'
+- Model: `GPT-6`
+- Change: Compared verification of filesystem journal, CAP code and standalone CAP metadata writes. Journal append compares the programmed entry byte for byte. CAP code publication rescans and requires the selected code to match the supplied bytes. The metadata callback sets success after issuing SDK write calls, and its caller rescans without explicitly requiring the intended generation or metadata image to be selected (`src/pico_filesystem.cpp:583-598`, `src/cap_store.cpp:328-388,501-518`).
+- Validation: `tools/security-requirements check` reported 0 errors. The fresh overlay evidence from the TX-10/11 review includes passing journal read-back mismatch and invalid CAP code CRC cases.
+- Result: The journal checks establish handling of modeled read-back mismatches. Registry rescan can preserve the previous valid header, and the standalone metadata write return does not distinguish successful publication of the new header from that fallback. No metadata-write mismatch was reproduced in this pass.
+- Decision: Verification of the intended registry generation on successful return and physical read-back evidence remain open. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/tx10-tx11-review-20261204.log`.
