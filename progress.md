@@ -41334,3 +41334,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The tested failure paths retain recovery information until retry or selection of a verified replacement. The evidence covers host-mode failures and a simulated flash cut, without testing interruption while real flash is being recovered.
 - Decision: Physical interruption during cleanup and recovery remains unverified. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/tx20-review-20261204.log` and `build/tx10-tx11-review-20261204.log`.
+
+## 2026-12-04 Review abandoned applet transactions at lifecycle boundaries 1 min
+
+- Step-Id: `20261204-1745-lifecycle-transaction-review`
+- Task: TX-23. SPEC INV-14 and INV-19, SEC_INV_010 and SEC_INV_015.
+- When: '2026-12-04 17:45 CET' - '2026-12-04 17:46 CET'
+- Model: `GPT-6`
+- Change: Reviewed the lifecycle abort guards and ownership of the INSTALL transaction. SELECT, deselect and process boundaries check for an open applet transaction and abort it. CAP INSTALL opens a runtime-owned transaction before invoking the applet install method, and that transaction is committed or rolled back by the loader (`choupi/src/main.cpp:2575-2594,2619-2629,2998-3009`, `src/cap_load.cpp:1490-1516,1549-1565`).
+- Validation: `tools/test-persistent-transaction` reported zero failures, including applet abort of an owned transaction and preservation of the runtime transaction by the applet abort guard. `tools/security-requirements check` reported 0 errors. Existing transaction applet evidence covers process return, exception, deselect and rejected SELECT.
+- Result: The current INSTALL path still uses the runtime ownership boundary that prevents an independent applet transaction there. The abandoned-transaction case during install remains uncovered. Successful focused INSTALL argument tests do not exercise that boundary.
+- Decision: INSTALL applet transaction semantics and end-to-end coverage remain open. No new firmware, VPCD or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/tx23-review-20261204.log` and `artifacts/logs/delpol3-test-jcsystem-transaction-applet.log`.
