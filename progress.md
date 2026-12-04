@@ -40721,3 +40721,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The bus-reset path reaches the existing CCID and VM cleanup. Source shows no equivalent cleanup on suspend or resume. A cable disconnect while board power is retained cannot be reliably distinguished from suspend by this controller implementation. Actual board power removal is a separate cold-start case.
 - Decision: The product policy and normal-image verification remain open for bus reset, suspend/resume, a retained-power disconnect and actual power removal. No hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/arm/build.ninja` and progress step `20261203-1359-reset-session-review`.
+
+## 2026-12-04 Review CCID message and endpoint buffer clearing 1 min
+
+- Step-Id: `20261204-0833-ccid-buffer-review`
+- Task: CCID-13, with CRY-12 evidence cross-check. SPEC INV-09, INV-19 and INV-22, SEC_INV_021.
+- When: '2026-12-04 08:32 CET' - '2026-12-04 08:33 CET'
+- Model: `GPT-6`
+- Change: Reviewed the lifecycle of the CCID message arrays, Java APDU buffer and USB controller packet RAM. The VM copies input into a separately allocated Java global array. The CCID task clears the command payload after dispatch. The final IN completion clears the response payload, including after any terminating ZLP. Drop and reset paths clear payloads, and response-chain storage clears when discarded or drained (`src/ccid_device.cpp:95-110,1633-1723,1773-1788`, `src/short_apdu.hpp:91-128`, `choupi/src/main.cpp:2784-2818`).
+- Validation: `tools/test-ccid-rx-framing` passed, `tools/test-ccid-progress-flow` passed 43/43, `tools/test-short-apdu` passed and `tools/security-requirements check` reported 0 errors. The earlier C5 physical runs exercised transfers and continuation after the message-payload changes.
+- Result: The message arrays retain CCID header bytes after ordinary completion. The generated ARM build graph includes the TinyUSB RP2040-family controller driver, which copies packets through separate USB DPRAM. The reviewed packet completion path releases or reuses the buffer without clearing the previous bytes. The message-level cleanup and prior physical transfer results do not establish controller-buffer erasure (`portable/raspberrypi/rp2040/rp2040_usb.c:125-138,222-250,302-329`).
+- Decision: Separate Java and transport storage is supported by source. Full message and endpoint clearing under the literal requirement remains open. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/arm/build.ninja` and C5 steps `20261129-1630-c5-ccid-rx-wipe` and `20261129-1745-c5-ccid-tx-wipe`.
