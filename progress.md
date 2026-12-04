@@ -41043,3 +41043,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The source establishes filesystem failure handling and the runtime watchdog boundary. The installed watchdog does not cover the initial filesystem mount on this startup path. The default HardFault handler and these checks do not establish secure recovery after a CPU fault or validation of effective protection after reset.
 - Decision: Actual hardware fault recovery, protection read-back and retained-state clearing remain unverified. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/arm/pico2_choupi.elf` and `build/mie-recovery-review-20261204.log`.
+
+## 2026-12-04 Review USB interrupt isolation from applet execution 1 min
+
+- Step-Id: `20261204-1735-usb-interrupt-isolation-review`
+- Task: HW-13 and ASY-01. SPEC INV-05, INV-09 and INV-19, SEC_INV_001 and SEC_INV_021.
+- When: '2026-12-04 17:35 CET' - '2026-12-04 17:36 CET'
+- Model: `GPT-6`
+- Change: Traced the USB controller IRQ, TinyUSB event pump and CCID dispatch. The product disables the SDK stdio USB background task IRQ. The ELF retains the controller IRQ and budgeted event pump. The CCID receive callback queues completed frames for the foreground task. TinyUSB's class reset callback does access VM state through explicit cleanup, so the task context of the event pump matters (`CMakeLists.txt:412`, `src/usb_task_budget.hpp:13-15`, `src/choupi_pico2.cpp:402-404`, `src/ccid_device.cpp:1529-1532,1727-1736,1773-1788`).
+- Validation: `tools/test-ccid-progress-flow` passed 43/43 and `tools/security-requirements check` reported 0 errors. `readelf -sW` showed the controller IRQ and budgeted event pump, without the SDK stdio background worker.
+- Result: The build setting and foreground event path support the separation for the reviewed USB flow. The receive callback comment describing a low-priority USB worker IRQ does not describe the current product configuration. The host checks do not prove isolation during all ARM exceptions and interrupts.
+- Decision: Hardware runtime evidence for exception and interrupt isolation remains open. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/arm/pico2_choupi.elf` and `tools/test-ccid-progress-flow`.
