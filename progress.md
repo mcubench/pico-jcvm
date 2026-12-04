@@ -40613,3 +40613,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Source paths support the intended distinction between administrative and presentation changes. The reviewed applet evidence does not establish rollback of PIN bytes, PIN size or a changed try limit. The only explicit mixing warning located in the reviewed project docs was the requirement wording itself.
 - Decision: Applet-facing documentation for mixing operations and scoped rollback evidence for update and setTryLimit remain open. No new firmware, VPCD or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/tx30-persistent-20261204.log` and `artifacts/logs/delpol3-test-jcsystem-transaction-applet.log`.
+
+## 2026-12-04 Review native APDU send output boundaries 1 min
+
+- Step-Id: `20261204-0825-native-apdu-output-review`
+- Task: APDU-10 and APDU-21 evidence cross-check after `b475e757`. SPEC INV-09, INV-19 and INV-22, SEC_INV_005, SEC_INV_009 and SEC_INV_021.
+- When: '2026-12-04 08:25 CET' - '2026-12-04 08:26 CET'
+- Model: `GPT-6`
+- Change: Reviewed source, accumulator and transport bounds. Native send routines share validation of signed source ranges, allowed state and remaining declared bytes. The declaration itself is bounded by the response buffer and applicable chaining limits. Generated ARM dispatch for sendBytesLong verifies array access and byte-array type before calling the native. The VM separately checks transport capacity and completed output before copying it out, and segments excess over Le into a pending response (`choupi/src/context.cpp:1191-1207,1240-1273`, `build/arm/choupi-generated/jni.hpp:1581-1594`, `choupi/src/main.cpp:2949-2983`).
+- Validation: `tools/test-short-apdu` passed, including signed range refusal, retry after rejecting an over-declared chunk and maximum extended output. `tools/test-native-index` passed 7/7 and `tools/security-requirements check` reported 0 errors. Existing applet logs exercise ordinary use of all three native methods.
+- Result: The Context checks verify output bounds and recovery in isolation. If a valid-range source read throws midway through a chunk, copying may stop after touching staging bytes, while the published count advances only after the whole chunk copies. No source-read failure was injected through applet dispatch.
+- Decision: Actual output after source-read failure and maximum send plus continuation on physical CCID remain unverified. No new firmware, VPCD or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/apdu10-short-apdu-20261204.log`, `build/apdu10-native-index-20261204.log` and progress step `20261204-0822-native-apdu-send`.
