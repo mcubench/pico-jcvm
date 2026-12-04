@@ -40577,3 +40577,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The source review narrows the previous partial-publication concern. Normal ARM byte updates stage the same record and the later sync publishes that record as a unit. The available tests do not establish later-byte refusal recovery in the setter or physical applet execution across an interruption.
 - Decision: Keep the element-level failure and tear coverage open. No new firmware, VPCD or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/tx24-element-review.log` and `build/extended-tag-overlay-review.log`.
+
+## 2026-12-04 Review persistent journal ownership binding 1 min
+
+- Step-Id: `20261204-0824-journal-owner-review`
+- Task: TX-29 with TX-28 evidence cross-check. SPEC INV-14 and INV-19, SEC_INV_002, SEC_INV_010 and SEC_INV_019.
+- When: '2026-12-04 08:24 CET' - '2026-12-04 08:25 CET'
+- Model: `GPT-6`
+- Change: Reviewed how ARM journal records identify their target. Instance field tags include owner and package. Journal packing reconstructs and writes the full tag. Replay checks generation, sequence and CRC, then applies records using the exact serialized tag. There is no separate per-entry context identity or registry lookup at replay, so the ownership boundary depends on trusted tag construction and preservation of the full tag (`choupi/src/jc_handlers/flashmemory.cpp:1418-1447`, `src/pico_filesystem.cpp:610-655,740-790`).
+- Validation: Fresh `tools/test-rp2350-fs-overlay` reported `fail=0`, including distinct stable owners for same-class instances, grouped journal power-cut recovery, and 1,000 reclamation power-cut cases that check that another owner's stored value remains unchanged. `tools/security-requirements check` reported 0 errors.
+- Result: The reclamation case protects a distinct owner through snapshot recovery. The journal and owner-map cases exercise separate pieces. Together they do not establish that replay of an applet-originated journal update preserves two sibling owners with otherwise matching field identities.
+- Decision: End-to-end journal ownership through replay and owner-ID reuse remains unverified. No new firmware, VPCD or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/tx29-owner-replay-20261204.log`.
