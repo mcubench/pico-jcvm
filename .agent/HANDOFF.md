@@ -39,7 +39,7 @@ Updated 2026-12-04. Use [TODO.md](../TODO.md) for priorities and
   CAPIN-09 decoding and runtime offset selection pass in host tests. Full-VM
   switch execution, BCV-04 nested fetch and current physical checks remain open.
   CAPIN-10 pinned JC305 opcode scan passed. CAPIN-11 install-frame delivery
-  passed at 127, 128 and 255 bytes. Card-manager INSTALL accepted 128 bytes.
+  passed at 127, 128 and 255 bytes. The full VPCD suite passed card-manager INSTALL at 127 and 128 bytes.
 - The new JCAlgTest extended reference and declared applet-version pair
   are in place. A fresh jCardSim run reproduced all 8,626 statuses. The saved
   plain VPCD run exhausted storage. Its replay now has zero unexpected

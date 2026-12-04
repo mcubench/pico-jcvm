@@ -85,7 +85,7 @@ normal image where practical. Measure before optimizing.
 
 ### CAPIN-11
 
-- [ ] Verify malformed BER and trailing fields through card-manager INSTALL, and finish external static-field offset coverage. Diagnostic PC VPCD verified direct install-frame delivery at lengths 127, 128 and 255 with the unchanged JC305 Core CAP. Authenticated card-manager INSTALL accepted a 128-byte BER parameter field for the same CAP in VPCD.
+- [ ] Verify malformed BER and trailing fields through card-manager INSTALL, and finish external static-field offset coverage. Diagnostic PC VPCD verified direct install-frame delivery at lengths 127, 128 and 255 with the unchanged JC305 Core CAP. The full authenticated VPCD suite passed card-manager INSTALL at both sides of the BER length boundary: 127 bytes for Multi and 128 bytes for Core.
 
 ### CAPIN-12
 

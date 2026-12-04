@@ -517,7 +517,10 @@ def main() -> int:
             print("TEST:TRACE Core INSTALL accepted 128-byte BER parameter field")
             load_package(scp, multi_code, multi_package)
             install_applet(scp, multi_package, multi_applets[0], multi_applets[0])
-            install_applet(scp, multi_package, multi_applets[1], multi_applets[1])
+            # 127 bytes exercise the last BER short-form parameter length.
+            install_applet(scp, multi_package, multi_applets[1], multi_applets[1],
+                           (0x9000,), parameters=bytes(range(127)))
+            print("TEST:TRACE Multi INSTALL accepted 127-byte BER parameter field")
             if args.install_smoke:
                 print("TEST:PASS loaded Core and Multi packages and installed "
                       "three applet instances")

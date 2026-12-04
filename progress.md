@@ -41268,3 +41268,12 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The tested cases support isolation for unrelated references and visibility through a persistent scalar alias. They do not prove all admissible aliases to a transaction-created object become unusable at abort or that owner identity remains correct after end-to-end cold restore.
 - Decision: Actual alias reachability across contexts and end-to-end ownership after rollback remain open. No new firmware, VPCD or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/tx14-review-20261204.log` and `artifacts/logs/delpol2-sio.log`.
+
+## 2026-12-04 Exercise the BER install length boundary in the full GP suite
+
+- Step-Id: `20261204-1742-gp-install-ber-boundary`
+- Task: CAPIN-11 and LOAD-13. SPEC INV-11, INV-18 and INV-22.
+- Change: Add a 127-byte parameter field to the second Multi install. The full multipackage suite now requires 9000 on both sides of the BER length boundary and retains one empty-parameter Multi install.
+- Validation: Verified 93 immutable fixture files. The full authenticated VPCD multipackage suite passed all 48 checks, including LOAD, INSTALL, SELECT, process restart, and DELETE. The security requirements check reported zero errors.
+- Remaining: Verify parser rejection cases and external static-field offsets. No firmware source changed and no physical token was exercised.
+- Artifacts/logs: `build/capin11-gp-full.log`, `build/capin11-gp-full-fixtures.log`, and `artifacts/logs/host-vpcd-multipackage-apdu-20261204T164245Z.log`.
