@@ -40517,3 +40517,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The archived ECTester fresh LOAD and applet probe ended with 15 passes, including 13 scoped APDUs. The two archived SIO runs confirm inherited-interface checks and the AES-MAC Signature result. These successes exercise the valid linkage path. Full method ownership validation, including non-public Descriptor records and Descriptor-free admission, remains the documented gap.
 - Decision: No new firmware, VPCD or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/cap11-cap-constant-pool-validation-20261204.log`, `build/cap11-cap-parser-20261204.log` and `build/ectester-descriptor-{normal-probe,sio,sio-signature}.log`.
+
+## 2026-12-04 Review extended-tag recovery evidence across filesystems 1 min
+
+- Step-Id: `20261204-0820-extended-tag-recovery-review`
+- Task: TX-24 and PROFILE-01 evidence cross-check after `d01afbcc`. SPEC INV-13 and INV-14, SEC_INV_010 and SEC_INV_019.
+- When: '2026-12-04 08:20 CET' - '2026-12-04 08:21 CET'
+- Model: `GPT-6`
+- Change: Compared the host Rust record writer with invalidation and traced the separate ARM erase path. The patched host offset accounts for the validity byte, the short or long data-length field, and the optional extended tag-length byte. Replacement, explicit deletion and mount cleanup share the invalidator. ARM uses an overlay record and journal dirty state rather than the host validity-byte offset (`choupi/os/src/fs/mod.rs:1099-1134,1323-1337`, `src/pico_filesystem.cpp:3395-3423`).
+- Validation: Fresh `tools/test-rp2350-fs-overlay` reported `fail=0`, including mixed short and 80-byte tag enumeration, skipping an erased long tag and journal power-cut coverage. The long-tag cursor test observes the overlay before reopen. `tools/security-requirements check` reported 0 errors.
+- Result: The archived host regression exercises a 35-byte tag with both long and short data-length encodings by replacing and then deleting across separate reopens. Its red and green results, along with two 30/30 applet restart runs, support the fresh-image PC recovery result. The archived legacy image still fails its registry checksum check after mount recovery.
+- Decision: The PC regression adds no physical tear evidence for TX-24. An ARM long-tag replace/delete case across power interruption and end-to-end single-field tear recovery remain unverified. No new firmware, VPCD or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/extended-tag-overlay-review.log` and `build/ectester-cold-restart-{fs-red,fs-green,final,jcalgtest-final,legacy-final}.log`.
