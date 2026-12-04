@@ -41400,3 +41400,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The tested interruption preserves the previous header. It does not cover a flash operation that returns normally while the subsequent rescan falls back. In that case the source permits INSTALL to clear its recovery record before the intended registry change is confirmed, or DELETE to report registry removal before it is confirmed.
 - Decision: False success on metadata fallback and the resulting lifecycle recovery behavior remain unverified. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/tx10-tx11-review-20261204.log` and progress step `20261204-1746-cap-metadata-readback-review`.
+
+## 2026-12-04 Review offset arithmetic in native Util and AID operations 1 min
+
+- Step-Id: `20261204-1747-native-offset-arithmetic-review`
+- Task: API-03 and API-04. SPEC INV-19 and INV-22, SEC_INV_005 and SEC_INV_009.
+- When: '2026-12-04 17:47 CET' - '2026-12-04 17:48 CET'
+- Model: `GPT-6`
+- Change: Reviewed native Util and AID range selection. The shared range check refuses negative offsets and lengths before computing the sum in 32 bits. Native `getShort` checks room for both bytes before reading. AID partial copy validates the source offset before deriving its zero-length shorthand and checks both source and destination ranges before copying (`choupi/src/jni.cpp:2341-2350,2423-2429,2526-2553,2603-2625`).
+- Validation: `tools/test-util-compare` passed 6/6, `tools/test-jcarray` passed 35/35, including copy-range and repacking cases, and `tools/security-requirements check` reported 0 errors.
+- Result: The source supports range validation in the reviewed paths. The constant-time compare tests exercise comparison behavior, and the array suite exercises other range consumers. Neither establishes the complete signed-boundary matrix through current AID and getShort applet dispatch.
+- Decision: End-to-end boundary coverage for the reviewed native entry points remains open. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/api03-range-review-20261204.log` and the rerunnable Util comparison wrapper.
