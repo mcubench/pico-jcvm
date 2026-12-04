@@ -276,10 +276,12 @@ def load_package(
 
 def install_applet(scp: Scp03, package_aid: bytes, applet_aid: bytes,
                    instance_aid: bytes,
-                   expected_statuses: tuple[int, ...] = (0x9000, 0x6310)
+                   expected_statuses: tuple[int, ...] = (0x9000, 0x6310),
+                   *, parameters: bytes = b"",
                    ) -> bytes:
     data = (lv(package_aid) + lv(applet_aid) + lv(instance_aid) +
-            bytes.fromhex("03000000") + b"\x00\x00")
+            bytes.fromhex("03000000") + ber_length(len(parameters)) +
+            parameters + b"\x00")
     return scp.command(0xE6, 0x0C, 0x00, data,
                        f"INSTALL {instance_aid.hex()}", expected_statuses)
 
@@ -509,7 +511,10 @@ def main() -> int:
                 raise RuntimeError("lookup fixture must contain one applet")
             lookup_second_aid = bytes.fromhex("A00000015100000402")
             load_package(scp, core_code, core_package)
-            install_applet(scp, core_package, core_applets[0], core_applets[0])
+            # 128 bytes exercise the first BER long-form parameter length.
+            install_applet(scp, core_package, core_applets[0], core_applets[0],
+                           (0x9000,), parameters=bytes(range(128)))
+            print("TEST:TRACE Core INSTALL accepted 128-byte BER parameter field")
             load_package(scp, multi_code, multi_package)
             install_applet(scp, multi_package, multi_applets[0], multi_applets[0])
             install_applet(scp, multi_package, multi_applets[1], multi_applets[1])

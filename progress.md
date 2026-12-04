@@ -41224,16 +41224,6 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Remaining: Verify card-manager BER parsing and external static-field offsets end to end. This run used the direct PC applet install path and no physical token.
 - Artifacts/logs: `build/capin11-install-length.py`, `build/capin11-core-install-length.log`, `build/capin11-install-length/core-emulator-{127,128,255}.log`, and `build/capin11-install-pc-build.log`.
 
-## 2026-12-04 Verify install-frame delivery at signed byte boundaries
-
-- Step-Id: `20261204-1740-install-frame-lengths`
-- Task: CAPIN-11 and LOAD-13. SPEC INV-11, INV-18 and INV-22.
-- Change: Run the VPCD install-frame assertion immediately after the emulator connects so custom APDU and SELECT-only paths cannot bypass it.
-- Validation: Verified 93 immutable fixture files. Built diagnostic PC max_crypto with `CHOUPI_ENABLE_TEST_HOOKS=ON`. The unchanged JC305 Core CAP passed the VM-local frame assertion at lengths 127, 128 and 255 with offset zero and byte-for-byte contents. SELECT and the `Util.makeShort` APDU succeeded after each install. The security requirements check reported zero errors.
-- Result: The direct PC install path delivers the signed Java byte length and the full array at all three tested lengths. The first attempt with the separate JCAlgTest CAP failed during applet install, so these assertions use the pinned Core CAP.
-- Remaining: Verify card-manager BER parsing and external static-field offsets end to end. This run used the direct PC applet install path and no physical token.
-- Artifacts/logs: `build/capin11-install-length.py`, `build/capin11-core-install-length.log`, `build/capin11-install-length/core-emulator-{127,128,255}.log`, and `build/capin11-install-pc-build.log`.
-
 ## 2026-12-04 Review interruption during persistent recovery 1 min
 
 - Step-Id: `20261204-1741-recovery-interruption-review`
@@ -41245,3 +41235,12 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The migration case supplies direct host evidence of a cut during a boot-time write. Each trial starts from the same committed image. It does not cover consecutive cuts to the same recovering image or interrupted republishing of a rejected current snapshot.
 - Decision: Repeated interruption of one recovery sequence and physical recovery interruption remain unverified. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/tx10-tx11-review-20261204.log` and `tests/unit/rp2350_fs_overlay/rp2350_fs_overlay_test.cpp:3220-3236`.
+
+## 2026-12-04 Exercise BER long-form install parameters through GP
+
+- Step-Id: `20261204-1741-gp-install-ber-length`
+- Task: CAPIN-11 and LOAD-13. SPEC INV-11, INV-18 and INV-22.
+- Change: Send 128 bytes of install parameters in the authenticated Core INSTALL smoke test, exercising the first length encoded in BER long form. Keep the two Multi installs as empty-parameter cases.
+- Validation: Verified 93 immutable fixture files. `tools/env python3 tests/integration/pc_vpcd_multipackage_test.py --install-smoke --timeout 15` passed. The unchanged JC305 Core CAP returned 9000 on INSTALL with the long-form field. Both Multi instances installed. The security requirements check reported zero errors.
+- Remaining: Verify parser rejection cases and external static-field offsets. No firmware source changed and no physical token was exercised.
+- Artifacts/logs: `build/capin11-gp-install.log`, `build/capin11-gp-fixtures.log`, and `artifacts/logs/host-vpcd-multipackage-apdu-20261204T164155Z.log`.

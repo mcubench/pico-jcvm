@@ -4,7 +4,6 @@ Updated 2026-12-04. Use [TODO.md](../TODO.md) for priorities and
 [EXT_REQUESTS.md](EXT_REQUESTS.md) for pending external replies.
 
 ## Last observed physical state
-
 - EE11 is the working token for P0. Last recorded normal max_crypto source
   is `a29b54b9`-era (UF2 `77dcb05a…bff9`), ISD-only after RMI.
 - 22A9 (reader suffix `03 00`) last ran normal max_crypto `c258cd3e`
@@ -40,7 +39,7 @@ Updated 2026-12-04. Use [TODO.md](../TODO.md) for priorities and
   CAPIN-09 decoding and runtime offset selection pass in host tests. Full-VM
   switch execution, BCV-04 nested fetch and current physical checks remain open.
   CAPIN-10 pinned JC305 opcode scan passed. CAPIN-11 install-frame delivery
-  passed at 127, 128 and 255 bytes. Card-manager parsing remains open.
+  passed at 127, 128 and 255 bytes. Card-manager INSTALL accepted 128 bytes.
 - The new JCAlgTest extended reference and declared applet-version pair
   are in place. A fresh jCardSim run reproduced all 8,626 statuses. The saved
   plain VPCD run exhausted storage. Its replay now has zero unexpected
@@ -54,10 +53,8 @@ Updated 2026-12-04. Use [TODO.md](../TODO.md) for priorities and
   replay passed at APDU 7110. The external request asks for Windows starting
   state from memory. The EE11 transaction and RAM-pressure checks are
   indexed in the [disposition record](archive/2026-12-01-task-dispositions.md).
-  Host access is pending.
 - Diagnostics isolation passed offline. Physical normal-image and profiling
-  evidence is pending under DIAGNOSTICS-ARM-20261128. The
-  [Hazard3 investigation](../docs/archive/riscv_support_20261129.md) is historical.
+  evidence is pending under DIAGNOSTICS-ARM-20261128.
 - ECTester fresh-image restart passes. Recreate affected PC images. WIN-PQC-CLIENT-20261201 remains open.
 - APDU, JCSystem, AID and the two read-only Util short methods bind natively. Physical checks and the jc305 rerun remain due.
 - AC-01 empty-card UF2s passed offline. Cutover and WIN-PROFILES-EMPTY-CARD-20261203 remain open.
