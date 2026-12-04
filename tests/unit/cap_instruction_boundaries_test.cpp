@@ -70,6 +70,31 @@ int main() {
             valid_stableswitch, sizeof(valid_stableswitch)),
         "all stable-switch destinations are checked");
 
+  // Two cases at each signed integer limit, with distinct case and default targets.
+  const uint8_t min_itableswitch[] = {
+      0x74, 0x00, 0x11, 0x80, 0x00, 0x00, 0x00, 0x80, 0x00, 0x00, 0x01,
+      0x00, 0x0f, 0x00, 0x10, 0x7a, 0x7a, 0x7a};
+  const uint8_t max_itableswitch[] = {
+      0x74, 0x00, 0x11, 0x7f, 0xff, 0xff, 0xfe, 0x7f, 0xff, 0xff, 0xff,
+      0x00, 0x0f, 0x00, 0x10, 0x7a, 0x7a, 0x7a};
+  check(jcvm::cap_instruction_boundaries::validate_control_flow(
+            min_itableswitch, sizeof(min_itableswitch)),
+        "integer table switch accepts cases starting at INT32_MIN");
+  check(jcvm::cap_instruction_boundaries::validate_control_flow(
+            max_itableswitch, sizeof(max_itableswitch)),
+        "integer table switch accepts cases ending at INT32_MAX");
+  std::size_t int_switch_width = 0;
+  check(jcvm::cap_instruction_boundaries::instruction_width(
+            max_itableswitch, sizeof(max_itableswitch), 0, int_switch_width) &&
+            int_switch_width == 15,
+        "integer table switch consumes its 11-byte header and two entries");
+  for (const std::size_t size : {std::size_t{10}, std::size_t{14}}) {
+    check(!jcvm::cap_instruction_boundaries::instruction_width(
+              max_itableswitch, size, 0, int_switch_width),
+          size == 10 ? "integer table switch rejects a truncated header"
+                     : "integer table switch rejects a truncated entry");
+  }
+
   const uint8_t switch_into_operand[] = {
       0x73, 0x00, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00, 0x09, 0x7a};
   check(!jcvm::cap_instruction_boundaries::validate_control_flow(

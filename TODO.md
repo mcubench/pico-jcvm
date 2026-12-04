@@ -77,7 +77,7 @@ normal image where practical. Measure before optimizing.
 
 ### CAPIN-09
 
-- [ ] Finish `itableswitch` operand-width work and its signed-boundary and truncation cases.
+- [ ] Complete end-to-end `itableswitch` execution checks for case and default selection with bounds outside the signed-short range. Host decoder tests cover both signed-int limits, exact width, and truncated headers and entries.
 
 ### CAPIN-10
 

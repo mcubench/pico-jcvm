@@ -41089,3 +41089,12 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The reviewed USB path separates packet RAM from applet memory. Completion matching uses endpoint addressing and current class state. The callback carries no transfer generation, and ordinary successful IN completion has no independent normal-build final-in-flight check. The host checks do not establish rejection of a stale completion across reset and rearm.
 - Decision: Actual controller completion ordering and stale-event handling across reset remain unverified. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/arm/pico2_choupi.elf` and the rerunnable host wrappers listed above.
+
+## 2026-12-04 Exercise integer table-switch decoder limits
+
+- Step-Id: `20261204-1736-int-switch-decoder-limits`
+- Task: CAPIN-09, BCV-07 and BCV-04. SPEC INV-18 and INV-22.
+- Change: Add host decoder checks for complete tables at the signed 32-bit limits, the exact encoded width, and truncation of the fixed header or final entry.
+- Validation: `tools/test-cap-instruction-boundaries` passed 23/23, including its 100,000 deterministic inputs. `tools/security-requirements check` reported zero errors.
+- Remaining: Verify execution of the selected case and default in the full VM. These tests exercise control-flow admission and instruction width. Firmware sources and requirement status are unchanged.
+- Artifacts/logs: `build/capin09-int-switch-boundaries.log`.
