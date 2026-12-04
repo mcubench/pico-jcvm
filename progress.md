@@ -41177,3 +41177,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The implementation excludes transient contents from ordinary rollback. The archived empty-abort check does not exercise a transient element overwritten during an active transaction. Array host checks verify storage and clearing behavior separately.
 - Decision: End-to-end evidence for an in-transaction transient mutation surviving abort remains open. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/tx05-array-review-20261204.log` and `artifacts/logs/delpol3-test-jcsystem-transaction-applet.log`.
+
+## 2026-12-04 Review isolation after transaction buffer exhaustion 1 min
+
+- Step-Id: `20261204-1739-transaction-exhaustion-review`
+- Task: TX-08 with TX-07 and TX-27 evidence cross-check. SPEC INV-14 and INV-16, SEC_INV_010 and SEC_INV_017.
+- When: '2026-12-04 17:39 CET' - '2026-12-04 17:40 CET'
+- Model: `GPT-6`
+- Change: Reviewed the commit-capacity refusal tests and the records each one observes. The handler test checks that a refused record write leaves remaining capacity unchanged and abort restores both records. The ARM overlay test additionally checks that an earlier staged scalar is still readable, the refused array remains unchanged, and flash is byte-identical while the transaction is active or after simulated cold restore (`tests/unit/persistent_transaction/persistent_transaction_test.cpp:1768-1789`, `tests/unit/rp2350_fs_overlay/rp2350_fs_overlay_test.cpp:5150-5182`).
+- Validation: `tools/test-persistent-transaction` reported zero failures, including snapshot-allocation failure, growth failure and commit-capacity overflow. `tools/security-requirements check` reported 0 errors. The recorded overlay run for `20261204-1728-mie-recovery-review` passed the capacity-refusal cases.
+- Result: The tested paths preserve the affected records and unrelated committed flash bytes on refusal. Host evidence covers specific record shapes and simulated reset. It does not cover the same ordered sequence through an applet on physical ARM.
+- Decision: Applet-level and physical interruption coverage for exhaustion remain open. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/tx08-review-20261204.log` and `build/mie-recovery-review-20261204.log`.
