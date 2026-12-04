@@ -377,10 +377,6 @@ jref_t runtimeCryptoExceptionReference(Context &context) {
 bool Bytecodes::dispatchJavaException(const Exceptions exception) {
   static constexpr uint8_t java_lang_aid[] = {
       0xA0, 0x00, 0x00, 0x00, 0x62, 0x00, 0x01};
-  static constexpr uint8_t javacard_framework_aid[] = {
-      0xA0, 0x00, 0x00, 0x00, 0x62, 0x01, 0x01};
-  const uint8_t *exception_package_aid = java_lang_aid;
-  size_t exception_package_aid_length = sizeof(java_lang_aid);
   uint8_t class_token = 0;
   switch (exception) {
   case Exceptions::IndexOutOfBoundsException:
@@ -409,11 +405,6 @@ bool Bytecodes::dispatchJavaException(const Exceptions exception) {
     break;
   case Exceptions::ArrayStoreException:
     class_token = 11;
-    break;
-  case Exceptions::SystemException:
-    exception_package_aid = javacard_framework_aid;
-    exception_package_aid_length = sizeof(javacard_framework_aid);
-    class_token = 13;
     break;
   case Exceptions::CryptoException: {
     const jref_t reference = runtimeCryptoExceptionReference(this->context);
@@ -457,14 +448,20 @@ bool Bytecodes::dispatchJavaException(const Exceptions exception) {
     this->doThrow(reference);
     return true;
   }
-  case Exceptions::APDUException: {
+  case Exceptions::APDUException:
+  case Exceptions::SystemException: {
+    const bool apdu = exception == Exceptions::APDUException;
     constexpr auto package_id = ROM_PACKAGE_INDEX_JAVACARD_FRAMEWORK;
-    constexpr auto token = ROM_CLASS_EXPORT_TOKEN_JAVACARD_FRAMEWORK_APDUEXCEPTION;
+    const auto token = apdu
+        ? ROM_CLASS_EXPORT_TOKEN_JAVACARD_FRAMEWORK_APDUEXCEPTION
+        : ROM_CLASS_EXPORT_TOKEN_JAVACARD_FRAMEWORK_SYSTEMEXCEPTION;
     const auto class_index = HTONS(Export_Handler(Package(package_id))
         .getExportedClassOffset(token));
     const auto reference = this->context.getHeap().addRuntimeException(
         package_id, class_index);
-    const auto reason = this->context.consumePendingAPDUExceptionReason();
+    const auto reason = apdu
+        ? this->context.consumePendingAPDUExceptionReason()
+        : this->context.consumePendingSystemExceptionReason();
     this->context.getHeap().getInstance(reference)->setField_Short(
         0, static_cast<jshort_t>(reason));
     this->doThrow(reference);
@@ -475,13 +472,7 @@ bool Bytecodes::dispatchJavaException(const Exceptions exception) {
   }
 
   const jref_t reference = runtimeExceptionReference(
-      this->context, exception_package_aid, exception_package_aid_length,
-      class_token);
-  if (exception == Exceptions::SystemException) {
-    const auto reason = this->context.consumePendingSystemExceptionReason();
-    this->context.getHeap().getInstance(reference)->setField_Short(
-        0, static_cast<jshort_t>(reason));
-  }
+      this->context, java_lang_aid, sizeof(java_lang_aid), class_token);
   this->doThrow(reference);
   return true;
 }

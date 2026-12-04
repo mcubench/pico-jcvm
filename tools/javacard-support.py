@@ -685,6 +685,14 @@ def emit(config: dict[str, bool], out_dir: Path, profile: str) -> None:
             "javacard/framework|JCSystem|JCSystem/getTransactionDepth()B|static",
             "javacard/framework|JCSystem|JCSystem/getUnusedCommitCapacity()S|static",
             "javacard/framework|JCSystem|JCSystem/getMaxCommitCapacity()S|static",
+            "javacard/framework|JCSystem|JCSystem/isTransient(Ljava/lang/Object;)B|static",
+            "javacard/framework|JCSystem|JCSystem/makeGlobalArray(BS)Ljava/lang/Object;|static",
+            "javacard/framework|JCSystem|JCSystem/makeTransientBooleanArray(SB)[Z|static",
+            "javacard/framework|JCSystem|JCSystem/makeTransientByteArray(SB)[B|static",
+            "javacard/framework|JCSystem|JCSystem/makeTransientShortArray(SB)[S|static",
+            "javacard/framework|JCSystem|JCSystem/makeTransientObjectArray(SB)[Ljava/lang/Object;|static",
+            "javacard/framework|JCSystem|JCSystem/getAvailableMemory(B)S|static",
+            "javacard/framework|JCSystem|JCSystem/getAvailableMemory([SSB)V|static",
             # Inventory G22 / CRY-23: ROM-internal callers (AID.equals, ...)
             # get the constant-time compare. arrayCopyNonAtomic/arrayFillNonAtomic
             # must stay ROM Java: ROM Util.arrayCopy/arrayFill call them inside

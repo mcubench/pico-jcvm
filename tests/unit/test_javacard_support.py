@@ -63,6 +63,11 @@ class JavaCardSupportTests(unittest.TestCase):
                                   native_methods)
             self.assertIn("javacard/framework|APDU|APDU/receiveBytes(S)S|instance", native_methods)
             self.assertIn("javacard/framework|APDU|APDU/setOutgoingLength(S)V|instance", native_methods)
+            for method in ("isTransient(Ljava/lang/Object;)B", "makeGlobalArray(BS)Ljava/lang/Object;",
+                           "makeTransientBooleanArray(SB)[Z", "makeTransientByteArray(SB)[B",
+                           "makeTransientShortArray(SB)[S", "makeTransientObjectArray(SB)[Ljava/lang/Object;",
+                           "getAvailableMemory(B)S", "getAvailableMemory([SSB)V"):
+                self.assertIn(f"javacard/framework|JCSystem|JCSystem/{method}|static", native_methods)
             for method in ("getInBlockSize()S", "getOutBlockSize()S", "getProtocol()B",
                            "getCLAChannel()B", "waitExtension()V"):
                 self.assertIn(f"javacard/framework|APDU|APDU/{method}|static", native_methods)

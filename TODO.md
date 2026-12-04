@@ -176,6 +176,10 @@ normal image where practical. Measure before optimizing.
   retry after a rejected send, and APDU object and buffer identity. The
   context test preserves the receiver's buffer across a context switch.
   Exercise APDU access across a full SIO call on the physical candidate.
+- [ ] Confirm the native `JCSystem` memory APIs on physical ARM. VPCD
+  checks both memory query overloads, transient clearing, global-array
+  storage restrictions and exact allocation exception reasons. Continue
+  converting the remaining `JCSystem` methods under INV-03.
 
 - [ ] Audit advertised API capabilities against actual behavior and tests. Finish physical KATs for newly enabled crypto. See progress for committed implementations and [external requests](.agent/EXT_REQUESTS.md) for XDH ABI inputs.
 - [ ] Complete jc305 acceptance evidence for RSA and RSA-CRT 3072 key-pair generation (INV-08). Rerun basic support with the pinned 1.8.6-20261201-1155 client on the same normal release image and identified token. Keep the old client's raw 248/250 result with its original identity. See `20261201-0808-jc305-rsa-support-query` in [progress.md](progress.md).

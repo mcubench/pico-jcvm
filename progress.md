@@ -40841,3 +40841,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The artifact check verifies provenance, selected development strings and hook exclusions. The recovery tests verify the resulting filesystem state. Neither checks the actual normal-image serial or DF7E bytes after recovery with known transient data previously present.
 - Decision: Dynamic evidence for residual data in normal-image recovery output remains open. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/trm-recovery-diagnostics-20261204.log` and `build/arm/build-provenance.txt`.
+
+## 2026-12-04 Convert JCSystem memory APIs to native dispatch 3 min
+
+- Step-Id: `20261204-0837-native-jcsystem-memory`
+- Task: PROFILE-01, CTX-03 transient lifecycle and SHR-07 regression coverage. SPEC INV-03, INV-13 and INV-19.
+- When: '2026-12-04 08:37 CET' - '2026-12-04 08:40 CET'
+- Model: `GPT-6`
+- Change: Bind both memory-query overloads, `isTransient`, the four JCSystem transient-array factories and `makeGlobalArray` directly to C++. The ROM generator uses the existing transient registration path for the typed arrays. The global factory retains its global reference result. Native SystemException dispatch resolves the generated framework ROM class so JCSystem methods can raise catchable exceptions without importing their own package.
+- Validation: Generator assertions failed before the new bindings. The initial VPCD applet returned `6F00` for an invalid memory type before the SystemException mapping fix. Afterward the transaction fixture passed 23 checks, including exact exception reasons, both query overloads, transient clearing on deselect and reset, bounded allocation batches, and global-array storage restrictions. Pinned jc305 JCAlgTest passed 30 checks across two processes. The support generator passed 17 tests, the transient-allocation wrapper passed 14 checks across both configurations, and the ARM native-index check passed eight tests. The ROM-mask patch stack applied cleanly to the pin. Fixture verification passed 93 files and the security requirements check reported zero errors.
+- Result: The warning-free ARM `max_crypto` build and diagnostics exclusion check passed in normal mode. The PC build logged existing upstream Rust warnings. Hardware cycle and physical JCSystem memory results remain unverified because host USB access was unavailable.
+- Decision: Continue with the remaining JCSystem methods and preserve the physical acceptance item.
+- Artifacts/logs: `build/jcsystem-native-memory-{red,generator,first,vpcd,jcalgtest,transient,pc,arm,native-index,release}.log`. Normal ARM UF2 SHA-256 `36b715cf907fa992437672d1e606dc9a90755597b8838707599b024a0fb0ab19`.

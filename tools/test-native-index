@@ -34,14 +34,22 @@ else:
 check("isKnownNativeMethodIndex" in caller, "bc_impdep1 checks the index before dispatch")
 transient_calls = {
     match.group(1)
-    for match in re.finditer(r"auto ret = runtime_RuntimeBridge_(\w+)\([^;]*\);\s+"
+    for match in re.finditer(r"auto ret = (\w+)\([^;]*\);\s+"
                              r"auto retRef = heap.addTransientArrayResult", jni)
 }
-check(transient_calls == {
+bridge_transient_methods = {
     "makeTransientBooleanArray", "makeTransientByteArray",
     "makeTransientShortArray", "makeTransientIntArray",
     "makeTransientObjectArray",
-}, "all five runtime bridge array factories use transient registration")
+}
+expected_transient_calls = {
+    f"runtime_RuntimeBridge_{method}" for method in bridge_transient_methods
+} | {
+    f"javacard_framework_JCSystem_{method}"
+    for method in bridge_transient_methods - {"makeTransientIntArray"}
+}
+check(transient_calls == expected_transient_calls,
+      "RuntimeBridge and JCSystem array factories keep transient registration")
 check(jni.count("heap.addTransientArrayResult") == len(transient_calls),
       "other native array results use ordinary registration")
 global_array_calls = set(re.findall(

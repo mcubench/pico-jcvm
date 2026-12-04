@@ -1,0 +1,21 @@
+diff --git a/src/main/java/pico/jcvm/rommask/jcaparser/mask/JCNativeFunctions.java b/src/main/java/pico/jcvm/rommask/jcaparser/mask/JCNativeFunctions.java
+--- a/src/main/java/pico/jcvm/rommask/jcaparser/mask/JCNativeFunctions.java
++++ b/src/main/java/pico/jcvm/rommask/jcaparser/mask/JCNativeFunctions.java
+@@ -94,6 +94,17 @@
+     }
+
+     private boolean returnsTransientArray(JCANativeMethod method) {
++        if ("javacard/framework".equals(method.getPackageName())) {
++            switch (method.getSignature().getFullName()) {
++                case "JCSystem/makeTransientBooleanArray(SB)[Z":
++                case "JCSystem/makeTransientByteArray(SB)[B":
++                case "JCSystem/makeTransientShortArray(SB)[S":
++                case "JCSystem/makeTransientObjectArray(SB)[Ljava/lang/Object;":
++                    return true;
++                default:
++                    return false;
++            }
++        }
+         if (!"pico/jcvm/runtime".equals(method.getPackageName())) {
+             return false;
+         }

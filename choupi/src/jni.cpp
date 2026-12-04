@@ -2047,6 +2047,7 @@ jref_t runtime_RuntimeBridge_getPreviousContextAID() {
 jshort_t
 runtime_RuntimeBridge_getAvailableMemory(jbyte_t type) {
   if (type < 0 || type > 2) {
+    Context::getActiveContext().setPendingSystemExceptionReason(1);
     throw Exceptions::SystemException;
   }
 #ifdef PC_VERSION
@@ -2069,6 +2070,7 @@ void runtime_RuntimeBridge_getAvailableMemory(
     throw Exceptions::ArrayIndexOutOfBoundsException;
   }
   if (type < 0 || type > 2) {
+    Context::getActiveContext().setPendingSystemExceptionReason(1);
     throw Exceptions::SystemException;
   }
 #ifdef PC_VERSION
@@ -2082,6 +2084,43 @@ void runtime_RuntimeBridge_getAvailableMemory(
                         static_cast<jshort_t>(available >> 16));
   output->setShortEntry(static_cast<uint16_t>(offset + 1),
                         static_cast<jshort_t>(available & 0xffffu));
+}
+
+jbyte_t javacard_framework_JCSystem_isTransient(jref_t reference) {
+  return runtime_RuntimeBridge_isTransient(reference);
+}
+
+jref_t javacard_framework_JCSystem_makeGlobalArray(jbyte_t type, jshort_t length) {
+  return runtime_RuntimeBridge_makeGlobalArray(type, length);
+}
+
+std::shared_ptr<JC_Array> javacard_framework_JCSystem_makeTransientBooleanArray(
+    jshort_t length, jbyte_t event) {
+  return runtime_RuntimeBridge_makeTransientBooleanArray(length, event);
+}
+
+std::shared_ptr<JC_Array> javacard_framework_JCSystem_makeTransientByteArray(
+    jshort_t length, jbyte_t event) {
+  return runtime_RuntimeBridge_makeTransientByteArray(length, event);
+}
+
+std::shared_ptr<JC_Array> javacard_framework_JCSystem_makeTransientShortArray(
+    jshort_t length, jbyte_t event) {
+  return runtime_RuntimeBridge_makeTransientShortArray(length, event);
+}
+
+std::shared_ptr<JC_Array> javacard_framework_JCSystem_makeTransientObjectArray(
+    jshort_t length, jbyte_t event) {
+  return runtime_RuntimeBridge_makeTransientObjectArray(length, event);
+}
+
+jshort_t javacard_framework_JCSystem_getAvailableMemory(jbyte_t type) {
+  return runtime_RuntimeBridge_getAvailableMemory(type);
+}
+
+void javacard_framework_JCSystem_getAvailableMemory(
+    std::shared_ptr<JC_Array> output, jshort_t offset, jbyte_t type) {
+  runtime_RuntimeBridge_getAvailableMemory(std::move(output), offset, type);
 }
 
 jref_t
