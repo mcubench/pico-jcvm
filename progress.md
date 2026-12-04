@@ -40913,3 +40913,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The warning-free ARM `max_crypto` build and diagnostics exclusion check passed in normal mode. The PC build logged existing upstream Rust warnings. Hardware cycle and physical comparison behavior remain unverified because host USB access was unavailable.
 - Decision: Continue with AID construction and byte-copy methods under PROFILE-01.
 - Artifacts/logs: `build/aid-native-comparisons-{red,generator,pc-final,util,vpcd,sio,jcalgtest,arm,native-index,release}.log`. Normal ARM UF2 SHA-256 `57e2e549fa799f0f748d191115b92593bb1a1e18d2e549978095cab1a57746e8`.
+
+## 2026-12-04 Review persistent integrity recovery and atomic publication 1 min
+
+- Step-Id: `20261204-1728-mie-recovery-review`
+- Task: MIE-05 and MIE-06. SPEC INV-14, SEC_INV_010, SEC_INV_015 and SEC_INV_020.
+- When: '2026-12-04 17:28 CET' - '2026-12-04 17:29 CET'
+- Model: `GPT-6`
+- Change: Reviewed the RP2350 recovery and publication paths. Snapshot mount validates header and payload CRCs, then validates restored record structure before selecting a copy. The writer programs payload before its CRC-bearing header in the alternate slot and validates the result before advancing. Journal replay checks entry sequence and CRC and fails mount if a validated entry cannot be applied (`src/pico_filesystem.cpp:366-390,449-477,720-856,899-945,1090-1135,2958-3030`).
+- Validation: `tools/test-rp2350-fs-overlay` passed 176 checks, including snapshot CRC fallback, ambiguous metadata rejection, read-back mismatch and simulated power cuts during snapshots, journal groups and single-record commits. `tools/security-requirements check` reported 0 errors.
+- Result: The tested flash model supports tear-safe publication and the intended fallback or refusal for the exercised corruption cases. Recovery may republish the previous CRC-valid copy and record a filesystem event. Both copies use CRC in the same external flash, so this evidence addresses corruption and power interruption with the physical flash-access residual risk already recorded. The reviewed mount path does not implement a separate Section 13.3 security reaction.
+- Decision: Physical interruption evidence under PERSIST-03 and the Section 13.3 recovery policy remain open. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/mie-recovery-review-20261204.log` and `docs/security/architecture-security.md` C6.
