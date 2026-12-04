@@ -40541,3 +40541,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The warning-free ARM `max_crypto` build and diagnostics exclusion check passed in normal mode. The PC build logged existing upstream Rust warnings. Hardware cycle and physical metadata behavior remain unverified because host USB access was unavailable.
 - Decision: Continue native APDU conversion under PROFILE-01 and retain the physical validation item.
 - Artifacts/logs: `build/apdu-incoming-metadata-{red,green,generator,pc,vpcd,jcalgtest,native-index,arm,release}.log`. Normal ARM UF2 SHA-256 `f7ee4ea029f252c854ad52d3f997e1432ad60a5282cfe5af32d47213f9e689bd`.
+
+## 2026-12-04 Review APDU length validation and native receive metadata 1 min
+
+- Step-Id: `20261204-0821-apdu-length-review`
+- Task: APDU-22, with PROFILE-01 evidence cross-check after `d47a252b`. SPEC INV-03, INV-09 and INV-22, SEC_INV_015 and SEC_INV_021.
+- When: '2026-12-04 08:21 CET' - '2026-12-04 08:22 CET'
+- Model: `GPT-6`
+- Change: Traced parsed Lc, Le and the data offset to the native applet APIs. The VM rejects an inconsistent frame with 6700 before preparing the applet buffer, checks extended-length support and buffer capacity, and copies the header and incoming data without Le. The native metadata getters now require an incoming state and return the values supplied by the parser, including offsets 5 and 7 for short and extended framing (`src/short_apdu.hpp:20-82`, `choupi/src/main.cpp:2729-2742,2773-2826`, `choupi/src/context.cpp:1149-1164,1220-1237`).
+- Validation: `tools/test-short-apdu` passed, including the new case-1 metadata, short and extended offset, and incoming-state assertions. `tools/test-apdu-parser-fuzz` passed 250,000 short and 12,288 extended inputs. `tools/security-requirements check` reported 0 errors.
+- Result: The new context checks validate when parsed metadata can be observed. The archived VPCD metadata case supplies positive applet-level evidence for native dispatch. Neither exercises the malformed-frame return path through the physical transport or checks that applet execution is skipped there.
+- Decision: Physical rejection with a defined status and successful subsequent applet processing remain unverified. No new firmware, VPCD or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/apdu22-short-apdu-20261204.log`, `build/apdu22-apdu-parser-fuzz-20261204.log` and `build/apdu-incoming-metadata-vpcd.log`.
