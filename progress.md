@@ -40985,3 +40985,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The tested checks support the software dispatch and instruction boundaries. They provide no runtime observation of protection registers and no independent hardware enforcement for the applet context.
 - Decision: Protection-register isolation remains unverified at the hardware boundary. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: Rerunnable host wrappers listed above and `docs/security/architecture-security.md:42-46`.
+
+## 2026-12-04 Review effective ARM native stack guards 1 min
+
+- Step-Id: `20261204-1733-native-stack-guard-review`
+- Task: HW-06. SPEC INV-18 and INV-22, SEC_INV_009 and SEC_INV_014.
+- When: '2026-12-04 17:33 CET' - '2026-12-04 17:34 CET'
+- Model: `GPT-6`
+- Change: Compared the existing reviewer finding with the current ARM ELF and SDK startup. The ELF defines `__StackBottom` at `0x20081800` and `__StackTop` at `0x20082000`. The symbol table showed neither the SDK stack-guard routine nor compiler stack-check symbols. SDK crt0 distinguishes debugger entry, which can explicitly zero MSPLIM, from normal core-0 startup, which expects Boot ROM to have set it (`pico_crt0/crt0.S:423-428,475-476`).
+- Validation: `tools/test-no-debug-traces` passed for normal ARM UF2 SHA-256 `e32ef32e69aacabd1b7a0eb16293d79c6f98f8beb2c6c0f01d8ba6cbbf816808`. `tools/security-requirements check` reported 0 errors. The image check verifies provenance and diagnostics exclusions.
+- Result: The ELF establishes a reserved stack region and lacks evidence of the optional software guards. SDK startup also permits a Boot ROM-provided stack limit. Neither the linker symbols nor the absence of the optional routines establishes the effective limit after normal hardware boot.
+- Decision: Effective MSPLIM and controlled stack-boundary handling on the normal ARM image remain unverified. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/arm/pico2_choupi.elf` and `build/arm/build-provenance.txt`.
