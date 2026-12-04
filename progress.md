@@ -41256,3 +41256,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The source supports discarding volatile authentication. The keyset and marker can be present in different committed generations. Ordinary checks exercise key loading, attempts and routing; they do not prove that first personalization cannot be lost when recovering from a storage interruption or fallback affecting durable records.
 - Decision: Physical interruption evidence for key replacement and stale privilege restoration remains open. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/tx13-review-20261204.log` and `docs/security/architecture-security.md` C6/C7.
+
+## 2026-12-04 Review transaction rollback across applet contexts 1 min
+
+- Step-Id: `20261204-1742-cross-context-rollback-review`
+- Task: TX-14 with TX-15 evidence cross-check. SPEC INV-14 and INV-19, SEC_INV_001, SEC_INV_002 and SEC_INV_004.
+- When: '2026-12-04 17:42 CET' - '2026-12-04 17:43 CET'
+- Model: `GPT-6`
+- Change: Reviewed context attribution in the abort hook. Each tracked allocation carries its allocating Context. Abort passes that context's package to typed stack cleanup and scans its heap for transient references. This keeps cleanup from matching raw handle numbers across unrelated stacks. It also limits the scan when a true alias could be retained beyond the allocating context (`choupi/src/context.cpp:530-560`, `choupi/src/jc_types/jc_array.cpp:1379-1399`).
+- Validation: `tools/test-persistent-transaction` reported zero failures, including persistent alias visibility after rollback and owner preservation in reclaimer retry cases. `tools/security-requirements check` reported 0 errors. The archived SIO test confirms abort preserves unrelated references of another package.
+- Result: The tested cases support isolation for unrelated references and visibility through a persistent scalar alias. They do not prove all admissible aliases to a transaction-created object become unusable at abort or that owner identity remains correct after end-to-end cold restore.
+- Decision: Actual alias reachability across contexts and end-to-end ownership after rollback remain open. No new firmware, VPCD or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/tx14-review-20261204.log` and `artifacts/logs/delpol2-sio.log`.
