@@ -242,6 +242,37 @@ int main() {
     jcvm::Heap::releaseGlobalArray(incoming);
   }
 
+  {
+    jcvm::Context service(1, 2);
+    jcvm::jref_t apdu;
+    apdu.setOffset(1);
+    apdu.setAsGlobalInstance();
+    const auto owner_buffer = jcvm::Heap::addGlobalArray(260, jcvm::JAVA_ARRAY_T_BYTE);
+    const auto service_buffer = jcvm::Heap::addGlobalArray(260, jcvm::JAVA_ARRAY_T_BYTE);
+    context.setAPDUObjectRef(apdu);
+    context.setAPDUBufferRef(owner_buffer, 0, 0, false);
+    context.setAPDUProcessActive(true);
+    service.setAPDUBufferRef(service_buffer, 0, 0, false);
+
+    expect(jcvm::Context::getAPDUBufferRefFor(apdu) == owner_buffer,
+           "apdu_receiver_returns_original_global_array");
+    {
+      jcvm::Context::ActiveScope active_service(service);
+      expect(jcvm::Context::getAPDUBufferRefFor(apdu) == owner_buffer,
+             "apdu_receiver_keeps_its_buffer_across_context_switch");
+    }
+
+    context.setAPDUProcessActive(false);
+    bool rejected = false;
+    try {
+      jcvm::Context::getAPDUBufferRefFor(apdu);
+    } catch (const jcvm::Exceptions exception) {
+      rejected = exception == jcvm::Exceptions::SecurityException;
+    }
+    expect(rejected, "apdu_buffer_is_unavailable_after_processing");
+    context.setAPDUObjectRef({});
+  }
+
   jcvm::Context::setActiveContext(nullptr);
   return EXIT_SUCCESS;
 }

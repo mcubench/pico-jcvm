@@ -1,0 +1,18 @@
+diff --git a/src/main/java/pico/jcvm/rommask/jcaparser/mask/JCNativeFunctions.java b/src/main/java/pico/jcvm/rommask/jcaparser/mask/JCNativeFunctions.java
+--- a/src/main/java/pico/jcvm/rommask/jcaparser/mask/JCNativeFunctions.java
++++ b/src/main/java/pico/jcvm/rommask/jcaparser/mask/JCNativeFunctions.java
+@@ -84,8 +84,13 @@
+     // Review finding #2: natives that return a JCRE global array (the APDU
+     // buffer) must keep its global reference, so store guards still apply.
+     private boolean returnsGlobalArray(JCANativeMethod method) {
++        String signature = method.getSignature().getFullName();
++        if ("javacard/framework".equals(method.getPackageName())) {
++            return "APDU/getBuffer()[B".equals(signature)
++                    || "APDU/getCurrentAPDUBuffer()[B".equals(signature);
++        }
+         return "pico/jcvm/runtime".equals(method.getPackageName())
+-                && "RuntimeBridge/getAPDUBuffer()[B".equals(method.getSignature().getFullName());
++                && "RuntimeBridge/getAPDUBuffer()[B".equals(signature);
+     }
+
+     private boolean returnsTransientArray(JCANativeMethod method) {

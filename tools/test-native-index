@@ -44,6 +44,12 @@ check(transient_calls == {
 }, "all five runtime bridge array factories use transient registration")
 check(jni.count("heap.addTransientArrayResult") == len(transient_calls),
       "other native array results use ordinary registration")
+global_array_calls = set(re.findall(
+    r"auto ret = (\w+)\([^;]*\);\s+auto retRef = Heap::globalArrayResult", jni))
+check(global_array_calls == {
+    "runtime_RuntimeBridge_getAPDUBuffer", "javacard_framework_APDU_getBuffer",
+    "javacard_framework_APDU_getCurrentAPDUBuffer",
+}, "all APDU buffer entry points preserve the JCRE global array reference")
 check(defs.get("ROM_CLASS_EXPORT_TOKEN_PICO_JCVM_RUNTIME_RUNTIMEBRIDGE") == "0x00",
       "runtime bridge keeps the class token used by SIO dispatch")
 print(f"TEST:SUMMARY pass={total - failures} fail={failures}")

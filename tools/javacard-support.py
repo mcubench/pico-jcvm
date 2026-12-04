@@ -650,7 +650,10 @@ def emit(config: dict[str, bool], out_dir: Path, profile: str) -> None:
     write_if_changed(
         out_dir / "javacard-native-methods.txt",
         "\n".join((
+            "javacard/framework|APDU|APDU/getBuffer()[B|instance",
             "javacard/framework|APDU|APDU/getCLAChannel()B|static",
+            "javacard/framework|APDU|APDU/getCurrentAPDU()Ljavacard/framework/APDU;|static",
+            "javacard/framework|APDU|APDU/getCurrentAPDUBuffer()[B|static",
             "javacard/framework|APDU|APDU/getCurrentState()B|instance",
             "javacard/framework|APDU|APDU/getInBlockSize()S|static",
             "javacard/framework|APDU|APDU/getIncomingLength()S|instance",
@@ -658,6 +661,10 @@ def emit(config: dict[str, bool], out_dir: Path, profile: str) -> None:
             "javacard/framework|APDU|APDU/getOffsetCdata()S|instance",
             "javacard/framework|APDU|APDU/getOutBlockSize()S|static",
             "javacard/framework|APDU|APDU/getProtocol()B|static",
+            "javacard/framework|APDU|APDU/isCommandChainingCLA()Z|instance",
+            "javacard/framework|APDU|APDU/isISOInterindustryCLA()Z|instance",
+            "javacard/framework|APDU|APDU/isSecureMessagingCLA()Z|instance",
+            "javacard/framework|APDU|APDU/isValidCLA()Z|instance",
             "javacard/framework|APDU|APDU/receiveBytes(S)S|instance",
             "javacard/framework|APDU|APDU/sendBytes(SS)V|instance",
             "javacard/framework|APDU|APDU/sendBytesLong([BSS)V|instance",

@@ -6,7 +6,7 @@ repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 apply_sdk_patch() {
   local sdk="$1" expected_commit="$2"
   local checkout="${repo_root}/choupi/javacard-sdk/${sdk}"
-  local patch="${repo_root}/tools/patches/choupi-${sdk}-naming.patch"
+  local patch="${repo_root}/tools/patches/${3:-choupi-${sdk}-naming.patch}"
   [[ -e "${checkout}/.git" ]] || {
     printf 'ERROR: SDK submodule is missing: %s\n' "${checkout}" >&2
     return 1
@@ -27,4 +27,12 @@ apply_sdk_patch() {
 }
 
 apply_sdk_patch javacard-api ea7259be9508ffb4b29c6104ac0a7fa01494f2ba
-apply_sdk_patch rommask 6736a0cd93bcb1318e4064134218f5ffb6d5dfe6
+rommask_commit=6736a0cd93bcb1318e4064134218f5ffb6d5dfe6
+rommask_apdu_patch=choupi-rommask-apdu-global-array.patch
+# The follow-up extends a method added by the naming patch, so the
+# naming patch no longer reverses cleanly once both are applied.
+if ! git -C "${repo_root}/choupi/javacard-sdk/rommask" apply --reverse --check \
+    "${repo_root}/tools/patches/${rommask_apdu_patch}" 2>/dev/null; then
+  apply_sdk_patch rommask "${rommask_commit}"
+fi
+apply_sdk_patch rommask "${rommask_commit}" "${rommask_apdu_patch}"

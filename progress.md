@@ -40757,3 +40757,27 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The source supports preserving transient array identity while clearing contents, and the checks establish the tested lifecycle behavior. The physical probe uses PC/SC disconnect with reset and reconnect. It does not remove board power. Unit restore cases construct arrays directly, and therefore do not inspect persistent records or journal bytes.
 - Decision: Physical cold-start behavior and journal evidence across transient array types remain unverified. No new firmware, VPCD or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/trm-array-review-20261204.log`, step `20261201-1940-same-cap-transients-restore` and `artifacts/logs/same-cap-transient-physical-20261120T200912Z.log`.
+
+## 2026-12-04 Complete native dispatch for the public APDU API 4 min
+
+- Step-Id: `20261204-0832-native-apdu-accessors`
+- Task: PROFILE-01 and FW-28/SHR-07 regression coverage. SPEC INV-03, INV-09 and INV-19.
+- When: '2026-12-04 08:32 CET' - '2026-12-04 08:36 CET'
+- Model: `GPT-6`
+- Change: Bind `getBuffer()`, `getCurrentAPDU()`, `getCurrentAPDUBuffer()` and the four CLA predicates to C++. Instance access follows the active APDU object to its original command buffer across a context switch. The static accessors keep their process-context check. The ROM generator returns the existing global array reference from both buffer natives, preserving the existing storage guard. The APDU class layout remains unchanged.
+- Validation: Generator assertions failed before the new bindings. The patched generator passed 17 checks and the two ROM-mask patches applied to the clean pin. The generated dispatcher contains all 24 public APDU methods, and native-index validation passed eight checks. `tools/test-short-apdu` passed 153 checks, including original global buffer identity in a second context and refusal after processing. VPCD passed 12 transaction fixture checks for accessor identity, select-callback refusal and temporary reference storage rules. Multipackage passed 48 checks, and unchanged ECTester and jc305 JCAlgTest each passed 30 checks across two processes. Fixture verification passed 93 files and the security requirements check reported zero errors.
+- Result: The warning-free ARM `max_crypto` build and diagnostics exclusion check passed in normal mode. The PC build logged existing upstream Rust warnings. The cross-context check ran at the Context boundary. A full SIO applet run remains pending. Host USB access was unavailable for a physical cycle.
+- Decision: Continue the remaining ROM API conversion and keep full APDU physical acceptance open under PROFILE-01.
+- Artifacts/logs: `build/apdu-native-accessors-{red,generator,unit,inventory,pc,transaction,multipackage,ectester,jcalgtest,arm,native-index,release}.log`. Normal ARM UF2 SHA-256 `5933b57a9d3fb257d9678014e83b1e02195c5b5ec276138c2db78211ca1bbdc0`.
+
+## 2026-12-04 Review transient allocation clearing and reuse 1 min
+
+- Step-Id: `20261204-0835-transient-reuse-review`
+- Task: TRM-06 and TRM-08. SPEC INV-13 and INV-19, SEC_INV_011.
+- When: '2026-12-04 08:35 CET' - '2026-12-04 08:36 CET'
+- Model: `GPT-6`
+- Change: Reviewed the array wipe span and ownership lifetime. Clear-event dispatch fills the backing allocation using its stored size, including the prefix on a restored transient object. Its persistent identity is held separately. The same clear resets populated reference-owner entries. When the last owning reference to an array is released, owned mutable byte storage is overwritten through volatile stores before deletion. New owned storage is value-initialized (`choupi/src/jc_types/jc_array.cpp:145-174,225-232,1367-1377`, `choupi/src/jcvm_types/jcvmarray.hpp:49-80,259-270`, `choupi/src/heap.cpp:293-326`).
+- Validation: `tools/test-jcvmarray` passed fill and copy/move. `tools/test-persistent-transaction` links on the current checkout and reported zero failures, including the fresh instance typed-defaults case previously listed as unrunnable under SEC_INV_011. `tools/security-requirements check` reported 0 errors.
+- Result: The implementation supports a full backing-array clear. The host checks observe live array state and fresh instance defaults. They do not measure prior transient contents after actual allocator reuse.
+- Decision: End-to-end evidence for reused storage across applet contexts remains open. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/trm-reuse-review-20261204.log` and `build/trm-typed-defaults-20261204.log`.

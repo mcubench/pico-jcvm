@@ -1496,6 +1496,18 @@ jref_t runtime_RuntimeBridge_getCurrentAPDU() {
   return reference;
 }
 
+std::shared_ptr<JC_Array> javacard_framework_APDU_getBuffer(jref_t receiver) {
+  return Heap::getGlobalArray(Context::getAPDUBufferRefFor(receiver));
+}
+
+jref_t javacard_framework_APDU_getCurrentAPDU() {
+  return runtime_RuntimeBridge_getCurrentAPDU();
+}
+
+std::shared_ptr<JC_Array> javacard_framework_APDU_getCurrentAPDUBuffer() {
+  return javacard_framework_APDU_getBuffer(javacard_framework_APDU_getCurrentAPDU());
+}
+
 jshort_t javacard_framework_APDU_getInBlockSize() {
   // The T=1 ATR omits TA3, so the default IFSC applies.
   return pico_jcvm::kT1DefaultIfsc;
@@ -1538,9 +1550,28 @@ jbool_t javacardx_apdu_util_APDUUtil_isValidCLA(jbyte_t cla) {
 }
 
 jbyte_t javacard_framework_APDU_getCLAChannel() {
-  runtime_RuntimeBridge_getCurrentAPDU();
   return javacardx_apdu_util_APDUUtil_getCLAChannel(
-      runtime_RuntimeBridge_getAPDUBuffer()->getByteEntry(0));
+      javacard_framework_APDU_getCurrentAPDUBuffer()->getByteEntry(0));
+}
+
+jbool_t javacard_framework_APDU_isCommandChainingCLA(jref_t receiver) {
+  return javacardx_apdu_util_APDUUtil_isCommandChainingCLA(
+      javacard_framework_APDU_getBuffer(receiver)->getByteEntry(0));
+}
+
+jbool_t javacard_framework_APDU_isISOInterindustryCLA(jref_t receiver) {
+  return javacardx_apdu_util_APDUUtil_isISOInterindustryCLA(
+      javacard_framework_APDU_getBuffer(receiver)->getByteEntry(0));
+}
+
+jbool_t javacard_framework_APDU_isSecureMessagingCLA(jref_t receiver) {
+  return javacardx_apdu_util_APDUUtil_isSecureMessagingCLA(
+      javacard_framework_APDU_getBuffer(receiver)->getByteEntry(0));
+}
+
+jbool_t javacard_framework_APDU_isValidCLA(jref_t receiver) {
+  return javacardx_apdu_util_APDUUtil_isValidCLA(
+      javacard_framework_APDU_getBuffer(receiver)->getByteEntry(0));
 }
 
 jshort_t runtime_RuntimeBridge_getAPDUIncomingLength() {

@@ -267,6 +267,7 @@ public:
                         uint8_t data_offset = 5) noexcept;
   void setAPDUJavaBuffer(std::shared_ptr<JC_Array> buffer);
   std::shared_ptr<JC_Array> getAPDUJavaBuffer() const noexcept;
+  static jref_t getAPDUBufferRefFor(jref_t receiver);
   jref_t getAPDUBufferRef() const noexcept;
   void setAPDUObjectRef(jref_t reference) noexcept;
   jref_t getAPDUObjectRef() const noexcept;

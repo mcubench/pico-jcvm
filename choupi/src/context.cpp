@@ -1127,6 +1127,27 @@ std::shared_ptr<JC_Array> Context::getAPDUJavaBuffer() const noexcept {
   return this->apdu_java_buffer;
 }
 
+jref_t Context::getAPDUBufferRefFor(const jref_t receiver) {
+  if (!receiver.isGlobalInstance()) {
+    throw Exceptions::SecurityException;
+  }
+  const auto matches = [receiver](const Context *context) {
+    return context != nullptr && context->apdu_process_active &&
+           context->apdu_object_ref == receiver &&
+           context->apdu_buffer_ref.isGlobalArray();
+  };
+  if (matches(active_context)) {
+    return active_context->apdu_buffer_ref;
+  }
+  // An SIO call may temporarily switch to a different applet context.
+  for (const Context *context : retained_contexts) {
+    if (matches(context)) {
+      return context->apdu_buffer_ref;
+    }
+  }
+  throw Exceptions::SecurityException;
+}
+
 jref_t Context::getAPDUBufferRef() const noexcept {
   return this->apdu_buffer_ref;
 }
