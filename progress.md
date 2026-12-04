@@ -41132,3 +41132,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The scoped host tests exercise the production offset selector. The 11 pinned JC305 API CAPs inspected for this step contain no integer table switches, so they could not verify full-VM case and default execution.
 - Remaining: Full-VM execution evidence and the physical CHOUPI cycle remain pending. This session cannot request the required elevated USB access. Normal max_crypto ARM UF2 SHA-256 `b0cf9e2ed59a7de591a61db95a5b4152551daf7fb48ed940dba1687fba646b23`.
 - Artifacts/logs: `build/capin09-int-switch-{selection,boundaries,arm}.log` and `build/capin09-fixture-verification.log`.
+
+## 2026-12-04 Review exception unwind through native dispatch 1 min
+
+- Step-Id: `20261204-1738-native-exception-unwind-review`
+- Task: ASY-09. SPEC INV-19 and INV-22, SEC_INV_012 and SEC_INV_015.
+- When: '2026-12-04 17:37 CET' - '2026-12-04 17:38 CET'
+- Model: `GPT-6`
+- Change: Reviewed native opcode dispatch into the interpreter exception loop. Typed VM exceptions reenter Java handler lookup. If no handler accepts the exception, the interpreter unwinds to its entry frame depth and returns a status. ActiveScope restores the previous context on interpreter exit. Native resource cleanup depends on the individual service's scoped guards (`choupi/src/jc_bytecodes/bc_others.cpp:89-119`, `choupi/src/interpretor.cpp:167,607-705`, `choupi/src/context.cpp:66-77`).
+- Validation: `ASAN_OPTIONS=detect_leaks=0 tools/test-sensitive-buffer` passed 4/4, including stack unwinding with array and raw-buffer guards. `tools/test-native-index` passed 8/8 and `tools/security-requirements check` reported 0 errors.
+- Result: The source supports VM context restoration and cleanup of guarded native resources. The helper tests do not observe native resources during cross-context Java exception handling, and the APDU accumulator cleanup gap noted under TRM-11 remains relevant.
+- Decision: End-to-end cleanup and context equivalence across native services remain unverified. ASY-08 retains the user-reviewed applicability decision. The linked ARM image contains the startup branch that returns non-core-0 execution to Boot ROM and no second-core launch symbol. No new firmware or hardware run was performed.
+- Artifacts/logs: `build/arm/pico2_choupi.elf` and progress step `20261204-0838-exception-cleanup-review`.
