@@ -41233,3 +41233,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The direct PC install path delivers the signed Java byte length and the full array at all three tested lengths. The first attempt with the separate JCAlgTest CAP failed during applet install, so these assertions use the pinned Core CAP.
 - Remaining: Verify card-manager BER parsing and external static-field offsets end to end. This run used the direct PC applet install path and no physical token.
 - Artifacts/logs: `build/capin11-install-length.py`, `build/capin11-core-install-length.log`, `build/capin11-install-length/core-emulator-{127,128,255}.log`, and `build/capin11-install-pc-build.log`.
+
+## 2026-12-04 Review interruption during persistent recovery 1 min
+
+- Step-Id: `20261204-1741-recovery-interruption-review`
+- Task: TX-12. SPEC INV-14, SEC_INV_010 and SEC_INV_020.
+- When: '2026-12-04 17:41 CET' - '2026-12-04 17:42 CET'
+- Model: `GPT-6`
+- Change: Reviewed boot-time fallback and the scope of the existing fault-injection evidence. When mount selects a previous valid snapshot, repair republishes it into the alternate slot while retaining the source. A failed repair can continue booting from the valid source (`src/pico_filesystem.cpp:2989-3003`).
+- Validation: `tools/security-requirements check` reported 0 errors. The fresh overlay run from the TX-10/11 review passed `legacy_migration_recovers_after_power_cut`. That case cuts writes inside `fs_init()` at four positions and confirms the legacy value after a subsequent uninterrupted boot.
+- Result: The migration case supplies direct host evidence of a cut during a boot-time write. Each trial starts from the same committed image. It does not cover consecutive cuts to the same recovering image or interrupted republishing of a rejected current snapshot.
+- Decision: Repeated interruption of one recovery sequence and physical recovery interruption remain unverified. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/tx10-tx11-review-20261204.log` and `tests/unit/rp2350_fs_overlay/rp2350_fs_overlay_test.cpp:3220-3236`.
