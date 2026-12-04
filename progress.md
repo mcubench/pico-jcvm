@@ -41388,3 +41388,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: The new image-size regression failed before the change. The updated CAP parser passed 4,219 checks, 48 corpus CAPs and 100,000 deterministic inputs. Fixture verification passed for 93 files. The fresh normal max_crypto PC build and all 48 authenticated multipackage VPCD checks passed. The normal max_crypto ARM build was warning-free. Diagnostics isolation and the security requirements check passed.
 - Remaining: Descriptor and Directory consistency and runtime initialization coverage remain open. The physical cycle requires elevated host access unavailable here. Normal ARM UF2 SHA-256 `7cb2e094d71f91f1c8aef247545bae44c5cb13eb1c5bce3ebce812d90a4ed0d2`.
 - Artifacts/logs: `build/capin12-static-layout-{red,parser,fixtures,arm,pc,vpcd}.log`.
+
+## 2026-12-04 Review lifecycle recovery after registry write fallback 1 min
+
+- Step-Id: `20261204-1747-registry-publication-callers`
+- Task: TX-28 and TX-20. SPEC INV-14 and INV-18, SEC_INV_010 and SEC_INV_015.
+- When: '2026-12-04 17:46 CET' - '2026-12-04 17:47 CET'
+- Model: `GPT-6`
+- Change: Followed the standalone metadata write result into the two CAP lifecycle callers. INSTALL commits the filesystem recovery journal first and clears it after registry publication reports success. Instance DELETE returns success after registry removal reports success. Both registry operations depend on `write_metadata` reporting the intended new generation (`src/cap_store.cpp:367-388,663-705`, `src/cap_load.cpp:1558-1574,1769-1776`).
+- Validation: `tools/security-requirements check` reported 0 errors. The recorded overlay test `cap_registry_metadata_update_recovers_previous_header_after_cut` passed. It exercises an interrupted write and verifies the old header survives after the caller received failure.
+- Result: The tested interruption preserves the previous header. It does not cover a flash operation that returns normally while the subsequent rescan falls back. In that case the source permits INSTALL to clear its recovery record before the intended registry change is confirmed, or DELETE to report registry removal before it is confirmed.
+- Decision: False success on metadata fallback and the resulting lifecycle recovery behavior remain unverified. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/tx10-tx11-review-20261204.log` and progress step `20261204-1746-cap-metadata-readback-review`.
