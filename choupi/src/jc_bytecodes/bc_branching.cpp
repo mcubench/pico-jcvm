@@ -1170,16 +1170,8 @@ void Bytecodes::bc_itableswitch() {
 
   index = stack.pop_Int();
 
-  if ((index < low_value) || (index > high_value)) {
-    target_offset = default_value;
-  } else {
-    int16_t seek;
-
-    pc.updateFromOffset((static_cast<int64_t>(index) - low_value) *
-                        sizeof(jshort_t));
-    seek = pc.getNextShort();
-    target_offset = seek;
-  }
+  target_offset = branch_offset::integer_table_entry(
+      pc, default_value, low_value, high_value, index);
 
 #ifdef JCRE_SWITCH_PROTECTION
 

@@ -93,6 +93,21 @@ int main() {
   check(jcvm::branch_offset::after_operand(-64, 2) == -67 &&
             jcvm::branch_offset::after_operand(64, 2) == 61,
         "signed branch displacement remains signed after operand adjustment");
+  const uint8_t table[] = {0xff, 0xfd, 0x00, 0x12};
+  jcvm::pc_t low_case(table, table, table + sizeof(table));
+  check(jcvm::branch_offset::integer_table_entry(
+            low_case, 25, INT32_MIN, INT32_MIN + 1, INT32_MIN) == -3,
+        "integer switch selects first entry at INT32_MIN");
+  jcvm::pc_t high_case(table, table, table + sizeof(table));
+  check(jcvm::branch_offset::integer_table_entry(
+            high_case, 25, INT32_MAX - 1, INT32_MAX, INT32_MAX) == 18,
+        "integer switch selects last entry at INT32_MAX");
+  jcvm::pc_t default_case(table, table, table + sizeof(table));
+  check(jcvm::branch_offset::integer_table_entry(
+            default_case, 25, INT32_MIN, INT32_MIN + 1, INT32_MAX) == 25 &&
+            default_case.getValue() == table,
+        "integer switch default leaves the case table unread");
+
   const uint8_t long_code[2400] = {};
   jcvm::pc_t backward_branch(long_code + 2201, long_code,
                              long_code + sizeof(long_code));

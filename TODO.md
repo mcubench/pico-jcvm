@@ -77,7 +77,7 @@ normal image where practical. Measure before optimizing.
 
 ### CAPIN-09
 
-- [ ] Complete end-to-end `itableswitch` execution checks for case and default selection with bounds outside the signed-short range. Host decoder tests cover both signed-int limits, exact width, and truncated headers and entries.
+- [ ] Complete end-to-end `itableswitch` execution checks for case and default selection with bounds outside the signed-short range. Host tests cover decoder width and truncation, plus runtime case-offset selection at both signed-int limits and default selection without reading the table.
 
 ### CAPIN-10
 

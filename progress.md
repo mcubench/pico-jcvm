@@ -41122,3 +41122,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The source supports the absence of an ordinary return from the default fault handlers. Clearing BSS does not establish an early scrub of all sensitive retained RAM. The overlay checks do not model hardware exception escalation or brown-out behavior.
 - Decision: Actual fault termination, retained RAM cleanup before interrupt service, and physical brown-out recovery remain unverified. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/arm/pico2_choupi.elf` and `build/mie-recovery-review-20261204.log`.
+
+## 2026-12-04 Exercise integer table-switch case selection
+
+- Step-Id: `20261204-1737-int-switch-case-selection`
+- Task: CAPIN-09, BCV-07 and BCV-04. SPEC INV-18 and INV-22.
+- Change: Reuse the interpreter's integer table-entry selection in the bounded-PC regression suite. Exercise first and last entries at the signed 32-bit limits, a negative displacement and a default that leaves the case table unread.
+- Validation: `tools/test-cap-bytecode-pc-bounds` passed 27/27 and `tools/test-cap-instruction-boundaries` passed 23/23. Fixture verification passed for 93 files and the security requirements check reported zero errors. Normal max_crypto ARM built without warnings and passed diagnostics isolation.
+- Result: The scoped host tests exercise the production offset selector. The 11 pinned JC305 API CAPs inspected for this step contain no integer table switches, so they could not verify full-VM case and default execution.
+- Remaining: Full-VM execution evidence and the physical CHOUPI cycle remain pending. This session cannot request the required elevated USB access. Normal max_crypto ARM UF2 SHA-256 `b0cf9e2ed59a7de591a61db95a5b4152551daf7fb48ed940dba1687fba646b23`.
+- Artifacts/logs: `build/capin09-int-switch-{selection,boundaries,arm}.log` and `build/capin09-fixture-verification.log`.

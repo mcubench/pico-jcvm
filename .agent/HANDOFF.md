@@ -37,7 +37,7 @@ Updated 2026-12-04. Use [TODO.md](../TODO.md) for priorities and
   RV-43 injection.
 - RES-03/BCV-32, R41/R42, RV-05 alias recovery and SCP03 framing pass offline.
   TX-27 capacity recovery, TX-28 journal mismatch and FW-18 history pass offline.
-  CAPIN-09 signed limits and truncation pass in the host decoder. Integer
+  CAPIN-09 decoding and runtime offset selection pass in host tests. Full-VM
   switch execution, BCV-04 nested fetch and current physical checks remain open.
 - The new JCAlgTest extended reference and declared applet-version pair
   are in place. A fresh jCardSim run reproduced all 8,626 statuses. The saved
