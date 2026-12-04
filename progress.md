@@ -40829,3 +40829,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The source and archived physical evidence support explicit clearing for the tested card reset. Startup source supports BSS and USB DPRAM clearing on firmware restart. It does not establish a startup scrub of retired data in the entire native heap or stack.
 - Decision: Security effects of an actual RP2350 warm restart with retained SRAM remain unverified. No new firmware, VPCD or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/arm/pico2_choupi.elf.map`, `artifacts/logs/same-cap-transient-physical-20261120T200912Z.log` and progress step `20261121-2138-ee11-streaming-digest`.
+
+## 2026-12-04 Review residual data in recovery and diagnostics 1 min
+
+- Step-Id: `20261204-0839-transient-diagnostics-review`
+- Task: TRM-13 and CRY-12 evidence cross-check. SPEC INV-13, INV-14, INV-24 and INV-27, SEC_INV_011 and SEC_INV_013.
+- When: '2026-12-04 08:39 CET' - '2026-12-04 08:40 CET'
+- Model: `GPT-6`
+- Change: Reviewed overlay restore failure, filesystem event output and the retained watchdog health record. The reviewed post-read restore rejection branches clear the mirror before returning. Normal integrity events report reasons and counters. Detailed tag diagnostics and watchdog trace extraction are telemetry-gated. DF7E explicitly writes zeroes into its two watchdog detail fields in a normal build (`src/pico_filesystem.cpp:1027-1083,1140-1183`, `src/choupi_pico2.cpp:135-147,169-194,315-326`).
+- Validation: `tools/test-rp2350-fs-overlay` reported zero failures, including rejection, quarantine and reinitialization cases. `tools/test-no-debug-traces` passed against the existing normal ARM UF2 SHA-256 `5933b57a9d3fb257d9678014e83b1e02195c5b5ec276138c2db78211ca1bbdc0`; `tools/security-requirements check` reported 0 errors.
+- Result: The artifact check verifies provenance, selected development strings and hook exclusions. The recovery tests verify the resulting filesystem state. Neither checks the actual normal-image serial or DF7E bytes after recovery with known transient data previously present.
+- Decision: Dynamic evidence for residual data in normal-image recovery output remains open. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/trm-recovery-diagnostics-20261204.log` and `build/arm/build-provenance.txt`.
