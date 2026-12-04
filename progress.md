@@ -41077,3 +41077,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The foreground event pump does not run inside the reviewed context transition. A reset callback can run at a cooperative service point, and prior review established that it reaches VM cleanup. The available evidence does not establish correct resumption if reset occurs during a nested applet call or a native operation.
 - Decision: Reset during nested execution and privilege behavior across actual ARM exceptions remain unverified. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `tools/test-ccid-progress-flow` and progress step `20261204-1735-usb-interrupt-isolation-review`.
+
+## 2026-12-04 Review CCID transfer ownership and completion matching 1 min
+
+- Step-Id: `20261204-1736-ccid-completion-review`
+- Task: ASY-03 and ASY-04. SPEC INV-05, INV-09 and INV-22, SEC_INV_005 and SEC_INV_021.
+- When: '2026-12-04 17:36 CET' - '2026-12-04 17:37 CET'
+- Model: `GPT-6`
+- Change: Reviewed transfer completion across the ARM USB controller, TinyUSB and CCID. Active USB uses CPU copies into dedicated controller RAM. CCID bounds OUT completion against the recorded armed length and buffer capacity. The IN handler distinguishes an extension and pending zero-length packet from final completion using current flags. Flash operations use synchronous `flash_safe_execute` calls (`src/ccid_device.cpp:1648-1708`, `src/pico_filesystem.cpp:928-932`, TinyUSB `device/usbd.c:644-664`).
+- Validation: `tools/test-ccid-progress-flow` passed 43/43, `tools/test-ccid-rx-framing` passed and `tools/security-requirements check` reported 0 errors. The ARM symbol check showed the USB endpoint entry point and no live SDK DMA channel or SHA accelerator finish symbol.
+- Result: The reviewed USB path separates packet RAM from applet memory. Completion matching uses endpoint addressing and current class state. The callback carries no transfer generation, and ordinary successful IN completion has no independent normal-build final-in-flight check. The host checks do not establish rejection of a stale completion across reset and rearm.
+- Decision: Actual controller completion ordering and stale-event handling across reset remain unverified. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/arm/pico2_choupi.elf` and the rerunnable host wrappers listed above.
