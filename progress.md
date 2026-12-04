@@ -41244,3 +41244,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: Verified 93 immutable fixture files. `tools/env python3 tests/integration/pc_vpcd_multipackage_test.py --install-smoke --timeout 15` passed. The unchanged JC305 Core CAP returned 9000 on INSTALL with the long-form field. Both Multi instances installed. The security requirements check reported zero errors.
 - Remaining: Verify parser rejection cases and external static-field offsets. No firmware source changed and no physical token was exercised.
 - Artifacts/logs: `build/capin11-gp-install.log`, `build/capin11-gp-fixtures.log`, and `artifacts/logs/host-vpcd-multipackage-apdu-20261204T164155Z.log`.
+
+## 2026-12-04 Review privilege state across persistent recovery 1 min
+
+- Step-Id: `20261204-1742-recovered-privilege-review`
+- Task: TX-13 with GP-01 evidence cross-check. SPEC INV-11, INV-12 and INV-14, SEC_INV_020 and SEC_INV_024.
+- When: '2026-12-04 17:41 CET' - '2026-12-04 17:42 CET'
+- Model: `GPT-6`
+- Change: Reviewed SCP03 session clearing and persisted key loading. Reset clears active authentication, security level and session keys. New authentication loads durable credential state. A missing keyset is refused if the personalization marker survives. On the first successful key replacement, the marker is attempted after the keyset commits, and marker failure does not change the result of PUT KEY (`src/scp03.cpp:91-109,262-274,631-656`).
+- Validation: `ASAN_OPTIONS=detect_leaks=0 tools/test-scp03-keys` passed 28/28 after the default run stopped under the sandbox tracer. `tools/test-ccid-apdu-route` passed 30/30 and `tools/security-requirements check` reported 0 errors.
+- Result: The source supports discarding volatile authentication. The keyset and marker can be present in different committed generations. Ordinary checks exercise key loading, attempts and routing; they do not prove that first personalization cannot be lost when recovering from a storage interruption or fallback affecting durable records.
+- Decision: Physical interruption evidence for key replacement and stale privilege restoration remains open. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/tx13-review-20261204.log` and `docs/security/architecture-security.md` C6/C7.
