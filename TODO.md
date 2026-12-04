@@ -169,7 +169,7 @@ normal image where practical. Measure before optimizing.
 
 ### PROFILE-01
 
-- [ ] Remove the remaining built-in Java method bodies under INV-03 while preserving CAP linkage and installed object layouts. The last recorded ARM max_crypto ROM inventory had 449 concrete Java method bodies. Convert API behavior to C++ and verify the linked firmware ROM has no executable Java API bodies.
+- [ ] Remove the remaining built-in Java method bodies under INV-03 while preserving CAP linkage and installed object layouts. The 2026-12-04 normal ARM max_crypto inventory found 390 concrete Java signatures outside native dispatch. See `20261204-1732-rom-api-inventory` in [progress.md](progress.md). Convert API behavior to C++ and verify the linked firmware ROM has no executable Java API bodies.
 - [ ] Confirm the native APDU API with unchanged applets on physical ARM.
   The generated ROM binds all 24 public APDU methods to C++. Host checks
   cover illegal transitions, short and extended metadata, Le, chaining,

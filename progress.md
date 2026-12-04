@@ -41009,3 +41009,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The path supports mediation by trusted native software. The reviewed product firmware uses no independent native privilege boundary between its internal services. These checks do not establish which bus masters or privilege levels can access crypto registers at runtime.
 - Decision: Peripheral access attribution and hardware enforcement of authorized service access remain unverified. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/arm/pico2_choupi.elf` and progress step `20261204-1732-native-privilege-review`.
+
+## 2026-12-04 Recount executable Java signatures in the ROM build
+
+- Step-Id: `20261204-1732-rom-api-inventory`
+- Task: PROFILE-01, SPEC INV-03.
+- Change: Reconciled the current max_crypto JCA method declarations with the generated dispatcher. Counted concrete declarations without a native binding, including constructors and non-API ROM code.
+- Validation: Every one of the 276 dispatcher signatures matched a JCA declaration. The PC staging dispatcher and the ARM-generated dispatcher were byte-identical. The security requirements check reported zero errors.
+- Result: 390 concrete Java signatures remain. The largest groups are javacard.framework (68), javacard.security (59), javacardx.framework.tlv (56), org.globalplatform (47), and javacard.framework.service (35). The inventory uses generator inputs and output. It does not independently disassemble the linked UF2.
+- Decision: Continue with the remaining framework API paths. The old 449 count remains historical.
+- Artifacts/logs: `build/profile01-rom-inventory.py` and `build/profile01-rom-inventory.log`.
