@@ -40589,3 +40589,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The reclamation case protects a distinct owner through snapshot recovery. The journal and owner-map cases exercise separate pieces. Together they do not establish that replay of an applet-originated journal update preserves two sibling owners with otherwise matching field identities.
 - Decision: End-to-end journal ownership through replay and owner-ID reuse remains unverified. No new firmware, VPCD or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/tx29-owner-replay-20261204.log`.
+
+## 2026-12-04 Convert APDU response sending to native dispatch 3 min
+
+- Step-Id: `20261204-0822-native-apdu-send`
+- Task: PROFILE-01, SPEC INV-03 and INV-09.
+- When: '2026-12-04 08:22 CET' - '2026-12-04 08:25 CET'
+- Model: `GPT-6`
+- Change: Bind `sendBytes()`, `sendBytesLong()` and `setOutgoingAndSend()` to C++ in the generated ROM. The three methods share the existing response accumulator. It validates signed offsets and lengths before copying, reports `APDUException.BUFFER_BOUNDS` for invalid slices, and reports `APDUException.ILLEGAL_USE` for sends in the wrong state or beyond the declared response length.
+- Validation: The new bounds regression failed before the fix. Afterward `tools/test-short-apdu` passed 23 parser and 118 Context checks, including invalid slices and recovery after a rejected chunk. The support generator passed 17 tests, the generated ARM dispatcher routes all three methods to C++, and the native index check passed seven tests. Direct VPCD covered `sendBytes()` in both chaining modes through the existing transaction fixture, `sendBytesLong()` through 18 HMAC vectors, and `setOutgoingAndSend()` through the unchanged ECTester CAP. ECTester and jc305 JCAlgTest each passed 30 checks across two processes. Fixture verification passed 93 files and the security requirements check reported zero errors.
+- Result: The warning-free ARM `max_crypto` build and diagnostics exclusion check passed in normal mode. The PC build logged existing upstream Rust warnings. Hardware cycle and physical APDU acceptance remain unverified because host USB access was unavailable.
+- Decision: Continue native APDU conversion under PROFILE-01 and retain the physical validation item.
+- Artifacts/logs: `build/apdu-native-send-{red,green,generator,pc,transaction,hmac,ectester,jcalgtest,native-index,arm,release}.log`. Normal ARM UF2 SHA-256 `cdc9de78dd703b9954921c327453786987b96b302f8cee8694aa910cc0252b34`.

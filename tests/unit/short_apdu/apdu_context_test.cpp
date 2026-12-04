@@ -7,6 +7,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <memory>
+#include <utility>
 
 namespace {
 void expect(const bool condition, const char *name) {
@@ -48,12 +49,24 @@ int main() {
   buffer->setByteEntry(1, 0x22);
   buffer->setByteEntry(2, 0x33);
   buffer->setByteEntry(3, 0x44);
+  for (const auto &bounds : {std::pair<jcvm::jshort_t, jcvm::jshort_t>{-1, 1},
+                             {0, -1}, {32767, 1}, {4, 1}}) {
+    expect(throws_apdu_exception([&] {
+             context.setAPDUOutgoing(buffer, bounds.first, bounds.second);
+           }) && context.consumePendingAPDUExceptionReason() == 2 &&
+               context.getAPDUState() == 4 && context.getAPDUOutgoingLength() == 0,
+           "invalid_send_buffer_bounds_leave_response_unchanged");
+  }
   context.setAPDUOutgoing(buffer, 0, 2);
   expect(context.getAPDUState() == 5 &&
              context.getAPDUOutgoingLength() == 2 &&
              context.getAPDUOutgoingByte(0) == 0x11 &&
              context.getAPDUOutgoingByte(1) == 0x22,
          "partial_outgoing");
+  expect(throws_apdu_exception([&] { context.setAPDUOutgoing(buffer, 0, 3); }) &&
+             context.consumePendingAPDUExceptionReason() == 1 &&
+             context.getAPDUState() == 5 && context.getAPDUOutgoingLength() == 2,
+         "reject_send_past_declared_length_then_allow_retry");
   context.setAPDUOutgoing(buffer, 2, 2);
   expect(context.getAPDUState() == 6 &&
              context.getAPDUOutgoingLength() == 4 &&
@@ -66,7 +79,8 @@ int main() {
              context.getAPDUState() == 6 && !context.isAPDUOutgoingNoChaining(),
          "reject_direction_change_after_sending");
   expect(throws_apdu_exception(
-             [&context, &buffer] { context.setAPDUOutgoing(buffer, 0, 1); }),
+             [&context, &buffer] { context.setAPDUOutgoing(buffer, -1, 1); }) &&
+             context.consumePendingAPDUExceptionReason() == 1,
          "reject_send_after_complete");
 
   context.setAPDUBufferRef(jcvm::jref_t{}, 0, 0, true);

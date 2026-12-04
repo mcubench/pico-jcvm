@@ -56,5 +56,5 @@ Updated 2026-12-04. Use [TODO.md](../TODO.md) for priorities and
   evidence is pending under DIAGNOSTICS-ARM-20261128. The
   [Hazard3 investigation](../docs/archive/riscv_support_20261129.md) is historical.
 - ECTester scoped EC checks and fresh-image PC restart pass. Recreate affected older PC images.
-- Native APDU incoming metadata passes offline. Physical APDU and ECTester checks, the jc305 rerun and WIN-PQC-CLIENT-20261201 remain open.
+- Native APDU metadata and sends pass offline. Physical APDU and ECTester checks, the jc305 rerun and WIN-PQC-CLIENT-20261201 remain open.
 - AC-01 empty-card UF2s passed offline. Cutover and WIN-PROFILES-EMPTY-CARD-20261203 remain open.

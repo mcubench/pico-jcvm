@@ -281,8 +281,8 @@ public:
   bool isAPDUOutgoingNoChaining() const noexcept;
   void markAPDUIncomingReceived();
   jshort_t receiveAPDUBytes(jshort_t offset);
-  void setAPDUOutgoing(std::shared_ptr<JC_Array> buffer, uint16_t offset,
-                       uint16_t length);
+  void setAPDUOutgoing(std::shared_ptr<JC_Array> buffer, jshort_t offset,
+                       jshort_t length);
   uint8_t getAPDUOutgoingByte(uint16_t index) const;
   /// Clear response bytes once copied to the transport (CRY-12).
   void clearAPDUResponseData() noexcept { this->apdu_response_data.fill(0); }

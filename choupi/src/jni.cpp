@@ -1569,12 +1569,24 @@ jshort_t javacard_framework_APDU_receiveBytes(jref_t, jshort_t offset) {
 void runtime_RuntimeBridge_setAPDUOutgoing(
     std::shared_ptr<JC_Array> buffer, const jshort_t offset,
     const jshort_t length) {
-  if (offset < 0 || length < 0) {
-    throw Exceptions::ArrayIndexOutOfBoundsException;
-  }
-  Context &context = Context::getActiveContext();
-  context.setAPDUOutgoing(std::move(buffer), static_cast<uint16_t>(offset),
-                          static_cast<uint16_t>(length));
+  Context::getActiveContext().setAPDUOutgoing(std::move(buffer), offset, length);
+}
+
+void javacard_framework_APDU_sendBytes(jref_t, jshort_t offset, jshort_t length) {
+  runtime_RuntimeBridge_setAPDUOutgoing(runtime_RuntimeBridge_getAPDUBuffer(),
+                                      offset, length);
+}
+
+void javacard_framework_APDU_sendBytesLong(
+    jref_t, std::shared_ptr<JC_Array> buffer, jshort_t offset, jshort_t length) {
+  runtime_RuntimeBridge_setAPDUOutgoing(std::move(buffer), offset, length);
+}
+
+void javacard_framework_APDU_setOutgoingAndSend(
+    jref_t receiver, jshort_t offset, jshort_t length) {
+  javacard_framework_APDU_setOutgoing(receiver);
+  javacard_framework_APDU_setOutgoingLength(receiver, length);
+  javacard_framework_APDU_sendBytes(receiver, offset, length);
 }
 
 void runtime_RuntimeBridge_resetSensitiveResult() {

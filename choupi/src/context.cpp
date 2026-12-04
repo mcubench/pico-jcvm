@@ -1238,17 +1238,23 @@ jshort_t Context::receiveAPDUBytes(const jshort_t offset) {
 }
 
 void Context::setAPDUOutgoing(std::shared_ptr<JC_Array> buffer,
-                              const uint16_t offset,
-                              const uint16_t length) {
+                              const jshort_t offset,
+                              const jshort_t length) {
   if (!buffer || buffer->getType() != JAVA_ARRAY_T_BYTE) {
     throw Exceptions::NullPointerException;
   }
-  if (static_cast<uint32_t>(offset) + length > buffer->size()) {
-    throw Exceptions::ArrayIndexOutOfBoundsException;
+  if (this->apdu_state != 4 && this->apdu_state != 5) {
+    this->pending_apdu_exception_reason = 1; // APDUException.ILLEGAL_USE
+    throw Exceptions::APDUException;
   }
-  if ((this->apdu_state != 4 && this->apdu_state != 5) ||
-      static_cast<uint32_t>(this->apdu_response_sent_length) + length >
-          this->apdu_response_declared_length) {
+  if (offset < 0 || length < 0 ||
+      static_cast<uint32_t>(offset) + length > buffer->size()) {
+    this->pending_apdu_exception_reason = 2; // APDUException.BUFFER_BOUNDS
+    throw Exceptions::APDUException;
+  }
+  if (static_cast<uint32_t>(this->apdu_response_sent_length) + length >
+      this->apdu_response_declared_length) {
+    this->pending_apdu_exception_reason = 1; // APDUException.ILLEGAL_USE
     throw Exceptions::APDUException;
   }
   for (uint16_t index = 0; index < length; ++index) {
