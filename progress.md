@@ -40877,3 +40877,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The tested card and applet events clear these arrays without requiring removal of power. The VM reset path clears the queued response but does not explicitly zero the separate native APDU accumulator in each retained context. USB bus reset also leaves the manager response queue for the next virtual power-on to clear. These are storage lifetime gaps, with no residual data disclosure demonstrated.
 - Decision: Exact cleanup of all retained session buffers and product behavior for USB suspend, retained-power disconnect and MCU warm reset remain open. No new firmware, VPCD or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `artifacts/logs/same-cap-transient-physical-20261120T200912Z.log` and progress steps `20261204-0831-ccid-usb-event-review` and `20261204-0838-warm-reset-clearing-review`.
+
+## 2026-12-04 Review transient allocation failure publication 1 min
+
+- Step-Id: `20261204-0842-transient-allocation-review`
+- Task: TRM-17. SPEC INV-14, INV-16 and INV-19, SEC_INV_017 and SEC_INV_005.
+- When: '2026-12-04 08:41 CET' - '2026-12-04 08:42 CET'
+- Model: `GPT-6`
+- Change: Reviewed storage construction, handle registration and transaction allocation tracking after `03a1270b`. The native factories translate backing allocation and handle exhaustion to `SystemException.NO_TRANSIENT_SPACE`. Generated dispatch publishes the return reference to Java only after heap registration succeeds. Both local registration branches install an array into the heap before calling `noteTransactionAllocation`, which can grow a vector when an applet transaction is active (`choupi/src/jni.cpp:386-414,1730-1769,1772-1824`, `choupi/src/heap.cpp:1134-1166`, `choupi/src/context.cpp:533,558-563`).
+- Validation: `tools/test-transient-allocation-failures` now links and passed 14 checks across both configurations, including exact reason codes and local/global handle exhaustion. `tools/test-native-index` passed 8/8 and `tools/security-requirements check` reported 0 errors. The test filesystem stub returns false for applet transaction activity.
+- Result: The older tracker link failure no longer reproduces. Source shows a failure window during active transactions: if tracking allocation throws `std::bad_alloc` after slot installation, registration reports NO_TRANSIENT_SPACE and the slot stays populated without returning its reference. No partially initialized array is returned on that path. The current unit tests cannot exercise this failure window.
+- Decision: Handling and evidence for failure after slot installation remain open, including reclamation of the unreturned handle. No new firmware, VPCD or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/trm17-allocation-20261204.log` and the generated ARM dispatch in `build/arm/choupi-generated/jni.hpp`.
