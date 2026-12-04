@@ -41445,3 +41445,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The source supports alias-safe copying in the reviewed paths. The persistence test overlaps two distinct writes over time. It does not exercise a single persistent copy with overlapping source and destination ranges. Neither suite establishes overlap behavior across all native crypto APIs.
 - Decision: Persistent self-copy and crypto input/output overlap coverage remain open. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/api07-overlap-20261204.log` and `build/api07-persistence-20261204.log`.
+
+## 2026-12-04 Review unsupported native crypto factory inputs 1 min
+
+- Step-Id: `20261204-1749-crypto-factory-refusal-review`
+- Task: API-08. SPEC INV-04 and INV-23, SEC_INV_015.
+- When: '2026-12-04 17:48 CET' - '2026-12-04 17:49 CET'
+- Model: `GPT-6`
+- Change: Reviewed native Cipher and RandomData factory dispatch against build capability checks. Cipher rejects external access and resolves supported algorithm or cipher/padding pairs before creating the object. RandomData checks the requested algorithm against build capabilities before allocating its receiver (`choupi/src/native_cipher.cpp:299-343,1274-1287`, `choupi/src/native_random.cpp:283-296`).
+- Validation: `tools/env python3 tools/test-javacard-support.py` passed 17/17 and `tools/security-requirements check` reported 0 errors. Existing upstream API evidence records unsupported algorithms returning reason 3 on the prior VPCD revision.
+- Result: The generator tests establish configuration behavior and the source shows refusal before allocation for the reviewed factories. They do not execute the full unsupported algorithm and parameter matrix through the current ARM native entry points.
+- Decision: Current-image physical coverage for unsupported parameters remains open. No new firmware, VPCD or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `tools/test-javacard-support.py` and the existing API-08 tracker evidence.
