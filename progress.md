@@ -41490,3 +41490,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The tested lookup ties instance access to receiver identity and active processing. The tests exercise Context directly. They do not prove reference provenance through all SIO and native paths or authorize unrelated JCRE services.
 - Decision: Full cross-context applet dispatch evidence for these APDU native entry points remains open. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/api11-review-20261204.log`.
+
+## 2026-12-04 Review APDU output publication on errors 1 min
+
+- Step-Id: `20261204-1751-native-error-output-review`
+- Task: API-12 with TRM-11 evidence cross-check. SPEC INV-09, INV-19 and INV-22, SEC_INV_009 and SEC_INV_013.
+- When: '2026-12-04 17:50 CET' - '2026-12-04 17:51 CET'
+- Model: `GPT-6`
+- Change: Reviewed the APDU response staging and publication path. The CCID local response starts initialized and has a scope wipe. The VM copies staged bytes only after response status, state and capacity checks. Exceptions and abandoned applet transactions set the published data length to zero (`src/ccid_device.cpp:835-836`, `choupi/src/main.cpp:2949-3009`).
+- Validation: `tools/test-short-apdu` passed 153 checks and `tools/security-requirements check` reported 0 errors. The suite verifies bounded assembly and rejection cases at the Context boundary.
+- Result: The source supports suppression of incomplete output for the reviewed transport path. The tests do not observe actual wire bytes after a failure during native copy-out or establish error handling for all native result buffers. The separate accumulator retention finding remains under TRM-11.
+- Decision: End-to-end native failure output coverage remains open. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/api12-review-20261204.log` and progress step `20261204-0838-exception-cleanup-review`.
