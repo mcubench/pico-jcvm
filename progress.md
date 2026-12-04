@@ -41019,3 +41019,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: 390 concrete Java signatures remain. The largest groups are javacard.framework (68), javacard.security (59), javacardx.framework.tlv (56), org.globalplatform (47), and javacard.framework.service (35). The inventory uses generator inputs and output. It does not independently disassemble the linked UF2.
 - Decision: Continue with the remaining framework API paths. The old 449 count remains historical.
 - Artifacts/logs: `build/profile01-rom-inventory.py` and `build/profile01-rom-inventory.log`.
+
+## 2026-12-04 Review DMA and peripheral permission boundaries 1 min
+
+- Step-Id: `20261204-1734-peripheral-permissions-review`
+- Task: HW-08 with HW-03 and HW-07 evidence cross-check. SPEC INV-09 and INV-19, SEC_INV_005 and SEC_INV_021.
+- When: '2026-12-04 17:34 CET' - '2026-12-04 17:35 CET'
+- Model: `GPT-6`
+- Change: Reviewed the active ARM USB transfer path and searched the product sources for DMA and peripheral access-controller configuration. TinyUSB copies packets between USB controller DPRAM and firmware-selected transfer buffers with CPU byte copies. The linked ELF contains `dcd_edpt_xfer`; no SDK DMA channel or SHA accelerator routines appeared in the symbol check (`portable/raspberrypi/rp2040/rp2040_usb.c:57-63,125-138,222-243`).
+- Validation: `tools/test-ccid-rx-framing` passed, including frame length and transfer-capacity checks, and `tools/security-requirements check` reported 0 errors. The frame suite exercises software bounds outside the controller.
+- Result: The reviewed USB path uses native-owned buffers and does not rely on a general DMA transfer. No product configuration for independent DMA or peripheral access control was found in the reviewed sources. A symbol scan and host framing tests do not establish effective hardware bus permissions.
+- Decision: Runtime peripheral permission enforcement remains unverified. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/arm/pico2_choupi.elf` and progress step `20261204-1734-crypto-register-review`.
