@@ -41031,3 +41031,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The reviewed USB path uses native-owned buffers and does not rely on a general DMA transfer. No product configuration for independent DMA or peripheral access control was found in the reviewed sources. A symbol scan and host framing tests do not establish effective hardware bus permissions.
 - Decision: Runtime peripheral permission enforcement remains unverified. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/arm/pico2_choupi.elf` and progress step `20261204-1734-crypto-register-review`.
+
+## 2026-12-04 Review ARM fault recovery and reset protection checks 1 min
+
+- Step-Id: `20261204-1735-hardware-fault-recovery-review`
+- Task: HW-14 and HW-12. SPEC INV-14 and INV-22, SEC_INV_015, SEC_INV_020 and SEC_INV_024.
+- When: '2026-12-04 17:34 CET' - '2026-12-04 17:35 CET'
+- Model: `GPT-6`
+- Change: Reviewed the linked HardFault handler and product startup. The ARM image retains the weak SDK breakpoint handler. Product startup records the watchdog reset cause and stops if filesystem initialization fails. It enables the runtime watchdog after successful filesystem initialization. The reviewed entry path does not validate applet hardware protection configuration (`pico_crt0/crt0.S:349`, `src/choupi_pico2.cpp:310-367`).
+- Validation: `tools/test-no-debug-traces` passed for normal ARM UF2 SHA-256 `e32ef32e69aacabd1b7a0eb16293d79c6f98f8beb2c6c0f01d8ba6cbbf816808`; `tools/security-requirements check` reported 0 errors. The recorded overlay checks cover refusal and recovery from invalid snapshots in the flash model.
+- Result: The source establishes filesystem failure handling and the runtime watchdog boundary. The installed watchdog does not cover the initial filesystem mount on this startup path. The default HardFault handler and these checks do not establish secure recovery after a CPU fault or validation of effective protection after reset.
+- Decision: Actual hardware fault recovery, protection read-back and retained-state clearing remain unverified. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/arm/pico2_choupi.elf` and `build/mie-recovery-review-20261204.log`.
