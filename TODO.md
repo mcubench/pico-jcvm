@@ -92,6 +92,8 @@ normal image where practical. Measure before optimizing.
 - [ ] Verify Descriptor↔Class and StaticField consistency, frame/throw/entry
   validation, AID namespaces and invalid LOAD recovery (B5, C6, D1, D2). The host CAP parser covers
   unequal-length StaticField array initializers and truncated primitive data.
+  The legacy test command now runs that parser suite after removal of unused
+  StaticField accessors.
   Audit remaining packed CAP reads after the byte-wise offset changes. Measure
   repeated validation before caching validated CAP views by slot and
   CRC/generation. See [the detailed cases](.agent/archive/2026-11-21-backlog-compaction/TODO.md#capin-12).

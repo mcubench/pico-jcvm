@@ -21,7 +21,6 @@ checks=(
   "cap-package-method-ref|#3|${repo_root}/tools/test-cap-package-method-ref-vpcd"
   "load-only-static|#17|${repo_root}/tools/test-load-only-static-vpcd"
   "stack-frame-guards|#4 #25|${repo_root}/tools/test-stack-frame-guards"
-  "cap-static-field|#28|${repo_root}/tools/test-cap-static-field"
   "randomness-sources|#11 C|${repo_root}/tools/test-randomness-sources"
 )
 xpass=0

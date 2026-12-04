@@ -57,4 +57,4 @@ Updated 2026-12-04. Use [TODO.md](../TODO.md) for priorities and
   evidence is pending under DIAGNOSTICS-ARM-20261128.
 - ECTester fresh-image restart passes. Recreate affected PC images. WIN-PQC-CLIENT-20261201 remains open.
 - APDU, JCSystem, AID and the two read-only Util short methods bind natively. Physical checks and the jc305 rerun remain due.
-- StaticField initializer traversal passes the host CAP parser checks. AC-01 empty-card UF2s passed offline. Cutover and WIN-PROFILES-EMPTY-CARD-20261203 remain open.
+- Unused StaticField accessors were removed. The host CAP parser checks pass. AC-01 empty-card UF2s passed offline. Cutover and WIN-PROFILES-EMPTY-CARD-20261203 remain open.

@@ -41346,3 +41346,12 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The current INSTALL path still uses the runtime ownership boundary that prevents an independent applet transaction there. The abandoned-transaction case during install remains uncovered. Successful focused INSTALL argument tests do not exercise that boundary.
 - Decision: INSTALL applet transaction semantics and end-to-end coverage remain open. No new firmware, VPCD or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/tx23-review-20261204.log` and `artifacts/logs/delpol3-test-jcsystem-transaction-applet.log`.
+
+## 2026-12-04 Remove unused StaticField accessors
+
+- Step-Id: `20261204-1745-remove-static-field-accessors`
+- Task: CAPIN-12, CAP-06 and CAP-14. SPEC INV-18 and INV-22.
+- Change: Delete the unused accessors that treated variable-size initializer records as fixed-size entries. Preserve the StaticField component layout and the test command. The command now exercises the live CAP parser cases added in `1ca5a0b3`, and the obsolete expected failure leaves the review runner.
+- Validation: Verified 93 immutable fixture files. The CAP parser passed 4,217 checks, including 48 corpus CAPs and 100,000 deterministic inputs. The fresh normal max_crypto PC build and full multipackage VPCD suite passed all 48 checks. The normal max_crypto ARM build was warning-free, diagnostics isolation passed, and the security requirements check reported zero errors.
+- Remaining: Cross-component validation and runtime initialization gaps remain open for independent review. The physical cycle could not run because this session cannot request elevated host access. Normal ARM UF2 SHA-256 `a0a9c70725deb0d474970f25e6f8953a77e113185ca1df8dc4a3b30b099badee`.
+- Artifacts/logs: `build/capin12-static-cleanup-{parser,fixtures,arm,pc,vpcd}.log`.
