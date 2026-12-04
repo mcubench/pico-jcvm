@@ -40961,3 +40961,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The warning-free ARM `max_crypto` build and diagnostics exclusion check passed in normal mode. The PC build logged existing upstream Rust warnings. The Core CAP emulator log shows the existing persistent byte-write path. Device `CHOUPI:FS_APDU` `sync_bytes` and `journal_bytes` and the physical cycle remain pending because host USB access was unavailable.
 - Decision: Keep physical AID acceptance open and continue the remaining ROM API conversion.
 - Artifacts/logs: `build/aid-native-copy-{red,generator,pc-final,upstream,vpcd,sio,transactions,jcalgtest,arm,native-index,release}.log`, plus `build/aid-native-copy-probe.py`. Core CAP SHA-256 `9c6b348ef1206c45459bfe0899fcc74f755f7a946fc71f65508dd94dfb13026e`. Normal ARM UF2 SHA-256 `e32ef32e69aacabd1b7a0eb16293d79c6f98f8beb2c6c0f01d8ba6cbbf816808`.
+
+## 2026-12-04 Review ARM privilege separation for native services 1 min
+
+- Step-Id: `20261204-1732-native-privilege-review`
+- Task: HW-03 and HW-04 evidence cross-check. SPEC INV-18 and INV-19, SEC_INV_003 and SEC_INV_014.
+- When: '2026-12-04 17:32 CET' - '2026-12-04 17:33 CET'
+- Model: `GPT-6`
+- Change: Checked the current ARM build graph and product entry path against the architectural finding. The product builds `src/choupi_pico2.cpp`. The `mpu_init_javacard` reference identified in the older review belongs to `choupi/src/main_arm.cpp`, which is outside the product build. The reviewed product path uses interpreted applets and checked native dispatch within the same secure firmware image.
+- Validation: `tools/test-native-index` passed 8/8, including bitmap agreement with 276 generated dispatcher cases and the pre-dispatch index check. `tools/security-requirements check` reported 0 errors.
+- Result: The dispatch check verifies the software call boundary. The reviewed ARM path supplies no separate native privilege level or applet MPU setup. This supports the existing independent findings.
+- Decision: Hardware privilege isolation remains open. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/arm/build.ninja` and `docs/security/architecture-security.md:42-46`.
