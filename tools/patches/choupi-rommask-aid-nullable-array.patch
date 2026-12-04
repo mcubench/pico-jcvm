@@ -1,0 +1,58 @@
+diff --git a/src/main/java/pico/jcvm/rommask/jcaparser/mask/JCNativeFunctions.java b/src/main/java/pico/jcvm/rommask/jcaparser/mask/JCNativeFunctions.java
+--- a/src/main/java/pico/jcvm/rommask/jcaparser/mask/JCNativeFunctions.java
++++ b/src/main/java/pico/jcvm/rommask/jcaparser/mask/JCNativeFunctions.java
+@@ -120,8 +120,14 @@
+         }
+     }
+
+-    private boolean usesRawPinArray(JCANativeMethod method) {
++    private boolean usesRawArrayArguments(JCANativeMethod method) {
+         String name = nativeFunctionName(method);
++        String signature = method.getSignature().getFullName();
++        if ("javacard/framework".equals(method.getPackageName())
++                && ("AID/equals([BSB)Z".equals(signature)
++                || "AID/partialEquals([BSB)Z".equals(signature))) {
++            return true;
++        }
+         return name.equals("javacard_framework_OwnerPINxWithPredecrementImpl_check")
+                 || name.equals("javacard_framework_OwnerPINxWithPredecrementImpl_update");
+     }
+@@ -238,7 +244,7 @@
+                 JCAType param = params.get(pindex);
+
+                 if (param.isArray()) {
+-                    out.write(usesRawPinArray(method) ? "jref_t" : "std::shared_ptr<JC_Array>");
++                    out.write(usesRawArrayArguments(method) ? "jref_t" : "std::shared_ptr<JC_Array>");
+                 } else {
+                     switch (param.getType()) {
+                         case BYTE:
+@@ -340,9 +346,8 @@
+             out.write("    case " + names.get(index).toUpperCase() + ": {\n");
+             out.write("      // Calling the method " + method.getSignature().getReturnType() + " " + method.getPackageName() + "." + method.getSignature().getFullName().replace("/", ".") + "\n");
+
+-            // PIN presentation must consume its pending predecrement even
+-            // when the supplied PIN reference is null.
+-            boolean rawPinArray = usesRawPinArray(method);
++            // Pass nullable arrays to the natives that handle null themselves.
++            boolean rawArrayArguments = usesRawArrayArguments(method);
+             ArrayList<JCAType> params = method.getSignature().getParameters();
+             for (int pindex = params.size() - 1; pindex >= 0; pindex--) {
+                 JCAType param = params.get(pindex);
+@@ -373,7 +378,7 @@
+
+                 if (param.isArray()) {
+                     out.write("stack.pop_Reference();\n");
+-                    if (rawPinArray) {
++                    if (rawArrayArguments) {
+                         continue;
+                     }
+                     out.write("      auto array_" + String.format("%02x", pindex) +
+@@ -444,7 +449,7 @@
+             }
+
+             for (int pindex = 0; pindex < params.size(); pindex++) {
+-                if (params.get(pindex).isArray() && !rawPinArray) {
++                if (params.get(pindex).isArray() && !rawArrayArguments) {
+                     out.write("array_" + String.format("%02x", pindex));
+                 } else {
+                     out.write("param_" + String.format("%02x", pindex));

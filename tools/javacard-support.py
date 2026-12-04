@@ -650,6 +650,10 @@ def emit(config: dict[str, bool], out_dir: Path, profile: str) -> None:
     write_if_changed(
         out_dir / "javacard-native-methods.txt",
         "\n".join((
+            "javacard/framework|AID|AID/equals(Ljava/lang/Object;)Z|instance",
+            "javacard/framework|AID|AID/equals([BSB)Z|instance",
+            "javacard/framework|AID|AID/partialEquals([BSB)Z|instance",
+            "javacard/framework|AID|AID/RIDEquals(Ljavacard/framework/AID;)Z|instance",
             "javacard/framework|APDU|APDU/getBuffer()[B|instance",
             "javacard/framework|APDU|APDU/getCLAChannel()B|static",
             "javacard/framework|APDU|APDU/getCurrentAPDU()Ljavacard/framework/APDU;|static",

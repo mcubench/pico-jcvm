@@ -180,6 +180,10 @@ normal image where practical. Measure before optimizing.
   binds all 23 public method signatures to C++. VPCD covers memory queries,
   transient clearing, global-array storage restrictions, applet identity,
   deletion requests and cross-applet SIO lookup with `SensitiveResult`.
+- [ ] Finish native `AID` construction and byte-copy methods under INV-03.
+  The four comparison methods now use the checked native comparison routine.
+  VPCD covers null arrays, full and prefix matches, RID equality and boolean
+  `SensitiveResult` across SIO. Confirm the comparison cases on physical ARM.
 
 - [ ] Audit advertised API capabilities against actual behavior and tests. Finish physical KATs for newly enabled crypto. See progress for committed implementations and [external requests](.agent/EXT_REQUESTS.md) for XDH ABI inputs.
 - [ ] Complete jc305 acceptance evidence for RSA and RSA-CRT 3072 key-pair generation (INV-08). Rerun basic support with the pinned 1.8.6-20261201-1155 client on the same normal release image and identified token. Keep the old client's raw 248/250 result with its original identity. See `20261201-0808-jc305-rsa-support-query` in [progress.md](progress.md).

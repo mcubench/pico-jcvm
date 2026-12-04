@@ -2427,4 +2427,105 @@ jbyte_t javacard_framework_Util_arrayCompare(
                           destination_offset, length);
 }
 
+namespace {
+std::shared_ptr<JC_Array> aidBytes(Context &context, jref_t reference) {
+  if (reference.isNullPointer() || reference.isArray()) return {};
+  if (context.isStaleShareableProxy(reference) ||
+      context.isShareableProxy(reference)) {
+    throw Exceptions::SecurityException;
+  }
+
+  Heap &heap = context.getHeap();
+  const auto instance = heap.getInstance(reference);
+  const Package actual_package(instance->getPackageID());
+  const auto *actual_class = ConstantPool_Handler(actual_package)
+                                 .getClassFromClassIndex(instance->getClassIndex());
+  const Package framework(ROM_PACKAGE_INDEX_JAVACARD_FRAMEWORK);
+  const auto aid_index = HTONS(Export_Handler(framework).getExportedClassOffset(
+      ROM_CLASS_EXPORT_TOKEN_JAVACARD_FRAMEWORK_AID));
+  const auto *aid_class =
+      ConstantPool_Handler(framework).getClassFromClassIndex(aid_index);
+  if (!Class_Handler::docheckcast(
+          {actual_package, reinterpret_cast<const uint8_t *>(actual_class)},
+          {framework, reinterpret_cast<const uint8_t *>(aid_class)})) {
+    return {};
+  }
+
+  const jref_t storage =
+      instance->getField_Reference(ROM_FIELD_INDEX_JAVACARD_FRAMEWORK_AID_AID_AID);
+  if (!storage.isNullPointer() && !storage.isArray()) {
+    throw Exceptions::SecurityException;
+  }
+  const auto bytes = heap.getArray(storage);
+  checkDeselectTransientAccess(context, *bytes);
+  if (bytes->getType() != JAVA_ARRAY_T_BYTE || bytes->size() < 5 ||
+      bytes->size() > 16) {
+    throw Exceptions::SecurityException;
+  }
+  return bytes;
+}
+
+std::shared_ptr<JC_Array> requireAIDBytes(Context &context, jref_t receiver) {
+  auto bytes = aidBytes(context, receiver);
+  if (!bytes) throw Exceptions::SecurityException;
+  return bytes;
+}
+
+jbool_t compareAIDObjects(jref_t receiver, jref_t other, bool compare_rid) {
+  Context &context = Context::getActiveContext();
+  context.resetSensitiveResult();
+  const auto other_bytes = aidBytes(context, other);
+  bool equal = false;
+  if (other_bytes) {
+    const auto bytes = requireAIDBytes(context, receiver);
+    if (compare_rid || bytes->size() == other_bytes->size()) {
+      const jshort_t length = compare_rid ? 5 : static_cast<jshort_t>(bytes->size());
+      equal = utilArrayCompare(*bytes, 0, *other_bytes, 0, length) == 0;
+    }
+  }
+  context.setSensitiveResultBoolean(equal);
+  return equal ? TRUE : FALSE;
+}
+
+jbool_t compareAIDBytes(jref_t receiver, jref_t other, jshort_t offset,
+                       jbyte_t length, bool prefix) {
+  Context &context = Context::getActiveContext();
+  context.resetSensitiveResult();
+  bool equal = false;
+  if (!other.isNullPointer()) {
+    const auto bytes = requireAIDBytes(context, receiver);
+    const auto aid_length = static_cast<jshort_t>(bytes->size());
+    if (prefix ? length <= aid_length : length == aid_length) {
+      if (!other.isArray()) throw Exceptions::SecurityException;
+      auto input = context.getHeap().getArray(other);
+      checkDeselectTransientAccess(context, *input);
+      if (input->getType() != JAVA_ARRAY_T_BYTE) {
+        throw Exceptions::SecurityException;
+      }
+      equal = utilArrayCompare(*input, offset, *bytes, 0, length) == 0;
+    }
+  }
+  context.setSensitiveResultBoolean(equal);
+  return equal ? TRUE : FALSE;
+}
+} // namespace
+
+jbool_t javacard_framework_AID_equals(jref_t receiver, jref_t other) {
+  return compareAIDObjects(receiver, other, false);
+}
+
+jbool_t javacard_framework_AID_RIDEquals(jref_t receiver, jref_t other) {
+  return compareAIDObjects(receiver, other, true);
+}
+
+jbool_t javacard_framework_AID_equals(jref_t receiver, jref_t other,
+                                     jshort_t offset, jbyte_t length) {
+  return compareAIDBytes(receiver, other, offset, length, false);
+}
+
+jbool_t javacard_framework_AID_partialEquals(jref_t receiver, jref_t other,
+                                            jshort_t offset, jbyte_t length) {
+  return compareAIDBytes(receiver, other, offset, length, true);
+}
+
 } // namespace jcvm

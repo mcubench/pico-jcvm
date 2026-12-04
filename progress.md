@@ -40901,3 +40901,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The warning-free ARM `max_crypto` build and diagnostics exclusion check passed in normal mode. The PC build logged existing upstream Rust warnings. Hardware cycle and physical JCSystem/SIO results remain unverified because host USB access was unavailable.
 - Decision: Continue the remaining ROM API conversion and retain physical JCSystem acceptance.
 - Artifacts/logs: `build/jcsystem-native-context-{red,generator,inventory,pc,arm,vpcd,sio,sio-aid,deletion,multipackage,jcalgtest,native-index,release}.log`. Normal ARM UF2 SHA-256 `3ed2a344c0998c30fae224517636426f48918675aaa46d988db2e8e1f3a74cb7`.
+
+## 2026-12-04 Convert AID comparisons to native dispatch 4 min
+
+- Step-Id: `20261204-0844-native-aid-comparisons`
+- Task: PROFILE-01 and CTX-02. SPEC INV-03 and INV-19. CRY-23 comparison routine reuse.
+- When: '2026-12-04 08:44 CET' - '2026-12-04 08:48 CET'
+- Model: `GPT-6`
+- Change: Bind both `AID.equals` overloads, `partialEquals` and `RIDEquals` to C++. Validate AID object types with the existing cast check and reuse the checked constant-time array comparison. The object comparisons read the existing AID storage without creating temporary byte arrays. The ROM generator passes nullable byte-array arguments to these two methods for null handling before dereferencing. The native methods publish boolean SensitiveResult after comparison.
+- Validation: Generator assertions failed before the four new bindings. The final generator passed 17 tests, the ROM-mask patch stack applied cleanly to the pin, and native-index validation passed eight. The existing Util comparison suite passed six checks. VPCD transaction cases passed five checks including null AID input arrays, full and prefix equality and current AID lookup. The cross-AID SIO fixture passed both positive and negative SensitiveResult cases for the comparison methods. Pinned jc305 JCAlgTest passed 30 checks across two processes. Fixture verification passed 93 files and the security requirements check reported zero errors.
+- Result: The warning-free ARM `max_crypto` build and diagnostics exclusion check passed in normal mode. The PC build logged existing upstream Rust warnings. Hardware cycle and physical comparison behavior remain unverified because host USB access was unavailable.
+- Decision: Continue with AID construction and byte-copy methods under PROFILE-01.
+- Artifacts/logs: `build/aid-native-comparisons-{red,generator,pc-final,util,vpcd,sio,jcalgtest,arm,native-index,release}.log`. Normal ARM UF2 SHA-256 `57e2e549fa799f0f748d191115b92593bb1a1e18d2e549978095cab1a57746e8`.

@@ -37,3 +37,4 @@ if ! git -C "${repo_root}/choupi/javacard-sdk/rommask" apply --reverse --check \
 fi
 apply_sdk_patch rommask "${rommask_commit}" "${rommask_apdu_patch}"
 apply_sdk_patch rommask "${rommask_commit}" choupi-rommask-jcsystem-transient-array.patch
+apply_sdk_patch rommask "${rommask_commit}" choupi-rommask-aid-nullable-array.patch
