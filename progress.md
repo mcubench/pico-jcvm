@@ -40745,3 +40745,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The standard USB descriptor exposes the stable hexadecimal chip identifier before any applet or GP authentication. Repository procedures explicitly use it to identify tokens and attribute test evidence. The reviewed policy and requirements documents identify device identity as a privacy asset but do not say whether routine USB exposure and host correlation of the production token are permitted.
 - Decision: Production identity policy remains open. The selection tests establish tooling behavior with supplied reader names. No new hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `tools/test-powerup-reader-selection` and the source and policy locations above.
+
+## 2026-12-04 Review transient array persistence and clearing 1 min
+
+- Step-Id: `20261204-0834-transient-array-review`
+- Task: TRM-01 through TRM-05, with TRM-09 evidence cross-check. SPEC INV-13, INV-14 and INV-19, SEC_INV_010 and SEC_INV_011.
+- When: '2026-12-04 08:34 CET' - '2026-12-04 08:35 CET'
+- Model: `GPT-6`
+- Change: Reviewed transient array serialization, restoration and lifecycle dispatch. The writer emits transient type, length, clear event and reference type where applicable, without serializing elements. Restore checks the record length and allocates zeroed backing storage. Transient element access stays in RAM even with a persistent identity. VM reset clears both event classes in retained contexts, while ordinary applet deselect clears the deselect class. Clearing zeroes element storage and resets the two reference-owner tables (`choupi/src/jc_handlers/flashmemory.cpp:1036-1130,2500-2634`, `choupi/src/jc_types/jc_array.cpp:145-174,249-265,1367-1377`, `choupi/src/main.cpp:2148-2184,2605-2634`).
+- Validation: `tools/test-jcarray` passed 35 checks, including restored byte, short, int and reference defaults, event-specific byte and short clearing and non-null reference clearing. `tools/security-requirements check` reported 0 errors. The archived same-CAP emulator run passed six checks, including direct reset, sibling deselection and fresh-process restore. The archived physical probe confirmed sibling deselection and PC/SC logical reset for the two byte arrays.
+- Result: The source supports preserving transient array identity while clearing contents, and the checks establish the tested lifecycle behavior. The physical probe uses PC/SC disconnect with reset and reconnect. It does not remove board power. Unit restore cases construct arrays directly, and therefore do not inspect persistent records or journal bytes.
+- Decision: Physical cold-start behavior and journal evidence across transient array types remain unverified. No new firmware, VPCD or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/trm-array-review-20261204.log`, step `20261201-1940-same-cap-transients-restore` and `artifacts/logs/same-cap-transient-physical-20261120T200912Z.log`.
