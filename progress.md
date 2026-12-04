@@ -41322,3 +41322,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The source supports wipe of VM before-images and identifies a separate retained RAM copy from journal work. No exposure of that scratch to applet or diagnostic interfaces was demonstrated. Superseded raw flash records remain within the recorded flash-access residual risk.
 - Decision: Explicit journal scratch cleanup and dynamic observation of the normal recovery output remain open. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: Rerunnable wipe wrapper and progress step `20261204-0839-transient-diagnostics-review`.
+
+## 2026-12-04 Review when transaction recovery records are retired 1 min
+
+- Step-Id: `20261204-1745-recovery-record-retirement-review`
+- Task: TX-20. SPEC INV-14, SEC_INV_010 and SEC_INV_015.
+- When: '2026-12-04 17:44 CET' - '2026-12-04 17:45 CET'
+- Model: `GPT-6`
+- Change: Reviewed the retirement points for VM before-images and the prior ARM snapshot. Commit clears VM snapshots only after successful sync; failed sync goes through rollback. The ARM writer validates the alternate snapshot before switching the active slot and resetting the change log (`choupi/src/jc_handlers/flashmemory.cpp:752-809`, `src/pico_filesystem.cpp:924-951`).
+- Validation: `tools/test-persistent-transaction` reported zero failures, including retention after rollback write, erase and sync failures. `tools/security-requirements check` reported 0 errors. The recorded overlay run passed journal-full fallback and recovery from the previous slot and journal after a torn replacement snapshot.
+- Result: The tested failure paths retain recovery information until retry or selection of a verified replacement. The evidence covers host-mode failures and a simulated flash cut, without testing interruption while real flash is being recovered.
+- Decision: Physical interruption during cleanup and recovery remains unverified. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/tx20-review-20261204.log` and `build/tx10-tx11-review-20261204.log`.
