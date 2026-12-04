@@ -41355,3 +41355,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: Verified 93 immutable fixture files. The CAP parser passed 4,217 checks, including 48 corpus CAPs and 100,000 deterministic inputs. The fresh normal max_crypto PC build and full multipackage VPCD suite passed all 48 checks. The normal max_crypto ARM build was warning-free, diagnostics isolation passed, and the security requirements check reported zero errors.
 - Remaining: Cross-component validation and runtime initialization gaps remain open for independent review. The physical cycle could not run because this session cannot request elevated host access. Normal ARM UF2 SHA-256 `a0a9c70725deb0d474970f25e6f8953a77e113185ca1df8dc4a3b30b099badee`.
 - Artifacts/logs: `build/capin12-static-cleanup-{parser,fixtures,arm,pc,vpcd}.log`.
+
+## 2026-12-04 Review durable retry charges across recovery 1 min
+
+- Step-Id: `20261204-1746-retry-recovery-review`
+- Task: TX-22 with TX-25 and GP-03 evidence cross-check. SPEC INV-11 and INV-14, SEC_INV_020 and SEC_INV_022.
+- When: '2026-12-04 17:45 CET' - '2026-12-04 17:46 CET'
+- Model: `GPT-6`
+- Change: Reviewed the separate persistence paths for OwnerPIN and SCP03 retry state. OwnerPIN uses durable field updates. The SCP03 path commits the attempt tag before comparing authentication material and refuses attempts that cannot be durably charged (`choupi/src/native_owner_pin.cpp:70-72,180-223`, `src/scp03.cpp:60-69,394-410`).
+- Validation: `ASAN_OPTIONS=detect_leaks=0 tools/test-scp03-keys` passed 28/28, including failed-charge refusal. `tools/security-requirements check` reported 0 errors. Existing applet evidence confirms that OwnerPIN retry state survives ordinary abort and restore. The recorded overlay run confirms that isolated tag commits are atomic across simulated cuts.
+- Result: The tests establish backend durability and higher-level retry semantics separately. They do not prove an authentication outcome and its charge stay coupled through a physical interruption, or that fallback to a previous snapshot preserves the newest committed retry state.
+- Decision: Physical interruption at the authentication charge boundary remains open. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/tx22-review-20261204.log`, `build/tx10-tx11-review-20261204.log` and `artifacts/logs/delpol3-test-jcsystem-transaction-applet.log`.
