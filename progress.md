@@ -41110,3 +41110,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The source supports buffer isolation during ordinary serialized command and extension flow. USB reset is a separate path that clears CCID payloads immediately. The host checks and archived control traffic do not establish that work suspended in a native call leaves those buffers consistent when reset interrupts it.
 - Decision: Reset during in-flight work remains unverified. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `tools/test-ccid-progress-flow`, progress steps `arch08-physical-control-traffic-rsa3072-20261102` and `20261204-1736-async-context-transition-review`.
+
+## 2026-12-04 Review ARM exception and reset handling 1 min
+
+- Step-Id: `20261204-1737-arm-exception-reset-review`
+- Task: ASY-06 and ASY-07. SPEC INV-13, INV-14 and INV-22, SEC_INV_010, SEC_INV_015 and SEC_INV_024.
+- When: '2026-12-04 17:37 CET' - '2026-12-04 17:38 CET'
+- Model: `GPT-6`
+- Change: Matched the ARM ELF fault vector symbols against SDK startup. HardFault reaches its weak breakpoint handler. BusFault and MemManage use the shared unhandled-exception breakpoint. The default paths contain no applet recovery or exception-return logic. The SDK zeroes BSS before runtime initialization, while the firmware initializes USB before mounting persistent state (`pico_crt0/crt0.S:200-206,318-349,536-558`, `src/choupi_pico2.cpp:328-367`).
+- Validation: `tools/test-no-debug-traces` passed for normal ARM UF2 SHA-256 `dd96617a055b52acaf20451078f880666d35c9560d034acf50501872147b503a`; `tools/security-requirements check` reported 0 errors. Existing overlay checks cover recovery from a torn snapshot in the flash model.
+- Result: The source supports the absence of an ordinary return from the default fault handlers. Clearing BSS does not establish an early scrub of all sensitive retained RAM. The overlay checks do not model hardware exception escalation or brown-out behavior.
+- Decision: Actual fault termination, retained RAM cleanup before interrupt service, and physical brown-out recovery remain unverified. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/arm/pico2_choupi.elf` and `build/mie-recovery-review-20261204.log`.
