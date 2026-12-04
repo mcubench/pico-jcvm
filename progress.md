@@ -40709,3 +40709,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Descriptor bounds are supported by the reviewed source. For request validation, the configuration and device descriptor paths ignore the descriptor index, and the string callback ignores the language ID. SET_CONFIGURATION narrows wValue to eight bits and lacks explicit wIndex and wLength checks. The configuration callback returns the same descriptor for every index, including during configuration selection. GetDataRates checks setup stage, class, interface and direction, with no explicit wValue check or wLength handling beyond the transfer cap (`src/ccid_device.cpp:1600-1613,2013-2025`, `device/usbd.c:790-832,992-996,1087-1159`).
 - Decision: Request-field validation and physical endpoint behavior for rejected requests and oversized descriptor reads remain open. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: ARCH-08 progress step `arch08-physical-control-traffic-rsa3072-20261102` and `artifacts/logs/ccid-progress-monitor-2BED26ED20556535-20261102T133921Z.log`.
+
+## 2026-12-04 Review USB suspend and retained-power disconnect 1 min
+
+- Step-Id: `20261204-0831-ccid-usb-event-review`
+- Task: CCID-12 and SEC_INV_024. SPEC INV-09, INV-13 and INV-14, with SEC_INV_021.
+- When: '2026-12-04 08:31 CET' - '2026-12-04 08:32 CET'
+- Model: `GPT-6`
+- Change: Extended step `20261203-1359-reset-session-review` to the USB controller and event dispatch. The existing ARM build graph selects TinyUSB's `portable/raspberrypi/rp2040/dcd_rp2040.c` for `pico2_choupi`. Its forced VBUS detection disables the disconnect interrupt. TinyUSB dispatches a USB bus reset to all class reset callbacks and dispatches suspend and resume to weak callbacks with empty default bodies. The reviewed firmware defines no overrides for suspend or resume (`device/usbd.c:71-81,546-561,604-614,668-686`, `dcd_rp2040.c:41-44,275-323,362-387`).
+- Validation: `tools/test-ccid-apdu-route` passed 30/30, `tools/test-vpcd-session` passed 29/29 and `tools/security-requirements check` reported 0 errors. These checks cover isolated routing and emulator session behavior.
+- Result: The bus-reset path reaches the existing CCID and VM cleanup. Source shows no equivalent cleanup on suspend or resume. A cable disconnect while board power is retained cannot be reliably distinguished from suspend by this controller implementation. Actual board power removal is a separate cold-start case.
+- Decision: The product policy and normal-image verification remain open for bus reset, suspend/resume, a retained-power disconnect and actual power removal. No hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/arm/build.ninja` and progress step `20261203-1359-reset-session-review`.
