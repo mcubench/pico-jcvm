@@ -40817,3 +40817,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The source shows a cleanup gap after incomplete or discarded APDU output. The rejected response is suppressed, while already-staged bytes remain in the context accumulator until APDU initialization or context disposal. Generic guard tests and transaction rollback evidence do not observe that retained staging data.
 - Decision: Immediate accumulator cleanup on exceptional APDU exit and coverage across native operations remain open. No new firmware, VPCD or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/trm-exception-apdu-20261204.log` and `artifacts/logs/delpol3-test-jcsystem-transaction-applet.log`.
+
+## 2026-12-04 Review transient clearing across warm resets 1 min
+
+- Step-Id: `20261204-0838-warm-reset-clearing-review`
+- Task: TRM-12 with TRM-16 and CCID-12 evidence cross-check. SPEC INV-09, INV-13 and INV-14, SEC_INV_011 and SEC_INV_024.
+- When: '2026-12-04 08:38 CET' - '2026-12-04 08:39 CET'
+- Model: `GPT-6`
+- Change: Compared CCID virtual power events with an ARM firmware restart. Virtual power-on and power-off both invoke explicit context cleanup, including both transient event categories, then reset SCP03 and clear the pending manager response. On firmware startup, the SDK zeros the linked BSS before runtime initialization and TinyUSB explicitly zeros USB packet DPRAM during controller initialization. The BSS loop does not cover the separate native stack and heap regions in the ARM linker map (`src/ccid_device.cpp:775-798`, `choupi/src/main.cpp:2148-2184`, `pico_crt0/crt0.S:536-558`, `rp2040_usb.c:65-79`).
+- Validation: `tools/test-vpcd-session` passed 29/29 and `tools/security-requirements check` reported 0 errors. The archived same-CAP physical probe demonstrated that a PC/SC logical reset clears both transient byte arrays in the retained VM. The archived watchdog recovery entry did not seed and inspect transient values across an MCU reboot.
+- Result: The source and archived physical evidence support explicit clearing for the tested card reset. Startup source supports BSS and USB DPRAM clearing on firmware restart. It does not establish a startup scrub of retired data in the entire native heap or stack.
+- Decision: Security effects of an actual RP2350 warm restart with retained SRAM remain unverified. No new firmware, VPCD or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/arm/pico2_choupi.elf.map`, `artifacts/logs/same-cap-transient-physical-20261120T200912Z.log` and progress step `20261121-2138-ee11-streaming-digest`.
