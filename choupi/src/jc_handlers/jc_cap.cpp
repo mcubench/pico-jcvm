@@ -632,6 +632,18 @@ bool validate_component_payload(const uint8_t tag, const uint8_t *payload,
       if (size - offset < 3) return false;
       const size_t value_size = read_be16(payload + offset + 1);
       if (value_size > size - offset - 3) return false;
+      // CAP initializer tags are boolean, byte, short, then optional int.
+      constexpr uint8_t entry_sizes[] = {
+          1, 1, 2,
+#ifdef JCVM_INT_SUPPORTED
+          4,
+#endif
+      };
+      const uint8_t type = payload[offset];
+      if (type < 2 || type >= 2 + sizeof(entry_sizes) ||
+          value_size % entry_sizes[type - 2] != 0) {
+        return false;
+      }
       static_array_bytes += value_size;
       offset += 3 + value_size;
     }

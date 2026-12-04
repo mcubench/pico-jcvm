@@ -96,7 +96,8 @@ normal image where practical. Measure before optimizing.
   StaticField accessors. LOAD now checks that the image size accounts for all
   reference slots and primitive bytes, and that each array initializer has a
   reference slot. When both components are present, LOAD also checks the
-  Directory summary against the StaticField layout and initializer bytes.
+  Directory summary against the StaticField layout and initializer bytes. LOAD
+  also rejects unsupported initializer types and partial primitive entries.
   Audit remaining packed CAP reads after the byte-wise offset changes. Measure
   repeated validation before caching validated CAP views by slot and
   CRC/generation. See [the detailed cases](.agent/archive/2026-11-21-backlog-compaction/TODO.md#capin-12).

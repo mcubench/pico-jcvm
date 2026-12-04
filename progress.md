@@ -41457,3 +41457,12 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The generator tests establish configuration behavior and the source shows refusal before allocation for the reviewed factories. They do not execute the full unsupported algorithm and parameter matrix through the current ARM native entry points.
 - Decision: Current-image physical coverage for unsupported parameters remains open. No new firmware, VPCD or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `tools/test-javacard-support.py` and the existing API-08 tracker evidence.
+
+## 2026-12-04 Validate StaticField array initializer types at CAP admission
+
+- Step-Id: `20261204-1749-static-field-array-types`
+- Task: CAPIN-12 and CAP-14. SPEC INV-18 and INV-22.
+- Change: Apply the runtime initializer type and entry-width rules during CAP payload validation. Reject unsupported tags and declared byte lengths that end partway through a primitive entry.
+- Validation: The new unsupported-type regression failed before the change. The updated CAP parser passed 4,225 checks, 48 corpus CAPs and 100,000 deterministic inputs. Fixture verification passed for 93 files. The fresh normal max_crypto PC build and all 48 authenticated VPCD multipackage checks passed. The normal max_crypto ARM build was warning-free. Diagnostics isolation and the security requirements check passed.
+- Remaining: Descriptor consistency and focused runtime initialization coverage remain open. The physical cycle requires elevated host access unavailable here. Normal ARM UF2 SHA-256 `9aa4332f8cb5f844c09789a2911a7418fdd7e4f82570f353ded50126145f33e6`.
+- Artifacts/logs: `build/capin12-static-types-{red,parser,fixtures,arm,pc,vpcd}.log`.

@@ -66,6 +66,14 @@ void test_static_field_initializer_records() {
   short_references[4] -= 2;
   expect(!parses(short_references.data(), short_references.size()),
          "static_field_has_reference_slot_for_each_array_initializer");
+  auto unsupported_type = component;
+  unsupported_type[9] = 1;
+  expect(!parses(unsupported_type.data(), unsupported_type.size()),
+         "static_field_rejects_unsupported_initializer_type");
+  auto partial_entry = component;
+  partial_entry[9] = 4;
+  expect(!parses(partial_entry.data(), partial_entry.size()),
+         "static_field_rejects_partial_short_initializer_entry");
 
   std::vector<uint8_t> with_directory(34, 0);
   with_directory[0] = 2;
