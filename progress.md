@@ -41201,3 +41201,25 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The source supports separation of applet values from journal control metadata during ordinary execution. The tests exercise host-side record APIs and recovery failure behavior and do not verify the full uploaded-applet boundary.
 - Decision: End-to-end evidence for isolation of recovery metadata under applet execution remains open. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/tx09-review-20261204.log` and progress step `20261204-0824-journal-owner-review`.
+
+## 2026-12-04 Review journal replay destinations and commit markers 1 min
+
+- Step-Id: `20261204-1741-journal-destination-review`
+- Task: TX-10 and TX-11. SPEC INV-14 and INV-19, SEC_INV_008 and SEC_INV_010.
+- When: '2026-12-04 17:40 CET' - '2026-12-04 17:41 CET'
+- Model: `GPT-6`
+- Change: Reviewed journal replay validation and target resolution. Replay checks slot bounds, generation, sequence and CRC, and scans to a valid terminal entry before applying the group. Record decoding checks tag and payload bounds. It routes writes and erases through filesystem tags without an encoded destination address. The replay path does not recheck applet ownership against the live registry (`src/pico_filesystem.cpp:738-817`).
+- Validation: `tools/test-rp2350-fs-overlay` reported zero failures, including grouped journal interruption and program read-back mismatch cases. `tools/security-requirements check` reported 0 errors.
+- Result: The tested format provides bounds and integrity checks against torn writes and corruption. Applet authorization depends on trusted tag construction before publication. CRC is unkeyed, consistent with the accepted physical flash-access residual risk.
+- Decision: Applet-owner isolation through replay and physical interruption at commit-marker publication remain unverified. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/tx10-tx11-review-20261204.log` and progress step `20261204-0824-journal-owner-review`.
+
+## 2026-12-04 Verify install-frame delivery at signed byte boundaries
+
+- Step-Id: `20261204-1740-install-frame-lengths`
+- Task: CAPIN-11 and LOAD-13. SPEC INV-11, INV-18 and INV-22.
+- Change: Run the VPCD install-frame assertion immediately after the emulator connects so custom APDU and SELECT-only paths cannot bypass it.
+- Validation: Verified 93 immutable fixture files. Built diagnostic PC max_crypto with `CHOUPI_ENABLE_TEST_HOOKS=ON`. The unchanged JC305 Core CAP passed the VM-local frame assertion at lengths 127, 128 and 255 with offset zero and byte-for-byte contents. SELECT and the `Util.makeShort` APDU succeeded after each install. The security requirements check reported zero errors.
+- Result: The direct PC install path delivers the signed Java byte length and the full array at all three tested lengths. The first attempt with the separate JCAlgTest CAP failed during applet install, so these assertions use the pinned Core CAP.
+- Remaining: Verify card-manager BER parsing and external static-field offsets end to end. This run used the direct PC applet install path and no physical token.
+- Artifacts/logs: `build/capin11-install-length.py`, `build/capin11-core-install-length.log`, `build/capin11-install-length/core-emulator-{127,128,255}.log`, and `build/capin11-install-pc-build.log`.
