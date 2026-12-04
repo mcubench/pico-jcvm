@@ -40865,3 +40865,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The SHA accelerator source is not evidence of working-memory behavior in this image. The linked SDK entropy path retains sampled words in RAM until overwritten or reset. The source and ELF establish that retention, without establishing applet access to those words or peripheral register state after use.
 - Decision: Explicit clearing of consumed SDK entropy samples and direct evidence for peripheral working memory remain open. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/arm/pico2_choupi.elf`, `build/arm/pico2_choupi.elf.map` and `build/arm/build-provenance.txt`.
+
+## 2026-12-04 Review explicit clearing by reset and deselect event 1 min
+
+- Step-Id: `20261204-0841-transient-events-review`
+- Task: TRM-15 and TRM-16. SPEC INV-09, INV-13 and INV-14, SEC_INV_011 and SEC_INV_024.
+- When: '2026-12-04 08:40 CET' - '2026-12-04 08:41 CET'
+- Model: `GPT-6`
+- Change: Compared the Section 8.6 event table with the current release paths. Ordinary applet deselect invokes the applet callback and clears only its CLEAR_ON_DESELECT arrays. Implicit card reset skips the callback and explicitly clears both classes in retained contexts, native session sidecars, global CLEAR_ON_RESET arrays, PIN validation and the queued applet response. The Java APDU buffer is one of those reset-class global arrays. CCID virtual power events also invalidate SCP03 and clear the pending manager response (`choupi/src/main.cpp:2148-2184,2605-2634`, `choupi/src/heap.cpp:168-177,308-318,1171-1188`, `src/ccid_device.cpp:775-798`).
+- Validation: `tools/test-vpcd-session` passed 29/29 and `tools/security-requirements check` reported 0 errors. The host session test verifies reset and deselect callback routing. The archived same-CAP physical probe confirmed that ordinary deselect preserves the CLEAR_ON_RESET byte array and logical reset clears both byte arrays.
+- Result: The tested card and applet events clear these arrays without requiring removal of power. The VM reset path clears the queued response but does not explicitly zero the separate native APDU accumulator in each retained context. USB bus reset also leaves the manager response queue for the next virtual power-on to clear. These are storage lifetime gaps, with no residual data disclosure demonstrated.
+- Decision: Exact cleanup of all retained session buffers and product behavior for USB suspend, retained-power disconnect and MCU warm reset remain open. No new firmware, VPCD or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `artifacts/logs/same-cap-transient-physical-20261120T200912Z.log` and progress steps `20261204-0831-ccid-usb-event-review` and `20261204-0838-warm-reset-clearing-review`.
