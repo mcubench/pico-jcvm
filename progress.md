@@ -41277,3 +41277,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: Verified 93 immutable fixture files. The full authenticated VPCD multipackage suite passed all 48 checks, including LOAD, INSTALL, SELECT, process restart, and DELETE. The security requirements check reported zero errors.
 - Remaining: Verify parser rejection cases and external static-field offsets. No firmware source changed and no physical token was exercised.
 - Artifacts/logs: `build/capin11-gp-full.log`, `build/capin11-gp-full-fixtures.log`, and `artifacts/logs/host-vpcd-multipackage-apdu-20261204T164245Z.log`.
+
+## 2026-12-04 Review obsolete handles after transaction abort 1 min
+
+- Step-Id: `20261204-1743-obsolete-handle-review`
+- Task: TX-17 with TX-16 evidence cross-check. SPEC INV-14, INV-15 and INV-19, SEC_INV_004 and SEC_INV_005.
+- When: '2026-12-04 17:43 CET' - '2026-12-04 17:44 CET'
+- Model: `GPT-6`
+- Change: Reviewed allocation registration, abort-time reference nulling and array handle lookup. The abort hook clears tracked stack and transient aliases. Heap lookup rejects an empty slot. The reviewed local array lookup uses the slot offset without an allocation generation, so after reuse the boundary depends on stale references having been invalidated or made unreachable (`choupi/src/context.cpp:530-560`, `choupi/src/heap.cpp:1050-1077,2694-2721`).
+- Validation: `tools/test-jcarray` passed 35 checks, `tools/test-native-index` passed 8/8 and `tools/security-requirements check` reported 0 errors. The archived SIO run confirms nulling after abort for transient arrays, bytecode objects and tested native crypto factories.
+- Result: The tests establish nulling for the covered allocation paths and separate reclamation behavior. They do not observe a retained applet alias after the original slot has been reclaimed and reused.
+- Decision: End-to-end evidence across abort, reclamation and actual slot reuse remains open. No new firmware, VPCD or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/tx17-review-20261204.log` and `artifacts/logs/delpol2-sio.log`.
