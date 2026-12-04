@@ -39,7 +39,7 @@ Updated 2026-12-04. Use [TODO.md](../TODO.md) for priorities and
   CAPIN-09 decoding and runtime offset selection pass in host tests. Full-VM
   switch execution, BCV-04 nested fetch and current physical checks remain open.
   CAPIN-10 pinned JC305 opcode scan passed. CAPIN-11 install-frame delivery
-  passed at 127, 128 and 255 bytes. The full VPCD suite passed card-manager INSTALL at 127 and 128 bytes.
+  passed at 127, 128 and 255 bytes. Full VPCD INSTALL passed at 127 and 128.
 - The new JCAlgTest extended reference and declared applet-version pair
   are in place. A fresh jCardSim run reproduced all 8,626 statuses. The saved
   plain VPCD run exhausted storage. Its replay now has zero unexpected
@@ -57,4 +57,4 @@ Updated 2026-12-04. Use [TODO.md](../TODO.md) for priorities and
   evidence is pending under DIAGNOSTICS-ARM-20261128.
 - ECTester fresh-image restart passes. Recreate affected PC images. WIN-PQC-CLIENT-20261201 remains open.
 - APDU, JCSystem, AID and the two read-only Util short methods bind natively. Physical checks and the jc305 rerun remain due.
-- AC-01 empty-card UF2s passed offline. Cutover and WIN-PROFILES-EMPTY-CARD-20261203 remain open.
+- StaticField initializer traversal passes the host CAP parser checks. AC-01 empty-card UF2s passed offline. Cutover and WIN-PROFILES-EMPTY-CARD-20261203 remain open.

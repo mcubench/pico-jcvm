@@ -44,6 +44,21 @@ bool parses_with_payload_validation(const uint8_t *bytes, uint16_t length,
   }
 }
 
+void test_static_field_initializer_records() {
+  // Two reference slots, two default bytes, and two explicit primitive bytes.
+  const std::array<uint8_t, 28> component = {
+      8, 0, 25, 0, 8, 0, 2, 0, 2,
+      3, 0, 3, 1, 2, 3,
+      4, 0, 4, 0, 5, 0, 6,
+      0, 2, 0, 2, 0xaa, 0xbb};
+  expect(parses(component.data(), component.size()),
+         "static_field_walks_two_variable_length_initializers");
+  auto truncated = component;
+  --truncated[2]; // Shorten the payload by one explicit primitive byte.
+  expect(!parses(truncated.data(), truncated.size() - 1),
+         "static_field_requires_all_explicit_primitive_bytes");
+}
+
 void test_trusted_rom_payload_validation_boundary() {
   // This Descriptor has a valid frame but an invalid serialized type nibble.
   // ROM-mask payloads may be prelinked native structures, so only this payload
@@ -628,6 +643,7 @@ int main(int argc, char **argv) {
   expect(!parses(duplicate_method.data(), duplicate_method.size()),
          "duplicate_component_rejected");
   test_trusted_rom_payload_validation_boundary();
+  test_static_field_initializer_records();
   test_compact_descriptor_counts();
   test_class_component_21();
   test_type_descriptor_grammar();
