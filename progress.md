@@ -40853,3 +40853,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The warning-free ARM `max_crypto` build and diagnostics exclusion check passed in normal mode. The PC build logged existing upstream Rust warnings. Hardware cycle and physical JCSystem memory results remain unverified because host USB access was unavailable.
 - Decision: Continue with the remaining JCSystem methods and preserve the physical acceptance item.
 - Artifacts/logs: `build/jcsystem-native-memory-{red,generator,first,vpcd,jcalgtest,transient,pc,arm,native-index,release}.log`. Normal ARM UF2 SHA-256 `36b715cf907fa992437672d1e606dc9a90755597b8838707599b024a0fb0ab19`.
+
+## 2026-12-04 Review hardware cryptographic working memory 1 min
+
+- Step-Id: `20261204-0840-hardware-crypto-clearing-review`
+- Task: TRM-14 and TRM-10 evidence cross-check. SPEC INV-04 and INV-19, SEC_INV_011 and SEC_INV_013.
+- When: '2026-12-04 08:39 CET' - '2026-12-04 08:40 CET'
+- Model: `GPT-6`
+- Change: Compared the normal max_crypto ELF and map with the RP2350 SHA and random backends. The map places the SDK SHA accelerator finalizer in discarded sections, and the ELF has no live SHA bridge or accelerator finalizer symbol. Native SHA digest paths use Mbed TLS. The ELF retains SDK `capture_additional_trng_samples` and `trng_sample_words`. The SDK caches six hardware sample words and decrements its available-word count without clearing consumed entries (`pico_rand/rand.c:135-179`, `choupi/src/native_random.cpp:68-76`).
+- Validation: `tools/test-native-index` passed 8/8 and `tools/security-requirements check` reported 0 errors. `readelf -sW` and the ARM link map confirm the reviewed reachability distinction for the existing normal UF2 SHA-256 `5933b57a9d3fb257d9678014e83b1e02195c5b5ec276138c2db78211ca1bbdc0`.
+- Result: The SHA accelerator source is not evidence of working-memory behavior in this image. The linked SDK entropy path retains sampled words in RAM until overwritten or reset. The source and ELF establish that retention, without establishing applet access to those words or peripheral register state after use.
+- Decision: Explicit clearing of consumed SDK entropy samples and direct evidence for peripheral working memory remain open. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/arm/pico2_choupi.elf`, `build/arm/pico2_choupi.elf.map` and `build/arm/build-provenance.txt`.
