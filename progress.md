@@ -40625,3 +40625,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The Context checks verify output bounds and recovery in isolation. If a valid-range source read throws midway through a chunk, copying may stop after touching staging bytes, while the published count advances only after the whole chunk copies. No source-read failure was injected through applet dispatch.
 - Decision: Actual output after source-read failure and maximum send plus continuation on physical CCID remain unverified. No new firmware, VPCD or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/apdu10-short-apdu-20261204.log`, `build/apdu10-native-index-20261204.log` and progress step `20261204-0822-native-apdu-send`.
+
+## 2026-12-04 Review native PIN and random reference validation 1 min
+
+- Step-Id: `20261204-0826-native-reference-review`
+- Task: API-01 and API-02, inventory G20. SPEC INV-18 and INV-19, SEC_INV_004, SEC_INV_005 and SEC_INV_015.
+- When: '2026-12-04 08:26 CET' - '2026-12-04 08:27 CET'
+- Model: `GPT-6`
+- Change: Reviewed native receiver and argument validation for OwnerPIN and RandomData. Uploaded virtual calls check receiver assignability before method dispatch. OwnerPIN native helpers resolve an instance and use PIN field offsets without independently checking class identity. The raw-array predecrement entry points check deselect ownership and byte-array type in the native. Generated dispatch for the legacy SecureRandomData output instead checks type and deselect ownership before entering the native. Legacy SecureRandomData methods ignore receiver identity, while the current stateful RandomData implementation checks the exact native class before field access (`choupi/src/jc_bytecodes/bc_invoke.cpp:537-569`, `choupi/src/native_owner_pin.cpp:46-52,190-209,228-241`, `choupi/src/native_random.cpp:59-67,251-279,310-319`, `build/arm/choupi-generated/jni.hpp:1685-1692,2610-2619`).
+- Validation: `tools/test-native-index` passed 7/7 and `tools/test-rmi-registry` passed under ASan/UBSan, including typed reference handling and global-array ownership. `tools/security-requirements check` reported 0 errors. These checks cover supporting dispatch and stack behavior.
+- Result: The legacy random methods do not interpret receiver fields, whereas PIN helpers do and rely on prior dispatch checks for receiver identity. This confirms the scoped defense-in-depth gap. No unauthorized access was exercised.
+- Decision: Actual rejection through native dispatch for invalid references and valid subclass acceptance across supported PIN variants remain unverified in this review. No fresh VPCD or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/api01-native-index-20261204.log` and `build/api01-rmi-registry-20261204.log`.
