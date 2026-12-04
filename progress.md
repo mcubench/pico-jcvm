@@ -40649,3 +40649,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The new host evidence covers applet-visible decoding rules. General transport rejection of invalid or unsupported channel information remains the gap identified in `20261203-1946-apdu-channel-review`.
 - Decision: Actual rejection before applet entry and session isolation across unsupported channel encodings remain unverified. No new firmware, VPCD or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/cla-review-short-apdu.log`, `build/cla-review-ccid-apdu-route.log` and `build/cla-review-vpcd-session.log`.
+
+## 2026-12-04 Review CCID extension and session lifetime bounds 1 min
+
+- Step-Id: `20261204-0828-ccid-extension-bounds`
+- Task: CCID-10 with APDU-15 and RES-12 evidence cross-check. SPEC INV-09 and INV-11, SEC_INV_017 and SEC_INV_024.
+- When: '2026-12-04 08:28 CET' - '2026-12-04 08:29 CET'
+- Model: `GPT-6`
+- Change: Reviewed the concurrent native waitExtension path and the CCID progress loop. The applet method checks APDU state and leaves extension scheduling to the transport. CCID throttles successful extension submissions to one per second during a live operation, keeps at most one extension in flight and stops sending extensions when the operation scope ends. The separate interpreter deadline bounds interpreted applet execution, while CCID progress itself does not impose a total duration or expire an idle secure channel (`choupi/src/context.cpp:1222-1233`, `src/ccid_progress_flow.hpp:95-118`, `src/ccid_device.cpp:696-716,1848-1855`, `choupi/src/interpretor.cpp:159-164,480-509`).
+- Validation: `tools/test-ccid-progress-flow` passed 43/43, the assertion-enabled execution-budget unit passed, and `tools/test-short-apdu` passed including both new waitExtension state checks. `tools/security-requirements check` reported 0 errors.
+- Result: The tests establish rate and in-flight control and separate VM timeout arithmetic. They do not measure an authenticated session after the host stops receiving responses. SPEC leaves a product APDU responsiveness bound unspecified, so these checks do not imply a session-expiry policy.
+- Decision: Physical stalled-host behavior and any documented authenticated-session lifetime policy remain open. No new firmware, VPCD or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/ccid10-short-apdu.log`, `build/tests/unit/execution-budget-assertions/` and the rerunnable CCID wrapper above.
