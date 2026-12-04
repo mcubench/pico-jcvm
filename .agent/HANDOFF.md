@@ -39,7 +39,8 @@ Updated 2026-12-04. Use [TODO.md](../TODO.md) for priorities and
   TX-27 capacity recovery, TX-28 journal mismatch and FW-18 history pass offline.
   CAPIN-09 decoding and runtime offset selection pass in host tests. Full-VM
   switch execution, BCV-04 nested fetch and current physical checks remain open.
-  CAPIN-10 confirms pinned JC305 deploy CAPs contain no legacy subroutine opcodes.
+  CAPIN-10 pinned JC305 opcode scan passed. CAPIN-11 install-frame delivery
+  passed at 127, 128 and 255 bytes. Card-manager parsing remains open.
 - The new JCAlgTest extended reference and declared applet-version pair
   are in place. A fresh jCardSim run reproduced all 8,626 statuses. The saved
   plain VPCD run exhausted storage. Its replay now has zero unexpected
@@ -53,7 +54,7 @@ Updated 2026-12-04. Use [TODO.md](../TODO.md) for priorities and
   replay passed at APDU 7110. The external request asks for Windows starting
   state from memory. The EE11 transaction and RAM-pressure checks are
   indexed in the [disposition record](archive/2026-12-01-task-dispositions.md).
-  Cycle and exact-reader checks passed offline. Host access is pending.
+  Host access is pending.
 - Diagnostics isolation passed offline. Physical normal-image and profiling
   evidence is pending under DIAGNOSTICS-ARM-20261128. The
   [Hazard3 investigation](../docs/archive/riscv_support_20261129.md) is historical.

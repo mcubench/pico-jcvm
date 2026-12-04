@@ -41223,3 +41223,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The direct PC install path delivers the signed Java byte length and the full array at all three tested lengths. The first attempt with the separate JCAlgTest CAP failed during applet install, so these assertions use the pinned Core CAP.
 - Remaining: Verify card-manager BER parsing and external static-field offsets end to end. This run used the direct PC applet install path and no physical token.
 - Artifacts/logs: `build/capin11-install-length.py`, `build/capin11-core-install-length.log`, `build/capin11-install-length/core-emulator-{127,128,255}.log`, and `build/capin11-install-pc-build.log`.
+
+## 2026-12-04 Verify install-frame delivery at signed byte boundaries
+
+- Step-Id: `20261204-1740-install-frame-lengths`
+- Task: CAPIN-11 and LOAD-13. SPEC INV-11, INV-18 and INV-22.
+- Change: Run the VPCD install-frame assertion immediately after the emulator connects so custom APDU and SELECT-only paths cannot bypass it.
+- Validation: Verified 93 immutable fixture files. Built diagnostic PC max_crypto with `CHOUPI_ENABLE_TEST_HOOKS=ON`. The unchanged JC305 Core CAP passed the VM-local frame assertion at lengths 127, 128 and 255 with offset zero and byte-for-byte contents. SELECT and the `Util.makeShort` APDU succeeded after each install. The security requirements check reported zero errors.
+- Result: The direct PC install path delivers the signed Java byte length and the full array at all three tested lengths. The first attempt with the separate JCAlgTest CAP failed during applet install, so these assertions use the pinned Core CAP.
+- Remaining: Verify card-manager BER parsing and external static-field offsets end to end. This run used the direct PC applet install path and no physical token.
+- Artifacts/logs: `build/capin11-install-length.py`, `build/capin11-core-install-length.log`, `build/capin11-install-length/core-emulator-{127,128,255}.log`, and `build/capin11-install-pc-build.log`.

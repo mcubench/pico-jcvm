@@ -326,6 +326,26 @@ def run_emulator(
                 )
                 connection.settimeout(args.apdu_timeout)
 
+                if args.install_params is not None and not resume:
+                    with args.log.open("rb") as captured_log:
+                        captured_log.seek(log_start)
+                        run_log = captured_log.read().decode(
+                            "utf-8", errors="replace"
+                        )
+                    expected_line = (
+                        "VPCD:INSTALL_VM_ARGS status=PASS offset=0 "
+                        f"length={len(bytes.fromhex(args.install_params))}"
+                    )
+                    if expected_line not in run_log:
+                        raise RuntimeError(
+                            "VM did not confirm the expected install argument array; "
+                            f"inspect {args.log}"
+                        )
+                    print(
+                        "TEST:PASS vm_install_parameters "
+                        f"offset=0 length={len(bytes.fromhex(args.install_params))}"
+                    )
+
                 atr_started = time.monotonic()
                 send_message(connection, b"\x01")  # power on
                 send_message(connection, b"\x04")  # ATR request
@@ -596,25 +616,6 @@ def run_emulator(
             if return_code not in (0, -signal.SIGINT, 128 + signal.SIGINT):
                 raise RuntimeError(
                     f"PC emulator exited with status {return_code}; inspect {args.log}"
-                )
-            if args.install_params is not None and not resume:
-                with args.log.open("rb") as captured_log:
-                    captured_log.seek(log_start)
-                    run_log = captured_log.read().decode(
-                        "utf-8", errors="replace"
-                    )
-                expected_line = (
-                    "VPCD:INSTALL_VM_ARGS status=PASS offset=0 "
-                    f"length={len(bytes.fromhex(args.install_params))}"
-                )
-                if expected_line not in run_log:
-                    raise RuntimeError(
-                        "VM did not confirm the expected install argument array; "
-                        f"inspect {args.log}"
-                    )
-                print(
-                    "TEST:PASS vm_install_parameters "
-                    f"offset=0 length={len(bytes.fromhex(args.install_params))}"
                 )
         print(
             f"VPCD:PHASE name=pass_total status=done "

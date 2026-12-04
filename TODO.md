@@ -85,7 +85,7 @@ normal image where practical. Measure before optimizing.
 
 ### CAPIN-11
 
-- [ ] Finish install-parameter delivery and external static-field offset coverage.
+- [ ] Verify malformed BER and trailing fields through card-manager INSTALL, and finish external static-field offset coverage. Diagnostic PC VPCD verified direct install-frame delivery at lengths 127, 128 and 255 with the unchanged JC305 Core CAP.
 
 ### CAPIN-12
 
