@@ -41433,3 +41433,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: The new mismatch regression failed before the change. The updated CAP parser passed 4,223 checks, 48 corpus CAPs and 100,000 deterministic inputs. Fixture verification passed for 93 files. The fresh normal max_crypto PC build and all 48 authenticated VPCD multipackage checks passed. The normal max_crypto ARM build was warning-free. Diagnostics isolation and the security requirements check passed.
 - Remaining: Descriptor consistency and focused runtime initialization coverage remain open. The physical cycle requires elevated host access unavailable here. Normal ARM UF2 SHA-256 `6ec64738eb7bd66ce5e506b28f92f5a6fb4137712976051ae3bdd3f3a9925078`.
 - Artifacts/logs: `build/capin12-directory-static-{red,parser,fixtures,arm,pc,vpcd}.log`.
+
+## 2026-12-04 Review overlapping native array copies 1 min
+
+- Step-Id: `20261204-1748-native-overlap-review`
+- Task: API-07. SPEC INV-14 and INV-22, SEC_INV_005 and SEC_INV_009.
+- When: '2026-12-04 17:48 CET' - '2026-12-04 17:49 CET'
+- Model: `GPT-6`
+- Change: Reviewed native primitive array copy and the non-atomic byte-copy helper. The primitive path stages all source bytes before touching the destination. The byte-copy helper stages data when either array is persistent and otherwise copies backward for a forward-overlapping self-copy (`choupi/src/jni.cpp:501-543,2370-2400`).
+- Validation: `tools/test-jcarray` passed 35/35, including a forward-overlapping atomic primitive self-copy. `tools/test-persistent-transaction` reported zero failures, including overlapping atomic and non-atomic updates with subsequent abort. `tools/security-requirements check` reported 0 errors.
+- Result: The source supports alias-safe copying in the reviewed paths. The persistence test overlaps two distinct writes over time. It does not exercise a single persistent copy with overlapping source and destination ranges. Neither suite establishes overlap behavior across all native crypto APIs.
+- Decision: Persistent self-copy and crypto input/output overlap coverage remain open. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/api07-overlap-20261204.log` and `build/api07-persistence-20261204.log`.
