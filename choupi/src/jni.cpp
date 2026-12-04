@@ -2428,7 +2428,7 @@ jbyte_t javacard_framework_Util_arrayCompare(
 }
 
 namespace {
-std::shared_ptr<JC_Array> aidBytes(Context &context, jref_t reference) {
+std::shared_ptr<JC_Instance> aidInstance(Context &context, jref_t reference) {
   if (reference.isNullPointer() || reference.isArray()) return {};
   if (context.isStaleShareableProxy(reference) ||
       context.isShareableProxy(reference)) {
@@ -2451,12 +2451,18 @@ std::shared_ptr<JC_Array> aidBytes(Context &context, jref_t reference) {
     return {};
   }
 
+  return instance;
+}
+
+std::shared_ptr<JC_Array> aidBytes(Context &context, jref_t reference) {
+  const auto instance = aidInstance(context, reference);
+  if (!instance) return {};
   const jref_t storage =
       instance->getField_Reference(ROM_FIELD_INDEX_JAVACARD_FRAMEWORK_AID_AID_AID);
   if (!storage.isNullPointer() && !storage.isArray()) {
     throw Exceptions::SecurityException;
   }
-  const auto bytes = heap.getArray(storage);
+  const auto bytes = context.getHeap().getArray(storage);
   checkDeselectTransientAccess(context, *bytes);
   if (bytes->getType() != JAVA_ARRAY_T_BYTE || bytes->size() < 5 ||
       bytes->size() > 16) {
@@ -2508,6 +2514,36 @@ jbool_t compareAIDBytes(jref_t receiver, jref_t other, jshort_t offset,
   context.setSensitiveResultBoolean(equal);
   return equal ? TRUE : FALSE;
 }
+void copyAIDRange(Context &context, JC_Array &source, jshort_t source_offset,
+                  JC_Array &destination, jshort_t destination_offset,
+                  jshort_t length) {
+  checkUtilByteRange(source, source_offset, length);
+  checkUtilByteRange(destination, destination_offset, length);
+  if (source.getType() != JAVA_ARRAY_T_BYTE ||
+      destination.getType() != JAVA_ARRAY_T_BYTE) {
+    throw Exceptions::SecurityException;
+  }
+
+  std::array<uint8_t, 16> bytes{};
+  SensitiveBufferGuard wipe(bytes);
+  const bool started = javacard_framework_JCSystem_getTransactionDepth() == 0;
+  if (started) javacard_framework_JCSystem_beginTransaction();
+  try {
+    source.copyPrimitiveEntriesTo(source_offset, length, bytes.data());
+    // Keep the transaction-aware byte stores used by the ROM Util copy.
+    for (jshort_t index = 0; index < length; ++index) {
+      destination.setByteEntry(destination_offset + index,
+                               static_cast<jbyte_t>(bytes[index]));
+    }
+    if (started) javacard_framework_JCSystem_commitTransaction();
+  } catch (...) {
+    if (started && javacard_framework_JCSystem_getTransactionDepth() != 0) {
+      javacard_framework_JCSystem_abortTransaction();
+    }
+    throw;
+  }
+  context.setSensitiveResultShort(static_cast<jshort_t>(destination_offset + length));
+}
 } // namespace
 
 jbool_t javacard_framework_AID_equals(jref_t receiver, jref_t other) {
@@ -2526,6 +2562,57 @@ jbool_t javacard_framework_AID_equals(jref_t receiver, jref_t other,
 jbool_t javacard_framework_AID_partialEquals(jref_t receiver, jref_t other,
                                             jshort_t offset, jbyte_t length) {
   return compareAIDBytes(receiver, other, offset, length, true);
+}
+
+void javacard_framework_AID_init(jref_t receiver, std::shared_ptr<JC_Array> source,
+                                 jshort_t offset, jbyte_t length) {
+  Context &context = Context::getActiveContext();
+  if (length < 5 || length > 16) {
+    context.setPendingSystemExceptionReason(1); // SystemException.ILLEGAL_VALUE
+    throw Exceptions::SystemException;
+  }
+  context.resetSensitiveResult();
+  const auto instance = aidInstance(context, receiver);
+  if (!instance) throw Exceptions::SecurityException;
+  checkUtilByteRange(*source, offset, length);
+
+  auto &heap = context.getHeap();
+  jref_t storage;
+  try {
+    storage = heap.addArray(length, JAVA_ARRAY_T_BYTE);
+  } catch (const Exceptions exception) {
+    if (exception != Exceptions::FullMemoryException) throw;
+    context.setPendingSystemExceptionReason(5); // SystemException.NO_RESOURCE
+    throw Exceptions::SystemException;
+  }
+  context.noteTransactionAllocation(storage);
+  copyAIDRange(context, *source, offset, *heap.getArray(storage), 0, length);
+  instance->setField_Reference(ROM_FIELD_INDEX_JAVACARD_FRAMEWORK_AID_AID_AID,
+                               storage);
+}
+
+jbyte_t javacard_framework_AID_getBytes(jref_t receiver,
+                                       std::shared_ptr<JC_Array> destination,
+                                       jshort_t offset) {
+  Context &context = Context::getActiveContext();
+  context.resetSensitiveResult();
+  const auto source = requireAIDBytes(context, receiver);
+  const auto length = static_cast<jbyte_t>(source->size());
+  copyAIDRange(context, *source, 0, *destination, offset, length);
+  return length;
+}
+
+jbyte_t javacard_framework_AID_getPartialBytes(
+    jref_t receiver, jshort_t aid_offset, std::shared_ptr<JC_Array> destination,
+    jshort_t offset, jbyte_t requested) {
+  Context &context = Context::getActiveContext();
+  context.resetSensitiveResult();
+  const auto source = requireAIDBytes(context, receiver);
+  checkUtilByteRange(*source, aid_offset, 0);
+  const auto length = requested == 0
+      ? static_cast<jbyte_t>(source->size() - aid_offset) : requested;
+  copyAIDRange(context, *source, aid_offset, *destination, offset, length);
+  return length;
 }
 
 } // namespace jcvm

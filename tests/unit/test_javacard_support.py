@@ -64,7 +64,8 @@ class JavaCardSupportTests(unittest.TestCase):
             self.assertIn("javacard/framework|APDU|APDU/receiveBytes(S)S|instance", native_methods)
             self.assertIn("javacard/framework|APDU|APDU/setOutgoingLength(S)V|instance", native_methods)
             for method in ("equals(Ljava/lang/Object;)Z", "equals([BSB)Z",
-                           "partialEquals([BSB)Z", "RIDEquals(Ljavacard/framework/AID;)Z"):
+                           "partialEquals([BSB)Z", "RIDEquals(Ljavacard/framework/AID;)Z",
+                           "<init>([BSB)V", "getBytes([BS)B", "getPartialBytes(S[BSB)B"):
                 self.assertIn(f"javacard/framework|AID|AID/{method}|instance", native_methods)
             for method in ("isTransient(Ljava/lang/Object;)B", "makeGlobalArray(BS)Ljava/lang/Object;",
                            "makeTransientBooleanArray(SB)[Z", "makeTransientByteArray(SB)[B",

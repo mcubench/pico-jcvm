@@ -40949,3 +40949,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The reviewed native storage paths constrain ordinary writes to product storage regions. Their host tests cover separation among storage regions. They do not prove the full applet-to-firmware boundary. The RP2350 design has no configured MPU for independent isolation of native execution.
 - Decision: End-to-end firmware immutability evidence under ordinary applet operations remains open. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/mie-recovery-review-20261204.log` and `docs/security/architecture-security.md`.
+
+## 2026-12-04 Complete native dispatch for the AID API 4 min
+
+- Step-Id: `20261204-1729-native-aid-copy`
+- Task: PROFILE-01. SPEC INV-03 and INV-14.
+- When: '2026-12-04 08:48–08:50 CET' and '2026-12-04 17:29–17:32 CET'
+- Model: `GPT-6`
+- Change: Bind the AID constructor, `getBytes` and `getPartialBytes` to C++. The constructor tracks its backing-array allocation in a surrounding transaction and publishes the field after populating it. Byte copies retain the transaction-aware element writer and existing implicit transaction boundaries. Both copy methods preserve length, bounds and the short SensitiveResult from the copy.
+- Validation: Generator assertions initially failed. The final generator passed 17 tests, the ARM dispatcher exposes all seven signatures, and native-index validation passed eight. The unchanged jc305 Core CAP passed five exact AID APDU cases covering short and long construction, full copying, a fixed prefix and the rest-of-AID option. The transaction and SIO emulator probes passed, and pinned jc305 JCAlgTest passed 30 checks across two processes. `tools/test-persistent-transaction` reported `fail=0`. Fixture verification passed 93 files and the security requirements check reported zero errors.
+- Result: The warning-free ARM `max_crypto` build and diagnostics exclusion check passed in normal mode. The PC build logged existing upstream Rust warnings. The Core CAP emulator log shows the existing persistent byte-write path. Device `CHOUPI:FS_APDU` `sync_bytes` and `journal_bytes` and the physical cycle remain pending because host USB access was unavailable.
+- Decision: Keep physical AID acceptance open and continue the remaining ROM API conversion.
+- Artifacts/logs: `build/aid-native-copy-{red,generator,pc-final,upstream,vpcd,sio,transactions,jcalgtest,arm,native-index,release}.log`, plus `build/aid-native-copy-probe.py`. Core CAP SHA-256 `9c6b348ef1206c45459bfe0899fcc74f755f7a946fc71f65508dd94dfb13026e`. Normal ARM UF2 SHA-256 `e32ef32e69aacabd1b7a0eb16293d79c6f98f8beb2c6c0f01d8ba6cbbf816808`.
