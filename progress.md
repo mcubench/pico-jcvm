@@ -40661,3 +40661,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The tests establish rate and in-flight control and separate VM timeout arithmetic. They do not measure an authenticated session after the host stops receiving responses. SPEC leaves a product APDU responsiveness bound unspecified, so these checks do not imply a session-expiry policy.
 - Decision: Physical stalled-host behavior and any documented authenticated-session lifetime policy remain open. No new firmware, VPCD or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/ccid10-short-apdu.log`, `build/tests/unit/execution-budget-assertions/` and the rerunnable CCID wrapper above.
+
+## 2026-12-04 Review CCID response sequence ownership 1 min
+
+- Step-Id: `20261204-0829-ccid-sequence-review`
+- Task: CCID-03 and CCID-04, with CCID-02 evidence cross-check. SPEC INV-09 and INV-22, SEC_INV_021.
+- When: '2026-12-04 08:29 CET' - '2026-12-04 08:30 CET'
+- Model: `GPT-6`
+- Change: Reviewed sequence handling for normal, extension and retry responses. Final response construction copies bSeq from the received frame into the transmit buffer. Retries resubmit that buffer. Extension responses use the sequence captured at operation entry and their own buffer. Completing an extension leaves Bulk-OUT disarmed through final delivery, so an ordinary second command is deferred by endpoint backpressure (`src/ccid_device.cpp:440-458,602-643,676-693,696-716,1655-1689,1817-1838`).
+- Validation: `tools/test-ccid-rx-framing` passed and `tools/test-ccid-progress-flow` passed 43/43. `tools/security-requirements check` reported 0 errors. These checks cover receive framing, retry state and endpoint rearm decisions. The existing raw-frame wrapper asserts exact echoed sequence and response length.
+- Result: The source paths preserve the original sequence during ordinary serialized operation. Bulk endpoint backpressure is the reviewed busy behavior. The host checks do not establish an explicit CMD_SLOT_BUSY response or on-wire sequence behavior during a retry.
+- Decision: Raw-wire echo, sequence rollover and response ordering during extension and retry remain unverified. The existing CCID02-RAW-USB-20261201 request remains the route for raw-frame evidence. No new firmware, VPCD or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/ccid03-ccid-rx-framing.log`, `build/ccid03-ccid-progress-flow.log` and `.agent/EXT_REQUESTS.md`.
