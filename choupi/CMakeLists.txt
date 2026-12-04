@@ -188,7 +188,7 @@ if(CHOUPI_TARGET_PC)
         cargo build --no-default-features --features host,big_ram
         --manifest-path=${CMAKE_SOURCE_DIR}/os/Cargo.toml --target-dir
         ${CMAKE_BINARY_DIR}/javacard-os/
-      COMMAND ${CMAKE_COMMAND} -E copy
+      COMMAND ${CMAKE_COMMAND} -E copy_if_different
         ${CMAKE_BINARY_DIR}/javacard-os/debug/libjavacard_os.a
         ${CMAKE_BINARY_DIR}/libjavacard_os.a
       VERBATIM)
@@ -203,7 +203,7 @@ if(CHOUPI_TARGET_PC)
         cargo build --release --no-default-features --features host,big_ram
         --manifest-path=${CMAKE_SOURCE_DIR}/os/Cargo.toml --target-dir
         ${CMAKE_BINARY_DIR}/javacard-os/
-      COMMAND ${CMAKE_COMMAND} -E copy
+      COMMAND ${CMAKE_COMMAND} -E copy_if_different
         ${CMAKE_BINARY_DIR}/javacard-os/release/libjavacard_os.a
         ${CMAKE_BINARY_DIR}/libjavacard_os.a
       VERBATIM)
@@ -672,8 +672,7 @@ if(CHOUPI_TARGET_PC)
   target_link_libraries(choupi m)
 endif()
 
-target_link_libraries(choupi -L${CHOUPI_JAVACARDOS_LIB})
-target_link_libraries(choupi javacard_os)
+target_link_libraries(choupi "${CHOUPI_JAVACARDOS_LIB}/libjavacard_os.a")
 
 if(CHOUPI_TARGET_STM32)
   generate_loader(choupi)

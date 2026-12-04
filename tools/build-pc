@@ -90,6 +90,7 @@ if [[ "${rommask_only}" == true ]]; then
   # a binary with a stale native-method table.
   rm -f "${build_dir}/choupi"
 else
+  "${repo_root}/tools/apply-choupi-os-patches"
   "${repo_root}/tools/env" cmake --build "${build_dir}" --target rommask choupi -j2
 fi
 

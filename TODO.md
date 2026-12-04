@@ -180,9 +180,10 @@ normal image where practical. Measure before optimizing.
 - [ ] Complete jc305 acceptance evidence for RSA and RSA-CRT 3072 key-pair generation (INV-08). Rerun basic support with the pinned 1.8.6-20261201-1155 client on the same normal release image and identified token. Keep the old client's raw 248/250 result with its original identity. See `20261201-0808-jc305-rsa-support-query` in [progress.md](progress.md).
 - [ ] Keep PROFILE-02 deferred. Review remaining ECTester cases (309/413 on `05fb3d0b`), including
   compressed P-224. See `20261126-1843-ectester-full-05fb3d0b`.
-- [ ] Investigate ECTester cold restart in the plain PC emulator. The saved
-  flash file and CAP registry agree on CRC `F92DFD78`, but startup computes
-  `DE61A9F0` before restoring the registry. Fresh LOAD and SELECT pass.
+- [x] Fix ECTester cold restart in the plain PC emulator. Extended-tag
+  replacements now invalidate the old record header. Fresh images pass the
+  two-process check. Recreate affected older images from fresh state. See
+  `20261204-0751-vpcd-extended-tag-erase` in [progress.md](progress.md).
 - [ ] Finish ML-DSA physical validation on 07E7/F42D. DHKEM and named-parameter
   XDH remain unavailable. For XDH, SDK exports supply the ABI and the reference
   CAP and expected outputs remain outstanding (CRYPTO-XDH-ABI-20261121).

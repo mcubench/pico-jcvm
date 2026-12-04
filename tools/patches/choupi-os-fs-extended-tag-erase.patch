@@ -1,0 +1,39 @@
+diff --git a/src/fs/mod.rs b/src/fs/mod.rs
+--- a/src/fs/mod.rs
++++ b/src/fs/mod.rs
+@@ -1322,7 +1322,9 @@
+
+     fn erase_file(&mut self, f: File) -> Result<(), Error> {
+         *self.set_valid_size(f.sector) -= f.size;
+-        let hdrpos = f.tag.start() - if f.data.len() <= 0xFF { 1 } else { 4 } - 1;
++        let lenlen = if f.data.len() <= 0xFF { 1 } else { 4 };
++        let extended_tag_length = usize::from(f.tag.len() >= TAGLEN_EXTENDED);
++        let hdrpos = f.tag.start() - 1 - lenlen - extended_tag_length;
+         get!(get!(f.tag.sector().with_writer(
+             self.flash,
+             hdrpos,
+diff --git a/src/fs/tests.rs b/src/fs/tests.rs
+--- a/src/fs/tests.rs
++++ b/src/fs/tests.rs
+@@ -315,6 +315,21 @@
+             assert_eq!(fs.write(&oversized_tag, b"value"), Err(Error::InvalidLengthForTag));
+         }
+
++        it "keeps an extended-tag replacement and deletion across restart" {
++            let tag = [0x42; 35];
++            fs.write(&tag, &[0xA5; 309]).unwrap();
++            fs.write(&tag, b"replacement").unwrap();
++
++            drop(fs);
++            fs = FileSystem::new(&flash, &fs_sectors, defragsector, appletsector).unwrap();
++            assert_eq!(&*fs.read(&tag).unwrap(), b"replacement");
++            fs.erase(&tag).unwrap();
++
++            drop(fs);
++            fs = FileSystem::new(&flash, &fs_sectors, defragsector, appletsector).unwrap();
++            assert_eq!(fs.read(&tag).unwrap_err(), Error::NoSuchTag);
++        }
++
+         it "handles a simple read-write-reinitialize loop" {
+             assert_eq!(fs.read(b"test").unwrap_err(), Error::NoSuchTag);
+             assert!(!fs.has_tag(b"test"));
