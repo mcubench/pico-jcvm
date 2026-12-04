@@ -40637,3 +40637,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The legacy random methods do not interpret receiver fields, whereas PIN helpers do and rely on prior dispatch checks for receiver identity. This confirms the scoped defense-in-depth gap. No unauthorized access was exercised.
 - Decision: Actual rejection through native dispatch for invalid references and valid subclass acceptance across supported PIN variants remain unverified in this review. No fresh VPCD or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/api01-native-index-20261204.log` and `build/api01-rmi-registry-20261204.log`.
+
+## 2026-12-04 Review native CLA decoding and routing boundaries 1 min
+
+- Step-Id: `20261204-0827-cla-decoding-review`
+- Task: APDU-05 and APDU-07 follow-up. SPEC INV-09, INV-11 and INV-22, SEC_INV_021.
+- When: '2026-12-04 08:27 CET' - '2026-12-04 08:28 CET'
+- Model: `GPT-6`
+- Change: Reviewed the concurrent native CLA helpers and their call sites. The helpers match the existing ROM APDUUtil masks for channel, chaining, secure messaging, validity and interindustry class. The APDU methods inspect the buffered command CLA, with the static channel getter first requiring an active APDU. The helpers have no callers in CCID or VPCD routing (`src/apdu_cla.hpp:8-27`, `choupi/src/jni.cpp:1474-1497,1520-1564`, `src/ccid_apdu_route.hpp:85-116`, `choupi/src/vpcd_session.cpp:150-248`).
+- Validation: `tools/test-short-apdu` passed seven CLA checks covering both channel encodings, messaging and chaining bits, proprietary class and invalid encodings. `tools/test-ccid-apdu-route` passed 30/30, `tools/test-vpcd-session` passed 29/29 and `tools/security-requirements check` reported 0 errors.
+- Result: The new host evidence covers applet-visible decoding rules. General transport rejection of invalid or unsupported channel information remains the gap identified in `20261203-1946-apdu-channel-review`.
+- Decision: Actual rejection before applet entry and session isolation across unsupported channel encodings remain unverified. No new firmware, VPCD or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/cla-review-short-apdu.log`, `build/cla-review-ccid-apdu-route.log` and `build/cla-review-vpcd-session.log`.
