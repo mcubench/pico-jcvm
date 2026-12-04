@@ -40973,3 +40973,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The dispatch check verifies the software call boundary. The reviewed ARM path supplies no separate native privilege level or applet MPU setup. This supports the existing independent findings.
 - Decision: Hardware privilege isolation remains open. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/arm/build.ninja` and `docs/security/architecture-security.md:42-46`.
+
+## 2026-12-04 Review applet access to ARM protection registers 1 min
+
+- Step-Id: `20261204-1733-protection-register-review`
+- Task: HW-05. SPEC INV-18 and INV-19, SEC_INV_003 and SEC_INV_008.
+- When: '2026-12-04 17:32 CET' - '2026-12-04 17:33 CET'
+- Model: `GPT-6`
+- Change: Reviewed the interpreter boundary preceding native execution. The ROM-to-native dispatch opcode rejects dynamic packages before dispatch and validates the index for trusted code. The product executes uploaded CAP instructions through the interpreter, with no separate applet hardware privilege level established by the reviewed ARM entry path (`choupi/src/jc_bytecodes/bc_others.cpp:89-115`, review step `20261204-1732-native-privilege-review`).
+- Validation: `tools/test-native-index` passed 8/8, `tools/test-cap-instruction-boundaries` passed 18/18 and `tools/security-requirements check` reported 0 errors.
+- Result: The tested checks support the software dispatch and instruction boundaries. They provide no runtime observation of protection registers and no independent hardware enforcement for the applet context.
+- Decision: Protection-register isolation remains unverified at the hardware boundary. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: Rerunnable host wrappers listed above and `docs/security/architecture-security.md:42-46`.
