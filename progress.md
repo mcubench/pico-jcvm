@@ -41189,3 +41189,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The tested paths preserve the affected records and unrelated committed flash bytes on refusal. Host evidence covers specific record shapes and simulated reset. It does not cover the same ordered sequence through an applet on physical ARM.
 - Decision: Applet-level and physical interruption coverage for exhaustion remain open. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/tx08-review-20261204.log` and `build/mie-recovery-review-20261204.log`.
+
+## 2026-12-04 Review applet isolation from recovery metadata 1 min
+
+- Step-Id: `20261204-1740-recovery-metadata-review`
+- Task: TX-09 with TX-29 evidence cross-check. SPEC INV-14, INV-18 and INV-19, SEC_INV_008 and SEC_INV_010.
+- When: '2026-12-04 17:40 CET' - '2026-12-04 17:41 CET'
+- Model: `GPT-6`
+- Change: Reviewed the boundary between typed applet writes and trusted journal construction. The VM derives structured field tags from object identity and ownership. The ARM store packs tags and payloads into a native journal buffer and computes header, checksum and flash location in firmware (`choupi/src/jc_handlers/flashmemory.cpp:1418-1447`, `src/pico_filesystem.cpp:554-628`). The reviewed applet field-write path supplies field values through the VM and does not expose a journal-header or storage-offset argument.
+- Validation: `tools/test-persistent-transaction` reported zero failures, including recovery-journal preservation after failed commit and rollback and reserved owner-tag rejection. `tools/security-requirements check` reported 0 errors.
+- Result: The source supports separation of applet values from journal control metadata during ordinary execution. The tests exercise host-side record APIs and recovery failure behavior and do not verify the full uploaded-applet boundary.
+- Decision: End-to-end evidence for isolation of recovery metadata under applet execution remains open. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/tx09-review-20261204.log` and progress step `20261204-0824-journal-owner-review`.
