@@ -40565,3 +40565,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The source orders the durable charge before the result and the storage tests establish durability and refusal at the backend boundary. Ordinary OwnerPIN separately marks validation true before restoring the try limit after a successful, already charged comparison. The behavior if that later restore fails was not exercised.
 - Decision: Actual power loss at the charge boundary, applet-visible behavior after a failed charge, and validation state after a failed post-success restore remain unverified. No new firmware, VPCD or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/ownerpin-charge-review.log`, `build/extended-tag-overlay-review.log` and `artifacts/logs/delpol3-test-jcsystem-transaction-applet.log`.
+
+## 2026-12-04 Review persistent multi-byte element publication on ARM 1 min
+
+- Step-Id: `20261204-0822-tx24-element-publication`
+- Task: TX-24 / RV-20261106-49 follow-up. SPEC INV-14, SEC_INV_010 and SEC_INV_015.
+- When: '2026-12-04 08:22 CET' - '2026-12-04 08:23 CET'
+- Model: `GPT-6`
+- Change: Traced the earlier multi-byte setter finding to the ARM backend. The setters validate the serialized record and element index, then issue multiple byte updates. The first update can allocate the overlay record. Later bytes in the same record normally use its existing in-place RAM path and need no further capacity allocation. CCID requests a sync after the applet returns a status. Thus a power cut between byte updates on ARM is different from a write refusal leaving an incomplete staged value available to a later sync (`choupi/src/jc_handlers/flashmemory.cpp:2602-2633,2809-2841,2861-2878`, `src/pico_filesystem.cpp:2806-2860,3619-3622`, `src/ccid_device.cpp:1418-1428`).
+- Validation: `tools/test-persistent-transaction` reported `fail=0`, including short and int write-failure tests. Those tests call the instance-field setters and do not exercise an array element's multi-byte sequence. The existing overlay log verifies every-cut single and grouped journal commit behavior. `tools/security-requirements check` reported 0 errors.
+- Result: The source review narrows the previous partial-publication concern. Normal ARM byte updates stage the same record and the later sync publishes that record as a unit. The available tests do not establish later-byte refusal recovery in the setter or physical applet execution across an interruption.
+- Decision: Keep the element-level failure and tear coverage open. No new firmware, VPCD or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/tx24-element-review.log` and `build/extended-tag-overlay-review.log`.
