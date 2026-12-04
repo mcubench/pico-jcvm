@@ -40781,3 +40781,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The implementation supports a full backing-array clear. The host checks observe live array state and fresh instance defaults. They do not measure prior transient contents after actual allocator reuse.
 - Decision: End-to-end evidence for reused storage across applet contexts remains open. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/trm-reuse-review-20261204.log` and `build/trm-typed-defaults-20261204.log`.
+
+## 2026-12-04 Review transient array context authorization 1 min
+
+- Step-Id: `20261204-0836-transient-context-review`
+- Task: TRM-07 with FW-25 evidence cross-check. SPEC INV-19, SEC_INV_001, SEC_INV_002 and SEC_INV_005.
+- When: '2026-12-04 08:36 CET' - '2026-12-04 08:37 CET'
+- Model: `GPT-6`
+- Change: Reviewed the separate ownership and clear-event checks. Array bytecode validates reference provenance against the current package before resolving the array, then checks whether the active context has a selected or installing instance for CLEAR_ON_DESELECT access. The factory uses the same context predicate and reports ILLEGAL_TRANSIENT on refusal. Generated native array arguments, native Util shortcuts and manually resolved ArrayLogic and OwnerPIN arguments use the clear-event guard (`choupi/src/stack.cpp:457-471`, `context.cpp:786-792`, `deselect_transient_access.hpp:10-19`, `jni.cpp:367-383,470-480`, `jc_bytecodes/bc_invoke.cpp:1104-1166`).
+- Validation: `tools/test-transient-allocation-failures` passed both host configurations, `tools/test-native-index` passed 8/8 and `tools/security-requirements check` reported 0 errors. The local generated ARM dispatch has 109 calls to the clear-event guard. Existing VPCD evidence covers positive allocation in the selected context, allocation and access refusal during cross-context SIO, native Util and cryptographic buffers, and native PQC key access.
+- Result: The source and archived runs support the separate ownership and context checks on the reviewed paths. The current host checks cover allocation failure and dispatcher structure. They do not execute the archived cross-context refusal cases against the current image.
+- Decision: Physical acceptance of the reviewed cross-context paths remains open, including the emulator-only PQC refusal case. No new firmware, VPCD or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/trm-access-allocation-20261204.log` and FW-25 reviewer step `20261201-1833-fw25-pqc-rereview`.
