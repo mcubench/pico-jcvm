@@ -40673,3 +40673,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The source paths preserve the original sequence during ordinary serialized operation. Bulk endpoint backpressure is the reviewed busy behavior. The host checks do not establish an explicit CMD_SLOT_BUSY response or on-wire sequence behavior during a retry.
 - Decision: Raw-wire echo, sequence rollover and response ordering during extension and retry remain unverified. The existing CCID02-RAW-USB-20261201 request remains the route for raw-frame evidence. No new firmware, VPCD or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/ccid03-ccid-rx-framing.log`, `build/ccid03-ccid-progress-flow.log` and `.agent/EXT_REQUESTS.md`.
+
+## 2026-12-04 Review CCID ABORT command handling 1 min
+
+- Step-Id: `20261204-0829-ccid-abort-review`
+- Task: CCID-05 and AT-42, with APDU-16 evidence cross-check. SPEC INV-09, INV-14 and INV-22, SEC_INV_010, SEC_INV_021 and SEC_INV_024.
+- When: '2026-12-04 08:29 CET' - '2026-12-04 08:30 CET'
+- Model: `GPT-6`
+- Change: Reviewed the paired control and bulk paths. The class control callback handles GetDataRates and declines ABORT. The bulk header validator accepts a well-framed Abort command. Its handler returns ordinary SlotStatus without checking a paired control request or canceling a command. Applet transaction abort on process return and reset runs through different paths (`src/ccid_rx_framing.hpp:68-101`, `src/ccid_device.cpp:1469-1471,1600-1613`, `choupi/src/main.cpp:2148-2159,2993-3008`).
+- Validation: `tools/test-ccid-rx-framing` passed, `tools/test-ccid-progress-flow` passed 43/43 and `tools/security-requirements check` reported 0 errors. The progress check labeled abort covers exhausting final-response submission retries and rearming OUT. It does not exercise the paired CCID ABORT protocol.
+- Result: Current source confirms the gap in AT-42. The SlotStatus reply alone does not establish command termination or cleanup of transaction, LOAD, session or pending response state.
+- Decision: Paired ABORT implementation and physical cleanup evidence remain open. No new firmware, VPCD or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/ccid05-ccid-rx-framing.log` and `build/ccid05-ccid-progress-flow.log`.
