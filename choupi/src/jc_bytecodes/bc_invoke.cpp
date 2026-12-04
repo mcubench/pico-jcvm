@@ -943,7 +943,6 @@ void Bytecodes::bc_invokestatic() {
   Class_Handler class_handler(context.getCurrentPackage());
 
   uint16_t method_offset = 0;
-  bool intercept_shareable_lookup = false;
   uint8_t intercept_util_non_atomic = 0;
   pc_t &pc = stack.getPC();
 
@@ -995,11 +994,6 @@ void Bytecodes::bc_invokestatic() {
                   *package_aid, imported_class_token,
                   method_ref.static_method_ref.external_ref.token)
             : method_ref.static_method_ref.external_ref.token;
-    intercept_shareable_lookup =
-        package_aid->AID_length == 7 &&
-        std::memcmp(package_aid->AID,
-                    "\xA0\x00\x00\x00\x60\x00\x01", 7) == 0 &&
-        class_token == 0 && method_token == 53;
     // Util's non-atomic methods are implemented by the ROM API bytecode in
     // ordinary builds. Intercept them here so invalid ranges are checked in
     // full before any destination element can be changed.
@@ -1078,23 +1072,6 @@ void Bytecodes::bc_invokestatic() {
   }
 
   // Calling the method
-  if (intercept_shareable_lookup) {
-    constexpr uint8_t expected_arguments = 2;
-    context.resetSensitiveResult();
-    if (method_handler.getArgumentCount(method_offset) !=
-        expected_arguments) {
-      throw Exceptions::SecurityException;
-    }
-    const jref_t client_aid =
-        stack.get_Pushed_Reference(expected_arguments);
-    const int8_t parameter = static_cast<int8_t>(stack.pop_Byte());
-    (void)stack.pop_Reference();
-    const jref_t shareable = choupi_vm_get_applet_shareable_interface_object(
-        context, client_aid, parameter);
-    context.setSensitiveResultObject(shareable);
-    stack.push_Reference(shareable);
-    return;
-  }
   if (intercept_util_non_atomic != 0) {
     Context::getActiveContext().resetSensitiveResult();
     const uint8_t expected_arguments =

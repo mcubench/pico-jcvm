@@ -68,6 +68,13 @@ class JavaCardSupportTests(unittest.TestCase):
                            "makeTransientShortArray(SB)[S", "makeTransientObjectArray(SB)[Ljava/lang/Object;",
                            "getAvailableMemory(B)S", "getAvailableMemory([SSB)V"):
                 self.assertIn(f"javacard/framework|JCSystem|JCSystem/{method}|static", native_methods)
+            for method in ("getVersion()S", "getAID()Ljavacard/framework/AID;",
+                           "lookupAID([BSB)Ljavacard/framework/AID;",
+                           "getPreviousContextAID()Ljavacard/framework/AID;",
+                           "getAppletShareableInterfaceObject(Ljavacard/framework/AID;B)Ljavacard/framework/Shareable;",
+                           "isObjectDeletionSupported()Z", "requestObjectDeletion()V",
+                           "getAssignedChannel()B", "isAppletActive(Ljavacard/framework/AID;)Z"):
+                self.assertIn(f"javacard/framework|JCSystem|JCSystem/{method}|static", native_methods)
             for method in ("getInBlockSize()S", "getOutBlockSize()S", "getProtocol()B",
                            "getCLAChannel()B", "waitExtension()V"):
                 self.assertIn(f"javacard/framework|APDU|APDU/{method}|static", native_methods)

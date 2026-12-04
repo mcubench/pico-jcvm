@@ -15,8 +15,9 @@
 Preserve public Java Card and GlobalPlatform identities, public export
 linkage, private ROM import rejection, installed-state compatibility and
 native dispatch behavior. The private ROM bridge retains AID
-`A0000000600001`, version 1.0, class token 0 and method token 53 for the
-SIO intercept. The boot package retains AID `01234556789ABCDE` and version
+`A0000000600001`, version 1.0, class token 0 and method token 53 for
+shareable lookup. The generated native dispatcher serves that lookup.
+The boot package retains AID `01234556789ABCDE` and version
 1.0. Validate ROM identities and startup coordinates when changing private
 names or generated dispatch.
 

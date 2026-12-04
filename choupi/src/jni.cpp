@@ -49,6 +49,7 @@
 #include "../../src/apdu_cla.hpp"
 #include "../../src/short_apdu.hpp"
 #include "../../src/cap_store.hpp"
+#include "../../src/vm_applet_context.hpp"
 #include "../../src/vm_lifecycle.h"
 
 #include <algorithm>
@@ -2208,6 +2209,54 @@ jbool_t runtime_RuntimeBridge_isAppletActive(
   return Context::isAppletAIDActive(requested_aid, requested_aid_length)
              ? TRUE
              : FALSE;
+}
+
+jshort_t javacard_framework_JCSystem_getVersion() {
+  return 0x0305;
+}
+
+jref_t javacard_framework_JCSystem_getAID() {
+  return runtime_RuntimeBridge_getAID();
+}
+
+jref_t javacard_framework_JCSystem_lookupAID(
+    std::shared_ptr<JC_Array> bytes, jshort_t offset, jbyte_t length) {
+  return runtime_RuntimeBridge_lookupAID(std::move(bytes), offset, length);
+}
+
+jref_t javacard_framework_JCSystem_getPreviousContextAID() {
+  return runtime_RuntimeBridge_getPreviousContextAID();
+}
+
+jref_t runtime_RuntimeBridge_getAppletShareableInterfaceObject(
+    jref_t server_aid, jbyte_t parameter) {
+  Context &context = Context::getActiveContext();
+  context.resetSensitiveResult();
+  const jref_t result =
+      choupi_vm_get_applet_shareable_interface_object(context, server_aid, parameter);
+  context.setSensitiveResultObject(result);
+  return result;
+}
+
+jref_t javacard_framework_JCSystem_getAppletShareableInterfaceObject(
+    jref_t server_aid, jbyte_t parameter) {
+  return runtime_RuntimeBridge_getAppletShareableInterfaceObject(server_aid, parameter);
+}
+
+jbool_t javacard_framework_JCSystem_isObjectDeletionSupported() {
+  return runtime_RuntimeBridge_isObjectDeletionSupported();
+}
+
+void javacard_framework_JCSystem_requestObjectDeletion() {
+  runtime_RuntimeBridge_requestObjectDeletion();
+}
+
+jbyte_t javacard_framework_JCSystem_getAssignedChannel() {
+  return runtime_RuntimeBridge_getAssignedChannel();
+}
+
+jbool_t javacard_framework_JCSystem_isAppletActive(jref_t aid) {
+  return runtime_RuntimeBridge_isAppletActive(aid);
 }
 
 void runtime_RuntimeBridge_assertIntegrity(

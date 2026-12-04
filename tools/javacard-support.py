@@ -693,6 +693,16 @@ def emit(config: dict[str, bool], out_dir: Path, profile: str) -> None:
             "javacard/framework|JCSystem|JCSystem/makeTransientObjectArray(SB)[Ljava/lang/Object;|static",
             "javacard/framework|JCSystem|JCSystem/getAvailableMemory(B)S|static",
             "javacard/framework|JCSystem|JCSystem/getAvailableMemory([SSB)V|static",
+            "javacard/framework|JCSystem|JCSystem/getVersion()S|static",
+            "javacard/framework|JCSystem|JCSystem/getAID()Ljavacard/framework/AID;|static",
+            "javacard/framework|JCSystem|JCSystem/lookupAID([BSB)Ljavacard/framework/AID;|static",
+            "javacard/framework|JCSystem|JCSystem/getPreviousContextAID()Ljavacard/framework/AID;|static",
+            "javacard/framework|JCSystem|JCSystem/getAppletShareableInterfaceObject(Ljavacard/framework/AID;B)Ljavacard/framework/Shareable;|static",
+            "javacard/framework|JCSystem|JCSystem/isObjectDeletionSupported()Z|static",
+            "javacard/framework|JCSystem|JCSystem/requestObjectDeletion()V|static",
+            "javacard/framework|JCSystem|JCSystem/getAssignedChannel()B|static",
+            "javacard/framework|JCSystem|JCSystem/isAppletActive(Ljavacard/framework/AID;)Z|static",
+            "pico/jcvm/runtime|RuntimeBridge|RuntimeBridge/getAppletShareableInterfaceObject(Ljavacard/framework/AID;B)Ljavacard/framework/Shareable;|static",
             # Inventory G22 / CRY-23: ROM-internal callers (AID.equals, ...)
             # get the constant-time compare. arrayCopyNonAtomic/arrayFillNonAtomic
             # must stay ROM Java: ROM Util.arrayCopy/arrayFill call them inside

@@ -40889,3 +40889,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The older tracker link failure no longer reproduces. Source shows a failure window during active transactions: if tracking allocation throws `std::bad_alloc` after slot installation, registration reports NO_TRANSIENT_SPACE and the slot stays populated without returning its reference. No partially initialized array is returned on that path. The current unit tests cannot exercise this failure window.
 - Decision: Handling and evidence for failure after slot installation remain open, including reclamation of the unreturned handle. No new firmware, VPCD or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/trm17-allocation-20261204.log` and the generated ARM dispatch in `build/arm/choupi-generated/jni.hpp`.
+
+## 2026-12-04 Complete native dispatch for the public JCSystem API 3 min
+
+- Step-Id: `20261204-0840-native-jcsystem-context`
+- Task: PROFILE-01 and CTX-01/02 SIO regression coverage. SPEC INV-03, INV-18 and INV-19.
+- When: '2026-12-04 08:40 CET' - '2026-12-04 08:43 CET'
+- Model: `GPT-6`
+- Change: Bind the remaining public JCSystem methods for applet identity, activity, version, channel, deletion and shareable lookup to C++. The native SIO entry points call the existing applet-context helper and publish the object SensitiveResult after it returns. Removed the special bytecode interception based on the private bridge method token. The public and private export signatures and tokens remain intact.
+- Validation: Generator assertions failed before the new bindings. The final generator passed 17 tests, the generated ARM dispatcher binds all 23 public JCSystem signatures, and native-index validation passed eight. Focused VPCD transaction cases passed 10 checks, including invalid input, install/select/deselect identity and absent/default shareable lookup. Two focused cross-package fixture modes confirmed successful shareable lookup, AID comparisons and SensitiveResult. The PC object-deletion test setting passed four checks, including preservation of a key held only by its Cipher. Multipackage VPCD passed 48 checks, and pinned jc305 JCAlgTest passed 30 checks across two processes. Fixture verification passed 93 files and the security requirements check reported zero errors.
+- Result: The warning-free ARM `max_crypto` build and diagnostics exclusion check passed in normal mode. The PC build logged existing upstream Rust warnings. Hardware cycle and physical JCSystem/SIO results remain unverified because host USB access was unavailable.
+- Decision: Continue the remaining ROM API conversion and retain physical JCSystem acceptance.
+- Artifacts/logs: `build/jcsystem-native-context-{red,generator,inventory,pc,arm,vpcd,sio,sio-aid,deletion,multipackage,jcalgtest,native-index,release}.log`. Normal ARM UF2 SHA-256 `3ed2a344c0998c30fae224517636426f48918675aaa46d988db2e8e1f3a74cb7`.
