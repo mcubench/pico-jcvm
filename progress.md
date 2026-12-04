@@ -40733,3 +40733,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The message arrays retain CCID header bytes after ordinary completion. The generated ARM build graph includes the TinyUSB RP2040-family controller driver, which copies packets through separate USB DPRAM. The reviewed packet completion path releases or reuses the buffer without clearing the previous bytes. The message-level cleanup and prior physical transfer results do not establish controller-buffer erasure (`portable/raspberrypi/rp2040/rp2040_usb.c:125-138,222-250,302-329`).
 - Decision: Separate Java and transport storage is supported by source. Full message and endpoint clearing under the literal requirement remains open. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/arm/build.ninja` and C5 steps `20261129-1630-c5-ccid-rx-wipe` and `20261129-1745-c5-ccid-tx-wipe`.
+
+## 2026-12-04 Review USB device identity and privacy policy 1 min
+
+- Step-Id: `20261204-0833-ccid-identity-review`
+- Task: CCID-14 and asset A-28. SPEC INV-25 governs chip ID and reader attribution in test evidence.
+- When: '2026-12-04 08:33 CET' - '2026-12-04 08:34 CET'
+- Model: `GPT-6`
+- Change: Traced the USB string descriptor advertised as iSerialNumber to the Pico SDK's RP2350 chip information and checked the repository's hardware-selection and security policy documents (`src/ccid_device.cpp:2004-2045`, `pico_unique_id/unique_id.c:40-66`, `AGENTS.md`, `reference/physical-token-access/SKILL.md`).
+- Validation: `tools/test-powerup-reader-selection` passed both checks for exact reader attribution and rejection of ambiguous or mismatched selection using test doubles. `tools/security-requirements check` reported 0 errors.
+- Result: The standard USB descriptor exposes the stable hexadecimal chip identifier before any applet or GP authentication. Repository procedures explicitly use it to identify tokens and attribute test evidence. The reviewed policy and requirements documents identify device identity as a privacy asset but do not say whether routine USB exposure and host correlation of the production token are permitted.
+- Decision: Production identity policy remains open. The selection tests establish tooling behavior with supplied reader names. No new hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `tools/test-powerup-reader-selection` and the source and policy locations above.
