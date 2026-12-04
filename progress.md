@@ -41098,3 +41098,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `tools/test-cap-instruction-boundaries` passed 23/23, including its 100,000 deterministic inputs. `tools/security-requirements check` reported zero errors.
 - Remaining: Verify execution of the selected case and default in the full VM. These tests exercise control-flow admission and instruction width. Firmware sources and requirement status are unchanged.
 - Artifacts/logs: `build/capin09-int-switch-boundaries.log`.
+
+## 2026-12-04 Review in-flight APDU isolation during USB service 1 min
+
+- Step-Id: `20261204-1737-inflight-apdu-review`
+- Task: ASY-05. SPEC INV-05, INV-09 and INV-22, SEC_INV_021.
+- When: '2026-12-04 17:36 CET' - '2026-12-04 17:37 CET'
+- Model: `GPT-6`
+- Change: Reviewed Bulk-OUT arming and buffer use through command dispatch, time extension and final response. A complete receive is queued without another OUT transfer. A successful extension uses a separate IN buffer and leaves OUT disarmed. Final completion rearms OUT after any terminating ZLP. Foreground CCID dispatch also guards against recursion (`src/ccid_device.cpp:346-375,1655-1738,1773-1788`).
+- Validation: `tools/test-ccid-progress-flow` passed 43/43, including extension and final completion rearm decisions. `tools/test-ccid-rx-framing` passed and `tools/security-requirements check` reported 0 errors. The archived ARCH-08 physical run observed ordinary control requests during a long APDU.
+- Result: The source supports buffer isolation during ordinary serialized command and extension flow. USB reset is a separate path that clears CCID payloads immediately. The host checks and archived control traffic do not establish that work suspended in a native call leaves those buffers consistent when reset interrupts it.
+- Decision: Reset during in-flight work remains unverified. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `tools/test-ccid-progress-flow`, progress steps `arch08-physical-control-traffic-rsa3072-20261102` and `20261204-1736-async-context-transition-review`.
