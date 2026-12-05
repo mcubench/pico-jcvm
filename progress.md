@@ -42593,3 +42593,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The tests establish ownership and reclamation behavior for the covered cases. The JCVMArray release wipe is supported by source inspection. The host tests do not observe raw bytes at allocator reuse or establish stale-reference isolation across replacement with different code. Obsolete flash records can remain until reuse as recorded under LIFE-11.
 - Decision: Retain the scoped evidence for independent review. Fix status remains with the independent reviewer or user.
 - Artifacts/logs: `choupi/src/jcvm_types/jcvmarray.hpp:49`, `tests/unit/rmi_registry/rmi_registry_test.cpp:795,1044`, and step `20261205-0945-stale-flash-record-review`.
+
+## 2026-12-05 Verify stale-reference invalidation after durable DELETE
+
+- Step-Id: `20261205-1643-delete-stale-reference-review`
+- Task: LIFE-08, LIFE-09, LIFE-10 and LIFE-11. SPEC INV-14, INV-15, INV-19 and INV-21. SEC_INV_005, SEC_INV_011, SEC_INV_016 and SEC_INV_019.
+- When: '2026-12-05 16:43 CET' - '2026-12-05 16:43 CET'.
+- Model: `GPT-6`.
+- Finding: Both transports invalidate runtime contexts and references once persistent DELETE has committed, including when a later metadata cleanup error is returned. Package deletion drops matching contexts and clears foreign routes. Instance deletion invalidates cached proxy routes by server AID across retained contexts before forgetting the instance. Canonical AID objects are retained because peers can still reference their identity.
+- Validation: `tools/test-rmi-registry` passed sibling deletion, deleted-owner reservation and shareable registry/reset checks. `tools/test-sensitive-buffer` passed 4/4 and `tools/test-jcarray` passed. The archived F42D SIO run shows a stale proxy refused after DELETE and after same-AID reinstall, with a successful fresh lookup.
+- Result: The evidence covers specific route invalidation, owner reservation and RAM wiping. It does not prove that stale handles cannot resolve across all package replacements, or that superseded key records are physically erased. The prior flash review documents retention until slot reuse.
+- Decision: Retain the distinct-package replacement and obsolete-copy limits for independent review. No physical test was run.
+- Artifacts/logs: `src/ccid_device.cpp:1058-1071`, `choupi/src/main_pc.cpp:1676-1687`, `choupi/src/main.cpp:2191-2254`, `choupi/src/context.cpp:426-460`, `artifacts/logs/delpol3-sio-phys.log` and step `20261205-0945-stale-flash-record-review`.
