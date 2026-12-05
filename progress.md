@@ -42461,3 +42461,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The supported profile documents permanent management lockout after ten consecutive failed authentication attempts, host-triggered lockout exposure and the empty-card recovery procedure. The checks cover helper behavior and the retry policy independently. Physical evidence correlating transport retries and reset traffic with NVM writes and unchanged authentication counters remains open.
 - Decision: Retain the scoped offline evidence for independent review. Fix status remains with the independent reviewer or user.
 - Artifacts/logs: `src/ccid_device.cpp:405,800,967`, `src/scp03.cpp:75,375`, `docs/supported-profile.md:41` and the GP-03 evidence catalog.
+
+## 2026-12-05 Trace timeout recovery across the applet boundary
+
+- Step-Id: `20261205-1638-applet-timeout-recovery-review`
+- Task: RES-11, RES-12 and RES-13. SPEC INV-14, INV-19 and INV-22. SEC_INV_015, SEC_INV_017 and SEC_INV_020.
+- When: '2026-12-05 16:38 CET' - '2026-12-05 16:38 CET'.
+- Model: `GPT-6`.
+- Finding: A top-level interpreter timeout unwinds its entry frames and returns 6400. The APDU epilogue attempts to abort an open applet transaction and suppresses its response data. A timeout returned by a nested SIO interpreter instead goes through caller restoration and the ordinary security-exception path. Both interpreters still share the expired deadline; the nesting counter tracks budget ownership and does not limit cross-context depth.
+- Validation: Rebuilt the execution-budget unit in Debug through `tools/env` and verified NDEBUG was absent. Its immutable deadline, nested scope, progress, wraparound, unwind and fresh-entry checks passed. `tools/test-rmi-registry` passed including caller history and frame limit.
+- Result: The tests establish timer and context primitives. They do not execute the integrated ARM timeout with a live transaction or demonstrate native-stack-safe rejection at a cross-context depth limit.
+- Decision: Keep firmware timeout recovery and cross-context depth evidence open. Leave assessment status to the independent reviewer or user.
+- Artifacts/logs: `choupi/src/interpretor.cpp:481-510`, `choupi/src/main.cpp:2993-3009`, `choupi/src/jc_bytecodes/bc_invoke.cpp:1456-1483`, `choupi/src/execution_budget.cpp:5-21`, `build/tests/unit/execution-budget-assertions/`.
