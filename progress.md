@@ -41814,3 +41814,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The source supports refusal of failed direct sampling. It does not show health-failure propagation to the SDK-backed key generation, signing or DRBG callers. The SDK wait and watchdog boundary remain documented under API-16.
 - Decision: SDK entropy failure detection and end-to-end failure evidence remain open. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: Progress steps `20261204-1753-native-rng-failure-review` and `20261205-0904-native-rng-seeding-review`.
+
+## 2026-12-05 Review AEAD input and output buffer boundaries 1 min
+
+- Step-Id: `20261205-0934-aead-buffer-boundary-review`
+- Task: CRY-24 with API-14 evidence cross-check. SPEC INV-04, INV-19 and INV-22, SEC_INV_005 and SEC_INV_009.
+- When: '2026-12-05 09:33 CET' - '2026-12-05 09:34 CET'
+- Model: `GPT-6`
+- Change: Reviewed native GCM and CCM update and finish. Both check input bounds and Java output capacity before invoking Mbed TLS. They pass bounded native staging buffers and require the backend's reported update length to equal the staging size before copying. GCM also rejects unexpected extra final output (`choupi/src/native_cipher.cpp:1115-1143,1239-1263`).
+- Validation: `tools/test-native-index` passed 8/8 and `tools/security-requirements check` reported 0 errors. These checks cover dispatcher structure and ledger consistency, without executing methods with undersized outputs.
+- Result: The reviewed AEAD data paths check backend output length before publication. This does not resolve the separate MAC result-size check under API-14 or establish the full native crypto buffer boundary.
+- Decision: Method-level failure coverage for short AEAD output and other native crypto output paths remains open. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: Native source locations above and progress step `20261204-1752-mac-output-review`.
