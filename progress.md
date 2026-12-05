@@ -41706,3 +41706,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The reviewed factory selects an exact enabled pair. The intentional initial-key path remains distinct from the unresolved TX-13 case where recovery could lose both durable records. The checks do not establish lack of downgrade after fallback to an older snapshot.
 - Decision: Physical storage recovery of personalized credentials and broader factory refusal remain open. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/cry14-review-20261205.log` and progress step `20261204-1742-recovered-privilege-review`.
+
+## 2026-12-05 Review AEAD verification result publication 1 min
+
+- Step-Id: `20261205-0922-aead-verification-review`
+- Task: CRY-15. SPEC INV-04 and INV-19, SEC_INV_013 and SEC_INV_023.
+- When: '2026-12-05 09:22 CET' - '2026-12-05 09:23 CET'
+- Model: `GPT-6`
+- Change: Reviewed native AEAD verifyTag. It resets SensitiveResult on entry, validates mode, tag and input range, guards the expected-tag copy, and accumulates content differences across the required length when sufficient input is supplied. Both the SensitiveResult update and Java return derive from the same accumulator (`choupi/src/native_cipher.cpp:1523-1544`).
+- Validation: `tools/test-native-index` passed 8/8 and `tools/security-requirements check` reported 0 errors. These checks cover dispatch structure and ledger consistency, without measuring tag comparison timing or exercising fault resistance.
+- Result: The source supports a full comparison across the required content bytes and confirms the existing finding that the decision has no redundant verification. The Java Card interface still relies on the applet to withhold or clear plaintext as specified.
+- Decision: Fault resistance, ARM timing evidence and applet-level failure handling remain open. No new firmware, VPCD or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: API source above and the CRY-15 tracker evidence.
