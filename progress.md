@@ -41898,3 +41898,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The source establishes a shared exception reason for the reviewed padding failures and variable work during decoding. End-to-end APDU status depends on the invoking applet, and device-level timing was not measured.
 - Decision: APDU-level equivalence and timing evidence remain open. Fix status remains with the independent reviewer or user.
 - Artifacts/logs: `choupi/src/native_rsa_cipher.cpp:187-215,260-264,297-316`, `choupi/src/native_cipher.cpp:909-930,988-1006` and historical `artifacts/logs/cipher-workspace-vpcd-20261107T094913Z.log`.
+
+## 2026-12-05 Review AEAD authentication and plaintext release 1 min
+
+- Step-Id: `20261205-0941-aead-plaintext-review`
+- Task: CLIB-10. SPEC INV-04 and INV-13, SEC_INV_013 and SEC_INV_015.
+- When: '2026-12-05 09:40 CET' - '2026-12-05 09:41 CET'
+- Model: `GPT-6`
+- Change: Compared applet-facing GCM and CCM with the internal SCP03 command path. GCM and CCM copy plaintext to the applet during processing and leave tag verification to the separate verifyTag call. The tag comparison accumulates byte differences for the configured length. SCP03 verifies and advances the command MAC before decrypting or exposing command data.
+- Validation: `tools/test-native-index` passed 8/8 and `tools/security-requirements check` reported 0 errors. Existing symmetric VPCD vectors compare GCM and CCM against independent crypto implementations. Prior CRY-17 review documents the nonce lifetime.
+- Result: SCP03 enforces authentication before command plaintext release. Applet-facing streaming AEAD exposes plaintext before verification by contract, so an applet must gate its use on the tag result. The source provides no applet-facing per-key nonce history, and GCM reinitializes its working state with a zero nonce at finalization.
+- Decision: Retain the nonce enforcement gap and leave compiled tag timing and applet consumption behavior unverified. Fix status remains with the independent reviewer or user.
+- Artifacts/logs: `choupi/src/native_cipher.cpp:1115-1147,1248-1268,1523-1541`, `src/scp03.cpp:432-483`, and CRY-17 step `20261205-0923-aead-nonce-lifetime-review`.
