@@ -41646,3 +41646,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: CPLC source ID `0x97B0077D4F4F47B7`. Empty-card UF2 SHA-256 `83e01d2de909525bac8974e3dcea0816247ef5c9b4b61c95082fb3d944f7c1ef`. Windows and physical execution remain pending.
 - Decision: Return the Windows campaign ZIP under WIN-MAXCRYPTO-20261205.
 - Artifacts/logs: `build/external-test/pico-jcvm-max_crypto-arm-pico2-97b0077d_20261205.zip` (SHA-256 `6409c70717a909dc9b44260b9de2220d4556b407b2584364a8968de36056c584`), its checksum and unpacked directory, and `build/windows-external-97b0077d-build.log`.
+
+## 2026-12-05 Review key lifetime after applet and package deletion 1 min
+
+- Step-Id: `20261205-0912-key-deletion-review`
+- Task: CRY-08 with CRY-12 evidence cross-check. SPEC INV-15, INV-19 and INV-21, SEC_INV_013 and SEC_INV_016.
+- When: '2026-12-05 09:12 CET' - '2026-12-05 09:13 CET'
+- Model: `GPT-6`
+- Change: Reviewed how instance DELETE forgets retained applet state and how package DELETE removes package-owned storage. Native key backing arrays are heap objects and follow the same reachability rules. Owned mutable byte-array storage is wiped when released (`choupi/src/main.cpp:2224-2253`, `choupi/src/native_key.cpp:285-308`, `choupi/src/jcvm_types/jcvmarray.hpp:49-65`).
+- Validation: `tools/test-persistent-transaction` reported zero failures and `tools/security-requirements check` reported 0 errors. Existing overlay evidence covers package namespace removal across restart and simulated interruption of package deletion.
+- Result: The tests establish logical namespace removal in the exercised model. They do not establish that a retained key handle is unusable after applet deletion and reinstall. Superseded flash copies remain within the recorded flash-access residual risk.
+- Decision: Key-specific handle invalidation and residual-data observations after deletion remain open. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/cry08-review-20261205.log` and `build/tx10-tx11-review-20261204.log`.
