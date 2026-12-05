@@ -42953,3 +42953,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The combined evidence supports simulated interruption recovery and containment of the selected diagnostic sync failure. It does not show electrical interruption of a flash operation on the current normal ARM image.
 - Decision: Keep the physical PERSIST-03 acceptance gate open. Leave assessment status to the independent reviewer or user.
 - Artifacts/logs: `src/pico_filesystem.cpp:797-816,2958-2970`, `src/choupi_pico2.cpp:354-359`, `tests/unit/rp2350_fs_overlay/rp2350_fs_overlay_test.cpp:768-814`, `build/upd06-migration-review-20261205.log`, `artifacts/logs/rollback-failure-physical-20261201T195048Z.log`.
+
+## 2026-12-05 Review key generation structure and quality evidence
+
+- Step-Id: `20261205-1655-keygen-quality-acceptance-review`
+- Task: AT-49, with PRV-01 cross-check. SPEC INV-04, INV-08 and INV-20. SEC_INV_013 and SEC_INV_015.
+- When: '2026-12-05 16:55 CET' - '2026-12-05 16:56 CET'
+- Model: `GPT-6`
+- Change: Reviewed RSA and EC key generation. RSA uses Mbed TLS prime generation and checks modulus width, distinct primes and exponent coprimality before deriving private components. EC uses the selected group, validates a supplied base point and calls Mbed TLS keypair generation. Functional success and structural checks leave PRV-01 entropy assurance open.
+- Validation: `tools/test-native-ec-group` passed ten group and cofactor checks with `LSAN_OPTIONS=detect_leaks=0` after the sandbox LeakSanitizer failure. The wrapper explicitly sets ASAN leak detection, so the first ASAN_OPTIONS override did not resolve that failure. `tools/security-requirements check` reported zero errors. Cross-checked the existing asymmetric test case definitions and archived RSA and EC generation results.
+- Result: The tests cover named-group loading, cofactor handling and historical functional generation and use. This run supplies no leak evidence, generated-key sample analysis, hardware entropy health-test result or current normal-image statistical acceptance.
+- Decision: Retain the scoped evidence for independent review. Fix status remains with the independent reviewer or user.
+- Artifacts/logs: `choupi/src/native_ec_keypair.cpp:220,381`, `tests/integration/test_asymm_crypto_vpcd.py:119` and steps `20261205-1644-normal-image-entropy-review` and `arch08-physical-control-traffic-rsa3072-20261102`.
