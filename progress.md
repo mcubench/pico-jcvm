@@ -41550,3 +41550,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The SDK busy wait does not return a local crypto error if the peripheral remains busy. Once the watchdog is enabled, recovery depends on the system reset path. The available evidence does not establish application state or output-buffer behavior across that reset.
 - Decision: Physical entropy fault handling and safe recovery remain unverified. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: Progress steps `20261204-1752-accelerator-buffer-review` and `20261204-1737-arm-exception-reset-review`.
+
+## 2026-12-05 Review RuntimeBridge array operand validation 1 min
+
+- Step-Id: `20261205-0844-runtimebridge-array-review`
+- Task: API-17 with FW-25 evidence cross-check. SPEC INV-19 and INV-22, SEC_INV_005 and SEC_INV_009.
+- When: '2026-12-05 08:44 CET' - '2026-12-05 08:45 CET'
+- Model: `GPT-6`
+- Change: Reviewed the proprietary RuntimeBridge primitive copy path. Generated dispatch pops typed references, and the native helper resolves them against the active heap, checks CLEAR_ON_DESELECT authorization, validates primitive types and checks the source range and destination capacity after width conversion (`choupi/src/jni.cpp:473-543`, `build/arm/choupi-generated/jni.hpp:951-959`).
+- Validation: `tools/test-jcarray` passed 35/35, including primitive repacking and copy errors. `tools/test-native-index` passed 8/8 and `tools/security-requirements check` reported 0 errors.
+- Result: The reviewed bridge performs explicit checks for Object-typed operands before copying. The array tests invoke the native helpers directly. They do not establish equivalent boundaries across all proprietary entry points.
+- Decision: Broader extension coverage and current-image applet dispatch evidence remain open. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/api17-review-20261205.log`.
