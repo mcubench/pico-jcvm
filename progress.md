@@ -43061,3 +43061,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The source supports a single APDU transport session in the composite device. The host test checks callback scheduling and does not establish physical CCID authentication or transaction effects across CDC and CCID events. No reset or physical action was performed.
 - Decision: Retain the scoped AT-45 evidence and the existing user-reviewed applicability entries. Fix status remains with the independent reviewer or user.
 - Artifacts/logs: `src/choupi_pico2.cpp:52,202,402`, `src/usb_bootsel_request.hpp`, `tests/unit/ccid_progress_flow_test.cpp:104` and `build/arm/pico2_choupi.elf`.
+
+## 2026-12-05 Verify CCID logical power-off recovery boundaries
+
+- Step-Id: `20261205-1659-ccid-poweroff-acceptance-review`
+- Task: AT-42, CCID-05 and APDU-15. SPEC INV-09, INV-14, INV-22 and INV-27. SEC_INV_010, SEC_INV_021 and SEC_INV_024.
+- When: '2026-12-05 16:58 CET' - '2026-12-05 16:59 CET'.
+- Model: `GPT-6`.
+- Finding: IccPowerOff clears selection, PIN validation, both classes of transient applet arrays, SCP03, LOAD staging and pending responses without invoking applet deselect. Its reset helper attempts applet transaction abort and logs failure. SlotStatus still reports the logical power transition. Later applet APDU processing retries pending rollback and returns 6581 if it cannot recover durable state.
+- Validation: `tools/test-ccid-rx-framing` passed, `tools/test-ccid-progress-flow` passed 43/43 and `tools/test-vpcd-session` passed 29/29. The archived VPCD case 57 covers callback counts and transient clearing at logical power and reset. The host progress suite's abort-related checks concern response retries, separate from the CCID control and bulk ABORT protocol.
+- Result: The source distinguishes power-state acknowledgement from confirmed rollback. Exact-image physical logical power-off with pending rollback and paired CCID ABORT remain unverified.
+- Decision: Retain the framing, callback and recovery evidence within their respective scopes. Leave assessment status to the independent reviewer or user.
+- Artifacts/logs: `src/ccid_device.cpp:775-798,1469-1471,1600-1613`, `choupi/src/main.cpp:2148-2184,2719-2727`, and steps `RV-20261106-36-power-reset-callback-semantics` and `20261204-0829-ccid-abort-review`.
