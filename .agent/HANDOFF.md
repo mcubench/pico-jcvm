@@ -57,6 +57,9 @@ Updated 2026-12-05. See [TODO](../TODO.md) and [external requests](EXT_REQUESTS.
   recovery and current-image frame limits remain open. APDU-12 manager
   authorization traced on both transports. See step
   `20261205-1630-vm-gp-authorization-review`.
+- BCV-32 host checks and GP-01 archived provisioning evidence reviewed.
+  Physical checks and the release test-key inventory remain open. See step
+  `20261205-1632-stack-provisioning-review`.
 - Diagnostics isolation passed offline. Physical normal-image and profiling
   evidence is pending under DIAGNOSTICS-ARM-20261128.
 - ECTester fresh-image restart passes. Recreate affected PC images.

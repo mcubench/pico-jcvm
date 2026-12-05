@@ -42318,3 +42318,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The current unit check verifies factory authentication, missing keyset refusal after personalization and the PUT KEY security-level gate. Its synthetic changed record verifies INITIALIZE UPDATE, and it does not demonstrate a complete replacement and authentication cycle on the current ARM image. Issuer diversification is a provisioning action. The scope of KTV-only test-key exclusion was not established across all normal firmware components by this SCP03 review.
 - Decision: Retain the current and historical evidence separately. Current-image provisioning, including authentication after restart, remains unverified. Assessment remains with the independent reviewer or user.
 - Artifacts/logs: `src/scp03.cpp:25-39,91-110,573-659`, `src/ccid_device.cpp:1027-1034`, `tools/test-scp03-keys`, `artifacts/results/gppro-put-key-physical-EE11-20261124T220054Z/`.
+
+## 2026-12-05 Verify stack shuffle and factory provisioning evidence
+
+- Step-Id: `20261205-1632-stack-provisioning-review`
+- Task: BCV-32 / RV-20261106-60 (P0), then GP-01. SPEC INV-11, INV-12, INV-14, INV-18 and INV-22. SEC_INV_005, SEC_INV_008, SEC_INV_009, SEC_INV_015 and SEC_INV_020.
+- When: '2026-12-05 16:32 CET' - '2026-12-05 16:33 CET'
+- Model: `GPT-6`
+- Change: Checked that stack shuffle validates frame depth before forming operand pointers and preserves word kinds and reference owners when moving words. Reviewed factory provisioning under the clarified GP-01 text. The built-in provisioning credential supplies the keyset only when both the keyset and personalization marker are absent. PUT KEY stores the replacement keyset, with the separate marker commit still subject to the TX-13 recovery gap. README and v0.3 release notes carry the INV-12 disclosure.
+- Validation: `tools/test-rmi-registry` passed including legal dup_x, typed operands and swap underflow state preservation. `ASAN_OPTIONS=detect_leaks=0 tools/test-scp03-keys` passed 28/28, including empty-store initialization and refusal when a personalized store lacks its keyset. The archived GPPro logs show factory authentication, successful replacement, refusal of the previous credential and authentication with the new credential after emulator restart. `tools/security-requirements check` reported zero errors.
+- Result: The targeted source scan identified the SCP03 factory credential and its documentation references. Full KTV-only test-key inventory and release-image verification remain open. The restart evidence covers the emulator. Physical provisioning replacement and recovery, invalid-operand recovery and cross-AID SIO acceptance remain open.
+- Decision: Refer the scoped evidence for independent review. Fix status remains with the independent reviewer or user.
+- Artifacts/logs: `choupi/src/stack.cpp:841,944`, `src/scp03.cpp:25,91,627`, `README.md`, `RELEASE_NOTES_v0.3.md` and `artifacts/results/gppro-scp03-vpcd-20261130T200353Z/`.
