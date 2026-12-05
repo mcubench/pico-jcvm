@@ -13,7 +13,10 @@ passed focused DELETE on chip `4CDA5BC1B136E46A`. GPPro uninstall took
 contained only the ISD. DF7E stayed at boot count 1 and error count 14.
 Replugs 1 and 2 reached ISD SELECT in 294.9 ms and 236.8 ms. Replug 3
 timed out in the Windows device arrival watcher before PC/SC polling and
-produced no timing. The [earlier failed return](../build/external-test/pico-jcvm-max_crypto-arm-pico2-97b0077d_20261205/results/campaign_20261205_091731.zip)
+produced no timing. The tester also reported that the green LED stayed
+dark on the third replug. The firmware starts the idle heartbeat after
+the CCID endpoints open. On the retry, record whether the LED pulses
+during a full 10-second heartbeat period. The [earlier failed return](../build/external-test/pico-jcvm-max_crypto-arm-pico2-97b0077d_20261205/results/campaign_20261205_091731.zip)
 also timed out in the watcher and had an empty PC/SC list after flashing.
 
 Retry reconnect only with the same image still installed. This skips the

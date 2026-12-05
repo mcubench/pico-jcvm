@@ -42198,3 +42198,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The continuation helper's remaining-length branch can select a copy length without applying the destination capacity. This is a separate publication-boundary finding. The current review did not establish reachability from production transport capacities or observe stale bytes.
 - Decision: Review all continuation callers against the helper's capacity contract before setting a disposition. Full transport response-freshness coverage remains open. Fix status remains with the independent reviewer or user.
 - Artifacts/logs: `src/short_apdu.hpp:91-132`, `tests/unit/short_apdu/short_apdu_test.cpp:133-152`, `choupi/src/context.cpp:1112` and `choupi/src/main.cpp:2985-3005`.
+
+## 2026-12-05 Interpret the dark LED during the failed Windows replug
+
+- Step-Id: `20261205-1019-windows-reconnect-led`
+- Task: WIN-MAXCRYPTO-20261205.
+- When: '2026-12-05 10:19 CET' - '2026-12-05 10:19 CET'.
+- Model: `GPT-6`.
+- Change: Recorded the tester's dark-LED observation and added a full heartbeat observation to the reconnect-only request.
+- Validation: Checked the source for CCID endpoint setup, reader LED heartbeat behavior and the 60-second event-watcher timeout.
+- Result: The LED starts dark and idle pulses begin after the CCID endpoints open, provided the main loop services the LED. The watcher timeout occurred before PC/SC polling.
+- Decision: Capture PnP and GPPro with the device still plugged in after a recurrence to distinguish a missed event from missing USB or CCID startup.
+- Artifacts/logs: Tester observation supplied in chat and recorded in `.agent/EXT_REQUESTS.md`.
