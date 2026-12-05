@@ -42797,3 +42797,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The overlay fixtures verify old-or-valid recovery at selected publication boundaries. The archived VPCD restart record exercises real applet selection after simulated journal-cleanup failure. The evidence leaves simultaneous inconsistency across lifecycle records, an integrated interrupted applet constructor and current normal-image physical interruption open.
 - Decision: Retain the distinct storage and runtime evidence for independent review. Fix status remains with the independent reviewer or user.
 - Artifacts/logs: `build/res14-overlay-20261205.log`, `src/gp_lifecycle_recovery.cpp:55`, `src/gp_lifecycle_recovery.hpp:16` and the archived evidence indexed by step `20261205-1635-apdu-install-recovery-review`.
+
+## 2026-12-05 Verify differential comparison and security catalog scope
+
+- Step-Id: `20261205-1649-differential-traceability-tooling-review`
+- Task: TOOL-14, TOOL-15 and TOOL-16. SPEC INV-08, INV-25, INV-26 and INV-27.
+- When: '2026-12-05 16:49 CET' - '2026-12-05 16:49 CET'.
+- Model: `GPT-6`.
+- Finding: The JCAlgTest comparator requires the named applet-version pair and matching row identities, then compares support with the generated declaration. It does not derive test intent or compare complete runtime traces. The catalog check validates IDs, status enums and presence of evidence, while dashboard counts come from the manually reviewed YAML. Evidence entries are not resolved to source or independently replayed by either command.
+- Validation: Support-tool tests passed 17/17 and fixture verification passed all 93 files. The catalog unit test and catalog check passed. Recompared the archived VPCD report with the pinned jCardSim report and archived profile declaration. The comparator matched 8,626 rows, then exited 1 with 33 missing declared identities and 110 error statuses. There were zero unexpected positives.
+- Result: The negative archive confirms the comparator preserves reported failures despite matching reference row identities. The result is a replay of an earlier report, and current physical support acceptance remains open. Automated source traceability and test-result ingestion into the dashboard also remain open.
+- Decision: Retain the checked tooling evidence and leave assessment status to the independent reviewer or user.
+- Artifacts/logs: `build/tool14-archived-comparison-20261205.log`, `tools/compare-jcalgtest-support.py:226-315`, `tools/security-requirements:115-175`, `tests/unit/security_requirements_test.py`.
