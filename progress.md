@@ -41850,3 +41850,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The source identifies the library generation routines and explicit RSA generation constraints. Functional operation does not establish absence of structural bias or independent verification of generated pair consistency across enabled families.
 - Decision: Independent generator assessment and current-image keypair consistency coverage remain open. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: Native source above and TODO HOST-01 evidence.
+
+## 2026-12-05 Review elliptic-curve point validation
+
+- Step-Id: `20261205-0938-ec-point-validation-review`
+- Task: CLIB-05. SPEC INV-04 and INV-22, SEC_INV_015.
+- When: '2026-12-05 09:38 CET' - '2026-12-05 09:38 CET'
+- Model: `GPT-6`
+- Change: Reviewed native ECDH domain and peer validation. The loader compares the supplied p, a, b, n and generator against a fixed supported curve. It accepts cofactor 1 or an unset value where permitted. Peer encoding and Mbed TLS public-point checks precede multiplication.
+- Validation: `tools/test-native-index` passed 8/8 and `tools/security-requirements check` reported 0 errors. The existing asymmetric VPCD test covers off-curve generator rejection.
+- Result: The ledger's custom cofactor greater than one concern does not apply to the reviewed ECDH path because its domain must match a supported cofactor-one curve. The generator test provides evidence for a separate entry point.
+- Decision: ECDH peer rejection at the Java Card API boundary still needs runtime evidence. Fix status remains with the independent reviewer or user.
+- Artifacts/logs: `choupi/src/native_ec_key_agreement.cpp:105-143,286-325`, `choupi/src/native_ec_group.hpp:10` and `tests/integration/test_asymm_crypto_vpcd.py`.
