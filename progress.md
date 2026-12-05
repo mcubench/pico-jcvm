@@ -42306,3 +42306,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The VM checks cover fetch and unwind separately. The prior F42D run covers top-level command recovery. Integrated nested fetch failure with caller state preserved and current-image frame-limit acceptance remain open. The APDU-12 trace supports the manager-side authorization path on both transports. The unit tests cover route, session and SCP03 logic independently. Exact-image physical command authorization and applet-specific authorization coverage remain open. See GP-02 for the independent review and archived full VPCD evidence.
 - Decision: Retain P0 physical follow-ups and the APDU-12 evidence gap. Fix status remains with the independent reviewer or user.
 - Artifacts/logs: Rerunnable wrappers above, `choupi/src/interpretor.cpp:419`, `src/ccid_device.cpp:939`, `src/ccid_apdu_route.hpp:129`, `choupi/src/main_pc.cpp:1621`, `src/scp03.cpp:573`, and step `20261204-0818-nested-fetch-review`.
+
+## 2026-12-05 Review GP-01 factory credential replacement
+
+- Step-Id: `20261205-1632-gp01-provisioning-review`
+- Task: GP-01. SPEC INV-11, INV-12 and INV-14. SEC_INV_010, SEC_INV_013 and SEC_INV_015.
+- When: '2026-12-05 16:31 CET' - '2026-12-05 16:32 CET'.
+- Model: `GPT-6`.
+- Change: Reviewed factory credential selection and replacement against the revised GP-01 wording. The only default-key source in the production SCP03 implementation is the factory credential branch. A present keyset supplies all three keys. Missing keys after personalization and malformed records fail closed. PUT KEY requires an active encrypted command channel and commits the replacement keyset as a single record.
+- Validation: `tools/test-scp03-keys` passed 28/28 and `tools/security-requirements check` passed. The Windows JCMathLib archive shows a factory-key session on normal `97b0077d`. Historical EE11 evidence in `artifacts/results/gppro-put-key-physical-EE11-20261124T220054Z/` records replacement, new-key access after reboot and factory-key refusal, on an older image.
+- Result: The current unit check verifies factory authentication, missing keyset refusal after personalization and the PUT KEY security-level gate. Its synthetic changed record verifies INITIALIZE UPDATE, and it does not demonstrate a complete replacement and authentication cycle on the current ARM image. Issuer diversification is a provisioning action. The scope of KTV-only test-key exclusion was not established across all normal firmware components by this SCP03 review.
+- Decision: Retain the current and historical evidence separately. Current-image provisioning, including authentication after restart, remains unverified. Assessment remains with the independent reviewer or user.
+- Artifacts/logs: `src/scp03.cpp:25-39,91-110,573-659`, `src/ccid_device.cpp:1027-1034`, `tools/test-scp03-keys`, `artifacts/results/gppro-put-key-physical-EE11-20261124T220054Z/`.
