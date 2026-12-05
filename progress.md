@@ -42030,3 +42030,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The source and host evidence cover recovery after an interrupted write. The reviewed firmware contains no voltage or temperature alarm integration in these callbacks. Board-level alarm and reset behavior during an active write remains unverified.
 - Decision: Retain the sensor-triggered abort and recovery evidence gap. No physical or environmental test ran. Fix status remains with the independent reviewer or user.
 - Artifacts/logs: `src/pico_filesystem.cpp:424-476,521-554,2935`, `src/choupi_pico2.cpp:354`, and `build/nvm01-review-20261205.log`.
+
+## 2026-12-05 Review the applet boundary to native flash
+
+- Step-Id: `20261205-0946-applet-flash-boundary-review`
+- Task: NVM-06. SPEC INV-18, INV-19 and INV-22, SEC_INV_009 and SEC_INV_015.
+- When: '2026-12-05 09:46 CET' - '2026-12-05 09:47 CET'
+- Model: `GPT-6`
+- Change: Reviewed native opcode dispatch and the firmware CAP persistence adapter. The dispatcher blocks uploaded packages before reading the native index and checks the index for trusted code. The CAP persistence adapter validates package ID, AID and data length. The backing store applies its slot-size limit and derives the destination from the package ID.
+- Validation: `tools/test-native-index` passed 8/8, `tools/test-cap-native-opcode-policy` passed 5/5, and `tools/security-requirements check` reported 0 errors. Earlier physical LOAD evidence covers rejection of uploaded native opcodes.
+- Result: The reviewed direct dispatch and CAP persistence paths provide no applet-controlled raw flash address. Host checks verify dispatcher structure and package classification.
+- Decision: A complete transitive audit across trusted ROM wrappers and JCRE-reachable driver parameters remains open. Fix status remains with the independent reviewer or user.
+- Artifacts/logs: `choupi/src/jc_bytecodes/bc_others.cpp:89-115`, `src/pico_filesystem.cpp:3535-3545`, `src/cap_store.cpp:476-485`.
