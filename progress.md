@@ -42521,3 +42521,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The tests verify individual serialization, routing and storage bounds. The authenticated installation limit and channel dispatch gaps remain open, as does a direct sidecar input budget before allocation.
 - Decision: Retain the distinct ARM, host restore and routing scopes. Leave assessment status to the independent reviewer or user.
 - Artifacts/logs: `src/cap_store.cpp:735-757`, `choupi/src/main_pc.cpp:476-501,790-886`, `choupi/src/jni.cpp:2176-2180`, `build/res08-overlay-review-20261205.log`.
+
+## 2026-12-05 Review cross-context memory availability reporting
+
+- Step-Id: `20261205-1640-memory-availability-observability-review`
+- Task: COV-01, COV-02 and COV-03. SPEC INV-19, INV-20 and INV-28. SEC_INV_001 and SEC_INV_017.
+- When: '2026-12-05 16:40 CET' - '2026-12-05 16:40 CET'.
+- Model: `GPT-6`.
+- Finding: The direct native JCSystem calls use the shared overlay and allocator counters. The scalar overload saturates at 32,767. The array overload returns both words of the shared 32-bit estimate without applying a per-context quota or bucket. VPCD returns zero for available memory and cannot establish the ARM reporting behavior.
+- Validation: `tools/test-native-index` passed 8/8 for dispatch and registration. The archived normal ARM Windows jc32 support CSV from `97b0077d` reports persistent availability of 94,189 bytes and transient values above 32,767. Historical focused memory coverage documents both overloads and scalar saturation.
+- Result: The Windows archive corroborates applet-visible byte-level persistent reporting. The available evidence does not establish an information-flow restriction or the amount of information observable between non-colluding applets.
+- Decision: Retain these counters as evidence for the shared-resource inventory. Leave granularity policy, channel measurement and assessment status open.
+- Artifacts/logs: `choupi/src/jni.cpp:2049-2090,2118-2124`, `src/pico_filesystem.cpp:2880-2888`, `src/choupi_pico2.cpp:210-246`, and the Windows PQC support archive from step `20261205-1042-windows-pqc-support`.
