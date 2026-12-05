@@ -41970,3 +41970,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Classical differential evidence is present for the reviewed paths despite the broad ledger gap. The reviewed suites still lack evidence of systematic public negative-vector coverage across classical crypto.
 - Decision: Retain the public negative-vector coverage gap. No physical or VPCD campaign ran in this review. Fix status remains with the independent reviewer or user.
 - Artifacts/logs: `tests/integration/test_symm_crypto_vpcd.py`, `tests/integration/test_asymm_crypto_vpcd.py:462`, `tests/unit/test_pqc_backend.py`, and `tests/fixtures/external/nist-acvp/975de31e/pqc-subset.json`.
+
+## 2026-12-05 Review flash operation failure reporting
+
+- Step-Id: `20261205-0944-flash-operation-failure-review`
+- Task: NVM-01. SPEC INV-14, SEC_INV_015 and SEC_INV_016.
+- When: '2026-12-05 09:43 CET' - '2026-12-05 09:45 CET'
+- Model: `GPT-6`
+- Change: Reviewed journal erase and program verification, snapshot validation and CAP-store deletion. Journal erase verifies every word, journal program compares read-back bytes, and snapshot write validates the destination slot before publishing it. CAP deletion checks flash-safe execution and rescans the store, but does not require the deleted slot to be absent in that rescan.
+- Validation: `ASAN_OPTIONS=detect_leaks=0 tools/test-rp2350-fs-overlay` returned 0 with TEST:SUMMARY fail=0, including journal read-back mismatch and torn snapshot recovery checks. `tools/security-requirements check` reported 0 errors.
+- Result: The overlay suite provides explicit erase and snapshot recovery evidence. CAP deletion still lacks a postcondition check that independently confirms the void erase calls removed the slot.
+- Decision: Successful-return erase failure on the CAP deletion path remains unverified. No physical flash operation was performed. Fix status remains with the independent reviewer or user.
+- Artifacts/logs: `build/nvm01-review-20261205.log`, `src/pico_filesystem.cpp:530-544,592-600,928-948`, and `src/cap_store.cpp:357-365,520-529`.
