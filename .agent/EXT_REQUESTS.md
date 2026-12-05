@@ -1,5 +1,19 @@
 # External validation requests
 
+## WIN-MAXCRYPTO-20261205 — run the refreshed ARM Windows campaign
+
+Created 2026-12-05 09:05 CET. The normal ARM max_crypto image was built
+from `97b0077d`. Use the [Windows ZIP](../build/external-test/pico-jcvm-max_crypto-arm-pico2-97b0077d_20261205.zip),
+[ZIP checksum](../build/external-test/pico-jcvm-max_crypto-arm-pico2-97b0077d_20261205.zip.sha256), and
+[run instructions](../build/external-test/pico-jcvm-max_crypto-arm-pico2-97b0077d_20261205/README.md).
+
+1. Verify and extract the ZIP on Windows. Use Java 8 or newer and one idle
+   Pico 2 whose applet storage can be cleared.
+2. Run `powershell -NoProfile -ExecutionPolicy Bypass -File .\run-all.ps1`
+   from the extracted directory and follow the BOOTSEL prompts.
+3. Return `results\campaign_<timestamp>.zip`, including logs from any
+   failures. The README lists available modes and expected results.
+
 ## CCID02-RAW-USB-20261201 — run the raw CCID frame test on one token
 
 Created 2026-12-01 19:59 CET. CCID-02 stays partial without a raw-CCID run:
