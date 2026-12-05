@@ -41622,3 +41622,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The source establishes which backend seeds CTR-DRBG and which service directly uses SDK output. It does not establish a cryptographic entropy assurance claim for that output or the DRBG seed. The native entropy callback has no failure result from the SDK word API.
 - Decision: Entropy-source assurance and physical seeding failure behavior remain open. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: Existing random-mode physical evidence in progress.md and progress step `20261204-1753-native-rng-failure-review`.
+
+## 2026-12-05 Review native key initialization state transitions 1 min
+
+- Step-Id: `20261205-0905-key-initialization-review`
+- Task: CRY-06 with CRY-07 and CRY-09 evidence cross-check. SPEC INV-04, INV-13 and INV-14, SEC_INV_010 and SEC_INV_015.
+- When: '2026-12-05 09:05 CET' - '2026-12-05 09:06 CET'
+- Model: `GPT-6`
+- Change: Reviewed native initialization representations. Symmetric keys use a persistent or transient flag. RSA and EC derive initialization from required component lengths. ClearKey wipes material and clears the associated metadata in separate operations (`choupi/src/native_key.cpp:659-724`).
+- Validation: `tools/test-native-index` passed 8/8 and `tools/security-requirements check` reported 0 errors. The archived physical transaction run confirms refusal of unset keys, dependent engine refusal after clearing, and transient DES, HMAC and EC clearing at deselect.
+- Result: The tested ordinary transitions support rejection of unset and invalidated keys. The evidence does not establish how persistent initialization metadata and material remain consistent if clearKey is interrupted by a storage failure.
+- Decision: Initialization consistency across interrupted persistent key updates remains unverified. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `artifacts/logs/jcsystem-transaction-physical-20261201T141754Z.log`.
