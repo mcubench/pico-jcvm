@@ -42150,3 +42150,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The exercised routing predicates keep selected applet commands separate from card-manager authentication. The route function does not generally reject unsupported logical channel encodings before applet dispatch, consistent with the earlier source review gap.
 - Decision: Retain the APDU-05 rejection and APDU-07 end-to-end session isolation gaps. APDU-06 status remains unchanged. Fix status remains with the independent reviewer or user.
 - Artifacts/logs: `src/ccid_apdu_route.hpp:85-141`, `src/ccid_device.cpp:982-990`, `choupi/src/vpcd_session.cpp:219` and step `20261204-0827-cla-decoding-review`.
+
+## 2026-12-05 Review APDU buffer reuse and retention guards
+
+- Step-Id: `20261205-0952-apdu-buffer-retention-review`
+- Task: APDU-08 and APDU-09. SPEC INV-09, INV-19 and INV-22, SEC_INV_001 and SEC_INV_011.
+- When: '2026-12-05 09:52 CET' - '2026-12-05 09:53 CET'
+- Model: `GPT-6`
+- Change: Reviewed zeroing of the unused command buffer before applet entry and the common restricted JCRE reference guard at instance, array and static stores. The APDU buffer is pinned for the context lifetime. Deselect clears queued response state, while command-tail zeroing occurs when the buffer is prepared for the next command.
+- Validation: `tools/test-short-apdu` passed 153/153 and `tools/security-requirements check` reported 0 errors. The archived physical transaction log passed 42/42, including refusal to store the APDU buffer and APDU object.
+- Result: The source and physical regression cover restricted-reference retention on the tested paths. Current evidence does not establish stale-byte non-exposure across every applet switch and SIO handoff.
+- Decision: Retain the APDU-08 cross-context and short-after-long coverage gaps. No fresh physical run was performed. Fix status remains with the independent reviewer or user.
+- Artifacts/logs: `choupi/src/main.cpp:2605-2632,2777-2826`, `choupi/src/jc_types/jc_array.cpp:932`, `choupi/src/jc_types/jc_instance.cpp:765`, `choupi/src/jc_handlers/jc_static.cpp:340`, and `artifacts/logs/jcsystem-transaction-physical-20261201T202926Z.log`.
