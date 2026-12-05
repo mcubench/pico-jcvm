@@ -42485,3 +42485,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: These checks establish write avoidance and fallback behavior in fake flash. They provide no physical wear measurement or quantified endurance guarantee.
 - Decision: Record the implementation evidence under RES-14 without asserting a product endurance threshold or changing assessment status.
 - Artifacts/logs: `src/pico_filesystem.cpp:481-497,861-902`, `SPEC.md:222` and `build/res08-overlay-review-20261205.log`.
+
+## 2026-12-05 Review availability claims and endurance evidence
+
+- Step-Id: `20261205-1639-availability-endurance-review`
+- Task: RES-18 and AT-30, with RES-14 evidence cross-check. SPEC INV-09, INV-14, INV-22 and INV-28. SEC_INV_010, SEC_INV_017 and SEC_INV_021.
+- When: '2026-12-05 16:39 CET' - '2026-12-05 16:40 CET'
+- Model: `GPT-6`
+- Change: Compared documented availability limits with the ARM execution budget, watchdog and CCID progress hooks. The budget shares an immutable deadline across nested interpreted execution. The profile excludes T=1 WTX. SPEC leaves a product APDU response-time guarantee unspecified.
+- Validation: `tools/test-native-progress-guard` passed 6/6 and `tools/test-execution-budget` reported PASS. `tools/test-rp2350-fs-overlay` reported zero failures, including full-journal fallback and torn-snapshot recovery. `tools/security-requirements check` reported zero errors.
+- Result: The budget and progress checks establish bounded helper behavior. They do not measure end-to-end availability under sustained contention or an uncooperative native operation. Historical profiling recorded 243,456 journal bytes programmed, 237,568 journal-sector bytes erased and two 65,536-byte snapshot rewrites across an 8,890-APDU campaign. This quantifies traffic for that workload. AT-30 physical endurance remains unverified, and SPEC sets no wear threshold.
+- Decision: Retain the scoped evidence for independent review. Fix status remains with the independent reviewer or user.
+- Artifacts/logs: `build/res14-overlay-20261205.log`, `choupi/src/execution_budget.cpp:5`, `src/choupi_pico2.cpp:367`, `docs/supported-profile.md:134`, `SPEC.md:222` and the archived profiling evidence indexed near `progress.md:32485`.
