@@ -42354,3 +42354,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The captured DF7E confirms normal-image field suppression with a nonzero error count. The check covers this public diagnostic response. Review of other error responses and timing, and current-image acceptance remain open. Host USB identified EE11 and three other tokens. No PC/SC command or flash operation was run in this step.
 - Decision: Retain the archived evidence for APDU-17 and keep the P0 recovery batch open. Fix status remains with the independent reviewer or user.
 - Artifacts/logs: `src/ccid_device.cpp:606,1757`, `src/choupi_pico2.cpp:166`, `src/gp_get_data.hpp:172`, and `health-after.txt` in the archive recorded by step `20261205-1110-windows-jcmathlib-pass`.
+
+## 2026-12-05 Trace RES-05 transaction accounting through the native API
+
+- Step-Id: `20261205-1634-native-commit-capacity-review`
+- Task: RES-05 and TX-27. SPEC INV-14 and INV-16. SEC_INV_010 and SEC_INV_017.
+- When: '2026-12-05 16:33 CET' - '2026-12-05 16:34 CET'.
+- Model: `GPT-6`.
+- Finding: The direct JCSystem native methods return the same charged persistent capacity as RuntimeBridge. The maximum is 32,767 bytes, which fits a Java Card short. Ordinary RAM-array undo copies include element data and both ownership arrays, while instance undo copies include the field records. Each undo entry is copied once and none of these bytes reduces reported commit capacity. Transient and global arrays and JCRE exception instances skip these copies.
+- Validation: `tools/test-persistent-transaction` reported fail=0, including exact capacity, overflow-before-write, snapshot allocation failure, and rollback retry. The tests exercise charged storage and recovery rather than an aggregate Cortex-M33 heap budget.
+- Result: The current native bindings preserve the advertised persistent accounting. The budget should not be used as evidence for total transaction RAM headroom. There is no separate byte charge for the volatile undo records in the reviewed path.
+- Decision: Retain the prior TX-27 evidence and the open ARM headroom and physical power-loss questions. Leave assessment status to the independent reviewer or user.
+- Artifacts/logs: `choupi/src/jni.cpp:1979-2024`, `choupi/src/jc_handlers/flashmemory.cpp:837-877`, `choupi/src/jc_types/jc_array.cpp:185-206`, `choupi/src/jc_types/jc_instance.cpp:610-622`.
