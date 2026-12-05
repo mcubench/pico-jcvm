@@ -42533,3 +42533,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The Windows archive corroborates applet-visible byte-level persistent reporting. The available evidence does not establish an information-flow restriction or the amount of information observable between non-colluding applets.
 - Decision: Retain these counters as evidence for the shared-resource inventory. Leave granularity policy, channel measurement and assessment status open.
 - Artifacts/logs: `choupi/src/jni.cpp:2049-2090,2118-2124`, `src/pico_filesystem.cpp:2880-2888`, `src/choupi_pico2.cpp:210-246`, and the Windows PQC support archive from step `20261205-1042-windows-pqc-support`.
+
+## 2026-12-05 Review security reaction scope and SELECT lifecycle checks
+
+- Step-Id: `20261205-1641-reaction-selection-review`
+- Task: SRX-02, SRX-07 and LIFE-02. SPEC INV-11, INV-19, INV-22 and INV-24. SEC_INV_012, SEC_INV_013, SEC_INV_015 and SEC_INV_019.
+- When: '2026-12-05 16:40 CET' - '2026-12-05 16:41 CET'
+- Model: `GPT-6`
+- Change: Traced interpreter error unwind separately from the durable SCP03 lockout counter. The reviewed unwind paths act on the interpreter's entry stack depth. The authentication counter writer is reached only from SCP03 external authentication. Normal CCID health reporting exposes aggregate error count and the last 6F00 or 6999 status. Its detailed command metadata is telemetry-gated.
+- Validation: `tools/test-gp-get-data` passed 29/29, `tools/test-vpcd-session` passed 29/29, `tools/test-ccid-apdu-route` passed 30/30 and `tools/security-requirements check` reported zero errors. DF7E producer suppression has archived normal-image evidence in step `20261205-1633-apdu-error-telemetry-review`.
+- Result: The source supports separate applet error and management lockout paths. Cross-tenant fault containment and timing or log disclosure across all reaction paths remain unverified. For LIFE-02, both SELECT paths resolve an installed instance, and the shared restore helper checks CAP validity and the package lifecycle marker. VPCD runs pending-install recovery before lookup. The routing and mock-session tests do not exercise persisted lifecycle markers or SELECT during a physical tear.
+- Decision: Retain the source and host evidence for independent review. Fix status remains with the independent reviewer or user.
+- Artifacts/logs: `choupi/src/interpretor.cpp:655`, `src/scp03.cpp:400`, `src/ccid_device.cpp:606,1253`, `choupi/src/main_pc.cpp:1245` and `src/cap_load.cpp:1834`.
