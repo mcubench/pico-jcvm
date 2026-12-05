@@ -42114,3 +42114,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The tested SCP03 path fails closed on ordinary authentication failures. The reviewed source does not establish fault resistance equivalent to the sensitive APIs for these decisions or for the remaining firewall and signature paths.
 - Decision: Retain the fault-resistance gap. No physical fault test was performed. Fix status remains with the independent reviewer or user.
 - Artifacts/logs: `src/scp03.cpp:113-119,348-370,447-453`, `choupi/src/native_owner_pin.cpp:115-132,179-224`, and `tools/test-scp03-keys`.
+
+## 2026-12-05 Review APDU structure validation at applet dispatch
+
+- Step-Id: `20261205-0950-apdu-structure-review`
+- Task: APDU-01 and APDU-02. SPEC INV-09 and INV-22, SEC_INV_005 and SEC_INV_009.
+- When: '2026-12-05 09:50 CET' - '2026-12-05 09:51 CET'
+- Model: `GPT-6`
+- Change: Traced CCID and VPCD applet delivery to the shared VM entry point. It checks the minimum header and calls the applet APDU parser before resolving and invoking the selected applet. Parser rejection clears queued response data and returns 6700.
+- Validation: `tools/test-short-apdu` passed 153/153. `tools/test-apdu-parser-fuzz` passed 250000 short and 12288 extended inputs under ASan and UBSan. `tools/security-requirements check` reported 0 errors.
+- Result: The source connects structural validation to both applet dispatch paths. The current reruns cover parsing and APDU context behavior. They leave transport-to-applet rejection and recovery evidence open.
+- Decision: Retain the end-to-end coverage gap for inconsistent declared lengths. Fix status remains with the independent reviewer or user.
+- Artifacts/logs: `choupi/src/main.cpp:2728-2769`, `src/ccid_device.cpp:1402`, and `choupi/src/main_pc.cpp:1771-1777`.
