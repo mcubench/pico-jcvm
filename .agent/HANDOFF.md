@@ -53,7 +53,7 @@ Updated 2026-12-05. See [TODO](../TODO.md) and [external requests](EXT_REQUESTS.
 - APDU-17 DF7E suppression verified on archived normal ARM 97b0077d.
   Other diagnostics evidence remains pending under DIAGNOSTICS-ARM-20261128.
 - APDU-16/18, INST-04 and LOAD-04/05 reviewed. Physical interruption, LOAD
-  rollover and hardware staging isolation remain open.
+  rollover and hardware staging isolation remain open. GP-04/06 found only the ISD path.
 - ECTester fresh-image restart passes. Recreate affected PC images.
 - APDU, JCSystem, AID and the two read-only Util short methods bind natively. Physical checks and the jc305 rerun remain due.
 - StaticField layout, Directory summary and initializer type checks pass offline. AC-01 empty-card UF2s passed offline. Cutover and WIN-PROFILES-EMPTY-CARD-20261203 remain open.

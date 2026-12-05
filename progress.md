@@ -42402,3 +42402,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: INSTALL journal recovery validates package and instance identity before reconciling publication. The subsequent lifecycle scan compares CAP presence with the enabled bitmap, then checks roots for instances of surviving packages. The existing fixtures show individual repair cases. They leave mixed-state dependency ordering and recovery from physical interruption during INSTALL publication unverified. For APDU-16, paired CCID ABORT and integrated transport interruption remain open.
 - Decision: Retain the host and source evidence for independent review. Fix status remains with the independent reviewer or user.
 - Artifacts/logs: `choupi/src/main.cpp:2148,2997`, `src/ccid_device.cpp:1428`, `choupi/src/main_pc.cpp:1775`, `src/cap_load.cpp:327,500` and `src/gp_lifecycle_recovery.hpp:16`.
+
+## 2026-12-05 Review GlobalPlatform card lifecycle and domain scope
+
+- Step-Id: `20261205-1636-gp-lifecycle-domain-review`
+- Task: GP-04 and GP-06, with GP-03 and INST-07 evidence cross-check. SPEC INV-10, INV-11, INV-12 and INV-14. SEC_INV_015, SEC_INV_019 and SEC_INV_020.
+- When: '2026-12-05 16:36 CET' - '2026-12-05 16:37 CET'
+- Model: `GPT-6`
+- Change: Reviewed the card-manager command tables, GET STATUS registry writer and INSTALL for LOAD domain check. Both transports implement the minimal card-manager command set without SET STATUS. GET STATUS emits a fixed OP_READY ISD entry. SCP03 authentication lockout has its own persistent policy and is not reported as a card lifecycle transition. INSTALL for LOAD requires the supplied Security Domain AID to equal the ISD AID.
+- Validation: `tools/test-gp-registry` passed 54/54 and `tools/test-ccid-apdu-route` passed 30/30. The checks cover registry encoding and routing. `tools/security-requirements check` reported zero errors.
+- Result: The implementation provides a single ISD management path. No delegated hierarchy authorization or full card lifecycle state machine was identified. The GP-03 lockout evidence does not establish CARD_LOCKED or irreversible TERMINATED semantics under GP-04. The GP-06 evidence is limited to the supported ISD path and source trace of domain selection.
+- Decision: Record the gaps against the user-reviewed applicability entries. Fix status remains with the independent reviewer or user.
+- Artifacts/logs: `src/gp_registry.hpp:137`, `src/ccid_apdu_route.hpp:54`, `src/cap_load.cpp:1221`, `choupi/src/main_pc.cpp:1768` and the GP-03 evidence catalog.
