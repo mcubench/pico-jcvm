@@ -42761,3 +42761,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The VPCD check exercises the actual abort epilogue for a locally retained reference. The case does not establish that all factories register allocations or that all admissible aliases across contexts are cleared. Current physical evidence and power-interruption coverage remain open.
 - Decision: Retain the scoped evidence for independent review. Fix status remains with the independent reviewer or user.
 - Artifacts/logs: `build/at17-rollback-emulator-20261205.log`, `tests/integration/jcsystem_transaction_applet_test.py:357`, `choupi/src/context.cpp:529`, `choupi/src/stack.cpp:226` and `choupi/src/heap.cpp:1210`.
+
+## 2026-12-05 Verify deletion and failure-containment tooling scope
+
+- Step-Id: `20261205-1648-deletion-containment-tooling-review`
+- Task: TOOL-12 and TOOL-13. SPEC INV-14, INV-15, INV-19 and INV-24. SEC_INV_010, SEC_INV_011, SEC_INV_014, SEC_INV_015 and SEC_INV_016.
+- When: '2026-12-05 16:48 CET' - '2026-12-05 16:48 CET'.
+- Model: `GPT-6`.
+- Finding: The DELETE suite verifies transaction decisions and rollback on staged errors. Persistent inventory verifies reachability and tag rules, and the sensitive-buffer suite checks memory zeroing on normal return and unwind. These tests cover logical deletion and selected live RAM buffers. The fake-flash namespace-reclamation tests do not search obsolete flash copies for residual data.
+- Validation: `tools/test-gp-delete` passed 26/26, `tools/test-sensitive-buffer` passed 4/4 and `tools/test-persistent-inventory` reported fail=0. Verified fake-flash package deletion and compaction recovery in the current overlay log. Reviewed the archived F42D diagnostic rollback result, including 6581 while recovery remained pending before reboot and the expected old value after reboot.
+- Result: The diagnostic test establishes containment of the selected injected sync and tag-commit failures. It does not cover arbitrary single failures or electrical interruption. The current tooling does not establish physical sanitization of superseded key records.
+- Decision: Retain the scoped deletion and recovery evidence. Leave assessment status to the independent reviewer or user.
+- Artifacts/logs: `tests/unit/sensitive_buffer/sensitive_buffer_test.cpp`, `tools/test-rollback-failure-physical`, `build/upd06-migration-review-20261205.log`, `artifacts/logs/rollback-failure-physical-20261201T195048Z.log`.
