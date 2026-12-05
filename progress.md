@@ -42066,3 +42066,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The source and existing lifecycle regression support the reviewed entry points. Abnormal-return evidence covers specific operations and leaves the full set of sensitive APIs and their failure paths unverified.
 - Decision: Retain the broader abnormal-return coverage gap. No new VPCD or hardware run was performed. Fix status remains with the independent reviewer or user.
 - Artifacts/logs: `choupi/src/main.cpp:2522-2527,2696-2700,3114`, `choupi/src/jc_bytecodes/bc_invoke.cpp:604-613,1583-1587`, existing VPCD runner, and step `20261129-2310-flt02-entry-reset-test`.
+
+## 2026-12-05 Review SensitiveResult across shareable calls
+
+- Step-Id: `20261205-0948-sensitive-result-sio-review`
+- Task: FLT-03. SPEC INV-04 and INV-19, SEC_INV_011 and SEC_INV_015.
+- When: '2026-12-05 09:48 CET' - '2026-12-05 09:49 CET'
+- Model: `GPT-6`
+- Change: Reviewed VM-wide result storage and the native JCSystem shareable lookup. Ordinary SIO transitions preserve the shared result storage. The lookup entry point clears any old result, calls the lookup and publishes the returned object as its own result.
+- Validation: `tools/test-native-index` passed 8/8 and `tools/security-requirements check` reported 0 errors. Existing cross-AID VPCD cases assert preservation across an applet service call and explicit clearing by the caller.
+- Result: The evidence covers applet-provided SIOs. The lookup wrapper's reset and publication do not establish the distinct platform-provided SIO return requirement. The GPSystem interfaces alone supply no execution evidence for such a service.
+- Decision: Platform-provided SIO availability and return clearing remain open. No new VPCD or hardware run was performed. Fix status remains with the independent reviewer or user.
+- Artifacts/logs: `choupi/src/context.hpp:117-121`, `choupi/src/jni.cpp:2231-2243`, and `tests/integration/sio_cross_aid_vpcd_test.py:2262-2275,2360-2381`.
