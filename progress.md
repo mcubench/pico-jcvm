@@ -42054,3 +42054,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The implementation provides separate storage. Some producer methods derive the stored and returned results from the same calculation, as documented for AEAD verifyTag. Existing evidence does not establish resistance to a fault in that shared calculation or coverage of every specified method.
 - Decision: Retain the complete API inventory and fault-independence evidence gaps. Fix status remains with the independent reviewer or user.
 - Artifacts/logs: `choupi/src/context.cpp:1333-1394`, `tests/fixtures/local/sio_cross_aid_fixture/client/ClientApplet.java`, and the CRY-15 review in `progress.md`.
+
+## 2026-12-05 Review SensitiveResult reset boundaries
+
+- Step-Id: `20261205-0947-sensitive-result-reset-review`
+- Task: FLT-02. SPEC INV-04 and INV-19, SEC_INV_011 and SEC_INV_015.
+- When: '2026-12-05 09:47 CET' - '2026-12-05 09:48 CET'
+- Model: `GPT-6`
+- Change: Verified lifecycle resets in the shared VM for selected applet methods, APDU processing and installation. Reviewed the reset before selected PIN and RandomData invocations and the assertion guards that reject Unassigned.
+- Validation: `tools/test-native-index` passed 8/8 and `tools/security-requirements check` reported 0 errors. The historical select/deselect regression passed 35/35 with a failing negative control. The current cross-AID suite also distinguishes a successful SIO result from an Unassigned result following a failed sensitive service call.
+- Result: The source and existing lifecycle regression support the reviewed entry points. Abnormal-return evidence covers specific operations and leaves the full set of sensitive APIs and their failure paths unverified.
+- Decision: Retain the broader abnormal-return coverage gap. No new VPCD or hardware run was performed. Fix status remains with the independent reviewer or user.
+- Artifacts/logs: `choupi/src/main.cpp:2522-2527,2696-2700,3114`, `choupi/src/jc_bytecodes/bc_invoke.cpp:604-613,1583-1587`, existing VPCD runner, and step `20261129-2310-flt02-entry-reset-test`.
