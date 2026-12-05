@@ -42929,3 +42929,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The source and host tests provide limited RAM initialization and cleanup evidence. Cross-owner reuse on normal ARM and unobservable residual data across all native allocation types remain unverified.
 - Decision: Retain the distinction between source-level wiping and the AT-15 acceptance gap. Leave assessment status to the independent reviewer or user.
 - Artifacts/logs: `choupi/src/jcvm_types/jcvmarray.hpp:49-65,73-83`, `choupi/src/jc_types/jc_array.cpp:259-277`, `choupi/src/jcvm_types/small_bytes.hpp:52`, `tests/unit/jcvmarray_allocation/jcvmarray_allocation_test.cpp:68-76`.
+
+## 2026-12-05 Verify USB control endpoint acceptance evidence
+
+- Step-Id: `20261205-1654-usb-control-acceptance-review`
+- Task: AT-41 and CCID-11. SPEC INV-06, INV-09 and INV-22. SEC_INV_009, SEC_INV_015 and SEC_INV_021.
+- When: '2026-12-05 16:54 CET' - '2026-12-05 16:55 CET'
+- Model: `GPT-6`
+- Change: Reviewed EP0 request dispatch and the CCID class callback against the descriptor responses. Device and configuration payloads have fixed bounds. String callbacks bound their copy to 31 UTF-16 code units and reject unknown string indices. The configuration callback returns the same descriptor for every index despite advertising one configuration. GetDataRates checks setup stage, class, interface and direction. Request-field validation gaps are recorded in the earlier CCID-11 review.
+- Validation: `tools/test-ccid-rx-framing` passed, `tools/test-ccid-progress-flow` passed 43/43 and `tools/security-requirements check` reported zero errors. Cross-checked the archived 2BED ARCH-08 run. It recorded 5,608 standard GET_DESCRIPTOR requests with zero failures, including 4,336 that began during a long RSA APDU.
+- Result: The historical run establishes ordinary control traffic under concurrent firmware work for that image. The fresh host checks cover bulk framing and progress mechanics. Invalid EP0 fields, recovery after rejection and current normal-image behavior remain unverified.
+- Decision: Retain the distinct source, host and archived hardware evidence for independent review. Fix status remains with the independent reviewer or user.
+- Artifacts/logs: `src/ccid_device.cpp:1600,1993`, `artifacts/logs/ccid-progress-monitor-2BED26ED20556535-20261102T133921Z.log`, and steps `arch08-physical-control-traffic-rsa3072-20261102` and `20261204-0831-ccid-control-review`.
