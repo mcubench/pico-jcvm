@@ -42545,3 +42545,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The source supports separate applet error and management lockout paths. Cross-tenant fault containment and timing or log disclosure across all reaction paths remain unverified. For LIFE-02, both SELECT paths resolve an installed instance, and the shared restore helper checks CAP validity and the package lifecycle marker. VPCD runs pending-install recovery before lookup. The routing and mock-session tests do not exercise persisted lifecycle markers or SELECT during a physical tear.
 - Decision: Retain the source and host evidence for independent review. Fix status remains with the independent reviewer or user.
 - Artifacts/logs: `choupi/src/interpretor.cpp:655`, `src/scp03.cpp:400`, `src/ccid_device.cpp:606,1253`, `choupi/src/main_pc.cpp:1245` and `src/cap_load.cpp:1834`.
+
+## 2026-12-05 Verify shared crypto hardware paths in the normal ARM image
+
+- Step-Id: `20261205-1641-shared-crypto-hardware-review`
+- Task: COV-04 and COV-05. SPEC INV-04, INV-19 and INV-20. SEC_INV_011 and SEC_INV_013.
+- When: '2026-12-05 16:41 CET' - '2026-12-05 16:41 CET'.
+- Model: `GPT-6`.
+- Finding: The normal ARM max_crypto ELF for `97b0077d` links Mbed TLS SHA-256 and the SDK RNG. The project hardware SHA bridge object is discarded, so its peripheral lock and finish path do not describe the active digest implementation. With hardware TRNG enabled, the direct RandomData path takes the shared RNG lock, resets the peripheral before and after sampling, restores saved configuration and wipes the local samples. This does not establish equivalent behavior for the separately linked SDK RNG path.
+- Validation: Verified the SHA and SDK RNG symbols against the ELF and linker map. `tools/test-no-debug-traces --arch arm` matched normal UF2 SHA-256 `c3e59951636cc0978452c17eee1c681260c7d1c8cdb22249eb0226d3718fb9a2`. Native index checks passed 8/8 and SCP03 key checks passed 28/28.
+- Result: The artifact review identifies the active hardware boundary. Functional dispatch and SCP03 checks do not measure context-to-context hardware state or secret-independent APDU timing.
+- Decision: Keep shared RNG isolation and physical timing evidence open. Leave assessment status to the independent reviewer or user.
+- Artifacts/logs: `build/arm/pico2_choupi.elf`, `build/arm/pico2_choupi.elf.map`, `choupi/src/native_sha256.cpp:76-94`, `choupi/src/native_random.cpp:91-148`, `src/scp03.cpp:114-119,365,410`.
