@@ -1067,7 +1067,7 @@ Tokens often expose the same secure element through several USB interfaces (CCID
 
 | ID | Required behavior | Class | Source |
 |---|---|---|---|
-| GP-01 | No default, test or shared issuer keys remain in production; keys are diversified per card. | MAND | — |
+| GP-01 | Test keys may be present and used only in KTV. Devices ship with the factory-default SCP03 provisioning key `40 41 … 4F`. Customers are expected to replace it with diversified per-card issuer keys using GlobalPlatform `PUT_KEY`. | MAND | — |
 | GP-02 | Card management commands require a secure channel with the security level mandated by policy (at minimum C-MAC; C-DECRYPTION for key loading). | SPEC+POL | GPCS SCP03 (TBC) |
 | GP-03 | Secure channel counters/challenges cannot be rolled back by tear or reset; failed authentication attempts are limited and counted. | MAND | — |
 | GP-04 | Card lifecycle transitions (OP_READY → INITIALIZED → SECURED → CARD_LOCKED → TERMINATED) follow the specification; TERMINATED is irreversible. | SPEC | GPCS card lifecycle (TBC) |

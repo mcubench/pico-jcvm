@@ -6012,13 +6012,15 @@ requirements:
 - id: GP-01
   kind: requirement
   section: 12.6 GlobalPlatform card management
-  text: No default, test or shared issuer keys remain in production; keys are diversified per card.
+  text: Test keys may be present and used only in KTV. Devices ship with the factory-default SCP03 provisioning
+    key `40 41 … 4F`. Customers are expected to replace it with diversified per-card issuer keys using
+    GlobalPlatform `PUT_KEY`.
   class: MAND
   applicability: applicable
   applicability_reviewed: true
-  rationale: 'User review 2026-11-28: SPEC INV-12: the test key is the default on an initial empty card
-    and must be replaceable through GP (PUT KEY, src/ccid_device.cpp). Validation targets an issued card
-    whose keys have been changed.'
+  rationale: 'SPEC INV-12 permits the factory-default SCP03 provisioning key on an initial empty card.
+    GP-01 validation checks that test keys are confined to KTV and that the factory key can be replaced
+    through GlobalPlatform PUT_KEY.'
   status: not-assessed
   evidence: []
   owner: ''

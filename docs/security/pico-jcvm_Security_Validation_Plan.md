@@ -142,9 +142,10 @@ Run the victim / attacker / cooperator test from Section 4.4 on real hardware. *
 
 ### Step 13 – GlobalPlatform configuration
 
-- The default `40..4F` key is an automatic GP-01 failure for any non-test image.
-- Use a separate build profile for test images.
-- Add a gate that rejects default keys in release builds.
+- Check that the standard codebase contains and uses test keys only in KTV.
+- Verify that a factory-state card accepts its default SCP03 provisioning key
+  and that the customer can replace it using GlobalPlatform `PUT_KEY`.
+- After replacement, verify that the new key works and the factory key is rejected.
 
 ---
 

@@ -44,3 +44,11 @@ which this file neither replaces nor changes. When the two appear to conflict,
 | SEC_INV_022 | Every authentication attempt is charged durably against its retry counter before the comparison result can influence behavior or be observed (anti-tearing). |
 | SEC_INV_023 | A security decision cannot be reversed by a single fault: critical decisions are redundantly computed or verified and inconsistency fails closed. |
 | SEC_INV_024 | Every reset, power-loss and interface-deactivation event has a documented security effect (Section 8.6) that is at least the specification-defined effect; no host-triggerable event leaves authentication, secure-channel or CLEAR_ON_DESELECT state usable by a session the event was meant to terminate. |
+
+## GlobalPlatform requirements
+
+**GP-01 Test keys and factory provisioning.** The standard codebase must
+contain and use no test keys outside KTV.
+Devices ship with the factory-default SCP03 key `40 41 … 4F` under SPEC INV-12.
+This key is a factory provisioning credential. Customers are expected to replace
+it with diversified per-card issuer keys using the GlobalPlatform `PUT_KEY` command.
