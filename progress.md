@@ -41838,3 +41838,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The startup marker establishes successful execution of the configured VM entry point. Existing acceptance KATs exercise crypto APIs but do not establish boot-time or on-demand self-testing tied to the enabled manifest.
 - Decision: Per-algorithm self-test coverage and response to a failed KAT remain open. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/arm/build-provenance.txt`, `tools/test-symm-crypto-pcsc` and `tools/test-asymm-crypto-pcsc`.
+
+## 2026-12-05 Review native RSA and ECC key generation evidence 1 min
+
+- Step-Id: `20261205-0935-key-generation-method-review`
+- Task: CLIB-03. SPEC INV-04 and INV-23, SEC_INV_013 and SEC_INV_015.
+- When: '2026-12-05 09:34 CET' - '2026-12-05 09:35 CET'
+- Model: `GPT-6`
+- Change: Reviewed native RSA and ECC key generation. RSA obtains both primes through Mbed TLS and checks distinctness, modulus length and public exponent compatibility before deriving private components. ECC invokes the Mbed TLS keypair generator with the selected group and checks a supplied generator before use (`choupi/src/native_ec_keypair.cpp:232-260,378-405`).
+- Validation: `tools/test-native-index` passed 8/8 and `tools/security-requirements check` reported 0 errors. Existing physical RSA generation evidence is indexed in TODO HOST-01. The current checks do not analyze generated key distributions.
+- Result: The source identifies the library generation routines and explicit RSA generation constraints. Functional operation does not establish absence of structural bias or independent verification of generated pair consistency across enabled families.
+- Decision: Independent generator assessment and current-image keypair consistency coverage remain open. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: Native source above and TODO HOST-01 evidence.
