@@ -42449,3 +42449,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The prior overlay host run exercises the full index and reclamation. Historical normal F42D evidence covers near-capacity DELETE at 94,479 of 98,304 overlay bytes. The current transient host checks do not exercise the ARM-only reserve predicate. Current-image hold-and-release behavior and native allocation headroom under contention or fragmentation remain open.
 - Decision: Retain the scoped evidence for independent review. Fix status remains with the independent reviewer or user.
 - Artifacts/logs: `build/res02-{alloc,jcvmarray}-20261205.log`, `src/pico_filesystem.cpp:47,94`, `src/choupi_pico2.cpp:210,242`, `choupi/src/heap.cpp:70,1134` and step `20261205-1635-apdu-install-recovery-review`.
+
+## 2026-12-05 Review transport resource handling and documented lockout
+
+- Step-Id: `20261205-1638-transport-lockout-review`
+- Task: RES-19 and RES-20, with GP-03 evidence cross-check. SPEC INV-09, INV-11, INV-12 and INV-14. SEC_INV_017, SEC_INV_021 and SEC_INV_022.
+- When: '2026-12-05 16:38 CET' - '2026-12-05 16:39 CET'
+- Model: `GPT-6`
+- Change: Traced CCID response retries and slot status separately from the APDU dispatch that can charge SCP03. Endpoint response retries operate on pending response state. Slot status replies use volatile slot state. The SCP03 charge follows the initialization, framing and security-level checks. Lockout persists across reset. A leftover personalized keyset can still require cleanup after lockout.
+- Validation: `tools/test-ccid-progress-flow` passed 43/43 and `tools/test-ccid-rx-framing` passed. `ASAN_OPTIONS=detect_leaks=0 tools/test-scp03-keys` passed 28/28, including charge refusal, lock persistence, write-free repeated refusal without a leftover keyset, and cleanup when one remains. `tools/security-requirements check` reported zero errors.
+- Result: The supported profile documents permanent management lockout after ten consecutive failed authentication attempts, host-triggered lockout exposure and the empty-card recovery procedure. The checks cover helper behavior and the retry policy independently. Physical evidence correlating transport retries and reset traffic with NVM writes and unchanged authentication counters remains open.
+- Decision: Retain the scoped offline evidence for independent review. Fix status remains with the independent reviewer or user.
+- Artifacts/logs: `src/ccid_device.cpp:405,800,967`, `src/scp03.cpp:75,375`, `docs/supported-profile.md:41` and the GP-03 evidence catalog.
