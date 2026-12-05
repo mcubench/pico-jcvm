@@ -41874,3 +41874,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The PACE GM call path prevents a source-level conclusion that all supported scalar arithmetic is constant-time. The RSA exponentiation safeguards cover one stage of CRT processing. Constant-time behavior of the full private operation and key-generation inversion remains unverified.
 - Decision: Retain the finding for independent review under the best-effort side-channel scope in INV-20. Runtime timing evidence remains open. Fix status remains with the independent reviewer or user.
 - Artifacts/logs: `choupi/src/native_ec_key_agreement.cpp:299-321`, `choupi/src/native_rsa_math.hpp:121-169`, `artifacts/firmware/pico2-jcvm-max_crypto-arm-supported.csv:40`, local Mbed TLS `0bebf8b` (`library/ecp.c:2739-2769,2878-2882`, `library/bignum.c:1737-1741`).
+
+## 2026-12-05 Review native ECDSA nonce generation 1 min
+
+- Step-Id: `20261205-0939-ecdsa-nonce-review`
+- Task: CLIB-07. SPEC INV-04 and INV-20, SEC_INV_013.
+- When: '2026-12-05 09:39 CET' - '2026-12-05 09:40 CET'
+- Model: `GPT-6`
+- Change: Traced ECDSA signing from the native dispatch to the SDK-backed random callback and Mbed TLS signing routine. The library samples nonce scalars from the group-order range and provides a random callback to the scalar multiplication. It uses the odd-modulus inverse routine for the nonce.
+- Validation: `tools/security-requirements check` reported 0 errors. Existing asymmetric VPCD sign/verify cases and external signature verification cover functionality.
+- Result: The supported ECDSA APIs use randomized nonce generation over the group range. The source and existing functional checks leave nonce distribution on the device and timing dependence on nonce bit length unverified.
+- Decision: Timing and entropy evidence remains open. Fix status remains with the independent reviewer or user.
+- Artifacts/logs: `choupi/src/native_ecdsa_signature.cpp:127-136,395-396`, local Mbed TLS `0bebf8b` (`library/ecdsa.c:303-351`, `library/ecp.c:3098-3126`), and `tests/integration/test_asymm_crypto_vpcd.py:82-86`.
