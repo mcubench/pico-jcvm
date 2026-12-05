@@ -42845,3 +42845,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The VPCD evidence covers the tested key lifetime behavior. The buffer suite covers its own wipe guard. Key-specific access across applet contexts, persistent restore and current normal-image acceptance remain open.
 - Decision: Retain the scoped lifecycle evidence for independent review. Fix status remains with the independent reviewer or user.
 - Artifacts/logs: `build/at20-key-lifecycle-emulator-20261205.log`, `choupi/src/native_key.cpp:77,786`, `choupi/src/native_signature.cpp:796` and `tests/integration/jcsystem_transaction_applet_test.py:383`.
+
+## 2026-12-05 Verify fault-injection and crypto vector tooling boundaries
+
+- Step-Id: `20261205-1651-fault-and-vector-tooling-review`
+- Task: TOOL-21, TOOL-22 and TOOL-23. SPEC INV-04, INV-14, INV-18, INV-22 and INV-24. SEC_INV_010, SEC_INV_014, SEC_INV_015 and SEC_INV_023.
+- When: '2026-12-05 16:51 CET' - '2026-12-05 16:51 CET'.
+- Model: `GPT-6`.
+- Finding: The emulator has opt-in lifecycle hooks for selected failures. The persistent unit target models write, erase and sync failures through its storage backend. Neither path establishes the security-check mutation coverage called for by TOOL-22. The PQC backend target compares cryptographic outputs and key/signature validation status with pinned ACVP vectors under ASan/UBSan.
+- Validation: `tools/test-persistent-transaction` reported fail=0, including retained-journal and successful retry checks after write, erase or sync failure. An archived emulator trace shows an install journal clear sync failure followed by journal recovery after restart. `tools/test-pqc-backend` passed 66 checks.
+- Result: The evidence covers specific injected storage failures and the pinned PQC backend subset. The crypto test does not run Java Card dispatch or ARM hardware. A general security-check mutation report and full library differential coverage were not established.
+- Decision: Retain the scoped evidence and leave assessment status to the independent reviewer or user.
+- Artifacts/logs: `src/cap_load.cpp:295-315,1733-1766`, `tests/unit/persistent_transaction/persistent_transaction_test.cpp:4546-4628`, `artifacts/logs/install-journal-clear-sync-restart-20261022-retry.log`, `tests/unit/test_pqc_backend.py:35-76`.
