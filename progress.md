@@ -42473,3 +42473,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The tests establish timer and context primitives. They do not execute the integrated ARM timeout with a live transaction or demonstrate native-stack-safe rejection at a cross-context depth limit.
 - Decision: Keep firmware timeout recovery and cross-context depth evidence open. Leave assessment status to the independent reviewer or user.
 - Artifacts/logs: `choupi/src/interpretor.cpp:481-510`, `choupi/src/main.cpp:2993-3009`, `choupi/src/jc_bytecodes/bc_invoke.cpp:1456-1483`, `choupi/src/execution_budget.cpp:5-21`, `build/tests/unit/execution-budget-assertions/`.
+
+## 2026-12-05 Review the flash write policy for RES-14
+
+- Step-Id: `20261205-1638-flash-write-policy-review`
+- Task: RES-14. SPEC INV-14 and the 2026-11-19 persistence directive. SEC_INV_010.
+- When: '2026-12-05 16:38 CET' - '2026-12-05 16:38 CET'.
+- Model: `GPT-6`.
+- Finding: Overlay persistence elides a sync when all tracked changes match committed content, appends known updates to the journal when possible, and falls back to a snapshot in the alternate slot when the append cannot complete. The untracked case cannot assert that the net change is empty. The product SPEC deliberately leaves flash-wear guarantees unspecified.
+- Validation: The current `tools/test-rp2350-fs-overlay` run passed net-empty sync elision, tracked journal append and replay, full-journal snapshot fallback, and previous-slot recovery after a torn snapshot. `tools/security-requirements check` passed.
+- Result: These checks establish write avoidance and fallback behavior in fake flash. They provide no physical wear measurement or quantified endurance guarantee.
+- Decision: Record the implementation evidence under RES-14 without asserting a product endurance threshold or changing assessment status.
+- Artifacts/logs: `src/pico_filesystem.cpp:481-497,861-902`, `SPEC.md:222` and `build/res08-overlay-review-20261205.log`.
