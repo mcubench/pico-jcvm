@@ -41982,3 +41982,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The overlay suite provides explicit erase and snapshot recovery evidence. CAP deletion still lacks a postcondition check that independently confirms the void erase calls removed the slot.
 - Decision: Successful-return erase failure on the CAP deletion path remains unverified. No physical flash operation was performed. Fix status remains with the independent reviewer or user.
 - Artifacts/logs: `build/nvm01-review-20261205.log`, `src/pico_filesystem.cpp:530-544,592-600,928-948`, and `src/cap_store.cpp:357-365,520-529`.
+
+## 2026-12-05 Review flash geometry and transaction recovery assumptions
+
+- Step-Id: `20261205-0944-flash-geometry-review`
+- Task: NVM-02. SPEC INV-14, SEC_INV_010 and SEC_INV_015.
+- When: '2026-12-05 09:44 CET' - '2026-12-05 09:45 CET'
+- Model: `GPT-6`
+- Change: Matched the local Pico SDK's 256-byte programming page and 4 KiB erase sector to the filesystem's page-rounded journal and sector-rounded erase ranges. Checked the current architecture description against snapshot publication, which writes the header last and validates the destination before switching active slots.
+- Validation: Inspected the just-completed host overlay log for journal append, journal group and commit-tag cut recovery plus torn snapshot fallback. All passed and the suite reported TEST:SUMMARY fail=0. `tools/security-requirements check` reported 0 errors.
+- Result: The implementation uses SDK geometry and recovers via validated journal groups and snapshots. Host cut evidence covers simulated flash mutations. The current architecture description and validation plan leave actual board-level behavior during a mid-operation electrical tear uncharacterized.
+- Decision: Physical tear guarantees and corresponding bench evidence remain open. No physical run was performed. Fix status remains with the independent reviewer or user.
+- Artifacts/logs: Local Pico SDK `hardware/flash.h:45-46`, `src/pico_filesystem.cpp:426-476,501-544,928-948`, `docs/security/architecture-security.md:95` and `build/nvm01-review-20261205.log`.
