@@ -43049,3 +43049,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The tests verify current routing and representative historical defensive regressions. The physical archive demonstrates three cold restarts to an accessible ISD. It does not show loaded-applet state across repeated resets or establish a complete historical regression run on the exact normal release image.
 - Decision: Retain the distinct mock, host and hardware evidence. Leave assessment status to the independent reviewer or user.
 - Artifacts/logs: `choupi/src/vpcd_session.cpp:105-133,256-266`, `tools/measure-windows-reconnect.ps1:202-272`, `tools/test-review-regressions`, and the archive from step `20261205-1025-windows-reconnect-pass`.
+
+## 2026-12-05 Review composite USB session boundaries
+
+- Step-Id: `20261205-1658-multi-interface-acceptance-review`
+- Task: AT-45, with MIF-01/02 applicability cross-check. SPEC INV-05, INV-06, INV-09 and INV-11. SEC_INV_012, SEC_INV_021 and SEC_INV_024.
+- When: '2026-12-05 16:58 CET' - '2026-12-05 16:59 CET'
+- Model: `GPT-6`
+- Change: Reviewed the active CDC and CCID paths on the composite image. CCID handles applet APDUs and manager authentication. The ARM ELF contains the SDK CDC input routine, but the reviewed JCVM product sources have no CDC data-read consumer feeding APDU dispatch. The CDC line-coding callback can request a device reset through the shared USB service context. This is the documented platform reset residual.
+- Validation: `tools/test-ccid-progress-flow` passed 43/43, including the simulated deferred reset callback and single consumption of the request. `tools/security-requirements check` reported zero errors. Checked current ARM ELF symbols and compared source against the user-reviewed MIF scope.
+- Result: The source supports a single APDU transport session in the composite device. The host test checks callback scheduling and does not establish physical CCID authentication or transaction effects across CDC and CCID events. No reset or physical action was performed.
+- Decision: Retain the scoped AT-45 evidence and the existing user-reviewed applicability entries. Fix status remains with the independent reviewer or user.
+- Artifacts/logs: `src/choupi_pico2.cpp:52,202,402`, `src/usb_bootsel_request.hpp`, `tests/unit/ccid_progress_flow_test.cpp:104` and `build/arm/pico2_choupi.elf`.
