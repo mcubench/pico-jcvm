@@ -42090,3 +42090,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The source orders publication after commit. The tests cover transaction rollback and the generic commit mechanism. They leave the complete PIN scenario across a physical interruption between the two API calls unverified.
 - Decision: Retain the AT-46 physical tear evidence gap. No hardware run was performed. Fix status remains with the independent reviewer or user.
 - Artifacts/logs: `choupi/src/native_owner_pin.cpp:180-224`, `choupi/src/jc_handlers/flashmemory.cpp:2356-2380`, and `build/nvm01-review-20261205.log`.
+
+## 2026-12-05 Review integrity-sensitive array capability reporting
+
+- Step-Id: `20261205-0949-sensitive-array-capability-review`
+- Task: FLT-05 and FLT-06. SPEC INV-04 and INV-08, SEC_INV_015.
+- When: '2026-12-05 09:49 CET' - '2026-12-05 09:50 CET'
+- Model: `GPT-6`
+- Change: Checked the native SensitiveArrays query, creation and clear paths against the published support profile. Both capability queries publish false. Creation rejects otherwise valid requests with ILLEGAL_USE, and clearArray rejects inputs without integrity-sensitive storage.
+- Validation: `tools/test-native-index` passed 8/8 and `tools/security-requirements check` reported 0 errors. The generated ARM dispatcher binds the support query and creation entry points to the reviewed native methods. Existing cross-AID VPCD coverage checks false query results.
+- Result: The implementation and documentation agree that integrity-sensitive arrays are unavailable. FLT-05 requires integrity verification and all-copy clearing when the capability exists. This review establishes the current capability state.
+- Decision: Keep the user-reviewed applicability and existing FLT-06 status. Any FLT-05 disposition remains with the independent reviewer or user. No new VPCD or hardware run was performed.
+- Artifacts/logs: `choupi/src/jni.cpp:2273-2330`, `build/arm/choupi-generated/jni.hpp:1489-1501`, `docs/supported-profile.md:26-27`, and `tests/integration/sio_cross_aid_vpcd_test.py:2544-2551`.
