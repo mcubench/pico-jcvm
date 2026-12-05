@@ -42414,3 +42414,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The implementation provides a single ISD management path. No delegated hierarchy authorization or full card lifecycle state machine was identified. The GP-03 lockout evidence does not establish CARD_LOCKED or irreversible TERMINATED semantics under GP-04. The GP-06 evidence is limited to the supported ISD path and source trace of domain selection.
 - Decision: Record the gaps against the user-reviewed applicability entries. Fix status remains with the independent reviewer or user.
 - Artifacts/logs: `src/gp_registry.hpp:137`, `src/ccid_apdu_route.hpp:54`, `src/cap_load.cpp:1221`, `choupi/src/main_pc.cpp:1768` and the GP-03 evidence catalog.
+
+## 2026-12-05 Verify installation recovery and reservation evidence
+
+- Step-Id: `20261205-1637-install-reservation-recovery-review`
+- Task: RES-08, RES-16 and INST-02. SPEC INV-11, INV-13, INV-14 and INV-28. SEC_INV_010, SEC_INV_015 and SEC_INV_017.
+- When: '2026-12-05 16:36 CET' - '2026-12-05 16:37 CET'.
+- Model: `GPT-6`.
+- Finding: A failure before install commit takes the transaction rollback path. A failure during registry publication or journal cleanup occurs after commit and can leave an intent to finish publication. Replay checks package identity and, if already published, checks the instance's applet AID, class and owner before clearing the journal. Failed journal recovery gates later LOAD, INSTALL and DELETE, so an unavailable reservation can represent pending durable state, not just leaked transient bookkeeping.
+- Validation: `tools/test-rp2350-fs-overlay` reported fail=0, including 1,000 simulated cuts each for install intent, registry-header publication and journal clear, plus owner exhaustion and reuse. `tools/test-install-status` reported fail=0, `tools/test-gp-registry` passed 54/54 and `tools/test-gp-delete` passed 26/26. Historical emulator restart evidence is indexed in the 2026-10-22 install-journal review.
+- Result: The current offline run covers storage replay boundaries and owner-map reuse. It does not show repeated live applet INSTALL failure followed by successful reuse, or electrical power interruption on RP2350.
+- Decision: Keep the live VM and physical evidence gaps open. Leave assessment status to the independent reviewer or user.
+- Artifacts/logs: `build/res08-overlay-review-20261205.log`, `src/cap_load.cpp:327-397,500-514,1490-1578,1590-1598`, `src/cap_store.cpp:556-574`.
