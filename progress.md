@@ -41574,3 +41574,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The open batch covers CAPIN-04, RV-01 caller state and RV-60 invalid operands and cross-AID SIO. HOST-01 still needs the Windows starting-state reply.
 - Decision: Retain the distinct normal-image power-interruption work under TX-04. Hardware commands require host access unavailable under the current execution policy.
 - Artifacts/logs: Existing steps `20261201-2014-rv01-runtime-physical`, `20261201-2053-rv44-cold-pending-proof`, and `20261203-1342-tx04-recovery-review`.
+
+## 2026-12-05 Review native key object ownership 1 min
+
+- Step-Id: `20261205-0902-native-key-ownership-review`
+- Task: CRY-01. SPEC INV-19 and INV-21, SEC_INV_004 and SEC_INV_013.
+- When: '2026-12-05 09:02 CET' - '2026-12-05 09:03 CET'
+- Model: `GPT-6`
+- Change: Reviewed native key construction and the persistent identity boundary. The key factory allocates from the calling context's heap using the trusted ROM security class. The ROM package identifies the implementation class. The heap supplies the object's owner, and persistent field tags separately encode applet owner and package (`choupi/src/native_key.cpp:276-308`, `choupi/src/jc_types/jc_instance.cpp:144-146`, `choupi/src/jc_handlers/flashmemory.cpp:1418-1447`).
+- Validation: `tools/test-native-index` passed 8/8 and `tools/security-requirements check` reported 0 errors. Existing owner-map tests cover distinct identities and reject duplicate instance AIDs assigned different owners.
+- Result: The reviewed source binds native key creation to the current heap. The existing owner tests exercise registry metadata without checking key ownership through persistence, restore and applet access.
+- Decision: Key-specific ownership evidence across contexts and restore remains open. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/tx29-owner-replay-20261204.log`.
