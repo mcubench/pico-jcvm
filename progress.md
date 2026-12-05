@@ -41730,3 +41730,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The source establishes nonce shape checks. It does not show platform enforcement of per-key nonce uniqueness for applet-facing GCM or CCM. Algorithm selection and nonce validity checks do not establish uniqueness across calls or resets.
 - Decision: Applicable nonce policy and reset-spanning enforcement evidence remain open. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: Native source locations above and the CRY-17 tracker entry.
+
+## 2026-12-05 Review RSA-CRT fault countermeasure evidence 1 min
+
+- Step-Id: `20261205-0924-rsa-crt-fault-review`
+- Task: CRY-19. SPEC INV-04 and INV-20, SEC_INV_013 and SEC_INV_023.
+- When: '2026-12-05 09:24 CET' - '2026-12-05 09:25 CET'
+- Model: `GPT-6`
+- Change: Reviewed the native RSA-CRT arithmetic and its result publication. The helper uses exponent blinding, checks arithmetic return codes and serializes the recombined result on success. It does not independently verify the recombined result before release (`choupi/src/native_rsa_math.hpp:123-194`).
+- Validation: `tools/test-native-index` passed 8/8 and `tools/security-requirements check` reported 0 errors. Existing physical EE11 evidence records ordinary RSA-CRT-2048 completion. It does not exercise fault detection.
+- Result: The source supports exponent blinding and ordinary library error handling. These controls do not establish fault-resistant result verification under SEC_INV_023.
+- Decision: Independent result verification and physical fault-resistance evidence remain open. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: Native source above and the EE11 APDU 7110 result in progress.md.
