@@ -42821,3 +42821,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The checks cover helper semantics and dispatch structure. The generated source trace supports the covered native path. Full native API memory safety remains open, including independent receiver validation in the OwnerPIN path and end-to-end array access checks on the normal ARM image.
 - Decision: Retain the scoped evidence for independent review. Fix status remains with the independent reviewer or user.
 - Artifacts/logs: `build/arm/choupi-generated/jni.hpp:2204`, `choupi/src/jni.cpp:472,2341,2424` and the API-02 evidence catalog.
+
+## 2026-12-05 Verify firmware fingerprints and CCID tooling coverage
+
+- Step-Id: `20261205-1650-firmware-fingerprint-transport-review`
+- Task: TOOL-18 and TOOL-19, with CCID-02 cross-check. SPEC INV-08, INV-09, INV-22, INV-24, INV-25 and INV-27. SEC_INV_009 and SEC_INV_021.
+- When: '2026-12-05 16:50 CET' - '2026-12-05 16:50 CET'.
+- Model: `GPT-6`.
+- Finding: The build records the UF2 and ELF hashes, profile, support selection, ROM mask, JNI header and CPLC source prefix. The Windows run identity records the package UF2 hash and the observed reader and chip. The CPLC fields independently identify the source prefix reported by the running firmware. The prefix does not attest the complete binary or establish a behavior fingerprint.
+- Validation: `tools/test-no-debug-traces` passed on the exact packaged empty-card UF2 from `97b0077d`. Decoded the archived Windows jc32 report's CPLC and matched `97B0077D4F4F47B7` to the build record. Rehashed the UF2 and matched run identity for `4CDA5BC1B136E46A`, reader `Pico2 JCVM CCID 0`. `tools/test-ccid-rx-framing` passed and `tools/test-ccid-progress-flow` passed 43/43.
+- Result: The artifact and archived runtime evidence corroborate source identity and package identity. The bounded CCID host tests cover framing and progress policies. They do not establish end-to-end control and bulk races or replace the separately pending owner-run raw USB evidence.
+- Decision: Retain the checked fingerprint and transport evidence. Leave assessment status to the independent reviewer or user.
+- Artifacts/logs: `tools/build:189-202`, `tools/package-maxcrypto-windows-test:29-35`, and the Windows PQC support archive from step `20261205-1042-windows-pqc-support`.
