@@ -42126,3 +42126,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The source connects structural validation to both applet dispatch paths. The current reruns cover parsing and APDU context behavior. They leave transport-to-applet rejection and recovery evidence open.
 - Decision: Retain the end-to-end coverage gap for inconsistent declared lengths. Fix status remains with the independent reviewer or user.
 - Artifacts/logs: `choupi/src/main.cpp:2728-2769`, `src/ccid_device.cpp:1402`, and `choupi/src/main_pc.cpp:1771-1777`.
+
+## 2026-12-05 Review APDU buffering and response chaining
+
+- Step-Id: `20261205-0951-apdu-buffering-chain-review`
+- Task: APDU-03 and APDU-04. SPEC INV-09 and INV-22, SEC_INV_009 and SEC_INV_021.
+- When: '2026-12-05 09:50 CET' - '2026-12-05 09:51 CET'
+- Model: `GPT-6`
+- Change: Reviewed the shared VM handoff after parsing. Extended commands require the applet opt-in and expanded buffer. The VM copies all command data ahead of applet entry, so receiveBytes validates state and offset and reports no remaining bytes. GET RESPONSE with pending data drains the queued response after its shape is checked.
+- Validation: `tools/test-ccid-apdu-route` passed 30/30 and `tools/security-requirements check` reported 0 errors. The previous host APDU suite passed 153/153. Existing step `20261203-1401-native-receive-bytes` records unchanged CAP execution with the native receive entry point.
+- Result: The implementation provides buffered receive semantics and response chaining in the reviewed paths. The routing unit test covers GET RESPONSE ownership. It does not establish a maximum-sized extended transfer through CCID.
+- Decision: Retain installed-applet boundary and physical extended-transfer evidence gaps. Fix status remains with the independent reviewer or user.
+- Artifacts/logs: `choupi/src/main.cpp:2744-2765,2773-2826`, `choupi/src/context.cpp:1254-1274`, and `docs/supported-profile.md:123`.
