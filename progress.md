@@ -42977,3 +42977,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The tests establish separate host exhaustion boundaries. Normal-image hardware refusal and same-session recovery at the byte, slot and transient allocator limits remain unverified. Historical near-capacity DELETE remains corroborating evidence for recovery below the ceiling.
 - Decision: Retain the host and historical hardware scopes and leave assessment status to the independent reviewer or user.
 - Artifacts/logs: `src/pico_filesystem.cpp:104-112`, `tests/unit/rp2350_fs_overlay/rp2350_fs_overlay_test.cpp:4300-4322,4485-4509`, `build/upd06-migration-review-20261205.log`, `build/at27-transient-review-20261205.log`, and the F42D capacity probe of 2026-11-17.
+
+## 2026-12-05 Verify export offset and relocation evidence
+
+- Step-Id: `20261205-1656-export-relocation-acceptance-review`
+- Task: AT-50, with CAP-12 and AT-03 cross-checks. SPEC INV-07, INV-18 and INV-22. SEC_INV_005, SEC_INV_006, SEC_INV_007, SEC_INV_009 and SEC_INV_018.
+- When: '2026-12-05 16:55 CET' - '2026-12-05 16:56 CET'
+- Model: `GPT-6`
+- Change: Reviewed Export member-offset validation and the runtime lookup. The loader bounds exported field and method targets and cross-checks method records when Descriptor is present. INSTALL resolves external tokens against imports and their Export tables. Runtime uses checked member accessors. The Reference Location component parser checks table framing. The reviewed source has no caller of its getter beyond the accessor definition.
+- Validation: `tools/test-cap-constant-pool-validation` passed 67/67, including duplicate method offsets, out-of-component exports and unresolved external tokens. `tools/test-cap-method-bounds` passed 7/7. `tools/security-requirements check` reported zero errors. Cross-checked the earlier VPCD record for Export rejection followed by successful ISD SELECT.
+- Result: The evidence covers specific export checks. Reference Location framing alone does not establish semantic relocation coverage. Descriptor-free method-entry proof, broader export/linkage interactions and current normal-image acceptance remain open.
+- Decision: Retain the scoped evidence for independent review. Fix status remains with the independent reviewer or user.
+- Artifacts/logs: `src/cap_load.cpp:817,905`, `choupi/src/jc_handlers/jc_cap.cpp:657`, `choupi/src/jc_handlers/jc_export.cpp:85` and the archived `test-cap-export-offset-vpcd` result.
