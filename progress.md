@@ -42857,3 +42857,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The evidence covers specific injected storage failures and the pinned PQC backend subset. The crypto test does not run Java Card dispatch or ARM hardware. A general security-check mutation report and full library differential coverage were not established.
 - Decision: Retain the scoped evidence and leave assessment status to the independent reviewer or user.
 - Artifacts/logs: `src/cap_load.cpp:295-315,1733-1766`, `tests/unit/persistent_transaction/persistent_transaction_test.cpp:4546-4628`, `artifacts/logs/install-journal-clear-sync-restart-20261022-retry.log`, `tests/unit/test_pqc_backend.py:35-76`.
+
+## 2026-12-05 Verify secure-channel and applet routing evidence
+
+- Step-Id: `20261205-1652-secure-channel-isolation-review`
+- Task: AT-22 with APDU-06/12/15 cross-checks. SPEC INV-09, INV-11, INV-19 and INV-22. SEC_INV_012, SEC_INV_015, SEC_INV_021 and SEC_INV_024.
+- When: '2026-12-05 16:51 CET' - '2026-12-05 16:52 CET'
+- Model: `GPT-6`
+- Change: Compared the transport dispatch boundaries. CCID classifies a command before SCP03 verification and gates manager interception on the route. VPCD calls the manager only when the ISD is selected and no applet is selected. On CCID, a known applet SELECT or ISD SELECT resets the secure channel. VPCD resets the manager on power and disconnect and does not invoke that callback on ordinary SELECT.
+- Validation: `tools/test-ccid-apdu-route` passed 30/30, `tools/test-vpcd-session` passed 29/29 and `ASAN_OPTIONS=detect_leaks=0 tools/test-scp03-keys` passed 28/28. `tools/security-requirements check` reported zero errors. Archived physical cipher-probe evidence exercises GP-space routing while an applet is selected.
+- Result: The checks support separate applet and management dispatch and the scoped SCP03 verification behavior. The selection cleanup difference remains open under APDU-15. Current-image end-to-end session isolation across selection and transport termination remains unverified.
+- Decision: Retain the scoped evidence for independent review. Fix status remains with the independent reviewer or user.
+- Artifacts/logs: `src/ccid_device.cpp:851,982`, `choupi/src/vpcd_session.cpp:150,218,256` and the APDU-06 and APDU-15 evidence records.
