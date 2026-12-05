@@ -42018,3 +42018,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The reviewed native storage callers derive and constrain addresses independently of the Java API. The raw flash callbacks rely on those callers for region enforcement.
 - Decision: Runtime coverage for destination bounds across all flash operation paths remains open. Fix status remains with the independent reviewer or user.
 - Artifacts/logs: `src/cap_store.cpp:188-195,477-485`, `src/pico_filesystem.cpp:130-134,694-707,893-928`, and `tools/test-firmware-flash-boundary`.
+
+## 2026-12-05 Review sensor-triggered flash recovery
+
+- Step-Id: `20261205-0946-flash-alarm-recovery-review`
+- Task: NVM-05. SPEC INV-14, SEC_INV_010 and SEC_INV_015.
+- When: '2026-12-05 09:46 CET' - '2026-12-05 09:47 CET'
+- Model: `GPT-6`
+- Change: Reviewed native filesystem erase and program callbacks for an environmental alarm path. The callbacks call the flash SDK operations directly. Firmware startup initializes the filesystem and handles restoration failure.
+- Validation: `tools/security-requirements check` reported 0 errors. The current host overlay log reports torn snapshot fallback and journal-group interruption recovery passed with TEST:SUMMARY fail=0.
+- Result: The source and host evidence cover recovery after an interrupted write. The reviewed firmware contains no voltage or temperature alarm integration in these callbacks. Board-level alarm and reset behavior during an active write remains unverified.
+- Decision: Retain the sensor-triggered abort and recovery evidence gap. No physical or environmental test ran. Fix status remains with the independent reviewer or user.
+- Artifacts/logs: `src/pico_filesystem.cpp:424-476,521-554,2935`, `src/choupi_pico2.cpp:354`, and `build/nvm01-review-20261205.log`.
