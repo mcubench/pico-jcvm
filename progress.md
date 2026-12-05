@@ -41682,3 +41682,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The source supports cleanup of the guarded key copy. The reviewed MAC intermediates lack equivalent explicit cleanup. No residual data exposure was demonstrated.
 - Decision: Explicit clearing and end-to-end MAC scratch evidence remain open. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `tools/test-sensitive-buffer` and progress step `20261204-1752-mac-output-review`.
+
+## 2026-12-05 Review native algorithm and key-size policy 1 min
+
+- Step-Id: `20261205-0915-key-size-policy-review`
+- Task: CRY-13 with API-08 evidence cross-check. SPEC INV-04 and INV-23, SEC_INV_015.
+- When: '2026-12-05 09:14 CET' - '2026-12-05 09:15 CET'
+- Model: `GPT-6`
+- Change: Reviewed native RSA, EC and symmetric key-size selection. RSA checks the build capability for the requested family and size, EC checks the size and transient lifetime capability, and AES checks explicit sizes. HMAC instead applies a byte-aligned nonzero input size range plus the enabled lifetime capability (`choupi/src/native_key.cpp:145-235`).
+- Validation: `tools/env python3 tools/test-javacard-support.py` passed 17/17 and `tools/security-requirements check` reported 0 errors. Existing physical jc32 evidence indexed in TODO HOST-01 reports RSA and RSA-CRT generation through 3072 bits and unsupported 4096-bit rows for the identified prior image.
+- Result: The reviewed factory applies build capability rules. The evidence supports the documented RSA boundary for the tested image. It does not establish a broader production algorithm policy or exhaustive current-image acceptance and refusal for every key family.
+- Decision: Full profile-by-profile key-size acceptance evidence remains open. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `tools/test-javacard-support.py`, `README.md` and `TODO.md` HOST-01.
