@@ -42893,3 +42893,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The tested ordinary and predecrement retry updates survive applet abort, and the ordinary PIN count survives clean emulator restart. Reset validation clearing is covered separately. Physical tear timing before and after the durable decrement remains unverified.
 - Decision: Retain the scoped emulator evidence for independent review. Fix status remains with the independent reviewer or user.
 - Artifacts/logs: `build/at46-pin-{first,restore,retry-first,retry-restore}-20261205.log`, `choupi/src/native_owner_pin.cpp:180`, and `tests/integration/jcsystem_transaction_applet_test.py:321`.
+
+## 2026-12-05 Verify cross-context exception and caller-state evidence
+
+- Step-Id: `20261205-1653-cross-context-exception-acceptance`
+- Task: AT-07, AT-08 and AT-09, with FW-18 and FW-28 cross-checks. SPEC INV-18, INV-19, INV-22 and INV-27. SEC_INV_001, SEC_INV_002, SEC_INV_005, SEC_INV_012 and SEC_INV_015.
+- When: '2026-12-05 16:53 CET' - '2026-12-05 16:53 CET'.
+- Model: `GPT-6`.
+- Finding: The interpreter scope restores the prior context and caller history. The cross-context dispatch explicitly checks caller-instance restoration before interpreting the server result. Exception translation allocates or reuses a caller-local exception and rejects fields carrying private server references. Its scope guard retries restoration if an earlier error bypasses the explicit check, but the destructor cannot report a failed retry.
+- Validation: `tools/test-rmi-registry` passed nested context history and caller unwind. `tools/test-cap-bytecode-pc-bounds` passed 27/27. The archived F42D SIO integration log confirms typed exception unwind, caller restoration and selected private-array and proxy firewall checks.
+- Result: The older physical evidence exercises an applet-thrown exception. The host checks cover fetch and context mechanisms separately. Integrated nested fetch failure, failure to restore the caller itself, and the separately documented library-static isolation finding remain outside that pass.
+- Decision: Retain the scoped AT-09 evidence and keep the confidentiality and integrity requirements open. Leave assessment status to the independent reviewer or user.
+- Artifacts/logs: `choupi/src/context.cpp:66-76`, `choupi/src/jc_bytecodes/bc_invoke.cpp:160-195,1335-1347,1456-1483`, `artifacts/logs/delpol3-sio-phys.log`, and step `20261204-0818-nested-fetch-review`.
