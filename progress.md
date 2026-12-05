@@ -42641,3 +42641,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The tested normal image meets the existing diagnostics gate. Its marker and symbol checks have bounded coverage. The entropy gate still reports direct randomness calls in asymmetric primitives and SCP03. The gate does not measure source entropy or run health tests. The prior PRV-01 health-test finding remains open.
 - Decision: Retain the exact-image and current-source evidence for independent review. Fix status remains with the independent reviewer or user.
 - Artifacts/logs: `build/arm/build-provenance.txt`, Windows package indexed in step `20261205-1110-windows-jcmathlib-pass`, `tools/test-randomness-sources` and `choupi/src/native_random.cpp:91`.
+
+## 2026-12-05 Review issuer credential recovery and audit evidence
+
+- Step-Id: `20261205-1645-provisioning-recovery-audit-review`
+- Task: PRV-02, PRV-06 and PRV-07, with GP-01/02 cross-check. SPEC INV-11, INV-12, INV-14 and INV-25. SEC_INV_010, SEC_INV_013 and SEC_INV_015.
+- When: '2026-12-05 16:44 CET' - '2026-12-05 16:45 CET'.
+- Model: `GPT-6`.
+- Finding: The encrypted PUT KEY path checks three key blocks and publishes the replacement as one record. Per-device diversification remains an issuer responsibility. The personalization marker is separate, and the reviewed path does not record an issuer receipt that resolves an interruption between durable commit and host acknowledgement. CPLC identifies the firmware source, while the USB serial supplies the chip identity. Neither records a completed provisioning event.
+- Validation: `tools/test-scp03-keys` passed 28/28 and `tools/test-gp-get-data` passed 29/29. Checked the historical replacement and reboot evidence and inspected host log categories without reproducing key values. The normal-image Windows GPPro debug trace contains credential and session-key value fields, so raw debug output is unsuitable as a secret-free provisioning receipt.
+- Result: The older hardware result supports successful replacement and reuse after reboot. Current evidence does not establish interrupted provisioning replay behavior, issuer-wide key uniqueness, or a secret-free audit record tied to a completed PUT KEY on the current image.
+- Decision: Retain the GP provisioning mechanism evidence and leave issuer policy and physical tear validation open. Assessment stays with the independent reviewer or user.
+- Artifacts/logs: `src/scp03.cpp:573-660`, `src/gp_get_data.hpp:33-78`, `src/ccid_device.cpp:2032`, archived EE11 provisioning evidence from `20261124-2305-gp-put-key`, and the Windows JCMathLib archive from `20261205-1110-windows-jcmathlib-pass`.
