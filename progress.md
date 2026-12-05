@@ -43025,3 +43025,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The results independently corroborate historical physical reclamation headroom for the recorded workloads. The campaigns used older normal firmware and an earlier client pin. Current-image headroom, longitudinal wear and physical interruption of reclamation remain separate evidence gaps.
 - Decision: Retain the completed historical MEM-01 evidence. Leave assessment status to the independent reviewer or user.
 - Artifacts/logs: `build/at31-07e7-merged-20261205.log`, `tools/check-object-deletion-headroom.py`, `choupi/src/main.cpp:689-747`, and the option-1 and option-2 archives in steps `20261121-1226-t8-option1-pass` and `20261120-1515-t8-option2-pass`.
+
+## 2026-12-05 Review release-build stack operand preconditions
+
+- Step-Id: `20261205-1657-release-stack-caller-review`
+- Task: AT-40 and AT-05, with CAPIN-06 cross-check. SPEC INV-18, INV-19, INV-22 and INV-24. SEC_INV_005, SEC_INV_009 and SEC_INV_015.
+- When: '2026-12-05 16:57 CET' - '2026-12-05 16:58 CET'
+- Model: `GPT-6`
+- Change: Traced direct operand-peek callers after identifying assertion-only nonzero checks in the release build. Stack-store callers use a fixed positive position. SIO argument marshalling checks its logical word range. Virtual and special invocation check the argument count against frame depth before receiver lookup. Interface invocation rejects zero arguments and relies on the stack helper's range handling for the first receiver lookup.
+- Validation: `tools/test-rmi-registry` passed typed operand, receiver replacement and cross-context argument checks. `tools/test-stack-frame-guards` passed 5/5. `tools/security-requirements check` reported zero errors.
+- Result: The source supports the nonzero precondition for the reviewed callers. The interface receiver path still lacks a separate pre-lookup depth check equivalent to virtual and special invocation. The host checks cover operand and frame primitives. They leave complete release-build invocation boundary coverage unverified.
+- Decision: Retain the source finding for independent review. Fix status remains with the independent reviewer or user.
+- Artifacts/logs: `choupi/src/stack.cpp:542,617`, `choupi/src/jc_bytecodes/bc_invoke.cpp:496,802,1250`, `choupi/src/jc_bytecodes/shareable_arguments.hpp:55,170` and step `20261205-1657-production-equivalence-review`.

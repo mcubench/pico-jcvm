@@ -51,7 +51,7 @@ Updated 2026-12-05. See [TODO](../TODO.md) and [external requests](EXT_REQUESTS.
   current-image acceptance remain open. APDU-12 authorization traced on
   both transports. GP-01 physical provisioning and release inventory remain open.
 - APDU-17 DF7E suppression verified on archived normal ARM 97b0077d.
-  LIFE-15/AT-40 exact Windows UF2 diagnostics gate passed. PRV-01 randomness gate still fails. PRV-06/07 gaps recorded. AT-49 structural key generation evidence reviewed.
+  LIFE-15/AT-40 Windows UF2 gate passed. Interface receiver depth coverage remains open. PRV-01 randomness gate still fails. PRV-06/07 gaps recorded. AT-49 structural key generation evidence reviewed.
 - APDU-16/18, INST-04 and LOAD-04/05 reviewed. Physical interruption, LOAD
   rollover and hardware staging isolation remain open. GP-04/06 found only the ISD path.
 - Resource host checks passed. ARM reserve, availability and endurance remain open. SRX-06 cleanup is retried at authentication. LIFE-02 restore traced. LIFE-06/07 replacement passed in VPCD. LIFE-10/14 owner reuse and LIFE-12/13 DELETE invalidation reviewed.
