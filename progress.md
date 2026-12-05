@@ -42234,3 +42234,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The installed image recovered without a reflash. No timing was captured and the intermittent enumeration cause is open.
 - Decision: Retain the focused DELETE result and the two timed reconnect rows. Retry reconnect alone for the three-timing check.
 - Artifacts/logs: Tester console output recorded in `.agent/EXT_REQUESTS.md`.
+
+## 2026-12-05 Verify the Windows reconnect-only retry
+
+- Step-Id: `20261205-1025-windows-reconnect-pass`
+- Task: WIN-MAXCRYPTO-20261205.
+- When: '2026-12-05 10:25 CET' - '2026-12-05 10:25 CET'.
+- Model: `GPT-6`.
+- Change: Verified the reconnect-only return and completed the three-timing check.
+- Validation: ZIP integrity passed and the campaign summary reports exit 0. The checker passed the three reconnect rows but its generic run check expects a card-mode identity file in every archive. Verified the reconnect-only CSV separately for row numbers, the matching UF2 hash and reader, and SELECT status `9000` in every row. The focused DELETE archive passed its checks.
+- Result: The Windows PnP-to-ISD SELECT times were 258.9, 215.6 and 226.0 ms on normal ARM `97b0077d` with reader `Pico2 JCVM CCID 0`. The previous intermittent enumeration failure remains unexplained.
+- Decision: Retain the completed DELETE and reconnect evidence. PQC and the full mixed workload remain separate.
+- Artifacts/logs: `build/external-test/pico-jcvm-max_crypto-arm-pico2-97b0077d_20261205/results/campaign_20261205_102407.zip` (SHA-256 `1a34654c11613ab4bf90568531449b3da51bdeda295595c298994d09a20ddcd1`).

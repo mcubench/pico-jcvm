@@ -26,25 +26,12 @@ without copying a UF2 restored the heartbeat, USB composite device,
 CCID and COM11. GPPro connected over T=1 and listed only the ISD.
 This manual recovery has no timing and does not replace replug 3.
 
-Retry reconnect only with the same image still installed. This skips the
-BOOTSEL flash and the completed DELETE workload.
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\run-all.ps1 -Modes reconnect
-```
-
-Return the new campaign ZIP. If the watcher times out again, leave the
-Pico connected and immediately capture these listings before another replug:
-
-```powershell
-Get-PnpDevice -PresentOnly | Where-Object InstanceId -like '*VID_2E8A*' |
-  Format-Table Status, Class, FriendlyName, InstanceId -AutoSize
-java -jar .\tools\gp.jar --list --debug
-```
-
-Return both outputs, including empty listings. They show whether the device
-and reader are visible after the watcher timeout. PQC and the full mixed
-workload remain separate campaign checks.
+The [10:24 reconnect-only return](../build/external-test/pico-jcvm-max_crypto-arm-pico2-97b0077d_20261205/results/campaign_20261205_102407.zip)
+completed all three cold replugs on the same installed image. Time from
+Windows device arrival to ISD SELECT was 258.9, 215.6 and 226.0 ms.
+All three SELECTs returned `9000`. Focused DELETE and the three-timing
+check are complete. The earlier intermittent enumeration failure remains
+unexplained. PQC and the full mixed workload remain separate campaign checks.
 
 ## CCID02-RAW-USB-20261201 — run the raw CCID frame test on one token
 
