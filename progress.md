@@ -42581,3 +42581,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The older physical SIO log exercises stale-proxy invalidation. It does not show DELETE refusal for a server held through a library-class proxy or a third applet's static root. The archived VPCD package-delete variant covers a retained direct proxy.
 - Decision: Keep physical cross-applet dependency evidence open. Leave assessment status to the independent reviewer or user.
 - Artifacts/logs: `src/cap_load.cpp:1590-1640`, `src/cap_package_dependencies.hpp`, `choupi/src/main.cpp:179-241`, `artifacts/logs/delpol3-sio-phys.log` and step `20261130-1420-delete-proxy-review-fixes`.
+
+## 2026-12-05 Review memory reuse and deleted applet owner IDs
+
+- Step-Id: `20261205-1642-deleted-memory-reuse-review`
+- Task: LIFE-10 and LIFE-14, with LIFE-08/11 cross-check. SPEC INV-14, INV-15, INV-19 and INV-21. SEC_INV_004, SEC_INV_005, SEC_INV_011 and SEC_INV_016.
+- When: '2026-12-05 16:42 CET' - '2026-12-05 16:43 CET'
+- Model: `GPT-6`
+- Change: Reviewed RAM array teardown and owner-ID reuse. JCVMArray initializes new owned arrays and wipes mutable, trivially copyable owned backing before freeing it. Borrowed storage remains the responsibility of its owner. The deleted-owner regression verifies that a rooted object keeps its previous owner ID reserved and that removing the root permits reclamation and releases the reservation.
+- Validation: `tools/test-jcvmarray` passed two cases covering fill, copy and move. `tools/test-rmi-registry` passed, including deleted-owner reservation, owner exhaustion and safe owner-slot reuse. `ASAN_OPTIONS=detect_leaks=0 tools/test-sensitive-buffer` passed 4/4 for its separate wipe guard. `tools/security-requirements check` reported zero errors.
+- Result: The tests establish ownership and reclamation behavior for the covered cases. The JCVMArray release wipe is supported by source inspection. The host tests do not observe raw bytes at allocator reuse or establish stale-reference isolation across replacement with different code. Obsolete flash records can remain until reuse as recorded under LIFE-11.
+- Decision: Retain the scoped evidence for independent review. Fix status remains with the independent reviewer or user.
+- Artifacts/logs: `choupi/src/jcvm_types/jcvmarray.hpp:49`, `tests/unit/rmi_registry/rmi_registry_test.cpp:795,1044`, and step `20261205-0945-stale-flash-record-review`.
