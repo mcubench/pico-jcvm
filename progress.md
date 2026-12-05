@@ -42174,3 +42174,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The copy and status append are independently bounded in the reviewed source. A transport window smaller than the complete response is rejected before the Le split, even if the first chunk alone would fit. The host accumulator tests do not exercise that shared VM publication branch.
 - Decision: Retain the physical maximum-response, chaining and transport-capacity evidence gaps. Fix status remains with the independent reviewer or user.
 - Artifacts/logs: `choupi/src/main.cpp:2951-2985,3029-3035`, `choupi/src/context.cpp:1280-1308` and step `20261204-0825-native-apdu-output-review`.
+
+## 2026-12-05 Verify the Windows focused DELETE and reconnect return
+
+- Step-Id: `20261205-1017-windows-delete-reconnect-return`
+- Task: WIN-MAXCRYPTO-20261205.
+- When: '2026-12-05 10:17 CET' - '2026-12-05 10:17 CET'.
+- Model: `GPT-6`.
+- Change: Verified the second campaign return and replaced the earlier cold-start comparison request with a reconnect-only retry.
+- Validation: ZIP integrity passed. `tools/check-windows-results.py` passed all DELETE checks and failed only the three-reconnect check with two good rows. Cross-checked the reader, chip and UF2 hash in the logs and reviewed the raw DELETE APDU.
+- Result: Chip `4CDA5BC1B136E46A`, reader `Pico2 JCVM CCID 0`, normal ARM `97b0077d`, UF2 `83e01d2de909525bac8974e3dcea0816247ef5c9b4b61c95082fb3d944f7c1ef`. GPPro DELETE took 3.835 s, the APDU took 1.217 s and returned `9000`, and the registry was ISD-only. DF7E stayed at boot count 1 and error count 14. ISD SELECT succeeded after 294.9 ms and 236.8 ms on the first two replug attempts. The third timed out at the Windows PnP watcher before reader polling.
+- Decision: Keep focused DELETE evidence and rerun reconnect alone. Capture PnP and GPPro listings immediately if the watcher times out again.
+- Artifacts/logs: `build/external-test/pico-jcvm-max_crypto-arm-pico2-97b0077d_20261205/results/campaign_20261205_093118.zip` (SHA-256 `a98dd4ffbf4af63bf51bf33ab763cc8bf325b9245171595d5ba508f113fabe60`).

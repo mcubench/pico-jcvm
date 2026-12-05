@@ -58,4 +58,4 @@ Updated 2026-12-05. See [TODO](../TODO.md) and [external requests](EXT_REQUESTS.
 - ECTester fresh-image restart passes. Recreate affected PC images. WIN-PQC-CLIENT-20261201 remains open.
 - APDU, JCSystem, AID and the two read-only Util short methods bind natively. Physical checks and the jc305 rerun remain due.
 - StaticField layout, Directory summary and initializer type checks pass offline. AC-01 empty-card UF2s passed offline. Cutover and WIN-PROFILES-EMPTY-CARD-20261203 remain open.
-- WIN-MAXCRYPTO-20261205 returned no PC/SC readers on `97b0077d` and a PnP watcher timeout. DELETE never started. A same-port Windows enumeration comparison against `6ca9856b` is pending.
+- WIN-MAXCRYPTO-20261205 focused DELETE passed on 4CDA with `97b0077d`. Two cold reconnects passed, and the third timed out waiting for Windows PnP. A reconnect-only retry is pending.

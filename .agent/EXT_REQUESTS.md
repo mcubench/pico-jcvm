@@ -7,30 +7,24 @@ from `97b0077d`. Use the [Windows ZIP](../build/external-test/pico-jcvm-max_cryp
 [ZIP checksum](../build/external-test/pico-jcvm-max_crypto-arm-pico2-97b0077d_20261205.zip.sha256), and
 [run instructions](../build/external-test/pico-jcvm-max_crypto-arm-pico2-97b0077d_20261205/README.md).
 
-1. Verify and extract the ZIP on Windows. Use Java 8 or newer and one idle
-   Pico 2 whose applet storage can be cleared.
-2. Run `powershell -NoProfile -ExecutionPolicy Bypass -File .\run-all.ps1`
-   from the extracted directory and follow the BOOTSEL prompts.
-3. Return `results\campaign_<timestamp>.zip`, including logs from any
-   failures. The README lists available modes and expected results.
+The [09:31 campaign return](../build/external-test/pico-jcvm-max_crypto-arm-pico2-97b0077d_20261205/results/campaign_20261205_093118.zip)
+passed focused DELETE on chip `4CDA5BC1B136E46A`. GPPro uninstall took
+3.835 s, the DELETE APDU returned `9000` in 1.217 s, and the registry
+contained only the ISD. DF7E stayed at boot count 1 and error count 14.
+Replugs 1 and 2 reached ISD SELECT in 294.9 ms and 236.8 ms. Replug 3
+timed out in the Windows device arrival watcher before PC/SC polling and
+produced no timing. The [earlier failed return](../build/external-test/pico-jcvm-max_crypto-arm-pico2-97b0077d_20261205/results/campaign_20261205_091731.zip)
+also timed out in the watcher and had an empty PC/SC list after flashing.
 
-2026-12-05 09:23 CET return: [campaign ZIP](../build/external-test/pico-jcvm-max_crypto-arm-pico2-97b0077d_20261205/results/campaign_20261205_091731.zip).
-GPPro printed a reader header with no reader names on all 24 attempts after
-the BOOTSEL copy. DELETE stopped before CAP installation. The reconnect
-helper timed out waiting for the first Windows device arrival event and
-produced no CSV. Its hash matches the helper used in the successful
-November 29 run.
+Retry reconnect only with the same image still installed. This skips the
+BOOTSEL flash and the completed DELETE workload.
 
-The December 5 follow-up with `97b0077d` plugged in normally returned no
-present `VID_2E8A` devices, an empty GPPro listing, and `certutil -scinfo`
-reported `SCARD_E_NO_READERS_AVAILABLE` (`0x8010002E`) while the Smart Card
-Resource Manager was running. The next comparison is with `6ca9856b`.
-Record whether the `rp2350` volume appears in BOOTSEL on that same port
-before copying the reference image.
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\run-all.ps1 -Modes reconnect
+```
 
-Before restarting the full campaign, plug in normally without BOOTSEL.
-On the same Windows machine and USB port, capture the output of these quick
-checks from the extracted package directory:
+Return the new campaign ZIP. If the watcher times out again, leave the
+Pico connected and immediately capture these listings before another replug:
 
 ```powershell
 Get-PnpDevice -PresentOnly | Where-Object InstanceId -like '*VID_2E8A*' |
@@ -38,13 +32,9 @@ Get-PnpDevice -PresentOnly | Where-Object InstanceId -like '*VID_2E8A*' |
 java -jar .\tools\gp.jar --list --debug
 ```
 
-Return both outputs, including empty listings. If the reader is still absent,
-use the same idle token and port for a comparison with the
-[known-good November 29 empty-card image](../build/external-test/pico2-jcvm-arm-reconnect-6ca9856b_20261129/firmware/pico2-jcvm-maxcrypto-6ca9856b_20261129-empty-card.uf2),
-then return both outputs again. This comparison flash clears applet storage.
-Label each capture with the image and confirm whether the runtime USB device
-and smart-card reader appear. A successful GPPro listing is enough for this
-check.
+Return both outputs, including empty listings. They show whether the device
+and reader are visible after the watcher timeout. PQC and the full mixed
+workload remain separate campaign checks.
 
 ## CCID02-RAW-USB-20261201 — run the raw CCID frame test on one token
 
