@@ -42497,3 +42497,27 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The budget and progress checks establish bounded helper behavior. They do not measure end-to-end availability under sustained contention or an uncooperative native operation. Historical profiling recorded 243,456 journal bytes programmed, 237,568 journal-sector bytes erased and two 65,536-byte snapshot rewrites across an 8,890-APDU campaign. This quantifies traffic for that workload. AT-30 physical endurance remains unverified, and SPEC sets no wear threshold.
 - Decision: Retain the scoped evidence for independent review. Fix status remains with the independent reviewer or user.
 - Artifacts/logs: `build/res14-overlay-20261205.log`, `choupi/src/execution_budget.cpp:5`, `src/choupi_pico2.cpp:367`, `docs/supported-profile.md:134`, `SPEC.md:222` and the archived profiling evidence indexed near `progress.md:32485`.
+
+## 2026-12-05 Review security reaction classification and interrupted lockout cleanup
+
+- Step-Id: `20261205-1640-lockout-recovery-review`
+- Task: SRX-01 and SRX-06, with SRX-03/04 and GP-03 cross-checks. SPEC INV-11, INV-12 and INV-14. SEC_INV_010, SEC_INV_013, SEC_INV_015 and SEC_INV_022.
+- When: '2026-12-05 16:40 CET' - '2026-12-05 16:41 CET'
+- Model: `GPT-6`
+- Change: Reviewed the SCP03 lockout reaction and all callers of its keyset cleanup. Framing and security-level checks precede the charge. Ordinary authentication failures that reach the comparison count toward permanent management lockout under the recorded user policy. The lock gate precedes loading the persisted keys. Reset zeroizes session keys and decrypted command data.
+- Validation: `tools/test-scp03-keys` passed 28/28, including persistent lock, retained personalization marker and cleanup of a seeded leftover keyset on the next refused authentication. `tools/test-sensitive-buffer` passed 4/4 after the default run hit LeakSanitizer's sandbox limitation. Both passing invocations used `ASAN_OPTIONS=detect_leaks=0`. `tools/security-requirements check` reported zero errors.
+- Result: The durable lock gate and next-attempt cleanup have host evidence. Keyset cleanup is called at lockout and at subsequent authentication entry, with no boot-time cleanup caller identified. SRX-06 completion at power-up is therefore unverified. The seeded leftover-key case does not simulate a physical interruption or establish physical erasure. SRX-01 remains in tension with the documented SRX-03 user decision for ordinary authentication failures.
+- Decision: Retain the documented GP-03 policy and record the coverage gaps for independent review. Fix status remains with the independent reviewer or user.
+- Artifacts/logs: `src/scp03.cpp:75,262,277,375`, `tests/unit/scp03_keys/scp03_keys_test.cpp:289` and the SRX-03 evidence catalog.
+
+## 2026-12-05 Compare live registry limits with emulator restore
+
+- Step-Id: `20261205-1640-registry-restore-resource-review`
+- Task: RES-16, APDU-05 and APDU-07. SPEC INV-09, INV-11 and INV-28. SEC_INV_017 and SEC_INV_021.
+- When: '2026-12-05 16:39 CET' - '2026-12-05 16:40 CET'.
+- Model: `GPT-6`.
+- Finding: ARM and VPCD preflight enforce the 40-instance per-package ceiling. The VPCD disk restore independently checks package and instance counts, but reads the entire local sidecar before checking its byte length. That host-only limit bounds parsed records, while the initial file read is bounded by the local file size. The native JCSystem channel query always returns the basic channel.
+- Validation: `tools/test-gp-registry` passed 54/54 and `tools/test-ccid-apdu-route` passed 30/30. The current fake-flash log records refusal at the full instance ceiling, owner-ID exhaustion and reuse, and registry recovery after a metadata cut.
+- Result: The tests verify individual serialization, routing and storage bounds. The authenticated installation limit and channel dispatch gaps remain open, as does a direct sidecar input budget before allocation.
+- Decision: Retain the distinct ARM, host restore and routing scopes. Leave assessment status to the independent reviewer or user.
+- Artifacts/logs: `src/cap_store.cpp:735-757`, `choupi/src/main_pc.cpp:476-501,790-886`, `choupi/src/jni.cpp:2176-2180`, `build/res08-overlay-review-20261205.log`.
