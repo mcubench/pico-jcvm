@@ -42605,3 +42605,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The evidence covers specific route invalidation, owner reservation and RAM wiping. It does not prove that stale handles cannot resolve across all package replacements, or that superseded key records are physically erased. The prior flash review documents retention until slot reuse.
 - Decision: Retain the distinct-package replacement and obsolete-copy limits for independent review. No physical test was run.
 - Artifacts/logs: `src/ccid_device.cpp:1058-1071`, `choupi/src/main_pc.cpp:1676-1687`, `choupi/src/main.cpp:2191-2254`, `choupi/src/context.cpp:426-460`, `artifacts/logs/delpol3-sio-phys.log` and step `20261205-0945-stale-flash-record-review`.
+
+## 2026-12-05 Review privilege invalidation after late DELETE errors
+
+- Step-Id: `20261205-1643-delete-privilege-review`
+- Task: LIFE-12 and LIFE-13, with INST-06 evidence cross-check. SPEC INV-11, INV-14, INV-19 and INV-22. SEC_INV_010, SEC_INV_012, SEC_INV_015 and SEC_INV_019.
+- When: '2026-12-05 16:43 CET' - '2026-12-05 16:44 CET'
+- Model: `GPT-6`
+- Change: Traced the durable DELETE commit flag through both transport handlers and the runtime cleanup. The flag resets at the start of DELETE and is set after the persistent transaction commits. The package staging reset preserves the flag. Both transports use it to discard runtime state even if the later registry cleanup reports an error. Cleanup clears pending APDU data, PIN validation and OneShot state. Package removal also invalidates foreign references and SIO proxies for that package.
+- Validation: `tools/test-gp-delete` passed 26/26 and `tools/test-install-status` reported zero failures. These checks cover transaction decisions and status mapping. Reviewed the archived CAP-REINSTALL-02 VPCD restart record for late package and instance cleanup errors. It records successful replacement and fresh lookup while older proxies stayed unavailable. `tools/security-requirements check` reported zero errors.
+- Result: The source supports invalidation at durable DELETE commit independently of the final response. The archived VPCD checks cover selected late-cleanup cases. Physical interruption, current-image validation state across replacement and broader privilege retention remain open.
+- Decision: Retain the source and archived evidence for independent review. Fix status remains with the independent reviewer or user.
+- Artifacts/logs: `src/cap_load.cpp:1591,1728`, `src/ccid_device.cpp:1064`, `choupi/src/main_pc.cpp:1682`, `choupi/src/main.cpp:2191` and progress record `gp-delete-late-cleanup-restart-20261106`.
