@@ -42725,3 +42725,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The repository has an old/new transaction oracle for selected host recovery cases. An automated electrical-tear bench and a common oracle connecting physical cut timing to applet-level state were not identified in the reviewed paths.
 - Decision: Retain the bounded host evidence and keep the physical tear requirement open. Assessment stays with the independent reviewer or user.
 - Artifacts/logs: `tests/unit/rp2350_fs_overlay/rp2350_fs_overlay_test.cpp:4883-4948`, `build/upd06-migration-review-20261205.log`, `tools/test-jcsystem-transaction-physical:96-112`.
+
+## 2026-12-05 Verify same-package transient clearing
+
+- Step-Id: `20261205-1647-transient-clearing-acceptance-review`
+- Task: AT-13 and AT-14. SPEC INV-09, INV-13, INV-19 and INV-27. SEC_INV_011, SEC_INV_012 and SEC_INV_024.
+- When: '2026-12-05 16:47 CET' - '2026-12-05 16:48 CET'
+- Model: `GPT-6`
+- Change: Reviewed transient clearing at deselect and reset. Deselect clears matching arrays after the applet callback and transaction cleanup. Reset clears both array classes across active and retained heaps without invoking deselect. The reset path also clears native session fields and global arrays.
+- Validation: `tools/test-jcarray` passed its transient restore and reference-graph clearing checks. `tools/test-vpcd-session` passed 29/29. The bounded `tools/test-same-cap-transients` run passed 6/6 using the existing PC build. It verified active reset without a deselect callback, sibling selection clearing only the deselect array, reset clearing both arrays, and zero contents with preserved lengths after fresh restore. `tools/security-requirements check` reported zero errors.
+- Result: The integrated checks cover the tested same-package fixture and virtual boundaries. Archived physical runs cover earlier images. Current-image physical reset, power removal, and broader cross-package transient coverage remain open.
+- Decision: Retain the scoped evidence for independent review. Fix status remains with the independent reviewer or user.
+- Artifacts/logs: `build/at13-at14-vpcd-20261205.log`, `artifacts/logs/same-cap-transient-vpcd-20261205T154733Z.log`, PC executable SHA-256 `1ccafc18aafe5ac8f598265a4289f1af26155e06cdfe28a90d05c5cd6f1c44c1`, `choupi/src/main.cpp:2165,2605` and `choupi/src/heap.cpp:1171`.
