@@ -42881,3 +42881,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The tests verify specific interpreter and dispatcher protections. They do not prove executable-memory separation or independent hardware isolation if software checks fail. No live hardware permission test was performed.
 - Decision: Retain the documented hardware isolation gap and leave assessment status to the independent reviewer or user.
 - Artifacts/logs: `build/arm/pico2_choupi.elf`, `src/cap_execution_policy.hpp`, `docs/security/architecture-security.md:40-53,186` and the rerunnable wrappers above.
+
+## 2026-12-05 Verify PIN retry accounting across emulator reset and restart
+
+- Step-Id: `20261205-1652-pin-retry-acceptance-review`
+- Task: AT-21 and AT-46, with FLT-04 cross-check. SPEC INV-03, INV-13, INV-14 and INV-27. SEC_INV_010, SEC_INV_015 and SEC_INV_022.
+- When: '2026-12-05 16:52 CET' - '2026-12-05 16:53 CET'
+- Model: `GPT-6`
+- Change: Rechecked OwnerPINx predecrement ordering and reran existing PIN API cases against isolated emulator storage. Predecrement commits retries before arming the one-use transient flag. The successful check restores retries before marking validation true.
+- Validation: Cases 102–105 passed 6/6 including setup and reset. The first restart used the default class index 0 and SELECT returned 6A82. The fixture installed at class index 10. A fresh run of case 105 followed by case 106 with that index passed 3/3 in each process. Both runs reported two tries remaining and validation cleared (`00029000`). `tools/security-requirements check` reported zero errors.
+- Result: The tested ordinary and predecrement retry updates survive applet abort, and the ordinary PIN count survives clean emulator restart. Reset validation clearing is covered separately. Physical tear timing before and after the durable decrement remains unverified.
+- Decision: Retain the scoped emulator evidence for independent review. Fix status remains with the independent reviewer or user.
+- Artifacts/logs: `build/at46-pin-{first,restore,retry-first,retry-restore}-20261205.log`, `choupi/src/native_owner_pin.cpp:180`, and `tests/integration/jcsystem_transaction_applet_test.py:321`.
