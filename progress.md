@@ -42042,3 +42042,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The reviewed direct dispatch and CAP persistence paths provide no applet-controlled raw flash address. Host checks verify dispatcher structure and package classification.
 - Decision: A complete transitive audit across trusted ROM wrappers and JCRE-reachable driver parameters remains open. Fix status remains with the independent reviewer or user.
 - Artifacts/logs: `choupi/src/jc_bytecodes/bc_others.cpp:89-115`, `src/pico_filesystem.cpp:3535-3545`, `src/cap_store.cpp:476-485`.
+
+## 2026-12-05 Review independent storage of sensitive results
+
+- Step-Id: `20261205-0947-sensitive-result-storage-review`
+- Task: FLT-01. SPEC INV-04 and INV-19, SEC_INV_013 and SEC_INV_015.
+- When: '2026-12-05 09:47 CET' - '2026-12-05 09:47 CET'
+- Model: `GPT-6`
+- Change: Reviewed the boolean, short and object SensitiveResult setters and assertions. Context retains a type discriminator and the value separately from the native return slot. Assertions reject mismatched values or types. The object comparison uses contextual reference identity.
+- Validation: `tools/test-native-index` passed 8/8 and `tools/security-requirements check` reported 0 errors. Existing VPCD fixture assertions cover representative AID, Util, crypto and shareable lookup operations.
+- Result: The implementation provides separate storage. Some producer methods derive the stored and returned results from the same calculation, as documented for AEAD verifyTag. Existing evidence does not establish resistance to a fault in that shared calculation or coverage of every specified method.
+- Decision: Retain the complete API inventory and fault-independence evidence gaps. Fix status remains with the independent reviewer or user.
+- Artifacts/logs: `choupi/src/context.cpp:1333-1394`, `tests/fixtures/local/sio_cross_aid_fixture/client/ClientApplet.java`, and the CRY-15 review in `progress.md`.
