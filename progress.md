@@ -41910,3 +41910,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: SCP03 enforces authentication before command plaintext release. Applet-facing streaming AEAD exposes plaintext before verification by contract, so an applet must gate its use on the tag result. The source provides no applet-facing per-key nonce history, and GCM reinitializes its working state with a zero nonce at finalization.
 - Decision: Retain the nonce enforcement gap and leave compiled tag timing and applet consumption behavior unverified. Fix status remains with the independent reviewer or user.
 - Artifacts/logs: `choupi/src/native_cipher.cpp:1115-1147,1248-1268,1523-1541`, `src/scp03.cpp:432-483`, and CRY-17 step `20261205-0923-aead-nonce-lifetime-review`.
+
+## 2026-12-05 Review native AEAD workspace zeroization 1 min
+
+- Step-Id: `20261205-0941-aead-workspace-zeroization`
+- Task: CLIB-11. SPEC INV-04 and INV-19, SEC_INV_011 and SEC_INV_013.
+- When: '2026-12-05 09:41 CET' - '2026-12-05 09:42 CET'
+- Model: `GPT-6`
+- Change: Traced GCM and CCM native context destructors into the bundled Mbed TLS backend. Both free the underlying cipher context and explicitly wipe the outer context. GCM also wipes the update mask on completion and on a block-cipher error.
+- Validation: `tools/test-sensitive-buffer` initially hit the sandbox LeakSanitizer runtime failure. `ASAN_OPTIONS=detect_leaks=0 tools/test-sensitive-buffer` passed 4/4, covering normal scope exit and exception unwinding. `tools/security-requirements check` reported 0 errors.
+- Result: The source provides cleanup evidence for these two backend contexts and the GCM update mask. The unit test covers application guards and does not inspect library workspaces or physical registers.
+- Decision: Other internal workspaces, compiled firmware cleanup and hardware register sanitization remain open. Fix status remains with the independent reviewer or user.
+- Artifacts/logs: `choupi/src/native_cipher.cpp:1055-1057,1162-1164` and local Mbed TLS `0bebf8b` (`library/gcm.c:535-550,646-647,770-781`, `library/ccm.c:100-111`).
