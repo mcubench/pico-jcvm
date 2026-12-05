@@ -42294,3 +42294,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Chip `4CDA5BC1B136E46A`, reader `Pico2 JCVM CCID 0`, ARM `97b0077d`, UF2 `83e01d2de909525bac8974e3dcea0816247ef5c9b4b61c95082fb3d944f7c1ef`. BnShiftRight returned the exact expected 32-byte value and `9000` in 1.242 s. DF7E boot count stayed 1 and internal-error count stayed 14. There was no serial FAULT.
 - Decision: Retain the focused replay pass. The full mixed workload and post-campaign DELETE remain open.
 - Artifacts/logs: `build/external-test/pico-jcvm-max_crypto-arm-pico2-97b0077d_20261205/results/jcmathlib_20261205_110757.zip` (SHA-256 `484c570977dd2383c460123eaf3ea8019d7b80580dd8b21952e3daa57e254f99`).
+
+## 2026-12-05 Recheck VM recovery and review GP command authorization 3 min
+
+- Step-Id: `20261205-1630-vm-gp-authorization-review`
+- Task: BCV-04 / RV-20261106-01 and RES-03 / CAPIN-04 (P0), then APDU-12 and GP-02. SPEC INV-11, INV-18, INV-19 and INV-22. SEC_INV_006, SEC_INV_009, SEC_INV_012, SEC_INV_015, SEC_INV_017 and SEC_INV_021.
+- When: '2026-12-05 16:30 CET' - '2026-12-05 16:33 CET'
+- Model: `GPT-6`
+- Change: Rechecked the VM fetch and unwind boundary and reviewed authorization of INSTALL, LOAD, DELETE, GET STATUS and PUT KEY. CCID classifies the route before SCP03 verification and uses the pre-verification channel state to block fall-through after failed verification. VPCD reaches the protected dispatch only after the active-channel and command verification checks. Both dispatchers pass verified command data to PUT KEY, which independently requires C-DECRYPTION.
+- Validation: `tools/test-cap-bytecode-pc-bounds` passed 27/27, `tools/test-stack-frame-guards` passed 5/5, and `tools/test-rmi-registry` passed including caller unwind, package restoration and the 64-frame limit. `tools/test-ccid-apdu-route` passed 30/30 and `tools/test-vpcd-session` passed 29/29. `tools/test-scp03-keys` encountered a LeakSanitizer runtime error in the sandbox. The retry with `ASAN_OPTIONS=detect_leaks=0` passed 28/28, including C-MAC-only and C-MAC+R-MAC PUT KEY refusal. `tools/security-requirements check` reported zero errors.
+- Result: The VM checks cover fetch and unwind separately. The prior F42D run covers top-level command recovery. Integrated nested fetch failure with caller state preserved and current-image frame-limit acceptance remain open. The APDU-12 trace supports the manager-side authorization path on both transports. The unit tests cover route, session and SCP03 logic independently. Exact-image physical command authorization and applet-specific authorization coverage remain open. See GP-02 for the independent review and archived full VPCD evidence.
+- Decision: Retain P0 physical follow-ups and the APDU-12 evidence gap. Fix status remains with the independent reviewer or user.
+- Artifacts/logs: Rerunnable wrappers above, `choupi/src/interpretor.cpp:419`, `src/ccid_device.cpp:939`, `src/ccid_apdu_route.hpp:129`, `choupi/src/main_pc.cpp:1621`, `src/scp03.cpp:573`, and step `20261204-0818-nested-fetch-review`.

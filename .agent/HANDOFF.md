@@ -53,6 +53,10 @@ Updated 2026-12-05. See [TODO](../TODO.md) and [external requests](EXT_REQUESTS.
   RSA-CRT replay passed at APDU 7110. The external request asks for Windows
   starting state from memory. The EE11 transaction and RAM-pressure checks are
   indexed in the [disposition record](archive/2026-12-01-task-dispositions.md).
+- BCV-04 and RES-03 host checks passed again. Integrated nested fetch
+  recovery and current-image frame limits remain open. APDU-12 manager
+  authorization traced on both transports. See step
+  `20261205-1630-vm-gp-authorization-review`.
 - Diagnostics isolation passed offline. Physical normal-image and profiling
   evidence is pending under DIAGNOSTICS-ARM-20261128.
 - ECTester fresh-image restart passes. Recreate affected PC images.
