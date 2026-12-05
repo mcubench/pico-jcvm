@@ -42138,3 +42138,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The implementation provides buffered receive semantics and response chaining in the reviewed paths. The routing unit test covers GET RESPONSE ownership. It does not establish a maximum-sized extended transfer through CCID.
 - Decision: Retain installed-applet boundary and physical extended-transfer evidence gaps. Fix status remains with the independent reviewer or user.
 - Artifacts/logs: `choupi/src/main.cpp:2744-2765,2773-2826`, `choupi/src/context.cpp:1254-1274`, and `docs/supported-profile.md:123`.
+
+## 2026-12-05 Review APDU channel and SCP03 routing separation
+
+- Step-Id: `20261205-0951-apdu-channel-routing-review`
+- Task: APDU-05 and APDU-07, with APDU-06 evidence cross-check. SPEC INV-09, INV-11 and INV-22, SEC_INV_021.
+- When: '2026-12-05 09:51 CET' - '2026-12-05 09:52 CET'
+- Model: `GPT-6`
+- Change: Reviewed the separate CCID applet routing and SCP03 authorization decisions. With an applet selected, ordinary commands use the applet route. The CCID handler evaluates SCP03 authentication only for card-manager traffic. VPCD similarly gates its card-manager callback on selection state.
+- Validation: `tools/test-ccid-apdu-route` passed 30/30, `tools/test-vpcd-session` passed 29/29 and `tools/security-requirements check` reported 0 errors.
+- Result: The exercised routing predicates keep selected applet commands separate from card-manager authentication. The route function does not generally reject unsupported logical channel encodings before applet dispatch, consistent with the earlier source review gap.
+- Decision: Retain the APDU-05 rejection and APDU-07 end-to-end session isolation gaps. APDU-06 status remains unchanged. Fix status remains with the independent reviewer or user.
+- Artifacts/logs: `src/ccid_apdu_route.hpp:85-141`, `src/ccid_device.cpp:982-990`, `choupi/src/vpcd_session.cpp:219` and step `20261204-0827-cla-decoding-review`.
