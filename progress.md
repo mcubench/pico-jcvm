@@ -41922,3 +41922,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The source provides cleanup evidence for these two backend contexts and the GCM update mask. The unit test covers application guards and does not inspect library workspaces or physical registers.
 - Decision: Other internal workspaces, compiled firmware cleanup and hardware register sanitization remain open. Fix status remains with the independent reviewer or user.
 - Artifacts/logs: `choupi/src/native_cipher.cpp:1055-1057,1162-1164` and local Mbed TLS `0bebf8b` (`library/gcm.c:535-550,646-647,770-781`, `library/ccm.c:100-111`).
+
+## 2026-12-05 Review legacy crypto profile enforcement
+
+- Step-Id: `20261205-0941-legacy-crypto-profile-review`
+- Task: CLIB-12. SPEC INV-04, INV-07 and INV-08, SEC_INV_013.
+- When: '2026-12-05 09:41 CET' - '2026-12-05 09:42 CET'
+- Model: `GPT-6`
+- Change: Compared the max_crypto support inventory with key and cipher dispatch. The inventory includes DES and SHA-1 signature selectors. The native DES key factory has an explicit 64-bit support gate, and native RSA cipher and signature accept a 512-bit minimum. The cipher factories require the requested selector or exact cipher and padding pair to be enabled and otherwise raise NO_SUCH_ALGORITHM.
+- Validation: `tools/test-javacard-support.py` passed 17/17 and `tools/security-requirements check` reported 0 errors. Existing asymmetric VPCD evidence covers RSA-512.
+- Result: The reviewed cipher factories enforce explicit profile selection. The max_crypto profile intentionally exposes legacy compatibility choices and supplies no deployment-specific strength floor in the reviewed paths.
+- Decision: A policy restricting legacy capabilities remains open. Fix status remains with the independent reviewer or user.
+- Artifacts/logs: `artifacts/firmware/pico2-jcvm-max_crypto-arm-supported.csv`, `choupi/src/native_key.cpp:246-259`, `choupi/src/native_cipher.cpp:299-340`, `choupi/src/native_rsa_cipher.cpp:238-241`, and `choupi/src/native_rsa_signature.cpp:164`.
