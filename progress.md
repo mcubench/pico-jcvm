@@ -43013,3 +43013,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The artifact check verifies the tested package's diagnostic exclusions and provenance. The source supports the required compile-time switch settings. Full caller coverage for assertion-only preconditions and one consolidated security regression run against the exact release image remain open.
 - Decision: Retain the scoped exact-image evidence for independent review. Fix status remains with the independent reviewer or user.
 - Artifacts/logs: `build/arm/build-provenance.txt`, `build/arm/build.ninja:800`, `choupi/src/interpretor.cpp:67`, `choupi/src/jc_config.h:38`, `choupi/src/stack.cpp:542` and step `20261205-1644-normal-image-entropy-review`.
+
+## 2026-12-05 Verify physical reclamation headroom evidence
+
+- Step-Id: `20261205-1657-reclamation-acceptance-review`
+- Task: AT-30 and AT-31. SPEC INV-14, INV-15, INV-16, INV-26, INV-27 and INV-28. SEC_INV_010, SEC_INV_015 and SEC_INV_017.
+- When: '2026-12-05 16:56 CET' - '2026-12-05 16:57 CET'.
+- Model: `GPT-6`.
+- Finding: The physical reclaimer leaves its request pending when a batch is incomplete. The headroom checker measures peak pre-cleanup occupancy against a fixed threshold. It does not test the slope or shape of the occupancy series, and its result is not an endurance measurement.
+- Validation: `tools/test-object-deletion-policy` passed 25 checks and `tools/test-persistent-inventory` reported fail=0. Reran the headroom checker over both archived 07E7 option-1 serial segments and the F42D option-2 serial log. Option 1 passed with 2,665 samples and a 72,879/98,304-byte peak. Option 2 passed with 457 samples and a 13,201/98,304-byte peak.
+- Result: The results independently corroborate historical physical reclamation headroom for the recorded workloads. The campaigns used older normal firmware and an earlier client pin. Current-image headroom, longitudinal wear and physical interruption of reclamation remain separate evidence gaps.
+- Decision: Retain the completed historical MEM-01 evidence. Leave assessment status to the independent reviewer or user.
+- Artifacts/logs: `build/at31-07e7-merged-20261205.log`, `tools/check-object-deletion-headroom.py`, `choupi/src/main.cpp:689-747`, and the option-1 and option-2 archives in steps `20261121-1226-t8-option1-pass` and `20261120-1515-t8-option2-pass`.
