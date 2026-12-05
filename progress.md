@@ -43085,3 +43085,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The older AT-47 PUT KEY level gap now has direct host evidence and archived VPCD coverage. Physical MAC-only refusal, broader negative key-format coverage, lifecycle commands outside the implemented subset, and integrated secure-messaging robustness remain open. No new hardware run was performed.
 - Decision: Retain the additional evidence for independent review. Fix status remains with the independent reviewer or user.
 - Artifacts/logs: `src/scp03.cpp:495,504,573`, `artifacts/results/gppro-scp03-vpcd-20261130T200353Z/`, `artifacts/results/gppro-scp03-physical-EE11-20261125T072128Z/` and the GP-02 evidence catalog.
+
+## 2026-12-05 Verify crypto negative-vector acceptance coverage
+
+- Step-Id: `20261205-1659-crypto-negative-vector-acceptance`
+- Task: AT-48 and CLIB-08. SPEC INV-04, INV-20, INV-22 and INV-27. SEC_INV_013 and SEC_INV_015.
+- When: '2026-12-05 16:59 CET' - '2026-12-05 16:59 CET'.
+- Model: `GPT-6`.
+- Finding: The native ECDH path checks peer encoding and calls Mbed TLS public-point validation before the reviewed scalar operations. The native group unit validates each group's built-in generator. The archived 22A9 physical negative result instead covers rejection of an off-curve generator supplied during key construction, a different entry point from externally supplied ECDH peers.
+- Validation: `tools/test-native-ec-group` passed all configured group cases. `tools/test-pqc-backend` passed 66 checks including validation statuses from pinned vectors. Reviewed the archived 22A9 negative result and the earlier inspected native unpadding paths.
+- Result: These checks support group setup and scoped backend rejection. They do not establish malformed peer coverage across supported physical ECDH modes, nor APDU response or timing equivalence for native padding failures.
+- Decision: Retain the distinct backend, key-construction and peer-input evidence. Leave assessment status to the independent reviewer or user.
+- Artifacts/logs: `choupi/src/native_ec_key_agreement.cpp:286-314`, `tests/unit/native_ec_group/native_ec_group_test.cpp:35-45`, and progress steps for RV-20261106-58 on 22A9 and `20261205-0940-decryption-failure-review`.
