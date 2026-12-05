@@ -41742,3 +41742,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The source supports exponent blinding and ordinary library error handling. These controls do not establish fault-resistant result verification under SEC_INV_023.
 - Decision: Independent result verification and physical fault-resistance evidence remain open. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: Native source above and the EE11 APDU 7110 result in progress.md.
+
+## 2026-12-05 Triage the Windows reader and reconnect failure
+
+- Step-Id: `20261205-0923-windows-enumeration-return`
+- Task: WIN-MAXCRYPTO-20261205.
+- When: '2026-12-05 09:23 CET' - '2026-12-05 09:24 CET'.
+- Model: `GPT-6`.
+- Change: Reviewed the returned campaign archive and recorded a bounded Windows enumeration comparison.
+- Validation: ZIP integrity passed. All 24 GPPro retries printed the detection header with no reader names. Compared the reconnect helper hash with the November 29 package used for the successful three-reconnect run. No local USB or PC/SC commands were run.
+- Result: The BOOTSEL copy was reported, but GPPro never listed a reader and the campaign stopped before CAP installation or DELETE. The first reconnect timed out waiting for a Windows PnP arrival event and wrote no CSV. The flashed runtime identity could not be read.
+- Decision: Capture PnP and GPPro listings on the current image before comparing the same token and port with the known-good `6ca9856b` image. The return does not establish a firmware regression or a reader-name mismatch.
+- Artifacts/logs: `build/external-test/pico-jcvm-max_crypto-arm-pico2-97b0077d_20261205/results/campaign_20261205_091731.zip` (SHA-256 `1c19a4eea3603c55843a808b64b472167152816f9dfcb825bd8ce7aa871ed2dc`).

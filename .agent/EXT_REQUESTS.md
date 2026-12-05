@@ -14,6 +14,31 @@ from `97b0077d`. Use the [Windows ZIP](../build/external-test/pico-jcvm-max_cryp
 3. Return `results\campaign_<timestamp>.zip`, including logs from any
    failures. The README lists available modes and expected results.
 
+2026-12-05 09:23 CET return: [campaign ZIP](../build/external-test/pico-jcvm-max_crypto-arm-pico2-97b0077d_20261205/results/campaign_20261205_091731.zip).
+GPPro printed a reader header with no reader names on all 24 attempts after
+the BOOTSEL copy. DELETE stopped before CAP installation. The reconnect
+helper timed out waiting for the first Windows device arrival event and
+produced no CSV. Its hash matches the helper used in the successful
+November 29 run.
+
+Before restarting the full campaign, plug in normally without BOOTSEL.
+On the same Windows machine and USB port, capture the output of these quick
+checks from the extracted package directory:
+
+```powershell
+Get-PnpDevice -PresentOnly | Where-Object InstanceId -like '*VID_2E8A*' |
+  Format-Table Status, Class, FriendlyName, InstanceId -AutoSize
+java -jar .\tools\gp.jar --list --debug
+```
+
+Return both outputs, including empty listings. If the reader is still absent,
+use the same idle token and port for a comparison with the
+[known-good November 29 empty-card image](../build/external-test/pico2-jcvm-arm-reconnect-6ca9856b_20261129/firmware/pico2-jcvm-maxcrypto-6ca9856b_20261129-empty-card.uf2),
+then return both outputs again. This comparison flash clears applet storage.
+Label each capture with the image and confirm whether the runtime USB device
+and smart-card reader appear. A successful GPPro listing is enough for this
+check.
+
 ## CCID02-RAW-USB-20261201 — run the raw CCID frame test on one token
 
 Created 2026-12-01 19:59 CET. CCID-02 stays partial without a raw-CCID run:
