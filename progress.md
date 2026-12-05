@@ -42737,3 +42737,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The integrated checks cover the tested same-package fixture and virtual boundaries. Archived physical runs cover earlier images. Current-image physical reset, power removal, and broader cross-package transient coverage remain open.
 - Decision: Retain the scoped evidence for independent review. Fix status remains with the independent reviewer or user.
 - Artifacts/logs: `build/at13-at14-vpcd-20261205.log`, `artifacts/logs/same-cap-transient-vpcd-20261205T154733Z.log`, PC executable SHA-256 `1ccafc18aafe5ac8f598265a4289f1af26155e06cdfe28a90d05c5cd6f1c44c1`, `choupi/src/main.cpp:2165,2605` and `choupi/src/heap.cpp:1171`.
+
+## 2026-12-05 Verify APDU and resource-exhaustion test boundaries
+
+- Step-Id: `20261205-1648-apdu-and-resource-tooling-review`
+- Task: TOOL-10 and TOOL-11. SPEC INV-09, INV-15, INV-16, INV-22 and INV-28. SEC_INV_009, SEC_INV_015, SEC_INV_017 and SEC_INV_021.
+- When: '2026-12-05 16:47 CET' - '2026-12-05 16:48 CET'.
+- Model: `GPT-6`.
+- Finding: The APDU host fuzzer compares short-command framing and decoded lengths with a reference parser, and exercises generated extended-length cases. Each sample is processed in isolation. The VPCD session unit instead checks selected command sequences and reset callbacks against a mock card backend. Neither result establishes stateful mutation coverage of a live secure channel.
+- Validation: `tools/test-apdu-parser-fuzz` passed 250,000 short and 12,288 extended checks under ASan/UBSan, with leak detection disabled by the wrapper. `tools/test-vpcd-session` passed 29/29. `tools/test-transient-allocation-failures` now builds and passes seven cases in each host configuration. The current fake-flash evidence passed full overlay cleanup, owner-ID exhaustion and commit-capacity refusal and recovery.
+- Result: The transient wrapper supersedes the catalog's historical link failure for current source. Existing checks independently cover exhaustion and recovery of several resources. They do not establish unified ARM pressure coverage or end-to-end session fuzzing.
+- Decision: Retain the component evidence and leave assessment status to the independent reviewer or user.
+- Artifacts/logs: `tests/unit/apdu_parser_fuzz/apdu_parser_fuzz.cpp:47-107`, `tests/unit/vpcd_session_test.cpp:310-341`, `tools/test-transient-allocation-failures`, and `build/upd06-migration-review-20261205.log`.
