@@ -41754,3 +41754,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The BOOTSEL copy was reported, but GPPro never listed a reader and the campaign stopped before CAP installation or DELETE. The first reconnect timed out waiting for a Windows PnP arrival event and wrote no CSV. The flashed runtime identity could not be read.
 - Decision: Capture PnP and GPPro listings on the current image before comparing the same token and port with the known-good `6ca9856b` image. The return does not establish a firmware regression or a reader-name mismatch.
 - Artifacts/logs: `build/external-test/pico-jcvm-max_crypto-arm-pico2-97b0077d_20261205/results/campaign_20261205_091731.zip` (SHA-256 `1c19a4eea3603c55843a808b64b472167152816f9dfcb825bd8ce7aa871ed2dc`).
+
+## 2026-12-05 Review native RSA and EC key import validation 1 min
+
+- Step-Id: `20261205-0924-key-import-validation-review`
+- Task: CRY-22. SPEC INV-04 and INV-22, SEC_INV_005 and SEC_INV_015.
+- When: '2026-12-05 09:24 CET' - '2026-12-05 09:25 CET'
+- Model: `GPT-6`
+- Change: Reviewed native component import and later use. The RSA setter checks input type and bounds, rejects zero or oversized component lengths, and records the imported bytes and length. EC setters stage bounded slices and delegate component storage. ECDSA and ECDH use Mbed TLS checks for parsed points or scalars when preparing operations (`choupi/src/native_key.cpp:398-423,445-456`, `choupi/src/native_ecdsa_signature.cpp:310-335`, `choupi/src/native_ec_key_agreement.cpp:225,298`).
+- Validation: `tools/test-native-index` passed 8/8 and `tools/security-requirements check` reported 0 errors. These checks cover dispatch structure and ledger consistency, without executing key import boundary cases.
+- Result: The reviewed paths distinguish storage-shape validation from mathematical validation before use. A component setter's success does not establish that the complete imported key is mathematically valid. Coverage for inconsistent components across import and first use on ARM remains unverified.
+- Decision: Retain the gap for method-level import and use coverage. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: Native source locations above and the rerunnable native index wrapper.
