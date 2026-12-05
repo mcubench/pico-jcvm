@@ -42965,3 +42965,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The tests cover named-group loading, cofactor handling and historical functional generation and use. This run supplies no leak evidence, generated-key sample analysis, hardware entropy health-test result or current normal-image statistical acceptance.
 - Decision: Retain the scoped evidence for independent review. Fix status remains with the independent reviewer or user.
 - Artifacts/logs: `choupi/src/native_ec_keypair.cpp:220,381`, `tests/integration/test_asymm_crypto_vpcd.py:119` and steps `20261205-1644-normal-image-entropy-review` and `arch08-physical-control-traffic-rsa3072-20261102`.
+
+## 2026-12-05 Verify storage exhaustion acceptance boundaries
+
+- Step-Id: `20261205-1655-storage-exhaustion-acceptance-review`
+- Task: AT-26, AT-27 and AT-29. SPEC INV-14, INV-15, INV-16, INV-22, INV-27 and INV-28. SEC_INV_010, SEC_INV_015 and SEC_INV_017.
+- When: '2026-12-05 16:55 CET' - '2026-12-05 16:55 CET'.
+- Model: `GPT-6`.
+- Finding: The overlay payload budget depends on index size and the byte ceiling. The fake-flash tests reach OUT_OF_FLASH, preserve an unrelated record and verify later writes after reclamation. A separate test fills all 8,192 index slots, then verifies package reclamation and restart. The recorded F42D capacity setup left 3,820 bytes free and re-read all three rooted chunks. That hardware setup did not reach allocation refusal.
+- Validation: The current overlay log records byte and index limit recovery and commit-capacity refusal followed by reset and exact-capacity success. `tools/test-transient-allocation-failures` passed 14 checks across two host configurations. `tools/test-persistent-transaction` reported fail=0, including exact capacity and rejection before a standalone atomic write.
+- Result: The tests establish separate host exhaustion boundaries. Normal-image hardware refusal and same-session recovery at the byte, slot and transient allocator limits remain unverified. Historical near-capacity DELETE remains corroborating evidence for recovery below the ceiling.
+- Decision: Retain the host and historical hardware scopes and leave assessment status to the independent reviewer or user.
+- Artifacts/logs: `src/pico_filesystem.cpp:104-112`, `tests/unit/rp2350_fs_overlay/rp2350_fs_overlay_test.cpp:4300-4322,4485-4509`, `build/upd06-migration-review-20261205.log`, `build/at27-transient-review-20261205.log`, and the F42D capacity probe of 2026-11-17.
