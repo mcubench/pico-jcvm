@@ -42629,3 +42629,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The artifact check establishes the reviewed production test-hook exclusions. The VPCD transcript establishes that authorized deletion and reload can install an older version of the same standalone applet. It does not evaluate a user-defined minimum-version policy or firmware anti-rollback.
 - Decision: Keep conditional applet downgrade enforcement open pending policy and evidence. Leave assessment status to the independent reviewer or user.
 - Artifacts/logs: `src/ccid_device.cpp:1018-1027`, `src/cap_load.cpp:295,1321-1333,1733,1757`, `choupi/src/jc_handlers/jc_import.cpp:255-256`, `build/arm/pico2_choupi.elf.map`, `build/life-upgrade-review-20261205.log`.
+
+## 2026-12-05 Verify normal image restrictions and recheck entropy source policy
+
+- Step-Id: `20261205-1644-normal-image-entropy-review`
+- Task: LIFE-15 and PRV-01. SPEC INV-04, INV-10, INV-12, INV-24, INV-25 and INV-27. SEC_INV_013, SEC_INV_014 and SEC_INV_015.
+- When: '2026-12-05 16:44 CET' - '2026-12-05 16:45 CET'
+- Model: `GPT-6`
+- Change: Checked the normal max_crypto ARM provenance and the exact Windows empty-card UF2. Firmware test hooks are guarded by CHOUPI_ENABLE_TEST_HOOKS, including diagnostic-only fault injection on ARM. Separately reviewed the open entropy-source policy finding and checked that the TRNG implementation still writes the debug-control register during conditioning.
+- Validation: `tools/test-no-debug-traces` passed against the archived Windows package. It matched payloads, verified erased card storage and checked diagnostic markers and the allocator injection symbol. Firmware-only UF2 SHA-256 `c3e59951636cc0978452c17eee1c681260c7d1c8cdb22249eb0226d3718fb9a2`. Packaged UF2 SHA-256 `83e01d2de909525bac8974e3dcea0816247ef5c9b4b61c95082fb3d944f7c1ef`. `tools/test-randomness-sources` returned exit 1 and reported eight locations outside the designated shared generator. `tools/security-requirements check` reported zero errors.
+- Result: The tested normal image meets the existing diagnostics gate. Its marker and symbol checks have bounded coverage. The entropy gate still reports direct randomness calls in asymmetric primitives and SCP03. The gate does not measure source entropy or run health tests. The prior PRV-01 health-test finding remains open.
+- Decision: Retain the exact-image and current-source evidence for independent review. Fix status remains with the independent reviewer or user.
+- Artifacts/logs: `build/arm/build-provenance.txt`, Windows package indexed in step `20261205-1110-windows-jcmathlib-pass`, `tools/test-randomness-sources` and `choupi/src/native_random.cpp:91`.
