@@ -42809,3 +42809,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The negative archive confirms the comparator preserves reported failures despite matching reference row identities. The result is a replay of an earlier report, and current physical support acceptance remains open. Automated source traceability and test-result ingestion into the dashboard also remain open.
 - Decision: Retain the checked tooling evidence and leave assessment status to the independent reviewer or user.
 - Artifacts/logs: `build/tool14-archived-comparison-20261205.log`, `tools/compare-jcalgtest-support.py:226-315`, `tools/security-requirements:115-175`, `tests/unit/security_requirements_test.py`.
+
+## 2026-12-05 Verify native array entry checks
+
+- Step-Id: `20261205-1650-native-array-acceptance-review`
+- Task: AT-11 with API-02 and API-03 cross-checks. SPEC INV-03, INV-18, INV-19 and INV-22. SEC_INV_004, SEC_INV_005, SEC_INV_009 and SEC_INV_015.
+- When: '2026-12-05 16:50 CET' - '2026-12-05 16:51 CET'
+- Model: `GPT-6`
+- Change: Reviewed native Util.getShort from the generated ARM dispatch to byte reads. Dispatch obtains a typed reference, resolves its heap entry and checks CLEAR_ON_DESELECT access and byte-array type. The native validates the two-byte range with widened arithmetic before reading either element. ArrayLogic has a separate guard because its Object-typed operands bypass the generated array-specific argument path.
+- Validation: `tools/test-apdu-util` passed 17/17, `tools/test-native-index` passed 8/8 and `tools/test-util-compare` passed 6/6 plus its ROM binding checks. `tools/security-requirements check` reported zero errors.
+- Result: The checks cover helper semantics and dispatch structure. The generated source trace supports the covered native path. Full native API memory safety remains open, including independent receiver validation in the OwnerPIN path and end-to-end array access checks on the normal ARM image.
+- Decision: Retain the scoped evidence for independent review. Fix status remains with the independent reviewer or user.
+- Artifacts/logs: `build/arm/choupi-generated/jni.hpp:2204`, `choupi/src/jni.cpp:472,2341,2424` and the API-02 evidence catalog.
