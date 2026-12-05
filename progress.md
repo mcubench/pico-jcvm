@@ -42701,3 +42701,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The release tool checks provenance, a list of marker patterns and the named allocation hook. The persistent-inventory source retains an aggregate integrity event in normal mode while gating record tags behind telemetry. No full-integration coverage report or independent whole-heap ownership checker was identified in the reviewed targets.
 - Decision: Retain the component and exact-image evidence. Leave full instrumentation and physical coverage open and assessment to the independent reviewer or user.
 - Artifacts/logs: `tests/unit/{cap_parser,stack_frame_guards,rmi_registry}/CMakeLists.txt`, `tests/unit/rmi_registry/rmi_registry_test.cpp:1243,1318`, `choupi/src/persistent_inventory.cpp:1104-1122`, and `tools/test-no-debug-traces`.
+
+## 2026-12-05 Verify runtime type, bounds and reference evidence
+
+- Step-Id: `20261205-1646-runtime-access-acceptance-review`
+- Task: AT-04, AT-05 and AT-06. SPEC INV-15, INV-18, INV-19 and INV-22. SEC_INV_004, SEC_INV_005, SEC_INV_009 and SEC_INV_015.
+- When: '2026-12-05 16:46 CET' - '2026-12-05 16:47 CET'
+- Model: `GPT-6`
+- Change: Reviewed typed operand consumption, local heap lookup and byte-array access. Typed pops check frame depth and word kind before consuming operands. Package-aware reference pops check owner provenance before resolution. Heap access checks null, object kind, slot range and slot occupancy. The reviewed byte-array path checks element kind and logical length or delegates to the checked persistent entry reader.
+- Validation: `tools/test-jcarray` exited zero with 35 PASS lines, including retention after incomplete root scans or invalid child references. `tools/test-rmi-registry` passed typed local and operand checks, local bounds, owner reservation and caller unwind. `tools/security-requirements check` reported zero errors.
+- Result: The verified primitives cover selected type and bounds rejection and reachability-safe refusal. Integrated exception and recovery coverage across all field, array and invocation paths remains open. The checks do not prove reference lifetime across all reclamation and replacement boundaries or supply physical acceptance evidence.
+- Decision: Retain the scoped evidence for independent review. Fix status remains with the independent reviewer or user.
+- Artifacts/logs: `build/at05-jcarray-20261205.log`, `choupi/src/stack.cpp:401`, `choupi/src/heap.cpp:2694,2738`, `choupi/src/jc_types/jc_array.cpp:466` and `choupi/src/jc_config.h:43`.

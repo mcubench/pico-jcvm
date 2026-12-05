@@ -56,5 +56,5 @@ Updated 2026-12-05. See [TODO](../TODO.md) and [external requests](EXT_REQUESTS.
   rollover and hardware staging isolation remain open. GP-04/06 found only the ISD path.
 - Resource host checks passed. ARM reserve, availability and endurance remain open. SRX-06 cleanup is retried at authentication. LIFE-02 restore traced. LIFE-06/07 replacement passed in VPCD. LIFE-10/14 owner reuse and LIFE-12/13 DELETE invalidation reviewed.
 - APDU, JCSystem, AID and the two read-only Util short methods bind natively. Physical checks and the jc305 rerun remain due.
-- StaticField and CAP decoding/linkage host checks pass. AT-02/03 integrated acceptance remains open. AC-01 empty-card UF2s passed offline. Cutover and WIN-PROFILES-EMPTY-CARD-20261203 remain open.
+- StaticField and CAP decoding/linkage host checks pass. AT-02 through AT-06 host evidence recorded. Integrated acceptance remains open. AC-01 empty-card UF2s passed offline. Cutover and WIN-PROFILES-EMPTY-CARD-20261203 remain open.
 - WIN-MAXCRYPTO-20261205 focused DELETE passed on 4CDA with `97b0077d`. Two cold reconnects passed, and the third timed out waiting for Windows PnP. The reconnect retry passed all three and PQC support passed 19/19. PQC performance passed 33/33 and the JCMathLib replay passed. The full mixed workload and the earlier timeout cause remain open.
