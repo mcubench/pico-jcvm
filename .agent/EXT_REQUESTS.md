@@ -31,7 +31,10 @@ completed all three cold replugs on the same installed image. Time from
 Windows device arrival to ISD SELECT was 258.9, 215.6 and 226.0 ms.
 All three SELECTs returned `9000`. Focused DELETE and the three-timing
 check are complete. The earlier intermittent enumeration failure remains
-unexplained. PQC and the full mixed workload remain separate campaign checks.
+unexplained. The [10:27 PQC support return](../build/external-test/pico-jcvm-max_crypto-arm-pico2-97b0077d_20261205/results/pqc_20261205_102702.zip)
+passed all 19 expected rows on chip `4CDA5BC1B136E46A` with the pinned jc32
+CAP and shared client. DF7E stayed at boot count 1 and internal-error
+count 14. PQC performance and the full mixed workload remain open.
 
 ## CCID02-RAW-USB-20261201 — run the raw CCID frame test on one token
 

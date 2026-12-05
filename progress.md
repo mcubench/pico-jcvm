@@ -42246,3 +42246,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The Windows PnP-to-ISD SELECT times were 258.9, 215.6 and 226.0 ms on normal ARM `97b0077d` with reader `Pico2 JCVM CCID 0`. The previous intermittent enumeration failure remains unexplained.
 - Decision: Retain the completed DELETE and reconnect evidence. PQC and the full mixed workload remain separate.
 - Artifacts/logs: `build/external-test/pico-jcvm-max_crypto-arm-pico2-97b0077d_20261205/results/campaign_20261205_102407.zip` (SHA-256 `1a34654c11613ab4bf90568531449b3da51bdeda295595c298994d09a20ddcd1`).
+
+## 2026-12-05 Verify Windows jc32 PQC support results
+
+- Step-Id: `20261205-1042-windows-pqc-support`
+- Task: WIN-MAXCRYPTO-20261205 and WIN-PQC-CLIENT-20261201.
+- When: '2026-12-05 10:42 CET' - '2026-12-05 10:42 CET'.
+- Model: `GPT-6`.
+- Change: Verified the returned JCAlgTest basic support archive and recorded the Windows jc32 PQC support result.
+- Validation: ZIP integrity and `tools/check-windows-results.py` passed. Compared recorded hashes against the packaged normal ARM UF2 and pinned jc32 CAP, host client and GPPro. The CSV reported applet `1.8.6_jc32`.
+- Result: Chip `4CDA5BC1B136E46A`, reader `Pico2 JCVM CCID 0`, ARM `97b0077d`, UF2 `83e01d2de909525bac8974e3dcea0816247ef5c9b4b61c95082fb3d944f7c1ef`. All 19 expected rows were yes (12 PQCKeyFactory, three ML-KEM, four ML-DSA). Client exit was zero after about 12 min 42 s. DF7E boot count stayed 1 and internal-error count stayed 14 across 8,937 additional APDUs. Serial capture contained no FAULT.
+- Decision: Keep the support result. The separate PQC performance run remains pending.
+- Artifacts/logs: `build/external-test/pico-jcvm-max_crypto-arm-pico2-97b0077d_20261205/results/pqc_20261205_102702.zip` (SHA-256 `f8093dbd5819ab173cfa40e7c7d0e6da963117c1e16c30e92484535c38c67091`).
