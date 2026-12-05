@@ -42006,3 +42006,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The current design still permits historical flash records to remain until reuse. The host checks establish logical recovery behavior and provide no evidence of physical sanitization. Raw flash extraction remains a documented platform residual risk.
 - Decision: Retain the physical sanitization gap. Fix status remains with the independent reviewer or user.
 - Artifacts/logs: `src/pico_filesystem.cpp:893-928,3206-3219`, `build/nvm01-review-20261205.log`, and CRY-12 step `20261129-1600-cry12-flash-retention`.
+
+## 2026-12-05 Review native flash region enforcement
+
+- Step-Id: `20261205-0945-native-flash-region-review`
+- Task: NVM-04. SPEC INV-14, INV-18 and INV-28, SEC_INV_009 and SEC_INV_015.
+- When: '2026-12-05 09:45 CET' - '2026-12-05 09:46 CET'
+- Model: `GPT-6`
+- Change: Reviewed native filesystem and CAP store address derivation. CAP writes validate package ID and payload length before selecting a reserved slot. Snapshots choose between two fixed slots and bound the aligned erase span. Journal append sizes the complete group before writing and compares its end with the active journal limit.
+- Validation: `tools/test-firmware-flash-boundary` accepted the below-limit fixture and rejected the at-limit and above-limit fixtures. `tools/security-requirements check` reported 0 errors. The boundary fixture tests image layout.
+- Result: The reviewed native storage callers derive and constrain addresses independently of the Java API. The raw flash callbacks rely on those callers for region enforcement.
+- Decision: Runtime coverage for destination bounds across all flash operation paths remains open. Fix status remains with the independent reviewer or user.
+- Artifacts/logs: `src/cap_store.cpp:188-195,477-485`, `src/pico_filesystem.cpp:130-134,694-707,893-928`, and `tools/test-firmware-flash-boundary`.
