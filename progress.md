@@ -42869,3 +42869,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The checks support separate applet and management dispatch and the scoped SCP03 verification behavior. The selection cleanup difference remains open under APDU-15. Current-image end-to-end session isolation across selection and transport termination remains unverified.
 - Decision: Retain the scoped evidence for independent review. Fix status remains with the independent reviewer or user.
 - Artifacts/logs: `src/ccid_device.cpp:851,982`, `choupi/src/vpcd_session.cpp:150,218,256` and the APDU-06 and APDU-15 evidence records.
+
+## 2026-12-05 Verify executable memory and hardware isolation evidence
+
+- Step-Id: `20261205-1652-executable-memory-isolation-review`
+- Task: AT-12 and AT-23. SPEC INV-01, INV-18, INV-19 and INV-22. SEC_INV_003, SEC_INV_006, SEC_INV_009 and SEC_INV_014.
+- When: '2026-12-05 16:52 CET' - '2026-12-05 16:52 CET'.
+- Model: `GPT-6`.
+- Finding: The software admission and native dispatch checks bound execution to allowed CAP bodies and trusted native indexes. The platform inventory records no runtime MPU configuration for Pico ARM. The local normal ELF contains executable flash and a RAM load segment flagged executable, separate from the RW BSS segment. These ELF flags describe the link image and do not establish Cortex-M33 permissions after boot.
+- Validation: `tools/test-native-index` passed 8/8, `tools/test-cap-native-opcode-policy` passed 5/5 and `tools/test-cap-bytecode-pc-bounds` passed 27/27. Inspected load headers in the normal ARM ELF paired with the `97b0077d` build provenance.
+- Result: The tests verify specific interpreter and dispatcher protections. They do not prove executable-memory separation or independent hardware isolation if software checks fail. No live hardware permission test was performed.
+- Decision: Retain the documented hardware isolation gap and leave assessment status to the independent reviewer or user.
+- Artifacts/logs: `build/arm/pico2_choupi.elf`, `src/cap_execution_policy.hpp`, `docs/security/architecture-security.md:40-53,186` and the rerunnable wrappers above.
