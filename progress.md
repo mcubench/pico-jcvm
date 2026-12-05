@@ -42102,3 +42102,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The implementation and documentation agree that integrity-sensitive arrays are unavailable. FLT-05 requires integrity verification and all-copy clearing when the capability exists. This review establishes the current capability state.
 - Decision: Keep the user-reviewed applicability and existing FLT-06 status. Any FLT-05 disposition remains with the independent reviewer or user. No new VPCD or hardware run was performed.
 - Artifacts/logs: `choupi/src/jni.cpp:2273-2330`, `build/arm/choupi-generated/jni.hpp:1489-1501`, `docs/supported-profile.md:26-27`, and `tests/integration/sio_cross_aid_vpcd_test.py:2544-2551`.
+
+## 2026-12-05 Review internal authentication decision checks
+
+- Step-Id: `20261205-0949-internal-authentication-checks-review`
+- Task: FLT-07. SPEC INV-12, INV-14, INV-19 and INV-20, SEC_INV_013 and SEC_INV_015.
+- When: '2026-12-05 09:49 CET' - '2026-12-05 09:50 CET'
+- Model: `GPT-6`
+- Change: Reviewed native PIN comparison and SCP03 command authentication. PIN comparison accumulates differences across the supplied length and uses the separately durable retry mechanism. SCP03 accumulates MAC differences across the fixed MAC length, updates chaining only after successful comparison and resets the channel on command authentication failure.
+- Validation: `ASAN_OPTIONS=detect_leaks=0 tools/test-scp03-keys` passed 28/28, including channel termination on a bad C-MAC and refusal after an uncommitted attempt charge. `tools/security-requirements check` reported 0 errors.
+- Result: The tested SCP03 path fails closed on ordinary authentication failures. The reviewed source does not establish fault resistance equivalent to the sensitive APIs for these decisions or for the remaining firewall and signature paths.
+- Decision: Retain the fault-resistance gap. No physical fault test was performed. Fix status remains with the independent reviewer or user.
+- Artifacts/logs: `src/scp03.cpp:113-119,348-370,447-453`, `choupi/src/native_owner_pin.cpp:115-132,179-224`, and `tools/test-scp03-keys`.
