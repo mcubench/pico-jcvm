@@ -41586,3 +41586,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The reviewed source binds native key creation to the current heap. The existing owner tests exercise registry metadata without checking key ownership through persistence, restore and applet access.
 - Decision: Key-specific ownership evidence across contexts and restore remains open. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/tx29-owner-replay-20261204.log`.
+
+## 2026-12-05 Review private-key component access across contexts 1 min
+
+- Step-Id: `20261205-0903-private-key-context-review`
+- Task: CRY-02. SPEC INV-19 and INV-21, SEC_INV_001 and SEC_INV_013.
+- When: '2026-12-05 09:03 CET' - '2026-12-05 09:04 CET'
+- Model: `GPT-6`
+- Change: Reviewed native component accessor dispatch. Generated getS consumes the receiver and destination through typed stack reference checks. The native resolves the key in the active heap, checks its ROM class and applies the deselect lifetime guard before reading components (`build/arm/choupi-generated/jni.hpp:2827-2838`, `choupi/src/native_key.cpp:77-95,423-442,800-821`).
+- Validation: `tools/test-native-index` passed 8/8 and `tools/security-requirements check` reported 0 errors. The archived SIO run confirms ordinary foreign private array access and foreign-reference use are refused in the tested scenarios.
+- Result: The reviewed getter uses the general VM ownership boundary and an additional native class and lifetime check. The archived reference tests do not exercise cross-context access to a private key component.
+- Decision: Key-specific cross-context read coverage remains open. No new firmware, VPCD or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `artifacts/logs/delpol2-sio.log` and the generated ARM dispatch.
