@@ -36,8 +36,10 @@ passed all 19 expected rows on chip `4CDA5BC1B136E46A` with the pinned jc32
 CAP and shared client. DF7E stayed at boot count 1 and internal-error
 count 14. The [10:45 PQC performance return](../build/external-test/pico-jcvm-max_crypto-arm-pico2-97b0077d_20261205/results/pqcperf_20261205_104534.zip)
 passed all 33 measurements with the same pins, completing the shared
-Windows client check (WIN-PQC-CLIENT-20261201). The JCMathLib replay and
-full mixed workload remain open.
+Windows client check (WIN-PQC-CLIENT-20261201). The [11:07 JCMathLib return](../build/external-test/pico-jcvm-max_crypto-arm-pico2-97b0077d_20261205/results/jcmathlib_20261205_110757.zip)
+passed descriptor-preserving install and the expected BnShiftRight
+response (`9000`, 1.242 s), with no reset or new internal errors.
+The full mixed workload and its post-campaign DELETE remain open.
 
 ## CCID02-RAW-USB-20261201 — run the raw CCID frame test on one token
 

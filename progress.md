@@ -42282,3 +42282,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Chip `4CDA5BC1B136E46A`, reader `Pico2 JCVM CCID 0`, ARM `97b0077d`, UF2 `83e01d2de909525bac8974e3dcea0816247ef5c9b4b61c95082fb3d944f7c1ef`. Wall time was 85.06 s. ML-DSA-65 and ML-DSA-87 expandSeed peaked at 723.80 and 817.40 ms, consistent with the previously profiled journal rollovers. The normal image did not collect profiling data to confirm attribution on this run.
 - Decision: Retain the completed PQC support and performance evidence. JCMathLib and the full mixed workload remain open.
 - Artifacts/logs: `build/external-test/pico-jcvm-max_crypto-arm-pico2-97b0077d_20261205/results/pqcperf_20261205_104534.zip` (SHA-256 `406b2e62358410064d1ad6ed8a4cf7b00e09b1d6fc12664af9cbf64ce88857a6`).
+
+## 2026-12-05 Verify the Windows JCMathLib replay
+
+- Step-Id: `20261205-1110-windows-jcmathlib-pass`
+- Task: WIN-MAXCRYPTO-20261205.
+- When: '2026-12-05 11:10 CET' - '2026-12-05 11:10 CET'.
+- Model: `GPT-6`.
+- Change: Verified the returned JCMathLib descriptor-preserving install and BnShiftRight replay.
+- Validation: ZIP integrity and the results checker passed. Recorded UF2, CAP and GPPro hashes matched the package. Logs showed an ISD-only card before installation, DESCRIPTOR_LOAD:PASS and a selectable JCMathLib instance.
+- Result: Chip `4CDA5BC1B136E46A`, reader `Pico2 JCVM CCID 0`, ARM `97b0077d`, UF2 `83e01d2de909525bac8974e3dcea0816247ef5c9b4b61c95082fb3d944f7c1ef`. BnShiftRight returned the exact expected 32-byte value and `9000` in 1.242 s. DF7E boot count stayed 1 and internal-error count stayed 14. There was no serial FAULT.
+- Decision: Retain the focused replay pass. The full mixed workload and post-campaign DELETE remain open.
+- Artifacts/logs: `build/external-test/pico-jcvm-max_crypto-arm-pico2-97b0077d_20261205/results/jcmathlib_20261205_110757.zip` (SHA-256 `484c570977dd2383c460123eaf3ea8019d7b80580dd8b21952e3daa57e254f99`).
