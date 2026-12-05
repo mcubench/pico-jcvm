@@ -41766,3 +41766,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The reviewed paths distinguish storage-shape validation from mathematical validation before use. A component setter's success does not establish that the complete imported key is mathematically valid. Coverage for inconsistent components across import and first use on ARM remains unverified.
 - Decision: Retain the gap for method-level import and use coverage. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: Native source locations above and the rerunnable native index wrapper.
+
+## 2026-12-05 Review secret-dependent comparison evidence 1 min
+
+- Step-Id: `20261205-0925-comparison-timing-review`
+- Task: CRY-23. SPEC INV-04 and INV-20, SEC_INV_013 and SEC_INV_022.
+- When: '2026-12-05 09:25 CET' - '2026-12-05 09:26 CET'
+- Model: `GPT-6`
+- Change: Reviewed native OwnerPIN comparison and rechecked the two library comparisons cited in the ledger. OwnerPIN validates input bounds before accumulating differences across the full supplied length. ISO 9796 recovered-message verification retains std::equal and SCP03 PUT KEY retains memcmp for its key check value (`choupi/src/native_owner_pin.cpp:115-132`, `choupi/src/native_rsa_signature.cpp:437`, `src/scp03.cpp:620`).
+- Validation: `tools/test-util-compare` passed six cases, including full visitation with an initial or final mismatch. `tools/security-requirements check` reported 0 errors. The comparison test exercises the Util helper rather than native OwnerPIN, RSA or SCP03 timing.
+- Result: The source supports the intended full visitation for OwnerPIN at a fixed comparison length. The two library calls do not provide equivalent source-level assurance, and their presence alone does not establish a measurable secret-dependent timing difference.
+- Decision: ARM timing evidence and the assessment of sensitivity for the remaining comparison paths remain open. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: Native source locations above and `tools/test-util-compare`.
