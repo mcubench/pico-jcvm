@@ -41862,3 +41862,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The ledger's custom cofactor greater than one concern does not apply to the reviewed ECDH path because its domain must match a supported cofactor-one curve. The generator test provides evidence for a separate entry point.
 - Decision: ECDH peer rejection at the Java Card API boundary still needs runtime evidence. Fix status remains with the independent reviewer or user.
 - Artifacts/logs: `choupi/src/native_ec_key_agreement.cpp:105-143,286-325`, `choupi/src/native_ec_group.hpp:10` and `tests/integration/test_asymm_crypto_vpcd.py`.
+
+## 2026-12-05 Review secret arithmetic backend choices 1 min
+
+- Step-Id: `20261205-0939-secret-arithmetic-review`
+- Task: CLIB-06. SPEC INV-04 and INV-20, SEC_INV_013.
+- When: '2026-12-05 09:39 CET' - '2026-12-05 09:40 CET'
+- Model: `GPT-6`
+- Change: Traced native ECDH and RSA CRT into the local Mbed TLS source. Ordinary ECDH supplies a random callback to scalar multiplication. The supported PACE GM route passes the private scalar to the library linear-combination routine, which the library explicitly describes as variable-time. RSA CRT independently blinds both exponents, reimports them at a public fixed width and uses the secret-exponent library entry point.
+- Validation: `tools/test-native-index` passed 8/8 and `tools/security-requirements check` reported 0 errors. These checks cover native dispatch and ledger consistency.
+- Result: The PACE GM call path prevents a source-level conclusion that all supported scalar arithmetic is constant-time. The RSA exponentiation safeguards cover one stage of CRT processing. Constant-time behavior of the full private operation and key-generation inversion remains unverified.
+- Decision: Retain the finding for independent review under the best-effort side-channel scope in INV-20. Runtime timing evidence remains open. Fix status remains with the independent reviewer or user.
+- Artifacts/logs: `choupi/src/native_ec_key_agreement.cpp:299-321`, `choupi/src/native_rsa_math.hpp:121-169`, `artifacts/firmware/pico2-jcvm-max_crypto-arm-supported.csv:40`, local Mbed TLS `0bebf8b` (`library/ecp.c:2739-2769,2878-2882`, `library/bignum.c:1737-1741`).
