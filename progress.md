@@ -41598,3 +41598,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The reviewed getter uses the general VM ownership boundary and an additional native class and lifetime check. The archived reference tests do not exercise cross-context access to a private key component.
 - Decision: Key-specific cross-context read coverage remains open. No new firmware, VPCD or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `artifacts/logs/delpol2-sio.log` and the generated ARM dispatch.
+
+## 2026-12-05 Review native key export policy boundaries 1 min
+
+- Step-Id: `20261205-0904-native-key-export-review`
+- Task: CRY-03 and CRY-04. SPEC INV-19 and INV-21, SEC_INV_013.
+- When: '2026-12-05 09:04 CET' - '2026-12-05 09:05 CET'
+- Model: `GPT-6`
+- Change: Reviewed native symmetric and private component getters. The getters resolve a validated key receiver and copy initialized key data into a supplied byte array after range checks. The reviewed entry points use class, reference and lifetime rules, with no separate per-key exportability decision on those paths (`choupi/src/native_key.cpp:77-87,423-442,458-475,786-837`).
+- Validation: `tools/test-native-index` passed 8/8 and `tools/security-requirements check` reported 0 errors. These checks cover dispatcher structure and ledger consistency, without exercising key export policy.
+- Result: The source establishes component export through documented-style getters for keys accessible through those APIs. The reviewed architecture and product specification do not define which key objects, if any, carry a non-exportable policy or how such a policy would apply across alternative APIs.
+- Decision: Explicit export policy and corresponding coverage remain open. No new firmware, VPCD or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `docs/security/architecture-security.md` and the rerunnable native index wrapper.
