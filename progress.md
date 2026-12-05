@@ -42270,3 +42270,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The security specification, requirement tracker and validation plan agree on factory-key handling.
 - Decision: GP-01 remains not assessed. This documentation change required no build or hardware validation.
 - Artifacts/logs: SEC_SPEC.md, security/requirements.yaml and docs/security/.
+
+## 2026-12-05 Verify Windows jc32 PQC performance results
+
+- Step-Id: `20261205-1104-windows-pqc-performance`
+- Task: WIN-MAXCRYPTO-20261205 and WIN-PQC-CLIENT-20261201.
+- When: '2026-12-05 11:04 CET' - '2026-12-05 11:04 CET'.
+- Model: `GPT-6`.
+- Change: Verified the Windows PQC performance archive and closed the shared client check using the refreshed package.
+- Validation: ZIP integrity, results checker and firmware, CAP, client and GPPro hash comparisons passed. Found 33 measured cases and no error rows. All 668 client APDU replies returned `9000`. DF7E boot count stayed 1 and internal-error count stayed 14. No serial FAULT was recorded.
+- Result: Chip `4CDA5BC1B136E46A`, reader `Pico2 JCVM CCID 0`, ARM `97b0077d`, UF2 `83e01d2de909525bac8974e3dcea0816247ef5c9b4b61c95082fb3d944f7c1ef`. Wall time was 85.06 s. ML-DSA-65 and ML-DSA-87 expandSeed peaked at 723.80 and 817.40 ms, consistent with the previously profiled journal rollovers. The normal image did not collect profiling data to confirm attribution on this run.
+- Decision: Retain the completed PQC support and performance evidence. JCMathLib and the full mixed workload remain open.
+- Artifacts/logs: `build/external-test/pico-jcvm-max_crypto-arm-pico2-97b0077d_20261205/results/pqcperf_20261205_104534.zip` (SHA-256 `406b2e62358410064d1ad6ed8a4cf7b00e09b1d6fc12664af9cbf64ce88857a6`).

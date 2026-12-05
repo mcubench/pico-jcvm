@@ -34,7 +34,10 @@ check are complete. The earlier intermittent enumeration failure remains
 unexplained. The [10:27 PQC support return](../build/external-test/pico-jcvm-max_crypto-arm-pico2-97b0077d_20261205/results/pqc_20261205_102702.zip)
 passed all 19 expected rows on chip `4CDA5BC1B136E46A` with the pinned jc32
 CAP and shared client. DF7E stayed at boot count 1 and internal-error
-count 14. PQC performance and the full mixed workload remain open.
+count 14. The [10:45 PQC performance return](../build/external-test/pico-jcvm-max_crypto-arm-pico2-97b0077d_20261205/results/pqcperf_20261205_104534.zip)
+passed all 33 measurements with the same pins, completing the shared
+Windows client check (WIN-PQC-CLIENT-20261201). The JCMathLib replay and
+full mixed workload remain open.
 
 ## CCID02-RAW-USB-20261201 — run the raw CCID frame test on one token
 
@@ -56,27 +59,6 @@ runs normal max_crypto `dd7d0632`+, UF2 `7893f1ac…`):
 Expected return: the tool output (`TEST:SUMMARY pass=18 fail=0` expected),
 or any `TEST:FAIL` line. The tool refuses to send anything if the interface
 is busy or the node cannot be opened.
-
-## WIN-PQC-CLIENT-20261201 — verify the shared JCAlgTest client on Windows
-
-Created 2026-12-01 12:07 CET. Download the [ARM max_crypto Windows bundle](../build/external-test/pico-jcvm-max_crypto-arm-pico2-d5cf278c_20261201.zip)
-and its [SHA-256 file](../build/external-test/pico-jcvm-max_crypto-arm-pico2-d5cf278c_20261201.zip.sha256).
-The matching [unpacked package README](../build/external-test/pico-jcvm-max_crypto-arm-pico2-d5cf278c_20261201/README.md)
-is also available in `build/external-test`.
-The bundle uses source `d5cf278c` and the supplied client `1.8.6-20261201-1155`.
-
-On Windows, verify the ZIP hash and extract it. With Java 8 or newer on
-`PATH`, open PowerShell in the extracted folder and use an idle Pico 2 whose
-card storage can be cleared. Follow the BOOTSEL prompts for each mode.
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\run-all.ps1 -Modes pqc,pqcperf
-```
-
-Return `results\campaign_<timestamp>.zip`, including failure logs if a test
-stops. The package README describes the expected 19 PQC support rows and 33
-performance measurements. The recorded chip ID, reader, UF2 hash and serial
-output identify each run.
 
 ## WIN-PROFILES-EMPTY-CARD-20261203 — verify the symmetric and asymmetric Windows profiles
 
