@@ -43097,3 +43097,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: These checks support group setup and scoped backend rejection. They do not establish malformed peer coverage across supported physical ECDH modes, nor APDU response or timing equivalence for native padding failures.
 - Decision: Retain the distinct backend, key-construction and peer-input evidence. Leave assessment status to the independent reviewer or user.
 - Artifacts/logs: `choupi/src/native_ec_key_agreement.cpp:286-314`, `tests/unit/native_ec_group/native_ec_group_test.cpp:35-45`, and progress steps for RV-20261106-58 on 22A9 and `20261205-0940-decryption-failure-review`.
+
+## 2026-12-05 Verify persistent-memory integrity claims
+
+- Step-Id: `20261205-1700-memory-integrity-acceptance-review`
+- Task: AT-56 with MIE-01/02/05/06 cross-checks. SPEC INV-14, INV-18, INV-19 and INV-21. SEC_INV_008, SEC_INV_010, SEC_INV_013 and SEC_INV_015.
+- When: '2026-12-05 16:59 CET' - '2026-12-05 17:00 CET'
+- Model: `GPT-6`
+- Change: Compared the region inventory against current CAP and snapshot validation. CAP metadata and code use CRC32. Persistent snapshots check format and payload bounds before computing the CRC. The documented persistent heap uses CRCs and journal publication for error detection and recovery. It provides neither storage encryption nor keyed integrity.
+- Validation: Verified the retained overlay run output showed zero failures, including invalid CAP CRC unpublication, bad snapshot CRC fallback, refusal without flash mutation when both snapshots are invalid, and refusal of mismatched journal read-back publication. Fresh `tools/test-firmware-flash-boundary` passed and `tools/security-requirements check` reported zero errors.
+- Result: The tests support accidental corruption detection and scoped recovery in simulated flash. They do not establish protection from deliberate flash modification, physical readout, or replay. The documented platform residual and INV-21 key-storage model still apply. Physical acceptance of the in-scope recovery behavior remains open.
+- Decision: Retain the scoped evidence for independent review. Fix status remains with the independent reviewer or user.
+- Artifacts/logs: `build/res14-overlay-20261205.log`, `src/cap_store.cpp:440`, `src/pico_filesystem.cpp:362` and `docs/security/architecture-security.md:89`.
