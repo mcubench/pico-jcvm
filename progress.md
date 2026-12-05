@@ -41886,3 +41886,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The supported ECDSA APIs use randomized nonce generation over the group range. The source and existing functional checks leave nonce distribution on the device and timing dependence on nonce bit length unverified.
 - Decision: Timing and entropy evidence remains open. Fix status remains with the independent reviewer or user.
 - Artifacts/logs: `choupi/src/native_ecdsa_signature.cpp:127-136,395-396`, local Mbed TLS `0bebf8b` (`library/ecdsa.c:303-351`, `library/ecp.c:3098-3126`), and `tests/integration/test_asymm_crypto_vpcd.py:82-86`.
+
+## 2026-12-05 Review native decryption failure handling 1 min
+
+- Step-Id: `20261205-0940-decryption-failure-review`
+- Task: CLIB-08. SPEC INV-04, INV-20 and INV-22, SEC_INV_015.
+- When: '2026-12-05 09:40 CET' - '2026-12-05 09:41 CET'
+- Model: `GPT-6`
+- Change: Reviewed native RSA PKCS#1 v1.5, RSA OAEP and symmetric block unpadding. The reviewed invalid padding checks throw CryptoException ILLEGAL_USE before copying final plaintext to the caller. RSA ciphertext-length validation can raise ILLEGAL_VALUE earlier. The padding routines contain content-dependent scans and early returns.
+- Validation: `tools/test-native-index` passed 8/8 and `tools/security-requirements check` reported 0 errors. Historical symmetric VPCD logs document malformed ISO 9797 method-2 rejection and valid reuse.
+- Result: The source establishes a shared exception reason for the reviewed padding failures and variable work during decoding. End-to-end APDU status depends on the invoking applet, and device-level timing was not measured.
+- Decision: APDU-level equivalence and timing evidence remain open. Fix status remains with the independent reviewer or user.
+- Artifacts/logs: `choupi/src/native_rsa_cipher.cpp:187-215,260-264,297-316`, `choupi/src/native_cipher.cpp:909-930,988-1006` and historical `artifacts/logs/cipher-workspace-vpcd-20261107T094913Z.log`.
