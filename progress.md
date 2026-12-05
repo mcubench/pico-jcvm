@@ -43001,3 +43001,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The older normal `fdbaa813` run establishes one physical frame-limit boundary. It supplies no evidence for aggregate cross-context stack consumption or controlled ARM recovery after a real deadline expiration. Current-image physical coverage remains open.
 - Decision: Retain the distinct frame and time-budget evidence. Leave assessment status to the independent reviewer or user.
 - Artifacts/logs: `artifacts/results/p0-rc1-ee11/frame-apdu.log`, `choupi/src/stack.cpp:87`, `choupi/src/interpretor.cpp:481-510`, `build/tests/unit/execution-budget-assertions/`.
+
+## 2026-12-05 Verify production build security check coverage
+
+- Step-Id: `20261205-1657-production-equivalence-review`
+- Task: AT-40, with LIFE-15 evidence cross-check. SPEC INV-18, INV-19, INV-24, INV-25, INV-26 and INV-27. SEC_INV_005, SEC_INV_009 and SEC_INV_015.
+- When: '2026-12-05 16:56 CET' - '2026-12-05 16:57 CET'
+- Model: `GPT-6`
+- Change: Compared the normal ARM interpreter build rule, compile-time security switches and exact Windows package provenance. The configuration supplies all six switches required by the interpreter's preprocessor gate. The ARM release rule uses NDEBUG. Some stack-helper preconditions are expressed as assertions, so the switch gate alone cannot establish equivalence with assertion-enabled host tests.
+- Validation: `tools/test-no-debug-traces` passed against the archived Windows empty-card package and matching normal ELF and UF2. `tools/fixture-path --verify` passed 93 files, including 48 API CAPs. `tools/test-native-index` passed 8/8. `tools/security-requirements check` reported zero errors.
+- Result: The artifact check verifies the tested package's diagnostic exclusions and provenance. The source supports the required compile-time switch settings. Full caller coverage for assertion-only preconditions and one consolidated security regression run against the exact release image remain open.
+- Decision: Retain the scoped exact-image evidence for independent review. Fix status remains with the independent reviewer or user.
+- Artifacts/logs: `build/arm/build-provenance.txt`, `build/arm/build.ninja:800`, `choupi/src/interpretor.cpp:67`, `choupi/src/jc_config.h:38`, `choupi/src/stack.cpp:542` and step `20261205-1644-normal-image-entropy-review`.
