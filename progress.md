@@ -43073,3 +43073,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The source distinguishes power-state acknowledgement from confirmed rollback. Exact-image physical logical power-off with pending rollback and paired CCID ABORT remain unverified.
 - Decision: Retain the framing, callback and recovery evidence within their respective scopes. Leave assessment status to the independent reviewer or user.
 - Artifacts/logs: `src/ccid_device.cpp:775-798,1469-1471,1600-1613`, `choupi/src/main.cpp:2148-2184,2719-2727`, and steps `RV-20261106-36-power-reset-callback-semantics` and `20261204-0829-ccid-abort-review`.
+
+## 2026-12-05 Verify GlobalPlatform robustness evidence across security levels
+
+- Step-Id: `20261205-1659-gp-robustness-acceptance-review`
+- Task: AT-47, with GP-02/04/07 and APDU-21 cross-checks. SPEC INV-09, INV-11, INV-12 and INV-14. SEC_INV_013, SEC_INV_015 and SEC_INV_021.
+- When: '2026-12-05 16:59 CET' - '2026-12-05 17:00 CET'
+- Model: `GPT-6`
+- Change: Reconciled the older AT-47 evidence against the GP-02 independent review and archived security-level matrix. Reviewed response publication. Successful protected commands arm response wrapping. Error responses discard payload in the wrapping path. A response that cannot be protected within the capacity limit becomes status-only 6F00.
+- Validation: `ASAN_OPTIONS=detect_leaks=0 tools/test-scp03-keys` passed 28/28, including PUT KEY refusal at C-MAC-only levels. `tools/test-gp-delete` passed 26/26, `tools/test-gp-registry` passed 54/54 and `tools/security-requirements check` reported zero errors. Verified that the archived GPPro matrix includes successful ISD listing at all five supported levels and reviewed the historical EE11 physical run.
+- Result: The older AT-47 PUT KEY level gap now has direct host evidence and archived VPCD coverage. Physical MAC-only refusal, broader negative key-format coverage, lifecycle commands outside the implemented subset, and integrated secure-messaging robustness remain open. No new hardware run was performed.
+- Decision: Retain the additional evidence for independent review. Fix status remains with the independent reviewer or user.
+- Artifacts/logs: `src/scp03.cpp:495,504,573`, `artifacts/results/gppro-scp03-vpcd-20261130T200353Z/`, `artifacts/results/gppro-scp03-physical-EE11-20261125T072128Z/` and the GP-02 evidence catalog.
