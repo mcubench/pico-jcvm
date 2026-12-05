@@ -42617,3 +42617,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The source supports invalidation at durable DELETE commit independently of the final response. The archived VPCD checks cover selected late-cleanup cases. Physical interruption, current-image validation state across replacement and broader privilege retention remain open.
 - Decision: Retain the source and archived evidence for independent review. Fix status remains with the independent reviewer or user.
 - Artifacts/logs: `src/cap_load.cpp:1591,1728`, `src/ccid_device.cpp:1064`, `choupi/src/main_pc.cpp:1682`, `choupi/src/main.cpp:2191` and progress record `gp-delete-late-cleanup-restart-20261106`.
+
+## 2026-12-05 Verify production test-hook exclusion and CAP version policy
+
+- Step-Id: `20261205-1644-production-lifecycle-policy-review`
+- Task: LIFE-15 and LIFE-16. SPEC INV-07, INV-11, INV-18, INV-24 and INV-27. SEC_INV_015 and SEC_INV_019.
+- When: '2026-12-05 16:43 CET' - '2026-12-05 16:44 CET'.
+- Model: `GPT-6`.
+- Finding: The CCID fault-injection command is behind the test-hook build flag, and the CAP lifecycle failure hooks are gated by both PC_VERSION and that flag. For applet replacement, the observed import-version check is a compatibility check against the currently resident package. After authorized package DELETE, the normal LOAD path checks the incoming CAP and present registry. No per-AID historical version floor was found in that path.
+- Validation: `tools/test-no-debug-traces --arch arm` passed against the exact Windows empty-card UF2 from `97b0077d`. The matching ARM map omits the named filesystem fault-injection and install-trace symbols. Reviewed the existing VPCD replacement transcript: after V2 DELETE, V1 loaded with fresh state and remained functional after restart.
+- Result: The artifact check establishes the reviewed production test-hook exclusions. The VPCD transcript establishes that authorized deletion and reload can install an older version of the same standalone applet. It does not evaluate a user-defined minimum-version policy or firmware anti-rollback.
+- Decision: Keep conditional applet downgrade enforcement open pending policy and evidence. Leave assessment status to the independent reviewer or user.
+- Artifacts/logs: `src/ccid_device.cpp:1018-1027`, `src/cap_load.cpp:295,1321-1333,1733,1757`, `choupi/src/jc_handlers/jc_import.cpp:255-256`, `build/arm/pico2_choupi.elf.map`, `build/life-upgrade-review-20261205.log`.
