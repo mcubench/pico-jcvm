@@ -42210,3 +42210,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The LED starts dark and idle pulses begin after the CCID endpoints open, provided the main loop services the LED. The watcher timeout occurred before PC/SC polling.
 - Decision: Capture PnP and GPPro with the device still plugged in after a recurrence to distinguish a missed event from missing USB or CCID startup.
 - Artifacts/logs: Tester observation supplied in chat and recorded in `.agent/EXT_REQUESTS.md`.
+
+## 2026-12-05 Verify production APDU continuation capacities
+
+- Step-Id: `20261205-1020-apdu-continuation-capacity-review`
+- Task: APDU-10 and APDU-11. SPEC INV-09 and INV-22, SEC_INV_009 and SEC_INV_011.
+- When: '2026-12-05 10:19 CET' - '2026-12-05 10:20 CET'
+- Model: `GPT-6`
+- Change: Enumerated the five continuation calls in the shared VM, CCID and VPCD. CCID provides 1024 response bytes. VPCD provides 4096. Both reserve two bytes for status, leaving at least the maximum 1022 bytes the queue can hold.
+- Validation: `tools/test-ccid-apdu-route` passed 30/30, `tools/test-vpcd-session` passed 29/29 and `tools/security-requirements check` reported 0 errors. Source inspection established the production capacity relationship.
+- Result: The prior helper-level capacity finding remains, but every reviewed production caller has payload capacity at least as large as the entire queue. A smaller destination would violate that caller property.
+- Decision: Retain the helper contract gap and current production mitigation for independent review. No transport execution or code change was required for this source trace.
+- Artifacts/logs: `src/short_apdu.hpp:10,89-126`, `src/ccid_device.cpp:56,835,901-903,1011-1013,1349-1352,1402-1404`, `choupi/src/vpcd_session.cpp:20,192,220-225,238-246`, and step `20261205-1017-apdu-response-freshness-review`.
