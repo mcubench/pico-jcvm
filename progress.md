@@ -41670,3 +41670,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The reviewed factory and receiver path use runtime class metadata for key access and validate the applet's requested parameters. The evidence does not establish that all paths preserve key type and lifetime metadata across applet dispatch and persistent restore.
 - Decision: End-to-end permission metadata integrity remains open. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: API-02 tracker evidence and the rerunnable native index wrapper.
+
+## 2026-12-05 Review native MAC intermediate clearing 1 min
+
+- Step-Id: `20261205-0914-mac-intermediate-review`
+- Task: CRY-11 with TRM-10 evidence cross-check. SPEC INV-04 and INV-19, SEC_INV_011 and SEC_INV_013.
+- When: '2026-12-05 09:14 CET' - '2026-12-05 09:15 CET'
+- Model: `GPT-6`
+- Change: Reviewed native MAC staging, signing and verification. The local key copy has a scope wipe. The local IV, combined message and returned tag vectors in the reviewed paths are destroyed without an explicit wipe. Clearing the retained MAC state on successful finalization does not clear these separate temporary allocations (`choupi/src/native_signature.cpp:963-990,1411-1417,1524-1534`).
+- Validation: `ASAN_OPTIONS=detect_leaks=0 tools/test-sensitive-buffer` passed 4/4 and `tools/security-requirements check` reported 0 errors. The wipe tests cover guarded normal and exceptional exits.
+- Result: The source supports cleanup of the guarded key copy. The reviewed MAC intermediates lack equivalent explicit cleanup. No residual data exposure was demonstrated.
+- Decision: Explicit clearing and end-to-end MAC scratch evidence remain open. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `tools/test-sensitive-buffer` and progress step `20261204-1752-mac-output-review`.
