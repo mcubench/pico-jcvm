@@ -42665,3 +42665,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The implementation supports version inspection and ordinary replacement. The evidence leaves interruption after keyset commit and before receipt of success unresolved. The diagnostic fixture logs do not establish a credential-free, per-device provisioning audit process. Historical TRNG factory probes establish functional output on the tested device and do not close the PRV-01 source-health finding.
 - Decision: Retain the provisioning evidence and gaps for independent review. Fix status remains with the independent reviewer or user.
 - Artifacts/logs: `src/scp03.cpp:563,573,627`, `src/gp_get_data.hpp:139`, `tools/test-gppro-scp03-vpcd:85`, and steps `20261205-1632-gp01-provisioning-review` and `20261204-1742-recovered-privilege-review`.
+
+## 2026-12-05 Verify persistent applet data migration evidence
+
+- Step-Id: `20261205-1645-storage-migration-recovery-review`
+- Task: UPD-06. SPEC INV-13, INV-14 and INV-28. SEC_INV_010 and SEC_INV_015.
+- When: '2026-12-05 16:45 CET' - '2026-12-05 16:45 CET'.
+- Model: `GPT-6`.
+- Finding: Mount first attempts a current-format snapshot and journal replay. When only an older supported snapshot can be restored, migration stages the recovered content in an alternate slot and retains the source until the destination validates. The firmware migration path is separate from factory packaging, which deliberately supplies erased storage.
+- Validation: A fresh `tools/test-rp2350-fs-overlay` run reported fail=0. It verified legacy migration, retention of CAP bytes and the last CAP slot, recovery after four simulated cuts, and reopening the v5 snapshot with both old and new records. The failed-cut case checks recovery of a representative stored record, while CAP preservation is checked in separate successful migration cases.
+- Result: The tests establish supported-format migration and restart behavior in simulated flash. Physical migration and interruption remain unverified. Image signing and boot lockdown remain documented platform residual risks.
+- Decision: Retain the scoped migration evidence and leave assessment status to the independent reviewer or user.
+- Artifacts/logs: `build/upd06-migration-review-20261205.log`, `src/pico_filesystem.cpp:2940-3005`, `tests/unit/rp2350_fs_overlay/rp2350_fs_overlay_test.cpp:3210-3285`.
