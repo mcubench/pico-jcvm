@@ -42330,3 +42330,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The targeted source scan identified the SCP03 factory credential and its documentation references. Full KTV-only test-key inventory and release-image verification remain open. The restart evidence covers the emulator. Physical provisioning replacement and recovery, invalid-operand recovery and cross-AID SIO acceptance remain open.
 - Decision: Refer the scoped evidence for independent review. Fix status remains with the independent reviewer or user.
 - Artifacts/logs: `choupi/src/stack.cpp:841,944`, `src/scp03.cpp:25,91,627`, `README.md`, `RELEASE_NOTES_v0.3.md` and `artifacts/results/gppro-scp03-vpcd-20261130T200353Z/`.
+
+## 2026-12-05 Review VM stack limits across interpreter contexts
+
+- Step-Id: `20261205-1633-native-stack-boundary-review`
+- Task: RES-03 / CAPIN-04 and RES-04. SPEC INV-18, INV-19 and INV-22. SEC_INV_009, SEC_INV_015 and SEC_INV_017.
+- When: '2026-12-05 16:32 CET' - '2026-12-05 16:33 CET'.
+- Model: `GPT-6`.
+- Finding: Each applet context owns a separate VM Stack. The 64-frame check bounds that stack. Cross-context SIO method dispatch enters a nested interpreter with native argument storage, and shareable lookup can also enter a nested interpreter. ActiveScope saves and restores context state without enforcing a nesting depth. The per-context Java frame limit therefore supplies no aggregate native stack bound.
+- Validation: `tools/test-stack-frame-guards` passed 5/5. `tools/test-rmi-registry` passed including frame depth, caller unwind and nested context history. Inspected the local normal ARM `97b0077d` linker map. It reserves 2 KiB for the core-0 stack and lists the SDK runtime stack guard under discarded sections. The map alone does not establish hardware stack-limit state after boot.
+- Result: The VM frame tests cover per-stack checks and context bookkeeping. They do not measure Cortex-M33 native stack consumption or prove controlled rejection before the native limit across nested interpreters.
+- Decision: Keep the current-image CAPIN-04 physical check open. RES-04 needs a demonstrated firmware-side aggregate bound or equivalent native-stack protection. Leave assessment status to the independent reviewer or user.
+- Artifacts/logs: `choupi/src/context.hpp:127`, `choupi/src/context.cpp:66-76`, `choupi/src/stack.cpp:87`, `choupi/src/jc_bytecodes/bc_invoke.cpp:1401-1436`, `choupi/src/main.cpp:2462-2465`, `build/arm/pico2_choupi.elf.map`.
