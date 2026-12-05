@@ -41802,3 +41802,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The current image shares hardware entropy through a trusted SDK service while keeping applet DRBG state in separate software objects. The symbol and source checks do not establish that hardware or cached entropy state remains inaccessible across applet contexts at runtime.
 - Decision: Physical cross-context accelerator-state evidence remains open. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/arm/pico2_choupi.elf` and `build/arm/build-provenance.txt`.
+
+## 2026-12-05 Review native entropy failure propagation 1 min
+
+- Step-Id: `20261205-0934-rng-failure-propagation-review`
+- Task: CRY-20. SPEC INV-04 and INV-22, SEC_INV_013 and SEC_INV_015.
+- When: '2026-12-05 09:33 CET' - '2026-12-05 09:34 CET'
+- Model: `GPT-6`
+- Change: Reviewed entropy failure propagation into applet RandomData and native asymmetric operations. The conditional direct TRNG path rejects invalid sampling before copying that chunk. The SDK-backed CTR-DRBG callback returns success after reading SDK words. The reviewed ARM RSA and EC random callbacks also draw from get_rand_32, which returns a word without a health status (`choupi/src/native_random.cpp:117-180`, `choupi/src/native_rsa_math.hpp:30-45`, `choupi/src/native_ec_keypair.cpp:83-104`).
+- Validation: `tools/test-native-index` passed 8/8 and `tools/security-requirements check` reported 0 errors. These checks do not inject entropy failures. Existing RNG review evidence establishes SDK collector linkage.
+- Result: The source supports refusal of failed direct sampling. It does not show health-failure propagation to the SDK-backed key generation, signing or DRBG callers. The SDK wait and watchdog boundary remain documented under API-16.
+- Decision: SDK entropy failure detection and end-to-end failure evidence remain open. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: Progress steps `20261204-1753-native-rng-failure-review` and `20261205-0904-native-rng-seeding-review`.
