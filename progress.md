@@ -42342,3 +42342,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The VM frame tests cover per-stack checks and context bookkeeping. They do not measure Cortex-M33 native stack consumption or prove controlled rejection before the native limit across nested interpreters.
 - Decision: Keep the current-image CAPIN-04 physical check open. RES-04 needs a demonstrated firmware-side aggregate bound or equivalent native-stack protection. Leave assessment status to the independent reviewer or user.
 - Artifacts/logs: `choupi/src/context.hpp:127`, `choupi/src/context.cpp:66-76`, `choupi/src/stack.cpp:87`, `choupi/src/jc_bytecodes/bc_invoke.cpp:1401-1436`, `choupi/src/main.cpp:2462-2465`, `build/arm/pico2_choupi.elf.map`.
+
+## 2026-12-05 Verify APDU error telemetry on the returned Windows image
+
+- Step-Id: `20261205-1633-apdu-error-telemetry-review`
+- Task: APDU-17. SPEC INV-11, INV-22, INV-24 and INV-25. SEC_INV_013, SEC_INV_015 and SEC_INV_021.
+- When: '2026-12-05 16:33 CET' - '2026-12-05 16:34 CET'
+- Model: `GPT-6`
+- Change: Reviewed the GET DATA DF7E response as a public source of error metadata. Normal firmware exposes the documented aggregate error count and last status. Recovery PC, recovery info, last-error index and CLA/INS are zeroed by the normal-build branches. The transport counts only 6F00 and 6999 in this record.
+- Validation: `tools/test-gp-get-data` passed 29/29, including DF7E TLV and value encodings with a stub health producer. `tools/security-requirements check` reported zero errors. Independently checked the returned normal ARM `97b0077d` JCMathLib archive from chip `4CDA5BC1B136E46A`. Its after-run DF7E had error count 14 and last SW 6999. Trace flags, recovery PC, recovery info, last-error index and last-error CLA/INS were all zero.
+- Result: The captured DF7E confirms normal-image field suppression with a nonzero error count. The check covers this public diagnostic response. Review of other error responses and timing, and current-image acceptance remain open. Host USB identified EE11 and three other tokens. No PC/SC command or flash operation was run in this step.
+- Decision: Retain the archived evidence for APDU-17 and keep the P0 recovery batch open. Fix status remains with the independent reviewer or user.
+- Artifacts/logs: `src/ccid_device.cpp:606,1757`, `src/choupi_pico2.cpp:166`, `src/gp_get_data.hpp:172`, and `health-after.txt` in the archive recorded by step `20261205-1110-windows-jcmathlib-pass`.

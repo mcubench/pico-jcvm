@@ -39,29 +39,19 @@ Updated 2026-12-05. See [TODO](../TODO.md) and [external requests](EXT_REQUESTS.
   switch execution, BCV-04 nested fetch and current physical checks remain open.
   CAPIN-10 pinned JC305 opcode scan passed. CAPIN-11 install-frame delivery
   passed at 127, 128 and 255 bytes. Full VPCD INSTALL passed at 127 and 128.
-- The new JCAlgTest extended reference and declared applet-version pair
-  are in place. A fresh jCardSim run reproduced all 8,626 statuses. The saved
-  plain VPCD run exhausted storage. Its replay now has zero unexpected
-  positives, 33 missing declared identities and 110 error statuses.
-  The overlay replay recovered the first resource failure and reproduced
-  the 15 jc305 PQCKeyFactory/KEM `6A86` replies with 15.313% peak storage.
-  The comparator preserves declared Cipher factory rows, and scoped overlay
-  CFB/XTS and AEADCipher CCM/GCM probes passed. [API-03](../TODO.md#api-03)
-  tracks the full support rerun and physical factory coverage.
+- API-03 tracks the JCAlgTest rerun and physical factory coverage. The plain
+  VPCD run exhausted storage. Overlay replay reproduced 15 PQC 6A86 replies
+  at 15.313% peak storage. Scoped CFB/XTS and CCM/GCM probes passed.
 - Batch the remaining P0 physical checks for CAPIN-04, RV-01 caller-state
   recovery and RV-60 invalid-operand recovery and cross-AID SIO. The EE11
   RSA-CRT replay passed at APDU 7110. The external request asks for Windows
   starting state from memory. The EE11 transaction and RAM-pressure checks are
   indexed in the [disposition record](archive/2026-12-01-task-dispositions.md).
-- BCV-04 and RES-03 host checks passed again. Integrated nested fetch
-  recovery and current-image frame limits remain open. APDU-12 manager
-  authorization traced on both transports. See step
-  `20261205-1630-vm-gp-authorization-review`.
-- BCV-32 host checks and GP-01 archived provisioning evidence reviewed.
-  Physical checks and the release test-key inventory remain open. See step
-  `20261205-1632-stack-provisioning-review`.
-- Diagnostics isolation passed offline. Physical normal-image and profiling
-  evidence is pending under DIAGNOSTICS-ARM-20261128.
+- BCV-04, RES-03 and BCV-32 host checks passed. Integrated nested fetch and
+  current-image acceptance remain open. APDU-12 authorization traced on
+  both transports. GP-01 physical provisioning and release inventory remain open.
+- APDU-17 DF7E suppression verified on archived normal ARM 97b0077d.
+  Other diagnostics evidence remains pending under DIAGNOSTICS-ARM-20261128.
 - ECTester fresh-image restart passes. Recreate affected PC images.
 - APDU, JCSystem, AID and the two read-only Util short methods bind natively. Physical checks and the jc305 rerun remain due.
 - StaticField layout, Directory summary and initializer type checks pass offline. AC-01 empty-card UF2s passed offline. Cutover and WIN-PROFILES-EMPTY-CARD-20261203 remain open.
