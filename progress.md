@@ -42713,3 +42713,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The verified primitives cover selected type and bounds rejection and reachability-safe refusal. Integrated exception and recovery coverage across all field, array and invocation paths remains open. The checks do not prove reference lifetime across all reclamation and replacement boundaries or supply physical acceptance evidence.
 - Decision: Retain the scoped evidence for independent review. Fix status remains with the independent reviewer or user.
 - Artifacts/logs: `build/at05-jcarray-20261205.log`, `choupi/src/stack.cpp:401`, `choupi/src/heap.cpp:2694,2738`, `choupi/src/jc_types/jc_array.cpp:466` and `choupi/src/jc_config.h:43`.
+
+## 2026-12-05 Verify the transaction recovery oracle and cut coverage
+
+- Step-Id: `20261205-1647-transaction-oracle-review`
+- Task: TOOL-08 and TOOL-09. SPEC INV-13, INV-14 and INV-27. SEC_INV_010 and SEC_INV_015.
+- When: '2026-12-05 16:47 CET' - '2026-12-05 16:47 CET'.
+- Model: `GPT-6`.
+- Finding: The fake-flash grouped-journal oracle compares all tracked records with the complete old or new state, requires new state when sync reports success, and requires a subsequent commit to survive reopening. The case named journal_group_every_power_cut_is_atomic samples mutation positions with stride 13. Its name should not be used as evidence of exhaustive cut coverage.
+- Validation: `tools/test-persistent-transaction` reported fail=0, including rollback, refusal and non-atomic overlap cases. Verified the current fake-flash run reported fail=0 and passed the grouped-journal assertions. Inspected the physical transaction wrapper: its optional board cycle re-flashes and checks that the package and instance stay installed. It does not interrupt an active flash operation.
+- Result: The repository has an old/new transaction oracle for selected host recovery cases. An automated electrical-tear bench and a common oracle connecting physical cut timing to applet-level state were not identified in the reviewed paths.
+- Decision: Retain the bounded host evidence and keep the physical tear requirement open. Assessment stays with the independent reviewer or user.
+- Artifacts/logs: `tests/unit/rp2350_fs_overlay/rp2350_fs_overlay_test.cpp:4883-4948`, `build/upd06-migration-review-20261205.log`, `tools/test-jcsystem-transaction-physical:96-112`.
