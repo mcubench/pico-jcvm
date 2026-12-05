@@ -42749,3 +42749,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The transient wrapper supersedes the catalog's historical link failure for current source. Existing checks independently cover exhaustion and recovery of several resources. They do not establish unified ARM pressure coverage or end-to-end session fuzzing.
 - Decision: Retain the component evidence and leave assessment status to the independent reviewer or user.
 - Artifacts/logs: `tests/unit/apdu_parser_fuzz/apdu_parser_fuzz.cpp:47-107`, `tests/unit/vpcd_session_test.cpp:310-341`, `tools/test-transient-allocation-failures`, and `build/upd06-migration-review-20261205.log`.
+
+## 2026-12-05 Verify local reference cleanup on transaction abort
+
+- Step-Id: `20261205-1648-rollback-reference-acceptance-review`
+- Task: AT-17, with TX-14/15 evidence cross-check. SPEC INV-14, INV-19 and INV-27. SEC_INV_004, SEC_INV_005, SEC_INV_010 and SEC_INV_015.
+- When: '2026-12-05 16:48 CET' - '2026-12-05 16:49 CET'
+- Model: `GPT-6`
+- Change: Reviewed the allocation record and abort hook. For each recorded allocation, the hook nulls matching typed references in the allocating context's stack and scans its heap for transient aliases. Current registration includes several native factories beyond those listed in the hook comment. The scan remains scoped to the allocating context.
+- Validation: Ran the existing transaction integration client with `--case 134 --light-install --timeout 20`, using a fresh isolated memory file and the prebuilt PC emulator. It passed 3/3 including ATR and setup. The local abort-reference assertion returned `019000`. `tools/security-requirements check` reported zero errors.
+- Result: The VPCD check exercises the actual abort epilogue for a locally retained reference. The case does not establish that all factories register allocations or that all admissible aliases across contexts are cleared. Current physical evidence and power-interruption coverage remain open.
+- Decision: Retain the scoped evidence for independent review. Fix status remains with the independent reviewer or user.
+- Artifacts/logs: `build/at17-rollback-emulator-20261205.log`, `tests/integration/jcsystem_transaction_applet_test.py:357`, `choupi/src/context.cpp:529`, `choupi/src/stack.cpp:226` and `choupi/src/heap.cpp:1210`.
