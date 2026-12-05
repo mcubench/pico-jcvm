@@ -42569,3 +42569,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The VPCD test covers replacement of one independent package. It does not cover replacement with a live importer, policy preservation across incompatible linkage, or physical interruption. The current source was inspected separately from the prebuilt emulator run.
 - Decision: Retain the scoped evidence for independent review. Fix status remains with the independent reviewer or user.
 - Artifacts/logs: `build/life-upgrade-review-20261205.log`, `artifacts/logs/cap-upgrade-vpcd-20261205T154211Z.log`, prebuilt PC executable SHA-256 `1ccafc18aafe5ac8f598265a4289f1af26155e06cdfe28a90d05c5cd6f1c44c1`, `src/cap_load.cpp:1321,1624` and `choupi/src/jc_handlers/jc_import.cpp:230`.
+
+## 2026-12-05 Verify DELETE authorization and dependent-object guards
+
+- Step-Id: `20261205-1642-delete-dependency-review`
+- Task: LIFE-03 and LIFE-04, with LIFE-05 evidence cross-check. SPEC INV-11, INV-14, INV-15 and INV-19. SEC_INV_005, SEC_INV_015, SEC_INV_016 and SEC_INV_019.
+- When: '2026-12-05 16:42 CET' - '2026-12-05 16:42 CET'.
+- Model: `GPT-6`.
+- Finding: Authenticated single-ISD DELETE resolves the target before clearing state. Both package and instance DELETE check held SIO proxies. Package DELETE additionally checks resident imports. Instance DELETE checks persistent owner aliases even for siblings not materialized in a runtime context, then checks retained foreign array references. An incomplete persistent alias scan blocks DELETE.
+- Validation: `tools/test-gp-delete` passed 26/26, `tools/test-ccid-apdu-route` passed 30/30 and `tools/test-rmi-registry` passed its sibling-root and ambiguity guards. The archived F42D SIO log confirms successful DELETE followed by stale-proxy refusal and fresh lookup behavior. The Windows focused DELETE archive verifies ordinary single-applet cleanup on `97b0077d`.
+- Result: The older physical SIO log exercises stale-proxy invalidation. It does not show DELETE refusal for a server held through a library-class proxy or a third applet's static root. The archived VPCD package-delete variant covers a retained direct proxy.
+- Decision: Keep physical cross-applet dependency evidence open. Leave assessment status to the independent reviewer or user.
+- Artifacts/logs: `src/cap_load.cpp:1590-1640`, `src/cap_package_dependencies.hpp`, `choupi/src/main.cpp:179-241`, `artifacts/logs/delpol3-sio-phys.log` and step `20261130-1420-delete-proxy-review-fixes`.
