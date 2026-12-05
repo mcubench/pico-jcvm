@@ -41790,3 +41790,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The candidate produced no Pico USB device in the PnP listing and PC/SC returned `0x8010002E` with its service running. The same-port reference comparison is still pending.
 - Decision: Record BOOTSEL visibility and runtime enumeration with `6ca9856b` before changing the image or Windows tools.
 - Artifacts/logs: Windows console output supplied in chat and recorded in `.agent/EXT_REQUESTS.md`.
+
+## 2026-12-05 Review accelerator state ownership between applets 1 min
+
+- Step-Id: `20261205-0933-accelerator-state-review`
+- Task: CRY-21. SPEC INV-04, INV-05 and INV-19, SEC_INV_001 and SEC_INV_013.
+- When: '2026-12-05 09:33 CET' - '2026-12-05 09:34 CET'
+- Model: `GPT-6`
+- Change: Reviewed the active ARM hardware-assisted entropy path and its distinction from per-instance RandomData state. The ELF retains the SDK entropy collector and a single native sample cache. It does not expose a live Pico SHA accelerator finish or SDK DMA channel symbol. The native CTR-DRBG saves its own state into the RandomData instance's transient array (`choupi/src/native_random.cpp:194-232,292-303`).
+- Validation: `tools/test-no-debug-traces` passed for normal ARM UF2 SHA-256 `c3e59951636cc0978452c17eee1c681260c7d1c8cdb22249eb0226d3718fb9a2`; `tools/security-requirements check` reported 0 errors. The symbol check used the ELF covered by the same build provenance.
+- Result: The current image shares hardware entropy through a trusted SDK service while keeping applet DRBG state in separate software objects. The symbol and source checks do not establish that hardware or cached entropy state remains inaccessible across applet contexts at runtime.
+- Decision: Physical cross-context accelerator-state evidence remains open. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/arm/pico2_choupi.elf` and `build/arm/build-provenance.txt`.
