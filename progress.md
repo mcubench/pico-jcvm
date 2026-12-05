@@ -42390,3 +42390,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The parser and flash tests cover separate size boundaries. The large-body test covers instruction decoding alone. None measures peak ARM heap or time through full admission, including Descriptor scans. The between-phase progress calls do not establish an in-phase deadline or controlled handling of allocator exhaustion.
 - Decision: Retain the integrated authenticated LOAD size and recovery gaps and the ARM admission resource gap. No physical or vulnerability reproduction was run. Leave assessment status to the independent reviewer or user.
 - Artifacts/logs: `src/cap_load.cpp:1104,1256-1315`, `src/ccid_device.cpp:1083-1092`, `choupi/src/main_pc.cpp:1695-1700`, `choupi/src/jc_handlers/jc_method.cpp:209,515`, `src/choupi_pico2.cpp:56-68`, `src/recoverable_allocation.cpp:65-89`.
+
+## 2026-12-05 Review interrupted APDU and installation recovery
+
+- Step-Id: `20261205-1635-apdu-install-recovery-review`
+- Task: APDU-16 and INST-04. SPEC INV-11, INV-13 and INV-14. SEC_INV_010, SEC_INV_015, SEC_INV_019 and SEC_INV_024.
+- When: '2026-12-05 16:35 CET' - '2026-12-05 16:36 CET'
+- Model: `GPT-6`
+- Change: Traced applet return, reset and install recovery. Process completion aborts an open applet transaction and clears pending response data before publishing status. CCID and overlay VPCD sync before releasing the reply and substitute 6F00 on sync failure. These boundaries preserve the independent durability rules for already committed updates and non-atomic APIs.
+- Validation: `tools/test-persistent-transaction` and `tools/test-rp2350-fs-overlay` each reported zero failures. The former covers failed sync and rollback retries. The latter covers host flash cuts, unenabled staged LOAD, interrupted package DELETE, missing CAP and missing instance root. `tools/test-gp-delete` passed 26/26, including the marker failure rollback check. `tools/security-requirements check` reported zero errors.
+- Result: INSTALL journal recovery validates package and instance identity before reconciling publication. The subsequent lifecycle scan compares CAP presence with the enabled bitmap, then checks roots for instances of surviving packages. The existing fixtures show individual repair cases. They leave mixed-state dependency ordering and recovery from physical interruption during INSTALL publication unverified. For APDU-16, paired CCID ABORT and integrated transport interruption remain open.
+- Decision: Retain the host and source evidence for independent review. Fix status remains with the independent reviewer or user.
+- Artifacts/logs: `choupi/src/main.cpp:2148,2997`, `src/ccid_device.cpp:1428`, `choupi/src/main_pc.cpp:1775`, `src/cap_load.cpp:327,500` and `src/gp_lifecycle_recovery.hpp:16`.
