@@ -42689,3 +42689,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The checks establish specific decoding and linkage protections. They leave complete on-card type and linkage verification, integrated dependency-chain validation and current physical acceptance open. The existing verdicts belong to the independent reviewer or user.
 - Decision: Retain the host evidence for AT-02 and AT-03 review.
 - Artifacts/logs: `build/at03-classref-20261205.log`, `src/cap_load.cpp:1312,1410,1458` and `docs/CAP_EXECUTION_TRUST_MODEL.md:132`.
+
+## 2026-12-05 Verify security instrumentation and object-graph check coverage
+
+- Step-Id: `20261205-1646-instrumented-vm-evidence-review`
+- Task: TOOL-04 and TOOL-06. SPEC INV-15, INV-18, INV-19, INV-22 and INV-24. SEC_INV_004, SEC_INV_005, SEC_INV_009 and SEC_INV_015.
+- When: '2026-12-05 16:46 CET' - '2026-12-05 16:46 CET'.
+- Model: `GPT-6`.
+- Finding: The CAP sanitizer target links the production CAP parser. Stack and RMI targets exercise production components with assertions enabled. The RMI tests check selected ownership and graph properties, including ambiguous foreign ownership and cross-heap cycles. Persistent inventory independently checks static-root read failures. These are scoped validators rather than a whole-VM invariant monitor.
+- Validation: `tools/test-cap-parser` passed 4,225 checks with 100,000 inputs and 48 corpus files. `tools/test-stack-frame-guards` passed 5/5, and RMI registry and persistent inventory checks passed. `tools/test-no-debug-traces --arch arm` passed against the normal `97b0077d` build.
+- Result: The release tool checks provenance, a list of marker patterns and the named allocation hook. The persistent-inventory source retains an aggregate integrity event in normal mode while gating record tags behind telemetry. No full-integration coverage report or independent whole-heap ownership checker was identified in the reviewed targets.
+- Decision: Retain the component and exact-image evidence. Leave full instrumentation and physical coverage open and assessment to the independent reviewer or user.
+- Artifacts/logs: `tests/unit/{cap_parser,stack_frame_guards,rmi_registry}/CMakeLists.txt`, `tests/unit/rmi_registry/rmi_registry_test.cpp:1243,1318`, `choupi/src/persistent_inventory.cpp:1104-1122`, and `tools/test-no-debug-traces`.
