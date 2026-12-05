@@ -42941,3 +42941,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The historical run establishes ordinary control traffic under concurrent firmware work for that image. The fresh host checks cover bulk framing and progress mechanics. Invalid EP0 fields, recovery after rejection and current normal-image behavior remain unverified.
 - Decision: Retain the distinct source, host and archived hardware evidence for independent review. Fix status remains with the independent reviewer or user.
 - Artifacts/logs: `src/ccid_device.cpp:1600,1993`, `artifacts/logs/ccid-progress-monitor-2BED26ED20556535-20261102T133921Z.log`, and steps `arch08-physical-control-traffic-rsa3072-20261102` and `20261204-0831-ccid-control-review`.
+
+## 2026-12-05 Verify power interruption and recovery acceptance evidence
+
+- Step-Id: `20261205-1654-power-interruption-acceptance-review`
+- Task: AT-18 and AT-24, with PERSIST-03 and TX-28 cross-checks. SPEC INV-13, INV-14, INV-22 and INV-27. SEC_INV_010, SEC_INV_014 and SEC_INV_015.
+- When: '2026-12-05 16:54 CET' - '2026-12-05 16:54 CET'.
+- Model: `GPT-6`.
+- Finding: Mount verifies that a journal group has a valid terminal entry before replay. A validated journal entry that cannot be applied causes filesystem initialization to fail, stopping normal VM startup. The rollback quarantine unit case restores a saved committed flash image before reinitializing. This establishes quarantine and restart logic with known committed bytes. Separate cut tests reopen the mutated flash image.
+- Validation: `tools/test-persistent-transaction` reported fail=0, including retained-journal retry checks. The current fake-flash run passed torn snapshot fallback, journal-group cut checks and rollback quarantine. Archived diagnostic F42D evidence confirmed command refusal with recovery pending, then verified the old value after reboot.
+- Result: The combined evidence supports simulated interruption recovery and containment of the selected diagnostic sync failure. It does not show electrical interruption of a flash operation on the current normal ARM image.
+- Decision: Keep the physical PERSIST-03 acceptance gate open. Leave assessment status to the independent reviewer or user.
+- Artifacts/logs: `src/pico_filesystem.cpp:797-816,2958-2970`, `src/choupi_pico2.cpp:354-359`, `tests/unit/rp2350_fs_overlay/rp2350_fs_overlay_test.cpp:768-814`, `build/upd06-migration-review-20261205.log`, `artifacts/logs/rollback-failure-physical-20261201T195048Z.log`.
