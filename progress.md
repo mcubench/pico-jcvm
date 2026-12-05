@@ -41994,3 +41994,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The implementation uses SDK geometry and recovers via validated journal groups and snapshots. Host cut evidence covers simulated flash mutations. The current architecture description and validation plan leave actual board-level behavior during a mid-operation electrical tear uncharacterized.
 - Decision: Physical tear guarantees and corresponding bench evidence remain open. No physical run was performed. Fix status remains with the independent reviewer or user.
 - Artifacts/logs: Local Pico SDK `hardware/flash.h:45-46`, `src/pico_filesystem.cpp:426-476,501-544,928-948`, `docs/security/architecture-security.md:95` and `build/nvm01-review-20261205.log`.
+
+## 2026-12-05 Review stale flash records after deletion
+
+- Step-Id: `20261205-0945-stale-flash-record-review`
+- Task: NVM-03, with MEM-20 and LIFE-11 cross-check. SPEC INV-14, INV-19 and INV-21, SEC_INV_016.
+- When: '2026-12-05 09:45 CET' - '2026-12-05 09:46 CET'
+- Model: `GPT-6`
+- Change: Rechecked stale record retention against the current snapshot implementation. Snapshot writes reuse the inactive slot and erase only the necessary destination region. Journal sectors beyond the first are erased on demand. The normal filesystem read path resolves a tag in the current filesystem view.
+- Validation: `tools/security-requirements check` reported 0 errors. The current host overlay log reports package-delete compaction recovery and journal-group interruption checks passed, with TEST:SUMMARY fail=0.
+- Result: The current design still permits historical flash records to remain until reuse. The host checks establish logical recovery behavior and provide no evidence of physical sanitization. Raw flash extraction remains a documented platform residual risk.
+- Decision: Retain the physical sanitization gap. Fix status remains with the independent reviewer or user.
+- Artifacts/logs: `src/pico_filesystem.cpp:893-928,3206-3219`, `build/nvm01-review-20261205.log`, and CRY-12 step `20261129-1600-cry12-flash-retention`.
