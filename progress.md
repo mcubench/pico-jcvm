@@ -42989,3 +42989,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The evidence covers specific export checks. Reference Location framing alone does not establish semantic relocation coverage. Descriptor-free method-entry proof, broader export/linkage interactions and current normal-image acceptance remain open.
 - Decision: Retain the scoped evidence for independent review. Fix status remains with the independent reviewer or user.
 - Artifacts/logs: `src/cap_load.cpp:817,905`, `choupi/src/jc_handlers/jc_cap.cpp:657`, `choupi/src/jc_handlers/jc_export.cpp:85` and the archived `test-cap-export-offset-vpcd` result.
+
+## 2026-12-05 Verify stack exhaustion and execution-limit acceptance evidence
+
+- Step-Id: `20261205-1656-stack-exhaustion-acceptance-review`
+- Task: AT-28, RES-03 and RES-12. SPEC INV-18, INV-19, INV-22 and INV-27. SEC_INV_009, SEC_INV_015 and SEC_INV_017.
+- When: '2026-12-05 16:56 CET' - '2026-12-05 16:56 CET'.
+- Model: `GPT-6`.
+- Finding: The frame limit and elapsed-time budget guard different resources. The applet stack checks the frame limit before adding a frame, and the ARM interpreter checks its elapsed budget during bytecode execution. The archived EE11 hardware trace shows limit success, next-frame refusal and successful retry on the same connection. It does not record an elapsed-time expiry.
+- Validation: `tools/test-stack-frame-guards` passed 5/5, and `tools/test-rmi-registry` passed the 64-frame limit and caller unwind checks. The assertion-enabled execution-budget binary passed immutable deadline, wraparound, nested scope and cleanup checks. Independently verified the archived EE11 responses: `3F9000`, `6F00`, `3F9000`.
+- Result: The older normal `fdbaa813` run establishes one physical frame-limit boundary. It supplies no evidence for aggregate cross-context stack consumption or controlled ARM recovery after a real deadline expiration. Current-image physical coverage remains open.
+- Decision: Retain the distinct frame and time-budget evidence. Leave assessment status to the independent reviewer or user.
+- Artifacts/logs: `artifacts/results/p0-rc1-ee11/frame-apdu.log`, `choupi/src/stack.cpp:87`, `choupi/src/interpretor.cpp:481-510`, `build/tests/unit/execution-budget-assertions/`.
