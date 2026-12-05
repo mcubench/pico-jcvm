@@ -43037,3 +43037,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The source supports the nonzero precondition for the reviewed callers. The interface receiver path still lacks a separate pre-lookup depth check equivalent to virtual and special invocation. The host checks cover operand and frame primitives. They leave complete release-build invocation boundary coverage unverified.
 - Decision: Retain the source finding for independent review. Fix status remains with the independent reviewer or user.
 - Artifacts/logs: `choupi/src/stack.cpp:542,617`, `choupi/src/jc_bytecodes/bc_invoke.cpp:496,802,1250`, `choupi/src/jc_bytecodes/shareable_arguments.hpp:55,170` and step `20261205-1657-production-equivalence-review`.
+
+## 2026-12-05 Verify repeated reset and historical regression evidence
+
+- Step-Id: `20261205-1658-reset-regression-acceptance-review`
+- Task: AT-38 and AT-39. SPEC INV-09, INV-13, INV-18, INV-22, INV-25 and INV-27. SEC_INV_009, SEC_INV_012, SEC_INV_015 and SEC_INV_024.
+- When: '2026-12-05 16:57 CET' - '2026-12-05 16:58 CET'.
+- Model: `GPT-6`.
+- Finding: VPCD power and disconnect paths clear selection and invoke VM and card-manager reset callbacks without applet deselect. The corresponding unit suite uses callbacks in a mock backend. The Windows cold reconnect helper checks ISD SELECT after arrival and does not check applet state or persistent data. The historical regression aggregator builds a PC VM, so even a clean run could not attest the normal ARM release by itself.
+- Validation: `tools/test-vpcd-session` passed 29/29. Rechecked the successful Windows reconnect-only archive on `97b0077d`: archive integrity passed and all three ISD SELECT responses returned 9000. Retained the earlier intermittent failed reconnect. `tools/test-native-index` passed 8/8 and `tools/test-cap-applet-install-offset` passed 3/3.
+- Result: The tests verify current routing and representative historical defensive regressions. The physical archive demonstrates three cold restarts to an accessible ISD. It does not show loaded-applet state across repeated resets or establish a complete historical regression run on the exact normal release image.
+- Decision: Retain the distinct mock, host and hardware evidence. Leave assessment status to the independent reviewer or user.
+- Artifacts/logs: `choupi/src/vpcd_session.cpp:105-133,256-266`, `tools/measure-windows-reconnect.ps1:202-272`, `tools/test-review-regressions`, and the archive from step `20261205-1025-windows-reconnect-pass`.
