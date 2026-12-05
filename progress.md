@@ -42557,3 +42557,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The artifact review identifies the active hardware boundary. Functional dispatch and SCP03 checks do not measure context-to-context hardware state or secret-independent APDU timing.
 - Decision: Keep shared RNG isolation and physical timing evidence open. Leave assessment status to the independent reviewer or user.
 - Artifacts/logs: `build/arm/pico2_choupi.elf`, `build/arm/pico2_choupi.elf.map`, `choupi/src/native_sha256.cpp:76-94`, `choupi/src/native_random.cpp:91-148`, `src/scp03.cpp:114-119,365,410`.
+
+## 2026-12-05 Verify CAP replacement and review linkage policy
+
+- Step-Id: `20261205-1642-cap-replacement-linkage-review`
+- Task: LIFE-06 and LIFE-07, with LIFE-05 and LOAD-03 cross-checks. SPEC INV-07, INV-11, INV-13, INV-14 and INV-18. SEC_INV_015, SEC_INV_018 and SEC_INV_019.
+- When: '2026-12-05 16:41 CET' - '2026-12-05 16:42 CET'
+- Model: `GPT-6`
+- Change: Traced duplicate LOAD rejection, package DELETE dependency checks and resident package version selection. Duplicate package AIDs are rejected before storage. Package DELETE refuses a known importing CAP and fails on a reported dependency registry error. Dynamic import resolution requires the same major version, a sufficient resident minor version and a matching AID.
+- Validation: `tools/test-gp-delete` passed 26/26 and `tools/test-cap-constant-pool-validation` passed 67/67. The existing `tools/test-cap-upgrade-vpcd` check passed with the prebuilt emulator after retrying outside the localhost socket restriction. Duplicate LOAD after instance deletion returned 6A80. Deleting the package allowed both the larger V2 and shorter V1 replacements to publish fresh state and retain their own state across restart. `tools/security-requirements check` reported zero errors.
+- Result: The VPCD test covers replacement of one independent package. It does not cover replacement with a live importer, policy preservation across incompatible linkage, or physical interruption. The current source was inspected separately from the prebuilt emulator run.
+- Decision: Retain the scoped evidence for independent review. Fix status remains with the independent reviewer or user.
+- Artifacts/logs: `build/life-upgrade-review-20261205.log`, `artifacts/logs/cap-upgrade-vpcd-20261205T154211Z.log`, prebuilt PC executable SHA-256 `1ccafc18aafe5ac8f598265a4289f1af26155e06cdfe28a90d05c5cd6f1c44c1`, `src/cap_load.cpp:1321,1624` and `choupi/src/jc_handlers/jc_import.cpp:230`.
