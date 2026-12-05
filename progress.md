@@ -42078,3 +42078,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The evidence covers applet-provided SIOs. The lookup wrapper's reset and publication do not establish the distinct platform-provided SIO return requirement. The GPSystem interfaces alone supply no execution evidence for such a service.
 - Decision: Platform-provided SIO availability and return clearing remain open. No new VPCD or hardware run was performed. Fix status remains with the independent reviewer or user.
 - Artifacts/logs: `choupi/src/context.hpp:117-121`, `choupi/src/jni.cpp:2231-2243`, and `tests/integration/sio_cross_aid_vpcd_test.py:2262-2275,2360-2381`.
+
+## 2026-12-05 Review OwnerPINx predecrement durability
+
+- Step-Id: `20261205-0948-pin-predecrement-durability-review`
+- Task: FLT-04 and AT-46. SPEC INV-14, SEC_INV_010 and SEC_INV_015.
+- When: '2026-12-05 09:48 CET' - '2026-12-05 09:49 CET'
+- Model: `GPT-6`
+- Change: Traced decrementTriesRemaining to the durable field setter. With retries available, the setter commits the retry tag before the native method arms the transient flag and returns. Check consumes that flag, performs no second decrement, and restores retries only after a successful comparison.
+- Validation: `tools/test-native-index` passed 8/8 and `tools/security-requirements check` reported 0 errors. Existing transaction-applet evidence covers abortTransaction without refunding the decrement. The current host overlay log reports commit-tag cut recovery passed.
+- Result: The source orders publication after commit. The tests cover transaction rollback and the generic commit mechanism. They leave the complete PIN scenario across a physical interruption between the two API calls unverified.
+- Decision: Retain the AT-46 physical tear evidence gap. No hardware run was performed. Fix status remains with the independent reviewer or user.
+- Artifacts/logs: `choupi/src/native_owner_pin.cpp:180-224`, `choupi/src/jc_handlers/flashmemory.cpp:2356-2380`, and `build/nvm01-review-20261205.log`.
