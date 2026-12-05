@@ -42437,3 +42437,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The tests establish individual gate and tracing behavior. Long-running physical reclamation and a storage plateau on the current normal image remain unverified here.
 - Decision: Retain the previous distinct-AID lifetime gap and leave assessment status to the independent reviewer or user.
 - Artifacts/logs: `choupi/src/main.cpp:541-608,1701-1735`, `choupi/src/context.cpp:296-348`, `choupi/src/heap.cpp:2549-2593`, and the rerunnable wrappers above.
+
+## 2026-12-05 Review persistent and transient resource limits
+
+- Step-Id: `20261205-1637-vm-memory-policy-review`
+- Task: RES-01 and RES-02, with RES-15 evidence cross-check. SPEC INV-15, INV-16, INV-22 and INV-28. SEC_INV_005, SEC_INV_009, SEC_INV_015 and SEC_INV_017.
+- When: '2026-12-05 16:37 CET' - '2026-12-05 16:38 CET'
+- Model: `GPT-6`
+- Change: Verified the 96 KiB overlay and 8,192-slot index constants against INV-28. Traced transient allocation refusal from the native array factory to handle publication. The factory maps backing-memory failure to NO_TRANSIENT_SPACE. Heap publication checks handle ceilings and, on ARM, the shared allocator's 16 KiB native-work reserve. The reserve uses aggregate free space and is checked before publication of a copied array. It is not a per-applet quota or proof of a minimum contiguous allocation after publication.
+- Validation: `tools/test-transient-allocation-failures` exited zero with 14 PASS lines, including exact exception reasons, handle exhaustion and rejected-allocation cleanup. `tools/test-jcvmarray-allocation` exited zero with nine PASS lines covering failure propagation and partial-copy cleanup. `tools/security-requirements check` reported zero errors.
+- Result: The prior overlay host run exercises the full index and reclamation. Historical normal F42D evidence covers near-capacity DELETE at 94,479 of 98,304 overlay bytes. The current transient host checks do not exercise the ARM-only reserve predicate. Current-image hold-and-release behavior and native allocation headroom under contention or fragmentation remain open.
+- Decision: Retain the scoped evidence for independent review. Fix status remains with the independent reviewer or user.
+- Artifacts/logs: `build/res02-{alloc,jcvmarray}-20261205.log`, `src/pico_filesystem.cpp:47,94`, `src/choupi_pico2.cpp:210,242`, `choupi/src/heap.cpp:70,1134` and step `20261205-1635-apdu-install-recovery-review`.
