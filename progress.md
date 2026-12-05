@@ -42186,3 +42186,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Chip `4CDA5BC1B136E46A`, reader `Pico2 JCVM CCID 0`, normal ARM `97b0077d`, UF2 `83e01d2de909525bac8974e3dcea0816247ef5c9b4b61c95082fb3d944f7c1ef`. GPPro DELETE took 3.835 s, the APDU took 1.217 s and returned `9000`, and the registry was ISD-only. DF7E stayed at boot count 1 and error count 14. ISD SELECT succeeded after 294.9 ms and 236.8 ms on the first two replug attempts. The third timed out at the Windows PnP watcher before reader polling.
 - Decision: Keep focused DELETE evidence and rerun reconnect alone. Capture PnP and GPPro listings immediately if the watcher times out again.
 - Artifacts/logs: `build/external-test/pico-jcvm-max_crypto-arm-pico2-97b0077d_20261205/results/campaign_20261205_093118.zip` (SHA-256 `a98dd4ffbf4af63bf51bf33ab763cc8bf325b9245171595d5ba508f113fabe60`).
+
+## 2026-12-05 Review APDU response freshness and continuation bounds
+
+- Step-Id: `20261205-1017-apdu-response-freshness-review`
+- Task: APDU-11 and APDU-10 follow-up. SPEC INV-09 and INV-22, SEC_INV_009 and SEC_INV_011.
+- When: '2026-12-05 10:17 CET' - '2026-12-05 10:18 CET'
+- Model: `GPT-6`
+- Change: Reviewed staged response initialization, exception handling and queued continuation. Context setup clears the response staging array, caught failures drop the outgoing length, and the continuation queue clears previous contents before accepting a new response.
+- Validation: `tools/test-short-apdu` passed 153/153 and `tools/security-requirements check` reported 0 errors. Existing continuation tests use equal expected length and output capacity.
+- Result: The continuation helper's remaining-length branch can select a copy length without applying the destination capacity. This is a separate publication-boundary finding. The current review did not establish reachability from production transport capacities or observe stale bytes.
+- Decision: Review all continuation callers against the helper's capacity contract before setting a disposition. Full transport response-freshness coverage remains open. Fix status remains with the independent reviewer or user.
+- Artifacts/logs: `src/short_apdu.hpp:91-132`, `tests/unit/short_apdu/short_apdu_test.cpp:133-152`, `choupi/src/context.cpp:1112` and `choupi/src/main.cpp:2985-3005`.
