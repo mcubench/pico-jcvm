@@ -42162,3 +42162,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The source and physical regression cover restricted-reference retention on the tested paths. Current evidence does not establish stale-byte non-exposure across every applet switch and SIO handoff.
 - Decision: Retain the APDU-08 cross-context and short-after-long coverage gaps. No fresh physical run was performed. Fix status remains with the independent reviewer or user.
 - Artifacts/logs: `choupi/src/main.cpp:2605-2632,2777-2826`, `choupi/src/jc_types/jc_array.cpp:932`, `choupi/src/jc_types/jc_instance.cpp:765`, `choupi/src/jc_handlers/jc_static.cpp:340`, and `artifacts/logs/jcsystem-transaction-physical-20261201T202926Z.log`.
+
+## 2026-12-05 Review APDU response publication limits
+
+- Step-Id: `20261205-0953-apdu-response-publication-review`
+- Task: APDU-10. SPEC INV-09 and INV-22, SEC_INV_005 and SEC_INV_009.
+- When: '2026-12-05 09:52 CET' - '2026-12-05 09:53 CET'
+- Model: `GPT-6`
+- Change: Rechecked the transport publication path. The shared VM verifies completed output and capacity for the entire accumulated payload plus the status word before copying. It segments output exceeding Le only after that capacity check. The final status append has a separate bound check.
+- Validation: `tools/test-short-apdu` passed 153/153 and `tools/security-requirements check` reported 0 errors. Coverage includes native accumulator bounds, over-declared chunk rejection and maximum extended accumulation.
+- Result: The copy and status append are independently bounded in the reviewed source. A transport window smaller than the complete response is rejected before the Le split, even if the first chunk alone would fit. The host accumulator tests do not exercise that shared VM publication branch.
+- Decision: Retain the physical maximum-response, chaining and transport-capacity evidence gaps. Fix status remains with the independent reviewer or user.
+- Artifacts/logs: `choupi/src/main.cpp:2951-2985,3029-3035`, `choupi/src/context.cpp:1280-1308` and step `20261204-0825-native-apdu-output-review`.
