@@ -41934,3 +41934,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The reviewed cipher factories enforce explicit profile selection. The max_crypto profile intentionally exposes legacy compatibility choices and supplies no deployment-specific strength floor in the reviewed paths.
 - Decision: A policy restricting legacy capabilities remains open. Fix status remains with the independent reviewer or user.
 - Artifacts/logs: `artifacts/firmware/pico2-jcvm-max_crypto-arm-supported.csv`, `choupi/src/native_key.cpp:246-259`, `choupi/src/native_cipher.cpp:299-340`, `choupi/src/native_rsa_cipher.cpp:238-241`, and `choupi/src/native_rsa_signature.cpp:164`.
+
+## 2026-12-05 Review native crypto length and offset checks
+
+- Step-Id: `20261205-0942-native-crypto-range-review`
+- Task: CLIB-13. SPEC INV-04, INV-19 and INV-22, SEC_INV_005 and SEC_INV_009.
+- When: '2026-12-05 09:42 CET' - '2026-12-05 09:43 CET'
+- Model: `GPT-6`
+- Change: Reviewed native range validation for GCM and CCM, RandomData generation and seeding, ML-KEM decapsulation and ML-DSA signing. The native entry points check caller ranges before backend work. RandomData bounds each library request, and the reviewed PQC paths size intermediate buffers by the active parameter set.
+- Validation: `tools/test-native-index` passed 8/8, `tools/security-requirements check` reported 0 errors, and `ASAN_OPTIONS=detect_leaks=0 tools/test-pqc-backend` passed 66/66 under ASan and UBSan with leak detection disabled for sandbox compatibility. The PQC vectors exercise the backend directly.
+- Result: The reviewed paths perform range checks independently of the Java API. The earlier API-14 finding remains relevant to native MAC output because its copy relies on agreement between session metadata and the backend vector length.
+- Decision: Malformed-range coverage at the native entry points and the remaining crypto families require further evidence. Fix status remains with the independent reviewer or user.
+- Artifacts/logs: `choupi/src/native_cipher.cpp:196-205,1115-1128,1239-1254`, `choupi/src/native_random.cpp:218-236,314-374`, `choupi/src/native_pqc.cpp:590-626,1248-1277` and API-14 step `20261204-1752-mac-output-review`.
