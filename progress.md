@@ -42366,3 +42366,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The current native bindings preserve the advertised persistent accounting. The budget should not be used as evidence for total transaction RAM headroom. There is no separate byte charge for the volatile undo records in the reviewed path.
 - Decision: Retain the prior TX-27 evidence and the open ARM headroom and physical power-loss questions. Leave assessment status to the independent reviewer or user.
 - Artifacts/logs: `choupi/src/jni.cpp:1979-2024`, `choupi/src/jc_handlers/flashmemory.cpp:837-877`, `choupi/src/jc_types/jc_array.cpp:185-206`, `choupi/src/jc_types/jc_instance.cpp:610-622`.
+
+## 2026-12-05 Review rejected LOAD sequences and staging isolation
+
+- Step-Id: `20261205-1634-load-sequence-review`
+- Task: APDU-18, LOAD-05 and LOAD-04. SPEC INV-11, INV-18 and INV-22. SEC_INV_003, SEC_INV_006, SEC_INV_015, SEC_INV_018 and SEC_INV_024.
+- When: '2026-12-05 16:34 CET' - '2026-12-05 16:35 CET'
+- Model: `GPT-6`
+- Change: Reviewed the card-manager LOAD sequence and runtime staging boundary. INSTALL for LOAD resets prior staging. Invalid block state, block number, flags or capacity reset staging before returning failure. Final LOAD validates the complete TLV and CAP before publishing the package. The block number comparison uses the low byte of a wider counter. Existing evidence does not establish the supported rollover policy or cover its boundary.
+- Validation: `tools/test-gp-registry` passed 54/54, `tools/test-short-apdu` reported 153 PASS, `tools/test-vpcd-session` passed 29/29, `tools/test-cap-native-opcode-policy` passed 5/5, and `tools/security-requirements check` reported zero errors. These checks cover adjacent framing, reset dispatch, registry and native opcode policy.
+- Result: The LOAD staging array stays outside the interpreter's ordinary CAP admission path until validation. The ARM isolation inventory documents a missing MPU/XN enforcement layer. The native opcode policy test covers the software trust decision only. Integrated LOAD sequencing, interrupted transfer recovery and hardware staging isolation evidence remain open.
+- Decision: Retain the rollover and isolation gaps for independent review. Fix status remains with the independent reviewer or user.
+- Artifacts/logs: `src/cap_load.cpp:1221,1256,1273`, `src/cap_load.hpp:111`, `docs/security/architecture-security.md`, `build/apdu18-short-apdu-20261205.log` and step `20261203-1401-load-session-review`.
