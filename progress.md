@@ -42677,3 +42677,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The tests establish supported-format migration and restart behavior in simulated flash. Physical migration and interruption remain unverified. Image signing and boot lockdown remain documented platform residual risks.
 - Decision: Retain the scoped migration evidence and leave assessment status to the independent reviewer or user.
 - Artifacts/logs: `build/upd06-migration-review-20261205.log`, `src/pico_filesystem.cpp:2940-3005`, `tests/unit/rp2350_fs_overlay/rp2350_fs_overlay_test.cpp:3210-3285`.
+
+## 2026-12-05 Verify bytecode and linkage acceptance evidence
+
+- Step-Id: `20261205-1646-bytecode-linkage-acceptance-review`
+- Task: AT-02 and AT-03, with BCV-04 and INST-01 cross-checks. SPEC INV-07, INV-18, INV-22 and INV-27. SEC_INV_006, SEC_INV_007, SEC_INV_009 and SEC_INV_018.
+- When: '2026-12-05 16:45 CET' - '2026-12-05 16:46 CET'
+- Model: `GPT-6`
+- Change: Reviewed the ordering of control-flow validation and import resolution on LOAD and INSTALL. Both operations validate CAP structure and control flow. INSTALL checks imports and refuses missing, forbidden or invalid linkage before entering the applet constructor. The trust model documents the remaining exact method-entry uncertainty for Descriptor-free CAPs.
+- Validation: `tools/test-cap-instruction-boundaries` passed 23/23, `tools/test-cap-method-body-bounds` passed 11/11 and `tools/test-cap-constant-pool-validation` passed 67/67. `tools/test-cap-classref-bound` passed four CAP images and 20 truncated-record checks after rerunning with `ASAN_OPTIONS=detect_leaks=0` for the sandbox LeakSanitizer failure. `tools/security-requirements check` reported zero errors.
+- Result: The checks establish specific decoding and linkage protections. They leave complete on-card type and linkage verification, integrated dependency-chain validation and current physical acceptance open. The existing verdicts belong to the independent reviewer or user.
+- Decision: Retain the host evidence for AT-02 and AT-03 review.
+- Artifacts/logs: `build/at03-classref-20261205.log`, `src/cap_load.cpp:1312,1410,1458` and `docs/CAP_EXECUTION_TRUST_MODEL.md:132`.
