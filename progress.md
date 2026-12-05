@@ -42222,3 +42222,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The prior helper-level capacity finding remains, but every reviewed production caller has payload capacity at least as large as the entire queue. A smaller destination would violate that caller property.
 - Decision: Retain the helper contract gap and current production mitigation for independent review. No transport execution or code change was required for this source trace.
 - Artifacts/logs: `src/short_apdu.hpp:10,89-126`, `src/ccid_device.cpp:56,835,901-903,1011-1013,1349-1352,1402-1404`, `choupi/src/vpcd_session.cpp:20,192,220-225,238-246`, and step `20261205-1017-apdu-response-freshness-review`.
+
+## 2026-12-05 Record untimed Windows USB recovery without reflashing
+
+- Step-Id: `20261205-1023-windows-replug-recovery`
+- Task: WIN-MAXCRYPTO-20261205.
+- When: '2026-12-05 10:23 CET' - '2026-12-05 10:23 CET'.
+- Model: `GPT-6`.
+- Change: Recorded the failed-state Windows listings and same-port BOOTSEL and runtime checks.
+- Validation: Reviewed the tester's PowerShell and GPPro outputs. BOOTSEL mounted `D:` healthy. With no UF2 copy, a normal replug restored the heartbeat, composite device for `4CDA5BC1B136E46A`, CCID and COM11. GPPro connected over T=1, selected the ISD with `9000` and listed an ISD-only card.
+- Result: The installed image recovered without a reflash. No timing was captured and the intermittent enumeration cause is open.
+- Decision: Retain the focused DELETE result and the two timed reconnect rows. Retry reconnect alone for the three-timing check.
+- Artifacts/logs: Tester console output recorded in `.agent/EXT_REQUESTS.md`.

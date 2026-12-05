@@ -19,6 +19,13 @@ the CCID endpoints open. On the retry, record whether the LED pulses
 during a full 10-second heartbeat period. The [earlier failed return](../build/external-test/pico-jcvm-max_crypto-arm-pico2-97b0077d_20261205/results/campaign_20261205_091731.zip)
 also timed out in the watcher and had an empty PC/SC list after flashing.
 
+Follow-up on the same token and port: while the failed connection remained
+plugged in, Windows listed neither a Pico VID nor a reader. BOOTSEL then
+mounted a healthy `RP2350` volume at `D:`. A subsequent normal replug
+without copying a UF2 restored the heartbeat, USB composite device,
+CCID and COM11. GPPro connected over T=1 and listed only the ISD.
+This manual recovery has no timing and does not replace replug 3.
+
 Retry reconnect only with the same image still installed. This skips the
 BOOTSEL flash and the completed DELETE workload.
 
