@@ -41562,3 +41562,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The reviewed bridge performs explicit checks for Object-typed operands before copying. The array tests invoke the native helpers directly. They do not establish equivalent boundaries across all proprietary entry points.
 - Decision: Broader extension coverage and current-image applet dispatch evidence remain open. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/api17-review-20261205.log`.
+
+## 2026-12-05 Reconcile P0 physical validation queue 1 min
+
+- Step-Id: `20261205-0844-p0-queue-reconcile`
+- Task: P0 physical validation batch.
+- When: '2026-12-05 08:44 CET' - '2026-12-05 08:45 CET'
+- Model: `GPT-6`
+- Change: Removed closed CAPIN-07 and RV-44 items from the P0 rerun list and named the remaining RV-01 and RV-60 cases in TODO and handoff.
+- Validation: Matched the queue against the detailed TODO dispositions and the recorded F42D results. Ran `git diff --check`.
+- Result: The open batch covers CAPIN-04, RV-01 caller state and RV-60 invalid operands and cross-AID SIO. HOST-01 still needs the Windows starting-state reply.
+- Decision: Retain the distinct normal-image power-interruption work under TX-04. Hardware commands require host access unavailable under the current execution policy.
+- Artifacts/logs: Existing steps `20261201-2014-rv01-runtime-physical`, `20261201-2053-rv44-cold-pending-proof`, and `20261203-1342-tx04-recovery-review`.

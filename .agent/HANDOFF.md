@@ -1,7 +1,6 @@
 # Handoff
 
-Updated 2026-12-04. Use [TODO.md](../TODO.md) for priorities and
-[EXT_REQUESTS.md](EXT_REQUESTS.md) for pending external replies.
+Updated 2026-12-05. See [TODO](../TODO.md) and [external requests](EXT_REQUESTS.md).
 
 ## Last observed physical state
 - EE11 is the working token for P0. Last recorded normal max_crypto source
@@ -49,9 +48,10 @@ Updated 2026-12-04. Use [TODO.md](../TODO.md) for priorities and
   The comparator preserves declared Cipher factory rows, and scoped overlay
   CFB/XTS and AEADCipher CCM/GCM probes passed. [API-03](../TODO.md#api-03)
   tracks the full support rerun and physical factory coverage.
-- Continue the batched P0 physical cases in TODO. The exact EE11 RSA-CRT
-  replay passed at APDU 7110. The external request asks for Windows starting
-  state from memory. The EE11 transaction and RAM-pressure checks are
+- Batch the remaining P0 physical checks for CAPIN-04, RV-01 caller-state
+  recovery and RV-60 invalid-operand recovery and cross-AID SIO. The EE11
+  RSA-CRT replay passed at APDU 7110. The external request asks for Windows
+  starting state from memory. The EE11 transaction and RAM-pressure checks are
   indexed in the [disposition record](archive/2026-12-01-task-dispositions.md).
 - Diagnostics isolation passed offline. Physical normal-image and profiling
   evidence is pending under DIAGNOSTICS-ARM-20261128.

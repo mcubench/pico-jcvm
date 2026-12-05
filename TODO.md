@@ -1,6 +1,6 @@
 # Project TODO
 
-Updated 2026-12-03. Follow [AGENTS.md](AGENTS.md) and [SPEC.md](SPEC.md).
+Updated 2026-12-05. Follow [AGENTS.md](AGENTS.md) and [SPEC.md](SPEC.md).
 Use [HANDOFF](.agent/HANDOFF.md) for current session state,
 [external requests](.agent/EXT_REQUESTS.md) for outside dependencies, and
 [progress.md](progress.md) for evidence. See [November dispositions](.agent/archive/2026-11-26-task-dispositions.md),
@@ -16,7 +16,8 @@ release blockers and acceptance follow-ups. Batch physical checks on one
 normal image where practical. Measure before optimizing.
 
 - **P0.** [HOST-01](#host-01) Windows RSA-CRT reply and batched physical checks
-  for [CAPIN-07](#capin-07), [CAPIN-04](#capin-04), RV-01, RV-44 and RV-60.
+  for [CAPIN-04](#capin-04), RV-01 caller-state recovery and RV-60
+  invalid-operand recovery and cross-AID SIO.
   See [review acceptance](#open-review-acceptance) for the open cases.
 - **P1.** Persistence semantics (RV-05, RV-45, RV-47, RV-49/50), interpreter
   memory safety (RV-02/03/30, CAPIN-09/10), CAP linkage (CAPIN-01/05/06/11,
