@@ -42785,3 +42785,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The tests cover callback dispatch, transport staging and selected transient effects. The Windows archive verifies reconnect availability for that image. It does not record an authenticated channel or an open transaction before interruption. Retained-power USB suspend and disconnect, manager response clearing at bus reset, and physical power loss during a security-critical operation remain open.
 - Decision: Retain the distinct event evidence for independent review. Fix status remains with the independent reviewer or user.
 - Artifacts/logs: `src/ccid_device.cpp:108,775,1529`, `choupi/src/vpcd_session.cpp:103,256` and steps `20261204-0831-ccid-usb-event-review`, `20261205-1025-windows-reconnect-pass` and `20261205-1647-transient-clearing-acceptance-review`.
+
+## 2026-12-05 Verify lifecycle recovery coverage across durable stores
+
+- Step-Id: `20261205-1650-lifecycle-recovery-acceptance-review`
+- Task: AT-19 and AT-61, with INST-03/04/06 cross-checks. SPEC INV-11, INV-13, INV-14 and INV-27. SEC_INV_010, SEC_INV_015 and SEC_INV_019.
+- When: '2026-12-05 16:49 CET' - '2026-12-05 16:50 CET'
+- Model: `GPT-6`
+- Change: Reviewed the lifecycle reconciler and separated the evidence for filesystem intent, CAP registry publication and subsequent journal clearing. The reconciler removes disabled CAPs, clears enabled packages without a CAP, and removes an instance entry if its persistent root is absent. The root check in this pass is a tag-existence check. Instance restoration supplies additional checks later.
+- Validation: Verified the retained overlay run output. It reported zero failures and covered 1,000 simulated cuts each for install intent with applet state, CAP header publication and journal clear. It also passed the individual lifecycle repair cases and already-published journal replay. Fresh `tools/test-gp-registry` passed 54/54, `tools/test-install-status` reported zero failures and `tools/security-requirements check` reported zero errors.
+- Result: The overlay fixtures verify old-or-valid recovery at selected publication boundaries. The archived VPCD restart record exercises real applet selection after simulated journal-cleanup failure. The evidence leaves simultaneous inconsistency across lifecycle records, an integrated interrupted applet constructor and current normal-image physical interruption open.
+- Decision: Retain the distinct storage and runtime evidence for independent review. Fix status remains with the independent reviewer or user.
+- Artifacts/logs: `build/res14-overlay-20261205.log`, `src/gp_lifecycle_recovery.cpp:55`, `src/gp_lifecycle_recovery.hpp:16` and the archived evidence indexed by step `20261205-1635-apdu-install-recovery-review`.
