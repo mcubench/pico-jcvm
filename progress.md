@@ -41694,3 +41694,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The reviewed factory applies build capability rules. The evidence supports the documented RSA boundary for the tested image. It does not establish a broader production algorithm policy or exhaustive current-image acceptance and refusal for every key family.
 - Decision: Full profile-by-profile key-size acceptance evidence remains open. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `tools/test-javacard-support.py`, `README.md` and `TODO.md` HOST-01.
+
+## 2026-12-05 Review crypto fallback and refusal paths 1 min
+
+- Step-Id: `20261205-0915-crypto-fallback-review`
+- Task: CRY-14 with TX-13 and API-08 evidence cross-check. SPEC INV-04, INV-11, INV-12 and INV-23, SEC_INV_015 and SEC_INV_020.
+- When: '2026-12-05 09:15 CET' - '2026-12-05 09:16 CET'
+- Model: `GPT-6`
+- Change: Reviewed native Cipher selection and the intentional SCP03 initial-key path. Cipher rejects a disabled selector or an unmatched enabled cipher/padding pair. SCP03 permits the SPEC test key when the store has neither the keyset nor personalization marker and refuses a missing keyset if the marker remains (`choupi/src/native_cipher.cpp:299-341`, `src/scp03.cpp:91-109`).
+- Validation: Support-generator tests passed 17/17, `ASAN_OPTIONS=detect_leaks=0 tools/test-scp03-keys` passed 28/28 and `tools/security-requirements check` reported 0 errors.
+- Result: The reviewed factory selects an exact enabled pair. The intentional initial-key path remains distinct from the unresolved TX-13 case where recovery could lose both durable records. The checks do not establish lack of downgrade after fallback to an older snapshot.
+- Decision: Physical storage recovery of personalized credentials and broader factory refusal remain open. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/cry14-review-20261205.log` and progress step `20261204-1742-recovered-privilege-review`.
