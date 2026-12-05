@@ -41718,3 +41718,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The source supports a full comparison across the required content bytes and confirms the existing finding that the decision has no redundant verification. The Java Card interface still relies on the applet to withhold or clear plaintext as specified.
 - Decision: Fault resistance, ARM timing evidence and applet-level failure handling remain open. No new firmware, VPCD or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: API source above and the CRY-15 tracker evidence.
+
+## 2026-12-05 Review AEAD nonce restrictions across resets 1 min
+
+- Step-Id: `20261205-0923-aead-nonce-lifetime-review`
+- Task: CRY-17. SPEC INV-04 and INV-13, SEC_INV_013.
+- When: '2026-12-05 09:23 CET' - '2026-12-05 09:24 CET'
+- Model: `GPT-6`
+- Change: Reviewed native GCM and CCM initialization. Explicit nonces come from applet buffers and are checked for length and range. The GCM overload without an explicit nonce uses a fixed zero nonce. The reviewed paths allocate transient AEAD state and do not record per-key nonce history across reset (`choupi/src/native_cipher.cpp:1094-1112,1200-1218`).
+- Validation: `tools/test-native-index` passed 8/8 and `tools/security-requirements check` reported 0 errors. Neither check exercises nonce reuse policy or persistence.
+- Result: The source establishes nonce shape checks. It does not show platform enforcement of per-key nonce uniqueness for applet-facing GCM or CCM. Algorithm selection and nonce validity checks do not establish uniqueness across calls or resets.
+- Decision: Applicable nonce policy and reset-spanning enforcement evidence remain open. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: Native source locations above and the CRY-17 tracker entry.
