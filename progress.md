@@ -41946,3 +41946,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The reviewed paths perform range checks independently of the Java API. The earlier API-14 finding remains relevant to native MAC output because its copy relies on agreement between session metadata and the backend vector length.
 - Decision: Malformed-range coverage at the native entry points and the remaining crypto families require further evidence. Fix status remains with the independent reviewer or user.
 - Artifacts/logs: `choupi/src/native_cipher.cpp:196-205,1115-1128,1239-1254`, `choupi/src/native_random.cpp:218-236,314-374`, `choupi/src/native_pqc.cpp:590-626,1248-1277` and API-14 step `20261204-1752-mac-output-review`.
+
+## 2026-12-05 Review native algorithm agility
+
+- Step-Id: `20261205-0942-algorithm-agility-review`
+- Task: CLIB-14. SPEC INV-02, INV-04, INV-07 and INV-08. Related requirement UPD-01.
+- When: '2026-12-05 09:42 CET' - '2026-12-05 09:43 CET'
+- Model: `GPT-6`
+- Change: Traced the Java Card 3.2 preview PQC support keys to the ARM build's conditional native sources. ML-KEM and ML-DSA demonstrate that firmware profiles can add native backends and select parameter sets. Reviewed UPD-01 evidence for authenticated field retirement.
+- Validation: `tools/test-javacard-support.py` passed 17/17 and `ASAN_OPTIONS=detect_leaks=0 tools/test-pqc-backend` passed 66/66. The requirements checker reported 0 errors. The host checks cover profile generation and backend vectors.
+- Result: Build-time algorithm selection has direct source and test evidence. Authenticated field retirement remains unsupported in the UPD-01 evidence. Existing platform boot security and lockdown scope still applies.
+- Decision: Keep build-time agility evidence and the field update gap for independent review. Fix status remains with the independent reviewer or user.
+- Artifacts/logs: `CMakeLists.txt:296-309`, `docs/supported-profile.md:90-108`, and `security/requirements.yaml` UPD-01.
