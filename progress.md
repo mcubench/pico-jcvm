@@ -42426,3 +42426,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The current offline run covers storage replay boundaries and owner-map reuse. It does not show repeated live applet INSTALL failure followed by successful reuse, or electrical power interruption on RP2350.
 - Decision: Keep the live VM and physical evidence gaps open. Leave assessment status to the independent reviewer or user.
 - Artifacts/logs: `build/res08-overlay-review-20261205.log`, `src/cap_load.cpp:327-397,500-514,1490-1578,1590-1598`, `src/cap_store.cpp:556-574`.
+
+## 2026-12-05 Verify the physical object-deletion admission gates
+
+- Step-Id: `20261205-1637-res09-object-deletion-gates`
+- Task: RES-09 and RES-17. SPEC INV-15 and INV-19. SEC_INV_015, SEC_INV_016 and SEC_INV_017.
+- Model: `GPT-6`.
+- Finding: The normal ARM persistent-reclamation path defers work while a transaction is active or the applet stack is live. It requires the retained-heap trace to converge before assembling persistent roots. An ambiguous package context also stops the request before persistent reclamation, leaving it latched. Ordinary heap maintenance has distinct volatile fallback behavior, so its partial-sweep logs do not establish persistent deletion.
+- Validation: `tools/test-object-deletion-policy` passed 25 checks. `tools/test-rmi-registry` passed its ambiguous-package, three-heap cycle and sibling-root checks. `tools/test-persistent-inventory` reported fail=0, including refusal on static-root read failure.
+- Result: The tests establish individual gate and tracing behavior. Long-running physical reclamation and a storage plateau on the current normal image remain unverified here.
+- Decision: Retain the previous distinct-AID lifetime gap and leave assessment status to the independent reviewer or user.
+- Artifacts/logs: `choupi/src/main.cpp:541-608,1701-1735`, `choupi/src/context.cpp:296-348`, `choupi/src/heap.cpp:2549-2593`, and the rerunnable wrappers above.
