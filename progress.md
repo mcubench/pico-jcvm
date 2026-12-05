@@ -42653,3 +42653,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The older hardware result supports successful replacement and reuse after reboot. Current evidence does not establish interrupted provisioning replay behavior, issuer-wide key uniqueness, or a secret-free audit record tied to a completed PUT KEY on the current image.
 - Decision: Retain the GP provisioning mechanism evidence and leave issuer policy and physical tear validation open. Assessment stays with the independent reviewer or user.
 - Artifacts/logs: `src/scp03.cpp:573-660`, `src/gp_get_data.hpp:33-78`, `src/ccid_device.cpp:2032`, archived EE11 provisioning evidence from `20261124-2305-gp-put-key`, and the Windows JCMathLib archive from `20261205-1110-windows-jcmathlib-pass`.
+
+## 2026-12-05 Review provisioning retry and audit evidence
+
+- Step-Id: `20261205-1645-provisioning-retry-audit-review`
+- Task: PRV-06 and PRV-07, with GP-07 and TX-13 cross-checks. SPEC INV-11, INV-12, INV-14 and INV-25. SEC_INV_010, SEC_INV_013, SEC_INV_019 and SEC_INV_020.
+- When: '2026-12-05 16:44 CET' - '2026-12-05 16:45 CET'
+- Model: `GPT-6`
+- Change: Reviewed PUT KEY retry preconditions and the public key information template. The command verifies the active security level, current-key selector and all three key blocks before replacing the keyset as one record. After a response is lost, the reported KVN can help reconcile which version is present. KVN is reusable and does not identify a provisioning operation. The personalization marker remains a separate commit. GET DATA emits only key identifiers, version, type and length.
+- Validation: `ASAN_OPTIONS=detect_leaks=0 tools/test-scp03-keys` passed 28/28 and `tools/test-gp-get-data` passed 29/29, including factory and personalized key-template cases. Reviewed the archived GPPro replacement logs and wrapper. Those logs capture GPPro output that can include the supplied fixture credential. `tools/security-requirements check` reported zero errors.
+- Result: The implementation supports version inspection and ordinary replacement. The evidence leaves interruption after keyset commit and before receipt of success unresolved. The diagnostic fixture logs do not establish a credential-free, per-device provisioning audit process. Historical TRNG factory probes establish functional output on the tested device and do not close the PRV-01 source-health finding.
+- Decision: Retain the provisioning evidence and gaps for independent review. Fix status remains with the independent reviewer or user.
+- Artifacts/logs: `src/scp03.cpp:563,573,627`, `src/gp_get_data.hpp:139`, `tools/test-gppro-scp03-vpcd:85`, and steps `20261205-1632-gp01-provisioning-review` and `20261204-1742-recovered-privilege-review`.
