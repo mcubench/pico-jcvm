@@ -42905,3 +42905,27 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The older physical evidence exercises an applet-thrown exception. The host checks cover fetch and context mechanisms separately. Integrated nested fetch failure, failure to restore the caller itself, and the separately documented library-static isolation finding remain outside that pass.
 - Decision: Retain the scoped AT-09 evidence and keep the confidentiality and integrity requirements open. Leave assessment status to the independent reviewer or user.
 - Artifacts/logs: `choupi/src/context.cpp:66-76`, `choupi/src/jc_bytecodes/bc_invoke.cpp:160-195,1335-1347,1456-1483`, `artifacts/logs/delpol3-sio-phys.log`, and step `20261204-0818-nested-fetch-review`.
+
+## 2026-12-05 Verify ATR and APDU-level transport evidence
+
+- Step-Id: `20261205-1653-atr-transport-review`
+- Task: AT-43 and T1-01, with T1-09 scope cross-check. SPEC INV-06, INV-09 and INV-22. SEC_INV_013, SEC_INV_015 and SEC_INV_021.
+- When: '2026-12-05 16:53 CET' - '2026-12-05 16:54 CET'
+- Model: `GPT-6`
+- Change: Reviewed the ATR constant, CCID exchange descriptor and bulk command classifier. IccPowerOn returns the fixed four-byte ATR without historical bytes. The descriptor advertises APDU-level exchange. Unsupported CCID parameter commands are rejected by framing. The PC/SC T=1 label does not establish a firmware T=1 block or PPS implementation.
+- Validation: `tools/test-ccid-rx-framing` passed. `tools/test-vpcd-protocol` initially hit a sandbox socket denial and passed 18/18 when rerun with local socket access. The recent PIN VPCD run observed the fixed ATR. Archived Windows GPPro evidence shows successful T=1-labelled connection and ISD SELECT after reconnect. `tools/security-requirements check` reported zero errors.
+- Result: The source supports T1-01 for the current ATR. The checks cover framing and a successful connection. They do not establish physical host handling of negotiation requests, malformed USB control traffic or bounded CCID time extension under sustained load.
+- Decision: Retain the scoped transport evidence for independent review. Fix status remains with the independent reviewer or user.
+- Artifacts/logs: `src/ccid_device.cpp:58,84,775`, `src/ccid_rx_framing.hpp:72` and steps `20261205-1023-windows-replug-recovery` and `20261205-1652-pin-retry-acceptance-review`.
+
+## 2026-12-05 Verify memory reuse confidentiality evidence
+
+- Step-Id: `20261205-1653-memory-reuse-acceptance-review`
+- Task: AT-15, with LIFE-10 and CRY-12 cross-checks. SPEC INV-15, INV-19, INV-21 and INV-27. SEC_INV_011 and SEC_INV_016.
+- When: '2026-12-05 16:53 CET' - '2026-12-05 16:53 CET'.
+- Model: `GPT-6`.
+- Finding: JCVMArray value-initializes newly owned storage and wipes owned mutable trivially copyable buffers before freeing them. Moving committed non-transient array contents to compact tag backing runs the old buffer through that release path. SmallBytes, used for array reference-owner metadata, frees its underlying allocation without the same wipe. This is a distinction in native storage cleanup and does not establish applet access to those bytes.
+- Validation: `tools/test-jcvmarray-allocation` passed nine checks, `tools/test-sensitive-buffer` passed 4/4 and `tools/test-jcarray` passed. The allocation harness checks failure propagation and counts deallocations, but it does not inspect the bytes at free or verify reuse across applet owners. Sensitive-buffer checks directly inspect selected buffers after guard release.
+- Result: The source and host tests provide limited RAM initialization and cleanup evidence. Cross-owner reuse on normal ARM and unobservable residual data across all native allocation types remain unverified.
+- Decision: Retain the distinction between source-level wiping and the AT-15 acceptance gap. Leave assessment status to the independent reviewer or user.
+- Artifacts/logs: `choupi/src/jcvm_types/jcvmarray.hpp:49-65,73-83`, `choupi/src/jc_types/jc_array.cpp:259-277`, `choupi/src/jcvm_types/small_bytes.hpp:52`, `tests/unit/jcvmarray_allocation/jcvmarray_allocation_test.cpp:68-76`.
