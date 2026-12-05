@@ -41778,3 +41778,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The source supports the intended full visitation for OwnerPIN at a fixed comparison length. The two library calls do not provide equivalent source-level assurance, and their presence alone does not establish a measurable secret-dependent timing difference.
 - Decision: ARM timing evidence and the assessment of sensitivity for the remaining comparison paths remain open. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: Native source locations above and `tools/test-util-compare`.
+
+## 2026-12-05 Verify the Windows enumeration follow-up
+
+- Step-Id: `20261205-0928-windows-pnp-followup`
+- Task: WIN-MAXCRYPTO-20261205.
+- When: '2026-12-05 09:28 CET' - '2026-12-05 09:28 CET'.
+- Model: `GPT-6`.
+- Change: Recorded the external PnP, GPPro and native Windows PC/SC outputs. Compared the known-good and candidate UF2 layouts.
+- Validation: Both images use family `0xe48bff59`, start at `0x10000000`, and contain 4,096 erased storage pages at `0x10100000` through `0x101FFFFF`. The candidate has 2,169 firmware pages, compared with 2,092 in the reference. The source diff leaves the USB descriptors unchanged.
+- Result: The candidate produced no Pico USB device in the PnP listing and PC/SC returned `0x8010002E` with its service running. The same-port reference comparison is still pending.
+- Decision: Record BOOTSEL visibility and runtime enumeration with `6ca9856b` before changing the image or Windows tools.
+- Artifacts/logs: Windows console output supplied in chat and recorded in `.agent/EXT_REQUESTS.md`.

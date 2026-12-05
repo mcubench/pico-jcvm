@@ -21,6 +21,13 @@ helper timed out waiting for the first Windows device arrival event and
 produced no CSV. Its hash matches the helper used in the successful
 November 29 run.
 
+The December 5 follow-up with `97b0077d` plugged in normally returned no
+present `VID_2E8A` devices, an empty GPPro listing, and `certutil -scinfo`
+reported `SCARD_E_NO_READERS_AVAILABLE` (`0x8010002E`) while the Smart Card
+Resource Manager was running. The next comparison is with `6ca9856b`.
+Record whether the `rp2350` volume appears in BOOTSEL on that same port
+before copying the reference image.
+
 Before restarting the full campaign, plug in normally without BOOTSEL.
 On the same Windows machine and USB port, capture the output of these quick
 checks from the extracted package directory:
