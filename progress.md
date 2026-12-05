@@ -42378,3 +42378,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The LOAD staging array stays outside the interpreter's ordinary CAP admission path until validation. The ARM isolation inventory documents a missing MPU/XN enforcement layer. The native opcode policy test covers the software trust decision only. Integrated LOAD sequencing, interrupted transfer recovery and hardware staging isolation evidence remain open.
 - Decision: Retain the rollover and isolation gaps for independent review. Fix status remains with the independent reviewer or user.
 - Artifacts/logs: `src/cap_load.cpp:1221,1256,1273`, `src/cap_load.hpp:111`, `docs/security/architecture-security.md`, `build/apdu18-short-apdu-20261205.log` and step `20261203-1401-load-session-review`.
+
+## 2026-12-05 Verify CAP admission size and resource boundaries
+
+- Step-Id: `20261205-1635-cap-admission-resource-review`
+- Task: RES-06, RES-07, CAP-22 and BCV-29. SPEC INV-11, INV-18, INV-22 and INV-28. SEC_INV_009, SEC_INV_015, SEC_INV_017 and SEC_INV_018.
+- When: '2026-12-05 16:35 CET' - '2026-12-05 16:35 CET'.
+- Model: `GPT-6`.
+- Finding: The CCID and VPCD card managers share the same cumulative staging and final CAP size checks. On ARM, LOAD reports cooperative progress between validation phases. Those calls service USB and feed the watchdog. The control-flow validator itself has no cooperative progress calls, and its temporary allocations are outside the recoverable allocation scope used for VM method entry.
+- Validation: `tools/test-cap-parser` passed 4,225 checks with 100,000 fuzz inputs and 48 corpus files. `tools/test-firmware-flash-boundary` passed. `tools/test-cap-method-body-bounds` passed 11/11 and `tools/test-cap-instruction-boundaries` passed 23/23, including the large branch-body check.
+- Result: The parser and flash tests cover separate size boundaries. The large-body test covers instruction decoding alone. None measures peak ARM heap or time through full admission, including Descriptor scans. The between-phase progress calls do not establish an in-phase deadline or controlled handling of allocator exhaustion.
+- Decision: Retain the integrated authenticated LOAD size and recovery gaps and the ARM admission resource gap. No physical or vulnerability reproduction was run. Leave assessment status to the independent reviewer or user.
+- Artifacts/logs: `src/cap_load.cpp:1104,1256-1315`, `src/ccid_device.cpp:1083-1092`, `choupi/src/main_pc.cpp:1695-1700`, `choupi/src/jc_handlers/jc_method.cpp:209,515`, `src/choupi_pico2.cpp:56-68`, `src/recoverable_allocation.cpp:65-89`.
