@@ -41826,3 +41826,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The reviewed AEAD data paths check backend output length before publication. This does not resolve the separate MAC result-size check under API-14 or establish the full native crypto buffer boundary.
 - Decision: Method-level failure coverage for short AEAD output and other native crypto output paths remains open. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: Native source locations above and progress step `20261204-1752-mac-output-review`.
+
+## 2026-12-05 Review coverage of crypto self-tests 1 min
+
+- Step-Id: `20261205-0935-crypto-self-test-review`
+- Task: CLIB-01. SPEC INV-04 and INV-27, SEC_INV_015.
+- When: '2026-12-05 09:34 CET' - '2026-12-05 09:35 CET'
+- Model: `GPT-6`
+- Change: Reviewed the normal ARM startup pass gate and the separate physical crypto checks. The firmware runs the configured startup VM entry point and derives TEST:PASS choupi_runtime from its status word. The reviewed startup path has no explicit per-algorithm KAT enumeration or failure-driven capability disablement (`src/choupi_pico2.cpp:381-404,523-526`). The repository has separate host-invoked physical symmetric and asymmetric KAT wrappers.
+- Validation: `tools/test-no-debug-traces` passed for normal ARM UF2 SHA-256 `c3e59951636cc0978452c17eee1c681260c7d1c8cdb22249eb0226d3718fb9a2`, and `tools/security-requirements check` reported 0 errors. The artifact test verifies build provenance and diagnostics exclusions.
+- Result: The startup marker establishes successful execution of the configured VM entry point. Existing acceptance KATs exercise crypto APIs but do not establish boot-time or on-demand self-testing tied to the enabled manifest.
+- Decision: Per-algorithm self-test coverage and response to a failed KAT remain open. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: `build/arm/build-provenance.txt`, `tools/test-symm-crypto-pcsc` and `tools/test-asymm-crypto-pcsc`.
