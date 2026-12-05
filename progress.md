@@ -42833,3 +42833,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The artifact and archived runtime evidence corroborate source identity and package identity. The bounded CCID host tests cover framing and progress policies. They do not establish end-to-end control and bulk races or replace the separately pending owner-run raw USB evidence.
 - Decision: Retain the checked fingerprint and transport evidence. Leave assessment status to the independent reviewer or user.
 - Artifacts/logs: `tools/build:189-202`, `tools/package-maxcrypto-windows-test:29-35`, and the Windows PQC support archive from step `20261205-1042-windows-pqc-support`.
+
+## 2026-12-05 Verify cryptographic key lifetime at deselection
+
+- Step-Id: `20261205-1651-key-lifetime-acceptance-review`
+- Task: AT-20, with CRY-02 and API-02 cross-checks. SPEC INV-04, INV-19, INV-21 and INV-27. SEC_INV_001, SEC_INV_011 and SEC_INV_013.
+- When: '2026-12-05 16:51 CET' - '2026-12-05 16:52 CET'
+- Model: `GPT-6`
+- Change: Reviewed native key access through the active heap, the ROM key-class check and the deselect lifetime guard in key access and Signature initialization. Key export helpers also validate destination length before writing.
+- Validation: Ran the existing transaction integration client with cases 170 and 178 against a fresh isolated image on the prebuilt PC emulator. The four checks passed. DES, HMAC and EC transient-deselect keys and engine state cleared after reselection (`009000`). EC, HMAC and RSA-CRT transient-deselect operations succeeded in the selected context (`079000`). `ASAN_OPTIONS=detect_leaks=0 tools/test-sensitive-buffer` passed 4/4. `tools/security-requirements check` reported zero errors.
+- Result: The VPCD evidence covers the tested key lifetime behavior. The buffer suite covers its own wipe guard. Key-specific access across applet contexts, persistent restore and current normal-image acceptance remain open.
+- Decision: Retain the scoped lifecycle evidence for independent review. Fix status remains with the independent reviewer or user.
+- Artifacts/logs: `build/at20-key-lifecycle-emulator-20261205.log`, `choupi/src/native_key.cpp:77,786`, `choupi/src/native_signature.cpp:796` and `tests/integration/jcsystem_transaction_applet_test.py:383`.
