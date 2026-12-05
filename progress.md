@@ -41610,3 +41610,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The source establishes component export through documented-style getters for keys accessible through those APIs. The reviewed architecture and product specification do not define which key objects, if any, carry a non-exportable policy or how such a policy would apply across alternative APIs.
 - Decision: Explicit export policy and corresponding coverage remain open. No new firmware, VPCD or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `docs/security/architecture-security.md` and the rerunnable native index wrapper.
+
+## 2026-12-05 Review native RNG seeding and state progression 1 min
+
+- Step-Id: `20261205-0904-native-rng-seeding-review`
+- Task: CRY-05. SPEC INV-04 and INV-23, SEC_INV_013 and SEC_INV_015.
+- When: '2026-12-05 09:04 CET' - '2026-12-05 09:05 CET'
+- Model: `GPT-6`
+- Change: Reviewed native RandomData entropy and CTR-DRBG state. ARM entropyWord calls the Pico SDK generator. The SDK mixes enabled entropy sources into a xoroshiro128** generator. Native CTR-DRBG seeds via this word source and saves advanced transient state before copying bytes to the caller. The secure-random branch emits SDK generator words directly (`choupi/src/native_random.cpp:68-85,172-236`, `pico_rand/rand.c:289-377`).
+- Validation: `tools/test-native-index` passed 8/8 and `tools/security-requirements check` reported 0 errors. Earlier physical evidence records functional generation in pseudo, secure and preseeded modes; it does not measure seeding quality.
+- Result: The source establishes which backend seeds CTR-DRBG and which service directly uses SDK output. It does not establish a cryptographic entropy assurance claim for that output or the DRBG seed. The native entropy callback has no failure result from the SDK word API.
+- Decision: Entropy-source assurance and physical seeding failure behavior remain open. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: Existing random-mode physical evidence in progress.md and progress step `20261204-1753-native-rng-failure-review`.
