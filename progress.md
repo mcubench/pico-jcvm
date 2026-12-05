@@ -42773,3 +42773,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The diagnostic test establishes containment of the selected injected sync and tag-commit failures. It does not cover arbitrary single failures or electrical interruption. The current tooling does not establish physical sanitization of superseded key records.
 - Decision: Retain the scoped deletion and recovery evidence. Leave assessment status to the independent reviewer or user.
 - Artifacts/logs: `tests/unit/sensitive_buffer/sensitive_buffer_test.cpp`, `tools/test-rollback-failure-physical`, `build/upd06-migration-review-20261205.log`, `artifacts/logs/rollback-failure-physical-20261201T195048Z.log`.
+
+## 2026-12-05 Verify reset event coverage and remaining boundaries
+
+- Step-Id: `20261205-1649-reset-event-acceptance-review`
+- Task: AT-60, with AT-13/14, APDU-15 and CCID-05 cross-checks. SPEC INV-06, INV-09, INV-11, INV-13 and INV-14. SEC_INV_010, SEC_INV_011, SEC_INV_021 and SEC_INV_024.
+- When: '2026-12-05 16:48 CET' - '2026-12-05 16:49 CET'
+- Model: `GPT-6`
+- Change: Compared CCID virtual power events, USB class reset and VPCD power-off, reset and disconnect. CCID virtual power events clear selection, SCP03, LOAD staging and the manager response queue. USB class reset also wipes transport buffers and drops pending endpoint work. Its callback leaves the separate manager response queue for the next virtual power-on to clear. VPCD termination invokes the applet and manager clear callbacks.
+- Validation: `tools/test-vpcd-session` passed 29/29, `tools/test-ccid-rx-framing` passed and `tools/test-ccid-progress-flow` passed 43/43. `tools/security-requirements check` reported zero errors. Cross-checked the 6/6 VPCD transient-clearing run and the three successful Windows cold reconnect timings with ISD SELECT 9000 on the archived normal image.
+- Result: The tests cover callback dispatch, transport staging and selected transient effects. The Windows archive verifies reconnect availability for that image. It does not record an authenticated channel or an open transaction before interruption. Retained-power USB suspend and disconnect, manager response clearing at bus reset, and physical power loss during a security-critical operation remain open.
+- Decision: Retain the distinct event evidence for independent review. Fix status remains with the independent reviewer or user.
+- Artifacts/logs: `src/ccid_device.cpp:108,775,1529`, `choupi/src/vpcd_session.cpp:103,256` and steps `20261204-0831-ccid-usb-event-review`, `20261205-1025-windows-reconnect-pass` and `20261205-1647-transient-clearing-acceptance-review`.
