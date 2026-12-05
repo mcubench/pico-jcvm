@@ -41658,3 +41658,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The tests establish logical namespace removal in the exercised model. They do not establish that a retained key handle is unusable after applet deletion and reinstall. Superseded flash copies remain within the recorded flash-access residual risk.
 - Decision: Key-specific handle invalidation and residual-data observations after deletion remain open. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
 - Artifacts/logs: `build/cry08-review-20261205.log` and `build/tx10-tx11-review-20261204.log`.
+
+## 2026-12-05 Review native key permission metadata 1 min
+
+- Step-Id: `20261205-0913-key-permission-metadata-review`
+- Task: CRY-10 with API-02 evidence cross-check. SPEC INV-18 and INV-19, SEC_INV_004, SEC_INV_008 and SEC_INV_013.
+- When: '2026-12-05 09:13 CET' - '2026-12-05 09:14 CET'
+- Model: `GPT-6`
+- Change: Reviewed the native KeyBuilder decision and later receiver validation. The applet requests a type or algorithm/memory pair; native code maps and validates it against supported combinations before constructing a trusted ROM NativeKey. Access checks compare runtime package and class identity and then apply the deselect policy (`choupi/src/native_key.cpp:77-87,283-302,632-655`).
+- Validation: `tools/test-native-index` passed 8/8 and `tools/security-requirements check` reported 0 errors. Existing API-02 physical evidence covers rejection of wrong key classes in selected crypto engines.
+- Result: The reviewed factory and receiver path use runtime class metadata for key access and validate the applet's requested parameters. The evidence does not establish that all paths preserve key type and lifetime metadata across applet dispatch and persistent restore.
+- Decision: End-to-end permission metadata integrity remains open. No new firmware or hardware run was performed. Fix status is for the independent reviewer or user.
+- Artifacts/logs: API-02 tracker evidence and the rerunnable native index wrapper.
