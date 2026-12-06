@@ -4,6 +4,8 @@
 #include <cstddef>
 #include <cstdint>
 
+#include "apdu_cla.hpp"
+
 namespace pico_jcvm {
 
 enum class CcidApduRoute : uint8_t {
@@ -17,6 +19,7 @@ enum class CcidApduRoute : uint8_t {
   AuthenticationFailed,
   Applet,
   NoApplet,
+  InvalidCla,
 };
 
 inline constexpr uint8_t kIsdAid[] = {0xa0, 0x00, 0x00, 0x01,
@@ -82,6 +85,17 @@ inline bool ccid_is_protected_gp_command(const uint8_t *apdu,
            apdu[1] == 0xcb || apdu[1] == 0xc0);
 }
 
+// Only the basic channel is supported: reject interindustry CLAs with channel
+// or command-chaining bits instead of silently running them on channel 0.
+// Returns 0 when the CLA is acceptable, otherwise the status word.
+inline uint16_t ccid_invalid_cla_status(const uint8_t cla) noexcept {
+  if (!is_valid_cla(cla)) return 0x6e00;
+  if (!is_interindustry_cla(cla)) return 0;
+  if (cla_channel(cla) != 0) return 0x6881;
+  if (is_chaining_cla(cla)) return 0x6884;
+  return 0;
+}
+
 inline CcidApduRoute route_ccid_apdu(const uint8_t *apdu,
                                      const size_t apdu_length,
                                      const bool powered,
@@ -90,6 +104,7 @@ inline CcidApduRoute route_ccid_apdu(const uint8_t *apdu,
                                          false) noexcept {
   if (apdu == nullptr || apdu_length < 2) return CcidApduRoute::Invalid;
   if (!powered) return CcidApduRoute::PoweredOff;
+  if (ccid_invalid_cla_status(apdu[0]) != 0) return CcidApduRoute::InvalidCla;
   if (ccid_is_default_isd_select(apdu, apdu_length) ||
       ccid_is_explicit_isd_select(apdu, apdu_length)) {
     return CcidApduRoute::SelectIsd;

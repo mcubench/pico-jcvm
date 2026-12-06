@@ -347,7 +347,7 @@ failing regression first. Batch hardware under REVIEW-FIX-HW-BATCH-20261206 in
 
 ### REV6-B6
 
-- [ ] Reject non-basic CLA in dispatch (`ccid_apdu_route.hpp`): `6881` for channel bits, `6E00` for invalid CLA, keep `0x80`/`0x84`/`0x00` GP paths. Extend `tests/unit/ccid_apdu_route_test.cpp` and add a VPCD check.
+- [x] Non-basic CLA rejected in `ccid_apdu_route.hpp`: `6881` channel bits, `6884` chaining bit, `6E00` invalid CLA; GP paths kept. Host test only; VPCD does not use this path. Physical bad-CLA run stays in REVIEW-FIX-HW-BATCH-20261206.
 
 ### REV6-B7
 

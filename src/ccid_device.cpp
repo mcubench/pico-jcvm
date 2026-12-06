@@ -824,6 +824,13 @@ void process_message(uint8_t rhport) {
       send_response(rhport, 0x80, nullptr, 0, 0x42);
       break;
     }
+    if (route == pico_jcvm::CcidApduRoute::InvalidCla) {
+      const uint16_t sw = pico_jcvm::ccid_invalid_cla_status(apdu[0]);
+      const uint8_t rejected[2] = {static_cast<uint8_t>(sw >> 8),
+                                   static_cast<uint8_t>(sw)};
+      send_response(rhport, 0x80, rejected, sizeof(rejected));
+      break;
+    }
 #ifdef CHOUPI_ENABLE_TELEMETRY
     debug_last_apdu_length =
         static_cast<uint8_t>(apdu_length < 5 ? apdu_length : 5);

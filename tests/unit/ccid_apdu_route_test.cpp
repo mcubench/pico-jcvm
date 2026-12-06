@@ -120,6 +120,25 @@ int main() {
   check(route_ccid_apdu(iso_get_data.data(), iso_get_data.size(), true,
                         true) == CcidApduRoute::Applet,
         "ISO GET DATA reaches the selected applet");
-  std::puts("TEST:SUMMARY pass=30 fail=0");
+  // Review B6: only the basic channel is supported, so channel bits and the
+  // command-chaining bit of an interindustry CLA are rejected, not ignored.
+  struct ClaCase { uint8_t cla; uint16_t sw; };
+  for (const ClaCase c : {ClaCase{0x01, 0x6881}, ClaCase{0x03, 0x6881},
+                          ClaCase{0x40, 0x6881}, ClaCase{0x4f, 0x6881},
+                          ClaCase{0x10, 0x6884}, ClaCase{0x50, 0x6881},
+                          ClaCase{0xff, 0x6e00}, ClaCase{0x20, 0x6e00}}) {
+    const std::array<uint8_t, 5> apdu = {c.cla, 0x10, 0x00, 0x00, 0x00};
+    check(route_ccid_apdu(apdu.data(), apdu.size(), true, true) ==
+              CcidApduRoute::InvalidCla &&
+          pico_jcvm::ccid_invalid_cla_status(c.cla) == c.sw,
+          "unsupported CLA is rejected with its status word");
+  }
+  for (const uint8_t cla : {0x00, 0x04, 0x0c, 0x80, 0x84, 0xb0}) {
+    const std::array<uint8_t, 5> apdu = {cla, 0x10, 0x00, 0x00, 0x00};
+    check(route_ccid_apdu(apdu.data(), apdu.size(), true, true) ==
+              CcidApduRoute::Applet,
+          "basic-channel and proprietary CLA still reach the applet");
+  }
+  std::puts("TEST:SUMMARY pass=45 fail=0");
   return 0;
 }

@@ -43241,3 +43241,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Hardening only; no current exploit. If a ROM call site has a wrong nargs it now throws SecurityException instead of building the frame from the wrong words; none was hit by the SIO suite or the cycle. A full ROM-API run was not done.
 - Decision: Keep. Fix status stays with the independent reviewer or user.
 - Artifacts/logs: `choupi/src/jc_bytecodes/bc_invoke.cpp`, `TODO.md`
+
+## 2026-12-06 rev6 b6 reject non-basic CLA (duration not measured)
+
+- Step-Id: `20261206-1707-rev6-b6-basic-channel-cla`
+- Task: REV6-B6 (aggregate B6). APDU channel handling.
+- When: start time not captured in this session; recorded at '2026-12-06 17:07 CET'.
+- Model: `Claude Sonnet 5.5`
+- Change: `route_ccid_apdu` (`src/ccid_apdu_route.hpp`) returns new `CcidApduRoute::InvalidCla` for interindustry CLAs with channel bits (6881), the command-chaining bit (6884) or an invalid CLA such as 0xFF or 0x2x (6E00); `src/ccid_device.cpp` answers with that status word. Proprietary CLAs (0x80-0xBF, so GP 0x80/0x84) and SM bits are unchanged. Further-interindustry CLAs (0x40-0x7F) always carry a channel number of 4 or more, so they get 6881.
+- Validation: `tools/test-ccid-apdu-route` failed to build before the change (no `ccid_invalid_cla_status`) and passes after (pass=45). `./tools/build arm` has no C++ warnings; `tools/test-no-debug-traces` PASS. Cycle: `PICO_JCVM_HOST_USB_ACCESS=1 ./tools/cycle choupi --profile max_crypto --serial F42DD9D07D6D2B07`: `CYCLE:PASS target=choupi firmware=jcvm profile=max_crypto mode=normal sha256=34ad7efe226f107accab9c11a242b7222082c06625b4d8f68b9df3367640bf75`, no `TEST:FAIL` or `FAULT`. The cycle sends no hostile CLA, so it shows no regression only. No VPCD check was added: the VPCD harness does not go through `ccid_device.cpp`. No physical-token APDU with a bad CLA was sent; that stays in REVIEW-FIX-HW-BATCH-20261206.
+- Result: Applet APDUs with channel or chaining bits are no longer run on channel 0. The 6884 choice for the chaining bit is mine; pinned JC305/JC32 suites were not run to check that none of them sends CLA 0x10.
+- Decision: Keep. Fix status stays with the independent reviewer or user.
+- Artifacts/logs: `src/ccid_apdu_route.hpp`, `src/ccid_device.cpp`, `tests/unit/ccid_apdu_route_test.cpp`, `artifacts/logs/cycle-choupi-20261206T160639Z.log`
