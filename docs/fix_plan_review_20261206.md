@@ -2,7 +2,7 @@
 
 - **Date:** 2026-12-06
 - **Draft status:** plan only. Nothing is implemented. Review it before any step starts.
-- **Source:** [aggregated review](review_claude_kimi_glm53_aggregated_20261206.md) (IDs A1, B1…B10). Baseline `797a5998`.
+- **Source:** [aggregated review](review_claude_kimi_glm53_aggregated_20261206.md) (IDs A1, B1…B13, D9…D14). Baseline `797a5998`. The `review_rt_*` findings were folded in the same day (aggregate section 6).
 - **Governing rules:** [AGENTS.md](../AGENTS.md), [SPEC.md](../SPEC.md), [SEC_SPEC.md](../SEC_SPEC.md).
 - **Not covered here:** P2 to P5 items of the aggregate (entropy, DES, hygiene, tracker, quantitative campaigns) and the user decisions E1 to E6. These are listed in section 4.
 
@@ -42,6 +42,11 @@
 - When two applets in different packages share one library, whose context is "current" for a static read? Does the answer change for sibling applets in one package, which share a context?
 - Does an applet that stores a reference into a library static intend to share it? If so the supported mechanism is SIO, so should a cross-context static store be rejected outright?
 
+**Added by RTK-01 (rt review).** A call into library code moves argument words into the new frame without rebasing their owner markers (`jc_method.cpp:398-400,513-526`, `stack.cpp:126-180`). The pseudo-owner `0xff` therefore stands for the library package while the heap that holds the object is the calling applet's. Two consequences for the fix:
+
+- `bc_putstatic_a` must resolve `0xff` to the **active applet context** (the heap's owner), not `getCurrentPackageID()`. Same for the read-back comparison in `getPersistentRefWithOwner`.
+- Add a handle-collision test: victim V has a live array at the same raw handle `h` that A passed. V's call must get a `SecurityException`, not V's own array.
+
 **Regression tests** (extend the existing suite):
 
 - `tests/integration/sio_cross_aid_vpcd_test.py:1292-1316` and fixture `tests/fixtures/local/sio_cross_aid_fixture/service/ServiceApplet.java:637-649`. Run `tools/test-sio-cross-aid-vpcd` and `tools/test-review-regressions` first. Per the Kimi review the four open cases are in `build/review-regressions/sio-review.log`. Case 8070 expects `7101` and gets `71DC`.
@@ -66,7 +71,8 @@ Each item is a small, bounded fix. Order below is the suggested order.
 - **Files:** `choupi/src/jc_bytecodes/bc_return.cpp` (`bc_areturn`, `bc_sreturn`, `bc_ireturn`, `bc_return`). Each calls `stack.recordMethodReturn(kind)` (`stack.hpp:208`) but compares nothing.
 - **Fix:** resolve the declared return type of the executing method once, from validated Descriptor metadata, and compare it with the opcode's kind before the frame is popped. Throw on mismatch. Cover the root frame and the sensitive-return path.
 - **Open question:** Descriptor-less packages have no declared return type (see D2 in the aggregate). Decide whether mismatch checking applies only when a Descriptor is present, or whether such packages must be rejected for this check.
-- **Failing test first:** a malformed CAP whose method returns a different kind from its declaration. Use the `test-cap-malformed-vpcd` pattern.
+- **Also (rt review):** `select()` reads a returned reference as true (`main.cpp:2522-2602`, `choupi_vm_select_applet`). Require a `Short` result at that native boundary and add the same check on the SIO return path. Not counted as a security hole by the reviewers, but it is a return-contract defect.
+- **Failing test first:** a malformed CAP whose method returns a different kind from its declaration, and an applet whose `select()` returns a reference. Use the `test-cap-malformed-vpcd` pattern.
 
 ### B3. Static initialisation for load-only libraries (CAP-14, `SEC_INV_019`)
 
@@ -111,15 +117,47 @@ Each item is a small, bounded fix. Order below is the suggested order.
 
 ### B9. Aborted-transaction references in other contexts (TX-16/26, `SEC_INV_004/005`)
 
-- **Files:** `choupi/src/context.cpp:537-560` (`on_applet_transaction_end`), `choupi/src/jc_handlers/flashmemory.cpp:399-407`, `choupi/src/heap.cpp:2549-2574`.
-- **Fix direction:** first find out whether a context-A transaction-created object can be stored in a context-B root at all. Cross-context stores of such objects go through SIO and the FW-28 store bans. If they cannot, the finding reduces to documenting why the shortcut is sound. If they can, extend the nulling sweep to the other contexts' roots.
-- **Test first:** an SIO scenario where the server creates an object inside a transaction, hands the reference to the client, then aborts. Add it to `tools/test-sio-cross-aid-vpcd` or `test-review-regressions`.
+- **Reachable (RTK-02, rt review).** Server B keeps a `CLEAR_ON_RESET` `Object[]`. Client A starts a transaction, creates an object, passes it to B over SIO, B stores it in the array, A aborts, and a later B call returns the entry. SIO return restores `0xff` when the owner is A, so A gets a live reference where Java Card requires null-equivalent behavior. No use-after-free is claimed: the object is revived, not reclaimed.
+- **Files:** `choupi/src/context.cpp:528-561` (`on_applet_transaction_end`, nulls only `allocation.context`), `choupi/src/jc_types/jc_array.cpp:925-1000` (`setReferenceEntry`, foreign entries allowed in volatile arrays) and `:1379-1399` (`nullTransientReferenceEntries`, skips foreign owners), `shareable_arguments.hpp:217-247`, `bc_invoke.cpp:1500-1522`, `heap.cpp:2549-2574`.
+- **Fix:** for each tracked aborted `(owner package, handle)`, also invalidate matching entries in every registered foreign-reference array and instance and in other roots, not only the creating stack and heap. Do not skip a foreign entry whose recorded source owner matches the aborted allocation. Reclaim only after that sweep.
+- **Test first:** the SIO scenario above. Add variants for persistent and transient allocations, native factories, commit (no nulling), and later collection and reuse. Put it in `tools/test-sio-cross-aid-vpcd` or `tools/test-review-regressions`.
 
 ### B10. Power-up known-answer tests (CLIB-01, CRY-19)
 
 - **Needs a decision first:** scope. Options: test every enabled algorithm at boot, or only a small set (AES, SHA-256, RNG, one asymmetric). Boot time and flash use grow with scope.
 - **Fix direction:** add a self-test module, run it at boot, disable the algorithm on failure and report `FAULT`. Reuse existing known-answer vectors from the test harnesses, not new ones. mbedTLS `selftest.c` is not compiled (`CMakeLists.txt:252-320`).
 - **Test:** inject a corrupted vector in a PC build and confirm the algorithm is disabled.
+
+### B11. Reference-array component type namespace (BCV-15, `SEC_INV_018`)
+
+- **Files:** `choupi/src/jc_types/jc_array.hpp:68-71` (`reference_type` is a cp offset only), `bc_array_access.cpp:172-200`, `jc_array.cpp:989-1063`, `bc_object.cpp:791-815`. Tracked as RV-20261106-27 in `TODO.md`.
+- **Fix:** keep the defining package ID (or a resolved package-plus-class identity) with the array, resolve source and target types in their own namespaces on every `aastore`, `checkcast` and `instanceof`, including nested arrays and restore from persistent metadata. Keep the `0xffff` `Object[]` wildcard explicit.
+- **Test first:** two packages with colliding cp indexes, an array allocated in a library and then stored into by an applet, compatible and incompatible elements, and a fresh restore.
+
+### B12. Scratch allocation panic in Util/ArrayLogic copy and fill (SEC_INV_017, SEC_INV_015)
+
+- **Files:** `choupi/src/jni.cpp:530,567,2376,2406`, `src/recoverable_allocation.cpp:66-70`. Known from `docs/review_20261127.md` item 3.
+- **Fix:** copy in chunks that keep the overlap semantics of the atomic path, or enter `RecoverableAllocationScope` and map `bad_alloc` to `SystemException.NO_RESOURCE`. Reserve resources before changing destination state.
+- **Test first:** a large `arrayCopyNonAtomic` or ArrayLogic copy with transient RAM nearly exhausted. Today the card panics; after the fix the applet must see a catchable exception.
+
+### B13. OwnerPIN validated-state eviction (SEC_INV_022, TX-22)
+
+- **Files:** `choupi/src/native_owner_pin.cpp:36,107-112`. Known from `docs/review_20261127.md` item 1.
+- **Fix:** keep validated state per PIN with a lifetime tied to the PIN object and to card reset. Do not weaken the durable-before-compare charging.
+- **Test first:** an applet that validates 9 PINs, then checks `isValidated()` on the first.
+
+### D9 to D14. Hardening and confirm-first items
+
+Small items from the rt reviews, all low severity. Details and requirement IDs are in the aggregate (P3 table):
+
+| Item | Change |
+|---|---|
+| D9 | `frame.cpp:59-72`: check `tos <= op` before decrementing. `stack.cpp:542-643`: check the depth before forming `TOS - n`. Sanitizer test at those boundaries. |
+| D10 | `cap_store.cpp` `validate_header`: require `applet_aid_length` 5..16 for every instance. Unit test with a forged header and matching CRC. |
+| D11 | `shareable_arguments.hpp`: typed `Primitive` check for one-word SIO parameters and a valid low/high pair for int. Test with a reference word in a short argument. |
+| D12 | Measure the Descriptor re-walk stall with a crafted CAP, then precompute an offset set once per Descriptor. |
+| D13 | `bc_invoke.cpp:1576-1582`: make the `invokeinterface` nargs check unconditional. |
+| D14 | Confirm first, no fix yet: RMI natives exported to dynamic packages (SEC-06), Descriptor-free `invokespecial` (RTK-H02), exception range PC (`bc_exceptions.cpp:338-345`, RTK-H05), restore re-validation (RTK-H04). |
 
 ## 3. Suggested sequence
 
@@ -132,6 +170,8 @@ Each item is a small, bounded fix. Order below is the suggested order.
 | 5 | B3, B4, B9 | Install and transaction semantics. Needs the B4 decision. |
 | 6 | A1 (Option 1) | After the tests and design questions are settled. |
 | 7 | B10 | After the scope decision. |
+| 8 | B11, B12, B13 | Medium items from the rt reviews. B11 and B12 are tracked or known already. |
+| 9 | D9 to D13 | Small hardening, batch in one commit. D12 and D14 need confirmation first. |
 
 ## 4. Not in this plan
 

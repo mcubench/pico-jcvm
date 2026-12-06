@@ -43121,3 +43121,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: No firmware, test or requirement status changed. No statuses or evidence were edited. The `planned_fix` key is new to the YAML and not known to the tool; `check` accepts it, `generate` was not run.
 - Decision: Implement per the plan, starting with a failing A1 regression. Fix status stays with the independent reviewer or user.
 - Artifacts/logs: `docs/fix_plan_review_20261206.md`, `docs/review_claude_kimi_glm53_aggregated_20261206.md`, `.agent/EXT_REQUESTS.md`, `TODO.md`, `security/requirements.yaml`.
+
+## 2026-12-06 Fold the review_rt CAP reviews into the fix list (duration not measured)
+
+- Step-Id: `20261206-1536-review-rt-fold-in`
+- Task: Security validation follow-up. Extends `20261206-1528-review-aggregate-fix-plan`. SEC_INV_001/002/004/005/009/015/017/018/022 and the rows named in the plan.
+- When: start time not captured in this session; recorded at '2026-12-06 15:36 CET'.
+- Model: `Claude Sonnet 5.5`
+- Change: Read `docs/review_rt_kimi_20261206.md` and `docs/review_rt_glm53_20261206.md` (committed unmodified in this step) and folded them into `docs/review_claude_kimi_glm53_aggregated_20261206.md` (section 6, new items B11-B13 and D9-D14, amended A1, B2, B9, new disagreement row) and `docs/fix_plan_review_20261206.md` (A1 handle-collision and active-context requirement, B2 `select()` return, B9 reachable abort case, new B11-B13 and D9-D14). Added matching entries to `TODO.md` and extended `planned_fix` pointers in `security/requirements.yaml` (43 rows now carry one).
+- Validation: `tools/security-requirements check` reported 0 errors and `dashboard` left `security/DASHBOARD.md` unchanged. Re-read five claims against source: `frame.cpp:59-72`, `jni.cpp:530` with `recoverable_allocation.cpp:66-70`, `cap_store.cpp:727,779`, `jc_array.hpp:68-71`, `shareable_arguments.hpp:74,108,111,159`. All present as described. RTK-02, SEC-02, SEC-06 and RTK-H02/H04/H05 are taken from the reports. No build, test or hardware run.
+- Result: RTK-01 and RTK-02 confirm A1 and B9 and make the B9 case concrete. RTK-03, SEC-01 and SEC-09 were already tracked or known and are now in the plan. GLM-rt's summary omits the known A1 item and disagrees with Kimi-rt. No requirement status changed.
+- Decision: Implement per the plan, starting with a failing A1 regression. Fix status stays with the independent reviewer or user.
+- Artifacts/logs: `docs/review_rt_kimi_20261206.md`, `docs/review_rt_glm53_20261206.md`, `docs/fix_plan_review_20261206.md`, `docs/review_claude_kimi_glm53_aggregated_20261206.md`, `TODO.md`, `security/requirements.yaml`.

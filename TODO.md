@@ -21,7 +21,7 @@ normal image where practical. Measure before optimizing.
   See [review acceptance](#open-review-acceptance) for the open cases.
 - **P0.** [REV6-A1](#rev6-a1) library-static owner laundering (SEC_INV_001/002).
   Deferral lifted 2026-12-06.
-- **P1.** [Review 2026-12-06 fixes](#review-2026-12-06-fixes) B1-B10 (small
+- **P1.** [Review 2026-12-06 fixes](#review-2026-12-06-fixes) B1-B13 (small
   firmware fixes, each with a failing regression first).
 - **P1.** Persistence semantics (RV-05, RV-45, RV-47, RV-49/50), interpreter
   memory safety (RV-02/03/30, CAPIN-09/10), CAP linkage (CAPIN-01/05/06/11,
@@ -323,7 +323,7 @@ failing regression first. Batch hardware under REVIEW-FIX-HW-BATCH-20261206 in
 
 ### REV6-A1
 
-- [ ] Fix library-static owner laundering (`bc_static.cpp:345-353`, `jc_static.cpp:292-325`). Creator context is the owner, a foreign read throws SecurityException, DELETE and rolled-back install null library statics owned by the removed package, applet-owned arrays stay rejected. Variants: write, arrays, instances, repeated calls, reset/reload, deletion, two packages sharing one library. Cases in `build/review-regressions/sio-review.log`. See [plan A1](docs/fix_plan_review_20261206.md#a1-static-field-owner-laundering-sec_inv_001002-fw-0104-shr-01).
+- [ ] Fix library-static owner laundering (`bc_static.cpp:345-353`, `jc_static.cpp:292-325`). Creator context is the owner, a foreign read throws SecurityException, DELETE and rolled-back install null library statics owned by the removed package, applet-owned arrays stay rejected. Resolve the "current" owner to the active applet context, not the library package (RTK-01). Variants: write, arrays, instances, repeated calls, reset/reload, deletion, two packages sharing one library, and a handle collision where the victim has a live array at the same raw handle. Cases in `build/review-regressions/sio-review.log`. See [plan A1](docs/fix_plan_review_20261206.md#a1-static-field-owner-laundering-sec_inv_001002-fw-0104-shr-01).
 
 ### REV6-B1
 
@@ -331,7 +331,7 @@ failing regression first. Batch hardware under REVIEW-FIX-HW-BATCH-20261206 in
 
 ### REV6-B2
 
-- [ ] Check the declared return type against the executed return opcode (`bc_return.cpp`) when a Descriptor is present. Document that Descriptor-less packages rely on typed pops.
+- [ ] Check the declared return type against the executed return opcode (`bc_return.cpp`) when a Descriptor is present. Document that Descriptor-less packages rely on typed pops. Also require a `Short` result for `select()` (`main.cpp:2522-2602`) and check the SIO return path.
 
 ### REV6-B3
 
@@ -359,11 +359,28 @@ failing regression first. Batch hardware under REVIEW-FIX-HW-BATCH-20261206 in
 
 ### REV6-B9
 
-- [ ] Find out whether an aborted-transaction object can be stored in another context's root. If so, extend the nulling sweep beyond the allocating context (`context.cpp:537-560`); if not, document why the shortcut is sound. Add the SIO abort scenario.
+- [ ] Extend the abort sweep to foreign entries. RTK-02 shows it is reachable: an SIO server keeps the client's transaction-created object in a `CLEAR_ON_RESET` `Object[]` (`context.cpp:528-561`, `jc_array.cpp:1379-1399` skips foreign owners). Add the SIO abort scenario with commit, persistent and native-factory variants.
 
 ### REV6-B10
 
 - [ ] Boot-time known-answer tests for a small core set (AES, SHA-256, RNG health, one RSA, one EC), reusing existing vectors; disable the algorithm and report `FAULT` on failure (CLIB-01).
+
+### REV6-B11
+
+- [ ] Keep the defining package with reference arrays and resolve `aastore`/`checkcast`/`instanceof` component types in their own namespace (`jc_array.hpp:68-71`, `jc_array.cpp:989-1063`, `bc_object.cpp:791-815`). Same work as RV-20261106-27 (see the RV list); test two packages with colliding cp indexes and a restore.
+
+### REV6-B12
+
+- [ ] Stop input-sized scratch allocations in `Util`/ArrayLogic copy and fill from panicking on heap exhaustion (`jni.cpp:530,567,2376,2406`): chunk the copy or use `RecoverableAllocationScope` and throw `NO_RESOURCE`. Known from `docs/review_20261127.md` item 3.
+
+### REV6-B13
+
+- [ ] Keep OwnerPIN validated state per PIN instead of an 8-entry evicting table (`native_owner_pin.cpp:36,107`). Test 9 validated PINs. Known from `docs/review_20261127.md` item 1.
+
+### REV6-D
+
+- [ ] Small hardening from the rt reviews (details in the plan, D9 to D13): check before decrementing in `Frame::pop_Value` and the deep-stack helpers; range-check `applet_aid_length` in `validate_header`; typed primitive check for SIO arguments; make the `invokeinterface` nargs check unconditional; measure and then fix the quadratic Descriptor re-walk.
+- [ ] Confirm before fixing (plan D14): RMI natives exported to dynamic packages, Descriptor-free `invokespecial`, exception range PC, restore re-validation.
 
 ### REV6-TRACKER
 
