@@ -1570,10 +1570,10 @@ void Bytecodes::bc_invokeinterface() {
                              .getImplementedInterfaceMethodOffset(
                                  classref, interface_ref, interface_method,
                                  false, context.getCurrentPackage());
-    // CAPIN-06: for code from an uploaded package, the operand nargs must
-    // match the resolved method's header, or the frame would be built from
-    // the wrong stack words.
-    if (uploaded_caller) {
+    // CAPIN-06: the operand nargs must match the resolved method's header, or
+    // the frame would be built from the wrong stack words. Applies to ROM
+    // callers too, as for invokevirtual (REV6-D13).
+    {
       Method_Handler resolved_handler(context);
       resolved_handler.setPackage(method_offset.first);
       if (resolved_handler.getArgumentCount(method_offset.second) != nargs) {

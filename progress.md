@@ -43229,3 +43229,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: No forged reference or native pointer was found for this path before the change; this closes the numeric-from-reference conversion. The positive controls (short and byte from primitive words) pass.
 - Decision: Keep. Fix status stays with the independent reviewer or user.
 - Artifacts/logs: `choupi/src/jc_bytecodes/shareable_arguments.hpp`, `tests/unit/rmi_registry/rmi_registry_test.cpp`
+
+## 2026-12-06 rev6 d13 invokeinterface nargs (duration not measured)
+
+- Step-Id: `20261206-1658-rev6-d13-invokeinterface-nargs`
+- Task: REV6-D (aggregate D13; SEC-05). RT-14.
+- When: start time not captured in this session; recorded at '2026-12-06 16:58 CET'.
+- Model: `Claude Sonnet 5.5`
+- Change: `bc_invokeinterface` (`choupi/src/jc_bytecodes/bc_invoke.cpp`) now checks that the operand nargs equals the resolved method's argument count for every caller, as `invokevirtual` does. Updated TODO REV6-B5, B7, B8 and REV6-D.
+- Validation: No failing test first: a mismatching nargs from ROM code cannot be constructed from a CAP, and the uploaded-caller case is already covered. One cycle covers D9, D10, D11 and D13: `PICO_JCVM_HOST_USB_ACCESS=1 ./tools/cycle choupi --profile max_crypto --serial F42DD9D07D6D2B07` (token F42D, ISD-only, no run live): `CYCLE:PASS target=choupi firmware=jcvm profile=max_crypto mode=normal sha256=758280a984ad43c9bb7089f8d9e047e89ff0980f080b541262e8ad4f42eb75ad`, 18 `TEST:PASS choupi_runtime`, no `TEST:FAIL` or `FAULT`; `tools/test-no-debug-traces` PASS on the same hash; 0 compiler warnings. Default `tools/test-sio-cross-aid-vpcd` (PC max_crypto): pass=35 fail=0. The cycle exercises no hostile input, so it shows no regression and is not evidence of the fix.
+- Result: Hardening only; no current exploit. If a ROM call site has a wrong nargs it now throws SecurityException instead of building the frame from the wrong words; none was hit by the SIO suite or the cycle. A full ROM-API run was not done.
+- Decision: Keep. Fix status stays with the independent reviewer or user.
+- Artifacts/logs: `choupi/src/jc_bytecodes/bc_invoke.cpp`, `TODO.md`

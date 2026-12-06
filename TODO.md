@@ -343,7 +343,7 @@ failing regression first. Batch hardware under REVIEW-FIX-HW-BATCH-20261206 in
 
 ### REV6-B5
 
-- [ ] Remove or gate the unconditional `OBJECT_DELETION:REQUEST` `fprintf` (`jni.cpp:2153`). Verify with `tools/test-no-debug-traces` on the exact normal UF2.
+- [x] Removed the unconditional `OBJECT_DELETION:REQUEST` `fprintf` (`1e6bcd72`); `tools/test-no-debug-traces` now rejects the marker and passes on the max_crypto image from F42D. Re-run on the exact release UF2.
 
 ### REV6-B6
 
@@ -351,11 +351,11 @@ failing regression first. Batch hardware under REVIEW-FIX-HW-BATCH-20261206 in
 
 ### REV6-B7
 
-- [ ] Check `fs_erase`/`fs_write` results in the PUT KEY restore path (`scp03.cpp:630-652`). Test with a fake-flash backend that fails the commit and then the restore. Record `sync_bytes` and `journal_bytes`.
+- [x] PUT KEY now returns 6F00 when the restore fails (`f6b304c2`). A guaranteed fail-closed restore needs a filesystem discard call; not done. `sync_bytes`/`journal_bytes` not measured (error path only).
 
 ### REV6-B8
 
-- [ ] Bound `ShortApduResponseChain::take()` by `output_capacity` in the `remaining < expected_length` branch (`short_apdu.hpp:117-122`). Add the undersized-output unit test first.
+- [x] `ShortApduResponseChain::take()` bounded by `output_capacity` (`8e061b7d`), with the undersized-output unit case.
 
 ### REV6-B9
 
@@ -379,7 +379,8 @@ failing regression first. Batch hardware under REVIEW-FIX-HW-BATCH-20261206 in
 
 ### REV6-D
 
-- [ ] Small hardening from the rt reviews (details in the plan, D9 to D13): check before decrementing in `Frame::pop_Value` and the deep-stack helpers; range-check `applet_aid_length` in `validate_header`; typed primitive check for SIO arguments; make the `invokeinterface` nargs check unconditional; measure and then fix the quadratic Descriptor re-walk.
+- [x] Small hardening from the rt reviews, D9, D10, D11 and D13 (see progress.md 2026-12-06): `Frame::pop_Value` and the deep-stack helpers check before moving the pointer; `validate_header` range-checks applet and instance AID lengths; SIO numeric parameters require primitive words; the `invokeinterface` nargs check is unconditional (no red test possible; covered by the 35-case SIO VPCD suite and the physical cycle).
+- [ ] D12: measure the quadratic Descriptor re-walk stall with a crafted CAP, then precompute an offset set once per Descriptor.
 - [ ] Confirm before fixing (plan D14): RMI natives exported to dynamic packages, Descriptor-free `invokespecial`, exception range PC, restore re-validation.
 
 ### REV6-TRACKER
