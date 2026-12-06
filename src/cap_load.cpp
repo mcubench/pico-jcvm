@@ -1313,6 +1313,14 @@ bool CapLoadSession::finishLoad() noexcept {
           static_cast<uint16_t>(code_length), load_data_ + offset))) {
     return false;
   }
+  // REV6-N2: DELETE refuses a package another one imports, so neither member
+  // of an import cycle could ever be removed. Reject the load that closes it.
+  if (cap_package_dependencies::closesImportCycle(
+          load_package_aid_, load_package_aid_length_,
+          jcvm::JC_Cap(static_cast<uint16_t>(code_length),
+                       load_data_ + offset).getImport())) {
+    return false;
+  }
   report_progress("recover");
   if (!recover_pending_lifecycle_state()) return false;
   report_progress("clear_orphans");

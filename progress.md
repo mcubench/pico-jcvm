@@ -43277,3 +43277,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Correction to the B2 record: the SIO return path is covered by the declared-type check only when the server package has a Descriptor (N4).
 - Decision: Keep. Fix status stays with the independent reviewer or user.
 - Artifacts/logs: `TODO.md`
+
+## 2026-12-06 rev6 n2 reject import cycles at LOAD (duration not measured)
+
+- Step-Id: `20261206-2240-rev6-n2-import-cycle-load-reject`
+- Task: REV6-N2 (RTK-07). RES-09, RES-11, RES-17, INV-11.
+- When: start time not captured in this session; recorded at '2026-12-06 22:40 CET'.
+- Model: `Claude Sonnet 5.5`
+- Change: `CapLoadSession::finishLoad` (`src/cap_load.cpp`) rejects a package whose imports reach its own AID through packages already stored. Graph walk in new `src/cap_import_cycle.hpp` (each stored package visited once, fails closed past 16 visited), Import-component readers in `src/cap_package_dependencies.hpp`. The check runs before any slot allocation or store, so a rejected LOAD changes no persistent state (no `sync_bytes`/`journal_bytes` measurement needed). Already-stored cycles are not removed. Status word of a rejected LOAD in the PC emulator: accepted by the test as 6A80 or 6985; I did not pin which.
+- Validation: `tools/test-cap-import-cycle` (host, pass=10): new header, red because it did not exist. `tools/test-import-cycle-vpcd` (PC max_crypto, patched tables CAP): at HEAD the two-package cycle was accepted at LOAD (FAIL), confirming RTK-07's LOAD acceptance; after the change pass=3 fail=0 (two-package cycle rejected, self import rejected, unpatched library still loads). Self import was already rejected at HEAD by another check. Regression with the change: `test-vpcd-multipackage`, `test-interface-only-library-vpcd`, `test-cap-upgrade-vpcd`, `test-rmi-external-link-vpcd`, `test-sio-cross-aid-vpcd` rc=0. `test-load-only-static-vpcd` fails identically at HEAD (B3's red test). `./tools/build arm`: no C++ warnings; `tools/test-no-debug-traces` PASS. Cycle: `PICO_JCVM_HOST_USB_ACCESS=1 ./tools/cycle choupi --profile max_crypto --serial F42DD9D07D6D2B07`: `CYCLE:PASS target=choupi firmware=jcvm profile=max_crypto mode=normal sha256=64142505f1796d4e98353e64935dc1b54aed58972392e173abab300c397c0601`, 18 `TEST:PASS choupi_runtime`, no `TEST:FAIL` or `FAULT`. The cycle sends no hostile LOAD; no physical cycle LOAD was run.
+- Result: A LOAD that completes an import cycle of two or more stored packages is refused, so the eight dynamic slots cannot be pinned this way. A longer cycle is covered by the unit test only, not by an emulator run.
+- Decision: Keep. Fix status stays with the independent reviewer or user.
+- Artifacts/logs: `src/cap_import_cycle.hpp`, `src/cap_package_dependencies.hpp`, `src/cap_load.cpp`, `tests/unit/cap_import_cycle_test.cpp`, `tests/integration/import_cycle_vpcd_test.py`, `tools/test-cap-import-cycle`, `tools/test-import-cycle-vpcd`, `artifacts/logs/cycle-choupi-20261206T214013Z.log`
