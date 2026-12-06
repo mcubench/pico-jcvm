@@ -43301,3 +43301,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: A caller no longer keeps a usable copy of a server exception created inside an aborted transaction.
 - Decision: Keep. Fix status stays with the independent reviewer or user.
 - Artifacts/logs: `choupi/src/jc_bytecodes/bc_invoke.cpp`, `tests/fixtures/local/sio_cross_aid_fixture/client/ClientApplet.java`, `tests/integration/sio_cross_aid_vpcd_test.py`, `artifacts/logs/cycle-choupi-20261206T215243Z.log`
+
+## 2026-12-07 rev6 n4 SIO return kind vs declared signature (duration not measured)
+
+- Step-Id: `20261207-0013-rev6-n4-sio-return-kind`
+- Task: REV6-N4 (RTK-H05). BCV-18, SHR.
+- When: start time not captured in this session; recorded at '2026-12-07 00:13 CET'.
+- Model: `Claude Sonnet 5.5`
+- Change: `buildShareableInitialLocals` (`choupi/src/jc_bytecodes/shareable_arguments.hpp`) reports the declared return nibble; new `sioReturnMatchesDeclared`. The SIO return path in `bc_invoke.cpp` throws SecurityException when the server's actual root return kind differs from the declared one, before any caller value is built. Applies only when the Descriptor signature was found; Descriptor-free servers keep the actual-kind behaviour.
+- Validation: `tools/test-rmi-registry` new case `verify_sio_return_kind_matches_declared_signature` did not compile before the change and passes after. Regression with the change (PC max_crypto): `test-sio-cross-aid-vpcd` 35/0, `test-rmi-client-vpcd` 18/0, `test-rmi-arrays-vpcd`, `test-rmi-subclass-vpcd`, `test-rmi-external-link-vpcd`, `test-pqc-sio-vpcd` pass; `test-sio-cleanup-vpcd` printed no summary line, not investigated. `./tools/build arm`: no C++ warnings; `tools/test-no-debug-traces` PASS. Cycle: `PICO_JCVM_HOST_USB_ACCESS=1 ./tools/cycle choupi --profile max_crypto --serial F42DD9D07D6D2B07` (token released by the other session, ISD-only): `CYCLE:PASS target=choupi firmware=jcvm profile=max_crypto mode=normal sha256=33bb13146810d607b756627844f3481dfe582ff269ec2110372c0b8b768165a2`, 18 `TEST:PASS choupi_runtime`, no `TEST:FAIL` or `FAULT`; the cycle sends no hostile SIO call.
+- Result: Defence in depth only. No end-to-end CAP with a server whose declared and actual return kinds differ was built; the B2 return-opcode check already stops that case inside a Descriptor-bearing server, so this check is not shown to fire in the emulator.
+- Decision: Keep. Fix status stays with the independent reviewer or user.
+- Artifacts/logs: `choupi/src/jc_bytecodes/shareable_arguments.hpp`, `choupi/src/jc_bytecodes/bc_invoke.cpp`, `tests/unit/rmi_registry/rmi_registry_test.cpp`, `artifacts/logs/cycle-choupi-20261206T231245Z.log`

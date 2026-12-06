@@ -140,7 +140,8 @@ inline bool buildShareableInitialLocals(
     Stack &caller_stack,
     std::array<InterpretorInitialLocal, 255> &initial_locals,
     uint8_t &initial_local_count,
-    const uint8_t caller_package_id = 0xff) {
+    const uint8_t caller_package_id = 0xff,
+    uint8_t *declared_return_type = nullptr) {
   if (signature_nibbles == nullptr || signature_nibble_count == 0 ||
       argument_word_count == 0) {
     return false;
@@ -177,6 +178,7 @@ inline bool buildShareableInitialLocals(
     }
     if (signature_cursor == signature_nibble_count) {
       found_return_type = true;
+      if (declared_return_type != nullptr) *declared_return_type = type;
       break;
     }
     if (initial_local_count == initial_locals.size() ||
@@ -275,6 +277,26 @@ inline bool buildShareableInitialLocals(
 
   return found_return_type && expected_argument_words == argument_word_count &&
          argument_word_index == argument_word_count;
+}
+
+// N4 (RTK-H05): whether the server's actual return kind is the one its
+// Descriptor signature declares (last type nibble).
+inline bool sioReturnMatchesDeclared(const uint8_t declared_nibble,
+                                     const Stack::ReturnKind actual) noexcept {
+  switch (declared_nibble) {
+  case 0x01: return actual == Stack::ReturnKind::Void;
+  case 0x02:
+  case 0x03:
+  case 0x04: return actual == Stack::ReturnKind::Short;
+  case 0x05: return actual == Stack::ReturnKind::Int;
+  case 0x06:
+  case 0x0a:
+  case 0x0b:
+  case 0x0c:
+  case 0x0d:
+  case 0x0e: return actual == Stack::ReturnKind::Reference;
+  default: return false;
+  }
 }
 
 } // namespace jcvm

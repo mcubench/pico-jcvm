@@ -2076,8 +2076,41 @@ void verify_sio_numeric_parameters_require_primitive_words() {
   assert(!call(0x03, true));  // byte from a reference word
 }
 
+// N4 (RTK-H05): the server's actual return kind must match the Descriptor.
+void verify_sio_return_kind_matches_declared_signature() {
+  using Kind = jcvm::Stack::ReturnKind;
+  const auto declared = [](const uint8_t signature_return) {
+    jcvm::Stack stack;
+    push_test_frame(stack, 0, 0, 1);
+    stack.push_Reference(make_reference(20));  // receiver word only
+    const uint8_t signature[] = {signature_return};
+    std::array<jcvm::InterpretorInitialLocal, 255> locals{};
+    uint8_t local_count = 0;
+    uint8_t return_type = 0xff;
+    const bool built = jcvm::buildShareableInitialLocals(
+        signature, sizeof(signature), 1, make_reference(30), stack, locals,
+        local_count, 1, &return_type);
+    return built ? return_type : 0xff;
+  };
+  assert(declared(0x01) == 0x01);
+  assert(declared(0x04) == 0x04);
+  assert(jcvm::sioReturnMatchesDeclared(0x01, Kind::Void));
+  assert(!jcvm::sioReturnMatchesDeclared(0x01, Kind::Short));
+  assert(jcvm::sioReturnMatchesDeclared(0x02, Kind::Short));  // boolean
+  assert(jcvm::sioReturnMatchesDeclared(0x03, Kind::Short));  // byte
+  assert(jcvm::sioReturnMatchesDeclared(0x04, Kind::Short));
+  assert(!jcvm::sioReturnMatchesDeclared(0x04, Kind::Reference));
+  assert(jcvm::sioReturnMatchesDeclared(0x05, Kind::Int));
+  assert(!jcvm::sioReturnMatchesDeclared(0x05, Kind::Short));
+  assert(jcvm::sioReturnMatchesDeclared(0x06, Kind::Reference));
+  assert(jcvm::sioReturnMatchesDeclared(0x0b, Kind::Reference));  // byte[]
+  assert(!jcvm::sioReturnMatchesDeclared(0x0b, Kind::Short));
+  assert(!jcvm::sioReturnMatchesDeclared(0x04, Kind::None));
+}
+
 int main() {
   verify_sio_numeric_parameters_require_primitive_words();
+  verify_sio_return_kind_matches_declared_signature();
   verify_dup_x_positive_depth();
   verify_unwind_to_depth_preserves_callers();
   verify_package_id_tracks_unwound_frames();

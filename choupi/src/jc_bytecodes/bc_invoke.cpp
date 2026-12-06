@@ -1403,6 +1403,7 @@ void Bytecodes::bc_invokeinterface() {
     uint8_t signature_nibble_count = 0;
     std::array<InterpretorInitialLocal, 255> initial_locals{};
     uint8_t initial_local_count = 0;
+    uint8_t declared_return_type = 0;
     const auto signature_status = getShareableMethodSignature(
         interface_info.first, interface_info.second, interface_method,
         signature_nibbles, signature_nibble_count);
@@ -1410,7 +1411,7 @@ void Bytecodes::bc_invokeinterface() {
       if (!buildShareableInitialLocals(
               signature_nibbles.data(), signature_nibble_count, nargs,
               server_reference, stack, initial_locals, initial_local_count,
-              context.getCurrentPackageID())) {
+              context.getCurrentPackageID(), &declared_return_type)) {
         TRACE_JCVM_DEBUG("SIO_INVOKE argument marshalling failed nibbles=%u",
                          static_cast<unsigned>(signature_nibble_count));
         throw Exceptions::SecurityException;
@@ -1487,6 +1488,13 @@ void Bytecodes::bc_invokeinterface() {
     }
 
     Stack &server_stack = server_context->getStack();
+    // N4: marshal only the kind the Descriptor declares. Descriptor-free
+    // servers have no declared kind and keep the actual-kind behaviour.
+    if (signature_status == ShareableSignatureStatus::Found &&
+        !sioReturnMatchesDeclared(declared_return_type,
+                                  server_stack.getRootReturnKind())) {
+      throw Exceptions::SecurityException;
+    }
     switch (server_stack.getRootReturnKind()) {
     case Stack::ReturnKind::Void:
       break;
