@@ -1,5 +1,44 @@
 # External validation requests
 
+## REVIEW-FIX-A1-20261206 — deferral lifted for library-static owner laundering
+
+Created 2026-12-06 15:24 CET. Record only, no external work. The user
+withdrew the 2026-12-01 deferral (commit `35e57edf`) of the
+shared-library static owner laundering that violates SEC_INV_001/002
+(FW-01/04, SHR-01). Decisions: creator context is the stored owner, a
+foreign read throws SecurityException, ownership stays per package context,
+DELETE and a rolled-back install null library statics owned by the removed
+package, and applet-owned arrays stay rejected. Details and steps are in
+[fix plan](../docs/fix_plan_review_20261206.md) (sections 1 and 4a).
+Expected return: a failing, then passing, regression for the cases in
+`build/review-regressions/sio-review.log` and the added variants. Remove this
+entry when the fix commit lands.
+
+## REVIEW-FIX-HW-BATCH-20261206 — one normal-image run for A1, B2, B3, B6
+
+Created 2026-12-06 15:24 CET. Not ready yet. After the A1, B2 (declared
+return type), B3 (load-only static init) and B6 (CLA rejection) fixes pass
+offline, build one warning-free normal `max_crypto` ARM image and run, on one
+working token chosen by `lsusb -v -d 2e8a:0009` `iSerial` (host access, per
+AGENTS.md): `tools/test-sio-cross-aid-physical`, the load-only static test,
+the CLA rejection checks and `tools/test-no-debug-traces` on the exact UF2.
+Expected return: pass/fail per test with the chip ID, UF2 hash, profile and
+logs under `artifacts/`. Do not start while a campaign is live.
+
+## REVIEW-CCID-ABORT-20261206 — settle the CCID ABORT disagreement on hardware
+
+Created 2026-12-06 15:24 CET. The Kimi review (K-10) says ABORT answers with
+SlotStatus without a full class-request plus bulk-abort state machine and that
+there is no suspend/resume policy. The GLM review rates CCID-05 partial-met.
+The reading is inconclusive, and the outcome decides whether SEC_INV_024
+counts as met. Run the existing `tools/test-ccid-progress-physical` and
+`tools/test-ccid-raw-frames` ABORT cases on one working token chosen at run
+time by `iSerial`, reader `Pico 2 CHOUPI CCID [JCVM CCID] (<CHIPID>) 00 00`.
+Add the cases that are missing: control-pipe ABORT during a long command,
+bulk ABORT, ABORT while idle, and a stalled-host session. Expected return:
+per-case result, the status bytes returned, chip ID, UF2 hash and logs, plus a
+statement of whether a missing state machine was observed.
+
 ## WIN-MAXCRYPTO-20261205 — run the refreshed ARM Windows campaign
 
 Created 2026-12-05 09:05 CET. The normal ARM max_crypto image was built

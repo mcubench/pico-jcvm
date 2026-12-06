@@ -43109,3 +43109,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The tests support accidental corruption detection and scoped recovery in simulated flash. They do not establish protection from deliberate flash modification, physical readout, or replay. The documented platform residual and INV-21 key-storage model still apply. Physical acceptance of the in-scope recovery behavior remains open.
 - Decision: Retain the scoped evidence for independent review. Fix status remains with the independent reviewer or user.
 - Artifacts/logs: `build/res14-overlay-20261205.log`, `src/cap_store.cpp:440`, `src/pico_filesystem.cpp:362` and `docs/security/architecture-security.md:89`.
+
+## 2026-12-06 Aggregate Kimi/GLM-5.3 security reviews and plan fixes (duration not measured)
+
+- Step-Id: `20261206-1528-review-aggregate-fix-plan`
+- Task: Security validation follow-up to the 2026-12-05 independent reviews. SEC_INV_001/002 (A1) and the B1-B10 items in the fix plan.
+- When: start time not captured in this session; recorded at '2026-12-06 15:28 CET'.
+- Model: `Claude Sonnet 5.5`
+- Change: Read `docs/review_kimi_20261205.md` and `docs/review_glm53_20261205.md` and wrote `docs/review_claude_kimi_glm53_aggregated_20261206.md` (fix list, disagreements, order). Wrote `docs/fix_plan_review_20261206.md` with per-item files, tests and the user decisions for A1, B1-B4, B6 and B10. Added `REVIEW-FIX-A1-20261206`, `REVIEW-FIX-HW-BATCH-20261206` and `REVIEW-CCID-ABORT-20261206` to `.agent/EXT_REQUESTS.md`, a Review 2026-12-06 fixes section to `TODO.md`, and a `planned_fix` pointer on 28 rows of `security/requirements.yaml`. The two source review files (Kimi and GLM-5.3) are committed unmodified. The two untracked `docs/review_rt_*` CAP reviews were not read, assessed or committed in this step.
+- Validation: `tools/security-requirements check` reported 0 errors and `dashboard` left `security/DASHBOARD.md` unchanged. Re-read four claims against source: the unconditional `OBJECT_DELETION:REQUEST` fprintf (`jni.cpp:2153`), the unbounded branch in `short_apdu.hpp:117-122`, the unchecked restore in `scp03.cpp:630-652`, and CLA routing in `ccid_apdu_route.hpp`. All four confirmed. No build, test or hardware run. `tools/test-stack-frame-guards` was not run.
+- Result: No firmware, test or requirement status changed. No statuses or evidence were edited. The `planned_fix` key is new to the YAML and not known to the tool; `check` accepts it, `generate` was not run.
+- Decision: Implement per the plan, starting with a failing A1 regression. Fix status stays with the independent reviewer or user.
+- Artifacts/logs: `docs/fix_plan_review_20261206.md`, `docs/review_claude_kimi_glm53_aggregated_20261206.md`, `.agent/EXT_REQUESTS.md`, `TODO.md`, `security/requirements.yaml`.

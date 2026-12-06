@@ -16,6 +16,7 @@ requirements:
     returned 71DC instead of 7101: the service read the client''s byte[] through a library static (build/review-regressions/sio-review.log,
     last run 2026-11-28; no fix commit since). Re-run before changing status.'
   owner: independent reviewer agent 2026-11-30
+  planned_fix: 'Fix planned 2026-12-06, plan item A1 in docs/fix_plan_review_20261206.md. Pointer only, not evidence or a status change.'
 - id: SEC_INV_002
   kind: invariant
   section: Security specification — invariants
@@ -31,6 +32,7 @@ requirements:
     last run 2026-11-28; no fix commit since). Re-run before changing status; the review traces the same
     reference as writable (one flash body, ''current'' owner). Write path not separately tested.'
   owner: independent reviewer agent 2026-11-30
+  planned_fix: 'Fix planned 2026-12-06, plan item A1 in docs/fix_plan_review_20261206.md. Pointer only, not evidence or a status change.'
 - id: SEC_INV_003
   kind: invariant
   section: Security specification — invariants
@@ -59,6 +61,7 @@ requirements:
     only; jref_t has no generation tag (check-inventory section 5 follow-up); #1 shows owner identity
     recorded from the executing package, not the creator.'
   owner: independent reviewer agent 2026-11-30
+  planned_fix: 'Fix planned 2026-12-06, plan item B9 in docs/fix_plan_review_20261206.md. Pointer only, not evidence or a status change.'
 - id: SEC_INV_005
   kind: invariant
   section: Security specification — invariants
@@ -73,6 +76,7 @@ requirements:
     (artifacts/logs/sio-cross-aid-physical-20261130T121448Z.log). Missing: Open review finding #1 (docs/review_claude_20261127.md)
     and #9 are open accesses to unauthorized objects.'
   owner: independent reviewer agent 2026-11-30
+  planned_fix: 'Fix planned 2026-12-06, plan item B9 in docs/fix_plan_review_20261206.md. Pointer only, not evidence or a status change.'
 - id: SEC_INV_006
   kind: invariant
   section: Security specification — invariants
@@ -124,6 +128,7 @@ requirements:
     of the whole VM/APDU path under sanitizers; test-stack-frame-guards (ASan) is red 0/2 on open review
     items #4/#25.'
   owner: independent reviewer agent 2026-11-30
+  planned_fix: 'Fix planned 2026-12-06, plan item B8 in docs/fix_plan_review_20261206.md. Pointer only, not evidence or a status change.'
 - id: SEC_INV_010
   kind: invariant
   section: Security specification — invariants
@@ -245,6 +250,7 @@ requirements:
     (tools/test-cap-malformed-vpcd). Missing: no on-card verifier (SPEC INV-18, G8 open); G26 return-type
     trust assessed low only.'
   owner: independent reviewer agent 2026-11-30
+  planned_fix: 'Fix planned 2026-12-06, plan item B2 in docs/fix_plan_review_20261206.md. Pointer only, not evidence or a status change.'
 - id: SEC_INV_019
   kind: invariant
   section: Security specification — invariants
@@ -259,6 +265,7 @@ requirements:
     (artifacts/logs/sio-cross-aid-physical-20261130T121448Z.log); commits 0814a0b0, 846c1c22). Missing:
     #1/#19 static ownership and cache stay wrong across contexts.'
   owner: independent reviewer agent 2026-11-30
+  planned_fix: 'Fix planned 2026-12-06, plan item B3 in docs/fix_plan_review_20261206.md. Pointer only, not evidence or a status change.'
 - id: SEC_INV_020
   kind: invariant
   section: Security specification — invariants
@@ -287,6 +294,7 @@ requirements:
     tools/test-ccid-apdu-route 18/18, tools/test-short-apdu: PASS. Missing: USB control/descriptor path
     not fuzzed; no on-device transport fuzzing.'
   owner: independent reviewer agent 2026-11-30
+  planned_fix: 'Fix planned 2026-12-06, plan item B6 in docs/fix_plan_review_20261206.md. Pointer only, not evidence or a status change.'
 - id: SEC_INV_022
   kind: invariant
   section: Security specification — invariants
@@ -329,6 +337,7 @@ requirements:
     decisions found (grep of choupi/src and src for redundant/fault/glitch/complement finds none); G18
     (#error guard in interpretor.cpp) only proves checks are compiled in. Known current state.'
   owner: independent reviewer agent 2026-11-30
+  planned_fix: 'Fix planned 2026-12-06, plan item B1 in docs/fix_plan_review_20261206.md. Pointer only, not evidence or a status change.'
 - id: SEC_INV_024
   kind: invariant
   section: Security specification — invariants
@@ -362,6 +371,7 @@ requirements:
     last run 2026-11-28; no fix commit since). Re-run before changing status; per the review, an object
     stored in a static is owned by the executing code''s package, not the creating context.'
   owner: independent reviewer agent 2026-11-30
+  planned_fix: 'Fix planned 2026-12-06, plan item A1 in docs/fix_plan_review_20261206.md. Pointer only, not evidence or a status change.'
 - id: FW-02
   kind: requirement
   section: 4.1 Object ownership and access control
@@ -408,6 +418,7 @@ requirements:
     returned 71DC instead of 7101: the service read the client''s byte[] through a library static (build/review-regressions/sio-review.log,
     last run 2026-11-28; no fix commit since). Re-run before changing status.'
   owner: independent reviewer agent 2026-11-30
+  planned_fix: 'Fix planned 2026-12-06, plan item A1 in docs/fix_plan_review_20261206.md. Pointer only, not evidence or a status change.'
 - id: FW-05
   kind: requirement
   section: 4.1 Object ownership and access control
@@ -841,6 +852,7 @@ requirements:
     last run 2026-11-28; no fix commit since). Re-run before changing status (cross-context access through
     a library static, not a specification mechanism).'
   owner: independent reviewer agent 2026-11-30
+  planned_fix: 'Fix planned 2026-12-06, plan item A1 in docs/fix_plan_review_20261206.md. Pointer only, not evidence or a status change.'
 - id: SHR-02
   kind: requirement
   section: 4.3 Explicit object sharing
@@ -1259,6 +1271,7 @@ requirements:
     tools/test-cap-static-field FAILS 0/3 at HEAD (review #28, dormant accessors), array_init on LOAD-only
     libraries still open (review #17), and arrays are allocated before the trailing counts are validated.'
   owner: independent reviewer agent 2026-11-30
+  planned_fix: 'Fix planned 2026-12-06, plan item B3 in docs/fix_plan_review_20261206.md. Pointer only, not evidence or a status change.'
 - id: CAP-15
   kind: requirement
   section: 5.1 Binary format validation
@@ -1853,6 +1866,7 @@ requirements:
   status: not-assessed
   evidence: []
   owner: ''
+  planned_fix: 'Fix planned 2026-12-06, plan item B4 in docs/fix_plan_review_20261206.md. Pointer only, not evidence or a status change.'
 - id: INST-03
   kind: requirement
   section: 5.3 Installation security state machines
@@ -2188,6 +2202,7 @@ requirements:
   status: not-assessed
   evidence: []
   owner: ''
+  planned_fix: 'Fix planned 2026-12-06, plan item B2 in docs/fix_plan_review_20261206.md. Pointer only, not evidence or a status change.'
 - id: BCV-19
   kind: requirement
   section: 6.1 Structural and semantic verification
@@ -2919,6 +2934,7 @@ requirements:
     out of scope (AGENTS.md user decision 2026-11-28; architecture-security.md C1), so debug/BOOTSEL can
     read all memory. Firmware-output part covered by tools/test-no-debug-traces.'
   owner: independent reviewer agent 2026-11-30
+  planned_fix: 'Fix planned 2026-12-06, plan item B5 in docs/fix_plan_review_20261206.md. Pointer only, not evidence or a status change.'
 - id: MEM-20
   kind: requirement
   section: 8.3 General memory safety
@@ -3665,6 +3681,7 @@ requirements:
     IN_PROGRESS) in tools/test-jcsystem-transaction-applet (artifacts/logs/delpol3-test-jcsystem-transaction-applet.log,
     141/141) and tools/test-jcsystem-transaction-physical (artifacts/logs/jcsystem-transaction-physical-20261130T121501Z.log).'
   owner: independent reviewer agent 2026-11-30
+  planned_fix: 'Fix planned 2026-12-06, plan item B4 in docs/fix_plan_review_20261206.md. Pointer only, not evidence or a status change.'
 - id: TX-07
   kind: requirement
   section: 10.1 Transaction semantics
@@ -3799,6 +3816,7 @@ requirements:
     (artifacts/logs/delpol2-sio.log, 35/35) and tools/test-sio-cross-aid-physical (artifacts/logs/sio-cross-aid-physical-20261130T121448Z.log).
     SensitiveResult slot is a GC root only.'
   owner: independent reviewer agent 2026-11-30
+  planned_fix: 'Fix planned 2026-12-06, plan item B9 in docs/fix_plan_review_20261206.md. Pointer only, not evidence or a status change.'
 - id: TX-17
   kind: requirement
   section: 10.1 Transaction semantics
@@ -3898,6 +3916,7 @@ requirements:
     141/141) and tools/test-jcsystem-transaction-physical (artifacts/logs/jcsystem-transaction-physical-20261130T121501Z.log)).
     Missing: install() path cannot be exercised while review #8 is open (probe 149 red).'
   owner: independent reviewer agent 2026-11-30
+  planned_fix: 'Fix planned 2026-12-06, plan item B4 in docs/fix_plan_review_20261206.md. Pointer only, not evidence or a status change.'
 - id: TX-24
   kind: requirement
   section: 10.1 Transaction semantics
@@ -3950,6 +3969,7 @@ requirements:
   - 'Independent review 2026-11-30 (reviewer A): Nulling as TX-16. Missing: no test that reclaimed memory
     of aborted objects is not exposed to a later allocation (relies on JCVMArray::release zeroing).'
   owner: independent reviewer agent 2026-11-30
+  planned_fix: 'Fix planned 2026-12-06, plan item B9 in docs/fix_plan_review_20261206.md. Pointer only, not evidence or a status change.'
 - id: TX-27
   kind: requirement
   section: 10.1 Transaction semantics
@@ -4618,6 +4638,7 @@ requirements:
   status: not-assessed
   evidence: []
   owner: ''
+  planned_fix: 'Fix planned 2026-12-06, plan item B1 in docs/fix_plan_review_20261206.md. Pointer only, not evidence or a status change.'
 - id: CRY-20
   kind: requirement
   section: 11.2 Cryptographic key management
@@ -4693,6 +4714,7 @@ requirements:
   status: not-assessed
   evidence: []
   owner: ''
+  planned_fix: 'Fix planned 2026-12-06, plan item B10 in docs/fix_plan_review_20261206.md. Pointer only, not evidence or a status change.'
 - id: CLIB-02
   kind: requirement
   section: 11.4 Cryptographic library implementation requirements
@@ -4738,6 +4760,7 @@ requirements:
     the result without verification or infective countermeasure (choupi/src/native_rsa_math.hpp:160-171);
     exponent blinding only. Fault-based factorisation (Bellcore) countermeasure absent.'
   owner: independent reviewer agent 2026-11-30
+  planned_fix: 'Fix planned 2026-12-06, plan item B1 in docs/fix_plan_review_20261206.md. Pointer only, not evidence or a status change.'
 - id: CLIB-05
   kind: requirement
   section: 11.4 Cryptographic library implementation requirements
@@ -4912,6 +4935,7 @@ requirements:
     tests (failed_rollback_sync_quarantines_until_reset_restores_committed_state, transactional_prefix_delete_recovers_real_overlay_erase_failure).
     Missing: erase/snapshot paths not all covered by injection tests.'
   owner: independent reviewer agent 2026-11-30
+  planned_fix: 'Fix planned 2026-12-06, plan item B7 in docs/fix_plan_review_20261206.md. Pointer only, not evidence or a status change.'
 - id: NVM-02
   kind: requirement
   section: 11.5 NVM driver and native platform libraries
@@ -5164,6 +5188,7 @@ requirements:
   status: not-assessed
   evidence: []
   owner: ''
+  planned_fix: 'Fix planned 2026-12-06, plan item B6 in docs/fix_plan_review_20261206.md. Pointer only, not evidence or a status change.'
 - id: APDU-05
   kind: requirement
   section: 12.1 APDU handling
@@ -5176,6 +5201,7 @@ requirements:
   status: not-assessed
   evidence: []
   owner: ''
+  planned_fix: 'Fix planned 2026-12-06, plan item B6 in docs/fix_plan_review_20261206.md. Pointer only, not evidence or a status change.'
 - id: APDU-06
   kind: requirement
   section: 12.1 APDU handling
@@ -5230,6 +5256,7 @@ requirements:
   status: not-assessed
   evidence: []
   owner: ''
+  planned_fix: 'Fix planned 2026-12-06, plan item B6 in docs/fix_plan_review_20261206.md. Pointer only, not evidence or a status change.'
 - id: APDU-08
   kind: requirement
   section: 12.1 APDU handling
@@ -6144,6 +6171,7 @@ requirements:
     Positive path: tools/test-gppro-scp03-vpcd PASS (step 20261130-1350). Missing: no negative-vector
     test (bad KCV, bad tag/length, reserved KVN, wrong current KVN) and no tear test of the key replacement.'
   owner: independent reviewer agent 2026-11-30
+  planned_fix: 'Fix planned 2026-12-06, plan item B7 in docs/fix_plan_review_20261206.md. Pointer only, not evidence or a status change.'
 - id: GP-08
   kind: requirement
   section: 12.6 GlobalPlatform card management

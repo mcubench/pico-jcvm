@@ -1,6 +1,6 @@
 # Project TODO
 
-Updated 2026-12-05. Follow [AGENTS.md](AGENTS.md) and [SPEC.md](SPEC.md).
+Updated 2026-12-06. Follow [AGENTS.md](AGENTS.md) and [SPEC.md](SPEC.md).
 Use [HANDOFF](.agent/HANDOFF.md) for current session state,
 [external requests](.agent/EXT_REQUESTS.md) for outside dependencies, and
 [progress.md](progress.md) for evidence. See [November dispositions](.agent/archive/2026-11-26-task-dispositions.md),
@@ -19,6 +19,10 @@ normal image where practical. Measure before optimizing.
   for [CAPIN-04](#capin-04), RV-01 caller-state recovery and RV-60
   invalid-operand recovery and cross-AID SIO.
   See [review acceptance](#open-review-acceptance) for the open cases.
+- **P0.** [REV6-A1](#rev6-a1) library-static owner laundering (SEC_INV_001/002).
+  Deferral lifted 2026-12-06.
+- **P1.** [Review 2026-12-06 fixes](#review-2026-12-06-fixes) B1-B10 (small
+  firmware fixes, each with a failing regression first).
 - **P1.** Persistence semantics (RV-05, RV-45, RV-47, RV-49/50), interpreter
   memory safety (RV-02/03/30, CAPIN-09/10), CAP linkage (CAPIN-01/05/06/11,
   RV-27/55) and API contracts (RV-08/12/37/39–42/48/57). See the task entries
@@ -309,6 +313,62 @@ normal image where practical. Measure before optimizing.
   run without transport errors, CSV agreement with the manifest and jCardSim,
   and survival and repeatability after physical power removal. See the
   [original AC1–AC5 criteria](docs/archive/plan.md).
+
+## Review 2026-12-06 fixes
+
+From the [aggregated review](docs/review_claude_kimi_glm53_aggregated_20261206.md).
+Steps, files, tests and decisions are in the [fix plan](docs/fix_plan_review_20261206.md). Write the
+failing regression first. Batch hardware under REVIEW-FIX-HW-BATCH-20261206 in
+[external requests](.agent/EXT_REQUESTS.md).
+
+### REV6-A1
+
+- [ ] Fix library-static owner laundering (`bc_static.cpp:345-353`, `jc_static.cpp:292-325`). Creator context is the owner, a foreign read throws SecurityException, DELETE and rolled-back install null library statics owned by the removed package, applet-owned arrays stay rejected. Variants: write, arrays, instances, repeated calls, reset/reload, deletion, two packages sharing one library. Cases in `build/review-regressions/sio-review.log`. See [plan A1](docs/fix_plan_review_20261206.md#a1-static-field-owner-laundering-sec_inv_001002-fw-0104-shr-01).
+
+### REV6-B1
+
+- [ ] RSA-CRT result verification (`native_rsa_math.hpp`): check with `e` when set, else an independent second computation, fail closed. Inject faults per exponentiation and recombination. Measure RSA timing before and after on hardware (HOST-01 reply path).
+
+### REV6-B2
+
+- [ ] Check the declared return type against the executed return opcode (`bc_return.cpp`) when a Descriptor is present. Document that Descriptor-less packages rely on typed pops.
+
+### REV6-B3
+
+- [ ] Initialise static arrays at LOAD commit for library-only packages (`cap_load.cpp` `finishLoad()`), inside a transaction, without double initialisation at INSTALL. Run `tools/test-load-only-static-vpcd` and extend it with failed-init, reset, replacement and deletion cases.
+
+### REV6-B4
+
+- [ ] Hide the runtime install transaction from `install()`: depth 0, applet may nest its own (`flashmemory.cpp`, `cap_load.cpp`). Extend persistent-transaction tests with install-time depth, begin, commit, abort, exception and tear cases. Record `sync_bytes` and `journal_bytes`.
+
+### REV6-B5
+
+- [ ] Remove or gate the unconditional `OBJECT_DELETION:REQUEST` `fprintf` (`jni.cpp:2153`). Verify with `tools/test-no-debug-traces` on the exact normal UF2.
+
+### REV6-B6
+
+- [ ] Reject non-basic CLA in dispatch (`ccid_apdu_route.hpp`): `6881` for channel bits, `6E00` for invalid CLA, keep `0x80`/`0x84`/`0x00` GP paths. Extend `tests/unit/ccid_apdu_route_test.cpp` and add a VPCD check.
+
+### REV6-B7
+
+- [ ] Check `fs_erase`/`fs_write` results in the PUT KEY restore path (`scp03.cpp:630-652`). Test with a fake-flash backend that fails the commit and then the restore. Record `sync_bytes` and `journal_bytes`.
+
+### REV6-B8
+
+- [ ] Bound `ShortApduResponseChain::take()` by `output_capacity` in the `remaining < expected_length` branch (`short_apdu.hpp:117-122`). Add the undersized-output unit test first.
+
+### REV6-B9
+
+- [ ] Find out whether an aborted-transaction object can be stored in another context's root. If so, extend the nulling sweep beyond the allocating context (`context.cpp:537-560`); if not, document why the shortcut is sound. Add the SIO abort scenario.
+
+### REV6-B10
+
+- [ ] Boot-time known-answer tests for a small core set (AES, SHA-256, RNG health, one RSA, one EC), reusing existing vectors; disable the algorithm and report `FAULT` on failure (CLIB-01).
+
+### REV6-TRACKER
+
+- [ ] Re-run `tools/test-stack-frame-guards` and refresh stale `security/requirements.yaml` rows (CAP-32, RT, FW-22, INST-02/04, BCV-32, FW-29, TRM family, CLIB-02 evidence text) through `tools/security-requirements`. CAPIN-04 above already records the five-check pass.
+- [ ] Settle the CCID ABORT disagreement on hardware (REVIEW-CCID-ABORT-20261206).
 
 ## Open review acceptance
 
