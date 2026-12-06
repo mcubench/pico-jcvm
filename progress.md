@@ -43205,3 +43205,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The reviewers said the state was not reachable. It is: `Frame::pop_Value` called directly leaves TOS one word below the operand base, and the next push in that frame throws. The `Stack::pop_*` wrappers already check first, so no bytecode path was shown to reach it. No sanitizer finding was observed.
 - Decision: Keep. Fix status stays with the independent reviewer or user.
 - Artifacts/logs: `artifacts/logs/cycle-choupi-20261206T155333Z.log`, `choupi/src/frame.cpp`, `choupi/src/stack.cpp`, `tests/unit/stack_frame_guards/stack_frame_guards_test.cpp`
+
+## 2026-12-06 rev6 d10 header aid length (duration not measured)
+
+- Step-Id: `20261206-1656-rev6-d10-header-aid-length`
+- Task: REV6-D (aggregate D10; SEC-03). CAP-06, SEC_INV_009.
+- When: start time not captured in this session; recorded at '2026-12-06 16:56 CET'.
+- Model: `Claude Sonnet 5.5`
+- Change: `validate_header` (`src/cap_store.cpp`) now requires `applet_aid_length` and `instance_aid_length` to be 5..16 for each instance, for every header version. Added a case to `tests/unit/rp2350_fs_overlay` that patches both metadata copies with length 255 and a matching header CRC, expects the package to be refused, then restores the bytes.
+- Validation: `tools/test-rp2350-fs-overlay`: the new case failed before the fix (`TEST:SUMMARY fail=1`) and the suite passes after it (`fail=0`). Edited the test with byte-exact line endings (the file mixes CRLF and LF). One cycle covers D9, D10, D11 and D13: `PICO_JCVM_HOST_USB_ACCESS=1 ./tools/cycle choupi --profile max_crypto --serial F42DD9D07D6D2B07` (token F42D, ISD-only, no run live): `CYCLE:PASS target=choupi firmware=jcvm profile=max_crypto mode=normal sha256=758280a984ad43c9bb7089f8d9e047e89ff0980f080b541262e8ad4f42eb75ad`, 18 `TEST:PASS choupi_runtime`, no `TEST:FAIL` or `FAULT`; `tools/test-no-debug-traces` PASS on the same hash; 0 compiler warnings. Default `tools/test-sio-cross-aid-vpcd` (PC max_crypto): pass=35 fail=0. The cycle exercises no hostile input, so it shows no regression and is not evidence of the fix.
+- Result: Reached only with flash corruption that passes CRC32 or physical flash write access; no upload path. The instance AID length is checked too (the owner map checked it only for the current header version).
+- Decision: Keep. Fix status stays with the independent reviewer or user.
+- Artifacts/logs: `src/cap_store.cpp`, `tests/unit/rp2350_fs_overlay/rp2350_fs_overlay_test.cpp`

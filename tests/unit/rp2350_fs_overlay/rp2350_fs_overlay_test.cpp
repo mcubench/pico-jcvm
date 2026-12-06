@@ -3065,6 +3065,37 @@ int main(const int argc, char **argv) {
       persisted_second_owner == second_owner;
   expect(owner_ids_persisted,
          "same_applet_class_instances_have_distinct_stable_owners");
+  // REV6-D10 (aggregate D10, SEC-03): a stored header whose per-instance
+  // applet AID length is out of range, with a matching header CRC, must be
+  // refused. Both metadata copies are patched, then restored.
+  {
+    const uint32_t copies[2] = {
+        flash_layout::cap_offset + 7 * flash_layout::cap_slot_size,
+        flash_layout::cap_metadata_mirror_offset +
+            7 * flash_layout::cap_metadata_mirror_sector_size};
+    std::array<std::array<uint8_t, sizeof(LegacyCapSlotHeaderV3)>, 2> saved{};
+    bool patched_any = false;
+    for (unsigned copy = 0; copy < 2; ++copy) {
+      auto *header = reinterpret_cast<LegacyCapSlotHeaderV3 *>(
+          fake_flash.data() + copies[copy]);
+      std::memcpy(saved[copy].data(), header, sizeof(*header));
+      if (header->magic != 0x33415043u) continue;
+      header->instances[0].applet_aid_length = 255;
+      header->header_crc32 = test_crc32(
+          reinterpret_cast<const uint8_t *>(header),
+          offsetof(LegacyCapSlotHeaderV3, header_crc32));
+      patched_any = true;
+    }
+    expect(patched_any && cap_store_initialize() &&
+               cap_store_package_instance_count(63) == 0,
+           "cap_header_with_out_of_range_applet_aid_length_is_refused");
+    for (unsigned copy = 0; copy < 2; ++copy) {
+      std::memcpy(fake_flash.data() + copies[copy], saved[copy].data(),
+                  saved[copy].size());
+    }
+    expect(cap_store_initialize() && cap_store_package_instance_count(63) == 2,
+           "cap_header_restored_after_applet_aid_length_probe");
+  }
   const bool repeated_instance_publication_is_idempotent =
       cap_store_mark_package_installed(
           63, applet_aid, sizeof(applet_aid), instance_aid,

@@ -200,7 +200,8 @@ bool aid_valid(const uint8_t *aid, uint8_t length) noexcept {
 }
 
 bool validate_header(const CapSlotHeader &header, uint8_t slot) noexcept {
-  return header.magic == kHeaderMagic &&
+  const bool header_ok =
+         header.magic == kHeaderMagic &&
          (header.version == kHeaderVersion ||
           header.version == kPreviousHeaderVersion ||
           header.version == kLegacyHeaderVersion) &&
@@ -209,6 +210,18 @@ bool validate_header(const CapSlotHeader &header, uint8_t slot) noexcept {
          header.code_length != 0 && header.code_length <= kMaxCodeLength &&
          header.instance_count <= kMaxPackageInstances &&
          header.header_crc32 == header_crc(header);
+  if (!header_ok) return false;
+  // The AID lengths size memcpy calls into 16-byte caller buffers, so every
+  // header version is range-checked here, not only the current owner map
+  // (REV6-D10).
+  for (uint8_t index = 0; index < header.instance_count; ++index) {
+    const auto &instance = header.instances[index];
+    if (instance.applet_aid_length < 5 || instance.applet_aid_length > 16 ||
+        instance.instance_aid_length < 5 || instance.instance_aid_length > 16) {
+      return false;
+    }
+  }
+  return true;
 }
 
 bool validate_owner_map(const CapSlotHeader &header,
