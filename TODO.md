@@ -323,7 +323,7 @@ failing regression first. Batch hardware under REVIEW-FIX-HW-BATCH-20261206 in
 
 ### REV6-A1
 
-- [ ] Fix library-static owner laundering (`bc_static.cpp:345-353`, `jc_static.cpp:292-325`). Creator context is the owner, a foreign read throws SecurityException, DELETE and rolled-back install null library statics owned by the removed package, applet-owned arrays stay rejected. Resolve the "current" owner to the active applet context, not the library package (RTK-01). Variants: write, arrays, instances, repeated calls, reset/reload, deletion, two packages sharing one library, and a handle collision where the victim has a live array at the same raw handle. Cases in `build/review-regressions/sio-review.log`. See [plan A1](docs/fix_plan_review_20261206.md#a1-static-field-owner-laundering-sec_inv_001002-fw-0104-shr-01).
+- [ ] Fix library-static owner laundering (`bc_static.cpp:345-353`, `jc_static.cpp:292-325`). Creator context is the owner, a foreign read throws SecurityException, DELETE and rolled-back install null library statics owned by the removed package, applet-owned arrays stay rejected. Resolve the "current" owner to the active applet context, not the library package (RTK-01). Also the global `Object[]` form: `JC_Array::setReferenceEntry` stamps a global entry with `context.getCurrentPackageID()` (the library) when the value owner is still current (`jc_array.cpp:1075-1092`), and `bc_aaload` maps that owner back to current (`bc_array_access.cpp:329-339`); stamp the active applet package instead. Variants: write, arrays, instances, global `Object[]` store and load, repeated calls, reset/reload, deletion, two packages sharing one library, and a handle collision where the victim has a live array at the same raw handle. Cases in `build/review-regressions/sio-review.log`. See [plan A1](docs/fix_plan_review_20261206.md#a1-static-field-owner-laundering-sec_inv_001002-fw-0104-shr-01).
 
 ### REV6-B1
 
@@ -359,7 +359,7 @@ failing regression first. Batch hardware under REVIEW-FIX-HW-BATCH-20261206 in
 
 ### REV6-B9
 
-- [ ] Extend the abort sweep to foreign entries. RTK-02 shows it is reachable: an SIO server keeps the client's transaction-created object in a `CLEAR_ON_RESET` `Object[]` (`context.cpp:528-561`, `jc_array.cpp:1379-1399` skips foreign owners). Add the SIO abort scenario with commit, persistent and native-factory variants.
+- [ ] Extend the abort sweep to foreign entries. RTK-02 shows it is reachable: an SIO server keeps the client's transaction-created object in a `CLEAR_ON_RESET` `Object[]` (`context.cpp:528-561`, `jc_array.cpp:1379-1399` skips foreign owners). Add the SIO abort scenario with commit, persistent and native-factory variants. Also a global `Object[]` holding the client's aborted object: `on_applet_transaction_end` scans only the creating context's heap, never the global heap.
 
 ### REV6-B10
 
@@ -367,11 +367,11 @@ failing regression first. Batch hardware under REVIEW-FIX-HW-BATCH-20261206 in
 
 ### REV6-B11
 
-- [ ] Keep the defining package with reference arrays and resolve `aastore`/`checkcast`/`instanceof` component types in their own namespace (`jc_array.hpp:68-71`, `jc_array.cpp:989-1063`, `bc_object.cpp:791-815`). Same work as RV-20261106-27 (see the RV list); test two packages with colliding cp indexes and a restore.
+- [ ] Keep the defining package with reference arrays and resolve `aastore`/`checkcast`/`instanceof` component types in their own namespace (`jc_array.hpp:68-71`, `jc_array.cpp:989-1063`, `bc_object.cpp:791-815`). Same work as RV-20261106-27 (see the RV list); also make `bc_anewarray` (`bc_array_access.cpp:172-200`) require the operand to resolve to a Classref at allocation (RTK-H06); test two packages with colliding cp indexes and a restore.
 
 ### REV6-B12
 
-- [ ] Stop input-sized scratch allocations in `Util`/ArrayLogic copy and fill from panicking on heap exhaustion (`jni.cpp:530,567,2376,2406`): chunk the copy or use `RecoverableAllocationScope` and throw `NO_RESOURCE`. Known from `docs/review_20261127.md` item 3.
+- [ ] Stop input-sized scratch allocations in `Util`/ArrayLogic copy and fill from panicking on heap exhaustion (`jni.cpp:530,567,2376,2406`): chunk the copy or use `RecoverableAllocationScope` and throw `NO_RESOURCE`. Known from `docs/review_20261127.md` item 3. RTK-04 adds the other forms: direct `Heap::addArray`/`JC_Array` construction with reference-owner sidecars (`heap.cpp:1013-1071`, `jc_array.cpp:77-140`), and `makeTransientArray` building a `shared_ptr<JC_Array>` before the reserve check and then copying it (`jni.cpp:1728-1769`, `heap.cpp:1132-1165`). Test a large valid request near exhaustion followed by a normal APDU; the ARM panic needs a physical or low-RAM run.
 
 ### REV6-B13
 
@@ -381,7 +381,18 @@ failing regression first. Batch hardware under REVIEW-FIX-HW-BATCH-20261206 in
 
 - [x] Small hardening from the rt reviews, D9, D10, D11 and D13 (see progress.md 2026-12-06): `Frame::pop_Value` and the deep-stack helpers check before moving the pointer; `validate_header` range-checks applet and instance AID lengths; SIO numeric parameters require primitive words; the `invokeinterface` nargs check is unconditional (no red test possible; covered by the 35-case SIO VPCD suite and the physical cycle).
 - [ ] D12: measure the quadratic Descriptor re-walk stall with a crafted CAP, then precompute an offset set once per Descriptor.
-- [ ] Confirm before fixing (plan D14): RMI natives exported to dynamic packages, Descriptor-free `invokespecial`, exception range PC, restore re-validation.
+- [ ] Confirm before fixing (plan D14): RMI natives exported to dynamic packages, Descriptor-free `invokespecial` (RTK-H02), restore re-validation (RTK-H04). The exception-range PC lead was rejected by the 2026-12-06 expanded rt-Kimi pass.
+
+### REV6-N (expanded rt-Kimi pass, validated 2026-12-06)
+
+Source-checked against HEAD `84c610a3`; no code run. Each item needs a failing regression first.
+
+- [ ] **N1 (RTK-05).** `copySioExceptionToCaller` (`bc_invoke.cpp:160-196`) creates a non-JCRE exception copy with `addInstance` and never calls `caller.noteTransactionAllocation`; every other allocation site does. Register it right after creation (not the `jcre_owned` runtime-exception case). Test: caller opens a transaction, SIO server throws, caller catches, stores the exception, aborts; the reference must read as null. Confirmed by reading the code.
+- [ ] **N2 (RTK-07).** Mutually importing packages: LOAD does not require the import to be resident and `findImporter` (`cap_package_dependencies.hpp:21-65`) blocks DELETE of either member, so four pairs fill slots 56-63 for good. Decision (user, 2026-12-06): reject at final LOAD any package whose imports lead back to itself through packages already stored (check in `finishLoad`, reuse the Import walk in `cap_package_dependencies.hpp`, status `6985`); no graph-aware deletion. Already-stored cycles are not cleaned up by this. Test cycle lengths 2 to 8, reset, and a later fresh LOAD. Delete logic confirmed by reading; the LOAD acceptance was not run.
+- [ ] **N3 (RTK-06).** `validate_cap_control_flow` (`jc_method.cpp:209-327`) keeps a `std::vector<Body>` with one bitmap per method outside any `RecoverableAllocationScope`; failure panics instead of rejecting the CAP. Wrap LOAD/INSTALL validation in the scope and map `bad_alloc` to a LOAD failure, or bound the scratch. Plausible, not measured: size a Descriptor-free CAP with thousands of methods in the PC emulator and then on ARM.
+- [ ] **N4 (RTK-H05).** SIO return marshalling in `bc_invoke.cpp:1486-1528` switches on the actual root return kind. The B2 declared-type check now covers it only when the server package has a Descriptor. Compare with the declared signature from `getShareableMethodSignature` (it already finds the return nibble) before building the caller value. Correction to the B2 record: "SIO return path uses the same opcodes" is true, but Descriptor-less servers still marshal by actual kind.
+- [ ] **N5 (RTK-H07).** `Stack::dup`/`swap` (`stack.cpp:828-985`) do not keep int halves together. Hardening, no sink found. Note `tools/test-dup-x-vpcd` fails at HEAD ("invalid dup_x operand did not reach interpreter dispatch"); find out whether the failure is the test or the missing restriction before adding the check.
+- Not new work: RTK-01 and RTK-03 are A1 and B11; RTK-02 is B9; RTK-04 is B12; RTK-H02/H04 are in D14.
 
 ### REV6-TRACKER
 

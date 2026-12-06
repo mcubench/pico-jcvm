@@ -43265,3 +43265,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: `select()` returning a reference no longer selects the applet. The declared-type check adds a fail-closed layer for Descriptor-bearing uploads; each uploaded-method return now scans the Descriptor (cost not measured; GPPro LOADs omit the Descriptor, so the common case pays nothing).
 - Decision: Keep. Fix status stays with the independent reviewer or user.
 - Artifacts/logs: `choupi/src/main.cpp`, `choupi/src/jc_bytecodes/bc_return.cpp`, `tests/fixtures/local/return_type_fixture/ReturnTypeApplet.java`, `tools/build-return-type-fixture`, `tools/test-return-type-vpcd`, `artifacts/logs/cycle-choupi-20261206T161731Z.log`
+
+## 2026-12-06 rev6 rt-Kimi expanded pass validation and TODO (duration not measured)
+
+- Step-Id: `20261206-2209-rev6-rtk-todo-validation`
+- Task: REV6-N (validation of the updated `docs/review_rt_kimi_20261206.md`).
+- When: start time not captured in this session; recorded at '2026-12-06 22:09 CET'.
+- Model: `Claude Sonnet 5.5`
+- Change: `TODO.md` only. Extended A1, B9, B11, B12 with the global `Object[]`, global-container abort, `anewarray` Classref and direct/transient allocation variants; added REV6-N1 to N5 (RTK-05, RTK-07, RTK-06, RTK-H05, RTK-H07); D14 drops the rejected exception-range lead. N2 records the user decision: reject a LOAD that closes an import cycle (no graph-aware deletion).
+- Validation: static source reading at HEAD `84c610a3`; no code, test or hardware run. RTK-05, the RTK-07 delete block, and the RTK-01/02 global forms were confirmed in source. RTK-06 and the extra RTK-04 forms are plausible and unmeasured. The report file itself was not edited or committed (another agent owns it).
+- Result: Correction to the B2 record: the SIO return path is covered by the declared-type check only when the server package has a Descriptor (N4).
+- Decision: Keep. Fix status stays with the independent reviewer or user.
+- Artifacts/logs: `TODO.md`
