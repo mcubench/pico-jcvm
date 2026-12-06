@@ -365,6 +365,19 @@ public final class ClientApplet extends Applet {
       Registry.put(null);
       return result;
     }
+    if (ins == 0x77) {
+      // N1 (RTK-05): the caller-side copy of a server exception is created
+      // inside this transaction, so it must read as null after the abort.
+      RuntimeException kept = null;
+      JCSystem.beginTransaction();
+      try {
+        probe.throwSecurityException();
+      } catch (RuntimeException caught) {
+        kept = caught;
+      }
+      JCSystem.abortTransaction();
+      return kept == null ? (short) 0x7C01 : (short) 0x7C00;
+    }
     short codes = 0x7500;
     for (byte which = 0; which < 4; which++) {
       codes |= (short) (exceptionCode(probe, which) << (2 * (3 - which)));
@@ -590,7 +603,7 @@ public final class ClientApplet extends Applet {
       apdu.setOutgoingAndSend((short) 0, (short) 2);
       return;
     }
-    if (buffer[1] >= 0x70 && buffer[1] <= 0x76) {
+    if (buffer[1] >= 0x70 && buffer[1] <= 0x77) {
       Probe probe = (Probe) JCSystem.getAppletShareableInterfaceObject(
           JCSystem.lookupAID(SERVICE_AID, (short) 0, (byte) SERVICE_AID.length),
           (byte) 0x5A);

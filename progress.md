@@ -43289,3 +43289,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: A LOAD that completes an import cycle of two or more stored packages is refused, so the eight dynamic slots cannot be pinned this way. A longer cycle is covered by the unit test only, not by an emulator run.
 - Decision: Keep. Fix status stays with the independent reviewer or user.
 - Artifacts/logs: `src/cap_import_cycle.hpp`, `src/cap_package_dependencies.hpp`, `src/cap_load.cpp`, `tests/unit/cap_import_cycle_test.cpp`, `tests/integration/import_cycle_vpcd_test.py`, `tools/test-cap-import-cycle`, `tools/test-import-cycle-vpcd`, `artifacts/logs/cycle-choupi-20261206T214013Z.log`
+
+## 2026-12-06 rev6 n1 SIO exception copy registered for abort (duration not measured)
+
+- Step-Id: `20261206-2253-rev6-n1-sio-exception-copy-abort`
+- Task: REV6-N1 (RTK-05). TX-14 to TX-17, TX-26, SEC_INV_005, INV-14.
+- When: start time not captured in this session; recorded at '2026-12-06 22:53 CET'.
+- Model: `Claude Sonnet 5.5`
+- Change: `copySioExceptionToCaller` (`choupi/src/jc_bytecodes/bc_invoke.cpp`) calls `caller.noteTransactionAllocation` for the fresh non-JCRE copy (not for the cached JCRE runtime exception). Review case INS 0x77 added to the SIO cross-AID fixture client (`ClientApplet.java`) and `tests/integration/sio_cross_aid_vpcd_test.py`: the client opens a transaction, the service throws, the client keeps the caught exception and aborts; it must read as null (`7C019000`).
+- Validation: `SIO_CROSS_AID_REVIEW_CASES=1 tools/test-sio-cross-aid-vpcd` (PC max_crypto): the N1 case returned `7C009000` before the change and `7C019000` after; the other five review cases still fail as before (A1 and related). Default `tools/test-sio-cross-aid-vpcd`: pass=35 fail=0 after. `./tools/build arm`: no C++ warnings; `tools/test-no-debug-traces` PASS. Cycle: `PICO_JCVM_HOST_USB_ACCESS=1 ./tools/cycle choupi --profile max_crypto --serial F42DD9D07D6D2B07`: `CYCLE:PASS target=choupi firmware=jcvm profile=max_crypto mode=normal sha256=8286967e9a8da3effd40307f2435cd66f49d3e93e5d3fa7bbb1c5b33b5eb3d12`, 18 `TEST:PASS choupi_runtime`, no `TEST:FAIL` or `FAULT`; the cycle sends no hostile SIO call. The 35-case default suite does not include INS 0x77; it runs only in review-case mode. Commit-path and stack/static retention variants from the report were not added. Not run on a physical token. `sync_bytes`/`journal_bytes` not measured: the change only adds an in-RAM allocation record.
+- Result: A caller no longer keeps a usable copy of a server exception created inside an aborted transaction.
+- Decision: Keep. Fix status stays with the independent reviewer or user.
+- Artifacts/logs: `choupi/src/jc_bytecodes/bc_invoke.cpp`, `tests/fixtures/local/sio_cross_aid_fixture/client/ClientApplet.java`, `tests/integration/sio_cross_aid_vpcd_test.py`, `artifacts/logs/cycle-choupi-20261206T215243Z.log`

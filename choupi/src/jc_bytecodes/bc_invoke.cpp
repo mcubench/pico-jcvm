@@ -171,6 +171,9 @@ jref_t copySioExceptionToCaller(Context &caller, Context &server,
                                                         source->getClassIndex())
                  : caller.getHeap().addInstance(source->getPackageID(),
                                                 source->getClassIndex());
+  // N1 (RTK-05): a fresh copy is an allocation of the caller's transaction;
+  // an abort must null it like any other object created inside it.
+  if (!jcre_owned) caller.noteTransactionAllocation(local_reference);
   const auto destination = caller.getHeap().getInstance(local_reference);
   if (destination == nullptr) throw Exceptions::SecurityException;
 

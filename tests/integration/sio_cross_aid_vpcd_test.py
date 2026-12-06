@@ -1302,6 +1302,8 @@ def main() -> int:
                      "A1 handle collision: a service array at the client's handle is not read"),
                     ("8076000000", "7B019000",
                      "A1 write direction: the client cannot read the service's library static array"),
+                    ("8077000000", "7C019000",
+                     "N1 caller copy of a server exception is null after the caller's transaction aborts"),
                     ("8071000000", "73019000",
                      "#19 service sees the client's later library static write"),
                     ("8074000000", "75009000",
