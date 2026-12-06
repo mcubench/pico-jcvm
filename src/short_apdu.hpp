@@ -115,11 +115,10 @@ public:
       return 0;
     }
     const uint16_t remaining = this->length_ - this->offset_;
-    const uint16_t count = remaining < expected_length
-                               ? remaining
-                               : expected_length < output_capacity
-                                     ? expected_length
-                                     : output_capacity;
+    // The smallest of the three bounds, so a caller buffer is never overrun.
+    uint16_t count = expected_length < output_capacity ? expected_length
+                                                       : output_capacity;
+    if (remaining < count) count = remaining;
     std::memcpy(output, this->data_.data() + this->offset_, count);
     this->offset_ = static_cast<uint16_t>(this->offset_ + count);
     const uint16_t bytes_left = this->length_ - this->offset_;

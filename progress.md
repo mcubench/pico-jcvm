@@ -43145,3 +43145,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The A1 read leak is reproduced at the current source (the service reads the client's byte 0x5C). The handle-collision case fails the same way as #1: the service got the client's byte (0xDC), not its own array's byte (0xA1), so this run does not show a collision-based read. The write-direction case returned NullPointerException (7B02): the client does not see the service's write at all. This is the same per-context static root coherence failure as #19, a visibility defect and not a leak. After the fix the expected result is SecurityException for both. #10/B is a separate open finding, not A1.
 - Decision: Keep the cases failing until the A1 fix lands. User decisions 2026-12-06: #19 stays a coherence check (a null check on a foreign static does not throw; service sees the real current value, expected 7301) and a foreign array access throws SecurityException on use (7101, 7A01, 7B01). The fix must therefore also make library statics coherent across contexts, not only fix ownership. Fix status stays with the independent reviewer or user.
 - Artifacts/logs: `artifacts/logs/sio-cross-aid-vpcd-20261206T143907Z.log`, `artifacts/logs/sio-cross-aid-vpcd-20261206T143824Z.log`, `tests/integration/sio_cross_aid_vpcd_test.py`, `tests/fixtures/local/sio_cross_aid_fixture/`.
+
+## 2026-12-06 rev6 b8 chain output bound (duration not measured)
+
+- Step-Id: `20261206-1558-rev6-b8-chain-output-bound`
+- Task: REV6-B8 (aggregate B8). SEC_INV_009.
+- When: start time not captured in this session; recorded at '2026-12-06 15:58 CET'.
+- Model: `Claude Sonnet 5.5`
+- Change: `ShortApduResponseChain::take()` (`src/short_apdu.hpp`) now copies the smallest of remaining, Le and `output_capacity`. Added unit case `chain_remaining_below_le_bounded_by_output_capacity` (100 bytes queued, Le 256, capacity 16, canary-filled 200-byte backing buffer).
+- Validation: `tools/test-short-apdu`: the new case failed before the fix (exit 1, TEST:FAIL on that case) and the suite passes after it (exit 0). Warning-free `./tools/build arm` (baseline profile, normal mode) and `tools/test-no-debug-traces` PASS on UF2 sha256 354a3409644b664bdb3fcde4d56c913481dbc0d9a58ab14de372e810315de8ce (combined build for this and the next two steps). Hardware not run.
+- Result: The overrun was latent: the callers in `src/ccid_device.cpp` and `choupi/src/main.cpp` size their buffers for the maximum chain. No change in behaviour for them. Hardware run (`tools/cycle choupi`) pending a token choice.
+- Decision: Keep. Fix status stays with the independent reviewer or user.
+- Artifacts/logs: `src/short_apdu.hpp`, `tests/unit/short_apdu/short_apdu_test.cpp`

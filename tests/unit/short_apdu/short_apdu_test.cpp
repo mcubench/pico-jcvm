@@ -150,5 +150,27 @@ int main() {
              std::memcmp(chunk.data(), response.data() + 512, 88) == 0 &&
              status_word == 0x9000 && !chain.has_pending(),
          "chain_final_chunk");
+
+  // REV6-B8: output_capacity bounds the copy even when fewer bytes remain
+  // than the requested Le. The backing buffer is larger than the advertised
+  // capacity so an overrun shows as a clobbered canary instead of a crash.
+  std::array<uint8_t, 200> response_small{};
+  for (uint16_t index = 0; index < response_small.size(); ++index) {
+    response_small[index] = static_cast<uint8_t>(index);
+  }
+  pico_jcvm::ShortApduResponseChain small_chain;
+  expect(small_chain.queue(response_small.data(), 100), "chain_small_queue");
+  std::array<uint8_t, 200> undersized{};
+  undersized.fill(0xA5);
+  status_word = 0;
+  const uint16_t taken = small_chain.take(256, undersized.data(), 16, status_word);
+  bool canaries_intact = true;
+  for (uint16_t index = 16; index < undersized.size(); ++index) {
+    canaries_intact = canaries_intact && undersized[index] == 0xA5;
+  }
+  expect(taken == 16 && canaries_intact && status_word == 0x6154 &&
+             std::memcmp(undersized.data(), response_small.data(), 16) == 0 &&
+             small_chain.has_pending(),
+         "chain_remaining_below_le_bounded_by_output_capacity");
   return EXIT_SUCCESS;
 }
