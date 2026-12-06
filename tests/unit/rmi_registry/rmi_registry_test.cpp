@@ -2050,7 +2050,34 @@ void verify_typed_operand_pops() {
 }
 } // namespace
 
+// REV6-D11 (aggregate D11, RTK-H03): a one-word numeric parameter of a
+// Shareable call must arrive as a primitive word; a reference word in a short
+// or byte slot is refused instead of being read as a number.
+void verify_sio_numeric_parameters_require_primitive_words() {
+  const auto call = [](const uint8_t type, const bool reference_argument) {
+    jcvm::Stack stack;
+    push_test_frame(stack, 0, 0, 3);
+    stack.push_Reference(make_reference(20));  // receiver word
+    if (reference_argument) {
+      stack.push_Reference(make_reference(21));
+    } else {
+      stack.push_Short(0x1234);
+    }
+    const uint8_t signature[] = {type, 0x01};  // one parameter, void result
+    std::array<jcvm::InterpretorInitialLocal, 255> locals{};
+    uint8_t local_count = 0;
+    return jcvm::buildShareableInitialLocals(
+        signature, sizeof(signature), 2, make_reference(30), stack, locals,
+        local_count, 1);
+  };
+  assert(call(0x04, false));  // short from a primitive word
+  assert(call(0x03, false));  // byte from a primitive word
+  assert(!call(0x04, true));  // short from a reference word
+  assert(!call(0x03, true));  // byte from a reference word
+}
+
 int main() {
+  verify_sio_numeric_parameters_require_primitive_words();
   verify_dup_x_positive_depth();
   verify_unwind_to_depth_preserves_callers();
   verify_package_id_tracks_unwound_frames();

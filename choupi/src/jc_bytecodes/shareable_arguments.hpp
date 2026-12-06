@@ -161,6 +161,14 @@ inline bool buildShareableInitialLocals(
         .compact();
   };
 
+  // Numeric parameters must come from primitive words (REV6-D11); a reference
+  // word is not converted into a number.
+  const auto caller_kind = [&caller_stack, argument_word_count](
+                               const uint16_t position) {
+    return caller_stack.get_Pushed_ValueKind(
+        static_cast<uint16_t>(argument_word_count - position));
+  };
+
   while (signature_cursor < signature_nibble_count) {
     const uint8_t type = signature_nibbles[signature_cursor++];
     if (type == 0x06 || type == 0x0e) {
@@ -179,6 +187,9 @@ inline bool buildShareableInitialLocals(
     switch (type) {
     case 0x02: // boolean
     case 0x03: // byte
+      if (caller_kind(argument_word_index) != Stack::ValueKind::Primitive) {
+        return false;
+      }
       initial_locals[initial_local_count++] = {
           InterpretorLocalType::Byte,
           static_cast<uint32_t>(static_cast<int8_t>(
@@ -187,6 +198,9 @@ inline bool buildShareableInitialLocals(
       ++expected_argument_words;
       break;
     case 0x04: // short
+      if (caller_kind(argument_word_index) != Stack::ValueKind::Primitive) {
+        return false;
+      }
       initial_locals[initial_local_count++] = {
           InterpretorLocalType::Short,
           static_cast<uint32_t>(static_cast<uint16_t>(
@@ -198,6 +212,11 @@ inline bool buildShareableInitialLocals(
 #ifdef JCVM_INT_SUPPORTED
       if (static_cast<uint16_t>(argument_word_index + 1) >=
           argument_word_count) {
+        return false;
+      }
+      if (caller_kind(argument_word_index) != Stack::ValueKind::IntLowWord ||
+          caller_kind(static_cast<uint16_t>(argument_word_index + 1)) !=
+              Stack::ValueKind::IntHighWord) {
         return false;
       }
       const uint16_t low_word = caller_word(argument_word_index);

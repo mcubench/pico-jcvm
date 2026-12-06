@@ -43217,3 +43217,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Reached only with flash corruption that passes CRC32 or physical flash write access; no upload path. The instance AID length is checked too (the owner map checked it only for the current header version).
 - Decision: Keep. Fix status stays with the independent reviewer or user.
 - Artifacts/logs: `src/cap_store.cpp`, `tests/unit/rp2350_fs_overlay/rp2350_fs_overlay_test.cpp`
+
+## 2026-12-06 rev6 d11 sio primitive words (duration not measured)
+
+- Step-Id: `20261206-1657-rev6-d11-sio-primitive-words`
+- Task: REV6-D (aggregate D11; RTK-H03). SHR-11.
+- When: start time not captured in this session; recorded at '2026-12-06 16:57 CET'.
+- Model: `Claude Sonnet 5.5`
+- Change: `buildShareableInitialLocals` (`choupi/src/jc_bytecodes/shareable_arguments.hpp`) checks the pushed word kind for boolean, byte, short and int parameters. Added `verify_sio_numeric_parameters_require_primitive_words` to `tests/unit/rmi_registry`.
+- Validation: `tools/test-rmi-registry`: `!call(0x04, true)` (a reference word for a short) failed before the fix (exit 134) and the suite passes after it. One cycle covers D9, D10, D11 and D13: `PICO_JCVM_HOST_USB_ACCESS=1 ./tools/cycle choupi --profile max_crypto --serial F42DD9D07D6D2B07` (token F42D, ISD-only, no run live): `CYCLE:PASS target=choupi firmware=jcvm profile=max_crypto mode=normal sha256=758280a984ad43c9bb7089f8d9e047e89ff0980f080b541262e8ad4f42eb75ad`, 18 `TEST:PASS choupi_runtime`, no `TEST:FAIL` or `FAULT`; `tools/test-no-debug-traces` PASS on the same hash; 0 compiler warnings. Default `tools/test-sio-cross-aid-vpcd` (PC max_crypto): pass=35 fail=0. The cycle exercises no hostile input, so it shows no regression and is not evidence of the fix.
+- Result: No forged reference or native pointer was found for this path before the change; this closes the numeric-from-reference conversion. The positive controls (short and byte from primitive words) pass.
+- Decision: Keep. Fix status stays with the independent reviewer or user.
+- Artifacts/logs: `choupi/src/jc_bytecodes/shareable_arguments.hpp`, `tests/unit/rmi_registry/rmi_registry_test.cpp`
