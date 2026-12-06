@@ -22,6 +22,8 @@ int passes = 0;
 int failures = 0;
 bool fail_writes = false;
 bool fail_commits = false;
+// REV6-B7: fs_write succeeds this many times, then fails (-1 = never fails).
+int writes_until_failure = -1;
 int failure_counter_writes = 0;
 void check(bool ok, const char *name) {
   std::printf("TEST:%s %s\n", ok ? "PASS" : "FAIL", name);
@@ -98,6 +100,8 @@ uint8_t fs_read(const uint8_t *tag, uint8_t taglen, uint8_t *data, uint32_t leng
 }
 uint8_t fs_write(const uint8_t *tag, uint8_t taglen, const uint8_t *data, uint32_t length) {
   if (fail_writes) return FS_STATUS_NO_SUCH_TAG;  // any non-OK status
+  if (writes_until_failure == 0) return FS_STATUS_NO_SUCH_TAG;
+  if (writes_until_failure > 0) --writes_until_failure;
   if (key(tag, taglen) == kFailures) ++failure_counter_writes;
   store[key(tag, taglen)].assign(data, data + length);
   return FS_STATUS_OK;
@@ -201,6 +205,52 @@ int main() {
               encrypted.putKey(0x00, 0x81, data, sizeof(data), response,
                                sizeof(response), length) == 0x6a80,
           "PUT KEY at C-DECRYPTION level passes the level check");
+  }
+
+  // REV6-B7 (NVM-01, GP-07): when the new keyset cannot be committed and the
+  // previous keyset cannot be put back either, PUT KEY must not report a plain
+  // rejection (6581) while the new keys remain in the store.
+  store.clear();
+  {
+    Scp03Session session;
+    const bool authenticated = authenticate(session, true, 0x03);
+    std::vector<uint8_t> stored(kKeysetLength, 0x22);  // version 1, DEK 0x22
+    stored[0] = 0x01;
+    store[kKeyset] = stored;
+    store[kMarker] = {1};
+    static constexpr uint8_t kKcvInput[16] = {
+        1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+    uint8_t data[1 + 3 * 23]{};
+    data[0] = 0x02;
+    for (size_t index = 0; index < 3; ++index) {
+      uint8_t *block = data + 1 + index * 23;
+      uint8_t new_key[16], kcv[16];
+      std::memset(new_key, static_cast<int>(0x30 + index), sizeof(new_key));
+      block[0] = 0x88;
+      block[1] = 0x11;
+      block[2] = 0x10;
+      block[19] = 0x03;
+      const bool built =
+          aes_block(stored.data() + kDekOffset, MBEDTLS_AES_ENCRYPT, new_key,
+                    block + 3) &&
+          aes_block(new_key, MBEDTLS_AES_ENCRYPT, kKcvInput, kcv);
+      std::memcpy(block + 20, kcv, 3);
+      check(built, "PUT KEY test data built");
+    }
+    uint8_t response[16];
+    size_t length = 0;
+    fail_commits = true;
+    writes_until_failure = 1;  // the new keyset is written, the restore fails
+    const uint16_t status =
+        session.putKey(0x00, 0x81, data, sizeof(data), response,
+                       sizeof(response), length);
+    fail_commits = false;
+    writes_until_failure = -1;
+    const bool new_keys_stored = store[kKeyset][0] == 0x02;
+    check(authenticated, "PUT KEY restore test: authenticated at C-DECRYPTION");
+    check(!(status == 0x6581 && new_keys_stored),
+          "failed PUT KEY restore is not reported as a plain rejection while "
+          "the new keyset stays stored");
   }
 
   // SEC_INV_022: an attempt that cannot be charged must not be evaluated,

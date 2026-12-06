@@ -43169,3 +43169,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The marker is no longer in the normal firmware. This was checked on a baseline-profile build; the acceptance image is max_crypto, so re-run the check on that image before release.
 - Decision: Keep. Re-run on the exact release UF2. Fix status stays with the independent reviewer or user.
 - Artifacts/logs: `choupi/src/jni.cpp`, `tools/test-no-debug-traces`
+
+## 2026-12-06 rev6 b7 put key restore status (duration not measured)
+
+- Step-Id: `20261206-1600-rev6-b7-put-key-restore-status`
+- Task: REV6-B7 (aggregate B7). NVM-01, GP-07.
+- When: start time not captured in this session; recorded at '2026-12-06 16:00 CET'.
+- Model: `Claude Sonnet 5.5`
+- Change: `src/scp03.cpp` PUT KEY failure path now checks the `fs_erase`/`fs_write` result that restores the previous keyset and returns 0x6F00 if it failed (0x6581 only when the restore succeeded). Added a unit case in `tests/unit/scp03_keys/scp03_keys_test.cpp` with a fake store that fails the commit and then the restore write.
+- Validation: `tools/test-scp03-keys`: the new case failed before the fix (pass=32 fail=1) and the suite passes after it (pass=33 fail=0). Warning-free `./tools/build arm` and `tools/test-no-debug-traces` PASS on UF2 sha256 354a3409644b664bdb3fcde4d56c913481dbc0d9a58ab14de372e810315de8ce. No profiling build, because only an error path changed: `sync_bytes` and `journal_bytes` were not measured. Hardware not run.
+- Result: A restore failure cannot be undone and no discard primitive exists in `vm_filesystem.h`, so the fix makes the status truthful and does not guarantee the new keyset is not published. The host knows the new keys, so it can still authenticate.
+- Decision: Keep. A stronger fail-closed behaviour would need a filesystem discard call: not done. Fix status stays with the independent reviewer or user.
+- Artifacts/logs: `src/scp03.cpp`, `tests/unit/scp03_keys/scp03_keys_test.cpp`
