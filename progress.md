@@ -43193,3 +43193,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The three fixes build and boot on F42D. The cycle test does not exercise B8 (response chain with a short output buffer), B5 (no output expected) or B7 (needs a failing store), so it shows no regression and is not evidence of the fixes themselves. Those rest on the host tests. Not run: the SCP03 PUT KEY physical suites, a physical PUT KEY with a failing store (cannot be induced without a fault), and the Windows campaign.
 - Decision: Keep. The remaining hardware evidence belongs to REVIEW-FIX-HW-BATCH-20261206. Fix status stays with the independent reviewer or user.
 - Artifacts/logs: `artifacts/logs/cycle-choupi-20261206T153644Z.log`, UF2 `build/arm/pico2_choupi.uf2` sha256 b4812392ab5cbd81ef5c0184d2fb9c76c2678aba0849d1354dd2a4ce0998fa44.
+
+## 2026-12-06 rev6 d9 stack check before move (duration not measured)
+
+- Step-Id: `20261206-1655-rev6-d9-stack-check-before-move`
+- Task: REV6-D (aggregate D9; RTK-H01, SEC-04). RT-03, RT-04, BCV-32.
+- When: start time not captured in this session; recorded at '2026-12-06 16:55 CET'.
+- Model: `Claude Sonnet 5.5`
+- Change: `Frame::pop_Value` (`choupi/src/frame.cpp`) checks `tos <= op` before decrementing. `get_Pushed_Element`, `set_Pushed_Element`, `get_Pushed_ReferenceOwner`, `get_Pushed_ReferenceValue` and `get_Pushed_ValueKind` (`choupi/src/stack.cpp`) compare the depth before forming `TOS - n`. Added three cases to `tests/unit/stack_frame_guards` and an fflush in its check().
+- Validation: `tools/test-stack-frame-guards`: before the fix, `a failed pop leaves the operand pointer at the operand base` failed and the following push terminated the run (exit 134); after the fix pass=8 fail=0. One cycle covers D9, D10, D11 and D13: `PICO_JCVM_HOST_USB_ACCESS=1 ./tools/cycle choupi --profile max_crypto --serial F42DD9D07D6D2B07` (token F42D, ISD-only, no run live): `CYCLE:PASS target=choupi firmware=jcvm profile=max_crypto mode=normal sha256=758280a984ad43c9bb7089f8d9e047e89ff0980f080b541262e8ad4f42eb75ad`, 18 `TEST:PASS choupi_runtime`, no `TEST:FAIL` or `FAULT`; `tools/test-no-debug-traces` PASS on the same hash; 0 compiler warnings. Default `tools/test-sio-cross-aid-vpcd` (PC max_crypto): pass=35 fail=0. The cycle exercises no hostile input, so it shows no regression and is not evidence of the fix.
+- Result: The reviewers said the state was not reachable. It is: `Frame::pop_Value` called directly leaves TOS one word below the operand base, and the next push in that frame throws. The `Stack::pop_*` wrappers already check first, so no bytecode path was shown to reach it. No sanitizer finding was observed.
+- Decision: Keep. Fix status stays with the independent reviewer or user.
+- Artifacts/logs: `artifacts/logs/cycle-choupi-20261206T155333Z.log`, `choupi/src/frame.cpp`, `choupi/src/stack.cpp`, `tests/unit/stack_frame_guards/stack_frame_guards_test.cpp`

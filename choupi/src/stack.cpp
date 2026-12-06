@@ -544,16 +544,13 @@ jref_t Stack::get_Pushed_Element(uint16_t n)
   assert(n > 0);
 
   Frame &current_frame = this->getCurrentFrame();
-  jword_t *value = current_frame.getTOS() - n;
-
 #ifdef JCRE_STACK_OVERFLOW_PROTECTION
-
-  if (value < current_frame.getOP()) {
-    // Stack underflow detected!!!!
+  // Compare the depth before forming TOS - n (REV6-D9).
+  if (n > static_cast<size_t>(current_frame.getTOS() - current_frame.getOP())) {
     throw Exceptions::StackUnderflowException;
   }
-
 #endif /* JCRE_STACK_OVERFLOW_PROTECTION */
+  jword_t *value = current_frame.getTOS() - n;
 
   if (this->getValueKind(value) == ValueKind::Reference) {
     const uint8_t owner =
@@ -580,13 +577,13 @@ void Stack::set_Pushed_Element(const uint16_t n, const jref_t value,
   assert(n > 0);
 
   Frame &current_frame = this->getCurrentFrame();
-  jword_t *word = current_frame.getTOS() - n;
-
 #ifdef JCRE_STACK_OVERFLOW_PROTECTION
-  if (word < current_frame.getOP()) {
+  // Compare the depth before forming TOS - n (REV6-D9).
+  if (n > static_cast<size_t>(current_frame.getTOS() - current_frame.getOP())) {
     throw Exceptions::StackUnderflowException;
   }
 #endif /* JCRE_STACK_OVERFLOW_PROTECTION */
+  jword_t *word = current_frame.getTOS() - n;
 
   *word = value.compact();
   this->setValueKind(word, ValueKind::Reference);
@@ -602,12 +599,13 @@ void Stack::set_Pushed_Element(const uint16_t n, const jref_t value,
 uint8_t Stack::get_Pushed_ReferenceOwner(const uint16_t n) {
   assert(n > 0);
   Frame &current_frame = this->getCurrentFrame();
-  jword_t *word = current_frame.getTOS() - n;
 #ifdef JCRE_STACK_OVERFLOW_PROTECTION
-  if (word < current_frame.getOP()) {
+  // Compare the depth before forming TOS - n (REV6-D9).
+  if (n > static_cast<size_t>(current_frame.getTOS() - current_frame.getOP())) {
     throw Exceptions::StackUnderflowException;
   }
-#endif
+#endif /* JCRE_STACK_OVERFLOW_PROTECTION */
+  jword_t *word = current_frame.getTOS() - n;
   if (this->getValueKind(word) != ValueKind::Reference) {
     throw Exceptions::SecurityException;
   }
@@ -617,12 +615,13 @@ uint8_t Stack::get_Pushed_ReferenceOwner(const uint16_t n) {
 Stack::ReferenceValue Stack::get_Pushed_ReferenceValue(const uint16_t n) {
   assert(n > 0);
   Frame &current_frame = this->getCurrentFrame();
-  jword_t *word = current_frame.getTOS() - n;
 #ifdef JCRE_STACK_OVERFLOW_PROTECTION
-  if (word < current_frame.getOP()) {
+  // Compare the depth before forming TOS - n (REV6-D9).
+  if (n > static_cast<size_t>(current_frame.getTOS() - current_frame.getOP())) {
     throw Exceptions::StackUnderflowException;
   }
-#endif
+#endif /* JCRE_STACK_OVERFLOW_PROTECTION */
+  jword_t *word = current_frame.getTOS() - n;
   if (this->getValueKind(word) != ValueKind::Reference) {
     throw Exceptions::SecurityException;
   }
@@ -633,12 +632,13 @@ Stack::ReferenceValue Stack::get_Pushed_ReferenceValue(const uint16_t n) {
 Stack::ValueKind Stack::get_Pushed_ValueKind(const uint16_t n) {
   assert(n > 0);
   Frame &current_frame = this->getCurrentFrame();
-  jword_t *word = current_frame.getTOS() - n;
 #ifdef JCRE_STACK_OVERFLOW_PROTECTION
-  if (word < current_frame.getOP()) {
+  // Compare the depth before forming TOS - n (REV6-D9).
+  if (n > static_cast<size_t>(current_frame.getTOS() - current_frame.getOP())) {
     throw Exceptions::StackUnderflowException;
   }
-#endif
+#endif /* JCRE_STACK_OVERFLOW_PROTECTION */
+  jword_t *word = current_frame.getTOS() - n;
   return this->getValueKind(word);
 }
 

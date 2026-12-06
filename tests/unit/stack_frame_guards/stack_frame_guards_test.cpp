@@ -13,6 +13,7 @@ unsigned passes = 0;
 void check(const bool condition, const char *name) {
   std::printf("TEST:%s %s\n", condition ? "PASS" : "FAIL", name);
   ++(condition ? passes : failures);
+  std::fflush(stdout);
 }
 
 // Long enough that a saved return address (opcode + 3) stays inside the method.
@@ -73,6 +74,34 @@ int main() {
       push_guarded = exception == jcvm::Exceptions::StackUnderflowException;
     }
     check(push_guarded, "pushing an operand requires a live frame");
+  }
+
+  // REV6-D9 (aggregate D9, RTK-H01/SEC-04): a failed pop leaves the operand
+  // pointer at the operand base instead of one word below it, and deep reads
+  // past the operand region are refused without forming the pointer first.
+  {
+    jcvm::Stack stack;
+    push_frame(stack);
+    bool underflow = false;
+    try {
+      (void)stack.getCurrentFrame().pop_Value();
+    } catch (jcvm::Exceptions exception) {
+      underflow = exception == jcvm::Exceptions::StackUnderflowException;
+    }
+    check(underflow, "pop on an empty operand region raises a VM exception");
+    const jcvm::Frame &frame = stack.getCurrentFrame();
+    check(frame.getTOS() == frame.getOP(),
+          "a failed pop leaves the operand pointer at the operand base");
+    stack.push_Short(7);
+    bool deep_guarded = false;
+    try {
+      (void)stack.get_Pushed_ValueKind(2);
+    } catch (jcvm::Exceptions exception) {
+      deep_guarded = exception == jcvm::Exceptions::StackUnderflowException;
+    }
+    check(deep_guarded && stack.get_Pushed_ValueKind(1) ==
+                              jcvm::Stack::ValueKind::Primitive,
+          "a deep read past the operand region is refused; the last word reads");
   }
 
   std::printf("TEST:SUMMARY pass=%u fail=%u\n", passes, failures);

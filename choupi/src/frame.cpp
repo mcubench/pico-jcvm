@@ -61,17 +61,18 @@ jword_t Frame::pop_Value()
     noexcept
 #endif
 {
-  this->tos--;
-
 #ifdef JCRE_STACK_OVERFLOW_PROTECTION
 
-  if (this->tos < this->op) {
+  // Check before decrementing: a failed pop must leave TOS at the operand
+  // base, not one word below it (REV6-D9).
+  if (this->tos <= this->op) {
     // Stack underflow detected!!!!
     throw Exceptions::StackUnderflowException;
   }
 
 #endif /* JCRE_STACK_OVERFLOW_PROTECTION */
 
+  this->tos--;
   return *(this->tos);
 }
 
