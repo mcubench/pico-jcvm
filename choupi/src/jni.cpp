@@ -2155,10 +2155,6 @@ void runtime_RuntimeBridge_requestObjectDeletion() {
   Context &context = Context::getActiveContext();
   context.requestObjectDeletion();
   last_object_deletion_request_context = &context;
-  std::fprintf(stderr,
-               "OBJECT_DELETION:REQUEST package=%u owner=%u\n",
-               static_cast<unsigned>(context.getAppletPackageID()),
-               static_cast<unsigned>(context.getAppletID()));
   return;
 #endif
 #ifdef PC_VERSION

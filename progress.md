@@ -43157,3 +43157,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The overrun was latent: the callers in `src/ccid_device.cpp` and `choupi/src/main.cpp` size their buffers for the maximum chain. No change in behaviour for them. Hardware run (`tools/cycle choupi`) pending a token choice.
 - Decision: Keep. Fix status stays with the independent reviewer or user.
 - Artifacts/logs: `src/short_apdu.hpp`, `tests/unit/short_apdu/short_apdu_test.cpp`
+
+## 2026-12-06 rev6 b5 deletion request trace (duration not measured)
+
+- Step-Id: `20261206-1559-rev6-b5-deletion-request-trace`
+- Task: REV6-B5 (aggregate B5). MEM-19, SPEC INV-24/27.
+- When: start time not captured in this session; recorded at '2026-12-06 15:59 CET'.
+- Model: `Claude Sonnet 5.5`
+- Change: Removed the `std::fprintf(stderr, "OBJECT_DELETION:REQUEST ...")` from `runtime_RuntimeBridge_requestObjectDeletion` (`choupi/src/jni.cpp`). Added `REQUEST` to the `OBJECT_DELETION:` development markers in `tools/test-no-debug-traces`.
+- Validation: `tools/test-no-debug-traces` failed on the existing normal UF2 before the source change (`TEST:FAIL normal UF2 contains OBJECT_DELETION:REQUEST`). After the source change and `./tools/build arm` (warning-free, baseline profile, mode normal, object_deletion ON) it passes: `NO_DEBUG_TRACES:PASS architecture=arm sha256=354a3409644b664bdb3fcde4d56c913481dbc0d9a58ab14de372e810315de8ce`. Grep found no test that reads the string. Hardware not run.
+- Result: The marker is no longer in the normal firmware. This was checked on a baseline-profile build; the acceptance image is max_crypto, so re-run the check on that image before release.
+- Decision: Keep. Re-run on the exact release UF2. Fix status stays with the independent reviewer or user.
+- Artifacts/logs: `choupi/src/jni.cpp`, `tools/test-no-debug-traces`
