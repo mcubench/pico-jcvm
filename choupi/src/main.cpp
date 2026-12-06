@@ -2548,7 +2548,9 @@ uint16_t invoke_selected_applet_method(const uint8_t method_token,
     jcvm::OneShotNative::releaseAll();
     if (status == 0x9000 && return_value != nullptr) {
       const jcvm::Stack &stack = context.getStack();
-      if (!stack.hasRootReturnValue()) {
+      // B2: select() is declared boolean; a returned reference is not true.
+      if (!stack.hasRootReturnValue() ||
+          stack.getRootReturnKind() != jcvm::Stack::ReturnKind::Short) {
         return 0x6f00;
       }
       *return_value = stack.getRootReturnValue();

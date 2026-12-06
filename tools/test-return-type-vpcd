@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# Security regression for review item B2 (BCV-18): a return opcode must match
+# the declared return type (checked when a Descriptor is present), and the
+# JCRE must not read a returned reference as select() == true (checked with
+# and without a Descriptor). The unpatched control must keep working.
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
+log_dir="${repo_root}/artifacts/logs"
+mkdir -p "${log_dir}"
+"${repo_root}/tools/build-pc" --profile max_crypto \
+  > "${log_dir}/build-pc-return-type-${timestamp}.log" 2>&1
+
+failures=0
+total=0
+# patch, descriptor, expectation on APDU 80010000 (process) and on selection.
+run_case() {
+  local patch="$1" descriptor="$2" expect_process="$3" expect_selected="$4"
+  local label="patch=${patch:-none} descriptor=${descriptor}"
+  local log="${log_dir}/return-type-vpcd-${patch:-none}-d${descriptor}-${timestamp}.log"
+  RETURN_TYPE_PATCH="${patch}" RETURN_TYPE_NO_DESCRIPTOR=$(( 1 - descriptor )) \
+    "${repo_root}/tools/build-return-type-fixture" > /dev/null
+  "${repo_root}/tools/test-pc-vpcd-applet" --passes 1 \
+    --cap-code "${repo_root}/build/return-type-fixture/return-type-load-code.bin" \
+    --applet-aid A0000001510000006501 --package-id 63 \
+    --apdu 80010000 --log "${log}" > "${log}.host" 2>&1 || true
+  local selected=0 ok=1
+  grep -q 'target applet SELECT response=9000' "${log}.host" && selected=1
+  [[ "${selected}" == "${expect_selected}" ]] || ok=0
+  # The harness expects 9000 and reports the real status as actual=XXXX.
+  if [[ "${expect_process}" == "6A01" ]]; then
+    grep -q 'custom APDU 1 status mismatch: expected=9000 actual=6A01' \
+      "${log}.host" || ok=0
+  elif [[ "${expect_process}" == "rejected" ]]; then
+    ! grep -q 'actual=6A01' "${log}.host" || ok=0
+  fi
+  total=$(( total + 1 ))
+  if [[ "${ok}" == 1 ]]; then
+    printf 'TEST:PASS %s selected=%s\n' "${label}" "${selected}"
+  else
+    printf 'TEST:FAIL %s selected=%s log=%s\n' "${label}" "${selected}" "${log}"
+    failures=$(( failures + 1 ))
+  fi
+}
+
+for descriptor in 1 0; do
+  run_case "" "${descriptor}" 6A01 1
+  run_case select "${descriptor}" none 0
+done
+# The declared type is only known from the Descriptor.
+run_case short 1 rejected 1
+printf 'TEST:SUMMARY pass=%d fail=%d\n' $(( total - failures )) "${failures}"
+(( failures == 0 ))

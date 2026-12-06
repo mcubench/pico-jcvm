@@ -28,9 +28,125 @@
 #include "../debug.hpp"
 #include "../context.hpp"
 #include "../stack.hpp"
+#include "../exceptions.hpp"
+#include "../jc_handlers/flashmemory.hpp"
+#include "../jc_handlers/jc_method.hpp"
+#include "../jc_handlers/package.hpp"
 #include "bytecodes.hpp"
 
 namespace jcvm {
+
+namespace {
+// B2 (BCV-18): return type of the executing uploaded method as declared in
+// the Descriptor, read from the last signature nibble. Unknown when the CAP
+// has no Descriptor or does not list the method; such CAPs rely on the typed
+// pops. type_offset is read under both bases the loader accepts (start of the
+// type_descriptor_info or of its type_desc table); a disagreement is Unknown.
+enum class DeclaredReturn : uint8_t { Unknown, Void, Short, Int, Reference };
+
+DeclaredReturn declaredReturnAt(const uint8_t *descriptor_end,
+                                const uint8_t *types, const uint16_t offset) {
+  if (offset >= static_cast<size_t>(descriptor_end - types)) {
+    return DeclaredReturn::Unknown;
+  }
+  const uint8_t *signature = types + offset;
+  const size_t nibble_count = signature[0];
+  if (nibble_count == 0 ||
+      (nibble_count + 1) / 2 > static_cast<size_t>(descriptor_end - signature) - 1) {
+    return DeclaredReturn::Unknown;
+  }
+  uint8_t type = 0;
+  for (size_t index = 0; index < nibble_count;) {
+    const uint8_t packed = signature[1 + index / 2];
+    type = (index & 1) == 0 ? packed >> 4 : packed & 0x0f;
+    ++index;
+    if (type == 0x06 || type == 0x0e) index += 4; // class reference follows
+  }
+  switch (type) {
+  case 0x01: return DeclaredReturn::Void;
+  case 0x02:
+  case 0x03:
+  case 0x04: return DeclaredReturn::Short;
+  case 0x05: return DeclaredReturn::Int;
+  case 0x06:
+  case 0x0a:
+  case 0x0b:
+  case 0x0c:
+  case 0x0d:
+  case 0x0e: return DeclaredReturn::Reference;
+  default: return DeclaredReturn::Unknown;
+  }
+}
+
+DeclaredReturn declaredReturn(Context &context, const Frame &frame) {
+  const Package package = context.getCurrentPackage();
+  if (!FlashMemory_Handler::isDynamicPackageID(package.getPackageID())) {
+    return DeclaredReturn::Unknown;
+  }
+  const auto *descriptor = package.getCap().getDescriptor();
+  const auto *method_component = package.getCap().getMethod();
+  if (descriptor == nullptr || method_component == nullptr) {
+    return DeclaredReturn::Unknown;
+  }
+  const auto methods = method_component->methods();
+  const uint8_t *entry = frame.getMethodStartPC();
+  if (entry < methods.data() + 2 ||
+      entry >= methods.data() + methods.size()) {
+    return DeclaredReturn::Unknown;
+  }
+  // Descriptor method_offset names the method_info header: 2 bytes, or 4
+  // when the extended flag (0x80 in the first byte) is set.
+  const uint8_t *header = entry - 2;
+  if ((header[0] & 0x80) != 0) {
+    if (entry < methods.data() + 4) return DeclaredReturn::Unknown;
+    header = entry - 4;
+  }
+  const uint16_t method_offset =
+      static_cast<uint16_t>(header - methods.data());
+
+  const auto *bytes = reinterpret_cast<const uint8_t *>(descriptor);
+  const uint8_t *end = bytes + 3 + NTOHS(descriptor->size);
+  const uint8_t *cursor = descriptor->data;
+  uint16_t type_offset = 0;
+  bool found = false;
+  for (uint8_t class_index = 0; class_index < descriptor->class_count;
+       ++class_index) {
+    if (cursor + sizeof(jc_cap_class_descriptor_info) > end) {
+      return DeclaredReturn::Unknown;
+    }
+    const auto *record =
+        reinterpret_cast<const jc_cap_class_descriptor_info *>(cursor);
+    const auto record_methods = record->methods();
+    for (uint16_t index = 0; index < record_methods.size(); ++index) {
+      if (NTOHS(record_methods.at(index).method_offset) == method_offset) {
+        type_offset = NTOHS(record_methods.at(index).type_offset);
+        found = true;
+      }
+    }
+    const size_t record_size =
+        sizeof(jc_cap_class_descriptor_info) +
+        static_cast<size_t>(record->interface_count) * sizeof(jc_cap_class_ref) +
+        NTOHS(record->field_count) * sizeof(jc_cap_field_descriptor_info) +
+        NTOHS(record->method_count) * sizeof(jc_cap_method_descriptor_info);
+    if (record_size > static_cast<size_t>(end - cursor)) {
+      return DeclaredReturn::Unknown;
+    }
+    cursor += record_size;
+  }
+  if (!found || end - cursor < 2) return DeclaredReturn::Unknown;
+  const DeclaredReturn from_info = declaredReturnAt(end, cursor, type_offset);
+  const DeclaredReturn from_table = declaredReturnAt(end, cursor + 2, type_offset);
+  return from_info == from_table ? from_info : DeclaredReturn::Unknown;
+}
+
+void requireDeclaredReturn(Context &context, const DeclaredReturn kind) {
+  const DeclaredReturn declared =
+      declaredReturn(context, context.getStack().getCurrentFrame());
+  if (declared != DeclaredReturn::Unknown && declared != kind) {
+    throw Exceptions::SecurityException;
+  }
+}
+} // namespace
 
 /**
  * Return reference from method
@@ -60,6 +176,8 @@ void Bytecodes::bc_areturn() {
   Stack &stack = this->context.getStack();
 
   TRACE_JCVM_DEBUG("ARETURN");
+
+  requireDeclaredReturn(context, DeclaredReturn::Reference);
 
   returned_value = stack.pop_ReferenceValue();
   stack.recordMethodReturn(Stack::ReturnKind::Reference);
@@ -103,6 +221,8 @@ void Bytecodes::bc_sreturn() {
   Stack &stack = this->context.getStack();
 
   TRACE_JCVM_DEBUG("SRETURN");
+
+  requireDeclaredReturn(context, DeclaredReturn::Short);
 
   returned_value = stack.pop_Short();
   stack.recordMethodReturn(Stack::ReturnKind::Short);
@@ -162,6 +282,8 @@ void Bytecodes::bc_ireturn() {
 
   TRACE_JCVM_DEBUG("IRETURN");
 
+  requireDeclaredReturn(context, DeclaredReturn::Int);
+
   returned_value = stack.pop_Int();
   stack.recordMethodReturn(Stack::ReturnKind::Int);
 
@@ -202,6 +324,7 @@ void Bytecodes::bc_return() {
   Stack &stack = this->context.getStack();
 
   TRACE_JCVM_DEBUG("RETURN");
+  requireDeclaredReturn(context, DeclaredReturn::Void);
   stack.recordMethodReturn(Stack::ReturnKind::Void);
 
   const bool root_frame = stack.isRootFrame();

@@ -331,7 +331,7 @@ failing regression first. Batch hardware under REVIEW-FIX-HW-BATCH-20261206 in
 
 ### REV6-B2
 
-- [ ] Check the declared return type against the executed return opcode (`bc_return.cpp`) when a Descriptor is present. Document that Descriptor-less packages rely on typed pops. Also require a `Short` result for `select()` (`main.cpp:2522-2602`) and check the SIO return path.
+- [x] `select()` now needs a Short result (red-then-green, `tools/test-return-type-vpcd`). Declared return check added in `bc_return.cpp` (Descriptor-bearing uploads only; Descriptor-less rely on typed pops) but not independently demonstrated: the mismatch fixture was already rejected by a typed pop. SIO return path uses the same opcodes.
 
 ### REV6-B3
 
