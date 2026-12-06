@@ -43181,3 +43181,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: A restore failure cannot be undone and no discard primitive exists in `vm_filesystem.h`, so the fix makes the status truthful and does not guarantee the new keyset is not published. The host knows the new keys, so it can still authenticate.
 - Decision: Keep. A stronger fail-closed behaviour would need a filesystem discard call: not done. Fix status stays with the independent reviewer or user.
 - Artifacts/logs: `src/scp03.cpp`, `tests/unit/scp03_keys/scp03_keys_test.cpp`
+
+## 2026-12-06 Hardware cycle for REV6-B8, B5 and B7 on F42D (duration not measured)
+
+- Step-Id: `20261206-1638-rev6-small-fixes-hardware-f42d`
+- Task: REV6-B8, REV6-B5, REV6-B7 (commits `8e061b7d`, `1e6bcd72`, `f6b304c2`). SPEC INV-24/27.
+- When: start time not captured in this session; recorded at '2026-12-06 16:38 CET'.
+- Model: `Claude Sonnet 5.5`
+- Change: none. Flashed and ran the full VM on one token.
+- Validation: `PICO_JCVM_HOST_USB_ACCESS=1 ./tools/cycle choupi --profile max_crypto --serial F42DD9D07D6D2B07` (token F42D, chosen by the user as "any available token"; ISD-only, no other run live, USB iSerial confirmed with `lsusb`). Result: `CYCLE:PASS target=choupi firmware=jcvm profile=max_crypto mode=normal sha256=b4812392ab5cbd81ef5c0184d2fb9c76c2678aba0849d1354dd2a4ce0998fa44`, 18 `TEST:PASS choupi_runtime`, no `TEST:FAIL` or `FAULT`. `tools/test-no-debug-traces` on the same max_crypto image: `NO_DEBUG_TRACES:PASS`, same hash, which closes the baseline-profile caveat for B5.
+- Result: The three fixes build and boot on F42D. The cycle test does not exercise B8 (response chain with a short output buffer), B5 (no output expected) or B7 (needs a failing store), so it shows no regression and is not evidence of the fixes themselves. Those rest on the host tests. Not run: the SCP03 PUT KEY physical suites, a physical PUT KEY with a failing store (cannot be induced without a fault), and the Windows campaign.
+- Decision: Keep. The remaining hardware evidence belongs to REVIEW-FIX-HW-BATCH-20261206. Fix status stays with the independent reviewer or user.
+- Artifacts/logs: `artifacts/logs/cycle-choupi-20261206T153644Z.log`, UF2 `build/arm/pico2_choupi.uf2` sha256 b4812392ab5cbd81ef5c0184d2fb9c76c2678aba0849d1354dd2a4ce0998fa44.
