@@ -1298,6 +1298,10 @@ def main() -> int:
                 review_cases = (
                     ("8070000000", "71019000",
                      "#1 library static keeps the client owner for a service read"),
+                    ("8075000000", "7A019000",
+                     "A1 handle collision: a service array at the client's handle is not read"),
+                    ("8076000000", "7B019000",
+                     "A1 write direction: the client cannot read the service's library static array"),
                     ("8071000000", "73019000",
                      "#19 service sees the client's later library static write"),
                     ("8074000000", "75009000",

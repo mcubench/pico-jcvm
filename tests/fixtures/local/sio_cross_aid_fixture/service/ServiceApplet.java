@@ -649,6 +649,38 @@ public final class ServiceApplet extends Applet implements Probe {
     }
   }
 
+  // A1/RTK-01 handle collision: this service owns many arrays, so one of them
+  // sits at the same raw handle as the client's array. A read of the client's
+  // library static must throw SecurityException; it must not resolve the
+  // handle in this service's heap (0x7AA1) or return the client's byte (0x7ADC).
+  private Object[] collisionArrays;
+
+  public short collideRegistryArray() {
+    if (collisionArrays == null) {
+      Object[] holder = new Object[48];
+      for (short i = 0; i < (short) holder.length; i++) {
+        holder[i] = new byte[] {(byte) 0x21};
+      }
+      collisionArrays = holder;
+    }
+    Object value = Registry.get();
+    try {
+      return (short) (0x7A00 | (((byte[]) value)[0] & 0x7F) | 0x80);
+    } catch (SecurityException expected) {
+      return (short) 0x7A01;
+    } catch (NullPointerException missing) {
+      return (short) 0x7A02;
+    } catch (ClassCastException wrongObject) {
+      return (short) 0x7A03;
+    }
+  }
+
+  // A1 write direction: the service stores its own array in the library
+  // static; the client must not be able to read it.
+  public void putRegistryArray() {
+    Registry.put(new byte[] {0x33});
+  }
+
   // #19: reads the library static after the client changed it.
   public boolean registryIsEmpty() {
     return Registry.isEmpty();

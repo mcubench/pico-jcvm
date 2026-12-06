@@ -344,6 +344,27 @@ public final class ClientApplet extends Applet {
       return (short) (0x7300 | (filled ? 2 : 0) | (cleared ? 1 : 0));
     }
     if (ins == 0x73) return probe.touchDeselectTransient();
+    if (ins == 0x75) {
+      Registry.put(new byte[] {0x5C});
+      short result = probe.collideRegistryArray();
+      Registry.put(null);
+      return result;
+    }
+    if (ins == 0x76) {
+      probe.putRegistryArray();
+      short result;
+      try {
+        result = (short) (0x7B00 | (((byte[]) Registry.get())[0] & 0x7F) | 0x80);
+      } catch (SecurityException expected) {
+        result = (short) 0x7B01;
+      } catch (NullPointerException missing) {
+        result = (short) 0x7B02;
+      } catch (ClassCastException wrongObject) {
+        result = (short) 0x7B03;
+      }
+      Registry.put(null);
+      return result;
+    }
     short codes = 0x7500;
     for (byte which = 0; which < 4; which++) {
       codes |= (short) (exceptionCode(probe, which) << (2 * (3 - which)));
@@ -569,7 +590,7 @@ public final class ClientApplet extends Applet {
       apdu.setOutgoingAndSend((short) 0, (short) 2);
       return;
     }
-    if (buffer[1] >= 0x70 && buffer[1] <= 0x74) {
+    if (buffer[1] >= 0x70 && buffer[1] <= 0x76) {
       Probe probe = (Probe) JCSystem.getAppletShareableInterfaceObject(
           JCSystem.lookupAID(SERVICE_AID, (short) 0, (byte) SERVICE_AID.length),
           (byte) 0x5A);

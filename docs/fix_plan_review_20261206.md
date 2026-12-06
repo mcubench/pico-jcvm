@@ -206,6 +206,8 @@ More decisions (user, 2026-12-06):
 | B3 | **Initialise at LOAD commit for library-only packages**, in a transaction. Packages with applets still initialise at INSTALL. Guard against double initialisation. |
 | B1 | **Verify with `e` when set; otherwise an infective or independent second computation.** Always fail closed on mismatch. |
 
+Test-driven decisions (user, 2026-12-06): a null check on a foreign-owned library static does not throw (#19 stays a coherence test: the service must see the client's current value, including `null`); an access to a foreign-owned array or instance throws SecurityException on use. Consequence: the fix must also make library statics coherent across contexts. Today each context caches its own static root, so a write in one context is not seen in another (#19 got 7300, the write-direction case got NullPointerException). Failing cases: `SIO_CROSS_AID_REVIEW_CASES=1 tools/test-sio-cross-aid-vpcd` (#1, handle collision, write direction, #19), 0 of 5 passing at HEAD.
+
 Implementation notes from reading the code: `getPersistentRefWithOwner` (`jc_static.cpp:292-325`) maps `owner == current_package` to `0xff`, where `current_package` is the library when L is executing. The fix is to compare against the **calling applet's** package, not L. `setPersistentRef` (`:334-380`) already has a foreign-owner branch but is reached only when `reference_owner` is not `0xff`, and `bc_putstatic_a` converts `0xff` to the library's package ID first (`bc_static.cpp:345-353`). Instances only: arrays owned by an applet are rejected there (`value.isArray()` throws), so decide in the test plan whether storing an applet-owned array in a library static stays forbidden (it is today).
 
 ## 4b. External requests created 2026-12-06

@@ -55,6 +55,9 @@ public interface Probe extends Shareable {
   // Review findings (docs/review_claude_20261127.md).
   short readRegistryArray();
   boolean registryIsEmpty();
+  // A1 (SEC_INV_001/002): handle collision, and the write direction.
+  short collideRegistryArray();
+  void putRegistryArray();
   short touchDeselectTransient();
   short throwIso(short reason);
   short raiseVmArrayIndex();
