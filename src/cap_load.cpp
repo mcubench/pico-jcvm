@@ -1355,6 +1355,17 @@ bool CapLoadSession::finishLoad() noexcept {
   try {
     clear_lifecycle_markers(package_id_);
     jcvm::FlashMemory_Handler::enablePackage(package_id_);
+    // B3 (CAP-14): a package without an applet is never INSTALLed, so its
+    // static array initializers run here, in the same transaction. A package
+    // with an applet is initialized at INSTALL; the initializer skips slots that
+    // already hold a value, so neither path initializes twice.
+    if (applet_aid_length_ == 0 &&
+        !jcvm::initializeCapStaticArrays(package_id_)) {
+      (void)jcvm::FlashMemory_Handler::rollbackPersistentWriteTransaction();
+      transaction_active = false;
+      (void)fs_sync();
+      return false;
+    }
     if (fs_sync() != 0 ||
         !jcvm::FlashMemory_Handler::commitPersistentWriteTransaction()) {
       (void)jcvm::FlashMemory_Handler::rollbackPersistentWriteTransaction();

@@ -43337,3 +43337,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Hardening only; no sink was found. The check is not shown to fire from a CAP in the emulator (the fixture matrix uses short operands); it is proven by the host unit cases. The telemetry crash affects only telemetry builds.
 - Decision: Keep. Fix status stays with the independent reviewer or user.
 - Artifacts/logs: `choupi/src/stack.cpp`, `choupi/src/stack.hpp`, `choupi/src/interpretor.cpp`, `tests/unit/stack_frame_guards/stack_frame_guards_test.cpp`, `artifacts/logs/cycle-choupi-20261207T072020Z.log`
+
+## 2026-12-07 rev6 b3 static arrays initialised at LOAD for library-only packages (duration not measured)
+
+- Step-Id: `20261207-0728-rev6-b3-load-only-static-init`
+- Task: REV6-B3. CAP-14, SEC_INV_019.
+- When: start time not captured in this session; recorded at '2026-12-07 07:28 CET' (host clock).
+- Model: `Claude Sonnet 5.5`
+- Change: `CapLoadSession::finishLoad` (`src/cap_load.cpp`) calls `initializeCapStaticArrays` inside the existing publish transaction when the validated CAP has no applet (`applet_aid_length_ == 0`); failure rolls the transaction back and refuses the LOAD. Packages with an applet are still initialised at INSTALL; the initializer skips slots that already hold a value, so there is no second initialisation.
+- Validation: `tools/test-load-only-static-vpcd` (PC max_crypto) failed at HEAD (client read EE, null); now pass=4 fail=0: LOAD initialises, value survives a reset, DELETE of both packages then reload initialises again, and a tables CAP whose first array initializer has an unknown type is refused with 6A80 and the correct CAP then loads. Regression, all green: interface-only-library 10, static-offset 3, vpcd-multipackage 45, import-cycle 3, gp-delete 26, cap-upgrade 7, same-cap-delete-reinstall 5, pc-vpcd-applet 32, sio-cross-aid 71, vpcd-persistence 17. ARM build warning-free, `tools/test-no-debug-traces` PASS, F42DD9D07D6D2B07 `CYCLE:PASS` normal max_crypto, UF2 sha256 `53ac573569340b61c44a2712fc5c295ae58c7b6b5ea6eec5783756cc7cf813c3`, 18 `TEST:PASS choupi_runtime`, no FAULT.
+- Result: A library that is only loaded now has its static arrays at LOAD. The rejected-initializer case is red at HEAD by construction (HEAD accepted any array type at LOAD); I did not run it against the old build. A failed initializer leaves the package stored but not enabled, as with the existing commit-failure path; the next LOAD of the same AID reuses the slot (shown by the reload succeeding). Persistence profiling (`sync_bytes`/`journal_bytes`) not measured.
+- Decision: Keep. Fix status stays with the independent reviewer or user.
+- Artifacts/logs: `src/cap_load.cpp`, `tests/integration/load_only_static_vpcd_test.py`, `artifacts/logs/cycle-choupi-20261207T072725Z.log`

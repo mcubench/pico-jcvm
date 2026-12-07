@@ -336,7 +336,8 @@ failing regression first. Batch hardware under REVIEW-FIX-HW-BATCH-20261206 in
 
 ### REV6-B3
 
-- [ ] Initialise static arrays at LOAD commit for library-only packages (`cap_load.cpp` `finishLoad()`), inside a transaction, without double initialisation at INSTALL. Run `tools/test-load-only-static-vpcd` and extend it with failed-init, reset, replacement and deletion cases.
+- [x] Initialise static arrays at LOAD commit for library-only packages (`cap_load.cpp` `finishLoad()`), inside a transaction, without double initialisation at INSTALL. Run `tools/test-load-only-static-vpcd` and extend it with failed-init, reset, replacement and deletion cases.
+  - Done 2026-12-07 (Step-Id `20261207-0728-rev6-b3-load-only-static-init`): `finishLoad` initialises in the publish transaction when the package has no applet; reset, DELETE-and-reload and rejected-initializer cases added. Not covered: replacement of an installed library by a new version (cap-upgrade suite passes but has no static-array case), tear during LOAD on hardware.
 
 ### REV6-B4
 

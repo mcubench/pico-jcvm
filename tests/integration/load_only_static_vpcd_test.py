@@ -35,6 +35,21 @@ def main() -> int:
             tables_code = b"".join(
                 cap.read(folder + name + ".cap") for name in vpcd.COMPONENTS
                 if folder + name + ".cap" in cap.namelist())
+        # A static array initializer that cannot be applied (unknown array
+        # type) rejects the LOAD and leaves no half-initialized package.
+        patched = bytearray(tables_code)
+        at = 0
+        while at < len(patched) and patched[at] != 8:
+            at += 3 + int.from_bytes(patched[at + 1:at + 3], "big")
+        patched[at + 9] = 9
+        rejected = vpcd.load_package(scp, bytes(patched), TABLES_AID,
+                                     expected_final_statuses=(0x6985, 0x6A80, 0x6581, 0x6F00))
+        if rejected[-2:] == b"\x90\x00":
+            print("TEST:FAIL a LOAD with an unapplicable array initializer was accepted")
+            print("TEST:SUMMARY pass=0 fail=1")
+            return 1
+        print(f"TEST:PASS unapplicable array initializer rejected "
+              f"({rejected[-2:].hex().upper()})")
         vpcd.load_package(scp, tables_code, TABLES_AID)
         code, package_aid, applets = vpcd.load_code(client_cap)
         vpcd.load_package(scp, code, package_aid)
@@ -45,6 +60,45 @@ def main() -> int:
             raise RuntimeError(f"SELECT client failed: {response.hex().upper()}")
         response = vpcd.exchange(connection, bytes.fromhex("8010000000"),
                                  "read TABLE[1] of the LOAD-only package")
+        if response.hex().upper() != "229000":
+            print("TEST:FAIL client read of the LOAD-only package's static array "
+                  f"returned {response.hex().upper()}, expected 229000 (EE = null)")
+            print("TEST:SUMMARY pass=0 fail=1")
+            return 1
+        print("TEST:PASS LOAD initialized the library's static array")
+        # Reset: the initialized array is persistent, not rebuilt or lost.
+        vpcd.send_message(connection, b"\x02")
+        vpcd.send_message(connection, b"\x04")
+        vpcd.receive_message(connection)
+        vpcd.exchange(connection, select, "SELECT client after reset")
+        response = vpcd.exchange(connection, bytes.fromhex("8010000000"),
+                                 "read TABLE[1] after reset")
+        if response.hex().upper() != "229000":
+            print(f"TEST:FAIL after reset TABLE[1] read {response.hex().upper()}")
+            print("TEST:SUMMARY pass=2 fail=1")
+            return 1
+        print("TEST:PASS the initialized array survives a reset")
+        # Deletion and reload: the old state is gone and the reload initializes
+        # the array again.
+        vpcd.exchange(connection, bytes.fromhex("00A4040000"), "SELECT ISD")
+        scp = vpcd.Scp03(connection)
+        scp.authenticate()
+        client_package = vpcd.load_code(client_cap)[1]
+        vpcd.delete_object(scp, client_package, True, "DELETE client package")
+        vpcd.delete_object(scp, TABLES_AID, True, "DELETE tables package")
+        vpcd.load_package(scp, tables_code, TABLES_AID)
+        vpcd.load_package(scp, code, package_aid)
+        vpcd.install_applet(scp, package_aid, applets[0], applets[0])
+        vpcd.exchange(connection, select, "SELECT reinstalled client")
+        response = vpcd.exchange(connection, bytes.fromhex("8010000000"),
+                                 "read TABLE[1] after DELETE and reload")
+        if response.hex().upper() != "229000":
+            print(f"TEST:FAIL after DELETE and reload TABLE[1] read {response.hex().upper()}")
+            print("TEST:SUMMARY pass=3 fail=1")
+            return 1
+        print("TEST:PASS DELETE then reload initializes the array again")
+        print("TEST:SUMMARY pass=4 fail=0")
+        return 0
     if response.hex().upper() == "229000":
         print("TEST:PASS LOAD initialized the library's static array")
         print("TEST:SUMMARY pass=1 fail=0")
