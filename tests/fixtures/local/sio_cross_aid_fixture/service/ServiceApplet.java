@@ -696,6 +696,24 @@ public final class ServiceApplet extends Applet implements Probe {
     }
   }
 
+  private Object[] transientKeep;
+
+  public void keepTransient(Object value) {
+    if (transientKeep == null) {
+      transientKeep = (Object[]) JCSystem.makeTransientObjectArray(
+          (short) 1, JCSystem.CLEAR_ON_RESET);
+    }
+    transientKeep[0] = value;
+  }
+
+  public boolean transientKeepIsNull() {
+    return transientKeep[0] == null;
+  }
+
+  public void keepInGlobal(Object[] global, Object value) {
+    global[0] = value;
+  }
+
   // #19: reads the library static after the client changed it.
   public boolean registryIsEmpty() {
     return Registry.isEmpty();

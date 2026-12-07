@@ -1207,6 +1207,24 @@ bool Heap::isRuntimeExceptionObject(const JC_Instance *instance) const noexcept 
   return false;
 }
 
+void Heap::nullAbortedForeignReferences(const jpackage_ID_t owner,
+                                        const jref_t reference) noexcept {
+  for (const auto &array : globalArrayHeap().shared_storage->arrays) {
+    if (array) array->nullReferenceFromOwner(owner, reference);
+  }
+  auto &registry = foreignReferenceStorageRegistry();
+  for (auto it = registry.begin(); it != registry.end(); ++it) {
+    const auto storage = it->lock();
+    if (!storage) continue;
+    for (const auto &array : storage->arrays) {
+      if (array) array->nullReferenceFromOwner(owner, reference);
+    }
+    for (const auto &instance : storage->instances) {
+      if (instance) instance->nullReferenceFromOwner(owner, reference);
+    }
+  }
+}
+
 void Heap::nullTransientReferences(const jref_t reference) noexcept {
   for (auto &array : this->shared_storage->arrays) {
     if (array) array->nullTransientReferenceEntries(reference);

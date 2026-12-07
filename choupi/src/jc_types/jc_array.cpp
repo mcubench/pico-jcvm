@@ -717,6 +717,31 @@ void JC_Array::visitForeignReferencesForPackage(
   }
 }
 
+void JC_Array::nullReferenceFromOwner(const jpackage_ID_t owner,
+                                     const jref_t reference) noexcept {
+  if (this->type != JAVA_ARRAY_T_REFERENCE ||
+      (this->isPersistent() && !this->isTransientArray())) {
+    return;
+  }
+  SmallBytes &owners = this->getOwner().isGlobalHeap()
+                           ? this->global_reference_owners
+                           : this->reference_value_owners;
+  const uint16_t base = this->isPersistent()
+      ? static_cast<uint16_t>(this->computeTag().len + 1) : 0;
+  const uint16_t value = reference.compact();
+  for (uint16_t index = 0; index < owners.size(); ++index) {
+    if (owners[index] != owner) continue;
+    const uint16_t offset = static_cast<uint16_t>(base + index * sizeof(jref_t));
+    if (offset + 1 >= this->array.size() ||
+        BYTES_TO_SHORT(this->array[offset], this->array[offset + 1]) != value) {
+      continue;
+    }
+    this->array[offset] = 0;
+    this->array[static_cast<uint16_t>(offset + 1)] = 0;
+    owners[index] = kNoGlobalReferenceOwner;
+  }
+}
+
 void JC_Array::clearForeignReferencesForPackage(
     const jpackage_ID_t package_id) noexcept {
   if (this->getOwner().isGlobalHeap() ||

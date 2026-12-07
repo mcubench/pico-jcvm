@@ -191,6 +191,9 @@ public:
       void *visitor_context);
   /// Clear references before the target package ID is reused.
   void clearForeignReferencesForPackage(jpackage_ID_t package_id) noexcept;
+  /// B9: null the entries that hold `reference` on behalf of `owner`, in a
+  /// volatile (or transient) reference array of this or the global heap.
+  void nullReferenceFromOwner(jpackage_ID_t owner, jref_t reference) noexcept;
 
   /// Write a byte or a boolean element from an array.
   void setByteEntry(const uint16_t index, const jbyte_t value)

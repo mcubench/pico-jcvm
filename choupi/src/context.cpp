@@ -558,6 +558,9 @@ void on_applet_transaction_end(const bool aborted) {
       allocation.context->getStack().nullReference(
           allocation.reference, allocation.context->getAppletPackageID());
       allocation.context->getHeap().nullTransientReferences(allocation.reference);
+      // B9: other contexts may hold it in volatile arrays or fields.
+      Heap::nullAbortedForeignReferences(allocation.context->getAppletPackageID(),
+                                         allocation.reference);
     }
   }
   transaction_allocations.clear();

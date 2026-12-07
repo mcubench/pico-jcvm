@@ -238,6 +238,10 @@ public:
   void clearTransientArrays(ClearEvent event);
   /// Null entries equal to `reference` in this heap's transient arrays.
   void nullTransientReferences(jref_t reference) noexcept;
+  /// B9: after an abort, drop every other context's (and the global heap's)
+  /// volatile hold on an object `owner` created inside the transaction.
+  static void nullAbortedForeignReferences(jpackage_ID_t owner,
+                                           jref_t reference) noexcept;
   /// Whether `instance` is a JCRE-owned runtime exception object.
   bool isRuntimeExceptionObject(const JC_Instance *instance) const noexcept;
   /// Adding new instance in the transient heap.

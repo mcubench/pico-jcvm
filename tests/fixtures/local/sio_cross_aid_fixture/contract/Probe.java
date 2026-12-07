@@ -58,6 +58,11 @@ public interface Probe extends Shareable {
   // A1 (SEC_INV_001/002): handle collision, and the write direction.
   short collideRegistryArray();
   void putRegistryArray();
+  // B9 (RTK-02): the server keeps a client object in a transient Object[] or
+  // in a global Object[] the client passed; the client aborts its transaction.
+  void keepTransient(Object value);
+  boolean transientKeepIsNull();
+  void keepInGlobal(Object[] global, Object value);
   // A1: global Object[] entry written through library code by the client.
   short readGlobalRegistryEntry(Object[] global);
   short touchDeselectTransient();

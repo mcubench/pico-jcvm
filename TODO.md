@@ -361,7 +361,8 @@ failing regression first. Batch hardware under REVIEW-FIX-HW-BATCH-20261206 in
 
 ### REV6-B9
 
-- [ ] Extend the abort sweep to foreign entries. RTK-02 shows it is reachable: an SIO server keeps the client's transaction-created object in a `CLEAR_ON_RESET` `Object[]` (`context.cpp:528-561`, `jc_array.cpp:1379-1399` skips foreign owners). Add the SIO abort scenario with commit, persistent and native-factory variants. Also a global `Object[]` holding the client's aborted object: `on_applet_transaction_end` scans only the creating context's heap, never the global heap.
+- [x] Extend the abort sweep to foreign entries. RTK-02 shows it is reachable: an SIO server keeps the client's transaction-created object in a `CLEAR_ON_RESET` `Object[]` (`context.cpp:528-561`, `jc_array.cpp:1379-1399` skips foreign owners). Add the SIO abort scenario with commit, persistent and native-factory variants. Also a global `Object[]` holding the client's aborted object: `on_applet_transaction_end` scans only the creating context's heap, never the global heap.
+  - Done 2026-12-07 for volatile/transient reference arrays, global `Object[]` and volatile instance fields (Step-Id `20261207-0745-rev6-b9-abort-foreign-refs`). Open: persistent-array and native-factory variants (not tested), instance-field path (no test reaches it), later collection and handle reuse after the sweep, other contexts' operand stacks.
 
 ### REV6-B10
 

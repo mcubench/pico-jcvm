@@ -365,6 +365,26 @@ public final class ClientApplet extends Applet {
       Registry.put(null);
       return result;
     }
+    if (ins == 0x7C || ins == 0x7D) {
+      // B9: abort (0x7C) nulls the server's transient entry; commit (0x7D)
+      // leaves it.
+      probe.keepTransient(null); // allocate the array outside the transaction
+      JCSystem.beginTransaction();
+      probe.keepTransient(new byte[] {1});
+      if (ins == 0x7C) JCSystem.abortTransaction();
+      else JCSystem.commitTransaction();
+      boolean isNull = probe.transientKeepIsNull();
+      if (ins == 0x7C) return isNull ? (short) 0x8001 : (short) 0x8000;
+      return isNull ? (short) 0x8101 : (short) 0x8100;
+    }
+    if (ins == 0x7E) {
+      Object[] global = (Object[]) JCSystem.makeGlobalArray(
+          JCSystem.ARRAY_TYPE_OBJECT, (short) 1);
+      JCSystem.beginTransaction();
+      probe.keepInGlobal(global, new byte[] {1});
+      JCSystem.abortTransaction();
+      return global[0] == null ? (short) 0x8201 : (short) 0x8200;
+    }
     if (ins == 0x7B) {
       Object[] global = (Object[]) JCSystem.makeGlobalArray(
           JCSystem.ARRAY_TYPE_OBJECT, (short) 1);
@@ -621,7 +641,7 @@ public final class ClientApplet extends Applet {
       apdu.setOutgoingAndSend((short) 0, (short) 2);
       return;
     }
-    if (buffer[1] >= 0x70 && buffer[1] <= 0x7B) {
+    if (buffer[1] >= 0x70 && buffer[1] <= 0x7E) {
       Probe probe = (Probe) JCSystem.getAppletShareableInterfaceObject(
           JCSystem.lookupAID(SERVICE_AID, (short) 0, (byte) SERVICE_AID.length),
           (byte) 0x5A);

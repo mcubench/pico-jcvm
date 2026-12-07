@@ -992,6 +992,20 @@ void JC_Instance::visitForeignReferencesForPackage(
   }
 }
 
+void JC_Instance::nullReferenceFromOwner(const jpackage_ID_t owner,
+                                        const jref_t reference) noexcept {
+  if (this->isPersistent() || this->fields == nullptr) return;
+  for (uint16_t index = 0; index < this->fields->size(); ++index) {
+    jc_field_t &field = this->fields->at(index);
+    if (field.reference_owner != owner || field.value != reference.compact()) {
+      continue;
+    }
+    field.type = FieldType::FIELD_TYPE_UNINITIALIZED;
+    field.value = 0;
+    field.reference_owner = 0xff;
+  }
+}
+
 void JC_Instance::clearForeignReferencesForPackage(
     const jpackage_ID_t package_id) noexcept {
   if (this->isPersistent() || this->fields == nullptr) return;

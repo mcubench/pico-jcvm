@@ -157,6 +157,8 @@ public:
       jpackage_ID_t package_id, void (*visitor)(jref_t, void *),
       void *visitor_context);
   void clearForeignReferencesForPackage(jpackage_ID_t package_id) noexcept;
+  /// B9: null volatile fields that hold `reference` on behalf of `owner`.
+  void nullReferenceFromOwner(jpackage_ID_t owner, jref_t reference) noexcept;
 
   /// Read/write native-only operational state without persistent journaling.
   jbyte_t getNativeSessionField_Byte(uint16_t index) const noexcept;
