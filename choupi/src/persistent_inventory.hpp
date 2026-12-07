@@ -106,6 +106,11 @@ VisitResult visitInstalledPackageStaticRoots(uint8_t package_id, Heap &heap,
                                              StaticRootVisitor visitor,
                                              void *context);
 
+/// A1: null every reference static, in any other installed package, whose
+/// record names `owner_package` as creator. Call inside the DELETE write
+/// transaction. Returns false on a read or write failure (caller rolls back).
+bool clearStaticReferencesOwnedBy(uint8_t owner_package);
+
 /// Resolve registered applet-instance roots owned by one applet in a heap.
 VisitResult visitAppletInstanceRoots(uint8_t applet_owner, Heap &heap,
                                      AppletRootVisitor visitor,

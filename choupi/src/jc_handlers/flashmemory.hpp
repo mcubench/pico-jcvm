@@ -234,6 +234,10 @@ public:
   /// Store a persistent object or array reference under a tag.
   static void setPersistentField_Reference(const fs::Tag &tag,
                                            const jref_t value, Heap &heap);
+  /// A1: replace the record with a null marker when it is a foreign-owner
+  /// reference created by `owner_package`; true if it was replaced.
+  static bool clearForeignReferenceOwnedBy(const fs::Tag &tag,
+                                           uint8_t owner_package);
   static void setPersistentForeignReference(const fs::Tag &tag,
                                             const jref_t value,
                                             uint8_t owner_package,

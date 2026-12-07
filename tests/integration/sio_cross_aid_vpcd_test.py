@@ -1304,6 +1304,8 @@ def main() -> int:
                      "A1 write direction: the client cannot read the service's library static array"),
                     ("8077000000", "7C019000",
                      "N1 caller copy of a server exception is null after the caller's transaction aborts"),
+                    ("807B000000", "7F019000",
+                     "A1 global Object[]: an entry stored through library code keeps the client owner"),
                     ("8071000000", "73019000",
                      "#19 service sees the client's later library static write"),
                     ("8074000000", "75009000",
@@ -1318,7 +1320,26 @@ def main() -> int:
                         failed += 1
                         print(f"TEST:FAIL {label}: got {response.hex().upper()}, "
                               f"expected {expected}")
-                print(f"TEST:SUMMARY pass={len(review_cases) - failed} fail={failed}")
+                # A1: the creator owner is persistent, so the firewall still
+                # holds after a reset (no re-stamp as library-owned).
+                total = len(review_cases) + 1
+                vpcd.exchange(connection, bytes.fromhex("8078000000"),
+                              "client leaves its array in the library static")
+                vpcd.send_message(connection, b"\x02")
+                vpcd.send_message(connection, b"\x04")
+                vpcd.receive_message(connection)
+                vpcd.exchange(connection, select_client, "SELECT client after reset")
+                response = vpcd.exchange(connection, bytes.fromhex("8079000000"),
+                                         "service reads the client's static after reset")
+                if response.hex().upper() == "71019000":
+                    print("TEST:PASS A1 creator owner survives a reset")
+                else:
+                    failed += 1
+                    print("TEST:FAIL A1 creator owner survives a reset: got "
+                          f"{response.hex().upper()}, expected 71019000")
+                vpcd.exchange(connection, bytes.fromhex("807A000000"),
+                              "client clears the library static")
+                print(f"TEST:SUMMARY pass={total - failed} fail={failed}")
                 return 1 if failed else 0
             if os.environ.get("SIO_CROSS_AID_DUPX_TEST") == "1":
                 select_client = bytes((0x00, 0xA4, 0x04, 0x00,
@@ -1437,6 +1458,150 @@ def main() -> int:
                 check_activity_from(CLIENT_APPLET, "client after reset")
                 check_activity_from(CLIENT_SIBLING_APPLET, "sibling after reset")
                 print("TEST:SUMMARY pass=4 fail=0")
+                return 0
+            if os.environ.get("SIO_CROSS_AID_TEST_STATIC_OWNER_DELETE") == "1":
+                # A1: a library static that holds the creator's array pins the
+                # creator against DELETE; once cleared, DELETE proceeds and the
+                # static does not resurface as library-owned data.
+                select_target = bytes((0x00, 0xA4, 0x04, 0x00,
+                                       len(CLIENT_APPLET))) + CLIENT_APPLET
+                vpcd.exchange(connection, select_target, "SELECT client")
+                response = vpcd.exchange(connection, bytes.fromhex("8078000000"),
+                                         "client leaves its array in the library static")
+                if response != bytes.fromhex("7D009000"):
+                    raise RuntimeError(f"setup returned {response.hex().upper()}")
+                vpcd.exchange(connection, bytes.fromhex("00A4040000"), "SELECT ISD")
+                delete_scp = vpcd.Scp03(connection)
+                delete_scp.authenticate()
+                response = vpcd.delete_object(
+                    delete_scp, CLIENT_APPLET, False,
+                    "DELETE client while its array is held by a library static",
+                    expected_statuses=(0x6985,),
+                )
+                if response[-2:] != b"\x69\x85":
+                    raise RuntimeError(
+                        "DELETE returned "
+                        f"{response[-2:].hex().upper()}, expected 6985")
+                print("TEST:PASS creator-owned library static blocks DELETE")
+                delete_scp = vpcd.Scp03(connection)
+                delete_scp.authenticate()
+                response = vpcd.delete_object(
+                    delete_scp, CLIENT_PACKAGE, True,
+                    "DELETE client package and applets while the static holds its array",
+                )
+                if response[-2:] != b"\x90\x00":
+                    raise RuntimeError(
+                        "package DELETE returned "
+                        f"{response[-2:].hex().upper()}, expected 9000")
+                print("TEST:PASS package DELETE succeeds with a creator-owned static")
+                install(delete_scp, client)
+                vpcd.exchange(connection, select_target, "SELECT reinstalled client")
+                response = vpcd.exchange(connection, bytes.fromhex("8079000000"),
+                                         "service reads the static after its creator was deleted")
+                if response != bytes.fromhex("71029000"):
+                    raise RuntimeError(
+                        f"static after creator DELETE read {response.hex().upper()}, "
+                        "expected 71029000 (null)")
+                print("TEST:PASS creator DELETE nulls the library static")
+                print("TEST:SUMMARY pass=3 fail=0")
+                return 0
+            if os.environ.get("SIO_CROSS_AID_TEST_IS_APPLET_ACTIVE") == "1":
+                sibling_install = vpcd.install_applet(
+                    scp, client[1], client[2][0], CLIENT_SIBLING_APPLET
+                )
+                if sibling_install[-2:] != b"\x90\x00":
+                    raise RuntimeError(
+                        "isAppletActive sibling INSTALL returned "
+                        f"{sibling_install[-2:].hex().upper()}, expected 9000"
+                    )
+                print("TEST:PASS installed same-package sibling for activity checks")
+
+                def check_activity_from(aid: bytes, label: str) -> None:
+                    select = bytes((0x00, 0xA4, 0x04, 0x00, len(aid))) + aid
+                    selected = vpcd.exchange(
+                        connection, select, f"SELECT {label} for activity check"
+                    )
+                    if selected[-2:] != b"\x90\x00":
+                        raise RuntimeError(
+                            f"SELECT {label} returned {selected.hex().upper()}"
+                        )
+                    response = vpcd.exchange(
+                        connection, bytes.fromhex("804B000000"),
+                        f"query active AID, inactive sibling/service, and "
+                        f"unregistered AID during SIO from {label}"
+                    )
+                    if response != bytes.fromhex("6A4B9000"):
+                        raise RuntimeError(
+                            f"isAppletActive SIO query from {label} returned "
+                            f"{response.hex().upper()}, expected 6A4B9000"
+                        )
+                    print(f"TEST:PASS isAppletActive queried across SIO from {label}")
+
+                check_activity_from(CLIENT_APPLET, "client")
+                check_activity_from(CLIENT_SIBLING_APPLET, "sibling")
+                vpcd.send_message(connection, b"\x02")
+                vpcd.send_message(connection, b"\x04")
+                atr = vpcd.receive_message(connection)
+                if atr != bytes.fromhex("3B800181"):
+                    raise RuntimeError(
+                        "isAppletActive reset returned unexpected ATR "
+                        f"{atr.hex().upper()}"
+                    )
+                print("TEST:PASS VPCD reset completed before activity rechecks")
+                check_activity_from(CLIENT_APPLET, "client after reset")
+                check_activity_from(CLIENT_SIBLING_APPLET, "sibling after reset")
+                print("TEST:SUMMARY pass=4 fail=0")
+                return 0
+            if os.environ.get("SIO_CROSS_AID_TEST_STATIC_OWNER_DELETE") == "1":
+                # A1: a library static that holds the creator's array pins the
+                # creator against DELETE; once cleared, DELETE proceeds and the
+                # static does not resurface as library-owned data.
+                select_target = bytes((0x00, 0xA4, 0x04, 0x00,
+                                       len(CLIENT_APPLET))) + CLIENT_APPLET
+                vpcd.exchange(connection, select_target, "SELECT client")
+                response = vpcd.exchange(connection, bytes.fromhex("8078000000"),
+                                         "client leaves its array in the library static")
+                if response != bytes.fromhex("7D009000"):
+                    raise RuntimeError(f"setup returned {response.hex().upper()}")
+                vpcd.exchange(connection, bytes.fromhex("00A4040000"), "SELECT ISD")
+                delete_scp = vpcd.Scp03(connection)
+                delete_scp.authenticate()
+                response = vpcd.delete_object(
+                    delete_scp, CLIENT_APPLET, False,
+                    "DELETE client while its array is held by a library static",
+                    expected_statuses=(0x6985,),
+                )
+                if response[-2:] != b"\x69\x85":
+                    raise RuntimeError(
+                        "DELETE returned "
+                        f"{response[-2:].hex().upper()}, expected 6985")
+                print("TEST:PASS creator-owned library static blocks DELETE")
+                delete_scp = vpcd.Scp03(connection)
+                delete_scp.authenticate()
+                response = vpcd.delete_object(
+                    delete_scp, CLIENT_PACKAGE, True,
+                    "DELETE client package and applets while the static holds its array",
+                    expected_statuses=(0x6985, 0x9000),
+                )
+                print(f"PROBE package delete with held static: {response[-2:].hex().upper()}")
+                vpcd.exchange(connection, select_target, "SELECT client again")
+                response = vpcd.exchange(connection, bytes.fromhex("807A000000"),
+                                         "client clears the library static")
+                if response != bytes.fromhex("7E009000"):
+                    raise RuntimeError(f"clear returned {response.hex().upper()}")
+                vpcd.exchange(connection, bytes.fromhex("00A4040000"), "SELECT ISD")
+                delete_scp = vpcd.Scp03(connection)
+                delete_scp.authenticate()
+                response = vpcd.delete_object(
+                    delete_scp, CLIENT_APPLET, False,
+                    "DELETE client after the static was cleared",
+                )
+                if response[-2:] != b"\x90\x00":
+                    raise RuntimeError(
+                        "DELETE after clear returned "
+                        f"{response[-2:].hex().upper()}, expected 9000")
+                print("TEST:PASS DELETE proceeds once the static is cleared")
+                print("TEST:SUMMARY pass=2 fail=0")
                 return 0
             if os.environ.get(
                     "SIO_CROSS_AID_TEST_UNMATERIALIZED_STATIC_ALIAS_DELETE") == "1":

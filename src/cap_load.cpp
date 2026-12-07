@@ -1683,7 +1683,10 @@ uint16_t CapLoadSession::deleteObject(const uint8_t *aid, uint8_t aid_length,
     }
     bool clear_package_static() noexcept {
       stage = 3;
-      return clear_package_static_state(package_id);
+      // A1: library statics holding this package's objects become null with
+      // it, in the same transaction.
+      return choupi_vm_clear_static_references_owned_by(package_id) != 0 &&
+             clear_package_static_state(package_id);
     }
     void mark_deleted(bool package) {
       stage = 4;

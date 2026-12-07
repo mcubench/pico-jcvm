@@ -58,6 +58,8 @@ public interface Probe extends Shareable {
   // A1 (SEC_INV_001/002): handle collision, and the write direction.
   short collideRegistryArray();
   void putRegistryArray();
+  // A1: global Object[] entry written through library code by the client.
+  short readGlobalRegistryEntry(Object[] global);
   short touchDeselectTransient();
   short throwIso(short reason);
   short raiseVmArrayIndex();

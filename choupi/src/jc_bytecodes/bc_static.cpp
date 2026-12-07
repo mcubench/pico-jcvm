@@ -124,7 +124,7 @@ void Bytecodes::bc_getstatic_a() {
   const auto static_field = Static_Handler(Package(location.package_id))
                                 .getPersistentRefWithOwner(
                                     location.field_number, heap,
-                                    context.getCurrentPackageID());
+                                    context.getAppletPackageID());
 
   stack.push_Reference(static_field.first, static_field.second);
 
@@ -347,8 +347,10 @@ void Bytecodes::bc_putstatic_a() {
   Static_Handler(Package(location.package_id))
       .setPersistentRef(
           location.field_number, value,
+          // A1 (RTK-01): 0xff means the active applet's own object, even
+          // while library code runs; the library is not the creator.
           stored_value.owner == Stack::kCurrentReferenceOwner
-              ? context.getCurrentPackageID()
+              ? context.getAppletPackageID()
               : stored_value.owner,
           heap);
 

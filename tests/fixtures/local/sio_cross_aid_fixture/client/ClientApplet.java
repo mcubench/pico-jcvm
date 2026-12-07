@@ -365,6 +365,24 @@ public final class ClientApplet extends Applet {
       Registry.put(null);
       return result;
     }
+    if (ins == 0x7B) {
+      Object[] global = (Object[]) JCSystem.makeGlobalArray(
+          JCSystem.ARRAY_TYPE_OBJECT, (short) 1);
+      Registry.putAt(global, new byte[] {0x5C});
+      short result = probe.readGlobalRegistryEntry(global);
+      global[0] = null;
+      return result;
+    }
+    if (ins == 0x78) {
+      // A1: leave the client's array in the library static across a reset.
+      Registry.put(new byte[] {0x5C});
+      return (short) 0x7D00;
+    }
+    if (ins == 0x79) return probe.readRegistryArray();
+    if (ins == 0x7A) {
+      Registry.put(null);
+      return (short) 0x7E00;
+    }
     if (ins == 0x77) {
       // N1 (RTK-05): the caller-side copy of a server exception is created
       // inside this transaction, so it must read as null after the abort.
@@ -603,7 +621,7 @@ public final class ClientApplet extends Applet {
       apdu.setOutgoingAndSend((short) 0, (short) 2);
       return;
     }
-    if (buffer[1] >= 0x70 && buffer[1] <= 0x77) {
+    if (buffer[1] >= 0x70 && buffer[1] <= 0x7B) {
       Probe probe = (Probe) JCSystem.getAppletShareableInterfaceObject(
           JCSystem.lookupAID(SERVICE_AID, (short) 0, (byte) SERVICE_AID.length),
           (byte) 0x5A);

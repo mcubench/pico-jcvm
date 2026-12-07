@@ -1956,24 +1956,43 @@ void FlashMemory_Handler::setPersistentField_Reference(const fs::Tag &tag,
   }
 }
 
+bool FlashMemory_Handler::clearForeignReferenceOwnedBy(
+    const fs::Tag &tag, const uint8_t owner_package) {
+  if (fs_exists(tag.value, tag.len) == 0) return false;
+  auto [length, data] = FlashMemory_Handler::getDataInPlaceFromTag(tag);
+  if (length < 2 || data == nullptr ||
+      data[0] != FieldType::FIELD_TYPE_FOREIGN_REFERENCE ||
+      data[1] != owner_package) {
+    return false;
+  }
+  const uint8_t uninitialized =
+      static_cast<uint8_t>(FieldType::FIELD_TYPE_UNINITIALIZED);
+  FlashMemory_Handler::setDataFromTag(tag, sizeof(uninitialized),
+                                      &uninitialized);
+  return true;
+}
+
 void FlashMemory_Handler::setPersistentForeignReference(
     const fs::Tag &tag, const jref_t value,
     const jpackage_ID_t owner_package, Heap &owner_heap) {
   if (tag.len == 0 || tag.len > TAG_MAX_LENGTH - 6 ||
-      value.isNullPointer() || value.isArray() || value.isGlobalArray() ||
+      value.isNullPointer() || value.isGlobalArray() ||
       value.isGlobalInstance() || owner_package == 0xfe ||
       owner_package == 0xff) {
     throw Exceptions::SecurityException;
   }
-  const auto instance = owner_heap.getInstance(value);
-  if (instance->isShareableProxyPlaceholder()) {
-    throw Exceptions::SecurityException;
-  }
-  const auto fields = instance->getFields();
-  for (uint16_t index = 0; index < fields->size(); ++index) {
-    const jc_field_t &field = fields->at(index);
-    if (field.reference_owner != 0xff && field.reference_owner != 0xfe) {
+  // Arrays are the creator's own (A1); the caller rejects other owners'.
+  if (!value.isArray()) {
+    const auto instance = owner_heap.getInstance(value);
+    if (instance->isShareableProxyPlaceholder()) {
       throw Exceptions::SecurityException;
+    }
+    const auto fields = instance->getFields();
+    for (uint16_t index = 0; index < fields->size(); ++index) {
+      const jc_field_t &field = fields->at(index);
+      if (field.reference_owner != 0xff && field.reference_owner != 0xfe) {
+        throw Exceptions::SecurityException;
+      }
     }
   }
 

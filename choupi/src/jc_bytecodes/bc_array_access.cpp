@@ -328,7 +328,7 @@ void Bytecodes::bc_aaload() {
   jref_t ref = array->getReferenceEntry(index);
   uint8_t reference_owner = array->getReferenceEntryOwner(index);
   if (reference_owner == Stack::kGlobalReferenceOwner || ref.isNullPointer() ||
-      reference_owner == context.getCurrentPackageID()) {
+      reference_owner == context.getAppletPackageID()) {
     reference_owner = Stack::kGlobalReferenceOwner == reference_owner &&
                               !ref.isNullPointer()
                           ? Stack::kGlobalReferenceOwner

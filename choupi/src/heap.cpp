@@ -1373,6 +1373,20 @@ bool Heap::getStaticReferenceRoot(const jpackage_ID_t package_id,
   return false;
 }
 
+void Heap::eraseStaticReferenceRoot(const jpackage_ID_t package_id,
+                                    const uint16_t field_number,
+                                    const Heap *keep) noexcept {
+  if (keep != nullptr && this->shared_storage == keep->shared_storage) return;
+  auto &roots = this->shared_storage->static_reference_roots;
+  for (auto it = roots.begin(); it != roots.end(); ++it) {
+    if (it->package_id == package_id && it->field_number == field_number) {
+      roots.erase(it);
+      noteReachabilityChange();
+      return;
+    }
+  }
+}
+
 void Heap::reserveStaticReferenceRoot(const jpackage_ID_t package_id,
                                       const uint16_t field_number) {
   for (const StaticReferenceRoot &root : this->shared_storage->static_reference_roots) {

@@ -681,6 +681,21 @@ public final class ServiceApplet extends Applet implements Probe {
     Registry.put(new byte[] {0x33});
   }
 
+  // A1 (global Object[]): the entry was stored by the client through library
+  // code; reading it through the same library code here must not succeed.
+  public short readGlobalRegistryEntry(Object[] global) {
+    try {
+      Object value = Registry.getAt(global);
+      return (short) (0x7F00 | (((byte[]) value)[0] & 0x7F) | 0x80);
+    } catch (SecurityException expected) {
+      return (short) 0x7F01;
+    } catch (NullPointerException missing) {
+      return (short) 0x7F02;
+    } catch (ClassCastException wrongObject) {
+      return (short) 0x7F03;
+    }
+  }
+
   // #19: reads the library static after the client changed it.
   public boolean registryIsEmpty() {
     return Registry.isEmpty();

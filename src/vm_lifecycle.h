@@ -27,6 +27,8 @@ uint8_t choupi_vm_find_applet(const uint8_t *aid, uint8_t aid_length,
 uint8_t choupi_vm_is_dynamic_package(uint8_t package_id);
 uint8_t choupi_vm_has_foreign_reference_to_applet(
     uint8_t package_id, uint8_t applet_owner);
+/* A1: null library statics created by `owner_package`; 1 on success. */
+uint8_t choupi_vm_clear_static_references_owned_by(uint8_t owner_package);
 uint8_t choupi_vm_has_live_proxy_to(const uint8_t *server_aid,
                                     uint8_t server_aid_length,
                                     uint8_t server_package_id,

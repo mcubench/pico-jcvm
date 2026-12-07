@@ -289,6 +289,18 @@ jref_t Static_Handler::getPersistentRef(const uint16_t index,
       index, heap, this->package.getPackageID()).first;
 }
 
+// A1: library-owned data (stamped with the library's own ID at static
+// initialization) is shared; anything else is visible as the reader's own
+// only when the reader created it. A foreign owner is returned unchanged so
+// the stack's firewall check rejects the access.
+static uint8_t ownerSeenByReader(const uint8_t stored_owner,
+                                 const jpackage_ID_t library_package,
+                                 const jpackage_ID_t reader_package) {
+  return stored_owner == library_package || stored_owner == reader_package
+             ? static_cast<uint8_t>(0xff)
+             : stored_owner;
+}
+
 std::pair<jref_t, uint8_t> Static_Handler::getPersistentRefWithOwner(
     const uint16_t index, Heap &heap,
     const jpackage_ID_t current_package) const {
@@ -303,9 +315,8 @@ std::pair<jref_t, uint8_t> Static_Handler::getPersistentRefWithOwner(
     if (reference.isGlobalArray() || reference.isGlobalInstance()) {
       return {reference, 0xfe};
     }
-    return {reference, reference_owner == current_package
-                           ? static_cast<uint8_t>(0xff)
-                           : reference_owner};
+    return {reference, ownerSeenByReader(reference_owner, package_id,
+                                         current_package)};
   }
 
   fs::Tag tag = FlashMemory_Handler::getStaticFieldTag(
@@ -319,9 +330,8 @@ std::pair<jref_t, uint8_t> Static_Handler::getPersistentRefWithOwner(
   if (reference.isGlobalArray() || reference.isGlobalInstance()) {
     return {reference, 0xfe};
   }
-  return {reference, reference_owner == current_package
-                         ? static_cast<uint8_t>(0xff)
-                         : reference_owner};
+  return {reference, ownerSeenByReader(reference_owner, package_id,
+                                       current_package)};
 }
 
 /**
@@ -342,6 +352,16 @@ void Static_Handler::setPersistentRef(const uint16_t index,
   }
   const jpackage_ID_t package_id = this->package.getPackageID();
   heap.reserveStaticReferenceRoot(package_id, index);
+  // A1: statics are shared by every context that links the package, so any
+  // other context's cached copy of this slot is stale after the write.
+  struct InvalidateOtherCaches {
+    jpackage_ID_t package_id;
+    uint16_t index;
+    const Heap &writer;
+    ~InvalidateOtherCaches() {
+      Context::invalidateStaticReferenceRoot(package_id, index, &writer);
+    }
+  } invalidate{package_id, index, heap};
   fs::Tag tag = FlashMemory_Handler::getStaticFieldTag(
       package_id, index);
   if (value.isNullPointer()) {
@@ -357,6 +377,14 @@ void Static_Handler::setPersistentRef(const uint16_t index,
   if (reference_owner == 0xff || reference_owner == package_id) {
     FlashMemory_Handler::setPersistentField_Reference(tag, value, heap);
     heap.setStaticReferenceRoot(package_id, index, value, package_id);
+    return;
+  }
+  // A1: an object the active applet created keeps that applet as owner, so
+  // other contexts reading this library static hit the firewall.
+  if (reference_owner == Context::getActiveContext().getAppletPackageID()) {
+    FlashMemory_Handler::setPersistentForeignReference(
+        tag, value, reference_owner, heap);
+    heap.setStaticReferenceRoot(package_id, index, value, reference_owner);
     return;
   }
   if (reference_owner == 0xfe || value.isArray()) {

@@ -944,7 +944,8 @@ void JC_Array::setReferenceEntry(const uint16_t index, const jref_t value,
 
   const bool foreign_reference =
       value_owner != 0xff && value_owner != 0xfe &&
-      value_owner != context.getCurrentPackageID();
+      value_owner != context.getCurrentPackageID() &&
+      value_owner != context.getAppletPackageID();
   bool object_component_array = false;
 #ifdef JCVM_FIREWALL_CHECKS
   if (foreign_reference && !this->getOwner().isGlobalHeap() &&
@@ -1088,7 +1089,9 @@ void JC_Array::setReferenceEntry(const uint16_t index, const jref_t value,
       } else {
         (void)heap.getArray(value);
       }
-      global_reference_owner = context.getCurrentPackageID();
+      // A1: stamp the active applet that owns the handle, never the library
+      // whose code is running on its behalf.
+      global_reference_owner = context.getAppletPackageID();
     }
   }
 

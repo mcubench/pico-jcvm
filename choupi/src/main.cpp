@@ -201,6 +201,13 @@ extern "C" uint8_t choupi_vm_has_live_proxy_to(const uint8_t *server_aid,
   return 0;
 }
 
+extern "C" uint8_t choupi_vm_clear_static_references_owned_by(
+    const uint8_t owner_package) {
+  return jcvm::PersistentInventory::clearStaticReferencesOwnedBy(owner_package)
+             ? 1
+             : 0;
+}
+
 extern "C" uint8_t choupi_vm_has_foreign_reference_to_applet(
     const uint8_t package_id, const uint8_t applet_owner) {
   // SIO can clear the last edge in an inactive context. Reclaim its now-dead

@@ -264,6 +264,11 @@ public:
                               uint16_t field_number, jref_t &reference,
                               uint8_t &reference_owner) const noexcept;
   /// Reserve a root slot before committing the corresponding persistent field.
+  /// Drop a cached static root unless this heap shares storage with `keep`
+  /// (nullptr keeps nothing).
+  void eraseStaticReferenceRoot(jpackage_ID_t package_id,
+                                uint16_t field_number,
+                                const Heap *keep) noexcept;
   void reserveStaticReferenceRoot(jpackage_ID_t package_id,
                                   uint16_t field_number);
   void setStaticReferenceRoot(jpackage_ID_t package_id,

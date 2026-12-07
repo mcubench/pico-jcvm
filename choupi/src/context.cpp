@@ -95,6 +95,20 @@ Context *Context::findRetainedPackageContext(
   return match;
 }
 
+void Context::invalidateStaticReferenceRoot(const jpackage_ID_t package_id,
+                                            const uint16_t field_number,
+                                            const Heap *writer) noexcept {
+  for (Context *context : retained_contexts) {
+    if (context != nullptr) {
+      context->heap.eraseStaticReferenceRoot(package_id, field_number, writer);
+    }
+  }
+  if (active_context != nullptr) {
+    active_context->heap.eraseStaticReferenceRoot(package_id, field_number,
+                                                  writer);
+  }
+}
+
 Heap *Context::findRetainedAppletHeap(const jpackage_ID_t package_id,
                                       const japplet_ID_t owner) noexcept {
   Context *context = findRetainedPackageContext(package_id);

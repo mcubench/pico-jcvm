@@ -1,5 +1,6 @@
 #include "persistent_inventory.hpp"
 
+#include "context.hpp"
 #include "heap.hpp"
 #include "jc_handlers/flashmemory.hpp"
 #include "jc_handlers/package.hpp"
@@ -127,6 +128,57 @@ VisitResult visitInstalledPackageStaticRoots(
   } catch (...) {
     return VisitResult::InvalidStaticLayout;
   }
+}
+
+bool clearStaticReferencesOwnedBy(const uint8_t owner_package) {
+  struct Scan {
+    uint8_t owner;
+    uint8_t package;
+    uint16_t offset;
+    bool ok;
+  } scan{owner_package, 0, 0, true};
+  const auto visitor = [](const Tag &tag, void *opaque) {
+    auto &s = *static_cast<Scan *>(opaque);
+    const uint16_t offset = s.offset;
+    s.offset = static_cast<uint16_t>(s.offset + 2);
+    fs::Tag flash_tag{};
+    flash_tag.len = tag.len;
+    std::memcpy(flash_tag.value, tag.value, tag.len);
+    try {
+      if (FlashMemory_Handler::clearForeignReferenceOwnedBy(flash_tag,
+                                                            s.owner)) {
+        Context::invalidateStaticReferenceRoot(s.package, offset, nullptr);
+      }
+    } catch (...) {
+      s.ok = false;
+      return false;
+    }
+    return true;
+  };
+  for (uint8_t package_id = 0; package_id < JCVM_MAX_PACKAGES; ++package_id) {
+    if (package_id == owner_package ||
+        !FlashMemory_Handler::isPackageExist(package_id)) {
+      continue;
+    }
+    try {
+      const JC_Cap cap = Package(package_id).getCap();
+      const auto *static_fields = cap.getStaticField();
+      if (static_fields == nullptr) continue;
+      scan.package = package_id;
+      scan.offset = 0;
+      const VisitResult result = visitPackageStaticReferenceSlots(
+          package_id, NTOHS(static_fields->image_size),
+          NTOHS(static_fields->reference_count), visitor, &scan);
+      if (!scan.ok || result == VisitResult::InvalidTag ||
+          result == VisitResult::InvalidStaticLayout ||
+          result == VisitResult::InvalidArgument) {
+        return false;
+      }
+    } catch (...) {
+      return false;
+    }
+  }
+  return true;
 }
 
 VisitResult visitAppletInstanceRoots(const uint8_t applet_owner, Heap &heap,

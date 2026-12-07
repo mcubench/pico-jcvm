@@ -192,6 +192,10 @@ public:
   /// Forget one deleted applet while retaining its owner facade for heap objects.
   bool forgetAppletInstance(const uint8_t *aid,
                             uint8_t aid_length) noexcept;
+  /// Drop every other context's cached copy of a static reference slot.
+  static void invalidateStaticReferenceRoot(jpackage_ID_t package_id,
+                                            uint16_t field_number,
+                                            const Heap *writer) noexcept;
   /// Retain a deleted owner's identity while its facade still owns live objects.
   bool isAppletOwnerRetained(japplet_ID_t owner) noexcept;
   /// DELETE policy: whether this context holds a live SIO proxy to the

@@ -13,6 +13,15 @@ public final class Registry {
     return slot;
   }
 
+  /** A1: library code stores into and loads from a caller's global array. */
+  public static void putAt(Object[] array, Object value) {
+    array[0] = value;
+  }
+
+  public static Object getAt(Object[] array) {
+    return array[0];
+  }
+
   public static boolean isEmpty() {
     return slot == null;
   }
