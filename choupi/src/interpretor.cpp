@@ -145,6 +145,18 @@ Interpretor::Interpretor(
  * Runs the Java Card interpretor.
  */
 namespace {
+#ifdef CHOUPI_ENABLE_TELEMETRY
+// Exception telemetry runs after handler search may have unwound every frame;
+// reading the current frame then throws out of the catch block and aborts.
+uint8_t telemetryStackDepth(Stack &stack) noexcept {
+  try {
+    return static_cast<uint8_t>(stack.getCurrentFrame().getTOS() -
+                                stack.getCurrentFrame().getOP());
+  } catch (...) {
+    return 0;
+  }
+}
+#endif
 // Review finding #2: the install bArray is a JCRE global array, so applets
 // cannot store it (SecurityException). It lives only for the install call.
 struct GlobalArrayReleaseGuard {
@@ -608,8 +620,7 @@ uint16_t Interpretor::run() noexcept {
 #if !defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
       std::printf("CHOUPI:VM_CAUGHT_EXCEPTION id=%u opcode=%02X depth=%u\r\n",
                   static_cast<unsigned>(e), bytecode,
-                  static_cast<unsigned>(stack.getCurrentFrame().getTOS() -
-                                        stack.getCurrentFrame().getOP()));
+                  static_cast<unsigned>(telemetryStackDepth(stack)));
       std::fflush(stdout);
 #endif
       if (e == Exceptions::SystemException) {
@@ -649,9 +660,7 @@ uint16_t Interpretor::run() noexcept {
               instruction_pc[2]);
         }
       }
-      this->last_exception_stack_depth = static_cast<uint8_t>(
-          stack.getCurrentFrame().getTOS() -
-          stack.getCurrentFrame().getOP());
+      this->last_exception_stack_depth = telemetryStackDepth(stack);
       this->last_exception_opcode_history = this->opcode_history;
       this->last_exception_depth_history = this->depth_history;
       if (!this->startsAtMethodOffset) {
@@ -689,9 +698,7 @@ uint16_t Interpretor::run() noexcept {
               instruction_pc[2]);
         }
       }
-      this->last_exception_stack_depth = static_cast<uint8_t>(
-          stack.getCurrentFrame().getTOS() -
-          stack.getCurrentFrame().getOP());
+      this->last_exception_stack_depth = telemetryStackDepth(stack);
       this->last_exception_opcode_history = this->opcode_history;
       this->last_exception_depth_history = this->depth_history;
       if (!this->startsAtMethodOffset) {

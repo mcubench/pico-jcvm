@@ -24,6 +24,28 @@ void push_frame(jcvm::Stack &stack) {
                    method_code + sizeof(method_code));
 }
 
+// REV6-N5 (RTK-H07): dup_x and swap_x must keep both halves of an int
+// together. True when the operation raised SecurityException.
+template <class Operation> bool splits_int(Operation operation) {
+  try {
+    operation();
+  } catch (jcvm::Exceptions exception) {
+    return exception == jcvm::Exceptions::SecurityException;
+  }
+  return false;
+}
+
+// Operand stack, bottom to top: `layout` is a string of 'i' (an int, two
+// words) and 's' (a short, one word).
+void push_layout(jcvm::Stack &stack, const char *layout) {
+  stack.push_Frame(0, 1, 12, method_code, method_code,
+                   method_code + sizeof(method_code));
+  for (; *layout != 0; ++layout) {
+    if (*layout == 'i') stack.push_Int(0x12345678);
+    else stack.push_Short(1);
+  }
+}
+
 } // namespace
 
 int main() {
@@ -102,6 +124,25 @@ int main() {
     check(deep_guarded && stack.get_Pushed_ValueKind(1) ==
                               jcvm::Stack::ValueKind::Primitive,
           "a deep read past the operand region is refused; the last word reads");
+  }
+
+  // N5: a range boundary between the two halves of an int is refused.
+  {
+    jcvm::Stack a; push_layout(a, "is");
+    check(splits_int([&] { a.dup(2, 0); }), "dup_x copying a high half with a short is refused");
+    jcvm::Stack b; push_layout(b, "is");
+    check(splits_int([&] { b.dup(1, 2); }), "dup_x inserting under a high half is refused");
+    jcvm::Stack c; push_layout(c, "is");
+    check(splits_int([&] { c.swap(1, 1); }), "swap_x across an int's halves is refused");
+    jcvm::Stack d; push_layout(d, "ii");
+    check(!splits_int([&] { d.dup(2, 0); }) && !splits_int([&] { d.dup(2, 4); }),
+          "dup_x of a whole int stays legal");
+    jcvm::Stack e; push_layout(e, "si");
+    check(!splits_int([&] { e.swap(2, 1); }), "swap_x of an int with a short stays legal");
+    jcvm::Stack f; push_layout(f, "is");
+    check(!splits_int([&] { f.swap(1, 2); }), "swap_x of a short with an int stays legal");
+    jcvm::Stack g; push_layout(g, "ii");
+    check(!splits_int([&] { g.swap(2, 2); }), "swap_x of two ints stays legal");
   }
 
   std::printf("TEST:SUMMARY pass=%u fail=%u\n", passes, failures);

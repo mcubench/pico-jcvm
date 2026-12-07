@@ -797,6 +797,12 @@ void Stack::writeLocal_ReturnAddress(const uint8_t local_number,
   this->setValueKind(local, ValueKind::ReturnAddress);
 }
 
+bool Stack::boundarySplitsInt(const jword_t *boundary,
+                              const Frame &frame) const noexcept {
+  return boundary > frame.getOP() &&
+         this->getValueKind(boundary - 1) == ValueKind::IntLowWord;
+}
+
 /**
  * Duplicate top operand stack words and insert below
  *
@@ -848,6 +854,12 @@ void Stack::dup(const uint8_t m, const uint8_t n) {
   }
   if (free < m) {
     throw Exceptions::StackOverflowException;
+  }
+  // N5: neither edge of the copied range nor of the range it is inserted
+  // under may fall between the two halves of an int.
+  if (this->boundarySplitsInt(old_tos - m, current_frame) ||
+      (n != 0 && this->boundarySplitsInt(old_tos - n, current_frame))) {
+    throw Exceptions::SecurityException;
   }
 
   struct WordCopy {
@@ -947,6 +959,11 @@ void Stack::swap(const uint8_t m, const uint8_t n) {
   const std::ptrdiff_t available = old_tos - current_frame.getOP();
   if (available < m + n) {
     throw Exceptions::StackUnderflowException;
+  }
+  // N5: both swapped ranges must hold whole ints.
+  if (this->boundarySplitsInt(old_tos - m, current_frame) ||
+      this->boundarySplitsInt(old_tos - (n + m), current_frame)) {
+    throw Exceptions::SecurityException;
   }
 
   tmp_index = 0;

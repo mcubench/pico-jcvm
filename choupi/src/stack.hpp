@@ -294,6 +294,9 @@ public:
                                 const jreturnaddress_t value);
 
   /// Duplicate top operand stack words and insert below
+  /// True when `boundary` lies between the low and high word of an int.
+  bool boundarySplitsInt(const jword_t *boundary,
+                         const Frame &frame) const noexcept;
   void dup(const uint8_t m, const uint8_t n);
 
   /// Swap top two operand stack words

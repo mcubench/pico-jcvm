@@ -43325,3 +43325,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: A reference stored in a library static keeps its creator as owner across contexts, reset and global `Object[]` storage; another applet gets a SecurityException on use and a null check still works. Not run: sibling applets of one package, rolled-back install, hardware SIO physical test.
 - Decision: Keep. Fix status stays with the independent reviewer or user.
 - Artifacts/logs: `artifacts/logs/cycle-choupi-20261207T070813Z.log`, `tests/integration/sio_cross_aid_vpcd_test.py`, `tests/fixtures/local/sio_cross_aid_fixture/`
+
+## 2026-12-07 rev6 n5 dup_x/swap_x keep int halves together (duration not measured)
+
+- Step-Id: `20261207-0725-rev6-n5-dup-swap-int-halves`
+- Task: REV6-N5 (RTK-H07). BCV, SEC_INV_001.
+- When: start time not captured in this session; recorded at '2026-12-07 07:25 CET' (host clock).
+- Model: `Claude Sonnet 5.5`
+- Change: `Stack::dup` and `Stack::swap` (`choupi/src/stack.cpp`) throw SecurityException when an edge of a copied, inserted-under or swapped range falls between the low and high word of an int (new `Stack::boundarySplitsInt`). `Interpretor::run` exception telemetry (`choupi/src/interpretor.cpp`) reads the stack depth through a guarded `telemetryStackDepth`.
+- Validation: `tools/test-stack-frame-guards` (host): the three split cases FAIL before the change, 15/0 after; legal whole-int and short/int dup_x and swap_x cases pass both before and after. `tools/test-dup-x-vpcd` failed at HEAD ("did not reach interpreter dispatch"); cause found with a temporary terminate backtrace (reverted): in the telemetry build the catch block in `Interpretor::run` called `getCurrentFrame()` after the frames were unwound and the exception escaped (`terminate`, SIGABRT). With the guard it passes fully (legal operands, 232 invalid operands, recovery). PC max_crypto after both: test-pc-vpcd-applet 32/0, test-sio-cross-aid-vpcd 71/0, test-division-vpcd 5/0. ARM build warning-free, `tools/test-no-debug-traces` PASS, F42DD9D07D6D2B07 `CYCLE:PASS` normal max_crypto, UF2 sha256 `41003e9c7c6fe712e97d5eb0123598a3ce1393255f2d354c37f63feaff8c1f75`, 18 `TEST:PASS choupi_runtime`, no FAULT.
+- Result: Hardening only; no sink was found. The check is not shown to fire from a CAP in the emulator (the fixture matrix uses short operands); it is proven by the host unit cases. The telemetry crash affects only telemetry builds.
+- Decision: Keep. Fix status stays with the independent reviewer or user.
+- Artifacts/logs: `choupi/src/stack.cpp`, `choupi/src/stack.hpp`, `choupi/src/interpretor.cpp`, `tests/unit/stack_frame_guards/stack_frame_guards_test.cpp`, `artifacts/logs/cycle-choupi-20261207T072020Z.log`
