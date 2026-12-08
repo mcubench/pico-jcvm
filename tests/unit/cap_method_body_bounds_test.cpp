@@ -1,6 +1,7 @@
 #include "../../src/cap_method_body_bounds.hpp"
 
 #include <cstdio>
+#include <vector>
 
 int main() {
   bool passed = true;
@@ -110,6 +111,50 @@ int main() {
             descriptor_free_methods, sizeof(descriptor_free_methods), 8, 9,
             bad_offset, range),
         "descriptor-free out-of-component method entry is rejected");
+
+  // REV6-D12: the one-pass table must answer exactly as find() does for every
+  // offset, including duplicates, overlaps, zero counts and bad records.
+  {
+    unsigned int state = 12345, mismatches = 0, comparisons = 0;
+    const auto next = [&state](unsigned int n) {
+      state = state * 1664525u + 1013904223u;
+      return (state >> 8) % n;
+    };
+    for (int round = 0; round < 300; ++round) {
+      const unsigned int methods_size = 4 + next(40);
+      std::vector<uint8_t> methods(methods_size);
+      for (auto &b : methods) b = next(5) == 0 ? 0x80 : 0x00;
+      const unsigned int records = next(8);
+      std::vector<uint8_t> descriptor{1, 0, 0, 0, 0, 0, 0, 0,
+                                      static_cast<uint8_t>(records)};
+      for (unsigned int r = 0; r < records; ++r) {
+        const unsigned int offset = next(methods_size + 3);
+        const unsigned int count = next(8);
+        const uint8_t record[12] = {0, 0, uint8_t(offset >> 8), uint8_t(offset),
+                                    0, 0, 0, uint8_t(count), 0, 0, 0, 0};
+        descriptor.insert(descriptor.end(), record, record + 12);
+      }
+      if (next(10) == 0) descriptor.resize(descriptor.size() / 2);
+      const std::size_t handlers = next(3);
+      std::vector<jcvm::cap_method_body_bounds::Entry> table;
+      const bool built = jcvm::cap_method_body_bounds::build_table(
+          descriptor.data(), descriptor.size(), methods.size(), handlers, table);
+      for (unsigned int offset = 0; offset < methods_size + 4; ++offset) {
+        jcvm::cap_method_body_bounds::Range a{}, b{};
+        const bool expect = jcvm::cap_method_body_bounds::find(
+            descriptor.data(), descriptor.size(), methods.data(),
+            methods.size(), handlers, static_cast<uint16_t>(offset), a);
+        const bool got = built && jcvm::cap_method_body_bounds::lookup(
+            table, methods.data(), methods.size(), handlers,
+            static_cast<uint16_t>(offset), b);
+        ++comparisons;
+        if (expect != got || (expect && (a.begin != b.begin || a.end != b.end)))
+          ++mismatches;
+      }
+    }
+    std::printf("compared %u offsets\n", comparisons);
+    check(mismatches == 0, "descriptor table lookup matches find() for every offset");
+  }
 
   std::printf("TEST:SUMMARY pass=%u fail=%u\n", passed ? count : 0,
               passed ? 0 : 1);

@@ -388,7 +388,7 @@ failing regression first. Batch hardware under REVIEW-FIX-HW-BATCH-20261206 in
 ### REV6-D
 
 - [x] Small hardening from the rt reviews, D9, D10, D11 and D13 (see progress.md 2026-12-06): `Frame::pop_Value` and the deep-stack helpers check before moving the pointer; `validate_header` range-checks applet and instance AID lengths; SIO numeric parameters require primitive words; the `invokeinterface` nargs check is unconditional (no red test possible; covered by the 35-case SIO VPCD suite and the physical cycle).
-- [ ] D12: measure the quadratic Descriptor re-walk stall with a crafted CAP, then precompute an offset set once per Descriptor.
+- [x] D12: Descriptor table built once in validation (host 22.2 ms to 0.28 ms for 5400 methods; ARM time not measured, no hardware cycle).
 - [ ] Confirm before fixing (plan D14): RMI natives exported to dynamic packages, Descriptor-free `invokespecial` (RTK-H02), restore re-validation (RTK-H04). The exception-range PC lead was rejected by the 2026-12-06 expanded rt-Kimi pass.
 
 ### REV6-N (expanded rt-Kimi pass, validated 2026-12-06)

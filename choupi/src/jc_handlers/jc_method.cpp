@@ -246,6 +246,9 @@ bool validate_cap_control_flow(const JC_Cap &cap) noexcept {
       std::vector<uint8_t> instruction_starts;
     };
     std::vector<Body> bodies;
+    // REV6-D12: walk the Descriptor once, not once per method.
+    std::vector<cap_method_body_bounds::Entry> descriptor_table;
+    bool descriptor_table_built = false;
     for (std::size_t n = 0; n < starts.size(); ++n) {
       const std::size_t index = starts[n];
       if (IS_ABSTRACT_METHOD(methods.data() + index)) continue;
@@ -253,9 +256,17 @@ bool validate_cap_control_flow(const JC_Cap &cap) noexcept {
       // bounds if present, otherwise up to the next callable method start.
       cap_method_body_bounds::Range body{};
       if (descriptor != nullptr) {
-        if (!cap_method_body_bounds::find(
-                &descriptor->class_count, NTOHS(descriptor->size),
-                methods.data(), methods.size(), handler_table_bytes,
+        if (!descriptor_table_built) {
+          if (!cap_method_body_bounds::build_table(
+                  &descriptor->class_count, NTOHS(descriptor->size),
+                  methods.size(), handler_table_bytes, descriptor_table)) {
+            return false;
+          }
+          descriptor_table_built = true;
+        }
+        if (!cap_method_body_bounds::lookup(
+                descriptor_table, methods.data(), methods.size(),
+                handler_table_bytes,
                 static_cast<uint16_t>(index + handler_table_bytes + 1), body))
           return false;
       } else {

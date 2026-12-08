@@ -3,10 +3,12 @@
 
 #include "cap_method_bounds.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
 #include <utility>
+#include <vector>
 
 namespace jcvm::cap_method_body_bounds {
 
@@ -106,6 +108,96 @@ inline bool find(const uint8_t *descriptor_payload,
     candidate.end = next_method_index;
   }
   range = candidate;
+  return true;
+}
+
+// REV6-D12: find() walks the whole Descriptor per call, so validating every
+// method is quadratic (a 64 KiB Descriptor holds ~5400 records). Table walks
+// it once with find()'s structural checks; lookup() then gives find()'s answer
+// for one offset in O(log n).
+struct Entry {
+  std::size_t index;
+  std::size_t bytecode_count;
+};
+
+inline bool build_table(const uint8_t *descriptor_payload,
+                        const std::size_t descriptor_size,
+                        const std::size_t methods_size,
+                        const std::size_t handler_table_bytes,
+                        std::vector<Entry> &table) {
+  table.clear();
+  if (descriptor_payload == nullptr || descriptor_size == 0) return false;
+  const std::size_t class_count = descriptor_payload[0];
+  std::size_t offset = 1;
+  for (std::size_t class_index = 0; class_index < class_count;
+       ++class_index) {
+    if (offset > descriptor_size || descriptor_size - offset < 9) return false;
+    const std::size_t interface_bytes =
+        std::size_t{descriptor_payload[offset + 4]} * 2;
+    const std::size_t field_bytes =
+        std::size_t{read_be16(descriptor_payload + offset + 5)} * 7;
+    const std::size_t method_count =
+        read_be16(descriptor_payload + offset + 7);
+    const std::size_t method_bytes = method_count * 12;
+    if (interface_bytes > descriptor_size - offset - 9 ||
+        field_bytes > descriptor_size - offset - 9 - interface_bytes ||
+        method_bytes >
+            descriptor_size - offset - 9 - interface_bytes - field_bytes) {
+      return false;
+    }
+    const std::size_t method_records =
+        offset + 9 + interface_bytes + field_bytes;
+    for (std::size_t n = 0; n < method_count; ++n) {
+      const uint8_t *record = descriptor_payload + method_records + n * 12;
+      const uint16_t record_offset = read_be16(record + 2);
+      if (record_offset <= handler_table_bytes) continue;
+      const std::size_t index = std::size_t{record_offset} -
+                                handler_table_bytes - 1;
+      if (index >= methods_size) return false;
+      table.push_back({index, read_be16(record + 6)});
+    }
+    offset = method_records + method_bytes;
+  }
+  std::stable_sort(table.begin(), table.end(),
+                   [](const Entry &a, const Entry &b) {
+                     return a.index < b.index;
+                   });
+  return true;
+}
+
+inline bool lookup(const std::vector<Entry> &table, const uint8_t *methods,
+                   const std::size_t methods_size,
+                   const std::size_t handler_table_bytes,
+                   const uint16_t method_component_offset, Range &range) {
+  if (methods == nullptr || method_component_offset <= handler_table_bytes) {
+    return false;
+  }
+  const std::size_t method_index =
+      std::size_t{method_component_offset} - handler_table_bytes - 1;
+  if (method_index >= methods_size) return false;
+  const auto first = std::lower_bound(
+      table.begin(), table.end(), method_index,
+      [](const Entry &e, std::size_t i) { return e.index < i; });
+  if (first == table.end() || first->index != method_index) return false;
+  const auto next = std::upper_bound(
+      first, table.end(), method_index,
+      [](std::size_t i, const Entry &e) { return i < e.index; });
+  if (next != first + 1) return false; // listed twice
+  const std::size_t header_size =
+      cap_method_bounds::header_size(methods[method_index]);
+  if (header_size > methods_size - method_index) return false;
+  const std::size_t body_begin = method_index + header_size;
+  if (first->bytecode_count == 0 ||
+      first->bytecode_count > methods_size - body_begin) {
+    return false;
+  }
+  std::size_t end = body_begin + first->bytecode_count;
+  const std::size_t next_index = next == table.end() ? methods_size : next->index;
+  if (end > next_index) {
+    if (body_begin >= next_index) return false;
+    end = next_index;
+  }
+  range = {body_begin, end};
   return true;
 }
 

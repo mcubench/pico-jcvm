@@ -43493,3 +43493,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Host tier runs as one command. Not wired into CI. `util-compare` still reports PASS for its absence greps when `build/choupi-pc/jni.hpp` is missing; the runner now builds it first.
 - Decision: Keep.
 - Artifacts/logs: `tools/test-security-unit`, `tests/unit/rp2350_fs_overlay/rp2350_fs_overlay_test.cpp`, `build/tests/security-unit/`
+
+## 2026-12-08 rev6 d12 one-pass Descriptor table in CAP validation (duration not measured)
+
+- Step-Id: `20261208-1930-rev6-d12-descriptor-table`
+- Task: REV6-D12 (quadratic Descriptor re-walk). SEC_INV_017.
+- When: start time not captured in this session; recorded at '2026-12-08 19:30 CET' (host clock).
+- Model: `Claude Sonnet 5.5`
+- Change: `src/cap_method_body_bounds.hpp` gains `build_table` (one Descriptor walk, same structural checks as `find`) and `lookup` (binary search, same answer as `find` for one offset). `validate_cap_control_flow` builds the table on first use and looks up each method. `find` is unchanged and still used by `callMethod`.
+- Validation: host micro-benchmark, 1 class with 5400 method records (64810-byte Descriptor), one lookup per method: `find` loop 22.2 ms (29.2M record visits), table 0.28 ms (scratchpad program, not archived). ARM time not measured; the stall on the M33 is therefore not quantified. New differential unit test (300 random descriptors, 7924 offsets, including duplicates, overlaps, zero counts, truncation) in `tests/unit/cap_method_body_bounds_test.cpp`: `tools/test-cap-method-body-bounds` 12 pass, 0 fail. The test was written together with the code; it was not run against a mutated `lookup`. PC regressions: `test-load-only-static-vpcd` 4, `test-cap-upgrade-vpcd` 1, `test-pc-vpcd-applet` 30, `test-vpcd-multipackage` 48 pass; `test-cap-method-body-deploy-caps` checked=11. ARM `max_crypto` build without warnings. No hardware cycle.
+- Result: Validation of a Descriptor CAP is O(n log n) instead of O(n^2). Behaviour is unchanged except that a malformed Descriptor is still only rejected when a non-abstract method needs it, as before. No persistence change, so `sync_bytes`/`journal_bytes` not measured.
+- Decision: Keep. Fix status stays with the independent reviewer or user.
+- Artifacts/logs: `src/cap_method_body_bounds.hpp`, `choupi/src/jc_handlers/jc_method.cpp`
