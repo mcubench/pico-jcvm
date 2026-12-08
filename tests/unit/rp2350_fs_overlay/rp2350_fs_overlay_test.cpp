@@ -27,6 +27,9 @@
 
 extern "C" const uint8_t choupi_rommask_start[] = {0};
 extern "C" const uint8_t choupi_rommask_end[] = {0};
+// The real scope (src/recoverable_allocation.cpp) needs the Pico allocator.
+extern "C" void choupi_recoverable_allocation_enter(bool) {}
+extern "C" void choupi_recoverable_allocation_exit(void) {}
 
 extern "C" uint8_t rp2350_fs_test_write_parent_encoded(
     const uint8_t *tag, uint8_t tag_length, const uint8_t *data,

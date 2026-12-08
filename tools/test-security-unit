@@ -1,0 +1,80 @@
+#!/usr/bin/env bash
+# Host tier of the security suite: build and run every security unit test.
+# Usage: ./tools/test-security-unit [runner-name ...]   (default: all)
+# Prints TEST:PASS/TEST:FAIL per runner and TEST:SUMMARY; exit 1 on any failure.
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+log_dir="${repo_root}/build/tests/security-unit"
+mkdir -p "${log_dir}"
+
+# tools/test-<name> runners that build or run code under tests/unit.
+security=(
+  apdu-parser-fuzz apdu-util
+  cap-applet-install-offset cap-bytecode-pc-bounds cap-classref-bound
+  cap-constant-pool-validation cap-import-cycle cap-instruction-boundaries
+  cap-method-body-bounds cap-method-bounds cap-method-flags
+  cap-native-opcode-policy cap-parser
+  ccid-apdu-route ccid-progress-flow ccid-rx-framing
+  execution-budget gp-delete gp-get-data gp-registry install-status
+  jcarray jcvmarray-allocation native-ec-group native-progress-guard
+  native-selftest object-deletion-policy pc-rommask persistent-inventory
+  persistent-transaction pqc-backend rmi-cap-metadata rmi-registry
+  rp2350-fs-overlay rsa-crt-fault scp03-keys sensitive-buffer short-apdu
+  stack-frame-guards transient-allocation-failures util-compare
+  vpcd-protocol vpcd-session
+)
+# Unit tests of build and host tooling, not of the VM or card manager.
+not_security=(
+  build-lock flash-target-selection fixtures javacard-support.py
+  powerup-reader-selection
+)
+
+# A new unit-test runner must be classified here, or it would be skipped silently.
+unclassified=()
+for runner in $(grep -lE 'tests/unit' "${repo_root}"/tools/test-* | xargs -n1 basename | sed 's/^test-//'); do
+  [[ " ${security[*]} ${not_security[*]} security-unit " == *" ${runner} "* ]] || unclassified+=("${runner}")
+done
+if (( ${#unclassified[@]} )); then
+  printf 'ERROR: unclassified unit-test runner(s): %s; add them to tools/test-security-unit\n' \
+    "${unclassified[*]}" >&2
+  exit 1
+fi
+
+selected=("$@")
+(( ${#selected[@]} )) || selected=("${security[@]}" security-requirements)
+
+# jcarray, transient-allocation-failures and util-compare read headers that
+# tools/build-pc generates.
+if [[ ! -s "${repo_root}/build/javacard-support/javacard-rom-metadata.h" ||
+      ! -s "${repo_root}/build/choupi-pc/jni.hpp" ]]; then
+  echo "SECURITY_UNIT:PREPARE tools/build-pc --profile max_crypto"
+  "${repo_root}/tools/build-pc" --profile max_crypto > "${log_dir}/build-pc.log" 2>&1 ||
+    { echo "ERROR: tools/build-pc failed; see ${log_dir}/build-pc.log" >&2; exit 1; }
+fi
+
+pass=0
+failed=()
+for name in "${selected[@]}"; do
+  log="${log_dir}/${name}.log"
+  if [[ "${name}" == security-requirements ]]; then
+    command=(python3 "${repo_root}/tests/unit/security_requirements_test.py")
+  else
+    [[ -x "${repo_root}/tools/test-${name}" ]] || { echo "ERROR: no tools/test-${name}" >&2; exit 1; }
+    command=("${repo_root}/tools/test-${name}")
+  fi
+  start=${SECONDS}
+  if timeout 1800 "${command[@]}" > "${log}" 2>&1; then
+    printf 'TEST:PASS %s seconds=%s\n' "${name}" $((SECONDS - start))
+    pass=$((pass + 1))
+  else
+    rc=$?
+    printf 'TEST:FAIL %s rc=%s seconds=%s log=%s %s\n' "${name}" "${rc}" $((SECONDS - start)) \
+      "${log#"${repo_root}/"}" \
+      "$(grep -m1 -E 'TEST:FAIL|error:|undefined reference|ERROR: AddressSanitizer|runtime error|Assertion|terminate called' "${log}" | cut -c1-160 || true)"
+    failed+=("${name}")
+  fi
+done
+printf 'TEST:SUMMARY pass=%s fail=%s%s\n' "${pass}" "${#failed[@]}" \
+  "$( (( ${#failed[@]} )) && (IFS=,; printf ' failed=%s' "${failed[*]}") )"
+(( ${#failed[@]} == 0 ))

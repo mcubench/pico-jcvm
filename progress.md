@@ -43481,3 +43481,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Code change only; not shown that an oversized CAP is rejected on ARM instead of resetting the card. No persistence change, so `sync_bytes`/`journal_bytes` not measured.
 - Decision: Keep. Fix status stays with the independent reviewer or user.
 - Artifacts/logs: `choupi/src/jc_handlers/jc_method.cpp`
+
+## 2026-12-08 single runner for security unit tests (duration not measured)
+
+- Step-Id: `20261208-2125-security-unit-runner`
+- Task: User-requested single runner for all security unit tests (security testing plan item 11, host tier).
+- When: start time not captured in this session; recorded at '2026-12-08 21:25 CET' (host clock).
+- Model: `Claude Opus 5.5`
+- Change: New `tools/test-security-unit` runs the 43 security `tools/test-*` unit runners plus `tests/unit/security_requirements_test.py`, prints `TEST:PASS`/`TEST:FAIL` and `TEST:SUMMARY`, and exits 1 on failure; it fails on any unit-test runner not classified as security or tooling, and runs `tools/build-pc --profile max_crypto` when generated headers are missing. `rp2350_fs_overlay_test.cpp` gets no-op `choupi_recoverable_allocation_enter/exit` stubs: since `9701727d` the non-PC `heap.cpp` it links calls them.
+- Validation: First run on a clean export: 41 pass, 3 fail (`rp2350-fs-overlay` link error; `cap-classref-bound`, `util-compare` from export setup). Full run in the repo after the stub: `TEST:SUMMARY pass=44 fail=0`. Guard checked with a fake unclassified runner (exit 1). `rp2350-fs-overlay` re-run on HEAD `f795d59e`: pass. No firmware or hardware runs.
+- Result: Host tier runs as one command. Not wired into CI. `util-compare` still reports PASS for its absence greps when `build/choupi-pc/jni.hpp` is missing; the runner now builds it first.
+- Decision: Keep.
+- Artifacts/logs: `tools/test-security-unit`, `tests/unit/rp2350_fs_overlay/rp2350_fs_overlay_test.cpp`, `build/tests/security-unit/`
