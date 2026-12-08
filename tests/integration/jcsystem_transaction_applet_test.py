@@ -53,7 +53,7 @@ def main() -> int:
     parser.add_argument("--timeout", type=float, default=300)
     parser.add_argument("--log", type=Path)
     parser.add_argument(
-        "--case", type=int, action="append", choices=range(1, 179),
+        "--case", type=int, action="append", choices=range(1, 185),
         help="run only this numbered APDU case; may be repeated",
     )
     parser.add_argument(
@@ -61,6 +61,16 @@ def main() -> int:
         help=("RV-20261106-43: with a CHOUPI_ENABLE_TEST_HOOKS PC build, fail the "
               "first insertion of this frame depth as an allocation failure "
               "during case 125"),
+    )
+    parser.add_argument(
+        "--inject-array-alloc", action="store_true",
+        help=("REV6-B12: with a CHOUPI_ENABLE_TEST_HOOKS PC build, fail the "
+              "allocation of a 4660-entry array during case 184"),
+    )
+    parser.add_argument(
+        "--inject-scratch-alloc", action="store_true",
+        help=("REV6-B12: with a CHOUPI_ENABLE_TEST_HOOKS PC build, fail the first "
+              "Util/ArrayLogic scratch allocation during cases 179-182"),
     )
     parser.add_argument(
         "--restore-existing", action="store_true",
@@ -101,6 +111,10 @@ def main() -> int:
         help="expected explicit Applet.register(AID) failure reason reported by case 70",
     )
     args = parser.parse_args()
+    if args.inject_array_alloc:
+        os.environ["CHOUPI_TEST_FAIL_ARRAY_ALLOC_SIZE"] = "4660"
+    if args.inject_scratch_alloc:
+        os.environ["CHOUPI_TEST_FAIL_SCRATCH_ALLOC_ONCE"] = "1"
     if args.inject_frame_alloc_depth:
         os.environ["CHOUPI_TEST_FAIL_FRAME_INSERT_DEPTH"] = str(
             args.inject_frame_alloc_depth)
@@ -394,6 +408,11 @@ def main() -> int:
                     (164, b"\x01", "Cipher holding the only key reference requests object deletion"),
                     (165, b"\x01", "Cipher key survives object deletion when only the Cipher holds it"),
                     (157, b"", "uncaught VM-raised exceptions return 6F00 and the card stays usable"),
+                    (179, b"\x01", "persistent Util.arrayCopyNonAtomic uses a scratch buffer"),
+                    (180, b"\x01", "persistent Util.arrayFillNonAtomic uses a scratch buffer"),
+                    (181, b"\x01", "persistent ArrayLogic repack copy uses a scratch buffer"),
+                    (182, b"\x01", "persistent ArrayLogic fill uses a scratch buffer"),
+                    (184, b"\x01", "a 4660-entry array allocation"),
                 )
                 if args.case:
                     # Open findings of docs/review_claude_20261127.md. They
@@ -409,6 +428,32 @@ def main() -> int:
                     else cases
                 )
                 for p1, expected, label in selected_cases:
+                    if p1 == 184 and args.inject_array_alloc:
+                        injected = exchange(connection, bytes((0x80, 0, p1, 0, 0)),
+                                            "injected array allocation failure")
+                        after = exchange(connection, bytes((0x80, 0, p1, 0, 0)),
+                                         "same allocation after the failure")
+                        if injected != b"\xe5" or after != expected:
+                            raise RuntimeError(
+                                f"{label}: injected={injected.hex()} after={after.hex()}")
+                        print(f"TEST:PASS {label} fails with NO_RESOURCE and recovers", flush=True)
+                        continue
+                    if p1 in (179, 180, 181, 182) and args.inject_scratch_alloc:
+                        # REV6-B12: the injected scratch failure surfaces as
+                        # SystemException.NO_RESOURCE (E5), the destination is
+                        # unchanged, and the same operation then succeeds.
+                        injected = exchange(connection, bytes((0x80, 0, p1, 0, 0)),
+                                            "injected scratch allocation failure")
+                        untouched = exchange(connection, bytes((0x80, 0, 183, 0, 0)),
+                                             "destination unchanged after the failure")
+                        after = exchange(connection, bytes((0x80, 0, p1, 0, 0)),
+                                         "same operation after the failure")
+                        if injected != b"\xe5" or untouched != b"\x00" or after != expected:
+                            raise RuntimeError(
+                                f"{label}: injected={injected.hex()} "
+                                f"destination={untouched.hex()} after={after.hex()}")
+                        print(f"TEST:PASS {label} fails with NO_RESOURCE and recovers", flush=True)
+                        continue
                     if p1 == 125 and args.inject_frame_alloc_depth:
                         # RV-20261106-43: the injected frame-insertion failure
                         # surfaces as StackOverflowException (6F00); the same

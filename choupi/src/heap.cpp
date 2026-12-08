@@ -27,6 +27,7 @@
 
 #include "heap.hpp"
 #include "long_operation_progress.hpp"
+#include "recoverable_allocation.hpp"
 #include "context.hpp"
 #include "ffi.h"
 #include "jc_handlers/jc_cp.hpp"
@@ -45,6 +46,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cstdlib>
 #include <new>
 #include <utility>
 
@@ -1002,6 +1004,33 @@ bool Heap::describeGlobalAIDObject(const jref_t reference, uint8_t aid[16],
   return false;
 }
 
+namespace {
+// RTK-04: constructing an array allocates its backing store and reference-owner
+// tables. Make a failure recoverable (FullMemoryException, mapped by callers
+// to SystemException.NO_RESOURCE) instead of a firmware panic.
+template <typename... Arguments>
+std::shared_ptr<JC_Array> makeArrayRecoverable(Arguments &&...arguments) {
+  try {
+    RecoverableAllocationScope scope;
+    auto array =
+        std::make_shared<JC_Array>(std::forward<Arguments>(arguments)...);
+#if defined(PC_VERSION) && defined(CHOUPI_ENABLE_TEST_HOOKS)
+    // CHOUPI_TEST_FAIL_ARRAY_ALLOC_SIZE=<n> fails the next array of n entries.
+    static bool failed = false;
+    const char *hook = std::getenv("CHOUPI_TEST_FAIL_ARRAY_ALLOC_SIZE");
+    if (!failed && hook != nullptr &&
+        array->size() == std::strtoul(hook, nullptr, 0)) {
+      failed = true;
+      throw std::bad_alloc();
+    }
+#endif
+    return array;
+  } catch (const std::bad_alloc &) {
+    throw Exceptions::FullMemoryException;
+  }
+}
+} // namespace
+
 /*
  * Creating an array of primitive in the heap.
  *
@@ -1019,7 +1048,7 @@ jref_t Heap::addArray(const uint16_t nb_entry, const jc_array_type type) {
   for (auto &slot : this->shared_storage->arrays) {
     ++offset;
     if (!slot) {
-      slot = std::make_shared<JC_Array>(*this, nb_entry, type);
+      slot = makeArrayRecoverable(*this, nb_entry, type);
       ref.setAsArray(true);
       ref.setOffset(offset);
       return ref;
@@ -1030,7 +1059,7 @@ jref_t Heap::addArray(const uint16_t nb_entry, const jc_array_type type) {
   }
 
   // Creating and adding new array in the heap.
-  this->shared_storage->arrays.push_back(std::make_shared<JC_Array>(*this, nb_entry, type));
+  this->shared_storage->arrays.push_back(makeArrayRecoverable(*this, nb_entry, type));
 
   ref.setAsArray(true);
   ref.setOffset(this->shared_storage->arrays.size());
@@ -1057,7 +1086,7 @@ jref_t Heap::addArray(const uint16_t nb_entry, const jc_array_type type,
   for (auto &slot : this->shared_storage->arrays) {
     ++offset;
     if (!slot) {
-      slot = std::make_shared<JC_Array>(*this, nb_entry, type, reference_type,
+      slot = makeArrayRecoverable(*this, nb_entry, type, reference_type,
                                         false, ClearEvent::None,
                                         reference_package);
       ref.setAsArray(true);
@@ -1071,7 +1100,7 @@ jref_t Heap::addArray(const uint16_t nb_entry, const jc_array_type type,
 
   // Creating and adding new array in the heap.
   this->shared_storage->arrays.push_back(
-      std::make_shared<JC_Array>(*this, nb_entry, type, reference_type, false,
+      makeArrayRecoverable(*this, nb_entry, type, reference_type, false,
                                  ClearEvent::None, reference_package));
 
   ref.setAsArray(true);
@@ -1114,7 +1143,7 @@ jref_t Heap::addArray(JC_Array array) {
   for (auto &slot : this->shared_storage->arrays) {
     ++offset;
     if (!slot) {
-      slot = std::make_shared<JC_Array>(array);
+      slot = makeArrayRecoverable(array);
       ref.setAsArray(true);
       ref.setOffset(offset);
       return ref;
@@ -1125,7 +1154,7 @@ jref_t Heap::addArray(JC_Array array) {
   }
 
   // Adding new array in the heap.
-  this->shared_storage->arrays.push_back(std::make_shared<JC_Array>(array));
+  this->shared_storage->arrays.push_back(makeArrayRecoverable(array));
 
   ref.setAsArray(true);
   ref.setOffset(this->shared_storage->arrays.size());
@@ -1144,7 +1173,7 @@ jref_t Heap::addTransientArrayResult(const JC_Array &array) {
     for (auto &slot : this->shared_storage->arrays) {
       ++offset;
       if (!slot) {
-        slot = std::make_shared<JC_Array>(array);
+        slot = makeArrayRecoverable(array);
         ref.setAsArray(true);
         ref.setOffset(offset);
         Context::getActiveContext().noteTransactionAllocation(ref);
@@ -1154,13 +1183,15 @@ jref_t Heap::addTransientArrayResult(const JC_Array &array) {
     if (this->shared_storage->arrays.size() >= kMaximumLocalArrayHandles) {
       throw Exceptions::RuntimeException;
     }
-    this->shared_storage->arrays.push_back(std::make_shared<JC_Array>(array));
+    this->shared_storage->arrays.push_back(makeArrayRecoverable(array));
     ref.setAsArray(true);
     ref.setOffset(this->shared_storage->arrays.size());
     Context::getActiveContext().noteTransactionAllocation(ref);
     return ref;
   } catch (const Exceptions exception) {
-    if (exception != Exceptions::RuntimeException) throw;
+    if (exception != Exceptions::RuntimeException &&
+        exception != Exceptions::FullMemoryException)
+      throw;
     Context::getActiveContext().setPendingSystemExceptionReason(2);
     throw Exceptions::SystemException;
   } catch (const std::bad_alloc &) {

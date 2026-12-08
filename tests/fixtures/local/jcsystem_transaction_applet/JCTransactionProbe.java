@@ -42,6 +42,10 @@ import javacard.framework.service.ServiceException;
 
 public final class JCTransactionProbe extends Applet {
   private static Object staticReferenceRoot;
+  // B12 scratch-allocation cases 179-183; allocated on first use.
+  private byte[] scratchA;
+  private byte[] scratchB;
+  private byte[] scratchPattern;
   private static Object[] persistentReferenceArray;
   private static NestedArrayHolder persistentNestedReferenceHolder;
   private static SharedArrayHolder persistentReferenceHolder;
@@ -2827,6 +2831,60 @@ public final class JCTransactionProbe extends Applet {
       case 56: {
         rejectNextSelect = 1;
         buffer[0] = 1;
+        length = 1;
+        break;
+      }
+      case (byte)179:
+      case (byte)180:
+      case (byte)181:
+      case (byte)182: {
+        // Util/ArrayLogic copy and fill on persistent arrays need an
+        // input-sized scratch buffer. An allocation failure must surface as
+        // SystemException.NO_RESOURCE and leave the destination unchanged.
+        if (scratchA == null) {
+          scratchA = new byte[256];
+          scratchB = new byte[256];
+          scratchPattern = new byte[1];
+          // Not Util.arrayFill*: those use the scratch buffer under test.
+          for (short i = 0; i < (short)256; i++) scratchA[i] = (byte)0x11;
+          scratchPattern[0] = (byte)0x3C;
+        }
+        buffer[0] = 1;
+        try {
+          switch (buffer[ISO7816.OFFSET_P1]) {
+            case (byte)179:
+              Util.arrayCopyNonAtomic(scratchA, (short)0, scratchB, (short)0, (short)256);
+              break;
+            case (byte)180:
+              Util.arrayFillNonAtomic(scratchB, (short)0, (short)256, (byte)0x5A);
+              break;
+            case (byte)181:
+              ArrayLogic.arrayCopyRepackNonAtomic(scratchA, (short)0, (short)256, scratchB, (short)0);
+              break;
+            default:
+              ArrayLogic.arrayFillGeneric(scratchB, (short)0, (short)256, scratchPattern, (short)0);
+              break;
+          }
+        } catch (SystemException e) {
+          buffer[0] = (byte)(0xE0 | e.getReason());
+        }
+        length = 1;
+        break;
+      }
+      case (byte)184: {
+        // An array allocation failure must be SystemException.NO_RESOURCE.
+        buffer[0] = 1;
+        try {
+          byte[] big = new byte[(short)4660];
+          big[0] = 1;
+        } catch (SystemException e) {
+          buffer[0] = (byte)(0xE0 | e.getReason());
+        }
+        length = 1;
+        break;
+      }
+      case (byte)183: {
+        buffer[0] = scratchB == null ? (byte)0 : scratchB[0];
         length = 1;
         break;
       }

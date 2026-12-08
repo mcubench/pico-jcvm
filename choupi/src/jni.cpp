@@ -49,6 +49,7 @@
 #include "../../src/apdu_cla.hpp"
 #include "../../src/short_apdu.hpp"
 #include "../../src/cap_store.hpp"
+#include "recoverable_allocation.hpp"
 #include "../../src/vm_applet_context.hpp"
 #include "../../src/vm_lifecycle.h"
 
@@ -57,6 +58,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <cstdlib>
 #include <new>
 #include <vector>
 
@@ -399,6 +401,7 @@ std::shared_ptr<JC_Array> makeTransientArray(const jshort_t length,
   Heap &heap = Context::getActiveContext().getHeap();
   std::shared_ptr<JC_Array> array;
   try {
+    RecoverableAllocationScope scope; // RTK-04: failure is NO_TRANSIENT_SPACE
     array = std::make_shared<JC_Array>(
         heap, static_cast<uint16_t>(length), type, true,
         getTransientClearEvent(event));
@@ -418,6 +421,30 @@ std::shared_ptr<JC_Array> makeTransientArray(const jshort_t length,
   std::fflush(stdout);
 #endif
   return array;
+}
+
+// RTK-04: an input-sized scratch buffer must not reach the firmware's
+// panic-on-out-of-memory allocator. Failure becomes SystemException.NO_RESOURCE
+// before any destination state changes.
+std::vector<uint8_t> allocateScratch(const size_t length,
+                                     const uint8_t value = 0) {
+  try {
+    RecoverableAllocationScope scope;
+#if defined(PC_VERSION) && defined(CHOUPI_ENABLE_TEST_HOOKS)
+    // CHOUPI_TEST_FAIL_SCRATCH_ALLOC_ONCE=1 fails the next scratch allocation.
+    static bool failed = false;
+    const char *hook = std::getenv("CHOUPI_TEST_FAIL_SCRATCH_ALLOC_ONCE");
+    if (!failed && hook != nullptr && hook[0] == '1') {
+      failed = true;
+      throw std::bad_alloc();
+    }
+#endif
+    return std::vector<uint8_t>(length, value);
+  } catch (const std::bad_alloc &) {
+    Context::getActiveContext().setPendingSystemExceptionReason(
+        5); // SystemException.NO_RESOURCE
+    throw Exceptions::SystemException;
+  }
 }
 
 void checkArrayRange(const JC_Array &array, const jshort_t offset,
@@ -527,7 +554,7 @@ jshort_t copyArrayRange(const jref_t sourceRef, const jshort_t sourceOffset,
     throw Exceptions::ArrayIndexOutOfBoundsException;
   }
 
-  std::vector<uint8_t> elements(byte_length);
+  auto elements = allocateScratch(byte_length);
   // Util.arrayCopy often moves key or PIN bytes (CRY-12).
   SensitiveBufferGuard<decltype(elements)> elementsWipe(elements);
   source->copyPrimitiveEntriesTo(static_cast<uint16_t>(sourceOffset),
@@ -561,10 +588,10 @@ jshort_t fillArrayRange(const jref_t destinationRef,
   }
 
   const uint16_t width = destination->getEntrySize();
-  std::vector<uint8_t> pattern_value(width);
+  auto pattern_value = allocateScratch(width);
   pattern->copyPrimitiveEntriesTo(static_cast<uint16_t>(patternOffset), 1,
                                   pattern_value.data());
-  std::vector<uint8_t> repeated(static_cast<size_t>(length) * width);
+  auto repeated = allocateScratch(static_cast<size_t>(length) * width);
   for (jshort_t index = 0; index < length; ++index) {
     std::copy(pattern_value.begin(), pattern_value.end(),
               repeated.begin() + static_cast<size_t>(index) * width);
@@ -1755,6 +1782,7 @@ runtime_RuntimeBridge_makeTransientObjectArray(
   // reference is the wildcard used for an array that accepts any reference.
   constexpr jc_cp_offset_t any_reference_type = 0xffff;
   try {
+    RecoverableAllocationScope scope; // RTK-04: failure is NO_TRANSIENT_SPACE
     return std::make_shared<JC_Array>(heap, static_cast<uint16_t>(length),
                                       JAVA_ARRAY_T_REFERENCE,
                                       any_reference_type, true,
@@ -2369,7 +2397,7 @@ jshort_t utilArrayCopyNonAtomic(JC_Array &source, const jshort_t source_offset,
   checkUtilByteRange(destination, destination_offset, length);
   if ((source.isPersistent() && !source.isTransientArray()) ||
       (destination.isPersistent() && !destination.isTransientArray())) {
-    std::vector<uint8_t> copied(static_cast<size_t>(length));
+    auto copied = allocateScratch(static_cast<size_t>(length));
     source.copyPrimitiveEntriesTo(static_cast<uint16_t>(source_offset),
                                   static_cast<uint16_t>(length), copied.data());
     destination.copyPrimitiveEntriesFrom(
@@ -2399,8 +2427,8 @@ jshort_t utilArrayFillNonAtomic(JC_Array &array, const jshort_t offset,
                                 const jshort_t length, const jbyte_t value) {
   checkUtilByteRange(array, offset, length);
   if (array.isPersistent() && !array.isTransientArray()) {
-    std::vector<uint8_t> repeated(static_cast<size_t>(length),
-                                  static_cast<uint8_t>(value));
+    auto repeated = allocateScratch(static_cast<size_t>(length),
+                                    static_cast<uint8_t>(value));
     array.copyPrimitiveEntriesFrom(static_cast<uint16_t>(offset),
                                    static_cast<uint16_t>(length),
                                    repeated.data(), false);

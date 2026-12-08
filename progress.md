@@ -43433,3 +43433,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: these unit suites run again. Three separate fixes (`24527857`, `b25e7ded`, `c1e4679c`) broke them unnoticed because nothing runs the unit tests together. No product code changed; no ARM build or hardware run, and no persistence change, so `sync_bytes`/`journal_bytes` not measured.
 - Decision: Keep. Next: a single runner for all security unit tests (plan item 11).
 - Artifacts/logs: none archived (scratch logs only).
+
+## 2026-12-08 rev6 b12 recoverable scratch and array allocation (duration not measured)
+
+- Step-Id: `20261208-1700-rev6-b12-scratch-alloc`
+- Task: REV6-B12 (RTK-04, `docs/review_20261127.md` item 3). SEC_INV_017, SEC_INV_015.
+- When: start time not captured in this session; recorded at '2026-12-08 17:00 CET' (host clock).
+- Model: `Claude Sonnet 5.5`
+- Change: `choupi/src/jni.cpp` `allocateScratch` (recoverable scope, bad_alloc to SystemException.NO_RESOURCE) used at the ArrayLogic copy, ArrayLogic fill and the two non-atomic persistent `Util` paths; `makeTransientArray` builds its array in a recoverable scope. `choupi/src/heap.cpp` `makeArrayRecoverable` for every `Heap::addArray` form and `addTransientArrayResult` (FullMemoryException, mapped to NO_TRANSIENT_SPACE there). Test hooks, only with `CHOUPI_ENABLE_TEST_HOOKS` on a PC build: `CHOUPI_TEST_FAIL_SCRATCH_ALLOC_ONCE`, `CHOUPI_TEST_FAIL_ARRAY_ALLOC_SIZE`.
+- Validation: new probe cases 179-184 (`JCTransactionProbe.java`, `--inject-scratch-alloc`, `--inject-array-alloc`) via `tools/test-scratch-alloc-vpcd` (builds the hooks build, runs each case in its own emulator, restores the normal build). Scratch case 179 with the mapping removed (rethrow of `bad_alloc`): `TEST:FAIL ... SW=6F00`; with the fix all four scratch cases return E5 (NO_RESOURCE), leave the destination unchanged and succeed on the next call; the array case returns E5 then succeeds. The array mapping was not mutation-tested. Normal PC build: `test-jcsystem-transaction-applet` 169 pass, rmi-arrays 45, object-deletion 19, persistence 17, sio-cross-aid 71, array-component-package 6, symm-crypto 221, pc-vpcd-applet 32; 0 fail. ARM `max_crypto` build without C++ warnings. `./tools/cycle choupi --profile max_crypto --serial F42DD9D07D6D2B07`: `CYCLE:PASS`, normal mode, 18 `TEST:PASS choupi_runtime`, no `FAULT`, UF2 sha256 `b5de214c7c117643c7ca8d1105fdb57e649a3954c9e5831f9834e04dd64f04f8`.
+- Result: A failed scratch or array allocation now reaches the applet as a catchable SystemException on the PC emulator. Not shown on hardware: that the ARM allocator actually fails recoverably for a large request near exhaustion. No persistence change, so `sync_bytes`/`journal_bytes` not measured.
+- Decision: Keep. Fix status stays with the independent reviewer or user.
+- Artifacts/logs: `choupi/src/jni.cpp`, `choupi/src/heap.cpp`, `tools/test-scratch-alloc-vpcd`, `artifacts/logs/cycle-choupi-20261208T162735Z.log`
