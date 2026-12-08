@@ -1,6 +1,6 @@
 # Security testing suite: state and improvement plan
 
-**Date:** 2026-12-07; updated 2026-12-08 with Campaign B (`docs/review_rt_kimi_20261207_2.md`) and the committed harnesses (`3dbfe6b8`, `0ac53c5f`)
+**Date:** 2026-12-07; updated 2026-12-08 with Campaign B (`docs/review_rt_kimi_20261207_2.md`), the committed harnesses (`3dbfe6b8`, `0ac53c5f`) and the unit-test repair (`7475d16b`)
 **Author:** Claude (Opus 5.5)
 **Inputs:**
 - `docs/review_rt_kimi_20261206.md` (static review)
@@ -39,7 +39,7 @@ Two fuzzers also exist: the APDU parser fuzzer (`tools/test-apdu-parser-fuzz`) a
 | RTK-06 8,192-method CAP panics during LOAD | Physical reset (12-06). Physical recovery during a high-method LOAD passed. | **none** | ❌ none. Generator in `tests/redteam/rtk-06`, not wired. |
 | RTK-07 import cycle makes packages undeletable | Fixed host: cycles of length 3 and 4 rejected, external dependents protected. A cycle admitted by old firmware stays undeletable after upgrade. | `bb2de862`. **Physical fixed: pass** for length-3 cycle admission and registry health afterwards. Legacy cycle: no repair. | ⚠️ `tools/test-cap-import-cycle`, `tools/test-import-cycle-vpcd` cover the 2-package cycle and self-import. Other cases are in `tests/redteam/review-20261207-cycles`, not wired. |
 | **N5 / H05 SIO return kind vs declared kind** | Host: short-declared returning a reference is rejected. **Campaign B physical: current ARM still forwards short `0x1235` as a declared reference** (with and without a Descriptor), where host returns `030000`. Typed and null-compare consumers still deny; no usable-reference effect. Reverse direction: a short-declared server returning a global reference passes reference operations. | `27a111e4`. **Physical fixed: FAIL**, a host/ARM differential not yet explained. | ⚠️ unit test in `rmi_registry_test.cpp`, host only. Nothing catches the ARM behaviour. |
-| H07 `dup_x`/`swap_x` split ints | Vulnerable build diverged on 2 of 9 cases. | `c1e4679c`. **Physical fixed: pass** (all 7 split consumers reject, legal controls pass). | ⚠️ stack unit test (see the link failure below). The 9-case oracle is in `tests/redteam/review-20261207-bytecode`, not wired. |
+| H07 `dup_x`/`swap_x` split ints | Vulnerable build diverged on 2 of 9 cases. | `c1e4679c`. **Physical fixed: pass** (all 7 split consumers reject, legal controls pass). | ⚠️ stack unit test (running again since `7475d16b`). The 9-case oracle is in `tests/redteam/review-20261207-bytecode`, not wired. |
 | H02 descriptor-free `invokespecial` | Campaign B host: **wrong-receiver private method and private native dispatch proven**. The native fill mutated a caller-supplied array of the same package. The private-field guard still blocks reading A's secret. No cross-owner effect. | — | ⚠️ `tools/test-invokespecial-vpcd`. The B8 fixture is in `tests/redteam/review-20261207b-native-sio`, not wired. |
 | **NEW: nested SIO replaces `ISOException`** | Campaign B host: at two nesting levels, `ISOException(6A88/6A89)` arrives as `SecurityException` (`bc_invoke.cpp:1436-1487`). This changes applet control flow; no data access shown. | **none** | ❌ none. Fixture in `tests/redteam/review-20261207b-native-sio` (`run-nested.py`), not wired. |
 | **NEW: OwnerPIN validated state rolls back on abort** | Campaign B host: after a successful check inside an aborted transaction, the retry count is kept (correct) but `isValidated()` becomes false (wrong: it must not take part in transactions). Fails closed (forces re-authentication). | **none** | ❌ none. Fixture in `tests/redteam/review-20261207b-native-sio` (`run-native.py`), not wired. |
@@ -48,17 +48,28 @@ Two fuzzers also exist: the APDU parser fuzzer (`tools/test-apdu-parser-fuzz`) a
 | GP/APDU state machine (B7) | Host: 22/22 pass: replay, reorder, omitted block, premature final, repeated final, framing, reset, disconnect, delete, key controls. | — | ⚠️ harness in `tests/redteam/review-20261207b-gpstate`, not wired. |
 | Reset and power loss (B3, B4) | Physical watchdog resets during a transaction and during LOAD recovered correctly. **A real flash tear is blocked: there is no controlled power-cut mechanism.** `tools/test-rollback-failure-physical` injects failures through test hooks and is not a power cut. | — | ⚠️ the watchdog runs are not scripted. Power tear: none possible. |
 
-## 3. Health of the existing suite (new in Campaign B)
+## 3. Health of the existing suite
 
-Campaign B found that parts of the existing security suite do not run:
+Campaign B found security unit tests that did not run. A follow-up check found more. All were repaired in `7475d16b` (test files only, no product change):
 
-- `apdu_context_test` and `stack_frame_guards_test` **fail to link** against `JC_Instance::nullReferenceFromOwner`. So the stack and frame guard tests, which back H07 and the 12-06 deep-stack fix, are currently not running.
-- The full persistent-transaction unit test **aborts under ASan** with `alloc-dealloc-mismatch` in `std::_Temporary_buffer` under its malloc/free injection shim. It passes only with that check disabled.
-- The archived host emulators used for pre-fix comparisons **assert on DELETE** (`src/syscall/fs.rs:825`). Pre-fix vs fixed comparisons therefore cannot cover deletion or reuse on the host. Campaign B had to fall back to hardware.
+| Test | Was broken by | Symptom | Now |
+|---|---|---|---|
+| `stack-frame-guards`, `short-apdu` (`apdu_context_test`) | RTK-03 fix `24527857` (stub signature) and B9 `b25e7ded` (`nullReferenceFromOwner` missing from stubs) | did not compile, then did not link | pass (stack-frame-guards 15/15) |
+| `rmi-registry`, `jcarray`, `transient-allocation-failures` | `24527857` (shared `filesystem_stub.cpp`) | did not compile | pass |
+| `rmi-registry` | H07 `c1e4679c` (`swap` now refuses split ints; two cases relied on it) | uncaught exception at start | cases now assert the refusal and build the malformed stack with an untyped `pop()` |
+| `persistent-transaction` under ASan | test shim lacked nothrow `new` | `alloc-dealloc-mismatch` | passes normally and under ASan/UBSan |
+
+Validated on a clean export of HEAD `719dc12b`. The worktree held another session's unfinished `choupi/src/heap.cpp` edit, which does not compile.
+
+**Lesson:** three security fixes in two days broke five unit binaries, and none of their commits noticed, because nothing runs the unit tests together (item 11).
+
+Still open:
+
+- The archived host emulators used for pre-fix comparisons **assert on DELETE** (`src/syscall/fs.rs:825`). Pre-fix vs fixed comparisons therefore cannot cover deletion or reuse on the host. Campaign B had to fall back to hardware (item 10).
 
 ## 4. Improvements needed, most important first
 
-1. **Fix the broken security unit tests.** Repair the `nullReferenceFromOwner` link error and the ASan allocator mismatch (§3). Until then, `tools/test-stack-frame-guards` and the transaction test give no protection, and nothing reports it.
+1. ~~**Fix the broken security unit tests.**~~ **Done** in `7475d16b` (§3). Five unit binaries run again. They will break again the same way until item 11 exists.
 2. **Close the reproducibility gaps in the committed harnesses.** All three campaigns' sources are now in `tests/redteam/` (`3dbfe6b8`, `0ac53c5f`), but some still depend on state that only exists in `build/` or was never scripted:
    - `review-20261207b-native-sio/build-controls`: `prepare-controls.py` patches `InvokeSpecialApplet.java` and a Campaign A H05 JCA in place under `build/`, and no script records where that JCA came from. Make the patch produce a new file from committed inputs.
    - No build script was kept for `native_parse_driver.cpp` and `trace-throws.cpp` (capdiff), `AllocationProbe.java` (RTK-04), `RawDeleteProbe.java` (RTK-07 physical) or `Rtk01PhysicalSender.java`.
@@ -73,7 +84,7 @@ Campaign B found that parts of the existing security suite do not run:
 
    Make this the template.
 4. **Wire the harnesses into suites.** `tests/redteam/` has entry scripts but no `tools/test-rtk-*` wrappers. Wrap them, and put the fixed oracles (A1, B9, H07, cycle) into their normal suites.
-5. **Update the red-regression runner.** `tools/test-review-regressions` still lists only the 11-27 findings, and two checks already pass (`cap-package-method-ref`, `stack-frame-guards`; the latter may now fail only because of the link error). Add these as expected-fail checks:
+5. **Update the red-regression runner.** `tools/test-review-regressions` still lists only the 11-27 findings, and two checks already pass (`cap-package-method-ref`, `stack-frame-guards`; the latter runs again since `7475d16b`, so its XPASS is real). Add these as expected-fail checks:
    - RTK-03, RTK-04 and RTK-06;
    - the RTK-07 legacy-cycle upgrade;
    - N5 on ARM and reverse H05;
@@ -84,7 +95,7 @@ Campaign B found that parts of the existing security suite do not run:
 8. **Add upgrade and legacy-state tests.** The RTK-07 upgrade case and H04 both need archived old-firmware state as fixtures. Start with `build/review-20261207-cycles/registries/upgrade.bin`. Test that fixed firmware either repairs that state or deletes it cleanly; this starts as expected-fail.
 9. **Get a real power-cut rig.** Physical flash-tear testing (validation plan step 11) is blocked on hardware, not software: a controllable USB-power relay or external power switch. Until then, record "power tear: not assessed" rather than counting watchdog or test-hook results as tear evidence. Script the watchdog windows already tested, and add the missing ones: PIN retry/validated state, and a reset inside DELETE or GC.
 10. **Make the host comparison builds usable for lifecycle tests.** Fix or bypass the `fs.rs:825` DELETE assertion in archived emulators, or document which commits can't be used, so the pre/post-fix pattern covers deletion and reuse.
-11. **There is no single entry point and no CI.** Nothing runs "all security tests" with tiers. Add one script with three tiers: host unit + ASan, VPCD, physical. Item 1 shows why: broken tests go unnoticed.
+11. **There is no single entry point and no CI.** Nothing runs "all security tests" with tiers. Add one script with three tiers: host unit + ASan, VPCD, physical. §3 shows why: three fixes broke five unit binaries unnoticed. At minimum, the host-unit tier should build and run every `tests/unit` target that links product sources.
 12. **There is no resource-exhaustion test category.** RTK-04 and RTK-06 still have no fix and no test. Extend the fault-injection hook (`tools/test-frame-alloc-injection-vpcd`) to array, transient and `Util`/ArrayLogic scratch allocations, and to the CFG validator. The pass condition is a controlled status word, not a reset.
 13. **Firewall tests should compare victim state before and after.** The RTK-01 oracles do this well: 48 victims with exactly one changed, and then a persistent authorization flag checked after restart. Use them as the template for the SIO and firewall suites, which mostly check status words.
 14. **Fuzzing (validation plan step 7) is half done.** There are no libFuzzer harnesses, and none for CCID, SCP03, the linker or the interpreter. Campaign B notes that no generic bytecode fuzzing was run. Nothing runs nightly, and crashes are not automatically saved as regression tests.
@@ -96,7 +107,7 @@ Campaign B found that parts of the existing security suite do not run:
     - every native state that must stay outside transactions (OwnerPIN).
 16. **The hidden adversarial test set (validation plan step 17) doesn't exist.** RTK-05 already showed a fix test that passed while the bug remained.
 
-The quickest wins are items 1, 4 and 7. The tests are broken or the inputs are already committed, and the work is repair and wiring.
+The quickest wins are items 11 (host-unit tier first), 4 and 7. The tests and inputs already exist, and the work is wiring.
 
 ## 5. Open security work this plan does not close
 
@@ -111,4 +122,4 @@ The quickest wins are items 1, 4 and 7. The tests are broken or the inputs are a
 
 ## 6. Risk
 
-The three security unit tests in §3 report nothing while broken. The red-team harnesses are committed but not wired, so nothing reruns them; a fix can regress silently. The pre-fix emulators, patched native-SIO inputs and generated CAPs are still only in `build/` (item 2), so a clean rebuild loses part of the ability to reproduce the vulnerable behaviour.
+Nothing yet stops another fix from breaking the unit tests again (§3). The red-team harnesses are committed but not wired, so nothing reruns them; a fix can regress silently. The pre-fix emulators, patched native-SIO inputs and generated CAPs are still only in `build/` (item 2), so a clean rebuild loses part of the ability to reproduce the vulnerable behaviour.
