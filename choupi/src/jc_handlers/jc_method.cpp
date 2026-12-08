@@ -208,6 +208,9 @@ bool visit_cap_method_offsets(const JC_Cap &cap, VisitOffset &&visit) {
 
 bool validate_cap_control_flow(const JC_Cap &cap) noexcept {
   try {
+    // REV6-N3: on ARM a failed allocation panics unless it can throw; an
+    // oversized CAP must be rejected (catch below), not reset the card.
+    RecoverableAllocationScope allocation_scope;
     const auto *method_component = cap.getMethod();
     if (method_component == nullptr) return false;
     const auto methods = method_component->methods();

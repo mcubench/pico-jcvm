@@ -43457,3 +43457,27 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: A persistent OwnerPIN stays validated until reset, `reset`/`resetAndUnblock` or a failed check, however many other PINs were validated since. Not shown: the case on hardware, tag reuse after deletion. No flash change, so `sync_bytes`/`journal_bytes` not measured.
 - Decision: Keep. Fix status stays with the independent reviewer or user.
 - Artifacts/logs: `choupi/src/native_owner_pin.cpp`, `tests/fixtures/local/jcsystem_transaction_applet/JCTransactionProbe.java`, `artifacts/logs/cycle-choupi-20261208T170356Z.log`
+
+## 2026-12-08 Security analysis synthesis (duration not measured)
+
+- Step-Id: `20261208-1805-security-summary`
+- Task: User-requested review of December 2–8 security documents.
+- When: '2026-12-08 18:03 CET' - '2026-12-08 18:05 CET'
+- Model: `GPT-6`
+- Change: Reconciled recent security reports, campaigns, fix commits and pending work into a dated summary with agent work prompts. Updated handoff from recorded physical evidence.
+- Validation: Verified local summary links and scoped whitespace. Documentation only; no firmware tests, hardware checks or persistence measurements.
+- Result: Distinguished the landed B11/B12 fixes and host results from pending targeted ARM evidence; recorded Campaign B's unresolved SIO return-kind differential and concurrent OwnerPIN work.
+- Decision: Keep status and acceptance judgments with the independent reviewer or user.
+- Artifacts/logs: `docs/security_analysis_summary_codex_20261208.md`
+
+## 2026-12-08 rev6 n3 recoverable control-flow validation (duration not measured)
+
+- Step-Id: `20261208-1845-rev6-n3-validate-scope`
+- Task: REV6-N3 (RTK-06). SEC_INV_017.
+- When: start time not captured in this session; recorded at '2026-12-08 18:45 CET' (host clock).
+- Model: `Claude Sonnet 5.5`
+- Change: `choupi/src/jc_handlers/jc_method.cpp` `validate_cap_control_flow` opens a `RecoverableAllocationScope` so its per-method bitmaps and offset list throw `std::bad_alloc` on ARM instead of panicking; the existing `catch (...)` rejects the CAP.
+- Validation: no red test: the scope is a no-op on the PC build, where `bad_alloc` was already caught, so only an ARM or low-RAM run can show the difference and none was done. Regression runs on the normal PC build: `test-load-only-static-vpcd` 4 pass, `test-vpcd-multipackage` 48 pass, `test-cap-upgrade-vpcd` 1 pass, `test-pc-vpcd-applet` 30 pass, 0 fail. ARM `max_crypto` build without warnings. No hardware cycle run for this step.
+- Result: Code change only; not shown that an oversized CAP is rejected on ARM instead of resetting the card. No persistence change, so `sync_bytes`/`journal_bytes` not measured.
+- Decision: Keep. Fix status stays with the independent reviewer or user.
+- Artifacts/logs: `choupi/src/jc_handlers/jc_method.cpp`
