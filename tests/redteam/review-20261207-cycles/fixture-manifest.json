@@ -1,0 +1,83 @@
+{
+  "aids": {
+    "cycle3": [
+      "A000000151080301",
+      "A000000151080302",
+      "A000000151080303"
+    ],
+    "cycle4": [
+      "A000000151080401",
+      "A000000151080402",
+      "A000000151080403",
+      "A000000151080404"
+    ],
+    "external": "A00000015108037F",
+    "independent": "A000000151000601",
+    "instance-X": "A000000151000004",
+    "instance-applet": "A00000015100000401",
+    "legacy-client": "A00000015100000B",
+    "legacy-applet": "A00000015100000B01",
+    "legacy-tables": "A00000015100000A"
+  },
+  "images": {
+    "cycle3-A.bin": {
+      "bytes": 123,
+      "sha256": "da716a19369690e69ddd97d97d3981737bc2958bf51d8a57c35a6180f63859dc"
+    },
+    "cycle3-B.bin": {
+      "bytes": 123,
+      "sha256": "20443ae875e9794d86ffd53fb824c286e7f50659f0a4ca09c94dfd3a2c385990"
+    },
+    "cycle3-C.bin": {
+      "bytes": 123,
+      "sha256": "97d74059a9f7567d0306903ceca88706515153470bd83dc8ce563e263afb7043"
+    },
+    "cycle4-A.bin": {
+      "bytes": 123,
+      "sha256": "614a5f5d43d88291b401b4087ea9c841769f8789590fb425591c5d3b4b3187b1"
+    },
+    "cycle4-B.bin": {
+      "bytes": 123,
+      "sha256": "87cbf1e924c39817b3863f5f2836429218a4d6fd451e0ca13288766ffd075dfe"
+    },
+    "cycle4-C.bin": {
+      "bytes": 123,
+      "sha256": "23eb9ca5d64710719da6a3aec3634f8b496a7d87b2e2bea141aef32e930d91ca"
+    },
+    "cycle4-D.bin": {
+      "bytes": 123,
+      "sha256": "0d87f96a9ea09b97bc117ab9806d51a32abbc502ec14bf785e0ed2282a2e7076"
+    },
+    "external.bin": {
+      "bytes": 123,
+      "sha256": "13978b40d071aad18ec549ec237a4037d86d1acaefd643efcd6bcf190775719f"
+    },
+    "independent.bin": {
+      "bytes": 122,
+      "sha256": "5ad551f94461ade95458835ccf1cbc0c39585a2e7177913367919342fcb7a027"
+    },
+    "instance-X.bin": {
+      "bytes": 548,
+      "sha256": "39e0279916282482d726af315a5b7c37821cbee21b6a2f642c2108d5aac8fdb4"
+    },
+    "applet-control.bin": {
+      "bytes": 537,
+      "sha256": "013f4b6c21ee37192e85f42b181edc0520b373e799366260b50d779a0114c7d1"
+    },
+    "legacy-client.bin": {
+      "bytes": 347,
+      "sha256": "b8d7bdce7103dd3ed34b6abd0486730b929b52c07067363a2855eb4c437fe019"
+    },
+    "legacy-tables-cycle.bin": {
+      "bytes": 192,
+      "sha256": "8a50aa4e87bb3cd1af0d07fe1a79e57bf4019590892e05210dde8994c39f2016"
+    }
+  },
+  "sources": {
+    "/home/agentdev/projects/pico2-jcvm/build/interface-only-library/out/ifonly/javacard/ifonly.cap": "9cb02e6b18697ee1f0271eb975b6d031c529e9d69e8705b18c8b11569c2e2da0",
+    "/home/agentdev/projects/pico2-jcvm/build/lookup-aid-fixture/cap/lookup/javacard/lookup.cap": "e67dddc869c78df9842b5567796285b1b8a5d075e8ac1c8d18d65729ffa3452c",
+    "/home/agentdev/projects/pico2-jcvm/build/load-only-static-fixture/client-cap/lostatic/client/javacard/client.cap": "5afe58900b19012d8e05ca946db53d802729d387476e0903dddf6efdcc272e3b",
+    "/home/agentdev/projects/pico2-jcvm/build/load-only-static-fixture/tables-cap/lostatic/tables/javacard/tables.cap": "e0b792d2f58cd415347f03c95116e8f5295f90c13acddb75926baf1db9cb7713",
+    "/home/agentdev/projects/pico2-jcvm/build/tests/jcalgtest/algtest-v184-load-code.bin": "4cf7329d0365ad794548bc1aad5bffdbfb2af9327b3a6d63044ef204616c2165"
+  }
+}

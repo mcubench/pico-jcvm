@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+set -euo pipefail
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+repo_root="$(cd "${here}/../../.." && pwd)"
+source_commit=783739662437212b9122fddc50b585f4fa341d22
+out="${repo_root}/build/review-20261207-rtk01/postfix-78373966"
+source_root="${out}/pc-src"
+native="${out}/pc"
+support="${source_root}/build/javacard-support"
+java8_home="${JAVA8_HOME:-${repo_root}/.local-toolchain/java8}"
+if [[ ! -f "${source_root}/choupi/CMakeLists.txt" ]]; then
+  mkdir -p "${source_root}"
+  git -C "${repo_root}" archive "${source_commit}" choupi src tools config | tar -x -C "${source_root}"
+fi
+for dependency in choupi/javacard-sdk/javacard-api choupi/javacard-sdk/rommask choupi/os; do
+  mkdir -p "${source_root}/${dependency}"
+  dependency_commit="$(git -C "${repo_root}" rev-parse "${source_commit}:${dependency}")"
+  printf 'SOURCE dependency=%s commit=%s\n' "${dependency}" "${dependency_commit}"
+  git -C "${repo_root}/${dependency}" archive "${dependency_commit}" | tar -x -C "${source_root}/${dependency}"
+done
+git -C "${repo_root}" archive "${source_commit}" third_party | tar -x -C "${source_root}"
+rm -rf "${source_root}/choupi/javacard-sdk/javacard-api/sdks"
+ln -s "${repo_root}/choupi/javacard-sdk/javacard-api/sdks" \
+  "${source_root}/choupi/javacard-sdk/javacard-api/sdks"
+mkdir -p "${support}"
+python3 "${source_root}/tools/javacard-support.py" \
+  --config "${source_root}/config/javacard-support.json" --profile max_crypto --out-dir "${support}"
+cplc_source_id="$("${source_root}/tools/cplc-source-id" 2>/dev/null || printf 'g78373966ffffffff')"
+personalizer_id="0x${cplc_source_id:2:8}"
+prepersonalizer_id="0x${cplc_source_id:10:8}"
+if [[ ! "${personalizer_id}" =~ ^0x[0-9A-Fa-f]{8}$ ]]; then personalizer_id=0x78373966; fi
+if [[ ! "${prepersonalizer_id}" =~ ^0x[0-9A-Fa-f]{8}$ ]]; then prepersonalizer_id=0xffffffff; fi
+"${repo_root}/tools/env" cmake -S "${source_root}/choupi" -B "${native}" \
+  -DCHOUPI_TARGET_PC=ON -DCHOUPI_TARGET_STM32=OFF -DCHOUPI_PC_RP2350_FS_OVERLAY=OFF \
+  -DCHOUPI_ENABLE_TELEMETRY=OFF -DCHOUPI_ENABLE_PROFILING=OFF -DCHOUPI_ENABLE_TEST_HOOKS=OFF \
+  -DCHOUPI_CPLC_PERSONALIZER_EQUIPMENT_ID="${personalizer_id}" \
+  -DCHOUPI_CPLC_PREPERSONALIZATION_EQUIPMENT_ID="${prepersonalizer_id}" \
+  -DCHOUPI_JAVA8_HOME="${java8_home}"
+"${repo_root}/tools/env" cmake --build "${native}" --target javacard-sdk -j2
+python3 "${source_root}/tools/javacard-class-tokens.py" \
+  --source-root "${source_root}/choupi/javacard-sdk/javacard-api/sdks/jc305u1_kit/api_export_files" \
+  --target-root "${native}/javacard-api" --output "${support}/javacard-class-token-map.h"
+python3 "${source_root}/tools/check-pqc-api-tokens.py" "${native}/javacard-api"
+# Reuse archived max_crypto ROM bytes; A1 changes native ownership metadata only.
+mkdir -p "${native}/rommask"
+cp "${repo_root}/build/review-redteam-global01/pc-max/flash" "${native}/flash"
+cp "${repo_root}/build/review-redteam-semantics/pc/jni.hpp" "${native}/jni.hpp"
+cp "${repo_root}/build/review-redteam-semantics/pc/rommask/rommask.jar" "${native}/rommask/rommask.jar"
+python3 "${source_root}/tools/extract-rom-metadata.py" --jni-header "${native}/jni.hpp" \
+  --output "${support}/javacard-rom-metadata.h"
+touch "${native}/rommask/.rommask-built"
+"${repo_root}/tools/env" cmake --build "${native}" --target rommask choupi -j2
+sha256sum "${native}/choupi" "${native}/flash" "${native}/jni.hpp"
+printf 'BUILD:POSTFIX source=%s profile=max_crypto mode=normal emulator=%s\n' "${source_commit}" "${native}/choupi"

@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+set -euo pipefail
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+repo_root="$(cd "${here}/../../.." && pwd)"
+base="${repo_root}/build/review-20261207-bytecode/switch"
+kit="$("${repo_root}/tools/fixture-path" toolchain.jc305)"
+java8_home="${JAVA8_HOME:-${repo_root}/.local-toolchain/java8}"
+mkdir -p "${base}/classes" "${base}/output"
+"${repo_root}/tools/env" "${java8_home}/bin/javac" -source 1.7 -target 1.7 -Xlint:-options \
+  -classpath "${kit}/lib/api_classic.jar" -d "${base}/classes" \
+  "${here}/switch-src/SwitchApplet.java"
+convert=(env "JAVA_HOME=${java8_home}" "PATH=${java8_home}/bin:${PATH}"
+  "${repo_root}/tools/env" java "-Duser.home=${base}" "-Djc.home=${kit}"
+  -cp "${kit}/lib/tools.jar" com.sun.javacard.converter.Main -nobanner -i)
+"${convert[@]}" -classdir "${base}/classes" -exportpath "${kit}/api_export_files" \
+  -d "${base}/output" -out JCA -applet 0xA0:0:0:1:0x57:0:0:1 \
+  sw.review.SwitchApplet sw.review 0xA0:0:0:1:0x57 1.0
+jca="${base}/output/sw/review/javacard/review.jca"
+cp "${jca}" "${base}/original.jca"

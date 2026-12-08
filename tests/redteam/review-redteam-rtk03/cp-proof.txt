@@ -1,0 +1,18 @@
+CAP library T path=/home/agentdev/projects/pico2-jcvm/build/review-redteam-rtk03/cap/lib/rtklib/javacard/rtklib.cap
+CAP library T sha256=ad3b3a0dac13548e3223600f86d2becf88789e6d091141fe172cbce7dce325f9
+CAP library T ConstantPool.hex=05002A000A06800000060000080600000B0600000E0600001106000014060000170600001A01000A0006000045
+CAP library T CP[0x0008].hex=01000A00
+BYTECODE library anewarray operand=0008 encoding=910008
+CAP attack U path=/home/agentdev/projects/pico2-jcvm/build/review-redteam-rtk03/cap/attack/rtkattack/javacard/rtkattack.cap
+CAP attack U sha256=b3d77059dcf70116eb6d72e59b1824a617533ca9264fe5d4e8a16f051950cf0d
+CAP attack U ConstantPool.hex=0500420010068003000380030101000000060000490182080001820B0001820A000681000101000C000600010203800A01068007010600005F0680100603800A0806820000
+CAP attack U CP[0x0008].hex=01000C00
+BYTECODE attack U checkcast atype=0E operand=0008 encoding=940E0008
+BYTECODE attack U instanceof atype=00 operand=0008 encoding=95000008
+CAP control T path=/home/agentdev/projects/pico2-jcvm/build/review-redteam-rtk03/cap/control/rtkcontrol/javacard/rtkcontrol.cap
+CAP control T sha256=1bd458ae1f0b401ce57f5e4d50921a6bb58e135da76dfb795e299fc100631126
+CAP control T ConstantPool.hex=05003E000F068003000380030101000000060000490182080001820B0001820A0006810001018101000681010003800A01068007010600005F0680100603800A08
+CAP control T CP[0x0008].hex=01810100
+BYTECODE control T checkcast atype=0E operand=0008 encoding=940E0008
+BYTECODE control T instanceof atype=00 operand=0008 encoding=95000008
+CP_PROOF:PASS library T, attacker U, and control T all use numeric CP operand 0x0008; no CAP mutation

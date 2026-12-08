@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+set -euo pipefail
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+repo_root="$(cd "${here}/../../.." && pwd)"
+base="${repo_root}/build/review-20261207-bytecode/h05"
+kit="$("${repo_root}/tools/fixture-path" toolchain.jc305)"
+java8_home="${JAVA8_HOME:-${repo_root}/.local-toolchain/java8}"
+mkdir -p "${base}"/{classes,cap,jca,exp}/{contract,service,client}
+convert=(env "JAVA_HOME=${java8_home}" "PATH=${java8_home}/bin:${PATH}"
+  "${repo_root}/tools/env" java "-Duser.home=${base}" "-Djc.home=${kit}"
+  -cp "${kit}/lib/tools.jar" com.sun.javacard.converter.Main -nobanner -i)
+"${repo_root}/tools/env" "${java8_home}/bin/javac" -source 1.7 -target 1.7 -Xlint:-options \
+  -classpath "${kit}/lib/api_classic.jar" -d "${base}/classes/contract" \
+  "${here}/h05-src/contract/Probe.java"
+"${convert[@]}" -classdir "${base}/classes/contract" -exportpath "${kit}/api_export_files" \
+  -d "${base}/exp" -out EXP contract 0xA0:0:0:1:0x55:0:0:1 1.0
+"${convert[@]}" -classdir "${base}/classes/contract" -exportpath "${kit}/api_export_files" \
+  -d "${base}/cap/contract" -out CAP JCA contract 0xA0:0:0:1:0x55:0:0:1 1.0
+mv "${base}/cap/contract/contract/javacard/contract.jca" "${base}/jca/contract.jca"
+"${repo_root}/tools/env" "${java8_home}/bin/javac" -source 1.7 -target 1.7 -Xlint:-options \
+  -classpath "${kit}/lib/api_classic.jar:${base}/classes/contract" -d "${base}/classes/service" \
+  "${here}/h05-src/service/ServiceApplet.java"
+"${convert[@]}" -classdir "${base}/classes/service" -exportpath "${kit}/api_export_files:${base}/exp" \
+  -d "${base}/cap/service" -out CAP JCA -applet 0xA0:0:0:1:0x55:0:0:2:1 \
+  service.ServiceApplet service 0xA0:0:0:1:0x55:0:0:2 1.0
+mv "${base}/cap/service/service/javacard/service.jca" "${base}/jca/service.jca"
+"${repo_root}/tools/env" "${java8_home}/bin/javac" -source 1.7 -target 1.7 -Xlint:-options \
+  -classpath "${kit}/lib/api_classic.jar:${base}/classes/contract" -d "${base}/classes/client" \
+  "${here}/h05-src/client/ClientApplet.java"
+"${convert[@]}" -classdir "${base}/classes/client" -exportpath "${kit}/api_export_files:${base}/exp" \
+  -d "${base}/cap/client" -out CAP JCA -applet 0xA0:0:0:1:0x55:0:0:3:1 \
+  client.ClientApplet client 0xA0:0:0:1:0x55:0:0:3 1.0
+mv "${base}/cap/client/client/javacard/client.jca" "${base}/jca/client.jca"

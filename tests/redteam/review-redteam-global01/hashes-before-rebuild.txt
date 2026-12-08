@@ -1,0 +1,2 @@
+076bf81b6f050ede471d8329f85d5af169464da55c53d46d73f9f5887b53c819  /home/agentdev/projects/pico2-jcvm/build/review-redteam-global01/caps/service-cap/sio/service/javacard/service.cap
+7a5f4751f348ede1b54bb5c479e5b209da1d7b7ded44488e783a226f8edb896b  /home/agentdev/projects/pico2-jcvm/build/review-redteam-global01/caps/contract-cap/sio/contract/javacard/contract.cap

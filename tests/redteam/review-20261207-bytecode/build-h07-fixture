@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+set -euo pipefail
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+repo_root="$(cd "${here}/../../.." && pwd)"
+base="${repo_root}/build/review-20261207-bytecode/h07"
+kit="$("${repo_root}/tools/fixture-path" toolchain.jc305)"
+java8_home="${JAVA8_HOME:-${repo_root}/.local-toolchain/java8}"
+mkdir -p "${base}/classes" "${base}/output"
+"${repo_root}/tools/env" "${java8_home}/bin/javac" -source 1.7 -target 1.7 -Xlint:-options \
+  -classpath "${kit}/lib/api_classic.jar" -d "${base}/classes" \
+  "${here}/h07-src/HalfApplet.java"
+convert=(env "JAVA_HOME=${java8_home}" "PATH=${java8_home}/bin:${PATH}"
+  "${repo_root}/tools/env" java "-Duser.home=${base}" "-Djc.home=${kit}"
+  -cp "${kit}/lib/tools.jar" com.sun.javacard.converter.Main -nobanner -i)
+"${convert[@]}" -classdir "${base}/classes" -exportpath "${kit}/api_export_files" \
+  -d "${base}/output" -out JCA -applet 0xA0:0:0:1:0x56:0:0:1 \
+  half.review.HalfApplet half.review 0xA0:0:0:1:0x56 1.0
+jca="${base}/output/half/review/javacard/review.jca"
+python3 -I - "${jca}" <<'PY'
+import re, sys
+from pathlib import Path
+path = Path(sys.argv[1]); text = path.read_text()
+bodies = {
+ "wholeIntControl": ["iipush 305419896;", "dup_x 32;", "iadd;", "i2s;", "sreturn;"],
+ "splitDupReturn": ["iipush 305419896;", "sspush 7;", "dup_x 32;", "i2s;", "sreturn;"],
+ "splitDupRawShortReturn": ["iipush 305419896;", "sspush 7;", "dup_x 32;", "sreturn;"],
+ "splitDupInsertReturn": ["sspush 7;", "iipush 305419896;", "dup_x 17;", "sreturn;"],
+ "splitSwapArithmetic": ["iipush 305419896;", "iipush 305419896;", "swap_x 17;", "iadd;", "i2s;", "sreturn;"],
+ "splitSwapReferenceReturn": ["iipush 305419896;", "swap_x 17;", "areturn;"],
+ "splitDupReferenceStore": ["iipush 305419896;", "sspush 7;", "dup_x 32;", "astore_0;", "sconst_0;", "sreturn;"],
+ "splitDupBranch": ["iipush 305419896;", "sspush 7;", "dup_x 32;", "sspush 7;", "if_scmpne Lbad;", "sspush 4369;", "sreturn;", "Lbad: sspush 8738;", "sreturn;"],
+}
+for name, instructions in bodies.items():
+    pattern = re.compile(r"(?P<header>\.method[^\n]*" + name + r"\(\)S[^\n]*\{)(?P<body>.*?)(?P<close>^\s*\})", re.MULTILINE | re.DOTALL)
+    body = "\n\t\t\t.stack 10;\n\t\t\t.locals 0;\n\n" + "\n".join(
+        ("\t\t\t\tL0: " if i == 0 else "\t\t\t\t\t") + op for i, op in enumerate(instructions)) + "\n"
+    text, count = pattern.subn(lambda m: m.group("header") + body + m.group("close"), text)
+    if count != 1: raise SystemExit(f"expected one {name}, got {count}")
+path.write_text(text)
+print("H07_JCA:PASS methods=8 consumer=arithmetic,branch,reference_store,reference_return,typed_return")
+PY
+"${repo_root}/tools/env" java -cp "${kit}/lib/tools.jar" com.sun.javacard.jcasm.cap.Main \
+  -nobanner -o "${base}/output/half.cap" "${jca}" > "${base}/capgen.log" 2>&1
+python3 -I - "${base}/output/half.cap" "${base}/h07-load-code.bin" <<'PY'
+import sys
+from zipfile import ZipFile
+source, target = sys.argv[1:3]
+components = ("Header", "Directory", "Applet", "Import", "ConstantPool", "Class", "Method", "StaticField", "RefLocation", "Descriptor")
+with ZipFile(source) as cap, open(target, "wb") as output:
+    names = set(cap.namelist())
+    for component in components:
+        name = f"half/review/javacard/{component}.cap"
+        if name not in names: raise SystemExit(f"missing {name}")
+        output.write(cap.read(name))
+print(f"H07_CAP:PASS load_code={target}")
+PY
+sha256sum "${base}/output/half.cap" "${base}/h07-load-code.bin"
