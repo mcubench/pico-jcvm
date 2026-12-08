@@ -2,6 +2,7 @@ package returntype.fixture;
 
 import javacard.framework.APDU;
 import javacard.framework.Applet;
+import javacard.framework.ISO7816;
 import javacard.framework.ISOException;
 
 /**
@@ -24,12 +25,20 @@ public final class ReturnTypeApplet extends Applet {
     return 5;
   }
 
+  private static byte[] referenceResult() {
+    return null;
+  }
+
   public boolean select() {
     return true;
   }
 
   public void process(APDU apdu) {
     if (selectingApplet()) return;
+    if (apdu.getBuffer()[ISO7816.OFFSET_INS] == 0x02) {
+      referenceResult();
+      ISOException.throwIt((short) 0x6A02);
+    }
     if (typed() == 5) ISOException.throwIt((short) 0x6A01);
   }
 }

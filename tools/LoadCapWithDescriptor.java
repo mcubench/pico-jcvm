@@ -61,8 +61,13 @@ public final class LoadCapWithDescriptor {
     }
 
     var applets = cap.getAppletAIDs();
-    if (applets.size() != 1) {
-      throw new IllegalArgumentException("expected exactly one applet, found " + applets.size());
+    if (applets.size() > 1) {
+      throw new IllegalArgumentException("expected at most one applet, found " + applets.size());
+    }
+    if (applets.isEmpty()) {
+      System.out.printf("DESCRIPTOR_LOAD:PASS package=%s library code_bytes=%d blocks=%d%n",
+          packageAid, code.length, blocks.size());
+      return;
     }
     gp.installAndMakeSelectable(packageAid, applets.get(0), applets.get(0),
         EnumSet.of(pro.javacard.gp.GPRegistryEntry.Privilege.CardReset),

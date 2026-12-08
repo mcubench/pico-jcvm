@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 # Build the B2 return-type fixture (docs/fix_plan_review_20261206.md).
 # RETURN_TYPE_PATCH=short makes typed()S return a reference; =select makes
-# select()Z return `this`. RETURN_TYPE_NO_DESCRIPTOR=1 drops the Descriptor.
+# select()Z return `this`; =reference-short makes referenceResult()[B return
+# a short. RETURN_TYPE_NO_DESCRIPTOR=1 drops the Descriptor.
+# RETURN_TYPE_AMBIGUOUS=1 makes both accepted type-offset bases agree on
+# each method's return kind.
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -64,6 +67,9 @@ bodies = {
                               "\t\t\t\tL0: aconst_null;", "\t\t\t\t\tareturn;", "")),
     "select": (r"select\(\)Z", ("", "\t\t\t.stack 1;", "\t\t\t.locals 1;", "",
                                 "\t\t\t\tL0: aload_0;", "\t\t\t\t\tareturn;", "")),
+    "reference-short": (r"referenceResult\(\)\[B",
+                        ("", "\t\t\t.stack 1;", "\t\t\t.locals 0;", "",
+                         "\t\t\t\tL0: sspush 4660;", "\t\t\t\t\tsreturn;", "")),
 }
 if patch:
     name, body = bodies[patch]
@@ -82,6 +88,62 @@ PY
   -cp "${kit}/lib/tools.jar" com.sun.javacard.jcasm.cap.Main \
   -nobanner -o "${build_dir}/output/fixture.cap" "${jca}" \
   > "${build_dir}/capgen.log" 2>&1
+
+if [[ "${RETURN_TYPE_AMBIGUOUS:-0}" == 1 ]]; then
+python3 - "${build_dir}/output/fixture.cap" <<'PY'
+import os
+import sys
+from zipfile import ZipFile
+
+source = sys.argv[1]
+entry_name = "returntype/fixture/javacard/Descriptor.cap"
+with ZipFile(source) as cap:
+    entries = [(info, cap.read(info.filename)) for info in cap.infolist()]
+raw = dict((info.filename, data) for info, data in entries)[entry_name]
+body = bytearray(raw[3:])
+cursor = 1
+method_types = []
+for _ in range(body[0]):
+    interfaces = body[cursor + 4]
+    fields = int.from_bytes(body[cursor + 5:cursor + 7], "big")
+    count = int.from_bytes(body[cursor + 7:cursor + 9], "big")
+    records = cursor + 9 + interfaces * 2 + fields * 7
+    for index in range(count):
+        item = records + index * 12
+        method_types.append((item + 4, int.from_bytes(body[item + 4:item + 6], "big")))
+    cursor = records + count * 12
+
+def final_type(type_offset):
+    signature = cursor + type_offset
+    count = body[signature]
+    kind = 0
+    index = 0
+    while index < count:
+        packed = body[signature + 1 + index // 2]
+        kind = packed >> 4 if index % 2 == 0 else packed & 0x0f
+        index += 5 if kind in (0x06, 0x0e) else 1
+    return kind
+
+for location, old_offset in method_types:
+    # Preserve void declarations; make every value-returning declaration short
+    # so the ordinary "short" bytecode mutation exercises agreed ambiguity.
+    body[location:location + 2] = (2 if final_type(old_offset) == 1 else 6).to_bytes(2, "big")
+# With no constant-pool types, offset 2 resolves to the first signature at
+# type_descriptor_info and the second signature at constant_pool_types.
+body = body[:cursor] + bytes.fromhex("00000110011001400140")
+descriptor = raw[:1] + len(body).to_bytes(2, "big") + body
+directory_name = "returntype/fixture/javacard/Directory.cap"
+directory = bytearray(dict((info.filename, data) for info, data in entries)[directory_name])
+# Directory component_sizes are ordered by standard component tag; Descriptor
+# is tag 11, hence zero-based size slot 10 immediately after the CAP header.
+directory[23:25] = len(body).to_bytes(2, "big")
+with ZipFile(source, "w") as cap:
+    for info, data in entries:
+        replacement = descriptor if info.filename == entry_name else directory
+        cap.writestr(info, replacement if info.filename in (entry_name, directory_name) else data)
+print("RETURN_TYPE_DESCRIPTOR:PASS ambiguous_equal_return_kinds=1")
+PY
+fi
 
 python3 - "${build_dir}/output/fixture.cap" \
   "${build_dir}/return-type-load-code.bin" <<'PY'

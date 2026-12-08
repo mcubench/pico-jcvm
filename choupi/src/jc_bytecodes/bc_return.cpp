@@ -40,8 +40,7 @@ namespace {
 // B2 (BCV-18): return type of the executing uploaded method as declared in
 // the Descriptor, read from the last signature nibble. Unknown when the CAP
 // has no Descriptor or does not list the method; such CAPs rely on the typed
-// pops. type_offset is read under both bases the loader accepts (start of the
-// type_descriptor_info or of its type_desc table); a disagreement is Unknown.
+// pops. The Descriptor's accepted type-offset base is recorded by the loader.
 enum class DeclaredReturn : uint8_t { Unknown, Void, Short, Int, Reference };
 
 DeclaredReturn declaredReturnAt(const uint8_t *descriptor_end,
@@ -101,8 +100,10 @@ DeclaredReturn declaredReturn(Context &context, const Frame &frame) {
     if (entry < methods.data() + 4) return DeclaredReturn::Unknown;
     header = entry - 4;
   }
-  const uint16_t method_offset =
-      static_cast<uint16_t>(header - methods.data());
+  // Descriptor offsets include the exception-handler table and start at one.
+  const uint16_t method_offset = static_cast<uint16_t>(
+      1 + method_component->handler_count * sizeof(jc_cap_exception_handler_info) +
+      (header - methods.data()));
 
   const auto *bytes = reinterpret_cast<const uint8_t *>(descriptor);
   const uint8_t *end = bytes + 3 + NTOHS(descriptor->size);
@@ -134,6 +135,10 @@ DeclaredReturn declaredReturn(Context &context, const Frame &frame) {
     cursor += record_size;
   }
   if (!found || end - cursor < 2) return DeclaredReturn::Unknown;
+  const uint8_t type_offset_base = package.getCap().getDescriptorTypeOffsetBase();
+  if (type_offset_base <= 2) {
+    return declaredReturnAt(end, cursor + type_offset_base, type_offset);
+  }
   const DeclaredReturn from_info = declaredReturnAt(end, cursor, type_offset);
   const DeclaredReturn from_table = declaredReturnAt(end, cursor + 2, type_offset);
   return from_info == from_table ? from_info : DeclaredReturn::Unknown;

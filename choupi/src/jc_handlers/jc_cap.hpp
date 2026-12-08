@@ -68,6 +68,8 @@ private:
   const jc_cap_reference_location_component *referenceLocation_comp = nullptr;
   /// Pointer to the descriptor component
   const jc_cap_descriptor_component *descriptor_comp = nullptr;
+  // 0: type_descriptor_info base; 2: constant_pool_types base; 0xFF: unknown.
+  uint8_t descriptor_type_offset_base = 0xff;
 
 public:
   /// default constructor
@@ -108,6 +110,7 @@ public:
       noexcept;
   /// Get Descriptor component
   const jc_cap_descriptor_component *getDescriptor() const noexcept;
+  uint8_t getDescriptorTypeOffsetBase() const noexcept;
 };
 
 } // namespace jcvm

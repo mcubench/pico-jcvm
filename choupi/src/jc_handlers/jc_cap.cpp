@@ -531,7 +531,8 @@ bool validate_component_payload(const uint8_t tag, const uint8_t *payload,
                                 const uint8_t cap_minor,
                                 const uint8_t *class_payload,
                                 const size_t class_payload_size,
-                                size_t &static_array_bytes) {
+                                size_t &static_array_bytes,
+                                uint8_t *descriptor_type_offset_base = nullptr) {
   size_t offset = 0;
   switch (tag) {
   case 1: { // Header
@@ -706,16 +707,21 @@ bool validate_component_payload(const uint8_t tag, const uint8_t *payload,
       }
       offset += descriptor_bytes;
     }
-    if (offset != size ||
-        (!validate_descriptor_type_offsets(
-             payload, size, count, constant_pool_count_offset,
-             constant_pool_count, constant_pool_count_offset,
-             constant_pool_count_offset + 2 + constant_pool_count * 2) &&
-         !validate_descriptor_type_offsets(
-             payload, size, count, constant_pool_count_offset,
-             constant_pool_count, constant_pool_count_offset + 2,
-             constant_pool_count_offset + 2 + constant_pool_count * 2))) {
+    const bool info_base_valid = validate_descriptor_type_offsets(
+        payload, size, count, constant_pool_count_offset,
+        constant_pool_count, constant_pool_count_offset,
+        constant_pool_count_offset + 2 + constant_pool_count * 2);
+    const bool array_base_valid = validate_descriptor_type_offsets(
+        payload, size, count, constant_pool_count_offset,
+        constant_pool_count, constant_pool_count_offset + 2,
+        constant_pool_count_offset + 2 + constant_pool_count * 2);
+    if (offset != size || (!info_base_valid && !array_base_valid)) {
       return false;
+    }
+    if (descriptor_type_offset_base != nullptr) {
+      *descriptor_type_offset_base = info_base_valid == array_base_valid
+          ? 0xff
+          : (info_base_valid ? 0 : 2);
     }
     return cap_major != 2 || cap_minor != 1 || class_payload == nullptr ||
            descriptor_class_refs_match_class_component_21(
@@ -847,7 +853,8 @@ JC_Cap::JC_Cap(uint16_t length, const uint8_t *cap_file,
     if (validate_payloads &&
         !validate_component_payload(component[0], payload, payload_size,
                                     cap_major, cap_minor, class_payload,
-                                    class_payload_size, static_array_bytes)) {
+                                    class_payload_size, static_array_bytes,
+                                    &this->descriptor_type_offset_base)) {
       throw Exceptions::SecurityException;
     }
     if (component[0] == CAP_COMPONENT_CLASS) {
@@ -1053,6 +1060,7 @@ JC_Cap &JC_Cap::operator=(const JC_Cap &cap) noexcept {
   this->constantPool_comp = cap.constantPool_comp;
   this->referenceLocation_comp = cap.referenceLocation_comp;
   this->descriptor_comp = cap.descriptor_comp;
+  this->descriptor_type_offset_base = cap.descriptor_type_offset_base;
 
   return *this;
 }
@@ -1072,6 +1080,7 @@ JC_Cap &JC_Cap::operator=(const JC_Cap &&cap) noexcept {
   this->constantPool_comp = std::move(cap.constantPool_comp);
   this->referenceLocation_comp = std::move(cap.referenceLocation_comp);
   this->descriptor_comp = std::move(cap.descriptor_comp);
+  this->descriptor_type_offset_base = cap.descriptor_type_offset_base;
   return *this;
 }
 
@@ -1180,6 +1189,10 @@ const jc_cap_reference_location_component *JC_Cap::getReferenceLocation() const
  */
 const jc_cap_descriptor_component *JC_Cap::getDescriptor() const noexcept {
   return this->descriptor_comp;
+}
+
+uint8_t JC_Cap::getDescriptorTypeOffsetBase() const noexcept {
+  return this->descriptor_type_offset_base;
 }
 
 } // namespace jcvm
