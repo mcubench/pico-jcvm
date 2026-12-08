@@ -1,0 +1,28 @@
+[
+  {
+    "name": "semantic-present",
+    "sha256": "de468e39c6f84e4c4b68af72cce052068c1f17b803c63f1720a1c643d208c5d7",
+    "expected_sha256": "de468e39c6f84e4c4b68af72cce052068c1f17b803c63f1720a1c643d208c5d7",
+    "expected_load": "accept",
+    "ok": false,
+    "health": true,
+    "load_sw": "9000",
+    "publication": true,
+    "responses": [],
+    "errors": [
+      "operation:RuntimeError:INSTALL a00000016100000001 failed: 6A80"
+    ],
+    "registry": [
+      {
+        "package_id": 56,
+        "aid": "A000000161000000"
+      }
+    ],
+    "emulator_rc": 0,
+    "get_status_response": "E30E4F08A0000001610000009F700101",
+    "select_isd": "6F0A8408A0000001510000009000",
+    "get_data": "6618731606072A864886FC6B01640B06092A864886FC6B0403609000",
+    "registry_publication": true,
+    "elapsed_s": 0.038
+  }
+]

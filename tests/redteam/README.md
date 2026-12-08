@@ -1,7 +1,8 @@
 # Red-team harnesses
 
-Sources of the red-team campaigns in `docs/review_rt_kimi_20261206_2.md` and
-`docs/review_rt_kimi_20261207.md`, moved out of the git-ignored `build/`.
+Sources of the red-team campaigns in `docs/review_rt_kimi_20261206_2.md`,
+`docs/review_rt_kimi_20261207.md` (Campaign A) and
+`docs/review_rt_kimi_20261207_2.md` (Campaign B), moved out of the git-ignored `build/`.
 Each directory keeps its campaign name, so the logs under `artifacts/logs/`
 still match.
 
@@ -31,6 +32,12 @@ items 1–3).
 | `review-20261207-cycles` | RTK-07 lengths 3/4, external dependent, upgrade | `generate.py`, `run_case.py` |
 | `review-20261207-bytecode` | H02, H05, H07, switch, malformed matrix | `build-current-host`, `build-{h02,h05,h07,switch}-fixture`, `mutate-*.py`, `run-h05.py`, `run-malformed.py` |
 | `review-20261207-recovery` | B3 physical reset recovery probe | `build-fixture.sh` |
+| `review-20261207b-rtk01` | Campaign B: RTK-01 persistent authorization victim, vulnerable vs A1 host | `build-fixture.sh`, `run_vpcd.py` |
+| `review-20261207b-rtk03` | Campaign B: RTK-03 retained-array escalation (`original`, `original-type`, `v1`–`v3`) | `<variant>/build-fixture.sh`, `run_<variant>.py`, `inspect_v*_cap.py` (CP proof), `decode_v3_log.py` |
+| `review-20261207b-lifecycle` | Campaign B4: reference lifetime across abort, deletion, reset, reuse | `build-{small,derived,global}-fixture.sh`, `run-original.py`, `run-samecap.py`; uses the `review-20261207-semantics` emulators |
+| `review-20261207b-capdiff` | Campaign B6: Descriptor differential and 21-case CAP structural matrix | `build-host`, `build-fixtures`, `mutate-components.py`, `run-vpcd.py`, `run-native.py`; `manifest.json` and `results-*.json` are the recorded results. No build script was kept for `native_parse_driver.cpp` or `trace-throws.cpp`/`.gdb` |
+| `review-20261207b-gpstate` | Campaign B7: 22-case GP/APDU state machine | `gp_state_matrix.py` |
+| `review-20261207b-native-sio` | Campaign B8: nested SIO `ISOException`, OwnerPIN abort, H02 native sink, reverse H05 | `build-current-sanitized`, `build-{nested,native}-fixture`, `build-h05-global`, `run-{nested,native,h02,h05}.py` |
 
 Inputs the scripts expect to exist already:
 
@@ -40,3 +47,8 @@ Inputs the scripts expect to exist already:
 - the JC305 kit (`tools/fixture-path toolchain.jc305`) and Java 8 in `.local-toolchain/java8` or `JAVA8_HOME`.
 
 `build-host`, `build-prechange-pc` and `build-postfix-*` build an emulator from a `git archive` of the named commit. `build-current-host` expects `build/review-20261207-bytecode/source-current` to exist already.
+
+Campaign B notes:
+
+- `review-20261207b-native-sio/build-controls` runs `prepare-controls.py`. That script patches `InvokeSpecialApplet.java` and the Campaign A H05 `service.jca` in place under `build/review-20261207b-native-sio/`. The committed `InvokeSpecialApplet.java` is the already-patched copy. Do not point the patch script at it: a second run inserts the code twice.
+- `review-20261207b-rtk03/original` and `original-type` are copies of `review-20261207-rtk03-integrity` and `review-redteam-rtk03`, and they write into those campaigns' `build/` directories.

@@ -1,0 +1,129 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+repo_root="$(cd "${here}/../../.." && pwd)"
+work="${repo_root}/build/review-20261207b-lifecycle/global"
+source_root="${here}/../review-redteam-global01/fixture"
+build_dir="${work}/caps"
+kit="$("${repo_root}/tools/fixture-path" toolchain.jc305)"
+api_classes="${repo_root}/build/review-20261207-semantics/pc-b25e7ded/javacard-api"
+java8_home="${JAVA8_HOME:-${repo_root}/.local-toolchain/java8}"
+
+[[ -x "${java8_home}/bin/javac" ]] || {
+  printf 'ERROR: Java 8 compiler not found: %s\n' "${java8_home}" >&2
+  exit 1
+}
+rm -rf "${build_dir}"
+mkdir -p "${build_dir}"/{contract-classes,contract-cap,contract-exp,service-classes,service-cap,client-classes,client-cap}
+
+"${repo_root}/tools/env" "${java8_home}/bin/javac" \
+  -source 1.7 -target 1.7 -Xlint:-options \
+  -classpath "${kit}/lib/api_classic.jar" \
+  -d "${build_dir}/contract-classes" "${source_root}/contract"/*.java
+
+converter_int=(env "JAVA_HOME=${java8_home}" "PATH=${java8_home}/bin:${PATH}"
+  "${repo_root}/tools/env" java "-Duser.home=${build_dir}" "-Djc.home=${kit}"
+  -cp "${kit}/lib/tools.jar"
+  com.sun.javacard.converter.Main -nobanner -i
+  -exportpath "${kit}/api_export_files:${build_dir}/contract-exp")
+"${converter_int[@]}" -classdir "${build_dir}/contract-classes" \
+  -d "${build_dir}/contract-cap" -out CAP \
+  sio.contract 0xA0:0x00:0x00:0x01:0x51:0x00:0x00:0x02 1.0
+"${converter_int[@]}" -classdir "${build_dir}/contract-classes" \
+  -d "${build_dir}/contract-exp" -out EXP \
+  sio.contract 0xA0:0x00:0x00:0x01:0x51:0x00:0x00:0x02 1.0
+
+"${repo_root}/tools/env" "${java8_home}/bin/javac" \
+  -source 1.7 -target 1.7 -Xlint:-options \
+  -classpath "${kit}/lib/api_classic.jar:${api_classes}:${build_dir}/contract-classes" \
+  -d "${build_dir}/service-classes" "${source_root}/service"/*.java
+"${converter_int[@]}" \
+  -classdir "${build_dir}/service-classes" \
+  -exportpath "${kit}/api_export_files:${api_classes}:${build_dir}/contract-exp" \
+  -d "${build_dir}/service-cap" -out CAP \
+  -applet 0xA0:0x00:0x00:0x01:0x51:0x00:0x00:0x03:0x01 \
+  sio.service.ServiceApplet sio.service \
+  0xA0:0x00:0x00:0x01:0x51:0x00:0x00:0x03 1.0
+if [[ "${SIO_CROSS_AID_DUPX_TEST:-0}" == 1 ]]; then
+  service_jca_dir="${build_dir}/service-jca"
+  "${converter_int[@]}" \
+    -classdir "${build_dir}/service-classes" \
+    -exportpath "${kit}/api_export_files:${api_classes}:${build_dir}/contract-exp" \
+    -d "${service_jca_dir}" -out JCA \
+    -applet 0xA0:0x00:0x00:0x01:0x51:0x00:0x00:0x03:0x01 \
+    sio.service.ServiceApplet sio.service \
+    0xA0:0x00:0x00:0x01:0x51:0x00:0x00:0x03 1.0
+  service_jca="${service_jca_dir}/sio/service/javacard/service.jca"
+  python3 - "${service_jca}" <<'PY_DUPX'
+import re
+import sys
+from pathlib import Path
+
+path = Path(sys.argv[1])
+text = path.read_text()
+pattern = re.compile(
+    r"(?P<header>\s*\.method\s+[^\n]*dupXForeignReferenceProbe\(Ljava/lang/Object;\)Ljava/lang/Object;(?:\s+\d+)?\s*\{)"
+    r"(?P<body>.*?)"
+    r"(?P<close>^\s*\})",
+    re.MULTILINE | re.DOTALL,
+)
+body = "\n".join((
+    "\t\t\t.stack 4;",
+    "\t\t\t.locals 1;",
+    "",
+    "\t\t\t\tL0: sspush 10;",
+    "\t\t\t\t\tsspush 20;",
+    "\t\t\t\t\taload_1;",
+    "\t\t\t\t\tdup_x 18;",
+    "\t\t\t\t\tastore_1;",
+    "\t\t\t\t\tpop;",
+    "\t\t\t\t\tswap_x 17;",
+    "\t\t\t\t\tpop;",
+    "\t\t\t\t\tareturn;",
+))
+updated, replacements = pattern.subn(
+    lambda match: match.group("header") + body + match.group("close"),
+    text,
+)
+if replacements != 1:
+    raise SystemExit(
+        f"expected one dupXForeignReferenceProbe JCA method, found {replacements}"
+    )
+path.write_text(updated)
+PY_DUPX
+  "${repo_root}/tools/env" java \
+    -cp "${kit}/lib/tools.jar" com.sun.javacard.jcasm.cap.Main \
+    -nobanner -o "${build_dir}/service-cap/sio/service/javacard/service.cap" \
+    "${service_jca}" > "${build_dir}/service-cap-assemble.log" 2>&1
+fi
+"${repo_root}/tools/env" "${java8_home}/bin/javac" \
+  -source 1.7 -target 1.7 -Xlint:-options \
+  -classpath "${kit}/lib/api_classic.jar:${build_dir}/contract-classes" \
+  -d "${build_dir}/client-classes" "${source_root}/client"/*.java
+"${converter_int[@]}" \
+  -classdir "${build_dir}/client-classes" \
+  -exportpath "${kit}/api_export_files:${build_dir}/contract-exp" \
+  -d "${build_dir}/client-cap" -out CAP \
+  -applet 0xA0:0x00:0x00:0x01:0x51:0x00:0x00:0x04:0x01 \
+  sio.client.ClientApplet sio.client \
+  0xA0:0x00:0x00:0x01:0x51:0x00:0x00:0x04 1.0
+
+python3 - "${build_dir}" <<'PY'
+from pathlib import Path
+from zipfile import ZipFile
+import sys
+
+root = Path(sys.argv[1])
+caps = [root / "contract-cap/sio/contract/javacard/contract.cap",
+        root / "service-cap/sio/service/javacard/service.cap",
+        root / "client-cap/sio/client/javacard/client.cap"]
+for path in caps:
+    if not path.is_file():
+        raise SystemExit(f"CAP fixture missing: {path}")
+    with ZipFile(path) as cap:
+        names = set(cap.namelist())
+        if "Descriptor.cap" not in {Path(name).name for name in names}:
+            raise SystemExit(f"CAP fixture has no Descriptor component: {path}")
+print("SIO_CROSS_AID_FIXTURE:PASS " + " ".join(str(p) for p in caps))
+PY

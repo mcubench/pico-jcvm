@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+set -euo pipefail
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+repo_root="$(cd "${here}/../../.." && pwd)"
+base="${repo_root}/build/review-20261207b-native-sio"
+h05="${base}/h05"
+kit="$("${repo_root}/tools/fixture-path" toolchain.jc305)"
+java8_home="${JAVA8_HOME:-${repo_root}/.local-toolchain/java8}"
+mkdir -p "${base}/h05-global-classes" "${base}/h05-global-cap"
+convert=(env "JAVA_HOME=${java8_home}" "PATH=${java8_home}/bin:${PATH}"
+  "${repo_root}/tools/env" java "-Duser.home=${base}/h05-global-cap" "-Djc.home=${kit}"
+  -cp "${kit}/lib/tools.jar" com.sun.javacard.converter.Main -nobanner -i)
+"${repo_root}/tools/env" "${java8_home}/bin/javac" -source 1.7 -target 1.7 -Xlint:-options \
+  -classpath "${kit}/lib/api_classic.jar:${h05}/classes/contract" \
+  -d "${base}/h05-global-classes" "${here}/h05-global-src/service/ServiceApplet.java"
+"${convert[@]}" -classdir "${base}/h05-global-classes" -exportpath "${kit}/api_export_files:${h05}/exp" \
+  -d "${base}/h05-global-cap" -out CAP JCA -applet 0xA0:0:0:1:0x55:0:0:2:1 \
+  service.ServiceApplet service 0xA0:0:0:1:0x55:0:0:2 1.0
+cp "${base}/h05-global-cap/service/javacard/service.jca" "${h05}/jca/service-global.jca"
+cp "${base}/h05-global-cap/service/javacard/service.cap" "${h05}/cap/service-global.cap"
+python3 -I - "${h05}/jca/service-global.jca" "${h05}/jca/service-short-global.jca" <<'PY'
+import re,sys
+from pathlib import Path
+text=Path(sys.argv[1]).read_text()
+body=re.search(r'\.method public referenceResult\(\)\[B[^\n]*\{(?P<body>.*?)^\s*\}',text,re.M|re.S)
+if body is None: raise SystemExit('missing global reference body')
+pattern=re.compile(r'(\.method public shortResult\(\)S[^\n]*\{).*?(^\s*\})',re.M|re.S)
+updated,count=pattern.subn(lambda m:m.group(1)+body.group('body')+m.group(2),text)
+if count != 1: raise SystemExit(f'shortResult replacements={count}')
+Path(sys.argv[2]).write_text(updated)
+print('H05_GLOBAL:PASS normal=explicit_global_array hostile=same_global_body_declared_short')
+PY
+"${repo_root}/tools/env" java -cp "${kit}/lib/tools.jar" com.sun.javacard.jcasm.cap.Main \
+  -nobanner -o "${h05}/cap/service-short-global.cap" "${h05}/jca/service-short-global.jca" \
+  > "${h05}/service-short-global-assemble.log" 2>&1
+sha256sum "${h05}/cap/service-global.cap" "${h05}/cap/service-short-global.cap"

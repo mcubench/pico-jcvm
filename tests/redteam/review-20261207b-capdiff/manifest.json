@@ -1,0 +1,290 @@
+{
+  "source_head": "3983a7945e4dc9a0e03683a4ccb62f97dece0767",
+  "sources": {
+    "semantic": {
+      "path": "/home/agentdev/projects/pico2-jcvm/build/review-20261207b-capdiff/sources/semantic-source.cap",
+      "sha256": "d2a7a04c17868fbbe455161e8a23cbccaef9c7583f0cdfc66c700c8fed05ae09"
+    },
+    "library": {
+      "path": "/home/agentdev/projects/pico2-jcvm/build/review-20261207b-capdiff/sources/library-source.cap",
+      "sha256": "1c99bd1327edb6285ee28890cd5f498ce61fe238754a3af39fd4b363c0ef041b"
+    }
+  },
+  "controls": [
+    {
+      "name": "semantic-present",
+      "path": "/home/agentdev/projects/pico2-jcvm/build/review-20261207b-capdiff/cases/semantic-present.bin",
+      "package_aid": "A000000161000000",
+      "applet_aid": "A00000016100000001",
+      "sha256": "0132e5356e37b3137aecc267bc645bb0a2e43f8bee3dbfd9b22c0ce5997f7cda"
+    },
+    {
+      "name": "semantic-free",
+      "path": "/home/agentdev/projects/pico2-jcvm/build/review-20261207b-capdiff/cases/semantic-free.bin",
+      "package_aid": "A000000161000000",
+      "applet_aid": "A00000016100000001",
+      "sha256": "868d9b19726785161324333f340393ab6018318550542c5d8955599f6704bc9a"
+    },
+    {
+      "name": "library-present",
+      "path": "/home/agentdev/projects/pico2-jcvm/build/review-20261207b-capdiff/cases/library-present.bin",
+      "package_aid": "A000000162000000",
+      "applet_aid": null,
+      "sha256": "10640a8520290359099599ba29fabd7bc08a8f38449109c5763e42971c9ae321"
+    }
+  ],
+  "cases": [
+    {
+      "name": "duplicate-descriptor",
+      "family": "duplicate_optional",
+      "path": "/home/agentdev/projects/pico2-jcvm/build/review-20261207b-capdiff/cases/m-duplicate-descriptor.bin",
+      "source": "semantic",
+      "expected_load": "reject",
+      "package_aid": "A000000161000000",
+      "applet_aid": "A00000016100000001",
+      "note": "duplicate tag 11 at final component",
+      "bytes": 2089,
+      "sha256": "368937bb816bcb8ad4856faa53bf1d86c390793557159e4694f9abba313425d5"
+    },
+    {
+      "name": "duplicate-directory",
+      "family": "duplicate_optional",
+      "path": "/home/agentdev/projects/pico2-jcvm/build/review-20261207b-capdiff/cases/m-duplicate-directory.bin",
+      "source": "semantic",
+      "expected_load": "reject",
+      "package_aid": "A000000161000000",
+      "applet_aid": "A00000016100000001",
+      "note": "second Directory immediately after first",
+      "bytes": 1633,
+      "sha256": "309c897dc6c11dee0ea854448eafdc740c0acd824163ca7ffddcc18895394987"
+    },
+    {
+      "name": "optional-debug-component",
+      "family": "duplicate_optional",
+      "path": "/home/agentdev/projects/pico2-jcvm/build/review-20261207b-capdiff/cases/m-optional-debug-component.bin",
+      "source": "semantic",
+      "expected_load": "reject",
+      "package_aid": "A000000161000000",
+      "applet_aid": "A00000016100000001",
+      "note": "zero-length standard Debug tag 12",
+      "bytes": 1602,
+      "sha256": "cea5b48f3935f1f6cee92a75acd8677232318998cfd86c2f0d7bc828e814abbf"
+    },
+    {
+      "name": "omit-export-with-header-flag",
+      "family": "duplicate_optional",
+      "path": "/home/agentdev/projects/pico2-jcvm/build/review-20261207b-capdiff/cases/m-omit-export-with-header-flag.bin",
+      "source": "library",
+      "expected_load": "accept",
+      "package_aid": "A000000162000000",
+      "applet_aid": null,
+      "note": "optional Export absent while Header ACC_EXPORT remains set; Directory entry kept unchanged",
+      "bytes": 183,
+      "sha256": "269bf7d227d1c4b7d7757ebfdaf906d574501bb7bf8164980f75714c5d7c3a95"
+    },
+    {
+      "name": "header-size-plus-one",
+      "family": "length_disagreement",
+      "path": "/home/agentdev/projects/pico2-jcvm/build/review-20261207b-capdiff/cases/m-header-size-plus-one.bin",
+      "source": "semantic",
+      "expected_load": "reject",
+      "package_aid": "A000000161000000",
+      "applet_aid": "A00000016100000001",
+      "note": "Header payload says 19 but only 18 bytes precede Directory",
+      "bytes": 1599,
+      "sha256": "9137ae5b75e6ad3992924545a212a94fdba688127548e5ea8ad52409f075e6d2"
+    },
+    {
+      "name": "directory-descriptor-size-minus-one",
+      "family": "length_disagreement",
+      "path": "/home/agentdev/projects/pico2-jcvm/build/review-20261207b-capdiff/cases/m-directory-descriptor-size-minus-one.bin",
+      "source": "semantic",
+      "expected_load": "reject",
+      "package_aid": "A000000161000000",
+      "applet_aid": "A00000016100000001",
+      "note": "Directory Descriptor size 30 versus component 31",
+      "bytes": 1599,
+      "sha256": "cf1a467a021c81c7818c8a4173586f00823710ede474c751cfbb3c64d9f838d3"
+    },
+    {
+      "name": "directory-static-array-count-two",
+      "family": "count_disagreement",
+      "path": "/home/agentdev/projects/pico2-jcvm/build/review-20261207b-capdiff/cases/m-directory-static-array-count-two.bin",
+      "source": "semantic",
+      "expected_load": "reject",
+      "package_aid": "A000000161000000",
+      "applet_aid": "A00000016100000001",
+      "note": "Directory static array_init_count 2 versus StaticField 1",
+      "bytes": 1599,
+      "sha256": "00c9a11cd363fbda3c593a521873f90550d1e98390d54b0d8c23dde59f3d0fec"
+    },
+    {
+      "name": "applet-count-two",
+      "family": "count_disagreement",
+      "path": "/home/agentdev/projects/pico2-jcvm/build/review-20261207b-capdiff/cases/m-applet-count-two.bin",
+      "source": "semantic",
+      "expected_load": "reject",
+      "package_aid": "A000000161000000",
+      "applet_aid": "A00000016100000001",
+      "note": "Applet count 2 with one record versus Directory count 1",
+      "bytes": 1599,
+      "sha256": "ffaf239a5352a0bb0ecd0e657200bf74c4bdd175ca1d3e3ca73fd308faa7d74b"
+    },
+    {
+      "name": "descriptor-cp-count-plus-one",
+      "family": "count_disagreement",
+      "path": "/home/agentdev/projects/pico2-jcvm/build/review-20261207b-capdiff/cases/m-descriptor-cp-count-plus-one.bin",
+      "source": "semantic",
+      "expected_load": "reject",
+      "package_aid": "A000000161000000",
+      "applet_aid": "A00000016100000001",
+      "note": "Descriptor CP type count 36 versus ConstantPool 35",
+      "bytes": 1599,
+      "sha256": "bc12f56572a901ed47254c330d4aa9fbf462b3cf3d4ad75f0d1524500f74aafc"
+    },
+    {
+      "name": "descriptor-class-count-low",
+      "family": "count_disagreement",
+      "path": "/home/agentdev/projects/pico2-jcvm/build/review-20261207b-capdiff/cases/m-descriptor-class-count-low.bin",
+      "source": "semantic",
+      "expected_load": "reject",
+      "package_aid": "A000000161000000",
+      "applet_aid": "A00000016100000001",
+      "note": "Descriptor class count 4 versus Class records 5",
+      "bytes": 1599,
+      "sha256": "5e62d3ce54371233f1cd34432e1e0e2ad68bc036a4716761a123f65ed8bc1fc5"
+    },
+    {
+      "name": "descriptor-class-count-high",
+      "family": "count_disagreement",
+      "path": "/home/agentdev/projects/pico2-jcvm/build/review-20261207b-capdiff/cases/m-descriptor-class-count-high.bin",
+      "source": "semantic",
+      "expected_load": "reject",
+      "package_aid": "A000000161000000",
+      "applet_aid": "A00000016100000001",
+      "note": "Descriptor class count 6 versus Class records 5",
+      "bytes": 1599,
+      "sha256": "b86ff227da9d8edaeb65950c21e19ba5ec23617a63324183a7b4401392442c2a"
+    },
+    {
+      "name": "final-descriptor-truncate-one",
+      "family": "truncated_final",
+      "path": "/home/agentdev/projects/pico2-jcvm/build/review-20261207b-capdiff/cases/m-final-descriptor-truncate-one.bin",
+      "source": "semantic",
+      "expected_load": "reject",
+      "package_aid": "A000000161000000",
+      "applet_aid": "A00000016100000001",
+      "note": "one byte removed from final Descriptor",
+      "bytes": 1598,
+      "sha256": "3dc135e9fbc23c30626a2718809a459e72a85694acd8c178f7f4189108929a20"
+    },
+    {
+      "name": "final-descriptor-frame-only",
+      "family": "truncated_final",
+      "path": "/home/agentdev/projects/pico2-jcvm/build/review-20261207b-capdiff/cases/m-final-descriptor-frame-only.bin",
+      "source": "semantic",
+      "expected_load": "reject",
+      "package_aid": "A000000161000000",
+      "applet_aid": "A00000016100000001",
+      "note": "only final Descriptor tag/size retained; 500 payload bytes removed",
+      "bytes": 1112,
+      "sha256": "53fdf756d3686e6c414702d735cac84f33d193d8c5c8597e0596fa9d4f335289"
+    },
+    {
+      "name": "extreme-cp-count",
+      "family": "bounded_extreme",
+      "path": "/home/agentdev/projects/pico2-jcvm/build/review-20261207b-capdiff/cases/m-extreme-cp-count.bin",
+      "source": "semantic",
+      "expected_load": "reject",
+      "package_aid": "A000000161000000",
+      "applet_aid": "A00000016100000001",
+      "note": "ConstantPool count 65535 with 36 records",
+      "bytes": 1599,
+      "sha256": "878b718c3b6f9083182ffa6f05b4f2544d49c6b938e0dc567f4336e4e34d4b90"
+    },
+    {
+      "name": "extreme-descriptor-field-count",
+      "family": "bounded_extreme",
+      "path": "/home/agentdev/projects/pico2-jcvm/build/review-20261207b-capdiff/cases/m-extreme-descriptor-field-count.bin",
+      "source": "semantic",
+      "expected_load": "reject",
+      "package_aid": "A000000161000000",
+      "applet_aid": "A00000016100000001",
+      "note": "first Descriptor class field_count 65535",
+      "bytes": 1599,
+      "sha256": "5aaeb39f567e6bc00b61a57a5c532aa52fb0ac248eee88ec571f75fa6e94b66b"
+    },
+    {
+      "name": "extreme-descriptor-method-count",
+      "family": "bounded_extreme",
+      "path": "/home/agentdev/projects/pico2-jcvm/build/review-20261207b-capdiff/cases/m-extreme-descriptor-method-count.bin",
+      "source": "semantic",
+      "expected_load": "reject",
+      "package_aid": "A000000161000000",
+      "applet_aid": "A00000016100000001",
+      "note": "first Descriptor class method_count 65535",
+      "bytes": 1599,
+      "sha256": "14256293615156f3d6b7282238edd2d4367a53ace9c3cfc8e364e1dac36497aa"
+    },
+    {
+      "name": "extreme-applet-count",
+      "family": "bounded_extreme",
+      "path": "/home/agentdev/projects/pico2-jcvm/build/review-20261207b-capdiff/cases/m-extreme-applet-count.bin",
+      "source": "semantic",
+      "expected_load": "reject",
+      "package_aid": "A000000161000000",
+      "applet_aid": "A00000016100000001",
+      "note": "Applet count 255 with one record",
+      "bytes": 1599,
+      "sha256": "65a4083c4a09400ca1e8f248360a6a72074dd8e2a1b16bcdc8f89966334ca395"
+    },
+    {
+      "name": "export-class-offset-one",
+      "family": "class_export_cp_conflict",
+      "path": "/home/agentdev/projects/pico2-jcvm/build/review-20261207b-capdiff/cases/m-export-class-offset-one.bin",
+      "source": "library",
+      "expected_load": "reject",
+      "package_aid": "A000000162000000",
+      "applet_aid": null,
+      "note": "Export class offset 1 is not a Class record start",
+      "bytes": 195,
+      "sha256": "54e228c7ff2f50cb53e603ced458a8fe17ff05c5e4c590803815e2ccc6f4e951"
+    },
+    {
+      "name": "export-method-offset-nine",
+      "family": "class_export_cp_conflict",
+      "path": "/home/agentdev/projects/pico2-jcvm/build/review-20261207b-capdiff/cases/m-export-method-offset-nine.bin",
+      "source": "library",
+      "expected_load": "reject",
+      "package_aid": "A000000162000000",
+      "applet_aid": null,
+      "note": "Export method offset 9 differs from Descriptor method offset 8",
+      "bytes": 195,
+      "sha256": "3480a7bf7ac4401c74a3e3393eab6a7b1cbbb2f4e236ba168e6fe761ae1b07a0"
+    },
+    {
+      "name": "library-cp-rom-token-one",
+      "family": "class_export_cp_conflict",
+      "path": "/home/agentdev/projects/pico2-jcvm/build/review-20261207b-capdiff/cases/m-library-cp-rom-token-one.bin",
+      "source": "library",
+      "expected_load": "accept",
+      "package_aid": "A000000162000000",
+      "applet_aid": null,
+      "note": "alternate external ROM StaticMethodref token 1; positive import-resolution control, not an own-Export conflict",
+      "bytes": 195,
+      "sha256": "976ee65c8cf3bfb58809a9d5e346cafe0eb9d5a24c80091e535bd786859a556a"
+    },
+    {
+      "name": "descriptor-class-ref-one",
+      "family": "class_export_cp_conflict",
+      "path": "/home/agentdev/projects/pico2-jcvm/build/review-20261207b-capdiff/cases/m-descriptor-class-ref-one.bin",
+      "source": "semantic",
+      "expected_load": "reject",
+      "package_aid": "A000000161000000",
+      "applet_aid": "A00000016100000001",
+      "note": "Descriptor this_class_ref 1 differs from Class record offset 0",
+      "bytes": 1599,
+      "sha256": "59b0385edd43189240e28511c7292095994d1b57c5d1489929fc1f1038238d40"
+    }
+  ]
+}

@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+set -euo pipefail
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+repo_root="$(cd "${here}/../../.." && pwd)"
+base="${repo_root}/build/review-20261207b-capdiff"
+kit="$("${repo_root}/tools/fixture-path" toolchain.jc305)"
+java8_home="${JAVA8_HOME:-${repo_root}/.local-toolchain/java8}"
+rm -rf "${base}/fixture-classes" "${base}/fixture-output" "${base}/library-classes" "${base}/library-output"
+mkdir -p "${base}/fixture-classes" "${base}/fixture-output" "${base}/library-classes" "${base}/library-output" "${base}/sources" "${base}/cases"
+javac=("${repo_root}/tools/env" "${java8_home}/bin/javac" -source 1.7 -target 1.7 -Xlint:-options)
+convert=(env "JAVA_HOME=${java8_home}" "PATH=${java8_home}/bin:${PATH}"
+  "${repo_root}/tools/env" java "-Duser.home=${base}" "-Djc.home=${kit}"
+  -cp "${kit}/lib/tools.jar" com.sun.javacard.converter.Main -nobanner -i
+  -exportpath "${kit}/api_export_files")
+"${javac[@]}" -classpath "${kit}/lib/api_classic.jar" -d "${base}/fixture-classes" \
+  "${here}/src/capdiff/fixture/DiffApplet.java"
+"${convert[@]}" -classdir "${base}/fixture-classes" -d "${base}/fixture-output" \
+  -out CAP -applet 0xA0:0:0:1:0x61:0:0:0:1 \
+  capdiff.fixture.DiffApplet capdiff.fixture 0xA0:0:0:1:0x61:0:0:0 1.0
+"${javac[@]}" -classpath "${kit}/lib/api_classic.jar" -d "${base}/library-classes" \
+  "${here}/src/capdiff/lib/Exported.java"
+"${convert[@]}" -classdir "${base}/library-classes" -d "${base}/library-output" \
+  -out CAP capdiff.lib 0xA0:0:0:1:0x62:0:0:0 1.0
+chmod u+w "${base}/sources/semantic-source.cap" "${base}/sources/library-source.cap" 2>/dev/null || true
+cp "${base}/fixture-output/capdiff/fixture/javacard/fixture.cap" "${base}/sources/semantic-source.cap"
+cp "${base}/library-output/capdiff/lib/javacard/lib.cap" "${base}/sources/library-source.cap"
+chmod 444 "${base}/sources/semantic-source.cap" "${base}/sources/library-source.cap"
+python3 -I - "$base" <<'PY'
+import hashlib
+import sys
+from pathlib import Path
+from zipfile import ZipFile
+base = Path(sys.argv[1])
+components = ("Header", "Directory", "Applet", "Import", "ConstantPool", "Class", "Method", "StaticField", "RefLocation", "Export", "Descriptor")
+def extract(source, folder):
+    with ZipFile(source) as cap:
+        names = set(cap.namelist())
+        result = {}
+        for name in components:
+            path = f"{folder}/{name}.cap"
+            if path in names:
+                data = cap.read(path)
+                if data[0] != components.index(name) + 1 or len(data) != int.from_bytes(data[1:3], "big") + 3:
+                    raise SystemExit(f"invalid component {path}")
+                result[name] = data
+        return result
+semantic = extract(base / "sources/semantic-source.cap", "capdiff/fixture/javacard")
+if "Descriptor" not in semantic:
+    raise SystemExit("converter did not emit Descriptor")
+for name, include in (("semantic-present", True), ("semantic-free", False)):
+    code = b"".join(data for component, data in semantic.items() if include or component != "Descriptor")
+    (base / "cases" / f"{name}.bin").write_bytes(code)
+library = extract(base / "sources/library-source.cap", "capdiff/lib/javacard")
+if "Export" not in library or "Applet" in library:
+    raise SystemExit("library fixture shape mismatch")
+(base / "cases/library-present.bin").write_bytes(b"".join(library.values()))
+present = (base / "cases/semantic-present.bin").read_bytes()
+free = (base / "cases/semantic-free.bin").read_bytes()
+if free != present[:sum(len(v) for k, v in semantic.items() if k != "Descriptor")]:
+    raise SystemExit("Descriptor-free control changed another component")
+controls = [base / "cases" / f"{name}.bin" for name in ("semantic-present", "semantic-free", "library-present")]
+for path in sorted((base / "sources").glob("*.cap")) + controls:
+    print(f"FIXTURE:HASH path={path} sha256={hashlib.sha256(path.read_bytes()).hexdigest()} bytes={path.stat().st_size}")
+print("FIXTURE:SEMANTIC_EQUIVALENCE other_components_identical=1 descriptor_only_delta=1")
+PY

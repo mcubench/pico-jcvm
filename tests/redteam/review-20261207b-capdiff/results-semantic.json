@@ -1,0 +1,222 @@
+[
+  {
+    "name": "semantic-present",
+    "sha256": "0132e5356e37b3137aecc267bc645bb0a2e43f8bee3dbfd9b22c0ce5997f7cda",
+    "expected_sha256": "0132e5356e37b3137aecc267bc645bb0a2e43f8bee3dbfd9b22c0ce5997f7cda",
+    "expected_load": "accept",
+    "ok": true,
+    "health": true,
+    "load_sw": "9000",
+    "publication": true,
+    "responses": [
+      {
+        "label": "receiver_association",
+        "apdu": "8010000000",
+        "expected": "005A9000",
+        "response": "005A9000"
+      },
+      {
+        "label": "cp_type_resolution",
+        "apdu": "8011000000",
+        "expected": "7F0302019000",
+        "response": "7F0302019000"
+      },
+      {
+        "label": "access_kinds",
+        "apdu": "8012000000",
+        "expected": "11112222333344449000",
+        "response": "11112222333344449000"
+      },
+      {
+        "label": "static_initialization",
+        "apdu": "8013000000",
+        "expected": "123456781122339000",
+        "response": "123456781122339000"
+      },
+      {
+        "label": "method_overload_selection",
+        "apdu": "8014000000",
+        "expected": "010500059000",
+        "response": "010500059000"
+      },
+      {
+        "label": "method_body_and_virtual_selection",
+        "apdu": "8015000000",
+        "expected": "0202339000",
+        "response": "0202339000"
+      },
+      {
+        "label": "exception_handling",
+        "apdu": "8016000000",
+        "expected": "63469000",
+        "response": "63469000"
+      },
+      {
+        "label": "interface_dispatch",
+        "apdu": "8017000000",
+        "expected": "0009019000",
+        "response": "0009019000"
+      },
+      {
+        "label": "static_persistent_write",
+        "apdu": "801A004400",
+        "expected": "449000",
+        "response": "449000"
+      },
+      {
+        "label": "static_after_write",
+        "apdu": "8013000000",
+        "expected": "123456784422339000",
+        "response": "123456784422339000"
+      },
+      {
+        "label": "next_valid_applet",
+        "apdu": "8018000000",
+        "expected": "A55A9000",
+        "response": "A55A9000"
+      },
+      {
+        "label": "static_after_reader_reset",
+        "apdu": "8013000000",
+        "expected": "123456784422339000",
+        "response": "123456784422339000"
+      }
+    ],
+    "errors": [],
+    "registry": [
+      {
+        "package_id": 56,
+        "aid": "A000000161000000"
+      }
+    ],
+    "emulator_rc": 0,
+    "select_after_reset": "9000",
+    "get_status_response": "E30E4F08A0000001610000009F700101",
+    "select_isd": "6F0A8408A0000001510000009000",
+    "get_data": "6618731606072A864886FC6B01640B06092A864886FC6B0403609000",
+    "registry_publication": true,
+    "elapsed_s": 0.162
+  },
+  {
+    "name": "semantic-free",
+    "sha256": "868d9b19726785161324333f340393ab6018318550542c5d8955599f6704bc9a",
+    "expected_sha256": "868d9b19726785161324333f340393ab6018318550542c5d8955599f6704bc9a",
+    "expected_load": "accept",
+    "ok": true,
+    "health": true,
+    "load_sw": "9000",
+    "publication": true,
+    "responses": [
+      {
+        "label": "receiver_association",
+        "apdu": "8010000000",
+        "expected": "005A9000",
+        "response": "005A9000"
+      },
+      {
+        "label": "cp_type_resolution",
+        "apdu": "8011000000",
+        "expected": "7F0302019000",
+        "response": "7F0302019000"
+      },
+      {
+        "label": "access_kinds",
+        "apdu": "8012000000",
+        "expected": "11112222333344449000",
+        "response": "11112222333344449000"
+      },
+      {
+        "label": "static_initialization",
+        "apdu": "8013000000",
+        "expected": "123456781122339000",
+        "response": "123456781122339000"
+      },
+      {
+        "label": "method_overload_selection",
+        "apdu": "8014000000",
+        "expected": "010500059000",
+        "response": "010500059000"
+      },
+      {
+        "label": "method_body_and_virtual_selection",
+        "apdu": "8015000000",
+        "expected": "0202339000",
+        "response": "0202339000"
+      },
+      {
+        "label": "exception_handling",
+        "apdu": "8016000000",
+        "expected": "63469000",
+        "response": "63469000"
+      },
+      {
+        "label": "interface_dispatch",
+        "apdu": "8017000000",
+        "expected": "0009019000",
+        "response": "0009019000"
+      },
+      {
+        "label": "static_persistent_write",
+        "apdu": "801A004400",
+        "expected": "449000",
+        "response": "449000"
+      },
+      {
+        "label": "static_after_write",
+        "apdu": "8013000000",
+        "expected": "123456784422339000",
+        "response": "123456784422339000"
+      },
+      {
+        "label": "next_valid_applet",
+        "apdu": "8018000000",
+        "expected": "A55A9000",
+        "response": "A55A9000"
+      },
+      {
+        "label": "static_after_reader_reset",
+        "apdu": "8013000000",
+        "expected": "123456784422339000",
+        "response": "123456784422339000"
+      }
+    ],
+    "errors": [],
+    "registry": [
+      {
+        "package_id": 56,
+        "aid": "A000000161000000"
+      }
+    ],
+    "emulator_rc": 0,
+    "select_after_reset": "9000",
+    "get_status_response": "E30E4F08A0000001610000009F700101",
+    "select_isd": "6F0A8408A0000001510000009000",
+    "get_data": "6618731606072A864886FC6B01640B06092A864886FC6B0403609000",
+    "registry_publication": true,
+    "elapsed_s": 0.181
+  },
+  {
+    "name": "library-present",
+    "sha256": "10640a8520290359099599ba29fabd7bc08a8f38449109c5763e42971c9ae321",
+    "expected_sha256": "10640a8520290359099599ba29fabd7bc08a8f38449109c5763e42971c9ae321",
+    "expected_load": "accept",
+    "ok": true,
+    "health": true,
+    "load_sw": "9000",
+    "publication": true,
+    "responses": [],
+    "errors": [],
+    "registry": [
+      {
+        "package_id": 56,
+        "aid": "A000000162000000"
+      }
+    ],
+    "emulator_rc": 0,
+    "get_status_response": "E30E4F08A0000001620000009F700101",
+    "select_isd": "6F0A8408A0000001510000009000",
+    "get_data": "6618731606072A864886FC6B01640B06092A864886FC6B0403609000",
+    "registry_publication": true,
+    "elapsed_s": 0.035
+  }
+]

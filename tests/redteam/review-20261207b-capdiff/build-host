@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+set -euo pipefail
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+repo_root="$(cd "${here}/../../.." && pwd)"
+out="${repo_root}/build/review-20261207b-capdiff"
+source_root="${out}/source"
+native="${out}/pc"
+support="${source_root}/build/javacard-support"
+java8_home="${JAVA8_HOME:-${repo_root}/.local-toolchain/java8}"
+mkdir -p "${support}" "${native}"
+python3 "${source_root}/tools/javacard-support.py" \
+  --config "${source_root}/config/javacard-support.json" --profile max_crypto --out-dir "${support}"
+"${repo_root}/tools/env" cmake -S "${source_root}/choupi" -B "${native}" \
+  -DCHOUPI_TARGET_PC=ON -DCHOUPI_TARGET_STM32=OFF -DCHOUPI_PC_RP2350_FS_OVERLAY=OFF \
+  -DCHOUPI_ENABLE_TELEMETRY=OFF -DCHOUPI_ENABLE_PROFILING=OFF -DCHOUPI_ENABLE_TEST_HOOKS=OFF \
+  -DCHOUPI_CPLC_PERSONALIZER_EQUIPMENT_ID=0x83a7945e \
+  -DCHOUPI_CPLC_PREPERSONALIZATION_EQUIPMENT_ID=0x4dc9a0e0 \
+  -DCHOUPI_JAVA8_HOME="${java8_home}"
+"${repo_root}/tools/env" cmake --build "${native}" --target javacard-sdk -j2
+python3 "${source_root}/tools/javacard-class-tokens.py" \
+  --source-root "${source_root}/choupi/javacard-sdk/javacard-api/sdks/jc305u1_kit/api_export_files" \
+  --target-root "${native}/javacard-api" --output "${support}/javacard-class-token-map.h"
+python3 "${source_root}/tools/check-pqc-api-tokens.py" "${native}/javacard-api"
+mkdir -p "${native}/rommask"
+cp "${repo_root}/build/choupi-pc/flash" "${native}/flash"
+cp "${repo_root}/build/choupi-pc/jni.hpp" "${native}/jni.hpp"
+cp "${repo_root}/build/choupi-pc/rommask/rommask.jar" "${native}/rommask/rommask.jar"
+python3 "${source_root}/tools/extract-rom-metadata.py" --jni-header "${native}/jni.hpp" \
+  --output "${support}/javacard-rom-metadata.h"
+touch "${native}/rommask/.rommask-built"
+"${repo_root}/tools/env" cmake --build "${native}" --target rommask choupi -j2
+sha256sum "${native}/choupi" "${native}/flash" "${native}/jni.hpp"
+printf 'BUILD:CAPDIFF source=3983a7945e4dc9a0e03683a4ccb62f97dece0767 profile=max_crypto mode=normal emulator=%s\n' "${native}/choupi"

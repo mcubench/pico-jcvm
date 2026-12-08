@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+set -euo pipefail
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+repo_root="$(cd "${here}/../../.." && pwd)"
+out="${repo_root}/build/review-20261207b-native-sio"
+source_root="${out}/source-current"
+native="${out}/pc-current-sanitized"
+support="${source_root}/build/javacard-support"
+java8_home="${JAVA8_HOME:-${repo_root}/.local-toolchain/java8}"
+mkdir -p "${support}" "${native}"
+python3 "${source_root}/tools/javacard-support.py" \
+  --config "${source_root}/config/javacard-support.json" --profile max_crypto --out-dir "${support}"
+cplc_source_id=g3983a794ffffffff
+personalizer_id=0x3983a794
+prepersonalizer_id=0xffffffff
+"${repo_root}/tools/env" cmake -S "${source_root}/choupi" -B "${native}" \
+  -DCHOUPI_TARGET_PC=ON -DCHOUPI_TARGET_STM32=OFF -DCHOUPI_PC_RP2350_FS_OVERLAY=OFF \
+  -DCHOUPI_ENABLE_TELEMETRY=OFF -DCHOUPI_ENABLE_PROFILING=OFF -DCHOUPI_ENABLE_TEST_HOOKS=OFF \
+  -DCHOUPI_CPLC_PERSONALIZER_EQUIPMENT_ID="${personalizer_id}" \
+  -DCHOUPI_CPLC_PREPERSONALIZATION_EQUIPMENT_ID="${prepersonalizer_id}" \
+  -DCHOUPI_JAVA8_HOME="${java8_home}" -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+  -DCMAKE_C_FLAGS='-fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=all' \
+  -DCMAKE_CXX_FLAGS='-fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=all' \
+  -DCMAKE_EXE_LINKER_FLAGS='-fsanitize=address,undefined'
+"${repo_root}/tools/env" cmake --build "${native}" --target javacard-sdk -j2
+python3 "${source_root}/tools/javacard-class-tokens.py" \
+  --source-root "${source_root}/choupi/javacard-sdk/javacard-api/sdks/jc305u1_kit/api_export_files" \
+  --target-root "${native}/javacard-api" --output "${support}/javacard-class-token-map.h"
+python3 "${source_root}/tools/check-pqc-api-tokens.py" "${native}/javacard-api"
+"${repo_root}/tools/env" cmake --build "${native}" --target rommask choupi -j2
+python3 "${source_root}/tools/extract-rom-metadata.py" --jni-header "${native}/jni.hpp" \
+  --output "${support}/javacard-rom-metadata.h"
+sha256sum "${native}/choupi" "${native}/flash" "${native}/jni.hpp"
+printf 'BUILD:CURRENT source=3983a7945e4dc9a0e03683a4ccb62f97dece0767 profile=max_crypto mode=normal-plus-asan-ubsan emulator=%s\n' "${native}/choupi"

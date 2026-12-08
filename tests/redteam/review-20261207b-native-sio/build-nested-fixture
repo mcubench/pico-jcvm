@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+set -euo pipefail
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+repo_root="$(cd "${here}/../../.." && pwd)"
+base="${repo_root}/build/review-20261207b-native-sio"
+kit="$("${repo_root}/tools/fixture-path" toolchain.jc305)"
+java8_home="${JAVA8_HOME:-${repo_root}/.local-toolchain/java8}"
+classes="${base}/nested-classes"
+cap="${base}/nested-cap"
+mkdir -p "${classes}" "${cap}"
+javac=("${repo_root}/tools/env" "${java8_home}/bin/javac" -source 1.7 -target 1.7 -Xlint:-options)
+convert=(env "JAVA_HOME=${java8_home}" "PATH=${java8_home}/bin:${PATH}"
+  "${repo_root}/tools/env" java "-Duser.home=${cap}" "-Djc.home=${kit}"
+  -cp "${kit}/lib/tools.jar" com.sun.javacard.converter.Main -nobanner -i
+  -exportpath "${kit}/api_export_files:${cap}")
+"${javac[@]}" -classpath "${kit}/lib/api_classic.jar" -d "${classes}" "${here}/nested-src/nestedcontract/Nested.java"
+"${convert[@]}" -classdir "${classes}" -d "${cap}" -out CAP EXP \
+  nestedcontract 0xA0:0:0:1:0x57:0:0:0 1.0
+"${javac[@]}" -classpath "${kit}/lib/api_classic.jar:${classes}" -d "${classes}" \
+  "${here}/nested-src/first/FirstServer.java" "${here}/nested-src/second/SecondServer.java" "${here}/nested-src/client/NestedClient.java"
+"${convert[@]}" -classdir "${classes}" -d "${cap}" -out CAP \
+  -applet 0xA0:0:0:1:0x57:0:0:1:1 client.NestedClient client 0xA0:0:0:1:0x57:0:0:1 1.0
+"${convert[@]}" -classdir "${classes}" -d "${cap}" -out CAP \
+  -applet 0xA0:0:0:1:0x57:0:0:2:1 first.FirstServer first 0xA0:0:0:1:0x57:0:0:2 1.0
+"${convert[@]}" -classdir "${classes}" -d "${cap}" -out CAP \
+  -applet 0xA0:0:0:1:0x57:0:0:3:1 second.SecondServer second 0xA0:0:0:1:0x57:0:0:3 1.0
+sha256sum "${cap}/nestedcontract/javacard/nestedcontract.cap" \
+  "${cap}/client/javacard/client.cap" "${cap}/first/javacard/first.cap" "${cap}/second/javacard/second.cap"
+printf 'NESTED_FIXTURE:PASS packages=4\n'

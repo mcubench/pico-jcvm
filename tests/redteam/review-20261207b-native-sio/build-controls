@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+set -euo pipefail
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+repo_root="$(cd "${here}/../../.." && pwd)"
+base="${repo_root}/build/review-20261207b-native-sio"
+kit="$("${repo_root}/tools/fixture-path" toolchain.jc305)"
+java8_home="${JAVA8_HOME:-${repo_root}/.local-toolchain/java8}"
+python3 -I "${base}/prepare-controls.py"
+"${repo_root}/tools/env" java -cp "${kit}/lib/tools.jar" com.sun.javacard.jcasm.cap.Main \
+  -nobanner -o "${base}/h05/cap/service/service/javacard/service.cap" \
+  "${base}/h05/jca/service.jca" > "${base}/h05/normal-service-assemble.log" 2>&1
+mkdir -p "${base}/h02/classes" "${base}/h02/output"
+"${repo_root}/tools/env" "${java8_home}/bin/javac" -source 1.7 -target 1.7 -Xlint:-options \
+  -classpath "${kit}/lib/api_classic.jar" -d "${base}/h02/classes" "${base}/InvokeSpecialApplet.java"
+convert=(env "JAVA_HOME=${java8_home}" "PATH=${java8_home}/bin:${PATH}"
+  "${repo_root}/tools/env" java "-Duser.home=${base}/h02" "-Djc.home=${kit}"
+  -cp "${kit}/lib/tools.jar" com.sun.javacard.converter.Main -nobanner -i)
+"${convert[@]}" -classdir "${base}/h02/classes" -exportpath "${kit}/api_export_files" \
+  -d "${base}/h02/output" -out JCA -applet 0xA0:0:0:1:0x51:0:0:0:0x64:1 \
+  invspecial.fixture.InvokeSpecialApplet invspecial.fixture 0xA0:0:0:1:0x51:0:0:0:0x64 1.0
+jca="${base}/h02/output/invspecial/fixture/javacard/fixture.jca"
+python3 -I - "${jca}" <<'PY'
+import re, sys
+from pathlib import Path
+path = Path(sys.argv[1]); text = path.read_text()
+method = re.compile(r"(?P<header>\.method[^\n]*asA\(Ljava/lang/Object;\)[^\n]*\{)(?P<body>.*?)(?P<close>^\s*\})", re.MULTILINE | re.DOTALL)
+matches = list(method.finditer(text))
+if len(matches) != 1: raise SystemExit(f"expected one asA, got {len(matches)}")
+match = matches[0]
+body, removed = re.subn(r"^[^\n]*\bcheckcast\b[^\n]*\n", "", match.group("body"), flags=re.MULTILINE)
+if removed != 1: raise SystemExit(f"expected one checkcast, got {removed}")
+path.write_text(text[:match.start("body")] + body + text[match.end("body"):])
+print("H02_JCA:PASS checkcast_removed=1")
+PY
+"${repo_root}/tools/env" java -cp "${kit}/lib/tools.jar" com.sun.javacard.jcasm.cap.Main \
+  -nobanner -o "${base}/h02/output/fixture.cap" "${jca}" > "${base}/h02/capgen.log" 2>&1
+python3 -I - "${base}/h02/output/fixture.cap" "${base}/h02/h02-load-code.bin" <<'PY'
+import sys
+from zipfile import ZipFile
+source, target = sys.argv[1:3]
+components = ("Header", "Directory", "Applet", "Import", "ConstantPool", "Class", "Method", "StaticField", "RefLocation")
+with ZipFile(source) as cap, open(target, "wb") as output:
+    names = set(cap.namelist())
+    for component in components:
+        name = f"invspecial/fixture/javacard/{component}.cap"
+        if name not in names: raise SystemExit(f"missing {name}")
+        output.write(cap.read(name))
+print(f"H02_CAP:PASS descriptor=absent load_code={target}")
+PY
+sha256sum "${base}/h05/cap/service/service/javacard/service.cap" \
+  "${base}/h05/cap/service-short-ref.cap" "${base}/h05/cap/service-short-global.cap" \
+  "${base}/h05/cap/service-ref-short.cap" "${base}/h05/cap/client-exploit.cap" \
+  "${base}/h02/output/fixture.cap" "${base}/h02/h02-load-code.bin"

@@ -1,0 +1,83 @@
+package sio.contract;
+
+import javacard.framework.Shareable;
+import javacard.framework.AID;
+
+public interface Probe extends Shareable {
+  short exercise(byte marker, short offset, short wide, AID callerAID,
+                 byte[] nullable);
+  short isAppletActiveDuringSio();
+  short probeTransientAllocationDuringSio();
+  short sensitiveCopy();
+  short sensitiveFailedCopy();
+  short sensitiveAIDResults();
+  short sensitiveAtomicUtilResults();
+  short noSensitiveApi();
+  short sensitiveDigestResult();
+  short sensitiveDigestFailure();
+  short sensitiveCipherResult();
+  short sensitiveSignatureResult();
+  short sensitiveSignatureMismatchResult();
+  short sensitiveObjectResult();
+  byte[] sensitiveGlobalArrayResult();
+  short sensitiveKeyBuilderResult();
+  short sensitiveFailedKeyBuilderResult();
+  short sensitivePinResults();
+  short sensitivePinVirtualResults();
+  short sensitiveOwnerPinXResults();
+  short sensitiveRandomDataResults();
+  short sensitiveArrayCapabilityResults();
+  int exerciseWide(int value);
+  Object dupXForeignReferenceProbe(Object foreignReference);
+  short throwSecurityException();
+  short rejectForeignException(RuntimeException exception);
+  short throwCryptoException();
+  short throwArrayIndexOutOfBoundsException();
+  short inspectInheritedInterfaces();
+  short validateNonAtomicUtil();
+  short inspectPrivateArray(byte[] value);
+  short inspectPrivateArrayNative(byte[] value);
+  short inspectGlobalReference(Object[] values);
+  short retainForeignReference(Object[] values);
+  Object getRetainedForeignArray();
+  boolean retainedForeignArrayIsNull();
+  void clearRetainedForeignArray();
+  boolean retainedForeignArrayIsEmpty();
+  byte[] echoArray(byte[] value);
+  boolean sameReference(byte[] reference);
+  boolean sameReferences(byte[] left, byte[] right);
+  short inspectForeignCast(Object value);
+  short inspectForeignInstanceof(Object value);
+  short retainShareableReference(Shareable value);
+  short rejectIncompatibleShareableReference(Object value);
+  short clearRetainedForeignReferences();
+  short inspectForeignOneShot(Object value);
+  // Review findings (docs/review_claude_20261127.md).
+  short readRegistryArray();
+  short readLibraryGlobalArray(Object[] shared);
+  boolean registryIsEmpty();
+  // A1 (SEC_INV_001/002): handle collision, and the write direction.
+  short collideRegistryArray();
+  void putRegistryArray();
+  short touchDeselectTransient();
+  short throwIso(short reason);
+  short raiseVmArrayIndex();
+  short raiseNativeCrypto();
+  // Inventory G28: the server keeps an object it creates inside the
+  // caller's transaction in its own CLEAR_ON_RESET Object[].
+  void storeCreatedObject();
+  boolean createdObjectIsNull();
+  // FW-28/SHR-07 (finding B): a caller's JCRE-owned exception passed in must
+  // not be storable by the service.
+  short retainJcreException(RuntimeException exception);
+  // FW-25: the Util native shortcuts also refuse this service's
+  // CLEAR_ON_DESELECT array while another applet is selected.
+  short touchDeselectTransientNative();
+  // FW-25: RSA and EC TRANSIENT_DESELECT keys and the RSA Signature, ECDSA and
+  // ECDH engines refuse them while another applet is selected.
+  short useDeselectKeysNative();
+  // B4: caller -> outer service -> second service transaction root.
+  short nestedStoreCreatedObject();
+  boolean nestedCreatedObjectIsNull();
+  short inspectGraph(Object[] graph);
+}
