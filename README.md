@@ -28,7 +28,16 @@ The implementation is based on [CHOUPI, an open-source Java Card Virtual Machine
 
 ![Pico JCVM firmware architecture on Pico 2](docs/pico_jcvm_firmware_architecture_flat.png)
 
-## 3. Try it
+## 3. Why to try it?
+
+The implementation is fully functional, although not yet hardened. It is useful for:
+
+1. Demonstrating JavaCard applets when a real smartcard is not available or does not support the required algorithms (e.g., PQC).
+2. Testing applet prototypes that might block a real card (e.g., due to fault counters) — if the card gets corrupted, re-upload a fresh pico-jcvm firmware.
+3. Development and analysis requiring modification of smartcard native binaries (e.g., insertion of profiling triggers into the JavaCard Virtual Machine).
+4. Just curiosity — have fun :)
+
+## 4. Try it
 
 You need a Raspberry Pi Pico 2, a USB data cable, Java, and PC/SC support.
 
@@ -53,7 +62,7 @@ You need a Raspberry Pi Pico 2, a USB data cable, Java, and PC/SC support.
 
 Unsupported algorithms are expected. A support report does not establish security or full Java Card conformance.
 
-## 4. Architecture and development
+## 5. Architecture and development
 
 The Pico 2 runs a native C++ Java Card VM derived from CHOUPI. It interprets installed CAP files and dispatches Java Card APIs and cryptography to native C++ code.
 
@@ -139,7 +148,7 @@ for development rules. [TODO.md](TODO.md) tracks open work, the
 [progress.md](progress.md) records dated evidence. The [original port plan](docs/archive/plan.md)
 records the initial scope.
 
-## 5. Build from source
+## 6. Build from source
 
 Build setup is currently manual. Initialize the required submodules and provision the dependencies described in the [toolchain notes](.agent/TOOLCHAIN.md): Pico SDK, ARM toolchain, CMake/Ninja, Rust, Java/Ant/Maven, and Java Card development dependencies.
 

@@ -43361,3 +43361,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: A client's aborted transaction no longer leaves a usable reference in a server's transient Object[] or a global Object[]. Not shown: persistent-array and native-factory variants, the instance-field path, later collection and reuse, other contexts' stacks.
 - Decision: Keep. Fix status stays with the independent reviewer or user.
 - Artifacts/logs: `choupi/src/context.cpp`, `choupi/src/heap.cpp`, `choupi/src/jc_types/jc_array.cpp`, `choupi/src/jc_types/jc_instance.cpp`, `tests/fixtures/local/sio_cross_aid_fixture/`, `tests/integration/sio_cross_aid_vpcd_test.py`, `artifacts/logs/cycle-choupi-20261207T074026Z.log`
+
+## 2026-12-08 README why-to-try section (duration not measured)
+
+- Step-Id: `20261208-1525-readme-why-try`
+- Task: none (documentation).
+- When: start time not captured in this session; recorded at '2026-12-08 15:25 CET' (host clock).
+- Model: `Claude Sonnet 5.5`
+- Change: `README.md` gains section "3. Why to try it?" (demo without a real card/PQC, testing card-blocking prototypes, native VM modification, curiosity) before "Try it"; later sections renumbered 4-6.
+- Validation: none; text-only change, no build or hardware run. No persistence change, so `sync_bytes`/`journal_bytes` not measured.
+- Result: no section-number references elsewhere in README.md.
+- Decision: Keep.
+- Artifacts/logs: `README.md`
