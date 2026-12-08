@@ -382,7 +382,8 @@ failing regression first. Batch hardware under REVIEW-FIX-HW-BATCH-20261206 in
 
 ### REV6-B13
 
-- [ ] Keep OwnerPIN validated state per PIN instead of an 8-entry evicting table (`native_owner_pin.cpp:36,107`). Test 9 validated PINs. Known from `docs/review_20261127.md` item 1.
+- [x] Keep OwnerPIN validated state per PIN instead of an 8-entry evicting table (`native_owner_pin.cpp:36,107`). Test 9 validated PINs. Known from `docs/review_20261127.md` item 1.
+  - Done 2026-12-08 (Step-Id `20261208-1730-rev6-b13-ownerpin-validated`): the 8-entry evicting table in `native_owner_pin.cpp` is a `std::vector<fs::Tag>` with one entry per validated persistent PIN, still cleared on card reset; the durable try-counter path is untouched. A failed push is NO_RESOURCE and leaves the PIN unvalidated. Not covered: the entry of a deleted PIN stays until the next reset (a new PIN that reuses the same tag could read as validated; not tested), memory growth with very many validated PINs, ARM allocation failure, `OwnerPINx` variants beyond case 185, `sync_bytes`/`journal_bytes` (no flash change).
 
 ### REV6-D
 

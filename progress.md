@@ -43445,3 +43445,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: A failed scratch or array allocation now reaches the applet as a catchable SystemException on the PC emulator. Not shown on hardware: that the ARM allocator actually fails recoverably for a large request near exhaustion. No persistence change, so `sync_bytes`/`journal_bytes` not measured.
 - Decision: Keep. Fix status stays with the independent reviewer or user.
 - Artifacts/logs: `choupi/src/jni.cpp`, `choupi/src/heap.cpp`, `tools/test-scratch-alloc-vpcd`, `artifacts/logs/cycle-choupi-20261208T162735Z.log`
+
+## 2026-12-08 rev6 b13 OwnerPIN validated state per PIN (duration not measured)
+
+- Step-Id: `20261208-1730-rev6-b13-ownerpin-validated`
+- Task: REV6-B13 (SEC_INV_022, TX-22; `docs/review_20261127.md` item 1).
+- When: start time not captured in this session; recorded at '2026-12-08 17:30 CET' (host clock).
+- Model: `Claude Sonnet 5.5`
+- Change: `choupi/src/native_owner_pin.cpp` keeps validated persistent PINs in a growing `std::vector<fs::Tag>` instead of an 8-entry table that evicted the oldest. Still RAM-only and cleared by `clearValidated()` on card reset. Insertion runs in a `RecoverableAllocationScope`; failure is SystemException.NO_RESOURCE.
+- Validation: new probe case 185 (`JCTransactionProbe.java`, nine persistent `OwnerPIN`s each updated and checked, then all `isValidated()`): at HEAD `expected 0901, got 0800` (the first PIN evicted); with the change pass. `tools/test-jcsystem-transaction-applet` 170 pass, 0 fail (including the existing OwnerPIN cases 102-106), `tools/test-vpcd-persistence` 17 pass. ARM `max_crypto` build without C++ warnings. `./tools/cycle choupi --profile max_crypto --serial F42DD9D07D6D2B07`: `CYCLE:PASS`, normal mode, 18 `TEST:PASS choupi_runtime`, no `FAULT`, UF2 sha256 `022ca4cf8206e1ea6d3cbbbd9b31da3d3d81d75f6186e05e59c272de6f89a535`.
+- Result: A persistent OwnerPIN stays validated until reset, `reset`/`resetAndUnblock` or a failed check, however many other PINs were validated since. Not shown: the case on hardware, tag reuse after deletion. No flash change, so `sync_bytes`/`journal_bytes` not measured.
+- Decision: Keep. Fix status stays with the independent reviewer or user.
+- Artifacts/logs: `choupi/src/native_owner_pin.cpp`, `tests/fixtures/local/jcsystem_transaction_applet/JCTransactionProbe.java`, `artifacts/logs/cycle-choupi-20261208T170356Z.log`

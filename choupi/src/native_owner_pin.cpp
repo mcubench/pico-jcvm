@@ -21,22 +21,21 @@
 #include "jc_types/jc_array.hpp"
 #include "jc_types/jc_instance.hpp"
 #include "native_owner_pin.hpp"
+#include "recoverable_allocation.hpp"
 
-#include <array>
 #include <cstdint>
 #include <cstring>
 #include <memory>
+#include <new>
+#include <vector>
 
 namespace jcvm {
 namespace {
 
-// Validated persistent PINs, identified by their persistent tag. A full
-// table forgets the oldest entry, which only makes a PIN read as not
-// validated (the applet asks for the PIN again).
-constexpr size_t kValidatedPinCapacity = 8;
-std::array<fs::Tag, kValidatedPinCapacity> validated_pins{};
-size_t validated_pin_count = 0;
-size_t validated_pin_next = 0;
+// Validated persistent PINs, identified by their persistent tag. One entry per
+// validated PIN, so a validated PIN never reads as unvalidated because other
+// PINs were validated after it (REV6-B13). Cleared on card reset.
+std::vector<fs::Tag> validated_pins;
 
 bool same_tag(const fs::Tag &left, const fs::Tag &right) noexcept {
   return left.len == right.len &&
@@ -53,7 +52,7 @@ std::shared_ptr<JC_Instance> owner_pin_instance(const jref_t reference) {
 }
 
 int find_validated(const fs::Tag &tag) noexcept {
-  for (size_t index = 0; index < validated_pin_count; ++index) {
+  for (size_t index = 0; index < validated_pins.size(); ++index) {
     if (same_tag(validated_pins[index], tag)) return static_cast<int>(index);
   }
   return -1;
@@ -62,8 +61,7 @@ int find_validated(const fs::Tag &tag) noexcept {
 } // namespace
 
 void OwnerPinNative::clearValidated() noexcept {
-  validated_pin_count = 0;
-  validated_pin_next = 0;
+  validated_pins.clear();
 }
 
 void runtime_RuntimeBridge_ownerPinSetTries(
@@ -96,20 +94,21 @@ void runtime_RuntimeBridge_ownerPinSetValidated(
   const int index = find_validated(tag);
   if (value == FALSE) {
     if (index >= 0) {
-      validated_pins[static_cast<size_t>(index)] =
-          validated_pins[validated_pin_count - 1];
-      --validated_pin_count;
-      if (validated_pin_next > validated_pin_count) validated_pin_next = 0;
+      validated_pins[static_cast<size_t>(index)] = validated_pins.back();
+      validated_pins.pop_back();
     }
     return;
   }
   if (index >= 0) return;
-  if (validated_pin_count < kValidatedPinCapacity) {
-    validated_pins[validated_pin_count++] = tag;
-    return;
+  try {
+    RecoverableAllocationScope scope;
+    validated_pins.push_back(tag);
+  } catch (const std::bad_alloc &) {
+    // The PIN stays unvalidated: the applet asks for it again.
+    Context::getActiveContext().setPendingSystemExceptionReason(
+        5); // SystemException.NO_RESOURCE
+    throw Exceptions::SystemException;
   }
-  validated_pins[validated_pin_next] = tag;
-  validated_pin_next = (validated_pin_next + 1) % kValidatedPinCapacity;
 }
 
 jbool_t runtime_RuntimeBridge_ownerPinCompare(

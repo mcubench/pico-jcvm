@@ -53,7 +53,7 @@ def main() -> int:
     parser.add_argument("--timeout", type=float, default=300)
     parser.add_argument("--log", type=Path)
     parser.add_argument(
-        "--case", type=int, action="append", choices=range(1, 185),
+        "--case", type=int, action="append", choices=range(1, 186),
         help="run only this numbered APDU case; may be repeated",
     )
     parser.add_argument(
@@ -413,6 +413,7 @@ def main() -> int:
                     (181, b"\x01", "persistent ArrayLogic repack copy uses a scratch buffer"),
                     (182, b"\x01", "persistent ArrayLogic fill uses a scratch buffer"),
                     (184, b"\x01", "a 4660-entry array allocation"),
+                    (185, b"\x09\x01", "nine persistent OwnerPINs all stay validated"),
                 )
                 if args.case:
                     # Open findings of docs/review_claude_20261127.md. They

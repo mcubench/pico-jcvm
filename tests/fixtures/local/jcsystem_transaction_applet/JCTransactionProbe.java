@@ -53,6 +53,7 @@ public final class JCTransactionProbe extends Applet {
   private static byte[] gcRehydrateAliasB;
   private Object globalArrayInstanceReference;
   private OwnerPIN persistentPin;
+  private OwnerPIN[] pinsB13;
   private OwnerPINxWithPredecrement persistentPinX;
   // RAM cost probe (cases 107-110): objects kept reachable from a static.
   private static Object[] memoryProbe;
@@ -2881,6 +2882,31 @@ public final class JCTransactionProbe extends Applet {
           buffer[0] = (byte)(0xE0 | e.getReason());
         }
         length = 1;
+        break;
+      }
+      case (byte)185: {
+        // REV6-B13: the validated state of every persistent OwnerPIN is kept,
+        // not just of the last few.
+        if (pinsB13 == null) {
+          pinsB13 = new OwnerPIN[9];
+          for (short i = 0; i < (short)9; i++) {
+            pinsB13[i] = new OwnerPIN((byte)3, (byte)4);
+          }
+        }
+        byte[] pinValue =
+            JCSystem.makeTransientByteArray((short)4, JCSystem.CLEAR_ON_RESET);
+        pinValue[0] = 1; pinValue[1] = 2; pinValue[2] = 3; pinValue[3] = 4;
+        byte validated = 0;
+        for (short i = 0; i < (short)9; i++) {
+          pinsB13[i].update(pinValue, (short)0, (byte)4);
+          pinsB13[i].check(pinValue, (short)0, (byte)4);
+        }
+        for (short i = 0; i < (short)9; i++) {
+          if (pinsB13[i].isValidated()) validated++;
+        }
+        buffer[0] = validated;
+        buffer[1] = (byte)(pinsB13[0].isValidated() ? 1 : 0);
+        length = 2;
         break;
       }
       case (byte)183: {
