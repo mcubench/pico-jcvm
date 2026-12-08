@@ -53,7 +53,7 @@ def main() -> int:
     parser.add_argument("--timeout", type=float, default=300)
     parser.add_argument("--log", type=Path)
     parser.add_argument(
-        "--case", type=int, action="append", choices=range(1, 186),
+        "--case", type=int, action="append", choices=range(1, 191),
         help="run only this numbered APDU case; may be repeated",
     )
     parser.add_argument(
@@ -71,6 +71,11 @@ def main() -> int:
         "--inject-scratch-alloc", action="store_true",
         help=("REV6-B12: with a CHOUPI_ENABLE_TEST_HOOKS PC build, fail the first "
               "Util/ArrayLogic scratch allocation during cases 179-182"),
+    )
+    parser.add_argument(
+        "--inject-ownerpin-session-alloc", action="store_true",
+        help=("REV6-B13: fail the next OwnerPIN validated-state native-session "
+              "allocation during case 187"),
     )
     parser.add_argument(
         "--restore-existing", action="store_true",
@@ -115,6 +120,8 @@ def main() -> int:
         os.environ["CHOUPI_TEST_FAIL_ARRAY_ALLOC_SIZE"] = "4660"
     if args.inject_scratch_alloc:
         os.environ["CHOUPI_TEST_FAIL_SCRATCH_ALLOC_ONCE"] = "1"
+    if args.inject_ownerpin_session_alloc:
+        os.environ["CHOUPI_TEST_FAIL_OWNERPIN_SESSION_ALLOC_ONCE"] = "1"
     if args.inject_frame_alloc_depth:
         os.environ["CHOUPI_TEST_FAIL_FRAME_INSERT_DEPTH"] = str(
             args.inject_frame_alloc_depth)
@@ -413,7 +420,15 @@ def main() -> int:
                     (181, b"\x01", "persistent ArrayLogic repack copy uses a scratch buffer"),
                     (182, b"\x01", "persistent ArrayLogic fill uses a scratch buffer"),
                     (184, b"\x01", "a 4660-entry array allocation"),
-                    (185, b"\x09\x01", "nine persistent OwnerPINs all stay validated"),
+                    (185, b"\x09\x01", "nine persistent OwnerPINs stay validated across commit and abort"),
+                    (186, bytes((1, 3, 1, 3, 1, 2, 0, 0, 0, 0, 0, 3, 0, 3, 0)),
+                     "OwnerPIN success, failed charging, blocking and reset survive commit and abort"),
+                    (187, b"\x00\x01\x03\x01", "OwnerPIN validated-state allocation positive control"),
+                    (188, b"\x01" if os.environ.get("PICO_JCVM_TEST_OBJECT_DELETION") == "1" else b"\xe6",
+                     "deleting one PIN preserves another PIN's validation (E6 when deletion is unavailable)"),
+                    (189, b"\x00\x01", "a replacement PIN starts unvalidated"),
+                    (190, b"\x00\x00" if args.restore_existing else b"\x00\x01",
+                     "serialized replacement PIN cannot inherit validation"),
                 )
                 if args.case:
                     # Open findings of docs/review_claude_20261127.md. They
@@ -429,6 +444,16 @@ def main() -> int:
                     else cases
                 )
                 for p1, expected, label in selected_cases:
+                    if p1 == 187 and args.inject_ownerpin_session_alloc:
+                        injected = exchange(connection, bytes((0x80, 0, p1, 0, 0)),
+                                            "injected OwnerPIN session allocation failure")
+                        after = exchange(connection, bytes((0x80, 0, p1, 0, 0)),
+                                         "OwnerPIN validation after allocation failure")
+                        if injected != b"\xe5\x00\x02\x00" or after != expected:
+                            raise RuntimeError(
+                                f"{label}: injected={injected.hex()} after={after.hex()}")
+                        print(f"TEST:PASS {label} fails closed, stays charged and recovers")
+                        continue
                     if p1 == 184 and args.inject_array_alloc:
                         injected = exchange(connection, bytes((0x80, 0, p1, 0, 0)),
                                             "injected array allocation failure")

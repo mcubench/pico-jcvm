@@ -1,6 +1,6 @@
 # Handoff
 
-Updated 2026-12-05. See [TODO](../TODO.md) and [external requests](EXT_REQUESTS.md).
+Updated 2026-12-08. See [TODO](../TODO.md) and [external requests](EXT_REQUESTS.md).
 
 ## Last observed physical state
 - EE11 is the working token for P0. Last recorded normal max_crypto source
@@ -9,9 +9,10 @@ Updated 2026-12-05. See [TODO](../TODO.md) and [external requests](EXT_REQUESTS.
   (UF2 `fb8971b2…cb9fd`) with three applets preserved. ECTester SELECT
   returned `6A82` on both compared images. Prior results:
   `artifacts/results/ectester-full-05fb3d0b-9795/`.
-- F42D (reader suffix `02 00`) runs normal max_crypto `ba6683aa`
-  (UF2 `ae70bd1a…`) and is ISD-only after the SIO, transaction, malformed-CAP
-  and cipher physical suites (2026-12-01 21:3x CET).
+- F42D (reader suffix `02 00`) passed the normal max_crypto OwnerPIN
+  development cycles (UF2 `9aad3a68…e28881`), cases 102-106/185-190,
+  CCID reset and firmware-restart retry recovery. Fixture cleanup left it
+  ISD-only. See `docs/security_review_kimi_ownerpin_semantics_20261208.md`.
 - 07E7 runs the ARM LOAD progress development image (`afb6e014…9a19`)
   and holds JCMathLib. It previously exhausted storage during an API probe.
   Start acceptance from a fresh empty card.
@@ -24,6 +25,9 @@ Updated 2026-12-05. See [TODO](../TODO.md) and [external requests](EXT_REQUESTS.
   after the 0xFFFF install-offset fix (review `78b00802`). The
   library-statics finding affecting SEC_INV_001/002 is deferred by user
   decision.
+- B11 and B12 landed on December 8 with host checks and ARM bring-up. B13
+  now uses per-instance native-session PIN validation and has targeted ARM
+  evidence. See the OwnerPIN review for remaining tests and evidence gaps.
 - Fixed 2026-12-01: interface-only library LOAD (`b550825a`), emulator exit
   use-after-free in the global heap (`dd7d0632`), SIO VPCD wrapper profile
   and same-CAP transients restore (test fixes). VPCD wrappers that need

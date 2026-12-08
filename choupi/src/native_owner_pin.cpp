@@ -8,8 +8,8 @@
 // the counter. These natives:
 //   - write the try counter outside the transaction and commit that single
 //     record to flash before returning;
-//   - keep the validated flag of persistent PINs in RAM, so it is never
-//     written to flash, is not transactional and clears on card reset;
+//   - keep each PIN's validated flag in its native-session fields, so it is
+//     RAM-only, nontransactional and clears on card reset;
 //   - compare PIN bytes in constant time.
 
 #include "context.hpp"
@@ -20,27 +20,21 @@
 #include "jc_handlers/flashmemory.hpp"
 #include "jc_types/jc_array.hpp"
 #include "jc_types/jc_instance.hpp"
-#include "native_owner_pin.hpp"
 #include "recoverable_allocation.hpp"
 
 #include <cstdint>
-#include <cstring>
 #include <memory>
 #include <new>
-#include <vector>
+
+#if defined(PC_VERSION) && defined(CHOUPI_ENABLE_TEST_HOOKS)
+#include <cstdlib>
+#endif
 
 namespace jcvm {
 namespace {
 
-// Validated persistent PINs, identified by their persistent tag. One entry per
-// validated PIN, so a validated PIN never reads as unvalidated because other
-// PINs were validated after it (REV6-B13). Cleared on card reset.
-std::vector<fs::Tag> validated_pins;
-
-bool same_tag(const fs::Tag &left, const fs::Tag &right) noexcept {
-  return left.len == right.len &&
-         std::memcmp(left.value, right.value, left.len) == 0;
-}
+constexpr auto kValidatedFlag =
+    ROM_FIELD_INDEX_JAVACARD_FRAMEWORK_OWNERPIN_OWNERPIN_FLAG;
 
 std::shared_ptr<JC_Instance> owner_pin_instance(const jref_t reference) {
   if (reference.isNullPointer() || reference.isArray()) {
@@ -51,18 +45,7 @@ std::shared_ptr<JC_Instance> owner_pin_instance(const jref_t reference) {
   return instance;
 }
 
-int find_validated(const fs::Tag &tag) noexcept {
-  for (size_t index = 0; index < validated_pins.size(); ++index) {
-    if (same_tag(validated_pins[index], tag)) return static_cast<int>(index);
-  }
-  return -1;
-}
-
 } // namespace
-
-void OwnerPinNative::clearValidated() noexcept {
-  validated_pins.clear();
-}
 
 void runtime_RuntimeBridge_ownerPinSetTries(
     const jref_t pin, const jbyte_t tries) {
@@ -72,37 +55,27 @@ void runtime_RuntimeBridge_ownerPinSetTries(
 
 jbool_t runtime_RuntimeBridge_ownerPinGetValidated(
     const jref_t pin) {
-  const auto instance = owner_pin_instance(pin);
-  if (!instance->isPersistent()) {
-    return byte2bool(instance->getField_Byte(
-        ROM_FIELD_INDEX_JAVACARD_FRAMEWORK_OWNERPIN_OWNERPIN_FLAG));
-  }
-  return find_validated(instance->getPersistentTag()) >= 0 ? TRUE : FALSE;
+  return byte2bool(owner_pin_instance(pin)->getNativeSessionField_Byte(
+      kValidatedFlag));
 }
 
 void runtime_RuntimeBridge_ownerPinSetValidated(
     const jref_t pin, const jbool_t value) {
   const auto instance = owner_pin_instance(pin);
-  if (!instance->isPersistent()) {
-    // A RAM-only object: its field is never written to flash.
-    instance->setField_Byte(
-        ROM_FIELD_INDEX_JAVACARD_FRAMEWORK_OWNERPIN_OWNERPIN_FLAG,
-        value == FALSE ? 0 : 1);
-    return;
-  }
-  const fs::Tag tag = instance->getPersistentTag();
-  const int index = find_validated(tag);
-  if (value == FALSE) {
-    if (index >= 0) {
-      validated_pins[static_cast<size_t>(index)] = validated_pins.back();
-      validated_pins.pop_back();
-    }
-    return;
-  }
-  if (index >= 0) return;
+  const jbyte_t validated = value == FALSE ? 0 : 1;
+  if (instance->getNativeSessionField_Byte(kValidatedFlag) == validated) return;
   try {
     RecoverableAllocationScope scope;
-    validated_pins.push_back(tag);
+#if defined(PC_VERSION) && defined(CHOUPI_ENABLE_TEST_HOOKS)
+    const char *hook = std::getenv("CHOUPI_TEST_FAIL_OWNERPIN_SESSION_ALLOC_ONCE");
+    if (hook != nullptr && hook[0] == '1' && hook[1] == '\0') {
+      unsetenv("CHOUPI_TEST_FAIL_OWNERPIN_SESSION_ALLOC_ONCE");
+      throw std::bad_alloc();
+    }
+#endif
+    // Native-session fields are RAM-only, nontransactional, tied to this PIN
+    // object and cleared with the rest of its heap on card reset.
+    instance->setNativeSessionField_Byte(kValidatedFlag, validated);
   } catch (const std::bad_alloc &) {
     // The PIN stays unvalidated: the applet asks for it again.
     Context::getActiveContext().setPendingSystemExceptionReason(

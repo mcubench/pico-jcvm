@@ -2899,13 +2899,109 @@ public final class JCTransactionProbe extends Applet {
         byte validated = 0;
         for (short i = 0; i < (short)9; i++) {
           pinsB13[i].update(pinValue, (short)0, (byte)4);
+          JCSystem.beginTransaction();
           pinsB13[i].check(pinValue, (short)0, (byte)4);
+          if ((i & 1) == 0) JCSystem.commitTransaction();
+          else JCSystem.abortTransaction();
         }
         for (short i = 0; i < (short)9; i++) {
           if (pinsB13[i].isValidated()) validated++;
         }
         buffer[0] = validated;
         buffer[1] = (byte)(pinsB13[0].isValidated() ? 1 : 0);
+        length = 2;
+        break;
+      }
+      case (byte)186: {
+        // Presentation state is outside transactions even before the new PIN
+        // has been promoted to persistent storage.
+        OwnerPIN pin = new OwnerPIN((byte)3, (byte)4);
+        byte[] correct = {1, 2, 3, 4};
+        byte[] wrong = {1, 2, 3, 5};
+        pin.update(correct, (short)0, (byte)4);
+        JCSystem.beginTransaction();
+        buffer[0] = (byte)(pin.check(correct, (short)0, (byte)4) ? 1 : 0);
+        JCSystem.commitTransaction();
+        buffer[1] = pin.getTriesRemaining();
+        buffer[2] = (byte)(pin.isValidated() ? 1 : 0);
+        JCSystem.beginTransaction();
+        pin.check(correct, (short)0, (byte)4);
+        JCSystem.abortTransaction();
+        buffer[3] = pin.getTriesRemaining();
+        buffer[4] = (byte)(pin.isValidated() ? 1 : 0);
+        JCSystem.beginTransaction();
+        pin.check(wrong, (short)0, (byte)4);
+        JCSystem.abortTransaction();
+        buffer[5] = pin.getTriesRemaining();
+        buffer[6] = (byte)(pin.isValidated() ? 1 : 0);
+        JCSystem.beginTransaction();
+        pin.check(wrong, (short)0, (byte)4);
+        pin.check(wrong, (short)0, (byte)4);
+        JCSystem.abortTransaction();
+        buffer[7] = pin.getTriesRemaining();
+        buffer[8] = (byte)(pin.check(correct, (short)0, (byte)4) ? 1 : 0);
+        buffer[9] = (byte)(pin.isValidated() ? 1 : 0);
+        pin.reset();
+        buffer[10] = pin.getTriesRemaining();
+        JCSystem.beginTransaction();
+        pin.resetAndUnblock();
+        JCSystem.abortTransaction();
+        buffer[11] = pin.getTriesRemaining();
+        buffer[12] = (byte)(pin.isValidated() ? 1 : 0);
+        pin.check(correct, (short)0, (byte)4);
+        JCSystem.beginTransaction();
+        pin.reset();
+        JCSystem.abortTransaction();
+        buffer[13] = pin.getTriesRemaining();
+        buffer[14] = (byte)(pin.isValidated() ? 1 : 0);
+        length = 15;
+        break;
+      }
+      case (byte)187: {
+        // A native-session allocation failure fails closed and the next
+        // correct presentation still succeeds. The runner labels the result.
+        byte[] pinValue = {1, 2, 3, 4};
+        if (persistentPin == null) persistentPin = new OwnerPIN((byte)3, (byte)4);
+        persistentPin.update(pinValue, (short)0, (byte)4);
+        buffer[0] = 0;
+        buffer[1] = 0;
+        try {
+          if (persistentPin.check(pinValue, (short)0, (byte)4)) buffer[1] = 1;
+        } catch (SystemException e) {
+          buffer[0] = (byte)(0xE0 | e.getReason());
+        }
+        buffer[2] = persistentPin.getTriesRemaining();
+        buffer[3] = (byte)(persistentPin.isValidated() ? 1 : 0);
+        length = 4;
+        break;
+      }
+      case (byte)188: {
+        // Reclaim one validated PIN; cases 189/190 prove that its replacement
+        // never inherits validation while another PIN remains validated.
+        if (pinsB13 == null) ISOException.throwIt(ISO7816.SW_CONDITIONS_NOT_SATISFIED);
+        pinsB13[0] = null;
+        try {
+          JCSystem.requestObjectDeletion();
+        } catch (SystemException e) {
+          buffer[0] = (byte)(0xE0 | e.getReason());
+          length = 1;
+          break;
+        }
+        buffer[0] = (byte)(pinsB13[1].isValidated() ? 1 : 0);
+        length = 1;
+        break;
+      }
+      case (byte)189: {
+        pinsB13[0] = new OwnerPIN((byte)3, (byte)4);
+        buffer[0] = (byte)(pinsB13[0].isValidated() ? 1 : 0);
+        buffer[1] = (byte)(pinsB13[1].isValidated() ? 1 : 0);
+        length = 2;
+        break;
+      }
+      case (byte)190: {
+        // Read after the replacement has been serialized by the prior APDU.
+        buffer[0] = (byte)(pinsB13[0].isValidated() ? 1 : 0);
+        buffer[1] = (byte)(pinsB13[1].isValidated() ? 1 : 0);
         length = 2;
         break;
       }

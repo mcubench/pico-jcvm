@@ -246,6 +246,26 @@ public final class JCSystemTransactionPhysicalProbe {
             "global Object[] retains and returns a same-package object");
       }
       if (probeOnly) {
+        String[][] ownerPinCases = {
+            {"102", "8000660000", "020301030101039000"},
+            {"103", "8000670000", "00039000"},
+            {"104", "8000680000", "0202000202039000"},
+            {"105", "8000690000", "00029000"},
+            {"106", "80006A0000", "00029000"},
+            {"185", "8000B90000", "09019000"},
+            {"186", "8000BA0000", "0103010301020000000000030003009000"},
+            {"187", "8000BB0000", "000103019000"},
+            {"188", "8000BC0000", "019000"},
+            {"189", "8000BD0000", "00019000"},
+            {"190", "8000BE0000", "00019000"},
+        };
+        for (String[] ownerPinCase : ownerPinCases) {
+          if (args[3].equals(ownerPinCase[0])) {
+            expectRaw(channel, ownerPinCase[1], ownerPinCase[2],
+                "OwnerPIN lifecycle case " + args[3]);
+            return;
+          }
+        }
         probe(channel, Integer.parseInt(args[3]));
         return;
       }
