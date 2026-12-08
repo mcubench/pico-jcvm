@@ -37,6 +37,11 @@ The implementation is fully functional, although not yet hardened. It is useful 
 3. Development and analysis requiring modification of smartcard native binaries (e.g., insertion of profiling triggers into the JavaCard Virtual Machine).
 4. Just curiosity — have fun :)
 
+### Known usages
+
+- The card with the most complete algorithmic support in the [JCAlgTest database](http://jcalgtest.org/).
+- Test device for differential fuzzing by [JCSmartScan](https://github.com/xhanulik/JCSmartScan).
+
 ## 4. Try it
 
 You need a Raspberry Pi Pico 2, a USB data cable, Java, and PC/SC support.

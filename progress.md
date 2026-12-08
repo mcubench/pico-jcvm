@@ -43385,3 +43385,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: A fault in either exponentiation or the recombination no longer yields a signature. No persistence change; `sync_bytes`/`journal_bytes` not measured. RSA timing before/after not measured; the CRT cost rises by roughly the two extra exponentiations. I did not confirm that the asymmetric emulator test signs with an RSA-CRT key (no CRT lines in its output).
 - Decision: Keep. Fix status stays with the independent reviewer or user.
 - Artifacts/logs: `choupi/src/native_rsa_math.hpp`, `tests/unit/rsa_crt_fault/`, `tools/test-rsa-crt-fault`, `artifacts/logs/cycle-choupi-20261208T143806Z.log`
+
+## 2026-12-08 README known usages (duration not measured)
+
+- Step-Id: `20261208-1631-readme-known-usages`
+- Task: none (documentation).
+- When: start time not captured in this session; recorded at '2026-12-08 16:31 CET' (host clock).
+- Model: `Claude Sonnet 5.5`
+- Change: `README.md` gains subsection "Known usages" under "3. Why to try it?" (JCAlgTest database entry, JCSmartScan differential fuzzing device).
+- Validation: none; text-only change. No persistence change, so `sync_bytes`/`journal_bytes` not measured.
+- Result: n/a.
+- Decision: Keep.
+- Artifacts/logs: `README.md`
