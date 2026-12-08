@@ -69,6 +69,10 @@ private:
    * cp_offset is a 2-byte offset in the constant pool component.
    */
   const jc_cp_offset_t reference_type;
+  /* Package whose constant pool `reference_type` indexes (B11/RTK-03).
+   * kUnknownReferencePackage means a record from before the package was
+   * stored; the executing package is used, as before. */
+  const jpackage_ID_t reference_package;
   mutable uint16_t persistent_metadata_length = 0;
   /// When to clear data
   ClearEvent clear;
@@ -122,13 +126,15 @@ public:
            const ClearEvent event = ClearEvent::None);
   JC_Array(Heap &owner, const uint16_t size, const jc_array_type type,
            const jc_cp_offset_t reference_type, const bool isTransient = false,
-           const ClearEvent event = ClearEvent::None);
+           const ClearEvent event = ClearEvent::None,
+           const jpackage_ID_t reference_package = kUnknownReferencePackage);
   /// Constructor for static array?
   JC_Array(Heap &owner, const jc_array_type type,
            const jc_cp_offset_t reference_type, const fs::Tag &tag,
            const bool isTransientArray,
            const ClearEvent event = ClearEvent::None,
-           const uint16_t length = 0);
+           const uint16_t length = 0,
+           const jpackage_ID_t reference_package = kUnknownReferencePackage);
 
   /// Default destructor
   ~JC_Array() noexcept;
@@ -137,6 +143,16 @@ public:
 
   /// Get array type
   jc_array_type getType() const noexcept;
+  /// Package whose constant pool resolves getReferenceType(); `current` is
+  /// used for a legacy array that did not record it.
+  jpackage_ID_t getReferencePackage(const jpackage_ID_t current) const noexcept {
+    return reference_package == kUnknownReferencePackage ? current
+                                                         : reference_package;
+  }
+  /// Package recorded at allocation (kUnknownReferencePackage if none).
+  jpackage_ID_t getRecordedReferencePackage() const noexcept {
+    return reference_package;
+  }
   /// Get array Reference type
   jc_cp_offset_t getReferenceType() const
 #ifndef JCVM_SECURE_HEAP_ACCESS

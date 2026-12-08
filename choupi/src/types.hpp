@@ -78,6 +78,8 @@ typedef uint16_t jc_cp_offset_t;
 
 /// Java Card package ID type
 typedef uint8_t jpackage_ID_t;
+/// `reference_package` of an array whose defining package was not recorded.
+constexpr jpackage_ID_t kUnknownReferencePackage = 0xFF;
 
 /// Java Card applet ID type
 typedef uint8_t japplet_ID_t;

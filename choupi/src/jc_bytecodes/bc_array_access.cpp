@@ -28,6 +28,7 @@
 #include "../deselect_transient_access.hpp"
 #include "../debug.hpp"
 #include "../heap.hpp"
+#include "../jc_handlers/jc_cp.hpp"
 #include "../jc_handlers/flashmemory.hpp"
 #include "../jc_types/jc_array.hpp"
 #include "../jc_types/jc_array_type.hpp"
@@ -184,13 +185,17 @@ void Bytecodes::bc_anewarray() {
 
   count = stack.pop_Short();
 
+  // RTK-H06: the operand must name a Classref in the executing package.
+  (void)ConstantPool_Handler(context.getCurrentPackageID()).getClassRef(index);
+
   // Check if count is > 0
   if (count < 0) {
     throw Exceptions::NegativeArraySizeException;
   }
 
   try {
-    array_ref = heap.addArray(count, JAVA_ARRAY_T_REFERENCE, index);
+    array_ref = heap.addArray(count, JAVA_ARRAY_T_REFERENCE, index,
+                              context.getCurrentPackageID());
   } catch (Exceptions exception) {
     if (exception != Exceptions::FullMemoryException) throw;
     context.setPendingSystemExceptionReason(5); // SystemException.NO_RESOURCE

@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# REV6-B11 (RTK-03): a reference array allocated by a library must keep that
+# package's component type. A caller whose constant pool has a different class
+# at the same index must not be able to cast, store into or read it as U[].
+# Uses the red-team fixture under tests/redteam/review-redteam-rtk03.
+set -euo pipefail
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+source "${repo_root}/tools/common.sh"
+require_host_usb_access
+log="${repo_root}/artifacts/logs/rtk03-vpcd.log"
+mkdir -p "${repo_root}/artifacts/logs"
+bash "${repo_root}/tests/redteam/review-redteam-rtk03/build-fixture.sh" > /dev/null
+"${repo_root}/tools/env" python3 "${repo_root}/tests/redteam/review-redteam-rtk03/run_vpcd.py" \
+  > "${log}" 2>&1 || { tail -5 "${log}"; echo "TEST:FAIL rtk03 harness failed"; exit 1; }
+grep -q "TEST:PASS cross-package same-type control returned C1039000" "${log}" ||
+  { echo "TEST:FAIL rtk03 same-type control"; exit 1; }
+if grep -q "RTK03:REPRODUCED" "${log}"; then
+  echo "TEST:FAIL rtk03 colliding-CP array accepted as an unrelated type"; exit 1
+fi
+grep -q "RTK03:NOT_REPRODUCED" "${log}" || { echo "TEST:FAIL rtk03 unrecognised result"; exit 1; }
+echo "TEST:PASS rtk03 colliding-CP array rejected, same-type control accepted"

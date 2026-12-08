@@ -1047,7 +1047,8 @@ jref_t Heap::addArray(const uint16_t nb_entry, const jc_array_type type) {
  * @return reference value.
  */
 jref_t Heap::addArray(const uint16_t nb_entry, const jc_array_type type,
-                      const jc_cp_offset_t reference_type) {
+                      const jc_cp_offset_t reference_type,
+                      const jpackage_ID_t reference_package) {
   noteReachabilityChange();
   ensureJavaAllocationReserve();
   jref_t ref;
@@ -1056,7 +1057,9 @@ jref_t Heap::addArray(const uint16_t nb_entry, const jc_array_type type,
   for (auto &slot : this->shared_storage->arrays) {
     ++offset;
     if (!slot) {
-      slot = std::make_shared<JC_Array>(*this, nb_entry, type, reference_type);
+      slot = std::make_shared<JC_Array>(*this, nb_entry, type, reference_type,
+                                        false, ClearEvent::None,
+                                        reference_package);
       ref.setAsArray(true);
       ref.setOffset(offset);
       return ref;
@@ -1068,7 +1071,8 @@ jref_t Heap::addArray(const uint16_t nb_entry, const jc_array_type type,
 
   // Creating and adding new array in the heap.
   this->shared_storage->arrays.push_back(
-      std::make_shared<JC_Array>(*this, nb_entry, type, reference_type));
+      std::make_shared<JC_Array>(*this, nb_entry, type, reference_type, false,
+                                 ClearEvent::None, reference_package));
 
   ref.setAsArray(true);
   ref.setOffset(this->shared_storage->arrays.size());

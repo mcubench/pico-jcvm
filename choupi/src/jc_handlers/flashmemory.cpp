@@ -1049,7 +1049,7 @@ void FlashMemory_Handler::writeArray(const fs::Tag &tag, const FieldType type,
 
   if ((type == FieldType::FIELD_TYPE_ARRAY_OBJECT) ||
       (type == FieldType::FIELD_TYPE_TRANSIENT_ARRAY_OBJECT)) {
-    header += sizeof(array.getReferenceType());
+    header += sizeof(array.getReferenceType()) + 1; // + defining package
   }
 
   if (array.isTransientArray() ||
@@ -1081,6 +1081,7 @@ void FlashMemory_Handler::writeArray(const fs::Tag &tag, const FieldType type,
       (type == FieldType::FIELD_TYPE_TRANSIENT_ARRAY_OBJECT)) {
     data[pos++] = HIGH_BYTE_SHORT(array.getReferenceType());
     data[pos++] = LOW_BYTE_SHORT(array.getReferenceType());
+    data[pos++] = array.getRecordedReferencePackage();
   }
 
   if (type == FieldType::FIELD_TYPE_ARRAY_OBJECT) {
@@ -1327,7 +1328,8 @@ FlashMemory_Handler::getDataInPlaceFromTag(const fs::Tag &tag) {
 
 uint16_t FlashMemory_Handler::readPersistentArrayLength(
     const fs::Tag &tag, const FieldType expected_type,
-    const uint16_t element_width, const uint16_t expected_reference_type) {
+    const uint16_t element_width, const uint16_t expected_reference_type,
+    const uint8_t expected_reference_package) {
   const auto [record_length, record] = getDataInPlaceFromTag(tag);
   if (record == nullptr || record_length < 3 ||
       record[0] != static_cast<uint8_t>(expected_type)) {
@@ -1335,8 +1337,10 @@ uint16_t FlashMemory_Handler::readPersistentArrayLength(
   }
   const uint16_t array_length = BYTES_TO_SHORT(record[1], record[2]);
   if (expected_type == FieldType::FIELD_TYPE_ARRAY_OBJECT) {
-    if (element_width != 0 || record_length != 5 ||
-        BYTES_TO_SHORT(record[3], record[4]) != expected_reference_type) {
+    // 5 bytes: record from before the defining package was stored.
+    if (element_width != 0 || (record_length != 5 && record_length != 6) ||
+        BYTES_TO_SHORT(record[3], record[4]) != expected_reference_type ||
+        (record_length == 6 && record[5] != expected_reference_package)) {
       throw Exceptions::SecurityException;
     }
   } else {
@@ -1701,8 +1705,9 @@ jref_t FlashMemory_Handler::getPersistentField_ReferenceImpl(
   case FieldType::FIELD_TYPE_ARRAY_OBJECT: {
     jc_cp_offset_t cp_offset =
         static_cast<jc_cp_offset_t>(BYTES_TO_SHORT(data[3], data[4]));
+    const uint8_t package = length >= 6 ? data[5] : kUnknownReferencePackage;
     return heap.addArray(JC_Array(heap, JAVA_ARRAY_T_REFERENCE, cp_offset, tag,
-                                  false, ClearEvent::None, size));
+                                  false, ClearEvent::None, size, package));
   }
 
   case FieldType::FIELD_TYPE_OBJECT: {
@@ -1763,9 +1768,10 @@ jref_t FlashMemory_Handler::getPersistentField_ReferenceImpl(
     ClearEvent event = static_cast<ClearEvent>(data[3]);
     jc_cp_offset_t cp_offset =
         static_cast<jc_cp_offset_t>(BYTES_TO_SHORT(data[4], data[5]));
+    const uint8_t package = length >= 7 ? data[6] : kUnknownReferencePackage;
 
     return heap.addArray(JC_Array(heap, JAVA_ARRAY_T_REFERENCE, cp_offset, tag,
-                                  true, event, size));
+                                  true, event, size, package));
   }
 
   case FieldType::FIELD_TYPE_UNINITIALIZED: {
@@ -2644,12 +2650,19 @@ FlashMemory_Handler::getPersistentField_Array(const fs::Tag &tag, Heap &heap) {
     }
     expected_length += static_cast<uint32_t>(size) * element_width;
   }
+  uint8_t reference_package = kUnknownReferencePackage;
+  if (array_type == JAVA_ARRAY_T_REFERENCE && length == expected_length + 1) {
+    // Trailing byte: package whose constant pool `reference_type` indexes.
+    reference_package = array_flash[expected_length];
+    ++expected_length;
+  }
   if (length != expected_length) {
     throw Exceptions::SecurityException;
   }
 
   return std::make_shared<JC_Array>(heap, array_type, reference_type, tag,
-                                    isTransient, event, size);
+                                    isTransient, event, size,
+                                    reference_package);
 }
 
 /*

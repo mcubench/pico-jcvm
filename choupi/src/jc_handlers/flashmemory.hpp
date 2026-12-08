@@ -188,7 +188,8 @@ public:
   /// Read and validate the metadata header of a serialized persistent array.
   static uint16_t readPersistentArrayLength(
       const fs::Tag &tag, FieldType expected_type, uint16_t element_width,
-      uint16_t expected_reference_type = 0);
+      uint16_t expected_reference_type = 0,
+      uint8_t expected_reference_package = 0xFF);
   static bool writePersistentRecord(const fs::Tag &tag,
                                     const uint8_t *data,
                                     uint32_t length) noexcept;

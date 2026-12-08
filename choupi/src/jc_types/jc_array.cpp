@@ -93,7 +93,8 @@ uint16_t JC_Array::checkedBackingLength(const uint16_t size,
 JC_Array::JC_Array(Heap &owner, const uint16_t size, const jc_array_type type,
                    const bool isTransientArray, const ClearEvent event)
     : JC_Object(owner, false), isTransient(isTransientArray),
-      type(type), logical_length(size), reference_type(0xFFFF), clear(event),
+      type(type), logical_length(size), reference_type(0xFFFF),
+      reference_package(kUnknownReferencePackage), clear(event),
       array(checkedBackingLength(size, type, isTransientArray)),
       global_reference_owners(),
       reference_value_owners(
@@ -125,10 +126,11 @@ JC_Array::JC_Array(Heap &owner, const uint16_t size, const jc_array_type type,
  */
 JC_Array::JC_Array(Heap &owner, const uint16_t size, const jc_array_type type,
                    const jc_cp_offset_t reference_type,
-                   const bool isTransientArray, const ClearEvent event)
+                   const bool isTransientArray, const ClearEvent event,
+                   const jpackage_ID_t reference_package)
     : JC_Object(owner, false), isTransient(isTransientArray),
       type(type), logical_length(size), reference_type(reference_type),
-      clear(event),
+      reference_package(reference_package), clear(event),
       array(checkedBackingLength(size, type, isTransientArray)),
       global_reference_owners(
           static_cast<uint16_t>(
@@ -145,9 +147,10 @@ JC_Array::JC_Array(Heap &owner, const uint16_t size, const jc_array_type type,
 JC_Array::JC_Array(Heap &owner, const jc_array_type type,
                    const jc_cp_offset_t reference_type, const fs::Tag &tag,
                    const bool isTransientArray, const ClearEvent event,
-                   const uint16_t length)
+                   const uint16_t length, const jpackage_ID_t reference_package)
     : JC_Object(owner, true), isTransient(isTransientArray), type(type),
-      logical_length(length), reference_type(reference_type), clear(event),
+      logical_length(length), reference_type(reference_type),
+      reference_package(reference_package), clear(event),
       array(restoredArrayBackingLength(
                 tag.len, isTransientArray
                             ? static_cast<uint32_t>(length) *
@@ -395,7 +398,8 @@ uint16_t JC_Array::size() const {
       return this->persistent_metadata_length;
     }
     const uint16_t array_length = FlashMemory_Handler::readPersistentArrayLength(
-        tag, expected_field_type, element_width, this->reference_type);
+        tag, expected_field_type, element_width, this->reference_type,
+        this->reference_package);
     this->persistent_metadata_generation = generation;
     this->persistent_metadata_array_type = this->type;
     this->persistent_metadata_field_type = expected_field_type;
@@ -977,8 +981,9 @@ void JC_Array::setReferenceEntry(const uint16_t index, const jref_t value,
       !this->isPersistent() &&
       this->type == jc_array_type::JAVA_ARRAY_T_REFERENCE &&
       this->reference_type != 0xFFFF) {
-    auto current_package = context.getCurrentPackage();
-    ConstantPool_Handler cp_handler(current_package);
+    // The component class index belongs to the allocating package (B11).
+    ConstantPool_Handler cp_handler(
+        this->getReferencePackage(context.getCurrentPackageID()));
     try {
       const auto component = cp_handler.classref2class(
           cp_handler.getClassRef(this->reference_type));
@@ -1016,7 +1021,8 @@ void JC_Array::setReferenceEntry(const uint16_t index, const jref_t value,
   // Check if types are compatible.
   Heap &heap = context.getHeap();
   auto current_package = context.getCurrentPackage();
-  ConstantPool_Handler cp_handler(current_package);
+  ConstantPool_Handler cp_handler(
+      this->getReferencePackage(context.getCurrentPackageID()));
   Class_Handler class_handler(current_package);
 
   // Native-created Object[] arrays use 0xFFFF as a wildcard component type;
@@ -1078,11 +1084,14 @@ void JC_Array::setReferenceEntry(const uint16_t index, const jref_t value,
 
     case jc_array_type::JAVA_ARRAY_T_REFERENCE: {
 
+      // Each side resolves its component class in its own package.
+      ConstantPool_Handler in_handler(
+          arrayref_to_add->getReferencePackage(context.getCurrentPackageID()));
       auto classref_in =
-          cp_handler.getClassRef(arrayref_to_add->getReferenceType());
+          in_handler.getClassRef(arrayref_to_add->getReferenceType());
       auto classref_out = cp_handler.getClassRef(this->reference_type);
 
-      if (class_handler.docheckcast(cp_handler.resolveClassref(classref_in),
+      if (class_handler.docheckcast(in_handler.resolveClassref(classref_in),
                                     cp_handler.resolveClassref(classref_out)) ==
           FALSE) {
         throw Exceptions::ArrayStoreException;

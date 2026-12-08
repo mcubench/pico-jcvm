@@ -222,7 +222,8 @@ public:
                   const ClearEvent event) = delete;
   /// Adding new reference array in the transient heap.
   jref_t addArray(const uint16_t nb_entry, const jc_array_type type,
-                  const jc_cp_offset_t array_reference_type);
+                  const jc_cp_offset_t array_reference_type,
+                  const jpackage_ID_t reference_package = kUnknownReferencePackage);
   /// Allocate a transient primitive array with an explicit clear event.
   jref_t addTransientArray(const uint16_t nb_entry, const jc_array_type type,
                            const ClearEvent event);

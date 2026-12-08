@@ -807,11 +807,14 @@ jbool_t Bytecodes::docheck(const jref_t objectref, const uint8_t atype,
         return array_reference_class.second->isObjectClass() ? TRUE : FALSE;
       }
 
-      auto type_in_ref = constantpool_handler.getClassRef(type_in);
+      // The array's component index belongs to the package that allocated it.
+      ConstantPool_Handler in_handler(
+          array->getReferencePackage(context.getCurrentPackageID()));
+      auto type_in_ref = in_handler.getClassRef(type_in);
       auto type_out_ref = constantpool_handler.getClassRef(type_out);
 
       return Class_Handler::docheckcast(
-          constantpool_handler.resolveClassref(type_in_ref),
+          in_handler.resolveClassref(type_in_ref),
           constantpool_handler.resolveClassref(type_out_ref));
     }
     }
