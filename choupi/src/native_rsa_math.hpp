@@ -45,6 +45,19 @@ inline int rsaCrtRandomBytes(void *, unsigned char *output, size_t length) {
   return 0;
 }
 
+#ifdef CHOUPI_RSA_CRT_FAULT_INJECTION
+// Test hook only: flips bit 0 of the value at the chosen stage
+// (1 = m1, 2 = m2, 3 = recombined result).
+inline int rsaCrtFaultStage = 0;
+inline void rsaCrtInjectFault(int stage, mbedtls_mpi *value) {
+  if (rsaCrtFaultStage == stage)
+    mbedtls_mpi_set_bit(value, 0, !mbedtls_mpi_get_bit(value, 0));
+}
+#define RSA_CRT_FAULT(stage, value) rsaCrtInjectFault(stage, value)
+#else
+#define RSA_CRT_FAULT(stage, value) ((void)0)
+#endif
+
 inline std::vector<unsigned char> rsaCrtModulus(
     const std::vector<unsigned char> &pBytes,
     const std::vector<unsigned char> &qBytes, size_t width) {
@@ -79,6 +92,7 @@ inline std::vector<unsigned char> rsaCrtModExp(
   constexpr size_t kExponentBlindingBytes = 28;
   mbedtls_mpi n, p, q, dp, dq, qInv, input, product, m1, m2, h, result;
   mbedtls_mpi pMinusOne, qMinusOne, blindP, blindQ, blindedDp, blindedDq;
+  mbedtls_mpi check1, check2;
   mbedtls_mpi_init(&n);
   mbedtls_mpi_init(&p);
   mbedtls_mpi_init(&q);
@@ -97,6 +111,8 @@ inline std::vector<unsigned char> rsaCrtModExp(
   mbedtls_mpi_init(&blindQ);
   mbedtls_mpi_init(&blindedDp);
   mbedtls_mpi_init(&blindedDq);
+  mbedtls_mpi_init(&check1);
+  mbedtls_mpi_init(&check2);
 
   int rc = modulusBytes.empty() || inputBytes.empty() ? -1 : 0;
   mbedtls_mpi *destinations[] = {&p, &q, &dp, &dq, &qInv};
@@ -158,19 +174,37 @@ inline std::vector<unsigned char> rsaCrtModExp(
   mbedtls_platform_zeroize(exponentBytes.data(), exponentBytes.size());
   if (rc == 0)
     rc |= mbedtls_mpi_exp_mod(&m1, &input, &blindedDp, &p, nullptr);
+  RSA_CRT_FAULT(1, &m1);
   if (rc == 0)
     rc |= mbedtls_mpi_exp_mod(&m2, &input, &blindedDq, &q, nullptr);
+  RSA_CRT_FAULT(2, &m2);
   if (rc == 0) rc |= mbedtls_mpi_sub_mpi(&h, &m1, &m2);
   if (rc == 0) rc |= mbedtls_mpi_mod_mpi(&h, &h, &p);
   if (rc == 0) rc |= mbedtls_mpi_mul_mpi(&h, &h, &qInv);
   if (rc == 0) rc |= mbedtls_mpi_mod_mpi(&h, &h, &p);
   if (rc == 0) rc |= mbedtls_mpi_mul_mpi(&h, &h, &q);
   if (rc == 0) rc |= mbedtls_mpi_add_mpi(&result, &m2, &h);
+  RSA_CRT_FAULT(3, &result);
+  // Fail closed on a fault (Bellcore): the key exposes no public exponent, so
+  // recompute both halves with the unblinded exponents (different bit
+  // pattern, independent of m1/m2) and require result mod p/q to match.
+  if (rc == 0) rc |= mbedtls_mpi_exp_mod(&check1, &input, &dp, &p, nullptr);
+  if (rc == 0) rc |= mbedtls_mpi_exp_mod(&check2, &input, &dq, &q, nullptr);
+  if (rc == 0 && (mbedtls_mpi_cmp_mpi(&check1, &m1) != 0 ||
+                  mbedtls_mpi_cmp_mpi(&check2, &m2) != 0))
+    rc = -1;
+  if (rc == 0) rc |= mbedtls_mpi_mod_mpi(&check1, &result, &p);
+  if (rc == 0) rc |= mbedtls_mpi_mod_mpi(&check2, &result, &q);
+  if (rc == 0 && (mbedtls_mpi_cmp_mpi(&check1, &m1) != 0 ||
+                  mbedtls_mpi_cmp_mpi(&check2, &m2) != 0))
+    rc = -1;
 
   std::vector<unsigned char> output(modulusBytes.size());
   const int writeResult = rc == 0
       ? mbedtls_mpi_write_binary(&result, output.data(), output.size())
       : rc;
+  mbedtls_mpi_free(&check2);
+  mbedtls_mpi_free(&check1);
   mbedtls_mpi_free(&result);
   mbedtls_mpi_free(&blindedDq);
   mbedtls_mpi_free(&blindedDp);

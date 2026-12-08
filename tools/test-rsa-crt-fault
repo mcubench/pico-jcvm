@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+build_dir="${repo_root}/build/tests/unit/rsa-crt-fault"
+
+"${repo_root}/tools/env" cmake -S "${repo_root}/tests/unit/rsa_crt_fault" \
+  -B "${build_dir}" > /dev/null
+"${repo_root}/tools/env" cmake --build "${build_dir}" \
+  --target rsa_crt_fault_test > /dev/null
+"${build_dir}/rsa_crt_fault_test"

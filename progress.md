@@ -43373,3 +43373,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: no section-number references elsewhere in README.md.
 - Decision: Keep.
 - Artifacts/logs: `README.md`
+
+## 2026-12-08 rev6 b1 RSA-CRT result verification (duration not measured)
+
+- Step-Id: `20261208-1545-rev6-b1-rsa-crt-verify`
+- Task: REV6-B1. Bellcore fault attack on RSA-CRT private operations.
+- When: start time not captured in this session; recorded at '2026-12-08 15:45 CET' (host clock).
+- Model: `Claude Sonnet 5.5`
+- Change: `choupi/src/native_rsa_math.hpp` `rsaCrtModExp` recomputes `input^dp mod p` and `input^dq mod q` with the unblinded exponents and requires them to equal `m1`/`m2` and `result mod p`/`mod q`; any mismatch fails closed with CryptoException IllegalUse. Test-only fault hook behind `CHOUPI_RSA_CRT_FAULT_INJECTION`. New `tests/unit/rsa_crt_fault` and `tools/test-rsa-crt-fault`.
+- Validation: `tools/test-rsa-crt-fault` before the fix: 2 pass, 3 fail (faults in m1, m2 and recombination returned a wrong value); after: 5 pass, 0 fail. `tools/test-asymm-crypto-vpcd` and `tools/test-rsa-modulus-msb-vpcd` pass. ARM `max_crypto` build had no warnings. `./tools/cycle choupi --profile max_crypto --serial F42DD9D07D6D2B07`: `CYCLE:PASS`, normal mode, 18 `TEST:PASS choupi_runtime`, no `FAULT`, UF2 sha256 `48cd700b6574b81f674731fe649620101d90d3ba2f238b581baddd5ba04a4d6c`.
+- Result: A fault in either exponentiation or the recombination no longer yields a signature. No persistence change; `sync_bytes`/`journal_bytes` not measured. RSA timing before/after not measured; the CRT cost rises by roughly the two extra exponentiations. I did not confirm that the asymmetric emulator test signs with an RSA-CRT key (no CRT lines in its output).
+- Decision: Keep. Fix status stays with the independent reviewer or user.
+- Artifacts/logs: `choupi/src/native_rsa_math.hpp`, `tests/unit/rsa_crt_fault/`, `tools/test-rsa-crt-fault`, `artifacts/logs/cycle-choupi-20261208T143806Z.log`

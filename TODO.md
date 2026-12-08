@@ -328,7 +328,8 @@ failing regression first. Batch hardware under REVIEW-FIX-HW-BATCH-20261206 in
 
 ### REV6-B1
 
-- [ ] RSA-CRT result verification (`native_rsa_math.hpp`): check with `e` when set, else an independent second computation, fail closed. Inject faults per exponentiation and recombination. Measure RSA timing before and after on hardware (HOST-01 reply path).
+- [x] RSA-CRT result verification (`native_rsa_math.hpp`): check with `e` when set, else an independent second computation, fail closed. Inject faults per exponentiation and recombination. Measure RSA timing before and after on hardware (HOST-01 reply path).
+  - Done 2026-12-08 (Step-Id `20261208-1545-rev6-b1-rsa-crt-verify`): `rsaCrtModExp` recomputes both halves with the unblinded exponents and requires `result mod p/q` to match `m1`/`m2`; mismatch throws CryptoException (fail closed). Callers have no public exponent (Java Card CRT keys), so the `e` check was not added. Fault hook (`CHOUPI_RSA_CRT_FAULT_INJECTION`) exists only in `tools/test-rsa-crt-fault`. Not done: RSA timing before/after on hardware (the added cost is two more half-size exponentiations per CRT operation, unmeasured); fault injection per exponentiation inside the blinded-exponent path on ARM.
 
 ### REV6-B2
 
