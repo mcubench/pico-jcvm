@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# REV6-N3: reject allocation-exhausting CFG validation without losing service,
+# publishing the package, or preventing the next valid LOAD+INSTALL.
+set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
+require_host_usb_access
+[[ $# -eq 1 ]] || die "usage: PICO_JCVM_HOST_USB_ACCESS=1 ./tools/test-rtk06-physical 'exact reader name'"
+
+reader="$1"
+gp_jar="${repo_root}/.local-toolchain/globalplatformpro/tool/target/gp.jar"
+build_dir="${repo_root}/build/rtk-06"
+classes="${build_dir}/physical-classes"
+package_aid=A000000151000005
+writer_aid=A00000015100000501
+mkdir -p "${classes}" "${repo_root}/artifacts/logs"
+log="${repo_root}/artifacts/logs/rtk06-physical-$(date -u +%Y%m%dT%H%M%SZ).log"
+exec > >(tee "${log}") 2>&1
+
+gp() {
+  timeout --signal=TERM --kill-after=5s 90s "${repo_root}/tools/env" java \
+    -jar "${gp_jar}" "--reader=${reader}" "$@"
+}
+pcsc_refresh_if_reader_missing "${reader}"
+"${repo_root}/tools/build-same-cap-sibling-fixture" >/dev/null
+python3 -I "${repo_root}/tests/redteam/rtk-06/generate.py"
+"${repo_root}/tools/env" javac -cp "${gp_jar}" -d "${classes}" \
+  "${repo_root}/tests/hardware/RawLoadCodeProbe.java"
+"${repo_root}/tools/env" javac -d "${classes}" \
+  "${repo_root}/tests/hardware/ApduTimer.java"
+probe=("${repo_root}/tools/env" java -cp "${classes}:${gp_jar}" RawLoadCodeProbe
+  "${reader}" "${package_aid}")
+apdu=("${repo_root}/tools/env" java -cp "${classes}" ApduTimer "${reader}")
+
+initial_list="${build_dir}/physical-initial-list.txt"
+gp --list >"${initial_list}" 2>&1
+! grep -qi "${package_aid}" "${initial_list}" ||
+  die "package ${package_aid} is already present; refusing to replace it"
+
+status=0
+"${probe[@]}" 6A80 "${build_dir}/methods-8192.bin" || status=1
+"${apdu[@]}" \
+  SELECT_ISD=00A4040008A00000015100000000 \
+  GP_GET_DATA=80CA006600 || status=1
+rejected_list="${build_dir}/physical-rejected-list.txt"
+gp --list >"${rejected_list}" 2>&1 || status=1
+if grep -qi "${package_aid}" "${rejected_list}"; then
+  echo "RTK06_PHYSICAL:FAIL rejected package was published"
+  status=1
+fi
+if "${probe[@]}" 9000 "${build_dir}/methods-0.bin"; then
+  if gp --create "${writer_aid}" --applet "${writer_aid}" --package "${package_aid}"; then
+    "${apdu[@]}" SELECT_WRITER=00A4040009A0000001510000050100 || status=1
+  else
+    status=1
+  fi
+else
+  status=1
+fi
+
+set +e
+gp --delete "${writer_aid}" >/dev/null 2>&1
+gp --delete "${package_aid}" >/dev/null 2>&1
+set -e
+if (( status == 0 )); then
+  echo "RTK06_PHYSICAL:PASS rejection_sw=6A80 registry=unchanged retry_load_install=9000 log=${log}"
+fi
+exit "${status}"

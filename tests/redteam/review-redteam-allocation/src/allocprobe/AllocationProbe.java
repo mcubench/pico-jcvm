@@ -68,6 +68,17 @@ public final class AllocationProbe extends Applet {
           else transientResult = JCSystem.makeTransientShortArray(
               size, JCSystem.CLEAR_ON_RESET);
           break;
+        case 3:
+          if (kind == 3) {
+            Object[] global = (Object[])JCSystem.makeGlobalArray(
+                JCSystem.ARRAY_TYPE_OBJECT, size);
+            global[0] = this;
+          } else {
+            byte[] global = (byte[])JCSystem.makeGlobalArray(
+                JCSystem.ARRAY_TYPE_BYTE, size);
+            global[0] = 1;
+          }
+          break;
         case 10:
           source = new byte[size];
           destination = new byte[size];
@@ -120,6 +131,11 @@ public final class AllocationProbe extends Applet {
         case 25:
           ArrayLogic.arrayFillGenericNonAtomic(destination, (short)0, size,
               pattern, (short)0);
+          break;
+        case 30:
+          for (short i = 0; i < (short)destination.length; i++) {
+            if (destination[i] != 0) reason = 1;
+          }
           break;
         default:
           break;

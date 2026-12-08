@@ -53,7 +53,7 @@ def main() -> int:
     parser.add_argument("--timeout", type=float, default=300)
     parser.add_argument("--log", type=Path)
     parser.add_argument(
-        "--case", type=int, action="append", choices=range(1, 191),
+        "--case", type=int, action="append", choices=range(1, 197),
         help="run only this numbered APDU case; may be repeated",
     )
     parser.add_argument(
@@ -420,6 +420,12 @@ def main() -> int:
                     (181, b"\x01", "persistent ArrayLogic repack copy uses a scratch buffer"),
                     (182, b"\x01", "persistent ArrayLogic fill uses a scratch buffer"),
                     (184, b"\x01", "a 4660-entry array allocation"),
+                    (191, b"\x01", "a global byte-array allocation"),
+                    (192, b"\x01", "a global reference-array allocation"),
+                    (193, b"\x01", "a direct reference-array allocation"),
+                    (194, b"\x01", "a transient byte-array allocation"),
+                    (195, b"\x01", "persistent ArrayLogic atomic repack copy uses a scratch buffer"),
+                    (196, b"\x01", "persistent ArrayLogic non-atomic fill uses a scratch buffer"),
                     (185, b"\x09\x01", "nine persistent OwnerPINs stay validated across commit and abort"),
                     (186, bytes((1, 3, 1, 3, 1, 2, 0, 0, 0, 0, 0, 3, 0, 3, 0)),
                      "OwnerPIN success, failed charging, blocking and reset survive commit and abort"),
@@ -454,17 +460,18 @@ def main() -> int:
                                 f"{label}: injected={injected.hex()} after={after.hex()}")
                         print(f"TEST:PASS {label} fails closed, stays charged and recovers")
                         continue
-                    if p1 == 184 and args.inject_array_alloc:
+                    if p1 in (184, 191, 192, 193, 194) and args.inject_array_alloc:
                         injected = exchange(connection, bytes((0x80, 0, p1, 0, 0)),
                                             "injected array allocation failure")
                         after = exchange(connection, bytes((0x80, 0, p1, 0, 0)),
                                          "same allocation after the failure")
-                        if injected != b"\xe5" or after != expected:
+                        failure = b"\xe5" if p1 in (184, 193) else b"\xe2"
+                        if injected != failure or after != expected:
                             raise RuntimeError(
                                 f"{label}: injected={injected.hex()} after={after.hex()}")
-                        print(f"TEST:PASS {label} fails with NO_RESOURCE and recovers", flush=True)
+                        print(f"TEST:PASS {label} fails with a controlled resource error and recovers", flush=True)
                         continue
-                    if p1 in (179, 180, 181, 182) and args.inject_scratch_alloc:
+                    if p1 in (179, 180, 181, 182, 195, 196) and args.inject_scratch_alloc:
                         # REV6-B12: the injected scratch failure surfaces as
                         # SystemException.NO_RESOURCE (E5), the destination is
                         # unchanged, and the same operation then succeeds.

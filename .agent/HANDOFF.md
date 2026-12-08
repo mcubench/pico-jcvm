@@ -1,18 +1,23 @@
 # Handoff
 
-Updated 2026-12-08. See [TODO](../TODO.md) and [external requests](EXT_REQUESTS.md).
+Updated 2026-12-09. See [TODO](../TODO.md) and [external requests](EXT_REQUESTS.md).
 
 ## Last observed physical state
-- EE11 is the working token for P0. Last recorded normal max_crypto source
-  is `a29b54b9`-era (UF2 `77dcb05a…bff9`), ISD-only after RMI.
+- EE11 ran reviewed normal max_crypto SIO return-kind firmware
+  `69e389b1…3243` (empty-card UF2 `ebfcfe97…089d`). The full cycle and
+  final exact five-case H05 matrices passed in both Descriptor modes;
+  90/90 host/ARM responses matched. Cleanup returned the token to ISD-only
+  with healthy GP and ISD SELECT checks. See the 2026-12-08 SIO review.
 - 22A9 (reader suffix `03 00`) last ran normal max_crypto `c258cd3e`
   (UF2 `fb8971b2…cb9fd`) with three applets preserved. ECTester SELECT
   returned `6A82` on both compared images. Prior results:
   `artifacts/results/ectester-full-05fb3d0b-9795/`.
-- F42D (reader suffix `02 00`) passed the normal max_crypto OwnerPIN
-  development cycles (UF2 `9aad3a68…e28881`), cases 102-106/185-190,
-  CCID reset and firmware-restart retry recovery. Fixture cleanup left it
-  ISD-only. See `docs/security_review_kimi_ownerpin_semantics_20261208.md`.
+- F42D (reader suffix `02 00`) passed normal max_crypto CAP/allocation review
+  firmware `d97b4700…7f38f84`: full cycle, controlled RTK-06 LOAD rejection
+  and valid retry, and all 15 RTK-04 physical pressure cases. Generated
+  fixtures were deleted; unrelated packages `A000000155000001/2/3` remain.
+  This was targeted evidence, not empty-card acceptance. See
+  `docs/security_review_kimi_capvalidation_20261208.md`.
 - 07E7 runs the ARM LOAD progress development image (`afb6e014…9a19`)
   and holds JCMathLib. It previously exhausted storage during an API probe.
   Start acceptance from a fresh empty card.
@@ -22,12 +27,18 @@ Updated 2026-12-08. See [TODO](../TODO.md) and [external requests](EXT_REQUESTS.
 ## Work in progress and next actions
 
 - FW-25 is `pass` (independent review `30a46878`). CAP-06 stays partial
-  after the 0xFFFF install-offset fix (review `78b00802`). The
-  library-statics finding affecting SEC_INV_001/002 is deferred by user
-  decision.
-- B11 and B12 landed on December 8 with host checks and ARM bring-up. B13
-  now uses per-instance native-session PIN validation and has targeted ARM
-  evidence. See the OwnerPIN review for remaining tests and evidence gaps.
+  after the 0xFFFF install-offset fix (review `78b00802`). A1 landed
+  in `78373966` after the user lifted deferral. Campaign B verified targeted
+  ARM A1/B9/H07/cycle cases. The SIO return-kind differential is diagnosed:
+  all three Descriptor identities must match; native method-offset/base lookup
+  is fixed with host and EE11 matrix evidence. Independent re-review accepts
+  the scoped implementation, including agreed ambiguous Descriptors.
+  SEC_INV_018/SHR-11 status and broader admission review remain open.
+- B11 and B12 landed on December 8 with host checks and ARM bring-up. B12 now
+  also has global-allocation red/green host evidence, the 15-case physical ARM
+  pressure matrix, and full destination/retry checks; security units are 44/44.
+  B13 uses per-instance native-session PIN validation and has targeted ARM
+  evidence. Formal requirement status and empty-card acceptance remain open.
 - Fixed 2026-12-01: interface-only library LOAD (`b550825a`), emulator exit
   use-after-free in the global heap (`dd7d0632`), SIO VPCD wrapper profile
   and same-CAP transients restore (test fixes). VPCD wrappers that need

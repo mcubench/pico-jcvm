@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+source_dir="${repo_root}/tests/redteam/review-redteam-allocation/src"
+build_dir="${repo_root}/build/review-redteam-allocation"
+java8_home="${JAVA8_HOME:-${repo_root}/.local-toolchain/java8}"
+kit="$("${repo_root}/tools/fixture-path" toolchain.jc305)"
+
+rm -rf "${build_dir}/classes-applet" "${build_dir}/output"
+mkdir -p "${build_dir}/classes-applet" "${build_dir}/output"
+"${repo_root}/tools/env" "${java8_home}/bin/javac" \
+  -source 1.7 -target 1.7 -Xlint:-options \
+  -classpath "${kit}/lib/api_classic.jar" \
+  -d "${build_dir}/classes-applet" "${source_dir}/allocprobe/AllocationProbe.java"
+"${repo_root}/tools/env" "${java8_home}/bin/java" -cp "${kit}/lib/tools.jar" \
+  com.sun.javacard.converter.Main -i \
+  -classdir "${build_dir}/classes-applet" -exportpath "${kit}/api_export_files" \
+  -d "${build_dir}/output" -out CAP \
+  -applet 0xA0:0x00:0x00:0x00:0x62:0x03:0xF0:0x01 \
+  allocprobe.AllocationProbe allocprobe 0xA0:0x00:0x00:0x00:0x62:0x03:0xF0 1.0
+cap="${build_dir}/output/allocprobe/javacard/allocprobe.cap"
+sha256sum "${cap}"
+printf 'CAP:PASS file=%s\n' "${cap}"

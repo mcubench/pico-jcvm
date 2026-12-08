@@ -1,0 +1,170 @@
+#!/usr/bin/env bash
+# REV6-B12 / RTK-04: natural ARM heap pressure, controlled rejection, unchanged
+# destinations, successful retry after releasing pressure, and no watchdog reset.
+set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
+require_host_usb_access
+[[ $# -eq 1 ]] || die "usage: PICO_JCVM_HOST_USB_ACCESS=1 ./tools/test-allocation-pressure-physical 'exact reader name'"
+
+reader="$1"
+[[ "${reader}" =~ \(([0-9A-F]{16})\) ]] || die "reader name does not contain a chip ID"
+chip_id="${BASH_REMATCH[1]}"
+gp_jar="${repo_root}/.local-toolchain/globalplatformpro/tool/target/gp.jar"
+build_dir="${repo_root}/build/review-redteam-allocation"
+classes="${build_dir}/physical-classes"
+cap="${build_dir}/output/allocprobe/javacard/allocprobe.cap"
+package_aid=A00000006203F0
+applet_aid=A00000006203F001
+mkdir -p "${classes}" "${repo_root}/artifacts/logs"
+log="${repo_root}/artifacts/logs/allocation-pressure-physical-$(date -u +%Y%m%dT%H%M%SZ).log"
+exec > >(tee "${log}") 2>&1
+
+gp() {
+  timeout --signal=TERM --kill-after=5s 90s "${repo_root}/tools/env" java \
+    -jar "${gp_jar}" "--reader=${reader}" "$@"
+}
+cleanup() {
+  local status=$?
+  trap - EXIT
+  set +e
+  gp --delete "${applet_aid}" >/dev/null 2>&1
+  gp --delete "${package_aid}" >/dev/null 2>&1
+  exit "${status}"
+}
+trap cleanup EXIT
+pcsc_refresh_if_reader_missing "${reader}"
+"${repo_root}/tools/build-allocation-probe"
+"${repo_root}/tools/env" javac -d "${classes}" \
+  "${repo_root}/tests/hardware/ApduTimer.java"
+initial_list="${build_dir}/physical-initial-list.txt"
+gp --list >"${initial_list}" 2>&1
+! grep -qi "${package_aid}" "${initial_list}" ||
+  die "allocation fixture is already present; refusing to replace it"
+gp --install "${cap}"
+
+last_data=
+send() {
+  local label="$1" command="$2" expected="${3:-}" output
+  if ! output=$(timeout --signal=TERM --kill-after=5s 30s \
+      "${repo_root}/tools/env" java -cp "${classes}" ApduTimer \
+      "${reader}" "${label}=${command}" 2>&1); then
+    printf '%s\n' "${output}"
+    echo "ALLOCATION_PHYSICAL:FAIL label=${label} transport_or_timeout"
+    return 1
+  fi
+  printf '%s\n' "${output}"
+  if [[ ! "${output}" =~ APDU:RESULT\ label=${label}\ round=0\ sw=9000\ data=([0-9A-F]*) ]]; then
+    echo "ALLOCATION_PHYSICAL:FAIL label=${label} response"
+    return 1
+  fi
+  last_data="${BASH_REMATCH[1]}"
+  if [[ -n "${expected}" && "${last_data}" != "${expected}"* ]]; then
+    echo "ALLOCATION_PHYSICAL:FAIL label=${label} data=${last_data} expected_prefix=${expected}"
+    return 1
+  fi
+}
+health() {
+  send SELECT_ISD 00A4040008A00000015100000000 >&2
+  send HEALTH 80CADF7E00 >&2
+  [[ "${last_data}" == DF7E26* ]] || die "missing DF7E health record"
+  printf '%s\n' "${last_data:0:36}"
+}
+restart_firmware() {
+  local ports=(/dev/serial/by-id/*"${chip_id}"*-if00)
+  (( ${#ports[@]} == 1 )) || die "expected one CDC port for ${chip_id}"
+  timeout --signal=TERM --kill-after=1s 3s stty -F "${ports[0]}" 1200 raw -echo
+  sleep 2
+  timeout --signal=TERM --kill-after=5s 30s "${repo_root}/tools/env" picotool \
+    reboot -a --ser "${chip_id}"
+  sleep 3
+  local attempt listing
+  for attempt in {1..20}; do
+    listing="$("${repo_root}/tools/list-readers" 2>/dev/null || true)"
+    if cut -f2- <<<"${listing}" | grep -Fxq -- "${reader}"; then
+      return 0
+    fi
+    sleep 1
+  done
+  die "reader did not return after application restart: ${reader}"
+}
+trigger() {
+  local p1="$1" p2="$2" size="$3" expected="$4"
+  send TRIGGER "8000${p1}${p2}02${size}00" "${expected}"
+}
+
+while read -r name p1 p2 size expected scratch; do
+  echo "ALLOCATION_PHYSICAL:CASE name=${name}"
+  case_health_before=$(health)
+  send SELECT_ALLOC 00A4040008A00000006203F00100
+  setup_size=7FFF
+  pressure_size=0076
+  if [[ "${scratch}" == 2 ]]; then
+    # Atomic updates journal the whole destination, so use a valid 16-KiB record.
+    setup_size=4000
+    pressure_size=00A0
+  fi
+  if [[ "${scratch}" != 0 ]]; then
+    send SETUP "80000A0002${setup_size}00" 0000
+  fi
+  send PRESSURE "80000B0002${pressure_size}00"
+  pressure_count=$((16#${last_data:4:4}))
+  (( pressure_count > 0 )) || die "no heap pressure was established"
+  case "${name}" in
+    direct-byte) send RUNG_VERIFY "8000010002${size}00" "${expected}" ;;
+    direct-short) send RUNG_VERIFY "8000010102${size}00" "${expected}" ;;
+    direct-int) send RUNG_VERIFY "8000010202${size}00" "${expected}" ;;
+    direct-reference) send RUNG_VERIFY "8000010302${size}00" "${expected}" ;;
+    global-byte) send RUNG_VERIFY "8000030002${size}00" "${expected}" ;;
+    global-reference) send RUNG_VERIFY "8000030302${size}00" "${expected}" ;;
+    transient-boolean) send RUNG_VERIFY "8000020002${size}00" "${expected}" ;;
+    transient-byte) send RUNG_VERIFY "8000020102${size}00" "${expected}" ;;
+    transient-short) send RUNG_VERIFY "8000020202${size}00" "${expected}" ;;
+    *) trigger "${p1}" "${p2}" "${size}" "${expected}" ;;
+  esac
+  send VALID_AFTER 8000000000 0000
+  case_health_after=$(health)
+  [[ "${case_health_after}" == "${case_health_before}" ]] ||
+    die "watchdog/fault during ${name}: before=${case_health_before} after=${case_health_after}"
+  send SELECT_ALLOC 00A4040008A00000006203F00100
+  if [[ "${scratch}" != 0 ]]; then
+    send DESTINATION_UNCHANGED 80001E0002000000 0000
+  fi
+  send RELEASE 80000D0002000000 0000
+  restart_firmware
+  send SELECT_ALLOC 00A4040008A00000006203F00100
+  if [[ "${scratch}" != 0 ]]; then
+    send SETUP_RETRY "80000A0002${setup_size}00" 0000
+  fi
+  case "${name}" in
+    direct-byte) retry_command="8000010002${size}00" ;;
+    direct-short) retry_command="8000010102${size}00" ;;
+    direct-int) retry_command="8000010202${size}00" ;;
+    direct-reference) retry_command="8000010302${size}00" ;;
+    global-byte) retry_command="8000030002${size}00" ;;
+    global-reference) retry_command="8000030302${size}00" ;;
+    transient-boolean) retry_command="8000020002${size}00" ;;
+    transient-byte) retry_command="8000020102${size}00" ;;
+    transient-short) retry_command="8000020202${size}00" ;;
+    *) retry_command="8000${p1}${p2}02${size}00" ;;
+  esac
+  send RETRY "${retry_command}" 0000
+  send CLEANUP 80000D0002000000 0000
+  echo "ALLOCATION_PHYSICAL:PASS name=${name} pressure=${pressure_count}"
+done <<'RUNGS'
+direct-byte 01 00 4000 0005 0
+direct-short 01 01 3FFF 0005 0
+direct-int 01 02 1FFF 0005 0
+direct-reference 01 03 2000 0005 0
+global-byte 03 00 7FFF 0002 0
+global-reference 03 03 2000 0002 0
+transient-boolean 02 00 7FFF 0002 0
+transient-byte 02 01 7FFF 0002 0
+transient-short 02 02 3FFF 0002 0
+util-copy 14 00 7FFF 0005 1
+util-fill 15 00 7FFF 0005 1
+arraylogic-copy 16 00 4000 0005 2
+arraylogic-fill 17 00 4000 0005 2
+arraylogic-copy-nonatomic 18 00 7FFF 0005 1
+arraylogic-fill-nonatomic 19 00 7FFF 0005 1
+RUNGS
+echo "ALLOCATION_PHYSICAL:PASS cases=15 destination=unchanged retry=success pressure_health=unchanged log=${log}"

@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+build_dir="${1:-${repo_root}/build/tests/cap-descriptor-rewalk}"
+mkdir -p "${build_dir}"
+
+"${CXX:-c++}" -std=c++17 -O2 -DNDEBUG -Wall -Wextra -Werror -pedantic \
+  "${repo_root}/tests/unit/cap_descriptor_static_method_benchmark.cpp" \
+  -o "${build_dir}/cap_descriptor_static_method_benchmark"
+"${build_dir}/cap_descriptor_static_method_benchmark"

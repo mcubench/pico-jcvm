@@ -250,43 +250,60 @@ inline bool valid_descriptor_static_method_offsets(
         (static_cast<uint16_t>(bytes[0]) << 8) | bytes[1]);
   };
 
+  // Two bits per method offset: unseen, uniquely internal, or rejected.
+  // Bounded static scratch matches the existing Descriptor offset tables and
+  // avoids making admission allocation failure a firmware panic path.
+  static std::array<uint8_t, 1u << 14> method_states{};
+  bool states_built = false;
   for (std::size_t entry_index = 0; entry_index < count; ++entry_index) {
     const uint8_t *entry = entries + entry_index * 4;
     if (entry[0] != 6 || (entry[1] & 0x80u) != 0) continue;
-    const std::size_t target = read_be16(entry + 2);
-    std::size_t matches = 0;
-    std::size_t offset = 1;
-    const std::size_t class_count = descriptor_payload[0];
-    for (std::size_t class_index = 0; class_index < class_count;
-         ++class_index) {
-      if (offset > descriptor_size || descriptor_size - offset < 9) {
-        return false;
-      }
-      const std::size_t interfaces = descriptor_payload[offset + 4];
-      const std::size_t fields = read_be16(descriptor_payload + offset + 5);
-      const std::size_t methods = read_be16(descriptor_payload + offset + 7);
-      const std::size_t method_start = offset + 9 + interfaces * 2 + fields * 7;
-      if (method_start > descriptor_size ||
-          methods > (descriptor_size - method_start) / 12) {
-        return false;
-      }
-      // Inventory G8: invokespecial takes the declaring class from this
-      // record, so the target must be listed under an internal class record,
-      // not an interface or an external class reference.
-      const bool internal_class_record =
-          (descriptor_payload[offset + 1] & kClassDescriptorInterfaceFlag) == 0 &&
-          (descriptor_payload[offset + 2] & 0x80u) == 0;
-      for (std::size_t method_index = 0; method_index < methods;
-           ++method_index) {
-        if (read_be16(descriptor_payload + method_start + method_index * 12 +
-                      2) == target) {
-          if (!internal_class_record) return false;
-          ++matches;
+    if (!states_built) {
+      method_states.fill(0);
+      std::size_t offset = 1;
+      const std::size_t class_count = descriptor_payload[0];
+      for (std::size_t class_index = 0; class_index < class_count;
+           ++class_index) {
+        if (offset > descriptor_size || descriptor_size - offset < 9) {
+          return false;
         }
+        const std::size_t interfaces = descriptor_payload[offset + 4];
+        const std::size_t fields = read_be16(descriptor_payload + offset + 5);
+        const std::size_t methods = read_be16(descriptor_payload + offset + 7);
+        const std::size_t method_start =
+            offset + 9 + interfaces * 2 + fields * 7;
+        if (method_start > descriptor_size ||
+            methods > (descriptor_size - method_start) / 12) {
+          return false;
+        }
+        // Inventory G8: invokespecial takes the declaring class from this
+        // record, so the target must be listed under an internal class record,
+        // not an interface or an external class reference.
+        const bool internal_class_record =
+            (descriptor_payload[offset + 1] & kClassDescriptorInterfaceFlag) ==
+                0 &&
+            (descriptor_payload[offset + 2] & 0x80u) == 0;
+        for (std::size_t method_index = 0; method_index < methods;
+             ++method_index) {
+          const std::size_t method_offset = read_be16(
+              descriptor_payload + method_start + method_index * 12 + 2);
+          uint8_t &packed = method_states[method_offset / 4];
+          const unsigned int shift = (method_offset & 3) * 2;
+          const uint8_t state = (packed >> shift) & 3;
+          if (state != 0 || !internal_class_record) {
+            packed |= static_cast<uint8_t>(2u << shift);
+          } else {
+            packed |= static_cast<uint8_t>(1u << shift);
+          }
+        }
+        offset = method_start + methods * 12;
       }
-      offset = method_start + methods * 12;
+      states_built = true;
     }
-    if (matches != 1) return false;
+    const std::size_t target = read_be16(entry + 2);
+    const uint8_t state =
+        (method_states[target / 4] >> ((target & 3) * 2)) & 3;
+    if (state != 1) return false;
   }
   return true;
 }

@@ -93,6 +93,9 @@ Heap &globalArrayHeap() {
   return *heap;
 }
 
+template <typename... Arguments>
+std::shared_ptr<JC_Array> makeArrayRecoverable(Arguments &&...arguments);
+
 void appendRootToVector(const jref_t reference, void *opaque) {
   static_cast<std::vector<jref_t> *>(opaque)->push_back(reference);
 }
@@ -167,20 +170,21 @@ bool Heap::hasLiveObjects() const noexcept {
   return false;
 }
 
-jref_t Heap::addGlobalArray(const uint16_t length, const jc_array_type type) {
+jref_t Heap::addGlobalArray(const uint16_t length,
+                            const jc_array_type type) try {
   noteReachabilityChange();
+  RecoverableAllocationScope allocation_scope;
   Heap &heap = globalArrayHeap();
   constexpr ClearEvent clear_on_reset = ClearEvent::CLEAR_ON_RESET;
   std::shared_ptr<JC_Array> array;
   if (type == JAVA_ARRAY_T_REFERENCE) {
     // A global Object[] has no applet-specific component class. Keep its
     // component type wildcarded, while giving it the required reset lifetime.
-    array = std::make_shared<JC_Array>(
+    array = makeArrayRecoverable(
         heap, length, type, static_cast<jc_cp_offset_t>(0xffff), true,
         clear_on_reset);
   } else {
-    array = std::make_shared<JC_Array>(heap, length, type, true,
-                                       clear_on_reset);
+    array = makeArrayRecoverable(heap, length, type, true, clear_on_reset);
   }
 
   uint16_t slot = 0;
@@ -203,20 +207,22 @@ jref_t Heap::addGlobalArray(const uint16_t length, const jc_array_type type) {
   reference.setOffset(static_cast<uint16_t>(slot + 1));
   reference.setAsGlobalArray();
   return reference;
+} catch (const std::bad_alloc &) {
+  throw Exceptions::FullMemoryException;
 }
 
 jref_t Heap::addGlobalRetainedArray(const uint16_t length,
-                                    const jc_array_type type) {
+                                    const jc_array_type type) try {
   noteReachabilityChange();
+  RecoverableAllocationScope allocation_scope;
   Heap &heap = globalArrayHeap();
   std::shared_ptr<JC_Array> array;
   if (type == JAVA_ARRAY_T_REFERENCE) {
-    array = std::make_shared<JC_Array>(
+    array = makeArrayRecoverable(
         heap, length, type, static_cast<jc_cp_offset_t>(0xffff), false,
         ClearEvent::None);
   } else {
-    array = std::make_shared<JC_Array>(heap, length, type, false,
-                                       ClearEvent::None);
+    array = makeArrayRecoverable(heap, length, type, false, ClearEvent::None);
   }
   uint16_t slot = 0;
   for (auto &existing : heap.shared_storage->arrays) {
@@ -236,6 +242,8 @@ jref_t Heap::addGlobalRetainedArray(const uint16_t length,
   reference.setOffset(static_cast<uint16_t>((slot + 1) | 0x4000u));
   reference.setAsGlobalArray();
   return reference;
+} catch (const std::bad_alloc &) {
+  throw Exceptions::FullMemoryException;
 }
 
 std::shared_ptr<JC_Array> Heap::getGlobalArray(const jref_t reference) {

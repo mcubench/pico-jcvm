@@ -36,6 +36,12 @@ Historical tokens: `8E464F4E2BBC0A19`, `D92E743D5F640C0F`,
   ID. If it reports failure and a stable BOOTSEL serial matches that chip,
   retry from the confirmed BOOTSEL state through host access. A confirmed
   mismatch stops the flash.
+- **Viable solution (2026-12-09).** A CCID reset did not restore fresh native
+  allocation conditions for a maximum-size positive control. Release probe
+  references and restart the application through CDC-to-BOOTSEL plus
+  `picotool reboot -a --ser <chip-id>`, then poll the bounded exact reader.
+  This preserves storage while giving the allocation retry a fresh runtime;
+  see the 15-case RTK-04 matrix in the 2026-12-08 CAP-validation review.
 - For a response stall, correlate applet return, filesystem sync, pending
   response, IN submit/completion and USB/PC/SC state. A stale time-extension
   retry once left IN idle with a pending response.

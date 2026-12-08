@@ -2838,7 +2838,9 @@ public final class JCTransactionProbe extends Applet {
       case (byte)179:
       case (byte)180:
       case (byte)181:
-      case (byte)182: {
+      case (byte)182:
+      case (byte)195:
+      case (byte)196: {
         // Util/ArrayLogic copy and fill on persistent arrays need an
         // input-sized scratch buffer. An allocation failure must surface as
         // SystemException.NO_RESOURCE and leave the destination unchanged.
@@ -2862,8 +2864,15 @@ public final class JCTransactionProbe extends Applet {
             case (byte)181:
               ArrayLogic.arrayCopyRepackNonAtomic(scratchA, (short)0, (short)256, scratchB, (short)0);
               break;
-            default:
+            case (byte)182:
               ArrayLogic.arrayFillGeneric(scratchB, (short)0, (short)256, scratchPattern, (short)0);
+              break;
+            case (byte)195:
+              ArrayLogic.arrayCopyRepack(scratchA, (short)0, (short)256, scratchB, (short)0);
+              break;
+            default:
+              ArrayLogic.arrayFillGenericNonAtomic(scratchB, (short)0, (short)256,
+                  scratchPattern, (short)0);
               break;
           }
         } catch (SystemException e) {
@@ -3005,8 +3014,42 @@ public final class JCTransactionProbe extends Applet {
         length = 2;
         break;
       }
+      case (byte)191:
+      case (byte)192:
+      case (byte)193:
+      case (byte)194: {
+        buffer[0] = 1;
+        try {
+          if (buffer[ISO7816.OFFSET_P1] == (byte)191) {
+            byte[] global = (byte[])JCSystem.makeGlobalArray(
+                JCSystem.ARRAY_TYPE_BYTE, (short)4660);
+            global[0] = 1;
+          } else if (buffer[ISO7816.OFFSET_P1] == (byte)192) {
+            Object[] global = (Object[])JCSystem.makeGlobalArray(
+                JCSystem.ARRAY_TYPE_OBJECT, (short)4660);
+            global[0] = this;
+          } else if (buffer[ISO7816.OFFSET_P1] == (byte)193) {
+            Object[] direct = new Object[4660];
+            direct[0] = this;
+          } else {
+            byte[] transientArray = JCSystem.makeTransientByteArray(
+                (short)4660, JCSystem.CLEAR_ON_RESET);
+            transientArray[0] = 1;
+          }
+        } catch (SystemException e) {
+          buffer[0] = (byte)(0xE0 | e.getReason());
+        }
+        length = 1;
+        break;
+      }
       case (byte)183: {
-        buffer[0] = scratchB == null ? (byte)0 : scratchB[0];
+        byte unchanged = 1;
+        if (scratchB != null) {
+          for (short i = 0; i < (short)scratchB.length; i++) {
+            if (scratchB[i] != 0) unchanged = 0;
+          }
+        }
+        buffer[0] = (byte)(scratchB == null || unchanged == 0 ? 1 : 0);
         length = 1;
         break;
       }

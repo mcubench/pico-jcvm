@@ -280,6 +280,19 @@ int main() {
                 internal_static_method, 1, descriptor_method_in_external_class,
                 sizeof(descriptor_method_in_external_class)),
         "StaticMethodref target listed under an external class record rejected");
+  const uint8_t descriptor_with_duplicate_method[] = {
+      1, 0, 0, 0, 0, 0, 0, 0, 0, 2,
+      0, 0, 0, 0x17, 0, 0, 0, 0, 0, 0, 0, 0,
+      0, 0, 0, 0x17, 0, 0, 0, 0, 0, 0, 0, 0};
+  check(!jcvm::cap_constant_pool_validation::
+            valid_descriptor_static_method_offsets(
+                internal_static_method, 1, descriptor_with_duplicate_method,
+                sizeof(descriptor_with_duplicate_method)),
+        "StaticMethodref target listed twice is rejected");
+  check(jcvm::cap_constant_pool_validation::
+            valid_descriptor_static_method_offsets(
+                nullptr, 0, descriptor_for_method_0x17, 10),
+        "Descriptor is not walked without internal StaticMethodrefs");
 
   const uint8_t one_exported_method[] = {1, 0, 0, 0, 1, 0, 3};
   const uint8_t method_stream[] = {0, 0, 0, 0};
