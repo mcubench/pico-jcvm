@@ -367,7 +367,8 @@ failing regression first. Batch hardware under REVIEW-FIX-HW-BATCH-20261206 in
 
 ### REV6-B10
 
-- [ ] Boot-time known-answer tests for a small core set (AES, SHA-256, RNG health, one RSA, one EC), reusing existing vectors; disable the algorithm and report `FAULT` on failure (CLIB-01).
+- [x] Boot-time known-answer tests for a small core set (AES, SHA-256, RNG health, one RSA, one EC), reusing existing vectors; disable the algorithm and report `FAULT` on failure (CLIB-01).
+  - Done 2026-12-08 (Step-Id `20261208-1610-rev6-b10-boot-kat`): `choupi/src/native_selftest.hpp/.cpp`. KATs: AES-128 ECB (FIPS-197), SHA-256 "abc", RSA-CRT 512-bit (new vector, runs the real `rsaCrtModExp`), P-256 x*G (RFC 6979 key), RNG continuous check (8 blocks of 4 words from the entropy source). A failure disables that algorithm (`require()` throws CryptoException.NO_SUCH_ALGORITHM) until reset and prints `FAULT selftest alg=<name> disabled`. Hooks are weak-linked in the owning native files, so profiles without an algorithm skip it (minimal and no_aes ARM builds link). Not done: boot cost not measured; the `FAULT` and `CHOUPI:SELFTEST` boot lines were not seen on hardware (the cycle log starts after boot); SHA-256/RSA/EC gates not exercised on hardware; not gated: SCP03, HMAC, DES, CFB/XTS/GCM/CCM, PQC, ECDSA key generation, RSA/EC key generation, other entropy copies (the TRNG path keeps its own per-call check).
 
 ### REV6-B11
 

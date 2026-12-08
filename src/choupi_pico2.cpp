@@ -360,6 +360,14 @@ int main_arm(void) {
 #ifdef CHOUPI_ENABLE_TELEMETRY
   printf("CHOUPI:STAGE fs_init:done\r\n");
 #endif
+  {
+    static const char *const kSelfTestNames[] = {"aes", "sha256", "rng", "rsa", "ec"};
+    const uint8_t failed = choupi_vm_run_selftests();
+    for (unsigned bit = 0; bit < 5; ++bit)
+      if (failed & (1U << bit))
+        printf("FAULT selftest alg=%s disabled\r\n", kSelfTestNames[bit]);
+    printf("CHOUPI:SELFTEST failed_mask=%02X\r\n", static_cast<unsigned>(failed));
+  }
   fflush(stdout);
 
   // Refresh once per VM instruction. If a native operation or handler wedges,

@@ -10,6 +10,7 @@
 #include "native_crypto_exception.hpp"
 #include "native_ec_key_store.hpp"
 #include "native_ec_group.hpp"
+#include "native_selftest.hpp"
 #include "native_secret_key.hpp"
 
 #include <cstdint>
@@ -317,6 +318,7 @@ jshort_t javacard_security_KeyAgreement_generateSecret(
         mbedtls_mpi_free(&product);
       }
     }
+    selftest::require(selftest::Alg::Ec);
     if (rc == 0) rc = mbedtls_ecp_mul(&group.value, &result, &scalar, &peer,
                                        randomBytes, nullptr);
   }

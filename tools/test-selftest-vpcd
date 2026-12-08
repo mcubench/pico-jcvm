@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# REV6-B10: force the AES boot self-test to fail on a CHOUPI_ENABLE_TEST_HOOKS
+# PC build (CHOUPI_SELFTEST_FAIL_MASK=1) and require that the AES vectors then
+# fail, while the same build passes them with no mask. Restores the normal build.
+set -euo pipefail
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+source "${repo_root}/tools/common.sh"
+require_host_usb_access
+log_dir="${repo_root}/artifacts/logs"
+mkdir -p "${log_dir}"
+restore_normal() {
+  CHOUPI_ENABLE_TEST_HOOKS=OFF "${repo_root}/tools/build-pc" --profile max_crypto \
+    > "${log_dir}/build-pc-selftest-restore.log" 2>&1
+}
+trap restore_normal EXIT
+CHOUPI_ENABLE_TEST_HOOKS=ON "${repo_root}/tools/build-pc" --profile max_crypto \
+  > "${log_dir}/build-pc-selftest-hooks.log" 2>&1
+"${repo_root}/tools/build-symm-crypto-probe" > /dev/null
+test_py="${repo_root}/tests/integration/test_symm_crypto_vpcd.py"
+if CHOUPI_SELFTEST_FAIL_MASK=1 "${repo_root}/tools/env" python3 "${test_py}" \
+    > "${log_dir}/selftest-aes-disabled.log" 2>&1; then
+  echo "TEST:FAIL aes_disabled_by_failed_selftest (AES vectors still passed)"; exit 1
+fi
+grep -q "TEST:FAIL custom APDU 17 status mismatch: expected=9000 actual=6F00" \
+  "${log_dir}/selftest-aes-disabled.log" || { echo "TEST:FAIL aes_disabled_unexpected_failure"; exit 1; }
+echo "TEST:PASS aes_disabled_by_failed_selftest"
+"${repo_root}/tools/env" python3 "${test_py}" > "${log_dir}/selftest-aes-enabled.log" 2>&1 ||
+  { echo "TEST:FAIL aes_enabled_without_forced_failure"; exit 1; }
+echo "TEST:PASS aes_enabled_without_forced_failure"
+echo "TEST:SUMMARY pass=2 fail=0"

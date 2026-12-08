@@ -10,6 +10,7 @@
 #include "native_crypto_exception.hpp"
 #include "native_rsa_cipher.hpp"
 #include "native_rsa_math.hpp"
+#include "native_selftest.hpp"
 
 #include "mbedtls/bignum.h"
 #include "mbedtls/platform_time.h"
@@ -123,6 +124,7 @@ void modExp(const std::vector<unsigned char> &modulus,
             const std::vector<unsigned char> &exponent,
             const std::vector<unsigned char> &input,
             std::vector<unsigned char> &output) {
+  selftest::require(selftest::Alg::Rsa);
   mbedtls_mpi n, e, x, rr;
   mbedtls_mpi_init(&n);
   mbedtls_mpi_init(&e);
@@ -290,6 +292,7 @@ static jshort_t transformRsa(
       components[i].assign(exponent.begin() + offset,
                            exponent.begin() + offset + crtPartLength);
     }
+    selftest::require(selftest::Alg::Rsa);
     result = rsaCrtModExp(modulus, components, encoded);
   } else {
     modExp(modulus, exponent, encoded, result);

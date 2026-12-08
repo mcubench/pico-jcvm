@@ -9,6 +9,7 @@
 #include "native_crypto_exception.hpp"
 #include "native_signature_digest.hpp"
 #include "native_rsa_math.hpp"
+#include "native_selftest.hpp"
 
 #include "mbedtls/bignum.h"
 #if JC_SUPPORT_SHA1
@@ -590,6 +591,7 @@ bool verifyPss(JC_Instance &signature, const std::vector<unsigned char> &hash,
 std::vector<unsigned char> modExp(const std::vector<unsigned char> &modulus,
                                   const std::vector<unsigned char> &exponent,
                                   const std::vector<unsigned char> &input) {
+  selftest::require(selftest::Alg::Rsa);
   mbedtls_mpi n, e, x, y;
   mbedtls_mpi_init(&n); mbedtls_mpi_init(&e);
   mbedtls_mpi_init(&x); mbedtls_mpi_init(&y);
@@ -619,6 +621,7 @@ std::vector<unsigned char> privateModExp(
     RsaSensitiveBufferGuard componentsGuard(components);
     for (uint16_t i = 0; i < components.size(); ++i)
       components[i] = keyComponent(signature, static_cast<uint16_t>(i + 2));
+    selftest::require(selftest::Alg::Rsa);
     return rsaCrtModExp(modulus, components, input);
   }
   auto exponent = keyComponent(signature, 1);
@@ -946,5 +949,7 @@ jbool_t rsaSignatureVerifyHash(JC_Instance &signature,
   RsaSensitiveBufferGuard valueGuard(value);
   return verify(signature, hashBytes, value) ? TRUE : FALSE;
 }
+namespace selftest { bool runRsaSelfTest() { return rsaKat(); } }
+
 } // namespace jcvm
 #endif

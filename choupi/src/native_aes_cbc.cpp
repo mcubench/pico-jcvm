@@ -6,13 +6,16 @@
     JC_SUPPORT_CIPHER_AES_ECB_PKCS5 || JC_SUPPORT_SIGNATURE_AES_MAC_128_NOPAD || \
     JC_SUPPORT_SIGNATURE_AES_CMAC_128
 #include "mbedtls/aes.h"
+#include "native_selftest.hpp"
 #include <vector>
 
 namespace jcvm {
+namespace selftest { bool runAesSelfTest() { return aesKat(); } }
 int cipherAesCbc(bool encrypt, std::vector<unsigned char> &key,
                  std::vector<unsigned char> &iv,
                  const std::vector<unsigned char> &input,
                  std::vector<unsigned char> &output) {
+  selftest::require(selftest::Alg::Aes);
   mbedtls_aes_context context;
   mbedtls_aes_init(&context);
   int result = encrypt
@@ -32,6 +35,7 @@ int cipherAesCbc(bool encrypt, std::vector<unsigned char> &key,
 int cipherAesEcb(bool encrypt, std::vector<unsigned char> &key,
                  const std::vector<unsigned char> &input,
                  std::vector<unsigned char> &output) {
+  selftest::require(selftest::Alg::Aes);
   mbedtls_aes_context context;
   mbedtls_aes_init(&context);
   int result = encrypt

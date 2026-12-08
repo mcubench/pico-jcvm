@@ -2,6 +2,7 @@
 
 #if JC_SUPPORT_CIPHER_AES_CTR || JC_SUPPORT_CIPHER_GETINSTANCE_AES_CTR
 #include "mbedtls/aes.h"
+#include "native_selftest.hpp"
 
 #include <cstddef>
 #include <vector>
@@ -14,6 +15,7 @@ int cipherAesCtr(std::vector<unsigned char> &key,
                  std::vector<unsigned char> &output) {
   if (counter.size() != 16 || streamBlock.size() != 16 || offset > 15)
     return -1;
+  selftest::require(selftest::Alg::Aes);
   mbedtls_aes_context context;
   mbedtls_aes_init(&context);
   int result = mbedtls_aes_setkey_enc(

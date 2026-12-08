@@ -7,6 +7,7 @@
 #include "jc_types/jc_array.hpp"
 #include "jc_types/jc_instance.hpp"
 #include "native_crypto_exception.hpp"
+#include "native_selftest.hpp"
 #include "mbedtls/sha1.h"
 #include "mbedtls/sha256.h"
 #include "mbedtls/sha512.h"
@@ -154,6 +155,7 @@ void withDigestContext(JC_Instance &instance, Operation operation,
 #if JC_SUPPORT_SHA224
   case 7:
 #endif
+    selftest::require(selftest::Alg::Sha256);
     return withDigestContext<mbedtls_sha256_context>(
         *buffer, [algorithm](auto *state) {
           return mbedtls_sha256_starts(state, algorithm == 7);
@@ -262,6 +264,10 @@ jref_t javacard_security_MessageDigest_getInstance(
     const jbyte_t algorithm, const jbool_t externalAccess) {
   return newDigest(algorithm, externalAccess, false);
 }
+
+#if JC_SUPPORT_SHA256
+namespace selftest { bool runSha256SelfTest() { return sha256Kat(); } }
+#endif
 
 jref_t javacard_security_MessageDigest_getInitializedMessageDigestInstance(
     const jbyte_t algorithm, const jbool_t externalAccess) {

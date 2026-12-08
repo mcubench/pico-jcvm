@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+build_dir="${repo_root}/build/tests/unit/native-selftest"
+
+"${repo_root}/tools/env" cmake -S "${repo_root}/tests/unit/native_selftest" \
+  -B "${build_dir}" > /dev/null
+"${repo_root}/tools/env" cmake --build "${build_dir}" \
+  --target native_selftest_test > /dev/null
+"${build_dir}/native_selftest_test"

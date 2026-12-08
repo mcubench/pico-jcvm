@@ -43397,3 +43397,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: n/a.
 - Decision: Keep.
 - Artifacts/logs: `README.md`
+
+## 2026-12-08 rev6 b10 boot known-answer tests (duration not measured)
+
+- Step-Id: `20261208-1610-rev6-b10-boot-kat`
+- Task: REV6-B10 (CLIB-01, CRY-19). Scope decided by the user 2026-12-06: AES, SHA-256, RNG health, one RSA, one EC.
+- When: start time not captured in this session; recorded at '2026-12-08 16:10 CET' (host clock).
+- Model: `Claude Sonnet 5.5`
+- Change: new `choupi/src/native_selftest.hpp/.cpp` (state, vectors, KATs, `choupi_vm_run_selftests`). Weak-linked hooks in `native_aes_cbc.cpp`, `native_message_digest.cpp`, `native_rsa_signature.cpp`, `native_ecdsa_signature.cpp`, `native_random.cpp`; `selftest::require()` gates in AES CBC/ECB/CTR, SHA-224/256 digest, RSA modExp and CRT (cipher and signature), ECDSA sign/verify, EC key agreement, `RandomData.getInstance`. Boot call and `FAULT selftest alg=<name> disabled` line in `src/choupi_pico2.cpp` and `choupi/src/main_pc.cpp`. Test hook `CHOUPI_SELFTEST_FAIL_MASK` (only with `CHOUPI_ENABLE_TEST_HOOKS`).
+- Validation: `tools/test-native-selftest` (new unit test): real vectors pass, a one-bit-corrupted AES/SHA-256/RSA/EC vector fails, stuck and repeating RNG sources fail, a failed algorithm's `require()` throws and the others stay enabled; 14 pass, 0 fail. The unit test was written with the module, so there is no earlier red run for it. `tools/test-selftest-vpcd` (new, hook build): with the AES bit forced failed the AES probe vectors fail (`6F00` at custom APDU 17); the same build without the mask passes. `test_symm_crypto_vpcd.py` 221 pass, `test-asymm-crypto-vpcd` rc 0 on the normal PC build. ARM `max_crypto`, `minimal` and `no_aes` builds link. `./tools/cycle choupi --profile max_crypto --serial F42DD9D07D6D2B07`: `CYCLE:PASS`, normal mode, 18 `TEST:PASS choupi_runtime`, no `FAULT`, UF2 sha256 `24a7fe1933143eda7545441847d7dcbd68a6df8801e705330c4d48c0d4bf7544`. `tools/test-symm-crypto-pcsc` with filter AES on that token: 96 pass, 0 fail (so the AES KAT did not falsely disable AES).
+- Result: A failed boot KAT disables the algorithm until reset. Not shown: the boot lines on hardware, SHA-256/RSA/EC/RNG on hardware after this change (`test-asymm-crypto-pcsc` expects a different vector set than this profile builds and exited early), boot-time cost, flash growth. `tools/test-randomness-sources` fails at HEAD and with this change alike (11 `get_rand_*` calls outside the shared generator). No persistence change, so `sync_bytes`/`journal_bytes` not measured.
+- Decision: Keep. Fix status stays with the independent reviewer or user.
+- Artifacts/logs: `choupi/src/native_selftest.hpp`, `tests/unit/native_selftest/`, `tools/test-native-selftest`, `tools/test-selftest-vpcd`, `artifacts/logs/cycle-choupi-20261208T154805Z.log`, `artifacts/logs/selftest-aes-disabled.log`

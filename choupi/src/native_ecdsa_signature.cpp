@@ -9,6 +9,7 @@
 #include "native_crypto_exception.hpp"
 #include "native_ec_key_store.hpp"
 #include "native_ec_group.hpp"
+#include "native_selftest.hpp"
 #include "native_secret_key.hpp"
 #include "native_signature_digest.hpp"
 
@@ -373,6 +374,7 @@ jshort_t ecdsaSignatureSign(JC_Instance &signature,
 jshort_t ecdsaSignatureSignHash(JC_Instance &signature,
     const std::vector<unsigned char> &hash,
     const std::shared_ptr<JC_Array> &output, jshort_t outputOffset) {
+  selftest::require(selftest::Alg::Ec);
   const uint8_t digestAlgorithm = static_cast<uint8_t>(signature.getField_Byte(
       ROM_FIELD_INDEX_JAVACARD_SECURITY_SIGNATURE_SIGNATURE_MESSAGEDIGESTALGORITHM));
   if (hash.size() != digestLength(digestAlgorithm))
@@ -421,6 +423,7 @@ jbool_t ecdsaSignatureVerifyHash(JC_Instance &signature,
     const std::vector<unsigned char> &hash,
     const std::shared_ptr<JC_Array> &expected, jshort_t expectedOffset,
     jshort_t expectedLength) {
+  selftest::require(selftest::Alg::Ec);
   if (!expected || expected->getType() != JAVA_ARRAY_T_BYTE)
     throw Exceptions::ArrayStoreException;
   if (expectedOffset < 0 || expectedLength < 0 ||
@@ -459,6 +462,8 @@ jbool_t ecdsaSignatureVerifyHash(JC_Instance &signature,
   mbedtls_mpi_free(&r); mbedtls_mpi_free(&s);
   return rc == 0 && der ? TRUE : FALSE;
 }
+
+namespace selftest { bool runEcSelfTest() { return ecKat(); } }
 
 } // namespace jcvm
 #endif

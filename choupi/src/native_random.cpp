@@ -4,6 +4,7 @@
 #include "javacard-support.h"
 #include "jc_types/jc_instance.hpp"
 #include "native_crypto_exception.hpp"
+#include "native_selftest.hpp"
 #include "native_random.hpp"
 
 #include <array>
@@ -281,6 +282,7 @@ void javacard_security_SecureRandomData_setSeed(
 #endif
 
 jref_t javacard_security_RandomData_getInstance(jbyte_t algorithm) {
+  selftest::require(selftest::Alg::Rng);
   if (!(algorithm == kSecureRandom && JC_SUPPORT_SECURE_RANDOM) &&
       !(algorithm == kPreseededDrbg && JC_SUPPORT_RANDOM_PRESEEDED_DRBG) &&
       !(algorithm == kPseudoRandom && JC_SUPPORT_RANDOM_PSEUDO) &&
@@ -373,5 +375,9 @@ void javacard_security_RandomData_setSeed(jref_t receiver,
   }
 #endif
 }
+
+#if JC_SUPPORT_SECURE_RANDOM || JC_SUPPORT_RANDOM_PRESEEDED_DRBG || JC_SUPPORT_RANDOM_PSEUDO
+namespace selftest { bool runRngSelfTest() { return rngKat(&entropyWord); } }
+#endif
 
 } // namespace jcvm

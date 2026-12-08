@@ -1,0 +1,40 @@
+#include "native_selftest.hpp"
+
+#ifdef CHOUPI_ENABLE_TEST_HOOKS
+#include <cstdlib>
+#endif
+
+// Each hook is defined by the native file that implements the algorithm, so
+// a profile without that algorithm simply has no hook and nothing to test.
+namespace jcvm::selftest {
+bool runAesSelfTest() __attribute__((weak));
+bool runSha256SelfTest() __attribute__((weak));
+bool runRngSelfTest() __attribute__((weak));
+bool runRsaSelfTest() __attribute__((weak));
+bool runEcSelfTest() __attribute__((weak));
+
+uint8_t runAll() {
+  failedMask() = 0;
+  struct Entry { Alg alg; bool (*hook)(); };
+  const Entry entries[] = {
+      {Alg::Aes, runAesSelfTest},   {Alg::Sha256, runSha256SelfTest},
+      {Alg::Rng, runRngSelfTest},   {Alg::Rsa, runRsaSelfTest},
+      {Alg::Ec, runEcSelfTest},
+  };
+  for (const Entry &entry : entries)
+    if (entry.hook != nullptr) record(entry.alg, entry.hook());
+#ifdef CHOUPI_ENABLE_TEST_HOOKS
+  // Test hook: CHOUPI_SELFTEST_FAIL_MASK=<n> forces those algorithms to fail
+  // (bit order as choupi_vm_run_selftests) so the disable path can be driven.
+  if (const char *forced = std::getenv("CHOUPI_SELFTEST_FAIL_MASK"))
+    for (uint8_t bit = 0; bit < static_cast<uint8_t>(Alg::Count); ++bit)
+      if ((std::strtoul(forced, nullptr, 0) >> bit) & 1U)
+        record(static_cast<Alg>(bit), false);
+#endif
+  return failedMask();
+}
+} // namespace jcvm::selftest
+
+extern "C" uint8_t choupi_vm_run_selftests(void) {
+  return jcvm::selftest::runAll();
+}
