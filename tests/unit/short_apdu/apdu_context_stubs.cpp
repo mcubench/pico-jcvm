@@ -1,4 +1,5 @@
 #include "jc_handlers/flashmemory.hpp"
+#include "jc_types/jc_instance.hpp"
 
 #include <cstdint>
 
@@ -17,7 +18,7 @@ uint32_t FlashMemory_Handler::persistentWriteRollbackGeneration() noexcept {
 }
 
 uint16_t FlashMemory_Handler::readPersistentArrayLength(
-    const fs::Tag &, FieldType, uint16_t, uint16_t) {
+    const fs::Tag &, FieldType, uint16_t, uint16_t, uint8_t) {
   throw Exceptions::IOException;
 }
 
@@ -42,4 +43,6 @@ void FlashMemory_Handler::addVolatileUndo(void *, VolatileRestore,
                                           std::vector<uint8_t>) {}
 void FlashMemory_Handler::forgetVolatileUndo(const void *) noexcept {}
 void FlashMemory_Handler::setAppletTransactionEndHook(void (*)(bool)) noexcept {}
+// No JC_Instance is constructed here, so the abort sweep never reaches one.
+void JC_Instance::nullReferenceFromOwner(jpackage_ID_t, jref_t) noexcept {}
 } // namespace jcvm

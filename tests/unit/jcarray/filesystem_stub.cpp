@@ -150,6 +150,19 @@ void JC_Instance::visitForeignReferencesForPackage(
   }
 }
 
+void JC_Instance::nullReferenceFromOwner(const jpackage_ID_t owner,
+                                        const jref_t reference) noexcept {
+  for (uint16_t index = 0; index < this->fields->size(); ++index) {
+    jc_field_t &field = this->fields->at(index);
+    if (field.reference_owner != owner || field.value != reference.compact()) {
+      continue;
+    }
+    field.type = FieldType::FIELD_TYPE_UNINITIALIZED;
+    field.value = 0;
+    field.reference_owner = 0xff;
+  }
+}
+
 void JC_Instance::clearForeignReferencesForPackage(
     const jpackage_ID_t package_id) noexcept {
   for (uint16_t index = 0; index < this->fields->size(); ++index) {
@@ -194,7 +207,7 @@ void FlashMemory_Handler::writePersistentArrayRange(
     const uint8_t *, bool) {}
 
 uint16_t FlashMemory_Handler::readPersistentArrayLength(
-    const fs::Tag &, FieldType, uint16_t, uint16_t) {
+    const fs::Tag &, FieldType, uint16_t, uint16_t, uint8_t) {
   throw Exceptions::IOException;
 }
 

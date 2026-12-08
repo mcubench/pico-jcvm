@@ -87,6 +87,25 @@ void *operator new[](const std::size_t size) {
   throw std::bad_alloc();
 }
 
+// The library's nothrow forms (std::stable_sort's temporary buffer) are freed
+// through the deletes above, so they must allocate with malloc too.
+void *operator new(const std::size_t size, const std::nothrow_t &) noexcept {
+  if (persistent_transaction_test::take_injected_allocation_failure()) {
+    return nullptr;
+  }
+  return std::malloc(size == 0 ? 1 : size);
+}
+
+void *operator new[](const std::size_t size, const std::nothrow_t &) noexcept {
+  if (persistent_transaction_test::take_injected_allocation_failure()) {
+    return nullptr;
+  }
+  void *memory = std::malloc(size == 0 ? 1 : size);
+  if (memory != nullptr && persistent_transaction_test::track_array_allocations)
+    ++persistent_transaction_test::tracked_array_allocations;
+  return memory;
+}
+
 void operator delete[](void *memory) noexcept {
   if (persistent_transaction_test::track_array_allocations)
     ++persistent_transaction_test::tracked_array_deallocations;

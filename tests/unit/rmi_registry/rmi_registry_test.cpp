@@ -1793,7 +1793,20 @@ void verify_shareable_cross_context_arguments() {
     malformed_int_stack.push_Reference(receiver);
     malformed_int_stack.push_Int(static_cast<jcvm::jint_t>(0x12345678));
     malformed_int_stack.push_Int(static_cast<jcvm::jint_t>(0x76543210));
-    malformed_int_stack.swap(1, 1);
+    // H07: swap may no longer split an int, so it cannot build this stack.
+    bool swap_refused = false;
+    try {
+      malformed_int_stack.swap(1, 1);
+    } catch (jcvm::Exceptions error) {
+      swap_refused = error == jcvm::Exceptions::SecurityException;
+    }
+    assert(swap_refused);
+    // An untyped pop still can: leave an orphaned int half under a short.
+    malformed_int_stack.pop();
+    malformed_int_stack.pop();
+    malformed_int_stack.pop();
+    malformed_int_stack.push_Short(0x1111);
+    malformed_int_stack.push_Int(static_cast<jcvm::jint_t>(0x76543210));
     assert(!jcvm::buildShareableTaggedInitialLocals(
         5, receiver, malformed_int_stack, locals, local_count));
 #endif
@@ -2038,7 +2051,17 @@ void verify_typed_operand_pops() {
   int_stack.push_Int(expected);
   assert(int_stack.pop_Int() == expected);
   int_stack.push_Int(expected);
-  int_stack.swap(1, 1);
+  // H07: swap may no longer split an int, so it cannot build this stack.
+  rejected = false;
+  try {
+    int_stack.swap(1, 1);
+  } catch (jcvm::Exceptions error) {
+    rejected = error == jcvm::SecurityException;
+  }
+  assert(rejected);
+  // An untyped pop still can: leave an orphaned int half under a short.
+  int_stack.pop();
+  int_stack.push_Short(0x1111);
   rejected = false;
   try {
     (void)int_stack.pop_Int();
