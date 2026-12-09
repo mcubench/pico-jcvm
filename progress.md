@@ -43642,3 +43642,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: physical tier works on hardware; `rollback-failure` regression open.
 - Decision: Keep. Investigate the `6A80` (suspect `2d528f4f`, unconfirmed).
 - Artifacts/logs: `build/sec-physical-wt/build/tests/security-unit/`, `build/sec-physical-wt/artifacts/logs/`
+
+## 2026-12-09 security testing plan: physical tier (duration not measured)
+
+- Step-Id: `20261209-1430-plan-physical-tier`
+- Task: User-requested update of the security testing plan for the physical tier (`56fb244a`, `96f1b865`).
+- When: start time not captured in this session; recorded on 2026-12-09 (host clock).
+- Model: `Claude Opus 5.5`
+- Change: `docs/security_testing_plan_opus_20261207.md`: item 11 marks the physical tier done and records the first EE11 run (11 pass, `rollback-failure-physical` fail, token restored); §2 marks `rollback-failure-physical` failing on HEAD; §3 adds the stale `cap-classref-bound` input; open items list the `rollback-failure` failure and missing cleanup trap and the two manual runners; §6 notes journal recovery is unverified on hardware for current firmware.
+- Validation: Documentation only; no tests re-run. Figures are from the `96f1b865` record.
+- Result: Plan reflects the physical tier.
+- Decision: Keep.
+- Artifacts/logs: `docs/security_testing_plan_opus_20261207.md`
