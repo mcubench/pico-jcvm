@@ -1,6 +1,6 @@
 # Security testing suite: state and improvement plan
 
-**Date:** 2026-12-07; updated 2026-12-08 with Campaign B (`docs/review_rt_kimi_20261207_2.md`), the committed harnesses (`3dbfe6b8`, `0ac53c5f`) and the unit-test repair (`7475d16b`)
+**Date:** 2026-12-07; updated 2026-12-08 with Campaign B (`docs/review_rt_kimi_20261207_2.md`), the committed harnesses (`3dbfe6b8`, `0ac53c5f`), the unit-test repair (`7475d16b`) and the security unit runner (`f59a3cbd`)
 **Author:** Claude (Opus 5.5)
 **Inputs:**
 - `docs/review_rt_kimi_20261206.md` (static review)
@@ -58,10 +58,11 @@ Campaign B found security unit tests that did not run. A follow-up check found m
 | `rmi-registry`, `jcarray`, `transient-allocation-failures` | `24527857` (shared `filesystem_stub.cpp`) | did not compile | pass |
 | `rmi-registry` | H07 `c1e4679c` (`swap` now refuses split ints; two cases relied on it) | uncaught exception at start | cases now assert the refusal and build the malformed stack with an untyped `pop()` |
 | `persistent-transaction` under ASan | test shim lacked nothrow `new` | `alloc-dealloc-mismatch` | passes normally and under ASan/UBSan |
+| `rp2350-fs-overlay` | RTK-04 `9701727d` (non-PC `heap.cpp` now calls `choupi_recoverable_allocation_enter/exit`) | did not link | no-op stubs in the test, `f59a3cbd`; found by the new runner on its first run |
 
 Validated on a clean export of HEAD `719dc12b`. The worktree held another session's unfinished `choupi/src/heap.cpp` edit, which does not compile.
 
-**Lesson:** three security fixes in two days broke five unit binaries, and none of their commits noticed, because nothing runs the unit tests together (item 11).
+**Lesson:** four security fixes in three days broke six unit binaries, and none of their commits noticed, because nothing ran the unit tests together. `tools/test-security-unit` (`f59a3cbd`, item 11) now does: `TEST:SUMMARY pass=44 fail=0` in the repo. It is not run automatically, so a fix still breaks tests unnoticed unless its author runs it.
 
 Still open:
 
@@ -69,7 +70,7 @@ Still open:
 
 ## 4. Improvements needed, most important first
 
-1. ~~**Fix the broken security unit tests.**~~ **Done** in `7475d16b` (§3). Five unit binaries run again. They will break again the same way until item 11 exists.
+1. ~~**Fix the broken security unit tests.**~~ **Done** in `7475d16b` (§3). Five unit binaries run again. `tools/test-security-unit` now runs them all; until a hook or CI runs it (item 11), a fix can still break them unnoticed.
 2. **Close the reproducibility gaps in the committed harnesses.** All three campaigns' sources are now in `tests/redteam/` (`3dbfe6b8`, `0ac53c5f`), but some still depend on state that only exists in `build/` or was never scripted:
    - `review-20261207b-native-sio/build-controls`: `prepare-controls.py` patches `InvokeSpecialApplet.java` and a Campaign A H05 JCA in place under `build/`, and no script records where that JCA came from. Make the patch produce a new file from committed inputs.
    - No build script was kept for `native_parse_driver.cpp` and `trace-throws.cpp` (capdiff), `AllocationProbe.java` (RTK-04), `RawDeleteProbe.java` (RTK-07 physical) or `Rtk01PhysicalSender.java`.
@@ -95,7 +96,11 @@ Still open:
 8. **Add upgrade and legacy-state tests.** The RTK-07 upgrade case and H04 both need archived old-firmware state as fixtures. Start with `build/review-20261207-cycles/registries/upgrade.bin`. Test that fixed firmware either repairs that state or deletes it cleanly; this starts as expected-fail.
 9. **Get a real power-cut rig.** Physical flash-tear testing (validation plan step 11) is blocked on hardware, not software: a controllable USB-power relay or external power switch. Until then, record "power tear: not assessed" rather than counting watchdog or test-hook results as tear evidence. Script the watchdog windows already tested, and add the missing ones: PIN retry/validated state, and a reset inside DELETE or GC.
 10. **Make the host comparison builds usable for lifecycle tests.** Fix or bypass the `fs.rs:825` DELETE assertion in archived emulators, or document which commits can't be used, so the pre/post-fix pattern covers deletion and reuse.
-11. **There is no single entry point and no CI.** Nothing runs "all security tests" with tiers. Add one script with three tiers: host unit + ASan, VPCD, physical. §3 shows why: three fixes broke five unit binaries unnoticed. At minimum, the host-unit tier should build and run every `tests/unit` target that links product sources.
+11. **Single entry point and CI: host-unit tier done, the rest open.** `tools/test-security-unit` (`f59a3cbd`) builds and runs 43 security unit runners plus `tests/unit/security_requirements_test.py`, prints `TEST:PASS`/`TEST:FAIL` and `TEST:SUMMARY`, and exits 1 on any failure. It runs `tools/build-pc --profile max_crypto` first when generated headers are missing. It fails when a `tools/test-*` runner that uses `tests/unit` is in neither its security list nor its tooling list (5 tooling runners excluded), so a new test cannot be skipped silently. Still open:
+    - **Automation.** Run it before commits (hook or AGENTS.md rule) or in CI. Today it runs only by hand.
+    - **VPCD and physical tiers.** No runner yet; next is a VPCD tier over the security `*-vpcd` tests, then the physical tier.
+    - **Sanitizers.** It runs each runner as written, so only the roughly 7 that already build with ASan/UBSan get them.
+    - **`util-compare` false pass.** Its "stays ROM Java" checks only grep for absence, so they pass when `build/choupi-pc/jni.hpp` is missing. The runner builds that header first; the test itself should fail on a missing input.
 12. **There is no resource-exhaustion test category.** RTK-04 and RTK-06 still have no fix and no test. Extend the fault-injection hook (`tools/test-frame-alloc-injection-vpcd`) to array, transient and `Util`/ArrayLogic scratch allocations, and to the CFG validator. The pass condition is a controlled status word, not a reset.
 13. **Firewall tests should compare victim state before and after.** The RTK-01 oracles do this well: 48 victims with exactly one changed, and then a persistent authorization flag checked after restart. Use them as the template for the SIO and firewall suites, which mostly check status words.
 14. **Fuzzing (validation plan step 7) is half done.** There are no libFuzzer harnesses, and none for CCID, SCP03, the linker or the interpreter. Campaign B notes that no generic bytecode fuzzing was run. Nothing runs nightly, and crashes are not automatically saved as regression tests.
@@ -107,7 +112,7 @@ Still open:
     - every native state that must stay outside transactions (OwnerPIN).
 16. **The hidden adversarial test set (validation plan step 17) doesn't exist.** RTK-05 already showed a fix test that passed while the bug remained.
 
-The quickest wins are items 11 (host-unit tier first), 4 and 7. The tests and inputs already exist, and the work is wiring.
+The quickest wins are items 11 (automate the host-unit runner, then the VPCD tier), 4 and 7. The tests and inputs already exist, and the work is wiring.
 
 ## 5. Open security work this plan does not close
 
@@ -122,4 +127,4 @@ The quickest wins are items 11 (host-unit tier first), 4 and 7. The tests and in
 
 ## 6. Risk
 
-Nothing yet stops another fix from breaking the unit tests again (§3). The red-team harnesses are committed but not wired, so nothing reruns them; a fix can regress silently. The pre-fix emulators, patched native-SIO inputs and generated CAPs are still only in `build/` (item 2), so a clean rebuild loses part of the ability to reproduce the vulnerable behaviour.
+A fix can still break the unit tests unnoticed (§3): `tools/test-security-unit` catches it only when someone runs it. The red-team harnesses are committed but not wired, so nothing reruns them; a fix can regress silently. The pre-fix emulators, patched native-SIO inputs and generated CAPs are still only in `build/` (item 2), so a clean rebuild loses part of the ability to reproduce the vulnerable behaviour.

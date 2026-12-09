@@ -43553,3 +43553,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: SEC-06 is not reachable through a dynamic import. H02 stays open pending a user decision on whether to fix the Descriptor-free association; H04 stays unconfirmed. No persistence change, so `sync_bytes`/`journal_bytes` not measured.
 - Decision: Keep. Fix status stays with the independent reviewer or user.
 - Artifacts/logs: `TODO.md`
+
+## 2026-12-09 security testing plan: security unit runner (duration not measured)
+
+- Step-Id: `20261209-0010-plan-security-unit-runner`
+- Task: User-requested update of the security testing plan for `tools/test-security-unit` (`f59a3cbd`).
+- When: start time not captured in this session; recorded on 2026-12-09 (host clock).
+- Model: `Claude Opus 5.5`
+- Change: `docs/security_testing_plan_opus_20261207.md` marks the host-unit tier of item 11 done, adds the `rp2350-fs-overlay` break from `9701727d` to §3, and lists what stays open: automation (hook or CI), VPCD and physical tiers, sanitizers, the `util-compare` false pass.
+- Validation: Documentation only; no tests re-run. Figures are from the `f59a3cbd` runs.
+- Result: Plan reflects the committed runner.
+- Decision: Keep.
+- Artifacts/logs: `docs/security_testing_plan_opus_20261207.md`
