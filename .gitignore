@@ -21,3 +21,4 @@ __pycache__/
 
 # JCAlgTest client resume state written to the working directory
 /Virtual PCD*.list*
+inbox/

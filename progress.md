@@ -43692,3 +43692,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Review documents tracked.
 - Decision: Keep. `inbox/` left untracked (not requested).
 - Artifacts/logs: `docs/`
+
+## 2026-12-09 ignore inbox/ (duration not measured)
+
+- Step-Id: `20261209-1525-gitignore-inbox`
+- Task: User-requested `.gitignore` entry for `inbox/`, merge to `main` and push.
+- When: recorded on 2026-12-09 (host clock).
+- Model: `Claude Opus 5.5`
+- Change: `.gitignore` adds `inbox/`.
+- Validation: `git status` no longer lists `inbox/`.
+- Result: `inbox/` ignored.
+- Decision: Keep.
+- Artifacts/logs: `.gitignore`
