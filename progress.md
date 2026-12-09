@@ -43589,3 +43589,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: VPCD tier runs as one command, about 25 minutes. The 14 PC/SC runners, including `rtk03-vpcd` and `scratch-alloc-vpcd`, are unvalidated here.
 - Decision: Keep.
 - Artifacts/logs: `tools/test-security-unit`, `build/tests/security-unit/`
+
+## 2026-12-09 security testing plan: VPCD tier (duration not measured)
+
+- Step-Id: `20261209-1030-plan-vpcd-tier`
+- Task: User-requested update of the security testing plan for the VPCD tier of `tools/test-security-unit` (`2f3a71b8`).
+- When: start time not captured in this session; recorded on 2026-12-09 (host clock).
+- Model: `Claude Opus 5.5`
+- Change: `docs/security_testing_plan_opus_20261207.md` item 11 marks the VPCD tier done and describes its classification, PC/SC skip rule and first run; open items now list the unrun PC/SC runners, the need for a clean tree, missing failure text and the physical tier. §6 notes that a run without host access does not cover the RTK-03 and B12 regressions.
+- Validation: Documentation only; no tests re-run. Figures are from the `2f3a71b8` runs.
+- Result: Plan reflects the committed VPCD tier.
+- Decision: Keep.
+- Artifacts/logs: `docs/security_testing_plan_opus_20261207.md`

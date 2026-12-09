@@ -1,6 +1,6 @@
 # Security testing suite: state and improvement plan
 
-**Date:** 2026-12-07; updated 2026-12-08 with Campaign B (`docs/review_rt_kimi_20261207_2.md`), the committed harnesses (`3dbfe6b8`, `0ac53c5f`), the unit-test repair (`7475d16b`) and the security unit runner (`f59a3cbd`)
+**Date:** 2026-12-07; updated 2026-12-08 with Campaign B (`docs/review_rt_kimi_20261207_2.md`), the committed harnesses (`3dbfe6b8`, `0ac53c5f`), the unit-test repair (`7475d16b`) and the security unit runner (`f59a3cbd`); updated 2026-12-09 with its VPCD tier (`2f3a71b8`)
 **Author:** Claude (Opus 5.5)
 **Inputs:**
 - `docs/review_rt_kimi_20261206.md` (static review)
@@ -96,9 +96,14 @@ Still open:
 8. **Add upgrade and legacy-state tests.** The RTK-07 upgrade case and H04 both need archived old-firmware state as fixtures. Start with `build/review-20261207-cycles/registries/upgrade.bin`. Test that fixed firmware either repairs that state or deletes it cleanly; this starts as expected-fail.
 9. **Get a real power-cut rig.** Physical flash-tear testing (validation plan step 11) is blocked on hardware, not software: a controllable USB-power relay or external power switch. Until then, record "power tear: not assessed" rather than counting watchdog or test-hook results as tear evidence. Script the watchdog windows already tested, and add the missing ones: PIN retry/validated state, and a reset inside DELETE or GC.
 10. **Make the host comparison builds usable for lifecycle tests.** Fix or bypass the `fs.rs:825` DELETE assertion in archived emulators, or document which commits can't be used, so the pre/post-fix pattern covers deletion and reuse.
-11. **Single entry point and CI: host-unit tier done, the rest open.** `tools/test-security-unit` (`f59a3cbd`) builds and runs 43 security unit runners plus `tests/unit/security_requirements_test.py`, prints `TEST:PASS`/`TEST:FAIL` and `TEST:SUMMARY`, and exits 1 on any failure. It runs `tools/build-pc --profile max_crypto` first when generated headers are missing. It fails when a `tools/test-*` runner that uses `tests/unit` is in neither its security list nor its tooling list (5 tooling runners excluded), so a new test cannot be skipped silently. Still open:
+11. **Single entry point and CI: host-unit and VPCD tiers done, the rest open.** `tools/test-security-unit` (`f59a3cbd`; `--tier unit|vpcd|all`, default `unit`) builds and runs 43 security unit runners plus `tests/unit/security_requirements_test.py`, prints `TEST:PASS`/`TEST:FAIL` and `TEST:SUMMARY`, and exits 1 on any failure. It runs `tools/build-pc --profile max_crypto` first when generated headers are missing. It fails when a `tools/test-*` runner that uses `tests/unit` is in neither its security list nor its tooling list (5 tooling runners excluded), so a new test cannot be skipped silently.
+
+    The VPCD tier (`2f3a71b8`) runs 35 security `*-vpcd` runners and lists 14 functional ones as excluded: crypto KATs, JCAlgTest, `division`, `load-only-static`, `vpcd-multipackage` and the shared `pc-vpcd-applet` harness. The split is a judgment call; review it. An unclassified `*-vpcd` runner fails the run. The 14 runners that use PC/SC (they call `require_host_usb_access`) print `TEST:SKIP` unless `PICO_JCVM_HOST_USB_ACCESS=1` is set and no campaign is live, because pcscd is shared with physical tokens (AGENTS.md). The summary reports `tier=` and `skip=`. First run on 2026-12-09: 18 pass, 3 fail, 14 skip, in about 25 minutes. The three failures were a compile error from another session's in-progress `flashmemory.cpp` edit (committed later as `2d528f4f`), and all three pass on the current tree. Still open:
     - **Automation.** Run it before commits (hook or AGENTS.md rule) or in CI. Today it runs only by hand.
-    - **VPCD and physical tiers.** No runner yet; next is a VPCD tier over the security `*-vpcd` tests, then the physical tier.
+    - **PC/SC part of the VPCD tier not yet run.** The 14 skipped runners include the RTK-03 (`rtk03-vpcd`), B12/RTK-04 (`scratch-alloc-vpcd`), SIO (`sio-cross-aid-vpcd`, `sio-cleanup-vpcd`) and self-test (`selftest-vpcd`) regressions. Run them once with host access.
+    - **Clean tree for the VPCD tier.** Each runner rebuilds `build/choupi-pc` from the worktree with its own flags. A concurrent session's unfinished edit therefore breaks the run, and the rebuild can change the emulator under that session. Run the tier from a clean export or a separate worktree.
+    - **Failure lines.** Some VPCD runners write their errors to `artifacts/logs/`, so the runner's `TEST:FAIL` line has no error text for them.
+    - **Physical tier.** No runner yet.
     - **Sanitizers.** It runs each runner as written, so only the roughly 7 that already build with ASan/UBSan get them.
     - **`util-compare` false pass.** Its "stays ROM Java" checks only grep for absence, so they pass when `build/choupi-pc/jni.hpp` is missing. The runner builds that header first; the test itself should fail on a missing input.
 12. **There is no resource-exhaustion test category.** RTK-04 and RTK-06 still have no fix and no test. Extend the fault-injection hook (`tools/test-frame-alloc-injection-vpcd`) to array, transient and `Util`/ArrayLogic scratch allocations, and to the CFG validator. The pass condition is a controlled status word, not a reset.
@@ -112,7 +117,7 @@ Still open:
     - every native state that must stay outside transactions (OwnerPIN).
 16. **The hidden adversarial test set (validation plan step 17) doesn't exist.** RTK-05 already showed a fix test that passed while the bug remained.
 
-The quickest wins are items 11 (automate the host-unit runner, then the VPCD tier), 4 and 7. The tests and inputs already exist, and the work is wiring.
+The quickest wins are items 11 (automate the host-unit runner; one host-access run of the VPCD tier), 4 and 7. The tests and inputs already exist, and the work is wiring.
 
 ## 5. Open security work this plan does not close
 
@@ -127,4 +132,4 @@ The quickest wins are items 11 (automate the host-unit runner, then the VPCD tie
 
 ## 6. Risk
 
-A fix can still break the unit tests unnoticed (§3): `tools/test-security-unit` catches it only when someone runs it. The red-team harnesses are committed but not wired, so nothing reruns them; a fix can regress silently. The pre-fix emulators, patched native-SIO inputs and generated CAPs are still only in `build/` (item 2), so a clean rebuild loses part of the ability to reproduce the vulnerable behaviour.
+A fix can still break the unit or VPCD tests unnoticed (§3): `tools/test-security-unit` catches it only when someone runs it. Without host access it skips 14 security VPCD runners, including the RTK-03 and B12 regressions, so a run without access does not prove they still pass. The red-team harnesses are committed but not wired, so nothing reruns them; a fix can regress silently. The pre-fix emulators, patched native-SIO inputs and generated CAPs are still only in `build/` (item 2), so a clean rebuild loses part of the ability to reproduce the vulnerable behaviour.
