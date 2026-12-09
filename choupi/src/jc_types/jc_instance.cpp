@@ -609,9 +609,10 @@ std::pair<jref_t, uint8_t> JC_Instance::getField_ReferenceWithOwner(
  */
 void JC_Instance::snapshotVolatileFields() {
   if (this->isPersistent() || this->fields == nullptr ||
+      this->getOwner().isGlobalHeap() ||
       !FlashMemory_Handler::needsVolatileUndo(this) ||
       this->getOwner().isRuntimeExceptionObject(this)) {
-    return; // JCRE-owned exception objects are not transactional.
+    return; // JCRE-owned global and exception objects are not transactional.
   }
   std::vector<uint8_t> contents(this->fields->size() * sizeof(jc_field_t));
   for (uint16_t i = 0; i < this->fields->size(); ++i) {
@@ -781,12 +782,6 @@ void JC_Instance::setField_Reference(const uint16_t index, const jref_t ref,
   const bool foreign_reference =
       !ref.isNullPointer() && !ref.isGlobalArray() &&
       !ref.isGlobalInstance() && effective_owner != this->packageID;
-  if (foreign_reference && this->isPersistent()) {
-    // The durable field encoding has no package provenance. Preserve the
-    // existing fail-closed behavior until cross-package serialization and
-    // restore have a stable identity format.
-    throw Exceptions::SecurityException;
-  }
   const auto record_field_write = [&](uint8_t stage, uint8_t exception_id) {
 #ifndef PC_VERSION
 #ifdef CHOUPI_ENABLE_TELEMETRY
@@ -913,8 +908,16 @@ void JC_Instance::setField_Reference(const uint16_t index, const jref_t ref,
     fs::Tag tag =
         FlashMemory_Handler::computeTag(this->recomputeOriginalTag(), index);
     try {
-      FlashMemory_Handler::setPersistentField_Reference(tag, ref,
-                                                        this->getOwner());
+      if (foreign_reference) {
+        Context *owner_context =
+            Context::findRetainedPackageContext(effective_owner);
+        if (owner_context == nullptr) throw Exceptions::SecurityException;
+        FlashMemory_Handler::setPersistentForeignReference(
+            tag, ref, effective_owner, owner_context->getHeap());
+      } else {
+        FlashMemory_Handler::setPersistentField_Reference(tag, ref,
+                                                          this->getOwner());
+      }
       record_field_write(4, 0);
     } catch (Exceptions exception) {
       record_field_write(12, static_cast<uint8_t>(exception));
@@ -1139,6 +1142,14 @@ auto JC_Instance::getFields() const -> decltype(fields) {
             FlashMemory_Handler::getPersistentField_Reference(
                 field_tag, const_cast<JC_Instance *>(this)->getOwner())
                 .compact());
+        field.reference_owner =
+            FlashMemory_Handler::getPersistentField_ReferenceOwner(field_tag, 0xff);
+        if (field.reference_owner != 0xff && field.reference_owner != 0xfe &&
+            !const_cast<JC_Instance *>(this)
+                 ->getOwner()
+                 .registerForeignReferenceInstance()) {
+          throw Exceptions::SecurityException;
+        }
       } catch (Exceptions exception) {
 #ifndef PC_VERSION
 #ifdef CHOUPI_ENABLE_TELEMETRY

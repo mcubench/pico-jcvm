@@ -635,6 +635,15 @@ uint16_t Interpretor::run() noexcept {
         if (bytecodes.dispatchJavaException(e)) {
           continue;
         }
+      } catch (const UncaughtJavaException &uncaught) {
+        // An uncaught nested exception is the dispatch result, not a VM-fatal
+        // dispatch failure. Preserve its class and owner for the SIO caller.
+        this->last_exception_id = Exceptions::NotYetImplemented;
+        this->last_uncaught_exception_reference = uncaught.reference;
+        this->last_uncaught_exception_owner = uncaught.owner;
+        this->status_word = 0x6f00;
+        stack.unwindToDepth(this->entryFrameDepth);
+        return this->status_word;
       } catch (...) {
         // If no Java handler matches, retain the existing VM-fatal path.
       }

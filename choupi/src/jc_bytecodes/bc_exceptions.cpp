@@ -480,6 +480,19 @@ void Bytecodes::doThrow(jref_t objectref, const uint8_t reference_owner) {
     }
   }
 
+  // A nested SIO caller needs the original class and reason; capture its
+  // object before the top-level path converts ISOException to a bare status.
+  if (this->enforce_exception_boundary &&
+      stack.frameDepth() <= this->exception_boundary_depth) {
+    uint8_t uncaught_owner = reference_owner;
+    if (uncaught_owner == Stack::kCurrentReferenceOwner) {
+      uncaught_owner = heap.isRuntimeExceptionReference(objectref)
+                           ? Stack::kGlobalReferenceOwner
+                           : static_cast<uint8_t>(context.getAppletID());
+    }
+    throw UncaughtJavaException{objectref.compact(), uncaught_owner};
+  }
+
   // An exception with no matching handler must not look like normal method
   // completion to the interpreter.
   const auto *package_info = exception_package.getCap().getHeader();
@@ -518,17 +531,6 @@ void Bytecodes::doThrow(jref_t objectref, const uint8_t reference_owner) {
           static_cast<uint16_t>(exception->getField_Short(0));
       throw ISOExceptionStatusWord{status_word};
     }
-  }
-
-  if (this->enforce_exception_boundary &&
-      stack.frameDepth() <= this->exception_boundary_depth) {
-    uint8_t uncaught_owner = reference_owner;
-    if (uncaught_owner == Stack::kCurrentReferenceOwner) {
-      uncaught_owner = heap.isRuntimeExceptionReference(objectref)
-                           ? Stack::kGlobalReferenceOwner
-                           : static_cast<uint8_t>(context.getAppletID());
-    }
-    throw UncaughtJavaException{objectref.compact(), uncaught_owner};
   }
 
   throw Exceptions::SecurityException;

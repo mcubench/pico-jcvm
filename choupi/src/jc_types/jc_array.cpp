@@ -660,6 +660,17 @@ jpackage_ID_t JC_Array::getReferenceEntryOwner(const uint16_t index) {
   if (this->type != JAVA_ARRAY_T_REFERENCE) {
     return kNoGlobalReferenceOwner;
   }
+  if (this->isPersistent() && !this->isTransientArray()) {
+    const fs::Tag field_tag =
+        FlashMemory_Handler::computeTag(this->computeTag(), index);
+    const jpackage_ID_t owner =
+        FlashMemory_Handler::getPersistentField_ReferenceOwner(field_tag, 0xff);
+    if (owner != 0xff && owner != 0xfe &&
+        !this->getOwner().registerForeignReferenceArray(this)) {
+      throw Exceptions::SecurityException;
+    }
+    return owner;
+  }
   if (this->getOwner().isGlobalHeap()) {
     return this->global_reference_owners.at(index);
   }
@@ -978,7 +989,6 @@ void JC_Array::setReferenceEntry(const uint16_t index, const jref_t value,
   bool object_component_array = false;
 #ifdef JCVM_FIREWALL_CHECKS
   if (foreign_reference && !this->getOwner().isGlobalHeap() &&
-      !this->isPersistent() &&
       this->type == jc_array_type::JAVA_ARRAY_T_REFERENCE &&
       this->reference_type != 0xFFFF) {
     // The component class index belongs to the allocating package (B11).
@@ -996,16 +1006,9 @@ void JC_Array::setReferenceEntry(const uint16_t index, const jref_t value,
     }
   }
 #endif
-  if (foreign_reference && this->isPersistent()) {
-    // Persistent foreign references need a stable cross-package object
-    // identity in the flash format. Keep failing closed until that format is
-    // implemented.
-    throw Exceptions::SecurityException;
-  }
   if (foreign_reference &&
       !this->getOwner().isGlobalHeap() &&
-      (this->isPersistent() ||
-       this->type != jc_array_type::JAVA_ARRAY_T_REFERENCE ||
+      (this->type != jc_array_type::JAVA_ARRAY_T_REFERENCE ||
        this->getOwner().getOwner() != context.getAppletID())) {
     // Only volatile reference arrays owned by the active applet may retain
     // foreign entries. Context routes their roots into the referenced package
@@ -1145,8 +1148,17 @@ void JC_Array::setReferenceEntry(const uint16_t index, const jref_t value,
       this->array[tag.len + sizeof(tag.len) + offset + 1] =
           LOW_BYTE_SHORT(value.compact());
     } else {
-      FlashMemory_Handler::setPersistentField_Array_Reference(tag, index, value,
-                                                              this->getOwner());
+      if (foreign_reference) {
+        Context *owner_context =
+            Context::findRetainedPackageContext(value_owner);
+        if (owner_context == nullptr) throw Exceptions::SecurityException;
+        const fs::Tag field_tag = FlashMemory_Handler::computeTag(tag, index);
+        FlashMemory_Handler::setPersistentForeignReference(
+            field_tag, value, value_owner, owner_context->getHeap());
+      } else {
+        FlashMemory_Handler::setPersistentField_Array_Reference(
+            tag, index, value, this->getOwner());
+      }
     }
   } else {
 

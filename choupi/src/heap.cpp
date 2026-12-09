@@ -520,26 +520,33 @@ bool Heap::visitReachableForeignReferences(
     for (auto array_it = storage->foreign_reference_arrays.begin();
          array_it != storage->foreign_reference_arrays.end();) {
       JC_Array *array = *array_it;
-      if (array == nullptr || !array->hasForeignReferenceEntries()) {
+      const bool persistent_array =
+          array != nullptr && array->isPersistent() && !array->isTransientArray();
+      if (array == nullptr ||
+          (!persistent_array && !array->hasForeignReferenceEntries())) {
         array_it = storage->foreign_reference_arrays.erase(array_it);
         continue;
       }
       if (array->heap_mark == 2) {
-        for (uint16_t index = 0; index < array->size(); ++index) {
-          const jpackage_ID_t package_id =
-              array->getReferenceEntryOwner(index);
-          if (package_id == 0xff || package_id == 0xfe) continue;
-          const jref_t reference = array->getReferenceEntry(index);
-          if (!reference.isNullPointer()) {
-            visitor(package_id, reference, visitor_context);
+        try {
+          for (uint16_t index = 0; index < array->size(); ++index) {
+            const jpackage_ID_t package_id =
+                array->getReferenceEntryOwner(index);
+            if (package_id == 0xff || package_id == 0xfe) continue;
+            const jref_t reference = array->getReferenceEntry(index);
+            if (!reference.isNullPointer()) {
+              visitor(package_id, reference, visitor_context);
+            }
           }
+        } catch (...) {
+          return false;
         }
       }
       ++array_it;
     }
     for (const auto &instance : storage->instances) {
       if (!instance || instance->heap_mark != 2 ||
-          !instance->hasForeignReferenceFields()) {
+          (!instance->isPersistent() && !instance->hasForeignReferenceFields())) {
         continue;
       }
       try {
@@ -1644,7 +1651,10 @@ void Heap::visitChildReferences(JC_Array &array,
               legacy_tag, *this);
         }
         if (!child.isNullPointer()) {
-          visitor(child, visitor_context);
+          const jpackage_ID_t owner =
+              FlashMemory_Handler::getPersistentField_ReferenceOwner(failing_tag,
+                                                                     0xff);
+          if (owner == 0xff || owner == 0xfe) visitor(child, visitor_context);
         }
       } catch (const Exceptions exception) {
 #if defined(CHOUPI_ENABLE_TELEMETRY)
@@ -1726,7 +1736,14 @@ void Heap::visitChildReferences(const JC_Instance &instance,
               FlashMemory_Handler::getPersistentField_ReferenceStrict(
                   field_tag, *this);
           if (!child.isNullPointer()) {
-            visitor(child, visitor_context);
+            const jpackage_ID_t owner =
+                FlashMemory_Handler::getPersistentField_ReferenceOwner(field_tag,
+                                                                       0xff);
+            if (owner == 0xff || owner == 0xfe) {
+              visitor(child, visitor_context);
+            } else if (!this->registerForeignReferenceInstance()) {
+              throw Exceptions::SecurityException;
+            }
           }
           break;
         }
@@ -1785,7 +1802,9 @@ void Heap::visitChildReferences(const JC_Instance &instance,
         if (child.isArray() != expects_array) {
           throw Exceptions::SecurityException;
         }
-        visitor(child, visitor_context);
+        if (field.reference_owner == 0xff || field.reference_owner == 0xfe) {
+          visitor(child, visitor_context);
+        }
         break;
       }
       case FieldType::FIELD_TYPE_BYTE:

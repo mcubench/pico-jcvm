@@ -295,6 +295,61 @@ int main() {
   }
 
   {
+    constexpr uint8_t package = 0x31;
+    constexpr uint8_t creator = 0x71;
+    constexpr uint8_t sibling = 0x72;
+    constexpr uint8_t aid[] = {0xA0, 0x00, 0x00, 0x00, 0x62};
+    jcvm::Context context(creator, package);
+    const auto array = context.getHeap().addArray(
+        1, jcvm::jc_array_type::JAVA_ARRAY_T_BYTE);
+    const uint16_t previous_field_count =
+        persistent_transaction_test::instance_field_count;
+    persistent_transaction_test::instance_field_count = 0;
+    const auto instance = context.getHeap().addInstance(
+        jcvm::JC_Instance(context.getHeap(), package, 7));
+    const bool sibling_active = context.activateAppletInstance(
+        sibling, aid, sizeof(aid));
+    const auto array_tag = make_tag(0xd3);
+    const auto instance_tag = make_tag(0xd4);
+    jcvm::FlashMemory_Handler::setPersistentForeignReference(
+        array_tag, array, package, context.getHeap());
+    jcvm::FlashMemory_Handler::setPersistentForeignReference(
+        instance_tag, instance, package, context.getHeap());
+    const auto alias_tag = [](const jcvm::fs::Tag &tag) {
+      jcvm::fs::Tag alias{};
+      alias.value[0] = 0x03;
+      alias.value[1] = creator;
+      alias.value[2] = package;
+      alias.value[3] = 0xff;
+      alias.value[4] = 0xfc;
+      alias.value[5] = tag.len;
+      std::memcpy(alias.value + 6, tag.value, tag.len);
+      alias.len = static_cast<uint8_t>(6 + tag.len);
+      return alias;
+    };
+    const auto array_alias = alias_tag(array_tag);
+    const auto instance_alias = alias_tag(instance_tag);
+    // The sibling facade must not overwrite the creating applet's identity.
+    auto wrong_alias = array_alias;
+    wrong_alias.value[1] = sibling;
+    const bool sibling_aliases_use_creator =
+        sibling_active &&
+        !persistent_transaction_test::read(array_alias.value,
+                                           array_alias.len).empty() &&
+        !persistent_transaction_test::read(instance_alias.value,
+                                           instance_alias.len).empty() &&
+        persistent_transaction_test::read(wrong_alias.value,
+                                          wrong_alias.len).empty() &&
+        jcvm::FlashMemory_Handler::getPersistentField_ReferenceOwner(
+            array_tag, 0xff) == package &&
+        jcvm::FlashMemory_Handler::getPersistentField_ReferenceOwner(
+            instance_tag, 0xff) == package;
+    expect(sibling_aliases_use_creator,
+           "persistent_foreign_references_use_creating_sibling_owner");
+    persistent_transaction_test::instance_field_count = previous_field_count;
+  }
+
+  {
     constexpr uint8_t server_aid[] = {0xA0, 0x00, 0x00, 0x00, 0x63};
     jcvm::Context server_context(0x31, 0x41);
     jcvm::Context client_context(0x32, 0x42);

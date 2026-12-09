@@ -1886,6 +1886,23 @@ FieldType FlashMemory_Handler::getPersistentField_TypeImpl(
   if (data[0] == FieldType::FIELD_TYPE_SHAREABLE_PROXY_OBJECT) {
     return FieldType::FIELD_TYPE_OBJECT;
   }
+  if (data[0] == FieldType::FIELD_TYPE_FOREIGN_REFERENCE) {
+    if (length < 3 || data[1] == 0xfe || data[1] == 0xff || data[2] < 6 ||
+        data[2] > TAG_MAX_LENGTH || length != 3u + data[2] ||
+        alias_depth >= kMaxPersistentAliasDepth) {
+      throw Exceptions::SecurityException;
+    }
+    const uint8_t *target_data = data + 3;
+    if (target_data[0] != 0x03 || target_data[2] != data[1] ||
+        target_data[3] != 0xff || target_data[4] != 0xfc) {
+      throw Exceptions::SecurityException;
+    }
+    fs::Tag target_tag{};
+    target_tag.len = data[2];
+    std::memcpy(target_tag.value, target_data, target_tag.len);
+    return FlashMemory_Handler::getPersistentField_TypeImpl(
+        target_tag, static_cast<uint8_t>(alias_depth + 1));
+  }
   return static_cast<FieldType>(data[0]);
 }
 
@@ -2061,8 +2078,16 @@ void FlashMemory_Handler::setPersistentForeignReference(
       owner_package == 0xff) {
     throw Exceptions::SecurityException;
   }
-  // Arrays are the creator's own (A1); the caller rejects other owners'.
-  if (!value.isArray()) {
+  Heap *target_heap = &owner_heap;
+  if (value.isArray()) {
+    const auto array = owner_heap.getArray(value);
+    Heap *expected_heap = Context::findRetainedAppletHeap(
+        owner_package, array->getOwner().getOwner());
+    if (expected_heap != &array->getOwner()) {
+      throw Exceptions::SecurityException;
+    }
+    target_heap = expected_heap;
+  } else {
     const auto instance = owner_heap.getInstance(value);
     if (instance->isShareableProxyPlaceholder()) {
       throw Exceptions::SecurityException;
@@ -2074,11 +2099,19 @@ void FlashMemory_Handler::setPersistentForeignReference(
         throw Exceptions::SecurityException;
       }
     }
+    // Shared package storage can contain sibling objects. Persist the actual
+    // creating facade, not whichever sibling the package context has active.
+    Heap *expected_heap = Context::findRetainedAppletHeap(
+        owner_package, instance->getOwner().getOwner());
+    if (expected_heap != &instance->getOwner()) {
+      throw Exceptions::SecurityException;
+    }
+    target_heap = expected_heap;
   }
 
   fs::Tag target_tag{};
   target_tag.value[0] = 0x03;
-  target_tag.value[1] = static_cast<uint8_t>(owner_heap.getOwner());
+  target_tag.value[1] = static_cast<uint8_t>(target_heap->getOwner());
   target_tag.value[2] = owner_package;
   target_tag.value[3] = 0xff;
   target_tag.value[4] = 0xfc;
@@ -2089,7 +2122,7 @@ void FlashMemory_Handler::setPersistentForeignReference(
   // deletion and persistent inventory find it even though the static root is
   // owned by another package.
   FlashMemory_Handler::setPersistentField_Reference(target_tag, value,
-                                                     owner_heap);
+                                                     *target_heap);
 
   std::vector<uint8_t> wrapper(3 + target_tag.len);
   wrapper[0] = static_cast<uint8_t>(FieldType::FIELD_TYPE_FOREIGN_REFERENCE);

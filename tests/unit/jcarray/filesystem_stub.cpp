@@ -223,6 +223,11 @@ jref_t FlashMemory_Handler::getPersistentField_ReferenceStrict(
   return jref_t{};
 }
 
+uint8_t FlashMemory_Handler::getPersistentField_ReferenceOwner(
+    const fs::Tag &, const uint8_t default_owner) {
+  return default_owner;
+}
+
 const uint8_t *FlashMemory_Handler::borrowPersistentArrayData(
     const fs::Tag &, FieldType, uint16_t, uint8_t) {
   throw Exceptions::IOException;
@@ -249,6 +254,9 @@ const jref_t FlashMemory_Handler::getPersistentField_Array_Reference(
 
 void FlashMemory_Handler::setPersistentField_Array_Reference(
     const fs::Tag &, const uint16_t, const jref_t, Heap &) {}
+
+void FlashMemory_Handler::setPersistentForeignReference(
+    const fs::Tag &, const jref_t, const jpackage_ID_t, Heap &) {}
 
 std::pair<Package, const uint8_t *>
 ConstantPool_Handler::resolveClassref(const jc_cap_class_ref, const bool) {
