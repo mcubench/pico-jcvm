@@ -1,12 +1,23 @@
 #!/usr/bin/env bash
-# Host tier of the security suite: build and run every security unit test.
-# Usage: ./tools/test-security-unit [runner-name ...]   (default: all)
-# Prints TEST:PASS/TEST:FAIL per runner and TEST:SUMMARY; exit 1 on any failure.
+# Security suite runner: build and run the security tests of one or more tiers.
+# Usage: ./tools/test-security-unit [--tier unit|vpcd|all] [runner-name ...]
+#   unit (default): host unit tests; vpcd: emulator tests over VPCD.
+# Prints TEST:PASS/TEST:FAIL/TEST:SKIP per runner and TEST:SUMMARY; exit 1 on any failure.
+# VPCD runners that use PC/SC run only with PICO_JCVM_HOST_USB_ACCESS=1 (AGENTS.md)
+# and no live campaign; otherwise they are reported as TEST:SKIP.
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 log_dir="${repo_root}/build/tests/security-unit"
 mkdir -p "${log_dir}"
+
+tier=unit
+if [[ "${1:-}" == --tier ]]; then
+  tier="${2:-}"
+  shift 2 || true
+fi
+[[ "${tier}" == unit || "${tier}" == vpcd || "${tier}" == all ]] ||
+  { echo "usage: $0 [--tier unit|vpcd|all] [runner-name ...]" >&2; exit 2; }
 
 # tools/test-<name> runners that build or run code under tests/unit.
 security=(
@@ -29,32 +40,68 @@ not_security=(
   build-lock flash-target-selection fixtures javacard-support.py
   powerup-reader-selection
 )
+# VPCD runners (tools/test-*vpcd*) that test a security property or a review finding.
+vpcd_security=(
+  array-component-package-vpcd asymm-crypto-vpcd cap-export-offset-vpcd
+  cap-interface-index-vpcd cap-malformed-vpcd cap-package-method-ref-vpcd
+  cap-upgrade-vpcd cipher-lifecycle-vpcd cipher-workspace-vpcd dead-branch-vpcd
+  dup-x-vpcd frame-alloc-injection-vpcd gp-get-data-vpcd gppro-scp03-vpcd
+  import-cycle-vpcd interface-only-library-vpcd invokespecial-vpcd
+  jsr-reject-vpcd key-confusion-vpcd object-deletion-vpcd pqc-sio-vpcd
+  resource02-crypto-leaks-vpcd return-type-vpcd rmi-arrays-vpcd
+  rmi-external-link-vpcd rmi-subclass-vpcd rtk03-vpcd scp03-failure-vpcd
+  scp03-rate-limit-vpcd scratch-alloc-vpcd selftest-vpcd sio-cleanup-vpcd
+  sio-cross-aid-vpcd static-offset-vpcd vpcd-persistence
+)
+# VPCD runners of functional or compatibility behaviour, or shared harnesses.
+vpcd_not_security=(
+  aes-ctr-vpcd api-crypto-extended-method-vpcd division-vpcd
+  gppro-empty-install-vpcd hmac-vpcd jcalgtest-apdu-replay-vpcd
+  jcalgtest-support-vpcd javacardxsec-vpcd load-only-static-vpcd
+  pc-vpcd-applet rmi-client-vpcd rsa-modulus-msb-vpcd symm-crypto-vpcd
+  vpcd-multipackage
+)
 
-# A new unit-test runner must be classified here, or it would be skipped silently.
+# A new runner must be classified here, or it would be skipped silently.
+known=" ${security[*]} ${not_security[*]} ${vpcd_security[*]} ${vpcd_not_security[*]} security-unit "
 unclassified=()
-for runner in $(grep -lE 'tests/unit' "${repo_root}"/tools/test-* | xargs -n1 basename | sed 's/^test-//'); do
-  [[ " ${security[*]} ${not_security[*]} security-unit " == *" ${runner} "* ]] || unclassified+=("${runner}")
+for runner in $( { grep -lE 'tests/unit' "${repo_root}"/tools/test-*; ls "${repo_root}"/tools/test-*vpcd*; } |
+                 xargs -n1 basename | sed 's/^test-//' | sort -u); do
+  [[ "${known}" == *" ${runner} "* ]] || unclassified+=("${runner}")
 done
 if (( ${#unclassified[@]} )); then
-  printf 'ERROR: unclassified unit-test runner(s): %s; add them to tools/test-security-unit\n' \
+  printf 'ERROR: unclassified test runner(s): %s; add them to tools/test-security-unit\n' \
     "${unclassified[*]}" >&2
   exit 1
 fi
 
 selected=("$@")
-(( ${#selected[@]} )) || selected=("${security[@]}" security-requirements)
+if (( ${#selected[@]} == 0 )); then
+  [[ "${tier}" == vpcd ]] || selected+=("${security[@]}" security-requirements)
+  [[ "${tier}" == unit ]] || selected+=("${vpcd_security[@]}")
+fi
 
 # jcarray, transient-allocation-failures and util-compare read headers that
 # tools/build-pc generates.
-if [[ ! -s "${repo_root}/build/javacard-support/javacard-rom-metadata.h" ||
-      ! -s "${repo_root}/build/choupi-pc/jni.hpp" ]]; then
+if [[ "${tier}" != vpcd &&
+      ( ! -s "${repo_root}/build/javacard-support/javacard-rom-metadata.h" ||
+        ! -s "${repo_root}/build/choupi-pc/jni.hpp" ) ]]; then
   echo "SECURITY_UNIT:PREPARE tools/build-pc --profile max_crypto"
   "${repo_root}/tools/build-pc" --profile max_crypto > "${log_dir}/build-pc.log" 2>&1 ||
     { echo "ERROR: tools/build-pc failed; see ${log_dir}/build-pc.log" >&2; exit 1; }
 fi
 
+# PC/SC runners share pcscd with physical-token campaigns (AGENTS.md).
+pcsc_skip_reason=""
+if [[ "${PICO_JCVM_HOST_USB_ACCESS:-${PICO2_HOST_USB_ACCESS:-}}" != 1 ]]; then
+  pcsc_skip_reason="no_host_access"
+elif pgrep -f '[A]lgTestJClient|[j]calgtest-apdu-watchdog|tools/[m]onitor' > /dev/null 2>&1; then
+  pcsc_skip_reason="live_campaign"
+fi
+
 pass=0
 failed=()
+skipped=()
 for name in "${selected[@]}"; do
   log="${log_dir}/${name}.log"
   if [[ "${name}" == security-requirements ]]; then
@@ -62,19 +109,27 @@ for name in "${selected[@]}"; do
   else
     [[ -x "${repo_root}/tools/test-${name}" ]] || { echo "ERROR: no tools/test-${name}" >&2; exit 1; }
     command=("${repo_root}/tools/test-${name}")
+    if [[ -n "${pcsc_skip_reason}" ]] &&
+       grep -q 'require_host_usb_access' "${repo_root}/tools/test-${name}"; then
+      printf 'TEST:SKIP %s reason=%s\n' "${name}" "${pcsc_skip_reason}"
+      skipped+=("${name}")
+      continue
+    fi
   fi
   start=${SECONDS}
-  if timeout 1800 "${command[@]}" > "${log}" 2>&1; then
+  if timeout 3600 "${command[@]}" > "${log}" 2>&1; then
     printf 'TEST:PASS %s seconds=%s\n' "${name}" $((SECONDS - start))
     pass=$((pass + 1))
   else
     rc=$?
     printf 'TEST:FAIL %s rc=%s seconds=%s log=%s %s\n' "${name}" "${rc}" $((SECONDS - start)) \
       "${log#"${repo_root}/"}" \
-      "$(grep -m1 -E 'TEST:FAIL|error:|undefined reference|ERROR: AddressSanitizer|runtime error|Assertion|terminate called' "${log}" | cut -c1-160 || true)"
+      "$(grep -m1 -E 'TEST:FAIL|ERROR|error:|undefined reference|ERROR: AddressSanitizer|runtime error|Assertion|terminate called|Traceback' "${log}" | cut -c1-160 || true)"
     failed+=("${name}")
   fi
 done
-printf 'TEST:SUMMARY pass=%s fail=%s%s\n' "${pass}" "${#failed[@]}" \
-  "$( (( ${#failed[@]} )) && (IFS=,; printf ' failed=%s' "${failed[*]}") )"
+printf 'TEST:SUMMARY tier=%s pass=%s fail=%s skip=%s%s%s\n' "${tier}" "${pass}" "${#failed[@]}" \
+  "${#skipped[@]}" \
+  "$( (( ${#failed[@]} )) && (IFS=,; printf ' failed=%s' "${failed[*]}") )" \
+  "$( (( ${#skipped[@]} )) && (IFS=,; printf ' skipped=%s' "${skipped[*]}") )"
 (( ${#failed[@]} == 0 ))

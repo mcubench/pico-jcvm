@@ -43577,3 +43577,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: install() starts at depth 0 and can run its own transaction on the PC emulator. Install atomicity is unchanged when the applet does not use the new path. `sync_bytes`/`journal_bytes` not measured; the change adds no writes unless an applet nests, and a nested abort writes no sync.
 - Decision: Keep. Fix status stays with the independent reviewer or user.
 - Artifacts/logs: `choupi/src/jc_handlers/flashmemory.cpp`, `tests/fixtures/local/jcsystem_transaction_applet/JCTransactionProbe.java`
+
+## 2026-12-09 security runner VPCD tier (duration not measured)
+
+- Step-Id: `20261209-1010-security-runner-vpcd-tier`
+- Task: User-requested VPCD tier for the security runner (security testing plan item 11).
+- When: start time not captured in this session; recorded at '2026-12-09 10:10 CET' (host clock).
+- Model: `Claude Opus 5.5`
+- Change: `tools/test-security-unit --tier unit|vpcd|all` (default `unit`). The VPCD tier runs 35 security VPCD runners; 14 functional ones are listed as excluded, and an unclassified `tools/test-*vpcd*` runner fails the run. Runners that call `require_host_usb_access` print `TEST:SKIP` unless `PICO_JCVM_HOST_USB_ACCESS=1` and no campaign is live. Summary adds `tier=` and `skip=`.
+- Validation: Full VPCD tier: 18 pass, 3 fail, 14 skip. The three failures (`cipher-lifecycle-vpcd`, `dead-branch-vpcd`, `dup-x-vpcd`) were a `flashmemory.cpp` compile error from concurrent in-progress work, later committed as `2d528f4f`; re-run on the current tree: 3 pass. PC/SC runners not run (no host access). Unit tier spot check and argument checks pass.
+- Result: VPCD tier runs as one command, about 25 minutes. The 14 PC/SC runners, including `rtk03-vpcd` and `scratch-alloc-vpcd`, are unvalidated here.
+- Decision: Keep.
+- Artifacts/logs: `tools/test-security-unit`, `build/tests/security-unit/`
