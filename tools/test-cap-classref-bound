@@ -19,7 +19,7 @@ order = ("Header", "Directory", "Import", "Applet", "Class", "Method",
 images = {
     "jcalgtest-cap21": m.CAP_PATH,
     "sio-contract-cap21": Path("build/sio-cross-aid-fixture/contract-cap/sio/contract/javacard/contract.cap"),
-    "rmi-array-cap22": Path("build/rmi-array-fixture/output/fixture.cap"),
+    "rmi-array-cap22": Path("build/tests/fixtures/rmi-array-fixture/output/fixture.cap"),
     "pqc-probe-cap23": Path("build/pqc-probe/pqc-probe.cap"),
 }
 for name, cap in images.items():

@@ -75,11 +75,14 @@ vpcd_not_security=(
 # reflashes the token, so it runs last.
 physical_security=(
   cap-malformed-physical dead-branch-physical key-confusion-physical
-  sio-cross-aid-physical static-offset-physical rmi-arrays-physical
-  scp03-failure-physical scp03-rate-limit-physical same-cap-siblings-physical
+  sio-cross-aid-physical static-offset-physical
+  scp03-failure-physical same-cap-siblings-physical
   same-cap-transients-physical jcsystem-transaction-physical rtk06-physical
   allocation-pressure-physical rollback-failure-physical
 )
+# Security physical runners left out of the tier: scp03-rate-limit permanently locks
+# card management, and rmi-arrays needs the JCAlgTest applet already installed.
+physical_manual=( scp03-rate-limit-physical rmi-arrays-physical )
 # Physical runners of CCID, GP paging, capacity, wear or long operations.
 physical_not_security=(
   ccid-progress-physical ccid-progress-physical.py filesystem-capacity-physical
@@ -89,7 +92,7 @@ physical_not_security=(
 
 # A new runner must be classified here, or it would be skipped silently.
 known=" ${security[*]} ${not_security[*]} ${vpcd_security[*]} ${vpcd_not_security[*]}"
-known+=" ${physical_security[*]} ${physical_not_security[*]} security-unit "
+known+=" ${physical_security[*]} ${physical_manual[*]} ${physical_not_security[*]} security-unit "
 unclassified=()
 for runner in $( { grep -lE 'tests/unit' "${repo_root}"/tools/test-*
                    ls "${repo_root}"/tools/test-*vpcd* "${repo_root}"/tools/test-*physical*; } |
@@ -104,7 +107,7 @@ fi
 
 selected=("$@")
 if (( ${#selected[@]} == 0 )); then
-  [[ "${tier}" == vpcd ]] || selected+=("${security[@]}" security-requirements)
+  [[ "${tier}" == unit || "${tier}" == all ]] && selected+=("${security[@]}" security-requirements)
   [[ "${tier}" == vpcd || "${tier}" == all ]] && selected+=("${vpcd_security[@]}")
   [[ "${tier}" == physical ]] && selected+=("${physical_security[@]}")
 fi
@@ -168,6 +171,8 @@ for name in "${selected[@]}"; do
       "${log#"${repo_root}/"}" \
       "$(grep -m1 -E 'TEST:FAIL|ERROR|error:|undefined reference|ERROR: AddressSanitizer|runtime error|Assertion|terminate called|Traceback' "${log}" | cut -c1-160 || true)"
     failed+=("${name}")
+    [[ "${name}" == rollback-failure-physical ]] &&
+      echo "WARNING: rollback-failure stops without cleanup: the token may run the diagnostic image and hold package A0000000620301; delete it and reflash with CHOUPI_ENABLE_TEST_HOOKS=OFF tools/cycle choupi --chipid ${chipid}" >&2
   fi
 done
 printf 'TEST:SUMMARY tier=%s pass=%s fail=%s skip=%s%s%s\n' "${tier}" "${pass}" "${#failed[@]}" \
