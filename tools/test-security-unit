@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
 # Security suite runner: build and run the security tests of one or more tiers.
 # Usage: ./tools/test-security-unit [--tier unit|vpcd|all] [runner-name ...]
-#   unit (default): host unit tests; vpcd: emulator tests over VPCD.
+#        PICO_JCVM_HOST_USB_ACCESS=1 ./tools/test-security-unit --tier physical \
+#          --reader 'Pico 2 CHOUPI CCID [JCVM CCID] (<CHIPID>) 00 00' [runner-name ...]
+#   unit (default): host unit tests; vpcd: emulator tests over VPCD; all: unit + vpcd;
+#   physical: one RP2350 token, which must already run the firmware under test.
+#   Physical runners install and delete fixtures; rollback-failure reflashes the token.
 # Prints TEST:PASS/TEST:FAIL/TEST:SKIP per runner and TEST:SUMMARY; exit 1 on any failure.
 # VPCD runners that use PC/SC run only with PICO_JCVM_HOST_USB_ACCESS=1 (AGENTS.md)
 # and no live campaign; otherwise they are reported as TEST:SKIP.
@@ -11,13 +15,18 @@ repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 log_dir="${repo_root}/build/tests/security-unit"
 mkdir -p "${log_dir}"
 
+usage="usage: $0 [--tier unit|vpcd|all] [runner-name ...] | --tier physical --reader 'exact reader name' [runner-name ...]"
 tier=unit
-if [[ "${1:-}" == --tier ]]; then
-  tier="${2:-}"
-  shift 2 || true
-fi
-[[ "${tier}" == unit || "${tier}" == vpcd || "${tier}" == all ]] ||
-  { echo "usage: $0 [--tier unit|vpcd|all] [runner-name ...]" >&2; exit 2; }
+reader=""
+while [[ "${1:-}" == --tier || "${1:-}" == --reader ]]; do
+  [[ $# -ge 2 ]] || { echo "${usage}" >&2; exit 2; }
+  [[ "$1" == --tier ]] && tier="$2" || reader="$2"
+  shift 2
+done
+[[ "${tier}" == unit || "${tier}" == vpcd || "${tier}" == all || "${tier}" == physical ]] ||
+  { echo "${usage}" >&2; exit 2; }
+[[ ( "${tier}" == physical && -n "${reader}" ) || ( "${tier}" != physical && -z "${reader}" ) ]] ||
+  { echo "ERROR: --reader is required with --tier physical and only there" >&2; exit 2; }
 
 # tools/test-<name> runners that build or run code under tests/unit.
 security=(
@@ -62,10 +71,28 @@ vpcd_not_security=(
   vpcd-multipackage
 )
 
+# Physical runners (tools/test-*physical*) of security properties. rollback-failure
+# reflashes the token, so it runs last.
+physical_security=(
+  cap-malformed-physical dead-branch-physical key-confusion-physical
+  sio-cross-aid-physical static-offset-physical rmi-arrays-physical
+  scp03-failure-physical scp03-rate-limit-physical same-cap-siblings-physical
+  same-cap-transients-physical jcsystem-transaction-physical rtk06-physical
+  allocation-pressure-physical rollback-failure-physical
+)
+# Physical runners of CCID, GP paging, capacity, wear or long operations.
+physical_not_security=(
+  ccid-progress-physical ccid-progress-physical.py filesystem-capacity-physical
+  get-status-le-physical get-status-multipage-physical
+  longop01-rsa1984-physical persistent-reclaimer-physical
+)
+
 # A new runner must be classified here, or it would be skipped silently.
-known=" ${security[*]} ${not_security[*]} ${vpcd_security[*]} ${vpcd_not_security[*]} security-unit "
+known=" ${security[*]} ${not_security[*]} ${vpcd_security[*]} ${vpcd_not_security[*]}"
+known+=" ${physical_security[*]} ${physical_not_security[*]} security-unit "
 unclassified=()
-for runner in $( { grep -lE 'tests/unit' "${repo_root}"/tools/test-*; ls "${repo_root}"/tools/test-*vpcd*; } |
+for runner in $( { grep -lE 'tests/unit' "${repo_root}"/tools/test-*
+                   ls "${repo_root}"/tools/test-*vpcd* "${repo_root}"/tools/test-*physical*; } |
                  xargs -n1 basename | sed 's/^test-//' | sort -u); do
   [[ "${known}" == *" ${runner} "* ]] || unclassified+=("${runner}")
 done
@@ -78,12 +105,13 @@ fi
 selected=("$@")
 if (( ${#selected[@]} == 0 )); then
   [[ "${tier}" == vpcd ]] || selected+=("${security[@]}" security-requirements)
-  [[ "${tier}" == unit ]] || selected+=("${vpcd_security[@]}")
+  [[ "${tier}" == vpcd || "${tier}" == all ]] && selected+=("${vpcd_security[@]}")
+  [[ "${tier}" == physical ]] && selected+=("${physical_security[@]}")
 fi
 
 # jcarray, transient-allocation-failures and util-compare read headers that
 # tools/build-pc generates.
-if [[ "${tier}" != vpcd &&
+if [[ ( "${tier}" == unit || "${tier}" == all ) &&
       ( ! -s "${repo_root}/build/javacard-support/javacard-rom-metadata.h" ||
         ! -s "${repo_root}/build/choupi-pc/jni.hpp" ) ]]; then
   echo "SECURITY_UNIT:PREPARE tools/build-pc --profile max_crypto"
@@ -98,6 +126,16 @@ if [[ "${PICO_JCVM_HOST_USB_ACCESS:-${PICO2_HOST_USB_ACCESS:-}}" != 1 ]]; then
 elif pgrep -f '[A]lgTestJClient|[j]calgtest-apdu-watchdog|tools/[m]onitor' > /dev/null 2>&1; then
   pcsc_skip_reason="live_campaign"
 fi
+chipid=""
+if [[ "${tier}" == physical ]]; then
+  # A physical run was asked for explicitly: refuse instead of skipping (AGENTS.md).
+  [[ -z "${pcsc_skip_reason}" ]] ||
+    { echo "ERROR: physical tier refused: ${pcsc_skip_reason}" >&2; exit 2; }
+  [[ "${reader}" =~ \(([0-9A-F]{16})\) ]] ||
+    { echo "ERROR: reader name must contain the 16-hex chip ID, e.g. 'Pico 2 CHOUPI CCID [JCVM CCID] (<CHIPID>) 00 00'" >&2; exit 2; }
+  chipid="${BASH_REMATCH[1]}"
+  echo "SECURITY_PHYSICAL:TOKEN chip=${chipid} (must already run the firmware under test)"
+fi
 
 pass=0
 failed=()
@@ -109,6 +147,10 @@ for name in "${selected[@]}"; do
   else
     [[ -x "${repo_root}/tools/test-${name}" ]] || { echo "ERROR: no tools/test-${name}" >&2; exit 1; }
     command=("${repo_root}/tools/test-${name}")
+    case "${name}" in
+      rollback-failure-physical) command+=("${reader}" "${chipid}") ;;
+      *-physical) command+=("${reader}") ;;
+    esac
     if [[ -n "${pcsc_skip_reason}" ]] &&
        grep -q 'require_host_usb_access' "${repo_root}/tools/test-${name}"; then
       printf 'TEST:SKIP %s reason=%s\n' "${name}" "${pcsc_skip_reason}"

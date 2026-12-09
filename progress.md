@@ -43601,3 +43601,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Plan reflects the committed VPCD tier.
 - Decision: Keep.
 - Artifacts/logs: `docs/security_testing_plan_opus_20261207.md`
+
+## 2026-12-09 security runner physical tier (duration not measured)
+
+- Step-Id: `20261209-1100-security-runner-physical-tier`
+- Task: User-requested physical tier for the security runner (security testing plan item 11).
+- When: start time not captured in this session; recorded on 2026-12-09 (host clock).
+- Model: `Claude Opus 5.5`
+- Change: `tools/test-security-unit --tier physical --reader '<exact reader name>'` runs 14 security `*-physical` runners on one token; 7 capacity, wear, CCID and paging runners are listed as excluded, and an unclassified `tools/test-*physical*` runner fails the run. The chip ID is taken from the reader name and passed to `rollback-failure-physical`, which reflashes the token and runs last. The tier refuses (exit 2) without host access, during a live campaign, or without a chip ID in the reader name. `--tier all` stays unit + VPCD.
+- Validation: Refusal paths exit 2; argument passing checked with stub runners on a copy of `tools/`; unit and VPCD spot checks pass. No token touched in this step.
+- Result: Physical tier available; not yet run on hardware.
+- Decision: Keep.
+- Artifacts/logs: `tools/test-security-unit`
