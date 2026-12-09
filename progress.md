@@ -43541,3 +43541,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Controlled high-method LOAD rejection/recovery and physical direct/global/transient/scratch allocation exhaustion are demonstrated on the identified normal ARM token. The global-array host regression is red/green; the already-landed CFG scope has fixed-image physical evidence but no rerun of the pre-fix panic. D12 host timing is not ARM timing. No persistence design changed, so `sync_bytes`/`journal_bytes` were not measured. Targeted development evidence only: F42D held unrelated packages and no empty-card acceptance campaign ran.
 - Decision: Keep the scoped implementation and rerunnable evidence. Empty-card acceptance and formal requirement/fix status remain with the independent reviewer or user.
 - Artifacts/logs: `docs/security_review_kimi_capvalidation_20261208.md`, `artifacts/logs/{d12-descriptor-rewalk-prefix,d12-descriptor-rewalk-postfix,rtk04-allocation-injection-prefix,rtk04-allocation-injection-postfix,rtk04-full-transaction-postfix,rtk06-physical-20261208T230428Z,cycle-choupi-20261208T230345Z,allocation-pressure-physical-20261208T234031Z,security-unit-capvalidation-final}.log`.
+
+## 2026-12-09 rev6 d14 confirm-first items (duration not measured)
+
+- Step-Id: `20261209-0900-rev6-d14-confirm`
+- Task: REV6-D14 (confirm before fixing). SEC_INV_017.
+- When: start time not captured in this session; recorded at '2026-12-09 09:00 CET' (host clock).
+- Model: `Claude Sonnet 5.5`
+- Change: none to product code; `TODO.md` records the outcome.
+- Validation: `tools/build-cap-import-policy-fixture` then `pc_vpcd_multipackage_test.py --cap-import-policy` on the PC emulator: `TEST:PASS internal native bridge import rejected at INSTALL`, pass=1 fail=0 (fixture `BridgeImportApplet` imports `pico.jcvm.runtime`). Only that fixture was run; other call shapes into RuntimeBridge were not tried. RTK-H02 and RTK-H04 were not rerun by me: H02 status is taken from the reviewer's host results in `docs/review_rt_kimi_20261207.md` and `_2.md`, H04 was never run.
+- Result: SEC-06 is not reachable through a dynamic import. H02 stays open pending a user decision on whether to fix the Descriptor-free association; H04 stays unconfirmed. No persistence change, so `sync_bytes`/`journal_bytes` not measured.
+- Decision: Keep. Fix status stays with the independent reviewer or user.
+- Artifacts/logs: `TODO.md`
