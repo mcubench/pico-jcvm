@@ -43565,3 +43565,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Plan reflects the committed runner.
 - Decision: Keep.
 - Artifacts/logs: `docs/security_testing_plan_opus_20261207.md`
+
+## 2026-12-09 rev6 b4 hide the install transaction from install() (duration not measured)
+
+- Step-Id: `20261209-1000-rev6-b4-install-depth`
+- Task: REV6-B4 (INST-02, TX-06, TX-23); user decision 2026-12-06: `install()` sees depth 0 and may nest its own transaction.
+- When: start time not captured in this session; recorded at '2026-12-09 10:00 CET' (host clock).
+- Model: `Claude Sonnet 5.5`
+- Change: `choupi/src/jc_handlers/flashmemory.cpp/.hpp`: while the runtime's install transaction is active, an applet `beginTransaction` opens a nested level (snapshot base, capacity accounting from zero) instead of failing with IN_PROGRESS; `commitAppletWriteTransaction` ends the level and keeps its changes in the install transaction; `abortAppletWriteTransaction` restores only the snapshots taken since the level began. Snapshot de-duplication starts at the level's base; the two non-atomic snapshot-patch helpers now update every matching snapshot. `choupi/src/jni.cpp`: `getTransactionDepth` reports only an applet-owned transaction; commit goes through `commitAppletWriteTransaction`. `choupi/src/main.cpp` `runtime_install_method`: an install() that returns with its own level open is aborted and the install fails (6F00), the install transaction then rolls back.
+- Validation: red first: `test-jcsystem-transaction-applet --case 149` (existing red regression) and the new case 197 (depth before, inside, after; abort undoes only the nested level; commit keeps) failed at HEAD (`expected 000501000800, got 110500000000`). After the change both pass; full `tools/test-jcsystem-transaction-applet` 182 pass, 0 fail; `tools/test-vpcd-persistence` 8 and 45 pass; `tools/test-persistent-transaction` fail=0; `tools/test-pc-vpcd-applet` 30 pass. ARM `max_crypto` build without C++ warnings. No hardware cycle. Not covered: exception thrown inside the nested level in install(), tear during install with an open level, install-time nested level on the ARM filesystem overlay, install that returns with the level open (the 6F00 path), capacity limit inside a nested level.
+- Result: install() starts at depth 0 and can run its own transaction on the PC emulator. Install atomicity is unchanged when the applet does not use the new path. `sync_bytes`/`journal_bytes` not measured; the change adds no writes unless an applet nests, and a nested abort writes no sync.
+- Decision: Keep. Fix status stays with the independent reviewer or user.
+- Artifacts/logs: `choupi/src/jc_handlers/flashmemory.cpp`, `tests/fixtures/local/jcsystem_transaction_applet/JCTransactionProbe.java`

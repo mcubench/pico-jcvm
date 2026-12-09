@@ -53,7 +53,7 @@ def main() -> int:
     parser.add_argument("--timeout", type=float, default=300)
     parser.add_argument("--log", type=Path)
     parser.add_argument(
-        "--case", type=int, action="append", choices=range(1, 197),
+        "--case", type=int, action="append", choices=range(1, 198),
         help="run only this numbered APDU case; may be repeated",
     )
     parser.add_argument(
@@ -426,6 +426,7 @@ def main() -> int:
                     (194, b"\x01", "a transient byte-array allocation"),
                     (195, b"\x01", "persistent ArrayLogic atomic repack copy uses a scratch buffer"),
                     (196, b"\x01", "persistent ArrayLogic non-atomic fill uses a scratch buffer"),
+                    (197, b"\x00\x05\x01\x00\x08\x00", "install-time nested transaction: depth 0, own level, abort undoes only it"),
                     (185, b"\x09\x01", "nine persistent OwnerPINs stay validated across commit and abort"),
                     (186, bytes((1, 3, 1, 3, 1, 2, 0, 0, 0, 0, 0, 3, 0, 3, 0)),
                      "OwnerPIN success, failed charging, blocking and reset survive commit and abort"),

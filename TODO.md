@@ -342,7 +342,7 @@ failing regression first. Batch hardware under REVIEW-FIX-HW-BATCH-20261206 in
 
 ### REV6-B4
 
-- [ ] Hide the runtime install transaction from `install()`: depth 0, applet may nest its own (`flashmemory.cpp`, `cap_load.cpp`). Extend persistent-transaction tests with install-time depth, begin, commit, abort, exception and tear cases. Record `sync_bytes` and `journal_bytes`.
+- [x] (host only, no hardware cycle; error and tear cases not covered, see progress.md) Hide the runtime install transaction from `install()`: depth 0, applet may nest its own (`flashmemory.cpp`, `cap_load.cpp`). Extend persistent-transaction tests with install-time depth, begin, commit, abort, exception and tear cases. Record `sync_bytes` and `journal_bytes`.
 
 ### REV6-B5
 

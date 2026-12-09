@@ -1997,11 +1997,12 @@ jbyte_t runtime_RuntimeBridge_abortTransaction() {
 
 jbyte_t runtime_RuntimeBridge_commitTransaction() {
   if (!FlashMemory_Handler::appletWriteTransactionActive()) return 1;
-  return FlashMemory_Handler::commitPersistentWriteTransaction() ? 0 : 2;
+  return FlashMemory_Handler::commitAppletWriteTransaction() ? 0 : 2;
 }
 
 jbyte_t runtime_RuntimeBridge_getTransactionDepth() {
-  return FlashMemory_Handler::persistentWriteTransactionActive() ? 1 : 0;
+  // The runtime's own install transaction is hidden from the applet.
+  return FlashMemory_Handler::appletWriteTransactionActive() ? 1 : 0;
 }
 
 jshort_t runtime_RuntimeBridge_getUnusedCommitCapacity() {

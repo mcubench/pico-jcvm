@@ -93,6 +93,7 @@ public final class JCTransactionProbe extends Applet {
   private static Object staticExceptionStore;
   private byte installTransactionBeforeRegister;
   private byte installTransactionAfterRegister;
+  private byte[] installNested = new byte[6];
   private Cipher deselectKeyCipher;
   private Cipher onlyCipherHoldsKey;
   private DESKey deselectDes;
@@ -151,6 +152,7 @@ public final class JCTransactionProbe extends Applet {
     installSawAppletActive =
         JCSystem.isAppletActive(JCSystem.getAID()) ? (byte)1 : (byte)0;
     installTransactionAfterRegister = installTransactionProbe();
+    installNestedProbe();
     staticReferenceRoot = this;
     byte[] shared = {0x01};
     persistentReferenceArray = new Object[257];
@@ -334,6 +336,28 @@ public final class JCTransactionProbe extends Applet {
       return depth == 1 || JCSystem.getAID() == null ? (byte)1 : (byte)0x20;
     } catch (TransactionException failure) {
       return (byte)(0x10 | failure.getReason());
+    }
+  }
+
+  // REV6-B4: install() starts at depth 0 and may nest its own transaction;
+  // an abort undoes only its own level, a commit keeps it with the install.
+  private void installNestedProbe() {
+    byte[] r = installNested;
+    r[0] = JCSystem.getTransactionDepth();
+    try {
+      r[1] = (byte)5; // install-level write, kept either way
+      JCSystem.beginTransaction();
+      byte inside = JCSystem.getTransactionDepth();
+      r[1] = (byte)6;
+      r[3] = (byte)7;
+      JCSystem.abortTransaction();
+      r[2] = inside; // written after the abort, which would undo it
+      JCSystem.beginTransaction();
+      r[4] = (byte)8;
+      JCSystem.commitTransaction();
+      r[5] = JCSystem.getTransactionDepth();
+    } catch (TransactionException failure) {
+      r[0] = (byte)(0x10 | failure.getReason());
     }
   }
 
@@ -2893,6 +2917,12 @@ public final class JCTransactionProbe extends Applet {
         length = 1;
         break;
       }
+      case (byte)197:
+        // REV6-B4: depth 0 in install, 1 inside, abort restored r[1]=5 and
+        // r[3]=0, commit kept r[4]=8, depth 0 afterwards.
+        Util.arrayCopyNonAtomic(installNested, (short)0, buffer, (short)0, (short)6);
+        length = 6;
+        break;
       case (byte)185: {
         // REV6-B13: the validated state of every persistent OwnerPIN is kept,
         // not just of the last few.

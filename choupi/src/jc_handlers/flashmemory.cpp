@@ -102,6 +102,13 @@ bool persistent_write_capacity_enforced = false;
 // exhausted the heap (Out of memory panic) after a JCAlgTest perf run.
 bool persistent_write_snapshots_disabled = false;
 bool persistent_write_transaction_applet_owned = false;
+// REV6-B4: the applet began its own transaction inside the runtime-owned
+// install transaction. Its snapshots start at nested_base, its capacity
+// accounting at zero; commit keeps them in the install transaction, abort
+// restores only them.
+bool persistent_write_nested_applet = false;
+size_t persistent_write_nested_base = 0;
+uint32_t persistent_write_nested_saved_used = 0;
 uint32_t persistent_write_transaction_used_bytes = 0;
 uint32_t persistent_write_rollback_generation = 0;
 bool persistent_array_identity_initialized = false;
@@ -196,7 +203,9 @@ void snapshot_persistent_tag(const fs::Tag &tag) {
       persistent_write_snapshots_disabled) {
     return;
   }
-  for (auto &snapshot : persistent_write_snapshots) {
+  for (size_t i = persistent_write_nested_applet ? persistent_write_nested_base : 0;
+       i < persistent_write_snapshots.size(); ++i) {
+    auto &snapshot = persistent_write_snapshots[i];
     if (tags_equal(snapshot.tag, tag)) {
       charge_persistent_snapshot(snapshot);
       return;
@@ -239,7 +248,7 @@ void preserve_non_atomic_array_byte_in_snapshot(const fs::Tag &tag,
                                 FieldType::FIELD_TYPE_ARRAY_BYTE)) {
       snapshot.data[data_offset] = static_cast<uint8_t>(value);
     }
-    return;
+    // Keep going: a nested applet level may hold a second snapshot.
   }
 }
 
@@ -257,7 +266,6 @@ void preserve_non_atomic_array_range_in_snapshot(
         (snapshot.data[0] & 0x80u) != 0) {
       std::memcpy(snapshot.data.data() + byte_offset, contents, byte_length);
     }
-    return;
   }
 }
 
@@ -405,6 +413,7 @@ bool rollback_persistent_writes() noexcept {
     ++persistent_write_rollback_generation;
     persistent_write_capacity_enforced = false;
     persistent_write_transaction_applet_owned = false;
+    persistent_write_nested_applet = false;
     persistent_write_transaction_used_bytes = 0;
     persistent_write_recovery_required = false;
     return true;
@@ -445,6 +454,7 @@ bool rollback_persistent_writes() noexcept {
   }
   persistent_write_capacity_enforced = false;
   persistent_write_transaction_applet_owned = false;
+  persistent_write_nested_applet = false;
   persistent_write_transaction_used_bytes = 0;
   persistent_write_recovery_required = false;
   clear_persistent_write_snapshots();
@@ -706,6 +716,7 @@ extern "C" void rp2350_fs_test_reset_persistent_transaction_state(void) {
   persistent_write_recovery_required = false;
   persistent_write_capacity_enforced = false;
   persistent_write_transaction_applet_owned = false;
+  persistent_write_nested_applet = false;
   persistent_write_transaction_used_bytes = 0;
   persistent_write_rollback_generation = 0;
   persistent_array_identity_initialized = false;
@@ -726,6 +737,7 @@ bool FlashMemory_Handler::beginPersistentWriteTransaction(
   persistent_write_snapshots_disabled = false;
   persistent_write_capacity_enforced = enforce_commit_capacity;
   persistent_write_transaction_applet_owned = false;
+  persistent_write_nested_applet = false;
   persistent_write_transaction_used_bytes = 0;
   persistent_write_transaction_active = true;
   return true;
@@ -744,8 +756,34 @@ bool FlashMemory_Handler::beginUnsnapshottedWriteTransaction() noexcept {
 }
 
 bool FlashMemory_Handler::beginAppletWriteTransaction() noexcept {
+  if (persistent_write_transaction_active &&
+      !persistent_write_transaction_applet_owned &&
+      !persistent_write_recovery_required &&
+      !persistent_write_snapshots_disabled) {
+    // install() runs inside the runtime's transaction but sees depth 0.
+    persistent_write_nested_base = persistent_write_snapshots.size();
+    persistent_write_nested_saved_used = persistent_write_transaction_used_bytes;
+    persistent_write_transaction_used_bytes = 0;
+    persistent_write_capacity_enforced = true;
+    persistent_write_transaction_applet_owned = true;
+    persistent_write_nested_applet = true;
+    return true;
+  }
   if (!beginPersistentWriteTransaction(true)) return false;
   persistent_write_transaction_applet_owned = true;
+  return true;
+}
+
+bool FlashMemory_Handler::commitAppletWriteTransaction() noexcept {
+  if (!persistent_write_nested_applet) {
+    return commitPersistentWriteTransaction();
+  }
+  // The level's changes stay in the install transaction, which commits them.
+  persistent_write_nested_applet = false;
+  persistent_write_transaction_applet_owned = false;
+  persistent_write_capacity_enforced = false;
+  persistent_write_transaction_used_bytes = persistent_write_nested_saved_used;
+  finish_applet_transaction(true, false);
   return true;
 }
 
@@ -784,6 +822,7 @@ bool FlashMemory_Handler::commitPersistentWriteTransaction() noexcept {
   persistent_write_snapshots_disabled = false;
   persistent_write_capacity_enforced = false;
   persistent_write_transaction_applet_owned = false;
+  persistent_write_nested_applet = false;
   persistent_write_transaction_used_bytes = 0;
   persistent_array_identity_counter_dirty = false;
   finish_applet_transaction(applet_owned, false);
@@ -823,6 +862,41 @@ bool FlashMemory_Handler::appletWriteTransactionActive() noexcept {
 
 bool FlashMemory_Handler::abortAppletWriteTransaction() noexcept {
   if (!appletWriteTransactionActive()) return true;
+  if (persistent_write_nested_applet) {
+    // Undo only the nested level: erase its new records, restore the rest.
+    auto &snaps = persistent_write_snapshots;
+    for (size_t i = snaps.size(); i > persistent_write_nested_base; --i) {
+      const auto &snap = snaps[i - 1];
+      if (!snap.existed && fs_exists(snap.tag.value, snap.tag.len) != 0 &&
+          fs_erase(snap.tag.value, snap.tag.len) != 0) {
+        persistent_write_recovery_required = true;
+        return false;
+      }
+    }
+    for (size_t i = snaps.size(); i > persistent_write_nested_base; --i) {
+      const auto &snap = snaps[i - 1];
+      if (!snap.existed) continue;
+      const uint8_t empty_data = 0;
+      const uint8_t *data = snap.data.empty() ? &empty_data : snap.data.data();
+      if (fs_write(snap.tag.value, snap.tag.len, data,
+                   static_cast<uint32_t>(snap.data.size())) != 0) {
+        persistent_write_recovery_required = true;
+        return false;
+      }
+    }
+    while (snaps.size() > persistent_write_nested_base) {
+      wipe_bytes(snaps.back().data);
+      snaps.pop_back();
+    }
+    ++persistent_write_rollback_generation;
+    persistent_write_nested_applet = false;
+    persistent_write_transaction_applet_owned = false;
+    persistent_write_capacity_enforced = false;
+    persistent_write_transaction_used_bytes =
+        persistent_write_nested_saved_used;
+    finish_applet_transaction(true, true);
+    return true;
+  }
   return rollbackPersistentWriteTransaction();
 }
 

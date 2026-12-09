@@ -154,6 +154,8 @@ public:
   static bool beginUnsnapshottedWriteTransaction() noexcept;
   static bool beginAppletWriteTransaction() noexcept;
   static bool commitPersistentWriteTransaction() noexcept;
+  /// Applet commit: ends a nested install-time level, else commits.
+  static bool commitAppletWriteTransaction() noexcept;
   static bool rollbackPersistentWriteTransaction() noexcept;
   static bool persistentWriteTransactionActive() noexcept;
   /// True when rollback could not durably restore the journaled state.

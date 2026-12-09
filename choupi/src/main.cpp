@@ -3121,9 +3121,15 @@ uint16_t runtime_install_method(uint8_t id_package, uint8_t applet_owner,
                                                     instance_aid_length)) {
     return 0x6a80;
   }
-  const uint16_t status = interpretor.run();
+  uint16_t status = interpretor.run();
   // install() is an applet entry point: release its OneShot instances.
   jcvm::OneShotNative::releaseAll();
+  // REV6-B4: returning with its own transaction open fails the install, as a
+  // process() return does (the install transaction then rolls back).
+  if (jcvm::FlashMemory_Handler::appletWriteTransactionActive()) {
+    (void)jcvm::FlashMemory_Handler::abortAppletWriteTransaction();
+    status = 0x6f00;
+  }
   bool applet_persisted = false;
   uint16_t registered_class_index = 0xffff;
   if (status == 0x9000 && interpretor.installAppletRegistered()) {
