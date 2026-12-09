@@ -657,7 +657,7 @@ void service_physical_object_deletion_request(jcvm::Context &context) {
         // garbage therefore only defers the request; outside this scope a
         // failed allocation still panics (see recoverable_allocation.hpp).
         try {
-          const jcvm::RecoverableAllocationScope allocation_scope;
+          const jcvm::RecoverableAllocationScope allocation_scope(true);
           return jcvm::PersistentReclaimer::
               reclaimUnreachableObjectDeletionBatch(
                   static_cast<uint8_t>(context.getAppletID()),
@@ -1538,7 +1538,7 @@ void collect_heap_after_apdu() {
       // Trace all retained contexts before dropping handles. This sweep does
       // not erase persistent records or request Java Card object deletion.
       try {
-        const jcvm::RecoverableAllocationScope recoverable;
+        const jcvm::RecoverableAllocationScope recoverable(true);
         const auto summary = jcvm::Context::collectRetainedHeaps();
         if (summary.complete) jcvm::Heap::resetJavaAllocationCount();
         const bool headroom_restored = summary.complete &&

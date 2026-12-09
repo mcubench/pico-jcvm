@@ -43654,3 +43654,17 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Plan reflects the physical tier.
 - Decision: Keep.
 - Artifacts/logs: `docs/security_testing_plan_opus_20261207.md`
+
+## 2026-12-09 rollback-failure 6A80: diagnostic fault injection scope (duration not measured)
+
+- Step-Id: `20261209-1500-injection-scope-optin`
+- Task: User-requested investigation and fix of the `rollback-failure-physical` INSTALL `6A80` (`20261209-1415-security-physical-first-run`).
+- When: '2026-12-09 14:30 CET' - '2026-12-09 15:00 CET' (host clock, approximate).
+- Model: `Claude Opus 5.5`
+- Cause: the diagnostic-only ARM injection (`631f06c5`, `src/recoverable_allocation.cpp`) fails the first allocation of every fourth outermost `RecoverableAllocationScope`. The scope defaulted to `allow_reclaim_injection = true`, so scopes added since Dec 8 that reject instead of retrying (`validate_cap_control_flow` `f795d59e`, RTK-04 scopes in `heap.cpp`/`jni.cpp` `9701727d`/`c3856855`) also got injected failures, turning valid LOAD/INSTALL into `6A80` on the diagnostic image only. Not `2d528f4f` (earlier suspect). Which scope fired on the failing install was not pinned down.
+- Evidence: emulator transaction probe 182/182 with hooks on and off; same CAP installs on EE11 normal image; with the fix, `tools/test-rollback-failure-physical` on EE11 `ROLLBACK_PHYSICAL:PASS` (run, prepare-cold, verify-cold `fail=0`), diagnostic image `6304315c…`, log `build/sec-physical-wt/artifacts/logs/rollback-failure-physical-20261209T142005Z.log`.
+- Change: `choupi/src/recoverable_allocation.hpp` default `false` (ARM and PC); `choupi/src/main.cpp` reclaim scopes (object-deletion batch, retained-heap collection) pass `true`.
+- Validation: hardware run above was on a clean worktree of `353b85af` with the identical change; not rebuilt on this commit. EE11 restored to clean normal image `5b52872f…`, cycle PASS, ISD only.
+- Result: `rollback-failure-physical` passes on hardware with the fix.
+- Decision: Keep. Open: cleanup trap in `tools/test-rollback-failure-physical`; plan still names `2d528f4f`.
+- Artifacts/logs: `build/sec-physical-wt/artifacts/logs/`

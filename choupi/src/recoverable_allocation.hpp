@@ -21,12 +21,14 @@ namespace jcvm {
 class RecoverableAllocationScope {
 public:
 #ifndef PC_VERSION
-  explicit RecoverableAllocationScope(bool allow_reclaim_injection = true) {
+  // Diagnostic fault injection only in scopes that retry (the main.cpp reclaim
+  // scopes pass true); elsewhere it turns valid LOAD/INSTALL into 6A80.
+  explicit RecoverableAllocationScope(bool allow_reclaim_injection = false) {
     choupi_recoverable_allocation_enter(allow_reclaim_injection);
   }
   ~RecoverableAllocationScope() { choupi_recoverable_allocation_exit(); }
 #else
-  explicit RecoverableAllocationScope(bool = true) {}
+  explicit RecoverableAllocationScope(bool = false) {}
 #endif
   RecoverableAllocationScope(const RecoverableAllocationScope &) = delete;
   RecoverableAllocationScope &
