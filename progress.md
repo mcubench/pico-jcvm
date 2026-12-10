@@ -44216,3 +44216,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Applet ISOException subclasses keep their status word, and athrow of a non-Throwable raises SecurityException. Not shown on hardware: cases 156/158 themselves (the physical Java client has its own fixed case list).
 - Decision: Keep. Formal status of #21/#27 stays with the reviewer or user.
 - Artifacts/logs: `artifacts/logs/cycle-choupi-20261210T205928Z.log`, `artifacts/logs/jcsystem-transaction-apdu-vpcd-*.log`
+
+## 2026-12-10 REV6-B6: physical bad-CLA observation (2 min)
+
+- Step-Id: `20261210-2202-cla-routing-physical`
+- Task: `REV6-B6` physical acceptance (reviews.md)
+- When: '2026-12-10 22:00' - '2026-12-10 22:02' by `date` (start = previous commit time)
+- Model: `Claude Opus 5.5`
+- Change: New `tests/hardware/physical_cla_routing.py` (reuses the PC/SC and SCP03 helpers of `physical_get_status_le.py`) and `tools/test-cla-routing-physical`, added to the physical security tier of `tools/test-security-unit`. Cases: logical channel 1 (`01…`) and further-interindustry channel 5 (`41…`) give `6881`, chaining (`10…`) gives `6884`, `70…` gives `6881` (0x40–0x7F always encodes channel 4 or higher, so the channel check wins; my first expectation of `6884` was wrong), `FF…` and `20…` give `6E00`. ISD SELECT follows each, then CPLC GET DATA and SCP03 INITIALIZE UPDATE + EXTERNAL AUTHENTICATE.
+- Validation: 22A9 on normal max_crypto UF2 `ccd01647…661f` (cycle at 22:00): 15/0, then the tier run `tools/test-security-unit --tier physical --reader … cla-routing-physical` pass=1. No red run on hardware: no pre-B6 image is available. The red evidence remains the host `tools/test-ccid-apdu-route` test of the B6 change.
+- Result: The B6 physical observation is recorded and repeatable.
+- Decision: Keep. Formal status stays with the reviewer or user.
+- Artifacts/logs: `artifacts/logs/physical-cla-routing-20261210T210139Z.log`

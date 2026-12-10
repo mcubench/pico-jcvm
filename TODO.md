@@ -356,6 +356,7 @@ failing regression first. Batch hardware under REVIEW-FIX-HW-BATCH-20261206 in
 ### REV6-B6
 
 - [x] Non-basic CLA rejected in `ccid_apdu_route.hpp`: `6881` channel bits, `6884` chaining bit, `6E00` invalid CLA; GP paths kept. Host test only; VPCD does not use this path. Physical bad-CLA run stays in REVIEW-FIX-HW-BATCH-20261206.
+- [x] Physical bad-CLA observation on 22A9 (`20261210-2202-cla-routing-physical`): `tools/test-cla-routing-physical` 15/0, in the physical security tier. Channels 1 and 5 give `6881`, chaining `6884`, `FF`/`20` give `6E00`, and ISD SELECT, CPLC GET DATA and SCP03 work after each.
 
 ### REV6-B7
 

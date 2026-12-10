@@ -81,7 +81,7 @@ vpcd_not_security=(
 # Physical runners (tools/test-*physical*) of security properties. rollback-failure
 # reflashes the token, so it runs last.
 physical_security=(
-  cap-malformed-physical dead-branch-physical key-confusion-physical
+  cap-malformed-physical cla-routing-physical dead-branch-physical key-confusion-physical
   sio-cross-aid-physical static-offset-physical
   scp03-failure-physical same-cap-siblings-physical
   same-cap-transients-physical jcsystem-transaction-physical rtk06-physical
