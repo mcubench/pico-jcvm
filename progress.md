@@ -44120,3 +44120,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: INSTALL now checks the same per-opcode remap the interpreter uses. No CAP with the current exports is refused by the new rule alone (the remaps differ only where both resolve), so this is hardening for smaller export sets with no observable red CAP. The unit cases and the wiring mutation are the evidence.
 - Decision: Keep. Remaining in CAPIN-06: unchanged ECTester cases on ARM (no runner in the repository). Fix status stays with the independent reviewer or user.
 - Artifacts/logs: `artifacts/logs/cycle-choupi-20261210T200151Z.log`
+
+## 2026-12-10 DR-09-README: replace the support ranking with the dated measurement (1 min)
+
+- Step-Id: `20261210-2103-readme-measured-support`
+- Task: `DR-09-README` (December 9 daily reviews 9a #7, 9b #14)
+- When: '2026-12-10 21:02' - '2026-12-10 21:03' by `date`
+- Model: `Claude Opus 5.5`
+- Change: README "Known usages" claimed "the card with the most complete algorithmic support in the JCAlgTest database" with no date, image or comparison. It now states the measurement from `20261130-2107-pico-jcvm-physical-support`: normal `max_crypto` on one Pico 2 (F42D, empty-card UF2 `b0fb125b…4dfa`), 2026-11-30. The 1.8.5/jc305 run completed, matching all 4,444 jCardSim comparison row identities with no error statuses, and the 1.8.6/jc32 run passed all 19 PQC rows. It links the README's Runtime support section and the JCAlgTest database for comparison. No ranking is claimed.
+- Validation: The wording was checked against that progress record. Documentation only.
+- Result: The README support statement is sourced and dated.
+- Decision: Keep. A ranking can return only with a reproducible dated comparison.
+- Artifacts/logs: none.

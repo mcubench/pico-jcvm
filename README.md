@@ -39,7 +39,7 @@ The implementation is fully functional, although not yet hardened. It is useful 
 
 ### Known usages
 
-- The card with the most complete algorithmic support in the [JCAlgTest database](http://jcalgtest.org/).
+- Measured with the pinned JCAlgTest applets on the normal `max_crypto` image (one Pico 2, 2026-11-30): the 1.8.5/jc305 run completed, matching all 4,444 row identities of the jCardSim comparison with no error statuses, and the 1.8.6/jc32 run passed all 19 PQC support rows. See [Runtime support](#runtime-support) for the algorithm list, and the [JCAlgTest database](http://jcalgtest.org/) to compare with other cards.
 - Test device for differential fuzzing by [JCSmartScan](https://github.com/xhanulik/JCSmartScan).
 
 ## 4. Try it

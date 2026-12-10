@@ -435,7 +435,7 @@ source and evidence only. Formal status remains with the independent reviewer or
 | 9a #4, 9b #6 | CRT checks use blinded exponents since `20261210-1908` (`59199022`). Timing comparison remains under HOST-01. See DR-09-RSA-CRT. |
 | 9a #5, 9b #5/#7/#9, 10 #3 | Shared preflight, exact attached reader checking, removal of the prohibited scanner, and all-skipped exit 3 landed in `509a225c`. Host VPCD 36/36 and physical 12/12 passed. The mixed-selection test landed in `20261210-2003` (`4d52ca9c`). |
 | 9a #6, 9b #8 | Handle-vector growth and native transient workspaces covered in `20261210-1926` (`cc800186`). Physical natural-pressure rerun remains. See DR-09-ALLOC. |
-| 9a #7, 9b #14 | Open. README still makes an unqualified ranking claim. See DR-09-README. |
+| 9a #7, 9b #14 | The ranking was replaced with the dated 2026-11-30 measurement in `20261210-2103-readme-measured-support`. |
 | 9b #10 | Builders recreate their pinned sources since `20261210-2020` (`c94f05ee`). |
 | 9b #11 | Positive SELECT oracle landed in `20261210-2004` (`96d530f3`). |
 | 9b #12, 10 #4 | Partial. Nested SIO, OwnerPIN, the rollback diagnosis, runner counts, and tier results were updated. RTK-03/04/06, SIO return-kind, and stale run guidance remain. See DR-10-PLAN. |
@@ -513,7 +513,7 @@ source and evidence only. Formal status remains with the independent reviewer or
 - [ ] **DR-09-METADATA · change discipline.** Add a prospective check for the
   matching Step-Id, progress entry, and Agent-Model trailer on new review
   harness and evidence changes. Preserve historical commits and records.
-- [ ] **DR-09-README · INV-08 / INV-23.** Replace the ranking with measured
+- [x] **DR-09-README · INV-08 / INV-23.** Done in `20261210-2103-readme-measured-support`. Replace the ranking with measured
   support, or substantiate it with a dated comparison, exact normal image,
   profile, and pinned JCAlgTest pair.
 - [ ] **DR-10-PLAN · REV6-TRACKER.** RTK-03/04/06 and N5/H05 rows, open work and risk reconciled in `20261210-2021-plan-rtk-rows`; stale run guidance in §4 remains. Reconcile
