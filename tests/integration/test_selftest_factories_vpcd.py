@@ -59,10 +59,39 @@ def run(mask: int) -> int:
     return completed.returncode
 
 
+def run_scp03(mask: int) -> int:
+    """The SCP03 card challenge uses the checked generator (review #11/C):
+    INITIALIZE UPDATE succeeds normally and is refused (6A86) after a failed
+    RNG health check."""
+    timestamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
+    log = ROOT / f"artifacts/logs/selftest-scp03-mask{mask:02x}-{timestamp}.log"
+    command = [
+        sys.executable, str(ROOT / "tests/integration/pc_vpcd_applet_test.py"),
+        "--emulator", str(ROOT / "build/choupi-pc/choupi"),
+        "--memory", str(ROOT / "build/tests/jcalgtest/algtest-v184-current-empty-flash.bin"),
+        "--cap-code", str(ROOT / "build/symm-crypto-probe/load-code.bin"),
+        "--rom-mask", str(ROOT / "build/choupi-pc/flash"),
+        "--applet-aid", APPLET_AID, "--package-id", "56", "--passes", "1",
+        "--connect-timeout", "300", "--apdu-timeout", "600",
+        "--flash-copy", str(ROOT / "build/symm-crypto-probe/flash-vpcd-selftest.bin"),
+        "--log", str(log),
+        "--apdu", "00A4040008A000000151000000", "--expect-apdu-status", "9000",
+        "--apdu", "8050000008010203040506070800",
+        "--expect-apdu-status", "6A86" if mask & RNG else "9000",
+    ]
+    env = dict(os.environ, CHOUPI_SELFTEST_FAIL_MASK=str(mask))
+    completed = subprocess.run(command, cwd=ROOT, env=env, check=False)
+    status = "PASS" if completed.returncode == 0 else "FAIL"
+    print(f"TEST:{status} selftest_scp03_challenge_mask_{mask:02x} log={log}")
+    return completed.returncode
+
+
 def main() -> int:
     masks = (0, AES, SHA256, RNG, RSA, EC)
-    failures = sum(1 for mask in masks if run(mask) != 0)
-    print(f"TEST:SUMMARY pass={len(masks) - failures} fail={failures}")
+    results = [run(mask) for mask in masks]
+    results += [run_scp03(mask) for mask in (0, RNG)]
+    failures = sum(1 for result in results if result != 0)
+    print(f"TEST:SUMMARY pass={len(results) - failures} fail={failures}")
     return 1 if failures else 0
 
 

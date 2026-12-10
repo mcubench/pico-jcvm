@@ -44192,3 +44192,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The backlog matches the change.
 - Decision: Keep.
 - Artifacts/logs: none.
+
+## 2026-12-10 Review #11/C: SCP03 card challenge from the shared checked generator (18 min)
+
+- Step-Id: `20261210-2133-scp03-shared-rng`
+- Task: Review 2026-11-27 findings #11 and C (`tools/test-randomness-sources`, the last red check besides probes 156/158), DR-09-KAT follow-up
+- When: '2026-12-10 21:15' - '2026-12-10 21:33' by `date` (start = previous commit time)
+- Model: `Claude Opus 5.5`
+- Change: `src/scp03.cpp` `initializeUpdate` took the card challenge from `get_rand_128` (ARM) or `std::random_device` (PC). It now uses `jcvm::selftest::randomBytes`, so a failed RNG health check refuses INITIALIZE UPDATE (6A86) as it already stops every other consumer. `tools/test-randomness-sources` allowlists `native_selftest_state.hpp`, which has owned the only hardware read since `20261210-1840-boot-kat-gates`, instead of `native_random.cpp`. The runner moves from `tools/test-review-regressions` into the security unit tier. `tests/integration/test_selftest_factories_vpcd.py` adds SCP03 cases: SELECT ISD, then INITIALIZE UPDATE (case 4, Le 00); 9000 with mask 0 and 6A86 with the RNG mask.
+- Validation: `tools/test-randomness-sources` fails with the old `scp03.cpp` and passes with the new one. `tools/test-selftest-vpcd` passes (factories 8/0, SCP03 cases included); with the old `scp03.cpp` the RNG-mask SCP03 case fails (red), then sources and the normal PC build were restored. `tools/test-scp03-keys` 33/0, scp03-failure-vpcd 5/0, scp03-rate-limit-vpcd 4/0, gp-get-data-vpcd and gppro-empty-install-vpcd rc=0, pc-vpcd-applet 30/0. `tools/test-review-regressions` checks=2 (156, 158 XFAIL). ARM max_crypto with no C/C++ warnings. 22A9: `CYCLE:PASS target=choupi firmware=jcvm profile=max_crypto mode=normal` UF2 `93e30d76…9c66`, 18/18, and two GPPro `--list` SCP03 sessions succeeded.
+- Result: Security-relevant randomness, the SCP03 challenge included, comes from one checked generator. Not shown on hardware: SCP03 refusal under a forced RNG failure (the mask hook exists only in PC test-hook builds).
+- Decision: Keep. Formal status of #11/C stays with the reviewer or user.
+- Artifacts/logs: `artifacts/logs/selftest-scp03-mask{00,04}-20261210T2030*.log`, `artifacts/logs/cycle-choupi-20261210T203305Z.log`

@@ -16,7 +16,6 @@ probe="python3 ${repo_root}/tests/integration/jcsystem_transaction_applet_test.p
 checks=(
   "probe-156|#21|${probe} --case 156"
   "probe-158|#27|${probe} --case 158"
-  "randomness-sources|#11 C|${repo_root}/tools/test-randomness-sources"
 )
 xpass=0
 for entry in "${checks[@]}"; do
