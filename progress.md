@@ -44529,3 +44529,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: A1 is a maintained VPCD regression.
 - Decision: Keep. Next: the Campaign B matrices.
 - Artifacts/logs: `artifacts/logs/a1-library-static-vpcd-20261210T231707Z.log` (git-ignored).
+
+## 2026-12-11 SP-REGRESSION-PROMOTION: 22-case GP state matrix wrapper (1 min)
+
+- Step-Id: `20261211-0018-gp-state-matrix`
+- Task: `SP-REGRESSION-PROMOTION` (Campaign B 22-case GP/APDU state machine)
+- When: '2026-12-11 00:17' - '2026-12-11 00:18' by `date` (start = previous commit time)
+- Model: `Claude Opus 5.5`
+- Change: New `tools/test-gp-state-matrix-vpcd`. It builds the normal `max_crypto` PC VM and the lookup-AID base fixture, links the emulator, ROM mask and AlgTest dummy load code into the harness work directory, and runs the committed `tests/redteam/review-20261207b-gpstate/gp_state_matrix.py` unchanged. Each of the 22 cases asserts its own outcome, a post-state check and the final on-disk registry. The wrapper requires `B7:SUMMARY pass=22 fail=0`. Added to the VPCD security tier.
+- Validation: `tools/test-gp-state-matrix-vpcd` → `TEST:PASS gp-state-matrix cases=22`; 22 `B7:PASS` lines.
+- Result: The GP state matrix is a maintained VPCD regression.
+- Decision: Keep. Remaining: 21-case CAP and 12-case Descriptor matrices.
+- Artifacts/logs: `artifacts/logs/gp-state-matrix-vpcd-20261210T231805Z.log` (git-ignored).

@@ -53,7 +53,9 @@ and [physical tier](../../progress.md#2026-12-10-physical-security-tier-on-22a9-
   commit control changed with persistent foreign references in `eb9b946e`).
   A1 is promoted as `tools/test-a1-library-static-vpcd`
   (`20261211-0017-a1-wrapper`); import-cycle was already maintained as
-  `tools/test-import-cycle-vpcd` (REV6-N2). The 21/12/22-case matrices remain. (Review-regression moves done with probe 149, SIO review and load-only-static in
+  `tools/test-import-cycle-vpcd` (REV6-N2). The 22-case GP state matrix is
+  `tools/test-gp-state-matrix-vpcd` (`20261211-0018-gp-state-matrix`); the
+  21-case CAP and 12-case Descriptor matrices remain. (Review-regression moves done with probe 149, SIO review and load-only-static in
   `20261210-2113-review-regressions-promote`; randomness fixed in `20261210-2133-scp03-shared-rng`, 156/158 in `20261210-2200-athrow-iso-subclass-throwable`; the red list is now empty), and keep open legacy-state work explicit. Require reliable
   current-image comparisons where an existing host and ARM pair exists.
   [Testing plan items 2–8](../security_testing_plan_opus_20261207.md#4-improvements-needed-most-important-first)

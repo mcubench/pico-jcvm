@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Campaign B GP/APDU state-machine matrix (22 cases,
+# tests/redteam/review-20261207b-gpstate): LOAD ordering, INSTALL timing,
+# Lc consistency, resets and disconnects mid-sequence, SCP03 replays and key
+# replacement. Every case asserts its own outcome and the on-disk registry
+# afterwards. Runs on the current normal PC build.
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+work="${repo_root}/build/review-20261207b-gpstate"
+log_dir="${repo_root}/artifacts/logs"
+mkdir -p "${log_dir}" "${work}"
+log="${log_dir}/gp-state-matrix-vpcd-$(date -u +%Y%m%dT%H%M%SZ).log"
+
+{
+  "${repo_root}/tools/build-pc" --profile max_crypto &&
+  "${repo_root}/tools/build-lookup-aid-fixture"
+} > "${log}.build" 2>&1 ||
+  { echo "TEST:FAIL gp-state-matrix build; see ${log}.build"; exit 1; }
+dummy="${repo_root}/build/tests/jcalgtest/algtest-v184-load-code.bin"
+[[ -s "${dummy}" ]] || python3 - "${repo_root}" <<'PY'
+import sys
+from pathlib import Path
+root = Path(sys.argv[1])
+sys.path.insert(0, str(root / "tests/integration"))
+import pc_vpcd_multipackage_test as vpcd
+vpcd.ensure_algtest_load_code(root)
+PY
+ln -sfn "${repo_root}/build/choupi-pc/choupi" "${work}/choupi"
+ln -sfn "${repo_root}/build/choupi-pc/flash" "${work}/flash"
+ln -sfn "${dummy}" "${work}/empty-card-dummy.bin"
+rm -f "${log_dir}/review-20261207b-gpstate-cases.jsonl"
+
+if timeout 1800 python3 "${repo_root}/tests/redteam/review-20261207b-gpstate/gp_state_matrix.py" \
+    > "${log}" 2>&1 && grep -q "^B7:SUMMARY pass=22 fail=0" "${log}"; then
+  echo "TEST:PASS gp-state-matrix cases=22 log=${log}"
+else
+  grep -E "^B7:(FAIL|SUMMARY)" "${log}" | tail -12
+  echo "TEST:FAIL gp-state-matrix log=${log}"
+  exit 1
+fi
