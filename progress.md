@@ -43838,3 +43838,16 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The plan records the run.
 - Decision: Keep.
 - Artifacts/logs: `artifacts/logs/physical-tier-22A9-listed-20261210.log`.
+
+## 2026-12-10 security VPCD tier with host access; plan update (about 16 min run)
+
+- Step-Id: `20261210-1430-vpcd-tier-host-access`
+- Task: User-requested host-access run of `tools/test-security-unit --tier vpcd`, then plan update.
+- When: about '2026-12-10 14:00 CET' - '2026-12-10 14:16 CET' (runner seconds total 978).
+- Model: `Claude Opus 5.5`
+- Setup: main tree at `a8de1973`, no uncommitted source changes, no live campaigns; `PICO_JCVM_HOST_USB_ACCESS=1`.
+- Validation: 35 pass, 1 fail, 0 skip. `array-component-package-vpcd` (first runner) failed in 1 s: `build/choupi-pc/choupi` missing at start (shared build dir; the tier does not build it first). Re-run of that runner: PASS.
+- Change: `docs/security_testing_plan_opus_20261207.md`: item 11 records the run and the missing-binary gap; quick wins drop the done host-access run; §6 cites both host-access runs.
+- Result: All 36 security VPCD runners pass with host access on `a8de1973`.
+- Decision: Keep. Open: build `build/choupi-pc` before the first VPCD runner.
+- Artifacts/logs: `artifacts/logs/security-vpcd-tier-hostaccess-20261210.log`, `build/tests/security-unit/`
