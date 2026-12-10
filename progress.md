@@ -43947,3 +43947,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: No CRT path exponentiates with a raw private exponent. Physical RSA-CRT sign/cipher and generation cases pass (512-bit 638 ms and 1024-bit 2119 ms including key generation, which does not isolate CRT cost).
 - Decision: Keep. Fixed-key before/after ARM timing stays open for the HOST-01 batch. No side-channel claim (INV-20).
 - Artifacts/logs: `artifacts/logs/asymm-crypto-pcsc-20261210T180736Z.log`, `artifacts/logs/cycle-choupi-20261210T180502Z.log`
+
+## 2026-12-10 DR-09-ALLOC: recoverable array handle insertion and native workspaces (18 min)
+
+- Step-Id: `20261210-1926-array-handle-alloc`
+- Task: `DR-09-ALLOC` / `REV6-B12` (December 9 last-20 review #6)
+- When: '2026-12-10 19:08' - '2026-12-10 19:26' (start = previous commit time)
+- Model: `Claude Opus 5.5`
+- Change: `choupi/src/heap.cpp`: new `appendArrayRecoverable` inserts the array handle inside a `RecoverableAllocationScope` and maps `bad_alloc` to FullMemoryException. All six local/global handle `push_back` sites use it. The foreign-array registry insertion opens a scope so its `catch (...)` is reachable on ARM. `Heap::addTransientArray` (both overloads) builds the array through `makeArrayRecoverable`. Native workspaces in `native_cipher`, `native_rsa_cipher`, `native_key`, `native_pqc` and `native_message_digest` call it instead of constructing `JC_Array` outside a scope. Test hook `CHOUPI_TEST_FAIL_ARRAY_HANDLE_SIZE` (test-hook builds only). `--inject-array-handle` added to `jcsystem_transaction_applet_test.py` and `tools/test-scratch-alloc-vpcd`.
+- Validation: `tools/test-scratch-alloc-vpcd` 16/16 (6 scratch, 5 array, 5 new handle cases), 0 FAIL. Mutation (helper rethrows `bad_alloc`): cases 184 and 193 return 6F00; 194 was already caught. Normal PC build: `tools/test-jcsystem-transaction-applet` 182/182, cipher-workspace 13, cipher-lifecycle 31, symmetric KAT 215 vectors, pqc-sio 2, all 0 fail. ARM max_crypto has no C/C++ warnings. `tools/cycle choupi --profile max_crypto --serial 22A9DEAAA3D09795` CYCLE:PASS, mode=normal, 18 runtime passes, UF2 sha256 `ccda8dd75e09b031e77c2072afc1b968b5489510eba0ba7ef032e7700da048c3`.
+- Result: An injected failure at handle insertion now gives a controlled resource error and a successful retry. On ARM that path previously panicked. No persistence change, so `sync_bytes`/`journal_bytes` were not measured.
+- Decision: Keep. Open: a natural-pressure physical rerun of the handle boundary. The PC scope is a no-op, so only injection was shown.
+- Artifacts/logs: `artifacts/logs/cycle-choupi-20261210T182608Z.log`

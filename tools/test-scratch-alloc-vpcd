@@ -3,6 +3,7 @@
 # Util/ArrayLogic copy and fill (probe cases 179-182) on a
 # CHOUPI_ENABLE_TEST_HOOKS PC build, then restore the normal max_crypto build.
 # The hook fires once per emulator process, so each case runs on its own.
+# DR-09-ALLOC repeats the array cases with the failure at handle insertion.
 set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 source "${repo_root}/tools/common.sh"
@@ -24,4 +25,9 @@ done
 for case_number in 184 191 192 193 194; do
   python3 "${repo_root}/tests/integration/jcsystem_transaction_applet_test.py" \
     --case "${case_number}" --inject-array-alloc "$@" 2>&1 | grep -E "TEST:(PASS|FAIL|SUMMARY)"
+done
+# DR-09-ALLOC: the same arrays with the failure at handle insertion instead.
+for case_number in 184 191 192 193 194; do
+  python3 "${repo_root}/tests/integration/jcsystem_transaction_applet_test.py" \
+    --case "${case_number}" --inject-array-handle "$@" 2>&1 | grep -E "TEST:(PASS|FAIL|SUMMARY)"
 done

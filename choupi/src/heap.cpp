@@ -95,6 +95,8 @@ Heap &globalArrayHeap() {
 
 template <typename... Arguments>
 std::shared_ptr<JC_Array> makeArrayRecoverable(Arguments &&...arguments);
+template <typename Arrays>
+void appendArrayRecoverable(Arrays &arrays, std::shared_ptr<JC_Array> array);
 
 void appendRootToVector(const jref_t reference, void *opaque) {
   static_cast<std::vector<jref_t> *>(opaque)->push_back(reference);
@@ -199,7 +201,7 @@ jref_t Heap::addGlobalArray(const uint16_t length,
     if (heap.shared_storage->arrays.size() >= kMaximumLocalArrayHandles) {
       throw Exceptions::RuntimeException;
     }
-    heap.shared_storage->arrays.push_back(std::move(array));
+    appendArrayRecoverable(heap.shared_storage->arrays, std::move(array));
   }
 
   jref_t reference;
@@ -236,7 +238,7 @@ jref_t Heap::addGlobalRetainedArray(const uint16_t length,
     if (heap.shared_storage->arrays.size() >= kMaximumLocalArrayHandles) {
       throw Exceptions::RuntimeException;
     }
-    heap.shared_storage->arrays.push_back(std::move(array));
+    appendArrayRecoverable(heap.shared_storage->arrays, std::move(array));
   }
   jref_t reference;
   reference.setOffset(static_cast<uint16_t>((slot + 1) | 0x4000u));
@@ -380,6 +382,7 @@ bool Heap::registerForeignReferenceArray(JC_Array *array) noexcept {
 
   bool array_added = false;
   try {
+    RecoverableAllocationScope scope; // DR-09-ALLOC: catch(...) must be reachable
     arrays.push_back(array);
     array_added = true;
     if (!storage_registered) registry.push_back(this->shared_storage);
@@ -1044,6 +1047,29 @@ std::shared_ptr<JC_Array> makeArrayRecoverable(Arguments &&...arguments) {
     throw Exceptions::FullMemoryException;
   }
 }
+
+// DR-09-ALLOC: inserting the new handle allocates a list node. Keep that
+// recoverable too, so a failure is FullMemoryException, not a firmware panic.
+template <typename Arrays>
+void appendArrayRecoverable(Arrays &arrays, std::shared_ptr<JC_Array> array) {
+  try {
+    RecoverableAllocationScope scope;
+#if defined(PC_VERSION) && defined(CHOUPI_ENABLE_TEST_HOOKS)
+    // CHOUPI_TEST_FAIL_ARRAY_HANDLE_SIZE=<n> fails inserting the next array
+    // of n entries.
+    static bool failed = false;
+    const char *hook = std::getenv("CHOUPI_TEST_FAIL_ARRAY_HANDLE_SIZE");
+    if (!failed && hook != nullptr &&
+        array->size() == std::strtoul(hook, nullptr, 0)) {
+      failed = true;
+      throw std::bad_alloc();
+    }
+#endif
+    arrays.push_back(std::move(array));
+  } catch (const std::bad_alloc &) {
+    throw Exceptions::FullMemoryException;
+  }
+}
 } // namespace
 
 /*
@@ -1074,7 +1100,8 @@ jref_t Heap::addArray(const uint16_t nb_entry, const jc_array_type type) {
   }
 
   // Creating and adding new array in the heap.
-  this->shared_storage->arrays.push_back(makeArrayRecoverable(*this, nb_entry, type));
+  appendArrayRecoverable(this->shared_storage->arrays,
+                         makeArrayRecoverable(*this, nb_entry, type));
 
   ref.setAsArray(true);
   ref.setOffset(this->shared_storage->arrays.size());
@@ -1114,9 +1141,10 @@ jref_t Heap::addArray(const uint16_t nb_entry, const jc_array_type type,
   }
 
   // Creating and adding new array in the heap.
-  this->shared_storage->arrays.push_back(
+  appendArrayRecoverable(
+      this->shared_storage->arrays,
       makeArrayRecoverable(*this, nb_entry, type, reference_type, false,
-                                 ClearEvent::None, reference_package));
+                           ClearEvent::None, reference_package));
 
   ref.setAsArray(true);
   ref.setOffset(this->shared_storage->arrays.size());
@@ -1127,15 +1155,16 @@ jref_t Heap::addArray(const uint16_t nb_entry, const jc_array_type type,
 jref_t Heap::addTransientArray(const uint16_t nb_entry,
                                const jc_array_type type,
                                const ClearEvent event) {
-  return this->addArray(JC_Array(*this, nb_entry, type, true, event));
+  // DR-09-ALLOC: build the workspace inside a recoverable scope.
+  return this->addArray(*makeArrayRecoverable(*this, nb_entry, type, true, event));
 }
 
 jref_t Heap::addTransientArray(const uint16_t nb_entry,
                                const jc_array_type type,
                                const jc_cp_offset_t reference_type,
                                const ClearEvent event) {
-  return this->addArray(
-      JC_Array(*this, nb_entry, type, reference_type, true, event));
+  return this->addArray(*makeArrayRecoverable(*this, nb_entry, type,
+                                              reference_type, true, event));
 }
 
 /*
@@ -1169,7 +1198,7 @@ jref_t Heap::addArray(JC_Array array) {
   }
 
   // Adding new array in the heap.
-  this->shared_storage->arrays.push_back(makeArrayRecoverable(array));
+  appendArrayRecoverable(this->shared_storage->arrays, makeArrayRecoverable(array));
 
   ref.setAsArray(true);
   ref.setOffset(this->shared_storage->arrays.size());
@@ -1198,7 +1227,7 @@ jref_t Heap::addTransientArrayResult(const JC_Array &array) {
     if (this->shared_storage->arrays.size() >= kMaximumLocalArrayHandles) {
       throw Exceptions::RuntimeException;
     }
-    this->shared_storage->arrays.push_back(makeArrayRecoverable(array));
+    appendArrayRecoverable(this->shared_storage->arrays, makeArrayRecoverable(array));
     ref.setAsArray(true);
     ref.setOffset(this->shared_storage->arrays.size());
     Context::getActiveContext().noteTransactionAllocation(ref);

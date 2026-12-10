@@ -12,9 +12,8 @@ a runner started with `PICO_JCVM_PCSC_OWN_RUN=<Step-Id>` ignores only that entry
 
 ## Last observed physical state
 - 22A9DEAAA3D09795 (reader suffix `03 00`) runs a normal max_crypto
-  development UF2 `487b5b77…3930` from `20261210-1908-rsa-crt-check-blinding`
-  (cycle choupi 18/18, uncommitted tree at flash time). The asymmetric probe
-  was installed and removed again. Not an empty-card acceptance image.
+  development UF2 `ccda8dd7…48c3` from `20261210-1926-array-handle-alloc`
+  (cycle choupi 18/18, uncommitted tree at flash time). Not an empty-card acceptance image.
 - EE11, F42D and 07E7 were seen on USB on 2026-12-10 and not flashed. Their
   last images are in archived progress records; EE11's final rollback-failure
   cycle recorded UF2 `e15812c6…35c7`. Check current identities before use.

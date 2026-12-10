@@ -248,9 +248,8 @@ jref_t newDigest(const jbyte_t algorithm, const jbool_t externalAccess,
   Context::getActiveContext().noteTransactionAllocation(reference);
   auto instance = heap.getInstance(reference);
   if (!instance) throw Exceptions::RuntimeException;
-  const jref_t buffer = heap.addArray(
-      JC_Array(heap, kDigestContextBytes, JAVA_ARRAY_T_BYTE, true,
-               ClearEvent::CLEAR_ON_RESET));
+  const jref_t buffer = heap.addTransientArray(
+      kDigestContextBytes, JAVA_ARRAY_T_BYTE, ClearEvent::CLEAR_ON_RESET);
   instance->setField_Byte(
       ROM_FIELD_INDEX_JAVACARD_SECURITY_MESSAGEDIGEST_MESSAGEDIGEST_ALGORITHM,
       algorithm);

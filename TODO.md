@@ -477,6 +477,9 @@ source and evidence only. Formal status remains with the independent reviewer or
   recoverable allocation. Verify injected failures at both boundaries return
   the correct Java resource exception, leave state consistent, and allow a
   normal follow-up APDU.
+  2026-12-10 (`20261210-1926-array-handle-alloc`): both boundaries are
+  recoverable. The host handle-injection cases fail before the fix and pass
+  after it. Open: physical natural-pressure rerun.
 - [ ] **DR-09-INSTALL · REV6-B4 / PERSIST-03 · INST-02 / INV-14.**
   Verify failed nested INSTALL leaves the applet registry and persistent
   inventory consistent after restart. Cover nested capacity failure and a

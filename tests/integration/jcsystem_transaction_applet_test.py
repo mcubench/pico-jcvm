@@ -68,6 +68,11 @@ def main() -> int:
               "allocation of a 4660-entry array during case 184"),
     )
     parser.add_argument(
+        "--inject-array-handle", action="store_true",
+        help=("DR-09-ALLOC: with a CHOUPI_ENABLE_TEST_HOOKS PC build, fail the "
+              "handle insertion of the next 4660-entry array"),
+    )
+    parser.add_argument(
         "--inject-scratch-alloc", action="store_true",
         help=("REV6-B12: with a CHOUPI_ENABLE_TEST_HOOKS PC build, fail the first "
               "Util/ArrayLogic scratch allocation during cases 179-182"),
@@ -118,6 +123,8 @@ def main() -> int:
     args = parser.parse_args()
     if args.inject_array_alloc:
         os.environ["CHOUPI_TEST_FAIL_ARRAY_ALLOC_SIZE"] = "4660"
+    if args.inject_array_handle:
+        os.environ["CHOUPI_TEST_FAIL_ARRAY_HANDLE_SIZE"] = "4660"
     if args.inject_scratch_alloc:
         os.environ["CHOUPI_TEST_FAIL_SCRATCH_ALLOC_ONCE"] = "1"
     if args.inject_ownerpin_session_alloc:
@@ -461,7 +468,8 @@ def main() -> int:
                                 f"{label}: injected={injected.hex()} after={after.hex()}")
                         print(f"TEST:PASS {label} fails closed, stays charged and recovers")
                         continue
-                    if p1 in (184, 191, 192, 193, 194) and args.inject_array_alloc:
+                    if p1 in (184, 191, 192, 193, 194) and (
+                            args.inject_array_alloc or args.inject_array_handle):
                         injected = exchange(connection, bytes((0x80, 0, p1, 0, 0)),
                                             "injected array allocation failure")
                         after = exchange(connection, bytes((0x80, 0, p1, 0, 0)),

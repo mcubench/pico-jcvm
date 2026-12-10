@@ -98,7 +98,7 @@ std::shared_ptr<JC_Array> arrayField(JC_Instance &instance, uint16_t field,
 jref_t allocateArray(Heap &heap, uint16_t length, jc_array_type type,
                      bool transient, ClearEvent event) {
   if (!transient) return heap.addArray(length, type);
-  return heap.addArray(JC_Array(heap, length, type, true, event));
+  return heap.addTransientArray(length, type, event);
 }
 
 bool rsaCrt(uint8_t type) {

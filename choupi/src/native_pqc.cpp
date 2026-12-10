@@ -708,13 +708,13 @@ jref_t javacardx_security_pqc_PQCKeyFactory_buildKey(jshort_t algName,
         total - offset < kChunkBytes ? total - offset : kChunkBytes);
     instance->setField_Reference(
         kDataFields[index],
-        transient ? heap.addArray(JC_Array(heap, n, JAVA_ARRAY_T_BYTE, true, event))
+        transient ? heap.addTransientArray(n, JAVA_ARRAY_T_BYTE, event)
                   : heap.addArray(n, JAVA_ARRAY_T_BYTE));
   }
   if (transient) {
     instance->setField_Reference(
         ROM_FIELD_INDEX_JAVACARDX_SECURITY_PQC_PQCKEYIMPL_PQCKEYIMPL_TRANSIENTINITIALIZED,
-        heap.addArray(JC_Array(heap, 1, JAVA_ARRAY_T_BYTE, true, event)));
+        heap.addTransientArray(1, JAVA_ARRAY_T_BYTE, event));
   }
   context.setSensitiveResultObject(reference);
   return reference;

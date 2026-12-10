@@ -376,8 +376,8 @@ void allocateTransientCipherArray(JC_Instance &cipher, const uint16_t field,
     }
   }
   Heap &heap = Context::getActiveContext().getHeap();
-  cipher.setField_Reference(field, heap.addArray(
-      JC_Array(heap, length, JAVA_ARRAY_T_BYTE, true, event)));
+  cipher.setField_Reference(field, heap.addTransientArray(
+      length, JAVA_ARRAY_T_BYTE, event));
 }
 
 void checkRsaKeyComponents(JC_Instance &cipher);

@@ -534,8 +534,8 @@ void allocateKeyWorkspace(JC_Instance &cipher, uint16_t field,
     }
   }
   Heap &heap = Context::getActiveContext().getHeap();
-  cipher.setField_Reference(field, heap.addArray(
-      JC_Array(heap, length, JAVA_ARRAY_T_BYTE, true, event)));
+  cipher.setField_Reference(field, heap.addTransientArray(
+      length, JAVA_ARRAY_T_BYTE, event));
 }
 
 void checkKeyWorkspace(JC_Instance &cipher) {
