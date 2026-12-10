@@ -44372,3 +44372,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The gaps are named, with a proposed pinned source.
 - Decision: Keep. Next step: a pinned negative-vector fixture and probe commands.
 - Artifacts/logs: none.
+
+## 2026-12-10 SP-SECURITY-POLICY: policy notes for aggregate C2–C4 and E1–E5 (3 min)
+
+- Step-Id: `20261210-2313-security-policy-notes`
+- Task: `SP-SECURITY-POLICY` (security-plans.md)
+- When: '2026-12-10 23:10' - '2026-12-10 23:13' by `date` (start = previous commit time)
+- Model: `Claude Opus 5.5`
+- Change: New `docs/security/security-policy-notes.md`. It records current behavior and disposition. C2: the `max_crypto` profile enables DES/3DES ciphers, keys and MACs. C3: GCM init without a nonce uses a zero nonce, so nonce uniqueness is the applet's responsibility. C4: OAEP fixed to SHA-1/MGF1-SHA-1; PACE-GM uses `mbedtls_ecp_muladd` after a pubkey check; other C4 items stay low priority. Also B10 (recorded decision), E1 (containment), E2 (declared residual), E3 (accepted GP-03 lock), E4 (flash residue) and E5 (mapping done in admission-map.md). Three decisions are filed as `SECURITY-POLICY-DECISIONS-20261210` in EXT_REQUESTS: DES gating, a secure-deletion claim, and attack level/verifier option.
+- Validation: Facts checked in this session against `config/javacard-support.json` (`max_crypto` DES flags), `native_cipher.cpp` (`initializeGcm` `zeroNonce`), `native_rsa_cipher.cpp` (20-byte hash, `mgf1Sha1`) and `native_ec_key_agreement.cpp` (`mbedtls_ecp_check_pubkey`, `mbedtls_ecp_muladd`). Documentation only.
+- Result: Policy items are documented and the open decisions are filed.
+- Decision: Keep.
+- Artifacts/logs: none.

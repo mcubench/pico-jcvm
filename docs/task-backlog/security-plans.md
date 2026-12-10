@@ -217,7 +217,10 @@ and [physical tier](../../progress.md#2026-12-10-physical-security-tier-on-22a9-
   SWD, secure boot, OTP and physical key residue within the recorded scope.
   Record B10 as algorithm disable plus FAULT under the 2026-12-06 user
   decision. A whole-card halt or a different manifest contract requires
-  a decision before implementing it. [Fix plan decisions](../fix_plan_review_20261206.md#4a-decisions-recorded-2026-12-06-user)
+  a decision before implementing it. Notes:
+  [security-policy-notes.md](../security/security-policy-notes.md)
+  (`20261210-2313-security-policy-notes`); decisions filed as
+  `SECURITY-POLICY-DECISIONS-20261210`. [Fix plan decisions](../fix_plan_review_20261206.md#4a-decisions-recorded-2026-12-06-user)
 
 ## Existing owners and source disposition
 

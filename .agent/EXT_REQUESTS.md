@@ -1,5 +1,14 @@
 # External validation requests
 
+## SECURITY-POLICY-DECISIONS-20261210 — DES gating, secure deletion, attack level
+
+Created 2026-12-10 23:13 CET. Artifact: `docs/security/security-policy-notes.md`
+("Decisions requested"). Decide: (1) keep DES and 3DES enabled in
+`max_crypto` or gate them; (2) whether the product claims secure deletion
+of key and PIN bytes in flash (aggregate E4); (3) the claimed attack level
+and verifier option (E1/E5, with `docs/security/admission-map.md`).
+Expected return: one answer per item, recorded as a user decision.
+
 ## ENTROPY-ROUTING-DECISION-20261210 — DRBG and raw-source health tests (CLIB-02)
 
 Created 2026-12-10 22:05 CET. Artifact: `docs/security/entropy-inventory.md`
