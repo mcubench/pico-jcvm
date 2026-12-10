@@ -206,7 +206,8 @@ bool visit_cap_method_offsets(const JC_Cap &cap, VisitOffset &&visit) {
 
 } // namespace
 
-bool validate_cap_control_flow(const JC_Cap &cap) noexcept {
+bool validate_cap_control_flow(const JC_Cap &cap,
+                               std::vector<uint8_t> *static_method_uses) noexcept {
   try {
     // REV6-N3: on ARM a failed allocation panics unless it can throw; an
     // oversized CAP must be rejected (catch below), not reset the card.
@@ -217,6 +218,11 @@ bool validate_cap_control_flow(const JC_Cap &cap) noexcept {
     // An interface-only library has a Method component with no methods; it
     // stays valid because any method offset or handler into it fails below.
     if (methods.size() != 0 && methods.data() == nullptr) return false;
+    if (static_method_uses != nullptr) {
+      const auto *constant_pool = cap.getConstantPool();
+      static_method_uses->assign(
+          constant_pool == nullptr ? 0 : NTOHS(constant_pool->count), 0);
+    }
     const std::size_t handler_table_bytes =
         static_cast<std::size_t>(method_component->handler_count) *
         sizeof(jc_cap_exception_handler_info);
@@ -289,6 +295,19 @@ bool validate_cap_control_flow(const JC_Cap &cap) noexcept {
         const uint8_t opcode = methods.data()[body.begin + offset];
         if (starts_instruction && (opcode == 0x71 || opcode == 0x72))
           return false;
+        // invokespecial (0x8c) and invokestatic (0x8d) take a u2 CP index;
+        // validate_control_flow guarantees the operand lies in the body.
+        if (static_method_uses != nullptr && starts_instruction &&
+            (opcode == 0x8c || opcode == 0x8d)) {
+          const std::size_t cp_index =
+              (std::size_t{methods.data()[body.begin + offset + 1]} << 8) |
+              methods.data()[body.begin + offset + 2];
+          // An out-of-range index is left to the runtime CP check.
+          if (cp_index < static_method_uses->size()) {
+            (*static_method_uses)[cp_index] = static_cast<uint8_t>(
+                (*static_method_uses)[cp_index] | (opcode == 0x8d ? 1u : 2u));
+          }
+        }
       }
       bodies.push_back({body.begin, body.end, std::move(instruction_starts)});
     }

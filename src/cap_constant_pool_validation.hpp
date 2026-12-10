@@ -540,6 +540,20 @@ inline bool valid_export_offsets(
   return offset == payload_size;
 }
 
+// CAPIN-06: invokestatic resolves an external StaticMethodref through the
+// static-method token remap and invokespecial through the constructor remap
+// (bc_invoke.cpp). Each opcode that uses the entry needs its own remap to
+// resolve; an entry no bytecode invokes needs either.
+constexpr uint8_t kInvokestaticUse = 1;
+constexpr uint8_t kInvokespecialUse = 2;
+inline bool valid_static_method_ref_uses(const uint8_t uses,
+                                         const bool static_valid,
+                                         const bool constructor_valid) noexcept {
+  if (uses == 0) return static_valid || constructor_valid;
+  return ((uses & kInvokestaticUse) == 0 || static_valid) &&
+         ((uses & kInvokespecialUse) == 0 || constructor_valid);
+}
+
 template <typename ResolveExportToken>
 bool validate_external_class_tokens(const uint8_t *entries,
                                     const std::size_t count,

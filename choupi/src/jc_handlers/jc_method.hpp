@@ -28,6 +28,7 @@
 #ifndef _JC_METHOD_HPP
 #define _JC_METHOD_HPP
 
+#include <vector>
 #include "../context.hpp"
 #include "../jc_cap/jc_cap_method.hpp"
 #include "../jc_utils.hpp"
@@ -74,7 +75,11 @@ public:
 
 // LOAD-time check (G4): every branch and switch target of every method body
 // in an uploaded CAP lands on an instruction start inside that body.
-bool validate_cap_control_flow(const JC_Cap &cap) noexcept;
+// With static_method_uses, also records per Constant Pool index the
+// invokestatic (0x8d, bit 1) and invokespecial (0x8c, bit 2) uses (CAPIN-06).
+bool validate_cap_control_flow(
+    const JC_Cap &cap,
+    std::vector<uint8_t> *static_method_uses = nullptr) noexcept;
 
 } // namespace jcvm
 #endif /* _JC_METHOD_HPP */

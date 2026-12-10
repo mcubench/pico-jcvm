@@ -402,6 +402,25 @@ int main() {
             [](uint8_t, uint8_t, uint8_t, uint8_t) { return false; }),
         "unresolved external export token rejected");
 
+  {
+    using jcvm::cap_constant_pool_validation::valid_static_method_ref_uses;
+    check(valid_static_method_ref_uses(1, true, false),
+          "invokestatic use resolves through the static remap");
+    check(!valid_static_method_ref_uses(1, false, true),
+          "invokestatic use is not admitted by the constructor remap alone");
+    check(valid_static_method_ref_uses(2, false, true),
+          "invokespecial use resolves through the constructor remap");
+    check(!valid_static_method_ref_uses(2, true, false),
+          "invokespecial use is not admitted by the static remap alone");
+    check(!valid_static_method_ref_uses(3, true, false) &&
+              !valid_static_method_ref_uses(3, false, true) &&
+              valid_static_method_ref_uses(3, true, true),
+          "an entry used by both opcodes needs both remaps");
+    check(valid_static_method_ref_uses(0, false, true) &&
+              !valid_static_method_ref_uses(0, false, false),
+          "an uninvoked entry needs either remap");
+  }
+
   std::printf("TEST:SUMMARY pass=%u fail=%u\n", passed, failed);
   return failed == 0 ? 0 : 1;
 }

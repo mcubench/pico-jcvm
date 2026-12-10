@@ -1026,6 +1026,46 @@ CapImportValidation validate_cap_imports_single(uint8_t package_id) noexcept {
                                exported_class.static_method_count);
               });
       if (!exports_valid) return CapImportValidation::internal_error;
+      // CAPIN-06: the check above admits a compatibility StaticMethodref if
+      // either remap resolves. Mirror the interpreter instead: every
+      // invokestatic using the entry needs the static-method remap and every
+      // invokespecial the constructor remap.
+      if (use_compatibility_tokens) {
+        std::vector<uint8_t> uses;
+        if (!jcvm::validate_cap_control_flow(cap, &uses)) {
+          return CapImportValidation::internal_error;
+        }
+        for (std::size_t index = 0; index < entry_count && index < uses.size();
+             ++index) {
+          const uint8_t *entry = entries + index * 4;
+          if (entry[0] != JC_CP_TAG_CONSTANT_STATICMETHODREF ||
+              (entry[1] & 0x80u) == 0) {
+            continue;
+          }
+          const auto *imported_package =
+              imports.getPackageAID(static_cast<uint8_t>(entry[1] & 0x7fu));
+          const jcvm::Package imported_runtime_package(
+              imports.getPackageIndex(imported_package));
+          const jcvm::Export_Handler imported_exports(imported_runtime_package);
+          const jcvm::jc_cap_class_export_info &exported_class =
+              imported_exports.getExportedClass(
+                  jcvm::remap_imported_class_token(*imported_package,
+                                                   entry[2]));
+          const auto resolves = [&exported_class](uint8_t token) {
+            return jcvm::cap_constant_pool_validation::
+                valid_export_member_token(token,
+                                          exported_class.static_method_count);
+          };
+          if (!jcvm::cap_constant_pool_validation::valid_static_method_ref_uses(
+                  uses[index],
+                  resolves(jcvm::remap_imported_static_method_token(
+                      *imported_package, entry[2], entry[3])),
+                  resolves(jcvm::remap_imported_constructor_method_token(
+                      *imported_package, entry[2], entry[3])))) {
+            return CapImportValidation::internal_error;
+          }
+        }
+      }
     }
     imports.validateRemoteInterfaceReferences();
   } catch (...) {
