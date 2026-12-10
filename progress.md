@@ -44055,3 +44055,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The plan no longer reports "no fix" or "ARM FAIL" for findings with scoped fixes and evidence. Formal fix status is left to the reviewer or user.
 - Decision: Keep. Open: stale run guidance in §4; DR-09-README ranking.
 - Artifacts/logs: none.
+
+## 2026-12-10 Update the daily-review status table in TODO.md (1 min)
+
+- Step-Id: `20261210-2022-todo-review-table`
+- Task: Housekeeping for December 9 daily reviews 9a/9b
+- When: '2026-12-10 20:21' - '2026-12-10 20:22' by `date`
+- Model: `Claude Opus 5.5`
+- Change: The TODO.md review table rows for 9a/9b #2, #3, #4, #5, #6, #10 and #11 still said "Open". They now cite the steps and commits that landed this session (KAT gates, legacy array fail-closed, RSA-CRT blinding, PC/SC mixed selection, handle/workspace allocation, builders, SELECT oracle) and the remaining physical or timing work.
+- Validation: Each cited Step-Id and commit was checked against `git log`. Documentation only.
+- Result: The table matches the backlog rows.
+- Decision: Keep.
+- Artifacts/logs: none.

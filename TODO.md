@@ -430,14 +430,14 @@ source and evidence only. Formal status remains with the independent reviewer or
 | Findings | Disposition and evidence |
 | --- | --- |
 | 9a #1, 9b #1 | Rollback repair landed in `14c7765d`. The focused red/green test verifies new records are erased. Physical interruption and failed-install flash costs remain under DR-09-INSTALL. |
-| 9a #2, 9b #2–3 | Open. Boot logs the KAT failure mask and enters the runtime, leaving incomplete family gates and inconsistent factory availability. See DR-09-KAT. |
-| 9a #3, 9b #4 | Partial. REV6-B11 records provenance for new arrays. `JC_Array::getReferencePackage` still uses the executing package for legacy records with unknown provenance. See DR-09-ARRAY-LEGACY. |
-| 9a #4, 9b #6 | Open. The CRT verification calls still use raw private exponents. See DR-09-RSA-CRT. |
-| 9a #5, 9b #5/#7/#9, 10 #3 | Shared preflight, exact attached reader checking, removal of the prohibited scanner, and all-skipped exit 3 landed in `509a225c`. Host VPCD 36/36 and physical 12/12 passed. The mixed-selection test remains under DR-09-PCSC. |
-| 9a #6, 9b #8 | Partial. REV6-B12 covered backing construction and scratch buffers. Handle-vector growth and transient allocations outside the factory remain. See DR-09-ALLOC. |
+| 9a #2, 9b #2–3 | Gates landed in `20261210-1840-boot-kat-gates` (`c1149380`). Hardware forced-mask and baseline boot checks remain. See DR-09-KAT. |
+| 9a #3, 9b #4 | Legacy records with unknown provenance fail closed since `20261210-1855` (`bfe90c97`, `04132197`). Physical legacy upgrade remains. See DR-09-ARRAY-LEGACY. |
+| 9a #4, 9b #6 | CRT checks use blinded exponents since `20261210-1908` (`59199022`). Timing comparison remains under HOST-01. See DR-09-RSA-CRT. |
+| 9a #5, 9b #5/#7/#9, 10 #3 | Shared preflight, exact attached reader checking, removal of the prohibited scanner, and all-skipped exit 3 landed in `509a225c`. Host VPCD 36/36 and physical 12/12 passed. The mixed-selection test landed in `20261210-2003` (`4d52ca9c`). |
+| 9a #6, 9b #8 | Handle-vector growth and native transient workspaces covered in `20261210-1926` (`cc800186`). Physical natural-pressure rerun remains. See DR-09-ALLOC. |
 | 9a #7, 9b #14 | Open. README still makes an unqualified ranking claim. See DR-09-README. |
-| 9b #10 | Open. Three builders consume source snapshots they do not populate. See DR-09-BUILDERS. |
-| 9b #11 | Open. The wrapper discards harness failure and treats absence of SELECT success as proof of rejection. See DR-09-SELECT. |
+| 9b #10 | Builders recreate their pinned sources since `20261210-2020` (`c94f05ee`). |
+| 9b #11 | Positive SELECT oracle landed in `20261210-2004` (`96d530f3`). |
 | 9b #12, 10 #4 | Partial. Nested SIO, OwnerPIN, the rollback diagnosis, runner counts, and tier results were updated. RTK-03/04/06, SIO return-kind, and stale run guidance remain. See DR-10-PLAN. |
 | 9b #13 | Historical process defect. `3dbfe6b8`, `6fd76d17`, `0ac53c5f`, and `719dc12b` lack both trailers. See DR-09-METADATA for future checks. |
 | 10 #1 | Cold array registration landed in `14c7765d` with a red/green cold-GC unit check. The physical native-session cross-product remains under DR-10-COLD-GC. |
