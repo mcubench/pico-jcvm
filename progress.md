@@ -44504,3 +44504,16 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: H07 is a maintained VPCD regression with positive controls.
 - Decision: Keep. Next: A1 and B9 oracles.
 - Artifacts/logs: `artifacts/logs/h07-split-int-vpcd-20261210T231351Z.log` (git-ignored).
+
+## 2026-12-11 SP-REGRESSION-PROMOTION: B9 abort-nulling wrapper (2 min)
+
+- Step-Id: `20261211-0016-b9-wrapper`
+- Task: `SP-REGRESSION-PROMOTION` (B9 of A1/B9/H07/import-cycle)
+- When: '2026-12-11 00:14' - '2026-12-11 00:16' by `date` (start = previous commit time; the HEAD host build used for diagnosis ran inside the previous window)
+- Model: `Claude Opus 5.5`
+- Change: New `tools/test-b9-abort-nulling-vpcd`. It builds the normal `max_crypto` PC VM, points the committed semantics harness at it (`build/review-20261207-semantics/pc-current` symlink), and rebuilds the fixture against that build's API classes. It requires 3 commit controls and 7 null-equivalent abort conclusions, plus `setup_fail=0`. `run-oracles.py` takes `RTK02_COMMIT_EXPECTED` (default unchanged). Added to the VPCD security tier.
+- Diagnosis: Against the Campaign B constant, the commit control differed at the setup word (`0x303F` vs `0x33F0`), foreign inspect `0x36` and foreign raw `0909`. A HEAD host build from `extract-source` gave the same result. Cause: `eb9b946e` intentionally replaced the fail-closed persistent foreign-reference store with a provenance-preserving one (`jc_array.cpp` `setReferenceEntry`), so the service now retains the client arrays in its own `Object[]` slots. Storing a foreign reference is allowed by the JCVM aastore rule (owner of the array, not of the value). All abort outcomes stay null-equivalent, so B9 holds. The wrapper pins the current commit value.
+- Validation: `tools/test-b9-abort-nulling-vpcd` → `TEST:PASS b9-abort-nulling controls=3 null_equivalent=7`. Discrimination: the archived pre-B9 run (`artifacts/logs/review-20261207-semantics-oracles-267569a4.log`) has CALLER_GLOBAL_SURVIVOR, SIO_GLOBAL_RETURN_SURVIVES, SURVIVORS_ADMITTED_TO_POST_ABORT_FIELDS and RTK-05 CALLER_GLOBAL_SURVIVES_USABLE, so it would fail 4 required lines.
+- Result: B9 is a maintained VPCD regression.
+- Decision: Keep. Next: A1 and import-cycle.
+- Artifacts/logs: `artifacts/logs/b9-abort-nulling-vpcd-20261210T231610Z.log` (git-ignored).

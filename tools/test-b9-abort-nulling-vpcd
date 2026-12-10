@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# B9 regression (Campaign B, docs/review_rt_kimi_20261207_2.md "B9
+# transaction/global-hold nulling"): after an aborted transaction every
+# tested local, field, caller-global, SIO-returned and exception reference
+# is null-equivalent, while the commit controls show the same roots usable.
+# Runs the committed semantics harness against the current normal PC build.
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+harness="${repo_root}/tests/redteam/review-20261207-semantics"
+out="${repo_root}/build/review-20261207-semantics"
+log_dir="${repo_root}/artifacts/logs"
+mkdir -p "${log_dir}" "${out}"
+log="${log_dir}/b9-abort-nulling-vpcd-$(date -u +%Y%m%dT%H%M%SZ).log"
+
+"${repo_root}/tools/build-pc" --profile max_crypto > "${log}.build" 2>&1 ||
+  { echo "TEST:FAIL b9-abort-nulling build-pc; see ${log}.build"; exit 1; }
+ln -sfn "${repo_root}/build/choupi-pc" "${out}/pc-current"
+SIO_REVIEW_API_CLASSES="${repo_root}/build/choupi-pc/javacard-api" \
+  bash "${harness}/build-fixture" >> "${log}.build" 2>&1 ||
+  { echo "TEST:FAIL b9-abort-nulling fixture build; see ${log}.build"; exit 1; }
+
+# Commit control after eb9b946e: foreign references retained (setup 0x303F).
+status=0
+RTK02_COMMIT_EXPECTED=3F30FF0336000F3F0101010101010101090901013F0101012400015A025A6B \
+  timeout 600 python3 "${harness}/run-oracles.py" worktree current > "${log}" 2>&1 || status=$?
+
+required=(
+  "TEST:PASS RTK-02 commit/setup/positive-reuse control"
+  "TEST:PASS RTK-02 commit GC/replacement positive control"
+  "TEST:PASS RTK-05 commit control copied exception usable in every tested root"
+  "CONCLUSION:RTK-02 CALLER_GLOBAL_NULL_EQUIVALENT"
+  "CONCLUSION:RTK-02 SIO_ECHO_LOCAL_NULL_EQUIVALENT"
+  "CONCLUSION:RTK-02 SIO_GLOBAL_RETURN_NULL_EQUIVALENT"
+  "CONCLUSION:RTK-02 POST_ABORT_FIELDS_NULL_EQUIVALENT"
+  "CONCLUSION:RTK-05 LOCAL_NULL_EQUIVALENT"
+  "CONCLUSION:RTK-05 FIELDS_ROLLED_BACK_NULL"
+  "CONCLUSION:RTK-05 CALLER_GLOBAL_NULL_EQUIVALENT"
+  "TEST:SUMMARY setup_fail=0"
+)
+missing=()
+for line in "${required[@]}"; do
+  grep -qF "${line}" "${log}" || missing+=("${line}")
+done
+if (( status == 0 && ${#missing[@]} == 0 )); then
+  echo "TEST:PASS b9-abort-nulling controls=3 null_equivalent=7 log=${log}"
+else
+  grep -E "SETUP:FAIL|CONCLUSION|Error" "${log}" | tail -15
+  printf 'missing: %s\n' "${missing[@]}"
+  echo "TEST:FAIL b9-abort-nulling status=${status} log=${log}"
+  exit 1
+fi

@@ -56,7 +56,8 @@ not_security=(
 )
 # VPCD runners (tools/test-*vpcd*) that test a security property or a review finding.
 vpcd_security=(
-  array-component-package-vpcd asymm-crypto-vpcd cap-export-offset-vpcd
+  array-component-package-vpcd asymm-crypto-vpcd b9-abort-nulling-vpcd
+  cap-export-offset-vpcd
   cap-interface-index-vpcd cap-malformed-vpcd cap-package-method-ref-vpcd
   install-failure-inventory-vpcd
   cap-upgrade-vpcd cipher-lifecycle-vpcd cipher-workspace-vpcd dead-branch-vpcd

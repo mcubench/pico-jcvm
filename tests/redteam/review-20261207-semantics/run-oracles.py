@@ -19,7 +19,12 @@ import pc_vpcd_multipackage_test as vpcd  # noqa: E402
 COMPONENTS = ("Header", "Directory", "Applet", "Import", "ConstantPool", "Class",
               "Method", "StaticField", "RefLocation", "Export")
 CLIENT_APPLET = bytes.fromhex("A00000015100000401")
-COMMIT_RTK02 = bytes.fromhex("F033FF0300000F3F0101010101010101000001013F0101012400015A025A6B")
+# Campaign B value. Since eb9b946e persistent arrays may hold foreign
+# references, so current builds retain them; tools/test-b9-abort-nulling-vpcd
+# passes the current value.
+COMMIT_RTK02 = bytes.fromhex(os.environ.get(
+    "RTK02_COMMIT_EXPECTED",
+    "F033FF0300000F3F0101010101010101000001013F0101012400015A025A6B"))
 
 
 def cap_components(path: Path) -> tuple[bytes, bytes, list[bytes]]:
