@@ -44468,3 +44468,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The RSA padding gap is closed for 512-bit keys.
 - Decision: Keep. Next gap: AEAD tag and nonce length.
 - Artifacts/logs: `artifacts/logs/asymm-crypto-keypair-vpcd-20261027.log`.
+
+## 2026-12-11 SP-CRYPTO-VECTORS: AEAD tamper vectors and inventory correction (1 min)
+
+- Step-Id: `20261211-0008-aead-tamper-vectors`
+- Task: `SP-CRYPTO-VECTORS` (fourth negative-vector gap)
+- When: '2026-12-11 00:07' - '2026-12-11 00:08' by `date` (start = previous commit time)
+- Model: `Claude Opus 5.5`
+- Change: `test_symm_crypto_vpcd.py` `aead_tamper_vectors()` adds decrypt-and-verify cases per GCM and CCM vector with a flipped first ciphertext (or, for empty CCM plaintext, tag) byte, a flipped AAD byte when AAD is present, and a flipped nonce byte. All expect verify false (`00`). Correction to `crypto-vectors.md` from `20261210-2310-crypto-vectors`: a flipped tag byte was already tested (operation 3); the row now says so. No probe or firmware change.
+- Validation: `tools/test-symm-crypto-vpcd` → `TEST:SUMMARY pass=230 fail=0` (217 before + 13: 5 GCM, 8 CCM), `total=228 fail=0`. Normal `max_crypto` PC build (this runner's profile).
+- Result: Four negative-vector gaps from the inventory are covered; remaining: non-12-byte nonces, non-P-256 curves, other RSA sizes, and pinning a reviewed external set.
+- Decision: Keep.
+- Artifacts/logs: none beyond the runner output.

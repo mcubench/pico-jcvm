@@ -319,6 +319,25 @@ def gcm_vectors() -> list[tuple[bytes, bytes, str]]:
                 apdu = bytes((0x80, 0x2F, 0, factory + operation, len(data))) + data + b"\x00"
                 results.append((apdu, expected + b"\x90\x00",
                                 f"AES GCM {len(aad)} AAD bytes operation {factory + operation}"))
+        results.extend(aead_tamper_vectors(0, 0, nonce, aad, encrypted, "GCM"))
+    return results
+
+
+def aead_tamper_vectors(algorithm: int, mode: int, nonce: bytes, aad: bytes,
+                        encrypted: bytes, name: str) -> list[tuple[bytes, bytes, str]]:
+    """Decrypt-and-verify must fail when ciphertext, AAD or nonce change."""
+    def flip(data: bytes) -> bytes:
+        return bytes((data[0] ^ 1,)) + data[1:]
+    cases = [(nonce, aad, flip(encrypted), "ciphertext or tag")]
+    if aad:
+        cases.append((nonce, flip(aad), encrypted, "AAD"))
+    cases.append((flip(nonce), aad, encrypted, "nonce"))
+    results = []
+    for n, a, payload, label in cases:
+        data = bytes((len(a),)) + n + a + payload
+        apdu = bytes((0x80, 0x2F, algorithm, mode + 3, len(data))) + data + b"\x00"
+        results.append((apdu, b"\x00\x90\x00",
+                        f"AES {name} {len(aad)} AAD bytes rejects modified {label}"))
     return results
 
 
@@ -342,6 +361,7 @@ def ccm_vectors() -> list[tuple[bytes, bytes, str]]:
                 apdu = bytes((0x80, 0x2F, 1, mode, len(data))) + data + b"\x00"
                 results.append((apdu, expected + b"\x90\x00",
                                 f"AES CCM {len(aad)} AAD bytes operation {mode}"))
+        results.extend(aead_tamper_vectors(1, tag_selector, nonce, aad, encrypted, "CCM"))
     return results
 
 
