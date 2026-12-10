@@ -130,6 +130,28 @@ and [physical tier](../../progress.md#2026-12-10-physical-security-tier-on-22a9-
   subclasses and malformed internal metadata rejection. Report what is
   reachable in the normal product and which candidates merit defensive
   changes. Track caller-visible compatibility constraints before edits.
+  **Review `20261210-2243-native-guards-review`:**
+  - D3 statics: unreachable. The ROM API exports no non-constant public or
+    protected static field, so every ROM class has `static_field_count` 0,
+    and the existing INSTALL bound (`cap_load.cpp`
+    `valid_export_member_token`) already refuses any external ROM
+    StaticFieldref. No change.
+  - D3 OwnerPIN natives: `RuntimeBridge` lives in `pico/jcvm/runtime`. That
+    package is not in the import allowlist (`jc_import.cpp`
+    `kPublicApiAids`), and `tools/build-cap-import-policy-fixture` covers
+    it, so only ROM code reaches these natives. OwnerPINx natives are
+    reached through dispatch on the implementation class. A class check
+    would be defense-in-depth only; it must accept applet subclasses of
+    `OwnerPIN`. Deferred.
+  - D6: the `catch (...)` in `isUnstorableJcreReference` (`heap.cpp`)
+    returns false only when `getActiveContext()` throws. That happens only
+    outside applet execution (restore, install setup), which the code
+    comment justifies. Failing closed there would break those paths. No
+    change.
+  - D7: new unit-tier `tools/test-jni-deselect-guards` requires the deselect
+    guard after each of the 115 typed array fetches in the generated
+    `jni.hpp`. It fails on a missing guard or a missing header.
+    Object-typed arguments stay the natives' own responsibility.
 - [ ] **SP-BOUNDED-STATIC-REVIEW · DEV, validation Step 6.**
   Build a requirement/family review list from the independent daily
   reviews and existing check inventory. Capture file and line evidence

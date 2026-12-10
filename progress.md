@@ -44300,3 +44300,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: A failed post-comparison restore can no longer leave a classic OwnerPIN validated, and the attempt stays charged. Not shown on hardware: the fault itself (PC-only hook).
 - Decision: Keep. Formal status stays with the reviewer or user.
 - Artifacts/logs: `artifacts/logs/cycle-choupi-20261210T213710Z.log`
+
+## 2026-12-10 SP-NATIVE-GUARDS: review D3/D6/D7 and add the dispatcher guard check (6 min)
+
+- Step-Id: `20261210-2243-native-guards-review`
+- Task: `SP-NATIVE-GUARDS` (security-plans.md; aggregate review D3, D6, D7)
+- When: '2026-12-10 22:37' - '2026-12-10 22:43' by `date` (start = previous commit time)
+- Model: `Claude Opus 5.5`
+- Change: The review is recorded in the backlog item. D3 statics are unreachable: no exported non-constant ROM static field (API source scan), so `static_field_count` is 0 and the INSTALL bound already refuses external ROM StaticFieldrefs. D3 OwnerPIN natives are reachable only from ROM: `pico/jcvm/runtime` is not in `kPublicApiAids`. D6's fail-open `catch` covers only the no-active-context path, which the code justifies. D7: new `tools/test-jni-deselect-guards` (unit tier). It requires `checkDeselectTransientAccess` right after each typed `heap.getArray` fetch in the generated `jni.hpp` (115 today), and fails on any unrecognised fetch, zero fetches or a missing header.
+- Validation: `tools/test-jni-deselect-guards` PASS on `build/choupi-pc/jni.hpp` (115 guarded). On a copy with the first guard deleted: FAIL rc=1. On a missing path: FAIL rc=1. `tools/test-security-unit jni-deselect-guards` pass=1. No firmware change.
+- Result: D7 has a regression gate. D3/D6 need no change in the normal product; the OwnerPIN class check stays a deferred defensive option.
+- Decision: Keep.
+- Artifacts/logs: none.

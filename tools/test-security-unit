@@ -42,7 +42,7 @@ security=(
   cap-native-opcode-policy cap-parser
   ccid-apdu-route ccid-progress-flow ccid-rx-framing
   execution-budget gp-delete gp-get-data gp-registry install-status
-  jcarray jcvmarray-allocation native-ec-group native-progress-guard
+  jcarray jcvmarray-allocation jni-deselect-guards native-ec-group native-progress-guard
   native-selftest object-deletion-policy pc-rommask persistent-inventory
   persistent-transaction pqc-backend randomness-sources rmi-cap-metadata rmi-registry
   rp2350-fs-overlay rsa-crt-fault scp03-keys sensitive-buffer short-apdu

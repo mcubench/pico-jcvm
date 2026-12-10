@@ -1,0 +1,43 @@
+#!/usr/bin/env python3
+"""D7 / FW-10: every array argument the generated native dispatcher fetches
+is checked for CLEAR_ON_DESELECT access before use.
+
+The JNI generator (tools/patches/choupi-rommask-naming.patch) emits
+`auto array_NN= heap.getArray(param_NN);` followed by
+`checkDeselectTransientAccess(..., *array_NN);`. This check fails if any
+fetch lacks that guard on the next line, or if the header has no fetches.
+Object-typed arguments are passed as raw references; their natives check
+access themselves and are outside this check.
+"""
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+header = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "build/choupi-pc/jni.hpp"
+if not header.is_file() or header.stat().st_size == 0:
+    print(f"TEST:FAIL generated dispatcher header missing: {header} (run tools/build-pc first)")
+    sys.exit(1)
+lines = header.read_text().splitlines()
+fetch = re.compile(r"auto (array_\d+)\s*=\s*heap\.getArray\(")
+fetches = unguarded = 0
+for index, line in enumerate(lines):
+    match = fetch.search(line)
+    if not match:
+        if "heap.getArray(" in line:
+            unguarded += 1
+            print(f"TEST:FAIL unrecognised array fetch at {header.name}:{index + 1}: {line.strip()}")
+        continue
+    fetches += 1
+    guard = f"checkDeselectTransientAccess(Context::getActiveContext(), *{match.group(1)});"
+    following = lines[index + 1].strip() if index + 1 < len(lines) else ""
+    if following != guard:
+        unguarded += 1
+        print(f"TEST:FAIL {header.name}:{index + 1} {match.group(1)} has no deselect guard")
+if fetches == 0:
+    print("TEST:FAIL no array fetches found; the generator output format changed")
+    sys.exit(1)
+status = "PASS" if unguarded == 0 else "FAIL"
+print(f"TEST:{status} {fetches} dispatcher array arguments carry the deselect guard")
+print(f"TEST:SUMMARY pass={1 if unguarded == 0 else 0} fail={unguarded}")
+sys.exit(0 if unguarded == 0 else 1)
