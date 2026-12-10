@@ -6,8 +6,8 @@ persistent operations, and what only a power-cut rig can show. State at
 DR-09-INSTALL, PUT KEY to REV6-B7, physical tears to SP-PHYSICAL-TEAR.
 No requirement status is assigned here.
 
-Legend: **cut model** means a simulated power cut at every flash
-operation (or a randomized sample) in the RP2350 overlay test
+Legend: **cut model** means a simulated power cut at every programmed
+or erased byte (or a randomized sample) in the RP2350 overlay test
 (`tests/unit/rp2350_fs_overlay`, `SimulatedPowerCut` thrown from
 `flash_safe_execute`). **Failure injection** means a write or allocation
 made to fail without losing power. **Hardware** means a physical
@@ -29,13 +29,16 @@ interruption on a token.
   header is complete. Journal entries are whole pages appended to the
   active slot, each ending in a CRC-32; a bad CRC ends replay, and the next
   commit is then a full snapshot in the other slot.
-- Tear assumption: the cut model (`SimulatedPowerCut`) stops before a
-  whole program or erase call, so it treats each page program and each
-  sector erase as either done or not. A real cut can leave a page partly
-  programmed or a sector partly erased. The design relies on the CRCs to
-  reject those, falling back to the previous generation or the last valid
-  journal entry. That reliance is reasoned, not tested: no model injects a
-  partial page or a partial erase, and SP-PHYSICAL-TEAR has no rig.
+- Tear assumption: the cut model (`SimulatedPowerCut`) counts every byte
+  the mock programs or erases (`before_flash_mutation` per byte in
+  `flash_range_program`/`flash_range_erase`), so it produces partly
+  programmed pages and partly erased sectors at byte granularity. A separate
+  injection drops one programmed byte while the call succeeds
+  (`commit_tag_readback_mismatch_refuses_transactional_publication`). Not
+  modeled: a byte with only some bits cleared, or weakly erased bits that
+  read inconsistently. For those the design relies on the CRCs, falling back
+  to the previous generation or the last valid journal entry. That is
+  reasoned, not tested, and SP-PHYSICAL-TEAR has no rig.
 
 ## Matrix
 

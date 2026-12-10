@@ -5012,8 +5012,8 @@ requirements:
     Missing: physical tear behaviour of RP2350 QSPI flash not documented in a current doc.'
   - 'Agent update 2026-12-11 (status unchanged): page/sector granularity, slot layout, header-last snapshot,
     CRC-terminated journal and the tear assumption are documented in docs/security/nvm-recovery-model.md
-    "Physical memory (NVM-02)" (20261211-0055-nvm02-physical-memory). The cut model is per whole program/erase
-    call; partial-page and partial-erase tears are untested and rely on CRC rejection.'
+    "Physical memory (NVM-02)" (20261211-0055-nvm02-physical-memory). The cut model cuts at every programmed or
+    erased byte; bit-level partial programs and weak erases are not modeled and rely on CRC rejection.'
   owner: independent reviewer agent 2026-11-30
 - id: NVM-03
   kind: requirement

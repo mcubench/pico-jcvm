@@ -44613,3 +44613,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: NVM-02's missing documentation exists; the partial-tear gap is explicit.
 - Decision: Keep. Status stays with the reviewer.
 - Artifacts/logs: none.
+
+## 2026-12-11 SP-SECURITY-DOCS: correct the NVM-02 tear-granularity statement (1 min)
+
+- Step-Id: `20261211-0056-nvm02-cut-granularity`
+- Task: `SP-SECURITY-DOCS` (correction to `20261211-0055-nvm02-physical-memory`)
+- When: '2026-12-11 00:55' - '2026-12-11 00:56' by `date` (start = previous commit time)
+- Model: `Claude Opus 5.5`
+- Change: `20261211-0055` said the cut model stops only before whole program/erase calls and that partial-page/partial-erase tears were untested. That was wrong. The overlay mock calls `before_flash_mutation()` for every byte in `flash_range_program` and `flash_range_erase` (`tests/unit/rp2350_fs_overlay/rp2350_fs_overlay_test.cpp:333-360`), so cuts produce byte-granular partial pages and partial erases, and a dropped-byte injection exists. `nvm-recovery-model.md` (section and legend) and the NVM-02 agent evidence line now say that, and name what is really unmodeled: bit-level partial programs and weak erases.
+- Validation: Read the mock in this session. `tools/security-requirements check` → 0 errors; dashboard regenerated (no change).
+- Result: The NVM-02 documentation states the cut model correctly.
+- Decision: Keep.
+- Artifacts/logs: none.
