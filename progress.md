@@ -44312,3 +44312,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: D7 has a regression gate. D3/D6 need no change in the normal product; the OwnerPIN class check stays a deferred defensive option.
 - Decision: Keep.
 - Artifacts/logs: none.
+
+## 2026-12-10 SP-SANITIZER-COVERAGE: sanitizer inventory; CCID/APDU tests under ASan+UBSan (1 min)
+
+- Step-Id: `20261210-2244-sanitizer-ccid`
+- Task: `SP-SANITIZER-COVERAGE` (first step: inventory and CCID/APDU parsing)
+- When: '2026-12-10 22:43' - '2026-12-10 22:44' by `date` (start = previous commit time)
+- Model: `Claude Opus 5.5`
+- Change: `tools/test-ccid-rx-framing`, `tools/test-ccid-apdu-route` and `tools/test-ccid-progress-flow` compile with `-g -fsanitize=address,undefined -fno-sanitize-recover=all`, and `tests/unit/short_apdu/CMakeLists.txt` does the same for `short_apdu_test`. The inventory of sanitized, ASan-only and unsanitized host units, plus the two mutation runners, is recorded in the backlog item.
+- Validation: ccid-rx-framing PASS, ccid-apdu-route 45/0, ccid-progress-flow 43/0, short-apdu PASS, all rc=0 with no sanitizer report. `nm` shows `__asan_init`/`__ubsan_handle_*` symbols in the rebuilt `short_apdu_test` and in a framing build with the same flags. Test-only: no firmware change.
+- Result: CCID framing, APDU routing, progress flow and short-APDU parsing run sanitized in the unit tier.
+- Decision: Keep. Next: an offline job running the sanitized set, then VPCD protocol/session and SCP03 parsers.
+- Artifacts/logs: none.

@@ -69,6 +69,17 @@ and [physical tier](../../progress.md#2026-12-10-physical-security-tier-on-22a9-
   Add SCP03, interpreter and native-library targets incrementally as
   isolated defensive checks. Keep release-duration fuzz criteria in
   SP-RELEASE-EVIDENCE. [Validation plan](../security/pico-jcvm_Security_Validation_Plan.md#phase-2--find-defects-automatically-highest-return)
+  **Inventory (`20261210-2244-sanitizer-ccid`):** ASan+UBSan: `apdu_parser_fuzz`,
+  `cap_instruction_boundaries` (100k-input fuzz), `cap_parser`, `pqc_backend`,
+  `rmi_registry`, `stack_frame_guards`, the seven inline `tools/test-cap-*`
+  bound checks, and now `ccid-rx-framing`, `ccid-apdu-route`,
+  `ccid-progress-flow` and `short_apdu_test`. ASan only: `jcarray`,
+  `native_ec_group`, `native_selftest`, `rsa_crt_fault`, `scp03_keys`,
+  `sensitive_buffer`. None: the other host units (GP, persistence, VPCD
+  protocol/session, `apdu_context_test`). Mutation runners:
+  `tests/integration/cap_malformed_vpcd_test.py` (VPCD) and
+  `tools/test-cap-malformed-physical`. Next: an offline job that runs
+  this sanitized set, then the VPCD protocol/session and SCP03 parsers.
 - [ ] **SP-NVM-RECOVERY-MODEL · TX-11, NVM, SEC_INV_010/022.**
   Inventory which persistent operations current host and diagnostic
   injection exercises cover. Use the existing host store and model checks

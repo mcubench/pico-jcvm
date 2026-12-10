@@ -3,7 +3,9 @@ project(short_apdu_test LANGUAGES CXX)
 
 add_executable(short_apdu_test short_apdu_test.cpp)
 target_compile_features(short_apdu_test PRIVATE cxx_std_17)
-target_compile_options(short_apdu_test PRIVATE -Wall -Wextra -Werror)
+target_compile_options(short_apdu_test PRIVATE -Wall -Wextra -Werror -g
+  -fsanitize=address,undefined -fno-sanitize-recover=all)
+target_link_options(short_apdu_test PRIVATE -fsanitize=address,undefined)
 target_include_directories(short_apdu_test PRIVATE "${CMAKE_SOURCE_DIR}/../../../src")
 
 set(CHOUPI_SOURCE_DIR "${CMAKE_SOURCE_DIR}/../../../choupi/src")
