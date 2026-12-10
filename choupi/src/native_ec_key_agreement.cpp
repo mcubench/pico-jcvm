@@ -105,6 +105,7 @@ std::vector<unsigned char> component(JC_Instance &key, uint16_t slot) {
 
 void loadGroup(JC_Instance &key, mbedtls_ecp_group &group, uint16_t bits,
                bool requireCofactor) {
+  selftest::require(selftest::Alg::Ec);
   if (native_ec::loadGroupForBits(group, bits) != 0)
     throwCryptoException(CryptoExceptionReason::IllegalValue);
   const auto p = component(key, 0);
@@ -143,21 +144,6 @@ void loadGroup(JC_Instance &key, mbedtls_ecp_group &group, uint16_t bits,
     throwCryptoException(CryptoExceptionReason::UninitializedKey);
 }
 
-int randomBytes(void *, unsigned char *output, size_t length) {
-#ifdef PC_VERSION
-  static std::random_device source;
-  for (size_t i = 0; i < length; ++i)
-    output[i] = static_cast<unsigned char>(source());
-#else
-  uint32_t word = 0;
-  for (size_t i = 0; i < length; ++i) {
-    if ((i & 3U) == 0) word = get_rand_32();
-    output[i] = static_cast<unsigned char>(word >> ((i & 3U) * 8));
-  }
-#endif
-  return 0;
-}
-
 std::shared_ptr<JC_Array> inputArray(const std::shared_ptr<JC_Array> &array,
                                      jshort_t offset, jshort_t length) {
   if (!array) throw Exceptions::NullPointerException;
@@ -175,6 +161,7 @@ jref_t javacard_security_KeyAgreement_getInstance(jbyte_t algorithm,
   const uint8_t selected = static_cast<uint8_t>(algorithm);
   if (externalAccess || !supported(selected))
     throwCryptoException(CryptoExceptionReason::NoSuchAlgorithm);
+  selftest::require(selftest::Alg::Ec); // every supported agreement is EC
   Heap &heap = Context::getActiveContext().getHeap();
   const jref_t result = heap.addInstance(ROM_PACKAGE_INDEX_JAVACARD_SECURITY,
                                         classIndex());
@@ -320,7 +307,7 @@ jshort_t javacard_security_KeyAgreement_generateSecret(
     }
     selftest::require(selftest::Alg::Ec);
     if (rc == 0) rc = mbedtls_ecp_mul(&group.value, &result, &scalar, &peer,
-                                       randomBytes, nullptr);
+                                       selftest::randomBytes, nullptr);
   }
   mbedtls_mpi_free(&scalar);
   mbedtls_ecp_point_free(&peer);

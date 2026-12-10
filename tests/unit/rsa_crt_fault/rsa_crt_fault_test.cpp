@@ -8,7 +8,7 @@
 // Stand-in for native_crypto_exception.hpp, which needs the whole VM context.
 #define CHOUPI_NATIVE_CRYPTO_EXCEPTION_HPP
 namespace jcvm {
-enum class CryptoExceptionReason { IllegalValue = 1, IllegalUse = 5 };
+enum class CryptoExceptionReason { IllegalValue = 1, NoSuchAlgorithm = 3, IllegalUse = 5 };
 struct TestCryptoException {};
 [[noreturn]] inline void throwCryptoException(CryptoExceptionReason) {
   throw TestCryptoException{};

@@ -80,6 +80,7 @@ int readMpi(mbedtls_mpi &out, const std::vector<unsigned char> &input) {
 
 void loadAndValidateGroup(JC_Instance &key, mbedtls_ecp_group &group,
                           uint16_t bits) {
+  selftest::require(selftest::Alg::Ec);
   if (native_ec::loadGroupForBits(group, bits) != 0)
     throwCryptoException(CryptoExceptionReason::IllegalValue);
   const auto p = component(key, 0);
@@ -125,20 +126,6 @@ void loadAndValidateGroup(JC_Instance &key, mbedtls_ecp_group &group,
   }
 }
 
-int randomBytes(void *, unsigned char *output, size_t length) {
-#ifdef PC_VERSION
-  static std::random_device source;
-  for (size_t i = 0; i < length; ++i) output[i] = static_cast<unsigned char>(source());
-#else
-  uint32_t word = 0;
-  for (size_t i = 0; i < length; ++i) {
-    if ((i & 3U) == 0) word = get_rand_32();
-    output[i] = static_cast<unsigned char>(word >> ((i & 3U) * 8));
-  }
-#endif
-  return 0;
-}
-
 size_t digestLength(uint8_t algorithm) {
   switch (algorithm) {
 #if JC_SUPPORT_SIGNATURE_ECDSA_SHA
@@ -170,10 +157,12 @@ std::vector<unsigned char> digest(uint8_t algorithm,
   case 1: rc = mbedtls_sha1(message.data(), message.size(), out.data()); break;
 #endif
 #if JC_SUPPORT_SIGNATURE_ECDSA_SHA_224
-  case 7: rc = mbedtls_sha256(message.data(), message.size(), out.data(), 1); break;
+  case 7: selftest::require(selftest::Alg::Sha256);
+    rc = mbedtls_sha256(message.data(), message.size(), out.data(), 1); break;
 #endif
 #if JC_SUPPORT_SIGNATURE_ECDSA_SHA_256
-  case 4: rc = mbedtls_sha256(message.data(), message.size(), out.data(), 0); break;
+  case 4: selftest::require(selftest::Alg::Sha256);
+    rc = mbedtls_sha256(message.data(), message.size(), out.data(), 0); break;
 #endif
 #if JC_SUPPORT_SIGNATURE_ECDSA_SHA_384
   case 5: rc = mbedtls_sha512(message.data(), message.size(), out.data(), 1); break;
@@ -375,6 +364,7 @@ jshort_t ecdsaSignatureSignHash(JC_Instance &signature,
     const std::vector<unsigned char> &hash,
     const std::shared_ptr<JC_Array> &output, jshort_t outputOffset) {
   selftest::require(selftest::Alg::Ec);
+  selftest::require(selftest::Alg::Rng);
   const uint8_t digestAlgorithm = static_cast<uint8_t>(signature.getField_Byte(
       ROM_FIELD_INDEX_JAVACARD_SECURITY_SIGNATURE_SIGNATURE_MESSAGEDIGESTALGORITHM));
   if (hash.size() != digestLength(digestAlgorithm))
@@ -395,7 +385,7 @@ jshort_t ecdsaSignatureSignHash(JC_Instance &signature,
   mbedtls_mpi r, s;
   mbedtls_mpi_init(&r); mbedtls_mpi_init(&s);
   if (rc == 0) rc = mbedtls_ecdsa_sign(&context.MBEDTLS_PRIVATE(grp), &r, &s,
-      &context.MBEDTLS_PRIVATE(d), hash.data(), hash.size(), randomBytes, nullptr);
+      &context.MBEDTLS_PRIVATE(d), hash.data(), hash.size(), selftest::randomBytes, nullptr);
   std::vector<unsigned char> encoded;
   if (rc == 0) encoded = encodeDer(r, s);
   mbedtls_mpi_free(&r); mbedtls_mpi_free(&s);

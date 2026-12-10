@@ -4758,7 +4758,14 @@ requirements:
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
   status: not-assessed
-  evidence: []
+  evidence:
+  - 'Implementation regression 2026-12-10 (not an independent fix review): DR-09-KAT gates every AES,
+    SHA-256, RNG, RSA and EC factory and operation on the boot KAT mask through one checked entropy entry
+    point (choupi/src/native_selftest_state.hpp). tools/test-selftest-vpcd forces each family
+    (tests/integration/test_selftest_factories_vpcd.py, 6/6 masks; 1/6 before the fix) and requires
+    reason 3. Healthy boot: tools/test-symm-crypto-pcsc ''Boot KAT factory'' 26/26 on 22A9 UF2 a1f4b73b.
+    Missing: power-up KATs cover a small core set only, no on-demand KATs, no Pico hardware SHA-256 KAT,
+    no forced-failure run on hardware.'
   owner: ''
   planned_fix: 'Fix planned 2026-12-06, plan item B10 in docs/fix_plan_review_20261206.md. Pointer only, not evidence or a status change.'
 - id: CLIB-02

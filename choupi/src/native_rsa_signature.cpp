@@ -262,10 +262,12 @@ std::vector<unsigned char> digestMessage(JC_Instance &signature,
   case 1: result = mbedtls_sha1(message.data(), message.size(), digest.data()); break;
 #endif
 #if JC_SUPPORT_SHA224
-  case 7: result = mbedtls_sha256(message.data(), message.size(), digest.data(), 1); break;
+  case 7: selftest::require(selftest::Alg::Sha256);
+    result = mbedtls_sha256(message.data(), message.size(), digest.data(), 1); break;
 #endif
 #if JC_SUPPORT_SHA256
-  case 4: result = mbedtls_sha256(message.data(), message.size(), digest.data(), 0); break;
+  case 4: selftest::require(selftest::Alg::Sha256);
+    result = mbedtls_sha256(message.data(), message.size(), digest.data(), 0); break;
 #endif
 #if JC_SUPPORT_SHA384
   case 5: result = mbedtls_sha512(message.data(), message.size(), digest.data(), 1); break;
@@ -451,21 +453,9 @@ bool verifyIso9796(const std::vector<unsigned char> &message,
 }
 
 uint8_t randomByte() {
-#ifdef PC_VERSION
-  static std::random_device source;
-  return static_cast<uint8_t>(source());
-#else
-  static uint32_t word = 0;
-  static uint8_t remaining = 0;
-  if (remaining == 0) {
-    word = get_rand_32();
-    remaining = 4;
-  }
-  const uint8_t value = static_cast<uint8_t>(word);
-  word >>= 8;
-  --remaining;
+  uint8_t value = 0;
+  selftest::fillRandom(&value, 1);
   return value;
-#endif
 }
 
 std::vector<unsigned char> mgf1(JC_Instance &signature,

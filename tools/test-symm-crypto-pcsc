@@ -34,6 +34,13 @@ module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
 vectors = (module.cipher_vectors() + module.mac_vectors() + module.sha3_vectors() +
            module.checksum_vectors() + module.gcm_vectors() + module.ccm_vectors() + module.random_vectors(hardware=True))
+# DR-09-KAT: on a healthy boot every factory gated by a boot KAT succeeds.
+spec = importlib.util.spec_from_file_location(
+    "selftest_factories", root / "tests/integration/test_selftest_factories_vpcd.py")
+factories = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(factories)
+vectors += [(bytes((0x80, 0x32, selector, 0, 0)), b"\x01\x90\x00", f"Boot KAT factory {name}")
+            for selector, (name, _) in factories.CASES.items()]
 vectors = [case for case in vectors if label_filter in case[2]]
 if not vectors:
     sys.exit(f"No physical vectors match {label_filter!r}")

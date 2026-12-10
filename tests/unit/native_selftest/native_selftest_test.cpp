@@ -60,6 +60,19 @@ int main() {
   expect(threw && !enabled(Alg::Sha256), "failed_algorithm_is_disabled");
   expect(enabled(Alg::Aes) && enabled(Alg::Rsa) && enabled(Alg::Ec) && enabled(Alg::Rng),
          "other_algorithms_stay_enabled");
+
+  // DR-09-KAT: the checked entropy entry point serves no bytes once RNG failed.
+  unsigned char bytes[8] = {};
+  expect(randomBytes(nullptr, bytes, sizeof(bytes)) == 0, "rng_entry_serves_while_enabled");
+  record(Alg::Rng, false);
+  expect(randomBytes(nullptr, bytes, sizeof(bytes)) != 0, "rng_entry_refuses_after_failure");
+  threw = false;
+  try { fillRandom(bytes, sizeof(bytes)); }
+  catch (const jcvm::TestCryptoException &e) {
+    threw = e.reason == jcvm::CryptoExceptionReason::NoSuchAlgorithm;
+  }
+  expect(threw, "fill_random_throws_no_such_algorithm_after_failure");
+  expect(!rsaKat(), "rsa_blinding_refuses_without_rng");
   std::printf("TEST:SUMMARY fail=%d\n", failures);
   return failures == 0 ? 0 : 1;
 }

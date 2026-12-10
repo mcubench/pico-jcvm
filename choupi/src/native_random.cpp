@@ -68,18 +68,12 @@ std::shared_ptr<JC_Instance> randomInstance(jref_t reference) {
 }
 
 #if JC_SUPPORT_SECURE_RANDOM || JC_SUPPORT_RANDOM_PRESEEDED_DRBG || JC_SUPPORT_RANDOM_PSEUDO
-uint32_t entropyWord() {
-#ifdef PC_VERSION
-  static std::random_device randomSource;
-  return randomSource();
-#else
-  return get_rand_32();
-#endif
-}
+uint32_t entropyWord() { return selftest::platformWord(); }
 #endif
 
 #if JC_SUPPORT_SECURE_RANDOM
 void generateSecure(JC_Array &output, uint16_t offset, uint16_t length) {
+  selftest::require(selftest::Alg::Rng);
   uint32_t word = 0;
   for (uint16_t i = 0; i < length; ++i) {
     if ((i & 3) == 0) word = entropyWord();
@@ -150,6 +144,8 @@ bool conditionTrng(uint8_t (&digest)[32]) {
 }
 
 void generateTrng(JC_Array &output, uint16_t offset, uint16_t length) {
+  selftest::require(selftest::Alg::Rng);
+  selftest::require(selftest::Alg::Sha256); // conditioning
   while (length != 0) {
     uint8_t digest[32];
     if (!conditionTrng(digest)) throwCryptoException(CryptoExceptionReason::IllegalUse);
@@ -188,6 +184,12 @@ public:
   Drbg &operator=(const Drbg &) = delete;
 };
 
+// CTR_DRBG draws platform entropy and runs AES.
+void requireDrbg() {
+  selftest::require(selftest::Alg::Rng);
+  selftest::require(selftest::Alg::Aes);
+}
+
 void checkDrbg(int status) {
   if (status != 0) throwCryptoException(CryptoExceptionReason::IllegalUse);
 }
@@ -202,6 +204,7 @@ std::shared_ptr<JC_Array> drbgState(JC_Instance &instance) {
 }
 
 void loadDrbg(JC_Array &state, Drbg &drbg) {
+  requireDrbg();
   if (state.getByteEntry(0) == 0) {
     checkDrbg(mbedtls_ctr_drbg_seed(&drbg.value, entropy, nullptr, nullptr, 0));
     return;
@@ -377,7 +380,7 @@ void javacard_security_RandomData_setSeed(jref_t receiver,
 }
 
 #if JC_SUPPORT_SECURE_RANDOM || JC_SUPPORT_RANDOM_PRESEEDED_DRBG || JC_SUPPORT_RANDOM_PSEUDO
-namespace selftest { bool runRngSelfTest() { return rngKat(&entropyWord); } }
+namespace selftest { bool runRngSelfTest() { return rngKat(&selftest::platformWord); } }
 #endif
 
 } // namespace jcvm

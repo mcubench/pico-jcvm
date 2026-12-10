@@ -2,6 +2,7 @@
 #include "javacard-support.h"
 #include "jc_types/jc_array.hpp"
 #include "native_crypto_exception.hpp"
+#include "native_selftest_state.hpp"
 
 #include "mbedtls/sha1.h"
 #include "mbedtls/sha256.h"
@@ -50,7 +51,8 @@ jbool_t runtime_MbedTlsDigestNativeBridge_digest(
   case 1: result = mbedtls_sha1(source.data(), source.size(), digest.data()); break;
 #endif
 #if JC_SUPPORT_SHA224
-  case 7: result = mbedtls_sha256(source.data(), source.size(), digest.data(), 1); break;
+  case 7: selftest::require(selftest::Alg::Sha256);
+    result = mbedtls_sha256(source.data(), source.size(), digest.data(), 1); break;
 #endif
 #if JC_SUPPORT_SHA384
   case 5: result = mbedtls_sha512(source.data(), source.size(), digest.data(), 1); break;

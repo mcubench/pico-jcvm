@@ -234,6 +234,7 @@ jref_t newDigest(const jbyte_t algorithm, const jbool_t externalAccess,
                  const bool initialized) {
   if (externalAccess) throwCryptoException(CryptoExceptionReason::NoSuchAlgorithm);
   digestLength(algorithm);
+  if (algorithm == 4 || algorithm == 7) selftest::require(selftest::Alg::Sha256);
   if (initialized && algorithm >= 8)
     throwCryptoException(CryptoExceptionReason::NoSuchAlgorithm);
   Heap &heap = Context::getActiveContext().getHeap();

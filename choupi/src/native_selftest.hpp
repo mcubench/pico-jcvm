@@ -5,9 +5,9 @@
 // until the next reset. Vectors: FIPS-197 C.1 (AES-128), FIPS 180 "abc"
 // (SHA-256), RFC 6979 A.2.5 key (P-256 x*G); RSA-CRT 512-bit pair generated
 // once with python-cryptography.
-#include "native_crypto_exception.hpp"
 #include "native_ec_group.hpp"
 #include "native_rsa_math.hpp"
+#include "native_selftest_state.hpp"
 
 #include "mbedtls/aes.h"
 #include "mbedtls/ecp.h"
@@ -17,27 +17,6 @@
 #include <cstring>
 
 namespace jcvm::selftest {
-
-enum class Alg : uint8_t { Aes, Sha256, Rng, Rsa, Ec, Count };
-
-inline const char *name(Alg alg) {
-  static constexpr const char *kNames[] = {"aes", "sha256", "rng", "rsa", "ec"};
-  return kNames[static_cast<uint8_t>(alg)];
-}
-
-inline uint8_t &failedMask() {
-  static uint8_t mask = 0;
-  return mask;
-}
-inline bool enabled(Alg alg) {
-  return (failedMask() & (1U << static_cast<uint8_t>(alg))) == 0;
-}
-inline void record(Alg alg, bool passed) {
-  if (!passed) failedMask() |= static_cast<uint8_t>(1U << static_cast<uint8_t>(alg));
-}
-inline void require(Alg alg) {
-  if (!enabled(alg)) throwCryptoException(CryptoExceptionReason::NoSuchAlgorithm);
-}
 
 // Runs every compiled-in known-answer test; returns the failed-algorithm mask.
 uint8_t runAll();
@@ -118,7 +97,7 @@ inline bool ecKat(const uint8_t *expectedX = vectors::kEcPublicX) {
   uint8_t x[32] = {}, y[32] = {};
   bool ok = native_ec::loadGroupForBits(group, 256) == 0 &&
             mbedtls_mpi_read_binary(&d, vectors::kEcPrivate, 32) == 0 &&
-            mbedtls_ecp_mul(&group, &point, &d, &group.G, rsaCrtRandomBytes, nullptr) == 0 &&
+            mbedtls_ecp_mul(&group, &point, &d, &group.G, platformRandomBytes, nullptr) == 0 &&
             mbedtls_mpi_write_binary(&point.MBEDTLS_PRIVATE(X), x, 32) == 0 &&
             mbedtls_mpi_write_binary(&point.MBEDTLS_PRIVATE(Y), y, 32) == 0 &&
             std::memcmp(x, expectedX, 32) == 0 &&

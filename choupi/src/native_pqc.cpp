@@ -24,6 +24,7 @@
 #include "jc_types/jc_instance.hpp"
 #include "native_crypto_exception.hpp"
 #include "native_secret_key.hpp"
+#include "native_selftest_state.hpp"
 #include "recoverable_allocation.hpp"
 
 #include <array>
@@ -146,16 +147,7 @@ void checkRange(const std::shared_ptr<JC_Array> &array, jshort_t offset,
 
 #if JC_SUPPORT_PQC_ANY
 void fillRandom(uint8_t *out, size_t length) {
-#ifdef PC_VERSION
-  static std::random_device source;
-  for (size_t i = 0; i < length; ++i) out[i] = static_cast<uint8_t>(source());
-#else
-  uint32_t word = 0;
-  for (size_t i = 0; i < length; ++i) {
-    if ((i & 3U) == 0) word = get_rand_32();
-    out[i] = static_cast<uint8_t>(word >> ((i & 3U) * 8));
-  }
-#endif
+  selftest::fillRandom(out, length);
 }
 #endif
 

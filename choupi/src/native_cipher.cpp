@@ -9,6 +9,7 @@
 #include "jc_types/jc_array.hpp"
 #include "jc_types/jc_instance.hpp"
 #include "native_crypto_exception.hpp"
+#include "native_selftest_state.hpp"
 #include "native_rsa_cipher.hpp"
 
 #if JC_SUPPORT_CIPHER_AES_CFB || JC_SUPPORT_CIPHER_AES_XTS
@@ -371,6 +372,9 @@ CipherSpec specForAlgorithmUnchecked(uint8_t algorithm) {
 }
 
 jref_t newCipher(const CipherSpec &spec) {
+  // DR-09-KAT: a family whose boot KAT failed has no factory either.
+  if (spec.aes) selftest::require(selftest::Alg::Aes);
+  if (spec.rsa) selftest::require(selftest::Alg::Rsa);
   Heap &heap = Context::getActiveContext().getHeap();
   const jref_t reference = heap.addInstance(ROM_PACKAGE_INDEX_JAVACARDX_CRYPTO,
       spec.algorithm == kAlgorithmAesGcm || spec.algorithm == kAlgorithmAesCcm
@@ -592,6 +596,7 @@ std::vector<unsigned char> transformSymmetric(JC_Instance &cipher,
       ROM_FIELD_INDEX_JAVACARDX_CRYPTO_CIPHER_CIPHER_MODE) == kModeEncrypt;
   int result = -1;
   if (aes) {
+    selftest::require(selftest::Alg::Aes);
 #if JC_SUPPORT_CIPHER_AES_XTS
     if (algorithm == kAlgorithmAesXts) {
       mbedtls_aes_xts_context context;
@@ -1066,6 +1071,7 @@ public:
 void setGcmKey(JC_Instance &cipher, GcmContext &context) {
   auto key = symmetricKey(cipher);
   SensitiveBufferGuard<decltype(key)> keyWipe(key);
+  selftest::require(selftest::Alg::Aes);
   checkAeadResult(mbedtls_gcm_setkey(&context.value, MBEDTLS_CIPHER_ID_AES,
       key.data(), static_cast<unsigned>(key.size() * 8)));
 }
@@ -1184,6 +1190,7 @@ public:
 void setCcmKey(JC_Instance &cipher, CcmContext &context) {
   auto key = symmetricKey(cipher);
   SensitiveBufferGuard<decltype(key)> keyWipe(key);
+  selftest::require(selftest::Alg::Aes);
   checkAeadResult(mbedtls_ccm_setkey(&context.value, MBEDTLS_CIPHER_ID_AES,
       key.data(), static_cast<unsigned>(key.size() * 8)));
 }

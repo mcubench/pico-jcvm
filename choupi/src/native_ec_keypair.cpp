@@ -11,6 +11,7 @@
 #include "native_crypto_exception.hpp"
 #include "native_ec_key_store.hpp"
 #include "native_ec_group.hpp"
+#include "native_selftest_state.hpp"
 #include "native_pqc.hpp"
 
 #include <algorithm>
@@ -90,18 +91,7 @@ int randomBytes(void *, unsigned char *output, size_t length) {
     return -1;
   }
 #endif
-#ifdef PC_VERSION
-  static std::random_device source;
-  for (size_t i = 0; i < length; ++i)
-    output[i] = static_cast<unsigned char>(source());
-#else
-  uint32_t word = 0;
-  for (size_t i = 0; i < length; ++i) {
-    if ((i & 3U) == 0) word = get_rand_32();
-    output[i] = static_cast<unsigned char>(word >> ((i & 3U) * 8));
-  }
-#endif
-  return 0;
+  return selftest::randomBytes(nullptr, output, length);
 }
 #endif
 
@@ -229,6 +219,8 @@ void generateRsaPair(jref_t publicRef, jref_t privateRef, uint16_t bits,
   } else if (mbedtls_mpi_lset(&values.e, 65537) != 0) {
     throwCryptoException(CryptoExceptionReason::IllegalUse);
   }
+  selftest::require(selftest::Alg::Rsa);
+  selftest::require(selftest::Alg::Rng);
   bool ready = false;
   for (unsigned attempt = 0; attempt < 32 && !ready; ++attempt) {
     const size_t pBits = (bits + 1U) / 2U;
@@ -339,6 +331,8 @@ void generateEcPair(jref_t publicRef, jref_t privateRef, uint16_t bits) {
     if (privateKey) checkDeselectKeyAccess(*privateKey);
   }
   ScopedGroup group;
+  selftest::require(selftest::Alg::Ec);
+  selftest::require(selftest::Alg::Rng);
   if (native_ec::loadGroupForBits(group.value, bits) != 0)
     throwCryptoException(CryptoExceptionReason::NoSuchAlgorithm);
   const size_t width = (bits + 7U) / 8U;

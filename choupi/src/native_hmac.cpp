@@ -1,5 +1,6 @@
 #include "javacard-support.h"
 #include "native_crypto_exception.hpp"
+#include "native_selftest_state.hpp"
 
 #include "mbedtls/md.h"
 
@@ -17,7 +18,7 @@ mbedtls_md_type_t digestForAlgorithm(uint8_t algorithm) {
   case 24: return MBEDTLS_MD_SHA1;
 #endif
 #if JC_SUPPORT_SIGNATURE_HMAC_SHA_256
-  case 25: return MBEDTLS_MD_SHA256;
+  case 25: selftest::require(selftest::Alg::Sha256); return MBEDTLS_MD_SHA256;
 #endif
 #if JC_SUPPORT_SIGNATURE_HMAC_SHA_384
   case 26: return MBEDTLS_MD_SHA384;

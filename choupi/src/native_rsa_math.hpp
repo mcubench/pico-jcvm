@@ -1,6 +1,7 @@
 #pragma once
 
 #include "native_crypto_exception.hpp"
+#include "native_selftest_state.hpp"
 #include "sensitive_buffer.hpp"
 
 #include "mbedtls/bignum.h"
@@ -9,13 +10,8 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <random>
 #include <type_traits>
 #include <vector>
-
-#ifndef PC_VERSION
-#include "pico/rand.h"
-#endif
 
 namespace jcvm {
 
@@ -28,22 +24,6 @@ class RsaSensitiveBufferGuard : public SensitiveBufferGuard<Buffer> {
 };
 template <typename Buffer>
 RsaSensitiveBufferGuard(Buffer &) -> RsaSensitiveBufferGuard<Buffer>;
-
-inline int rsaCrtRandomBytes(void *, unsigned char *output, size_t length) {
-#ifdef PC_VERSION
-  static std::random_device source;
-  for (size_t i = 0; i < length; ++i)
-    output[i] = static_cast<unsigned char>(source());
-#else
-  uint32_t word = 0;
-  for (size_t i = 0; i < length; ++i) {
-    if ((i & 3U) == 0) word = get_rand_32();
-    output[i] = static_cast<unsigned char>(word);
-    word >>= 8;
-  }
-#endif
-  return 0;
-}
 
 #ifdef CHOUPI_RSA_CRT_FAULT_INJECTION
 // Test hook only: flips bit 0 of the value at the chosen stage
@@ -142,12 +122,12 @@ inline std::vector<unsigned char> rsaCrtModExp(
   if (rc == 0) rc |= mbedtls_mpi_sub_int(&qMinusOne, &q, 1);
   if (rc == 0)
     rc |= mbedtls_mpi_fill_random(&blindP, kExponentBlindingBytes,
-                                  rsaCrtRandomBytes, nullptr);
+                                  selftest::randomBytes, nullptr);
   if (rc == 0 && mbedtls_mpi_cmp_int(&blindP, 0) == 0)
     rc |= mbedtls_mpi_lset(&blindP, 1);
   if (rc == 0)
     rc |= mbedtls_mpi_fill_random(&blindQ, kExponentBlindingBytes,
-                                  rsaCrtRandomBytes, nullptr);
+                                  selftest::randomBytes, nullptr);
   if (rc == 0 && mbedtls_mpi_cmp_int(&blindQ, 0) == 0)
     rc |= mbedtls_mpi_lset(&blindQ, 1);
   if (rc == 0) rc |= mbedtls_mpi_mul_mpi(&blindedDp, &pMinusOne, &blindP);

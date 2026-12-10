@@ -185,6 +185,10 @@ public final class SymmCryptoProbe extends Applet {
       output = new byte[(short)1];
       output[0] = runEcKeyPairWithGenerator(input, inputLength);
       outputLength = (short)1;
+    } else if (instruction == (byte)0x32) {
+      output = new byte[(short)1];
+      output[0] = probeFactory(algorithm);
+      outputLength = (short)1;
     } else if (instruction == (byte)0x10) {
       output = (operation == 1 || operation == 5) && !isNoPadCipher(algorithm) &&
           !isIso9797M1(algorithm)
@@ -197,6 +201,36 @@ public final class SymmCryptoProbe extends Applet {
     apdu.setOutgoing();
     apdu.setOutgoingLength(outputLength);
     apdu.sendBytesLong(output, (short)0, outputLength);
+  }
+
+  /**
+   * DR-09-KAT: 1 if the selected factory (and, for 10, key generation)
+   * succeeds, 0x40 | reason on CryptoException, 0x60 on another exception.
+   */
+  private static byte probeFactory(byte selector) {
+    try {
+      switch (selector) {
+      case 0: Cipher.getInstance(Cipher.ALG_AES_BLOCK_128_CBC_NOPAD, false); break;
+      case 1: Signature.getInstance(Signature.ALG_AES_MAC_128_NOPAD, false); break;
+      case 2: MessageDigest.getInstance(MessageDigest.ALG_SHA_256, false); break;
+      case 3: Signature.getInstance(Signature.ALG_HMAC_SHA_256, false); break;
+      case 4: RandomData.getInstance(RandomData.ALG_SECURE_RANDOM); break;
+      case 5: Cipher.getInstance(Cipher.ALG_RSA_PKCS1, false); break;
+      case 6: Signature.getInstance(Signature.ALG_ECDSA_SHA_256, false); break;
+      case 7: KeyAgreement.getInstance(KeyAgreement.ALG_EC_SVDP_DH_PLAIN, false); break;
+      case 8: Signature.getInstance(Signature.ALG_RSA_SHA_256_PKCS1, false); break;
+      case 9: Cipher.getInstance(Cipher.ALG_DES_CBC_NOPAD, false); break;
+      case 10:
+        new KeyPair(KeyPair.ALG_EC_FP, KeyBuilder.LENGTH_EC_FP_256).genKeyPair();
+        break;
+      default: return (byte)0x7f;
+      }
+      return 1;
+    } catch (CryptoException exception) {
+      return (byte)(0x40 | exception.getReason());
+    } catch (Exception exception) {
+      return (byte)0x60;
+    }
   }
 
   private static byte stageTransientAes(byte selector, byte stage) {

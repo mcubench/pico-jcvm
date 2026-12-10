@@ -8,6 +8,7 @@
 #include "jc_types/jc_array.hpp"
 #include "jc_types/jc_instance.hpp"
 #include "native_crypto_exception.hpp"
+#include "native_selftest_state.hpp"
 #include "native_pqc.hpp"
 #include "native_secret_key.hpp"
 #include "native_signature_digest.hpp"
@@ -280,6 +281,7 @@ std::vector<unsigned char> continueDigestFromState(
 #if !JC_SUPPORT_SHA256
     if (!sha224) break;
 #endif
+    selftest::require(selftest::Alg::Sha256);
     mbedtls_sha256_context context;
     mbedtls_sha256_init(&context);
     rc = mbedtls_sha256_starts(&context, sha224 ? 1 : 0);
@@ -717,6 +719,12 @@ jref_t createSignature(uint8_t algorithm, uint8_t digest, uint8_t cipher,
                        uint8_t padding, jbool_t externalAccess) {
   if (externalAccess || !supportedAlgorithm(algorithm))
     throwCryptoException(CryptoExceptionReason::NoSuchAlgorithm);
+  // DR-09-KAT: a family whose boot KAT failed has no factory either.
+  if (digest == 4 || digest == 7) selftest::require(selftest::Alg::Sha256);
+  if (cipher == kSignatureCipherRsa) selftest::require(selftest::Alg::Rsa);
+  if (cipher == 5) selftest::require(selftest::Alg::Ec); // SIG_CIPHER_ECDSA
+  if (cipher == kSignatureCipherAesMac128 || cipher == kSignatureCipherAesCmac128)
+    selftest::require(selftest::Alg::Aes);
   Heap &heap = Context::getActiveContext().getHeap();
   const uint16_t classIndex = signatureClassIndex();
   const jref_t reference = heap.addInstance(

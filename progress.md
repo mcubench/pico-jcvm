@@ -43899,3 +43899,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Plan reflects the runner fix.
 - Decision: Keep.
 - Artifacts/logs: `docs/security_testing_plan_opus_20261207.md`
+
+## 2026-12-10 DR-09-KAT: gate every boot-KAT family at factories and operations (31 min)
+
+- Step-Id: `20261210-1840-boot-kat-gates`
+- Task: `DR-09-KAT` / `REV6-B10` (December 9 last-20 review #1, #4, #5)
+- When: '2026-12-10 18:10' - '2026-12-10 18:41' (start = previous commit time)
+- Model: `Claude Opus 5.5`
+- Change: New `choupi/src/native_selftest_state.hpp` holds the KAT mask and the single checked entropy entry point (`selftest::randomBytes` for mbedTLS callbacks returns an error, and `fillRandom` throws reason 3). Six duplicated `get_rand_32`/`random_device` generators in ECDSA, EC key agreement, EC/RSA key pair, RSA cipher/signature padding, PQC and RSA-CRT blinding now use it. Gates added: Cipher factory (AES/RSA), Signature factory (SHA-256/RSA/ECDSA/AES-MAC), MessageDigest factory (SHA-224/256), KeyAgreement factory (EC); AES XTS/CFB/OFB/GCM/CCM; every SHA-224/256 consumer (ECDSA/RSA digests, HMAC, `native_sha256`, initialized digest, TRNG conditioning); EC group load in ECDSA, key agreement (covers PACE GM) and key generation; RSA/EC key generation and ECDSA signing also require RNG; CTR_DRBG requires RNG and AES. A real RNG failure now also fails the RSA KAT (its blinding draws checked entropy), which is fail-closed. Test probe INS 0x32 (`SymmCryptoProbe.java`, test fixture only) reports each factory result.
+- Validation: `tools/test-native-selftest` 18/18 (4 new RNG-entry cases), `tools/test-rsa-crt-fault` and `tools/test-native-ec-group` pass. `tools/build arm` (baseline) and `--profile max_crypto` have no C/C++ warnings. `tests/integration/test_selftest_factories_vpcd.py`: 1/6 masks pass with the fix stashed, 6/6 with it. `tools/test-selftest-vpcd` 3/3. `tools/test-asymm-crypto-vpcd` 137/137 and 32/32. `tools/cycle choupi --profile max_crypto --serial 22A9DEAAA3D09795` CYCLE:PASS, mode=normal, UF2 sha256 `a1f4b73b12e795f68f9158dba0537b3d573c76fc56e1f6595b19d375fa313664`, `TEST:PASS choupi_runtime`. `tools/test-symm-crypto-pcsc '<22A9 reader 03 00>' 'Boot KAT factory'` 26/26, probe removed.
+- Result: Forced failure of any family returns `CryptoException.NO_SUCH_ALGORITHM` at every listed factory, and other families stay available. A healthy hardware boot keeps all gated factories available. Boot `CHOUPI:SELFTEST` is printed before the monitor attaches, so it is not in the cycle log. No persistence change, so FS metrics were not measured.
+- Decision: Keep. Open under DR-09-KAT: baseline-profile hardware boot, JCAlgTest support probe under a forced mask, restored-object operation gates across reboot, hardware SHA-256 KAT question. Normal PC build restored after the hook runs.
+- Artifacts/logs: `artifacts/logs/selftest-factories-mask*-20261210T1727*Z.log` (pre-fix 20261210T1728*Z), `artifacts/logs/cycle-choupi-20261210T173629Z.log`, `artifacts/logs/symm-crypto-kat-pcsc-*.log`

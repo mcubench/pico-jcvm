@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # REV6-B10: force the AES boot self-test to fail on a CHOUPI_ENABLE_TEST_HOOKS
 # PC build (CHOUPI_SELFTEST_FAIL_MASK=1) and require that the AES vectors then
-# fail, while the same build passes them with no mask. Restores the normal build.
+# fail, while the same build passes them with no mask. DR-09-KAT: then force
+# each family in turn and require NO_SUCH_ALGORITHM from every dependent
+# factory. Restores the normal build.
 set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 source "${repo_root}/tools/common.sh"
@@ -27,4 +29,8 @@ echo "TEST:PASS aes_disabled_by_failed_selftest"
 "${repo_root}/tools/env" python3 "${test_py}" > "${log_dir}/selftest-aes-enabled.log" 2>&1 ||
   { echo "TEST:FAIL aes_enabled_without_forced_failure"; exit 1; }
 echo "TEST:PASS aes_enabled_without_forced_failure"
-echo "TEST:SUMMARY pass=2 fail=0"
+"${repo_root}/tools/env" python3 "${repo_root}/tests/integration/test_selftest_factories_vpcd.py" \
+  > "${log_dir}/selftest-factories.log" 2>&1 ||
+  { grep "TEST:FAIL" "${log_dir}/selftest-factories.log"; echo "TEST:FAIL selftest_factories"; exit 1; }
+echo "TEST:PASS selftest_factories"
+echo "TEST:SUMMARY pass=3 fail=0"

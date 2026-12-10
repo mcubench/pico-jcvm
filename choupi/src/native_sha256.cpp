@@ -2,6 +2,7 @@
 #include "javacard-support.h"
 #include "jc_types/jc_array.hpp"
 #include "native_crypto_exception.hpp"
+#include "native_selftest_state.hpp"
 #include <cstdint>
 #include <memory>
 #if JC_SUPPORT_SHA256
@@ -31,6 +32,7 @@ static void computeSha256(
     std::shared_ptr<JC_Array> input, const jshort_t inputOffset,
     const jshort_t inputLength, std::shared_ptr<JC_Array> output,
     const jshort_t outputOffset) {
+  selftest::require(selftest::Alg::Sha256);
   if (!input || !output) {
     throw Exceptions::NullPointerException;
   }
