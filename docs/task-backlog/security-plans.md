@@ -176,6 +176,9 @@ and [physical tier](../../progress.md#2026-12-10-physical-security-tier-on-22a9-
   persistence and cryptography review only where current source lacks a
   result. Verify the scope of any CodeQL/clang-tidy automation against
   the firmware wrappers before treating scan results as release evidence.
+  List: [static-review-list.md](../security/static-review-list.md)
+  (`20261210-2340-static-review-list`): 12 unreviewed source commits by
+  family; no scanner configured.
 - [ ] **SP-RELEASE-EVIDENCE · SEC-VAL, validation Step 16 / v3 §25.**
   Produce an exact-image release checklist backed by the live ledger.
   The current dashboard is a status rollup, not the complete release gate.

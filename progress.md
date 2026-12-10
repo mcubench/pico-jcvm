@@ -44420,3 +44420,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: A proposal is ready for the user.
 - Decision: Keep; execution waits for repository access.
 - Artifacts/logs: none.
+
+## 2026-12-10 SP-BOUNDED-STATIC-REVIEW: review list by family (24 min)
+
+- Step-Id: `20261210-2340-static-review-list`
+- Task: `SP-BOUNDED-STATIC-REVIEW` (review list and scanner scope)
+- When: '2026-12-10 23:16' - '2026-12-10 23:40' by `date` (start = previous commit time; includes the uncommitted ECDH vector work, which waits for the VPCD tier)
+- Model: `Claude Opus 5.5`
+- Change: New `docs/security/static-review-list.md`. The last daily review covers up to `d7a9a839`. It maps the 12 later source commits to families with a review focus each: CCID/APDU unchanged since the 2026-12-05 reviews; SCP03, loader, interpreter, heap/types, natives and crypto have commits with no review result. No CodeQL/clang-tidy/cppcheck configuration exists; the only analysis artifacts are vendored CBMC annotations, which are not run here.
+- Validation: `git log d7a9a839..HEAD -- choupi/src src` and per-commit file stats; `git grep` for scanner configuration; daily review commit sets. Documentation only.
+- Result: The next independent review has a bounded focus list.
+- Decision: Keep. Scanner choice stays with the CI decision.
+- Artifacts/logs: none.
