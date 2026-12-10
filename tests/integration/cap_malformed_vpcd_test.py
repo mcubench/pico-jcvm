@@ -165,7 +165,11 @@ RECEIVER_CHECK_OPCODES = {
     "getfield-rom-receiver": 0x85,
     "getfield-unrelated-receiver": 0x85,
     "putfield-unrelated-receiver": 0x89,
+    # CAPIN-06: invokeinterface whose nargs disagrees with the method header.
+    "invokeinterface-nargs-mismatch": 0x8E,
 }
+# CAPIN-06 valid control: the same call with the correct nargs runs.
+NARGS_CONTROL = "invokeinterface-nargs-control"
 
 # Internal InstanceFieldref (CP 6): a short field, token 2, of JCAlgTest class
 # offset 0x00C6, which is unrelated to the applet class (offset 0x0094).
@@ -758,6 +762,27 @@ def build_malformed_load_code(mutation: str) -> Path:
         mutation_index = code_index
         replacement = (bytes((0x10, 0x04, 0x90, 0x0B, 0x8E, 0x01)) +
                        cp_index.to_bytes(2, "big") + bytes((0x01,)))
+    elif mutation in ("invokeinterface-nargs-mismatch", NARGS_CONTROL):
+        # KeyBuilder.buildKey(TYPE_AES, 128, false) (javacard.security class
+        # token 13, static method 0) leaves a Key on the stack; then
+        # Key.getSize() (class token 0, method 1) takes the receiver only.
+        build_key = constant_pool_index(parts["ConstantPool"],
+                                        bytes((0x06, 0x81, 0x0D, 0x00)))
+        key_class = constant_pool_index(parts["ConstantPool"],
+                                        bytes((0x01, 0x81, 0x00, 0x00)))
+        mutation_index = code_index
+        replacement = (bytes((0x10, 0x0F, 0x11, 0x00, 0x80, 0x03, 0x8D)) +
+                       build_key.to_bytes(2, "big"))
+        if mutation == NARGS_CONTROL:
+            # nargs 1; pop the short result; return.
+            replacement += (bytes((0x8E, 0x01)) + key_class.to_bytes(2, "big") +
+                            bytes((0x01, 0x3B, 0x7A)))
+        else:
+            # Push one more word so nargs 2 is backed by the operand stack.
+            replacement += (bytes((0x03, 0x8E, 0x02)) +
+                            key_class.to_bytes(2, "big") + bytes((0x01,)))
+        if process_length < len(replacement):
+            raise ValueError("process body is too short for the nargs fixture")
     elif mutation == "cp-package-token-out-of-range":
         imported_packages = parts["Import"][3]
         if 0x0F < imported_packages:
@@ -859,6 +884,7 @@ def main() -> int:
                                 "vtable-offset-out-of-range",
                                 *INSTALL_REJECTIONS,
                                 "cp-package-token-out-of-range",
+                                NARGS_CONTROL,
                                 *RECEIVER_CHECK_OPCODES),
         default="impdep1",
     )
@@ -887,9 +913,13 @@ def main() -> int:
         "cp-package-token-out-of-range",
         *G4_LOAD_REJECTIONS,
     )
-    if args.mutation in load_rejection_mutations + INSTALL_REJECTIONS:
+    # The runner appends to the log; a stale marker from an earlier run must
+    # not satisfy this run's check.
+    if args.mutation in (load_rejection_mutations + INSTALL_REJECTIONS +
+                         tuple(RECEIVER_CHECK_OPCODES)):
         log.unlink(missing_ok=True)
     select_status = "9000" if args.mutation in (
+        NARGS_CONTROL,
         "truncated-sipush", "fall-through",
         "exception-catch-cp-out-of-range",
         "exception-handler-target-into-operand",
@@ -897,7 +927,7 @@ def main() -> int:
         "exception-handler-range-out-of-bounds",
         "exception-handler-range-start-out-of-bounds",
     ) else "6F00"
-    process_status = "6F00" if args.mutation in (
+    process_status = "9000" if args.mutation == NARGS_CONTROL else "6F00" if args.mutation in (
         "truncated-sipush", "fall-through",
         "exception-catch-cp-out-of-range",
         "exception-handler-target-into-operand",

@@ -70,7 +70,7 @@ normal image where practical. Measure before optimizing.
 
 ### CAPIN-06
 
-- [ ] Mirror static dispatch checks in the loader and add package-token and interface `nargs` mismatch fixtures. Receiver checks and mismatch/array fixtures exist. Package-token fixture `cp-package-token-out-of-range` landed in `20261210-1955-capin06-package-token` (refused at LOAD, red without the bound). Interface `nargs` fixture and loader static-dispatch mirror remain.
+- [ ] Mirror static dispatch checks in the loader and add package-token and interface `nargs` mismatch fixtures. Receiver checks and mismatch/array fixtures exist. Package-token fixture `cp-package-token-out-of-range` landed in `20261210-1955-capin06-package-token` (refused at LOAD, red without the bound). Interface `nargs` fixture `invokeinterface-nargs-mismatch` with a valid control landed in `20261210-2002-capin06-nargs-fixture`. The loader static-dispatch mirror remains. The `getfield-*-receiver` fixtures are now refused at LOAD, so their runtime expectation is stale.
 - [ ] Descriptor LOAD validation and runtime resolution now distinguish classes
   from interfaces using the Java Card Descriptor flag. The unchanged ECTester
   CAP installs and runs scoped EC cases in the emulator. Physical validation

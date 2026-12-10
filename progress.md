@@ -44007,3 +44007,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The LOAD-time package-token bound now has a dedicated red/green regression.
 - Decision: Keep. CAPIN-06 still needs the interface `nargs` fixture and the loader mirror of opcode-specific static dispatch.
 - Artifacts/logs: `artifacts/logs/rv28-malformed-cp-package-token-out-of-range-vpcd-20261106.log`
+
+## 2026-12-10 CAPIN-06: interface nargs mismatch fixture and fresh receiver-check logs (7 min)
+
+- Step-Id: `20261210-2002-capin06-nargs-fixture`
+- Task: `CAPIN-06`
+- When: '2026-12-10 19:55' - '2026-12-10 20:02' by `date` (start = previous commit time)
+- Model: `Claude Opus 5.5`
+- Change: `tests/integration/cap_malformed_vpcd_test.py` adds two `process()` mutations of the pinned JCAlgTest CAP. `invokeinterface-nargs-mismatch` calls `KeyBuilder.buildKey(TYPE_AES, 128, false)` (CP `06810D00`), pushes one extra word, then `invokeinterface nargs=2 Key.getSize` (CP `01810000`, method 1, header nargs 1). It must raise SecurityException (29) at opcode 8E. `invokeinterface-nargs-control` makes the same call with nargs=1, then `pop; return`; SELECT and the process APDU must return 9000. Harness fix: receiver-check runs now delete their log first. The runner appends, so a stale marker from an earlier run could satisfy a later check.
+- Validation: On a telemetry PC build (the marker is telemetry-only): mismatch `RECEIVER_CHECK:PASS exception=29 opcode=8E`, control rc=0, `invokeinterface-array-receiver` still passes. Mutation: with both interface header/nargs comparisons in `bc_invoke.cpp` disabled, the VM fails later at opcode 18 and the fixture reports `RECEIVER_CHECK:FAIL`. Before the log fix, that run had passed on a stale line. Sources restored and the normal PC build rebuilt. On the normal build, the mismatch also fails closed (SELECT 6F00) and the card manager still answers.
+- Result: The interface argument-count boundary has a red/green fixture with a valid control. Finding: with fresh logs, `getfield-rom-receiver` (like `getfield-unrelated-receiver`) is refused at LOAD. Its runtime-receiver expectation is stale, and passes recorded on the shared log may have come from stale markers.
+- Decision: Keep. Open under CAPIN-06: the loader mirror of opcode-specific static dispatch, and reclassification of the `getfield-*-receiver` fixtures after review.
+- Artifacts/logs: `artifacts/logs/rv28-malformed-invokeinterface-nargs-{mismatch,control}-vpcd-20261106.log`
