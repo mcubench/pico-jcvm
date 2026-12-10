@@ -43851,3 +43851,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: All 36 security VPCD runners pass with host access on `a8de1973`.
 - Decision: Keep. Open: build `build/choupi-pc` before the first VPCD runner.
 - Artifacts/logs: `artifacts/logs/security-vpcd-tier-hostaccess-20261210.log`, `build/tests/security-unit/`
+
+## 2026-12-10 security runner: build the PC emulator before the VPCD tier (duration not measured)
+
+- Step-Id: `20261210-1500-vpcd-tier-build-pc`
+- Task: User-requested fix for the missing-emulator failure in the VPCD tier (`20261210-1430-vpcd-tier-host-access`).
+- When: recorded on 2026-12-10 (host clock).
+- Model: `Claude Opus 5.5`
+- Change: `tools/test-security-unit`: `--tier vpcd` and `--tier all` run `tools/build-pc --profile max_crypto` first when `build/choupi-pc/choupi` or `build/choupi-pc/flash` is missing; the unit-tier header check is unchanged; the physical tier never builds.
+- Validation: `bash -n`; the condition evaluated against a fake build tree: empty tree builds for vpcd/unit and not physical; headers only skips for unit, builds for vpcd/all; complete tree skips for vpcd/all. No real run with the emulator missing (shared `build/choupi-pc` in use by another session).
+- Result: A missing emulator no longer fails the first VPCD runner.
+- Decision: Keep.
+- Artifacts/logs: none.
