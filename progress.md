@@ -44276,3 +44276,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The run-time locals controls have regressions.
 - Decision: Keep.
 - Artifacts/logs: none.
+
+## 2026-12-10 SP-RUNNER-AUTOMATION: util-compare fails without the generated header (1 min)
+
+- Step-Id: `20261210-2231-util-compare-header`
+- Task: `SP-RUNNER-AUTOMATION` (util-compare oracle item)
+- When: '2026-12-10 22:30' - '2026-12-10 22:31' by `date` (start = previous commit time)
+- Model: `Claude Opus 5.5`
+- Change: `tools/test-util-compare` printed `TEST:PASS … stays ROM Java` for both NonAtomic methods when `jni.hpp` was absent, because `grep` on a missing file takes the else branch. It now prints `TEST:FAIL generated dispatcher header missing` and exits 1 before the dispatcher checks. The unit-test part still runs first.
+- Validation: With `/nonexistent/jni.hpp` it prints the unit 6/0, then FAIL, rc=1. With the built header: 6/0 + 3 PASS, rc=0.
+- Result: The oracle can no longer pass vacuously.
+- Decision: Keep.
+- Artifacts/logs: none.

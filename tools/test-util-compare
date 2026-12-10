@@ -13,6 +13,12 @@ else
   printf 'TEST:FAIL util_compare_test does not build (see %s)\n' "${build_dir}.log"
   status=1
 fi
+# The dispatcher checks below only mean something against a generated header;
+# a missing one must not pass the "stays ROM Java" checks vacuously.
+if [[ ! -s "${jni}" ]]; then
+  printf 'TEST:FAIL generated dispatcher header missing: %s (run tools/build-pc first)\n' "${jni}"
+  exit 1
+fi
 if grep -Eq "case JAVACARD_FRAMEWORK_UTIL_ARRAYCOMPARE(__[A-Z_]+)?:" "${jni}"; then
   printf 'TEST:PASS ROM Util.arrayCompare is native\n'
 else

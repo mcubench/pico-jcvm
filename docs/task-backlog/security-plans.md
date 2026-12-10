@@ -55,7 +55,7 @@ and [physical tier](../../progress.md#2026-12-10-physical-security-tier-on-22a9-
   Automate the unit tier after verifying a clean checkout and generated
   headers. Restore meaningful failure output, run the preflight refusal
   tests and mixed-selection accounting, and make the `util-compare` oracle
-  fail if the required generated header is absent. Start with offline CI
+  fail if the required generated header is absent. (Done: `20261210-2231-util-compare-header`.) Start with offline CI
   coverage. Keep the PC/SC and physical tiers under existing host and token
   coordination gates. A separate worktree or build output is needed for
   concurrent VPCD runs. Report supported and intentionally manual runners,
