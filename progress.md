@@ -44444,3 +44444,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The ECDH peer-point gap is closed for P-256 as a passing regression.
 - Decision: Keep. Next gap: ECDSA r/s range and DER.
 - Artifacts/logs: `artifacts/logs/asymm-crypto-keypair-vpcd-20261027.log` (runner's fixed log path).
+
+## 2026-12-11 SP-CRYPTO-VECTORS: ECDSA malformed-signature vectors (2 min)
+
+- Step-Id: `20261211-0004-ecdsa-negative-vectors`
+- Task: `SP-CRYPTO-VECTORS` (second negative-vector gap)
+- When: '2026-12-11 00:02' - '2026-12-11 00:04' by `date` (start = previous commit time)
+- Model: `Claude Opus 5.5`
+- Change: Local probe `SymmCryptoProbe.java` INS 0x17 operation 9 verifies a host-supplied DER signature (input: message length, message, signature) with the generator as public key. It returns the verify result, or `0x10|reason` on CryptoException. `test_asymm_crypto_vpcd.py` `ecdsa_signature_negatives()` adds 11 P-256 SHA-256 cases from a `cryptography` signature with d = 1: a valid control (01), then modified s, r = 0, s = 0, r = n, s = n, r + n, truncated DER, trailing byte, SEQUENCE tag 0x31, and empty, all expecting false (00). No firmware change: `decodeDer` is strict and `mbedtls_ecdsa_verify` rejects out-of-range values.
+- Validation: `tools/test-asymm-crypto-vpcd` → `TEST:SUMMARY pass=156 fail=0` (145 + 11), `ecdsa_vectors=22`, ECDSA lifetimes 22/0. The control returning 01 shows the new path verifies real signatures. PC build restored to normal `max_crypto`.
+- Result: The ECDSA malformed-signature gap is closed for P-256 SHA-256.
+- Decision: Keep. Next gap: RSA decryption padding.
+- Artifacts/logs: `artifacts/logs/asymm-crypto-keypair-vpcd-20261027.log`.

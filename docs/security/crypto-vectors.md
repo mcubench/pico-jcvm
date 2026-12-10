@@ -20,7 +20,7 @@ they go to SP-RELEASE-EVIDENCE.
 | RSA PKCS#1 v1.5 / OAEP cipher | same | `cryptography` | encrypt/decrypt round trips | **No malformed-padding decryption vectors** (wrong block type, short PS, missing separator, OAEP label/hash mismatch) |
 | RSA-CRT fault checks and blinding | `tools/test-rsa-crt-fault` (host) | Fault injection | — | Faulted CRT halves refused |
 | RSA modulus edge | `tools/test-rsa-modulus-msb-vpcd` | `cryptography` | MSB-set moduli | — |
-| ECDSA (P-256, SHA-256/384) | `tools/test-asymm-crypto-vpcd` | `cryptography` verifies card signatures | sign/verify across key lifetimes, cofactor handling | Inconsistent K at init. **No malformed-signature vectors** (r or s = 0, r or s ≥ n, bad DER, wrong length) |
+| ECDSA (P-256, SHA-256/384) | `tools/test-asymm-crypto-vpcd` | `cryptography` verifies card signatures | sign/verify across key lifetimes, cofactor handling | Inconsistent K at init. Malformed signatures (`20261211-0004-ecdsa-negative-vectors`): modified s, r or s = 0, r or s = n, r + n, truncated DER, trailing bytes, wrong SEQUENCE tag, empty; all verify false |
 | ECDH (DH, DHC, plain) | same | `cryptography` | agreement vectors, cofactor | Uninitialized or inconsistent K. Invalid peer points (`20261211-0002-ecdh-peer-vectors`): off-curve, infinity, truncated, unknown tag, x = p, wrong hybrid parity, (0, 0), all CryptoException ILLEGAL_VALUE. Small subgroup is not applicable to P-256 (cofactor 1) |
 | EC key generation | same | curve check by `cryptography` | KeyPair generation | Off-curve generator rejected |
 | EC group arithmetic | `tools/test-native-ec-group` (host) | Internal | group-law cases | — |
@@ -35,7 +35,7 @@ they go to SP-RELEASE-EVIDENCE.
   algorithm, but the vectors are not identified by hash.
 - Missing negative classes, in priority order:
   1. ~~ECDH peer points~~: added for P-256; other curves not yet.
-  2. ECDSA signatures: r or s zero or ≥ n, malformed DER.
+  2. ~~ECDSA signatures~~: added for P-256 SHA-256.
   3. RSA decryption: malformed PKCS#1 v1.5 and OAEP padding, which must all
      fail the same way (padding-oracle resistance is a timing question for
      SP-RELEASE-EVIDENCE).

@@ -21,6 +21,38 @@ ROOT = Path(__file__).resolve().parents[2]
 APPLET_AID = "A00000015100020101"
 
 
+def ecdsa_signature_negatives() -> list[tuple[bytes, bytes, str]]:
+    """Malformed and out-of-range P-256 signatures (Wycheproof ECDSA classes)."""
+    from cryptography.hazmat.primitives.asymmetric.utils import (
+        decode_dss_signature, encode_dss_signature)
+    n = int(
+        "ffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551", 16)
+    message = b"ECDSA negative"
+    valid = ec.derive_private_key(1, ec.SECP256R1()).sign(
+        message, ec.ECDSA(hashes.SHA256()))
+    r, s = decode_dss_signature(valid)
+    cases = (
+        (valid, 1, "accepts a valid signature (control)"),
+        (encode_dss_signature(r, (s + 1) % n), 0, "rejects a modified s"),
+        (encode_dss_signature(0, s), 0, "rejects r = 0"),
+        (encode_dss_signature(r, 0), 0, "rejects s = 0"),
+        (encode_dss_signature(n, s), 0, "rejects r = n"),
+        (encode_dss_signature(r, n), 0, "rejects s = n"),
+        (encode_dss_signature(r + n, s), 0, "rejects r + n"),
+        (valid[:-1], 0, "rejects a truncated DER signature"),
+        (valid + b"\x00", 0, "rejects trailing bytes"),
+        (b"\x31" + valid[1:], 0, "rejects a wrong SEQUENCE tag"),
+        (b"", 0, "rejects an empty signature"),
+    )
+    vectors = []
+    for signature, result, label in cases:
+        data = bytes((len(message),)) + message + signature
+        apdu = bytes((0x80, 0x17, 33, 9, len(data))) + data + b"\x00"
+        vectors.append((apdu, bytes((result,)) + b"\x90\x00",
+                        f"ECDSA algorithm=33 SHA-256 verify {label}"))
+    return vectors
+
+
 def ec_cofactor_vectors() -> list[tuple[bytes, bytes, str]]:
     cases = []
     message = b"ECDSA cofactor"
@@ -132,6 +164,7 @@ def vectors() -> list[tuple[bytes, bytes, str]]:
         results.append((bytes((0x80, 0x18, 3, 0, len(data))) + data + b"\x00",
                         expected + b"\x90\x00", f"EC DH peer {label}"))
     results.extend(ec_cofactor_vectors())
+    results.extend(ecdsa_signature_negatives())
     for selector, bits in enumerate((192, 224, 256, 384, 521, 128, 160)):
         command = bytes((0x80, 0x19, selector, 0, 0))
         results.append((command, b"\x01\x90\x00",
