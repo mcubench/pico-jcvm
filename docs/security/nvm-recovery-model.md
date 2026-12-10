@@ -13,6 +13,30 @@ operation (or a randomized sample) in the RP2350 overlay test
 made to fail without losing power. **Hardware** means a physical
 interruption on a token.
 
+## Physical memory (NVM-02)
+
+- Device: the 2 MiB RP2350 XIP QSPI flash. The firmware programs whole
+  256-byte pages (`FLASH_PAGE_SIZE`, `flash_range_program`) and erases
+  4 KiB sectors (`FLASH_SECTOR_SIZE`, `flash_range_erase`). Programming only
+  clears bits; erased bytes read `FF`.
+- Layout (`src/flash_layout.hpp`): two 160 KiB filesystem snapshot slots
+  (`0x28000`), each with a one-sector header that carries the generation,
+  a payload CRC-32 and a header CRC-32 (`src/pico_filesystem.cpp`
+  `FilesystemHeader`); eight 68 KiB CAP slots, each with its registry
+  header mirrored in its own sector.
+- How the store uses it: a snapshot is written to the inactive slot and
+  its header last, so the previous generation stays valid until the new
+  header is complete. Journal entries are whole pages appended to the
+  active slot, each ending in a CRC-32; a bad CRC ends replay, and the next
+  commit is then a full snapshot in the other slot.
+- Tear assumption: the cut model (`SimulatedPowerCut`) stops before a
+  whole program or erase call, so it treats each page program and each
+  sector erase as either done or not. A real cut can leave a page partly
+  programmed or a sector partly erased. The design relies on the CRCs to
+  reject those, falling back to the previous generation or the last valid
+  journal entry. That reliance is reasoned, not tested: no model injects a
+  partial page or a partial erase, and SP-PHYSICAL-TEAR has no rig.
+
 ## Matrix
 
 | Operation | Old-or-new committed state | Retry state after recovery | Evidence | Gap |

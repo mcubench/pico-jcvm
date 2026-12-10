@@ -44601,3 +44601,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Architecture rows match the source. Remaining in SP-SECURITY-DOCS: the NVM-02 durability granularity check.
 - Decision: Keep.
 - Artifacts/logs: none.
+
+## 2026-12-11 SP-SECURITY-DOCS: NVM-02 physical memory granularity and tear assumption (1 min)
+
+- Step-Id: `20261211-0055-nvm02-physical-memory`
+- Task: `SP-SECURITY-DOCS` ("Check actual NVM-02 durability granularity and wipe scope")
+- When: '2026-12-11 00:54' - '2026-12-11 00:55' by `date` (start = previous commit time)
+- Model: `Claude Opus 5.5`
+- Change: `docs/security/nvm-recovery-model.md` gains "Physical memory (NVM-02)". It covers 256-byte page program and 4 KiB sector erase, the two 160 KiB snapshot slots with a CRC-protected sector header written last, page-multiple journal entries ending in a CRC-32, and per-slot CAP registry header sectors. It states that the cut model is at whole program/erase granularity and that partial-page/partial-erase tears rely on CRC rejection, untested. `security/requirements.yaml` NVM-02 gets an agent evidence line; status unchanged.
+- Validation: Facts from `src/flash_layout.hpp`, `src/pico_filesystem.cpp` (`FilesystemHeader` CRCs, `flash_range_program`/`flash_range_erase` call sites, journal CRC at lines 588/756, `kJournalMaxEntryBytes % FLASH_PAGE_SIZE`) and `tests/unit/rp2350_fs_overlay` (`SimulatedPowerCut` in `before_flash_mutation`). `tools/security-requirements check` → 0 errors; `dashboard` regenerated with no count change.
+- Result: NVM-02's missing documentation exists; the partial-tear gap is explicit.
+- Decision: Keep. Status stays with the reviewer.
+- Artifacts/logs: none.
