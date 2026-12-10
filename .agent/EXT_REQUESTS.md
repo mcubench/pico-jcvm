@@ -1,5 +1,14 @@
 # External validation requests
 
+## RELEASE-POLICY-VALUES-20261210 — v3 §25.1 policy values
+
+Created 2026-12-10 23:16 CET. Artifact: `docs/security/release-evidence.md`
+("§25.1 measurements"). Set or approve as residual risk: persistent and
+transient quota (G12 records none), execution limits (operand-stack and
+native depth), commit capacity, maximum APDU time, NVM writes per APDU and
+per session, and the leakage trace count for the claimed attack level.
+Expected return: a value or an approved residual-risk record per item.
+
 ## SECURITY-POLICY-DECISIONS-20261210 — DES gating, secure deletion, attack level
 
 Created 2026-12-10 23:13 CET. Artifact: `docs/security/security-policy-notes.md`

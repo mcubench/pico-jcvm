@@ -44396,3 +44396,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The independence analysis exists for the HW-04 decision.
 - Decision: Keep.
 - Artifacts/logs: none.
+
+## 2026-12-10 SP-RELEASE-EVIDENCE: §25 checklist against the ledger (1 min)
+
+- Step-Id: `20261210-2316-release-evidence`
+- Task: `SP-RELEASE-EVIDENCE` (checklist and gap report)
+- When: '2026-12-10 23:15' - '2026-12-10 23:16' by `date` (start = previous commit time)
+- Model: `Claude Opus 5.5`
+- Change: New `docs/security/release-evidence.md`. It maps the 24 §25.2 entries to current evidence and gaps, and the §25.1 criteria to what is measured now. Not measured: coverage, mutation of checks, fuzz CPU-hours, nested and physical tears, fault simulation, leakage, timing, static analysis. All rows stay open until an exact release image exists (AC-02/REV6-B5); development UF2 `20301911…6213` is bring-up evidence, kept separate from INV-27 acceptance. Unset *(POL)* values are filed as `RELEASE-POLICY-VALUES-20261210`.
+- Validation: Invariant counts and the failing/not-assessed IDs were read from `security/requirements.yaml`. Tool presence was checked in `tools/` (no coverage, static-analysis or mutation tool). Documentation only, no YAML edit.
+- Result: A release gate view exists, separate from the dashboard rollup.
+- Decision: Keep.
+- Artifacts/logs: none.

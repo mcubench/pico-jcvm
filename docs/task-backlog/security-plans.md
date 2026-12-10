@@ -186,7 +186,10 @@ and [physical tier](../../progress.md#2026-12-10-physical-security-tier-on-22a9-
   risk for unset policies. Keep INV-27 acceptance separate from bring-up
   and diagnostic evidence. The ledger currently records zero passing
   fundamental invariants, 16 partial, four fail and four not assessed.
-  [Dashboard](../../security/DASHBOARD.md)
+  [Dashboard](../../security/DASHBOARD.md). Checklist:
+  [release-evidence.md](../security/release-evidence.md)
+  (`20261210-2316-release-evidence`); policy values filed as
+  `RELEASE-POLICY-VALUES-20261210`. Exact-image evidence waits for AC-02.
 - [ ] **SP-REVIEWER-REGRESSIONS · validation Step 17.**
   Propose access and ownership for independent held-out regression
   evidence. Keep implementation, test ownership and judgment distinct.
