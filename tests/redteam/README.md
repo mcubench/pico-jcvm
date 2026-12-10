@@ -46,7 +46,7 @@ Inputs the scripts expect to exist already:
 - the fixtures built by the existing `tools/build-*-fixture` scripts (`interface-only-library`, `lookup-aid-fixture`, `load-only-static-fixture`, `same-cap-sibling-fixture`, `sio-cross-aid-fixture`, `unrelated-client-fixture`);
 - the JC305 kit (`tools/fixture-path toolchain.jc305`) and Java 8 in `.local-toolchain/java8` or `JAVA8_HOME`.
 
-`build-host`, `build-prechange-pc` and `build-postfix-*` build an emulator from a `git archive` of the named commit. `build-current-host` expects `build/review-20261207-bytecode/source-current` to exist already.
+`build-host`, `build-prechange-pc` and `build-postfix-*` build an emulator from a `git archive` of the named commit. `build-current-host`, `review-20261207b-capdiff/build-host` and `review-20261207b-native-sio/build-current-sanitized` recreate their source trees from the commit each prints, through `tests/redteam/extract-source`.
 
 Campaign B notes:
 

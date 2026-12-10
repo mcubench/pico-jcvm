@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Usage: extract-source COMMIT DEST
+# Recreate DEST as a source tree of COMMIT, with the javacard-api, rommask and
+# os submodules at the commits COMMIT pins and COMMIT's SDK patches applied. The large immutable SDK kits are
+# linked from the working checkout. Every comparison builder calls this, so a
+# clean checkout (no build/) can run it.
+set -euo pipefail
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+commit="$1"
+dest="$2"
+rm -rf "${dest}"
+mkdir -p "${dest}"
+git -C "${repo_root}" archive "${commit}" choupi src tools config third_party | tar -x -C "${dest}"
+for dependency in choupi/javacard-sdk/javacard-api choupi/javacard-sdk/rommask choupi/os; do
+  dependency_commit="$(git -C "${repo_root}" rev-parse "${commit}:${dependency}")"
+  rm -rf "${dest:?}/${dependency}"
+  # A shared clone (no object copy) gives the commit's own patch script the
+  # checkout and HEAD it verifies.
+  git clone -q --shared --no-checkout "${repo_root}/${dependency}" "${dest}/${dependency}"
+  git -C "${dest}/${dependency}" -c advice.detachedHead=false checkout -q "${dependency_commit}"
+done
+# The builders call CMake directly, so apply the SDK patches that the pinned
+# commit's tools/build-pc would apply.
+[[ ! -x "${dest}/tools/apply-choupi-sdk-patches" ]] || "${dest}/tools/apply-choupi-sdk-patches"
+rm -rf "${dest}/choupi/javacard-sdk/javacard-api/sdks"
+ln -s "${repo_root}/choupi/javacard-sdk/javacard-api/sdks" \
+  "${dest}/choupi/javacard-sdk/javacard-api/sdks"

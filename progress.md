@@ -44031,3 +44031,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Both skip outcomes, all-skipped and mixed, are pinned.
 - Decision: Keep. The full-tier VPCD/physical evidence is reused, not rerun.
 - Artifacts/logs: none.
+
+## 2026-12-10 DR-09-BUILDERS: pinned red-team builders run from fresh output; retire the legacy probe runner (17 min)
+
+- Step-Id: `20261210-2020-redteam-builders-fresh`
+- Task: `DR-09-BUILDERS`, `RV-20261106-15` (December 9 daily review #10)
+- When: '2026-12-10 20:03' - '2026-12-10 20:20' by `date` (start = previous commit time)
+- Model: `Claude Opus 5.5`
+- Change: New `tests/redteam/extract-source COMMIT DEST`. It recreates DEST from `git archive COMMIT`, makes the javacard-api, rommask and os submodules shared local clones at the commits COMMIT pins, links the SDK kits, and runs COMMIT's own `tools/apply-choupi-sdk-patches`. The builders call CMake directly, so without this step the rommask build failed on a missing native-override target. `review-20261207-bytecode/build-current-host` (89c1765b), `review-20261207b-capdiff/build-host` and `review-20261207b-native-sio/build-current-sanitized` (3983a794) call it. Those three were committed mode 644 and could not run; they are now 755. `review-20261207-semantics/build-host` uses the same helper instead of its inline copy. README updated. RV-20261106-15: the remaining "review persistence fixture" is the archived `artifacts/reviews/review_20261103/run-probes.py --iteration2`. It was retired rather than repaired: its four cases (object-retarget, object-self-assignment, instance-write-failure, failed-first-persist) are R22–R24, covered by maintained production-handler regressions. The archive is unchanged.
+- Validation: The earlier `source*/pc*` directories were moved aside to `*.prev`; the archived campaign files beside them were left untouched. Each of the three builders was run twice from fresh output, rc=0 every time. Emulator SHA-256: bytecode `8a6f0420…155b` and capdiff `c4ef74e4…c0e2`, identical across runs. Sanitized: `4406790f…8b3a`, then `442e02a8…10e9`; it rebuilds its own ROM mask, so it is not bit-reproducible. `tools/test-persistent-transaction` fail=0, including the seven named R22–R24 cases. The semantics builder was not rerun.
+- Result: The three advertised comparison entry points work from a clean `build/`. RV-20261106-15 has no remaining fixture.
+- Decision: Keep. The `*.prev` directories stay for comparison and can be deleted.
+- Artifacts/logs: builder logs in the session scratchpad only (not archived).

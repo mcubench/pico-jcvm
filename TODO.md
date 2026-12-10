@@ -501,7 +501,7 @@ source and evidence only. Formal status remains with the independent reviewer or
   results under `20261210-0811-vpcd-tier-host` and
   `20261210-0855-physical-tier-22A9`, including rollback cleanup, normal
   restoration, and ISD-only inventory.
-- [ ] **DR-09-BUILDERS · SEC-VAL.** Make the bytecode `build-current-host`,
+- [x] **DR-09-BUILDERS · SEC-VAL.** Done in `20261210-2020-redteam-builders-fresh`. Make the bytecode `build-current-host`,
   capdiff `build-host`, and native-SIO `build-current-sanitized` entry points
   populate their intended pinned source trees and dependencies. Reuse the
   semantics builder's archive pattern and verify each starts in a fresh
@@ -663,7 +663,7 @@ See the [review](docs/archive/review_20261106.md) and [detailed cases](.agent/ar
 
 - [ ] **RV-20261106-14 — Apply execution budgets to the PC interpreter.** Owner: EMU-01 / HARD-01. Use monotonic time and preserve nested deadlines; recover an infinite interpreted call in the same process, restore transactions/callers and accept a subsequent command. Killing a timed-out emulator does not close this. [R14](docs/archive/review_20261106.md#r14--p2-the-pc-interpreter-has-no-equivalent-execution-deadline)
 
-- [ ] **RV-20261106-15 — Finish review-harness validation after the allocation-link fix.** Owner: HARD-01 / PERSIST-01. Standalone allocation linkage is resolved by MIG-20261107-01 (nine assertions pass). Remaining: validate/repair the separate review persistence fixture’s CAP dependencies and reference-slot assumptions, then include applicable targets in routine offline checks. [R15](docs/archive/review_20261106.md#r15--p2-allocation-regression-cannot-currently-link)
+- [ ] **RV-20261106-15 — Finish review-harness validation after the allocation-link fix.** Owner: HARD-01 / PERSIST-01. Standalone allocation linkage is resolved by MIG-20261107-01 (nine assertions pass). Remaining: validate/repair the separate review persistence fixture’s CAP dependencies and reference-slot assumptions, then include applicable targets in routine offline checks. **Retired (`20261210-2020-redteam-builders-fresh`):** that fixture is the archived `artifacts/reviews/review_20261103/run-probes.py --iteration2` runner. Its four cases (object-retarget, object-self-assignment, instance-write-failure, failed-first-persist) are the R22–R24 scenarios, which maintained production-handler regressions in `tools/test-persistent-transaction` now cover (`replacing_first_reference_…`, `clearing_first_reference_…`, `same_value_…_preserve_identity_after_restore`, `first_object_publication_{header,child,root}_failure_…`, `first_object_promotion_abort_…`); that runner is in the security unit tier. The archived runner stays unchanged as historical evidence. [R15](docs/archive/review_20261106.md#r15--p2-allocation-regression-cannot-currently-link)
 
 - [x] **RV-20261106-27 — Preserve reference-array component type namespaces.** P2; owner: CTX-01 / PROFILE-01 / PERSIST-02. Retain the defining CAP or stable resolved component identity through allocation/persistence; exercise imported-library allocation followed by applet stores/casts using deliberately colliding CP indexes, then restore. [R27](docs/archive/review_20261106.md#r27--p2-reference-array-component-types-lose-their-defining-cap-namespace) Fixed by REV6-B11 (Step-Id `20261208-1640-rev6-b11-array-component-package`); the status stays with the reviewer.
 

@@ -7,6 +7,7 @@ source_root="${out}/source-current"
 native="${out}/pc-current-sanitized"
 support="${source_root}/build/javacard-support"
 java8_home="${JAVA8_HOME:-${repo_root}/.local-toolchain/java8}"
+"${here}/../extract-source" 3983a7945e4dc9a0e03683a4ccb62f97dece0767 "${source_root}"
 mkdir -p "${support}" "${native}"
 python3 "${source_root}/tools/javacard-support.py" \
   --config "${source_root}/config/javacard-support.json" --profile max_crypto --out-dir "${support}"

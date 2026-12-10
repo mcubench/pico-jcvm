@@ -9,17 +9,7 @@ source_root="${out}/src-${name}"
 native="${out}/pc-${name}"
 support="${source_root}/build/javacard-support"
 java8_home="${JAVA8_HOME:-${repo_root}/.local-toolchain/java8}"
-mkdir -p "${source_root}"
-git -C "${repo_root}" archive "${commit}" choupi src tools config third_party | tar -x -C "${source_root}"
-for dependency in choupi/javacard-sdk/javacard-api choupi/javacard-sdk/rommask choupi/os; do
-  mkdir -p "${source_root}/${dependency}"
-  dependency_commit="$(git -C "${repo_root}" rev-parse "${commit}:${dependency}")"
-  git -C "${repo_root}/${dependency}" archive "${dependency_commit}" \
-    | tar -x -C "${source_root}/${dependency}"
-done
-rm -rf "${source_root}/choupi/javacard-sdk/javacard-api/sdks"
-ln -s "${repo_root}/choupi/javacard-sdk/javacard-api/sdks" \
-  "${source_root}/choupi/javacard-sdk/javacard-api/sdks"
+"${here}/../extract-source" "${commit}" "${source_root}"
 mkdir -p "${support}"
 python3 -I "${source_root}/tools/javacard-support.py" \
   --config "${source_root}/config/javacard-support.json" --profile max_crypto --out-dir "${support}"
