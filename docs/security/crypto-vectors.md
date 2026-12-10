@@ -1,0 +1,49 @@
+# Cryptographic vector inventory (SP-CRYPTO-VECTORS)
+
+Known-answer and negative vectors the host and VPCD suites send through the
+native crypto paths for the `max_crypto` profile, as of
+`20261210-2309-plan-docs`. "Oracle" names where expected values come from.
+Formal CLIB/CRY status stays in `security/requirements.yaml`.
+Key-generation statistics, leakage and timing are not vector questions;
+they go to SP-RELEASE-EVIDENCE.
+
+## Coverage
+
+| Family | Runner | Oracle | Positive | Negative |
+| --- | --- | --- | --- | --- |
+| AES/DES cipher modes and padding (ECB, CBC, NOPAD, M1, M2, PKCS5), CMAC/MAC | `tools/test-symm-crypto-vpcd` (`test_symm_crypto_vpcd.py`) | Python `cryptography` (OpenSSL) computed at run time | 81 cipher, 67 MAC, 9 IV vectors | MAC verify rejects an incorrect MAC; IV, lifecycle and reset cases. No tampered-padding decryption cases |
+| AES-CTR | `tools/test-aes-ctr-vpcd` | `cryptography` | counter vectors | — |
+| AES-CCM/GCM (AEAD) | `test_symm_crypto_vpcd.py` | `cryptography` | GCM and CCM vectors over several AAD lengths and tag sizes | **None**: no tag-mismatch or nonce-length cases |
+| HMAC (6 algorithms) | `tools/test-hmac-vpcd` | `cryptography` | 18 vectors | — |
+| SHA family | `test_asymm_crypto_vpcd.py` | `hashlib` | 10 vectors | — |
+| RSA PKCS#1 v1.5 signature (SHA-1, SHA-2) | `tools/test-asymm-crypto-vpcd` | `cryptography` | sign, verify, precomputed-hash sign/verify | Flipped last byte; signature equal to modulus |
+| RSA PKCS#1 v1.5 / OAEP cipher | same | `cryptography` | encrypt/decrypt round trips | **No malformed-padding decryption vectors** (wrong block type, short PS, missing separator, OAEP label/hash mismatch) |
+| RSA-CRT fault checks and blinding | `tools/test-rsa-crt-fault` (host) | Fault injection | — | Faulted CRT halves refused |
+| RSA modulus edge | `tools/test-rsa-modulus-msb-vpcd` | `cryptography` | MSB-set moduli | — |
+| ECDSA (P-256, SHA-256/384) | `tools/test-asymm-crypto-vpcd` | `cryptography` verifies card signatures | sign/verify across key lifetimes, cofactor handling | Inconsistent K at init. **No malformed-signature vectors** (r or s = 0, r or s ≥ n, bad DER, wrong length) |
+| ECDH (DH, DHC, plain) | same | `cryptography` | agreement vectors, cofactor | Uninitialized or inconsistent K. **No invalid peer-point vectors** (off-curve, infinity, wrong length, small subgroup) |
+| EC key generation | same | curve check by `cryptography` | KeyPair generation | Off-curve generator rejected |
+| EC group arithmetic | `tools/test-native-ec-group` (host) | Internal | group-law cases | — |
+| ML-KEM / ML-DSA | `tools/test-pqc-backend` (host), `test_pqc_vpcd.py` | **Committed NIST ACVP subset** (`pqc_vectors.py`) | keygen from seed, decapsulation, verification (pure with context, external mu) | FIPS 203 encapsulation/decapsulation key checks |
+| Boot KATs (AES, SHA-256, RSA, EC, RNG) | `tools/test-native-selftest` (host), `tools/test-selftest-vpcd` | Fixed vectors in `native_selftest.hpp` | power-on checks | Forced failures disable each family |
+
+## Findings
+
+- Except PQC and the boot KATs, every oracle is the host `cryptography`
+  library computed at run time, not a pinned, reviewed vector set. A
+  `cryptography` upgrade changes no expected value of a deterministic
+  algorithm, but the vectors are not identified by hash.
+- Missing negative classes, in priority order:
+  1. ECDH peer points: off-curve, point at infinity, wrong encoding length.
+  2. ECDSA signatures: r or s zero or ≥ n, malformed DER.
+  3. RSA decryption: malformed PKCS#1 v1.5 and OAEP padding, which must all
+     fail the same way (padding-oracle resistance is a timing question for
+     SP-RELEASE-EVIDENCE).
+  4. AEAD: tag and nonce-length matrix.
+- Wycheproof would supply pinned, reviewed cases for items 1–4. Adding it
+  means a new external fixture under `tests/fixtures/external` with a
+  pinned hash (tests/README rules) and probe commands that accept raw
+  inputs. The existing probe applets are local fixtures, so they may
+  change.
+- ARM scope: the same runners have PC/SC variants (`tools/test-*-pcsc`).
+  Current-image ARM outcomes are not part of this inventory.

@@ -44360,3 +44360,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The three plans match current practice.
 - Decision: Keep.
 - Artifacts/logs: none.
+
+## 2026-12-10 SP-CRYPTO-VECTORS: vector inventory and negative-case gaps (1 min)
+
+- Step-Id: `20261210-2310-crypto-vectors`
+- Task: `SP-CRYPTO-VECTORS` (inventory step)
+- When: '2026-12-10 23:09' - '2026-12-10 23:10' by `date` (start = previous commit time)
+- Model: `Claude Opus 5.5`
+- Change: New `docs/security/crypto-vectors.md`. Per family it records runner, oracle, positive and negative vectors. Only PQC (committed NIST ACVP subset) and the boot KATs use pinned vectors; the rest compute expectations with Python `cryptography` at run time. Missing negative classes, in priority order: ECDH invalid peer points, ECDSA r/s range and DER, RSA PKCS#1 v1.5/OAEP malformed padding, AEAD tag/nonce. Wycheproof is suggested as the pinned source.
+- Validation: Claims were checked against `test_symm_crypto_vpcd.py` (padding specs, MAC incorrect-value rejection, GCM/CCM generators without negative cases), `test_asymm_crypto_vpcd.py` (negative labels, summary counters) and `pqc_vectors.py`. Two draft rows were corrected before commit (MAC negative present; AEAD negatives absent). No new runs.
+- Result: The gaps are named, with a proposed pinned source.
+- Decision: Keep. Next step: a pinned negative-vector fixture and probe commands.
+- Artifacts/logs: none.

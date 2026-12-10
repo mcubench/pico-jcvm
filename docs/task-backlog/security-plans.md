@@ -127,7 +127,10 @@ and [physical tier](../../progress.md#2026-12-10-physical-security-tier-on-22a9-
   pinned reviewed vectors and unchanged compatible upstream CAPs. Publish
   host coverage and scoped normal ARM outcomes with image identity. Keep
   statistical key-generation, leakage and timing claims separate and report
-  their required evidence in SP-RELEASE-EVIDENCE.
+  their required evidence in SP-RELEASE-EVIDENCE. Inventory:
+  [crypto-vectors.md](../security/crypto-vectors.md) (`20261210-2310-crypto-vectors`).
+  Missing negatives: ECDH peer points, ECDSA signature ranges and DER, RSA
+  padding, AEAD tags.
 - [ ] **SP-GP-PROVISION · GP-01, GP-02, PRV-01, INV-12.**
   Inventory the exact normal released image and linked inputs for test
   credentials outside the KTV boundary. On a coordinated empty-card
