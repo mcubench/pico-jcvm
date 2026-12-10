@@ -5,4 +5,11 @@ require_host_usb_access
 # The service applet needs the max_crypto emulator; other suites (e.g.
 # test-vpcd-persistence) leave a baseline build in build/choupi-pc.
 "${repo_root}/tools/build-pc" --profile max_crypto
-exec python3 -u "${repo_root}/tests/integration/sio_cross_aid_vpcd_test.py" "$@"
+python3 -u "${repo_root}/tests/integration/sio_cross_aid_vpcd_test.py" "$@"
+# Review 2026-11-27 findings #1 #9 #10 #19 B (fixed) run in a separate mode
+# with fresh state; run them after the default cases when no options select
+# another mode.
+if [[ $# -eq 0 && "${SIO_CROSS_AID_REVIEW_CASES:-}" != 1 ]]; then
+  SIO_CROSS_AID_REVIEW_CASES=1 \
+    python3 -u "${repo_root}/tests/integration/sio_cross_aid_vpcd_test.py"
+fi

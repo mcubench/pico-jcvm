@@ -44168,3 +44168,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The architecture rows match the source. Left in SP-SECURITY-DOCS: G23 / ROM native migration wording and the `NVM-02` granularity check.
 - Decision: Keep.
 - Artifacts/logs: none.
+
+## 2026-12-10 SP-REGRESSION-PROMOTION: move passing review regressions into default suites (8 min)
+
+- Step-Id: `20261210-2113-review-regressions-promote`
+- Task: `SP-REGRESSION-PROMOTION` (the `tools/test-review-regressions` part)
+- When: '2026-12-10 21:05' - '2026-12-10 21:13' by `date` (start = previous commit time)
+- Model: `Claude Opus 5.5`
+- Change: `tools/test-review-regressions` reported XPASS for 5 of its 8 expected-red checks: probe-149 (#8), sio-review (#1 #9 #10 #19 B), cap-package-method-ref (#3), load-only-static (#17) and stack-frame-guards (#4 #25). Following the runner's rule, their lines are deleted. Case 149 joins the default case list of `jcsystem_transaction_applet_test.py`. `tools/test-sio-cross-aid-vpcd` runs the review mode (`SIO_CROSS_AID_REVIEW_CASES=1`) as a second pass after the default cases when called without options. That mode returns early, so making it the default would have replaced the 35 normal cases (seen as `pass=11` in a first attempt, reverted). cap-package-method-ref, load-only-static and stack-frame-guards were already in `tools/test-security-unit` tiers.
+- Validation: Before: 8 checks, xpass=5. After: `tools/test-review-regressions` checks=3 xpass=0 (156, 158 and randomness-sources still XFAIL). `tools/test-jcsystem-transaction-applet` 183/0, including case 149. `tools/test-sio-cross-aid-vpcd` 35/0, then review 11/0.
+- Result: Fixed review findings now run in default suites, and the red list holds only open findings.
+- Decision: Keep. Remaining in SP-REGRESSION-PROMOTION: wrappers for the A1/B9/H07/import-cycle oracles and the Campaign B matrices.
+- Artifacts/logs: `build/review-regressions/*.log`

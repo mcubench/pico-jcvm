@@ -14,13 +14,8 @@ mkdir -p "${log_dir}"
 probe="python3 ${repo_root}/tests/integration/jcsystem_transaction_applet_test.py"
 # name|finding|command
 checks=(
-  "probe-149|#8|${probe} --case 149"
   "probe-156|#21|${probe} --case 156"
   "probe-158|#27|${probe} --case 158"
-  "sio-review|#1 #9 #10 #19 B|env SIO_CROSS_AID_REVIEW_CASES=1 ${repo_root}/tools/test-sio-cross-aid-vpcd"
-  "cap-package-method-ref|#3|${repo_root}/tools/test-cap-package-method-ref-vpcd"
-  "load-only-static|#17|${repo_root}/tools/test-load-only-static-vpcd"
-  "stack-frame-guards|#4 #25|${repo_root}/tools/test-stack-frame-guards"
   "randomness-sources|#11 C|${repo_root}/tools/test-randomness-sources"
 )
 xpass=0
