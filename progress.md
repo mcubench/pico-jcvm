@@ -44019,3 +44019,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The interface argument-count boundary has a red/green fixture with a valid control. Finding: with fresh logs, `getfield-rom-receiver` (like `getfield-unrelated-receiver`) is refused at LOAD. Its runtime-receiver expectation is stale, and passes recorded on the shared log may have come from stale markers.
 - Decision: Keep. Open under CAPIN-06: the loader mirror of opcode-specific static dispatch, and reclassification of the `getfield-*-receiver` fixtures after review.
 - Artifacts/logs: `artifacts/logs/rv28-malformed-invokeinterface-nargs-{mismatch,control}-vpcd-20261106.log`
+
+## 2026-12-10 DR-09-PCSC: mixed pass/skip security-runner regression (1 min)
+
+- Step-Id: `20261210-2003-pcsc-mixed-skip`
+- Task: `DR-09-PCSC` (December 9 daily review #7, mixed-selection case)
+- When: '2026-12-10 20:02' - '2026-12-10 20:03' by `date`
+- Model: `Claude Opus 5.5`
+- Change: `tests/unit/pcsc_preflight_test.sh` adds `mixed_pass_and_skip_selection_exits_0`. Without host access, `tools/test-security-unit --tier vpcd apdu-util gp-get-data-vpcd` must pass `apdu-util`, skip `gp-get-data-vpcd` with `no_host_access`, report `pass=1 fail=0 skip=1` and exit 0. The existing all-skipped case (exit 3) stays.
+- Validation: `tools/test-pcsc-preflight` fail=0. Mutation: making any skip exit 3 in `tools/test-security-unit` fails only the new case. The file was restored and has no diff. No USB or PC/SC access was used.
+- Result: Both skip outcomes, all-skipped and mixed, are pinned.
+- Decision: Keep. The full-tier VPCD/physical evidence is reused, not rerun.
+- Artifacts/logs: none.

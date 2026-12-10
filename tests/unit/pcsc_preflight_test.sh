@@ -48,6 +48,15 @@ out="$(PICO_JCVM_HOST_USB_ACCESS= PICO2_HOST_USB_ACCESS= "${runner}" --tier vpcd
 rc=$?
 check all_skipped_selection_exits_3 \
   '(( rc == 3 )) && [[ "${out}" == *"TEST:SKIP gp-get-data-vpcd reason=no_host_access"* ]]'
+# DR-09-PCSC: a selection that runs something and skips something exits 0
+# and reports both counts; only an all-skipped selection exits 3.
+out="$(PICO_JCVM_HOST_USB_ACCESS= PICO2_HOST_USB_ACCESS= "${runner}" --tier vpcd \
+  apdu-util gp-get-data-vpcd 2>&1)"
+rc=$?
+check mixed_pass_and_skip_selection_exits_0 \
+  '(( rc == 0 )) && [[ "${out}" == *"TEST:PASS apdu-util"* ]] &&
+   [[ "${out}" == *"TEST:SKIP gp-get-data-vpcd reason=no_host_access"* ]] &&
+   [[ "${out}" == *"pass=1 fail=0 skip=1"* ]]'
 check security_runners_do_not_invoke_pcsc_scan \
   '! grep -lE "^[^#]*\<pcsc_scan\>" "${repo_root}"/tools/test-* >/dev/null'
 
