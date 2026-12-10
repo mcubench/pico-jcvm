@@ -175,6 +175,10 @@ UNRELATED_SHORT_FIELD = bytes((0x02, 0x00, 0xC6, 0x02))
 EXTERNAL_ROM_INSTANCE_FIELD = bytes((0x02, 0x80, 0x00, 0x00))
 # Mutations that LOAD accepts and INSTALL linking must refuse.
 INSTALL_REJECTIONS = ("external-rom-instance-fieldref",)
+# CAPIN-06: java.lang.Object.<init> (StaticMethodref 06 80 00 00) with its
+# import package token moved past the Import component's package count.
+OBJECT_INIT_REF = bytes((0x06, 0x80, 0x00, 0x00))
+PACKAGE_TOKEN_OUT_OF_RANGE_REF = bytes((0x06, 0x8F, 0x00, 0x00))
 
 
 # G4: LOAD-time control-flow validation rejects these before any bytecode
@@ -754,6 +758,17 @@ def build_malformed_load_code(mutation: str) -> Path:
         mutation_index = code_index
         replacement = (bytes((0x10, 0x04, 0x90, 0x0B, 0x8E, 0x01)) +
                        cp_index.to_bytes(2, "big") + bytes((0x01,)))
+    elif mutation == "cp-package-token-out-of-range":
+        imported_packages = parts["Import"][3]
+        if 0x0F < imported_packages:
+            raise ValueError("fixture needs fewer than 16 imported packages")
+        cp_index = constant_pool_index(parts["ConstantPool"], OBJECT_INIT_REF)
+        cp_start = sum(len(parts[name]) for name in
+                       ("Header", "Directory", "Applet", "Import"))
+        mutation_index = cp_start + 5 + 4 * cp_index
+        if mutable[mutation_index:mutation_index + 4] != OBJECT_INIT_REF:
+            raise ValueError("assembled ConstantPool offset mismatch")
+        replacement = PACKAGE_TOKEN_OUT_OF_RANGE_REF
     elif mutation == "external-rom-instance-fieldref":
         # CAPIN-05 (2): rewrite the internal InstanceFieldref constant itself.
         # Instance fields of ROM classes are JCRE state, so INSTALL must
@@ -843,6 +858,7 @@ def main() -> int:
                                 "superclass-mid-record",
                                 "vtable-offset-out-of-range",
                                 *INSTALL_REJECTIONS,
+                                "cp-package-token-out-of-range",
                                 *RECEIVER_CHECK_OPCODES),
         default="impdep1",
     )
@@ -868,6 +884,7 @@ def main() -> int:
         "external-superclass-import-token-out-of-range",
         "superclass-self-cycle", "superclass-mid-record",
         "vtable-offset-out-of-range",
+        "cp-package-token-out-of-range",
         *G4_LOAD_REJECTIONS,
     )
     if args.mutation in load_rejection_mutations + INSTALL_REJECTIONS:
@@ -965,7 +982,8 @@ def main() -> int:
         elif args.mutation == "external-superclass-import-token-out-of-range":
             reason = "external_superclass_import_token_out_of_range"
         elif args.mutation in ("superclass-self-cycle", "superclass-mid-record",
-                               "vtable-offset-out-of-range"):
+                               "vtable-offset-out-of-range",
+                               "cp-package-token-out-of-range"):
             reason = args.mutation.replace("-", "_")
         elif args.mutation in G4_LOAD_REJECTIONS:
             reason = args.mutation.replace("-", "_") + "_control_flow"

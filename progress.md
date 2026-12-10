@@ -43995,3 +43995,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The record is corrected without rewriting history.
 - Decision: Take Step-Id times only from `date`.
 - Artifacts/logs: none.
+
+## 2026-12-10 CAPIN-06: constant-pool package-token boundary fixture (1 min after the previous record)
+
+- Step-Id: `20261210-1955-capin06-package-token`
+- Task: `CAPIN-06`
+- When: '2026-12-10 19:54' - '2026-12-10 19:55' by `date`. The previous correction record's end time of 19:56 was itself ahead of the clock. The host clock and the elapsed tool time disagree in this session, so durations here are not reliable.
+- Model: `Claude Opus 5.5`
+- Change: `tests/integration/cap_malformed_vpcd_test.py` adds the `cp-package-token-out-of-range` mutation. In a build copy of the pinned JCAlgTest CAP, the `java.lang.Object.<init>` StaticMethodref changes from `06800000` to `068F0000`, an import token beyond the Import component's package count. It is classed as a LOAD rejection, which also requires that nothing is stored. Test-only change.
+- Validation: `CAP_LOAD_VALIDATION:PASS cp_package_token_out_of_range_rejected_before_store` on the normal max_crypto PC build. Mutation: with the import-count bound in `src/cap_constant_pool_validation.hpp:valid_import_tokens` disabled, the result is `CAP_LOAD_VALIDATION:FAIL load_rejected=0 registry_saved_packages=1 install_rejected=1`: the package was stored and only INSTALL refused it. The source was restored and the normal PC build rebuilt.
+- Result: The LOAD-time package-token bound now has a dedicated red/green regression.
+- Decision: Keep. CAPIN-06 still needs the interface `nargs` fixture and the loader mirror of opcode-specific static dispatch.
+- Artifacts/logs: `artifacts/logs/rv28-malformed-cp-package-token-out-of-range-vpcd-20261106.log`
