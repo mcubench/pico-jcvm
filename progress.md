@@ -43752,3 +43752,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: plan no longer sends reviewers to fixed nested-SIO, OwnerPIN or rollback defects.
 - Decision: Keep. Remaining DR-10-PLAN rows stay open.
 - Artifacts/logs: none.
+
+## 2026-12-10 handoff preflight parsing fix and VPCD tier with host access (19 min)
+
+- Step-Id: `20261210-0811-vpcd-tier-host`
+- Task: Run the security VPCD tier with host access (testing plan item 11); fix the preflight defect it exposed (`509a225c`).
+- When: '2026-12-10 07:46' - '2026-12-10 08:11' (host clock; 07:52-07:53 spent on `20261210-0753-plan-finding4`).
+- Model: `Claude Opus 5.5`
+- Change: `pcsc_handoff_clear` (`tools/common.sh`) counts only list items (`- ...`) in `## Active PC/SC runs`; the explanatory paragraph under that heading had made it report busy while the list was `- none`. `tests/unit/pcsc_preflight_test.sh` adds prose and "none plus entry" cases. Testing plan item 11 and §6 record the run.
+- Validation: first run (`artifacts/logs/pcsc-preflight-vpcd-tier-20261210.log`): 21 pass, 14 skip `handoff_active_run`, `array-component-package-vpcd` failed because `build/choupi-pc/choupi` was missing at that moment (concurrent rebuild suspected), rc=2 from a bash parse error after `4185c8c4` rewrote the running script; not used as evidence. New prose case red before the fix, `tools/test-pcsc-preflight` 11/11 after. Second run with `PICO_JCVM_HOST_USB_ACCESS=1`, no live campaign, handoff `- none`: `TEST:SUMMARY tier=vpcd pass=36 fail=0 skip=0`, rc=0, 07:54-08:10.
+- Result: all 36 security VPCD runners, including the 14 PC/SC ones, pass on the tree after `e1ac285f`.
+- Decision: Keep. Running from the shared worktree stays fragile while another session edits or rebuilds; prefer a separate worktree for future tier runs.
+- Artifacts/logs: `artifacts/logs/pcsc-preflight-vpcd-tier-20261210.log`, `artifacts/logs/pcsc-preflight-vpcd-tier-2-20261210.log`.

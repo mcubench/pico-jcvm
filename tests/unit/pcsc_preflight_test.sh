@@ -15,8 +15,12 @@ check() {
 printf '# H\n## Active PC/SC runs\n- none\n\n## Next\n- x\n' > "${work}/clear.md"
 printf '# H\n## Active PC/SC runs\n- 22A9 JCAlgTest jc305 until 18:00\n' > "${work}/busy.md"
 printf '# H\n## Next\n- none\n' > "${work}/nosection.md"
+printf '## Active PC/SC runs\n- none\n\nRunners refuse unless this is\n`- none`.\n## Next\n' > "${work}/prose.md"
+printf '## Active PC/SC runs\n- none\n- EE11 campaign\n  until 18:00\n' > "${work}/two.md"
 check handoff_none_is_clear 'pcsc_handoff_clear "${work}/clear.md"'
 check handoff_entry_is_busy '! pcsc_handoff_clear "${work}/busy.md"'
+check handoff_none_with_prose_is_clear 'pcsc_handoff_clear "${work}/prose.md"'
+check handoff_none_plus_entry_is_busy '! pcsc_handoff_clear "${work}/two.md"'
 check handoff_missing_section_is_busy '! pcsc_handoff_clear "${work}/nosection.md"'
 check handoff_missing_file_is_busy '! pcsc_handoff_clear "${work}/absent.md"'
 check repository_handoff_has_section \

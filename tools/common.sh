@@ -37,12 +37,13 @@ require_sdk() {
     die "Pico SDK not found at ${PICO_SDK_PATH} (set PICO_SDK_PATH or PICO_HOME)"
 }
 
-# The handoff's "## Active PC/SC runs" section must be exactly "- none".
-# A missing file or section counts as an active run: fail closed (AGENTS.md).
+# The list items ("- ...") of the handoff's "## Active PC/SC runs" section
+# must be exactly "- none"; prose in the section is ignored. A missing file or
+# section counts as an active run: fail closed (AGENTS.md).
 pcsc_handoff_clear() {
   local handoff="${1:-${repo_root}/.agent/HANDOFF.md}" runs
   runs="$(awk '/^## /{s=($0=="## Active PC/SC runs"); if(s)found=1; next}
-               s&&NF{print} END{if(!found)print "missing"}' "${handoff}" 2>/dev/null)" ||
+               s&&/^- /{print} END{if(!found)print "missing"}' "${handoff}" 2>/dev/null)" ||
     return 1
   [[ "${runs}" == "- none" ]]
 }
