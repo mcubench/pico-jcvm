@@ -828,9 +828,11 @@ def build_malformed_load_code(mutation: str) -> Path:
         raise ValueError(f"process body is too short for {mutation} fixture")
     original_bytes = bytes(mutable[mutation_index :
                                    mutation_index + len(replacement)])
-    if mutation.endswith("-aligned"):
+    if (mutation.endswith("-aligned") or mutation in RECEIVER_CHECK_OPCODES or
+            mutation == NARGS_CONTROL):
         # G4: keep the body decodable so LOAD accepts it and the runtime
-        # CP-index check (not LOAD control flow) must catch the instruction.
+        # check (not LOAD control flow) must catch the instruction. Receiver
+        # fixtures need this too, or LOAD refuses them before they run.
         from cap_method_body_deploy_caps import instruction_info
         body = bytes(mutable[code_index:method_start + body_end])
         offset = mutation_index - code_index

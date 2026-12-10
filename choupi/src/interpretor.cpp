@@ -156,6 +156,33 @@ uint8_t telemetryStackDepth(Stack &stack) noexcept {
     return 0;
   }
 }
+// A failed Java dispatch may already have unwound every frame. Telemetry on
+// the exception paths must not throw then: it would escape run() (noexcept
+// callers) and terminate the process.
+const void *telemetryPC(Stack &stack) noexcept {
+  try {
+    return stack.getPC().getValue();
+  } catch (...) {
+    return nullptr;
+  }
+}
+void telemetryInvokeContext(Stack &stack, const uint8_t *instruction_pc,
+                            uint32_t &prefix, uint16_t &operand) noexcept {
+  try {
+    const pc_t &pc = stack.getPC();
+    if (pc.canReadAtOffset(instruction_pc, -4, 4)) {
+      prefix = (static_cast<uint32_t>(instruction_pc[-4]) << 24) |
+               (static_cast<uint32_t>(instruction_pc[-3]) << 16) |
+               (static_cast<uint32_t>(instruction_pc[-2]) << 8) |
+               static_cast<uint32_t>(instruction_pc[-1]);
+    }
+    if (pc.canReadAtOffset(instruction_pc, 1, 2)) {
+      operand = static_cast<uint16_t>(
+          (static_cast<uint16_t>(instruction_pc[1]) << 8) | instruction_pc[2]);
+    }
+  } catch (...) {
+  }
+}
 #endif
 // Review finding #2: the install bArray is a JCRE global array, so applets
 // cannot store it (SecurityException). It lives only for the install call.
@@ -499,19 +526,9 @@ uint16_t Interpretor::run() noexcept {
       this->last_exception_prefix = 0;
       this->last_exception_operand = 0;
       if (bytecode == 0x8b) {
-        const pc_t &pc = stack.getPC();
-        if (pc.canReadAtOffset(instruction_pc, -4, 4)) {
-          this->last_exception_prefix =
-              (static_cast<uint32_t>(instruction_pc[-4]) << 24) |
-              (static_cast<uint32_t>(instruction_pc[-3]) << 16) |
-              (static_cast<uint32_t>(instruction_pc[-2]) << 8) |
-              static_cast<uint32_t>(instruction_pc[-1]);
-        }
-        if (pc.canReadAtOffset(instruction_pc, 1, 2)) {
-          this->last_exception_operand = static_cast<uint16_t>(
-              (static_cast<uint16_t>(instruction_pc[1]) << 8) |
-              instruction_pc[2]);
-        }
+        telemetryInvokeContext(stack, instruction_pc,
+                               this->last_exception_prefix,
+                               this->last_exception_operand);
       }
       this->last_exception_stack_depth = operand_depth;
       this->last_exception_opcode_history = this->opcode_history;
@@ -655,19 +672,9 @@ uint16_t Interpretor::run() noexcept {
       this->last_exception_prefix = 0;
       this->last_exception_operand = 0;
       if (bytecode == 0x8b) {
-        const pc_t &pc = stack.getPC();
-        if (pc.canReadAtOffset(instruction_pc, -4, 4)) {
-          this->last_exception_prefix =
-              (static_cast<uint32_t>(instruction_pc[-4]) << 24) |
-              (static_cast<uint32_t>(instruction_pc[-3]) << 16) |
-              (static_cast<uint32_t>(instruction_pc[-2]) << 8) |
-              static_cast<uint32_t>(instruction_pc[-1]);
-        }
-        if (pc.canReadAtOffset(instruction_pc, 1, 2)) {
-          this->last_exception_operand = static_cast<uint16_t>(
-              (static_cast<uint16_t>(instruction_pc[1]) << 8) |
-              instruction_pc[2]);
-        }
+        telemetryInvokeContext(stack, instruction_pc,
+                               this->last_exception_prefix,
+                               this->last_exception_operand);
       }
       this->last_exception_stack_depth = telemetryStackDepth(stack);
       this->last_exception_opcode_history = this->opcode_history;
@@ -675,10 +682,10 @@ uint16_t Interpretor::run() noexcept {
       if (!this->startsAtMethodOffset) {
         std::printf("CHOUPI:VM_EXCEPTION id=%u opcode=0x%02X pc=%p\r\n",
                     static_cast<unsigned>(e), bytecode,
-                    static_cast<const void *>(stack.getPC().getValue()));
+                    telemetryPC(stack));
         TRACE_JCVM_ERR("Exception %u at opcode 0x%02X pc=%p",
                        static_cast<unsigned>(e), bytecode,
-                       static_cast<const void *>(stack.getPC().getValue()));
+                       telemetryPC(stack));
       }
 #endif
       this->startJCVMException(e);
@@ -693,19 +700,9 @@ uint16_t Interpretor::run() noexcept {
       this->last_exception_prefix = 0;
       this->last_exception_operand = 0;
       if (bytecode == 0x8b) {
-        const pc_t &pc = stack.getPC();
-        if (pc.canReadAtOffset(instruction_pc, -4, 4)) {
-          this->last_exception_prefix =
-              (static_cast<uint32_t>(instruction_pc[-4]) << 24) |
-              (static_cast<uint32_t>(instruction_pc[-3]) << 16) |
-              (static_cast<uint32_t>(instruction_pc[-2]) << 8) |
-              static_cast<uint32_t>(instruction_pc[-1]);
-        }
-        if (pc.canReadAtOffset(instruction_pc, 1, 2)) {
-          this->last_exception_operand = static_cast<uint16_t>(
-              (static_cast<uint16_t>(instruction_pc[1]) << 8) |
-              instruction_pc[2]);
-        }
+        telemetryInvokeContext(stack, instruction_pc,
+                               this->last_exception_prefix,
+                               this->last_exception_operand);
       }
       this->last_exception_stack_depth = telemetryStackDepth(stack);
       this->last_exception_opcode_history = this->opcode_history;
@@ -713,7 +710,7 @@ uint16_t Interpretor::run() noexcept {
       if (!this->startsAtMethodOffset) {
         std::printf("CHOUPI:VM_EXCEPTION id=unknown opcode=0x%02X pc=%p\r\n",
                     bytecode,
-                    static_cast<const void *>(stack.getPC().getValue()));
+                    telemetryPC(stack));
       }
 #endif
       this->startJCVMException(Exceptions::SecurityException);
