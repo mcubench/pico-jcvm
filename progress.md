@@ -43971,3 +43971,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The INSTALL-time CAPIN-05 (2) guard now has a dedicated red/green regression. Finding: the existing `getfield-unrelated-receiver` fixture is now refused at LOAD (`ERROR: PC CAP LOAD data rejected`), while the harness still expects a runtime SecurityException. Its expectation is stale; this step did not change it.
 - Decision: Keep. Next: run the physical variant, and review the stale receiver-fixture expectation.
 - Artifacts/logs: `artifacts/logs/rv28-malformed-external-rom-instance-fieldref-vpcd-20261106.log` (fixed name used by the harness)
+
+## 2026-12-10 DR-09-SELECT: positive SELECT oracle in the return-type regression (17 min)
+
+- Step-Id: `20261210-2004-return-type-select-oracle`
+- Task: `DR-09-SELECT` / `REV6-B2` (December 9 daily review #11)
+- When: '2026-12-10 19:47' - '2026-12-10 20:04' (start = previous commit time)
+- Model: `Claude Opus 5.5`
+- Change: `tools/test-return-type-vpcd` `run_case` passes `--expect-select-status` (9000, or 6999 for a failed `select()`) and `--expect-apdu-response` (the expected process status: 6A01/6A02, 6F00 for a rejection, 6999 when nothing is selected). It requires harness exit 0 and the `target applet SELECT response=<SW>` marker. The harness exit status was previously discarded, and the failed-selection cases passed whenever the 9000 marker was absent.
+- Validation: `tools/test-return-type-vpcd` 9/9 on the normal max_crypto PC build, in both Descriptor modes, including both `select` patch cases (6999 observed). Negative check: a run with a missing CAP exits 2 and prints no SELECT marker, so the new oracle fails it; the old oracle counted it as a pass.
+- Result: Failed-selection evidence now requires an attempted SELECT with the expected status. Test-only change, so no ARM build was needed.
+- Decision: Keep.
+- Artifacts/logs: `artifacts/logs/return-type-vpcd-*-20261210T*.log`

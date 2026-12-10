@@ -24,21 +24,22 @@ run_case() {
   RETURN_TYPE_PATCH="${patch}" RETURN_TYPE_NO_DESCRIPTOR=$(( 1 - descriptor )) \
     RETURN_TYPE_AMBIGUOUS="${ambiguous}" \
     "${repo_root}/tools/build-return-type-fixture" > /dev/null
+  # DR-09-SELECT: every case states its SELECT and process status, and the
+  # harness must exit 0. A setup, LOAD or transport failure, or a SELECT that
+  # was never attempted, is a failure rather than a missing success marker.
+  local select_sw=9000 process_sw="${expect_process}"
+  [[ "${expect_selected}" == 1 ]] || select_sw=6999
+  [[ "${expect_process}" == rejected ]] && process_sw=6F00
+  [[ "${expect_process}" == none ]] && process_sw=6999
+  local ok=1 selected=0
   "${repo_root}/tools/test-pc-vpcd-applet" --passes 1 \
     --cap-code "${repo_root}/build/return-type-fixture/return-type-load-code.bin" \
     --applet-aid A0000001510000006501 --package-id 63 \
-    --apdu "${apdu}" --log "${log}" > "${log}.host" 2>&1 || true
-  local selected=0 ok=1
+    --expect-select-status "${select_sw}" \
+    --apdu "${apdu}" --expect-apdu-response "${process_sw}" \
+    --log "${log}" > "${log}.host" 2>&1 || ok=0
+  grep -q "target applet SELECT response=${select_sw}\b" "${log}.host" || ok=0
   grep -q 'target applet SELECT response=9000' "${log}.host" && selected=1
-  [[ "${selected}" == "${expect_selected}" ]] || ok=0
-  # The harness expects 9000 and reports the real status as actual=XXXX.
-  if [[ "${expect_process}" != "none" && "${expect_process}" != "rejected" ]]; then
-    grep -q "custom APDU 1 status mismatch: expected=9000 actual=${expect_process}" \
-      "${log}.host" || ok=0
-  elif [[ "${expect_process}" == "rejected" ]]; then
-    grep -q 'custom APDU 1 status mismatch: expected=9000 actual=6F00' \
-      "${log}.host" || ok=0
-  fi
   total=$(( total + 1 ))
   if [[ "${ok}" == 1 ]]; then
     printf 'TEST:PASS %s selected=%s\n' "${label}" "${selected}"
