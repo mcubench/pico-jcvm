@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# H07 split-int regression (Campaign B, docs/review_rt_kimi_20261207_2.md
+# "H07 split-int rejection"): the whole-int control and the next valid
+# command must succeed, and every split-int consumer must raise
+# SecurityException (outcome 03), on the current PC build.
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+log_dir="${repo_root}/artifacts/logs"
+mkdir -p "${log_dir}"
+log="${log_dir}/h07-split-int-vpcd-$(date -u +%Y%m%dT%H%M%SZ).log"
+
+"${repo_root}/tools/build-pc" --profile max_crypto > "${log}.build" 2>&1 ||
+  { echo "TEST:FAIL h07-split-int build-pc; see ${log}.build"; exit 1; }
+bash "${repo_root}/tests/redteam/review-20261207-bytecode/build-h07-fixture" >> "${log}.build" 2>&1 ||
+  { echo "TEST:FAIL h07-split-int fixture build; see ${log}.build"; exit 1; }
+
+# INS: 40 whole-int control, 41-47 split-int consumers, 48 next valid.
+args=(--apdu 80400000 --expect-apdu-response 00ACF09000)
+for ins in 41 42 43 44 45 46 47; do
+  args+=(--apdu "80${ins}0000" --expect-apdu-response 0300009000)
+done
+args+=(--apdu 80480000 --expect-apdu-response 0012349000)
+
+if "${repo_root}/tools/test-pc-vpcd-applet" --passes 1 \
+    --cap-code "${repo_root}/build/review-20261207-bytecode/h07/h07-load-code.bin" \
+    --applet-aid A000000156000001 --package-id 56 \
+    "${args[@]}" > "${log}" 2>&1; then
+  echo "TEST:PASS h07-split-int controls=2 rejected=7 log=${log}"
+else
+  tail -20 "${log}"
+  echo "TEST:FAIL h07-split-int log=${log}"
+  exit 1
+fi

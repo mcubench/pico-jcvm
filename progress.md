@@ -44492,3 +44492,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The new negative vectors pass on ARM. This is development evidence, not INV-27 acceptance.
 - Decision: Keep.
 - Artifacts/logs: `artifacts/logs/asymm-crypto-pcsc-20261210T230910Z.log` (git-ignored; UTC timestamp).
+
+## 2026-12-11 SP-REGRESSION-PROMOTION: H07 split-int wrapper (2 min)
+
+- Step-Id: `20261211-0014-h07-wrapper`
+- Task: `SP-REGRESSION-PROMOTION` (H07 of A1/B9/H07/import-cycle)
+- When: '2026-12-11 00:12' - '2026-12-11 00:14' by `date` (start = previous commit time)
+- Model: `Claude Opus 5.5`
+- Change: New `tools/test-h07-split-int-vpcd`. It builds the normal `max_crypto` PC VM and the committed Campaign B fixture (`tests/redteam/review-20261207-bytecode/build-h07-fixture`, run through bash because the file is not executable in git). It sends the eight oracle INS values plus a next-valid command. Expected values come from the Campaign B physical table: whole-int control `00ACF0`, seven split-int consumers `030000` (SecurityException), next valid `001234`. Added to the VPCD security tier list in `tools/test-security-unit`.
+- Validation: `tools/test-h07-split-int-vpcd` → `TEST:PASS h07-split-int controls=2 rejected=7`; per-APDU `TEST:PASS custom APDU 1..9` with the expected responses. The tier's unclassified-runner check accepts the new runner. Not run against a pre-fix build.
+- Result: H07 is a maintained VPCD regression with positive controls.
+- Decision: Keep. Next: A1 and B9 oracles.
+- Artifacts/logs: `artifacts/logs/h07-split-int-vpcd-20261210T231351Z.log` (git-ignored).
