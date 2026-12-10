@@ -44067,3 +44067,20 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The table matches the backlog rows.
 - Decision: Keep.
 - Artifacts/logs: none.
+
+## 2026-12-10 DR-09-INSTALL: failed-INSTALL flash cost on hardware, LOAD and INSTALL separated (12 min)
+
+- Step-Id: `20261210-2034-failed-install-metrics`
+- Task: `DR-09-INSTALL` / `REV6-B4` / PERSIST-03 (failed-install metrics; LOAD vs INSTALL)
+- When: '2026-12-10 20:22' - '2026-12-10 20:34' by `date` (start = previous commit time)
+- Model: `Claude Opus 5.5`
+- Change: `JCTransactionProbe.install()` also takes the REV6-B4 failing path (`beginTransaction` then `ISOException 6A88`) for `C9 01 6B`, the form GPPro sends for `--params 6b`, as the `7f` path already did. Test fixture only.
+- Validation: The probe rebuilt; `tools/test-install-exception-status-vpcd` passes. ARM max_crypto with `CHOUPI_ENABLE_PROFILING=ON` built with no C/C++ warnings. 22A9DEAAA3D09795: `CYCLE:PASS target=choupi firmware=jcvm profile=max_crypto mode=diagnostic` UF2 `7851066e…f8a6`, 18/18. Preflight: no live campaign process, handoff `- none`. GPPro on reader `(22A9DEAAA3D09795) 03 00`, one session per step: load, create with `--params 6b`, list, delete, load, create, list, delete, list. The failing create returned `6A80` with the package LOADED and no applet; the normal create left the applet SELECTABLE. Final list shows only the ISD. Normal image restored: `CYCLE:PASS ... mode=normal` UF2 `807f789a…f467`, 18/18.
+- Result: Card-manager commands do not print their own `FS_APDU`. Their traffic is reported with the next session's EXTERNAL AUTHENTICATE line (`ins=82`, `report_fs_apdu(0x82)` in `ccid_device.cpp`), together with that session's GP-03 counter update. The counter alone costs writes=2, write_bytes=4, sync_bytes=0, journal_bytes=768 (sessions with no commands before them). Per command (raw line, counter included):
+  - LOAD: writes=5 write_bytes=9 sync_bytes=0 journal_bytes=1024; files 3→5, bytes 38→52. Measured twice.
+  - Failed INSTALL (`6A80`, VM `6A88`): writes=9 write_bytes=60 erases=3 synced=0 elided=1 sync_bytes=0 journal_bytes=768; files 5→8, bytes 52→70.
+  - Successful INSTALL: writes=48 write_bytes=33337 erases=1 synced=1 sync_bytes=45056 journal_bytes=1024; files 5→49, bytes 52→33661.
+  - DELETE after the failed INSTALL: erases=3 synced=2 sync_bytes=24576; after the successful one: erases=46 sync_bytes=24576. Both return to files=3, bytes=38.
+  The earlier "LOAD+INSTALL 45056/1280" figure is mostly INSTALL. A failed INSTALL syncs nothing, but leaves 3 records (18 bytes) that only DELETE removes. Whether those records are legitimate package state or install remnants is unresolved; it belongs with the RAM-undo/inventory question in this item.
+- Decision: Keep. Still open under DR-09-INSTALL: identify the 3 records, check inventory through a restart after a failed INSTALL, the RAM-undo question, and interruption (needs the power-cut rig). The profiling image is diagnostic and is not acceptance evidence.
+- Artifacts/logs: `artifacts/logs/install-failed-metrics-22A9-20261210/serial.log` (local, gitignored); cycle logs `artifacts/logs/cycle-choupi-20261210T192542Z.log` (profiling) and `cycle-choupi-20261210T193353Z.log` (normal).

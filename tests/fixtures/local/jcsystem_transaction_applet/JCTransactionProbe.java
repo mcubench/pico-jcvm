@@ -175,9 +175,12 @@ public final class JCTransactionProbe extends Applet {
       installArgumentStoreRejected = 1;
     }
     installArgumentStore = null;
-    if (bLength == 1 && bArray[bOffset] == (byte)0x6b) {
+    if ((bLength == 1 && bArray[bOffset] == (byte)0x6b) ||
+        (bLength == 3 && bArray[bOffset] == (byte)0xc9 &&
+         bArray[(short)(bOffset + 1)] == (byte)1 &&
+         bArray[(short)(bOffset + 2)] == (byte)0x6b)) {
       // REV6-B4: an exception thrown with install()'s own transaction open
-      // keeps its status; the transaction is aborted.
+      // keeps its status; the transaction is aborted. GPPro sends C9 01 6B.
       JCSystem.beginTransaction();
       ISOException.throwIt((short)0x6A88);
     }
