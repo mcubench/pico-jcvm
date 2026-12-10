@@ -462,6 +462,9 @@ source and evidence only. Formal status remains with the independent reviewer or
   provenance where available. Fail closed when provenance is unavailable.
   Check old-format restore, valid typed and wildcard controls, and record
   flash-write metrics for any persistence change.
+  2026-12-10 (`20261210-1855-legacy-array-fail-closed`): fail-closed accessor
+  and host regression done. No storage change. Open: physical legacy-state
+  upgrade (no fixture).
 - [ ] **DR-09-RSA-CRT · REV6-B1 · CLIB-06 / INV-20.**
   Apply independent blinding and public-width padding to CRT verification.
   Retain all three fault checks and verify healthy RSA known answers. Measure

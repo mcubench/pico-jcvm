@@ -71,7 +71,7 @@ private:
   const jc_cp_offset_t reference_type;
   /* Package whose constant pool `reference_type` indexes (B11/RTK-03).
    * kUnknownReferencePackage means a record from before the package was
-   * stored; the executing package is used, as before. */
+   * stored; typed operations on such an array fail closed. */
   const jpackage_ID_t reference_package;
   mutable uint16_t persistent_metadata_length = 0;
   /// When to clear data
@@ -143,11 +143,15 @@ public:
 
   /// Get array type
   jc_array_type getType() const noexcept;
-  /// Package whose constant pool resolves getReferenceType(); `current` is
-  /// used for a legacy array that did not record it.
-  jpackage_ID_t getReferencePackage(const jpackage_ID_t current) const noexcept {
-    return reference_package == kUnknownReferencePackage ? current
-                                                         : reference_package;
+  /// Package whose constant pool resolves getReferenceType(). A wildcard
+  /// (0xFFFF) array has no CAP component and uses `current`. A typed array
+  /// from a record that predates the package byte has no trusted provenance,
+  /// so a typed operation on it fails closed (DR-09-ARRAY-LEGACY).
+  jpackage_ID_t getReferencePackage(const jpackage_ID_t current) const {
+    if (reference_type == 0xFFFF) return current;
+    if (reference_package == kUnknownReferencePackage)
+      throw Exceptions::SecurityException;
+    return reference_package;
   }
   /// Package recorded at allocation (kUnknownReferencePackage if none).
   jpackage_ID_t getRecordedReferencePackage() const noexcept {

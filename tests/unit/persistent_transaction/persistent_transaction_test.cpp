@@ -4846,6 +4846,29 @@ int main() {
     }
   }
 
+  {
+    // DR-09-ARRAY-LEGACY: a typed reference array restored from a record that
+    // predates the defining-package byte must not resolve its component in
+    // whichever package happens to execute. Recorded and wildcard arrays keep
+    // their behavior.
+    jcvm::Heap heap(7);
+    const auto legacy =
+        heap.getArray(heap.addArray(1, jcvm::JAVA_ARRAY_T_REFERENCE, 0x0010));
+    const auto recorded = heap.getArray(
+        heap.addArray(1, jcvm::JAVA_ARRAY_T_REFERENCE, 0x0010, 57));
+    const auto wildcard =
+        heap.getArray(heap.addArray(1, jcvm::JAVA_ARRAY_T_REFERENCE, 0xffff));
+    bool refused = false;
+    try {
+      (void)legacy->getReferencePackage(56);
+    } catch (const jcvm::Exceptions exception) {
+      refused = exception == jcvm::Exceptions::SecurityException;
+    }
+    expect(refused && recorded->getReferencePackage(56) == 57 &&
+               wildcard->getReferencePackage(56) == 56,
+           "legacy_typed_array_refuses_unresolved_component_package");
+  }
+
   std::printf("TEST:SUMMARY fail=%d\n", failures);
   return failures == 0 ? EXIT_SUCCESS : EXIT_FAILURE;
 }

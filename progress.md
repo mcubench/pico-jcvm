@@ -43911,3 +43911,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Forced failure of any family returns `CryptoException.NO_SUCH_ALGORITHM` at every listed factory, and other families stay available. A healthy hardware boot keeps all gated factories available. Boot `CHOUPI:SELFTEST` is printed before the monitor attaches, so it is not in the cycle log. No persistence change, so FS metrics were not measured.
 - Decision: Keep. Open under DR-09-KAT: baseline-profile hardware boot, JCAlgTest support probe under a forced mask, restored-object operation gates across reboot, hardware SHA-256 KAT question. Normal PC build restored after the hook runs.
 - Artifacts/logs: `artifacts/logs/selftest-factories-mask*-20261210T1727*Z.log` (pre-fix 20261210T1728*Z), `artifacts/logs/cycle-choupi-20261210T173629Z.log`, `artifacts/logs/symm-crypto-kat-pcsc-*.log`
+
+## 2026-12-10 DR-09-ARRAY-LEGACY: legacy typed arrays fail closed (15 min)
+
+- Step-Id: `20261210-1855-legacy-array-fail-closed`
+- Task: `DR-09-ARRAY-LEGACY` / `REV6-B11` / `RV-20261106-27`
+- When: '2026-12-10 18:40' - '2026-12-10 18:55' (start = previous commit time)
+- Model: `Claude Opus 5.5`
+- Change: `JC_Array::getReferencePackage` throws SecurityException for a typed (non-0xFFFF) reference array whose record has no defining package, instead of resolving the component in the executing package. Wildcard arrays still use the current package. `setReferenceEntry` resolves the package only for non-null values, so storing null into a legacy array still works. The only typed arrays without a package are restored 5-byte persistent and 6-byte transient records, because `anewarray` always records the package and JCSystem `Object[]` arrays are wildcard.
+- Validation: New host case `legacy_typed_array_refuses_unresolved_component_package` in `tools/test-persistent-transaction` failed before the change and passes afterward (whole suite fail=0). VPCD: array-component-package fail=0, rtk03 PASS, rmi-arrays 42+3, cap-upgrade 1, pc-vpcd-applet 30, sio-cross-aid 35, all 0 fail. ARM max_crypto build with no C/C++ warnings. `tools/cycle choupi --profile max_crypto --serial 22A9DEAAA3D09795` CYCLE:PASS, mode=normal, 18 `TEST:PASS choupi_runtime`, UF2 sha256 `2b71840197dd8f3d1d9f1ff41af838ac38fa559a724a59bf58e7314936629261`.
+- Result: Typed operations on legacy typed arrays fail closed. Recorded and wildcard behavior is unchanged. The record format and write path are unchanged, so `sync_bytes`/`journal_bytes` were not measured.
+- Decision: Keep. Open: a physical upgrade from a state with legacy records (no such fixture, see SP-LEGACY-RECOVERY), and a user decision on any migration from other provenance.
+- Artifacts/logs: `artifacts/logs/array-component-package-vpcd-20261210T174520Z.log`, `artifacts/logs/rtk03-vpcd.log`, `artifacts/logs/cycle-choupi-20261210T175431Z.log`

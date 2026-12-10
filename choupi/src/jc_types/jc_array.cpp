@@ -1024,8 +1024,10 @@ void JC_Array::setReferenceEntry(const uint16_t index, const jref_t value,
   // Check if types are compatible.
   Heap &heap = context.getHeap();
   auto current_package = context.getCurrentPackage();
+  // Storing null needs no component type, so it stays valid for a legacy array.
   ConstantPool_Handler cp_handler(
-      this->getReferencePackage(context.getCurrentPackageID()));
+      value.isNullPointer() ? context.getCurrentPackageID()
+                            : this->getReferencePackage(context.getCurrentPackageID()));
   Class_Handler class_handler(current_package);
 
   // Native-created Object[] arrays use 0xFFFF as a wildcard component type;
