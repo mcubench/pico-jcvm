@@ -43800,3 +43800,17 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Runners started with `PICO_JCVM_PCSC_OWN_RUN=<Step-Id>` run while that entry is listed.
 - Decision: Keep.
 - Artifacts/logs: none.
+
+## 2026-12-10 rollback-failure physical on EE11 at afa352c7; plan update (duration not measured)
+
+- Step-Id: `20261210-1015-rollback-ee11-rerun`
+- Task: User-requested run of `tools/test-rollback-failure-physical` on EE11 after `d11b5047` and `4185c8c4`, then plan update.
+- When: '2026-12-10 10:03 CET' - '2026-12-10 10:05 CET' for the run (UTC log stamps 09:03–09:05); plan update after.
+- Model: `Claude Opus 5.5`
+- Token: EE11 `EE116F37C7E4A04E`, reader `Pico 2 CHOUPI CCID [JCVM CCID] (EE116F37C7E4A04E) 00 00`; no live campaigns at start.
+- Firmware: clean worktree `build/sec-physical-wt` at `afa352c7` (submodules at pinned commits); diagnostic sha256 `8bb7d5b996bb338bd904b12d56c21c18ce05abffbb41c481cc2b22604e72fa09`, normal sha256 `ab1b8c13484cc5229e44613841475a603b1faf70e7e363393d9e15c7184d9f8d`, both CYCLE:PASS, no compiler warnings.
+- Validation: `ROLLBACK:SUMMARY` run, prepare-cold, verify-cold all `fail=0`; `ROLLBACK_PHYSICAL:PASS`, exit 0. Cleanup trap removed the probe and reflashed normal; final GP list ISD only. Trap failure path still stub-tested only.
+- Change: `docs/security_testing_plan_opus_20261207.md`: §2 reset/power-loss row, open item, quick wins and §6 record the pass at `afa352c7`.
+- Result: `rollback-failure-physical` passes on current firmware.
+- Decision: Keep.
+- Artifacts/logs: `build/sec-physical-wt/artifacts/logs/rollback-failure-physical-20261210T090305Z.log`, `build/sec-physical-wt/artifacts/logs/cycle-choupi-20261210T090448Z.log`
