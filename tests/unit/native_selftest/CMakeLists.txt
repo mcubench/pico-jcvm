@@ -22,7 +22,7 @@ add_executable(
   "${MBEDTLS_DIR}/library/sha256.c")
 
 target_compile_features(native_selftest_test PRIVATE cxx_std_17)
-target_compile_options(native_selftest_test PRIVATE -fsanitize=address
+target_compile_options(native_selftest_test PRIVATE -fsanitize=address,undefined -fno-sanitize-recover=all
   $<$<COMPILE_LANGUAGE:CXX>:-Wall -Wextra>)
 target_compile_definitions(native_selftest_test PRIVATE
   PC_VERSION 
@@ -30,4 +30,4 @@ target_compile_definitions(native_selftest_test PRIVATE
 target_include_directories(native_selftest_test PRIVATE
   "${CHOUPI_SOURCE_DIR}" 
   "${MBEDTLS_DIR}/include" "${MBEDTLS_DIR}/library")
-target_link_options(native_selftest_test PRIVATE -fsanitize=address)
+target_link_options(native_selftest_test PRIVATE -fsanitize=address,undefined -fno-sanitize-recover=all)

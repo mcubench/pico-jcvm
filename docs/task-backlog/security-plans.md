@@ -83,10 +83,11 @@ and [physical tier](../../progress.md#2026-12-10-physical-security-tier-on-22a9-
   `cap_instruction_boundaries` (100k-input fuzz), `cap_parser`, `pqc_backend`,
   `rmi_registry`, `stack_frame_guards`, the seven inline `tools/test-cap-*`
   bound checks, and now `ccid-rx-framing`, `ccid-apdu-route`,
-  `ccid-progress-flow` and `short_apdu_test`. ASan only: `jcarray`,
-  `native_ec_group`, `native_selftest`, `rsa_crt_fault`, `scp03_keys`,
-  `sensitive_buffer`. None: the other host units (GP, persistence, VPCD
-  protocol/session, `apdu_context_test`). Mutation runners:
+  `ccid-progress-flow` and `short_apdu_test`, `vpcd-protocol`,
+  `vpcd-session`, `scp03_keys`, and since `20261211-0020-ubsan-units` also
+  `jcarray`, `native_ec_group`, `native_selftest`, `rsa_crt_fault` and
+  `sensitive_buffer`. None: the other host units (GP, persistence,
+  `apdu_context_test`). Mutation runners:
   `tests/integration/cap_malformed_vpcd_test.py` (VPCD) and
   `tools/test-cap-malformed-physical`. Next: an offline job that runs
   this sanitized set. VPCD protocol/session (ASan+UBSan) and `scp03_keys`

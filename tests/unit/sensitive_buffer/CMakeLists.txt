@@ -12,9 +12,9 @@ set(MBEDTLS_DIR "$ENV{PICO_SDK_PATH}/lib/mbedtls")
 add_executable(sensitive_buffer_test sensitive_buffer_test.cpp
   "${MBEDTLS_DIR}/library/platform_util.c")
 target_compile_features(sensitive_buffer_test PRIVATE cxx_std_17)
-target_compile_options(sensitive_buffer_test PRIVATE -fsanitize=address
+target_compile_options(sensitive_buffer_test PRIVATE -fsanitize=address,undefined -fno-sanitize-recover=all
   $<$<COMPILE_LANGUAGE:CXX>:-Wall -Wextra>)
-target_link_options(sensitive_buffer_test PRIVATE -fsanitize=address)
+target_link_options(sensitive_buffer_test PRIVATE -fsanitize=address,undefined -fno-sanitize-recover=all)
 target_compile_definitions(sensitive_buffer_test PRIVATE
   PC_VERSION MBEDTLS_CONFIG_FILE="mbedtls_config_pc.h")
 target_include_directories(sensitive_buffer_test PRIVATE

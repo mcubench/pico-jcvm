@@ -18,7 +18,7 @@ add_executable(
   "${MBEDTLS_DIR}/library/platform_util.c")
 
 target_compile_features(rsa_crt_fault_test PRIVATE cxx_std_17)
-target_compile_options(rsa_crt_fault_test PRIVATE -fsanitize=address
+target_compile_options(rsa_crt_fault_test PRIVATE -fsanitize=address,undefined -fno-sanitize-recover=all
   $<$<COMPILE_LANGUAGE:CXX>:-Wall -Wextra>)
 target_compile_definitions(rsa_crt_fault_test PRIVATE
   PC_VERSION CHOUPI_RSA_CRT_FAULT_INJECTION
@@ -26,4 +26,4 @@ target_compile_definitions(rsa_crt_fault_test PRIVATE
 target_include_directories(rsa_crt_fault_test PRIVATE
   "${CHOUPI_SOURCE_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}"
   "${MBEDTLS_DIR}/include" "${MBEDTLS_DIR}/library")
-target_link_options(rsa_crt_fault_test PRIVATE -fsanitize=address)
+target_link_options(rsa_crt_fault_test PRIVATE -fsanitize=address,undefined -fno-sanitize-recover=all)

@@ -44553,3 +44553,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: All matrices named in SP-REGRESSION-PROMOTION are maintained VPCD regressions. The remaining part of the item is current-image ARM comparisons where a host/ARM pair exists.
 - Decision: Keep.
 - Artifacts/logs: `artifacts/logs/capdiff-matrix-vpcd-20261210T231903Z.log` (git-ignored).
+
+## 2026-12-11 SP-SANITIZER-COVERAGE: UBSan for the ASan-only units (1 min)
+
+- Step-Id: `20261211-0020-ubsan-units`
+- Task: `SP-SANITIZER-COVERAGE` (sanitizer inventory)
+- When: '2026-12-11 00:19' - '2026-12-11 00:20' by `date` (start = previous commit time)
+- Model: `Claude Opus 5.5`
+- Change: `-fsanitize=address` becomes `-fsanitize=address,undefined -fno-sanitize-recover=all` in the compile and link options of `tests/unit/{native_selftest,native_ec_group,rsa_crt_fault,jcarray,sensitive_buffer}/CMakeLists.txt`. That covers all three jcarray targets. The backlog inventory is updated; it also now lists the VPCD protocol/session and scp03_keys units already converted in `1a111ee0`.
+- Validation: `tools/test-security-unit --tier unit` → `TEST:SUMMARY tier=unit pass=46 fail=0 skip=0`; no `runtime error` lines. The `flags.make` of every affected target (including `jcarray_transient_test`, `transient_allocation_failure_test` and `_int`) contains the new flags.
+- Result: Every sanitized host unit now runs ASan and UBSan with fail-fast.
+- Decision: Keep. Interpreter/native sanitizer targets and the offline job remain (the job needs the CI decision).
+- Artifacts/logs: none beyond the tier output.

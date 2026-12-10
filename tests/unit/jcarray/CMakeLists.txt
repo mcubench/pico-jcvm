@@ -23,7 +23,7 @@ add_executable(
 
 target_compile_features(jcarray_transient_test PRIVATE cxx_std_17)
 target_compile_options(jcarray_transient_test PRIVATE
-  -Wall -Wextra -ffunction-sections -fdata-sections -fsanitize=address)
+  -Wall -Wextra -ffunction-sections -fdata-sections -fsanitize=address,undefined -fno-sanitize-recover=all)
 target_compile_definitions(jcarray_transient_test PRIVATE
   PC_VERSION
   MBEDTLS_CONFIG_FILE="mbedtls_config_pc.h")
@@ -36,7 +36,7 @@ target_include_directories(jcarray_transient_test PRIVATE
   "${MBEDTLS_INCLUDE_DIR}"
   "${MBEDTLS_INCLUDE_DIR}/mbedtls")
 target_link_options(jcarray_transient_test PRIVATE
-  -Wl,--gc-sections -fsanitize=address)
+  -Wl,--gc-sections -fsanitize=address,undefined -fno-sanitize-recover=all)
 
 add_executable(
   transient_allocation_failure_test
@@ -51,7 +51,7 @@ add_executable(
   filesystem_stub.cpp)
 target_compile_features(transient_allocation_failure_test PRIVATE cxx_std_17)
 target_compile_options(transient_allocation_failure_test PRIVATE
-  -Wall -Wextra -ffunction-sections -fdata-sections -fsanitize=address)
+  -Wall -Wextra -ffunction-sections -fdata-sections -fsanitize=address,undefined -fno-sanitize-recover=all)
 target_compile_definitions(transient_allocation_failure_test PRIVATE
   JCVM_DISABLE_INT
   PC_VERSION
@@ -65,7 +65,7 @@ target_include_directories(transient_allocation_failure_test PRIVATE
   "${MBEDTLS_INCLUDE_DIR}"
   "${MBEDTLS_INCLUDE_DIR}/mbedtls")
 target_link_options(transient_allocation_failure_test PRIVATE
-  -Wl,--gc-sections -fsanitize=address)
+  -Wl,--gc-sections -fsanitize=address,undefined -fno-sanitize-recover=all)
 
 add_executable(
   transient_allocation_failure_test_int
@@ -80,7 +80,7 @@ add_executable(
   filesystem_stub.cpp)
 target_compile_features(transient_allocation_failure_test_int PRIVATE cxx_std_17)
 target_compile_options(transient_allocation_failure_test_int PRIVATE
-  -Wall -Wextra -ffunction-sections -fdata-sections -fsanitize=address)
+  -Wall -Wextra -ffunction-sections -fdata-sections -fsanitize=address,undefined -fno-sanitize-recover=all)
 target_compile_definitions(transient_allocation_failure_test_int PRIVATE
   PC_VERSION
   MBEDTLS_CONFIG_FILE="mbedtls_config_pc.h")
@@ -93,4 +93,4 @@ target_include_directories(transient_allocation_failure_test_int PRIVATE
   "${MBEDTLS_INCLUDE_DIR}"
   "${MBEDTLS_INCLUDE_DIR}/mbedtls")
 target_link_options(transient_allocation_failure_test_int PRIVATE
-  -Wl,--gc-sections -fsanitize=address)
+  -Wl,--gc-sections -fsanitize=address,undefined -fno-sanitize-recover=all)

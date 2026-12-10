@@ -20,7 +20,7 @@ add_executable(
   "${MBEDTLS_DIR}/library/platform_util.c")
 
 target_compile_features(native_ec_group_test PRIVATE cxx_std_17)
-target_compile_options(native_ec_group_test PRIVATE -fsanitize=address)
+target_compile_options(native_ec_group_test PRIVATE -fsanitize=address,undefined -fno-sanitize-recover=all)
 target_compile_options(native_ec_group_test PRIVATE
   $<$<COMPILE_LANGUAGE:CXX>:-Wall -Wextra>)
 target_compile_definitions(native_ec_group_test PRIVATE
@@ -30,4 +30,4 @@ target_include_directories(native_ec_group_test PRIVATE
   "${CHOUPI_SOURCE_DIR}"
   "${MBEDTLS_DIR}/include"
   "${MBEDTLS_DIR}/library")
-target_link_options(native_ec_group_test PRIVATE -fsanitize=address)
+target_link_options(native_ec_group_test PRIVATE -fsanitize=address,undefined -fno-sanitize-recover=all)
