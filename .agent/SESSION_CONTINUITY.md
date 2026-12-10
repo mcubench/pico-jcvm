@@ -9,7 +9,9 @@ Search the evidence log with `rg -n -F '<task ID, Step-Id, or commit>' progress.
 and read the matching records. The dated archives preserve superseded notes.
 
 Re-read the handoff immediately before editing. Overwrite it with last observed
-board state, active runs, blockers and next steps, within 60 lines. Record
+board state, active runs, blockers and next steps, within 60 lines. List live
+PC/SC runs under `## Active PC/SC runs`, or `- none`; PC/SC runners refuse
+or skip unless that section is exactly `- none`. Record
 durable tasks in TODO and completed work in progress. Verify the pinned OS and
 Java Card SDK submodules are populated before a full build.
 

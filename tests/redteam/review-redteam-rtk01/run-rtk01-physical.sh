@@ -1,9 +1,17 @@
 #!/usr/bin/env bash
 set -euo pipefail
-export PICO_JCVM_HOST_USB_ACCESS=1
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "${here}/../../.." && pwd)"
-reader='Pico 2 CHOUPI CCID [JCVM CCID] (EE116F37C7E4A04E) 00 00'
+source "$root/tools/common.sh"
+reader="${RTK01_READER:-Pico 2 CHOUPI CCID [JCVM CCID] (EE116F37C7E4A04E) 00 00}"
+# Shared PC/SC preflight (AGENTS.md): the caller grants host access; refuse
+# while a campaign is live or the handoff lists an active run, and confirm the
+# exact reader before the first GP command.
+require_host_usb_access
+busy="$(pcsc_busy_reason)"
+[[ -z "$busy" ]] || die "shared PC/SC is busy: $busy"
+"$root/tools/list-readers" --pico-only | cut -f2- | grep -Fxq -- "$reader" ||
+  die "reader not attached: $reader"
 work="$root/build/review-redteam-rtk01"
 timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
 log="$root/artifacts/logs/rtk01-physical-ee11-${timestamp}.log"

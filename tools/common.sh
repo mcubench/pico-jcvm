@@ -37,6 +37,27 @@ require_sdk() {
     die "Pico SDK not found at ${PICO_SDK_PATH} (set PICO_SDK_PATH or PICO_HOME)"
 }
 
+# The handoff's "## Active PC/SC runs" section must be exactly "- none".
+# A missing file or section counts as an active run: fail closed (AGENTS.md).
+pcsc_handoff_clear() {
+  local handoff="${1:-${repo_root}/.agent/HANDOFF.md}" runs
+  runs="$(awk '/^## /{s=($0=="## Active PC/SC runs"); if(s)found=1; next}
+               s&&NF{print} END{if(!found)print "missing"}' "${handoff}" 2>/dev/null)" ||
+    return 1
+  [[ "${runs}" == "- none" ]]
+}
+
+# Print why shared PC/SC must not be used now, or nothing when it is free:
+# a live campaign process, or an active run recorded in the handoff.
+pcsc_busy_reason() {
+  if pgrep -f '[A]lgTestJClient|[j]calgtest-apdu-watchdog|tools/[m]onitor' \
+       >/dev/null 2>&1; then
+    echo live_campaign
+  elif ! pcsc_handoff_clear; then
+    echo handoff_active_run
+  fi
+}
+
 # Restart pcscd through the approved helper only when it is needed and safe.
 # The helper restarts pcscd.service, which drops every open PC/SC session on
 # every token, including other sessions' campaigns, and even a reader listing
@@ -47,10 +68,10 @@ require_sdk() {
 pcsc_refresh_if_reader_missing() {
   local reader="$1"
   local helper="${2:-/usr/local/sbin/pico2-pcsc-reader}"
-  local listing
-  if pgrep -f '[A]lgTestJClient|[j]calgtest-apdu-watchdog|tools/[m]onitor' \
-       >/dev/null 2>&1; then
-    printf 'PCSC:REFRESH_SKIPPED reason=live_campaign reader=%s\n' "${reader}" >&2
+  local listing busy
+  busy="$(pcsc_busy_reason)"
+  if [[ -n "${busy}" ]]; then
+    printf 'PCSC:REFRESH_SKIPPED reason=%s reader=%s\n' "${busy}" "${reader}" >&2
     return 0
   fi
   listing="$("${repo_root}/tools/list-readers" 2>/dev/null || true)"

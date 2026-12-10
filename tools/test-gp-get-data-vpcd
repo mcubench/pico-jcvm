@@ -5,7 +5,6 @@ source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 [[ $# -eq 0 ]] || die "usage: PICO_JCVM_HOST_USB_ACCESS=1 ./tools/test-gp-get-data-vpcd"
 require_host_usb_access
 require_command timeout
-require_command pcsc_scan
 
 timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
 out_dir="${repo_root}/artifacts/results/gp-get-data-vpcd-${timestamp}"
@@ -25,17 +24,11 @@ done
 flash_image="${out_dir}/flash.bin"
 : > "${flash_image}"
 
-inventory_ready=false
-for attempt in 1 2 3; do
-  if timeout --signal=TERM --kill-after=2s 20s \
-      "${repo_root}/tools/env" pcsc_scan -r; then
-    inventory_ready=true
-    break
-  fi
-  sleep 1
-done
-[[ "${inventory_ready}" == true ]] || \
-  die "PC/SC reader inventory did not complete after 3 bounded attempts"
+# Bounded reader inventory; pcsc_scan is prohibited on the shared host (AGENTS.md).
+busy="$(pcsc_busy_reason)"
+[[ -z "${busy}" ]] || die "shared PC/SC is busy: ${busy}"
+"${repo_root}/tools/list-readers" > "${out_dir}/readers-before.log" ||
+  die "PC/SC reader inventory did not complete"
 
 "${repo_root}/tools/env" "${emulator}" -m "${flash_image}" -s \
   --vpcd "${endpoint}" --vpcd-idle-timeout 30 \

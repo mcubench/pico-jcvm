@@ -6,12 +6,14 @@
 #   unit (default): host unit tests; vpcd: emulator tests over VPCD; all: unit + vpcd;
 #   physical: one RP2350 token, which must already run the firmware under test.
 #   Physical runners install and delete fixtures; rollback-failure reflashes the token.
-# Prints TEST:PASS/TEST:FAIL/TEST:SKIP per runner and TEST:SUMMARY; exit 1 on any failure.
-# VPCD runners that use PC/SC run only with PICO_JCVM_HOST_USB_ACCESS=1 (AGENTS.md)
-# and no live campaign; otherwise they are reported as TEST:SKIP.
+# Prints TEST:PASS/TEST:FAIL/TEST:SKIP per runner and TEST:SUMMARY; exit 1 on any
+# failure, 3 when every selected runner was skipped.
+# VPCD runners that use PC/SC run only with PICO_JCVM_HOST_USB_ACCESS=1 (AGENTS.md),
+# no live campaign and no active run in .agent/HANDOFF.md; otherwise TEST:SKIP.
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+source "${repo_root}/tools/common.sh"
 log_dir="${repo_root}/build/tests/security-unit"
 mkdir -p "${log_dir}"
 
@@ -27,6 +29,9 @@ done
   { echo "${usage}" >&2; exit 2; }
 [[ ( "${tier}" == physical && -n "${reader}" ) || ( "${tier}" != physical && -z "${reader}" ) ]] ||
   { echo "ERROR: --reader is required with --tier physical and only there" >&2; exit 2; }
+reader_pattern='^Pico 2 CHOUPI CCID \[JCVM CCID\] \(([0-9A-F]{16})\) [0-9A-F]{2} [0-9A-F]{2}$'
+[[ "${tier}" != physical || "${reader}" =~ ${reader_pattern} ]] ||
+  { echo "ERROR: reader must be the exact name 'Pico 2 CHOUPI CCID [JCVM CCID] (<CHIPID>) NN 00'" >&2; exit 2; }
 
 # tools/test-<name> runners that build or run code under tests/unit.
 security=(
@@ -46,7 +51,7 @@ security=(
 )
 # Unit tests of build and host tooling, not of the VM or card manager.
 not_security=(
-  build-lock flash-target-selection fixtures javacard-support.py
+  build-lock flash-target-selection fixtures javacard-support.py pcsc-preflight
   powerup-reader-selection
 )
 # VPCD runners (tools/test-*vpcd*) that test a security property or a review finding.
@@ -127,17 +132,19 @@ fi
 pcsc_skip_reason=""
 if [[ "${PICO_JCVM_HOST_USB_ACCESS:-${PICO2_HOST_USB_ACCESS:-}}" != 1 ]]; then
   pcsc_skip_reason="no_host_access"
-elif pgrep -f '[A]lgTestJClient|[j]calgtest-apdu-watchdog|tools/[m]onitor' > /dev/null 2>&1; then
-  pcsc_skip_reason="live_campaign"
+else
+  pcsc_skip_reason="$(pcsc_busy_reason)"
 fi
 chipid=""
 if [[ "${tier}" == physical ]]; then
   # A physical run was asked for explicitly: refuse instead of skipping (AGENTS.md).
   [[ -z "${pcsc_skip_reason}" ]] ||
     { echo "ERROR: physical tier refused: ${pcsc_skip_reason}" >&2; exit 2; }
-  [[ "${reader}" =~ \(([0-9A-F]{16})\) ]] ||
-    { echo "ERROR: reader name must contain the 16-hex chip ID, e.g. 'Pico 2 CHOUPI CCID [JCVM CCID] (<CHIPID>) 00 00'" >&2; exit 2; }
+  [[ "${reader}" =~ ${reader_pattern} ]]
   chipid="${BASH_REMATCH[1]}"
+  # The suffix can change on re-enumeration: confirm the exact name is attached.
+  "${repo_root}/tools/list-readers" --pico-only | cut -f2- | grep -Fxq -- "${reader}" ||
+    { echo "ERROR: physical tier refused: reader not attached: ${reader}" >&2; exit 2; }
   echo "SECURITY_PHYSICAL:TOKEN chip=${chipid} (must already run the firmware under test)"
 fi
 
@@ -151,6 +158,12 @@ for name in "${selected[@]}"; do
   else
     [[ -x "${repo_root}/tools/test-${name}" ]] || { echo "ERROR: no tools/test-${name}" >&2; exit 1; }
     command=("${repo_root}/tools/test-${name}")
+    # Shared-host rule (AGENTS.md): no runner may invoke pcsc_scan.
+    if grep -qE '^[^#]*\<pcsc_scan\>' "${repo_root}/tools/test-${name}"; then
+      printf 'TEST:FAIL %s reason=prohibited_pcsc_scan\n' "${name}"
+      failed+=("${name}")
+      continue
+    fi
     case "${name}" in
       rollback-failure-physical) command+=("${reader}" "${chipid}") ;;
       *-physical) command+=("${reader}") ;;
@@ -180,4 +193,6 @@ printf 'TEST:SUMMARY tier=%s pass=%s fail=%s skip=%s%s%s\n' "${tier}" "${pass}" 
   "${#skipped[@]}" \
   "$( (( ${#failed[@]} )) && (IFS=,; printf ' failed=%s' "${failed[*]}") )" \
   "$( (( ${#skipped[@]} )) && (IFS=,; printf ' skipped=%s' "${skipped[*]}") )"
-(( ${#failed[@]} == 0 ))
+(( ${#failed[@]} == 0 )) || exit 1
+# Nothing ran: not a pass (automation must not record it as one).
+(( pass > 0 || ${#skipped[@]} == 0 )) || exit 3
