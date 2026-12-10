@@ -43923,3 +43923,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Typed operations on legacy typed arrays fail closed. Recorded and wildcard behavior is unchanged. The record format and write path are unchanged, so `sync_bytes`/`journal_bytes` were not measured.
 - Decision: Keep. Open: a physical upgrade from a state with legacy records (no such fixture, see SP-LEGACY-RECOVERY), and a user decision on any migration from other provenance.
 - Artifacts/logs: `artifacts/logs/array-component-package-vpcd-20261210T174520Z.log`, `artifacts/logs/rtk03-vpcd.log`, `artifacts/logs/cycle-choupi-20261210T175431Z.log`
+
+## 2026-12-10 Restore original line endings after the legacy-array commit (5 min)
+
+- Step-Id: `20261210-1902-restore-line-endings`
+- Task: Correction to `20261210-1855-legacy-array-fail-closed`
+- When: '2026-12-10 18:55' - '2026-12-10 19:02' (start = previous commit time)
+- Model: `Claude Opus 5.5`
+- Change: `bfe90c97` rewrote `choupi/src/types.hpp` (CRLF) and `choupi/src/jc_types/jc_array.{cpp,hpp}` (mixed CRLF/LF) with LF only, because a text-mode Python edit normalized newlines. `types.hpp` had no intended change. This step restores the original bytes and reapplies only the intended edits, so the net diff against `9860717f` is 13 insertions and 7 deletions in the two array files.
+- Validation: `git ls-files --eol` reports the original crlf/mixed endings. `tools/test-persistent-transaction` fail=0, including `legacy_typed_array_refuses_unresolved_component_package`. The compiled source is identical apart from line endings, so ARM was not rebuilt.
+- Result: The history no longer carries whole-file line-ending churn forward.
+- Decision: Keep. Edit CRLF sources only with newline-preserving tools.
+- Artifacts/logs: none.
