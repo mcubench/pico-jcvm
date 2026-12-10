@@ -44432,3 +44432,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The next independent review has a bounded focus list.
 - Decision: Keep. Scanner choice stays with the CI decision.
 - Artifacts/logs: none.
+
+## 2026-12-11 SP-CRYPTO-VECTORS: ECDH invalid peer-point vectors; VPCD tier rerun (22 min)
+
+- Step-Id: `20261211-0002-ecdh-peer-vectors`
+- Task: `SP-CRYPTO-VECTORS` (first negative-vector gap), plus the VPCD security tier rerun started in `20261210-2309-plan-docs`
+- When: '2026-12-10 23:40' - '2026-12-11 00:02' by `date` (start = previous commit time; mostly waiting for the tier to free the PC build)
+- Model: `Claude Opus 5.5`
+- Change: Local probe fixture `SymmCryptoProbe.java`: INS 0x18 takes an optional peer point after the options byte (the default stays the generator). `test_asymm_crypto_vpcd.py` adds 8 P-256 DH_PLAIN cases: a generator control, and off-curve, infinity (`00`), truncated, unknown tag `05`, x = p, hybrid `06` with wrong Y parity, and (0, 0). Every negative expects CryptoException ILLEGAL_VALUE (`01 9000`). No firmware change: `native_ec_key_agreement.cpp` already checks the encoding and calls `mbedtls_ecp_check_pubkey`.
+- Validation: `tools/test-asymm-crypto-vpcd` → `TEST:SUMMARY pass=145 fail=0`, `asymmetric_vectors=140 … ec_key_agreement_vectors=34 … fail=0`, ECDSA lifetimes 22/0. The negatives can only return `01` through the new input path (the default peer returns the generator's x). PC build restored to normal `max_crypto` afterwards. VPCD security tier on the normal PC build before the probe change was exercised: `TEST:SUMMARY tier=vpcd pass=37 fail=0 skip=0`. Later runners in that tier rebuilt the probe with this change and passed.
+- Result: The ECDH peer-point gap is closed for P-256 as a passing regression.
+- Decision: Keep. Next gap: ECDSA r/s range and DER.
+- Artifacts/logs: `artifacts/logs/asymm-crypto-keypair-vpcd-20261027.log` (runner's fixed log path).

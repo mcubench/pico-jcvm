@@ -21,7 +21,7 @@ they go to SP-RELEASE-EVIDENCE.
 | RSA-CRT fault checks and blinding | `tools/test-rsa-crt-fault` (host) | Fault injection | — | Faulted CRT halves refused |
 | RSA modulus edge | `tools/test-rsa-modulus-msb-vpcd` | `cryptography` | MSB-set moduli | — |
 | ECDSA (P-256, SHA-256/384) | `tools/test-asymm-crypto-vpcd` | `cryptography` verifies card signatures | sign/verify across key lifetimes, cofactor handling | Inconsistent K at init. **No malformed-signature vectors** (r or s = 0, r or s ≥ n, bad DER, wrong length) |
-| ECDH (DH, DHC, plain) | same | `cryptography` | agreement vectors, cofactor | Uninitialized or inconsistent K. **No invalid peer-point vectors** (off-curve, infinity, wrong length, small subgroup) |
+| ECDH (DH, DHC, plain) | same | `cryptography` | agreement vectors, cofactor | Uninitialized or inconsistent K. Invalid peer points (`20261211-0002-ecdh-peer-vectors`): off-curve, infinity, truncated, unknown tag, x = p, wrong hybrid parity, (0, 0), all CryptoException ILLEGAL_VALUE. Small subgroup is not applicable to P-256 (cofactor 1) |
 | EC key generation | same | curve check by `cryptography` | KeyPair generation | Off-curve generator rejected |
 | EC group arithmetic | `tools/test-native-ec-group` (host) | Internal | group-law cases | — |
 | ML-KEM / ML-DSA | `tools/test-pqc-backend` (host), `test_pqc_vpcd.py` | **Committed NIST ACVP subset** (`pqc_vectors.py`) | keygen from seed, decapsulation, verification (pure with context, external mu) | FIPS 203 encapsulation/decapsulation key checks |
@@ -34,7 +34,7 @@ they go to SP-RELEASE-EVIDENCE.
   `cryptography` upgrade changes no expected value of a deterministic
   algorithm, but the vectors are not identified by hash.
 - Missing negative classes, in priority order:
-  1. ECDH peer points: off-curve, point at infinity, wrong encoding length.
+  1. ~~ECDH peer points~~: added for P-256; other curves not yet.
   2. ECDSA signatures: r or s zero or ≥ n, malformed DER.
   3. RSA decryption: malformed PKCS#1 v1.5 and OAEP padding, which must all
      fail the same way (padding-oracle resistance is a timing question for

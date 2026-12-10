@@ -172,7 +172,8 @@ public final class SymmCryptoProbe extends Applet {
     } else if (instruction == (byte)0x18) {
       output = new byte[(short)133];
       byte options = inputLength > 0 ? input[0] : operation;
-      outputLength = runKeyAgreement(algorithm, options, output);
+      outputLength = runKeyAgreement(algorithm, options, input, inputLength,
+          output);
     } else if (instruction == (byte)0x19) {
       output = new byte[(short)1];
       output[0] = runEcKeyPair(algorithm);
@@ -499,7 +500,10 @@ public final class SymmCryptoProbe extends Applet {
     if (initializeCofactor) key.setK((short)1);
   }
 
+  // Bytes after the options byte, when present, replace the peer point
+  // (generator by default), for invalid-point vectors.
   private static short runKeyAgreement(byte algorithm, byte options,
+                                       byte[] input, short inputLength,
                                        byte[] output) {
     byte[] p = {(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xff,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xff};
     byte[] a = {(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xff,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xfc};
@@ -527,6 +531,9 @@ public final class SymmCryptoProbe extends Applet {
     try {
       agreement.init(privateKey);
       if (options == 5) privateKey.setK((short)2);
+      if (inputLength > 1)
+        return agreement.generateSecret(input, (short)1,
+            (short)(inputLength - 1), output, (short)0);
       return agreement.generateSecret(g, (short)0, (short)g.length, output,
           (short)0);
     } catch (CryptoException exception) {

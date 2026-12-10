@@ -112,6 +112,25 @@ def vectors() -> list[tuple[bytes, bytes, str]]:
                     "EC DH accepts a key without cofactor"))
     results.append((bytes((0x80, 0x18, 2, 0, 1, 1, 0)), b"\x02\x90\x00",
                     "EC DHC rejects an uninitialized cofactor"))
+    # Peer-point negatives (Wycheproof ECDH classes) on P-256 with DH_PLAIN.
+    p256 = bytes.fromhex(
+        "ffffffff00000001000000000000000000000000ffffffffffffffffffffffff")
+    off_curve = bytearray(generator)
+    off_curve[-1] ^= 1
+    peer_cases = (
+        (generator, generator_x, "accepts the generator as peer (control)"),
+        (bytes(off_curve), b"\x01", "rejects an off-curve point"),
+        (b"\x00", b"\x01", "rejects the point at infinity"),
+        (generator[:-1], b"\x01", "rejects a truncated point"),
+        (b"\x05" + generator[1:], b"\x01", "rejects an unknown encoding tag"),
+        (b"\x04" + p256 + generator[33:], b"\x01", "rejects x equal to p"),
+        (b"\x06" + generator[1:], b"\x01", "rejects a hybrid point with the wrong Y parity"),
+        (b"\x04" + bytes(64), b"\x01", "rejects (0, 0)"),
+    )
+    for peer, expected, label in peer_cases:
+        data = b"\x01" + peer
+        results.append((bytes((0x80, 0x18, 3, 0, len(data))) + data + b"\x00",
+                        expected + b"\x90\x00", f"EC DH peer {label}"))
     results.extend(ec_cofactor_vectors())
     for selector, bits in enumerate((192, 224, 256, 384, 521, 128, 160)):
         command = bytes((0x80, 0x19, selector, 0, 0))
