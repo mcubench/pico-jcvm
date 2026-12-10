@@ -58,6 +58,7 @@ not_security=(
 vpcd_security=(
   array-component-package-vpcd asymm-crypto-vpcd cap-export-offset-vpcd
   cap-interface-index-vpcd cap-malformed-vpcd cap-package-method-ref-vpcd
+  install-failure-inventory-vpcd
   cap-upgrade-vpcd cipher-lifecycle-vpcd cipher-workspace-vpcd dead-branch-vpcd
   dup-x-vpcd frame-alloc-injection-vpcd gp-get-data-vpcd gppro-scp03-vpcd
   import-cycle-vpcd install-exception-status-vpcd interface-only-library-vpcd

@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# DR-09-INSTALL / PERSIST-03: an INSTALL whose install() throws with its own
+# transaction open must leave no package or applet records. On the RP2350
+# overlay emulator the overlay may then hold only the LOAD lifecycle markers,
+# the package list and the array-identity reservation, which rollback keeps
+# on purpose so identities are never reused (flashmemory.cpp).
+# Private VPCD socket; no pcscd or token is used.
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+out="${repo_root}/build/tests/install-failure-inventory"
+rm -rf "${out}"
+mkdir -p "${out}"
+"${repo_root}/tools/build-jcsystem-transaction-probe" > "${out}/probe-build.log" 2>&1
+"${repo_root}/tools/build-pc" --profile max_crypto --rp2350-overlay > "${out}/build-pc.log" 2>&1
+
+# The install is expected to fail, so the harness exits nonzero.
+PICO_JCVM_PC_BUILD_DIR="${repo_root}/build/choupi-pc-rp2350-overlay" \
+  PICO_JCVM_RP2350_OVERLAY_FLASH="${out}/overlay.flash" \
+  python3 "${repo_root}/tests/integration/jcsystem_transaction_applet_test.py" \
+  --memory "${out}/memory.bin" --install-params 6b --case 1 --timeout 60 \
+  --log "${out}/emulator.log" > "${out}/harness.log" 2>&1 || true
+grep -aq 'PC applet INSTALL failed stage=5 sw=6A80 vm=6A88 ' "${out}/emulator.log" || {
+  printf 'TEST:FAIL install_failure_reached_install got=%s\n' \
+    "$(grep -a -m1 'INSTALL' "${out}/emulator.log" || echo none)"
+  exit 1
+}
+"${repo_root}/tools/inspect-rp2350-overlay" "${out}/overlay.flash" > "${out}/inspect.log" 2>&1
+actual="$(sed -n 's/^OVERLAY_RECORD tag=\([0-9A-F]*\) .*/\1/p' "${out}/inspect.log" | sort | tr '\n' ' ')"
+expected="00 02FE4A43564D4152524944 02FF3801 02FF3802 "
+if [[ "${actual}" == "${expected}" ]]; then
+  printf 'TEST:PASS failed_install_leaves_only_load_markers_and_identity_reservation\n'
+else
+  printf 'TEST:FAIL failed_install_leaves_only_load_markers_and_identity_reservation records=%s\n' "${actual}"
+  exit 1
+fi
