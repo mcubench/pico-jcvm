@@ -44180,3 +44180,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Fixed review findings now run in default suites, and the red list holds only open findings.
 - Decision: Keep. Remaining in SP-REGRESSION-PROMOTION: wrappers for the A1/B9/H07/import-cycle oracles and the Campaign B matrices.
 - Artifacts/logs: `build/review-regressions/*.log`
+
+## 2026-12-10 Record the review-regressions promotion in the security backlog (1 min)
+
+- Step-Id: `20261210-2114-security-backlog-note`
+- Task: Follow-up to `20261210-2113-review-regressions-promote` (commit `41e77dac`)
+- When: '2026-12-10 21:13' - '2026-12-10 21:14' by `date`
+- Model: `Claude Opus 5.5`
+- Change: The SP-REGRESSION-PROMOTION backlog note was not applied in `41e77dac`: the edit script's match failed on the line wrapping, and the commit went ahead without it. The note is added here.
+- Validation: Text check only.
+- Result: The backlog matches the change.
+- Decision: Keep.
+- Artifacts/logs: none.

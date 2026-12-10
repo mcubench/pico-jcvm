@@ -46,7 +46,8 @@ and [physical tier](../../progress.md#2026-12-10-physical-security-tier-on-22a9-
   outcome assertions, and cleanup. Use expected rejection as the oracle
   for negative controls. Update `tools/test-review-regressions` to move
   already passing CAP package-method and stack-frame checks into normal
-  coverage, and keep open legacy-state work explicit. Require reliable
+  coverage (done with probe 149, SIO review and load-only-static in
+  `20261210-2113-review-regressions-promote`; 156, 158 and randomness stay red), and keep open legacy-state work explicit. Require reliable
   current-image comparisons where an existing host and ARM pair exists.
   [Testing plan items 2–8](../security_testing_plan_opus_20261207.md#4-improvements-needed-most-important-first)
 - [ ] **SP-RUNNER-AUTOMATION · DEV, TOOL.**
