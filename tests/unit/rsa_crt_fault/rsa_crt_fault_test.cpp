@@ -45,6 +45,15 @@ int main() {
   expect(run(2) == 1, "fault_in_q_exponentiation_fails_closed");
   expect(run(3) == 1, "fault_in_recombination_fails_closed");
   expect(run(0) == 0, "next_operation_after_fault_succeeds");
+  // DR-09-RSA-CRT: all four exponentiations (two CRT halves, two fault
+  // checks) use a blinded exponent re-imported at one public width.
+  jcvm::rsaCrtExponentUses.clear();
+  const bool ok = run(0) == 0;
+  const auto &uses = jcvm::rsaCrtExponentUses;
+  bool blinded = ok && uses.size() == 4;
+  for (const auto &use : uses)
+    blinded = blinded && !use.raw && use.limbs == uses[0].limbs;
+  expect(blinded, "crt_and_check_exponents_are_blinded_at_fixed_width");
   std::printf("TEST:SUMMARY fail=%d\n", failures);
   return failures == 0 ? 0 : 1;
 }

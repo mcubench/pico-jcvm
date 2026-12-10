@@ -34,8 +34,15 @@ inline void rsaCrtInjectFault(int stage, mbedtls_mpi *value) {
     mbedtls_mpi_set_bit(value, 0, !mbedtls_mpi_get_bit(value, 0));
 }
 #define RSA_CRT_FAULT(stage, value) rsaCrtInjectFault(stage, value)
+// Test hook only: limb count of each CRT exponent and whether it was raw.
+struct RsaCrtExponentUse { size_t limbs; bool raw; };
+inline std::vector<RsaCrtExponentUse> rsaCrtExponentUses;
+#define RSA_CRT_EXPONENT(exponent, raw)                                     \
+  rsaCrtExponentUses.push_back({(exponent)->MBEDTLS_PRIVATE(n),             \
+                                mbedtls_mpi_cmp_mpi(exponent, raw) == 0})
 #else
 #define RSA_CRT_FAULT(stage, value) ((void)0)
+#define RSA_CRT_EXPONENT(exponent, raw) ((void)0)
 #endif
 
 inline std::vector<unsigned char> rsaCrtModulus(
@@ -71,7 +78,7 @@ inline std::vector<unsigned char> rsaCrtModExp(
   // recombination formula m = m2 + q * (((m1 - m2) * qInv) mod p).
   constexpr size_t kExponentBlindingBytes = 28;
   mbedtls_mpi n, p, q, dp, dq, qInv, input, product, m1, m2, h, result;
-  mbedtls_mpi pMinusOne, qMinusOne, blindP, blindQ, blindedDp, blindedDq;
+  mbedtls_mpi pMinusOne, qMinusOne, blind, blindedDp, blindedDq;
   mbedtls_mpi check1, check2;
   mbedtls_mpi_init(&n);
   mbedtls_mpi_init(&p);
@@ -87,8 +94,7 @@ inline std::vector<unsigned char> rsaCrtModExp(
   mbedtls_mpi_init(&result);
   mbedtls_mpi_init(&pMinusOne);
   mbedtls_mpi_init(&qMinusOne);
-  mbedtls_mpi_init(&blindP);
-  mbedtls_mpi_init(&blindQ);
+  mbedtls_mpi_init(&blind);
   mbedtls_mpi_init(&blindedDp);
   mbedtls_mpi_init(&blindedDq);
   mbedtls_mpi_init(&check1);
@@ -114,47 +120,38 @@ inline std::vector<unsigned char> rsaCrtModExp(
     rc = -1;
   if (rc == 0) rc |= mbedtls_mpi_mul_mpi(&product, &p, &q);
   if (rc == 0 && mbedtls_mpi_cmp_mpi(&product, &n) != 0) rc = -1;
-  // Blind each CRT exponent with an independent rP*(p-1) or rQ*(q-1). This
+  // Blind each CRT exponent with an independent r*(p-1) or r*(q-1). This
   // works for Java Card CRT keys, which do not expose the public exponent
-  // required for conventional input blinding. Re-importing at modulus width
-  // keeps the loop length independent of the secret exponent value.
+  // required for conventional input blinding. N's width is public; adding the
+  // blinding width covers even unbalanced valid CRT factors, so re-importing
+  // at that width keeps the loop length independent of all private values.
+  std::vector<unsigned char> exponentBytes(modulusBytes.size() +
+                                           kExponentBlindingBytes);
+  auto blindExponent = [&](mbedtls_mpi &out, const mbedtls_mpi &d,
+                           const mbedtls_mpi &order) {
+    int status = mbedtls_mpi_fill_random(&blind, kExponentBlindingBytes,
+                                         selftest::randomBytes, nullptr);
+    if (status == 0 && mbedtls_mpi_cmp_int(&blind, 0) == 0)
+      status = mbedtls_mpi_lset(&blind, 1);
+    if (status == 0) status = mbedtls_mpi_mul_mpi(&out, &order, &blind);
+    if (status == 0) status = mbedtls_mpi_add_mpi(&out, &out, &d);
+    if (status == 0)
+      status = mbedtls_mpi_write_binary(&out, exponentBytes.data(),
+                                        exponentBytes.size());
+    if (status == 0)
+      status = mbedtls_mpi_read_binary(&out, exponentBytes.data(),
+                                       exponentBytes.size());
+    return status;
+  };
   if (rc == 0) rc |= mbedtls_mpi_sub_int(&pMinusOne, &p, 1);
   if (rc == 0) rc |= mbedtls_mpi_sub_int(&qMinusOne, &q, 1);
-  if (rc == 0)
-    rc |= mbedtls_mpi_fill_random(&blindP, kExponentBlindingBytes,
-                                  selftest::randomBytes, nullptr);
-  if (rc == 0 && mbedtls_mpi_cmp_int(&blindP, 0) == 0)
-    rc |= mbedtls_mpi_lset(&blindP, 1);
-  if (rc == 0)
-    rc |= mbedtls_mpi_fill_random(&blindQ, kExponentBlindingBytes,
-                                  selftest::randomBytes, nullptr);
-  if (rc == 0 && mbedtls_mpi_cmp_int(&blindQ, 0) == 0)
-    rc |= mbedtls_mpi_lset(&blindQ, 1);
-  if (rc == 0) rc |= mbedtls_mpi_mul_mpi(&blindedDp, &pMinusOne, &blindP);
-  if (rc == 0) rc |= mbedtls_mpi_add_mpi(&blindedDp, &blindedDp, &dp);
-  if (rc == 0) rc |= mbedtls_mpi_mul_mpi(&blindedDq, &qMinusOne, &blindQ);
-  if (rc == 0) rc |= mbedtls_mpi_add_mpi(&blindedDq, &blindedDq, &dq);
-  // N's width is public. Adding the blinding width covers even unbalanced
-  // valid CRT factors and keeps loop length independent of all private values.
-  const size_t blindedExponentWidth =
-      modulusBytes.size() + kExponentBlindingBytes;
-  std::vector<unsigned char> exponentBytes(blindedExponentWidth);
-  if (rc == 0)
-    rc |= mbedtls_mpi_write_binary(&blindedDp, exponentBytes.data(),
-                                   exponentBytes.size());
-  if (rc == 0)
-    rc |= mbedtls_mpi_read_binary(&blindedDp, exponentBytes.data(),
-                                  exponentBytes.size());
-  if (rc == 0)
-    rc |= mbedtls_mpi_write_binary(&blindedDq, exponentBytes.data(),
-                                   exponentBytes.size());
-  if (rc == 0)
-    rc |= mbedtls_mpi_read_binary(&blindedDq, exponentBytes.data(),
-                                  exponentBytes.size());
-  mbedtls_platform_zeroize(exponentBytes.data(), exponentBytes.size());
+  if (rc == 0) rc |= blindExponent(blindedDp, dp, pMinusOne);
+  if (rc == 0) rc |= blindExponent(blindedDq, dq, qMinusOne);
+  RSA_CRT_EXPONENT(&blindedDp, &dp);
   if (rc == 0)
     rc |= mbedtls_mpi_exp_mod(&m1, &input, &blindedDp, &p, nullptr);
   RSA_CRT_FAULT(1, &m1);
+  RSA_CRT_EXPONENT(&blindedDq, &dq);
   if (rc == 0)
     rc |= mbedtls_mpi_exp_mod(&m2, &input, &blindedDq, &q, nullptr);
   RSA_CRT_FAULT(2, &m2);
@@ -166,10 +163,18 @@ inline std::vector<unsigned char> rsaCrtModExp(
   if (rc == 0) rc |= mbedtls_mpi_add_mpi(&result, &m2, &h);
   RSA_CRT_FAULT(3, &result);
   // Fail closed on a fault (Bellcore): the key exposes no public exponent, so
-  // recompute both halves with the unblinded exponents (different bit
-  // pattern, independent of m1/m2) and require result mod p/q to match.
-  if (rc == 0) rc |= mbedtls_mpi_exp_mod(&check1, &input, &dp, &p, nullptr);
-  if (rc == 0) rc |= mbedtls_mpi_exp_mod(&check2, &input, &dq, &q, nullptr);
+  // recompute both halves with freshly blinded exponents (a different bit
+  // pattern from m1/m2, never the raw dp/dq, DR-09-RSA-CRT) and require
+  // result mod p/q to match.
+  if (rc == 0) rc |= blindExponent(blindedDp, dp, pMinusOne);
+  if (rc == 0) rc |= blindExponent(blindedDq, dq, qMinusOne);
+  RSA_CRT_EXPONENT(&blindedDp, &dp);
+  if (rc == 0)
+    rc |= mbedtls_mpi_exp_mod(&check1, &input, &blindedDp, &p, nullptr);
+  RSA_CRT_EXPONENT(&blindedDq, &dq);
+  if (rc == 0)
+    rc |= mbedtls_mpi_exp_mod(&check2, &input, &blindedDq, &q, nullptr);
+  mbedtls_platform_zeroize(exponentBytes.data(), exponentBytes.size());
   if (rc == 0 && (mbedtls_mpi_cmp_mpi(&check1, &m1) != 0 ||
                   mbedtls_mpi_cmp_mpi(&check2, &m2) != 0))
     rc = -1;
@@ -188,8 +193,7 @@ inline std::vector<unsigned char> rsaCrtModExp(
   mbedtls_mpi_free(&result);
   mbedtls_mpi_free(&blindedDq);
   mbedtls_mpi_free(&blindedDp);
-  mbedtls_mpi_free(&blindQ);
-  mbedtls_mpi_free(&blindP);
+  mbedtls_mpi_free(&blind);
   mbedtls_mpi_free(&qMinusOne);
   mbedtls_mpi_free(&pMinusOne);
   mbedtls_mpi_free(&h);

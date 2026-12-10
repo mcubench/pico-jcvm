@@ -469,6 +469,9 @@ source and evidence only. Formal status remains with the independent reviewer or
   Apply independent blinding and public-width padding to CRT verification.
   Retain all three fault checks and verify healthy RSA known answers. Measure
   ARM timing before making side-channel claims.
+  2026-12-10 (`20261210-1908-rsa-crt-check-blinding`): check exponents blinded
+  and padded; host and physical functional checks pass. Open: fixed-key ARM
+  timing in the HOST-01 batch.
 - [ ] **DR-09-ALLOC · REV6-B12 · INV-22 / SEC_INV_017.**
   Cover handle-vector growth and direct transient-workspace construction with
   recoverable allocation. Verify injected failures at both boundaries return

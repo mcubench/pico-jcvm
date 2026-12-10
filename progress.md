@@ -43935,3 +43935,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The history no longer carries whole-file line-ending churn forward.
 - Decision: Keep. Edit CRLF sources only with newline-preserving tools.
 - Artifacts/logs: none.
+
+## 2026-12-10 DR-09-RSA-CRT: blind the CRT fault-check exponents (12 min)
+
+- Step-Id: `20261210-1908-rsa-crt-check-blinding`
+- Task: `DR-09-RSA-CRT` / `REV6-B1`
+- When: '2026-12-10 18:56' - '2026-12-10 19:08' (start = previous commit time)
+- Model: `Claude Opus 5.5`
+- Change: `rsaCrtModExp` builds every exponent with one `blindExponent` helper: d + r*(order) with fresh 28-byte r, re-imported at modulus width + 28 bytes. The two fault-check exponentiations now use freshly blinded exponents instead of raw dp/dq. They still differ in bit pattern from the CRT halves, so the B1 independent second computation and all three result checks remain. Test-only hook `RSA_CRT_EXPONENT` (fault-injection builds only) records the exponent width and whether it is raw. Harness fix: `tools/test-asymm-crypto-pcsc` vector-count guard updated to the current 11 ECDSA / 26 agreement vectors (it refused to start).
+- Validation: New host case `crt_and_check_exponents_are_blinded_at_fixed_width` (`tools/test-rsa-crt-fault`) fails when the checks use raw exponents (mutation) and passes with the change. The fault-stage cases still fail closed. `tools/test-native-selftest` fail=0. `tools/test-asymm-crypto-vpcd` 137/137 and 32/32. ARM max_crypto build has no C/C++ warnings. `tools/cycle choupi --profile max_crypto --serial 22A9DEAAA3D09795` CYCLE:PASS, mode=normal, 18 runtime passes, UF2 sha256 `487b5b773cd783f5108c1cfc2cbac4954bcb6465101b617a3e139b4e47bc3930`. `tools/test-asymm-crypto-pcsc '<22A9 03 00>' RSA-CRT` 20/20, cleanup pass.
+- Result: No CRT path exponentiates with a raw private exponent. Physical RSA-CRT sign/cipher and generation cases pass (512-bit 638 ms and 1024-bit 2119 ms including key generation, which does not isolate CRT cost).
+- Decision: Keep. Fixed-key before/after ARM timing stays open for the HOST-01 batch. No side-channel claim (INV-20).
+- Artifacts/logs: `artifacts/logs/asymm-crypto-pcsc-20261210T180736Z.log`, `artifacts/logs/cycle-choupi-20261210T180502Z.log`

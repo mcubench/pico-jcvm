@@ -117,10 +117,10 @@ with output.open("w", encoding="ascii") as stream:
     for command, expected, label in vectors:
         stream.write(f"{label}\t{command.hex()}\t{expected.hex()}\n")
 if (rsa_vectors, ec_vectors, ecdsa_vectors, agreement_vectors,
-        ec_keypair_vectors, rsa_keypair_vectors) != (51, 3, 5, 8, 9, 10):
+        ec_keypair_vectors, rsa_keypair_vectors) != (51, 3, 11, 26, 9, 10):
     raise SystemExit(
-        "expected 51 RSA signature, 3 EC key-storage, 5 ECDSA, "
-        "8 key-agreement, 9 EC key-pair, and 10 RSA key-pair vectors; got "
+        "expected 51 RSA signature, 3 EC key-storage, 11 ECDSA, "
+        "26 key-agreement, 9 EC key-pair, and 10 RSA key-pair vectors; got "
         f"{rsa_vectors} RSA, {ec_vectors} EC storage, {ecdsa_vectors} ECDSA, "
         f"{agreement_vectors} agreement, {ec_keypair_vectors} EC key-pair, "
         f"and {rsa_keypair_vectors} RSA key-pair")
