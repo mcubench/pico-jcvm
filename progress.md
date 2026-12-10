@@ -44156,3 +44156,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: G4, G13 and G16 match the source and evidence. Still open in SP-SECURITY-DOCS: architecture C3/C5/C7/C8/C11, G23, and `NVM-02` granularity.
 - Decision: Keep.
 - Artifacts/logs: none.
+
+## 2026-12-10 SP-SECURITY-DOCS: architecture C8 and the OwnerPIN state row (1 min)
+
+- Step-Id: `20261210-2106-architecture-c8-ownerpin`
+- Task: `SP-SECURITY-DOCS` (architecture rows)
+- When: '2026-12-10 21:05' - '2026-12-10 21:06' by `date`
+- Model: `Claude Opus 5.5`
+- Change: `docs/security/architecture-security.md`. C8 still said control-flow validation is not called at LOAD. It now records the G4 fix at LOAD and INSTALL and the restore residual, as in check-inventory G4. The OwnerPIN validated-flag row still described the global 8-tag table; it now describes the per-object RAM-only session fields of `293c086a`. C11 is unchanged: `javacard/framework/OwnerPIN.java` `check` (line 203) is still ROM Java bytecode, so the SPEC INV-03 gap stands. C3, C5 and C7 already match the source (C3's GP-03 limit is a user policy decision, C5 is closed with the stated buffer caveat, C7 is analysed and out of scope).
+- Validation: Checked against `native_owner_pin.cpp`, `OwnerPIN.java` and check-inventory G4. Documentation only.
+- Result: The architecture rows match the source. Left in SP-SECURITY-DOCS: G23 / ROM native migration wording and the `NVM-02` granularity check.
+- Decision: Keep.
+- Artifacts/logs: none.
