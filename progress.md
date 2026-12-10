@@ -43983,3 +43983,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Failed-selection evidence now requires an attempted SELECT with the expected status. Test-only change, so no ARM build was needed.
 - Decision: Keep.
 - Artifacts/logs: `artifacts/logs/return-type-vpcd-*-20261210T*.log`
+
+## 2026-12-10 Correct the time in the DR-09-SELECT record (2 min)
+
+- Step-Id: `20261210-1956-select-record-time-correction`
+- Task: Correction to `20261210-2004-return-type-select-oracle` (commit `96d530f3`)
+- When: '2026-12-10 19:54' - '2026-12-10 19:56'
+- Model: `Claude Opus 5.5`
+- Change: That record and its Step-Id give an end time of 20:04 and a duration of 17 min. `date` read 19:54 at the end of the step, and it started at the previous commit time, 19:48. The actual window was 19:48–19:54 (6 min). The Step-Id stays unchanged because it is already in the pushed commit trailer.
+- Validation: `date` and `git log -1 --format=%ad` read before writing.
+- Result: The record is corrected without rewriting history.
+- Decision: Take Step-Id times only from `date`.
+- Artifacts/logs: none.
