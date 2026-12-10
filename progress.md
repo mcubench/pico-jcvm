@@ -44589,3 +44589,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Diagnostic argument inspection respects the operand-depth bound. CAPIN-06 still needs ECTester on ARM, which requires a pinned ECTester fixture.
 - Decision: Keep. Fix status is for the reviewer.
 - Artifacts/logs: `artifacts/logs/cycle-choupi-20261210T235308Z.log` (git-ignored).
+
+## 2026-12-11 SP-SECURITY-DOCS: reconcile architecture C3, C5, C7 and inventory G23 (1 min)
+
+- Step-Id: `20261211-0054-architecture-c3-c5-c7`
+- Task: `SP-SECURITY-DOCS` (architecture C3/C5/C7/C11, inventory G23)
+- When: '2026-12-11 00:53' - '2026-12-11 00:54' by `date` (start = previous commit time)
+- Model: `Claude Opus 5.5`
+- Change: `docs/security/architecture-security.md`. C3: the "open" persistent attempt limit is implemented (GP-03 `GPFAIL` counter, charged durably before comparison, lock and keyset erase at 10, accepted 2026-11-30). C5: two leftover sentences that said tx wiping still needed a design are replaced by the actual wipe sites (USB driver reset, endpoint recovery, dropped final response). C7: the fail-closed `GPPERS` marker (user decision 2026-11-29) is described instead of "needs a user decision". C11 is unchanged and still accurate: `OwnerPIN.check` control flow is ROM Java. `docs/security/check-inventory.md` G23 now separates the natives (tries write, constant-time compare) from the remaining ROM Java control flow.
+- Validation: Each statement checked in this session against `src/scp03.cpp` (lines 28–95: tags, limit, erase, `load_keyset`), `src/ccid_device.cpp` (`wipe_ccid_payloads` and its three call sites) and `OwnerPIN.java` (`checkPIN` through `RuntimeBridge`). Documentation only.
+- Result: Architecture rows match the source. Remaining in SP-SECURITY-DOCS: the NVM-02 durability granularity check.
+- Decision: Keep.
+- Artifacts/logs: none.
