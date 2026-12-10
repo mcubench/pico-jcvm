@@ -66,7 +66,7 @@ normal image where practical. Measure before optimizing.
 
 ### CAPIN-05
 
-- [ ] Add the crafted external ROM InstanceFieldref rejection fixture. Runtime guards and INSTALL rejection are implemented. The crafted constructor test and deferred VPCD regression suites passed (`20261120-2135-capin05-06-receiver-fixtures`, `20261121-1230-vpcd-suites-after-pcscd`).
+- [ ] Add the crafted external ROM InstanceFieldref rejection fixture. Runtime guards and INSTALL rejection are implemented. VPCD fixture `external-rom-instance-fieldref` landed in `20261210-1947-capin05-rom-fieldref` (red with the guard disabled). Physical run remains. The crafted constructor test and deferred VPCD regression suites passed (`20261120-2135-capin05-06-receiver-fixtures`, `20261121-1230-vpcd-suites-after-pcscd`).
 
 ### CAPIN-06
 

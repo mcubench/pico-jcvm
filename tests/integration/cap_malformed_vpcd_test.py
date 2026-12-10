@@ -170,6 +170,11 @@ RECEIVER_CHECK_OPCODES = {
 # Internal InstanceFieldref (CP 6): a short field, token 2, of JCAlgTest class
 # offset 0x00C6, which is unrelated to the applet class (offset 0x0094).
 UNRELATED_SHORT_FIELD = bytes((0x02, 0x00, 0xC6, 0x02))
+# CAPIN-05: the same CP slot as an external InstanceFieldref to field token 0
+# of java.lang.Object (import token 0, class token 0), a ROM class.
+EXTERNAL_ROM_INSTANCE_FIELD = bytes((0x02, 0x80, 0x00, 0x00))
+# Mutations that LOAD accepts and INSTALL linking must refuse.
+INSTALL_REJECTIONS = ("external-rom-instance-fieldref",)
 
 
 # G4: LOAD-time control-flow validation rejects these before any bytecode
@@ -749,6 +754,18 @@ def build_malformed_load_code(mutation: str) -> Path:
         mutation_index = code_index
         replacement = (bytes((0x10, 0x04, 0x90, 0x0B, 0x8E, 0x01)) +
                        cp_index.to_bytes(2, "big") + bytes((0x01,)))
+    elif mutation == "external-rom-instance-fieldref":
+        # CAPIN-05 (2): rewrite the internal InstanceFieldref constant itself.
+        # Instance fields of ROM classes are JCRE state, so INSTALL must
+        # refuse the reference even though no bytecode uses it yet.
+        cp_index = constant_pool_index(parts["ConstantPool"],
+                                       UNRELATED_SHORT_FIELD)
+        cp_start = sum(len(parts[name]) for name in
+                       ("Header", "Directory", "Applet", "Import"))
+        mutation_index = cp_start + 5 + 4 * cp_index
+        if mutable[mutation_index:mutation_index + 4] != UNRELATED_SHORT_FIELD:
+            raise ValueError("assembled ConstantPool offset mismatch")
+        replacement = EXTERNAL_ROM_INSTANCE_FIELD
     elif mutation in ("getfield-rom-receiver", "getfield-unrelated-receiver",
                       "putfield-unrelated-receiver"):
         cp_index = constant_pool_index(parts["ConstantPool"],
@@ -825,6 +842,7 @@ def main() -> int:
                                 "superclass-self-cycle",
                                 "superclass-mid-record",
                                 "vtable-offset-out-of-range",
+                                *INSTALL_REJECTIONS,
                                 *RECEIVER_CHECK_OPCODES),
         default="impdep1",
     )
@@ -852,7 +870,7 @@ def main() -> int:
         "vtable-offset-out-of-range",
         *G4_LOAD_REJECTIONS,
     )
-    if args.mutation in load_rejection_mutations:
+    if args.mutation in load_rejection_mutations + INSTALL_REJECTIONS:
         log.unlink(missing_ok=True)
     select_status = "9000" if args.mutation in (
         "truncated-sipush", "fall-through",
@@ -882,7 +900,7 @@ def main() -> int:
     if args.mutation == "load-header-aid-mismatch":
         commands.extend(("--load-package-aid-override",
                          "4A43416C6754657375"))
-    if args.mutation not in load_rejection_mutations:
+    if args.mutation not in load_rejection_mutations + INSTALL_REJECTIONS:
         commands.extend((
             "--expect-select-status", select_status,
             "--apdu", "B0E1000000", "--expect-apdu-response", process_status,
@@ -897,7 +915,7 @@ def main() -> int:
             "6618731606072A864886FC6B01640B06092A864886FC6B0403609000",
         ))
     run_kwargs = {"cwd": ROOT, "check": False}
-    if args.mutation in load_rejection_mutations:
+    if args.mutation in load_rejection_mutations + INSTALL_REJECTIONS:
         # The inner generic VPCD runner correctly reports that no applet can
         # start after LOAD rejection. Capture that expected negative result so
         # the outer acceptance check is the only PASS/FAIL summary shown.
@@ -906,6 +924,20 @@ def main() -> int:
     result = subprocess.run(
         [str(ROOT / "tools/test-pc-vpcd-applet"), *commands], **run_kwargs
     )
+    if args.mutation in INSTALL_REJECTIONS:
+        run_log = log.read_text(encoding="utf-8", errors="replace")
+        load_rejected = "ERROR: PC CAP LOAD data rejected" in run_log
+        install_rejected = "ERROR: PC applet INSTALL failed" in run_log
+        if result.returncode == 0 or load_rejected or not install_rejected:
+            if result.stdout:
+                print(result.stdout, file=sys.stderr, end="")
+            print("CAP_INSTALL_VALIDATION:FAIL "
+                  f"load_rejected={int(load_rejected)} "
+                  f"install_rejected={int(install_rejected)}", file=sys.stderr)
+            return 1
+        print("CAP_INSTALL_VALIDATION:PASS "
+              f"{args.mutation.replace('-', '_')}_rejected_at_install")
+        return 0
     if args.mutation in load_rejection_mutations:
         run_log = log.read_text(encoding="utf-8", errors="replace")
         load_rejected = "ERROR: PC CAP LOAD data rejected" in run_log

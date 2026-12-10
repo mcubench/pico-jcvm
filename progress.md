@@ -43959,3 +43959,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: An injected failure at handle insertion now gives a controlled resource error and a successful retry. On ARM that path previously panicked. No persistence change, so `sync_bytes`/`journal_bytes` were not measured.
 - Decision: Keep. Open: a natural-pressure physical rerun of the handle boundary. The PC scope is a no-op, so only injection was shown.
 - Artifacts/logs: `artifacts/logs/cycle-choupi-20261210T182608Z.log`
+
+## 2026-12-10 CAPIN-05: external ROM InstanceFieldref INSTALL fixture (19 min)
+
+- Step-Id: `20261210-1947-capin05-rom-fieldref`
+- Task: `CAPIN-05`
+- When: '2026-12-10 19:28' - '2026-12-10 19:47' (start = previous commit time)
+- Model: `Claude Opus 5.5`
+- Change: `tests/integration/cap_malformed_vpcd_test.py` adds the `external-rom-instance-fieldref` mutation. A build copy of the pinned JCAlgTest 1.8.5/jc305 CAP has its internal InstanceFieldref constant (CP 6, `0200C602`) rewritten to `02800000`, an external reference to field token 0 of `java.lang.Object`. A new INSTALL-rejection category requires that LOAD accepts the package and that INSTALL fails. Test-only change; the source CAP is unchanged.
+- Validation: The fixture prints `CAP_INSTALL_VALIDATION:PASS` on the normal max_crypto PC build. Mutation: with the `isDynamicPackageID` guard in `src/cap_load.cpp` returning true, the result is `CAP_INSTALL_VALIDATION:FAIL load_rejected=0 install_rejected=0`. The source was restored and the normal PC build rebuilt. Valid control: the unchanged CAP passed `tools/test-pc-vpcd-applet` 30/30 earlier in this session. No firmware change, so no ARM build or cycle was needed.
+- Result: The INSTALL-time CAPIN-05 (2) guard now has a dedicated red/green regression. Finding: the existing `getfield-unrelated-receiver` fixture is now refused at LOAD (`ERROR: PC CAP LOAD data rejected`), while the harness still expects a runtime SecurityException. Its expectation is stale; this step did not change it.
+- Decision: Keep. Next: run the physical variant, and review the stale receiver-fixture expectation.
+- Artifacts/logs: `artifacts/logs/rv28-malformed-external-rom-instance-fieldref-vpcd-20261106.log` (fixed name used by the harness)
