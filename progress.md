@@ -44384,3 +44384,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Policy items are documented and the open decisions are filed.
 - Decision: Keep.
 - Artifacts/logs: none.
+
+## 2026-12-10 SP-CONTAINMENT: memory layout, controls and independence (2 min)
+
+- Step-Id: `20261210-2315-containment-analysis`
+- Task: `SP-CONTAINMENT` (first step: document independence and shared dependencies)
+- When: '2026-12-10 23:13' - '2026-12-10 23:15' by `date` (start = previous commit time)
+- Model: `Claude Opus 5.5`
+- Change: New `docs/security/containment.md`. Layout from the ARM link map: heap up to `__StackLimit` `0x20080000`, unused SCRATCH_X, core-0 stack in SCRATCH_Y below `0x20082000` (nominal 2 KiB). It lists the software controls (operand stack/frame bounds, value-kind tags, heap ceiling, object bounds/firewall) and the absent ones (native stack guard, `PICO_USE_STACK_GUARDS` 0, XN, privilege split). All controls share the protected code's privileged context, and a native stack overrun runs silently into the heap. Candidate design (not implemented): MPU stack guard, XN on RAM, unprivileged applet execution. The decision is already filed under `SECURITY-POLICY-DECISIONS-20261210` item 3.
+- Validation: Facts checked against `build/arm/pico2_choupi.elf.map`, the SDK `platform.h` (`PICO_USE_STACK_GUARDS 0`), `src/recoverable_allocation.cpp`, `src/choupi_pico2.cpp`, `choupi/src/jc_config.h`, and the absence of `multicore_launch_core1`. Documentation only.
+- Result: The independence analysis exists for the HW-04 decision.
+- Decision: Keep.
+- Artifacts/logs: none.

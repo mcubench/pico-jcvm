@@ -207,7 +207,9 @@ and [physical tier](../../progress.md#2026-12-10-physical-security-tier-on-22a9-
   diagnostic evidence before changing hardware protection. The ledger
   still reports HW-04 fail and the architecture records no MPU barrier.
   First document independence and shared dependencies. Changes in product
-  scope or platform security require the user's decision.
+  scope or platform security require the user's decision. Independence
+  analysis: [containment.md](../security/containment.md)
+  (`20261210-2315-containment-analysis`).
 - [ ] **SP-SECURITY-POLICY · aggregate C2–C4/E1–E5.**
   Document existing nonce responsibility, legacy algorithms, and the
   remaining focused crypto checks. Request policy only for behavior that
