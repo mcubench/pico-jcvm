@@ -80,6 +80,8 @@ vpcd_not_security=(
   jcalgtest-support-vpcd javacardxsec-vpcd load-only-static-vpcd
   pc-vpcd-applet rmi-client-vpcd rsa-modulus-msb-vpcd symm-crypto-vpcd
   vpcd-multipackage
+  # Meta-runner: reruns tier members on a sanitized emulator; run it alone.
+  pc-sanitize-vpcd
 )
 
 # Physical runners (tools/test-*physical*) of security properties. rollback-failure

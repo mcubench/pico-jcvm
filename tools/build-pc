@@ -34,6 +34,19 @@ fi
 support_dir="${repo_root}/build/javacard-support"
 java8_home="${JAVA8_HOME:-${repo_root}/.local-toolchain/java8}"
 source "${repo_root}/tools/lib/diagnostic_options.sh"
+# CHOUPI_PC_SANITIZE=ON builds the PC emulator's C/C++ (interpreter,
+# natives, mbedTLS) with ASan and UBSan, for host runs only. Runners call
+# this script themselves, so the variable carries through them. OFF passes
+# empty flags, which clears a previous sanitized configuration.
+pc_sanitize="${CHOUPI_PC_SANITIZE:-OFF}"
+case "${pc_sanitize}" in
+  ON) sanitize_flags="-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer" ;;
+  OFF) sanitize_flags="" ;;
+  *) die "CHOUPI_PC_SANITIZE must be ON or OFF" ;;
+esac
+diagnostic_cmake_args+=("-DCMAKE_C_FLAGS=${sanitize_flags}" "-DCMAKE_CXX_FLAGS=${sanitize_flags}"
+  "-DCMAKE_EXE_LINKER_FLAGS=${sanitize_flags}")
+printf 'BUILD:PC_SANITIZE value=%s\n' "${pc_sanitize}"
 if [[ "${rommask_only}" == true ]]; then
   diagnostic_cmake_args=(-DCHOUPI_ENABLE_TELEMETRY=OFF -DCHOUPI_ENABLE_PROFILING=OFF -DCHOUPI_ENABLE_TEST_HOOKS=OFF)
 fi

@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# Runs interpreter- and native-heavy VPCD runners on a PC emulator built with
+# ASan and UBSan (CHOUPI_PC_SANITIZE=ON; reports abort the emulator, which
+# fails the runner), then restores the normal max_crypto PC build.
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+log_dir="${repo_root}/artifacts/logs"
+mkdir -p "${log_dir}"
+stamp="$(date -u +%Y%m%dT%H%M%SZ)"
+# LeakSanitizer aborts with an internal error when the emulator switches
+# to its context stacks, which fails every exit; memory errors and UBSan
+# stay fatal.
+export ASAN_OPTIONS="${ASAN_OPTIONS:+${ASAN_OPTIONS}:}detect_leaks=0"
+runners=("$@")
+if (( ${#runners[@]} == 0 )); then
+  runners=(symm-crypto-vpcd asymm-crypto-vpcd cap-malformed-vpcd
+           capdiff-matrix-vpcd h07-split-int-vpcd b9-abort-nulling-vpcd
+           a1-library-static-vpcd rtk03-vpcd dup-x-vpcd return-type-vpcd
+           scratch-alloc-vpcd)
+fi
+
+restore() {
+  CHOUPI_PC_SANITIZE=OFF "${repo_root}/tools/build-pc" --profile max_crypto \
+    > "${log_dir}/pc-sanitize-restore-${stamp}.log" 2>&1 ||
+    echo "WARNING: normal PC build restore failed; see ${log_dir}/pc-sanitize-restore-${stamp}.log" >&2
+}
+trap restore EXIT
+# Runners that do not rebuild use this build; the others rebuild with the
+# inherited CHOUPI_PC_SANITIZE=ON.
+CHOUPI_PC_SANITIZE=ON "${repo_root}/tools/build-pc" --profile max_crypto \
+  > "${log_dir}/pc-sanitize-build-${stamp}.log" 2>&1 ||
+  { echo "TEST:FAIL sanitize build; see ${log_dir}/pc-sanitize-build-${stamp}.log"; exit 1; }
+sanitized() { ldd "${repo_root}/build/choupi-pc/choupi" | grep -q libasan; }
+
+pass=0 fail=0
+for runner in "${runners[@]}"; do
+  log="${log_dir}/pc-sanitize-${runner}-${stamp}.log"
+  if CHOUPI_PC_SANITIZE=ON timeout 3600 "${repo_root}/tools/test-${runner}" > "${log}" 2>&1 &&
+     sanitized; then
+    echo "TEST:PASS sanitize ${runner}"
+    pass=$((pass + 1))
+  else
+    grep -E "AddressSanitizer|runtime error|TEST:FAIL" "${log}" | head -5
+    echo "TEST:FAIL sanitize ${runner} log=${log}"
+    fail=$((fail + 1))
+  fi
+done
+echo "TEST:SUMMARY pc_sanitize pass=${pass} fail=${fail}"
+(( fail == 0 ))

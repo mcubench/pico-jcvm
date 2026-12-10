@@ -44565,3 +44565,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Every sanitized host unit now runs ASan and UBSan with fail-fast.
 - Decision: Keep. Interpreter/native sanitizer targets and the offline job remain (the job needs the CI decision).
 - Artifacts/logs: none beyond the tier output.
+
+## 2026-12-11 SP-SANITIZER-COVERAGE: sanitized PC emulator for interpreter and natives (8 min)
+
+- Step-Id: `20261211-0032-pc-sanitize`
+- Task: `SP-SANITIZER-COVERAGE` (interpreter and native targets)
+- When: '2026-12-11 00:24' - '2026-12-11 00:32' by `date` (start = previous commit time from `git log`)
+- Model: `Claude Opus 5.5`
+- Change: `tools/build-pc` reads `CHOUPI_PC_SANITIZE` (ON/OFF, default OFF) and passes `-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer` (ON) or empty values (OFF) as `CMAKE_C_FLAGS`/`CMAKE_CXX_FLAGS`/`CMAKE_EXE_LINKER_FLAGS`. OFF matches the previous empty cache and clears a sanitized configuration; the build prints `BUILD:PC_SANITIZE`. Runners inherit the variable through their own `build-pc` calls. New `tools/test-pc-sanitize-vpcd` does one sanitized build and runs 11 VPCD runners (default list; arguments override): symm, asymm, cap-malformed, capdiff-matrix, h07, b9, a1, rtk03, dup-x, return-type, scratch-alloc. After each it checks the emulator links libasan, and a trap restores the normal `max_crypto` build. `ASAN_OPTIONS=detect_leaks=0`: LeakSanitizer aborts with an internal error when the emulator switches to its context stacks. Memory errors and UBSan stay fatal. Classified as an excluded meta-runner in `tools/test-security-unit`. ARM builds are unaffected (`tools/build arm` does not read the variable).
+- Validation: `tools/test-pc-sanitize-vpcd` → 10/11 pass. `capdiff-matrix-vpcd` failed: every case had `emulator_rc=1` with `LeakSanitizer has encountered a fatal error`. That also shows an aborting sanitizer fails the runner. With leak detection off, `tools/test-pc-sanitize-vpcd capdiff-matrix-vpcd` → PASS 1/0. No ASan or UBSan report in any runner. The sanitized emulator links libasan.so.8/libubsan.so.1 with 26 report/handler symbols. After the restore, `build/choupi-pc/choupi` has no libasan and the cache flags are empty.
+- Result: The interpreter, natives and mbedTLS run under ASan+UBSan for 11 VPCD workloads, clean.
+- Decision: Keep. The offline/nightly job still needs the CI decision.
+- Artifacts/logs: `artifacts/logs/pc-sanitize-*-20261210T2325*Z.log` and the 2326 capdiff rerun (git-ignored).

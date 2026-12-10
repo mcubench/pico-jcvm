@@ -87,7 +87,9 @@ and [physical tier](../../progress.md#2026-12-10-physical-security-tier-on-22a9-
   `vpcd-session`, `scp03_keys`, and since `20261211-0020-ubsan-units` also
   `jcarray`, `native_ec_group`, `native_selftest`, `rsa_crt_fault` and
   `sensitive_buffer`. None: the other host units (GP, persistence,
-  `apdu_context_test`). Mutation runners:
+  `apdu_context_test`). Interpreter and natives: `CHOUPI_PC_SANITIZE=ON`
+  builds the PC emulator with ASan+UBSan, and `tools/test-pc-sanitize-vpcd`
+  runs 11 VPCD runners on it (`20261211-0032-pc-sanitize`). Mutation runners:
   `tests/integration/cap_malformed_vpcd_test.py` (VPCD) and
   `tools/test-cap-malformed-physical`. Next: an offline job that runs
   this sanitized set. VPCD protocol/session (ASan+UBSan) and `scp03_keys`
