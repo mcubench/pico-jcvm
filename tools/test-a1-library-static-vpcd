@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# A1 regression (Campaign B, docs/review_rt_kimi_20261207_2.md "A1
+# library-static ownership"): a service reached through a library static
+# Object[] must not read or write the client's private array or any of the
+# 48 victims, while the direct negative and next valid controls behave.
+# Runs the committed RTK-01 harness against the current normal PC build.
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+harness="${repo_root}/tests/redteam/review-20261207-rtk01"
+log_dir="${repo_root}/artifacts/logs"
+mkdir -p "${log_dir}" "${repo_root}/build/review-20261207-rtk01"
+stamp="$(date -u +%Y%m%dT%H%M%SZ)"
+log="${log_dir}/a1-library-static-vpcd-${stamp}.log"
+
+"${repo_root}/tools/build-pc" --profile max_crypto > "${log}.build" 2>&1 ||
+  { echo "TEST:FAIL a1-library-static build-pc; see ${log}.build"; exit 1; }
+bash "${harness}/build-fixture.sh" >> "${log}.build" 2>&1 ||
+  { echo "TEST:FAIL a1-library-static fixture build; see ${log}.build"; exit 1; }
+
+status=0
+RTK01_EMULATOR="${repo_root}/build/choupi-pc/choupi" \
+RTK01_ROM_MASK="${repo_root}/build/choupi-pc/flash" \
+RTK01_EMULATOR_LOG="${log_dir}/a1-library-static-emulator-${stamp}.log" \
+RTK01_RUNTIME_SOURCE=worktree \
+  timeout 600 python3 "${harness}/run_vpcd.py" > "${log}" 2>&1 || status=$?
+
+required=(
+  "RTK01:DISCLOSURE confirmed=0"
+  "RTK01:PRIVATE_WRITE confirmed=0"
+  "RTK01:DISTINCT_VICTIM_WRITE confirmed=0"
+  "direct_negative_control=5A319000 next_valid=45679000 execution_complete=1"
+  "RTK01:ORACLE_COMPLETE status=1"
+)
+missing=()
+for line in "${required[@]}"; do
+  grep -qF "${line}" "${log}" || missing+=("${line}")
+done
+if (( status == 0 && ${#missing[@]} == 0 )); then
+  echo "TEST:PASS a1-library-static controls=2 denied=3 log=${log}"
+else
+  grep -E "ORACLE|RTK01:|TEST:FAIL" "${log}" | tail -12
+  printf 'missing: %s\n' "${missing[@]}"
+  echo "TEST:FAIL a1-library-static status=${status} log=${log}"
+  exit 1
+fi

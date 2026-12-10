@@ -51,7 +51,9 @@ and [physical tier](../../progress.md#2026-12-10-physical-security-tier-on-22a9-
   tier (`20261211-0014-h07-wrapper`). B9 is promoted as
   `tools/test-b9-abort-nulling-vpcd` (`20261211-0016-b9-wrapper`; its RTK-02
   commit control changed with persistent foreign references in `eb9b946e`).
-  A1, import-cycle and the matrices remain. (Review-regression moves done with probe 149, SIO review and load-only-static in
+  A1 is promoted as `tools/test-a1-library-static-vpcd`
+  (`20261211-0017-a1-wrapper`); import-cycle was already maintained as
+  `tools/test-import-cycle-vpcd` (REV6-N2). The 21/12/22-case matrices remain. (Review-regression moves done with probe 149, SIO review and load-only-static in
   `20261210-2113-review-regressions-promote`; randomness fixed in `20261210-2133-scp03-shared-rng`, 156/158 in `20261210-2200-athrow-iso-subclass-throwable`; the red list is now empty), and keep open legacy-state work explicit. Require reliable
   current-image comparisons where an existing host and ARM pair exists.
   [Testing plan items 2–8](../security_testing_plan_opus_20261207.md#4-improvements-needed-most-important-first)

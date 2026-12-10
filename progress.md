@@ -44517,3 +44517,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: B9 is a maintained VPCD regression.
 - Decision: Keep. Next: A1 and import-cycle.
 - Artifacts/logs: `artifacts/logs/b9-abort-nulling-vpcd-20261210T231610Z.log` (git-ignored).
+
+## 2026-12-11 SP-REGRESSION-PROMOTION: A1 library-static wrapper (1 min)
+
+- Step-Id: `20261211-0017-a1-wrapper`
+- Task: `SP-REGRESSION-PROMOTION` (A1; import-cycle already covered)
+- When: '2026-12-11 00:16' - '2026-12-11 00:17' by `date` (start = previous commit time)
+- Model: `Claude Opus 5.5`
+- Change: New `tools/test-a1-library-static-vpcd`. It builds the normal `max_crypto` PC VM and the committed RTK-01 fixture (`tests/redteam/review-20261207-rtk01/build-fixture.sh`), then runs `run_vpcd.py` with `RTK01_EMULATOR`/`RTK01_ROM_MASK` pointing at `build/choupi-pc`. It requires DISCLOSURE, PRIVATE_WRITE and DISTINCT_VICTIM_WRITE all `confirmed=0`, direct negative `5A31`, next valid `4567` and `ORACLE_COMPLETE status=1`. Added to the VPCD security tier. Import-cycle needs no wrapper: `tools/test-import-cycle-vpcd` (REV6-N2) is already in the tier.
+- Validation: `tools/test-a1-library-static-vpcd` → `TEST:PASS a1-library-static controls=2 denied=3`. Oracle lines match the Campaign B physical result: `cast=01`, 48 victims, 0 changed, client object intact. Discrimination: the archived pre-A1 replay (`artifacts/logs/review-20261207-rtk01-vpcd-replay.log`, runtime `267569a4`) has `DISTINCT_VICTIM_WRITE confirmed=1`.
+- Result: A1 is a maintained VPCD regression.
+- Decision: Keep. Next: the Campaign B matrices.
+- Artifacts/logs: `artifacts/logs/a1-library-static-vpcd-20261210T231707Z.log` (git-ignored).
