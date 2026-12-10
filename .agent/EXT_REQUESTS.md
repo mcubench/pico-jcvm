@@ -1,5 +1,16 @@
 # External validation requests
 
+## ENTROPY-ROUTING-DECISION-20261210 — DRBG and raw-source health tests (CLIB-02)
+
+Created 2026-12-10 22:05 CET. Artifact: `docs/security/entropy-inventory.md`
+section 4. Every consumer now draws through one checked function, but its
+source is SDK `pico_rand` (xoroshiro128**), with no SP 800-90A DRBG and no
+online raw-source test. Decide whether to route it through one CTR_DRBG
+reseeded from the conditioned raw TRNG with SP 800-90B RCT/APT tests and a
+fixed reseed interval (proposal items 1–4), or record another policy.
+Expected return: accept, reject or amend each item. Implementation and
+the RAM, boot-time and RSA key-generation measurements follow acceptance.
+
 ## REVIEW-FIX-A1-20261206 — deferral lifted for library-static owner laundering
 
 Created 2026-12-06 15:24 CET. Record only, no external work. The user

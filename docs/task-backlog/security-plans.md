@@ -101,7 +101,8 @@ and [physical tier](../../progress.md#2026-12-10-physical-security-tier-on-22a9-
   `tools/test-randomness-sources` outcome and reconcile the existing failing
   CLIB-02 evidence with the actual raw, TRNG and DRBG paths. Return a
   grounded policy proposal for any routing change. Keep KAT failure handling
-  in DR-09-KAT. [Aggregate C1/F3](../review_claude_kimi_glm53_aggregated_20261206.md#p2-crypto-and-entropy-assurance)
+  in DR-09-KAT. Inventory and proposal: [entropy-inventory.md](../security/entropy-inventory.md)
+  (`20261210-2205-entropy-inventory`); the routing proposal awaits a user decision. [Aggregate C1/F3](../review_claude_kimi_glm53_aggregated_20261206.md#p2-crypto-and-entropy-assurance)
 - [ ] **SP-CRYPTO-VECTORS · CLIB, CRY, validation Step 12.**
   Inventory existing negative and known-answer vectors for the supported
   profile. Fill gaps for applicable ECDH, ECDSA, RSA and padding APIs using

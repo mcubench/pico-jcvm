@@ -4784,6 +4784,9 @@ requirements:
     and SCP03 challenges use pico_rand get_rand_32/128 directly (choupi/src/native_random.cpp:70-87; native_ecdsa_signature.cpp:132;
     native_ec_keypair.cpp:98; native_rsa_math.hpp:40; src/scp03.cpp:313): no SP 800-90A/AIS 20/31 DRBG,
     no online health tests on that path. tools/test-randomness-sources FAILS at HEAD (review #11/C).'
+  - 'Agent update 2026-12-10 (status unchanged): all consumers, SCP03 included, now draw through selftest::randomBytes/fillRandom
+    and tools/test-randomness-sources passes (20261210-2133-scp03-shared-rng). The shared source is still pico_rand
+    xoroshiro128** with no SP 800-90A DRBG and no online raw-source test; gap and proposal in docs/security/entropy-inventory.md.'
   owner: independent reviewer agent 2026-11-30
 - id: CLIB-03
   kind: requirement

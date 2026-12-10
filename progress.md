@@ -44228,3 +44228,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The B6 physical observation is recorded and repeatable.
 - Decision: Keep. Formal status stays with the reviewer or user.
 - Artifacts/logs: `artifacts/logs/physical-cla-routing-20261210T210139Z.log`
+
+## 2026-12-10 SP-ENTROPY-INVENTORY: source, consumer and health-test map (3 min)
+
+- Step-Id: `20261210-2205-entropy-inventory`
+- Task: `SP-ENTROPY-INVENTORY` (security-plans.md)
+- When: '2026-12-10 22:02' - '2026-12-10 22:05' by `date` (start = previous commit time)
+- Model: `Claude Opus 5.5`
+- Change: New `docs/security/entropy-inventory.md`. It maps sources (SDK `pico_rand` xoroshiro128** with per-call TRNG/ROSC/time/bus mixing, the conditioned raw TRNG of `ALG_TRNG`, mbedTLS CTR_DRBG for PRESEEDED/PSEUDO with default reseed settings), every consumer (all on `selftest::randomBytes`/`fillRandom`), health tests and profiles. It also gives the CLIB-02 gap and a four-item routing proposal. Findings: the boot `rngKat` tests PRNG output, so it cannot detect a dead TRNG/ROSC. No continuous raw-source test runs outside `ALG_TRNG`. The `minimal` profile has no RNG hook but still draws SCP03 challenges. The DRBG seeds from PRNG output. The proposal is filed as `ENTROPY-ROUTING-DECISION-20261210` in EXT_REQUESTS. CLIB-02 gets an agent evidence line; its `fail` status is unchanged.
+- Validation: Every source and call-site claim was checked in this session against `native_selftest_state.hpp`, `native_selftest.{hpp,cpp}`, `native_random.cpp`, the consumers, `config/javacard-support.json` profiles, and the SDK `pico_rand` source and defaults. `tools/security-requirements check` reports 0 errors; dashboard regenerated.
+- Result: The inventory exists. The routing change waits for the user's decision.
+- Decision: Keep.
+- Artifacts/logs: none.
