@@ -11,10 +11,10 @@ PC/SC runners (`tools/test-security-unit`, `tools/test-gp-get-data-vpcd`,
 
 ## Last observed physical state
 - 22A9DEAAA3D09795 (reader suffix `03 00`) runs normal max_crypto UF2
-  `2a962b32…9310` (commit `14c7765d` source), restored after a diagnostic
-  profiling image `6f61c872…7e`. Full `CYCLE:PASS` 18/18 and the physical
-  transaction suite 42/42 with cleanup. Storage was preserved (development
-  cycle), not an empty-card image.
+  `ab1b8c13…9f8d` (CPLC source `afa352c7`), reflashed by
+  `rollback-failure-physical` at the end of the physical security tier
+  (12/12 pass, 2026-12-10 08:46-08:54). Final cycle 18/18, GP listing
+  ISD-only. Not an empty-card acceptance image.
 - EE11, F42D and 07E7 were seen on USB on 2026-12-10 and not flashed. Their
   last images are in archived progress records; EE11's final rollback-failure
   cycle recorded UF2 `e15812c6…35c7`. Check current identities before use.

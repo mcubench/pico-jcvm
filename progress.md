@@ -43776,3 +43776,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Plan no longer names `2d528f4f` as a suspect.
 - Decision: Keep.
 - Artifacts/logs: `docs/security_testing_plan_opus_20261207.md`
+
+## 2026-12-10 physical security tier on 22A9 (9 min)
+
+- Step-Id: `20261210-0855-physical-tier-22A9`
+- Task: Run `tools/test-security-unit --tier physical` on 22A9 (testing plan item 11; re-run of `rollback-failure-physical` after `d11b5047` and `4185c8c4`).
+- When: '2026-12-10 08:46' - '2026-12-10 08:55' (host clock).
+- Model: `Claude Opus 5.5`
+- Change: none to code. Testing plan item 11 and HANDOFF record the run.
+- Validation: preflight: no live campaign, handoff `- none`, reader `Pico 2 CHOUPI CCID [JCVM CCID] (22A9DEAAA3D09795) 03 00` attached; token ran normal UF2 `2a962b323657e5c3ef5d04aa8792295db075d6af2c5e19277b3d909850429310` (no firmware source change since `14c7765d`). `TEST:SUMMARY tier=physical pass=12 fail=0 skip=0`, rc=0: cap-malformed, dead-branch, key-confusion, sio-cross-aid, static-offset, scp03-failure (5/5), same-cap-siblings, same-cap-transients, jcsystem-transaction, rtk06, allocation-pressure (196 s), rollback-failure (174 s, diagnostic UF2 `8bb7d5b9…fa09`, `ROLLBACK:SUMMARY mode=verify-cold fail=0`, `ROLLBACK_PHYSICAL:PASS`).
+- Result: rollback-failure passes on current firmware and its cleanup restored a normal image: `ab1b8c13484cc5229e44613841475a603b1faf70e7e363393d9e15c7184d9f8d` (CPLC source `afa352c7`), 18/18 runtime, no FAULT, GP listing ISD-only. The run was not listed in the handoff, because the runner refuses while that section names any run.
+- Decision: Keep as development evidence; not empty-card acceptance (INV-27). Manual physical runners (`scp03-rate-limit`, `rmi-arrays`) not run.
+- Artifacts/logs: `artifacts/logs/physical-tier-22A9-20261210.log`, `artifacts/logs/rollback-failure-physical-20261210T075105Z.log`, `artifacts/logs/cycle-choupi-20261210T075330Z.log`, `build/tests/security-unit/*-physical.log`.
