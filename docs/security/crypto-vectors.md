@@ -46,5 +46,9 @@ they go to SP-RELEASE-EVIDENCE.
   pinned hash (tests/README rules) and probe commands that accept raw
   inputs. The existing probe applets are local fixtures, so they may
   change.
-- ARM scope: the same runners have PC/SC variants (`tools/test-*-pcsc`).
-  Current-image ARM outcomes are not part of this inventory.
+- ARM scope (`20261211-0012-crypto-vectors-arm`): on token 22A9DEAAA3D09795
+  with development UF2 `20301911…6213` (firmware `7adaa4dc`, normal
+  `max_crypto`), `tools/test-asymm-crypto-pcsc` passed 154/0, carrying 139
+  vectors including the new ECDH, ECDSA and RSA decrypt cases, and
+  `tools/test-symm-crypto-pcsc` passed 241/0, including the AEAD tamper
+  cases. This is development evidence, not release acceptance.

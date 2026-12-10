@@ -84,7 +84,7 @@ spec = importlib.util.spec_from_file_location("asymm_vectors", source)
 module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
 vectors = [case for case in module.vectors()
-           if case[2].startswith(("RSA SHA1", "RSA SHA-",
+           if case[2].startswith(("RSA SHA1", "RSA SHA-", "RSA decrypt ",
                                   "EC prime-field private key",
                                   "EC key agreement", "EC DH ", "EC DHC ",
                                   "ECDSA algorithm=", "EC KeyPair generation"))
@@ -113,21 +113,24 @@ rsa_keypair_vectors = sum(
     case[2].startswith(("RSA ", "RSA-CRT ")) and "generation" in case[2]
     for case in vectors)
 rsa_vectors = sum(case[2].startswith(("RSA SHA1", "RSA SHA-")) for case in vectors)
+decrypt_vectors = sum(case[2].startswith("RSA decrypt ") for case in vectors)
 with output.open("w", encoding="ascii") as stream:
     for command, expected, label in vectors:
         stream.write(f"{label}\t{command.hex()}\t{expected.hex()}\n")
 if (rsa_vectors, ec_vectors, ecdsa_vectors, agreement_vectors,
-        ec_keypair_vectors, rsa_keypair_vectors) != (51, 3, 11, 26, 9, 10):
+        ec_keypair_vectors, rsa_keypair_vectors, decrypt_vectors) != (
+        51, 3, 22, 34, 9, 10, 10):
     raise SystemExit(
-        "expected 51 RSA signature, 3 EC key-storage, 11 ECDSA, "
-        "26 key-agreement, 9 EC key-pair, and 10 RSA key-pair vectors; got "
+        "expected 51 RSA signature, 3 EC key-storage, 22 ECDSA, "
+        "34 key-agreement, 9 EC key-pair, 10 RSA key-pair and 10 RSA "
+        "decrypt vectors; got "
         f"{rsa_vectors} RSA, {ec_vectors} EC storage, {ecdsa_vectors} ECDSA, "
         f"{agreement_vectors} agreement, {ec_keypair_vectors} EC key-pair, "
-        f"and {rsa_keypair_vectors} RSA key-pair")
+        f"{rsa_keypair_vectors} RSA key-pair and {decrypt_vectors} RSA decrypt")
 print("VECTORS:PASS "
       f"rsa={rsa_vectors} ec_storage={ec_vectors} ecdsa={ecdsa_vectors} "
       f"agreement={agreement_vectors} ec_keypair={ec_keypair_vectors} "
-      f"rsa_keypair={rsa_keypair_vectors} "
+      f"rsa_keypair={rsa_keypair_vectors} rsa_decrypt={decrypt_vectors} "
       f"total={len(vectors)} file={output}")
 if label_filter:
     vectors = [case for case in vectors if label_filter in case[2]]

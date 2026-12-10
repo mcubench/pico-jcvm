@@ -44480,3 +44480,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Four negative-vector gaps from the inventory are covered; remaining: non-12-byte nonces, non-P-256 curves, other RSA sizes, and pinning a reviewed external set.
 - Decision: Keep.
 - Artifacts/logs: none beyond the runner output.
+
+## 2026-12-11 SP-CRYPTO-VECTORS: ARM outcomes for the new negative vectors (4 min)
+
+- Step-Id: `20261211-0012-crypto-vectors-arm`
+- Task: `SP-CRYPTO-VECTORS` (scoped normal ARM outcomes)
+- When: '2026-12-11 00:08' - '2026-12-11 00:12' by `date` (start = previous commit time)
+- Model: `Claude Opus 5.5`
+- Change: `tools/test-asymm-crypto-pcsc` now carries the `RSA decrypt` vectors. Its pinned family counts are now ECDSA 22, key agreement 34 and RSA decrypt 10 (it refused to run with the old counts 11 and 26). No firmware change.
+- Validation: Token 22A9DEAAA3D09795 (lsusb iSerial; exact reader `Pico 2 CHOUPI CCID [JCVM CCID] (22A9DEAAA3D09795) 03 00` from `tools/list-readers --pico-only`), running development UF2 `20301911…6213` (firmware `7adaa4dc`, the current source; normal `max_crypto`). HANDOFF active runs `- none`; pgrep clean. `PICO_JCVM_SUPPORT_PROFILE=max_crypto tools/test-asymm-crypto-pcsc` → `VECTORS:PASS … ecdsa=22 agreement=34 … rsa_decrypt=10 total=139`, `TEST:SUMMARY pass=154 fail=0`, `PHYSICAL:PASS`, `PHYSICAL:CLEANUP_PASS`. `tools/test-symm-crypto-pcsc` → `VECTORS:PASS count=226`, `TEST:SUMMARY pass=241 fail=0`. No flash, so the token's image is unchanged.
+- Result: The new negative vectors pass on ARM. This is development evidence, not INV-27 acceptance.
+- Decision: Keep.
+- Artifacts/logs: `artifacts/logs/asymm-crypto-pcsc-20261210T230910Z.log` (git-ignored; UTC timestamp).
