@@ -23,10 +23,11 @@ a runner started with `PICO_JCVM_PCSC_OWN_RUN=<Step-Id>` ignores only that entry
 ## Work in progress and next actions
 - Committed: cold-GC foreign array registration, install nested-commit
   rollback and install exception status (`14c7765d`); shared PC/SC preflight
-  (this step). Both need independent review; security YAML got evidence only.
-- Still open from the 2026-12-10 daily review: finding 4 (security testing
-  plan states fixed defects as active). Open install gaps: tear with an open
-  nested level, capacity inside a nested level, failed-install hardware metrics.
+  (`509a225c`). Both need independent review; security YAML got evidence only.
+- [Assessed task list](../docs/task-backlog/README.md) maps TODO and the docs
+  plans to current evidence, assignments and dependencies. Firmware priorities
+  include boot KAT failure, legacy array provenance, RSA-CRT verification and
+  allocation recovery. Install failure metrics and interruption remain open.
 - Nested SIO matrix is VPCD-only; persistent-root/native-factory and
   persistent-root/indirect-graph physical cross-products remain unexercised.
 - Other tracked work: FW-25/SEC_INV_018 and CAP-06 review, B11/B12/B13

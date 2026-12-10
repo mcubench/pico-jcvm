@@ -1,6 +1,6 @@
 # Project TODO
 
-Updated 2026-12-06. Follow [AGENTS.md](AGENTS.md) and [SPEC.md](SPEC.md).
+Updated 2026-12-10. Follow [AGENTS.md](AGENTS.md) and [SPEC.md](SPEC.md).
 Use [HANDOFF](.agent/HANDOFF.md) for current session state,
 [external requests](.agent/EXT_REQUESTS.md) for outside dependencies, and
 [progress.md](progress.md) for evidence. See [November dispositions](.agent/archive/2026-11-26-task-dispositions.md),
@@ -8,6 +8,9 @@ Use [HANDOFF](.agent/HANDOFF.md) for current session state,
 [previous backlog index](.agent/archive/2026-11-21-backlog-compaction/README.md)
 for historical scope and detailed cases. Unresolved archived cases remain
 in scope under their current task owners.
+
+Use the [assessed task list](docs/task-backlog/README.md) to choose work. It
+links each assignment to its existing task ID, evidence, and prerequisites.
 
 ## Priorities
 
@@ -21,6 +24,7 @@ normal image where practical. Measure before optimizing.
   See [review acceptance](#open-review-acceptance) for the open cases.
 - **P0.** [REV6-A1](#rev6-a1) library-static owner laundering (SEC_INV_001/002).
   Deferral lifted 2026-12-06.
+- **P1.** Fix the open firmware findings from the [daily reviews](#daily-review-follow-ups).
 - **P1.** [Review 2026-12-06 fixes](#review-2026-12-06-fixes) B1-B13 (small
   firmware fixes, each with a failing regression first).
 - **P1.** Persistence semantics (RV-05, RV-45, RV-47, RV-49/50), interpreter
@@ -414,6 +418,97 @@ Source-checked against HEAD `84c610a3`; no code run. Each item needs a failing r
 - [ ] Re-run `tools/test-stack-frame-guards` and refresh stale `security/requirements.yaml` rows (CAP-32, RT, FW-22, INST-02/04, BCV-32, FW-29, TRM family, CLIB-02 evidence text) through `tools/security-requirements`. CAPIN-04 above already records the five-check pass.
 - [ ] Settle the CCID ABORT disagreement on hardware (REVIEW-CCID-ABORT-20261206).
 
+## Daily review follow-ups
+
+Triaged against `4185c8c4`. References **9a**, **9b**, and **10** identify
+the [December 9 date-only review](docs/reviews/daily/2026-12-09.md),
+[December 9 timestamped review](docs/reviews/daily/2026-12-09-111745.md),
+and [December 10 review](docs/reviews/daily/2026-12-10.md). The task IDs
+below identify independent work packages. Security dispositions below describe
+source and evidence only. Formal status remains with the independent reviewer or user.
+
+| Findings | Disposition and evidence |
+| --- | --- |
+| 9a #1, 9b #1 | Rollback repair landed in `14c7765d`. The focused red/green test verifies new records are erased. Physical interruption and failed-install flash costs remain under DR-09-INSTALL. |
+| 9a #2, 9b #2–3 | Open. Boot logs the KAT failure mask and enters the runtime, leaving incomplete family gates and inconsistent factory availability. See DR-09-KAT. |
+| 9a #3, 9b #4 | Partial. REV6-B11 records provenance for new arrays. `JC_Array::getReferencePackage` still uses the executing package for legacy records with unknown provenance. See DR-09-ARRAY-LEGACY. |
+| 9a #4, 9b #6 | Open. The CRT verification calls still use raw private exponents. See DR-09-RSA-CRT. |
+| 9a #5, 9b #5/#7/#9, 10 #3 | Shared preflight, exact attached reader checking, removal of the prohibited scanner, and all-skipped exit 3 landed in `509a225c`. Host VPCD 36/36 and physical 12/12 passed. The mixed-selection test remains under DR-09-PCSC. |
+| 9a #6, 9b #8 | Partial. REV6-B12 covered backing construction and scratch buffers. Handle-vector growth and transient allocations outside the factory remain. See DR-09-ALLOC. |
+| 9a #7, 9b #14 | Open. README still makes an unqualified ranking claim. See DR-09-README. |
+| 9b #10 | Open. Three builders consume source snapshots they do not populate. See DR-09-BUILDERS. |
+| 9b #11 | Open. The wrapper discards harness failure and treats absence of SELECT success as proof of rejection. See DR-09-SELECT. |
+| 9b #12, 10 #4 | Partial. Nested SIO, OwnerPIN, the rollback diagnosis, runner counts, and tier results were updated. RTK-03/04/06, SIO return-kind, and stale run guidance remain. See DR-10-PLAN. |
+| 9b #13 | Historical process defect. `3dbfe6b8`, `6fd76d17`, `0ac53c5f`, and `719dc12b` lack both trailers. See DR-09-METADATA for future checks. |
+| 10 #1 | Cold array registration landed in `14c7765d` with a red/green cold-GC unit check. The physical native-session cross-product remains under DR-10-COLD-GC. |
+| 10 #2 | VM exception preservation landed in `14c7765d`. The VPCD regression observes `vm=6A88` after abort. The card manager still maps failed stage-5 INSTALL to `6A80`. |
+| 10 #5 | Handoff and EE11's last recorded UF2 updated in `509a225c`. |
+| 10 #6 | Partial. `20261210-0640-coldgc-install-tx` records LOAD + successful INSTALL with nested abort and commit (`sync_bytes=45056`, `journal_bytes=1280`). See DR-09-INSTALL for failed INSTALL. |
+
+### Firmware and persistence
+
+- [ ] **DR-09-KAT · REV6-B10 · CLIB-01 / SEC_INV_015 / INV-08 / INV-23.**
+  Enforce the B10 decision to disable each affected algorithm and report
+  FAULT before its services become available. Verify forced failures for all
+  five families across affected operations and support probes. Verify healthy
+  and reduced-profile startup. Seek a user decision if support reporting
+  requires changing the approved failure policy or an invariant.
+- [ ] **DR-09-ARRAY-LEGACY · REV6-B11 · BCV-15 / INV-13 / INV-18.**
+  Resolve restored typed-array components from trusted defining-package
+  provenance where available. Fail closed when provenance is unavailable.
+  Check old-format restore, valid typed and wildcard controls, and record
+  flash-write metrics for any persistence change.
+- [ ] **DR-09-RSA-CRT · REV6-B1 · CLIB-06 / INV-20.**
+  Apply independent blinding and public-width padding to CRT verification.
+  Retain all three fault checks and verify healthy RSA known answers. Measure
+  ARM timing before making side-channel claims.
+- [ ] **DR-09-ALLOC · REV6-B12 · INV-22 / SEC_INV_017.**
+  Cover handle-vector growth and direct transient-workspace construction with
+  recoverable allocation. Verify injected failures at both boundaries return
+  the correct Java resource exception, leave state consistent, and allow a
+  normal follow-up APDU.
+- [ ] **DR-09-INSTALL · REV6-B4 / PERSIST-03 · INST-02 / INV-14.**
+  Verify failed nested INSTALL leaves the applet registry and persistent
+  inventory consistent after restart. Cover nested capacity failure and a
+  controlled interruption with the nested level open when the power-cut
+  mechanism is available. Record per-case `CHOUPI:FS_APDU` `sync_bytes` and
+  `journal_bytes` for install commit, abort and failure, separated from LOAD
+  where observable. Record image hashes and collect acceptance on a normal image.
+- [ ] **DR-10-COLD-GC · REV6-B9 / CTX-01 · INV-15 / SEC_INV_005.**
+  Extend physical coverage to a durable foreign array as the sole root for a
+  native-session target. After cold restart and session initialization, verify
+  coordinated collection before any read of the durable array element retains
+  the target and its live state. Link the existing cold-GC unit and record the
+  remaining persistent-root/indirect-graph physical coverage.
+
+### Harnesses and evidence
+
+- [ ] **DR-09-PCSC · HOST-01.** Add a mixed pass/skip check for
+  `tools/test-security-unit`. Reuse the host VPCD 36/36 and the physical 12/12
+  results under `20261210-0811-vpcd-tier-host` and
+  `20261210-0855-physical-tier-22A9`, including rollback cleanup, normal
+  restoration, and ISD-only inventory.
+- [ ] **DR-09-BUILDERS · SEC-VAL.** Make the bytecode `build-current-host`,
+  capdiff `build-host`, and native-SIO `build-current-sanitized` entry points
+  populate their intended pinned source trees and dependencies. Reuse the
+  semantics builder's archive pattern and verify each starts in a fresh
+  output directory through repository wrappers.
+- [ ] **DR-09-SELECT · CAPIN-04 · BCV-18 / SEC_INV_018.**
+  Require positive evidence that SELECT ran and returned the expected rejection
+  in `tools/test-return-type-vpcd`. Verify known-good controls and show a
+  setup or transport failure fails the oracle.
+- [ ] **DR-09-METADATA · change discipline.** Add a prospective check for the
+  matching Step-Id, progress entry, and Agent-Model trailer on new review
+  harness and evidence changes. Preserve historical commits and records.
+- [ ] **DR-09-README · INV-08 / INV-23.** Replace the ranking with measured
+  support, or substantiate it with a dated comparison, exact normal image,
+  profile, and pinned JCAlgTest pair.
+- [ ] **DR-10-PLAN · REV6-TRACKER.** Reconcile
+  [the testing plan](docs/security_testing_plan_opus_20261207.md) with scoped
+  RTK-03/04/06 and SIO return-kind evidence. Carry the completed tier runs
+  and rollback cleanup through the remaining open-work and risk text. Keep
+  the distinction between diagnostic injection and a controlled physical tear.
+
 ## Open review acceptance
 
 See the [review](docs/archive/review_20261106.md) and [detailed cases](.agent/archive/2026-11-21-backlog-compaction/TODO.md#open-review-acceptance--2026-11-06).
@@ -438,11 +533,12 @@ See the [review](docs/archive/review_20261106.md) and [detailed cases](.agent/ar
 
 - [ ] **RV-20261106-08 — Make all Cipher operational bytes consistent with native session lifetime.** Owner: PROFILE-01 / PERSIST-02. Audit IV, saved IV, buffered input, CTR stream and grown buffers; test update/abort/final, reset and fresh restore and inspect persistent records for retained operational data. Preserve existing transient key-workspace safeguards. [R08](docs/archive/review_20261106.md#r08--p1-cipher-operational-byte-arrays-still-have-persistenttransactional-lifetime)
 
-- [ ] **RV-20261106-20 — Remove ARM cycle/smoke-image ambiguity.** Owner:
+- [x] **RV-20261106-20 — Remove ARM cycle/smoke-image ambiguity.** Owner:
   HOST-01 / AC-02. The wrapper and instructions now distinguish `choupi`
   from `arm-smoke` and `riscv-smoke`, with legacy aliases preserved.
   The offline wrapper test checks target selection, image hashes and marker
-  rejection. Confirm the full-runtime cycle log on physical ARM hardware.
+  rejection. The 22A9 normal ARM cycle recorded the full-runtime target,
+  exact UF2 and 18 passing runtime checks (`20261210-0855-physical-tier-22A9`).
   [R20](docs/archive/review_20261106.md#r20--p1-the-documented-arm-cycle-flashes-the-smoke-firmware)
 
 - [ ] **RV-20261106-16 — Measure repeated branch-boundary rescans.** Prerequisite of CAPIN-08 (its branch-result cache must wait for this measurement). Owner: HARD-01 / API-03. Compare equivalent loops at increasing method offsets; record device latency and RAM cost before introducing a validated instruction-start cache. Keep boundary checks and package invalidation intact. [R16](docs/archive/review_20261106.md#r16--p2-branch-validation-rescans-from-method-start-on-every-taken-branch)
@@ -562,13 +658,11 @@ See the [review](docs/archive/review_20261106.md) and [detailed cases](.agent/ar
 
 ## Performance
 
-- [ ] Confirm Windows `pqcperf` and its health/completion gates with the shared pinned client under WIN-PQC-CLIENT-20261201. The 12 h 07 min
-  variable-data campaign identifies itself by CPLC as
-  `9B03A1E0D653B0D1`. It completed with zero client reconnects and all 33 PQC
-  cases returned `6F00` (66 raw APDU replies). The exact `3be60283` UF2
-  produced all 33 measurements on Linux. See `20261128-1358-windows-results`.
-  Windows `01a151df` also produced all 33 timings in 82 seconds. Full
-  campaign acceptance remains open on the health and completion gates.
+- [x] Windows shared-client `pqcperf` gate (WIN-PQC-CLIENT-20261201) passed
+  on `97b0077d`. Progress step `20261205-1104-windows-pqc-performance`
+  records 33 measured cases, all 668 APDU replies at `9000`, unchanged DF7E
+  counters and matching hashes. The full Windows mixed workload and current
+  release acceptance stay under AC-01/02.
 
 - [ ] Before changing dispatch or branch checks, reprofile the XOR control
   and interpreter fetch/decode phases. See the

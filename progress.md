@@ -43741,6 +43741,18 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Decision: Keep. Hardware re-run pending.
 - Artifacts/logs: none.
 
+## 2026-12-10 Daily review findings triage 2 min
+
+- Step-Id: `20261210-0751-daily-review-triage`
+- Task: Consolidate the daily review findings and queue follow-ups in TODO.
+- When: '2026-12-10 07:51 CET' - '2026-12-10 07:53 CET'
+- Model: `GPT-6 (Codex)`
+- Change: Mapped the three reviews to current source, commits and archived evidence. Added 12 scoped tasks in TODO and linked them from the handoff.
+- Validation: All 27 numbered entries mapped, task IDs unique and file links resolved. `git diff --check` passed. Offline `tools/test-pcsc-preflight` passed all 10 checks. No firmware or hardware validation run.
+- Result: Recorded eight implemented findings across the timestamped December 9 and December 10 reviews, with the remaining gaps in the backlog. Successful INSTALL profiling is recorded. Failed INSTALL profiling and nested interruption evidence are pending.
+- Decision: Keep formal security fix judgment with the independent reviewer or user. Use the TODO task IDs for follow-up work.
+- Artifacts/logs: `TODO.md`, `.agent/HANDOFF.md`
+
 ## 2026-12-10 testing plan: nested-SIO and OwnerPIN fixes, runner counts (1 min)
 
 - Step-Id: `20261210-0753-plan-finding4`
@@ -43800,6 +43812,18 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Runners started with `PICO_JCVM_PCSC_OWN_RUN=<Step-Id>` run while that entry is listed.
 - Decision: Keep.
 - Artifacts/logs: none.
+
+## 2026-12-10 Deep backlog and plan assessment 10 min
+
+- Step-Id: `20261210-1004-assess-backlog`
+- Task: Assess the root TODO and task-bearing documentation, then prepare worklists for agents.
+- When: '2026-12-10 10:04 CET' - '2026-12-10 10:15 CET'
+- Model: `GPT-6 (Codex)`
+- Change: Reviewed source, history and existing evidence against `fd3fdb7a`. Three parallel assessments covered the product backlog, review and performance work, and security plans. Added the project plan assessment and common index. Updated TODO and HANDOFF with the newer tier evidence and the approved boot self-test policy.
+- Validation: Verified 35 product headings, 72 explicit review/performance IDs, 18 unique security-plan assignments, worklist links and anchors, and scoped whitespace. Fixture verification passed all 93 records. Security requirements check reported zero errors. Offline PC/SC preflight passed all 17 checks. No firmware or hardware was exercised.
+- Result: The prior VPCD and physical tier reruns, full ARM runtime routing, and the scoped Windows PQC shared-client check have archived completion evidence. Exact-image release coverage, controlled power interruption, and several confirmed runtime gaps remain.
+- Decision: Retain existing task ownership and formal security review authority. Use the assessed worklists for follow-up and keep the external blockers with their recorded owners.
+- Artifacts/logs: `docs/task-backlog/`, `TODO.md`, `.agent/HANDOFF.md`
 
 ## 2026-12-10 rollback-failure physical on EE11 at afa352c7; plan update (duration not measured)
 
