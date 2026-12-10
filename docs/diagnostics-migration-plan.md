@@ -45,6 +45,11 @@ Give the ARM and PC wrappers the same public switch names. Use affirmative CMake
 - Offline isolation work is recorded under
   `20261128-1956-diagnostics-fixes`. The outstanding physical normal and
   profiling checks are in [DIAGNOSTICS-ARM-20261128](../.agent/EXT_REQUESTS.md#diagnostics-arm-20261128--physical-validation-of-compile-time-diagnostics).
-- The source-injected [VM profiling wrapper](../tools/build-vm-perf-profile)
-  remains a separate path. Retire it only after matching its measurements
-  under the normal wrapper with profiling enabled.
+- [`tools/build-vm-perf-profile`](../tools/build-vm-perf-profile) is a
+  convenience entry point. Since `4d10a935` it runs the normal ARM wrapper
+  (`tools/build arm --profile max_crypto`) with `CHOUPI_ENABLE_PROFILING=ON`
+  and no longer injects sources. Captures made with the earlier
+  source-injected version (`67a0e8a5`, `be737f0e`, 2026-11-22) are
+  historical evidence for their own images. Any sampler-equivalence check
+  between old and new captures belongs to PLAN-DIAG-RELEASE with a bounded
+  workload.

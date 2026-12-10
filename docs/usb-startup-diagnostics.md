@@ -63,8 +63,13 @@ DTR ends the diagnostic wait; this is intentional for early-log capture.
    Use a Windows USB trace if a substantial delay remains. Opening a serial
    monitor during this measurement can hide the original bug.
 5. Record results and remaining limitations in a `progress.md` record with a
-   Step-Id; update HANDOFF only when next steps or blockers change. Keep HOST-02
-   open until normal startup and diagnostic behavior pass their own gates.
+   Step-Id; update HANDOFF only when next steps or blockers change.
+
+Status: diagnostic DTR and no-DTR gates had scoped ARM passes in November.
+Normal Windows cold reconnect passed in `20261129-1020-windows-reconnect-return`
+and again for a newer image in `20261205-1025-windows-reconnect-pass`. Take
+intermittent enumeration problems to HOST-01 and Windows campaign coverage
+to AC-01.
 
 ### Windows no-console reconnect measurement
 
@@ -79,7 +84,10 @@ Do not connect any other USB device during a timed run; the WMI arrival event
 is system-wide.
 
 Close serial terminals, monitors, and COM-port auto-connect tools first. Use
-an already-installed CCID driver and run three unplug/replug cycles:
+an already-installed CCID driver and run three unplug/replug cycles. Set
+`-ReaderPrefix` to the exact reader identity of the token under test (its
+16-hex chip ID in place of `<CHIPID>`). The script's default
+`Pico2 JCVM CCID` is a historical reader name.
 
 ```powershell
 Set-ExecutionPolicy -Scope Process Bypass
@@ -89,7 +97,7 @@ $hash = (Get-FileHash -Algorithm SHA256 $image).Hash
   -BuildLabel normal `
   -ImageSha256 $hash `
   -DriverPreinstalled yes `
-  -ReaderPrefix 'Pico2 JCVM CCID' `
+  -ReaderPrefix 'Pico 2 CHOUPI CCID [JCVM CCID] (<CHIPID>)' `
   -Runs 3 `
   -OutputPath '.\artifacts\windows-reconnect-normal.csv'
 ```

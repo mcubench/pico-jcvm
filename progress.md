@@ -44348,3 +44348,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Each gap has a stated owner.
 - Decision: Keep.
 - Artifacts/logs: none.
+
+## 2026-12-10 PLAN-DIAG-DOC, PLAN-FIXTURE-DOC, PLAN-STARTUP-DOC: stale plan text (5 min)
+
+- Step-Id: `20261210-2309-plan-docs`
+- Task: `PLAN-DIAG-DOC`, `PLAN-FIXTURE-DOC`, `PLAN-STARTUP-DOC` (project-plans.md, documentation only)
+- When: '2026-12-10 23:04' - '2026-12-10 23:09' by `date` (start = previous commit time; the VPCD tier ran in parallel)
+- Model: `Claude Opus 5.5`
+- Change: `docs/diagnostics-migration-plan.md` no longer calls `tools/build-vm-perf-profile` source-injected. Since `4d10a935` it runs `tools/build arm --profile max_crypto` with `CHOUPI_ENABLE_PROFILING=ON`; the 2026-11-22 captures (`67a0e8a5`, `be737f0e`) are marked historical; sampler equivalence goes to PLAN-DIAG-RELEASE. `docs/testing-data-migration.md`: current inputs are set by SPEC INV-26 (1.8.5/jc305 baseline and 1.8.6/jc32 preview with the pinned 1.8.6-20261201-1155 client), with links to the manifest, tests/README and runbook; the 1.8.5-client statement is dated as historical. `docs/usb-startup-diagnostics.md`: the "keep HOST-02 open" step is replaced by a status note citing `20261129-1020-windows-reconnect-return` and `20261205-1025-windows-reconnect-pass`, pointing to HOST-01 and AC-01. The reconnect example uses the exact reader identity `Pico 2 CHOUPI CCID [JCVM CCID] (<CHIPID>)` and notes that the script default `Pico2 JCVM CCID` is historical. The script itself is unchanged.
+- Validation: `./tools/fixture-path --verify` → `FIXTURES:PASS files=93 jcalgtest=1.8.5 api_caps=48`. Links checked against SPEC INV-26 lines 182–194 and the `tests/README.md` "JCAlgTest inputs" anchor.
+- Result: The three plans match current practice.
+- Decision: Keep.
+- Artifacts/logs: none.

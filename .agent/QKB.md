@@ -48,6 +48,13 @@ Historical tokens: `8E464F4E2BBC0A19`, `D92E743D5F640C0F`,
 
 ## Campaigns and VPCD
 
+- **Viable solution (2026-12-10).** PC/SC runners skipping with
+  `reason=live_campaign` while nothing runs: the preflight
+  (`pcsc_busy_reason`, `tools/common.sh`) uses `pgrep -f`, so any live
+  shell whose command line contains `AlgTestJClient`, `jcalgtest-apdu-watchdog`
+  or `tools/monitor` matches. That includes a shell that ran the AGENTS.md
+  check `pgrep -fa '...'` and then started the tier in the same command.
+  Run the check as its own command, then start the tier separately.
 - Check the bundled GPPro JAR's Java compatibility before Windows runs.
   The 2026-11-28 bundle used class-file major version 61 (Java 17+).
   See `20261128-1414-windows-runner-fixes` for the PowerShell interpolation

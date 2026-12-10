@@ -3,10 +3,12 @@
 Completed 7 November 2026 under explicit user authorization. No firmware
 runtime, native API implementation, or external CAP/JAR/runner bytes changed.
 
-For new runs, use the unchanged 1.8.5/jc305 CAP and the
-`jcalgtest.client` host client. See the
-[fixture catalog](../tests/fixtures/manifest.json) and
-[physical runbook](jcalgtest-physical-runbook.md) for current inputs.
+Current inputs are set by [SPEC INV-26](../SPEC.md): the unchanged
+1.8.5/jc305 CAP as the 3.0.5 baseline and the 1.8.6/jc32 CAP for the 3.2
+preview, both with the pinned 1.8.6-20261201-1155 host client
+(`jcalgtest.client`). See the [fixture catalog](../tests/fixtures/manifest.json),
+[tests/README.md](../tests/README.md#jcalgtest-inputs) and the
+[physical runbook](jcalgtest-physical-runbook.md).
 The inventory and verification below describe the migration and its
 follow-up fixture additions.
 
@@ -47,8 +49,10 @@ baseline (SHA-256 `fa64582e0dc968f7440434f01851c1aa72b57821e099fb08091dae32521b4
 `tests/fixtures/external/jcalgtest/1.8.5/AlgTest_v1.8.5_jc305.cap`).
 
 The versioned (historical 1.8.4) JCAlgTest client and independent API client
-have different hashes and are not interchangeable. New runs use the 1.8.5 host
-client instead (user directive 2026-11-14; see `AGENTS.md`). The historical
+have different hashes and are not interchangeable. From 2026-11-14 new runs
+used the 1.8.5 host client (user directive); since 2026-12-01 they use the
+pinned 1.8.6-20261201-1155 client (SPEC INV-26). The 1.8.5-client results
+below are historical. The historical
 versioned client identifies itself internally as 1.8.3; its bundled simulator applet reports 1.8.4_jc305.
 The new simulator reference was generated with that client on 7 November via
 `tools/run-jcalgtest --simulator -op ALG_SUPPORT_EXTENDED -fresh`.
