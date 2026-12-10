@@ -3125,9 +3125,11 @@ uint16_t runtime_install_method(uint8_t id_package, uint8_t applet_owner,
   // install() is an applet entry point: release its OneShot instances.
   jcvm::OneShotNative::releaseAll();
   // REV6-B4: returning with its own transaction open fails the install, as a
-  // process() return does (the install transaction then rolls back).
-  if (jcvm::FlashMemory_Handler::appletWriteTransactionActive()) {
-    (void)jcvm::FlashMemory_Handler::abortAppletWriteTransaction();
+  // process() return does (the install transaction then rolls back). As
+  // there, a thrown exception keeps its status after a successful abort.
+  if (jcvm::FlashMemory_Handler::appletWriteTransactionActive() &&
+      (!jcvm::FlashMemory_Handler::abortAppletWriteTransaction() ||
+       status == 0x9000)) {
     status = 0x6f00;
   }
   bool applet_persisted = false;

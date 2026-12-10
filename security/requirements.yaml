@@ -83,6 +83,11 @@ requirements:
     and coordinated GC survive deselect, restart, collection and sole-server-root dropping on VPCD
     (artifacts/logs/nested-abort-final-current-built-20261209.log). Unchanged physical SIO passes with cleanup
     on 22A9DEAAA3D09795 (artifacts/logs/nested-abort-final-sio-physical-22A9-20261209.log).'
+  - 'Implementation regression 2026-12-10 (not an independent fix review): cold coordinated GC run before any
+    element read keeps a client object held only by a server persistent Object[]; unit case
+    cold_coordinated_gc_keeps_foreign_target_of_persistent_array reclaims the target before the fix and keeps it
+    after (tools/test-persistent-transaction, artifacts/logs/coldgc-install-persistent-transaction-20261210.log).
+    Nested VPCD matrix still has zero failures (artifacts/logs/coldgc-install-nested-vpcd-20261210.log).'
   owner: independent reviewer agent 2026-11-30
   planned_fix: 'Fix planned 2026-12-06, plan item B9 in docs/fix_plan_review_20261206.md. Pointer only, not evidence or a status change.'
 - id: SEC_INV_006
@@ -1884,7 +1889,13 @@ requirements:
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
   status: not-assessed
-  evidence: []
+  evidence:
+  - 'Implementation regression 2026-12-10 (not an independent fix review): a failed INSTALL rolls back records
+    its applet changed in committed nested transactions, including records INSTALL created; unit case
+    install_rollback_after_nested_commits_erases_created_records fails before and passes after
+    (tools/test-persistent-transaction, artifacts/logs/coldgc-install-persistent-transaction-20261210.log).
+    An exception thrown with the nested level open keeps its VM status (tools/test-install-exception-status-vpcd;
+    red artifacts/logs/coldgc-install-exception-status-red-20261210.log, green -green-20261210.log). No tear case.'
   owner: ''
   planned_fix: 'Fix planned 2026-12-06, plan item B4 in docs/fix_plan_review_20261206.md. Pointer only, not evidence or a status change.'
 - id: INST-03

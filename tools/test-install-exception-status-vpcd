@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# REV6-B4: install() that throws ISOException(6A88) with its own transaction
+# open must report the applet's status (VM status 6A88), not a generic 6F00.
+# The emulator runs over a private VPCD socket; no pcscd or token is used.
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+out="${repo_root}/build/tests/install-exception-status"
+mkdir -p "${out}"
+"${repo_root}/tools/build-jcsystem-transaction-probe" > "${out}/probe-build.log" 2>&1
+# The probe needs max_crypto (see tools/test-jcsystem-transaction-applet).
+"${repo_root}/tools/build-pc" --profile max_crypto > "${out}/build-pc.log" 2>&1
+
+# The install is expected to fail, so the harness exits nonzero.
+python3 "${repo_root}/tests/integration/jcsystem_transaction_applet_test.py" \
+  --memory "${out}/memory.bin" --install-params 6b --case 1 --timeout 60 \
+  --log "${out}/emulator.log" > "${out}/harness.log" 2>&1 || true
+line="$(grep -a -m1 'PC applet INSTALL failed' "${out}/emulator.log" || true)"
+if [[ "${line}" == *"stage=5 sw=6A80 vm=6A88 "* ]]; then
+  printf 'TEST:PASS install_exception_with_open_transaction_keeps_status\n'
+else
+  printf 'TEST:FAIL install_exception_with_open_transaction_keeps_status got=%s\n' \
+    "${line:-none}"
+  exit 1
+fi

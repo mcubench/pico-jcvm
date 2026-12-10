@@ -258,6 +258,87 @@ int main() {
   }
 
   {
+    // INV-14/SEC_INV_019: a failed INSTALL rolls back records that its applet
+    // changed in committed nested levels, including records INSTALL created.
+    using jcvm::FlashMemory_Handler;
+    using persistent_transaction_test::read;
+    const auto created = make_tag(0xb1);
+    const auto existing = make_tag(0xb2);
+    const auto nested_only = make_tag(0xb3);
+    const std::vector<uint8_t> original{0x0e}, v1{0x01}, v2{0x02}, v3{0x03};
+    persistent_transaction_test::seed(existing.value, existing.len, original);
+    const auto write = [](const jcvm::fs::Tag &tag,
+                          const std::vector<uint8_t> &value) {
+      return FlashMemory_Handler::writePersistentRecord(tag, value.data(),
+                                                        value.size());
+    };
+    bool steps = FlashMemory_Handler::beginPersistentWriteTransaction() &&
+                 write(created, v1) && write(existing, v1);
+    for (const auto *value : {&v2, &v3}) {
+      steps = steps && FlashMemory_Handler::beginAppletWriteTransaction() &&
+              write(created, *value) && write(existing, *value) &&
+              write(nested_only, *value) &&
+              FlashMemory_Handler::commitAppletWriteTransaction();
+    }
+    // A later aborted level restores the last committed nested value.
+    steps = steps && FlashMemory_Handler::beginAppletWriteTransaction() &&
+            write(created, original) &&
+            FlashMemory_Handler::abortAppletWriteTransaction() &&
+            read(created.value, created.len) == v3 &&
+            FlashMemory_Handler::persistentWriteTransactionActive();
+    const bool rolled_back =
+        FlashMemory_Handler::rollbackPersistentWriteTransaction();
+    expect(steps && rolled_back && read(created.value, created.len).empty() &&
+               read(nested_only.value, nested_only.len).empty() &&
+               read(existing.value, existing.len) == original,
+           "install_rollback_after_nested_commits_erases_created_records");
+  }
+
+  {
+    // INV-15/SEC_INV_005: after a restart, coordinated collection run before
+    // any element read must keep a client object held only by a server's
+    // persistent Object[].
+    constexpr uint8_t server_package = 0x21, client_package = 0x22;
+    constexpr uint8_t server_owner = 0x61, client_owner = 0x62;
+    const auto root_tag = make_tag(0xb4);
+    const auto element_tag = jcvm::FlashMemory_Handler::computeTag(root_tag, 0);
+    const uint16_t previous_field_count =
+        persistent_transaction_test::instance_field_count;
+    persistent_transaction_test::instance_field_count = 0;
+    bool cold_gc_keeps_target = false;
+    try {
+      {
+        jcvm::Context client(client_owner, client_package);
+        const auto target = client.getHeap().addInstance(
+            jcvm::JC_Instance(client.getHeap(), client_package, 7));
+        persistent_transaction_test::seed(
+            root_tag.value, root_tag.len,
+            {static_cast<uint8_t>(jcvm::FieldType::FIELD_TYPE_ARRAY_OBJECT), 0,
+             1, 0xff, 0xff});
+        jcvm::FlashMemory_Handler::setPersistentForeignReference(
+            element_tag, target, client_package, client.getHeap());
+      }
+      jcvm::Context server(server_owner, server_package);
+      jcvm::Context client(client_owner, client_package);
+      const auto root = jcvm::FlashMemory_Handler::getPersistentField_ReferenceStrict(
+          root_tag, server.getHeap());
+      server.getHeap().setStaticReferenceRoot(server_package, 0, root);
+      jcvm::Context *contexts[] = {&server, &client};
+      const auto summary = jcvm::Context::collectHeaps(contexts, 2);
+      cold_gc_keeps_target = summary.complete &&
+                             summary.instances_total == 1 &&
+                             summary.instances_reclaimed == 0;
+      server.getHeap().setStaticReferenceRoot(server_package, 0,
+                                              jcvm::jref_t{});
+    } catch (jcvm::Exceptions) {
+      cold_gc_keeps_target = false;
+    }
+    persistent_transaction_test::instance_field_count = previous_field_count;
+    expect(cold_gc_keeps_target,
+           "cold_coordinated_gc_keeps_foreign_target_of_persistent_array");
+  }
+
+  {
     constexpr uint8_t aid[] = {0xA0, 0x00, 0x00, 0x00, 0x62};
     jcvm::Context first_context(0x71, 0x31);
     std::vector<jcvm::jref_t> initial_roots;

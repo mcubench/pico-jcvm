@@ -343,6 +343,7 @@ failing regression first. Batch hardware under REVIEW-FIX-HW-BATCH-20261206 in
 ### REV6-B4
 
 - [x] (host only, no hardware cycle; error and tear cases not covered, see progress.md) Hide the runtime install transaction from `install()`: depth 0, applet may nest its own (`flashmemory.cpp`, `cap_load.cpp`). Extend persistent-transaction tests with install-time depth, begin, commit, abort, exception and tear cases. Record `sync_bytes` and `journal_bytes`.
+  - 2026-12-10 (Step-Id `20261210-0640-coldgc-install-tx`): nested commit no longer keeps a second before-image of a tag the install level already captured, so a failed INSTALL erases records it created (unit red/green); an exception thrown with the level open keeps its VM status (`tools/test-install-exception-status-vpcd`, red/green). Profiling: physical transaction workload unchanged, LOAD+INSTALL sync_bytes=45056 journal_bytes=1280. Still open: tear during install with an open level, capacity limit inside a nested level, failed-install metrics on hardware.
 
 ### REV6-B5
 

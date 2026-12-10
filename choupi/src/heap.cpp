@@ -1654,7 +1654,13 @@ void Heap::visitChildReferences(JC_Array &array,
           const jpackage_ID_t owner =
               FlashMemory_Handler::getPersistentField_ReferenceOwner(failing_tag,
                                                                      0xff);
-          if (owner == 0xff || owner == 0xfe) visitor(child, visitor_context);
+          if (owner == 0xff || owner == 0xfe) {
+            visitor(child, visitor_context);
+          } else if (!array.getOwner().registerForeignReferenceArray(&array)) {
+            // A cold heap has not registered this source yet; coordinated
+            // collection routes foreign roots only from registered arrays.
+            throw Exceptions::SecurityException;
+          }
         }
       } catch (const Exceptions exception) {
 #if defined(CHOUPI_ENABLE_TELEMETRY)

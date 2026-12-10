@@ -175,6 +175,12 @@ public final class JCTransactionProbe extends Applet {
       installArgumentStoreRejected = 1;
     }
     installArgumentStore = null;
+    if (bLength == 1 && bArray[bOffset] == (byte)0x6b) {
+      // REV6-B4: an exception thrown with install()'s own transaction open
+      // keeps its status; the transaction is aborted.
+      JCSystem.beginTransaction();
+      ISOException.throwIt((short)0x6A88);
+    }
     if (bLength == 10) {
       new JCTransactionProbe(bArray, bOffset, bLength);
     } else if ((bLength == 1 && bArray[bOffset] == (byte)0x7f) ||

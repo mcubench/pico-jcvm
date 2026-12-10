@@ -55,7 +55,8 @@ vpcd_security=(
   cap-interface-index-vpcd cap-malformed-vpcd cap-package-method-ref-vpcd
   cap-upgrade-vpcd cipher-lifecycle-vpcd cipher-workspace-vpcd dead-branch-vpcd
   dup-x-vpcd frame-alloc-injection-vpcd gp-get-data-vpcd gppro-scp03-vpcd
-  import-cycle-vpcd interface-only-library-vpcd invokespecial-vpcd
+  import-cycle-vpcd install-exception-status-vpcd interface-only-library-vpcd
+  invokespecial-vpcd
   jsr-reject-vpcd key-confusion-vpcd object-deletion-vpcd pqc-sio-vpcd
   resource02-crypto-leaks-vpcd return-type-vpcd rmi-arrays-vpcd
   rmi-external-link-vpcd rmi-subclass-vpcd rtk03-vpcd scp03-failure-vpcd

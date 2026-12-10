@@ -779,6 +779,20 @@ bool FlashMemory_Handler::commitAppletWriteTransaction() noexcept {
     return commitPersistentWriteTransaction();
   }
   // The level's changes stay in the install transaction, which commits them.
+  // Where the install level already holds a before-image of a tag, drop the
+  // nested one: rollback must not recreate a record the install created.
+  auto &snaps = persistent_write_snapshots;
+  const auto outer_end = snaps.begin() + persistent_write_nested_base;
+  for (size_t i = snaps.size(); i > persistent_write_nested_base; --i) {
+    const fs::Tag &tag = snaps[i - 1].tag;
+    if (std::any_of(snaps.begin(), outer_end,
+                    [&tag](const PersistentWriteSnapshot &outer) {
+                      return tags_equal(outer.tag, tag);
+                    })) {
+      wipe_bytes(snaps[i - 1].data);
+      snaps.erase(snaps.begin() + static_cast<std::ptrdiff_t>(i - 1));
+    }
+  }
   persistent_write_nested_applet = false;
   persistent_write_transaction_applet_owned = false;
   persistent_write_capacity_enforced = false;
