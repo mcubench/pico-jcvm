@@ -23,7 +23,8 @@ and [physical tier](../../progress.md#2026-12-10-physical-security-tier-on-22a9-
   unverified controls and the distinction between trusted ROM and uploaded
   CAPs. The architecture and opcode inventory exist, but the per-BCV map
   and Tier T evidence do not. Feed the map to SEC-VAL / ONCARD-BCV for the
-  subsequent design decision. [Architecture](../security/architecture-security.md#1-verifier-decision)
+  subsequent design decision. Map: [admission-map.md](../security/admission-map.md)
+  (`20261210-2209-admission-map`); Tier T evidence remains open. [Architecture](../security/architecture-security.md#1-verifier-decision)
 - [ ] **SP-SECURITY-DOCS · REV6-TRACKER / DR-10-PLAN.**
   Done in `20261210-2104-security-docs-labels`: the validation plan cites the v3
   baseline and SEC_INV_024; inventory G4/G13/G16 updated in `20261210-2105-inventory-g13-g16`. Architecture C8 and the OwnerPIN state row updated in `20261210-2106-architecture-c8-ownerpin`; C11 stays open (`OwnerPIN.check` is still ROM Java).

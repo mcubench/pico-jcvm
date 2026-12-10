@@ -44240,3 +44240,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The inventory exists. The routing change waits for the user's decision.
 - Decision: Keep.
 - Artifacts/logs: none.
+
+## 2026-12-10 SP-ADMISSION-MAP: per-BCV verifier coverage map (4 min)
+
+- Step-Id: `20261210-2209-admission-map`
+- Task: `SP-ADMISSION-MAP` (security-plans.md)
+- When: '2026-12-10 22:05' - '2026-12-10 22:09' by `date` (start = previous commit time)
+- Model: `Claude Opus 5.5`
+- Change: New `docs/security/admission-map.md`. It covers BCV-01..35, CAP-32, FW-25 and MECH-02, each with control, stage (LOAD, INSTALL, restore, dispatch; trusted ROM is unvalidated), test and gap. Structural checks are Tier T at LOAD/INSTALL. Type safety relies on run-time `ValueKind` tags and bounds. Restore re-verifies nothing. Findings: BCV-04 fall-through is still accepted at LOAD (`fall-through` mutation is not a LOAD rejection), a small fix. There are no dedicated regressions for BCV-12/13/14 run-time controls. BCV-11's recorded evidence predates the review #4/#25 fixes. No new status is assigned.
+- Validation: Each control and test name was checked against the source and `tests/integration/cap_malformed_vpcd_test.py` mutation lists in this session (`stack.cpp`/`frame.cpp` kind and bound checks, `G4_LOAD_REJECTIONS`, `stack_frame_guards_test.cpp` case names). Two claims were corrected before commit: BCV-12/14 have no dedicated tests, and int-less LOAD rejection is not established. Documentation only.
+- Result: The map exists for the SEC-VAL / ONCARD-BCV decision.
+- Decision: Keep. Next candidate: the BCV-04 fall-through LOAD rejection.
+- Artifacts/logs: none.
