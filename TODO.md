@@ -516,7 +516,7 @@ source and evidence only. Formal status remains with the independent reviewer or
 - [ ] **DR-09-README · INV-08 / INV-23.** Replace the ranking with measured
   support, or substantiate it with a dated comparison, exact normal image,
   profile, and pinned JCAlgTest pair.
-- [ ] **DR-10-PLAN · REV6-TRACKER.** Reconcile
+- [ ] **DR-10-PLAN · REV6-TRACKER.** RTK-03/04/06 and N5/H05 rows, open work and risk reconciled in `20261210-2021-plan-rtk-rows`; stale run guidance in §4 remains. Reconcile
   [the testing plan](docs/security_testing_plan_opus_20261207.md) with scoped
   RTK-03/04/06 and SIO return-kind evidence. Carry the completed tier runs
   and rollback cleanup through the remaining open-work and risk text. Keep

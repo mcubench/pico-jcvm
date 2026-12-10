@@ -44043,3 +44043,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The three advertised comparison entry points work from a clean `build/`. RV-20261106-15 has no remaining fixture.
 - Decision: Keep. The `*.prev` directories stay for comparison and can be deleted.
 - Artifacts/logs: builder logs in the session scratchpad only (not archived).
+
+## 2026-12-10 DR-10-PLAN: reconcile RTK-03/04/06 and SIO return-kind rows in the testing plan (1 min)
+
+- Step-Id: `20261210-2021-plan-rtk-rows`
+- Task: `DR-10-PLAN` / `REV6-TRACKER` (December 9 daily review #12)
+- When: '2026-12-10 20:20' - '2026-12-10 20:21' by `date`
+- Model: `Claude Opus 5.5`
+- Change: `docs/security_testing_plan_opus_20261207.md` §1 rows: RTK-03 cites `24527857` and the legacy fail-closed step, plus the host red/green and VPCD runners, and states the scenario has not been run on hardware. RTK-04 cites `9701727d`/`c3856855`/`20261210-1926`, plus `test-scratch-alloc-vpcd` and the targeted F42D physical pass. RTK-06 cites `f795d59e` with physical-only evidence and no red test. N5/H05 cites `c1aaf3b8`: the root cause (`DescriptorUnavailable`) and 45/45 host and EE11 results per Descriptor mode. Item 5, item 6, item 12 and §5/§6 were updated to match. Diagnostic injection and physical tear stay distinct (§5 still lists physical tear as not assessed). Each claim is taken from the progress records of those steps.
+- Validation: Every cited commit and Step-Id was checked against `git log` and the progress records. Documentation only.
+- Result: The plan no longer reports "no fix" or "ARM FAIL" for findings with scoped fixes and evidence. Formal fix status is left to the reviewer or user.
+- Decision: Keep. Open: stale run guidance in §4; DR-09-README ranking.
+- Artifacts/logs: none.
