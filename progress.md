@@ -44144,3 +44144,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: These labels are current. The architecture C3/C5/C7/C8/C11 and inventory G4/G13/G16/G23 reconciliation in SP-SECURITY-DOCS remains.
 - Decision: Keep.
 - Artifacts/logs: none.
+
+## 2026-12-10 SP-SECURITY-DOCS: check-inventory G4, G13 and G16 (1 min)
+
+- Step-Id: `20261210-2105-inventory-g13-g16`
+- Task: `SP-SECURITY-DOCS` (inventory G4, G13, G16)
+- When: '2026-12-10 21:04' - '2026-12-10 21:05' by `date`
+- Model: `Claude Opus 5.5`
+- Change: `docs/security/check-inventory.md`. G13 records the B11 fix for new arrays, the legacy fail-closed behavior from `20261210-1855` with its tests, and that the RTK-03 scenario and a legacy upgrade have not been shown on hardware. G16 adds the scoped SIO return-kind enforcement (`c1aaf3b8`, Descriptor present) and states that the Descriptor-free fallback and same-context returns are unchanged. G4 adds the INSTALL-time StaticMethodref use map (`20261210-2102`). The restore gap stays as written. Severity and status columns are unchanged; the reviewer sets them.
+- Validation: Each statement was checked against the cited steps' progress records. Documentation only.
+- Result: G4, G13 and G16 match the source and evidence. Still open in SP-SECURITY-DOCS: architecture C3/C5/C7/C8/C11, G23, and `NVM-02` granularity.
+- Decision: Keep.
+- Artifacts/logs: none.
