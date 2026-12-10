@@ -31,3 +31,9 @@ for case_number in 184 191 192 193 194; do
   python3 "${repo_root}/tests/integration/jcsystem_transaction_applet_test.py" \
     --case "${case_number}" --inject-array-handle "$@" 2>&1 | grep -E "TEST:(PASS|FAIL|SUMMARY)"
 done
+# REV6-B13 / SP-PIN-RESTORE-FAILURE: case 187 with the validated-state
+# allocation failing, then with the post-comparison count restore failing.
+for injection in --inject-ownerpin-session-alloc --inject-ownerpin-restore; do
+  python3 "${repo_root}/tests/integration/jcsystem_transaction_applet_test.py" \
+    --case 187 "${injection}" "$@" 2>&1 | grep -E "TEST:(PASS|FAIL|SUMMARY)"
+done

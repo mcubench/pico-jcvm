@@ -49,8 +49,30 @@ std::shared_ptr<JC_Instance> owner_pin_instance(const jref_t reference) {
 
 void runtime_RuntimeBridge_ownerPinSetTries(
     const jref_t pin, const jbyte_t tries) {
-  owner_pin_instance(pin)->setField_ByteDurable(
-      ROM_FIELD_INDEX_JAVACARD_FRAMEWORK_OWNERPIN_OWNERPIN_TRIESLEFT, tries);
+  constexpr auto kTriesLeftField =
+      ROM_FIELD_INDEX_JAVACARD_FRAMEWORK_OWNERPIN_OWNERPIN_TRIESLEFT;
+  const auto instance = owner_pin_instance(pin);
+  try {
+#if defined(PC_VERSION) && defined(CHOUPI_ENABLE_TEST_HOOKS)
+    // Test hook: fail one restoring write (a value above the current count)
+    // the way a failed durable commit does.
+    const char *hook = std::getenv("CHOUPI_TEST_FAIL_OWNERPIN_RESTORE_ONCE");
+    if (hook != nullptr && hook[0] == '1' && hook[1] == '\0' &&
+        tries > instance->getField_Byte(kTriesLeftField)) {
+      unsetenv("CHOUPI_TEST_FAIL_OWNERPIN_RESTORE_ONCE");
+      Context::getActiveContext().setPendingSystemExceptionReason(5);
+      throw Exceptions::SystemException;
+    }
+#endif
+    instance->setField_ByteDurable(kTriesLeftField, tries);
+  } catch (...) {
+    // SP-PIN-RESTORE-FAILURE: classic checkPIN sets the validated flag before
+    // restoring the count, so a failed write must not leave the PIN validated.
+    if (instance->getNativeSessionField_Byte(kValidatedFlag) != 0) {
+      instance->setNativeSessionField_Byte(kValidatedFlag, 0);
+    }
+    throw;
+  }
 }
 
 jbool_t runtime_RuntimeBridge_ownerPinGetValidated(

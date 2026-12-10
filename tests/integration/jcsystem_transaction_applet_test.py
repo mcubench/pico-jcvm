@@ -83,6 +83,11 @@ def main() -> int:
               "allocation during case 187"),
     )
     parser.add_argument(
+        "--inject-ownerpin-restore", action="store_true",
+        help=("SP-PIN-RESTORE-FAILURE: fail the retry-count restore after a "
+              "correct classic OwnerPIN.check during case 187"),
+    )
+    parser.add_argument(
         "--restore-existing", action="store_true",
         help="reuse saved emulator memory and restore the installed applet",
     )
@@ -129,6 +134,8 @@ def main() -> int:
         os.environ["CHOUPI_TEST_FAIL_SCRATCH_ALLOC_ONCE"] = "1"
     if args.inject_ownerpin_session_alloc:
         os.environ["CHOUPI_TEST_FAIL_OWNERPIN_SESSION_ALLOC_ONCE"] = "1"
+    if args.inject_ownerpin_restore:
+        os.environ["CHOUPI_TEST_FAIL_OWNERPIN_RESTORE_ONCE"] = "1"
     if args.inject_frame_alloc_depth:
         os.environ["CHOUPI_TEST_FAIL_FRAME_INSERT_DEPTH"] = str(
             args.inject_frame_alloc_depth)
@@ -455,9 +462,12 @@ def main() -> int:
                     else cases
                 )
                 for p1, expected, label in selected_cases:
-                    if p1 == 187 and args.inject_ownerpin_session_alloc:
+                    if p1 == 187 and (args.inject_ownerpin_session_alloc or
+                                      args.inject_ownerpin_restore):
+                        # Both faults: SystemException NO_RESOURCE, the attempt
+                        # stays charged and the PIN is not validated.
                         injected = exchange(connection, bytes((0x80, 0, p1, 0, 0)),
-                                            "injected OwnerPIN session allocation failure")
+                                            "injected OwnerPIN failure")
                         after = exchange(connection, bytes((0x80, 0, p1, 0, 0)),
                                          "OwnerPIN validation after allocation failure")
                         if injected != b"\xe5\x00\x02\x00" or after != expected:

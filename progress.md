@@ -44288,3 +44288,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The oracle can no longer pass vacuously.
 - Decision: Keep.
 - Artifacts/logs: none.
+
+## 2026-12-10 SP-PIN-RESTORE-FAILURE: a failed retry-count write clears validation (6 min)
+
+- Step-Id: `20261210-2237-ownerpin-restore-failure`
+- Task: `SP-PIN-RESTORE-FAILURE` (security-plans.md)
+- When: '2026-12-10 22:31' - '2026-12-10 22:37' by `date` (start = previous commit time). Note: the previous record `20261210-2231-util-compare-header` was committed at 22:30 by `date`; its Step-Id is one minute ahead.
+- Model: `Claude Opus 5.5`
+- Change: The concern from `20261203-1358-ownerpin-retry-review` is confirmed. Classic ROM `OwnerPIN.checkPIN` sets the validated flag and then calls `ownerPinSetTries(tryLimit)`. If that durable write fails, `check` throws but `isValidated()` returns true. Fixed natively, with no ROM Java change: `runtime_RuntimeBridge_ownerPinSetTries` (`choupi/src/native_owner_pin.cpp`) clears the PIN's validated session flag on any failed write, then rethrows. The precomparison charge is unchanged. New PC test hook `CHOUPI_TEST_FAIL_OWNERPIN_RESTORE_ONCE` fails one restoring write (value above the current count) as a failed durable commit does (SystemException NO_RESOURCE). The probe runner gains `--inject-ownerpin-restore` (case 187, same oracle as the session-allocation injection). `tools/test-scratch-alloc-vpcd` now runs both 187 injections; the session-allocation one previously had no runner.
+- Validation: Hooks build, case 187 `--inject-ownerpin-restore`: green `e5000200` then `00010301`. Red (hook kept, clearing removed): `injected=e5000201`, so the PIN stayed validated. `--inject-ownerpin-session-alloc` passes. `tools/test-scratch-alloc-vpcd` 36 PASS, 0 FAIL. Normal PC: `tools/test-jcsystem-transaction-applet` 185/0. ARM max_crypto with no C/C++ warnings. 22A9: `CYCLE:PASS target=choupi firmware=jcvm profile=max_crypto mode=normal` UF2 `20301911…6213`, 18/18, jcsystem-transaction-physical 42/0.
+- Result: A failed post-comparison restore can no longer leave a classic OwnerPIN validated, and the attempt stays charged. Not shown on hardware: the fault itself (PC-only hook).
+- Decision: Keep. Formal status stays with the reviewer or user.
+- Artifacts/logs: `artifacts/logs/cycle-choupi-20261210T213710Z.log`

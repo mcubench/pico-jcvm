@@ -86,7 +86,10 @@ and [physical tier](../../progress.md#2026-12-10-physical-security-tier-on-22a9-
   and ensure a failed post-comparison restore cannot leave validation set.
   Coordinate with PROFILE-01 if the classic check is migrated to native code.
   Cite `20261203-1358-ownerpin-retry-review`; replace emulator stderr-only
-  citations with client assertions where available.
+  citations with client assertions where available. **Confirmed and fixed
+  natively in `20261210-2237-ownerpin-restore-failure`**: a failed tries write
+  clears validation (hook `--inject-ownerpin-restore`, red `e5000201`, green
+  `e5000200`). Physical fault injection remains out of reach (PC-only hook).
 - [ ] **SP-LEGACY-RECOVERY · CAPIN-01, REV6-N2 / REV6-D14.**
   Inventory retained old-format stores, exact source and fixture hashes,
   and existing dependency checks. Check recovery and independent package
