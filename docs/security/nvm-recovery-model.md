@@ -1,0 +1,49 @@
+# NVM recovery model (SP-NVM-RECOVERY-MODEL)
+
+What the host store, model and injection checks cover for interrupted
+persistent operations, and what only a power-cut rig can show. State at
+`20261210-2237-ownerpin-restore-failure`. Owners: INSTALL gaps go to
+DR-09-INSTALL, PUT KEY to REV6-B7, physical tears to SP-PHYSICAL-TEAR.
+No requirement status is assigned here.
+
+Legend: **cut model** means a simulated power cut at every flash
+operation (or a randomized sample) in the RP2350 overlay test
+(`tests/unit/rp2350_fs_overlay`, `SimulatedPowerCut` thrown from
+`flash_safe_execute`). **Failure injection** means a write or allocation
+made to fail without losing power. **Hardware** means a physical
+interruption on a token.
+
+## Matrix
+
+| Operation | Old-or-new committed state | Retry state after recovery | Evidence | Gap |
+| --- | --- | --- | --- | --- |
+| Single tag commit (`fs_commit_tag`, the durable-write primitive) | Cut model: `commit_tag_every_power_cut_is_atomic` | — | `tools/test-rp2350-fs-overlay` | Hardware |
+| Journal append and grouped records | Cut model: `journal_append_every_power_cut_is_atomic`, `journal_group_every_power_cut_is_atomic` | — | same | Hardware |
+| Multi-record filesystem snapshot | Cut model: `filesystem_1000_randomized_multi_record_power_cuts_are_atomic`; CRC fallback to the previous generation | — | same | Hardware |
+| Applet transaction (begin/commit/abort) | Functional: rollback of fields, arrays, created objects, nested commits (`persistent_transaction_test`, ~80 cases) | Failed promotion and alias writes retry the same live object | `tools/test-persistent-transaction`, probe cases | **Not cut-modeled at the applet level**: commit is reduced to the journal/commit primitives above |
+| Transaction capacity and allocation | Functional: snapshot allocation/growth failure keeps commit capacity | — | `snapshot_allocation_failure_*`, `snapshot_growth_failure_*` | — |
+| Non-atomic copy/fill | Functional: survives an overlapping atomic write and abort | — | `non_atomic_array_range_survives_overlapping_atomic_write_and_abort`; scratch-allocation injection (`tools/test-scratch-alloc-vpcd`) | A partial result after a tear is permitted (AGENTS.md); not modeled |
+| INSTALL journal | Cut model: `install_journal_clear_1000_power_cuts_recover_old_or_cleared_state`; functional journal commit/rollback/erase | Lifecycle recovery removes unenabled staged loads | `tools/test-rp2350-fs-overlay`, `tools/test-install-failure-inventory-vpcd` | Full INSTALL under cuts: DR-09-INSTALL |
+| Package DELETE | Cut model: `package_delete_compaction_recovers_atomically_after_power_cuts`; transactional prefix delete restores after partial erase | `lifecycle_recovery_finishes_package_delete_after_filesystem_commit` | same | Hardware |
+| Persistent reclamation (GC) | Cut model: `persistent_reclamation_1000_power_cuts_recover_old_or_clean_state_and_retry` | Retry after recovery is part of that case | same | Hardware |
+| CAP registry metadata | Cut model: `cap_registry_metadata_update_recovers_previous_header_after_cut`, `cap_registry_mirror_preserves_installed_header_after_cut` | — | same | Hardware |
+| Legacy layout migration | Cut model: `legacy_migration_recovers_after_power_cut` | — | same | — |
+| Rollback sync failure | Failure injection: `failed_rollback_sync_quarantines_until_reset_restores_committed_state` | Quarantine until reset | same | — |
+| OwnerPIN retry charging | Functional: durable tag commit inside a transaction (`commit_tag_is_durable_inside_transaction_without_others`); probe cases 103–105 (abort and restart) | Failed restore clears validation (`--inject-ownerpin-restore`) | `tools/test-scratch-alloc-vpcd`, `tools/test-jcsystem-transaction-applet` | **No cut model of a presentation**: the charge rests on the commit-tag primitive. Cut between charge and comparison: hardware only |
+| SCP03 failed-authentication counter (GP-03) | Functional: counter and lock (`scp03_keys_test`, `tools/test-scp03-rate-limit-vpcd`) | — | same | **Not cut-modeled**; counter write is a single tag commit |
+| PUT KEY | Functional: restore failure maps to `6F00` | — | REV6-B7 | Guaranteed discard after restore failure and cut behavior: REV6-B7 |
+| Interruption during recovery | Partly: recovery is idempotent in the lifecycle cases (`*_recovered_again` checks), and reclamation cuts include retry | — | `tools/test-rp2350-fs-overlay` | **No nested cut** (a cut during recovery of a cut) for journal or snapshot recovery |
+
+## Findings
+
+- The commit primitives (tag commit, journal append and group, snapshot)
+  have exhaustive or 1000-trial cut models. Every higher operation that
+  reduces to them inherits atomicity only as far as that reduction is
+  right, and the reduction itself is checked functionally, not under cuts.
+- Not modeled: a nested cut during recovery, a cut inside an applet-level
+  transaction commit, a cut between the OwnerPIN charge and the comparison,
+  and a cut during the GP-03 counter update. The last two are single
+  durable tag writes, so the primitive model covers the write but not the
+  ordering around it.
+- No failed invariant was found in the reviewed checks. This document ran
+  no new tests.

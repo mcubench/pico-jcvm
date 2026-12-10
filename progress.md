@@ -44336,3 +44336,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The VPCD framing and SCP03 key/KDF/CMAC host checks run under both sanitizers.
 - Decision: Keep. Remaining: an offline CI job for the sanitized set, then interpreter and native-library targets.
 - Artifacts/logs: none.
+
+## 2026-12-10 SP-NVM-RECOVERY-MODEL: recovery coverage matrix (15 min)
+
+- Step-Id: `20261210-2304-nvm-recovery-model`
+- Task: `SP-NVM-RECOVERY-MODEL` (security-plans.md)
+- When: '2026-12-10 22:49' - '2026-12-10 23:04' by `date` (start = previous commit time; a VPCD tier run proceeded in parallel)
+- Model: `Claude Opus 5.5`
+- Change: New `docs/security/nvm-recovery-model.md`. For each persistent operation it records old-or-new and retry-state coverage: commit primitives, transactions, capacity, non-atomic copy/fill, INSTALL journal, DELETE, reclamation, registry, migration, rollback sync failure, OwnerPIN charging, the GP-03 counter, PUT KEY and recovery re-entry. Each row is classed as cut model, failure injection, functional or hardware, with an owner. Unmodeled: nested cuts during recovery, cuts inside an applet-level commit, the PIN charge/compare and GP-03 counter ordering around their single durable writes.
+- Validation: Case names were taken from `tests/unit/rp2350_fs_overlay/rp2350_fs_overlay_test.cpp`, `tests/unit/persistent_transaction/persistent_transaction_test.cpp` and `tests/unit/persistent_inventory` in this session. No new test runs. Documentation only.
+- Result: Each gap has a stated owner.
+- Decision: Keep.
+- Artifacts/logs: none.

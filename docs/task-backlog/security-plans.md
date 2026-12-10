@@ -89,7 +89,9 @@ and [physical tier](../../progress.md#2026-12-10-physical-security-tier-on-22a9-
   install/delete, non-atomic copy/fill, PIN retry charging and secure-channel
   state. Record which boundaries are modeled, genuine hardware gaps and
   any failed invariants. Coordinate INSTALL with DR-09-INSTALL and PUT KEY
-  with REV6-B7 so each gap has one implementation owner.
+  with REV6-B7 so each gap has one implementation owner. Matrix: [nvm-recovery-model.md](../security/nvm-recovery-model.md)
+  (`20261210-2304-nvm-recovery-model`); unmodeled: nested cuts during
+  recovery, applet-level commit cuts, PIN charge/compare and GP-03 counter ordering.
 - [ ] **SP-PIN-RESTORE-FAILURE · SEC-INTEGRATION-GP03 / SEC_INV_015/022.**
   Classic OwnerPIN sets the validated flag before restoring the try limit,
   while the native predecrement variant restores the limit first. Confirm the
