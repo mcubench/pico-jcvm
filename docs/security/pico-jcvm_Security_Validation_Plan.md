@@ -1,7 +1,7 @@
 # pico-jcvm – Security Validation Plan
 
 **Project:** [mcubench/pico-jcvm](https://github.com/mcubench/pico-jcvm)
-**Requirements baseline:** *Java Card Virtual Machine – Security Requirements, Invariants and Verification Strategy*, version 2.0
+**Requirements baseline:** *Java Card Virtual Machine – Security Requirements, Invariants and Verification Strategy*, version 3.0 ([requirements](Java_Card_VM_Security_Requirements_v3.md))
 **Development style:** agentic (LLM agents guided by `AGENTS.md`, `TODO.md`, `progress.md`, skills and acceptance gates)
 
 > This plan is based on the project README only; the source code was not inspected. Adjust the steps to what the code actually contains.
@@ -128,7 +128,7 @@ Run the victim / attacker / cooperator test from Section 4.4 on real hardware. *
 
 - Cut power under program control, e.g. per-port USB power switching (`uhubctl`) or a relay driven by a second Pico.
 - Randomize the cut point during APDU loops; also cut power during recovery itself.
-- Separately test that CCID `IccPowerOff` clears transient memory and authentication state (INV-24).
+- Separately test that CCID `IccPowerOff` clears transient memory and authentication state (SEC_INV_024).
 
 ---
 

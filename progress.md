@@ -44132,3 +44132,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The README support statement is sourced and dated.
 - Decision: Keep. A ranking can return only with a reproducible dated comparison.
 - Artifacts/logs: none.
+
+## 2026-12-10 SP-SECURITY-DOCS: validation-plan baseline label, SEC_INV_024 reference, builder status (1 min)
+
+- Step-Id: `20261210-2104-security-docs-labels`
+- Task: `SP-SECURITY-DOCS` (first items) / `DR-10-PLAN`
+- When: '2026-12-10 21:03' - '2026-12-10 21:04' by `date`
+- Model: `Claude Opus 5.5`
+- Change: `docs/security/pico-jcvm_Security_Validation_Plan.md`: the requirements baseline now reads version 3.0, linked to `Java_Card_VM_Security_Requirements_v3.md` (the document says version 3.0). The `IccPowerOff` reset test cites `SEC_INV_024` instead of a bare `INV-24`, which collides with the product SPEC's INV-24. `docs/security_testing_plan_opus_20261207.md` item 2 records that the three comparison builders now regenerate their sources (`20261210-2020`).
+- Validation: Checked against the v3 document header, the SEC_SPEC mapping and the builder step. Documentation only.
+- Result: These labels are current. The architecture C3/C5/C7/C8/C11 and inventory G4/G13/G16/G23 reconciliation in SP-SECURITY-DOCS remains.
+- Decision: Keep.
+- Artifacts/logs: none.

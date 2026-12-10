@@ -73,6 +73,7 @@ Still open:
 
 1. ~~**Fix the broken security unit tests.**~~ **Done** in `7475d16b` (§3). Five unit binaries run again. `tools/test-security-unit` now runs them all; until a hook or CI runs it (item 11), a fix can still break them unnoticed.
 2. **Close the reproducibility gaps in the committed harnesses.** All three campaigns' sources are now in `tests/redteam/` (`3dbfe6b8`, `0ac53c5f`), but some still depend on state that only exists in `build/` or was never scripted:
+   - Done in `20261210-2020`: the bytecode, capdiff and native-SIO comparison builders recreate their pinned source trees through `tests/redteam/extract-source` and run from an empty `build/`.
    - `review-20261207b-native-sio/build-controls`: `prepare-controls.py` patches `InvokeSpecialApplet.java` and a Campaign A H05 JCA in place under `build/`, and no script records where that JCA came from. Make the patch produce a new file from committed inputs.
    - No build script was kept for `native_parse_driver.cpp` and `trace-throws.cpp` (capdiff), `AllocationProbe.java` (RTK-04), `RawDeleteProbe.java` (RTK-07 physical) or `Rtk01PhysicalSender.java`.
    - `review-20261207-bytecode/build-current-host` needs a source snapshot in `build/` that nothing recreates.

@@ -25,7 +25,8 @@ and [physical tier](../../progress.md#2026-12-10-physical-security-tier-on-22a9-
   and Tier T evidence do not. Feed the map to SEC-VAL / ONCARD-BCV for the
   subsequent design decision. [Architecture](../security/architecture-security.md#1-verifier-decision)
 - [ ] **SP-SECURITY-DOCS · REV6-TRACKER / DR-10-PLAN.**
-  Update the v2.0 label in the validation plan to the v3 baseline and correct
+  Done in `20261210-2104-security-docs-labels`: the validation plan cites the v3
+  baseline and SEC_INV_024. Update the v2.0 label in the validation plan to the v3 baseline and correct
   its reset invariant reference to SEC_INV_024. Reconcile architecture C3,
   C5, C7, C8, C11 and inventory G4, G13, G16, G23 with the current source
   and evidence. In particular, keep the G4 restore gap, scope G13 to legacy
