@@ -43863,3 +43863,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: A missing emulator no longer fails the first VPCD runner.
 - Decision: Keep.
 - Artifacts/logs: none.
+
+## 2026-12-10 security testing plan: VPCD emulator build fix (duration not measured)
+
+- Step-Id: `20261210-1510-plan-vpcd-build-pc`
+- Task: User-requested plan update for `a908c191`.
+- When: recorded on 2026-12-10 (host clock).
+- Model: `Claude Opus 5.5`
+- Change: `docs/security_testing_plan_opus_20261207.md` item 11, clean-tree open item: the missing-emulator gap is marked fixed in `a908c191`, verified only against a fake build tree.
+- Validation: Documentation only.
+- Result: Plan reflects the runner fix.
+- Decision: Keep.
+- Artifacts/logs: `docs/security_testing_plan_opus_20261207.md`
