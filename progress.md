@@ -43814,3 +43814,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: `rollback-failure-physical` passes on current firmware.
 - Decision: Keep.
 - Artifacts/logs: `build/sec-physical-wt/artifacts/logs/rollback-failure-physical-20261210T090305Z.log`, `build/sec-physical-wt/artifacts/logs/cycle-choupi-20261210T090448Z.log`
+
+## 2026-12-10 physical security tier on 22A9 with its handoff entry listed (7 min)
+
+- Step-Id: `20261210-1327-physical-tier-listed`
+- Task: User-requested: run `tools/test-security-unit --tier physical` on 22A9 while the run is listed in the handoff `## Active PC/SC runs` section (first use of `PICO_JCVM_PCSC_OWN_RUN`, `fd3fdb7a`).
+- When: '2026-12-10 13:27:48' - '2026-12-10 13:34:36' (host clock).
+- Model: `Claude Opus 5.5`
+- Change: none to code. HANDOFF listed `- 22A9DEAAA3D09795: run=20261210-1327-physical-tier-listed …` during the run, restored to `- none` after it, and records the new 22A9 image.
+- Validation: preflight: no live campaign; 22A9 on USB with EE11, F42D, 07E7; with the entry listed, `pcsc_busy_reason` printed `handoff_active_run` without the run ID and nothing with it. `TEST:SUMMARY tier=physical pass=12 fail=0 skip=0`, rc=0: cap-malformed, dead-branch, key-confusion, sio-cross-aid, static-offset, scp03-failure (5/5), same-cap-siblings, same-cap-transients, jcsystem-transaction, rtk06, allocation-pressure (197 s), rollback-failure (132 s, diagnostic UF2 `4266fd06…e078`, `ROLLBACK:SUMMARY` prepare-cold/run/verify-cold fail=0).
+- Result: Runner proceeded with its own entry listed. 22A9 ends on normal max_crypto UF2 `844d12bfbcadf6100070bc54a25f50229b6a2e95b93cc0879ba43ebaf342e4db` (CPLC source `90dcd0ce`, another session's HEAD at build time), 18/18 runtime, no FAULT, GP listing ISD-only.
+- Decision: Keep as development evidence; not empty-card acceptance (INV-27). Manual physical runners (`scp03-rate-limit`, `rmi-arrays`) not run.
+- Artifacts/logs: `artifacts/logs/physical-tier-22A9-listed-20261210.log`, `artifacts/logs/rollback-failure-physical-20261210T123224Z.log`, `artifacts/logs/cycle-choupi-20261210T123406Z.log`, `build/tests/security-unit/*-physical.log`.
