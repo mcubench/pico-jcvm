@@ -44625,3 +44625,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The NVM-02 documentation states the cut model correctly.
 - Decision: Keep.
 - Artifacts/logs: none.
+
+## 2026-12-11 RV-20261106-16: measure branch-boundary rescan cost on ARM (2 min)
+
+- Step-Id: `20261211-0058-branch-rescan-measure`
+- Task: `RV-20261106-16` (prerequisite of CAPIN-08's cache)
+- When: '2026-12-11 00:56' - '2026-12-11 00:58' by `date` (start = previous commit time)
+- Model: `Claude Opus 5.5`
+- Change: New `tools/build-branch-rescan-probe` generates and converts a local probe applet (package `A000000151000B00`). It holds four copies of the same counting loop after 0, 256, 1024 and 4096 bytes of straight-line padding, so each taken backward branch targets that method offset. New `tools/measure-branch-rescan-physical` installs it on one token (refusing if the AID exists), times n=0 and n=1000 five times per variant with `tests/hardware/ApduTimer.java`, prints medians and per-iteration µs, and deletes the package on exit. No firmware change.
+- Validation: VPCD functional check (normal PC build) with n=10: all four variants return the expected sum 45 + K/4 (`002D/006D/012D/042D 9000`). Physical on 22A9DEAAA3D09795 (normal UF2 `7edee453…7d69`; handoff `- none`, pgrep clean): `MEASURE:BRANCH` per-iteration 31, 57, 137 and 456 µs at target offsets ~0, 256, 1024 and 4096 B (n0 10–16 ms, n1000 41/68/149/472 ms), `PHYSICAL:CLEANUP_PASS`. The slope is about 0.10 µs per scanned byte, matching `is_instruction_start` rescanning from method start on every taken branch (`pc_t.hpp` `setBranchFromOffset`).
+- Result: The rescan cost is linear in branch-target offset: about 15× per iteration for a loop 4 KiB into its method. A cached instruction-start bitmap would cost code size / 8 bytes; the LOAD pass already computes one.
+- Decision: Keep the measurement. Any cache stays a proposal until the XOR/fetch-decode reprofile in the reviews row, with bounds checks and package invalidation kept.
+- Artifacts/logs: `artifacts/logs/branch-rescan-physical-20261211T*.log` (git-ignored).

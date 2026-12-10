@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+# RV-20261106-16 probe: the same counting loop placed after 0, 256, 1024 and
+# 4096 bytes of straight-line padding, so each taken backward branch targets
+# a growing method offset. INS 0x10, P1 = variant (0-3), data = loop count
+# (u2); the response is the loop sum (u2) so the work is observable.
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+base="${repo_root}/build/branch-rescan-probe"
+kit="$("${repo_root}/tools/fixture-path" toolchain.jc305)"
+java8_home="${JAVA8_HOME:-${repo_root}/.local-toolchain/java8}"
+rm -rf "${base}"
+mkdir -p "${base}/src/branchrescan" "${base}/classes" "${base}/output"
+
+python3 -I - "${base}/src/branchrescan/BranchRescanApplet.java" <<'PY'
+import sys
+paddings = (0, 256, 1024, 4096)
+def method(index, padding):
+    # sload_3, sconst_1, sadd, sstore_3: 4 bytes per statement.
+    pad = "\n".join("    p = (short)(p + 1);" for _ in range(padding // 4))
+    return f"""
+  private static short loop{index}(short n) {{
+    short s = 0;
+    short p = 0;
+{pad}
+    for (short i = 0; i < n; i++) s += i;
+    return (short)(s + p);
+  }}"""
+methods = "".join(method(i, p) for i, p in enumerate(paddings))
+cases = "\n".join(f"      case {i}: value = loop{i}(n); break;" for i in range(len(paddings)))
+open(sys.argv[1], "w").write(f"""package branchrescan;
+import javacard.framework.APDU;
+import javacard.framework.Applet;
+import javacard.framework.ISO7816;
+import javacard.framework.ISOException;
+import javacard.framework.Util;
+public final class BranchRescanApplet extends Applet {{
+  private BranchRescanApplet() {{ register(); }}
+  public static void install(byte[] b, short o, byte l) {{ new BranchRescanApplet(); }}
+{methods}
+  public void process(APDU apdu) {{
+    if (selectingApplet()) return;
+    byte[] buffer = apdu.getBuffer();
+    if (buffer[ISO7816.OFFSET_INS] != 0x10) ISOException.throwIt(ISO7816.SW_INS_NOT_SUPPORTED);
+    apdu.setIncomingAndReceive();
+    short n = Util.getShort(buffer, ISO7816.OFFSET_CDATA);
+    short value;
+    switch (buffer[ISO7816.OFFSET_P1]) {{
+{cases}
+      default: ISOException.throwIt(ISO7816.SW_INCORRECT_P1P2); return;
+    }}
+    Util.setShort(buffer, (short)0, value);
+    apdu.setOutgoingAndSend((short)0, (short)2);
+  }}
+}}
+""")
+PY
+"${repo_root}/tools/env" "${java8_home}/bin/javac" -source 1.7 -target 1.7 -Xlint:-options \
+  -classpath "${kit}/lib/api_classic.jar" -d "${base}/classes" \
+  "${base}/src/branchrescan/BranchRescanApplet.java"
+env "JAVA_HOME=${java8_home}" "PATH=${java8_home}/bin:${PATH}" \
+  "${repo_root}/tools/env" java "-Duser.home=${base}" "-Djc.home=${kit}" \
+  -cp "${kit}/lib/tools.jar" com.sun.javacard.converter.Main -nobanner -i \
+  -classdir "${base}/classes" -exportpath "${kit}/api_export_files" \
+  -d "${base}/output" -out CAP -applet 0xA0:0:0:1:0x51:0:0x0B:0:1 \
+  branchrescan.BranchRescanApplet branchrescan 0xA0:0:0:1:0x51:0:0x0B:0 1.0
+cap="${base}/output/branchrescan/javacard/branchrescan.cap"
+[[ -s "${cap}" ]] || { echo "ERROR: converter produced no CAP" >&2; exit 1; }
+sha256sum "${cap}"

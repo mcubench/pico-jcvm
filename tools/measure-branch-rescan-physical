@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+# RV-20261106-16: time the same 1000-iteration loop whose backward branch
+# targets method offsets of about 0, 256, 1024 and 4096 bytes, on one token.
+# Each variant runs with n=0 and n=1000; the difference divided by 1000 is the
+# per-iteration cost, which includes the branch-target instruction-start scan.
+set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
+
+require_host_usb_access
+[[ $# -eq 1 ]] || die "usage: PICO_JCVM_HOST_USB_ACCESS=1 ./tools/measure-branch-rescan-physical '<exact PC/SC reader name>'"
+reader_name="$1"
+package_aid="A000000151000B00"
+applet_aid="A000000151000B0001"
+gp_jar="${repo_root}/.local-toolchain/globalplatformpro/tool/target/gp.jar"
+gp=("${repo_root}/tools/env" java -jar "${gp_jar}" "--reader=${reader_name}")
+base="${repo_root}/build/branch-rescan-probe"
+timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
+log="${repo_root}/artifacts/logs/branch-rescan-physical-${timestamp}.log"
+mkdir -p "${repo_root}/artifacts/logs"
+installed_here=0
+
+cleanup() {
+  local status=$?
+  trap - EXIT
+  if (( installed_here )); then
+    if timeout 60s "${gp[@]}" --delete "${package_aid}" --force >>"${log}" 2>&1; then
+      echo "PHYSICAL:CLEANUP_PASS package=${package_aid}" | tee -a "${log}"
+    else
+      echo "PHYSICAL:CLEANUP_FAIL package=${package_aid}" | tee -a "${log}"
+      status=1
+    fi
+  fi
+  exit "${status}"
+}
+trap cleanup EXIT
+
+"${repo_root}/tools/build-branch-rescan-probe" > "${log}.build" 2>&1 ||
+  die "probe build failed; see ${log}.build"
+cap="${base}/output/branchrescan/javacard/branchrescan.cap"
+pcsc_refresh_if_reader_missing "${reader_name}"
+list="$(timeout 30s "${gp[@]}" --list 2>&1)" || die "GPPro list failed"
+grep -Fq "${package_aid}" <<<"${list}" &&
+  die "probe package ${package_aid} already present; refusing to replace it"
+timeout 120s "${gp[@]}" --install "${cap}" >>"${log}" 2>&1 || die "install failed; see ${log}"
+installed_here=1
+"${repo_root}/tools/env" javac -d "${base}/timer" "${repo_root}/tests/hardware/ApduTimer.java"
+
+args=("SELECT=00A4040009${applet_aid}")
+for variant in 0 1 2 3; do
+  args+=("V${variant}N0x5=80100${variant}00020000" "V${variant}N1000x5=80100${variant}000203E8")
+done
+timeout 600s "${repo_root}/tools/env" java -cp "${base}/timer" ApduTimer "${reader_name}" \
+  "${args[@]}" | tee -a "${log}"
+
+python3 - "${log}" <<'PY' | tee -a "${log}"
+import re, statistics, sys
+times = {}
+for line in open(sys.argv[1]):
+    m = re.match(r"APDU:RESULT label=(V\d)N(\d+) round=\d+ sw=(\w+) data=\w* elapsed_ms=(\d+)", line)
+    if m:
+        if m.group(3) != "9000":
+            raise SystemExit(f"MEASURE:FAIL {line.strip()}")
+        times.setdefault((m.group(1), int(m.group(2))), []).append(int(m.group(4)))
+offsets = {"V0": 0, "V1": 256, "V2": 1024, "V3": 4096}
+for variant, offset in offsets.items():
+    base = statistics.median(times[(variant, 0)])
+    loop = statistics.median(times[(variant, 1000)])
+    print(f"MEASURE:BRANCH target_offset~{offset} n0_ms={base} n1000_ms={loop} "
+          f"per_iteration_us={(loop - base):.0f}")
+PY
