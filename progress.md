@@ -43826,3 +43826,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Runner proceeded with its own entry listed. 22A9 ends on normal max_crypto UF2 `844d12bfbcadf6100070bc54a25f50229b6a2e95b93cc0879ba43ebaf342e4db` (CPLC source `90dcd0ce`, another session's HEAD at build time), 18/18 runtime, no FAULT, GP listing ISD-only.
 - Decision: Keep as development evidence; not empty-card acceptance (INV-27). Manual physical runners (`scp03-rate-limit`, `rmi-arrays`) not run.
 - Artifacts/logs: `artifacts/logs/physical-tier-22A9-listed-20261210.log`, `artifacts/logs/rollback-failure-physical-20261210T123224Z.log`, `artifacts/logs/cycle-choupi-20261210T123406Z.log`, `build/tests/security-unit/*-physical.log`.
+
+## 2026-12-10 security testing plan: record the listed 22A9 physical-tier run (duration not measured)
+
+- Step-Id: `20261210-1400-plan-listed-tier`
+- Task: User-requested: add the 13:27 physical-tier run on 22A9 (Step-Id `20261210-1327-physical-tier-listed`) to the security testing plan.
+- When: recorded on 2026-12-10 14:00 (host clock).
+- Model: `Claude Opus 5.5`
+- Change: `docs/security_testing_plan_opus_20261207.md`: item 11 adds the third full physical run (12/12, run listed in the handoff, `PICO_JCVM_PCSC_OWN_RUN`, final image `844d12bf…`); the §2 reset/power-loss row and the §6 risk text cite both 22A9 runs and firmware source `14c7765d`.
+- Validation: Documentation only. `git diff --stat 14c7765d 90dcd0ce -- choupi/ CMakeLists.txt` is empty, so both 22A9 runs tested the same firmware source.
+- Result: The plan records the run.
+- Decision: Keep.
+- Artifacts/logs: `artifacts/logs/physical-tier-22A9-listed-20261210.log`.
