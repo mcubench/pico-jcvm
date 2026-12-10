@@ -43788,3 +43788,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: rollback-failure passes on current firmware and its cleanup restored a normal image: `ab1b8c13484cc5229e44613841475a603b1faf70e7e363393d9e15c7184d9f8d` (CPLC source `afa352c7`), 18/18 runtime, no FAULT, GP listing ISD-only. The run was not listed in the handoff, because the runner refuses while that section names any run.
 - Decision: Keep as development evidence; not empty-card acceptance (INV-27). Manual physical runners (`scp03-rate-limit`, `rmi-arrays`) not run.
 - Artifacts/logs: `artifacts/logs/physical-tier-22A9-20261210.log`, `artifacts/logs/rollback-failure-physical-20261210T075105Z.log`, `artifacts/logs/cycle-choupi-20261210T075330Z.log`, `build/tests/security-unit/*-physical.log`.
+
+## 2026-12-10 PC/SC preflight: ignore the caller's own handoff entry (duration not measured)
+
+- Step-Id: `20261210-1003-pcsc-own-run`
+- Task: User-requested: let a PC/SC runner proceed while its own run is listed in the handoff `## Active PC/SC runs` section, so other sessions can see the token is busy.
+- When: recorded on 2026-12-10 10:03 (host clock).
+- Model: `Claude Opus 5.5`
+- Change: `tools/common.sh` `pcsc_handoff_clear` ignores entries carrying the whitespace-separated field `run=$PICO_JCVM_PCSC_OWN_RUN` (exact match; unset means nothing is ignored). Any other entry, including one on the same token, still blocks; an empty section still blocks. HANDOFF and SESSION_CONTINUITY document the `- <chip ID>: run=<Step-Id> …` entry form. Matching by chip ID alone was rejected: it would hide another session's run on the same token.
+- Validation: `tests/unit/pcsc_preflight_test.sh` 17/17 (5 new: own entry ignored, unset ID busy, ID prefix busy, other entry on same token busy, empty section busy). Red: `own_entry_is_ignored` fails against HEAD `tools/common.sh`. No USB or PC/SC used.
+- Result: Runners started with `PICO_JCVM_PCSC_OWN_RUN=<Step-Id>` run while that entry is listed.
+- Decision: Keep.
+- Artifacts/logs: none.

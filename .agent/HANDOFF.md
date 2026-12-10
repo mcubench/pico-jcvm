@@ -7,7 +7,8 @@ Updated 2026-12-10. See [TODO](../TODO.md) and [external requests](EXT_REQUESTS.
 
 PC/SC runners (`tools/test-security-unit`, `tools/test-gp-get-data-vpcd`,
 `pcsc_refresh_if_reader_missing`) refuse or skip unless this section is exactly
-`- none`. List a live run here as `- <chip ID>: <what, until when>`.
+`- none`. List a live run here as `- <chip ID>: run=<Step-Id> <what, until when>`;
+a runner started with `PICO_JCVM_PCSC_OWN_RUN=<Step-Id>` ignores only that entry.
 
 ## Last observed physical state
 - 22A9DEAAA3D09795 (reader suffix `03 00`) runs normal max_crypto UF2

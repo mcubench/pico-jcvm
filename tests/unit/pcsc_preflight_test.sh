@@ -23,6 +23,15 @@ check handoff_none_with_prose_is_clear 'pcsc_handoff_clear "${work}/prose.md"'
 check handoff_none_plus_entry_is_busy '! pcsc_handoff_clear "${work}/two.md"'
 check handoff_missing_section_is_busy '! pcsc_handoff_clear "${work}/nosection.md"'
 check handoff_missing_file_is_busy '! pcsc_handoff_clear "${work}/absent.md"'
+printf '## Active PC/SC runs\n- 22A9: run=20261210-0900-x security tier\n' > "${work}/own.md"
+printf '## Active PC/SC runs\n- 22A9: run=20261210-0900-x tier\n- 22A9: other campaign\n' > "${work}/ownplus.md"
+check own_entry_without_run_id_is_busy '! PICO_JCVM_PCSC_OWN_RUN= pcsc_handoff_clear "${work}/own.md"'
+check own_entry_is_ignored 'PICO_JCVM_PCSC_OWN_RUN=20261210-0900-x pcsc_handoff_clear "${work}/own.md"'
+check own_run_id_prefix_is_busy '! PICO_JCVM_PCSC_OWN_RUN=20261210-0900 pcsc_handoff_clear "${work}/own.md"'
+check other_entry_on_same_token_is_busy \
+  '! PICO_JCVM_PCSC_OWN_RUN=20261210-0900-x pcsc_handoff_clear "${work}/ownplus.md"'
+printf '## Active PC/SC runs\n\n## Next\n' > "${work}/empty.md"
+check empty_section_is_busy '! PICO_JCVM_PCSC_OWN_RUN=20261210-0900-x pcsc_handoff_clear "${work}/empty.md"'
 check repository_handoff_has_section \
   'grep -qx "## Active PC/SC runs" "${repo_root}/.agent/HANDOFF.md"'
 

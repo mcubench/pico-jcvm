@@ -40,11 +40,17 @@ require_sdk() {
 # The list items ("- ...") of the handoff's "## Active PC/SC runs" section
 # must be exactly "- none"; prose in the section is ignored. A missing file or
 # section counts as an active run: fail closed (AGENTS.md).
+# An entry carrying the field run=$PICO_JCVM_PCSC_OWN_RUN is the caller's own
+# run and is ignored, so a run can be listed while it is in progress; every
+# other entry, even on the same token, still makes the section busy.
 pcsc_handoff_clear() {
   local handoff="${1:-${repo_root}/.agent/HANDOFF.md}" runs
-  runs="$(awk '/^## /{s=($0=="## Active PC/SC runs"); if(s)found=1; next}
-               s&&/^- /{print} END{if(!found)print "missing"}' "${handoff}" 2>/dev/null)" ||
-    return 1
+  runs="$(awk -v own="${PICO_JCVM_PCSC_OWN_RUN:+run=${PICO_JCVM_PCSC_OWN_RUN}}" '
+            /^## /{s=($0=="## Active PC/SC runs"); if(s)found=1; next}
+            s&&/^- /{mine=0; if(own!="")for(i=2;i<=NF;i++)if($i==own)mine=1
+                     if(mine)ours=1; else {print; others=1}}
+            END{if(!found)print "missing"; else if(ours&&!others)print "- none"}' \
+            "${handoff}" 2>/dev/null)" || return 1
   [[ "${runs}" == "- none" ]]
 }
 
