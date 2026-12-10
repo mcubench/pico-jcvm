@@ -44252,3 +44252,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The map exists for the SEC-VAL / ONCARD-BCV decision.
 - Decision: Keep. Next candidate: the BCV-04 fall-through LOAD rejection.
 - Artifacts/logs: none.
+
+## 2026-12-10 BCV-04: reject bodies whose last instruction falls through (20 min)
+
+- Step-Id: `20261210-2229-bcv04-fall-through`
+- Task: BCV-04 gap from `docs/security/admission-map.md` (SP-ADMISSION-MAP follow-up)
+- When: '2026-12-10 22:09' - '2026-12-10 22:29' by `date` (start = previous commit time)
+- Model: `Claude Opus 5.5`
+- Change: `src/cap_instruction_boundaries.hpp` `validate_control_flow` (used at LOAD and INSTALL) requires the final instruction to be goto (0x70), goto_w (0xA8), ret, a switch or a return (0x72–0x7A), or athrow (0x93). Before, a body ending in a non-terminal instruction was stored and stopped only at run time. Unit fixtures `short_branch`/`wide_branch` ended in a nop after their branch target and now end in `return`. Three new unit cases: nop end rejected, conditional-branch end rejected, athrow end accepted. `fall-through` moves to `G4_LOAD_REJECTIONS` in the malformed VPCD test. `tools/test-cap-malformed-physical` no longer lists it as a runtime image (it arrives through the G4 list). BCV-04 gets agent evidence; status unchanged.
+- Validation: `tools/test-cap-instruction-boundaries` 26/0. `tools/test-cap-malformed-vpcd --mutation fall-through`: green rejected before store; red with the old header: `load_rejected=0 registry_saved_packages=1`. Upstream CAP regressions on the normal PC build: pc-vpcd-applet 30/0, vpcd-multipackage 48/0, jcsystem-transaction 185/0, symm-crypto 217/0, javacardxsec 84 OK, rmi-arrays 42+3, sio-cross-aid 35+11, return-type 9/0, dup-x rc=0, dead-branch 4/0, jsr-reject 2/0, cap-upgrade 1/0, load-only-static 4/0, cap-package-method-ref 1/0, bytecode-pc-bounds 27/0, method-body-bounds 12/0, pqc-sio 2/0, api-crypto-extended 3/0, rmi-client 18/0, hmac 18 vectors, gppro-empty-install rc=0. ARM max_crypto with no C/C++ warnings. 22A9: `CYCLE:PASS target=choupi firmware=jcvm profile=max_crypto mode=normal` UF2 `e46e2efd…5e6f` 18/18, jcsystem-transaction-physical 42/0, dead-branch-physical PASS, cap-malformed-physical 32 LOAD rejections + 2 runtime + control (fall-through 6A80).
+- Result: Execution can no longer run off the end of an uploaded method body.
+- Decision: Keep. Formal BCV-04 status stays with the reviewer.
+- Artifacts/logs: `artifacts/logs/cycle-choupi-20261210T212758Z.log`, cap-malformed-physical log under `artifacts/logs/`

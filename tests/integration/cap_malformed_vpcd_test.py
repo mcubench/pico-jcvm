@@ -189,6 +189,7 @@ PACKAGE_TOKEN_OUT_OF_RANGE_REF = bytes((0x06, 0x8F, 0x00, 0x00))
 # runs (invalid targets, undecodable or impdep bodies).
 G4_LOAD_REJECTIONS = (
     "impdep1", "impdep2", "truncated-sipush", "zero-process-body-length",
+    "fall-through",  # BCV-04: the last instruction must not fall through
     "branch-into-operand", "branch-outside-method",
     "conditional-branch-into-operand",
     "wide-conditional-branch-into-operand", "jsr-into-operand",
@@ -922,7 +923,7 @@ def main() -> int:
         log.unlink(missing_ok=True)
     select_status = "9000" if args.mutation in (
         NARGS_CONTROL,
-        "truncated-sipush", "fall-through",
+        "truncated-sipush",
         "exception-catch-cp-out-of-range",
         "exception-handler-target-into-operand",
         "exception-handler-range-into-operand",
@@ -930,7 +931,7 @@ def main() -> int:
         "exception-handler-range-start-out-of-bounds",
     ) else "6F00"
     process_status = "9000" if args.mutation == NARGS_CONTROL else "6F00" if args.mutation in (
-        "truncated-sipush", "fall-through",
+        "truncated-sipush",
         "exception-catch-cp-out-of-range",
         "exception-handler-target-into-operand",
         "exception-handler-range-into-operand",

@@ -12,7 +12,7 @@ a runner started with `PICO_JCVM_PCSC_OWN_RUN=<Step-Id>` ignores only that entry
 
 ## Last observed physical state
 - 22A9DEAAA3D09795 (reader suffix `03 00`) runs a normal max_crypto
-  development UF2 `ccd01647…661f` from `20261210-2200-athrow-iso-subclass-throwable`
+  development UF2 `e46e2efd…5e6f` from `20261210-2229-bcv04-fall-through`
   (cycle choupi 18/18, uncommitted tree at flash time). GPPro list shows only the ISD. The probe
   package was deleted; GPPro list shows only the ISD. Not an empty-card acceptance image.
 - EE11, F42D and 07E7 were seen on USB on 2026-12-10 and not flashed. Their

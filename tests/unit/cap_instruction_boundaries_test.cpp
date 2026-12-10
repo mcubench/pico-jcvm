@@ -19,7 +19,7 @@ int main() {
     std::printf("TEST:%s %s\n", condition ? "PASS" : "FAIL", name);
   };
 
-  const uint8_t short_branch[] = {0x70, 0x02, 0x00};
+  const uint8_t short_branch[] = {0x70, 0x02, 0x7a};
   check(jcvm::cap_instruction_boundaries::validate_control_flow(
             short_branch, sizeof(short_branch)),
         "short branch to instruction start is accepted");
@@ -35,7 +35,7 @@ int main() {
             branch_outside, sizeof(branch_outside)),
         "branch to method end is rejected");
 
-  const uint8_t wide_branch[] = {0xa8, 0x00, 0x03, 0x00};
+  const uint8_t wide_branch[] = {0xa8, 0x00, 0x03, 0x7a};
   check(jcvm::cap_instruction_boundaries::validate_control_flow(
             wide_branch, sizeof(wide_branch)),
         "wide branch to instruction start is accepted");
@@ -124,6 +124,20 @@ int main() {
   check(!jcvm::cap_instruction_boundaries::validate_control_flow(
             malformed_switch, sizeof(malformed_switch)),
         "malformed switch range is rejected");
+
+  // BCV-04: the last instruction must not continue past the body.
+  const uint8_t falls_off_end[] = {0x00};
+  check(!jcvm::cap_instruction_boundaries::validate_control_flow(
+            falls_off_end, sizeof(falls_off_end)),
+        "body ending in nop falls off the end and is rejected");
+  const uint8_t conditional_at_end[] = {0x60, 0x00};  // ifeq to itself
+  check(!jcvm::cap_instruction_boundaries::validate_control_flow(
+            conditional_at_end, sizeof(conditional_at_end)),
+        "body ending in a conditional branch is rejected");
+  const uint8_t ends_in_athrow[] = {0x01, 0x93};  // aconst_null; athrow
+  check(jcvm::cap_instruction_boundaries::validate_control_flow(
+            ends_in_athrow, sizeof(ends_in_athrow)),
+        "body ending in athrow is accepted");
 
   const uint8_t unknown_opcode[] = {0xb9};
   check(!jcvm::cap_instruction_boundaries::validate_control_flow(

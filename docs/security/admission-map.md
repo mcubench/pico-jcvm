@@ -29,7 +29,7 @@ all, by run-time tags (Option B style).
 | BCV-01 opcodes valid | Undefined opcodes and impdep fail decoding | LOAD, INSTALL | `tools/test-cap-instruction-boundaries`, malformed `impdep1/2` | — |
 | BCV-02 complete operands | Every operand fits the body | LOAD, INSTALL | `truncated-sipush` (LOAD rejection), `tools/test-cap-bytecode-pc-bounds` | — |
 | BCV-03 methods in region | Header and body inside the Method component; rechecked in `callMethod` | LOAD, dispatch | `tools/test-cap-method-bounds`, `tools/test-cap-method-body-bounds`, `zero-process-body-length` | — |
-| BCV-04 decoding inside method | Decoding bounded to the body at LOAD; run-time operand fetches bounds-checked | LOAD, dispatch | `tools/test-cap-bytecode-pc-bounds` | **A body whose last instruction falls through its end is accepted at LOAD** (`fall-through` mutation: SELECT 9000, process 6F00). Fix candidate: reject bodies whose final instruction can fall through |
+| BCV-04 decoding inside method | Decoding bounded to the body at LOAD; run-time operand fetches bounds-checked | LOAD, dispatch | `tools/test-cap-bytecode-pc-bounds` | Fixed in `20261210-2229-bcv04-fall-through`: the last instruction must be goto, a switch, ret, a return or athrow, so `fall-through` is a LOAD rejection (VPCD and 22A9 6A80) |
 | BCV-05 branch targets on boundaries | Every target, taken or not | LOAD, INSTALL | `tools/test-dead-branch-vpcd`, `-physical`, branch/conditional/wide mutations | — |
 | BCV-06 branches stay in method | Targets inside the same body | LOAD, INSTALL | `branch-outside-method` | — |
 | BCV-07 switch tables | Sizes, `low<=high`, all targets | LOAD, INSTALL | four switch mutations | — |
@@ -84,8 +84,8 @@ all, by run-time tags (Option B style).
 ## Summary for the design decision
 
 - Structural verification (BCV-01 to 09, 28 to 31) is Tier T at LOAD and
-  INSTALL. The one open structural item is the BCV-04 fall-through, a small
-  fix.
+  INSTALL. The BCV-04 fall-through is rejected at LOAD since
+  `20261210-2229-bcv04-fall-through`.
 - Type safety (BCV-10 to 24) relies on run-time tags and bounds. It stops
   confusion between primitives, references and return addresses at the
   point of use. It does not stop uninitialized objects (BCV-19), merge

@@ -215,14 +215,24 @@ inline bool validate_control_flow(const uint8_t *code, const std::size_t size,
   try {
     std::vector<uint8_t> starts((size + 7) / 8, 0);
     std::size_t offset = 0;
+    std::size_t last = 0;
     while (offset < size) {
       std::size_t width = 0;
       if (!instruction_width(code, size, offset, width) || width == 0)
         return false;
       starts[offset / 8] |= static_cast<uint8_t>(1u << (offset % 8));
+      last = offset;
       offset += width;
     }
     if (offset != size) return false;
+    // BCV-04: execution must not run off the end of the body, so the last
+    // instruction never continues to the next byte: goto, a switch, ret, a
+    // return or athrow.
+    const uint8_t final_opcode = code[last];
+    if (!(final_opcode == 0x70 || final_opcode == 0xa8 ||
+          (final_opcode >= 0x72 && final_opcode <= 0x7a) ||
+          final_opcode == 0x93))
+      return false;
     const auto is_start = [&](const std::size_t target) {
       return ((starts[target / 8] >> (target % 8)) & 1u) != 0;
     };

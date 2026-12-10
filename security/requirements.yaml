@@ -2039,6 +2039,10 @@ requirements:
     operand fetches are bounds-checked (tools/test-cap-bytecode-pc-bounds 24/24, re-run by reviewer 2026-11-30
     at HEAD bef9029b). Missing: a body whose last instruction falls through its end is accepted at LOAD
     and stopped only at run time (rv28 fall-through mutation: process 6F00).'
+  - 'Agent fix 2026-12-10 (status unchanged, reviewer to judge): validate_control_flow now requires the last instruction to be goto/goto_w,
+    a switch, ret, a return or athrow (src/cap_instruction_boundaries.hpp). tools/test-cap-instruction-boundaries 26/26;
+    tools/test-cap-malformed-vpcd --mutation fall-through rejected at LOAD (red before the fix: stored, process 6F00);
+    tools/test-cap-malformed-physical on 22A9DEAAA3D09795 fall-through LOAD 6A80 (20261210-2229-bcv04-fall-through).'
   owner: independent reviewer agent 2026-11-30
 - id: BCV-05
   kind: requirement
