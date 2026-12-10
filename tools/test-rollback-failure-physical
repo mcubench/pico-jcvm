@@ -21,19 +21,27 @@ cycle() { CHOUPI_ENABLE_TEST_HOOKS="$1" "${repo_root}/tools/cycle" choupi \
 "${repo_root}/tools/build-jcsystem-transaction-probe" > /dev/null
 "${repo_root}/tools/env" javac -cp "${gp_jar}" -d "${build_dir}" \
   "${repo_root}/tests/hardware/RollbackFailureProbe.java"
-cycle ON
 timeout 45 "${gp[@]}" --list | grep -q "A0000000620301" &&
   die "transaction probe already installed; refusing to replace it"
 status=0
+# Always remove the probe and reflash normal firmware, also after an error.
+cleanup() {
+  local rc=$?
+  trap - EXIT INT TERM
+  (( rc == 0 )) || status=1
+  timeout 60 "${gp[@]}" --delete A000000062030101 || true # absent if install failed
+  timeout 60 "${gp[@]}" --delete A0000000620301 || status=1
+  cycle OFF || status=1
+  timeout 45 "${gp[@]}" --list || true
+  (( status == 0 )) && echo "ROLLBACK_PHYSICAL:PASS log=${log}" || echo "ROLLBACK_PHYSICAL:FAIL log=${log}"
+  exit "${status}"
+}
+trap cleanup EXIT
+trap 'exit 130' INT TERM
+cycle ON
 "${repo_root}/tools/load-cap-with-descriptor" "${reader}" \
   "${repo_root}/build/jcsystem-transaction-probe/output/JCTransactionProbe.cap"
 "${probe[@]}" run || status=1
 "${probe[@]}" prepare-cold || status=1
 cycle ON
 "${probe[@]}" verify-cold || status=1
-timeout 60 "${gp[@]}" --delete A000000062030101 &&
-  timeout 60 "${gp[@]}" --delete A0000000620301 || status=1
-cycle OFF
-timeout 45 "${gp[@]}" --list
-(( status == 0 )) && echo "ROLLBACK_PHYSICAL:PASS log=${log}" || echo "ROLLBACK_PHYSICAL:FAIL log=${log}"
-exit "${status}"

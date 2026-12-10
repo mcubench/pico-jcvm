@@ -186,7 +186,7 @@ for name in "${selected[@]}"; do
       "$(grep -m1 -E 'TEST:FAIL|ERROR|error:|undefined reference|ERROR: AddressSanitizer|runtime error|Assertion|terminate called|Traceback' "${log}" | cut -c1-160 || true)"
     failed+=("${name}")
     [[ "${name}" == rollback-failure-physical ]] &&
-      echo "WARNING: rollback-failure stops without cleanup: the token may run the diagnostic image and hold package A0000000620301; delete it and reflash with CHOUPI_ENABLE_TEST_HOOKS=OFF tools/cycle choupi --chipid ${chipid}" >&2
+      echo "WARNING: if rollback-failure cleanup also failed, the token may run the diagnostic image and hold package A0000000620301; delete it and reflash with CHOUPI_ENABLE_TEST_HOOKS=OFF tools/cycle choupi --profile max_crypto --serial ${chipid}" >&2
   fi
 done
 printf 'TEST:SUMMARY tier=%s pass=%s fail=%s skip=%s%s%s\n' "${tier}" "${pass}" "${#failed[@]}" \

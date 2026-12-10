@@ -43728,3 +43728,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: shared-PC/SC rules are enforced by the runners rather than by convention; the VPCD tier was not rerun end to end (`gp-get-data-vpcd` change untested against pcscd).
 - Decision: Keep. Next: run `--tier vpcd` with host access when no campaign is live.
 - Artifacts/logs: `artifacts/logs/coldgc-install-pcsc-preflight-20261210.log`.
+
+## 2026-12-10 rollback-failure physical: cleanup trap (duration not measured)
+
+- Step-Id: `20261210-0010-rollback-cleanup-trap`
+- Task: User-requested cleanup trap for `tools/test-rollback-failure-physical` (open item from `20261209-1500-injection-scope-optin`).
+- When: recorded on 2026-12-10 (host clock).
+- Model: `Claude Opus 5.5`
+- Change: `tools/test-rollback-failure-physical`: an EXIT/INT/TERM trap deletes the probe instance and package, reflashes the normal image, lists the card and prints PASS/FAIL; exit 0 only if run and cleanup succeed. The "already installed" check now runs before the diagnostic flash, and the trap is armed after it so a pre-existing probe is never deleted. `tools/test-security-unit`: restore warning applies only when cleanup itself failed; restore command corrected to `--profile max_crypto --serial`.
+- Validation: `bash -n`; stubbed gp/cycle/probe runs: pass → PASS rc 0; probe failure and LOAD failure → cleanup runs, FAIL rc 1. Not run on hardware.
+- Result: A failed run no longer leaves the diagnostic image or probe package on the token.
+- Decision: Keep. Hardware re-run pending.
+- Artifacts/logs: none.
