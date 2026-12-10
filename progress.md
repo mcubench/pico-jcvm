@@ -43764,3 +43764,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: all 36 security VPCD runners, including the 14 PC/SC ones, pass on the tree after `e1ac285f`.
 - Decision: Keep. Running from the shared worktree stays fragile while another session edits or rebuilds; prefer a separate worktree for future tier runs.
 - Artifacts/logs: `artifacts/logs/pcsc-preflight-vpcd-tier-20261210.log`, `artifacts/logs/pcsc-preflight-vpcd-tier-2-20261210.log`.
+
+## 2026-12-10 security testing plan: drop the 2d528f4f suspect (duration not measured)
+
+- Step-Id: `20261210-0800-plan-rollback-cause`
+- Task: User-requested removal of the `2d528f4f` suspect for the `rollback-failure-physical` `6A80` from the security testing plan.
+- When: recorded on 2026-12-10 (host clock).
+- Model: `Claude Opus 5.5`
+- Change: `docs/security_testing_plan_opus_20261207.md`: §2 reset/power-loss row records the cause (diagnostic fault injection in non-retrying scopes) and fix `d11b5047`; open items record the cleanup trap `4185c8c4` and the pending token re-run; quick wins and §6 updated. These edits were committed by another session in `e1ac285f` (Step-Id `20261210-0753-plan-finding4`), which included the working-tree file; this record attributes them.
+- Validation: Documentation only; the remaining `2d528f4f` mention (VPCD compile failures) is correct.
+- Result: Plan no longer names `2d528f4f` as a suspect.
+- Decision: Keep.
+- Artifacts/logs: `docs/security_testing_plan_opus_20261207.md`
