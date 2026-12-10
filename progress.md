@@ -43740,3 +43740,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: A failed run no longer leaves the diagnostic image or probe package on the token.
 - Decision: Keep. Hardware re-run pending.
 - Artifacts/logs: none.
+
+## 2026-12-10 testing plan: nested-SIO and OwnerPIN fixes, runner counts (1 min)
+
+- Step-Id: `20261210-0753-plan-finding4`
+- Task: Daily review 2026-12-10 finding 4 (part of TODO DR-10-PLAN).
+- When: '2026-12-10 07:52' - '2026-12-10 07:53' (host clock).
+- Model: `Claude Opus 5.5`
+- Change: `docs/security_testing_plan_opus_20261207.md`: the nested-SIO `ISOException` row now cites fix `eb9b946e` with host evidence and the missing physical nested runner; the OwnerPIN row cites `293c086a` with host red/green and physical cases 102-106/185-190; §5 no longer lists either as unfixed; physical tier count corrected to 12, VPCD tier to 36. The rollback-failure rows had already been corrected by `4185c8c4`. RTK-03/04/06 and SIO return-kind rows of DR-10-PLAN not reconciled here.
+- Validation: counts derived from `tools/test-security-unit` lists (12 physical; 36 VPCD, 14 using PC/SC); evidence taken from progress records `20261208-2131-ownerpin-native-session`, `20261209-1058-nested-abort-roots`, `20261210-0640-coldgc-install-tx`; cases 185-190 confirmed in `tests/hardware/JCSystemTransactionPhysicalProbe.java`. Documentation only.
+- Result: plan no longer sends reviewers to fixed nested-SIO, OwnerPIN or rollback defects.
+- Decision: Keep. Remaining DR-10-PLAN rows stay open.
+- Artifacts/logs: none.
