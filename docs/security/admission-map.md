@@ -46,8 +46,8 @@ all, by run-time tags (Option B style).
 | --- | --- | --- | --- | --- |
 | BCV-10 stack depth on all paths | None at LOAD. Run-time push/pop bounds per frame | dispatch | `tools/test-stack-frame-guards` | T: no abstract interpretation of depth |
 | BCV-11 under/overflow | `StackOverflowException`/`StackUnderflowException` on every push/pop; frame sized from header | dispatch | `tools/test-stack-frame-guards` (passes since the review #4/#25 fixes), `tests/unit/stack_frame_guards` | Recorded evidence (`requirements.yaml`) predates the fixes |
-| BCV-12 local indexes | `Frame::readLocal_*`/`writeLocal_*` bound the index by the frame's locals area | dispatch | — (no dedicated case) | T: not checked against `max_locals` at LOAD. Needs a run-time regression |
-| BCV-13 locals initialized | A local never written keeps `ValueKind::Unknown`; typed reads throw SecurityException | dispatch | — (no dedicated case) | T: none. Needs a run-time regression |
+| BCV-12 local indexes | `Frame::readLocal_*`/`writeLocal_*` bound the index by the frame's locals area | dispatch | `tests/unit/stack_frame_guards` BCV-12 case | T: not checked against `max_locals` at LOAD |
+| BCV-13 locals initialized | A local never written keeps `ValueKind::Unknown`; typed reads throw SecurityException | dispatch | `tests/unit/stack_frame_guards` BCV-13 case | T: none |
 | BCV-32 `dup_x`/`swap_x` m/n | Run-time shuffle bounded by the current frame's operands | dispatch | `tools/test-dup-x-vpcd`, RV-20261106-60 physical shuffle | m/n encoding not validated at LOAD |
 | BCV-33 int support, split ints | `IntLowWord`/`IntHighWord` tags; `dup_x`/`swap_x` refuse to split an int | dispatch | `tests/unit/stack_frame_guards` int-half cases, REV6-D11/D13 split-int evidence | Int opcodes are compiled per `JCVM_INT_SUPPORTED`; LOAD-time rejection of int code on an int-less build is not established here |
 | CAP-32 header consistency | Frame allocated from `max_stack`/`max_locals`/`nargs`; nargs vs. call site checked for invokeinterface (CAPIN-06) | INSTALL, dispatch | `invokeinterface-nargs-mismatch`, stack-frame-guards | No verifier computes `max_stack` |
@@ -56,7 +56,7 @@ all, by run-time tags (Option B style).
 
 | ID | Control | Stage | Tests | Gap |
 | --- | --- | --- | --- | --- |
-| BCV-14 primitive/reference confusion | `ValueKind` tags on stack and locals | dispatch | int-half cases only (`tests/unit/stack_frame_guards`) | T: none. No regression for a reference read as a short or the reverse |
+| BCV-14 primitive/reference confusion | `ValueKind` tags on stack and locals | dispatch | `tests/unit/stack_frame_guards` BCV-14 cases and int-half cases | T: none |
 | BCV-15 array types | Typed `aastore`/`checkcast`/`instanceof`; legacy arrays without a package fail closed (G13) | dispatch | `tools/test-review-regressions` history, DR-09-ARRAY-LEGACY regressions | T: none |
 | BCV-16 fields | CP field refs bounded; receiver class checked for get/putfield; ROM instance fieldref rejected at INSTALL | INSTALL, dispatch | `getfield-unrelated-receiver`, `putfield-unrelated-receiver`, `getfield-rom-receiver`, `external-rom-instance-fieldref`, `tools/test-static-offset-vpcd` | Field type vs. instruction type only by run-time tags |
 | BCV-17 invocation arguments | Receiver checks for invokevirtual/special/interface; nargs check; StaticMethodref use map (G4) | INSTALL, dispatch | `invokevirtual-receiver-mismatch`, `invokespecial-global-receiver`, `invokeinterface-array-receiver`, `invokeinterface-nargs-mismatch`, `invoke-*-cp-out-of-range` | Argument types vs. signature not checked |
@@ -93,6 +93,5 @@ all, by run-time tags (Option B style).
   (BCV-17, 18, 21, 23).
 - No result is re-verified at restore. A Tier T verifier needs BCV-35
   binding, which also covers C8.
-- Regressions missing for existing run-time controls: BCV-12 (local index
-  past the frame), BCV-13 (uninitialized local read) and BCV-14 (reference
-  read as a primitive and the reverse).
+- Run-time regressions for BCV-12, 13 and 14 locals were added in
+  `20261210-2230-locals-kind-regressions`.

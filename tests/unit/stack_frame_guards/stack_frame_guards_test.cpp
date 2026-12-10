@@ -145,6 +145,42 @@ int main() {
     check(!splits_int([&] { g.swap(2, 2); }), "swap_x of two ints stays legal");
   }
 
+  // BCV-12/13/14 (docs/security/admission-map.md): locals are bounded by the
+  // frame, start untyped, and keep their value kind.
+  {
+    const auto raises = [](auto operation, const jcvm::Exceptions expected) {
+      try {
+        operation();
+      } catch (jcvm::Exceptions exception) {
+        return exception == expected;
+      }
+      return false;
+    };
+    jcvm::Stack stack;
+    stack.push_Frame(0, 2, 2, method_code, method_code,
+                     method_code + sizeof(method_code));
+    check(raises([&] { (void)stack.readLocal_Short(2); },
+                 jcvm::Exceptions::StackOverflowException) &&
+              raises([&] { stack.writeLocal_Short(2, 1); },
+                     jcvm::Exceptions::StackOverflowException),
+          "BCV-12 a local index past the frame's locals is refused");
+    check(raises([&] { (void)stack.readLocal_Short(0); },
+                 jcvm::Exceptions::SecurityException) &&
+              raises([&] { (void)stack.readLocal_Reference(1); },
+                     jcvm::Exceptions::SecurityException),
+          "BCV-13 reading a local before any write is refused");
+    stack.writeLocal_Reference(0, jcvm::jref_t(0x1234));
+    stack.writeLocal_Short(1, 7);
+    check(raises([&] { (void)stack.readLocal_Short(0); },
+                 jcvm::Exceptions::SecurityException) &&
+              raises([&] { (void)stack.readLocal_Reference(1); },
+                     jcvm::Exceptions::SecurityException),
+          "BCV-14 a reference local cannot be read as a short or the reverse");
+    check(stack.readLocal_Short(1) == 7 &&
+              stack.readLocal_Reference(0) == jcvm::jref_t(0x1234),
+          "BCV-14 positive control: locals read back with their own kind");
+  }
+
   std::printf("TEST:SUMMARY pass=%u fail=%u\n", passes, failures);
   return failures == 0 ? 0 : 1;
 }

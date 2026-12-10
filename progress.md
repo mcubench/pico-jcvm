@@ -44264,3 +44264,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Execution can no longer run off the end of an uploaded method body.
 - Decision: Keep. Formal BCV-04 status stays with the reviewer.
 - Artifacts/logs: `artifacts/logs/cycle-choupi-20261210T212758Z.log`, cap-malformed-physical log under `artifacts/logs/`
+
+## 2026-12-10 BCV-12/13/14: run-time regressions for typed locals (1 min)
+
+- Step-Id: `20261210-2230-locals-kind-regressions`
+- Task: Regressions the admission map listed as missing (SP-ADMISSION-MAP follow-up)
+- When: '2026-12-10 22:29' - '2026-12-10 22:30' by `date` (start = previous commit time)
+- Model: `Claude Opus 5.5`
+- Change: `tests/unit/stack_frame_guards/stack_frame_guards_test.cpp` gains four cases on a frame with two locals. BCV-12: a read or write of local 2 raises StackOverflowException. BCV-13: reading an unwritten local as a short or a reference raises SecurityException. BCV-14: a reference local read as a short, and a short local read as a reference, raise SecurityException. A positive control reads each back with its own kind. The admission map rows now cite them. Test-only: no firmware change, no flash.
+- Validation: `tools/test-stack-frame-guards` 19/0. Red check: with the `ValueKind::Primitive` test in `Stack::readLocal_Short` disabled, the BCV-13 and BCV-14 cases fail (17/2); source restored, no diff.
+- Result: The run-time locals controls have regressions.
+- Decision: Keep.
+- Artifacts/logs: none.
