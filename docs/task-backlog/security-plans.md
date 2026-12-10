@@ -79,7 +79,8 @@ and [physical tier](../../progress.md#2026-12-10-physical-security-tier-on-22a9-
   protocol/session, `apdu_context_test`). Mutation runners:
   `tests/integration/cap_malformed_vpcd_test.py` (VPCD) and
   `tools/test-cap-malformed-physical`. Next: an offline job that runs
-  this sanitized set, then the VPCD protocol/session and SCP03 parsers.
+  this sanitized set. VPCD protocol/session (ASan+UBSan) and `scp03_keys`
+  (UBSan added) followed in `20261210-2246-sanitizer-vpcd-scp03`.
 - [ ] **SP-NVM-RECOVERY-MODEL · TX-11, NVM, SEC_INV_010/022.**
   Inventory which persistent operations current host and diagnostic
   injection exercises cover. Use the existing host store and model checks

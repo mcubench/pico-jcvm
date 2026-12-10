@@ -5,7 +5,9 @@ repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 build_dir="$(mktemp -d)"
 trap 'rm -rf "${build_dir}"' EXIT
 
-"${CXX:-c++}" -std=c++17 -Wall -Wextra -Werror -pedantic \
+# SP-SANITIZER-COVERAGE: VPCD framing runs under ASan and UBSan.
+"${CXX:-c++}" -std=c++17 -Wall -Wextra -Werror -pedantic -g \
+  -fsanitize=address,undefined -fno-sanitize-recover=all \
   -DPC_VERSION -I"${repo_root}/choupi/src" \
   "${repo_root}/choupi/src/vpcd_session.cpp" \
   "${repo_root}/tests/unit/vpcd_session_test.cpp" \

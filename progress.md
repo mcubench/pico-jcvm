@@ -44324,3 +44324,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: CCID framing, APDU routing, progress flow and short-APDU parsing run sanitized in the unit tier.
 - Decision: Keep. Next: an offline job running the sanitized set, then VPCD protocol/session and SCP03 parsers.
 - Artifacts/logs: none.
+
+## 2026-12-10 SP-SANITIZER-COVERAGE: VPCD framing and SCP03 under ASan+UBSan (2 min)
+
+- Step-Id: `20261210-2246-sanitizer-vpcd-scp03`
+- Task: `SP-SANITIZER-COVERAGE` (second step)
+- When: '2026-12-10 22:44' - '2026-12-10 22:46' by `date` (start = previous commit time)
+- Model: `Claude Opus 5.5`
+- Change: `tools/test-vpcd-protocol` and `tools/test-vpcd-session` compile with `-g -fsanitize=address,undefined -fno-sanitize-recover=all`. `tests/unit/scp03_keys/CMakeLists.txt` adds UBSan and no-recover to its existing ASan.
+- Validation: vpcd-protocol 18/0, vpcd-session 29/0, scp03-keys 33/0, all rc=0 with no sanitizer report. The rebuilt `scp03_keys_test` carries `__ubsan_handle_*` symbols. Test-only.
+- Result: The VPCD framing and SCP03 key/KDF/CMAC host checks run under both sanitizers.
+- Decision: Keep. Remaining: an offline CI job for the sanitized set, then interpreter and native-library targets.
+- Artifacts/logs: none.
