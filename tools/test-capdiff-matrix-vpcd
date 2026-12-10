@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Campaign B CAP structural matrix and Descriptor differential
+# (tests/redteam/review-20261207b-capdiff): 21 mutated CAPs must be accepted
+# or rejected (6A80) as the manifest states, with no publication of rejected
+# packages and a healthy ISD afterwards; the same applet with and without
+# its Descriptor component must give identical runtime responses.
+# Runs on the current normal PC build.
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+harness="${repo_root}/tests/redteam/review-20261207b-capdiff"
+base="${repo_root}/build/review-20261207b-capdiff"
+log_dir="${repo_root}/artifacts/logs"
+mkdir -p "${log_dir}" "${base}"
+log="${log_dir}/capdiff-matrix-vpcd-$(date -u +%Y%m%dT%H%M%SZ).log"
+
+{
+  "${repo_root}/tools/build-pc" --profile max_crypto &&
+  bash "${harness}/build-fixtures" &&
+  python3 -I "${harness}/mutate-components.py"
+} > "${log}.build" 2>&1 ||
+  { echo "TEST:FAIL capdiff-matrix build; see ${log}.build"; exit 1; }
+mkdir -p "${base}/pc"
+ln -sfn "${repo_root}/build/choupi-pc/choupi" "${base}/pc/choupi"
+ln -sfn "${repo_root}/build/choupi-pc/flash" "${base}/pc/flash"
+
+status=0
+for mode in matrix semantic; do
+  timeout 1800 python3 "${harness}/run-vpcd.py" --mode "${mode}" >> "${log}" 2>&1 || status=1
+done
+if (( status == 0 )) &&
+   grep -q "^MATRIX:SUMMARY cases=21 passed=21 failed=0" "${log}" &&
+   grep -q "present_free_responses_equal=1 .* pair_passed=2/2 all_controls_passed=3/3" "${log}"; then
+  oracles="$(grep -o 'oracle_count=[0-9]*' "${log}" | tail -1)"
+  echo "TEST:PASS capdiff-matrix cases=21 descriptor_differential=1 ${oracles} log=${log}"
+else
+  grep -E "ok=0|SUMMARY" "${log}" | tail -12
+  echo "TEST:FAIL capdiff-matrix log=${log}"
+  exit 1
+fi

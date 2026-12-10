@@ -44541,3 +44541,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The GP state matrix is a maintained VPCD regression.
 - Decision: Keep. Remaining: 21-case CAP and 12-case Descriptor matrices.
 - Artifacts/logs: `artifacts/logs/gp-state-matrix-vpcd-20261210T231805Z.log` (git-ignored).
+
+## 2026-12-11 SP-REGRESSION-PROMOTION: CAP matrix and Descriptor differential wrapper (1 min)
+
+- Step-Id: `20261211-0019-capdiff-matrix`
+- Task: `SP-REGRESSION-PROMOTION` (21-case CAP matrix, 12-case Descriptor differential)
+- When: '2026-12-11 00:18' - '2026-12-11 00:19' by `date` (start = previous commit time)
+- Model: `Claude Opus 5.5`
+- Change: New `tools/test-capdiff-matrix-vpcd`. It builds the normal `max_crypto` PC VM, the committed capdiff fixtures (`build-fixtures`) and the mutations (`mutate-components.py`), links the emulator into the harness directory, and runs `run-vpcd.py --mode matrix` and `--mode semantic` unchanged. It requires `MATRIX:SUMMARY cases=21 passed=21 failed=0` and the Descriptor differential `present_free_responses_equal=1 … pair_passed=2/2 all_controls_passed=3/3`. The harness checks per case: expected-load or 6A80, no publication of rejected packages, and the registry. Added to the VPCD security tier.
+- Validation: `tools/test-capdiff-matrix-vpcd` → `TEST:PASS capdiff-matrix cases=21 descriptor_differential=1 oracle_count=12`. The regenerated manifest matches the committed `tests/redteam/review-20261207b-capdiff/manifest.json` in every case and control hash; only the two source CAP zip hashes differ (archive timestamps).
+- Result: All matrices named in SP-REGRESSION-PROMOTION are maintained VPCD regressions. The remaining part of the item is current-image ARM comparisons where a host/ARM pair exists.
+- Decision: Keep.
+- Artifacts/logs: `artifacts/logs/capdiff-matrix-vpcd-20261210T231903Z.log` (git-ignored).

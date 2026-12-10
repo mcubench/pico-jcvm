@@ -58,7 +58,7 @@ not_security=(
 vpcd_security=(
   a1-library-static-vpcd array-component-package-vpcd asymm-crypto-vpcd
   b9-abort-nulling-vpcd
-  cap-export-offset-vpcd
+  capdiff-matrix-vpcd cap-export-offset-vpcd
   cap-interface-index-vpcd cap-malformed-vpcd cap-package-method-ref-vpcd
   install-failure-inventory-vpcd
   cap-upgrade-vpcd cipher-lifecycle-vpcd cipher-workspace-vpcd dead-branch-vpcd
