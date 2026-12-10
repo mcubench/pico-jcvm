@@ -12,10 +12,8 @@ mkdir -p "${log_dir}"
   { echo "ERROR: max_crypto PC build failed; see ${log_dir}/build-pc.log" >&2; exit 1; }
 
 probe="python3 ${repo_root}/tests/integration/jcsystem_transaction_applet_test.py"
-# name|finding|command
+# name|finding|command (empty: every finding of the review is fixed)
 checks=(
-  "probe-156|#21|${probe} --case 156"
-  "probe-158|#27|${probe} --case 158"
 )
 xpass=0
 for entry in "${checks[@]}"; do

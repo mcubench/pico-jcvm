@@ -391,7 +391,8 @@ public:
   void bc_impdep2(); /* 0xff */
 
   void doThrow(jref_t objectref,
-               uint8_t reference_owner = Stack::kCurrentReferenceOwner);
+               uint8_t reference_owner = Stack::kCurrentReferenceOwner,
+               bool require_throwable = false);
 };
 
 } // namespace jcvm

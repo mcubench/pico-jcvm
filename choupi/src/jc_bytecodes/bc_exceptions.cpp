@@ -82,6 +82,32 @@ bool isCryptoExceptionClass(
   }
   return false;
 }
+// True when the class or a superclass is java.lang.Throwable.
+bool isThrowableClass(const std::pair<Package, const uint8_t *> class_reference) {
+  static constexpr uint8_t java_lang_aid[] = {
+      0xA0, 0x00, 0x00, 0x00, 0x62, 0x00, 0x01};
+  constexpr uint8_t kJc305ThrowableToken = 1; // java.lang: Object 0, Throwable 1
+  std::pair<Package, const jc_cap_class_info *> walked(
+      class_reference.first,
+      reinterpret_cast<const jc_cap_class_info *>(class_reference.second));
+  for (uint16_t depth = 0; depth < 256 && walked.second != nullptr; ++depth) {
+    const auto *header = walked.first.getCap().getHeader();
+    if (header != nullptr &&
+        header->package.AID_length == sizeof(java_lang_aid) &&
+        std::memcmp(header->package.AID, java_lang_aid,
+                    sizeof(java_lang_aid)) == 0) {
+      ConstantPool_Handler lang_cp(walked.first);
+      const auto *throwable = lang_cp.getClassFromClassIndex(
+          HTONS(Export_Handler(walked.first).getExportedClassOffset(
+              jc305_java_lang_class_tokens[kJc305ThrowableToken])));
+      if (walked.second == throwable) return true;
+    }
+    if (walked.second->isObjectClass()) return false;
+    walked = ConstantPool_Handler(walked.first)
+                 .classref2class(walked.second->super_class_ref);
+  }
+  return false;
+}
 bool isCryptoExceptionCatchType(Package source_package,
                                 const jc_cap_class_ref catch_ref) {
   if (!catch_ref.isExternalClassRef() ||
@@ -167,7 +193,7 @@ void Bytecodes::bc_athrow() {
               static_cast<unsigned>(thrown_reference.reference.compact()));
   std::fflush(stdout);
 #endif
-  this->doThrow(thrown_reference.reference, thrown_reference.owner);
+  this->doThrow(thrown_reference.reference, thrown_reference.owner, true);
 
   return;
 }
@@ -176,7 +202,8 @@ void Bytecodes::bc_athrow() {
  * Throwing an exception
  *
  */
-void Bytecodes::doThrow(jref_t objectref, const uint8_t reference_owner) {
+void Bytecodes::doThrow(jref_t objectref, const uint8_t reference_owner,
+                        const bool require_throwable) {
   if (objectref.isNullPointer()) {
     throw Exceptions::NullPointerException;
   }
@@ -203,6 +230,14 @@ void Bytecodes::doThrow(jref_t objectref, const uint8_t reference_owner) {
   ConstantPool_Handler exception_cp(exception_package);
   auto exception_class = exception_cp.resolveClassref(
       exception_cp.getClassRefFromClassIndex(exception->getClassIndex()));
+  // Review #27: athrow of an object that is not a Throwable (a verifier
+  // would reject the CAP) raises SecurityException at the athrow.
+  if (require_throwable && !isThrowableClass(exception_class)) {
+    if (this->dispatchJavaException(Exceptions::SecurityException)) {
+      return;
+    }
+    throw Exceptions::SecurityException;
+  }
   bool checking_caller_frame = false;
 #if defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
   const char *trace_setting = std::getenv("CHOUPI_VM_TRACE_EXCEPTIONS");
@@ -495,13 +530,30 @@ void Bytecodes::doThrow(jref_t objectref, const uint8_t reference_owner) {
 
   // An exception with no matching handler must not look like normal method
   // completion to the interpreter.
-  const auto *package_info = exception_package.getCap().getHeader();
+  // Review #21: an applet subclass of ISOException is declared in the
+  // applet's package, so find the framework package on its superclass chain.
   static constexpr uint8_t framework_aid[] = {
       0xA0, 0x00, 0x00, 0x00, 0x62, 0x01, 0x01};
-  if (package_info != nullptr &&
-      package_info->package.AID_length == sizeof(framework_aid) &&
-      std::memcmp(package_info->package.AID, framework_aid,
-                  sizeof(framework_aid)) == 0) {
+  std::pair<Package, const jc_cap_class_info *> walked(
+      exception_class.first,
+      reinterpret_cast<const jc_cap_class_info *>(exception_class.second));
+  bool in_framework = false;
+  for (uint16_t depth = 0; depth < 256 && walked.second != nullptr; ++depth) {
+    const auto *package_info = walked.first.getCap().getHeader();
+    if (package_info != nullptr &&
+        package_info->package.AID_length == sizeof(framework_aid) &&
+        std::memcmp(package_info->package.AID, framework_aid,
+                    sizeof(framework_aid)) == 0) {
+      in_framework = true;
+      break;
+    }
+    if (walked.second->isObjectClass()) break;
+    walked = ConstantPool_Handler(walked.first)
+                 .classref2class(walked.second->super_class_ref);
+  }
+  if (in_framework) {
+    Package framework_package = walked.first;
+    ConstantPool_Handler framework_cp(framework_package);
     // Resolve ISOException through the generated JC305-to-ROM token map.
     // The ROM-mask API order changes with its selected capabilities, so a
     // fixed export token can alias a different exception class.
@@ -509,7 +561,7 @@ void Bytecodes::doThrow(jref_t objectref, const uint8_t reference_owner) {
     constexpr uint8_t iso_exception_export_token =
         jc305_javacard_framework_class_tokens[jc305_iso_exception_token];
     const uint16_t iso_exception_index = HTONS(
-        Export_Handler(exception_package)
+        Export_Handler(framework_package)
             .getExportedClassOffset(iso_exception_export_token));
     // The ROM Class component keeps a runtime-owned ISOException class
     // record 34 bytes after the public exported class record. Derive its
@@ -518,11 +570,16 @@ void Bytecodes::doThrow(jref_t objectref, const uint8_t reference_owner) {
     // retain the same runtime-owned record, but their package id is not zero.
     const jclass_index_t iso_exception_rom_offset =
         static_cast<jclass_index_t>(iso_exception_index + 34);
-    const auto iso_exception_class = exception_cp.resolveClassref(
-        exception_cp.getClassRefFromClassIndex(iso_exception_index));
+    const auto iso_exception_class = framework_cp.resolveClassref(
+        framework_cp.getClassRefFromClassIndex(iso_exception_index));
+    const auto *walked_record = reinterpret_cast<const uint8_t *>(walked.second);
     const bool is_iso_exception =
-        exception->getClassIndex() == iso_exception_index ||
-        exception->getClassIndex() == iso_exception_rom_offset ||
+        walked_record == reinterpret_cast<const uint8_t *>(
+                             framework_cp.getClassFromClassIndex(
+                                 iso_exception_index)) ||
+        walked_record == reinterpret_cast<const uint8_t *>(
+                             framework_cp.getClassFromClassIndex(
+                                 iso_exception_rom_offset)) ||
         Class_Handler::docheckcast(exception_class, iso_exception_class);
     if (is_iso_exception) {
       // ISOException inherits CardRuntimeException.reason, a short stored

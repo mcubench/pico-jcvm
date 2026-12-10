@@ -445,14 +445,10 @@ def main() -> int:
                      "serialized replacement PIN cannot inherit validation"),
                     # Review 2026-11-27 #8, fixed; moved out of the red list.
                     (149, b"\x01\x01", "INSTALL lets the applet begin and commit its own transaction"),
+                    # Review 2026-11-27 #21 and #27, fixed.
+                    (156, b"", "uncaught applet ISOException subclass keeps its status word"),
+                    (158, b"\x00", "athrow of a non-Throwable object raises SecurityException"),
                 )
-                if args.case:
-                    # Open findings of docs/review_claude_20261127.md. They
-                    # fail until fixed; tools/test-review-regressions runs them.
-                    cases += (
-                        (156, b"", "uncaught applet ISOException subclass keeps its status word"),
-                        (158, b"\x00", "athrow of a non-Throwable object raises SecurityException"),
-                    )
                 selected_cases = (
                     [case for case in cases if case[0] in args.case]
                     if args.case

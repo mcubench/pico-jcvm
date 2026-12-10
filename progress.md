@@ -44204,3 +44204,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Security-relevant randomness, the SCP03 challenge included, comes from one checked generator. Not shown on hardware: SCP03 refusal under a forced RNG failure (the mask hook exists only in PC test-hook builds).
 - Decision: Keep. Formal status of #11/C stays with the reviewer or user.
 - Artifacts/logs: `artifacts/logs/selftest-scp03-mask{00,04}-20261210T2030*.log`, `artifacts/logs/cycle-choupi-20261210T203305Z.log`
+
+## 2026-12-10 Review #21/#27: ISOException subclasses keep their SW; athrow requires Throwable (27 min)
+
+- Step-Id: `20261210-2200-athrow-iso-subclass-throwable`
+- Task: Review 2026-11-27 findings #21 and #27, the last expected-red checks of `tools/test-review-regressions` (SP-REGRESSION-PROMOTION)
+- When: '2026-12-10 21:33' - '2026-12-10 22:00' by `date` (start = previous commit time)
+- Model: `Claude Opus 5.5`
+- Change: `choupi/src/jc_bytecodes/bc_exceptions.cpp`. #21: the top-level uncaught-exception path resolved ISOException only when the thrown object's class was itself in the framework package, so an applet subclass (`ProbeISOException`) ended as SecurityException (6F00). It now walks the superclass chain (bounded at 256, like `docheckcast`) to the framework class and checks ISOException there. #27: `athrow` (only athrow; internal VM throws are unchanged) now requires the object's class chain to reach `java.lang.Throwable`, resolved through `jc305_java_lang_class_tokens[1]`. Raw export token 0 is Object in this ROM, which a first attempt showed. Otherwise it dispatches SecurityException at the athrow, catchable by the applet. `doThrow` gains a defaulted `require_throwable` parameter (`bytecodes.hpp`). Cases 156 and 158 move into the probe's default list, and `tools/test-review-regressions` has no open checks left.
+- Validation: Red: both cases XFAIL (6F00) in the 21:13 run of `tools/test-review-regressions` before the change. Green: `--case 156 --case 158` pass. `tools/test-jcsystem-transaction-applet` 185/0, pc-vpcd-applet 30/0, sio-cross-aid 35/0 + review 11/0, rmi-arrays 42/0 + 3/0, rmi-subclass 3/0, symm-crypto 217/0, javacardxsec 84 OK, `tools/test-review-regressions` checks=0. ARM max_crypto with no C/C++ warnings. 22A9: `CYCLE:PASS target=choupi firmware=jcvm profile=max_crypto mode=normal` UF2 `ccd01647…661f`, 18/18, and `tools/test-jcsystem-transaction-physical` 42/0.
+- Result: Applet ISOException subclasses keep their status word, and athrow of a non-Throwable raises SecurityException. Not shown on hardware: cases 156/158 themselves (the physical Java client has its own fixed case list).
+- Decision: Keep. Formal status of #21/#27 stays with the reviewer or user.
+- Artifacts/logs: `artifacts/logs/cycle-choupi-20261210T205928Z.log`, `artifacts/logs/jcsystem-transaction-apdu-vpcd-*.log`
