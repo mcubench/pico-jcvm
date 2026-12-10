@@ -44577,3 +44577,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The interpreter, natives and mbedTLS run under ASan+UBSan for 11 VPCD workloads, clean.
 - Decision: Keep. The offline/nightly job still needs the CI decision.
 - Artifacts/logs: `artifacts/logs/pc-sanitize-*-20261210T2325*Z.log` and the 2326 capdiff rerun (git-ignored).
+
+## 2026-12-11 CAPIN-06: bound the telemetry argument peek by operand depth (21 min)
+
+- Step-Id: `20261211-0053-telemetry-operand-bound`
+- Task: `CAPIN-06` ("Verify diagnostic argument inspection obeys the same frame bounds"); finding INV-22 from `20261203-1350-dispatch-linkage-review`
+- When: '2026-12-11 00:32' - '2026-12-11 00:53' by `date` (start = previous commit time; includes waiting for the VPCD tier before flashing)
+- Model: `Claude Opus 5.5`
+- Change: `choupi/src/jc_bytecodes/bc_invoke.cpp` (ARM telemetry builds only, `!PC_VERSION && CHOUPI_ENABLE_TELEMETRY`): the JC305 security-call trace read `operand_top[-argument_count]` before the frame-entry guard checked operand depth. It now reads the word only when `argument_count` is nonzero and at most `TOS - OP`; otherwise it prints `FFFF`. Normal builds compile none of this. Regression: new `tools/test-telemetry-operand-bounds`, which requires every `getTOS()`-derived negative-index read in `choupi/src` to have a `getOP()` bound in the preceding 8 lines. Added to the unit security tier.
+- Validation: Red: the check failed on the old source (`bc_invoke.cpp:1034 … unbounded=1`). Green: `telemetry_operand_reads=1 unbounded=0`. `CHOUPI_ENABLE_TELEMETRY=ON tools/build arm --profile max_crypto` → `BUILD:PASS`, `mode=diagnostic`, no C/C++ warnings, `bc_invoke.cpp` compiled. Normal `tools/build arm --profile max_crypto` → warning-free, `mode=normal`. `tools/cycle choupi --profile max_crypto --serial 22A9DEAAA3D09795` → `CYCLE:PASS target=choupi firmware=jcvm profile=max_crypto mode=normal sha256=7edee453f0c83cee9f153943d9b145f8ec5306a079a8b5f15a3709af48fb7d69`, 18/18 `TEST:PASS choupi_runtime`. Before the flash, the VPCD security tier on the then-HEAD with the five new wrappers → `TEST:SUMMARY tier=vpcd pass=42 fail=0 skip=0`. A runtime red/green of the trace would need a telemetry image and a crafted call site; not done.
+- Result: Diagnostic argument inspection respects the operand-depth bound. CAPIN-06 still needs ECTester on ARM, which requires a pinned ECTester fixture.
+- Decision: Keep. Fix status is for the reviewer.
+- Artifacts/logs: `artifacts/logs/cycle-choupi-20261210T235308Z.log` (git-ignored).

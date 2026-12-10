@@ -1027,11 +1027,17 @@ void Bytecodes::bc_invokestatic() {
         exported_method_handler.setPackage(exported_package);
         const uint8_t argument_count =
             exported_method_handler.getArgumentCount(method_offset);
-        const auto *operand_top = stack.getCurrentFrame().getTOS();
-        const uint16_t first_argument = argument_count == 0
-                                           ? 0xFFFF
-                                           : static_cast<uint16_t>(
-                                                 operand_top[-argument_count]);
+        // Bound the peek by the caller's operand depth; the frame-entry
+        // guard that checks it runs only after this trace.
+        const Frame &trace_frame = stack.getCurrentFrame();
+        const auto *operand_top = trace_frame.getTOS();
+        const bool argument_present =
+            argument_count != 0 &&
+            argument_count <= trace_frame.getTOS() - trace_frame.getOP();
+        const uint16_t first_argument =
+            argument_present
+                ? static_cast<uint16_t>(operand_top[-argument_count])
+                : 0xFFFF;
         std::printf(
             "CHOUPI:JC305_SECURITY_CALL raw_class=%u mapped_class=%u "
             "class_offset=%u raw_method=%u mapped_method=%u offset=%u "
