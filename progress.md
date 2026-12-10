@@ -44408,3 +44408,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: A release gate view exists, separate from the dashboard rollup.
 - Decision: Keep.
 - Artifacts/logs: none.
+
+## 2026-12-10 SP-REVIEWER-REGRESSIONS: held-out regression proposal (1 min)
+
+- Step-Id: `20261210-2316-held-out-proposal`
+- Task: `SP-REVIEWER-REGRESSIONS` (proposal step)
+- When: '2026-12-10 23:16' - '2026-12-10 23:16' by `date` (start = previous commit time; under one minute)
+- Model: `Claude Opus 5.5`
+- Change: New `docs/security/held-out-regressions.md`. Today all adversarial tests are readable by the implementing agent. The proposal separates implementer, reviewer/user and runner roles, uses a private user-owned repository (not a submodule), and records only per-class pass/fail with commit, UF2 hash, profile and token back here. Access, runner and CI are filed as `HELD-OUT-REGRESSIONS-20261210`.
+- Validation: Validation plan Step 17 text, `tests/redteam/README.md` and `tools/test-review-regressions` (empty red list) were checked. Documentation only.
+- Result: A proposal is ready for the user.
+- Decision: Keep; execution waits for repository access.
+- Artifacts/logs: none.

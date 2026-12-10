@@ -195,7 +195,9 @@ and [physical tier](../../progress.md#2026-12-10-physical-security-tier-on-22a9-
   evidence. Keep implementation, test ownership and judgment distinct.
   No separate repository or CI job was found. Arrange repository access
   with the user before execution and record the evidence and revision
-  reviewed. [Validation plan](../security/pico-jcvm_Security_Validation_Plan.md#phase-6--gate-and-keep-it-running)
+  reviewed. Proposal: [held-out-regressions.md](../security/held-out-regressions.md)
+  (`20261210-2316-held-out-proposal`); access filed as
+  `HELD-OUT-REGRESSIONS-20261210`. [Validation plan](../security/pico-jcvm_Security_Validation_Plan.md#phase-6--gate-and-keep-it-running)
 
 ## Waiting on a dependency or decision
 

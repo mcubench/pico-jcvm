@@ -1,5 +1,13 @@
 # External validation requests
 
+## HELD-OUT-REGRESSIONS-20261210 — independent adversarial test set
+
+Created 2026-12-10 23:16 CET. Artifact: `docs/security/held-out-regressions.md`.
+Decide: (1) create or designate a private repository for held-out cases
+that the implementing agent cannot read; (2) who runs it (reviewer agent
+account or the user); (3) whether a CI job runs it. Expected return: the
+repository location and runner, so the reviewer can seed it.
+
 ## RELEASE-POLICY-VALUES-20261210 — v3 §25.1 policy values
 
 Created 2026-12-10 23:16 CET. Artifact: `docs/security/release-evidence.md`
