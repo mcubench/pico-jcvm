@@ -53,6 +53,58 @@ def ecdsa_signature_negatives() -> list[tuple[bytes, bytes, str]]:
     return vectors
 
 
+def rsa_padding_negatives(rsa) -> list[tuple[bytes, bytes, str]]:
+    """Malformed PKCS#1 v1.5 and OAEP decryption blocks (Wycheproof RSA
+    decryption classes). Every failure must be ILLEGAL_USE (CE 05)."""
+    n, d, e = rsa
+    k = 64
+
+    def mgf1(seed: bytes, length: int) -> bytes:
+        out = b""
+        for counter in range((length + 19) // 20):
+            out += hashlib.sha1(seed + counter.to_bytes(4, "big")).digest()
+        return out[:length]
+
+    def oaep(message: bytes, label_hash: bytes, delimiter: int = 1) -> bytes:
+        db = label_hash + bytes(k - len(message) - 42) + bytes((delimiter,)) + message
+        seed = bytes(range(1, 21))
+        masked_db = bytes(x ^ y for x, y in zip(db, mgf1(seed, len(db))))
+        masked_seed = bytes(x ^ y for x, y in zip(seed, mgf1(masked_db, 20)))
+        return b"\x00" + masked_seed + masked_db
+
+    def pkcs1(message: bytes, ps: int, block_type: int = 2) -> bytes:
+        pad = bytes(range(1, ps + 1))
+        return b"\x00" + bytes((block_type,)) + pad + b"\x00" + message + \
+            b"\x5a" * (k - 3 - ps - len(message))
+
+    message = b"JCVM RSA"
+    empty_hash = hashlib.sha1(b"").digest()
+    bad = b"\xce\x05"
+    blocks = (
+        (10, b"\x00\x02" + bytes(range(1, 62)) + b"\x00", b"",
+         "PKCS1 accepts an empty message (control)"),
+        (10, b"\x00\x02" + bytes(range(1, 9)) + b"\x00" + bytes(range(53)), bytes(range(53)),
+         "PKCS1 accepts the minimum 8-byte padding (control)"),
+        (10, pkcs1(message, 7), bad, "PKCS1 rejects 7-byte padding"),
+        (10, pkcs1(message, 8, block_type=1), bad, "PKCS1 rejects block type 1"),
+        (10, b"\x01" + pkcs1(message, 8)[1:], bad, "PKCS1 rejects a nonzero first byte"),
+        (10, b"\x00\x02" + bytes(range(1, 63)), bad, "PKCS1 rejects a missing separator"),
+        (15, oaep(message, empty_hash), message, "OAEP accepts a valid block (control)"),
+        (15, oaep(message, hashlib.sha1(b"label").digest()), bad,
+         "OAEP rejects a label-hash mismatch"),
+        (15, oaep(message, empty_hash, delimiter=2), bad, "OAEP rejects a wrong delimiter"),
+        (15, b"\x01" + oaep(message, empty_hash)[1:], bad, "OAEP rejects a nonzero first byte"),
+    )
+    vectors = []
+    for algorithm, block, expected, label in blocks:
+        assert len(block) == k, label
+        ciphertext = pow(int.from_bytes(block, "big"), e, n).to_bytes(k, "big")
+        data = n.to_bytes(k, "big") + e.to_bytes(3, "big") + d.to_bytes(k, "big") + ciphertext
+        vectors.append((bytes((0x80, 0x14, algorithm, 1, len(data))) + data + b"\x00",
+                        expected + b"\x90\x00", f"RSA decrypt {label}"))
+    return vectors
+
+
 def ec_cofactor_vectors() -> list[tuple[bytes, bytes, str]]:
     cases = []
     message = b"ECDSA cofactor"
@@ -201,6 +253,7 @@ def vectors() -> list[tuple[bytes, bytes, str]]:
         command = bytes((0x80, 0x14, algorithm, 0, len(data))) + data + b"\x00"
         results.append((command, message + b"\x90\x00",
                         f"RSA cipher algorithm={algorithm} bytes={len(message)}"))
+    results.extend(rsa_padding_negatives(rsa))
     n, d, e = rsa
     # This one-shot case grows the RSA Signature workspace beyond 64 bytes.
     message = bytes(range(80))

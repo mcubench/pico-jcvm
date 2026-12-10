@@ -158,7 +158,7 @@ public final class SymmCryptoProbe extends Applet {
       outputLength = (short)1;
     } else if (instruction == (byte)0x14) {
       output = new byte[(short)64];
-      outputLength = runRsaCipher(algorithm, input, output);
+      outputLength = runRsaCipher(algorithm, operation, input, output);
     } else if (instruction == (byte)0x15) {
       output = new byte[(short)128];
       outputLength = runRsaSignature(algorithm, operation, input, output);
@@ -986,8 +986,10 @@ public final class SymmCryptoProbe extends Applet {
     return true;
   }
 
-  private static short runRsaCipher(byte algorithm, byte[] parameters,
-                                    byte[] output) {
+  // Operation 1 only decrypts a host ciphertext (bytes 131..194) and
+  // reports a CryptoException as CE <reason>, for padding vectors.
+  private static short runRsaCipher(byte algorithm, byte operation,
+                                    byte[] parameters, byte[] output) {
     if (parameters.length < 132) ISOException.throwIt(ISO7816.SW_WRONG_LENGTH);
     RSAPublicKey publicKey = (RSAPublicKey)KeyBuilder.buildKey(
         KeyBuilder.TYPE_RSA_PUBLIC, KeyBuilder.LENGTH_RSA_512, false);
@@ -998,6 +1000,18 @@ public final class SymmCryptoProbe extends Applet {
     privateKey.setModulus(parameters, (short)0, (short)64);
     privateKey.setExponent(parameters, (short)67, (short)64);
     short messageLength = (short)(parameters.length - 131);
+    if (operation == 1) {
+      Cipher decryptor = Cipher.getInstance(algorithm, false);
+      decryptor.init(privateKey, Cipher.MODE_DECRYPT);
+      try {
+        return decryptor.doFinal(parameters, (short)131, messageLength,
+            output, (short)0);
+      } catch (CryptoException exception) {
+        output[0] = (byte)0xCE;
+        output[1] = (byte)exception.getReason();
+        return 2;
+      }
+    }
     byte[] encrypted = new byte[(short)64];
     byte[] plaintext = new byte[(short)64];
     Cipher cipher = Cipher.getInstance(algorithm, false);

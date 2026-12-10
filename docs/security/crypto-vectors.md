@@ -17,7 +17,7 @@ they go to SP-RELEASE-EVIDENCE.
 | HMAC (6 algorithms) | `tools/test-hmac-vpcd` | `cryptography` | 18 vectors | — |
 | SHA family | `test_asymm_crypto_vpcd.py` | `hashlib` | 10 vectors | — |
 | RSA PKCS#1 v1.5 signature (SHA-1, SHA-2) | `tools/test-asymm-crypto-vpcd` | `cryptography` | sign, verify, precomputed-hash sign/verify | Flipped last byte; signature equal to modulus |
-| RSA PKCS#1 v1.5 / OAEP cipher | same | `cryptography` | encrypt/decrypt round trips | **No malformed-padding decryption vectors** (wrong block type, short PS, missing separator, OAEP label/hash mismatch) |
+| RSA PKCS#1 v1.5 / OAEP cipher | same | `cryptography` | encrypt/decrypt round trips; empty message and minimum padding | Malformed blocks (`20261211-0007-rsa-padding-vectors`): PKCS#1 7-byte PS, block type 1, nonzero first byte, missing separator; OAEP label-hash mismatch, wrong delimiter, nonzero first byte; all CryptoException ILLEGAL_USE |
 | RSA-CRT fault checks and blinding | `tools/test-rsa-crt-fault` (host) | Fault injection | — | Faulted CRT halves refused |
 | RSA modulus edge | `tools/test-rsa-modulus-msb-vpcd` | `cryptography` | MSB-set moduli | — |
 | ECDSA (P-256, SHA-256/384) | `tools/test-asymm-crypto-vpcd` | `cryptography` verifies card signatures | sign/verify across key lifetimes, cofactor handling | Inconsistent K at init. Malformed signatures (`20261211-0004-ecdsa-negative-vectors`): modified s, r or s = 0, r or s = n, r + n, truncated DER, trailing bytes, wrong SEQUENCE tag, empty; all verify false |
@@ -36,9 +36,10 @@ they go to SP-RELEASE-EVIDENCE.
 - Missing negative classes, in priority order:
   1. ~~ECDH peer points~~: added for P-256; other curves not yet.
   2. ~~ECDSA signatures~~: added for P-256 SHA-256.
-  3. RSA decryption: malformed PKCS#1 v1.5 and OAEP padding, which must all
-     fail the same way (padding-oracle resistance is a timing question for
-     SP-RELEASE-EVIDENCE).
+  3. ~~RSA decryption padding~~: added for 512-bit keys; every failure has
+     the same reason. Equal failure timing (padding-oracle
+     resistance) is a timing question for SP-RELEASE-EVIDENCE; the PKCS#1
+     decoder returns early on the first bad byte.
   4. AEAD: tag and nonce-length matrix.
 - Wycheproof would supply pinned, reviewed cases for items 1–4. Adding it
   means a new external fixture under `tests/fixtures/external` with a

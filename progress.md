@@ -44456,3 +44456,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The ECDSA malformed-signature gap is closed for P-256 SHA-256.
 - Decision: Keep. Next gap: RSA decryption padding.
 - Artifacts/logs: `artifacts/logs/asymm-crypto-keypair-vpcd-20261027.log`.
+
+## 2026-12-11 SP-CRYPTO-VECTORS: RSA decryption padding vectors (3 min)
+
+- Step-Id: `20261211-0007-rsa-padding-vectors`
+- Task: `SP-CRYPTO-VECTORS` (third negative-vector gap)
+- When: '2026-12-11 00:04' - '2026-12-11 00:07' by `date` (start = previous commit time)
+- Model: `Claude Opus 5.5`
+- Change: Local probe `SymmCryptoProbe.java` INS 0x14 operation 1 decrypts a host ciphertext with the 512-bit private key and reports a CryptoException as `CE <reason>`. `test_asymm_crypto_vpcd.py` `rsa_padding_negatives()` builds blocks with raw RSA and adds 10 cases. PKCS#1 v1.5: controls for an empty message and minimum 8-byte padding; negatives for 7-byte padding, block type 1, nonzero first byte, missing separator. OAEP (SHA-1, host encoder): a control, then label-hash mismatch, delimiter 02, nonzero first byte. Every negative expects ILLEGAL_USE (`CE 05`). No firmware change. The inventory notes that the PKCS#1 decoder returns early (a timing item for SP-RELEASE-EVIDENCE).
+- Validation: `tools/test-asymm-crypto-vpcd` → `TEST:SUMMARY pass=166 fail=0` (156 + 10), ECDSA lifetimes 22/0. The OAEP control shows the host encoder matches the card decoder. PC build restored to normal `max_crypto`.
+- Result: The RSA padding gap is closed for 512-bit keys.
+- Decision: Keep. Next gap: AEAD tag and nonce length.
+- Artifacts/logs: `artifacts/logs/asymm-crypto-keypair-vpcd-20261027.log`.
