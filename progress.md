@@ -45768,3 +45768,30 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The newer scoped evidence supports development checks. It does not supply an accepted release candidate, policy decisions or a release security verdict.
 - Decision: Keep release acceptance open under AC-02 and `RELEASE-POLICY-VALUES-20261210`.
 - Artifacts/logs: `docs/security/release-evidence.md`.
+
+## 2026-12-11 Roll back a persistent graph store that fails part-way
+
+- Step-Id: `20261211-1558-rv17-promotion-rollback`
+- Task: RV17-OOM / RV-20261106-17 / SEC_INV_017 (PERSIST-01 / API-01 / EMU-01).
+- When: '2026-12-11 15:40 CET' - '2026-12-11 16:11 CET'
+- Model: `Claude Opus 5.5`
+- Change: Each store that publishes a fresh persistent body now goes through `publish_fresh_body`, both for arrays and for instances.
+  - The outermost store opens a `RecoverableAllocationScope`, which now holds a 1 KB throw reserve (`src/recoverable_allocation.cpp`).
+  - If anything fails before the publishing alias, the store erases the fresh body's tag subtree. The identity is fresh, so no older record lives there. `Heap::settlePersistentPromotion` then untags every object under that tag.
+  - Arrays keep their RAM copy until the whole graph is published, then release it in one heap walk. That walk is used instead of a list so the failure path needs no extra RAM.
+  - `std::bad_alloc` becomes `SystemException.NO_RESOURCE`.
+  - The step keeps the snapshot-restore helper extraction (`restore_persistent_write_snapshots`) from the Codex session that claimed this task (`e2358543`) and then crashed.
+- Validation:
+  - New host regression `out_of_memory_graph_store_rolls_back_every_failure_point` injects a failure at every allocation of an instance-plus-three-arrays store. Each failure must report NO_RESOURCE, leave no record and keep the data in RAM; the retry then publishes the whole graph.
+  - The existing alias-failure case now asserts that no orphan body exists, and that the reclaimer erases 0 records instead of 1.
+  - With the wrapper disabled, 3 cases fail. With it, `./tools/test-persistent-transaction` gives `fail=0` and the unit tier is 48/0.
+  - The ARM `max_crypto` build has no compiler warnings.
+  - On 22A9, normal UF2 `3ba8cfaf…bb82` passed `CYCLE:PASS` (18 runtime passes).
+- Result: On the same UF2, in one probe session:
+  - N=1024, which used to panic, builds with 9000 in 10.0 s (collect 8.6 s, walk 12.1 s, drop 4.1 s).
+  - Object deletion then left half of the dropped graph pending. The next N=512 build ran out of flash and returned 6F00 without a reset; the field stayed null (walk returned 0). Stored bytes fell from 98,283 to 87,975, and N=256 then passed.
+  - In a second session, N=2048 returned 6F00 in 0.8 s and N=256 passed afterwards. That failure is most likely the Java allocation refusal, before any promotion.
+  - RAM exhaustion inside a promotion was therefore not reached on hardware.
+- Persistence: Profiling UF2 `bb1c49d1…abcb`, chains plus 64 leaves (64 APDUs), the same set as `20261211-1358-rv17-drop-array-copy`. Writes 183 to 183, `sync_bytes` 24,576 to 24,576 (maximum 12,288), `journal_bytes` 14,592 to 14,336. The token was restored to normal UF2 `3ba8cfaf…bb82` (`CYCLE:PASS`).
+- Decision: The fix status is left for the independent reviewer. A new TODO item, RV17-RECLAIM, records that object deletion stalls on `READ_FAILURE stage=alias_chain` after a large drop. That stall predates this change (the RV19 log on the earlier firmware shows it). A legacy array migrated by a failing top-level store keeps its new tag; that case is not covered.
+- Artifacts/logs: `artifacts/logs/rv17-promotion-rollback-{arm,cycle,graph,serial,graph-2048,serial-2048,profiling-cycle,profiling-graph,profiling-serial,restore-cycle}.log`.

@@ -266,9 +266,13 @@ public:
   /// Assign the persistent tag after first successful serialization.
   void setPersistentTag(const fs::Tag &tag);
   /// Drop the volatile element copy once the persistent body is durable
-  /// outside any write transaction. The backing then has the same
-  /// [tag length, tag] layout as an array restored from flash.
-  void releaseCommittedLiveData();
+  /// outside any write transaction. Reads then use persistent_tag, as for an
+  /// array restored from flash.
+  void releaseCommittedLiveData() noexcept;
+  /// RV17-OOM: undo setPersistentTag() after the promotion that published
+  /// this body failed and its records were erased. The live copy is
+  /// authoritative again. No-op without a live copy (fails closed later).
+  void abandonPersistentTag() noexcept;
   /// Whether this array already has a canonical persistent identity.
   bool hasPersistentTag() const noexcept { return this->has_persistent_tag; }
 

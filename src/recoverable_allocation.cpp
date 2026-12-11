@@ -32,6 +32,16 @@ extern "C" char __StackLimit;
 namespace {
 uint32_t recoverable_allocation_depth = 0;
 uint32_t recoverable_allocation_failures = 0;
+// __cxa_allocate_exception uses the wrapped, panicking malloc, so throwing
+// std::bad_alloc on an exhausted heap would itself panic (RV17-OOM). Hold a
+// reserve while a scope is open and free it just before that throw.
+constexpr std::size_t kThrowReserveBytes = 1024;
+void *throw_reserve = nullptr;
+
+void release_throw_reserve() {
+  std::free(throw_reserve);
+  throw_reserve = nullptr;
+}
 } // namespace
 
 #ifdef CHOUPI_ENABLE_TEST_HOOKS
@@ -49,11 +59,15 @@ extern "C" void choupi_recoverable_allocation_enter(
     inject_recoverable_failure = true;
   }
 #endif
+  if (recoverable_allocation_depth == 0 && throw_reserve == nullptr) {
+    throw_reserve = __real_malloc(kThrowReserveBytes);
+  }
   ++recoverable_allocation_depth;
 }
 
 extern "C" void choupi_recoverable_allocation_exit(void) {
   if (recoverable_allocation_depth != 0) --recoverable_allocation_depth;
+  if (recoverable_allocation_depth == 0) release_throw_reserve();
 #ifdef CHOUPI_ENABLE_TEST_HOOKS
   if (recoverable_allocation_depth == 0) inject_recoverable_failure = false;
 #endif
@@ -73,6 +87,7 @@ void *operator new(std::size_t size) {
   if (inject_recoverable_failure) {
     inject_recoverable_failure = false;
     ++recoverable_allocation_failures;
+    release_throw_reserve();
     throw std::bad_alloc();
   }
 #endif
@@ -84,6 +99,7 @@ void *operator new(std::size_t size) {
   }
   if (memory == nullptr) {
     ++recoverable_allocation_failures;
+    release_throw_reserve();
     throw std::bad_alloc();
   }
   return memory;

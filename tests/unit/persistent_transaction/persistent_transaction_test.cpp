@@ -1805,21 +1805,21 @@ int main() {
                tx::read_durable(field_tag.value, field_tag.len) == old_record,
            "commit_after_alias_failure_keeps_original_durable_edge");
 
+    auto &failed_replacement = *heap.getArray(replacement);
+    expect(!failed_replacement.hasPersistentTag() &&
+               failed_replacement.getByteEntry(0) == 0x41,
+           "failed_promotion_leaves_no_durable_body_and_keeps_live_data");
+
+    // RV17-OOM: the failed promotion erased its own body, so the commit left
+    // no orphan for the reclaimer.
     const std::vector<jcvm::jref_t> roots{root_reference};
     RootVectorContext root_context{&roots};
-    const auto replacement_tag = heap.getArray(replacement)->getPersistentTag();
-    const auto replacement_record =
-        tx::read_durable(replacement_tag.value, replacement_tag.len);
-    expect(replacement_tag.len > 0 && !replacement_record.empty(),
-           "commit_makes_unreachable_replacement_available_for_reclamation");
     uint32_t erased = 0;
     const auto reclaimed =
         jcvm::PersistentReclaimer::reclaimUnreachableAppletTags(
             owner, heap, enumerate_root_vector, &root_context, &erased);
     expect(reclaimed == jcvm::PersistentInventory::VisitResult::Complete &&
-               erased == 1 && fs_sync() == 0 &&
-               tx::read_durable(replacement_tag.value, replacement_tag.len)
-                   .empty() &&
+               erased == 0 && fs_sync() == 0 &&
                heap.collectUnreachableFrom(roots).complete &&
                array_reference_was_reclaimed(heap, replacement) &&
                heap.getArray(root->getField_Reference(0))->getByteEntry(0) == 0x31,
@@ -1837,6 +1837,87 @@ int main() {
                restored_array->getByteEntry(1) == 0x32,
            "restore_after_failed_alias_commit_recovers_original_array_and_new_scalar");
     tx::instance_field_count = 0;
+  }
+  {
+    // RV17-OOM: running out of RAM anywhere in a graph store, outside a
+    // transaction, must report NO_RESOURCE, leave no record and return every
+    // object to RAM with its data. A raw std::bad_alloc here is a panic on ARM.
+    using jcvm::FlashMemory_Handler;
+    namespace tx = persistent_transaction_test;
+    jcvm::Context context(0x9e, 2);
+    auto &heap = context.getHeap();
+    auto *previous_context = jcvm::Context::setActiveContext(&context);
+    // Reserve array identities first: the counter record is written before
+    // the store's recovery scope opens.
+    FlashMemory_Handler::setPersistentField_Reference(
+        make_tag(0x5b), heap.addArray(1, jcvm::JAVA_ARRAY_T_BYTE), heap);
+    const auto field_tag = make_tag(0x5a);
+    tx::instance_field_count = 3;
+    const auto root = heap.addInstance(jcvm::JC_Instance(heap, 2, 3));
+    std::vector<jcvm::jref_t> leaves;
+    for (uint8_t i = 0; i < 3; ++i) {
+      leaves.push_back(heap.addArray(1, jcvm::JAVA_ARRAY_T_BYTE));
+      heap.getArray(leaves.back())
+          ->setByteEntry(0, static_cast<jcvm::jbyte_t>(0x50 + i));
+      heap.getInstance(root)->setField_Reference(i, leaves.back());
+    }
+    const auto graph_in_ram = [&] {
+      bool in_ram = !heap.getInstance(root)->hasPersistentTag();
+      for (uint8_t i = 0; i < 3; ++i) {
+        const auto leaf = heap.getArray(leaves[i]);
+        in_ram = in_ram && !leaf->hasPersistentTag() &&
+                 leaf->getByteEntry(0) == 0x50 + i;
+      }
+      return in_ram;
+    };
+    const auto records_under = [](const jcvm::fs::Tag &prefix) {
+      fs_tag_next_request_t request{};
+      return fs_next_tag(prefix.value, prefix.len, &request) == 0;
+    };
+    unsigned failures = 0;
+    bool every_failure_rolled_back = true;
+    bool published = false;
+    for (long allowed = 0; allowed < 1000 && !published; ++allowed) {
+      tx::allocation_failure_injected = false;
+      tx::allocations_before_failure = allowed;
+      bool no_resource = false;
+      try {
+        FlashMemory_Handler::setPersistentField_Reference(field_tag, root,
+                                                         heap);
+      } catch (jcvm::Exceptions exception) {
+        no_resource = exception == jcvm::Exceptions::SystemException &&
+                      context.consumePendingSystemExceptionReason() == 5;
+      } catch (const std::bad_alloc &) {
+      }
+      tx::allocations_before_failure = -1;
+      if (!tx::allocation_failure_injected) {
+        published = true;
+        break;
+      }
+      ++failures;
+      every_failure_rolled_back = every_failure_rolled_back && no_resource &&
+                                  !records_under(field_tag) && graph_in_ram();
+    }
+    expect(published && failures > 3 && every_failure_rolled_back,
+           "out_of_memory_graph_store_rolls_back_every_failure_point");
+
+    jcvm::Heap restored_heap(0x9e);
+    const auto restored = restored_heap.getInstance(
+        FlashMemory_Handler::getPersistentField_ReferenceStrict(field_tag,
+                                                              restored_heap));
+    bool restored_leaves = true;
+    for (uint8_t i = 0; restored_leaves && i < 3; ++i) {
+      restored_leaves = restored_heap.getArray(restored->getField_Reference(i))
+                            ->getByteEntry(0) == 0x50 + i;
+    }
+    expect(restored_leaves &&
+               heap.getArray(leaves[0])->hasPersistentTag() &&
+               heap.getArray(leaves[0])->getByteEntry(0) == 0x50,
+           "graph_store_after_out_of_memory_retry_publishes_whole_graph");
+    jcvm::Context::setActiveContext(previous_context);
+    tx::instance_field_count = 0;
+    static_cast<void>(FlashMemory_Handler::erasePersistentPrefix(field_tag));
+    static_cast<void>(FlashMemory_Handler::erasePersistentPrefix(make_tag(0x5b)));
   }
   using jcvm::FlashMemory_Handler;
   using persistent_transaction_test::read;

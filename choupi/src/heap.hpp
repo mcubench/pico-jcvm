@@ -345,6 +345,10 @@ public:
       ForeignReferenceVisitor visitor, void *visitor_context);
   /// Free objects left unmarked by a complete coordinated trace.
   ReachabilitySummary collectUnreachableMarked();
+  /// RV17-OOM: settle every object whose identity lies under the fresh body
+  /// `root` of one promotion. Published: drop the RAM copies of committed
+  /// arrays. Failed (records already erased): restore their RAM identity.
+  void settlePersistentPromotion(const fs::Tag &root, bool published) noexcept;
   /// Test whether a serialized record is the identity or a direct two-byte
   /// field/element record of a currently marked tagged object. This includes
   /// transient arrays with serialized identities; deeper descendants require

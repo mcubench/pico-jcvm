@@ -36,6 +36,7 @@
 #include "../jc_types/jc_field.hpp"
 #include "../jc_types/jc_instance.hpp"
 #include "../jc_utils.hpp"
+#include "../recoverable_allocation.hpp"
 #include "ffi.h"
 #include "../../../src/vm_diagnostics.h"
 #include "../../../src/vm_filesystem.h"
@@ -47,6 +48,7 @@
 #include <cstdio>
 #include <cstring>
 #include <memory>
+#include <new>
 #include <array>
 #include <optional>
 #include <utility>
@@ -397,6 +399,34 @@ void throw_persistent_write_status(const uint8_t status) {
   throw Exceptions::IOException;
 }
 
+bool restore_persistent_write_snapshots(size_t base) noexcept {
+  const auto end = persistent_write_snapshots.rend() - base;
+  // Erase transaction-created records first so a nearly full filesystem can
+  // reclaim their space before restoring snapshots of replaced records.
+  for (auto it = persistent_write_snapshots.rbegin();
+       it != end; ++it) {
+    if (!it->existed && fs_exists(it->tag.value, it->tag.len) != 0 &&
+        fs_erase(it->tag.value, it->tag.len) != 0) {
+      persistent_write_recovery_required = true;
+      return false;
+    }
+  }
+  for (auto it = persistent_write_snapshots.rbegin();
+       it != end; ++it) {
+    if (!it->existed) {
+      continue;
+    }
+    const uint8_t empty_data = 0;
+    const uint8_t *data = it->data.empty() ? &empty_data : it->data.data();
+    if (fs_write(it->tag.value, it->tag.len, data,
+                 static_cast<uint32_t>(it->data.size())) != 0) {
+      persistent_write_recovery_required = true;
+      return false;
+    }
+  }
+  return true;
+}
+
 bool rollback_persistent_writes() noexcept {
   Heap::noteReachabilityChange();
   if (persistent_write_snapshots_disabled) {
@@ -420,29 +450,7 @@ bool rollback_persistent_writes() noexcept {
   }
   // Keep the journal and transaction guard until every restore and its sync
   // have succeeded. In particular, never publish a partially restored view.
-  // Erase transaction-created records first so a nearly full filesystem can
-  // reclaim their space before restoring snapshots of replaced records.
-  for (auto it = persistent_write_snapshots.rbegin();
-       it != persistent_write_snapshots.rend(); ++it) {
-    if (!it->existed && fs_exists(it->tag.value, it->tag.len) != 0 &&
-        fs_erase(it->tag.value, it->tag.len) != 0) {
-      persistent_write_recovery_required = true;
-      return false;
-    }
-  }
-  for (auto it = persistent_write_snapshots.rbegin();
-       it != persistent_write_snapshots.rend(); ++it) {
-    if (!it->existed) {
-      continue;
-    }
-    const uint8_t empty_data = 0;
-    const uint8_t *data = it->data.empty() ? &empty_data : it->data.data();
-    if (fs_write(it->tag.value, it->tag.len, data,
-                 static_cast<uint32_t>(it->data.size())) != 0) {
-      persistent_write_recovery_required = true;
-      return false;
-    }
-  }
+  if (!restore_persistent_write_snapshots(0)) return false;
   // The Pico filesystem defers sync while a Java Card transaction is active.
   // Temporarily drop the guard for this one durable publication; restore it
   // immediately if publication fails so the journal remains recoverable.
@@ -612,6 +620,56 @@ uint32_t allocate_persistent_array_identity() {
         persistent_write_transaction_active;
   }
   return static_cast<uint32_t>(persistent_array_identity_next++);
+}
+
+// RV17-OOM: a promotion writes a subtree under a fresh body identity and
+// then the alias that publishes it. When anything fails before that alias is
+// written, nothing durable references the subtree: erase it and return its
+// objects to RAM instead of letting the end-of-APDU sync commit orphans. The
+// outermost fresh body owns this; nested bodies lie under its prefix.
+const fs::Tag *promotion_root = nullptr;
+
+void abandon_fresh_body(const fs::Tag &body_tag, Heap &heap) noexcept {
+  Heap::noteReachabilityChange();
+  // The identity is fresh, so no record under it predates this promotion.
+  // If the erase fails, leftovers stay unreachable for the reclaimer.
+  static_cast<void>(fs_erase_prefix(body_tag.value, body_tag.len));
+  heap.settlePersistentPromotion(body_tag, false);
+}
+
+template <typename Publish>
+void publish_fresh_body(const fs::Tag &body_tag, Heap &heap,
+                        Publish publish) {
+  if (promotion_root != nullptr) {
+    publish();
+    return;
+  }
+  promotion_root = &body_tag;
+  bool out_of_memory = false;
+  try {
+    // Inside the scope a failed allocation throws instead of panicking.
+    const RecoverableAllocationScope allocation_scope;
+    publish();
+  } catch (const std::bad_alloc &) {
+    // Recover after the handler so the exception's memory is freed first.
+    out_of_memory = true;
+  } catch (...) {
+    promotion_root = nullptr;
+    abandon_fresh_body(body_tag, heap);
+    throw;
+  }
+  promotion_root = nullptr;
+  if (out_of_memory) {
+    abandon_fresh_body(body_tag, heap);
+    Context::getActiveContext().setPendingSystemExceptionReason(
+        5); // SystemException.NO_RESOURCE
+    throw Exceptions::SystemException;
+  }
+  // Arrays keep their RAM copy until the whole graph is published, so a
+  // failure above can still return them to RAM.
+  if (!persistent_write_transaction_active) {
+    heap.settlePersistentPromotion(body_tag, true);
+  }
 }
 
 // Persistent array contents need an identity independent of the field's
@@ -879,24 +937,8 @@ bool FlashMemory_Handler::abortAppletWriteTransaction() noexcept {
   if (persistent_write_nested_applet) {
     // Undo only the nested level: erase its new records, restore the rest.
     auto &snaps = persistent_write_snapshots;
-    for (size_t i = snaps.size(); i > persistent_write_nested_base; --i) {
-      const auto &snap = snaps[i - 1];
-      if (!snap.existed && fs_exists(snap.tag.value, snap.tag.len) != 0 &&
-          fs_erase(snap.tag.value, snap.tag.len) != 0) {
-        persistent_write_recovery_required = true;
-        return false;
-      }
-    }
-    for (size_t i = snaps.size(); i > persistent_write_nested_base; --i) {
-      const auto &snap = snaps[i - 1];
-      if (!snap.existed) continue;
-      const uint8_t empty_data = 0;
-      const uint8_t *data = snap.data.empty() ? &empty_data : snap.data.data();
-      if (fs_write(snap.tag.value, snap.tag.len, data,
-                   static_cast<uint32_t>(snap.data.size())) != 0) {
-        persistent_write_recovery_required = true;
-        return false;
-      }
+    if (!restore_persistent_write_snapshots(persistent_write_nested_base)) {
+      return false;
     }
     while (snaps.size() > persistent_write_nested_base) {
       wipe_bytes(snaps.back().data);
@@ -1257,7 +1299,7 @@ void FlashMemory_Handler::writeArray(const fs::Tag &tag, const FieldType type,
   // rollback, so the RAM element copy kept for rollback recovery is no longer
   // needed. Inside a transaction keep it so rollback recovery still has its
   // source data.
-  if (!persistent_write_transaction_active) {
+  if (!persistent_write_transaction_active && promotion_root == nullptr) {
     array.releaseCommittedLiveData();
   }
 }
@@ -2045,8 +2087,10 @@ void FlashMemory_Handler::setPersistentField_Reference(const fs::Tag &tag,
     }
     const fs::Tag body_tag = persistent_array_body_tag(
         tag, allocate_persistent_array_identity());
-    FlashMemory_Handler::setPersistentField_Array(body_tag, *array, heap);
-    write_persistent_array_alias(tag, body_tag);
+    publish_fresh_body(body_tag, heap, [&] {
+      FlashMemory_Handler::setPersistentField_Array(body_tag, *array, heap);
+      write_persistent_array_alias(tag, body_tag);
+    });
     return;
   }
 
@@ -2288,15 +2332,17 @@ void FlashMemory_Handler::setPersistentField_Instance(
   if (!mutable_instance.hasPersistentTag()) {
     const fs::Tag stable_body = persistent_object_body_tag(
         tag, allocate_persistent_array_identity());
-    mutable_instance.setPersistentTag(stable_body);
-    try {
-      FlashMemory_Handler::setPersistentField_Instance(stable_body, instance,
-                                                       heap);
-      write_persistent_object_alias(tag, stable_body);
-    } catch (...) {
-      mutable_instance.clearPersistentTag();
-      throw;
-    }
+    publish_fresh_body(stable_body, heap, [&] {
+      mutable_instance.setPersistentTag(stable_body);
+      try {
+        FlashMemory_Handler::setPersistentField_Instance(stable_body,
+                                                         instance, heap);
+        write_persistent_object_alias(tag, stable_body);
+      } catch (...) {
+        mutable_instance.clearPersistentTag();
+        throw;
+      }
+    });
     return;
   }
   PersistentObjectFrameGuard frame(&instance);

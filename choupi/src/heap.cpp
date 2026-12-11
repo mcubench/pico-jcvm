@@ -2769,6 +2769,37 @@ Heap::ReachabilitySummary Heap::collectUnreachableFrom(
   return summary;
 }
 
+namespace {
+bool tag_has_prefix(const fs::Tag &tag, const fs::Tag &prefix) noexcept {
+  return tag.len >= prefix.len &&
+         std::memcmp(tag.value, prefix.value, prefix.len) == 0;
+}
+} // namespace
+
+void Heap::settlePersistentPromotion(const fs::Tag &root,
+                                     const bool published) noexcept {
+  // A heap walk instead of a list of promoted objects: recording each one
+  // would allocate while the promotion is short of memory.
+  for (auto &array : this->shared_storage->arrays) {
+    if (!array || !array->hasPersistentTag() ||
+        !tag_has_prefix(array->getPersistentTag(), root)) {
+      continue;
+    }
+    if (published) {
+      array->releaseCommittedLiveData();
+    } else {
+      array->abandonPersistentTag();
+    }
+  }
+  if (published) return;
+  for (auto &instance : this->shared_storage->instances) {
+    if (instance && instance->hasPersistentTag() &&
+        tag_has_prefix(instance->getPersistentTag(), root)) {
+      instance->clearPersistentTag();
+    }
+  }
+}
+
 Heap::ReachabilitySummary Heap::collectUnreachableMarked() {
   ReachabilitySummary summary;
   if (this->global_heap) {

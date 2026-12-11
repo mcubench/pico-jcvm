@@ -311,6 +311,14 @@ requirements:
     catches SystemException.NO_RESOURCE (5E05) each time, in 0.8 s, with no reset; follow-up 8-object build, walk and
     drop and a 1024-object RAM build pass. Log artifacts/logs/dr09-alloc-natural2-22A9-20261211.log (20261211-0807-dr09-alloc-natural-pressure).
     Not covered: exhaustion while a graph becomes persistent panics (RV17-OOM, TODO).'
+  - 'Agent update 2026-12-11 (status unchanged): RV17-OOM. A store that publishes a fresh persistent body now runs in a
+    RecoverableAllocationScope (1 KB throw reserve). On any failure before the publishing alias it erases the fresh body
+    subtree and returns its objects to RAM; RAM exhaustion becomes SystemException.NO_RESOURCE. Host regression
+    out_of_memory_graph_store_rolls_back_every_failure_point (every allocation failure point) and
+    failed_promotion_leaves_no_durable_body_and_keeps_live_data: red before, green after; unit tier 48/0. 22A9 normal UF2
+    3ba8cfaf...bb82: the 1024-leaf build that panicked now returns 9000. An out-of-flash 512-leaf build returned 6F00
+    without a reset, left the field unchanged, and a 256-leaf build passed. RAM exhaustion inside a promotion was not
+    reached on hardware (2048 is refused at Java allocation). Logs artifacts/logs/rv17-promotion-rollback-*.log (20261211-1558-rv17-promotion-rollback).'
   owner: ''
   planned_fix: 'Fix planned 2026-12-06, plan item B12 in docs/fix_plan_review_20261206.md. Pointer only, not evidence or a status change.'
 - id: SEC_INV_018

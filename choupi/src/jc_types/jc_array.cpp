@@ -259,7 +259,7 @@ void JC_Array::setPersistentTag(const fs::Tag &tag) {
   }
 }
 
-void JC_Array::releaseCommittedLiveData() {
+void JC_Array::releaseCommittedLiveData() noexcept {
   // Only non-transient arrays read and write their elements through flash
   // once persistent. Transient arrays keep their contents in RAM by design.
   if (this->isTransientArray() || !this->isPersistent() ||
@@ -271,6 +271,14 @@ void JC_Array::releaseCommittedLiveData() {
   this->array = JCVMArray<uint8_t>(0);
   // Like a restored array: a missing body can no longer be rebuilt from RAM.
   this->has_live_data_for_recovery = false;
+}
+
+void JC_Array::abandonPersistentTag() noexcept {
+  if (!this->has_persistent_tag || !this->has_live_data_for_recovery) return;
+  this->persistent_tag = SmallBytes();
+  this->has_persistent_tag = false;
+  this->persistent_metadata_valid = false;
+  if (!this->isTransientArray()) this->setPersistent(false);
 }
 
 /**
