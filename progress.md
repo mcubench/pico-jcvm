@@ -45570,3 +45570,20 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: A crafted CAP whose constant pool references an instance field of a ROM class (java.lang.Object) loads but is refused at INSTALL linking on hardware, leaving no instance and a usable card manager.
 - Decision: CAPIN-05 done.
 - Artifacts/logs: `artifacts/logs/cap-malformed-physical-20261211T073237Z.log` (git-ignored).
+
+## 2026-12-11 CAPIN-06: unchanged ECTester CAP with Descriptor on ARM (9 min)
+
+- Step-Id: `20261211-0842-capin06-ectester-physical`
+- Task: CAPIN-06 (remaining: unchanged ECTester cases on ARM; Descriptor class/interface validation physically).
+- When: '2026-12-11 08:33' - '2026-12-11 08:42' by `date`
+- Model: `Claude Opus 5.5`
+- Change: New `tools/run-ectester-physical`: loads `inbox/ectester/ectester222.cap` (SHA-256 `0b4d4936…d708`) with `tools/load-cap-with-descriptor`, recreates the instance as chunked `ECTester033b` with ten-byte params (QKB FF05 note), runs the given suites with the v0.3.3 reader on Java 8, prints per-suite totals and deletes the package. No firmware change.
+- Validation (F42DD9D07D6D2B07, normal UF2 `f716fe30…0e54`; handoff entry added and removed):
+  - `DESCRIPTOR_LOAD:PASS ... code_bytes=15557 blocks=71`.
+  - Manual run: signature 23/23, default 7/13; the default results match the 2026-11-26 `05fb3d0b` campaign group for group.
+  - The first attempt created the instance without params and got `FF05` from GET INFO, the known applet quirk.
+  - `tools/run-ectester-physical` rerun: `ECTESTER:SUITE signature success=23 total=23`, `ECTESTER:DONE status=0`.
+  - Card listing matches before; serial capture has no FAULT or TEST:FAIL.
+- Result: The Descriptor-carrying ECTester CAP passes LOAD validation, installs and runs EC cases on ARM with unchanged results.
+- Decision: CAPIN-06 done. The other ten suites were not rerun (not affected by Descriptor handling; full campaign evidence is from 2026-11-26).
+- Artifacts/logs: `artifacts/results/ectester-capin06-F42D-20261211/`, `artifacts/results/ectester-20261211T074221Z/` (git-ignored).

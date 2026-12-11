@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# CAPIN-06: load the unchanged ECTester CAP with its Descriptor, run the given
+# suites (default: signature default) through the chunked ECTester033b
+# instance, then delete the package. Reports go to artifacts/results/.
+set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
+require_host_usb_access
+[[ $# -ge 1 ]] || die "usage: PICO_JCVM_HOST_USB_ACCESS=1 ./tools/run-ectester-physical '<exact reader name>' [suite...]"
+reader="$1"; shift
+suites=("$@"); (( $# )) || suites=(signature default)
+pkg=4543546573746572 applet=454354657374657230333378 chunked=454354657374657230333362
+cp_dir="${repo_root}/build/external-test/pico2-jcvm-ectester-39fd4199_20261126/tools"
+[[ -f "${cp_dir}/ExactReader.class" ]] || die "missing ${cp_dir}/ExactReader.class"
+out="${repo_root}/artifacts/results/ectester-$(date -u +%Y%m%dT%H%M%SZ)"
+mkdir -p "${out}"
+gp=("${repo_root}/tools/env" java -jar "${repo_root}/.local-toolchain/globalplatformpro/tool/target/gp.jar" "--reader=${reader}")
+timeout 45 "${gp[@]}" --list 2>&1 | grep -qi "${pkg}" && die "ECTester package already present"
+trap 'timeout 60 "${gp[@]}" --delete "${pkg}" --force >>"${out}/gp-delete.log" 2>&1 || echo "ECTESTER:CLEANUP_FAIL"' EXIT
+"${repo_root}/tools/load-cap-with-descriptor" "${reader}" "${repo_root}/inbox/ectester/ectester222.cap" > "${out}/load.log" 2>&1
+timeout 60 "${gp[@]}" --delete "${applet}" > "${out}/gp-delete-x.log" 2>&1
+# Ten-byte params: v0.3.2 skips buffer setup for shorter install data (QKB, FF05).
+timeout 120 "${gp[@]}" --package "${pkg}" --applet "${applet}" --create "${chunked}" \
+  --params 00000000000000000000 > "${out}/gp-create-b.log" 2>&1
+status=0
+for s in "${suites[@]}"; do
+  timeout 1500 "${repo_root}/.local-toolchain/java8/bin/java" \
+    -Dsun.security.smartcardio.library=/usr/lib/x86_64-linux-gnu/libpcsclite.so.1 \
+    -cp "${cp_dir}:${repo_root}/inbox/ectester/ECTesterReader-dist.jar" ExactReader "${reader}" \
+    --fixed --time-unit nano --cleanup --yes --test "$s" -o "xml:${out}/$s.xml" > "${out}/$s.log" 2>&1 || status=1
+  python3 - "${out}/$s.xml" "$s" <<'PY' || status=1
+import sys, xml.etree.ElementTree as ET
+v = [t.find('result').findtext('value') for t in ET.parse(sys.argv[1]).getroot().find('tests')]
+print(f"ECTESTER:SUITE {sys.argv[2]} success={v.count('SUCCESS')} total={len(v)}")
+PY
+done
+echo "ECTESTER:DONE status=${status} out=${out}"
+exit "${status}"
