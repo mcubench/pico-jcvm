@@ -622,6 +622,28 @@ int main() {
   {
     using jcvm::FlashMemory_Handler;
     jcvm::Heap heap(7);
+    const auto tag = make_tag(0xcf);
+    auto array = heap.getArray(heap.addArray(1, jcvm::JAVA_ARRAY_T_BYTE));
+    array->setByteEntry(0, 0x31);
+    const bool began = FlashMemory_Handler::beginPersistentWriteTransaction();
+    FlashMemory_Handler::setPersistentField_Array(tag, *array, heap);
+    const bool committed = FlashMemory_Handler::commitPersistentWriteTransaction();
+    persistent_transaction_test::allocation_failure_injected = false;
+    persistent_transaction_test::allocations_before_failure = 0;
+    try {
+      array->releaseCommittedLiveData();
+    } catch (const std::bad_alloc &) {
+    }
+    persistent_transaction_test::allocations_before_failure = -1;
+    expect(began && committed &&
+               !persistent_transaction_test::allocation_failure_injected &&
+               array->size() == 1 && array->getByteEntry(0) == 0x31,
+           "committed_array_releases_ram_without_allocation");
+    static_cast<void>(FlashMemory_Handler::erasePersistentTag(tag));
+  }
+  {
+    using jcvm::FlashMemory_Handler;
+    jcvm::Heap heap(7);
     const auto empty_tag = make_tag(0xd0);
     const auto empty_reference =
         heap.addArray(0, jcvm::jc_array_type::JAVA_ARRAY_T_BOOLEAN);

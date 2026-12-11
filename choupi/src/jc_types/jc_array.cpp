@@ -266,17 +266,9 @@ void JC_Array::releaseCommittedLiveData() {
       !this->has_persistent_tag) {
     return;
   }
-  const SmallBytes &tag = this->persistent_tag;
-  const uint8_t tag_length = static_cast<uint8_t>(tag.size());
-  const uint16_t backing_length = restoredArrayBackingLength(tag_length, 0);
-  if (this->array.size() == backing_length) return;
-  JCVMArray<uint8_t> compact(backing_length, new uint8_t[backing_length]{},
-                             true);
-  compact[0] = tag_length;
-  for (uint8_t idx = 0; idx < tag_length; idx++) {
-    compact[static_cast<uint16_t>(idx + 1)] = tag[idx];
-  }
-  this->array = std::move(compact);
+  // Persistent reads use persistent_tag. A second backing copy of the tag
+  // would allocate memory after the body has already been published.
+  this->array = JCVMArray<uint8_t>(0);
   // Like a restored array: a missing body can no longer be rebuilt from RAM.
   this->has_live_data_for_recovery = false;
 }

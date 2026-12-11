@@ -45695,3 +45695,16 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The implemented suite already covers RSA OAEP 2048 and PKCS#1 v1.5 2048/3072. No new CAP, firmware or physical campaign was required for this evidence reconciliation.
 - Decision: Close the scoped vector backlog item. Keep equal-time failure evidence and release acceptance under their existing tasks.
 - Artifacts/logs: `artifacts/logs/asymm-crypto-pcsc-20261211T024552Z.log`, `20261211-0409-wycheproof-rsa-dec`.
+
+## 2026-12-11 Release committed array RAM without a second allocation
+
+- Step-Id: `20261211-1358-rv17-drop-array-copy`
+- Task: RV17-OOM / RV-20261106-17 (PERSIST-01 / API-01).
+- When: '2026-12-11 13:58 CET' - '2026-12-11 14:09 CET' (Codex, session crashed before recording), '2026-12-11 14:13 CET' - '2026-12-11 14:19 CET' (Claude, takeover and record)
+- Model: `GPT-6`, `Claude Opus 5.5`
+- Change: `JC_Array::releaseCommittedLiveData` used to build a compact backing copy of the persistent tag immediately after an array body was published. That allocation happened outside any recoverable scope. The array now drops its RAM elements without allocating. Persistent reads already use `persistent_tag`.
+- Validation: The host regression `committed_array_releases_ram_without_allocation` fails before the change (`rv17-array-release-before.log`, `fail=1`). It passes after the change, also on today's tree: `./tools/test-persistent-transaction` gives `TEST:SUMMARY fail=0`. The ARM build is warning-free. On 22A9, the normal UF2 `8409ffea…88e6` passed `CYCLE:PASS` and `TEST:PASS choupi_runtime`. The 8-node forward and reverse chain graph checks returned 9000. The token was then restored to normal UF2 `9c26f3e7…03c8` (`CYCLE:PASS`, `RV17:RESTORE_PASS`).
+- Persistence: This change is RAM-only. Profiling UF2 `bbc5d8f6…a31b` (graph checks, 64 APDUs) measured `sync_bytes` 24,576 in total (maximum 12,288 per APDU) and `journal_bytes` 14,592 in total.
+- Result: One allocation per published persistent array is removed from the RV17-OOM path. The N=1024 panic case was not rerun. `setPersistentTag` still allocates per leaf outside a scope.
+- Decision: Rolling back a failed promotion stays open (see TODO RV17-OOM). Leaves now drop their RAM data as soon as their bodies are written, so erasing an orphaned subtree would lose that data unless the release is deferred.
+- Artifacts/logs: `artifacts/logs/rv17-array-release-{before,after,arm,normal-cycle,normal-graph,profiling-build,profiling-cycle,profiling-graph,profiling-serial,restore-cycle}.log`.

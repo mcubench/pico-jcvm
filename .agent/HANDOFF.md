@@ -12,9 +12,9 @@ a runner started with `PICO_JCVM_PCSC_OWN_RUN=<Step-Id>` ignores only that entry
 
 ## Last observed physical state
 - 22A9DEAAA3D09795 (reader suffix `03 00`) runs a normal max_crypto
-  development UF2 `17d321e6…9d3d` from `20261211-0801-rv19-cleanup-gap`
-  (restored after the baseline boot check, serial runtime 8/8,
-  `20261211-0803-kat-baseline-boot`). Development storage was preserved.
+  development UF2 `9c26f3e7…03c8` from the restore cycle of
+  `20261211-1358-rv17-drop-array-copy` (`RV17:RESTORE_PASS`).
+  Development storage was preserved.
 - F42D runs clean normal max_crypto UF2 `f716fe30…0e54` built from `f8549651` in worktree
   build/clean-head (`20261211-0832-rsa-crt-fixed-key-timing`). Storage kept: packages A000000155000001/2/3 with
   two instances predate it.
