@@ -761,6 +761,10 @@ requirements:
     (artifacts/logs/sio-cross-aid-physical-20261130T121448Z.log)). Missing: Open review finding #12: probe
     cases 150/152 fail (Cipher keeps using a CLEAR_ON_DESELECT key after deselect; build/review-regressions/probe-150.log,
     probe-152.log, 2026-11-28); native_cipher.cpp allocateKeyWorkspace ignores the clear event.'
+  - 'Agent evidence 20261211-2218-rev6-tracker-evidence (status unchanged). The VM reset review
+    (20261203-1359-reset-session-review) traces validation and both transient clear events on virtual power and USB
+    bus reset. The recorded physical JCSystem cases 150-153 and 170/171 cover key and dependent engine lifetime.
+    Retained-power USB suspend and the full session-buffer matrix remain open.'
   owner: independent reviewer agent 2026-11-30
 - id: FW-23
   kind: requirement
@@ -942,6 +946,10 @@ requirements:
     35/35) and tools/test-sio-cross-aid-physical (artifacts/logs/sio-cross-aid-physical-20261130T121448Z.log)).
     Missing: no nested (A->B->C) caller-identity test and no code citation that clientAID comes only from
     the context stack.'
+  - 'Agent evidence 20261211-2218-rev6-tracker-evidence (status unchanged). Native getPreviousContextAID reads
+    Context::copyPreviousContextAID. SIO lookup reads the active applet AID in choupi/src/main.cpp.
+    tools/test-rmi-registry passes nested caller identity restoration and reentry. This host test constructs the
+    context scopes directly; the full physical callback history still needs evidence.'
   owner: independent reviewer agent 2026-11-30
 - id: SHR-01
   kind: requirement
@@ -1679,6 +1687,9 @@ requirements:
   - 'Independent review 2026-11-30 (reviewer B): Runtime frame and operand-stack bounds are enforced (JCRE_STACK_OVERFLOW_PROTECTION
     on, build fails if undefined, G18). Missing: no verifier computes max_stack/max_locals; tools/test-stack-frame-guards
     FAILS 0/2 at HEAD (review #4 saved return addresses across frames, #25 getCurrentFrame on empty stack).'
+  - 'Agent evidence 20261211-2218-rev6-tracker-evidence (status unchanged). tools/test-stack-frame-guards now
+    passes 19 checks, including bounded saved return addresses across live frames and rejected empty-frame access.
+    Admission still needs an independent computation of method stack and local requirements.'
   owner: independent reviewer agent 2026-11-30
 - id: CAP-33
   kind: requirement
@@ -1993,6 +2004,10 @@ requirements:
     (tools/test-persistent-transaction, artifacts/logs/coldgc-install-persistent-transaction-20261210.log).
     An exception thrown with the nested level open keeps its VM status (tools/test-install-exception-status-vpcd;
     red artifacts/logs/coldgc-install-exception-status-red-20261210.log, green -green-20261210.log). No tear case.'
+  - 'Agent evidence 20261211-2218-rev6-tracker-evidence (status unchanged).
+    tools/test-install-failure-inventory-vpcd and the physical F42D capacity failure in
+    20261211-0815-dr09-install-capacity-restart show a surviving package, no failed instance, and a successful
+    retry after restart. A controlled tear while the nested level is open remains pending.'
   owner: ''
   planned_fix: 'Fix planned 2026-12-06, plan item B4 in docs/fix_plan_review_20261206.md. Pointer only, not evidence or a status change.'
 - id: INST-03
@@ -2020,7 +2035,11 @@ requirements:
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
   status: not-assessed
-  evidence: []
+  evidence:
+  - 'Agent evidence 20261211-2218-rev6-tracker-evidence (status unchanged). tools/test-rp2350-fs-overlay and
+    tools/test-gp-delete give per-state LOAD, DELETE and missing-resident-record evidence in
+    20261205-1635-apdu-install-recovery-review. The mixed-state dependency-order and physical
+    interrupted-publication cases remain pending.'
   owner: ''
 - id: INST-05
   kind: requirement
@@ -2548,6 +2567,9 @@ requirements:
     shuffles the client''s reference with dup_x and returns it; the client sees its own reference (6A7B). VPCD: now part of
     the default tools/test-sio-cross-aid-vpcd run (35/0, 11/0, 1/0); physical: SIO_CROSS_AID_DUPX_TEST=1
     tools/test-sio-cross-aid-physical on 22A9 1/1, cleanup PASS (20261211-0427-rv60-cross-aid-dupx).'
+  - 'Agent evidence 20261211-2218-rev6-tracker-evidence (status unchanged). tools/test-stack-frame-guards verifies
+    whole-int and mixed swap_x cases and refusal to split an int. tools/test-rmi-registry covers swap underflow.
+    The archived physical dup_x result has a different scope and image.'
   owner: ''
   planned_fix: 'Fix planned 2026-12-06, plan item D9 in docs/fix_plan_review_20261206.md. Pointer only, not evidence or a status change.'
 - id: BCV-33
@@ -2623,7 +2645,10 @@ requirements:
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
   status: not-assessed
-  evidence: []
+  evidence:
+  - 'Agent evidence 20261211-2218-rev6-tracker-evidence (status unchanged). tools/test-stack-frame-guards passes
+    the failed pop, deep operand-read underflow and saved-return quota controls. These unit checks exercise the guarded
+    stack API and leave full verifier and indexed-call coverage open.'
   owner: ''
   planned_fix: 'Fix planned 2026-12-06, plan item D9 in docs/fix_plan_review_20261206.md. Pointer only, not evidence or a status change.'
 - id: RT-04
@@ -2635,7 +2660,10 @@ requirements:
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
   status: not-assessed
-  evidence: []
+  evidence:
+  - 'Agent evidence 20261211-2218-rev6-tracker-evidence (status unchanged). tools/test-stack-frame-guards exercises
+    the aggregate saved-return quota in one VM stack. tools/test-rmi-registry checks the 64-frame limit and caller
+    unwind. Total native stack depth across multiple contexts is a separate open limit.'
   owner: ''
   planned_fix: 'Fix planned 2026-12-06, plan item D9 in docs/fix_plan_review_20261206.md. Pointer only, not evidence or a status change.'
 - id: RT-05
@@ -2647,7 +2675,10 @@ requirements:
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
   status: not-assessed
-  evidence: []
+  evidence:
+  - 'Agent evidence 20261211-2218-rev6-tracker-evidence (status unchanged). tools/test-stack-frame-guards cases
+    BCV-12/13/14 verify out-of-range and wrongly typed locals and legal typed readback. tools/test-rmi-registry
+    passes its local-bounds assertion.'
   owner: ''
 - id: RT-06
   kind: requirement
@@ -2702,6 +2733,10 @@ requirements:
     (tools/test-sio-cross-aid-vpcd (artifacts/logs/delpol2-sio.log, 35/35) and tools/test-sio-cross-aid-physical
     (artifacts/logs/sio-cross-aid-physical-20261130T121448Z.log)), G9. Missing: probe case 158 (athrow
     of a non-Throwable raises SecurityException) is a known XFAIL (#27, build/review-regressions/probe-158.log).'
+  - 'Agent evidence 2026-12-11 (status unchanged). The historical case 158 failure is superseded by the maintained
+    Throwable class check recorded in progress.md on 2026-12-10 under Review #21/#27. This covers the exception
+    operand check; broader exception-path coverage retains its own requirements. (20261211-2218-rev6-tracker-
+    evidence).'
   owner: independent reviewer agent 2026-11-30
 - id: RT-10
   kind: requirement
@@ -2788,6 +2823,8 @@ requirements:
   - 'Independent review 2026-11-30 (reviewer A): Card stays usable after uncaught VM exceptions (probe
     157) and after failed INSTALL (''card manager remains usable after failed INSTALL''). Missing: test-stack-frame-guards
     #25 (empty-frame dereference) red.'
+  - 'Agent evidence 20261211-2218-rev6-tracker-evidence (status unchanged). tools/test-stack-frame-guards now
+    rejects empty-frame lookup and an operand push without a live frame. All 19 host assertions pass.'
   owner: independent reviewer agent 2026-11-30
 - id: RT-16
   kind: requirement
@@ -3171,7 +3208,10 @@ requirements:
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
   status: not-assessed
-  evidence: []
+  evidence:
+  - 'Agent evidence 20261211-2218-rev6-tracker-evidence (status unchanged). The storage-path review in
+    20261204-0834-transient-array-review distinguishes transient array metadata from element contents. Restore unit
+    cases clear reconstructed arrays; physical power removal and journal inspection remain open.'
   owner: ''
 - id: TRM-02
   kind: requirement
@@ -3183,7 +3223,10 @@ requirements:
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
   status: not-assessed
-  evidence: []
+  evidence:
+  - 'Agent evidence 20261211-2218-rev6-tracker-evidence (status unchanged). tools/test-jcsystem-transaction-applet
+    case 33 checks that virtual reset clears both transient classes. The physical JCSystem reset probe uses PC/SC
+    reset; board power removal is a separate case.'
   owner: ''
 - id: TRM-03
   kind: requirement
@@ -3195,7 +3238,10 @@ requirements:
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
   status: not-assessed
-  evidence: []
+  evidence:
+  - 'Agent evidence 20261211-2218-rev6-tracker-evidence (status unchanged). tools/test-jcsystem-transaction-applet
+    cases 30/31 exercise selection-driven deselection. The physical JCSystem suite also checks key-dependent engine
+    behavior under deselection (20261203-1359-reset-session-review).'
   owner: ''
 - id: TRM-04
   kind: requirement
@@ -3207,7 +3253,10 @@ requirements:
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
   status: not-assessed
-  evidence: []
+  evidence:
+  - 'Agent evidence 20261211-2218-rev6-tracker-evidence (status unchanged). JC_Array::clearTransientData zeros
+    reference entries and resets owner metadata. See the transient byte and object probes in
+    tools/test-jcsystem-transaction-applet and the scoped review 20261204-0834-transient-array-review.'
   owner: ''
 - id: TRM-05
   kind: requirement
@@ -3219,7 +3268,10 @@ requirements:
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
   status: not-assessed
-  evidence: []
+  evidence:
+  - 'Agent evidence 20261211-2218-rev6-tracker-evidence (status unchanged). JC_Array::clearTransientData fills the
+    backing array with zero. The JCSystem lifecycle probes exercise representative primitive arrays
+    (20261204-0834-transient-array-review).'
   owner: ''
 - id: TRM-06
   kind: requirement
@@ -3231,7 +3283,10 @@ requirements:
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
   status: not-assessed
-  evidence: []
+  evidence:
+  - 'Agent evidence 20261211-2218-rev6-tracker-evidence (status unchanged). The source fills the entire backing
+    array and both owner tables. Existing host and applet checks cover their observable contents and defaults
+    (20261204-0835-transient-reuse-review).'
   owner: ''
 - id: TRM-07
   kind: requirement
@@ -3243,7 +3298,10 @@ requirements:
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
   status: not-assessed
-  evidence: []
+  evidence:
+  - 'Agent evidence 20261211-2218-rev6-tracker-evidence (status unchanged). The allocation and access review in
+    20261204-0836-transient-context-review cites the scoped cross-context refusal cases. Exact-image physical
+    coverage, including the emulator-only PQC refusal, remains open.'
   owner: ''
 - id: TRM-08
   kind: requirement
@@ -3254,7 +3312,10 @@ requirements:
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
   status: not-assessed
-  evidence: []
+  evidence:
+  - 'Agent evidence 20261211-2218-rev6-tracker-evidence (status unchanged). 20261204-0835-transient-reuse-review
+    records fresh-array defaults and explicit clears. End-to-end evidence for reused storage across applet contexts
+    remains open.'
   owner: ''
 - id: TRM-09
   kind: requirement
@@ -3266,7 +3327,10 @@ requirements:
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
   status: not-assessed
-  evidence: []
+  evidence:
+  - 'Agent evidence 20261211-2218-rev6-tracker-evidence (status unchanged). 20261204-0837-transient-journal-review
+    traces exclusion of transient elements from implicit persistent writes. Direct inspection of the journal after
+    applet-level transient mutations remains open.'
   owner: ''
 - id: TRM-10
   kind: requirement
@@ -3282,6 +3346,9 @@ requirements:
     HEAD bef9029b) and the CRY-12 independent review (pass) of native crypto temporaries. Missing: no
     test that inspects crypto scratch after operations, so a new crypto path that skips the guard would
     not be detected.'
+  - 'Agent evidence 20261211-2218-rev6-tracker-evidence (status unchanged). 20261204-0838-exception-cleanup-review
+    cross-checks wiping on native unwind against the distinct APDU staging lifetime. The helper regression does not
+    inspect every native scratch buffer after a call.'
   owner: independent reviewer agent 2026-11-30
 - id: TRM-11
   kind: requirement
@@ -3292,7 +3359,10 @@ requirements:
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
   status: not-assessed
-  evidence: []
+  evidence:
+  - 'Agent evidence 20261211-2218-rev6-tracker-evidence (status unchanged). The reviewed native guards wipe on
+    unwind. Applet process clears its response accumulator on successful copy-out, while the error branches can
+    leave staged data until the next APDU initialization (20261204-0838-exception-cleanup-review).'
   owner: ''
 - id: TRM-12
   kind: requirement
@@ -3303,7 +3373,10 @@ requirements:
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
   status: not-assessed
-  evidence: []
+  evidence:
+  - 'Agent evidence 20261211-2218-rev6-tracker-evidence (status unchanged). The reviewed card reset clears both
+    categories explicitly. A retained-SRAM MCU warm restart represents a separate evidence gap
+    (20261204-0838-warm-reset-clearing-review).'
   owner: ''
 - id: TRM-13
   kind: requirement
@@ -3314,7 +3387,10 @@ requirements:
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
   status: not-assessed
-  evidence: []
+  evidence:
+  - 'Agent evidence 20261211-2218-rev6-tracker-evidence (status unchanged).
+    20261204-0839-transient-diagnostics-review distinguishes the release diagnostics check and recovered filesystem
+    state from a runtime test of residual bytes in recovery output.'
   owner: ''
 - id: TRM-14
   kind: requirement
@@ -3325,7 +3401,10 @@ requirements:
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
   status: not-assessed
-  evidence: []
+  evidence:
+  - 'Agent evidence 20261211-2218-rev6-tracker-evidence (status unchanged).
+    20261204-0840-hardware-crypto-clearing-review identifies RAM retention in the linked SDK entropy path. Direct
+    evidence for peripheral working memory remains open.'
   owner: ''
 - id: TRM-15
   kind: requirement
@@ -3337,7 +3416,10 @@ requirements:
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
   status: not-assessed
-  evidence: []
+  evidence:
+  - 'Agent evidence 20261211-2218-rev6-tracker-evidence (status unchanged). The virtual and physical card-reset
+    probes report clearing without withdrawing board power. See 20261204-0841-transient-events-review for the
+    separate session-buffer gaps.'
   owner: ''
 - id: TRM-16
   kind: requirement
@@ -3351,7 +3433,10 @@ requirements:
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
   status: not-assessed
-  evidence: []
+  evidence:
+  - 'Agent evidence 20261211-2218-rev6-tracker-evidence (status unchanged). 20261204-0841-transient-events-review
+    records scoped reset and deselect checks. Complete retained-power USB event behavior and all native session
+    buffers remain unverified.'
   owner: ''
 - id: TRM-17
   kind: requirement
@@ -3369,6 +3454,10 @@ requirements:
     at HEAD bef9029b (undefined reference jcvm::FlashMemory_Handler::appletWriteTransactionActive() from
     Context::noteTransactionAllocation), also from a clean build directory; last recorded pass in progress.md
     ~line 35909. Evidence not re-runnable until the test CMake is fixed.'
+  - 'Agent evidence 20261211-2218-rev6-tracker-evidence (status unchanged).
+    tools/test-transient-allocation-failures now links and passes seven checks per configuration with and without
+    int support, including exact rejection reasons and a subsequent allocation. Tracking allocation after handle
+    insertion remains open (20261204-0842-transient-allocation-review).'
   owner: independent reviewer agent 2026-11-30
 - id: MIE-01
   kind: requirement
@@ -4943,6 +5032,9 @@ requirements:
   - 'Agent update 2026-12-10 (status unchanged): all consumers, SCP03 included, now draw through selftest::randomBytes/fillRandom
     and tools/test-randomness-sources passes (20261210-2133-scp03-shared-rng). The shared source is still pico_rand
     xoroshiro128** with no SP 800-90A DRBG and no online raw-source test; gap and proposal in docs/security/entropy-inventory.md.'
+  - 'Agent evidence 20261211-2218-rev6-tracker-evidence (status unchanged). tools/test-randomness-sources passes
+    its shared-source audit. It checks SDK call sites; standard DRBG, online raw-entropy health tests and reseeding
+    policy remain under ENTROPY-ROUTING-DECISION-20261210.'
   owner: independent reviewer agent 2026-11-30
 - id: CLIB-03
   kind: requirement

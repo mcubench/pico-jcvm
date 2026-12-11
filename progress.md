@@ -45877,3 +45877,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The warning-free ARM build booted on F42DD9D07D6D2B07 with 18 runtime passes and normal max_crypto UF2 SHA-256 `bb16dc1fd954738c3f7a14aab3f94428bcede4459a6dd3db7c19212c03dbb388`. `tools/test-no-debug-traces --arch arm` passed on that image. Injection was exercised on the diagnostic emulator.
 - Decision: Close the scoped allocation checks. Keep persistent publication and reclamation under RV17-OOM and RV17-RECLAIM, and leave the security verdict unchanged.
 - Artifacts/logs: `build/dr09-alloc-review/construction-red.log`, `build/dr09-alloc-review/scratch-suite.log`, `artifacts/logs/cycle-choupi-20261211T211419Z.log`.
+
+## 2026-12-11 Reconcile the December review tracker evidence (3 min)
+
+- Step-Id: `20261211-2218-rev6-tracker-evidence`
+- Task: `REV6-TRACKER` (CAP-32, RT, FW-22/29, INST-02/04, BCV-32, TRM, CLIB-02).
+- When: '2026-12-11 22:15 CET' - '2026-12-11 22:18 CET'
+- Model: `GPT-6`
+- Change: Appended scoped current evidence to 28 requirement rows. Retained the historical reviewer observations. Traced the context AID input, transient clear and registration paths, and installer recovery against archived evidence for the corresponding cases.
+- Validation: `tools/test-stack-frame-guards` passed 19/19. `tools/test-rmi-registry` passed nested caller history, local bounds, unwind and the frame cap. `tools/test-transient-allocation-failures` linked and passed seven checks in each configuration. `tools/test-randomness-sources` passed the SDK call-site audit. The requirements checker reported zero errors and regeneration left the dashboard unchanged.
+- Result: The tracker now reflects the current empty-frame, shuffle, caller identity, nested INSTALL and transient controls, with the remaining verifier, recovery and entropy gaps called out. The registration path still records transaction ownership after slot insertion, outside the tested failure cases.
+- Decision: Close the tracker reconciliation. Keep physical CCID ABORT under the existing external request and preserve all formal reviewer statuses.
+- Artifacts/logs: `build/rev6-tracker-stack.log`, `build/rev6-tracker-rmi.log`, `build/rev6-tracker-transients.log`, `build/rev6-tracker-random.log`.
