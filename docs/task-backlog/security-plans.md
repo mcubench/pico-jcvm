@@ -177,8 +177,8 @@ and [physical tier](../../progress.md#2026-12-10-physical-security-tier-on-22a9-
   credential. Unit and historical physical evidence cover pieces. The
   current image and release inventory remain open. Check REV6-B7 before
   claiming interrupted-key replacement behavior. [GP-01 ledger](../../security/requirements.yaml)
-- [ ] **SP-NATIVE-GUARDS · FW-10, FW-28, API-02.**
-  **In progress (Codex, 2026-12-11).** Review generated native guard coverage for D3, D6 and D7.
+- [x] **SP-NATIVE-GUARDS · FW-10, FW-28, API-02.**
+  Current host checks passed in `20261211-1422-native-guard-scope`.
   Review the residual candidates D3, D6, D7 of the aggregate against the
   current native dispatcher and wrapper generation. Verify type/owner
   and deselect guards in generated output, including legitimate
@@ -206,7 +206,10 @@ and [physical tier](../../progress.md#2026-12-10-physical-security-tier-on-22a9-
   - D7: new unit-tier `tools/test-jni-deselect-guards` requires the deselect
     guard after each of the 115 typed array fetches in the generated
     `jni.hpp`. It fails on a missing guard or a missing header.
-    Object-typed arguments stay the natives' own responsibility.
+    Object-typed arguments stay the natives' own responsibility. For the
+    generic OwnerPIN bridge, instance resolution rejects null and array
+    handles, and the input-array paths apply the deselect check themselves.
+    The generated-array test does not assert class ancestry or ownership.
 - [ ] **SP-BOUNDED-STATIC-REVIEW · DEV, validation Step 6.**
   Build a requirement/family review list from the independent daily
   reviews and existing check inventory. Capture file and line evidence

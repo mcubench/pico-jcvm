@@ -45732,3 +45732,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The image is from `c258cd3e`, SHA-256 `b0fb125b4bedacf6f7a33742d12883fcbf1981398b054bc5e3696ef391e74dfa`. The literal scan does not identify which linked paths use those copies or prove absence of other test credentials. No hardware commands were issued.
 - Decision: Keep the historical artifact as evidence. Current release provisioning still requires a designated normal empty-card candidate and a token available for credential replacement and cleanup.
 - Artifacts/logs: `build/release/pico-jcvm/pico-jcvm-max_crypto-arm-pico2__latest.uf2`.
+
+## 2026-12-11 Verify native guard coverage and its scope
+
+- Step-Id: `20261211-1422-native-guard-scope`
+- Task: SP-NATIVE-GUARDS / FW-10 / FW-28 / API-02.
+- When: '2026-12-11 14:22 CET' - '2026-12-11 14:23 CET'
+- Model: `GPT-6`
+- Change: Reviewed the generated guard output and the manual OwnerPIN bridge paths. The current context lookup throws only when no context is active, and foreign-owner lookup is nonthrowing and refuses ambiguous or unloaded owners.
+- Validation: `ASAN_OPTIONS=detect_leaks=0 ./tools/test-security-unit --tier unit jni-deselect-guards cap-constant-pool-validation rmi-registry persistent-transaction` passed 4/4. The generated header check covered 115 typed array fetches.
+- Result: The generator regression covers typed array deselect checks. Generic OwnerPIN inputs use manual checks, and receiver ancestry remains outside this oracle. The previous D3/D6 dispositions are consistent with the reviewed source. No firmware or hardware change.
+- Decision: Close the scoped review. Keep subclass-compatible native receiver validation a separate defensive decision.
+- Artifacts/logs: `build/tests/security-unit/jni-deselect-guards.log`, `build/tests/security-unit/rmi-registry.log`.
