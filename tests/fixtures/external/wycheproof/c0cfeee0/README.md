@@ -19,6 +19,12 @@ Regenerate with `tools/wycheproof-subset.py <dir with the two files>
 probe receives each key once, so only the 3 + 3 cases whose message and
 signature exceed one short APDU are dropped.
 
-Consumers: `wycheproof_vectors()` in `tests/integration/test_asymm_crypto_vpcd.py`
+`aes-gcm-subset.json` (`--set aes-gcm`) holds the same revision's
+`aes_gcm_test.json` cases that fit one short APDU (277 of 316; 39 valid cases
+with long messages or IVs are dropped). Consumer: `wycheproof_gcm_vectors()` in
+`tests/integration/test_symm_crypto_vpcd.py` (VPCD and `tools/test-symm-crypto-pcsc`),
+through AEAD operation bits 0x30 of the local probe.
+
+Consumers of the EC subsets: `wycheproof_vectors()` in `tests/integration/test_asymm_crypto_vpcd.py`
 (VPCD and `tools/test-asymm-crypto-pcsc`), through the local crypto probe
 (key agreement options 8 and 9, ECDSA operations 12 to 14).

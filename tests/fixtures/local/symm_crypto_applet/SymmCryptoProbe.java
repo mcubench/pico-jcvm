@@ -991,9 +991,17 @@ public final class SymmCryptoProbe extends Applet {
     boolean ccm = algorithm == 1;
     boolean decrypt = (operation & 1) != 0;
     short tagLength = (operation & 8) == 0 ? (short)16 : (short)8;
+    // Operation bit 0x20 (with 0x10): input[2] is the AES key length and the
+    // key follows it, before the nonce. Otherwise the key is 16 zero bytes.
+    boolean vectorKey = (operation & 0x20) != 0;
+    short keyLength = vectorKey ? (short)(input[2] & 0xff) : (short)16;
     AESKey key = (AESKey)KeyBuilder.buildKey(KeyBuilder.TYPE_AES,
-        KeyBuilder.LENGTH_AES_128, false);
-    key.setKey(new byte[16], (short)0);
+        (short)(keyLength * 8), false);
+    if (vectorKey) {
+      key.setKey(input, (short)3);
+    } else {
+      key.setKey(new byte[16], (short)0);
+    }
     byte raw = ccm ? AEADCipher.CIPHER_AES_CCM : AEADCipher.CIPHER_AES_GCM;
     byte legacy = ccm ? AEADCipher.ALG_AES_CCM : AEADCipher.ALG_AES_GCM;
     AEADCipher cipher;
@@ -1013,7 +1021,7 @@ public final class SymmCryptoProbe extends Applet {
     short nonceLength = (short)12;
     if ((operation & 0x10) != 0) {
       nonceLength = (short)(input[1] & 0xff);
-      nonceOffset = (short)2;
+      nonceOffset = vectorKey ? (short)(3 + keyLength) : (short)2;
     }
     short aadStart = (short)(nonceOffset + nonceLength);
     short offset = (short)(aadStart + aadLength);

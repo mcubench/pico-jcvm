@@ -47,8 +47,10 @@ they go to SP-RELEASE-EVIDENCE.
   484). It found that ECDSA verify accepted BER signatures with non-minimal
   long-form lengths (tcId 8, 67, 114); `decodeDer` now rejects them. `p384-p521-subset.json`
   (`20261211-0223-wycheproof-p384-p521`) adds P-384/P-521 ECDH (1,451) and ECDSA with SHA-384/512 (1,040,
-  W sent once per key group); all pass on VPCD and ARM. AES, HMAC and RSA
-  Wycheproof files are not yet pinned.
+  W sent once per key group); all pass on VPCD and ARM. `aes-gcm-subset.json`
+  (`20261211-0227-wycheproof-aes-gcm`) adds 277 AES-GCM cases (all key sizes, IVs 0..1024 bits); all
+  pass on VPCD and ARM. AES-CCM/CBC, HMAC and RSA Wycheproof files are not
+  yet pinned.
 - ARM scope (`20261211-0012-crypto-vectors-arm`): on token 22A9DEAAA3D09795
   with development UF2 `20301911…6213` (firmware `7adaa4dc`, normal
   `max_crypto`), `tools/test-asymm-crypto-pcsc` passed 154/0, carrying 139

@@ -44745,3 +44745,19 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: ECDH and ECDSA on all three generated NIST curves match pinned Wycheproof on VPCD and ARM. No finding beyond the DER fix in `20261211-0200`.
 - Decision: Keep. Remaining CLIB-15 / SP-CRYPTO-VECTORS work: Wycheproof AES (GCM/CCM/CBC), HMAC and RSA, and the 6 + 3 ECDSA cases too large for one short APDU.
 - Artifacts/logs: `artifacts/logs/asymm-crypto-pcsc-20261211T010514Z.log` (git-ignored).
+
+## 2026-12-11 CLIB-15 / SP-CRYPTO-VECTORS: Wycheproof AES-GCM (4 min)
+
+- Step-Id: `20261211-0227-wycheproof-aes-gcm`
+- Task: `SP-CRYPTO-VECTORS`, requirement `CLIB-15`
+- When: '2026-12-11 02:23' - '2026-12-11 02:27' by `date` (start = previous commit time)
+- Model: `Claude Opus 5.5`
+- Change:
+  - Fixture: `tools/wycheproof-subset.py --set aes-gcm` derives `tests/fixtures/external/wycheproof/c0cfeee0/aes-gcm-subset.json` (manifest alias `wycheproof.aes-gcm-subset`, README updated) from `aes_gcm_test.json` at the pinned revision. It keeps 277 of 316 cases; the 39 valid cases that exceed one short APDU are dropped. The other two sets still reproduce byte for byte.
+  - Probe (local fixture): AEAD operation bit 0x20 (with 0x10) loads an AES key of the given length from the APDU.
+  - Tests: `wycheproof_gcm_vectors()` in `tests/integration/test_symm_crypto_vpcd.py` (467 APDUs). Valid cases run encrypt (ciphertext and tag) and decrypt (plaintext and verify true); invalid cases run decrypt and expect verify false, or `CE01` for an empty IV. Wired into the VPCD runner and `tools/test-symm-crypto-pcsc`.
+  - No firmware change.
+- Validation: `./tools/fixture-path --verify` → `FIXTURES:PASS files=96`. `tools/test-symm-crypto-vpcd` → `TEST:SUMMARY pass=715 fail=0`. Physical on 22A9DEAAA3D09795 (normal UF2 `feec55dc…8d5a`; handoff `- none`, pgrep clean): `tools/test-symm-crypto-pcsc` → `VECTORS:PASS count=711`, `TEST:SUMMARY pass=726 fail=0`, 467 `TEST:PASS Wycheproof AES-GCM`, `PCSC:CLEANUP_PASS`.
+- Result: AES-GCM matches pinned Wycheproof for all key sizes and IV lengths up to 1024 bits, on VPCD and ARM. No finding.
+- Decision: Keep. Remaining: Wycheproof AES-CCM (needs arbitrary tag lengths in the probe), AES-CBC, HMAC and RSA.
+- Artifacts/logs: `artifacts/logs/symm-crypto-kat-pcsc-20261211T012720Z.log` (git-ignored).

@@ -393,6 +393,34 @@ def aead_nonce_length_vectors() -> list[tuple[bytes, bytes, str]]:
     return results
 
 
+def wycheproof_gcm_vectors() -> list[tuple[bytes, bytes, str]]:
+    """Pinned Wycheproof AES-GCM cases (probe operation bits 0x30: key and
+    nonce from the APDU). Valid cases encrypt and decrypt; invalid cases must
+    fail verification, or raise ILLEGAL_VALUE for an empty IV."""
+    sys.path.insert(0, str(ROOT / "tests/integration"))
+    from fixture_paths import fixture_path
+    import json
+    data = json.loads(Path(fixture_path("wycheproof.aes-gcm-subset", ROOT)).read_text())
+    results = []
+    for case in data["aes_gcm"]:
+        key, iv, aad = (bytes.fromhex(case[f]) for f in ("key", "iv", "aad"))
+        msg, ct, tag = (bytes.fromhex(case[f]) for f in ("msg", "ct", "tag"))
+        head = bytes((len(aad), len(iv), len(key))) + key + iv + aad
+        label = f"Wycheproof AES-GCM tcId={case['tcId']} {case['result']}"
+        operations = [(1, ct + tag)]
+        if case["result"] == "valid":
+            operations.insert(0, (0, msg))
+            expected = {0: ct + tag, 1: msg + b"\x01"}
+        else:
+            expected = {1: b"\xce\x01" if not iv else b"\x00"}
+        for operation, payload in operations:
+            data_field = head + payload
+            apdu = bytes((0x80, 0x2F, 0, 0x30 | operation, len(data_field))) + data_field + b"\x00"
+            results.append((apdu, expected[operation] + b"\x90\x00",
+                            f"{label} {'decrypt' if operation else 'encrypt'}"))
+    return results
+
+
 def checksum_vectors() -> list[tuple[bytes, bytes, str]]:
     message = b"123456789"
     default_crc32 = zlib.crc32(message, 0xffffffff).to_bytes(4, "big")
@@ -426,7 +454,7 @@ def main() -> int:
     cipher_count = len(cipher_vectors())
     mac_count = len(mac_vectors())
     rsa_component_count = len(rsa_key_component_vectors())
-    vectors = (cipher_vectors() + mac_vectors() + sha3_vectors() + checksum_vectors() + gcm_vectors() + ccm_vectors() + aead_nonce_length_vectors() + random_vectors() +
+    vectors = (cipher_vectors() + mac_vectors() + sha3_vectors() + checksum_vectors() + gcm_vectors() + ccm_vectors() + aead_nonce_length_vectors() + wycheproof_gcm_vectors() + random_vectors() +
                transient_cipher_lifecycle_vectors() +
                rsa_key_component_vectors())
     timestamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
