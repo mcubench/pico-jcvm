@@ -45353,3 +45353,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The worst gap between watchdog feeds measured is 1.06 s, the end-of-APDU flash sync, against a 15 s watchdog. Interpreter, persistent `Util` and crypto paths feed it at least every 0.72 s.
 - Decision: No cadence change. RV-19 keeps one open part: cleanup under capacity pressure.
 - Artifacts/logs: `artifacts/logs/rv19-gap-{profiling-cycle,serial,asymm,restore-cycle,rsa4096-normal}-22A9-20261211.log`, `artifacts/logs/service-gap-physical-20261211T065410Z.log` (git-ignored).
+
+## 2026-12-11 Reconcile security testing plan run guidance (2 min)
+
+- Step-Id: `20261211-0755-security-plan-run-guidance`
+- Task: `DR-10-PLAN / REV6-TRACKER`
+- When: '2026-12-11 07:55 CET' - '2026-12-11 07:57 CET'
+- Model: `GPT-6`
+- Change: Update the plan with the maintained regression runners, the empty historical expected-failure list, the current tier inventory, and the difference between mixed and complete VPCD runs. Close the documentation task.
+- Validation: Checked runner membership and counts against `tools/test-security-unit`, matched the archived VPCD 36/36 and physical 12/12 summaries, and ran `tools/security-requirements check` and `git diff --check`.
+- Result: The plan distinguishes today's 47 unit runners plus the requirements test, 43 VPCD runners and 16 physical runners from the narrower archived runs. It records `skip=` as an evidence check even when a mixed run exits 0.
+- Decision: Retain the previous scoped results and rollback cleanup evidence. Diagnostic injection and watchdog reset results leave controlled power-tear acceptance open.
+- Artifacts/logs: `artifacts/logs/pcsc-preflight-vpcd-tier-2-20261210.log`, `artifacts/logs/physical-tier-22A9-listed-20261210.log`.

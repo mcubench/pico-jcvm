@@ -439,7 +439,7 @@ source and evidence only. Formal status remains with the independent reviewer or
 | 9a #7, 9b #14 | The ranking was replaced with the dated 2026-11-30 measurement in `20261210-2103-readme-measured-support`. |
 | 9b #10 | Builders recreate their pinned sources since `20261210-2020` (`c94f05ee`). |
 | 9b #11 | Positive SELECT oracle landed in `20261210-2004` (`96d530f3`). |
-| 9b #12, 10 #4 | Partial. Nested SIO, OwnerPIN, the rollback diagnosis, runner counts, and tier results were updated. RTK-03/04/06, SIO return-kind, and stale run guidance remain. See DR-10-PLAN. |
+| 9b #12, 10 #4 | Done under DR-10-PLAN. The plan records scoped results and current run guidance. Remaining physical acceptance and controlled tears stay with their respective tasks. |
 | 9b #13 | Historical process defect. `3dbfe6b8`, `6fd76d17`, `0ac53c5f`, and `719dc12b` lack both trailers. See DR-09-METADATA for future checks. |
 | 10 #1 | Cold array registration landed in `14c7765d` with a red/green cold-GC unit check. The physical native-session cross-product remains under DR-10-COLD-GC. |
 | 10 #2 | VM exception preservation landed in `14c7765d`. The VPCD regression observes `vm=6A88` after abort. The card manager still maps failed stage-5 INSTALL to `6A80`. |
@@ -530,11 +530,12 @@ source and evidence only. Formal status remains with the independent reviewer or
 - [x] **DR-09-README · INV-08 / INV-23.** Done in `20261210-2103-readme-measured-support`. Replace the ranking with measured
   support, or substantiate it with a dated comparison, exact normal image,
   profile, and pinned JCAlgTest pair.
-- [ ] **DR-10-PLAN · REV6-TRACKER.** RTK-03/04/06 and N5/H05 rows, open work and risk reconciled in `20261210-2021-plan-rtk-rows`; stale run guidance in §4 remains. Reconcile
-  [the testing plan](docs/security_testing_plan_opus_20261207.md) with scoped
-  RTK-03/04/06 and SIO return-kind evidence. Carry the completed tier runs
-  and rollback cleanup through the remaining open-work and risk text. Keep
-  the distinction between diagnostic injection and a controlled physical tear.
+- [x] **DR-10-PLAN · REV6-TRACKER.** Done in `20261210-2021-plan-rtk-rows`
+  and `20261211-0755-security-plan-run-guidance`. The
+  [testing plan](docs/security_testing_plan_opus_20261207.md) records scoped
+  RTK-03/04/06 and SIO return-kind evidence, the current runner inventory,
+  archived tier results, and rollback cleanup. Controlled physical tear
+  evidence stays open under PERSIST-03.
 
 ## Open review acceptance
 
