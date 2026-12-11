@@ -274,14 +274,12 @@ void Bytecodes::doThrow(jref_t objectref, const uint8_t reference_owner,
 #if !defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
   static uint8_t exception_trace_budget = 0;
   if (exception_trace_budget < 8) {
-    const auto field_count = exception->getNumberOfFields();
-    const uint16_t first_field =
-        field_count == 0 ? 0 : static_cast<uint16_t>(exception->getField_Short(0));
-    std::printf("CHOUPI:EXCEPTION_DISPATCH package=%u class=%u fields=%u field0=%04X\r\n",
+    // RV-20261106-30: no field payload; the typed short read throws on a non-short
+    // first field and would change dispatch of a custom exception.
+    std::printf("CHOUPI:EXCEPTION_DISPATCH package=%u class=%u fields=%u\r\n",
                 static_cast<unsigned>(exception->getPackageID()),
                 static_cast<unsigned>(exception->getClassIndex()),
-                static_cast<unsigned>(field_count),
-                static_cast<unsigned>(first_field));
+                static_cast<unsigned>(exception->getNumberOfFields()));
     std::fflush(stdout);
     ++exception_trace_budget;
     std::printf(

@@ -1,0 +1,42 @@
+#!/usr/bin/env python3
+"""RV-20261106-30: diagnostic code must not read object fields whose kind it
+does not know. getField_<Kind> throws on a type mismatch, so a telemetry read
+of a custom exception's first field could change exception dispatch.
+
+Every getField_* call inside a CHOUPI_ENABLE_TELEMETRY conditional block must
+be preceded, within 3 lines, by isCryptoExceptionClass (a class whose first
+field is known to be the short reason code).
+"""
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sources = sorted((ROOT / "choupi/src").rglob("*.cpp")) + sorted((ROOT / "choupi/src").rglob("*.hpp"))
+failures = blocks = 0
+for path in sources:
+    lines = path.read_text(errors="replace").splitlines()
+    stack = []  # one bool per open #if: is it a telemetry block?
+    for index, line in enumerate(lines):
+        directive = line.strip()
+        if directive.startswith("#if"):
+            telemetry = "CHOUPI_ENABLE_TELEMETRY" in directive
+            stack.append(telemetry)
+            blocks += telemetry
+            continue
+        if directive.startswith("#endif"):
+            if stack:
+                stack.pop()
+            continue
+        if not any(stack) or "getField_" not in line:
+            continue
+        window = lines[max(0, index - 3):index + 1]
+        if not any("isCryptoExceptionClass" in w for w in window):
+            failures += 1
+            print(f"TEST:FAIL {path.relative_to(ROOT)}:{index + 1}: telemetry reads an "
+                  "object field of unknown kind")
+if blocks == 0:
+    print("TEST:FAIL no CHOUPI_ENABLE_TELEMETRY blocks found; the check no longer matches the source")
+    sys.exit(1)
+print(f"TEST:SUMMARY telemetry_blocks={blocks} unguarded_field_reads={failures}")
+sys.exit(1 if failures else 0)

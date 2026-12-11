@@ -44661,3 +44661,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: A malformed catch type is refused before the package is stored, not only when an exception reaches the handler.
 - Decision: Keep. CAP-15 status stays with the reviewer. Unreferenced-body handlers are still skipped for range/target checks (they are never dispatched).
 - Artifacts/logs: `artifacts/logs/cycle-choupi-20261211T002400Z.log`, `artifacts/logs/cap-malformed-physical-20261211T002434Z.log` (git-ignored).
+
+## 2026-12-11 RV-20261106-30: remove the telemetry exception field-0 read (2 min)
+
+- Step-Id: `20261211-0127-telemetry-field-reads`
+- Task: `RV-20261106-30` (HARD-01 / PROFILE-01 / CTX-01)
+- When: '2026-12-11 01:25' - '2026-12-11 01:27' by `date` (start = previous commit time)
+- Model: `Claude Opus 5.5`
+- Change: `choupi/src/jc_bytecodes/bc_exceptions.cpp` (ARM `CHOUPI_ENABLE_TELEMETRY`): `CHOUPI:EXCEPTION_DISPATCH` no longer prints `field0`. `getField_Short(0)` calls `require_field_type` and throws when a custom exception's first field is a byte, int or reference, so a diagnostic image could turn a catchable exception into a SecurityException. New `tools/test-telemetry-field-reads` fails on any `getField_*` inside a `CHOUPI_ENABLE_TELEMETRY` conditional block unless `isCryptoExceptionClass` gates it within 3 lines (the PC CryptoException reason, whose first field is a known short). Added to the unit `security` list. Normal builds do not compile the changed block.
+- Validation: Red: the new check on the old source → `TEST:FAIL bc_exceptions.cpp:279`, `unguarded_field_reads=1`. Green: `telemetry_blocks=181 unguarded_field_reads=0`; `tools/test-telemetry-operand-bounds` still passes. `CHOUPI_ENABLE_TELEMETRY=ON tools/build arm --profile max_crypto` → no C/C++ warnings, `mode=diagnostic`. Normal `tools/build arm --profile max_crypto` → no C/C++ warnings, `mode=normal`. `tools/cycle choupi --profile max_crypto --serial 22A9DEAAA3D09795` → `CYCLE:PASS target=choupi firmware=jcvm profile=max_crypto mode=normal sha256=76146c4daa3012c84803a868e615d73b281ea18aa0e0856ca9864579bd023121`, 18 `TEST:PASS choupi_runtime`. Preflight: handoff `- none`, pgrep clean.
+- Result: Telemetry no longer reads exception fields of unknown kind.
+- Decision: Keep. Not done: the hardware runtime regression (a custom exception with a byte/reference first field on a telemetry image, then a following APDU). The trace prints only the first 8 exceptions after boot, and cycle self-tests and GP install may use that budget, so a meaningful red/green needs a fresh-boot probe. It stays open in TODO.
+- Artifacts/logs: `artifacts/logs/cycle-choupi-20261211T002655Z.log` (git-ignored).
