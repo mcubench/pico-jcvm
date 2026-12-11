@@ -45647,3 +45647,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The bootstrap error is visible to an offline unit job. Remote fresh-checkout CI awaits published pins and a provisioned build environment.
 - Decision: Keep automation open under the existing cutover dependency. No SDK or fixture pins changed.
 - Artifacts/logs: `build/unit-automation-clean.sXmhSb/bootstrap-failure.log`.
+
+## 2026-12-11 Run the bounded offline parser sanitizer job
+
+- Step-Id: `20261211-1412-offline-parser-sanitizers`
+- Task: SP-SANITIZER-COVERAGE / SPEC INV-22 / validation Step 7.
+- When: '2026-12-11 14:12 CET' - '2026-12-11 14:13 CET'
+- Model: `GPT-6`
+- Change: Added one offline command for the existing deterministic CCID, APDU, CAP and constant-pool ASan/UBSan checks. The command checks fixture identity and stops on a failed runner or UBSan diagnostic.
+- Validation: `ASAN_OPTIONS=detect_leaks=0 ./tools/test-parser-sanitizers` passed five runners. CCID routing passed 45 checks. APDU parsing exercised 250,000 short and 12,288 extended inputs. CAP parsing passed 4,225 checks with 100,000 inputs and 48 CAPs. Constant-pool admission passed 75 checks.
+- Result: The tested fixture manifest SHA-256 is `998b4ce391cc9b220bcb3265400958527f90ab74d40dd464084ec6593fa12f7e`. The fixture verifier passed all 102 files. LeakSanitizer was disabled for the traced sandbox. No physical or emulator next-APDU claims derive from these host parser tests.
+- Decision: Keep release-duration fuzzing and full interpreter/native coverage open. Run the broader VPCD sanitizer tier separately with its host prerequisites.
+- Artifacts/logs: `build/parser-sanitizers-20261211.log`.

@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Bounded host parser checks for the offline validation job.
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "${repo_root}"
+export UBSAN_OPTIONS="${UBSAN_OPTIONS:+${UBSAN_OPTIONS}:}halt_on_error=1"
+
+./tools/fixture-path --verify
+sha256sum tests/fixtures/manifest.json
+
+for runner in ccid-rx-framing ccid-apdu-route apdu-parser-fuzz \
+              cap-parser cap-constant-pool-validation; do
+  printf 'PARSER_SANITIZERS:RUN %s\n' "${runner}"
+  "./tools/test-${runner}"
+done
+printf 'PARSER_SANITIZERS:PASS runners=5\n'

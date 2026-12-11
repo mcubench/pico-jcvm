@@ -80,7 +80,10 @@ and [physical tier](../../progress.md#2026-12-10-physical-security-tier-on-22a9-
   concurrent VPCD runs. Report supported and intentionally manual runners,
   including the two physical manual cases.
 - [ ] **SP-SANITIZER-COVERAGE · INV-22, validation Step 7.**
-  **In progress (Codex, 2026-12-11).** Group the bounded offline parser sanitizer checks.
+  The bounded offline parser job is available through
+  `tools/test-parser-sanitizers` (`20261211-1412-offline-parser-sanitizers`).
+  It verifies the pinned fixtures and runs the CCID framing and routing,
+  APDU parser, CAP parser and constant-pool checks with ASan and UBSan.
   Inventory existing sanitizer parser checks and both current mutation
   runners. Build an offline ASan/UBSan job with bounded deterministic
   coverage, starting with CCID/APDU parsing and then CAP parser/linker
@@ -101,8 +104,8 @@ and [physical tier](../../progress.md#2026-12-10-physical-security-tier-on-22a9-
   builds the PC emulator with ASan+UBSan, and `tools/test-pc-sanitize-vpcd`
   runs 11 VPCD runners on it (`20261211-0032-pc-sanitize`). Mutation runners:
   `tests/integration/cap_malformed_vpcd_test.py` (VPCD) and
-  `tools/test-cap-malformed-physical`. Next: an offline job that runs
-  this sanitized set. VPCD protocol/session (ASan+UBSan) and `scp03_keys`
+  `tools/test-cap-malformed-physical`. The offline parser job does not run
+  the target or the full emulator. VPCD protocol/session (ASan+UBSan) and `scp03_keys`
   (UBSan added) followed in `20261210-2246-sanitizer-vpcd-scp03`.
 - [ ] **SP-NVM-RECOVERY-MODEL · TX-11, NVM, SEC_INV_010/022.**
   Inventory which persistent operations current host and diagnostic
