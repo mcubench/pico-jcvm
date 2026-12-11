@@ -45635,3 +45635,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The documents distinguish the legacy array upgrade from RTK-03, and RAM allocation recovery from unresolved persistent publication. The archived 36/36 VPCD and 12/12 hardware tier counts and H05 evidence are preserved.
 - Decision: Documentation reconciliation is complete. Firmware follow-ups and independent tracker judgments remain open.
 - Artifacts/logs: `20261211-1308-legacy-array-arm`, `20261211-0807-dr09-alloc-natural-pressure`, `20261211-1402-capin01-stored-method-header`.
+
+## 2026-12-11 Diagnose unit-tier bootstrap in a clean clone
+
+- Step-Id: `20261211-1410-unit-bootstrap-evidence`
+- Task: SP-RUNNER-AUTOMATION.
+- When: '2026-12-11 14:10 CET' - '2026-12-11 14:12 CET'
+- Model: `GPT-6`
+- Change: Surface the last 20 build output lines on bootstrap failure and attach fresh-clone evidence to the existing cutover request.
+- Validation: A fresh clone of remote main `481f8571` succeeded. Independent `git submodule update --init` attempts got `upload-pack: not our ref` for all three configured pins. The runner returned status 1 and printed the missing pinned Mbed TLS cause when tested without a local toolchain. The `apdu-util` unit passed from the provisioned checkout and `tools/test-pcsc-preflight` passed all 18 checks, including all-skipped and mixed accounting.
+- Result: The bootstrap error is visible to an offline unit job. Remote fresh-checkout CI awaits published pins and a provisioned build environment.
+- Decision: Keep automation open under the existing cutover dependency. No SDK or fixture pins changed.
+- Artifacts/logs: `build/unit-automation-clean.sXmhSb/bootstrap-failure.log`.

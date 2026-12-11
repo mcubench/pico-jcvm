@@ -137,8 +137,11 @@ if [[ ( ( "${tier}" == unit || "${tier}" == all ) &&
         ( ! -x "${repo_root}/build/choupi-pc/choupi" ||
           ! -s "${repo_root}/build/choupi-pc/flash" ) ) ]]; then
   echo "SECURITY_UNIT:PREPARE tools/build-pc --profile max_crypto"
-  "${repo_root}/tools/build-pc" --profile max_crypto > "${log_dir}/build-pc.log" 2>&1 ||
-    { echo "ERROR: tools/build-pc failed; see ${log_dir}/build-pc.log" >&2; exit 1; }
+  if ! "${repo_root}/tools/build-pc" --profile max_crypto > "${log_dir}/build-pc.log" 2>&1; then
+    echo "ERROR: tools/build-pc failed; see ${log_dir}/build-pc.log" >&2
+    tail -n 20 "${log_dir}/build-pc.log" >&2
+    exit 1
+  fi
 fi
 
 # PC/SC runners share pcscd with physical-token campaigns (AGENTS.md).

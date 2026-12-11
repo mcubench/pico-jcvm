@@ -183,6 +183,11 @@ covers the owner-side cutover.
   `f12c59797c24e86af9419ebdf5b00df4132b749c` as well. The workspace has them locally. Publish
   reachable refs in owner-controlled forks and set their URLs in
   `.gitmodules` if required. Check a fresh recursive checkout.
+  Reproduced 2026-12-11 at main `481f8571`: each of the three configured
+  remotes rejected the corresponding pin with `upload-pack: not our ref`.
+  This also blocks clean-checkout CI for SP-RUNNER-AUTOMATION. Rerun
+  `git submodule update --init --recursive` in a fresh checkout after
+  publishing the refs, then provide the resolved URLs and revisions.
 - After all sessions are stopped, move the workspace to
   `/home/agentdev/projects/pico-jcvm`, migrate the session configurations
   and Claude memory paths, and reconfigure the build from a clean directory.
