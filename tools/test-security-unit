@@ -91,7 +91,7 @@ vpcd_not_security=(
 physical_security=(
   cap-malformed-physical cla-routing-physical dead-branch-physical key-confusion-physical
   sio-cross-aid-physical static-offset-physical
-  scp03-failure-physical same-cap-siblings-physical same-cap-library-static-physical
+  scp03-failure-physical same-cap-siblings-physical same-cap-library-static-physical dup-x-physical
   same-cap-transients-physical jcsystem-transaction-physical rtk06-physical
   allocation-pressure-physical rollback-failure-physical
 )

@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+# RV-20261106-60 / BCV-32 on hardware: the dup_x fixture with an invalid
+# runtime operand (0x17) and the 232-operand invalid matrix. Each invalid
+# shuffle must be rejected (INS 01 catches it; 6F02 means it executed), legal
+# typed/int/mixed shuffles must give their values, and every following APDU
+# must answer 9000. The APDUs match tools/test-dup-x-vpcd, whose interpreter
+# log checks need a telemetry build and stay on the emulator.
+set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
+
+require_host_usb_access
+[[ $# -eq 1 ]] || die "usage: PICO_JCVM_HOST_USB_ACCESS=1 ./tools/test-dup-x-physical 'exact reader name'"
+require_command timeout
+
+reader="$1"
+gp_jar="${repo_root}/.local-toolchain/globalplatformpro/tool/target/gp.jar"
+build="${repo_root}/build/dup-x-fixture"
+cap="${build}/output/fixture.cap"
+package_aid="A00000015100000060"
+applet_aid="A0000001510000006001"
+timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
+log="${repo_root}/artifacts/logs/dup-x-physical-${timestamp}.log"
+list_log="${build}/physical-list-${timestamp}.log"
+owned=0
+
+gp() {
+  timeout --signal=TERM --kill-after=5s 90s "${repo_root}/tools/env" java \
+    -jar "${gp_jar}" "--reader=${reader}" "$@"
+}
+
+cleanup() {
+  local status=$?
+  trap - EXIT
+  set +e
+  if (( owned )); then
+    gp --delete "${package_aid}" --force >/dev/null 2>&1
+    if gp --list >"${list_log}" 2>&1 && ! grep -Eq "(APP|PKG): (${package_aid}|${applet_aid}) " "${list_log}"; then
+      echo "DUP_X_PHYSICAL:CLEANUP result=PASS"
+    else
+      echo "DUP_X_PHYSICAL:CLEANUP result=FAIL list=${list_log}"
+      status=1
+    fi
+  fi
+  echo "DUP_X_PHYSICAL:LOG ${log#${repo_root}/}"
+  exit "${status}"
+}
+
+mkdir -p "${repo_root}/artifacts/logs"
+exec > >(tee -a "${log}") 2>&1
+DUP_X_MATRIX=1 DUP_X_INVALID_RUNTIME=1 DUP_X_INVALID_MATRIX=1 "${repo_root}/tools/build-dup-x-fixture"
+"${repo_root}/tools/env" javac -d "${build}/runner" "${repo_root}/tests/hardware/ApduVectorRunner.java"
+vectors="${build}/physical.tsv"
+{
+  printf 'invalid dup_x 0x17 is rejected and caught\t00010000\t9000\n'
+  printf 'next APDU after the caught invalid dup_x\t00020000\t9000\n'
+  printf 'invalid dup_x matrix (232 operands)\t00030000\t9000\n'
+  printf 'next APDU after the invalid matrix\t00020000\t9000\n'
+  printf 'typed reference dup_x\t00040000\t9000\n'
+  printf 'next APDU after the typed reference case\t00020000\t9000\n'
+  printf 'complete-int dup_x\t00050000\t9000\n'
+  printf 'next APDU after the complete-int case\t00020000\t9000\n'
+  printf 'mixed short/int dup_x\t00060000\t9000\n'
+  printf 'next APDU after the mixed case\t00020000\t9000\n'
+} > "${vectors}"
+
+echo "DUP_X_PHYSICAL:START reader=${reader}"
+pcsc_refresh_if_reader_missing "${reader}"
+gp --list >"${list_log}" 2>&1 || die "initial GPPro list failed; see ${list_log}"
+if grep -Eq "(APP|PKG): (${package_aid}|${applet_aid}) " "${list_log}"; then
+  die "dup_x fixture is already present; refusing to replace it"
+fi
+trap cleanup EXIT
+owned=1
+gp --install "${cap}" >/dev/null
+echo "DUP_X_PHYSICAL:INSTALL package=${package_aid} result=PASS"
+timeout --signal=TERM --kill-after=5s 120s "${repo_root}/tools/env" java -cp "${build}/runner" \
+  ApduVectorRunner "${reader}" "${applet_aid}" "${vectors}"
+echo "DUP_X_PHYSICAL:PASS"

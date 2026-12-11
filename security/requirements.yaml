@@ -2459,7 +2459,12 @@ requirements:
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
   status: not-assessed
-  evidence: []
+  evidence:
+  - 'Agent update 2026-12-11 (status unchanged): RV-20261106-60 on hardware. tools/test-dup-x-physical (security physical
+    tier) installs the dup_x fixture with the invalid runtime operand 0x17 and the 232-operand invalid matrix on 22A9DEAAA3D09795
+    (normal UF2 feec55dc...8d5a): the invalid shuffle is rejected and caught (9000; 6F02 would mean it executed), the matrix
+    APDU completes, legal typed/int/mixed shuffles return their values, every following APDU answers 9000, cleanup PASS
+    (20261211-0423-rv60-dup-x-physical). Per-operand interpreter observation stays with the telemetry VPCD run.'
   owner: ''
   planned_fix: 'Fix planned 2026-12-06, plan item D9 in docs/fix_plan_review_20261206.md. Pointer only, not evidence or a status change.'
 - id: BCV-33

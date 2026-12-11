@@ -44930,3 +44930,20 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The current ARM image enforces the 64-frame limit and recovers in the same session. No finding.
 - Decision: Keep. CAPIN-04 still needs the RES-03 saved-return-address and injected-allocation cases on hardware. The injection hook exists only in diagnostic PC builds, so those stay host-only unless a diagnostic image is approved.
 - Artifacts/logs: `artifacts/logs/jcsystem-transaction-physical-20261211T032139Z.log` (git-ignored).
+
+## 2026-12-11 RV-20261106-60: invalid dup_x shuffles on hardware (1 min)
+
+- Step-Id: `20261211-0423-rv60-dup-x-physical`
+- Task: `RV-20261106-60` / BCV-32 (P0 batch with CAPIN-04 and RV-01): "Record physical invalid shuffles"
+- When: '2026-12-11 04:22' - '2026-12-11 04:23' by `date` (start = previous commit time)
+- Model: `Claude Opus 5.5`
+- Change:
+  - New `tools/test-dup-x-physical` (security physical tier). It builds the dup_x fixture as `tools/test-dup-x-vpcd` does (invalid runtime operand 0x17, 232-operand invalid matrix, 24 legal cases), installs it with GPPro, sends the same 10 APDUs through `tests/hardware/ApduVectorRunner.java`, and deletes the package.
+  - It refuses to replace a present fixture.
+  - No firmware or fixture change.
+- Validation: On 22A9DEAAA3D09795 (normal UF2 `feec55dc…8d5a`; pgrep clean, handoff `- none`), `APDU:SUMMARY pass=10 fail=0`, `DUP_X_PHYSICAL:PASS`, `CLEANUP result=PASS`.
+  - INS 01 discriminates: the applet answers 6F02 if the invalid shuffle executes.
+  - The matrix APDU (875 ms) completes; per-operand observation needs the telemetry interpreter log and stays with the VPCD run.
+- Result: The normal ARM image rejects the invalid dup_x operand at run time, completes the invalid matrix, runs the legal typed, int and mixed shuffles, and answers every following APDU. No finding.
+- Decision: Keep. RV-60 cross-AID outcomes and RV-01 integrated caller-state preservation remain.
+- Artifacts/logs: `artifacts/logs/dup-x-physical-20261211T032313Z.log` (git-ignored).
