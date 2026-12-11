@@ -262,3 +262,13 @@ Update 2026-11-24: the user supplied the Java Card SDK 26.1 (export files in
 `.local-toolchain/java-card/provided/jc_26_1/lib/tools.jar`), which covers the
 API/export part. Still needed: an unchanged reference CAP and expected
 X25519/X448 outputs and invalid-public-key results.
+
+## LEGACY-RESTORE-STATE-20261211 — Provenance for H04 restore validation
+
+Created 2026-12-11 14:16 CET. SP-LEGACY-RECOVERY needs a retained pre-check
+host image and its matching `.cap-registry` from a known historical firmware
+commit, with the originally installed applet and fixture hashes. Include the
+profile, exact source revision, and recorded inventory from the original run.
+The existing RTK-07 pairs in `build/review-20261207-cycles/registries/` establish
+import-cycle inventory only. Return the artifact paths and hashes for a
+read-only provenance check before scheduling a replay.

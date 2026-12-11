@@ -45671,3 +45671,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The older committed value survives the tested repair cut after the newest snapshot fails CRC. This changes only the host model and documentation. No physical flash traffic was measured.
 - Decision: Paired journal cuts, applet-level transaction commits and retry-counter ordering remain open. Real flash interruption still requires the separate physical rig.
 - Artifacts/logs: `build/nvm-recovery-model-20261211.log`.
+
+## 2026-12-11 Verify retained legacy recovery inventory
+
+- Step-Id: `20261211-1415-legacy-recovery-inventory`
+- Task: SP-LEGACY-RECOVERY / CAPIN-01 / REV6-N2 / REV6-D14.
+- When: '2026-12-11 14:15 CET' - '2026-12-11 14:16 CET'
+- Model: `GPT-6`
+- Change: Verified the retained RTK-07 host image/registry pairs and distinguished their provenance and archived results from the missing H04 installed state.
+- Validation: Both VCR1 sidecar CRCs and image-to-sidecar CRCs match. `upgrade.bin` has three packages and `upgrade-instance.bin` has two. The archived three-package replay reports `failures=0` against fixed source `bb2de8622868404b16949a30ffd905ae949ae15e`, with the old-source tree at `45474429d022260a8223b73aa654aff0c3b1fd77`. It records the cycle remaining present and independent inventory, LOAD and DELETE succeeding. This step checked the archive without reopening or modifying it.
+- Result: `upgrade.bin` SHA-256 `faae46b7431594b18b5d166f31ad54d3e624de4917cf3e6447c70254d2d086fb`, sidecar `a5fa8eba32a45123945d849845504bf8e07934066a3c5d8657004dc67686f1c0`. `upgrade-instance.bin` SHA-256 `9a7f96febe57b2eff6c56c327f1cbc93b060b35f01a42d60b755e7a1cc8ff36e`, sidecar `843d919dacb9e9dec681ebd1cc9ceffc80ea1ad532acd74d3cb6cffe0bf2e382`. No successful installed-instance replay was established from the second log.
+- Decision: Keep H04 gated on a provenance-verified pre-check image and matched sidecar with an installed applet that reaches the legacy admission case. Existing cycle evidence establishes no repair policy or H04 outcome.
+- Artifacts/logs: `build/review-20261207-cycles/registries/upgrade*.bin*`, `artifacts/logs/review-20261207-cycles-upgrade-apdu.log`.
