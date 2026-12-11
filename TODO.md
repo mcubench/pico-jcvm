@@ -457,7 +457,7 @@ source and evidence only. Formal status remains with the independent reviewer or
 
 ### Firmware and persistence
 
-- [ ] **DR-09-KAT · REV6-B10 · CLIB-01 / SEC_INV_015 / INV-08 / INV-23.**
+- [x] **DR-09-KAT · REV6-B10 · CLIB-01 / SEC_INV_015 / INV-08 / INV-23.**
   Enforce the B10 decision to disable each affected algorithm and report
   FAULT before its services become available. Verify forced failures for all
   five families across affected operations and support probes. Verify healthy
@@ -477,8 +477,11 @@ source and evidence only. Formal status remains with the independent reviewer or
   KAT. A hardware-backend KAT decision applies if the bridge is enabled.
   Five single-family faults on 22A9 each produced the named boot FAULT and
   passed 11 factory checks, including controls
-  (`20261211-0815-kat-arm-faults`). Restored-object evidence beyond SHA-256
-  remains open.
+  (`20261211-0815-kat-arm-faults`). The pinned jc305 CAP also verifies AES,
+  RNG, RSA and EC operations on objects restored after a diagnostic PC
+  restart (`20261211-0821-kat-restored-families`). Healthy and masked
+  controls pass for all five families. Full CLIB-01 coverage and independent
+  assessment remain in the security requirements.
 - [ ] **DR-09-ARRAY-LEGACY · REV6-B11 · BCV-15 / INV-13 / INV-18.**
   Resolve restored typed-array components from trusted defining-package
   provenance where available. Fail closed when provenance is unavailable.

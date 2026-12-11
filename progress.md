@@ -45502,3 +45502,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: A nested capacity failure during INSTALL syncs no bytes. The successful reinstall costs the same 45,056 sync bytes as a first install. Neither the failure nor the restart leaves extra durable state.
 - Decision: DR-09-INSTALL keeps only the power-cut tear case open.
 - Artifacts/logs: `artifacts/logs/dr09-install-metrics-{F42D,serial-F42D,profiling-cycle-F42D,restore-cycle-F42D}-20261211.log`, `artifacts/logs/cycle-choupi-20261211T07{2044,2227}Z.log` (git-ignored).
+
+## 2026-12-11 Complete the restored boot KAT matrix (4 min)
+
+- Step-Id: `20261211-0821-kat-restored-families`
+- Task: `DR-09-KAT / REV6-B10 / CLIB-01 / SEC_INV_015`
+- When: '2026-12-11 08:21 CET' - '2026-12-11 08:25 CET'
+- Model: `GPT-6`
+- Change: Extend the paired restart regression on the unchanged JCAlgTest 1.8.5/jc305 CAP from SHA-256 to AES-CBC, secure RandomData, raw RSA and EC DH. JCAlgTest prepares each object on a healthy boot and invokes a measurement on that retained object after process restart. The cipher cases reinitialize session state without another factory call.
+- Validation: `tools/test-selftest-vpcd` passed 3/3 with its expanded matrix 24/24. All ten restart cases restored one package and instance. The four added masked checks failed as expected with hooks disabled, returning healthy status 9000 where the regression required F103. Verified restoration of the normal PC build with test hooks OFF. Requirements check and diff check passed.
+- Result: Each healthy restart returns AA9000. Each single-family masked restart reports the matching boot FAULT and returns F103 for the retained operation. GETVERSION still succeeds in every case.
+- Decision: Close DR-09-KAT on the paired operation and support evidence, the normal startup runs and the physical single-family factory checks. Full algorithm coverage and independent assessment remain with CLIB-01.
+- Artifacts/logs: `artifacts/logs/kat-restored-family-wrapper.log`, `artifacts/logs/selftest-factories.log`, per-case logs dated `20261211T072440Z` through `20261211T072445Z`, and `artifacts/logs/kat-restored-family-hooks-off.log`.

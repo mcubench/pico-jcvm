@@ -4882,8 +4882,13 @@ requirements:
   - 'Agent evidence 2026-12-11 (status unchanged): 22A9 max_crypto diagnostic images for
     masks 1/2/4/8/16 each report the matching boot FAULT and pass 11/11 factory APDUs
     (20261211-0815-kat-arm-faults). Affected operations in this factory matrix return
-    reason 3 and unaffected factories succeed. Broader restored-object coverage and on-demand
-    known-answer tests remain open.'
+    reason 3 and unaffected factories succeed.'
+  - 'Agent evidence 2026-12-11 (status unchanged): tools/test-selftest-vpcd
+    (20261211-0821-kat-restored-families) verifies a retained operation for each of the
+    five families with the unchanged jc305 CAP. Each healthy restart returns AA9000 and
+    each single-family masked restart returns F103, with GETVERSION succeeding afterward.
+    This covers representative operations in diagnostic VPCD. Full algorithm coverage and
+    on-demand known-answer tests remain open.'
   owner: ''
   planned_fix: 'Fix planned 2026-12-06, plan item B10 in docs/fix_plan_review_20261206.md. Pointer only, not evidence or a status change.'
 - id: CLIB-02

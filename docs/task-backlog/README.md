@@ -16,11 +16,10 @@ work that needs the owner or a different environment.
 
 ## Start here
 
-1. **Firmware work that can proceed offline.** Use DR-09-KAT,
-   DR-09-ARRAY-LEGACY, DR-09-RSA-CRT, DR-09-ALLOC, and CAPIN-01/05/06
-   for the outstanding invariant and correctness work. B10 calls for
-   disabling the affected algorithm and reporting a fault. Any change to
-   the approved failure policy needs a user decision.
+1. **Firmware work that can proceed offline.** Use DR-09-ARRAY-LEGACY,
+   DR-09-RSA-CRT, DR-09-ALLOC, and CAPIN-01/05/06 for the outstanding
+   invariant and correctness work. DR-09-KAT is complete. Its scoped
+   results and the remaining CLIB-01 work are tracked separately.
 2. **Harness and documentation work that can proceed independently.**
    Use DR-09-SELECT, DR-09-BUILDERS, DR-09-PCSC's mixed-selection case,
    and DR-10-PLAN. SP-SECURITY-DOCS carries the broader plan reconciliation.

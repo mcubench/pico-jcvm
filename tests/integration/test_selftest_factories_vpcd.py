@@ -45,6 +45,16 @@ SUPPORT_CASES = (
     (0x11, 0x01, 0),       # Cipher ALG_DES_CBC_NOPAD control
 )
 
+# JCAlgTest prepare INS, operation INS, and serialized TestSettings shorts.
+# Cipher cases reinitialize the retained object because reset clears its session.
+RESTORED_CASES = {
+    AES: ("aes", 0x31, 0xA3, "0011 000D FFFF 000F 0080 0007 0010 FFFF 0002 0001 0001"),
+    SHA256: ("digest", 0x34, 0x41, "0015 0004 FFFF FFFF FFFF 0006 0001 FFFF FFFF 0001 0001"),
+    RNG: ("rng", 0x33, 0x42, "0016 0002 FFFF FFFF FFFF 0003 0010 FFFF FFFF 0001 0001"),
+    RSA: ("rsa", 0x31, 0x43, "0011 000C 0001 0005 0200 0007 0040 FFFF 0001 0001 0001"),
+    EC: ("ec", 0x37, 0x47, "0013 0003 0005 000C 0100 0004 0001 FFFF FFFF 0001 0001"),
+}
+
 
 def factory_cases(mask: int):
     for selector, (name, families) in CASES.items():
@@ -128,26 +138,27 @@ def run_support_probe(mask: int) -> int:
     return completed.returncode
 
 
-def run_restored_digest(mask: int) -> int:
+def run_restored_operation(family: int, mask: int) -> int:
+    name, prepare_ins, operation_ins, settings_hex = RESTORED_CASES[family]
     timestamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
-    log = ROOT / f"artifacts/logs/selftest-restored-digest-mask{mask:02x}-{timestamp}.log"
-    # JCAlgTest's prepare command retains a SHA-256 object. The measurement
-    # resets and uses that object without calling the factory again.
-    settings = "00150004FFFFFFFFFFFF00060001FFFFFFFF00010001"
-    expected = "F103" if mask & SHA256 else "AA9000"
+    log = ROOT / f"artifacts/logs/selftest-restored-{name}-mask{mask:02x}-{timestamp}.log"
+    settings = bytes.fromhex(settings_hex)
+    prepare = bytes((0xB0, prepare_ins, 0, 0, len(settings))) + settings + b"\x00"
+    operation = bytes((0xB0, operation_ins, 0, 0, len(settings))) + settings + b"\x00"
+    expected = "F103" if mask & family else "AA9000"
     command = [
         sys.executable, str(ROOT / "tests/integration/pc_vpcd_applet_test.py"),
         "--passes", "2",
         "--flash-copy", str(ROOT / "build/tests/jcalgtest/flash-vpcd-selftest.bin"),
         "--log", str(log), "--resume-selftest-fail-mask", str(mask),
-        "--apdu", f"B034000016{settings}00", "--expect-apdu-response", "AA9000",
-        "--resume-apdu", f"B041000016{settings}00", "--expect-resume-apdu-response", expected,
+        "--apdu", prepare.hex(), "--expect-apdu-response", "AA9000",
+        "--resume-apdu", operation.hex(), "--expect-resume-apdu-response", expected,
         "--resume-apdu", "B0E1000000", "--expect-resume-apdu-response", JC305_VERSION_RESPONSE,
     ]
     env = dict(os.environ, CHOUPI_SELFTEST_FAIL_MASK="0")
     completed = subprocess.run(command, cwd=ROOT, env=env, check=False)
     status = "PASS" if completed.returncode == 0 else "FAIL"
-    print(f"TEST:{status} selftest_restored_digest_mask_{mask:02x} log={log}")
+    print(f"TEST:{status} selftest_restored_{name}_mask_{mask:02x} log={log}")
     return completed.returncode
 
 
@@ -165,7 +176,8 @@ def main() -> int:
     results = [run(mask) for mask in masks]
     results += [run_scp03(mask) for mask in (0, RNG)]
     results += [run_support_probe(mask) for mask in masks]
-    results += [run_restored_digest(mask) for mask in (0, SHA256)]
+    results += [run_restored_operation(family, mask)
+                for family in RESTORED_CASES for mask in (0, family)]
     failures = sum(1 for result in results if result != 0)
     print(f"TEST:SUMMARY pass={len(results) - failures} fail={failures}")
     return 1 if failures else 0
