@@ -45708,3 +45708,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: One allocation per published persistent array is removed from the RV17-OOM path. The N=1024 panic case was not rerun. `setPersistentTag` still allocates per leaf outside a scope.
 - Decision: Rolling back a failed promotion stays open (see TODO RV17-OOM). Leaves now drop their RAM data as soon as their bodies are written, so erasing an orphaned subtree would lose that data unless the release is deferred.
 - Artifacts/logs: `artifacts/logs/rv17-array-release-{before,after,arm,normal-cycle,normal-graph,profiling-build,profiling-cycle,profiling-graph,profiling-serial,restore-cycle}.log`.
+
+## 2026-12-11 Validate the CAPIN-01 lookup build on ARM
+
+- Step-Id: `20261211-1419-capin01-runtime`
+- Task: CAPIN-01.
+- When: '2026-12-11 14:17 CET' - '2026-12-11 14:20 CET'
+- Model: `GPT-6`
+- Change: Verified a warning-free normal max_crypto build after the noisy SDK regeneration and ran the storage-preserving development cycle on 22A9DEAAA3D09795.
+- Validation: `./tools/build arm --profile max_crypto` passed with no warnings. `./tools/cycle choupi --profile max_crypto --chipid 22A9DEAAA3D09795` returned `CYCLE:PASS target=choupi firmware=jcvm` with 18 `TEST:PASS choupi_runtime` lines. No `TEST:FAIL` or `FAULT` was observed.
+- Result: UF2 SHA-256 `ce91a00043bb2dd2c7014e7f4ecd964cdee6c296668ea37d9c2dae265fbf3a04`. The cycle built from `5355fa16` and reported a dirty checkout because the local daily review file was untracked. No PC/SC restore workload was run on this image.
+- Decision: Development runtime gate passes. Keep release acceptance and the remaining CAPIN-01 linkage and legacy restore checks open.
+- Artifacts/logs: `artifacts/logs/cycle-choupi-20261211T131942Z.log`, `build/capin01-max-arm-20261211.log`.

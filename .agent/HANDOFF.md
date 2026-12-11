@@ -11,10 +11,9 @@ PC/SC runners (`tools/test-security-unit`, `tools/test-gp-get-data-vpcd`,
 a runner started with `PICO_JCVM_PCSC_OWN_RUN=<Step-Id>` ignores only that entry.
 
 ## Last observed physical state
-- 22A9DEAAA3D09795 (reader suffix `03 00`) runs a normal max_crypto
-  development UF2 `9c26f3e7…03c8` from the restore cycle of
-  `20261211-1358-rv17-drop-array-copy` (`RV17:RESTORE_PASS`).
-  Development storage was preserved.
+- 22A9DEAAA3D09795 last passed the CAPIN-01 normal max_crypto development
+  cycle at UF2 `ce91a000…3a04` (`20261211-1419-capin01-runtime`), preserving
+  installed storage. Reader suffix `03 00` is from the prior observation.
 - F42D runs clean normal max_crypto UF2 `f716fe30…0e54` built from `f8549651` in worktree
   build/clean-head (`20261211-0832-rsa-crt-fixed-key-timing`). Storage kept: packages A000000155000001/2/3 with
   two instances predate it.
