@@ -142,8 +142,10 @@ and [physical tier](../../progress.md#2026-12-10-physical-security-tier-on-22a9-
   statistical key-generation, leakage and timing claims separate and report
   their required evidence in SP-RELEASE-EVIDENCE. Inventory:
   [crypto-vectors.md](../security/crypto-vectors.md) (`20261210-2310-crypto-vectors`).
-  Missing negatives: ECDH peer points, ECDSA signature ranges and DER, RSA
-  padding, AEAD tags.
+  The four missing negative classes (ECDH peer points, ECDSA signatures,
+  RSA padding, AEAD tags and nonce lengths) landed between
+  `20261211-0004` and `20261211-0130-aead-nonce-lengths`. Remaining: other curves and RSA sizes,
+  and pinned reviewed vectors (Wycheproof as an external fixture).
 - [ ] **SP-GP-PROVISION · GP-01, GP-02, PRV-01, INV-12.**
   Inventory the exact normal released image and linked inputs for test
   credentials outside the KTV boundary. On a coordinated empty-card

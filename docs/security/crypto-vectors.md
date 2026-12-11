@@ -13,7 +13,7 @@ they go to SP-RELEASE-EVIDENCE.
 | --- | --- | --- | --- | --- |
 | AES/DES cipher modes and padding (ECB, CBC, NOPAD, M1, M2, PKCS5), CMAC/MAC | `tools/test-symm-crypto-vpcd` (`test_symm_crypto_vpcd.py`) | Python `cryptography` (OpenSSL) computed at run time | 81 cipher, 67 MAC, 9 IV vectors | MAC verify rejects an incorrect MAC; IV, lifecycle and reset cases. No tampered-padding decryption cases |
 | AES-CTR | `tools/test-aes-ctr-vpcd` | `cryptography` | counter vectors | — |
-| AES-CCM/GCM (AEAD) | `test_symm_crypto_vpcd.py` | `cryptography` | GCM and CCM vectors over several AAD lengths and tag sizes | Flipped tag byte (existing, operation 3; the first draft of this table missed it). Modified ciphertext, AAD and nonce (`20261211-0008-aead-tamper-vectors`); all verify false. No nonce-length cases |
+| AES-CCM/GCM (AEAD) | `test_symm_crypto_vpcd.py` | `cryptography` | GCM and CCM vectors over several AAD lengths and tag sizes | Flipped tag byte (existing, operation 3; the first draft of this table missed it). Modified ciphertext, AAD and nonce (`20261211-0008-aead-tamper-vectors`); all verify false. Nonce lengths (`20261211-0130-aead-nonce-lengths`): GCM 8/16/60 and CCM 7/13 bytes round-trip and reject a flipped tag; GCM 0 and CCM 6/14 bytes → CryptoException ILLEGAL_VALUE |
 | HMAC (6 algorithms) | `tools/test-hmac-vpcd` | `cryptography` | 18 vectors | — |
 | SHA family | `test_asymm_crypto_vpcd.py` | `hashlib` | 10 vectors | — |
 | RSA PKCS#1 v1.5 signature (SHA-1, SHA-2) | `tools/test-asymm-crypto-vpcd` | `cryptography` | sign, verify, precomputed-hash sign/verify | Flipped last byte; signature equal to modulus |
@@ -40,7 +40,7 @@ they go to SP-RELEASE-EVIDENCE.
      the same reason. Equal failure timing (padding-oracle
      resistance) is a timing question for SP-RELEASE-EVIDENCE; the PKCS#1
      decoder returns early on the first bad byte.
-  4. AEAD: tamper cases added; nonce lengths other than 12 bytes remain.
+  4. ~~AEAD~~: tamper cases and non-12-byte nonces added (`20261211-0130-aead-nonce-lengths`).
 - Wycheproof would supply pinned, reviewed cases for items 1–4. Adding it
   means a new external fixture under `tests/fixtures/external` with a
   pinned hash (tests/README rules) and probe commands that accept raw

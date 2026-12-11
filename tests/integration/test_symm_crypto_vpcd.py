@@ -365,6 +365,34 @@ def ccm_vectors() -> list[tuple[bytes, bytes, str]]:
     return results
 
 
+def aead_nonce_length_vectors() -> list[tuple[bytes, bytes, str]]:
+    """Nonce lengths other than 12 bytes (probe operation bit 0x10)."""
+    results = []
+    aad, plain = bytes(range(5)), bytes(range(20))
+    cases = [(0, "GCM", length, 16, AESGCM(bytes(16))) for length in (8, 16, 60)]
+    cases += [(1, "CCM", length, 8, AESCCM(bytes(16), tag_length=8)) for length in (7, 13)]
+    for algorithm, name, length, tag_size, oracle in cases:
+        nonce = bytes(range(0x40, 0x40 + length))
+        encrypted = oracle.encrypt(nonce, plain, aad)
+        corrupt = encrypted[:-1] + bytes((encrypted[-1] ^ 1,))
+        tag_selector = 8 if tag_size == 8 else 0
+        for operation, payload, expected in (
+            (0, plain, encrypted), (1, encrypted, plain + b"\x01"), (3, corrupt, b"\x00"),
+        ):
+            data = bytes((len(aad), length)) + nonce + aad + payload
+            mode = 0x10 | tag_selector | operation
+            apdu = bytes((0x80, 0x2F, algorithm, mode, len(data))) + data + b"\x00"
+            results.append((apdu, expected + b"\x90\x00",
+                            f"AES {name} {length}-byte nonce operation {operation}"))
+    # GCM needs a nonce; CCM allows 7..13 bytes. CryptoException.ILLEGAL_VALUE = 1.
+    for algorithm, name, length, tag_selector in ((0, "GCM", 0, 0), (1, "CCM", 6, 8), (1, "CCM", 14, 8)):
+        data = bytes((0, length)) + bytes(length) + plain
+        apdu = bytes((0x80, 0x2F, algorithm, 0x10 | tag_selector, len(data))) + data + b"\x00"
+        results.append((apdu, b"\xce\x01\x90\x00",
+                        f"AES {name} {length}-byte nonce rejected ILLEGAL_VALUE"))
+    return results
+
+
 def checksum_vectors() -> list[tuple[bytes, bytes, str]]:
     message = b"123456789"
     default_crc32 = zlib.crc32(message, 0xffffffff).to_bytes(4, "big")
@@ -398,7 +426,7 @@ def main() -> int:
     cipher_count = len(cipher_vectors())
     mac_count = len(mac_vectors())
     rsa_component_count = len(rsa_key_component_vectors())
-    vectors = (cipher_vectors() + mac_vectors() + sha3_vectors() + checksum_vectors() + gcm_vectors() + ccm_vectors() + random_vectors() +
+    vectors = (cipher_vectors() + mac_vectors() + sha3_vectors() + checksum_vectors() + gcm_vectors() + ccm_vectors() + aead_nonce_length_vectors() + random_vectors() +
                transient_cipher_lifecycle_vectors() +
                rsa_key_component_vectors())
     timestamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())

@@ -870,17 +870,32 @@ public final class SymmCryptoProbe extends Applet {
       ISOException.throwIt(ISO7816.SW_DATA_INVALID);
     byte mode = decrypt ? Cipher.MODE_DECRYPT : Cipher.MODE_ENCRYPT;
     short aadLength = (short)(input[0] & 0xff);
-    short offset = (short)(13 + aadLength);
+    // Operation bit 0x10: input[1] is the nonce length and the nonce follows
+    // it; otherwise the nonce is 12 bytes at offset 1.
+    short nonceOffset = (short)1;
+    short nonceLength = (short)12;
+    if ((operation & 0x10) != 0) {
+      nonceLength = (short)(input[1] & 0xff);
+      nonceOffset = (short)2;
+    }
+    short aadStart = (short)(nonceOffset + nonceLength);
+    short offset = (short)(aadStart + aadLength);
     short payload = (short)(length - offset);
     if (decrypt) payload -= tagLength;
-    if (ccm) {
-      cipher.init(key, mode, input, (short)1, (short)12, aadLength, payload, tagLength);
-    } else {
-      cipher.init(key, mode, input, (short)1, (short)12);
+    try {
+      if (ccm) {
+        cipher.init(key, mode, input, nonceOffset, nonceLength, aadLength, payload, tagLength);
+      } else {
+        cipher.init(key, mode, input, nonceOffset, nonceLength);
+      }
+    } catch (CryptoException exception) {
+      output[0] = (byte)0xCE;
+      output[1] = (byte)exception.getReason();
+      return 2;
     }
     short aadSplit = (short)(aadLength / 2);
-    cipher.updateAAD(input, (short)13, aadSplit);
-    cipher.updateAAD(input, (short)(13 + aadSplit), (short)(aadLength - aadSplit));
+    cipher.updateAAD(input, aadStart, aadSplit);
+    cipher.updateAAD(input, (short)(aadStart + aadSplit), (short)(aadLength - aadSplit));
     short split = (short)(payload / 2);
     short written = cipher.update(input, offset, split, output, (short)0);
     written += cipher.doFinal(input, (short)(offset + split),

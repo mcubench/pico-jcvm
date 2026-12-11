@@ -44673,3 +44673,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Telemetry no longer reads exception fields of unknown kind.
 - Decision: Keep. Not done: the hardware runtime regression (a custom exception with a byte/reference first field on a telemetry image, then a following APDU). The trace prints only the first 8 exceptions after boot, and cycle self-tests and GP install may use that budget, so a meaningful red/green needs a fresh-boot probe. It stays open in TODO.
 - Artifacts/logs: `artifacts/logs/cycle-choupi-20261211T002655Z.log` (git-ignored).
+
+## 2026-12-11 SP-CRYPTO-VECTORS: AEAD nonce lengths other than 12 bytes (3 min)
+
+- Step-Id: `20261211-0130-aead-nonce-lengths`
+- Task: `SP-CRYPTO-VECTORS` (inventory item 4, remaining nonce-length gap)
+- When: '2026-12-11 01:27' - '2026-12-11 01:30' by `date` (start = previous commit time)
+- Model: `Claude Opus 5.5`
+- Change: Local probe `tests/fixtures/local/symm_crypto_applet/SymmCryptoProbe.java` `runAead`: operation bit 0x10 takes the nonce length from `input[1]` (nonce, AAD and payload follow), and a CryptoException from `init` returns `CE <reason>`. Without the bit the layout is unchanged. `tests/integration/test_symm_crypto_vpcd.py` adds `aead_nonce_length_vectors()` (18 cases): GCM nonces of 8, 16 and 60 bytes and CCM nonces of 7 and 13 bytes (8-byte tag), each with encrypt, decrypt+verify and a flipped tag against `cryptography`; GCM 0 bytes and CCM 6 and 14 bytes expect `CE01` (ILLEGAL_VALUE, matching `initializeGcm`/`initializeCcm`). Wired into both the VPCD runner and `tools/test-symm-crypto-pcsc`. No firmware change.
+- Validation: `tools/test-symm-crypto-vpcd` (normal PC max_crypto) → `TEST:SUMMARY pass=248 fail=0` (was 230; the probe was rebuilt, and APDUs 223–225 return `CE019000`). Physical on 22A9DEAAA3D09795 (normal UF2 `76146c4d…3121`; handoff `- none`, pgrep clean): `tools/test-symm-crypto-pcsc` → `VECTORS:PASS count=244`, `TEST:SUMMARY pass=259 fail=0`, 36 nonce-length lines, `PCSC:CLEANUP_PASS`.
+- Result: All four negative classes in the crypto inventory are covered. Development ARM evidence only.
+- Decision: Keep. Remaining SP-CRYPTO-VECTORS work: other curves and RSA sizes, and a pinned Wycheproof fixture.
+- Artifacts/logs: `artifacts/logs/symm-crypto-kat-vpcd-20261211T003003Z.log`, `artifacts/logs/symm-crypto-kat-pcsc-20261211T003018Z.log` (git-ignored).

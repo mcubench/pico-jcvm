@@ -33,7 +33,8 @@ spec = importlib.util.spec_from_file_location("symm_crypto_vectors", source)
 module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
 vectors = (module.cipher_vectors() + module.mac_vectors() + module.sha3_vectors() +
-           module.checksum_vectors() + module.gcm_vectors() + module.ccm_vectors() + module.random_vectors(hardware=True))
+           module.checksum_vectors() + module.gcm_vectors() + module.ccm_vectors() +
+           module.aead_nonce_length_vectors() + module.random_vectors(hardware=True))
 # DR-09-KAT: on a healthy boot every factory gated by a boot KAT succeeds.
 spec = importlib.util.spec_from_file_location(
     "selftest_factories", root / "tests/integration/test_selftest_factories_vpcd.py")
