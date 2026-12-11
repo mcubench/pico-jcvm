@@ -6366,6 +6366,10 @@ requirements:
     tools/test-stack-frame-guards fails 0/2 at HEAD bef9029b (known XFAIL review #4 saved return addresses
     across frames, #25 getCurrentFrame on an empty stack); #4 is mitigated by jsr rejection at LOAD (G14/G15).
     Missing: a passing stack-bound test.'
+  - 'Agent update 2026-12-11 (status unchanged): CAPIN-04 on hardware. tools/test-jcsystem-transaction-physical on
+    22A9DEAAA3D09795 (normal UF2 feec55dc...8d5a) now checks probe case 125: process() plus 63 recursive frames returns
+    3F, the 65th frame is rejected with 6F00 and no data, and the same session reaches 64 frames again; 42/0 with
+    cleanup (20261211-0422-capin04-frame-limit-physical).'
   owner: independent reviewer agent 2026-11-30
 - id: RES-04
   kind: requirement

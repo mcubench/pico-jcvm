@@ -44918,3 +44918,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: A failed install rolls back its write to another package's static and leaves no applet instance, on VPCD and ARM. No finding.
 - Decision: Keep. REV6-A1's remaining checks are done, apart from the conditional `75FF/7500` observation. Status stays with the reviewer (agent evidence lines on SEC_INV_001/002).
 - Artifacts/logs: `artifacts/logs/same-cap-library-static-vpcd-20261211T032018Z.log`, `artifacts/logs/same-cap-library-static-physical-20261211T032033Z.log` (git-ignored).
+
+## 2026-12-11 CAPIN-04: frame limit and recovery on the current image (1 min)
+
+- Step-Id: `20261211-0422-capin04-frame-limit-physical`
+- Task: `CAPIN-04` (P0 physical follow-up), RES-03
+- When: '2026-12-11 04:21' - '2026-12-11 04:22' by `date` (start = previous commit time)
+- Model: `Claude Opus 5.5`
+- Change: `tests/hardware/JCSystemTransactionPhysicalProbe.java` checks probe case 125 the way the VPCD suite does. Depth 62 (process() plus 63 recursive frames, 64 in total) returns `3F9000`; depth 63 returns `6F00` with no data; depth 62 again returns `3F9000`. Before this, the physical probe only timed depths 0 and 62. No firmware or fixture change.
+- Validation: On 22A9DEAAA3D09795 (normal UF2 `feec55dc…8d5a`; pgrep clean, handoff `- none`), `tools/test-jcsystem-transaction-physical` → the three `capin04_*` checks pass, `TEST:SUMMARY pass=42 fail=0`, `JC_SYSTEM_PHYSICAL:CLEANUP_PASS`.
+- Result: The current ARM image enforces the 64-frame limit and recovers in the same session. No finding.
+- Decision: Keep. CAPIN-04 still needs the RES-03 saved-return-address and injected-allocation cases on hardware. The injection hook exists only in diagnostic PC builds, so those stay host-only unless a diagnostic image is approved.
+- Artifacts/logs: `artifacts/logs/jcsystem-transaction-physical-20261211T032139Z.log` (git-ignored).

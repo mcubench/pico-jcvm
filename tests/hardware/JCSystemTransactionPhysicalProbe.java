@@ -342,6 +342,12 @@ public final class JCSystemTransactionPhysicalProbe {
       benchmarkPersistentArray(channel);
       benchmarkPersistentArrayLength(channel);
       benchmarkMethodCalls(channel);
+      // CAPIN-04: process() plus 63 recursive frames is the 64-frame limit;
+      // the 65th frame is rejected (6F00, no data), and the next APDU in
+      // the same session recurses to the limit again.
+      expectRaw(channel, "80007D3E00", "3F9000", "capin04_64_frames_usable");
+      expectRaw(channel, "80007D3F00", "6F00", "capin04_65th_frame_rejected");
+      expectRaw(channel, "80007D3E00", "3F9000", "capin04_64_frames_after_rejection");
 
       byte[] overflow = probe(channel, 83);
       if (overflow.length != 2 || (overflow[0] & 0xff) != 3 ||
