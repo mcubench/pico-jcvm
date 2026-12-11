@@ -45288,3 +45288,37 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   - The largest measured APDU is 3.7 s, inside the 15 s watchdog; the 1024-leaf build exceeds it via a panic.
 - Decision: Keep `List`. New item RV17-OOM (heap exhaustion panic) is the next fix. RV-17 stays open until the 256 → 512 jump is attributed.
 - Artifacts/logs: `artifacts/logs/heap-graph-physical-20261211T{051148,053825,054341}Z.log`, `artifacts/logs/heap-graph-{profiling,normal,telemetry,restore}-cycle-22A9-20261211.log`, `artifacts/logs/heap-graph-telemetry-serial-22A9-20261211.log` (git-ignored).
+
+## 2026-12-11 RV17-OOM: root cause found, fix attempts reverted (42 min)
+
+- Step-Id: `20261211-0727-rv17-oom-root-cause`
+- Task: RV17-OOM (heap exhaustion during a legal APDU panics and resets the token), found under RV-20261106-17.
+- When: '2026-12-11 06:45' - '2026-12-11 07:27' by `date`
+- Model: `Claude Opus 5.5`
+- Change:
+  - `JCTransactionProbe` case 204 kind 3: build the wide graph in RAM only, never storing it in the static (local test probe).
+  - TODO RV17-OOM: root cause and the needed design.
+  - No firmware change committed.
+- Validation and diagnosis (22A9DEAAA3D09795; handoff entries added and removed):
+  - RAM-only build of 1024 leaves (kind 3): 9000 in 610 ms. The panic is therefore in publishing to the static.
+  - Uncommitted telemetry diagnostic (link-time `--wrap=panic`, stack word dump, `addr2line`):
+    - panic at recoverable depth 2;
+    - chain `check_alloc` ← `__wrap_malloc` ← `__cxa_allocate_exception` ← `bad_alloc` ← `SmallBytes` ← `writeArray` ← `setPersistentField_Reference` ← `setPersistentRef` ← `bc_putstatic_a`.
+  - Attempt 1: scope around `setPersistentField_Reference` plus a PC hook regression (`CHOUPI_TEST_FAIL_PERSISTENT_TAG_SIZE`).
+    - Emulator red (abort) then green (6F00; static unchanged; rebuild works).
+    - Scratch-alloc 44, jctx 189/0, unit+VPCD tiers 91/0, ARM warning-free 18/18.
+    - On hardware it still panicked.
+  - Attempt 2: a 2 KB headroom check in `operator new` still panicked. Newlib grows the heap in page-sized `sbrk` steps, so the counted gap is not all usable.
+  - Attempt 3: a 1 KB throw reserve freed before a recoverable `bad_alloc` (UF2 `ef7262f3…03df`). The 1024-leaf build returned 6F00 in 1.4 s without a reset.
+    - Afterwards, 512-leaf builds failed, even after a reboot; 256-leaf builds failed too.
+    - Deleting and reinstalling the package recovered the card (512 → 9000).
+    - Cause: the exception lets the end-of-APDU sync commit the partly written graph.
+  - All firmware and hook changes reverted.
+  - HEAD firmware restored: `CYCLE:PASS … mode=normal sha256=2b7529f27159cc83c2b45fb5ac2404312b07e853a6fb7a92bdbaeeea2488ca05`, 18 PASS.
+  - Re-measurement (`heap-graph-physical-20261211T062601Z.log`):
+    - wide N=64/128/256/512 collect medians 143/248/533/1400 ms, walk 61/117/304/973 ms (512 walk p95 2334 ms);
+    - chains: collect 73 ms, walk 40 ms;
+    - cleanup PASS, card empty.
+- Result: The panic is the throw path running out of memory while a large graph becomes persistent. Making it catchable is not enough: the half-written graph must also be rolled back or swept, or the card loses persistent capacity across reboots. Today's panic acts as a tear and discards it.
+- Decision: Leave RV17-OOM open with that design requirement. Not committing a fix that trades a reset for persistent capacity loss.
+- Artifacts/logs: `artifacts/logs/rv17-oom-{cycle,cycle2,cycle3,cycle4,restore,telemetry,diag,diag2}-*22A9-20261211.log`, `artifacts/logs/rv17-oom-{telemetry,split,diag,diag2}-serial-22A9-20261211.log`, `artifacts/logs/heap-graph-physical-20261211T{061246,062601}Z.log` (git-ignored).

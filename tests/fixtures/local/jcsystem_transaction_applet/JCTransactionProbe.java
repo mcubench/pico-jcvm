@@ -3094,7 +3094,8 @@ public final class JCTransactionProbe extends Applet {
       }
       case (byte)204: {
         // RV-20261106-17. P2 = op | kind << 2 | log2(N) << 4. op 0 build
-        // (kind 0 forward chain, 1 reverse chain, 2 wide), 1 collect with the
+        // (kind 0 forward chain, 1 reverse chain, 2 wide, 3 wide never stored),
+        // 1 collect with the
         // graph live, 2 walk it, 3 drop and collect. Returns the node count
         // seen by op 2, else N.
         byte p2 = buffer[ISO7816.OFFSET_P2];
@@ -3102,7 +3103,10 @@ public final class JCTransactionProbe extends Applet {
         byte kind = (byte)((p2 >> 2) & 3);
         short n = (short)(1 << ((p2 & 0xFF) >> 4));
         short seen = n;
-        if (op == 0) {
+        if (op == 0 && kind == 3) {
+          // Kind 3: build the wide graph in RAM only (never published).
+          buildHeapGraph((byte)2, n);
+        } else if (op == 0) {
           heapGraph = buildHeapGraph(kind, n);
         } else if (op == 2) {
           seen = walkHeapGraph(heapGraph);
