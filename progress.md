@@ -45405,3 +45405,22 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The healthy restart accepts the measurement (AA9000). The masked restart logs the SHA-256 boot FAULT and returns F103, the applet's encoding of CryptoException reason 3. GETVERSION still succeeds after both measurements.
 - Decision: Keep this diagnostic evidence scoped to the restored SHA-256 object. Physical baseline boot and restored-object coverage beyond SHA-256 remain separate.
 - Artifacts/logs: `artifacts/logs/kat-restored-wrapper.log`, `artifacts/logs/selftest-factories.log`, `artifacts/logs/selftest-restored-digest-mask{00,02}-20261211T070405Z.log`.
+
+## 2026-12-11 DR-09-ALLOC: physical natural-pressure rerun (6 min)
+
+- Step-Id: `20261211-0807-dr09-alloc-natural-pressure`
+- Task: DR-09-ALLOC · REV6-B12 (open item: physical natural-pressure rerun).
+- When: '2026-12-11 08:01' - '2026-12-11 08:07' by `date`
+- Model: `Claude Opus 5.5`
+- Change:
+  - `JCTransactionProbe` case 204 kind 3 (RAM-only wide graph) catches `SystemException` and answers `5E<reason>` (local test probe).
+  - TODO DR-09-ALLOC and a SEC_INV_017 evidence line (status unchanged); `tools/security-requirements check` 0 errors, dashboard regenerated.
+- Validation:
+  - 22A9DEAAA3D09795, normal UF2 `17d321e6…9d3d`. Handoff showed none and pgrep was clean before the run. The other agent registered its own 22A9 run after mine ended, so I did no further hardware work.
+  - Install, then SELECT; RAM-only build of 4096 objects → `5E05` (0.81 s); 8192 → `5E05` (34 ms); 4096 again → `5E05`.
+  - Follow-ups: 8-object build/walk/drop → 0008; 1024-object RAM build → 0400. Probe deleted; card empty.
+  - Before the catch was added, the same sequence returned 6F00 (uncaught) with identical follow-ups (`dr09-alloc-natural-22A9-20261211.log`).
+  - Emulator: jctx default 189/0; `--case 204` PASS.
+- Result: Natural RAM exhaustion at Java allocation is a catchable NO_RESOURCE with a consistent follow-up state on hardware. Exhaustion during persistent publication remains RV17-OOM.
+- Decision: DR-09-ALLOC keeps only the RV17-OOM dependency open.
+- Artifacts/logs: `artifacts/logs/dr09-alloc-natural{,2}-22A9-20261211.log` (git-ignored).

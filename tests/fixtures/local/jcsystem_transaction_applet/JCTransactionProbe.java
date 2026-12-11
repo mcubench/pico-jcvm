@@ -3104,8 +3104,13 @@ public final class JCTransactionProbe extends Applet {
         short n = (short)(1 << ((p2 & 0xFF) >> 4));
         short seen = n;
         if (op == 0 && kind == 3) {
-          // Kind 3: build the wide graph in RAM only (never published).
-          buildHeapGraph((byte)2, n);
+          // Kind 3: build the wide graph in RAM only (never published);
+          // RAM exhaustion answers 5E<reason> (DR-09-ALLOC natural pressure).
+          try {
+            buildHeapGraph((byte)2, n);
+          } catch (SystemException e) {
+            seen = (short)(0x5E00 | e.getReason());
+          }
         } else if (op == 0) {
           heapGraph = buildHeapGraph(kind, n);
         } else if (op == 2) {
