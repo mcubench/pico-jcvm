@@ -44981,3 +44981,28 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Exception unwinding restores the catching caller's locals and roots on VPCD and ARM, and a frame overflow leaves the session healthy. No finding.
 - Decision: Keep. The CAPIN-04/RV-01/RV-60 physical batch now has current-image evidence (injected allocation failure stays a diagnostic PC hook). HOST-01 (Windows) remains external.
 - Artifacts/logs: `artifacts/logs/jcsystem-transaction-physical-20261211T033002Z.log` (git-ignored).
+
+## 2026-12-11 Daily review 2026-12-11 #2: transient workspace copy inside the recovery scope (8 min)
+
+- Step-Id: `20261211-0438-addarray-copy-in-scope`
+- Task: daily review 2026-12-11 finding #2 (High), DR-09-ALLOC / REV6-B12. SEC_INV_015, SEC_INV_017.
+- When: '2026-12-11 04:30' - '2026-12-11 04:38' by `date` (start = previous commit time)
+- Model: `Claude Opus 5.5`
+- Finding: `Heap::addArray(JC_Array array)` took its argument by value. `Heap::addTransientArray` built the array under `makeArrayRecoverable`, then dereferenced it into that parameter. The deep copy (backing store and owner tables) ran outside any `RecoverableAllocationScope`, so on ARM an allocation failure there would panic. The callers are the native cipher, signature, key, digest, random and OwnerPIN workspaces.
+- Change:
+  - Fix: `choupi/src/heap.{hpp,cpp}`: `addArray(const JC_Array &)`. The only copy is the existing `makeArrayRecoverable(array)` inside the scope; flashmemory's temporaries bind to the reference.
+  - Diagnostic PC test hooks only:
+    - `RecoverableAllocationScope` tracks its depth.
+    - `CHOUPI_TEST_FAIL_ARRAY_COPY_SIZE=<n>` in the `JCVMArray` copy constructor fails the next n-entry copy. As on ARM, it panics outside a scope and throws `bad_alloc` inside one.
+  - Probe case `(byte)199` builds a 1624-bit transient HMAC key (203-byte storage).
+  - `jcsystem_transaction_applet_test.py --inject-array-copy` and `tools/test-scratch-alloc-vpcd` run it.
+- Validation:
+  - Red (heap fix reverted, hooks build): `TEST:FAIL VPCD peer closed the connection`, emulator log `PANIC: array copy allocation failed outside a recovery scope`. A first version of the hook without the ARM panic model returned 6F00 both before and after the fix and could not discriminate.
+  - Green: `TEST:PASS … copy failure is contained and the retry succeeds`.
+  - `tools/test-scratch-alloc-vpcd`: 38 passes, 0 FAIL (restores the normal build). `tools/test-jcsystem-transaction-applet` (normal max_crypto) → `pass=187 fail=0`. `tools/test-security-unit --tier unit` → `pass=48 fail=0`.
+  - `./tools/build arm --profile max_crypto`: mode=normal, no C/C++ warnings. `PICO_JCVM_HOST_USB_ACCESS=1 ./tools/cycle choupi --profile max_crypto --serial 22A9DEAAA3D09795` → `CYCLE:PASS … target=choupi firmware=jcvm profile=max_crypto mode=normal sha256=c24d2a7409eb6744032089040bcb12a551e61c7bfc1697fda3c40a13cca6f719`, 18 `TEST:PASS`, 0 FAIL/FAULT, `TEST:PASS choupi_runtime`.
+  - `tools/test-jcsystem-transaction-physical` on the new image → 42/0, cleanup PASS.
+  - No persistence change (allocation path only), so `sync_bytes`/`journal_bytes` were not measured.
+- Result: Native workspace array copies now fail inside the recovery scope instead of panicking.
+- Decision: Keep. Open, as noted in TODO: a native `FullMemoryException` (KeyBuilder) reaches the applet as 6F00 rather than SystemException.NO_RESOURCE. Fix status for the finding stays with the reviewer. Findings #1, #3 and #4 of the same review remain open.
+- Artifacts/logs: `artifacts/logs/cycle-choupi-20261211T033717Z.log`, `artifacts/logs/jcsystem-transaction-physical-20261211T033754Z.log` (git-ignored).

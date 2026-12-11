@@ -53,7 +53,7 @@ def main() -> int:
     parser.add_argument("--timeout", type=float, default=300)
     parser.add_argument("--log", type=Path)
     parser.add_argument(
-        "--case", type=int, action="append", choices=range(1, 199),
+        "--case", type=int, action="append", choices=range(1, 200),
         help="run only this numbered APDU case; may be repeated",
     )
     parser.add_argument(
@@ -66,6 +66,11 @@ def main() -> int:
         "--inject-array-alloc", action="store_true",
         help=("REV6-B12: with a CHOUPI_ENABLE_TEST_HOOKS PC build, fail the "
               "allocation of a 4660-entry array during case 184"),
+    )
+    parser.add_argument(
+        "--inject-array-copy", action="store_true",
+        help=("Daily review 2026-12-11 #2: with a CHOUPI_ENABLE_TEST_HOOKS PC build, "
+              "fail the copy of a 203-entry array during case 199"),
     )
     parser.add_argument(
         "--inject-array-handle", action="store_true",
@@ -130,6 +135,8 @@ def main() -> int:
         os.environ["CHOUPI_TEST_FAIL_ARRAY_ALLOC_SIZE"] = "4660"
     if args.inject_array_handle:
         os.environ["CHOUPI_TEST_FAIL_ARRAY_HANDLE_SIZE"] = "4660"
+    if args.inject_array_copy:
+        os.environ["CHOUPI_TEST_FAIL_ARRAY_COPY_SIZE"] = "203"
     if args.inject_scratch_alloc:
         os.environ["CHOUPI_TEST_FAIL_SCRATCH_ALLOC_ONCE"] = "1"
     if args.inject_ownerpin_session_alloc:
@@ -394,6 +401,7 @@ def main() -> int:
                     (136, b"\x01", "JCSystem.isTransient(null) returns NOT_A_TRANSIENT_OBJECT"),
                     (137, b"\x01", "APDU.receiveBytes before incoming state reports ILLEGAL_USE"),
                     (198, b"\x01\x01\x01", "RV-01 caller locals and root survive nested errors and a frame overflow"),
+                    (199, b"\x01", "a transient HMAC key with 203-byte storage builds"),
                     (138, b"", "short APDU outgoing length above 256 reports BAD_LENGTH"),
                     (139, b"", "outgoing length above the no-chaining limit reports BAD_LENGTH"),
                     (140, b"\x42", "completed APDU output survives a warning status"),
@@ -521,6 +529,20 @@ def main() -> int:
                             raise RuntimeError(f"{label}: unexpected response data")
                         print("TEST:PASS RV-20261106-43 frame allocation failure "
                               "is contained and the session recovers")
+                        continue
+                    if p1 == 199 and args.inject_array_copy:
+                        # The hook aborts the emulator (the ARM panic) when the
+                        # copy runs outside a recovery scope; inside one the
+                        # failure is FullMemoryException, which buildKey
+                        # reports as 6F00, and the next build works.
+                        injected = exchange(connection, bytes((0x80, 0, p1, 0, 0)),
+                                            "injected transient storage copy failure", b"\x6f\x00")
+                        after = exchange(connection, bytes((0x80, 0, p1, 0, 0)),
+                                         "the same key after the failure")
+                        if injected or after != expected:
+                            raise RuntimeError(f"{label}: injected={injected.hex()} after={after.hex()}")
+                        print(f"TEST:PASS {label}: copy failure is contained and the retry succeeds",
+                              flush=True)
                         continue
                     if p1 == 198:
                         # RV-20261106-01: an AIOOBE 4 frames down is caught by

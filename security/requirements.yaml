@@ -252,6 +252,11 @@ requirements:
     VM-raised exceptions return 6F00 and the card stays usable'' in delpol3 log); FS restore fails closed
     (rp2350_fs_overlay_test filesystem_restore_fails_closed_*). Missing: C7 quarantine/loss of GPKEYS
     silently restores the default key (fail-open, residual).'
+  - 'Agent update 2026-12-11 (status unchanged): daily review 2026-12-11 #2. Heap::addArray took JC_Array by value, so
+    Heap::addTransientArray copied native workspace arrays outside the RecoverableAllocationScope (an ARM panic on failure).
+    It now takes const JC_Array &. Regression: tools/test-scratch-alloc-vpcd case 199 with CHOUPI_TEST_FAIL_ARRAY_COPY_SIZE
+    (the hook panics outside a scope, as ARM does): red before (emulator PANIC), green after (6F00, then the key builds).
+    ARM max_crypto warning-free; cycle on 22A9 CYCLE:PASS normal UF2 c24d2a74...f719; physical JCSystem suite 42/0 (20261211-0438-addarray-copy-in-scope).'
   owner: independent reviewer agent 2026-11-30
   planned_fix: 'Fix planned 2026-12-06, plan item B12 in docs/fix_plan_review_20261206.md. Pointer only, not evidence or a status change.'
 - id: SEC_INV_016
@@ -277,7 +282,12 @@ requirements:
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
   status: not-assessed
-  evidence: []
+  evidence:
+  - 'Agent update 2026-12-11 (status unchanged): daily review 2026-12-11 #2. Heap::addArray took JC_Array by value, so
+    Heap::addTransientArray copied native workspace arrays outside the RecoverableAllocationScope (an ARM panic on failure).
+    It now takes const JC_Array &. Regression: tools/test-scratch-alloc-vpcd case 199 with CHOUPI_TEST_FAIL_ARRAY_COPY_SIZE
+    (the hook panics outside a scope, as ARM does): red before (emulator PANIC), green after (6F00, then the key builds).
+    ARM max_crypto warning-free; cycle on 22A9 CYCLE:PASS normal UF2 c24d2a74...f719; physical JCSystem suite 42/0 (20261211-0438-addarray-copy-in-scope).'
   owner: ''
   planned_fix: 'Fix planned 2026-12-06, plan item B12 in docs/fix_plan_review_20261206.md. Pointer only, not evidence or a status change.'
 - id: SEC_INV_018

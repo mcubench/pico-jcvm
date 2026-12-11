@@ -12,9 +12,9 @@ a runner started with `PICO_JCVM_PCSC_OWN_RUN=<Step-Id>` ignores only that entry
 
 ## Last observed physical state
 - 22A9DEAAA3D09795 (reader suffix `03 00`) runs a normal max_crypto
-  development UF2 `feec55dc…8d5a` from `20261211-0200-wycheproof-p256-der`
-  (cycle choupi 18/18, uncommitted tree at flash time). The branch-rescan
-  probe and `test-cap-malformed-physical` cleaned up their packages. Not an
+  development UF2 `c24d2a74…f719` from `20261211-0438-addarray-copy-in-scope`
+  (cycle choupi 18/18, uncommitted tree at flash time). All physical
+  runners of this session cleaned up their packages. Not an
   empty-card acceptance image.
 - EE11, F42D and 07E7 were seen on USB on 2026-12-10 and not flashed. Their
   last images are in archived progress records; EE11's final rollback-failure

@@ -232,7 +232,7 @@ public:
                            const jc_cp_offset_t array_reference_type,
                            const ClearEvent event);
   /// Adding an array in in the transient heap.
-  jref_t addArray(JC_Array array);
+  jref_t addArray(const JC_Array &array);
   /// Register an already-created JCSystem transient array with Java exception mapping.
   jref_t addTransientArrayResult(const JC_Array &array);
   /// Clear transient arrays associated with a lifecycle event.

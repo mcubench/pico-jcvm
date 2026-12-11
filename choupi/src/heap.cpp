@@ -1174,7 +1174,9 @@ jref_t Heap::addTransientArray(const uint16_t nb_entry,
  *
  * @return reference value.
  */
-jref_t Heap::addArray(JC_Array array) {
+// By reference: the only copy is makeArrayRecoverable(array) below, inside
+// the recovery scope (daily review 2026-12-11 #2).
+jref_t Heap::addArray(const JC_Array &array) {
   // An array reloaded from flash keeps its tag; only a new one changes
   // reachability.
   if (!array.hasPersistentTag()) {

@@ -2973,6 +2973,19 @@ public final class JCTransactionProbe extends Applet {
         length = 1;
         break;
       }
+      case (byte)199: {
+        // Daily review 2026-12-11 #2: a transient key's 203-byte storage goes
+        // through Heap::addTransientArray; an allocation failure there must
+        // be a SystemException, and the next build must work.
+        buffer[0] = 1;
+        try {
+          KeyBuilder.buildKey(KeyBuilder.TYPE_HMAC_TRANSIENT_DESELECT, (short)1624, false);
+        } catch (SystemException e) {
+          buffer[0] = (byte)(0xE0 | e.getReason());
+        }
+        length = 1;
+        break;
+      }
       case (byte)198:
         // RV-20261106-01: caller state after nested errors.
         callerStateAfterNestedErrors(buffer);

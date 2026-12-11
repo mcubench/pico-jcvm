@@ -31,14 +31,36 @@
 #include "../jc_config.h"
 #include "../types.hpp"
 
+#include <cstdio>
+#include <cstdlib>
 #include <memory>
+#include <new>
 #include <type_traits>
 
 #ifdef JCVM_ARRAY_SIZE_CHECK
 #include "../exceptions.hpp"
+#include "../recoverable_allocation.hpp"
 #endif /* JCVM_ARRAY_SIZE_CHECK */
 
 namespace jcvm {
+
+#if defined(PC_VERSION) && defined(CHOUPI_ENABLE_TEST_HOOKS)
+// CHOUPI_TEST_FAIL_ARRAY_COPY_SIZE=<n> fails the next copy of an n-entry array
+// (daily review 2026-12-11 #2). As on ARM, a failure outside a
+// RecoverableAllocationScope is a panic; inside one it is std::bad_alloc.
+inline void failArrayCopyForTest(const uint16_t length) {
+  static bool failed = false;
+  const char *hook = std::getenv("CHOUPI_TEST_FAIL_ARRAY_COPY_SIZE");
+  if (!failed && hook != nullptr && length == std::strtoul(hook, nullptr, 0)) {
+    failed = true;
+    if (RecoverableAllocationScope::depth() == 0) {
+      std::fputs("PANIC: array copy allocation failed outside a recovery scope\n", stderr);
+      std::abort();
+    }
+    throw std::bad_alloc();
+  }
+}
+#endif
 
 template <typename T> class JCVMArray {
 private:
@@ -103,6 +125,9 @@ public:
     if constexpr (std::is_const_v<T>) {
       this->array = other.array;
     } else if (this->length > 0) {
+#if defined(PC_VERSION) && defined(CHOUPI_ENABLE_TEST_HOOKS)
+      failArrayCopyForTest(this->length);
+#endif
       std::unique_ptr<T[]> copy(new T[this->length]);
       for (uint16_t index = 0; index < this->length; ++index) {
         copy[index] = other.array[index];

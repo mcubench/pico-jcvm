@@ -27,6 +27,15 @@ public:
     choupi_recoverable_allocation_enter(allow_reclaim_injection);
   }
   ~RecoverableAllocationScope() { choupi_recoverable_allocation_exit(); }
+#elif defined(CHOUPI_ENABLE_TEST_HOOKS)
+  // Diagnostic PC builds track the depth so fault hooks can model the ARM
+  // rule: a failure outside a scope is a panic.
+  explicit RecoverableAllocationScope(bool = false) { ++depth(); }
+  ~RecoverableAllocationScope() { --depth(); }
+  static int &depth() {
+    static int value = 0;
+    return value;
+  }
 #else
   explicit RecoverableAllocationScope(bool = false) {}
 #endif
