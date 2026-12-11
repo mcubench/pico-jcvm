@@ -45623,3 +45623,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The flash request was declined by automatic review because the wrapper emitted SDK warnings. No board was flashed for this step.
 - Decision: Keep CAPIN-01 open for warning-free physical validation, dependency linking, and exact Descriptor-free method starts.
 - Artifacts/logs: `build/capin01-arm-20261211.log`.
+
+## 2026-12-11 Reconcile security inventory with current restore and allocation evidence
+
+- Step-Id: `20261211-1408-security-docs-evidence`
+- Task: SP-SECURITY-DOCS / REV6-TRACKER / DR-10-PLAN.
+- When: '2026-12-11 14:08 CET' - '2026-12-11 14:10 CET'
+- Model: `GPT-6`
+- Change: Aligned the G4 restore and G13 component-package entries with the current source, scoped G16 to its implemented return checks, and included the newer physical legacy-array and RAM allocation evidence.
+- Validation: Compared the inventory and C8 against the LOAD, INSTALL and stored lookup paths and the typed array source. Cross-checked the 22A9 evidence records. Requirements check and diff check passed.
+- Result: The documents distinguish the legacy array upgrade from RTK-03, and RAM allocation recovery from unresolved persistent publication. The archived 36/36 VPCD and 12/12 hardware tier counts and H05 evidence are preserved.
+- Decision: Documentation reconciliation is complete. Firmware follow-ups and independent tracker judgments remain open.
+- Artifacts/logs: `20261211-1308-legacy-array-arm`, `20261211-0807-dr09-alloc-natural-pressure`, `20261211-1402-capin01-stored-method-header`.
