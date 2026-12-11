@@ -259,8 +259,9 @@ def run_emulator(
         listener.listen(1)
         host, port = listener.getsockname()
 
+        emulator = args.resume_emulator if resume and args.resume_emulator else args.emulator
         command = [
-            str(args.emulator),
+            str(emulator),
             "-m",
             str(memory),
             "-s",
@@ -658,6 +659,10 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--emulator", type=Path, default=repo / "build/choupi-pc/choupi"
     )
+    parser.add_argument(
+        "--resume-emulator", type=Path,
+        help="use this executable with the same ROM mask and saved store on restart",
+    )
     default_memory = repo / "build/tests/jcalgtest/algtest-v184-vpcd-empty-input.bin"
     parser.add_argument(
         "--memory", type=Path, default=None,
@@ -899,11 +904,16 @@ def parse_args() -> argparse.Namespace:
         parser.error("--expect-resume-apdu-response must be repeated once for each --resume-apdu")
     if args.resume_selftest_fail_mask is not None and args.passes != 2:
         parser.error("--resume-selftest-fail-mask requires --passes 2")
+    if args.resume_emulator is not None and args.passes != 2:
+        parser.error("--resume-emulator requires --passes 2")
     args.repo = args.repo.resolve()
     default_cap_code = repo / "build/tests/jcalgtest/algtest-v184-load-code.bin"
     if args.cap_code == default_cap_code:
         ensure_algtest_load_code(args.repo)
-    for name in ("emulator", "memory", "cap_code", "rom_mask"):
+    paths = ["emulator", "memory", "cap_code", "rom_mask"]
+    if args.resume_emulator is not None:
+        paths.append("resume_emulator")
+    for name in paths:
         setattr(args, name, getattr(args, name).resolve())
         if name == "memory" and args.uses_generated_empty_memory:
             args.memory.parent.mkdir(parents=True, exist_ok=True)

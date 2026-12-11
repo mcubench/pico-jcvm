@@ -488,8 +488,10 @@ source and evidence only. Formal status remains with the independent reviewer or
   Check old-format restore, valid typed and wildcard controls, and record
   flash-write metrics for any persistence change.
   2026-12-10 (`20261210-1855-legacy-array-fail-closed`): fail-closed accessor
-  and host regression done. No storage change. Open: physical legacy-state
-  upgrade (no fixture).
+  and host regression done. No storage change. The unchanged jc305 CAP
+  now creates and exercises a legitimate historical array in VPCD
+  (`20261211-0826-legacy-array-upgrade`). Open: run the same case on
+  hardware, then consider migration only when trusted provenance exists.
 - [ ] **DR-09-RSA-CRT · REV6-B1 · CLIB-06 / INV-20.**
   Apply independent blinding and public-width padding to CRT verification.
   Retain all three fault checks and verify healthy RSA known answers. Measure

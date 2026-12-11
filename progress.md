@@ -45514,3 +45514,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Each healthy restart returns AA9000. Each single-family masked restart reports the matching boot FAULT and returns F103 for the retained operation. GETVERSION still succeeds in every case.
 - Decision: Close DR-09-KAT on the paired operation and support evidence, the normal startup runs and the physical single-family factory checks. Full algorithm coverage and independent assessment remain with CLIB-01.
 - Artifacts/logs: `artifacts/logs/kat-restored-family-wrapper.log`, `artifacts/logs/selftest-factories.log`, per-case logs dated `20261211T072440Z` through `20261211T072445Z`, and `artifacts/logs/kat-restored-family-hooks-off.log`.
+
+## 2026-12-11 Restore a legitimate legacy typed array in VPCD (5 min)
+
+- Step-Id: `20261211-0826-legacy-array-upgrade`
+- Task: `DR-09-ARRAY-LEGACY / REV6-B11 / BCV-15 / INV-13 / INV-18`
+- When: '2026-12-11 08:26 CET' - '2026-12-11 08:31 CET'
+- Model: `GPT-6`
+- Change: Add a resume-only executable selector to the VPCD harness and document an upgrade with the unchanged jc305 CAP. Build `6fd76d17`, the parent of the array-provenance change, in a detached worktree. The pinned nested SDK checkout is a local shared clone. The historical PC build uses the existing Cargo lockfile from the identical OS gitlink and manifest because fresh offline resolution selected a yanked dependency.
+- Validation: Historical normal ARM build and warning-free recheck passed. Historical PC build passed offline. The historical and current ROM masks match (`11c60fdf4f383e00545f14ff37de4ef743d469701d72bc75c1e2ccd288f41284`). Fixture verification passed 102/102. The historical-to-current replay passed 8/8. Historical-to-historical and current-to-current restart controls each passed 7/7. The harness rejected a resume executable with only one pass. Security requirements and diff checks passed.
+- Result: The unchanged CAP stores and uses one Cipher on the historical build (00019000). On the upgraded store, use of that Cipher still reports one. A new typed store reports zero (00009000), then GETVERSION succeeds. Both same-version controls allow the new store. Historical ARM UF2 SHA-256 `3ec9d090ba5f00ba79924789f29e0d56246ea27639d2a6a653c9bff0a375e6e3`.
+- Decision: Keep the demonstrated legacy state and controls. The hardware upgrade remains pending because the handoff reserves shared PC/SC for the RSA timing campaign. No product persistence path changed.
+- Artifacts/logs: `build/legacy-array-pre-b11`, `artifacts/logs/legacy-array-historical-to-current.log`, `artifacts/logs/legacy-array-historical-control.log`, and `artifacts/logs/legacy-array-current-jc305-control.log`.

@@ -2279,7 +2279,13 @@ requirements:
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
   status: not-assessed
-  evidence: []
+  evidence:
+  - 'Agent evidence 2026-12-11 (status unchanged): the unchanged JCAlgTest jc305 CAP
+    creates an ordinary Cipher array on 6fd76d17 and retains it through a VPCD upgrade
+    (20261211-0826-legacy-array-upgrade). The current emulator can use the existing Cipher
+    and the applet reports zero successful new typed stores. Both same-version restart
+    controls allow the store. The legacy provenance unit check is in
+    tools/test-persistent-transaction. Physical upgrade remains open.'
   owner: ''
   planned_fix: 'Fix planned 2026-12-06, plan item B11 in docs/fix_plan_review_20261206.md. Pointer only, not evidence or a status change.'
 - id: BCV-16

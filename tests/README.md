@@ -67,6 +67,36 @@ diagnostic evidence. Use normal firmware for acceptance.
 For a normal ARM release, run `./tools/test-no-debug-traces` and pass the
 exact empty-card UF2 as its argument when checking a package.
 
+### Legacy typed-array upgrade
+
+For DR-09-ARRAY-LEGACY, build `6fd76d17`, the last revision before the
+defining-package byte, in a separate worktree with its pinned submodules.
+Build both revisions with `tools/build-pc --profile max_crypto` and
+confirm their ROM-mask files are identical. From the current checkout,
+set `legacy_pc` to the historical `build/choupi-pc` directory and run
+the following over VPCD loopback. The harness selects the unchanged
+jc305 fixture and starts with an empty store.
+
+```bash
+cmp "$legacy_pc/flash" build/choupi-pc/flash
+allocate=B0800000160011000DFFFFFFFFFFFF00070001FFFFFFFF0001000100
+reuse=B0800100160011000DFFFFFFFFFFFF00070001FFFFFFFF0001000100
+./tools/test-pc-vpcd-applet --emulator "$legacy_pc/choupi" \
+  --resume-emulator build/choupi-pc/choupi --passes 2 \
+  --flash-copy build/legacy-array-upgrade.bin \
+  --apdu "$allocate" --expect-apdu-response 00019000 \
+  --resume-apdu "$reuse" --expect-resume-apdu-response 00019000 \
+  --resume-apdu "$allocate" --expect-resume-apdu-response 00009000 \
+  --resume-apdu B0E1000000 --expect-resume-apdu-response 312E382E355F6A633330359000
+```
+
+The applet reports the number of Cipher objects it used or allocated.
+The first command stores one object in a `Cipher[]`. The current
+firmware restores and uses it, then the applet catches rejection of a
+new typed store and reports zero allocations. For the historical restart
+control, omit `--resume-emulator` and expect one allocation after restart.
+For the current-format control, also omit `--emulator`.
+
 ## Physical campaigns
 
 Follow [AGENTS.md](../AGENTS.md) for host access, normal max_crypto and
