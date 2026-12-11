@@ -45377,3 +45377,19 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The check reads committed Git objects, so uncommitted changes from other sessions cannot supply a missing record.
 - Decision: Run the check on new commits as documented. Keep historical records intact.
 - Artifacts/logs: none.
+
+## 2026-12-11 RV-20261106-19: cleanup under RAM pressure gap measured; RV-19 closed (5 min)
+
+- Step-Id: `20261211-0801-rv19-cleanup-gap`
+- Task: RV-20261106-19, the last open part: cleanup under capacity pressure.
+- When: '2026-12-11 07:56' - '2026-12-11 08:01' by `date`
+- Model: `Claude Opus 5.5`
+- Change: Records only. TODO RV-19 marked done; the reviews backlog row updated.
+- Validation (22A9DEAAA3D09795; handoff entry added and removed):
+  - Profiling UF2 `92e16934330a53677c217d98c2837f454812d842d297ef52418ec27f6377781c`.
+  - `tools/measure-heap-graph-physical … 6 7 8 9` under `tools/monitor`: 512-object graph, the largest that fits (1024 runs out of memory, RV17-OOM). Collect 2.76 s, walk 3.70 s, drop with object deletion 0.67 s; cleanup PASS.
+  - Longest `CHOUPI:WATCHDOG_GAP` 1.35 s (85 reports, no FAULT/PANIC).
+  - Normal UF2 restored: `CYCLE:PASS … mode=normal sha256=17d321e67b970b75d60c3ffdbcb44012762820a82d66a2a2362bd9956ae59d3d`, 18 PASS.
+- Result: Worst measured watchdog-feed gaps: 1.35 s (graph GC/walk near the RAM ceiling), 1.06 s (31 KB copy sync) and 0.72 s (asymmetric crypto). All are at least 13.6 s inside the 15 s watchdog.
+- Decision: RV-19 done with no cadence change.
+- Artifacts/logs: `artifacts/logs/rv19-cleanup-{profiling-cycle,serial,restore-cycle}-22A9-20261211.log`, `artifacts/logs/heap-graph-physical-20261211T065826Z.log` (git-ignored).
