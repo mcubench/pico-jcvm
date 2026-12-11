@@ -50,6 +50,7 @@
     "wycheproof.p256-subset": "tests/fixtures/external/wycheproof/c0cfeee0/p256-subset.json",
     "wycheproof.p384-p521-subset": "tests/fixtures/external/wycheproof/c0cfeee0/p384-p521-subset.json",
     "wycheproof.aes-gcm-subset": "tests/fixtures/external/wycheproof/c0cfeee0/aes-gcm-subset.json",
+    "wycheproof.aes-ccm-subset": "tests/fixtures/external/wycheproof/c0cfeee0/aes-ccm-subset.json",
     "toolchain.jc261": ".local-toolchain/java-card/provided/jc_26_1"
   },
   "files": [
@@ -629,6 +630,12 @@
       "sha256": "d2ba925ef508e04586c0e0a3348f23732c3858096c938b9c9513a11fd98922b4",
       "size": 103754,
       "provided_path": "Derived by tools/wycheproof-subset.py --set aes-gcm from C2SP/wycheproof c0cfeee0654850a5f407628a00381e6e685227cd testvectors_v1 (source hashes inside the file)"
+    },
+    {
+      "path": "tests/fixtures/external/wycheproof/c0cfeee0/aes-ccm-subset.json",
+      "sha256": "07552289445f97e69139a4a99d915a5bc37e40c589e194eba876d258d2acbf54",
+      "size": 164985,
+      "provided_path": "Derived by tools/wycheproof-subset.py --set aes-ccm from C2SP/wycheproof c0cfeee0654850a5f407628a00381e6e685227cd testvectors_v1 (source hashes inside the file)"
     },
     {
       "path": "tests/fixtures/external/jcalgtest/1.8.6/AlgTest_v1.8.6_jc32.cap",

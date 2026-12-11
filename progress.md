@@ -44761,3 +44761,22 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: AES-GCM matches pinned Wycheproof for all key sizes and IV lengths up to 1024 bits, on VPCD and ARM. No finding.
 - Decision: Keep. Remaining: Wycheproof AES-CCM (needs arbitrary tag lengths in the probe), AES-CBC, HMAC and RSA.
 - Artifacts/logs: `artifacts/logs/symm-crypto-kat-pcsc-20261211T012720Z.log` (git-ignored).
+
+## 2026-12-11 CLIB-15 / SP-CRYPTO-VECTORS: Wycheproof AES-CCM; fix a probe allocation leak (5 min)
+
+- Step-Id: `20261211-0233-wycheproof-aes-ccm`
+- Task: `SP-CRYPTO-VECTORS`, requirement `CLIB-15`
+- When: '2026-12-11 02:28' - '2026-12-11 02:33' by `date` (start = previous commit time)
+- Model: `Claude Opus 5.5`
+- Change:
+  - Fixture: `tools/wycheproof-subset.py --set aes-ccm` derives `tests/fixtures/external/wycheproof/c0cfeee0/aes-ccm-subset.json` (513 of 552 cases; 39 exceed one short APDU; manifest alias `wycheproof.aes-ccm-subset`, README updated). The other three sets still reproduce byte for byte.
+  - Probe (local fixture): with bits 0x30 the AEAD layout gains a tag-length byte (aadLen, nonceLen, keyLen, tagLen, key, nonce, AAD, payload); the GCM vectors now send 16. `runAead` keeps one AES key per length and one cipher per algorithm and factory, allocated once.
+  - Tests: `wycheproof_gcm_vectors()` covers GCM and CCM (1349 APDUs). An invalid CCM case expects `CE01` when its nonce is outside 7..13 bytes or its tag is not an even 4..16 bytes (the `initializeCcm` rule), and verify false otherwise. Every valid case is inside that range.
+- Validation:
+  - The first VPCD run failed at APDU 1420 (`status mismatch: expected=9000 actual=6F00`) on Wycheproof CCM tcId 441, which passes in a fresh session (2/2).
+  - Cause: repeating that APDU in one session fails at repetition 1366, because the probe allocated a persistent `AESKey`, `Cipher` and zero-key array on every call. That is the test applet leaking, not a firmware fault: Java Card persistent allocations without deletion accumulate. With the cache, 1500/1500 repetitions pass.
+  - `./tools/fixture-path --verify` → `FIXTURES:PASS files=97`. `tools/test-symm-crypto-vpcd` → `TEST:SUMMARY pass=1597 fail=0`.
+  - Physical on 22A9DEAAA3D09795 (normal UF2 `feec55dc…8d5a`; handoff `- none`, pgrep clean): `tools/test-symm-crypto-pcsc` → `VECTORS:PASS count=1593`, `TEST:SUMMARY pass=1608 fail=0`, 882 CCM and 467 GCM Wycheproof passes, `PCSC:CLEANUP_PASS`.
+- Result: AES-CCM and AES-GCM match pinned Wycheproof on VPCD and ARM. No firmware finding.
+- Decision: Keep. Remaining: Wycheproof AES-CBC, HMAC and RSA.
+- Artifacts/logs: `artifacts/logs/symm-crypto-kat-pcsc-20261211T013226Z.log` (git-ignored).

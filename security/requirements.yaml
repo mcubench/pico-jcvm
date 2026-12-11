@@ -5005,6 +5005,11 @@ requirements:
     encrypt and decrypt, invalid ones fail verification (empty IV: ILLEGAL_VALUE). tools/test-symm-crypto-vpcd 715/0,
     tools/test-symm-crypto-pcsc on 22A9 (feec55dc...8d5a) 726/0 with all 467 Wycheproof APDUs; no finding (20261211-0227-wycheproof-aes-gcm).
     Still missing: AES-CCM/CBC, DES, HMAC, RSA.'
+  - 'Agent update 2026-12-11 (status unchanged): Wycheproof AES-CCM subset tests/fixtures/external/wycheproof/c0cfeee0/aes-ccm-subset.json
+    (513 of 552; tags 2..16 bytes, nonces 0..268 bytes). Valid cases encrypt and decrypt; invalid ones fail verification
+    or, when the nonce is outside 7..13 bytes or the tag is not an even 4..16 bytes, raise ILLEGAL_VALUE at init.
+    tools/test-symm-crypto-vpcd 1597/0, tools/test-symm-crypto-pcsc on 22A9 1608/0 (882 CCM + 467 GCM Wycheproof APDUs);
+    no finding (20261211-0233-wycheproof-aes-ccm). Still missing: AES-CBC, DES, HMAC, RSA.'
   owner: independent reviewer agent 2026-11-30
 - id: NVM-01
   kind: requirement

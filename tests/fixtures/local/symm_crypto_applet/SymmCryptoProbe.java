@@ -44,6 +44,12 @@ public final class SymmCryptoProbe extends Applet {
   private static KeyPair[] vectorPairs;
   private static ECPrivateKey[] vectorPrivates;
   private static byte[] vectorBuffer;
+  // AEAD keys (by length 16/24/32) and ciphers (by algorithm and factory) are
+  // allocated once: per-call allocation exhausted persistent memory after
+  // about 1,365 calls in one session.
+  private static AESKey[] aeadKeys;
+  private static AEADCipher[] aeadCiphers;
+  private static byte[] zeroKey;
   private SymmCryptoProbe() { register(); }
 
   private static short vectorBits(byte selector) {
@@ -991,25 +997,39 @@ public final class SymmCryptoProbe extends Applet {
     boolean ccm = algorithm == 1;
     boolean decrypt = (operation & 1) != 0;
     short tagLength = (operation & 8) == 0 ? (short)16 : (short)8;
-    // Operation bit 0x20 (with 0x10): input[2] is the AES key length and the
-    // key follows it, before the nonce. Otherwise the key is 16 zero bytes.
+    // Operation bit 0x20 (with 0x10): input[2] is the AES key length, input[3]
+    // the tag length, and the key follows, before the nonce. Otherwise the
+    // key is 16 zero bytes.
     boolean vectorKey = (operation & 0x20) != 0;
     short keyLength = vectorKey ? (short)(input[2] & 0xff) : (short)16;
-    AESKey key = (AESKey)KeyBuilder.buildKey(KeyBuilder.TYPE_AES,
-        (short)(keyLength * 8), false);
+    if (vectorKey) tagLength = (short)(input[3] & 0xff);
+    if (aeadKeys == null) {
+      aeadKeys = new AESKey[3];
+      aeadCiphers = new AEADCipher[4];
+      zeroKey = new byte[16];
+    }
+    short keySlot = (short)(keyLength / 8 - 2);
+    if (aeadKeys[keySlot] == null) {
+      aeadKeys[keySlot] = (AESKey)KeyBuilder.buildKey(KeyBuilder.TYPE_AES,
+          (short)(keyLength * 8), false);
+    }
+    AESKey key = aeadKeys[keySlot];
     if (vectorKey) {
-      key.setKey(input, (short)3);
+      key.setKey(input, (short)4);
     } else {
-      key.setKey(new byte[16], (short)0);
+      key.setKey(zeroKey, (short)0);
     }
     byte raw = ccm ? AEADCipher.CIPHER_AES_CCM : AEADCipher.CIPHER_AES_GCM;
     byte legacy = ccm ? AEADCipher.ALG_AES_CCM : AEADCipher.ALG_AES_GCM;
-    AEADCipher cipher;
-    if ((operation & 4) != 0) {
-      cipher = (AEADCipher)Cipher.getInstance(raw, Cipher.PAD_NULL, false);
-    } else {
-      cipher = (AEADCipher)Cipher.getInstance(legacy, false);
+    short cipherSlot = (short)((ccm ? 2 : 0) + ((operation & 4) != 0 ? 1 : 0));
+    if (aeadCiphers[cipherSlot] == null) {
+      if ((operation & 4) != 0) {
+        aeadCiphers[cipherSlot] = (AEADCipher)Cipher.getInstance(raw, Cipher.PAD_NULL, false);
+      } else {
+        aeadCiphers[cipherSlot] = (AEADCipher)Cipher.getInstance(legacy, false);
+      }
     }
+    AEADCipher cipher = aeadCiphers[cipherSlot];
     if (cipher.getAlgorithm() != legacy || cipher.getCipherAlgorithm() != raw ||
         cipher.getPaddingAlgorithm() != Cipher.PAD_NULL)
       ISOException.throwIt(ISO7816.SW_DATA_INVALID);
@@ -1021,7 +1041,7 @@ public final class SymmCryptoProbe extends Applet {
     short nonceLength = (short)12;
     if ((operation & 0x10) != 0) {
       nonceLength = (short)(input[1] & 0xff);
-      nonceOffset = vectorKey ? (short)(3 + keyLength) : (short)2;
+      nonceOffset = vectorKey ? (short)(4 + keyLength) : (short)2;
     }
     short aadStart = (short)(nonceOffset + nonceLength);
     short offset = (short)(aadStart + aadLength);

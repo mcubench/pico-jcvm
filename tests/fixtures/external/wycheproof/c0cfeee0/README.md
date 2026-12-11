@@ -21,9 +21,11 @@ signature exceed one short APDU are dropped.
 
 `aes-gcm-subset.json` (`--set aes-gcm`) holds the same revision's
 `aes_gcm_test.json` cases that fit one short APDU (277 of 316; 39 valid cases
-with long messages or IVs are dropped). Consumer: `wycheproof_gcm_vectors()` in
+with long messages or IVs are dropped). `aes-ccm-subset.json` (`--set aes-ccm`) holds the `aes_ccm_test.json` cases
+that fit (513 of 552). Consumer of both AEAD subsets: `wycheproof_gcm_vectors()` in
 `tests/integration/test_symm_crypto_vpcd.py` (VPCD and `tools/test-symm-crypto-pcsc`),
-through AEAD operation bits 0x30 of the local probe.
+through AEAD operation bits 0x30 of the local probe (key and tag length
+from the APDU).
 
 Consumers of the EC subsets: `wycheproof_vectors()` in `tests/integration/test_asymm_crypto_vpcd.py`
 (VPCD and `tools/test-asymm-crypto-pcsc`), through the local crypto probe

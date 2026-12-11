@@ -6,8 +6,8 @@ short APDUs of the local crypto probe.
 ecdsa_secp256r1_sha256_test.json; W travels in every ECDSA APDU.
 --set p384-p521: the secp384r1/sha384 and secp521r1/sha512 files; ECDSA
 cases are grouped by public key, which the probe receives once per group.
---set aes-gcm: aes_gcm_test.json; key, IV, AAD and ciphertext with tag
-travel in one APDU.
+--set aes-gcm / aes-ccm: aes_gcm_test.json / aes_ccm_test.json; key, IV,
+AAD and ciphertext with tag travel in one APDU.
 Input is a directory holding those C2SP/wycheproof testvectors_v1 files at
 the given revision. Output: one JSON file with the source SHA-256 of each
 input, the kept cases, and the count of cases dropped for APDU size.
@@ -27,12 +27,12 @@ def main():
     parser.add_argument("source", type=pathlib.Path)
     parser.add_argument("--revision", required=True)
     parser.add_argument("-o", "--output", type=pathlib.Path, required=True)
-    parser.add_argument("--set", choices=("p256", "p384-p521", "aes-gcm"), default="p256")
+    parser.add_argument("--set", choices=("p256", "p384-p521", "aes-gcm", "aes-ccm"), default="p256")
     args = parser.parse_args()
     if args.set == "p384-p521":
         return large_curves(args)
-    if args.set == "aes-gcm":
-        return aes_gcm(args)
+    if args.set in ("aes-gcm", "aes-ccm"):
+        return aead(args, args.set.replace("-", "_"))
     raw = {name: (args.source / name).read_bytes() for name in (ECDH, ECDSA)}
     ecdh_doc, ecdsa_doc = (json.loads(raw[name]) for name in (ECDH, ECDSA))
     ecdh = [{"tcId": t["tcId"], "comment": t["comment"], "public": t["public"],
@@ -61,13 +61,15 @@ def main():
     print(f"WYCHEPROOF:SUBSET ecdh={len(ecdh)} ecdsa={len(ecdsa)} dropped={dropped} out={args.output}")
 
 
-def aes_gcm(args):
-    name = "aes_gcm_test.json"
+def aead(args, kind):
+    name = f"{kind}_test.json"
+    # The probe header is 3 bytes for GCM; CCM also sends the tag length.
+    header = 3 if kind == "aes_gcm" else 4
     raw = (args.source / name).read_bytes()
     cases, dropped = [], 0
     for group in json.loads(raw)["testGroups"]:
         for t in group["tests"]:
-            size = 3 + sum(len(t[f]) // 2 for f in ("key", "iv", "aad", "ct", "tag"))
+            size = header + sum(len(t[f]) // 2 for f in ("key", "iv", "aad", "ct", "tag"))
             if size > MAX_DATA:
                 dropped += 1
                 continue
@@ -77,12 +79,12 @@ def aes_gcm(args):
         "source": "https://github.com/C2SP/wycheproof/tree/" + args.revision + "/testvectors_v1",
         "revision": args.revision,
         "source_sha256": {name: hashlib.sha256(raw).hexdigest()},
-        "aes_gcm": cases,
-        "aes_gcm_dropped_for_apdu_size": dropped,
+        kind: cases,
+        f"{kind}_dropped_for_apdu_size": dropped,
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(out, indent=1) + "\n")
-    print(f"WYCHEPROOF:SUBSET aes_gcm={len(cases)} dropped={dropped} out={args.output}")
+    print(f"WYCHEPROOF:SUBSET {kind}={len(cases)} dropped={dropped} out={args.output}")
 
 
 def large_curves(args):

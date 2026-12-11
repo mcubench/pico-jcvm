@@ -394,28 +394,38 @@ def aead_nonce_length_vectors() -> list[tuple[bytes, bytes, str]]:
 
 
 def wycheproof_gcm_vectors() -> list[tuple[bytes, bytes, str]]:
-    """Pinned Wycheproof AES-GCM cases (probe operation bits 0x30: key and
-    nonce from the APDU). Valid cases encrypt and decrypt; invalid cases must
-    fail verification, or raise ILLEGAL_VALUE for an empty IV."""
+    """Pinned Wycheproof AES-GCM and AES-CCM cases (probe operation bits 0x30:
+    key, tag length and nonce from the APDU). Valid cases encrypt and decrypt;
+    invalid cases must fail verification, or raise ILLEGAL_VALUE when the
+    nonce or tag length is outside what init accepts (GCM: empty IV; CCM:
+    nonce 7..13 bytes, even tag 4..16 bytes)."""
     sys.path.insert(0, str(ROOT / "tests/integration"))
     from fixture_paths import fixture_path
     import json
-    data = json.loads(Path(fixture_path("wycheproof.aes-gcm-subset", ROOT)).read_text())
+    cases = [(0, "AES-GCM", case) for case in json.loads(Path(
+        fixture_path("wycheproof.aes-gcm-subset", ROOT)).read_text())["aes_gcm"]]
+    cases += [(1, "AES-CCM", case) for case in json.loads(Path(
+        fixture_path("wycheproof.aes-ccm-subset", ROOT)).read_text())["aes_ccm"]]
     results = []
-    for case in data["aes_gcm"]:
+    for algorithm, name, case in cases:
         key, iv, aad = (bytes.fromhex(case[f]) for f in ("key", "iv", "aad"))
         msg, ct, tag = (bytes.fromhex(case[f]) for f in ("msg", "ct", "tag"))
-        head = bytes((len(aad), len(iv), len(key))) + key + iv + aad
-        label = f"Wycheproof AES-GCM tcId={case['tcId']} {case['result']}"
+        head = bytes((len(aad), len(iv), len(key), len(tag))) + key + iv + aad
+        label = f"Wycheproof {name} tcId={case['tcId']} {case['result']}"
+        if algorithm == 0:
+            refused = not iv
+        else:
+            refused = not (7 <= len(iv) <= 13 and 4 <= len(tag) <= 16 and len(tag) % 2 == 0)
         operations = [(1, ct + tag)]
         if case["result"] == "valid":
             operations.insert(0, (0, msg))
             expected = {0: ct + tag, 1: msg + b"\x01"}
         else:
-            expected = {1: b"\xce\x01" if not iv else b"\x00"}
+            expected = {1: b"\xce\x01" if refused else b"\x00"}
         for operation, payload in operations:
             data_field = head + payload
-            apdu = bytes((0x80, 0x2F, 0, 0x30 | operation, len(data_field))) + data_field + b"\x00"
+            apdu = bytes((0x80, 0x2F, algorithm, 0x30 | operation, len(data_field))) + \
+                data_field + b"\x00"
             results.append((apdu, expected[operation] + b"\x90\x00",
                             f"{label} {'decrypt' if operation else 'encrypt'}"))
     return results
