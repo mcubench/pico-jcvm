@@ -561,13 +561,14 @@ def main() -> int:
                     if p1 == 199 and args.inject_array_copy:
                         # The hook aborts the emulator (the ARM panic) when the
                         # copy runs outside a recovery scope; inside one the
-                        # failure is FullMemoryException, which buildKey
-                        # reports as 6F00, and the next build works.
+                        # failure is FullMemoryException, which the applet
+                        # catches as SystemException.NO_RESOURCE (E5), and the
+                        # next build works.
                         injected = exchange(connection, bytes((0x80, 0, p1, 0, 0)),
-                                            "injected transient storage copy failure", b"\x6f\x00")
+                                            "injected transient storage copy failure")
                         after = exchange(connection, bytes((0x80, 0, p1, 0, 0)),
                                          "the same key after the failure")
-                        if injected or after != expected:
+                        if injected != b"\xe5" or after != expected:
                             raise RuntimeError(f"{label}: injected={injected.hex()} after={after.hex()}")
                         print(f"TEST:PASS {label}: copy failure is contained and the retry succeeds",
                               flush=True)

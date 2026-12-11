@@ -448,6 +448,11 @@ bool Bytecodes::dispatchJavaException(const Exceptions exception) {
     this->doThrow(reference);
     return true;
   }
+  case Exceptions::FullMemoryException:
+    // An allocation that failed after the reserve check (JCVM new/newarray):
+    // SystemException.NO_RESOURCE, not an uncaught 6F00.
+    this->context.setPendingSystemExceptionReason(5);
+    [[fallthrough]];
   case Exceptions::APDUException:
   case Exceptions::SystemException: {
     const bool apdu = exception == Exceptions::APDUException;

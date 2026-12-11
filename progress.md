@@ -45145,3 +45145,19 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The inventory no longer contradicts its pinned coverage.
 - Decision: Keep. Daily review 2026-12-11 findings #1-#9 are all addressed (#3 not reproduced); their status is for the reviewer.
 - Artifacts/logs: none.
+
+## 2026-12-11 Native FullMemoryException reaches Java as SystemException.NO_RESOURCE (26 min)
+
+- Step-Id: `20261211-0548-fullmemory-no-resource`
+- Task: follow-up of daily review 2026-12-11 #2, noted as open in `20261211-0438-addarray-copy-in-scope`. SEC_INV_017; JCVM new/newarray memory exhaustion semantics.
+- When: '2026-12-11 05:22' - '2026-12-11 05:48' by `date` (start = previous commit time)
+- Model: `Claude Opus 5.5`
+- Change: `Bytecodes::dispatchJavaException` (`bc_object.cpp`, mixed line endings kept) maps `Exceptions::FullMemoryException` to SystemException with reason 5 (NO_RESOURCE). It previously had no case, so the exception stayed uncaught (6F00). On ARM the allocation reserve already raises NO_RESOURCE first; this covers an allocation that fails after the reserve check.
+- Validation:
+  - Red: case 199 `--inject-array-copy` (hooks build), with the test now expecting the applet to catch the exception (data E5) → `TEST:FAIL … SW=6F00`. Green: PASS, and the retry builds the key.
+  - Hooks build: `tools/test-scratch-alloc-vpcd` 42 PASS, 0 FAIL.
+  - Normal build: `tools/test-jcsystem-transaction-applet` 187/0, `tools/test-resource02-crypto-leaks-vpcd` PASS, `tools/test-security-unit --tier unit` 48/0, `--tier vpcd` 43/0.
+  - ARM normal max_crypto: no C/C++ warnings (the 21 "warning:" lines are from the javac/converter ROM regeneration and make's jobserver). `CYCLE:PASS … mode=normal sha256=b9fa5de8ca24b1f6e186aeac4d69bce45dc079e04c68b80631133d17b5b8963e`, 18 PASS, 0 FAIL/FAULT. `tools/test-jcsystem-transaction-physical` 42/0 on 22A9DEAAA3D09795, cleanup PASS.
+- Result: An applet can catch a native allocation failure as SystemException.NO_RESOURCE.
+- Decision: Keep. The SIO remote-exception mapping (`jni.cpp`, FullMemoryException → Throwable type) is unchanged.
+- Artifacts/logs: `artifacts/logs/fullmem-noresource-{cycle,transaction}-22A9-20261211.log`, `artifacts/logs/cycle-choupi-20261211T044738Z.log` (git-ignored).
