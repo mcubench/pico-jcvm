@@ -66,6 +66,7 @@ and [physical tier](../../progress.md#2026-12-10-physical-security-tier-on-22a9-
   current-image comparisons where an existing host and ARM pair exists.
   [Testing plan items 2–8](../security_testing_plan_opus_20261207.md#4-improvements-needed-most-important-first)
 - [ ] **SP-RUNNER-AUTOMATION · DEV, TOOL.**
+  **In progress (Codex, 2026-12-11).** Verify clean-checkout setup and automate the offline unit tier.
   Automate the unit tier after verifying a clean checkout and generated
   headers. Restore meaningful failure output, run the preflight refusal
   tests and mixed-selection accounting, and make the `util-compare` oracle
