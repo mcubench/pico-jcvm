@@ -57,6 +57,8 @@ public final class JCTransactionProbe extends Applet {
   private OwnerPINxWithPredecrement persistentPinX;
   // RAM cost probe (cases 107-110): objects kept reachable from a static.
   private static Object[] memoryProbe;
+  // RV-20261106-19: a large persistent array for maximum-length Util calls.
+  private static byte[] serviceGapArray;
   // OneShot probe (cases 112-115): stores that must be refused.
   private static Object staticOneShot;
   private Object oneShotField;
@@ -3021,6 +3023,29 @@ public final class JCTransactionProbe extends Applet {
         buffer[0] = intSwitchLow(-32771 + (buffer[ISO7816.OFFSET_P2] & 0xFF));
         length = 1;
         break;
+      case (byte)203: {
+        // RV-20261106-19: one maximum-length native Util call per APDU on a
+        // persistent array. P2 low 3 bits: 0 allocate (P2 >> 3 KB, minus
+        // one byte), 1 fill non-atomic, 2 copy atomic, 3 copy non-atomic,
+        // 4 release.
+        byte op = (byte)(buffer[ISO7816.OFFSET_P2] & 7);
+        if (op == 0) {
+          short size = (short)(((buffer[ISO7816.OFFSET_P2] & 0xFF) >> 3) * 1024 - 1);
+          serviceGapArray = new byte[size];
+        } else if (op == 4) {
+          serviceGapArray = null;
+          if (JCSystem.isObjectDeletionSupported()) JCSystem.requestObjectDeletion();
+        } else {
+          byte[] a = serviceGapArray;
+          short n = (short)(a.length - 1);
+          if (op == 1) Util.arrayFillNonAtomic(a, (short)0, (short)a.length, (byte)0x5A);
+          else if (op == 2) Util.arrayCopy(a, (short)1, a, (short)0, n);
+          else Util.arrayCopyNonAtomic(a, (short)0, a, (short)1, n);
+        }
+        buffer[0] = op;
+        length = 1;
+        break;
+      }
       case (byte)200:
         // Daily review 2026-12-11 #1: read the case 187 PIN without changing it.
         if (persistentPin == null) ISOException.throwIt(ISO7816.SW_CONDITIONS_NOT_SATISFIED);

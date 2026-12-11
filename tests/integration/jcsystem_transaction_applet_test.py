@@ -53,7 +53,7 @@ def main() -> int:
     parser.add_argument("--timeout", type=float, default=300)
     parser.add_argument("--log", type=Path)
     parser.add_argument(
-        "--case", type=int, action="append", choices=range(1, 203),
+        "--case", type=int, action="append", choices=range(1, 204),
         help="run only this numbered APDU case; may be repeated",
     )
     parser.add_argument(
@@ -400,6 +400,8 @@ def main() -> int:
                 )
                 if args.case and 131 in args.case:
                     cases += ((131, b"\xff\xff", "read back oversized ArrayLogic writes"),)
+                if args.case and 203 in args.case:
+                    cases += ((203, b"", "RV-19 maximum-length persistent Util copy and fill"),)
                 if args.restore_existing and args.case and 200 in args.case:
                     # Daily review 2026-12-11 #1, after --inject-ownerpin-restore-commit.
                     cases += ((200, b"\x02\x00",
@@ -733,6 +735,17 @@ def main() -> int:
                         data = exchange(connection, bytes.fromhex("00CB3FFF00"), label)
                         if data != expected:
                             raise RuntimeError(f"{label}: expected {expected.hex()}, got {data.hex()}")
+                        print(f"TEST:PASS {label}")
+                        continue
+                    if p1 == 203:
+                        # 31 KB minus one byte: allocate, fill, atomic copy,
+                        # non-atomic copy, release; each answers its op.
+                        for op in range(5):
+                            p2 = (31 << 3) | op if op == 0 else op
+                            got = exchange(connection, bytes((0x80, 0, p1, p2, 0)),
+                                           f"{label} op={op}")
+                            if got != bytes((op,)):
+                                raise RuntimeError(f"{label} op={op}: got {got.hex()}")
                         print(f"TEST:PASS {label}")
                         continue
                     if p1 in (201, 202):

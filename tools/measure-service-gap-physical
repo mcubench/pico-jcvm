@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# RV-20261106-19: time maximum-length persistent Util fill/copy calls, one per
+# APDU, on a token running a CHOUPI_ENABLE_PROFILING UF2. Capture the serial
+# console with tools/monitor: each APDU's CHOUPI:FS_APDU line gives vm_us (the
+# native call runs inside it without a progress callback) and sync_us.
+# Sizes grow only while the previous size's longest APDU stays below the
+# stop threshold, keeping well inside the 15 s watchdog. Deletes the probe.
+set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
+
+require_host_usb_access
+[[ $# -ge 1 ]] || die "usage: PICO_JCVM_HOST_USB_ACCESS=1 ./tools/measure-service-gap-physical '<exact PC/SC reader name>' [KB ...]"
+reader_name="$1"; shift
+sizes=("$@"); (( ${#sizes[@]} )) || sizes=(1 4 8 16 31)
+stop_ms="${PICO_JCVM_SERVICE_GAP_STOP_MS:-5000}"
+package_aid="A0000000620301"
+applet_aid="A000000062030101"
+gp=("${repo_root}/tools/env" java -jar "${repo_root}/.local-toolchain/globalplatformpro/tool/target/gp.jar"
+    "--reader=${reader_name}")
+log="${repo_root}/artifacts/logs/service-gap-physical-$(date -u +%Y%m%dT%H%M%SZ).log"
+mkdir -p "${repo_root}/artifacts/logs"
+cleanup_armed=0
+cleanup() {
+  local status=$? listing
+  trap - EXIT
+  if (( cleanup_armed )); then
+    timeout 60s "${gp[@]}" --delete "${package_aid}" --force >>"${log}" 2>&1 || true
+    listing="$(timeout 30s "${gp[@]}" --list 2>&1)" || status=1
+    if grep -Fq "${package_aid}" <<<"${listing}"; then
+      echo "MEASURE:CLEANUP_FAIL" | tee -a "${log}"; status=1
+    else
+      echo "MEASURE:CLEANUP_PASS" | tee -a "${log}"
+    fi
+  fi
+  exit "${status}"
+}
+trap cleanup EXIT
+
+"${repo_root}/tools/build-jcsystem-transaction-probe" > "${log}.build" 2>&1 || die "probe build failed"
+pcsc_refresh_if_reader_missing "${reader_name}"
+listing="$(timeout 30s "${gp[@]}" --list 2>&1)" || die "GPPro list failed"
+grep -Fq "${package_aid}" <<<"${listing}" && die "probe package already present"
+cleanup_armed=1
+timeout 120s "${gp[@]}" --install "${repo_root}/build/jcsystem-transaction-probe/output/JCTransactionProbe.cap" \
+  >>"${log}" 2>&1 || die "probe install failed"
+
+select="00A4040008${applet_aid}"
+for kb in "${sizes[@]}"; do
+  (( kb >= 1 && kb <= 31 )) || die "size ${kb} KB outside 1..31"
+  longest=0
+  for op in 0 1 2 3 4; do
+    p2=$(( op == 0 ? (kb << 3) : op ))
+    apdu="8000CB$(printf '%02X' "${p2}")00"
+    start="$(date +%s%N)"
+    out="$(timeout 60s "${gp[@]}" -d -a "${select}" -a "${apdu}" 2>&1)" || die "kb=${kb} op=${op}: gp failed"
+    ms=$(( ($(date +%s%N) - start) / 1000000 ))
+    sw="$(grep -E '^A<<' <<<"${out}" | tail -1 | awk '{print $NF}')"
+    echo "MEASURE:SERVICE_GAP kb=${kb} op=${op} sw=${sw} host_ms=${ms}" | tee -a "${log}"
+    [[ "${sw}" == 9000 ]] || die "kb=${kb} op=${op} returned ${sw}"
+    (( ms > longest )) && longest="${ms}"
+  done
+  if (( longest > stop_ms )); then
+    echo "MEASURE:STOP kb=${kb} longest_host_ms=${longest} threshold_ms=${stop_ms}" | tee -a "${log}"
+    break
+  fi
+done

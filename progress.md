@@ -45236,3 +45236,26 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The clean-store cost is linear in free IDs and at most about 30 ms per sweep. Real orphan erasure dominates when it happens.
 - Decision: No optimization now. A validated cleanliness flag would save at most about 30 ms per manager command, about 3% of a 2 s GP cycle, and would add crash-recovery invariants. The orphaned-store case was measured only as post-DELETE cleanup, not with an injected interrupted publication.
 - Artifacts/logs: `artifacts/logs/orphan-sweep-physical-20261211T050101Z.log`, `artifacts/logs/orphan-sweep-profiling-{cycle,serial}-22A9-20261211.log`, `artifacts/logs/orphan-sweep-restore-cycle-22A9-20261211.log`, `artifacts/logs/cycle-choupi-20261211T050157Z.log` (git-ignored).
+
+## 2026-12-11 RV-20261106-19: maximum persistent Util copy/fill service gaps measured on hardware (6 min)
+
+- Step-Id: `20261211-0608-rv19-service-gap-measure`
+- Task: RV-20261106-19 (measure before choosing a native progress cadence).
+- When: '2026-12-11 06:02' - '2026-12-11 06:08' by `date`
+- Model: `Claude Opus 5.5`
+- Change:
+  - `JCTransactionProbe` case 203 (local test probe): P2 low bits select one maximum-length native `Util` call per APDU on a persistent array — 0 allocate (P2 >> 3 KB, minus one byte), 1 `arrayFillNonAtomic`, 2 `arrayCopy` (atomic), 3 `arrayCopyNonAtomic`, 4 release.
+  - Opt-in VPCD check `--case 203` (31 KB).
+  - New `tools/measure-service-gap-physical` installs the probe and runs the five ops per size, growing the size only while the longest APDU stays under `PICO_JCVM_SERVICE_GAP_STOP_MS` (default 5 s). It deletes the probe afterwards.
+  - No firmware change.
+- Validation and measurement (22A9DEAAA3D09795; handoff entry added and removed):
+  - Profiling UF2 `a35a4189f8fdd8bd7bd83d00a989f61e9c622b3ed44b6295fd14002dcaa1a46a`. First run: sizes 1/4/8/16 KB, stopping at 16 KB (host 5.6 s). Second run: 31 KB.
+  - `CHOUPI:FS_APDU` VM time for the atomic copy: 1 KB 0.30 s; 4 KB 1.74 s; 8 KB 2.91 s; 16 KB 5.20 s; 31 KB 9.50 s (sync inside VM time; `sync_us` ≈ 8).
+  - `CHOUPI:USB_PROGRESS` during the copies: 16 KB → 62 progress calls, 5 CCID extensions completed; 31 KB → 118 calls, 9 extensions completed.
+  - Fill and non-atomic copy: VM time 26-31 ms, end-of-APDU sync 0.64-1.05 s (61 KB sync at 16 KB).
+  - No FAULT/PANIC/reset; every APDU returned 9000; cleanup PASS.
+  - VPCD `--case 203` passes; the emulator takes about 23.8 s for the atomic op (per-record file writes). Default `tools/test-jcsystem-transaction-applet` 189/0.
+  - Normal UF2 restored: `CYCLE:PASS … mode=normal sha256=a57d3d3617e493886f74b512f73a32440bfa21f66612320dbe1d6efd52007d63`, 18 PASS.
+- Result: The atomic persistent copy path already calls cooperative progress: the watchdog is fed and CCID time extensions reach the host about once per second. At the largest array it stays about 5.5 s inside the 15 s watchdog.
+- Decision: No cadence change for the persistent `Util` paths. Still open under RV-19: crypto workspace copies and cleanup under capacity pressure, and exact maximum gap between progress calls (only counts were measured).
+- Artifacts/logs: `artifacts/logs/service-gap-physical-20261211T050559Z.log` (1-16 KB), `…T050650Z.log` (31 KB), `artifacts/logs/service-gap-profiling-{cycle,serial}-22A9-20261211.log`, `artifacts/logs/service-gap-restore-cycle-22A9-20261211.log` (git-ignored).
