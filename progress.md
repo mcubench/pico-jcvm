@@ -45552,3 +45552,21 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Blinding the fault-check exponents costs 355 ms (+36%) per 2048-bit CRT private operation on ARM. With one fixed key and input, the operation time varies by at most 5 ms within a run.
 - Decision: Keep the blinding; DR-09-RSA-CRT's measurement item is done. No side-channel claim: that needs varied keys and inputs, and a statistical test.
 - Artifacts/logs: `artifacts/logs/rsa-crt-timing-physical-20261211T{072630,072819,072936}Z.log`, `artifacts/logs/rsa-crt-{before,after,restore}-cycle-F42D-20261211.log`, `artifacts/logs/cycle-choupi-20261211T07{2747,2907,3048}Z.log` (git-ignored).
+
+## 2026-12-11 CAPIN-05: external ROM InstanceFieldref refused at INSTALL on hardware (2 min)
+
+- Step-Id: `20261211-0833-capin05-install-reject-physical`
+- Task: CAPIN-05 (open item: physical run of `external-rom-instance-fieldref`).
+- When: '2026-12-11 08:31' - '2026-12-11 08:33' by `date`
+- Model: `Claude Opus 5.5`
+- Change:
+  - `tests/hardware/RawLoadCodeProbe.java`: new `install-reject` mode. LOAD must return 9000, INSTALL must be refused, SELECT of the applet must return 6A82, and the package must delete.
+  - `tools/test-cap-malformed-physical` builds every `INSTALL_REJECTIONS` image from `cap_malformed_vpcd_test.py` and runs it in that mode.
+  - No firmware change.
+- Validation (F42DD9D07D6D2B07, normal UF2 `f716fe30…0e54`; handoff entry added and removed):
+  - `tools/test-cap-malformed-physical` → `CAP_MALFORMED_PHYSICAL:PASS images=35 runtime=1 install_rejected=1`; 36 `RAW_LOAD:PASS`, including the positive control.
+  - The CAPIN-05 image: LOAD 9000, INSTALL refused with 6F00, SELECT 6A82, DELETE OK.
+  - The card listing afterwards matches before (2 instances, 3 packages).
+- Result: A crafted CAP whose constant pool references an instance field of a ROM class (java.lang.Object) loads but is refused at INSTALL linking on hardware, leaving no instance and a usable card manager.
+- Decision: CAPIN-05 done.
+- Artifacts/logs: `artifacts/logs/cap-malformed-physical-20261211T073237Z.log` (git-ignored).

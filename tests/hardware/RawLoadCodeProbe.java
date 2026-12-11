@@ -18,6 +18,8 @@ import pro.javacard.gp.keys.PlaintextKeys;
  * VPCD malformed-CAP test sends) and check each final LOAD status word.
  * Usage: RawLoadCodeProbe <reader> <package AID hex> <expected SW hex> <file>...
  * Each file gets a fresh SCP03 session. Prints RAW_LOAD:PASS/FAIL per file.
+ * Install-reject mode (CAPIN-05): RawLoadCodeProbe <reader> <package AID hex>
+ * install-reject <applet AID hex> <file>... (see installReject).
  * Runtime mode (RV-20261106-01): RawLoadCodeProbe <reader> <package AID hex>
  * run <applet AID hex> <file>... loads and installs each image, runs the
  * VPCD test's APDU sequence (process must fail with 6F00, then the card
@@ -124,7 +126,65 @@ public final class RawLoadCodeProbe {
     return failures[0];
   }
 
+  // CAPIN-05: LOAD must succeed, INSTALL must be refused, the applet must
+  // not be selectable, and the loaded package must delete cleanly.
+  private static int installReject(String reader, byte[] packageAid, byte[] appletAid,
+                                   Path file) throws Exception {
+    byte[] code = Files.readAllBytes(file);
+    int[] failures = new int[1];
+    Readers.select(reader).transactions(true).reset(false).run((BIBO channel) -> {
+      try {
+        int sw = load(channel, packageAid, code);
+        if (sw != 0x9000) {
+          System.out.printf("RAW_INSTALL_REJECT:FAIL %s LOAD sw=%04X%n", file.getFileName(), sw);
+          failures[0]++;
+          return null;
+        }
+        GPSession gp = GPSession.discover(channel);
+        gp.openSecureChannel(PlaintextKeys.defaultKey(), null, null,
+            GPSession.defaultMode.clone());
+        try {
+          gp.installAndMakeSelectable(new AID(packageAid), new AID(appletAid),
+              new AID(appletAid), EnumSet.noneOf(GPRegistryEntry.Privilege.class), null);
+          System.out.printf("RAW_INSTALL_REJECT:FAIL %s INSTALL accepted%n", file.getFileName());
+          failures[0]++;
+        } catch (Exception refused) {
+          System.out.printf("RAW_INSTALL_REJECT:INFO %s INSTALL refused: %s%n",
+              file.getFileName(), refused.getMessage());
+        }
+        String select = String.format("00A40400%02X%s00", appletAid.length, hexString(appletAid));
+        if (!expect(channel, "SELECT refused applet", select, "6A82")) failures[0]++;
+      } catch (Exception e) {
+        System.out.printf("RAW_INSTALL_REJECT:FAIL %s %s%n", file.getFileName(), e);
+        failures[0]++;
+      }
+      return null;
+    });
+    Readers.select(reader).transactions(true).reset(false).run((BIBO channel) -> {
+      try {
+        GPSession gp = GPSession.discover(channel);
+        gp.openSecureChannel(PlaintextKeys.defaultKey(), null, null,
+            GPSession.defaultMode.clone());
+        gp.deleteAID(new AID(packageAid), true);
+      } catch (Exception e) {
+        System.out.printf("RAW_INSTALL_REJECT:FAIL delete %s %s%n", file.getFileName(), e);
+        failures[0]++;
+      }
+      return null;
+    });
+    System.out.printf("RAW_INSTALL_REJECT:%s file=%s%n", failures[0] == 0 ? "PASS" : "FAIL",
+        file.getFileName());
+    return failures[0];
+  }
+
   public static void main(String[] args) throws Exception {
+    if (args.length >= 5 && args[2].equals("install-reject")) {
+      int failures = 0;
+      for (int index = 4; index < args.length; index++) {
+        failures += installReject(args[0], hex(args[1]), hex(args[3]), Path.of(args[index]));
+      }
+      System.exit(failures == 0 ? 0 : 1);
+    }
     if (args.length >= 5 && args[2].equals("run")) {
       int failures = 0;
       for (int index = 4; index < args.length; index++)

@@ -2,6 +2,7 @@
 # CAPIN-07 / G4 physical acceptance: every LOAD-rejected malformed JCAlgTest
 # image from tests/integration/cap_malformed_vpcd_test.py must be refused
 # (6A80) on the token, store nothing, and leave the card manager usable.
+# CAPIN-05 images load but must be refused at INSTALL.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 require_host_usb_access
@@ -52,6 +53,19 @@ for name in ("exception-handler-range-into-operand",):
 PY
 )
 (( ${#runtime_images[@]} == 1 )) || die "expected 1 runtime image"
+# CAPIN-05: LOAD accepts these, INSTALL linking must refuse them.
+mapfile -t install_images < <(python3 - <<'PY'
+import sys
+sys.path.insert(0, "tests/integration")
+import contextlib, io
+import cap_malformed_vpcd_test as m
+for name in m.INSTALL_REJECTIONS:
+    with contextlib.redirect_stdout(io.StringIO()):
+        path = m.build_malformed_load_code(name)
+    print(path)
+PY
+)
+(( ${#install_images[@]} >= 1 )) || die "expected INSTALL-rejection images"
 # Positive control: the unmodified image through the same probe must load.
 control="${build_dir}/unmodified-load-code.bin"
 python3 - "${control}" <<'PY'
@@ -81,6 +95,8 @@ fi
 "${repo_root}/tools/env" java -cp "${build_dir}/classes:${gp_jar}" RawLoadCodeProbe \
   "${reader}" "${package_aid}" run 4A43416C675465737431 "${runtime_images[@]}" || status=1
 "${repo_root}/tools/env" java -cp "${build_dir}/classes:${gp_jar}" RawLoadCodeProbe \
+  "${reader}" "${package_aid}" install-reject 4A43416C675465737431 "${install_images[@]}" || status=1
+"${repo_root}/tools/env" java -cp "${build_dir}/classes:${gp_jar}" RawLoadCodeProbe \
   "${reader}" "${package_aid}" 9000 "${control}" || status=1
 timeout 45 "${gp[@]}" --list > "${build_dir}/list-control.txt" 2>&1 || true
 if grep -qi "${package_aid}" "${build_dir}/list-control.txt"; then
@@ -93,6 +109,6 @@ timeout 90 "${gp[@]}" --load "${repo_root}/build/interface-only-library/out/ifon
   timeout 60 "${gp[@]}" --delete A000000151000601 ||
   { echo "CAP_MALFORMED_PHYSICAL:FAIL card manager did not recover"; status=1; }
 if (( status == 0 )); then
-  echo "CAP_MALFORMED_PHYSICAL:PASS images=${#images[@]} runtime=${#runtime_images[@]} log=${log}"
+  echo "CAP_MALFORMED_PHYSICAL:PASS images=${#images[@]} runtime=${#runtime_images[@]} install_rejected=${#install_images[@]} log=${log}"
 fi
 exit "${status}"

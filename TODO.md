@@ -66,7 +66,7 @@ normal image where practical. Measure before optimizing.
 
 ### CAPIN-05
 
-- [ ] Add the crafted external ROM InstanceFieldref rejection fixture. Runtime guards and INSTALL rejection are implemented. VPCD fixture `external-rom-instance-fieldref` landed in `20261210-1947-capin05-rom-fieldref` (red with the guard disabled). Physical run remains. The crafted constructor test and deferred VPCD regression suites passed (`20261120-2135-capin05-06-receiver-fixtures`, `20261121-1230-vpcd-suites-after-pcscd`).
+- [x] Add the crafted external ROM InstanceFieldref rejection fixture. Runtime guards and INSTALL rejection are implemented. VPCD fixture `external-rom-instance-fieldref` landed in `20261210-1947-capin05-rom-fieldref` (red with the guard disabled). Physical (`20261211-0833-capin05-install-reject-physical`, F42D normal `f716fe30…0e54`): `tools/test-cap-malformed-physical` loads the image, INSTALL is refused (6F00), the applet is not selectable (6A82) and the package deletes; the suite PASSes with 35 LOAD rejections and 1 runtime case. The crafted constructor test and deferred VPCD regression suites passed (`20261120-2135-capin05-06-receiver-fixtures`, `20261121-1230-vpcd-suites-after-pcscd`).
 
 ### CAPIN-06
 
