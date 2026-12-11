@@ -108,6 +108,7 @@ size_t overlay_byte_limit(size_t file_count) {
   if (index_bytes > kFilesystemMaxPayload) return 0;
   return std::min(kMaxOverlayBytes, kFilesystemMaxPayload - index_bytes);
 }
+bool overlay_recovery_required = false;
 bool filesystem_payload_fits(size_t file_count, size_t bytes_used) {
   return bytes_used <= overlay_byte_limit(file_count);
 }
@@ -859,6 +860,7 @@ bool replay_journal() {
 }
 
 bool persist_overlay() {
+  if (overlay_recovery_required) return false;
   if (!overlay_dirty) return true;
   if (overlay_matches_committed()) {
     // Every record touched since the last commit holds its committed value
@@ -3022,6 +3024,7 @@ extern "C" uint8_t fs_init(void) {
       return 1;
     }
   }
+  overlay_recovery_required = false;
   return 0;
 }
 
@@ -3046,6 +3049,7 @@ extern "C" void choupi_test_fail_fs_syncs(uint8_t count) {
 #endif
 
 extern "C" uint8_t fs_commit_tag(const uint8_t *tag, uint8_t tag_length) {
+  if (overlay_recovery_required) return FS_STATUS_IO_LOCKED;
   const uint8_t tag_status = validate_tag(tag, tag_length);
   if (tag_status != FS_STATUS_OK) return tag_status;
 #if defined(RP2350_FS_OVERLAY_TEST) || defined(CHOUPI_ENABLE_TEST_HOOKS)
@@ -3188,6 +3192,7 @@ extern "C" uint8_t fs_next_tag(const uint8_t *prefix, uint8_t prefix_length,
 
 extern "C" uint8_t fs_length(const uint8_t *tag, uint8_t tag_length,
                               uint32_t *length) {
+  if (overlay_recovery_required) return FS_STATUS_IO_LOCKED;
   const uint8_t tag_status = validate_tag(tag, tag_length);
   if (tag_status != FS_STATUS_OK) return tag_status;
   const uint8_t *data = nullptr;
@@ -3421,6 +3426,36 @@ extern "C" uint8_t fs_erase(const uint8_t *tag, uint8_t tag_length) {
   }
 
   return erase_overlay_slot(static_cast<uint16_t>(file - overlay));
+}
+
+extern "C" uint8_t fs_write_committed(const uint8_t *tag, uint8_t tag_length,
+                                      const uint8_t *data, uint32_t length,
+                                      uint8_t *scratch) {
+  uint32_t previous_length = 0;
+  const uint8_t lookup = fs_length(tag, tag_length, &previous_length);
+  const bool existed = lookup == FS_STATUS_OK;
+  if (!existed && lookup != FS_STATUS_NO_SUCH_TAG) return lookup;
+  if (existed && (previous_length != length ||
+                  fs_read(tag, tag_length, scratch, length) != FS_STATUS_OK)) {
+    return FS_STATUS_IO_UNKNOWN;
+  }
+  const uint8_t staged = fs_write(tag, tag_length, data, length);
+  if (staged != FS_STATUS_OK) return staged;
+
+  const uint8_t committed = fs_commit_tag(tag, tag_length);
+  if (committed == FS_STATUS_OK) return committed;
+
+  // The replacement already owns overlay storage. Restore it in place,
+  // or erase the newly allocated record, without allocating a second copy.
+  const uint8_t restored = existed
+      ? write_at(tag, tag_length, 0, scratch, length)
+      : fs_erase(tag, tag_length);
+  if (restored == FS_STATUS_OK) return committed;
+
+  // An inconsistent index prevents recovery. Refuse later publication and
+  // key lookup until the overlay is reloaded from flash.
+  overlay_recovery_required = true;
+  return FS_STATUS_IO_LOCKED;
 }
 
 namespace {

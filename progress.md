@@ -45853,3 +45853,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The scoped controls verified sibling sharing in both directions, the reset path, denial with an unchanged value, and restoration of the previous static after failed INSTALL. The prior physical evidence uses a different image from the pending candidate.
 - Decision: Carry the controls into the exact-image batch. Formal SEC_INV_001/002 statuses remain with the designated reviewer or user. The historical 75FF/7500 case, pre-fix state restore and flash traffic were not tested.
 - Artifacts/logs: `build/rev6-a1-codex-review.log`, `artifacts/logs/same-cap-library-static-vpcd-20261211T210306Z.log`, `artifacts/logs/same-cap-library-static-physical-20261211T032033Z.log`.
+
+## 2026-12-11 Discard rejected SCP03 key replacements (6 min)
+
+- Step-Id: `20261211-2210-rev6-b7-put-key-rollback`
+- Task: `REV6-B7` (INV-11/12/14, NVM-01, GP-07).
+- When: '2026-12-11 22:04 CET' - '2026-12-11 22:10 CET'
+- Model: `GPT-6`
+- Change: PUT KEY uses the filesystem's fixed-length write-and-commit path. The RP2350 overlay reserves space before attempting publication. A failed commit restores the old bytes in place or erases a newly staged record. If the index prevents rollback, the overlay refuses further commits and key lookup until a reload. The direct host backend writes synchronously.
+- Validation: `ASAN_OPTIONS=detect_leaks=0 tools/test-scp03-keys` failed the new staged-state assertion before the fix (33 pass, 1 fail), then passed 34 checks. The RP2350 overlay suite passed both failure cases with a later sync and cold reopen preserving the prior key record and an unrelated staged update. The profiled host overlay measured `sync_bytes=0 journal_bytes=0` for both injected failures. `tools/security-requirements check` passed. The PC overlay linked successfully.
+- Result: The warning-free ARM build and the F42DD9D07D6D2B07 normal max_crypto cycle passed with 18 `TEST:PASS choupi_runtime` lines and no `FAULT`. The development UF2 SHA-256 is `423c6ae2f214bb3aafdd2aa8b2e3139d806ea7acfee4bbe0a9e82228a5a84866`. The cycle preserved installed storage and exercised runtime health. It did not issue PUT KEY.
+- Decision: Repeat functional PUT KEY on the normal empty-card candidate. Physical injected failure, tear validation and physical `CHOUPI:FS_APDU` metrics remain open. Formal security verdicts are unchanged.
+- Artifacts/logs: `build/rev6-b7-red.log`, `build/rev6-b7-keys.log`, `build/rev6-b7-overlay.log`, `build/rev6-b7-arm.log`, `build/rev6-b7-pc-overlay.log`, `artifacts/logs/cycle-choupi-20261211T210816Z.log`.

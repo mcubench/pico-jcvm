@@ -6,6 +6,7 @@
 // KDF and CMAC.
 #include "../../../src/scp03.cpp"
 
+#include <algorithm>
 #include <cstdio>
 #include <map>
 #include <string>
@@ -113,6 +114,22 @@ uint8_t fs_erase(const uint8_t *tag, uint8_t taglen) {
 uint8_t fs_commit_tag(const uint8_t *, uint8_t) {
   return fail_commits ? FS_STATUS_NO_SUCH_TAG : FS_STATUS_OK;
 }
+uint8_t fs_write_committed(const uint8_t *tag, uint8_t taglen,
+                           const uint8_t *data, uint32_t length,
+                           uint8_t *scratch) {
+  const bool existed = fs_read(tag, taglen, scratch, length) == FS_STATUS_OK;
+  const uint8_t staged = fs_write(tag, taglen, data, length);
+  if (staged != FS_STATUS_OK) return staged;
+  const uint8_t committed = fs_commit_tag(tag, taglen);
+  if (committed != FS_STATUS_OK) {
+    if (existed) {
+      std::copy_n(scratch, length, store.at(key(tag, taglen)).begin());
+    } else {
+      store.erase(key(tag, taglen));
+    }
+  }
+  return committed;
+}
 uint8_t fs_read_1b_at(const uint8_t *tag, uint8_t taglen, uint32_t offset,
                       uint8_t *data) {
   auto it = store.find(key(tag, taglen));
@@ -207,9 +224,8 @@ int main() {
           "PUT KEY at C-DECRYPTION level passes the level check");
   }
 
-  // REV6-B7 (NVM-01, GP-07): when the new keyset cannot be committed and the
-  // previous keyset cannot be put back either, PUT KEY must not report a plain
-  // rejection (6581) while the new keys remain in the store.
+  // REV6-B7 (NVM-01, GP-07): a failed commit must discard the replacement
+  // without a second ordinary write, which may also fail.
   store.clear();
   {
     Scp03Session session;
@@ -246,11 +262,10 @@ int main() {
                        sizeof(response), length);
     fail_commits = false;
     writes_until_failure = -1;
-    const bool new_keys_stored = store[kKeyset][0] == 0x02;
     check(authenticated, "PUT KEY restore test: authenticated at C-DECRYPTION");
-    check(!(status == 0x6581 && new_keys_stored),
-          "failed PUT KEY restore is not reported as a plain rejection while "
-          "the new keyset stays stored");
+    check(status == 0x6581, "PUT KEY reports the rolled-back write failure");
+    check(store[kKeyset] == stored && length == 0,
+          "failed PUT KEY leaves the previous keyset staged for later sync");
   }
 
   // SEC_INV_022: an attempt that cannot be charged must not be evaluated,

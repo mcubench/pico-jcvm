@@ -461,9 +461,14 @@ Scoped physical CLA routing passed. Repeat with supported GP controls in the req
 
 ### REV6-B7
 
-**In progress (Codex, 2026-12-11).** Verify and fix failed PUT KEY publication and rollback under NVM-01 and GP-07.
-
-PUT KEY returns 6F00 on restore failure. Guaranteed fail-closed discard, previous/new key behavior, current physical evidence and error-path flash metrics remain open. Coordinate with GP-01 and PERSIST-03.
+PUT KEY restores the prior overlay record or its absence after a failed
+commit without allocating another record. An inconsistent overlay blocks later
+publication and key lookup. The focused host checks verify that a later sync
+and reopen preserve the original key record and an unrelated pending update
+(`20261211-2210-rev6-b7-put-key-rollback`). The normal ARM runtime cycle
+passed. Repeat the functional key replacement on the empty-card candidate,
+and run the failed-write case with physical fault injection and ARM
+`CHOUPI:FS_APDU` metrics when available. Coordinate with GP-01 and PERSIST-03.
 
 ### REV6-B8
 

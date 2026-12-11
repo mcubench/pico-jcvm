@@ -58,7 +58,7 @@ interruption on a token.
 | Rollback sync failure | Failure injection: `failed_rollback_sync_quarantines_until_reset_restores_committed_state` | Quarantine until reset | same | — |
 | OwnerPIN retry charging | Functional: durable tag commit inside a transaction (`commit_tag_is_durable_inside_transaction_without_others`); probe cases 103–105 (abort and restart) | Failed restore clears validation (`--inject-ownerpin-restore`) | `tools/test-scratch-alloc-vpcd`, `tools/test-jcsystem-transaction-applet` | **No cut model of a presentation**: the charge rests on the commit-tag primitive. Cut between charge and comparison: hardware only |
 | SCP03 failed-authentication counter (GP-03) | Functional: counter and lock (`scp03_keys_test`, `tools/test-scp03-rate-limit-vpcd`) | — | same | **Not cut-modeled**; counter write is a single tag commit |
-| PUT KEY | Functional: restore failure maps to `6F00` | — | REV6-B7 | Guaranteed discard after restore failure and cut behavior: REV6-B7 |
+| PUT KEY | Failure injection: rejected fixed-length write restores the previous record or absence | Later sync and reopen preserve the prior key record and an unrelated update | REV6-B7 | Physical failure and cut evidence and candidate key replacement: REV6-B7 |
 | Interruption during recovery | Cut model: after rejection of the newest snapshot by CRC, interrupt boot repair after 4,160 byte mutations. The previous snapshot remains readable during failed repair and after reboot | Lifecycle cases (`*_recovered_again`) and reclamation also check retry | `filesystem_snapshot_falls_back_after_interrupted_repair`, `tools/test-rp2350-fs-overlay` | No paired cuts during journal recovery, and only one snapshot-repair interruption point is covered |
 
 ## Findings

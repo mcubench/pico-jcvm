@@ -15,6 +15,11 @@ uint8_t fs_sync(void);
 // uncommitted. Used for state the Java Card API keeps out of transactions,
 // such as the OwnerPIN try counter. Returns 0 on success.
 uint8_t fs_commit_tag(const uint8_t *tag, uint8_t tag_length);
+// Create or replace a fixed-length record and make it durable. On the
+// overlay, scratch holds the old contents for an allocation-free rollback.
+uint8_t fs_write_committed(const uint8_t *tag, uint8_t tag_length,
+                           const uint8_t *data, uint32_t length,
+                           uint8_t *scratch);
 uint8_t fs_erase_prefix(const uint8_t *prefix, uint8_t prefix_length);
 uint8_t fs_erase_package_state(uint8_t package_id);
 

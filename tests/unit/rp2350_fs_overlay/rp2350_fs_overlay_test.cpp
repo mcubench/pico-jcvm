@@ -5150,6 +5150,36 @@ int main(const int argc, char **argv) {
               equals(counter, sizeof(counter), new_value, sizeof(new_value));
     rp2350_fs_test_set_journal_enabled(1);
     expect(refused, "commit_tag_without_journal_refuses_inside_transaction");
+
+    constexpr uint8_t absent[] = {0x02, 0xfe, 0x93};
+    for (const bool existed : {true, false}) {
+      const auto &tag = existed ? counter : absent;
+      uint8_t scratch[sizeof(new_value)]{};
+      fake_flash = commit_base;
+      reset_flash_failure();
+      const bool ready = fs_init() == 0 &&
+          fs_write(other, sizeof(other), other_new, sizeof(other_new)) == 0;
+      choupi_fs_take_apdu_stats(nullptr);
+      rp2350_fs_test_fail_next_sync();
+      const bool rejected = ready &&
+          fs_write_committed(tag, sizeof(tag), new_value, sizeof(new_value),
+                             scratch) != 0;
+      ChoupiFsApduStats stats{};
+      choupi_fs_take_apdu_stats(&stats);
+      expect(rejected && stats.sync_bytes == 0 && stats.journal_bytes == 0,
+             existed ? "write_committed_replacement_failure_writes_no_flash"
+                     : "write_committed_creation_failure_writes_no_flash");
+      const auto unchanged = [&] {
+        return existed
+            ? equals(tag, sizeof(tag), old_value, sizeof(old_value))
+            : fs_exists(tag, sizeof(tag)) == 0;
+      };
+      expect(rejected && unchanged() && fs_sync() == 0 && fs_init() == 0 &&
+                 unchanged() &&
+                 equals(other, sizeof(other), other_new, sizeof(other_new)),
+             existed ? "write_committed_failure_preserves_previous_record"
+                     : "write_committed_failure_preserves_absence");
+    }
   }
 
   {

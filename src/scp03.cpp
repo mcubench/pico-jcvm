@@ -611,19 +611,12 @@ uint16_t Scp03Session::putKey(uint8_t p1, uint8_t p2, const uint8_t *data,
       std::memcpy(response + 1 + index * 3, kcv, 3);
     }
   }
-  if (status == 0x9000 &&
-      (fs_write(kKeysetTag, sizeof(kKeysetTag), keyset, kKeysetLength) !=
-           FS_STATUS_OK ||
-       fs_commit_tag(kKeysetTag, sizeof(kKeysetTag)) != FS_STATUS_OK)) {
-    // Put the previous keyset back so a later sync cannot apply a key the
-    // host was told failed. Stored versions are never 0, so 0 means default.
-    const uint8_t restored =
-        current[0] == 0x00
-            ? fs_erase(kKeysetTag, sizeof(kKeysetTag))
-            : fs_write(kKeysetTag, sizeof(kKeysetTag), current, kKeysetLength);
-    // If the old keyset could not be put back, the new one may still be
-    // stored: report an undetermined state, not a plain rejection (NVM-01).
-    status = restored == FS_STATUS_OK ? 0x6581 : 0x6f00;
+  if (status == 0x9000) {
+    const uint8_t stored = fs_write_committed(kKeysetTag, sizeof(kKeysetTag),
+                                              keyset, kKeysetLength, current);
+    if (stored != FS_STATUS_OK) {
+      status = stored == FS_STATUS_IO_LOCKED ? 0x6f00 : 0x6581;
+    }
   }
   if (status == 0x9000) {
     uint32_t marker_length = 0;
