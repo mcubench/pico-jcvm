@@ -45216,3 +45216,23 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: An external static field token outside the export is refused at INSTALL on host and ARM. CAPIN-11 is complete.
 - Decision: Keep. Whether stage 9 should report 6A80 rather than 6F00 is a GP status-policy question and was not changed. The runtime `field_offsets.at()` bound is not reached because admission refuses first.
 - Artifacts/logs: `artifacts/logs/static-offset-physical-20261211T045542Z.log` and its `.badinstall`/`.apdu` siblings (git-ignored).
+
+## 2026-12-11 RV-20261106-56: card-manager orphan sweep cost measured on hardware (6 min)
+
+- Step-Id: `20261211-0602-rv56-orphan-sweep-measure`
+- Task: RV-20261106-56 (measure before optimizing orphan sweeps). Also corrects `20261211-0554-capin11-static-token-bounds`, whose header lacks its measured duration: 05:53-05:54, 1 min.
+- When: '2026-12-11 05:56' - '2026-12-11 06:02' by `date`
+- Model: `Claude Opus 5.5`
+- Change:
+  - `src/cap_load.cpp` `clear_orphaned_dynamic_persistent_state()`: under `PICO_BUILD && CHOUPI_ENABLE_PROFILING` only, counts free dynamic package IDs and times the call with the existing `vm_perf::Validation` (`VM2:VALIDATION kind=orphan_cleanup bytes=<free IDs> us=<elapsed>`). Normal builds are unchanged in source; the normal ARM build is warning-free.
+  - New `tools/measure-orphan-sweep-physical` installs and deletes the branch-rescan probe on an empty card, then with 3, 6 and 7 package-only fillers loaded (0 free during the last install). It deletes everything it loaded and reports `MEASURE:CLEANUP_PASS card_empty=1`.
+- Validation and measurement (22A9DEAAA3D09795; handoff entry added and removed):
+  - Profiling UF2 `6178d7c698dd324371e8dcb12cbf4505800dbb3098d81739e1832ab1f784b7b2` (`CYCLE:PASS … mode=diagnostic`).
+  - Clean-store sweeps: 8 free 30.0 ms; 7 free 25.2-26.6 ms; 6 free 23.0 ms; 5 free 19.5 ms; 4 free 14.6-16.0 ms; 3 free 12.4 ms; 2 free 8.8 ms; 1 free 5.2 ms; 0 free 38 us. That is about 3.7 ms per free ID.
+  - Sweeps after a DELETE that erase real records: 139.5-160.7 ms (with FS compaction).
+  - Host time per probe LOAD+INSTALL+DELETE: 1,707 / 2,184 / 2,137 / 2,111 ms at 0/3/6/7 occupied.
+  - An earlier attempt stopped at a duplicate filler AID (capupgrade = samecaptransient `A000000151000006`); the filler was replaced by `ifonly`. My `pkill` of the first monitor matched its own shell; that monitor had ended, and its partial capture is kept as `…-aborted.log`. The card was verified empty before the rerun.
+  - Normal UF2 restored: `CYCLE:PASS … mode=normal sha256=94b4d17d9b1d0479aaa37d6e33ab6fd87d40ce0fb39dd692a4d955aab14d3d9b`, 18 PASS, 0 FAIL/FAULT, no C/C++ warnings.
+- Result: The clean-store cost is linear in free IDs and at most about 30 ms per sweep. Real orphan erasure dominates when it happens.
+- Decision: No optimization now. A validated cleanliness flag would save at most about 30 ms per manager command, about 3% of a 2 s GP cycle, and would add crash-recovery invariants. The orphaned-store case was measured only as post-DELETE cleanup, not with an injected interrupted publication.
+- Artifacts/logs: `artifacts/logs/orphan-sweep-physical-20261211T050101Z.log`, `artifacts/logs/orphan-sweep-profiling-{cycle,serial}-22A9-20261211.log`, `artifacts/logs/orphan-sweep-restore-cycle-22A9-20261211.log`, `artifacts/logs/cycle-choupi-20261211T050157Z.log` (git-ignored).

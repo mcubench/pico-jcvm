@@ -438,6 +438,17 @@ bool clear_package_static_state(uint8_t package_id) noexcept {
 }
 
 bool clear_orphaned_dynamic_persistent_state() noexcept {
+#if defined(PICO_BUILD) && defined(CHOUPI_ENABLE_PROFILING)
+  // RV-20261106-56: time each sweep; "bytes" carries the free package IDs.
+  uint32_t free_ids = 0;
+  for (uint8_t id = kFirstDynamicPackageId;
+       id < kFirstDynamicPackageId + kDynamicPackageCount; ++id) {
+    uint32_t unused = 0;
+    free_ids += !jcvm::FlashMemory_Handler::isPackageExist(id) &&
+                cap_store_data_for_package(id, &unused) == nullptr;
+  }
+  const vm_perf::Validation sweep_timing("orphan_cleanup", free_ids);
+#endif
   bool has_orphans = false;
   for (uint8_t package_id = kFirstDynamicPackageId;
        package_id < kFirstDynamicPackageId + kDynamicPackageCount;

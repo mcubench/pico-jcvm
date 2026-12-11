@@ -1,0 +1,85 @@
+#!/usr/bin/env bash
+# RV-20261106-56: drive LOAD/INSTALL/DELETE of one probe package at several
+# store occupancies, on a token running a CHOUPI_ENABLE_PROFILING UF2. Each
+# card-manager orphan sweep prints "VM2:VALIDATION kind=orphan_cleanup
+# bytes=<free package IDs> us=<elapsed>" on the serial console; capture it
+# with tools/monitor while this runs. Fillers are loaded without instances and
+# every package this script loaded is deleted afterwards.
+set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
+
+require_host_usb_access
+[[ $# -eq 1 ]] || die "usage: PICO_JCVM_HOST_USB_ACCESS=1 ./tools/measure-orphan-sweep-physical '<exact PC/SC reader name>'"
+reader_name="$1"
+gp=("${repo_root}/tools/env" java -jar "${repo_root}/.local-toolchain/globalplatformpro/tool/target/gp.jar"
+    "--reader=${reader_name}")
+log="${repo_root}/artifacts/logs/orphan-sweep-physical-$(date -u +%Y%m%dT%H%M%SZ).log"
+mkdir -p "${repo_root}/artifacts/logs"
+b="${repo_root}/build"
+# Filler CAPs, loaded in order.
+fillers=(
+  "${b}/jcsystem-transaction-probe/output/algtest/javacard/algtest.cap"
+  "${b}/review-redteam-allocation/output/allocprobe/javacard/allocprobe.cap"
+  "${b}/same-cap-transient-fixture/cap/samecaptransient/javacard/samecaptransient.cap"
+  "${b}/same-cap-sibling-fixture/cap/samecap/javacard/samecap.cap"
+  "${b}/lookup-aid-fixture/cap/lookup/javacard/lookup.cap"
+  "${b}/interface-only-library/out/ifonly/javacard/ifonly.cap"
+  "${b}/pqc-probe/output/pqctest/javacard/pqctest.cap"
+)
+probe_cap="${b}/branch-rescan-probe/output/branchrescan/javacard/branchrescan.cap"
+probe_package="A000000151000B00"
+cap_package() {
+  python3 - "$1" <<'PY'
+import sys
+from zipfile import ZipFile
+with ZipFile(sys.argv[1]) as cap:
+    header = cap.read(next(n for n in cap.namelist() if n.endswith("/Header.cap")))
+print(header[13:13 + header[12]].hex().upper())
+PY
+}
+loaded=()
+cleanup() {
+  local status=$? listing
+  trap - EXIT
+  for package in "${loaded[@]}"; do
+    timeout 60s "${gp[@]}" --delete "${package}" --force >>"${log}" 2>&1 || true
+  done
+  listing="$(timeout 30s "${gp[@]}" --list 2>&1)" || status=1
+  for package in "${loaded[@]}"; do
+    if grep -Fq "${package}" <<<"${listing}"; then
+      echo "MEASURE:CLEANUP_FAIL package=${package}" | tee -a "${log}"; status=1
+    fi
+  done
+  grep -Eq '^PKG: ' <<<"${listing}" || echo "MEASURE:CLEANUP_PASS card_empty=1" | tee -a "${log}"
+  exit "${status}"
+}
+trap cleanup EXIT
+
+pcsc_refresh_if_reader_missing "${reader_name}"
+listing="$(timeout 30s "${gp[@]}" --list 2>&1)" || die "GPPro list failed"
+grep -Eq '^PKG: ' <<<"${listing}" && die "card has packages; start from an empty card"
+"${repo_root}/tools/build-branch-rescan-probe" > "${log}.build" 2>&1 || die "probe build failed"
+
+probe_cycle() {
+  local label="$1" start
+  start="$(date +%s%N)"
+  echo "MEASURE:PHASE ${label} start" | tee -a "${log}"
+  loaded+=("${probe_package}")
+  timeout 120s "${gp[@]}" --install "${probe_cap}" >>"${log}" 2>&1 || die "${label}: probe install failed"
+  timeout 60s "${gp[@]}" --delete "${probe_package}" --force >>"${log}" 2>&1 || die "${label}: probe delete failed"
+  unset 'loaded[-1]'
+  echo "MEASURE:PHASE ${label} host_ms=$(( ($(date +%s%N) - start) / 1000000 ))" | tee -a "${log}"
+}
+
+probe_cycle "occupied=0"
+count=0
+for entry in "${fillers[@]}"; do
+  cap="${entry}"
+  [[ -f "${cap}" ]] || die "missing filler CAP ${cap}"
+  package="$(cap_package "${cap}")"
+  echo "MEASURE:FILL package=${package}" | tee -a "${log}"
+  loaded+=("${package}")
+  timeout 120s "${gp[@]}" --load "${cap}" >>"${log}" 2>&1 || die "filler load failed: ${cap}"
+  count=$((count + 1))
+  case "${count}" in 3|6|7) probe_cycle "occupied=${count}" ;; esac
+done
