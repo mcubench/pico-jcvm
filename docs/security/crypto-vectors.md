@@ -11,7 +11,7 @@ they go to SP-RELEASE-EVIDENCE.
 
 | Family | Runner | Oracle | Positive | Negative |
 | --- | --- | --- | --- | --- |
-| AES/DES cipher modes and padding (ECB, CBC, NOPAD, M1, M2, PKCS5), CMAC/MAC | `tools/test-symm-crypto-vpcd` (`test_symm_crypto_vpcd.py`) | Python `cryptography` (OpenSSL) computed at run time | 81 cipher, 67 MAC, 9 IV vectors | MAC verify rejects an incorrect MAC; IV, lifecycle and reset cases. No tampered-padding decryption cases |
+| AES/DES cipher modes and padding (ECB, CBC, NOPAD, M1, M2, PKCS5), CMAC/MAC | `tools/test-symm-crypto-vpcd` (`test_symm_crypto_vpcd.py`) | Python `cryptography` (OpenSSL) computed at run time | 81 cipher, 67 MAC, 9 IV vectors | MAC verify rejects an incorrect MAC; IV, lifecycle and reset cases. Tampered padding: the pinned Wycheproof AES-CBC-PKCS5 set (216 cases, `20261211-0236-wycheproof-aes-cbc`) checks that bad padding raises ILLEGAL_USE; DES and the M1/M2 paddings have none |
 | AES-CTR | `tools/test-aes-ctr-vpcd` | `cryptography` | counter vectors | — |
 | AES-CCM/GCM (AEAD) | `test_symm_crypto_vpcd.py` | `cryptography` | GCM and CCM vectors over several AAD lengths and tag sizes | Flipped tag byte (existing, operation 3; the first draft of this table missed it). Modified ciphertext, AAD and nonce (`20261211-0008-aead-tamper-vectors`); all verify false. Nonce lengths (`20261211-0130-aead-nonce-lengths`): GCM 8/16/60 and CCM 7/13 bytes round-trip and reject a flipped tag; GCM 0 and CCM 6/14 bytes → CryptoException ILLEGAL_VALUE |
 | HMAC (6 algorithms) | `tools/test-hmac-vpcd` | `cryptography` | 18 vectors | — |
@@ -29,8 +29,9 @@ they go to SP-RELEASE-EVIDENCE.
 
 ## Findings
 
-- Except PQC and the boot KATs, every oracle is the host `cryptography`
-  library computed at run time, not a pinned, reviewed vector set. A
+- The table's original runners (except PQC and the boot KATs) use oracles
+  computed at run time by the host `cryptography` library, not pinned,
+  reviewed vector sets. The Wycheproof subsets below are pinned. A
   `cryptography` upgrade changes no expected value of a deterministic
   algorithm, but the vectors are not identified by hash.
 - Missing negative classes, in priority order:

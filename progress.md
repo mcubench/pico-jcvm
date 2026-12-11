@@ -45127,3 +45127,21 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Measurement evidence now carries token and firmware identity, and a partial install no longer leaves the probe package behind.
 - Decision: Keep. The partial-install failure path was not forced on hardware.
 - Artifacts/logs: `artifacts/logs/branch-rescan-physical-20261211T042131Z.log` (git-ignored).
+
+## 2026-12-11 Daily review 2026-12-11 #9: crypto vector inventory matches its pinned coverage (1 min)
+
+- Step-Id: `20261211-0522-crypto-vectors-doc-scope`
+- Task: daily review 2026-12-11 finding #9 (Low, CLIB-15 evidence accuracy).
+- When: '2026-12-11 05:21' - '2026-12-11 05:22' by `date`
+- Model: `Claude Opus 5.5`
+- Corrections to earlier records (measured windows by commit time):
+  - `20261211-0516-b9-gate-abort-gc`: 05:15-05:16, 1 min, not 4.
+  - `20261211-0521-sanitize-restore-fails`: 05:16-05:21, 5 min, not 7.
+  - `20261211-0521-branch-rescan-identity-cleanup`: window 05:21-05:21, not from 05:20; it named the sanitize step `…-0520-…`, but the correct ID is `20261211-0521-sanitize-restore-fails`.
+- Change: `docs/security/crypto-vectors.md`:
+  - The AES/DES row no longer says "No tampered-padding decryption cases". It cites the pinned Wycheproof AES-CBC-PKCS5 bad-padding cases and states that DES and M1/M2 have none.
+  - The run-time-oracle finding now covers only the original runners and states that the Wycheproof subsets are pinned.
+- Validation: Document-only. Both statements checked against the same file's Wycheproof section.
+- Result: The inventory no longer contradicts its pinned coverage.
+- Decision: Keep. Daily review 2026-12-11 findings #1-#9 are all addressed (#3 not reproduced); their status is for the reviewer.
+- Artifacts/logs: none.
