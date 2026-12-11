@@ -44947,3 +44947,19 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The normal ARM image rejects the invalid dup_x operand at run time, completes the invalid matrix, runs the legal typed, int and mixed shuffles, and answers every following APDU. No finding.
 - Decision: Keep. RV-60 cross-AID outcomes and RV-01 integrated caller-state preservation remain.
 - Artifacts/logs: `artifacts/logs/dup-x-physical-20261211T032313Z.log` (git-ignored).
+
+## 2026-12-11 RV-20261106-60: cross-AID dup_x on VPCD and hardware (4 min)
+
+- Step-Id: `20261211-0427-rv60-cross-aid-dupx`
+- Task: `RV-20261106-60` / BCV-32: "cross-AID outcomes"
+- When: '2026-12-11 04:23' - '2026-12-11 04:27' by `date` (start = previous commit time)
+- Model: `Claude Opus 5.5`
+- Change:
+  - `tools/test-sio-cross-aid-vpcd` now also runs the existing `SIO_CROSS_AID_DUPX_TEST=1` mode by default. Before, it ran only when the variable was set by hand.
+  - `tools/test-sio-cross-aid-physical` gains the same mode: after installing the DUPX-built fixture, it sends client INS 0x4C through `ApduVectorRunner`, expects `6A7B9000`, and leaves deletion to the existing cleanup.
+  - The service rebuilt this way shuffles the client's reference with dup_x and returns it.
+  - No firmware or fixture change.
+- Validation: `tools/test-sio-cross-aid-vpcd` → `TEST:SUMMARY pass=35 fail=0`, `pass=11 fail=0`, and the dup_x mode `pass=1 fail=0`. On 22A9DEAAA3D09795 (normal UF2 `feec55dc…8d5a`; pgrep clean, handoff `- none`), `SIO_CROSS_AID_DUPX_TEST=1 tools/test-sio-cross-aid-physical` → `APDU:PASS … response=6A7B9000`, `SIO_PHYSICAL:DUPX_PASS`, `CLEANUP result=PASS`.
+- Result: A foreign-owned reference keeps its identity through a dup_x shuffle in another context and the SIO return, on VPCD and ARM. No finding.
+- Decision: Keep. The RV-60 physical items are covered. RV-01 integrated caller-state preservation through nested errors remains.
+- Artifacts/logs: `artifacts/logs/sio-cross-aid-physical-20261211T032710Z.log` (git-ignored).

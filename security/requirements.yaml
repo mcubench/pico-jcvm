@@ -2465,6 +2465,10 @@ requirements:
     (normal UF2 feec55dc...8d5a): the invalid shuffle is rejected and caught (9000; 6F02 would mean it executed), the matrix
     APDU completes, legal typed/int/mixed shuffles return their values, every following APDU answers 9000, cleanup PASS
     (20261211-0423-rv60-dup-x-physical). Per-operand interpreter observation stays with the telemetry VPCD run.'
+  - 'Agent update 2026-12-11 (status unchanged): RV-20261106-60 cross-AID. With SIO_CROSS_AID_DUPX_TEST=1 the SIO service
+    shuffles the client''s reference with dup_x and returns it; the client sees its own reference (6A7B). VPCD: now part of
+    the default tools/test-sio-cross-aid-vpcd run (35/0, 11/0, 1/0); physical: SIO_CROSS_AID_DUPX_TEST=1
+    tools/test-sio-cross-aid-physical on 22A9 1/1, cleanup PASS (20261211-0427-rv60-cross-aid-dupx).'
   owner: ''
   planned_fix: 'Fix planned 2026-12-06, plan item D9 in docs/fix_plan_review_20261206.md. Pointer only, not evidence or a status change.'
 - id: BCV-33

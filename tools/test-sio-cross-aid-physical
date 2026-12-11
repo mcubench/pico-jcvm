@@ -3,7 +3,7 @@ set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
 require_host_usb_access
-[[ $# -eq 1 ]] || die "usage: PICO_JCVM_HOST_USB_ACCESS=1 ./tools/test-sio-cross-aid-physical 'exact reader name'"
+[[ $# -eq 1 ]] || die "usage: PICO_JCVM_HOST_USB_ACCESS=1 [SIO_CROSS_AID_DUPX_TEST=1] ./tools/test-sio-cross-aid-physical 'exact reader name'"
 require_command timeout
 reader_name="$1"
 root="${repo_root}"
@@ -109,6 +109,20 @@ printf 'SIO_PHYSICAL:INSTALL package=A000000151000003 applet=A00000015100000301 
 timeout --signal=TERM --kill-after=5s 90s "${gp[@]}" --install "${client_cap}" \
   >>"${gp_install}" 2>&1 || die "client package INSTALL failed; see ${gp_install}"
 printf 'SIO_PHYSICAL:INSTALL package=A000000151000004 applet=A00000015100000401 result=PASS\n'
+
+# RV-20261106-60 cross-AID mode (SIO_CROSS_AID_DUPX_TEST=1 rebuilds the service
+# with a dup_x shuffle of the client's reference): as in the VPCD test, the
+# client gets its reference back through SIO unchanged (6A7B) and nothing else
+# runs.
+if [[ "${SIO_CROSS_AID_DUPX_TEST:-0}" == 1 ]]; then
+  "${root}/tools/env" javac -d "${build_dir}/runner" "${root}/tests/hardware/ApduVectorRunner.java"
+  printf 'cross-AID dup_x round-trip of a foreign reference\t804C000000\t6A7B9000\n' \
+    > "${build_dir}/physical-dupx.tsv"
+  timeout --signal=TERM --kill-after=5s 90s "${root}/tools/env" java -cp "${build_dir}/runner" \
+    ApduVectorRunner "${reader_name}" A00000015100000401 "${build_dir}/physical-dupx.tsv"
+  printf 'SIO_PHYSICAL:DUPX_PASS log=%s\n' "${log#${root}/}"
+  exit 0
+fi
 
 timeout --signal=TERM --kill-after=5s 90s "${root}/tools/env" java \
   -cp "${probe_classes}" SioCrossAidPhysicalProbe "${reader_name}"

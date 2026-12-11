@@ -13,3 +13,9 @@ if [[ $# -eq 0 && "${SIO_CROSS_AID_REVIEW_CASES:-}" != 1 ]]; then
   SIO_CROSS_AID_REVIEW_CASES=1 \
     python3 -u "${repo_root}/tests/integration/sio_cross_aid_vpcd_test.py"
 fi
+# RV-20261106-60 cross-AID dup_x mode: the service is rebuilt with a dup_x
+# shuffle of the client's reference.
+if [[ $# -eq 0 && "${SIO_CROSS_AID_DUPX_TEST:-}" != 1 && "${SIO_CROSS_AID_REVIEW_CASES:-}" != 1 ]]; then
+  SIO_CROSS_AID_DUPX_TEST=1 \
+    python3 -u "${repo_root}/tests/integration/sio_cross_aid_vpcd_test.py"
+fi
