@@ -23,6 +23,11 @@ normal image where practical. Measure before optimizing.
   for [CAPIN-04](#capin-04), RV-01 caller-state recovery and RV-60
   invalid-operand recovery and cross-AID SIO.
   See [review acceptance](#open-review-acceptance) for the open cases.
+  **In progress (Codex).** Coordinating the CAPIN-04 / RV-01 / RV-60 / SIO
+  release-candidate batch under HOST-01. The Windows reply remains external.
+  **In progress (Codex, 2026-12-11) for the release-candidate batch.** Prepare
+  the normal empty-card candidate and verify the frame limit and authorized
+  cross-AID SIO controls. The Windows reply remains an external dependency.
 - **P0.** [REV6-A1](#rev6-a1) independent review and current-candidate evidence (SEC_INV_001/002).
 - **P1.** Fix the open firmware findings from the [daily reviews](#daily-review-follow-ups).
 - **P1.** Close the remaining [December 6 review](#review-2026-12-06-fixes) evidence and implementation gaps.
