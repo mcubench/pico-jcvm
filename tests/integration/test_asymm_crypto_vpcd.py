@@ -54,14 +54,28 @@ def ecdh_peer_negatives_large_curves() -> list[tuple[bytes, bytes, str]]:
 
 
 def ecdsa_signature_negatives() -> list[tuple[bytes, bytes, str]]:
-    """Malformed and out-of-range P-256 signatures (Wycheproof ECDSA classes)."""
+    """Malformed and out-of-range signatures (Wycheproof ECDSA classes) on
+    P-256 (probe op 9), built-in P-384 (op 10) and P-521 (op 11)."""
+    vectors = []
+    for operation, algorithm, curve, digest, n in (
+        (9, 33, ec.SECP256R1(), hashes.SHA256(), int(
+            "ffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551", 16)),
+        (10, 34, ec.SECP384R1(), hashes.SHA384(), int(
+            "ffffffffffffffffffffffffffffffffffffffffffffffffc7634d81f4372ddf"
+            "581a0db248b0a77aecec196accc52973", 16)),
+        (11, 38, ec.SECP521R1(), hashes.SHA512(), int(
+            "01ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+            "fa51868783bf2f966b7fcc0148f709a5d03bb5c9b8899c47aebb6fb71e91386409", 16)),
+    ):
+        vectors.extend(ecdsa_curve_negatives(operation, algorithm, curve, digest, n))
+    return vectors
+
+
+def ecdsa_curve_negatives(operation, algorithm, curve, digest, n):
     from cryptography.hazmat.primitives.asymmetric.utils import (
         decode_dss_signature, encode_dss_signature)
-    n = int(
-        "ffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551", 16)
     message = b"ECDSA negative"
-    valid = ec.derive_private_key(1, ec.SECP256R1()).sign(
-        message, ec.ECDSA(hashes.SHA256()))
+    valid = ec.derive_private_key(1, curve).sign(message, ec.ECDSA(digest))
     r, s = decode_dss_signature(valid)
     cases = (
         (valid, 1, "accepts a valid signature (control)"),
@@ -77,11 +91,12 @@ def ecdsa_signature_negatives() -> list[tuple[bytes, bytes, str]]:
         (b"", 0, "rejects an empty signature"),
     )
     vectors = []
+    curve_label = "" if operation == 9 else f" {curve.name}"
     for signature, result, label in cases:
         data = bytes((len(message),)) + message + signature
-        apdu = bytes((0x80, 0x17, 33, 9, len(data))) + data + b"\x00"
+        apdu = bytes((0x80, 0x17, algorithm, operation, len(data))) + data + b"\x00"
         vectors.append((apdu, bytes((result,)) + b"\x90\x00",
-                        f"ECDSA algorithm=33 SHA-256 verify {label}"))
+                        f"ECDSA algorithm={algorithm}{curve_label} SHA-{digest.digest_size * 8} verify {label}"))
     return vectors
 
 

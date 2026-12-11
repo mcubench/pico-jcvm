@@ -440,11 +440,23 @@ public final class SymmCryptoProbe extends Applet {
     byte[] n = {(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xff,0,0,0,0,(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xbc,(byte)0xe6,(byte)0xfa,(byte)0xad,(byte)0xa7,0x17,(byte)0x9e,(byte)0x84,(byte)0xf3,(byte)0xb9,(byte)0xca,(byte)0xc2,(byte)0xfc,0x63,0x25,0x51};
     // Operation 9 verifies a host signature: input is message length,
     // message, then the DER signature; the public key is the generator.
-    if (operation == 9) {
-      ECPublicKey verifier = (ECPublicKey)KeyBuilder.buildKey(
-          KeyBuilder.TYPE_EC_FP_PUBLIC, KeyBuilder.LENGTH_EC_FP_256, false);
-      setEcDomain(verifier, p, a, b, g, n, true);
-      verifier.setW(g, (short)0, (short)g.length);
+    // Operations 10 and 11 do the same on built-in P-384 and P-521.
+    if (operation == 9 || operation == 10 || operation == 11) {
+      ECPublicKey verifier;
+      if (operation == 9) {
+        verifier = (ECPublicKey)KeyBuilder.buildKey(
+            KeyBuilder.TYPE_EC_FP_PUBLIC, KeyBuilder.LENGTH_EC_FP_256, false);
+        setEcDomain(verifier, p, a, b, g, n, true);
+        verifier.setW(g, (short)0, (short)g.length);
+      } else {
+        KeyPair pair = new KeyPair(KeyPair.ALG_EC_FP, operation == 10 ?
+            KeyBuilder.LENGTH_EC_FP_384 : KeyBuilder.LENGTH_EC_FP_521);
+        pair.genKeyPair();
+        verifier = (ECPublicKey)pair.getPublic();
+        byte[] generator = new byte[(short)133];
+        short generatorLength = verifier.getG(generator, (short)0);
+        verifier.setW(generator, (short)0, generatorLength);
+      }
       short length = (short)(message[0] & 0xff);
       try {
         signature.init(verifier, Signature.MODE_VERIFY);

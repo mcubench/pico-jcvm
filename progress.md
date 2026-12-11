@@ -44697,3 +44697,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Invalid-peer rejection is confirmed on all three NIST prime curves the profile generates, on VPCD and ARM.
 - Decision: Keep. Remaining SP-CRYPTO-VECTORS work: ECDSA negatives on other curves, other RSA sizes, and pinned Wycheproof.
 - Artifacts/logs: `artifacts/logs/asymm-crypto-pcsc-20261211T003852Z.log` (pass), `artifacts/logs/asymm-crypto-pcsc-20261211T003433Z.log` (wrong-profile run) (git-ignored).
+
+## 2026-12-11 SP-CRYPTO-VECTORS: ECDSA signature negatives on P-384 and P-521 (4 min)
+
+- Step-Id: `20261211-0144-ecdsa-negatives-p384-p521`
+- Task: `SP-CRYPTO-VECTORS` (inventory item 2, other curves)
+- When: '2026-12-11 01:40' - '2026-12-11 01:44' by `date` (start = previous commit time)
+- Model: `Claude Opus 5.5`
+- Change: Local probe `SymmCryptoProbe.runEcdsa` operations 10/11 verify a host DER signature with a public key on the built-in P-384/P-521 domain whose W is the curve generator (read with `getG`, no constants in the probe). `tests/integration/test_asymm_crypto_vpcd.py` `ecdsa_signature_negatives()` now runs the 11 P-256 cases (control, modified s, r/s = 0, r/s = n, r + n, truncated, trailing byte, wrong tag, empty) on P-256/SHA-256 (op 9, labels unchanged), P-384/SHA-384 (op 10, algorithm 34) and P-521/SHA-512 (op 11, algorithm 38). Curve orders checked on the host: (n-1)·G has G's x and the opposite y. `tools/test-asymm-crypto-pcsc` pins ecdsa=44 (was 22). No firmware change.
+- Validation: `tools/test-asymm-crypto-vpcd` → `TEST:SUMMARY pass=204 fail=0`, `ecdsa_vectors=44`. Physical on 22A9DEAAA3D09795 (normal UF2 `76146c4d…3121`; handoff `- none`, pgrep clean): `PICO_JCVM_SUPPORT_PROFILE=max_crypto tools/test-asymm-crypto-pcsc` → `VECTORS:PASS … ecdsa=44 … total=177`, `TEST:SUMMARY pass=192 fail=0`, 22 new curve lines pass, `PHYSICAL:CLEANUP_PASS`.
+- Result: Invalid and malformed signatures are rejected on all three generated NIST curves.
+- Decision: Keep. Remaining SP-CRYPTO-VECTORS work: RSA padding negatives beyond 512-bit keys and a pinned Wycheproof fixture.
+- Artifacts/logs: `artifacts/logs/asymm-crypto-pcsc-20261211T004213Z.log` (git-ignored).
