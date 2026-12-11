@@ -19,6 +19,10 @@ requirements:
     (security vpcd tier): two applets of one package share an array through the library static sio.contract.Registry.slot,
     reading and writing in both directions and after a card reset; the same reader compiled into another package gets
     SecurityException (7101) and changes nothing. VPCD 8/0 (20261211-0414-a1-sibling-library-static). Physical run not yet done.'
+  - 'Agent update 2026-12-11 (status unchanged): the same REV6-A1 sibling steps pass on 22A9DEAAA3D09795 (normal UF2
+    feec55dc...8d5a) with tools/test-same-cap-library-static-physical: 16/16 APDUs over two PC/SC sessions, foreign
+    package denied (7101), cleanup PASS (20261211-0418-a1-sibling-physical). Applet DELETE of the reader is refused (6985) while the library static
+    references its array; package DELETE with its applets removes it.'
   owner: independent reviewer agent 2026-11-30
   planned_fix: 'Fix planned 2026-12-06, plan item A1 in docs/fix_plan_review_20261206.md. Pointer only, not evidence or a status change.'
 - id: SEC_INV_002
@@ -39,6 +43,10 @@ requirements:
     (security vpcd tier): two applets of one package share an array through the library static sio.contract.Registry.slot,
     reading and writing in both directions and after a card reset; the same reader compiled into another package gets
     SecurityException (7101) and changes nothing. VPCD 8/0 (20261211-0414-a1-sibling-library-static). Physical run not yet done.'
+  - 'Agent update 2026-12-11 (status unchanged): the same REV6-A1 sibling steps pass on 22A9DEAAA3D09795 (normal UF2
+    feec55dc...8d5a) with tools/test-same-cap-library-static-physical: 16/16 APDUs over two PC/SC sessions, foreign
+    package denied (7101), cleanup PASS (20261211-0418-a1-sibling-physical). Applet DELETE of the reader is refused (6985) while the library static
+    references its array; package DELETE with its applets removes it.'
   owner: independent reviewer agent 2026-11-30
   planned_fix: 'Fix planned 2026-12-06, plan item A1 in docs/fix_plan_review_20261206.md. Pointer only, not evidence or a status change.'
 - id: SEC_INV_003

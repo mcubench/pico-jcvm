@@ -1,0 +1,108 @@
+#!/usr/bin/env bash
+# REV6-A1 on hardware: sibling applets of one package share an array through
+# the RTK-01 library static, and the same reader in another package is denied.
+# The APDU steps come from tests/integration/same_cap_library_static_vpcd_test.py;
+# its card reset becomes a second PC/SC connection. Loads only absent packages
+# and deletes everything it loaded.
+set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
+
+require_host_usb_access
+[[ $# -eq 1 ]] || die "usage: PICO_JCVM_HOST_USB_ACCESS=1 ./tools/test-same-cap-library-static-physical 'exact reader name'"
+require_command timeout
+
+reader="$1"
+gp_jar="${repo_root}/.local-toolchain/globalplatformpro/tool/target/gp.jar"
+build="${repo_root}/build/same-cap-library-static-fixture"
+contract_cap="${repo_root}/build/review-20261207-rtk01/caps/contract-cap/sio/contract/javacard/contract.cap"
+sibling_cap="${build}/cap/libsib/javacard/libsib.cap"
+foreign_cap="${build}/cap/libforeign/javacard/libforeign.cap"
+contract_pkg="A000000151000002"
+sibling_pkg="A000000151000008"
+foreign_pkg="A000000151000009"
+writer_aid="A00000015100000801"
+reader_aid="A00000015100000802"
+foreign_aid="A00000015100000901"
+timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
+log="${repo_root}/artifacts/logs/same-cap-library-static-physical-${timestamp}.log"
+list_log="${build}/physical-list-${timestamp}.log"
+loaded=()
+
+gp() {
+  timeout --signal=TERM --kill-after=5s 90s "${repo_root}/tools/env" java \
+    -jar "${gp_jar}" "--reader=${reader}" "$@"
+}
+
+cleanup() {
+  local status=$? cleanup_status=0
+  trap - EXIT
+  set +e
+  # Delete each loaded package with its applets (--force), newest first. An
+  # applet alone is refused (6985) while the library static still references
+  # an array it owns; package DELETE nulls the creator's library statics.
+  for (( i=${#loaded[@]}-1; i>=0; i-- )); do
+    gp --delete "${loaded[i]}" --force >/dev/null 2>&1 || cleanup_status=1
+  done
+  gp --list >"${list_log}" 2>&1 || cleanup_status=1
+  for aid in "${loaded[@]}" "${writer_aid}" "${reader_aid}" "${foreign_aid}"; do
+    grep -Eq "(APP|PKG): ${aid} " "${list_log}" && cleanup_status=1
+  done
+  if (( cleanup_status == 0 )); then
+    echo "LIBSTATIC_PHYSICAL:CLEANUP result=PASS packages=${#loaded[@]}"
+  else
+    echo "LIBSTATIC_PHYSICAL:CLEANUP result=FAIL list=${list_log}"
+    status=1
+  fi
+  echo "LIBSTATIC_PHYSICAL:LOG ${log#${repo_root}/}"
+  exit "${status}"
+}
+
+mkdir -p "${repo_root}/artifacts/logs" "${build}"
+exec > >(tee -a "${log}") 2>&1
+"${repo_root}/tools/build-same-cap-library-static-fixture"
+"${repo_root}/tools/env" javac -d "${build}/runner" "${repo_root}/tests/hardware/ApduVectorRunner.java"
+# Split the VPCD steps at the reset into two TSVs with explicit SELECTs.
+"${repo_root}/tools/env" python3 - "${build}" <<'PY'
+import sys
+from pathlib import Path
+sys.path.insert(0, "tests/integration")
+import same_cap_library_static_vpcd_test as t
+parts, current = [], []
+for applet, apdu, expected, description in t.STEPS:
+    if applet == "reset":
+        parts.append(current); current = []
+        continue
+    select = "00A40400" + f"{len(applet):02X}" + applet.hex().upper()
+    current.append(f"SELECT {applet.hex().upper()}\t{select}\t9000")
+    current.append(f"{description}\t{apdu}\t{expected}")
+parts.append(current)
+for index, lines in enumerate(parts, 1):
+    Path(sys.argv[1], f"physical-{index}.tsv").write_text("\n".join(lines) + "\n")
+print(f"LIBSTATIC_PHYSICAL:VECTORS sessions={len(parts)} steps={sum(len(p) for p in parts) // 2}")
+PY
+
+echo "LIBSTATIC_PHYSICAL:START reader=${reader}"
+pcsc_refresh_if_reader_missing "${reader}"
+gp --list >"${list_log}" 2>&1 || die "initial GPPro list failed; see ${list_log}"
+for aid in "${sibling_pkg}" "${foreign_pkg}" "${writer_aid}" "${reader_aid}" "${foreign_aid}"; do
+  if grep -Eq "(APP|PKG): ${aid} " "${list_log}"; then
+    die "fixture AID ${aid} is already present; refusing to replace it"
+  fi
+done
+trap cleanup EXIT
+if grep -Fq "PKG: ${contract_pkg} " "${list_log}"; then
+  echo "LIBSTATIC_PHYSICAL:LIBRARY already_present=1 (left in place)"
+else
+  gp --load "${contract_cap}" >/dev/null; loaded+=("${contract_pkg}")
+fi
+gp --load "${sibling_cap}" >/dev/null; loaded+=("${sibling_pkg}")
+gp --create "${writer_aid}" --applet "${writer_aid}" --package "${sibling_pkg}" >/dev/null
+gp --create "${reader_aid}" --applet "${reader_aid}" --package "${sibling_pkg}" >/dev/null
+gp --load "${foreign_cap}" >/dev/null; loaded+=("${foreign_pkg}")
+gp --create "${foreign_aid}" --applet "${foreign_aid}" --package "${foreign_pkg}" >/dev/null
+echo "LIBSTATIC_PHYSICAL:INSTALL packages=${#loaded[@]} applets=3 result=PASS"
+for session in 1 2; do
+  timeout --signal=TERM --kill-after=5s 120s "${repo_root}/tools/env" java -cp "${build}/runner" \
+    ApduVectorRunner "${reader}" "${writer_aid}" "${build}/physical-${session}.tsv"
+done
+echo "LIBSTATIC_PHYSICAL:PASS"

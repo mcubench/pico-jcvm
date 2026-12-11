@@ -44883,3 +44883,20 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The A1 creator-owner change keeps Java Card's per-package context: siblings share an object stored in a library static, while another package is still denied. No finding.
 - Decision: Keep. REV6-A1 still needs the physical run of this check and rolled-back install cleanup. Agent evidence lines added to SEC_INV_001/002, status unchanged.
 - Artifacts/logs: `artifacts/logs/same-cap-library-static-vpcd-20261211T031319Z.log` (git-ignored).
+
+## 2026-12-11 REV6-A1: sibling library-static check on hardware (4 min)
+
+- Step-Id: `20261211-0418-a1-sibling-physical`
+- Task: `REV6-A1` (SEC_INV_001/002), physical follow-up of `20261211-0414-a1-sibling-library-static`
+- When: '2026-12-11 04:14' - '2026-12-11 04:18' by `date` (start = previous commit time)
+- Model: `Claude Opus 5.5`
+- Change:
+  - New `tools/test-same-cap-library-static-physical` (security physical tier). It takes the APDU steps from the VPCD test and turns its card reset into a second PC/SC session. It runs them with `tests/hardware/ApduVectorRunner.java` (explicit SELECTs in the TSV).
+  - It refuses to replace present fixture AIDs, loads the RTK-01 library only when absent, and deletes each loaded package with its applets.
+- Validation (22A9DEAAA3D09795, normal UF2 `feec55dc…8d5a`; pgrep clean, handoff `- none`, short run so no handoff entry):
+  - The first run passed all 16 APDUs (sibling reads and writes in both directions, the shared array in a new session, foreign package 7101, and the next sibling read unchanged). Its cleanup failed: `gp --delete` of the reader applet returned 6985, because the library static (another package) still referenced the reader's own array. Java Card requires that refusal, and A1 documented it.
+  - I removed the leftovers by hand (`--delete A000000151000008 --force`, then the library; the fixture AIDs were absent afterwards) and changed the cleanup to package DELETE with `--force`.
+  - Rerun: `APDU:SUMMARY pass=10 fail=0`, `APDU:SUMMARY pass=6 fail=0`, `LIBSTATIC_PHYSICAL:PASS`, `LIBSTATIC_PHYSICAL:CLEANUP result=PASS packages=3`.
+- Result: On ARM, siblings of one package share an object stored in a library static, and another package is denied. No finding.
+- Decision: Keep. REV6-A1 still has rolled-back install cleanup open. Agent evidence lines added to SEC_INV_001/002.
+- Artifacts/logs: `artifacts/logs/same-cap-library-static-physical-20261211T031812Z.log` (git-ignored).
