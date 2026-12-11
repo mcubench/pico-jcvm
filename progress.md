@@ -44842,3 +44842,28 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: RSA-PSS verification matches Wycheproof on VPCD and ARM. No finding.
 - Decision: Keep. Remaining: Wycheproof RSA OAEP and PKCS#1 decryption (they need a private key in the probe).
 - Artifacts/logs: `artifacts/logs/asymm-crypto-pcsc-20261211T022125Z.log` (git-ignored).
+
+## 2026-12-11 CLIB-15 / SP-CRYPTO-VECTORS: Wycheproof RSA OAEP and PKCS#1 v1.5 decryption (29 min)
+
+- Step-Id: `20261211-0409-wycheproof-rsa-dec`
+- Task: `SP-CRYPTO-VECTORS`, requirement `CLIB-15`
+- When: '2026-12-11 03:40' - '2026-12-11 04:09' by `date` (start = previous commit time)
+- Model: `Claude Opus 5.5`
+- Change:
+  - Fixture: `tools/wycheproof-subset.py --set rsa-dec` derives `tests/fixtures/external/wycheproof/c0cfeee0/rsa-dec-subset.json`: `rsa_oaep_2048_sha1_mgf1sha1` (36 cases; the firmware's OAEP is SHA-1/MGF1-SHA-1 with an empty label, and no 3072-bit SHA-1 file exists at the pin) plus `rsa_pkcs1_{2048,3072}` (67 cases and 33 keys each). Manifest alias `wycheproof.rsa-dec-subset`.
+  - Probe (local fixture): INS 0x35 P2 = 2 sets a retained RSA private key (modulus, private exponent); P2 = 3 decrypts with the P1 Cipher algorithm and answers `CE` on CryptoException. The response buffer is sized to the input. Cleanup INS 0x36 also drops these objects. Removed the duplicate `RSAPublicKey` import from the previous step.
+  - Tests: 230 more APDUs in `wycheproof_rsa_signature_vectors()` (66 key sets and 164 cases; the 7 labelled OAEP cases are skipped because `Cipher` has no label input). An empty body is sent as extended case 2. The physical pin is now 4508.
+  - No firmware change.
+- Validation:
+  - The decryption block alone on the asymm_crypto emulator had three failures before the final 230/230. All three were in the test, not the card:
+    - The empty ciphertext was encoded as an Lc = 0 extended APDU, so the card correctly answered 6700.
+    - The first expectation pinned ILLEGAL_USE for every invalid case, but the empty ciphertext gets ILLEGAL_VALUE.
+    - A length-based split then failed on tcId 28 (257-byte unreduced ciphertext → ILLEGAL_USE).
+    The probe now reports only that CryptoException was thrown, because Wycheproof checks rejection and the API leaves the reason to the card.
+  - `tools/test-asymm-crypto-vpcd` → `TEST:SUMMARY pass=4712 fail=0`. `tools/test-symm-crypto-vpcd` → `pass=2185 fail=0`. `./tools/fixture-path --verify` → `FIXTURES:PASS files=102`.
+  - On 22A9DEAAA3D09795 (normal UF2 `feec55dc…8d5a`; handoff entry added and removed, pgrep clean):
+    - `PICO_JCVM_SUPPORT_PROFILE=max_crypto tools/test-asymm-crypto-pcsc` → `VECTORS:PASS … wycheproof=4508 total=4685`, `TEST:SUMMARY pass=4700 fail=0`, 230 RSA decryption Wycheproof passes, `PHYSICAL:CLEANUP_PASS`.
+    - `tools/test-symm-crypto-pcsc` → `TEST:SUMMARY pass=2196 fail=0`, `PCSC:CLEANUP_PASS`.
+- Result: RSA OAEP and PKCS#1 v1.5 decryption match Wycheproof on VPCD and ARM; every invalid ciphertext is rejected. No finding.
+- Decision: Keep. The applicable Wycheproof RSA families now run. DES has no Wycheproof file.
+- Artifacts/logs: `artifacts/logs/asymm-crypto-pcsc-20261211T024552Z.log`, `artifacts/logs/symm-crypto-kat-pcsc-20261211T030804Z.log` (git-ignored).

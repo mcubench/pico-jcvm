@@ -15,6 +15,9 @@ message and tag fit one APDU.
 rsa_signature_3072_sha256_test.json, grouped by public key (sent in
 extended APDUs; all cases fit).
 --set rsa-pss: rsa_pss_{2048,3072}_sha256_mgf1_32_test.json, same layout.
+--set rsa-dec: rsa_oaep_2048_sha1_mgf1sha1_test.json and
+rsa_pkcs1_{2048,3072}_test.json, grouped by private key (modulus and
+private exponent).
 Input is a directory holding those C2SP/wycheproof testvectors_v1 files at
 the given revision. Output: one JSON file with the source SHA-256 of each
 input, the kept cases, and the count of cases dropped for APDU size.
@@ -34,7 +37,7 @@ def main():
     parser.add_argument("source", type=pathlib.Path)
     parser.add_argument("--revision", required=True)
     parser.add_argument("-o", "--output", type=pathlib.Path, required=True)
-    parser.add_argument("--set", choices=("p256", "p384-p521", "aes-gcm", "aes-ccm", "aes-cbc", "hmac", "rsa-sig", "rsa-pss"), default="p256")
+    parser.add_argument("--set", choices=("p256", "p384-p521", "aes-gcm", "aes-ccm", "aes-cbc", "hmac", "rsa-sig", "rsa-pss", "rsa-dec"), default="p256")
     args = parser.parse_args()
     if args.set == "p384-p521":
         return large_curves(args)
@@ -47,6 +50,8 @@ def main():
     if args.set == "rsa-sig":
         return rsa_signatures(args, ("rsa_signature_2048_sha256_test.json",
                                      "rsa_signature_3072_sha256_test.json"))
+    if args.set == "rsa-dec":
+        return rsa_decryption(args)
     if args.set == "rsa-pss":
         return rsa_signatures(args, ("rsa_pss_2048_sha256_mgf1_32_test.json",
                                      "rsa_pss_3072_sha256_mgf1_32_test.json"))
@@ -143,6 +148,30 @@ def hmac_sets(args):
         out[kind] = cases
         out[f"{kind}_dropped_for_apdu_size"] = dropped
         summary.append(f"{kind}={len(cases)} dropped={dropped}")
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(json.dumps(out, indent=1) + "\n")
+    print("WYCHEPROOF:SUBSET " + " ".join(summary) + f" out={args.output}")
+
+
+def rsa_decryption(args):
+    names = ("rsa_oaep_2048_sha1_mgf1sha1_test.json", "rsa_pkcs1_2048_test.json",
+             "rsa_pkcs1_3072_test.json")
+    raw = {name: (args.source / name).read_bytes() for name in names}
+    out = {
+        "source": "https://github.com/C2SP/wycheproof/tree/" + args.revision + "/testvectors_v1",
+        "revision": args.revision,
+        "source_sha256": {name: hashlib.sha256(raw[name]).hexdigest() for name in names},
+    }
+    summary = []
+    for name in names:
+        kind = name.replace("_test.json", "")
+        groups = [{"modulus": g["privateKey"]["modulus"],
+                   "privateExponent": g["privateKey"]["privateExponent"],
+                   "tests": [{f: t.get(f, "") for f in ("tcId", "comment", "msg", "ct", "label", "result")}
+                             for t in g["tests"]]}
+                  for g in json.loads(raw[name])["testGroups"]]
+        out[kind] = groups
+        summary.append(f"{kind}={sum(len(g['tests']) for g in groups)} groups={len(groups)}")
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(out, indent=1) + "\n")
     print("WYCHEPROOF:SUBSET " + " ".join(summary) + f" out={args.output}")

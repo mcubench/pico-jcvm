@@ -10,7 +10,6 @@ import javacardx.apdu.ExtendedLength;
 import javacard.security.AESKey;
 import javacard.security.DESKey;
 import javacard.security.HMACKey;
-import javacard.security.RSAPublicKey;
 import javacard.security.ECKey;
 import javacard.security.ECPrivateKey;
 import javacard.security.ECPublicKey;
@@ -258,6 +257,9 @@ public final class SymmCryptoProbe extends Applet implements ExtendedLength {
       vectorRsaKeys = null;
       vectorRsaKey = null;
       vectorRsa = null;
+      vectorRsaPrivates = null;
+      vectorRsaPrivate = null;
+      vectorRsaCipher = null;
       vectorHmacKey = null;
       vectorHmac = null;
       vectorAesKeys = null;
@@ -267,7 +269,7 @@ public final class SymmCryptoProbe extends Applet implements ExtendedLength {
       output[0] = 1;
       outputLength = (short)1;
     } else if (instruction == (byte)0x35) {
-      output = new byte[(short)2];
+      output = new byte[inputLength < (short)2 ? (short)2 : inputLength];
       outputLength = runVectorRsaVerify(algorithm, operation, input, inputLength, output);
     } else if (instruction == (byte)0x34) {
       output = new byte[(short)64];
@@ -1453,12 +1455,47 @@ public final class SymmCryptoProbe extends Applet implements ExtendedLength {
   private static RSAPublicKey vectorRsaKey;
   private static Signature vectorRsa;
 
-  // Wycheproof RSA signatures: P1 is the Signature algorithm. P2 = 0 sets the
+  private static RSAPrivateKey[] vectorRsaPrivates;
+  private static RSAPrivateKey vectorRsaPrivate;
+  private static Cipher vectorRsaCipher;
+
+  // Wycheproof RSA: P1 is the Signature or Cipher algorithm. P2 = 0 sets the
   // retained public key (exponent length, exponent, modulus; 2048 or 3072
-  // bits); P2 = 1 verifies (u2 message length, message, signature).
+  // bits); P2 = 1 verifies (u2 message length, message, signature); P2 = 2
+  // sets the retained private key (u2 modulus length, modulus, private
+  // exponent); P2 = 3 decrypts the data and returns the plaintext, or 0xCE
+  // when decryption throws CryptoException.
   private static short runVectorRsaVerify(byte algorithm, byte operation, byte[] input,
                                           short inputLength, byte[] output) {
     try {
+      if (operation == 2) {
+        short modulusLength = Util.getShort(input, (short)0);
+        if (vectorRsaPrivates == null) vectorRsaPrivates = new RSAPrivateKey[2];
+        short slot = modulusLength == (short)256 ? (short)0 : (short)1;
+        if (vectorRsaPrivates[slot] == null) {
+          vectorRsaPrivates[slot] = (RSAPrivateKey)KeyBuilder.buildKey(KeyBuilder.TYPE_RSA_PRIVATE,
+              (short)(modulusLength * 8), false);
+        }
+        vectorRsaPrivate = vectorRsaPrivates[slot];
+        vectorRsaPrivate.setModulus(input, (short)2, modulusLength);
+        vectorRsaPrivate.setExponent(input, (short)(2 + modulusLength),
+            (short)(inputLength - 2 - modulusLength));
+        output[0] = 1;
+        return 1;
+      }
+      if (operation == 3) {
+        if (vectorRsaCipher == null || vectorRsaCipher.getAlgorithm() != algorithm) {
+          vectorRsaCipher = Cipher.getInstance(algorithm, false);
+        }
+        vectorRsaCipher.init(vectorRsaPrivate, Cipher.MODE_DECRYPT);
+        try {
+          return vectorRsaCipher.doFinal(input, (short)0, inputLength, output, (short)0);
+        } catch (CryptoException exception) {
+          // Wycheproof checks rejection; the reason (length or padding) is the card's choice.
+          output[0] = (byte)0xCE;
+          return 1;
+        }
+      }
       if (operation == 0) {
         short exponentLength = (short)(input[0] & 0xff);
         short modulusLength = (short)(inputLength - 1 - exponentLength);

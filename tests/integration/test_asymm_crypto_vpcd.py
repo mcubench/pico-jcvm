@@ -102,8 +102,10 @@ def wycheproof_rsa_signature_vectors() -> list[tuple[bytes, bytes, str]]:
     pss = json.loads(Path(fixture_path("wycheproof.rsa-pss-subset", ROOT)).read_text())
 
     def extended(algorithm: int, p2: int, body: bytes) -> bytes:
-        return bytes((0x80, 0x35, algorithm, p2, 0)) + len(body).to_bytes(2, "big") + \
-            body + b"\x00\x00"
+        header = bytes((0x80, 0x35, algorithm, p2, 0))
+        if not body:  # extended case 2: no Lc field
+            return header + b"\x00\x00"
+        return header + len(body).to_bytes(2, "big") + body + b"\x00\x00"
 
     vectors = []
     for data, kind, algorithm in (
@@ -122,6 +124,24 @@ def wycheproof_rsa_signature_vectors() -> list[tuple[bytes, bytes, str]]:
                 body = len(message).to_bytes(2, "big") + message + signature
                 expected = b"\x01" if case["result"] == "valid" else b"\x00"
                 vectors.append((extended(algorithm, 1, body), expected + b"\x90\x00",
+                                f"Wycheproof {kind} tcId={case['tcId']} {case['result']}"))
+    dec = json.loads(Path(fixture_path("wycheproof.rsa-dec-subset", ROOT)).read_text())
+    # OAEP uses SHA-1/MGF1-SHA-1 with an empty label (Cipher takes no label).
+    # An invalid case must throw CryptoException (probe answer 0xCE).
+    for kind, algorithm in (("rsa_oaep_2048_sha1_mgf1sha1", 15), ("rsa_pkcs1_2048", 10),
+                            ("rsa_pkcs1_3072", 10)):
+        for index, group in enumerate(dec[kind]):
+            modulus = bytes.fromhex(group["modulus"]).lstrip(b"\x00")
+            exponent = bytes.fromhex(group["privateExponent"])
+            exponent = exponent.rjust(len(modulus), b"\x00")[-len(modulus):]
+            vectors.append((extended(algorithm, 2, len(modulus).to_bytes(2, "big") + modulus + exponent),
+                            b"\x01\x90\x00", f"Wycheproof {kind} group {index} set private key"))
+            for case in group["tests"]:
+                if case["result"] == "acceptable" or case["label"]:
+                    continue
+                ciphertext = bytes.fromhex(case["ct"])
+                expected = bytes.fromhex(case["msg"]) if case["result"] == "valid" else b"\xce"
+                vectors.append((extended(algorithm, 3, ciphertext), expected + b"\x90\x00",
                                 f"Wycheproof {kind} tcId={case['tcId']} {case['result']}"))
     vectors.append(WYCHEPROOF_CLEANUP + ("Wycheproof cleanup after RSA",))
     return vectors
