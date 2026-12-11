@@ -153,6 +153,7 @@ and [physical tier](../../progress.md#2026-12-10-physical-security-tier-on-22a9-
   in DR-09-KAT. Inventory and proposal: [entropy-inventory.md](../security/entropy-inventory.md)
   (`20261210-2205-entropy-inventory`); the routing proposal awaits a user decision. [Aggregate C1/F3](../review_claude_kimi_glm53_aggregated_20261206.md#p2-crypto-and-entropy-assurance)
 - [ ] **SP-CRYPTO-VECTORS · CLIB, CRY, validation Step 12.**
+  **In progress (Codex, 2026-12-11).** Check reusable key setup for RSA padding vectors above 512 bits.
   Inventory existing negative and known-answer vectors for the supported
   profile. Fill gaps for applicable ECDH, ECDSA, RSA and padding APIs using
   pinned reviewed vectors and unchanged compatible upstream CAPs. Publish
