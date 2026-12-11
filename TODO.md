@@ -426,9 +426,14 @@ failing regression first. Batch hardware under REVIEW-FIX-HW-BATCH-20261206 in
 
 ### REV6-A1
 
-**In progress (Codex, 2026-12-11).** Review the implementation and existing evidence for SEC_INV_001/002. Coordinate exact-image acceptance with the release-candidate batch.
-
-Implementation and scoped ARM sibling/rollback checks landed. Complete independent review and the exact-image batch. Revisit the historical 75FF/7500 observation only if independently confirmed.
+The independent source review and the maintained sibling, foreign-package
+denial and INSTALL rollback checks are recorded in
+`20261211-2203-rev6-a1-review`. The current candidate still needs those
+physical controls and the SIO check under REVIEW-FIX-HW-BATCH-20261206.
+Collect the creator-owned static-write flash metrics separately on a
+profiling image. Pre-fix persisted static references need their own
+provenance and restore assessment if an upgrade path is claimed.
+Revisit the historical 75FF/7500 observation only if independently confirmed.
 
 ### REV6-B1
 

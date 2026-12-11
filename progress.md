@@ -45841,3 +45841,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The inherited reason occupies slot zero. The archived run returns 6A88 for all three subclass cases and each following control returns 019000.
 - Decision: Retain the existing ISOException regression and investigate the cold GC physical coverage.
 - Artifacts/logs: `artifacts/logs/iso-subclass-fields-physical-22A9-20261211.log`.
+
+## 2026-12-11 Review library static reference ownership (3 min)
+
+- Step-Id: `20261211-2203-rev6-a1-review`
+- Task: `REV6-A1` (INV-19, SEC_INV_001/002, FW-01/04, SHR-01).
+- When: '2026-12-11 22:00 CET' - '2026-12-11 22:03 CET'
+- Model: `GPT-6`
+- Change: Reviewed the fix in `78373966` against current `bc_static.cpp`, `jc_static.cpp`, `flashmemory.cpp`, `stack.cpp` and the package DELETE path. Static stores resolve the current owner from the active applet package. Publication validates the creating heap and persists its package identity. The read path preserves foreign ownership through cache and flash lookup, and the typed stack pop checks it before use. Package DELETE clears persisted aliases naming the removed package. The default library owner for an unmarked record cannot prove the provenance of a static written before the fix.
+- Validation: `tools/test-same-cap-library-static-vpcd` passed 9 checks on the rebuilt max_crypto VM, with INSTALL refused at stage 5 with 6A80. The PC build emitted the Rust OS and jobserver warnings recorded in the log. Reviewed the earlier ARM logs on 22A9 for 18 successful APDUs, no failed-install instance and successful cleanup. `tools/security-requirements check` passed.
+- Result: The scoped controls verified sibling sharing in both directions, the reset path, denial with an unchanged value, and restoration of the previous static after failed INSTALL. The prior physical evidence uses a different image from the pending candidate.
+- Decision: Carry the controls into the exact-image batch. Formal SEC_INV_001/002 statuses remain with the designated reviewer or user. The historical 75FF/7500 case, pre-fix state restore and flash traffic were not tested.
+- Artifacts/logs: `build/rev6-a1-codex-review.log`, `artifacts/logs/same-cap-library-static-vpcd-20261211T210306Z.log`, `artifacts/logs/same-cap-library-static-physical-20261211T032033Z.log`.
