@@ -961,12 +961,21 @@ int main(const int argc, char **argv) {
 
   // Corrupt the newest slot and require recovery from the previous snapshot.
   fake_flash[flash_layout::filesystem_slot(1) + 4096 + 17] ^= 0x01;
-  expect(fs_init() == 0 &&
-             fs_read(persistent_tag, sizeof(persistent_tag), persisted_actual,
-                     sizeof(persisted_actual)) == 0 &&
-             std::memcmp(persisted_actual, persisted_first,
-                         sizeof(persisted_actual)) == 0,
-         "filesystem_snapshot_falls_back_after_crc_failure");
+  const auto restored_previous_snapshot = [&] {
+    return fs_read(persistent_tag, sizeof(persistent_tag), persisted_actual,
+                   sizeof(persisted_actual)) == 0 &&
+           std::memcmp(persisted_actual, persisted_first,
+                       sizeof(persisted_actual)) == 0;
+  };
+  constexpr size_t recovery_cut = 4096 + 64;
+  reset_flash_failure(recovery_cut);
+  const bool recovered_during_cut = fs_init() == 0 &&
+      flash_mutation_count == recovery_cut &&
+      restored_previous_snapshot();
+  reset_flash_failure();
+  expect(recovered_during_cut && fs_init() == 0 &&
+             restored_previous_snapshot(),
+         "filesystem_snapshot_falls_back_after_interrupted_repair");
   rp2350_fs_test_set_journal_enabled(1);
 
   constexpr uint8_t transaction_tag_a[] = {0xa2, 0x10, 0x01};

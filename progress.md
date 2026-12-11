@@ -45659,3 +45659,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The tested fixture manifest SHA-256 is `998b4ce391cc9b220bcb3265400958527f90ab74d40dd464084ec6593fa12f7e`. The fixture verifier passed all 102 files. LeakSanitizer was disabled for the traced sandbox. No physical or emulator next-APDU claims derive from these host parser tests.
 - Decision: Keep release-duration fuzzing and full interpreter/native coverage open. Run the broader VPCD sanitizer tier separately with its host prerequisites.
 - Artifacts/logs: `build/parser-sanitizers-20261211.log`.
+
+## 2026-12-11 Model a second interruption during snapshot repair
+
+- Step-Id: `20261211-1414-nvm-interrupted-repair`
+- Task: SP-NVM-RECOVERY-MODEL / TX-11 / SEC_INV_010.
+- When: '2026-12-11 14:13 CET' - '2026-12-11 14:14 CET'
+- Model: `GPT-6`
+- Change: Extended the snapshot fallback test to interrupt boot repair after 4,160 fake flash byte mutations. The test verifies both the value read during the failed repair and the value after a second reboot.
+- Validation: `./tools/test-rp2350-fs-overlay` finished with `TEST:SUMMARY fail=0`. The targeted case emitted `CHOUPI:FS_RECOVER_FAIL source=previous action=retain_valid_snapshot` and passed. Requirements and diff checks passed.
+- Result: The older committed value survives the tested repair cut after the newest snapshot fails CRC. This changes only the host model and documentation. No physical flash traffic was measured.
+- Decision: Paired journal cuts, applet-level transaction commits and retry-counter ordering remain open. Real flash interruption still requires the separate physical rig.
+- Artifacts/logs: `build/nvm-recovery-model-20261211.log`.
