@@ -4989,6 +4989,13 @@ requirements:
     implicit rejection (tests/fixtures/external/nist-acvp/975de31e/pqc-subset.json; tools/test-pqc-backend
     66/66, re-run by reviewer 2026-11-30 at HEAD bef9029b). Missing: no Wycheproof/CAVP/differential campaign
     for AES, DES, HMAC, RSA, ECDSA, ECDH.'
+  - 'Agent update 2026-12-11 (status unchanged): pinned Wycheproof subset tests/fixtures/external/wycheproof/c0cfeee0/p256-subset.json
+    (P-256 ECDH ecpoint 355, ECDSA SHA-256 verify 481 of 484; tools/wycheproof-subset.py, source hashes inside).
+    Finding: ECDSA verify accepted 3 BER signatures with non-minimal long-form lengths (tcId 8, 67, 114;
+    first VPCD failure tcId 8 expected 00 actual 01). Fix: decodeDer in choupi/src/native_ecdsa_signature.cpp
+    rejects a one-byte long form below 128. After it, tools/test-asymm-crypto-vpcd 1039/0 and
+    tools/test-asymm-crypto-pcsc on 22A9 (normal max_crypto feec55dc...8d5a) 1027/0 with all 835 Wycheproof cases
+    (20261211-0200-wycheproof-p256-der). Still missing: Wycheproof for AES, DES, HMAC, RSA and other curves.'
   owner: independent reviewer agent 2026-11-30
 - id: NVM-01
   kind: requirement

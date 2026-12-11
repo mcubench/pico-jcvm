@@ -41,11 +41,12 @@ they go to SP-RELEASE-EVIDENCE.
      resistance) is a timing question for SP-RELEASE-EVIDENCE; the PKCS#1
      decoder returns early on the first bad byte.
   4. ~~AEAD~~: tamper cases and non-12-byte nonces added (`20261211-0130-aead-nonce-lengths`).
-- Wycheproof would supply pinned, reviewed cases for items 1–4. Adding it
-  means a new external fixture under `tests/fixtures/external` with a
-  pinned hash (tests/README rules) and probe commands that accept raw
-  inputs. The existing probe applets are local fixtures, so they may
-  change.
+- Wycheproof (`20261211-0200-wycheproof-p256-der`): `tests/fixtures/external/wycheproof/c0cfeee0/p256-subset.json`
+  pins the P-256 ECDH ecpoint cases (355; the single "acceptable" case is
+  skipped) and the ECDSA SHA-256 verify cases that fit one short APDU (481 of
+  484). It found that ECDSA verify accepted BER signatures with non-minimal
+  long-form lengths (tcId 8, 67, 114); `decodeDer` now rejects them. Other
+  Wycheproof files (AES, HMAC, RSA, other curves) are not yet pinned.
 - ARM scope (`20261211-0012-crypto-vectors-arm`): on token 22A9DEAAA3D09795
   with development UF2 `20301911…6213` (firmware `7adaa4dc`, normal
   `max_crypto`), `tools/test-asymm-crypto-pcsc` passed 154/0, carrying 139

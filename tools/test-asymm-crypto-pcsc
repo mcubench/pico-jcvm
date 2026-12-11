@@ -87,7 +87,8 @@ vectors = [case for case in module.vectors()
            if case[2].startswith(("RSA SHA1", "RSA SHA-", "RSA decrypt ",
                                   "EC prime-field private key",
                                   "EC key agreement", "EC DH ", "EC DHC ",
-                                  "ECDSA algorithm=", "EC KeyPair generation"))
+                                  "ECDSA algorithm=", "EC KeyPair generation",
+                                  "Wycheproof "))
            or (case[2].startswith(("RSA ", "RSA-CRT "))
                and "generation" in case[2])]
 # A profile without an RSA key-pair length must refuse it with
@@ -114,6 +115,9 @@ rsa_keypair_vectors = sum(
     for case in vectors)
 rsa_vectors = sum(case[2].startswith(("RSA SHA1", "RSA SHA-")) for case in vectors)
 decrypt_vectors = sum(case[2].startswith("RSA decrypt ") for case in vectors)
+wycheproof_vectors = sum(case[2].startswith("Wycheproof ") for case in vectors)
+if wycheproof_vectors != 835:
+    raise SystemExit(f"expected 835 Wycheproof vectors; got {wycheproof_vectors}")
 with output.open("w", encoding="ascii") as stream:
     for command, expected, label in vectors:
         stream.write(f"{label}\t{command.hex()}\t{expected.hex()}\n")
@@ -131,6 +135,7 @@ print("VECTORS:PASS "
       f"rsa={rsa_vectors} ec_storage={ec_vectors} ecdsa={ecdsa_vectors} "
       f"agreement={agreement_vectors} ec_keypair={ec_keypair_vectors} "
       f"rsa_keypair={rsa_keypair_vectors} rsa_decrypt={decrypt_vectors} "
+      f"wycheproof={wycheproof_vectors} "
       f"total={len(vectors)} file={output}")
 if label_filter:
     vectors = [case for case in vectors if label_filter in case[2]]

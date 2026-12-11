@@ -21,6 +21,35 @@ ROOT = Path(__file__).resolve().parents[2]
 APPLET_AID = "A00000015100020101"
 
 
+def wycheproof_vectors() -> list[tuple[bytes, bytes, str]]:
+    """Pinned Wycheproof P-256 ECDH (DH_PLAIN, option 8) and ECDSA SHA-256
+    verify (operation 12) cases. Invalid ECDH cases must raise ILLEGAL_VALUE;
+    the one "acceptable" ECDH case is skipped (either outcome is allowed)."""
+    sys.path.insert(0, str(ROOT / "tests/integration"))
+    from fixture_paths import fixture_path
+    import json
+    data = json.loads(Path(fixture_path("wycheproof.p256-subset", ROOT)).read_text())
+    vectors = []
+    for case in data["ecdh_secp256r1_ecpoint"]:
+        if case["result"] == "acceptable":
+            continue
+        scalar = int(case["private"], 16).to_bytes(32, "big")
+        body = b"\x08" + scalar + bytes.fromhex(case["public"])
+        expected = bytes.fromhex(case["shared"]) if case["result"] == "valid" else b"\x01"
+        vectors.append((bytes((0x80, 0x18, 3, 0, len(body))) + body + b"\x00",
+                        expected + b"\x90\x00",
+                        f"Wycheproof ECDH tcId={case['tcId']} {case['result']}"))
+    for case in data["ecdsa_secp256r1_sha256"]:
+        message = bytes.fromhex(case["msg"])
+        body = bytes.fromhex(case["public"]) + bytes((len(message),)) + message + \
+            bytes.fromhex(case["sig"])
+        expected = b"\x01" if case["result"] == "valid" else b"\x00"
+        vectors.append((bytes((0x80, 0x17, 33, 12, len(body))) + body + b"\x00",
+                        expected + b"\x90\x00",
+                        f"Wycheproof ECDSA tcId={case['tcId']} {case['result']}"))
+    return vectors
+
+
 def ecdh_peer_negatives_large_curves() -> list[tuple[bytes, bytes, str]]:
     """The P-256 peer-point classes on built-in P-384 and P-521 (probe options 6/7)."""
     results = []
@@ -263,6 +292,7 @@ def vectors() -> list[tuple[bytes, bytes, str]]:
         results.append((bytes((0x80, 0x18, 3, 0, len(data))) + data + b"\x00",
                         expected + b"\x90\x00", f"EC DH peer {label}"))
     results.extend(ecdh_peer_negatives_large_curves())
+    results.extend(wycheproof_vectors())
     results.extend(ec_cofactor_vectors())
     results.extend(ecdsa_signature_negatives())
     for selector, bits in enumerate((192, 224, 256, 384, 521, 128, 160)):

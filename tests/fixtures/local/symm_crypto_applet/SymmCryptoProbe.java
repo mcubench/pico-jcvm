@@ -441,9 +441,21 @@ public final class SymmCryptoProbe extends Applet {
     // Operation 9 verifies a host signature: input is message length,
     // message, then the DER signature; the public key is the generator.
     // Operations 10 and 11 do the same on built-in P-384 and P-521.
-    if (operation == 9 || operation == 10 || operation == 11) {
+    // Operation 12 (Wycheproof) prefixes the input with the 65-byte P-256 W.
+    if (operation == 9 || operation == 10 || operation == 11 || operation == 12) {
       ECPublicKey verifier;
-      if (operation == 9) {
+      short base = operation == 12 ? (short)65 : (short)0;
+      if (operation == 12) {
+        verifier = (ECPublicKey)KeyBuilder.buildKey(
+            KeyBuilder.TYPE_EC_FP_PUBLIC, KeyBuilder.LENGTH_EC_FP_256, false);
+        setEcDomain(verifier, p, a, b, g, n, true);
+        try {
+          verifier.setW(message, (short)0, base);
+        } catch (CryptoException exception) {
+          output[0] = (byte)(0x10 | exception.getReason());
+          return 1;
+        }
+      } else if (operation == 9) {
         verifier = (ECPublicKey)KeyBuilder.buildKey(
             KeyBuilder.TYPE_EC_FP_PUBLIC, KeyBuilder.LENGTH_EC_FP_256, false);
         setEcDomain(verifier, p, a, b, g, n, true);
@@ -457,11 +469,11 @@ public final class SymmCryptoProbe extends Applet {
         short generatorLength = verifier.getG(generator, (short)0);
         verifier.setW(generator, (short)0, generatorLength);
       }
-      short length = (short)(message[0] & 0xff);
+      short length = (short)(message[base] & 0xff);
       try {
         signature.init(verifier, Signature.MODE_VERIFY);
-        output[0] = signature.verify(message, (short)1, length, message,
-            (short)(1 + length), (short)(messageLength - 1 - length))
+        output[0] = signature.verify(message, (short)(base + 1), length, message,
+            (short)(base + 1 + length), (short)(messageLength - base - 1 - length))
             ? (byte)1 : (byte)0;
       } catch (CryptoException exception) {
         output[0] = (byte)(0x10 | exception.getReason());
@@ -563,7 +575,20 @@ public final class SymmCryptoProbe extends Applet {
         KeyBuilder.TYPE_EC_FP_PRIVATE, KeyBuilder.LENGTH_EC_FP_256, false);
     // Options 0 and 5 start with K=1. Options 1 through 4 exercise omission
     // or an explicit setter value. Option 5 changes K after initialization.
-    setEcDomain(privateKey, p, a, b, g, n, options == 0 || options == 5);
+    setEcDomain(privateKey, p, a, b, g, n, options == 0 || options == 5 || options == 8);
+    if (options == 8) {
+      // Wycheproof: input is 8, the 32-byte scalar, then the peer point.
+      try {
+        privateKey.setS(input, (short)1, (short)32);
+        KeyAgreement vectorAgreement = KeyAgreement.getInstance(algorithm, false);
+        vectorAgreement.init(privateKey);
+        return vectorAgreement.generateSecret(input, (short)33,
+            (short)(inputLength - 33), output, (short)0);
+      } catch (CryptoException exception) {
+        output[0] = (byte)exception.getReason();
+        return (short)1;
+      }
+    }
     byte[] scalar = {1};
     privateKey.setS(scalar, (short)0, (short)1);
     if (options == 3 || options == 4) {

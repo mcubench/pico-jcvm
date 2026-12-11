@@ -44709,3 +44709,23 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Invalid and malformed signatures are rejected on all three generated NIST curves.
 - Decision: Keep. Remaining SP-CRYPTO-VECTORS work: RSA padding negatives beyond 512-bit keys and a pinned Wycheproof fixture.
 - Artifacts/logs: `artifacts/logs/asymm-crypto-pcsc-20261211T004213Z.log` (git-ignored).
+
+## 2026-12-11 CLIB-15 / SP-CRYPTO-VECTORS: pinned Wycheproof P-256 subset; reject BER ECDSA signatures (16 min)
+
+- Step-Id: `20261211-0200-wycheproof-p256-der`
+- Task: `SP-CRYPTO-VECTORS` (pinned reviewed vectors), requirement `CLIB-15`
+- When: '2026-12-11 01:44' - '2026-12-11 02:00' by `date` (start = previous commit time)
+- Model: `Claude Opus 5.5`
+- Change:
+  - Fixture: new `tools/wycheproof-subset.py` derives `tests/fixtures/external/wycheproof/c0cfeee0/p256-subset.json` (SHA-256 `cd2ec03b…887f`, registered in `tests/fixtures/manifest.json` as `wycheproof.p256-subset`, with a README). Sources are C2SP/wycheproof `testvectors_v1` at `c0cfeee0654850a5f407628a00381e6e685227cd` (source hashes inside): P-256 ECDH ecpoint (all 355) and ECDSA SHA-256 verify (481 of 484; 3 do not fit one short APDU).
+  - Probe (local fixture): key agreement option 8 takes the scalar and peer from the APDU on P-256; ECDSA operation 12 takes W before the message.
+  - Tests: `wycheproof_vectors()` in `tests/integration/test_asymm_crypto_vpcd.py` (835 cases). Valid ECDH must return the shared x, invalid must raise ILLEGAL_VALUE, and the one "acceptable" case is skipped. ECDSA must return the expected verdict. `tools/test-asymm-crypto-pcsc` includes them and pins 835.
+  - Firmware: `decodeDer` in `choupi/src/native_ecdsa_signature.cpp` rejects a one-byte long-form length below 128 for the SEQUENCE and both INTEGERs (DER minimal length).
+- Validation:
+  - Red: `tools/test-asymm-crypto-vpcd` before the fix → `TEST:FAIL custom APDU 417 … expected=009000 actual=019000`, which is Wycheproof ECDSA tcId 8 ("length of sequence uses long form encoding", BerEncodedSignature). All 354 ECDH cases before it passed. A Python port of `decodeDer` checked against all 481 ECDSA cases predicted exactly 3 mismatches (tcId 8, 67, 114, all non-minimal long form), and zero with the minimal-length rule.
+  - Green: `tools/test-asymm-crypto-vpcd` → `TEST:SUMMARY pass=1039 fail=0`. Unit tier → `TEST:SUMMARY tier=unit pass=48 fail=0 skip=0`. `./tools/fixture-path --verify` → `FIXTURES:PASS files=94`.
+  - Build and cycle: `tools/build arm --profile max_crypto` has no C/C++ warnings, `mode=normal`. `tools/cycle choupi --profile max_crypto --serial 22A9DEAAA3D09795` → `CYCLE:PASS target=choupi firmware=jcvm profile=max_crypto mode=normal sha256=feec55dc50d0da20d1a6a1279f60b5cc1fb9a94ed350b86b94424f22ddf68d5a`, 18 `TEST:PASS choupi_runtime`.
+  - Physical: `PICO_JCVM_SUPPORT_PROFILE=max_crypto tools/test-asymm-crypto-pcsc` on 22A9 → `VECTORS:PASS … wycheproof=835 total=1012`, `TEST:SUMMARY pass=1027 fail=0`, 835 `TEST:PASS Wycheproof`, `PHYSICAL:CLEANUP_PASS`. An earlier physical run that same minute did not yet select the Wycheproof prefix (192/0, log `…T005119Z`). Preflight: handoff `- none`, pgrep clean before each run.
+- Result: P-256 ECDH and ECDSA verification match the pinned Wycheproof expectations on VPCD and ARM. ECDSA verification no longer accepts BER signatures (malleability).
+- Decision: Keep. CLIB-15 status stays with the reviewer. Not covered: Wycheproof for AES, HMAC, RSA and other curves, and the 3 oversized ECDSA cases.
+- Artifacts/logs: `artifacts/logs/cycle-choupi-20261211T005046Z.log`, `artifacts/logs/asymm-crypto-pcsc-20261211T005516Z.log` (git-ignored).

@@ -261,6 +261,8 @@ bool decodeDer(const unsigned char *data, size_t length, mbedtls_mpi &r,
     const size_t count = sequenceLength & 0x7f;
     if (count != 1 || length < 3) return false;
     sequenceLength = data[2]; pos = 3;
+    // DER (CLIB-15, Wycheproof BER_ENCODING): long form only for >= 128.
+    if (sequenceLength < 0x80) return false;
   }
   if (sequenceLength != length - pos) return false;
   auto readInt = [&](mbedtls_mpi &target) {
@@ -270,6 +272,7 @@ bool decodeDer(const unsigned char *data, size_t length, mbedtls_mpi &r,
       const size_t count = n & 0x7f;
       if (count != 1 || pos >= length) return false;
       n = data[pos++];
+      if (n < 0x80) return false;
     }
     if (n == 0 || n > length - pos || (data[pos] & 0x80) != 0) return false;
     if (n > 1 && data[pos] == 0 && !(data[pos + 1] & 0x80)) return false;
