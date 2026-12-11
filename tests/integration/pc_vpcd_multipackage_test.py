@@ -511,6 +511,28 @@ def main() -> int:
                 raise RuntimeError("lookup fixture must contain one applet")
             lookup_second_aid = bytes.fromhex("A00000015100000402")
             load_package(scp, core_code, core_package)
+            # CAPIN-11: malformed INSTALL [for install] data is rejected with
+            # no instance created; the valid INSTALL below is the control.
+            head = (lv(core_package) + lv(core_applets[0]) + lv(core_applets[0]) +
+                    bytes.fromhex("03000000"))
+            malformed = (
+                ("parameter length beyond the data", head + b"\x81\x10" + bytes(4) + b"\x00"),
+                ("three-byte BER length", head + b"\x83\x00\x00\x04" + bytes(4) + b"\x00"),
+                ("BER length form 0x80", head + b"\x80" + b"\x00"),
+                ("nonzero token LV", head + b"\x02\xC9\x00" + b"\x01\xAA"),
+                ("byte after the token LV", head + b"\x00" + b"\x00" + b"\xAA"),
+                ("token LV longer than the data", head + b"\x00" + b"\x05\x00"),
+                ("missing parameter field", head),
+                ("truncated privileges", lv(core_package) + lv(core_applets[0]) +
+                 lv(core_applets[0]) + b"\x03\x00"),
+            )
+            for name, data in malformed:
+                response = scp.command(0xE6, 0x0C, 0x00, data,
+                                       f"CAPIN-11 INSTALL {name}", (0x6A80,))
+                if core_applets[0] in get_status(scp, 0x40):
+                    raise RuntimeError(f"CAPIN-11 {name}: instance exists after "
+                                       f"{response.hex().upper()}")
+                print(f"TEST:PASS CAPIN-11 INSTALL rejects {name} (6A80, no instance)")
             # 128 bytes exercise the first BER long-form parameter length.
             install_applet(scp, core_package, core_applets[0], core_applets[0],
                            (0x9000,), parameters=bytes(range(128)))

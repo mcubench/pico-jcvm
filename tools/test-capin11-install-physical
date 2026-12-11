@@ -1,0 +1,93 @@
+#!/usr/bin/env bash
+# CAPIN-11 on hardware: malformed INSTALL [for install] data (BER parameter
+# length, trailing token and truncation forms) returns 6A80 and creates no
+# instance; a valid INSTALL with a 128-byte parameter field is the control.
+# Uses the branch-rescan probe package and deletes it afterwards.
+set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
+
+require_host_usb_access
+[[ $# -eq 1 ]] || die "usage: PICO_JCVM_HOST_USB_ACCESS=1 ./tools/test-capin11-install-physical '<exact PC/SC reader name>'"
+reader_name="$1"
+chip_id="$(sed -nE 's/.*\(([0-9A-Fa-f]{16})\).*/\1/p' <<<"${reader_name}")"
+[[ -n "${chip_id}" ]] || die "reader name carries no 16-hex chip ID"
+package_aid="A000000151000B00"
+applet_aid="A000000151000B0001"
+gp=("${repo_root}/tools/env" java -jar "${repo_root}/.local-toolchain/globalplatformpro/tool/target/gp.jar"
+    "--reader=${reader_name}")
+log="${repo_root}/artifacts/logs/capin11-install-physical-$(date -u +%Y%m%dT%H%M%SZ).log"
+mkdir -p "${repo_root}/artifacts/logs"
+cleanup_armed=0
+
+cleanup() {
+  local status=$? listing
+  trap - EXIT
+  if (( cleanup_armed )) && listing="$(timeout 30s "${gp[@]}" --list 2>&1)" &&
+     ! grep -Fq "${package_aid}" <<<"${listing}"; then
+    cleanup_armed=0
+  fi
+  if (( cleanup_armed )); then
+    if timeout 60s "${gp[@]}" --delete "${package_aid}" --force >>"${log}" 2>&1; then
+      echo "PHYSICAL:CLEANUP_PASS package=${package_aid}" | tee -a "${log}"
+    else
+      echo "PHYSICAL:CLEANUP_FAIL package=${package_aid}" | tee -a "${log}"
+      status=1
+    fi
+  fi
+  exit "${status}"
+}
+trap cleanup EXIT
+
+"${repo_root}/tools/build-branch-rescan-probe" > "${log}.build" 2>&1 ||
+  die "probe build failed; see ${log}.build"
+cap="${repo_root}/build/branch-rescan-probe/output/branchrescan/javacard/branchrescan.cap"
+pcsc_refresh_if_reader_missing "${reader_name}"
+listing="$(timeout 30s "${gp[@]}" --list 2>&1)" || die "GPPro list failed"
+grep -Fq "${package_aid}" <<<"${listing}" &&
+  die "probe package ${package_aid} already present; refusing to replace it"
+printf 'PHYSICAL:IDENTITY chip_id=%s reader=%s\n' "${chip_id}" "${reader_name}" | tee -a "${log}"
+printf 'FIRMWARE_SHA256 %s\n' \
+  "$(sha256sum "${repo_root}/build/arm/pico2_choupi.uf2" | awk '{print $1}')" | tee -a "${log}"
+cleanup_armed=1
+timeout 120s "${gp[@]}" --load "${cap}" >>"${log}" 2>&1 || die "LOAD failed; see ${log}"
+
+# name|data hex|expected SW, data after the INSTALL header (P1=0C).
+cases="$(python3 - "${package_aid}" "${applet_aid}" <<'PY'
+import sys
+package, applet = (bytes.fromhex(a) for a in sys.argv[1:3])
+lv = lambda v: bytes((len(v),)) + v
+head = lv(package) + lv(applet) + lv(applet) + bytes.fromhex("03000000")
+rows = [
+    ("parameter_length_beyond_data", head + b"\x81\x10" + bytes(4) + b"\x00", "6A80"),
+    ("three_byte_ber_length", head + b"\x83\x00\x00\x04" + bytes(4) + b"\x00", "6A80"),
+    ("ber_length_form_80", head + b"\x80\x00", "6A80"),
+    ("nonzero_token_lv", head + b"\x02\xC9\x00\x01\xAA", "6A80"),
+    ("byte_after_token_lv", head + b"\x00\x00\xAA", "6A80"),
+    ("token_lv_longer_than_data", head + b"\x00\x05\x00", "6A80"),
+    ("missing_parameter_field", head, "6A80"),
+    ("truncated_privileges", lv(package) + lv(applet) + lv(applet) + b"\x03\x00", "6A80"),
+    ("valid_128_byte_parameters", head + b"\x81\x80" + bytes(range(128)) + b"\x00", "9000"),
+]
+for name, data, sw in rows:
+    print(f"{name}|{data.hex().upper()}|{sw}")
+PY
+)"
+pass=0 fail=0
+while IFS='|' read -r name data expected; do
+  apdu="80E60C00$(printf '%02X' $(( ${#data} / 2 )))${data}"
+  out="$(timeout 60s "${gp[@]}" -d -s "${apdu}" 2>&1)" || true
+  echo "${out}" >> "${log}"
+  sw="$(grep -E '^A<<' <<<"${out}" | tail -1 | awk '{print $NF}')"
+  listing="$(timeout 30s "${gp[@]}" --list 2>&1)" || die "GPPro list failed"
+  present=0; grep -Eq "^APP: ${applet_aid}\b" <<<"${listing}" && present=1
+  want_present=0; [[ "${expected}" == 9000 ]] && want_present=1
+  if [[ "${sw}" == "${expected}" && "${present}" == "${want_present}" ]]; then
+    echo "TEST:PASS capin11_${name} sw=${sw} instance=${present}" | tee -a "${log}"
+    pass=$((pass + 1))
+  else
+    echo "TEST:FAIL capin11_${name} sw=${sw} expected=${expected} instance=${present}" | tee -a "${log}"
+    fail=$((fail + 1))
+  fi
+done <<<"${cases}"
+echo "TEST:SUMMARY capin11_install pass=${pass} fail=${fail} log=${log}" | tee -a "${log}"
+(( fail == 0 ))

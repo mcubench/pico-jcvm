@@ -94,7 +94,7 @@ normal image where practical. Measure before optimizing.
 
 ### CAPIN-11
 
-- [ ] Verify malformed BER and trailing fields through card-manager INSTALL, and finish external static-field offset coverage. Diagnostic PC VPCD verified direct install-frame delivery at lengths 127, 128 and 255 with the unchanged JC305 Core CAP. The full authenticated VPCD suite passed card-manager INSTALL at both sides of the BER length boundary: 127 bytes for Multi and 128 bytes for Core.
+- [ ] Verify malformed BER and trailing fields through card-manager INSTALL, and finish external static-field offset coverage. Malformed INSTALL data done (`20261211-0553-capin11-install-rejections`): eight forms (parameter length beyond the data, three-byte and 0x80 BER lengths, a nonzero token LV, a byte after the token, an overlong token LV, a missing parameter field, truncated privileges) return 6A80 with no instance, and a valid INSTALL follows, on VPCD (`tools/test-vpcd-multipackage`) and on 22A9 (`tools/test-capin11-install-physical` 9/9). External static-field resolution bounds remain. Diagnostic PC VPCD verified direct install-frame delivery at lengths 127, 128 and 255 with the unchanged JC305 Core CAP. The full authenticated VPCD suite passed card-manager INSTALL at both sides of the BER length boundary: 127 bytes for Multi and 128 bytes for Core.
 
 ### CAPIN-12
 

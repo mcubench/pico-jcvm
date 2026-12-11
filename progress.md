@@ -45179,3 +45179,22 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Normal full-VM `itableswitch` case and default selection across ±32768 is verified on host and ARM.
 - Decision: CAPIN-09 complete. `ilookupswitch` is not covered here.
 - Artifacts/logs: `artifacts/logs/capin09-itableswitch-physical-22A9-20261211.log`, `artifacts/logs/jcsystem-transaction-physical-20261211T045058Z.log` (git-ignored).
+
+## 2026-12-11 CAPIN-11: malformed INSTALL data is rejected end to end (2 min)
+
+- Step-Id: `20261211-0553-capin11-install-rejections`
+- Task: CAPIN-11 (INSTALL parameter parser rejection, followed by a valid control).
+- When: '2026-12-11 05:51' - '2026-12-11 05:53' by `date`
+- Model: `Claude Opus 5.5`
+- Change:
+  - `tests/integration/pc_vpcd_multipackage_test.py`: before the Core INSTALL with a 128-byte BER parameter field, sends eight malformed INSTALL [for install] bodies over SCP03 and requires 6A80 and no instance in GET STATUS. The forms: parameter length beyond the data; `83` and `80` BER length forms; nonzero token LV; byte after the token LV; token LV longer than the data; missing parameter field; truncated privileges.
+  - New `tools/test-capin11-install-physical` sends the same eight plus the valid 128-byte INSTALL through `gp -s` on a token, using the branch-rescan probe package. It records identity and firmware hash, arms cleanup before LOAD, and deletes the package. Added to the `tools/test-security-unit` physical tier.
+  - No firmware change.
+- Validation:
+  - VPCD: `tools/test-vpcd-multipackage` → eight `TEST:PASS CAPIN-11 …`, then the valid INSTALLs; `TEST:SUMMARY pass=48 fail=0`.
+  - Physical on 22A9DEAAA3D09795 (normal UF2 `b9fa5de8…963e`): 9/9, cleanup PASS.
+  - The first physical run reported 8 false FAILs: every SW was 6A80, but the instance check matched the package's module listing. Fixed to match `^APP: <aid>`; the valid control's instance=1 confirms the match.
+  - A manual exploratory `gp -s` left the probe package loaded; it was deleted, and the card was verified clean before the runs.
+- Result: The INSTALL parameter parser's rejection paths and a following valid INSTALL are verified on host and ARM.
+- Decision: Keep. CAPIN-11's external static-field resolution bounds remain open.
+- Artifacts/logs: `artifacts/logs/capin11-install-physical-20261211T045331Z.log` (pass), `…T045314Z.log` (instance-check false FAIL) (git-ignored).
