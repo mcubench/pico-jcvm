@@ -45109,3 +45109,21 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The meta-runner can no longer report success while leaving a sanitized or diagnostic shared PC build.
 - Decision: Keep.
 - Artifacts/logs: `artifacts/logs/pc-sanitize-restore-20261211T041653Z.log` (git-ignored).
+
+## 2026-12-11 Daily review 2026-12-11 #7/#8: branch-rescan measurement cleanup and identity (6 min)
+
+- Step-Id: `20261211-0521-branch-rescan-identity-cleanup`
+- Task: daily review 2026-12-11 findings #7 (Low, physical-test hygiene) and #8 (Low, INV-25).
+- When: '2026-12-11 05:20' - '2026-12-11 05:21' by `date`
+- Model: `Claude Opus 5.5`
+- Correction to `20261211-0520-sanitize-restore-fails`: its start was 05:16 (previous commit), not 05:17.
+- Change (`tools/measure-branch-rescan-physical`):
+  - Parses the 16-hex chip ID from the reader name and refuses a name without one.
+  - Writes `PHYSICAL:IDENTITY chip_id=… reader=…` and `FIRMWARE_SHA256` (of `build/arm/pico2_choupi.uf2`, as in `tools/test-longop01-rsa1984-physical`) to the result log before installing.
+  - Cleanup is armed just before the install attempt, after the refusal for an already-present package, so a pre-existing package is never deleted. On exit it deletes the probe package unless a successful listing shows it absent; a failed listing still attempts the delete. The listing is captured, not piped, so `pipefail` cannot disarm it.
+- Validation: on 22A9DEAAA3D09795 (handoff `- none`, pgrep clean), rc=0:
+  - The log has `PHYSICAL:IDENTITY chip_id=22A9DEAAA3D09795 reader=Pico 2 CHOUPI CCID [JCVM CCID] (22A9DEAAA3D09795) 03 00` and `FIRMWARE_SHA256 94e3f3170a5ab4974f7f1b19e1051b9b78582ed6ec893895431d47d9251fecec` (the flashed normal UF2).
+  - Four `MEASURE:BRANCH` lines (per-iteration 31/63/143/463 us at target offsets ~0/256/1024/4096) and `PHYSICAL:CLEANUP_PASS`.
+- Result: Measurement evidence now carries token and firmware identity, and a partial install no longer leaves the probe package behind.
+- Decision: Keep. The partial-install failure path was not forced on hardware.
+- Artifacts/logs: `artifacts/logs/branch-rescan-physical-20261211T042131Z.log` (git-ignored).
