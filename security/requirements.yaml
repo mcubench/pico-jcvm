@@ -4874,6 +4874,11 @@ requirements:
     (20261211-0800-kat-restored-digest) prepares SHA-256 on a healthy diagnostic PC boot and
     reuses the restored object after process restart. The unchanged jc305 CAP returns F103
     with the SHA-256 mask and AA9000 in a healthy control; GETVERSION succeeds in both.'
+  - 'Agent evidence 2026-12-11 (status unchanged): 22A9 normal baseline UF2
+    2285fedeacf50c40da37457c7831fba7fb0d61790eccd36fc0756260ee47169f passes the
+    CHOUPI runtime cycle (20261211-0803-kat-baseline-boot). The one-time boot mask was
+    outside the capture. The baseline and max_crypto ARM link maps discard the legacy
+    Pico SHA-256 backend and retain the Mbed TLS SHA-256 KAT.'
   owner: ''
   planned_fix: 'Fix planned 2026-12-06, plan item B10 in docs/fix_plan_review_20261206.md. Pointer only, not evidence or a status change.'
 - id: CLIB-02

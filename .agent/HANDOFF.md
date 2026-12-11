@@ -1,6 +1,6 @@
 # Handoff
 
-Updated 2026-12-10. See [TODO](../TODO.md) and [external requests](EXT_REQUESTS.md).
+Updated 2026-12-11. See [TODO](../TODO.md) and [external requests](EXT_REQUESTS.md).
 
 ## Active PC/SC runs
 - none
@@ -13,9 +13,8 @@ a runner started with `PICO_JCVM_PCSC_OWN_RUN=<Step-Id>` ignores only that entry
 ## Last observed physical state
 - 22A9DEAAA3D09795 (reader suffix `03 00`) runs a normal max_crypto
   development UF2 `17d321e6…9d3d` from `20261211-0801-rv19-cleanup-gap`
-  (cycle choupi 18/18, uncommitted tree at flash time). All physical
-  runners of this session cleaned up their packages. Not an
-  empty-card acceptance image.
+  (restored after the baseline boot check, serial runtime 8/8,
+  `20261211-0803-kat-baseline-boot`). Development storage was preserved.
 - EE11, F42D and 07E7 were seen on USB on 2026-12-10 and not flashed. Their
   last images are in archived progress records; EE11's final rollback-failure
   cycle recorded UF2 `e15812c6…35c7`. Check current identities before use.

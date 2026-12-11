@@ -45424,3 +45424,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Natural RAM exhaustion at Java allocation is a catchable NO_RESOURCE with a consistent follow-up state on hardware. Exhaustion during persistent publication remains RV17-OOM.
 - Decision: DR-09-ALLOC keeps only the RV17-OOM dependency open.
 - Artifacts/logs: `artifacts/logs/dr09-alloc-natural{,2}-22A9-20261211.log` (git-ignored).
+
+## 2026-12-11 Verify the normal baseline boot on ARM (6 min)
+
+- Step-Id: `20261211-0803-kat-baseline-boot`
+- Task: `DR-09-KAT / REV6-B10 / CLIB-01 / SEC_INV_015`
+- When: '2026-12-11 08:03 CET' - '2026-12-11 08:09 CET'
+- Model: `GPT-6`
+- Change: Run the reduced-profile boot check on the shared working token, restore the previous image, and check which SHA-256 backend is linked in both ARM profiles.
+- Validation: `tools/build arm --profile baseline` and `tools/cycle choupi --profile baseline --chipid 22A9DEAAA3D09795` passed. The final baseline build and cycle build were warning-free. The cycle emitted `CYCLE:PASS target=choupi firmware=jcvm profile=baseline mode=normal` with 18 runtime PASS reports. Restored the saved normal max_crypto UF2 via `tools/flash` and verified 8 runtime PASS reports in a finite serial capture. Restored normal max_crypto host and ARM build outputs. Requirements check passed.
+- Result: Baseline UF2 `2285fedeacf50c40da37457c7831fba7fb0d61790eccd36fc0756260ee47169f` carried CPLC source `74efb058b3957dbd`; an unrelated probe edit was present. Restored UF2 `17d321e67b970b75d60c3ffdbcb44012762820a82d66a2a2362bd9956ae59d3d`. The two link maps discard Pico SHA-256 start, update and finish and retain the Mbed TLS KAT. The baseline cycle did not capture the one-time boot mask.
+- Decision: Development boot evidence only. Restored-object families beyond SHA-256 and forced failures on hardware remain open. No running Pico SHA-256 backend needs an additional KAT in the two audited images.
+- Artifacts/logs: `artifacts/logs/cycle-choupi-20261211T070731Z.log`, `artifacts/logs/kat-baseline-token-restore.log`, `artifacts/logs/kat-sha256-arm-link-audit.log`, `build/kat-baseline-20261211/baseline-provenance.txt`.

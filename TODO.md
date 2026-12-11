@@ -471,9 +471,11 @@ source and evidence only. Formal status remains with the independent reviewer or
   returns F103 before dispatch under AES or RNG failure because initialization
   requires both engines. The separate factory probe verifies those gates.
   Restored SHA-256 is covered in diagnostic VPCD
-  (`20261211-0800-kat-restored-digest`). Open: baseline hardware boot,
-  restored-object evidence beyond the SHA-256 case, and the hardware SHA-256
-  KAT decision.
+  (`20261211-0800-kat-restored-digest`). Normal baseline hardware boot passed
+  on 22A9 (`20261211-0803-kat-baseline-boot`). Both the baseline and max_crypto
+  ARM link maps discard the legacy Pico SHA-256 bridge and retain the Mbed TLS
+  KAT. A hardware-backend KAT decision applies if the bridge is enabled.
+  Open: restored-object evidence beyond SHA-256 and on-device forced failures.
 - [ ] **DR-09-ARRAY-LEGACY · REV6-B11 · BCV-15 / INV-13 / INV-18.**
   Resolve restored typed-array components from trusted defining-package
   provenance where available. Fail closed when provenance is unavailable.
