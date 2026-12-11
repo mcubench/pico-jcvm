@@ -461,6 +461,8 @@ Scoped physical CLA routing passed. Repeat with supported GP controls in the req
 
 ### REV6-B7
 
+**In progress (Codex, 2026-12-11).** Verify and fix failed PUT KEY publication and rollback under NVM-01 and GP-07.
+
 PUT KEY returns 6F00 on restore failure. Guaranteed fail-closed discard, previous/new key behavior, current physical evidence and error-path flash metrics remain open. Coordinate with GP-01 and PERSIST-03.
 
 ### REV6-B8
