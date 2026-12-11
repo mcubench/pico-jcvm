@@ -41,6 +41,9 @@ Consumer: `wycheproof_rsa_signature_vectors()` in
 `tests/integration/test_asymm_crypto_vpcd.py`, through probe INS 0x35 with
 extended APDUs.
 
+`rsa-pss-subset.json` (`--set rsa-pss`) holds all RSA-PSS SHA-256/MGF1-SHA-256
+32-byte-salt cases for 2048 and 3072 bits (108 each), same consumer and layout.
+
 Consumers of the EC subsets: `wycheproof_vectors()` in `tests/integration/test_asymm_crypto_vpcd.py`
 (VPCD and `tools/test-asymm-crypto-pcsc`), through the local crypto probe
 (key agreement options 8 and 9, ECDSA operations 12 to 14).

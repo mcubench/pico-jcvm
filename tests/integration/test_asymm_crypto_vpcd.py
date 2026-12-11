@@ -91,23 +91,29 @@ def wycheproof_large_curve_vectors() -> list[tuple[bytes, bytes, str]]:
 
 
 def wycheproof_rsa_signature_vectors() -> list[tuple[bytes, bytes, str]]:
-    """Pinned Wycheproof RSA PKCS#1 v1.5 SHA-256 signatures, 2048 and 3072 bits
-    (probe INS 0x35, extended APDUs). Each key group first sets the retained
-    public key; "acceptable" cases are skipped."""
+    """Pinned Wycheproof RSA PKCS#1 v1.5 (algorithm 40) and PSS with a 32-byte
+    salt (algorithm 44) SHA-256 signatures, 2048 and 3072 bits (probe INS 0x35,
+    extended APDUs). Each key group first sets the retained public key;
+    "acceptable" cases are skipped."""
     sys.path.insert(0, str(ROOT / "tests/integration"))
     from fixture_paths import fixture_path
     import json
-    data = json.loads(Path(fixture_path("wycheproof.rsa-sig-subset", ROOT)).read_text())
+    sig = json.loads(Path(fixture_path("wycheproof.rsa-sig-subset", ROOT)).read_text())
+    pss = json.loads(Path(fixture_path("wycheproof.rsa-pss-subset", ROOT)).read_text())
 
-    def extended(p2: int, body: bytes) -> bytes:
-        return bytes((0x80, 0x35, 40, p2, 0)) + len(body).to_bytes(2, "big") + body + b"\x00\x00"
+    def extended(algorithm: int, p2: int, body: bytes) -> bytes:
+        return bytes((0x80, 0x35, algorithm, p2, 0)) + len(body).to_bytes(2, "big") + \
+            body + b"\x00\x00"
 
     vectors = []
-    for kind in ("rsa_signature_2048_sha256", "rsa_signature_3072_sha256"):
+    for data, kind, algorithm in (
+        (sig, "rsa_signature_2048_sha256", 40), (sig, "rsa_signature_3072_sha256", 40),
+        (pss, "rsa_pss_2048_sha256_mgf1_32", 44), (pss, "rsa_pss_3072_sha256_mgf1_32", 44),
+    ):
         for index, group in enumerate(data[kind]):
             exponent = bytes.fromhex(group["publicExponent"]).lstrip(b"\x00")
             modulus = bytes.fromhex(group["modulus"]).lstrip(b"\x00")
-            vectors.append((extended(0, bytes((len(exponent),)) + exponent + modulus),
+            vectors.append((extended(algorithm, 0, bytes((len(exponent),)) + exponent + modulus),
                             b"\x01\x90\x00", f"Wycheproof {kind} group {index} set key"))
             for case in group["tests"]:
                 if case["result"] == "acceptable":
@@ -115,7 +121,7 @@ def wycheproof_rsa_signature_vectors() -> list[tuple[bytes, bytes, str]]:
                 message, signature = bytes.fromhex(case["msg"]), bytes.fromhex(case["sig"])
                 body = len(message).to_bytes(2, "big") + message + signature
                 expected = b"\x01" if case["result"] == "valid" else b"\x00"
-                vectors.append((extended(1, body), expected + b"\x90\x00",
+                vectors.append((extended(algorithm, 1, body), expected + b"\x90\x00",
                                 f"Wycheproof {kind} tcId={case['tcId']} {case['result']}"))
     vectors.append(WYCHEPROOF_CLEANUP + ("Wycheproof cleanup after RSA",))
     return vectors

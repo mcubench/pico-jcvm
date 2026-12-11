@@ -116,8 +116,8 @@ rsa_keypair_vectors = sum(
 rsa_vectors = sum(case[2].startswith(("RSA SHA1", "RSA SHA-")) for case in vectors)
 decrypt_vectors = sum(case[2].startswith("RSA decrypt ") for case in vectors)
 wycheproof_vectors = sum(case[2].startswith("Wycheproof ") for case in vectors)
-if wycheproof_vectors != 4060:
-    raise SystemExit(f"expected 4060 Wycheproof vectors; got {wycheproof_vectors}")
+if wycheproof_vectors != 4278:
+    raise SystemExit(f"expected 4278 Wycheproof vectors; got {wycheproof_vectors}")
 with output.open("w", encoding="ascii") as stream:
     for command, expected, label in vectors:
         stream.write(f"{label}\t{command.hex()}\t{expected.hex()}\n")

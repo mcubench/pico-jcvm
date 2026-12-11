@@ -57,8 +57,10 @@ they go to SP-RELEASE-EVIDENCE.
   (`20261211-0243-wycheproof-hmac`) adds HMAC-SHA1/SHA-256 (340 cases, keys 10..65 bytes); all pass.
   `rsa-sig-subset.json`
   (`20261211-0319-wycheproof-rsa-sig`) adds RSA PKCS#1 v1.5 SHA-256 verification at 2048 and 3072
-  bits (516 cases, extended APDUs); all pass. RSA PSS, OAEP and PKCS#1
-  decryption Wycheproof files are not yet pinned.
+  bits (516 cases, extended APDUs); all pass. `rsa-pss-subset.json`
+  (`20261211-0339-wycheproof-rsa-pss`) adds RSA-PSS SHA-256, 32-byte salt, at 2048 and 3072 bits
+  (216 cases); all pass. RSA OAEP and PKCS#1 decryption Wycheproof files
+  are not yet pinned.
 - ARM scope (`20261211-0012-crypto-vectors-arm`): on token 22A9DEAAA3D09795
   with development UF2 `20301911…6213` (firmware `7adaa4dc`, normal
   `max_crypto`), `tools/test-asymm-crypto-pcsc` passed 154/0, carrying 139

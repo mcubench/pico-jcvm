@@ -44830,3 +44830,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: RSA PKCS#1 v1.5 SHA-256 verification at 2048 and 3072 bits matches Wycheproof on VPCD and ARM, through extended APDUs over CCID. No finding.
 - Decision: Keep. Remaining: Wycheproof RSA PSS, OAEP and PKCS#1 decryption; DES is out of Wycheproof's scope.
 - Artifacts/logs: `artifacts/logs/asymm-crypto-pcsc-20261211T015542Z.log`, `artifacts/logs/symm-crypto-kat-pcsc-20261211T021708Z.log` (git-ignored).
+
+## 2026-12-11 CLIB-15 / SP-CRYPTO-VECTORS: Wycheproof RSA-PSS signatures (20 min)
+
+- Step-Id: `20261211-0339-wycheproof-rsa-pss`
+- Task: `SP-CRYPTO-VECTORS`, requirement `CLIB-15`
+- When: '2026-12-11 03:19' - '2026-12-11 03:39' by `date` (start = previous commit time)
+- Model: `Claude Opus 5.5`
+- Change: `tools/wycheproof-subset.py --set rsa-pss` derives `tests/fixtures/external/wycheproof/c0cfeee0/rsa-pss-subset.json` (`rsa_pss_{2048,3072}_sha256_mgf1_32_test.json`, 108 cases each; manifest alias `wycheproof.rsa-pss-subset`; README). `wycheproof_rsa_signature_vectors()` also runs these through the existing probe INS 0x35 with algorithm 44 (`ALG_RSA_SHA_256_PKCS1_PSS`), and the physical pin is now 4278. `--set rsa-sig` regenerates the existing fixture byte for byte. No probe or firmware change.
+- Validation: RSA block alone on the asymm_crypto emulator: 740/740. `tools/test-asymm-crypto-vpcd` → `TEST:SUMMARY pass=4482 fail=0`. `./tools/fixture-path --verify` → `FIXTURES:PASS files=101`. On 22A9DEAAA3D09795 (normal UF2 `feec55dc…8d5a`; handoff entry added and removed, pgrep clean), `PICO_JCVM_SUPPORT_PROFILE=max_crypto tools/test-asymm-crypto-pcsc` → `VECTORS:PASS … wycheproof=4278 total=4455`, `TEST:SUMMARY pass=4470 fail=0`, 218 RSA-PSS Wycheproof passes, `PHYSICAL:CLEANUP_PASS`.
+- Result: RSA-PSS verification matches Wycheproof on VPCD and ARM. No finding.
+- Decision: Keep. Remaining: Wycheproof RSA OAEP and PKCS#1 decryption (they need a private key in the probe).
+- Artifacts/logs: `artifacts/logs/asymm-crypto-pcsc-20261211T022125Z.log` (git-ignored).
