@@ -37,6 +37,10 @@ Each `progress.md` record should be structured as:
 Older records use `Commit: <SHA>` lines and separate backfill commits. Those are
 historical; do not convert or "fix" them.
 
+For new review harness and evidence commits, run
+`./tools/check-step-metadata <commit>` after committing and before pushing.
+Omit the commit to check `HEAD`.
+
 Include exact measurements, important runtime output, hashes, or archived log
 paths when they materially explain how the step worked. State explicitly when a
 metric was not measured or a validation was intentionally skipped.

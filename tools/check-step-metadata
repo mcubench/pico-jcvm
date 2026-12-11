@@ -1,0 +1,53 @@
+#!/usr/bin/env python3
+"""Check the trailers and progress record in a new scoped commit."""
+
+import argparse
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def git(*args: str) -> str:
+    return subprocess.check_output(
+        ["git", "-C", str(ROOT), *args], text=True,
+    )
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("commit", nargs="?", default="HEAD")
+    args = parser.parse_args()
+
+    try:
+        commit = git("rev-parse", "--verify", "--end-of-options",
+                     f"{args.commit}^{{commit}}").strip()
+        trailers = git("show", "-s", "--format=%(trailers:only,unfold)", commit)
+        step_ids = re.findall(r"^Step-Id:[ \t]*(.*)$", trailers, re.I | re.M)
+        models = re.findall(r"^Agent-Model:[ \t]*(.*)$", trailers, re.I | re.M)
+        if len(step_ids) != 1 or not re.fullmatch(
+            r"[0-9]{8}-[0-9]{4}-[a-z0-9]+(?:-[a-z0-9]+)*", step_ids[0]
+        ):
+            raise ValueError("expected one Step-Id trailer in YYYYMMDD-HHMM-short-slug form")
+        if len(models) != 1 or not models[0].strip():
+            raise ValueError("expected one nonempty Agent-Model trailer")
+
+        record = f"- Step-Id: `{step_ids[0]}`"
+        progress = git("show", f"{commit}:progress.md")
+        patch = git("diff-tree", "--root", "--no-commit-id", "-p", "--unified=0",
+                    commit, "--", "progress.md")
+        if progress.splitlines().count(record) != 1 or "+" + record not in patch.splitlines():
+            raise ValueError("expected one matching Step-Id record added to progress.md")
+    except (ValueError, subprocess.CalledProcessError) as error:
+        print(f"STEP_METADATA:FAIL {error}", file=sys.stderr)
+        return 1
+
+    print(f"STEP_METADATA:PASS commit={commit} step_id={step_ids[0]}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

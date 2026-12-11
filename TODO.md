@@ -524,9 +524,10 @@ source and evidence only. Formal status remains with the independent reviewer or
   Require positive evidence that SELECT ran and returned the expected rejection
   in `tools/test-return-type-vpcd`. Verify known-good controls and show a
   setup or transport failure fails the oracle.
-- [ ] **DR-09-METADATA · change discipline.** Add a prospective check for the
-  matching Step-Id, progress entry, and Agent-Model trailer on new review
-  harness and evidence changes. Preserve historical commits and records.
+- [x] **DR-09-METADATA · change discipline.** Done in
+  `20261211-0758-check-step-metadata`. Run `tools/check-step-metadata` before
+  pushing new review harness and evidence commits. Historical commits and
+  records are unchanged.
 - [x] **DR-09-README · INV-08 / INV-23.** Done in `20261210-2103-readme-measured-support`. Replace the ranking with measured
   support, or substantiate it with a dated comparison, exact normal image,
   profile, and pinned JCAlgTest pair.

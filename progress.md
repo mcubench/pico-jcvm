@@ -45365,3 +45365,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The plan distinguishes today's 47 unit runners plus the requirements test, 43 VPCD runners and 16 physical runners from the narrower archived runs. It records `skip=` as an evidence check even when a mixed run exits 0.
 - Decision: Retain the previous scoped results and rollback cleanup evidence. Diagnostic injection and watchdog reset results leave controlled power-tear acceptance open.
 - Artifacts/logs: `artifacts/logs/pcsc-preflight-vpcd-tier-2-20261210.log`, `artifacts/logs/physical-tier-22A9-listed-20261210.log`.
+
+## 2026-12-11 Check scoped commit metadata before push (2 min)
+
+- Step-Id: `20261211-0758-check-step-metadata`
+- Task: `DR-09-METADATA`
+- When: '2026-12-11 07:57 CET' - '2026-12-11 07:59 CET'
+- Model: `GPT-6`
+- Change: Add `tools/check-step-metadata` and document its use for new review harness and evidence commits. Check the commit's trailers and require one matching Step-Id added to its progress record.
+- Validation: The new checker passes `158e2aeb` and `1c7f3c03` and rejects historical `3dbfe6b8` for the missing Step-Id. A temporary Git repository verified a valid commit and rejection of a reused progress entry, missing model, duplicate trailer and duplicate progress record. `tools/security-requirements check` and `git diff --check` passed.
+- Result: The check reads committed Git objects, so uncommitted changes from other sessions cannot supply a missing record.
+- Decision: Run the check on new commits as documented. Keep historical records intact.
+- Artifacts/logs: none.
