@@ -281,6 +281,53 @@ public final class JCTransactionProbe extends Applet {
     return offset;
   }
 
+  private static byte[] callerRoot;
+
+  // RV-20261106-01: depth frames below the caller, the leaf indexes past
+  // callerRoot (VM ArrayIndexOutOfBoundsException).
+  private static short throwFromDepth(short depth) {
+    if (depth == 0) return callerRoot[5];
+    return (short)(throwFromDepth((short)(depth - 1)) + 1);
+  }
+
+  // The middle frame converts the VM exception into ISOException 6A88.
+  private static short rethrowFromDepth(short depth) {
+    try {
+      return throwFromDepth(depth);
+    } catch (ArrayIndexOutOfBoundsException exception) {
+      ISOException.throwIt((short)0x6A88);
+    }
+    return 0;
+  }
+
+  // Returns {AIOOBE caught, caller locals and root intact, 6A88 caught}.
+  private static void callerStateAfterNestedErrors(byte[] buffer) {
+    if (callerRoot == null) {
+      callerRoot = new byte[2];
+      callerRoot[0] = 0x11;
+      callerRoot[1] = 0x22;
+    }
+    short marker = (short)0x5A5A;
+    int wide = 0x12345678;
+    byte[] root = callerRoot;
+    byte caught = 0;
+    byte rethrown = 0;
+    try {
+      marker = (short)(marker + throwFromDepth((short)3));
+    } catch (ArrayIndexOutOfBoundsException exception) {
+      caught = 1;
+    }
+    try {
+      wide = wide + rethrowFromDepth((short)3);
+    } catch (ISOException exception) {
+      rethrown = exception.getReason() == (short)0x6A88 ? (byte)1 : (byte)0;
+    }
+    buffer[0] = caught;
+    buffer[1] = (marker == (short)0x5A5A && wide == 0x12345678 && root == callerRoot &&
+                 root[0] == 0x11 && root[1] == 0x22) ? (byte)1 : (byte)0;
+    buffer[2] = rethrown;
+  }
+
   private static short countFrames(short remaining) {
     if (remaining == 0) return 1;
     return (short)(countFrames((short)(remaining - 1)) + 1);
@@ -2926,6 +2973,11 @@ public final class JCTransactionProbe extends Applet {
         length = 1;
         break;
       }
+      case (byte)198:
+        // RV-20261106-01: caller state after nested errors.
+        callerStateAfterNestedErrors(buffer);
+        length = 3;
+        break;
       case (byte)197:
         // REV6-B4: depth 0 in install, 1 inside, abort restored r[1]=5 and
         // r[3]=0, commit kept r[4]=8, depth 0 afterwards.

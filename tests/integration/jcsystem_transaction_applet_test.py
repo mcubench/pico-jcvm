@@ -53,7 +53,7 @@ def main() -> int:
     parser.add_argument("--timeout", type=float, default=300)
     parser.add_argument("--log", type=Path)
     parser.add_argument(
-        "--case", type=int, action="append", choices=range(1, 198),
+        "--case", type=int, action="append", choices=range(1, 199),
         help="run only this numbered APDU case; may be repeated",
     )
     parser.add_argument(
@@ -393,6 +393,7 @@ def main() -> int:
                     (135, b"\x03", "Util.arrayCompare rejects null and negative length"),
                     (136, b"\x01", "JCSystem.isTransient(null) returns NOT_A_TRANSIENT_OBJECT"),
                     (137, b"\x01", "APDU.receiveBytes before incoming state reports ILLEGAL_USE"),
+                    (198, b"\x01\x01\x01", "RV-01 caller locals and root survive nested errors and a frame overflow"),
                     (138, b"", "short APDU outgoing length above 256 reports BAD_LENGTH"),
                     (139, b"", "outgoing length above the no-chaining limit reports BAD_LENGTH"),
                     (140, b"\x42", "completed APDU output survives a warning status"),
@@ -520,6 +521,22 @@ def main() -> int:
                             raise RuntimeError(f"{label}: unexpected response data")
                         print("TEST:PASS RV-20261106-43 frame allocation failure "
                               "is contained and the session recovers")
+                        continue
+                    if p1 == 198:
+                        # RV-20261106-01: an AIOOBE 4 frames down is caught by
+                        # the caller and a middle frame's 6A88 reaches it, with
+                        # the caller's locals and root intact; after an
+                        # uncatchable 65-frame overflow the same session
+                        # repeats the check.
+                        before = exchange(connection, bytes((0x80, 0, p1, 0, 0)),
+                                          "caller state after nested errors")
+                        overflow = exchange(connection, bytes((0x80, 0, 125, 63, 0)),
+                                            "65th frame aborts the APDU", b"\x6f\x00")
+                        after = exchange(connection, bytes((0x80, 0, p1, 0, 0)),
+                                         "caller state after the overflow")
+                        if before != expected or overflow or after != expected:
+                            raise RuntimeError(f"{label}: before={before.hex()} after={after.hex()}")
+                        print(f"TEST:PASS {label}")
                         continue
                     if p1 == 125:
                         # process() consumes one frame. Depth 62 adds 63

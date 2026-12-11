@@ -44963,3 +44963,21 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: A foreign-owned reference keeps its identity through a dup_x shuffle in another context and the SIO return, on VPCD and ARM. No finding.
 - Decision: Keep. The RV-60 physical items are covered. RV-01 integrated caller-state preservation through nested errors remains.
 - Artifacts/logs: `artifacts/logs/sio-cross-aid-physical-20261211T032710Z.log` (git-ignored).
+
+## 2026-12-11 RV-20261106-01: caller state through nested errors and a frame overflow (3 min)
+
+- Step-Id: `20261211-0430-rv01-caller-state`
+- Task: `RV-20261106-01` / BCV-04 (P0 batch with CAPIN-04 and RV-60): "Verify caller PC/locals/roots and same-session health through nested errors and stack boundaries"
+- When: '2026-12-11 04:27' - '2026-12-11 04:30' by `date` (start = previous commit time)
+- Model: `Claude Opus 5.5`
+- Change:
+  - New `JCTransactionProbe` case `(byte)198` (local fixture, helper method because of the converter's int-local limit in `process()`).
+  - The caller holds a short, an int and a reference local plus a persistent root array.
+  - A VM AIOOBE thrown four frames down must reach the caller's catch, and a middle frame's ISOException 6A88 must reach the caller.
+  - The case answers {AIOOBE caught, locals and root intact, 6A88 caught}.
+  - The VPCD test and the physical probe run case 198, then the 65-frame overflow (StackOverflow has no Java mapping, so it aborts the APDU with 6F00), then case 198 again in the same session.
+  - No firmware change.
+- Validation: `tools/test-jcsystem-transaction-applet --case 198 --case 125` → 4/0. Full `tools/test-jcsystem-transaction-applet` → `TEST:SUMMARY pass=186 fail=0`. On 22A9DEAAA3D09795 (normal UF2 `feec55dc…8d5a`; pgrep clean, handoff `- none`), `tools/test-jcsystem-transaction-physical` → `rv01_caller_state_after_nested_errors`, `rv01_frame_overflow_aborts_apdu`, `rv01_caller_state_after_overflow` and the CAPIN-04 checks pass, `JC_SYSTEM_PHYSICAL:PASS`, `CLEANUP_PASS`.
+- Result: Exception unwinding restores the catching caller's locals and roots on VPCD and ARM, and a frame overflow leaves the session healthy. No finding.
+- Decision: Keep. The CAPIN-04/RV-01/RV-60 physical batch now has current-image evidence (injected allocation failure stays a diagnostic PC hook). HOST-01 (Windows) remains external.
+- Artifacts/logs: `artifacts/logs/jcsystem-transaction-physical-20261211T033002Z.log` (git-ignored).

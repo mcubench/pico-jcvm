@@ -348,6 +348,12 @@ public final class JCSystemTransactionPhysicalProbe {
       expectRaw(channel, "80007D3E00", "3F9000", "capin04_64_frames_usable");
       expectRaw(channel, "80007D3F00", "6F00", "capin04_65th_frame_rejected");
       expectRaw(channel, "80007D3E00", "3F9000", "capin04_64_frames_after_rejection");
+      // RV-20261106-01: caller locals and root survive a VM exception four
+      // frames down and a middle frame's ISOException, also after the
+      // uncatchable 65-frame overflow in the same session.
+      expectRaw(channel, "8000C60000", "0101019000", "rv01_caller_state_after_nested_errors");
+      expectRaw(channel, "80007D3F00", "6F00", "rv01_frame_overflow_aborts_apdu");
+      expectRaw(channel, "8000C60000", "0101019000", "rv01_caller_state_after_overflow");
 
       byte[] overflow = probe(channel, 83);
       if (overflow.length != 2 || (overflow[0] & 0xff) != 3 ||

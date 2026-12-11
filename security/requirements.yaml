@@ -2077,6 +2077,11 @@ requirements:
     a switch, ret, a return or athrow (src/cap_instruction_boundaries.hpp). tools/test-cap-instruction-boundaries 26/26;
     tools/test-cap-malformed-vpcd --mutation fall-through rejected at LOAD (red before the fix: stored, process 6F00);
     tools/test-cap-malformed-physical on 22A9DEAAA3D09795 fall-through LOAD 6A80 (20261210-2229-bcv04-fall-through).'
+  - 'Agent update 2026-12-11 (status unchanged): RV-20261106-01 integrated caller state. JCTransactionProbe case 198: a VM
+    ArrayIndexOutOfBoundsException four frames down is caught by the caller, and a middle frame''s ISOException 6A88 reaches
+    it, with the caller''s short, int and reference locals and its root array intact; after an uncatchable 65-frame overflow
+    (6F00) the same session repeats the check. tools/test-jcsystem-transaction-applet 186/0 and
+    tools/test-jcsystem-transaction-physical on 22A9 (normal UF2 feec55dc...8d5a) pass (20261211-0430-rv01-caller-state).'
   owner: independent reviewer agent 2026-11-30
 - id: BCV-05
   kind: requirement
