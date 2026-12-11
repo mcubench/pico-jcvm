@@ -4860,6 +4860,11 @@ requirements:
     family_without_kat_fails_closed red before, green after. Per-profile nm audit of the 8 predefined PC builds: hookless
     families are only ones whose features the profile does not enable. ARM normal cycle on 22A9 PASS (UF2
     94e3f317...ecec), physical transaction 42/0 (20261211-0515-kat-missing-hook-fails-closed).'
+  - 'Agent evidence 2026-12-11 (status unchanged): tools/test-selftest-vpcd
+    (20261211-0749-kat-jcalgtest-support) replays support APDUs against the unchanged jc305 CAP
+    in diagnostic VPCD. Masked SHA-256, RSA and EC each return reason 3 for the selected algorithm.
+    Masked AES or RNG prevents applet initialization with F103; the separate factory matrix
+    confirms those gates. Every forced mask emits its boot FAULT.'
   owner: ''
   planned_fix: 'Fix planned 2026-12-06, plan item B10 in docs/fix_plan_review_20261206.md. Pointer only, not evidence or a status change.'
 - id: CLIB-02

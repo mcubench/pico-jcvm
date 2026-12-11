@@ -465,8 +465,12 @@ source and evidence only. Formal status remains with the independent reviewer or
   requires changing the approved failure policy or an invariant.
   2026-12-10 (`20261210-1840-boot-kat-gates`): factory and operation gates,
   one checked entropy entry point, VPCD forced-failure matrix and healthy
-  max_crypto hardware boot done. Open: baseline hardware boot, JCAlgTest
-  support probe under a forced mask, restored-object gates, hardware SHA-256.
+  max_crypto hardware boot done.
+  2026-12-11 (`20261211-0749-kat-jcalgtest-support`): forced-mask JCAlgTest
+  support replay passes for SHA-256, RSA and EC. The unchanged jc305 applet
+  returns F103 before dispatch under AES or RNG failure because initialization
+  requires both engines. The separate factory probe verifies those gates.
+  Open: baseline hardware boot, restored-object gates, hardware SHA-256.
 - [ ] **DR-09-ARRAY-LEGACY · REV6-B11 · BCV-15 / INV-13 / INV-18.**
   Resolve restored typed-array components from trusted defining-package
   provenance where available. Fail closed when provenance is unavailable.

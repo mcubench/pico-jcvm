@@ -45322,3 +45322,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The panic is the throw path running out of memory while a large graph becomes persistent. Making it catchable is not enough: the half-written graph must also be rolled back or swept, or the card loses persistent capacity across reboots. Today's panic acts as a tear and discards it.
 - Decision: Leave RV17-OOM open with that design requirement. Not committing a fix that trades a reset for persistent capacity loss.
 - Artifacts/logs: `artifacts/logs/rv17-oom-{cycle,cycle2,cycle3,cycle4,restore,telemetry,diag,diag2}-*22A9-20261211.log`, `artifacts/logs/rv17-oom-{telemetry,split,diag,diag2}-serial-22A9-20261211.log`, `artifacts/logs/heap-graph-physical-20261211T{061246,062601}Z.log` (git-ignored).
+
+## 2026-12-11 Replay JCAlgTest support probes under forced boot KAT failure (5 min)
+
+- Step-Id: `20261211-0749-kat-jcalgtest-support`
+- Task: `DR-09-KAT / REV6-B10 / CLIB-01 / SEC_INV_015 / INV-08 / INV-23`
+- When: '2026-12-11 07:49 CET' - '2026-12-11 07:54 CET'
+- Model: `GPT-6`
+- Change: Add six JCAlgTest support probes to the existing forced-mask VPCD runner. Replay the client support APDUs against the unchanged pinned 1.8.5/jc305 CAP and retain the separate native factory and SCP03 checks.
+- Validation: `./tools/fixture-path --verify` (102 files), `CHOUPI_ENABLE_TEST_HOOKS=ON ./tools/build-pc --profile max_crypto`, and `tools/env python3 tests/integration/test_selftest_factories_vpcd.py` (14/14). The full `tools/test-selftest-vpcd` wrapper passes (3/3) and restores the normal PC build with test hooks OFF. With hooks OFF, the SHA-256 forced-mask test correctly fails on reason 0 instead of 3. Each of the five forced-mask logs records the correct boot FAULT. `tools/security-requirements check` reports zero errors and the dashboard was regenerated.
+- Result: The healthy replay returns the exact version and six supported rows. Masked SHA-256, RSA and EC each report reason 3 for the selected algorithm and leave other rows supported. The first run exposed that masked AES and RNG prevent JCAlgTest from dispatching any command. The CAP's delayed allocation creates these engines, so both version and support commands return F103 (CryptoException reason 3). The existing focused factory tests confirm that the other families stay usable.
+- Decision: Keep the approved fail-closed behavior and the unchanged CAP. Scope the evidence to diagnostic VPCD APDU replay. Physical baseline boot, restored-object gates and the hardware SHA-256 KAT question remain open.
+- Artifacts/logs: `artifacts/logs/kat-support-matrix.log` and per-mask logs linked by the runner.
