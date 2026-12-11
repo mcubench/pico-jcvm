@@ -86,7 +86,7 @@ normal image where practical. Measure before optimizing.
 
 ### CAPIN-09
 
-- [ ] Complete end-to-end `itableswitch` execution checks for case and default selection with bounds outside the signed-short range. Host tests cover decoder width and truncation, plus runtime case-offset selection at both signed-int limits and default selection without reading the table.
+- [x] Complete end-to-end `itableswitch` execution checks for case and default selection with bounds outside the signed-short range. Done (`20261211-0551-capin09-itableswitch`): JCTransactionProbe cases 201/202 compile to `itableswitch` (opcode 0x74, tables 32766..32769 and -32770..-32767). All four cases and both defaults select correctly on VPCD and on ARM (22A9, 12/12). Host tests cover decoder width and truncation, plus runtime case-offset selection at both signed-int limits and default selection without reading the table.
 
 ### CAPIN-10
 

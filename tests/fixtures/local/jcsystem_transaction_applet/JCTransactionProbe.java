@@ -424,6 +424,27 @@ public final class JCTransactionProbe extends Applet {
     }
   }
 
+  // CAPIN-09: dense int switches across both signed-short boundaries.
+  private static byte intSwitchHigh(int value) {
+    switch (value) {
+      case 32766: return 1;
+      case 32767: return 2;
+      case 32768: return 3;
+      case 32769: return 4;
+      default: return 0x0F;
+    }
+  }
+
+  private static byte intSwitchLow(int value) {
+    switch (value) {
+      case -32770: return 1;
+      case -32769: return 2;
+      case -32768: return 3;
+      case -32767: return 4;
+      default: return 0x0F;
+    }
+  }
+
   // Daily review 2026-12-11 #3: subclasses with their own fields.
   static final class ShortFieldISOException extends ISOException {
     short decoy = (short)0x9000;
@@ -2990,6 +3011,16 @@ public final class JCTransactionProbe extends Applet {
         length = 1;
         break;
       }
+      case (byte)201:
+        // CAPIN-09: itableswitch around +32768; P2 selects 32765..32770.
+        buffer[0] = intSwitchHigh(32765 + (buffer[ISO7816.OFFSET_P2] & 0xFF));
+        length = 1;
+        break;
+      case (byte)202:
+        // CAPIN-09: itableswitch around -32768; P2 selects -32771..-32766.
+        buffer[0] = intSwitchLow(-32771 + (buffer[ISO7816.OFFSET_P2] & 0xFF));
+        length = 1;
+        break;
       case (byte)200:
         // Daily review 2026-12-11 #1: read the case 187 PIN without changing it.
         if (persistentPin == null) ISOException.throwIt(ISO7816.SW_CONDITIONS_NOT_SATISFIED);

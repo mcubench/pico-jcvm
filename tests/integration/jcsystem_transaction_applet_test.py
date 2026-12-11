@@ -53,7 +53,7 @@ def main() -> int:
     parser.add_argument("--timeout", type=float, default=300)
     parser.add_argument("--log", type=Path)
     parser.add_argument(
-        "--case", type=int, action="append", choices=range(1, 201),
+        "--case", type=int, action="append", choices=range(1, 203),
         help="run only this numbered APDU case; may be repeated",
     )
     parser.add_argument(
@@ -474,6 +474,8 @@ def main() -> int:
                     (149, b"\x01\x01", "INSTALL lets the applet begin and commit its own transaction"),
                     # Review 2026-11-27 #21 and #27, fixed.
                     (156, b"", "uncaught applet ISOException subclass keeps its status word"),
+                    (201, b"", "CAPIN-09 itableswitch across +32768 selects cases and default"),
+                    (202, b"", "CAPIN-09 itableswitch across -32768 selects cases and default"),
                     (158, b"\x00", "athrow of a non-Throwable object raises SecurityException"),
                 )
                 selected_cases = (
@@ -731,6 +733,16 @@ def main() -> int:
                         data = exchange(connection, bytes.fromhex("00CB3FFF00"), label)
                         if data != expected:
                             raise RuntimeError(f"{label}: expected {expected.hex()}, got {data.hex()}")
+                        print(f"TEST:PASS {label}")
+                        continue
+                    if p1 in (201, 202):
+                        # P2 0..5 maps to the value below the table, the four
+                        # cases, and the value above it.
+                        for p2, want in enumerate((0x0F, 1, 2, 3, 4, 0x0F)):
+                            got = exchange(connection, bytes((0x80, 0, p1, p2, 0)),
+                                           f"{label} p2={p2}")
+                            if got != bytes((want,)):
+                                raise RuntimeError(f"{label} p2={p2}: expected {want:02x}, got {got.hex()}")
                         print(f"TEST:PASS {label}")
                         continue
                     if p1 == 156:

@@ -45161,3 +45161,21 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: An applet can catch a native allocation failure as SystemException.NO_RESOURCE.
 - Decision: Keep. The SIO remote-exception mapping (`jni.cpp`, FullMemoryException → Throwable type) is unchanged.
 - Artifacts/logs: `artifacts/logs/fullmem-noresource-{cycle,transaction}-22A9-20261211.log`, `artifacts/logs/cycle-choupi-20261211T044738Z.log` (git-ignored).
+
+## 2026-12-11 CAPIN-09: end-to-end itableswitch across both signed-short boundaries (3 min)
+
+- Step-Id: `20261211-0551-capin09-itableswitch`
+- Task: CAPIN-09 (the fixture gap: no pinned deployment contains `itableswitch`).
+- When: '2026-12-11 05:48' - '2026-12-11 05:51' by `date`
+- Model: `Claude Opus 5.5`
+- Change:
+  - Fixture: local test probe `JCTransactionProbe` (already converted with `-i`) gains `intSwitchHigh`/`intSwitchLow`, dense int switches over 32766..32769 and -32770..-32767. Cases 201/202 call them with P2 selecting the values from just below to just above each table.
+  - The built Method component contains both tables, each preceded by opcode 0x74 (`itableswitch`).
+  - `jcsystem_transaction_applet_test.py` checks P2 0..5 → 0F,01,02,03,04,0F for both. `JCSystemTransactionPhysicalProbe` runs the same 12 checks.
+  - No firmware change.
+- Validation:
+  - VPCD: `--case 201 --case 202` pass; full `tools/test-jcsystem-transaction-applet` 189/0.
+  - Physical on 22A9DEAAA3D09795 (normal UF2 `b9fa5de8…963e`): 12 `capin09_*` PASS, `TEST:SUMMARY pass=42 fail=0`, cleanup PASS.
+- Result: Normal full-VM `itableswitch` case and default selection across ±32768 is verified on host and ARM.
+- Decision: CAPIN-09 complete. `ilookupswitch` is not covered here.
+- Artifacts/logs: `artifacts/logs/capin09-itableswitch-physical-22A9-20261211.log`, `artifacts/logs/jcsystem-transaction-physical-20261211T045058Z.log` (git-ignored).

@@ -354,6 +354,14 @@ public final class JCSystemTransactionPhysicalProbe {
       expectRaw(channel, "8000C60000", "0101019000", "rv01_caller_state_after_nested_errors");
       expectRaw(channel, "80007D3F00", "6F00", "rv01_frame_overflow_aborts_apdu");
       expectRaw(channel, "8000C60000", "0101019000", "rv01_caller_state_after_overflow");
+      // CAPIN-09: itableswitch case and default selection across +/-32768.
+      String[] intSwitch = {"0F", "01", "02", "03", "04", "0F"};
+      for (int p2 = 0; p2 < intSwitch.length; p2++) {
+        expectRaw(channel, String.format("8000C9%02X00", p2), intSwitch[p2] + "9000",
+            "capin09_itableswitch_high_p2_" + p2);
+        expectRaw(channel, String.format("8000CA%02X00", p2), intSwitch[p2] + "9000",
+            "capin09_itableswitch_low_p2_" + p2);
+      }
       // Daily review 2026-12-11 #3: uncaught ISOException subclasses with no,
       // a short (0x9000) or a reference field keep the inherited reason.
       for (int kind = 0; kind < 3; kind++) {
