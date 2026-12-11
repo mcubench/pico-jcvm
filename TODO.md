@@ -23,8 +23,6 @@ normal image where practical. Measure before optimizing.
   for [CAPIN-04](#capin-04), RV-01 caller-state recovery and RV-60
   invalid-operand recovery and cross-AID SIO.
   See [review acceptance](#open-review-acceptance) for the open cases.
-  **In progress (Codex).** Coordinating the CAPIN-04 / RV-01 / RV-60 / SIO
-  release-candidate batch under HOST-01. The Windows reply remains external.
   **In progress (Codex, 2026-12-11) for the release-candidate batch.** Prepare
   the normal empty-card candidate and verify the frame limit and authorized
   cross-AID SIO controls. The Windows reply remains an external dependency.
@@ -507,6 +505,8 @@ without changing independent or formal verdicts.
 
 ### Firmware and persistence
 
+- [ ] **DR-11-ISO-STATUS · INV-07. In progress (Codex).** Preserve an
+  uncaught ISOException subclass's inherited reason when it declares fields.
 - [ ] **DR-09-RSA-CRT · REV6-B1 · CLIB-06 / INV-20.**
   Apply independent blinding and public-width padding to CRT verification.
   Retain all three fault checks and verify healthy RSA known answers. Measure
