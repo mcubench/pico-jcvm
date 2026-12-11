@@ -31,6 +31,18 @@ for case_number in 184 191 192 193 194; do
   python3 "${repo_root}/tests/integration/jcsystem_transaction_applet_test.py" \
     --case "${case_number}" --inject-array-handle "$@" 2>&1 | grep -E "TEST:(PASS|FAIL|SUMMARY)"
 done
+# Daily review 2026-12-11 #1: case 187's restore fails at the durable commit.
+# A restart from the same memory then checks what the store published.
+pin_memory="${repo_root}/build/jcsystem-transaction-probe/ownerpin-restore-commit.bin"
+pin_log="${log_dir}/ownerpin-restore-commit-emulator.log"
+python3 "${repo_root}/tests/integration/jcsystem_transaction_applet_test.py" \
+  --memory "${pin_memory}" --log "${pin_log}" --case 187 --inject-ownerpin-restore-commit "$@" 2>&1 |
+  grep -E "TEST:(PASS|FAIL|SUMMARY)"
+read -r pin_package pin_class < <(grep -oE "VPCD:APPLET_INSTALLED package-id=[0-9]+ class-index=[0-9]+" \
+  "${pin_log}" | sed -E 's/.*package-id=([0-9]+) class-index=([0-9]+)/\1 \2/')
+python3 "${repo_root}/tests/integration/jcsystem_transaction_applet_test.py" \
+  --memory "${pin_memory}" --restore-existing --package-id "${pin_package}" \
+  --class-index "${pin_class}" --case 200 "$@" 2>&1 | grep -E "TEST:(PASS|FAIL|SUMMARY)"
 # Daily review 2026-12-11 #2: the copy of a transient workspace array.
 python3 "${repo_root}/tests/integration/jcsystem_transaction_applet_test.py" \
   --case 199 --inject-array-copy "$@" 2>&1 | grep -E "TEST:(PASS|FAIL|SUMMARY)"

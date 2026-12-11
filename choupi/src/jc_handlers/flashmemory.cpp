@@ -2506,23 +2506,56 @@ void FlashMemory_Handler::setPersistentFieldDurable_Byte(const fs::Tag &tag,
   }
   const uint8_t data[] = {FieldType::FIELD_TYPE_BYTE,
                           static_cast<uint8_t>(value)};
-  // Not part of the transaction: if this record was already written inside
-  // it, make a rollback restore the new value (as for non-atomic array
-  // updates), instead of capturing a fresh snapshot.
+  // Before-image of the staged record. If the commit fails, it goes back into
+  // staging so no later sync, commit or rollback publishes the new value (an
+  // OwnerPIN retry count must stay charged; daily review 2026-12-11 #1).
+  std::vector<uint8_t> previous;
+  const bool previous_existed = fs_exists(tag.value, tag.len) != 0;
+  if (previous_existed) {
+    uint32_t length = 0;
+    if (fs_length(tag.value, tag.len, &length) != 0) {
+      throw Exceptions::IOException;
+    }
+    previous.resize(length);
+    if (length != 0 &&
+        fs_read(tag.value, tag.len, previous.data(), length) != 0) {
+      throw Exceptions::IOException;
+    }
+  }
+  throw_persistent_write_status(
+      fs_write(tag.value, tag.len, data, sizeof(data)));
+  bool commit_failed = false;
+#if defined(PC_VERSION) && defined(CHOUPI_ENABLE_TEST_HOOKS)
+  // Set by the OwnerPIN restore hook: this commit fails as without a journal.
+  const char *commit_hook = std::getenv("CHOUPI_TEST_FAIL_DURABLE_COMMIT_ONCE");
+  if (commit_hook != nullptr && commit_hook[0] == '1') {
+    unsetenv("CHOUPI_TEST_FAIL_DURABLE_COMMIT_ONCE");
+    commit_failed = true;
+  }
+#endif
+  if (commit_failed || fs_commit_tag(tag.value, tag.len) != 0) {
+    // The value could not be made durable now (no usable journal inside a
+    // transaction). Restage the durable value; if that fails, stop all
+    // persistent access until recovery. Callers must not continue as if the
+    // write happened.
+    if (!previous_existed ||
+        fs_write(tag.value, tag.len, previous.data(), previous.size()) != 0) {
+      persistent_write_recovery_required = true;
+    }
+    wipe_bytes(previous);
+    Context::getActiveContext().setPendingSystemExceptionReason(
+        5); // SystemException.NO_RESOURCE
+    throw Exceptions::SystemException;
+  }
+  wipe_bytes(previous);
+  // Not part of the transaction: now that the value is durable, make a
+  // rollback of a transaction that already wrote this record restore it (as
+  // for non-atomic array updates) instead of the older snapshot.
   for (auto &snapshot : persistent_write_snapshots) {
     if (tags_equal(snapshot.tag, tag)) {
       snapshot.existed = true;
       snapshot.data.assign(data, data + sizeof(data));
     }
-  }
-  throw_persistent_write_status(
-      fs_write(tag.value, tag.len, data, sizeof(data)));
-  if (fs_commit_tag(tag.value, tag.len) != 0) {
-    // The value could not be made durable now (no usable journal inside a
-    // transaction). Fail closed: callers must not continue as if it were.
-    Context::getActiveContext().setPendingSystemExceptionReason(
-        5); // SystemException.NO_RESOURCE
-    throw Exceptions::SystemException;
   }
 }
 

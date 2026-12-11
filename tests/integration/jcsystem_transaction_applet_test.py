@@ -53,7 +53,7 @@ def main() -> int:
     parser.add_argument("--timeout", type=float, default=300)
     parser.add_argument("--log", type=Path)
     parser.add_argument(
-        "--case", type=int, action="append", choices=range(1, 200),
+        "--case", type=int, action="append", choices=range(1, 201),
         help="run only this numbered APDU case; may be repeated",
     )
     parser.add_argument(
@@ -66,6 +66,11 @@ def main() -> int:
         "--inject-array-alloc", action="store_true",
         help=("REV6-B12: with a CHOUPI_ENABLE_TEST_HOOKS PC build, fail the "
               "allocation of a 4660-entry array during case 184"),
+    )
+    parser.add_argument(
+        "--inject-ownerpin-restore-commit", action="store_true",
+        help=("Daily review 2026-12-11 #1: with a CHOUPI_ENABLE_TEST_HOOKS PC build, "
+              "fail case 187's retry-count restore at the durable commit"),
     )
     parser.add_argument(
         "--inject-array-copy", action="store_true",
@@ -135,6 +140,8 @@ def main() -> int:
         os.environ["CHOUPI_TEST_FAIL_ARRAY_ALLOC_SIZE"] = "4660"
     if args.inject_array_handle:
         os.environ["CHOUPI_TEST_FAIL_ARRAY_HANDLE_SIZE"] = "4660"
+    if args.inject_ownerpin_restore_commit:
+        os.environ["CHOUPI_TEST_FAIL_OWNERPIN_RESTORE_COMMIT_ONCE"] = "1"
     if args.inject_array_copy:
         os.environ["CHOUPI_TEST_FAIL_ARRAY_COPY_SIZE"] = "203"
     if args.inject_scratch_alloc:
@@ -393,6 +400,10 @@ def main() -> int:
                 )
                 if args.case and 131 in args.case:
                     cases += ((131, b"\xff\xff", "read back oversized ArrayLogic writes"),)
+                if args.restore_existing and args.case and 200 in args.case:
+                    # Daily review 2026-12-11 #1, after --inject-ownerpin-restore-commit.
+                    cases += ((200, b"\x02\x00",
+                               "case 187's PIN stays charged after a failed restore commit and a restart"),)
                 cases += (
                     (74, b"", "unknown AID SELECT preserves the current applet"),
                     (133, b"\x11", "abort restores an ordinary local array"),
@@ -529,6 +540,23 @@ def main() -> int:
                             raise RuntimeError(f"{label}: unexpected response data")
                         print("TEST:PASS RV-20261106-43 frame allocation failure "
                               "is contained and the session recovers")
+                        continue
+                    if p1 == 187 and args.inject_ownerpin_restore_commit:
+                        # The restore after a correct PIN fails at the durable
+                        # commit: the attempt stays charged (2 of 3) in this
+                        # session. The runner then restarts the emulator from
+                        # this memory (--restore-existing --case 200) to check
+                        # what the store publishes; no further 187 here, since
+                        # update() would reset the count.
+                        injected = exchange(connection, bytes((0x80, 0, p1, 0, 0)),
+                                            "OwnerPIN restore fails at the commit")
+                        synced = exchange(connection, bytes((0x80, 0, 200, 0, 0)),
+                                          "tries after the APDU-end sync")
+                        if injected != b"\xe5\x00\x02\x00" or synced != b"\x02\x00":
+                            raise RuntimeError(
+                                f"{label}: injected={injected.hex()} synced={synced.hex()}")
+                        print(f"TEST:PASS {label}: a failed restore commit stays charged "
+                              "in the session", flush=True)
                         continue
                     if p1 == 199 and args.inject_array_copy:
                         # The hook aborts the emulator (the ARM panic) when the

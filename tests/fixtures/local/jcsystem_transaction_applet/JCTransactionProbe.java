@@ -2973,6 +2973,13 @@ public final class JCTransactionProbe extends Applet {
         length = 1;
         break;
       }
+      case (byte)200:
+        // Daily review 2026-12-11 #1: read the case 187 PIN without changing it.
+        if (persistentPin == null) ISOException.throwIt(ISO7816.SW_CONDITIONS_NOT_SATISFIED);
+        buffer[0] = persistentPin.getTriesRemaining();
+        buffer[1] = (byte)(persistentPin.isValidated() ? 1 : 0);
+        length = 2;
+        break;
       case (byte)199: {
         // Daily review 2026-12-11 #2: a transient key's 203-byte storage goes
         // through Heap::addTransientArray; an allocation failure there must

@@ -63,6 +63,14 @@ void runtime_RuntimeBridge_ownerPinSetTries(
       Context::getActiveContext().setPendingSystemExceptionReason(5);
       throw Exceptions::SystemException;
     }
+    // Daily review 2026-12-11 #1: fail the restoring write at the real
+    // durable-commit boundary instead (consumed in flashmemory.cpp).
+    const char *commit_hook = std::getenv("CHOUPI_TEST_FAIL_OWNERPIN_RESTORE_COMMIT_ONCE");
+    if (commit_hook != nullptr && commit_hook[0] == '1' && commit_hook[1] == '\0' &&
+        tries > instance->getField_Byte(kTriesLeftField)) {
+      unsetenv("CHOUPI_TEST_FAIL_OWNERPIN_RESTORE_COMMIT_ONCE");
+      setenv("CHOUPI_TEST_FAIL_DURABLE_COMMIT_ONCE", "1", 1);
+    }
 #endif
     instance->setField_ByteDurable(kTriesLeftField, tries);
   } catch (...) {

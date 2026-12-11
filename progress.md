@@ -45006,3 +45006,32 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Native workspace array copies now fail inside the recovery scope instead of panicking.
 - Decision: Keep. Open, as noted in TODO: a native `FullMemoryException` (KeyBuilder) reaches the applet as 6F00 rather than SystemException.NO_RESOURCE. Fix status for the finding stays with the reviewer. Findings #1, #3 and #4 of the same review remain open.
 - Artifacts/logs: `artifacts/logs/cycle-choupi-20261211T033717Z.log`, `artifacts/logs/jcsystem-transaction-physical-20261211T033754Z.log` (git-ignored).
+
+## 2026-12-11 Daily review 2026-12-11 #1: a failed durable commit no longer refunds an OwnerPIN attempt (14 min)
+
+- Step-Id: `20261211-0452-ownerpin-restore-commit-staging`
+- Task: daily review 2026-12-11 finding #1 (High). SEC_INV_022, SEC_INV_015, INV-14; SP-PIN-RESTORE-FAILURE follow-up.
+- When: '2026-12-11 04:38' - '2026-12-11 04:52' by `date` (start = previous commit time)
+- Model: `Claude Opus 5.5`
+- Finding: `FlashMemory_Handler::setPersistentFieldDurable_Byte` overwrote the matching rollback snapshots and staged the new value with `fs_write` before `fs_commit_tag`. When the commit failed, it threw but left both in place, so the next APDU-end sync (or a commit or rollback) published the value. For OwnerPIN, a failed restore of the retry count after a correct PIN therefore refunded the attempt durably.
+- Change:
+  - Fix (`choupi/src/jc_handlers/flashmemory.cpp`, CRLF kept): read the record's staged bytes first. If the commit fails, `fs_write` them back, or set `persistent_write_recovery_required` when that is impossible. Wipe the before-image, and update the rollback snapshots only after a successful commit.
+  - Diagnostic PC test hooks only:
+    - `CHOUPI_TEST_FAIL_OWNERPIN_RESTORE_COMMIT_ONCE` (in `ownerPinSetTries`, restoring writes only) arms `CHOUPI_TEST_FAIL_DURABLE_COMMIT_ONCE`.
+    - `setPersistentFieldDurable_Byte` consumes it at the real commit boundary. The earlier restore hook throws before the write and could not reach this.
+  - Probe: read-only case `(byte)200` (tries and validated flag).
+  - Tests: `--inject-ownerpin-restore-commit`. `tools/test-scratch-alloc-vpcd` runs case 187 with it, then restarts the emulator from the same memory (`--restore-existing`, package and class index from the install log) and runs case 200.
+- Validation:
+  - First regression version (VPCD reset within one emulator process) passed before the fix: reads came from the RAM object image. Replaced by the restart.
+  - Red (hooks build, before the fix): `TEST:FAIL case 187's PIN stays charged after a failed restore commit and a restart: expected 0200, got 0300`.
+  - Green: `tools/test-scratch-alloc-vpcd` 42 passes, 0 FAIL, including that check.
+  - Normal build: `tools/test-jcsystem-transaction-applet` 187/0, `tools/test-vpcd-persistence` `PERSISTENCE:PASS`, `tools/test-persistent-transaction` fail=0, `tools/test-security-unit --tier unit` 48/0.
+  - ARM normal max_crypto: no C/C++ warnings. Cycle on 22A9DEAAA3D09795 → `CYCLE:PASS … mode=normal sha256=2c33c387bd9ca0b576a817911954b077d5f2b57c12aa2bb7df1cfe357b70e376`, 18 `TEST:PASS`, 0 FAIL/FAULT. `tools/test-jcsystem-transaction-physical` 42/0, cleanup PASS.
+- Persistence measurement (handoff entry added and removed):
+  - Profiling UF2 `30f16ad7e668dd5ad3b61db47cb5d0b1723ea8dda23b723417ed0cebfafc3de7` (`CHOUPI_ENABLE_PROFILING=ON`, mode=diagnostic) ran the 42-case physical transaction workload under `tools/monitor`.
+  - 90 `CHOUPI:FS_APDU` rows, sync_bytes 294912 (max 45056), journal_bytes 12288 (max 2304), no FAULT/PANIC.
+  - A sequence diff against the 2026-12-10 baseline (`coldgc-install-profiling-serial`, 84 rows) shows the 84 rows identical. The only difference is six inserted rows from the frame-limit and RV-01 APDUs added today: five with zero traffic, one with journal 256 / writes 4, which is case 198's root array.
+  - The success path's flash traffic is unchanged. Normal UF2 restored afterwards (above).
+- Result: A durable byte write whose commit fails no longer leaves its value to be published later; the OwnerPIN attempt stays charged across sync and restart.
+- Decision: Keep. Not separately tested: the in-transaction rollback variant, where the tries record already has a snapshot in the same transaction. The new ordering covers it. Fix status stays with the reviewer. Findings #3 and #4 remain.
+- Artifacts/logs: `artifacts/logs/ownerpin-commit-profiling-{cycle,serial,transaction}-22A9-20261211.log`, `artifacts/logs/cycle-choupi-20261211T035108Z.log`, `artifacts/logs/jcsystem-transaction-physical-20261211T035145Z.log` (git-ignored).

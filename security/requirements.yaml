@@ -257,6 +257,14 @@ requirements:
     It now takes const JC_Array &. Regression: tools/test-scratch-alloc-vpcd case 199 with CHOUPI_TEST_FAIL_ARRAY_COPY_SIZE
     (the hook panics outside a scope, as ARM does): red before (emulator PANIC), green after (6F00, then the key builds).
     ARM max_crypto warning-free; cycle on 22A9 CYCLE:PASS normal UF2 c24d2a74...f719; physical JCSystem suite 42/0 (20261211-0438-addarray-copy-in-scope).'
+  - 'Agent update 2026-12-11 (status unchanged): daily review 2026-12-11 #1. setPersistentFieldDurable_Byte staged the new
+    value and rewrote rollback snapshots before fs_commit_tag; on commit failure both stayed, so an OwnerPIN retry-count
+    restore that failed was published by the APDU-end sync. It now restages the previous record bytes (or sets
+    persistent_write_recovery_required) and updates snapshots only after a successful commit. Regression in
+    tools/test-scratch-alloc-vpcd (CHOUPI_TEST_FAIL_OWNERPIN_RESTORE_COMMIT_ONCE fails the restore at the real commit,
+    then an emulator restart reads case 200): red before (0300 after restart), green after (0200). ARM normal cycle
+    on 22A9 PASS (UF2 2c33c387...e376); profiling UF2 FS_APDU rows of the 42-case physical workload identical to
+    2026-12-10 apart from six new non-PIN APDUs (20261211-0452-ownerpin-restore-commit-staging).'
   owner: independent reviewer agent 2026-11-30
   planned_fix: 'Fix planned 2026-12-06, plan item B12 in docs/fix_plan_review_20261206.md. Pointer only, not evidence or a status change.'
 - id: SEC_INV_016
@@ -376,6 +384,14 @@ requirements:
     and the counter surviving restart (case 105). Missing: no tear test that the decrement is durable
     before the comparison result is observable; OwnerPIN.check is ROM Java (architecture-security.md C11).
     Status stays partial.'
+  - 'Agent update 2026-12-11 (status unchanged): daily review 2026-12-11 #1. setPersistentFieldDurable_Byte staged the new
+    value and rewrote rollback snapshots before fs_commit_tag; on commit failure both stayed, so an OwnerPIN retry-count
+    restore that failed was published by the APDU-end sync. It now restages the previous record bytes (or sets
+    persistent_write_recovery_required) and updates snapshots only after a successful commit. Regression in
+    tools/test-scratch-alloc-vpcd (CHOUPI_TEST_FAIL_OWNERPIN_RESTORE_COMMIT_ONCE fails the restore at the real commit,
+    then an emulator restart reads case 200): red before (0300 after restart), green after (0200). ARM normal cycle
+    on 22A9 PASS (UF2 2c33c387...e376); profiling UF2 FS_APDU rows of the 42-case physical workload identical to
+    2026-12-10 apart from six new non-PIN APDUs (20261211-0452-ownerpin-restore-commit-staging).'
   owner: independent reviewer agent 2026-11-30
   planned_fix: 'Fix planned 2026-12-06, plan item B13 in docs/fix_plan_review_20261206.md. Pointer only, not evidence or a status change.'
 - id: SEC_INV_023
