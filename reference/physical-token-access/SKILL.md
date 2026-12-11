@@ -11,13 +11,9 @@ access in another.
 
 ## Choose the execution context first
 
-Every USB/PCSC command must start through the host-access execution path by
-setting `sandbox_permissions: "require_escalated"` on that command. Do not
-probe USB visibility, `picotool`, serial ports, or PC/SC from the default
-restricted context first. For repository USB wrappers, also pass
-`PICO_JCVM_HOST_USB_ACCESS=1` on that one escalated command; the wrapper checks
-both the explicit marker and `NoNewPrivs: 0` before touching libusb or PC/SC.
-If host access cannot be selected, stop hardware work and continue offline.
+Follow the [host-access rules](../../AGENTS.md#hardware-and-shared-pcsc).
+USB/PCSC commands require host access on their first attempt. The wrappers
+also check the explicit access marker and `NoNewPrivs: 0`.
 
 ## Identify the failure layer
 
@@ -42,14 +38,8 @@ lsusb -d 2e8a:000f
   When USB sees a token and PC/SC does not, allow for hotplug before using the
   approved helper. Replugging changes the USB device node, so an ACL on an
   older node may no longer help.
-- If PC/SC lists only `Virtual PCD` readers, the physical Pico is still
-  unavailable. Do not treat VPCD visibility as hardware validation. Never use
-  `pcsc_scan` for physical readers; it has previously remained running at high
-  CPU after a timed invocation. When a reader listing is really needed, use
-  the bounded `PICO_JCVM_HOST_USB_ACCESS=1 ./tools/list-readers [--pico-only]`.
-  Otherwise identify tokens from `lsusb -v -d 2e8a:0009` (`iSerial` is the
-  chip ID) and use the exact reader name
-  `Pico 2 CHOUPI CCID [JCVM CCID] (<CHIPID>) 00 00`.
+- A list containing only `Virtual PCD` readers does not establish physical
+  access. Use the bounded reader check and exact name in AGENTS.md.
 - `libusb -99` or picotool initialization errors mean direct USB access is
   unavailable in the current host/VM context, even if another layer reported
   the device. Restore guest USB passthrough and recheck before flashing.
@@ -70,42 +60,16 @@ lsusb -d 2e8a:000f
 
 ## Choosing and keeping a token
 
-Several Pico 2 tokens may be attached at once.
-Preferred use:
-
-1. **Identify first.** Before hardware work, enumerate the attached tokens and
-   record each one's 16-hex RP2350 chip ID (and USB serial) so it is
-   recognised across replugs and bus renumbering. Select by identity, never by
-   reader index or bus/device number: `./tools/cycle choupi --chipid ID`
-   (or `--serial ID`, `--usb-path PATH`) and the equivalent flag on the other
-   wrappers. The roster of known chip IDs is kept in `.agent/QKB.md`.
-2. **Stay on one token.** Pick one identified token as the *working token* and
-   use it for all development cycles and tests for as long as it stays usable.
-   Do not rotate tokens for convenience. Name the working token in
-   `.agent/HANDOFF.md`.
-3. **Switch only when it is unavailable.** Move to another token only when the
-   working token cannot be used: not enumerated, will not flash, stalled or
-   lost from PC/SC and not recoverable with the steps in this file. Record the
-   board-level failure and the switch (old ID, new ID, reason) in `progress.md`
-   and do not retry the failed token until access returns.
-4. **Use two tokens on purpose.** Run on two tokens only when that is the point
-   of the experiment: (a) to compare results from two different tokens, or
-   (b) to parallelise independent long runs (for example JCAlgTest option 2 and
-   option 1). Say which reason applies before starting.
-5. **Never mix evidence.** Tie every result, serial log and firmware hash to one
-   chip ID and keep per-token result directories separate. A switch or a second
-   token produces new evidence; do not splice runs across tokens. Do not assume
-   one token's stored state matches another's; acceptance runs still start
-   from an empty card (see `AGENTS.md`).
-6. **Re-check, don't trust old notes, and don't disturb other runs.** Board
-   availability is volatile. At the start of hardware work, confirm the working
-   token with `lsusb -v -d 2e8a:0009` (`iSerial` = chip ID), through the
-   host-access path.
-   - Run `./tools/list-readers --pico-only` only when a PC/SC reader name must
-     be confirmed.
-   - Run the approved helper only when a token is on USB but missing from PC/SC
-     **and** no campaign (yours or another session's) is live. The helper
-     restarts pcscd and aborts all running PC/SC campaigns.
+1. Enumerate runtime chip IDs through host access and select the working
+   token by identity. Record it in [HANDOFF](../../.agent/HANDOFF.md).
+   Use `--chipid ID` with the cycle wrapper (or its documented serial or
+   USB-path options). Keep the [roster](../../.agent/QKB.md#physical-token-roster)
+   for reference and check current attachment before each hardware session.
+2. Keep using that token while it is available. If it becomes unusable,
+   record the old and new IDs and the reason in `progress.md`.
+3. State the reason before using two tokens for a comparison or independent
+   long runs. Keep image identity, serial logs, results and storage state
+   attributable to one chip ID. Use a fresh empty card for acceptance.
 
 ## Evidence
 

@@ -1,9 +1,8 @@
 # Issue knowledge base
 
-Reusable diagnoses and recovery procedures. See [HANDOFF](HANDOFF.md) for last
-observations, [TODO](../TODO.md) for unfinished work and [progress](../progress.md)
-for evidence. The [November incident archive](archive/2026-11-21-backlog-compaction/QKB.md)
-preserves the detailed records. For historical evidence, search the [archived catalog](archive/QKB_INDEX.md) by issue or evidence ID.
+Reusable diagnoses and recovery procedures. Search the
+[archived catalog](archive/QKB_INDEX.md) for historical incidents and
+[progress](../progress.md) for evidence IDs.
 
 ## Physical token roster
 
@@ -22,9 +21,9 @@ Historical tokens: `8E464F4E2BBC0A19`, `D92E743D5F640C0F`,
 
 ## USB, PC/SC and BOOTSEL
 
-- Follow [AGENTS.md](../AGENTS.md) and the [physical-token procedure](../reference/physical-token-access/SKILL.md).
-  Driver installation can interrupt PC/SC campaigns too. A storage-preserving
-  cycle of the same image recovered a live-but-unregistered token after a restart.
+- Driver installation can interrupt PC/SC campaigns. A storage-preserving
+  cycle of the same image recovered a live-but-unregistered token after a
+  restart. See the [physical-token procedure](../reference/physical-token-access/SKILL.md).
 - Wait for the exact nonempty reader name before invoking GPPro or SmartcardIO. GPPro with an empty reader redirected management APDUs to another token and disrupted its campaign. GPPro CAP inspection can initialize PC/SC too.
 - **Viable solution (2026-12-03).** The power-up probe checks GPPro's
   connection trace and the SmartcardIO reader name against the same
@@ -72,7 +71,6 @@ Historical tokens: `8E464F4E2BBC0A19`, `D92E743D5F640C0F`,
   Check CDC DTR before attributing this to absent reclamation. The capture
   script leaves DTR at its default and the Pico SDK gates stdio on DTR
   by default. This explanation still needs physical confirmation.
-- Follow [tests/README.md](../tests/README.md) for fixture identity and acceptance evidence.
 - Give each campaign a dedicated working directory and card name. Stale resume lists can silently skip methods. For an intentional resume, reuse the same card name and archived resume list, omit `-fresh`, and answer the actual resume prompt. Route reader selection by prompt.
 - Direct VPCD replay needs an allowed localhost socket. PC/SC-backed VPCD can show a connected emulator while GPPro exits before sending an APDU. Preserve GPPro stderr and emulator logs, use direct VPCD where it answers the question, and defer any shared service restart while physical campaigns run.
 - Deletion runs require the RP2350-overlay emulator. The runner rebuilds it and captures identity. Other VPCD suites can overwrite the shared PC build with a different profile, so build the suite's required profile first. Use a fresh emulator image and registry together, or deliberately resume both.

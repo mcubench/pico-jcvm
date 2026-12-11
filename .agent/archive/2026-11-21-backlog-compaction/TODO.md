@@ -1281,7 +1281,7 @@ review.
   CAP 2.3/VMMT support and certification-grade security remain separately scoped;
   do not enable unsupported formats or claim certification from this checklist.
 
-[Future language backends](docs/FUTURE_JCVM_LANGUAGE_BACKENDS.md), versioned
+[Future language backends](../../../docs/archive/FUTURE_JCVM_LANGUAGE_BACKENDS.md), versioned
 backend interfaces and a Rust rewrite remain future analysis requiring a separate
 user request. Architecture maintenance does not authorize their implementation.
 Atomic PC image/sidecar replacement and host power-loss durability are optional

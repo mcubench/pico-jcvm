@@ -5,29 +5,14 @@ description: Develop, optimize, and validate Pico JCVM on Raspberry Pi Pico 2. C
 
 # RP2350 / Pico 2 development
 
-Three kinds of knowledge, which fail independently and in different ways.
+Establish board identity before writing code. Use the board, silicon and
+measurement references for the hardware you are working on.
 
-| | answers | rule type | how it fails |
-|---|---|---|---|
-| **[Board](reference/board.md)** | which object is in front of me | premises, verified once per hardware | compiles cleanly, then drives the wrong pins or addresses |
-| **[Silicon](reference/silicon.md)** | what RP2350 does on any board | invariants and errata | presents as something else entirely |
-| **[Method](reference/method.md)** | how I know any of it is true | evidence discipline | you get a number and believe it |
-
-**The dependency runs one way.** A wrong board premise silently invalidates every
-silicon conclusion built on it — and those conclusions will still *look* sound,
-because they follow correctly from a false start. No amount of careful
-measurement finds that; only method does.
-
-## Reading order
-
-1. **Establish board identity first**, before writing code. Package, real flash
-   size, exposed pins, how to get back into BOOTSEL. Cheap to verify, expensive
-   to assume.
-2. **Treat silicon rules as fixed constraints** to design around, not surprises
-   to debug. Each presents as a different fault: a glitching servo pair reads as
-   a power problem, an EEPROM commit as a scheduler bug.
-3. **Apply method continuously.** It tells you nothing about the hardware; it
-   tells you whether your conclusions survive.
+| Reference | Scope |
+| --- | --- |
+| [Board](reference/board.md) | Package, flash size, exposed pins and BOOTSEL recovery |
+| [Silicon](reference/silicon.md) | RP2350 behavior and errata |
+| [Method](reference/method.md) | Experimental controls and evidence |
 
 ## Repository workflow
 

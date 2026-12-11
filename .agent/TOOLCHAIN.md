@@ -1,9 +1,7 @@
 # Repository-local RP2350 toolchain
 
-The local host environment does not have system package installation rights,
-and the repository instructions prohibit changing files outside this checkout.
-The toolchain is therefore installed under `.local-toolchain/` and excluded
-from Git by the root `.gitignore`.
+Provision the ignored `.local-toolchain/` inside the checkout. See
+[AGENTS.md](../AGENTS.md) for host and compiler rules.
 
 Run build and diagnostic commands with the local environment wrapper:
 
@@ -12,7 +10,7 @@ Run build and diagnostic commands with the local environment wrapper:
 ./tools/env ./tools/build arm
 ```
 
-Installed or fetched locally:
+Versions provisioned in the recorded local setup
 
 - CMake 4.2.3, Ninja 1.13.2, Rust/Cargo stable 1.99.0 with
   `thumbv8m.main-none-eabihf`

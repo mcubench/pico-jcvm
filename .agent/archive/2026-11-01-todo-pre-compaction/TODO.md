@@ -152,7 +152,7 @@ hardware-access, progress and handoff requirements for implementation changes.
 
 Do not introduce versioned backend APIs, function tables, opaque backend
 handles, language selection or a Rust rewrite as part of these tasks. The wider
-[future backend analysis](docs/FUTURE_JCVM_LANGUAGE_BACKENDS.md) remains explicitly
+[future backend analysis](../../../docs/archive/FUTURE_JCVM_LANGUAGE_BACKENDS.md) remains explicitly
 future work requiring a separate user request. These maintenance tasks may be
 implemented independently within their stated scope.
 

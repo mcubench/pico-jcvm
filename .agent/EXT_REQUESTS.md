@@ -47,20 +47,6 @@ fixed reseed interval (proposal items 1–4), or record another policy.
 Expected return: accept, reject or amend each item. Implementation and
 the RAM, boot-time and RSA key-generation measurements follow acceptance.
 
-## REVIEW-FIX-A1-20261206 — deferral lifted for library-static owner laundering
-
-Created 2026-12-06 15:24 CET. Record only, no external work. The user
-withdrew the 2026-12-01 deferral (commit `35e57edf`) of the
-shared-library static owner laundering that violates SEC_INV_001/002
-(FW-01/04, SHR-01). Decisions: creator context is the stored owner, a
-foreign read throws SecurityException, ownership stays per package context,
-DELETE and a rolled-back install null library statics owned by the removed
-package, and applet-owned arrays stay rejected. Details and steps are in
-[fix plan](../docs/fix_plan_review_20261206.md) (sections 1 and 4a).
-Expected return: a failing, then passing, regression for the cases in
-`build/review-regressions/sio-review.log` and the added variants. Remove this
-entry when the fix commit lands.
-
 ## REVIEW-FIX-HW-BATCH-20261206 — one normal-image run for A1, B2, B3, B6
 
 Created 2026-12-06 15:24 CET. Not ready yet. After the A1, B2 (declared

@@ -22,18 +22,11 @@ a runner started with `PICO_JCVM_PCSC_OWN_RUN=<Step-Id>` ignores only that entry
   last images are in archived progress records; EE11's final rollback-failure
   cycle recorded UF2 `e15812c6…35c7`. Check current identities before use.
 
-## Work in progress and next actions
-- Committed: cold-GC foreign array registration, install nested-commit
-  rollback and install exception status (`14c7765d`); shared PC/SC preflight
-  (`509a225c`). Both need independent review; security YAML got evidence only.
-- [Assessed task list](../docs/task-backlog/README.md) maps TODO and the docs
-  plans to current evidence, assignments and dependencies. Firmware priorities
-  include boot KAT failure, legacy array provenance, RSA-CRT verification and
-  allocation recovery. Install failure metrics and interruption remain open.
-- Nested SIO matrix is VPCD-only; persistent-root/native-factory and
-  persistent-root/indirect-graph physical cross-products remain unexercised.
-- Other tracked work: FW-25/SEC_INV_018 and CAP-06 review, B11/B12/B13
-  acceptance, GP-01 release inventory, CCID-02 raw-USB window, BCV-04/RES-03
-  physical checks, API-03 physical factory coverage, MEM-01/PQC campaign gates,
-  power-failure injection, on-card verification, PRV-01, CCID abort agreement.
-- `docs/reviews/daily/2026-12-10.md` is untracked review input; preserve it.
+## Work in progress
+
+- See [TODO priorities](../TODO.md#priorities) for assignments and
+  [external requests](EXT_REQUESTS.md) for owner dependencies.
+- Cold-GC, nested INSTALL and shared PC/SC preflight changes await independent
+  review. The nested SIO matrix has VPCD evidence. Physical cross-products
+  remain under DR-10-COLD-GC.
+- December 11 daily review output exists as separate local review input.

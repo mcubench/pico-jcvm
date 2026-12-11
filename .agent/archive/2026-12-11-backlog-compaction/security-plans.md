@@ -11,8 +11,8 @@ The 2026-12-10 full host-access VPCD tier ran 36/36. The physical tier ran
 12/12 on 22A9, including diagnostic rollback injection and cleanup back to a
 normal image. That run supplies scoped regression evidence. A controlled
 hardware power cut and final empty-card acceptance are still open. See
-[progress](../../progress.md#2026-12-10-handoff-preflight-parsing-fix-and-vpcd-tier-with-host-access-19-min)
-and [physical tier](../../progress.md#2026-12-10-physical-security-tier-on-22a9-9-min).
+[progress](../../../progress.md#2026-12-10-handoff-preflight-parsing-fix-and-vpcd-tier-with-host-access-19-min)
+and [physical tier](../../../progress.md#2026-12-10-physical-security-tier-on-22a9-9-min).
 
 ## Ready for agent pickup
 
@@ -23,8 +23,8 @@ and [physical tier](../../progress.md#2026-12-10-physical-security-tier-on-22a9-
   unverified controls and the distinction between trusted ROM and uploaded
   CAPs. The architecture and opcode inventory exist, but the per-BCV map
   and Tier T evidence do not. Feed the map to SEC-VAL / ONCARD-BCV for the
-  subsequent design decision. Map: [admission-map.md](../security/admission-map.md)
-  (`20261210-2209-admission-map`); Tier T evidence remains open. [Architecture](../security/architecture-security.md#1-verifier-decision)
+  subsequent design decision. Map: [admission-map.md](../../../docs/security/admission-map.md)
+  (`20261210-2209-admission-map`); Tier T evidence remains open. [Architecture](../../../docs/security/architecture-security.md#1-verifier-decision)
 - [x] **SP-SECURITY-DOCS · REV6-TRACKER / DR-10-PLAN.**
   Reconciled the remaining inventory and architecture discrepancies, the scoped
   legacy array upgrade and the natural-pressure evidence in
@@ -42,7 +42,7 @@ and [physical tier](../../progress.md#2026-12-10-physical-security-tier-on-22a9-
   results and remove contradictory rerun/failure language that describes
   those checks as outstanding. Attach evidence, including the scoped ARM
   H05 fix and recoverable-allocation/validator limits. Leave status
-  decisions in the tracker with the reviewer. [Testing plan](../security_testing_plan_opus_20261207.md)
+  decisions in the tracker with the reviewer. [Testing plan](../../../docs/security_testing_plan_opus_20261207.md)
 - [ ] **SP-REGRESSION-PROMOTION · TOOL-01/02, DEV.**
   Promote the existing fixed A1, B9, H07 and import-cycle checks and the
   bounded 21-case CAP, 12-case Descriptor and 22-case GP state-machine
@@ -64,11 +64,11 @@ and [physical tier](../../progress.md#2026-12-10-physical-security-tier-on-22a9-
   named wrappers are in the VPCD tier; current-image ARM comparisons remain. (Review-regression moves done with probe 149, SIO review and load-only-static in
   `20261210-2113-review-regressions-promote`; randomness fixed in `20261210-2133-scp03-shared-rng`, 156/158 in `20261210-2200-athrow-iso-subclass-throwable`; the red list is now empty), and keep open legacy-state work explicit. Require reliable
   current-image comparisons where an existing host and ARM pair exists.
-  [Testing plan items 2–8](../security_testing_plan_opus_20261207.md#4-improvements-needed-most-important-first)
+  [Testing plan items 2–8](../../../docs/security_testing_plan_opus_20261207.md#4-improvements-needed-most-important-first)
 - [ ] **SP-RUNNER-AUTOMATION · DEV, TOOL.**
   **Blocked on fresh-checkout dependencies (2026-12-11).** All three
   configured submodule remotes refused their pinned revisions. See
-  [PICO-JCVM-CUTOVER-20261130](../../.agent/EXT_REQUESTS.md#pico-jcvm-cutover-20261130--github-and-workspace-rename).
+  [PICO-JCVM-CUTOVER-20261130](../../EXT_REQUESTS.md#pico-jcvm-cutover-20261130--github-and-workspace-rename).
   The unit runner now prints the failed build’s output, and offline preflight
   acceptance passed (`20261211-1410-unit-bootstrap-evidence`).
   Automate the unit tier after verifying a clean checkout and generated
@@ -91,7 +91,7 @@ and [physical tier](../../progress.md#2026-12-10-physical-security-tier-on-22a9-
   next-valid-service assertions, sanitizer results, and remaining coverage.
   Add SCP03, interpreter and native-library targets incrementally as
   isolated defensive checks. Keep release-duration fuzz criteria in
-  SP-RELEASE-EVIDENCE. [Validation plan](../security/pico-jcvm_Security_Validation_Plan.md#phase-2--find-defects-automatically-highest-return)
+  SP-RELEASE-EVIDENCE. [Validation plan](../../../docs/security/pico-jcvm_Security_Validation_Plan.md#phase-2--find-defects-automatically-highest-return)
   **Inventory (`20261210-2244-sanitizer-ccid`):** ASan+UBSan: `apdu_parser_fuzz`,
   `cap_instruction_boundaries` (100k-input fuzz), `cap_parser`, `pqc_backend`,
   `rmi_registry`, `stack_frame_guards`, the seven inline `tools/test-cap-*`
@@ -116,7 +116,7 @@ and [physical tier](../../progress.md#2026-12-10-physical-security-tier-on-22a9-
   install/delete, non-atomic copy/fill, PIN retry charging and secure-channel
   state. Record which boundaries are modeled, genuine hardware gaps and
   any failed invariants. Coordinate INSTALL with DR-09-INSTALL and PUT KEY
-  with REV6-B7 so each gap has one implementation owner. Matrix: [nvm-recovery-model.md](../security/nvm-recovery-model.md)
+  with REV6-B7 so each gap has one implementation owner. Matrix: [nvm-recovery-model.md](../../../docs/security/nvm-recovery-model.md)
   (`20261210-2304-nvm-recovery-model`); unmodeled: paired cuts during
   journal recovery, applet-level commit cuts, PIN charge/compare and GP-03 counter ordering.
 - [ ] **SP-PIN-RESTORE-FAILURE · SEC-INTEGRATION-GP03 / SEC_INV_015/022.**
@@ -143,15 +143,15 @@ and [physical tier](../../progress.md#2026-12-10-physical-security-tier-on-22a9-
   `build/`. H04 still lacks a verified usable archived state. If inputs
   are missing, specify them as a prerequisite. Report evidence before
   proposing a legacy repair/deletion policy. Keep legacy array provenance
-  under DR-09-ARRAY-LEGACY. [Campaign A phase 6](../plan_review_rt_kimi_20261207.md#phase-6--fixed-import-cycle-regression-breadth)
+  under DR-09-ARRAY-LEGACY. [Campaign A phase 6](../../../docs/plan_review_rt_kimi_20261207.md#phase-6--fixed-import-cycle-regression-breadth)
 - [ ] **SP-ENTROPY-INVENTORY · CLIB-02, CRY-05, PRV-01.**
   Map the source, seed, health-test, reseed and failure paths for exposed RNG
   APIs, native crypto and SCP03 across profiles. Verify the current
   `tools/test-randomness-sources` outcome and reconcile the existing failing
   CLIB-02 evidence with the actual raw, TRNG and DRBG paths. Return a
   grounded policy proposal for any routing change. Keep KAT failure handling
-  in DR-09-KAT. Inventory and proposal: [entropy-inventory.md](../security/entropy-inventory.md)
-  (`20261210-2205-entropy-inventory`); the routing proposal awaits a user decision. [Aggregate C1/F3](../review_claude_kimi_glm53_aggregated_20261206.md#p2-crypto-and-entropy-assurance)
+  in DR-09-KAT. Inventory and proposal: [entropy-inventory.md](../../../docs/security/entropy-inventory.md)
+  (`20261210-2205-entropy-inventory`); the routing proposal awaits a user decision. [Aggregate C1/F3](../../../docs/review_claude_kimi_glm53_aggregated_20261206.md#p2-crypto-and-entropy-assurance)
 - [x] **SP-CRYPTO-VECTORS · CLIB, CRY, validation Step 12.**
   Inventory existing negative and known-answer vectors for the supported
   profile. Fill gaps for applicable ECDH, ECDSA, RSA and padding APIs using
@@ -159,7 +159,7 @@ and [physical tier](../../progress.md#2026-12-10-physical-security-tier-on-22a9-
   host coverage and scoped normal ARM outcomes with image identity. Keep
   statistical key-generation, leakage and timing claims separate and report
   their required evidence in SP-RELEASE-EVIDENCE. Inventory:
-  [crypto-vectors.md](../security/crypto-vectors.md) (`20261210-2310-crypto-vectors`).
+  [crypto-vectors.md](../../../docs/security/crypto-vectors.md) (`20261210-2310-crypto-vectors`).
   The four missing negative classes (ECDH peer points, ECDSA signatures,
   RSA padding, AEAD tags and nonce lengths) landed between
   `20261211-0004` and `20261211-0130-aead-nonce-lengths`. Peer-point classes also cover P-384/P-521 (`20261211-0140-ecdh-peer-p384-p521`). ECDSA negatives too (`20261211-0144-ecdsa-negatives-p384-p521`). Pinned Wycheproof P-256 ECDH/ECDSA subset and a DER
@@ -176,7 +176,7 @@ and [physical tier](../../progress.md#2026-12-10-physical-security-tier-on-22a9-
   replacement across restart, and refuses the superseded factory
   credential. Unit and historical physical evidence cover pieces. The
   current image and release inventory remain open. Check REV6-B7 before
-  claiming interrupted-key replacement behavior. [GP-01 ledger](../../security/requirements.yaml)
+  claiming interrupted-key replacement behavior. [GP-01 ledger](../../../security/requirements.yaml)
 - [x] **SP-NATIVE-GUARDS · FW-10, FW-28, API-02.**
   Current host checks passed in `20261211-1422-native-guard-scope`.
   Review the residual candidates D3, D6, D7 of the aggregate against the
@@ -219,7 +219,7 @@ and [physical tier](../../progress.md#2026-12-10-physical-security-tier-on-22a9-
   persistence and cryptography review only where current source lacks a
   result. Verify the scope of any CodeQL/clang-tidy automation against
   the firmware wrappers before treating scan results as release evidence.
-  List: [static-review-list.md](../security/static-review-list.md)
+  List: [static-review-list.md](../../../docs/security/static-review-list.md)
   (`20261210-2340-static-review-list`): 12 unreviewed source commits by
   family; no scanner configured.
 - [ ] **SP-RELEASE-EVIDENCE · SEC-VAL, validation Step 16 / v3 §25.**
@@ -235,8 +235,8 @@ and [physical tier](../../progress.md#2026-12-10-physical-security-tier-on-22a9-
   risk for unset policies. Keep INV-27 acceptance separate from bring-up
   and diagnostic evidence. The ledger currently records zero passing
   fundamental invariants, 16 partial, four fail and four not assessed.
-  [Dashboard](../../security/DASHBOARD.md). Checklist:
-  [release-evidence.md](../security/release-evidence.md)
+  [Dashboard](../../../security/DASHBOARD.md). Checklist:
+  [release-evidence.md](../../../docs/security/release-evidence.md)
   (`20261210-2316-release-evidence`); policy values filed as
   `RELEASE-POLICY-VALUES-20261210`. Exact-image evidence waits for AC-02.
 - [ ] **SP-REVIEWER-REGRESSIONS · validation Step 17.**
@@ -245,9 +245,9 @@ and [physical tier](../../progress.md#2026-12-10-physical-security-tier-on-22a9-
   evidence. Keep implementation, test ownership and judgment distinct.
   No separate repository or CI job was found. Arrange repository access
   with the user before execution and record the evidence and revision
-  reviewed. Proposal: [held-out-regressions.md](../security/held-out-regressions.md)
+  reviewed. Proposal: [held-out-regressions.md](../../../docs/security/held-out-regressions.md)
   (`20261210-2316-held-out-proposal`); access filed as
-  `HELD-OUT-REGRESSIONS-20261210`. [Validation plan](../security/pico-jcvm_Security_Validation_Plan.md#phase-6--gate-and-keep-it-running)
+  `HELD-OUT-REGRESSIONS-20261210`. [Validation plan](../../../docs/security/pico-jcvm_Security_Validation_Plan.md#phase-6--gate-and-keep-it-running)
 
 ## Waiting on a dependency or decision
 
@@ -256,14 +256,14 @@ and [physical tier](../../progress.md#2026-12-10-physical-security-tier-on-22a9-
   and agreed restoration state are prerequisites. Campaign B and the
   later diagnostic rollback test do not close this. Until the rig is
   available, use SP-NVM-RECOVERY-MODEL and report the scope of watchdog
-  recovery and test-hook evidence. [Campaign B3](../review_rt_kimi_20261207_2.md#b3--physical-flash-tear-blocker)
+  recovery and test-hook evidence. [Campaign B3](../../../docs/review_rt_kimi_20261207_2.md#b3--physical-flash-tear-blocker)
 - [ ] **SP-CONTAINMENT · HW-04/06, SEC_INV_014, validation Step 14.**
   Determine an independent stack/heap containment design and permitted
   diagnostic evidence before changing hardware protection. The ledger
   still reports HW-04 fail and the architecture records no MPU barrier.
   First document independence and shared dependencies. Changes in product
   scope or platform security require the user's decision. Independence
-  analysis: [containment.md](../security/containment.md)
+  analysis: [containment.md](../../../docs/security/containment.md)
   (`20261210-2315-containment-analysis`).
 - [ ] **SP-SECURITY-POLICY · aggregate C2–C4/E1–E5.**
   Document existing nonce responsibility, legacy algorithms, and the
@@ -275,9 +275,9 @@ and [physical tier](../../progress.md#2026-12-10-physical-security-tier-on-22a9-
   Record B10 as algorithm disable plus FAULT under the 2026-12-06 user
   decision. A whole-card halt or a different manifest contract requires
   a decision before implementing it. Notes:
-  [security-policy-notes.md](../security/security-policy-notes.md)
+  [security-policy-notes.md](../../../docs/security/security-policy-notes.md)
   (`20261210-2313-security-policy-notes`); decisions filed as
-  `SECURITY-POLICY-DECISIONS-20261210`. [Fix plan decisions](../fix_plan_review_20261206.md#4a-decisions-recorded-2026-12-06-user)
+  `SECURITY-POLICY-DECISIONS-20261210`. [Fix plan decisions](../../../docs/fix_plan_review_20261206.md#4a-decisions-recorded-2026-12-06-user)
 
 ## Existing owners and source disposition
 
@@ -303,9 +303,9 @@ and [physical tier](../../progress.md#2026-12-10-physical-security-tier-on-22a9-
 | Inventory G13–G29 | G13 legacy residual in DR-09-ARRAY-LEGACY. G14/G15/G18/G21/G22/G24 have scoped fixes. G16/17/19/20/26/27 assessed limitations, recheck only through relevant BCV or native guard coverage. G23 is PROFILE-01. G25 addressed inherited Remote loading within tested scope. G28 and G29 map to REV6-B9 and DR-10-COLD-GC coverage. |
 | Campaign A phases 0–7 | Evidence collection, historical experiments and restoration recorded. Residuals are current acceptance under REV6-A1/B9, DR-09-ARRAY-LEGACY, SP-LEGACY-RECOVERY and controlled recovery modeling. No replay task for the historical analysis campaign. |
 | Campaign B B0–B9 | B0/B9 evidence and consolidation recorded. B1/B2/B4/B5 yielded scoped results, including the later H05 fix and open nested/lifecycle cross-products. B3 blocked on rig. B6/B7 have bounded matrices for promotion. B8 yielded implemented nested SIO, OwnerPIN and scoped return-kind fixes, with H02 decision and DR-09-ALLOC boundaries still open. |
-| December 9 last-20 review #1–#8 and OwnerPIN concern | #1/#4/#5 in DR-09-KAT, #2 fixed by `14c7765d`, #3 disputed by the fix record and scoped in DR-09-INSTALL, #6 in DR-09-ALLOC, #7 in PLAN-DIAG-RELEASE, #8 in DR-09-ARRAY-LEGACY/DR-09-INSTALL. The OwnerPIN concern is SP-PIN-RESTORE-FAILURE. The later host-access run closes the skipped-tier evidence gap. [Review](../security_review_kimi_last20_20261209.md) |
+| December 9 last-20 review #1–#8 and OwnerPIN concern | #1/#4/#5 in DR-09-KAT, #2 fixed by `14c7765d`, #3 disputed by the fix record and scoped in DR-09-INSTALL, #6 in DR-09-ALLOC, #7 in PLAN-DIAG-RELEASE, #8 in DR-09-ARRAY-LEGACY/DR-09-INSTALL. The OwnerPIN concern is SP-PIN-RESTORE-FAILURE. The later host-access run closes the skipped-tier evidence gap. [Review](../../../docs/security_review_kimi_last20_20261209.md) |
 | December 8 synthesis prompts 1–10 | 1/2/4 scoped implementation and evidence complete. 3 now has nested SIO and cold GC fixes, with DR-10-COLD-GC open. 5 folds into DR-09-INSTALL, REV6-B7 and legacy recovery. 6 remains targeted acceptance. 7–10 route to admission mapping, entropy/provisioning, regression infrastructure and release/physical prerequisites above. |
 
 The standing requirements and acceptance catalogue remain in
-[requirements v3](../security/Java_Card_VM_Security_Requirements_v3.md).
+[requirements v3](../../../docs/security/Java_Card_VM_Security_Requirements_v3.md).
 Source review and archived results informed this assessment.

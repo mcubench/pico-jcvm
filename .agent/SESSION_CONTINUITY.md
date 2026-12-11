@@ -1,9 +1,11 @@
 # Session continuity
 
-For substantial work, read [HANDOFF.md](HANDOFF.md) at startup after the
-required repository instructions and product specification. Consult
-[TODO.md](../TODO.md), [EXT_REQUESTS.md](EXT_REQUESTS.md), [QKB.md](QKB.md),
-and [TOOLCHAIN.md](TOOLCHAIN.md) as the task needs them.
+After the required instructions and SPEC, read [HANDOFF](HANDOFF.md) for
+substantial work. Use [TODO](../TODO.md) for priorities and assignments,
+[QKB](QKB.md) for reusable recovery, and [TOOLCHAIN](TOOLCHAIN.md) for setup.
+Keep owner-dependent work in [EXT_REQUESTS](EXT_REQUESTS.md) with a unique ID,
+timestamp, artifacts, steps and expected return. Prune fulfilled or obsolete
+requests. Archive material dispositions and preserve unresolved scope.
 
 Search the evidence log with `rg -n -F '<task ID, Step-Id, or commit>' progress.md`
 and read the matching records. The dated archives preserve superseded notes.
@@ -17,6 +19,11 @@ durable tasks in TODO and completed work in progress. Verify the pinned OS and
 Java Card SDK submodules are populated before a full build.
 
 ## Progress record
+
+Validate each coherent step, append its evidence and create one scoped
+commit. Use the same unique `YYYYMMDD-HHMM-short-slug` Step-Id in both and
+include the `Agent-Model` commit trailer. Never amend, backfill a hash, or
+commit a status-only restatement.
 
 Each `progress.md` record should be structured as:
 

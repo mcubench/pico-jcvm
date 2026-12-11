@@ -1,16 +1,12 @@
 # Pico JCVM development instructions
 
 Read [SPEC.md](SPEC.md) at startup. It governs the ARM Cortex-M33
-(`rp2350-arm-s`) product and native C++ VM. The firmware interprets installed CAPs
-and implements Java Card API behavior and cryptography through trusted native
-dispatch. Use existing upstream CAPs to exercise that behavior. Java programs,
-Java providers or adapters in firmware, and CAP changes that implement algorithms
-are prohibited. Hazard3 RISC-V is outside build, runtime, and physical gates.
-Its wrapper is available for ad hoc checks.
-
-Only the user may change an invariant. Stop and record a conflict in
-[EXT_REQUESTS.md](.agent/EXT_REQUESTS.md). Reviews check all product invariants
-and identify violations by `INV-xx`. Known gaps remain TODO work.
+(`rp2350-arm-s`) native C++ VM, native dispatch and unchanged upstream CAPs. Firmware API behavior and cryptography belong
+in native C++ under INV-02/03.
+Hazard3 RISC-V is ad hoc only. Only the user may change an invariant.
+Stop and record conflicts in [EXT_REQUESTS.md](.agent/EXT_REQUESTS.md).
+Reviews check all product invariants and identify violations by `INV-xx`.
+Track known gaps in [TODO.md](TODO.md).
 
 ## Build and validate
 
@@ -41,20 +37,17 @@ Use repository wrappers for all compiler work.
   (legacy alias `PICO2_HOST_USB_ACCESS=1`). If host access is unavailable, stop
   hardware work and continue offline. Never probe or retry in the restricted
   execution context.
-- Before hardware work, identify the available 16-hex chip IDs via
-  `PICO_JCVM_HOST_USB_ACCESS=1 lsusb -v -d 2e8a:0009` through host access
-  (`iSerial`). Select by chip ID. Use one working token until unavailable,
-  record failure and switch in progress, and use two only for a stated
-  comparison or independent long runs. Keep evidence per token. See the
-  [physical-token skill](reference/physical-token-access/SKILL.md) and
-  [roster](.agent/QKB.md#physical-token-roster).
-- Before any PC/SC step, check [HANDOFF.md](.agent/HANDOFF.md) and
-  `pgrep -fa 'AlgTestJClient|jcalgtest-apdu-watchdog|tools/monitor'` for live runs.
-  Prefer hotplug. Reader listing can disrupt campaigns. Use the bounded
-  `./tools/list-readers [--pico-only]` only when confirmation is needed.
-  Never run `pcsc_scan`. Match the exact name
-  `Pico 2 CHOUPI CCID [JCVM CCID] (<CHIPID>) 00 00` and confirm the suffix
-  when needed.
+- Before hardware work, identify and select the token by chip ID through host
+  access using `PICO_JCVM_HOST_USB_ACCESS=1 lsusb -v -d 2e8a:0009` (`iSerial`).
+  Follow the [physical-token procedure](reference/physical-token-access/SKILL.md)
+  for token switches, two-token runs, reader identity and per-token evidence.
+  Known chip IDs are in the [roster](.agent/QKB.md#physical-token-roster).
+- Before PC/SC, check [HANDOFF.md](.agent/HANDOFF.md) and run
+  `pgrep -fa 'AlgTestJClient|jcalgtest-apdu-watchdog|tools/monitor'` as a
+  separate command. Prefer hotplug. Use bounded `./tools/list-readers
+  [--pico-only]` only when confirmation is needed. Match the exact
+  `Pico 2 CHOUPI CCID [JCVM CCID] (<CHIPID>) 00 00` reader, confirming its
+  current suffix. Never run `pcsc_scan`.
 - The sole sudo exception is `sudo -n /usr/local/sbin/pico2-pcsc-reader`.
   Run it through elevated execution in exactly that form, with no prefix
   or additions, only when USB sees the token, PC/SC does not, and no campaign
@@ -108,20 +101,14 @@ rules. Requirements document `INV-NN` maps to `SEC_INV_0NN`. Use the
 
 ## Validation suites
 
-Use [tests/README.md](tests/README.md) for immutable fixtures, campaign
-selection, and evidence. Run `./tools/fixture-path --verify` before acceptance.
-Use the pinned JC305 baseline and JC32 preview pairs from SPEC INV-26 and
-the separate API suite's own client.
-
-- Acceptance and campaigns (MEM-01 T8, RESOURCE-01/02, PERSIST, AC and
-  options 1/2) use normal `max_crypto` on an identified physical token.
-  Package an empty-card UF2 with `tools/package-empty-card-uf2`, flash it
-  with `tools/flash`, then install the unchanged CAP. PERSIST power-loss
-  checks create their own fresh state. Development `cycle choupi` preserves
-  installed storage.
-- Normal builds have object deletion ON and all debug/trace switches OFF.
-  Any enabled debug switch or `PICO_JCVM_ENABLE_OBJECT_DELETION=0` is
-  diagnostic. `tools/build` records the mode. See SPEC INV-24/27.
+Follow [tests/README.md](tests/README.md) for immutable fixture pairs,
+the separate API client, campaign selection and evidence. Run
+`./tools/fixture-path --verify` before acceptance. Use normal `max_crypto` on
+an identified physical token for MEM-01 T8, RESOURCE-01/02, PERSIST, AC and
+options 1/2. Use `tools/package-empty-card-uf2` and `tools/flash`, then install
+the unchanged CAP. PERSIST power-loss checks create fresh state.
+Development `cycle choupi` preserves installed storage. See SPEC INV-24/26/27
+for build modes, pins and acceptance. `tools/build` records the effective mode.
 
 ### Development code and release review
 
@@ -142,17 +129,12 @@ alternatives, expected benefit and result in `progress.md`.
 
 ## Change discipline and continuity
 
-Follow [session continuity](.agent/SESSION_CONTINUITY.md) on substantial work.
-Preserve existing worktree changes. Validate each coherent step, append its
-[progress record](.agent/SESSION_CONTINUITY.md#progress-record) and create one
-new scoped commit. Put the unique `YYYYMMDD-HHMM-short-slug` Step-Id in both
-places and add the `Agent-Model` commit trailer. Never amend, backfill a hash,
-or commit a status-only restatement. Destructive Git commands and pushes
-require explicit authorization. If a Git write hits read-only
-`.git/index.lock`, retry only the required operation through elevated execution.
+Follow [session continuity](.agent/SESSION_CONTINUITY.md) on substantial work
+for handoff, evidence lookup and commit records. Preserve existing worktree
+changes. Destructive Git commands and pushes require explicit authorization.
+If a Git write hits read-only `.git/index.lock`, retry only that operation
+through elevated execution.
 
 Keep the [handoff](.agent/HANDOFF.md) current and record reusable recovery
 findings in [QKB.md](.agent/QKB.md), marking confirmed fixes as viable solutions.
-For external work, use [EXT_REQUESTS.md](.agent/EXT_REQUESTS.md) with a unique
-descriptive ID, timestamp, artifact paths, steps and expected return. Prune
-fulfilled or obsolete requests when maintaining the queue.
+Use [EXT_REQUESTS.md](.agent/EXT_REQUESTS.md) for external work.

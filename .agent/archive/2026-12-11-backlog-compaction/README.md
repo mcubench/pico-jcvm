@@ -1,10 +1,12 @@
-# Assessed task list
+# Assessed task list — archived
+
+Historical snapshot. Use [TODO](../../../TODO.md) to choose work.
 
 Reviewed on 2026-12-10 against `fd3fdb7a`. Pick an existing task ID where
 one is listed. Each worklist records the current disposition, what remains,
-and the evidence required to finish. [TODO](../../TODO.md) retains priorities
-and task ownership. [Handoff](../../.agent/HANDOFF.md) records current hardware
-and campaign state. [External requests](../../.agent/EXT_REQUESTS.md) hold
+and the evidence required to finish. [TODO](../../../TODO.md) retains priorities
+and task ownership. [Handoff](../../HANDOFF.md) records current hardware
+and campaign state. [External requests](../../EXT_REQUESTS.md) hold
 work that needs the owner or a different environment.
 
 | Worklist | Scope |
@@ -14,7 +16,7 @@ work that needs the owner or a different environment.
 | [Security plans](security-plans.md) | Validation steps, findings and coverage plans, requirement evidence, and decision gates |
 | [Project plans](project-plans.md) | Diagnostics, fixture and naming migration, host checkpointing, startup and deployment |
 
-## Start here
+## Priorities as recorded on December 10
 
 1. **Firmware work that can proceed offline.** Use DR-09-ALLOC and
    CAPIN-01/05/06 for the outstanding invariant and correctness work.

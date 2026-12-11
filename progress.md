@@ -45818,3 +45818,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Persistence: Profiling UF2 `879e2451…a861`, chains plus 64 leaves: 183 writes, `sync_bytes` 24,576 (maximum 12,288) and `journal_bytes` 14,336. All three are identical to `20261211-1558-rv17-promotion-rollback`. The token was restored to normal UF2 `670054e7…09bf1` (`CYCLE:PASS`).
 - Decision: The fix status is left for the independent reviewer. Reclaiming on demand when a write runs out of flash is not part of this change.
 - Artifacts/logs: `artifacts/logs/rv17-reclaim-{arm,cycle,graph,serial,profiling-cycle,profiling-graph,profiling-serial,restore-cycle}.log`.
+
+## 2026-12-11 Consolidate repository documentation and agent context 5 minutes
+
+- Step-Id: `20261211-2140-docs-consolidation`
+- When: '2026-12-11 21:40 CET' - '2026-12-11 21:46 CET'
+- Model: `GPT-6`
+- Change: Consolidated active work in TODO, archived the December assessment and scoped dispositions, consolidated support details in the declared profile, and compacted agent instructions and handoff. Rebased links to moved documents and fixed first-party review links.
+- Validation: Task-ID retention (119), changed-document paths and anchors, `git diff --check`, `tools/fixture-path --verify` (102 files), `tools/security-requirements check` (0 errors), and the offline handoff parser passed. The untracked December 11 report retained its SHA-256. Build and hardware checks were skipped for the documentation-only change.
+- Result: The active backlog fell from 179,063 to 57,053 bytes. The startup instructions and handoff fell from 11,289 to 9,520 bytes. The archived scope preserves current-image and review gaps.
+- Decision: Keep active assignments in TODO, transient coordination in the handoff, dated evidence in progress, and displaced assessments in the archive.
+- Artifacts/logs: `.agent/archive/2026-12-11-backlog-compaction/`, `.agent/archive/2026-12-11-task-dispositions.md`.

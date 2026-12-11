@@ -1,5 +1,7 @@
 # Firmware OS and Java Card VM — Architecture and Layering Review
 
+Historical architecture snapshot. See the [current architecture](../FIRMWARE_JCVM_ARCHITECTURE.md) for supported behavior.
+
 Updated **2026-11-04** from baseline `fb48427`, subsequent diagnostic
 `590d70b`, and the current checkout.
 This replaces the 2026-10-24 architectural snapshot. It distinguishes source
@@ -17,7 +19,7 @@ belong in native C++ dispatch. Upstream applet CAPs exercise that behavior.
 Several earlier findings have been substantially addressed:
 
 - Filesystem implementation moved from board startup to
-  [`pico_filesystem.cpp`](../src/pico_filesystem.cpp). Lifecycle, filesystem,
+  [`pico_filesystem.cpp`](../../src/pico_filesystem.cpp). Lifecycle, filesystem,
   diagnostics, and CAP initialization now have dedicated interface headers.
 - Key, Cipher, Signature, and MessageDigest behavior moved into native C++.
   Generated method bindings and ROM metadata replace the previous executable
@@ -72,7 +74,7 @@ syscall, privilege change, or memory-protection boundary.
 ### Boot and build representation
 
 The full `pico2_choupi` firmware remains **ARM-only** in
-[`CMakeLists.txt`](../CMakeLists.txt). The RISC-V build compiles the VM objects
+[`CMakeLists.txt`](../../CMakeLists.txt). The RISC-V build compiles the VM objects
 and a smoke image; it does not establish complete CCID/runtime parity. The Pico
 SDK supplies startup, linker integration, C runtime, and USB stdio. There is no
 repository-defined RP2350 reset handler or linked legacy Rust/STM32 OS kernel.
@@ -84,7 +86,7 @@ initialization is now implemented in `pico_filesystem.cpp`.
 
 Pico still embeds `build/choupi-pc/flash` and copies the corresponding generated
 JNI header. The PC generation branch of
-[`choupi/CMakeLists.txt`](../choupi/CMakeLists.txt) selects the empty
+[`choupi/CMakeLists.txt`](../../choupi/CMakeLists.txt) selects the empty
 `Starter.runVPCD()` entry because card management is native. The historical
 STM32 branch selects `Starter.run()`, which constructs the Java GP registry.
 Do not infer the Pico startup policy from that legacy entry.
@@ -92,7 +94,7 @@ Do not infer the Pico startup policy from that legacy entry.
 Host compilation/conversion produces JCA; the ROM-mask tooling constructs CAP
 components and native-call wrappers. The generated
 `javacard-native-methods.txt` selects API methods for native binding, while
-[`extract-rom-metadata.py`](../tools/extract-rom-metadata.py) emits class,
+[`extract-rom-metadata.py`](../../tools/extract-rom-metadata.py) emits class,
 export, and field metadata consumed by C++. Generated `flash`, `jni.hpp`, and
 metadata headers must agree; they are build artifacts, not independent edits.
 
@@ -117,7 +119,7 @@ USB transfer callbacks assemble/queue work. Only the guarded main CCID task
 dispatches commands into card management or the VM. Native/interpreter progress
 may service USB but must not dispatch another APDU recursively.
 
-[`ccid_apdu_route.hpp`](../src/ccid_apdu_route.hpp) classifies default/explicit
+[`ccid_apdu_route.hpp`](../../src/ccid_apdu_route.hpp) classifies default/explicit
 ISD SELECT, public/protected GP commands, applet commands, inactive slots, and
 invalid slots. Failed authentication returns before applet dispatch. CCID still
 owns secure-channel state, registry pagination, lifecycle routing, and selection
@@ -133,7 +135,7 @@ focused session regression.
 
 A CAP call to `Cipher.getInstance`/`init`/`update`/`doFinal` resolves through API
 exports and trusted ROM native bindings into
-[`native_cipher.cpp`](../choupi/src/native_cipher.cpp). That code validates VM
+[`native_cipher.cpp`](../../choupi/src/native_cipher.cpp). That code validates VM
 objects/ranges, manages algorithm/mode/buffering/padding/IV state, and calls
 native AES/DES/CTR or RSA primitives. `native_key.cpp` manages the native key
 surface; `native_signature.cpp` and `native_message_digest.cpp` similarly own
@@ -162,7 +164,7 @@ table preserve applet state across deselection. Package-related applet instances
 can retain distinct owner/lifecycle state without treating equal compact handles
 as the same object.
 
-[`vm_applet_context.hpp`](../src/vm_applet_context.hpp) exposes lookup/restore
+[`vm_applet_context.hpp`](../../src/vm_applet_context.hpp) exposes lookup/restore
 and Shareable lookup returning a client-heap proxy. Supported SIO invocation
 switches context and checks owner/proxy state; deletion/reinstallation must
 invalidate stale proxies. Recent fixes preserve server exception identity/reason
@@ -186,7 +188,7 @@ profile, despite supported retained-context and cross-AID SIO flows.
 
 ### Physical storage layout
 
-[`flash_layout.hpp`](../src/flash_layout.hpp) remains the shared address authority.
+[`flash_layout.hpp`](../../src/flash_layout.hpp) remains the shared address authority.
 Offsets below are relative to the configured 2 MiB flash:
 
 | Region | Offset range | Role |
@@ -211,7 +213,7 @@ Transactional namespace erasure snapshots affected records before DELETE.
 
 ### Transactions and lifecycle publication
 
-[`FlashMemory_Handler`](../choupi/src/jc_handlers/flashmemory.cpp) owns VM
+[`FlashMemory_Handler`](../../choupi/src/jc_handlers/flashmemory.cpp) owns VM
 serialization, before-images, and applet versus internal transaction state.
 Maximum reported commit capacity is now `0x7FFF` bytes with tracked remaining
 capacity, replacing the old zero-capacity placeholder. Lifecycle boundaries
@@ -224,7 +226,7 @@ and adjusts an existing before-image so abort retains non-atomic bytes while
 rolling back atomic changes. This describes tested abort semantics; it does
 not prove non-atomic writes survive power loss during a deferred transaction.
 
-[`gp_lifecycle_recovery.*`](../src/gp_lifecycle_recovery.hpp) now reconciles
+[`gp_lifecycle_recovery.*`](../../src/gp_lifecycle_recovery.hpp) now reconciles
 CAP storage with enabled bits and persistent applet roots. It removes disabled
 orphan CAP packages, clears enabled state with no package, and removes registry
 instances whose roots are absent. INSTALL still uses its committed recovery
@@ -251,13 +253,13 @@ sidecar on normal save paths. The image rewrite and sidecar rename do not form
 an atomic, explicitly fsynced pair. Abrupt termination may lose changes or leave
 mismatched checkpoint files. Recovery detects/reconciles supported states, but
 host process-restart tests do not establish physical power-cut durability.
-The detailed contract is [FILESYSTEM_ABI.md](FILESYSTEM_ABI.md).
+The detailed contract is [FILESYSTEM_ABI.md](../FILESYSTEM_ABI.md).
 
 ## 5. Execution budgets, progress, and uploaded-code trust
 
 ### Cooperative execution without recursive APDU dispatch
 
-[`ExecutionBudget`](../choupi/src/execution_budget.hpp) captures one immutable
+[`ExecutionBudget`](../../choupi/src/execution_budget.hpp) captures one immutable
 start and limit for the outermost Pico interpreter scope. Nested interpreter
 and SIO entries share it. Current limits are **600 seconds for applet work**
 and **5 seconds for INSTALL**. Native progress updates a separate service
@@ -277,7 +279,7 @@ failure triggers a recoverable abort/rearm after 32 attempts; Bulk-OUT rearm
 and ZLP submission also have retry handling. The old description of waiting
 100 ms and potentially discarding the final response is superseded.
 
-Historical measurements in [NATIVE_PROGRESS_CALLBACKS.md](NATIVE_PROGRESS_CALLBACKS.md)
+Historical measurements in [NATIVE_PROGRESS_CALLBACKS.md](../NATIVE_PROGRESS_CALLBACKS.md)
 remain useful, but that document's 120-second budget and final-response-wait
 paragraphs predate the November 4 deadline/retry changes. Current source and
 this section describe the newer behavior. The latest production endpoint
@@ -285,10 +287,10 @@ recovery still needs runtime acceptance, especially on Windows.
 
 ### Trusted framework versus uploaded CAPs
 
-The [CAP execution trust model](CAP_EXECUTION_TRUST_MODEL.md) now explicitly
+The [CAP execution trust model](../CAP_EXECUTION_TRUST_MODEL.md) now explicitly
 states that GP authentication does not make uploaded bytecode trusted. Dynamic
 package IDs 56–63 are classified by
-[`cap_execution_policy.hpp`](../src/cap_execution_policy.hpp). The executing
+[`cap_execution_policy.hpp`](../../src/cap_execution_policy.hpp). The executing
 package, not merely the original caller, controls native-opcode permission.
 Uploaded `impdep1`/`impdep2` raise `SecurityException`; trusted ROM API wrappers
 may use the internal native-call bridge.
@@ -360,9 +362,9 @@ Recent records establish progress, with different scopes:
   decoder sanitizers. Latest trust-boundary slices were not physically tested
   or accepted through malformed-CAP runtime execution.
 
-The [declared profile](supported-profile.md),
-[November 3 review](review_20261103.md), [TODO](../TODO.md), and
-[current handoff](../.agent/HANDOFF.md) give compatibility exclusions and newer
+The [declared profile](../supported-profile.md),
+[November 3 review](review_20261103.md), [TODO](../../TODO.md), and
+[current handoff](../../.agent/HANDOFF.md) give compatibility exclusions and newer
 work-item status. Extended APDUs and logical channels are not generally
 implemented; persistent reclamation remains disabled by default. MessageDigest
 still buffers a maximum **2,046 cumulative input bytes**, rather than providing
@@ -376,7 +378,7 @@ transport success, VM results, and API conformance evidence separate.
 
 Firmware-only UF2 preserves card storage. The specially packaged empty-card
 image includes all-`0xFF` storage blocks and clears installed CAPs/filesystem
-state when flashed. The [current artifact record](../artifacts/firmware/README-max_crypto-current-20261103.txt)
+state when flashed. The [then-current artifact record](../../artifacts/firmware/README-max_crypto-current-20261103.txt)
 contains dated sizes/hashes and address-map checks. Do not infer the loaded
 board image from a rebuilt file or treat an older physical result as acceptance
 of the latest empty-card artifact. No flashing is needed for this document update.
