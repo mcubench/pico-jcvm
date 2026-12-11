@@ -424,6 +424,21 @@ public final class JCTransactionProbe extends Applet {
     }
   }
 
+  // Daily review 2026-12-11 #3: subclasses with their own fields.
+  static final class ShortFieldISOException extends ISOException {
+    short decoy = (short)0x9000;
+    ShortFieldISOException(short sw) {
+      super(sw);
+    }
+  }
+
+  static final class RefFieldISOException extends ISOException {
+    Object decoy = new byte[1];
+    RefFieldISOException(short sw) {
+      super(sw);
+    }
+  }
+
   // Finding #27: the build replaces the checkcast with nops, so athrow gets
   // an object that is not Throwable.
   private static void throwNonThrowable(Object value) {
@@ -2882,6 +2897,8 @@ public final class JCTransactionProbe extends Applet {
         buffer[0] = gcmResetProbe();
         break;
       case (byte)156:
+        if (buffer[ISO7816.OFFSET_P2] == 1) throw new ShortFieldISOException((short)0x6A88);
+        if (buffer[ISO7816.OFFSET_P2] == 2) throw new RefFieldISOException((short)0x6A88);
         throw new ProbeISOException((short)0x6A88);
       case (byte)157: {
         // Finding #25: uncaught VM-raised exceptions end with 6F00 and leave

@@ -354,6 +354,13 @@ public final class JCSystemTransactionPhysicalProbe {
       expectRaw(channel, "8000C60000", "0101019000", "rv01_caller_state_after_nested_errors");
       expectRaw(channel, "80007D3F00", "6F00", "rv01_frame_overflow_aborts_apdu");
       expectRaw(channel, "8000C60000", "0101019000", "rv01_caller_state_after_overflow");
+      // Daily review 2026-12-11 #3: uncaught ISOException subclasses with no,
+      // a short (0x9000) or a reference field keep the inherited reason.
+      for (int kind = 0; kind < 3; kind++) {
+        expectRaw(channel, String.format("80009C%02X00", kind), "6A88",
+            "iso_subclass_fields_kind" + kind);
+        expectRaw(channel, "8000280000", "019000", "iso_subclass_next_apdu_kind" + kind);
+      }
 
       byte[] overflow = probe(channel, 83);
       if (overflow.length != 2 || (overflow[0] & 0xff) != 3 ||

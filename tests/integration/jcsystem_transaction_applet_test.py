@@ -733,7 +733,14 @@ def main() -> int:
                         print(f"TEST:PASS {label}")
                         continue
                     if p1 == 156:
-                        exchange(connection, bytes((0x80, 0, p1, 0, 0)), label, b"\x6a\x88")
+                        # P2=1/2: subclasses with a short or reference field
+                        # (daily review 2026-12-11 #3), each followed by a valid APDU.
+                        for kind in range(3):
+                            exchange(connection, bytes((0x80, 0, p1, kind, 0)),
+                                     f"{label} kind={kind}", b"\x6a\x88")
+                            if exchange(connection, bytes((0x80, 0, 40, 0, 0)),
+                                        "next APDU after uncaught ISOException subclass") != b"\x01":
+                                raise RuntimeError(f"{label}: card unusable after kind={kind}")
                         print(f"TEST:PASS {label}")
                         continue
                     if p1 == 157:

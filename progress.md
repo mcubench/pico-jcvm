@@ -45035,3 +45035,17 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: A durable byte write whose commit fails no longer leaves its value to be published later; the OwnerPIN attempt stays charged across sync and restart.
 - Decision: Keep. Not separately tested: the in-transaction rollback variant, where the tries record already has a snapshot in the same transaction. The new ordering covers it. Fix status stays with the reviewer. Findings #3 and #4 remain.
 - Artifacts/logs: `artifacts/logs/ownerpin-commit-profiling-{cycle,serial,transaction}-22A9-20261211.log`, `artifacts/logs/cycle-choupi-20261211T035108Z.log`, `artifacts/logs/jcsystem-transaction-physical-20261211T035145Z.log` (git-ignored).
+
+## 2026-12-11 Daily review 2026-12-11 #3 checked: ISOException subclass fields do not displace the reason (6 min)
+
+- Step-Id: `20261211-0455-iso-subclass-field-check`
+- Task: daily review 2026-12-11 finding #3 (Medium, INV-07). Finding status was "not dynamically reproduced".
+- When: '2026-12-11 04:52' - '2026-12-11 04:55' by `date`
+- Model: `Claude Opus 5.5`
+- Change: `JCTransactionProbe` gains `ShortFieldISOException` (`short decoy = 0x9000`) and `RefFieldISOException` (`Object decoy`). Case 156 throws them uncaught for P2=1/2 (P2=0 keeps the fieldless subclass). The VPCD test and `JCSystemTransactionPhysicalProbe` check 6A88 for each kind, followed by case 40 → 01. No firmware change.
+- Validation:
+  - On the unchanged firmware the new check passes: VPCD `--case 156` 3/0; full `tools/test-jcsystem-transaction-applet` 187/0.
+  - Physical on 22A9DEAAA3D09795 (normal UF2 `2c33c387…e376`): `TEST:SUMMARY pass=42 fail=0`, all `iso_subclass_*` PASS, cleanup PASS.
+- Result: The finding does not reproduce. `resolveInstanceFieldToken` (`bc_object_field.cpp`) offsets a class's own field tokens by every superclass's `declared_instance_size`, so inherited fields precede subclass fields and `CardRuntimeException.reason` stays at index 0.
+- Decision: No code change. The regression stays as evidence. The reviewer decides how to close the finding.
+- Artifacts/logs: `artifacts/logs/iso-subclass-fields-physical-22A9-20261211.log`, `artifacts/logs/jcsystem-transaction-physical-20261211T035431Z.log` (git-ignored).
