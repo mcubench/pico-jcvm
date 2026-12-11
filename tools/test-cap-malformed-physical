@@ -44,14 +44,14 @@ import sys
 sys.path.insert(0, "tests/integration")
 import contextlib, io
 import cap_malformed_vpcd_test as m
-for name in ("exception-catch-cp-out-of-range",
-             "exception-handler-range-into-operand"):
+# exception-catch-cp-out-of-range is a LOAD rejection since CAP-15 (G4 list).
+for name in ("exception-handler-range-into-operand",):
     with contextlib.redirect_stdout(io.StringIO()):
         path = m.build_malformed_load_code(name)
     print(path)
 PY
 )
-(( ${#runtime_images[@]} == 2 )) || die "expected 2 runtime images"
+(( ${#runtime_images[@]} == 1 )) || die "expected 1 runtime image"
 # Positive control: the unmodified image through the same probe must load.
 control="${build_dir}/unmodified-load-code.bin"
 python3 - "${control}" <<'PY'

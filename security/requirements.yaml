@@ -1317,6 +1317,11 @@ requirements:
     tools/test-cap-malformed-vpcd --mutation exception-handler-target-other-method rejects it at LOAD before
     store; with the owner-body target check removed from validate_cap_control_flow it is accepted (red), so
     the case guards that check (20261211-0101-handler-target-other-method).'
+  - 'Agent update 2026-12-11 (status unchanged): validate_cap_control_flow now rejects at LOAD every
+    handler whose nonzero catch_type_index is out of the constant pool or not a CONSTANT_Classref.
+    Mutations exception-catch-cp-out-of-range (0xFFFF) and exception-catch-cp-not-classref (index 1, tag 2)
+    both loaded before the fix (CAP_LOAD_VALIDATION:FAIL load_rejected=0) and are rejected before store after
+    it; tools/test-cap-malformed-physical on 22A9 PASS images=35 runtime=1; vpcd tier 42/0 (20261211-0124-catch-type-load-check).'
   owner: independent reviewer agent 2026-11-30
 - id: CAP-16
   kind: requirement

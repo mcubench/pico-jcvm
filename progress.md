@@ -44649,3 +44649,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The owner-body check on handler targets has a regression that fails without it.
 - Decision: Keep. CAP-15 status stays with the reviewer. Still open under CAPIN-08: unreferenced-body handlers are skipped, and catch_type CP indexes are checked only at dispatch.
 - Artifacts/logs: `artifacts/logs/rv28-malformed-exception-handler-target-other-method-vpcd-20261106.log` (git-ignored).
+
+## 2026-12-11 CAP-15 / CAPIN-08: check exception catch types at LOAD (23 min)
+
+- Step-Id: `20261211-0124-catch-type-load-check`
+- Task: `CAPIN-08`, requirement `CAP-15` (gap: catch_type CP index checked only at dispatch)
+- When: '2026-12-11 01:01' - '2026-12-11 01:24' by `date` (start = previous commit time)
+- Model: `Claude Opus 5.5`
+- Change: `choupi/src/jc_handlers/jc_method.cpp` `validate_cap_control_flow` rejects any exception handler whose nonzero `catch_type_index` is outside the ConstantPool count or names an entry whose tag is not `CONSTANT_Classref`. That is the same condition `ConstantPool_Handler::getCPEntry`/`getClassRef` enforce at dispatch, which stays as is. All handlers are checked, including those of unreferenced bodies. `tests/integration/cap_malformed_vpcd_test.py` adds mutation `exception-catch-cp-not-classref` (first typed handler → CP index 1, tag 2; index 0 means catch-any and is excluded). It moves `exception-catch-cp-out-of-range` from the runtime (SELECT 9000 / process 6F00) expectation to the LOAD-rejection list. `tools/test-cap-malformed-physical` keeps one runtime image (`exception-handler-range-into-operand`).
+- Validation: Red (normal PC build before the fix): both mutations → `CAP_LOAD_VALIDATION:FAIL load_rejected=0 registry_saved_packages=1`. Green: both → `CAP_LOAD_VALIDATION:PASS …_control_flow_rejected_before_store`. The other handler mutations, `impdep1` and `truncated-sipush`, still pass. VPCD security tier → `TEST:SUMMARY tier=vpcd pass=42 fail=0 skip=0` (legitimate CAPs still load). Build: `tools/build arm --profile max_crypto` has no C/C++ warnings, `mode=normal`; only the pre-existing Rust dependency warnings appear, the same 64 as before. `tools/cycle choupi --profile max_crypto --serial 22A9DEAAA3D09795` → `CYCLE:PASS target=choupi firmware=jcvm profile=max_crypto mode=normal sha256=35da2ed674a11d9761e82855c9854685a90736eb9844add9134d41c7b869f55d`, 18 `TEST:PASS choupi_runtime`. Physical: `tools/test-cap-malformed-physical` on 22A9 → `CAP_MALFORMED_PHYSICAL:PASS images=35 runtime=1`. Preflight: handoff `- none`, pgrep clean. `tools/security-requirements check` → 0 errors.
+- Result: A malformed catch type is refused before the package is stored, not only when an exception reaches the handler.
+- Decision: Keep. CAP-15 status stays with the reviewer. Unreferenced-body handlers are still skipped for range/target checks (they are never dispatched).
+- Artifacts/logs: `artifacts/logs/cycle-choupi-20261211T002400Z.log`, `artifacts/logs/cap-malformed-physical-20261211T002434Z.log` (git-ignored).

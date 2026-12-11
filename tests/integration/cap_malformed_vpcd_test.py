@@ -207,6 +207,9 @@ G4_LOAD_REJECTIONS = (
     "exception-handler-range-start-out-of-bounds",
     # CAPIN-08: a handler target on an instruction start of another method.
     "exception-handler-target-other-method",
+    # CAP-15: catch_type must name a CONSTANT_Classref, checked at LOAD.
+    "exception-catch-cp-out-of-range",
+    "exception-catch-cp-not-classref",
     # jsr/ret are refused in uploaded CAPs (user decision 2026-11-29).
     "ret-non-return-address-aligned",
     # G31: an invalid body whose abstract verdict the old unparenthesized
@@ -500,6 +503,30 @@ def build_malformed_load_code(mutation: str) -> Path:
             replacement = bytes((0x8E, 0x01, 0xFF, 0xFF, 0x00))
         if process_length < len(replacement):
             raise ValueError("process body is too short for invocation fixture")
+    elif mutation == "exception-catch-cp-not-classref":
+        handler_bytes = handler_count * 8
+        handler_index = next(
+            (index for index in range(handler_count)
+             if int.from_bytes(method_component[6 + index * 8 : 8 + index * 8], "big")),
+            None)
+        if handler_index is None:
+            raise ValueError("no typed exception handler was found")
+        pool = parts["ConstantPool"]
+        cp_index = next(
+            # Index 0 means "catch any", so it cannot name a wrong type.
+            (index for index in range(1, int.from_bytes(pool[3:5], "big"))
+             if pool[5 + index * 4] != 0x01),
+            None)
+        if cp_index is None:
+            raise ValueError("no non-Classref constant pool entry was found")
+        catch_index = method_start + 4 + handler_index * 8 + 6
+        mutable[catch_index : catch_index + 2] = cp_index.to_bytes(2, "big")
+        mutation_index = code_index
+        replacement = bytes((mutable[code_index],))
+        print(
+            f"MALFORMED_CAP:HANDLER index={handler_index} "
+            f"catch_type_index=0x{cp_index:04X} tag={pool[5 + cp_index * 4]}"
+        )
     elif mutation == "exception-catch-cp-out-of-range":
         handler_bytes = handler_count * 8
         process_methods_offset = PROCESS_METHOD_OFFSET - handler_bytes - 1
@@ -909,6 +936,7 @@ def main() -> int:
                                 "invoke-special-cp-out-of-range-aligned",
                                 "invoke-interface-cp-out-of-range",
                                 "exception-catch-cp-out-of-range",
+                                "exception-catch-cp-not-classref",
                                 "exception-handler-target-into-operand",
                                 "exception-handler-target-other-method",
                                 "exception-handler-range-into-operand",
@@ -960,7 +988,6 @@ def main() -> int:
     select_status = "9000" if args.mutation in (
         NARGS_CONTROL,
         "truncated-sipush",
-        "exception-catch-cp-out-of-range",
         "exception-handler-target-into-operand",
         "exception-handler-range-into-operand",
         "exception-handler-range-out-of-bounds",
@@ -968,7 +995,6 @@ def main() -> int:
     ) else "6F00"
     process_status = "9000" if args.mutation == NARGS_CONTROL else "6F00" if args.mutation in (
         "truncated-sipush",
-        "exception-catch-cp-out-of-range",
         "exception-handler-target-into-operand",
         "exception-handler-range-into-operand",
         "exception-handler-range-out-of-bounds",

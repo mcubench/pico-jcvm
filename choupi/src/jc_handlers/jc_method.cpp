@@ -322,9 +322,18 @@ bool validate_cap_control_flow(const JC_Cap &cap,
       const std::size_t bit = index - body.begin;
       return ((body.instruction_starts[bit / 8] >> (bit % 8)) & 1u) != 0;
     };
+    const auto *constant_pool = cap.getConstantPool();
     const auto handlers = method_component->exception_handlers();
     for (uint16_t n = 0; n < handlers.size(); ++n) {
       const auto *record = reinterpret_cast<const uint8_t *>(&handlers[n]);
+      // CAP-15: a typed handler must name a CONSTANT_Classref, as dispatch
+      // requires (ConstantPool_Handler::getClassRef); index 0 catches any.
+      const uint16_t catch_type = static_cast<uint16_t>((record[6] << 8) | record[7]);
+      if (catch_type != 0 &&
+          (constant_pool == nullptr || catch_type >= NTOHS(constant_pool->count) ||
+           constant_pool->constantpool()[catch_type].tag != JC_CP_TAG_CONSTANT_CLASSREF)) {
+        return false;
+      }
       const std::size_t start = (std::size_t{record[0]} << 8) | record[1];
       const std::size_t length =
           ((std::size_t{record[2]} << 8) | record[3]) & 0x7fffu;
