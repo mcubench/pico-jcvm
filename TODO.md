@@ -475,7 +475,10 @@ source and evidence only. Formal status remains with the independent reviewer or
   on 22A9 (`20261211-0803-kat-baseline-boot`). Both the baseline and max_crypto
   ARM link maps discard the legacy Pico SHA-256 bridge and retain the Mbed TLS
   KAT. A hardware-backend KAT decision applies if the bridge is enabled.
-  Open: restored-object evidence beyond SHA-256 and on-device forced failures.
+  Five single-family faults on 22A9 each produced the named boot FAULT and
+  passed 11 factory checks, including controls
+  (`20261211-0815-kat-arm-faults`). Restored-object evidence beyond SHA-256
+  remains open.
 - [ ] **DR-09-ARRAY-LEGACY · REV6-B11 · BCV-15 / INV-13 / INV-18.**
   Resolve restored typed-array components from trusted defining-package
   provenance where available. Fail closed when provenance is unavailable.

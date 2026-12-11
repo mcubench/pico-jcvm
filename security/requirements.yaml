@@ -4857,8 +4857,8 @@ requirements:
     point (choupi/src/native_selftest_state.hpp). tools/test-selftest-vpcd forces each family
     (tests/integration/test_selftest_factories_vpcd.py, 6/6 masks; 1/6 before the fix) and requires
     reason 3. Healthy boot: tools/test-symm-crypto-pcsc ''Boot KAT factory'' 26/26 on 22A9 UF2 a1f4b73b.
-    Missing: power-up KATs cover a small core set only, no on-demand KATs, no Pico hardware SHA-256 KAT,
-    no forced-failure run on hardware.'
+    At that step, power-up KATs covered a small core set, with no on-demand KATs or hardware
+    forced-failure run.'
   - 'Agent update 2026-12-11 (status unchanged): daily review 2026-12-11 #4. runAll() skipped a null weak KAT hook and
     left that family enabled. A family without a compiled-in hook is now marked untested, enabled() is false, and
     require() throws NoSuchAlgorithm; it is not reported as a KAT failure. tools/test-native-selftest
@@ -4879,6 +4879,11 @@ requirements:
     CHOUPI runtime cycle (20261211-0803-kat-baseline-boot). The one-time boot mask was
     outside the capture. The baseline and max_crypto ARM link maps discard the legacy
     Pico SHA-256 backend and retain the Mbed TLS SHA-256 KAT.'
+  - 'Agent evidence 2026-12-11 (status unchanged): 22A9 max_crypto diagnostic images for
+    masks 1/2/4/8/16 each report the matching boot FAULT and pass 11/11 factory APDUs
+    (20261211-0815-kat-arm-faults). Affected operations in this factory matrix return
+    reason 3 and unaffected factories succeed. Broader restored-object coverage and on-demand
+    known-answer tests remain open.'
   owner: ''
   planned_fix: 'Fix planned 2026-12-06, plan item B10 in docs/fix_plan_review_20261206.md. Pointer only, not evidence or a status change.'
 - id: CLIB-02

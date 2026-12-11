@@ -45461,3 +45461,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Decision: DR-09-INSTALL keeps the power-cut tear case and capacity-case FS_APDU metrics open.
 - Correction to `20261211-0807-dr09-alloc-natural-pressure`: its end time was 08:05 by `date` (4 min), not 08:07 (6 min).
 - Artifacts/logs: `artifacts/logs/dr09-install-F42D-20261211.log`, `artifacts/logs/dr09-install{,-restart}-cycle-F42D-20261211.log`, `build/tests/install-failure-inventory/` (git-ignored).
+
+## 2026-12-11 Force each boot KAT failure on ARM (10 min)
+
+- Step-Id: `20261211-0815-kat-arm-faults`
+- Task: `DR-09-KAT / REV6-B10 / CLIB-01 / SEC_INV_015`
+- When: '2026-12-11 08:10 CET' - '2026-12-11 08:20 CET'
+- Model: `GPT-6`
+- Change: Add an ARM build-time KAT failure mask guarded by test hooks. Log it in firmware provenance and reuse the VPCD factory oracle to generate exact physical APDU vectors.
+- Validation: Warning-free ARM max_crypto builds for masks 1, 2, 4, 8, 16 and normal mask 0. The wrapper rejected mask 32 and a nonzero mask with test hooks off. The normal Ninja flags omit the failure definition. `tools/test-native-selftest` passed under host access, `tools/test-selftest-vpcd` passed 3/3 with its matrix 16/16, and fixture verification passed 102/102. Requirements check passed and the dashboard was regenerated.
+- Result: 22A9DEAAA3D09795, reader suffix 03 00. Every diagnostic image emitted its one matching named FAULT. All 55 factory checks matched exact responses, with reason 3 for affected cases and success for unaffected controls. The first run saw the AES FAULT but missed the separate mask line and stopped before the APDUs. The retry used the named FAULT, image provenance and exact APDU results. The normal max_crypto cycle passed with UF2 `e1e2ef36e8f533a40c77feb3e986cf109e81d70be321058ab608348840e26e29`. Normal restore passed 8/8 and probe cleanup restored the original GP inventory.
+- Decision: Keep the physical evidence scoped to diagnostic boot and factory outcomes. The masked images were built from the in-progress tree. Restored-object cases beyond SHA-256 remain open.
+- Artifacts/logs: `artifacts/logs/kat-arm-faults-summary.log` records the chip, reader and five diagnostic UF2 SHA-256 values. Serial and APDU captures use `artifacts/logs/kat-arm-faults-retry-mask-*`. Normal cycle and restore are `artifacts/logs/kat-arm-faults-normal-cycle.log` and `artifacts/logs/kat-arm-faults-retry-normal-restore.log`.

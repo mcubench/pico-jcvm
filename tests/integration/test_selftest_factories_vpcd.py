@@ -9,6 +9,7 @@ CryptoException.NO_SUCH_ALGORITHM (0x43) for the disabled family and succeed
 
 from __future__ import annotations
 
+import argparse
 import os
 import subprocess
 import sys
@@ -45,6 +46,12 @@ SUPPORT_CASES = (
 )
 
 
+def factory_cases(mask: int):
+    for selector, (name, families) in CASES.items():
+        expected = 0x43 if families & mask else 0x01
+        yield name, bytes((0x80, 0x32, selector, 0, 0)), bytes((expected, 0x90, 0x00))
+
+
 def run(mask: int) -> int:
     timestamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
     log = ROOT / f"artifacts/logs/selftest-factories-mask{mask:02x}-{timestamp}.log"
@@ -59,10 +66,8 @@ def run(mask: int) -> int:
         "--flash-copy", str(ROOT / "build/symm-crypto-probe/flash-vpcd-selftest.bin"),
         "--log", str(log),
     ]
-    for selector, (_, families) in CASES.items():
-        expected = 0x43 if families & mask else 0x01
-        command.extend(("--apdu", bytes((0x80, 0x32, selector, 0, 0)).hex(),
-                        "--expect-apdu-response", bytes((expected, 0x90, 0x00)).hex()))
+    for _, apdu, expected in factory_cases(mask):
+        command.extend(("--apdu", apdu.hex(), "--expect-apdu-response", expected.hex()))
     env = dict(os.environ, CHOUPI_SELFTEST_FAIL_MASK=str(mask))
     completed = subprocess.run(command, cwd=ROOT, env=env, check=False)
     status = "PASS" if completed.returncode == 0 else "FAIL"
@@ -147,6 +152,15 @@ def run_restored_digest(mask: int) -> int:
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--physical-vectors", type=int, choices=range(32), metavar="MASK",
+                        help="emit factory APDUs and expected responses for ApduVectorRunner")
+    args = parser.parse_args()
+    if args.physical_vectors is not None:
+        for name, apdu, expected in factory_cases(args.physical_vectors):
+            print(f"{name}\t{apdu.hex()}\t{expected.hex()}")
+        return 0
+
     masks = (0, AES, SHA256, RNG, RSA, EC)
     results = [run(mask) for mask in masks]
     results += [run_scp03(mask) for mask in (0, RNG)]

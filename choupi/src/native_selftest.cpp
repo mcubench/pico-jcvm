@@ -1,6 +1,6 @@
 #include "native_selftest.hpp"
 
-#ifdef CHOUPI_ENABLE_TEST_HOOKS
+#if defined(PC_VERSION) && defined(CHOUPI_ENABLE_TEST_HOOKS)
 #include <cstdlib>
 #endif
 
@@ -27,12 +27,16 @@ uint8_t runAll() {
     if (entry.hook != nullptr) record(entry.alg, entry.hook());
     else untestedMask() |= static_cast<uint8_t>(1U << static_cast<uint8_t>(entry.alg));
 #ifdef CHOUPI_ENABLE_TEST_HOOKS
-  // Test hook: CHOUPI_SELFTEST_FAIL_MASK=<n> forces those algorithms to fail
-  // (bit order as choupi_vm_run_selftests) so the disable path can be driven.
+  unsigned long forced_mask = 0;
+#if defined(PC_VERSION)
   if (const char *forced = std::getenv("CHOUPI_SELFTEST_FAIL_MASK"))
-    for (uint8_t bit = 0; bit < static_cast<uint8_t>(Alg::Count); ++bit)
-      if ((std::strtoul(forced, nullptr, 0) >> bit) & 1U)
-        record(static_cast<Alg>(bit), false);
+    forced_mask = std::strtoul(forced, nullptr, 0);
+#elif defined(CHOUPI_SELFTEST_FAIL_MASK)
+  forced_mask = CHOUPI_SELFTEST_FAIL_MASK;
+#endif
+  for (uint8_t bit = 0; bit < static_cast<uint8_t>(Alg::Count); ++bit)
+    if ((forced_mask >> bit) & 1U)
+      record(static_cast<Alg>(bit), false);
 #endif
   return failedMask();
 }

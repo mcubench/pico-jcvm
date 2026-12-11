@@ -20,6 +20,14 @@ option(CHOUPI_ENABLE_OBJECT_DELETION
 option(CHOUPI_BUILD_RISCV_VM "Build the full VM for ad-hoc Hazard3 checks" OFF)
 set(CHOUPI_SERIAL_WAIT_MS "0" CACHE STRING
   "Bounded CDC DTR startup wait with development test hooks (milliseconds)")
+set(CHOUPI_SELFTEST_FAIL_MASK "0" CACHE STRING
+  "Force selected boot KATs to fail with development test hooks")
+if(NOT CHOUPI_SELFTEST_FAIL_MASK MATCHES "^(0|[1-9]|[12][0-9]|3[01])$")
+  message(FATAL_ERROR "CHOUPI_SELFTEST_FAIL_MASK must be an integer from 0 to 31")
+endif()
+if(CHOUPI_SELFTEST_FAIL_MASK GREATER 0 AND NOT CHOUPI_ENABLE_TEST_HOOKS)
+  message(FATAL_ERROR "CHOUPI_SELFTEST_FAIL_MASK requires CHOUPI_ENABLE_TEST_HOOKS")
+endif()
 set(CHOUPI_CPLC_PERSONALIZER_EQUIPMENT_ID "0x00000000" CACHE STRING
   "First 32 bits of the HEAD commit hash in CPLC personalization equipment ID")
 set(CHOUPI_CPLC_PREPERSONALIZATION_EQUIPMENT_ID "0x00000000" CACHE STRING
@@ -202,6 +210,10 @@ if(CHOUPI_VM_SOURCES)
       CHOUPI_ENABLE_OBJECT_DELETION=1)
   endif()
   choupi_configure_diagnostics(choupi_vm_core)
+  if(CHOUPI_SELFTEST_FAIL_MASK GREATER 0)
+    set_source_files_properties(choupi/src/native_selftest.cpp PROPERTIES
+      COMPILE_DEFINITIONS "CHOUPI_SELFTEST_FAIL_MASK=${CHOUPI_SELFTEST_FAIL_MASK}")
+  endif()
   set_target_properties(choupi_vm_core PROPERTIES CXX_STANDARD 17)
 endif()
 

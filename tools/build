@@ -11,6 +11,12 @@ riscv_full=OFF
 source "${repo_root}/tools/lib/diagnostic_options.sh"
 enable_object_deletion=ON
 serial_wait_ms="${CHOUPI_SERIAL_WAIT_MS:-0}"
+selftest_fail_mask="${CHOUPI_SELFTEST_FAIL_MASK:-0}"
+[[ "${selftest_fail_mask}" =~ ^(0|[1-9]|[12][0-9]|3[01])$ ]] ||
+  die "CHOUPI_SELFTEST_FAIL_MASK must be an integer from 0 to 31"
+if (( selftest_fail_mask > 0 )) && [[ "${CHOUPI_ENABLE_TEST_HOOKS}" != ON ]]; then
+  die "CHOUPI_SELFTEST_FAIL_MASK requires CHOUPI_ENABLE_TEST_HOOKS=ON"
+fi
 [[ "${serial_wait_ms}" =~ ^(0|[1-9][0-9]{0,5})$ ]] &&
   (( serial_wait_ms <= 120000 )) ||
   die "CHOUPI_SERIAL_WAIT_MS must be an integer from 0 to 120000"
@@ -139,6 +145,7 @@ env -u CFLAGS -u CXXFLAGS -u ASMFLAGS cmake -S "${repo_root}" -B "${build_dir}" 
   -DCHOUPI_BUILD_RISCV_VM="${riscv_full}" \
   -DCHOUPI_ENABLE_OBJECT_DELETION="${enable_object_deletion}" \
   -DCHOUPI_SERIAL_WAIT_MS="${serial_wait_ms}" \
+  -DCHOUPI_SELFTEST_FAIL_MASK="${selftest_fail_mask}" \
   -DLOCAL_ARM_NEWLIB_INCLUDE="${arm_newlib_include}" \
   -DLOCAL_ARM_NEWLIB_LIBRARY_DIR="${arm_newlib_dir}" \
   -DCMAKE_EXE_LINKER_FLAGS="${linker_flags}"
@@ -190,6 +197,7 @@ provenance_file="${build_dir}/build-provenance.txt"
 {
   printf 'architecture=%s\nprofile=%s\nserial_wait_ms=%s\ncplc_source_id=%s\n' \
     "${arch}" "${support_profile}" "${serial_wait_ms}" "${cplc_source_id}"
+  printf 'selftest_fail_mask=%s\n' "${selftest_fail_mask}"
   printf 'support_selection_sha256=%s\nrommask_sha256=%s\njni_header_sha256=%s\n' \
     "${support_selection_sha256}" "${rommask_sha256}" "${jni_header_sha256}"
   printf 'telemetry=%s\nprofiling=%s\ntest_hooks=%s\nobject_deletion=%s\nmode=%s\nimage=%s\n' \
