@@ -132,6 +132,7 @@ and [physical tier](../../progress.md#2026-12-10-physical-security-tier-on-22a9-
   clears validation (hook `--inject-ownerpin-restore`, red `e5000201`, green
   `e5000200`). Physical fault injection remains out of reach (PC-only hook).
 - [ ] **SP-LEGACY-RECOVERY · CAPIN-01, REV6-N2 / REV6-D14.**
+  **In progress (Codex, 2026-12-11).** Check the provenance and replay eligibility of retained legacy states.
   Inventory retained old-format stores, exact source and fixture hashes,
   and existing dependency checks. Check recovery and independent package
   inventory using valid archived states in an isolated host store. The
