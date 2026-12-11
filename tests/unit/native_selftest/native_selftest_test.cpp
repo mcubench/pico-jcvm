@@ -14,6 +14,9 @@ struct TestCryptoException { CryptoExceptionReason reason; };
 } // namespace jcvm
 
 #include "native_selftest.hpp"
+// No algorithm file is linked, so every boot hook is missing (daily review
+// 2026-12-11 #4).
+#include "native_selftest.cpp"
 
 namespace {
 using namespace jcvm::selftest;
@@ -73,6 +76,14 @@ int main() {
   }
   expect(threw, "fill_random_throws_no_such_algorithm_after_failure");
   expect(!rsaKat(), "rsa_blinding_refuses_without_rng");
+  // Daily review 2026-12-11 #4: a family whose KAT is not compiled in is not a
+  // boot failure, but it must not be usable.
+  expect(runAll() == 0, "missing_kat_hooks_are_not_reported_as_failures");
+  bool none_usable = true;
+  for (uint8_t bit = 0; bit < static_cast<uint8_t>(Alg::Count); ++bit)
+    none_usable = none_usable && !enabled(static_cast<Alg>(bit)) &&
+                  !required(static_cast<Alg>(bit));
+  expect(none_usable, "family_without_kat_fails_closed");
   std::printf("TEST:SUMMARY fail=%d\n", failures);
   return failures == 0 ? 0 : 1;
 }

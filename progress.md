@@ -45049,3 +45049,24 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The finding does not reproduce. `resolveInstanceFieldToken` (`bc_object_field.cpp`) offsets a class's own field tokens by every superclass's `declared_instance_size`, so inherited fields precede subclass fields and `CardRuntimeException.reason` stays at index 0.
 - Decision: No code change. The regression stays as evidence. The reviewer decides how to close the finding.
 - Artifacts/logs: `artifacts/logs/iso-subclass-fields-physical-22A9-20261211.log`, `artifacts/logs/jcsystem-transaction-physical-20261211T035431Z.log` (git-ignored).
+
+## 2026-12-11 Daily review 2026-12-11 #4: a crypto family without a boot KAT fails closed (20 min)
+
+- Step-Id: `20261211-0515-kat-missing-hook-fails-closed`
+- Task: daily review 2026-12-11 finding #4 (Medium). CLIB-01, SEC_INV_015.
+- When: '2026-12-11 04:55' - '2026-12-11 05:15' by `date` (start = previous commit time)
+- Model: `Claude Opus 5.5`
+- Correction to `20261211-0455-iso-subclass-field-check`: its header says 6 min, but the measured window was 04:52-04:55 (3 min).
+- Change:
+  - `native_selftest_state.hpp`: new `untestedMask()`; `enabled()` is false for a failed or untested family.
+  - `native_selftest.cpp` `runAll()`: marks a family untested when its weak KAT hook is null. `runAll()` still returns only KAT failures, so the boot FAULT/`failed_mask` lines do not report profiles that do not build that family.
+  - `tests/unit/native_selftest`: includes `native_selftest.cpp` with no hooks linked and checks that every family then fails `require()` with NoSuchAlgorithm.
+- Validation:
+  - Red: `tools/test-native-selftest` → `TEST:FAIL family_without_kat_fails_closed`. Green: fail=0.
+  - Max_crypto PC: `tools/test-selftest-vpcd` 3/0; `tools/test-symm-crypto-vpcd` pass=2185 fail=0 (unchanged); `tools/test-security-unit --tier unit` 48/0.
+  - Profile audit: `nm` of PC builds of all 8 predefined profiles. Hooks: minimal none; base Aes+Rng; no_aes Rng+Sha256; baseline/symm_crypto/symm_crypto_ctr Aes+Rng+Sha256; asymm_crypto/max_crypto all five.
+  - The families each profile lacks a hook for are ones it enables no features of (for example, base has no SHA-256 feature, no_aes no AES cipher/MAC, the symm profiles no RSA/EC), so a reachable `require()` for them was already behind a NoSuchAlgorithm factory. A preprocessor audit with real compile flags confirmed the gated call sites but could not decide reachability.
+  - ARM normal max_crypto, 0 warnings; `CYCLE:PASS … mode=normal sha256=94e3f3170a5ab4974f7f1b19e1051b9b78582ed6ec893895431d47d9251fecec`, 18 PASS, 0 FAIL/FAULT; `tools/test-jcsystem-transaction-physical` 42/0, cleanup PASS on 22A9DEAAA3D09795.
+- Result: An enabled family built without its KAT can no longer run untested. Predefined profiles are unchanged in behavior.
+- Decision: Keep the runtime gate. Not done: a GCM-only custom profile build (the unit test covers the missing-hook case directly) and dynamic suites on the non-max profiles (no existing runner). Fix status stays with the reviewer.
+- Artifacts/logs: `artifacts/logs/kat-untested-cycle-22A9-20261211.log`, `artifacts/logs/cycle-choupi-20261211T041414Z.log`, `artifacts/logs/kat-untested-transaction-22A9-20261211.log` (git-ignored).

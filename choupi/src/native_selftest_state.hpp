@@ -26,8 +26,14 @@ inline uint8_t &failedMask() {
   static uint8_t mask = 0;
   return mask;
 }
+// Families whose KAT is not compiled into this profile: not a boot failure,
+// but never usable (CLIB-01; daily review 2026-12-11 #4).
+inline uint8_t &untestedMask() {
+  static uint8_t mask = 0;
+  return mask;
+}
 inline bool enabled(Alg alg) {
-  return (failedMask() & (1U << static_cast<uint8_t>(alg))) == 0;
+  return ((failedMask() | untestedMask()) & (1U << static_cast<uint8_t>(alg))) == 0;
 }
 inline void record(Alg alg, bool passed) {
   if (!passed) failedMask() |= static_cast<uint8_t>(1U << static_cast<uint8_t>(alg));

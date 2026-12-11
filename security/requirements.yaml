@@ -265,6 +265,12 @@ requirements:
     then an emulator restart reads case 200): red before (0300 after restart), green after (0200). ARM normal cycle
     on 22A9 PASS (UF2 2c33c387...e376); profiling UF2 FS_APDU rows of the 42-case physical workload identical to
     2026-12-10 apart from six new non-PIN APDUs (20261211-0452-ownerpin-restore-commit-staging).'
+  - 'Agent update 2026-12-11 (status unchanged): daily review 2026-12-11 #4. runAll() skipped a null weak KAT hook and
+    left that family enabled. A family without a compiled-in hook is now marked untested, enabled() is false, and
+    require() throws NoSuchAlgorithm; it is not reported as a KAT failure. tools/test-native-selftest
+    family_without_kat_fails_closed red before, green after. Per-profile nm audit of the 8 predefined PC builds: hookless
+    families are only ones whose features the profile does not enable. ARM normal cycle on 22A9 PASS (UF2
+    94e3f317...ecec), physical transaction 42/0 (20261211-0515-kat-missing-hook-fails-closed).'
   owner: independent reviewer agent 2026-11-30
   planned_fix: 'Fix planned 2026-12-06, plan item B12 in docs/fix_plan_review_20261206.md. Pointer only, not evidence or a status change.'
 - id: SEC_INV_016
@@ -4844,6 +4850,12 @@ requirements:
     reason 3. Healthy boot: tools/test-symm-crypto-pcsc ''Boot KAT factory'' 26/26 on 22A9 UF2 a1f4b73b.
     Missing: power-up KATs cover a small core set only, no on-demand KATs, no Pico hardware SHA-256 KAT,
     no forced-failure run on hardware.'
+  - 'Agent update 2026-12-11 (status unchanged): daily review 2026-12-11 #4. runAll() skipped a null weak KAT hook and
+    left that family enabled. A family without a compiled-in hook is now marked untested, enabled() is false, and
+    require() throws NoSuchAlgorithm; it is not reported as a KAT failure. tools/test-native-selftest
+    family_without_kat_fails_closed red before, green after. Per-profile nm audit of the 8 predefined PC builds: hookless
+    families are only ones whose features the profile does not enable. ARM normal cycle on 22A9 PASS (UF2
+    94e3f317...ecec), physical transaction 42/0 (20261211-0515-kat-missing-hook-fails-closed).'
   owner: ''
   planned_fix: 'Fix planned 2026-12-06, plan item B10 in docs/fix_plan_review_20261206.md. Pointer only, not evidence or a status change.'
 - id: CLIB-02

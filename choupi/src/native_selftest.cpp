@@ -4,8 +4,9 @@
 #include <cstdlib>
 #endif
 
-// Each hook is defined by the native file that implements the algorithm, so
-// a profile without that algorithm simply has no hook and nothing to test.
+// Each hook is defined by the native file that implements the algorithm. A
+// family without a hook is disabled (untestedMask), so code of that family
+// compiled in without its KAT fails closed instead of running untested.
 namespace jcvm::selftest {
 bool runAesSelfTest() __attribute__((weak));
 bool runSha256SelfTest() __attribute__((weak));
@@ -15,6 +16,7 @@ bool runEcSelfTest() __attribute__((weak));
 
 uint8_t runAll() {
   failedMask() = 0;
+  untestedMask() = 0;
   struct Entry { Alg alg; bool (*hook)(); };
   const Entry entries[] = {
       {Alg::Aes, runAesSelfTest},   {Alg::Sha256, runSha256SelfTest},
@@ -23,6 +25,7 @@ uint8_t runAll() {
   };
   for (const Entry &entry : entries)
     if (entry.hook != nullptr) record(entry.alg, entry.hook());
+    else untestedMask() |= static_cast<uint8_t>(1U << static_cast<uint8_t>(entry.alg));
 #ifdef CHOUPI_ENABLE_TEST_HOOKS
   // Test hook: CHOUPI_SELFTEST_FAIL_MASK=<n> forces those algorithms to fail
   // (bit order as choupi_vm_run_selftests) so the disable path can be driven.
