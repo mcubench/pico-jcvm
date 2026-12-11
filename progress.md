@@ -45198,3 +45198,21 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The INSTALL parameter parser's rejection paths and a following valid INSTALL are verified on host and ARM.
 - Decision: Keep. CAPIN-11's external static-field resolution bounds remain open.
 - Artifacts/logs: `artifacts/logs/capin11-install-physical-20261211T045331Z.log` (pass), `…T045314Z.log` (instance-check false FAIL) (git-ignored).
+
+## 2026-12-11 CAPIN-11: external static field token past the export is refused at INSTALL
+
+- Step-Id: `20261211-0556-capin11-static-token-bounds`
+- Task: CAPIN-11, the remaining external static-field resolution bounds.
+- When: '2026-12-11 05:53' - '2026-12-11 05:56' by `date`
+- Model: `Claude Opus 5.5`
+- Change:
+  - `tests/integration/static_offset_vpcd_test.py`: a second empty-card session loads the library and a client whose three external StaticFieldref constants name field token 0x7F (past the library's exported static fields). It requires INSTALL to refuse it (`install-6F00`), deletes the client, then loads and installs the unmodified client and checks the first positive case.
+  - `tools/test-static-offset-physical`: the same mutated client is loaded with `gp --load` and installed through `gp -s`. The runner requires SW 6F00 with no `APP:` instance and deletes it before the existing positive cases.
+  - No firmware change.
+- Validation:
+  - VPCD: `tools/test-static-offset-vpcd` → the 3 positive cases plus `TEST:PASS CAPIN-11 external static field token past the export: install-6F00 (3 refs), then the valid client works`; `TEST:SUMMARY pass=4 fail=0`.
+  - The emulator log shows `VPCD:INSTALL_FAIL stage=9`: INSTALL's import validation, before any bytecode runs. Existing policy maps stage 9 to 6F00 (`failureStatusWordForStage`).
+  - Physical on 22A9DEAAA3D09795 (normal UF2 `b9fa5de8…963e`): `STATIC_OFFSET_PHYSICAL:PASS bad_token_install_refused sw=6F00` and `PASS cases=3`, rc=0, cleanup clean.
+- Result: An external static field token outside the export is refused at INSTALL on host and ARM. CAPIN-11 is complete.
+- Decision: Keep. Whether stage 9 should report 6A80 rather than 6F00 is a GP status-policy question and was not changed. The runtime `field_offsets.at()` bound is not reached because admission refuses first.
+- Artifacts/logs: `artifacts/logs/static-offset-physical-20261211T045542Z.log` and its `.badinstall`/`.apdu` siblings (git-ignored).

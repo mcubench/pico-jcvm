@@ -46,6 +46,47 @@ cleanup() {
 trap cleanup EXIT
 "${gp[@]}" --load "${build}/lib-cap/staticoffset/lib/javacard/lib.cap" \
   > "${log}.load" 2>&1 || die "library load failed; see ${log}.load"
+# CAPIN-11: a client whose external StaticFieldrefs name field token 0x7F
+# (past the library export) loads, but INSTALL's import validation refuses
+# it (6F00) with no instance; the package is then deleted.
+bad_cap="${build}/client-bad-token.cap"
+python3 - "${build}/client-cap/staticoffset/client/javacard/client.cap" "${bad_cap}" <<'PY'
+import sys
+from zipfile import ZipFile
+source, target = sys.argv[1:3]
+name = "staticoffset/client/javacard/ConstantPool.cap"
+with ZipFile(source) as cap, ZipFile(target, "w") as out:
+    for info in cap.infolist():
+        data = cap.read(info.filename)
+        if info.filename == name:
+            data = bytearray(data)
+            count = int.from_bytes(data[3:5], "big")
+            mutated = 0
+            for index in range(count):
+                entry = 5 + 4 * index
+                if data[entry] == 5 and data[entry + 1] & 0x80:
+                    data[entry + 3] = 0x7F
+                    mutated += 1
+            if mutated == 0:
+                raise SystemExit("no external StaticFieldref to mutate")
+            data = bytes(data)
+        out.writestr(info, data)
+PY
+"${gp[@]}" --load "${bad_cap}" > "${log}.badload" 2>&1 || die "mutated client load failed; see ${log}.badload"
+install_data="$(python3 -c "
+import sys
+lv = lambda h: '%02X' % (len(h) // 2) + h
+print(lv('${client_aid}') + lv('${applet_aid}') + lv('${applet_aid}') + '03000000' + '00' + '00')")"
+"${gp[@]}" -d -s "80E60C00$(printf '%02X' $(( ${#install_data} / 2 )))${install_data}" \
+  > "${log}.badinstall" 2>&1 || true
+bad_sw="$(grep -E '^A<<' "${log}.badinstall" | tail -1 | awk '{print $NF}')"
+"${gp[@]}" --list > "${log}.list" 2>&1 || die "GPPro list failed"
+if [[ "${bad_sw}" != 6F00 ]] || grep -Eq "^APP: ${applet_aid}\b" "${log}.list"; then
+  die "STATIC_OFFSET_PHYSICAL:FAIL bad_token sw=${bad_sw}"
+fi
+printf 'STATIC_OFFSET_PHYSICAL:PASS bad_token_install_refused sw=%s\n' "${bad_sw}"
+"${gp[@]}" --delete "${client_aid}" --force >> "${log}.delete" 2>&1 ||
+  die "mutated client delete failed"
 "${gp[@]}" --install "${build}/client-cap/staticoffset/client/javacard/client.cap" \
   > "${log}.install" 2>&1 || die "client install failed; see ${log}.install"
 
