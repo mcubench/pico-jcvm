@@ -12,6 +12,11 @@ out="${repo_root}/build/review-20261207-semantics"
 log_dir="${repo_root}/artifacts/logs"
 mkdir -p "${log_dir}" "${out}"
 log="${log_dir}/b9-abort-nulling-vpcd-$(date -u +%Y%m%dT%H%M%SZ).log"
+status=0
+# --check-log FILE judges an existing harness log only (gate mutation tests).
+if [[ "${1:-}" == "--check-log" ]]; then
+  log="$2"
+else
 
 "${repo_root}/tools/build-pc" --profile max_crypto > "${log}.build" 2>&1 ||
   { echo "TEST:FAIL b9-abort-nulling build-pc; see ${log}.build"; exit 1; }
@@ -21,9 +26,9 @@ SIO_REVIEW_API_CLASSES="${repo_root}/build/choupi-pc/javacard-api" \
   { echo "TEST:FAIL b9-abort-nulling fixture build; see ${log}.build"; exit 1; }
 
 # Commit control after eb9b946e: foreign references retained (setup 0x303F).
-status=0
 RTK02_COMMIT_EXPECTED=3F30FF0336000F3F0101010101010101090901013F0101012400015A025A6B \
   timeout 600 python3 "${harness}/run-oracles.py" worktree current > "${log}" 2>&1 || status=$?
+fi
 
 required=(
   "TEST:PASS RTK-02 commit/setup/positive-reuse control"
@@ -36,11 +41,21 @@ required=(
   "CONCLUSION:RTK-05 LOCAL_NULL_EQUIVALENT"
   "CONCLUSION:RTK-05 FIELDS_ROLLED_BACK_NULL"
   "CONCLUSION:RTK-05 CALLER_GLOBAL_NULL_EQUIVALENT"
+  # Daily review 2026-12-11 #5: the expected post-abort GC outcome.
+  "CONCLUSION:RTK-02 GC_ROUTE_NOT_APPLICABLE"
   "TEST:SUMMARY setup_fail=0"
+)
+# The oracle reports these as conclusions, not problems; each is a failure here.
+rejected=(
+  "GC_REUSE_REFERENCE_COLLISION"
+  "GC_IDENTITY_OR_PAYLOAD_CHANGE"
 )
 missing=()
 for line in "${required[@]}"; do
   grep -qF "${line}" "${log}" || missing+=("${line}")
+done
+for line in "${rejected[@]}"; do
+  ! grep -qF "${line}" "${log}" || missing+=("absent: ${line}")
 done
 if (( status == 0 && ${#missing[@]} == 0 )); then
   echo "TEST:PASS b9-abort-nulling controls=3 null_equivalent=7 log=${log}"

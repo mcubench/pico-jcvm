@@ -45070,3 +45070,23 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: An enabled family built without its KAT can no longer run untested. Predefined profiles are unchanged in behavior.
 - Decision: Keep the runtime gate. Not done: a GCM-only custom profile build (the unit test covers the missing-hook case directly) and dynamic suites on the non-max profiles (no existing runner). Fix status stays with the reviewer.
 - Artifacts/logs: `artifacts/logs/kat-untested-cycle-22A9-20261211.log`, `artifacts/logs/cycle-choupi-20261211T041414Z.log`, `artifacts/logs/kat-untested-transaction-22A9-20261211.log` (git-ignored).
+
+## 2026-12-11 Daily review 2026-12-11 #5: the B9 wrapper rejects adverse abort-GC outcomes (4 min)
+
+- Step-Id: `20261211-0516-b9-gate-abort-gc`
+- Task: daily review 2026-12-11 finding #5 (Medium, test oracle). INV-14 and SEC_INV_005 regression coverage.
+- When: '2026-12-11 05:15' - '2026-12-11 05:16' by `date`
+- Model: `Claude Opus 5.5`
+- Change: `tools/test-b9-abort-nulling-vpcd` now:
+  - requires `CONCLUSION:RTK-02 GC_ROUTE_NOT_APPLICABLE`;
+  - fails when `GC_REUSE_REFERENCE_COLLISION` or `GC_IDENTITY_OR_PAYLOAD_CHANGE` appears;
+  - accepts `--check-log FILE` to judge an existing harness log without building or running.
+
+  The oracle script is unchanged.
+- Validation:
+  - Real run → `TEST:PASS b9-abort-nulling controls=3 null_equivalent=7` (log `artifacts/logs/b9-abort-nulling-vpcd-20261211T041553Z.log`, line 57 is the benign outcome). `--check-log` on that log also passes.
+  - Mutations (all `TEST:FAIL`), each a copy of that log: benign line replaced by each adverse marker (2); each adverse marker appended with the benign line kept (2); benign line removed (1).
+  - Rerun: `sed 's/GC_ROUTE_NOT_APPLICABLE/GC_REUSE_REFERENCE_COLLISION/' LOG > m.log; tools/test-b9-abort-nulling-vpcd --check-log m.log`.
+- Result: The wrapper can no longer pass on corruption evidence.
+- Decision: Keep. The mutation check is a recorded manual command, not a standing test.
+- Artifacts/logs: `artifacts/logs/b9-abort-nulling-vpcd-20261211T041553Z.log` (git-ignored).
