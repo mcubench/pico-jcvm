@@ -45720,3 +45720,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: UF2 SHA-256 `ce91a00043bb2dd2c7014e7f4ecd964cdee6c296668ea37d9c2dae265fbf3a04`. The cycle built from `5355fa16` and reported a dirty checkout because the local daily review file was untracked. No PC/SC restore workload was run on this image.
 - Decision: Development runtime gate passes. Keep release acceptance and the remaining CAPIN-01 linkage and legacy restore checks open.
 - Artifacts/logs: `artifacts/logs/cycle-choupi-20261211T131942Z.log`, `build/capin01-max-arm-20261211.log`.
+
+## 2026-12-11 Check provisioning eligibility of the staged UF2
+
+- Step-Id: `20261211-1421-gp-provision-image-audit`
+- Task: SP-GP-PROVISION / GP-01 / INV-12.
+- When: '2026-12-11 14:21 CET' - '2026-12-11 14:21 CET'
+- Model: `GPT-6`
+- Change: Checked the historical staged release image before choosing a token for the provisioning test.
+- Validation: Verified the staged checksum and parsed its exact UF2 payload with the repository debug checker. All 1,048,576 storage bytes are erased. The firmware contains two literal matches for the factory provisioning credential and one `OBJECT_DELETION:REQUEST` marker, which the current normal-image checker rejects.
+- Result: The image is from `c258cd3e`, SHA-256 `b0fb125b4bedacf6f7a33742d12883fcbf1981398b054bc5e3696ef391e74dfa`. The literal scan does not identify which linked paths use those copies or prove absence of other test credentials. No hardware commands were issued.
+- Decision: Keep the historical artifact as evidence. Current release provisioning still requires a designated normal empty-card candidate and a token available for credential replacement and cleanup.
+- Artifacts/logs: `build/release/pico-jcvm/pico-jcvm-max_crypto-arm-pico2__latest.uf2`.
