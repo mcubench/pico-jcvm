@@ -205,6 +205,8 @@ G4_LOAD_REJECTIONS = (
     "exception-handler-target-into-operand",
     "exception-handler-range-out-of-bounds",
     "exception-handler-range-start-out-of-bounds",
+    # CAPIN-08: a handler target on an instruction start of another method.
+    "exception-handler-target-other-method",
     # jsr/ret are refused in uploaded CAPs (user decision 2026-11-29).
     "ret-non-return-address-aligned",
     # G31: an invalid body whose abstract verdict the old unparenthesized
@@ -574,6 +576,39 @@ def build_malformed_load_code(mutation: str) -> Path:
             f"handler_component_offset=0x{target_component_offset:04X} "
             "catch_type_index=0x0000 target=operand"
         )
+    elif mutation == "exception-handler-target-other-method":
+        handler_bytes = handler_count * 8
+        process_body_methods_offset = (
+            PROCESS_METHOD_OFFSET - handler_bytes - 1 + header_size)
+        handler_index = None
+        for index in range(handler_count):
+            entry_index = 4 + index * 8
+            start_offset = int.from_bytes(
+                method_component[entry_index : entry_index + 2], "big")
+            active_flags = int.from_bytes(
+                method_component[entry_index + 2 : entry_index + 4], "big")
+            relative = start_offset - handler_bytes - 1 - process_body_methods_offset
+            if (active_flags & 0x7FFF) and 0 <= relative < process_length:
+                handler_index = index
+                break
+        if handler_index is None:
+            raise ValueError("no active process exception handler was found")
+        install_header_index = install_method_offset + 3
+        install_header_size = (
+            4 if method_component[install_header_index] & 0x80 else 2)
+        # First instruction of install(): an instruction start, but in
+        # another body than the handler's range.
+        target_component_offset = install_method_offset + install_header_size
+        entry_index = method_start + 4 + handler_index * 8
+        mutable[entry_index + 4 : entry_index + 6] = (
+            target_component_offset.to_bytes(2, "big"))
+        mutation_index = code_index
+        replacement = bytes((mutable[code_index],))
+        print(
+            f"MALFORMED_CAP:HANDLER index={handler_index} "
+            f"handler_component_offset=0x{target_component_offset:04X} "
+            "target=install-body-start"
+        )
     elif mutation == "exception-handler-range-into-operand":
         handler_bytes = handler_count * 8
         process_methods_offset = PROCESS_METHOD_OFFSET - handler_bytes - 1
@@ -875,6 +910,7 @@ def main() -> int:
                                 "invoke-interface-cp-out-of-range",
                                 "exception-catch-cp-out-of-range",
                                 "exception-handler-target-into-operand",
+                                "exception-handler-target-other-method",
                                 "exception-handler-range-into-operand",
                                 "exception-handler-range-out-of-bounds",
                                 "exception-handler-range-start-out-of-bounds",

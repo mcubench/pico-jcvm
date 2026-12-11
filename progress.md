@@ -44637,3 +44637,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The rescan cost is linear in branch-target offset: about 15× per iteration for a loop 4 KiB into its method. A cached instruction-start bitmap would cost code size / 8 bytes; the LOAD pass already computes one.
 - Decision: Keep the measurement. Any cache stays a proposal until the XOR/fetch-decode reprofile in the reviews row, with bounds checks and package invalidation kept.
 - Artifacts/logs: `artifacts/logs/branch-rescan-physical-20261211T*.log` (git-ignored).
+
+## 2026-12-11 CAPIN-08 / CAP-15: regression for a handler target in another method body (2 min)
+
+- Step-Id: `20261211-0101-handler-target-other-method`
+- Task: `CAPIN-08` (verify handler cases against the admission pass), requirement `CAP-15`
+- When: '2026-12-11 00:59' - '2026-12-11 01:01' by `date` (start = previous commit time)
+- Model: `Claude Opus 5.5`
+- Change: `tests/integration/cap_malformed_vpcd_test.py` adds mutation `exception-handler-target-other-method`. It takes the first active handler whose range is in JCAlgTest `process()` and points its target at the first instruction of `install()`. That target is a valid instruction start, but in another body. The mutation is listed among LOAD rejections. No firmware change.
+- Validation: Normal PC max_crypto build. `tools/test-cap-malformed-vpcd --mutation exception-handler-target-other-method` → `CAP_LOAD_VALIDATION:PASS exception_handler_target_other_method_control_flow_rejected_before_store` (handler 39, target 0x3DA5). Red check: with `target < owner->begin || target >= owner->end ||` temporarily removed from `validate_cap_control_flow` (`jc_method.cpp`) and the emulator rebuilt, the same case reports `CAP_LOAD_VALIDATION:FAIL load_rejected=0`. Source restored (clean `git diff`), emulator rebuilt, green again. `exception-handler-target-into-operand`, `exception-handler-range-out-of-bounds` and `branch-into-operand` still pass. `tools/security-requirements check` → 0 errors.
+- Result: The owner-body check on handler targets has a regression that fails without it.
+- Decision: Keep. CAP-15 status stays with the reviewer. Still open under CAPIN-08: unreferenced-body handlers are skipped, and catch_type CP indexes are checked only at dispatch.
+- Artifacts/logs: `artifacts/logs/rv28-malformed-exception-handler-target-other-method-vpcd-20261106.log` (git-ignored).

@@ -1312,6 +1312,11 @@ requirements:
     validate_cap_control_flow); tools/test-cap-malformed-vpcd exception-handler-* mutations; G4 evidence.
     Missing: catch_type CP index is checked only at dispatch (exception-catch-cp-out-of-range is a runtime
     rejection), handlers of unreferenced bodies are skipped rather than rejected.'
+  - 'Agent update 2026-12-11 (status unchanged): new mutation exception-handler-target-other-method points
+    an active process() handler at the first instruction of install() (an instruction start in another body).
+    tools/test-cap-malformed-vpcd --mutation exception-handler-target-other-method rejects it at LOAD before
+    store; with the owner-body target check removed from validate_cap_control_flow it is accepted (red), so
+    the case guards that check (20261211-0101-handler-target-other-method).'
   owner: independent reviewer agent 2026-11-30
 - id: CAP-16
   kind: requirement

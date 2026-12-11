@@ -82,7 +82,7 @@ normal image where practical. Measure before optimizing.
 
 ### CAPIN-08
 
-- [ ] Validate branches and handlers at LOAD. Measure branch-boundary rescans (RV-20261106-16) before adding a cache.
+- [ ] Validate branches and handlers at LOAD. Measure branch-boundary rescans (RV-20261106-16) before adding a cache. Rescans measured (`20261211-0058-branch-rescan-measure`). Handler targets in another method body are now a LOAD-rejection regression (`20261211-0101-handler-target-other-method`); handlers of unreferenced bodies are still skipped, and catch_type CP indexes are still checked only at dispatch.
 
 ### CAPIN-09
 
