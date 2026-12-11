@@ -426,6 +426,8 @@ failing regression first. Batch hardware under REVIEW-FIX-HW-BATCH-20261206 in
 
 ### REV6-A1
 
+**In progress (Codex, 2026-12-11).** Review the implementation and existing evidence for SEC_INV_001/002. Coordinate exact-image acceptance with the release-candidate batch.
+
 Implementation and scoped ARM sibling/rollback checks landed. Complete independent review and the exact-image batch. Revisit the historical 75FF/7500 observation only if independently confirmed.
 
 ### REV6-B1
