@@ -116,8 +116,8 @@ rsa_keypair_vectors = sum(
 rsa_vectors = sum(case[2].startswith(("RSA SHA1", "RSA SHA-")) for case in vectors)
 decrypt_vectors = sum(case[2].startswith("RSA decrypt ") for case in vectors)
 wycheproof_vectors = sum(case[2].startswith("Wycheproof ") for case in vectors)
-if wycheproof_vectors != 835:
-    raise SystemExit(f"expected 835 Wycheproof vectors; got {wycheproof_vectors}")
+if wycheproof_vectors != 3537:
+    raise SystemExit(f"expected 3537 Wycheproof vectors; got {wycheproof_vectors}")
 with output.open("w", encoding="ascii") as stream:
     for command, expected, label in vectors:
         stream.write(f"{label}\t{command.hex()}\t{expected.hex()}\n")
@@ -155,6 +155,6 @@ timeout --signal=TERM --kill-after=5s 90s "${gp[@]}" --install "${cap}" \
   "${repo_root}/tests/hardware/SymmCryptoPcscProbe.java"
 # RSA-3072/4096 prime generation time varies with the random candidates.
 # Keep a finite bound for the suite, including all four large key pairs.
-timeout --signal=TERM --kill-after=5s 1800s "${repo_root}/tools/env" java \
+timeout --signal=TERM --kill-after=5s 3600s "${repo_root}/tools/env" java \
   -cp "${client_build}" SymmCryptoPcscProbe "${reader_name}" "${vectors}"
 printf 'PHYSICAL:PASS log=%s\n' "${log#${repo_root}/}"

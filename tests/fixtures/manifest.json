@@ -48,6 +48,7 @@
     "jcalgtest.client.1.8.6": "tests/fixtures/external/jcalgtest/1.8.6/client/AlgTestJClient.jar",
     "nist-acvp.pqc-subset": "tests/fixtures/external/nist-acvp/975de31e/pqc-subset.json",
     "wycheproof.p256-subset": "tests/fixtures/external/wycheproof/c0cfeee0/p256-subset.json",
+    "wycheproof.p384-p521-subset": "tests/fixtures/external/wycheproof/c0cfeee0/p384-p521-subset.json",
     "toolchain.jc261": ".local-toolchain/java-card/provided/jc_26_1"
   },
   "files": [
@@ -615,6 +616,12 @@
       "sha256": "cd2ec03bb2c237b9e82933a4c070e4589d90ab131bf72a27c30fbbf7c7da887f",
       "size": 346712,
       "provided_path": "Derived by tools/wycheproof-subset.py from C2SP/wycheproof c0cfeee0654850a5f407628a00381e6e685227cd testvectors_v1 (source hashes inside the file)"
+    },
+    {
+      "path": "tests/fixtures/external/wycheproof/c0cfeee0/p384-p521-subset.json",
+      "sha256": "344d36eff606cb28437a3c700104d7e58375a8a8e04ab034bfd1c01a35f0cc92",
+      "size": 1345228,
+      "provided_path": "Derived by tools/wycheproof-subset.py --set p384-p521 from C2SP/wycheproof c0cfeee0654850a5f407628a00381e6e685227cd testvectors_v1 (source hashes inside the file)"
     },
     {
       "path": "tests/fixtures/external/jcalgtest/1.8.6/AlgTest_v1.8.6_jc32.cap",

@@ -1,4 +1,4 @@
-# Wycheproof P-256 ECDH and ECDSA subset
+# Wycheproof ECDH and ECDSA subsets
 
 `p256-subset.json` holds the C2SP/wycheproof `testvectors_v1` cases from
 `ecdh_secp256r1_ecpoint_test.json` (all 355) and
@@ -12,6 +12,13 @@ Apache-2.0 licensed.
 Regenerate with `tools/wycheproof-subset.py <dir with the two files>
 --revision <commit> -o p256-subset.json`.
 
+`p384-p521-subset.json` (`--set p384-p521`) holds the same revision's
+`ecdh_secp384r1_ecpoint_test.json` (790) and `ecdh_secp521r1_ecpoint_test.json`
+(661) cases, plus `ecdsa_secp384r1_sha384_test.json` (501 of 504) and
+`ecdsa_secp521r1_sha512_test.json` (539 of 542) grouped by public key; the
+probe receives each key once, so only the 3 + 3 cases whose message and
+signature exceed one short APDU are dropped.
+
 Consumers: `wycheproof_vectors()` in `tests/integration/test_asymm_crypto_vpcd.py`
 (VPCD and `tools/test-asymm-crypto-pcsc`), through the local crypto probe
-(key agreement option 8, ECDSA operation 12).
+(key agreement options 8 and 9, ECDSA operations 12 to 14).

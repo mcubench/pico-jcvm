@@ -145,8 +145,8 @@ and [physical tier](../../progress.md#2026-12-10-physical-security-tier-on-22a9-
   The four missing negative classes (ECDH peer points, ECDSA signatures,
   RSA padding, AEAD tags and nonce lengths) landed between
   `20261211-0004` and `20261211-0130-aead-nonce-lengths`. Peer-point classes also cover P-384/P-521 (`20261211-0140-ecdh-peer-p384-p521`). ECDSA negatives too (`20261211-0144-ecdsa-negatives-p384-p521`). Pinned Wycheproof P-256 ECDH/ECDSA subset and a DER
-  strictness fix (`20261211-0200-wycheproof-p256-der`). Remaining: Wycheproof for AES, HMAC, RSA and
-  other curves; RSA padding negatives above 512 bits need a probe that
+  strictness fix (`20261211-0200-wycheproof-p256-der`). P-384/P-521 Wycheproof in `20261211-0223-wycheproof-p384-p521`. Remaining: Wycheproof for AES, HMAC
+  and RSA; RSA padding negatives above 512 bits need a probe that
   does not send the key in each short APDU.
 - [ ] **SP-GP-PROVISION · GP-01, GP-02, PRV-01, INV-12.**
   Inventory the exact normal released image and linked inputs for test

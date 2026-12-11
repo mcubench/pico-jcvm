@@ -50,6 +50,41 @@ def wycheproof_vectors() -> list[tuple[bytes, bytes, str]]:
     return vectors
 
 
+def wycheproof_large_curve_vectors() -> list[tuple[bytes, bytes, str]]:
+    """Pinned Wycheproof P-384/P-521 ECDH (option 9) and ECDSA (SHA-384/512)
+    cases. ECDSA sets the retained W once per group (operation 13), then
+    verifies with it (operation 14)."""
+    sys.path.insert(0, str(ROOT / "tests/integration"))
+    from fixture_paths import fixture_path
+    import json
+    data = json.loads(Path(fixture_path("wycheproof.p384-p521-subset", ROOT)).read_text())
+    vectors = []
+    for selector, curve, digest, algorithm, size in (
+        (1, "secp384r1", "sha384", 34, 48), (2, "secp521r1", "sha512", 38, 66),
+    ):
+        for case in data[f"ecdh_{curve}_ecpoint"]:
+            if case["result"] == "acceptable":
+                continue
+            body = bytes((9, selector)) + int(case["private"], 16).to_bytes(size, "big") + \
+                bytes.fromhex(case["public"])
+            expected = bytes.fromhex(case["shared"]) if case["result"] == "valid" else b"\x01"
+            vectors.append((bytes((0x80, 0x18, 3, 0, len(body))) + body + b"\x00",
+                            expected + b"\x90\x00",
+                            f"Wycheproof ECDH {curve} tcId={case['tcId']} {case['result']}"))
+        for index, group in enumerate(data[f"ecdsa_{curve}_{digest}"]):
+            body = bytes((selector,)) + bytes.fromhex(group["public"])
+            vectors.append((bytes((0x80, 0x17, algorithm, 13, len(body))) + body + b"\x00",
+                            b"\x01\x90\x00", f"Wycheproof ECDSA {curve} group {index} set W"))
+            for case in group["tests"]:
+                message = bytes.fromhex(case["msg"])
+                body = bytes((selector, len(message))) + message + bytes.fromhex(case["sig"])
+                expected = b"\x01" if case["result"] == "valid" else b"\x00"
+                vectors.append((bytes((0x80, 0x17, algorithm, 14, len(body))) + body + b"\x00",
+                                expected + b"\x90\x00",
+                                f"Wycheproof ECDSA {curve} tcId={case['tcId']} {case['result']}"))
+    return vectors
+
+
 def ecdh_peer_negatives_large_curves() -> list[tuple[bytes, bytes, str]]:
     """The P-256 peer-point classes on built-in P-384 and P-521 (probe options 6/7)."""
     results = []
@@ -293,6 +328,7 @@ def vectors() -> list[tuple[bytes, bytes, str]]:
                         expected + b"\x90\x00", f"EC DH peer {label}"))
     results.extend(ecdh_peer_negatives_large_curves())
     results.extend(wycheproof_vectors())
+    results.extend(wycheproof_large_curve_vectors())
     results.extend(ec_cofactor_vectors())
     results.extend(ecdsa_signature_negatives())
     for selector, bits in enumerate((192, 224, 256, 384, 521, 128, 160)):
@@ -700,8 +736,14 @@ def main() -> int:
                     "--resume-apdu", bytes((0x80, 0x2B, 4, 0, 0)).hex(),
                     "--expect-resume-apdu-response",
                     (hashlib.sha256(b"").digest() + b"\x90\x00").hex()))
-    for apdu, expected, _label in cases:
-        command.extend(("--apdu", apdu.hex(), "--expect-apdu-response", expected.hex()))
+    # Thousands of APDUs exceed a comfortable command line: pass them as an
+    # argparse @file (one argument per line).
+    apdu_args = ROOT / "build/symm-crypto-probe/asymm-vpcd-apdus.args"
+    apdu_args.parent.mkdir(parents=True, exist_ok=True)
+    apdu_args.write_text("".join(
+        f"--apdu\n{apdu.hex()}\n--expect-apdu-response\n{expected.hex()}\n"
+        for apdu, expected, _label in cases))
+    command.append(f"@{apdu_args}")
     completed = subprocess.run(command, cwd=ROOT, check=False)
     if completed.returncode:
         return completed.returncode

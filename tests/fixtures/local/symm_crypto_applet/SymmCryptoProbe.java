@@ -38,7 +38,50 @@ public final class SymmCryptoProbe extends Applet {
   private static Key retainedAllocationKey;
   private static MessageDigest retainedDigest;
   private static ECPrivateKey retainedEcdsaKey;
+  // Wycheproof vectors: one built-in-curve pair per selector (0 = P-256,
+  // 1 = P-384, 2 = P-521), generated once; its public key is the retained
+  // verifier, and ECDH uses a transient private key with the copied domain.
+  private static KeyPair[] vectorPairs;
+  private static ECPrivateKey[] vectorPrivates;
+  private static byte[] vectorBuffer;
   private SymmCryptoProbe() { register(); }
+
+  private static short vectorBits(byte selector) {
+    return selector == 0 ? KeyBuilder.LENGTH_EC_FP_256 :
+        selector == 1 ? KeyBuilder.LENGTH_EC_FP_384 : KeyBuilder.LENGTH_EC_FP_521;
+  }
+
+  private static KeyPair vectorPair(byte selector) {
+    if (vectorPairs == null) {
+      vectorPairs = new KeyPair[3];
+      vectorPrivates = new ECPrivateKey[3];
+      vectorBuffer = JCSystem.makeTransientByteArray((short)133,
+          JCSystem.CLEAR_ON_DESELECT);
+    }
+    if (vectorPairs[selector] == null) {
+      KeyPair pair = new KeyPair(KeyPair.ALG_EC_FP, vectorBits(selector));
+      pair.genKeyPair();
+      vectorPairs[selector] = pair;
+      vectorPrivates[selector] = (ECPrivateKey)KeyBuilder.buildKey(
+          KeyBuilder.TYPE_EC_FP_PRIVATE_TRANSIENT_DESELECT, vectorBits(selector), false);
+    }
+    return vectorPairs[selector];
+  }
+
+  // A transient private key on the selector's curve; the domain is copied on
+  // every call because CLEAR_ON_DESELECT may have cleared it.
+  private static ECPrivateKey vectorPrivate(byte selector) {
+    ECKey domain = (ECKey)vectorPair(selector).getPublic();
+    ECPrivateKey key = vectorPrivates[selector];
+    byte[] buffer = vectorBuffer;
+    key.setFieldFP(buffer, (short)0, domain.getField(buffer, (short)0));
+    key.setA(buffer, (short)0, domain.getA(buffer, (short)0));
+    key.setB(buffer, (short)0, domain.getB(buffer, (short)0));
+    key.setG(buffer, (short)0, domain.getG(buffer, (short)0));
+    key.setR(buffer, (short)0, domain.getR(buffer, (short)0));
+    key.setK(domain.getK());
+    return key;
+  }
 
   public static void install(byte[] data, short offset, byte length) {
     new SymmCryptoProbe();
@@ -433,6 +476,27 @@ public final class SymmCryptoProbe extends Applet {
       }
       return 2;
     }
+    // Wycheproof: operation 13 sets the retained verifier W (input is the
+    // curve selector then W); operation 14 verifies with it (selector,
+    // message length, message, DER signature).
+    if (operation == 13 || operation == 14) {
+      ECPublicKey retained = (ECPublicKey)vectorPair(message[0]).getPublic();
+      try {
+        if (operation == 13) {
+          retained.setW(message, (short)1, (short)(messageLength - 1));
+          output[0] = 1;
+          return 1;
+        }
+        short length = (short)(message[1] & 0xff);
+        signature.init(retained, Signature.MODE_VERIFY);
+        output[0] = signature.verify(message, (short)2, length, message,
+            (short)(2 + length), (short)(messageLength - 2 - length))
+            ? (byte)1 : (byte)0;
+      } catch (CryptoException exception) {
+        output[0] = (byte)(0x10 | exception.getReason());
+      }
+      return 1;
+    }
     byte[] p = {(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xff,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xff};
     byte[] a = {(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xff,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xfc};
     byte[] b = {(byte)0x5a,(byte)0xc6,0x35,(byte)0xd8,(byte)0xaa,0x3a,(byte)0x93,(byte)0xe7,(byte)0xb3,(byte)0xeb,(byte)0xbd,0x55,0x76,(byte)0x98,(byte)0x86,(byte)0xbc,0x65,0x1d,0x06,(byte)0xb0,(byte)0xcc,0x53,(byte)0xb0,(byte)0xf6,0x3b,(byte)0xce,0x3c,0x3e,0x27,(byte)0xd2,0x60,0x4b};
@@ -547,6 +611,23 @@ public final class SymmCryptoProbe extends Applet {
   private static short runKeyAgreement(byte algorithm, byte options,
                                        byte[] input, short inputLength,
                                        byte[] output) {
+    if (options == 9) {
+      // Wycheproof: input is 9, the curve selector, the scalar at the
+      // curve's byte length, then the peer point.
+      byte selector = input[1];
+      short scalarLength = (short)((vectorBits(selector) + 7) / 8);
+      try {
+        ECPrivateKey key = vectorPrivate(selector);
+        key.setS(input, (short)2, scalarLength);
+        KeyAgreement vectorAgreement = KeyAgreement.getInstance(algorithm, false);
+        vectorAgreement.init(key);
+        return vectorAgreement.generateSecret(input, (short)(2 + scalarLength),
+            (short)(inputLength - 2 - scalarLength), output, (short)0);
+      } catch (CryptoException exception) {
+        output[0] = (byte)exception.getReason();
+        return (short)1;
+      }
+    }
     if (options == 6 || options == 7) {
       // Built-in P-384 (6) or P-521 (7) domain with S=1, so the secret of a
       // valid peer is its x coordinate. Any CryptoException reports its reason.

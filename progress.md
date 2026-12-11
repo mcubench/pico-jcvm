@@ -44729,3 +44729,19 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: P-256 ECDH and ECDSA verification match the pinned Wycheproof expectations on VPCD and ARM. ECDSA verification no longer accepts BER signatures (malleability).
 - Decision: Keep. CLIB-15 status stays with the reviewer. Not covered: Wycheproof for AES, HMAC, RSA and other curves, and the 3 oversized ECDSA cases.
 - Artifacts/logs: `artifacts/logs/cycle-choupi-20261211T005046Z.log`, `artifacts/logs/asymm-crypto-pcsc-20261211T005516Z.log` (git-ignored).
+
+## 2026-12-11 CLIB-15 / SP-CRYPTO-VECTORS: Wycheproof P-384 and P-521 ECDH and ECDSA (22 min)
+
+- Step-Id: `20261211-0223-wycheproof-p384-p521`
+- Task: `SP-CRYPTO-VECTORS`, requirement `CLIB-15`
+- When: '2026-12-11 02:01' - '2026-12-11 02:23' by `date` (start = previous commit time)
+- Model: `Claude Opus 5.5`
+- Change:
+  - Fixture: `tools/wycheproof-subset.py --set p384-p521` derives `tests/fixtures/external/wycheproof/c0cfeee0/p384-p521-subset.json` (SHA-256 `344d36ef…cc92`, manifest alias `wycheproof.p384-p521-subset`, README updated) from the same pinned revision. It holds ECDH ecpoint P-384 (790) and P-521 (661), plus ECDSA P-384/SHA-384 (501 of 504) and P-521/SHA-512 (539 of 542) grouped by public key. The default `--set p256` output still reproduces byte for byte.
+  - Probe (local fixture): one built-in-curve key pair per curve is generated once. ECDH option 9 copies its domain into a CLEAR_ON_DESELECT private key (no flash write per case) and loads the vector scalar. ECDSA operation 13 sets the retained verifier W once per group; operation 14 verifies with it.
+  - Tests: `wycheproof_large_curve_vectors()` (2702 APDUs). `tests/integration/pc_vpcd_applet_test.py` accepts argparse `@file` arguments, and the asymmetric VPCD runner passes its APDUs that way. `tools/test-asymm-crypto-pcsc` pins 3537 Wycheproof vectors and allows 3600 s for the vector run.
+  - No firmware change.
+- Validation: `tools/test-asymm-crypto-vpcd` (normal PC max_crypto) → `TEST:SUMMARY pass=3741 fail=0`, `asymmetric_vectors=3736`. `./tools/fixture-path --verify` → `FIXTURES:PASS files=95`. Physical on 22A9DEAAA3D09795 (normal UF2 `feec55dc…8d5a`; handoff entry added during the run and removed, pgrep clean): `PICO_JCVM_SUPPORT_PROFILE=max_crypto tools/test-asymm-crypto-pcsc` → `VECTORS:PASS … wycheproof=3537 total=3714`, `TEST:SUMMARY pass=3729 fail=0`, 3537 `TEST:PASS Wycheproof`, `PHYSICAL:CLEANUP_PASS`.
+- Result: ECDH and ECDSA on all three generated NIST curves match pinned Wycheproof on VPCD and ARM. No finding beyond the DER fix in `20261211-0200`.
+- Decision: Keep. Remaining CLIB-15 / SP-CRYPTO-VECTORS work: Wycheproof AES (GCM/CCM/CBC), HMAC and RSA, and the 6 + 3 ECDSA cases too large for one short APDU.
+- Artifacts/logs: `artifacts/logs/asymm-crypto-pcsc-20261211T010514Z.log` (git-ignored).

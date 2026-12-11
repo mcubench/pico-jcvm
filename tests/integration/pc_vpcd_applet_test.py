@@ -651,7 +651,7 @@ def stop_emulator(process: subprocess.Popen[bytes]) -> int:
 
 def parse_args() -> argparse.Namespace:
     repo = Path(__file__).resolve().parents[2]
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, fromfile_prefix_chars="@")
     parser.add_argument("--repo", type=Path, default=repo)
     parser.add_argument(
         "--emulator", type=Path, default=repo / "build/choupi-pc/choupi"
