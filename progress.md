@@ -45683,3 +45683,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: `upgrade.bin` SHA-256 `faae46b7431594b18b5d166f31ad54d3e624de4917cf3e6447c70254d2d086fb`, sidecar `a5fa8eba32a45123945d849845504bf8e07934066a3c5d8657004dc67686f1c0`. `upgrade-instance.bin` SHA-256 `9a7f96febe57b2eff6c56c327f1cbc93b060b35f01a42d60b755e7a1cc8ff36e`, sidecar `843d919dacb9e9dec681ebd1cc9ceffc80ea1ad532acd74d3cb6cffe0bf2e382`. No successful installed-instance replay was established from the second log.
 - Decision: Keep H04 gated on a provenance-verified pre-check image and matched sidecar with an installed applet that reaches the legacy admission case. Existing cycle evidence establishes no repair policy or H04 outcome.
 - Artifacts/logs: `build/review-20261207-cycles/registries/upgrade*.bin*`, `artifacts/logs/review-20261207-cycles-upgrade-apdu.log`.
+
+## 2026-12-11 Reconcile RSA padding coverage with pinned vectors
+
+- Step-Id: `20261211-1416-rsa-vector-evidence`
+- Task: SP-CRYPTO-VECTORS / CLIB-15.
+- When: '2026-12-11 14:16 CET' - '2026-12-11 14:17 CET'
+- Model: `GPT-6`
+- Change: Replaced the stale short-APDU limitation with the current retained-key protocol and documented the OAEP, PKCS#1 and labelled-case scope in the vector inventory.
+- Validation: Verified the 102-file fixture manifest, inspected the per-group setup and per-ciphertext assertions, and confirmed the archived normal ARM result `pass=4700 fail=0` and `PHYSICAL:CLEANUP_PASS` against the earlier progress record.
+- Result: The implemented suite already covers RSA OAEP 2048 and PKCS#1 v1.5 2048/3072. No new CAP, firmware or physical campaign was required for this evidence reconciliation.
+- Decision: Close the scoped vector backlog item. Keep equal-time failure evidence and release acceptance under their existing tasks.
+- Artifacts/logs: `artifacts/logs/asymm-crypto-pcsc-20261211T024552Z.log`, `20261211-0409-wycheproof-rsa-dec`.

@@ -37,8 +37,9 @@ they go to SP-RELEASE-EVIDENCE.
 - Missing negative classes, in priority order:
   1. ~~ECDH peer points~~: P-256, P-384 and P-521 (`20261211-0140-ecdh-peer-p384-p521`); smaller curves not yet.
   2. ~~ECDSA signatures~~: P-256/SHA-256, P-384/SHA-384, P-521/SHA-512 (`20261211-0144-ecdsa-negatives-p384-p521`).
-  3. ~~RSA decryption padding~~: added for 512-bit keys; every failure has
-     the same reason. Equal failure timing (padding-oracle
+  3. ~~RSA decryption padding~~: the 512-bit probe checks the failure
+     reason. The pinned larger-key vectors check for CryptoException and
+     compare exact plaintext for valid ciphertext. Equal failure timing (padding-oracle
      resistance) is a timing question for SP-RELEASE-EVIDENCE; the PKCS#1
      decoder returns early on the first bad byte.
   4. ~~AEAD~~: tamper cases and non-12-byte nonces added (`20261211-0130-aead-nonce-lengths`).
@@ -62,7 +63,11 @@ they go to SP-RELEASE-EVIDENCE.
   (`20261211-0339-wycheproof-rsa-pss`) adds RSA-PSS SHA-256, 32-byte salt, at 2048 and 3072 bits
   (216 cases); all pass. `rsa-dec-subset.json` (`20261211-0409-wycheproof-rsa-dec`) adds RSA
   decryption: OAEP SHA-1/MGF1-SHA-1 2048 (empty label) and PKCS#1 v1.5
-  2048/3072; every invalid case throws CryptoException.
+  2048/3072. The probe sets each private key once using an extended APDU,
+  then sends ciphertext separately. The normal `max_crypto` image
+  `feec55dc…8d5a` on 22A9 passed 230 decryption APDUs (66 key setups and
+  164 cases), with cleanup. Seven OAEP cases with nonempty labels are
+  outside the supported `Cipher` interface. See `20261211-0409-wycheproof-rsa-dec`.
 - ARM scope (`20261211-0012-crypto-vectors-arm`): on token 22A9DEAAA3D09795
   with development UF2 `20301911…6213` (firmware `7adaa4dc`, normal
   `max_crypto`), `tools/test-asymm-crypto-pcsc` passed 154/0, carrying 139

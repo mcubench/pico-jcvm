@@ -152,8 +152,7 @@ and [physical tier](../../progress.md#2026-12-10-physical-security-tier-on-22a9-
   grounded policy proposal for any routing change. Keep KAT failure handling
   in DR-09-KAT. Inventory and proposal: [entropy-inventory.md](../security/entropy-inventory.md)
   (`20261210-2205-entropy-inventory`); the routing proposal awaits a user decision. [Aggregate C1/F3](../review_claude_kimi_glm53_aggregated_20261206.md#p2-crypto-and-entropy-assurance)
-- [ ] **SP-CRYPTO-VECTORS · CLIB, CRY, validation Step 12.**
-  **In progress (Codex, 2026-12-11).** Check reusable key setup for RSA padding vectors above 512 bits.
+- [x] **SP-CRYPTO-VECTORS · CLIB, CRY, validation Step 12.**
   Inventory existing negative and known-answer vectors for the supported
   profile. Fill gaps for applicable ECDH, ECDSA, RSA and padding APIs using
   pinned reviewed vectors and unchanged compatible upstream CAPs. Publish
@@ -164,8 +163,10 @@ and [physical tier](../../progress.md#2026-12-10-physical-security-tier-on-22a9-
   The four missing negative classes (ECDH peer points, ECDSA signatures,
   RSA padding, AEAD tags and nonce lengths) landed between
   `20261211-0004` and `20261211-0130-aead-nonce-lengths`. Peer-point classes also cover P-384/P-521 (`20261211-0140-ecdh-peer-p384-p521`). ECDSA negatives too (`20261211-0144-ecdsa-negatives-p384-p521`). Pinned Wycheproof P-256 ECDH/ECDSA subset and a DER
-  strictness fix (`20261211-0200-wycheproof-p256-der`). P-384/P-521 Wycheproof in `20261211-0223-wycheproof-p384-p521`. AES-GCM Wycheproof in `20261211-0227-wycheproof-aes-gcm`. AES-CCM in `20261211-0233-wycheproof-aes-ccm`. AES-CBC in `20261211-0236-wycheproof-aes-cbc`. HMAC in `20261211-0243-wycheproof-hmac`. RSA PKCS#1 v1.5 signatures in `20261211-0319-wycheproof-rsa-sig`. RSA-PSS in `20261211-0339-wycheproof-rsa-pss`. RSA decryption in `20261211-0409-wycheproof-rsa-dec`. Remaining: RSA padding negatives above 512 bits need a probe that
-  does not send the key in each short APDU.
+  strictness fix (`20261211-0200-wycheproof-p256-der`). P-384/P-521 Wycheproof in `20261211-0223-wycheproof-p384-p521`. AES-GCM Wycheproof in `20261211-0227-wycheproof-aes-gcm`. AES-CCM in `20261211-0233-wycheproof-aes-ccm`. AES-CBC in `20261211-0236-wycheproof-aes-cbc`. HMAC in `20261211-0243-wycheproof-hmac`. RSA PKCS#1 v1.5 signatures in `20261211-0319-wycheproof-rsa-sig`. RSA-PSS in `20261211-0339-wycheproof-rsa-pss`. RSA decryption in `20261211-0409-wycheproof-rsa-dec`. RSA padding vectors use one extended key-setup APDU per group and separate
+  ciphertext APDUs. The normal ARM run passed 230 RSA decryption APDUs
+  within 4,700 total checks and verified cleanup. See
+  `20261211-1416-rsa-vector-evidence`.
 - [ ] **SP-GP-PROVISION · GP-01, GP-02, PRV-01, INV-12.**
   Inventory the exact normal released image and linked inputs for test
   credentials outside the KTV boundary. On a coordinated empty-card
