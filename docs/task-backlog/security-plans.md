@@ -168,6 +168,7 @@ and [physical tier](../../progress.md#2026-12-10-physical-security-tier-on-22a9-
   within 4,700 total checks and verified cleanup. See
   `20261211-1416-rsa-vector-evidence`.
 - [ ] **SP-GP-PROVISION · GP-01, GP-02, PRV-01, INV-12.**
+  **In progress (Codex, 2026-12-11).** Identify the release candidate and audit its provisioning evidence before reserving a token.
   Inventory the exact normal released image and linked inputs for test
   credentials outside the KTV boundary. On a coordinated empty-card
   candidate, verify supported GlobalPlatform tooling authenticates with
