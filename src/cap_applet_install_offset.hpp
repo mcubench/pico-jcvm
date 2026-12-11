@@ -1,6 +1,8 @@
 #ifndef PICO_JCVM_CAP_APPLET_INSTALL_OFFSET_HPP
 #define PICO_JCVM_CAP_APPLET_INSTALL_OFFSET_HPP
 
+#include "cap_method_bounds.hpp"
+
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -23,6 +25,8 @@ inline bool find_cap_applet_install_offset(const uint8_t *code, size_t length,
   size_t offset = 0;
   uint16_t resolved_offset = 0;
   bool found = false;
+  const uint8_t *method = nullptr;
+  size_t method_length = 0;
   while (offset < length) {
     if (length - offset < 3) return false;
     const uint8_t tag = code[offset];
@@ -57,10 +61,20 @@ inline bool find_cap_applet_install_offset(const uint8_t *code, size_t length,
       if (cursor != component_length || !found || resolved_offset == 0 ||
           resolved_offset == UINT16_MAX)
         return false;
+    } else if (tag == 7) {
+      if (method != nullptr || component_length == 0) return false;
+      method = code + offset + 3;
+      method_length = component_length;
     }
     offset += 3 + component_length;
   }
-  if (!found) return false;
+  // Method offsets include the handler count and its eight-byte records.
+  if (!found || method == nullptr || resolved_offset >= method_length ||
+      resolved_offset < 1u + 8u * method[0] ||
+      !jcvm::cap_method_bounds::header_fits(method_length, resolved_offset,
+                                           method[resolved_offset])) {
+    return false;
+  }
   install_offset = resolved_offset;
   return true;
 }

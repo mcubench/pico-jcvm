@@ -54,6 +54,9 @@ normal image where practical. Measure before optimizing.
 - Stored applet lookup validates framing through the end of the CAP
   (`20261211-1355-capin01-lookup-framing`). Normal JCAlgTest selection
   survives a storage-preserving ARM cycle.
+- Stored applet lookup also checks the install method header fits after the
+  Method handler table (`20261211-1402-capin01-stored-method-header`).
+  Host regression passes. ARM cycle remains pending.
 - [ ] Finish validation before LOAD publishes a package. A scoped physical pass exists (`8d73cb7c`). Carry forward unresolved loader/linkage cases, dependency chains (RV-20261106-55), fail-closed lookup on malformed legacy stored CAPs, exact method-start validation for Descriptor-free CAPs where feasible, and physical malformed LOAD recovery. See the [detailed checklist](.agent/archive/2026-11-21-backlog-compaction/TODO.md#capin-01).
 
 ### CAPIN-03

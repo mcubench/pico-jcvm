@@ -45611,3 +45611,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The parser leaves the output offset unchanged on refusal. The normal UF2 was `bb39e99ab4960581a59f619d20ed17d1b17b4de1352058b2dec3b0b70a375e66`, exact reader suffix `03 00`. The built tree included this implementation before commit.
 - Decision: Keep this scoped restore check. CAPIN-01 still owns dependency coverage, deeper legacy admission and Descriptor-free method-start validation.
 - Artifacts/logs: `artifacts/logs/capin01-lookup-physical-*` and `artifacts/logs/cycle-choupi-20261211T125710Z.log`.
+
+## 2026-12-11 Check method header bounds in stored applet lookup
+
+- Step-Id: `20261211-1402-capin01-stored-method-header`
+- Task: CAPIN-01, SPEC INV-18 and INV-22, SEC_INV_015 and SEC_INV_018.
+- When: '2026-12-11 14:02 CET' - '2026-12-11 14:07 CET'
+- Model: `GPT-6`
+- Change: Require exactly one Method component, and require the install offset to follow its handler table and fit its declared-size normal or extended header before publishing the offset.
+- Validation: `ASAN_OPTIONS=detect_leaks=0 ./tools/test-cap-applet-install-offset` reproduced three failed checks before the change and passed 10/10 after it. LeakSanitizer cannot run under the sandbox tracer. `./tools/security-requirements check` reported zero errors. `./tools/fixture-path --verify` passed 102 files, including 48 API CAPs. The baseline ARM build passed with a normal UF2 and warnings from host SDK generation. It included the parallel session's local array change.
+- Result: The flash request was declined by automatic review because the wrapper emitted SDK warnings. No board was flashed for this step.
+- Decision: Keep CAPIN-01 open for warning-free physical validation, dependency linking, and exact Descriptor-free method starts.
+- Artifacts/logs: `build/capin01-arm-20261211.log`.
