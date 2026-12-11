@@ -44685,3 +44685,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: All four negative classes in the crypto inventory are covered. Development ARM evidence only.
 - Decision: Keep. Remaining SP-CRYPTO-VECTORS work: other curves and RSA sizes, and a pinned Wycheproof fixture.
 - Artifacts/logs: `artifacts/logs/symm-crypto-kat-vpcd-20261211T003003Z.log`, `artifacts/logs/symm-crypto-kat-pcsc-20261211T003018Z.log` (git-ignored).
+
+## 2026-12-11 SP-CRYPTO-VECTORS: ECDH peer-point negatives on P-384 and P-521 (10 min)
+
+- Step-Id: `20261211-0140-ecdh-peer-p384-p521`
+- Task: `SP-CRYPTO-VECTORS` (inventory item 1, other curves)
+- When: '2026-12-11 01:30' - '2026-12-11 01:40' by `date` (start = previous commit time)
+- Model: `Claude Opus 5.5`
+- Change: Local probe `SymmCryptoProbe.runKeyAgreement` options 6/7 generate a key pair on the built-in P-384/P-521 domain, set S=1 and call `generateSecret` on the host peer; a CryptoException returns its reason. `tests/integration/test_asymm_crypto_vpcd.py` adds `ecdh_peer_negatives_large_curves()` (16 cases): the eight P-256 classes on each curve (generator control returning x, off-curve, infinity, truncated, unknown tag, x = p, wrong hybrid parity, (0, 0)) with DH_PLAIN. `tools/test-asymm-crypto-pcsc` pins agreement=50 (was 34). No firmware change.
+- Validation: `tools/test-asymm-crypto-vpcd` (normal PC max_crypto) → `TEST:SUMMARY pass=182 fail=0` (was 166), `ec_key_agreement_vectors=50`. Physical on 22A9DEAAA3D09795 (normal UF2 `76146c4d…3121`; handoff `- none`, pgrep clean): `PICO_JCVM_SUPPORT_PROFILE=max_crypto tools/test-asymm-crypto-pcsc` → `VECTORS:PASS … agreement=50 … total=155`, `TEST:SUMMARY pass=170 fail=0`, 16 `TEST:PASS EC DH P-` lines, `PHYSICAL:CLEANUP_PASS`. A first physical run without the profile variable used the default `asymm_crypto` expectations and failed only the two RSA-4096 keypair cases (card answered `13`, refused by the max_crypto profile). That was a runner-setup error, so I reran with the image's profile.
+- Result: Invalid-peer rejection is confirmed on all three NIST prime curves the profile generates, on VPCD and ARM.
+- Decision: Keep. Remaining SP-CRYPTO-VECTORS work: ECDSA negatives on other curves, other RSA sizes, and pinned Wycheproof.
+- Artifacts/logs: `artifacts/logs/asymm-crypto-pcsc-20261211T003852Z.log` (pass), `artifacts/logs/asymm-crypto-pcsc-20261211T003433Z.log` (wrong-profile run) (git-ignored).

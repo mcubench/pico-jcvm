@@ -13,12 +13,44 @@ import sys
 from pathlib import Path
 
 from cryptography.exceptions import InvalidSignature
-from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 
 
 ROOT = Path(__file__).resolve().parents[2]
 APPLET_AID = "A00000015100020101"
+
+
+def ecdh_peer_negatives_large_curves() -> list[tuple[bytes, bytes, str]]:
+    """The P-256 peer-point classes on built-in P-384 and P-521 (probe options 6/7)."""
+    results = []
+    for option, name, curve, p in (
+        (6, "P-384", ec.SECP384R1(), 2**384 - 2**128 - 2**96 + 2**32 - 1),
+        (7, "P-521", ec.SECP521R1(), 2**521 - 1),
+    ):
+        generator = ec.derive_private_key(1, curve).public_key().public_bytes(
+            serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint)
+        size = (len(generator) - 1) // 2
+        x = generator[1:1 + size]
+        off_curve = bytearray(generator)
+        off_curve[-1] ^= 1
+        wrong_parity = 0x07 if generator[-1] & 1 == 0 else 0x06
+        for peer, expected, label in (
+            (generator, x, "accepts the generator as peer (control)"),
+            (bytes(off_curve), b"\x01", "rejects an off-curve point"),
+            (b"\x00", b"\x01", "rejects the point at infinity"),
+            (generator[:-1], b"\x01", "rejects a truncated point"),
+            (b"\x05" + generator[1:], b"\x01", "rejects an unknown encoding tag"),
+            (b"\x04" + p.to_bytes(size, "big") + generator[1 + size:], b"\x01",
+             "rejects x equal to p"),
+            (bytes((wrong_parity,)) + generator[1:], b"\x01",
+             "rejects a hybrid point with the wrong Y parity"),
+            (b"\x04" + bytes(2 * size), b"\x01", "rejects (0, 0)"),
+        ):
+            data = bytes((option,)) + peer
+            results.append((bytes((0x80, 0x18, 3, 0, len(data))) + data + b"\x00",
+                            expected + b"\x90\x00", f"EC DH {name} peer {label}"))
+    return results
 
 
 def ecdsa_signature_negatives() -> list[tuple[bytes, bytes, str]]:
@@ -215,6 +247,7 @@ def vectors() -> list[tuple[bytes, bytes, str]]:
         data = b"\x01" + peer
         results.append((bytes((0x80, 0x18, 3, 0, len(data))) + data + b"\x00",
                         expected + b"\x90\x00", f"EC DH peer {label}"))
+    results.extend(ecdh_peer_negatives_large_curves())
     results.extend(ec_cofactor_vectors())
     results.extend(ecdsa_signature_negatives())
     for selector, bits in enumerate((192, 224, 256, 384, 521, 128, 160)):

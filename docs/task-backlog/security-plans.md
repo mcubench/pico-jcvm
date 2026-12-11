@@ -144,7 +144,7 @@ and [physical tier](../../progress.md#2026-12-10-physical-security-tier-on-22a9-
   [crypto-vectors.md](../security/crypto-vectors.md) (`20261210-2310-crypto-vectors`).
   The four missing negative classes (ECDH peer points, ECDSA signatures,
   RSA padding, AEAD tags and nonce lengths) landed between
-  `20261211-0004` and `20261211-0130-aead-nonce-lengths`. Remaining: other curves and RSA sizes,
+  `20261211-0004` and `20261211-0130-aead-nonce-lengths`. Peer-point classes also cover P-384/P-521 (`20261211-0140-ecdh-peer-p384-p521`). Remaining: ECDSA on other curves, RSA sizes,
   and pinned reviewed vectors (Wycheproof as an external fixture).
 - [ ] **SP-GP-PROVISION · GP-01, GP-02, PRV-01, INV-12.**
   Inventory the exact normal released image and linked inputs for test

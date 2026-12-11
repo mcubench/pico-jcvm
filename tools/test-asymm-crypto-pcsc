@@ -119,10 +119,10 @@ with output.open("w", encoding="ascii") as stream:
         stream.write(f"{label}\t{command.hex()}\t{expected.hex()}\n")
 if (rsa_vectors, ec_vectors, ecdsa_vectors, agreement_vectors,
         ec_keypair_vectors, rsa_keypair_vectors, decrypt_vectors) != (
-        51, 3, 22, 34, 9, 10, 10):
+        51, 3, 22, 50, 9, 10, 10):
     raise SystemExit(
         "expected 51 RSA signature, 3 EC key-storage, 22 ECDSA, "
-        "34 key-agreement, 9 EC key-pair, 10 RSA key-pair and 10 RSA "
+        "50 key-agreement, 9 EC key-pair, 10 RSA key-pair and 10 RSA "
         "decrypt vectors; got "
         f"{rsa_vectors} RSA, {ec_vectors} EC storage, {ecdsa_vectors} ECDSA, "
         f"{agreement_vectors} agreement, {ec_keypair_vectors} EC key-pair, "

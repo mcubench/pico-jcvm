@@ -523,6 +523,25 @@ public final class SymmCryptoProbe extends Applet {
   private static short runKeyAgreement(byte algorithm, byte options,
                                        byte[] input, short inputLength,
                                        byte[] output) {
+    if (options == 6 || options == 7) {
+      // Built-in P-384 (6) or P-521 (7) domain with S=1, so the secret of a
+      // valid peer is its x coordinate. Any CryptoException reports its reason.
+      KeyPair pair = new KeyPair(KeyPair.ALG_EC_FP, options == 6 ?
+          KeyBuilder.LENGTH_EC_FP_384 : KeyBuilder.LENGTH_EC_FP_521);
+      pair.genKeyPair();
+      ECPrivateKey key = (ECPrivateKey)pair.getPrivate();
+      byte[] one = {1};
+      key.setS(one, (short)0, (short)1);
+      try {
+        KeyAgreement curveAgreement = KeyAgreement.getInstance(algorithm, false);
+        curveAgreement.init(key);
+        return curveAgreement.generateSecret(input, (short)1,
+            (short)(inputLength - 1), output, (short)0);
+      } catch (CryptoException exception) {
+        output[0] = (byte)exception.getReason();
+        return (short)1;
+      }
+    }
     byte[] p = {(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xff,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xff};
     byte[] a = {(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xff,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xff,(byte)0xfc};
     byte[] b = {(byte)0x5a,(byte)0xc6,0x35,(byte)0xd8,(byte)0xaa,0x3a,(byte)0x93,(byte)0xe7,(byte)0xb3,(byte)0xeb,(byte)0xbd,0x55,0x76,(byte)0x98,(byte)0x86,(byte)0xbc,0x65,0x1d,0x06,(byte)0xb0,(byte)0xcc,0x53,(byte)0xb0,(byte)0xf6,0x3b,(byte)0xce,0x3c,0x3e,0x27,(byte)0xd2,0x60,0x4b};
