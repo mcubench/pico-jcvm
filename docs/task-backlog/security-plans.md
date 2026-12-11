@@ -210,8 +210,9 @@ and [physical tier](../../progress.md#2026-12-10-physical-security-tier-on-22a9-
     generic OwnerPIN bridge, instance resolution rejects null and array
     handles, and the input-array paths apply the deselect check themselves.
     The generated-array test does not assert class ancestry or ownership.
-- [ ] **SP-BOUNDED-STATIC-REVIEW · DEV, validation Step 6.**
-  **In progress (Codex, 2026-12-11).** Refresh the bounded review queue against current source commits.
+- [x] **SP-BOUNDED-STATIC-REVIEW · DEV, validation Step 6.**
+  Queue refreshed through `5355fa16` in `20261211-1423-static-review-refresh`.
+  Independent follow-up and scanner evidence remain separate.
   Build a requirement/family review list from the independent daily
   reviews and existing check inventory. Capture file and line evidence
   for renewed CCID/APDU, SCP03, loader, interpreter, firewall,

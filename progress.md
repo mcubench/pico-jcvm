@@ -45744,3 +45744,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The generator regression covers typed array deselect checks. Generic OwnerPIN inputs use manual checks, and receiver ancestry remains outside this oracle. The previous D3/D6 dispositions are consistent with the reviewed source. No firmware or hardware change.
 - Decision: Close the scoped review. Keep subclass-compatible native receiver validation a separate defensive decision.
 - Artifacts/logs: `build/tests/security-unit/jni-deselect-guards.log`, `build/tests/security-unit/rmi-registry.log`.
+
+## 2026-12-11 Refresh the bounded static review queue
+
+- Step-Id: `20261211-1423-static-review-refresh`
+- Task: SP-BOUNDED-STATIC-REVIEW / validation Step 6.
+- When: '2026-12-11 14:23 CET' - '2026-12-11 14:24 CET'
+- Model: `GPT-6`
+- Change: Recorded all ten firmware-source follow-ups after the review cutoff `2eed0ccf`, grouped by subsystem and tied to the relevant files and residual checks.
+- Validation: Compared the daily report's fixed head with `git log 2eed0ccf..5355fa16 -- src choupi/src tools/patches`, then inspected the touched source and scope of the existing ARM wrapper. No scanner configuration or ARM compilation database was present. Requirements and diff checks passed.
+- Result: The refreshed queue separates independent review gaps, profiling, and runtime validation. The local daily review input was preserved.
+- Decision: Close the queue refresh. No automated scan or independent review verdict is claimed.
+- Artifacts/logs: `docs/security/static-review-list.md`.

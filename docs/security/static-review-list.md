@@ -20,8 +20,20 @@ reviews in `docs/reviews/daily/`. The latest daily review covers
 | Firewall/natives | `7adaa4dc` | `native_owner_pin.cpp` | Validated flag cleared on every failed restore path |
 | Crypto | `c1149380`, `59199022`, `cc800186` | `native_*` (16 files), `native_rsa_math.hpp` | Every factory/operation gated by its KAT family; CRT blinding exponent correctness; workspace recovery wipes secrets |
 
-The next daily review run (window from 2026-12-10 04:00) covers these
-commits by its own instructions; this list gives it the focus per family.
+The December 11 daily review input covers the earlier list through
+`2eed0ccf`. Its findings and the corresponding follow-up commits are
+separate evidence. This review queue starts at that exact cutoff.
+
+## Follow-up source commits (`2eed0ccf..5355fa16`)
+
+| Family | Commits | Source and next independent check |
+| --- | --- | --- |
+| CCID/APDU and SCP03 | none | No changes in the transport or SCP03 sources in this range. |
+| Loader and stored lookup | `678e4240`, `71dc2b46`, `a8c555b9` | `src/cap_load.cpp` and `src/cap_applet_install_offset.hpp`. Separate orphan sweep profiling from normal behavior. Trace complete component framing and Method header fit through INSTALL and SELECT. Full legacy control-flow validation and exact private method starts remain open. |
+| Interpreter | `b6bf56f4` | `choupi/src/jc_bytecodes/bc_object.cpp`. Check resource exception propagation and VM state after allocation failure. |
+| Heap and persistence | `4eadad8a`, `5355fa16` | `choupi/src/heap.cpp`, `choupi/src/jc_types/jc_array.cpp` and `choupi/src/jc_handlers/flashmemory.cpp`. Trace transient copies through the recoverable scope. Check tag-backed reads and RAM lifetime after body publication. Failed graph promotion rollback remains open. |
+| Firewall and native PIN state | `ba418098` | `choupi/src/native_owner_pin.cpp` and `choupi/src/jc_handlers/flashmemory.cpp`. Check the staged prior value, rollback snapshots, and validation flag after an unsuccessful durable retry-count restore. |
+| Crypto and watchdog | `714a59cc`, `0a616ef7`, `61ab8cf8` | `choupi/src/native_selftest.cpp`, `choupi/src/native_selftest_state.hpp` and `src/choupi_pico2.cpp`. Check unavailable KAT families stay disabled, and profiling and test hooks disappear in normal builds. |
 
 ## Automated scanning
 
