@@ -45829,3 +45829,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The active backlog fell from 179,063 to 57,053 bytes. The startup instructions and handoff fell from 11,289 to 9,520 bytes. The archived scope preserves current-image and review gaps.
 - Decision: Keep active assignments in TODO, transient coordination in the handoff, dated evidence in progress, and displaced assessments in the archive.
 - Artifacts/logs: `.agent/archive/2026-12-11-backlog-compaction/`, `.agent/archive/2026-12-11-task-dispositions.md`.
+
+## 2026-12-11 Reconcile the ISOException follow-up and claim cold GC (4 min)
+
+- Step-Id: `20261211-2201-cold-gc-claim`
+- Task: `DR-11-ISO-STATUS`, `DR-10-COLD-GC`
+- When: '2026-12-11 21:57' - '2026-12-11 22:01'
+- Model: `GPT-6`
+- Change: Removed the redundant ISOException follow-up and claimed the remaining cold GC physical coverage.
+- Validation: Inspected instance-token resolution and the archived 22A9 physical case 156 results from `20261211-0455-iso-subclass-field-check`. Canceled the duplicate VPCD rerun during the host build.
+- Result: The inherited reason occupies slot zero. The archived run returns 6A88 for all three subclass cases and each following control returns 019000.
+- Decision: Retain the existing ISOException regression and investigate the cold GC physical coverage.
+- Artifacts/logs: `artifacts/logs/iso-subclass-fields-physical-22A9-20261211.log`.

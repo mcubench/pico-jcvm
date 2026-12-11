@@ -507,8 +507,6 @@ without changing independent or formal verdicts.
 
 ### Firmware and persistence
 
-- [ ] **DR-11-ISO-STATUS · INV-07. In progress (Codex).** Preserve an
-  uncaught ISOException subclass's inherited reason when it declares fields.
 - [ ] **DR-09-RSA-CRT · REV6-B1 · CLIB-06 / INV-20.**
   Apply independent blinding and public-width padding to CRT verification.
   Retain all three fault checks and verify healthy RSA known answers. Measure
@@ -550,6 +548,8 @@ without changing independent or formal verdicts.
   syncs 12,288 (journal 768). Open: tear with the nested level open (power-cut
   rig).
 - [ ] **DR-10-COLD-GC · REV6-B9 / CTX-01 · INV-15 / SEC_INV_005.**
+  **In progress (Codex, 2026-12-11).** Trace the maintained cold-restart probe
+  and extend its physical coverage for the sole durable foreign-array root.
   Extend physical coverage to a durable foreign array as the sole root for a
   native-session target. After cold restart and session initialization, verify
   coordinated collection before any read of the durable array element retains
