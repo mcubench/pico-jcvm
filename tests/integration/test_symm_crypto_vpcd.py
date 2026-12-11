@@ -431,6 +431,30 @@ def wycheproof_gcm_vectors() -> list[tuple[bytes, bytes, str]]:
     return results
 
 
+def wycheproof_cbc_vectors() -> list[tuple[bytes, bytes, str]]:
+    """Pinned Wycheproof AES-CBC-PKCS5 cases (probe INS 0x33, Cipher
+    ALG_AES_CBC_PKCS5 = 24). Valid cases encrypt and decrypt; invalid
+    ciphertexts must raise CryptoException ILLEGAL_USE on decrypt."""
+    sys.path.insert(0, str(ROOT / "tests/integration"))
+    from fixture_paths import fixture_path
+    import json
+    data = json.loads(Path(fixture_path("wycheproof.aes-cbc-subset", ROOT)).read_text())
+    results = []
+    for case in data["aes_cbc_pkcs5"]:
+        key, iv, msg, ct = (bytes.fromhex(case[f]) for f in ("key", "iv", "msg", "ct"))
+        head = bytes((len(key),)) + key + iv
+        label = f"Wycheproof AES-CBC-PKCS5 tcId={case['tcId']} {case['result']}"
+        operations = [(1, ct, msg if case["result"] == "valid" else b"\xce\x05")]
+        if case["result"] == "valid":
+            operations.insert(0, (0, msg, ct))
+        for operation, payload, expected in operations:
+            body = head + payload
+            results.append((bytes((0x80, 0x33, 24, operation, len(body))) + body + b"\x00",
+                            expected + b"\x90\x00",
+                            f"{label} {'decrypt' if operation else 'encrypt'}"))
+    return results
+
+
 def checksum_vectors() -> list[tuple[bytes, bytes, str]]:
     message = b"123456789"
     default_crc32 = zlib.crc32(message, 0xffffffff).to_bytes(4, "big")
@@ -464,7 +488,7 @@ def main() -> int:
     cipher_count = len(cipher_vectors())
     mac_count = len(mac_vectors())
     rsa_component_count = len(rsa_key_component_vectors())
-    vectors = (cipher_vectors() + mac_vectors() + sha3_vectors() + checksum_vectors() + gcm_vectors() + ccm_vectors() + aead_nonce_length_vectors() + wycheproof_gcm_vectors() + random_vectors() +
+    vectors = (cipher_vectors() + mac_vectors() + sha3_vectors() + checksum_vectors() + gcm_vectors() + ccm_vectors() + aead_nonce_length_vectors() + wycheproof_gcm_vectors() + wycheproof_cbc_vectors() + random_vectors() +
                transient_cipher_lifecycle_vectors() +
                rsa_key_component_vectors())
     timestamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())

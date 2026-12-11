@@ -35,6 +35,7 @@ spec.loader.exec_module(module)
 vectors = (module.cipher_vectors() + module.mac_vectors() + module.sha3_vectors() +
            module.checksum_vectors() + module.gcm_vectors() + module.ccm_vectors() +
            module.aead_nonce_length_vectors() + module.wycheproof_gcm_vectors() +
+           module.wycheproof_cbc_vectors() +
            module.random_vectors(hardware=True))
 # DR-09-KAT: on a healthy boot every factory gated by a boot KAT succeeds.
 spec = importlib.util.spec_from_file_location(

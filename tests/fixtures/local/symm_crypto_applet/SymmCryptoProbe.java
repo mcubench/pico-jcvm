@@ -239,6 +239,9 @@ public final class SymmCryptoProbe extends Applet {
       output = new byte[(short)1];
       output[0] = probeFactory(algorithm);
       outputLength = (short)1;
+    } else if (instruction == (byte)0x33) {
+      output = new byte[(short)(inputLength + 16)];
+      outputLength = runVectorCipher(algorithm, operation, input, inputLength, output);
     } else if (instruction == (byte)0x10) {
       output = (operation == 1 || operation == 5) && !isNoPadCipher(algorithm) &&
           !isIso9797M1(algorithm)
@@ -1411,6 +1414,40 @@ public final class SymmCryptoProbe extends Applet {
     output[1] = (byte)(recoveredLength >> 8);
     output[2] = (byte)recoveredLength;
     return (short)3;
+  }
+
+  private static AESKey[] vectorAesKeys;
+  private static Cipher vectorCipher;
+
+  // Wycheproof AES block-cipher vectors: P1 is the Cipher algorithm, P2 is 0
+  // (encrypt) or 1 (decrypt); input is key length, key, 16-byte IV, payload.
+  // A CryptoException returns CE and its reason. Key and cipher are reused.
+  private static short runVectorCipher(byte algorithm, byte operation, byte[] input,
+                                       short inputLength, byte[] output) {
+    short keyLength = (short)(input[0] & 0xff);
+    if (vectorAesKeys == null) vectorAesKeys = new AESKey[3];
+    short slot = (short)(keyLength / 8 - 2);
+    if (vectorAesKeys[slot] == null) {
+      vectorAesKeys[slot] = (AESKey)KeyBuilder.buildKey(KeyBuilder.TYPE_AES,
+          (short)(keyLength * 8), false);
+    }
+    AESKey key = vectorAesKeys[slot];
+    key.setKey(input, (short)1);
+    if (vectorCipher == null || vectorCipher.getAlgorithm() != algorithm) {
+      vectorCipher = Cipher.getInstance(algorithm, false);
+    }
+    short ivOffset = (short)(1 + keyLength);
+    short payload = (short)(ivOffset + 16);
+    try {
+      vectorCipher.init(key, operation == 0 ? Cipher.MODE_ENCRYPT : Cipher.MODE_DECRYPT,
+          input, ivOffset, (short)16);
+      return vectorCipher.doFinal(input, payload, (short)(inputLength - payload),
+          output, (short)0);
+    } catch (CryptoException exception) {
+      output[0] = (byte)0xCE;
+      output[1] = (byte)exception.getReason();
+      return 2;
+    }
   }
 
   private static short runCipher(byte algorithm, byte operation, byte[] input,

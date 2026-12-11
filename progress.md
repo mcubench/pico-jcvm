@@ -44780,3 +44780,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: AES-CCM and AES-GCM match pinned Wycheproof on VPCD and ARM. No firmware finding.
 - Decision: Keep. Remaining: Wycheproof AES-CBC, HMAC and RSA.
 - Artifacts/logs: `artifacts/logs/symm-crypto-kat-pcsc-20261211T013226Z.log` (git-ignored).
+
+## 2026-12-11 CLIB-15 / SP-CRYPTO-VECTORS: Wycheproof AES-CBC-PKCS5 (2 min)
+
+- Step-Id: `20261211-0236-wycheproof-aes-cbc`
+- Task: `SP-CRYPTO-VECTORS`, requirement `CLIB-15`
+- When: '2026-12-11 02:34' - '2026-12-11 02:36' by `date` (start = previous commit time)
+- Model: `Claude Opus 5.5`
+- Change: `tools/wycheproof-subset.py --set aes-cbc` derives `tests/fixtures/external/wycheproof/c0cfeee0/aes-cbc-subset.json` (all 216 `aes_cbc_pkcs5_test.json` cases; manifest alias `wycheproof.aes-cbc-subset`; README updated). The local probe gains INS 0x33 (P1 Cipher algorithm, P2 encrypt/decrypt; key length, key, IV, payload; CryptoException returns `CE <reason>`; key and cipher reused). `wycheproof_cbc_vectors()` (288 APDUs) runs valid cases both ways and expects ILLEGAL_USE (`CE05`) on decrypt of each invalid ciphertext. Wired into the VPCD runner and `tools/test-symm-crypto-pcsc`. No firmware change.
+- Validation: `./tools/fixture-path --verify` → `FIXTURES:PASS files=98`. `tools/test-symm-crypto-vpcd` → `TEST:SUMMARY pass=1885 fail=0`. Physical on 22A9DEAAA3D09795 (normal UF2 `feec55dc…8d5a`; handoff `- none`, pgrep clean): `tools/test-symm-crypto-pcsc` → `VECTORS:PASS count=1881`, `TEST:SUMMARY pass=1896 fail=0`, 288 Wycheproof AES-CBC passes, `PCSC:CLEANUP_PASS`.
+- Result: AES-CBC with PKCS#5 padding matches Wycheproof on VPCD and ARM, including bad-padding rejection. No finding.
+- Decision: Keep. Remaining: Wycheproof HMAC and RSA.
+- Artifacts/logs: `artifacts/logs/symm-crypto-kat-pcsc-20261211T013512Z.log` (git-ignored).

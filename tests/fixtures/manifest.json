@@ -51,6 +51,7 @@
     "wycheproof.p384-p521-subset": "tests/fixtures/external/wycheproof/c0cfeee0/p384-p521-subset.json",
     "wycheproof.aes-gcm-subset": "tests/fixtures/external/wycheproof/c0cfeee0/aes-gcm-subset.json",
     "wycheproof.aes-ccm-subset": "tests/fixtures/external/wycheproof/c0cfeee0/aes-ccm-subset.json",
+    "wycheproof.aes-cbc-subset": "tests/fixtures/external/wycheproof/c0cfeee0/aes-cbc-subset.json",
     "toolchain.jc261": ".local-toolchain/java-card/provided/jc_26_1"
   },
   "files": [
@@ -636,6 +637,12 @@
       "sha256": "07552289445f97e69139a4a99d915a5bc37e40c589e194eba876d258d2acbf54",
       "size": 164985,
       "provided_path": "Derived by tools/wycheproof-subset.py --set aes-ccm from C2SP/wycheproof c0cfeee0654850a5f407628a00381e6e685227cd testvectors_v1 (source hashes inside the file)"
+    },
+    {
+      "path": "tests/fixtures/external/wycheproof/c0cfeee0/aes-cbc-subset.json",
+      "sha256": "4ebf6a85f094b37c57805e710abc8e88b56cebe77f31908bf505adb2cf013422",
+      "size": 69829,
+      "provided_path": "Derived by tools/wycheproof-subset.py --set aes-cbc from C2SP/wycheproof c0cfeee0654850a5f407628a00381e6e685227cd testvectors_v1 (source hashes inside the file)"
     },
     {
       "path": "tests/fixtures/external/jcalgtest/1.8.6/AlgTest_v1.8.6_jc32.cap",

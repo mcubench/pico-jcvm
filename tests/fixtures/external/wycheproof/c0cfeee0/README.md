@@ -27,6 +27,10 @@ that fit (513 of 552). Consumer of both AEAD subsets: `wycheproof_gcm_vectors()`
 through AEAD operation bits 0x30 of the local probe (key and tag length
 from the APDU).
 
+`aes-cbc-subset.json` (`--set aes-cbc`) holds all 216 `aes_cbc_pkcs5_test.json`
+cases. Consumer: `wycheproof_cbc_vectors()` in the same test module, through
+probe INS 0x33.
+
 Consumers of the EC subsets: `wycheproof_vectors()` in `tests/integration/test_asymm_crypto_vpcd.py`
 (VPCD and `tools/test-asymm-crypto-pcsc`), through the local crypto probe
 (key agreement options 8 and 9, ECDSA operations 12 to 14).
