@@ -240,6 +240,7 @@ and [physical tier](../../progress.md#2026-12-10-physical-security-tier-on-22a9-
   (`20261210-2316-release-evidence`); policy values filed as
   `RELEASE-POLICY-VALUES-20261210`. Exact-image evidence waits for AC-02.
 - [ ] **SP-REVIEWER-REGRESSIONS · validation Step 17.**
+  **In progress (Codex, 2026-12-11).** Verify the handoff and independent reviewer access prerequisites.
   Propose access and ownership for independent held-out regression
   evidence. Keep implementation, test ownership and judgment distinct.
   No separate repository or CI job was found. Arrange repository access
