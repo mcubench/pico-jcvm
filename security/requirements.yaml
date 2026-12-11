@@ -319,6 +319,12 @@ requirements:
     3ba8cfaf...bb82: the 1024-leaf build that panicked now returns 9000. An out-of-flash 512-leaf build returned 6F00
     without a reset, left the field unchanged, and a 256-leaf build passed. RAM exhaustion inside a promotion was not
     reached on hardware (2048 is refused at Java allocation). Logs artifacts/logs/rv17-promotion-rollback-*.log (20261211-1558-rv17-promotion-rollback).'
+  - 'Agent update 2026-12-11 (status unchanged): RV17-RECLAIM. A reclaim pass capped at 512 erases left dangling aliases
+    whose missing targets made every later foreign-alias scan return ReadFailure, so a full store stayed full until package
+    deletion. A missing alias target now ends the chain; unreadable existing records still fail. Host regression
+    dangling_alias_left_by_partial_reclaim_does_not_stall_alias_scan red (6/6) before, green after; unit tier 48/0. 22A9
+    normal UF2 670054e7...09bf1: after a 1024-leaf drop, deletion completes over several passes (pending=0) with no
+    READ_FAILURE. Logs artifacts/logs/rv17-reclaim-*.log (20261211-1637-rv17-reclaim-dangling-alias).'
   owner: ''
   planned_fix: 'Fix planned 2026-12-06, plan item B12 in docs/fix_plan_review_20261206.md. Pointer only, not evidence or a status change.'
 - id: SEC_INV_018

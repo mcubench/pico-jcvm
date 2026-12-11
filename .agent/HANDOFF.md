@@ -12,7 +12,7 @@ a runner started with `PICO_JCVM_PCSC_OWN_RUN=<Step-Id>` ignores only that entry
 
 ## Last observed physical state
 - 22A9DEAAA3D09795 (reader suffix `03 00`) runs a normal max_crypto
-  development UF2 `3ba8cfaf…bb82` from `20261211-1558-rv17-promotion-rollback` (restore
+  development UF2 `670054e7…09bf1` from `20261211-1637-rv17-reclaim-dangling-alias` (restore
   `CYCLE:PASS`). The heap-graph probe was deleted (`MEASURE:CLEANUP_PASS`).
   Installed storage was preserved.
 - F42D runs clean normal max_crypto UF2 `f716fe30…0e54` built from `f8549651` in worktree

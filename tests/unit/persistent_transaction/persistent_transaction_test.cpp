@@ -1919,6 +1919,54 @@ int main() {
     static_cast<void>(FlashMemory_Handler::erasePersistentPrefix(field_tag));
     static_cast<void>(FlashMemory_Handler::erasePersistentPrefix(make_tag(0x5b)));
   }
+  {
+    // RV17-RECLAIM: a reclaim pass capped part-way through a graph erases
+    // leaf bodies (longer tags first) and leaves the aliases to them
+    // dangling. Such an alias reaches nothing, so the alias scans of later
+    // passes must skip it instead of failing every pass with ReadFailure.
+    using jcvm::PersistentInventory::VisitResult;
+    const auto seed_alias = [](std::vector<uint8_t> source,
+                               const std::vector<uint8_t> &target) {
+      std::vector<uint8_t> record{0xfd, static_cast<uint8_t>(target.size())};
+      record.insert(record.end(), target.begin(), target.end());
+      persistent_transaction_test::seed(
+          source.data(), static_cast<uint8_t>(source.size()), record);
+      jcvm::fs::Tag tag{};
+      tag.len = static_cast<uint8_t>(source.size());
+      std::memcpy(tag.value, source.data(), source.size());
+      return tag;
+    };
+    // Another package's static graph, scanned when reclaiming applet 0x9f.
+    const auto static_alias =
+        seed_alias({0x02, 0x51, 0x00, 0x07, 0x00, 0x01},
+                   {0x02, 0x51, 0x00, 0x07, 0x00, 0x01, 0xff, 0xff, 0, 0, 0, 9});
+    // Another applet's graph, scanned when reclaiming package 0x52 statics.
+    const auto applet_alias =
+        seed_alias({0x03, 0x23, 0x51, 0x00, 0x02},
+                   {0x03, 0x23, 0x51, 0x00, 0x02, 0xff, 0xff, 0, 0, 0, 9});
+    unsigned applet_targets = 0;
+    const auto applet_scan =
+        jcvm::PersistentInventory::visitForeignAliasTargetsToAppletOwner(
+            0x9f,
+            [](const jcvm::PersistentInventory::Tag &, void *opaque) {
+              ++*static_cast<unsigned *>(opaque);
+              return true;
+            },
+            &applet_targets);
+    jcvm::Heap heap(0x9f);
+    CandidateTags candidates;
+    const auto package_scan =
+        jcvm::PersistentInventory::visitUnreachablePackageStaticTags(
+            0x52, heap, std::vector<jcvm::jref_t>{}, collect_candidate,
+            &candidates);
+    expect(applet_scan == VisitResult::Complete && applet_targets == 0 &&
+               package_scan == VisitResult::Complete,
+           "dangling_alias_left_by_partial_reclaim_does_not_stall_alias_scan");
+    static_cast<void>(
+        jcvm::FlashMemory_Handler::erasePersistentTag(static_alias));
+    static_cast<void>(
+        jcvm::FlashMemory_Handler::erasePersistentTag(applet_alias));
+  }
   using jcvm::FlashMemory_Handler;
   using persistent_transaction_test::read;
   using persistent_transaction_test::seed;

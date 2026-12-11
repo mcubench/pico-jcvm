@@ -101,6 +101,16 @@ extern "C" uint8_t fs_read_inplace(const uint8_t *tag, uint8_t tag_length,
   return 1;
 }
 
+extern "C" uint8_t fs_exists(const uint8_t *tag, uint8_t tag_length) {
+  for (const auto &entry : entries) {
+    if (entry.tag.size() == tag_length &&
+        std::memcmp(entry.tag.data(), tag, tag_length) == 0) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
 extern "C" void path_static(uint8_t package_id, uint8_t offset,
                              uint8_t (*tag)[128], uint8_t *length) {
   (*tag)[0] = 0x02;

@@ -45795,3 +45795,26 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Persistence: Profiling UF2 `bb1c49d1…abcb`, chains plus 64 leaves (64 APDUs), the same set as `20261211-1358-rv17-drop-array-copy`. Writes 183 to 183, `sync_bytes` 24,576 to 24,576 (maximum 12,288), `journal_bytes` 14,592 to 14,336. The token was restored to normal UF2 `3ba8cfaf…bb82` (`CYCLE:PASS`).
 - Decision: The fix status is left for the independent reviewer. A new TODO item, RV17-RECLAIM, records that object deletion stalls on `READ_FAILURE stage=alias_chain` after a large drop. That stall predates this change (the RV19 log on the earlier firmware shows it). A legacy array migrated by a failing top-level store keeps its new tag; that case is not covered.
 - Artifacts/logs: `artifacts/logs/rv17-promotion-rollback-{arm,cycle,graph,serial,graph-2048,serial-2048,profiling-cycle,profiling-graph,profiling-serial,restore-cycle}.log`.
+
+## 2026-12-11 Let object deletion pass dangling aliases left by a capped pass
+
+- Step-Id: `20261211-1637-rv17-reclaim-dangling-alias`
+- Task: RV17-RECLAIM / RV-20261106-17 / SEC_INV_017.
+- When: '2026-12-11 16:32 CET' - '2026-12-11 16:48 CET'
+- Model: `Claude Opus 5.5`
+- Change:
+  - A reclaim pass capped at 512 erases removes longer tags first, so it erases leaf bodies before the element aliases that point to them.
+  - Both foreign alias scans in `persistent_inventory.cpp` used to report the missing alias target as `ReadFailure`. That aborted every later deletion pass.
+  - A target that does not exist now ends the chain, since it reaches nothing. An existing record that cannot be read still fails the scan.
+  - The `persistent-inventory` unit stub gained the `fs_exists` the scan now calls.
+- Validation:
+  - Host regression `dangling_alias_left_by_partial_reclaim_does_not_stall_alias_scan` seeds a dangling alias in another package's statics and another in another applet's records. Both scans return 6 before the fix and `Complete` after it.
+  - A first version of the helper was `noexcept`. That aborted a later allocation-injection test, so it now lets exceptions reach the scan's existing catch.
+  - `./tools/test-persistent-transaction` gives `fail=0` and the unit tier is 48/0. The ARM `max_crypto` build has no compiler warnings.
+  - On 22A9, normal UF2 `670054e7…09bf1` passed `CYCLE:PASS`.
+- Result: The same probe sequence as `20261211-1558-rv17-promotion-rollback` (1024, then 512, then 256 leaves) logs no `READ_FAILURE`; the previous run logged 40.
+  - Deletion continues 512 erases per pass to `pending=0`, and storage falls from 98,299 to about 49 KB without deleting the package.
+  - The 512 build that runs after only the first pass still runs out of flash (6F00 in 6.3 s, rolled back), and every other APDU returns 9000.
+- Persistence: Profiling UF2 `879e2451…a861`, chains plus 64 leaves: 183 writes, `sync_bytes` 24,576 (maximum 12,288) and `journal_bytes` 14,336. All three are identical to `20261211-1558-rv17-promotion-rollback`. The token was restored to normal UF2 `670054e7…09bf1` (`CYCLE:PASS`).
+- Decision: The fix status is left for the independent reviewer. Reclaiming on demand when a write runs out of flash is not part of this change.
+- Artifacts/logs: `artifacts/logs/rv17-reclaim-{arm,cycle,graph,serial,profiling-cycle,profiling-graph,profiling-serial,restore-cycle}.log`.

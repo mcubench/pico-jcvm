@@ -385,6 +385,15 @@ VisitResult visitPrefix(const Tag &prefix, const TagVisitor visitor,
 }
 
 namespace {
+// RV17-RECLAIM: a reclaim pass that stops early (erase cap, deadline, tear)
+// erases leaf bodies before the aliases to them, so a later pass meets
+// aliases whose target is gone. Such a chain reaches no record and protects
+// nothing; an existing record that cannot be read still fails the scan.
+// Not noexcept: callers map exceptions to IncompleteReachability.
+bool danglingAliasTarget(const Tag &target) {
+  return fs_exists(target.value, target.len) == 0;
+}
+
 struct AliasTargetSearch {
   uint8_t owner;
   TagVisitor visitor;
@@ -448,6 +457,7 @@ bool collect_foreign_alias_target(const Tag &source_tag, void *opaque) {
       return true;
     }
 
+    if (danglingAliasTarget(target)) return true;
     if (fs_read_inplace(target.value, target.len, &data, &length) != 0 ||
         data == nullptr || length == 0) {
       search.failure = VisitResult::ReadFailure;
@@ -898,6 +908,7 @@ bool collect_package_static_alias_target(const Tag &source_tag,
       return true;
     }
 
+    if (danglingAliasTarget(target)) return true;
     if (fs_read_inplace(target.value, target.len, &data, &length) != 0 ||
         data == nullptr || length == 0) {
       search.failure = VisitResult::ReadFailure;
