@@ -80,6 +80,7 @@ and [physical tier](../../progress.md#2026-12-10-physical-security-tier-on-22a9-
   concurrent VPCD runs. Report supported and intentionally manual runners,
   including the two physical manual cases.
 - [ ] **SP-SANITIZER-COVERAGE · INV-22, validation Step 7.**
+  **In progress (Codex, 2026-12-11).** Group the bounded offline parser sanitizer checks.
   Inventory existing sanitizer parser checks and both current mutation
   runners. Build an offline ASan/UBSan job with bounded deterministic
   coverage, starting with CCID/APDU parsing and then CAP parser/linker
