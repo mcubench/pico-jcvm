@@ -519,8 +519,11 @@ source and evidence only. Formal status remains with the independent reviewer or
   (normal UF2 `2e5d53b0…995a`) INSTALL fails with 6A80. After a
   storage-preserving reboot, the package is listed without an instance,
   other packages are intact, a plain INSTALL works and DELETE cleans up.
-  Open: tear with the nested level open (power-cut rig), per-case FS_APDU
-  metrics for the capacity case.
+  Capacity-case metrics (`20261211-0823-dr09-install-capacity-metrics`, clean-HEAD profiling UF2 on F42D): the
+  LOAD + failed 6C INSTALL session syncs 0 bytes (journal 1,280 B, 104,002
+  staged write bytes); a plain INSTALL syncs 45,056 (journal 1,024); DELETE
+  syncs 12,288 (journal 768). Open: tear with the nested level open (power-cut
+  rig).
 - [ ] **DR-10-COLD-GC · REV6-B9 / CTX-01 · INV-15 / SEC_INV_005.**
   Extend physical coverage to a durable foreign array as the sole root for a
   native-session target. After cold restart and session initialization, verify

@@ -45473,3 +45473,32 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: 22A9DEAAA3D09795, reader suffix 03 00. Every diagnostic image emitted its one matching named FAULT. All 55 factory checks matched exact responses, with reason 3 for affected cases and success for unaffected controls. The first run saw the AES FAULT but missed the separate mask line and stopped before the APDUs. The retry used the named FAULT, image provenance and exact APDU results. The normal max_crypto cycle passed with UF2 `e1e2ef36e8f533a40c77feb3e986cf109e81d70be321058ab608348840e26e29`. Normal restore passed 8/8 and probe cleanup restored the original GP inventory.
 - Decision: Keep the physical evidence scoped to diagnostic boot and factory outcomes. The masked images were built from the in-progress tree. Restored-object cases beyond SHA-256 remain open.
 - Artifacts/logs: `artifacts/logs/kat-arm-faults-summary.log` records the chip, reader and five diagnostic UF2 SHA-256 values. Serial and APDU captures use `artifacts/logs/kat-arm-faults-retry-mask-*`. Normal cycle and restore are `artifacts/logs/kat-arm-faults-normal-cycle.log` and `artifacts/logs/kat-arm-faults-retry-normal-restore.log`.
+
+## 2026-12-11 DR-09-INSTALL: capacity-failure FS_APDU metrics on a clean image (8 min)
+
+- Step-Id: `20261211-0823-dr09-install-capacity-metrics`
+- Task: DR-09-INSTALL · REV6-B4 (per-case `sync_bytes`/`journal_bytes` for the capacity failure).
+- When: '2026-12-11 08:15' - '2026-12-11 08:23' by `date`
+- Model: `Claude Opus 5.5`
+- Change:
+  - Records only.
+  - Firmware was built in a detached worktree of HEAD `7ad36f13` at `build/clean-head`, because the main checkout held another agent's uncommitted firmware edits.
+  - Submodules are local `--shared` clones at the recorded commits; `.local-toolchain` is a symlink, excluded via `.git/info/exclude`.
+  - The build reports `state=dirty` only for the standard submodule patches.
+- Validation (F42DD9D07D6D2B07; handoff entry added and removed):
+  - Profiling UF2 `7462e0f448918c0beadd15a3f3ae4c45dae44d0fee17410a0cd5fcbcc5f29b15`.
+  - GPPro `--install … --params 6C` → 6A80; plain INSTALL; DELETE → original listing.
+  - `CHOUPI:FS_APDU` per GP session (mapped by order and size):
+
+    | Session | writes | write_bytes | erases | sync_bytes | journal_bytes |
+    |---|---|---|---|---|---|
+    | first, small | 2 | 4 | 0 | 0 | 512 |
+    | LOAD + failed INSTALL | 17,576 | 104,002 | 37 | 0 | 1,280 |
+    | plain INSTALL | 48 | 33,337 | 1 | 45,056 | 1,024 |
+    | DELETE | 4 | 7 | 45 | 12,288 | 768 |
+
+  - Normal restore from the same worktree: `CYCLE:PASS … mode=normal sha256=e1e2ef36e8f533a40c77feb3e986cf109e81d70be321058ab608348840e26e29`, 18 PASS, no C/C++ warnings.
+  - The other agent's clean restore of 22A9 reports the same hash, so the build is reproducible from identical source.
+- Result: A nested capacity failure during INSTALL syncs no bytes. The successful reinstall costs the same 45,056 sync bytes as a first install. Neither the failure nor the restart leaves extra durable state.
+- Decision: DR-09-INSTALL keeps only the power-cut tear case open.
+- Artifacts/logs: `artifacts/logs/dr09-install-metrics-{F42D,serial-F42D,profiling-cycle-F42D,restore-cycle-F42D}-20261211.log`, `artifacts/logs/cycle-choupi-20261211T07{2044,2227}Z.log` (git-ignored).

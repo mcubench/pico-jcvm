@@ -15,9 +15,9 @@ a runner started with `PICO_JCVM_PCSC_OWN_RUN=<Step-Id>` ignores only that entry
   development UF2 `17d321e6…9d3d` from `20261211-0801-rv19-cleanup-gap`
   (restored after the baseline boot check, serial runtime 8/8,
   `20261211-0803-kat-baseline-boot`). Development storage was preserved.
-- F42D runs normal max_crypto UF2 `4abe8bb7…fb38` from `20261211-0815-dr09-install-capacity-restart`, built at 08:10:42 while another
-  agent's uncommitted self-test edits landed (08:10:54), so it may include them; reflash before
-  using it as evidence. Storage kept: packages A000000155000001/2/3 with two instances predate it.
+- F42D runs clean-HEAD normal max_crypto UF2 `e1e2ef36…6e29` from `20261211-0823-dr09-install-capacity-metrics`
+  (built in worktree build/clean-head). Storage kept: packages A000000155000001/2/3 with
+  two instances predate it.
 - EE11 and 07E7 were seen on USB on 2026-12-10 and not flashed. Their
   last images are in archived progress records; EE11's final rollback-failure
   cycle recorded UF2 `e15812c6…35c7`. Check current identities before use.
