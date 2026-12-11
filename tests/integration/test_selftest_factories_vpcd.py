@@ -17,6 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 APPLET_AID = "A00000015100020101"
+JC305_VERSION_RESPONSE = (b"1.8.5_jc305" + b"\x90\x00").hex()
 AES, SHA256, RNG, RSA, EC = 1, 2, 4, 8, 16
 # Probe selector -> families its factory (or key generation) depends on.
 CASES = {
@@ -108,7 +109,7 @@ def run_support_probe(mask: int) -> int:
         "--flash-copy", str(ROOT / "build/tests/jcalgtest/flash-vpcd-selftest.bin"),
         "--log", str(log),
         "--apdu", "B0E1000000",
-        "--expect-apdu-response", (startup_error or b"1.8.5_jc305\x90\x00").hex(),
+        "--expect-apdu-response", startup_error.hex() if startup_error else JC305_VERSION_RESPONSE,
     ]
     for api, algorithm, family in SUPPORT_CASES:
         reason = 3 if family & mask else 0
@@ -122,11 +123,35 @@ def run_support_probe(mask: int) -> int:
     return completed.returncode
 
 
+def run_restored_digest(mask: int) -> int:
+    timestamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
+    log = ROOT / f"artifacts/logs/selftest-restored-digest-mask{mask:02x}-{timestamp}.log"
+    # JCAlgTest's prepare command retains a SHA-256 object. The measurement
+    # resets and uses that object without calling the factory again.
+    settings = "00150004FFFFFFFFFFFF00060001FFFFFFFF00010001"
+    expected = "F103" if mask & SHA256 else "AA9000"
+    command = [
+        sys.executable, str(ROOT / "tests/integration/pc_vpcd_applet_test.py"),
+        "--passes", "2",
+        "--flash-copy", str(ROOT / "build/tests/jcalgtest/flash-vpcd-selftest.bin"),
+        "--log", str(log), "--resume-selftest-fail-mask", str(mask),
+        "--apdu", f"B034000016{settings}00", "--expect-apdu-response", "AA9000",
+        "--resume-apdu", f"B041000016{settings}00", "--expect-resume-apdu-response", expected,
+        "--resume-apdu", "B0E1000000", "--expect-resume-apdu-response", JC305_VERSION_RESPONSE,
+    ]
+    env = dict(os.environ, CHOUPI_SELFTEST_FAIL_MASK="0")
+    completed = subprocess.run(command, cwd=ROOT, env=env, check=False)
+    status = "PASS" if completed.returncode == 0 else "FAIL"
+    print(f"TEST:{status} selftest_restored_digest_mask_{mask:02x} log={log}")
+    return completed.returncode
+
+
 def main() -> int:
     masks = (0, AES, SHA256, RNG, RSA, EC)
     results = [run(mask) for mask in masks]
     results += [run_scp03(mask) for mask in (0, RNG)]
     results += [run_support_probe(mask) for mask in masks]
+    results += [run_restored_digest(mask) for mask in (0, SHA256)]
     failures = sum(1 for result in results if result != 0)
     print(f"TEST:SUMMARY pass={len(results) - failures} fail={failures}")
     return 1 if failures else 0

@@ -45393,3 +45393,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Worst measured watchdog-feed gaps: 1.35 s (graph GC/walk near the RAM ceiling), 1.06 s (31 KB copy sync) and 0.72 s (asymmetric crypto). All are at least 13.6 s inside the 15 s watchdog.
 - Decision: RV-19 done with no cadence change.
 - Artifacts/logs: `artifacts/logs/rv19-cleanup-{profiling-cycle,serial,restore-cycle}-22A9-20261211.log`, `artifacts/logs/heap-graph-physical-20261211T065826Z.log` (git-ignored).
+
+## 2026-12-11 Verify a restored SHA-256 object after a failed boot KAT (4 min)
+
+- Step-Id: `20261211-0800-kat-restored-digest`
+- Task: `DR-09-KAT / REV6-B10 / CLIB-01 / SEC_INV_015`
+- When: '2026-12-11 08:00 CET' - '2026-12-11 08:04 CET'
+- Model: `GPT-6`
+- Change: Add a resume-only fault mask to the PC VPCD harness. Prepare SHA-256 with the unchanged JCAlgTest 1.8.5/jc305 CAP on a healthy boot, then reuse the restored digest in the performance command after a process restart.
+- Validation: `tools/test-selftest-vpcd` passed 3/3 with its expanded matrix 16/16, including paired healthy and masked restarts. `tools/security-requirements check` passed and the dashboard was regenerated. `git diff --check` passed.
+- Result: The healthy restart accepts the measurement (AA9000). The masked restart logs the SHA-256 boot FAULT and returns F103, the applet's encoding of CryptoException reason 3. GETVERSION still succeeds after both measurements.
+- Decision: Keep this diagnostic evidence scoped to the restored SHA-256 object. Physical baseline boot and restored-object coverage beyond SHA-256 remain separate.
+- Artifacts/logs: `artifacts/logs/kat-restored-wrapper.log`, `artifacts/logs/selftest-factories.log`, `artifacts/logs/selftest-restored-digest-mask{00,02}-20261211T070405Z.log`.

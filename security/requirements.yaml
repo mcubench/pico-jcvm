@@ -4865,6 +4865,10 @@ requirements:
     in diagnostic VPCD. Masked SHA-256, RSA and EC each return reason 3 for the selected algorithm.
     Masked AES or RNG prevents applet initialization with F103; the separate factory matrix
     confirms those gates. Every forced mask emits its boot FAULT.'
+  - 'Agent evidence 2026-12-11 (status unchanged): tools/test-selftest-vpcd
+    (20261211-0800-kat-restored-digest) prepares SHA-256 on a healthy diagnostic PC boot and
+    reuses the restored object after process restart. The unchanged jc305 CAP returns F103
+    with the SHA-256 mask and AA9000 in a healthy control; GETVERSION succeeds in both.'
   owner: ''
   planned_fix: 'Fix planned 2026-12-06, plan item B10 in docs/fix_plan_review_20261206.md. Pointer only, not evidence or a status change.'
 - id: CLIB-02

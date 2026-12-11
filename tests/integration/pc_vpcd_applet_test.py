@@ -293,6 +293,8 @@ def run_emulator(
         print(f"VPCD:START pass={pass_number}")
         log_start = args.log.stat().st_size if args.log.exists() else 0
         child_env = os.environ.copy()
+        if resume and args.resume_selftest_fail_mask is not None:
+            child_env["CHOUPI_SELFTEST_FAIL_MASK"] = str(args.resume_selftest_fail_mask)
         if args.inject_install_recovery_gap and (
             not args.verify_install_process_restart or pre_restart
         ):
@@ -821,6 +823,11 @@ def parse_args() -> argparse.Namespace:
         help="expected response for each --resume-apdu, including SW1/SW2",
     )
     parser.add_argument(
+        "--resume-selftest-fail-mask",
+        type=lambda value: int(value, 0),
+        help="override CHOUPI_SELFTEST_FAIL_MASK for the restored emulator",
+    )
+    parser.add_argument(
         "--flash-copy",
         type=Path,
         default=None,
@@ -890,6 +897,8 @@ def parse_args() -> argparse.Namespace:
     if args.expect_resume_apdu_response is not None and \
             len(args.expect_resume_apdu_response) != len(args.resume_apdu):
         parser.error("--expect-resume-apdu-response must be repeated once for each --resume-apdu")
+    if args.resume_selftest_fail_mask is not None and args.passes != 2:
+        parser.error("--resume-selftest-fail-mask requires --passes 2")
     args.repo = args.repo.resolve()
     default_cap_code = repo / "build/tests/jcalgtest/algtest-v184-load-code.bin"
     if args.cap_code == default_cap_code:
