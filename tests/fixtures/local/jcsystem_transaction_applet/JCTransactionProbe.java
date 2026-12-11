@@ -188,6 +188,22 @@ public final class JCTransactionProbe extends Applet {
       JCSystem.beginTransaction();
       ISOException.throwIt((short)0x6A88);
     }
+    if ((bLength == 1 && bArray[bOffset] == (byte)0x6c) ||
+        (bLength == 3 && bArray[bOffset] == (byte)0xc9 &&
+         bArray[(short)(bOffset + 1)] == (byte)1 &&
+         bArray[(short)(bOffset + 2)] == (byte)0x6c)) {
+      // DR-09-INSTALL: install()'s own transaction, nested in the INSTALL
+      // level, overflows the commit capacity (TransactionException).
+      Object[] fillers = new Object[16];
+      for (byte round = 0; round < 16; round++) fillers[round] = new byte[4096];
+      heapGraph = fillers; // persistent before the transaction writes them
+      JCSystem.beginTransaction();
+      for (byte round = 0; round < 16; round++) {
+        byte[] filler = (byte[])fillers[round];
+        for (short i = 0; i < filler.length; i++) filler[i] = 1;
+      }
+      JCSystem.commitTransaction();
+    }
     if (bLength == 10) {
       new JCTransactionProbe(bArray, bOffset, bLength);
     } else if ((bLength == 1 && bArray[bOffset] == (byte)0x7f) ||

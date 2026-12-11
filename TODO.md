@@ -509,6 +509,15 @@ source and evidence only. Formal status remains with the independent reviewer or
   mechanism is available. Record per-case `CHOUPI:FS_APDU` `sync_bytes` and
   `journal_bytes` for install commit, abort and failure, separated from LOAD
   where observable. Record image hashes and collect acceptance on a normal image.
+  20261211-0815 (`20261211-0815-dr09-install-capacity-restart`): nested capacity failure covered. Install
+  parameter 6C makes install()'s own transaction exceed the commit capacity.
+  On the overlay emulator, `tools/test-install-failure-inventory-vpcd` (6B and
+  6C) leaves only the LOAD markers and the identity reservation. On F42D
+  (normal UF2 `2e5d53b0…995a`) INSTALL fails with 6A80. After a
+  storage-preserving reboot, the package is listed without an instance,
+  other packages are intact, a plain INSTALL works and DELETE cleans up.
+  Open: tear with the nested level open (power-cut rig), per-case FS_APDU
+  metrics for the capacity case.
 - [ ] **DR-10-COLD-GC · REV6-B9 / CTX-01 · INV-15 / SEC_INV_005.**
   Extend physical coverage to a durable foreign array as the sole root for a
   native-session target. After cold restart and session initialization, verify

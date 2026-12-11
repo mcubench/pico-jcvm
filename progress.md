@@ -45436,3 +45436,28 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Baseline UF2 `2285fedeacf50c40da37457c7831fba7fb0d61790eccd36fc0756260ee47169f` carried CPLC source `74efb058b3957dbd`; an unrelated probe edit was present. Restored UF2 `17d321e67b970b75d60c3ffdbcb44012762820a82d66a2a2362bd9956ae59d3d`. The two link maps discard Pico SHA-256 start, update and finish and retain the Mbed TLS KAT. The baseline cycle did not capture the one-time boot mask.
 - Decision: Development boot evidence only. Restored-object families beyond SHA-256 and forced failures on hardware remain open. No running Pico SHA-256 backend needs an additional KAT in the two audited images.
 - Artifacts/logs: `artifacts/logs/cycle-choupi-20261211T070731Z.log`, `artifacts/logs/kat-baseline-token-restore.log`, `artifacts/logs/kat-sha256-arm-link-audit.log`, `build/kat-baseline-20261211/baseline-provenance.txt`.
+
+## 2026-12-11 DR-09-INSTALL: nested capacity failure and restart consistency (10 min)
+
+- Step-Id: `20261211-0815-dr09-install-capacity-restart`
+- Task: DR-09-INSTALL · REV6-B4 (nested capacity failure; registry and inventory after restart).
+- When: '2026-12-11 08:05' - '2026-12-11 08:15' by `date`
+- Model: `Claude Opus 5.5`
+- Change:
+  - `JCTransactionProbe.install()` with parameters 6C (or GP `C9 01 6C`): publishes 16 4 KB arrays to a static, begins its own transaction and rewrites them until the commit capacity throws (local test probe).
+  - `tools/test-install-failure-inventory-vpcd` runs both 6B (vm 6A88) and 6C (vm 6F00), each on a fresh overlay.
+  - No firmware change.
+- Validation:
+  - Overlay emulator: inventory tool 2/2 PASS. Both failures leave only `00 02FE4A43564D4152524944 02FF3801 02FF3802`.
+  - jctx default 189/0.
+  - The emulator cannot restart after a failed INSTALL: its CAP registry sidecar is written only on a clean disconnect. A successful install followed by a fresh-memory rerun fails the same way, so the restart check was done physically.
+  - Physical, F42DD9D07D6D2B07 (switched from 22A9 while the other agent held it):
+    - My handoff edit failed on a changed file, so the first cycle ran unregistered; the entry was added before any APDU.
+    - Image 1, normal `2e5d53b01394265f835d00dd1a5d8d6ab75bdb3d26d5401ffa9f71fbed85995a`: GPPro `--install … --params 6C` → 6A80 after 5.2 s; the package is listed with no instance.
+    - Storage-preserving reboot (cycle) to image 2, `4abe8bb7c96fdbf8c04b96bc75ac8f51c1eebed83abaa46f990a19ed5d5ffb38`: the same listing, with the pre-existing A000000155000001/2/3 packages and two instances intact.
+    - Plain INSTALL, then SELECT and case 1 → `0100 9000`; DELETE restores the original listing.
+    - Image 2 began building 12 s before another agent's uncommitted `CMakeLists.txt`/`native_selftest.cpp`/`tools/build` edits landed (08:10:54), so it may include them. Noted in the handoff.
+- Result: A nested-level capacity failure during INSTALL rolls back everything the INSTALL created. The registry and persistent inventory stay consistent across a reboot, and the package can be installed again.
+- Decision: DR-09-INSTALL keeps the power-cut tear case and capacity-case FS_APDU metrics open.
+- Correction to `20261211-0807-dr09-alloc-natural-pressure`: its end time was 08:05 by `date` (4 min), not 08:07 (6 min).
+- Artifacts/logs: `artifacts/logs/dr09-install-F42D-20261211.log`, `artifacts/logs/dr09-install{,-restart}-cycle-F42D-20261211.log`, `build/tests/install-failure-inventory/` (git-ignored).
