@@ -45090,3 +45090,22 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The wrapper can no longer pass on corruption evidence.
 - Decision: Keep. The mutation check is a recorded manual command, not a standing test.
 - Artifacts/logs: `artifacts/logs/b9-abort-nulling-vpcd-20261211T041553Z.log` (git-ignored).
+
+## 2026-12-11 Daily review 2026-12-11 #6: a failed sanitizer restore fails the run (7 min)
+
+- Step-Id: `20261211-0521-sanitize-restore-fails`
+- Task: daily review 2026-12-11 finding #6 (Medium). Validation integrity, INV-24.
+- When: '2026-12-11 05:17' - '2026-12-11 05:21' by `date`
+- Model: `Claude Opus 5.5`
+- Change: The EXIT trap in `tools/test-pc-sanitize-vpcd` now:
+  - rebuilds with `CHOUPI_PC_SANITIZE`, `CHOUPI_ENABLE_TELEMETRY`, `CHOUPI_ENABLE_PROFILING` and `CHOUPI_ENABLE_TEST_HOOKS` all OFF;
+  - checks that the emulator does not link libasan and that no diagnostic option is ON in `build/choupi-pc/CMakeCache.txt`;
+  - keeps the original status on success, and prints `TEST:FAIL` and exits 1 otherwise.
+
+  New test seam: `PICO_JCVM_SANITIZE_RESTORE_BUILD` replaces the restore build command.
+- Validation:
+  - `PICO_JCVM_SANITIZE_RESTORE_BUILD=/bin/false tools/test-pc-sanitize-vpcd dup-x-vpcd` → the runner passes, then `TEST:FAIL sanitize restore …`, rc=1.
+  - Without the seam → pass=1 fail=0, rc=0; the emulator does not link libasan and the cache has all three options OFF.
+- Result: The meta-runner can no longer report success while leaving a sanitized or diagnostic shared PC build.
+- Decision: Keep.
+- Artifacts/logs: `artifacts/logs/pc-sanitize-restore-20261211T041653Z.log` (git-ignored).

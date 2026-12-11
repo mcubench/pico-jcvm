@@ -20,18 +20,30 @@ if (( ${#runners[@]} == 0 )); then
            scratch-alloc-vpcd)
 fi
 
+# Daily review 2026-12-11 #6: a failed restore fails the run, whatever the
+# runners did; the restored build must be unsanitized with diagnostics OFF.
 restore() {
-  CHOUPI_PC_SANITIZE=OFF "${repo_root}/tools/build-pc" --profile max_crypto \
-    > "${log_dir}/pc-sanitize-restore-${stamp}.log" 2>&1 ||
-    echo "WARNING: normal PC build restore failed; see ${log_dir}/pc-sanitize-restore-${stamp}.log" >&2
+  local status=$? restore_log="${log_dir}/pc-sanitize-restore-${stamp}.log"
+  if CHOUPI_PC_SANITIZE=OFF CHOUPI_ENABLE_TELEMETRY=OFF CHOUPI_ENABLE_PROFILING=OFF \
+       CHOUPI_ENABLE_TEST_HOOKS=OFF "${restore_build:-${repo_root}/tools/build-pc}" \
+       --profile max_crypto > "${restore_log}" 2>&1 &&
+     ! sanitized &&
+     ! grep -qE '^CHOUPI_ENABLE_(TELEMETRY|PROFILING|TEST_HOOKS):[A-Z]+=ON$' \
+       "${repo_root}/build/choupi-pc/CMakeCache.txt"; then
+    exit "${status}"
+  fi
+  echo "TEST:FAIL sanitize restore of the normal PC build; see ${restore_log}"
+  exit 1
 }
+sanitized() { ldd "${repo_root}/build/choupi-pc/choupi" | grep -q libasan; }
+# restore_build is a test seam: PICO_JCVM_SANITIZE_RESTORE_BUILD replaces build-pc.
+restore_build="${PICO_JCVM_SANITIZE_RESTORE_BUILD:-}"
 trap restore EXIT
 # Runners that do not rebuild use this build; the others rebuild with the
 # inherited CHOUPI_PC_SANITIZE=ON.
 CHOUPI_PC_SANITIZE=ON "${repo_root}/tools/build-pc" --profile max_crypto \
   > "${log_dir}/pc-sanitize-build-${stamp}.log" 2>&1 ||
   { echo "TEST:FAIL sanitize build; see ${log_dir}/pc-sanitize-build-${stamp}.log"; exit 1; }
-sanitized() { ldd "${repo_root}/build/choupi-pc/choupi" | grep -q libasan; }
 
 pass=0 fail=0
 for runner in "${runners[@]}"; do
