@@ -44900,3 +44900,21 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: On ARM, siblings of one package share an object stored in a library static, and another package is denied. No finding.
 - Decision: Keep. REV6-A1 still has rolled-back install cleanup open. Agent evidence lines added to SEC_INV_001/002.
 - Artifacts/logs: `artifacts/logs/same-cap-library-static-physical-20261211T031812Z.log` (git-ignored).
+
+## 2026-12-11 REV6-A1: rolled-back install restores the library static (2 min)
+
+- Step-Id: `20261211-0420-a1-failed-install-rollback`
+- Task: `REV6-A1` (SEC_INV_001/002) remaining check "rolled-back install cleanup"
+- When: '2026-12-11 04:18' - '2026-12-11 04:20' by `date` (start = previous commit time)
+- Model: `Claude Opus 5.5`
+- Change:
+  - Fixture `libsib` gains `FailingApplet` (A00000015100000803). Its `install()` stores its own array {EE,01} in `sio.contract.Registry.slot` and throws ISOException 6A80 before `register()`.
+  - Writer and reader gain the read-only INS 0x30 (00 for empty, else 01 and the two bytes).
+  - The VPCD test adds the failing INSTALL and a read; the physical runner adds a failing `gp --create`, a check that no instance is listed, and a third session.
+- Validation:
+  - The first VPCD run failed on my expectation: I expected {77,66}, but the preceding step writes 00 into byte 0. The card returned `0100669000`, the value before the failed install. Corrected the expectation; without rollback the read would be `01EE01`.
+  - `tools/test-same-cap-library-static-vpcd` → `TEST:SUMMARY pass=9 fail=0` (INSTALL 6A80).
+  - On 22A9DEAAA3D09795 (normal UF2 `feec55dc…8d5a`; pgrep clean, handoff `- none`): `tools/test-same-cap-library-static-physical` → sessions 10/10, 6/6, `FAILED_INSTALL refused=1 instance=absent` (GPPro: INSTALL failed 0x6A80), session 3 2/2, `CLEANUP result=PASS packages=3`.
+- Result: A failed install rolls back its write to another package's static and leaves no applet instance, on VPCD and ARM. No finding.
+- Decision: Keep. REV6-A1's remaining checks are done, apart from the conditional `75FF/7500` observation. Status stays with the reviewer (agent evidence lines on SEC_INV_001/002).
+- Artifacts/logs: `artifacts/logs/same-cap-library-static-vpcd-20261211T032018Z.log`, `artifacts/logs/same-cap-library-static-physical-20261211T032033Z.log` (git-ignored).

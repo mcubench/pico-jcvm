@@ -2,7 +2,8 @@
 # REV6-A1 on hardware: sibling applets of one package share an array through
 # the RTK-01 library static, and the same reader in another package is denied.
 # The APDU steps come from tests/integration/same_cap_library_static_vpcd_test.py;
-# its card reset becomes a second PC/SC connection. Loads only absent packages
+# its card reset becomes a new PC/SC connection and its failing install a
+# GPPro --create that must fail and leave no instance. Loads only absent packages
 # and deletes everything it loaded.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
@@ -22,6 +23,7 @@ sibling_pkg="A000000151000008"
 foreign_pkg="A000000151000009"
 writer_aid="A00000015100000801"
 reader_aid="A00000015100000802"
+failing_aid="A00000015100000803"
 foreign_aid="A00000015100000901"
 timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
 log="${repo_root}/artifacts/logs/same-cap-library-static-physical-${timestamp}.log"
@@ -61,7 +63,8 @@ mkdir -p "${repo_root}/artifacts/logs" "${build}"
 exec > >(tee -a "${log}") 2>&1
 "${repo_root}/tools/build-same-cap-library-static-fixture"
 "${repo_root}/tools/env" javac -d "${build}/runner" "${repo_root}/tests/hardware/ApduVectorRunner.java"
-# Split the VPCD steps at the reset into two TSVs with explicit SELECTs.
+# Split the VPCD steps at the reset and the failing install into TSVs with
+# explicit SELECTs.
 "${repo_root}/tools/env" python3 - "${build}" <<'PY'
 import sys
 from pathlib import Path
@@ -69,7 +72,7 @@ sys.path.insert(0, "tests/integration")
 import same_cap_library_static_vpcd_test as t
 parts, current = [], []
 for applet, apdu, expected, description in t.STEPS:
-    if applet == "reset":
+    if applet in ("reset", "failing-install"):
         parts.append(current); current = []
         continue
     select = "00A40400" + f"{len(applet):02X}" + applet.hex().upper()
@@ -84,7 +87,7 @@ PY
 echo "LIBSTATIC_PHYSICAL:START reader=${reader}"
 pcsc_refresh_if_reader_missing "${reader}"
 gp --list >"${list_log}" 2>&1 || die "initial GPPro list failed; see ${list_log}"
-for aid in "${sibling_pkg}" "${foreign_pkg}" "${writer_aid}" "${reader_aid}" "${foreign_aid}"; do
+for aid in "${sibling_pkg}" "${foreign_pkg}" "${writer_aid}" "${reader_aid}" "${foreign_aid}" "${failing_aid}"; do
   if grep -Eq "(APP|PKG): ${aid} " "${list_log}"; then
     die "fixture AID ${aid} is already present; refusing to replace it"
   fi
@@ -101,8 +104,19 @@ gp --create "${reader_aid}" --applet "${reader_aid}" --package "${sibling_pkg}" 
 gp --load "${foreign_cap}" >/dev/null; loaded+=("${foreign_pkg}")
 gp --create "${foreign_aid}" --applet "${foreign_aid}" --package "${foreign_pkg}" >/dev/null
 echo "LIBSTATIC_PHYSICAL:INSTALL packages=${#loaded[@]} applets=3 result=PASS"
-for session in 1 2; do
+run_session() {
   timeout --signal=TERM --kill-after=5s 120s "${repo_root}/tools/env" java -cp "${build}/runner" \
-    ApduVectorRunner "${reader}" "${writer_aid}" "${build}/physical-${session}.tsv"
-done
+    ApduVectorRunner "${reader}" "${writer_aid}" "${build}/physical-$1.tsv"
+}
+run_session 1
+run_session 2
+if gp --create "${failing_aid}" --applet "${failing_aid}" --package "${sibling_pkg}" > "${build}/failing-install.log" 2>&1; then
+  die "install() that throws was accepted: ${failing_aid}"
+fi
+gp --list >"${list_log}" 2>&1 || die "GPPro list after the failed install failed; see ${list_log}"
+if grep -Fq "APP: ${failing_aid} " "${list_log}"; then
+  die "failed install left an applet instance: ${failing_aid}"
+fi
+echo "LIBSTATIC_PHYSICAL:FAILED_INSTALL refused=1 instance=absent"
+run_session 3
 echo "LIBSTATIC_PHYSICAL:PASS"

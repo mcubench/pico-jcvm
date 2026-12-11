@@ -23,6 +23,10 @@ requirements:
     feec55dc...8d5a) with tools/test-same-cap-library-static-physical: 16/16 APDUs over two PC/SC sessions, foreign
     package denied (7101), cleanup PASS (20261211-0418-a1-sibling-physical). Applet DELETE of the reader is refused (6985) while the library static
     references its array; package DELETE with its applets removes it.'
+  - 'Agent update 2026-12-11 (status unchanged): REV6-A1 rolled-back install. An applet whose install() stores its own
+    array in the library static and then throws is refused (INSTALL 6A80), leaves no instance, and the static keeps
+    its previous value. tools/test-same-cap-library-static-vpcd 9/0 and tools/test-same-cap-library-static-physical
+    on 22A9 (18/18 APDUs, cleanup PASS) (20261211-0420-a1-failed-install-rollback).'
   owner: independent reviewer agent 2026-11-30
   planned_fix: 'Fix planned 2026-12-06, plan item A1 in docs/fix_plan_review_20261206.md. Pointer only, not evidence or a status change.'
 - id: SEC_INV_002
@@ -47,6 +51,10 @@ requirements:
     feec55dc...8d5a) with tools/test-same-cap-library-static-physical: 16/16 APDUs over two PC/SC sessions, foreign
     package denied (7101), cleanup PASS (20261211-0418-a1-sibling-physical). Applet DELETE of the reader is refused (6985) while the library static
     references its array; package DELETE with its applets removes it.'
+  - 'Agent update 2026-12-11 (status unchanged): REV6-A1 rolled-back install. An applet whose install() stores its own
+    array in the library static and then throws is refused (INSTALL 6A80), leaves no instance, and the static keeps
+    its previous value. tools/test-same-cap-library-static-vpcd 9/0 and tools/test-same-cap-library-static-physical
+    on 22A9 (18/18 APDUs, cleanup PASS) (20261211-0420-a1-failed-install-rollback).'
   owner: independent reviewer agent 2026-11-30
   planned_fix: 'Fix planned 2026-12-06, plan item A1 in docs/fix_plan_review_20261206.md. Pointer only, not evidence or a status change.'
 - id: SEC_INV_003
