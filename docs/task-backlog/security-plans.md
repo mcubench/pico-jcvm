@@ -211,6 +211,7 @@ and [physical tier](../../progress.md#2026-12-10-physical-security-tier-on-22a9-
     handles, and the input-array paths apply the deselect check themselves.
     The generated-array test does not assert class ancestry or ownership.
 - [ ] **SP-BOUNDED-STATIC-REVIEW · DEV, validation Step 6.**
+  **In progress (Codex, 2026-12-11).** Refresh the bounded review queue against current source commits.
   Build a requirement/family review list from the independent daily
   reviews and existing check inventory. Capture file and line evidence
   for renewed CCID/APDU, SCP03, loader, interpreter, firewall,
