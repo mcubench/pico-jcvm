@@ -53,7 +53,7 @@ def main() -> int:
     parser.add_argument("--timeout", type=float, default=300)
     parser.add_argument("--log", type=Path)
     parser.add_argument(
-        "--case", type=int, action="append", choices=range(1, 204),
+        "--case", type=int, action="append", choices=range(1, 205),
         help="run only this numbered APDU case; may be repeated",
     )
     parser.add_argument(
@@ -400,6 +400,8 @@ def main() -> int:
                 )
                 if args.case and 131 in args.case:
                     cases += ((131, b"\xff\xff", "read back oversized ArrayLogic writes"),)
+                if args.case and 204 in args.case:
+                    cases += ((204, b"", "RV-17 object graph build, collect, walk and drop"),)
                 if args.case and 203 in args.case:
                     cases += ((203, b"", "RV-19 maximum-length persistent Util copy and fill"),)
                 if args.restore_existing and args.case and 200 in args.case:
@@ -735,6 +737,24 @@ def main() -> int:
                         data = exchange(connection, bytes.fromhex("00CB3FFF00"), label)
                         if data != expected:
                             raise RuntimeError(f"{label}: expected {expected.hex()}, got {data.hex()}")
+                        print(f"TEST:PASS {label}")
+                        continue
+                    if p1 == 204:
+                        # 2**RV17_LOG2 nodes (default 8; persistent array chains
+                        # fail beyond about 14 levels) of each kind; every op
+                        # answers N, and the walk sees all nodes.
+                        units = int(os.environ.get("RV17_LOG2", "3"))
+                        kinds = [int(k) for k in os.environ.get("RV17_KINDS", "0,1,2").split(",")]
+                        for kind in kinds:
+                            for op in range(4):
+                                p2 = op | kind << 2 | units << 4
+                                started = time.monotonic()
+                                got = exchange(connection, bytes((0x80, 0, p1, p2, 0)),
+                                               f"{label} kind={kind} op={op}")
+                                print(f"TEST:TIMING {label} kind={kind} op={op} "
+                                      f"ms={(time.monotonic() - started) * 1000:.0f}")
+                                if got != (1 << units).to_bytes(2, "big"):
+                                    raise RuntimeError(f"{label} kind={kind} op={op}: {got.hex()}")
                         print(f"TEST:PASS {label}")
                         continue
                     if p1 == 203:

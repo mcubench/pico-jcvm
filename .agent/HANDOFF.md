@@ -12,7 +12,7 @@ a runner started with `PICO_JCVM_PCSC_OWN_RUN=<Step-Id>` ignores only that entry
 
 ## Last observed physical state
 - 22A9DEAAA3D09795 (reader suffix `03 00`) runs a normal max_crypto
-  development UF2 `a57d3d36…7d63` from `20261211-0608-rv19-service-gap-measure`
+  development UF2 `bff55cd3…4d41` from `20261211-0645-rv17-heap-graph-measure`
   (cycle choupi 18/18, uncommitted tree at flash time). All physical
   runners of this session cleaned up their packages. Not an
   empty-card acceptance image.

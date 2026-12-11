@@ -59,6 +59,8 @@ public final class JCTransactionProbe extends Applet {
   private static Object[] memoryProbe;
   // RV-20261106-19: a large persistent array for maximum-length Util calls.
   private static byte[] serviceGapArray;
+  // RV-20261106-17: a rooted object graph for lookup and GC scaling.
+  private static Object[] heapGraph;
   // OneShot probe (cases 112-115): stores that must be refused.
   private static Object staticOneShot;
   private Object oneShotField;
@@ -424,6 +426,50 @@ public final class JCTransactionProbe extends Applet {
     ProbeISOException(short sw) {
       super(sw);
     }
+  }
+
+  // RV-20261106-17: chains link Object[1] nodes through element 0; the wide
+  // graph holds n byte[1] leaves in one Object[n]. The root is an Object[1]
+  // pointing at the first node, or the wide array itself.
+  private static Object[] buildHeapGraph(byte kind, short n) {
+    if (kind == 2) {
+      Object[] wide = new Object[n];
+      for (short i = 0; i < n; i++) wide[i] = new byte[1];
+      return wide;
+    }
+    Object[] root = new Object[1];
+    if (kind == 0) {
+      Object[] tail = root;
+      for (short i = 0; i < n; i++) {
+        Object[] node = new Object[1];
+        tail[0] = node;
+        tail = node;
+      }
+    } else {
+      Object[] head = null;
+      for (short i = 0; i < n; i++) {
+        Object[] node = new Object[1];
+        node[0] = head;
+        head = node;
+      }
+      root[0] = head;
+    }
+    return root;
+  }
+
+  private static short walkHeapGraph(Object[] root) {
+    if (root == null) return 0;
+    short count = 0;
+    if (root.length != 1) {
+      for (short i = 0; i < root.length; i++) if (root[i] != null) count++;
+      return count;
+    }
+    Object node = root[0];
+    while (node != null) {
+      count++;
+      node = ((Object[])node)[0];
+    }
+    return count;
   }
 
   // CAPIN-09: dense int switches across both signed-short boundaries.
@@ -3044,6 +3090,28 @@ public final class JCTransactionProbe extends Applet {
         }
         buffer[0] = op;
         length = 1;
+        break;
+      }
+      case (byte)204: {
+        // RV-20261106-17. P2 = op | kind << 2 | log2(N) << 4. op 0 build
+        // (kind 0 forward chain, 1 reverse chain, 2 wide), 1 collect with the
+        // graph live, 2 walk it, 3 drop and collect. Returns the node count
+        // seen by op 2, else N.
+        byte p2 = buffer[ISO7816.OFFSET_P2];
+        byte op = (byte)(p2 & 3);
+        byte kind = (byte)((p2 >> 2) & 3);
+        short n = (short)(1 << ((p2 & 0xFF) >> 4));
+        short seen = n;
+        if (op == 0) {
+          heapGraph = buildHeapGraph(kind, n);
+        } else if (op == 2) {
+          seen = walkHeapGraph(heapGraph);
+        } else {
+          if (op == 3) heapGraph = null;
+          if (JCSystem.isObjectDeletionSupported()) JCSystem.requestObjectDeletion();
+        }
+        Util.setShort(buffer, (short)0, seen);
+        length = 2;
         break;
       }
       case (byte)200:

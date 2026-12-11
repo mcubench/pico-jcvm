@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+# RV-20261106-17: APDU latency of building, collecting (graph live), walking
+# and dropping rooted object graphs (JCTransactionProbe case 204) on a token.
+# Wide graphs of 2^k byte[1] leaves for each k given (default 6..10) and an
+# 8-node forward and reverse array chain (persistent array chains fail past
+# about 14 levels). Collect and walk repeat 9 times for percentiles. Deletes
+# the probe afterwards.
+set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
+
+require_host_usb_access
+[[ $# -ge 1 ]] || die "usage: PICO_JCVM_HOST_USB_ACCESS=1 ./tools/measure-heap-graph-physical '<exact PC/SC reader name>' [log2 ...]"
+reader_name="$1"; shift
+sizes=("$@"); (( ${#sizes[@]} )) || sizes=(6 7 8 9 10)
+chip_id="$(sed -nE 's/.*\(([0-9A-Fa-f]{16})\).*/\1/p' <<<"${reader_name}")"
+package_aid="A0000000620301"
+applet_aid="A000000062030101"
+gp=("${repo_root}/tools/env" java -jar "${repo_root}/.local-toolchain/globalplatformpro/tool/target/gp.jar"
+    "--reader=${reader_name}")
+timer_dir="${repo_root}/build/heap-graph-timer"
+log="${repo_root}/artifacts/logs/heap-graph-physical-$(date -u +%Y%m%dT%H%M%SZ).log"
+mkdir -p "${repo_root}/artifacts/logs" "${timer_dir}"
+cleanup_armed=0
+cleanup() {
+  local status=$? listing
+  trap - EXIT
+  if (( cleanup_armed )); then
+    timeout 60s "${gp[@]}" --delete "${package_aid}" --force >>"${log}" 2>&1 || true
+    # A failed listing proves nothing: report it as a cleanup failure.
+    if ! listing="$(timeout 30s "${gp[@]}" --list 2>&1)" ||
+       grep -Fq "${package_aid}" <<<"${listing}"; then
+      echo "MEASURE:CLEANUP_FAIL" | tee -a "${log}"; status=1
+    else
+      echo "MEASURE:CLEANUP_PASS" | tee -a "${log}"
+    fi
+  fi
+  exit "${status}"
+}
+trap cleanup EXIT
+
+"${repo_root}/tools/build-jcsystem-transaction-probe" > "${log}.build" 2>&1 || die "probe build failed"
+"${repo_root}/tools/env" javac -d "${timer_dir}" "${repo_root}/tests/hardware/ApduTimer.java"
+pcsc_refresh_if_reader_missing "${reader_name}"
+listing="$(timeout 30s "${gp[@]}" --list 2>&1)" || die "GPPro list failed"
+grep -Fq "${package_aid}" <<<"${listing}" && die "probe package already present"
+printf 'PHYSICAL:IDENTITY chip_id=%s reader=%s\n' "${chip_id}" "${reader_name}" | tee -a "${log}"
+printf 'FIRMWARE_SHA256 %s\n' \
+  "$(sha256sum "${repo_root}/build/arm/pico2_choupi.uf2" | awk '{print $1}')" | tee -a "${log}"
+cleanup_armed=1
+timeout 120s "${gp[@]}" --install "${repo_root}/build/jcsystem-transaction-probe/output/JCTransactionProbe.cap" \
+  >>"${log}" 2>&1 || die "probe install failed"
+
+args=("SELECT=00A4040008${applet_aid}")
+add_graph() {
+  local kind="$1" k="$2" name="$3" base
+  base=$(( kind << 2 | k << 4 ))
+  args+=("${name}_build=8000CC$(printf '%02X' $(( base )))00"
+         "${name}_collectx9=8000CC$(printf '%02X' $(( base | 1 )))00"
+         "${name}_walkx9=8000CC$(printf '%02X' $(( base | 2 )))00"
+         "${name}_drop=8000CC$(printf '%02X' $(( base | 3 )))00")
+}
+add_graph 0 3 chain_fwd_8
+add_graph 1 3 chain_rev_8
+for k in "${sizes[@]}"; do add_graph 2 "${k}" "wide_$(( 1 << k ))"; done
+timeout 900s "${repo_root}/tools/env" java -cp "${timer_dir}" ApduTimer "${reader_name}" \
+  "${args[@]}" | tee -a "${log}"
+
+python3 - "${log}" <<'PY' | tee -a "${log}"
+import re, sys
+rows = {}
+for line in open(sys.argv[1]):
+    m = re.match(r"APDU:RESULT label=(\S+) round=\d+ sw=(\w+) data=\w* elapsed_ms=(\d+)", line)
+    if not m:
+        continue
+    if m.group(2) != "9000":
+        raise SystemExit(f"MEASURE:FAIL {line.strip()}")
+    rows.setdefault(m.group(1), []).append(int(m.group(3)))
+for label, values in rows.items():
+    values.sort()
+    pick = lambda q: values[min(len(values) - 1, int(q * len(values)))]
+    print(f"MEASURE:HEAP_GRAPH {label} n={len(values)} median_ms={pick(0.5)} "
+          f"p95_ms={pick(0.95)} max_ms={values[-1]}")
+PY

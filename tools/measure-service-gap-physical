@@ -25,8 +25,9 @@ cleanup() {
   trap - EXIT
   if (( cleanup_armed )); then
     timeout 60s "${gp[@]}" --delete "${package_aid}" --force >>"${log}" 2>&1 || true
-    listing="$(timeout 30s "${gp[@]}" --list 2>&1)" || status=1
-    if grep -Fq "${package_aid}" <<<"${listing}"; then
+    # A failed listing proves nothing: report it as a cleanup failure.
+    if ! listing="$(timeout 30s "${gp[@]}" --list 2>&1)" ||
+       grep -Fq "${package_aid}" <<<"${listing}"; then
       echo "MEASURE:CLEANUP_FAIL" | tee -a "${log}"; status=1
     else
       echo "MEASURE:CLEANUP_PASS" | tee -a "${log}"

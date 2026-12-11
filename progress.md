@@ -45259,3 +45259,32 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The atomic persistent copy path already calls cooperative progress: the watchdog is fed and CCID time extensions reach the host about once per second. At the largest array it stays about 5.5 s inside the 15 s watchdog.
 - Decision: No cadence change for the persistent `Util` paths. Still open under RV-19: crypto workspace copies and cleanup under capacity pressure, and exact maximum gap between progress calls (only counts were measured).
 - Artifacts/logs: `artifacts/logs/service-gap-physical-20261211T050559Z.log` (1-16 KB), `…T050650Z.log` (31 KB), `artifacts/logs/service-gap-profiling-{cycle,serial}-22A9-20261211.log`, `artifacts/logs/service-gap-restore-cycle-22A9-20261211.log` (git-ignored).
+
+## 2026-12-11 RV-20261106-17: heap graph scaling measured on hardware; OOM panic found (37 min)
+
+- Step-Id: `20261211-0645-rv17-heap-graph-measure`
+- Task: RV-20261106-17 (measure handle lookup and GC scaling before choosing indexed storage).
+- When: '2026-12-11 06:08' - '2026-12-11 06:45' by `date`
+- Model: `Claude Opus 5.5`
+- Change:
+  - `JCTransactionProbe` case 204 (local test probe): build, collect with the graph live, walk, and drop a rooted forward chain, reverse chain or wide `Object[N]` graph; P2 = op | kind << 2 | log2(N) << 4.
+  - Opt-in VPCD check `--case 204` (`RV17_LOG2`, `RV17_KINDS`).
+  - New `tools/measure-heap-graph-physical` (ApduTimer, 9 rounds for collect and walk, median/p95/max).
+  - Cleanup fix in `tools/measure-heap-graph-physical` and `tools/measure-service-gap-physical`: a failed `--list` now reports `MEASURE:CLEANUP_FAIL`. The first heap run printed CLEANUP_PASS while the probe package was still installed, because the listing failed after the card reset.
+  - No firmware change committed.
+- Validation and measurement (22A9DEAAA3D09795; handoff entries added and removed):
+  - Normal UF2 before the experiment (`a57d3d36…7d63`, run `T051148Z`) and with a `std::vector` slot table (`fca81bda…12a0`, run `T053825Z`). Medians, before → after:
+    - collect N=64/128/256/512: 140/245/530/2787 → 138/242/523/2754 ms;
+    - walk N=64/128/256/512: 58/114/301/3727 → 59/116/305/3702 ms;
+    - 8-node chains: collect 70 → 68 ms, walk 36 → 36 ms.
+  - On the emulator the vector table cut the 1024-leaf build from 375 to 82 ms. With it, the emulator passed jctx 189/0 and the unit+VPCD security tiers 91/0, and ARM had no C/C++ warnings. Reverted because there was no hardware benefit.
+  - N=1024: on the original firmware a 15.6 s transport failure. The telemetry UF2 (`7ee223bc…b2f1`, run `T054341Z`) shows `*** PANIC *** Out of memory` during the build APDU, followed by a reset. With the vector table it returned 6F00 after 2.96 s (not investigated).
+  - Persistent `Object[1]` chains: 8 nodes pass; 16 or more fail with IOException, because each level appends an array-body suffix to the tag until it exceeds `TAG_MAX_LENGTH` (128).
+  - The emulator's 2048-leaf build returns 6F00 (not investigated).
+  - Normal UF2 restored: `CYCLE:PASS … mode=normal sha256=bff55cd3337c2f0a0b90edf9fa7074914baece1dfc14b044d464c2d3f3374d41`, 18 PASS; card empty (ISD only).
+- Result:
+  - Linear handle lookup is not the hardware cost at these sizes.
+  - Latency grows superlinearly between N=256 and N=512 (walk 1.2 → 7.2 ms per element), in persistent graph materialization (not yet attributed).
+  - The largest measured APDU is 3.7 s, inside the 15 s watchdog; the 1024-leaf build exceeds it via a panic.
+- Decision: Keep `List`. New item RV17-OOM (heap exhaustion panic) is the next fix. RV-17 stays open until the 256 → 512 jump is attributed.
+- Artifacts/logs: `artifacts/logs/heap-graph-physical-20261211T{051148,053825,054341}Z.log`, `artifacts/logs/heap-graph-{profiling,normal,telemetry,restore}-cycle-22A9-20261211.log`, `artifacts/logs/heap-graph-telemetry-serial-22A9-20261211.log` (git-ignored).
