@@ -50,6 +50,7 @@ normal image where practical. Measure before optimizing.
 
 ### CAPIN-01
 
+- **In progress (Codex, 2026-12-11).** Review package publication and work through remaining linkage and restore checks.
 - Stored applet lookup validates framing through the end of the CAP
   (`20261211-1355-capin01-lookup-framing`). Normal JCAlgTest selection
   survives a storage-preserving ARM cycle.
