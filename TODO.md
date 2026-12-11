@@ -507,6 +507,8 @@ N4 follows B2 and the current-image regression comparisons.
 
 ### REV6-TRACKER
 
+**In progress (Codex, 2026-12-11).** Recheck the stack guards and reconcile the named evidence rows.
+
 - [ ] Re-run `tools/test-stack-frame-guards` and refresh stale `security/requirements.yaml` rows (CAP-32, RT, FW-22, INST-02/04, BCV-32, FW-29, TRM family, CLIB-02 evidence text) through `tools/security-requirements`. CAPIN-04 above already records the five-check pass.
 - [ ] Settle the CCID ABORT disagreement on hardware (REVIEW-CCID-ABORT-20261206).
 
