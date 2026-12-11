@@ -5014,6 +5014,11 @@ requirements:
     tests/fixtures/external/wycheproof/c0cfeee0/aes-cbc-subset.json): valid cases encrypt and decrypt, every bad-padding
     ciphertext raises CryptoException ILLEGAL_USE. tools/test-symm-crypto-vpcd 1885/0, tools/test-symm-crypto-pcsc on 22A9
     1896/0; no finding (20261211-0236-wycheproof-aes-cbc). Still missing: DES, HMAC, RSA.'
+  - 'Agent update 2026-12-11 (status unchanged): Wycheproof HMAC-SHA1 (168 of 170) and HMAC-SHA-256 (172 of 174)
+    in tests/fixtures/external/wycheproof/c0cfeee0/hmac-subset.json, keys 10..65 bytes. Valid cases sign to the full
+    MAC (prefix equals the vector tag); full-length tags verify true when valid and false when altered. Truncated
+    altered tags are not checked on the card. tools/test-symm-crypto-vpcd 2185/0, tools/test-symm-crypto-pcsc on 22A9
+    2196/0; no finding (20261211-0243-wycheproof-hmac). Still missing: DES, RSA.'
   owner: independent reviewer agent 2026-11-30
 - id: NVM-01
   kind: requirement

@@ -53,7 +53,9 @@ they go to SP-RELEASE-EVIDENCE.
   (`20261211-0233-wycheproof-aes-ccm`) adds 513 AES-CCM cases (tags 2..16 bytes, nonces 0..268 bytes);
   all pass. `aes-cbc-subset.json`
   (`20261211-0236-wycheproof-aes-cbc`) adds all 216 AES-CBC-PKCS5 cases; bad padding raises ILLEGAL_USE.
-  HMAC and RSA Wycheproof files are not yet pinned.
+  `hmac-subset.json`
+  (`20261211-0243-wycheproof-hmac`) adds HMAC-SHA1/SHA-256 (340 cases, keys 10..65 bytes); all pass.
+  RSA Wycheproof files are not yet pinned.
 - ARM scope (`20261211-0012-crypto-vectors-arm`): on token 22A9DEAAA3D09795
   with development UF2 `20301911…6213` (firmware `7adaa4dc`, normal
   `max_crypto`), `tools/test-asymm-crypto-pcsc` passed 154/0, carrying 139

@@ -8,6 +8,7 @@ import javacard.framework.JCSystem;
 import javacard.framework.Util;
 import javacard.security.AESKey;
 import javacard.security.DESKey;
+import javacard.security.HMACKey;
 import javacard.security.ECKey;
 import javacard.security.ECPrivateKey;
 import javacard.security.ECPublicKey;
@@ -239,6 +240,9 @@ public final class SymmCryptoProbe extends Applet {
       output = new byte[(short)1];
       output[0] = probeFactory(algorithm);
       outputLength = (short)1;
+    } else if (instruction == (byte)0x34) {
+      output = new byte[(short)64];
+      outputLength = runVectorHmac(algorithm, operation, input, inputLength, output);
     } else if (instruction == (byte)0x33) {
       output = new byte[(short)(inputLength + 16)];
       outputLength = runVectorCipher(algorithm, operation, input, inputLength, output);
@@ -1414,6 +1418,45 @@ public final class SymmCryptoProbe extends Applet {
     output[1] = (byte)(recoveredLength >> 8);
     output[2] = (byte)recoveredLength;
     return (short)3;
+  }
+
+  private static HMACKey vectorHmacKey;
+  private static short vectorHmacKeyLength;
+  private static Signature vectorHmac;
+
+  // Wycheproof HMAC vectors: P1 is the Signature algorithm, P2 is 0 (sign,
+  // returns the full MAC) or 1 (verify the tag after the message); input is
+  // key length, key, message length, message[, tag]. The key object is
+  // reallocated only when the key length changes.
+  private static short runVectorHmac(byte algorithm, byte operation, byte[] input,
+                                     short inputLength, byte[] output) {
+    short keyLength = (short)(input[0] & 0xff);
+    short messageOffset = (short)(2 + keyLength);
+    short messageLength = (short)(input[(short)(1 + keyLength)] & 0xff);
+    try {
+      if (vectorHmacKey == null || vectorHmacKeyLength != keyLength) {
+        vectorHmacKey = (HMACKey)KeyBuilder.buildKey(KeyBuilder.TYPE_HMAC,
+            (short)(keyLength * 8), false);
+        vectorHmacKeyLength = keyLength;
+      }
+      vectorHmacKey.setKey(input, (short)1, keyLength);
+      if (vectorHmac == null || vectorHmac.getAlgorithm() != algorithm) {
+        vectorHmac = Signature.getInstance(algorithm, false);
+      }
+      if (operation == 0) {
+        vectorHmac.init(vectorHmacKey, Signature.MODE_SIGN);
+        return vectorHmac.sign(input, messageOffset, messageLength, output, (short)0);
+      }
+      vectorHmac.init(vectorHmacKey, Signature.MODE_VERIFY);
+      short tagOffset = (short)(messageOffset + messageLength);
+      output[0] = vectorHmac.verify(input, messageOffset, messageLength, input,
+          tagOffset, (short)(inputLength - tagOffset)) ? (byte)1 : (byte)0;
+      return 1;
+    } catch (CryptoException exception) {
+      output[0] = (byte)0xCE;
+      output[1] = (byte)exception.getReason();
+      return 2;
+    }
   }
 
   private static AESKey[] vectorAesKeys;

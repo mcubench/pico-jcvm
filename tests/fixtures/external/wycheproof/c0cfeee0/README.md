@@ -31,6 +31,10 @@ from the APDU).
 cases. Consumer: `wycheproof_cbc_vectors()` in the same test module, through
 probe INS 0x33.
 
+`hmac-subset.json` (`--set hmac`) holds the HMAC-SHA1 (168 of 170) and
+HMAC-SHA-256 (172 of 174) cases that fit one APDU. Consumer:
+`wycheproof_hmac_vectors()`, through probe INS 0x34.
+
 Consumers of the EC subsets: `wycheproof_vectors()` in `tests/integration/test_asymm_crypto_vpcd.py`
 (VPCD and `tools/test-asymm-crypto-pcsc`), through the local crypto probe
 (key agreement options 8 and 9, ECDSA operations 12 to 14).

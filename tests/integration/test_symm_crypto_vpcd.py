@@ -455,6 +455,36 @@ def wycheproof_cbc_vectors() -> list[tuple[bytes, bytes, str]]:
     return results
 
 
+def wycheproof_hmac_vectors() -> list[tuple[bytes, bytes, str]]:
+    """Pinned Wycheproof HMAC-SHA1/SHA-256 cases (probe INS 0x34). Valid cases
+    sign (the full MAC, whose prefix must equal the vector tag). Full-length
+    tags are verified: valid true, invalid false. Truncated invalid tags have
+    no card-side check here."""
+    import hmac as hmac_module
+    sys.path.insert(0, str(ROOT / "tests/integration"))
+    from fixture_paths import fixture_path
+    import json
+    data = json.loads(Path(fixture_path("wycheproof.hmac-subset", ROOT)).read_text())
+    results = []
+    for kind, algorithm, digest in (("hmac_sha1", 24, "sha1"), ("hmac_sha256", 25, "sha256")):
+        full = hashlib.new(digest).digest_size
+        for case in data[kind]:
+            key, msg, tag = (bytes.fromhex(case[f]) for f in ("key", "msg", "tag"))
+            head = bytes((len(key),)) + key + bytes((len(msg),)) + msg
+            label = f"Wycheproof {kind.upper()} tcId={case['tcId']} {case['result']}"
+            if case["result"] == "valid":
+                mac = hmac_module.new(key, msg, digest).digest()
+                assert mac[:len(tag)] == tag, label
+                results.append((bytes((0x80, 0x34, algorithm, 0, len(head))) + head + b"\x00",
+                                mac + b"\x90\x00", f"{label} sign"))
+            if len(tag) == full:
+                body = head + tag
+                verdict = b"\x01" if case["result"] == "valid" else b"\x00"
+                results.append((bytes((0x80, 0x34, algorithm, 1, len(body))) + body + b"\x00",
+                                verdict + b"\x90\x00", f"{label} verify"))
+    return results
+
+
 def checksum_vectors() -> list[tuple[bytes, bytes, str]]:
     message = b"123456789"
     default_crc32 = zlib.crc32(message, 0xffffffff).to_bytes(4, "big")
@@ -488,7 +518,7 @@ def main() -> int:
     cipher_count = len(cipher_vectors())
     mac_count = len(mac_vectors())
     rsa_component_count = len(rsa_key_component_vectors())
-    vectors = (cipher_vectors() + mac_vectors() + sha3_vectors() + checksum_vectors() + gcm_vectors() + ccm_vectors() + aead_nonce_length_vectors() + wycheproof_gcm_vectors() + wycheproof_cbc_vectors() + random_vectors() +
+    vectors = (cipher_vectors() + mac_vectors() + sha3_vectors() + checksum_vectors() + gcm_vectors() + ccm_vectors() + aead_nonce_length_vectors() + wycheproof_gcm_vectors() + wycheproof_cbc_vectors() + wycheproof_hmac_vectors() + random_vectors() +
                transient_cipher_lifecycle_vectors() +
                rsa_key_component_vectors())
     timestamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())

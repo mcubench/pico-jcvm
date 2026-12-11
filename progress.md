@@ -44792,3 +44792,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: AES-CBC with PKCS#5 padding matches Wycheproof on VPCD and ARM, including bad-padding rejection. No finding.
 - Decision: Keep. Remaining: Wycheproof HMAC and RSA.
 - Artifacts/logs: `artifacts/logs/symm-crypto-kat-pcsc-20261211T013512Z.log` (git-ignored).
+
+## 2026-12-11 CLIB-15 / SP-CRYPTO-VECTORS: Wycheproof HMAC-SHA1 and HMAC-SHA-256 (6 min)
+
+- Step-Id: `20261211-0243-wycheproof-hmac`
+- Task: `SP-CRYPTO-VECTORS`, requirement `CLIB-15`
+- When: '2026-12-11 02:37' - '2026-12-11 02:43' by `date` (start = previous commit time)
+- Model: `Claude Opus 5.5`
+- Change: `tools/wycheproof-subset.py --set hmac` derives `tests/fixtures/external/wycheproof/c0cfeee0/hmac-subset.json` (HMAC-SHA1 168 of 170, HMAC-SHA-256 172 of 174; 2 + 2 long messages dropped; manifest alias `wycheproof.hmac-subset`; README updated). The local probe gains INS 0x34 (P1 Signature algorithm, P2 sign/verify; key length, key, message length, message, tag; the key object is reallocated only when the key length changes). `wycheproof_hmac_vectors()` (300 APDUs): valid cases sign and must return the full HMAC, whose prefix the host asserts equals the vector tag; full-length tags verify (valid true, altered false). Wired into the VPCD runner and `tools/test-symm-crypto-pcsc`. No firmware change.
+- Validation: `./tools/fixture-path --verify` → `FIXTURES:PASS files=99`. `tools/test-symm-crypto-vpcd` → `TEST:SUMMARY pass=2185 fail=0`. Physical on 22A9DEAAA3D09795 (normal UF2 `feec55dc…8d5a`; handoff `- none`, pgrep clean): `tools/test-symm-crypto-pcsc` → `VECTORS:PASS count=2181`, `TEST:SUMMARY pass=2196 fail=0`, 300 Wycheproof HMAC passes, `PCSC:CLEANUP_PASS`.
+- Result: HMAC matches Wycheproof for keys of 10 to 65 bytes, and altered full-length tags are rejected. No finding.
+- Decision: Keep. Not checked on the card: truncated altered tags (the probe verifies full-length tags only). Remaining: Wycheproof RSA.
+- Artifacts/logs: `artifacts/logs/symm-crypto-kat-pcsc-20261211T014127Z.log` (git-ignored).
