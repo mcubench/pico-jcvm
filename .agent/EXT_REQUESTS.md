@@ -1,5 +1,15 @@
 # External validation requests
 
+## ARRAY-LEGACY-MIGRATION-20261211 — optional migration of typed-array provenance
+
+Created 2026-12-11 13:10 CET. Artifact: `tests/README.md` legacy typed-array
+upgrade and progress step `20261211-1308-legacy-array-arm`. The current
+firmware restores old arrays and refuses typed operations that need a
+missing defining package. Decide whether to retain this policy or request
+a migration using additional trusted provenance. Expected return if requesting
+migration: a historical store and a verified source for its defining-package
+mapping, so the migration can validate that mapping before updating records.
+
 ## HELD-OUT-REGRESSIONS-20261210 — independent adversarial test set
 
 Created 2026-12-10 23:16 CET. Artifact: `docs/security/held-out-regressions.md`.

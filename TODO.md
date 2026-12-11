@@ -481,7 +481,7 @@ source and evidence only. Formal status remains with the independent reviewer or
   restart (`20261211-0821-kat-restored-families`). Healthy and masked
   controls pass for all five families. Full CLIB-01 coverage and independent
   assessment remain in the security requirements.
-- [ ] **DR-09-ARRAY-LEGACY · REV6-B11 · BCV-15 / INV-13 / INV-18.**
+- [x] **DR-09-ARRAY-LEGACY · REV6-B11 · BCV-15 / INV-13 / INV-18.**
   Resolve restored typed-array components from trusted defining-package
   provenance where available. Fail closed when provenance is unavailable.
   Check old-format restore, valid typed and wildcard controls, and record
@@ -489,8 +489,11 @@ source and evidence only. Formal status remains with the independent reviewer or
   2026-12-10 (`20261210-1855-legacy-array-fail-closed`): fail-closed accessor
   and host regression done. No storage change. The unchanged jc305 CAP
   now creates and exercises a legitimate historical array in VPCD
-  (`20261211-0826-legacy-array-upgrade`). Open: run the same case on
-  hardware, then consider migration only when trusted provenance exists.
+  (`20261211-0826-legacy-array-upgrade`). The normal ARM upgrade on 22A9
+  also passes (`20261211-1308-legacy-array-arm`), including retained access,
+  refusal of a new typed store, a fresh-array control and GP cleanup.
+  Any migration based on additional trusted provenance is a separate
+  decision under ARRAY-LEGACY-MIGRATION-20261211.
 - [ ] **DR-09-RSA-CRT · REV6-B1 · CLIB-06 / INV-20.**
   Apply independent blinding and public-width padding to CRT verification.
   Retain all three fault checks and verify healthy RSA known answers. Measure

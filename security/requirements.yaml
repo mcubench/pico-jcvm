@@ -2285,7 +2285,12 @@ requirements:
     (20261211-0826-legacy-array-upgrade). The current emulator can use the existing Cipher
     and the applet reports zero successful new typed stores. Both same-version restart
     controls allow the store. The legacy provenance unit check is in
-    tools/test-persistent-transaction. Physical upgrade remains open.'
+    tools/test-persistent-transaction.'
+  - 'Agent evidence 2026-12-11 (status unchanged): normal max_crypto
+    historical-to-current upgrade on 22A9 (20261211-1308-legacy-array-arm) with
+    the unchanged jc305 CAP. The retained Cipher works, a new typed store
+    reports zero allocations, GETVERSION succeeds, and a fresh current-format
+    array accepts the store. The original ISD-only inventory was restored.'
   owner: ''
   planned_fix: 'Fix planned 2026-12-06, plan item B11 in docs/fix_plan_review_20261206.md. Pointer only, not evidence or a status change.'
 - id: BCV-16

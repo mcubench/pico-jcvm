@@ -45587,3 +45587,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The Descriptor-carrying ECTester CAP passes LOAD validation, installs and runs EC cases on ARM with unchanged results.
 - Decision: CAPIN-06 done. The other ten suites were not rerun (not affected by Descriptor handling; full campaign evidence is from 2026-11-26).
 - Artifacts/logs: `artifacts/results/ectester-capin06-F42D-20261211/`, `artifacts/results/ectester-20261211T074221Z/` (git-ignored).
+
+## 2026-12-11 Verify legacy typed-array upgrade on ARM (3 min)
+
+- Step-Id: `20261211-1308-legacy-array-arm`
+- Task: `DR-09-ARRAY-LEGACY / REV6-B11 / BCV-15 / INV-13 / INV-18`
+- When: '2026-12-11 13:08 CET' - '2026-12-11 13:11 CET'
+- Model: `GPT-6`
+- Change: Run the storage-preserving upgrade with the unchanged JCAlgTest 1.8.5/jc305 CAP on working token `22A9DEAAA3D09795`, exact reader suffix `03 00`. Close the scoped legacy-array task and record the separate migration decision.
+- Validation: Verified the fixture hash `fa64582e0dc968f7440434f01851c1aa72b57821e099fb08091dae32521b48fb` and an ISD-only starting inventory. Both normal max_crypto builds were warning-free. The historical `6fd76d17` image recorded 8 runtime PASS reports. Current firmware source `e46bff86cdf99608` passed `tools/cycle choupi` with 18 runtime PASS reports. The physical APDU vectors passed 2/2 on historical firmware, 3/3 after upgrade, and 2/2 after reinstalling on current firmware. Fixture deletion restored the original ISD-only inventory. Requirements and diff checks passed.
+- Result: The archived image creates and uses one Cipher (00019000). After upgrade, the applet uses the retained Cipher, reports zero new typed stores (00009000), then answers GETVERSION. The fresh current-format control creates and uses one Cipher. Historical UF2 SHA-256 `3ec9d090ba5f00ba79924789f29e0d56246ea27639d2a6a653c9bff0a375e6e3`. Current UF2 SHA-256 `61666163743d8207fc80579c5433daca9e77e1bf7d1732ac4c3aac15c88710b4`.
+- Decision: Keep fail-closed behavior for unknown provenance. This run uses the repository APDU runner and unchanged CAP, and proves the scoped upgrade on hardware. No production persistence code changed and no flash-write metrics were needed. Optional migration needs a user decision and evidence of trusted provenance.
+- Artifacts/logs: `artifacts/logs/legacy-array-arm-20261211-*`, `artifacts/logs/cycle-choupi-20261211T120944Z.log`, `build/legacy-array-arm-20261211/current-provenance.txt`.
