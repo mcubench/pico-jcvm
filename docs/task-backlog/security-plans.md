@@ -178,6 +178,7 @@ and [physical tier](../../progress.md#2026-12-10-physical-security-tier-on-22a9-
   current image and release inventory remain open. Check REV6-B7 before
   claiming interrupted-key replacement behavior. [GP-01 ledger](../../security/requirements.yaml)
 - [ ] **SP-NATIVE-GUARDS · FW-10, FW-28, API-02.**
+  **In progress (Codex, 2026-12-11).** Review generated native guard coverage for D3, D6 and D7.
   Review the residual candidates D3, D6, D7 of the aggregate against the
   current native dispatcher and wrapper generation. Verify type/owner
   and deselect guards in generated output, including legitimate
