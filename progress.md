@@ -45526,3 +45526,29 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The unchanged CAP stores and uses one Cipher on the historical build (00019000). On the upgraded store, use of that Cipher still reports one. A new typed store reports zero (00009000), then GETVERSION succeeds. Both same-version controls allow the new store. Historical ARM UF2 SHA-256 `3ec9d090ba5f00ba79924789f29e0d56246ea27639d2a6a653c9bff0a375e6e3`.
 - Decision: Keep the demonstrated legacy state and controls. The hardware upgrade remains pending because the handoff reserves shared PC/SC for the RSA timing campaign. No product persistence path changed.
 - Artifacts/logs: `build/legacy-array-pre-b11`, `artifacts/logs/legacy-array-historical-to-current.log`, `artifacts/logs/legacy-array-historical-control.log`, and `artifacts/logs/legacy-array-current-jc305-control.log`.
+
+## 2026-12-11 DR-09-RSA-CRT: fixed-key ARM timing before and after blinding (9 min)
+
+- Step-Id: `20261211-0832-rsa-crt-fixed-key-timing`
+- Task: DR-09-RSA-CRT · REV6-B1 (open item: fixed-key ARM timing before any side-channel claim).
+- When: '2026-12-11 08:23' - '2026-12-11 08:32' by `date`
+- Model: `Claude Opus 5.5`
+- Change:
+  - `SymmCryptoProbe` INS 37 (local test probe): P2 0-4 set the CRT components of one persistent 2048-bit key; P2 5 runs one `ALG_RSA_NOPAD` private operation on a fixed block and returns two bytes.
+  - New `tools/measure-rsa-crt-timing-physical`: an inline test-only key generated for this measurement; ApduTimer rounds; every result checked against the host CRT value `A9FC`; median/p95; probe deleted afterwards.
+  - No firmware change.
+- Validation (F42DD9D07D6D2B07; handoff entry added and removed):
+  - Firmware built in the detached worktree `build/clean-head`, submodules at each commit's recorded hashes. No storage-format commit lies between `59199022^` and HEAD, so the downgrade kept storage safely.
+  - Results:
+
+    | Image | UF2 | median | min–max |
+    |---|---|---|---|
+    | HEAD `7ad36f13`/`e6e35e50` | `e1e2ef36…6e29` | 1,343 ms | 1,342–1,347 |
+    | `59199022^` (`04132197`) | `ac838574…228e` | 993 ms | 992–997 |
+    | `59199022` | `f0fddfe6…440e` | 1,348 ms | 1,348–1,352 |
+
+  - Restore: `CYCLE:PASS … mode=normal sha256=f716fe305a4b6d2e854af2e2a46d5614c91299d74e22bec6216ae474accd0e54` (`f8549651`; the other agent pushed `902dac09` meanwhile), 18 PASS.
+  - Cleanup PASS on every run; F42D's pre-existing packages untouched.
+- Result: Blinding the fault-check exponents costs 355 ms (+36%) per 2048-bit CRT private operation on ARM. With one fixed key and input, the operation time varies by at most 5 ms within a run.
+- Decision: Keep the blinding; DR-09-RSA-CRT's measurement item is done. No side-channel claim: that needs varied keys and inputs, and a statistical test.
+- Artifacts/logs: `artifacts/logs/rsa-crt-timing-physical-20261211T{072630,072819,072936}Z.log`, `artifacts/logs/rsa-crt-{before,after,restore}-cycle-F42D-20261211.log`, `artifacts/logs/cycle-choupi-20261211T07{2747,2907,3048}Z.log` (git-ignored).

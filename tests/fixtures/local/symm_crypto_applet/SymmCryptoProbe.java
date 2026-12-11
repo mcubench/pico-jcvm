@@ -38,6 +38,9 @@ public final class SymmCryptoProbe extends Applet implements ExtendedLength {
   private static Key retainedCbcKey;
   private static AESKey stagedAesKey;
   private static Key retainedAllocationKey;
+  // DR-09-RSA-CRT: fixed-key timing of the CRT private operation.
+  private static RSAPrivateCrtKey timingCrtKey;
+  private static Cipher timingCrtCipher;
   private static MessageDigest retainedDigest;
   private static ECPrivateKey retainedEcdsaKey;
   // Wycheproof vectors: one built-in-curve pair per selector (0 = P-256,
@@ -248,6 +251,30 @@ public final class SymmCryptoProbe extends Applet implements ExtendedLength {
       output = new byte[(short)1];
       output[0] = probeFactory(algorithm);
       outputLength = (short)1;
+    } else if (instruction == (byte)0x37) {
+      // DR-09-RSA-CRT timing: P2 0..4 set P, Q, DP1, DQ1, PQ of one 2048-bit
+      // CRT key from the data; P2 5 runs one raw private operation on a
+      // fixed block and returns its first two bytes.
+      if (timingCrtKey == null) {
+        timingCrtKey = (RSAPrivateCrtKey)KeyBuilder.buildKey(
+            KeyBuilder.TYPE_RSA_CRT_PRIVATE, KeyBuilder.LENGTH_RSA_2048, false);
+        timingCrtCipher = Cipher.getInstance(Cipher.ALG_RSA_NOPAD, false);
+      }
+      output = new byte[(short)256];
+      outputLength = (short)0;
+      switch (operation) {
+        case 0: timingCrtKey.setP(input, (short)0, inputLength); break;
+        case 1: timingCrtKey.setQ(input, (short)0, inputLength); break;
+        case 2: timingCrtKey.setDP1(input, (short)0, inputLength); break;
+        case 3: timingCrtKey.setDQ1(input, (short)0, inputLength); break;
+        case 4: timingCrtKey.setPQ(input, (short)0, inputLength); break;
+        default:
+          Util.arrayFillNonAtomic(output, (short)0, (short)256, (byte)0x5a);
+          output[0] = 0; // below the modulus
+          timingCrtCipher.init(timingCrtKey, Cipher.MODE_DECRYPT);
+          timingCrtCipher.doFinal(output, (short)0, (short)256, output, (short)0);
+          outputLength = (short)2;
+      }
     } else if (instruction == (byte)0x36) {
       // Release the retained Wycheproof objects and every unreachable object
       // (earlier probe calls allocate keys per APDU) so later tests in the

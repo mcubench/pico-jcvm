@@ -1,0 +1,93 @@
+#!/usr/bin/env bash
+# DR-09-RSA-CRT: fixed-key timing of one RSA-2048 CRT private operation
+# (SymmCryptoProbe INS 37), for before/after firmware comparisons. The key
+# below is a test-only key generated for this measurement. Each operation's
+# first two output bytes are checked against the host CRT result. Deletes
+# the probe afterwards.
+set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
+
+require_host_usb_access
+[[ $# -ge 1 ]] || die "usage: PICO_JCVM_HOST_USB_ACCESS=1 ./tools/measure-rsa-crt-timing-physical '<exact PC/SC reader name>' [rounds]"
+reader_name="$1"
+rounds="${2:-30}"
+package_aid="A000000151000201"
+applet_aid="A00000015100020101"
+gp=("${repo_root}/tools/env" java -jar "${repo_root}/.local-toolchain/globalplatformpro/tool/target/gp.jar"
+    "--reader=${reader_name}")
+timer_dir="${repo_root}/build/heap-graph-timer"
+log="${repo_root}/artifacts/logs/rsa-crt-timing-physical-$(date -u +%Y%m%dT%H%M%SZ).log"
+mkdir -p "${repo_root}/artifacts/logs" "${timer_dir}"
+
+P=D471E74F1CA9B8C68DDDA0B565F6601F8E777D5CB34CF22672909D377B24C03F8FDA844E6318DF9105AEBA0904B384FD0001AA5D43A2FC417A22A68724EECE608CF1D9F8E4CD64C92C8BC045A49661807EB457A9AAD3FA1A05BAA318AECFCF292078C9FA80795F74C4C66C0EDB9C3F231EFE8E37B3CDCB5647BB70CD9E1DD3B9
+Q=CFB8096EDC6E8F68454B68B1D40BA8BEB139DBC8C81046744C1F4D6E2D6E03E482063C3DE6E0194ABA2201DEBB5F5A8E4D246567DFF2A7D0D25C881594BA1787009A62F5617D513E0EC72CE57B66BA09126C9A46EE833A466232E11CAFC4CE1E4A9A00443F799203FDCC2B703D2F781E77C6FA9B2C8B4CFC2C87D179B0BC35F5
+DP=26B1EC80C366C28A1FD2EB6FBEF7A6407931987AE709AFDD82E6864C51B8BAEF98E3235027CAA3060633F21CAC678A648EB8BEF027DEAAF5BE2A4B8CB8146B30B8DB60696E3B5F0D2978F6F778680FB058E3BE47E01EA6225142D26C2F831867944B8BF67DAA1DD1E5F9823B1E931208F29F49062A50E4A57D814DA5961436B9
+DQ=70506669572F40C374946DAB99A82439D7C21D20D76C556C14ACE84526B351CF80AEB66C12262206D1D60984D173A1974806E1FDE48D6447F936A72E6418AB18082F724A93C81AE19F43FAF6AA5EC5409A81B6799C05C0C0C5E014F059E9E43964C51857CEAA81553F29E262F1F274D4A49726723907A93CC1273F10B98B4AF1
+PQ=9A0BE5BC617F3647C0E89FD5488F075F5B4EF20300BEDC37AF286ED8525895E8D37E848431EAA0121FB56D837C79C64A2945E8DD17B85535D1ABC86DD78D28E471C4DBC722BEA29B1EF8D666DD29DF0D33D6D9E2FA7AB87B6E2C274BCC4D4A2120D5C9A0D2CD2453F7D1857093C8D7F80845FCDA2586C753462DAD15A8969640
+expected="$(python3 - "${P}" "${Q}" "${DP}" "${DQ}" "${PQ}" <<'PY'
+import sys
+p, q, dp, dq, qinv = (int(v, 16) for v in sys.argv[1:])
+m = int.from_bytes(b"\x00" + b"\x5a" * 255, "big")
+m1, m2 = pow(m, dp, p), pow(m, dq, q)
+out = m2 + q * ((qinv * (m1 - m2)) % p)
+print(out.to_bytes(256, "big")[:2].hex().upper())
+PY
+)"
+
+cleanup_armed=0
+cleanup() {
+  local status=$? listing
+  trap - EXIT
+  if (( cleanup_armed )); then
+    timeout 60s "${gp[@]}" --delete "${package_aid}" --force >>"${log}" 2>&1 || true
+    if ! listing="$(timeout 30s "${gp[@]}" --list 2>&1)" ||
+       grep -Fq "${package_aid}" <<<"${listing}"; then
+      echo "MEASURE:CLEANUP_FAIL" | tee -a "${log}"; status=1
+    else
+      echo "MEASURE:CLEANUP_PASS" | tee -a "${log}"
+    fi
+  fi
+  exit "${status}"
+}
+trap cleanup EXIT
+
+"${repo_root}/tools/build-symm-crypto-probe" > "${log}.build" 2>&1 || die "probe build failed"
+"${repo_root}/tools/env" javac -d "${timer_dir}" "${repo_root}/tests/hardware/ApduTimer.java"
+pcsc_refresh_if_reader_missing "${reader_name}"
+listing="$(timeout 30s "${gp[@]}" --list 2>&1)" || die "GPPro list failed"
+grep -Fq "${package_aid}" <<<"${listing}" && die "probe package already present"
+cleanup_armed=1
+timeout 120s "${gp[@]}" --install "${repo_root}/build/symm-crypto-probe/output/symm-crypto-probe.cap" \
+  >>"${log}" 2>&1 || die "probe install failed"
+
+args=("SELECT=00A4040009${applet_aid}")
+index=0
+for component in "${P}" "${Q}" "${DP}" "${DQ}" "${PQ}"; do
+  args+=("set${index}=803700$(printf '%02X' "${index}")80${component}")
+  index=$(( index + 1 ))
+done
+args+=("crtx${rounds}=8037000500")
+timeout 900s "${repo_root}/tools/env" java -cp "${timer_dir}" ApduTimer "${reader_name}" \
+  "${args[@]}" | tee -a "${log}"
+
+python3 - "${log}" "${expected}" <<'PY' | tee -a "${log}"
+import re, sys
+times = []
+for line in open(sys.argv[1]):
+    m = re.match(r"APDU:RESULT label=(\S+) round=\d+ sw=(\w+) data=(\w*) elapsed_ms=(\d+)", line)
+    if not m:
+        continue
+    label, sw, data, ms = m.groups()
+    if sw != "9000":
+        raise SystemExit(f"MEASURE:FAIL {line.strip()}")
+    if label == "crt":
+        if data.upper() != sys.argv[2]:
+            raise SystemExit(f"MEASURE:FAIL wrong result {data} expected {sys.argv[2]}")
+        times.append(int(ms))
+if not times:
+    raise SystemExit("MEASURE:FAIL no timed operations")
+times.sort()
+pick = lambda q: times[min(len(times) - 1, int(q * len(times)))]
+print(f"MEASURE:RSA_CRT_2048 n={len(times)} min_ms={times[0]} median_ms={pick(0.5)} "
+      f"p95_ms={pick(0.95)} max_ms={times[-1]} result_prefix={sys.argv[2]}")
+PY
