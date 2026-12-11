@@ -52,12 +52,29 @@ namespace {
 volatile bool usb_bootsel_requested = false;
 } // namespace
 
-extern "C" void choupi_watchdog_update(void) { watchdog_update(); }
+#ifdef CHOUPI_ENABLE_PROFILING
+// RV-20261106-19: longest interval between watchdog feeds since the last
+// report, to measure the margin to the 15 s watchdog.
+namespace {
+uint32_t watchdog_last_feed_us = 0;
+uint32_t watchdog_max_gap_us = 0;
+}
+#endif
+static inline void feed_watchdog() {
+#ifdef CHOUPI_ENABLE_PROFILING
+  const uint32_t now = time_us_32();
+  if (watchdog_last_feed_us != 0 && now - watchdog_last_feed_us > watchdog_max_gap_us)
+    watchdog_max_gap_us = now - watchdog_last_feed_us;
+  watchdog_last_feed_us = now;
+#endif
+  watchdog_update();
+}
+extern "C" void choupi_watchdog_update(void) { feed_watchdog(); }
 extern "C" void choupi_vm_cooperative_progress(void) {
 #ifdef CHOUPI_ENABLE_PROFILING
   choupi_target_memory_sample_progress();
 #endif
-  watchdog_update();
+  feed_watchdog();
   (void)choupi::service_usb_then_bootsel_reset(
       usb_bootsel_requested,
       [] { choupi_ccid_native_crypto_progress(); },
@@ -433,11 +450,14 @@ int main_arm(void) {
              static_cast<unsigned long>(native_progress_stats.usb_events_max),
              static_cast<unsigned long>(native_progress_stats.extensions_submitted),
              static_cast<unsigned long>(native_progress_stats.extensions_completed));
+      printf("CHOUPI:WATCHDOG_GAP max_us=%lu\r\n",
+             static_cast<unsigned long>(watchdog_max_gap_us));
+      watchdog_max_gap_us = 0;
       fflush(stdout);
     }
 #endif
     choupi_reader_led_task();
-    watchdog_update();
+    feed_watchdog();
     if (time_reached(next_report)) {
 #ifdef CHOUPI_ENABLE_TELEMETRY
       uint8_t ccid_stage = 0;

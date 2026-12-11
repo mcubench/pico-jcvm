@@ -45334,3 +45334,22 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The healthy replay returns the exact version and six supported rows. Masked SHA-256, RSA and EC each report reason 3 for the selected algorithm and leave other rows supported. The first run exposed that masked AES and RNG prevent JCAlgTest from dispatching any command. The CAP's delayed allocation creates these engines, so both version and support commands return F103 (CryptoException reason 3). The existing focused factory tests confirm that the other families stay usable.
 - Decision: Keep the approved fail-closed behavior and the unchanged CAP. Scope the evidence to diagnostic VPCD APDU replay. Physical baseline boot, restored-object gates and the hardware SHA-256 KAT question remain open.
 - Artifacts/logs: `artifacts/logs/kat-support-matrix.log` and per-mask logs linked by the runner.
+
+## 2026-12-11 RV-20261106-19: longest watchdog-feed gap measured on hardware (29 min)
+
+- Step-Id: `20261211-0756-rv19-watchdog-gap`
+- Task: RV-20261106-19 (service gaps inside long native loops): the longest uninterrupted interval and crypto workspace work.
+- When: '2026-12-11 07:27' - '2026-12-11 07:56' by `date` (the previous commit at 07:54 is another agent's)
+- Model: `Claude Opus 5.5`
+- Change:
+  - `src/choupi_pico2.cpp`: the three watchdog feeds (interpreter loop, cooperative progress, main loop) go through `feed_watchdog()`.
+  - In `CHOUPI_ENABLE_PROFILING` builds it tracks the longest interval between feeds and prints `CHOUPI:WATCHDOG_GAP max_us=` after each `CHOUPI:USB_PROGRESS` report, then resets it.
+  - Normal builds compile it to `watchdog_update()` alone.
+- Validation (22A9DEAAA3D09795; handoff entry added and removed):
+  - Profiling UF2 `dfc05ebece4bf40db544b03258ebbb80ae0e2a0a967a44b6332158f2f0618d94`, no C/C++ warnings; 2379 gap reports, no FAULT/PANIC.
+  - `tools/test-asymm-crypto-pcsc`: 4698 PASS, 2 FAIL. Both failures are RSA 4096 generation; I ran without `PICO_JCVM_SUPPORT_PROFILE=max_crypto`, so the suite expected support. Rerun with the variable on the normal UF2: 17/0, both refused by profile as designed. Longest gap 0.72 s.
+  - `tools/measure-service-gap-physical … 31`: 31 KB atomic `Util.arrayCopy` host time 10.7 s; longest gap 1.06 s, matching the 1.05 s end-of-APDU sync; cleanup PASS.
+  - Normal UF2 restored: `CYCLE:PASS … mode=normal sha256=8b9757dbe1cec995b054f06aaaa56a6ddf7d89ebbb9c4ca0f23b81d09fd4b808`, 18 PASS, no C/C++ warnings.
+- Result: The worst gap between watchdog feeds measured is 1.06 s, the end-of-APDU flash sync, against a 15 s watchdog. Interpreter, persistent `Util` and crypto paths feed it at least every 0.72 s.
+- Decision: No cadence change. RV-19 keeps one open part: cleanup under capacity pressure.
+- Artifacts/logs: `artifacts/logs/rv19-gap-{profiling-cycle,serial,asymm,restore-cycle,rsa4096-normal}-22A9-20261211.log`, `artifacts/logs/service-gap-physical-20261211T065410Z.log` (git-ignored).
