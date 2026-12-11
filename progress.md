@@ -45756,3 +45756,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The refreshed queue separates independent review gaps, profiling, and runtime validation. The local daily review input was preserved.
 - Decision: Close the queue refresh. No automated scan or independent review verdict is claimed.
 - Artifacts/logs: `docs/security/static-review-list.md`.
+
+## 2026-12-11 Refresh the exact-image release checklist
+
+- Step-Id: `20261211-1424-release-evidence-refresh`
+- Task: SP-RELEASE-EVIDENCE / v3 §25.
+- When: '2026-12-11 14:24 CET' - '2026-12-11 14:25 CET'
+- Model: `GPT-6`
+- Change: Updated the release checklist with scoped parser, snapshot repair, cryptographic vector, timing and image audit evidence. Kept the SPEC-required factory credential and its replacement gate explicit.
+- Validation: Verified that the checklist has all 24 §25.2 entries and the live ledger has 16 partial, four failed and four unassessed fundamental invariants. Requirements and diff checks passed.
+- Result: The newer scoped evidence supports development checks. It does not supply an accepted release candidate, policy decisions or a release security verdict.
+- Decision: Keep release acceptance open under AC-02 and `RELEASE-POLICY-VALUES-20261210`.
+- Artifacts/logs: `docs/security/release-evidence.md`.

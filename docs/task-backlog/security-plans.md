@@ -223,7 +223,9 @@ and [physical tier](../../progress.md#2026-12-10-physical-security-tier-on-22a9-
   (`20261210-2340-static-review-list`): 12 unreviewed source commits by
   family; no scanner configured.
 - [ ] **SP-RELEASE-EVIDENCE · SEC-VAL, validation Step 16 / v3 §25.**
-  **In progress (Codex, 2026-12-11).** Reconcile the 24 release checks with the live ledger and the exact-image prerequisites.
+  Checklist refreshed against the live ledger in
+  `20261211-1424-release-evidence-refresh`. Exact-image evidence and policy
+  decisions remain external prerequisites.
   Produce an exact-image release checklist backed by the live ledger.
   The current dashboard is a status rollup, not the complete release gate.
   Report evidence for the 24 checklist entries and the §25.1 policy and
