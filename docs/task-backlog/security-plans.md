@@ -26,6 +26,7 @@ and [physical tier](../../progress.md#2026-12-10-physical-security-tier-on-22a9-
   subsequent design decision. Map: [admission-map.md](../security/admission-map.md)
   (`20261210-2209-admission-map`); Tier T evidence remains open. [Architecture](../security/architecture-security.md#1-verifier-decision)
 - [ ] **SP-SECURITY-DOCS · REV6-TRACKER / DR-10-PLAN.**
+  **In progress (Codex, 2026-12-11).** Reconcile remaining source and evidence gaps.
   Done in `20261210-2104-security-docs-labels`: the validation plan cites the v3
   baseline and SEC_INV_024; inventory G4/G13/G16 updated in `20261210-2105-inventory-g13-g16`. Architecture C8 and the OwnerPIN state row updated in `20261210-2106-architecture-c8-ownerpin`; C11 stays open (`OwnerPIN.check` is still ROM Java). C3, C5, C7 and G23 reconciled with the source in `20261211-0054-architecture-c3-c5-c7`. NVM-02 granularity and tear assumptions documented in `20261211-0055-nvm02-physical-memory`.
   Update the v2.0 label in the validation plan to the v3 baseline and correct
