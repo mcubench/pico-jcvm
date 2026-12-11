@@ -326,6 +326,10 @@ requirements:
   - 'Independent review 2026-11-30 (reviewer A): G4 LOAD control-flow validation and malformed-CAP rejection
     (tools/test-cap-malformed-vpcd). Missing: no on-card verifier (SPEC INV-18, G8 open); G26 return-type
     trust assessed low only.'
+  - 'Agent evidence 2026-12-11 (status unchanged): CAPIN-01 stored applet lookup
+    consumes all component frames before returning a stored install offset
+    (20261211-1355-capin01-lookup-framing). The isolated parser test passes 7/7
+    after the fix, and the unchanged JCAlgTest CAP selects after a normal ARM cycle.'
   owner: independent reviewer agent 2026-11-30
   planned_fix: 'Fix planned 2026-12-06, plan item B2 and B11 in docs/fix_plan_review_20261206.md. Pointer only, not evidence or a status change.'
 - id: SEC_INV_019

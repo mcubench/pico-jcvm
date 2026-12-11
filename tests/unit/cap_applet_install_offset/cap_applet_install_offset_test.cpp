@@ -1,6 +1,6 @@
 // INSTALL-OFFSET-DEFENCE-IN-DEPTH (CAP-06): the stored-CAP install-offset
-// lookup must refuse offsets that are never install methods, independently
-// of the LOAD/INSTALL validation that normally rejects them first.
+// lookup checks component framing and refuses unusable offsets independently
+// of the LOAD/INSTALL validation that normally catches them first.
 #include "cap_applet_install_offset.hpp"
 
 #include <cstdio>
@@ -19,12 +19,15 @@ std::vector<uint8_t> appletComponent(uint16_t install_offset) {
   return code;
 }
 
-int check(const char *name, uint16_t install_offset, bool expect_found) {
-  const auto code = appletComponent(install_offset);
+int check(const char *name, uint16_t install_offset, bool expect_found,
+          const std::vector<uint8_t> &suffix = {}) {
+  auto code = appletComponent(install_offset);
+  code.insert(code.end(), suffix.begin(), suffix.end());
   uint16_t resolved = 0;
   const bool found = pico_jcvm::cap_applet::find_cap_applet_install_offset(
       code.data(), code.size(), kAid, sizeof(kAid), resolved);
-  const bool ok = found == expect_found && (!found || resolved == install_offset);
+  const bool ok = found == expect_found &&
+                  resolved == (expect_found ? install_offset : 0);
   std::printf("TEST:%s %s\n", ok ? "PASS" : "FAIL", name);
   return ok ? 0 : 1;
 }
@@ -35,6 +38,14 @@ int main() {
   failures += check("valid_install_offset_resolves", 0x0123, true);
   failures += check("zero_install_offset_rejected", 0x0000, false);
   failures += check("inherited_marker_ffff_rejected", 0xFFFF, false);
-  std::printf("TEST:SUMMARY pass=%d fail=%d\n", 3 - failures, failures);
+  failures += check("complete_trailing_component_allowed", 0x0123, true,
+                    {4, 0, 1, 0});
+  failures += check("incomplete_trailing_frame_rejected", 0x0123, false,
+                    {4, 0});
+  failures += check("incomplete_trailing_payload_rejected", 0x0123, false,
+                    {4, 0, 1});
+  failures += check("duplicate_applet_component_rejected", 0x0123, false,
+                    appletComponent(0x0123));
+  std::printf("TEST:SUMMARY pass=%d fail=%d\n", 7 - failures, failures);
   return failures == 0 ? 0 : 1;
 }

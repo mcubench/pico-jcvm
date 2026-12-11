@@ -45599,3 +45599,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The archived image creates and uses one Cipher (00019000). After upgrade, the applet uses the retained Cipher, reports zero new typed stores (00009000), then answers GETVERSION. The fresh current-format control creates and uses one Cipher. Historical UF2 SHA-256 `3ec9d090ba5f00ba79924789f29e0d56246ea27639d2a6a653c9bff0a375e6e3`. Current UF2 SHA-256 `61666163743d8207fc80579c5433daca9e77e1bf7d1732ac4c3aac15c88710b4`.
 - Decision: Keep fail-closed behavior for unknown provenance. This run uses the repository APDU runner and unchanged CAP, and proves the scoped upgrade on hardware. No production persistence code changed and no flash-write metrics were needed. Optional migration needs a user decision and evidence of trusted provenance.
 - Artifacts/logs: `artifacts/logs/legacy-array-arm-20261211-*`, `artifacts/logs/cycle-choupi-20261211T120944Z.log`, `build/legacy-array-arm-20261211/current-provenance.txt`.
+
+## 2026-12-11 Validate complete stored-CAP framing in applet lookup (3 min)
+
+- Step-Id: `20261211-1355-capin01-lookup-framing`
+- Task: `CAPIN-01 / SEC_INV_018 / INV-18`
+- When: '2026-12-11 13:55 CET' - '2026-12-11 13:58 CET'
+- Model: `GPT-6`
+- Change: Finish scanning component frames before returning an applet offset. Reject an incomplete frame or payload after the Applet component and reject duplicate Applet components.
+- Validation: `tools/test-cap-applet-install-offset` reported three failing framing checks before the fix and 7/7 after it (ASan/UBSan with leak detection disabled in the sandbox). Fixture verification passed. Warning-free ARM max_crypto build and normal `tools/cycle choupi` passed on 22A9DEAAA3D09795. The unchanged jc305 CAP returned its pinned version before and after the cycle. Cleanup restored the original GP inventory.
+- Result: The parser leaves the output offset unchanged on refusal. The normal UF2 was `bb39e99ab4960581a59f619d20ed17d1b17b4de1352058b2dec3b0b70a375e66`, exact reader suffix `03 00`. The built tree included this implementation before commit.
+- Decision: Keep this scoped restore check. CAPIN-01 still owns dependency coverage, deeper legacy admission and Descriptor-free method-start validation.
+- Artifacts/logs: `artifacts/logs/capin01-lookup-physical-*` and `artifacts/logs/cycle-choupi-20261211T125710Z.log`.
