@@ -53,6 +53,7 @@
     "wycheproof.aes-ccm-subset": "tests/fixtures/external/wycheproof/c0cfeee0/aes-ccm-subset.json",
     "wycheproof.aes-cbc-subset": "tests/fixtures/external/wycheproof/c0cfeee0/aes-cbc-subset.json",
     "wycheproof.hmac-subset": "tests/fixtures/external/wycheproof/c0cfeee0/hmac-subset.json",
+    "wycheproof.rsa-sig-subset": "tests/fixtures/external/wycheproof/c0cfeee0/rsa-sig-subset.json",
     "toolchain.jc261": ".local-toolchain/java-card/provided/jc_26_1"
   },
   "files": [
@@ -650,6 +651,12 @@
       "sha256": "a3c9b648de1e48d14b68914049ea86254a7c861f76925e1ee36a68620d106ee6",
       "size": 84299,
       "provided_path": "Derived by tools/wycheproof-subset.py --set hmac from C2SP/wycheproof c0cfeee0654850a5f407628a00381e6e685227cd testvectors_v1 (source hashes inside the file)"
+    },
+    {
+      "path": "tests/fixtures/external/wycheproof/c0cfeee0/rsa-sig-subset.json",
+      "sha256": "1fde8bfbe243871cc58793937ac82aa0255f0612e6661ab16af997f64e8f08cd",
+      "size": 411638,
+      "provided_path": "Derived by tools/wycheproof-subset.py --set rsa-sig from C2SP/wycheproof c0cfeee0654850a5f407628a00381e6e685227cd testvectors_v1 (source hashes inside the file)"
     },
     {
       "path": "tests/fixtures/external/jcalgtest/1.8.6/AlgTest_v1.8.6_jc32.cap",

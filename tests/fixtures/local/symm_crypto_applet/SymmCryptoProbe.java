@@ -6,9 +6,11 @@ import javacard.framework.ISO7816;
 import javacard.framework.ISOException;
 import javacard.framework.JCSystem;
 import javacard.framework.Util;
+import javacardx.apdu.ExtendedLength;
 import javacard.security.AESKey;
 import javacard.security.DESKey;
 import javacard.security.HMACKey;
+import javacard.security.RSAPublicKey;
 import javacard.security.ECKey;
 import javacard.security.ECPrivateKey;
 import javacard.security.ECPublicKey;
@@ -31,7 +33,7 @@ import javacardx.crypto.AEADCipher;
 import javacardx.crypto.Cipher;
 
 /** Test applet that exposes one deterministic cipher or MAC operation per APDU. */
-public final class SymmCryptoProbe extends Applet {
+public final class SymmCryptoProbe extends Applet implements ExtendedLength {
   private static Cipher retainedCipher;
   private static Cipher retainedCbcCipher;
   private static Key retainedCbcKey;
@@ -99,10 +101,17 @@ public final class SymmCryptoProbe extends Applet {
     byte[] buffer = apdu.getBuffer();
     byte algorithm = buffer[ISO7816.OFFSET_P1];
     byte operation = buffer[ISO7816.OFFSET_P2];
-    short inputLength = apdu.setIncomingAndReceive();
-    short inputOffset = ISO7816.OFFSET_CDATA;
+    // Extended APDUs (Wycheproof RSA) may arrive in several receive chunks.
+    short received = apdu.setIncomingAndReceive();
+    short inputOffset = apdu.getOffsetCdata();
+    short inputLength = apdu.getIncomingLength();
     byte[] input = new byte[inputLength];
-    for (short i = 0; i < inputLength; i++) input[i] = buffer[(short)(inputOffset + i)];
+    short filled = 0;
+    while (received > 0) {
+      Util.arrayCopyNonAtomic(buffer, inputOffset, input, filled, received);
+      filled += received;
+      received = apdu.receiveBytes(inputOffset);
+    }
     byte[] output;
     short outputLength;
     byte instruction = buffer[ISO7816.OFFSET_INS];
@@ -240,6 +249,26 @@ public final class SymmCryptoProbe extends Applet {
       output = new byte[(short)1];
       output[0] = probeFactory(algorithm);
       outputLength = (short)1;
+    } else if (instruction == (byte)0x36) {
+      // Release the retained Wycheproof objects and every unreachable object
+      // (earlier probe calls allocate keys per APDU) so later tests in the
+      // same session keep their persistent memory.
+      vectorPairs = null;
+      vectorPrivates = null;
+      vectorRsaKeys = null;
+      vectorRsaKey = null;
+      vectorRsa = null;
+      vectorHmacKey = null;
+      vectorHmac = null;
+      vectorAesKeys = null;
+      vectorCipher = null;
+      if (JCSystem.isObjectDeletionSupported()) JCSystem.requestObjectDeletion();
+      output = new byte[(short)1];
+      output[0] = 1;
+      outputLength = (short)1;
+    } else if (instruction == (byte)0x35) {
+      output = new byte[(short)2];
+      outputLength = runVectorRsaVerify(algorithm, operation, input, inputLength, output);
     } else if (instruction == (byte)0x34) {
       output = new byte[(short)64];
       outputLength = runVectorHmac(algorithm, operation, input, inputLength, output);
@@ -1418,6 +1447,47 @@ public final class SymmCryptoProbe extends Applet {
     output[1] = (byte)(recoveredLength >> 8);
     output[2] = (byte)recoveredLength;
     return (short)3;
+  }
+
+  private static RSAPublicKey[] vectorRsaKeys;
+  private static RSAPublicKey vectorRsaKey;
+  private static Signature vectorRsa;
+
+  // Wycheproof RSA signatures: P1 is the Signature algorithm. P2 = 0 sets the
+  // retained public key (exponent length, exponent, modulus; 2048 or 3072
+  // bits); P2 = 1 verifies (u2 message length, message, signature).
+  private static short runVectorRsaVerify(byte algorithm, byte operation, byte[] input,
+                                          short inputLength, byte[] output) {
+    try {
+      if (operation == 0) {
+        short exponentLength = (short)(input[0] & 0xff);
+        short modulusLength = (short)(inputLength - 1 - exponentLength);
+        if (vectorRsaKeys == null) vectorRsaKeys = new RSAPublicKey[2];
+        short slot = modulusLength == (short)256 ? (short)0 : (short)1;
+        if (vectorRsaKeys[slot] == null) {
+          vectorRsaKeys[slot] = (RSAPublicKey)KeyBuilder.buildKey(KeyBuilder.TYPE_RSA_PUBLIC,
+              (short)(modulusLength * 8), false);
+        }
+        vectorRsaKey = vectorRsaKeys[slot];
+        vectorRsaKey.setExponent(input, (short)1, exponentLength);
+        vectorRsaKey.setModulus(input, (short)(1 + exponentLength), modulusLength);
+        output[0] = 1;
+        return 1;
+      }
+      if (vectorRsa == null || vectorRsa.getAlgorithm() != algorithm) {
+        vectorRsa = Signature.getInstance(algorithm, false);
+      }
+      vectorRsa.init(vectorRsaKey, Signature.MODE_VERIFY);
+      short messageLength = Util.getShort(input, (short)0);
+      short signatureOffset = (short)(2 + messageLength);
+      output[0] = vectorRsa.verify(input, (short)2, messageLength, input, signatureOffset,
+          (short)(inputLength - signatureOffset)) ? (byte)1 : (byte)0;
+      return 1;
+    } catch (CryptoException exception) {
+      output[0] = (byte)0xCE;
+      output[1] = (byte)exception.getReason();
+      return 2;
+    }
   }
 
   private static HMACKey vectorHmacKey;

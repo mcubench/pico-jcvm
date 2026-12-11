@@ -4,4 +4,6 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 "${repo_root}/tools/build-pc" --profile asymm_crypto
 "${repo_root}/tools/build-symm-crypto-probe"
-"${repo_root}/tools/env" python3 "${repo_root}/tests/integration/test_asymm_crypto_vpcd.py" "$@"
+# Normal ARM builds support object deletion; the Wycheproof cleanup APDU
+# needs it to release retained keys before later vectors.
+PICO_JCVM_TEST_OBJECT_DELETION=1 "${repo_root}/tools/env" python3 "${repo_root}/tests/integration/test_asymm_crypto_vpcd.py" "$@"

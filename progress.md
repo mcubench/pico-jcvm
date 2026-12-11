@@ -44804,3 +44804,29 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: HMAC matches Wycheproof for keys of 10 to 65 bytes, and altered full-length tags are rejected. No finding.
 - Decision: Keep. Not checked on the card: truncated altered tags (the probe verifies full-length tags only). Remaining: Wycheproof RSA.
 - Artifacts/logs: `artifacts/logs/symm-crypto-kat-pcsc-20261211T014127Z.log` (git-ignored).
+
+## 2026-12-11 CLIB-15 / SP-CRYPTO-VECTORS: Wycheproof RSA PKCS#1 v1.5 signatures through extended APDUs (36 min)
+
+- Step-Id: `20261211-0319-wycheproof-rsa-sig`
+- Task: `SP-CRYPTO-VECTORS`, requirement `CLIB-15`
+- When: '2026-12-11 02:43' - '2026-12-11 03:19' by `date` (start = previous commit time)
+- Model: `Claude Opus 5.5`
+- Change:
+  - Fixture: `tools/wycheproof-subset.py --set rsa-sig` derives `tests/fixtures/external/wycheproof/c0cfeee0/rsa-sig-subset.json` (all 259 + 259 cases of `rsa_signature_{2048,3072}_sha256_test.json`, grouped by key; manifest alias `wycheproof.rsa-sig-subset`; README updated).
+  - Probe (local fixture):
+    - Implements `javacardx.apdu.ExtendedLength` and receives command data in a `receiveBytes` loop.
+    - INS 0x35 sets a retained 2048/3072-bit RSA public key per group and verifies (u2 message length, message, signature).
+    - INS 0x36 drops the retained Wycheproof keys and calls `requestObjectDeletion` when supported.
+  - Tests: `wycheproof_rsa_signature_vectors()` (516 cases, 2 "acceptable" skipped, plus 5 set-key APDUs) in extended APDUs. A cleanup APDU follows the P-384/P-521 and RSA blocks.
+  - Runners: `tools/test-asymm-crypto-vpcd` sets `PICO_JCVM_TEST_OBJECT_DELETION=1`, as other VPCD runners do and as normal ARM builds behave. `tools/test-asymm-crypto-pcsc` pins 4060 Wycheproof vectors.
+  - No firmware change.
+- Validation:
+  - The RSA block alone on the emulator: 521/521.
+  - The first full VPCD run failed at a later existing vector ("RSA SHA-sha256 PSS reject modified signature", 6F00). The tail of the list from the RSA block onward passed in a fresh session (asymm_crypto build), so the cause is cumulative persistent memory: the retained Wycheproof keys plus the keys older probe calls allocate per APDU.
+  - Two of my reproduction attempts first ran on the max_crypto emulator left by the symmetric runner, which refuses RSA 4096 generation. Those were discarded.
+  - Adding the cleanup APDU first failed with 6F00, because the PC emulator reports object deletion unsupported and `requestObjectDeletion` correctly throws SystemException ILLEGAL_USE. Fixed with the `isObjectDeletionSupported` guard and the runner's opt-in.
+  - Final: `tools/test-asymm-crypto-vpcd` → `TEST:SUMMARY pass=4264 fail=0`. `tools/test-symm-crypto-vpcd` → `pass=2185 fail=0`. `./tools/fixture-path --verify` → `FIXTURES:PASS files=100`.
+  - Physical on 22A9DEAAA3D09795 (normal UF2 `feec55dc…8d5a`; handoff entry added and removed, pgrep clean): `PICO_JCVM_SUPPORT_PROFILE=max_crypto tools/test-asymm-crypto-pcsc` → `VECTORS:PASS … wycheproof=4060 total=4237`, `TEST:SUMMARY pass=4252 fail=0`, 521 RSA and 2 cleanup Wycheproof passes, `PHYSICAL:CLEANUP_PASS`. `tools/test-symm-crypto-pcsc` → `TEST:SUMMARY pass=2196 fail=0`, `PCSC:CLEANUP_PASS`.
+- Result: RSA PKCS#1 v1.5 SHA-256 verification at 2048 and 3072 bits matches Wycheproof on VPCD and ARM, through extended APDUs over CCID. No finding.
+- Decision: Keep. Remaining: Wycheproof RSA PSS, OAEP and PKCS#1 decryption; DES is out of Wycheproof's scope.
+- Artifacts/logs: `artifacts/logs/asymm-crypto-pcsc-20261211T015542Z.log`, `artifacts/logs/symm-crypto-kat-pcsc-20261211T021708Z.log` (git-ignored).

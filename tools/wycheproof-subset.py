@@ -11,6 +11,9 @@ AAD and ciphertext with tag travel in one APDU.
 --set aes-cbc: aes_cbc_pkcs5_test.json (all cases fit).
 --set hmac: hmac_sha1_test.json and hmac_sha256_test.json cases whose key,
 message and tag fit one APDU.
+--set rsa-sig: rsa_signature_2048_sha256_test.json and
+rsa_signature_3072_sha256_test.json, grouped by public key (sent in
+extended APDUs; all cases fit).
 Input is a directory holding those C2SP/wycheproof testvectors_v1 files at
 the given revision. Output: one JSON file with the source SHA-256 of each
 input, the kept cases, and the count of cases dropped for APDU size.
@@ -30,7 +33,7 @@ def main():
     parser.add_argument("source", type=pathlib.Path)
     parser.add_argument("--revision", required=True)
     parser.add_argument("-o", "--output", type=pathlib.Path, required=True)
-    parser.add_argument("--set", choices=("p256", "p384-p521", "aes-gcm", "aes-ccm", "aes-cbc", "hmac"), default="p256")
+    parser.add_argument("--set", choices=("p256", "p384-p521", "aes-gcm", "aes-ccm", "aes-cbc", "hmac", "rsa-sig"), default="p256")
     args = parser.parse_args()
     if args.set == "p384-p521":
         return large_curves(args)
@@ -40,6 +43,8 @@ def main():
         return aes_cbc(args)
     if args.set == "hmac":
         return hmac_sets(args)
+    if args.set == "rsa-sig":
+        return rsa_signatures(args)
     raw = {name: (args.source / name).read_bytes() for name in (ECDH, ECDSA)}
     ecdh_doc, ecdsa_doc = (json.loads(raw[name]) for name in (ECDH, ECDSA))
     ecdh = [{"tcId": t["tcId"], "comment": t["comment"], "public": t["public"],
@@ -133,6 +138,29 @@ def hmac_sets(args):
         out[kind] = cases
         out[f"{kind}_dropped_for_apdu_size"] = dropped
         summary.append(f"{kind}={len(cases)} dropped={dropped}")
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(json.dumps(out, indent=1) + "\n")
+    print("WYCHEPROOF:SUBSET " + " ".join(summary) + f" out={args.output}")
+
+
+def rsa_signatures(args):
+    names = ("rsa_signature_2048_sha256_test.json", "rsa_signature_3072_sha256_test.json")
+    raw = {name: (args.source / name).read_bytes() for name in names}
+    out = {
+        "source": "https://github.com/C2SP/wycheproof/tree/" + args.revision + "/testvectors_v1",
+        "revision": args.revision,
+        "source_sha256": {name: hashlib.sha256(raw[name]).hexdigest() for name in names},
+    }
+    summary = []
+    for name in names:
+        kind = name.replace("_test.json", "")
+        groups = [{"modulus": g["publicKey"]["modulus"],
+                   "publicExponent": g["publicKey"]["publicExponent"],
+                   "tests": [{f: t[f] for f in ("tcId", "comment", "msg", "sig", "result")}
+                             for t in g["tests"]]}
+                  for g in json.loads(raw[name])["testGroups"]]
+        out[kind] = groups
+        summary.append(f"{kind}={sum(len(g['tests']) for g in groups)} groups={len(groups)}")
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(out, indent=1) + "\n")
     print("WYCHEPROOF:SUBSET " + " ".join(summary) + f" out={args.output}")

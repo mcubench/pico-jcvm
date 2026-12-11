@@ -35,6 +35,12 @@ probe INS 0x33.
 HMAC-SHA-256 (172 of 174) cases that fit one APDU. Consumer:
 `wycheproof_hmac_vectors()`, through probe INS 0x34.
 
+`rsa-sig-subset.json` (`--set rsa-sig`) holds all RSA PKCS#1 v1.5 SHA-256
+signature cases for 2048 (259) and 3072 (259) bits, grouped by public key.
+Consumer: `wycheproof_rsa_signature_vectors()` in
+`tests/integration/test_asymm_crypto_vpcd.py`, through probe INS 0x35 with
+extended APDUs.
+
 Consumers of the EC subsets: `wycheproof_vectors()` in `tests/integration/test_asymm_crypto_vpcd.py`
 (VPCD and `tools/test-asymm-crypto-pcsc`), through the local crypto probe
 (key agreement options 8 and 9, ECDSA operations 12 to 14).

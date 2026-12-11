@@ -50,6 +50,10 @@ def wycheproof_vectors() -> list[tuple[bytes, bytes, str]]:
     return vectors
 
 
+# Probe INS 0x36: drop the retained Wycheproof keys and request object deletion.
+WYCHEPROOF_CLEANUP = (bytes((0x80, 0x36, 0, 0, 0)), b"\x01\x90\x00")
+
+
 def wycheproof_large_curve_vectors() -> list[tuple[bytes, bytes, str]]:
     """Pinned Wycheproof P-384/P-521 ECDH (option 9) and ECDSA (SHA-384/512)
     cases. ECDSA sets the retained W once per group (operation 13), then
@@ -82,6 +86,38 @@ def wycheproof_large_curve_vectors() -> list[tuple[bytes, bytes, str]]:
                 vectors.append((bytes((0x80, 0x17, algorithm, 14, len(body))) + body + b"\x00",
                                 expected + b"\x90\x00",
                                 f"Wycheproof ECDSA {curve} tcId={case['tcId']} {case['result']}"))
+    vectors.append(WYCHEPROOF_CLEANUP + ("Wycheproof cleanup after P-384/P-521",))
+    return vectors
+
+
+def wycheproof_rsa_signature_vectors() -> list[tuple[bytes, bytes, str]]:
+    """Pinned Wycheproof RSA PKCS#1 v1.5 SHA-256 signatures, 2048 and 3072 bits
+    (probe INS 0x35, extended APDUs). Each key group first sets the retained
+    public key; "acceptable" cases are skipped."""
+    sys.path.insert(0, str(ROOT / "tests/integration"))
+    from fixture_paths import fixture_path
+    import json
+    data = json.loads(Path(fixture_path("wycheproof.rsa-sig-subset", ROOT)).read_text())
+
+    def extended(p2: int, body: bytes) -> bytes:
+        return bytes((0x80, 0x35, 40, p2, 0)) + len(body).to_bytes(2, "big") + body + b"\x00\x00"
+
+    vectors = []
+    for kind in ("rsa_signature_2048_sha256", "rsa_signature_3072_sha256"):
+        for index, group in enumerate(data[kind]):
+            exponent = bytes.fromhex(group["publicExponent"]).lstrip(b"\x00")
+            modulus = bytes.fromhex(group["modulus"]).lstrip(b"\x00")
+            vectors.append((extended(0, bytes((len(exponent),)) + exponent + modulus),
+                            b"\x01\x90\x00", f"Wycheproof {kind} group {index} set key"))
+            for case in group["tests"]:
+                if case["result"] == "acceptable":
+                    continue
+                message, signature = bytes.fromhex(case["msg"]), bytes.fromhex(case["sig"])
+                body = len(message).to_bytes(2, "big") + message + signature
+                expected = b"\x01" if case["result"] == "valid" else b"\x00"
+                vectors.append((extended(1, body), expected + b"\x90\x00",
+                                f"Wycheproof {kind} tcId={case['tcId']} {case['result']}"))
+    vectors.append(WYCHEPROOF_CLEANUP + ("Wycheproof cleanup after RSA",))
     return vectors
 
 
@@ -329,6 +365,7 @@ def vectors() -> list[tuple[bytes, bytes, str]]:
     results.extend(ecdh_peer_negatives_large_curves())
     results.extend(wycheproof_vectors())
     results.extend(wycheproof_large_curve_vectors())
+    results.extend(wycheproof_rsa_signature_vectors())
     results.extend(ec_cofactor_vectors())
     results.extend(ecdsa_signature_negatives())
     for selector, bits in enumerate((192, 224, 256, 384, 521, 128, 160)):
