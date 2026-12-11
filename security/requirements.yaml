@@ -306,6 +306,10 @@ requirements:
     (allocation failing after the reserve check) now becomes SystemException.NO_RESOURCE, as for JCVM new/newarray,
     instead of an uncaught 6F00. Case 199 under CHOUPI_TEST_FAIL_ARRAY_COPY_SIZE: red 6F00 before, green E5 (caught)
     after; scratch-alloc 42 PASS, VPCD tier 43/0, unit 48/0; ARM cycle on 22A9 PASS, UF2 b9fa5de8...963e (20261211-0548-fullmemory-no-resource).'
+  - 'Agent update 2026-12-11 (status unchanged): DR-09-ALLOC case 199 of tools/test-scratch-alloc-vpcd
+    now injects native HMAC workspace construction and copy faults separately. Both produce the caught
+    SystemException.NO_RESOURCE marker E5 and the same key allocation then succeeds in the same VPCD session.
+    The handle-insertion cases pass in the same suite (20261211-2215-dr09-native-workspace-fault).'
   - 'Agent update 2026-12-11 (status unchanged): DR-09-ALLOC natural pressure on 22A9 normal UF2 17d321e6...9d3d.
     JCTransactionProbe case 204 kind 3 builds 4096 and 8192 byte[1] objects in RAM with no persistent writes; the applet
     catches SystemException.NO_RESOURCE (5E05) each time, in 0.8 s, with no reset; follow-up 8-object build, walk and

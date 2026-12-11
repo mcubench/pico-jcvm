@@ -45865,3 +45865,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The warning-free ARM build and the F42DD9D07D6D2B07 normal max_crypto cycle passed with 18 `TEST:PASS choupi_runtime` lines and no `FAULT`. The development UF2 SHA-256 is `423c6ae2f214bb3aafdd2aa8b2e3139d806ea7acfee4bbe0a9e82228a5a84866`. The cycle preserved installed storage and exercised runtime health. It did not issue PUT KEY.
 - Decision: Repeat functional PUT KEY on the normal empty-card candidate. Physical injected failure, tear validation and physical `CHOUPI:FS_APDU` metrics remain open. Formal security verdicts are unchanged.
 - Artifacts/logs: `build/rev6-b7-red.log`, `build/rev6-b7-keys.log`, `build/rev6-b7-overlay.log`, `build/rev6-b7-arm.log`, `build/rev6-b7-pc-overlay.log`, `artifacts/logs/cycle-choupi-20261211T210816Z.log`.
+
+## 2026-12-11 Exercise native workspace construction failure (4 min)
+
+- Step-Id: `20261211-2215-dr09-native-workspace-fault`
+- Task: `DR-09-ALLOC` / `REV6-B12` (INV-22, SEC_INV_017).
+- When: '2026-12-11 22:11 CET' - '2026-12-11 22:15 CET'
+- Model: `GPT-6`
+- Change: Extended the existing allocation test to inject the native HMAC workspace factory failure at 203 entries. The diagnostic allocator consumes the injection when it first matches. The prior per-template flag triggered separately for construction and copying and failed the recovery attempt.
+- Validation: On the diagnostic emulator the construction case returned E5 twice before the injector change. Afterward the separate construction and copy cases each returned E5 and then 01 on the retry. `tools/test-scratch-alloc-vpcd --timeout 45` passed all 22 scenarios and restored the normal PC build. The RP2350-overlay emulator also passed the scoped copy and handle-insertion cases. Fixture verification passed 102 files, and the requirements checker reported zero errors.
+- Result: The warning-free ARM build booted on F42DD9D07D6D2B07 with 18 runtime passes and normal max_crypto UF2 SHA-256 `bb16dc1fd954738c3f7a14aab3f94428bcede4459a6dd3db7c19212c03dbb388`. `tools/test-no-debug-traces --arch arm` passed on that image. Injection was exercised on the diagnostic emulator.
+- Decision: Close the scoped allocation checks. Keep persistent publication and reclamation under RV17-OOM and RV17-RECLAIM, and leave the security verdict unchanged.
+- Artifacts/logs: `build/dr09-alloc-review/construction-red.log`, `build/dr09-alloc-review/scratch-suite.log`, `artifacts/logs/cycle-choupi-20261211T211419Z.log`.

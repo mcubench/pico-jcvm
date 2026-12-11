@@ -43,7 +43,9 @@ read -r pin_package pin_class < <(grep -oE "VPCD:APPLET_INSTALLED package-id=[0-
 python3 "${repo_root}/tests/integration/jcsystem_transaction_applet_test.py" \
   --memory "${pin_memory}" --restore-existing --package-id "${pin_package}" \
   --class-index "${pin_class}" --case 200 "$@" 2>&1 | grep -E "TEST:(PASS|FAIL|SUMMARY)"
-# Daily review 2026-12-11 #2: the copy of a transient workspace array.
+# DR-09-ALLOC: construction and copying of the same transient workspace.
+python3 "${repo_root}/tests/integration/jcsystem_transaction_applet_test.py" \
+  --case 199 --inject-array-alloc 203 "$@" 2>&1 | grep -E "TEST:(PASS|FAIL|SUMMARY)"
 python3 "${repo_root}/tests/integration/jcsystem_transaction_applet_test.py" \
   --case 199 --inject-array-copy "$@" 2>&1 | grep -E "TEST:(PASS|FAIL|SUMMARY)"
 # REV6-B13 / SP-PIN-RESTORE-FAILURE: case 187 with the validated-state

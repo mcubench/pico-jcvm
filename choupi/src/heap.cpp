@@ -1034,11 +1034,10 @@ std::shared_ptr<JC_Array> makeArrayRecoverable(Arguments &&...arguments) {
         std::make_shared<JC_Array>(std::forward<Arguments>(arguments)...);
 #if defined(PC_VERSION) && defined(CHOUPI_ENABLE_TEST_HOOKS)
     // CHOUPI_TEST_FAIL_ARRAY_ALLOC_SIZE=<n> fails the next array of n entries.
-    static bool failed = false;
     const char *hook = std::getenv("CHOUPI_TEST_FAIL_ARRAY_ALLOC_SIZE");
-    if (!failed && hook != nullptr &&
+    if (hook != nullptr &&
         array->size() == std::strtoul(hook, nullptr, 0)) {
-      failed = true;
+      unsetenv("CHOUPI_TEST_FAIL_ARRAY_ALLOC_SIZE");
       throw std::bad_alloc();
     }
 #endif

@@ -63,9 +63,9 @@ def main() -> int:
               "during case 125"),
     )
     parser.add_argument(
-        "--inject-array-alloc", action="store_true",
-        help=("REV6-B12: with a CHOUPI_ENABLE_TEST_HOOKS PC build, fail the "
-              "allocation of a 4660-entry array during case 184"),
+        "--inject-array-alloc", nargs="?", const=4660, type=int, metavar="SIZE",
+        help=("REV6-B12: fail construction of an array of SIZE entries "
+              "in a test-hooks build (4660 for case 184, 203 for case 199)"),
     )
     parser.add_argument(
         "--inject-ownerpin-restore-commit", action="store_true",
@@ -136,8 +136,8 @@ def main() -> int:
         help="expected explicit Applet.register(AID) failure reason reported by case 70",
     )
     args = parser.parse_args()
-    if args.inject_array_alloc:
-        os.environ["CHOUPI_TEST_FAIL_ARRAY_ALLOC_SIZE"] = "4660"
+    if args.inject_array_alloc is not None:
+        os.environ["CHOUPI_TEST_FAIL_ARRAY_ALLOC_SIZE"] = str(args.inject_array_alloc)
     if args.inject_array_handle:
         os.environ["CHOUPI_TEST_FAIL_ARRAY_HANDLE_SIZE"] = "4660"
     if args.inject_ownerpin_restore_commit:
@@ -564,19 +564,17 @@ def main() -> int:
                         print(f"TEST:PASS {label}: a failed restore commit stays charged "
                               "in the session", flush=True)
                         continue
-                    if p1 == 199 and args.inject_array_copy:
-                        # The hook aborts the emulator (the ARM panic) when the
-                        # copy runs outside a recovery scope; inside one the
-                        # failure is FullMemoryException, which the applet
-                        # catches as SystemException.NO_RESOURCE (E5), and the
-                        # next build works.
+                    if p1 == 199 and (args.inject_array_copy or args.inject_array_alloc == 203):
+                        # The applet catches NO_RESOURCE and retries the same
+                        # workspace allocation in the same session.
+                        stage = "copy" if args.inject_array_copy else "construction"
                         injected = exchange(connection, bytes((0x80, 0, p1, 0, 0)),
-                                            "injected transient storage copy failure")
+                                            f"injected transient storage {stage} failure")
                         after = exchange(connection, bytes((0x80, 0, p1, 0, 0)),
                                          "the same key after the failure")
                         if injected != b"\xe5" or after != expected:
                             raise RuntimeError(f"{label}: injected={injected.hex()} after={after.hex()}")
-                        print(f"TEST:PASS {label}: copy failure is contained and the retry succeeds",
+                        print(f"TEST:PASS {label}: {stage} failure is contained and the retry succeeds",
                               flush=True)
                         continue
                     if p1 == 198:

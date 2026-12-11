@@ -15,9 +15,9 @@ a runner started with `PICO_JCVM_PCSC_OWN_RUN=<Step-Id>` ignores only that entry
   development UF2 `670054e7…09bf1` from `20261211-1637-rv17-reclaim-dangling-alias` (restore
   `CYCLE:PASS`). The heap-graph probe was deleted (`MEASURE:CLEANUP_PASS`).
   Installed storage was preserved.
-- F42D runs clean normal max_crypto UF2 `f716fe30…0e54` built from `f8549651` in worktree
-  build/clean-head (`20261211-0832-rsa-crt-fixed-key-timing`). Storage kept: packages A000000155000001/2/3 with
-  two instances predate it.
+- F42DD9D07D6D2B07 runs normal max_crypto development UF2
+  `bb16dc1f…b388` from `20261211-2215-dr09-native-workspace-fault`
+  (`CYCLE:PASS`). The cycle preserved installed storage.
 - EE11 and 07E7 were seen on USB on 2026-12-10 and not flashed. Their
   last images are in archived progress records; EE11's final rollback-failure
   cycle recorded UF2 `e15812c6…35c7`. Check current identities before use.

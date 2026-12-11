@@ -529,9 +529,11 @@ without changing independent or formal verdicts.
   private operation, 30 rounds, results verified): `59199022^` median 993 ms,
   `59199022` 1,348 ms (+36%), HEAD 1,343 ms; spread within each run at most
   5 ms. One key and one input, so no side-channel claim (INV-20).
-- [ ] **DR-09-ALLOC · REV6-B12 · INV-22 / SEC_INV_017.**
-  **In progress (Codex, 2026-12-11).** Confirm injected transient-workspace
-  failure and recovery at the caller boundary.
+- [x] **DR-09-ALLOC · REV6-B12 · INV-22 / SEC_INV_017.**
+  `20261211-2215-dr09-native-workspace-fault` verifies separate injected
+  construction and copy failures for the same native HMAC workspace. Both
+  report `SystemException.NO_RESOURCE` and succeed on the next attempt.
+  Persistent publication and reclamation remain under RV17-OOM and RV17-RECLAIM.
   Cover handle-vector growth and direct transient-workspace construction with
   recoverable allocation. Verify injected failures at both boundaries return
   the correct Java resource exception, leave state consistent, and allow a
