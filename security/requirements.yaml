@@ -15,6 +15,10 @@ requirements:
     SIO review case 8070 (env SIO_CROSS_AID_REVIEW_CASES=1 tools/test-sio-cross-aid-vpcd, run by tools/test-review-regressions)
     returned 71DC instead of 7101: the service read the client''s byte[] through a library static (build/review-regressions/sio-review.log,
     last run 2026-11-28; no fix commit since). Re-run before changing status.'
+  - 'Agent update 2026-12-11 (status unchanged): REV6-A1 same-package siblings. tools/test-same-cap-library-static-vpcd
+    (security vpcd tier): two applets of one package share an array through the library static sio.contract.Registry.slot,
+    reading and writing in both directions and after a card reset; the same reader compiled into another package gets
+    SecurityException (7101) and changes nothing. VPCD 8/0 (20261211-0414-a1-sibling-library-static). Physical run not yet done.'
   owner: independent reviewer agent 2026-11-30
   planned_fix: 'Fix planned 2026-12-06, plan item A1 in docs/fix_plan_review_20261206.md. Pointer only, not evidence or a status change.'
 - id: SEC_INV_002
@@ -31,6 +35,10 @@ requirements:
     returned 71DC instead of 7101: the service read the client''s byte[] through a library static (build/review-regressions/sio-review.log,
     last run 2026-11-28; no fix commit since). Re-run before changing status; the review traces the same
     reference as writable (one flash body, ''current'' owner). Write path not separately tested.'
+  - 'Agent update 2026-12-11 (status unchanged): REV6-A1 same-package siblings. tools/test-same-cap-library-static-vpcd
+    (security vpcd tier): two applets of one package share an array through the library static sio.contract.Registry.slot,
+    reading and writing in both directions and after a card reset; the same reader compiled into another package gets
+    SecurityException (7101) and changes nothing. VPCD 8/0 (20261211-0414-a1-sibling-library-static). Physical run not yet done.'
   owner: independent reviewer agent 2026-11-30
   planned_fix: 'Fix planned 2026-12-06, plan item A1 in docs/fix_plan_review_20261206.md. Pointer only, not evidence or a status change.'
 - id: SEC_INV_003

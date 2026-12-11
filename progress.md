@@ -44867,3 +44867,19 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: RSA OAEP and PKCS#1 v1.5 decryption match Wycheproof on VPCD and ARM; every invalid ciphertext is rejected. No finding.
 - Decision: Keep. The applicable Wycheproof RSA families now run. DES has no Wycheproof file.
 - Artifacts/logs: `artifacts/logs/asymm-crypto-pcsc-20261211T024552Z.log`, `artifacts/logs/symm-crypto-kat-pcsc-20261211T030804Z.log` (git-ignored).
+
+## 2026-12-11 REV6-A1: same-package siblings share a library static (5 min)
+
+- Step-Id: `20261211-0414-a1-sibling-library-static`
+- Task: `REV6-A1` (SEC_INV_001/002, RTK-01) remaining check "same-package sibling ownership"
+- When: '2026-12-11 04:09' - '2026-12-11 04:14' by `date` (start = previous commit time)
+- Model: `Claude Opus 5.5`
+- Change:
+  - New local fixture `tests/fixtures/local/same_cap_library_static_fixture`: package `libsib` (A000000151000008) with writer and reader applets. INS 0x10 stores a new 2-byte array in `sio.contract.Registry.slot` (the RTK-01 library); INS 0x20 returns the stored array's bytes and writes P1 into byte 0; SecurityException answers 7101.
+  - `tools/build-same-cap-library-static-fixture` also compiles the reader into package `libforeign` (A000000151000009) as the denial control.
+  - New `tests/integration/same_cap_library_static_vpcd_test.py` and wrapper `tools/test-same-cap-library-static-vpcd` (normal max_crypto PC VM), added to the security VPCD tier.
+  - No firmware change.
+- Validation: `tools/test-same-cap-library-static-vpcd` → `TEST:SUMMARY pass=8 fail=0`. Writer→reader and reader→writer reads and writes pass, the shared array survives a card reset, the foreign-package reader gets 7101, and the next sibling read shows it changed nothing. `tools/test-security-unit --tier vpcd same-cap-library-static-vpcd a1-library-static-vpcd` → `pass=2 fail=0`.
+- Result: The A1 creator-owner change keeps Java Card's per-package context: siblings share an object stored in a library static, while another package is still denied. No finding.
+- Decision: Keep. REV6-A1 still needs the physical run of this check and rolled-back install cleanup. Agent evidence lines added to SEC_INV_001/002, status unchanged.
+- Artifacts/logs: `artifacts/logs/same-cap-library-static-vpcd-20261211T031319Z.log` (git-ignored).

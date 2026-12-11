@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# Builds the REV6-A1 sibling fixture: package libsib (A000000151000008) with
+# two applets that share the RTK-01 library static sio.contract.Registry.slot,
+# and package libforeign (A000000151000009), the same reader in another
+# package, as the denial control.
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+source_root="${repo_root}/tests/fixtures/local/same_cap_library_static_fixture"
+build_dir="${repo_root}/build/same-cap-library-static-fixture"
+contract="${repo_root}/build/review-20261207-rtk01/caps"
+kit="$("${repo_root}/tools/fixture-path" toolchain.jc305)"
+java8_home="${JAVA8_HOME:-${repo_root}/.local-toolchain/java8}"
+
+bash "${repo_root}/tests/redteam/review-20261207-rtk01/build-fixture.sh" > /dev/null
+rm -rf "${build_dir}"
+mkdir -p "${build_dir}/classes" "${build_dir}/cap"
+"${repo_root}/tools/env" "${java8_home}/bin/javac" \
+  -source 1.7 -target 1.7 -Xlint:-options \
+  -classpath "${kit}/lib/api_classic.jar:${contract}/contract-classes" \
+  -d "${build_dir}/classes" "${source_root}"/*.java
+env "JAVA_HOME=${java8_home}" "PATH=${java8_home}/bin:${PATH}" \
+  "${repo_root}/tools/env" java "-Duser.home=${build_dir}" "-Djc.home=${kit}" \
+  -cp "${kit}/lib/tools.jar" com.sun.javacard.converter.Main -nobanner -i \
+  -exportpath "${kit}/api_export_files:${contract}/contract-exp" \
+  -classdir "${build_dir}/classes" -d "${build_dir}/cap" -out CAP \
+  -applet 0xA0:0x00:0x00:0x01:0x51:0x00:0x00:0x08:0x01 libsib.WriterApplet \
+  -applet 0xA0:0x00:0x00:0x01:0x51:0x00:0x00:0x08:0x02 libsib.ReaderApplet \
+  libsib 0xA0:0x00:0x00:0x01:0x51:0x00:0x00:0x08 1.0
+mkdir -p "${build_dir}/foreign-src/libforeign" "${build_dir}/foreign-classes"
+sed 's/^package libsib;/package libforeign;/' "${source_root}/ReaderApplet.java" \
+  > "${build_dir}/foreign-src/libforeign/ReaderApplet.java"
+"${repo_root}/tools/env" "${java8_home}/bin/javac" \
+  -source 1.7 -target 1.7 -Xlint:-options \
+  -classpath "${kit}/lib/api_classic.jar:${contract}/contract-classes" \
+  -d "${build_dir}/foreign-classes" "${build_dir}/foreign-src/libforeign/ReaderApplet.java"
+env "JAVA_HOME=${java8_home}" "PATH=${java8_home}/bin:${PATH}" \
+  "${repo_root}/tools/env" java "-Duser.home=${build_dir}" "-Djc.home=${kit}" \
+  -cp "${kit}/lib/tools.jar" com.sun.javacard.converter.Main -nobanner -i \
+  -exportpath "${kit}/api_export_files:${contract}/contract-exp" \
+  -classdir "${build_dir}/foreign-classes" -d "${build_dir}/cap" -out CAP \
+  -applet 0xA0:0x00:0x00:0x01:0x51:0x00:0x00:0x09:0x01 libforeign.ReaderApplet \
+  libforeign 0xA0:0x00:0x00:0x01:0x51:0x00:0x00:0x09 1.0
+test -f "${build_dir}/cap/libsib/javacard/libsib.cap"
+test -f "${build_dir}/cap/libforeign/javacard/libforeign.cap"
+echo "SAME_CAP_LIBRARY_STATIC_FIXTURE:PASS ${build_dir}/cap/libsib/javacard/libsib.cap"

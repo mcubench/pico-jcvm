@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# REV6-A1: sibling applets of one package share an array through a library
+# static (normal max_crypto PC VM); a foreign package is denied.
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+"${repo_root}/tools/build-pc" --profile max_crypto > /dev/null
+timeout 600 "${repo_root}/tools/env" python3 \
+  "${repo_root}/tests/integration/same_cap_library_static_vpcd_test.py"
