@@ -47219,3 +47219,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: T8 option 1 had 1,901 methods and peak storage 72,879/98,304 B (`20261121-1226-t8-option1-pass`). Option 2 had peak 13,201 B (`20261120-1515-t8-option2-pass`). These are aggregate C1–C4 workload and headroom evidence. The archived C5 restore cases 95–98 and saved-state APDU 410 remain scoped VPCD evidence. The new hardware cases directly cover retained alias identity and record growth throughout each repeat workload.
 - Decision: Reuse T8 for long campaigns. Keep physical retained-handle counts and per-APDU flash-write measurements separate from normal-image inventory evidence.
 - Artifacts/logs: `build/resource02-physical-isolated/build/resource02-*.out`, `build/resource02-*-cold-inventory-emulator.log`; normal UF2 SHA-256 `d419a3179fbf324fafe4bd1ad4544e88bca9727f94a29f3d3476bd6be149a2bd`, empty-card package SHA-256 `b78e6095d457bb20e0ef3c709d76da73985d0c04291384a709fa81d0055de47b`.
+
+## 2026-12-12 Measure RESOURCE-02 flash writes and sampled handles
+
+- Step-Id: `20261212-2007-resource02-metrics`
+- Task: RESOURCE-02
+- When: '2026-12-12 20:05 CET' - '2026-12-12 20:19 CET'
+- Model: `GPT-6`
+- Change: Add a diagnostic metrics mode that primes persistent roots, forces fresh heap samples around 64 iterations, and reports flash-write counters independently of handle sampling.
+- Validation: The diagnostic max_crypto ARM rebuild had no warnings and EE11 passed the full VM cycle on UF2 `a0035b6315c54aecbd75eeebee2be66895bd15ece0ae129b8f4ce27e0182cc61`. All case workload APDUs returned 9000. Exact repeat APDUs on EE11 recorded zero sync_bytes and journal_bytes for aliases, AES, RSA and alternating RSA. Staged write_bytes were 0, 384, 384 and 3,200 respectively. The alias count held at five arrays and one instance after priming. The other three traces were incomplete, and the runner reported them as failures for the handle check. The normal empty-card image was restored and passed the finite runtime monitor.
+- Result: The diagnostic flash-write window is complete for the measured repeats. Physical live counts are verified only for aliases. Keep the four prior normal-image inventory results as acceptance evidence.
+- Decision: Continue with the remaining normal-image C5 restart cases. Keep incomplete diagnostic handle sampling open.
+- Artifacts/logs: `build/resource02-profile-isolated/build/resource02-physical.{0KbVhj,VbN6LF,XTCX5h,Bd28O3}/serial.log`; `build/resource02-profile-cycle.log`; `build/resource02-physical-isolated/build/resource02-normal-restore-runtime.log`.

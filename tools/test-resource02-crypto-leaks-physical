@@ -1,9 +1,15 @@
 #!/usr/bin/env bash
-# Compare committed record inventories around 64 iterations on a normal Pico.
+# Compare committed record inventories on a normal Pico, or collect diagnostic
+# handle and flash-write counters with --metrics.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 require_host_usb_access
-[[ $# -eq 2 ]] || die "usage: ./tools/test-resource02-crypto-leaks-physical 'exact reader' aes|rsa|aliases|rsa-alternate"
+metrics=0
+if [[ "${1:-}" == --metrics ]]; then
+  metrics=1
+  shift
+fi
+[[ $# -eq 2 ]] || die "usage: ./tools/test-resource02-crypto-leaks-physical [--metrics] 'exact reader' aes|rsa|aliases|rsa-alternate"
 reader="$1"
 case "$2" in
   aes) setup=30; repeat=31 ;;
@@ -18,6 +24,7 @@ results="$(mktemp -d "${repo_root}/build/resource02-physical.XXXXXX")"
 log="$results/run.log"
 gp_jar="${repo_root}/.local-toolchain/globalplatformpro/tool/target/gp.jar"
 owned=0
+monitor_pid=""
 gp() {
   timeout --kill-after=5s 120s "${repo_root}/tools/env" java -jar "$gp_jar" "--reader=$reader" "$@"
 }
@@ -27,6 +34,10 @@ registry() {
 cleanup() {
   local status=$? listing
   trap - EXIT
+  if [[ -n "$monitor_pid" ]]; then
+    kill "$monitor_pid" 2>/dev/null || true
+    wait "$monitor_pid" 2>/dev/null || true
+  fi
   if (( owned )); then
     if listing="$(gp --list 2>>"$log")" && grep -Fq "PKG: $package " <<< "$listing"; then
       gp --delete "$package" --force >>"$log" 2>&1 || status=1
@@ -57,7 +68,13 @@ inventory() {
 "${repo_root}/tools/build-resource02-crypto-probe"
 "${repo_root}/tools/env" javac -d "$results" "${repo_root}/tests/hardware/ApduTimer.java"
 physical_identity "$reader" "$log"
-grep -q ' mode=normal ' "$log" || die "RESOURCE-02 requires a normal image"
+if (( metrics )); then
+  grep -qx 'profiling=ON' "${repo_root}/build/arm/build-provenance.txt" ||
+    die "--metrics requires a profiling image"
+  grep -q ' mode=diagnostic ' "$log" || die "--metrics requires a diagnostic image"
+else
+  grep -q ' mode=normal ' "$log" || die "RESOURCE-02 inventory acceptance requires a normal image"
+fi
 chip="$(sed -n 's/^PHYSICAL:IDENTITY chip_id=\([^ ]*\) .*/\1/p' "$log")"
 listing="$(gp --list 2>>"$log")"
 original="$(registry <<< "$listing")"
@@ -69,6 +86,51 @@ owned=1
 cap="${repo_root}/build/resource02-crypto-probe/output/resource02-crypto-probe.cap"
 sha256sum "$cap" >>"$log"
 gp --install "$cap" >>"$log" 2>&1
+if (( metrics )); then
+  serial_log="$results/serial.log"
+  "${repo_root}/tools/monitor" --serial "$chip" --seconds 45 >"$serial_log" 2>&1 &
+  monitor_pid=$!
+  for (( attempt=0; attempt<30; attempt++ )); do
+    if grep -q '^MONITOR:START ' "$serial_log"; then break; fi
+    kill -0 "$monitor_pid" || die "serial monitor stopped; see $serial_log"
+    sleep 0.1
+  done
+  grep -q '^MONITOR:START ' "$serial_log" || die "serial monitor did not start"
+  # The first collection loads persistent roots before taking the paired samples.
+  apdus "SETUP=80${setup}000000" PRIME=8039000000 "WARM=80${repeat}000100" BEFORE=8039000000 \
+    "REPEAT=80${repeat}004000" AFTER=8039000000
+  wait "$monitor_pid"
+  monitor_pid=""
+  if grep -Eq '^TEST:FAIL|^FAULT|\*\*\* PANIC' "$serial_log"; then
+    die "runtime failure; see $serial_log"
+  fi
+  python3 - "$serial_log" "$repeat" "$2" <<'PY_METRICS'
+from pathlib import Path
+import re
+import sys
+
+log, repeat, name = sys.argv[1:]
+lines = Path(log).read_text(errors="replace").splitlines()
+counts = re.findall(r"^OBJECT_DELETION:HEAP_GC .* arrays_live=(\d+) instances_live=(\d+)$",
+                    "\n".join(lines), re.M)
+samples = [line for line in lines if line.startswith(f"CHOUPI:FS_APDU ins={repeat} ")]
+if len(samples) != 2:
+    raise SystemExit(f"RESOURCE02:FAIL missing paired flash samples in {log}")
+writes = re.search(r"\bsync_bytes=(\d+) .*\bjournal_bytes=(\d+)", samples[-1])
+if writes is None:
+    raise SystemExit(f"RESOURCE02:FAIL flash-write counters missing in {log}")
+sync, journal = writes.groups()
+print(f"RESOURCE02:FLASH case={name} iterations=64 sync_bytes={sync}"
+      f" journal_bytes={journal} serial_log={log}")
+if len(counts) != 3:
+    raise SystemExit(f"RESOURCE02:FAIL missing complete paired handle counts in {log}")
+if counts[-2] != counts[-1]:
+    raise SystemExit(f"RESOURCE02:FAIL retained handle counts changed: {counts[-2:]}")
+arrays, instances = counts[-1]
+print(f"RESOURCE02:HANDLES case={name} iterations=64 arrays={arrays} instances={instances}")
+PY_METRICS
+  exit 0
+fi
 apdus "SETUP=80${setup}000000" "WARM=80${repeat}000100"
 inventory before
 apdus "COLD_WARM=80${repeat}000100" "REPEAT=80${repeat}004000"

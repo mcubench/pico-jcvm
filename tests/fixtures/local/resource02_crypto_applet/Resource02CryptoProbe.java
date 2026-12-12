@@ -22,6 +22,7 @@ public final class Resource02CryptoProbe extends Applet {
   private static final byte INS_SETUP_RSA_ALTERNATE = (byte)0x36;
   private static final byte INS_REPEAT_RSA_ALTERNATE = (byte)0x37;
   private static final byte INS_GENERATE_RSA_MODULUS = (byte)0x38;
+  private static final byte INS_COLLECT = (byte)0x39;
 
   private static final byte[] AES_KEY_BYTES = {
       1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16};
@@ -82,6 +83,11 @@ public final class Resource02CryptoProbe extends Applet {
       case INS_GENERATE_RSA_MODULUS:
         generateRsaModulus(apdu, buffer[ISO7816.OFFSET_P1], count);
         return;
+      case INS_COLLECT:
+        // Force a new reachability pass even if the workload left the heap unchanged.
+        new Object();
+        JCSystem.requestObjectDeletion();
+        break;
       default:
         ISOException.throwIt(ISO7816.SW_INS_NOT_SUPPORTED);
     }
