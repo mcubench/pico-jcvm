@@ -1,0 +1,11 @@
+# Known non-SUCCESS ECTester results per suite (tab-separated: suite, value,
+# test description). tools/run-ectester-physical fails any other non-SUCCESS
+# result and any suite without results. Listing a result here records it as
+# known, not as correct: classification stays with PROFILE-01.
+# Observed on F42D, normal max_crypto, 2026-12-11 (CAPIN-06).
+default	FAILURE	No support for 112b ALG_EC_FP.
+default	FAILURE	No support for 163b ALG_EC_F2M.
+default	FAILURE	No support for 233b ALG_EC_F2M.
+default	FAILURE	No support for 283b ALG_EC_F2M.
+default	FAILURE	No support for 409b ALG_EC_F2M.
+default	FAILURE	No support for 571b ALG_EC_F2M.

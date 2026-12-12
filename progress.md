@@ -45956,3 +45956,20 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: a failed migration leaves the live array, the field and the store consistent, with no orphan body; a later store through the handle survives restart. Success-path records are unchanged. `CHOUPI:FS_APDU` metrics were not measured: reaching this path on hardware needs pre-migration legacy storage, which no archived state provides (see REV6-D RTK-H04).
 - Decision: fix status is left to the independent reviewer.
 - Artifacts/logs: `artifacts/logs/{dr12-legacy-migration-persistent-transaction,dr12-legacy-migration-unit-tier,dr12-legacy-migration-cycle-07E7,jcsystem-transaction-physical-20261212T070622Z}.log`.
+
+## 2026-12-12 Make the ECTester and CAPIN-05 oracles fail closed 6
+
+- Step-Id: `20261212-0816-dr12-test-oracles`
+- Task: DR-12-TEST-ORACLES (daily review 2026-12-12 findings 4–6) · CAPIN-05 / CAPIN-06 · INV-27 / SEC_INV_009
+- When: '2026-12-12 08:10 CET' - '2026-12-12 08:16 CET'
+- Model: `Claude Opus 5.5`
+- Change:
+  - `tools/run-ectester-physical` checks each suite with the new `tools/check-ectester-results`: a missing, unreadable or empty report fails, as does any non-SUCCESS result not listed for that suite in `tests/hardware/ectester_baseline.tsv`. The baseline lists the six `default` "No support" results seen on F42D on 2026-12-11 (112-bit FP and five F2M curves) as known, not as correct; classification stays with PROFILE-01.
+  - The wrapper arms package cleanup only after a successful listing shows the package absent. Cleanup deletes only a listed package, confirms its absence with a second listing and turns any cleanup failure into a nonzero exit (`ECTESTER:CLEANUP_PASS`/`FAIL`).
+  - `tests/hardware/RawLoadCodeProbe.java` (CAPIN-05 install-reject) accepts only a `GPException` with `sw=6F00`. Another status fails the case; host and transport exceptions already fall to the outer failure path.
+- Validation:
+  - `python3 tests/unit/ectester_results_test.py`: 6/0 (success, known failure, unknown failure, other-suite baseline, empty and unreadable report). The archived 2026-12-11 F42D reports pass against the baseline (default 7 success + 6 known, signature 23/23) and the default report fails without it (6 unexpected).
+  - On 07E74C5D7A038DEC (reader suffix `01 00`, normal UF2 `b546d940…a6ee`): `tools/test-cap-malformed-physical` `CAP_MALFORMED_PHYSICAL:PASS images=35 runtime=1 install_rejected=1` with `INSTALL refused sw=6F00`; `tools/run-ectester-physical '<reader>' signature` `status=PASS success=23 total=23` and `default` `status=PASS success=7 total=13 known=6 unexpected=0`, both `ECTESTER:DONE status=0` and `ECTESTER:CLEANUP_PASS`.
+- Result: the oracles now fail on empty, unexpected or wrongly-rejected outcomes and on cleanup failure. Finding 7 (library-static rollback accepted statuses) is not covered; it touches REV6-A1 tests in the Codex release-candidate batch.
+- Decision: fix status is left to the independent reviewer.
+- Artifacts/logs: `artifacts/logs/dr12-test-oracles-{cap-malformed,ectester-signature,ectester-default}-07E7.log`, `artifacts/results/ectester-20261212T070936Z/`, `artifacts/results/ectester-20261212T070958Z/`.

@@ -6,6 +6,7 @@ import java.nio.file.Path;
 import java.util.EnumSet;
 import java.util.List;
 import pro.javacard.capfile.AID;
+import pro.javacard.gp.GPException;
 import pro.javacard.gp.GPRegistryEntry;
 import apdu4j.core.CommandAPDU;
 import apdu4j.core.ResponseAPDU;
@@ -148,9 +149,18 @@ public final class RawLoadCodeProbe {
               new AID(appletAid), EnumSet.noneOf(GPRegistryEntry.Privilege.class), null);
           System.out.printf("RAW_INSTALL_REJECT:FAIL %s INSTALL accepted%n", file.getFileName());
           failures[0]++;
-        } catch (Exception refused) {
-          System.out.printf("RAW_INSTALL_REJECT:INFO %s INSTALL refused: %s%n",
-              file.getFileName(), refused.getMessage());
+        } catch (GPException refused) {
+          // Only the ROM validation refusal counts. Another status, or a
+          // host/transport error (caught below), means the parser was not
+          // shown to reject this CAP (daily review 2026-12-12 #6).
+          if (refused.sw == 0x6F00) {
+            System.out.printf("RAW_INSTALL_REJECT:INFO %s INSTALL refused sw=6F00%n",
+                file.getFileName());
+          } else {
+            System.out.printf("RAW_INSTALL_REJECT:FAIL %s INSTALL refused sw=%04X, expected 6F00: %s%n",
+                file.getFileName(), refused.sw, refused.getMessage());
+            failures[0]++;
+          }
         }
         String select = String.format("00A40400%02X%s00", appletAid.length, hexString(appletAid));
         if (!expect(channel, "SELECT refused applet", select, "6A82")) failures[0]++;

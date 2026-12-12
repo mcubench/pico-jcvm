@@ -1,0 +1,34 @@
+#!/usr/bin/env python3
+"""Check one ECTester XML report against the suite baseline.
+
+Usage: check-ectester-results REPORT.xml SUITE BASELINE.tsv
+Fails on a missing or empty report and on any non-SUCCESS result that the
+baseline does not list for SUITE.
+"""
+import sys
+import xml.etree.ElementTree as ET
+
+report, suite, baseline = sys.argv[1:4]
+try:
+    tests = ET.parse(report).getroot().find("tests")
+except (OSError, ET.ParseError) as error:
+    print(f"ECTESTER:SUITE {suite} status=FAIL reason=unreadable_report error={error}")
+    sys.exit(1)
+results = [(t.find("result").findtext("value"), t.findtext("desc") or "")
+           for t in (tests if tests is not None else [])]
+known = set()
+with open(baseline) as lines:
+    for line in lines:
+        if line.strip() and not line.startswith("#"):
+            name, value, desc = line.rstrip("\n").split("\t", 2)
+            if name == suite:
+                known.add((value, desc))
+unexpected = [r for r in results if r[0] != "SUCCESS" and r not in known]
+for value, desc in unexpected:
+    print(f"ECTESTER:UNEXPECTED suite={suite} value={value} desc={desc}")
+ok = bool(results) and not unexpected
+print(f"ECTESTER:SUITE {suite} status={'PASS' if ok else 'FAIL'} "
+      f"success={sum(r[0] == 'SUCCESS' for r in results)} total={len(results)} "
+      f"known={sum(r[0] != 'SUCCESS' for r in results) - len(unexpected)} "
+      f"unexpected={len(unexpected)}")
+sys.exit(0 if ok else 1)

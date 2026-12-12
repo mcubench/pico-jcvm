@@ -597,12 +597,12 @@ without changing independent or formal verdicts.
   persistent array cannot be re-serialized from flash. Physical evidence
   needs legacy storage.
 - [ ] **DR-12-TEST-ORACLES · CAPIN-05/06 · INV-27 / SEC_INV_009.**
-  **In progress (Claude, 2026-12-12).** Daily review 2026-12-12 findings
-  4–6: `tools/run-ectester-physical` reports success with failed or empty
-  results and can delete a pre-existing package; `RawLoadCodeProbe`
-  accepts any exception as the CAPIN-05 refusal. Require nonempty results
-  within a suite baseline, confirmed package absence before cleanup, and
-  exactly `6F00` for the CAPIN-05 refusal.
+  Implemented, awaiting independent review (`20261212-0816-dr12-test-oracles`).
+  Daily review 2026-12-12 findings 4–6: ECTester suites now need nonempty
+  results within `tests/hardware/ectester_baseline.tsv`, cleanup is armed
+  only after a confirmed absent package and its failure fails the run, and
+  the CAPIN-05 refusal must be `6F00`. Finding 7 (library-static rollback
+  statuses) remains open.
 
 ## Open review acceptance
 
