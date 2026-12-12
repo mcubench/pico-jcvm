@@ -11,6 +11,7 @@ import javacard.security.DESKey;
 import javacard.security.KeyBuilder;
 import javacard.security.Key;
 import javacard.security.RSAPrivateKey;
+import javacardx.crypto.AEADCipher;
 import javacardx.crypto.Cipher;
 
 /** Minimal physical test for transient-key lifetime retained by Cipher. */
@@ -132,9 +133,10 @@ public final class CipherLifecycleProbe extends Applet {
     retainedRsaKey.setExponent(exponent, (short)0, (short)exponent.length);
   }
 
-  private static byte testRsaCipherAfterRestore() {
+  private static byte testRsaCipherAfterRestore(boolean reinitialize) {
     try {
-      retainedRsaCipher.init(retainedRsaKey, Cipher.MODE_DECRYPT);
+      if (reinitialize)
+        retainedRsaCipher.init(retainedRsaKey, Cipher.MODE_DECRYPT);
       byte[] input = new byte[64];
       byte[] output = new byte[64];
       for (short i = 0; i < 64; i++) input[i] = (byte)i;
@@ -428,6 +430,204 @@ public final class CipherLifecycleProbe extends Applet {
     }
   }
 
+  private static boolean checkAbortCoherence(
+      Cipher cipher, Key key, byte algorithm, short blockSize,
+      short inputLength, short updateLength, byte[] input, byte[] iv,
+      byte[] expected, byte[] actual) {
+    boolean ecb = (algorithm >= Cipher.ALG_DES_ECB_NOPAD &&
+                   algorithm <= Cipher.ALG_DES_ECB_PKCS5) ||
+                  algorithm == Cipher.ALG_AES_BLOCK_128_ECB_NOPAD ||
+                  (algorithm >= Cipher.ALG_AES_ECB_ISO9797_M1 &&
+                   algorithm <= Cipher.ALG_AES_ECB_PKCS5);
+    if (ecb) {
+      cipher.init(key, Cipher.MODE_ENCRYPT);
+    } else {
+      cipher.init(key, Cipher.MODE_ENCRYPT, iv, (short)0, blockSize);
+    }
+    short expectedLength = cipher.doFinal(
+        input, (short)0, inputLength, expected, (short)0);
+    if (ecb) {
+      cipher.init(key, Cipher.MODE_ENCRYPT);
+    } else {
+      cipher.init(key, Cipher.MODE_ENCRYPT, iv, (short)0, blockSize);
+    }
+    JCSystem.beginTransaction();
+    short produced;
+    try {
+      produced = cipher.update(input, (short)0, updateLength, actual, (short)0);
+    } catch (CryptoException exception) {
+      JCSystem.abortTransaction();
+      throw exception;
+    }
+    JCSystem.abortTransaction();
+    produced += cipher.doFinal(input, updateLength,
+        (short)(inputLength - updateLength), actual, produced);
+    if (produced != expectedLength) return false;
+    for (short i = 0; i < produced; i++) {
+      if (actual[i] != expected[i]) return false;
+    }
+    return true;
+  }
+
+  private static boolean checkAeadAbortCoherence(
+      AEADCipher cipher, AESKey key, boolean ccm,
+      short inputLength, short updateLength, byte[] input, byte[] nonce,
+      byte[] expected, byte[] actual) {
+    if (ccm) {
+      cipher.init(key, Cipher.MODE_ENCRYPT, nonce, (short)0, (short)12,
+                  (short)8, inputLength, (short)16);
+    } else {
+      cipher.init(key, Cipher.MODE_ENCRYPT, nonce, (short)0, (short)12);
+    }
+    cipher.updateAAD(input, (short)0, (short)8);
+    short expectedLength = cipher.doFinal(
+        input, (short)0, inputLength, expected, (short)0);
+    expectedLength += cipher.retrieveTag(expected, expectedLength, (short)16);
+    if (ccm) {
+      cipher.init(key, Cipher.MODE_ENCRYPT, nonce, (short)0, (short)12,
+                  (short)8, inputLength, (short)16);
+    } else {
+      cipher.init(key, Cipher.MODE_ENCRYPT, nonce, (short)0, (short)12);
+    }
+    JCSystem.beginTransaction();
+    short produced;
+    try {
+      cipher.updateAAD(input, (short)0, (short)8);
+      produced = cipher.update(input, (short)0, updateLength, actual, (short)0);
+    } catch (CryptoException exception) {
+      JCSystem.abortTransaction();
+      throw exception;
+    }
+    JCSystem.abortTransaction();
+    produced += cipher.doFinal(input, updateLength,
+        (short)(inputLength - updateLength), actual, produced);
+    produced += cipher.retrieveTag(actual, produced, (short)16);
+    if (produced != expectedLength) return false;
+    for (short i = 0; i < produced; i++) {
+      if (actual[i] != expected[i]) return false;
+    }
+    return true;
+  }
+
+  private static byte testKeySizeChangesSurviveAbort() {
+    byte[] input = JCSystem.makeTransientByteArray(
+        (short)128, JCSystem.CLEAR_ON_RESET);
+    byte[] expected = JCSystem.makeTransientByteArray(
+        (short)128, JCSystem.CLEAR_ON_RESET);
+    byte[] actual = JCSystem.makeTransientByteArray(
+        (short)128, JCSystem.CLEAR_ON_RESET);
+    for (short i = 0; i < input.length; i++) input[i] = (byte)i;
+    try {
+      AESKey wideKey = (AESKey)KeyBuilder.buildKey(
+          KeyBuilder.TYPE_AES, KeyBuilder.LENGTH_AES_256, false);
+      wideKey.setKey(input, (short)0);
+      Cipher reference = Cipher.getInstance(
+          Cipher.ALG_AES_BLOCK_128_ECB_NOPAD, false);
+      reference.init(wideKey, Cipher.MODE_ENCRYPT);
+      reference.doFinal(input, (short)0, (short)16, expected, (short)0);
+      Cipher resized = Cipher.getInstance(
+          Cipher.ALG_AES_BLOCK_128_ECB_NOPAD, false);
+      resized.init(retainedKey, Cipher.MODE_ENCRYPT);
+      JCSystem.beginTransaction();
+      resized.init(wideKey, Cipher.MODE_ENCRYPT);
+      JCSystem.abortTransaction();
+      short length = resized.doFinal(input, (short)0, (short)16, actual, (short)0);
+      if (length != 16) return 0x21;
+      for (short i = 0; i < length; i++) {
+        if (actual[i] != expected[i]) return 0x22;
+      }
+
+      RSAPrivateKey wideRsa = (RSAPrivateKey)KeyBuilder.buildKey(
+          KeyBuilder.TYPE_RSA_PRIVATE, KeyBuilder.LENGTH_RSA_1024, false);
+      byte[] modulus = new byte[128];
+      byte[] exponent = new byte[128];
+      modulus[0] = 0x7f;
+      for (short i = 1; i < modulus.length; i++) modulus[i] = (byte)0xff;
+      exponent[127] = 1;
+      wideRsa.setModulus(modulus, (short)0, (short)modulus.length);
+      wideRsa.setExponent(exponent, (short)0, (short)exponent.length);
+      Cipher rsa = Cipher.getInstance(Cipher.ALG_RSA_NOPAD, false);
+      rsa.init(retainedRsaKey, Cipher.MODE_DECRYPT);
+      JCSystem.beginTransaction();
+      rsa.init(wideRsa, Cipher.MODE_DECRYPT);
+      JCSystem.abortTransaction();
+      length = rsa.doFinal(input, (short)0, (short)128, actual, (short)0);
+      if (length != 128) return 0x23;
+      for (short i = 0; i < length; i++) {
+        if (actual[i] != input[i]) return 0x24;
+      }
+      return 1;
+    } catch (CryptoException exception) {
+      if (JCSystem.getTransactionDepth() != 0) JCSystem.abortTransaction();
+      return (byte)(0x40 | exception.getReason());
+    }
+  }
+
+  private static byte testAllSymmetricModesSurviveAbort() {
+    byte[] input = JCSystem.makeTransientByteArray(
+        (short)64, JCSystem.CLEAR_ON_RESET);
+    byte[] iv = JCSystem.makeTransientByteArray(
+        (short)16, JCSystem.CLEAR_ON_RESET);
+    byte[] expected = JCSystem.makeTransientByteArray(
+        (short)80, JCSystem.CLEAR_ON_RESET);
+    byte[] actual = JCSystem.makeTransientByteArray(
+        (short)80, JCSystem.CLEAR_ON_RESET);
+    for (short i = 0; i < input.length; i++) input[i] = (byte)(i * 3 + 1);
+    for (short i = 0; i < iv.length; i++) iv[i] = (byte)(0x20 + i);
+    try {
+      DESKey desKey = (DESKey)KeyBuilder.buildKey(
+          KeyBuilder.TYPE_DES, KeyBuilder.LENGTH_DES, false);
+      desKey.setKey(input, (short)0);
+      AESKey xtsKey = (AESKey)KeyBuilder.buildKey(
+          KeyBuilder.TYPE_AES, KeyBuilder.LENGTH_AES_256, false);
+      xtsKey.setKey(input, (short)0);
+      byte[] algorithms = {
+          Cipher.ALG_DES_CBC_NOPAD, Cipher.ALG_DES_CBC_ISO9797_M1,
+          Cipher.ALG_DES_CBC_ISO9797_M2, Cipher.ALG_DES_CBC_PKCS5,
+          Cipher.ALG_DES_ECB_NOPAD, Cipher.ALG_DES_ECB_ISO9797_M1,
+          Cipher.ALG_DES_ECB_ISO9797_M2, Cipher.ALG_DES_ECB_PKCS5,
+          Cipher.ALG_AES_BLOCK_128_CBC_NOPAD, Cipher.ALG_AES_CBC_ISO9797_M1,
+          Cipher.ALG_AES_CBC_ISO9797_M2, Cipher.ALG_AES_CBC_PKCS5,
+          Cipher.ALG_AES_BLOCK_128_ECB_NOPAD, Cipher.ALG_AES_ECB_ISO9797_M1,
+          Cipher.ALG_AES_ECB_ISO9797_M2, Cipher.ALG_AES_ECB_PKCS5,
+          Cipher.ALG_AES_CTR,
+          (byte)28, (byte)29}; // JC 3.1 AES-CFB and AES-XTS algorithm IDs.
+      for (short algorithmIndex = 0;
+           algorithmIndex < algorithms.length; algorithmIndex++) {
+        byte algorithm = algorithms[algorithmIndex];
+        short blockSize = (short)(algorithmIndex < 8 ? 8 : 16);
+        Key key = algorithmIndex == 18 ? xtsKey :
+            algorithmIndex >= 8 ? retainedKey : desKey;
+        Cipher cipher = Cipher.getInstance(algorithm, false);
+        for (short grown = 0; grown < 2; grown++) {
+          short inputLength = (short)(blockSize * (grown == 0 ? 2 : 4));
+          short updateLength = (short)(blockSize * (grown == 0 ? 1 : 3) +
+                                       (grown == 0 ? -1 : 1));
+          if (!checkAbortCoherence(cipher, key, algorithm, blockSize,
+                  inputLength, updateLength, input, iv, expected, actual)) {
+            return (byte)(0x20 + algorithmIndex + grown * 0x20);
+          }
+        }
+      }
+      for (short ccm = 0; ccm < 2; ccm++) {
+        AEADCipher cipher = (AEADCipher)Cipher.getInstance(
+            ccm == 0 ? AEADCipher.ALG_AES_GCM : AEADCipher.ALG_AES_CCM, false);
+        for (short grown = 0; grown < 2; grown++) {
+          short inputLength = (short)(grown == 0 ? 32 : 64);
+          short updateLength = (short)(grown == 0 ? 15 : 49);
+          if (!checkAeadAbortCoherence(cipher, retainedKey, ccm != 0,
+                  inputLength, updateLength, input, iv, expected, actual)) {
+            return (byte)(0x60 + ccm + grown * 0x10);
+          }
+        }
+      }
+      return testKeySizeChangesSurviveAbort();
+    } catch (CryptoException exception) {
+      if (JCSystem.getTransactionDepth() != 0) JCSystem.abortTransaction();
+      return (byte)(0x40 | exception.getReason());
+    }
+  }
+
   public static void install(byte[] data, short offset, byte length) {
     new CipherLifecycleProbe();
   }
@@ -457,17 +657,9 @@ public final class CipherLifecycleProbe extends Applet {
         result = 0x6e;
       }
     } else if (instruction == (byte)0x0F) {
-      try {
-        retainedCipher.doFinal(new byte[0], (short)0, (short)0,
-                               new byte[16], (short)0);
-        result = 0x75;
-      } catch (CryptoException exception) {
-        result = (byte)(0x40 | exception.getReason());
-      } catch (Exception exception) {
-        result = 0x6f;
-      }
+      result = testRsaCipherAfterRestore(false);
     } else if (instruction == (byte)0x10) {
-      result = testRsaCipherAfterRestore();
+      result = testRsaCipherAfterRestore(true);
     } else if (instruction == (byte)0x11) {
       result = testBufferedCipherInput(buffer, apdu.setIncomingAndReceive());
     } else if (instruction == (byte)0x12) {
@@ -481,6 +673,8 @@ public final class CipherLifecycleProbe extends Applet {
       result = testEmptyFinalAfterAlignedUpdate();
     } else if (instruction == (byte)0x16) {
       result = testMethod2PaddingBounds();
+    } else if (instruction == (byte)0x17) {
+      result = testAllSymmetricModesSurviveAbort();
     } else if (instruction == (byte)0x09) {
       try {
         AESKey temporaryKey = (AESKey)KeyBuilder.buildKey(

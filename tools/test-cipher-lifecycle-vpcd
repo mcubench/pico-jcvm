@@ -47,15 +47,19 @@ add_apdu 8004000000 019000 # Refresh the Cipher copy before reader reset.
 add_apdu 800B000000 019000
 args+=(--reset-after-custom-apdu 19)
 add_apdu 8002000000 019000 # Refill AES source after reset.
-add_apdu 8005000000 449000 # Reset cleared Cipher initialization state.
+add_apdu 8005000000 019000 # Refilled transient key works with restored init.
 add_apdu 800D000000 019000 # Refill RSA source after reset.
-add_apdu 800C000000 449000 # Reset cleared Cipher initialization state.
+add_apdu 800C000000 019000 # Refilled transient key works with restored init.
+add_apdu 8017000000 019000 # RV-08 all-symmetric-mode update/abort/final matrix.
 args+=(
-  --resume-apdu 8005000000 --expect-resume-apdu-response 449000
-  --resume-apdu 800C000000 --expect-resume-apdu-response 449000
+  --resume-apdu 8005000000 --expect-resume-apdu-response 429000
+  --resume-apdu 800C000000 --expect-resume-apdu-response 429000
   # Ensure restored transient key arrays retain usable logical capacities.
   --resume-apdu 8002000000 --expect-resume-apdu-response 019000
   --resume-apdu 800D000000 --expect-resume-apdu-response 019000
+  --resume-apdu 8017000000 --expect-resume-apdu-response 019000
+  --resume-apdu 800E000000 --expect-resume-apdu-response 019000
+  --resume-apdu 800F000000 --expect-resume-apdu-response 019000
 )
 
 printf 'VPCD:LOG %s\n' "${log}"

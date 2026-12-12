@@ -132,7 +132,8 @@ std::shared_ptr<JC_Instance> aeadCipherInstance(jref_t reference) {
 }
 
 std::shared_ptr<JC_Array> byteArray(JC_Instance &instance, uint16_t field) {
-  const jref_t reference = instance.getField_Reference(field);
+  jref_t reference = instance.getNativeSessionField_Reference(field);
+  if (reference.isNullPointer()) reference = instance.getField_Reference(field);
   if (reference.isNullPointer()) throw Exceptions::NullPointerException;
   auto array = Context::getActiveContext().getHeap().getArray(reference);
   if (!array || array->getType() != JAVA_ARRAY_T_BYTE)
@@ -149,16 +150,24 @@ jref_t allocateByteArray(uint16_t length) {
 }
 
 void setByteArray(JC_Instance &instance, uint16_t field, uint16_t length) {
-  instance.setField_Reference(field, allocateByteArray(length));
+  const jref_t reference = allocateByteArray(length);
+  // Rollback may restore the persistent identity; the live native reference
+  // must stay paired with the nontransactional workspace bytes and counters.
+  instance.setField_Reference(field, reference);
+  instance.setNativeSessionField_Reference(field, reference);
 }
 
 void ensureTransientByteArray(JC_Instance &instance, const uint16_t field,
                               const uint16_t minimumLength) {
-  const jref_t reference = instance.getField_Reference(field);
+  const jref_t nativeReference = instance.getNativeSessionField_Reference(field);
+  const jref_t reference = nativeReference.isNullPointer()
+      ? instance.getField_Reference(field) : nativeReference;
   if (!reference.isNullPointer()) {
     auto array = Context::getActiveContext().getHeap().getArray(reference);
     if (array && array->getType() == JAVA_ARRAY_T_BYTE &&
         array->isTransientArray() && array->size() >= minimumLength) {
+      if (nativeReference.isNullPointer())
+        instance.setNativeSessionField_Reference(field, reference);
       return;
     }
   }
@@ -180,6 +189,8 @@ void ensureCapacity(JC_Instance &cipher, uint16_t wanted) {
   for (uint16_t i = 0; i < oldLength; ++i)
     next->setByteEntry(i, current->getByteEntry(i));
   cipher.setField_Reference(
+      ROM_FIELD_INDEX_JAVACARDX_CRYPTO_CIPHER_CIPHER_BUFFERED, nextRef);
+  cipher.setNativeSessionField_Reference(
       ROM_FIELD_INDEX_JAVACARDX_CRYPTO_CIPHER_CIPHER_BUFFERED, nextRef);
 }
 
@@ -525,7 +536,9 @@ namespace {
 
 void allocateKeyWorkspace(JC_Instance &cipher, uint16_t field,
                           uint16_t length, ClearEvent event) {
-  const jref_t currentReference = cipher.getField_Reference(field);
+  const jref_t nativeReference = cipher.getNativeSessionField_Reference(field);
+  const jref_t currentReference = nativeReference.isNullPointer()
+      ? cipher.getField_Reference(field) : nativeReference;
   if (!currentReference.isNullPointer()) {
     auto current = Context::getActiveContext().getHeap().getArray(
         currentReference);
@@ -535,12 +548,16 @@ void allocateKeyWorkspace(JC_Instance &cipher, uint16_t field,
     if (current && current->getType() == JAVA_ARRAY_T_BYTE &&
         current->isTransientArray() && current->getClearEvent() == event &&
         current->size() == length) {
+      if (nativeReference.isNullPointer())
+        cipher.setNativeSessionField_Reference(field, currentReference);
       return;
     }
   }
   Heap &heap = Context::getActiveContext().getHeap();
-  cipher.setField_Reference(field, heap.addTransientArray(
-      length, JAVA_ARRAY_T_BYTE, event));
+  const jref_t replacement = heap.addTransientArray(
+      length, JAVA_ARRAY_T_BYTE, event);
+  cipher.setField_Reference(field, replacement);
+  cipher.setNativeSessionField_Reference(field, replacement);
 }
 
 void checkKeyWorkspace(JC_Instance &cipher) {
