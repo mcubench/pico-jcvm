@@ -46675,3 +46675,17 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: on the current image, package DELETE gives back all persistent space and preserves the other instances over repeated cycles.
 - Decision: still open are full API sweeps (support or performance runs, which write much more state) and the per-record inventory that the TODO entry names.
 - Artifacts/logs: `artifacts/logs/delete-compaction-physical-20261212T112513Z.log`.
+
+## 2026-12-12 Read persistent boolean arrays across a restart on hardware 2
+
+- Step-Id: `20261212-1228-rv26-persistent-boolean-physical`
+- Task: RV-20261106-26 (carried-forward physical case; offline fix `a811c6f3`)
+- When: '2026-12-12 12:26 CET' - '2026-12-12 12:28 CET'
+- Model: `Claude Opus 5.5`
+- Change:
+  - The execution-budget fixture gains INS 04, which stores persistent `boolean[]` fields of length 0, 1 and 5 (`true`; `true,false,true,true,false`). INS 05 returns their lengths and elements as bytes, or `6985` before INS 04.
+  - New `tools/test-persistent-boolean-physical`: install the fixture, check `6985`, run INS 04 then INS 05 (`000101050100010100`), restart the firmware (1200-baud touch, then `picotool reboot -a`), run INS 05 again, delete the package.
+- Validation: 07E74C5D7A038DEC (normal `8408b758…`): `PERSISTENT_BOOLEAN_PHYSICAL:PASS` with 3 checks and `CLEANUP_PASS`. `tools/test-execution-budget-vpcd` still passes 8/0.
+- Result: persistent boolean element reads are exact before and after a restart that restores the arrays from flash.
+- Decision: actual USB power removal remains, under PERSIST-02.
+- Artifacts/logs: `artifacts/logs/persistent-boolean-physical-20261212T112742Z.log`.
