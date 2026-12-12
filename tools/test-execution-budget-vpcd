@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# RV-20261106-14 on the emulator: with a 2 s applet execution budget
+# (CHOUPI_PC_EXECUTION_BUDGET_MS), an infinite loop inside a transaction and
+# one three frames deep each end with 6400 in the same emulator process; the
+# next command sees the counter rolled back and no open transaction, and a
+# fresh command still answers.
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+profile="${JCVM_PROFILE:-max_crypto}"
+build="${repo_root}/build/execution-budget-fixture"
+log="${repo_root}/artifacts/logs/execution-budget-vpcd-$(date -u +%Y%m%dT%H%M%SZ).log"
+
+"${repo_root}/tools/build-pc" --profile "${profile}"
+"${repo_root}/tools/build-execution-budget-fixture"
+
+args=(
+  --emulator "${repo_root}/build/choupi-pc/choupi"
+  --flash-copy "${build}/vpcd-flash.bin"
+  --cap-code "${build}/load-code.bin"
+  --rom-mask "${repo_root}/build/choupi-pc/flash"
+  --applet-aid A0000001510000007101
+  --package-id 59
+  --passes 1
+  --connect-timeout 300
+  --apdu-timeout 20
+  --log "${log}"
+  --apdu 00A404000AA000000151000000710100 --expect-apdu-response 9000
+  --apdu 8003000000 --expect-apdu-response 0000009000
+  --apdu 8001000000 --expect-apdu-response 6400
+  --apdu 8003000000 --expect-apdu-response 0000009000
+  --apdu 8002000000 --expect-apdu-response 6400
+  --apdu 8003000000 --expect-apdu-response 0000009000
+)
+printf 'VPCD:LOG %s\n' "${log}"
+start=$(date +%s)
+CHOUPI_PC_EXECUTION_BUDGET_MS=2000 "${repo_root}/tools/env" python3 \
+  "${repo_root}/tests/integration/pc_vpcd_applet_test.py" "${args[@]}"
+printf 'EXECUTION_BUDGET:ELAPSED seconds=%s\n' "$(( $(date +%s) - start ))"

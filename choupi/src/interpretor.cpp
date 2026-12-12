@@ -41,20 +41,53 @@
 
 #include <cstdio>
 #include <cstdlib>
+#include <chrono>
 #include <cstring>
 
 #ifndef PC_VERSION
 extern "C" void choupi_watchdog_update(void);
 extern "C" void choupi_vm_cooperative_progress(void);
 extern "C" uint32_t choupi_time_us_32(void);
+#endif
 static jcvm::ExecutionBudget applet_execution_budget;
 // One APDU may generate several RSA-4096 key pairs (JCAlgTest prepares two,
 // plus a retry each); one took up to 356 s on hardware, so 600 s expired
 // mid-generation. Stays below the 4,295 s wrap of the 32-bit us clock.
 static constexpr uint32_t kAppletExecutionBudgetUs = 3600000000u;
+static constexpr uint32_t kInstallExecutionBudgetUs = 5000000u;
+
+#ifdef PC_VERSION
+// RV-20261106-14: the emulator applies the same budgets on a monotonic clock
+// and recovers in-process. CHOUPI_PC_EXECUTION_BUDGET_MS (1..3600000)
+// shortens the applet budget so tests can reach it.
+static uint32_t vm_time_us_32() noexcept {
+  static const auto origin = std::chrono::steady_clock::now();
+  return static_cast<uint32_t>(
+      std::chrono::duration_cast<std::chrono::microseconds>(
+          std::chrono::steady_clock::now() - origin)
+          .count());
+}
+
+static uint32_t applet_execution_budget_us() noexcept {
+  static const uint32_t budget_us = [] {
+    const char *value = std::getenv("CHOUPI_PC_EXECUTION_BUDGET_MS");
+    if (value == nullptr) return kAppletExecutionBudgetUs;
+    char *end = nullptr;
+    const unsigned long ms = std::strtoul(value, &end, 10);
+    return end != value && *end == '\0' && ms >= 1 && ms <= 3600000ul
+               ? static_cast<uint32_t>(ms * 1000ul)
+               : kAppletExecutionBudgetUs;
+  }();
+  return budget_us;
+}
+#else
+static uint32_t vm_time_us_32() noexcept { return choupi_time_us_32(); }
+static uint32_t applet_execution_budget_us() noexcept {
+  return kAppletExecutionBudgetUs;
+}
 
 extern "C" bool choupi_vm_native_progress(void) {
-  const uint32_t now_us = choupi_time_us_32();
+  const uint32_t now_us = vm_time_us_32();
   applet_execution_budget.reportProgress(now_us);
   return !applet_execution_budget.expired(now_us);
 }
@@ -195,13 +228,10 @@ struct GlobalArrayReleaseGuard {
 uint16_t Interpretor::run() noexcept {
   GlobalArrayReleaseGuard install_array_guard;
 
-#ifndef PC_VERSION
-  const uint32_t applet_execution_budget_us =
-      this->installMethodEntry ? 5000000u : kAppletExecutionBudgetUs;
   jcvm::ExecutionBudgetScope execution_scope(
-      applet_execution_budget, this->startsAtMethodOffset,
-      choupi_time_us_32(), applet_execution_budget_us);
-#endif
+      applet_execution_budget, this->startsAtMethodOffset, vm_time_us_32(),
+      this->installMethodEntry ? kInstallExecutionBudgetUs
+                               : applet_execution_budget_us());
   Context &context = this->getCurrentContext();
   Context::ActiveScope active_context(context);
   Package package = context.getCurrentPackage();
@@ -442,9 +472,7 @@ uint16_t Interpretor::run() noexcept {
     }
   }
 #endif
-#ifndef PC_VERSION
-  applet_execution_budget.reportProgress(choupi_time_us_32());
-#endif
+  applet_execution_budget.reportProgress(vm_time_us_32());
   while (stack.frameDepth() > this->entryFrameDepth) {
 #if defined(PICO_BUILD) && defined(CHOUPI_ENABLE_PROFILING)
     vm_perf::Instruction vm_timing;
@@ -505,8 +533,7 @@ uint16_t Interpretor::run() noexcept {
     this->opcode_history = (this->opcode_history << 8) | bytecode;
     this->depth_history = (this->depth_history << 8) | operand_depth;
 #endif
-#ifndef PC_VERSION
-#ifdef CHOUPI_ENABLE_TELEMETRY
+#if !defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
     if (this->startsAtMethodOffset) {
       choupi_install_trace(
           static_cast<uint32_t>(reinterpret_cast<uintptr_t>(instruction_pc)),
@@ -517,9 +544,9 @@ uint16_t Interpretor::run() noexcept {
     // entries share its immutable deadline; native progress updates only the
     // service timestamp and cannot renew the execution budget.
     if (this->startsAtMethodOffset && (instruction_count & 0xffu) == 0 &&
-        applet_execution_budget.expired(choupi_time_us_32())) {
+        applet_execution_budget.expired(vm_time_us_32())) {
       this->last_exception_id = Exceptions::RuntimeException;
-#ifdef CHOUPI_ENABLE_TELEMETRY
+#if !defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
       this->last_exception_opcode = bytecode;
       this->last_exception_pc =
           static_cast<uint32_t>(reinterpret_cast<uintptr_t>(instruction_pc));
@@ -538,7 +565,6 @@ uint16_t Interpretor::run() noexcept {
       stack.unwindToDepth(this->entryFrameDepth);
       return this->status_word;
     }
-#endif
 #if defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
     if (progress_interval != 0 &&
         instruction_count % progress_interval == 0) {

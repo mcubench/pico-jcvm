@@ -46392,3 +46392,26 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   - `artifacts/logs/exception-field-physical-20261212T083407Z.log` (telemetry, all four kinds)
   - `artifacts/logs/exception-field-physical-20261212T083455Z.log` (telemetry, int and reference)
   - `artifacts/logs/cycle-choupi-20261212T083203Z.log`, `artifacts/logs/cycle-choupi-20261212T083334Z.log`, `artifacts/logs/cycle-choupi-20261212T083607Z.log`
+
+## 2026-12-12 Apply the VM execution budget on the PC emulator 6
+
+- Step-Id: `20261212-0943-rv14-pc-execution-budget`
+- Task: RV-20261106-14 (EMU-01 / HARD-01)
+- When: '2026-12-12 09:37 CET' - '2026-12-12 09:43 CET'
+- Model: `Claude Opus 5.5`
+- Change:
+  - `choupi/src/interpretor.cpp`: the execution budget, which was excluded by `#ifndef PC_VERSION`, is now shared code. That covers the top-level budget scope, the immutable deadline shared by nested entries, the 256-instruction expiry check that unwinds to the entry frame with `6400`, and progress reporting.
+  - The PC clock is `std::chrono::steady_clock`. ARM keeps `choupi_time_us_32`, and the watchdog, cooperative CCID progress and install trace stay ARM-only.
+  - Budgets: install 5 s, applet 3600 s. The PC-only environment variable `CHOUPI_PC_EXECUTION_BUDGET_MS` (1..3600000) shortens the applet budget for tests.
+  - New fixture `tests/fixtures/local/execution_budget_fixture` (package `A00000015100000071`): an infinite loop inside an open transaction that has just incremented a persistent counter (INS 01), a loop three frames deep (INS 02), and a counter and transaction-depth readback (INS 03). `tools/build-execution-budget-fixture` builds it.
+  - `tools/test-execution-budget-vpcd` runs it with a 2 s budget.
+- Validation:
+  - Red (same wrapper, unchanged interpreter): `TEST:FAIL timed out` at the first loop, so the emulator stayed stuck.
+  - Green (clean worktree at origin/main plus this diff): `TEST:SUMMARY pass=8 fail=0` in about 4 s in one emulator process.
+    - Both loops answer `6400`.
+    - Each following INS 03 returns `0000 00`: the transactional increment was rolled back and no transaction remains open.
+  - Existing checks: `tools/test-execution-budget` passed (immutable deadline, nested SIO, native progress, wraparound, timeout unwind, fresh APDU). `tools/test-jcsystem-transaction-applet` passed 189/0, and `tools/build arm --profile max_crypto` built with no warnings.
+  - 07E74C5D7A038DEC: `tools/cycle choupi` reported `CYCLE:PASS mode=normal sha256=9fa53056…63e4`, and `tools/test-jcsystem-transaction-physical` passed 45/0 with cleanup. The token now runs that image.
+- Result: an infinite interpreted call on the emulator is recovered in-process: the transaction is restored and the next command is accepted, under the same contract as ARM.
+- Decision: a nested callback deadline (one native re-entering the interpreter) is still covered only by the existing `nested_sio` unit case; no VPCD SIO loop was added. Fix status is left to the independent reviewer.
+- Artifacts/logs: `artifacts/logs/rv14-execution-budget-vpcd-20261212.log`, `artifacts/logs/rv14-execution-budget-vpcd-red-20261212.log`, `artifacts/logs/cycle-choupi-20261212T084150Z.log`, `artifacts/logs/jcsystem-transaction-physical-20261212T084223Z.log`.
