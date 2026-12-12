@@ -46661,3 +46661,17 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: stale-route, replacement and post-restart behaviour on hardware match the VPCD suite.
 - Decision: a late DELETE failure needs fault injection, which normal images lack, and actual USB power removal needs a rig; both stay open.
 - Artifacts/logs: `artifacts/logs/cap-upgrade-physical-20261212T112405Z.log`.
+
+## 2026-12-12 Check package DELETE reclaim over repeated JCAlgTest cycles 2
+
+- Step-Id: `20261212-1226-delete-compaction-physical`
+- Task: STORE-01 "Verify physical package DELETE compaction over repeated API sweeps"
+- When: '2026-12-12 12:24 CET' - '2026-12-12 12:26 CET'
+- Model: `Claude Opus 5.5`
+- Change: new `tools/test-delete-compaction-physical`. Each cycle (`CYCLES`, default 5) installs the released JCAlgTest CAP, selects it, reads its version and deletes the package. It reads free persistent memory inside the JCSystem probe (case 0x0A) and the GP application list before the first cycle and after each one. A cycle fails if it loses more than `MAX_LOSS` (default 1024 B) or if the installed instances change.
+- Validation:
+  - 07E74C5D7A038DEC (normal `8408b758…`): `DELETE_COMPACTION:PASS cycles=5 baseline=49938 last=49938`, with no loss in any cycle and JCMathLib still listed.
+  - The measure reacts as expected: with JCAlgTest installed it reads 45,713 B (0xB291), back to 49,938 B after DELETE.
+- Result: on the current image, package DELETE gives back all persistent space and preserves the other instances over repeated cycles.
+- Decision: still open are full API sweeps (support or performance runs, which write much more state) and the per-record inventory that the TODO entry names.
+- Artifacts/logs: `artifacts/logs/delete-compaction-physical-20261212T112513Z.log`.

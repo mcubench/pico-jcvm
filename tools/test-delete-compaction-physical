@@ -1,0 +1,88 @@
+#!/usr/bin/env bash
+# STORE-01 on hardware: repeated install / use / package DELETE cycles of the
+# JCAlgTest CAP must give back their persistent storage (DELETE compaction)
+# and leave the other installed instances intact. Before the first and after
+# each cycle, reads free persistent memory inside the JCSystem probe (case
+# 0x0A) and the GP application list. CYCLES (default 5) and MAX_LOSS (bytes,
+# default 1024) override.
+set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
+
+require_host_usb_access
+[[ $# -eq 1 ]] || die "usage: PICO_JCVM_HOST_USB_ACCESS=1 ./tools/test-delete-compaction-physical 'exact reader name'"
+require_command timeout
+
+reader="$1"
+cycles="${CYCLES:-5}"
+max_loss="${MAX_LOSS:-1024}"
+gp_jar="${repo_root}/.local-toolchain/globalplatformpro/tool/target/gp.jar"
+probe_cap="${repo_root}/build/jcsystem-transaction-probe/output/JCTransactionProbe.cap"
+probe_package="A0000000620301"
+algtest_package="4A43416C6754657374"
+algtest_applet="4A43416C675465737431"
+classes="${repo_root}/build/apdu-timer"
+log="${repo_root}/artifacts/logs/delete-compaction-physical-$(date -u +%Y%m%dT%H%M%SZ).log"
+owned=0
+cd "${repo_root}"
+algtest_cap="$(python3 -c 'import sys; sys.path.insert(0, "tests/integration"); import cap_malformed_vpcd_test as m; print(m.CAP_PATH)')"
+
+gp() {
+  timeout --signal=TERM --kill-after=5s 120s "${repo_root}/tools/env" java \
+    -jar "${gp_jar}" "--reader=${reader}" "$@"
+}
+
+apdus() {
+  timeout 120s "${repo_root}/tools/env" java -cp "${classes}" ApduTimer "${reader}" "$@" 2>&1 | tee -a "${log}"
+}
+
+# Free persistent bytes (extended form of getAvailableMemory) inside the probe.
+persistent_free() {
+  local result data
+  gp --install "${probe_cap}" >>"${log}" 2>&1 || die "probe install failed; see ${log}"
+  result="$(apdus "SELECT=00A4040008${probe_package}0100" MEM=80000A0000)"
+  gp --delete "${probe_package}" --force >>"${log}" 2>&1 || die "probe delete failed; see ${log}"
+  data="$(sed -n 's/^APDU:RESULT label=MEM round=0 sw=9000 data=\([0-9A-F]*\) .*/\1/p' <<<"${result}")"
+  (( ${#data} >= 12 )) || die "memory query failed; see ${log}"
+  echo $(( 16#${data:4:8} ))
+}
+
+applications() { gp --list 2>&1 | sed -n 's/^APP: \([0-9A-F]*\) .*/\1/p' | tr '\n' ' '; }
+
+cleanup() {
+  local status=$?
+  trap - EXIT
+  if (( owned )); then
+    gp --delete "${algtest_package}" --force >>"${log}" 2>&1 || true
+    gp --delete "${probe_package}" --force >>"${log}" 2>&1 || true
+    if gp --list 2>&1 | grep -Eq "PKG: (${algtest_package}|${probe_package}) "; then
+      echo "DELETE_COMPACTION:CLEANUP_FAIL" | tee -a "${log}"; status=1
+    fi
+  fi
+  exit "${status}"
+}
+trap cleanup EXIT
+
+mkdir -p "${repo_root}/artifacts/logs" "${classes}"
+"${repo_root}/tools/build-jcsystem-transaction-probe" >/dev/null
+"${repo_root}/tools/env" javac -d "${classes}" "${repo_root}/tests/hardware/ApduTimer.java"
+physical_identity "${reader}" "${log}"
+gp --list 2>&1 | grep -Eq "PKG: (${algtest_package}|${probe_package}) " &&
+  die "probe or JCAlgTest package already installed; refusing to replace it"
+owned=1
+apps_before="$(applications)"
+before="$(persistent_free)"
+echo "DELETE_COMPACTION:BASELINE persistent_free=${before} apps=[${apps_before}]" | tee -a "${log}"
+for (( cycle = 1; cycle <= cycles; cycle++ )); do
+  gp --install "${algtest_cap}" >>"${log}" 2>&1 || die "JCAlgTest install ${cycle} failed; see ${log}"
+  # Version, then the basic support query for a few classes (writes state).
+  result="$(apdus "SELECT=00A404000A${algtest_applet}00" VER=B0E1000000)"
+  grep -q '^APDU:RESULT label=VER round=0 sw=9000 ' <<<"${result}" ||
+    die "JCAlgTest did not answer in cycle ${cycle}; see ${log}"
+  gp --delete "${algtest_package}" --force >>"${log}" 2>&1 || die "JCAlgTest delete ${cycle} failed; see ${log}"
+  after="$(persistent_free)"
+  apps_after="$(applications)"
+  echo "DELETE_COMPACTION:CYCLE n=${cycle} persistent_free=${after} loss=$(( before - after )) apps=[${apps_after}]" | tee -a "${log}"
+  [[ "${apps_after}" == "${apps_before}" ]] || die "installed instances changed in cycle ${cycle}"
+  (( before - after <= max_loss )) || die "cycle ${cycle} lost $(( before - after )) persistent bytes"
+done
+echo "DELETE_COMPACTION:PASS cycles=${cycles} baseline=${before} last=${after} log=${log#${repo_root}/}" | tee -a "${log}"
