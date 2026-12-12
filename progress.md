@@ -46197,3 +46197,17 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: on hardware, a CCID power cycle does not call `deselect()` and clears transient state, matching VPCD.
 - Decision: supply-loss (USB power removal) acceptance stays open and needs the power rig. Fix status is left to the independent reviewer.
 - Artifacts/logs: `artifacts/logs/jcsystem-transaction-physical-20261212T075035Z.log`.
+
+## 2026-12-12 Current-image Cipher workspace and lifecycle evidence 1
+
+- Step-Id: `20261212-0852-rv08-cipher-evidence`
+- Task: RV-20261106-08 (PROFILE-01 / PERSIST-02) · evidence refresh
+- When: '2026-12-12 08:51 CET' - '2026-12-12 08:52 CET'
+- Model: `Claude Opus 5.5`
+- Change: none to code.
+- Validation:
+  - Clean worktree at `77b11e7c` (normal max_crypto PC build): `tools/test-cipher-workspace-vpcd` reported 19 passes and 0 failures. After shutdown, the saved emulator flash contains none of the sentinels: pending CBC plaintext, the transient AES key, the AES-CTR IV, the CTR keystream block, or the CTR input.
+  - 07E74C5D7A038DEC (normal max_crypto UF2 `b546d940…a6ee`): `tools/test-cipher-lifecycle-pcsc '<reader>'` gave `TEST:SUMMARY pass=36 fail=0`, `PCSC:CLEANUP_PASS`.
+- Result: the Cipher workspace persistence scan and the lifecycle suite pass on current code and on a current normal image.
+- Decision: RV-08 stays open for an all-modes update/abort/final coherence matrix and a tag-level inventory after restore (this run is a payload scan, not a full inventory). Fix status is left to the independent reviewer.
+- Artifacts/logs: `artifacts/logs/rv08-cipher-workspace-vpcd-20261212.log`, `artifacts/logs/cipher-lifecycle-pcsc-20261212T075229Z.log`.
