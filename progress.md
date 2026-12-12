@@ -46491,3 +46491,33 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: the RES-03 TODO entry states what can be shown on hardware, and the current-image log supplies it.
 - Decision: the item stays open for independent review.
 - Artifacts/logs: `artifacts/logs/jcsystem-transaction-physical-20261212T084223Z.log`.
+
+## 2026-12-12 Find a RAM leak after failed SELECT and DELETE; run API cases on hardware 16
+
+- Step-Id: `20261212-1008-failed-select-memory-leak`
+- Task: native APDU/JCSystem/AID API on physical ARM (TODO), which led to a RES-17 / RES-09 finding
+- When: '2026-12-12 09:52 CET' - '2026-12-12 10:08 CET'
+- Model: `Claude Opus 5.5`
+- Change:
+  - `tests/hardware/JCSystemTransactionPhysicalProbe.java` runs 29 single-APDU API cases from the VPCD suite, which needs no special handling for them: JCSystem, AID, APDU, Applet.register and Util.arrayCompare. The summary is now 74.
+    - Case 27 was left out because it reads state set by case 26.
+    - Case 34 expects `00` on ARM because `CHOUPI_ENABLE_OBJECT_DELETION` is on there. PC rejects it with ILLEGAL_USE.
+  - New failing regression `tools/test-failed-select-memory-physical`:
+    1. Restarts the firmware.
+    2. Reads free CLEAR_ON_RESET memory from the probe (case 0x0A).
+    3. Runs one install / failed SELECT / DELETE cycle of the `getfield-unrelated-receiver` CAP.
+    4. Measures again, failing if more than 1024 B was lost.
+    5. Restarts the firmware once more.
+- Finding:
+  - The probe INSTALL failed with `6A80` after the CAPIN-05 receiver run and kept failing after a card reset. After a firmware restart, the same INSTALL worked.
+  - Measured on 07E7 (normal `9fa53056`):
+    - Installing and deleting the probe loses nothing.
+    - One receiver cycle loses 28,416 B (146,576 B free before, 118,160 B after). Card reset does not reclaim it.
+    - The unmodified JCAlgTest image, whose SELECT succeeds, loses nothing in the same flow.
+  - The install-budget expiry did not reproduce the loss.
+  - About five such cycles exhaust transient RAM, after which unrelated INSTALLs fail.
+  - `choupi_vm_forget_deleted_applet_contexts` resets the cached contexts of the deleted package, so something else holds the memory; not yet located.
+- Validation: `tools/test-failed-select-memory-physical` fails as expected (`loss=28416`). `tools/test-jcsystem-transaction-physical` passed 74/0 with cleanup after the restart. `tools/security-requirements check` reported 0 errors.
+- Result: a reproducible hardware regression for the leak, and current-image physical evidence for the single-APDU JCSystem, AID and APDU API cases. RES-17 records the finding as agent evidence, with its status unchanged.
+- Decision: the fix is the next task (`RES-17-LEAK-20261212`, claimed). The token was restarted and holds only JCMathLib.
+- Artifacts/logs: `artifacts/logs/failed-select-memory-physical-20261212T090450Z.log`, `artifacts/logs/jcsystem-transaction-physical-20261212T090617Z.log`.

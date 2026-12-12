@@ -6745,7 +6745,13 @@ requirements:
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
   status: not-assessed
-  evidence: []
+  evidence:
+  - 'Agent finding 2026-12-12 (failing regression, not a status change): on 07E74C5D7A038DEC normal UF2
+    9fa53056, one install / failed SELECT (VM-raised SecurityException) / DELETE cycle of a receiver-check
+    CAP loses 28416 B of transient RAM that card reset and DELETE do not reclaim; about five cycles exhaust it
+    and later installs fail with 6A80. The same cycle with a successful SELECT loses nothing.
+    tools/test-failed-select-memory-physical fails (artifacts/logs/failed-select-memory-physical-20261212T090450Z.log,
+    step 20261212-1008-failed-select-memory-leak).'
   owner: ''
 - id: RES-18
   kind: requirement

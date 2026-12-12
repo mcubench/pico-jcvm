@@ -107,6 +107,51 @@ public final class JCSystemTransactionPhysicalProbe {
     System.out.println("TEST:PASS " + description);
   }
 
+  /**
+   * Single-APDU JCSystem, AID, APDU and Applet.register API cases that the
+   * VPCD suite runs without special handling (tests/integration/
+   * jcsystem_transaction_applet_test.py): P1, expected data, label.
+   */
+  private static final Object[][] API_CASES = {
+    {24, "01", "JCSystem invalid memory type throws SystemException with reason"},
+    {29, "01", "invalid transient array event throws SystemException.ILLEGAL_VALUE"},
+    {34, "00", "requestObjectDeletion is accepted (ARM builds enable object deletion)"},
+    {35, "01", "isAppletActive recognizes the current applet and rejects an unknown AID"},
+    {36, "01", "global byte array access and CLEAR_ON_RESET classification"},
+    {37, "03", "global array invalid type and negative size exceptions"},
+    {38, "01", "global array references cannot be stored in instance fields"},
+    {39, "01", "global array references cannot be stored in static fields"},
+    {40, "01", "global array references cannot be stored in array components"},
+    {42, "01", "ordinary byte arrays are not integrity-sensitive"},
+    {43, "03", "assertIntegrity rejects unsupported arrays and null"},
+    {44, "0F", "integrity-sensitive array creation validation and unsupported reason"},
+    {45, "03", "clearArray rejects non-sensitive arrays and null"},
+    {46, "01", "integrity-sensitive array support is reported as false"},
+    {47, "03", "integrity-sensitive query handles instances and null"},
+    {48, "03", "shareable lookup returns null for absent servers and the default applet method"},
+    {59, "01", "APDU.getCurrentAPDU returns the active process APDU object"},
+    {61, "01", "APDU.getCurrentAPDUBuffer returns the active process buffer"},
+    {63, "01", "APDU.waitExtension rejects no-chaining mode"},
+    {64, "01", "APDU.waitExtension is accepted for normal outgoing mode"},
+    {65, "01", "JCSystem.lookupAID returns only a matching installed AID"},
+    {66, "0F", "JCSystem.lookupAID validates null and byte-array bounds"},
+    {67, "04", "Applet.register() is rejected outside installation"},
+    {68, "04", "Applet.register(AID) is rejected outside installation"},
+    {69, "01", "Applet.register(AID) rejects an invalid AID length"},
+    {75, "01", "AID byte-array equality returns false for null and compares valid full and partial AIDs"},
+    {135, "03", "Util.arrayCompare rejects null and negative length"},
+    {136, "01", "JCSystem.isTransient(null) returns NOT_A_TRANSIENT_OBJECT"},
+    {137, "01", "APDU.receiveBytes before incoming state reports ILLEGAL_USE"},
+  };
+
+  private static void apiCases(CardChannel channel) throws Exception {
+    for (Object[] c : API_CASES) {
+      int p1 = (Integer) c[0];
+      expectRaw(channel, String.format("8000%02X0000", p1), c[1] + "9000",
+          "api_" + p1 + " " + c[2]);
+    }
+  }
+
   /** Send a raw APDU and require the exact response data and status word. */
   private static void expectRaw(CardChannel channel, String command,
                                 String expected, String description)
@@ -447,7 +492,8 @@ public final class JCSystemTransactionPhysicalProbe {
       expectByte(channel, 33, 0x03,
           "card reset clears CLEAR_ON_RESET and CLEAR_ON_DESELECT arrays");
       reviewFindingCases(channel);
-      System.out.println("TEST:SUMMARY pass=45 fail=0");
+      apiCases(channel);
+      System.out.println("TEST:SUMMARY pass=" + (45 + API_CASES.length) + " fail=0");
     } finally {
       card.disconnect(false);
     }

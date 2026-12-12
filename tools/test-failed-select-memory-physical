@@ -1,0 +1,102 @@
+#!/usr/bin/env bash
+# RES-17 / RES-09 on hardware: installing an applet whose select() fails with
+# a VM-raised exception, then deleting its package, must give back its RAM.
+# Measures free transient (CLEAR_ON_RESET) memory with the JCSystem probe
+# (case 0x0A) before and after one install / failed SELECT / DELETE cycle of
+# a receiver-check CAP (tests/integration/cap_malformed_vpcd_test.py).
+# Restarts the firmware first (clean baseline) and last (the 2026-12-12 leak
+# survives card reset and DELETE).
+set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
+
+require_host_usb_access
+[[ $# -eq 1 ]] || die "usage: PICO_JCVM_HOST_USB_ACCESS=1 ./tools/test-failed-select-memory-physical 'exact reader name'"
+require_command timeout
+
+reader="$1"
+chip_id="$(sed -n 's/.*(\([0-9A-F]\{16\}\)).*/\1/p' <<<"${reader}")"
+[[ -n "${chip_id}" ]] || die "reader name does not carry a chip ID: ${reader}"
+gp_jar="${repo_root}/.local-toolchain/globalplatformpro/tool/target/gp.jar"
+build="${repo_root}/build/failed-select-memory"
+probe_cap="${repo_root}/build/jcsystem-transaction-probe/output/JCTransactionProbe.cap"
+probe_package="A0000000620301"
+receiver_package="4A43416C6754657374"
+receiver_applet="4A43416C675465737431"
+max_loss="${FAILED_SELECT_MEMORY_MAX_LOSS:-1024}"
+log="${repo_root}/artifacts/logs/failed-select-memory-physical-$(date -u +%Y%m%dT%H%M%SZ).log"
+mkdir -p "${build}" "${repo_root}/artifacts/logs"
+cd "${repo_root}"
+
+gp() {
+  timeout --signal=TERM --kill-after=5s 120s "${repo_root}/tools/env" java \
+    -jar "${gp_jar}" "--reader=${reader}" "$@"
+}
+
+restart_firmware() {
+  local ports=(/dev/serial/by-id/*"${chip_id}"*-if00) attempt
+  (( ${#ports[@]} == 1 )) || die "expected one CDC port for ${chip_id}"
+  timeout --signal=TERM --kill-after=1s 3s stty -F "${ports[0]}" 1200 raw -echo
+  sleep 2
+  timeout --signal=TERM --kill-after=5s 30s "${repo_root}/tools/env" picotool \
+    reboot -a --ser "${chip_id}" >>"${log}" 2>&1
+  sleep 3
+  for attempt in {1..20}; do
+    "${repo_root}/tools/list-readers" 2>/dev/null | cut -f2- | grep -Fxq -- "${reader}" && return 0
+    sleep 1
+  done
+  die "reader did not return after application restart: ${reader}"
+}
+
+# Prints the free CLEAR_ON_RESET bytes reported inside the probe applet.
+transient_free() {
+  local result data
+  gp --install "${probe_cap}" >>"${log}" 2>&1 || die "probe install failed; see ${log}"
+  result="$(timeout 60s "${repo_root}/tools/env" java -cp "${build}/classes" ApduTimer "${reader}" \
+    "SELECT=00A4040008${probe_package}0100" MEM=80000A0000 | tee -a "${log}")"
+  gp --delete "${probe_package}" --force >>"${log}" 2>&1 || die "probe delete failed; see ${log}"
+  data="$(sed -n 's/^APDU:RESULT label=MEM round=0 sw=9000 data=\([0-9A-F]*\) .*/\1/p' <<<"${result}")"
+  (( ${#data} >= 24 )) || die "memory query failed; see ${log}"
+  echo $(( 16#${data:16:8} ))
+}
+
+cleanup() {
+  local status=$?
+  trap - EXIT
+  restart_firmware || status=1
+  if gp --list 2>&1 | grep -Eq "PKG: (${probe_package}|${receiver_package}) "; then
+    echo "FAILED_SELECT_MEMORY:CLEANUP_FAIL package left installed" | tee -a "${log}"
+    status=1
+  fi
+  exit "${status}"
+}
+
+"${repo_root}/tools/build-jcsystem-transaction-probe" >/dev/null
+"${repo_root}/tools/env" javac -cp "${gp_jar}" -d "${build}/classes" \
+  "${repo_root}/tests/hardware/ApduTimer.java" "${repo_root}/tests/hardware/RawLoadCodeProbe.java"
+image="$(python3 - <<'PY'
+import sys, contextlib, io
+sys.path.insert(0, "tests/integration")
+import cap_malformed_vpcd_test as m
+with contextlib.redirect_stdout(io.StringIO()):
+    path = m.build_malformed_load_code("getfield-unrelated-receiver")
+print(path)
+PY
+)"
+physical_identity "${reader}" "${log}"
+gp --list 2>&1 | grep -Eq "PKG: (${probe_package}|${receiver_package}) " &&
+  die "probe or receiver package already installed; refusing to replace it"
+trap cleanup EXIT
+restart_firmware
+
+before="$(transient_free)"
+"${repo_root}/tools/env" java -cp "${build}/classes:${gp_jar}" RawLoadCodeProbe \
+  "${reader}" "${receiver_package}" run-receiver "${receiver_applet}" "${image}" >>"${log}" 2>&1 ||
+  die "receiver install / failed SELECT / delete cycle failed; see ${log}"
+after="$(transient_free)"
+loss=$(( before - after ))
+echo "FAILED_SELECT_MEMORY:MEASURE before=${before} after=${after} loss=${loss} max_loss=${max_loss}" | tee -a "${log}"
+if (( loss > max_loss )); then
+  echo "FAILED_SELECT_MEMORY:FAIL deleted applet memory not reclaimed log=${log#${repo_root}/}" | tee -a "${log}"
+  exit 1
+fi
+echo "FAILED_SELECT_MEMORY:PASS log=${log#${repo_root}/}" | tee -a "${log}"
