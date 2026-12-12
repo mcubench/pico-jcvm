@@ -47328,3 +47328,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The source delta behind the prior isolated F42D acceptance is reproducible and the later branch also passes the focused test. The pinned JCAlgTest BASIC evidence still refers to the original isolated F42D image.
 - Decision: Keep the prior scoped closure with an explicit source identity. No physical acceptance claim was added for the newer development cycle.
 - Artifacts/logs: `build/kimi-review-fixes/build/{rv03-red,rv03-green,arm-rv03-review,rv03-no-debug,cycle-rv03-review,rv03-review-physical}.log`.
+
+## 2026-12-12 Verify deep hierarchy recovery after an unsupported instruction
+
+- Step-Id: `20261212-2046-kimi-hierarchy-recovery`
+- Task: KIMI_REVIEW.md physical coverage finding for 61410b45, RV-20261106-07 and INV-22.
+- When: '2026-12-12 20:46 CET' - '2026-12-12 20:47 CET'.
+- Model: `GPT-6 (Codex)`
+- Change: Add the unsupported instruction and an immediate valid known-answer APDU to the exact-reader physical probe.
+- Validation: Warning-free normal max_crypto ARM image SHA-256 `8de0fb4bf3dae692f2745507ec1138bb71be113d66fa785a664cf82ba26b3f74` passed the 18-check full VM cycle on 22A9DEAAA3D09795. On reader suffix `03 00`, the unsupported command returned `6D00`, its immediate successor returned `10889000`, and the complete physical probe passed 14/14 with cleanup.
+- Decision: Keep the additional physical assertions. The eight successful commands in the timing sample are unchanged.
+- Artifacts/logs: `build/kimi-review-fixes/build/{arm-hierarchy-review,cycle-hierarchy-review,hierarchy-review-physical}.log`.
