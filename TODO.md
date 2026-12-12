@@ -72,7 +72,11 @@ normal image where practical. Measure before optimizing.
 - [ ] RES-03 stack guards now cap saved return-address storage across each
   VM stack and reject empty-frame access. The host regression passes five
   checks, including reuse and unwind. The offline recheck is recorded in
-  progress.md. Current hardware evidence remains pending.
+  progress.md. Hardware scope (`20261212-0952-res03-hardware-scope`): the saved-return-address
+  cap serves only `jsr`, which LOAD and INSTALL reject (CAPIN-10), so uploaded
+  code cannot reach it on hardware and it stays host-only. The reachable
+  64/65-frame boundary passed on 07E7 normal `9fa53056`
+  (`artifacts/logs/jcsystem-transaction-physical-20261212T084223Z.log`).
 
 ### CAPIN-05
 

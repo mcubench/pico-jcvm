@@ -46477,3 +46477,17 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: hardware evidence that the ARM 5 s install budget stops a non-terminating `install()`, the INSTALL fails, and the card accepts further work in the same session. RES-12 now lists this run and the VPCD applet-loop run as agent evidence, and its status is unchanged.
 - Decision: the 3600 s ARM applet budget is not exercised on hardware. A run would take an hour per case, so the reviewer decides whether it is needed.
 - Artifacts/logs: `artifacts/logs/install-budget-physical-20261212T085131Z.log`.
+
+## 2026-12-12 Scope RES-03 hardware evidence 2
+
+- Step-Id: `20261212-0952-res03-hardware-scope`
+- Task: RES-03 ("current hardware evidence remains pending")
+- When: '2026-12-12 09:52 CET' - '2026-12-12 09:52 CET'
+- Model: `Claude Opus 5.5`
+- Finding:
+  - `Stack::savePC` (`choupi/src/stack.cpp`) is the only user of the cap on saved return addresses (`Frame::kMaximumSavedPCs = 256`), and only `jsr` calls it. LOAD and INSTALL reject uploaded `jsr`/`ret` (CAPIN-10), so no uploaded CAP can reach the cap on hardware. The empty-frame guards are internal invariants with no APDU trigger. Both stay covered by `tools/test-stack-frame-guards`.
+  - The part of RES-03 that uploaded code can reach is the frame-depth limit. The 07E7 run on normal `9fa53056` passed `capin04_64_frames_usable`, `capin04_65th_frame_rejected` (6F00), `capin04_64_frames_after_rejection` and `rv01_frame_overflow_aborts_apdu`.
+- Validation: read the code and the existing log. No new run.
+- Result: the RES-03 TODO entry states what can be shown on hardware, and the current-image log supplies it.
+- Decision: the item stays open for independent review.
+- Artifacts/logs: `artifacts/logs/jcsystem-transaction-physical-20261212T084223Z.log`.
