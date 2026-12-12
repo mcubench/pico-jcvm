@@ -47041,3 +47041,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The cycle preserved installed storage. IOException and RemoteException were verified in the generated bindings.
 - Decision: Continue the remaining ROM migration.
 - Artifacts/logs: `build/native-standard-exceptions-{repeat-arm,cycle,pc,vpcd}.log`; UF2 SHA-256 `45992a767b17d90d6cb6588497e15a739958e0271678e39621a0c93cd3238b7c`.
+
+## 2026-12-12 Bind BasicService default hooks to native dispatch 4 min
+
+- Step-Id: `20261212-1529-native-basic-service`
+- Task: PROFILE-01, INV-03
+- When: '2026-12-12 15:27 CET' - '2026-12-12 15:31 CET'
+- Model: `GPT-6`
+- Change: Bind the BasicService constructor, three default processing hooks and selectingApplet. Keep the false defaults and read selection state through the existing native helper without creating a temporary RuntimeBridge instance.
+- Validation: 19 support-generator tests and 9 native-index checks passed, and the linked ARM dispatcher contains all five bindings. The unchanged RMI applet fixture passed SELECT and two counter calls on VPCD, 4/4 including ATR. The final normal max_crypto ARM build had no warnings, the exact UF2 passed the diagnostics isolation check and 22A9DEAAA3D09795 reported TEST:PASS choupi_runtime and CYCLE:PASS.
+- Result: The cycle preserved installed storage. The RMI smoke covers the superclass constructor and ordinary dispatch. The defaults and selection query were checked in the generated bindings.
+- Decision: Continue the remaining ROM migration.
+- Artifacts/logs: `build/native-basic-service-{repeat-arm,cycle,pc,vpcd}.log`; UF2 SHA-256 `4494524732da4b859f38b243ba298e57ee6c145738fdac3f5b84b23ac710f2e6`.

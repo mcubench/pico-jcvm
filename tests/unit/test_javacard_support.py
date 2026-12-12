@@ -79,6 +79,16 @@ class JavaCardSupportTests(unittest.TestCase):
                                  ("reSelectingApplet()Z", "static")):
                 self.assertIn(f"javacard/framework|Applet|Applet/{method}|{kind}",
                               native_methods)
+            for method in (
+                "<init>()V", "selectingApplet()Z",
+                "processDataIn(Ljavacard/framework/APDU;)Z",
+                "processCommand(Ljavacard/framework/APDU;)Z",
+                "processDataOut(Ljavacard/framework/APDU;)Z",
+            ):
+                self.assertIn(
+                    f"javacard/framework/service|BasicService|BasicService/{method}|instance",
+                    native_methods,
+                )
             for method in ("getCurrentState()B", "setIncomingAndReceive()S",
                            "setOutgoing()S", "setOutgoingNoChaining()S"):
                 with self.subTest(method=method):

@@ -12,7 +12,7 @@ a runner started with `PICO_JCVM_PCSC_OWN_RUN=<Step-Id>` ignores only that entry
 
 ## Last observed physical state
 - 22A9DEAAA3D09795 runs normal max_crypto development UF2
-  `45992a76…8b7c` from `20261212-1524-native-standard-exceptions` (`CYCLE:PASS`).
+  `44945247…f2e6` from `20261212-1529-native-basic-service` (`CYCLE:PASS`).
   The cycle preserved installed storage.
 - F42DD9D07D6D2B07 runs normal max_crypto development UF2
   `bb16dc1f…b388` from `20261211-2215-dr09-native-workspace-fault`

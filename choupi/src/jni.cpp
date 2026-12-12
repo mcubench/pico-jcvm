@@ -758,6 +758,24 @@ jbool_t javacard_framework_Applet_reSelectingApplet() {
   return runtime_RuntimeBridge_isAppletReselecting();
 }
 
+void javacard_framework_service_BasicService_init(jref_t) {}
+
+jbool_t javacard_framework_service_BasicService_processDataIn(jref_t, jref_t) {
+  return FALSE;
+}
+
+jbool_t javacard_framework_service_BasicService_processCommand(jref_t, jref_t) {
+  return FALSE;
+}
+
+jbool_t javacard_framework_service_BasicService_processDataOut(jref_t, jref_t) {
+  return FALSE;
+}
+
+jbool_t javacard_framework_service_BasicService_selectingApplet(jref_t) {
+  return runtime_RuntimeBridge_isAppletSelecting();
+}
+
 namespace {
 void requireAppletRegistrationAllowed(Context &context,
                                      const jref_t applet_reference) {
