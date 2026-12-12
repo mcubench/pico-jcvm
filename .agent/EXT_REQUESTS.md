@@ -19,9 +19,16 @@ failure logs. Offline package verification passed in progress step
   ISD-only. DF7E stayed at boot count 1 and internal-error count 14.
   See the [returned archive](../artifacts/results/windows-683cb68b-4cda-20261212/delete_20261212_180753.zip)
   and progress step `20261212-1827-windows-focused-delete`.
-- [ ] Return the remaining selected modes. The separate `reconnect` and
-  `all` runs still need current-image evidence, including post-campaign
-  DELETE. The symmetric workload is already covered by `delete` mode.
+- [x] Cold reconnect passed all three ISD SELECT checks in 311.6, 254.9
+  and 245.9 ms.
+- [x] jc32 PQC support passed all 19 expected rows.
+- [x] jc32 PQC performance completed all 33 measurements.
+- [x] JCMathLib passed descriptor-preserving install and the expected
+  BnShiftRight replay in 1.264 s.
+- [ ] Return the full mixed `all` run and its post-campaign DELETE.
+
+The four additional ZIPs are in the [local evidence archive](../artifacts/results/windows-683cb68b-4cda-20261212/).
+See progress step `20261212-1902-windows-additional-results`.
 
 ## ARRAY-LEGACY-MIGRATION-20261211 — optional migration of typed-array provenance
 

@@ -306,7 +306,8 @@ normal image where practical. Measure before optimizing.
 
 - [ ] CAP-REINSTALL-01/02/03: finish physical stale-route, late DELETE failure and changed-version replacement checks. Verify fresh lookup and failed/successful APDUs around reinstall and cold boot. Physical (`20261212-1224-cap-upgrade-physical`): `tools/test-cap-upgrade-physical` passes 8/8 on 07E7, covering stale routes (6A82) after instance and package DELETE, the duplicate-LOAD refusal, longer V2 and shorter V1 replacement with fresh state, and state after firmware restarts. Open: late DELETE failure (needs fault injection, absent from normal images) and actual power removal.
 - [x] Verify Windows GP DELETE after the symmetric workload on the exact normal empty-card ARM `683cb68b` image. On 4CDA, GPPro uninstall took 4.061 s against the 10 s limit, the DELETE APDU returned `9000` in 1.186 s, the registry returned to ISD-only, and DF7E counters were unchanged (`20261212-1827-windows-focused-delete`).
-- [ ] Verify Windows cold reconnect and DELETE after the full mixed campaign on the current image under HOST-01/AC-01. Normal ARM `6ca9856b` passed the symmetric and manual mixed-workload DELETE checks. Preserve the earlier `6d3bb526` comparison evidence.
+- [x] Verify three Windows cold reconnects on normal ARM `683cb68b`. Device arrival to successful ISD SELECT took 311.6, 254.9 and 245.9 ms (`20261212-1902-windows-additional-results`).
+- [ ] Verify Windows DELETE after the full mixed campaign on the current image under HOST-01/AC-01. Normal ARM `6ca9856b` passed the symmetric and manual mixed-workload DELETE checks. Preserve the earlier `6d3bb526` comparison evidence.
 - [ ] Finish physical GET DATA BER-TLV/value response coverage and cold-power registry checks. Preserve pagination and exact AID/continuation assertions. Progress (`20261212-1220-get-data-registry-physical`): `tools/probe-gp-get-data READER [AID...]` now parses the 2F00 list as 61{4F} BER-TLV and compares it with the installed instances, so it runs on non-empty tokens; 07E7 passes before and after a firmware restart (not USB power removal). Continuation (`20261212-1223-get-data-pagination-physical`): `tools/test-gp-get-data-pagination-physical` builds a 307-byte 2F00 list; open, ISO and SCP03 forms return it exactly over 61xx with `00C0` (MACed `84C0` inside the session). Observation: the JDK's automatic GET RESPONSE reuses CLA 80 (`80C0`), which the card answers with 6999 and drops the pending data, so javax.smartcardio clients must continue with `00C0`. Open: actual USB power removal.
 
 ## Security validation
@@ -471,7 +472,9 @@ for formal applicability and judgments.
   `4CDA5BC1B136E46A` with `3be60283`. The pinned jc305 CAP also installed
   and completed the symmetric workload in focused DELETE mode on normal
   `683cb68b` (`20261212-1827-windows-focused-delete`). Full baseline support
-  and the remaining Windows campaign modes are outstanding.
+  remains outstanding. The current max_crypto image passed the Windows jc32
+  PQC support and performance checks and focused JCMathLib replay
+  (`20261212-1902-windows-additional-results`).
   The symmetric and asymmetric profile bundles now pass offline checks on
   their packaged empty-card UF2s. Windows runtime evidence is pending under
   [WIN-PROFILES-EMPTY-CARD-20261203](.agent/EXT_REQUESTS.md#win-profiles-empty-card-20261203--verify-the-symmetric-and-asymmetric-windows-profiles).

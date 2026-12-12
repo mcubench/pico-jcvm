@@ -47152,3 +47152,19 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Warm abort coherence and committed cold-restore identity now use separate references, avoiding rolled-back reference/live-state mismatches without persisting operational bytes.
 - Decision: Leave RV-20261106-08 open for independent review. Physical power-removal cold restore and allocation-failure injection remain uncovered.
 - Artifacts/logs: `artifacts/logs/cycle-choupi-20261212T174528Z.log`, `artifacts/logs/cycle-choupi-20261212T175421Z.log`, `artifacts/logs/cipher-lifecycle-pcsc-20261212T174644Z.log`, `artifacts/logs/cipher-lifecycle-pcsc-20261212T175522Z.log`, `artifacts/logs/rv08-profiling-serial.log`, `build/rv08-profiling-{build,cycle,physical}.log`, `build/rv08-normal-restore-{build,cycle,physical}.log`, and the lifecycle/workspace/symmetric/asymmetric VPCD logs under `artifacts/logs/`.
+
+## 2026-12-12 Record Windows reconnect, PQC and JCMathLib results 3 min
+
+- Step-Id: `20261212-1902-windows-additional-results`
+- Task: WIN-MAXCRYPTO-20261212, GP-01 and AC-01.
+- When: '2026-12-12 19:02 CET' - '2026-12-12 19:05 CET'
+- Model: `GPT-6`
+- Change: Archived four returned ZIPs and marked the completed Windows modes.
+- Validation: ZIP CRCs, `tools/check-windows-results.py` and all 102 fixture pins passed. Compared recorded CAP, client and GPPro hashes with the package and verified exact normal ARM max_crypto empty-card UF2 SHA-256 `37cc7357be57ef4ea469985957c590c96374019801f31965aca50c75007ff423`. The combined archive's nested DELETE ZIP matches the previously recorded return.
+- Result: Windows 11 chip `4CDA5BC1B136E46A`, reader `Pico2 JCVM CCID 0`. Cold replug to ISD SELECT from Windows device arrival took 311.6, 254.9 and 245.9 ms, all `9000`. The pinned jc32 run passed all 19 expected PQC support rows and the performance run completed 33 measurements without error rows. JCMathLib passed descriptor-preserving install and returned the expected 32-byte BnShiftRight result with `9000` in 1.264 s. In all three applet runs DF7E stayed at boot count 1 and internal-error count 14.
+- Decision: Close these four checks on this image. The full mixed campaign and its DELETE, baseline support parity and the separate profile workflows remain open.
+- Artifacts/logs: `artifacts/results/windows-683cb68b-4cda-20261212/`. SHA-256 values:
+  - `campaign_20261212_180749.zip` `4cf39f8f7a99d1a9a7b1246b291d77d13f10739ddf5b82a260bbed8fb455daf0`
+  - `pqc_20261212_183057.zip` `4a627bbc597f279a564d68a78ca0ed075110de5beae492cf0f7c58dfe8edf195`
+  - `pqcperf_20261212_185011.zip` `3c17c3f0042abf5d344fcc7f9e073748a39007845efd7a69ac18a75076225f3d`
+  - `jcmathlib_20261212_190023.zip` `15fcf0af51b03aeed5d2da3ba06709971ba3b538c2f816c8fb48f63e277d616b`
