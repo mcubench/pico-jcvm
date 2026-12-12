@@ -587,7 +587,7 @@ N4 follows B2 and the current-image regression comparisons.
   FW-22/29, INST-02/04, BCV-32, TRM and CLIB-02
   (`20261211-2218-rev6-tracker-evidence`). The stack checks passed 19/19.
   Formal statuses remain with the designated reviewers.
-- [ ] Settle the CCID ABORT disagreement on hardware (REVIEW-CCID-ABORT-20261206).
+- [ ] Settle the CCID ABORT disagreement on hardware (REVIEW-CCID-ABORT-20261206). **In progress (Kimi, 2026-12-12, `20261212-1955-ccid-abort`).**
 
 ## Daily review follow-ups
 
