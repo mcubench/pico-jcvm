@@ -50,6 +50,8 @@ public final class RmiPhysicalProbe {
       System.out.println("RMI_PHYSICAL:SELECT response=" + hex(selected.getBytes()));
       if (selected.getSW() != 0x9000) throw new AssertionError("SELECT failed");
 
+      expect(channel, "basicServiceOutputLength", "807AA55A010105", "807AA55AFF9000");
+      expect(channel, "basicServiceResponseAccessors", "807B000004", "00FEA55A9000");
       expect(channel, "allocationPressure", "80380202040001178900",
           "81FF809000");
       for (int pass = 2; pass <= 4; pass++) {

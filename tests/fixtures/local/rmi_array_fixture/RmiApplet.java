@@ -85,6 +85,59 @@ public final class RmiApplet extends Applet {
       apdu.sendBytes((short)0, (short)5);
       return;
     }
+    if (buffer[0] == (byte)0x80 && buffer[1] == (byte)0x7B) {
+      checkResponseAccessors(apdu, buffer);
+      return;
+    }
     dispatcher.process(apdu);
+  }
+
+  private static void checkResponseAccessors(APDU apdu, byte[] buffer) {
+    BasicService service = new BasicService();
+    service.setOutputLength(apdu, (short)254);
+    try {
+      service.getOutputLength(apdu);
+      ISOException.throwIt((short)0x6F11);
+    } catch (ServiceException expected) {
+      if (expected.getReason() != ServiceException.CANNOT_ACCESS_OUT_COMMAND)
+        ISOException.throwIt((short)0x6F12);
+    }
+    try {
+      service.setOutputLength(apdu, (short)(buffer.length - 4));
+      ISOException.throwIt((short)0x6F13);
+    } catch (ServiceException expected) {
+      if (expected.getReason() != ServiceException.ILLEGAL_PARAM)
+        ISOException.throwIt((short)0x6F14);
+    }
+    try {
+      service.setOutputLength(null, (short)-1);
+      ISOException.throwIt((short)0x6F15);
+    } catch (ServiceException expected) {
+      if (expected.getReason() != ServiceException.ILLEGAL_PARAM)
+        ISOException.throwIt((short)0x6F16);
+    }
+    try {
+      service.setOutputLength(null, (short)0);
+      ISOException.throwIt((short)0x6F17);
+    } catch (NullPointerException expected) {
+    }
+    try {
+      service.getStatusWord(null);
+      ISOException.throwIt((short)0x6F18);
+    } catch (ServiceException expected) {
+      if (expected.getReason() != ServiceException.CANNOT_ACCESS_OUT_COMMAND)
+        ISOException.throwIt((short)0x6F19);
+    }
+    buffer[2] = (byte)0xA5;
+    buffer[3] = (byte)0x5A;
+    apdu.setOutgoing();
+    short length = service.getOutputLength(apdu);
+    short status = service.getStatusWord(apdu);
+    buffer[0] = (byte)(length >> 8);
+    buffer[1] = (byte)length;
+    buffer[2] = (byte)(status >> 8);
+    buffer[3] = (byte)status;
+    apdu.setOutgoingLength((short)4);
+    apdu.sendBytes((short)0, (short)4);
   }
 }
