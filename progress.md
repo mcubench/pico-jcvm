@@ -46084,7 +46084,7 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Decision: fix status is left to the independent reviewer.
 - Artifacts/logs: `artifacts/logs/rv12-scp03-13byte-07E7-20261212.log`, `artifacts/logs/rv12-scp03-13byte-corrupt-07E7-20261212.log`. Rerun: `tools/env javac -cp <gp.jar> -d build/scp03-nodata tests/hardware/Scp03NoDataProbe.java`, then `tools/env java -cp build/scp03-nodata:<gp.jar> Scp03NoDataProbe '<exact reader>' [corrupt]`.
 
-## 2026-12-12 Physical CBC-MAC IV reset and EC cofactor evidence 4
+## 2026-12-12 Physical CBC-MAC IV reset and EC cofactor evidence 2
 
 - Step-Id: `20261212-0836-rv37-39-physical`
 - Task: RV-20261106-39 and RV-20261106-37 (API-03 / PROFILE-01) · physical acceptance
@@ -46097,3 +46097,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: RV-39 and RV-37 have physical evidence for their repository matrices on a normal image. RV-57's key-lifetime check (`--ecdsa-lifetimes-only`) is emulator-only and has no physical run.
 - Decision: fix status is left to the independent reviewer.
 - Artifacts/logs: `artifacts/logs/symm-crypto-kat-pcsc-20261212T073411Z.log`, `artifacts/logs/rv37-cofactor-pcsc-07E7-20261212.log`.
+
+## 2026-12-12 Claim RV-58 existing-key KeyPair coverage 0
+
+- Step-Id: `20261212-0837-rv58-claim`
+- Task: RV-20261106-58 (API-03 / PROFILE-01)
+- When: '2026-12-12 08:38 CET' - '2026-12-12 08:38 CET'
+- Model: `Claude Opus 5.5`
+- Change: TODO claim, so parallel sessions skip RV-58. The previous record's duration is corrected to its measured 2 minutes.
+- Validation: none (claim only).
+- Result: claimed.
+- Decision: the work goes in `SymmCryptoProbe`, which has no other session's uncommitted edits.
+- Artifacts/logs: none.
