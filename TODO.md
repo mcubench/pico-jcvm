@@ -606,9 +606,9 @@ without changing independent or formal verdicts.
   (`20261212-0823-dr12-libstatic-oracle`).
 - [ ] **DR-12-WRAPPER-CLEANUP · INV-27.** Findings 11–13 implemented,
   awaiting independent review (`20261212-0821-dr12-wrapper-cleanup`).
-  Open from the same review: 14 (SIO same-AID reinstall cleanup), 15
-  (branch-rescan sample and payload checks) and 16 (wrapper identity and
-  mode logging).
+  **In progress (Claude, 2026-12-12)** for 15 (branch-rescan sample and
+  payload checks). Open from the same review: 14 (SIO same-AID reinstall
+  cleanup) and 16 (wrapper identity and mode logging).
 
 ## Open review acceptance
 
