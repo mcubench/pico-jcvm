@@ -30,6 +30,7 @@
 
 #include "../heap.hpp"
 #include "../jc_config.h"
+#include "../jc_types/jc_array_type.hpp"
 #include "../jc_types/jc_field.hpp"
 #include "../jc_types/jref_t.hpp"
 #include "../../../src/cap_execution_policy.hpp"
@@ -45,6 +46,7 @@ namespace jcvm {
 class JC_Array;    // Forward declaration of JC_Array
 class JC_Instance; // Forward declaration of JC_Instance
 class Heap;        // Forward declaration of Heap
+enum ClearEvent : uint8_t;
 
 namespace fs {
 
@@ -65,6 +67,17 @@ private:
   /// Read data in place from tag
   static std::pair<uint32_t, const uint8_t *>
   getDataInPlaceFromTag(const fs::Tag &tag);
+  /// Validated header of a persistent array record, decoded in place
+  /// (RV-20261106-46): element checks need no temporary JC_Array.
+  struct PersistentArrayHeader {
+    jc_array_type type;
+    bool is_transient;
+    ClearEvent event;
+    uint16_t size;
+    jc_cp_offset_t reference_type;
+    uint8_t reference_package;
+  };
+  static PersistentArrayHeader decodePersistentArrayHeader(const fs::Tag &tag);
   static jref_t getPersistentField_ReferenceImpl(const fs::Tag &tag,
                                                 Heap &heap,
                                                 bool fail_on_read,

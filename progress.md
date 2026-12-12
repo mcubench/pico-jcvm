@@ -46227,3 +46227,28 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: no VPCD peer can hold a started frame longer than 2 s, including under EINTR.
 - Decision: no hardware run, because VPCD is emulator-only. Fix status is left to the independent reviewer.
 - Artifacts/logs: `artifacts/logs/rv13-vpcd-frame-deadline-unit-20261212.log`, `artifacts/logs/rv13-vpcd-frame-deadline-e2e-20261212.log`.
+
+## 2026-12-12 Check persistent array elements against an in-place header 12
+
+- Step-Id: `20261212-0908-rv46-array-header-decode`
+- Task: RV-20261106-46 (API-01 / PERSIST-01 / HARD-01)
+- When: '2026-12-12 08:56 CET' - '2026-12-12 09:08 CET'
+- Model: `Claude Opus 5.5`
+- Change:
+  - Before: with `JCVM_SECURE_HEAP_ACCESS` on, each element check rebuilt a temporary `JC_Array` through `getPersistentField_Array`. That covers the byte, short and int setters, the byte non-atomic setter, and the reference get and set. For reference arrays, the rebuild also initialised an owner slot for every element of the array.
+  - Now: `FlashMemory_Handler::decodePersistentArrayHeader` (a private static) performs the same validation in place: record presence, known type, transient clear-event byte, reference type and optional package byte, and the exact record length. It returns the type, transience, size and reference metadata. `getPersistentField_Array` builds its array from that header, and the element helpers check only the header.
+  - Same checks as before: index below the size, a byte record for the non-atomic byte write, and a non-transient reference record for the reference read. `JC_Object`'s constructor only stores fields, so dropping the temporary array removes no check.
+- Validation:
+  - Host (`tools/test-persistent-transaction`, ASan): the new cases were first run against the unchanged flashmemory. With the next allocation set to fail, a byte element write failed there (`TEST:FAIL persistent_byte_element_write_succeeds_when_allocation_fails`), and a reference scan made 4 allocations per element (256 for 64 elements, 16384 for 4096).
+  - With the change: 215 passes and 0 failures. The low-memory write succeeds, a scan of 64 or 4096 elements makes 0 allocations (`reference_element_scan_needs_no_allocation`), and out-of-range indexes, a byte record read as references, a truncated record and a transient reference record are all refused with `SecurityException`.
+  - A byte-by-byte persistent copy now takes 384 counted filesystem calls instead of 512. A per-call trace shows `fs_write_1b_at` at 128 in both versions, while `fs_read_inplace` fell from 384 to 256: the temporary array's `size()` had re-read the header that the check had just read. The pinned benchmark case is renamed `…_reduced_from_768_to_384_and_3`.
+  - The scan timing (about 0.8–1.5 µs per element under ASan) barely changed. The gain is the removed allocations and the O(N) owner-slot initialisation per access, not measurable host latency.
+- Emulator and hardware:
+  - Clean worktree at `5942597b` plus this diff: `tools/build arm --profile max_crypto` rc=0 with no warnings. `tools/build-pc` built, with no warnings in flashmemory.
+  - VPCD: `tools/test-jcsystem-transaction-applet` passed 189/0, `tools/test-array-component-package-vpcd` passed with fail=0, and `tools/test-jcarray` passed 35/0.
+  - 07E74C5D7A038DEC: `tools/cycle choupi --profile max_crypto` reported `CYCLE:PASS … mode=normal sha256=0df278b7a8c2ae8e2eed242185f8f28751e7e31dace32538bfdbbb1b37f8ffec` and `TEST:PASS choupi_runtime`. The token now runs that image, with storage preserved. `tools/test-jcsystem-transaction-physical` then gave 45/0 with cleanup.
+  - `tools/test-rmi-arrays-physical` passed every array case (`RMI_PHYSICAL:PASS int_array_rmi`), then exited 1. Its post-install check expects a preinstalled JCAlgTest applet, which 07E7 does not carry. GPPro listing afterwards: JCMathLib only.
+- Persistence metrics: the write path is unchanged (same `fs_write_1b_at` count, no new flash records), so no profiling `CHOUPI:FS_APDU` run was made.
+- Result: element accesses on persistent arrays keep their validation but no longer allocate, so heap pressure cannot turn a valid access into a failure, and reference arrays lose the per-access O(N) owner initialisation.
+- Decision: fix status is left to the independent reviewer. Codex's uncommitted edits in `flashmemory.cpp` and `persistent_transaction_test.cpp` were left in the working tree; only this patch was staged, with `git apply --cached`.
+- Artifacts/logs: `artifacts/logs/rv46-header-decode-unit-20261212.log`, `artifacts/logs/rv46-header-decode-unit-before-20261212.log`, `artifacts/logs/rv46-jcsystem-transaction-vpcd-20261212.log`, `artifacts/logs/cycle-choupi-20261212T080638Z.log`, `artifacts/logs/jcsystem-transaction-physical-20261212T080716Z.log`, `artifacts/logs/rv46-rmi-arrays-physical-20261212.log`.

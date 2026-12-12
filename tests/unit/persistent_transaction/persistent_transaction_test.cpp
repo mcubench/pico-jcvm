@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -797,6 +798,102 @@ int main() {
     }
     expect(extra_byte_rejected,
            "persistent_boolean_array_rejects_spurious_clear_event_byte");
+  }
+
+  {
+    // RV-20261106-46: element helpers check the persistent record header in
+    // place instead of building a temporary JC_Array for every access.
+    namespace ptt = persistent_transaction_test;
+    using jcvm::FieldType;
+    using jcvm::FlashMemory_Handler;
+    jcvm::Heap heap(7);
+    const auto rejects = [](auto &&operation) {
+      try {
+        operation();
+      } catch (const jcvm::Exceptions exception) {
+        return exception == jcvm::Exceptions::SecurityException;
+      }
+      return false;
+    };
+    const auto byte_tag = make_tag(0xd5);
+    ptt::seed(byte_tag.value, byte_tag.len,
+              {static_cast<uint8_t>(FieldType::FIELD_TYPE_ARRAY_BYTE), 0, 2,
+               0xaa, 0xbb});
+    ptt::allocation_failure_injected = false;
+    ptt::allocations_before_failure = 0;
+    bool low_memory_write = false;
+    try {
+      FlashMemory_Handler::setPersistentField_Array_Byte(byte_tag, 1, 0x11,
+                                                         heap);
+      low_memory_write = !ptt::allocation_failure_injected;
+    } catch (...) {
+    }
+    ptt::allocations_before_failure = -1;
+    expect(low_memory_write,
+           "persistent_byte_element_write_succeeds_when_allocation_fails");
+    expect(rejects([&] {
+             FlashMemory_Handler::setPersistentField_Array_Byte(byte_tag, 2, 0,
+                                                                heap);
+           }),
+           "persistent_byte_element_write_past_size_is_rejected");
+    expect(rejects([&] {
+             (void)FlashMemory_Handler::getPersistentField_Array_Reference(
+                 byte_tag, 0, heap);
+           }),
+           "reference_element_read_of_byte_record_is_rejected");
+
+    const auto truncated_tag = make_tag(0xd6);
+    ptt::seed(truncated_tag.value, truncated_tag.len,
+              {static_cast<uint8_t>(FieldType::FIELD_TYPE_ARRAY_BYTE), 0, 3, 1});
+    expect(rejects([&] {
+             FlashMemory_Handler::setPersistentField_Array_Byte(truncated_tag,
+                                                                0, 0, heap);
+           }),
+           "element_write_to_truncated_array_record_is_rejected");
+
+    const auto transient_tag = make_tag(0xd7);
+    ptt::seed(transient_tag.value, transient_tag.len,
+              {static_cast<uint8_t>(FieldType::FIELD_TYPE_TRANSIENT_ARRAY_OBJECT),
+               0, 1, 1, 0, 0});
+    expect(rejects([&] {
+             (void)FlashMemory_Handler::getPersistentField_Array_Reference(
+                 transient_tag, 0, heap);
+           }),
+           "reference_element_read_of_transient_record_is_rejected");
+
+    // Scan every element of growing reference arrays. Allocations per access
+    // must not grow with the array length.
+    long per_element[2] = {0, 0};
+    bool all_null = true;
+    const uint16_t lengths[2] = {64, 4096};
+    for (int k = 0; k < 2; ++k) {
+      const uint16_t length = lengths[k];
+      const auto tag = make_tag(static_cast<uint8_t>(0xd8 + k));
+      ptt::seed(tag.value, tag.len,
+                {static_cast<uint8_t>(FieldType::FIELD_TYPE_ARRAY_OBJECT),
+                 static_cast<uint8_t>(length >> 8),
+                 static_cast<uint8_t>(length), 0, 0});
+      const long budget = 100000000;
+      ptt::allocations_before_failure = budget;
+      const auto start = std::chrono::steady_clock::now();
+      for (uint16_t index = 0; index < length; ++index) {
+        all_null = all_null && FlashMemory_Handler::getPersistentField_Array_Reference(
+                                   tag, index, heap)
+                                   .isNullPointer();
+      }
+      const auto elapsed = std::chrono::duration_cast<std::chrono::microseconds>(
+          std::chrono::steady_clock::now() - start);
+      const long allocations = budget - ptt::allocations_before_failure;
+      ptt::allocations_before_failure = -1;
+      per_element[k] = allocations / length;
+      std::printf("TEST:INFO rv46_reference_scan elements=%u allocations=%ld "
+                  "us=%lld ns_per_element=%lld\n",
+                  static_cast<unsigned>(length), allocations,
+                  static_cast<long long>(elapsed.count()),
+                  static_cast<long long>(elapsed.count() * 1000 / length));
+    }
+    expect(all_null && per_element[0] == 0 && per_element[1] == 0,
+           "reference_element_scan_needs_no_allocation");
   }
 
   {
@@ -4754,8 +4851,8 @@ int main() {
     const unsigned int scalar_copy_calls =
         persistent_transaction_test::counted_fs_call_count();
     const unsigned int range_copy_calls = read_calls + write_calls;
-    expect(scalar_copy_calls == 512 && range_copy_calls == 3,
-           "persistent_array_copy_fs_calls_reduced_from_768_to_512_and_3");
+    expect(scalar_copy_calls == 384 && range_copy_calls == 3,
+           "persistent_array_copy_fs_calls_reduced_from_768_to_384_and_3");
     std::printf("BENCHMARK:PERSISTENT_ARRAY_COPY bytes=%u "
                 "baseline_fs_calls=768 scalar_fs_calls=%u "
                 "range_fs_calls=%u\n",

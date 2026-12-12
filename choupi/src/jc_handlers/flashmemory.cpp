@@ -2749,15 +2749,11 @@ void FlashMemory_Handler::setPersistentField_Int(const fs::Tag &tag,
 }
 #endif /* JCVM_INT_SUPPORTED */
 
-/**
- * Get array data store in flash memory.
- *
- * @param[tag] Associated tag value.
- *
- * @return the requested field as an array.
- */
-std::shared_ptr<JC_Array>
-FlashMemory_Handler::getPersistentField_Array(const fs::Tag &tag, Heap &heap) {
+// RV-20261106-46: element accesses check this header instead of building a
+// temporary JC_Array, which allocated per access and, for reference arrays,
+// initialized an owner slot for every element.
+FlashMemory_Handler::PersistentArrayHeader
+FlashMemory_Handler::decodePersistentArrayHeader(const fs::Tag &tag) {
 #if defined(PICO_BUILD) && defined(CHOUPI_ENABLE_PROFILING)
   const vm_perf::HandlerPhase vm_timing(&vm_perf::Opcode::array_metadata_us,
                                         &vm_perf::Opcode::array_metadata_calls);
@@ -2896,9 +2892,23 @@ FlashMemory_Handler::getPersistentField_Array(const fs::Tag &tag, Heap &heap) {
     throw Exceptions::SecurityException;
   }
 
-  return std::make_shared<JC_Array>(heap, array_type, reference_type, tag,
-                                    isTransient, event, size,
-                                    reference_package);
+  return PersistentArrayHeader{array_type,     isTransient, event, size,
+                               reference_type, reference_package};
+}
+
+/**
+ * Get array data store in flash memory.
+ *
+ * @param[tag] Associated tag value.
+ *
+ * @return the requested field as an array.
+ */
+std::shared_ptr<JC_Array>
+FlashMemory_Handler::getPersistentField_Array(const fs::Tag &tag, Heap &heap) {
+  const PersistentArrayHeader header = decodePersistentArrayHeader(tag);
+  return std::make_shared<JC_Array>(heap, header.type, header.reference_type,
+                                    tag, header.is_transient, header.event,
+                                    header.size, header.reference_package);
 }
 
 /*
@@ -2927,9 +2937,8 @@ void FlashMemory_Handler::setPersistentField_Array_Byte(const fs::Tag &tag,
   }
 #endif
 #ifdef JCVM_SECURE_HEAP_ACCESS
-  auto array = FlashMemory_Handler::getPersistentField_Array(tag, heap);
-
-  if (array->size() <= index) {
+  static_cast<void>(heap);
+  if (decodePersistentArrayHeader(tag).size <= index) {
     throw Exceptions::SecurityException;
   }
 
@@ -2947,9 +2956,10 @@ void FlashMemory_Handler::setPersistentField_Array_ByteNonAtomic(
 #endif /* JCVM_SECURE_HEAP_ACCESS */
 ) {
 #ifdef JCVM_SECURE_HEAP_ACCESS
-  auto array = FlashMemory_Handler::getPersistentField_Array(tag, heap);
-  if (array->isTransientArray() ||
-      array->getType() != JAVA_ARRAY_T_BYTE || array->size() <= index) {
+  static_cast<void>(heap);
+  const PersistentArrayHeader header = decodePersistentArrayHeader(tag);
+  if (header.is_transient || header.type != JAVA_ARRAY_T_BYTE ||
+      header.size <= index) {
     throw Exceptions::SecurityException;
   }
 #endif /* JCVM_SECURE_HEAP_ACCESS */
@@ -3075,9 +3085,8 @@ void FlashMemory_Handler::setPersistentField_Array_Short(const fs::Tag &tag,
 #endif /* JCVM_SECURE_HEAP_ACCESS */
 ) {
 #ifdef JCVM_SECURE_HEAP_ACCESS
-  auto array = FlashMemory_Handler::getPersistentField_Array(tag, heap);
-
-  if (array->size() <= index) {
+  static_cast<void>(heap);
+  if (decodePersistentArrayHeader(tag).size <= index) {
     throw Exceptions::SecurityException;
   }
 
@@ -3127,9 +3136,8 @@ void FlashMemory_Handler::setPersistentField_Array_Int(const fs::Tag &tag,
 #endif /* JCVM_SECURE_HEAP_ACCESS */
 ) {
 #ifdef JCVM_SECURE_HEAP_ACCESS
-  auto array = FlashMemory_Handler::getPersistentField_Array(tag, heap);
-
-  if (array->size() <= index) {
+  static_cast<void>(heap);
+  if (decodePersistentArrayHeader(tag).size <= index) {
     throw Exceptions::SecurityException;
   }
 
@@ -3160,17 +3168,9 @@ const jref_t FlashMemory_Handler::getPersistentField_Array_Reference(
 
 #ifdef JCVM_SECURE_HEAP_ACCESS
   {
-    auto array = FlashMemory_Handler::getPersistentField_Array(tag, heap);
-
-    if (array->isTransientArray()) {
-      throw Exceptions::SecurityException;
-    }
-
-    if (array->getType() != JAVA_ARRAY_T_REFERENCE) {
-      throw Exceptions::SecurityException;
-    }
-
-    if (array->size() <= index) {
+    const PersistentArrayHeader header = decodePersistentArrayHeader(tag);
+    if (header.is_transient || header.type != JAVA_ARRAY_T_REFERENCE ||
+        header.size <= index) {
       throw Exceptions::SecurityException;
     }
   }
@@ -3213,9 +3213,8 @@ void FlashMemory_Handler::setPersistentField_Array_Reference(
   Heap::noteReachabilityChange();
 
 #ifdef JCVM_SECURE_HEAP_ACCESS
-  auto array = FlashMemory_Handler::getPersistentField_Array(tag, heap);
-
-  if (array->size() <= index) {
+  static_cast<void>(heap);
+  if (decodePersistentArrayHeader(tag).size <= index) {
     throw Exceptions::SecurityException;
   }
 
