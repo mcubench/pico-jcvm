@@ -139,7 +139,7 @@ normal image where practical. Measure before optimizing.
 
 ### RESOURCE-02
 
-- [ ] Reconcile the C1–C5 scoped reuse/replacement and inventory acceptance with T8. Reuse T8 for the long campaign; capture any missing per-case physical evidence, including retained handles and flash deltas. The focused 64-init inventory already plateaus offline.
+- [ ] **In progress (Codex, 2026-12-12).** Reconcile the C1–C5 scoped reuse/replacement and inventory acceptance with T8. Reuse T8 for the long campaign; capture any missing per-case physical evidence, including retained handles and flash deltas. The focused 64-init inventory already plateaus offline.
 
 ### STORE-01
 
