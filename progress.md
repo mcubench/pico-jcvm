@@ -46781,3 +46781,21 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: RV-42 now has physical evidence in both short and extended mode.
 - Decision: TODO updated; fix status is for the reviewer.
 - Artifacts/logs: `artifacts/logs/persistent-boolean-physical-20261212T114731Z.log`, `artifacts/logs/install-budget-physical-20261212T114749Z.log`.
+
+## 2026-12-12 Check transient creation and NO_TRANSIENT_SPACE on hardware 4
+
+- Step-Id: `20261212-1252-rv52-54-physical`
+- Task: RV-20261106-52 / RV-20261106-54 (carried-forward physical cases)
+- When: '2026-12-12 12:48 CET' - '2026-12-12 12:52 CET'
+- Model: `Claude Opus 5.5`
+- Change:
+  - `tests/hardware/JCSystemTransactionPhysicalProbe.java` gains JCSystem cases 28 (transient byte/object arrays keep clear events and values) and 94 (CLEAR_ON_DESELECT allocation inside the `select()` callback); the summary becomes 76.
+  - The execution-budget fixture gains INS 0A and INS 0B:
+    - INS 0A allocates 32,000-byte CLEAR_ON_DESELECT arrays, held in a transient `Object[]`, until allocation fails, and returns the `SystemException` reason and the count.
+    - INS 0B calls `JCSystem.requestObjectDeletion()`.
+    - `tools/test-persistent-boolean-physical` checks that the first INS 0A reports reason 02 with a nonzero count, a repeat gets fewer arrays (the earlier ones are unreachable but not yet deleted), and INS 0A after INS 0B gets the same count again.
+- Finding: on 07E7, three arrays fit, then allocation fails with `NO_TRANSIENT_SPACE`. Unreachable transient arrays are not reclaimed by the end of the APDU, by deselect, or by a new card session; each `requestObjectDeletion` gives the space back fully (3, 3, 3 over repeated rounds). This matches the request-gated deletion that normal builds enable, and Java Card permits it. The PC emulator allocated 128 × 32,000 bytes without reaching a limit, so INS 0A is checked on hardware only.
+- Validation: on 07E74C5D7A038DEC (normal `fd46fb3b…`), `tools/test-jcsystem-transaction-physical` `TEST:SUMMARY pass=76 fail=0` and `tools/test-persistent-boolean-physical` 10/10 with cleanup. `tools/test-execution-budget-vpcd`: 14/0.
+- Result: RV-52 has physical evidence in the selected context, including the select callback. RV-54's exact exhaustion reason is confirmed on ARM.
+- Decision: non-selected (SIO service) creation and cross-AID `isAppletActive` (RV-53) stay open; they need the SIO fixture switches, and the main checkout's copies of those files carry Codex's uncommitted changes.
+- Artifacts/logs: `artifacts/logs/jcsystem-transaction-physical-20261212T115210Z.log`, `artifacts/logs/persistent-boolean-physical-20261212T115048Z.log`.

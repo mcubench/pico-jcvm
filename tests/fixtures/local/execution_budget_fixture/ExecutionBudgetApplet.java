@@ -6,6 +6,7 @@ import javacard.framework.Applet;
 import javacard.framework.ISO7816;
 import javacard.framework.ISOException;
 import javacard.framework.JCSystem;
+import javacard.framework.SystemException;
 import javacard.framework.Util;
 import javacardx.framework.util.UtilException;
 import javacardx.apdu.ExtendedLength;
@@ -38,6 +39,11 @@ import javacardx.security.SensitiveResult;
  * RV-20261106-42 (the applet implements ExtendedLength): INS 09 P1=00 sends a
  * 1000-byte response (byte i = i & 0xFF); P1=01 returns the APDUException
  * reason of setOutgoingLength(1023) (03, BAD_LENGTH) after retrying with 1.
+ * RV-20261106-54: INS 0A allocates 32,000-byte CLEAR_ON_DESELECT byte arrays until
+ * allocation fails and returns the SystemException reason (expected 02,
+ * NO_TRANSIENT_SPACE) and how many succeeded. The arrays are unreachable after
+ * the APDU; INS 0B requests object deletion, after which a repeat must reach
+ * the same count again (deletion is request-gated on this VM).
  */
 public final class ExecutionBudgetApplet extends Applet implements ExtendedLength {
   private short counter;
@@ -256,6 +262,28 @@ public final class ExecutionBudgetApplet extends Applet implements ExtendedLengt
         apdu.sendBytes((short) 0, (short) 1);
         return;
       }
+      case 0x0A: {
+        Object[] keep = JCSystem.makeTransientObjectArray((short) 128,
+            JCSystem.CLEAR_ON_DESELECT);
+        byte reason = 0;
+        short count = 0;
+        try {
+          while (count < 128) {
+            keep[count] = JCSystem.makeTransientByteArray((short) 32000,
+                JCSystem.CLEAR_ON_DESELECT);
+            count++;
+          }
+        } catch (SystemException e) {
+          reason = (byte) e.getReason();
+        }
+        buffer[0] = reason;
+        buffer[1] = (byte) count;
+        apdu.setOutgoingAndSend((short) 0, (short) 2);
+        return;
+      }
+      case 0x0B:
+        JCSystem.requestObjectDeletion();
+        return;
       case 0x07:
         apdu.setOutgoingAndSend((short) 0, repackMatrix(buffer));
         return;

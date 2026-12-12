@@ -6,7 +6,9 @@
 # And RV-20261106-48 (INS 07): the 13-case ArrayLogic repack matrix, followed
 # by a normal APDU. And RV-20261106-41 (INS 08): receiveBytes state and offsets.
 # And RV-20261106-42 (INS 09): an extended 1000-byte response, BAD_LENGTH above
-# the 1022-byte transport limit.
+# the 1022-byte transport limit. And RV-20261106-54 (INS 0A/0B): transient
+# exhaustion reports NO_TRANSIENT_SPACE, and requestObjectDeletion gives the
+# unreachable arrays back (deletion is request-gated).
 # Deletes the fixture package at the end.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
@@ -97,6 +99,15 @@ extended="$(python3 -c 'print("".join("%02X" % (i & 0xFF) for i in range(1000)))
 expect "extended 1000-byte response" EXT 9000 "${extended}" EXT=800900000003E8
 expect "BAD_LENGTH above the extended limit, then a valid retry" LIMIT 9000 03 \
   LIMIT=8009010000
+result="$(timeout 120s "${repo_root}/tools/env" java -cp "${classes}" ApduTimer "${reader}" \
+  "SELECT=00A404000A${applet_aid}00" X1=800A000000 X2=800A000000 DEL=800B000000 \
+  X3=800A000000 2>&1 | tee -a "${log}")"
+x() { sed -n "s/^APDU:RESULT label=$1 round=0 sw=9000 data=\([0-9A-F]*\) .*/\1/p" <<<"${result}"; }
+x1="$(x X1)"; x2="$(x X2)"; x3="$(x X3)"
+[[ "${x1:0:2}" == 02 && "${x1:2:2}" != 00 && "${x2:0:2}" == 02 &&
+   $(( 16#${x2:2:2} )) -lt $(( 16#${x1:2:2} )) && "${x3}" == "${x1}" ]] ||
+  die "transient exhaustion/reclaim: X1=${x1} X2=${x2} X3=${x3}; see ${log}"
+echo "TEST:PASS NO_TRANSIENT_SPACE at ${x1:2:2} arrays; requestObjectDeletion reclaims them" | tee -a "${log}"
 restart_firmware
 expect "boolean arrays read back after firmware restart" READ 9000 "${expected}" READ=8005000000
 echo "PERSISTENT_BOOLEAN_PHYSICAL:PASS log=${log#${repo_root}/}" | tee -a "${log}"

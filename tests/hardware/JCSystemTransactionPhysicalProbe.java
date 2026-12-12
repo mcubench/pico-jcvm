@@ -114,6 +114,10 @@ public final class JCSystemTransactionPhysicalProbe {
    */
   private static final Object[][] API_CASES = {
     {24, "01", "JCSystem invalid memory type throws SystemException with reason"},
+    {28, "01", "transient byte/object arrays preserve clear events and values"},
+    // RV-20261106-52: the probe's select() callback allocated a CLEAR_ON_DESELECT
+    // array when the session's SELECT ran; case 94 reports that result.
+    {94, "01", "CLEAR_ON_DESELECT byte-array allocation is allowed during the select callback"},
     {29, "01", "invalid transient array event throws SystemException.ILLEGAL_VALUE"},
     {34, "00", "requestObjectDeletion is accepted (ARM builds enable object deletion)"},
     {35, "01", "isAppletActive recognizes the current applet and rejects an unknown AID"},
