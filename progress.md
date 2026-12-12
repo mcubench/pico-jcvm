@@ -46252,3 +46252,20 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: element accesses on persistent arrays keep their validation but no longer allocate, so heap pressure cannot turn a valid access into a failure, and reference arrays lose the per-access O(N) owner initialisation.
 - Decision: fix status is left to the independent reviewer. Codex's uncommitted edits in `flashmemory.cpp` and `persistent_transaction_test.cpp` were left in the working tree; only this patch was staged, with `git apply --cached`.
 - Artifacts/logs: `artifacts/logs/rv46-header-decode-unit-20261212.log`, `artifacts/logs/rv46-header-decode-unit-before-20261212.log`, `artifacts/logs/rv46-jcsystem-transaction-vpcd-20261212.log`, `artifacts/logs/cycle-choupi-20261212T080638Z.log`, `artifacts/logs/jcsystem-transaction-physical-20261212T080716Z.log`, `artifacts/logs/rv46-rmi-arrays-physical-20261212.log`.
+
+## 2026-12-12 Run the ECDSA key-lifetime matrix on hardware 1
+
+- Step-Id: `20261212-0910-rv57-ecdsa-lifetimes-physical`
+- Task: RV-20261106-57 (API-03 / PROFILE-01 / CTX-03) · physical execution of the full matrix
+- When: '2026-12-12 09:09 CET' - '2026-12-12 09:10 CET'
+- Model: `Claude Opus 5.5`
+- Change:
+  - `tests/integration/test_asymm_crypto_vpcd.py`: the lifetime matrix is now one sequence, `ecdsa_lifetime_sequence()`, with a shared signature and data check. It signs with SHA-256 and SHA-384 using persistent, clear-on-reset and clear-on-deselect EC private keys, across deselect and card reset, then reloads the key.
+  - VPCD still runs it through the emulator harness (`--ecdsa-lifetimes-only`). The new `--ecdsa-lifetimes-physical READER` replays it through `tests/hardware/ApduTimer.java`, with real PC/SC card resets and an explicit SELECT after each reset, and verifies every signature on the host.
+  - `tools/test-asymm-crypto-pcsc` runs this stage after its vectors unless a label filter excludes it. The filter `ECDSA key lifetime` selects only the matrix (and the probe's fixed preflight). The runner now also logs `PHYSICAL:IDENTITY`.
+- Validation:
+  - VPCD (clean worktree at `fc6ec9bc` plus this diff): `--ecdsa-lifetimes-only` reported `ecdsa_key_lifetimes=22 fail=0`, the same checks as before the refactor.
+  - 07E74C5D7A038DEC (`PHYSICAL:IDENTITY … uf2_sha256=0df278b7…ffec profile=max_crypto`): `PICO_JCVM_SUPPORT_PROFILE=max_crypto tools/test-asymm-crypto-pcsc '<reader>' 'ECDSA key lifetime'` passed preflight 15/0, then `TEST:SUMMARY ecdsa_key_lifetimes=22 fail=0` with four `APDU:RESET`. The run ended with `PHYSICAL:PASS` and `PHYSICAL:CLEANUP_PASS`.
+- Result: on hardware, ECDSA signs with all three private-key lifetimes. A clear-on-deselect key is cleared by deselect, a clear-on-reset key survives deselect and is cleared by a card reset, a persistent key survives a reset, and a reloaded key signs again. This matches VPCD.
+- Decision: fix status is left to the independent reviewer.
+- Artifacts/logs: `artifacts/logs/asymm-crypto-pcsc-20261212T081030Z.log`, `artifacts/logs/rv57-ecdsa-lifetimes-vpcd-20261212.log`.

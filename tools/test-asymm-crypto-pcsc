@@ -58,6 +58,11 @@ cleanup() {
 trap cleanup EXIT
 
 exec > >(tee -a "${log}") 2>&1
+physical_identity "${reader_name}" /dev/null
+# RV-20261106-57: the ECDSA key-lifetime matrix runs unless a filter
+# excludes it; the filter "ECDSA key lifetime" selects only it.
+run_lifetimes=0
+[[ -z "${label_filter}" || "ECDSA key lifetime" == *"${label_filter}"* ]] && run_lifetimes=1
 printf 'PHYSICAL:START reader=%s profile=%s\n' "${reader_name}" "${support_profile}"
 pcsc_refresh_if_reader_missing "${reader_name}"
 list="${build_dir}/physical-gp-list-${timestamp}.log"
@@ -153,7 +158,8 @@ print("VECTORS:PASS "
       f"total={len(vectors)} file={output}")
 if label_filter:
     vectors = [case for case in vectors if label_filter in case[2]]
-    if not vectors:
+    # An empty set is fine when the filter selects only the lifetime matrix.
+    if not vectors and label_filter not in "ECDSA key lifetime":
         raise SystemExit(f"no vectors match label substring: {label_filter!r}")
     with output.open("w", encoding="ascii") as stream:
         for command, expected, label in vectors:
@@ -171,4 +177,8 @@ timeout --signal=TERM --kill-after=5s 90s "${gp[@]}" --install "${cap}" \
 # Keep a finite bound for the suite, including all four large key pairs.
 timeout --signal=TERM --kill-after=5s 3600s "${repo_root}/tools/env" java \
   -cp "${client_build}" SymmCryptoPcscProbe "${reader_name}" "${vectors}"
+if (( run_lifetimes )); then
+  python3 "${repo_root}/tests/integration/test_asymm_crypto_vpcd.py" \
+    --ecdsa-lifetimes-physical "${reader_name}"
+fi
 printf 'PHYSICAL:PASS log=%s\n' "${log#${repo_root}/}"

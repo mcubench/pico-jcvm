@@ -705,25 +705,22 @@ def _rsa_fixture(bits: int) -> tuple[int, int, int]:
                 return n, pow(e, -1, phi), e
 
 
-def check_ecdsa_key_lifetimes() -> int:
-    message = b"ECDSA key lifetime"
+ECDSA_LIFETIME_MESSAGE = b"ECDSA key lifetime"
+
+
+def ecdsa_lifetime_sequence():
+    """RV-20261106-57 matrix: (apdu, expected, label, digest, reset_after).
+
+    expected is the signing scalar for a signature, bytes for exact data, or
+    None for a SELECT whose data is not checked.
+    """
+    message = ECDSA_LIFETIME_MESSAGE
     select_manager = bytes.fromhex("00A4040008A00000015100000000")
     select_applet = bytes.fromhex(f"00A4040009{APPLET_AID}00")
-    command = [
-        sys.executable, str(ROOT / "tests/integration/pc_vpcd_applet_test.py"),
-        "--cap-code", str(ROOT / "build/symm-crypto-probe/load-code.bin"),
-        "--applet-aid", APPLET_AID, "--package-id", "56", "--passes", "1",
-        "--flash-copy", str(ROOT / "build/symm-crypto-probe/flash-ecdsa-lifetimes.bin"),
-        "--log", str(ROOT / "build/symm-crypto-probe/ecdsa-lifetimes.log"),
-        "--connect-timeout", "15", "--apdu-timeout", "20",
-    ]
-    checks = []
+    steps = []
 
     def add(apdu, expected, label, digest, reset=False):
-        command.extend(("--apdu", apdu.hex(), "--expect-apdu-status", "9000"))
-        checks.append((expected, label, digest))
-        if reset:
-            command.extend(("--reset-after-custom-apdu", str(len(checks))))
+        steps.append((apdu, expected, label, digest, reset))
 
     for algorithm, digest in ((33, hashes.SHA256()), (34, hashes.SHA384())):
         def sign(operation, scalar, label, reset=False):
@@ -743,10 +740,78 @@ def check_ecdsa_key_lifetimes() -> int:
         add(select_manager, None, "deselect", digest)
         add(select_applet, None, "reselect", digest)
         add(state, b"\x01\x00", "clear-on-reset survives deselect", digest, reset=True)
+        add(select_applet, None, "select after reader reset", digest)
         add(state, b"\x00\x02", "cleared on reader reset", digest)
         sign(5, 2, "reload after reader reset")
         sign(1, 1, "persistent before reader reset", reset=True)
+        add(select_applet, None, "select after reader reset", digest)
         add(state, b"\x01\x00", "persistent survives reader reset", digest)
+    return steps
+
+
+def verify_ecdsa_lifetime_step(expected, label, digest, data) -> None:
+    if isinstance(expected, int):
+        public = ec.derive_private_key(expected, ec.SECP256R1()).public_key()
+        try:
+            public.verify(data, ECDSA_LIFETIME_MESSAGE, ec.ECDSA(digest))
+        except InvalidSignature as error:
+            raise RuntimeError(f"{digest.name} {label}: invalid signature") from error
+    elif expected is not None and data != expected:
+        raise RuntimeError(f"{digest.name} {label}: expected {expected.hex()}, got {data.hex()}")
+    if expected is not None:
+        print(f"TEST:PASS ECDSA {digest.name} {label}")
+
+
+def check_ecdsa_key_lifetimes_physical(reader: str) -> int:
+    """Replay the matrix on a token through ApduTimer, with real card resets."""
+    steps = ecdsa_lifetime_sequence()
+    build = ROOT / "build/apdu-timer"
+    subprocess.run([str(ROOT / "tools/env"), "javac", "-d", str(build),
+                    str(ROOT / "tests/hardware/ApduTimer.java")], check=True)
+    command = [str(ROOT / "tools/env"), "java", "-cp", str(build), "ApduTimer", reader,
+               f"SELECT=00A4040009{APPLET_AID}00"]
+    for index, (apdu, _, _, _, reset) in enumerate(steps, start=1):
+        command.append(f"S{index}={apdu.hex().upper()}")
+        if reset:
+            command.append("RESET")
+    completed = subprocess.run(command, cwd=ROOT, capture_output=True, text=True,
+                               timeout=600)
+    print(completed.stdout, end="")
+    results = {index: (sw, data) for index, sw, data in re.findall(
+        r"^APDU:RESULT label=S(\d+) round=0 sw=([0-9A-F]{4}) data=([0-9A-F]*) ",
+        completed.stdout, re.MULTILINE)}
+    if completed.returncode or len(results) != len(steps) or \
+            "APDU:RESULT label=SELECT round=0 sw=9000" not in completed.stdout:
+        print(f"TEST:FAIL ECDSA key lifetimes transport rc={completed.returncode} "
+              f"results={len(results)}/{len(steps)}")
+        return 1
+    for index, (_, expected, label, digest, _) in enumerate(steps, start=1):
+        sw, data = results[str(index)]
+        if sw != "9000":
+            print(f"TEST:FAIL ECDSA {digest.name} {label}: sw={sw}")
+            return 1
+        verify_ecdsa_lifetime_step(expected, label, digest, bytes.fromhex(data))
+    print(f"TEST:SUMMARY ecdsa_key_lifetimes={sum(e is not None for _, e, _, _, _ in steps)} fail=0")
+    return 0
+
+
+def check_ecdsa_key_lifetimes() -> int:
+    command = [
+        sys.executable, str(ROOT / "tests/integration/pc_vpcd_applet_test.py"),
+        "--cap-code", str(ROOT / "build/symm-crypto-probe/load-code.bin"),
+        "--applet-aid", APPLET_AID, "--package-id", "56", "--passes", "1",
+        "--flash-copy", str(ROOT / "build/symm-crypto-probe/flash-ecdsa-lifetimes.bin"),
+        "--log", str(ROOT / "build/symm-crypto-probe/ecdsa-lifetimes.log"),
+        "--connect-timeout", "15", "--apdu-timeout", "20",
+    ]
+    checks = []
+    for apdu, expected, label, digest, reset in ecdsa_lifetime_sequence():
+        if label.startswith("select after reader reset"):
+            continue  # the VPCD harness reselects the applet after a reset
+        command.extend(("--apdu", apdu.hex(), "--expect-apdu-status", "9000"))
+        checks.append((expected, label, digest))
+        if reset:
+            command.extend(("--reset-after-custom-apdu", str(len(checks))))
 
     completed = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
     print(completed.stdout, end="")
@@ -757,16 +822,7 @@ def check_ecdsa_key_lifetimes() -> int:
                                 completed.stdout, re.MULTILINE))
     for index, (expected, label, digest) in enumerate(checks, start=1):
         data = bytes.fromhex(responses[str(index)])[:-2]
-        if isinstance(expected, int):
-            public = ec.derive_private_key(expected, ec.SECP256R1()).public_key()
-            try:
-                public.verify(data, message, ec.ECDSA(digest))
-            except InvalidSignature as error:
-                raise RuntimeError(f"{digest.name} {label}: invalid signature") from error
-        elif expected is not None and data != expected:
-            raise RuntimeError(f"{digest.name} {label}: expected {expected.hex()}, got {data.hex()}")
-        if expected is not None:
-            print(f"TEST:PASS ECDSA {digest.name} {label}")
+        verify_ecdsa_lifetime_step(expected, label, digest, data)
     print(f"TEST:SUMMARY ecdsa_key_lifetimes={sum(expected is not None for expected, _, _ in checks)} fail=0")
     return 0
 
@@ -795,7 +851,10 @@ def main() -> int:
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--ecdsa-lifetimes-only", action="store_true")
     modes.add_argument("--ec-cofactors-only", action="store_true")
+    modes.add_argument("--ecdsa-lifetimes-physical", metavar="READER")
     args = parser.parse_args()
+    if args.ecdsa_lifetimes_physical:
+        return check_ecdsa_key_lifetimes_physical(args.ecdsa_lifetimes_physical)
     if args.ecdsa_lifetimes_only:
         return check_ecdsa_key_lifetimes()
     if args.ec_cofactors_only:
