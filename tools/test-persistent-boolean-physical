@@ -3,6 +3,8 @@
 # (execution-budget fixture INS 04/05) read back exactly before and after a
 # firmware restart. Also checks RV-20261106-25 / FLT-02 (INS 06): a sensitive
 # native whose argument conversion fails leaves SensitiveResult unassigned.
+# And RV-20261106-48 (INS 07): the 13-case ArrayLogic repack matrix, followed
+# by a normal APDU.
 # Deletes the fixture package at the end.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
@@ -83,6 +85,10 @@ expect "boolean arrays of length 0, 1 and 5 read back" READ 9000 "${expected}" \
   WRITE=8004000000 READ=8005000000
 expect "SensitiveResult unassigned after a failed argument conversion" RESULT 9000 \
   010001010001 RESULT=8006000000
+expect "ArrayLogic repack matrix and recovery" NEXT 9000 000000 \
+  REPACK=8007000000 NEXT=8003000000
+expect "ArrayLogic repack matrix (13 cases)" REPACK 9000 01010101010101010101010101 \
+  REPACK=8007000000
 restart_firmware
 expect "boolean arrays read back after firmware restart" READ 9000 "${expected}" READ=8005000000
 echo "PERSISTENT_BOOLEAN_PHYSICAL:PASS log=${log#${repo_root}/}" | tee -a "${log}"

@@ -6,6 +6,8 @@ import javacard.framework.ISO7816;
 import javacard.framework.ISOException;
 import javacard.framework.JCSystem;
 import javacard.framework.Util;
+import javacardx.framework.util.UtilException;
+import javacardx.framework.util.ArrayLogic;
 import javacard.security.MessageDigest;
 import javacardx.security.SensitiveResult;
 
@@ -24,11 +26,15 @@ import javacardx.security.SensitiveResult;
  * repeats the call with a null array (native argument conversion throws) and
  * asserts the old value again, then makes a valid follow-up call. One byte per
  * assertion, 01 if it held and 00 if it threw: expected 01 00 01 01 00 01.
+ * RV-20261106-48: INS 07 runs the ArrayLogic.arrayCopyRepack matrix (six
+ * width directions, rejections leaving the destination unchanged, overlap,
+ * zero length, atomic persistent copy) and returns 01 per passing case.
  */
 public final class ExecutionBudgetApplet extends Applet {
   private short counter;
   private short spins;
   private static short installSpins;
+  private short[] packed;
   private boolean[] flags0;
   private boolean[] flags1;
   private boolean[] flags5;
@@ -43,6 +49,68 @@ public final class ExecutionBudgetApplet extends Applet {
       }
     }
     new ExecutionBudgetApplet().register();
+  }
+
+  private static byte ok(boolean condition) {
+    return condition ? (byte) 1 : (byte) 0;
+  }
+
+  /** 1 if the copy throws UtilException ILLEGAL_VALUE, 2 for AIOOBE, else 0. */
+  private static byte rejection(Object src, short srcLen, Object dest,
+                                short destOff) {
+    try {
+      ArrayLogic.arrayCopyRepackNonAtomic(src, (short) 0, srcLen, dest, destOff);
+    } catch (UtilException e) {
+      return e.getReason() == UtilException.ILLEGAL_VALUE ? (byte) 1 : (byte) 0;
+    } catch (ArrayIndexOutOfBoundsException e) {
+      return 2;
+    }
+    return 0;
+  }
+
+  private short repackMatrix(byte[] out) {
+    byte[] b = {1, 2, 3, 4};
+    short[] s = {0x0102, 0x0304};
+    int[] i = {0x01020304};
+    short n = 0;
+    short[] s3 = {0x7777, 0x7777, 0x7777};
+    short r = ArrayLogic.arrayCopyRepackNonAtomic(b, (short) 0, (short) 4, s3, (short) 1);
+    out[n++] = ok(r == 3 && s3[0] == 0x7777 && s3[1] == 0x0102 && s3[2] == 0x0304);
+    int[] i1 = new int[1];
+    r = ArrayLogic.arrayCopyRepackNonAtomic(b, (short) 0, (short) 4, i1, (short) 0);
+    out[n++] = ok(r == 1 && i1[0] == 0x01020304);
+    byte[] b4 = new byte[4];
+    r = ArrayLogic.arrayCopyRepackNonAtomic(s, (short) 0, (short) 2, b4, (short) 0);
+    out[n++] = ok(r == 4 && Util.arrayCompare(b4, (short) 0, b, (short) 0, (short) 4) == 0);
+    i1[0] = 0;
+    r = ArrayLogic.arrayCopyRepackNonAtomic(s, (short) 0, (short) 2, i1, (short) 0);
+    out[n++] = ok(r == 1 && i1[0] == 0x01020304);
+    Util.arrayFillNonAtomic(b4, (short) 0, (short) 4, (byte) 0);
+    r = ArrayLogic.arrayCopyRepackNonAtomic(i, (short) 0, (short) 1, b4, (short) 0);
+    out[n++] = ok(r == 4 && Util.arrayCompare(b4, (short) 0, b, (short) 0, (short) 4) == 0);
+    short[] s2 = new short[2];
+    r = ArrayLogic.arrayCopyRepackNonAtomic(i, (short) 0, (short) 1, s2, (short) 0);
+    out[n++] = ok(r == 2 && s2[0] == 0x0102 && s2[1] == 0x0304);
+    // Rejections: partial element, no room, negative offset, unsupported type.
+    s2[0] = 0x5555;
+    s2[1] = 0x5555;
+    out[n++] = ok(rejection(b, (short) 3, s2, (short) 0) == 1 && s2[0] == 0x5555 && s2[1] == 0x5555);
+    out[n++] = ok(rejection(b, (short) 4, s2, (short) 1) == 2 && s2[0] == 0x5555 && s2[1] == 0x5555);
+    out[n++] = ok(rejection(b, (short) 2, s2, (short) -1) == 2 && s2[0] == 0x5555);
+    out[n++] = ok(rejection(new boolean[2], (short) 2, b4, (short) 0) == 1);
+    // Overlap within one array copies as if through a temporary array.
+    byte[] o = {1, 2, 3, 4, 5};
+    r = ArrayLogic.arrayCopyRepackNonAtomic(o, (short) 0, (short) 4, o, (short) 1);
+    out[n++] = ok(r == 5 && o[0] == 1 && o[1] == 1 && o[2] == 2 && o[3] == 3 && o[4] == 4);
+    r = ArrayLogic.arrayCopyRepackNonAtomic(b, (short) 0, (short) 0, s2, (short) 1);
+    out[n++] = ok(r == 1 && s2[0] == 0x5555 && s2[1] == 0x5555);
+    // Atomic copy into a persistent array, then a valid call after rejections.
+    if (packed == null) {
+      packed = new short[2];
+    }
+    r = ArrayLogic.arrayCopyRepack(b, (short) 0, (short) 4, packed, (short) 0);
+    out[n++] = ok(r == 2 && packed[0] == 0x0102 && packed[1] == 0x0304);
+    return n;
   }
 
   private static byte holds(short value) {
@@ -128,6 +196,9 @@ public final class ExecutionBudgetApplet extends Applet {
         apdu.setOutgoingAndSend((short) 16, (short) 6);
         return;
       }
+      case 0x07:
+        apdu.setOutgoingAndSend((short) 0, repackMatrix(buffer));
+        return;
       default:
         ISOException.throwIt(ISO7816.SW_INS_NOT_SUPPORTED);
     }

@@ -46735,3 +46735,20 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: the item's four parts have physical evidence on the current image.
 - Decision: item checked off. FLT-01/02/03 statuses stay with the reviewer.
 - Artifacts/logs: `artifacts/logs/sio-cross-aid-physical-20261212T114214Z.log`.
+
+## 2026-12-12 Run the ArrayLogic repack matrix on hardware 3
+
+- Step-Id: `20261212-1245-rv48-repack-physical`
+- Task: RV-20261106-48, the remaining physical conversion and bounds matrix
+- When: '2026-12-12 12:42 CET' - '2026-12-12 12:45 CET'
+- Model: `Claude Opus 5.5`
+- Change:
+  - The execution-budget fixture gains INS 07, which runs 13 `ArrayLogic.arrayCopyRepack*` cases on card and returns one byte per case:
+    - byte→short (with a destination offset), byte→int, short→byte, short→int, int→byte and int→short, each checking the values and the returned end offset;
+    - rejections: a partial element (`UtilException.ILLEGAL_VALUE`), no room (AIOOBE), a negative destination offset (AIOOBE) and a boolean source (`ILLEGAL_VALUE`), each checking the destination is unchanged;
+    - an overlapping same-array copy, a zero-length copy, and an atomic `arrayCopyRepack` into a persistent `short[]` after the rejections.
+  - `tools/test-execution-budget-vpcd` and `tools/test-persistent-boolean-physical` expect all 13 cases to pass, followed by a normal INS 03 APDU.
+- Validation: `tools/test-execution-budget-vpcd` 11/0. On 07E74C5D7A038DEC (normal `fd46fb3b…`), `tools/test-persistent-boolean-physical` 6/6 including the matrix and recovery; cleanup passed.
+- Result: physical evidence now covers the host matrix's directions, rejections, overlap and zero length, plus the atomic copy.
+- Decision: TODO updated; fix status is for the reviewer.
+- Artifacts/logs: `artifacts/logs/persistent-boolean-physical-20261212T114442Z.log`.
