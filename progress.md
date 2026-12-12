@@ -46578,3 +46578,23 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: root-cause chain confirmed up to the retained block. The `tools/test-install-after-large-package-physical` regression stays red.
 - Decision: the next step needs ARM-side heap instrumentation to name the 28 KB block, or a design choice for allocating large persistent arrays. Kept claimed and recorded in TODO. Fix status is left to the independent reviewer.
 - Artifacts/logs: `artifacts/logs/cycle-choupi-20261212T110508Z.log` (telemetry), `artifacts/logs/cycle-choupi-20261212T110827Z.log` (normal restore).
+
+## 2026-12-12 Release the install transaction's snapshot capacity 8
+
+- Step-Id: `20261212-1218-install-6a80-fix`
+- Task: `INSTALL-6A80-20261212` (claimed); RES-17
+- When: '2026-12-12 12:10 CET' - '2026-12-12 12:18 CET'
+- Model: `Claude Opus 5.5`
+- Finding: temporary heap prints on a local, uncommitted ARM image (`mallinfo().uordblks`) located the retained block.
+  - Around the first JCAlgTest INSTALL after boot, heap use grows from 1,700 B to 39,044 B inside `initializeCapStaticArrays` and stays there after commit and DELETE. Later installs add nothing.
+  - Per static array, the growth happens in `Static_Handler::setPersistentRef`, in steps at static indices 2, 6, 14, 30 and 62 (+1.2, +2.4, +4.8, +9.5 and +19 KB). That is a vector doubling.
+  - The vector is `persistent_write_snapshots` (`choupi/src/jc_handlers/flashmemory.cpp`), about 300 B per entry with an inline `fs::Tag`. The runtime-owned install transaction snapshots every record it writes. `clear_persistent_write_snapshots()` called `clear()`, which keeps the capacity, so about 37 KB stayed allocated for the boot.
+  - That block fragments the heap, so a later INSTALL that allocates `new byte[32767]` (one contiguous RAM body in `Heap::addArray`) fails with NO_RESOURCE, reported as `6A80`.
+- Change: `clear_persistent_write_snapshots()` swaps the vector with an empty one after wiping, which releases the capacity. It runs only at transaction begin, commit and abort.
+- Validation:
+  - Normal max_crypto ARM build with no warnings. 07E74C5D7A038DEC cycle: `CYCLE:PASS mode=normal sha256=8408b758…`.
+  - `tools/test-install-after-large-package-physical` gives `INSTALL_AFTER_LARGE:PASS` (red before, `20261212-1204-install-6a80-repro`). Its JCSystem suite run passed 74/0.
+  - `tools/test-persistent-transaction`: `TEST:SUMMARY fail=0`. `tools/test-jcsystem-transaction-applet` (VPCD): 189/0.
+- Persistence metrics: the flash write path is unchanged (no FS call, record or sync is added or removed), so no profiling `CHOUPI:FS_APDU` run was made, following `progress.md` precedent.
+- Decision: fix status is left to the independent reviewer. A large persistent array still needs one contiguous RAM body, which is a separate design limit and is unchanged here. The token runs `8408b758…` and holds only JCMathLib.
+- Artifacts/logs: `artifacts/logs/install-after-large-package-physical-20261212T111650Z.log`, `artifacts/logs/cycle-choupi-20261212T111621Z.log`.

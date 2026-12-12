@@ -138,7 +138,10 @@ void wipe_bytes(std::vector<uint8_t> &bytes) noexcept {
 
 void clear_persistent_write_snapshots() noexcept {
   for (auto &snapshot : persistent_write_snapshots) wipe_bytes(snapshot.data);
-  persistent_write_snapshots.clear();
+  // Release the capacity too: an install with many static arrays grows it to
+  // about 37 KB, which clear() kept for the boot and which fragmented the heap
+  // so a later 32 KB array allocation failed (INSTALL-6A80-20261212).
+  std::vector<PersistentWriteSnapshot>().swap(persistent_write_snapshots);
 }
 
 // Wipes a record image on every exit path, including exceptions.
