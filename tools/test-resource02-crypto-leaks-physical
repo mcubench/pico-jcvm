@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# Compare committed record inventories around 64 iterations on a normal Pico.
+set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
+require_host_usb_access
+[[ $# -eq 2 ]] || die "usage: ./tools/test-resource02-crypto-leaks-physical 'exact reader' aes|rsa|aliases|rsa-alternate"
+reader="$1"
+case "$2" in
+  aes) setup=30; repeat=31 ;;
+  rsa) setup=32; repeat=33 ;;
+  aliases) setup=34; repeat=35 ;;
+  rsa-alternate) setup=36; repeat=37 ;;
+  *) die "unknown RESOURCE-02 case: $2" ;;
+esac
+package=A000000151000204
+applet="${package}01"
+results="$(mktemp -d "${repo_root}/build/resource02-physical.XXXXXX")"
+log="$results/run.log"
+gp_jar="${repo_root}/.local-toolchain/globalplatformpro/tool/target/gp.jar"
+owned=0
+gp() {
+  timeout --kill-after=5s 120s "${repo_root}/tools/env" java -jar "$gp_jar" "--reader=$reader" "$@"
+}
+registry() {
+  sed -nE '/^(PKG|APP|ISD): /p' | LC_ALL=C sort
+}
+cleanup() {
+  local status=$? listing
+  trap - EXIT
+  if (( owned )); then
+    if listing="$(gp --list 2>>"$log")" && grep -Fq "PKG: $package " <<< "$listing"; then
+      gp --delete "$package" --force >>"$log" 2>&1 || status=1
+    fi
+    if ! listing="$(gp --list 2>>"$log")" || [[ "$(registry <<< "$listing")" != "$original" ]]; then
+      printf 'RESOURCE02:FAIL cleanup see %s\n' "$log" >&2
+      status=1
+    fi
+  fi
+  exit "$status"
+}
+trap cleanup EXIT
+apdus() {
+  local output
+  output="$(timeout --kill-after=5s 300s "${repo_root}/tools/env" java -cp "$results" ApduTimer "$reader" \
+      "SELECT=00A4040009${applet}00" "$@" | tee -a "$log")"
+  [[ "$(grep -c '^APDU:RESULT .* sw=9000 ' <<< "$output")" == "$(( $# + 1 ))" ]] ||
+    die "probe APDU failed; see $log"
+}
+inventory() {
+  local point="$1"
+  "${repo_root}/tools/flash" --chipid "$chip" --storage-inventory "$results/$point.log" >>"$log" 2>&1
+  grep '^OVERLAY_RECORD ' "$results/$point.log" | LC_ALL=C sort > "$results/$point.records"
+  physical_identity "$reader" "$log"
+}
+
+"${repo_root}/tools/fixture-path" --verify
+"${repo_root}/tools/build-resource02-crypto-probe"
+"${repo_root}/tools/env" javac -d "$results" "${repo_root}/tests/hardware/ApduTimer.java"
+physical_identity "$reader" "$log"
+grep -q ' mode=normal ' "$log" || die "RESOURCE-02 requires a normal image"
+chip="$(sed -n 's/^PHYSICAL:IDENTITY chip_id=\([^ ]*\) .*/\1/p' "$log")"
+listing="$(gp --list 2>>"$log")"
+original="$(registry <<< "$listing")"
+grep -q '^ISD: ' <<< "$original" || die "missing ISD in pre-test registry"
+if grep -Eq "^(PKG: $package|APP: $applet) " <<< "$original"; then
+  die "RESOURCE-02 probe already installed"
+fi
+owned=1
+cap="${repo_root}/build/resource02-crypto-probe/output/resource02-crypto-probe.cap"
+sha256sum "$cap" >>"$log"
+gp --install "$cap" >>"$log" 2>&1
+apdus "SETUP=80${setup}000000" "WARM=80${repeat}000100"
+inventory before
+apdus "COLD_WARM=80${repeat}000100" "REPEAT=80${repeat}004000"
+inventory after
+diff -u "$results/before.records" "$results/after.records" ||
+  die "record inventory changed; see $results"
+summary="$(sed -n 's/^OVERLAY_INSPECT:SUMMARY //p' "$results/after.log")"
+printf 'RESOURCE02:PASS case=%s iterations=64 %s results=%s\n' "$2" "$summary" "$results"

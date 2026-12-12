@@ -185,9 +185,13 @@ public final class Resource02CryptoProbe extends Applet {
   private void repeatAliases(byte count) {
     if (aliasTarget == null || count <= 0)
       ISOException.throwIt(ISO7816.SW_CONDITIONS_NOT_SATISFIED);
+    aliasTarget[0] = (byte)0x5A;
     for (short i = 0; i < count; i++) {
       aliasA = aliasTarget;
       aliasB = aliasTarget;
     }
+    if (aliasA != aliasTarget || aliasB != aliasTarget ||
+        aliasA[0] != (byte)0x5A || aliasB[0] != (byte)0x5A)
+      ISOException.throwIt(ISO7816.SW_DATA_INVALID);
   }
 }
