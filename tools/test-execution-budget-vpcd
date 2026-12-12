@@ -36,6 +36,8 @@ args=(
   --apdu 8006000000 --expect-apdu-response 0100010100019000
   # RV-20261106-48: ArrayLogic repack matrix (13 cases), then a normal APDU.
   --apdu 8007000000 --expect-apdu-response 010101010101010101010101019000
+  # RV-20261106-41: receiveBytes state and offsets after full reception.
+  --apdu 800800000401020304 --expect-apdu-response 010402020000019000
   --apdu 8003000000 --expect-apdu-response 0000009000
 )
 printf 'VPCD:LOG %s\n' "${log}"

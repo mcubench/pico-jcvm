@@ -46752,3 +46752,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: physical evidence now covers the host matrix's directions, rejections, overlap and zero length, plus the atomic copy.
 - Decision: TODO updated; fix status is for the reviewer.
 - Artifacts/logs: `artifacts/logs/persistent-boolean-physical-20261212T114442Z.log`.
+
+## 2026-12-12 Run the receiveBytes offset matrix on hardware 1
+
+- Step-Id: `20261212-1246-rv41-receive-offsets-physical`
+- Task: RV-20261106-41, the offset matrix that was host-only
+- When: '2026-12-12 12:45 CET' - '2026-12-12 12:46 CET'
+- Model: `Claude Opus 5.5`
+- Change: the execution-budget fixture gains INS 08. With 4 data bytes it calls `APDU.receiveBytes` before reception, then `setIncomingAndReceive`, then `receiveBytes` at -1, buffer length + 1, buffer length and 5, then again after `setOutgoing`. It returns the `APDUException` reason or the returned length for each call. Expected `01 04 02 02 00 00 01`: `ILLEGAL_USE`, 4 bytes received, `BUFFER_BOUNDS` twice, 0 twice, then `ILLEGAL_USE`. Both `tools/test-execution-budget-vpcd` and `tools/test-persistent-boolean-physical` check this.
+- Validation: `tools/test-execution-budget-vpcd` 12/0. On 07E74C5D7A038DEC (normal `fd46fb3b…`), `tools/test-persistent-boolean-physical` 7/7; cleanup passed.
+- Result: the receiveBytes state and offset contract holds on ARM at applet level, matching the host tests.
+- Decision: TODO updated; fix status is for the reviewer.
+- Artifacts/logs: `artifacts/logs/persistent-boolean-physical-20261212T114608Z.log`.

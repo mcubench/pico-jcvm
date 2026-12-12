@@ -725,7 +725,7 @@ See the [review](docs/archive/review_20261106.md) and [detailed cases](.agent/ar
   dispatches this method natively. Host tests check both buffer sizes, exact
   APDUException reasons and zero after valid reception. The VPCD applet
   catches `ILLEGAL_USE` before reception. 07E7 matches that scope physically
-  (`20261212-0832-rv35-41-42-physical`); the offset matrix is host-only.
+  (`20261212-0832-rv35-41-42-physical`). The offset matrix also runs on card (`20261212-1246-rv41-receive-offsets-physical`, execution-budget fixture INS 08): before reception and after `setOutgoing` give `ILLEGAL_USE`, -1 and buffer length + 1 give `BUFFER_BOUNDS`, buffer length and 5 return 0. Passes on VPCD and 07E7.
   [R41](docs/archive/review_20261106.md#r41--p2-receivebytes-ignores-its-state-and-offset-contract)
 
 - [ ] **RV-20261106-42 — Enforce outgoing API length limits and preserve

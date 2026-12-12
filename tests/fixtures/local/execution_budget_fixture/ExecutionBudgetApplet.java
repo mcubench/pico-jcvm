@@ -1,6 +1,7 @@
 package execbudget;
 
 import javacard.framework.APDU;
+import javacard.framework.APDUException;
 import javacard.framework.Applet;
 import javacard.framework.ISO7816;
 import javacard.framework.ISOException;
@@ -29,6 +30,10 @@ import javacardx.security.SensitiveResult;
  * RV-20261106-48: INS 07 runs the ArrayLogic.arrayCopyRepack matrix (six
  * width directions, rejections leaving the destination unchanged, overlap,
  * zero length, atomic persistent copy) and returns 01 per passing case.
+ * RV-20261106-41: INS 08 (send 4 data bytes) checks APDU.receiveBytes state
+ * and offsets after full reception: before reception, -1, buffer length + 1,
+ * buffer length, 5, and after setOutgoing. Returns the APDUException reason or
+ * the returned length per call: expected 01 04 02 02 00 00 01.
  */
 public final class ExecutionBudgetApplet extends Applet {
   private short counter;
@@ -49,6 +54,15 @@ public final class ExecutionBudgetApplet extends Applet {
       }
     }
     new ExecutionBudgetApplet().register();
+  }
+
+  /** The APDUException reason, or the returned length if it returns. */
+  private static byte receiveReason(APDU apdu, short offset) {
+    try {
+      return (byte) apdu.receiveBytes(offset);
+    } catch (APDUException e) {
+      return (byte) e.getReason();
+    }
   }
 
   private static byte ok(boolean condition) {
@@ -194,6 +208,27 @@ public final class ExecutionBudgetApplet extends Applet {
         digest.doFinal(buffer, (short) 0, (short) 1, buffer, (short) 32);
         buffer[21] = holds((short) 32);
         apdu.setOutgoingAndSend((short) 16, (short) 6);
+        return;
+      }
+      case 0x08: {
+        byte before = receiveReason(apdu, (short) 5);
+        byte received = (byte) apdu.setIncomingAndReceive();
+        short end = (short) buffer.length;
+        byte negative = receiveReason(apdu, (short) -1);
+        byte past = receiveReason(apdu, (short) (end + 1));
+        byte atEnd = receiveReason(apdu, end);
+        byte inside = receiveReason(apdu, (short) 5);
+        apdu.setOutgoing();
+        byte afterOutgoing = receiveReason(apdu, (short) 5);
+        buffer[0] = before;
+        buffer[1] = received;
+        buffer[2] = negative;
+        buffer[3] = past;
+        buffer[4] = atEnd;
+        buffer[5] = inside;
+        buffer[6] = afterOutgoing;
+        apdu.setOutgoingLength((short) 7);
+        apdu.sendBytes((short) 0, (short) 7);
         return;
       }
       case 0x07:
