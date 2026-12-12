@@ -1741,6 +1741,30 @@ jbool_t javacard_framework_service_BasicService_isProcessed(jref_t,
   return javacard_framework_APDU_getCurrentState(apdu) >= outgoing ? TRUE : FALSE;
 }
 
+namespace {
+jbyte_t basicServiceParameterByte(jref_t apdu, uint16_t offset) {
+  if (apdu.isNullPointer()) {
+    throw Exceptions::NullPointerException;
+  }
+  constexpr jbyte_t initial = 0, full_incoming = 2;
+  const auto state = javacard_framework_APDU_getCurrentState(apdu);
+  if (state != initial && state != full_incoming) {
+    // ServiceException.CANNOT_ACCESS_IN_COMMAND
+    Context::getActiveContext().setPendingServiceExceptionReason(4);
+    throw Exceptions::ServiceException;
+  }
+  return javacard_framework_APDU_getBuffer(apdu)->getByteEntry(offset);
+}
+} // namespace
+
+jbyte_t javacard_framework_service_BasicService_getP1(jref_t, jref_t apdu) {
+  return basicServiceParameterByte(apdu, 2);
+}
+
+jbyte_t javacard_framework_service_BasicService_getP2(jref_t, jref_t apdu) {
+  return basicServiceParameterByte(apdu, 3);
+}
+
 jbool_t runtime_RuntimeBridge_isAPDUOutgoingNoChaining() {
   return Context::getActiveContext().isAPDUOutgoingNoChaining() ? TRUE : FALSE;
 }

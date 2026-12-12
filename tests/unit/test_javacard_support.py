@@ -83,6 +83,8 @@ class JavaCardSupportTests(unittest.TestCase):
                 "<init>()V", "selectingApplet()Z",
                 "getCLA(Ljavacard/framework/APDU;)B",
                 "getINS(Ljavacard/framework/APDU;)B",
+                "getP1(Ljavacard/framework/APDU;)B",
+                "getP2(Ljavacard/framework/APDU;)B",
                 "isProcessed(Ljavacard/framework/APDU;)Z",
                 "processDataIn(Ljavacard/framework/APDU;)Z",
                 "processCommand(Ljavacard/framework/APDU;)Z",

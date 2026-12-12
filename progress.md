@@ -47089,3 +47089,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The chip-pinned path recovered at idle and during the bounded workload without replacing installed card storage.
 - Decision: Close BOOTSEL-01 for the validated Linux host path.
 - Artifacts/logs: `build/bootsel-under-load/`; normal max_crypto UF2 SHA-256 `b288b4521e491a123f29bf79ee2ea199b087b39e4336a845370f6571b8c7e56e`.
+
+## 2026-12-12 Bind the BasicService P1 and P2 accessors to native dispatch 13 min
+
+- Step-Id: `20261212-1603-native-basic-service-parameters`
+- Task: PROFILE-01, INV-03
+- When: '2026-12-12 16:03 CET' - '2026-12-12 17:07 CET'
+- Model: `GPT-6`
+- Change: Bind both accessors through native APDU state and buffer lookup. Preserve INITIAL and FULL_INCOMING behavior, null checks and ServiceException.CANNOT_ACCESS_IN_COMMAND after outgoing starts.
+- Validation: 19 support generator tests, 9 native index checks and all 102 fixture pins passed. The focused max_crypto VPCD probe and the maintained baseline RMI replay (43/43 and 3/3) returned `807AA55AFF9000` for the parameter case. The final normal max_crypto build and its diagnostics isolation check passed without compiler warnings.
+- Result: The chip-pinned, storage-preserving EE116F37C7E4A04E cycle passed after CDC BOOTSEL recovery, with 18 `TEST:PASS choupi_runtime` lines and no runtime failures. The parameter matrix ran on VPCD. EE11 was free while other tokens had active handoff reservations.
+- Decision: Continue the remaining BasicService ROM migration.
+- Artifacts/logs: `build/native-basic-service-parameters-{arm-retry,pc,vpcd,rmi-suite,cycle}.log`; normal max_crypto UF2 SHA-256 `b91c3d0555c645dc22ad0e04c1828753f862c22a2373cb75f1a33964cd99b622`.

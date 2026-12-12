@@ -11,15 +11,15 @@ PC/SC runners (`tools/test-security-unit`, `tools/test-gp-get-data-vpcd`,
 a runner started with `PICO_JCVM_PCSC_OWN_RUN=<Step-Id>` ignores only that entry.
 
 ## Last observed physical state
+- EE116F37C7E4A04E runs normal max_crypto development UF2
+  `b91c3d05…b622` from the BasicService P1/P2 build (`CYCLE:PASS`).
+  The cycle preserved installed storage.
 - 22A9DEAAA3D09795 runs normal max_crypto development UF2
   `b288b452…e56e` from `20261212-1545-native-basic-service-state` (`CYCLE:PASS`).
   The cycle preserved installed storage. The same UF2 recovered during a bounded workload and passed an idle cycle in `20261212-1553-bootsel-recovery`. The test CAP was removed.
 - F42DD9D07D6D2B07 runs normal max_crypto development UF2
   `bb16dc1f…b388` from `20261211-2215-dr09-native-workspace-fault`
   (`CYCLE:PASS`). The cycle preserved installed storage.
-- EE11 and 07E7 were seen on USB on 2026-12-10 and not flashed. Their
-  last images are in archived progress records; EE11's final rollback-failure
-  cycle recorded UF2 `e15812c6…35c7`. Check current identities before use.
 
 ## Work in progress
 

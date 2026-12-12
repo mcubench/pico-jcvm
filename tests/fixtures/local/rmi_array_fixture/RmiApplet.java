@@ -6,6 +6,7 @@ import javacard.framework.ISOException;
 import javacard.framework.service.BasicService;
 import javacard.framework.service.Dispatcher;
 import javacard.framework.service.RMIService;
+import javacard.framework.service.ServiceException;
 
 public final class RmiApplet extends Applet {
   private final Dispatcher dispatcher;
@@ -42,6 +43,22 @@ public final class RmiApplet extends Applet {
       if (!headers.isProcessed(apdu)) {
         checks |= 4;
       }
+      byte p1 = headers.getP1(apdu);
+      byte p2 = headers.getP2(apdu);
+      apdu.setIncomingAndReceive();
+      if (headers.getP1(apdu) == p1 && headers.getP2(apdu) == p2) {
+        checks |= 32;
+      }
+      try {
+        headers.getP1(null);
+        ISOException.throwIt((short)0x6F01);
+      } catch (NullPointerException expected) {
+      }
+      try {
+        headers.getP2(null);
+        ISOException.throwIt((short)0x6F02);
+      } catch (NullPointerException expected) {
+      }
       apdu.setOutgoing();
       if (headers.isProcessed(apdu)) {
         checks |= 8;
@@ -51,9 +68,21 @@ public final class RmiApplet extends Applet {
       } catch (NullPointerException expected) {
         checks |= 16;
       }
-      buffer[2] = checks;
-      apdu.setOutgoingLength((short)3);
-      apdu.sendBytes((short)0, (short)3);
+      try {
+        headers.getP1(apdu);
+      } catch (ServiceException expected) {
+        if (expected.getReason() == ServiceException.CANNOT_ACCESS_IN_COMMAND) checks |= 64;
+      }
+      try {
+        headers.getP2(apdu);
+      } catch (ServiceException expected) {
+        if (expected.getReason() == ServiceException.CANNOT_ACCESS_IN_COMMAND) checks |= 128;
+      }
+      buffer[2] = p1;
+      buffer[3] = p2;
+      buffer[4] = checks;
+      apdu.setOutgoingLength((short)5);
+      apdu.sendBytes((short)0, (short)5);
       return;
     }
     dispatcher.process(apdu);
