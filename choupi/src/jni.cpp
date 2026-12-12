@@ -712,6 +712,20 @@ jbool_t java_lang_Object_equals(Stack::ReferenceValue receiver,
   return Stack::referencesEqual(receiver, other, package) ? TRUE : FALSE;
 }
 
+// These standard exception constructors only chained to an empty superclass constructor.
+void java_lang_Throwable_init(jref_t) {}
+void java_lang_Exception_init(jref_t) {}
+void java_lang_RuntimeException_init(jref_t) {}
+void java_lang_IndexOutOfBoundsException_init(jref_t) {}
+void java_lang_ArrayIndexOutOfBoundsException_init(jref_t) {}
+void java_lang_NegativeArraySizeException_init(jref_t) {}
+void java_lang_NullPointerException_init(jref_t) {}
+void java_lang_ClassCastException_init(jref_t) {}
+void java_lang_ArithmeticException_init(jref_t) {}
+void java_lang_ArrayStoreException_init(jref_t) {}
+void java_io_IOException_init(jref_t) {}
+void java_rmi_RemoteException_init(jref_t) {}
+
 // The ROM constructors only called Object.<init>(), which has no state.
 void javacard_framework_APDU_init(jref_t) {}
 void javacard_framework_Applet_init(jref_t) {}

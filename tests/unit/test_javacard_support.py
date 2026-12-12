@@ -60,6 +60,13 @@ class JavaCardSupportTests(unittest.TestCase):
                 self.assertIn(f"java/lang|Object|Object/{method}|instance",
                               native_methods)
             for package, class_name in (
+                ("java/lang", "Throwable"), ("java/lang", "RuntimeException"),
+                ("java/lang", "ArrayIndexOutOfBoundsException"),
+                ("java/io", "IOException"), ("java/rmi", "RemoteException"),
+            ):
+                self.assertIn(f"{package}|{class_name}|{class_name}/<init>()V|instance",
+                              native_methods)
+            for package, class_name in (
                 ("javacard/framework", "APDU"), ("javacard/framework", "Applet"),
                 ("javacard/framework", "JCSystem"), ("javacard/framework", "Util"),
                 ("javacardx/apdu/util", "APDUUtil"),

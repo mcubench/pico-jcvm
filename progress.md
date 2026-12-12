@@ -47029,3 +47029,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The cycle preserved installed storage. The PC linker initially exhausted /tmp and passed when redirected to a workspace temporary directory.
 - Decision: Continue the remaining ROM migration. The VPCD run exercised Applet construction and the APDU runtime path. The other utility constructors were checked in the generated bindings.
 - Artifacts/logs: `build/native-framework-constructors-{repeat-arm,cycle,pc,vpcd}.log`; UF2 SHA-256 `815df625f2e67b35db6b5efdf7fe5a337ae89a4272ce7a7356d906732e0b03dd`.
+
+## 2026-12-12 Bind standard exception constructors to native dispatch 8 min
+
+- Step-Id: `20261212-1524-native-standard-exceptions`
+- Task: PROFILE-01, INV-03
+- When: '2026-12-12 15:18 CET' - '2026-12-12 15:26 CET'
+- Model: `GPT-6`
+- Change: Bind twelve standard constructors from java.lang, java.io and java.rmi whose ROM bodies only called no-op superclass constructors. Preserve class and method signatures and object layout.
+- Validation: 19 support-generator tests and 9 native-index checks passed. The linked ARM dispatcher adds twelve constructor cases. The focused JCSystem applet run passed 9/9 in VPCD, including six ordinary VM exception catches and UserException reason preservation. The final normal max_crypto ARM build had no warnings, the exact UF2 passed the diagnostics isolation check and 22A9DEAAA3D09795 reported TEST:PASS choupi_runtime and CYCLE:PASS.
+- Result: The cycle preserved installed storage. IOException and RemoteException were verified in the generated bindings.
+- Decision: Continue the remaining ROM migration.
+- Artifacts/logs: `build/native-standard-exceptions-{repeat-arm,cycle,pc,vpcd}.log`; UF2 SHA-256 `45992a767b17d90d6cb6588497e15a739958e0271678e39621a0c93cd3238b7c`.
