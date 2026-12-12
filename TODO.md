@@ -588,6 +588,12 @@ without changing independent or formal verdicts.
   before the write (`20261212-0758-dr12-ownerpin-ram`). The emulator
   regression returns NO_RESOURCE with the count unchanged; ARM injection
   is not available.
+- [ ] **DR-12-LEGACY-MIGRATION · RV17-OOM · INV-13/14 / SEC_INV_005/017.**
+  **In progress (Claude, 2026-12-12).** Daily review 2026-12-12 finding 3:
+  migrating a restored legacy array to a stable body retargets the live
+  array before the alias write; if that write fails the handle diverges
+  from the field and the new body is orphaned. Restore the old tag, erase
+  the unpublished body, and cover mutation and restart after the failure.
 
 ## Open review acceptance
 
