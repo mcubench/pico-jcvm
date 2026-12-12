@@ -6683,6 +6683,14 @@ requirements:
     deadline, nested SIO, timeout unwind) re-run at HEAD bef9029b. Missing: no end-to-end test of an infinite-loop
     applet being terminated; the 600 s per-APDU deadline (progress step rv-20261103-10-execution-budget-20261104)
     is long.'
+  - 'Agent evidence 2026-12-12 (not a status change): end-to-end infinite loops are now terminated and recovered.
+    PC emulator: tools/test-execution-budget-vpcd (CHOUPI_PC_EXECUTION_BUDGET_MS=2000) gave 8/0; an applet loop
+    inside an open transaction and a loop three frames deep each returned 6400, the transaction rolled back and
+    the next APDU ran (step 20261212-0943-rv14-pc-execution-budget). ARM 07E74C5D7A038DEC normal UF2 9fa53056:
+    tools/test-install-budget-physical gave INSTALL_BUDGET:PASS; an install() loop was stopped by the 5 s install
+    budget after 5704 ms with 6A80, then a normal INSTALL, SELECT and READ succeeded
+    (artifacts/logs/install-budget-physical-20261212T085131Z.log). Still missing: the 3600 s ARM applet budget
+    was not exercised on hardware.'
   owner: independent reviewer agent 2026-11-30
 - id: RES-13
   kind: requirement

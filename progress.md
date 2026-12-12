@@ -46456,3 +46456,24 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: the runtime receiver checks stop the same uploaded CAPs on hardware as on VPCD, and the card recovers. Hardware cannot show which exception fired (normal builds carry no exception id); VPCD with telemetry does.
 - Decision: CAPIN-05 is ready for independent review.
 - Artifacts/logs: `artifacts/logs/cap-malformed-physical-20261212T084806Z.log`.
+
+## 2026-12-12 Stop an endless applet install on hardware 3
+
+- Step-Id: `20261212-0952-install-budget-physical`
+- Task: RES-12 / AT-28 (the reviewer's gap: no end-to-end infinite-loop termination) and RV-20261106-14 hardware follow-up
+- When: '2026-12-12 09:49 CET' - '2026-12-12 09:52 CET'
+- Model: `Claude Opus 5.5`
+- Change:
+  - The execution-budget fixture's `install()` now loops forever when its install parameters are `01` (or GPPro's `C9 01 01`). This VM hands `install()` only the parameters, so the check follows `JCTransactionProbe`.
+  - New `tools/test-install-budget-physical`:
+    1. Checks the token identity and refuses an existing fixture package.
+    2. Loads the CAP and creates the instance with the looping parameters, which must be refused, and records the status word and elapsed time.
+    3. Runs a normal INSTALL, then SELECT and READ (`8003` → `000000 9000`) through ApduTimer.
+    4. Deletes the package and checks the deletion.
+- Validation:
+  - First attempt: an `install()` that read the standard bArray layout threw on empty parameters (VPCD install `6A80 exception=0`), and the normal INSTALL failed too. The parser was fixed as described above.
+  - After the fix: `tools/test-execution-budget-vpcd` 8/0. On 07E74C5D7A038DEC (normal UF2 `9fa53056…`): `INSTALL_BUDGET:PASS sw=6A80 elapsed_ms=5704` and `CLEANUP_PASS`.
+  - `tools/security-requirements check` reported 0 errors, and the dashboard was regenerated.
+- Result: hardware evidence that the ARM 5 s install budget stops a non-terminating `install()`, the INSTALL fails, and the card accepts further work in the same session. RES-12 now lists this run and the VPCD applet-loop run as agent evidence, and its status is unchanged.
+- Decision: the 3600 s ARM applet budget is not exercised on hardware. A run would take an hour per case, so the reviewer decides whether it is needed.
+- Artifacts/logs: `artifacts/logs/install-budget-physical-20261212T085131Z.log`.

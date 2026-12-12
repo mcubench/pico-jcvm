@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+# RES-12 / AT-28 / RV-20261106-14 on hardware: an applet install() that never
+# returns must hit the ARM 5 s install execution budget, fail the INSTALL, and
+# leave the card usable: a normal INSTALL of the same package then works and
+# the applet answers. Deletes the fixture afterwards.
+set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
+
+require_host_usb_access
+[[ $# -eq 1 ]] || die "usage: PICO_JCVM_HOST_USB_ACCESS=1 ./tools/test-install-budget-physical 'exact reader name'"
+require_command timeout
+
+reader="$1"
+gp_jar="${repo_root}/.local-toolchain/globalplatformpro/tool/target/gp.jar"
+build="${repo_root}/build/execution-budget-fixture"
+cap="${build}/output/execution-budget-fixture.cap"
+package_aid="A00000015100000071"
+applet_aid="A0000001510000007101"
+log="${repo_root}/artifacts/logs/install-budget-physical-$(date -u +%Y%m%dT%H%M%SZ).log"
+owned=0
+
+gp() {
+  timeout --signal=TERM --kill-after=5s 120s "${repo_root}/tools/env" java \
+    -jar "${gp_jar}" "--reader=${reader}" "$@"
+}
+
+cleanup() {
+  local status=$? listing
+  trap - EXIT
+  if (( owned )); then
+    gp --delete "${package_aid}" --force >>"${log}" 2>&1 || true
+    if listing="$(gp --list 2>&1)" && ! grep -Fq "PKG: ${package_aid}" <<<"${listing}"; then
+      echo "INSTALL_BUDGET:CLEANUP_PASS package=${package_aid}" | tee -a "${log}"
+    else
+      echo "INSTALL_BUDGET:CLEANUP_FAIL package=${package_aid}" | tee -a "${log}"
+      status=1
+    fi
+  fi
+  exit "${status}"
+}
+trap cleanup EXIT
+
+mkdir -p "${repo_root}/artifacts/logs"
+"${repo_root}/tools/build-execution-budget-fixture" >/dev/null
+physical_identity "${reader}" "${log}"
+gp --list 2>&1 | grep -Fq "PKG: ${package_aid}" &&
+  die "fixture package already installed; refusing to replace it"
+owned=1
+gp --load "${cap}" >>"${log}" 2>&1 || die "fixture LOAD failed; see ${log}"
+
+start=$(date +%s%N)
+if gp -d --create "${applet_aid}" --package "${package_aid}" --applet "${applet_aid}" \
+     --params 01 >"${build}/install-spin.log" 2>&1; then
+  cat "${build}/install-spin.log" >>"${log}"
+  die "spinning install() was accepted"
+fi
+elapsed_ms=$(( ($(date +%s%N) - start) / 1000000 ))
+cat "${build}/install-spin.log" >>"${log}"
+sw="$(grep -oE 'INSTALL \[for install and make selectable\] failed: 0x[0-9A-F]{4}' "${build}/install-spin.log" | tail -1 | grep -oE '[0-9A-F]{4}$' || true)"
+[[ -n "${sw}" ]] || die "spinning INSTALL did not report a status word; see ${log}"
+echo "INSTALL_BUDGET:SPIN_REFUSED sw=${sw} elapsed_ms=${elapsed_ms}" | tee -a "${log}"
+
+gp --create "${applet_aid}" --package "${package_aid}" --applet "${applet_aid}" >>"${log}" 2>&1 ||
+  die "normal INSTALL after the budget expiry failed; see ${log}"
+"${repo_root}/tools/env" javac -d "${repo_root}/build/apdu-timer" \
+  "${repo_root}/tests/hardware/ApduTimer.java"
+result="$(timeout 60s "${repo_root}/tools/env" java -cp "${repo_root}/build/apdu-timer" ApduTimer \
+  "${reader}" "SELECT=00A404000A${applet_aid}00" READ=8003000000 | tee -a "${log}")"
+grep -q '^APDU:RESULT label=SELECT round=0 sw=9000 ' <<<"${result}" &&
+  grep -q '^APDU:RESULT label=READ round=0 sw=9000 data=000000 ' <<<"${result}" ||
+  die "applet did not answer after the budget expiry; see ${log}"
+echo "INSTALL_BUDGET:PASS sw=${sw} elapsed_ms=${elapsed_ms} log=${log#${repo_root}/}" | tee -a "${log}"

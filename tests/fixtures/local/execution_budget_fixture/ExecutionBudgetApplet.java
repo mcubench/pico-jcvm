@@ -13,12 +13,23 @@ import javacard.framework.Util;
  * counter and spins; INS 02 spins three frames deep; INS 03 returns the
  * counter and the transaction depth, so a following command shows that the
  * transaction was aborted and the VM recovered in the same process.
+ * Install data 01 makes install() spin, which only the 5 s install budget
+ * can stop (the ARM applet budget is an hour).
  */
 public final class ExecutionBudgetApplet extends Applet {
   private short counter;
   private short spins;
+  private static short installSpins;
 
   public static void install(byte[] array, short offset, byte length) {
+    // This VM passes only the install parameters; GPPro wraps them as C9 01 xx.
+    if ((length == 1 && array[offset] == 1) ||
+        (length == 3 && array[offset] == (byte) 0xC9 &&
+         array[(short) (offset + 1)] == 1 && array[(short) (offset + 2)] == 1)) {
+      for (;;) {
+        installSpins++;
+      }
+    }
     new ExecutionBudgetApplet().register();
   }
 
