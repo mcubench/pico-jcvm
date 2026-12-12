@@ -46609,3 +46609,18 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: none; text only. Neither incident has been replayed on the fixed image.
 - Decision: both items stay open, and no fix is claimed.
 - Artifacts/logs: none.
+
+## 2026-12-12 Check the GET DATA application list on a non-empty token 1
+
+- Step-Id: `20261212-1220-get-data-registry-physical`
+- Task: "Finish physical GET DATA BER-TLV/value response coverage and cold-power registry checks"
+- When: '2026-12-12 12:19 CET' - '2026-12-12 12:20 CET'
+- Model: `Claude Opus 5.5`
+- Change: `tests/hardware/GPGetDataApduProbe.java` takes the expected instance AIDs after the reader, in registry order, and builds the exact expected 2F00 response from them, with the ISD first. It also parses the open response into `61 { 4F AID }` templates, rejecting a wrong tag, an inconsistent length, an AID outside 5..16 bytes or leftover bytes, and prints the AIDs. With no AID arguments it still expects an empty card.
+- Validation on 07E74C5D7A038DEC (normal `8408b758…`):
+  - `tools/probe-gp-get-data READER 4A434D6174684C69625554` passed (`TEST:PASS gp_get_data_open_and_authenticated`; list `[A000000151000000, 4A434D6174684C69625554]`).
+  - Without the AID it fails on the application list as expected.
+  - After a firmware restart (1200-baud touch, then `picotool reboot -a`), the same probe passes again, so the registry restored from flash is exact.
+- Result: open, ISO-value and SCP03-authenticated GET DATA for 66, 9F7F and 2F00 checked against the real registry on the current image.
+- Decision: still open are pagination (a list over 256 bytes) and actual USB power removal (no rig).
+- Artifacts/logs: `artifacts/logs/gp-get-data-physical-20261212-{registry,after-restart,negative}.log`.

@@ -207,6 +207,27 @@ public final class GPGetDataApduProbe {
     return response;
   }
 
+  /** One 61 { 4F AID } template per entry, AIDs 5..16 bytes, nothing left over. */
+  private static List<String> parseApplications(byte[] data) {
+    List<String> aids = new java.util.ArrayList<>();
+    int offset = 0;
+    while (offset < data.length) {
+      if (offset + 4 > data.length || (data[offset] & 0xff) != 0x61 ||
+          (data[offset + 2] & 0xff) != 0x4F) {
+        throw new IllegalStateException("application list is not 61{4F} BER-TLV at " + offset);
+      }
+      int templateLength = data[offset + 1] & 0xff;
+      int aidLength = data[offset + 3] & 0xff;
+      if (templateLength != aidLength + 2 || aidLength < 5 || aidLength > 16 ||
+          offset + 2 + templateLength > data.length) {
+        throw new IllegalStateException("bad application template length at " + offset);
+      }
+      aids.add(hex(Arrays.copyOfRange(data, offset + 4, offset + 4 + aidLength)));
+      offset += 2 + templateLength;
+    }
+    return aids;
+  }
+
   public static void main(String[] args) throws Exception {
     String requestedReader = args.length == 0 ? null : args[0];
     List<CardTerminal> terminals =
@@ -263,8 +284,15 @@ public final class GPGetDataApduProbe {
           !matchesCplc(fromHex("9F7F2A" + hex(cplcValue.getData())))) {
         throw new IllegalStateException("unexpected ISO CPLC value");
       }
-      byte[] expectedApplications = fromHex(
-          "610A4F08A000000151000000");
+      // Instance AIDs installed on the token follow the reader argument, in
+      // registry order; the ISD is always first.
+      StringBuilder expectedList = new StringBuilder("610A4F08A000000151000000");
+      for (int index = 1; index < args.length; index++) {
+        String aid = args[index].toUpperCase();
+        expectedList.append(String.format("61%02X4F%02X", aid.length() / 2 + 2, aid.length() / 2))
+            .append(aid);
+      }
+      byte[] expectedApplications = fromHex(expectedList.toString());
       ResponseAPDU applications = transmit(channel, "GET_DATA_APPLICATIONS",
           new CommandAPDU(0x80, 0xCA, 0x2F, 0x00,
                           new byte[] {0x5c, 0x00}, 256));
@@ -272,6 +300,7 @@ public final class GPGetDataApduProbe {
           !Arrays.equals(applications.getData(), expectedApplications)) {
         throw new IllegalStateException("unexpected GP application list");
       }
+      System.out.println("GET_DATA:APPLICATIONS " + parseApplications(applications.getData()));
       ResponseAPDU applicationsIso = transmit(channel,
           "ISO_GET_DATA_APPLICATIONS",
           new CommandAPDU(0x00, 0xCB, 0x2F, 0x00,

@@ -283,7 +283,7 @@ normal image where practical. Measure before optimizing.
 
 - [ ] CAP-REINSTALL-01/02/03: finish physical stale-route, late DELETE failure and changed-version replacement checks. Verify fresh lookup and failed/successful APDUs around reinstall and cold boot.
 - [ ] Verify remaining exact-image Windows GP DELETE and recovery cases under HOST-01/AC-01. Normal ARM `6ca9856b` passed the symmetric and manual mixed-workload DELETE checks. Preserve the earlier `6d3bb526` comparison evidence.
-- [ ] Finish physical GET DATA BER-TLV/value response coverage and cold-power registry checks. Preserve pagination and exact AID/continuation assertions.
+- [ ] Finish physical GET DATA BER-TLV/value response coverage and cold-power registry checks. Preserve pagination and exact AID/continuation assertions. Progress (`20261212-1220-get-data-registry-physical`): `tools/probe-gp-get-data READER [AID...]` now parses the 2F00 list as 61{4F} BER-TLV and compares it with the installed instances, so it runs on non-empty tokens; 07E7 passes before and after a firmware restart (not USB power removal). Open: pagination (more than 256 bytes) and actual power removal.
 
 ## Security validation
 
