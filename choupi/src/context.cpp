@@ -84,6 +84,10 @@ Context &Context::getActiveContext() {
 
 Context *Context::findRetainedPackageContext(
     const jpackage_ID_t package_id) noexcept {
+  if (active_context != nullptr &&
+      active_context->getAppletPackageID() == package_id) {
+    return active_context;
+  }
   Context *match = nullptr;
   for (Context *context : retained_contexts) {
     if (context == nullptr || context->getAppletPackageID() != package_id)

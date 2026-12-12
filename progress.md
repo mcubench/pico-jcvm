@@ -47126,3 +47126,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: CPLC source ID `0x683CB68B247D60D5`. Empty-card UF2 SHA-256 `37cc7357be57ef4ea469985957c590c96374019801f31965aca50c75007ff423`. ZIP SHA-256 `3b7433b233a6b2476c5734dc9ee4b087087eb0a0d78d5695b7ead20edd378736`.
 - Decision: Windows and physical execution of this exact image remain pending.
 - Artifacts/logs: `build/external-test/pico-jcvm-max_crypto-arm-pico2-683cb68b_20261212.zip`, its checksum and unpacked directory, and `build/windows-external-683cb68b-{build,recheck,package}.log`.
+
+## 2026-12-12 Fix install-time foreign static writes 66 min
+
+- Step-Id: `20261212-1929-rev6-a1-active-install`
+- Task: REV6-A1, SEC_INV_001/002, INV-14/19.
+- When: '2026-12-12 18:23 CET' - '2026-12-12 19:29 CET'
+- Model: `kimi`
+- Change: Prefer the live active package context when resolving an applet heap for a foreign static reference. An INSTALL context is live but need not be retained, so the previous lookup rejected a valid creator-owned array before the fixture's explicit throw. Strengthen the oracle with staged non-transactional OwnerPIN checks after entry, allocation and `Registry.put()`, and assert that GET STATUS contains no failed instance.
+- Validation: Before the context fix, the staged regression left three of five PIN tries (entry and allocation ran, `Registry.put()` threw SecurityException at opcode 7F) and failed as intended. After the fix, `tools/test-same-cap-library-static-vpcd` passed 10/10: the post-write marker ran, INSTALL returned 6A80, no instance remained and the prior static value was restored. `tools/test-sio-cross-aid-vpcd` passed 35/35, 11/11 and 1/1. The normal max_crypto ARM build and `tools/test-no-debug-traces --arch arm` passed on UF2 SHA-256 `01916122ca90047c751e9016b462aa1ee46b440df8540fe8c2c7cde7391d0a5d`.
+- Result: The failing install now executes the intended static write and explicit throw, then rolls back the persistent static replacement without registering an instance. The owner-heap identity and firewall checks remain in force.
+- Decision: Run the committed-image ARM cycle and physical REV6-A1/SIO controls next; leave formal review verdicts to the designated reviewer.
+- Artifacts/logs: `artifacts/logs/same-cap-library-static-vpcd-20261212T180930Z.log` (red), `artifacts/logs/same-cap-library-static-vpcd-20261212T182550Z.log` (green).
