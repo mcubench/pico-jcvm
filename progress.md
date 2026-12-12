@@ -46427,3 +46427,18 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: other sessions will not repeat the reverted experiment without a new hardware workload.
 - Decision: the item stays open, and the user may close it.
 - Artifacts/logs: none.
+
+## 2026-12-12 Reconcile receiver regressions with LOAD rejection 2
+
+- Step-Id: `20261212-0945-capin05-receiver-reconcile`
+- Task: CAPIN-05 · "Reconcile the older unrelated-receiver regression with current LOAD rejection"
+- When: '2026-12-12 09:43 CET' - '2026-12-12 09:45 CET'
+- Model: `Claude Opus 5.5`
+- Finding:
+  - The receiver mutations in `tests/integration/cap_malformed_vpcd_test.py` are not rejected at LOAD: getfield and putfield on an unrelated or ROM receiver, invokevirtual and invokespecial receiver mismatch, invokeinterface on an array, and invokeinterface nargs mismatch. LOAD does structural checks only, and receiver typing is data-flow verification (ONCARD-BCV). The runtime receiver checks are therefore the only defense, and separate runtime coverage is still required.
+  - The existing fixtures provide that coverage. On a normal PC build, though, all six receiver cases reported `RECEIVER_CHECK:FAIL`: their oracle needs the `VPCD:APPLET_PROCESS … exception=29 opcode=…` line, which only a telemetry PC build prints. The card behavior itself was right (`6F00` at SELECT, then a working card manager).
+- Change: the receiver oracle now says so when the line is missing (`build the emulator with CHOUPI_ENABLE_TELEMETRY=ON tools/build-pc`).
+- Validation (clean worktree at origin/main, `CHOUPI_ENABLE_TELEMETRY=ON tools/build-pc --profile max_crypto`): `tools/test-cap-malformed-vpcd` passed with rc=0 for all six receiver mutations (`RECEIVER_CHECK:PASS … exception=29`), for `invokeinterface-nargs-mismatch`, and for `invokeinterface-nargs-control`. On a normal build, the new hint is printed.
+- Result: CAPIN-05 is reconciled. Uploaded CAPs still reach the runtime receiver checks, and the VPCD suite covers them when the emulator is built with telemetry.
+- Decision: hardware has no exception-id oracle in normal builds. A physical receiver case could check only `6F00` plus recovery, which is left for the reviewer. Fix status is left to the independent reviewer.
+- Artifacts/logs: `artifacts/logs/capin05-receiver-reconcile-20261212.log`.

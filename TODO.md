@@ -76,7 +76,7 @@ normal image where practical. Measure before optimizing.
 
 ### CAPIN-05
 
-- [ ] Reconcile the older unrelated-receiver regression with current LOAD rejection. Establish whether separate runtime receiver coverage is still required.
+- [ ] Reconcile the older unrelated-receiver regression with current LOAD rejection. Establish whether separate runtime receiver coverage is still required. Reconciled (`20261212-0945-capin05-receiver-reconcile`): LOAD does not reject receiver mismatches, so runtime coverage is required. The receiver fixtures pass on a telemetry PC build, and their oracle now names that prerequisite. Open: a hardware receiver case (6F00 plus recovery only).
 
 ### CAPIN-06
 

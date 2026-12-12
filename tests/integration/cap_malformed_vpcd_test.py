@@ -1117,8 +1117,12 @@ def main() -> int:
         )
         run_log = log.read_text(encoding="utf-8", errors="replace")
         if not marker.search(run_log):
+            # The marker is PC telemetry output (choupi/src/main.cpp).
+            hint = ("" if "VPCD:APPLET_PROCESS" in run_log else
+                    " (no VPCD:APPLET_PROCESS line: build the emulator with "
+                    "CHOUPI_ENABLE_TELEMETRY=ON tools/build-pc)")
             print(f"RECEIVER_CHECK:FAIL mutation={args.mutation} "
-                  f"expected exception=29 opcode={opcode:02X}", file=sys.stderr)
+                  f"expected exception=29 opcode={opcode:02X}{hint}", file=sys.stderr)
             return 1
         print(f"RECEIVER_CHECK:PASS mutation={args.mutation} "
               f"exception=29 opcode={opcode:02X}")
