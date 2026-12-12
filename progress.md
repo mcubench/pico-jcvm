@@ -46913,3 +46913,18 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: the jc305 extended comparison passes on the current image. The rerun item and HMAC-01 are checked off.
 - Decision: the full 15-minute wrapper was not rerun. The card's report does not depend on the manifest, and the recomparison used the same commands as the wrapper. ALG_TRNG needs hardware evidence, which is outside this VPCD comparison.
 - Artifacts/logs: `artifacts/logs/jcalgtest-extended-recompare-20261212.log`, `artifacts/results/jcalgtest-support-vpcd-20261212T120741Z/`.
+
+## 2026-12-12 Close the emulator defrag churn item 4
+
+- Step-Id: `20261212-1330-pc-fs-defrag-close`
+- Task: PC-FS-DEFRAG-20261212 (EMU-01), opened by me in `20261212-1303-rv47-abort-references-physical`
+- When: '2026-12-12 13:26 CET' - '2026-12-12 13:30 CET'
+- Model: `Claude Opus 5.5`
+- Change: none to code. Read `choupi/os/src/fs/mod.rs` (`available_sector`, `write`, `edit_at`) against the failing log.
+  - Every `edit_at` appends a full 19-byte copy of the counter record, so INS 01's 2 s transactional loop refills a 16 KiB sector about every 860 edits.
+  - `CHOUPI:FS_OUT_OF_FLASH` is printed by `available_sector` before `write` defragments, not on a failed write. The defragmenter clears the sector holding no valid data. The reverse iteration over a stable sort reaches sector 3 or 2 before sector 1, which explains the 2↔3 alternation. Sectors 4/5 are the applet and defrag sectors.
+- Validation: five bounded runs (600 s each, stop at first failure) of `tools/test-execution-budget-vpcd` with the pre-`fdb4fcb6` order (INS 0C P1=00 after the INS 09 cases) from the clean worktree at `ec125790`: 5/5 rc=0, about 4 s each. Three earlier runs were discarded because the script's retarget had not applied, so they built the main checkout with another session's uncommitted `flashmemory.cpp`.
+- Long-run note (AGENTS.md): this was a bounded reproduction. The scenario and stop condition were as above; the benefit was confirming or ruling out a real fault before changing the store. Result: not reproduced.
+- Result: item closed. The `6F00` came from the marker-bisection session on modified fixture source and does not recur on committed source. PERF-20261110-08 (write amplification) stays open as a separate optimization.
+- Decision: keep the current deterministic order in the wrapper.
+- Artifacts/logs: `artifacts/logs/execution-budget-vpcd-20261212T12{2904,3001,3006,3012,3018}Z.log`, `artifacts/logs/execution-budget-vpcd-old-order-20261212.sh`.

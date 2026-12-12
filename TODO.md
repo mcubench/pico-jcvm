@@ -832,8 +832,16 @@ See the [review](docs/archive/review_20261106.md) and [detailed cases](.agent/ar
   accounting. Acceptance: transaction probe and commit-capacity tests pass;
   report timing for a transaction touching 256 records.
 
-- [ ] **PC-FS-DEFRAG-20261212 — Emulator flash store thrashes after transactional churn.** P3; owner: EMU-01.
+- [x] **PC-FS-DEFRAG-20261212 — Emulator flash store thrashes after transactional churn.** P3; owner: EMU-01.
   In `tools/test-execution-budget-vpcd`, after INS 01 increments a persistent counter inside a transaction for 2 s, every later write of one 19-byte record logs `CHOUPI:FS_OUT_OF_FLASH` (about 40 times per run) and the defragmenter alternates between sectors 2 and 3, while sectors 0 and 1 stay full of invalid records (`next_block` 16376/16378, valid 107/0) and are never chosen (`choupi/os/src/fs/mod.rs` `write`). Intermittently a later applet command then fails with `6F00`: twice for INS 0C after the INS 09 cases (`artifacts/logs/execution-budget-vpcd-20261212T120011Z.log`), not in two later reruns. The RV-47 APDUs run before INS 01 to stay deterministic (`20261212-1303-rv47-abort-references-physical`). ARM uses a different store.
+  Closed (`20261212-1330-pc-fs-defrag-close`): not a defect. Each `edit_at` appends a 19-byte copy, so
+  INS 01's 2 s loop refills a 16 KiB sector about every 860 edits.
+  `FS_OUT_OF_FLASH` is the trace `available_sector` prints before `write`
+  defragments; the defragmenter clears the sector with no valid data, and the
+  reverse stable sort reaches 3 or 2 before 1. Sectors 4/5 are the applet and
+  defrag sectors. The `6F00` did not recur: five runs from clean `ec125790`
+  with the old order (INS 0C after INS 09) all pass. The failing run came from
+  the marker-bisection session on modified fixture source.
 - [ ] **PERF-20261110-08 — Reduce PC FS write amplification.** P3; owner:
   EMU-01. `FileSystem::edit_at` (`choupi/os/src/fs/mod.rs`) appends a full copy
   of the record for every edit, and `Sector::lock` scans every outstanding
