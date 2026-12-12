@@ -44852,7 +44852,7 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Change:
   - Fixture: `tools/wycheproof-subset.py --set rsa-dec` derives `tests/fixtures/external/wycheproof/c0cfeee0/rsa-dec-subset.json`: `rsa_oaep_2048_sha1_mgf1sha1` (36 cases; the firmware's OAEP is SHA-1/MGF1-SHA-1 with an empty label, and no 3072-bit SHA-1 file exists at the pin) plus `rsa_pkcs1_{2048,3072}` (67 cases and 33 keys each). Manifest alias `wycheproof.rsa-dec-subset`.
   - Probe (local fixture): INS 0x35 P2 = 2 sets a retained RSA private key (modulus, private exponent); P2 = 3 decrypts with the P1 Cipher algorithm and answers `CE` on CryptoException. The response buffer is sized to the input. Cleanup INS 0x36 also drops these objects. Removed the duplicate `RSAPublicKey` import from the previous step.
-  - Tests: 230 more APDUs in `wycheproof_rsa_signature_vectors()` (66 key sets and 164 cases; the 7 labelled OAEP cases are skipped because `Cipher` has no label input). An empty body is sent as extended case 2. The physical pin is now 4508.
+  - Tests: 230 more APDUs in `wycheproof_rsa_signature_vectors()` (67 key sets and 163 cases, corrected 2026-12-12 per daily review #9; the 7 labelled OAEP cases are skipped because `Cipher` has no label input). An empty body is sent as extended case 2. The physical pin is now 4508.
   - No firmware change.
 - Validation:
   - The decryption block alone on the asymm_crypto emulator had three failures before the final 230/230. All three were in the test, not the card:
@@ -46031,3 +46031,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: these wrappers now record INV-25 identity and mode, and a run against a token whose image differs from the local build no longer logs the wrong hash.
 - Decision: the CPLC ID is the build's HEAD prefix, so a dirty-tree build or a build of the same commit with other flags still matches (`shortcut:` comment in the helper). `test-sio-cross-aid-physical` is not changed while another session has uncommitted edits in it. Fix status is left to the independent reviewer.
 - Artifacts/logs: `artifacts/logs/cap-malformed-physical-20261212T072553Z.log`, `artifacts/logs/branch-rescan-physical-20261212T072613Z.log`.
+
+## 2026-12-12 Correct the RSA decryption APDU breakdown 1
+
+- Step-Id: `20261212-0827-dr12-rsa-breakdown`
+- Task: daily review 2026-12-12 finding 9 · CLIB-15 evidence
+- When: '2026-12-12 08:26 CET' - '2026-12-12 08:27 CET'
+- Model: `Claude Opus 5.5`
+- Change: the `20261211-0409-wycheproof-rsa-dec` record and `docs/security/crypto-vectors.md` now give 67 key setups and 163 cases (were 66 and 164). The 230 total and `pass=4700 fail=0` are unchanged.
+- Validation: in `artifacts/logs/asymm-crypto-pcsc-20261211T024552Z.log`, `80350x02` setup APDUs number 1 (OAEP) + 33 + 33 (PKCS#1 2048/3072) = 67, and `80350x03` cases number 29 + 67 + 67 = 163.
+- Result: both records match the log.
+- Decision: no history rewrite; the earlier record is annotated in place.
+- Artifacts/logs: `artifacts/logs/asymm-crypto-pcsc-20261211T024552Z.log` (local).

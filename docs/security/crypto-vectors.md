@@ -65,8 +65,8 @@ they go to SP-RELEASE-EVIDENCE.
   decryption: OAEP SHA-1/MGF1-SHA-1 2048 (empty label) and PKCS#1 v1.5
   2048/3072. The probe sets each private key once using an extended APDU,
   then sends ciphertext separately. The normal `max_crypto` image
-  `feec55dc…8d5a` on 22A9 passed 230 decryption APDUs (66 key setups and
-  164 cases), with cleanup. Seven OAEP cases with nonempty labels are
+  `feec55dc…8d5a` on 22A9 passed 230 decryption APDUs (67 key setups and
+  163 cases), with cleanup. Seven OAEP cases with nonempty labels are
   outside the supported `Cipher` interface. See `20261211-0409-wycheproof-rsa-dec`.
 - ARM scope (`20261211-0012-crypto-vectors-arm`): on token 22A9DEAAA3D09795
   with development UF2 `20301911…6213` (firmware `7adaa4dc`, normal
