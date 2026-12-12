@@ -408,7 +408,7 @@ for formal applicability and judgments.
 
 ### BOOTSEL-01
 
-- [ ] Finish reliable software entry into BOOTSEL and recovery on a chip-ID-pinned Pico 2, including recovery under load. Follow the physical-token procedure and retain bounded logs.
+- [ ] **In progress (Codex, 2026-12-12).** Finish reliable software entry into BOOTSEL and recovery on a chip-ID-pinned Pico 2, including recovery under load. Follow the physical-token procedure and retain bounded logs.
 
 ### HOST-01
 
