@@ -74,6 +74,12 @@ SIGNATURE_FACTORY_ALGORITHMS = {
     "SIG_CIPHER_DES_MAC4 PAD_NOPAD ALG_NULL": "ALG_DES_MAC4_NOPAD",
     "SIG_CIPHER_DES_MAC8 PAD_NOPAD ALG_NULL": "ALG_DES_MAC8_NOPAD",
     "SIG_CIPHER_DES_MAC8 PAD_PKCS5 ALG_NULL": "ALG_DES_MAC8_PKCS5",
+    "SIG_CIPHER_HMAC PAD_NULL ALG_SHA": "ALG_HMAC_SHA1",
+    "SIG_CIPHER_HMAC PAD_NULL ALG_SHA_256": "ALG_HMAC_SHA_256",
+    "SIG_CIPHER_HMAC PAD_NULL ALG_SHA_384": "ALG_HMAC_SHA_384",
+    "SIG_CIPHER_HMAC PAD_NULL ALG_SHA_512": "ALG_HMAC_SHA_512",
+    "SIG_CIPHER_HMAC PAD_NULL ALG_MD5": "ALG_HMAC_MD5",
+    "SIG_CIPHER_HMAC PAD_NULL ALG_RIPEMD160": "ALG_HMAC_RIPEMD160",
 }
 
 
@@ -222,6 +228,13 @@ def main() -> int:
         / "build/javacard-support/jcalgtest-supported.csv",
         help="generated CHOUPI support identities (default: %(default)s)",
     )
+    parser.add_argument(
+        "--skip-section",
+        action="append",
+        default=[],
+        help="leave this CHOUPI section out of the status and declared-support "
+        "checks (repeatable; rows must still match the reference)",
+    )
     args = parser.parse_args()
 
     try:
@@ -257,17 +270,25 @@ def main() -> int:
             print(f"ROW:ONLY_REFERENCE section={key[0]} name={key[1]}")
         return 1
 
+    skipped = set(args.skip_section)
+    for section in sorted(skipped):
+        rows = [key for key in choupi.statuses if key[0] == section]
+        print(f"COMPARE:SKIPPED_SECTION rows={len(rows)} section={section}")
+        for key in rows:
+            del choupi.statuses[key]
+    expected_support = {key for key in expected_support if key[0] not in skipped}
+
     choupi_counts = Counter(choupi.statuses.values())
     reference_counts = Counter(reference.statuses.values())
     statuses = choupi.statuses
     ref_statuses = reference.statuses
     unsupported_deltas = sum(
         ref_statuses[key] == "yes" and statuses[key] == "no"
-        for key in choupi_keys
+        for key in statuses
     )
     supported_only_choupi = sum(
         statuses[key] == "yes" and ref_statuses[key] != "yes"
-        for key in choupi_keys
+        for key in statuses
     )
     choupi_errors = sorted(
         (key, value)

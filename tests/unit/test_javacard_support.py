@@ -570,5 +570,67 @@ class JavaCardSupportTests(unittest.TestCase):
             self.assertIn("COMPARE:PASS rows_statuses_and_declared_support", compared.stdout)
 
 
+    def test_max_crypto_rows_use_pinned_client_identities(self):
+        # The declared rows must be rows the pinned 1.8.6 client can print.
+        with tempfile.TemporaryDirectory() as temporary:
+            out = Path(temporary) / "generated"
+            result = self.run_named_profile("max_crypto", out)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            with (out / "jcalgtest-supported.csv").open(newline="") as source:
+                rows = {tuple(row) for row in csv.reader(source, delimiter=";")}
+            factory = (
+                "javacardx.crypto.Cipher.getInstance(byte cipherAlgorithm, "
+                "byte paddingAlgorithm, boolean externalAccess)"
+            )
+            for absent in (
+                ("javacard.security.KeyBuilder", "TYPE_AES LENGTH_AES_512"),
+                (factory, "CIPHER_AES_CCM PAD_NULL"),
+                (factory, "CIPHER_AES_GCM PAD_NULL"),
+            ):
+                self.assertNotIn(absent, rows)
+            for size in (512, 768, 1024):
+                self.assertIn(("javacardx.crypto.kem.KEM ALG_ML_KEM", f"ML_KEM_{size}"), rows)
+            for variant in ("", "_EXPAND_SEED", "_EXTERNAL_MU", "_EXTERNAL_MU_EXPAND_SEED"):
+                self.assertIn(("javacard.security.Signature ML-DSA",
+                               f"SIG_CIPHER_ML_DSA{variant} PAD_NULL ALG_NULL"), rows)
+
+    def test_comparator_maps_hmac_factory_rows_and_skips_sections(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            expected = directory / "expected.csv"
+            expected.write_text(
+                "section;algorithm_name\n"
+                "javacard.security.Signature;ALG_HMAC_SHA_256\n"
+                "javacardx.crypto.kem.KEM ALG_ML_KEM;ML_KEM_512\n"
+            )
+            result = directory / "result.csv"
+            result.write_text(
+                "AlgTest applet version;1.8.5_jc305\n"
+                "algorithm_name;is_supported\n"
+                "javacard.crypto.Signature\n"
+                "ALG_HMAC_SHA_256;yes\n"
+                "javacard.crypto.Signature.getInstance(byte messageDigestAlgorithm, byte cipherAlgorithm, byte paddingAlgorithm, boolean externalAccess)\n"
+                "SIG_CIPHER_HMAC PAD_NULL ALG_SHA_256;yes\n"
+                "javacardx.crypto.kem.KEM ALG_ML_KEM\n"
+                "ML_KEM_512;UNKONWN_ERROR-card_has_return_value_6a86\n"
+            )
+            reference = directory / "reference.csv"
+            reference.write_text(result.read_text())
+            command = [
+                sys.executable, str(COMPARATOR), str(result), str(reference),
+                "--expected-support", str(expected),
+            ]
+            failed = subprocess.run(command, text=True, capture_output=True)
+            self.assertEqual(failed.returncode, 1, failed.stdout + failed.stderr)
+            self.assertNotIn("UNEXPECTED_SUPPORT", failed.stdout)
+            self.assertIn("CHOUPI:ROW_ERROR section=javacardx.crypto.kem.KEM", failed.stdout)
+            skipped = subprocess.run(
+                command + ["--skip-section", "javacardx.crypto.kem.KEM ALG_ML_KEM"],
+                text=True, capture_output=True)
+            self.assertEqual(skipped.returncode, 0, skipped.stdout + skipped.stderr)
+            self.assertIn("COMPARE:SKIPPED_SECTION rows=1 section=javacardx.crypto.kem.KEM ALG_ML_KEM",
+                          skipped.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()

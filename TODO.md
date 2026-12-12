@@ -185,7 +185,7 @@ normal image where practical. Measure before optimizing.
 ### API-03
 
 - [ ] Finish physical deploy coverage, Service/JavacardxSec retests and `ALG_SUPPORT_EXTENDED` including the three Cipher aliases. Maintain area/profile results and use the pinned current JCAlgTest CAP/client. Reuse T8 for completed static performance campaign evidence and investigate only outstanding unexpected results.
-- [ ] Rerun jc305 `ALG_SUPPORT_EXTENDED` with the new reference and current
+- [x] Rerun jc305 `ALG_SUPPORT_EXTENDED` with the new reference and current
   image/manifest. The saved 2026-12-01 VPCD report matches all 8,626 row
   identities. After resolving the report naming discrepancies, it still has
   110 error statuses and 33 missing declared identities. Its plain VPCD log
@@ -198,10 +198,13 @@ normal image where practical. Measure before optimizing.
   **Rerun 2026-12-12 (`20261212-1306-jcalgtest-extended-overlay`), overlay with object deletion, current source:**
   8,626 rows match; 15 error statuses (12 PQCKeyFactory and 3 KEM `6A86`,
   down from 110) and no out-of-flash events (storage peak 15%). Declared
-  support: 11 missing, 10 unexpected. **In progress (Claude, 2026-12-12):**
-  reconcile those 21 rows: ML-DSA Signature row names (3 declared vs 4
-  reported), undeclared HMAC 4-argument rows, ML-KEM `6A86`, CCM/GCM through
-  the 3-argument `Cipher.getInstance`, AES-512 and TRNG.
+  support: 11 missing, 10 unexpected. Reconciled in `20261212-1326-jcalgtest-declared-support`: the
+  manifest now uses the pinned client's PQC row names and drops rows the
+  client never prints (AES-512, CCM/GCM through the 3-argument factory); the
+  comparator maps the 4-argument HMAC rows. The emulator's ALG_TRNG row is
+  hardware-only. The jc305 comparison skips PQCKeyFactory and KEM, which the
+  1.8.5 CAP does not test (`6A86`); the jc32 variant checks them. The same
+  report now passes: 257/257 declared rows, no errors.
 - [x] Complete physical evidence for the parameterized Cipher factories.
   The comparator now preserves their declared identities. Fresh overlay
   probes passed for the CFB/XTS parameterized factories and the CCM/GCM
@@ -215,7 +218,7 @@ normal image where practical. Measure before optimizing.
 
 ### HMAC-01
 
-- [ ] Finish any outstanding HMAC lifecycle, vector and extended support coverage. The 18 previously failing HMAC key/AES MAC measurements passed on F42D (`4d0681aa`). The 18 HMAC KAT vectors (six digests; one-shot, split update and 64-byte block key with getKey/clearKey) now pass on 07E7 too (`20261212-1305-hmac-kat-physical`, `tools/test-hmac-physical`). Open: extended-support rows, pending the ALG_SUPPORT_EXTENDED rerun.
+- [x] Finish any outstanding HMAC lifecycle, vector and extended support coverage. The 18 previously failing HMAC key/AES MAC measurements passed on F42D (`4d0681aa`). The 18 HMAC KAT vectors (six digests; one-shot, split update and 64-byte block key with getKey/clearKey) now pass on 07E7 too (`20261212-1305-hmac-kat-physical`, `tools/test-hmac-physical`). The six HMAC rows of both Signature sections report support in the 2026-12-12 extended rerun (`20261212-1326-jcalgtest-declared-support`).
 
 ### PROFILE-01
 

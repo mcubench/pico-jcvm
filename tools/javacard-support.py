@@ -12,7 +12,7 @@ import sys
 from typing import Any
 
 
-CAPABILITIES: dict[str, tuple[str, str]] = {
+CAPABILITIES: dict[str, tuple[str, str] | None] = {
     "owner_pin": ("javacard.framework.OwnerPINBuilder", "OWNER_PIN"),
     "owner_pin_x": ("javacard.framework.OwnerPINBuilder", "OWNER_PIN_X"),
     "owner_pin_x_with_predecrement": (
@@ -20,7 +20,8 @@ CAPABILITIES: dict[str, tuple[str, str]] = {
     ),
     "key_aes_128": ("javacard.security.KeyBuilder", "TYPE_AES LENGTH_AES_128"),
     "key_aes_192": ("javacard.security.KeyBuilder", "TYPE_AES LENGTH_AES_192"),
-    "key_aes_512": ("javacard.security.KeyBuilder", "TYPE_AES LENGTH_AES_512"),
+    # The pinned client prints no AES-512 KeyBuilder row in support mode.
+    "key_aes_512": None,
     "key_aes_256": ("javacard.security.KeyBuilder", "TYPE_AES LENGTH_AES_256"),
     "key_des": ("javacard.security.KeyBuilder", "TYPE_DES LENGTH_DES"),
     "key_des3_2key": ("javacard.security.KeyBuilder", "TYPE_DES LENGTH_DES3_2KEY"),
@@ -240,17 +241,17 @@ for _bits in _rsa_keypair_lengths:
     )
 
 # Java Card 3.2 preview PQC API (javacardx.crypto.kem, javacardx.security.pqc).
-# JCAlgTest 1.8.5 has no rows for them; the sections name the 3.2 API instead.
+# The rows use the pinned 1.8.6 client's section and row names.
 _MLKEM_SETS = (512, 768, 1024)
 _MLDSA_SETS = (44, 65, 87)
 for _set in _MLKEM_SETS:
     CAPABILITIES[f"mlkem_{_set}"] = (
-        "javacardx.crypto.kem.KEM", f"ALG_ML_KEM ML_KEM_{_set}"
+        "javacardx.crypto.kem.KEM ALG_ML_KEM", f"ML_KEM_{_set}"
     )
+# The client tests the four ML-DSA Signature variants, not parameter sets, so
+# the per-set capabilities emit no row; MLDSA_ROWS below declares the variants.
 for _set in _MLDSA_SETS:
-    CAPABILITIES[f"mldsa_{_set}"] = (
-        "javacard.security.Signature", f"SIG_CIPHER_ML_DSA ML_DSA_{_set}"
-    )
+    CAPABILITIES[f"mldsa_{_set}"] = None
 
 
 # Java Card 3.2 preview PQC API. The ROM always carries these packages; the
@@ -479,12 +480,8 @@ ONESHOT_ROWS: tuple[tuple[tuple[str, ...], str, str], ...] = (
      "javacardx.crypto.Cipher.getInstance(byte cipherAlgorithm, byte paddingAlgorithm, boolean externalAccess)",
      "CIPHER_AES_CFB PAD_NULL"),
     (("cipher_aes_cfb",), ONESHOT_CIPHER_SECTION, "CIPHER_AES_CFB PAD_NULL"),
-    (("cipher_aes_gcm",),
-     "javacardx.crypto.Cipher.getInstance(byte cipherAlgorithm, byte paddingAlgorithm, boolean externalAccess)",
-     "CIPHER_AES_GCM PAD_NULL"),
-    (("cipher_aes_ccm",),
-     "javacardx.crypto.Cipher.getInstance(byte cipherAlgorithm, byte paddingAlgorithm, boolean externalAccess)",
-     "CIPHER_AES_CCM PAD_NULL"),
+    # The pinned client prints no CCM/GCM rows for this factory;
+    # tools/test-cipher-factories-physical covers them.
     (("cipher_aes_xts",),
      "javacardx.crypto.Cipher.getInstance(byte cipherAlgorithm, byte paddingAlgorithm, boolean externalAccess)",
      "CIPHER_AES_XTS PAD_NULL"),
@@ -591,9 +588,13 @@ def emit(config: dict[str, bool], out_dir: Path, profile: str) -> None:
     writer = csv.writer(csv_output, delimiter=";", lineterminator="\n")
     writer.writerow(("section", "algorithm_name"))
     for key, row in CAPABILITIES.items():
-        if config[key]:
+        if row and config[key]:
             writer.writerow(row)
-    for keys, section, name in ONESHOT_ROWS:
+    _mldsa = tuple(f"mldsa_{size}" for size in _MLDSA_SETS)
+    for keys, section, name in ONESHOT_ROWS + tuple(
+        (_mldsa, "javacard.security.Signature ML-DSA",
+         f"SIG_CIPHER_ML_DSA{variant} PAD_NULL ALG_NULL")
+        for variant in ("", "_EXPAND_SEED", "_EXTERNAL_MU", "_EXTERNAL_MU_EXPAND_SEED")):
         if any(config[key] for key in keys):
             writer.writerow((section, name))
     write_if_changed(out_dir / "jcalgtest-supported.csv", csv_output.getvalue())

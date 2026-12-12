@@ -123,7 +123,9 @@ memory="${out_dir}/empty-card.bin"
 overlay_flash="${JCALGTEST_OVERLAY_FLASH:-${out_dir}/rp2350-overlay.flash}"
 client_log="${out_dir}/client.log"
 emulator_log="${out_dir}/emulator.log"
-cp "${expected}" "${out_dir}/expected-support.csv"
+# The emulator has no hardware TRNG (choupi/src/native_random.cpp), so ALG_TRNG
+# is a hardware-only row.
+grep -v ';ALG_TRNG$' "${expected}" > "${out_dir}/expected-support.csv"
 sha256sum "${emulator}" "${rom_mask}" > "${out_dir}/emulator-identity.sha256"
 git -C "${repo_root}" rev-parse HEAD > "${out_dir}/source-head.txt" 2>/dev/null || true
 if [[ -n "${resume_dir}" ]]; then
@@ -284,6 +286,8 @@ if [[ "${variant}" == jc32 && "${operation}" == ALG_SUPPORT_* ]]; then
   cat "${out_dir}/pqc-support.log"
 elif [[ "${operation}" == ALG_SUPPORT_EXTENDED ]]; then
   reference="$("${repo_root}/tools/fixture-path" jcalgtest.reference)"
+  # The 1.8.5 jc305 CAP has no PQCKeyFactory or KEM tests and answers 6A86;
+  # JCALGTEST_VARIANT=jc32 checks those sections.
   mapfile -t reports < <(find "${out_dir}" -maxdepth 1 -type f \
     -iname '*ALGSUPPORT*.csv' -print | sort)
   [[ "${#reports[@]}" -eq 1 ]] || {
@@ -293,6 +297,8 @@ elif [[ "${operation}" == ALG_SUPPORT_EXTENDED ]]; then
   python3 "${repo_root}/tools/compare-jcalgtest-support.py" "${reports[0]}" \
     "${reference}" --applet-version-pair 1.8.6_jc305 "${applet_version}" \
     --expected-support "${out_dir}/expected-support.csv" \
+    --skip-section javacardx.security.pqc.PQCKeyFactory \
+    --skip-section 'javacardx.crypto.kem.KEM ALG_ML_KEM' \
     > "${out_dir}/comparison.log" 2>&1 || {
     cat "${out_dir}/comparison.log" >&2
     die "JCAlgTest support comparison failed; see ${out_dir}"

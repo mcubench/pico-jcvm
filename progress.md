@@ -46898,3 +46898,18 @@ Validation note for this step: the byte-identical upstream CSV retains original 
     - `ALG_TRNG` missing for `RandomData` and `RandomData.OneShot`.
 - Decision: the error count fell from 110 to 15 and flash pressure is gone. The 21 declared-support deltas are claimed as the next task.
 - Artifacts/logs: `artifacts/results/jcalgtest-support-vpcd-20261212T120741Z/` (git-ignored; comparison copied to `artifacts/logs/jcalgtest-extended-overlay-comparison-20261212.log`).
+
+## 2026-12-12 Reconcile the jc305 extended declared-support rows 4
+
+- Step-Id: `20261212-1326-jcalgtest-declared-support`
+- Task: "Rerun jc305 `ALG_SUPPORT_EXTENDED` …" (resolve the remaining declared-support deltas and the baseline/preview boundary), and HMAC-01's extended-support part
+- When: '2026-12-12 13:22 CET' - '2026-12-12 13:26 CET'
+- Model: `Claude Opus 5.5`
+- Change: the 21 deltas of `20261212-1306-jcalgtest-extended-overlay` were manifest and harness mismatches, not card faults.
+  - `tools/javacard-support.py`: ML-KEM rows use the client's section `javacardx.crypto.kem.KEM ALG_ML_KEM` with names `ML_KEM_<n>`. ML-DSA declares the four `javacard.security.Signature ML-DSA` variant rows the client prints, instead of per-set rows it never prints. `key_aes_512` and the 3-argument-factory CCM/GCM rows emit no row, because the pinned client prints none in support mode; `tools/test-cipher-factories-physical` covers CCM/GCM.
+  - `tools/compare-jcalgtest-support.py`: maps the six `SIG_CIPHER_HMAC PAD_NULL ALG_*` rows of the 4-argument `Signature.getInstance` to `ALG_HMAC_*`, like the existing DES/AES MAC and RSA/ECDSA aliases. New repeatable `--skip-section`, which removes a section from the status and declared-support checks but keeps it in the row-identity check against the reference.
+  - `tools/test-jcalgtest-support-vpcd` (jc305): skips PQCKeyFactory and KEM, which the 1.8.5 CAP does not implement and answers `6A86` (the jc32 variant checks those sections with `check-jcalgtest-pqc-support.py`). It also drops `ALG_TRNG` from the expected set, because the emulator has no hardware TRNG (`native_random.cpp`).
+- Validation: two new unit regressions failed first (`test_max_crypto_rows_use_pinned_client_identities`, `test_comparator_maps_hmac_factory_rows_and_skips_sections`); all 19 `tests.unit.test_javacard_support` tests pass afterwards. Recomparing the saved 12:07Z report with the regenerated max_crypto manifest and the wrapper's options gives `COMPARE:PASS`, `expected=257 actual=257 unexpected=0 missing=0`, other=0, with 15 rows skipped (12 + 3).
+- Result: the jc305 extended comparison passes on the current image. The rerun item and HMAC-01 are checked off.
+- Decision: the full 15-minute wrapper was not rerun. The card's report does not depend on the manifest, and the recomparison used the same commands as the wrapper. ALG_TRNG needs hardware evidence, which is outside this VPCD comparison.
+- Artifacts/logs: `artifacts/logs/jcalgtest-extended-recompare-20261212.log`, `artifacts/results/jcalgtest-support-vpcd-20261212T120741Z/`.
