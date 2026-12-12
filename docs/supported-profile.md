@@ -14,6 +14,10 @@ unverified. Applets must be converted against the API packages
 present in the ROM mask, and any dynamically loaded package must have all of
 its imports resolved at installation.
 
+The hardware target is the RP2350 Arm Cortex-M33 image. Hazard3 RISC-V
+builds are ad hoc and out of scope: they have no build gate and no runtime or
+physical measurement behind them (SPEC INV-01).
+
 ## Runtime surface
 
 The currently exercised applet path includes the Java Card framework and
@@ -168,21 +172,21 @@ resolve to an invalid token and fail closed.
 
 ## Capability details
 
-| Feature | Status | Coverage / limits |
-| --- | --- | --- |
-| CAP loading and bytecode interpretation | ![Supported](https://img.shields.io/badge/supported-brightgreen) | Accepts CAP 2.1/2.2 and Compact CAP 2.3 when the components and virtual method token mappings are compatible. Newer imports are accepted for selected ROM packages. Installation rejects references to unavailable API classes or methods. |
-| Applet lifecycle | ![Supported](https://img.shields.io/badge/supported-brightgreen) | Installation, selection, and deletion. |
-| GlobalPlatform card management | ![Supported](https://img.shields.io/badge/supported-brightgreen) | Tested SCP03 authentication (C-MAC, command encryption, R-MAC and response encryption), LOAD/INSTALL, SELECT, DELETE, GET DATA, GET STATUS and PUT KEY (`gp --mode enc --lock`, C-DECRYPTION required; default key stays the test key `40..4F`) flows. A physical regression confirms ordinary applet APDUs remain accessible after GPPro disconnects from SCP03. |
-| Framework APIs | ![Partial](https://img.shields.io/badge/partial-yellow) | `Util`, `OwnerPIN`, and implemented `JCSystem` transient-memory and transaction operations. See [JavaCard API coverage](#javacard-api-coverage) for detailed results. |
-| Native cryptography | ![Partial](https://img.shields.io/badge/partial-yellow) | AES, DES and RSA ciphers, SHA digests, checksums, random number generation, MACs, digital signatures, elliptic-curve key agreement, and the Java Card 3.2 preview ML-KEM and ML-DSA APIs in `max_crypto`. See [JavaCard API coverage for `javacard.security`](#javacard-security-coverage). |
-| Garbage collection | ![Supported](https://img.shields.io/badge/supported-brightgreen) | `JCSystem.requestObjectDeletion()` queues reclamation of unreachable persistent objects after the APDU unwinds. Object deletion is enabled normally. Mixed-owner reachability and interrupted reclamation remain open. |
-| Persistent objects in flash | ![Partial](https://img.shields.io/badge/partial-yellow) | The CRC-protected flash journal supports atomic individual updates, atomic `Util` blocks and transactions. Transient data stays in RAM. Physical power-loss validation remains open. |
-| Cross-applet sharing and firewall | ![Partial](https://img.shields.io/badge/partial-yellow) | Targeted cross-AID sharing, proxy lifecycle, and firewall tests exist. Coordinated cross-context garbage-collection roots/cycles have host-unit coverage; full isolation semantics and device RAM bounds remain unestablished. |
-| Optional packages absent from the ROM mask | ![Unsupported](https://img.shields.io/badge/unsupported-red) | Imports such as `javacardx.external` are rejected. |
-| Logical channels | ![Unsupported](https://img.shields.io/badge/unsupported-red) | Not implemented. |
-| Short APDUs and response chaining | ![Supported](https://img.shields.io/badge/supported-brightgreen) | Standard short command/response path. |
-| Extended-length APDUs | ![Supported](https://img.shields.io/badge/supported-brightgreen) | Up to 1,022 bytes of command or response data for applets implementing `ExtendedLength`. Each command fits in one CCID XfrBlock. GlobalPlatform management uses short APDUs. |
-| T=1 waiting-time extension | ![Unsupported](https://img.shields.io/badge/unsupported-red) | Not implemented. |
+| Feature | Status | Coverage / limits | Evidence |
+| --- | --- | --- | --- |
+| CAP loading and bytecode interpretation | ![Supported](https://img.shields.io/badge/supported-brightgreen) | Accepts CAP 2.1/2.2 and Compact CAP 2.3 when the components and virtual method token mappings are compatible. Newer imports are accepted for selected ROM packages. Installation rejects references to unavailable API classes or methods. | Emulator: `test-cap-malformed-vpcd`, `test-capdiff-matrix-vpcd`. Token: `test-cap-malformed-physical`. |
+| Applet lifecycle | ![Supported](https://img.shields.io/badge/supported-brightgreen) | Installation, selection, and deletion. | Emulator: `test-pc-vpcd-applet`, `test-gp-state-matrix-vpcd`. Token: `test-same-cap-siblings-physical`, `test-jcsystem-transaction-physical`. |
+| GlobalPlatform card management | ![Supported](https://img.shields.io/badge/supported-brightgreen) | Tested SCP03 authentication (C-MAC, command encryption, R-MAC and response encryption), LOAD/INSTALL, SELECT, DELETE, GET DATA, GET STATUS and PUT KEY (`gp --mode enc --lock`, C-DECRYPTION required; default key stays the test key `40..4F`) flows. A physical regression confirms ordinary applet APDUs remain accessible after GPPro disconnects from SCP03. | Emulator: `test-gppro-scp03-vpcd`, `test-scp03-failure-vpcd`. Token: `test-scp03-failure-physical`, `test-get-status-multipage-physical`. |
+| Framework APIs | ![Partial](https://img.shields.io/badge/partial-yellow) | `Util`, `OwnerPIN`, and implemented `JCSystem` transient-memory and transaction operations. See [JavaCard API coverage](#javacard-api-coverage) for detailed results. | Host: `test-persistent-transaction`, `test-apdu-util`. Emulator: `test-jcsystem-transaction-applet`. Token: `test-jcsystem-transaction-physical`. |
+| Native cryptography | ![Partial](https://img.shields.io/badge/partial-yellow) | AES, DES and RSA ciphers, SHA digests, checksums, random number generation, MACs, digital signatures, elliptic-curve key agreement, and the Java Card 3.2 preview ML-KEM and ML-DSA APIs in `max_crypto`. See [JavaCard API coverage for `javacard.security`](#javacard-security-coverage). | Emulator: `test-symm-crypto-vpcd`, `test-asymm-crypto-vpcd`. Token: `test-symm-crypto-pcsc`, `test-asymm-crypto-pcsc`, `test-pqc-pcsc`, `run-ectester-physical`. |
+| Garbage collection | ![Supported](https://img.shields.io/badge/supported-brightgreen) | `JCSystem.requestObjectDeletion()` queues reclamation of unreachable persistent objects after the APDU unwinds. Object deletion is enabled normally. Mixed-owner reachability and interrupted reclamation remain open. | Host: `test-persistent-transaction`. Emulator: `test-object-deletion-vpcd`. Token: `test-persistent-reclaimer-physical` and the MEM-01 T8 option 1/2 campaigns. |
+| Persistent objects in flash | ![Partial](https://img.shields.io/badge/partial-yellow) | The CRC-protected flash journal supports atomic individual updates, atomic `Util` blocks and transactions. Transient data stays in RAM. Physical power-loss validation remains open. | Host: `test-persistent-transaction` (injected write failures). Emulator: `test-vpcd-persistence`. Token: `test-rollback-failure-physical`. No power-removal evidence yet. |
+| Cross-applet sharing and firewall | ![Partial](https://img.shields.io/badge/partial-yellow) | Targeted cross-AID sharing, proxy lifecycle, and firewall tests exist. Coordinated cross-context garbage-collection roots/cycles have host-unit coverage; full isolation semantics and device RAM bounds remain unestablished. | Emulator: `test-sio-cross-aid-vpcd`, `test-rmi-client-vpcd`. Token: `test-sio-cross-aid-physical`, `test-rmi-arrays-physical`. |
+| Optional packages absent from the ROM mask | ![Unsupported](https://img.shields.io/badge/unsupported-red) | Imports such as `javacardx.external` are rejected. | Install-time import resolution; no dedicated wrapper. |
+| Logical channels | ![Unsupported](https://img.shields.io/badge/unsupported-red) | Not implemented. | None. |
+| Short APDUs and response chaining | ![Supported](https://img.shields.io/badge/supported-brightgreen) | Standard short command/response path. | Host: `test-short-apdu`, `test-apdu-parser-fuzz`. Emulator: `test-vpcd-session`. Token: every physical wrapper; `test-get-status-le-physical`. |
+| Extended-length APDUs | ![Supported](https://img.shields.io/badge/supported-brightgreen) | Up to 1,022 bytes of command or response data for applets implementing `ExtendedLength`. Each command fits in one CCID XfrBlock. GlobalPlatform management uses short APDUs. | Emulator and token: the Wycheproof RSA signature vectors in `test-asymm-crypto-vpcd` and `test-asymm-crypto-pcsc` use extended APDUs. |
+| T=1 waiting-time extension | ![Unsupported](https://img.shields.io/badge/unsupported-red) | Not implemented. | None. |
 
 ### Current crypto coverage
 
@@ -231,6 +235,14 @@ The table describes current Java Card 3.0.5 API support. The class lists include
 The 3.2 preview subset includes `javacardx.crypto.kem` for ML-KEM operations, `javacardx.security.pqc` for key generation and import/export, and `NamedParameterSpec` and `AlgorithmParameterSpec` in `javacard.security` for the six ML parameter sets. ML-DSA uses `Signature`. DHKEM and HashML-DSA are unavailable. [Supported API profile](#java-card-32-preview-post-quantum-api)
 
 ## Evidence and remaining work
+
+The Evidence column names the rerunnable `tools/` wrappers behind each row, at
+three levels that are not interchangeable. Host tests exercise native code
+directly. Emulator results come from the PC VPCD build, whose persistence is a
+saved image and whose `getAvailableMemory()` reports zero, so they do not
+establish RP2350 RAM bounds or power-loss behavior. Token results come from
+an identified physical token and apply to the UF2 hash that the run logged.
+A gap named in Coverage / limits stays open until token evidence covers it.
 
 New JCAlgTest runs use the supplied 1.8.6-20261201-1155 host client with the
 unchanged 1.8.5/jc305 baseline CAP and the 1.8.6/jc32 CAP for the PQC preview.

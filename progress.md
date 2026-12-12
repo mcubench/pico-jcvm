@@ -46269,3 +46269,23 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: on hardware, ECDSA signs with all three private-key lifetimes. A clear-on-deselect key is cleared by deselect, a clear-on-reset key survives deselect and is cleared by a card reset, a persistent key survives a reset, and a reloaded key signs again. This matches VPCD.
 - Decision: fix status is left to the independent reviewer.
 - Artifacts/logs: `artifacts/logs/asymm-crypto-pcsc-20261212T081030Z.log`, `artifacts/logs/rv57-ecdsa-lifetimes-vpcd-20261212.log`.
+
+## 2026-12-12 State scope and evidence level in the supported profile 2
+
+- Step-Id: `20261212-0912-rv21-profile-evidence`
+- Task: RV-20261106-21 (PROFILE-01 / ARCH-08)
+- When: '2026-12-12 09:10 CET' - '2026-12-12 09:12 CET'
+- Model: `Claude Opus 5.5`
+- Change: `docs/supported-profile.md`:
+  - States the hardware target and that Hazard3 RISC-V is out of scope (SPEC INV-01).
+  - Adds an Evidence column to the capability table, naming the host, emulator and token wrappers behind each row. Every named wrapper was checked to exist in `tools/`.
+  - Explains that the three evidence levels are not interchangeable: emulator persistence is a saved image and reports zero available memory, and token results apply to the logged UF2 hash.
+- Already covered before this step, checked against review R21:
+  - the blanket multi-applet sentence was already replaced by the retained-context/SIO statement with the INV-19 gap;
+  - the SCP03 subset is documented, and is now wider than the review's C-MAC-only snapshot;
+  - Signature limits were documented by RV-18 today;
+  - `CAP_EXECUTION_TRUST_MODEL.md` already separates Descriptor-backed checks from Descriptor-free limits.
+- Validation: documentation only; wrapper existence was checked with a script.
+- Result: the profile now separates capability, remaining limits and evidence level.
+- Decision: documentation narrowing is not evidence for R01–R20. Fix status is left to the independent reviewer.
+- Artifacts/logs: none.
