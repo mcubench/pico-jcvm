@@ -8,6 +8,7 @@ serial=""
 chipid=""
 usb_path=""
 image=""
+inventory_output=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --serial)
@@ -25,8 +26,14 @@ while [[ $# -gt 0 ]]; do
       usb_path="$2"
       shift 2
       ;;
+    --storage-inventory)
+      [[ $# -ge 2 && -n "$2" && -z "$inventory_output" ]] || die "--storage-inventory requires one new output file"
+      inventory_output="$2"
+      shift 2
+      ;;
     --help|-h)
       printf 'usage: ./tools/flash [--serial SERIAL | --chipid CHIPID | --usb-path PATH] <image.uf2>\n'
+      printf '       ./tools/flash --chipid CHIPID --storage-inventory <report.log>\n'
       exit 0
       ;;
     --*) die "unknown option: $1" ;;
@@ -37,7 +44,6 @@ while [[ $# -gt 0 ]]; do
       ;;
   esac
 done
-[[ -n "$image" ]] || die "usage: ./tools/flash [--serial SERIAL | --chipid CHIPID | --usb-path PATH] <image.uf2>"
 if [[ -n "$serial" && ! "$serial" =~ ^[A-Fa-f0-9]{8,32}$ ]]; then
   die "--serial must be an 8..32 character hexadecimal Pico serial"
 fi
@@ -54,7 +60,13 @@ selector_count=0
 ((selector_count <= 1)) || die "choose only one of --serial, --chipid, or --usb-path"
 serial="${serial^^}"
 chipid="${chipid^^}"
-[[ -f "$image" ]] || die "flash image not found: ${image}"
+if [[ -n "$inventory_output" ]]; then
+  [[ -n "$chipid" && -z "$image" ]] || die "--storage-inventory requires --chipid and takes no image"
+  [[ ! -e "$inventory_output" && ! -L "$inventory_output" ]] || die "inventory output already exists"
+else
+  [[ -n "$image" ]] || die "usage: ./tools/flash [--serial SERIAL | --chipid CHIPID | --usb-path PATH] <image.uf2>"
+  [[ -f "$image" ]] || die "flash image not found: ${image}"
+fi
 require_host_usb_access
 require_command picotool
 require_command timeout
@@ -299,12 +311,44 @@ recover_bootsel() {
   die "Pico did not enter BOOTSEL after force-load, delayed polling, three reboot requests, and CDC reset fallback"
 }
 
-printf 'FLASH:IMAGE path=%s\n' "${image}"
+if [[ -n "$image" ]]; then printf 'FLASH:IMAGE path=%s\n' "$image"; fi
 wait_for_rp_usb 120 || die "no RP-series USB device appeared; reconnect the Pico and retry"
 printf 'FLASH:TARGET usb_path=%s bus=%s address=%s serial=%s chipid=%s\n' \
   "${target_sysfs_path}" "${target_bus}" "${target_address}" \
   "${target_device_serial:-unavailable}" \
   "${target_expected_chipid:-unverified}"
+if [[ -n "$inventory_output" ]]; then
+  umask 077
+  mkdir -p "${repo_root}/build"
+  inventory_temp="$(mktemp -d "${repo_root}/build/pico-storage.XXXXXX")"
+  raw_storage="${inventory_temp}/storage.bin"
+  padded_storage="${inventory_temp}/flash.bin"
+  trap 'rm -f -- "$raw_storage" "$padded_storage"; rmdir -- "$inventory_temp"' EXIT
+  if ! is_bootsel; then
+    request_cdc_bootsel && wait_for_bootsel 20 || die "cannot enter chip-pinned BOOTSEL for storage export"
+  fi
+  set_target_selector
+  save_status=0
+  timeout --signal=TERM --kill-after=2s 20s picotool save \
+    -r 0x10100000 0x10200000 -v "$raw_storage" -t bin "${selector_args[@]}" ||
+    save_status=$?
+  is_bootsel || die "storage export target is no longer in BOOTSEL"
+  set_target_selector
+  timeout --signal=TERM --kill-after=2s 10s picotool reboot "${selector_args[@]}" -a ||
+    die "could not return the storage export target to runtime"
+  wait_for_runtime 15 || die "storage export target did not return to runtime"
+  (( save_status == 0 )) || die "storage export failed with status $save_status"
+  storage_bytes="$(stat -c %s "$raw_storage")" || die "storage export produced no file"
+  [[ "$storage_bytes" == 1048576 ]] || die "storage export returned $storage_bytes bytes, expected 1048576"
+  # The host filesystem inspector expects absolute flash offsets in a 2 MiB image.
+  dd if="$raw_storage" of="$padded_storage" bs=1M seek=1 status=none
+  if ! (set -o noclobber; "${repo_root}/tools/test-rp2350-fs-overlay" --inspect-flash "$padded_storage" > "$inventory_output"); then
+    die "could not inspect storage snapshot; see $inventory_output"
+  fi
+  printf 'FLASH:STORAGE_INVENTORY chipid=%s report=%s\n' "$chipid" "$inventory_output"
+  exit 0
+fi
+
 if is_bootsel; then
   printf 'FLASH:BOOTSEL already available\n'
   run_load normal || die "direct BOOTSEL flash failed"

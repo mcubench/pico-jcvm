@@ -2,29 +2,45 @@
 # STORE-01 on hardware: repeated install / use / package DELETE cycles of the
 # JCAlgTest CAP must give back their persistent storage (DELETE compaction)
 # and leave the other installed instances intact. Before the first and after
-# each cycle, reads free persistent memory inside the JCSystem probe (case
-# 0x0A) and the GP application list. CYCLES (default 5) and MAX_LOSS (bytes,
-# default 1024) override.
+# each cycle, reads free persistent memory and a committed field in a retained
+# JCSystem probe, and verifies the GP registry. --full runs the pinned BASIC support sweep
+# before each DELETE. --inventory reboots between read-only storage snapshots.
+# CYCLES overrides the default (2 full or 5 quick).
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
 require_host_usb_access
-[[ $# -eq 1 ]] || die "usage: PICO_JCVM_HOST_USB_ACCESS=1 ./tools/test-delete-compaction-physical 'exact reader name'"
+full=0
+inventory=0
+default_cycles=5
+while (( $# > 1 )); do
+  case "$1" in
+    --full) full=1; default_cycles=2 ;;
+    --inventory) inventory=1 ;;
+    *) break ;;
+  esac
+  shift
+done
+[[ $# -eq 1 ]] || die "usage: PICO_JCVM_HOST_USB_ACCESS=1 ./tools/test-delete-compaction-physical [--full] [--inventory] 'exact reader name'"
 require_command timeout
 
 reader="$1"
-cycles="${CYCLES:-5}"
+cycles="${CYCLES:-${default_cycles}}"
 max_loss="${MAX_LOSS:-1024}"
+[[ "$cycles" =~ ^[1-9][0-9]*$ ]] || die "CYCLES must be a positive integer"
+[[ "$max_loss" =~ ^(0|[1-9][0-9]*)$ ]] || die "MAX_LOSS must be a nonnegative integer"
 gp_jar="${repo_root}/.local-toolchain/globalplatformpro/tool/target/gp.jar"
 probe_cap="${repo_root}/build/jcsystem-transaction-probe/output/JCTransactionProbe.cap"
 probe_package="A0000000620301"
 algtest_package="4A43416C6754657374"
 algtest_applet="4A43416C675465737431"
 classes="${repo_root}/build/apdu-timer"
-log="${repo_root}/artifacts/logs/delete-compaction-physical-$(date -u +%Y%m%dT%H%M%SZ).log"
+timestamp="$(date -u +%Y%m%dT%H%M%SZ)-$$"
+log="${repo_root}/artifacts/logs/delete-compaction-physical-${timestamp}.log"
+results="${repo_root}/artifacts/results/delete-compaction-physical-${timestamp}"
 owned=0
 cd "${repo_root}"
-algtest_cap="$(python3 -c 'import sys; sys.path.insert(0, "tests/integration"); import cap_malformed_vpcd_test as m; print(m.CAP_PATH)')"
+algtest_cap="$("${repo_root}/tools/fixture-path" jcalgtest.cap)"
 
 gp() {
   timeout --signal=TERM --kill-after=5s 120s "${repo_root}/tools/env" java \
@@ -35,54 +51,123 @@ apdus() {
   timeout 120s "${repo_root}/tools/env" java -cp "${classes}" ApduTimer "${reader}" "$@" 2>&1 | tee -a "${log}"
 }
 
-# Free persistent bytes (extended form of getAvailableMemory) inside the probe.
+# Use one live probe throughout so memory samples do not install or delete it.
 persistent_free() {
   local result data
-  gp --install "${probe_cap}" >>"${log}" 2>&1 || die "probe install failed; see ${log}"
-  result="$(apdus "SELECT=00A4040008${probe_package}0100" MEM=80000A0000)"
-  gp --delete "${probe_package}" --force >>"${log}" 2>&1 || die "probe delete failed; see ${log}"
+  result="$(apdus "SELECT=00A4040008${probe_package}0100" FIELD=8000070000 MEM=80000A0000)"
+  grep -q '^APDU:RESULT label=FIELD round=0 sw=9000 data=33 ' <<< "$result" ||
+    die "retained probe field changed; see $log"
   data="$(sed -n 's/^APDU:RESULT label=MEM round=0 sw=9000 data=\([0-9A-F]*\) .*/\1/p' <<<"${result}")"
   (( ${#data} >= 12 )) || die "memory query failed; see ${log}"
   echo $(( 16#${data:4:8} ))
 }
 
-applications() { gp --list 2>&1 | sed -n 's/^APP: \([0-9A-F]*\) .*/\1/p' | tr '\n' ' '; }
+registry() { sed -nE '/^(APP|PKG|ISD): /p' | LC_ALL=C sort; }
+
+capture_inventory() {
+  local snapshot="${results}/$1"
+  "${repo_root}/tools/flash" --chipid "$chip" --storage-inventory "${snapshot}.log" >>"$log" 2>&1 ||
+    die "could not capture storage inventory $1; see $log"
+  grep '^OVERLAY_RECORD ' "${snapshot}.log" | LC_ALL=C sort > "${snapshot}.records"
+  physical_identity "$reader" "$log"
+}
 
 cleanup() {
-  local status=$?
+  local status=$? listing package
   trap - EXIT
   if (( owned )); then
-    gp --delete "${algtest_package}" --force >>"${log}" 2>&1 || true
-    gp --delete "${probe_package}" --force >>"${log}" 2>&1 || true
-    if gp --list 2>&1 | grep -Eq "PKG: (${algtest_package}|${probe_package}) "; then
-      echo "DELETE_COMPACTION:CLEANUP_FAIL" | tee -a "${log}"; status=1
+    if listing="$(gp --list 2>>"${log}")"; then
+      for package in "$algtest_package" "$probe_package"; do
+        if grep -Fq "PKG: $package " <<< "$listing"; then
+          gp --delete "$package" --force >>"$log" 2>&1 || true
+        fi
+      done
+    fi
+    if ! listing="$(gp --list 2>>"${log}")" ||
+       [[ "$(registry <<< "$listing")" != "$registry_before" ]]; then
+      echo "DELETE_COMPACTION:CLEANUP_FAIL" | tee -a "${log}"
+      status=1
     fi
   fi
   exit "${status}"
 }
 trap cleanup EXIT
 
-mkdir -p "${repo_root}/artifacts/logs" "${classes}"
+mkdir -p "${repo_root}/artifacts/logs" "${classes}" "${results}"
+"${repo_root}/tools/fixture-path" --verify
 "${repo_root}/tools/build-jcsystem-transaction-probe" >/dev/null
 "${repo_root}/tools/env" javac -d "${classes}" "${repo_root}/tests/hardware/ApduTimer.java"
 physical_identity "${reader}" "${log}"
-gp --list 2>&1 | grep -Eq "PKG: (${algtest_package}|${probe_package}) " &&
+grep -q ' mode=normal ' "$log" || die "DELETE compaction acceptance requires a normal image"
+chip="$(sed -n 's/^PHYSICAL:IDENTITY chip_id=\([^ ]*\) .*/\1/p' "$log")"
+listing="$(gp --list 2>>"${log}")" || die "cannot read pre-test registry"
+registry_before="$(registry <<< "$listing")"
+grep -q '^ISD: ' <<< "$registry_before" || die "pre-test registry lacks an ISD"
+if grep -Eq "^(PKG: (${algtest_package}|${probe_package})|APP: (${algtest_applet}|${probe_package}01)) " <<< "$registry_before"; then
   die "probe or JCAlgTest package already installed; refusing to replace it"
+fi
+printf '%s\n' "$registry_before" > "${results}/registry-before.txt"
+if (( full )); then
+  sha256sum "${algtest_cap}" "$("${repo_root}/tools/fixture-path" jcalgtest.client)" > "${results}/fixtures.sha256"
+fi
 owned=1
-apps_before="$(applications)"
+gp --install "${probe_cap}" --params 7F >>"$log" 2>&1 || die "probe install failed; see $log"
+result="$(apdus "SELECT=00A4040008${probe_package}0100" COMMIT=8000060000)"
+grep -q '^APDU:RESULT label=COMMIT round=0 sw=9000 data=33 ' <<< "$result" ||
+  die "probe failed to commit the control field; see $log"
+listing="$(gp --list 2>>"$log")" || die "cannot read registry with the retained probe"
+registry_with_probe="$(registry <<< "$listing")"
+printf '%s\n' "$registry_with_probe" > "${results}/registry-with-probe.txt"
 before="$(persistent_free)"
-echo "DELETE_COMPACTION:BASELINE persistent_free=${before} apps=[${apps_before}]" | tee -a "${log}"
+if (( inventory )); then capture_inventory before; fi
+echo "DELETE_COMPACTION:BASELINE persistent_free=${before} full=${full} inventory=${inventory} results=${results#${repo_root}/}" | tee -a "${log}"
 for (( cycle = 1; cycle <= cycles; cycle++ )); do
   gp --install "${algtest_cap}" >>"${log}" 2>&1 || die "JCAlgTest install ${cycle} failed; see ${log}"
-  # Version, then the basic support query for a few classes (writes state).
-  result="$(apdus "SELECT=00A404000A${algtest_applet}00" VER=B0E1000000)"
-  grep -q '^APDU:RESULT label=VER round=0 sw=9000 ' <<<"${result}" ||
-    die "JCAlgTest did not answer in cycle ${cycle}; see ${log}"
+  if (( full )); then
+    sweep_dir="${results}/cycle-${cycle}"
+    mkdir -p "$sweep_dir"
+    JCALGTEST_TIMEOUT_SECONDS="${JCALGTEST_TIMEOUT_SECONDS:-1200}" \
+      JCALGTEST_APDU_TIMEOUT_SECONDS="${JCALGTEST_APDU_TIMEOUT_SECONDS:-180}" \
+      "${repo_root}/tools/run-jcalgtest" --reader-name "$reader" \
+      -op ALG_SUPPORT_BASIC -fresh -outpath "$sweep_dir" > "$sweep_dir/client.log" 2>&1 ||
+      die "JCAlgTest sweep failed in cycle ${cycle}; see $sweep_dir/client.log"
+    grep -Fxq 'Testing complete.' "$sweep_dir/client.log" ||
+      die "JCAlgTest did not finish in cycle ${cycle}; see $sweep_dir/client.log"
+    if grep -Eq 'SCARD_[EF]_|javax\.smartcardio\.CardException' "$sweep_dir/client.log"; then
+      die "JCAlgTest transport error in cycle ${cycle}; see $sweep_dir/client.log"
+    fi
+    report="$(find "$sweep_dir" -maxdepth 1 -name '*_ALGSUPPORT_*.csv' -type f -size +0c -print -quit)"
+    [[ -n "$report" ]] || die "JCAlgTest report missing in cycle ${cycle}; see $sweep_dir"
+    reported_reader="$(sed -n 's/^Used reader; //p' "$report" | tr -d '\r')"
+    [[ "$reported_reader" == "$reader" ]] ||
+      die "JCAlgTest report used a different reader in cycle ${cycle}; see $report"
+  else
+    result="$(apdus "SELECT=00A404000A${algtest_applet}00" VER=B0E1000000)"
+    grep -q '^APDU:RESULT label=VER round=0 sw=9000 ' <<<"${result}" ||
+      die "JCAlgTest did not answer in cycle ${cycle}; see ${log}"
+  fi
+  if (( inventory )); then capture_inventory "loaded-${cycle}"; fi
   gp --delete "${algtest_package}" --force >>"${log}" 2>&1 || die "JCAlgTest delete ${cycle} failed; see ${log}"
+  if (( inventory )); then capture_inventory "after-${cycle}"; fi
   after="$(persistent_free)"
-  apps_after="$(applications)"
-  echo "DELETE_COMPACTION:CYCLE n=${cycle} persistent_free=${after} loss=$(( before - after )) apps=[${apps_after}]" | tee -a "${log}"
-  [[ "${apps_after}" == "${apps_before}" ]] || die "installed instances changed in cycle ${cycle}"
+  listing="$(gp --list 2>>"${log}")" || die "cannot read registry after cycle ${cycle}"
+  registry_after="$(registry <<< "$listing")"
+  printf '%s\n' "$registry_after" > "${results}/registry-after-${cycle}.txt"
+  [[ "$registry_after" == "$registry_with_probe" ]] || die "registry changed in cycle ${cycle}"
+  echo "DELETE_COMPACTION:CYCLE n=${cycle} persistent_free=${after} loss=$(( before - after ))" | tee -a "${log}"
   (( before - after <= max_loss )) || die "cycle ${cycle} lost $(( before - after )) persistent bytes"
+  if (( inventory )); then
+    LC_ALL=C comm -23 "$results/before.records" "$results/after-${cycle}.records" \
+      > "$results/missing-${cycle}.records"
+    [[ ! -s "$results/missing-${cycle}.records" ]] || die "live inventory changed in cycle $cycle"
+    LC_ALL=C comm -23 "$results/loaded-${cycle}.records" "$results/after-${cycle}.records" \
+      > "$results/reclaimed-${cycle}.records"
+    [[ -s "$results/reclaimed-${cycle}.records" ]] || die "no records reclaimed in cycle $cycle"
+    LC_ALL=C comm -13 "$results/before.records" "$results/after-${cycle}.records" \
+      > "$results/added-${cycle}.records"
+    printf 'DELETE_COMPACTION:INVENTORY n=%s reclaimed=%s added=%s\n' \
+      "$cycle" "$(wc -l < "$results/reclaimed-${cycle}.records")" \
+      "$(wc -l < "$results/added-${cycle}.records")" | tee -a "$log"
+  fi
 done
 echo "DELETE_COMPACTION:PASS cycles=${cycles} baseline=${before} last=${after} log=${log#${repo_root}/}" | tee -a "${log}"

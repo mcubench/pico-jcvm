@@ -8,4 +8,4 @@ build_dir="${repo_root}/build/tests/unit/rp2350-fs-overlay"
   -S "${repo_root}/tests/unit/rp2350_fs_overlay" -B "${build_dir}"
 "${repo_root}/tools/env" cmake --build "${build_dir}" \
   --target rp2350_fs_overlay_test
-"${build_dir}/rp2350_fs_overlay_test"
+"${build_dir}/rp2350_fs_overlay_test" "$@"

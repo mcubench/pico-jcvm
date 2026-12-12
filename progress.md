@@ -47195,3 +47195,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The exact final native-accessor image passes emulator and physical response checks, including the native `CANNOT_ACCESS_OUT_COMMAND` reason that failed before stale Java handlers were removed. EE116 has no test package left installed.
 - Decision: Close this three-method PROFILE-01 slice. Keep the parent inventory and `setStatusWord()` open; do not broaden this step to the unrelated baseline compiler error or the physical wrapper's JCAlgTest precondition.
 - Artifacts/logs: `build/native-basic-service-response-finish/build/basic-service-response-{support,pc,fixture,rmi-final,index,arm-final,no-debug,fixtures,cycle-final,physical-final}.log`; isolated `artifacts/logs/cycle-choupi-20261212T183346Z.log`, `artifacts/logs/rmi-array-physical-20261212T183628Z.log`, `artifacts/logs/rmi-array-invoke-vpcd-20261212T184018Z.log`, and the baseline failure `artifacts/logs/build-arm-rmi-arrays-20261212T182301Z.log`.
+
+## 2026-12-12 Extend DELETE compaction checks to full sweeps and record inventories
+
+- Step-Id: `20261212-1949-store-compaction-inventory`
+- Task: STORE-01
+- When: '2026-12-12 16:04 CET' - '2026-12-12 19:49 CET'
+- Model: `GPT-6`
+- Change: Add full pinned JCAlgTest sweeps and a chip-pinned, read-only storage inventory to the physical DELETE runner. Retain one light JCSystem probe across cycles, check its committed field and the registry, and remove only the test packages.
+- Validation: 26 flash-target tests and the RP2350 overlay suite passed. The existing overlay inspector produced identical inventories from an archived image and its storage-only reconstruction. On 22A9DEAAA3D09795, normal max_crypto UF2 `b288b4521e491a123f29bf79ee2ea199b087b39e4336a845370f6571b8c7e56e`, reader suffix 03 00, two pinned jc305 BASIC sweeps completed and both DELETEs returned to 97,327 B from 97,329 B. The separate physical inventory cycle counted 58 baseline records, 348 loaded, and 59 after DELETE, with zero baseline records missing. Both test runs restored the initial registry.
+- Result: The live probe still returned its committed value after both sweeps and after cold inventory capture. The single additional metadata record after the inventory cycle was tag `02FF3902`, length two.
+- Decision: Keep STORE-01 in progress until the combined two-sweep inventory run completes.
+- Artifacts/logs: `build/store-compaction-{full,inventory,full-inventory}.log` and their referenced result directories in `build/native-object-isolated`.
