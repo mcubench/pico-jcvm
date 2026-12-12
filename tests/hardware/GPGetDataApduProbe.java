@@ -61,7 +61,26 @@ public final class GPGetDataApduProbe {
     ResponseAPDU response = channel.transmit(command);
     System.out.printf("APDU:%s command=%s response=%s sw=%04X%n", name,
         hex(command.getBytes()), hex(response.getBytes()), response.getSW());
-    return response;
+    // The JDK's automatic GET RESPONSE is off (main); continue with the ISO
+    // form 00 C0 and join the parts, counting them.
+    // Inside SCP03 the continuation must itself carry a C-MAC
+    // (transmitProtected), so leave CLA 84 responses alone here.
+    if ((command.getCLA() & 0x04) != 0) return response;
+    java.io.ByteArrayOutputStream joined = new java.io.ByteArrayOutputStream();
+    int parts = 1;
+    while (response.getSW1() == 0x61) {
+      joined.writeBytes(response.getData());
+      response = channel.transmit(new CommandAPDU(0x00, 0xC0, 0x00, 0x00,
+          response.getSW2() == 0 ? 256 : response.getSW2()));
+      ++parts;
+      System.out.printf("APDU:%s_GET_RESPONSE response=%s sw=%04X%n", name,
+          hex(response.getBytes()), response.getSW());
+    }
+    if (parts == 1) return response;
+    joined.writeBytes(response.getBytes());
+    System.out.printf("APDU:%s_JOINED parts=%d data_bytes=%d sw=%04X%n", name,
+        parts, joined.size() - 2, response.getSW());
+    return new ResponseAPDU(joined.toByteArray());
   }
 
   private static byte[] aesBlock(Cipher cipher, byte[] input) throws Exception {
@@ -185,6 +204,34 @@ public final class GPGetDataApduProbe {
                                                  CommandAPDU command,
                                                  byte[] expectedData)
       throws Exception {
+    ResponseAPDU response = macAndTransmit(channel, sessionState, name, command);
+    java.io.ByteArrayOutputStream joined = new java.io.ByteArrayOutputStream();
+    int parts = 1;
+    while (response.getSW1() == 0x61) {
+      joined.writeBytes(response.getData());
+      response = macAndTransmit(channel, sessionState, name + "_GET_RESPONSE",
+          new CommandAPDU(0x00, 0xC0, 0x00, 0x00,
+              response.getSW2() == 0 ? 256 : response.getSW2()));
+      ++parts;
+    }
+    if (parts > 1) {
+      joined.writeBytes(response.getBytes());
+      response = new ResponseAPDU(joined.toByteArray());
+      System.out.printf("APDU:%s_JOINED parts=%d data_bytes=%d sw=%04X%n", name,
+          parts, response.getData().length, response.getSW());
+    }
+    if (response.getSW() != 0x9000 ||
+        !Arrays.equals(response.getData(), expectedData)) {
+      throw new IllegalStateException("authenticated GET DATA response mismatch");
+    }
+    return response;
+  }
+
+  /** Wraps one command with the C-MAC and advances the chaining value. */
+  private static ResponseAPDU macAndTransmit(CardChannel channel,
+                                             byte[] sessionState, String name,
+                                             CommandAPDU command)
+      throws Exception {
     byte[] sessionMacKey = Arrays.copyOfRange(sessionState, 0, 16);
     byte[] chainingValue = Arrays.copyOfRange(sessionState, 16, 32);
     byte[] plain = command.getBytes();
@@ -198,13 +245,7 @@ public final class GPGetDataApduProbe {
     System.arraycopy(mac, 0, sessionState, 16, mac.length);
     byte[] protectedCommand = concat(header, data, firstEight(mac),
                                      new byte[] {0x00});
-    ResponseAPDU response = transmit(channel, name,
-        new CommandAPDU(protectedCommand));
-    if (response.getSW() != 0x9000 ||
-        !Arrays.equals(response.getData(), expectedData)) {
-      throw new IllegalStateException("authenticated GET DATA response mismatch");
-    }
-    return response;
+    return transmit(channel, name, new CommandAPDU(protectedCommand));
   }
 
   /** One 61 { 4F AID } template per entry, AIDs 5..16 bytes, nothing left over. */
@@ -229,6 +270,8 @@ public final class GPGetDataApduProbe {
   }
 
   public static void main(String[] args) throws Exception {
+    System.setProperty("sun.security.smartcardio.t0GetResponse", "false");
+    System.setProperty("sun.security.smartcardio.t1GetResponse", "false");
     String requestedReader = args.length == 0 ? null : args[0];
     List<CardTerminal> terminals =
         TerminalFactory.getDefault().terminals().list();

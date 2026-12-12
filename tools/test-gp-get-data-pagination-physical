@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+# GET DATA 2F00 longer than one short response: install INSTANCES (default 14)
+# instances of the execution-budget fixture with 16-byte AIDs so the
+# application list exceeds 256 bytes and needs 61xx / GET RESPONSE, then run
+# tools/probe-gp-get-data with the exact expected registry (open, ISO value and
+# SCP03-authenticated). Existing instances are read from GPPro and kept.
+# Deletes the fixture package afterwards.
+set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
+
+require_host_usb_access
+[[ $# -eq 1 ]] || die "usage: PICO_JCVM_HOST_USB_ACCESS=1 ./tools/test-gp-get-data-pagination-physical 'exact reader name'"
+require_command timeout
+
+reader="$1"
+count="${INSTANCES:-14}"
+gp_jar="${repo_root}/.local-toolchain/globalplatformpro/tool/target/gp.jar"
+cap="${repo_root}/build/execution-budget-fixture/output/execution-budget-fixture.cap"
+package_aid="A00000015100000071"
+applet_aid="A0000001510000007101"
+log="${repo_root}/artifacts/logs/gp-get-data-pagination-physical-$(date -u +%Y%m%dT%H%M%SZ).log"
+owned=0
+
+gp() {
+  timeout --signal=TERM --kill-after=5s 120s "${repo_root}/tools/env" java \
+    -jar "${gp_jar}" "--reader=${reader}" "$@"
+}
+
+cleanup() {
+  local status=$?
+  trap - EXIT
+  if (( owned )); then
+    gp --delete "${package_aid}" --force >>"${log}" 2>&1 || true
+    if gp --list 2>&1 | grep -Fq "PKG: ${package_aid} "; then
+      echo "GET_DATA_PAGINATION:CLEANUP_FAIL package=${package_aid}" | tee -a "${log}"
+      status=1
+    else
+      echo "GET_DATA_PAGINATION:CLEANUP_PASS package=${package_aid}" | tee -a "${log}"
+    fi
+  fi
+  exit "${status}"
+}
+trap cleanup EXIT
+
+mkdir -p "${repo_root}/artifacts/logs"
+"${repo_root}/tools/build-execution-budget-fixture" >/dev/null
+physical_identity "${reader}" "${log}"
+listing="$(gp --list 2>&1)"
+grep -Fq "PKG: ${package_aid} " <<<"${listing}" &&
+  die "fixture package already installed; refusing to replace it"
+# Instances already on the card, in registry order (the ISD is implicit).
+mapfile -t existing < <(sed -n 's/^APP: \([0-9A-F]*\) .*/\1/p' <<<"${listing}")
+owned=1
+gp --load "${cap}" >>"${log}" 2>&1 || die "fixture LOAD failed; see ${log}"
+instances=()
+for (( i = 0; i < count; i++ )); do
+  instance="$(printf '%s0000%02X' "${applet_aid}" "${i}")"
+  instance="${instance}$(printf '%0*d' $(( 32 - ${#instance} )) 0)"
+  gp --create "${instance}" --package "${package_aid}" --applet "${applet_aid}" >>"${log}" 2>&1 ||
+    die "INSTALL of instance ${i} failed; see ${log}"
+  instances+=("${instance}")
+done
+bytes=$(( 12 ))
+for aid in "${existing[@]}" "${instances[@]}"; do bytes=$(( bytes + 4 + ${#aid} / 2 )); done
+echo "GET_DATA_PAGINATION:LIST bytes=${bytes} instances=$(( ${#existing[@]} + count ))" | tee -a "${log}"
+(( bytes > 256 )) || die "list of ${bytes} bytes does not need continuation; raise INSTANCES"
+"${repo_root}/tools/probe-gp-get-data" "${reader}" "${existing[@]}" "${instances[@]}" \
+  2>&1 | tee -a "${log}" | grep -E '^(TEST:|GET_DATA:)' || true
+grep -q '^TEST:PASS gp_get_data_open_and_authenticated' "${log}" ||
+  die "GET DATA probe failed on the long list; see ${log}"
+echo "GET_DATA_PAGINATION:PASS bytes=${bytes} log=${log#${repo_root}/}" | tee -a "${log}"

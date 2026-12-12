@@ -46624,3 +46624,20 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: open, ISO-value and SCP03-authenticated GET DATA for 66, 9F7F and 2F00 checked against the real registry on the current image.
 - Decision: still open are pagination (a list over 256 bytes) and actual USB power removal (no rig).
 - Artifacts/logs: `artifacts/logs/gp-get-data-physical-20261212-{registry,after-restart,negative}.log`.
+
+## 2026-12-12 Check GET DATA 2F00 continuation on hardware 3
+
+- Step-Id: `20261212-1223-get-data-pagination-physical`
+- Task: GET DATA BER-TLV and continuation coverage (TODO, "Preserve pagination and exact AID/continuation assertions")
+- When: '2026-12-12 12:20 CET' - '2026-12-12 12:23 CET'
+- Model: `Claude Opus 5.5`
+- Change:
+  - New `tools/test-gp-get-data-pagination-physical` installs 14 instances of the execution-budget fixture with 16-byte AIDs (`INSTANCES` overrides), which makes the 2F00 list 307 bytes. It then runs the GET DATA probe with the exact expected registry and deletes the package.
+  - `tests/hardware/GPGetDataApduProbe.java` turns off the JDK's automatic GET RESPONSE. It continues `61xx` itself with `00C0`, or with a C-MACed `84C0` inside SCP03 through the new `macAndTransmit`, joins the parts and logs the part count.
+- Finding: the first run used the JDK's automatic GET RESPONSE. The JDK reuses the original CLA (`80C0`), which the card does not treat as a continuation: it drops the pending data and the command falls through to `6999`. Inside a session, a plain `00C0` is refused with `6982` because the session requires a C-MAC on every command (`src/ccid_device.cpp`), which is by design.
+- Validation on 07E74C5D7A038DEC (normal `8408b758…`):
+  - `GET_DATA_PAGINATION:PASS bytes=307`. The open, ISO and authenticated forms are each `JOINED parts=2 data_bytes=307 sw=9000` and match the expected registry exactly. Cleanup passed.
+  - The short-list probe (`… 4A434D6174684C69625554`) still passes.
+- Result: 2F00 continuation verified on hardware in all three forms.
+- Decision: the `80C0` behaviour is recorded as a host-compatibility observation, not changed. ISO GET RESPONSE uses an interindustry CLA.
+- Artifacts/logs: `artifacts/logs/gp-get-data-pagination-physical-20261212T112248Z.log` (pass), `artifacts/logs/gp-get-data-pagination-physical-20261212T112104Z.log` (JDK `80C0`, `6999`).
