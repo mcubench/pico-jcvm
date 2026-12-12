@@ -816,7 +816,7 @@ See the [review](docs/archive/review_20261106.md) and [detailed cases](.agent/ar
 
 ## Performance
 
-- [ ] Before changing dispatch or branch checks, reprofile the XOR control
+- [ ] **In progress (Codex, 2026-12-12).** Before changing dispatch or branch checks, reprofile the XOR control
   and interpreter fetch/decode phases. See the
   [November measurements](docs/archive/jcvm-bytecode-performance-20261122.md)
   and [follow-up](docs/archive/review_VMperf_second_pass_20261122.md).
