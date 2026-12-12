@@ -32,3 +32,6 @@ a runner started with `PICO_JCVM_PCSC_OWN_RUN=<Step-Id>` ignores only that entry
   review. The nested SIO matrix has VPCD evidence. Physical cross-products
   remain under DR-10-COLD-GC.
 - December 11 daily review output exists as separate local review input.
+- Windows 4CDA returned a passing focused DELETE after the symmetric
+  workload on normal `683cb68b`. The final registry was ISD-only. Reconnect
+  and full mixed campaign results are pending (WIN-MAXCRYPTO-20261212).

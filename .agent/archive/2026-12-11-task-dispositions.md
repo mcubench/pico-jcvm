@@ -18,6 +18,7 @@ status remains in the requirements workflow.
 | SP-SECURITY-DOCS | Scoped documentation reconciliation in `20261211-1408-security-docs-evidence`. Runtime gaps stay under their individual owners. |
 | SP-CRYPTO-VECTORS / SP-NATIVE-GUARDS | Scoped vector and guard work recorded in `20261211-1416-rsa-vector-evidence` and `20261211-1422-native-guard-scope`. Release assurance remains open. |
 | SP-BOUNDED-STATIC-REVIEW | Review list refreshed in `20261211-1423-static-review-refresh`. Follow-up review and scanner evidence remain under SP-RELEASE-EVIDENCE. |
+| GP-01 / WIN-MAXCRYPTO-20261212 | Focused Windows DELETE after the symmetric workload passed on normal empty-card ARM `683cb68b` (`20261212-1827-windows-focused-delete`). Cold reconnect and the mixed-campaign DELETE remain open. |
 | RV17-OOM / RV17-RECLAIM | Implemented in `487e7c0b` and `51276596` with bounded host and ARM evidence. Independent review and remaining cases stay in TODO. |
 
 ## RV17 investigation and superseded proposals

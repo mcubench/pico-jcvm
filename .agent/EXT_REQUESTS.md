@@ -10,7 +10,18 @@ and [run instructions](../build/external-test/pico-jcvm-max_crypto-arm-pico2-683
 Run the selected Windows campaign modes from the extracted package. Return the
 campaign ZIP with the chip ID, exact reader name, firmware identity and any
 failure logs. Offline package verification passed in progress step
-`20261212-1801-windows-maxcrypto-package`. Physical execution is pending.
+`20261212-1801-windows-maxcrypto-package`.
+
+- [x] Focused `delete` mode passed on chip `4CDA5BC1B136E46A`, reader
+  `Pico2 JCVM CCID 0`. The pinned jc305 client completed the symmetric
+  workload in 855 s with zero reconnects. GPPro uninstall took 4.061 s,
+  the DELETE APDU returned `9000` in 1.186 s, and the final registry was
+  ISD-only. DF7E stayed at boot count 1 and internal-error count 14.
+  See the [returned archive](../artifacts/results/windows-683cb68b-4cda-20261212/delete_20261212_180753.zip)
+  and progress step `20261212-1827-windows-focused-delete`.
+- [ ] Return the remaining selected modes. The separate `reconnect` and
+  `all` runs still need current-image evidence, including post-campaign
+  DELETE. The symmetric workload is already covered by `delete` mode.
 
 ## ARRAY-LEGACY-MIGRATION-20261211 — optional migration of typed-array provenance
 

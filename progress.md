@@ -47126,3 +47126,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: CPLC source ID `0x683CB68B247D60D5`. Empty-card UF2 SHA-256 `37cc7357be57ef4ea469985957c590c96374019801f31965aca50c75007ff423`. ZIP SHA-256 `3b7433b233a6b2476c5734dc9ee4b087087eb0a0d78d5695b7ead20edd378736`.
 - Decision: Windows and physical execution of this exact image remain pending.
 - Artifacts/logs: `build/external-test/pico-jcvm-max_crypto-arm-pico2-683cb68b_20261212.zip`, its checksum and unpacked directory, and `build/windows-external-683cb68b-{build,recheck,package}.log`.
+
+## 2026-12-12 Record the Windows focused DELETE pass 4 min
+
+- Step-Id: `20261212-1827-windows-focused-delete`
+- Task: GP-01, AC-01, WIN-MAXCRYPTO-20261212.
+- When: '2026-12-12 18:27 CET' - '2026-12-12 18:31 CET'
+- Model: `GPT-6`
+- Change: Record the returned Windows `delete` mode and mark the scoped exact-image check complete.
+- Validation: Verified ZIP CRCs, all 102 fixture pins, the packaged UF2 hash and the reported CAP/client/GPPro hashes against package provenance. The client CSV reports CPLC equipment ID `683cb68b`. This was a review of the external run on Windows 11 chip `4CDA5BC1B136E46A`, reader `Pico2 JCVM CCID 0`, and normal ARM max_crypto empty-card UF2 SHA-256 `37cc7357be57ef4ea469985957c590c96374019801f31965aca50c75007ff423`.
+- Result: The registry began ISD-only. The installed jc305 CAP completed the symmetric workload in 855 s with client exit 0, zero reconnects and zero human interventions. The client tallied 45 `NO_SUCH_ALGORITHM` and 19 `ILLEGAL_VALUE` results. GPPro uninstall exited 0 in 4.061 s (limit 10 s); its DELETE APDU returned `9000` in 1.186 s. The final registry was ISD-only. DF7E boot count stayed 1 and internal-error count stayed 14 from before install through post-uninstall. Serial capture contained runtime passes and no fault markers.
+- Decision: Close the focused Windows DELETE check. Keep current-image cold reconnect, full mixed workload and its DELETE, support parity and the remaining Windows profile evidence open. STORE-01 still needs repeated full API sweeps with before/after record inventories and live-record preservation.
+- Artifacts/logs: `artifacts/results/windows-683cb68b-4cda-20261212/delete_20261212_180753.zip` (local archive, SHA-256 `73517c12f0fcf56268049d98d31a65907b2b6d8a84be43b4cbc1df0c363ace80`). Original in the Windows package's `results/` directory.
