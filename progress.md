@@ -47280,3 +47280,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: UPLOAD succeeded in one attempt. All 124 Service calls passed. CLEANUP succeeded and the ISD-only registry matched the starting list.
 - Decision: Close the Service retest. Other API-03 coverage remains open.
 - Artifacts/logs: `build/api03-service-physical/service.csv`, `runner-retry.log` and `registry-retry-{before,after}.txt` in the same directory.
+
+## 2026-12-12 Reprofile the ARM XOR control and interpreter phases
+
+- Step-Id: `20261212-2030-xor-profile-results`
+- Task: ARM XOR control and fetch/decode profile
+- When: '2026-12-12 20:26 CET' - '2026-12-12 20:30 CET'
+- Model: `GPT-6`
+- Change: Replay the unchanged JCAlgTest BASIC XOR APDUs on EE11, with three zero and three 50-repeat normal samples. Use the existing ARM sampler for diagnostic runs at 50 and 500 repeats. Verify expected AA / 9000 on each workload APDU.
+- Validation: Verified fixtures. The existing normal build and the detached profiler checkout have identical firmware sources. Normal max_crypto application UF2 `d419a3179fbf324fafe4bd1ad4544e88bca9727f94a29f3d3476bd6be149a2bd`. Diagnostic build wrapper completed and the warm pass emitted no build warnings. Diagnostic max_crypto UF2 `74bd163e82546dfb042c0d34318cbaed19c9870c0c0ec176ee5cbe8f8dd13952` passed the full VM cycle. The exact normal image was restored with a passing finite runtime log, verified CPLC and original registry.
+- Result: The normal medians were 41 ms at zero and 115 ms at 50 repeats, giving 1.48 ms per operation after baseline subtraction. The archived normal result was 1.46 ms per operation. The 50-repeat diagnostic APDU sampled 130 of 7,855 instructions. Fetch was 6.5% and decode 5.8% of sampled time. At 500 repeats, 1,139 of 74,905 instructions were sampled. Fetch was 8.3% and decode 7.2%. The diagnostic APDUs completed in 126 ms and 847 ms, respectively.
+- Decision: Retain the normal result for throughput and the diagnostic measurements for approximate phase attribution. Keep dispatch and branch logic unchanged.
+- Artifacts/logs: `build/xor-profile-results/` contains APDU, serial, identity, registry and restore logs with replay and summary scripts. Build logs are `build/xor-profile-arm-build.log` and `build/xor-profile-arm-warm.log`.

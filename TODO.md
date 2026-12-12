@@ -816,9 +816,11 @@ See the [review](docs/archive/review_20261106.md) and [detailed cases](.agent/ar
 
 ## Performance
 
-- [ ] **In progress (Codex, 2026-12-12).** Before changing dispatch or branch checks, reprofile the XOR control
-  and interpreter fetch/decode phases. See the
-  [November measurements](docs/archive/jcvm-bytecode-performance-20261122.md)
+- [x] Reprofile the XOR control and interpreter fetch/decode phases. On EE11,
+  normal max_crypto measured 1.48 ms per XOR operation against the archived
+  1.46 ms. Diagnostic fetch plus decode accounted for 12.3% of sampled time
+  at 50 repeats and 15.5% at 500 repeats (`20261212-2030-xor-profile-results`).
+  See the [November measurements](docs/archive/jcvm-bytecode-performance-20261122.md)
   and [follow-up](docs/archive/review_VMperf_second_pass_20261122.md).
 
 - [ ] **PERF-20261110-05 — Constant-time heap handle lookup.** P2. Owner: HARD-01.
