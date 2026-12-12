@@ -136,7 +136,7 @@ normal image where practical. Measure before optimizing.
 
 ### RESOURCE-02
 
-- [ ] **In progress (Codex, 2026-12-12).** Reconcile the C1–C5 scoped reuse/replacement and inventory acceptance with T8. Reuse T8 for the long campaign; capture any missing per-case physical evidence, including retained handles and flash deltas. The focused 64-init inventory already plateaus offline.
+- [ ] **In progress (Codex, 2026-12-12).** Reconcile the C1–C5 scoped reuse/replacement and inventory acceptance with T8. Reuse T8 for the long campaign; capture any missing per-case physical evidence, including retained handles and flash deltas. T8 supplies long-run headroom and reclamation evidence. On EE11, the four 64-iteration probes preserved the exact tag-and-length inventory across cold restore (`20261212-2001-resource02`). VPCD retained-handle counts were flat. **In progress (Codex, 2026-12-12) for the physical retained-handle and flash-write counters.**
 
 ### STORE-01
 
@@ -583,7 +583,7 @@ N4 follows B2 and the current-image regression comparisons.
   FW-22/29, INST-02/04, BCV-32, TRM and CLIB-02
   (`20261211-2218-rev6-tracker-evidence`). The stack checks passed 19/19.
   Formal statuses remain with the designated reviewers.
-- [ ] Settle the CCID ABORT disagreement on hardware (REVIEW-CCID-ABORT-20261206).
+- [ ] Settle the CCID ABORT disagreement on hardware (REVIEW-CCID-ABORT-20261206). **In progress (Kimi, 2026-12-12, `20261212-1955-ccid-abort`).**
 
 ## Daily review follow-ups
 

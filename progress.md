@@ -47261,3 +47261,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Change: Record the merge-only commit's conflict resolution in a non-merge follow-up so repository metadata validation can inspect the added progress record.
 - Validation: `git diff --check` and the staged merge whitespace check passed before merge commit `69745794`. No source conflicts or unresolved files remained.
 - Result: Remote refresh integration and its evidence record are complete; no additional hardware result is claimed.
+## 2026-12-12 Measure focused RESOURCE-02 record reuse on hardware
+
+- Step-Id: `20261212-2001-resource02`
+- Task: RESOURCE-02
+- When: '2026-12-12 19:53 CET' - '2026-12-12 20:04 CET'
+- Model: `GPT-6`
+- Change: Add a physical inventory runner for the existing AES, RSA, alias and RSA public/CRT replacement workloads. The alias probe checks reference identity and shared contents. Each case warms the operation, captures a record inventory, restores the card, runs 64 iterations, then compares inventories.
+- Validation: Verified 102 fixture artifacts. Four cold VPCD cases passed 8/8 each. On the final pair of VPCD samples, reachable arrays/instances stayed at AES 11/3, aliases 5/1, RSA 13/3 and RSA alternate 21/5. EE116F37C7E4A04E reader 00 00 passed eight runtime reports on the empty-card image. Its four physical cases preserved identical tag and length sets and cleaned up the probe: AES 43 records/606 payload bytes, aliases 19/435, RSA 50/1,172 and RSA alternate 75/1,262.
+- Result: T8 option 1 had 1,901 methods and peak storage 72,879/98,304 B (`20261121-1226-t8-option1-pass`). Option 2 had peak 13,201 B (`20261120-1515-t8-option2-pass`). These are aggregate C1–C4 workload and headroom evidence. The archived C5 restore cases 95–98 and saved-state APDU 410 remain scoped VPCD evidence. The new hardware cases directly cover retained alias identity and record growth throughout each repeat workload.
+- Decision: Reuse T8 for long campaigns. Keep physical retained-handle counts and per-APDU flash-write measurements separate from normal-image inventory evidence.
+- Artifacts/logs: `build/resource02-physical-isolated/build/resource02-*.out`, `build/resource02-*-cold-inventory-emulator.log`; normal UF2 SHA-256 `d419a3179fbf324fafe4bd1ad4544e88bca9727f94a29f3d3476bd6be149a2bd`, empty-card package SHA-256 `b78e6095d457bb20e0ef3c709d76da73985d0c04291384a709fa81d0055de47b`.
