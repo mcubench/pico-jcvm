@@ -46853,3 +46853,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: applet-level evidence for RV-47 on ARM, without nested/SIO returns or a direct handle-reuse proof.
 - Decision: RV-47 stays open for those parts; fix status is for the reviewer.
 - Artifacts/logs: `artifacts/logs/persistent-boolean-physical-20261212T120308Z.log`, `artifacts/logs/execution-budget-vpcd-20261212T120011Z.log` (late `6F00` with out-of-flash thrash).
+
+## 2026-12-12 Check the parameterized Cipher factories on hardware 2
+
+- Step-Id: `20261212-1305-cipher-factories-physical`
+- Task: "Complete physical evidence for the parameterized Cipher factories"
+- When: '2026-12-12 13:03 CET' - '2026-12-12 13:05 CET'
+- Model: `Claude Opus 5.5`
+- Change: new `tools/test-cipher-factories-physical`. It installs the pinned JCAlgTest CAP (`jcalgtest.cap`, 1.8.5, SHA-256 `fa64582e…`) and sends the four factory probes replayed on the overlay in `20261203-1333-jcalgtest-cipher-factory-rows`: CFB `B075230001F400`, XTS `B075230001F300`, CCM `B075250002090000` and GCM `B0752500020A0000`. Each must report support (byte 2 = `FF`) with `9000`. It then deletes JCAlgTest.
+- Validation: on 07E74C5D7A038DEC (normal `fd46fb3b…`): `CIPHER_FACTORIES_PHYSICAL:PASS`, all four supported; cleanup passed.
+- Result: the parameterized factories have physical evidence on the current image.
+- Decision: TODO item checked off. The pinned extended client still omits the CCM/GCM parameterized rows, which is a client limitation and not a card gap.
+- Artifacts/logs: `artifacts/logs/cipher-factories-physical-20261212T120445Z.log`.

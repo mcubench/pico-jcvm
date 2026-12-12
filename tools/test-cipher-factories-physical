@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Parameterized Cipher factories on hardware: with the pinned JCAlgTest CAP,
+# the CFB and XTS Cipher.getInstance(byte, byte, byte, boolean) probes (B075 23)
+# and the CCM and GCM AEADCipher probes (B075 25) must report support (byte 2
+# = FF) with 9000. These are the four commands replayed on the overlay in
+# 20261203-1333-jcalgtest-cipher-factory-rows. Deletes JCAlgTest afterwards.
+set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
+
+require_host_usb_access
+[[ $# -eq 1 ]] || die "usage: PICO_JCVM_HOST_USB_ACCESS=1 ./tools/test-cipher-factories-physical 'exact reader name'"
+reader="$1"
+gp_jar="${repo_root}/.local-toolchain/globalplatformpro/tool/target/gp.jar"
+cap="$("${repo_root}/tools/fixture-path" jcalgtest.cap)"
+classes="${repo_root}/build/apdu-timer"
+log="${repo_root}/artifacts/logs/cipher-factories-physical-$(date -u +%Y%m%dT%H%M%SZ).log"
+package=4A43416C6754657374
+owned=0
+gp() {
+  timeout --signal=TERM --kill-after=5s 180s "${repo_root}/tools/env" java \
+    -jar "${gp_jar}" "--reader=${reader}" "$@"
+}
+cleanup() {
+  local status=$?
+  trap - EXIT
+  if (( owned )); then
+    gp --delete "${package}" --force >>"${log}" 2>&1 || true
+    if gp --list 2>&1 | grep -Fq "PKG: ${package} "; then
+      echo "CIPHER_FACTORIES:CLEANUP_FAIL" | tee -a "${log}"; status=1
+    else
+      echo "CIPHER_FACTORIES:CLEANUP_PASS" | tee -a "${log}"
+    fi
+  fi
+  exit "${status}"
+}
+trap cleanup EXIT
+
+mkdir -p "${repo_root}/artifacts/logs" "${classes}"
+"${repo_root}/tools/env" javac -d "${classes}" "${repo_root}/tests/hardware/ApduTimer.java"
+physical_identity "${reader}" "${log}"
+gp --list 2>&1 | grep -Fq "PKG: ${package} " &&
+  die "JCAlgTest already installed; refusing to replace it"
+owned=1
+gp --install "${cap}" >>"${log}" 2>&1 || die "JCAlgTest install failed; see ${log}"
+result="$(timeout 120s "${repo_root}/tools/env" java -cp "${classes}" ApduTimer "${reader}" \
+  SELECT=00A404000A4A43416C675465737431 CFB=B075230001F400 XTS=B075230001F300 \
+  CCM=B075250002090000 GCM=B0752500020A0000 2>&1 | tee -a "${log}")"
+for label in CFB XTS CCM GCM; do
+  grep -Eq "^APDU:RESULT label=${label} round=0 sw=9000 data=2[35]00FF" <<<"${result}" ||
+    die "${label} factory not reported supported; see ${log}"
+  echo "TEST:PASS ${label} parameterized factory supported" | tee -a "${log}"
+done
+echo "CIPHER_FACTORIES_PHYSICAL:PASS log=${log#${repo_root}/}" | tee -a "${log}"

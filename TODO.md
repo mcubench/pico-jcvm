@@ -195,12 +195,16 @@ normal image where practical. Measure before optimizing.
   storage headroom. Resolve the baseline/preview evidence boundary for the
   full support comparison. See `20261203-1330-jcalgtest-overlay-prefix` in
   [progress.md](progress.md).
-- [ ] Complete physical evidence for the parameterized Cipher factories.
+- [x] Complete physical evidence for the parameterized Cipher factories.
   The comparator now preserves their declared identities. Fresh overlay
   probes passed for the CFB/XTS parameterized factories and the CCM/GCM
   AEADCipher factories. The pinned extended client omits the CCM/GCM
   parameterized Cipher rows. See `20261203-1333-jcalgtest-cipher-factory-rows`
   in [progress.md](progress.md).
+  Physical (`20261212-1305-cipher-factories-physical`): `tools/test-cipher-factories-physical` sends the same
+  four probes with the pinned 1.8.5 CAP; CFB, XTS, CCM and GCM report support
+  with 9000 on 07E7. The client's missing CCM/GCM extended rows stay a client
+  limitation.
 
 ### HMAC-01
 
