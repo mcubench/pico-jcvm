@@ -46816,3 +46816,18 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: RV-52/53/54 all have physical evidence on the current image.
 - Decision: TODO row updated; fix status is for the reviewer.
 - Artifacts/logs: `artifacts/logs/sio-activity-physical-20261212T115359Z.log`.
+
+## 2026-12-12 Close the native JCSystem and AID physical confirmations 2
+
+- Step-Id: `20261212-1256-jcsystem-aid-physical-close`
+- Task: "Confirm the native `JCSystem` API on physical ARM" and "Confirm the native `AID` API on physical ARM"
+- When: '2026-12-12 12:54 CET' - '2026-12-12 12:56 CET'
+- Model: `Claude Opus 5.5`
+- Change: TODO only. Both items listed their SIO parts as VPCD-only. Today's physical runs on 07E74C5D7A038DEC (normal `fd46fb3b…`) cover them:
+  - `tools/test-sio-cross-aid-physical` (`artifacts/logs/sio-cross-aid-physical-20261212T114214Z.log`) passes `cross_aid_shareable`, which is the SIO lookup, and `JCSystemSensitiveResults`. It also passes `AIDSensitiveResults`, in which the service asserts `equals`, `partialEquals`, `RIDEquals` (including `null`) and their boolean SensitiveResult across the SIO call.
+  - `tools/test-sio-activity-physical` covers cross-AID `isAppletActive`.
+  - `tools/test-jcsystem-transaction-physical` now has 23 single-APDU JCSystem/APDU cases (76/0).
+- Validation: none new; the evidence is the logs above, from steps `20261212-1242-sensitive-result-physical`, `20261212-1252-rv52-54-physical` and `20261212-1254-rv52-53-sio-physical`.
+- Result: both items checked off. The APDU item stays open: no physical test reads the APDU across a full SIO call, and adding one needs the SIO client, which carries Codex's uncommitted changes.
+- Decision: a reviewer may reopen either item.
+- Artifacts/logs: as listed.

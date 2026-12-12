@@ -241,21 +241,26 @@ normal image where practical. Measure before optimizing.
   Exercise APDU access across a full SIO call on the physical candidate.
   Physical (`20261212-1008-failed-select-memory-leak`): the APDU cases for getCurrentAPDU, getCurrentAPDUBuffer,
   waitExtension and receiveBytes pass on 07E7 in `tools/test-jcsystem-transaction-physical`.
-- [ ] Confirm the native `JCSystem` API on physical ARM. The generated ROM
+- [x] Confirm the native `JCSystem` API on physical ARM. The generated ROM
   binds all 23 public method signatures to C++. VPCD covers memory queries,
   transient clearing, global-array storage restrictions, applet identity,
   deletion requests and cross-applet SIO lookup with `SensitiveResult`.
   Physical (`20261212-1008-failed-select-memory-leak`): 21 single-APDU JCSystem cases (memory type, transient
   events, global arrays, integrity-sensitive arrays, lookupAID, isAppletActive,
   isTransient, register, shareable lookup) pass on 07E7; ARM enables object
-  deletion, so case 34 expects success. SIO lookup remains VPCD-only.
-- [ ] Confirm the native `AID` API on physical ARM. The generated ROM binds
+  deletion, so case 34 expects success. SIO lookup and `SensitiveResult` across
+  SIO now pass on 07E7 too (`20261212-1256-jcsystem-aid-physical-close`: `tools/test-sio-cross-aid-physical`
+  `cross_aid_shareable` and `JCSystemSensitiveResults`; cases 28/94 and
+  `tools/test-sio-activity-physical`).
+- [x] Confirm the native `AID` API on physical ARM. The generated ROM binds
   the constructor and all six methods to C++. The unchanged jc305 Core CAP
   covers 5- and 16-byte creation, full copies and both partial-copy forms.
   VPCD also covers null arrays, full and prefix matches, RID equality and
   boolean `SensitiveResult` across SIO.
   Physical (`20261212-1008-failed-select-memory-leak`): case 75 (equals with null, full and partial matches)
-  passes on 07E7. RID equality and the SIO cases remain VPCD-only.
+  passes on 07E7. RID equality (including `null`), partial and full equality
+  with boolean `SensitiveResult` across SIO also pass on 07E7 (`20261212-1256-jcsystem-aid-physical-close`:
+  `AIDSensitiveResults` in `tools/test-sio-cross-aid-physical`).
 
 - [ ] Audit advertised API capabilities against actual behavior and tests. Finish physical KATs for newly enabled crypto. See progress for committed implementations and [external requests](.agent/EXT_REQUESTS.md) for XDH ABI inputs.
 - [ ] Complete jc305 acceptance evidence for RSA and RSA-CRT 3072 key-pair generation (INV-08). Rerun basic support with the pinned 1.8.6-20261201-1155 client on the same normal release image and identified token. Keep the old client's raw 248/250 result with its original identity. See `20261201-0808-jc305-rsa-support-query` in [progress.md](progress.md).
