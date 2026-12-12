@@ -139,7 +139,7 @@ normal image where practical. Measure before optimizing.
 
 ### RESOURCE-02
 
-- [ ] **In progress (Codex, 2026-12-12).** Reconcile the C1–C5 scoped reuse/replacement and inventory acceptance with T8. Reuse T8 for the long campaign; capture any missing per-case physical evidence, including retained handles and flash deltas. T8 supplies long-run headroom and reclamation evidence. On EE11, the four 64-iteration probes preserved the exact tag-and-length inventory across cold restore (`20261212-2001-resource02`). VPCD retained-handle counts were flat. Physical retained-handle and flash-write counters remain open.
+- [ ] **In progress (Codex, 2026-12-12).** Reconcile the C1–C5 scoped reuse/replacement and inventory acceptance with T8. Reuse T8 for the long campaign; capture any missing per-case physical evidence, including retained handles and flash deltas. T8 supplies long-run headroom and reclamation evidence. On EE11, the four 64-iteration probes preserved the exact tag-and-length inventory across cold restore (`20261212-2001-resource02`). VPCD retained-handle counts were flat. **In progress (Codex, 2026-12-12) for the physical retained-handle and flash-write counters.**
 
 ### STORE-01
 
