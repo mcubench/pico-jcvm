@@ -601,8 +601,9 @@ without changing independent or formal verdicts.
   Daily review 2026-12-12 findings 4–6: ECTester suites now need nonempty
   results within `tests/hardware/ectester_baseline.tsv`, cleanup is armed
   only after a confirmed absent package and its failure fails the run, and
-  the CAPIN-05 refusal must be `6F00`. Finding 7 (library-static rollback
-  statuses) remains open.
+  the CAPIN-05 refusal must be `6F00`. Finding 7: the library-static
+  failing install must be `6A80`, and on VPCD must fail inside `install()`
+  (`20261212-0823-dr12-libstatic-oracle`).
 
 ## Open review acceptance
 

@@ -12,6 +12,7 @@ must leave the previous value in place (rolled-back install).
 from __future__ import annotations
 
 import os
+import re
 import socket
 import subprocess
 import sys
@@ -31,8 +32,10 @@ FAILING = bytes.fromhex("A00000015100000803")
 FOREIGN_CAP = ROOT / "build/same-cap-library-static-fixture/cap/libforeign/javacard/libforeign.cap"
 FOREIGN = bytes.fromhex("A00000015100000901")
 
-# INSTALL fails with the applet's ISOException reason or a card-manager error.
-FAILED_INSTALL_STATUSES = (0x6A80, 0x6F00, 0x6985, 0x6A86)
+# The card answers 6A80 for any failure at install stage 5, including static
+# setup before install() runs. Only 6A80 counts, and the emulator log must show
+# a VM status from install() itself (daily review 2026-12-12 #7).
+FAILED_INSTALL_STATUSES = (0x6A80,)
 
 # (applet, APDU, expected response, description)
 STEPS = (
@@ -112,6 +115,11 @@ def main() -> int:
                     scp.authenticate()
                     response = vpcd.install_applet(scp, package_aid, FAILING, FAILING,
                                                    expected_statuses=FAILED_INSTALL_STATUSES)
+                    failures = re.findall(r"VPCD:INSTALL_FAIL stage=(\d+) sw=(\w{4}) vm=(\w{4})",
+                                          log_path.read_text(errors="replace"))
+                    if not failures or failures[-1][:2] != ("5", "6A80") or \
+                            failures[-1][2] in ("0000", "9000"):
+                        raise RuntimeError(f"INSTALL did not fail inside install(): {failures[-1:]}")
                     print(f"TEST:PASS {description}: INSTALL {response[-2:].hex().upper()}")
                     continue
                 select = bytes((0x00, 0xA4, 0x04, 0x00, len(applet))) + applet

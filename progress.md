@@ -45973,3 +45973,20 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: the oracles now fail on empty, unexpected or wrongly-rejected outcomes and on cleanup failure. Finding 7 (library-static rollback accepted statuses) is not covered; it touches REV6-A1 tests in the Codex release-candidate batch.
 - Decision: fix status is left to the independent reviewer.
 - Artifacts/logs: `artifacts/logs/dr12-test-oracles-{cap-malformed,ectester-signature,ectester-default}-07E7.log`, `artifacts/results/ectester-20261212T070936Z/`, `artifacts/results/ectester-20261212T070958Z/`.
+
+## 2026-12-12 Require the library-static failing install to fail inside install() 6
+
+- Step-Id: `20261212-0823-dr12-libstatic-oracle`
+- Task: DR-12-TEST-ORACLES (daily review 2026-12-12 finding 7) · REV6-A1 · INV-14 / SEC_INV_005
+- When: '2026-12-12 08:17 CET' - '2026-12-12 08:23 CET'
+- Model: `Claude Opus 5.5`
+- Change:
+  - The card answers `6A80` for every install stage-5 failure (`src/cap_load.cpp`), including static-array setup before `install()` runs, so `6A80` alone does not show the fixture's `install()` executed.
+  - `tests/integration/same_cap_library_static_vpcd_test.py` accepts only `6A80` (was `6A80/6F00/6985/6A86`) and requires the emulator's last `VPCD:INSTALL_FAIL` line to be stage 5, `sw=6A80`, with a VM status other than `0000`/`9000`, which only a run of `install()` produces.
+  - `tools/test-same-cap-library-static-physical` requires `failed: 0x6A80` in the GPPro output (was any nonzero exit). A normal image exposes no VM status, so hardware cannot tell the two stage-5 causes apart; the VPCD check carries that proof.
+- Validation:
+  - Clean worktree at `070739d1` plus this diff, normal max_crypto PC build: `PICO_JCVM_HOST_USB_ACCESS=1 ./tools/test-same-cap-library-static-vpcd` `TEST:SUMMARY pass=9 fail=0`; matched `VPCD:INSTALL_FAIL stage=5 sw=6A80 vm=6F00`.
+  - On 07E74C5D7A038DEC (reader suffix `01 00`, normal UF2 `b546d940…a6ee`): `tools/test-same-cap-library-static-physical` `LIBSTATIC_PHYSICAL:PASS`, `FAILED_INSTALL refused=1 instance=absent`, GPPro `failed: 0x6A80`, `CLEANUP result=PASS packages=3`.
+- Result: both oracles now reject statuses other than the fixture's failure; on VPCD the failure must come from `install()` itself.
+- Decision: fix status is left to the independent reviewer. DR-12-TEST-ORACLES now covers findings 4–7.
+- Artifacts/logs: `artifacts/logs/same-cap-library-static-vpcd-20261212T071906Z.log`, `artifacts/logs/same-cap-library-static-physical-20261212T071915Z.log`.

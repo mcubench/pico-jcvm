@@ -113,6 +113,9 @@ run_session 2
 if gp --create "${failing_aid}" --applet "${failing_aid}" --package "${sibling_pkg}" > "${build}/failing-install.log" 2>&1; then
   die "install() that throws was accepted: ${failing_aid}"
 fi
+# Only the card's install() failure status counts (daily review 2026-12-12 #7).
+grep -Fq "failed: 0x6A80" "${build}/failing-install.log" ||
+  die "failing install did not end with 6A80; see ${build}/failing-install.log"
 gp --list >"${list_log}" 2>&1 || die "GPPro list after the failed install failed; see ${list_log}"
 if grep -Fq "APP: ${failing_aid} " "${list_log}"; then
   die "failed install left an applet instance: ${failing_aid}"
