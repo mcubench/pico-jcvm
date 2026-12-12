@@ -167,7 +167,7 @@ normal image where practical. Measure before optimizing.
 
 | Task IDs | Remaining work |
 | --- | --- |
-| RV-20261106-09 / RV-20261106-10 | API-03. Check aligned update followed by an empty final call and ISO9797 method-2 padding boundaries, with valid controls and expected error reasons on ARM. |
+| RV-20261106-09 / RV-20261106-10 | Done on ARM (`20261212-1229-rv09-rv10-cipher-physical`): `tools/test-cipher-lifecycle-pcsc` now sends the cipher-workspace vectors, including INS 15 (aligned update then empty final) and INS 16 (method-2 marker bounds, `ILLEGAL_USE`, valid reinit control). 43/0 on 07E7. |
 | RV-20261106-22 / RV-20261106-23 / RV-20261106-24 | PERSIST-02/03. Verify durable ordinary-object identity across first-reference replacement, same-object reassignment without a self-alias, and a consistent retry after initial publication fails. Check post-restart identity and inventory with the normal candidate, and record any injected diagnostic evidence separately. |
 | RV-20261106-26 | PERSIST-02 / API-03. Verify persistent boolean element reads before and after a cold restart. Firmware-restart part done (`20261212-1228-rv26-persistent-boolean-physical`, `tools/test-persistent-boolean-physical`, 07E7); actual power removal remains. |
 | RV-20261106-52 / RV-20261106-53 / RV-20261106-54 | API-03 / CTX-03. Verify deselect-transient creation in selected and non-selected contexts, cross-AID activity queries, and exact transient allocation-limit reasons. |

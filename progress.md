@@ -46689,3 +46689,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: persistent boolean element reads are exact before and after a restart that restores the arrays from flash.
 - Decision: actual USB power removal remains, under PERSIST-02.
 - Artifacts/logs: `artifacts/logs/persistent-boolean-physical-20261212T112742Z.log`.
+
+## 2026-12-12 Run the cipher workspace vectors on hardware 1
+
+- Step-Id: `20261212-1229-rv09-rv10-cipher-physical`
+- Task: RV-20261106-09 / RV-20261106-10 (carried-forward API-03 physical cases; offline fixes `a873e6d5`, `c354ce69`)
+- When: '2026-12-12 12:28 CET' - '2026-12-12 12:29 CET'
+- Model: `Claude Opus 5.5`
+- Change: `tests/hardware/CipherLifecyclePcscProbe.java` now sends the seven cipher-workspace vectors of `tools/test-cipher-workspace-vpcd` (INS 0E, 12, 13, 14, 15, 16 and 11, each expecting `01 9000`) after its reset block. These include INS 15, an aligned update followed by an empty final (RV-09), and INS 16, the ISO9797 method-2 marker bounds with a controlled `ILLEGAL_USE` and a valid reinitialization control (RV-10). Expected summary: 43.
+- Validation: 07E74C5D7A038DEC (normal `8408b758…`), `tools/test-cipher-lifecycle-pcsc`: `TEST:SUMMARY pass=43 fail=0` and `PCSC:CLEANUP_PASS`. Before the change the same wrapper passed 36/0.
+- Result: RV-09 and RV-10 behave on ARM as on VPCD.
+- Decision: the TODO row is marked done; the fix status is left to the reviewer.
+- Artifacts/logs: `artifacts/logs/cipher-lifecycle-pcsc-20261212T112914Z.log`.

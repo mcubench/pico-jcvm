@@ -37,6 +37,14 @@ public final class CipherLifecyclePcscProbe {
     return response;
   }
 
+  private static byte[] hexBytes(String hex) {
+    byte[] out = new byte[hex.length() / 2];
+    for (int i = 0; i < out.length; i++) {
+      out[i] = (byte) Integer.parseInt(hex.substring(2 * i, 2 * i + 2), 16);
+    }
+    return out;
+  }
+
   private static CardChannel selectApplet(CardChannel channel) throws Exception {
     transmit(channel, "applet SELECT",
         new CommandAPDU(0x00, 0xA4, 0x04, 0x00, APPLET_AID, 256), "9000");
@@ -123,7 +131,19 @@ public final class CipherLifecyclePcscProbe {
       expectCommand(channel, 5, "Cipher is uninitialized after reader reset", "449000");
       expectCommand(channel, 13, "restore RSA transient key after reset", "019000");
       expectCommand(channel, 12, "RSA Cipher is uninitialized after reset", "449000");
-      System.out.println("TEST:SUMMARY pass=36 fail=0");
+      // Cipher workspace vectors of tools/test-cipher-workspace-vpcd, including
+      // RV-20261106-09 (0x15, aligned updates then an empty final) and
+      // RV-20261106-10 (0x16, ISO9797 method-2 marker bounds and ILLEGAL_USE).
+      expectCommand(channel, 0x0E, "workspace 0x0E", "019000");
+      expectCommand(channel, 0x12, "workspace 0x12", "019000");
+      expectCommand(channel, 0x13, "workspace 0x13", "019000");
+      transmit(channel, "workspace 0x14", new CommandAPDU(0x80, 0x14, 0, 0,
+          hexBytes("202122232425262728292A2B2C"), 256), "019000");
+      expectCommand(channel, 0x15, "RV-09 aligned update then empty final", "019000");
+      expectCommand(channel, 0x16, "RV-10 ISO9797 method-2 padding bounds", "019000");
+      transmit(channel, "workspace 0x11", new CommandAPDU(0x80, 0x11, 0, 0,
+          hexBytes("000102030405060708090A0B0C0D0E"), 256), "019000");
+      System.out.println("TEST:SUMMARY pass=43 fail=0");
     } finally {
       card.disconnect(false);
     }
