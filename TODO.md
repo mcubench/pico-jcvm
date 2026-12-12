@@ -210,6 +210,7 @@ normal image where practical. Measure before optimizing.
 
 - [ ] Remove the remaining built-in Java method bodies under INV-03 while preserving CAP linkage and installed object layouts. The 2026-12-04 normal ARM max_crypto inventory found 388 concrete Java signatures outside native dispatch after converting `Util.makeShort` and `Util.getShort`. See `20261204-1734-native-util-short` in [progress.md](progress.md). Convert API behavior to C++ and verify the linked firmware ROM has no executable Java API bodies.
 - [ ] **INSTALL-6A80-20261212 — Explain intermittent INSTALL 6A80 cured only by restart.** P2.
+  **In progress (Claude, 2026-12-12).**
   Twice on 07E7 (normal `9fa53056`), INSTALL of the JCSystem probe CAP
   returned 6A80 (about 255 ms) after JCAlgTest-sized install/DELETE cycles in
   the same boot. Card reset did not clear it; a firmware restart did. It is
@@ -218,6 +219,11 @@ normal image where practical. Measure before optimizing.
   leak" (`20261212-1008-failed-select-memory-leak`) was a one-time retention by
   the first large package per boot, and repeated cycles are flat
   (`tools/test-failed-select-memory-physical` passes).
+  Reproduced (`20261212-1204-install-6a80-repro`): `tools/test-install-after-large-package-physical`
+  restarts the firmware, runs the JCSystem suite, installs and deletes
+  JCAlgTest (the first large package of the boot), and then the probe INSTALL
+  fails with 6A80. LOAD alone retains nothing; the 28 KB comes from INSTALL
+  (the JCAlgTest constructor). Suspected heap fragmentation; not yet confirmed.
 - [ ] Confirm the native APDU API with unchanged applets on physical ARM.
   The generated ROM binds all 24 public APDU methods to C++. Host checks
   cover illegal transitions, short and extended metadata, Le, chaining,

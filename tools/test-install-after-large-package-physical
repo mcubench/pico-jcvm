@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+# INSTALL-6A80-20261212 / RES-17 on hardware. After a firmware restart, run
+# the JCSystem physical suite, then install and delete the JCAlgTest CAP (the
+# first large package of the boot). INSTALL of the JCSystem probe must still
+# succeed; on normal UF2 9fa53056 it fails with 6A80 until the next restart,
+# although about 118 KB of transient RAM is reported free. Restarts the
+# firmware again at the end.
+set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
+
+require_host_usb_access
+[[ $# -eq 1 ]] || die "usage: PICO_JCVM_HOST_USB_ACCESS=1 ./tools/test-install-after-large-package-physical 'exact reader name'"
+require_command timeout
+
+reader="$1"
+chip_id="$(sed -n 's/.*(\([0-9A-F]\{16\}\)).*/\1/p' <<<"${reader}")"
+[[ -n "${chip_id}" ]] || die "reader name does not carry a chip ID: ${reader}"
+gp_jar="${repo_root}/.local-toolchain/globalplatformpro/tool/target/gp.jar"
+probe_cap="${repo_root}/build/jcsystem-transaction-probe/output/JCTransactionProbe.cap"
+probe_package="A0000000620301"
+large_package="4A43416C6754657374"
+log="${repo_root}/artifacts/logs/install-after-large-package-physical-$(date -u +%Y%m%dT%H%M%SZ).log"
+mkdir -p "${repo_root}/artifacts/logs"
+cd "${repo_root}"
+large_cap="$(python3 -c 'import sys; sys.path.insert(0, "tests/integration"); import cap_malformed_vpcd_test as m; print(m.CAP_PATH)')"
+
+gp() {
+  timeout --signal=TERM --kill-after=5s 120s "${repo_root}/tools/env" java \
+    -jar "${gp_jar}" "--reader=${reader}" "$@"
+}
+
+restart_firmware() {
+  local ports=(/dev/serial/by-id/*"${chip_id}"*-if00) attempt
+  (( ${#ports[@]} == 1 )) || die "expected one CDC port for ${chip_id}"
+  timeout --signal=TERM --kill-after=1s 3s stty -F "${ports[0]}" 1200 raw -echo
+  sleep 2
+  timeout --signal=TERM --kill-after=5s 30s "${repo_root}/tools/env" picotool \
+    reboot -a --ser "${chip_id}" >>"${log}" 2>&1
+  sleep 3
+  for attempt in {1..20}; do
+    "${repo_root}/tools/list-readers" 2>/dev/null | cut -f2- | grep -Fxq -- "${reader}" && return 0
+    sleep 1
+  done
+  die "reader did not return after application restart: ${reader}"
+}
+
+cleanup() {
+  local status=$?
+  trap - EXIT
+  gp --delete "${probe_package}" --force >>"${log}" 2>&1 || true
+  gp --delete "${large_package}" --force >>"${log}" 2>&1 || true
+  restart_firmware || status=1
+  if gp --list 2>&1 | grep -Eq "PKG: (${probe_package}|${large_package}) "; then
+    echo "INSTALL_AFTER_LARGE:CLEANUP_FAIL package left installed" | tee -a "${log}"
+    status=1
+  fi
+  exit "${status}"
+}
+
+[[ -s "${large_cap}" ]] || die "JCAlgTest CAP missing: ${large_cap}"
+"${repo_root}/tools/build-jcsystem-transaction-probe" >/dev/null
+physical_identity "${reader}" "${log}"
+gp --list 2>&1 | grep -Eq "PKG: (${probe_package}|${large_package}) " &&
+  die "probe or JCAlgTest package already installed; refusing to replace it"
+trap cleanup EXIT
+restart_firmware
+
+"${repo_root}/tools/test-jcsystem-transaction-physical" "${reader}" >>"${log}" 2>&1 ||
+  die "JCSystem physical suite failed; see ${log}"
+gp --install "${large_cap}" >>"${log}" 2>&1 || die "JCAlgTest install failed; see ${log}"
+gp --delete "${large_package}" --force >>"${log}" 2>&1 || die "JCAlgTest delete failed; see ${log}"
+if ! gp --install "${probe_cap}" >"${log}.probe" 2>&1; then
+  cat "${log}.probe" >>"${log}"
+  echo "INSTALL_AFTER_LARGE:FAIL probe INSTALL $(grep -o 'failed: 0x[0-9A-F]*' "${log}.probe" | head -1) log=${log#${repo_root}/}" | tee -a "${log}"
+  exit 1
+fi
+cat "${log}.probe" >>"${log}"
+echo "INSTALL_AFTER_LARGE:PASS log=${log#${repo_root}/}" | tee -a "${log}"

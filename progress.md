@@ -46540,3 +46540,22 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `FAILED_SELECT_MEMORY:PASS boot=146576 warm=118160 after=118168 cycles=3 loss=-8`. `tools/security-requirements check` reported 0 errors. The token was restarted and holds only JCMathLib.
 - Decision: no VM fix. The one-time 28 KB retention is a candidate for a later RAM-headroom review.
 - Artifacts/logs: `artifacts/logs/failed-select-memory-physical-20261212T105615Z.log`.
+
+## 2026-12-12 Reproduce the intermittent INSTALL 6A80 7
+
+- Step-Id: `20261212-1204-install-6a80-repro`
+- Task: `INSTALL-6A80-20261212` (claimed)
+- When: '2026-12-12 11:57 CET' - '2026-12-12 12:04 CET'
+- Model: `Claude Opus 5.5`
+- Replays on 07E7 (normal `9fa53056`) that did *not* reproduce it:
+  - the malformed-CAP suite;
+  - two VM-raised exceptions in `install()`, followed by an install-budget expiry;
+  - two JCSystem suites in one boot.
+- Pattern: both earlier failures installed the first large (JCAlgTest-sized) package of the boot *after* a JCSystem suite run. All non-failing replays had installed a large package earlier in the boot.
+- Confirmed sequence: restart, JCSystem suite (74/0), install and delete JCAlgTest, then the probe INSTALL answers `6A80` after 255 ms. It fails twice: once by hand with the raw image, once through the new tool with the released CAP.
+- Narrowing: after a restart, LOAD plus DELETE of the JCAlgTest image keeps no RAM (free transient memory stays at `0x23C98`), while install plus DELETE keeps 28 KB (`0x1CD90`). So the retained block comes from INSTALL, that is, running the JCAlgTest constructor.
+- Hypothesis (not confirmed): heap fragmentation. The block the constructor leaves allocated lands after the suite's allocations, so the probe INSTALL cannot find a large enough contiguous block, although about 118 KB is free in total.
+- Change: new failing regression `tools/test-install-after-large-package-physical` (restarts the firmware before and after the run).
+- Validation: `INSTALL_AFTER_LARGE:FAIL probe INSTALL failed: 0x6A80`.
+- Decision: next, identify the retained 28 KB allocation and the failing INSTALL allocation in a telemetry or profiling build. Fix status is left to the independent reviewer.
+- Artifacts/logs: `artifacts/logs/install-after-large-package-physical-20261212T110316Z.log`.
