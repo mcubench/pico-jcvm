@@ -46365,3 +46365,30 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: every PLAN-DIAG-RELEASE item now has evidence or a documented classification.
 - Decision: the reviewer may reopen the item if they classify this output differently.
 - Artifacts/logs: none.
+
+## 2026-12-12 Check custom exception field kinds on a fresh-boot telemetry image 9
+
+- Step-Id: `20261212-0937-rv30-exception-field-physical`
+- Task: RV-20261106-30 (HARD-01 / PROFILE-01 / CTX-01) · the hardware runtime regression
+- When: '2026-12-12 09:28 CET' - '2026-12-12 09:37 CET'
+- Model: `Claude Opus 5.5`
+- Change:
+  - New fixture `tests/fixtures/local/exception_field_fixture/ExceptionFieldApplet.java` (package `A00000015100000070`). Its four RuntimeException subclasses have a byte, short, int or reference as their first instance field. INS 01 P1=kind P2=mode throws one: mode 0 catches it by exact class and checks the field (answer 01), mode 1 catches it by RuntimeException (02), and mode 2 leaves it uncaught (6F00). INS 02 answers 01.
+  - `tools/build-exception-field-fixture` builds it; `tools/test-exception-field-vpcd` runs it on the emulator.
+  - `tools/test-exception-field-physical` checks token identity and installs the fixture. It then restarts the firmware (1200-baud touch, then `picotool reboot -a`) so the probe's throws are the first after boot, sends the APDUs while `tools/monitor` captures serial output, and deletes the fixture. An optional KINDS argument picks the field kinds, because the telemetry trace covers only the first 8 exceptions after boot.
+- Validation:
+  - VPCD (normal max_crypto PC build): `TEST:SUMMARY pass=19 fail=0`.
+  - 07E74C5D7A038DEC, normal image `d9498d9f…` (worktree at origin/main, `tools/cycle` `CYCLE:PASS mode=normal`): 17/0 with cleanup, and no dispatch trace, as expected in normal mode.
+  - Telemetry image `bc7aa9b6…` (`CHOUPI_ENABLE_TELEMETRY=ON tools/cycle`, `mode=diagnostic`, no FAULT):
+    - All four kinds: 17/0. The 8 traced `CHOUPI:EXCEPTION_DISPATCH` lines were all from this run: the byte-first class 0 and short-first class 30 thrown three times each, plus two uncaught conversions.
+    - Int and reference first (`'02 03'`): 9/0. The 8 traced lines were the int-first class 10 (`fields=2`) and reference-first class 20, thrown three times each, plus two conversions.
+    - So each field kind was thrown inside the trace budget on a fresh boot, every catch delivered its field value, and every following APDU answered 01.
+  - The token was then cycled back to the normal image (`d9498d9f…`), and GPPro lists only JCMathLib.
+- Result: telemetry exception tracing no longer changes behavior for custom exceptions with non-short first fields on hardware. This is the green half of the regression; the source fix landed in `20261211-0127-telemetry-field-reads`, whose red evidence was the static check.
+- Decision: no hardware red run on pre-fix firmware. It would mean flashing an old commit's telemetry image, and the static check already demonstrated the defect. Fix status is left to the independent reviewer.
+- Artifacts/logs:
+  - `artifacts/logs/rv30-exception-field-vpcd-20261212.log`
+  - `artifacts/logs/exception-field-physical-20261212T083235Z.log` (normal)
+  - `artifacts/logs/exception-field-physical-20261212T083407Z.log` (telemetry, all four kinds)
+  - `artifacts/logs/exception-field-physical-20261212T083455Z.log` (telemetry, int and reference)
+  - `artifacts/logs/cycle-choupi-20261212T083203Z.log`, `artifacts/logs/cycle-choupi-20261212T083334Z.log`, `artifacts/logs/cycle-choupi-20261212T083607Z.log`

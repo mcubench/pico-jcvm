@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# RV-20261106-30 on the emulator: custom exceptions whose first field is a
+# byte, short, int or reference are caught by exact class (01) and by
+# RuntimeException (02), stay uncaught as 6F00, and the next APDU answers 01.
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+profile="${JCVM_PROFILE:-max_crypto}"
+build="${repo_root}/build/exception-field-fixture"
+log="${repo_root}/artifacts/logs/exception-field-vpcd-$(date -u +%Y%m%dT%H%M%SZ).log"
+
+"${repo_root}/tools/build-pc" --profile "${profile}"
+"${repo_root}/tools/build-exception-field-fixture"
+
+args=(
+  --emulator "${repo_root}/build/choupi-pc/choupi"
+  --flash-copy "${build}/vpcd-flash.bin"
+  --cap-code "${build}/load-code.bin"
+  --rom-mask "${repo_root}/build/choupi-pc/flash"
+  --applet-aid A0000001510000007001
+  --package-id 59
+  --passes 1
+  --connect-timeout 300
+  --apdu-timeout 120
+  --log "${log}"
+  --apdu 00A404000AA000000151000000700100
+  --expect-apdu-response 9000
+)
+for kind in 00 01 02 03; do
+  args+=(--apdu "8001${kind}0000" --expect-apdu-response 019000
+         --apdu "8001${kind}0100" --expect-apdu-response 029000
+         --apdu "8001${kind}0200" --expect-apdu-response 6F00
+         --apdu 8002000000 --expect-apdu-response 019000)
+done
+printf 'VPCD:LOG %s\n' "${log}"
+"${repo_root}/tools/env" python3 \
+  "${repo_root}/tests/integration/pc_vpcd_applet_test.py" "${args[@]}"

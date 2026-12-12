@@ -1,0 +1,113 @@
+#!/usr/bin/env bash
+# RV-20261106-30 on hardware: install the exception-field fixture, restart
+# the firmware so its throws are the first after boot (a telemetry image
+# traces only the first 8), then send the tools/test-exception-field-vpcd
+# APDUs while tools/monitor captures serial output. Every exact catch must
+# answer 01, every RuntimeException catch 02, every uncaught throw 6F00 and
+# every following APDU 01. Deletes the fixture afterwards. Optional KINDS
+# (default "00 01 02 03") picks which field kinds run, in order: the trace
+# budget covers about two kinds per fresh boot.
+set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
+
+require_host_usb_access
+[[ $# -eq 1 || $# -eq 2 ]] || die "usage: PICO_JCVM_HOST_USB_ACCESS=1 ./tools/test-exception-field-physical 'exact reader name' ['KINDS']"
+read -r -a kinds <<<"${2:-00 01 02 03}"
+for kind in "${kinds[@]}"; do [[ "${kind}" =~ ^0[0-3]$ ]] || die "kind must be 00..03: ${kind}"; done
+require_command timeout
+
+reader="$1"
+chip_id="$(sed -nE 's/^Pico 2 CHOUPI CCID \[JCVM CCID\] \(([0-9A-F]{16})\) [0-9]{2} 00$/\1/p' <<<"${reader}")"
+[[ -n "${chip_id}" ]] || die "not an exact Pico JCVM reader name: ${reader}"
+gp_jar="${repo_root}/.local-toolchain/globalplatformpro/tool/target/gp.jar"
+build="${repo_root}/build/exception-field-fixture"
+package_aid="A00000015100000070"
+applet_aid="A0000001510000007001"
+timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
+log="${repo_root}/artifacts/logs/exception-field-physical-${timestamp}.log"
+serial_log="${build}/serial-${timestamp}.log"
+owned=0
+
+gp() {
+  timeout --signal=TERM --kill-after=5s 90s "${repo_root}/tools/env" java \
+    -jar "${gp_jar}" "--reader=${reader}" "$@"
+}
+
+cleanup() {
+  local status=$?
+  trap - EXIT
+  if (( owned )); then
+    gp --delete "${package_aid}" --force >>"${log}" 2>&1 || true
+    if gp --list >"${build}/list-after-${timestamp}.log" 2>&1 &&
+       ! grep -Fq "PKG: ${package_aid}" "${build}/list-after-${timestamp}.log"; then
+      echo "EXCEPTION_FIELD:CLEANUP_PASS package=${package_aid}" | tee -a "${log}"
+    else
+      echo "EXCEPTION_FIELD:CLEANUP_FAIL package=${package_aid}" | tee -a "${log}"
+      status=1
+    fi
+  fi
+  exit "${status}"
+}
+trap cleanup EXIT
+
+restart_firmware() {
+  local ports=(/dev/serial/by-id/*"${chip_id}"*-if00)
+  (( ${#ports[@]} == 1 )) || die "expected one CDC port for ${chip_id}"
+  timeout --signal=TERM --kill-after=1s 3s stty -F "${ports[0]}" 1200 raw -echo
+  sleep 2
+  timeout --signal=TERM --kill-after=5s 30s "${repo_root}/tools/env" picotool \
+    reboot -a --ser "${chip_id}"
+  sleep 3
+  local attempt
+  for attempt in {1..20}; do
+    if "${repo_root}/tools/list-readers" 2>/dev/null | cut -f2- | grep -Fxq -- "${reader}"; then
+      return 0
+    fi
+    sleep 1
+  done
+  die "reader did not return after application restart: ${reader}"
+}
+
+mkdir -p "${repo_root}/artifacts/logs"
+"${repo_root}/tools/build-exception-field-fixture" >/dev/null
+physical_identity "${reader}" "${log}"
+gp --list >"${build}/list-before-${timestamp}.log" 2>&1 || die "GPPro list failed"
+grep -Fq "PKG: ${package_aid}" "${build}/list-before-${timestamp}.log" &&
+  die "fixture package already installed; refusing to replace it"
+owned=1
+gp --install "${build}/output/exception-field-fixture.cap" >>"${log}" 2>&1 ||
+  die "fixture install failed; see ${log}"
+
+restart_firmware
+"${repo_root}/tools/monitor" --serial "${chip_id}" --seconds 25 >"${serial_log}" 2>&1 &
+monitor_pid=$!
+sleep 2
+apdus=("SELECT=00A404000AA000000151000000700100")
+expected=("SELECT 9000 ")
+for kind in "${kinds[@]}"; do
+  apdus+=("K${kind}EXACT=8001${kind}0000" "K${kind}SUPER=8001${kind}0100"
+          "K${kind}UNCAUGHT=8001${kind}0200" "K${kind}NEXT=8002000000")
+  expected+=("K${kind}EXACT 9000 01" "K${kind}SUPER 9000 02"
+             "K${kind}UNCAUGHT 6F00 " "K${kind}NEXT 9000 01")
+done
+"${repo_root}/tools/env" javac -d "${repo_root}/build/apdu-timer" \
+  "${repo_root}/tests/hardware/ApduTimer.java"
+timeout 120s "${repo_root}/tools/env" java -cp "${repo_root}/build/apdu-timer" ApduTimer \
+  "${reader}" "${apdus[@]}" | tee -a "${log}" >"${build}/apdu-${timestamp}.log"
+wait "${monitor_pid}" || true
+cat "${serial_log}" >>"${log}"
+
+failures=0
+for entry in "${expected[@]}"; do
+  read -r label sw data <<<"${entry}"
+  if grep -Eq "^APDU:RESULT label=${label} round=0 sw=${sw} data=${data} " "${build}/apdu-${timestamp}.log"; then
+    echo "TEST:PASS ${label} sw=${sw} data=${data:-none}" | tee -a "${log}"
+  else
+    echo "TEST:FAIL ${label} expected sw=${sw} data=${data:-none}" | tee -a "${log}"
+    failures=$((failures + 1))
+  fi
+done
+dispatch=$(grep -c 'CHOUPI:EXCEPTION_DISPATCH' "${serial_log}" || true)
+echo "EXCEPTION_FIELD:SERIAL exception_dispatch_lines=${dispatch} faults=$(grep -c '^FAULT' "${serial_log}" || true)" | tee -a "${log}"
+echo "TEST:SUMMARY pass=$(( ${#expected[@]} - failures )) fail=${failures}" | tee -a "${log}"
+(( failures == 0 ))
