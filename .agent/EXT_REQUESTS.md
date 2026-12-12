@@ -102,6 +102,19 @@ bulk ABORT, ABORT while idle, and a stalled-host session. Expected return:
 per-case result, the status bytes returned, chip ID, UF2 hash and logs, plus a
 statement of whether a missing state machine was observed.
 
+2026-12-12 update (`20261212-1955-ccid-abort`): the long-command control case
+and raw idle/stalled-frame cases are implemented. On 07E74C5D7A038DEC, isolated
+source `6f9c103c` produced normal max_crypto UF2
+`9ad3c98d52421d24a36f736cd29161c50004c1e6de140b27d0631fb9f4979537` and passed
+`CYCLE:PASS`. The ABORT attempt stopped before sending any ABORT request because
+`libusb_open` could not open the token; USB enumeration still succeeds. The raw
+interface also remains owned by pcscd. Owner device access and a pcscd-release
+window are still required, with no campaign live. After confirming the current
+reader suffix, run:
+`PICO_JCVM_HOST_USB_ACCESS=1 tools/test-ccid-progress-physical --serial 07E74C5D7A038DEC --reader-name '<exact reader>' --abort-after-start-ms 100`
+and `PICO_JCVM_HOST_USB_ACCESS=1 tools/test-ccid-raw-frames 07E74C5D7A038DEC`.
+Bulk ABORT during a long command remains unimplemented in the raw runner.
+
 ## WIN-MAXCRYPTO-20261205 — run the refreshed ARM Windows campaign
 
 Created 2026-12-05 09:05 CET. The normal ARM max_crypto image was built

@@ -47282,3 +47282,99 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Change: Merge remote tip `6f9c103c`, containing three concurrent RESOURCE-02/CCID commits, into the validated REV6-A1 history. Retain both sides of the append-only progress conflict.
 - Validation: Both unstaged and staged `git diff --check` passed before merge commit `e20df74a`; `progress.md` was the only conflict and no product source conflicted.
 - Result: Current `origin/main` is an ancestor of local history. No additional hardware result is claimed for this integration.
+## 2026-12-12 Measure RESOURCE-02 flash writes and sampled handles
+
+- Step-Id: `20261212-2007-resource02-metrics`
+- Task: RESOURCE-02
+- When: '2026-12-12 20:05 CET' - '2026-12-12 20:19 CET'
+- Model: `GPT-6`
+- Change: Add a diagnostic metrics mode that primes persistent roots, forces fresh heap samples around 64 iterations, and reports flash-write counters independently of handle sampling.
+- Validation: The diagnostic max_crypto ARM rebuild had no warnings and EE11 passed the full VM cycle on UF2 `a0035b6315c54aecbd75eeebee2be66895bd15ece0ae129b8f4ce27e0182cc61`. All case workload APDUs returned 9000. Exact repeat APDUs on EE11 recorded zero sync_bytes and journal_bytes for aliases, AES, RSA and alternating RSA. Staged write_bytes were 0, 384, 384 and 3,200 respectively. The alias count held at five arrays and one instance after priming. The other three traces were incomplete, and the runner reported them as failures for the handle check. The normal empty-card image was restored and passed the finite runtime monitor.
+- Result: The diagnostic flash-write window is complete for the measured repeats. Physical live counts are verified only for aliases. Keep the four prior normal-image inventory results as acceptance evidence.
+- Decision: Continue with the remaining normal-image C5 restart cases. Keep incomplete diagnostic handle sampling open.
+- Artifacts/logs: `build/resource02-profile-isolated/build/resource02-physical.{0KbVhj,VbN6LF,XTCX5h,Bd28O3}/serial.log`; `build/resource02-profile-cycle.log`; `build/resource02-physical-isolated/build/resource02-normal-restore-runtime.log`.
+
+## 2026-12-12 Verify RESOURCE-02 C5 across two cold restarts
+
+- Step-Id: `20261212-2023-resource02-c5-results`
+- Task: RESOURCE-02 C5
+- When: '2026-12-12 20:20 CET' - '2026-12-12 20:23 CET'
+- Model: `GPT-6`
+- Change: Run the maintained JCTransactionProbe from an empty-card baseline on the reserved EE11 token. Restart twice through chip-pinned, read-only storage inventories.
+- Validation: Fixtures verified. The exact normal max_crypto application UF2 was `d419a3179fbf324fafe4bd1ad4544e88bca9727f94a29f3d3476bd6be149a2bd`, empty-card package `b78e6095d457bb20e0ef3c709d76da73985d0c04291384a709fa81d0055de47b`, probe CAP `8cdcdd83016aee031911d19de72dcea0e565c7a602a7d21927f555959646ebb3`. Both inventories had clean journal tails and the same chip returned at each boot.
+- Result: APDUs 5F, 60, 61 and 62 each returned 01 / 9000. The retained array survived abort, a cold restart and a later allocation with a different identity. The values in reference slots 0 and 256 stayed distinct across the second restart. Package-only cleanup returned 6985. Recursive deletion was limited to the owned test package and restored the exact ISD-only baseline.
+- Decision: C5 physical restart cases are covered. The separate numeric AES and RSA live-handle checks remain open.
+- Artifacts/logs: `build/resource02-c5-physical/run.log`, `abort-inventory.txt`, `wide-inventory.txt`, and `cleanup.log` in the same directory.
+
+## 2026-12-12 Prepare physical CCID ABORT characterization 27 min
+
+- Step-Id: `20261212-1955-ccid-abort`
+- Task: REVIEW-CCID-ABORT-20261206, CCID-05 and SEC_INV_024.
+- When: '2026-12-12 19:55 CET' - '2026-12-12 20:22 CET'
+- Model: `kimi`
+- Change: Add an opt-in long-RSA control-ABORT characterization that records the exact libusb result and requires the in-flight APDU and control traffic to recover. Add raw idle bulk/control ABORT cases and a 2.5-second stalled-frame resume check. These are characterization checks, not CCID-05 compliance passes.
+- Source finding: `src/ccid_device.cpp:1607-1619` handles only GetDataRates, so class ABORT request `0x01` is refused. Bulk `PC_to_RDR_Abort` `0x72` returns SlotStatus at `src/ccid_device.cpp:1476-1477`; it does not cancel an active operation. This reading does not substitute for the requested wire evidence.
+- Validation: `tools/test-ccid-progress-flow` passed 43/43 and `tools/test-ccid-rx-framing` passed. Both modified CLI wrappers parsed their arguments successfully. An isolated recursive-submodule checkout at `6f9c103c` built normal max_crypto UF2 SHA-256 `9ad3c98d52421d24a36f736cd29161c50004c1e6de140b27d0631fb9f4979537`; 07E74C5D7A038DEC passed `CYCLE:PASS` with installed storage preserved.
+- Blocker: The physical ABORT runner stopped in `open_target` before starting traffic or sending ABORT because libusb could not open the token. USB enumeration still listed all four tokens. The raw CCID interface is also owned by pcscd. No hardware ABORT result is claimed and no state-machine verdict is changed.
+- Decision: Keep REVIEW-CCID-ABORT-20261206 blocked on the documented owner device-access and pcscd-release window. Bulk ABORT during a long command remains unimplemented. Offline CCID regressions and the normal cycle pass; physical ABORT and raw-wire cases did not run.
+- Artifacts/logs: `build/ccid-abort-normal-{build,cycle}.log`, `build/ccid-abort-control-physical.log`, `build/ccid-abort-source/artifacts/logs/cycle-choupi-20261212T191758Z.log`, and the updated external request.
+
+## 2026-12-12 Complete STORE-01 with paired full sweeps and storage inventories
+
+- Step-Id: `20261212-2027-store01-full-inventory`
+- Task: STORE-01
+- When: '2026-12-12 19:54 CET' - '2026-12-12 20:27 CET'
+- Model: `GPT-6`
+- Change: Run `tools/test-delete-compaction-physical --full --inventory` through two complete pinned JCAlgTest BASIC sweeps on 22A9. Keep a second applet with a committed control field installed throughout. Compare read-only baseline, loaded and after-DELETE storage inventories.
+- Validation: `CYCLES=2 MAX_LOSS=16 JCALGTEST_APDU_TIMEOUT_SECONDS=420 JCALGTEST_TIMEOUT_SECONDS=1800`. Fixtures verified. Normal max_crypto application UF2 `b288b4521e491a123f29bf79ee2ea199b087b39e4336a845370f6571b8c7e56e`. Both 4,556-line reports identify reader `Pico 2 CHOUPI CCID [JCVM CCID] (22A9DEAAA3D09795) 03 00`. The applet reported 1.8.5_jc305 and the client 1.8.6. The test process exited zero after its registry cleanup.
+- Result: The baseline had 58 live records and 97,329 B free. Both loaded snapshots had 425 records. Each DELETE reclaimed 366 records, retained every baseline record, and left 59 records and 97,378 B free. The registry and retained field 0x33 matched after each DELETE.
+- Decision: Close STORE-01. The prior 180-second APDU bound expired in RSA-3072 with cleanup. The 420-second APDU bound allowed the combined two-sweep run to complete within its per-client bounds.
+- Artifacts/logs: `build/store-compaction-full-inventory-retry.log`; `build/native-object-isolated/artifacts/results/delete-compaction-physical-20261212T185436Z-238499/`; corresponding detailed log under `build/native-object-isolated/artifacts/logs/`.
+
+## 2026-12-12 Retest the pinned Service API on normal EE11
+
+- Step-Id: `20261212-2025-api03-service-results`
+- Task: API-03 Service
+- When: '2026-12-12 20:24 CET' - '2026-12-12 20:25 CET'
+- Model: `GPT-6`
+- Change: Run the pinned API 3.0.5 Service CAP and separate API client on the normal max_crypto source image with native BasicService methods.
+- Validation: Fixtures verified. CAP SHA-256 `cc40c2553b0f0d333390d4f08f3d984a1044bca8c0df57624bc25be2324e6d50`, API client `468debc3d1eaca75548d16fe3200af0a68d9ae0cb9767b06ff97aa73c986a78e`, application UF2 `d419a3179fbf324fafe4bd1ad4544e88bca9727f94a29f3d3476bd6be149a2bd`. The pinned runner's reader-name shortcut expected its Java helper in the old fixture layout and stopped before deployment. The verified Java terminal index and exact GPPro reader matched the repository parallel wrapper's routing.
+- Result: UPLOAD succeeded in one attempt. All 124 Service calls passed. CLEANUP succeeded and the ISD-only registry matched the starting list.
+- Decision: Close the Service retest. Other API-03 coverage remains open.
+- Artifacts/logs: `build/api03-service-physical/service.csv`, `runner-retry.log` and `registry-retry-{before,after}.txt` in the same directory.
+
+## 2026-12-12 Reprofile the ARM XOR control and interpreter phases
+
+- Step-Id: `20261212-2030-xor-profile-results`
+- Task: ARM XOR control and fetch/decode profile
+- When: '2026-12-12 20:26 CET' - '2026-12-12 20:30 CET'
+- Model: `GPT-6`
+- Change: Replay the unchanged JCAlgTest BASIC XOR APDUs on EE11, with three zero and three 50-repeat normal samples. Use the existing ARM sampler for diagnostic runs at 50 and 500 repeats. Verify expected AA / 9000 on each workload APDU.
+- Validation: Verified fixtures. The existing normal build and the detached profiler checkout have identical firmware sources. Normal max_crypto application UF2 `d419a3179fbf324fafe4bd1ad4544e88bca9727f94a29f3d3476bd6be149a2bd`. Diagnostic build wrapper completed and the warm pass emitted no build warnings. Diagnostic max_crypto UF2 `74bd163e82546dfb042c0d34318cbaed19c9870c0c0ec176ee5cbe8f8dd13952` passed the full VM cycle. The exact normal image was restored with a passing finite runtime log, verified CPLC and original registry.
+- Result: The normal medians were 41 ms at zero and 115 ms at 50 repeats, giving 1.48 ms per operation after baseline subtraction. The archived normal result was 1.46 ms per operation. The 50-repeat diagnostic APDU sampled 130 of 7,855 instructions. Fetch was 6.5% and decode 5.8% of sampled time. At 500 repeats, 1,139 of 74,905 instructions were sampled. Fetch was 8.3% and decode 7.2%. The diagnostic APDUs completed in 126 ms and 847 ms, respectively.
+- Decision: Retain the normal result for throughput and the diagnostic measurements for approximate phase attribution. Keep dispatch and branch logic unchanged.
+- Artifacts/logs: `build/xor-profile-results/` contains APDU, serial, identity, registry and restore logs with replay and summary scripts. Build logs are `build/xor-profile-arm-build.log` and `build/xor-profile-arm-warm.log`.
+
+## 2026-12-12 Repair exact-reader selection in the pinned API deploy wrapper
+
+- Step-Id: `20261212-2032-api03-reader-results`
+- Task: API-03 exact-reader deployment
+- When: '2026-12-12 20:30 CET' - '2026-12-12 20:32 CET'
+- Model: `GPT-6`
+- Change: Launch the unchanged pinned runner from a symlink positioned so its relative Java reader helper lookup resolves to the repository helper. Supply the legacy host-access marker after validating host access through the wrapper. Keep fixture hashes intact.
+- Validation: Bash syntax, offline Service plan, fixture hashes and scoped diff checks passed. With only the current host marker set, a nonexistent exact reader reached the Java resolver and failed before creating a result file. The exact EE11 reader then ran the pinned Service CAP and API client on normal max_crypto UF2 `d419a3179fbf324fafe4bd1ad4544e88bca9727f94a29f3d3476bd6be149a2bd`.
+- Result: The exact-reader run uploaded on its first attempt, passed all 124 calls, removed the CAP, and restored the starting registry.
+- Decision: Use `tools/run-api-test --reader-name` for single-token API deploy runs.
+- Artifacts/logs: `build/api03-reader-wrapper/` contains the absent reader log, positive Service CSV and log, image identity, and before/after GP registries.
+
+## 2026-12-12 Move BasicService.setProcessed to native dispatch
+
+- Step-Id: `20261212-2037-basic-service-processed-results`
+- Task: PROFILE-01 native Java API migration
+- When: '2026-12-12 20:33 CET' - '2026-12-12 20:37 CET'
+- Model: `GPT-6`
+- Change: Bind `BasicService.setProcessed(APDU)` to C++. Reuse the native APDU state and outgoing transition, preserve the existing ServiceException reason, and consume the APDU exception reason when translating it.
+- Validation: All 19 support tests passed. The generated ARM JNI table binds the unchanged signature to the new native method. The ARM max_crypto warm build completed without warnings. Normal EE11 full VM cycle passed with 18 runtime success markers, UF2 `b04658220d824af902a797bd708eb84d4375f2c1cc79d43a386b3973dc3cb2cf`.
+- Result: The focused fixture returned 00FEA55A / 9000 on both the prior Java image and the native image after testing null-to-ServiceException mapping and repeated setProcessed calls. All 124 pinned Service API calls passed on the native image. Fixture cleanup restored the starting registry.
+- Decision: Keep the native transition and the compatible APDU state behavior.
+- Artifacts/logs: `build/basic-service-processed-results/`; `build/basic-service-processed-arm-warm.log`; `build/basic-service-processed-unit.log`.

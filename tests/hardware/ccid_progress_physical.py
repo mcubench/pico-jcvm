@@ -223,11 +223,17 @@ def main() -> int:
                         help="exact PC/SC reader name for the RSA probe")
     parser.add_argument("--preflight-seconds", type=int, default=0,
                         help="only flood descriptor requests for N seconds")
+    parser.add_argument("--abort-after-start-ms", type=int,
+                        help="send class ABORT this many ms after the long APDU starts")
     args = parser.parse_args()
     if not args.serial or not args.serial.isascii():
         parser.error("--serial must be ASCII")
     if args.preflight_seconds < 0:
         parser.error("--preflight-seconds must not be negative")
+    if args.abort_after_start_ms is not None and args.abort_after_start_ms < 0:
+        parser.error("--abort-after-start-ms must not be negative")
+    if args.preflight_seconds and args.abort_after_start_ms is not None:
+        parser.error("--abort-after-start-ms cannot be combined with preflight-only mode")
     if args.preflight_seconds == 0 and not args.reader_name:
         parser.error("--reader-name is required for the RSA APDU test")
 
@@ -242,7 +248,18 @@ def main() -> int:
     test_status = 0
     apdu_seen = False
     apdu_finished = False
+    abort_result = None
+    abort_thread = None
     traffic.start()
+
+    def send_abort():
+        nonlocal abort_result
+        time.sleep(args.abort_after_start_ms / 1000)
+        empty = (ctypes.c_uint8 * 1)()
+        abort_result = libusb.libusb_control_transfer(
+            handle, 0x21, 0x01, 0, 2, empty, 0, 2000)
+        print(f"CCID_ABORT:CONTROL result={abort_result} "
+              "request_type=0x21 request=0x01 interface=2", flush=True)
 
     if args.preflight_seconds:
         deadline = time.monotonic() + args.preflight_seconds
@@ -280,11 +297,16 @@ def main() -> int:
             if "APDU:START label=RSA 3072-bit generation and signature" in line:
                 traffic.mark_apdu(True)
                 apdu_seen = True
+                if args.abort_after_start_ms is not None:
+                    abort_thread = threading.Thread(target=send_abort)
+                    abort_thread.start()
             if "TEST:PASS RSA 3072-bit generation and signature" in line:
                 traffic.mark_apdu(False)
                 apdu_finished = True
         test_status = process.wait()
     finally:
+        if abort_thread is not None:
+            abort_thread.join()
         failures, during_apdu, drain_success, apdu_duration_ms = \
             traffic.stop_and_drain()
         time.sleep(2)
@@ -311,9 +333,20 @@ def main() -> int:
           f"drain={drain_success}/5",
           flush=True)
     min_during_apdu = max(10, apdu_duration_ms // 200)
+    abort_observed = True
+    if args.abort_after_start_ms is not None:
+        # Characterization, not a CCID-05 compliance pass: the current image
+        # rejects ABORT with STALL and the in-flight operation still completes.
+        abort_observed = abort_result == -9 and apdu_finished
+        print(f"TEST:{'PASS' if abort_observed else 'FAIL'} "
+              f"control ABORT during long command returns STALL; APDU recovers "
+              f"(result={abort_result})", flush=True)
+        if abort_observed:
+            print("CCID_ABORT:MISSING_STATE_MACHINE control_request=STALL "
+                  "bulk_0x72=slot_status_only", flush=True)
     return 0 if (test_status == 0 and apdu_seen and apdu_finished and
                  failures == 0 and during_apdu >= min_during_apdu and
-                 drain_success == 5) else 1
+                 drain_success == 5 and abort_observed) else 1
 
 
 if __name__ == "__main__":

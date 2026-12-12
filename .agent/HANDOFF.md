@@ -12,9 +12,9 @@ a runner started with `PICO_JCVM_PCSC_OWN_RUN=<Step-Id>` ignores only that entry
 
 ## Last observed physical state
 - EE116F37C7E4A04E runs normal max_crypto development UF2
-  `d419a317…a2bd` from `20261212-1918-native-basic-service-response-finish`
-  (`CYCLE:PASS`, 18 runtime checks). The focused response-accessor physical
-  probe passed and package cleanup restored the ISD-only registry. The same firmware passed the RESOURCE-02 probes from empty-card UF2 `b78e6095…e47b`, and the test package was removed.
+  `b0465822…b2cf` from `20261212-2037-basic-service-processed-results`
+  (`CYCLE:PASS`, 18 runtime checks). The focused BasicService probe and all
+  124 pinned Service API calls passed. Cleanup restored the ISD-only registry.
 - 22A9DEAAA3D09795 runs normal max_crypto development UF2
   `b288b452…e56e` from `20261212-1545-native-basic-service-state` (`CYCLE:PASS`).
   The cycle preserved installed storage. The same UF2 recovered during a bounded workload and passed an idle cycle in `20261212-1553-bootsel-recovery`. The test CAP was removed.
@@ -23,8 +23,9 @@ a runner started with `PICO_JCVM_PCSC_OWN_RUN=<Step-Id>` ignores only that entry
   and cross-AID SIO controls passed and cleaned up their packages; the cycle
   preserved installed storage.
 - 07E74C5D7A038DEC (reader suffix `01 00`) runs normal max_crypto UF2
-  `659d5c78…7093` from `20261212-1715-rv08-cipher-lifetime` (`CYCLE:PASS`).
-  Installed storage was preserved and the focused probe cleaned up its package.
+  `9ad3c98d…9537` from `20261212-1955-ccid-abort` (`CYCLE:PASS`). The isolated
+  source was `6f9c103c`; installed storage was preserved. Raw ABORT execution
+  is blocked by libusb device access and pcscd interface ownership.
 
 ## Work in progress
 

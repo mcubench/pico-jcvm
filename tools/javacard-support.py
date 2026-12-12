@@ -683,6 +683,7 @@ def emit(config: dict[str, bool], out_dir: Path, profile: str) -> None:
             "javacard/framework/service|BasicService|BasicService/setOutputLength(Ljavacard/framework/APDU;S)V|instance",
             "javacard/framework/service|BasicService|BasicService/getOutputLength(Ljavacard/framework/APDU;)S|instance",
             "javacard/framework/service|BasicService|BasicService/getStatusWord(Ljavacard/framework/APDU;)S|instance",
+            "javacard/framework/service|BasicService|BasicService/setProcessed(Ljavacard/framework/APDU;)V|instance",
             "javacard/framework/service|BasicService|BasicService/isProcessed(Ljavacard/framework/APDU;)Z|instance",
             "javacard/framework|Applet|Applet/deselect()V|instance",
             "javacard/framework|Applet|Applet/selectingApplet()Z|instance",

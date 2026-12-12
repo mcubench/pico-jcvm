@@ -136,11 +136,11 @@ normal image where practical. Measure before optimizing.
 
 ### RESOURCE-02
 
-- [ ] **In progress (Codex, 2026-12-12).** Reconcile the C1–C5 scoped reuse/replacement and inventory acceptance with T8. Reuse T8 for the long campaign; capture any missing per-case physical evidence, including retained handles and flash deltas. T8 supplies long-run headroom and reclamation evidence. On EE11, the four 64-iteration probes preserved the exact tag-and-length inventory across cold restore (`20261212-2001-resource02`). VPCD retained-handle counts were flat. **In progress (Codex, 2026-12-12) for the physical retained-handle and flash-write counters.**
+- [ ] **In progress (Codex, 2026-12-12).** Reconcile the C1–C5 scoped reuse/replacement and inventory acceptance with T8. Reuse T8 for the long campaign; capture any missing per-case physical evidence, including retained handles and flash deltas. T8 supplies long-run headroom and reclamation evidence. On EE11, the four 64-iteration probes preserved the exact tag-and-length inventory across cold restore (`20261212-2001-resource02`). VPCD retained-handle counts were flat. Diagnostic EE11 profiles recorded zero sync and journal bytes in each 64-iteration repeat, and stable alias counts of five arrays and one instance (`20261212-2007-resource02-metrics`). AES and RSA handle counts remain unverified because the diagnostic heap walk did not complete. Normal EE11 passed the C5 abort/restore and distinct index 0/256 restart checks (`20261212-2023-resource02-c5-results`).
 
 ### STORE-01
 
-- [ ] **In progress (Codex, 2026-12-12).** Verify physical package DELETE compaction over repeated API sweeps, with inventory before and after and live records preserved. Physical (`20261212-1226-delete-compaction-physical`): `tools/test-delete-compaction-physical` runs 5 cycles of installing, using and deleting JCAlgTest on 07E7. After each cycle free persistent memory returns to 49,938 B (−4,225 B while installed) and JCMathLib stays listed. On 22A9, two complete BASIC sweeps returned to 97,327 B from a 97,329 B baseline and retained a committed control field. A separate inventory cycle reclaimed 289 records and retained all 58 baseline records. The combined full-sweep inventory run is in progress (`20261212-1949-store-compaction-inventory`).
+- [x] Verify physical package DELETE compaction over repeated API sweeps. On 22A9, two pinned JCAlgTest BASIC sweeps returned 97,378 B after each DELETE against a 97,329 B baseline. Each inventory retained all 58 baseline records and reclaimed 366 records from the loaded snapshot. The registry and retained control field passed each check, and final cleanup restored the starting registry. See `20261212-2027-store01-full-inventory` and `tools/test-delete-compaction-physical --full --inventory`.
 
 ### PERSIST-01
 
@@ -183,7 +183,9 @@ normal image where practical. Measure before optimizing.
 
 ### API-03
 
-- [ ] Finish physical deploy coverage, Service/JavacardxSec retests and `ALG_SUPPORT_EXTENDED` including the three Cipher aliases. Maintain area/profile results and use the pinned current JCAlgTest CAP/client. Reuse T8 for completed static performance campaign evidence and investigate only outstanding unexpected results.
+- [ ] Finish physical deploy coverage, the JavacardxSec retest and `ALG_SUPPORT_EXTENDED` including the three Cipher aliases. Maintain area/profile results and use the pinned current JCAlgTest CAP/client. Reuse T8 for completed static performance campaign evidence and investigate only outstanding unexpected results.
+- [x] Retest the unchanged API 3.0.5 Service CAP on the normal native BasicService image. All 124 calls passed on EE11, and cleanup restored the exact starting registry (`20261212-2025-api03-service-results`).
+- [x] Repair exact-reader selection in the API deploy wrapper. An absent reader is refused before deployment, and the normal EE11 exact-reader Service check passed 124 calls with cleanup (`20261212-2032-api03-reader-results`).
 - [x] Rerun jc305 `ALG_SUPPORT_EXTENDED` with the new reference and current
   image/manifest. The saved 2026-12-01 VPCD report matches all 8,626 row
   identities. After resolving the report naming discrepancies, it still has
@@ -222,6 +224,8 @@ normal image where practical. Measure before optimizing.
 ### PROFILE-01
 
 - [ ] Remove the remaining built-in Java method bodies under INV-03 while preserving CAP linkage and installed object layouts. The 2026-12-04 normal ARM max_crypto inventory found 388 concrete Java signatures outside native dispatch after converting `Util.makeShort` and `Util.getShort`. See `20261204-1734-native-util-short` in [progress.md](progress.md). Convert API behavior to C++ and verify the linked firmware ROM has no executable Java API bodies. The two `java.lang.Object` methods are native (`20261212-1450-native-object`). The four Applet selection methods are also native (`20261212-1503-native-applet-selection`). The five framework no-op constructors are native (`20261212-1514-native-framework-constructors`). Twelve standard exception constructors are native (`20261212-1524-native-standard-exceptions`). BasicService default hooks are native (`20261212-1529-native-basic-service`). Its CLA and INS accessors are native (`20261212-1540-native-basic-service-headers`). The processing-state query is native (`20261212-1545-native-basic-service-state`). The P1 and P2 accessors are native (`20261212-1603-native-basic-service-parameters`). The output-length accessors and status-word getter are native (`20261212-1918-native-basic-service-response-finish`); `setStatusWord` remains with the shared `Util.setShort` migration.
+  `BasicService.setProcessed` is native and passed the normal-image Service checks (`20261212-2037-basic-service-processed-results`).
+  **In progress (Codex, 2026-12-12).** Move BasicService.receiveInData to native dispatch and verify incoming-state behavior on the normal image.
 - [ ] **INSTALL-6A80-20261212 — Explain intermittent INSTALL 6A80 cured only by restart.** P2.
   **Fixed, awaiting independent review (`20261212-1218-install-6a80-fix`):** the persistent-write
   snapshot vector kept its ~37 KB capacity after the install transaction;
@@ -583,7 +587,7 @@ N4 follows B2 and the current-image regression comparisons.
   FW-22/29, INST-02/04, BCV-32, TRM and CLIB-02
   (`20261211-2218-rev6-tracker-evidence`). The stack checks passed 19/19.
   Formal statuses remain with the designated reviewers.
-- [ ] Settle the CCID ABORT disagreement on hardware (REVIEW-CCID-ABORT-20261206). **In progress (Kimi, 2026-12-12, `20261212-1955-ccid-abort`).**
+- [ ] Settle the CCID ABORT disagreement on hardware (REVIEW-CCID-ABORT-20261206). **Offline cases implemented; blocked on owner USB/pcscd access (Kimi, `20261212-1955-ccid-abort`).** Normal 07E7 UF2 `9ad3c98d…9537` passed the cycle, but libusb could not open the token and no ABORT request was sent. Long-command control and idle/stalled raw cases are ready; bulk ABORT during a long command remains.
 
 ## Daily review follow-ups
 
@@ -811,9 +815,11 @@ See the [review](docs/archive/review_20261106.md) and [detailed cases](.agent/ar
 
 ## Performance
 
-- [ ] Before changing dispatch or branch checks, reprofile the XOR control
-  and interpreter fetch/decode phases. See the
-  [November measurements](docs/archive/jcvm-bytecode-performance-20261122.md)
+- [x] Reprofile the XOR control and interpreter fetch/decode phases. On EE11,
+  normal max_crypto measured 1.48 ms per XOR operation against the archived
+  1.46 ms. Diagnostic fetch plus decode accounted for 12.3% of sampled time
+  at 50 repeats and 15.5% at 500 repeats (`20261212-2030-xor-profile-results`).
+  See the [November measurements](docs/archive/jcvm-bytecode-performance-20261122.md)
   and [follow-up](docs/archive/review_VMperf_second_pass_20261122.md).
 
 - [ ] **PERF-20261110-05 — Constant-time heap handle lookup.** P2. Owner: HARD-01.

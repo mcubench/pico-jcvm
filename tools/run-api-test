@@ -5,9 +5,17 @@ offline=0
 for arg in "$@"; do
   case "$arg" in --list|--help|-h) offline=1 ;; esac
 done
-if (( offline == 0 )); then require_host_usb_access; fi
-mkdir -p "${repo_root}/artifacts/results"
-exec python3 "$("${repo_root}/tools/fixture-path" api.runner)" \
+if (( offline == 0 )); then
+  require_host_usb_access
+  export PICO2_HOST_USB_ACCESS=1
+fi
+
+# The pinned runner resolves its Java reader helper two directories above itself.
+runner="$("${repo_root}/tools/fixture-path" api.runner)"
+runner_dir="${repo_root}/build/api-runner"
+mkdir -p "${repo_root}/artifacts/results" "$runner_dir"
+ln -sfnT "$runner" "$runner_dir/api_card_runner.py"
+exec python3 "$runner_dir/api_card_runner.py" \
   --cap-dir "$("${repo_root}/tools/fixture-path" api.caps)" \
   --gp "$("${repo_root}/tools/fixture-path" api.gp)" \
   --client "$("${repo_root}/tools/fixture-path" api.client)" \
