@@ -47292,3 +47292,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The normal medians were 41 ms at zero and 115 ms at 50 repeats, giving 1.48 ms per operation after baseline subtraction. The archived normal result was 1.46 ms per operation. The 50-repeat diagnostic APDU sampled 130 of 7,855 instructions. Fetch was 6.5% and decode 5.8% of sampled time. At 500 repeats, 1,139 of 74,905 instructions were sampled. Fetch was 8.3% and decode 7.2%. The diagnostic APDUs completed in 126 ms and 847 ms, respectively.
 - Decision: Retain the normal result for throughput and the diagnostic measurements for approximate phase attribution. Keep dispatch and branch logic unchanged.
 - Artifacts/logs: `build/xor-profile-results/` contains APDU, serial, identity, registry and restore logs with replay and summary scripts. Build logs are `build/xor-profile-arm-build.log` and `build/xor-profile-arm-warm.log`.
+
+## 2026-12-12 Restore the baseline Signature build 4 min
+
+- Step-Id: `20261212-2032-kimi-baseline-signature`
+- Task: KIMI_REVIEW.md baseline compilation finding for 024095bf, INV-23.
+- When: '2026-12-12 20:32 CET' - '2026-12-12 20:35 CET'.
+- Model: `GPT-6 (Codex)`
+- Change: Compile the Signature restore algorithm lookup only when its RSA or ECDSA callers are enabled.
+- Validation: The archived baseline RMI build failed with `native_signature.cpp:970: unused variable 'algorithm'`. Isolated baseline and max_crypto ARM builds passed on the fix, and the repeat max_crypto build emitted no warnings. Fixture verification passed 102 pins and the security requirements check reported zero errors.
+- Result: The normal max_crypto full VM cycle on 22A9DEAAA3D09795 passed all 18 runtime checks and `CYCLE:PASS target=choupi firmware=jcvm` on UF2 SHA-256 `4d32292018d3a0f0fdc0807218c709b2946a429a231a0e1012d368eab3feff3c`. CDC BOOTSEL recovery handled the initial runtime load rejection. The cycle preserved installed storage.
+- Decision: Keep the profile-specific compile guard. Crypto reset and Cipher GC findings remain separate.
+- Artifacts/logs: `build/kimi-review-fixes/build/{arm-baseline-review,arm-max-review,arm-max-review-repeat,cycle-baseline-fix}.log`.
