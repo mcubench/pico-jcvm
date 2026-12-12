@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# RES-17 / RES-09 on hardware: installing an applet whose select() fails with
-# a VM-raised exception, then deleting its package, must give back its RAM.
-# Measures free transient (CLEAR_ON_RESET) memory with the JCSystem probe
-# (case 0x0A) before and after one install / failed SELECT / DELETE cycle of
-# a receiver-check CAP (tests/integration/cap_malformed_vpcd_test.py).
-# Restarts the firmware first (clean baseline) and last (the 2026-12-12 leak
-# survives card reset and DELETE).
+# RES-17 / RES-09 on hardware: repeated install / failed SELECT / DELETE
+# cycles of an applet whose process() fails with a VM-raised exception must
+# not accumulate RAM. Measures free transient (CLEAR_ON_RESET) memory with
+# the JCSystem probe (case 0x0A) around CYCLES cycles of a receiver-check CAP
+# (tests/integration/cap_malformed_vpcd_test.py). One warm-up cycle runs
+# first: the first large package after boot keeps about 28 KB for the rest of
+# the boot (same with the unmodified image), which is not a per-cycle leak.
+# Restarts the firmware first (clean baseline) and last.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
@@ -23,6 +24,7 @@ probe_package="A0000000620301"
 receiver_package="4A43416C6754657374"
 receiver_applet="4A43416C675465737431"
 max_loss="${FAILED_SELECT_MEMORY_MAX_LOSS:-1024}"
+cycles="${FAILED_SELECT_MEMORY_CYCLES:-3}"
 log="${repo_root}/artifacts/logs/failed-select-memory-physical-$(date -u +%Y%m%dT%H%M%SZ).log"
 mkdir -p "${build}" "${repo_root}/artifacts/logs"
 cd "${repo_root}"
@@ -88,15 +90,20 @@ gp --list 2>&1 | grep -Eq "PKG: (${probe_package}|${receiver_package}) " &&
 trap cleanup EXIT
 restart_firmware
 
+cycle() {
+  "${repo_root}/tools/env" java -cp "${build}/classes:${gp_jar}" RawLoadCodeProbe \
+    "${reader}" "${receiver_package}" run-receiver "${receiver_applet}" "${image}" >>"${log}" 2>&1 ||
+    die "receiver install / failed SELECT / delete cycle failed; see ${log}"
+}
+boot="$(transient_free)"
+cycle
 before="$(transient_free)"
-"${repo_root}/tools/env" java -cp "${build}/classes:${gp_jar}" RawLoadCodeProbe \
-  "${reader}" "${receiver_package}" run-receiver "${receiver_applet}" "${image}" >>"${log}" 2>&1 ||
-  die "receiver install / failed SELECT / delete cycle failed; see ${log}"
+for (( i = 0; i < cycles; i++ )); do cycle; done
 after="$(transient_free)"
 loss=$(( before - after ))
-echo "FAILED_SELECT_MEMORY:MEASURE before=${before} after=${after} loss=${loss} max_loss=${max_loss}" | tee -a "${log}"
+echo "FAILED_SELECT_MEMORY:MEASURE boot=${boot} warm=${before} after=${after} cycles=${cycles} loss=${loss} max_loss=${max_loss}" | tee -a "${log}"
 if (( loss > max_loss )); then
-  echo "FAILED_SELECT_MEMORY:FAIL deleted applet memory not reclaimed log=${log#${repo_root}/}" | tee -a "${log}"
+  echo "FAILED_SELECT_MEMORY:FAIL repeated cycles accumulate RAM log=${log#${repo_root}/}" | tee -a "${log}"
   exit 1
 fi
 echo "FAILED_SELECT_MEMORY:PASS log=${log#${repo_root}/}" | tee -a "${log}"

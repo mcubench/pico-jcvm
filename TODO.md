@@ -209,14 +209,15 @@ normal image where practical. Measure before optimizing.
 ### PROFILE-01
 
 - [ ] Remove the remaining built-in Java method bodies under INV-03 while preserving CAP linkage and installed object layouts. The 2026-12-04 normal ARM max_crypto inventory found 388 concrete Java signatures outside native dispatch after converting `Util.makeShort` and `Util.getShort`. See `20261204-1734-native-util-short` in [progress.md](progress.md). Convert API behavior to C++ and verify the linked firmware ROM has no executable Java API bodies.
-- [ ] **RES-17-LEAK-20261212 — Reclaim RAM after a failed SELECT and DELETE.** P1.
-  **In progress (Claude, 2026-12-12).** On ARM, an applet whose `select()`
-  fails with a VM-raised exception keeps about 28 KB of transient RAM after
-  its package is deleted. Card reset does not return it; only a firmware
-  restart does. About five cycles exhaust RAM, and unrelated INSTALLs then
-  fail with 6A80. A successful-SELECT control loses nothing. Failing
-  regression: `tools/test-failed-select-memory-physical` (`20261212-1008-failed-select-memory-leak`). PC builds
-  cannot measure it (no transient accounting).
+- [ ] **INSTALL-6A80-20261212 — Explain intermittent INSTALL 6A80 cured only by restart.** P2.
+  Twice on 07E7 (normal `9fa53056`), INSTALL of the JCSystem probe CAP
+  returned 6A80 (about 255 ms) after JCAlgTest-sized install/DELETE cycles in
+  the same boot. Card reset did not clear it; a firmware restart did. It is
+  not RAM exhaustion: free transient RAM stayed at about 118 KB. Replays of
+  the suspected sequences did not reproduce it (`20261212-1157-correct-failed-select-memory`). The earlier "28 KB
+  leak" (`20261212-1008-failed-select-memory-leak`) was a one-time retention by
+  the first large package per boot, and repeated cycles are flat
+  (`tools/test-failed-select-memory-physical` passes).
 - [ ] Confirm the native APDU API with unchanged applets on physical ARM.
   The generated ROM binds all 24 public APDU methods to C++. Host checks
   cover illegal transitions, short and extended metadata, Le, chaining,

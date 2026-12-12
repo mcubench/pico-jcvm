@@ -46521,3 +46521,22 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: a reproducible hardware regression for the leak, and current-image physical evidence for the single-APDU JCSystem, AID and APDU API cases. RES-17 records the finding as agent evidence, with its status unchanged.
 - Decision: the fix is the next task (`RES-17-LEAK-20261212`, claimed). The token was restarted and holds only JCMathLib.
 - Artifacts/logs: `artifacts/logs/failed-select-memory-physical-20261212T090450Z.log`, `artifacts/logs/jcsystem-transaction-physical-20261212T090617Z.log`.
+
+## 2026-12-12 Correct the failed-SELECT memory finding 109
+
+- Step-Id: `20261212-1157-correct-failed-select-memory`
+- Task: `RES-17-LEAK-20261212` (claimed in `20261212-1008-failed-select-memory-leak`)
+- When: '2026-12-12 10:08 CET' - '2026-12-12 11:57 CET'
+- Model: `Claude Opus 5.5`
+- Finding: the reported leak was wrong. On 07E7 (normal `9fa53056`), measured with the probe's case 0x0A after each step:
+  - After a fresh boot, a single install and DELETE of the *unmodified* JCAlgTest image already loses 28 KB (`0x23C90` → `0x1CD90`). A receiver-check image after it loses nothing more.
+  - Three further install / SELECT / DELETE cycles of each image stay at `0x1CD98`.
+  - Neither a full JCSystem suite plus a JCAlgTest cycle, nor 15 uncaught VM exceptions plus a cycle, loses more.
+  - So the first large package after boot keeps about 28 KB for that boot, and repeated cycles do not grow it.
+  - The earlier "control loses nothing" result ran after the receiver, so it already started from the retained state.
+  - The PC emulator (temporary `mallinfo2` print, not committed) shows no receiver-specific growth either.
+- Open: the two probe-INSTALL `6A80` failures were real. Card reset did not clear them, a firmware restart did, and free transient RAM stayed at about 118 KB. Replays of the suspected sequences did not reproduce them. They are tracked as `INSTALL-6A80-20261212` (P2, unclaimed).
+- Change: `tools/test-failed-select-memory-physical` now runs one warm-up cycle, then measures across `FAILED_SELECT_MEMORY_CYCLES` cycles (default 3). The TODO entry and the RES-17 agent evidence are rewritten.
+- Validation: `FAILED_SELECT_MEMORY:PASS boot=146576 warm=118160 after=118168 cycles=3 loss=-8`. `tools/security-requirements check` reported 0 errors. The token was restarted and holds only JCMathLib.
+- Decision: no VM fix. The one-time 28 KB retention is a candidate for a later RAM-headroom review.
+- Artifacts/logs: `artifacts/logs/failed-select-memory-physical-20261212T105615Z.log`.
