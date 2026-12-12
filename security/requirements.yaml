@@ -5391,6 +5391,12 @@ requirements:
     resets at choupi/src/main.cpp:2525,2697,3093). Missing: uninstall() and getShareableInterfaceObject()
     entry resets are not tested; no physical-run evidence of the new check (suite needs PC/SC, not re-run
     by reviewer).'
+  - 'Agent evidence 2026-12-12 (RV-20261106-25, step 20261212-1241-rv25-sensitive-result-fix): a sensitive native whose generated argument
+    conversion throws (MessageDigest.doFinal with a null output array) left the previous result assertable.
+    IMPDEP1 now resets the result before dispatching a producer native (tools/extract-rom-metadata.py
+    bitmap, choupi/src/jc_bytecodes/bc_others.cpp). Regression: execution-budget fixture INS 06, red at
+    960fcd96, green after the fix on tools/test-execution-budget-vpcd 9/0 and on 07E74C5D7A038DEC
+    (tools/test-persistent-boolean-physical, normal fd46fb3b). Status is for a reviewer to set.'
   owner: independent reviewer agent 2026-11-30
 - id: FLT-03
   kind: requirement

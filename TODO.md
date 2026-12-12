@@ -171,7 +171,7 @@ normal image where practical. Measure before optimizing.
 | RV-20261106-22 / RV-20261106-23 / RV-20261106-24 | PERSIST-02/03. Verify durable ordinary-object identity across first-reference replacement, same-object reassignment without a self-alias, and a consistent retry after initial publication fails. Check post-restart identity and inventory with the normal candidate, and record any injected diagnostic evidence separately. |
 | RV-20261106-26 | PERSIST-02 / API-03. Verify persistent boolean element reads before and after a cold restart. Firmware-restart part done (`20261212-1228-rv26-persistent-boolean-physical`, `tools/test-persistent-boolean-physical`, 07E7); actual power removal remains. |
 | RV-20261106-52 / RV-20261106-53 / RV-20261106-54 | API-03 / CTX-03. Verify deselect-transient creation in selected and non-selected contexts, cross-AID activity queries, and exact transient allocation-limit reasons. |
-| RV-20261106-25 | CTX-02 / FLT-02. Check SensitiveResult validity after a native argument conversion fails and after a valid follow-up call. **In progress (Claude, 2026-12-12).** Red on VPCD: `MessageDigest.doFinal` with a null output array keeps the previous result assertable (execution-budget fixture INS 06, `tools/test-execution-budget-vpcd`). |
+| RV-20261106-25 | CTX-02 / FLT-02. Fixed (`20261212-1241-rv25-sensitive-result-fix`): IMPDEP1 resets SensitiveResult before dispatching a producer native, so a failed argument conversion leaves it unassigned. Regression is execution-budget fixture INS 06, passing on VPCD and on 07E7. Status is for the reviewer. |
 
 [Original review and case definitions](docs/archive/review_20261106.md) ·
 [Implementation evidence](progress.md)

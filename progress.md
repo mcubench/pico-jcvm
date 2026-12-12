@@ -46701,3 +46701,25 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: RV-09 and RV-10 behave on ARM as on VPCD.
 - Decision: the TODO row is marked done; the fix status is left to the reviewer.
 - Artifacts/logs: `artifacts/logs/cipher-lifecycle-pcsc-20261212T112914Z.log`.
+
+## 2026-12-12 Reset SensitiveResult before producer natives convert arguments 11
+
+- Step-Id: `20261212-1241-rv25-sensitive-result-fix`
+- Task: RV-20261106-25 / FLT-02 (CTX-02). This record also covers the red-regression commit `960fcd96`, which was pushed without its own record.
+- When: '2026-12-12 12:30 CET' - '2026-12-12 12:41 CET'
+- Model: `Claude Opus 5.5`
+- Finding: the generated dispatcher (`jni.hpp`) pops and checks array arguments before it calls the native, and the producer natives reset SensitiveResult only inside their bodies. A null or wrong-type array therefore threw before the reset, and the previous result stayed assertable. Reproduced with `MessageDigest.doFinal` and a null output array. `Util.arrayCompare(null…)` was already correct, because its Java wrapper resets before calling the native.
+- Change:
+  - Regression (`960fcd96`): execution-budget fixture INS 06. It sets a result with a valid `Util.arrayCompare` or SHA-256 `doFinal`, repeats the call with a null array, asserts the old value, then makes a valid follow-up call; the expected bytes are `01 00 01 01 00 01`. The fixture builder now compiles against the VM API, because `javacardx.security` is JC 3.1. `tools/test-execution-budget-vpcd` was red: `0100010101019000`.
+  - Fix: `tools/extract-rom-metadata.py` emits a second bitmap, `isSensitiveResultProducerIndex`, from the cases that call a native in `SENSITIVE_PRODUCERS` (27 indices on PC). The build fails if a native that resets the result is missing from the list. `IMPDEP1` (`bc_others.cpp`) resets the result before dispatching those indices. Set-only and assertion natives are unaffected. Generated headers are not hand-edited.
+  - `tools/test-persistent-boolean-physical` also runs INS 06.
+- Validation:
+  - `tools/test-execution-budget-vpcd`: 9/0.
+  - Worktree on `960fcd96` plus the fix: `tools/test-sio-cross-aid-vpcd` rc=0 (89 PASS lines, covering the SensitiveResult entry, abnormal-return and SIO cases); `tools/test-jcsystem-transaction-applet` 189/0.
+  - `tools/test-symm-crypto-vpcd` total=2183 fail=0.
+  - `./tools/build arm --profile max_crypto`: no C/C++ warnings.
+  - `cycle choupi` on 07E7: `CYCLE:PASS target=choupi firmware=jcvm profile=max_crypto mode=normal sha256=fd46fb3b…`.
+  - On 07E7, `tools/test-persistent-boolean-physical`: 4/4, including `SensitiveResult unassigned after a failed argument conversion`.
+- Result: a failed argument conversion in a sensitive native now leaves the result unassigned, and valid follow-up calls assign it again.
+- Decision: FLT-02 agent evidence added; status is for a reviewer.
+- Artifacts/logs: `artifacts/logs/persistent-boolean-physical-20261212T113737Z.log`, `artifacts/logs/cycle-choupi-20261212T113652Z.log`, `artifacts/logs/execution-budget-vpcd-20261212T113205Z.log` (red).

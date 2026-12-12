@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # RV-20261106-26 on hardware: persistent boolean[] arrays of length 0, 1 and 5
 # (execution-budget fixture INS 04/05) read back exactly before and after a
-# firmware restart. Deletes the fixture package at the end.
+# firmware restart. Also checks RV-20261106-25 / FLT-02 (INS 06): a sensitive
+# native whose argument conversion fails leaves SensitiveResult unassigned.
+# Deletes the fixture package at the end.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
@@ -79,6 +81,8 @@ gp --install "${cap}" >>"${log}" 2>&1 || die "fixture install failed; see ${log}
 expect "arrays absent before INS 04" READ 6985 "" READ=8005000000
 expect "boolean arrays of length 0, 1 and 5 read back" READ 9000 "${expected}" \
   WRITE=8004000000 READ=8005000000
+expect "SensitiveResult unassigned after a failed argument conversion" RESULT 9000 \
+  010001010001 RESULT=8006000000
 restart_firmware
 expect "boolean arrays read back after firmware restart" READ 9000 "${expected}" READ=8005000000
 echo "PERSISTENT_BOOLEAN_PHYSICAL:PASS log=${log#${repo_root}/}" | tee -a "${log}"

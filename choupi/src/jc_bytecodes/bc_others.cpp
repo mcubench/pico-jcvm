@@ -109,6 +109,11 @@ void Bytecodes::bc_impdep1() {
 #ifdef CHOUPI_ENABLE_TELEMETRY
   last_native_method_index = static_cast<uint16_t>(index);
 #endif
+  // FLT-02: a producer's generated argument conversion can throw before the
+  // native resets the result itself; reset at the invocation boundary.
+  if (isSensitiveResultProducerIndex(index)) {
+    this->context.resetSensitiveResult();
+  }
   callJCNativeMethod(this->context, index);
 #ifndef PC_VERSION
   // Native APIs can run much longer than the interpreter's bytecode cadence.
