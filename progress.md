@@ -47272,3 +47272,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: T8 option 1 had 1,901 methods and peak storage 72,879/98,304 B (`20261121-1226-t8-option1-pass`). Option 2 had peak 13,201 B (`20261120-1515-t8-option2-pass`). These are aggregate C1–C4 workload and headroom evidence. The archived C5 restore cases 95–98 and saved-state APDU 410 remain scoped VPCD evidence. The new hardware cases directly cover retained alias identity and record growth throughout each repeat workload.
 - Decision: Reuse T8 for long campaigns. Keep physical retained-handle counts and per-APDU flash-write measurements separate from normal-image inventory evidence.
 - Artifacts/logs: `build/resource02-physical-isolated/build/resource02-*.out`, `build/resource02-*-cold-inventory-emulator.log`; normal UF2 SHA-256 `d419a3179fbf324fafe4bd1ad4544e88bca9727f94a29f3d3476bd6be149a2bd`, empty-card package SHA-256 `b78e6095d457bb20e0ef3c709d76da73985d0c04291384a709fa81d0055de47b`.
+
+## 2026-12-12 Integrate RESOURCE-02 and CCID claims 2 min
+
+- Step-Id: `20261212-2012-rev6-a1-final-refresh`
+- Task: REV6-A1 session continuity.
+- When: '2026-12-12 20:10 CET' - '2026-12-12 20:12 CET'
+- Model: `kimi`
+- Change: Merge remote tip `6f9c103c`, containing three concurrent RESOURCE-02/CCID commits, into the validated REV6-A1 history. Retain both sides of the append-only progress conflict.
+- Validation: Both unstaged and staged `git diff --check` passed before merge commit `e20df74a`; `progress.md` was the only conflict and no product source conflicted.
+- Result: Current `origin/main` is an ancestor of local history. No additional hardware result is claimed for this integration.
