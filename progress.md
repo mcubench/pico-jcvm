@@ -46598,3 +46598,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Persistence metrics: the flash write path is unchanged (no FS call, record or sync is added or removed), so no profiling `CHOUPI:FS_APDU` run was made, following `progress.md` precedent.
 - Decision: fix status is left to the independent reviewer. A large persistent array still needs one contiguous RAM body, which is a separate design limit and is unchanged here. The token runs `8408b758…` and holds only JCMathLib.
 - Artifacts/logs: `artifacts/logs/install-after-large-package-physical-20261212T111650Z.log`, `artifacts/logs/cycle-choupi-20261212T111621Z.log`.
+
+## 2026-12-12 Link two unreproduced resource failures to the snapshot-capacity fix 1
+
+- Step-Id: `20261212-1218-fragmentation-lead`
+- Task: backlog hygiene for the Windows RSA-CRT-2048 `6F00` and the intermittent `6999` on package `15fdcc5d`
+- When: '2026-12-12 12:18 CET' - '2026-12-12 12:18 CET'
+- Model: `Claude Opus 5.5`
+- Change: both TODO entries now name the mechanism fixed in `20261212-1218-install-6a80-fix` as a candidate cause. Until that fix, a large INSTALL left about 37 KB of snapshot capacity that fragmented the ARM heap for the rest of the boot.
+- Validation: none; text only. Neither incident has been replayed on the fixed image.
+- Decision: both items stay open, and no fix is claimed.
+- Artifacts/logs: none.

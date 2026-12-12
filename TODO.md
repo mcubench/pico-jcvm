@@ -395,6 +395,9 @@ for formal applicability and judgments.
   including RSA-CRT-2048, and both 4096-bit rows reported `no`. The older
   `b4adbe13` starting state is still outstanding. Fuller-store resource
   exhaustion remains a hypothesis. The 4096-bit support question is closed.
+  Candidate cause (`20261212-1218-fragmentation-lead`): until `20261212-1218-install-6a80-fix`, a large
+  INSTALL left ~37 KB of snapshot capacity that fragmented the ARM heap for the
+  boot, so later large allocations failed while total free RAM looked ample.
   ARM `max_crypto` caps RSA and RSA-CRT at 3072 bits. The [external reply](.agent/EXT_REQUESTS.md#win-rsacrt2048-b4adbe13-20261127--answer-from-memory-only) is the remaining step for this incident.
 - [ ] Diagnose the intermittent `6999` on package `15fdcc5d` (07E7, jc32
   `ALG_SUPPORT_BASIC`). The first `ALG_RSA_CRT` KeyPair `B0E2` took 1,306 ms
@@ -402,6 +405,9 @@ for formal applicability and judgments.
   reset. It was not reproduced in a fresh run. `6999` means the VM had no selected
   applet context; a failed SELECT reproduces it. See
   `20261127-1015-health-6999-pkg-validation`. Health record v2 counts it.
+  Candidate cause (`20261212-1218-fragmentation-lead`): until `20261212-1218-install-6a80-fix`, a large
+  INSTALL left ~37 KB of snapshot capacity that fragmented the ARM heap for the
+  boot, so later large allocations failed while total free RAM looked ample.
 - [ ] Own remaining CCID stalls and reader loss. Correlate exact-reader PC/SC state, USB visibility, VM return, filesystem sync and CCID submission/completion before assigning a cause.
 
 ### LONGOP-01
