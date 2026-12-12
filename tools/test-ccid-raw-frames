@@ -13,6 +13,7 @@ import ctypes
 import ctypes.util
 import struct
 import sys
+import time
 
 from host_usb_access import require_host_usb_access
 
@@ -44,6 +45,11 @@ class RawCcid:
         lib.libusb_bulk_transfer.argtypes = [
             ctypes.c_void_p, ctypes.c_ubyte, ctypes.POINTER(ctypes.c_ubyte),
             ctypes.c_int, ctypes.POINTER(ctypes.c_int), ctypes.c_uint]
+        lib.libusb_control_transfer.argtypes = [
+            ctypes.c_void_p, ctypes.c_uint8, ctypes.c_uint8,
+            ctypes.c_uint16, ctypes.c_uint16, ctypes.POINTER(ctypes.c_uint8),
+            ctypes.c_uint16, ctypes.c_uint]
+        lib.libusb_control_transfer.restype = ctypes.c_int
         lib.libusb_exit.argtypes = [ctypes.c_void_p]
         self.context = ctypes.c_void_p()
         self.handle = None
@@ -103,17 +109,33 @@ class RawCcid:
             raise RuntimeError(f"bulk transfer 0x{endpoint:02X} failed: {status}")
         return bytes(buffer[:transferred.value])
 
-    def exchange(self, message_type, payload=b"", slot=0, byte7=0, byte8=0, byte9=0):
+    def send(self, message_type, payload=b"", slot=0, byte7=0, byte8=0, byte9=0,
+             declared_length=None):
         sequence = self.sequence
         self.sequence = (sequence + 1) & 0xFF
-        header = (bytes((message_type,)) + struct.pack("<I", len(payload)) +
+        length = len(payload) if declared_length is None else declared_length
+        header = (bytes((message_type,)) + struct.pack("<I", length) +
                   bytes((slot, sequence, byte7, byte8, byte9)))
         self._bulk(ENDPOINT_OUT, header + payload, len(header) + len(payload))
+        return sequence
+
+    def send_payload(self, payload):
+        self._bulk(ENDPOINT_OUT, payload, len(payload))
+
+    def receive(self, sequence):
         reply = self._bulk(ENDPOINT_IN, None, 512)
         if len(reply) < 10 or reply[6] != sequence or \
                 len(reply) != 10 + int.from_bytes(reply[1:5], "little"):
             raise RuntimeError(f"bad CCID reply framing: {reply.hex()}")
         return reply[0], reply[7], reply[8], reply[10:]
+
+    def exchange(self, message_type, payload=b"", slot=0, byte7=0, byte8=0, byte9=0):
+        return self.receive(self.send(message_type, payload, slot, byte7, byte8, byte9))
+
+    def control_abort(self):
+        empty = (ctypes.c_uint8 * 1)()
+        return self.lib.libusb_control_transfer(
+            self.handle, 0x21, 0x01, 0, CCID_INTERFACE, empty, 0, 2000)
 
     def close(self):
         if self.claimed:
@@ -151,6 +173,10 @@ def main() -> int:
         if message_type != 0x80 or status != 0 or not atr:
             raise RuntimeError("IccPowerOn did not activate the slot")
         expect("GetSlotStatus on an active slot", ccid.exchange(0x65), (0x81, 0x00, 0x00))
+        expect("bulk ABORT while idle answers SlotStatus",
+               ccid.exchange(0x72), (0x81, 0x00, 0x00))
+        expect("control ABORT while idle returns STALL",
+               (ccid.control_abort(), 0, 0), (-9, 0, 0))
         expect("undefined message type 0x50", ccid.exchange(0x50), (0x81, FAILED, 0x00))
         for message_type, reply in ((0x61, 0x82), (0x6C, 0x82), (0x6D, 0x82),
                                     (0x6B, 0x83), (0x69, 0x80), (0x6A, 0x81),
@@ -174,6 +200,14 @@ def main() -> int:
                ccid.exchange(0x6F, b"\x00\xa4\x04\x00\x00"), (0x80, FAILED | 0x01, 0xFE))
         message_type, status, _, _ = ccid.exchange(0x62)
         expect("IccPowerOn after the rejections", (message_type, status, 0), (0x80, 0x00, 0))
+        select_isd = bytes.fromhex("00A4040008A00000015100000000")
+        sequence = ccid.send(0x6F, declared_length=len(select_isd))
+        time.sleep(2.5)
+        ccid.send_payload(select_isd)
+        expect("stalled-host frame resumes after 2.5 seconds",
+               ccid.receive(sequence), (0x80, 0x00, 0x00))
+        expect("GetSlotStatus after stalled-host recovery",
+               ccid.exchange(0x65), (0x81, 0x00, 0x00))
     except RuntimeError as error:
         failed += 1
         print(f"TEST:FAIL {error}")

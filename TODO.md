@@ -588,7 +588,7 @@ N4 follows B2 and the current-image regression comparisons.
   FW-22/29, INST-02/04, BCV-32, TRM and CLIB-02
   (`20261211-2218-rev6-tracker-evidence`). The stack checks passed 19/19.
   Formal statuses remain with the designated reviewers.
-- [ ] Settle the CCID ABORT disagreement on hardware (REVIEW-CCID-ABORT-20261206). **In progress (Kimi, 2026-12-12, `20261212-1955-ccid-abort`).**
+- [ ] Settle the CCID ABORT disagreement on hardware (REVIEW-CCID-ABORT-20261206). **Offline cases implemented; blocked on owner USB/pcscd access (Kimi, `20261212-1955-ccid-abort`).** Normal 07E7 UF2 `9ad3c98d…9537` passed the cycle, but libusb could not open the token and no ABORT request was sent. Long-command control and idle/stalled raw cases are ready; bulk ABORT during a long command remains.
 
 ## Daily review follow-ups
 

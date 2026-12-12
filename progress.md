@@ -47244,6 +47244,19 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Decision: C5 physical restart cases are covered. The separate numeric AES and RSA live-handle checks remain open.
 - Artifacts/logs: `build/resource02-c5-physical/run.log`, `abort-inventory.txt`, `wide-inventory.txt`, and `cleanup.log` in the same directory.
 
+## 2026-12-12 Prepare physical CCID ABORT characterization 27 min
+
+- Step-Id: `20261212-1955-ccid-abort`
+- Task: REVIEW-CCID-ABORT-20261206, CCID-05 and SEC_INV_024.
+- When: '2026-12-12 19:55 CET' - '2026-12-12 20:22 CET'
+- Model: `kimi`
+- Change: Add an opt-in long-RSA control-ABORT characterization that records the exact libusb result and requires the in-flight APDU and control traffic to recover. Add raw idle bulk/control ABORT cases and a 2.5-second stalled-frame resume check. These are characterization checks, not CCID-05 compliance passes.
+- Source finding: `src/ccid_device.cpp:1607-1619` handles only GetDataRates, so class ABORT request `0x01` is refused. Bulk `PC_to_RDR_Abort` `0x72` returns SlotStatus at `src/ccid_device.cpp:1476-1477`; it does not cancel an active operation. This reading does not substitute for the requested wire evidence.
+- Validation: `tools/test-ccid-progress-flow` passed 43/43 and `tools/test-ccid-rx-framing` passed. Both modified CLI wrappers parsed their arguments successfully. An isolated recursive-submodule checkout at `6f9c103c` built normal max_crypto UF2 SHA-256 `9ad3c98d52421d24a36f736cd29161c50004c1e6de140b27d0631fb9f4979537`; 07E74C5D7A038DEC passed `CYCLE:PASS` with installed storage preserved.
+- Blocker: The physical ABORT runner stopped in `open_target` before starting traffic or sending ABORT because libusb could not open the token. USB enumeration still listed all four tokens. The raw CCID interface is also owned by pcscd. No hardware ABORT result is claimed and no state-machine verdict is changed.
+- Decision: Keep REVIEW-CCID-ABORT-20261206 blocked on the documented owner device-access and pcscd-release window. Bulk ABORT during a long command remains unimplemented. Offline CCID regressions and the normal cycle pass; physical ABORT and raw-wire cases did not run.
+- Artifacts/logs: `build/ccid-abort-normal-{build,cycle}.log`, `build/ccid-abort-control-physical.log`, `build/ccid-abort-source/artifacts/logs/cycle-choupi-20261212T191758Z.log`, and the updated external request.
+
 ## 2026-12-12 Complete STORE-01 with paired full sweeps and storage inventories
 
 - Step-Id: `20261212-2027-store01-full-inventory`
