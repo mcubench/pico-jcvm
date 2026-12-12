@@ -378,13 +378,13 @@ for formal applicability and judgments.
 
 ### Project and release follow-ups
 
-- [ ] **PLAN-DIAG-RELEASE · AC-02.** Check effective ARM and PC flags
+- [x] **PLAN-DIAG-RELEASE · AC-02.** Check effective ARM and PC flags
   after a diagnostic-to-normal reconfigure and run the no-debug checker on
   the exact packaged normal empty-card UF2. Verify non-printable hooks,
   health output, zeroed DF7E debug fields and a normal failed INSTALL
   response. Resolve the unconditional self-test output classification
   while preserving required failure reporting. Use a separate bounded
-  profiling run where needed. Reconfigure flags (ARM and PC), the packaged empty-card no-debug check, DF7E and the failed INSTALL response were checked (`20261212-0916-plan-diag-release`); The normal ELF symbol review found no development hook (`diag-hook-symbol-review`). Still open: the self-test output classification. [Diagnostics contract](docs/diagnostics-migration-plan.md)
+  profiling run where needed. Reconfigure flags (ARM and PC), the packaged empty-card no-debug check, DF7E and the failed INSTALL response were checked (`20261212-0916-plan-diag-release`); The normal ELF symbol review found no development hook (`diag-hook-symbol-review`). The self-test output is classified as startup pass/fail in the contract (`20261212-0928-plan-diag-selftest-classification`). Done; awaiting independent review. [Diagnostics contract](docs/diagnostics-migration-plan.md)
 - [ ] **PLAN-PC-CHECKPOINT · conditional.** Reconcile plain PC and RP2350
   overlay checkpoint behavior in the filesystem ABI and architecture
   descriptions. If emulator recovery work needs a crash-safe checkpoint,

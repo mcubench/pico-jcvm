@@ -34,6 +34,12 @@ removing the probe, then verify the normal runtime.
 - Normal firmware retains startup pass/fail, filesystem recovery events,
   object-deletion headroom and collection summaries, and aggregate `DF7E`
   health. These records support the current readiness and acceptance checks.
+- The boot known-answer self-test output is startup pass/fail, not
+  telemetry: `FAULT selftest alg=<name> disabled` for each failed algorithm
+  and one `CHOUPI:SELFTEST failed_mask=<hex>` line print in every build
+  (`src/choupi_pico2.cpp`). `tools/cycle` rejects any `FAULT`, and
+  `tools/test-no-debug-traces` does not treat these markers as development
+  output.
 - `DF7E` stays at version 2. With telemetry disabled the trace and last
   error command fields (APDU index and CLA/INS) are zero. In every build
   the error count and last error SW record only `6F00` (internal error)

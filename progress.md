@@ -46336,7 +46336,7 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Decision: the self-test output classification and the link-map hook review remain.
 - Artifacts/logs: none.
 
-## 2026-12-12 Review normal ELF symbols for development hooks 3
+## 2026-12-12 Review normal ELF symbols for development hooks 9
 
 - Step-Id: `20261212-0926-diag-hook-symbol-review`
 - Task: PLAN-DIAG-RELEASE (AC-02) · hooks without printable strings
@@ -46350,3 +46350,18 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: the normal image contains no development hook or diagnostic routine, whether or not it has a printable marker.
 - Decision: of PLAN-DIAG-RELEASE, only the classification of the unconditional self-test output remains. That is a reporting-contract decision.
 - Artifacts/logs: `artifacts/logs/plan-diag-release-symbols-20261212.log`.
+
+## 2026-12-12 Classify boot self-test output as startup pass/fail 2
+
+- Step-Id: `20261212-0928-plan-diag-selftest-classification`
+- Task: PLAN-DIAG-RELEASE (AC-02) · last open item
+- When: '2026-12-12 09:26 CET' - '2026-12-12 09:28 CET'
+- Model: `Claude Opus 5.5`
+- Change:
+  - `docs/diagnostics-migration-plan.md` classifies the unconditional boot KAT lines (`FAULT selftest alg=… disabled` and `CHOUPI:SELFTEST failed_mask=…`) as startup pass/fail. The contract already requires normal firmware to keep that, and the `tools/cycle` FAULT gate depends on it. No code change: the output is already unconditional, and the no-debug checker does not list it.
+  - PLAN-DIAG-RELEASE is marked done, pending independent review.
+  - The previous record's duration is corrected to the measured 9 minutes.
+- Validation: source reading of `src/choupi_pico2.cpp` and `tools/test-no-debug-traces`.
+- Result: every PLAN-DIAG-RELEASE item now has evidence or a documented classification.
+- Decision: the reviewer may reopen the item if they classify this output differently.
+- Artifacts/logs: none.
