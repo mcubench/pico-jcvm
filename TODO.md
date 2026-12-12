@@ -384,7 +384,7 @@ for formal applicability and judgments.
   health output, zeroed DF7E debug fields and a normal failed INSTALL
   response. Resolve the unconditional self-test output classification
   while preserving required failure reporting. Use a separate bounded
-  profiling run where needed. Reconfigure flags (ARM and PC), the packaged empty-card no-debug check, DF7E and the failed INSTALL response were checked (`20261212-0916-plan-diag-release`); still open: the self-test output classification, and a link-map review of hooks without printable strings. [Diagnostics contract](docs/diagnostics-migration-plan.md)
+  profiling run where needed. Reconfigure flags (ARM and PC), the packaged empty-card no-debug check, DF7E and the failed INSTALL response were checked (`20261212-0916-plan-diag-release`); The normal ELF symbol review found no development hook (`diag-hook-symbol-review`). Still open: the self-test output classification. [Diagnostics contract](docs/diagnostics-migration-plan.md)
 - [ ] **PLAN-PC-CHECKPOINT · conditional.** Reconcile plain PC and RP2350
   overlay checkpoint behavior in the filesystem ABI and architecture
   descriptions. If emulator recovery work needs a crash-safe checkpoint,

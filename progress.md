@@ -46335,3 +46335,18 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: the DF7E scope is documented and dropped from the PLAN-DIAG-RELEASE open items.
 - Decision: the self-test output classification and the link-map hook review remain.
 - Artifacts/logs: none.
+
+## 2026-12-12 Review normal ELF symbols for development hooks 3
+
+- Step-Id: `20261212-0926-diag-hook-symbol-review`
+- Task: PLAN-DIAG-RELEASE (AC-02) · hooks without printable strings
+- When: '2026-12-12 09:17 CET' - '2026-12-12 09:26 CET'
+- Model: `Claude Opus 5.5`
+- Change: none to code.
+- Validation: clean worktree at `9c7bd8ad`, built as diagnostic ARM (telemetry, profiling and test hooks ON), then as normal ARM again (UF2 `91b7e14c…`, identical to the earlier fresh normal build). The defined-symbol sets from `arm-none-eabi-nm -C` were compared:
+  - 148 symbols exist only in the diagnostic ELF, and all are diagnostic code: CCID, install and VM debug state, FS APDU statistics, profiling timers and trace counters, and the fault injectors `choupi_test_fail_fs_syncs` and `inject_recoverable_failure`.
+  - 10 symbols exist only in the normal ELF, and all are compiler clones (`.part`, `.constprop`) and switch tables.
+  - In the normal ELF, every name matching hook, inject, trace, perf, profil, telemetry or serial_wait is runtime code. The matches are `setAppletTransactionEndHook`, which `Context` registers at `choupi/src/context.cpp:570`, the GC trace and mark routines, TinyUSB `tud_event_hook_cb`, and the libgcc unwinder.
+- Result: the normal image contains no development hook or diagnostic routine, whether or not it has a printable marker.
+- Decision: of PLAN-DIAG-RELEASE, only the classification of the unconditional self-test output remains. That is a reporting-contract decision.
+- Artifacts/logs: `artifacts/logs/plan-diag-release-symbols-20261212.log`.
