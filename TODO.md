@@ -735,7 +735,7 @@ See the [review](docs/archive/review_20261106.md) and [detailed cases](.agent/ar
   chaining modes, exact reasons, retry after rejection and a 1,022-byte
   response without `getBuffer()`. The VPCD applet catches `BAD_LENGTH` for
   both short mode limits, and 07E7 matches both physically (`20261212-0832-rv35-41-42-physical`).
-  Physical extended response evidence remains open.
+  Extended response on 07E7 (`20261212-1248-rv42-extended-physical`): an `ExtendedLength` applet (execution-budget fixture INS 09) returns 1000 bytes to an extended case-2 command, and `setOutgoingLength(1023)` gives `BAD_LENGTH` before a valid retry. Passes on VPCD and 07E7; awaiting review.
   [R42](docs/archive/review_20261106.md#r42--p2-outgoing-length-validation-follows-buffer-capacity-rather-than-the-declared-apdu-contract)
 
 - [ ] **RV-20261106-45 — Make snapshot publication and capacity charging exception-safe.** P2; owner: PERSIST-02/03 / HARD-01. The source publishes the charge only after vector insertion. Host injection verified unchanged capacity and storage for both a new record followed by retry/abort and an existing record after a prior successful snapshot followed by retry/commit. Physical injection and flash traffic remain open. [R45](docs/archive/review_20261106.md#r45--p2-snapshot-insertion-failure-leaves-commit-capacity-charged-without-a-snapshot)

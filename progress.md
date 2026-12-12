@@ -46764,3 +46764,20 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: the receiveBytes state and offset contract holds on ARM at applet level, matching the host tests.
 - Decision: TODO updated; fix status is for the reviewer.
 - Artifacts/logs: `artifacts/logs/persistent-boolean-physical-20261212T114608Z.log`.
+
+## 2026-12-12 Check an extended APDU response on hardware 2
+
+- Step-Id: `20261212-1248-rv42-extended-physical`
+- Task: RV-20261106-42, the open physical extended-response case
+- When: '2026-12-12 12:46 CET' - '2026-12-12 12:48 CET'
+- Model: `Claude Opus 5.5`
+- Change: the execution-budget fixture now implements `javacardx.apdu.ExtendedLength`, which gives it the 1029-byte APDU buffer, and gains INS 09:
+  - P1=00 answers an extended case-2 command (`800900000003E8`) with 1000 bytes (byte i = i & 0xFF).
+  - P1=01 returns the `APDUException` reason of `setOutgoingLength(1023)`, one above the 1022-byte transport limit, after retrying with a valid length of 1.
+  - Both `tools/test-execution-budget-vpcd` and `tools/test-persistent-boolean-physical` check these.
+- Validation:
+  - `tools/test-execution-budget-vpcd`: 14/0, with all earlier cases unchanged under the larger buffer.
+  - On 07E74C5D7A038DEC (normal `fd46fb3b…`): `tools/test-persistent-boolean-physical` 9/9, including the exact 1000-byte extended response through PC/SC and `03` (`BAD_LENGTH`). `tools/test-install-budget-physical` still passes with the changed fixture (`sw=6A80 elapsed_ms=5449`).
+- Result: RV-42 now has physical evidence in both short and extended mode.
+- Decision: TODO updated; fix status is for the reviewer.
+- Artifacts/logs: `artifacts/logs/persistent-boolean-physical-20261212T114731Z.log`, `artifacts/logs/install-budget-physical-20261212T114749Z.log`.

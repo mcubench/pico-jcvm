@@ -8,6 +8,7 @@ import javacard.framework.ISOException;
 import javacard.framework.JCSystem;
 import javacard.framework.Util;
 import javacardx.framework.util.UtilException;
+import javacardx.apdu.ExtendedLength;
 import javacardx.framework.util.ArrayLogic;
 import javacard.security.MessageDigest;
 import javacardx.security.SensitiveResult;
@@ -34,8 +35,11 @@ import javacardx.security.SensitiveResult;
  * and offsets after full reception: before reception, -1, buffer length + 1,
  * buffer length, 5, and after setOutgoing. Returns the APDUException reason or
  * the returned length per call: expected 01 04 02 02 00 00 01.
+ * RV-20261106-42 (the applet implements ExtendedLength): INS 09 P1=00 sends a
+ * 1000-byte response (byte i = i & 0xFF); P1=01 returns the APDUException
+ * reason of setOutgoingLength(1023) (03, BAD_LENGTH) after retrying with 1.
  */
-public final class ExecutionBudgetApplet extends Applet {
+public final class ExecutionBudgetApplet extends Applet implements ExtendedLength {
   private short counter;
   private short spins;
   private static short installSpins;
@@ -229,6 +233,27 @@ public final class ExecutionBudgetApplet extends Applet {
         buffer[6] = afterOutgoing;
         apdu.setOutgoingLength((short) 7);
         apdu.sendBytes((short) 0, (short) 7);
+        return;
+      }
+      case 0x09: {
+        apdu.setOutgoing();
+        if (buffer[ISO7816.OFFSET_P1] == 0) {
+          for (short i = 0; i < 1000; i++) {
+            buffer[i] = (byte) i;
+          }
+          apdu.setOutgoingLength((short) 1000);
+          apdu.sendBytes((short) 0, (short) 1000);
+          return;
+        }
+        byte reason = 0;
+        try {
+          apdu.setOutgoingLength((short) 1023);
+        } catch (APDUException e) {
+          reason = (byte) e.getReason();
+        }
+        apdu.setOutgoingLength((short) 1);
+        buffer[0] = reason;
+        apdu.sendBytes((short) 0, (short) 1);
         return;
       }
       case 0x07:
