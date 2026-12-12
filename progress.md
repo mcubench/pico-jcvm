@@ -46018,11 +46018,11 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Decision: fix status is left to the independent reviewer. The wrapper's `FIRMWARE_SHA256` hashes the local `build/arm` UF2 (`7b720d32…` here), not the token's image (`b546d940…a6ee`). That is finding 16's evidence gap and is still open.
 - Artifacts/logs: `artifacts/logs/branch-rescan-physical-20261212T072149Z.log`.
 
-## 2026-12-12 Physical wrappers log and check full image identity 4
+## 2026-12-12 Physical wrappers log and check full image identity 3
 
 - Step-Id: `20261212-0827-dr12-wrapper-identity`
 - Task: DR-12-WRAPPER-CLEANUP (daily review 2026-12-12 finding 16) · INV-25 / INV-27
-- When: '2026-12-12 08:23 CET' - '2026-12-12 08:27 CET'
+- When: '2026-12-12 08:23 CET' - '2026-12-12 08:26 CET'
 - Model: `Claude Opus 5.5`
 - Change:
   - New `physical_identity <reader> <log>` in `tools/common.sh`. It requires an exact `Pico 2 CHOUPI CCID [JCVM CCID] (<16-hex chip>) NN 00` reader and reads the token's CPLC (`80CA9F7F00` from the ISD). It refuses unless the CPLC source ID equals `cplc_source_id` in `build/arm/build-provenance.txt`, then logs `PHYSICAL:IDENTITY` with chip, full reader, full UF2 SHA-256, profile, mode and CPLC ID.
