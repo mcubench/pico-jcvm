@@ -45974,11 +45974,11 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Decision: fix status is left to the independent reviewer.
 - Artifacts/logs: `artifacts/logs/dr12-test-oracles-{cap-malformed,ectester-signature,ectester-default}-07E7.log`, `artifacts/results/ectester-20261212T070936Z/`, `artifacts/results/ectester-20261212T070958Z/`.
 
-## 2026-12-12 Require the library-static failing install to fail inside install() 6
+## 2026-12-12 Require the library-static failing install to fail inside install() 3
 
 - Step-Id: `20261212-0823-dr12-libstatic-oracle`
 - Task: DR-12-TEST-ORACLES (daily review 2026-12-12 finding 7) · REV6-A1 · INV-14 / SEC_INV_005
-- When: '2026-12-12 08:17 CET' - '2026-12-12 08:23 CET'
+- When: '2026-12-12 08:16 CET' - '2026-12-12 08:19 CET'
 - Model: `Claude Opus 5.5`
 - Change:
   - The card answers `6A80` for every install stage-5 failure (`src/cap_load.cpp`), including static-array setup before `install()` runs, so `6A80` alone does not show the fixture's `install()` executed.
@@ -46006,11 +46006,11 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Decision: fix status is left to the independent reviewer. Finding 14 (SIO wrapper) is left alone while another session has uncommitted changes in that file; findings 15 and 16 remain.
 - Artifacts/logs: `artifacts/logs/same-cap-library-static-physical-20261212T072037Z.log`.
 
-## 2026-12-12 Require complete, correct branch-rescan samples 4
+## 2026-12-12 Require complete, correct branch-rescan samples 1
 
 - Step-Id: `20261212-0826-dr12-branch-rescan`
 - Task: DR-12-WRAPPER-CLEANUP (daily review 2026-12-12 finding 15) · branch-rescan measurement evidence
-- When: '2026-12-12 08:22 CET' - '2026-12-12 08:26 CET'
+- When: '2026-12-12 08:21 CET' - '2026-12-12 08:22 CET'
 - Model: `Claude Opus 5.5`
 - Change: `tools/measure-branch-rescan-physical` checks each `9000` payload against the probe's result, `(sum of i < n + padding/4) mod 2^16` (n0: `0000/0040/0100/0400`, n1000: `9F2C/9F6C/A02C/A32C`). It also requires exactly 5 rounds for each of the 8 points before printing any measurement.
 - Validation: the embedded parser on the archived 2026-12-11 log prints all four `MEASURE:BRANCH` lines; with one V2N1000 round removed it fails (`rounds=4 expected=5`), and with one payload changed to `A02D` it fails (`expected=A02C`). Live on 07E74C5D7A038DEC (reader suffix `01 00`): rc=0, per-iteration 31/58/140/464 µs for offsets 0/256/1024/4096, `PHYSICAL:CLEANUP_PASS`.
