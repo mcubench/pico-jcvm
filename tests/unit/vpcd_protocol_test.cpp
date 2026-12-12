@@ -1,11 +1,15 @@
 #include "vpcd_protocol.hpp"
 
 #include <array>
+#include <csignal>
+#include <pthread.h>
+#include <chrono>
 #include <cerrno>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <sys/socket.h>
+#include <thread>
 #include <unistd.h>
 #include <vector>
 
@@ -90,11 +94,90 @@ int main() {
                  partial_header_sent, errno);
   }
   check(partial_header_sent == 1, "send partial frame header");
-  check(choupi::vpcd::read_message(sockets[0], message, 5) ==
+  check(choupi::vpcd::read_message(sockets[0], message, 5, 5) ==
             choupi::vpcd::ReadResult::IoError && message.empty(),
         "reject timeout after partial frame");
   ::close(sockets[0]);
   ::close(sockets[1]);
+
+  // RV-20261106-13: once a frame starts, the whole frame must arrive within
+  // the frame deadline, even with no idle timeout and a peer that keeps
+  // sending one byte at a time.
+  using Clock = std::chrono::steady_clock;
+  struct sigaction interrupt_action {};
+  interrupt_action.sa_handler = [](int) {};
+  check(::sigaction(SIGUSR1, &interrupt_action, nullptr) == 0,
+        "install SIGUSR1 without SA_RESTART");
+  const pthread_t reader = ::pthread_self();
+  const auto deadline_case = [&](const char *name, const uint8_t *bytes,
+                                 const size_t count, const int gap_ms,
+                                 const bool interrupt = false) {
+    int pair[2]{};
+    check(::socketpair(AF_UNIX, SOCK_STREAM, 0, pair) == 0, name);
+    std::thread sender([&] {
+      for (size_t i = 0; i < count; ++i) {
+        if (::send(pair[1], bytes + i, 1, MSG_NOSIGNAL) != 1) break;
+        std::this_thread::sleep_for(std::chrono::milliseconds(gap_ms));
+      }
+      // Each signal makes poll() fail with EINTR; it must not restart the
+      // frame deadline.
+      for (int i = 0; interrupt && i < 20; ++i) {
+        ::pthread_kill(reader, SIGUSR1);
+        std::this_thread::sleep_for(std::chrono::milliseconds(15));
+      }
+    });
+    const auto start = Clock::now();
+    const auto result = choupi::vpcd::read_message(pair[0], message, 0, 100);
+    const auto elapsed_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
+                                Clock::now() - start).count();
+    std::printf("VPCD_FRAME_DEADLINE case=%s result=%u elapsed_ms=%lld\n", name,
+                static_cast<unsigned>(result), static_cast<long long>(elapsed_ms));
+    check(result == choupi::vpcd::ReadResult::IoError && message.empty() &&
+              elapsed_ms < 400, name);
+    ::shutdown(pair[0], SHUT_RDWR);
+    sender.join();
+    ::close(pair[0]);
+    ::close(pair[1]);
+  };
+  const uint8_t slow_payload[] = {0, 8, 0, 0xa4, 4, 0, 2, 0x3f, 0, 0};
+  deadline_case("slow-drip payload exceeds frame deadline", slow_payload,
+                sizeof(slow_payload), 40);
+  const uint8_t stalled_header[] = {0};
+  deadline_case("stalled header exceeds frame deadline", stalled_header,
+                sizeof(stalled_header), 0);
+  const uint8_t stalled_payload[] = {0, 8, 0, 0xa4};
+  deadline_case("stalled payload exceeds frame deadline", stalled_payload,
+                sizeof(stalled_payload), 0);
+  deadline_case("EINTR during stalled payload keeps frame deadline",
+                stalled_payload, sizeof(stalled_payload), 0, true);
+
+  int closing[2]{};
+  check(::socketpair(AF_UNIX, SOCK_STREAM, 0, closing) == 0,
+        "socket pair for mid-header close");
+  check(::send(closing[1], stalled_header, 1, MSG_NOSIGNAL) == 1 &&
+            ::close(closing[1]) == 0,
+        "send one header byte then close");
+  check(choupi::vpcd::read_message(closing[0], message) ==
+            choupi::vpcd::ReadResult::IoError,
+        "close after a partial header is a frame error, not a clean close");
+  ::close(closing[0]);
+
+  // A frame that completes inside the deadline is still accepted.
+  int pair[2]{};
+  check(::socketpair(AF_UNIX, SOCK_STREAM, 0, pair) == 0, "socket pair for paced frame");
+  std::thread paced([&] {
+    for (const uint8_t byte : slow_payload) {
+      ::send(pair[1], &byte, 1, MSG_NOSIGNAL);
+      std::this_thread::sleep_for(std::chrono::milliseconds(2));
+    }
+  });
+  check(choupi::vpcd::read_message(pair[0], message, 0, 1000) ==
+                choupi::vpcd::ReadResult::Message &&
+            message.size() == 8 && message[1] == 0xa4,
+        "accept a paced frame inside the deadline");
+  paced.join();
+  ::close(pair[0]);
+  ::close(pair[1]);
 
   std::printf("TEST:SUMMARY pass=%u fail=0\n", checks);
   return EXIT_SUCCESS;

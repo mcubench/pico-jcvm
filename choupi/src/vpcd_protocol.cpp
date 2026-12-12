@@ -3,6 +3,7 @@
 #ifdef PC_VERSION
 
 #include <cerrno>
+#include <chrono>
 #include <cstddef>
 #include <poll.h>
 #include <sys/socket.h>
@@ -12,15 +13,31 @@ namespace {
 
 enum class ExactRead { Complete, Closed, Timeout, Error };
 
+using Clock = std::chrono::steady_clock;
+
+// Without a deadline, timeout_ms bounds each wait (0: block); with one, every
+// wait is bounded by the time left, so EINTR or a byte-at-a-time peer cannot
+// extend the frame.
 ExactRead read_exact(int socket_fd, uint8_t *buffer, size_t length,
-                     const int timeout_ms) {
+                     const int idle_timeout_ms,
+                     const Clock::time_point *deadline = nullptr) {
   size_t offset = 0;
   while (offset < length) {
+    int timeout_ms = idle_timeout_ms;
+    if (deadline != nullptr) {
+      const auto left = std::chrono::ceil<std::chrono::milliseconds>(
+                            *deadline - Clock::now()).count();
+      if (left <= 0) {
+        return ExactRead::Error;
+      }
+      timeout_ms = static_cast<int>(left);
+    }
     if (timeout_ms > 0) {
       pollfd descriptor{socket_fd, POLLIN, 0};
       const int ready = ::poll(&descriptor, 1, timeout_ms);
       if (ready == 0) {
-        return offset == 0 ? ExactRead::Timeout : ExactRead::Error;
+        return offset == 0 && deadline == nullptr ? ExactRead::Timeout
+                                                  : ExactRead::Error;
       }
       if (ready < 0) {
         if (errno == EINTR) {
@@ -103,12 +120,20 @@ bool encode_frame(const uint8_t *message, const uint16_t length,
 }
 
 ReadResult read_message(const int socket_fd, std::vector<uint8_t> &message,
-                        const int timeout_ms) {
+                        const int timeout_ms, const int frame_deadline_ms) {
   uint8_t header[2]{};
   message.clear();
+  if (frame_deadline_ms <= 0) {
+    return ReadResult::IoError;
+  }
 
-  const ExactRead header_result =
-      read_exact(socket_fd, header, sizeof(header), timeout_ms);
+  ExactRead header_result = read_exact(socket_fd, header, 1, timeout_ms);
+  const Clock::time_point deadline =
+      Clock::now() + std::chrono::milliseconds(frame_deadline_ms);
+  if (header_result == ExactRead::Complete &&
+      read_exact(socket_fd, header + 1, 1, 0, &deadline) != ExactRead::Complete) {
+    header_result = ExactRead::Error;  // the frame has started: no clean close
+  }
   if (header_result == ExactRead::Closed) {
     return ReadResult::Closed;
   }
@@ -127,7 +152,7 @@ ReadResult read_message(const int socket_fd, std::vector<uint8_t> &message,
 
   message.resize(length);
   const ExactRead payload_result =
-      read_exact(socket_fd, message.data(), message.size(), timeout_ms);
+      read_exact(socket_fd, message.data(), message.size(), 0, &deadline);
   if (payload_result != ExactRead::Complete) {
     message.clear();
     return ReadResult::IoError;

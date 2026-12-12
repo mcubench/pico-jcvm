@@ -46211,3 +46211,19 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: the Cipher workspace persistence scan and the lifecycle suite pass on current code and on a current normal image.
 - Decision: RV-08 stays open for an all-modes update/abort/final coherence matrix and a tag-level inventory after restore (this run is a payload scan, not a full inventory). Fix status is left to the independent reviewer.
 - Artifacts/logs: `artifacts/logs/rv08-cipher-workspace-vpcd-20261212.log`, `artifacts/logs/cipher-lifecycle-pcsc-20261212T075229Z.log`.
+
+## 2026-12-12 Bound each VPCD frame by a total deadline 4
+
+- Step-Id: `20261212-0856-rv13-vpcd-frame-deadline`
+- Task: RV-20261106-13 (EMU-01) · total VPCD frame deadline
+- When: '2026-12-12 08:52 CET' - '2026-12-12 08:56 CET'
+- Model: `Claude Opus 5.5`
+- Change:
+  - Before: `choupi::vpcd::read_message` waited per byte. The optional `--vpcd-idle-timeout` reset at every byte, and without it a started frame could block forever. A peer sending one byte at a time, or stalling inside a header or payload, could hold the emulator indefinitely.
+  - Now (`choupi/src/vpcd_protocol.{hpp,cpp}`): the first byte of a frame still waits for the idle timeout, which stays the intentional inactivity limit (0 means wait forever). From that byte on, the whole frame must arrive within `kFrameDeadlineMs` (2000 ms). Each wait is bounded by the time left, so EINTR or a slow drip cannot extend it. A frame that misses the deadline, or a peer that closes mid-header, is an `IoError`. The emulator then logs `ERROR: invalid vpcd frame` and ends the session (exit 1), which is the existing recovery; reconnecting means starting the emulator again.
+- Validation:
+  - The new unit cases failed to build against the old API (no deadline parameter). After the change, `tools/test-vpcd-protocol` (ASan/UBSan, now `-pthread`) reports `TEST:SUMMARY pass=32 fail=0`. With a 100 ms frame deadline, these cases all returned IoError in 100–101 ms: slow-drip payload (one byte per 40 ms), stalled header, stalled payload, and stalled payload under repeated SIGUSR1 without SA_RESTART. Mid-header close → IoError; a paced frame inside the deadline is accepted.
+  - Clean worktree at `fbcd0b75` plus this diff: `tools/build-pc --profile max_crypto` built the emulator. Its warnings are the existing Rust and Java converter ones, none in the changed files. `tools/test-rmi-external-link-vpcd` passed 7/0 with the rebuilt emulator. `tools/build arm --profile max_crypto` rc=0 with no warnings (the file is PC-only).
+- Result: no VPCD peer can hold a started frame longer than 2 s, including under EINTR.
+- Decision: no hardware run, because VPCD is emulator-only. Fix status is left to the independent reviewer.
+- Artifacts/logs: `artifacts/logs/rv13-vpcd-frame-deadline-unit-20261212.log`, `artifacts/logs/rv13-vpcd-frame-deadline-e2e-20261212.log`.
