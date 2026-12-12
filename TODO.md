@@ -208,7 +208,7 @@ normal image where practical. Measure before optimizing.
 
 ### HMAC-01
 
-- [ ] Finish any outstanding HMAC lifecycle, vector and extended support coverage. The 18 previously failing HMAC key/AES MAC measurements passed on F42D (`4d0681aa`).
+- [ ] Finish any outstanding HMAC lifecycle, vector and extended support coverage. The 18 previously failing HMAC key/AES MAC measurements passed on F42D (`4d0681aa`). The 18 HMAC KAT vectors (six digests; one-shot, split update and 64-byte block key with getKey/clearKey) now pass on 07E7 too (`20261212-1305-hmac-kat-physical`, `tools/test-hmac-physical`). Open: extended-support rows, pending the ALG_SUPPORT_EXTENDED rerun.
 
 ### PROFILE-01
 

@@ -46865,3 +46865,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: the parameterized factories have physical evidence on the current image.
 - Decision: TODO item checked off. The pinned extended client still omits the CCM/GCM parameterized rows, which is a client limitation and not a card gap.
 - Artifacts/logs: `artifacts/logs/cipher-factories-physical-20261212T120445Z.log`.
+
+## 2026-12-12 Run the HMAC known-answer vectors on hardware 0
+
+- Step-Id: `20261212-1305-hmac-kat-physical`
+- Task: HMAC-01 "Finish any outstanding HMAC lifecycle, vector and extended support coverage"
+- When: '2026-12-12 13:05 CET' - '2026-12-12 13:05 CET'
+- Model: `Claude Opus 5.5`
+- Change: new `tools/test-hmac-physical`, the hardware counterpart of `tools/test-hmac-vpcd`. It installs the HMAC probe and sends the same 18 vectors: HMAC-SHA1, SHA-256, SHA-384, SHA-512, MD5 and RIPEMD-160, each one-shot, with a split update, and with a 64-byte key built with the block-length constant (which also checks `getKey` and `clearKey`). The expected MACs come from Python's `hmac` module with the RFC 2202/4231 case-1 key and message. It then deletes the probe.
+- Validation: on 07E74C5D7A038DEC (normal `fd46fb3b…`): `HMAC_PHYSICAL:PASS vectors=18`; cleanup passed. Spot check: the SHA-256 one-shot MAC equals the RFC 4231 value `B0344C61…2E32CFF7`.
+- Result: HMAC vectors and key lifecycle checks pass on ARM.
+- Decision: the extended-support part stays open, pending the jc305 ALG_SUPPORT_EXTENDED rerun.
+- Artifacts/logs: `artifacts/logs/hmac-physical-20261212T120535Z.log`.
