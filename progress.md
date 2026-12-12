@@ -47339,3 +47339,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: Warning-free normal max_crypto ARM image SHA-256 `8de0fb4bf3dae692f2745507ec1138bb71be113d66fa785a664cf82ba26b3f74` passed the 18-check full VM cycle on 22A9DEAAA3D09795. On reader suffix `03 00`, the unsupported command returned `6D00`, its immediate successor returned `10889000`, and the complete physical probe passed 14/14 with cleanup.
 - Decision: Keep the additional physical assertions. The eight successful commands in the timing sample are unchanged.
 - Artifacts/logs: `build/kimi-review-fixes/build/{arm-hierarchy-review,cycle-hierarchy-review,hierarchy-review-physical}.log`.
+
+## 2026-12-12 Preserve the starting registry in the physical RMI wrapper
+
+- Step-Id: `20261212-2048-kimi-rmi-registry`
+- Task: KIMI_REVIEW.md physical wrapper evidence finding for b2e4bac0, INV-10/27.
+- When: '2026-12-12 20:48 CET' - '2026-12-12 20:50 CET'.
+- Model: `GPT-6 (Codex)`
+- Change: Compare the sorted ISD, application, and package entries with the initial registry after installation and cleanup. After installation, exclude the two entries owned by the RMI fixture.
+- Validation: The archived ISD-only probe formerly reported `VERIFY_FAILED`. The updated wrapper passed its Java assertions, registry preservation, and cleanup both on the ISD-only card and with a separately installed hierarchy control applet and package. Its populated before/after registries matched. Removing the hierarchy control restored the original ISD-only registry. The normal max_crypto image passed the full 18-check 22A9DEAAA3D09795 VM cycle on UF2 SHA-256 `58e5b6b83be3cada99d039e652d3ee80462749fcf9870a2bf502fea14ca6f088`, and the probes used exact reader suffix `03 00`.
+- Result: The BasicService accessor APDUs and registry cleanup passed in both starting states. Fixture verification passed 102 pins, and the requirements checker reported zero errors.
+- Artifacts/logs: `build/kimi-review-fixes/build/{arm-rmi-review,cycle-rmi-review,rmi-review-empty,rmi-review-populated,rmi-review-control-initial,rmi-review-control-before,rmi-review-control-after,rmi-review-control-final}.log`.

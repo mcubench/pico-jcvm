@@ -77,4 +77,4 @@ Evidence: archived support 19/19, native index 9/9, 102 fixture pins, VPCD 44/44
 - [x] Hierarchy cleanup-timeout finding withdrawn after rechecking the original shell guard.
 - [x] RV-03 closure links the reproduced source revision under `20261212-2043-kimi-rv03-source`.
 - [x] Deep-hierarchy physical recovery checks the unsupported instruction and the next valid command under `20261212-2046-kimi-hierarchy-recovery`.
-- [ ] BasicService RMI wrapper empty-registry validation.
+- [x] BasicService RMI wrapper preserves the observed starting registry. Both ISD-only and populated physical controls passed under `20261212-2048-kimi-rmi-registry`.
