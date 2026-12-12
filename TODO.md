@@ -574,6 +574,13 @@ without changing independent or formal verdicts.
   coordinated collection before any read of the durable array element retains
   the target and its live state. Link the existing cold-GC unit and record the
   remaining persistent-root/indirect-graph physical coverage.
+- [ ] **DR-12-THROW-RESERVE · RV17-OOM · SEC_INV_015 / SEC_INV_017.**
+  **In progress (Claude, 2026-12-12).** Daily review 2026-12-12 finding 2:
+  an outermost `RecoverableAllocationScope` entered when the 1 KiB throw
+  reserve cannot be allocated leaves `throw std::bad_alloc()` to the
+  panicking allocator. Give the throw an allocation-free path and add a
+  regression that fails the reserve at scope entry and then a scoped
+  allocation, checking a controlled status and a following valid APDU.
 
 ## Open review acceptance
 
