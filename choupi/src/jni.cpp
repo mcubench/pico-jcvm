@@ -712,6 +712,13 @@ jbool_t java_lang_Object_equals(Stack::ReferenceValue receiver,
   return Stack::referencesEqual(receiver, other, package) ? TRUE : FALSE;
 }
 
+// The ROM constructors only called Object.<init>(), which has no state.
+void javacard_framework_APDU_init(jref_t) {}
+void javacard_framework_Applet_init(jref_t) {}
+void javacard_framework_JCSystem_init(jref_t) {}
+void javacard_framework_Util_init(jref_t) {}
+void javacardx_apdu_util_APDUUtil_init(jref_t) {}
+
 jbool_t javacard_framework_Applet_select(jref_t) { return TRUE; }
 
 void javacard_framework_Applet_deselect(jref_t) {}

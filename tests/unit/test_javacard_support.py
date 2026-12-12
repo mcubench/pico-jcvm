@@ -59,6 +59,13 @@ class JavaCardSupportTests(unittest.TestCase):
             for method in ("<init>()V", "equals(Ljava/lang/Object;)Z"):
                 self.assertIn(f"java/lang|Object|Object/{method}|instance",
                               native_methods)
+            for package, class_name in (
+                ("javacard/framework", "APDU"), ("javacard/framework", "Applet"),
+                ("javacard/framework", "JCSystem"), ("javacard/framework", "Util"),
+                ("javacardx/apdu/util", "APDUUtil"),
+            ):
+                self.assertIn(f"{package}|{class_name}|{class_name}/<init>()V|instance",
+                              native_methods)
             for method, kind in (("select()Z", "instance"),
                                  ("deselect()V", "instance"),
                                  ("selectingApplet()Z", "instance"),
