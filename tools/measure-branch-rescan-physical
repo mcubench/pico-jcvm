@@ -68,14 +68,22 @@ timeout 600s "${repo_root}/tools/env" java -cp "${base}/timer" ApduTimer "${read
 
 python3 - "${log}" <<'PY' | tee -a "${log}"
 import re, statistics, sys
+ROUNDS = 5  # the x5 in each ApduTimer label
+offsets = {"V0": 0, "V1": 256, "V2": 1024, "V3": 4096}
+# The probe returns (sum of i < n + padding/4) as a wrapping short.
+expected = {(v, n): f"{(n * (n - 1) // 2 + o // 4) & 0xFFFF:04X}"
+            for v, o in offsets.items() for n in (0, 1000)}
 times = {}
 for line in open(sys.argv[1]):
-    m = re.match(r"APDU:RESULT label=(V\d)N(\d+) round=\d+ sw=(\w+) data=\w* elapsed_ms=(\d+)", line)
+    m = re.match(r"APDU:RESULT label=(V\d)N(\d+) round=\d+ sw=(\w+) data=(\w*) elapsed_ms=(\d+)", line)
     if m:
-        if m.group(3) != "9000":
-            raise SystemExit(f"MEASURE:FAIL {line.strip()}")
-        times.setdefault((m.group(1), int(m.group(2))), []).append(int(m.group(4)))
-offsets = {"V0": 0, "V1": 256, "V2": 1024, "V3": 4096}
+        key = (m.group(1), int(m.group(2)))
+        if m.group(3) != "9000" or m.group(4).upper() != expected.get(key):
+            raise SystemExit(f"MEASURE:FAIL expected={expected.get(key)} {line.strip()}")
+        times.setdefault(key, []).append(int(m.group(5)))
+for key in expected:
+    if len(times.get(key, [])) != ROUNDS:
+        raise SystemExit(f"MEASURE:FAIL point={key[0]}N{key[1]} rounds={len(times.get(key, []))} expected={ROUNDS}")
 for variant, offset in offsets.items():
     base = statistics.median(times[(variant, 0)])
     loop = statistics.median(times[(variant, 1000)])

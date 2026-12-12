@@ -46005,3 +46005,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: cleanup now covers failed-LOAD packages, suite names cannot redirect output, and a failed final listing cannot report an empty card.
 - Decision: fix status is left to the independent reviewer. Finding 14 (SIO wrapper) is left alone while another session has uncommitted changes in that file; findings 15 and 16 remain.
 - Artifacts/logs: `artifacts/logs/same-cap-library-static-physical-20261212T072037Z.log`.
+
+## 2026-12-12 Require complete, correct branch-rescan samples 4
+
+- Step-Id: `20261212-0826-dr12-branch-rescan`
+- Task: DR-12-WRAPPER-CLEANUP (daily review 2026-12-12 finding 15) · branch-rescan measurement evidence
+- When: '2026-12-12 08:22 CET' - '2026-12-12 08:26 CET'
+- Model: `Claude Opus 5.5`
+- Change: `tools/measure-branch-rescan-physical` checks each `9000` payload against the probe's result, `(sum of i < n + padding/4) mod 2^16` (n0: `0000/0040/0100/0400`, n1000: `9F2C/9F6C/A02C/A32C`). It also requires exactly 5 rounds for each of the 8 points before printing any measurement.
+- Validation: the embedded parser on the archived 2026-12-11 log prints all four `MEASURE:BRANCH` lines; with one V2N1000 round removed it fails (`rounds=4 expected=5`), and with one payload changed to `A02D` it fails (`expected=A02C`). Live on 07E74C5D7A038DEC (reader suffix `01 00`): rc=0, per-iteration 31/58/140/464 µs for offsets 0/256/1024/4096, `PHYSICAL:CLEANUP_PASS`.
+- Result: partial or wrong-payload runs no longer produce timing lines.
+- Decision: fix status is left to the independent reviewer. The wrapper's `FIRMWARE_SHA256` hashes the local `build/arm` UF2 (`7b720d32…` here), not the token's image (`b546d940…a6ee`). That is finding 16's evidence gap and is still open.
+- Artifacts/logs: `artifacts/logs/branch-rescan-physical-20261212T072149Z.log`.

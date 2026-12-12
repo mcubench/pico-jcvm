@@ -606,9 +606,10 @@ without changing independent or formal verdicts.
   (`20261212-0823-dr12-libstatic-oracle`).
 - [ ] **DR-12-WRAPPER-CLEANUP · INV-27.** Findings 11–13 implemented,
   awaiting independent review (`20261212-0821-dr12-wrapper-cleanup`).
-  **In progress (Claude, 2026-12-12)** for 15 (branch-rescan sample and
-  payload checks). Open from the same review: 14 (SIO same-AID reinstall
-  cleanup) and 16 (wrapper identity and mode logging).
+  Finding 15 (branch-rescan sample and payload checks) also implemented
+  (`20261212-0826-dr12-branch-rescan`). Open from the same review: 14 (SIO
+  same-AID reinstall cleanup) and 16 (wrapper identity and mode logging;
+  e.g. branch-rescan hashes the local `build/arm` UF2, not the token's).
 
 ## Open review acceptance
 
