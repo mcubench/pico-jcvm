@@ -25,6 +25,8 @@ import pro.javacard.gp.keys.PlaintextKeys;
  * run <applet AID hex> <file>... loads and installs each image, runs the
  * VPCD test's APDU sequence (process must fail with 6F00, then the card
  * manager and applet stay selectable) and deletes the package.
+ * Receiver mode (CAPIN-05): the same with "run-receiver": the faulting code
+ * runs during SELECT, so SELECT answers 6F00 and a process APDU 6999.
  */
 public final class RawLoadCodeProbe {
   private static byte[] hex(String value) {
@@ -77,8 +79,8 @@ public final class RawLoadCodeProbe {
     return out.toString();
   }
 
-  private static int run(String reader, byte[] packageAid, byte[] appletAid, Path file)
-      throws Exception {
+  private static int run(String reader, byte[] packageAid, byte[] appletAid, Path file,
+      String selectSw, String processSw) throws Exception {
     byte[] code = Files.readAllBytes(file);
     int[] failures = new int[1];
     Readers.select(reader).transactions(true).reset(false).run((BIBO channel) -> {
@@ -97,10 +99,10 @@ public final class RawLoadCodeProbe {
         String select = String.format("00A40400%02X%s00", appletAid.length, hexString(appletAid));
         String isd = "00A4040008A00000015100000000";
         String fci = "6F0A8408A0000001510000009000";
-        if (!expect(channel, "SELECT applet", select, "9000")) failures[0]++;
-        if (!expect(channel, "faulting process", "B0E1000000", "6F00")) failures[0]++;
+        if (!expect(channel, "SELECT applet", select, selectSw)) failures[0]++;
+        if (!expect(channel, "faulting process", "B0E1000000", processSw)) failures[0]++;
         if (!expect(channel, "SELECT ISD after fault", isd, fci)) failures[0]++;
-        if (!expect(channel, "reSELECT applet", select, "9000")) failures[0]++;
+        if (!expect(channel, "reSELECT applet", select, selectSw)) failures[0]++;
         if (!expect(channel, "SELECT ISD again", isd, fci)) failures[0]++;
         if (!expect(channel, "GP GET DATA", "80CA006600",
             "6618731606072A864886FC6B01640B06092A864886FC6B0403609000")) failures[0]++;
@@ -195,10 +197,12 @@ public final class RawLoadCodeProbe {
       }
       System.exit(failures == 0 ? 0 : 1);
     }
-    if (args.length >= 5 && args[2].equals("run")) {
+    if (args.length >= 5 && (args[2].equals("run") || args[2].equals("run-receiver"))) {
+      boolean receiver = args[2].equals("run-receiver");
       int failures = 0;
       for (int index = 4; index < args.length; index++)
-        failures += run(args[0], hex(args[1]), hex(args[3]), Path.of(args[index])) == 0 ? 0 : 1;
+        failures += run(args[0], hex(args[1]), hex(args[3]), Path.of(args[index]),
+            receiver ? "6F00" : "9000", receiver ? "6999" : "6F00") == 0 ? 0 : 1;
       System.out.printf("RAW_RUN:SUMMARY files=%d fail=%d%n", args.length - 4, failures);
       if (failures != 0) System.exit(1);
       return;

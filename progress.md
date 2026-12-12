@@ -46442,3 +46442,17 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: CAPIN-05 is reconciled. Uploaded CAPs still reach the runtime receiver checks, and the VPCD suite covers them when the emulator is built with telemetry.
 - Decision: hardware has no exception-id oracle in normal builds. A physical receiver case could check only `6F00` plus recovery, which is left for the reviewer. Fix status is left to the independent reviewer.
 - Artifacts/logs: `artifacts/logs/capin05-receiver-reconcile-20261212.log`.
+
+## 2026-12-12 Run the receiver-check CAPs on hardware 4
+
+- Step-Id: `20261212-0949-capin05-receiver-physical`
+- Task: CAPIN-05 · the hardware receiver case left open by `20261212-0945-capin05-receiver-reconcile`
+- When: '2026-12-12 09:45 CET' - '2026-12-12 09:49 CET'
+- Model: `Claude Opus 5.5`
+- Change:
+  - `tests/hardware/RawLoadCodeProbe.java` gains a `run-receiver` mode. It is `run` with the statuses of a fault during SELECT: SELECT `6F00`, a process APDU `6999`, then the ISD, applet re-SELECT and GP GET DATA as before, and finally DELETE.
+  - `tools/test-cap-malformed-physical` now loads and installs every `RECEIVER_CHECK_OPCODES` image through that mode (seven images, including invokeinterface nargs mismatch).
+- Validation: 07E74C5D7A038DEC (normal image `9fa53056…`, which matches the local `build/arm`): `CAP_MALFORMED_PHYSICAL:PASS images=36 runtime=1 receiver=7 install_rejected=1`, and `RAW_RUN:SUMMARY files=7 fail=0`. Each receiver CAP loaded and installed, SELECT failed with `6F00`, and the card manager kept answering. Each package was deleted, and the existing 36 LOAD rejections still answer `6A80`.
+- Result: the runtime receiver checks stop the same uploaded CAPs on hardware as on VPCD, and the card recovers. Hardware cannot show which exception fired (normal builds carry no exception id); VPCD with telemetry does.
+- Decision: CAPIN-05 is ready for independent review.
+- Artifacts/logs: `artifacts/logs/cap-malformed-physical-20261212T084806Z.log`.
