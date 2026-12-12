@@ -46559,3 +46559,22 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `INSTALL_AFTER_LARGE:FAIL probe INSTALL failed: 0x6A80`.
 - Decision: next, identify the retained 28 KB allocation and the failing INSTALL allocation in a telemetry or profiling build. Fix status is left to the independent reviewer.
 - Artifacts/logs: `artifacts/logs/install-after-large-package-physical-20261212T110316Z.log`.
+
+## 2026-12-12 Diagnose the INSTALL 6A80 as a 32 KB allocation under fragmentation 6
+
+- Step-Id: `20261212-1210-install-6a80-diagnosis`
+- Task: `INSTALL-6A80-20261212` (claimed)
+- When: '2026-12-12 12:04 CET' - '2026-12-12 12:10 CET'
+- Model: `Claude Opus 5.5`
+- Experiments on 07E7:
+  - Telemetry image (`CHOUPI_ENABLE_TELEMETRY=ON`, cycle `CYCLE:PASS mode=diagnostic sha256=bde04d1d…`): the JCSystem suite stopped at case 55 (`6D00`), so the sequence could not be replayed there, and the probe INSTALL succeeded. Not pursued further.
+  - Normal image restored (`8692cad2…`, `CYCLE:PASS mode=normal`). After restart, suite (74/0), and JCAlgTest install and delete:
+    - probe INSTALL with parameter `7F` (the constructor skips its `new byte[32767]`) succeeds;
+    - the default probe INSTALL fails with `6A80`.
+- Diagnosis:
+  - `Bytecodes::bc_newarray` calls `Heap::addArray`, which builds the whole array body in RAM. On `FullMemoryException` it raises SystemException NO_RESOURCE, which fails the INSTALL with `6A80`.
+  - A 32,767-byte array therefore needs about 32 KB of contiguous heap. After the suite's allocations and the block JCAlgTest's INSTALL leaves for the boot (`20261212-1204-install-6a80-repro`), no free block is that large, although about 118 KB is free in total.
+- Tried and ruled out: valgrind on the PC emulator panics (`Unknown interpreter call received`, `choupi/os/src/arch/host/emulator.rs:667`) because the emulator uses ptrace-based emulator calls.
+- Result: root-cause chain confirmed up to the retained block. The `tools/test-install-after-large-package-physical` regression stays red.
+- Decision: the next step needs ARM-side heap instrumentation to name the 28 KB block, or a design choice for allocating large persistent arrays. Kept claimed and recorded in TODO. Fix status is left to the independent reviewer.
+- Artifacts/logs: `artifacts/logs/cycle-choupi-20261212T110508Z.log` (telemetry), `artifacts/logs/cycle-choupi-20261212T110827Z.log` (normal restore).

@@ -223,7 +223,14 @@ normal image where practical. Measure before optimizing.
   restarts the firmware, runs the JCSystem suite, installs and deletes
   JCAlgTest (the first large package of the boot), and then the probe INSTALL
   fails with 6A80. LOAD alone retains nothing; the 28 KB comes from INSTALL
-  (the JCAlgTest constructor). Suspected heap fragmentation; not yet confirmed.
+  (the JCAlgTest constructor). Diagnosed (`20261212-1210-install-6a80-diagnosis`): in that state, the probe
+  INSTALL without its `new byte[32767]` (install parameter `7F`) succeeds and
+  the default INSTALL fails. `Heap::addArray` builds the whole array body in
+  RAM, so a ~32 KB contiguous block is needed, and the heap is fragmented
+  although ~118 KB is free. Next: identify the 28 KB block that JCAlgTest's
+  INSTALL leaves for the boot (needs ARM instrumentation: valgrind cannot run
+  the ptrace-based PC emulator), or avoid one contiguous RAM body for large
+  persistent arrays.
 - [ ] Confirm the native APDU API with unchanged applets on physical ARM.
   The generated ROM binds all 24 public APDU methods to C++. Host checks
   cover illegal transitions, short and extended metadata, Le, chaining,
