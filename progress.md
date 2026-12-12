@@ -46289,3 +46289,34 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: the profile now separates capability, remaining limits and evidence level.
 - Decision: documentation narrowing is not evidence for R01–R20. Fix status is left to the independent reviewer.
 - Artifacts/logs: none.
+
+## 2026-12-12 Check diagnostic-to-normal reconfigure and the normal release image 4
+
+- Step-Id: `20261212-0916-plan-diag-release`
+- Task: PLAN-DIAG-RELEASE (AC-02), [diagnostics contract](docs/diagnostics-migration-plan.md)
+- When: '2026-12-12 09:12 CET' - '2026-12-12 09:16 CET'
+- Model: `Claude Opus 5.5`
+- Change: none to code. Checks only.
+- Validation (clean worktree at `9c7bd8ad`):
+  - ARM:
+    - `tools/build arm --profile max_crypto` with telemetry, profiling and test hooks ON gave `mode=diagnostic`, with no warnings.
+    - The same command with no switches set gave `mode=normal`, with provenance telemetry, profiling and test hooks OFF and object deletion ON. `build.ninja` has no `CHOUPI_ENABLE_{TELEMETRY,PROFILING,TEST_HOOKS}` definition, while `CHOUPI_ENABLE_OBJECT_DELETION` appears on 196 compile lines.
+    - After deleting `build/arm`, a fresh normal build gave the same UF2 hash as the reconfigured one (`91b7e14c3831f351b5bfefb913af9427e9eb658337f39546166a0a41e334c3f1`), with identical effective CMake flags and provenance. The diagnostic cache leaves nothing behind.
+    - The UF2 differs from 07E7's `0df278b7…` (built from the same firmware sources at `fc6ec9bc`) only because the commit prefix is embedded in CPLC (`CHOUPI_CPLC_PERSONALIZER_EQUIPMENT_ID=0x9C7BD8AD`).
+  - PC: `tools/build-pc --profile max_crypto` with the three switches ON put `-DCHOUPI_ENABLE_{TELEMETRY,PROFILING,TEST_HOOKS}=1` on the compile lines, which is the positive control. Without them, the cache shows all three OFF with empty C/C++ flags, and no definition remains.
+  - Release image: `tools/package-empty-card-uf2` produced the empty-card UF2 `c55a600a…a019`. `tools/test-no-debug-traces --arch arm <package>` passed (`NO_DEBUG_TRACES:PASS sha256=91b7e14c…`). That run covers:
+    - provenance and the ELF hash;
+    - absence of the reclaim fault-injection symbol;
+    - no development trace markers;
+    - firmware bytes identical to the normal build;
+    - a fully erased storage image.
+  - 07E74C5D7A038DEC (normal image `0df278b7…`):
+    - A failed INSTALL (`--create` from a nonexistent package) returned a bare `6A82` with no data, as the contract requires.
+    - The DF7E version 2 health record before and after kept its last-error APDU number and CLA/INS at zero (the trace and last-error command fields), and its APDU count rose from 525 to 535.
+    - Two fields hold values in normal mode: last-error SW `6999` (from an earlier applet `select()` failure) and the error count of 3. The card-manager `6A82` changed neither. The contract zeroes only the command fields, so this is consistent, but the counter's scope (applet-level status words only) is undocumented.
+- Result: AC-02 flag isolation holds on ARM and PC after a diagnostic-to-normal reconfigure, and the exact normal empty-card UF2 passes the no-debug checker.
+- Decision: still open in PLAN-DIAG-RELEASE:
+  - the classification of the unconditional self-test output;
+  - documenting DF7E's error-count and last-SW scope;
+  - a link-map review for hooks without printable strings, beyond the reclaim symbol the checker covers.
+- Artifacts/logs: `artifacts/logs/plan-diag-release-20261212.log`.
