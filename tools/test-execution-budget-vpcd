@@ -31,6 +31,9 @@ args=(
   --apdu 8003000000 --expect-apdu-response 0000009000
   --apdu 8002000000 --expect-apdu-response 6400
   --apdu 8003000000 --expect-apdu-response 0000009000
+  # RV-20261106-25 / FLT-02: a null-array conversion failure in a sensitive
+  # native leaves the result unassigned; valid follow-up calls assign it again.
+  --apdu 8006000000 --expect-apdu-response 0100010100019000
 )
 printf 'VPCD:LOG %s\n' "${log}"
 start=$(date +%s)

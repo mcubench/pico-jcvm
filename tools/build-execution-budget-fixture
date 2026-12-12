@@ -7,6 +7,8 @@ repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 source_dir="${repo_root}/tests/fixtures/local/execution_budget_fixture"
 build_dir="${repo_root}/build/execution-budget-fixture"
 kit="$("${repo_root}/tools/fixture-path" toolchain.jc305)"
+# javacardx.security.SensitiveResult (INS 06) is JC 3.1: use the VM's API.
+api_classes="${repo_root}/build/choupi-pc/javacard-api"
 java8_home="${JAVA8_HOME:-${repo_root}/.local-toolchain/java8}"
 
 [[ -x "${java8_home}/bin/javac" ]] || {
@@ -16,7 +18,7 @@ java8_home="${JAVA8_HOME:-${repo_root}/.local-toolchain/java8}"
 mkdir -p "${build_dir}/classes" "${build_dir}/output"
 "${repo_root}/tools/env" "${java8_home}/bin/javac" \
   -source 1.7 -target 1.7 -Xlint:-options \
-  -classpath "${kit}/lib/api_classic.jar" \
+  -classpath "${kit}/lib/api_classic.jar:${api_classes}" \
   -d "${build_dir}/classes" "${source_dir}/ExecutionBudgetApplet.java" \
   > "${build_dir}/compile.log" 2>&1
 
@@ -30,7 +32,7 @@ cat > "${build_dir}/build.xml" <<EOF_ANT
           dir="\${basedir}/output" failonerror="true">
       <classpath><pathelement location="\${kit}/lib/tools.jar"/></classpath>
       <arg value="-i"/><arg value="-classdir"/><arg value="\${basedir}/classes"/>
-      <arg value="-exportpath"/><arg value="\${kit}/api_export_files"/>
+      <arg value="-exportpath"/><arg value="\${kit}/api_export_files:${api_classes}"/>
       <arg value="-d"/><arg value="\${basedir}/output"/><arg value="-out"/>
       <arg value="JCA"/><arg value="-applet"/>
       <arg value="0xA0:0x00:0x00:0x01:0x51:0x00:0x00:0x00:0x71:0x01"/>

@@ -6,6 +6,8 @@ import javacard.framework.ISO7816;
 import javacard.framework.ISOException;
 import javacard.framework.JCSystem;
 import javacard.framework.Util;
+import javacard.security.MessageDigest;
+import javacardx.security.SensitiveResult;
 
 /**
  * RV-20261106-14: interpreted infinite loops that only the VM execution
@@ -18,6 +20,10 @@ import javacard.framework.Util;
  * RV-20261106-26: INS 04 stores persistent boolean[] arrays of length 0, 1
  * and 5 (true; true,false,true,true,false); INS 05 returns their lengths and
  * elements as bytes, so they can be compared across a restart.
+ * RV-20261106-25 / FLT-02: INS 06 sets a SensitiveResult with a valid call,
+ * repeats the call with a null array (native argument conversion throws) and
+ * asserts the old value again, then makes a valid follow-up call. One byte per
+ * assertion, 01 if it held and 00 if it threw: expected 01 00 01 01 00 01.
  */
 public final class ExecutionBudgetApplet extends Applet {
   private short counter;
@@ -37,6 +43,15 @@ public final class ExecutionBudgetApplet extends Applet {
       }
     }
     new ExecutionBudgetApplet().register();
+  }
+
+  private static byte holds(short value) {
+    try {
+      SensitiveResult.assertEquals(value);
+      return 1;
+    } catch (SecurityException unassigned) {
+      return 0;
+    }
   }
 
   private void spin() {
@@ -86,6 +101,31 @@ public final class ExecutionBudgetApplet extends Applet {
           buffer[offset++] = flags5[i] ? (byte) 1 : (byte) 0;
         }
         apdu.setOutgoingAndSend((short) 0, offset);
+        return;
+      }
+      case 0x06: {
+        MessageDigest digest =
+            MessageDigest.getInstance(MessageDigest.ALG_SHA_256, false);
+        byte[] none = null;
+        Util.arrayCompare(buffer, (short) 0, buffer, (short) 0, (short) 1);
+        buffer[16] = holds((short) 0);
+        try {
+          Util.arrayCompare(none, (short) 0, buffer, (short) 0, (short) 1);
+        } catch (NullPointerException expected) {
+        }
+        buffer[17] = holds((short) 0);
+        Util.arrayCompare(buffer, (short) 0, buffer, (short) 0, (short) 1);
+        buffer[18] = holds((short) 0);
+        digest.doFinal(buffer, (short) 0, (short) 1, buffer, (short) 32);
+        buffer[19] = holds((short) 32);
+        try {
+          digest.doFinal(buffer, (short) 0, (short) 1, none, (short) 0);
+        } catch (NullPointerException expected) {
+        }
+        buffer[20] = holds((short) 32);
+        digest.doFinal(buffer, (short) 0, (short) 1, buffer, (short) 32);
+        buffer[21] = holds((short) 32);
+        apdu.setOutgoingAndSend((short) 16, (short) 6);
         return;
       }
       default:
