@@ -22,9 +22,11 @@ a runner started with `PICO_JCVM_PCSC_OWN_RUN=<Step-Id>` ignores only that entry
   `bb16dc1f…b388` from `20261211-2215-dr09-native-workspace-fault`
   (`CYCLE:PASS`). The cycle preserved installed storage.
 - 07E74C5D7A038DEC (reader suffix `01 00`) runs normal max_crypto UF2
-  `9ad3c98d…9537` from `20261212-1955-ccid-abort` (`CYCLE:PASS`). The isolated
-  source was `6f9c103c`; installed storage was preserved. Raw ABORT execution
-  is blocked by libusb device access and pcscd interface ownership.
+  `e41f8069…9f89` from `20261212-2034-rv47-abort-alias-reuse` (`CYCLE:PASS`,
+  18 runtime checks). Same-CAP nested SIO abort/commit, reader/package
+  reinstall, the original abort-alias suite and cleanup passed. Installed
+  storage was preserved. Raw ABORT execution remains blocked by libusb device
+  access and pcscd interface ownership.
 
 ## Work in progress
 

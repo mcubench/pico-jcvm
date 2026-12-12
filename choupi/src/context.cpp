@@ -549,14 +549,20 @@ std::vector<TransactionAllocation> transaction_allocations;
 // JCRE 7.6.3: references to objects created in an aborted transaction become
 // null. Persistent fields were rolled back already; null the typed stack slots
 // and transient reference arrays, which no record snapshot covers.
-// shortcut: bytecode, makeTransient* and buildKey allocations are tracked,
-// and only this context's stack is scanned (inventory G28); extend
-// noteTransactionAllocation callers if an applet relies on those cases.
+// shortcut: bytecode, makeTransient* and buildKey allocations are tracked;
+// extend noteTransactionAllocation callers if an applet relies on other cases.
 void on_applet_transaction_end(const bool aborted) {
   if (aborted) {
     for (const auto &allocation : transaction_allocations) {
       allocation.context->getStack().nullReference(
           allocation.reference, allocation.context->getAppletPackageID());
+      for (Context *context : retained_contexts) {
+        if (context != nullptr && context != allocation.context) {
+          context->getStack().nullReference(
+              allocation.reference, allocation.context->getAppletPackageID(),
+              false);
+        }
+      }
       allocation.context->getHeap().nullTransientReferences(allocation.reference);
       // B9: other contexts may hold it in volatile arrays or fields.
       Heap::nullAbortedForeignReferences(allocation.context->getAppletPackageID(),

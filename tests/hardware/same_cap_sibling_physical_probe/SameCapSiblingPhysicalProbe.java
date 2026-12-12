@@ -98,6 +98,21 @@ public final class SameCapSiblingPhysicalProbe {
       expect(channel.transmit(new CommandAPDU(hex("8020000000"))),
              "000012340056123456789000", "initialStaticValues");
 
+      selected = select(channel, READER_AID);
+      if (selected.getSW() != 0x9000) {
+        throw new AssertionError("reader reselect before abort failed: " +
+                                 hex(selected.getBytes()));
+      }
+      expect(channel.transmit(new CommandAPDU(hex("8023000000"))), "0101019000",
+             "nestedSioAbortNullsAndRejectsDereference");
+      selected = select(channel, READER_AID);
+      if (selected.getSW() != 0x9000) {
+        throw new AssertionError("reader reselect before commit failed: " +
+                                 hex(selected.getBytes()));
+      }
+      expect(channel.transmit(new CommandAPDU(hex("8023010000"))), "0101019000",
+             "nestedSioCommitKeepsReturnedObject");
+
       selected = select(channel, WRITER_AID);
       if (selected.getSW() != 0x9000) {
         throw new AssertionError("writer SELECT failed: " + hex(selected.getBytes()));
@@ -111,7 +126,7 @@ public final class SameCapSiblingPhysicalProbe {
       }
       expect(channel.transmit(new CommandAPDU(hex("8020000000"))),
              "000012350157123456799000", "siblingObservesStaticUpdate");
-      System.out.println("SAME_CAP_PHYSICAL:PASS sibling_sio_identity static_values static_update");
+      System.out.println("SAME_CAP_PHYSICAL:PASS sibling_sio_identity static_values static_update nested_sio_abort nested_sio_commit");
     } finally {
       card.disconnect(false);
     }

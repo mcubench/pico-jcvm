@@ -150,7 +150,23 @@ def main() -> int:
                     f"{response.hex().upper()} expected 0000123602581234567A9000"
                 )
             print("TEST:PASS retained sibling contexts observe updated package static state")
-            checks = 6
+            for commit in (False, True):
+                select(connection, READER_AID,
+                       "select reader for nested SIO transaction return")
+                command = bytes.fromhex("8023010000" if commit else "8023000000")
+                response = vpcd.exchange(
+                    connection, command,
+                    "commit nested SIO return" if commit else
+                    "abort nested SIO return")
+                if response != bytes.fromhex("0101019000"):
+                    raise RuntimeError(
+                        "nested SIO transaction return checks failed: "
+                        f"commit={commit} response={response.hex().upper()} "
+                        "expected 0101019000")
+                print("TEST:PASS nested SIO return " +
+                      ("survives commit" if commit else
+                       "is null and rejects dereference after abort"))
+            checks = 8
             if os.environ.get("SAME_CAP_TEST_OBJECT_DELETION") == "1":
                 select(connection, WRITER_AID, "select writer for deletion probe")
                 response = vpcd.exchange(connection, bytes.fromhex("8030000000"),

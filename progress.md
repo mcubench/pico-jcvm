@@ -47316,3 +47316,16 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The focused fixture returned 00FEA55A / 9000 on both the prior Java image and the native image after testing null-to-ServiceException mapping and repeated setProcessed calls. All 124 pinned Service API calls passed on the native image. Fixture cleanup restored the starting registry.
 - Decision: Keep the native transition and the compatible APDU state behavior.
 - Artifacts/logs: `build/basic-service-processed-results/`; `build/basic-service-processed-arm-warm.log`; `build/basic-service-processed-unit.log`.
+
+## 2026-12-12 Complete RV-47 cross-context abort alias and handle reuse coverage 56 min
+
+- Step-Id: `20261212-2034-rv47-abort-alias-reuse`
+- Task: `RV-20261106-47`, SPEC INV-14/15/19 and the remaining nested/SIO return and direct handle-reuse gaps.
+- When: '2026-12-12 20:34 CET' - '2026-12-12 21:30 CET'
+- Model: `kimi`
+- Change: Abort cleanup now scans every retained context's stack for references created by the allocating context. Foreign scans require the allocating package's provenance and do not clear unrelated current-owner references with coincident numeric handles. A native regression returns a server allocation into a client stack, aborts, verifies the alias is null, runs coordinated GC after unwinding the test frame, and reallocates the exact same numeric handle. The same-CAP fixture adds a three-frame SIO allocation return, with abort, local alias, null dereference and commit checks.
+- Validation: In a detached pre-fix worktree at `6e1b35ca`, the new native case reported `TEST:FAIL abort_sio_result_null_before_reclaimed_handle_reuse`; the fixed full persistent-transaction suite reported `TEST:SUMMARY fail=0`. Same-CAP VPCD passed 8/8, restart 7/7, delete/reinstall 9/9 and export-offset recovery passed. All 102 fixture pins passed. Normal max_crypto ARM builds had no C/C++ warnings. On 07E74C5D7A038DEC, UF2 SHA-256 `e41f8069630e46f5f1539d14071b6356c7dae93f7fe80fa9bace4c959b790f89` passed `CYCLE:PASS target=choupi firmware=jcvm mode=normal` with 18 runtime checks before and after diagnostic profiling. Same-CAP physical abort/commit, reader/package reinstall and cleanup passed; the original persistent-boolean/abort-alias physical suite passed 12/12 with cleanup.
+- Persistence telemetry: Diagnostic UF2 `96d8e9cad7e5684a4f525838c51e2ddead6933c913d4e3bf6baccf47b813e858` passed its cycle and the same-CAP physical probe. The INS 23 abort APDU reported `sync_bytes=0 journal_bytes=0`; the INS 23 commit APDU also reported `sync_bytes=0 journal_bytes=0`. Diagnostic results are not acceptance evidence.
+- Result: The recorded nested/SIO and direct stale-handle proof gaps are implemented and covered on host, VPCD and the normal physical image.
+- Decision: Leave RV-47 open only for independent review; the reviewer sets fix status.
+- Artifacts/logs: `build/rv47-prefix-test.log`, `build/rv47-persistent-transaction.log`, `build/rv47-samecap-vpcd.log`, `build/rv47-samecap-{restart,delete-reinstall}.log`, `build/rv47-cap-export-offset.log`, `build/rv47-{cycle,samecap-physical,abort-alias-physical,fixture-verify}.log`, `artifacts/logs/rv47-abort-alias-profiling-serial.log`, `build/rv47-profiling-{build,cycle,physical}.log`, and `build/rv47-final-{arm-build,cycle}.log`.

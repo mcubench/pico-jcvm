@@ -218,6 +218,42 @@ int main() {
   }
 
   {
+    // RV-47: an SIO result may live in the caller's stack, not the allocating
+    // server's stack. Abort must invalidate it before its handle can be reused.
+    using jcvm::FlashMemory_Handler;
+    jcvm::Context server(0x73, 0x33);
+    jcvm::Context client(0x74, 0x34);
+    const uint8_t client_code[] = {0};
+    client.getStack().push_Frame(0, 0, 1, client_code, client_code,
+                                 client_code + 1);
+    jcvm::jref_t stale_alias;
+    jcvm::jref_t created;
+    jcvm::jref_t replacement;
+    bool began = false;
+    bool aborted = false;
+    bool reclaimed = false;
+    try {
+      began = FlashMemory_Handler::beginAppletWriteTransaction();
+      created = server.getHeap().addInstance(
+          jcvm::JC_Instance(server.getHeap(), 0x33, 7));
+      server.noteTransactionAllocation(created);
+      client.getStack().push_Reference(created, 0x33);
+      aborted = FlashMemory_Handler::abortAppletWriteTransaction();
+      stale_alias = client.getStack().get_Pushed_ReferenceValue(1).reference;
+      client.getStack().unwind();
+      jcvm::Context *contexts[] = {&server, &client};
+      const auto summary = server.collectHeaps(contexts, 2);
+      reclaimed = summary.complete && summary.instances_reclaimed == 1;
+      replacement = server.getHeap().addInstance(
+          jcvm::JC_Instance(server.getHeap(), 0x33, 7));
+    } catch (jcvm::Exceptions) {
+    }
+    expect(began && aborted && stale_alias.isNullPointer() && reclaimed &&
+               replacement == created,
+           "abort_sio_result_null_before_reclaimed_handle_reuse");
+  }
+
+  {
     using jcvm::FlashMemory_Handler;
     using persistent_transaction_test::read;
     using persistent_transaction_test::read_durable;
