@@ -47231,3 +47231,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The diagnostic flash-write window is complete for the measured repeats. Physical live counts are verified only for aliases. Keep the four prior normal-image inventory results as acceptance evidence.
 - Decision: Continue with the remaining normal-image C5 restart cases. Keep incomplete diagnostic handle sampling open.
 - Artifacts/logs: `build/resource02-profile-isolated/build/resource02-physical.{0KbVhj,VbN6LF,XTCX5h,Bd28O3}/serial.log`; `build/resource02-profile-cycle.log`; `build/resource02-physical-isolated/build/resource02-normal-restore-runtime.log`.
+
+## 2026-12-12 Verify RESOURCE-02 C5 across two cold restarts
+
+- Step-Id: `20261212-2023-resource02-c5-results`
+- Task: RESOURCE-02 C5
+- When: '2026-12-12 20:20 CET' - '2026-12-12 20:23 CET'
+- Model: `GPT-6`
+- Change: Run the maintained JCTransactionProbe from an empty-card baseline on the reserved EE11 token. Restart twice through chip-pinned, read-only storage inventories.
+- Validation: Fixtures verified. The exact normal max_crypto application UF2 was `d419a3179fbf324fafe4bd1ad4544e88bca9727f94a29f3d3476bd6be149a2bd`, empty-card package `b78e6095d457bb20e0ef3c709d76da73985d0c04291384a709fa81d0055de47b`, probe CAP `8cdcdd83016aee031911d19de72dcea0e565c7a602a7d21927f555959646ebb3`. Both inventories had clean journal tails and the same chip returned at each boot.
+- Result: APDUs 5F, 60, 61 and 62 each returned 01 / 9000. The retained array survived abort, a cold restart and a later allocation with a different identity. The values in reference slots 0 and 256 stayed distinct across the second restart. Package-only cleanup returned 6985. Recursive deletion was limited to the owned test package and restored the exact ISD-only baseline.
+- Decision: C5 physical restart cases are covered. The separate numeric AES and RSA live-handle checks remain open.
+- Artifacts/logs: `build/resource02-c5-physical/run.log`, `abort-inventory.txt`, `wide-inventory.txt`, and `cleanup.log` in the same directory.
