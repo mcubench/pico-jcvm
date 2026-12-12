@@ -87,3 +87,31 @@ pcsc_refresh_if_reader_missing() {
   fi
   sudo -n "${helper}"
 }
+
+# INV-25 (daily review 2026-12-12 #16): log chip, exact reader, image SHA-256,
+# profile and mode, after checking that the token's CPLC source ID matches the
+# local build/arm image, so the logged hash describes the image the token runs.
+# shortcut: the CPLC ID is the build's HEAD prefix, so a dirty-tree or other-
+# profile build of the same commit also matches; record per-flash hashes if needed.
+physical_identity() {
+  local reader="$1" log="$2" chip provenance uf2 expected cplc actual
+  chip="$(sed -nE 's/^Pico 2 CHOUPI CCID \[JCVM CCID\] \(([0-9A-F]{16})\) [0-9]{2} 00$/\1/p' <<<"${reader}")"
+  [[ -n "${chip}" ]] || die "not an exact Pico JCVM reader name: ${reader}"
+  provenance="${repo_root}/build/arm/build-provenance.txt"
+  uf2="${repo_root}/build/arm/pico2_choupi.uf2"
+  [[ -s "${provenance}" && -s "${uf2}" ]] || die "no build/arm image provenance; run tools/build arm"
+  expected="$(sed -n 's/^cplc_source_id=0x//p' "${provenance}")"
+  "${repo_root}/tools/env" javac -d "${repo_root}/build/apdu-timer" \
+    "${repo_root}/tests/hardware/ApduTimer.java"
+  cplc="$(timeout 30s "${repo_root}/tools/env" java -cp "${repo_root}/build/apdu-timer" ApduTimer \
+    "${reader}" SELECT=00A4040000 CPLC=80CA9F7F00 |
+    sed -nE 's/^APDU:RESULT label=CPLC round=0 sw=9000 data=9F7F2A([0-9A-F]{84}) .*/\1/p')" || true
+  [[ ${#cplc} -eq 84 ]] || die "cannot read CPLC from ${reader}"
+  actual="${cplc:76:8}${cplc:60:8}"
+  [[ "${actual}" == "${expected}" ]] ||
+    die "token image ${actual} is not the local build/arm image ${expected}; flash it or rebuild"
+  printf 'PHYSICAL:IDENTITY chip_id=%s reader=%s uf2_sha256=%s profile=%s mode=%s cplc_source_id=0x%s\n' \
+    "${chip}" "${reader}" "$(sha256sum "${uf2}" | awk '{print $1}')" \
+    "$(sed -n 's/^profile=//p' "${provenance}")" "$(sed -n 's/^mode=//p' "${provenance}")" \
+    "${actual}" | tee -a "${log}"
+}

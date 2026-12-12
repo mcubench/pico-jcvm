@@ -19,6 +19,8 @@ cp_dir="${repo_root}/build/external-test/pico2-jcvm-ectester-39fd4199_20261126/t
 [[ -f "${cp_dir}/ExactReader.class" ]] || die "missing ${cp_dir}/ExactReader.class"
 out="${repo_root}/artifacts/results/ectester-$(date -u +%Y%m%dT%H%M%SZ)"
 mkdir -p "${out}"
+pcsc_refresh_if_reader_missing "${reader}"
+physical_identity "${reader}" "${out}/identity.log"
 gp=("${repo_root}/tools/env" java -jar "${repo_root}/.local-toolchain/globalplatformpro/tool/target/gp.jar" "--reader=${reader}")
 # Arm cleanup only once a listing proves the package is not someone else's.
 listing="$(timeout 45 "${gp[@]}" --list 2>&1)" || die "initial GP listing failed"

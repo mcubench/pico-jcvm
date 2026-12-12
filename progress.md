@@ -46017,3 +46017,17 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: partial or wrong-payload runs no longer produce timing lines.
 - Decision: fix status is left to the independent reviewer. The wrapper's `FIRMWARE_SHA256` hashes the local `build/arm` UF2 (`7b720d32…` here), not the token's image (`b546d940…a6ee`). That is finding 16's evidence gap and is still open.
 - Artifacts/logs: `artifacts/logs/branch-rescan-physical-20261212T072149Z.log`.
+
+## 2026-12-12 Physical wrappers log and check full image identity 4
+
+- Step-Id: `20261212-0827-dr12-wrapper-identity`
+- Task: DR-12-WRAPPER-CLEANUP (daily review 2026-12-12 finding 16) · INV-25 / INV-27
+- When: '2026-12-12 08:23 CET' - '2026-12-12 08:27 CET'
+- Model: `Claude Opus 5.5`
+- Change:
+  - New `physical_identity <reader> <log>` in `tools/common.sh`. It requires an exact `Pico 2 CHOUPI CCID [JCVM CCID] (<16-hex chip>) NN 00` reader and reads the token's CPLC (`80CA9F7F00` from the ISD). It refuses unless the CPLC source ID equals `cplc_source_id` in `build/arm/build-provenance.txt`, then logs `PHYSICAL:IDENTITY` with chip, full reader, full UF2 SHA-256, profile, mode and CPLC ID.
+  - Called by `measure-orphan-sweep`, `measure-service-gap`, `measure-heap-graph`, `measure-rsa-crt-timing`, `run-ectester` (`<out>/identity.log`), `test-dup-x`, `test-same-cap-library-static`, `test-static-offset`, `test-cap-malformed` and `measure-branch-rescan`. The last two wrappers' own chip/hash lines are replaced; those hashed `build/arm` without checking that the token ran it.
+- Validation: run from the main checkout (`build/arm` CPLC `83B3929B…`) against 07E74C5D7A038DEC (CPLC `99976CDE…`), `test-cap-malformed-physical` stops with `token image … is not the local build/arm image`. From the clean worktree whose `build/arm` is the flashed image, `test-cap-malformed-physical` reaches `CAP_MALFORMED_PHYSICAL:PASS` and `measure-branch-rescan-physical` passes, with `CLEANUP_PASS`. Both logs carry `uf2_sha256=b546d940…a6ee profile=max_crypto mode=normal cplc_source_id=0x99976CDE552116B1`. An inexact reader name is refused. `bash -n` on all eleven files.
+- Result: these wrappers now record INV-25 identity and mode, and a run against a token whose image differs from the local build no longer logs the wrong hash.
+- Decision: the CPLC ID is the build's HEAD prefix, so a dirty-tree build or a build of the same commit with other flags still matches (`shortcut:` comment in the helper). `test-sio-cross-aid-physical` is not changed while another session has uncommitted edits in it. Fix status is left to the independent reviewer.
+- Artifacts/logs: `artifacts/logs/cap-malformed-physical-20261212T072553Z.log`, `artifacts/logs/branch-rescan-physical-20261212T072613Z.log`.

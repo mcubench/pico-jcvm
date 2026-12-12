@@ -65,6 +65,7 @@ vectors="${build}/physical.tsv"
 
 echo "DUP_X_PHYSICAL:START reader=${reader}"
 pcsc_refresh_if_reader_missing "${reader}"
+physical_identity "${reader}" /dev/null
 gp --list >"${list_log}" 2>&1 || die "initial GPPro list failed; see ${list_log}"
 if grep -Eq "(APP|PKG): (${package_aid}|${applet_aid}) " "${list_log}"; then
   die "dup_x fixture is already present; refusing to replace it"

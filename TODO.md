@@ -607,9 +607,13 @@ without changing independent or formal verdicts.
 - [ ] **DR-12-WRAPPER-CLEANUP · INV-27.** Findings 11–13 implemented,
   awaiting independent review (`20261212-0821-dr12-wrapper-cleanup`).
   Finding 15 (branch-rescan sample and payload checks) also implemented
-  (`20261212-0826-dr12-branch-rescan`). Open from the same review: 14 (SIO
-  same-AID reinstall cleanup) and 16 (wrapper identity and mode logging;
-  e.g. branch-rescan hashes the local `build/arm` UF2, not the token's).
+  (`20261212-0826-dr12-branch-rescan`), and finding 16 for ten wrappers
+  (`20261212-0827-dr12-wrapper-identity`): `physical_identity` in
+  `tools/common.sh` checks the token's CPLC source ID against `build/arm`
+  and logs chip, reader, UF2 SHA-256, profile and mode. Wrappers now
+  refuse a token not running the local `build/arm` image. Open:
+  finding 14 and the finding-16 call in `tools/test-sio-cross-aid-physical`
+  (file has another session's uncommitted edits).
 
 ## Open review acceptance
 

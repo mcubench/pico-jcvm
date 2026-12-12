@@ -90,6 +90,7 @@ PY
 
 echo "LIBSTATIC_PHYSICAL:START reader=${reader}"
 pcsc_refresh_if_reader_missing "${reader}"
+physical_identity "${reader}" /dev/null
 gp --list >"${list_log}" 2>&1 || die "initial GPPro list failed; see ${list_log}"
 for aid in "${sibling_pkg}" "${foreign_pkg}" "${writer_aid}" "${reader_aid}" "${foreign_aid}" "${failing_aid}"; do
   if grep -Eq "(APP|PKG): ${aid} " "${list_log}"; then

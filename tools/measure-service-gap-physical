@@ -39,6 +39,7 @@ trap cleanup EXIT
 
 "${repo_root}/tools/build-jcsystem-transaction-probe" > "${log}.build" 2>&1 || die "probe build failed"
 pcsc_refresh_if_reader_missing "${reader_name}"
+physical_identity "${reader_name}" "${log}"
 listing="$(timeout 30s "${gp[@]}" --list 2>&1)" || die "GPPro list failed"
 grep -Fq "${package_aid}" <<<"${listing}" && die "probe package already present"
 cleanup_armed=1

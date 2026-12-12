@@ -16,6 +16,7 @@ log="${repo_root}/artifacts/logs/cap-malformed-physical-$(date -u +%Y%m%dT%H%M%S
 exec > >(tee "${log}") 2>&1
 gp=("${repo_root}/tools/env" java -jar "${gp_jar}" "--reader=${reader}")
 pcsc_refresh_if_reader_missing "${reader}"
+physical_identity "${reader}" /dev/null
 timeout 45 "${gp[@]}" --list > "${build_dir}/list-before.txt" 2>&1 ||
   die "initial GPPro list failed"
 grep -qi "${package_aid}" "${build_dir}/list-before.txt" &&

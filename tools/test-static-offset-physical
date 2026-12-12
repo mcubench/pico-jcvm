@@ -24,6 +24,7 @@ gp=(timeout --signal=TERM --kill-after=5s 120s
 exec > >(tee "${log}") 2>&1
 printf 'STATIC_OFFSET_PHYSICAL:START reader=%s\n' "${reader_name}"
 pcsc_refresh_if_reader_missing "${reader_name}"
+physical_identity "${reader_name}" /dev/null
 
 "${gp[@]}" --list > "${log}.list" 2>&1 || die "GPPro list failed"
 for aid in "${lib_aid}" "${client_aid}"; do

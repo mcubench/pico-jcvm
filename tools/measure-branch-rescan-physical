@@ -9,8 +9,6 @@ source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 require_host_usb_access
 [[ $# -eq 1 ]] || die "usage: PICO_JCVM_HOST_USB_ACCESS=1 ./tools/measure-branch-rescan-physical '<exact PC/SC reader name>'"
 reader_name="$1"
-chip_id="$(sed -nE 's/.*\(([0-9A-Fa-f]{16})\).*/\1/p' <<<"${reader_name}")"
-[[ -n "${chip_id}" ]] || die "reader name carries no 16-hex chip ID"
 package_aid="A000000151000B00"
 applet_aid="A000000151000B0001"
 gp_jar="${repo_root}/.local-toolchain/globalplatformpro/tool/target/gp.jar"
@@ -51,10 +49,7 @@ pcsc_refresh_if_reader_missing "${reader_name}"
 list="$(timeout 30s "${gp[@]}" --list 2>&1)" || die "GPPro list failed"
 grep -Fq "${package_aid}" <<<"${list}" &&
   die "probe package ${package_aid} already present; refusing to replace it"
-# INV-25 (daily review 2026-12-11 #8): token and firmware identity in the result log.
-printf 'PHYSICAL:IDENTITY chip_id=%s reader=%s\n' "${chip_id}" "${reader_name}" | tee -a "${log}"
-printf 'FIRMWARE_SHA256 %s\n' \
-  "$(sha256sum "${repo_root}/build/arm/pico2_choupi.uf2" | awk '{print $1}')" | tee -a "${log}"
+physical_identity "${reader_name}" "${log}"
 cleanup_armed=1
 timeout 120s "${gp[@]}" --install "${cap}" >>"${log}" 2>&1 || die "install failed; see ${log}"
 "${repo_root}/tools/env" javac -d "${base}/timer" "${repo_root}/tests/hardware/ApduTimer.java"
