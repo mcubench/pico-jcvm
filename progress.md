@@ -47251,3 +47251,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: No product-source conflict occurred; `git diff --check` passed before committing the merge.
 - Result: The validated REV6-A1 history is integrated by merge with current remote tip `95e74d7f` without discarding concurrent work.
 - Decision: Publish the fast-forwardable integrated history, then claim the next unclaimed task.
+
+## 2026-12-12 Record remote refresh merge resolution 2 min
+
+- Step-Id: `20261212-1958-rev6-a1-merge-record`
+- Task: REV6-A1 session continuity.
+- When: '2026-12-12 19:56 CET' - '2026-12-12 19:58 CET'
+- Model: `kimi`
+- Change: Record the merge-only commit's conflict resolution in a non-merge follow-up so repository metadata validation can inspect the added progress record.
+- Validation: `git diff --check` and the staged merge whitespace check passed before merge commit `69745794`. No source conflicts or unresolved files remained.
+- Result: Remote refresh integration and its evidence record are complete; no additional hardware result is claimed.
