@@ -46981,3 +46981,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The check requires fixture cleanup and preservation of the original failure status. The previous implementation commit's Step-Id and Agent-Model lines are separated by a blank line, so Git does not parse both as trailers.
 - Decision: Keep physical confirmation with the next normal-image SIO run.
 - Artifacts/logs: none
+
+## 2026-12-12 Classify the archived ECTester compatibility results 5 min
+
+- Step-Id: `20261212-1439-ectester-classification`
+- Task: PROFILE-01
+- When: '2026-12-12 14:34 CET' - '2026-12-12 14:39 CET'
+- Model: `GPT-6`
+- Change: Recounted all 12 XML reports from `20261126-1843-ectester-full-05fb3d0b` and compared the reported domains with the native group table.
+- Validation: 309/413 top-level groups succeeded. Of the 104 other groups, 78 report “No support”, and 25 exercised domains outside the native group table, including Brainpool, Koblitz, custom MNT and cofactor curves. The remaining group is secp224r1 compression. Its uncompressed agreement controls pass, its compressed inputs are outside the documented prime restriction, and the hybrid results retain the archived ECTester encoding caveat. The XML counts match `suite-summary.tsv`.
+- Result: The archived compatibility gaps match the documented P-224 compression limit and the named-domain implementation. The CAP and reader distribution JAR hashes match the archived inputs.
+- Decision: Close the historical classification. Keep PROFILE-02 deferred and retain CAPIN-06 for fixture pinning and candidate evidence. This review used archived development-card data.
+- Artifacts/logs: `artifacts/results/ectester-full-05fb3d0b-9795/`. CAP SHA-256 `0b4d493607dd9d4ff0234fca344a6d086c606c90670b608fad2906a4afd6d708`. Reader JAR SHA-256 `6b8281dbfa1967733150da42f8fc9477e00ceb75877f6fdabd6b6e4667106c7c`.
