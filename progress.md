@@ -45938,3 +45938,21 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: an allocation failure on the durable PIN path is a controlled NO_RESOURCE that leaves the retry count unchanged, and the next check works. ARM allocation failure itself is shown only on the emulator; the hook is PC-only like the other OwnerPIN hooks. No persistent-write sequence changed (same records and commits), so `CHOUPI:FS_APDU` metrics were not collected.
 - Decision: fix status is left to the independent reviewer.
 - Artifacts/logs: `artifacts/logs/{dr12-ownerpin-ram-scratch-alloc-vpcd,dr12-ownerpin-ram-cycle-07E7,dr12-ownerpin-ram-physical-07E7,jcsystem-transaction-physical-20261212T065531Z}.log`.
+
+## 2026-12-12 Roll back a failed legacy array migration 9
+
+- Step-Id: `20261212-0808-dr12-legacy-migration`
+- Task: DR-12-LEGACY-MIGRATION (daily review 2026-12-12 finding 3) · RV17-OOM · INV-13 / INV-14 / SEC_INV_005 / SEC_INV_017
+- When: '2026-12-12 07:59 CET' - '2026-12-12 08:08 CET'
+- Model: `Claude Opus 5.5`
+- Change:
+  - Storing a restored legacy array (body stored under its referencing field) into that field migrates it: a new stable body is written, the live array is retargeted to it, then an alias replaces the legacy body. When the alias write failed, the array stayed on the new body while the field still named the legacy one, and the new body was left behind.
+  - The migration now runs inside `publish_fresh_body` (the RV17-OOM rollback: recovery scope, erase of the unpublished body prefix, deferred release of RAM copies). On any failure the live array gets its legacy tag back from a copy taken before the migration (`JC_Array::copyPersistentTag` / `restorePersistentTag`, so the restore does not allocate) and its cached metadata is invalidated.
+  - Only legacy reference arrays reach this point: a legacy primitive array cannot be re-serialized from flash (`JC_Array::getData` throws `RuntimeException` for a persistent array), so it fails before any retarget. That pre-existing limit is recorded in TODO, not changed.
+- Validation (clean worktree at `99976cde` plus this diff):
+  - New host regression in `tests/unit/persistent_transaction`: a legacy `Object[1]` body is seeded under the field of a persisted root and restored; storing it into its own field with the alias write failing (`fail_write_after(1)`, failed tag = the field). Before the fix 3 checks fail: `failed_legacy_migration_keeps_array_on_legacy_body`, `failed_legacy_migration_leaves_no_orphan_body` (a record exists under field + `ff ff`) and `store_after_failed_legacy_migration_survives_restart`. After the fix all pass.
+  - `./tools/test-persistent-transaction` `fail=0`; `./tools/test-security-unit --tier unit` pass=48 fail=0.
+  - Normal max_crypto ARM build without C/C++ warnings. On 07E74C5D7A038DEC (reader suffix `01 00`): `CYCLE:PASS target=choupi firmware=jcvm mode=normal sha256=b546d940983e159b7559af98f2492b23bdfd42b8de0bbe5404d8d001e762a6ee`, 18 × `TEST:PASS choupi_runtime`; `tools/test-jcsystem-transaction-physical` 42/0 with `CLEANUP_PASS`.
+- Result: a failed migration leaves the live array, the field and the store consistent, with no orphan body; a later store through the handle survives restart. Success-path records are unchanged. `CHOUPI:FS_APDU` metrics were not measured: reaching this path on hardware needs pre-migration legacy storage, which no archived state provides (see REV6-D RTK-H04).
+- Decision: fix status is left to the independent reviewer.
+- Artifacts/logs: `artifacts/logs/{dr12-legacy-migration-persistent-transaction,dr12-legacy-migration-unit-tier,dr12-legacy-migration-cycle-07E7,jcsystem-transaction-physical-20261212T070622Z}.log`.

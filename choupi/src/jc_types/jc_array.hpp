@@ -273,6 +273,10 @@ public:
   /// this body failed and its records were erased. The live copy is
   /// authoritative again. No-op without a live copy (fails closed later).
   void abandonPersistentTag() noexcept;
+  /// DR-12-LEGACY-MIGRATION: the current tag, copied before a migration so
+  /// that a failed one can put it back without allocating.
+  SmallBytes copyPersistentTag() const { return this->persistent_tag; }
+  void restorePersistentTag(SmallBytes &&tag) noexcept;
   /// Whether this array already has a canonical persistent identity.
   bool hasPersistentTag() const noexcept { return this->has_persistent_tag; }
 

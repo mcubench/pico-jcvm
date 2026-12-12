@@ -2085,8 +2085,19 @@ void FlashMemory_Handler::setPersistentField_Reference(const fs::Tag &tag,
       // cleared or retargeted while aliases still refer to the same object.
       const fs::Tag body_tag = persistent_array_body_tag(
           tag, allocate_persistent_array_identity());
-      FlashMemory_Handler::setPersistentField_Array(body_tag, *array, heap);
-      write_persistent_array_alias(tag, body_tag);
+      // DR-12-LEGACY-MIGRATION: until the alias is written the field still
+      // names the legacy body. On failure the new body is erased and the
+      // live array goes back to the legacy tag (copied now: no allocation).
+      SmallBytes legacy_tag = array->copyPersistentTag();
+      try {
+        publish_fresh_body(body_tag, heap, [&] {
+          FlashMemory_Handler::setPersistentField_Array(body_tag, *array, heap);
+          write_persistent_array_alias(tag, body_tag);
+        });
+      } catch (...) {
+        array->restorePersistentTag(std::move(legacy_tag));
+        throw;
+      }
       return;
     }
     const fs::Tag body_tag = persistent_array_body_tag(

@@ -589,11 +589,13 @@ without changing independent or formal verdicts.
   regression returns NO_RESOURCE with the count unchanged; ARM injection
   is not available.
 - [ ] **DR-12-LEGACY-MIGRATION · RV17-OOM · INV-13/14 / SEC_INV_005/017.**
-  **In progress (Claude, 2026-12-12).** Daily review 2026-12-12 finding 3:
-  migrating a restored legacy array to a stable body retargets the live
-  array before the alias write; if that write fails the handle diverges
-  from the field and the new body is orphaned. Restore the old tag, erase
-  the unpublished body, and cover mutation and restart after the failure.
+  Implemented, awaiting independent review. Daily review 2026-12-12 finding
+  3: a failed legacy array migration left the live array on an orphaned new
+  body. It now rolls back like a fresh promotion and restores the legacy tag
+  (`20261212-0808-dr12-legacy-migration`). Open: a legacy primitive array
+  stored into its own field fails with `RuntimeException`, because a
+  persistent array cannot be re-serialized from flash. Physical evidence
+  needs legacy storage.
 
 ## Open review acceptance
 

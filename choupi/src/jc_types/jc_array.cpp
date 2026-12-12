@@ -281,6 +281,15 @@ void JC_Array::abandonPersistentTag() noexcept {
   if (!this->isTransientArray()) this->setPersistent(false);
 }
 
+void JC_Array::restorePersistentTag(SmallBytes &&tag) noexcept {
+  this->persistent_tag = std::move(tag);
+  this->has_persistent_tag = true;
+  this->persistent_metadata_valid = false;
+  this->persistent_rollback_generation =
+      FlashMemory_Handler::persistentWriteRollbackGeneration();
+  if (!this->isTransientArray()) this->setPersistent(true);
+}
+
 /**
  * Get the array entry size.
  *
