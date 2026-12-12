@@ -99,6 +99,12 @@ Historical tokens: `8E464F4E2BBC0A19`, `D92E743D5F640C0F`,
 
 ## Build and API troubleshooting
 
+- **Viable solution (2026-12-12).** If the PC linker reports BFD errors and
+  `No space left on device` under `/tmp`, confirm the filesystem with `df -h`.
+  Create a temporary directory on the workspace volume and set `TMPDIR` to
+  its absolute path for `tools/build-pc`. See
+  `20261212-1514-native-framework-constructors` in the progress log.
+
 - In an isolated checkout, `fixture-path --verify` reports `fixture escapes repository: toolchain.jc305` if `.local-toolchain` is a symlink outside that checkout. Copy the `.local-toolchain/java-card` fixture directory into the checkout. The other toolchain entries can link to the original workspace.
 
 - LeakSanitizer can fail at startup in the restricted sandbox. The EC-group test requires leak detection and passes through host execution. Native SCP03 key and sensitive-buffer tests pass with ASan enabled and `ASAN_OPTIONS=detect_leaks=0`.

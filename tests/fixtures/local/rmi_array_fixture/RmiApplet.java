@@ -28,19 +28,32 @@ public final class RmiApplet extends Applet {
       BasicService headers = new BasicService();
       buffer[0] = headers.getCLA(apdu);
       buffer[1] = headers.getINS(apdu);
-      byte nullReasons = 0;
+      byte checks = 0;
       try {
         headers.getCLA(null);
       } catch (NullPointerException expected) {
-        nullReasons |= 1;
+        checks |= 1;
       }
       try {
         headers.getINS(null);
       } catch (NullPointerException expected) {
-        nullReasons |= 2;
+        checks |= 2;
       }
-      buffer[2] = nullReasons;
-      apdu.setOutgoingAndSend((short)0, (short)3);
+      if (!headers.isProcessed(apdu)) {
+        checks |= 4;
+      }
+      apdu.setOutgoing();
+      if (headers.isProcessed(apdu)) {
+        checks |= 8;
+      }
+      try {
+        headers.isProcessed(null);
+      } catch (NullPointerException expected) {
+        checks |= 16;
+      }
+      buffer[2] = checks;
+      apdu.setOutgoingLength((short)3);
+      apdu.sendBytes((short)0, (short)3);
       return;
     }
     dispatcher.process(apdu);

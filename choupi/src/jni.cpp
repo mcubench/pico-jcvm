@@ -1732,6 +1732,15 @@ jbyte_t javacard_framework_APDU_getCurrentState(jref_t) {
   return runtime_RuntimeBridge_getAPDUState();
 }
 
+jbool_t javacard_framework_service_BasicService_isProcessed(jref_t,
+                                                           jref_t apdu) {
+  if (apdu.isNullPointer()) {
+    throw Exceptions::NullPointerException;
+  }
+  constexpr jbyte_t outgoing = 3; // APDU.STATE_OUTGOING
+  return javacard_framework_APDU_getCurrentState(apdu) >= outgoing ? TRUE : FALSE;
+}
+
 jbool_t runtime_RuntimeBridge_isAPDUOutgoingNoChaining() {
   return Context::getActiveContext().isAPDUOutgoingNoChaining() ? TRUE : FALSE;
 }

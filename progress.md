@@ -47065,3 +47065,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The cycle preserved installed storage. The new accessor regression is part of the maintained RMI VPCD suite.
 - Decision: Continue the remaining ROM migration.
 - Artifacts/logs: `build/native-basic-service-headers-{repeat-arm,cycle,vpcd,rmi-suite}.log`; UF2 SHA-256 `f9d4b2e540606b8b51607b513bef340f109e70f3127b8fe910fe7f5f37fbf13f`.
+
+## 2026-12-12 Bind the BasicService processing-state query to native dispatch 4 min
+
+- Step-Id: `20261212-1545-native-basic-service-state`
+- Task: PROFILE-01, INV-03
+- When: '2026-12-12 15:44 CET' - '2026-12-12 15:48 CET'
+- Model: `GPT-6`
+- Change: Bind BasicService.isProcessed through the existing native APDU state query. Preserve the signed state comparison and NullPointerException for a null APDU.
+- Validation: 19 support-generator tests and 9 native-index checks passed. The full RMI VPCD replay passed 43/43 and 3/3, including response 807A1F9000 for unprocessed, outgoing and null checks plus the CLA and INS controls. The final normal max_crypto ARM build had no warnings, the exact UF2 passed the diagnostics isolation check and 22A9DEAAA3D09795 reported TEST:PASS choupi_runtime and CYCLE:PASS.
+- Result: The cycle preserved installed storage. The new state checks run in the maintained RMI replay.
+- Decision: Continue the remaining ROM migration.
+- Artifacts/logs: `build/native-basic-service-state-{repeat-arm,cycle,pc,vpcd}.log`; UF2 SHA-256 `b288b4521e491a123f29bf79ee2ea199b087b39e4336a845370f6571b8c7e56e`.
