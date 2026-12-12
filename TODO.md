@@ -143,7 +143,7 @@ normal image where practical. Measure before optimizing.
 
 ### STORE-01
 
-- [ ] **In progress (Codex, 2026-12-12).** Verify physical package DELETE compaction over repeated API sweeps, with inventory before and after and live records preserved. Physical (`20261212-1226-delete-compaction-physical`): `tools/test-delete-compaction-physical` runs 5 cycles of installing, using and deleting JCAlgTest on 07E7. After each cycle free persistent memory returns to 49,938 B (−4,225 B while installed) and JCMathLib stays listed. On 22A9, two complete BASIC sweeps returned to 97,327 B from a 97,329 B baseline and retained a committed control field. A separate inventory cycle reclaimed 289 records and retained all 58 baseline records. The combined full-sweep inventory run is in progress (`20261212-1949-store-compaction-inventory`).
+- [x] Verify physical package DELETE compaction over repeated API sweeps. On 22A9, two pinned JCAlgTest BASIC sweeps returned 97,378 B after each DELETE against a 97,329 B baseline. Each inventory retained all 58 baseline records and reclaimed 366 records from the loaded snapshot. The registry and retained control field passed each check, and final cleanup restored the starting registry. See `20261212-2027-store01-full-inventory` and `tools/test-delete-compaction-physical --full --inventory`.
 
 ### PERSIST-01
 

@@ -47243,3 +47243,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: APDUs 5F, 60, 61 and 62 each returned 01 / 9000. The retained array survived abort, a cold restart and a later allocation with a different identity. The values in reference slots 0 and 256 stayed distinct across the second restart. Package-only cleanup returned 6985. Recursive deletion was limited to the owned test package and restored the exact ISD-only baseline.
 - Decision: C5 physical restart cases are covered. The separate numeric AES and RSA live-handle checks remain open.
 - Artifacts/logs: `build/resource02-c5-physical/run.log`, `abort-inventory.txt`, `wide-inventory.txt`, and `cleanup.log` in the same directory.
+
+## 2026-12-12 Complete STORE-01 with paired full sweeps and storage inventories
+
+- Step-Id: `20261212-2027-store01-full-inventory`
+- Task: STORE-01
+- When: '2026-12-12 19:54 CET' - '2026-12-12 20:27 CET'
+- Model: `GPT-6`
+- Change: Run `tools/test-delete-compaction-physical --full --inventory` through two complete pinned JCAlgTest BASIC sweeps on 22A9. Keep a second applet with a committed control field installed throughout. Compare read-only baseline, loaded and after-DELETE storage inventories.
+- Validation: `CYCLES=2 MAX_LOSS=16 JCALGTEST_APDU_TIMEOUT_SECONDS=420 JCALGTEST_TIMEOUT_SECONDS=1800`. Fixtures verified. Normal max_crypto application UF2 `b288b4521e491a123f29bf79ee2ea199b087b39e4336a845370f6571b8c7e56e`. Both 4,556-line reports identify reader `Pico 2 CHOUPI CCID [JCVM CCID] (22A9DEAAA3D09795) 03 00`. The applet reported 1.8.5_jc305 and the client 1.8.6. The test process exited zero after its registry cleanup.
+- Result: The baseline had 58 live records and 97,329 B free. Both loaded snapshots had 425 records. Each DELETE reclaimed 366 records, retained every baseline record, and left 59 records and 97,378 B free. The registry and retained field 0x33 matched after each DELETE.
+- Decision: Close STORE-01. The prior 180-second APDU bound expired in RSA-3072 with cleanup. The 420-second APDU bound allowed the combined two-sweep run to complete within its per-client bounds.
+- Artifacts/logs: `build/store-compaction-full-inventory-retry.log`; `build/native-object-isolated/artifacts/results/delete-compaction-physical-20261212T185436Z-238499/`; corresponding detailed log under `build/native-object-isolated/artifacts/logs/`.
