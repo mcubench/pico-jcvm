@@ -21,6 +21,7 @@ import javacard.security.KeyAgreement;
 import javacard.security.KeyPair;
 import javacard.security.MessageDigest;
 import javacard.security.PrivateKey;
+import javacard.security.PublicKey;
 import javacard.security.RSAPrivateCrtKey;
 import javacard.security.RandomData;
 import javacard.security.RSAPrivateKey;
@@ -242,6 +243,10 @@ public final class SymmCryptoProbe extends Applet implements ExtendedLength {
     } else if (instruction == (byte)0x1a) {
       output = new byte[(short)1];
       output[0] = runRsaKeyPair(algorithm, operation != 0);
+      outputLength = (short)1;
+    } else if (instruction == (byte)0x38) {
+      output = new byte[(short)1];
+      output[0] = runExistingKeyPair(algorithm);
       outputLength = (short)1;
     } else if (instruction == (byte)0x31) {
       output = new byte[(short)1];
@@ -874,6 +879,86 @@ public final class SymmCryptoProbe extends Applet implements ExtendedLength {
     return (byte)(publicKey.getW(publicPoint, (short)0) == pointLength &&
         Util.arrayCompare(actual, (short)0, publicPoint, (short)0, pointLength) == 0
         ? 1 : 0x21);
+  }
+
+  // RV-20261106-58: KeyPair(PublicKey, PrivateKey). Selectors 0-2 pair
+  // inconsistent keys (sizes, then families) and expect ILLEGAL_VALUE (0x11).
+  // 3 wraps an already generated EC pair, which must stay usable before and
+  // after genKeyPair; 4 pairs a persistent public key with a CLEAR_ON_RESET
+  // private key. Both return 1 on success.
+  private static byte runExistingKeyPair(byte selector) {
+    try {
+      if (selector <= 2) {
+        Key first;
+        Key second;
+        if (selector == 0) {
+          first = KeyBuilder.buildKey(KeyBuilder.TYPE_EC_FP_PUBLIC,
+              KeyBuilder.LENGTH_EC_FP_256, false);
+          second = KeyBuilder.buildKey(KeyBuilder.TYPE_EC_FP_PRIVATE,
+              KeyBuilder.LENGTH_EC_FP_384, false);
+        } else if (selector == 1) {
+          first = KeyBuilder.buildKey(KeyBuilder.TYPE_RSA_PUBLIC,
+              KeyBuilder.LENGTH_RSA_1024, false);
+          second = KeyBuilder.buildKey(KeyBuilder.TYPE_RSA_PRIVATE,
+              KeyBuilder.LENGTH_RSA_512, false);
+        } else {
+          first = KeyBuilder.buildKey(KeyBuilder.TYPE_RSA_PUBLIC,
+              KeyBuilder.LENGTH_RSA_512, false);
+          second = KeyBuilder.buildKey(KeyBuilder.TYPE_EC_FP_PRIVATE,
+              KeyBuilder.LENGTH_EC_FP_256, false);
+        }
+        new KeyPair((PublicKey)first, (PrivateKey)second);
+        return (byte)0x20;
+      }
+      ECPublicKey publicKey;
+      ECPrivateKey privateKey;
+      if (selector == 3) {
+        KeyPair reference = new KeyPair(KeyPair.ALG_EC_FP, KeyBuilder.LENGTH_EC_FP_256);
+        reference.genKeyPair();
+        publicKey = (ECPublicKey)reference.getPublic();
+        privateKey = (ECPrivateKey)reference.getPrivate();
+      } else if (selector == 4) {
+        publicKey = (ECPublicKey)KeyBuilder.buildKey(KeyBuilder.TYPE_EC_FP_PUBLIC,
+            KeyBuilder.LENGTH_EC_FP_256, false);
+        privateKey = (ECPrivateKey)KeyBuilder.buildKey(
+            KeyBuilder.TYPE_EC_FP_PRIVATE_TRANSIENT_RESET,
+            KeyBuilder.LENGTH_EC_FP_256, false);
+      } else {
+        return (byte)0xff;
+      }
+      KeyPair pair = new KeyPair(publicKey, privateKey);
+      if (pair.getPublic() != publicKey || pair.getPrivate() != privateKey)
+        return (byte)0x21;
+      byte[] before = new byte[(short)65];
+      if (selector == 3) {
+        if (!publicKey.isInitialized() || !privateKey.isInitialized() ||
+            !ecdsaRoundTrip(privateKey, publicKey)) return (byte)0x22;
+        publicKey.getW(before, (short)0);
+      }
+      pair.genKeyPair();
+      if (!publicKey.isInitialized() || !privateKey.isInitialized())
+        return (byte)0x23;
+      byte[] after = new byte[(short)65];
+      publicKey.getW(after, (short)0);
+      if (selector == 3 &&
+          Util.arrayCompare(before, (short)0, after, (short)0, (short)65) == 0)
+        return (byte)0x24;
+      return ecdsaRoundTrip(privateKey, publicKey) ? (byte)1 : (byte)0x25;
+    } catch (CryptoException exception) {
+      return (byte)(0x10 | exception.getReason());
+    } catch (Exception exception) {
+      return (byte)0x1f;
+    }
+  }
+
+  private static boolean ecdsaRoundTrip(ECPrivateKey privateKey, ECPublicKey publicKey) {
+    Signature signature = Signature.getInstance(Signature.ALG_ECDSA_SHA_256, false);
+    byte[] message = {(byte)0x52, (byte)0x35, (byte)0x38};
+    byte[] signed = new byte[(short)80];
+    signature.init(privateKey, Signature.MODE_SIGN);
+    short length = signature.sign(message, (short)0, (short)message.length, signed, (short)0);
+    signature.init(publicKey, Signature.MODE_VERIFY);
+    return signature.verify(message, (short)0, (short)message.length, signed, (short)0, length);
   }
 
   private static byte runRsaKeyPair(byte selector, boolean existingKeys) {

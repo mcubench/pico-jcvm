@@ -88,7 +88,7 @@ vectors = [case for case in module.vectors()
                                   "EC prime-field private key",
                                   "EC key agreement", "EC DH ", "EC DHC ",
                                   "ECDSA algorithm=", "EC KeyPair generation",
-                                  "Wycheproof "))
+                                  "existing-key KeyPair ", "Wycheproof "))
            or (case[2].startswith(("RSA ", "RSA-CRT "))
                and "generation" in case[2])]
 # A profile without an RSA key-pair length must refuse it with

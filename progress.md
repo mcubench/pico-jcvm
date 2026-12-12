@@ -46109,3 +46109,17 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: claimed.
 - Decision: the work goes in `SymmCryptoProbe`, which has no other session's uncommitted edits.
 - Artifacts/logs: none.
+
+## 2026-12-12 Cover inconsistent and pre-initialized keys in KeyPair(PublicKey, PrivateKey) 3
+
+- Step-Id: `20261212-0840-rv58-existing-keypair`
+- Task: RV-20261106-58 (API-03 / PROFILE-01)
+- When: '2026-12-12 08:37 CET' - '2026-12-12 08:40 CET'
+- Model: `Claude Opus 5.5`
+- Change: `SymmCryptoProbe` instruction `0x38` adds five existing-key `KeyPair` cases: EC-256 public with EC-384 private, RSA-1024 public with RSA-512 private, and RSA-512 public with EC-256 private (each expects `CryptoException.ILLEGAL_VALUE`, reported `0x11`); an already generated EC-256 pair wrapped by the constructor (same key objects returned, ECDSA works before `genKeyPair`, which then replaces W, and works after it); and a persistent EC public key paired with a `TYPE_EC_FP_PRIVATE_TRANSIENT_RESET` private key (generation and ECDSA). `test_asymm_crypto_vpcd.vectors()` lists them, and `tools/test-asymm-crypto-pcsc` now includes the `existing-key KeyPair ` label prefix. The pinned category counts are unchanged; the physical total goes from 4685 to 4690.
+- Validation:
+  - Clean worktree at `77a706ed` plus this diff (`tools/build-pc --profile asymm_crypto`, `tools/build-symm-crypto-probe`): the five APDUs through `pc_vpcd_applet_test.py` returned `11 11 11 01 01`, `TEST:SUMMARY pass=7 fail=0`.
+  - 07E74C5D7A038DEC (reader `… (07E74C5D7A038DEC) 01 00`, normal max_crypto UF2 `b546d940…a6ee`): `tools/test-asymm-crypto-pcsc '<reader>' 'existing-key KeyPair'` gave `VECTORS:FILTERED count=5`, all five `TEST:PASS`, `TEST:SUMMARY pass=20 fail=0`, `PHYSICAL:CLEANUP_PASS`.
+- Result: RV-58's mismatched size/algorithm and already-initialized-key cases are covered on the emulator and hardware. The `TRANSIENT_RESET` private key is accepted and works; its clearing across reset is still covered only by the emulator-only RV-57 lifetime check.
+- Decision: no firmware change; the native constructor already behaves as the Java Card API requires. Fix status is left to the independent reviewer.
+- Artifacts/logs: `artifacts/logs/rv58-existing-keypair-pcsc-07E7-20261212.log`, `artifacts/logs/rv58-existing-keypair-vpcd-20261212.log`.

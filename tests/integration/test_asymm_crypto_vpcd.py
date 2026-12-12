@@ -412,6 +412,14 @@ def vectors() -> list[tuple[bytes, bytes, str]]:
     for selector, label in enumerate(("RSA", "RSA-CRT")):
         results.append((bytes((0x80, 0x1a, selector, 1, 0)), b"\x01\x90\x00",
                         f"{label} existing-key generation with exponent 17"))
+    for selector, expected, label in (
+            (0, 0x11, "rejects EC public/private keys of different sizes"),
+            (1, 0x11, "rejects RSA public/private keys of different sizes"),
+            (2, 0x11, "rejects an RSA public key with an EC private key"),
+            (3, 1, "wraps an initialized EC pair, usable before and after regeneration"),
+            (4, 1, "accepts a CLEAR_ON_RESET EC private key")):
+        results.append((bytes((0x80, 0x38, selector, 0, 0)), bytes((expected, 0x90, 0x00)),
+                        f"existing-key KeyPair {label}"))
     for point, expected, label in (
             (twice_generator, 1, "honors a preloaded generator"),
             (b"\x04" + bytes(64), 0x11, "rejects an off-curve generator")):
