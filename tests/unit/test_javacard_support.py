@@ -81,6 +81,8 @@ class JavaCardSupportTests(unittest.TestCase):
                               native_methods)
             for method in (
                 "<init>()V", "selectingApplet()Z",
+                "getCLA(Ljavacard/framework/APDU;)B",
+                "getINS(Ljavacard/framework/APDU;)B",
                 "processDataIn(Ljavacard/framework/APDU;)Z",
                 "processCommand(Ljavacard/framework/APDU;)Z",
                 "processDataOut(Ljavacard/framework/APDU;)Z",

@@ -47053,3 +47053,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The cycle preserved installed storage. The RMI smoke covers the superclass constructor and ordinary dispatch. The defaults and selection query were checked in the generated bindings.
 - Decision: Continue the remaining ROM migration.
 - Artifacts/logs: `build/native-basic-service-{repeat-arm,cycle,pc,vpcd}.log`; UF2 SHA-256 `4494524732da4b859f38b243ba298e57ee6c145738fdac3f5b84b23ac710f2e6`.
+
+## 2026-12-12 Bind BasicService CLA and INS accessors to native dispatch 11 min
+
+- Step-Id: `20261212-1540-native-basic-service-headers`
+- Task: PROFILE-01, INV-03
+- When: '2026-12-12 15:32 CET' - '2026-12-12 15:43 CET'
+- Model: `GPT-6`
+- Change: Bind both header accessors through the existing native APDU buffer lookup. Preserve NullPointerException for a null APDU and read the actual buffer bytes.
+- Validation: 19 support-generator tests and 9 native-index checks passed. The focused VPCD probe passed 5/5, including response 807A039000 for live CLA and INS and both exact null exceptions. The full maintained RMI replay passed 43/43 and 3/3. The final normal max_crypto ARM build had no warnings, the exact UF2 passed the diagnostics isolation check and 22A9DEAAA3D09795 reported TEST:PASS choupi_runtime and CYCLE:PASS.
+- Result: The cycle preserved installed storage. The new accessor regression is part of the maintained RMI VPCD suite.
+- Decision: Continue the remaining ROM migration.
+- Artifacts/logs: `build/native-basic-service-headers-{repeat-arm,cycle,vpcd,rmi-suite}.log`; UF2 SHA-256 `f9d4b2e540606b8b51607b513bef340f109e70f3127b8fe910fe7f5f37fbf13f`.

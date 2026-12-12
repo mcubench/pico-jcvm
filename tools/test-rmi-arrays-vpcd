@@ -17,6 +17,8 @@ PICO_JCVM_HEAP_GC=1 "${repo_root}/tools/test-pc-vpcd-applet" \
   --cap-code "${repo_root}/build/tests/fixtures/rmi-array-fixture/rmi-fixture-load-code.bin" \
   --applet-aid A00000015100000101 \
   --package-id 63 \
+  --apdu 807A000003 \
+  --expect-apdu-response 807A039000 \
   --apdu 803802020600017C38000300 \
   --expect-apdu-response 8100039000 \
   --apdu 80380202040001266100 \

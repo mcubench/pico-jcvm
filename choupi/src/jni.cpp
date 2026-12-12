@@ -1587,6 +1587,23 @@ std::shared_ptr<JC_Array> javacard_framework_APDU_getBuffer(jref_t receiver) {
   return Heap::getGlobalArray(Context::getAPDUBufferRefFor(receiver));
 }
 
+namespace {
+jbyte_t basicServiceHeaderByte(jref_t apdu, uint16_t offset) {
+  if (apdu.isNullPointer()) {
+    throw Exceptions::NullPointerException;
+  }
+  return javacard_framework_APDU_getBuffer(apdu)->getByteEntry(offset);
+}
+} // namespace
+
+jbyte_t javacard_framework_service_BasicService_getCLA(jref_t, jref_t apdu) {
+  return basicServiceHeaderByte(apdu, 0);
+}
+
+jbyte_t javacard_framework_service_BasicService_getINS(jref_t, jref_t apdu) {
+  return basicServiceHeaderByte(apdu, 1);
+}
+
 jref_t javacard_framework_APDU_getCurrentAPDU() {
   return runtime_RuntimeBridge_getCurrentAPDU();
 }
