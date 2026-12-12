@@ -47255,3 +47255,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The baseline had 58 live records and 97,329 B free. Both loaded snapshots had 425 records. Each DELETE reclaimed 366 records, retained every baseline record, and left 59 records and 97,378 B free. The registry and retained field 0x33 matched after each DELETE.
 - Decision: Close STORE-01. The prior 180-second APDU bound expired in RSA-3072 with cleanup. The 420-second APDU bound allowed the combined two-sweep run to complete within its per-client bounds.
 - Artifacts/logs: `build/store-compaction-full-inventory-retry.log`; `build/native-object-isolated/artifacts/results/delete-compaction-physical-20261212T185436Z-238499/`; corresponding detailed log under `build/native-object-isolated/artifacts/logs/`.
+
+## 2026-12-12 Retest the pinned Service API on normal EE11
+
+- Step-Id: `20261212-2025-api03-service-results`
+- Task: API-03 Service
+- When: '2026-12-12 20:24 CET' - '2026-12-12 20:25 CET'
+- Model: `GPT-6`
+- Change: Run the pinned API 3.0.5 Service CAP and separate API client on the normal max_crypto source image with native BasicService methods.
+- Validation: Fixtures verified. CAP SHA-256 `cc40c2553b0f0d333390d4f08f3d984a1044bca8c0df57624bc25be2324e6d50`, API client `468debc3d1eaca75548d16fe3200af0a68d9ae0cb9767b06ff97aa73c986a78e`, application UF2 `d419a3179fbf324fafe4bd1ad4544e88bca9727f94a29f3d3476bd6be149a2bd`. The pinned runner's reader-name shortcut expected its Java helper in the old fixture layout and stopped before deployment. The verified Java terminal index and exact GPPro reader matched the repository parallel wrapper's routing.
+- Result: UPLOAD succeeded in one attempt. All 124 Service calls passed. CLEANUP succeeded and the ISD-only registry matched the starting list.
+- Decision: Close the Service retest. Other API-03 coverage remains open.
+- Artifacts/logs: `build/api03-service-physical/service.csv`, `runner-retry.log` and `registry-retry-{before,after}.txt` in the same directory.
