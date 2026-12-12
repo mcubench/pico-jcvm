@@ -667,6 +667,7 @@ without changing independent or formal verdicts.
   failing install must be `6A80`, and on VPCD must fail inside `install()`
   (`20261212-0823-dr12-libstatic-oracle`).
 - [ ] **DR-12-WRAPPER-CLEANUP · INV-27.** Findings 11–13 implemented,
+  **In progress (Codex, 2026-12-12) for the SIO wrapper follow-up (14 and 16).**
   awaiting independent review (`20261212-0821-dr12-wrapper-cleanup`).
   Finding 15 (branch-rescan sample and payload checks) also implemented
   (`20261212-0826-dr12-branch-rescan`), and finding 16 for ten wrappers
