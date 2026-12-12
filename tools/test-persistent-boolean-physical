@@ -8,7 +8,9 @@
 # And RV-20261106-42 (INS 09): an extended 1000-byte response, BAD_LENGTH above
 # the 1022-byte transport limit. And RV-20261106-54 (INS 0A/0B): transient
 # exhaustion reports NO_TRANSIENT_SPACE, and requestObjectDeletion gives the
-# unreachable arrays back (deletion is request-gated).
+# unreachable arrays back (deletion is request-gated). And RV-20261106-47
+# (INS 0C): references to objects created in an aborted transaction become
+# null, and after deletion new arrays hold no residual contents.
 # Deletes the fixture package at the end.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
@@ -108,6 +110,12 @@ x1="$(x X1)"; x2="$(x X2)"; x3="$(x X3)"
    $(( 16#${x2:2:2} )) -lt $(( 16#${x1:2:2} )) && "${x3}" == "${x1}" ]] ||
   die "transient exhaustion/reclaim: X1=${x1} X2=${x2} X3=${x3}; see ${log}"
 echo "TEST:PASS NO_TRANSIENT_SPACE at ${x1:2:2} arrays; requestObjectDeletion reclaims them" | tee -a "${log}"
+expect "aborted-transaction references become null" ABORT 9000 010101010101 \
+  ABORT=800C000000
+expect "no residual contents after deletion, abort repeatable" AGAIN 9000 010101010101 \
+  DEL=800B000000 FRESH=800C010000 AGAIN=800C000000
+grep -q "^APDU:RESULT label=FRESH round=0 sw=9000 data=01 " "${log}" ||
+  die "residual contents after deletion; see ${log}"
 restart_firmware
 expect "boolean arrays read back after firmware restart" READ 9000 "${expected}" READ=8005000000
 echo "PERSISTENT_BOOLEAN_PHYSICAL:PASS log=${log#${repo_root}/}" | tee -a "${log}"

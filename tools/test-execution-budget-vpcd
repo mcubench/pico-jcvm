@@ -26,6 +26,11 @@ args=(
   --apdu-timeout 20
   --log "${log}"
   --apdu 00A404000AA000000151000000710100 --expect-apdu-response 9000
+  # RV-20261106-47: references to objects created in an aborted transaction
+  # (INS 0B/0C P1=01 need object deletion, which only ARM builds enable). Kept
+  # before INS 01: after its 2 s transactional spin the emulator's flash store
+  # thrashes and INS 0C fails with 6F00 (TODO PC-FS-DEFRAG-20261212).
+  --apdu 800C000000 --expect-apdu-response 0101010101019000
   --apdu 8003000000 --expect-apdu-response 0000009000
   --apdu 8001000000 --expect-apdu-response 6400
   --apdu 8003000000 --expect-apdu-response 0000009000

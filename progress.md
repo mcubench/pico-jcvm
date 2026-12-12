@@ -46831,3 +46831,25 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: both items checked off. The APDU item stays open: no physical test reads the APDU across a full SIO call, and adding one needs the SIO client, which carries Codex's uncommitted changes.
 - Decision: a reviewer may reopen either item.
 - Artifacts/logs: as listed.
+
+## 2026-12-12 Check aborted-transaction references at applet level 7
+
+- Step-Id: `20261212-1303-rv47-abort-references-physical`
+- Task: RV-20261106-47, the applet-level part of its recorded gap
+- When: '2026-12-12 12:56 CET' - '2026-12-12 13:03 CET'
+- Model: `Claude Opus 5.5`
+- Change:
+  - The execution-budget fixture gains INS 0C, with one result byte per property:
+    - P1=00 creates, inside a transaction, a transient `byte[16]` and a persistent `byte[8]` returned by a callee. It aliases them in a local, in a pre-existing transient `Object[]` and in a persistent field, aborts, and checks that each reference is null, that the persistent field is restored to its earlier object, and that a preexisting object is still usable.
+    - P1=01, run after INS 0B (`requestObjectDeletion`), checks that freshly allocated arrays of the same shapes hold no residual contents.
+  - `tools/test-persistent-boolean-physical` runs abort, deletion, fresh contents, then abort again. `tools/test-execution-budget-vpcd` runs the abort part before INS 01.
+- Findings:
+  - On 07E7 all checks pass.
+  - On VPCD, `requestObjectDeletion` throws (PC builds disable object deletion; JCSystem case 34 expects `ILLEGAL_USE`), so the deletion part is hardware-only.
+  - Placed after INS 01's 2 s transactional spin, INS 0C failed twice with `6F00` and passed in two later reruns. Those runs log about 40 `FS_OUT_OF_FLASH` events, with the emulator's defragmenter alternating between sectors 2 and 3 while sectors 0 and 1 stay full of invalid records. Bisecting with SW markers showed the applet method completing; the failure follows it. Filed as TODO PC-FS-DEFRAG-20261212.
+- Validation:
+  - `tools/test-execution-budget-vpcd`: 15/0 three times.
+  - On 07E74C5D7A038DEC (normal `fd46fb3b…`): `tools/test-persistent-boolean-physical` 12/12 with cleanup, and an ad hoc ApduTimer run gave `010101010101`, `01`, `010101010101`.
+- Result: applet-level evidence for RV-47 on ARM, without nested/SIO returns or a direct handle-reuse proof.
+- Decision: RV-47 stays open for those parts; fix status is for the reviewer.
+- Artifacts/logs: `artifacts/logs/persistent-boolean-physical-20261212T120308Z.log`, `artifacts/logs/execution-budget-vpcd-20261212T120011Z.log` (late `6F00` with out-of-flash thrash).

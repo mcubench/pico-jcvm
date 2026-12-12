@@ -44,12 +44,21 @@ import javacardx.security.SensitiveResult;
  * NO_TRANSIENT_SPACE) and how many succeeded. The arrays are unreachable after
  * the APDU; INS 0B requests object deletion, after which a repeat must reach
  * the same count again (deletion is request-gated on this VM).
+ * RV-20261106-47: INS 0C P1=00 creates objects inside a transaction (a
+ * transient and a persistent array, one returned from a callee), aliases them
+ * in locals, a pre-existing transient Object[] and a persistent field, aborts,
+ * and returns 01 per reference that became null (persistent field: restored
+ * to its earlier value) plus 01 if a preexisting object stayed usable.
+ * Expected 01 01 01 01 01 01. After INS 0B, P1=01 allocates the same shapes
+ * again and returns 01 if they hold no residual contents.
  */
 public final class ExecutionBudgetApplet extends Applet implements ExtendedLength {
   private short counter;
   private short spins;
   private static short installSpins;
   private short[] packed;
+  private Object stash;
+  private Object[] holder;
   private boolean[] flags0;
   private boolean[] flags1;
   private boolean[] flags5;
@@ -73,6 +82,49 @@ public final class ExecutionBudgetApplet extends Applet implements ExtendedLengt
     } catch (APDUException e) {
       return (byte) e.getReason();
     }
+  }
+
+  private static byte[] createFilled() {
+    byte[] created = new byte[8];
+    Util.arrayFillNonAtomic(created, (short) 0, (short) 8, (byte) 0x5A);
+    return created;
+  }
+
+  private short abortedReferences(byte[] out) {
+    if (holder == null) {
+      holder = JCSystem.makeTransientObjectArray((short) 2,
+          JCSystem.CLEAR_ON_DESELECT);
+    }
+    byte[] before = new byte[1];
+    stash = before;
+    JCSystem.beginTransaction();
+    byte[] transientArray = JCSystem.makeTransientByteArray((short) 16,
+        JCSystem.CLEAR_ON_DESELECT);
+    Util.arrayFillNonAtomic(transientArray, (short) 0, (short) 16, (byte) 0xA5);
+    byte[] fromCallee = createFilled();
+    byte[] alias = fromCallee;
+    holder[0] = transientArray;
+    stash = fromCallee;
+    JCSystem.abortTransaction();
+    out[0] = ok(transientArray == null);
+    out[1] = ok(fromCallee == null);
+    out[2] = ok(alias == null);
+    out[3] = ok(holder[0] == null);
+    out[4] = ok(stash == before);
+    before[0] = 7;
+    out[5] = ok(before[0] == 7);
+    return 6;
+  }
+
+  private short freshContents(byte[] out) {
+    byte[] transientArray = JCSystem.makeTransientByteArray((short) 16,
+        JCSystem.CLEAR_ON_DESELECT);
+    byte[] persistent = new byte[8];
+    byte residue = 0;
+    for (short i = 0; i < 16; i++) residue |= transientArray[i];
+    for (short i = 0; i < 8; i++) residue |= persistent[i];
+    out[0] = ok(residue == 0);
+    return 1;
   }
 
   private static byte ok(boolean condition) {
@@ -283,6 +335,11 @@ public final class ExecutionBudgetApplet extends Applet implements ExtendedLengt
       }
       case 0x0B:
         JCSystem.requestObjectDeletion();
+        return;
+      case 0x0C:
+        apdu.setOutgoingAndSend((short) 0,
+            buffer[ISO7816.OFFSET_P1] == 0 ? abortedReferences(buffer)
+                                           : freshContents(buffer));
         return;
       case 0x07:
         apdu.setOutgoingAndSend((short) 0, repackMatrix(buffer));
