@@ -179,6 +179,24 @@ int main() {
     check(stack.readLocal_Short(1) == 7 &&
               stack.readLocal_Reference(0) == jcvm::jref_t(0x1234),
           "BCV-14 positive control: locals read back with their own kind");
+
+    // A nested frame ending at the backing stack boundary has one operand word.
+    jcvm::Stack nested;
+    nested.push_Frame(0, 254, 0, method_code, method_code,
+                      method_code + sizeof(method_code));
+    nested.writeLocal_Short(253, 9);
+    nested.push_Frame(0, 1, 1, method_code, method_code,
+                      method_code + sizeof(method_code));
+    nested.writeLocal_Short(0, 17);
+    const jcvm::Frame &frame = nested.getCurrentFrame();
+    check(raises([&] { nested.push_Int(0x12345678); },
+                 jcvm::Exceptions::StackOverflowException) &&
+              frame.getTOS() == frame.getOP() &&
+              nested.readLocal_Short(0) == 17,
+          "RV-03 a wide push with one word free leaves the frame intact");
+    nested.pop_Frame();
+    check(nested.readLocal_Short(253) == 9,
+          "RV-03 the caller local survives a rejected wide push");
   }
 
   std::printf("TEST:SUMMARY pass=%u fail=%u\n", passes, failures);

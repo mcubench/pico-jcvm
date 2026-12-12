@@ -330,6 +330,9 @@ void Stack::push_Short(const jshort_t value) {
 void Stack::push_Int(const jint_t value) {
   Frame &current_frame = this->getCurrentFrame();
   jword_t *low_word = current_frame.getTOS();
+  if (current_frame.getEOS() - low_word < 2) {
+    throw Exceptions::StackOverflowException;
+  }
   current_frame.push_Value((jword_t)INT_2_LSSHORTS(value));
   this->setValueKind(low_word, ValueKind::IntLowWord);
   jword_t *high_word = current_frame.getTOS();

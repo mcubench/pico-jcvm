@@ -45889,3 +45889,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The tracker now reflects the current empty-frame, shuffle, caller identity, nested INSTALL and transient controls, with the remaining verifier, recovery and entropy gaps called out. The registration path still records transaction ownership after slot insertion, outside the tested failure cases.
 - Decision: Close the tracker reconciliation. Keep physical CCID ABORT under the existing external request and preserve all formal reviewer statuses.
 - Artifacts/logs: `build/rev6-tracker-stack.log`, `build/rev6-tracker-rmi.log`, `build/rev6-tracker-transients.log`, `build/rev6-tracker-random.log`.
+
+## 2026-12-12 Preserve operand state when a wide push overflows
+
+- Step-Id: `20261212-0702-rv03-wide-push`
+- Task: `RV-20261106-03`, INV-18/22 and SEC_INV_005/009.
+- When: '2026-12-12 06:58 CET' - '2026-12-12 07:02 CET'
+- Model: `GPT-6`
+- Change: Check both operand slots before writing an integer. The regression places a nested frame at the end of the backing stack, leaves one operand word free, and checks that rejection preserves the nested frame and the caller local.
+- Validation: `tools/test-stack-frame-guards` reported 20 pass and 1 fail before the fix and 21 pass afterward under ASan/UBSan. `tools/test-rmi-registry` passed. `tools/security-requirements check` passed.
+- Result: The normal max_crypto ARM build completed without warnings. UF2 SHA-256 `7b720d3260ca257506872d16c221165b4e4677b4b32ceb364ad20a7e26db8041`. The build included pre-existing worktree edits.
+- Decision: Retain the checked two-word push. Physical validation requires an isolated build and coordination with the active token handoff.
+- Artifacts/logs: `build/rv03-wide-push-{red,green,arm}.log`, `build/rv03-rmi-registry.log`.
