@@ -47191,3 +47191,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   - `pqc_20261212_183057.zip` `4a627bbc597f279a564d68a78ca0ed075110de5beae492cf0f7c58dfe8edf195`
   - `pqcperf_20261212_185011.zip` `3c17c3f0042abf5d344fcc7f9e073748a39007845efd7a69ac18a75076225f3d`
   - `jcmathlib_20261212_190023.zip` `15fcf0af51b03aeed5d2da3ba06709971ba3b538c2f816c8fb48f63e277d616b`
+
+## 2026-12-12 Integrate REV6-A1 evidence with remote main 3 min
+
+- Step-Id: `20261212-1951-rev6-a1-main-integration`
+- Task: REV6-A1 session continuity.
+- When: '2026-12-12 19:48 CET' - '2026-12-12 19:51 CET'
+- Model: `kimi`
+- Change: Merge `origin/main` into the verified REV6-A1 commits and resolve the append-only progress conflict by retaining both sides. Preserve the other session's native Cipher changes, Windows records and handoff state.
+- Validation: `git diff --check` passed before merge completion. The implementation and physical-evidence commits each passed `tools/check-step-metadata`; no merged product file conflicts occurred.
+- Result: Local main integration contains the validated install-time context fix and all concurrent remote work.
+- Decision: Push the integrated history; no additional hardware result is claimed for the merge-only source identity.
