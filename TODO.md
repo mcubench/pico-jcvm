@@ -281,7 +281,7 @@ normal image where practical. Measure before optimizing.
 - [x] Classify the archived ECTester campaign under PROFILE-01. The 413
   groups include 309 successes, 78 client-reported unsupported cases,
   25 failures on other unsupported domains, and one P-224 compression
-  group. See `20261212-1439-ectester-classification`. PROFILE-02 remains
+  group. See `20261212-1440-ectester-classification`. PROFILE-02 remains
   deferred. CAPIN-06 retains the fixture pin and release-candidate evidence.
 
 - [x] Finish ML-DSA physical validation on 07E7/F42D (`20261212-1345-pqc-physical-07e7`: `tools/test-pqc-pcsc`
