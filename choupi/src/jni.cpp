@@ -1746,6 +1746,20 @@ jbyte_t javacard_framework_APDU_getCurrentState(jref_t) {
   return runtime_RuntimeBridge_getAPDUState();
 }
 
+void javacard_framework_service_BasicService_setProcessed(jref_t, jref_t apdu) {
+  if (apdu.isNullPointer()) {
+    throwServiceException(ServiceExceptionReason::CannotAccessOutCommand);
+  }
+  try {
+    if (javacard_framework_APDU_getCurrentState(apdu) < kAPDUStateOutgoing) {
+      javacard_framework_APDU_setOutgoing(apdu);
+    }
+  } catch (const Exceptions &) {
+    Context::getActiveContext().consumePendingAPDUExceptionReason();
+    throwServiceException(ServiceExceptionReason::CannotAccessOutCommand);
+  }
+}
+
 jbool_t javacard_framework_service_BasicService_isProcessed(jref_t,
                                                            jref_t apdu) {
   if (apdu.isNullPointer()) {

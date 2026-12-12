@@ -47304,3 +47304,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The exact-reader run uploaded on its first attempt, passed all 124 calls, removed the CAP, and restored the starting registry.
 - Decision: Use `tools/run-api-test --reader-name` for single-token API deploy runs.
 - Artifacts/logs: `build/api03-reader-wrapper/` contains the absent reader log, positive Service CSV and log, image identity, and before/after GP registries.
+
+## 2026-12-12 Move BasicService.setProcessed to native dispatch
+
+- Step-Id: `20261212-2037-basic-service-processed-results`
+- Task: PROFILE-01 native Java API migration
+- When: '2026-12-12 20:33 CET' - '2026-12-12 20:37 CET'
+- Model: `GPT-6`
+- Change: Bind `BasicService.setProcessed(APDU)` to C++. Reuse the native APDU state and outgoing transition, preserve the existing ServiceException reason, and consume the APDU exception reason when translating it.
+- Validation: All 19 support tests passed. The generated ARM JNI table binds the unchanged signature to the new native method. The ARM max_crypto warm build completed without warnings. Normal EE11 full VM cycle passed with 18 runtime success markers, UF2 `b04658220d824af902a797bd708eb84d4375f2c1cc79d43a386b3973dc3cb2cf`.
+- Result: The focused fixture returned 00FEA55A / 9000 on both the prior Java image and the native image after testing null-to-ServiceException mapping and repeated setProcessed calls. All 124 pinned Service API calls passed on the native image. Fixture cleanup restored the starting registry.
+- Decision: Keep the native transition and the compatible APDU state behavior.
+- Artifacts/logs: `build/basic-service-processed-results/`; `build/basic-service-processed-arm-warm.log`; `build/basic-service-processed-unit.log`.

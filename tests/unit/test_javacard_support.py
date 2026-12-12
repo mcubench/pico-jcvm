@@ -88,6 +88,7 @@ class JavaCardSupportTests(unittest.TestCase):
                 "setOutputLength(Ljavacard/framework/APDU;S)V",
                 "getOutputLength(Ljavacard/framework/APDU;)S",
                 "getStatusWord(Ljavacard/framework/APDU;)S",
+                "setProcessed(Ljavacard/framework/APDU;)V",
                 "isProcessed(Ljavacard/framework/APDU;)Z",
                 "processDataIn(Ljavacard/framework/APDU;)Z",
                 "processCommand(Ljavacard/framework/APDU;)Z",
