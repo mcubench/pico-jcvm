@@ -46969,3 +46969,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Offline wrapper checks passed. Physical confirmation is pending a free PC/SC slot and an identified normal image. No firmware source or fixture changes in this step.
 - Decision: Repeat the wrapper on the next normal-image physical run.
 - Artifacts/logs: none
+
+## 2026-12-12 Preserve the SIO fixture cleanup regression 8
+
+- Step-Id: `20261212-1427-sio-cleanup-regression`
+- Task: `DR-12-WRAPPER-CLEANUP` finding 14
+- When: '2026-12-12 14:19 CET' - '2026-12-12 14:27 CET'
+- Model: `GPT-6`
+- Change: Keep a rerunnable test for the physical wrapper's cleanup trap using a stub GP registry. Cover both possible registry states after a failed same-AID reinstall.
+- Validation: `bash tests/integration/sio_physical_cleanup_test.sh` passes both cases. Pointing it at the pre-fix wrapper fails the partial reinstall case with the applet and package left in the registry.
+- Result: The check requires fixture cleanup and preservation of the original failure status. The previous implementation commit's Step-Id and Agent-Model lines are separated by a blank line, so Git does not parse both as trailers.
+- Decision: Keep physical confirmation with the next normal-image SIO run.
+- Artifacts/logs: none
