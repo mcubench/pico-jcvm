@@ -425,8 +425,29 @@ public final class JCSystemTransactionPhysicalProbe {
           "non-atomic ArrayLogic updates an oversized record without commit capacity");
       expectByte(channel, 132, 0x01,
           "non-atomic ArrayLogic int writes survive overlapping atomic rollback");
+      // RV-20261106-36: a PC/SC card reset (CCID power-off/on) must not run
+      // the applet's deselect(); it clears both transient classes, and the
+      // next SELECT counts as a fresh select.
+      expectByte(channel, 30, 0x01,
+          "prepare CLEAR_ON_RESET and CLEAR_ON_DESELECT arrays before card reset");
+      byte[] beforeReset = probe(channel, 55);
+      card.disconnect(true);
+      card = target.connect("*");
+      channel = card.getBasicChannel();
+      exchange(channel, "SELECT_AFTER_CALLBACK_RESET",
+          new CommandAPDU(0x00, 0xA4, 0x04, 0x00, APPLET_AID, 256));
+      byte[] afterReset = probe(channel, 55);
+      if (beforeReset.length != 4 || afterReset.length != 4 ||
+          (afterReset[0] & 0xff) != ((beforeReset[0] + 1) & 0xff) ||
+          afterReset[1] != beforeReset[1] || afterReset[2] != 0 || afterReset[3] != 0) {
+        throw new IllegalStateException("card reset invoked an applet lifecycle callback: before=" +
+            hex(beforeReset) + " after=" + hex(afterReset));
+      }
+      System.out.println("TEST:PASS card reset skips applet deselect and selects afresh");
+      expectByte(channel, 33, 0x03,
+          "card reset clears CLEAR_ON_RESET and CLEAR_ON_DESELECT arrays");
       reviewFindingCases(channel);
-      System.out.println("TEST:SUMMARY pass=42 fail=0");
+      System.out.println("TEST:SUMMARY pass=45 fail=0");
     } finally {
       card.disconnect(false);
     }

@@ -46172,7 +46172,7 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Decision: still open: C referenced only from B's method bytecode, and an INSTALL dependency cycle. Fix status is left to the independent reviewer.
 - Artifacts/logs: `artifacts/logs/rv55-dependency-closure-vpcd-20261212.log`, `artifacts/logs/rv55-dependency-closure-gppro-07E7-20261212.log`.
 
-## 2026-12-12 Reject a two-class superclass cycle at LOAD 2
+## 2026-12-12 Reject a two-class superclass cycle at LOAD 1
 
 - Step-Id: `20261212-0849-rv07-two-class-cycle`
 - Task: RV-20261106-07 (HARD-01) · two-class cycle on PC and hardware
@@ -46185,3 +46185,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: self and two-class superclass cycles are refused at LOAD on the emulator and on hardware, so no superclass walk can run over them.
 - Decision: deep-chain timing on hardware stays open for RV-07. Fix status is left to the independent reviewer.
 - Artifacts/logs: `artifacts/logs/rv07-two-class-cycle-vpcd-20261212.log`, `artifacts/logs/cap-malformed-physical-20261212T074913Z.log`.
+
+## 2026-12-12 Check on hardware that a card reset skips applet deselect 2
+
+- Step-Id: `20261212-0851-rv36-reset-callbacks-physical`
+- Task: RV-20261106-36 (CTX-03 / HOST-01 / PERSIST-03) · hardware CCID reset semantics
+- When: '2026-12-12 08:49 CET' - '2026-12-12 08:51 CET'
+- Model: `Claude Opus 5.5`
+- Change: `tests/hardware/JCSystemTransactionPhysicalProbe.java` now prepares both transient clear classes (case 30), reads the applet's lifecycle counters (case 55), and resets the card through PC/SC (`Card.disconnect(true)`, which reaches the token as a CCID power-off/on). After reconnecting and selecting the applet, it requires the select count up by one, the deselect count unchanged, a fresh select (`00 00`), and both transient classes cleared (case 33 → `03`). The emulator test (case 57) checks the same on VPCD power-off/on and reader reset. The summary is now `pass=45`. The previous record's duration is corrected to 1 minute.
+- Validation: run from a clean worktree at `2abc4bab` plus this diff, so the committed probe applet was used: `tools/test-jcsystem-transaction-physical` on 07E74C5D7A038DEC (reader `… 01 00`, normal max_crypto UF2 `b546d940…a6ee`) gave `TEST:SUMMARY pass=45 fail=0` with the three new passes, and `JC_SYSTEM_PHYSICAL:CLEANUP_PASS`.
+- Result: on hardware, a CCID power cycle does not call `deselect()` and clears transient state, matching VPCD.
+- Decision: supply-loss (USB power removal) acceptance stays open and needs the power rig. Fix status is left to the independent reviewer.
+- Artifacts/logs: `artifacts/logs/jcsystem-transaction-physical-20261212T075035Z.log`.
