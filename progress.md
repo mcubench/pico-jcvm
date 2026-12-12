@@ -47378,3 +47378,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The focused fixture returned 00FEA55A / 9000 on both the prior Java image and the native image after testing null-to-ServiceException mapping and repeated setProcessed calls. All 124 pinned Service API calls passed on the native image. Fixture cleanup restored the starting registry.
 - Decision: Keep the native transition and the compatible APDU state behavior.
 - Artifacts/logs: `build/basic-service-processed-results/`; `build/basic-service-processed-arm-warm.log`; `build/basic-service-processed-unit.log`.
+
+## 2026-12-12 Merge current main for REV6-A1 publication 1 min
+
+- Step-Id: `20261212-2055-rev6-a1-current-main`
+- Task: REV6-A1 session continuity.
+- When: '2026-12-12 20:54 CET' - '2026-12-12 20:55 CET'
+- Model: `kimi`
+- Change: Merge current remote tip `d8638629`, retaining both sides of the append-only progress conflict and all concurrent source, fixture, tool and handoff changes.
+- Validation: Repository CRLF-aware unstaged and staged whitespace checks passed before merge commit `4f24caae`. `progress.md` was the only conflict; no product source conflicted.
+- Result: Current remote main is integrated without discarding concurrent work. No additional hardware result is claimed for the merge identity.
