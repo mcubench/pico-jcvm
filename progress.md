@@ -46942,3 +46942,18 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: INV-08 3072-bit key-pair generation has jc305 acceptance evidence on a normal image. The old client's 248/250 result keeps its original identity.
 - Decision: item checked off.
 - Artifacts/logs: `artifacts/results/jc305-basic-07E7-20261212T123108Z/` (git-ignored); copies at `artifacts/logs/jc305-basic-07E7-20261212.csv` and `artifacts/logs/jc305-basic-07E7-coverage-20261212.log`.
+
+## 2026-12-12 Validate ML-KEM and ML-DSA on 07E7 and F42D 16
+
+- Step-Id: `20261212-1345-pqc-physical-07e7`
+- Task: "Finish ML-DSA physical validation on 07E7/F42D"
+- When: '2026-12-12 13:45 CET' - '2026-12-12 14:01 CET'
+- Model: `Claude Opus 5.5`
+- Change: none to code. Ran the existing `tools/test-pqc-pcsc` from the clean worktree at `a68ea81c` (probe CAP SHA-256 `ea615524…`, built by `tools/build-pqc-probe`). The test installs the probe, sends the 999 ML-KEM/ML-DSA vectors of `tests/integration/pqc_vectors.py`, captures the board's serial log and deletes the probe. HANDOFF carried a run line for each token in turn; both have been removed.
+- Validation:
+  - 07E74C5D7A038DEC, reader `… 01 00`, normal max_crypto `fd46fb3b…`: `APDU:SUMMARY pass=999 fail=0`, 580 s, cleanup passed.
+  - F42DD9D07D6D2B07, reader `… 02 00`, normal max_crypto `bb16dc1f…` (from `20261211-2215-dr09-native-workspace-fault`, per HANDOFF): pass=999 fail=0, 304 s, cleanup passed.
+  - Coverage includes ML-DSA-44/65/87 plain, external-mu, expand-seed and KeyPair sign/verify, and the inconsistent-key rejection.
+- Result: ML-DSA (and ML-KEM) physical validation is complete on both named tokens.
+- Decision: item checked off. Named-parameter XDH stays with CRYPTO-XDH-ABI-20261121 (external inputs), and DHKEM stays unavailable.
+- Artifacts/logs: `artifacts/logs/pqc-pcsc-07E74C5D7A038DEC-20261212T124535Z/`, `artifacts/logs/pqc-pcsc-F42DD9D07D6D2B07-20261212T125536Z/`.

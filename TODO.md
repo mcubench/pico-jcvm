@@ -281,7 +281,8 @@ normal image where practical. Measure before optimizing.
 - [ ] Keep PROFILE-02 deferred. Review remaining ECTester cases (309/413 on `05fb3d0b`), including
   compressed P-224. See `20261126-1843-ectester-full-05fb3d0b`.
 
-- [ ] Finish ML-DSA physical validation on 07E7/F42D. DHKEM and named-parameter
+- [x] Finish ML-DSA physical validation on 07E7/F42D (`20261212-1345-pqc-physical-07e7`: `tools/test-pqc-pcsc`
+  999/0 on 07E7 `fd46fb3b…` and on F42D `bb16dc1f…`). DHKEM and named-parameter
   XDH remain unavailable. For XDH, SDK exports supply the ABI and the reference
   CAP and expected outputs remain outstanding (CRYPTO-XDH-ABI-20261121).
 
