@@ -46070,7 +46070,7 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Decision: fix status is left to the independent reviewer.
 - Artifacts/logs: `artifacts/logs/rv35-powerup-wrapper-07E7-20261212.log`, `artifacts/logs/pico-powerup-persistence-20261212T073214Z.log`, `artifacts/logs/jcsystem-transaction-physical-20261212T070622Z.log`.
 
-## 2026-12-12 Send the 13-byte SCP03 no-data command with a GPPro MAC 3
+## 2026-12-12 Send the 13-byte SCP03 no-data command with a GPPro MAC 1
 
 - Step-Id: `20261212-0833-rv12-scp03-13byte`
 - Task: RV-20261106-12 (GP-01) · 13-byte form without Le
@@ -46083,3 +46083,17 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: RV-12 now has an independent C-MAC (GPPro) and physical acceptance for both the 13-byte and 14-byte forms. Review remains open.
 - Decision: fix status is left to the independent reviewer.
 - Artifacts/logs: `artifacts/logs/rv12-scp03-13byte-07E7-20261212.log`, `artifacts/logs/rv12-scp03-13byte-corrupt-07E7-20261212.log`. Rerun: `tools/env javac -cp <gp.jar> -d build/scp03-nodata tests/hardware/Scp03NoDataProbe.java`, then `tools/env java -cp build/scp03-nodata:<gp.jar> Scp03NoDataProbe '<exact reader>' [corrupt]`.
+
+## 2026-12-12 Physical CBC-MAC IV reset and EC cofactor evidence 4
+
+- Step-Id: `20261212-0836-rv37-39-physical`
+- Task: RV-20261106-39 and RV-20261106-37 (API-03 / PROFILE-01) · physical acceptance
+- When: '2026-12-12 08:34 CET' - '2026-12-12 08:36 CET'
+- Model: `Claude Opus 5.5`
+- Change: none to code.
+- Validation on 07E74C5D7A038DEC (reader `… (07E74C5D7A038DEC) 01 00`, normal max_crypto UF2 `b546d940…a6ee`):
+  - `tools/test-symm-crypto-pcsc '<reader>'`, full set: `TEST:SUMMARY pass=2196 fail=0`, `PCSC:CLEANUP_PASS`. It includes RV-39's `MAC <alg> sign/verify with IV` and `multipart sign, reuse and reinit with IV` for DES algorithms 2 and 6 and AES algorithm 18. The responses match independent Python CBC-MAC references: the supplied-IV tag, then the zero-IV tag on reuse, then the supplied-IV tag after explicit reinit. The `IV lifecycle` Cipher cases also pass.
+  - `tools/test-asymm-crypto-pcsc '<reader>' cofactor`: `VECTORS:FILTERED count=26`, `TEST:SUMMARY pass=41 fail=0` (26 cofactor vectors plus the fixed lifecycle checks), `PHYSICAL:CLEANUP_PASS`.
+- Result: RV-39 and RV-37 have physical evidence for their repository matrices on a normal image. RV-57's key-lifetime check (`--ecdsa-lifetimes-only`) is emulator-only and has no physical run.
+- Decision: fix status is left to the independent reviewer.
+- Artifacts/logs: `artifacts/logs/symm-crypto-kat-pcsc-20261212T073411Z.log`, `artifacts/logs/rv37-cofactor-pcsc-07E7-20261212.log`.
