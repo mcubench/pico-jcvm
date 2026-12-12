@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+# RV-20261106-52/53 on hardware (the SIO_CROSS_AID_TEST_IS_APPLET_ACTIVE and
+# SIO_CROSS_AID_TEST_TRANSIENT_CONTEXT checks of tools/test-sio-cross-aid-vpcd):
+# with the SIO fixture and a same-package client sibling installed, the client
+# and the sibling each query JCSystem.isAppletActive across the service SIO
+# (804B -> 6A4B), allocate a CLEAR_ON_DESELECT transient in their selected
+# context (8053 -> 6A54), and see the unselected service refuse one (8052 ->
+# 6A52). Deletes the fixture packages at the end.
+set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
+
+require_host_usb_access
+[[ $# -eq 1 ]] || die "usage: PICO_JCVM_HOST_USB_ACCESS=1 ./tools/test-sio-activity-physical 'exact reader name'"
+require_command timeout
+
+reader="$1"
+gp_jar="${repo_root}/.local-toolchain/globalplatformpro/tool/target/gp.jar"
+fixture="${repo_root}/build/sio-cross-aid-fixture"
+classes="${repo_root}/build/apdu-timer"
+log="${repo_root}/artifacts/logs/sio-activity-physical-$(date -u +%Y%m%dT%H%M%SZ).log"
+packages=(A000000151000004 A000000151000003 A000000151000002)
+owned=0
+
+gp() {
+  timeout --signal=TERM --kill-after=5s 120s "${repo_root}/tools/env" java \
+    -jar "${gp_jar}" "--reader=${reader}" "$@"
+}
+
+cleanup() {
+  local status=$? package
+  trap - EXIT
+  if (( owned )); then
+    for package in "${packages[@]}"; do
+      gp --delete "${package}" --force >>"${log}" 2>&1 || true
+    done
+    if gp --list 2>&1 | grep -Eq "PKG: (A000000151000002|A000000151000003|A000000151000004) "; then
+      echo "SIO_ACTIVITY:CLEANUP_FAIL" | tee -a "${log}"; status=1
+    else
+      echo "SIO_ACTIVITY:CLEANUP_PASS" | tee -a "${log}"
+    fi
+  fi
+  exit "${status}"
+}
+trap cleanup EXIT
+
+mkdir -p "${repo_root}/artifacts/logs" "${classes}"
+"${repo_root}/tools/build-sio-cross-aid-fixture" >/dev/null
+"${repo_root}/tools/env" javac -d "${classes}" "${repo_root}/tests/hardware/ApduTimer.java"
+physical_identity "${reader}" "${log}"
+gp --list 2>&1 | grep -Eq "PKG: (A000000151000002|A000000151000003|A000000151000004) " &&
+  die "SIO fixture package already installed; refusing to replace it"
+owned=1
+gp --load "${fixture}/contract-cap/sio/contract/javacard/contract.cap" >>"${log}" 2>&1 ||
+  die "contract LOAD failed; see ${log}"
+gp --install "${fixture}/service-cap/sio/service/javacard/service.cap" >>"${log}" 2>&1 ||
+  die "service INSTALL failed; see ${log}"
+gp --install "${fixture}/client-cap/sio/client/javacard/client.cap" >>"${log}" 2>&1 ||
+  die "client INSTALL failed; see ${log}"
+gp --create A00000015100000402 --package A000000151000004 \
+  --applet A00000015100000401 >>"${log}" 2>&1 ||
+  die "client sibling INSTALL failed; see ${log}"
+
+for aid in A00000015100000401 A00000015100000402; do
+  result="$(timeout 60s "${repo_root}/tools/env" java -cp "${classes}" ApduTimer "${reader}" \
+    "SELECT=00A4040009${aid}00" ACTIVE=804B000000 SELECTED=8053000000 \
+    UNSELECTED=8052000000 2>&1 | tee -a "${log}")"
+  for check in SELECT:9000: ACTIVE:9000:6A4B SELECTED:9000:6A54 UNSELECTED:9000:6A52; do
+    IFS=: read -r label sw data <<<"${check}"
+    grep -q "^APDU:RESULT label=${label} round=0 sw=${sw} data=${data} " <<<"${result}" ||
+      die "${aid} ${label}: expected sw=${sw} data=${data}; see ${log}"
+  done
+  echo "TEST:PASS ${aid} isAppletActive across SIO, selected transient allowed, unselected service refused" | tee -a "${log}"
+done
+echo "SIO_ACTIVITY_PHYSICAL:PASS log=${log#${repo_root}/}" | tee -a "${log}"

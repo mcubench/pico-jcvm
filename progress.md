@@ -46799,3 +46799,20 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: RV-52 has physical evidence in the selected context, including the select callback. RV-54's exact exhaustion reason is confirmed on ARM.
 - Decision: non-selected (SIO service) creation and cross-AID `isAppletActive` (RV-53) stay open; they need the SIO fixture switches, and the main checkout's copies of those files carry Codex's uncommitted changes.
 - Artifacts/logs: `artifacts/logs/jcsystem-transaction-physical-20261212T115210Z.log`, `artifacts/logs/persistent-boolean-physical-20261212T115048Z.log`.
+
+## 2026-12-12 Check cross-AID activity and service transient refusal on hardware 2
+
+- Step-Id: `20261212-1254-rv52-53-sio-physical`
+- Task: RV-20261106-53, and the non-selected part of RV-20261106-52
+- When: '2026-12-12 12:52 CET' - '2026-12-12 12:54 CET'
+- Model: `Claude Opus 5.5`
+- Change: new `tools/test-sio-activity-physical`, the hardware counterpart of the `SIO_CROSS_AID_TEST_IS_APPLET_ACTIVE` and `SIO_CROSS_AID_TEST_TRANSIENT_CONTEXT` checks in `tools/test-sio-cross-aid-vpcd`. It installs the committed SIO fixture and a same-package client sibling (`gp --create A00000015100000402`). Each of the client and the sibling is selected and sends:
+  - `804B`: `isAppletActive` queried across the service SIO, expecting `6A4B`;
+  - `8053`: a CLEAR_ON_DESELECT allocation in the selected context, expecting `6A54`;
+  - `8052`: the unselected service refusing such an allocation, expecting `6A52`.
+  It then deletes the three packages. It is a separate wrapper because the main checkout's `tools/test-sio-cross-aid-physical` and SIO client carry Codex's uncommitted changes.
+- Finding: `gp --install-only … --create` ignores `--create` and sends the existing instance AID, which the card rightly refuses with `6A80`; `gp --create … --package … --applet …` works.
+- Validation: on 07E74C5D7A038DEC (normal `fd46fb3b…`): `SIO_ACTIVITY_PHYSICAL:PASS`, with both instances passing all three checks; cleanup passed.
+- Result: RV-52/53/54 all have physical evidence on the current image.
+- Decision: TODO row updated; fix status is for the reviewer.
+- Artifacts/logs: `artifacts/logs/sio-activity-physical-20261212T115359Z.log`.
