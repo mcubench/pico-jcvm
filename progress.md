@@ -47150,3 +47150,44 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Decision: Current-candidate REV6-A1 controls are complete. Formal security verdicts remain with the designated reviewer; profiling flash metrics remain separate follow-up work.
 - Artifacts/logs: `artifacts/logs/cycle-choupi-20261212T184254Z.log`, `artifacts/logs/same-cap-library-static-physical-20261212T184530Z.log`, `artifacts/logs/sio-cross-aid-physical-20261212T184606Z.log`, `artifacts/logs/build-arm-max-crypto-20261212T1938-rev6-a1.log`, `artifacts/logs/build-arm-20261212T1938-rev6-a1.log`.
 - Artifacts/logs: `artifacts/logs/same-cap-library-static-vpcd-20261212T180930Z.log` (red), `artifacts/logs/same-cap-library-static-vpcd-20261212T182550Z.log` (green).
+## 2026-12-12 Record the Windows focused DELETE pass 4 min
+
+- Step-Id: `20261212-1827-windows-focused-delete`
+- Task: GP-01, AC-01, WIN-MAXCRYPTO-20261212.
+- When: '2026-12-12 18:27 CET' - '2026-12-12 18:31 CET'
+- Model: `GPT-6`
+- Change: Record the returned Windows `delete` mode and mark the scoped exact-image check complete.
+- Validation: Verified ZIP CRCs, all 102 fixture pins, the packaged UF2 hash and the reported CAP/client/GPPro hashes against package provenance. The client CSV reports CPLC equipment ID `683cb68b`. This was a review of the external run on Windows 11 chip `4CDA5BC1B136E46A`, reader `Pico2 JCVM CCID 0`, and normal ARM max_crypto empty-card UF2 SHA-256 `37cc7357be57ef4ea469985957c590c96374019801f31965aca50c75007ff423`.
+- Result: The registry began ISD-only. The installed jc305 CAP completed the symmetric workload in 855 s with client exit 0, zero reconnects and zero human interventions. The client tallied 45 `NO_SUCH_ALGORITHM` and 19 `ILLEGAL_VALUE` results. GPPro uninstall exited 0 in 4.061 s (limit 10 s); its DELETE APDU returned `9000` in 1.186 s. The final registry was ISD-only. DF7E boot count stayed 1 and internal-error count stayed 14 from before install through post-uninstall. Serial capture contained runtime passes and no fault markers.
+- Decision: Close the focused Windows DELETE check. Keep current-image cold reconnect, full mixed workload and its DELETE, support parity and the remaining Windows profile evidence open. STORE-01 still needs repeated full API sweeps with before/after record inventories and live-record preservation.
+- Artifacts/logs: `artifacts/results/windows-683cb68b-4cda-20261212/delete_20261212_180753.zip` (local archive, SHA-256 `73517c12f0fcf56268049d98d31a65907b2b6d8a84be43b4cbc1df0c363ace80`). Original in the Windows package's `results/` directory.
+
+## 2026-12-12 Keep Cipher workspaces in native session lifetime 101 min
+
+- Step-Id: `20261212-1715-rv08-cipher-lifetime`
+- Task: RV-20261106-08, INV-02/03/13/14/24/27 and SEC_INV_010/011.
+- When: '2026-12-12 17:15 CET' - '2026-12-12 18:56 CET'
+- Model: `kimi`
+- Change: Mirror every Cipher operational-array reference into native-session fields while retaining its persistent zero-payload transient identity for cold restore. Reads and reuse prefer the live native reference and adopt restored identities. Transaction rollback therefore cannot pair an old buffer or key workspace with nontransactional counters and resized native key state.
+- Regression: The different-key-size reinit/abort case failed with `429000` before the native fix. The final 42-scenario matrix covers DES/AES CBC/ECB with NOPAD, ISO9797-M1/M2 and PKCS5, CTR/CFB/XTS/GCM/CCM, small and grown buffers, AAD, and AES-128/256 plus RSA-512/1024 reinit/abort. Output is compared with uninterrupted one-shot references. Persistent RSA cold restore uses a full-block known answer without reinit.
+- Validation: Lifecycle VPCD passed 35/35 and workspace VPCD passed 13/13, five raw-flash sentinel scans and all 18 restored operational-array identities with zero persistent payload. Symmetric VPCD passed 2,197 checks and six cold-restore sub-suites; asymmetric VPCD passed 4,725 checks, 32 PSS and 22 ECDSA lifetime checks. All 102 fixture pins and `git diff --check` passed. On 07E74C5D7A038DEC, exact reader `Pico 2 CHOUPI CCID [JCVM CCID] (07E74C5D7A038DEC) 01 00`, the normal max_crypto cycle and focused physical suite passed 45/45 twice, with cleanup PASS, on UF2 SHA-256 `659d5c7891023446b39f4aec4ed1be9c048bf39eddce131722b6344ae2a37093`.
+- Persistence measurement: Diagnostic UF2 SHA-256 `d8fc29f44a4325deace28ab01e479b44eda01b3f93cf69c56a9eddad6262f84d` passed the focused physical suite 45/45 with no faults. The abort matrix and no-reinit RSA restore each produced `sync_bytes=0`, `journal_bytes=0`; all 38 applet APDUs totaled `sync_bytes=0`, `journal_bytes=11008`. GP installation/deletion traffic is excluded from that application total. The normal image was rebuilt and restored afterward.
+- Result: Warm abort coherence and committed cold-restore identity now use separate references, avoiding rolled-back reference/live-state mismatches without persisting operational bytes.
+- Decision: Leave RV-20261106-08 open for independent review. Physical power-removal cold restore and allocation-failure injection remain uncovered.
+- Artifacts/logs: `artifacts/logs/cycle-choupi-20261212T174528Z.log`, `artifacts/logs/cycle-choupi-20261212T175421Z.log`, `artifacts/logs/cipher-lifecycle-pcsc-20261212T174644Z.log`, `artifacts/logs/cipher-lifecycle-pcsc-20261212T175522Z.log`, `artifacts/logs/rv08-profiling-serial.log`, `build/rv08-profiling-{build,cycle,physical}.log`, `build/rv08-normal-restore-{build,cycle,physical}.log`, and the lifecycle/workspace/symmetric/asymmetric VPCD logs under `artifacts/logs/`.
+
+## 2026-12-12 Record Windows reconnect, PQC and JCMathLib results 3 min
+
+- Step-Id: `20261212-1902-windows-additional-results`
+- Task: WIN-MAXCRYPTO-20261212, GP-01 and AC-01.
+- When: '2026-12-12 19:02 CET' - '2026-12-12 19:05 CET'
+- Model: `GPT-6`
+- Change: Archived four returned ZIPs and marked the completed Windows modes.
+- Validation: ZIP CRCs, `tools/check-windows-results.py` and all 102 fixture pins passed. Compared recorded CAP, client and GPPro hashes with the package and verified exact normal ARM max_crypto empty-card UF2 SHA-256 `37cc7357be57ef4ea469985957c590c96374019801f31965aca50c75007ff423`. The combined archive's nested DELETE ZIP matches the previously recorded return.
+- Result: Windows 11 chip `4CDA5BC1B136E46A`, reader `Pico2 JCVM CCID 0`. Cold replug to ISD SELECT from Windows device arrival took 311.6, 254.9 and 245.9 ms, all `9000`. The pinned jc32 run passed all 19 expected PQC support rows and the performance run completed 33 measurements without error rows. JCMathLib passed descriptor-preserving install and returned the expected 32-byte BnShiftRight result with `9000` in 1.264 s. In all three applet runs DF7E stayed at boot count 1 and internal-error count 14.
+- Decision: Close these four checks on this image. The full mixed campaign and its DELETE, baseline support parity and the separate profile workflows remain open.
+- Artifacts/logs: `artifacts/results/windows-683cb68b-4cda-20261212/`. SHA-256 values:
+  - `campaign_20261212_180749.zip` `4cf39f8f7a99d1a9a7b1246b291d77d13f10739ddf5b82a260bbed8fb455daf0`
+  - `pqc_20261212_183057.zip` `4a627bbc597f279a564d68a78ca0ed075110de5beae492cf0f7c58dfe8edf195`
+  - `pqcperf_20261212_185011.zip` `3c17c3f0042abf5d344fcc7f9e073748a39007845efd7a69ac18a75076225f3d`
+  - `jcmathlib_20261212_190023.zip` `15fcf0af51b03aeed5d2da3ba06709971ba3b538c2f816c8fb48f63e277d616b`

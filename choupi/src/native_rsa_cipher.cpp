@@ -334,7 +334,8 @@ std::shared_ptr<JC_Instance> rsaKeyInstance(const jref_t reference) {
 
 std::shared_ptr<JC_Array> getByteArray(JC_Instance &instance,
                                        const uint16_t field) {
-  const jref_t reference = instance.getField_Reference(field);
+  jref_t reference = instance.getNativeSessionField_Reference(field);
+  if (reference.isNullPointer()) reference = instance.getField_Reference(field);
   if (reference.isNullPointer()) throw Exceptions::NullPointerException;
   auto array = Context::getActiveContext().getHeap().getArray(reference);
   if (!array || array->getType() != JAVA_ARRAY_T_BYTE)
@@ -365,19 +366,26 @@ void checkArray(const std::shared_ptr<JC_Array> &array, const jshort_t offset,
 
 void allocateTransientCipherArray(JC_Instance &cipher, const uint16_t field,
                                   const uint16_t length, ClearEvent event) {
-  const jref_t currentReference = cipher.getField_Reference(field);
+  const jref_t nativeReference = cipher.getNativeSessionField_Reference(field);
+  const jref_t currentReference = nativeReference.isNullPointer()
+      ? cipher.getField_Reference(field) : nativeReference;
   if (!currentReference.isNullPointer()) {
     auto current = Context::getActiveContext().getHeap().getArray(
         currentReference);
     if (current && current->getType() == JAVA_ARRAY_T_BYTE &&
         current->isTransientArray() && current->getClearEvent() == event &&
         current->size() == length) {
+      if (nativeReference.isNullPointer())
+        cipher.setNativeSessionField_Reference(field, currentReference);
       return;
     }
   }
   Heap &heap = Context::getActiveContext().getHeap();
-  cipher.setField_Reference(field, heap.addTransientArray(
-      length, JAVA_ARRAY_T_BYTE, event));
+  const jref_t replacement = heap.addTransientArray(
+      length, JAVA_ARRAY_T_BYTE, event);
+  // Keep the live reference outside rollback, paired with the native session.
+  cipher.setField_Reference(field, replacement);
+  cipher.setNativeSessionField_Reference(field, replacement);
 }
 
 void checkRsaKeyComponents(JC_Instance &cipher);

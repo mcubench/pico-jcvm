@@ -22,8 +22,8 @@ a runner started with `PICO_JCVM_PCSC_OWN_RUN=<Step-Id>` ignores only that entry
   and cross-AID SIO controls passed and cleaned up their packages; the cycle
   preserved installed storage.
 - 07E74C5D7A038DEC (reader suffix `01 00`) runs normal max_crypto UF2
-  `7774eb2c…e064` from `20261212-1647-rv40-crypto-reset` (`CYCLE:PASS`).
-  Installed storage was preserved.
+  `659d5c78…7093` from `20261212-1715-rv08-cipher-lifetime` (`CYCLE:PASS`).
+  Installed storage was preserved and the focused probe cleaned up its package.
 
 ## Work in progress
 
@@ -33,3 +33,7 @@ a runner started with `PICO_JCVM_PCSC_OWN_RUN=<Step-Id>` ignores only that entry
   review. The nested SIO matrix has VPCD evidence. Physical cross-products
   remain under DR-10-COLD-GC.
 - December 11 daily review output exists as separate local review input.
+- Windows 4CDA returned a passing focused DELETE after the symmetric
+  workload on normal `683cb68b`. Three cold reconnects, jc32 PQC support and
+  performance, and JCMathLib replay also passed. The full mixed campaign
+  and its DELETE are pending (WIN-MAXCRYPTO-20261212).

@@ -304,7 +304,9 @@ normal image where practical. Measure before optimizing.
 ### GP-01
 
 - [ ] CAP-REINSTALL-01/02/03: finish physical stale-route, late DELETE failure and changed-version replacement checks. Verify fresh lookup and failed/successful APDUs around reinstall and cold boot. Physical (`20261212-1224-cap-upgrade-physical`): `tools/test-cap-upgrade-physical` passes 8/8 on 07E7, covering stale routes (6A82) after instance and package DELETE, the duplicate-LOAD refusal, longer V2 and shorter V1 replacement with fresh state, and state after firmware restarts. Open: late DELETE failure (needs fault injection, absent from normal images) and actual power removal.
-- [ ] Verify remaining exact-image Windows GP DELETE and recovery cases under HOST-01/AC-01. Normal ARM `6ca9856b` passed the symmetric and manual mixed-workload DELETE checks. Preserve the earlier `6d3bb526` comparison evidence.
+- [x] Verify Windows GP DELETE after the symmetric workload on the exact normal empty-card ARM `683cb68b` image. On 4CDA, GPPro uninstall took 4.061 s against the 10 s limit, the DELETE APDU returned `9000` in 1.186 s, the registry returned to ISD-only, and DF7E counters were unchanged (`20261212-1827-windows-focused-delete`).
+- [x] Verify three Windows cold reconnects on normal ARM `683cb68b`. Device arrival to successful ISD SELECT took 311.6, 254.9 and 245.9 ms (`20261212-1902-windows-additional-results`).
+- [ ] Verify Windows DELETE after the full mixed campaign on the current image under HOST-01/AC-01. Normal ARM `6ca9856b` passed the symmetric and manual mixed-workload DELETE checks. Preserve the earlier `6d3bb526` comparison evidence.
 - [ ] Finish physical GET DATA BER-TLV/value response coverage and cold-power registry checks. Preserve pagination and exact AID/continuation assertions. Progress (`20261212-1220-get-data-registry-physical`): `tools/probe-gp-get-data READER [AID...]` now parses the 2F00 list as 61{4F} BER-TLV and compares it with the installed instances, so it runs on non-empty tokens; 07E7 passes before and after a firmware restart (not USB power removal). Continuation (`20261212-1223-get-data-pagination-physical`): `tools/test-gp-get-data-pagination-physical` builds a 307-byte 2F00 list; open, ISO and SCP03 forms return it exactly over 61xx with `00C0` (MACed `84C0` inside the session). Observation: the JDK's automatic GET RESPONSE reuses CLA 80 (`80C0`), which the card answers with 6999 and drops the pending data, so javax.smartcardio clients must continue with `00C0`. Open: actual USB power removal.
 
 ## Security validation
@@ -466,8 +468,12 @@ for formal applicability and judgments.
 
 - [ ] Verify Windows PC/SC, GlobalPlatformPro and both packaged profile workflows. Track the current Windows request separately.
   Windows 11 PC/SC listing and GPPro jc32 installation worked on
-  `4CDA5BC1B136E46A` with `3be60283`. The full pinned baseline and remaining
-  Windows campaign modes are outstanding.
+  `4CDA5BC1B136E46A` with `3be60283`. The pinned jc305 CAP also installed
+  and completed the symmetric workload in focused DELETE mode on normal
+  `683cb68b` (`20261212-1827-windows-focused-delete`). Full baseline support
+  remains outstanding. The current max_crypto image passed the Windows jc32
+  PQC support and performance checks and focused JCMathLib replay
+  (`20261212-1902-windows-additional-results`).
   The symmetric and asymmetric profile bundles now pass offline checks on
   their packaged empty-card UF2s. Windows runtime evidence is pending under
   [WIN-PROFILES-EMPTY-CARD-20261203](.agent/EXT_REQUESTS.md#win-profiles-empty-card-20261203--verify-the-symmetric-and-asymmetric-windows-profiles).
@@ -706,7 +712,7 @@ See the [review](docs/archive/review_20261106.md) and [detailed cases](.agent/ar
   cycle CAP is refused at LOAD with `6A80` on VPCD and 07E7
   (`20261212-0849-rv07-two-class-cycle`). Deep-chain hardware timing remains open. [R07](docs/archive/review_20261106.md#r07--p1-several-superclass-walks-can-loop-inside-one-native-operation)
 
-- [ ] **RV-20261106-08 — Make all Cipher operational bytes consistent with native session lifetime.** **In progress (Kimi, 2026-12-12).** Owner: PROFILE-01 / PERSIST-02. Audit IV, saved IV, buffered input, CTR stream and grown buffers; test update/abort/final, reset and fresh restore and inspect persistent records for retained operational data. Preserve existing transient key-workspace safeguards. Current workspace scan (VPCD) and lifecycle suite (07E7, 36/0) pass (`20261212-0852-rv08-cipher-evidence`); the all-modes matrix and a tag-level restore inventory remain. [R08](docs/archive/review_20261106.md#r08--p1-cipher-operational-byte-arrays-still-have-persistenttransactional-lifetime)
+- [ ] **RV-20261106-08 — Implemented, awaiting independent review.** Live Cipher workspace references now mirror persistent transient identities in native-session fields, so transaction rollback cannot pair an old array with nontransactional counters or resized key state. The 42-scenario update/abort/final matrix covers DES/AES CBC/ECB paddings, CTR/CFB/XTS/GCM/CCM and AES/RSA key-size changes; symmetric 2,197 and asymmetric 4,725 regressions pass. The restored-record inventory checks all 18 operational fields as zero-payload CLEAR_ON_RESET identities. Normal 07E7 cycle and focused physical 45/45 pass on UF2 `659d5c78…7093` (`20261212-1715-rv08-cipher-lifetime`). Owner: PROFILE-01 / PERSIST-02. Independent review and physical power-removal restore remain. [R08](docs/archive/review_20261106.md#r08--p1-cipher-operational-byte-arrays-still-have-persistenttransactional-lifetime)
 
 - [ ] **RV-20261106-17 — Measure handle lookup and worst-case GC scaling.** **Measured (`20261211-0645-rv17-heap-graph-measure`, `tools/measure-heap-graph-physical`, 22A9 normal UF2):** median APDU latency for a wide persistent `Object[N]` of `byte[1]` leaves: N=64/128/256/512 collect 138/242/523/2754 ms, walk 59/116/305/3702 ms (p95 = median; 9 rounds). 8-node chains (forward and reverse): collect 68 ms, walk 36 ms. Replacing the heap's slot `List` with an indexed `std::vector` cut emulator build time 4.5x but changed hardware latency by under 2% at every N, so it was reverted: list lookup is not the hardware bottleneck. The superlinear jump between N=256 and 512 is in persistent graph materialization and is not yet attributed; a rerun on the same firmware after package delete/reinstall (`20261211-0727-rv17-oom-root-cause`) gave N=512 collect 1.40 s and walk 0.97 s (p95 2.33 s), 2-4x below the first run, so the cost depends on storage state. A RAM-only 1024-leaf build (probe kind 3) takes 610 ms. Persistent array chains fail past about 14 levels (tag path exceeds `TAG_MAX_LENGTH`, IOException). N=1024 in one APDU panicked; after RV17-OOM it builds (collect 8.6 s, walk 12.1 s, `20261211-1558-rv17-promotion-rollback`).
 - [ ] **RV17-OOM — Implemented, awaiting independent review.** Persistent
