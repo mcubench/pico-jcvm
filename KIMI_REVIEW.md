@@ -10,9 +10,9 @@ Scope is the rolling 72 hours ending 2026-12-12 20:10 CET, using the root workin
 - [x] `61410b45` — `20261212-1915-rv07-deep-chain` implementation and evidence
 - [x] `b2e4bac0` — `20261212-1918-native-basic-service-response-finish`
 
-## Unresolved mappings
+## Original and recovered mappings
 
-- `20261212-1433-rv03-zero-depth` and `20261212-1606-rv03-boundary-acceptance` describe isolated uncommitted changes at `5e7577ea`. The current dirty stack/test files match the described paths. No matching Step-Id or independently attributable commit has been located. The shared base and a separate GPT-6 RV-03 commit do not establish attribution.
+- `20261212-1433-rv03-zero-depth` and `20261212-1606-rv03-boundary-acceptance` describe isolated uncommitted changes at `5e7577ea`. The current dirty stack/test files match the described paths. No matching Step-Id or independently attributable commit has been located. The shared base and a separate GPT-6 RV-03 commit did not establish attribution. The exact combined source and tests from the isolated validation tree were later published under `20261212-2043-kimi-rv03-source` (stable patch ID `de7221fb8e66`).
 
 The four December 8/9 Kimi records map to `293c086a`, `c1aaf3b8`, `c3856855`, and `eb9b946e`. Their committer times precede the cutoff.
 
@@ -75,6 +75,6 @@ Evidence: archived support 19/19, native index 9/9, 102 fixture pins, VPCD 44/44
 - [x] Cipher GC traverses native-session array roots. Regression and validation are recorded under `20261212-2036-kimi-cipher-gc`.
 - [x] CBC reset IV finding withdrawn after checking Java Card semantics.
 - [x] Hierarchy cleanup-timeout finding withdrawn after rechecking the original shell guard.
-- [ ] RV-03 closure needs a reproducible source revision.
+- [x] RV-03 closure links the reproduced source revision under `20261212-2043-kimi-rv03-source`.
 - [ ] Deep-hierarchy physical unsupported-INS coverage.
 - [ ] BasicService RMI wrapper empty-registry validation.

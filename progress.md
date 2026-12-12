@@ -47316,3 +47316,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Persistence measurement: Diagnostic max_crypto UF2 `8b4b8f4299136b7be7bd3ad9a7105aa24fe178bbdf7e68a2b33c4d19c846daeb` ran the same physical suite 47/47 with cleanup. The growth/abort/deletion APDU reclaimed 185 package records with `sync_bytes=0`, `journal_bytes=4096`, and `journal_erase_bytes=8192`. The no-deletion growth control measured `sync_bytes=0`, `journal_bytes=768`. The follow-up known-answer APDU had zero sync and journal bytes.
 - Decision: Keep the shared tracing fix and the lifecycle regression. This is focused development evidence. No requirement YAML status changed.
 - Artifacts/logs: `build/kimi-review-fixes/build/{cipher-gc-red,cipher-gc-green,cipher-gc-lifecycle-host,cipher-gc-physical,cipher-gc-profile-physical,cipher-gc-profile-serial,cycle-cipher-gc,cycle-cipher-gc-profile,cycle-cipher-gc-restore}.log`.
+
+## 2026-12-12 Publish the RV-03 stack guard and boundary regression
+
+- Step-Id: `20261212-2043-kimi-rv03-source`
+- Task: KIMI_REVIEW.md RV-03 traceability finding for 38541610, INV-18/22/25.
+- When: '2026-12-12 20:43 CET' - '2026-12-12 20:46 CET'.
+- Model: `GPT-6 (Codex)`
+- Change: Publish the original Kimi-validated stack and sanitizer patch from isolated base `5e7577ea`. The current shared diff and that isolated diff matched byte-for-byte, and the published code and test delta has stable patch ID `de7221fb8e6677dc51459ef2ecfe11dcdee1a7a8`. Link the source Step-Id from the RV-03 closure.
+- Validation: With just the regression, the release-semantics ASan/UBSan run passed 31 and failed the new zero-depth case. With the guards applied it passed 32/32. The normal max_crypto ARM build was warning-free and its exact UF2 passed the no-debug gate. On 22A9DEAAA3D09795, normal image SHA-256 `c5ea3a9061815b03fd2261464e0266f323a6adc65d9436b00aef2a8ae750609d` passed the 18-check full VM cycle and the exact-reader operand fixture passed 10/10 with cleanup.
+- Result: The source delta behind the prior isolated F42D acceptance is reproducible and the later branch also passes the focused test. The pinned JCAlgTest BASIC evidence still refers to the original isolated F42D image.
+- Decision: Keep the prior scoped closure with an explicit source identity. No physical acceptance claim was added for the newer development cycle.
+- Artifacts/logs: `build/kimi-review-fixes/build/{rv03-red,rv03-green,arm-rv03-review,rv03-no-debug,cycle-rv03-review,rv03-review-physical}.log`.
