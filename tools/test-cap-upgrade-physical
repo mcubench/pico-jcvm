@@ -1,0 +1,124 @@
+#!/usr/bin/env bash
+# CAP-REINSTALL-01/02/03 on hardware (mirrors tools/test-cap-upgrade-vpcd):
+# V1 install and state; instance DELETE keeps the package (duplicate LOAD
+# refused) and the deleted AID no longer routes; package DELETE then longer V2
+# gets V2 code and fresh state, which survives a firmware restart; replacing
+# it with the shorter V1 clears V2 state, which again survives a restart.
+# Deletes the fixture package at the end.
+set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
+
+require_host_usb_access
+[[ $# -eq 1 ]] || die "usage: PICO_JCVM_HOST_USB_ACCESS=1 ./tools/test-cap-upgrade-physical 'exact reader name'"
+require_command timeout
+
+reader="$1"
+chip_id="$(sed -n 's/.*(\([0-9A-F]\{16\}\)).*/\1/p' <<<"${reader}")"
+[[ -n "${chip_id}" ]] || die "reader name does not carry a chip ID: ${reader}"
+gp_jar="${repo_root}/.local-toolchain/globalplatformpro/tool/target/gp.jar"
+fixture="${repo_root}/build/cap-upgrade-fixture"
+v1="${fixture}/v1-cap/capupgrade/javacard/capupgrade.cap"
+v2="${fixture}/v2-cap/capupgrade/javacard/capupgrade.cap"
+package_aid="A000000151000006"
+applet_aid="A00000015100000601"
+classes="${repo_root}/build/apdu-timer"
+log="${repo_root}/artifacts/logs/cap-upgrade-physical-$(date -u +%Y%m%dT%H%M%SZ).log"
+owned=0
+pass=0
+
+gp() {
+  timeout --signal=TERM --kill-after=5s 120s "${repo_root}/tools/env" java \
+    -jar "${gp_jar}" "--reader=${reader}" "$@"
+}
+
+restart_firmware() {
+  local ports=(/dev/serial/by-id/*"${chip_id}"*-if00) attempt
+  (( ${#ports[@]} == 1 )) || die "expected one CDC port for ${chip_id}"
+  timeout --signal=TERM --kill-after=1s 3s stty -F "${ports[0]}" 1200 raw -echo
+  sleep 2
+  timeout --signal=TERM --kill-after=5s 30s "${repo_root}/tools/env" picotool \
+    reboot -a --ser "${chip_id}" >>"${log}" 2>&1
+  sleep 3
+  for attempt in {1..20}; do
+    "${repo_root}/tools/list-readers" 2>/dev/null | cut -f2- | grep -Fxq -- "${reader}" && return 0
+    sleep 1
+  done
+  die "reader did not return after application restart: ${reader}"
+}
+
+# check NAME LABEL=HEX:EXPECTED_SW[:EXPECTED_DATA] ... — one card session.
+check() {
+  local name="$1" spec label rest command expected_sw expected_data result line
+  shift
+  local args=()
+  for spec in "$@"; do
+    label="${spec%%=*}"; rest="${spec#*=}"; command="${rest%%:*}"
+    args+=("${label}=${command}")
+  done
+  result="$(timeout 60s "${repo_root}/tools/env" java -cp "${classes}" ApduTimer "${reader}" "${args[@]}" 2>&1 | tee -a "${log}")"
+  for spec in "$@"; do
+    label="${spec%%=*}"; rest="${spec#*=}"; rest="${rest#*:}"
+    expected_sw="${rest%%:*}"; expected_data=""
+    [[ "${rest}" == *:* ]] && expected_data="${rest#*:}"
+    line="$(grep "^APDU:RESULT label=${label} " <<<"${result}" || true)"
+    if ! grep -q " sw=${expected_sw} data=${expected_data} " <<<"${line}"; then
+      echo "CAP_UPGRADE:FAIL ${name} ${label} expected sw=${expected_sw} data=${expected_data} got: ${line}" | tee -a "${log}"
+      exit 1
+    fi
+  done
+  pass=$(( pass + 1 ))
+  echo "TEST:PASS ${name}" | tee -a "${log}"
+}
+
+cleanup() {
+  local status=$?
+  trap - EXIT
+  if (( owned )); then
+    gp --delete "${package_aid}" --force >>"${log}" 2>&1 || true
+    if gp --list 2>&1 | grep -Fq "PKG: ${package_aid} "; then
+      echo "CAP_UPGRADE:CLEANUP_FAIL package=${package_aid}" | tee -a "${log}"; status=1
+    else
+      echo "CAP_UPGRADE:CLEANUP_PASS package=${package_aid}" | tee -a "${log}"
+    fi
+  fi
+  exit "${status}"
+}
+trap cleanup EXIT
+
+mkdir -p "${repo_root}/artifacts/logs" "${classes}"
+"${repo_root}/tools/build-cap-upgrade-fixture" >/dev/null
+"${repo_root}/tools/env" javac -d "${classes}" "${repo_root}/tests/hardware/ApduTimer.java"
+physical_identity "${reader}" "${log}"
+gp --list 2>&1 | grep -Fq "PKG: ${package_aid} " &&
+  die "fixture package already installed; refusing to replace it"
+select="SEL=00A4040009${applet_aid}00"
+
+owned=1
+gp --install "${v1}" >>"${log}" 2>&1 || die "V1 install failed; see ${log}"
+check "V1 defaults and state update" "${select}:9000" "R1=8010000000:9000:A11234" \
+  "W1=8011000000:9000" "R2=8010000000:9000:A15566"
+
+gp --delete "${applet_aid}" >>"${log}" 2>&1 || die "instance DELETE failed; see ${log}"
+check "deleted instance AID no longer routes" "${select}:6A82"
+if gp --load "${v1}" >>"${log}" 2>&1; then die "duplicate LOAD of the retained package was accepted"; fi
+grep -q '0x6A80' "${log}" || die "duplicate LOAD was not refused with 6A80; see ${log}"
+pass=$(( pass + 1 )); echo "TEST:PASS instance DELETE retains package; duplicate LOAD returns 6A80" | tee -a "${log}"
+
+gp --delete "${package_aid}" --force >>"${log}" 2>&1 || die "package DELETE failed; see ${log}"
+check "deleted package AID no longer routes" "${select}:6A82"
+gp --install "${v2}" >>"${log}" 2>&1 || die "V2 install failed; see ${log}"
+check "longer V2 replaces V1 with fresh V2 state" "${select}:9000" \
+  "R1=8010000000:9000:B2223344556677" "W1=8011000000:9000" \
+  "R2=8010000000:9000:B271728391A2B3"
+restart_firmware
+check "V2 state restores after firmware restart" "${select}:9000" \
+  "R1=8010000000:9000:B271728391A2B3"
+
+gp --delete "${package_aid}" --force >>"${log}" 2>&1 || die "V2 package DELETE failed; see ${log}"
+gp --install "${v1}" >>"${log}" 2>&1 || die "V1 reinstall failed; see ${log}"
+check "shorter V1 replacement clears V2 state" "${select}:9000" \
+  "R1=8010000000:9000:A11234" "W1=8011000000:9000" "R2=8010000000:9000:A15566"
+restart_firmware
+check "shorter V1 state restores after firmware restart" "${select}:9000" \
+  "R1=8010000000:9000:A15566"
+echo "CAP_UPGRADE_PHYSICAL:PASS checks=${pass} log=${log#${repo_root}/}" | tee -a "${log}"

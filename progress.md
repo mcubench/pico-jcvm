@@ -46641,3 +46641,23 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: 2F00 continuation verified on hardware in all three forms.
 - Decision: the `80C0` behaviour is recorded as a host-compatibility observation, not changed. ISO GET RESPONSE uses an interindustry CLA.
 - Artifacts/logs: `artifacts/logs/gp-get-data-pagination-physical-20261212T112248Z.log` (pass), `artifacts/logs/gp-get-data-pagination-physical-20261212T112104Z.log` (JDK `80C0`, `6999`).
+
+## 2026-12-12 Run CAP replacement and stale-route checks on hardware 1
+
+- Step-Id: `20261212-1224-cap-upgrade-physical`
+- Task: CAP-REINSTALL-01/02/03 (physical part)
+- When: '2026-12-12 12:23 CET' - '2026-12-12 12:24 CET'
+- Model: `Claude Opus 5.5`
+- Change: new `tools/test-cap-upgrade-physical` mirrors `tools/test-cap-upgrade-vpcd` on hardware with GPPro and ApduTimer, using firmware restarts (1200-baud touch, then `picotool reboot -a`) for the cold boot:
+  1. Install V1 and update its state.
+  2. Instance DELETE: SELECT of the deleted AID gives `6A82`, and a duplicate LOAD of the retained package is refused with `6A80`.
+  3. Package DELETE: SELECT gives `6A82`.
+  4. Install the longer V2: V2 defaults and new state.
+  5. Restart: V2 state survives.
+  6. Replace with the shorter V1: V1 defaults and new state.
+  7. Restart: V1 state survives.
+  8. Delete the package.
+- Validation: 07E74C5D7A038DEC (normal `8408b758…`): `CAP_UPGRADE_PHYSICAL:PASS checks=8`, `CLEANUP_PASS`.
+- Result: stale-route, replacement and post-restart behaviour on hardware match the VPCD suite.
+- Decision: a late DELETE failure needs fault injection, which normal images lack, and actual USB power removal needs a rig; both stay open.
+- Artifacts/logs: `artifacts/logs/cap-upgrade-physical-20261212T112405Z.log`.
