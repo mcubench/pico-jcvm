@@ -604,6 +604,11 @@ without changing independent or formal verdicts.
   the CAPIN-05 refusal must be `6F00`. Finding 7: the library-static
   failing install must be `6A80`, and on VPCD must fail inside `install()`
   (`20261212-0823-dr12-libstatic-oracle`).
+- [ ] **DR-12-WRAPPER-CLEANUP · INV-27.** **In progress (Claude,
+  2026-12-12).** Daily review 2026-12-12 findings 11–13: library-static
+  physical cleanup omits packages from failed LOADs, ECTester suite names
+  reach output paths unchecked, and the orphan sweep can print
+  `card_empty=1` after a failed final listing.
 
 ## Open review acceptance
 
