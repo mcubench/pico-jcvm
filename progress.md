@@ -46320,3 +46320,18 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   - documenting DF7E's error-count and last-SW scope;
   - a link-map review for hooks without printable strings, beyond the reclaim symbol the checker covers.
 - Artifacts/logs: `artifacts/logs/plan-diag-release-20261212.log`.
+
+## 2026-12-12 Document the DF7E error-counter scope 1
+
+- Step-Id: `20261212-0916-df7e-error-scope`
+- Task: PLAN-DIAG-RELEASE (AC-02), open item from `20261212-0916-plan-diag-release`
+- When: '2026-12-12 09:16 CET' - '2026-12-12 09:16 CET'
+- Model: `Claude Opus 5.5`
+- Change: `docs/diagnostics-migration-plan.md` now states which DF7E fields are telemetry-only:
+  - Telemetry-only: the last-error APDU index and CLA/INS.
+  - Every build: the error count and last-error SW, which count only `6F00` and `6999` (`src/ccid_device.cpp` `send_response`).
+  - This explains the 07E7 reading: `6999` retained, while the `6A82` refusal was not counted.
+- Validation: source reading; documentation only.
+- Result: the DF7E scope is documented and dropped from the PLAN-DIAG-RELEASE open items.
+- Decision: the self-test output classification and the link-map hook review remain.
+- Artifacts/logs: none.

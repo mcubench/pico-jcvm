@@ -35,7 +35,10 @@ removing the probe, then verify the normal runtime.
   object-deletion headroom and collection summaries, and aggregate `DF7E`
   health. These records support the current readiness and acceptance checks.
 - `DF7E` stays at version 2. With telemetry disabled the trace and last
-  error command fields are zero. With telemetry enabled they retain their
+  error command fields (APDU index and CLA/INS) are zero. In every build
+  the error count and last error SW record only `6F00` (internal error)
+  and `6999` (lost applet context), not ordinary refusals such as
+  `6A82` (`src/ccid_device.cpp` `send_response`). With telemetry enabled they retain their
   documented meanings. The Windows decoder and checker can read both forms.
 - Per-APDU flash traffic, USB service timing, RSA/PQC memory measurements
   and VM sampling are profiling output. Record measurement runs separately.
