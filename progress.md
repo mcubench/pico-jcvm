@@ -47398,3 +47398,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: Stack guards 32/32, persistent transaction suite zero failures, Java Card support 19/19, 102 fixture pins, and security requirements check zero errors. The repeat max_crypto ARM build and no-debug gate passed.
 - Result: The normal max_crypto merged UF2 SHA-256 `a2ca08d5b034c8d8e0d594e2e449de0ec9800f33cad66c784231249361c54c5b` passed the full VM cycle and all 18 runtime checks on 22A9DEAAA3D09795. CDC BOOTSEL recovery handled the initial runtime load rejection. The cycle preserved installed storage.
 - Artifacts/logs: `build/kimi-review-fixes/build/main-merge-{stack,transaction,arm,arm-repeat,cycle}.log`.
+
+## 2026-12-12 Revalidate RV-47 on merged main 15 min
+
+- Step-Id: `20261212-2132-rv47-main-merge`
+- Task: Integrate RV-47 with published `origin/main` at `69e96525` and validate the resulting source.
+- When: '2026-12-12 21:32 CET' - '2026-12-12 21:47 CET'
+- Model: `kimi`
+- Change: Merged six published commits into the RV-47 result, resolving only the append conflict in `progress.md` and preserving both entry sequences. Concurrent tracked edits were stashed and restored; the stashed `KIMI_REVIEW.md` and published copy were byte-identical before the stash was dropped.
+- Validation: The merged persistent-transaction suite reported `TEST:SUMMARY fail=0`; same-CAP VPCD passed 8/8. The normal max_crypto ARM build had no C/C++ warnings. On 07E74C5D7A038DEC, merged UF2 SHA-256 `05d9637c653453be816b8f102fb4537d415645a8f6a282f6f6bfe31f246176a9` passed `CYCLE:PASS target=choupi firmware=jcvm mode=normal` with 18 runtime checks. The final same-CAP physical probe passed nested SIO abort/commit, reader/package reinstall and cleanup.
+- Result: The RV-47 task and merged source have normal-image acceptance evidence. No diagnostic image is the final token state.
+- Artifacts/logs: `build/rv47-merged-{transaction,samecap,arm,cycle,physical}.log`; physical log `artifacts/logs/same-cap-sibling-physical-20261212T204638Z.log`.
