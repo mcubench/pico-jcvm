@@ -141,7 +141,7 @@ normal image where practical. Measure before optimizing.
 
 ### STORE-01
 
-- [ ] Verify physical package DELETE compaction over repeated API sweeps, with inventory before and after and live records preserved. Physical (`20261212-1226-delete-compaction-physical`): `tools/test-delete-compaction-physical` runs 5 cycles of installing, using and deleting JCAlgTest on 07E7. After each cycle free persistent memory returns to 49,938 B (−4,225 B while installed) and JCMathLib stays listed. Open: full API sweeps (the cycles run only SELECT and version) and the per-record inventory.
+- [ ] **In progress (Codex, 2026-12-12).** Verify physical package DELETE compaction over repeated API sweeps, with inventory before and after and live records preserved. Physical (`20261212-1226-delete-compaction-physical`): `tools/test-delete-compaction-physical` runs 5 cycles of installing, using and deleting JCAlgTest on 07E7. After each cycle free persistent memory returns to 49,938 B (−4,225 B while installed) and JCMathLib stays listed. Open: full API sweeps (the cycles run only SELECT and version) and the per-record inventory.
 
 ### PERSIST-01
 
