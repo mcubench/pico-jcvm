@@ -46957,3 +46957,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: ML-DSA (and ML-KEM) physical validation is complete on both named tokens.
 - Decision: item checked off. Named-parameter XDH stays with CRYPTO-XDH-ABI-20261121 (external inputs), and DHKEM stays unavailable.
 - Artifacts/logs: `artifacts/logs/pqc-pcsc-07E74C5D7A038DEC-20261212T124535Z/`, `artifacts/logs/pqc-pcsc-F42DD9D07D6D2B07-20261212T125536Z/`.
+
+## 2026-12-12 Fix cross-AID SIO wrapper cleanup and identity 9
+
+- Step-Id: `20261212-1419-sio-wrapper-cleanup`
+- Task: `DR-12-WRAPPER-CLEANUP` findings 14 and 16
+- When: '2026-12-12 14:10 CET' - '2026-12-12 14:19 CET'
+- Model: `GPT-6`
+- Change: Drive cleanup from exact APP/PKG entries in the latest GPPro listing, including when a failed reinstall has already recreated the applet. Log firmware identity with the shared CPLC check before GP fixture deployment.
+- Validation: `bash -n tools/test-sio-cross-aid-physical` and `./tools/fixture-path --verify` passed (102 files). An offline GPPro stub reproduced the pre-fix cleanup failure after a partial reinstall. After the fix, cleanup deleted the recreated instance and all fixture entries while preserving the original failure status. The absent-instance control skipped DELETE even though the package still listed its applet module. An identity refusal stopped before LOAD.
+- Result: Offline wrapper checks passed. Physical confirmation is pending a free PC/SC slot and an identified normal image. No firmware source or fixture changes in this step.
+- Decision: Repeat the wrapper on the next normal-image physical run.
+- Artifacts/logs: none

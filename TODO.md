@@ -667,16 +667,17 @@ without changing independent or formal verdicts.
   failing install must be `6A80`, and on VPCD must fail inside `install()`
   (`20261212-0823-dr12-libstatic-oracle`).
 - [ ] **DR-12-WRAPPER-CLEANUP · INV-27.** Findings 11–13 implemented,
-  **In progress (Codex, 2026-12-12) for the SIO wrapper follow-up (14 and 16).**
   awaiting independent review (`20261212-0821-dr12-wrapper-cleanup`).
   Finding 15 (branch-rescan sample and payload checks) also implemented
   (`20261212-0826-dr12-branch-rescan`), and finding 16 for ten wrappers
   (`20261212-0827-dr12-wrapper-identity`): `physical_identity` in
   `tools/common.sh` checks the token's CPLC source ID against `build/arm`
   and logs chip, reader, UF2 SHA-256, profile and mode. Wrappers now
-  refuse a token not running the local `build/arm` image. Open:
-  finding 14 and the finding-16 call in `tools/test-sio-cross-aid-physical`
-  (file has another session's uncommitted edits).
+  refuse a token whose CPLC source ID differs from the local `build/arm` image.
+  Findings 14 and 16 for `tools/test-sio-cross-aid-physical` now use
+  fresh GP registry entries for cleanup and log identity before fixture
+  deployment (`20261212-1419-sio-wrapper-cleanup`). Offline checks pass.
+  Confirm on the next identified normal-image physical run.
 
 ## Open review acceptance
 
@@ -739,7 +740,7 @@ See the [review](docs/archive/review_20261106.md) and [detailed cases](.agent/ar
 
 - [ ] **RV-20261106-39 — Reset CBC MAC IV to zero after finalization.** P2; owner: API-03 / PROFILE-01. Native finalization resets the IV after sign and both verify outcomes. The host applet matrix covers multipart signing, reuse, and explicit reinit with independent nonzero- and zero-IV references for DES and AES. The same matrix passed on 07E7 within the full 2196-case symmetric run (`20261212-0836-rv37-39-physical`). [R39](docs/archive/review_20261106.md#r39--p2-cbc-mac-finalization-preserves-the-nonzero-iv-for-the-next-message)
 
-- [ ] **RV-20261106-40 — Restore persistent-key crypto initialization across reset.** P2; owner: CTX-03 / PROFILE-01 / PERSIST-02. Separate retained key/mode/configuration from discarded intermediates. Test retained Cipher and Signature objects without reinit after logical reset and cold restore, partial input, zero-IV reset, inactive applets and output-length metadata. Keep cleared transient keys unusable. [R40](docs/archive/review_20261106.md#r40--p2-card-reset-discards-persistent-key-crypto-initialization-instead-of-restoring-it)
+- [ ] **RV-20261106-40 — Restore persistent-key crypto initialization across reset.** **In progress (Claude, 2026-12-12).** P2; owner: CTX-03 / PROFILE-01 / PERSIST-02. Separate retained key/mode/configuration from discarded intermediates. Test retained Cipher and Signature objects without reinit after logical reset and cold restore, partial input, zero-IV reset, inactive applets and output-length metadata. Keep cleared transient keys unusable. [R40](docs/archive/review_20261106.md#r40--p2-card-reset-discards-persistent-key-crypto-initialization-instead-of-restoring-it)
 
 - [ ] **RV-20261106-41 — Validate receiveBytes state and offsets despite fully
   buffered input.** P2; owner: PROFILE-01 / HOST-01 / HARD-01. The ROM now

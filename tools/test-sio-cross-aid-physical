@@ -27,12 +27,12 @@ log="${root}/artifacts/logs/sio-cross-aid-physical-${timestamp}.log"
 gp_list="${build_dir}/physical-gp-list-${timestamp}.log"
 gp_install="${build_dir}/physical-gp-install-${timestamp}.log"
 gp_delete="${build_dir}/physical-gp-delete-${timestamp}.log"
-service_applet_deleted=0
 gp=("${root}/tools/env" java -jar "${gp_jar}" "--reader=${reader_name}")
 
 exec > >(tee "${log}") 2>&1
 printf 'SIO_PHYSICAL:START reader=%s\n' "${reader_name}"
 pcsc_refresh_if_reader_missing "${reader_name}"
+physical_identity "${reader_name}" /dev/null
 
 fixture_aids=(A000000151000002 A000000151000003 A00000015100000301 \
               A000000151000004 A00000015100000401)
@@ -54,11 +54,7 @@ cleanup() {
     # package-static field. Remove that root before deleting the client applet.
     for aid in A00000015100000301 A000000151000003 \
                A00000015100000401 A000000151000004 A000000151000002; do
-      if [[ "${service_applet_deleted}" == 1 &&
-            "${aid}" == A00000015100000301 ]]; then
-        continue
-      fi
-      if grep -Fq "${aid}" "${gp_list}"; then
+      if grep -Eq "^(APP|PKG): ${aid}([[:space:]]|$)" "${gp_list}"; then
         local delete_status=0
         if ! timeout --signal=TERM --kill-after=5s 60s "${gp[@]}" \
              --delete "${aid}" >>"${gp_delete}" 2>&1; then
@@ -70,7 +66,7 @@ cleanup() {
           cleanup_status=1
           break
         fi
-        if (( delete_status != 0 )) && grep -Fq "${aid}" "${gp_list}"; then
+        if (( delete_status != 0 )) && grep -Eq "^(APP|PKG): ${aid}([[:space:]]|$)" "${gp_list}"; then
           cleanup_status=1
         fi
       fi
@@ -80,7 +76,7 @@ cleanup() {
   fi
   if (( cleanup_status == 0 )); then
     for aid in "${fixture_aids[@]}"; do
-      if grep -Fq "${aid}" "${gp_list}"; then cleanup_status=1; fi
+      if grep -Eq "^(APP|PKG): ${aid}([[:space:]]|$)" "${gp_list}"; then cleanup_status=1; fi
     done
   fi
   if (( cleanup_status == 0 )); then
@@ -129,7 +125,6 @@ timeout --signal=TERM --kill-after=5s 90s "${root}/tools/env" java \
 timeout --signal=TERM --kill-after=5s 60s "${gp[@]}" \
   --delete A00000015100000301 >"${gp_delete}" 2>&1 || \
   die "service applet DELETE failed; see ${gp_delete}"
-service_applet_deleted=1
 printf 'SIO_PHYSICAL:DELETE applet=A00000015100000301 result=PASS\n'
 timeout --signal=TERM --kill-after=5s 45s "${gp[@]}" --list \
   >"${gp_list}" 2>&1 || die "GPPro list after service DELETE failed; see ${gp_list}"
@@ -142,7 +137,6 @@ timeout --signal=TERM --kill-after=5s 60s "${gp[@]}" \
   --install-only A00000015100000301 --package A000000151000003 \
   --applet A00000015100000301 >>"${gp_install}" 2>&1 || \
   die "service same-AID reinstall failed; see ${gp_install}"
-service_applet_deleted=0
 printf 'SIO_PHYSICAL:REINSTALL package=A000000151000003 applet=A00000015100000301 result=PASS\n'
 timeout --signal=TERM --kill-after=5s 90s "${root}/tools/env" java \
   -cp "${probe_classes}" SioCrossAidPhysicalProbe "${reader_name}" --after-reinstall
