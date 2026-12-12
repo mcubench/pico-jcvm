@@ -273,7 +273,7 @@ normal image where practical. Measure before optimizing.
 
 ### CTX-02
 
-- [ ] Broaden physical SensitiveResult/SIO validation beyond JCSystem to AID, atomic Util and reset. Cover JNI conversion invalidation (RV-20261106-25).
+- [x] Broaden physical SensitiveResult/SIO validation beyond JCSystem to AID, atomic Util and reset. Cover JNI conversion invalidation (RV-20261106-25). Done on 07E7, normal `fd46fb3b` (`20261212-1242-sensitive-result-physical`): committed `tools/test-sio-cross-aid-physical` asserts JCSystem, AID, atomic Util and reset results (`SIO_PHYSICAL:PASS`); RV-25 runs in `tools/test-persistent-boolean-physical` (`47417356`).
 
 ### CTX-03
 

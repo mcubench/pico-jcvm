@@ -46723,3 +46723,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: a failed argument conversion in a sensitive native now leaves the result unassigned, and valid follow-up calls assign it again.
 - Decision: FLT-02 agent evidence added; status is for a reviewer.
 - Artifacts/logs: `artifacts/logs/persistent-boolean-physical-20261212T113737Z.log`, `artifacts/logs/cycle-choupi-20261212T113652Z.log`, `artifacts/logs/execution-budget-vpcd-20261212T113205Z.log` (red).
+
+## 2026-12-12 Check SensitiveResult for AID, atomic Util and reset on hardware 1
+
+- Step-Id: `20261212-1242-sensitive-result-physical`
+- Task: "Broaden physical SensitiveResult/SIO validation beyond JCSystem to AID, atomic Util and reset. Cover JNI conversion invalidation (RV-20261106-25)."
+- When: '2026-12-12 12:41 CET' - '2026-12-12 12:42 CET'
+- Model: `Claude Opus 5.5`
+- Change: none to code. Ran the committed `tools/test-sio-cross-aid-physical` from a clean worktree on `47417356`. The main checkout's SIO fixture and wrapper carry Codex's uncommitted changes, which were left untouched.
+- Validation: on 07E74C5D7A038DEC (normal `fd46fb3b…`, FLT-02 fix): `SIO_PHYSICAL:PASS`. The JCSystem, AID, atomic-Util and reset SensitiveResult probes answer `9000`, alongside cross-AID, firewall, stale-proxy and fresh-lookup checks; cleanup passed. RV-25 passed on the same image (`47417356`).
+- Result: the item's four parts have physical evidence on the current image.
+- Decision: item checked off. FLT-01/02/03 statuses stay with the reviewer.
+- Artifacts/logs: `artifacts/logs/sio-cross-aid-physical-20261212T114214Z.log`.
