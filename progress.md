@@ -47137,4 +47137,16 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: Before the context fix, the staged regression left three of five PIN tries (entry and allocation ran, `Registry.put()` threw SecurityException at opcode 7F) and failed as intended. After the fix, `tools/test-same-cap-library-static-vpcd` passed 10/10: the post-write marker ran, INSTALL returned 6A80, no instance remained and the prior static value was restored. `tools/test-sio-cross-aid-vpcd` passed 35/35, 11/11 and 1/1. The normal max_crypto ARM build and `tools/test-no-debug-traces --arch arm` passed on UF2 SHA-256 `01916122ca90047c751e9016b462aa1ee46b440df8540fe8c2c7cde7391d0a5d`.
 - Result: The failing install now executes the intended static write and explicit throw, then rolls back the persistent static replacement without registering an instance. The owner-heap identity and firewall checks remain in force.
 - Decision: Run the committed-image ARM cycle and physical REV6-A1/SIO controls next; leave formal review verdicts to the designated reviewer.
+
+## 2026-12-12 Validate install rollback on the committed physical image 18 min
+
+- Step-Id: `20261212-1947-rev6-a1-physical`
+- Task: REV6-A1, SEC_INV_001/002, INV-14/19/27.
+- When: '2026-12-12 19:29 CET' - '2026-12-12 19:47 CET'
+- Model: `kimi`
+- Change: Validate committed source `c0077c54801781583473dc5a74a3e1e88300b3e6` and record the independent static re-review. No product source changed in this step.
+- Validation: Normal max_crypto ARM build passed. F42DD9D07D6D2B07, reader suffix `02 00`, completed 18 `TEST:PASS choupi_runtime` checks and `CYCLE:PASS` on UF2 SHA-256 `0f3d5f6a79a08a0fb29ead4b56c83a2fc136e84b7d8a95e2a95f96d38c8b9094`, CPLC source ID `0xC0077C5480178158`. The strengthened physical REV6-A1 run passed all three sessions, the exact post-`Registry.put()` PIN marker `029000`, INSTALL `6A80`, failed-instance absence, restored static value `0100669000`, foreign-package `7101`, and cleanup. The physical cross-AID SIO matrix and cleanup passed. All 102 fixture pins and the exact-UF2 no-debug check passed. A default baseline build stopped on the pre-existing unused `algorithm` variable at `choupi/src/native_signature.cpp:970`; no source was changed for that unrelated profile failure.
+- Result: The committed candidate has normal-hardware evidence for the repaired install-time foreign static write and rollback oracle. The first physical invocation imported the older main-checkout vector file and omitted the new marker; it was not accepted as evidence. Rerunning from the isolated checkout generated all ten APDU steps and passed.
+- Decision: Current-candidate REV6-A1 controls are complete. Formal security verdicts remain with the designated reviewer; profiling flash metrics remain separate follow-up work.
+- Artifacts/logs: `artifacts/logs/cycle-choupi-20261212T184254Z.log`, `artifacts/logs/same-cap-library-static-physical-20261212T184530Z.log`, `artifacts/logs/sio-cross-aid-physical-20261212T184606Z.log`, `artifacts/logs/build-arm-max-crypto-20261212T1938-rev6-a1.log`, `artifacts/logs/build-arm-20261212T1938-rev6-a1.log`.
 - Artifacts/logs: `artifacts/logs/same-cap-library-static-vpcd-20261212T180930Z.log` (red), `artifacts/logs/same-cap-library-static-vpcd-20261212T182550Z.log` (green).

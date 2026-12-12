@@ -26,9 +26,6 @@ normal image where practical. Measure before optimizing.
   **In progress (Codex, 2026-12-11) for the release-candidate batch.** Prepare
   the normal empty-card candidate and verify the frame limit and authorized
   cross-AID SIO controls. The Windows reply remains an external dependency.
-- **P0.** [REV6-A1](#rev6-a1) independent review and current-candidate evidence (SEC_INV_001/002).
-  **In progress (Kimi, 2026-12-12)** for the library-static rollback oracle and
-  current-candidate physical controls.
 - **P1.** Fix the open firmware findings from the [daily reviews](#daily-review-follow-ups).
 - **P1.** Close the remaining [December 6 review](#review-2026-12-06-fixes) evidence and implementation gaps.
 - **P1.** Persistence semantics (RV-05, RV-45, RV-47, RV-49/50), interpreter
@@ -493,13 +490,12 @@ failing regression first. Batch hardware under REVIEW-FIX-HW-BATCH-20261206 in
 
 ### REV6-A1
 
-**In progress (Kimi, 2026-12-12, `20261212-1823-rev6-a1-candidate`).**
-Review the library-static rollback oracle and run the current-candidate
-physical controls; formal security verdicts remain with the designated reviewer.
-The independent source review and the maintained sibling, foreign-package
-denial and INSTALL rollback checks are recorded in
-`20261211-2203-rev6-a1-review`. The current candidate still needs those
-physical controls and the SIO check under REVIEW-FIX-HW-BATCH-20261206.
+Current-candidate controls passed in `20261212-1929-rev6-a1-active-install`
+and `20261212-1947-rev6-a1-physical`. The install-time active-context fix has
+an exact post-`Registry.put()` oracle, failed-instance absence check, rollback
+and foreign-package denial controls on normal max_crypto F42D hardware. An
+independent static re-review found no remaining defect in these paths; formal
+security verdicts remain with the designated reviewer.
 Collect the creator-owned static-write flash metrics separately on a
 profiling image. Pre-fix persisted static references need their own
 provenance and restore assessment if an upgrade path is claimed.
