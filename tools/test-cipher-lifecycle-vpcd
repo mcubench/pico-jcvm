@@ -60,8 +60,16 @@ args+=(
   --resume-apdu 8017000000 --expect-resume-apdu-response 019000
   --resume-apdu 800E000000 --expect-resume-apdu-response 019000
   --resume-apdu 800F000000 --expect-resume-apdu-response 019000
+  # The 0x0E known-answer fixture also sets the key used by this CBC vector.
+  --resume-apdu 8012010000 --expect-resume-apdu-response 019000
+  --resume-apdu 8018000000 --expect-resume-apdu-response 019000
 )
 
 printf 'VPCD:LOG %s\n' "${log}"
-CHOUPI_VM_TRACE_EXCEPTIONS=1 "${repo_root}/tools/env" python3 \
+PICO_JCVM_TEST_OBJECT_DELETION=1 CHOUPI_VM_TRACE_EXCEPTIONS=1 "${repo_root}/tools/env" python3 \
   "${repo_root}/tests/integration/pc_vpcd_applet_test.py" "${args[@]}"
+
+if ! grep -Eq '^OBJECT_DELETION: package=56 .*applet_result=0 package_result=0 erased_applet=[0-9]+ erased_package=[1-9][0-9]* ' "${log}"; then
+  printf 'TEST:FAIL Cipher GC did not reclaim package records; see %s\n' "${log}" >&2
+  exit 1
+fi

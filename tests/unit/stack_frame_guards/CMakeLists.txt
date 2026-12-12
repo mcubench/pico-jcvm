@@ -17,7 +17,7 @@ target_compile_features(stack_frame_guards_test PRIVATE cxx_std_17)
 target_compile_definitions(stack_frame_guards_test PRIVATE PC_VERSION=1)
 target_compile_options(stack_frame_guards_test PRIVATE
   -Wall -Wextra -ffunction-sections -fdata-sections
-  -fsanitize=address,undefined -fno-sanitize-recover=all -UNDEBUG
+  -fsanitize=address,undefined -fno-sanitize-recover=all -DNDEBUG
   -Wno-ignored-qualifiers -Wno-address-of-packed-member)
 target_include_directories(stack_frame_guards_test PRIVATE
   "${CHOUPI_SOURCE_DIR}"

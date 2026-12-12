@@ -194,9 +194,148 @@ int main() {
               frame.getTOS() == frame.getOP() &&
               nested.readLocal_Short(0) == 17,
           "RV-03 a wide push with one word free leaves the frame intact");
+    check(raises([&] { (void)nested.get_Pushed_Element(0); },
+                 jcvm::Exceptions::StackUnderflowException) &&
+              raises([&] { (void)nested.get_Pushed_Reference(0); },
+                     jcvm::Exceptions::StackUnderflowException) &&
+              raises([&] { (void)nested.get_Pushed_ReferenceOwner(0); },
+                     jcvm::Exceptions::StackUnderflowException) &&
+              raises([&] { (void)nested.get_Pushed_ReferenceValue(0); },
+                     jcvm::Exceptions::StackUnderflowException) &&
+              raises([&] { (void)nested.get_Pushed_ValueKind(0); },
+                     jcvm::Exceptions::StackUnderflowException) &&
+              raises([&] {
+                nested.set_Pushed_Element(0, jcvm::jref_t(0x1234));
+              }, jcvm::Exceptions::StackUnderflowException) &&
+              frame.getTOS() == frame.getOP() &&
+              nested.readLocal_Short(0) == 17,
+          "RV-03 zero-depth operand accesses fail without a release write");
+    check(raises([&] { (void)nested.get_Pushed_Element(1); },
+                 jcvm::Exceptions::StackUnderflowException) &&
+              raises([&] { (void)nested.get_Pushed_Reference(1); },
+                     jcvm::Exceptions::StackUnderflowException) &&
+              raises([&] { (void)nested.get_Pushed_ReferenceOwner(1); },
+                     jcvm::Exceptions::StackUnderflowException) &&
+              raises([&] { (void)nested.get_Pushed_ReferenceValue(1); },
+                     jcvm::Exceptions::StackUnderflowException) &&
+              raises([&] { (void)nested.get_Pushed_ValueKind(1); },
+                     jcvm::Exceptions::StackUnderflowException) &&
+              raises([&] {
+                nested.set_Pushed_Element(1, jcvm::jref_t(0x1234));
+              }, jcvm::Exceptions::StackUnderflowException) &&
+              frame.getTOS() == frame.getOP() &&
+              nested.readLocal_Short(0) == 17,
+          "RV-03 empty depth-one operand accesses preserve the caller local");
     nested.pop_Frame();
     check(nested.readLocal_Short(253) == 9,
           "RV-03 the caller local survives a rejected wide push");
+
+    // The nested frame starts at word one and ends at the backing stack limit.
+    jcvm::Stack high_locals;
+    high_locals.push_Frame(0, 1, 0, method_code, method_code,
+                           method_code + sizeof(method_code));
+    const auto *expected_base = high_locals.getCurrentFrame().getTOS();
+    high_locals.push_Frame(0, 255, 0, method_code, method_code,
+                           method_code + sizeof(method_code));
+    const jcvm::Frame &high_frame = high_locals.getCurrentFrame();
+    high_locals.writeLocal_Short(254, 0x4321);
+    check(high_frame.getFP() == expected_base &&
+              high_locals.readLocal_Short(254) == 0x4321 &&
+              raises([&] { (void)high_locals.readLocal_Short(255); },
+                     jcvm::Exceptions::StackOverflowException) &&
+              raises([&] { high_locals.writeLocal_Short(255, 1); },
+                     jcvm::Exceptions::StackOverflowException) &&
+              high_locals.readLocal_Short(254) == 0x4321,
+          "RV-03 local 254 at a nonzero base fits; local 255 is refused");
+    high_locals.writeLocal_Int(253, 0x12345678);
+    check(high_locals.readLocal_Int(253) == 0x12345678 &&
+              raises([&] { (void)high_locals.readLocal_Int(254); },
+                     jcvm::Exceptions::StackOverflowException) &&
+              raises([&] { high_locals.writeLocal_Int(254, 0x0BADF00D); },
+                     jcvm::Exceptions::StackOverflowException) &&
+              high_locals.readLocal_Int(253) == 0x12345678,
+          "RV-03 a wide local at the exact edge is atomic on rejection");
+
+    jcvm::Stack single;
+    single.push_Frame(0, 0, 2, method_code, method_code,
+                      method_code + sizeof(method_code));
+    single.push_Short(11);
+    single.push_Short(22);
+    check(raises([&] { single.push_Short(33); },
+                 jcvm::Exceptions::StackOverflowException) &&
+              single.pop_Short() == 22 && single.pop_Short() == 11 &&
+              raises([&] { (void)single.pop_Short(); },
+                     jcvm::Exceptions::StackUnderflowException) &&
+              single.getCurrentFrame().getTOS() ==
+                  single.getCurrentFrame().getOP(),
+          "RV-03 single-word push/pop exact-fit and rejection preserve depth");
+
+    jcvm::Stack wide;
+    wide.push_Frame(0, 0, 2, method_code, method_code,
+                    method_code + sizeof(method_code));
+    wide.push_Int(0x12345678);
+    check(raises([&] { wide.push_Short(1); },
+                 jcvm::Exceptions::StackOverflowException) &&
+              wide.pop_Int() == 0x12345678 &&
+              raises([&] { (void)wide.pop_Int(); },
+                     jcvm::Exceptions::StackUnderflowException) &&
+              wide.getCurrentFrame().getTOS() == wide.getCurrentFrame().getOP(),
+          "RV-03 wide push/pop exact-fit and rejection preserve depth");
+
+    jcvm::Stack dup_fit;
+    dup_fit.push_Frame(0, 0, 4, method_code, method_code,
+                       method_code + sizeof(method_code));
+    dup_fit.push_Int(0x12345678);
+    dup_fit.dup(2, 0);
+    check(dup_fit.pop_Int() == 0x12345678 &&
+              dup_fit.pop_Int() == 0x12345678 &&
+              dup_fit.getCurrentFrame().getTOS() ==
+                  dup_fit.getCurrentFrame().getOP(),
+          "RV-03 dup_x succeeds at exact input depth and output capacity");
+
+    jcvm::Stack dup_under;
+    dup_under.push_Frame(0, 0, 4, method_code, method_code,
+                         method_code + sizeof(method_code));
+    dup_under.push_Short(7);
+    check(raises([&] { dup_under.dup(2, 0); },
+                 jcvm::Exceptions::StackUnderflowException) &&
+              dup_under.getCurrentFrame().getTOS() ==
+                  dup_under.getCurrentFrame().getOP() + 1 &&
+              dup_under.pop_Short() == 7,
+          "RV-03 dup_x one-word underflow preserves the operand");
+
+    jcvm::Stack dup_over;
+    dup_over.push_Frame(0, 0, 3, method_code, method_code,
+                        method_code + sizeof(method_code));
+    dup_over.push_Int(0x12345678);
+    check(raises([&] { dup_over.dup(2, 0); },
+                 jcvm::Exceptions::StackOverflowException) &&
+              dup_over.getCurrentFrame().getTOS() ==
+                  dup_over.getCurrentFrame().getOP() + 2 &&
+              dup_over.pop_Int() == 0x12345678,
+          "RV-03 dup_x one-word overflow preserves both operand words");
+
+    jcvm::Stack swap_fit;
+    swap_fit.push_Frame(0, 0, 2, method_code, method_code,
+                        method_code + sizeof(method_code));
+    swap_fit.push_Short(1);
+    swap_fit.push_Short(2);
+    swap_fit.swap(1, 1);
+    check(swap_fit.pop_Short() == 1 && swap_fit.pop_Short() == 2 &&
+              swap_fit.getCurrentFrame().getTOS() ==
+                  swap_fit.getCurrentFrame().getOP(),
+          "RV-03 swap_x succeeds at exact operand depth");
+
+    jcvm::Stack swap_under;
+    swap_under.push_Frame(0, 0, 3, method_code, method_code,
+                          method_code + sizeof(method_code));
+    swap_under.push_Short(9);
+    check(raises([&] { swap_under.swap(1, 1); },
+                 jcvm::Exceptions::StackUnderflowException) &&
+              swap_under.getCurrentFrame().getTOS() ==
+                  swap_under.getCurrentFrame().getOP() + 1 &&
+              swap_under.pop_Short() == 9,
+          "RV-03 swap_x one-word underflow preserves the operand");
   }
 
   std::printf("TEST:SUMMARY pass=%u fail=%u\n", passes, failures);
