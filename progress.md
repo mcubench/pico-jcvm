@@ -47168,3 +47168,17 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   - `pqc_20261212_183057.zip` `4a627bbc597f279a564d68a78ca0ed075110de5beae492cf0f7c58dfe8edf195`
   - `pqcperf_20261212_185011.zip` `3c17c3f0042abf5d344fcc7f9e073748a39007845efd7a69ac18a75076225f3d`
   - `jcmathlib_20261212_190023.zip` `15fcf0af51b03aeed5d2da3ba06709971ba3b538c2f816c8fb48f63e277d616b`
+
+## 2026-12-12 Measure deep superclass execution and recovery 24 min
+
+- Step-Id: `20261212-1915-rv07-deep-chain`
+- Task: RV-20261106-07, INV-02/03/18/22/24/27 and SEC_INV_005/009.
+- When: '2026-12-12 19:15 CET' - '2026-12-12 19:39 CET'
+- Model: `kimi`
+- Change: Add a deterministic 16-level valid hierarchy fixture. Its inherited `process` casts the deepest applet to the root and computes a known-answer sum through 16 overridden methods, superclass calls and per-level instance fields. Add VPCD and exact-reader physical runners with unsupported-instruction, ISD and reselection recovery.
+- Exploratory boundary: A 64-level version reached a controlled `StackOverflowException` during the constructor chain on diagnostic VPCD, with no hang. It could not supply a runtime workload, so the operational fixture uses 16 levels. SELECT handling initially rejected the framework SELECT with `6E00`; the fixture now handles `selectingApplet()` explicitly.
+- Validation: `tools/test-deep-hierarchy-vpcd` passed 8/8 across two runs, including restored selection, repeated `0x1088` sums and recovery. All 102 fixture pins, shell/Python syntax checks and scoped `git diff --check` passed. On 07E74C5D7A038DEC, exact reader `Pico 2 CHOUPI CCID [JCVM CCID] (07E74C5D7A038DEC) 01 00` and normal max_crypto UF2 SHA-256 `659d5c7891023446b39f4aec4ed1be9c048bf39eddce131722b6344ae2a37093`, the physical probe passed 12/12 with cleanup PASS.
+- Measurement: Eight physical deep-sum APDUs took min 20.858 ms, median 20.978 ms and max 21.231 ms. No latency limit is asserted because INV-29 is deliberately unspecified.
+- Result: Deep valid hierarchy allocation, inherited dispatch, casting, field layout and superclass calls complete within bounded time on the normal hardware image, and subsequent manager/applet operations recover. Existing self/two-class cycle rejection evidence remains unchanged.
+- Decision: Leave RV-20261106-07 open for independent review. No production source changed, so no new firmware build or persistence profiling was needed. The 64-level controlled rejection has diagnostic VPCD evidence only.
+- Artifacts/logs: `artifacts/logs/deep-hierarchy-vpcd-20261212T183341Z.log`, `artifacts/logs/deep-hierarchy-physical-20261212T183811Z.log`, `build/rv07-diagnostic{,16}-{pc,vpcd}.log`.

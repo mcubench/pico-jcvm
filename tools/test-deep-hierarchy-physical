@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
+
+require_host_usb_access
+[[ $# -eq 1 ]] || die "usage: PICO_JCVM_HOST_USB_ACCESS=1 ./tools/test-deep-hierarchy-physical '<exact PC/SC reader name>'"
+reader_name="$1"
+build_dir="${repo_root}/build/deep-hierarchy-probe"
+gp_jar="${repo_root}/.local-toolchain/globalplatformpro/tool/target/gp.jar"
+package_aid="A000000151000204"
+applet_aid="A00000015100020401"
+gp=("${repo_root}/tools/env" java -jar "${gp_jar}" "--reader=${reader_name}")
+java_build="${build_dir}/physical-client"
+log_dir="${repo_root}/artifacts/logs"
+log_file="${log_dir}/deep-hierarchy-physical-$(date -u +%Y%m%dT%H%M%SZ).log"
+
+mkdir -p "${java_build}" "${log_dir}"
+"${repo_root}/tools/build-deep-hierarchy-probe"
+"${repo_root}/tools/env" javac -d "${java_build}" \
+  "${repo_root}/tests/hardware/DeepHierarchyPhysicalProbe.java"
+pcsc_refresh_if_reader_missing "${reader_name}"
+physical_identity "${reader_name}" "${log_file}"
+timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
+list_file="${build_dir}/physical-gp-list-${timestamp}.log"
+"${gp[@]}" --list >"${list_file}" 2>&1 || die "GPPro list failed; see ${list_file}"
+if grep -Fq "APP: ${applet_aid} " "${list_file}" || \
+   grep -Fq "PKG: ${package_aid} " "${list_file}"; then
+  die "deep hierarchy AID is already present; refusing to replace existing card data"
+fi
+
+installed_here=0
+cleanup() {
+  local status=$?
+  trap - EXIT
+  local cleanup_status=0
+  if (( installed_here )); then
+    local cleanup_list="${build_dir}/physical-cleanup-${timestamp}.log"
+    if timeout --signal=TERM --kill-after=5s 30s "${gp[@]}" --list \
+        >"${cleanup_list}" 2>&1; then
+      if grep -Fq "APP: ${applet_aid} " "${cleanup_list}"; then
+        timeout --signal=TERM --kill-after=5s 60s "${gp[@]}" \
+          --delete "${applet_aid}" >>"${log_file}" 2>&1 || cleanup_status=1
+      fi
+      if (( cleanup_status == 0 )) && grep -Fq "PKG: ${package_aid} " "${cleanup_list}"; then
+        timeout --signal=TERM --kill-after=5s 60s "${gp[@]}" \
+          --delete "${package_aid}" >>"${log_file}" 2>&1 || cleanup_status=1
+      fi
+      if (( cleanup_status == 0 )); then
+        timeout --signal=TERM --kill-after=5s 30s "${gp[@]}" --list \
+          >"${cleanup_list}" 2>&1 || cleanup_status=1
+        if grep -Fq "APP: ${applet_aid} " "${cleanup_list}" || \
+           grep -Fq "PKG: ${package_aid} " "${cleanup_list}"; then
+          cleanup_status=1
+        fi
+      fi
+    else
+      cleanup_status=1
+    fi
+  fi
+  if (( cleanup_status != 0 )); then
+    printf 'PCSC:CLEANUP_FAIL package=%s\n' "${package_aid}" | tee -a "${log_file}"
+    status=1
+  elif (( installed_here )); then
+    printf 'PCSC:CLEANUP_PASS package=%s\n' "${package_aid}" | tee -a "${log_file}"
+  fi
+  exit "${status}"
+}
+trap cleanup EXIT
+
+installed_here=1
+timeout --signal=TERM --kill-after=5s 90s "${gp[@]}" \
+  --install "${build_dir}/output/deep-hierarchy-probe.cap" \
+  >"${build_dir}/physical-install-${timestamp}.log" 2>&1 || \
+  die "GPPro install failed; see ${build_dir}/physical-install-${timestamp}.log"
+printf 'PCSC:LOG %s\n' "${log_file}"
+timeout --signal=TERM --kill-after=5s 60s \
+  "${repo_root}/tools/env" java -cp "${java_build}" \
+  DeepHierarchyPhysicalProbe "${reader_name}" | tee -a "${log_file}"
