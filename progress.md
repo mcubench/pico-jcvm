@@ -46056,7 +46056,7 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Decision: RV-12 stays open for the 13-byte form and review. Fix status is left to the independent reviewer.
 - Artifacts/logs: `artifacts/logs/rv12-scp03-nodata-gppro-07E7-20261212.log`.
 
-## 2026-12-12 Physical reader pinning and APDU length evidence 6
+## 2026-12-12 Physical reader pinning and APDU length evidence 1
 
 - Step-Id: `20261212-0832-rv35-41-42-physical`
 - Task: RV-20261106-35 (HOST-01), RV-20261106-41 and RV-20261106-42 (PROFILE-01 / HOST-01) · physical evidence
@@ -46069,3 +46069,17 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: RV-35 is confirmed on physical PC/SC within its scope, but `power_cycle=not_verified_by_script` still holds: the wrapper does not cycle power. RV-41 now has physical evidence matching its VPCD scope; the offset matrix stays host-only. RV-42 has physical short-mode evidence; the extended-response case is still open.
 - Decision: fix status is left to the independent reviewer.
 - Artifacts/logs: `artifacts/logs/rv35-powerup-wrapper-07E7-20261212.log`, `artifacts/logs/pico-powerup-persistence-20261212T073214Z.log`, `artifacts/logs/jcsystem-transaction-physical-20261212T070622Z.log`.
+
+## 2026-12-12 Send the 13-byte SCP03 no-data command with a GPPro MAC 3
+
+- Step-Id: `20261212-0833-rv12-scp03-13byte`
+- Task: RV-20261106-12 (GP-01) · 13-byte form without Le
+- When: '2026-12-12 08:33 CET' - '2026-12-12 08:33 CET'
+- Model: `Claude Opus 5.5`
+- Change: new `tests/hardware/Scp03NoDataProbe.java`. It opens a C-MAC channel with GPPro's `GPSession` and sends case-1 `80F28002` through GPPro's wrapper. GPPro always appends Le, and the C-MAC covers the header and Lc but not Le, so the probe's wire layer drops the trailing `00` and sends exactly 13 bytes. A follow-up protected command checks that the channel stayed open. With `corrupt`, one MAC byte is flipped and the card must refuse.
+- Validation on 07E74C5D7A038DEC (reader `… (07E74C5D7A038DEC) 01 00`, normal max_crypto UF2 `b546d940…a6ee`, CPLC `0x99976CDE552116B1`):
+  - Honest run: `WIRE:>> len=13 84F28002089DCF2368C9D79AE8` → `…9000`, follow-up `9000`, `SCP03_NODATA:PASS`. An earlier run gave the same result.
+  - Corrupt control: the flipped-MAC command → `6982`, and the follow-up also gets `6982` because the channel is closed.
+- Result: RV-12 now has an independent C-MAC (GPPro) and physical acceptance for both the 13-byte and 14-byte forms. Review remains open.
+- Decision: fix status is left to the independent reviewer.
+- Artifacts/logs: `artifacts/logs/rv12-scp03-13byte-07E7-20261212.log`, `artifacts/logs/rv12-scp03-13byte-corrupt-07E7-20261212.log`. Rerun: `tools/env javac -cp <gp.jar> -d build/scp03-nodata tests/hardware/Scp03NoDataProbe.java`, then `tools/env java -cp build/scp03-nodata:<gp.jar> Scp03NoDataProbe '<exact reader>' [corrupt]`.

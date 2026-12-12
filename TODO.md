@@ -729,7 +729,8 @@ See the [review](docs/archive/review_20261106.md) and [detailed cases](.agent/ar
   Host tests cover both Le forms, malformed lengths and bad-MAC termination.
   GPPro-computed C-MAC on the 14-byte form (with Le) passed on 07E7 and kept
   the channel open (`20261212-0831-rv12-scp03-nodata-physical`). The 13-byte
-  form without Le still lacks an independent vector and physical run; review
+  form without Le passed too, with a flipped-MAC control refused `6982`
+  (`20261212-0833-rv12-scp03-13byte`, `tests/hardware/Scp03NoDataProbe.java`). Review
   remains open.
   [R12](docs/archive/review_20261106.md#r12--p2-scp03-rejects-a-valid-no-data-case-3-protected-command)
 
