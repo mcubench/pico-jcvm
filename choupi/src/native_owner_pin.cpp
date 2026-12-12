@@ -71,6 +71,14 @@ void runtime_RuntimeBridge_ownerPinSetTries(
       unsetenv("CHOUPI_TEST_FAIL_OWNERPIN_RESTORE_COMMIT_ONCE");
       setenv("CHOUPI_TEST_FAIL_DURABLE_COMMIT_ONCE", "1", 1);
     }
+    // DR-12-OWNERPIN-RAM: fail the decrement's allocation in flashmemory.cpp.
+    const char *alloc_hook =
+        std::getenv("CHOUPI_TEST_FAIL_OWNERPIN_DECREMENT_ALLOC_ONCE");
+    if (alloc_hook != nullptr && alloc_hook[0] == '1' && alloc_hook[1] == '\0' &&
+        tries < instance->getField_Byte(kTriesLeftField)) {
+      unsetenv("CHOUPI_TEST_FAIL_OWNERPIN_DECREMENT_ALLOC_ONCE");
+      setenv("CHOUPI_TEST_FAIL_DURABLE_ALLOC_ONCE", "1", 1);
+    }
 #endif
     instance->setField_ByteDurable(kTriesLeftField, tries);
   } catch (...) {

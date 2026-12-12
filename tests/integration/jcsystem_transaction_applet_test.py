@@ -93,6 +93,11 @@ def main() -> int:
               "allocation during case 187"),
     )
     parser.add_argument(
+        "--inject-ownerpin-decrement-alloc", action="store_true",
+        help=("DR-12-OWNERPIN-RAM: with a CHOUPI_ENABLE_TEST_HOOKS PC build, fail "
+              "the allocation of case 187's retry-count decrement"),
+    )
+    parser.add_argument(
         "--inject-ownerpin-restore", action="store_true",
         help=("SP-PIN-RESTORE-FAILURE: fail the retry-count restore after a "
               "correct classic OwnerPIN.check during case 187"),
@@ -150,6 +155,8 @@ def main() -> int:
         os.environ["CHOUPI_TEST_FAIL_OWNERPIN_SESSION_ALLOC_ONCE"] = "1"
     if args.inject_ownerpin_restore:
         os.environ["CHOUPI_TEST_FAIL_OWNERPIN_RESTORE_ONCE"] = "1"
+    if args.inject_ownerpin_decrement_alloc:
+        os.environ["CHOUPI_TEST_FAIL_OWNERPIN_DECREMENT_ALLOC_ONCE"] = "1"
     if args.inject_frame_alloc_depth:
         os.environ["CHOUPI_TEST_FAIL_FRAME_INSERT_DEPTH"] = str(
             args.inject_frame_alloc_depth)
@@ -546,6 +553,19 @@ def main() -> int:
                             raise RuntimeError(f"{label}: unexpected response data")
                         print("TEST:PASS RV-20261106-43 frame allocation failure "
                               "is contained and the session recovers")
+                        continue
+                    if p1 == 187 and args.inject_ownerpin_decrement_alloc:
+                        # NO_RESOURCE before the decrement is durable: no
+                        # comparison, the count stays 3 and the PIN unvalidated.
+                        injected = exchange(connection, bytes((0x80, 0, p1, 0, 0)),
+                                            "OwnerPIN decrement allocation fails")
+                        after = exchange(connection, bytes((0x80, 0, p1, 0, 0)),
+                                         "OwnerPIN validation after the failure")
+                        if injected != b"\xe5\x00\x03\x00" or after != expected:
+                            raise RuntimeError(
+                                f"{label}: injected={injected.hex()} after={after.hex()}")
+                        print(f"TEST:PASS {label}: a failed decrement allocation is "
+                              "NO_RESOURCE, uncharged and recovers", flush=True)
                         continue
                     if p1 == 187 and args.inject_ownerpin_restore_commit:
                         # The restore after a correct PIN fails at the durable

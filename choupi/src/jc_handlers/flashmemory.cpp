@@ -127,9 +127,13 @@ std::vector<VolatileUndoRecord> volatile_undo_records;
 
 // Before-images can hold key or PIN bytes; wipe them before the vectors free
 // their storage (CRY-12, Step 4 candidate C5).
+void wipe_bytes(uint8_t *bytes, const std::size_t size) noexcept {
+  volatile uint8_t *cursor = bytes;
+  for (std::size_t index = 0; index < size; ++index) cursor[index] = 0;
+}
+
 void wipe_bytes(std::vector<uint8_t> &bytes) noexcept {
-  volatile uint8_t *cursor = bytes.data();
-  for (std::size_t index = 0; index < bytes.size(); ++index) cursor[index] = 0;
+  wipe_bytes(bytes.data(), bytes.size());
 }
 
 void clear_persistent_write_snapshots() noexcept {
@@ -2555,18 +2559,39 @@ void FlashMemory_Handler::setPersistentFieldDurable_Byte(const fs::Tag &tag,
   // Before-image of the staged record. If the commit fails, it goes back into
   // staging so no later sync, commit or rollback publishes the new value (an
   // OwnerPIN retry count must stay charged; daily review 2026-12-11 #1).
-  std::vector<uint8_t> previous;
+  // DR-12-OWNERPIN-RAM: nothing here may allocate outside a recovery scope,
+  // or low RAM panics a PIN check. A byte record fits a fixed buffer.
+  std::array<uint8_t, sizeof(data)> previous{};
+  uint32_t previous_length = 0;
   const bool previous_existed = fs_exists(tag.value, tag.len) != 0;
   if (previous_existed) {
-    uint32_t length = 0;
-    if (fs_length(tag.value, tag.len, &length) != 0) {
+    if (fs_length(tag.value, tag.len, &previous_length) != 0 ||
+        previous_length > previous.size()) {
       throw Exceptions::IOException;
     }
-    previous.resize(length);
-    if (length != 0 &&
-        fs_read(tag.value, tag.len, previous.data(), length) != 0) {
+    if (previous_length != 0 &&
+        fs_read(tag.value, tag.len, previous.data(), previous_length) != 0) {
       throw Exceptions::IOException;
     }
+  }
+  // Space for refreshing matching transaction snapshots after the commit,
+  // reserved before anything is written.
+  try {
+    const RecoverableAllocationScope allocation_scope;
+#if defined(PC_VERSION) && defined(CHOUPI_ENABLE_TEST_HOOKS)
+    if (std::getenv("CHOUPI_TEST_FAIL_DURABLE_ALLOC_ONCE") != nullptr) {
+      unsetenv("CHOUPI_TEST_FAIL_DURABLE_ALLOC_ONCE");
+      throw std::bad_alloc();
+    }
+#endif
+    for (auto &snapshot : persistent_write_snapshots) {
+      if (tags_equal(snapshot.tag, tag)) snapshot.data.reserve(sizeof(data));
+    }
+  } catch (const std::bad_alloc &) {
+    wipe_bytes(previous.data(), previous.size());
+    Context::getActiveContext().setPendingSystemExceptionReason(
+        5); // SystemException.NO_RESOURCE
+    throw Exceptions::SystemException;
   }
   throw_persistent_write_status(
       fs_write(tag.value, tag.len, data, sizeof(data)));
@@ -2585,15 +2610,15 @@ void FlashMemory_Handler::setPersistentFieldDurable_Byte(const fs::Tag &tag,
     // persistent access until recovery. Callers must not continue as if the
     // write happened.
     if (!previous_existed ||
-        fs_write(tag.value, tag.len, previous.data(), previous.size()) != 0) {
+        fs_write(tag.value, tag.len, previous.data(), previous_length) != 0) {
       persistent_write_recovery_required = true;
     }
-    wipe_bytes(previous);
+    wipe_bytes(previous.data(), previous.size());
     Context::getActiveContext().setPendingSystemExceptionReason(
         5); // SystemException.NO_RESOURCE
     throw Exceptions::SystemException;
   }
-  wipe_bytes(previous);
+  wipe_bytes(previous.data(), previous.size());
   // Not part of the transaction: now that the value is durable, make a
   // rollback of a transaction that already wrote this record restore it (as
   // for non-atomic array updates) instead of the older snapshot.

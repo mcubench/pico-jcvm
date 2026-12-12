@@ -45920,3 +45920,21 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: a recoverable scope entered on an exhausted heap now returns its controlled failure path and the next APDUs succeed. Not covered: more than four simultaneously live exception objects on an exhausted heap, objects larger than 64 bytes, and `std::rethrow_exception` dependent exceptions still reach the panicking allocator. Not a persistence change, so no `CHOUPI:FS_APDU` metrics.
 - Decision: fix status is left to the independent reviewer. Rerun: diagnostic build (`CHOUPI_ENABLE_TEST_HOOKS=ON ./tools/build arm --profile max_crypto`), flash, capture `tools/monitor` while running the heap-graph command above; pass = rc 0 with a `SKIP reason=allocation_failed` line and no PANIC. 07E7 runs the normal UF2 above. Finding 1 (OwnerPIN durable writes) remains unclaimed.
 - Artifacts/logs: `artifacts/logs/dr12-throw-reserve-{prefix-serial-07E7,prefix-graph-07E7,fix-serial-07E7,fix-graph-07E7,cycle-07E7}.log`.
+
+## 2026-12-12 Keep durable OwnerPIN writes off the panicking allocator 26
+
+- Step-Id: `20261212-0758-dr12-ownerpin-ram`
+- Task: DR-12-OWNERPIN-RAM (daily review 2026-12-12 finding 1) · REV6-B13 · SEC_INV_015 / SEC_INV_017
+- When: '2026-12-12 07:32 CET' - '2026-12-12 07:58 CET'
+- Model: `Claude Opus 5.5`
+- Change:
+  - `setPersistentFieldDurable_Byte` (OwnerPIN retry count) allocated its before-image (`std::vector::resize`) and, after a successful durable commit, could allocate a matching transaction snapshot's copy, both outside a `RecoverableAllocationScope`. On ARM either failure panics.
+  - The before-image is now a fixed `std::array` the size of the byte record; a stored record longer than that fails closed with `IOException` before anything is written. Space for refreshing matching snapshots is reserved inside a recovery scope before the write; `std::bad_alloc` there becomes `SystemException.NO_RESOURCE` with nothing written and the before-image wiped. The post-commit `assign` then cannot allocate.
+  - PC test hook `CHOUPI_TEST_FAIL_OWNERPIN_DECREMENT_ALLOC_ONCE` (native_owner_pin.cpp) fails that allocation for the next decrement; `--inject-ownerpin-decrement-alloc` in `tests/integration/jcsystem_transaction_applet_test.py` expects `E5 00 03 00` (NO_RESOURCE, no comparison, count still 3, not validated) and then the normal `00 01 03 01`. Added to `tools/test-scratch-alloc-vpcd`.
+- Validation (clean worktree `build/dr12-throw-reserve` at `bc66e151` plus this diff):
+  - Before the fix (hook at the old `previous.resize`): `TEST:FAIL OwnerPIN decrement allocation fails: SW=6F00` (stdout only, not archived).
+  - After: the new case passes; `PICO_JCVM_HOST_USB_ACCESS=1 ./tools/test-scratch-alloc-vpcd` rc=0, 23 runs all `fail=0`, including the restore-commit restart case that restages the before-image. `./tools/test-persistent-transaction` `fail=0`.
+  - Normal max_crypto ARM build without C/C++ warnings. On 07E74C5D7A038DEC (reader suffix `01 00`): `CYCLE:PASS target=choupi firmware=jcvm mode=normal sha256=fdd1c089ff63839224172caaab24bb8ae4e1e4c832630c367103ef7a5ceff703`, 18 × `TEST:PASS choupi_runtime`; `tools/test-jcsystem-transaction-physical` 42/0 with `CLEANUP_PASS`; OwnerPIN lifecycle cases 187, 186 and 185 pass in probe-only mode, probe deleted afterwards.
+- Result: an allocation failure on the durable PIN path is a controlled NO_RESOURCE that leaves the retry count unchanged, and the next check works. ARM allocation failure itself is shown only on the emulator; the hook is PC-only like the other OwnerPIN hooks. No persistent-write sequence changed (same records and commits), so `CHOUPI:FS_APDU` metrics were not collected.
+- Decision: fix status is left to the independent reviewer.
+- Artifacts/logs: `artifacts/logs/{dr12-ownerpin-ram-scratch-alloc-vpcd,dr12-ownerpin-ram-cycle-07E7,dr12-ownerpin-ram-physical-07E7,jcsystem-transaction-physical-20261212T065531Z}.log`.

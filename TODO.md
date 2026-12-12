@@ -582,12 +582,12 @@ without changing independent or formal verdicts.
   before the fix and recovered after it on 07E7. More than four live
   exception objects on an exhausted heap and dependent exceptions still panic.
 - [ ] **DR-12-OWNERPIN-RAM · REV6-B13 · SEC_INV_015 / SEC_INV_017.**
-  **In progress (Claude, 2026-12-12).** Daily review 2026-12-12 finding 1:
-  `setPersistentFieldDurable_Byte` allocates its before-image and, after
-  the durable commit, a transaction snapshot copy outside any recovery
-  scope, so low RAM panics an OwnerPIN update. Use fixed before-image
-  storage, reserve snapshot space before the write, and add allocation
-  failure regressions checking the retry count and a following APDU.
+  Implemented, awaiting independent review. Daily review 2026-12-12 finding
+  1: the durable PIN write allocated outside a recovery scope. The
+  before-image is fixed storage and snapshot space is reserved in a scope
+  before the write (`20261212-0758-dr12-ownerpin-ram`). The emulator
+  regression returns NO_RESOURCE with the count unchanged; ARM injection
+  is not available.
 
 ## Open review acceptance
 
