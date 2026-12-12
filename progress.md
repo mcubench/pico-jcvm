@@ -46993,3 +46993,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The archived compatibility gaps match the documented P-224 compression limit and the named-domain implementation. The CAP and reader distribution JAR hashes match the archived inputs.
 - Decision: Close the historical classification. Keep PROFILE-02 deferred and retain CAPIN-06 for fixture pinning and candidate evidence. This review used archived development-card data.
 - Artifacts/logs: `artifacts/results/ectester-full-05fb3d0b-9795/`. CAP SHA-256 `0b4d493607dd9d4ff0234fca344a6d086c606c90670b608fad2906a4afd6d708`. Reader JAR SHA-256 `6b8281dbfa1967733150da42f8fc9477e00ceb75877f6fdabd6b6e4667106c7c`.
+
+## 2026-12-12 Bind java.lang.Object methods to native dispatch 11 min
+
+- Step-Id: `20261212-1450-native-object`
+- Task: PROFILE-01, INV-03
+- When: '2026-12-12 14:40 CET' - '2026-12-12 14:51 CET'
+- Model: `GPT-6`
+- Change: Bind the no-op Object constructor and identity-based equality through the ROM generator. Keep both reference owners in equality and reuse the interpreter's existing reference comparison.
+- Validation: 19 support-generator tests and 9 native-index checks passed. Fixture verification passed for 102 artifacts. The isolated normal max_crypto ARM rebuild and cycle had no warnings. The exact UF2 passed the diagnostics isolation check. 22A9DEAAA3D09795 reported TEST:PASS choupi_runtime, TEST:SUMMARY pass=1 fail=0 and CYCLE:PASS.
+- Result: The generated ROM dispatcher has two new Object bindings and retains the original signatures. The cycle preserved installed state.
+- Decision: Continue the remaining ROM migration. The hardware evidence covers full VM bring-up. The Object equality check covers generated argument handling, with no dedicated on-card equality probe in this step.
+- Artifacts/logs: `build/native-object-cycle.log`, `build/native-object-isolated-repeat-arm.log`; UF2 SHA-256 `092850672662454ca971a9220da6cab08caafe0d1d8ec904520161ce54c34afb`.

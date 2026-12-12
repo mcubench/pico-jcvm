@@ -704,6 +704,14 @@ jshort_t runtime_RuntimeBridge_arrayFindGeneric(
   return -1;
 }
 
+void java_lang_Object_init(Stack::ReferenceValue) {}
+
+jbool_t java_lang_Object_equals(Stack::ReferenceValue receiver,
+                                Stack::ReferenceValue other) {
+  const auto package = Context::getActiveContext().getCurrentPackageID();
+  return Stack::referencesEqual(receiver, other, package) ? TRUE : FALSE;
+}
+
 jbool_t runtime_RuntimeBridge_selectingApplet(
     const jref_t) {
   return choupi_vm_is_selecting_applet() != 0 ? TRUE : FALSE;

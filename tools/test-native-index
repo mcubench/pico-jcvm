@@ -60,6 +60,14 @@ check(global_array_calls == {
 }, "all APDU buffer entry points preserve the JCRE global array reference")
 check(defs.get("ROM_CLASS_EXPORT_TOKEN_PICO_JCVM_RUNTIME_RUNTIMEBRIDGE") == "0x00",
       "runtime bridge keeps the class token used by SIO dispatch")
+object_cases = {
+    name: code for name, code in re.findall(
+        r"case (JAVA_LANG_OBJECT_\w+): \{([^}]+)\}", jni)
+}
+check(object_cases.get("JAVA_LANG_OBJECT_INIT", "").count("stack.pop_ReferenceValue()") == 1
+      and object_cases.get("JAVA_LANG_OBJECT_EQUALS_OBJECT", "").count(
+          "stack.pop_ReferenceValue()") == 2,
+      "Object constructor and equality preserve reference owners")
 print(f"TEST:SUMMARY pass={total - failures} fail={failures}")
 sys.exit(1 if failures else 0)
 PY

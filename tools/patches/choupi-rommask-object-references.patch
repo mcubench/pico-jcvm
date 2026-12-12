@@ -1,0 +1,62 @@
+--- a/src/main/java/pico/jcvm/rommask/jcaparser/mask/JCNativeFunctions.java
++++ b/src/main/java/pico/jcvm/rommask/jcaparser/mask/JCNativeFunctions.java
+@@ -68,6 +68,12 @@
+      */
+     private ArrayList<JCANativeMethod> nativeMethods;
+
++    private boolean usesOwnedReferences(JCANativeMethod method) {
++        return "java/lang".equals(method.getPackageName())
++                && ("Object/equals(Ljava/lang/Object;)Z".equals(method.getSignature().getFullName())
++                    || "Object/<init>()V".equals(method.getSignature().getFullName()));
++    }
++
+     private String nativeFunctionName(JCANativeMethod method) {
+         String methodName = method.getSignature().getName().replace("/", "_");
+         // JCA signatures may include the owning class in getName(), e.g.
+@@ -235,7 +241,7 @@
+             out.write("(");
+             ArrayList<JCAType> params = signature.getParameters();
+             if (!method.isStatic()) {
+-                out.write("jref_t");
++                out.write(usesOwnedReferences(method) ? "Stack::ReferenceValue" : "jref_t");
+                 if (!params.isEmpty()) {
+                     out.write(", ");
+                 }
+@@ -260,7 +266,7 @@
+                             out.write("jint_t");
+                             break;
+                         case REFERENCE:
+-                            out.write("jref_t");
++                            out.write(usesOwnedReferences(method) ? "Stack::ReferenceValue" : "jref_t");
+                             break;
+                     }
+                 }
+@@ -370,7 +376,7 @@
+                             out.write("jint_t ");
+                             break;
+                         case REFERENCE:
+-                            out.write("jref_t ");
++                            out.write(usesOwnedReferences(method) ? "Stack::ReferenceValue " : "jref_t ");
+                             break;
+                     }
+                 }
+@@ -422,14 +428,17 @@
+                             out.write("stack.pop_Int();\n");
+                             break;
+                         case REFERENCE:
+-                            out.write("stack.pop_Reference();\n");
++                            out.write(usesOwnedReferences(method)
++                                    ? "stack.pop_ReferenceValue();\n" : "stack.pop_Reference();\n");
+                             break;
+                     }
+                 }
+             }
+
+             if (!method.isStatic()) {
+-                out.write("      jref_t native_receiver = stack.pop_Reference();\n");
++                out.write(usesOwnedReferences(method)
++                        ? "      auto native_receiver = stack.pop_ReferenceValue();\n"
++                        : "      jref_t native_receiver = stack.pop_Reference();\n");
+             }
+
+             out.write("\n");
