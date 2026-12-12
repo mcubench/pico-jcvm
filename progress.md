@@ -46877,3 +46877,24 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: HMAC vectors and key lifecycle checks pass on ARM.
 - Decision: the extended-support part stays open, pending the jc305 ALG_SUPPORT_EXTENDED rerun.
 - Artifacts/logs: `artifacts/logs/hmac-physical-20261212T120535Z.log`.
+
+## 2026-12-12 Rerun jc305 ALG_SUPPORT_EXTENDED on the RP2350 overlay 16
+
+- Step-Id: `20261212-1306-jcalgtest-extended-overlay`
+- Task: "Rerun jc305 `ALG_SUPPORT_EXTENDED` with the new reference and current image/manifest" (PROFILE/crypto), and the extended part of HMAC-01
+- When: '2026-12-12 13:06 CET' - '2026-12-12 13:22 CET'
+- Model: `Claude Opus 5.5`
+- Long-run plan (AGENTS.md): the scenario was the unchanged 1.8.5/jc305 CAP with the pinned client, on `tools/test-jcalgtest-support-vpcd` with `JCALGTEST_OBJECT_DELETION=1` (the RP2350 overlay), at source `11f74f93`. Pass/fail was the comparator verdict, plus the counts of error statuses and missing declared rows compared with the earlier 110 and 33. The stop condition was wrapper exit within a 3,600 s bound. The expected benefit was current evidence instead of the 2026-12-01 report. HANDOFF carried a run line for the VPCD reader; it has been removed.
+- Result: about 15 min, wrapper exit 1 at the comparator.
+  - 8,626 rows match against the 1.8.6 reference.
+  - Card status: yes=317, no=8,294, other=15. All 15 "other" are `6A86`: 12 PQCKeyFactory and 3 KEM, the responses already known to persist with headroom.
+  - No `FS_OUT_OF_FLASH`; `HEADROOM:PASS peak_bytes=15054/98304` (15%).
+  - Declared support: expected 264, actual 263, 11 missing, 10 unexpected:
+    - ML-DSA Signature: 3 declared per-parameter-set rows missing; 4 algorithm-level rows (`SIG_CIPHER_ML_DSA… PAD_NULL ALG_NULL`) supported but undeclared.
+    - Six HMAC rows of the 4-argument `Signature.getInstance` supported but undeclared.
+    - ML-KEM 512/768/1024 missing (`6A86`).
+    - CCM and GCM through the 3-argument `Cipher.getInstance` missing.
+    - `TYPE_AES LENGTH_AES_512` missing.
+    - `ALG_TRNG` missing for `RandomData` and `RandomData.OneShot`.
+- Decision: the error count fell from 110 to 15 and flash pressure is gone. The 21 declared-support deltas are claimed as the next task.
+- Artifacts/logs: `artifacts/results/jcalgtest-support-vpcd-20261212T120741Z/` (git-ignored; comparison copied to `artifacts/logs/jcalgtest-extended-overlay-comparison-20261212.log`).

@@ -195,6 +195,13 @@ normal image where practical. Measure before optimizing.
   storage headroom. Resolve the baseline/preview evidence boundary for the
   full support comparison. See `20261203-1330-jcalgtest-overlay-prefix` in
   [progress.md](progress.md).
+  **Rerun 2026-12-12 (`20261212-1306-jcalgtest-extended-overlay`), overlay with object deletion, current source:**
+  8,626 rows match; 15 error statuses (12 PQCKeyFactory and 3 KEM `6A86`,
+  down from 110) and no out-of-flash events (storage peak 15%). Declared
+  support: 11 missing, 10 unexpected. **In progress (Claude, 2026-12-12):**
+  reconcile those 21 rows: ML-DSA Signature row names (3 declared vs 4
+  reported), undeclared HMAC 4-argument rows, ML-KEM `6A86`, CCM/GCM through
+  the 3-argument `Cipher.getInstance`, AES-512 and TRNG.
 - [x] Complete physical evidence for the parameterized Cipher factories.
   The comparator now preserves their declared identities. Fresh overlay
   probes passed for the CFB/XTS parameterized factories and the CCM/GCM
