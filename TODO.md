@@ -662,7 +662,8 @@ See the [review](docs/archive/review_20261106.md) and [detailed cases](.agent/ar
   P2; owner: HOST-01 / PERSIST-03 / AC-02. The wrapper checks GPPro's connection
   trace and SmartcardIO's selected reader against the same exact name.
   The offline regression rejects opposing results from two readers and
-  ambiguous automatic selection. Confirm the result on physical PC/SC.
+  ambiguous automatic selection. Confirmed on physical PC/SC with five readers
+  present (07E7, `20261212-0832-rv35-41-42-physical`).
   The probe still reports `power_cycle=not_verified_by_script`.
   [R35](docs/archive/review_20261106.md#r35--p2-the-power-up-acceptance-script-can-combine-evidence-from-different-readers)
 
@@ -680,7 +681,8 @@ See the [review](docs/archive/review_20261106.md) and [detailed cases](.agent/ar
   buffered input.** P2; owner: PROFILE-01 / HOST-01 / HARD-01. The ROM now
   dispatches this method natively. Host tests check both buffer sizes, exact
   APDUException reasons and zero after valid reception. The VPCD applet
-  catches `ILLEGAL_USE` before reception. Physical evidence remains open.
+  catches `ILLEGAL_USE` before reception. 07E7 matches that scope physically
+  (`20261212-0832-rv35-41-42-physical`); the offset matrix is host-only.
   [R41](docs/archive/review_20261106.md#r41--p2-receivebytes-ignores-its-state-and-offset-contract)
 
 - [ ] **RV-20261106-42 — Enforce outgoing API length limits and preserve
@@ -689,7 +691,8 @@ See the [review](docs/archive/review_20261106.md) and [detailed cases](.agent/ar
   distinguish short and extended capacity. The host matrix covers both
   chaining modes, exact reasons, retry after rejection and a 1,022-byte
   response without `getBuffer()`. The VPCD applet catches `BAD_LENGTH` for
-  both short mode limits. Physical extended response evidence remains open.
+  both short mode limits, and 07E7 matches both physically (`20261212-0832-rv35-41-42-physical`).
+  Physical extended response evidence remains open.
   [R42](docs/archive/review_20261106.md#r42--p2-outgoing-length-validation-follows-buffer-capacity-rather-than-the-declared-apdu-contract)
 
 - [ ] **RV-20261106-45 — Make snapshot publication and capacity charging exception-safe.** P2; owner: PERSIST-02/03 / HARD-01. The source publishes the charge only after vector insertion. Host injection verified unchanged capacity and storage for both a new record followed by retry/abort and an existing record after a prior successful snapshot followed by retry/commit. Physical injection and flash traffic remain open. [R45](docs/archive/review_20261106.md#r45--p2-snapshot-insertion-failure-leaves-commit-capacity-charged-without-a-snapshot)

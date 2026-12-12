@@ -46055,3 +46055,17 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: independent C-MAC and physical evidence exist for the 14-byte form (with Le). GPPro always appends Le, so the 13-byte form without Le still has host coverage only.
 - Decision: RV-12 stays open for the 13-byte form and review. Fix status is left to the independent reviewer.
 - Artifacts/logs: `artifacts/logs/rv12-scp03-nodata-gppro-07E7-20261212.log`.
+
+## 2026-12-12 Physical reader pinning and APDU length evidence 6
+
+- Step-Id: `20261212-0832-rv35-41-42-physical`
+- Task: RV-20261106-35 (HOST-01), RV-20261106-41 and RV-20261106-42 (PROFILE-01 / HOST-01) · physical evidence
+- When: '2026-12-12 08:31 CET' - '2026-12-12 08:32 CET'
+- Model: `Claude Opus 5.5`
+- Change: none to code. 07E7 had no JCAlgTest, so the pinned unchanged `AlgTest_v1.8.5_jc305.cap` (SHA-256 `fa64582e…`) was installed for the RV-35 run and deleted afterwards. The final listing again shows only the preinstalled JCMathLib package and applet.
+- Validation:
+  - RV-35: `tools/test-pico-powerup '<07E7 reader>'` on 07E74C5D7A038DEC (normal max_crypto UF2 `b546d940…a6ee`) printed `PERSISTENCE:PASS … reader=Pico 2 CHOUPI CCID [JCVM CCID] (07E74C5D7A038DEC) 01 00`. Five readers were present: two Virtual PCD readers, EE11 and 07E7. GPPro's only `SCardConnect` named the exact 07E7 reader, and the SmartcardIO probe printed `PCSC:SELECTED_READER` for the same name before `TEST:PASS jc_algtest_persistence_probe version=1.8.5_jc305`. `tools/test-powerup-reader-selection` passes offline. The first attempt, before the install, failed closed as intended: `registry was not confirmed after 3 attempts`.
+  - RV-41/42: `artifacts/logs/jcsystem-transaction-physical-20261212T070622Z.log` (same token and UF2, `TEST:SUMMARY pass=42 fail=0`) records `8000890000` → `019000` (receiveBytes before incoming state is ILLEGAL_USE), and `80008A0000`/`80008B0000` → `6281` (BAD_LENGTH above 256 in short mode and above 252 without chaining), the same cases the VPCD applet checks.
+- Result: RV-35 is confirmed on physical PC/SC within its scope, but `power_cycle=not_verified_by_script` still holds: the wrapper does not cycle power. RV-41 now has physical evidence matching its VPCD scope; the offset matrix stays host-only. RV-42 has physical short-mode evidence; the extended-response case is still open.
+- Decision: fix status is left to the independent reviewer.
+- Artifacts/logs: `artifacts/logs/rv35-powerup-wrapper-07E7-20261212.log`, `artifacts/logs/pico-powerup-persistence-20261212T073214Z.log`, `artifacts/logs/jcsystem-transaction-physical-20261212T070622Z.log`.
