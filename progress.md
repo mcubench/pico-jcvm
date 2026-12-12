@@ -46043,3 +46043,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: both records match the log.
 - Decision: no history rewrite; the earlier record is annotated in place.
 - Artifacts/logs: `artifacts/logs/asymm-crypto-pcsc-20261211T024552Z.log` (local).
+
+## 2026-12-12 Physical SCP03 no-data command with GPPro-computed C-MAC 3
+
+- Step-Id: `20261212-0831-rv12-scp03-nodata-physical`
+- Task: RV-20261106-12 (GP-01) · independent vector and physical evidence
+- When: '2026-12-12 08:30 CET' - '2026-12-12 08:31 CET'
+- Model: `Claude Opus 5.5`
+- Change: none to code. GPPro's own SCP03 implementation sent the no-data command to the card. The existing host checks derive their MACs with the firmware's `scp03_kdf`/`aes_cmac`, so they are not independent.
+- Validation: on 07E74C5D7A038DEC (reader `Pico 2 CHOUPI CCID [JCVM CCID] (07E74C5D7A038DEC) 01 00`, normal max_crypto UF2 `b546d940983e159b7559af98f2492b23bdfd42b8de0bbe5404d8d001e762a6ee`, CPLC source ID `0x99976CDE552116B1` read the same session by `physical_identity`), `gp -d -s 80F28002 -s 80F28002024F0000` authenticated at C-MAC and sent `84F28002 08 DBA070DC47E202CD 00`, the case-3 command with 8 MAC bytes and no data, plus Le. It returned `…9000`, and the next protected command in the same channel (`84F28002 0A 4F00…`) also returned `9000`, so the card neither rejected the MAC nor closed the channel.
+- Result: independent C-MAC and physical evidence exist for the 14-byte form (with Le). GPPro always appends Le, so the 13-byte form without Le still has host coverage only.
+- Decision: RV-12 stays open for the 13-byte form and review. Fix status is left to the independent reviewer.
+- Artifacts/logs: `artifacts/logs/rv12-scp03-nodata-gppro-07E7-20261212.log`.

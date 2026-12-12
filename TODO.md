@@ -724,7 +724,10 @@ See the [review](docs/archive/review_20261106.md) and [detailed cases](.agent/ar
 - [ ] **RV-20261106-12 — Accept 13-byte no-data case-3 SCP03 commands.** Owner:
   GP-01. The verifier derives its minimum from the short header and C-MAC.
   Host tests cover both Le forms, malformed lengths and bad-MAC termination.
-  Independent cryptographic vectors, review and physical evidence remain open.
+  GPPro-computed C-MAC on the 14-byte form (with Le) passed on 07E7 and kept
+  the channel open (`20261212-0831-rv12-scp03-nodata-physical`). The 13-byte
+  form without Le still lacks an independent vector and physical run; review
+  remains open.
   [R12](docs/archive/review_20261106.md#r12--p2-scp03-rejects-a-valid-no-data-case-3-protected-command)
 
 - [ ] **RV-20261106-13 — Define and enforce a total VPCD frame deadline.** Owner: EMU-01. Cover slow-drip header/payload and EINTR, not just idle/stopped input; record elapsed upper bounds and successful reconnect. Distinguish intentional inactivity timeout if retained. [R13](docs/archive/review_20261106.md#r13--p2-vpcd-read-timeout-is-an-inactivity-timeout-not-a-frame-deadline)
