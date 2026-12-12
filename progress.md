@@ -46928,3 +46928,17 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: item closed. The `6F00` came from the marker-bisection session on modified fixture source and does not recur on committed source. PERF-20261110-08 (write amplification) stays open as a separate optimization.
 - Decision: keep the current deterministic order in the wrapper.
 - Artifacts/logs: `artifacts/logs/execution-budget-vpcd-20261212T12{2904,3001,3006,3012,3018}Z.log`, `artifacts/logs/execution-budget-vpcd-old-order-20261212.sh`.
+
+## 2026-12-12 Confirm jc305 RSA-3072 key-pair generation on hardware 14
+
+- Step-Id: `20261212-1331-jc305-rsa3072-basic`
+- Task: "Complete jc305 acceptance evidence for RSA and RSA-CRT 3072 key-pair generation (INV-08)"
+- When: '2026-12-12 13:31 CET' - '2026-12-12 13:45 CET'
+- Model: `Claude Opus 5.5`
+- Change: none to code. Ran JCAlgTest `ALG_SUPPORT_BASIC` with the unchanged pinned CAP (`jcalgtest.cap`, 1.8.5 jc305) and client (`jcalgtest.client`, 1.8.6-20261201-1155; hashes in `identity.sha256`) on 07E74C5D7A038DEC, normal max_crypto UF2 `fd46fb3b…`, reader `(07E74C5D7A038DEC) 01 00`. The CAP was installed into an empty registry (JCMathLib only) and deleted afterwards (cleanup passed). HANDOFF carried a run line, which has been removed.
+- Validation: client rc=0, 4,463 rows (yes 261, no 4,188, other 15).
+  - The KeyPair APDUs carry true 3072-bit lengths (`B0 75 19 00 03 01 0C 00` and `… 02 0C 00`). `ALG_RSA LENGTH_RSA_3072` reports yes in 26.9 s, `ALG_RSA_CRT LENGTH_RSA_3072` yes in 64.6 s; all three 3072 KeyBuilder rows report yes.
+  - Coverage against the regenerated max_crypto manifest (the basic run is a subset of the extended reference, so the row-identity comparison does not apply): 257 of 262 declared rows covered, 0 unexpected, and only the three ML-KEM KEM rows missing. They and the 12 PQCKeyFactory rows are the 1.8.5 CAP's `6A86`. `ALG_TRNG` reports yes on hardware.
+- Result: INV-08 3072-bit key-pair generation has jc305 acceptance evidence on a normal image. The old client's 248/250 result keeps its original identity.
+- Decision: item checked off.
+- Artifacts/logs: `artifacts/results/jc305-basic-07E7-20261212T123108Z/` (git-ignored); copies at `artifacts/logs/jc305-basic-07E7-20261212.csv` and `artifacts/logs/jc305-basic-07E7-coverage-20261212.log`.

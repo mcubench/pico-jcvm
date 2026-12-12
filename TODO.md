@@ -277,7 +277,7 @@ normal image where practical. Measure before optimizing.
   `AIDSensitiveResults` in `tools/test-sio-cross-aid-physical`).
 
 - [ ] Audit advertised API capabilities against actual behavior and tests. Finish physical KATs for newly enabled crypto. See progress for committed implementations and [external requests](.agent/EXT_REQUESTS.md) for XDH ABI inputs.
-- [ ] Complete jc305 acceptance evidence for RSA and RSA-CRT 3072 key-pair generation (INV-08). Rerun basic support with the pinned 1.8.6-20261201-1155 client on the same normal release image and identified token. Keep the old client's raw 248/250 result with its original identity. See `20261201-0808-jc305-rsa-support-query` in [progress.md](progress.md).
+- [x] Complete jc305 acceptance evidence for RSA and RSA-CRT 3072 key-pair generation (INV-08). Rerun basic support with the pinned 1.8.6-20261201-1155 client on the same normal release image and identified token. Keep the old client's raw 248/250 result with its original identity. See `20261201-0808-jc305-rsa-support-query` in [progress.md](progress.md). Done (`20261212-1331-jc305-rsa3072-basic`): on 07E7 (normal `fd46fb3b…`) with the unchanged 1.8.5 jc305 CAP and the pinned 1.8.6 client, the client sends `0C 00` and `ALG_RSA`/`ALG_RSA_CRT LENGTH_RSA_3072` report yes (26.9 s and 64.6 s). Every declared row the run covers is supported (including ALG_TRNG) and none is unexpected, except the KEM rows the 1.8.5 CAP does not test (`6A86`).
 - [ ] Keep PROFILE-02 deferred. Review remaining ECTester cases (309/413 on `05fb3d0b`), including
   compressed P-224. See `20261126-1843-ectester-full-05fb3d0b`.
 
