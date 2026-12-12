@@ -89,6 +89,7 @@ vectors = [case for case in module.vectors()
                                   "EC key agreement", "EC DH ", "EC DHC ",
                                   "ECDSA algorithm=", "EC KeyPair generation",
                                   "existing-key KeyPair ", "KeyPair parameters ",
+                                  "Signature buffering ",
                                   "Wycheproof "))
            or (case[2].startswith(("RSA ", "RSA-CRT "))
                and "generation" in case[2])]
@@ -103,6 +104,18 @@ def expected_for_profile(case):
                 return command, b"\x13\x90\x00", label + " (refused by profile)"
             break
     return case
+# RV-20261106-18: on the RP2350 the Signature buffer cannot grow from 16 KiB to
+# the 32,767-byte API ceiling: old and new buffers would need about 48 KiB of
+# transient RAM at once. The card refuses with SystemException.NO_RESOURCE
+# (0x71, reason 5) and, for the oversized message, recovers (0x51).
+HARDWARE_EXPECTED = {
+    "Signature buffering signs and verifies 32767 bytes in 1 KiB updates": b"\x71\x05\x90\x00",
+    "Signature buffering refuses 32768 bytes with CryptoException.ILLEGAL_USE and recovers":
+        b"\x71\x51\x90\x00",
+}
+vectors = [(command, HARDWARE_EXPECTED.get(label, expected),
+            label + (" (RAM-bound on hardware: NO_RESOURCE)" if label in HARDWARE_EXPECTED else ""))
+           for command, expected, label in vectors]
 vectors = [expected_for_profile(case) for case in vectors]
 ec_vectors = sum(case[2].startswith("EC prime-field private key")
                  for case in vectors)

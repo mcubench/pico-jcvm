@@ -5,6 +5,7 @@ import javacard.framework.Applet;
 import javacard.framework.ISO7816;
 import javacard.framework.ISOException;
 import javacard.framework.JCSystem;
+import javacard.framework.SystemException;
 import javacard.framework.Util;
 import javacardx.apdu.ExtendedLength;
 import javacard.security.AESKey;
@@ -244,6 +245,10 @@ public final class SymmCryptoProbe extends Applet implements ExtendedLength {
       output = new byte[(short)1];
       output[0] = runRsaKeyPair(algorithm, operation != 0);
       outputLength = (short)1;
+    } else if (instruction == (byte)0x39) {
+      output = new byte[(short)2];
+      runSignatureLimit(algorithm, output);
+      outputLength = (short)2;
     } else if (instruction == (byte)0x38) {
       output = new byte[(short)1];
       output[0] = runExistingKeyPair(algorithm);
@@ -1020,6 +1025,76 @@ public final class SymmCryptoProbe extends Applet implements ExtendedLength {
     return exponentLength >= 3 && other[(short)(exponentLength - 1)] == 1 &&
         other[(short)(exponentLength - 2)] == 0 &&
         other[(short)(exponentLength - 3)] == 1 ? (byte)1 : (byte)0x38;
+  }
+
+  // RV-20261106-18: Signature buffers the whole message up to 32,767 bytes.
+  // Mode 0 signs and verifies exactly 32,767 bytes in 1 KiB updates, mode 2
+  // 16,384 bytes; mode 1 feeds 32,768 bytes (CryptoException.ILLEGAL_USE
+  // when growth has the RAM; the old and new buffers coexist while growing).
+  // output[0]: 1 success, 0x70 ArrayIndexOutOfBounds,
+  // 0x71/0x72 SystemException/CryptoException, 0x7f other. output[1] holds
+  // the exception reason; in mode 1 it is (reason << 4) | 1 when a
+  // re-initialized signature then signs and verifies a short message.
+  private static void runSignatureLimit(byte mode, byte[] output) {
+    output[0] = (byte)0x7f;
+    output[1] = 0;
+    KeyPair pair = new KeyPair(KeyPair.ALG_EC_FP, KeyBuilder.LENGTH_EC_FP_256);
+    pair.genKeyPair();
+    ECPrivateKey privateKey = (ECPrivateKey)pair.getPrivate();
+    ECPublicKey publicKey = (ECPublicKey)pair.getPublic();
+    Signature signature = Signature.getInstance(Signature.ALG_ECDSA_SHA_256, false);
+    byte[] chunk = JCSystem.makeTransientByteArray((short)1024, JCSystem.CLEAR_ON_DESELECT);
+    for (short i = 0; i < (short)1024; i++) chunk[i] = (byte)i;
+    byte[] signed = new byte[(short)80];
+    short total = mode == 2 ? (short)16384 : (short)32767;
+    boolean overflow = mode == 1;
+    try {
+      signature.init(privateKey, Signature.MODE_SIGN);
+      short signedLength = feed(signature, chunk, total, overflow, signed);
+      if (!overflow) {
+        signature.init(publicKey, Signature.MODE_VERIFY);
+        short remaining = total;
+        while (remaining > (short)1024) {
+          signature.update(chunk, (short)0, (short)1024);
+          remaining -= (short)1024;
+        }
+        output[0] = signature.verify(chunk, (short)0, remaining, signed, (short)0,
+            signedLength) ? (byte)1 : (byte)0x7e;
+        return;
+      }
+      output[0] = (byte)0x7d;
+    } catch (ArrayIndexOutOfBoundsException exception) {
+      output[0] = (byte)0x70;
+    } catch (SystemException exception) {
+      output[0] = (byte)0x71;
+      output[1] = (byte)exception.getReason();
+    } catch (CryptoException exception) {
+      output[0] = (byte)0x72;
+      output[1] = (byte)exception.getReason();
+    } catch (Exception exception) {
+      output[0] = (byte)0x7f;
+    }
+    if (overflow) {
+      try {
+        output[1] = (byte)((output[1] << 4) |
+            (ecdsaRoundTrip(privateKey, publicKey) ? 1 : 0));
+      } catch (Exception exception) {
+        output[1] = (byte)((output[1] << 4) | 0x0f);
+      }
+    }
+  }
+
+  // Signs `total` bytes of repeated chunk data; with `overflow`, one more byte
+  // goes through update() first, so the total exceeds `total` by one.
+  private static short feed(Signature signature, byte[] chunk, short total,
+                            boolean overflow, byte[] signed) {
+    if (overflow) signature.update(chunk, (short)0, (short)1);
+    short remaining = total;
+    while (remaining > (short)1024) {
+      signature.update(chunk, (short)0, (short)1024);
+      remaining -= (short)1024;
+    }
+    return signature.sign(chunk, (short)0, remaining, signed, (short)0);
   }
 
   private static boolean ecdsaRoundTrip(ECPrivateKey privateKey, ECPublicKey publicKey) {

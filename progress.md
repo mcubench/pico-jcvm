@@ -46124,7 +46124,7 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Decision: no firmware change; the native constructor already behaves as the Java Card API requires. Fix status is left to the independent reviewer.
 - Artifacts/logs: `artifacts/logs/rv58-existing-keypair-pcsc-07E7-20261212.log`, `artifacts/logs/rv58-existing-keypair-vpcd-20261212.log`.
 
-## 2026-12-12 Cover preset KeyPair parameters 4
+## 2026-12-12 Cover preset KeyPair parameters 2
 
 - Step-Id: `20261212-0842-rv38-keypair-params`
 - Task: RV-20261106-38 (API-03 / PROFILE-01) · parameter matrix
@@ -46140,3 +46140,20 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: RV-38's default, nondefault and invalid exponent, supported and invalid EC domain, readback, pair consistency and repeated-generation checks now exist on the emulator and on hardware.
 - Decision: fix status is left to the independent reviewer. The "confirm externally" part (an independent reviewer or external suite) remains.
 - Artifacts/logs: `artifacts/logs/rv38-keypair-params-pcsc-07E7-20261212.log`, `artifacts/logs/rv38-keypair-params-vpcd-20261212.log`.
+
+## 2026-12-12 Test the Signature buffering ceiling and disclose its RAM bound 2
+
+- Step-Id: `20261212-0845-rv18-signature-limit`
+- Task: RV-20261106-18 (PROFILE-01 / API-01) · multipart boundary, failed growth, peak memory
+- When: '2026-12-12 08:43 CET' - '2026-12-12 08:45 CET'
+- Model: `Claude Opus 5.5`
+- Change:
+  - `SymmCryptoProbe` instruction `0x39` runs ECDSA P-256/SHA-256 over 16,384 bytes (mode 2) and 32,767 bytes (mode 0) fed in 1 KiB updates, each signed and then verified. Mode 1 feeds 32,768 bytes, then re-initializes and signs and verifies a short message.
+  - `test_asymm_crypto_vpcd.vectors()` holds the emulator expectations. `tools/test-asymm-crypto-pcsc` selects the `Signature buffering` labels and states the hardware result for the two ceiling cases, with its reason.
+  - `docs/supported-profile.md` now gives the exception for an oversized message and the RAM bound on hardware.
+- Validation:
+  - VPCD, clean worktree plus this diff: `01 00`, `01 00`, `72 51` (32,767 bytes work; 32,768 raises `CryptoException.ILLEGAL_USE` and the object recovers), `pass=5 fail=0`.
+  - 07E74C5D7A038DEC (normal max_crypto UF2 `b546d940…a6ee`), direct APDUs: 16,384 → `0100`; 32,767 → `7105` (`SystemException.NO_RESOURCE`); 32,768 → `7151` (NO_RESOURCE, then recovery). With the runner: `VECTORS:FILTERED count=3`, `TEST:SUMMARY pass=18 fail=0`, `PHYSICAL:CLEANUP_PASS`.
+- Result: the 32,767-byte API ceiling holds on the emulator. On the card, the doubling growth from 16 KiB holds the old and new buffers at once (about 48 KiB of transient RAM) and fails with NO_RESOURCE, recoverably. The profile now says so.
+- Decision: no firmware change. Incremental native hashing (RV-18's separate implementation item) would remove the RAM bound; it stays open as design work. Fix status is left to the independent reviewer.
+- Artifacts/logs: `artifacts/logs/rv18-signature-limit-pcsc-07E7-20261212.log`, `artifacts/logs/rv18-signature-limit-vpcd-20261212.log`.

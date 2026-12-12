@@ -142,6 +142,12 @@ resolve to an invalid token and fail closed.
   Mixed-owner reachability and physical interruption recovery remain open.
 - Buffered multipart `Signature` operations have a cumulative 32,767-byte
   message limit and require transient workspace for the accumulated message.
+  A longer message raises `CryptoException.ILLEGAL_USE`. The buffer doubles
+  as it grows, and the old and new buffers coexist during each step. On the
+  RP2350 `max_crypto` image, 16,384 bytes sign and verify, but growth towards
+  32,767 bytes needs about 48 KiB of transient RAM and fails with
+  `SystemException.NO_RESOURCE`. The object stays usable after `init`.
+  (RV-20261106-18, measured on 07E7 on 2026-12-12.)
 - Optional API packages absent from the ROM mask, including
   `javacardx.external`, are rejected when CAP imports are resolved.
 - The maximum crypto profile (`max_crypto`) supports RSA and RSA-CRT keys

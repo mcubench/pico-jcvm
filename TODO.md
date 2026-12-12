@@ -654,7 +654,7 @@ See the [review](docs/archive/review_20261106.md) and [detailed cases](.agent/ar
   Flash pressure can still refuse a write before the next capped pass.
   On-demand reclamation under pressure remains a separate design question.
 
-- [ ] **RV-20261106-18 — Disclose Signature cumulative limits and peak memory.** Owner: PROFILE-01 / API-01. Document the current 32,767-byte buffering ceiling; test multipart boundaries and failed growth. Evaluate incremental native hash/MAC state with correct reset/abort semantics as separate implementation work. [R18](docs/archive/review_20261106.md#r18--p2-signature-update-is-whole-message-buffering-with-a-32767-byte-ceiling)
+- [ ] **RV-20261106-18 — Disclose Signature cumulative limits and peak memory.** Owner: PROFILE-01 / API-01. The 32,767-byte ceiling, the oversized-message exception and the RP2350 RAM bound (growth past 16 KiB fails with NO_RESOURCE) are tested on VPCD and 07E7 and documented in `docs/supported-profile.md` (`20261212-0845-rv18-signature-limit`). Evaluate incremental native hash/MAC state with correct reset/abort semantics as separate implementation work. [R18](docs/archive/review_20261106.md#r18--p2-signature-update-is-whole-message-buffering-with-a-32767-byte-ceiling)
 
 - [ ] **RV-20261106-21 — Synchronize profile/trust statements with current code and limits.** Owner: PROFILE-01 / ARCH-08. Replace blanket multi-applet exclusions with a capability/remaining-gap/evidence matrix; disclose Signature limits and SCP03 subset, state RISC-V as out of scope and separate helper/emulator/hardware evidence. Review R01–R20 remain open until validated. [R21](docs/archive/review_20261106.md#r21--p3-profiletrust-documentation-has-fallen-behind-implemented-behavior)
 

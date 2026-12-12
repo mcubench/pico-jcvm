@@ -425,6 +425,12 @@ def vectors() -> list[tuple[bytes, bytes, str]]:
             (9, 1, "regenerates new EC and RSA keys with the same domain and exponent")):
         results.append((bytes((0x80, 0x38, selector, 0, 0)), bytes((expected, 0x90, 0x00)),
                         f"{'existing-key KeyPair' if selector < 5 else 'KeyPair parameters'} {label}"))
+    results.append((bytes((0x80, 0x39, 2, 0, 0)), b"\x01\x00\x90\x00",
+                    "Signature buffering signs and verifies 16384 bytes in 1 KiB updates"))
+    results.append((bytes((0x80, 0x39, 0, 0, 0)), b"\x01\x00\x90\x00",
+                    "Signature buffering signs and verifies 32767 bytes in 1 KiB updates"))
+    results.append((bytes((0x80, 0x39, 1, 0, 0)), b"\x72\x51\x90\x00",
+                    "Signature buffering refuses 32768 bytes with CryptoException.ILLEGAL_USE and recovers"))
     for point, expected, label in (
             (twice_generator, 1, "honors a preloaded generator"),
             (b"\x04" + bytes(64), 0x11, "rejects an off-curve generator")):
