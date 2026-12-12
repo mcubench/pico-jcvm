@@ -1588,6 +1588,20 @@ std::shared_ptr<JC_Array> javacard_framework_APDU_getBuffer(jref_t receiver) {
 }
 
 namespace {
+constexpr jbyte_t kAPDUStateOutgoing = 3;
+
+enum class ServiceExceptionReason : uint16_t {
+  IllegalParam = 1,
+  CannotAccessInCommand = 4,
+  CannotAccessOutCommand = 5,
+};
+
+[[noreturn]] void throwServiceException(ServiceExceptionReason reason) {
+  Context::getActiveContext().setPendingServiceExceptionReason(
+      static_cast<uint16_t>(reason));
+  throw Exceptions::ServiceException;
+}
+
 jbyte_t basicServiceHeaderByte(jref_t apdu, uint16_t offset) {
   if (apdu.isNullPointer()) {
     throw Exceptions::NullPointerException;
@@ -1737,8 +1751,8 @@ jbool_t javacard_framework_service_BasicService_isProcessed(jref_t,
   if (apdu.isNullPointer()) {
     throw Exceptions::NullPointerException;
   }
-  constexpr jbyte_t outgoing = 3; // APDU.STATE_OUTGOING
-  return javacard_framework_APDU_getCurrentState(apdu) >= outgoing ? TRUE : FALSE;
+  return javacard_framework_APDU_getCurrentState(apdu) >= kAPDUStateOutgoing
+      ? TRUE : FALSE;
 }
 
 namespace {
@@ -1749,9 +1763,7 @@ jbyte_t basicServiceParameterByte(jref_t apdu, uint16_t offset) {
   constexpr jbyte_t initial = 0, full_incoming = 2;
   const auto state = javacard_framework_APDU_getCurrentState(apdu);
   if (state != initial && state != full_incoming) {
-    // ServiceException.CANNOT_ACCESS_IN_COMMAND
-    Context::getActiveContext().setPendingServiceExceptionReason(4);
-    throw Exceptions::ServiceException;
+    throwServiceException(ServiceExceptionReason::CannotAccessInCommand);
   }
   return javacard_framework_APDU_getBuffer(apdu)->getByteEntry(offset);
 }
@@ -2560,6 +2572,51 @@ jshort_t javacard_framework_Util_getShort(std::shared_ptr<JC_Array> bytes,
   checkUtilByteRange(*bytes, offset, 2);
   return javacard_framework_Util_makeShort(bytes->getByteEntry(offset),
                                          bytes->getByteEntry(offset + 1));
+}
+
+namespace {
+void requireBasicServiceOutgoing(jref_t apdu) {
+  if (apdu.isNullPointer() ||
+      javacard_framework_APDU_getCurrentState(apdu) < kAPDUStateOutgoing) {
+    throwServiceException(ServiceExceptionReason::CannotAccessOutCommand);
+  }
+}
+} // namespace
+
+void javacard_framework_service_BasicService_setOutputLength(
+    jref_t, jref_t apdu, jshort_t length) {
+  if (length < 0) {
+    throwServiceException(ServiceExceptionReason::IllegalParam);
+  }
+  if (apdu.isNullPointer()) {
+    throw Exceptions::NullPointerException;
+  }
+  auto buffer = javacard_framework_APDU_getBuffer(apdu);
+  if (length > static_cast<jshort_t>(buffer->size()) - 5) {
+    throwServiceException(ServiceExceptionReason::IllegalParam);
+  }
+  buffer->setByteEntry(4, static_cast<jbyte_t>(length));
+}
+
+jshort_t javacard_framework_service_BasicService_getOutputLength(jref_t,
+                                                               jref_t apdu) {
+  requireBasicServiceOutgoing(apdu);
+  try {
+    return static_cast<uint8_t>(
+        javacard_framework_APDU_getBuffer(apdu)->getByteEntry(4));
+  } catch (const Exceptions &) {
+    throwServiceException(ServiceExceptionReason::CannotAccessOutCommand);
+  }
+}
+
+jshort_t javacard_framework_service_BasicService_getStatusWord(jref_t,
+                                                             jref_t apdu) {
+  requireBasicServiceOutgoing(apdu);
+  try {
+    return javacard_framework_Util_getShort(javacard_framework_APDU_getBuffer(apdu), 2);
+  } catch (const Exceptions &) {
+    throwServiceException(ServiceExceptionReason::CannotAccessOutCommand);
+  }
 }
 
 jbyte_t javacard_framework_Util_arrayCompare(

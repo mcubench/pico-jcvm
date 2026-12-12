@@ -47202,3 +47202,52 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `git diff --check` passed before merge completion. The implementation and physical-evidence commits each passed `tools/check-step-metadata`; no merged product file conflicts occurred.
 - Result: Local main integration contains the validated install-time context fix and all concurrent remote work.
 - Decision: Push the integrated history; no additional hardware result is claimed for the merge-only source identity.
+## 2026-12-12 Measure deep superclass execution and recovery 24 min
+
+- Step-Id: `20261212-1915-rv07-deep-chain`
+- Task: RV-20261106-07, INV-02/03/18/22/24/27 and SEC_INV_005/009.
+- When: '2026-12-12 19:15 CET' - '2026-12-12 19:39 CET'
+- Model: `kimi`
+- Change: Add a deterministic 16-level valid hierarchy fixture. Its inherited `process` casts the deepest applet to the root and computes a known-answer sum through 16 overridden methods, superclass calls and per-level instance fields. Add VPCD and exact-reader physical runners with unsupported-instruction, ISD and reselection recovery.
+- Exploratory boundary: A 64-level version reached a controlled `StackOverflowException` during the constructor chain on diagnostic VPCD, with no hang. It could not supply a runtime workload, so the operational fixture uses 16 levels. SELECT handling initially rejected the framework SELECT with `6E00`; the fixture now handles `selectingApplet()` explicitly.
+- Validation: `tools/test-deep-hierarchy-vpcd` passed 8/8 across two runs, including restored selection, repeated `0x1088` sums and recovery. All 102 fixture pins, shell/Python syntax checks and scoped `git diff --check` passed. On 07E74C5D7A038DEC, exact reader `Pico 2 CHOUPI CCID [JCVM CCID] (07E74C5D7A038DEC) 01 00` and normal max_crypto UF2 SHA-256 `659d5c7891023446b39f4aec4ed1be9c048bf39eddce131722b6344ae2a37093`, the physical probe passed 12/12 with cleanup PASS.
+- Measurement: Eight physical deep-sum APDUs took min 20.858 ms, median 20.978 ms and max 21.231 ms. No latency limit is asserted because INV-29 is deliberately unspecified.
+- Result: Deep valid hierarchy allocation, inherited dispatch, casting, field layout and superclass calls complete within bounded time on the normal hardware image, and subsequent manager/applet operations recover. Existing self/two-class cycle rejection evidence remains unchanged.
+- Decision: Leave RV-20261106-07 open for independent review. No production source changed, so no new firmware build or persistence profiling was needed. The 64-level controlled rejection has diagnostic VPCD evidence only.
+- Artifacts/logs: `artifacts/logs/deep-hierarchy-vpcd-20261212T183341Z.log`, `artifacts/logs/deep-hierarchy-physical-20261212T183811Z.log`, `build/rv07-diagnostic{,16}-{pc,vpcd}.log`.
+
+## 2026-12-12 Finish native BasicService response accessors 24 min
+
+- Step-Id: `20261212-1918-native-basic-service-response-finish`
+- Task: PROFILE-01 and INV-03.
+- When: '2026-12-12 19:18 CET' - '2026-12-12 19:42 CET'
+- Model: `kimi`
+- Change: Move `BasicService.setOutputLength()`, `getOutputLength()` and `getStatusWord()` to native C++ dispatch, sharing the established ServiceException reason path with the earlier accessors. Clear obsolete Java exception handlers when ROM generation replaces a method body with a native stub; the stale handlers otherwise intercept native exception unwinding. Extend the existing RMI VPCD and exact-reader physical probes with output-length, status-word and exception-reason checks. `setStatusWord()` remains Java pending the shared `Util.setShort()` migration.
+- Validation: In isolated worktree `build/native-basic-service-response-finish` at base `38541610`, containing only this scoped change, `tools/test-javacard-support.py` passed 19 tests, `tools/test-native-index` passed 9/9, all 102 fixture pins passed, and the RMI VPCD probes passed 44/44 and 3/3 including `807B000004` -> `00FEA55A9000`. The repeat normal max_crypto ARM build was warning-free and `tools/test-no-debug-traces` passed on UF2 SHA-256 `d419a3179fbf324fafe4bd1ad4544e88bca9727f94a29f3d3476bd6be149a2bd`. EE116F37C7E4A04E passed 18 runtime checks and `CYCLE:PASS` on that exact UF2. On reader `Pico 2 CHOUPI CCID [JCVM CCID] (EE116F37C7E4A04E) 00 00`, both new physical APDUs and every existing RMI assertion returned the expected response.
+- Validation limitations: The stock RMI wrapper's preliminary baseline build failed on the pre-existing unused `algorithm` warning-as-error in `native_signature.cpp`; the fixture and VPCD steps were then run explicitly against the normal max_crypto emulator. The physical wrapper exited 1 because it expects a preinstalled JCAlgTest applet, but its Java probe had already passed and GlobalPlatform DELETE returned 9000; the final registry was ISD-only, so the wrapper's JCAlgTest-preservation and cleanup checks reported VERIFY_FAILED. No persistence behavior changed, so FS_APDU profiling was not applicable.
+- Result: The exact final native-accessor image passes emulator and physical response checks, including the native `CANNOT_ACCESS_OUT_COMMAND` reason that failed before stale Java handlers were removed. EE116 has no test package left installed.
+- Decision: Close this three-method PROFILE-01 slice. Keep the parent inventory and `setStatusWord()` open; do not broaden this step to the unrelated baseline compiler error or the physical wrapper's JCAlgTest precondition.
+- Artifacts/logs: `build/native-basic-service-response-finish/build/basic-service-response-{support,pc,fixture,rmi-final,index,arm-final,no-debug,fixtures,cycle-final,physical-final}.log`; isolated `artifacts/logs/cycle-choupi-20261212T183346Z.log`, `artifacts/logs/rmi-array-physical-20261212T183628Z.log`, `artifacts/logs/rmi-array-invoke-vpcd-20261212T184018Z.log`, and the baseline failure `artifacts/logs/build-arm-rmi-arrays-20261212T182301Z.log`.
+
+## 2026-12-12 Extend DELETE compaction checks to full sweeps and record inventories
+
+- Step-Id: `20261212-1949-store-compaction-inventory`
+- Task: STORE-01
+- When: '2026-12-12 16:04 CET' - '2026-12-12 19:49 CET'
+- Model: `GPT-6`
+- Change: Add full pinned JCAlgTest sweeps and a chip-pinned, read-only storage inventory to the physical DELETE runner. Retain one light JCSystem probe across cycles, check its committed field and the registry, and remove only the test packages.
+- Validation: 26 flash-target tests and the RP2350 overlay suite passed. The existing overlay inspector produced identical inventories from an archived image and its storage-only reconstruction. On 22A9DEAAA3D09795, normal max_crypto UF2 `b288b4521e491a123f29bf79ee2ea199b087b39e4336a845370f6571b8c7e56e`, reader suffix 03 00, two pinned jc305 BASIC sweeps completed and both DELETEs returned to 97,327 B from 97,329 B. The separate physical inventory cycle counted 58 baseline records, 348 loaded, and 59 after DELETE, with zero baseline records missing. Both test runs restored the initial registry.
+- Result: The live probe still returned its committed value after both sweeps and after cold inventory capture. The single additional metadata record after the inventory cycle was tag `02FF3902`, length two.
+- Decision: Keep STORE-01 in progress until the combined two-sweep inventory run completes.
+- Artifacts/logs: `build/store-compaction-{full,inventory,full-inventory}.log` and their referenced result directories in `build/native-object-isolated`.
+
+## 2026-12-12 Integrate newly advanced remote main 1 min
+
+- Step-Id: `20261212-1956-rev6-a1-remote-refresh`
+- Task: REV6-A1 session continuity.
+- When: '2026-12-12 19:55 CET' - '2026-12-12 19:56 CET'
+- Model: `kimi`
+- Change: Integrate the five remote commits that advanced while push permission was unavailable. Preserve both sides of the append-only progress conflict and all remote handoff, fixture and tool changes.
+- Validation: No product-source conflict occurred; `git diff --check` passed before committing the merge.
+- Result: The validated REV6-A1 history is integrated by merge with current remote tip `95e74d7f` without discarding concurrent work.
+- Decision: Publish the fast-forwardable integrated history, then claim the next unclaimed task.

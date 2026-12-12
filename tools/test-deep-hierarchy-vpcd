@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
+log_dir="${repo_root}/artifacts/logs"
+mkdir -p "${log_dir}"
+
+CHOUPI_ENABLE_TELEMETRY=OFF "${repo_root}/tools/build-pc" --profile max_crypto \
+  > "${log_dir}/build-pc-deep-hierarchy-${timestamp}.log" 2>&1
+"${repo_root}/tools/build-deep-hierarchy-probe"
+"${repo_root}/tools/test-pc-vpcd-applet" \
+  --passes 2 \
+  --cap-code "${repo_root}/build/deep-hierarchy-probe/load-code.bin" \
+  --applet-aid A00000015100020401 \
+  --package-id 56 \
+  --apdu 8001000000 \
+  --expect-apdu-response 10889000 \
+  --apdu 8001000000 \
+  --expect-apdu-response 10889000 \
+  --apdu 8002000000 \
+  --expect-apdu-response 6D00 \
+  --apdu 8001000000 \
+  --expect-apdu-response 10889000 \
+  --log "${log_dir}/deep-hierarchy-vpcd-${timestamp}.log"
