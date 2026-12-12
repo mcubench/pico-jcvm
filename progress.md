@@ -45990,3 +45990,18 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: both oracles now reject statuses other than the fixture's failure; on VPCD the failure must come from `install()` itself.
 - Decision: fix status is left to the independent reviewer. DR-12-TEST-ORACLES now covers findings 4–7.
 - Artifacts/logs: `artifacts/logs/same-cap-library-static-vpcd-20261212T071906Z.log`, `artifacts/logs/same-cap-library-static-physical-20261212T071915Z.log`.
+
+## 2026-12-12 Close three physical-wrapper cleanup gaps 2
+
+- Step-Id: `20261212-0821-dr12-wrapper-cleanup`
+- Task: DR-12-WRAPPER-CLEANUP (daily review 2026-12-12 findings 11–13) · INV-27
+- When: '2026-12-12 08:19 CET' - '2026-12-12 08:21 CET'
+- Model: `Claude Opus 5.5`
+- Change:
+  - `tools/test-same-cap-library-static-physical` records each package before its LOAD, since a LOAD can publish a package and still fail. Cleanup lists the card first and deletes every attempted package that is listed, so a never-published one is not a cleanup failure.
+  - `tools/run-ectester-physical` rejects suite names other than `[A-Za-z0-9_-]+` before building any path or touching the card.
+  - `tools/measure-orphan-sweep-physical` prints `MEASURE:CLEANUP_PASS card_empty=1` only after a final listing that succeeded and shows no package; a failed final listing prints `MEASURE:CLEANUP_FAIL reason=final_listing`.
+- Validation: `bash -n` on all three. `run-ectester-physical '<07E7 reader>' ../../tmp/x` stops with `invalid ECTester suite name` before any card access. On 07E74C5D7A038DEC (reader suffix `01 00`, normal UF2 `b546d940…a6ee`) `tools/test-same-cap-library-static-physical` passed with `CLEANUP result=PASS packages=3`. The orphan-sweep change was not run: it needs an empty card and a profiling image.
+- Result: cleanup now covers failed-LOAD packages, suite names cannot redirect output, and a failed final listing cannot report an empty card.
+- Decision: fix status is left to the independent reviewer. Finding 14 (SIO wrapper) is left alone while another session has uncommitted changes in that file; findings 15 and 16 remain.
+- Artifacts/logs: `artifacts/logs/same-cap-library-static-physical-20261212T072037Z.log`.

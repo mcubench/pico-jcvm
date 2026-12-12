@@ -10,6 +10,10 @@ require_host_usb_access
 [[ $# -ge 1 ]] || die "usage: PICO_JCVM_HOST_USB_ACCESS=1 ./tools/run-ectester-physical '<exact reader name>' [suite...]"
 reader="$1"; shift
 suites=("$@"); (( $# )) || suites=(signature default)
+# Suite names become file names under the output directory.
+for s in "${suites[@]}"; do
+  [[ "${s}" =~ ^[A-Za-z0-9_-]+$ ]] || die "invalid ECTester suite name: ${s}"
+done
 pkg=4543546573746572 applet=454354657374657230333378 chunked=454354657374657230333362
 cp_dir="${repo_root}/build/external-test/pico2-jcvm-ectester-39fd4199_20261126/tools"
 [[ -f "${cp_dir}/ExactReader.class" ]] || die "missing ${cp_dir}/ExactReader.class"

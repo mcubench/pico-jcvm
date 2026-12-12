@@ -42,8 +42,12 @@ cleanup() {
   # Delete each loaded package with its applets (--force), newest first. An
   # applet alone is refused (6985) while the library static still references
   # an array it owns; package DELETE nulls the creator's library statics.
+  # `loaded` holds every attempted LOAD; delete those the card lists.
+  gp --list >"${list_log}" 2>&1 || cleanup_status=1
   for (( i=${#loaded[@]}-1; i>=0; i-- )); do
-    gp --delete "${loaded[i]}" --force >/dev/null 2>&1 || cleanup_status=1
+    if grep -Fq "PKG: ${loaded[i]} " "${list_log}"; then
+      gp --delete "${loaded[i]}" --force >/dev/null 2>&1 || cleanup_status=1
+    fi
   done
   gp --list >"${list_log}" 2>&1 || cleanup_status=1
   for aid in "${loaded[@]}" "${writer_aid}" "${reader_aid}" "${foreign_aid}"; do
@@ -96,12 +100,13 @@ trap cleanup EXIT
 if grep -Fq "PKG: ${contract_pkg} " "${list_log}"; then
   echo "LIBSTATIC_PHYSICAL:LIBRARY already_present=1 (left in place)"
 else
-  gp --load "${contract_cap}" >/dev/null; loaded+=("${contract_pkg}")
+  loaded+=("${contract_pkg}"); gp --load "${contract_cap}" >/dev/null
 fi
-gp --load "${sibling_cap}" >/dev/null; loaded+=("${sibling_pkg}")
+# Recorded before LOAD: a LOAD can publish the package and still fail.
+loaded+=("${sibling_pkg}"); gp --load "${sibling_cap}" >/dev/null
 gp --create "${writer_aid}" --applet "${writer_aid}" --package "${sibling_pkg}" >/dev/null
 gp --create "${reader_aid}" --applet "${reader_aid}" --package "${sibling_pkg}" >/dev/null
-gp --load "${foreign_cap}" >/dev/null; loaded+=("${foreign_pkg}")
+loaded+=("${foreign_pkg}"); gp --load "${foreign_cap}" >/dev/null
 gp --create "${foreign_aid}" --applet "${foreign_aid}" --package "${foreign_pkg}" >/dev/null
 echo "LIBSTATIC_PHYSICAL:INSTALL packages=${#loaded[@]} applets=3 result=PASS"
 run_session() {

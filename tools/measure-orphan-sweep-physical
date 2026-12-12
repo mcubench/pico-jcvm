@@ -44,13 +44,17 @@ cleanup() {
   for package in "${loaded[@]}"; do
     timeout 60s "${gp[@]}" --delete "${package}" --force >>"${log}" 2>&1 || true
   done
-  listing="$(timeout 30s "${gp[@]}" --list 2>&1)" || status=1
-  for package in "${loaded[@]}"; do
-    if grep -Fq "${package}" <<<"${listing}"; then
-      echo "MEASURE:CLEANUP_FAIL package=${package}" | tee -a "${log}"; status=1
-    fi
-  done
-  grep -Eq '^PKG: ' <<<"${listing}" || echo "MEASURE:CLEANUP_PASS card_empty=1" | tee -a "${log}"
+  # card_empty=1 needs a listing that succeeded and shows no package.
+  if ! listing="$(timeout 30s "${gp[@]}" --list 2>&1)"; then
+    echo "MEASURE:CLEANUP_FAIL reason=final_listing" | tee -a "${log}"; status=1
+  else
+    for package in "${loaded[@]}"; do
+      if grep -Fq "${package}" <<<"${listing}"; then
+        echo "MEASURE:CLEANUP_FAIL package=${package}" | tee -a "${log}"; status=1
+      fi
+    done
+    grep -Eq '^PKG: ' <<<"${listing}" || echo "MEASURE:CLEANUP_PASS card_empty=1" | tee -a "${log}"
+  fi
   exit "${status}"
 }
 trap cleanup EXIT
