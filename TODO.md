@@ -749,6 +749,10 @@ See the [review](docs/archive/review_20261106.md) and [detailed cases](.agent/ar
   and [follow-up](docs/archive/review_VMperf_second_pass_20261122.md).
 
 - [ ] **PERF-20261110-05 — Constant-time heap handle lookup.** P2. Owner: HARD-01.
+  Tried under RV-17 (`20261211-0645-rv17-heap-graph-measure`): an indexed
+  `std::vector` gave a 4.5x emulator speedup but under 2% hardware latency
+  change at N=64..512, so it was reverted. Reopen only with a hardware
+  workload where lookup dominates, or for the RAM saving.
   An indexed container could save about 16 B per slot relative to the 24 B
   list node per allocated handle. Revisit priority if RAM margin is tight. `Heap::SharedStorage` uses `List` (`std::list`) whose `at()` walks
   from the head on every `getArray`/`getInstance`; `addArray`/`addInstance`

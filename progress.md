@@ -46415,3 +46415,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: an infinite interpreted call on the emulator is recovered in-process: the transaction is restored and the next command is accepted, under the same contract as ARM.
 - Decision: a nested callback deadline (one native re-entering the interpreter) is still covered only by the existing `nested_sio` unit case; no VPCD SIO loop was added. Fix status is left to the independent reviewer.
 - Artifacts/logs: `artifacts/logs/rv14-execution-budget-vpcd-20261212.log`, `artifacts/logs/rv14-execution-budget-vpcd-red-20261212.log`, `artifacts/logs/cycle-choupi-20261212T084150Z.log`, `artifacts/logs/jcsystem-transaction-physical-20261212T084223Z.log`.
+
+## 2026-12-12 Link PERF-05 to the RV-17 indexed-heap result 1
+
+- Step-Id: `20261212-0943-perf05-rv17-note`
+- Task: PERF-20261110-05 (HARD-01) · backlog hygiene
+- When: '2026-12-12 09:43 CET' - '2026-12-12 09:43 CET'
+- Model: `Claude Opus 5.5`
+- Change: the TODO entry for PERF-05 now records that its proposed indexed handle container was already measured under RV-17 (`20261211-0645-rv17-heap-graph-measure`). It gave a 4.5x emulator speedup and under 2% hardware latency change for N=64..512, and was reverted. The entry now says when to reopen it.
+- Validation: none; text only.
+- Result: other sessions will not repeat the reverted experiment without a new hardware workload.
+- Decision: the item stays open, and the user may close it.
+- Artifacts/logs: none.
