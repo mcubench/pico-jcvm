@@ -222,7 +222,7 @@ normal image where practical. Measure before optimizing.
 
 ### PROFILE-01
 
-- [ ] Remove the remaining built-in Java method bodies under INV-03 while preserving CAP linkage and installed object layouts. The 2026-12-04 normal ARM max_crypto inventory found 388 concrete Java signatures outside native dispatch after converting `Util.makeShort` and `Util.getShort`. See `20261204-1734-native-util-short` in [progress.md](progress.md). Convert API behavior to C++ and verify the linked firmware ROM has no executable Java API bodies.
+- [ ] **In progress (Codex, 2026-12-12) for `java.lang.Object` under PROFILE-01.** Remove the remaining built-in Java method bodies under INV-03 while preserving CAP linkage and installed object layouts. The 2026-12-04 normal ARM max_crypto inventory found 388 concrete Java signatures outside native dispatch after converting `Util.makeShort` and `Util.getShort`. See `20261204-1734-native-util-short` in [progress.md](progress.md). Convert API behavior to C++ and verify the linked firmware ROM has no executable Java API bodies.
 - [ ] **INSTALL-6A80-20261212 — Explain intermittent INSTALL 6A80 cured only by restart.** P2.
   **Fixed, awaiting independent review (`20261212-1218-install-6a80-fix`):** the persistent-write
   snapshot vector kept its ~37 KB capacity after the install transaction;
