@@ -21,6 +21,12 @@ Historical tokens: `8E464F4E2BBC0A19`, `D92E743D5F640C0F`,
 
 ## USB, PC/SC and BOOTSEL
 
+- **Viable solution (2026-12-12).** When picotool cannot reset the running
+  CDC/CCID composite device, the flash wrapper revalidates the chip and maps
+  the selected sysfs USB path to its CDC interface 0. On 22A9, this reset
+  interrupted normal RSA key generation and returned to a healthy VM.
+  See `20261212-1553-bootsel-recovery`.
+
 - Driver installation can interrupt PC/SC campaigns. A storage-preserving
   cycle of the same image recovered a live-but-unregistered token after a
   restart. See the [physical-token procedure](../reference/physical-token-access/SKILL.md).

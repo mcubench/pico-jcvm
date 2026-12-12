@@ -47077,3 +47077,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The cycle preserved installed storage. The new state checks run in the maintained RMI replay.
 - Decision: Continue the remaining ROM migration.
 - Artifacts/logs: `build/native-basic-service-state-{repeat-arm,cycle,pc,vpcd}.log`; UF2 SHA-256 `b288b4521e491a123f29bf79ee2ea199b087b39e4336a845370f6571b8c7e56e`.
+
+## 2026-12-12 Verify chip-pinned BOOTSEL recovery during a normal workload 15 min
+
+- Step-Id: `20261212-1553-bootsel-recovery`
+- Task: BOOTSEL-01
+- When: '2026-12-12 15:48 CET' - '2026-12-12 16:03 CET'
+- Model: `GPT-6`
+- Change: Revalidate the selected USB device before resetting and derive the CDC control port from its current sysfs path. Refuse missing or ambiguous interface-0 ports. This replaces the serial filename and global TTY searches.
+- Validation: 26 flash-target tests and 43 CCID progress tests passed. The first 3072-bit control, sent without the reference client's Le byte, exceeded its 75 s client limit and the chip recovered through CDC. The correct pinned JCAlgTest 1.8.5/jc305 RSA-2048 APDU then returned 9000 in 4,812 ms. Repeating it on 22A9DEAAA3D09795, reader suffix 03 00, the flash wrapper selected USB 1-4.3 and /dev/ttyACM2. PC/SC disconnected in 2,018 ms, BOOTSEL was detected in 1 s, and picotool verified and rebooted the same image. The finite serial monitor reported TEST:PASS choupi_runtime. After reboot, SELECT and GETVERSION returned 9000 and the registry matched the original after fixture cleanup. A separate idle cycle passed with no warnings, TEST:FAIL or FAULT.
+- Result: The chip-pinned path recovered at idle and during the bounded workload without replacing installed card storage.
+- Decision: Close BOOTSEL-01 for the validated Linux host path.
+- Artifacts/logs: `build/bootsel-under-load/`; normal max_crypto UF2 SHA-256 `b288b4521e491a123f29bf79ee2ea199b087b39e4336a845370f6571b8c7e56e`.

@@ -83,6 +83,25 @@ add_device() {
 
 source "${repo_root}/tools/lib/flash_usb_target.sh"
 
+tty_root="${temporary_dir}/tty"
+mkdir -p "$tty_root"
+mock_cdc_port() {
+  local usb_device_path="$1" interface="$2" tty="$3"
+  local node="${root}/${usb_device_path}/${usb_device_path}:1.${interface}/tty/${tty}"
+  mkdir -p "$node"
+  ln -s "$node" "$tty_root/$tty"
+}
+mock_cdc_port 1-4.1 0 ttyACM8
+mock_cdc_port 1-4.10 0 ttyACM9
+mock_cdc_port 1-4.1 2 ttyACM10
+expect "$([[ "$(flash_cdc_port_for_usb_path 1-4.1 "$tty_root")" == /dev/ttyACM8 ]] && echo true || echo false)" \
+  "cdc_reset_selects_only_interface_zero_on_the_exact_usb_path"
+expect "$(! flash_cdc_port_for_usb_path 1-4.2 "$tty_root" && echo true || echo false)" \
+  "cdc_reset_rejects_missing_port_even_when_other_boards_exist"
+mock_cdc_port 1-4.1 0 ttyACM11
+expect "$(! flash_cdc_port_for_usb_path 1-4.1 "$tty_root" && echo true || echo false)" \
+  "cdc_reset_rejects_ambiguous_interface_ports"
+
 flash_prepare_load_command force /tmp/card.uf2 --bus 1 --address 34
 expect "$([[ "$(printf '%s ' "${flash_load_command[@]}")" == \
   'picotool load -f --bus 1 --address 34 -v /tmp/card.uf2 ' ]] && echo true || echo false)" \

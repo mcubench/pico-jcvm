@@ -408,7 +408,7 @@ for formal applicability and judgments.
 
 ### BOOTSEL-01
 
-- [ ] **In progress (Codex, 2026-12-12).** Finish reliable software entry into BOOTSEL and recovery on a chip-ID-pinned Pico 2, including recovery under load. Follow the physical-token procedure and retain bounded logs.
+- [x] Verify chip-pinned software BOOTSEL entry at idle and under load. On 22A9, the flash wrapper resolved the selected USB path to CDC interface 0, recovered during a JCAlgTest RSA-2048 operation, and returned to a healthy VM with the CAP still selected successfully after reboot. See `20261212-1553-bootsel-recovery`.
 
 ### HOST-01
 

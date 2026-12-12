@@ -18,6 +18,21 @@ flash_runtime_identity_matches() {
   return 1
 }
 
+flash_cdc_port_for_usb_path() {
+  local usb_device_path="$1" tty_root="${2:-/sys/class/tty}"
+  local tty resolved
+  local -a matches=()
+  for tty in "$tty_root"/ttyACM*; do
+    [[ -e "$tty" ]] || continue
+    resolved="$(readlink -f "$tty")" || continue
+    if [[ "$resolved" == *"/${usb_device_path}/${usb_device_path}:1.0/tty/${tty##*/}" ]]; then
+      matches+=("/dev/${tty##*/}")
+    fi
+  done
+  (( ${#matches[@]} == 1 )) || return 1
+  printf '%s\n' "${matches[0]}"
+}
+
 flash_target_is_bootsel() {
   [[ "$target_product" == 000f ]]
 }
@@ -79,8 +94,7 @@ capture_usb_device() {
     fi
     target_selected=1
   fi
-  # Retain the last runtime USB serial for the CDC reset fallback when the
-  # board re-enumerates in BOOTSEL without a USB serial descriptor.
+  # Keep the runtime serial in target logs when BOOTSEL omits the descriptor.
   if [[ -n "$observed_serial" ]]; then
     target_device_serial="$observed_serial"
   fi

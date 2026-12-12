@@ -179,48 +179,20 @@ request_bootsel() {
 }
 
 request_cdc_bootsel() {
-  local ports=()
   local port
-  local reset_serial="$serial"
-  if [[ -n "$usb_path" ]]; then
-    local tty sysfs_tty
-    local -a path_ports=()
-    shopt -s nullglob
-    for tty in /sys/class/tty/ttyACM*; do
-      sysfs_tty="$(readlink -f "$tty")"
-      if [[ "$sysfs_tty" == *"/${usb_path}/${usb_path}:1.0/tty/"* ]]; then
-        path_ports+=("/dev/${tty##*/}")
-      fi
-    done
-    shopt -u nullglob
-    if ((${#path_ports[@]} != 1)); then
-      printf 'FLASH:BOOTSEL CDC fallback skipped; USB path %s maps to %s CDC ports\n' "$usb_path" "${#path_ports[@]}"
-      return 1
-    fi
-    ports=("${path_ports[0]}")
-  fi
-  if [[ -z "$reset_serial" && -n "$chipid" ]]; then
-    reset_serial="$target_device_serial"
-  fi
-  shopt -s nullglob
-  if [[ -n "$usb_path" ]]; then
-    :
-  elif [[ -n "$reset_serial" ]]; then
-    # Product strings are firmware-controlled and may change (for example,
-    # "Pico2 JCVM CCID"). Select CDC by the stable Pico USB serial instead.
-    ports=(/dev/serial/by-id/*"${reset_serial}"*-if00)
-  else
-    ports=(/dev/serial/by-id/usb-Raspberry_Pi_Pico_*)
-    if ((${#ports[@]} != 1)); then
-      ports=(/dev/ttyACM*)
-    fi
-  fi
-  shopt -u nullglob
-  if ((${#ports[@]} != 1)); then
-    printf 'FLASH:BOOTSEL CDC fallback skipped; found %s unambiguous Pico serial ports\n' "${#ports[@]}"
+  if ! refresh_target_usb; then
+    [[ -z "$target_identity_error" ]] || die "$target_identity_error"
+    printf 'FLASH:BOOTSEL CDC fallback skipped; selected USB device is absent\n'
     return 1
   fi
-  port="${ports[0]}"
+  if flash_target_is_bootsel; then
+    return 0
+  fi
+  if ! port="$(flash_cdc_port_for_usb_path "$target_sysfs_path")"; then
+    printf 'FLASH:BOOTSEL CDC fallback skipped; USB path %s has no unique interface 0 port\n' \
+      "$target_sysfs_path"
+    return 1
+  fi
   printf 'FLASH:BOOTSEL request method=cdc-1200 port=%s\n' "${port}"
   if timeout --signal=TERM --kill-after=1s 3s stty -F "${port}" 1200 raw -echo; then
     return 0
