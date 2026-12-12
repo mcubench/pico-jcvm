@@ -46157,3 +46157,17 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: the 32,767-byte API ceiling holds on the emulator. On the card, the doubling growth from 16 KiB holds the old and new buffers at once (about 48 KiB of transient RAM) and fails with NO_RESOURCE, recoverably. The profile now says so.
 - Decision: no firmware change. Incremental native hashing (RV-18's separate implementation item) would remove the RAM bound; it stays open as design work. Fix status is left to the independent reviewer.
 - Artifacts/logs: `artifacts/logs/rv18-signature-limit-pcsc-07E7-20261212.log`, `artifacts/logs/rv18-signature-limit-vpcd-20261212.log`.
+
+## 2026-12-12 Accept A→B→C installs only with a compatible resident C 5
+
+- Step-Id: `20261212-0848-rv55-dependency-versions`
+- Task: RV-20261106-55 (GP-01 / PROFILE-01 / HARD-01) · acceptance cases
+- When: '2026-12-12 08:46 CET' - '2026-12-12 08:48 CET'
+- Model: `Claude Opus 5.5`
+- Change: `tests/integration/rmi_external_interface_vpcd_test.py`: the synthesized extra import in library B's CAP is now a parameter, and `start_case` can preload packages. Three cases install applet A over library B, whose closure imports C (the interface-only library, version 1.0, `A000000151000601`) with an import its Constant Pool never uses. C is preloaded in each case, and the import requests 1.0 (`present`), 2.0 (`major-mismatch`) or 1.1 (`newer-minor`). The existing `missing-library-dependency` case covers an absent C.
+- Validation:
+  - VPCD (clean worktree at `f050fd91` plus this diff, `tools/build-pc --profile max_crypto`): `tools/test-rmi-external-link-vpcd` reported `TEST:SUMMARY pass=7 fail=0`, with INSTALL `9000`, `6A88` and `6A88` for the three new cases and `6A88` for the missing case.
+  - 07E74C5D7A038DEC (normal max_crypto UF2 `b546d940…a6ee`): the same CAPs through GPPro. For each variant: load C, B and A, then INSTALL: `present` succeeded, `major-mismatch` and `newer-minor` failed with `0x6A88`. After each variant, the three packages were deleted and the listing showed only the preinstalled JCMathLib.
+- Result: INSTALL accepts A→B→C once a compatible C is resident and rejects a resident C whose major version differs or whose minor is older than requested, on the emulator and on hardware.
+- Decision: still open: C referenced only from B's method bytecode, and an INSTALL dependency cycle. Fix status is left to the independent reviewer.
+- Artifacts/logs: `artifacts/logs/rv55-dependency-closure-vpcd-20261212.log`, `artifacts/logs/rv55-dependency-closure-gppro-07E7-20261212.log`.

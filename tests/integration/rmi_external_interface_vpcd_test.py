@@ -73,8 +73,14 @@ def service_variant(source: Path, target: Path, export_token: int) -> None:
             cap.writestr(name, data)
 
 
-def contract_with_missing_library_import(source: Path, target: Path) -> None:
-    """Add an otherwise-unused import to the library package's CAP copy."""
+MISSING_PACKAGE_IMPORT = bytes.fromhex("000107A00000015100FE")
+
+
+def contract_with_missing_library_import(
+        source: Path, target: Path,
+        package_import: bytes = MISSING_PACKAGE_IMPORT) -> None:
+    """Add an otherwise-unused import (minor, major, AID length, AID) to the
+    library package's CAP copy."""
     with ZipFile(source) as cap:
         files = {name: cap.read(name) for name in cap.namelist()}
     import_name = next(name for name in files if name.endswith("/Import.cap"))
@@ -90,12 +96,11 @@ def contract_with_missing_library_import(source: Path, target: Path) -> None:
     # Import a package that is absent from the card. The contract library does
     # not reference it from its Constant Pool, so validation only catches this
     # when INSTALL checks the complete dependency closure.
-    missing_package = bytes.fromhex("000107A00000015100FE")
-    imports[1] = 0x00
-    imports[2] = 0x1f
+    size = 0x15 + len(package_import)
+    imports[1:3] = size.to_bytes(2, "big")
     imports[3] = 0x03
-    imports.extend(missing_package)
-    directory[9:11] = bytes.fromhex("001f")
+    imports.extend(package_import)
+    directory[9:11] = size.to_bytes(2, "big")
     directory[33] = 3
     files[import_name] = bytes(imports)
     files[directory_name] = bytes(directory)
@@ -109,7 +114,8 @@ def contract_with_missing_library_import(source: Path, target: Path) -> None:
 def start_case(label: str, root: Path, emulator: Path, rom_mask: Path,
                dummy_code: Path, contract_code: bytes, contract_aid: bytes,
                service_code: bytes, service_aid: bytes, applet_aid: bytes,
-               expected_status: int, started_at: str) -> None:
+               expected_status: int, started_at: str,
+               preload: tuple[tuple[bytes, bytes], ...] = ()) -> None:
     memory = root / f"build/rmi-external-fixture/{label}.bin"
     memory.write_bytes(b"")
     Path(f"{memory}.cap-registry").unlink(missing_ok=True)
@@ -150,6 +156,9 @@ def start_case(label: str, root: Path, emulator: Path, rom_mask: Path,
             scp = vpcd.Scp03(connection)
             scp.authenticate()
 
+            for preload_code, preload_aid in preload:
+                vpcd.load_package(scp, preload_code, preload_aid)
+                print(f"TEST:PASS {label} preloaded {preload_aid.hex().upper()}")
             vpcd.load_package(scp, contract_code, contract_aid)
             print(f"TEST:PASS {label} loaded interface/export package")
             vpcd.load_package(scp, service_code, service_aid)
@@ -241,7 +250,40 @@ def main() -> int:
         service_applets[0], 0x6A88,
         datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ"),
     )
-    print("TEST:SUMMARY pass=4 fail=0")
+    # RV-20261106-55: the same A->B->C install once C is resident. C is the
+    # interface-only library (version 1.0); B's extra import names it with a
+    # matching version, a higher major, or a higher minor than is resident.
+    subprocess.run([str(root / "tools/build-interface-only-library-fixture")],
+                   cwd=root, check=True, stdout=subprocess.DEVNULL)
+    library_code, library_aid, library_applets = cap_components(
+        root / "build/interface-only-library/out/ifonly/javacard/ifonly.cap",
+        include_export=True)
+    if library_aid != bytes.fromhex("A000000151000601") or library_applets:
+        raise RuntimeError("interface-only library fixture changed")
+    library_cases = (
+        ("library-dependency-present", 0, 1, 0x9000),
+        ("library-dependency-major-mismatch", 0, 2, 0x6A88),
+        ("library-dependency-newer-minor", 1, 1, 0x6A88),
+    )
+    for label, minor, major, expected in library_cases:
+        variant_cap = build / f"contract-{label}.cap"
+        contract_with_missing_library_import(
+            contract_cap, variant_cap,
+            bytes((minor, major, len(library_aid))) + library_aid)
+        variant_code, variant_aid, _ = cap_components(variant_cap,
+                                                      include_export=True)
+        if variant_aid != contract_aid:
+            raise RuntimeError(f"{label}: contract AID changed")
+        start_case(
+            label, root, root / "build/choupi-pc/choupi",
+            root / "build/choupi-pc/flash",
+            root / "build/tests/jcalgtest/algtest-v184-load-code.bin",
+            variant_code, contract_aid, valid_code, service_aid,
+            service_applets[0], expected,
+            datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ"),
+            preload=((library_code, library_aid),),
+        )
+    print(f"TEST:SUMMARY pass={4 + len(library_cases)} fail=0")
     return 0
 
 
