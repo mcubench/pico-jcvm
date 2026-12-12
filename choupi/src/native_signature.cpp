@@ -967,8 +967,12 @@ void restoreSignatureSession(JC_Instance &signature) {
       ROM_FIELD_INDEX_JAVACARD_SECURITY_SIGNATURE_SIGNATURE_KEY);
   const uint8_t mode = static_cast<uint8_t>(signature.getField_Byte(
       ROM_FIELD_INDEX_JAVACARD_SECURITY_SIGNATURE_SIGNATURE_MODE));
+#if JC_SUPPORT_SIGNATURE_RSA_SHA_PKCS1_ANY || JC_SUPPORT_SIGNATURE_ECDSA_SHA || \
+    JC_SUPPORT_SIGNATURE_ECDSA_SHA_224 || JC_SUPPORT_SIGNATURE_ECDSA_SHA_256 || \
+    JC_SUPPORT_SIGNATURE_ECDSA_SHA_384 || JC_SUPPORT_SIGNATURE_ECDSA_SHA_512
   const uint8_t algorithm = static_cast<uint8_t>(signature.getField_Byte(
       ROM_FIELD_INDEX_JAVACARD_SECURITY_SIGNATURE_SIGNATURE_ALGORITHM));
+#endif
 #if JC_SUPPORT_SIGNATURE_RSA_SHA_PKCS1_ANY
   if (isRsaSignatureAlgorithm(algorithm)) {
     const jshort_t saltLength = signature.getField_Byte(

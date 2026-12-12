@@ -3563,6 +3563,33 @@ int main() {
   }
 
   {
+    constexpr uint8_t owner = 0x54;
+    constexpr uint8_t package_id = 0x16;
+    const auto previous_field_count =
+        persistent_transaction_test::instance_field_count;
+    persistent_transaction_test::instance_field_count = 1;
+    jcvm::Heap heap(owner);
+    const auto cipher = heap.addInstance(jcvm::JC_Instance(heap, package_id, 3));
+    const auto saved = heap.addTransientArray(
+        16, jcvm::JAVA_ARRAY_T_BYTE, jcvm::ClearEvent::CLEAR_ON_RESET);
+    const auto live = heap.addTransientArray(
+        32, jcvm::JAVA_ARRAY_T_BYTE, jcvm::ClearEvent::CLEAR_ON_RESET);
+    // Model an aborted workspace resize: the field points to the saved
+    // identity while the live buffer is reachable only from native state.
+    heap.getInstance(cipher)->setField_Reference(0, saved);
+    heap.getInstance(cipher)->setNativeSessionField_Reference(0, live);
+    heap.getArray(live)->setByteEntry(31, 0x5a);
+    for (uint8_t index = 0; index < 32; ++index)
+      (void)heap.addArray(32, jcvm::JAVA_ARRAY_T_BYTE);
+    const auto collected = heap.collectUnreachableFrom({cipher});
+    expect(collected.complete && collected.arrays_reachable == 2 &&
+               collected.arrays_reclaimed == 32 &&
+               heap.getArray(live)->getByteEntry(31) == 0x5a,
+           "gc_preserves_live_cipher_workspace_after_abort");
+    persistent_transaction_test::instance_field_count = previous_field_count;
+  }
+
+  {
     // Model an incomplete object edge walk: the durable owner object is a
     // live root, its alias field is still present, but the current CAP field
     // layout does not enumerate that slot. Reclamation must keep the target

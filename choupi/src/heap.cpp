@@ -1726,14 +1726,12 @@ void Heap::visitChildReferences(const JC_Instance &instance,
        !FlashMemory_Handler::isPackageExist(instance.getPackageID()))) {
     return;
   }
-  // Native session references (RAM only, e.g. the key a Cipher was
-  // initialized with) keep their target reachable like a field would.
+  // Native session references keep keys and live workspace arrays reachable.
   if (const auto *session = instance.getNativeSessionFields()) {
     for (const jc_field_t &field : *session) {
       if (field.type != FieldType::FIELD_TYPE_OBJECT) continue;
       const jref_t child(static_cast<uint16_t>(field.value));
       if (child.isNullPointer()) continue;
-      if (child.isArray()) throw Exceptions::SecurityException;
       visitor(child, visitor_context);
     }
   }

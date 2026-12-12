@@ -18,6 +18,8 @@ timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
 log="${log_dir}/rmi-array-physical-${timestamp}.log"
 install_log="${build_log_dir}/gppro-install-${timestamp}.log"
 uninstall_log="${build_log_dir}/gppro-uninstall-${timestamp}.log"
+initial_registry_log="${build_log_dir}/gppro-registry-initial-${timestamp}.log"
+installed_registry_log="${build_log_dir}/gppro-registry-installed-${timestamp}.log"
 registry_log="${build_log_dir}/gppro-registry-${timestamp}.log"
 
 exec > >(tee "${log}") 2>&1
@@ -25,9 +27,13 @@ printf 'RMI_PHYSICAL:START reader=%s\n' "${reader_name}"
 pcsc_refresh_if_reader_missing "${reader_name}"
 
 gp=("${repo_root}/tools/env" java -jar "${gp_jar}" -d -r "${reader_name}")
+registry_entries() { sed -nE '/^(APP|PKG|ISD): /p' "$1" | LC_ALL=C sort; }
+
 timeout --signal=TERM --kill-after=5s 90s "${gp[@]}" --list \
-  > "${registry_log}" 2>&1 || die "GlobalPlatform registry listing failed"
-if grep -Fq 'A000000151000001' "${registry_log}"; then
+  > "${initial_registry_log}" 2>&1 || die "GlobalPlatform registry listing failed"
+initial_registry="$(registry_entries "${initial_registry_log}")"
+grep -q '^ISD: ' <<<"${initial_registry}" || die "Initial registry listing has no ISD entry"
+if grep -Fq 'A000000151000001' <<<"${initial_registry}"; then
   die "RMI fixture package A000000151000001 is already present; refusing to replace it"
 fi
 
@@ -40,8 +46,7 @@ cleanup() {
         > "${uninstall_log}" 2>&1; then
       if timeout --signal=TERM --kill-after=5s 90s "${gp[@]}" --list \
           > "${registry_log}" 2>&1 && \
-          ! grep -Fq 'PKG: A000000151000001 ' "${registry_log}" && \
-          grep -Fq '4A43416C675465737431' "${registry_log}"; then
+          [[ "$(registry_entries "${registry_log}")" == "${initial_registry}" ]]; then
         printf 'RMI_PHYSICAL:CLEANUP package=A000000151000001 result=PASS\n'
       else
         printf 'RMI_PHYSICAL:CLEANUP package=A000000151000001 result=VERIFY_FAILED log=%s\n' \
@@ -71,9 +76,11 @@ timeout --signal=TERM --kill-after=5s 90s "${repo_root}/tools/env" java \
 printf 'RMI_PHYSICAL:PASS int_array_rmi\n'
 
 if ! timeout --signal=TERM --kill-after=5s 90s "${gp[@]}" --list \
-    > "${registry_log}" 2>&1; then
+    > "${installed_registry_log}" 2>&1; then
   die "GlobalPlatform registry verification failed"
 fi
-grep -Fq '4A43416C675465737431' "${registry_log}" || \
-  die "original JCAlgTest applet is missing after RMI fixture install"
-printf 'RMI_PHYSICAL:JCALGTEST_PRESERVED result=PASS\n'
+existing_registry="$(registry_entries "${installed_registry_log}" |
+  sed -E '/^APP: A00000015100000101( |$)/d; /^PKG: A000000151000001( |$)/d')"
+[[ "${existing_registry}" == "${initial_registry}" ]] || \
+  die "Existing card registry changed after RMI fixture install; see ${installed_registry_log}"
+printf 'RMI_PHYSICAL:REGISTRY_PRESERVED result=PASS\n'

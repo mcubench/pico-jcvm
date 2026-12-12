@@ -31,7 +31,6 @@
 #include "jc_utils.hpp"
 
 #include <array>
-#include <cassert> // for check when NDEBUG is undefined.
 #ifdef PC_VERSION
 #include <cstdio>
 #include <cstdlib>
@@ -544,7 +543,7 @@ jreturnaddress_t Stack::pop_ReturnAddress() {
  */
 jref_t Stack::get_Pushed_Element(uint16_t n)
 {
-  assert(n > 0);
+  if (n == 0) throw Exceptions::StackUnderflowException;
 
   Frame &current_frame = this->getCurrentFrame();
 #ifdef JCRE_STACK_OVERFLOW_PROTECTION
@@ -577,7 +576,7 @@ jref_t Stack::get_Pushed_Reference(const uint16_t n) {
 
 void Stack::set_Pushed_Element(const uint16_t n, const jref_t value,
                                const uint8_t owner) {
-  assert(n > 0);
+  if (n == 0) throw Exceptions::StackUnderflowException;
 
   Frame &current_frame = this->getCurrentFrame();
 #ifdef JCRE_STACK_OVERFLOW_PROTECTION
@@ -600,7 +599,7 @@ void Stack::set_Pushed_Element(const uint16_t n, const jref_t value,
 }
 
 uint8_t Stack::get_Pushed_ReferenceOwner(const uint16_t n) {
-  assert(n > 0);
+  if (n == 0) throw Exceptions::StackUnderflowException;
   Frame &current_frame = this->getCurrentFrame();
 #ifdef JCRE_STACK_OVERFLOW_PROTECTION
   // Compare the depth before forming TOS - n (REV6-D9).
@@ -616,7 +615,7 @@ uint8_t Stack::get_Pushed_ReferenceOwner(const uint16_t n) {
 }
 
 Stack::ReferenceValue Stack::get_Pushed_ReferenceValue(const uint16_t n) {
-  assert(n > 0);
+  if (n == 0) throw Exceptions::StackUnderflowException;
   Frame &current_frame = this->getCurrentFrame();
 #ifdef JCRE_STACK_OVERFLOW_PROTECTION
   // Compare the depth before forming TOS - n (REV6-D9).
@@ -633,7 +632,7 @@ Stack::ReferenceValue Stack::get_Pushed_ReferenceValue(const uint16_t n) {
 }
 
 Stack::ValueKind Stack::get_Pushed_ValueKind(const uint16_t n) {
-  assert(n > 0);
+  if (n == 0) throw Exceptions::StackUnderflowException;
   Frame &current_frame = this->getCurrentFrame();
 #ifdef JCRE_STACK_OVERFLOW_PROTECTION
   // Compare the depth before forming TOS - n (REV6-D9).
