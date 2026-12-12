@@ -417,9 +417,14 @@ def vectors() -> list[tuple[bytes, bytes, str]]:
             (1, 0x11, "rejects RSA public/private keys of different sizes"),
             (2, 0x11, "rejects an RSA public key with an EC private key"),
             (3, 1, "wraps an initialized EC pair, usable before and after regeneration"),
-            (4, 1, "accepts a CLEAR_ON_RESET EC private key")):
+            (4, 1, "accepts a CLEAR_ON_RESET EC private key"),
+            (5, 0x11, "rejects a preset even RSA exponent"),
+            (6, 0x11, "rejects a preset RSA exponent below 3"),
+            (7, 0x11, "rejects a preset EC coefficient off the supported curve"),
+            (8, 1, "honors and reads back a preset supported EC coefficient"),
+            (9, 1, "regenerates new EC and RSA keys with the same domain and exponent")):
         results.append((bytes((0x80, 0x38, selector, 0, 0)), bytes((expected, 0x90, 0x00)),
-                        f"existing-key KeyPair {label}"))
+                        f"{'existing-key KeyPair' if selector < 5 else 'KeyPair parameters'} {label}"))
     for point, expected, label in (
             (twice_generator, 1, "honors a preloaded generator"),
             (b"\x04" + bytes(64), 0x11, "rejects an off-curve generator")):

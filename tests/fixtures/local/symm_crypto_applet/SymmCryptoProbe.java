@@ -910,6 +910,7 @@ public final class SymmCryptoProbe extends Applet implements ExtendedLength {
         new KeyPair((PublicKey)first, (PrivateKey)second);
         return (byte)0x20;
       }
+      if (selector >= 5) return runKeyPairParameters(selector);
       ECPublicKey publicKey;
       ECPrivateKey privateKey;
       if (selector == 3) {
@@ -949,6 +950,76 @@ public final class SymmCryptoProbe extends Applet implements ExtendedLength {
     } catch (Exception exception) {
       return (byte)0x1f;
     }
+  }
+
+  // RV-20261106-38: preset key-pair parameters. 5/6 preset an even and a
+  // too-small RSA exponent, 7 an EC domain coefficient that differs from the
+  // supported curve: each expects ILLEGAL_VALUE (0x11). 8 presets the curve's
+  // own coefficient A, which must be honored and read back from both keys.
+  // 9 generates twice: new key material, same domain and default exponent.
+  private static byte runKeyPairParameters(byte selector) {
+    if (selector == 5 || selector == 6) {
+      KeyPair pair = new KeyPair(KeyPair.ALG_RSA, KeyBuilder.LENGTH_RSA_512);
+      byte[] exponent = {(byte)(selector == 5 ? 4 : 1)};
+      ((RSAPublicKey)pair.getPublic()).setExponent(exponent, (short)0, (short)1);
+      pair.genKeyPair();
+      return (byte)0x30;
+    }
+    byte[] field = new byte[(short)65];
+    byte[] other = new byte[(short)65];
+    if (selector == 7 || selector == 8) {
+      KeyPair reference = new KeyPair(KeyPair.ALG_EC_FP, KeyBuilder.LENGTH_EC_FP_256);
+      reference.genKeyPair();
+      ECPublicKey referencePublic = (ECPublicKey)reference.getPublic();
+      KeyPair pair = new KeyPair(KeyPair.ALG_EC_FP, KeyBuilder.LENGTH_EC_FP_256);
+      ECPublicKey publicKey = (ECPublicKey)pair.getPublic();
+      short length;
+      if (selector == 7) {
+        length = referencePublic.getB(field, (short)0);
+        field[(short)(length - 1)] ^= 1;
+        publicKey.setB(field, (short)0, length);
+      } else {
+        length = referencePublic.getA(field, (short)0);
+        publicKey.setA(field, (short)0, length);
+      }
+      pair.genKeyPair();
+      if (selector == 7) return (byte)0x31;
+      ECPrivateKey privateKey = (ECPrivateKey)pair.getPrivate();
+      if (publicKey.getA(other, (short)0) != length ||
+          Util.arrayCompare(field, (short)0, other, (short)0, length) != 0 ||
+          privateKey.getA(other, (short)0) != length ||
+          Util.arrayCompare(field, (short)0, other, (short)0, length) != 0)
+        return (byte)0x32;
+      return ecdsaRoundTrip(privateKey, publicKey) ? (byte)1 : (byte)0x33;
+    }
+    if (selector != 9) return (byte)0xff;
+    KeyPair ec = new KeyPair(KeyPair.ALG_EC_FP, KeyBuilder.LENGTH_EC_FP_256);
+    ECPublicKey ecPublic = (ECPublicKey)ec.getPublic();
+    ec.genKeyPair();
+    ecPublic.getW(field, (short)0);
+    short primeLength = ecPublic.getField(other, (short)0);
+    byte[] prime = new byte[primeLength];
+    Util.arrayCopyNonAtomic(other, (short)0, prime, (short)0, primeLength);
+    ec.genKeyPair();
+    ecPublic.getW(other, (short)0);
+    if (Util.arrayCompare(field, (short)0, other, (short)0, (short)65) == 0)
+      return (byte)0x34;
+    if (ecPublic.getField(other, (short)0) != primeLength ||
+        Util.arrayCompare(prime, (short)0, other, (short)0, primeLength) != 0)
+      return (byte)0x35;
+    if (!ecdsaRoundTrip((ECPrivateKey)ec.getPrivate(), ecPublic)) return (byte)0x36;
+    KeyPair rsa = new KeyPair(KeyPair.ALG_RSA, KeyBuilder.LENGTH_RSA_512);
+    RSAPublicKey rsaPublic = (RSAPublicKey)rsa.getPublic();
+    rsa.genKeyPair();
+    rsaPublic.getModulus(field, (short)0);
+    rsa.genKeyPair();
+    rsaPublic.getModulus(other, (short)0);
+    if (Util.arrayCompare(field, (short)0, other, (short)0, (short)64) == 0)
+      return (byte)0x37;
+    short exponentLength = rsaPublic.getExponent(other, (short)0);
+    return exponentLength >= 3 && other[(short)(exponentLength - 1)] == 1 &&
+        other[(short)(exponentLength - 2)] == 0 &&
+        other[(short)(exponentLength - 3)] == 1 ? (byte)1 : (byte)0x38;
   }
 
   private static boolean ecdsaRoundTrip(ECPrivateKey privateKey, ECPublicKey publicKey) {

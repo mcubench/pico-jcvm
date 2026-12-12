@@ -46123,3 +46123,20 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: RV-58's mismatched size/algorithm and already-initialized-key cases are covered on the emulator and hardware. The `TRANSIENT_RESET` private key is accepted and works; its clearing across reset is still covered only by the emulator-only RV-57 lifetime check.
 - Decision: no firmware change; the native constructor already behaves as the Java Card API requires. Fix status is left to the independent reviewer.
 - Artifacts/logs: `artifacts/logs/rv58-existing-keypair-pcsc-07E7-20261212.log`, `artifacts/logs/rv58-existing-keypair-vpcd-20261212.log`.
+
+## 2026-12-12 Cover preset KeyPair parameters 4
+
+- Step-Id: `20261212-0842-rv38-keypair-params`
+- Task: RV-20261106-38 (API-03 / PROFILE-01) · parameter matrix
+- When: '2026-12-12 08:40 CET' - '2026-12-12 08:42 CET'
+- Model: `Claude Opus 5.5`
+- Change: `SymmCryptoProbe` instruction `0x38` selectors 5–9 (`KeyPair parameters …` labels, now selected by `tools/test-asymm-crypto-pcsc`):
+  - RSA-512 preset exponent 4 and exponent 1 each expect `ILLEGAL_VALUE`.
+  - EC-256 with B differing from the supported curve in one bit expects `ILLEGAL_VALUE`.
+  - EC-256 preset with the curve's own A is honored and read back from both keys, and ECDSA works.
+  - Generating twice gives a new EC W with an unchanged field prime and working ECDSA, and a new RSA modulus with exponent 65537 kept.
+  The existing cases already cover exponent 17 retention, the preloaded and off-curve generators, and default generation. No firmware change.
+- Validation: clean worktree at `ef231a68` plus this diff: the five APDUs on VPCD returned `11 11 11 01 01` (`pass=7 fail=0`). On 07E74C5D7A038DEC (normal max_crypto UF2 `b546d940…a6ee`), `tools/test-asymm-crypto-pcsc '<reader>' KeyPair` gave `VECTORS:FILTERED count=19`, all passing (`TEST:SUMMARY pass=34 fail=0`), `PHYSICAL:CLEANUP_PASS`. The physical total is 4695 with the pinned category counts unchanged.
+- Result: RV-38's default, nondefault and invalid exponent, supported and invalid EC domain, readback, pair consistency and repeated-generation checks now exist on the emulator and on hardware.
+- Decision: fix status is left to the independent reviewer. The "confirm externally" part (an independent reviewer or external suite) remains.
+- Artifacts/logs: `artifacts/logs/rv38-keypair-params-pcsc-07E7-20261212.log`, `artifacts/logs/rv38-keypair-params-vpcd-20261212.log`.
