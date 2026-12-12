@@ -14,10 +14,13 @@
 // garbage defers the request instead of resetting the card.
 //
 // C allocations (Mbed TLS, newlib) keep the wrapped, panicking malloc.
+// Exception objects do not (see __wrap___cxa_allocate_exception below).
 
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
+#include <cstring>
+#include <cxxabi.h>
 #include <new>
 
 #include "pico/malloc.h"
@@ -27,14 +30,16 @@
 #endif
 
 extern "C" void *__real_malloc(std::size_t size);
+extern "C" void *__real___cxa_allocate_exception(std::size_t size) noexcept;
+extern "C" void __real___cxa_free_exception(void *object) noexcept;
 extern "C" char __StackLimit;
 
 namespace {
 uint32_t recoverable_allocation_depth = 0;
 uint32_t recoverable_allocation_failures = 0;
-// __cxa_allocate_exception uses the wrapped, panicking malloc, so throwing
-// std::bad_alloc on an exhausted heap would itself panic (RV17-OOM). Hold a
-// reserve while a scope is open and free it just before that throw.
+// Heap the bad_alloc handler can use after the throw (RV17-OOM): held while a
+// scope is open, freed just before the throw. The throw itself does not depend
+// on it; the exception slots below cover a scope opened without it.
 constexpr std::size_t kThrowReserveBytes = 1024;
 void *throw_reserve = nullptr;
 
@@ -42,13 +47,98 @@ void release_throw_reserve() {
   std::free(throw_reserve);
   throw_reserve = nullptr;
 }
+
+// Unwrapped allocation that fails instead of panicking or reaching the stack.
+void *guarded_malloc(std::size_t size) {
+  void *memory = __real_malloc(size);
+  if (memory != nullptr &&
+      static_cast<char *>(memory) + size > &__StackLimit) {
+    std::free(memory);
+    memory = nullptr;
+  }
+  return memory;
+}
+
+// DR-12-THROW-RESERVE: libsupc++ allocates exception objects with the wrapped
+// malloc, which panics before its emergency pool is tried. They come instead
+// from the unwrapped heap and, once it is exhausted, from these static slots.
+// A slot holds the ABI header and a small object (std::bad_alloc, the VM's
+// Exceptions); a handler that translates one exception keeps two alive.
+constexpr std::size_t kExceptionSlots = 4;
+constexpr std::size_t kExceptionSlotBytes = 192;
+alignas(8) unsigned char exception_slots[kExceptionSlots][kExceptionSlotBytes];
+bool exception_slot_used[kExceptionSlots] = {};
+
+// The libsupc++ header in front of each object (128 bytes on ARM EABI),
+// measured on the first throw, before any slot is in use, without allocating:
+// __cxa_init_primary_exception writes only the header below the object.
+std::size_t exception_header_bytes() {
+  static std::size_t bytes = 0;
+  if (bytes == 0) {
+    unsigned char *object = exception_slots[kExceptionSlots - 1];
+    const auto *header = reinterpret_cast<unsigned char *>(
+        __cxxabiv1::__cxa_init_primary_exception(object, nullptr, nullptr));
+    bytes = static_cast<std::size_t>(object - header);
+  }
+  return bytes;
+}
 } // namespace
+
+extern "C" void *__wrap___cxa_allocate_exception(std::size_t size) noexcept {
+  const std::size_t header = exception_header_bytes();
+  auto *memory = static_cast<unsigned char *>(guarded_malloc(header + size));
+  for (std::size_t slot = 0;
+       memory == nullptr && slot < kExceptionSlots &&
+       header + size <= kExceptionSlotBytes;
+       ++slot) {
+    if (!exception_slot_used[slot]) {
+      exception_slot_used[slot] = true;
+      memory = exception_slots[slot];
+    }
+  }
+  // Heap and slots exhausted: the original allocator panics, as before.
+  if (memory == nullptr) return __real___cxa_allocate_exception(size);
+  std::memset(memory, 0, header);
+  return memory + header;
+}
+
+extern "C" void __wrap___cxa_free_exception(void *object) noexcept {
+  for (std::size_t slot = 0; slot < kExceptionSlots; ++slot) {
+    if (object == exception_slots[slot] + exception_header_bytes()) {
+      exception_slot_used[slot] = false;
+      return;
+    }
+  }
+  __real___cxa_free_exception(object);
+}
 
 #ifdef CHOUPI_ENABLE_TEST_HOOKS
 // Diagnostic build only (mode=diagnostic): the first allocation of every
 // fourth outermost scope fails, so the deferral path runs on hardware.
 static uint32_t recoverable_scope_entries = 0;
 static bool inject_recoverable_failure = false;
+// DR-12-THROW-RESERVE: an injected scope models entry on an exhausted heap. It
+// opens without the throw reserve, and its failing allocation first takes every
+// heap block large enough for an exception object, so the throw meets an
+// exhausted heap. The blocks return when the outermost scope closes.
+static void *exhausted_heap_blocks[128];
+static std::size_t exhausted_heap_block_count = 0;
+
+static void exhaust_heap_for_injection() {
+  for (std::size_t size = 256u * 1024u; size >= 128u; size /= 2u) {
+    while (exhausted_heap_block_count < 128u) {
+      void *block = __real_malloc(size);
+      if (block == nullptr) break;
+      exhausted_heap_blocks[exhausted_heap_block_count++] = block;
+    }
+  }
+}
+
+static void release_exhausted_heap() {
+  while (exhausted_heap_block_count != 0) {
+    std::free(exhausted_heap_blocks[--exhausted_heap_block_count]);
+  }
+}
 #endif
 
 extern "C" void choupi_recoverable_allocation_enter(
@@ -59,7 +149,12 @@ extern "C" void choupi_recoverable_allocation_enter(
     inject_recoverable_failure = true;
   }
 #endif
-  if (recoverable_allocation_depth == 0 && throw_reserve == nullptr) {
+  bool take_reserve = true;
+#ifdef CHOUPI_ENABLE_TEST_HOOKS
+  take_reserve = !inject_recoverable_failure;
+#endif
+  if (take_reserve && recoverable_allocation_depth == 0 &&
+      throw_reserve == nullptr) {
     throw_reserve = __real_malloc(kThrowReserveBytes);
   }
   ++recoverable_allocation_depth;
@@ -69,7 +164,10 @@ extern "C" void choupi_recoverable_allocation_exit(void) {
   if (recoverable_allocation_depth != 0) --recoverable_allocation_depth;
   if (recoverable_allocation_depth == 0) release_throw_reserve();
 #ifdef CHOUPI_ENABLE_TEST_HOOKS
-  if (recoverable_allocation_depth == 0) inject_recoverable_failure = false;
+  if (recoverable_allocation_depth == 0) {
+    inject_recoverable_failure = false;
+    release_exhausted_heap();
+  }
 #endif
 }
 
@@ -88,15 +186,11 @@ void *operator new(std::size_t size) {
     inject_recoverable_failure = false;
     ++recoverable_allocation_failures;
     release_throw_reserve();
+    exhaust_heap_for_injection();
     throw std::bad_alloc();
   }
 #endif
-  void *memory = __real_malloc(size);
-  if (memory != nullptr &&
-      static_cast<char *>(memory) + size > &__StackLimit) {
-    std::free(memory);
-    memory = nullptr;
-  }
+  void *memory = guarded_malloc(size);
   if (memory == nullptr) {
     ++recoverable_allocation_failures;
     release_throw_reserve();

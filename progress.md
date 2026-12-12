@@ -45901,3 +45901,22 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The normal max_crypto ARM build completed without warnings. UF2 SHA-256 `7b720d3260ca257506872d16c221165b4e4677b4b32ceb364ad20a7e26db8041`. The build included pre-existing worktree edits.
 - Decision: Retain the checked two-word push. Physical validation requires an isolated build and coordination with the active token handoff.
 - Artifacts/logs: `build/rv03-wide-push-{red,green,arm}.log`, `build/rv03-rmi-registry.log`.
+
+## 2026-12-12 Give recovery-scope exception objects an allocation-free fallback 36
+
+- Step-Id: `20261212-0736-dr12-throw-reserve`
+- Task: DR-12-THROW-RESERVE (daily review 2026-12-12 finding 2) · RV17-OOM · SEC_INV_015 / SEC_INV_017
+- When: '2026-12-12 07:00 CET' - '2026-12-12 07:36 CET'
+- Model: `Claude Opus 5.5`
+- Change:
+  - libsupc++ `__cxa_allocate_exception` calls the SDK's `__wrap_malloc`, which panics before the libsupc++ emergency pool (1,088 B, allocated at boot) is ever tried (disassembly of `pico2_choupi.elf`). A `RecoverableAllocationScope` opened when the 1 KiB throw reserve could not be allocated therefore panicked on its own `throw std::bad_alloc()`.
+  - `src/recoverable_allocation.cpp` now wraps `__cxa_allocate_exception` and `__cxa_free_exception` (`CMakeLists.txt` link options). Exception objects come from the unwrapped heap (same stack-limit guard as `operator new`) and, when it is exhausted, from four static 192-byte slots. The header size is measured once with `__cxa_init_primary_exception` instead of hard-coding the ABI layout. Only when heap and slots are both exhausted does the original allocator (and its panic) run. The 1 KiB reserve stays as heap headroom for the handler.
+  - Diagnostic-only hook (`CHOUPI_ENABLE_TEST_HOOKS`): the injected scope (every fourth outermost reclaim scope) now opens without the reserve and, at its failing allocation, takes every heap block of 128 bytes or more, so the throw meets an exhausted heap. The blocks are returned when the outermost scope closes.
+- Validation (clean worktree `build/dr12-throw-reserve` at `5fed10dc` plus this diff; token 07E74C5D7A038DEC, reader `Pico 2 CHOUPI CCID [JCVM CCID] (07E74C5D7A038DEC) 01 00`; storage preserved):
+  - Before the fix (hook only, diagnostic UF2 `f8b18b14…7b3e7`): `tools/measure-heap-graph-physical '<reader>' 6` failed at `chain_rev_8_drop` with `SCARD_E_NOT_TRANSACTED`; serial shows `*** PANIC *** Out of memor` right after the fourth deletion pass. The leftover probe package was deleted after reflashing.
+  - After the fix (diagnostic UF2 `f1580d5d…71d0d8`): the same command passed (rc=0, 61 APDUs `9000`, `MEASURE:CLEANUP_PASS`). Serial: `OBJECT_DELETION:SKIP … reason=allocation_failed ram_before=144728 ram_after=144728 failures=1 request_retained=1`, then 5 completed deletion passes, no PANIC/FAULT.
+  - Disassembly: no direct `bl __cxa_allocate_exception` remains (821 calls go to the wrapper); the 3 `__cxa_free_exception` call sites go to the wrapper.
+  - Normal max_crypto ARM build: no C/C++ warnings (Java converter notices only), `NO_DEBUG_TRACES:PASS`, bss +776 B. `tools/cycle choupi --profile max_crypto --chipid 07E74C5D7A038DEC`: `CYCLE:PASS target=choupi firmware=jcvm mode=normal sha256=51ecf39aef639e87740777e8b3c29d9d2442c26742cf5b12a3751adb8cff073a`, 18 × `TEST:PASS choupi_runtime`.
+- Result: a recoverable scope entered on an exhausted heap now returns its controlled failure path and the next APDUs succeed. Not covered: more than four simultaneously live exception objects on an exhausted heap, objects larger than 64 bytes, and `std::rethrow_exception` dependent exceptions still reach the panicking allocator. Not a persistence change, so no `CHOUPI:FS_APDU` metrics.
+- Decision: fix status is left to the independent reviewer. Rerun: diagnostic build (`CHOUPI_ENABLE_TEST_HOOKS=ON ./tools/build arm --profile max_crypto`), flash, capture `tools/monitor` while running the heap-graph command above; pass = rc 0 with a `SKIP reason=allocation_failed` line and no PANIC. 07E7 runs the normal UF2 above. Finding 1 (OwnerPIN durable writes) remains unclaimed.
+- Artifacts/logs: `artifacts/logs/dr12-throw-reserve-{prefix-serial-07E7,prefix-graph-07E7,fix-serial-07E7,fix-graph-07E7,cycle-07E7}.log`.

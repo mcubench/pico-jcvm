@@ -351,7 +351,10 @@ if(CHOUPI_VM_SOURCES AND
   # instead of linking newlib's float-capable vfprintf (src/pico_stdio_stream.c).
   target_link_options(pico2_choupi PRIVATE
     "LINKER:--wrap=fprintf"
-    "LINKER:--wrap=vfprintf")
+    "LINKER:--wrap=vfprintf"
+    # Exception objects must not reach the panicking malloc (src/recoverable_allocation.cpp).
+    "LINKER:--wrap=__cxa_allocate_exception"
+    "LINKER:--wrap=__cxa_free_exception")
   target_link_libraries(pico2_choupi PRIVATE pico_stdlib pico_rand pico_flash
     hardware_pwm pico_usb_reset
     pico_mbedtls_headers)
