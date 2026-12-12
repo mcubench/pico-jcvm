@@ -653,6 +653,10 @@ def emit(config: dict[str, bool], out_dir: Path, profile: str) -> None:
         "\n".join((
             "java/lang|Object|Object/<init>()V|instance",
             "java/lang|Object|Object/equals(Ljava/lang/Object;)Z|instance",
+            "javacard/framework|Applet|Applet/select()Z|instance",
+            "javacard/framework|Applet|Applet/deselect()V|instance",
+            "javacard/framework|Applet|Applet/selectingApplet()Z|instance",
+            "javacard/framework|Applet|Applet/reSelectingApplet()Z|static",
             "javacard/framework|AID|AID/equals(Ljava/lang/Object;)Z|instance",
             "javacard/framework|AID|AID/equals([BSB)Z|instance",
             "javacard/framework|AID|AID/partialEquals([BSB)Z|instance",

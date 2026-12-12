@@ -712,6 +712,10 @@ jbool_t java_lang_Object_equals(Stack::ReferenceValue receiver,
   return Stack::referencesEqual(receiver, other, package) ? TRUE : FALSE;
 }
 
+jbool_t javacard_framework_Applet_select(jref_t) { return TRUE; }
+
+void javacard_framework_Applet_deselect(jref_t) {}
+
 jbool_t runtime_RuntimeBridge_selectingApplet(
     const jref_t) {
   return choupi_vm_is_selecting_applet() != 0 ? TRUE : FALSE;
@@ -723,6 +727,14 @@ jbool_t runtime_RuntimeBridge_isAppletReselecting() {
 
 jbool_t runtime_RuntimeBridge_isAppletSelecting() {
   return choupi_vm_is_selecting_applet() != 0 ? TRUE : FALSE;
+}
+
+jbool_t javacard_framework_Applet_selectingApplet(jref_t) {
+  return runtime_RuntimeBridge_isAppletSelecting();
+}
+
+jbool_t javacard_framework_Applet_reSelectingApplet() {
+  return runtime_RuntimeBridge_isAppletReselecting();
 }
 
 namespace {

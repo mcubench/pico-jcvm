@@ -47005,3 +47005,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The generated ROM dispatcher has two new Object bindings and retains the original signatures. The cycle preserved installed state.
 - Decision: Continue the remaining ROM migration. The hardware evidence covers full VM bring-up. The Object equality check covers generated argument handling, with no dedicated on-card equality probe in this step.
 - Artifacts/logs: `build/native-object-cycle.log`, `build/native-object-isolated-repeat-arm.log`; UF2 SHA-256 `092850672662454ca971a9220da6cab08caafe0d1d8ec904520161ce54c34afb`.
+
+## 2026-12-12 Bind Applet selection methods to native dispatch 17 min
+
+- Step-Id: `20261212-1503-native-applet-selection`
+- Task: PROFILE-01, INV-03
+- When: '2026-12-12 14:53 CET' - '2026-12-12 15:10 CET'
+- Model: `GPT-6`
+- Change: Bind Applet.select, deselect, selectingApplet and reSelectingApplet. Keep the existing default callback results and delegate selection-state queries to the same runtime helpers.
+- Validation: 19 support-generator tests and 9 native-index checks passed. The focused JCSystem VPCD lifecycle run passed 5/5, including deselect, same-applet reselection and callback/process flag values. The HMAC applet inherits the default select and passed SELECT and all 18 APDU vectors on VPCD. The isolated final normal max_crypto ARM build had no warnings, the exact UF2 passed the diagnostics isolation check, and 22A9DEAAA3D09795 reported TEST:PASS choupi_runtime and CYCLE:PASS.
+- Result: The generated ARM dispatcher binds all four Applet signatures. The cycle preserved installed storage.
+- Decision: Continue the remaining ROM migration. The hardware evidence covers full VM bring-up, and the callback behavior was checked on VPCD.
+- Artifacts/logs: `build/native-applet-selection-{final-arm,cycle,vpcd}.log`, `build/native-applet-default-vpcd.log`; UF2 SHA-256 `afc474bf89067ff4c68b0842266d96852baec5cd4ab50b0a1c4476dfc0b20945`.
