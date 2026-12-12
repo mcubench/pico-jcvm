@@ -186,7 +186,7 @@ normal image where practical. Measure before optimizing.
 
 ### API-03
 
-- [ ] Finish physical deploy coverage, Service/JavacardxSec retests and `ALG_SUPPORT_EXTENDED` including the three Cipher aliases. Maintain area/profile results and use the pinned current JCAlgTest CAP/client. Reuse T8 for completed static performance campaign evidence and investigate only outstanding unexpected results.
+- [ ] Finish physical deploy coverage, Service/JavacardxSec retests (physical Service retest in progress, Codex, 2026-12-12) and `ALG_SUPPORT_EXTENDED` including the three Cipher aliases. Maintain area/profile results and use the pinned current JCAlgTest CAP/client. Reuse T8 for completed static performance campaign evidence and investigate only outstanding unexpected results.
 - [x] Rerun jc305 `ALG_SUPPORT_EXTENDED` with the new reference and current
   image/manifest. The saved 2026-12-01 VPCD report matches all 8,626 row
   identities. After resolving the report naming discrepancies, it still has
