@@ -138,6 +138,9 @@ public final class CipherLifecyclePcscProbe {
       expectCommand(channel, 0x0F, "RV-08 persistent RSA restore remains initialized", "019000");
       expectCommand(channel, 0x17, "RV-08 all-mode update abort final coherence", "019000");
       expectCommand(channel, 0x12, "workspace 0x12", "019000");
+      transmit(channel, "request GC after aborted buffer growth",
+          new CommandAPDU(0x80, 0x12, 1, 0, 256), "019000");
+      expectCommand(channel, 0x18, "grown Cipher buffer works after GC", "019000");
       expectCommand(channel, 0x13, "workspace 0x13", "019000");
       transmit(channel, "workspace 0x14", new CommandAPDU(0x80, 0x14, 0, 0,
           hexBytes("202122232425262728292A2B2C"), 256), "019000");
@@ -145,7 +148,7 @@ public final class CipherLifecyclePcscProbe {
       expectCommand(channel, 0x16, "RV-10 ISO9797 method-2 padding bounds", "019000");
       transmit(channel, "workspace 0x11", new CommandAPDU(0x80, 0x11, 0, 0,
           hexBytes("000102030405060708090A0B0C0D0E"), 256), "019000");
-      System.out.println("TEST:SUMMARY pass=45 fail=0");
+      System.out.println("TEST:SUMMARY pass=47 fail=0");
     } finally {
       card.disconnect(false);
     }

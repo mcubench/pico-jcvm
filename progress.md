@@ -47304,3 +47304,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The normal max_crypto full VM cycle on 22A9DEAAA3D09795 passed all 18 runtime checks and `CYCLE:PASS target=choupi firmware=jcvm` on UF2 SHA-256 `4d32292018d3a0f0fdc0807218c709b2946a429a231a0e1012d368eab3feff3c`. CDC BOOTSEL recovery handled the initial runtime load rejection. The cycle preserved installed storage.
 - Decision: Keep the profile-specific compile guard. Crypto reset and Cipher GC findings remain separate.
 - Artifacts/logs: `build/kimi-review-fixes/build/{arm-baseline-review,arm-max-review,arm-max-review-repeat,cycle-baseline-fix}.log`.
+
+## 2026-12-12 Trace live Cipher workspace arrays during collection
+
+- Step-Id: `20261212-2036-kimi-cipher-gc`
+- Task: KIMI_REVIEW.md Cipher workspace finding for 17d3585c, RV-20261106-08, INV-15 and INV-16.
+- When: '2026-12-12 20:36 CET' - '2026-12-12 20:43 CET'.
+- Model: `GPT-6 (Codex)`
+- Change: Send live native-session array handles to the same checked heap visitor as object handles. The focused heap regression models divergent saved and live workspace references. The lifecycle CAP requests deletion after an aborted workspace resize, then verifies the retained CBC state with a known answer on the next APDU.
+- Validation: The new host regression was the sole failing case before the fix and the full persistent transaction suite passed after it. The VPCD lifecycle suite passed 37/37 and reclaimed 104 package records. Warning-free normal max_crypto UF2 `8475d4e14ce55f57c5ac717320ea680e640861730139c2c25e5b97b76ee4cb12` passed the 18-check 22A9DEAAA3D09795 full VM cycle and the exact-reader physical lifecycle probe passed 47/47 with cleanup, including both new APDUs. The test registry started and ended ISD-only.
+- Persistence measurement: Diagnostic max_crypto UF2 `8b4b8f4299136b7be7bd3ad9a7105aa24fe178bbdf7e68a2b33c4d19c846daeb` ran the same physical suite 47/47 with cleanup. The growth/abort/deletion APDU reclaimed 185 package records with `sync_bytes=0`, `journal_bytes=4096`, and `journal_erase_bytes=8192`. The no-deletion growth control measured `sync_bytes=0`, `journal_bytes=768`. The follow-up known-answer APDU had zero sync and journal bytes.
+- Decision: Keep the shared tracing fix and the lifecycle regression. This is focused development evidence. No requirement YAML status changed.
+- Artifacts/logs: `build/kimi-review-fixes/build/{cipher-gc-red,cipher-gc-green,cipher-gc-lifecycle-host,cipher-gc-physical,cipher-gc-profile-physical,cipher-gc-profile-serial,cycle-cipher-gc,cycle-cipher-gc-profile,cycle-cipher-gc-restore}.log`.
