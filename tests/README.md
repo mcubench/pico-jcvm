@@ -129,5 +129,8 @@ when `JCALGTEST_OBJECT_DELETION=1` and saves its summary as `headroom.log`.
 Use snapshot `provided-20261107`, including its own CAP variants and client.
 Resolve `api.caps`, `api.client`, `api.runner`, and `api.gp` with
 `./tools/fixture-path`. Use `tools/run-api-test --list` for the suite plan.
+Use `tools/run-api-test --reader-name '<exact PC/SC reader name>'` for a
+single identified token. The wrapper supplies the pinned inputs and the
+runner uses the same reader for GlobalPlatformPro and the API client.
 The JCAlgTest host client does not provide the API suite entry point used by
 `tools/run-api-test` and `tools/run-deploy-parallel`.

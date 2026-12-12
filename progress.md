@@ -47292,3 +47292,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The normal medians were 41 ms at zero and 115 ms at 50 repeats, giving 1.48 ms per operation after baseline subtraction. The archived normal result was 1.46 ms per operation. The 50-repeat diagnostic APDU sampled 130 of 7,855 instructions. Fetch was 6.5% and decode 5.8% of sampled time. At 500 repeats, 1,139 of 74,905 instructions were sampled. Fetch was 8.3% and decode 7.2%. The diagnostic APDUs completed in 126 ms and 847 ms, respectively.
 - Decision: Retain the normal result for throughput and the diagnostic measurements for approximate phase attribution. Keep dispatch and branch logic unchanged.
 - Artifacts/logs: `build/xor-profile-results/` contains APDU, serial, identity, registry and restore logs with replay and summary scripts. Build logs are `build/xor-profile-arm-build.log` and `build/xor-profile-arm-warm.log`.
+
+## 2026-12-12 Repair exact-reader selection in the pinned API deploy wrapper
+
+- Step-Id: `20261212-2032-api03-reader-results`
+- Task: API-03 exact-reader deployment
+- When: '2026-12-12 20:30 CET' - '2026-12-12 20:32 CET'
+- Model: `GPT-6`
+- Change: Launch the unchanged pinned runner from a symlink positioned so its relative Java reader helper lookup resolves to the repository helper. Supply the legacy host-access marker after validating host access through the wrapper. Keep fixture hashes intact.
+- Validation: Bash syntax, offline Service plan, fixture hashes and scoped diff checks passed. With only the current host marker set, a nonexistent exact reader reached the Java resolver and failed before creating a result file. The exact EE11 reader then ran the pinned Service CAP and API client on normal max_crypto UF2 `d419a3179fbf324fafe4bd1ad4544e88bca9727f94a29f3d3476bd6be149a2bd`.
+- Result: The exact-reader run uploaded on its first attempt, passed all 124 calls, removed the CAP, and restored the starting registry.
+- Decision: Use `tools/run-api-test --reader-name` for single-token API deploy runs.
+- Artifacts/logs: `build/api03-reader-wrapper/` contains the absent reader log, positive Service CSV and log, image identity, and before/after GP registries.
