@@ -47114,3 +47114,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Persistent-key objects resume their previous initialization without retaining partial intermediate input. Normal-image acceptance and diagnostic-only flash measurements are recorded separately.
 - Decision: Leave RV-20261106-40 open for independent review. Inactive-applet coverage, physical power-removal cold restore, restoration-allocation failure injection, parameterized non-CBC modes and ML-DSA remain uncovered or fail-closed.
 - Artifacts/logs: `artifacts/logs/cycle-choupi-20261212T154825Z.log`, `artifacts/logs/cycle-choupi-20261212T155159Z.log`, `artifacts/logs/cycle-choupi-20261212T160215Z.log`, `artifacts/logs/symm-crypto-kat-pcsc-20261212T154938Z.log`, `artifacts/logs/crypto-reset-profiling-serial.log`, `build/crypto-reset-profiling-physical.log`, `build/rv40-normal-restore-{build,cycle,physical}.log`; symmetric/asymmetric VPCD logs under `artifacts/logs/`.
+
+## 2026-12-12 Package the ARM max_crypto Windows campaign 2 min
+
+- Step-Id: `20261212-1801-windows-maxcrypto-package`
+- Task: WIN-MAXCRYPTO-20261212.
+- When: '2026-12-12 18:01 CET' - '2026-12-12 18:03 CET'
+- Model: `GPT-6`
+- Change: Built committed source `683cb68b` in an isolated checkout with pinned submodules and repository patches. Packaged the normal empty-card ARM UF2, pinned fixtures and Windows runners using the December 5 archive layout.
+- Validation: Verified 102 fixture records. The ARM target built without native compiler warnings. Fresh ROM-mask generation emitted Java converter and Maven warnings, and the repeat ARM build passed without warnings. The exact packaged UF2 passed the normal-mode diagnostic marker and erased storage checks. Verified ZIP integrity, all 24 payload hashes, the archive layout, runner substitutions and byte identity of the unchanged fixtures and helper tools against the December 5 package.
+- Result: CPLC source ID `0x683CB68B247D60D5`. Empty-card UF2 SHA-256 `37cc7357be57ef4ea469985957c590c96374019801f31965aca50c75007ff423`. ZIP SHA-256 `3b7433b233a6b2476c5734dc9ee4b087087eb0a0d78d5695b7ead20edd378736`.
+- Decision: Windows and physical execution of this exact image remain pending.
+- Artifacts/logs: `build/external-test/pico-jcvm-max_crypto-arm-pico2-683cb68b_20261212.zip`, its checksum and unpacked directory, and `build/windows-external-683cb68b-{build,recheck,package}.log`.

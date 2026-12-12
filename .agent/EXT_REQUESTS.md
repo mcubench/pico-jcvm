@@ -1,5 +1,17 @@
 # External validation requests
 
+## WIN-MAXCRYPTO-20261212 — ARM max_crypto Windows test package
+
+Created 2026-12-12 18:03 CET. The normal empty-card ARM max_crypto image was
+built from `683cb68b`. Use the
+[Windows ZIP](../build/external-test/pico-jcvm-max_crypto-arm-pico2-683cb68b_20261212.zip),
+[ZIP checksum](../build/external-test/pico-jcvm-max_crypto-arm-pico2-683cb68b_20261212.zip.sha256),
+and [run instructions](../build/external-test/pico-jcvm-max_crypto-arm-pico2-683cb68b_20261212/README.md).
+Run the selected Windows campaign modes from the extracted package. Return the
+campaign ZIP with the chip ID, exact reader name, firmware identity and any
+failure logs. Offline package verification passed in progress step
+`20261212-1801-windows-maxcrypto-package`. Physical execution is pending.
+
 ## ARRAY-LEGACY-MIGRATION-20261211 — optional migration of typed-array provenance
 
 Created 2026-12-11 13:10 CET. Artifact: `tests/README.md` legacy typed-array
