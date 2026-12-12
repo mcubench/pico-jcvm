@@ -706,7 +706,8 @@ bool verify(JC_Instance &signature, const std::vector<unsigned char> &hash,
 } // namespace
 
 void initializeRsaSignature(JC_Instance &signature, jref_t keyReference,
-                            uint8_t mode, jshort_t saltLength) {
+                            uint8_t mode, jshort_t saltLength,
+                            bool durableInit) {
   if (mode != kModeSign && mode != kModeVerify)
     throwCryptoException(CryptoExceptionReason::IllegalValue);
   auto key = rsaKeyInstance(keyReference);
@@ -745,8 +746,13 @@ void initializeRsaSignature(JC_Instance &signature, jref_t keyReference,
            : (lengths->getShortEntry(0) <= 0 ||
               lengths->getShortEntry(1) <= 0)))
     throwCryptoException(CryptoExceptionReason::UninitializedKey);
-  signature.setField_Reference(
-      ROM_FIELD_INDEX_JAVACARD_SECURITY_SIGNATURE_SIGNATURE_KEY, keyReference);
+  if (durableInit) {
+    signature.setField_Reference(
+        ROM_FIELD_INDEX_JAVACARD_SECURITY_SIGNATURE_SIGNATURE_KEY, keyReference);
+    signature.setField_Short(
+        ROM_FIELD_INDEX_JAVACARD_SECURITY_SIGNATURE_SIGNATURE_OUTPUTLENGTH,
+        isPss(signature) ? saltLength : static_cast<jshort_t>(length));
+  }
   signature.setNativeSessionField_Short(
       ROM_FIELD_INDEX_JAVACARD_SECURITY_SIGNATURE_SIGNATURE_OUTPUTLENGTH,
       isPss(signature) ? saltLength : static_cast<jshort_t>(length));
@@ -758,6 +764,13 @@ void initializeRsaSignature(JC_Instance &signature, jref_t keyReference,
       ROM_FIELD_INDEX_JAVACARD_SECURITY_SIGNATURE_SIGNATURE_RECOVERYHASH);
   for (uint16_t i = 0; recoveryHash && i < recoveryHash->size(); ++i)
     recoveryHash->setByteEntry(i, 0);
+  if (durableInit) {
+    signature.setField_Byte(
+        ROM_FIELD_INDEX_JAVACARD_SECURITY_SIGNATURE_SIGNATURE_MODE,
+        static_cast<jbyte_t>(mode));
+    signature.setField_Byte(
+        ROM_FIELD_INDEX_JAVACARD_SECURITY_SIGNATURE_SIGNATURE_INITIALIZED, 1);
+  }
   signature.setNativeSessionField_Byte(
       ROM_FIELD_INDEX_JAVACARD_SECURITY_SIGNATURE_SIGNATURE_MODE,
       static_cast<jbyte_t>(mode));

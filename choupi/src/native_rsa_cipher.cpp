@@ -530,9 +530,13 @@ void clearInput(JC_Instance &cipher) {
 } // namespace
 
 void initializeRsaCipher(std::shared_ptr<JC_Instance> cipher,
-                         jref_t keyReference, jbyte_t requestedMode) {
+                         jref_t keyReference, jbyte_t requestedMode,
+                         bool durableInit) {
   // A failed init must not leave the Cipher usable (review #12 fix review,
   // finding 1); success sets INITIALIZED again.
+  if (durableInit)
+    cipher->setField_Byte(
+        ROM_FIELD_INDEX_JAVACARDX_CRYPTO_CIPHER_CIPHER_INITIALIZED, 0);
   cipher->setNativeSessionField_Byte(
       ROM_FIELD_INDEX_JAVACARDX_CRYPTO_CIPHER_CIPHER_INITIALIZED, 0);
   if (keyReference.isNullPointer()) throw Exceptions::NullPointerException;
@@ -644,15 +648,21 @@ void initializeRsaCipher(std::shared_ptr<JC_Instance> cipher,
   cipher->setNativeSessionField_Short(
       ROM_FIELD_INDEX_JAVACARDX_CRYPTO_CIPHER_CIPHER_MODULUSLENGTH,
       static_cast<jshort_t>(keyLength));
+  if (durableInit)
+    cipher->setField_Byte(
+        ROM_FIELD_INDEX_JAVACARDX_CRYPTO_CIPHER_CIPHER_MODE, requestedMode);
   cipher->setNativeSessionField_Byte(
       ROM_FIELD_INDEX_JAVACARDX_CRYPTO_CIPHER_CIPHER_MODE, requestedMode);
   cipher->setNativeSessionField_Byte(
       ROM_FIELD_INDEX_JAVACARDX_CRYPTO_CIPHER_CIPHER_PRIVATEOPERATION,
       rsaCrtKeyType(type) ? kPrivateOperationCrt
                           : (privateKey ? kPrivateOperationPlain : 0));
+  rememberCipherKey(*cipher, keyReference, durableInit);
+  if (durableInit)
+    cipher->setField_Byte(
+        ROM_FIELD_INDEX_JAVACARDX_CRYPTO_CIPHER_CIPHER_INITIALIZED, 1);
   cipher->setNativeSessionField_Byte(
       ROM_FIELD_INDEX_JAVACARDX_CRYPTO_CIPHER_CIPHER_INITIALIZED, 1);
-  rememberCipherKey(*cipher, keyReference);
 }
 
 void rejectRsaCipherParameters(std::shared_ptr<JC_Instance> cipher,

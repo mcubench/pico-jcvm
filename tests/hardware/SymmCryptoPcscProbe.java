@@ -136,6 +136,12 @@ public final class SymmCryptoPcscProbe {
             System.out.printf("TEST:FAIL %s expected=%s actual=%s elapsed_ms=%d%n",
                 fields[0], hex(expected), hex(actual), elapsedMillis);
           }
+          if (java.util.Arrays.equals(actual, expected) &&
+              fields[0].endsWith("init before reset")) {
+            card.disconnect(true);
+            card = target.connect("*");
+            channel = selectApplet(card.getBasicChannel());
+          }
         }
       }
       System.out.printf("TEST:SUMMARY pass=%d fail=%d%n", passed, failed);

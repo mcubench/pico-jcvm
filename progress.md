@@ -47101,3 +47101,16 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The chip-pinned, storage-preserving EE116F37C7E4A04E cycle passed after CDC BOOTSEL recovery, with 18 `TEST:PASS choupi_runtime` lines and no runtime failures. The parameter matrix ran on VPCD. EE11 was free while other tokens had active handoff reservations.
 - Decision: Continue the remaining BasicService ROM migration.
 - Artifacts/logs: `build/native-basic-service-parameters-{arm-retry,pc,vpcd,rmi-suite,cycle}.log`; normal max_crypto UF2 SHA-256 `b91c3d0555c645dc22ad0e04c1828753f862c22a2373cb75f1a33964cd99b622`.
+
+## 2026-12-12 Restore persistent-key crypto initialization across reset 168 min
+
+- Step-Id: `20261212-1647-rv40-crypto-reset`
+- Task: RV-20261106-40, INV-02/03/13/14/24/27 and SEC_INV_003.
+- When: '2026-12-12 14:21 CET' - '2026-12-12 17:09 CET'
+- Model: `kimi`
+- Change: Retain Cipher and Signature key/mode/initialization metadata in persistent instance fields while keeping native-session copies for hot paths. Reconstruct transient workspaces lazily after logical reset or cold restore without rewriting durable configuration. Cover AES/DES CBC Cipher and MAC plus ECDSA/RSA sign and verify with persistent keys, partial input, zero-IV and output-length checks. Parameterized non-CBC Cipher modes and ML-DSA remain fail-closed.
+- Validation: The AES reset regression failed with 6F00 before the fix. Afterward the symmetric VPCD suite passed 2,197 cases and six independent cold-restore runs; the asymmetric suite passed 4,725 cases, 32 PSS cases and 22 ECDSA lifetime cases. All 102 fixture pins passed. On 07E74C5D7A038DEC, exact reader `Pico 2 CHOUPI CCID [JCVM CCID] (07E74C5D7A038DEC) 01 00`, the focused physical reset probe passed 27/27 with both transient-key deselect/reset controls. The normal max_crypto cycle passed twice on UF2 SHA-256 `7774eb2cd749efd4cca7ca8643580e6662e1a9f81bd1fa157c18d44c2b64e064`; the final build was warning-free and the focused probe passed again after restoring that image.
+- Persistence measurement: On diagnostic UF2 SHA-256 `69680a77507801e5ef0071fc8ad8e27bc47be31cf66d0f790d0e81b0eb145d4d`, the focused physical workload passed 27/27 with no faults. Its six setup APDUs totaled `sync_bytes=0` and `journal_bytes=6144`; the six post-reset use APDUs totaled `sync_bytes=0` and `journal_bytes=512` (the latter from ECDSA/RSA signing). AES/DES post-reset operations had zero journal bytes.
+- Result: Persistent-key objects resume their previous initialization without retaining partial intermediate input. Normal-image acceptance and diagnostic-only flash measurements are recorded separately.
+- Decision: Leave RV-20261106-40 open for independent review. Inactive-applet coverage, physical power-removal cold restore, restoration-allocation failure injection, parameterized non-CBC modes and ML-DSA remain uncovered or fail-closed.
+- Artifacts/logs: `artifacts/logs/cycle-choupi-20261212T154825Z.log`, `artifacts/logs/cycle-choupi-20261212T155159Z.log`, `artifacts/logs/cycle-choupi-20261212T160215Z.log`, `artifacts/logs/symm-crypto-kat-pcsc-20261212T154938Z.log`, `artifacts/logs/crypto-reset-profiling-serial.log`, `build/crypto-reset-profiling-physical.log`, `build/rv40-normal-restore-{build,cycle,physical}.log`; symmetric/asymmetric VPCD logs under `artifacts/logs/`.

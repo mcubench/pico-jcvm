@@ -514,13 +514,44 @@ def sha3_vectors() -> list[tuple[bytes, bytes, str]]:
     return vectors
 
 
+def crypto_reset_vectors() -> list[tuple[bytes, bytes, str]]:
+    """RV-20261106-40: persistent-key objects resume their last init state."""
+    vectors = []
+    for selector, name, primitive, block, mac_length in (
+        (0, "AES Cipher", algorithms.AES(bytes(range(1, 17))), 16, None),
+        (1, "DES Cipher", TripleDES(bytes(range(1, 9))), 8, None),
+        (2, "AES MAC", None, 16, 16),
+        (3, "DES MAC", None, 8, 8),
+    ):
+        setup = bytes((0x80, 0x40, selector, 0, 0))
+        use = bytes((0x80, 0x41, selector, 0, 0))
+        message = bytes(range(block))
+        if mac_length is None:
+            expected = crypt(primitive, modes.CBC(bytes(block)), message, True)
+            setup_length = 1
+        else:
+            expected = cbc_mac(bytes(range(1, block + 1)), message, block, False)
+            setup_length = mac_length
+        vectors.append((setup, setup_length.to_bytes(2, "big") + b"\x90\x00",
+                        f"crypto reset {name} init before reset"))
+        vectors.append((use, expected + b"\x90\x00",
+                        f"crypto reset {name} discards partial input and uses zero IV"))
+    for selector, name, length in ((4, "ECDSA", 72), (5, "RSA", 64)):
+        vectors.append((bytes((0x80, 0x40, selector, 0, 0)),
+                        length.to_bytes(2, "big") + b"\x90\x00",
+                        f"crypto reset {name} Signature init before reset"))
+        vectors.append((bytes((0x80, 0x41, selector, 0, 0)), b"\x01\x90\x00",
+                        f"crypto reset {name} Signature signs verifies and retains length"))
+    return vectors
+
+
 def main() -> int:
     cipher_count = len(cipher_vectors())
     mac_count = len(mac_vectors())
     rsa_component_count = len(rsa_key_component_vectors())
     vectors = (cipher_vectors() + mac_vectors() + sha3_vectors() + checksum_vectors() + gcm_vectors() + ccm_vectors() + aead_nonce_length_vectors() + wycheproof_gcm_vectors() + wycheproof_cbc_vectors() + wycheproof_hmac_vectors() + random_vectors() +
                transient_cipher_lifecycle_vectors() +
-               rsa_key_component_vectors())
+               rsa_key_component_vectors() + crypto_reset_vectors())
     timestamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
     log = ROOT / f"artifacts/logs/symm-crypto-kat-vpcd-{timestamp}.log"
     command = [
@@ -545,6 +576,30 @@ def main() -> int:
     completed = subprocess.run(command, cwd=ROOT, check=False)
     if completed.returncode:
         return completed.returncode
+
+    reset_vectors = crypto_reset_vectors()
+    for selector in range(len(reset_vectors) // 2):
+        setup, use = reset_vectors[2 * selector:2 * selector + 2]
+        restore_log = ROOT / f"artifacts/logs/crypto-reset-restore-{selector}-vpcd-{timestamp}.log"
+        restore_command = [
+            sys.executable, str(ROOT / "tests/integration/pc_vpcd_applet_test.py"),
+            "--emulator", str(ROOT / "build/choupi-pc/choupi"),
+            "--memory", str(ROOT / "build/tests/jcalgtest/algtest-v184-current-empty-flash.bin"),
+            "--cap-code", str(ROOT / "build/symm-crypto-probe/load-code.bin"),
+            "--rom-mask", str(ROOT / "build/choupi-pc/flash"),
+            "--applet-aid", APPLET_AID, "--package-id", "56", "--passes", "2",
+            "--connect-timeout", "300", "--apdu-timeout", "600",
+            "--flash-copy", str(ROOT / f"build/symm-crypto-probe/flash-vpcd-crypto-reset-{selector}.bin"),
+            "--log", str(restore_log),
+            "--apdu", setup[0].hex(), "--expect-apdu-response", setup[1].hex(),
+            "--resume-apdu", use[0].hex(), "--expect-resume-apdu-response", use[1].hex(),
+        ]
+        completed = subprocess.run(restore_command, cwd=ROOT, check=False)
+        if completed.returncode:
+            return completed.returncode
+        print(f"TEST:PASS crypto reset cold restore selector={selector}")
+        print(f"TEST:LOG {restore_log}")
+    print(f"TEST:SUMMARY crypto_reset_cold_restore={len(reset_vectors) // 2} fail=0")
     print(f"TEST:SUMMARY cipher_vectors={cipher_count} mac_vectors={mac_count} "
           f"iv_vectors=9 transient_lifecycle=16 reset_after={len(reset_after_indices)} "
           f"rsa_component_cases={rsa_component_count} "

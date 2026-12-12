@@ -389,8 +389,10 @@ jref_t newCipher(const CipherSpec &spec) {
                         spec.cipher);
   cipher->setField_Byte(ROM_FIELD_INDEX_JAVACARDX_CRYPTO_CIPHER_CIPHER_PADDINGALGORITHM,
                         spec.padding);
+  cipher->setField_Byte(ROM_FIELD_INDEX_JAVACARDX_CRYPTO_CIPHER_CIPHER_MODE, 0);
   cipher->setNativeSessionField_Byte(ROM_FIELD_INDEX_JAVACARDX_CRYPTO_CIPHER_CIPHER_MODE, 0);
   cipher->setNativeSessionField_Byte(ROM_FIELD_INDEX_JAVACARDX_CRYPTO_CIPHER_CIPHER_PRIVATEOPERATION, 0);
+  cipher->setField_Byte(ROM_FIELD_INDEX_JAVACARDX_CRYPTO_CIPHER_CIPHER_INITIALIZED, 0);
   cipher->setNativeSessionField_Byte(ROM_FIELD_INDEX_JAVACARDX_CRYPTO_CIPHER_CIPHER_INITIALIZED, 0);
   cipher->setNativeSessionField_Short(ROM_FIELD_INDEX_JAVACARDX_CRYPTO_CIPHER_CIPHER_BUFFEREDLENGTH, 0);
   cipher->setNativeSessionField_Short(ROM_FIELD_INDEX_JAVACARDX_CRYPTO_CIPHER_CIPHER_MODULUSLENGTH, 0);
@@ -469,10 +471,13 @@ std::vector<unsigned char> symmetricKey(JC_Instance &cipher) {
 // Review #12 part 2 (CRY-07/09): the Cipher keeps the key given to init() in
 // its ROM `key` field (traced by GC), and update/doFinal re-check that the key
 // is still initialized, so clearKey() stops the Cipher.
-void rememberCipherKey(JC_Instance &cipher, jref_t keyReference) {
-  // A RAM session reference, like INITIALIZED: no flash write, not part of a
-  // transaction, dropped at card reset. GC traces session references, so the
-  // key stays reachable while the Cipher holds it (CIPHER-CLEARKEY 2/5).
+void rememberCipherKey(JC_Instance &cipher, jref_t keyReference,
+                       bool durableInit) {
+  // Keep the last init binding durable so reset can rebuild the transient
+  // workspaces. The session copy avoids persistent reads on the hot path.
+  if (durableInit)
+    cipher.setField_Reference(
+        ROM_FIELD_INDEX_JAVACARDX_CRYPTO_CIPHER_CIPHER_KEY, keyReference);
   cipher.setNativeSessionField_Reference(
       ROM_FIELD_INDEX_JAVACARDX_CRYPTO_CIPHER_CIPHER_KEY, keyReference);
 }
@@ -709,9 +714,13 @@ void restoreInitialIv(JC_Instance &cipher) {
 void initializeSymmetricCipher(JC_Instance &cipher, jref_t keyReference,
                                jbyte_t requestedMode, bool withParameters,
                                const std::shared_ptr<JC_Array> &parameters,
-                               jshort_t offset, jshort_t length) {
+                               jshort_t offset, jshort_t length,
+                               bool durableInit = true) {
   // A failed init must not leave the Cipher usable with a half-installed key
   // (review #12 fix review, finding 1); success sets INITIALIZED again.
+  if (durableInit)
+    cipher.setField_Byte(
+        ROM_FIELD_INDEX_JAVACARDX_CRYPTO_CIPHER_CIPHER_INITIALIZED, 0);
   cipher.setNativeSessionField_Byte(
       ROM_FIELD_INDEX_JAVACARDX_CRYPTO_CIPHER_CIPHER_INITIALIZED, 0);
   if (keyReference.isNullPointer()) throw Exceptions::NullPointerException;
@@ -806,13 +815,19 @@ void initializeSymmetricCipher(JC_Instance &cipher, jref_t keyReference,
         ROM_FIELD_INDEX_JAVACARDX_CRYPTO_CIPHER_CIPHER_MODULUSLENGTH, 0);
   }
   clearBuffer(cipher);
+  if (durableInit)
+    cipher.setField_Byte(
+        ROM_FIELD_INDEX_JAVACARDX_CRYPTO_CIPHER_CIPHER_MODE, requestedMode);
   cipher.setNativeSessionField_Byte(
       ROM_FIELD_INDEX_JAVACARDX_CRYPTO_CIPHER_CIPHER_MODE, requestedMode);
   cipher.setNativeSessionField_Byte(
       ROM_FIELD_INDEX_JAVACARDX_CRYPTO_CIPHER_CIPHER_PRIVATEOPERATION, 0);
+  rememberCipherKey(cipher, keyReference, durableInit);
+  if (durableInit)
+    cipher.setField_Byte(
+        ROM_FIELD_INDEX_JAVACARDX_CRYPTO_CIPHER_CIPHER_INITIALIZED, 1);
   cipher.setNativeSessionField_Byte(
       ROM_FIELD_INDEX_JAVACARDX_CRYPTO_CIPHER_CIPHER_INITIALIZED, 1);
-  rememberCipherKey(cipher, keyReference);
 }
 
 void appendToVector(JC_Instance &cipher, const std::shared_ptr<JC_Array> &input,
@@ -1107,6 +1122,7 @@ void initializeGcm(JC_Instance &cipher, jref_t key, jbyte_t mode,
   }
   initializeSymmetricCipher(cipher, key, mode, false, nullptr, 0, 0);
   const auto initialized = ROM_FIELD_INDEX_JAVACARDX_CRYPTO_CIPHER_CIPHER_INITIALIZED;
+  cipher.setField_Byte(initialized, 0);
   cipher.setNativeSessionField_Byte(initialized, 0);
   ensureTransientByteArray(cipher, kAeadState, kGcmStateSize);
   ensureTransientByteArray(cipher, kAeadTag, kAeadTagSize);
@@ -1115,6 +1131,7 @@ void initializeGcm(JC_Instance &cipher, jref_t key, jbyte_t mode,
   const auto *nonceBytes = nonce ? nonce->getByteDataView() + offset : zeroNonce.data();
   startGcm(cipher, context, nonceBytes, nonce ? length : zeroNonce.size());
   saveGcm(cipher, context);
+  cipher.setField_Byte(initialized, 1);
   cipher.setNativeSessionField_Byte(initialized, 1);
 }
 
@@ -1212,6 +1229,7 @@ void initializeCcm(JC_Instance &cipher, jref_t key, jbyte_t mode,
   checkArray(nonce, offset, length);
   initializeSymmetricCipher(cipher, key, mode, false, nullptr, 0, 0);
   const auto initialized = ROM_FIELD_INDEX_JAVACARDX_CRYPTO_CIPHER_CIPHER_INITIALIZED;
+  cipher.setField_Byte(initialized, 0);
   cipher.setNativeSessionField_Byte(initialized, 0);
   ensureTransientByteArray(cipher, kAeadState, CcmContext::stateSize);
   ensureTransientByteArray(cipher, kAeadTag, kAeadTagSize);
@@ -1225,6 +1243,7 @@ void initializeCcm(JC_Instance &cipher, jref_t key, jbyte_t mode,
   context.transferState(*byteArray(cipher, kAeadState), true);
   cipher.setNativeSessionField_Short(kCcmAadRemaining, aadLength);
   cipher.setNativeSessionField_Short(kCcmTagLength, tagLength);
+  cipher.setField_Byte(initialized, 1);
   cipher.setNativeSessionField_Byte(initialized, 1);
 }
 
@@ -1267,6 +1286,8 @@ jshort_t processCcm(JC_Instance &cipher,
   if (final) {
     byteArray(cipher, kAeadTag)->copyByteEntriesFrom(0, tagLength, tag.data());
     cipher.setNativeSessionField_Byte(kAeadTagReady, 1);
+    cipher.setField_Byte(
+        ROM_FIELD_INDEX_JAVACARDX_CRYPTO_CIPHER_CIPHER_INITIALIZED, 0);
     cipher.setNativeSessionField_Byte(
         ROM_FIELD_INDEX_JAVACARDX_CRYPTO_CIPHER_CIPHER_INITIALIZED, 0);
   } else {
@@ -1275,6 +1296,34 @@ jshort_t processCcm(JC_Instance &cipher,
   return length;
 }
 #endif
+
+void restoreCipherSession(const std::shared_ptr<JC_Instance> &cipher) {
+  if (cipher->getNativeSessionField_Byte(
+          ROM_FIELD_INDEX_JAVACARDX_CRYPTO_CIPHER_CIPHER_INITIALIZED) != 0 ||
+      cipher->getField_Byte(
+          ROM_FIELD_INDEX_JAVACARDX_CRYPTO_CIPHER_CIPHER_INITIALIZED) == 0)
+    return;
+  const uint8_t algorithm = static_cast<uint8_t>(cipher->getField_Byte(
+      ROM_FIELD_INDEX_JAVACARDX_CRYPTO_CIPHER_CIPHER_ALGORITHM));
+  const jref_t key = cipher->getField_Reference(
+      ROM_FIELD_INDEX_JAVACARDX_CRYPTO_CIPHER_CIPHER_KEY);
+  const jbyte_t mode = cipher->getField_Byte(
+      ROM_FIELD_INDEX_JAVACARDX_CRYPTO_CIPHER_CIPHER_MODE);
+  if (isRsaAlgorithm(algorithm)) {
+#if JC_SUPPORT_CIPHER_RSA_PKCS1 || JC_SUPPORT_CIPHER_RSA_NOPAD || JC_SUPPORT_CIPHER_RSA_OAEP
+    initializeRsaCipher(cipher, key, mode, false);
+#endif
+    return;
+  }
+  // shortcut: non-CBC parameterized modes stay fail-closed after reset;
+  // upgrade when their init parameters are made durable.
+  const bool cbc = (algorithm >= 1 && algorithm <= 4) || algorithm == 13 ||
+                   (algorithm >= 22 && algorithm <= 24);
+  const bool ecb = (algorithm >= 5 && algorithm <= 8) || algorithm == 14 ||
+                   (algorithm >= 25 && algorithm <= 27);
+  if (cbc || ecb)
+    initializeSymmetricCipher(*cipher, key, mode, false, nullptr, 0, 0, false);
+}
 
 } // namespace
 
@@ -1362,6 +1411,7 @@ jshort_t javacardx_crypto_Cipher_update(jref_t receiver,
   auto &context = Context::getActiveContext();
   context.resetSensitiveResult();
   auto cipher = cipherInstance(receiver);
+  restoreCipherSession(cipher);
   const uint8_t algorithm = static_cast<uint8_t>(cipher->getField_Byte(
       ROM_FIELD_INDEX_JAVACARDX_CRYPTO_CIPHER_CIPHER_ALGORITHM));
 #if JC_SUPPORT_CIPHER_AES_CCM
@@ -1401,6 +1451,7 @@ jshort_t javacardx_crypto_Cipher_doFinal(jref_t receiver,
   auto &context = Context::getActiveContext();
   context.resetSensitiveResult();
   auto cipher = cipherInstance(receiver);
+  restoreCipherSession(cipher);
   const uint8_t algorithm = static_cast<uint8_t>(cipher->getField_Byte(
       ROM_FIELD_INDEX_JAVACARDX_CRYPTO_CIPHER_CIPHER_ALGORITHM));
 #if JC_SUPPORT_CIPHER_AES_CCM

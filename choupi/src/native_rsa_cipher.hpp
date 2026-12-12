@@ -10,13 +10,14 @@ class JC_Instance;
 
 // Review #12 part 2: remember the init() key and re-check it in update/doFinal
 // (defined in native_cipher.cpp, shared by the RSA Cipher).
-void rememberCipherKey(JC_Instance &cipher, jref_t keyReference);
+void rememberCipherKey(JC_Instance &cipher, jref_t keyReference,
+                       bool durableInit = true);
 void checkCipherKeyStillInitialized(JC_Instance &cipher);
 
 #if JC_SUPPORT_CIPHER_RSA_PKCS1 || JC_SUPPORT_CIPHER_RSA_NOPAD || \
     JC_SUPPORT_CIPHER_RSA_OAEP
 void initializeRsaCipher(std::shared_ptr<JC_Instance> cipher, jref_t key,
-                         jbyte_t mode);
+                         jbyte_t mode, bool durableInit = true);
 void rejectRsaCipherParameters(std::shared_ptr<JC_Instance> cipher,
                                jref_t key, jbyte_t mode,
                                std::shared_ptr<JC_Array> parameters,

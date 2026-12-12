@@ -287,7 +287,7 @@ bool decodeDer(const unsigned char *data, size_t length, mbedtls_mpi &r,
 } // namespace
 
 void initializeEcdsaSignature(JC_Instance &signature, jref_t keyRef,
-                               uint8_t mode) {
+                               uint8_t mode, bool durableInit) {
   if (mode != kSign && mode != kVerify)
     throwCryptoException(CryptoExceptionReason::IllegalValue);
   auto key = object(keyRef);
@@ -327,8 +327,9 @@ void initializeEcdsaSignature(JC_Instance &signature, jref_t keyRef,
   if (rc != 0) {
     throwCryptoException(CryptoExceptionReason::IllegalValue);
   }
-  signature.setField_Reference(
-      ROM_FIELD_INDEX_JAVACARD_SECURITY_SIGNATURE_SIGNATURE_KEY, keyRef);
+  if (durableInit)
+    signature.setField_Reference(
+        ROM_FIELD_INDEX_JAVACARD_SECURITY_SIGNATURE_SIGNATURE_KEY, keyRef);
   signature.setNativeSessionField_Short(
       ROM_FIELD_INDEX_JAVACARD_SECURITY_SIGNATURE_SIGNATURE_MESSAGELENGTH, 0);
   signature.setNativeSessionField_Byte(
@@ -337,6 +338,13 @@ void initializeEcdsaSignature(JC_Instance &signature, jref_t keyRef,
       ROM_FIELD_INDEX_JAVACARD_SECURITY_SIGNATURE_SIGNATURE_RECOVERYHASH);
   for (uint16_t i = 0; recoveryHash && i < recoveryHash->size(); ++i)
     recoveryHash->setByteEntry(i, 0);
+  if (durableInit) {
+    signature.setField_Byte(
+        ROM_FIELD_INDEX_JAVACARD_SECURITY_SIGNATURE_SIGNATURE_MODE,
+        static_cast<jbyte_t>(mode));
+    signature.setField_Byte(
+        ROM_FIELD_INDEX_JAVACARD_SECURITY_SIGNATURE_SIGNATURE_INITIALIZED, 1);
+  }
   signature.setNativeSessionField_Byte(
       ROM_FIELD_INDEX_JAVACARD_SECURITY_SIGNATURE_SIGNATURE_MODE,
       static_cast<jbyte_t>(mode));

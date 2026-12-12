@@ -54,7 +54,8 @@ std::vector<unsigned char> computeHmac(
 #if JC_SUPPORT_SIGNATURE_ECDSA_SHA || JC_SUPPORT_SIGNATURE_ECDSA_SHA_224 || \
     JC_SUPPORT_SIGNATURE_ECDSA_SHA_256 || JC_SUPPORT_SIGNATURE_ECDSA_SHA_384 || \
     JC_SUPPORT_SIGNATURE_ECDSA_SHA_512
-void initializeEcdsaSignature(JC_Instance &signature, jref_t key, uint8_t mode);
+void initializeEcdsaSignature(JC_Instance &signature, jref_t key, uint8_t mode,
+                              bool durableInit = true);
 jshort_t ecdsaSignatureLength(JC_Instance &signature);
 jshort_t ecdsaSignatureSignHash(JC_Instance &signature,
     const std::vector<unsigned char> &hash,
@@ -74,7 +75,8 @@ jbool_t ecdsaSignatureVerify(JC_Instance &signature,
 
 #if JC_SUPPORT_SIGNATURE_RSA_SHA_PKCS1_ANY
 void initializeRsaSignature(JC_Instance &signature, jref_t key,
-                            uint8_t mode, jshort_t saltLength = -1);
+                            uint8_t mode, jshort_t saltLength = -1,
+                            bool durableInit = true);
 jshort_t rsaSignatureLength(JC_Instance &signature);
 jshort_t rsaSignatureSign(JC_Instance &signature,
                           const std::shared_ptr<JC_Array> &input,
@@ -745,10 +747,17 @@ jref_t createSignature(uint8_t algorithm, uint8_t digest, uint8_t cipher,
   instance->setField_Byte(
       ROM_FIELD_INDEX_JAVACARD_SECURITY_SIGNATURE_SIGNATURE_PADDINGALGORITHM,
       static_cast<jbyte_t>(padding));
-  instance->setNativeSessionField_Byte(
+  instance->setField_Byte(
       ROM_FIELD_INDEX_JAVACARD_SECURITY_SIGNATURE_SIGNATURE_INITIALIZED, 0);
   instance->setNativeSessionField_Byte(
+      ROM_FIELD_INDEX_JAVACARD_SECURITY_SIGNATURE_SIGNATURE_INITIALIZED, 0);
+  instance->setField_Byte(
       ROM_FIELD_INDEX_JAVACARD_SECURITY_SIGNATURE_SIGNATURE_MODE, 0);
+  instance->setNativeSessionField_Byte(
+      ROM_FIELD_INDEX_JAVACARD_SECURITY_SIGNATURE_SIGNATURE_MODE, 0);
+  instance->setField_Short(
+      ROM_FIELD_INDEX_JAVACARD_SECURITY_SIGNATURE_SIGNATURE_OUTPUTLENGTH,
+      static_cast<jshort_t>(resultLength(algorithm)));
   instance->setNativeSessionField_Short(
       ROM_FIELD_INDEX_JAVACARD_SECURITY_SIGNATURE_SIGNATURE_OUTPUTLENGTH,
       static_cast<jshort_t>(resultLength(algorithm)));
@@ -840,7 +849,8 @@ void clearMacIv(JC_Instance &signature) {
   for (uint16_t i = 0; i < iv->size(); ++i) iv->setByteEntry(i, 0);
 }
 
-void initializeMac(JC_Instance &signature, jref_t keyReference, uint8_t mode) {
+void initializeMac(JC_Instance &signature, jref_t keyReference, uint8_t mode,
+                   bool durableInit = true) {
   if (mode != kModeSign && mode != kModeVerify)
     throwCryptoException(CryptoExceptionReason::IllegalValue);
   auto key = keyInstance(keyReference);
@@ -874,13 +884,21 @@ void initializeMac(JC_Instance &signature, jref_t keyReference, uint8_t mode) {
   // HMAC key data has the length given to setKey (1..keyLength bytes).
   if (!hmac && bytes->size() != bits / 8)
     throwCryptoException(CryptoExceptionReason::IllegalValue);
-  signature.setField_Reference(
-      ROM_FIELD_INDEX_JAVACARD_SECURITY_SIGNATURE_SIGNATURE_KEY, keyReference);
+  if (durableInit)
+    signature.setField_Reference(
+        ROM_FIELD_INDEX_JAVACARD_SECURITY_SIGNATURE_SIGNATURE_KEY, keyReference);
   clearMacIv(signature);
   signature.setNativeSessionField_Short(
       ROM_FIELD_INDEX_JAVACARD_SECURITY_SIGNATURE_SIGNATURE_MESSAGELENGTH, 0);
   signature.setNativeSessionField_Byte(
       ROM_FIELD_INDEX_JAVACARD_SECURITY_SIGNATURE_SIGNATURE_RECOVERYSTATE, 0);
+  if (durableInit) {
+    signature.setField_Byte(
+        ROM_FIELD_INDEX_JAVACARD_SECURITY_SIGNATURE_SIGNATURE_MODE,
+        static_cast<jbyte_t>(mode));
+    signature.setField_Byte(
+        ROM_FIELD_INDEX_JAVACARD_SECURITY_SIGNATURE_SIGNATURE_INITIALIZED, 1);
+  }
   signature.setNativeSessionField_Byte(
       ROM_FIELD_INDEX_JAVACARD_SECURITY_SIGNATURE_SIGNATURE_MODE,
       static_cast<jbyte_t>(mode));
@@ -938,7 +956,48 @@ void finishMac(JC_Instance &signature) {
   clearMacIv(signature);
 }
 
+void restoreSignatureSession(JC_Instance &signature) {
+  if (signature.getNativeSessionField_Byte(
+          ROM_FIELD_INDEX_JAVACARD_SECURITY_SIGNATURE_SIGNATURE_INITIALIZED) != 0 ||
+      signature.getField_Byte(
+          ROM_FIELD_INDEX_JAVACARD_SECURITY_SIGNATURE_SIGNATURE_INITIALIZED) == 0 ||
+      isMlDsaSignature(signature))
+    return;
+  const jref_t key = signature.getField_Reference(
+      ROM_FIELD_INDEX_JAVACARD_SECURITY_SIGNATURE_SIGNATURE_KEY);
+  const uint8_t mode = static_cast<uint8_t>(signature.getField_Byte(
+      ROM_FIELD_INDEX_JAVACARD_SECURITY_SIGNATURE_SIGNATURE_MODE));
+  const uint8_t algorithm = static_cast<uint8_t>(signature.getField_Byte(
+      ROM_FIELD_INDEX_JAVACARD_SECURITY_SIGNATURE_SIGNATURE_ALGORITHM));
+#if JC_SUPPORT_SIGNATURE_RSA_SHA_PKCS1_ANY
+  if (isRsaSignatureAlgorithm(algorithm)) {
+    const jshort_t saltLength = signature.getField_Byte(
+        ROM_FIELD_INDEX_JAVACARD_SECURITY_SIGNATURE_SIGNATURE_PADDINGALGORITHM) ==
+            kPaddingPkcs1Pss
+        ? signature.getField_Short(
+              ROM_FIELD_INDEX_JAVACARD_SECURITY_SIGNATURE_SIGNATURE_OUTPUTLENGTH)
+        : -1;
+    initializeRsaSignature(signature, key, mode, saltLength, false);
+  } else
+#endif
+#if JC_SUPPORT_SIGNATURE_ECDSA_SHA || JC_SUPPORT_SIGNATURE_ECDSA_SHA_224 || \
+    JC_SUPPORT_SIGNATURE_ECDSA_SHA_256 || JC_SUPPORT_SIGNATURE_ECDSA_SHA_384 || \
+    JC_SUPPORT_SIGNATURE_ECDSA_SHA_512
+  if (isEcdsaSignatureAlgorithm(algorithm)) {
+    initializeEcdsaSignature(signature, key, mode, false);
+  } else
+#endif
+  {
+    initializeMac(signature, key, mode, false);
+  }
+  signature.setNativeSessionField_Short(
+      ROM_FIELD_INDEX_JAVACARD_SECURITY_SIGNATURE_SIGNATURE_OUTPUTLENGTH,
+      signature.getField_Short(
+          ROM_FIELD_INDEX_JAVACARD_SECURITY_SIGNATURE_SIGNATURE_OUTPUTLENGTH));
+}
+
 void requireInitialized(JC_Instance &signature, uint8_t mode = 0) {
+  restoreSignatureSession(signature);
   if (!signature.getNativeSessionField_Byte(
           ROM_FIELD_INDEX_JAVACARD_SECURITY_SIGNATURE_SIGNATURE_INITIALIZED))
     throwCryptoException(CryptoExceptionReason::InvalidInit);

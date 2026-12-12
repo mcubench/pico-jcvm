@@ -38,6 +38,12 @@ public final class SymmCryptoProbe extends Applet implements ExtendedLength {
   private static Cipher retainedCipher;
   private static Cipher retainedCbcCipher;
   private static Key retainedCbcKey;
+  private static Cipher resetCipher;
+  private static Key resetCipherKey;
+  private static Signature resetSignature;
+  private static Signature resetVerifySignature;
+  private static KeyPair resetSignaturePair;
+  private static byte[] resetSignatureBytes;
   private static AESKey stagedAesKey;
   private static Key retainedAllocationKey;
   // DR-09-RSA-CRT: fixed-key timing of the CRT private operation.
@@ -119,7 +125,13 @@ public final class SymmCryptoProbe extends Applet implements ExtendedLength {
     byte[] output;
     short outputLength;
     byte instruction = buffer[ISO7816.OFFSET_INS];
-    if (instruction == (byte)0x1d) {
+    if (instruction == (byte)0x40) {
+      output = new byte[2];
+      outputLength = runCryptoResetSetup(algorithm, output);
+    } else if (instruction == (byte)0x41) {
+      output = new byte[80];
+      outputLength = runCryptoResetUse(algorithm, output);
+    } else if (instruction == (byte)0x1d) {
       output = new byte[(short)1];
       output[0] = stageTransientAes(algorithm, (byte)1);
       outputLength = (short)1;
@@ -326,6 +338,98 @@ public final class SymmCryptoProbe extends Applet implements ExtendedLength {
     apdu.setOutgoing();
     apdu.setOutgoingLength(outputLength);
     apdu.sendBytesLong(output, (short)0, outputLength);
+  }
+
+  // RV-20261106-40: selector 0/1 AES/DES Cipher, 2/3 AES/DES MAC,
+  // 4/5 ECDSA/RSA Signature. Setup retains initialized persistent-key objects
+  // and partial input; the next APDU runs after a reset without another init.
+  private static short runCryptoResetSetup(byte selector, byte[] output) {
+    byte[] partial = {0x55};
+    if (selector <= 3) {
+      boolean aes = selector == 0 || selector == 2;
+      short blockLength = (short)(aes ? 16 : 8);
+      byte[] keyBytes = new byte[blockLength];
+      byte[] iv = new byte[blockLength];
+      for (short i = 0; i < blockLength; i++) {
+        keyBytes[i] = (byte)(i + 1);
+        iv[i] = (byte)(0x10 + i);
+      }
+      if (selector <= 1) {
+        AESKey aesKey = null;
+        DESKey desKey = null;
+        if (aes) {
+          aesKey = (AESKey)KeyBuilder.buildKey(KeyBuilder.TYPE_AES,
+              KeyBuilder.LENGTH_AES_128, false);
+          aesKey.setKey(keyBytes, (short)0);
+          resetCipherKey = aesKey;
+        } else {
+          desKey = (DESKey)KeyBuilder.buildKey(KeyBuilder.TYPE_DES,
+              KeyBuilder.LENGTH_DES, false);
+          desKey.setKey(keyBytes, (short)0);
+          resetCipherKey = desKey;
+        }
+        resetCipher = Cipher.getInstance(aes
+            ? Cipher.ALG_AES_BLOCK_128_CBC_NOPAD : Cipher.ALG_DES_CBC_NOPAD, false);
+        resetCipher.init(resetCipherKey, Cipher.MODE_ENCRYPT, iv, (short)0, blockLength);
+        resetCipher.update(partial, (short)0, (short)1, output, (short)0);
+      } else {
+        if (aes) {
+          AESKey key = (AESKey)KeyBuilder.buildKey(KeyBuilder.TYPE_AES,
+              KeyBuilder.LENGTH_AES_128, false);
+          key.setKey(keyBytes, (short)0);
+          resetCipherKey = key;
+        } else {
+          DESKey key = (DESKey)KeyBuilder.buildKey(KeyBuilder.TYPE_DES,
+              KeyBuilder.LENGTH_DES, false);
+          key.setKey(keyBytes, (short)0);
+          resetCipherKey = key;
+        }
+        resetSignature = Signature.getInstance(aes
+            ? Signature.ALG_AES_MAC_128_NOPAD : Signature.ALG_DES_MAC8_NOPAD, false);
+        resetSignature.init(resetCipherKey, Signature.MODE_SIGN, iv, (short)0, blockLength);
+        resetSignature.update(partial, (short)0, (short)1);
+      }
+    } else {
+      resetSignaturePair = new KeyPair(selector == 4 ? KeyPair.ALG_EC_FP : KeyPair.ALG_RSA,
+          selector == 4 ? KeyBuilder.LENGTH_EC_FP_256 : KeyBuilder.LENGTH_RSA_512);
+      resetSignaturePair.genKeyPair();
+      resetSignature = Signature.getInstance(selector == 4
+          ? Signature.ALG_ECDSA_SHA_256 : Signature.ALG_RSA_SHA_256_PKCS1, false);
+      resetVerifySignature = Signature.getInstance(selector == 4
+          ? Signature.ALG_ECDSA_SHA_256 : Signature.ALG_RSA_SHA_256_PKCS1, false);
+      resetSignature.init(resetSignaturePair.getPrivate(), Signature.MODE_SIGN);
+      resetVerifySignature.init(resetSignaturePair.getPublic(), Signature.MODE_VERIFY);
+      resetSignature.update(partial, (short)0, (short)1);
+      resetVerifySignature.update(partial, (short)0, (short)1);
+      resetSignatureBytes = new byte[resetSignature.getLength()];
+    }
+    short length = selector <= 1 ? (short)1 : resetSignature.getLength();
+    output[0] = (byte)(length >> 8);
+    output[1] = (byte)length;
+    return 2;
+  }
+
+  private static short runCryptoResetUse(byte selector, byte[] output) {
+    if (selector <= 3) {
+      short blockLength = (short)(selector == 0 || selector == 2 ? 16 : 8);
+      byte[] message = new byte[blockLength];
+      for (short i = 0; i < blockLength; i++) message[i] = (byte)i;
+      if (selector <= 1) {
+        return resetCipher.doFinal(message, (short)0, blockLength, output, (short)0);
+      }
+      short length = resetSignature.getLength();
+      short written = resetSignature.sign(message, (short)0, blockLength, output, (short)0);
+      if (written != length) ISOException.throwIt(ISO7816.SW_UNKNOWN);
+      return written;
+    }
+    byte[] message = {0x61, 0x62, 0x63};
+    short length = resetSignature.getLength();
+    short written = resetSignature.sign(message, (short)0, (short)message.length,
+        resetSignatureBytes, (short)0);
+    output[0] = written > 0 && written <= length && resetVerifySignature.verify(
+        message, (short)0, (short)message.length, resetSignatureBytes, (short)0,
+        written) ? (byte)1 : (byte)0;
+    return 1;
   }
 
   /**

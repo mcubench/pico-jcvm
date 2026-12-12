@@ -20,6 +20,9 @@ a runner started with `PICO_JCVM_PCSC_OWN_RUN=<Step-Id>` ignores only that entry
 - F42DD9D07D6D2B07 runs normal max_crypto development UF2
   `bb16dc1f…b388` from `20261211-2215-dr09-native-workspace-fault`
   (`CYCLE:PASS`). The cycle preserved installed storage.
+- 07E74C5D7A038DEC (reader suffix `01 00`) runs normal max_crypto UF2
+  `7774eb2c…e064` from `20261212-1647-rv40-crypto-reset` (`CYCLE:PASS`).
+  Installed storage was preserved.
 
 ## Work in progress
 

@@ -36,7 +36,7 @@ vectors = (module.cipher_vectors() + module.mac_vectors() + module.sha3_vectors(
            module.checksum_vectors() + module.gcm_vectors() + module.ccm_vectors() +
            module.aead_nonce_length_vectors() + module.wycheproof_gcm_vectors() +
            module.wycheproof_cbc_vectors() + module.wycheproof_hmac_vectors() +
-           module.random_vectors(hardware=True))
+           module.random_vectors(hardware=True) + module.crypto_reset_vectors())
 # DR-09-KAT: on a healthy boot every factory gated by a boot KAT succeeds.
 spec = importlib.util.spec_from_file_location(
     "selftest_factories", root / "tests/integration/test_selftest_factories_vpcd.py")
