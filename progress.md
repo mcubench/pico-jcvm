@@ -46158,7 +46158,7 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Decision: no firmware change. Incremental native hashing (RV-18's separate implementation item) would remove the RAM bound; it stays open as design work. Fix status is left to the independent reviewer.
 - Artifacts/logs: `artifacts/logs/rv18-signature-limit-pcsc-07E7-20261212.log`, `artifacts/logs/rv18-signature-limit-vpcd-20261212.log`.
 
-## 2026-12-12 Accept A→B→C installs only with a compatible resident C 5
+## 2026-12-12 Accept A→B→C installs only with a compatible resident C 2
 
 - Step-Id: `20261212-0848-rv55-dependency-versions`
 - Task: RV-20261106-55 (GP-01 / PROFILE-01 / HARD-01) · acceptance cases
@@ -46171,3 +46171,17 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: INSTALL accepts A→B→C once a compatible C is resident and rejects a resident C whose major version differs or whose minor is older than requested, on the emulator and on hardware.
 - Decision: still open: C referenced only from B's method bytecode, and an INSTALL dependency cycle. Fix status is left to the independent reviewer.
 - Artifacts/logs: `artifacts/logs/rv55-dependency-closure-vpcd-20261212.log`, `artifacts/logs/rv55-dependency-closure-gppro-07E7-20261212.log`.
+
+## 2026-12-12 Reject a two-class superclass cycle at LOAD 2
+
+- Step-Id: `20261212-0849-rv07-two-class-cycle`
+- Task: RV-20261106-07 (HARD-01) · two-class cycle on PC and hardware
+- When: '2026-12-12 08:48 CET' - '2026-12-12 08:49 CET'
+- Model: `Claude Opus 5.5`
+- Change: new `superclass-two-class-cycle` mutation in `tests/integration/cap_malformed_vpcd_test.py`. It applies to the unchanged JCAlgTest 1.8.5 CAP: the applet class (class 6) extends the first class record, and that record extends the applet class. It is in the LOAD-rejection set and in `tools/test-cap-malformed-physical`'s image list. The previous record's duration is corrected to its measured 2 minutes.
+- Validation:
+  - VPCD (clean worktree plus this diff): `tools/test-cap-malformed-vpcd --mutation superclass-two-class-cycle` reports `CAP_LOAD_VALIDATION:PASS superclass_two_class_cycle_rejected_before_store`, rc=0.
+  - 07E74C5D7A038DEC (`PHYSICAL:IDENTITY … uf2_sha256=b546d940…a6ee profile=max_crypto mode=normal`): `RAW_LOAD:PASS file=rv28-malformed-superclass-two-class-cycle-load-code.bin sw=6A80`, and the whole suite passes (`CAP_MALFORMED_PHYSICAL:PASS images=36`).
+- Result: self and two-class superclass cycles are refused at LOAD on the emulator and on hardware, so no superclass walk can run over them.
+- Decision: deep-chain timing on hardware stays open for RV-07. Fix status is left to the independent reviewer.
+- Artifacts/logs: `artifacts/logs/rv07-two-class-cycle-vpcd-20261212.log`, `artifacts/logs/cap-malformed-physical-20261212T074913Z.log`.

@@ -634,8 +634,9 @@ See the [review](docs/archive/review_20261106.md) and [detailed cases](.agent/ar
   flattening, including checked size accumulation. Measure self/two-class
   cycles and deep chains with bounded recovery on PC and hardware. The VPCD
   self-cycle fails INSTALL with `6A80` (`20261120-2125-rv07-hierarchy-cycle-fixture`).
-  CAPIN-07 adds the lower-offset check for two-class cycles. Hardware timing
-  and hostile-CAP reachability remain open. [R07](docs/archive/review_20261106.md#r07--p1-several-superclass-walks-can-loop-inside-one-native-operation)
+  CAPIN-07 adds the lower-offset check for two-class cycles; a two-class
+  cycle CAP is refused at LOAD with `6A80` on VPCD and 07E7
+  (`20261212-0849-rv07-two-class-cycle`). Deep-chain hardware timing remains open. [R07](docs/archive/review_20261106.md#r07--p1-several-superclass-walks-can-loop-inside-one-native-operation)
 
 - [ ] **RV-20261106-08 — Make all Cipher operational bytes consistent with native session lifetime.** Owner: PROFILE-01 / PERSIST-02. Audit IV, saved IV, buffered input, CTR stream and grown buffers; test update/abort/final, reset and fresh restore and inspect persistent records for retained operational data. Preserve existing transient key-workspace safeguards. [R08](docs/archive/review_20261106.md#r08--p1-cipher-operational-byte-arrays-still-have-persistenttransactional-lifetime)
 

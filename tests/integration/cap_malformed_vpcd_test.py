@@ -325,6 +325,7 @@ def build_malformed_load_code(mutation: str) -> Path:
         raise ValueError("assembled Method component offset mismatch")
     if mutation in ("external-superclass-import-token-out-of-range",
                     "superclass-self-cycle", "superclass-mid-record",
+                    "superclass-two-class-cycle",
                     "vtable-offset-out-of-range"):
         class_data = parts["Class"][3:]
         class_offset = 0
@@ -362,6 +363,14 @@ def build_malformed_load_code(mutation: str) -> Path:
         elif mutation == "superclass-mid-record":
             # CAPIN-07: an earlier offset that is not a class record start.
             replacement = (1).to_bytes(2, "big")
+        elif mutation == "superclass-two-class-cycle":
+            # RV-20261106-07: the applet class extends the first class record
+            # and that class extends the applet class, a two-class cycle.
+            if class_offset == 0 or class_data[0] & 0x80:
+                raise ValueError("two-class cycle needs an earlier class record")
+            first_index = sum(len(parts[name]) for name, _ in COMPONENTS[:5]) + 3 + 1
+            mutable[first_index:first_index + 2] = class_offset.to_bytes(2, "big")
+            replacement = (0).to_bytes(2, "big")
         elif mutation == "vtable-offset-out-of-range":
             # CAPIN-07: a public virtual method table entry beyond the
             # Method component (0xFFFF would mean "inherited").
@@ -948,6 +957,7 @@ def main() -> int:
                                 "switch-into-operand",
                                 "superclass-self-cycle",
                                 "superclass-mid-record",
+                                "superclass-two-class-cycle",
                                 "vtable-offset-out-of-range",
                                 *INSTALL_REJECTIONS,
                                 "cp-package-token-out-of-range",
@@ -976,6 +986,7 @@ def main() -> int:
         "missing-static-field-component",
         "external-superclass-import-token-out-of-range",
         "superclass-self-cycle", "superclass-mid-record",
+        "superclass-two-class-cycle",
         "vtable-offset-out-of-range",
         "cp-package-token-out-of-range",
         *G4_LOAD_REJECTIONS,
@@ -1077,6 +1088,7 @@ def main() -> int:
         elif args.mutation == "external-superclass-import-token-out-of-range":
             reason = "external_superclass_import_token_out_of_range"
         elif args.mutation in ("superclass-self-cycle", "superclass-mid-record",
+                               "superclass-two-class-cycle",
                                "vtable-offset-out-of-range",
                                "cp-package-token-out-of-range"):
             reason = args.mutation.replace("-", "_")

@@ -32,7 +32,7 @@ names = list(m.G4_LOAD_REJECTIONS) + [
     "missing-static-field-component",
     "external-superclass-import-token-out-of-range",
     "superclass-self-cycle", "superclass-mid-record",
-    "vtable-offset-out-of-range"]
+    "superclass-two-class-cycle", "vtable-offset-out-of-range"]
 for name in names:
     with contextlib.redirect_stdout(io.StringIO()):
         path = m.build_malformed_load_code(name)
