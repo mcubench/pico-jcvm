@@ -47444,3 +47444,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The three INSTALLs returned 6A88 and all three rollback stages passed. No API invocation followed a refused install. The final GP registry matched the original ISD-only list.
 - Decision: Close the three optional deployment checks for this image.
 - Artifacts/logs: `build/api03-optional-physical/` contains the CSV, runner, identity and before/after GP registry logs.
+
+## 2026-12-13 Verify the pinned physical extended-support matrix
+
+- Step-Id: `20261213-0733-api03-extended-results`
+- Task: API-03 physical ALG_SUPPORT_EXTENDED
+- When: '2026-12-13 07:10 CET' - '2026-12-13 07:33 CET'
+- Model: `GPT-6`
+- Change: Run the pinned 1.8.5_jc305 CAP and 1.8.6 client through `ALG_SUPPORT_EXTENDED` on normal ARM. Compare with the pinned 1.8.6_jc305 reference and the same build's declared support manifest.
+- Validation: Verified immutable fixtures. EE116F37C7E4A04E ran normal max_crypto UF2 `b13abb43fa7a27f71209486f737016d9ff47cf0f6999006ba40785fa3c9649e7`. The client used the exact reader with a 2,400-second suite limit and a 420-second APDU watchdog. The campaign and cleanup exited zero. The CAP, client, reference and generated manifest hashes are in `fixtures.sha256`.
+- Result: The comparator matched all 8,626 row identities. The remaining status comparison counted 319 yes, 8,292 no and zero other statuses, with all 259 declared capabilities present and zero unexpected capabilities. The pinned jc305 baseline skips 15 PQC preview rows for the status check. The AES-CTR, AES-CBC and DES-CBC Cipher.getInstance PAD_NOPAD rows each reported yes. The final GP registry matched the original ISD-only baseline.
+- Decision: Close the physical extended-support and Cipher factory alias checks for this image.
+- Artifacts/logs: `build/api03-extended-physical/` contains the report (SHA-256 `2bce157445ca2777992a7a6e184b2a3273a2f18353fbb74ed20adcb78acb3294`), client and comparison logs, exact-reader identity and GP registries.
