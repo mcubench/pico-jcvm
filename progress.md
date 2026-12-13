@@ -49218,3 +49218,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Four more ROM Java bodies are gone.
 - Decision: No failing-first (behaviour-preserving). Only the public `SecurityException` constructor is reachable from an applet; the other three are private or package-private and covered by the inventory and the image running. PQCKeyFactory, PQCKeyImpl, KEM and KEMImpl constructors left for a profile-matrix check. Hardware run recorded separately; no persistence change. Independent review remains.
 - Artifacts/logs: none
+
+## 2026-12-13 Hardware run of the second native empty-constructor batch
+
+- Step-Id: `20261213-3910-native-empty-ctors-2-hardware`
+- Task: PROFILE-01 · INV-03, physical evidence
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: Evidence record only.
+- Validation: Clean detached worktree of `99adcb87`, reader `Pico 2 CHOUPI CCID [JCVM CCID] (22A9DEAAA3D09795) 03 00`. `./tools/build arm --profile max_crypto` normal, no C/C++ warnings; `./tools/cycle choupi --profile max_crypto --chipid 22A9DEAAA3D09795` `CYCLE:PASS`, UF2 SHA-256 `3eff4e88d049f3b35248524df023930bbce3cd3867cb7b54eb92a778b0921675`. `tools/test-exception-field-physical`: `TEST:SUMMARY pass=22 fail=0`, `SECURITY_INIT 9000 3C`, cleanup PASS.
+- Result: The native SecurityException constructor works on the token; the image with the other three runs unchanged applets.
+- Decision: The token now runs the `99adcb87` image. The other three constructors are not applet-callable, so this shows no regression for them. Independent review remains.
+- Artifacts/logs: `artifacts/logs/cycle-choupi-20261213T224759Z.log`, `artifacts/logs/exception-field-physical-20261213T224829Z.log`, `artifacts/logs/clean-checkout-99adcb87-build-provenance.txt`
