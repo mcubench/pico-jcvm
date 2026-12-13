@@ -47458,3 +47458,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: failed registry reads can no longer be interpreted as package absence or cleanup success in the reviewed wrappers, and the Java probe does not delete a pre-existing package after a duplicate/failed LOAD.
 - Decision: offline implementation and validation complete; independent review owns the finding's final status. No physical run was performed because this changes only test-wrapper and cleanup-oracle control flow, not firmware.
 - Artifacts/logs: rerunnable `tests/unit/test_physical_wrapper_helpers.py`; no hardware log.
+
+## 2026-12-13 Tighten the physical INSTALL-budget oracle
+
+- Step-Id: `20261213-0749-install-budget-oracle`
+- Task: RV-20261106-14 · December 13 finding 8 · INV-27
+- When: '2026-12-13 07:49 CET' - '2026-12-13 07:50 CET'
+- Model: `GPT-6`
+- Change: Require an INSTALL-stage 6A80 in a 5–10 second wall-time window, including GPPro overhead, before testing recovery.
+- Validation: `python3 tests/unit/test_physical_wrapper_helpers.py` passed 20 checks; `bash -n tools/test-install-budget-physical` passed.
+- Result: The recorded 5449 ms outcome passes the mock; immediate 6A80, unrelated 6985 and late 6A80 are rejected.
+- Decision: Confirm the updated oracle on the candidate. A shared PC/SC run was listed in the handoff, and this step changed only host tests.
+- Artifacts/logs: Mock regression in `tests/unit/test_physical_wrapper_helpers.py`.

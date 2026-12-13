@@ -4,6 +4,7 @@
 from pathlib import Path
 import os
 import subprocess
+from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[2]
 WRAPPERS = (
@@ -43,6 +44,64 @@ gp() {{
                           env=os.environ.copy())
 
 
+def check_install_budget() -> int:
+    with TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        tools = root / "tools"
+        tools.mkdir()
+        (root / "build/execution-budget-fixture").mkdir(parents=True)
+        wrapper = tools / "test-install-budget-physical"
+        wrapper.write_bytes((ROOT / "tools" / wrapper.name).read_bytes())
+        builder = tools / "build-execution-budget-fixture"
+        builder.write_text("#!/bin/sh\nexit 0\n")
+        builder.chmod(0o755)
+        (tools / "common.sh").write_text(r'''
+repo_root="$(dirname "$0")/.."
+die() { echo "$*"; exit 1; }
+require_host_usb_access() { :; }
+require_command() { :; }
+physical_identity() { :; }
+gp_require_absent() { :; }
+gp_cleanup_check() { :; }
+date() {
+  case "$1" in
+    +%s%N)
+      if [[ -f "${build}/install-spin.log" ]]; then
+        echo "$((MOCK_MS * 1000000))"
+      else
+        echo 0
+      fi ;;
+    *) echo mocked ;;
+  esac
+}
+timeout() {
+  case " $* " in
+    *" --params 01 "*)
+      echo "INSTALL [for install and make selectable] failed: 0x${MOCK_SW}"
+      return 1 ;;
+    *" ApduTimer "*)
+      echo 'APDU:RESULT label=SELECT round=0 sw=9000 elapsed_ms=1'
+      echo 'APDU:RESULT label=READ round=0 sw=9000 data=000000 elapsed_ms=1' ;;
+  esac
+}
+''')
+        env_script = tools / "env"
+        env_script.write_bytes(builder.read_bytes())
+        env_script.chmod(0o755)
+        cases = (("6A80", 5449, True), ("6A80", 200, False),
+                 ("6985", 5449, False), ("6A80", 10001, False))
+        for sw, elapsed, accepted in cases:
+            (root / "build/execution-budget-fixture/install-spin.log").unlink(missing_ok=True)
+            result = subprocess.run(
+                ["bash", str(wrapper), "mock reader"], text=True, capture_output=True,
+                env=dict(os.environ, MOCK_SW=sw, MOCK_MS=str(elapsed)), timeout=5,
+            )
+            expected = "INSTALL_BUDGET:PASS" if accepted else "expected INSTALL 6A80"
+            check((result.returncode == 0) == accepted and expected in result.stdout,
+                  f"INSTALL {sw} after {elapsed} ms: {result}")
+        return len(cases)
+
+
 def main() -> int:
     for name in WRAPPERS:
         text = (ROOT / "tools" / name).read_text()
@@ -73,7 +132,7 @@ def main() -> int:
     result = helper("absent", 'gp_cleanup_check TEST "PKG: A000000151000006 "')
     check(result.returncode == 0 and "TEST:CLEANUP_PASS" in result.stdout,
           f"clean final listing refused:\n{result.stdout}")
-    print(f"TEST:SUMMARY pass={len(WRAPPERS) + 7} fail=0")
+    print(f"TEST:SUMMARY pass={len(WRAPPERS) + 7 + check_install_budget()} fail=0")
     return 0
 
 

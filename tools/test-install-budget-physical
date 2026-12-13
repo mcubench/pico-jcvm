@@ -51,7 +51,9 @@ fi
 elapsed_ms=$(( ($(date +%s%N) - start) / 1000000 ))
 cat "${build}/install-spin.log" >>"${log}"
 sw="$(grep -oE 'INSTALL \[for install and make selectable\] failed: 0x[0-9A-F]{4}' "${build}/install-spin.log" | tail -1 | grep -oE '[0-9A-F]{4}$' || true)"
-[[ -n "${sw}" ]] || die "spinning INSTALL did not report a status word; see ${log}"
+# GPPro startup and authentication are included in the elapsed time.
+[[ "${sw}" == 6A80 ]] && (( elapsed_ms >= 5000 && elapsed_ms <= 10000 )) ||
+  die "expected INSTALL 6A80 after 5000–10000 ms, got sw=${sw:-none} elapsed_ms=${elapsed_ms}; see ${log}"
 echo "INSTALL_BUDGET:SPIN_REFUSED sw=${sw} elapsed_ms=${elapsed_ms}" | tee -a "${log}"
 
 gp --create "${applet_aid}" --package "${package_aid}" --applet "${applet_aid}" >>"${log}" 2>&1 ||

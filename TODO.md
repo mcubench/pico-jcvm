@@ -713,6 +713,11 @@ without changing independent or formal verdicts.
   shell syntax and Java compilation pass. Awaiting independent review; no
   physical run was performed for this shell/test-oracle-only change.
 
+- [ ] **RV-20261106-14 · December 13 finding 8 · INV-27.** The physical
+  INSTALL wrapper requires 6A80 after 5–10 seconds, then checks ordinary
+  INSTALL and applet recovery. Mocked cases pass. Confirm on the next
+  candidate run (`20261213-0749-install-budget-oracle`).
+
 ## Open review acceptance
 
 See the [review](docs/archive/review_20261106.md) and [detailed cases](.agent/archive/2026-11-21-backlog-compaction/TODO.md#open-review-acceptance--2026-11-06).
