@@ -53,6 +53,7 @@ public final class JCTransactionProbe extends Applet {
   private static byte[] gcRehydrateAliasB;
   private Object globalArrayInstanceReference;
   private OwnerPIN persistentPin;
+  private OwnerPIN transactionalPin;
   private OwnerPIN[] pinsB13;
   private OwnerPINxWithPredecrement persistentPinX;
   // RAM cost probe (cases 107-110): objects kept reachable from a static.
@@ -3304,6 +3305,27 @@ public final class JCTransactionProbe extends Applet {
         buffer[2] = persistentPin.getTriesRemaining();
         buffer[3] = (byte)(persistentPin.isValidated() ? 1 : 0);
         length = 4;
+        break;
+      }
+      case (byte)205: {
+        // Publishing through a persistent field makes the new PIN durable.
+        // Abort restores the prior null reference and rolls back its creation.
+        byte[] pinValue = {1, 2, 3, 4};
+        buffer[0] = 0;
+        buffer[1] = 0;
+        JCSystem.beginTransaction();
+        transactionalPin = new OwnerPIN((byte)3, (byte)4);
+        transactionalPin.update(pinValue, (short)0, (byte)4);
+        try {
+          if (transactionalPin.check(pinValue, (short)0, (byte)4)) buffer[1] = 1;
+        } catch (SystemException e) {
+          buffer[0] = (byte)(0xE0 | e.getReason());
+        }
+        buffer[2] = transactionalPin.getTriesRemaining();
+        buffer[3] = (byte)(transactionalPin.isValidated() ? 1 : 0);
+        JCSystem.abortTransaction();
+        buffer[4] = (byte)(transactionalPin == null ? 1 : 0);
+        length = 5;
         break;
       }
       case (byte)188: {

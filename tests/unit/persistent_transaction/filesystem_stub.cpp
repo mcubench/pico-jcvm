@@ -19,6 +19,7 @@ unsigned int counted_fs_call_count() { return counted_fs_calls; }
 extern bool track_array_allocations;
 extern unsigned int tracked_array_allocations;
 extern unsigned int tracked_array_deallocations;
+extern long allocations_before_failure;
 bool dynamic_cap_present[8]{};
 const uint8_t dynamic_cap_code[] = {0x01};
 } // namespace persistent_transaction_test
@@ -119,6 +120,23 @@ unsigned int sync_count = 0;
 unsigned int array_allocation_start = 0;
 unsigned int array_deallocation_start = 0;
 
+// VM allocation-failure budgets must not be consumed by the host stub's own
+// std::map/string allocations. In particular, this isolates vector::reserve
+// and the post-commit snapshot assign in the durable-byte regression.
+class SuspendAllocationInjection {
+public:
+  SuspendAllocationInjection()
+      : saved_(persistent_transaction_test::allocations_before_failure) {
+    persistent_transaction_test::allocations_before_failure = -1;
+  }
+  ~SuspendAllocationInjection() {
+    persistent_transaction_test::allocations_before_failure = saved_;
+  }
+
+private:
+  long saved_;
+};
+
 std::string key_for(const uint8_t *tag, const uint8_t length) {
   return std::string(reinterpret_cast<const char *>(tag), length);
 }
@@ -152,11 +170,13 @@ extern "C" uint8_t fs_read_1b_at(const uint8_t *tag, uint8_t tag_length,
 }
 
 extern "C" uint8_t fs_exists(const uint8_t *tag, const uint8_t tag_length) {
+  SuspendAllocationInjection suspend;
   return files.count(key_for(tag, tag_length)) != 0;
 }
 
 extern "C" uint8_t fs_length(const uint8_t *tag, const uint8_t tag_length,
                              uint32_t *length) {
+  SuspendAllocationInjection suspend;
   const auto found = files.find(key_for(tag, tag_length));
   if (found == files.end() || length == nullptr) return 2;
   *length = static_cast<uint32_t>(found->second.size());
@@ -165,6 +185,7 @@ extern "C" uint8_t fs_length(const uint8_t *tag, const uint8_t tag_length,
 
 extern "C" uint8_t fs_read(const uint8_t *tag, const uint8_t tag_length,
                            uint8_t *data, const uint32_t length) {
+  SuspendAllocationInjection suspend;
   ++persistent_transaction_test::counted_fs_calls;
   if (fail_next_read) {
     fail_next_read = false;
@@ -191,6 +212,7 @@ extern "C" uint8_t fs_read_inplace(const uint8_t *tag,
 
 extern "C" uint8_t fs_write(const uint8_t *tag, const uint8_t tag_length,
                             const uint8_t *data, const uint32_t length) {
+  SuspendAllocationInjection suspend;
   ++persistent_transaction_test::counted_fs_calls;
   if (should_fail_write(tag, tag_length)) return 1;
   if (tag == nullptr || tag_length == 0 || data == nullptr) return 3;

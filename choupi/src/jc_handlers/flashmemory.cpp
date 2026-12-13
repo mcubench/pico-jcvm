@@ -650,11 +650,17 @@ void abandon_fresh_body(const fs::Tag &body_tag, Heap &heap) noexcept {
 template <typename Publish>
 void publish_fresh_body(const fs::Tag &body_tag, Heap &heap,
                         Publish publish) {
-  if (promotion_root != nullptr) {
+  const bool outermost = promotion_root == nullptr;
+  if (!outermost && body_tag.len >= promotion_root->len &&
+      std::memcmp(body_tag.value, promotion_root->value,
+                  promotion_root->len) == 0) {
     publish();
     return;
   }
-  promotion_root = &body_tag;
+  // A nested legacy migration has its own identity outside the outer body's
+  // prefix. It must clean up that prefix itself, while still deferring the
+  // release of RAM copies until the outermost publication succeeds.
+  if (outermost) promotion_root = &body_tag;
   bool out_of_memory = false;
   try {
     // Inside the scope a failed allocation throws instead of panicking.
@@ -664,11 +670,11 @@ void publish_fresh_body(const fs::Tag &body_tag, Heap &heap,
     // Recover after the handler so the exception's memory is freed first.
     out_of_memory = true;
   } catch (...) {
-    promotion_root = nullptr;
+    if (outermost) promotion_root = nullptr;
     abandon_fresh_body(body_tag, heap);
     throw;
   }
-  promotion_root = nullptr;
+  if (outermost) promotion_root = nullptr;
   if (out_of_memory) {
     abandon_fresh_body(body_tag, heap);
     Context::getActiveContext().setPendingSystemExceptionReason(
@@ -677,23 +683,23 @@ void publish_fresh_body(const fs::Tag &body_tag, Heap &heap,
   }
   // Arrays keep their RAM copy until the whole graph is published, so a
   // failure above can still return them to RAM.
-  if (!persistent_write_transaction_active) {
+  if (outermost && !persistent_write_transaction_active) {
     heap.settlePersistentPromotion(body_tag, true);
   }
 }
 
 // Persistent array contents need an identity independent of the field's
 // current value. Keep the original field tag as a prefix for owner-scoped
-// enumeration and deletion. The reserved 0xffff index marks the body; the
-// following 32-bit identity distinguishes successive objects.
-fs::Tag persistent_array_body_tag(const fs::Tag &field_tag,
-                                  uint32_t identity) {
+// enumeration and deletion. Ordinary bodies use 0xffff; 0xfffc is reserved
+// for legacy migration so abort recovery cannot confuse the two.
+fs::Tag persistent_array_body_tag(const fs::Tag &field_tag, uint32_t identity,
+                                  const bool migrated = false) {
   if (field_tag.len > TAG_MAX_LENGTH - 6) {
     throw Exceptions::IOException;
   }
   fs::Tag body_tag = field_tag;
   body_tag.value[body_tag.len++] = 0xff;
-  body_tag.value[body_tag.len++] = 0xff;
+  body_tag.value[body_tag.len++] = migrated ? 0xfc : 0xff;
   body_tag.value[body_tag.len++] = static_cast<uint8_t>(identity >> 24);
   body_tag.value[body_tag.len++] = static_cast<uint8_t>(identity >> 16);
   body_tag.value[body_tag.len++] = static_cast<uint8_t>(identity >> 8);
@@ -702,8 +708,8 @@ fs::Tag persistent_array_body_tag(const fs::Tag &field_tag,
 }
 
 // Ordinary object bodies need the same stable-identity treatment as arrays.
-// Keep the originating field tag as the owner-scoped prefix; 0xfffe is
-// reserved for object bodies while 0xffff identifies array bodies.
+// Keep the originating field tag as the owner-scoped prefix; 0xfffe/0xfffd
+// identify ordinary/migrated objects and 0xffff/0xfffc identify arrays.
 fs::Tag persistent_object_body_tag(const fs::Tag &field_tag,
                                    uint32_t identity) {
   if (field_tag.len > TAG_MAX_LENGTH - 6) {
@@ -1259,6 +1265,10 @@ void FlashMemory_Handler::writeArray(const fs::Tag &tag, const FieldType type,
   } else {
     if (array.isTransientArray()) {
       // Do not copy data
+    } else if (array.isPersistent()) {
+      // Legacy self-migration reads the old flash body before publishing the
+      // new identity; raw getData() is only valid for RAM-backed arrays.
+      array.copyPrimitiveEntriesTo(0, array.size(), data + header);
     } else {
       for (uint16_t index = 0; index < (array_size - header); index++) {
         data[index + header] = array.getData()[index];
@@ -2065,7 +2075,12 @@ void FlashMemory_Handler::setPersistentField_Reference(const fs::Tag &tag,
   if (value.isArray()) {
     auto array = heap.getArray(value);
     if (array->isPersistent() || array->hasPersistentTag()) {
-      const fs::Tag array_tag = array->getPersistentTag();
+      fs::Tag array_tag = array->getPersistentTag();
+      if (array->hasPersistentTag() &&
+          fs_exists(array_tag.value, array_tag.len) == 0) {
+        array->recoverMissingPersistentBody();
+        array_tag = array->getPersistentTag();
+      }
       if (array->hasPersistentTag() &&
           fs_exists(array_tag.value, array_tag.len) == 0) {
         // A retained array handle may outlive its durable body if a previous
@@ -2101,7 +2116,7 @@ void FlashMemory_Handler::setPersistentField_Reference(const fs::Tag &tag,
         throw Exceptions::SystemException;
       }
       const fs::Tag body_tag = persistent_array_body_tag(
-          tag, allocate_persistent_array_identity());
+          tag, allocate_persistent_array_identity(), true);
       // Until the alias is written the field still names the legacy body. On
       // failure the new body is erased and the live tag is restored by move.
       try {
@@ -2313,20 +2328,34 @@ void FlashMemory_Handler::setPersistentField_Instance(
     if (!is_persistent_object_body_tag(existing_body)) {
       // Legacy object records used the first reference field as their body
       // address. Move the body to an identity tag before rewriting that field.
-      (void)instance.getFields();
-      const fs::Tag stable_body = persistent_migrated_object_body_tag(
-          existing_body, allocate_persistent_array_identity());
-      mutable_instance.retargetPersistentTag(stable_body);
       try {
-        FlashMemory_Handler::setPersistentField_Instance(stable_body,
-                                                         instance, heap);
-        write_persistent_object_alias(existing_body, stable_body);
-        if (!tags_equal(tag, existing_body)) {
-          write_persistent_object_alias(tag, stable_body);
+        const RecoverableAllocationScope allocation_scope;
+        (void)instance.getFields();
+        const fs::Tag stable_body = persistent_migrated_object_body_tag(
+            existing_body, allocate_persistent_array_identity());
+        mutable_instance.retargetPersistentTag(stable_body);
+        try {
+          publish_fresh_body(stable_body, heap, [&] {
+            FlashMemory_Handler::setPersistentField_Instance(stable_body,
+                                                             instance, heap);
+            write_persistent_object_alias(existing_body, stable_body);
+            if (!tags_equal(tag, existing_body)) {
+              write_persistent_object_alias(tag, stable_body);
+            }
+          });
+        } catch (...) {
+          mutable_instance.retargetPersistentTag(existing_body);
+          // The original alias may already have replaced the legacy header.
+          // Restore it after erasing the fresh body so it cannot dangle.
+          FlashMemory_Handler::writeInstanceHeader(
+              existing_body, instance.getPackageID(), instance.getClassIndex(),
+              instance.isShareableProxyPlaceholder());
+          throw;
         }
-      } catch (...) {
-        mutable_instance.retargetPersistentTag(existing_body);
-        throw;
+      } catch (const std::bad_alloc &) {
+        Context::getActiveContext().setPendingSystemExceptionReason(
+            5); // SystemException.NO_RESOURCE
+        throw Exceptions::SystemException;
       }
       return;
     }
@@ -2600,18 +2629,22 @@ void FlashMemory_Handler::setPersistentFieldDurable_Byte(const fs::Tag &tag,
       throw Exceptions::IOException;
     }
   }
-  // Space for refreshing matching transaction snapshots after the commit,
-  // reserved before anything is written.
+  // Space for refreshing matching existing-record transaction snapshots after
+  // the commit, reserved before anything is written.
   try {
     const RecoverableAllocationScope allocation_scope;
 #if defined(PC_VERSION) && defined(CHOUPI_ENABLE_TEST_HOOKS)
+    // Emulator exception-translation hook only; the persistent unit fails the
+    // real vector::reserve and bounds the post-commit assign allocation count.
     if (std::getenv("CHOUPI_TEST_FAIL_DURABLE_ALLOC_ONCE") != nullptr) {
       unsetenv("CHOUPI_TEST_FAIL_DURABLE_ALLOC_ONCE");
       throw std::bad_alloc();
     }
 #endif
     for (auto &snapshot : persistent_write_snapshots) {
-      if (tags_equal(snapshot.tag, tag)) snapshot.data.reserve(sizeof(data));
+      if (tags_equal(snapshot.tag, tag) && snapshot.existed) {
+        snapshot.data.reserve(sizeof(data));
+      }
     }
   } catch (const std::bad_alloc &) {
     wipe_bytes(previous.data(), previous.size());
@@ -2646,11 +2679,11 @@ void FlashMemory_Handler::setPersistentFieldDurable_Byte(const fs::Tag &tag,
   }
   wipe_bytes(previous.data(), previous.size());
   // Not part of the transaction: now that the value is durable, make a
-  // rollback of a transaction that already wrote this record restore it (as
-  // for non-atomic array updates) instead of the older snapshot.
+  // rollback of a transaction that already wrote this existing record restore
+  // it (as for non-atomic array updates) instead of the older snapshot. A
+  // record created by the transaction must still disappear on abort.
   for (auto &snapshot : persistent_write_snapshots) {
-    if (tags_equal(snapshot.tag, tag)) {
-      snapshot.existed = true;
+    if (tags_equal(snapshot.tag, tag) && snapshot.existed) {
       snapshot.data.assign(data, data + sizeof(data));
     }
   }

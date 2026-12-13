@@ -31,17 +31,23 @@ gp=("${root}/tools/env" java -jar "${gp_jar}" "--reader=${reader_name}")
 
 exec > >(tee "${log}") 2>&1
 printf 'SIO_PHYSICAL:START reader=%s\n' "${reader_name}"
-pcsc_refresh_if_reader_missing "${reader_name}"
-physical_identity "${reader_name}" /dev/null
+if [[ "${reader_name}" != "Virtual PCD 00 00" ]]; then
+  pcsc_refresh_if_reader_missing "${reader_name}"
+  physical_identity "${reader_name}" /dev/null
+fi
 
 fixture_aids=(A000000151000002 A000000151000003 A00000015100000301 \
               A000000151000004 A00000015100000401)
 timeout --signal=TERM --kill-after=5s 45s "${gp[@]}" --list \
   >"${gp_list}" 2>&1 || die "initial GPPro list failed; see ${gp_list}"
 for aid in "${fixture_aids[@]}"; do
-  if grep -Fq "${aid}" "${gp_list}"; then
-    die "fixture AID ${aid} is already present; refusing to replace it"
-  fi
+  match_status=0
+  gp_match_listing "^(APP|PKG): ${aid}([[:space:]]|$)" "$(<"${gp_list}")" || match_status=$?
+  case "${match_status}" in
+    0) die "fixture AID ${aid} is already present; refusing to replace it" ;;
+    1) ;;
+    *) die "initial GPPro registry pattern match failed" ;;
+  esac
 done
 
 cleanup() {
@@ -54,21 +60,21 @@ cleanup() {
     # package-static field. Remove that root before deleting the client applet.
     for aid in A00000015100000301 A000000151000003 \
                A00000015100000401 A000000151000004 A000000151000002; do
-      if grep -Eq "^(APP|PKG): ${aid}([[:space:]]|$)" "${gp_list}"; then
-        local delete_status=0
-        if ! timeout --signal=TERM --kill-after=5s 60s "${gp[@]}" \
-             --delete "${aid}" >>"${gp_delete}" 2>&1; then
-          printf 'SIO_PHYSICAL:CLEANUP_FAIL aid=%s\n' "${aid}"
-          delete_status=1
-        fi
-        if ! timeout --signal=TERM --kill-after=5s 45s "${gp[@]}" --list \
-             >"${gp_list}" 2>&1; then
-          cleanup_status=1
-          break
-        fi
-        if (( delete_status != 0 )) && grep -Eq "^(APP|PKG): ${aid}([[:space:]]|$)" "${gp_list}"; then
-          cleanup_status=1
-        fi
+      local match_status=0
+      gp_match_listing "^(APP|PKG): ${aid}([[:space:]]|$)" "$(<"${gp_list}")" || match_status=$?
+      case "${match_status}" in
+        0) ;;
+        1) continue ;;
+        *) cleanup_status=1; break ;;
+      esac
+      if ! timeout --signal=TERM --kill-after=5s 60s "${gp[@]}" \
+           --delete "${aid}" >>"${gp_delete}" 2>&1; then
+        printf 'SIO_PHYSICAL:CLEANUP_FAIL aid=%s\n' "${aid}"
+      fi
+      if ! timeout --signal=TERM --kill-after=5s 45s "${gp[@]}" --list \
+           >"${gp_list}" 2>&1; then
+        cleanup_status=1
+        break
       fi
     done
   else
@@ -76,7 +82,9 @@ cleanup() {
   fi
   if (( cleanup_status == 0 )); then
     for aid in "${fixture_aids[@]}"; do
-      if grep -Eq "^(APP|PKG): ${aid}([[:space:]]|$)" "${gp_list}"; then cleanup_status=1; fi
+      local match_status=0
+      gp_match_listing "^(APP|PKG): ${aid}([[:space:]]|$)" "$(<"${gp_list}")" || match_status=$?
+      if [[ "${match_status}" != 1 ]]; then cleanup_status=1; fi
     done
   fi
   if (( cleanup_status == 0 )); then
@@ -95,9 +103,13 @@ timeout --signal=TERM --kill-after=5s 90s "${gp[@]}" --load "${contract_cap}" \
 printf 'SIO_PHYSICAL:LOAD package=A000000151000002 result=PASS\n'
 timeout --signal=TERM --kill-after=5s 45s "${gp[@]}" --list \
   >"${gp_list}" 2>&1 || die "GPPro list after contract LOAD failed; see ${gp_list}"
-if ! grep -Fq 'PKG: A000000151000002' "${gp_list}"; then
-  die "contract LOAD returned success but package is absent from GET STATUS; see ${gp_list}"
-fi
+match_status=0
+gp_match_listing '^PKG: A000000151000002([[:space:]]|$)' "$(<"${gp_list}")" || match_status=$?
+case "${match_status}" in
+  0) ;;
+  1) die "contract LOAD returned success but package is absent from GET STATUS; see ${gp_list}" ;;
+  *) die "post-LOAD GPPro registry pattern match failed" ;;
+esac
 printf 'SIO_PHYSICAL:VERIFY package=A000000151000002 resident=1 result=PASS\n'
 timeout --signal=TERM --kill-after=5s 90s "${gp[@]}" --install "${service_cap}" \
   >>"${gp_install}" 2>&1 || die "service package INSTALL failed; see ${gp_install}"
@@ -226,9 +238,13 @@ timeout --signal=TERM --kill-after=5s 60s "${gp[@]}" \
 printf 'SIO_PHYSICAL:DELETE applet=A00000015100000301 result=PASS\n'
 timeout --signal=TERM --kill-after=5s 45s "${gp[@]}" --list \
   >"${gp_list}" 2>&1 || die "GPPro list after service DELETE failed; see ${gp_list}"
-if grep -Fq 'APP: A00000015100000301' "${gp_list}"; then
-  die "service applet is still present after GPPro DELETE; see ${gp_list}"
-fi
+match_status=0
+gp_match_listing '^APP: A00000015100000301([[:space:]]|$)' "$(<"${gp_list}")" || match_status=$?
+case "${match_status}" in
+  0) die "service applet is still present after GPPro DELETE; see ${gp_list}" ;;
+  1) ;;
+  *) die "post-DELETE GPPro registry pattern match failed" ;;
+esac
 timeout --signal=TERM --kill-after=5s 90s "${root}/tools/env" java \
   -cp "${probe_classes}" SioCrossAidPhysicalProbe "${reader_name}" --after-delete
 timeout --signal=TERM --kill-after=5s 60s "${gp[@]}" \

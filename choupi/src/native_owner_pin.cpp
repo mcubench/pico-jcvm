@@ -71,7 +71,8 @@ void runtime_RuntimeBridge_ownerPinSetTries(
       unsetenv("CHOUPI_TEST_FAIL_OWNERPIN_RESTORE_COMMIT_ONCE");
       setenv("CHOUPI_TEST_FAIL_DURABLE_COMMIT_ONCE", "1", 1);
     }
-    // DR-12-OWNERPIN-RAM: fail the decrement's allocation in flashmemory.cpp.
+    // DR-12-OWNERPIN-RAM: inject a synthetic bad_alloc before reservation.
+    // The real snapshot allocator failure is covered by the persistent unit.
     const char *alloc_hook =
         std::getenv("CHOUPI_TEST_FAIL_OWNERPIN_DECREMENT_ALLOC_ONCE");
     if (alloc_hook != nullptr && alloc_hook[0] == '1' && alloc_hook[1] == '\0' &&

@@ -53,6 +53,18 @@ before acceptance. The [manifest](fixtures/manifest.json) pins paths and hashes.
 Record the CAP version and client hash separately. CSV version labels can be
 wrong, and evidence without the client hash does not count for acceptance.
 
+## ECTester inputs
+
+The unchanged ECTester 0.3.2 CAP (`./tools/fixture-path ectester.cap`, SHA-256
+`0b4d493607dd9d4ff0234fca344a6d086c606c90670b608fad2906a4afd6d708`) and
+ECTesterReader 0.3.3 distribution (`ectester.reader`, SHA-256
+`6b8281dbfa1967733150da42f8fc9477e00ceb75877f6fdabd6b6e4667106c7c`) are
+pinned together. `tools/run-ectester-physical` compiles the repository-owned
+`ExactReader.java` with Java 8, loads the CAP with its Descriptor, and selects
+the chunked `ECTester033b` instance with the required ten-byte install params.
+Its default scope is `signature default`; the archived 12-suite campaign used a
+development store and is not standalone empty-card release acceptance.
+
 ## Diagnostic and profiling runs
 
 Use `CHOUPI_ENABLE_TEST_HOOKS=ON ./tools/build-pc --profile max_crypto`

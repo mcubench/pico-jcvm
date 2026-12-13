@@ -44,16 +44,17 @@ cleanup() {
   for package in "${loaded[@]}"; do
     timeout 60s "${gp[@]}" --delete "${package}" --force >>"${log}" 2>&1 || true
   done
-  # card_empty=1 needs a listing that succeeded and shows no package.
+  # card_empty=1 needs a successful listing and a successful absent match.
+  local match_status=0
   if ! listing="$(timeout 30s "${gp[@]}" --list 2>&1)"; then
     echo "MEASURE:CLEANUP_FAIL reason=final_listing" | tee -a "${log}"; status=1
   else
-    for package in "${loaded[@]}"; do
-      if grep -Fq "${package}" <<<"${listing}"; then
-        echo "MEASURE:CLEANUP_FAIL package=${package}" | tee -a "${log}"; status=1
-      fi
-    done
-    grep -Eq '^PKG: ' <<<"${listing}" || echo "MEASURE:CLEANUP_PASS card_empty=1" | tee -a "${log}"
+    gp_match_listing '^PKG: ' "${listing}" || match_status=$?
+    if [[ "${match_status}" == 1 ]]; then
+      echo "MEASURE:CLEANUP_PASS card_empty=1" | tee -a "${log}"
+    else
+      echo "MEASURE:CLEANUP_FAIL reason=packages_or_match" | tee -a "${log}"; status=1
+    fi
   fi
   exit "${status}"
 }
@@ -62,7 +63,13 @@ trap cleanup EXIT
 pcsc_refresh_if_reader_missing "${reader_name}"
 physical_identity "${reader_name}" "${log}"
 listing="$(timeout 30s "${gp[@]}" --list 2>&1)" || die "GPPro list failed"
-grep -Eq '^PKG: ' <<<"${listing}" && die "card has packages; start from an empty card"
+match_status=0
+gp_match_listing '^PKG: ' "${listing}" || match_status=$?
+case "${match_status}" in
+  0) die "card has packages; start from an empty card" ;;
+  1) ;;
+  *) die "initial GPPro registry pattern match failed" ;;
+esac
 "${repo_root}/tools/build-branch-rescan-probe" > "${log}.build" 2>&1 || die "probe build failed"
 
 probe_cycle() {

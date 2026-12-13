@@ -16,11 +16,18 @@
         "304",
         "305"
       ]
+    },
+    "ectester": {
+      "applet_version": "0.3.2",
+      "reader_version": "0.3.3",
+      "snapshot": "provided-20261126"
     }
   },
   "provenance": "User-supplied local distribution; bytes preserved, no download or CAP modification. Upstream notices retained where supplied; no new license assertion. The API client differs from the JCAlgTest 1.8.4 client.",
   "assets": {
     "jcalgtest.cap": "tests/fixtures/external/jcalgtest/1.8.5/AlgTest_v1.8.5_jc305.cap",
+    "ectester.cap": "tests/fixtures/external/ectester/provided-20261126/ectester222.cap",
+    "ectester.reader": "tests/fixtures/external/ectester/provided-20261126/ECTesterReader-dist.jar",
     "jcalgtest.cap.1.8.4": "tests/fixtures/external/jcalgtest/1.8.4/AlgTest_v1.8.4_jc305.cap",
     "jcalgtest.client": "tests/fixtures/external/jcalgtest/1.8.6-20261201-1155/client/AlgTestJClient.jar",
     "jcalgtest.client.1.8.4": "tests/fixtures/external/jcalgtest/1.8.4/client/AlgTestJClient_v1.8.4.jar",
@@ -59,6 +66,18 @@
     "toolchain.jc261": ".local-toolchain/java-card/provided/jc_26_1"
   },
   "files": [
+    {
+      "path": "tests/fixtures/external/ectester/provided-20261126/ectester222.cap",
+      "sha256": "0b4d493607dd9d4ff0234fca344a6d086c606c90670b608fad2906a4afd6d708",
+      "size": 17760,
+      "provided_path": "inbox/ectester/ectester222.cap (ECTester applet 0.3.2)"
+    },
+    {
+      "path": "tests/fixtures/external/ectester/provided-20261126/ECTesterReader-dist.jar",
+      "sha256": "6b8281dbfa1967733150da42f8fc9477e00ceb75877f6fdabd6b6e4667106c7c",
+      "size": 4908313,
+      "provided_path": "inbox/ectester/ECTesterReader-dist.jar (ECTesterReader 0.3.3)"
+    },
     {
       "path": "tests/fixtures/external/jcalgtest/1.8.4/AlgTest_v1.8.4_jc305.cap",
       "sha256": "cac42cd3f83e91530f4fd50ae7c3412a2035f076945e3428238f9a84534dbfad",

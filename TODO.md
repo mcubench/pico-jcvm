@@ -46,7 +46,11 @@ recorded evidence as written.
 
 ### CAPIN-03
 
-- [ ] Validate frame-owned running-package state across nested calls, exceptions, SIO and returning to the caller. Frame storage is implemented.
+- [x] Validate frame-owned running-package state across nested calls, exceptions, SIO and returning to the caller. Frame storage is implemented.
+  Independent review completed (`20261213-1134-capin03-close`). No production
+  defect found; the lightweight test filesystem stub now supplies the read API
+  needed by current JC array recovery. Native, same-CAP and cross-AID controls
+  pass on merged source, and the existing exact-image physical evidence stands.
   Validated (`20261213-0829-capin03-package-state`): native pop/unwind restores
   caller package IDs, failed method entry preserves the caller, and 32 stack
   checks pass. Same-CAP returns and cross-AID exception/context restoration
@@ -69,11 +73,11 @@ recorded evidence as written.
 
 ### CAPIN-05
 
-- [ ] Reconcile the older unrelated-receiver regression with current LOAD rejection. Establish whether separate runtime receiver coverage is still required. Reconciled (`20261212-0945-capin05-receiver-reconcile`): LOAD does not reject receiver mismatches, so runtime coverage is required. The receiver fixtures pass on a telemetry PC build, and their oracle now names that prerequisite. The seven receiver CAPs also fail SELECT with 6F00 and recover on 07E7 (`20261212-0949-capin05-receiver-physical`); awaiting independent review.
+- [x] Reconcile the older unrelated-receiver regression with current LOAD rejection. Establish whether separate runtime receiver coverage is still required. Reconciled (`20261212-0945-capin05-receiver-reconcile`): LOAD does not reject receiver mismatches, so runtime coverage is required. The receiver fixtures pass on a telemetry PC build, and their oracle now names that prerequisite. The seven receiver CAPs also fail SELECT with 6F00 and recover on 07E7 (`20261212-0949-capin05-receiver-physical`). Independent review closed (`20261213-1308-capin05-close`): runtime guards and fixture oracles have no scoped must-fix defect; the physical wrapper now propagates generator failure, requires exact case counts, treats registry matcher errors as failure and proves final package absence. The harness-only changes have host red/green evidence; no new physical run is claimed.
 
 ### CAPIN-06
 
-- [ ] Independently review admission and runtime dispatch coverage. Retain the identity and scope of the ECTester evidence and resolve its fixture pin before treating it as release evidence.
+- [x] Independently review admission and runtime dispatch coverage. Retain the identity and scope of the ECTester evidence and resolve its fixture pin before treating it as release evidence. Closed (`20261213-1321-capin06-close`): receiver/nargs, opcode-specific StaticMethodref admission and bounded telemetry checks pass independent review. The unchanged ECTester 0.3.2 CAP and Reader 0.3.3 JAR are hash-pinned, and the runner builds its exact-reader launcher from repository source. Existing normal ARM evidence retains its original scope; the archived 12-suite development-store campaign is not standalone empty-card release acceptance.
 
 ### CAPIN-08
 
@@ -108,7 +112,7 @@ recorded evidence as written.
 
 ### RV-20261103-28
 
-- [ ] Finish malformed-bytecode and field-kind acceptance. Keep direct native opcode execution forbidden for uploaded CAPs.
+- [x] Finish malformed-bytecode and field-kind acceptance. Keep direct native opcode execution forbidden for uploaded CAPs. Umbrella review closed (`20261213-1330-rv28-close`): current native-opcode, parser/fuzz, method/branch bounds and runtime field-kind suites pass, with controlled physical malformed-CAP and exception-field evidence retained. The trust model now distinguishes Descriptor-present declared-type checks from Descriptor-free limits. Residual exact method-start/legacy-restore work belongs to CAPIN-01, untaken branch/handler admission to CAPIN-08, and remaining fuzz/caller-state/private-operation work to HARD-01; no unowned RV-28-only case remains.
 
 ### HARD-01
 
@@ -169,7 +173,41 @@ recorded evidence as written.
   --physical CSV` after shared PC/SC is released (`20261213-0803-javacardxsec-oracle`).
 - [ ] Finish the remaining physical deploy coverage and the JavacardxSec retest. Maintain area/profile results and use the pinned current JCAlgTest CAP/client. Reuse T8 for completed static performance campaign evidence and investigate only outstanding unexpected results.
   **In progress (Codex).** Reconcile the JavacardxSec retest inputs and physical acceptance path.
+- [x] Retest the unchanged API 3.0.5 Service CAP on the normal native BasicService image. All 124 calls passed on EE11, and cleanup restored the exact starting registry (`20261212-2025-api03-service-results`).
+- [x] Repair exact-reader selection in the API deploy wrapper. An absent reader is refused before deployment, and the normal EE11 exact-reader Service check passed 124 calls with cleanup (`20261212-2032-api03-reader-results`).
+- [x] Run the pinned API 3.0.5 Core, Multi and Ext deploy scenarios on the normal ARM image. EE11 passed 277 calls and reported 14 documented unsupported cases. All three packages deployed and were removed, restoring the starting registry (`20261213-0702-api03-core-results`).
+- [x] Check the pinned optional Javacardx, JavacardxExt and JavacardxInt deploy outcomes. On normal EE11, each CAP loaded, INSTALL returned the expected `6A88`, and rollback restored the starting registry (`20261213-0710-api03-optional-results`).
 - [x] Run physical `ALG_SUPPORT_EXTENDED` with the pinned jc305 CAP/client. On normal EE11, all 8,626 row identities matched the reference and all 259 declared capabilities matched. The three `Cipher.getInstance` AES-CTR, AES-CBC and DES-CBC `PAD_NOPAD` rows returned yes. Cleanup restored the starting registry (`20261213-0733-api03-extended-results`).
+- [x] Rerun jc305 `ALG_SUPPORT_EXTENDED` with the new reference and current
+  image/manifest. The saved 2026-12-01 VPCD report matches all 8,626 row
+  identities. After resolving the report naming discrepancies, it still has
+  110 error statuses and 33 missing declared identities. Its plain VPCD log
+  records 110 out-of-flash events. Use the RP2350 overlay with object deletion
+  for the rerun. A replay through APDU 538 recovered the first resource failure
+  and confirmed that the 15 PQCKeyFactory/KEM `6A86` responses persist with
+  storage headroom. Resolve the baseline/preview evidence boundary for the
+  full support comparison. See `20261203-1330-jcalgtest-overlay-prefix` in
+  [progress.md](progress.md).
+  **Rerun 2026-12-12 (`20261212-1306-jcalgtest-extended-overlay`), overlay with object deletion, current source:**
+  8,626 rows match; 15 error statuses (12 PQCKeyFactory and 3 KEM `6A86`,
+  down from 110) and no out-of-flash events (storage peak 15%). Declared
+  support: 11 missing, 10 unexpected. Reconciled in `20261212-1326-jcalgtest-declared-support`: the
+  manifest now uses the pinned client's PQC row names and drops rows the
+  client never prints (AES-512, CCM/GCM through the 3-argument factory); the
+  comparator maps the 4-argument HMAC rows. The emulator's ALG_TRNG row is
+  hardware-only. The jc305 comparison skips PQCKeyFactory and KEM, which the
+  1.8.5 CAP does not test (`6A86`); the jc32 variant checks them. The same
+  report now passes: 257/257 declared rows, no errors.
+- [x] Complete physical evidence for the parameterized Cipher factories.
+  The comparator now preserves their declared identities. Fresh overlay
+  probes passed for the CFB/XTS parameterized factories and the CCM/GCM
+  AEADCipher factories. The pinned extended client omits the CCM/GCM
+  parameterized Cipher rows. See `20261203-1333-jcalgtest-cipher-factory-rows`
+  in [progress.md](progress.md).
+  Physical (`20261212-1305-cipher-factories-physical`): `tools/test-cipher-factories-physical` sends the same
+  four probes with the pinned 1.8.5 CAP; CFB, XTS, CCM and GCM report support
+  with 9000 on 07E7. The client's missing CCM/GCM extended rows stay a client
+  limitation.
 
 ### PROFILE-01
 - [ ] Finish native API migration. The inventory now checks that the generated
@@ -400,6 +438,8 @@ for formal applicability and judgments.
 
 ## Host and integration
 
+- [x] **RV-20261106-20.** The README now identifies the full ARM VM cycle, required runtime markers, and smoke aliases. Confirmed against wrapper help and EE11 normal max_crypto cycle evidence (`20261213-0703-rv20-cycle-results`).
+
 ### RENAME-01
 
 - [ ] Complete the [owner-side cutover](.agent/EXT_REQUESTS.md#pico-jcvm-cutover-20261130--github-and-workspace-rename).
@@ -489,13 +529,12 @@ failing regression first. Batch hardware under REVIEW-FIX-HW-BATCH-20261206 in
 
 ### REV6-A1
 
-**In progress (Kimi, 2026-12-12, `20261212-1823-rev6-a1-candidate`).**
-Review the library-static rollback oracle and run the current-candidate
-physical controls; formal security verdicts remain with the designated reviewer.
-The independent source review and the maintained sibling, foreign-package
-denial and INSTALL rollback checks are recorded in
-`20261211-2203-rev6-a1-review`. The current candidate still needs those
-physical controls and the SIO check under REVIEW-FIX-HW-BATCH-20261206.
+Current-candidate controls passed in `20261212-1929-rev6-a1-active-install`
+and `20261212-1947-rev6-a1-physical`. The install-time active-context fix has
+an exact post-`Registry.put()` oracle, failed-instance absence check, rollback
+and foreign-package denial controls on normal max_crypto F42D hardware. An
+independent static re-review found no remaining defect in these paths; formal
+security verdicts remain with the designated reviewer.
 Collect the creator-owned static-write flash metrics separately on a
 profiling image. Pre-fix persisted static references need their own
 provenance and restore assessment if an upgrade path is claimed.
@@ -632,50 +671,68 @@ without changing independent or formal verdicts.
   07E7 both the GC run and no-GC control pass storage, cold restart and PIN
   validation but return `6F00` at the final foreign-root read. Diagnose restored
   root/native-session state first; the current result is not GC-specific.
-- [ ] **DR-12-THROW-RESERVE · RV17-OOM · SEC_INV_015 / SEC_INV_017.**
-  Implemented, awaiting independent review. Daily review 2026-12-12 finding
-  2: a scope entered without the 1 KiB throw reserve panicked on its own
-  `throw std::bad_alloc()`. Exception objects now fall back to static slots
-  (`20261212-0736-dr12-throw-reserve`). The diagnostic regression panicked
-  before the fix and recovered after it on 07E7. More than four live
-  exception objects on an exhausted heap and dependent exceptions still panic.
-  Daily review 2026-12-13 finding 1 corrected (`20261213-0714-dr13-exception-header`):
-  the measurement probe now places the ABI header inside the final slot. The
-  pre-fix regression showed a 128-byte write into the preceding slot (not
-  outside the whole slot array); the fixed canary and all-slot free/reuse test
-  passes under ASan/UBSan. Diagnostic 22A9 heap exhaustion reported two
-  allocation-failure recoveries without panic, and the restored normal UF2
-  `1e4fa5e2…f9` passed the full 18-check cycle. Awaiting independent review.
-- [ ] **DR-12-OWNERPIN-RAM · REV6-B13 · SEC_INV_015 / SEC_INV_017.**
-  Implemented, awaiting independent review. Daily review 2026-12-12 finding
-  1: the durable PIN write allocated outside a recovery scope. The
-  before-image is fixed storage and snapshot space is reserved in a scope
-  before the write (`20261212-0758-dr12-ownerpin-ram`). The emulator
-  regression returns NO_RESOURCE with the count unchanged; ARM injection
-  is not available.
-- [ ] **DR-12-LEGACY-MIGRATION · RV17-OOM · INV-13/14 / SEC_INV_005/017.**
-  Implemented, awaiting independent review. Daily review 2026-12-12 finding
-  3: a failed legacy array migration left the live array on an orphaned new
-  body. It now rolls back like a fresh promotion and restores the legacy tag
-  (`20261212-0808-dr12-legacy-migration`). December 13 finding 5 corrected:
-  the legacy-tag deep copy now runs inside a recovery scope before identity
-  allocation. Its exact allocation regression failed with raw `bad_alloc`
-  before the fix and returns NO_RESOURCE with unchanged live/legacy state after
-  it (`20261213-1212-dr12-legacy-tag-copy`). Normal 07E7 cycle passed 18/18.
-  Open: a legacy primitive array
-  stored into its own field fails with `RuntimeException`, because a
-  persistent array cannot be re-serialized from flash. Physical evidence
-  needs legacy storage.
-- [ ] **DR-12-TEST-ORACLES · CAPIN-05/06 · INV-27 / SEC_INV_009.**
-  Implemented, awaiting independent review (`20261212-0816-dr12-test-oracles`).
-  Daily review 2026-12-12 findings 4–6: ECTester suites now need nonempty
-  results within `tests/hardware/ectester_baseline.tsv`, cleanup is armed
-  only after a confirmed absent package and its failure fails the run, and
-  the CAPIN-05 refusal must be `6F00`. Finding 7: the library-static
-  failing install must be `6A80`, and on VPCD must fail inside `install()`
-  (`20261212-0823-dr12-libstatic-oracle`).
-- [ ] **DR-12-WRAPPER-CLEANUP · INV-27.** Findings 11–13 implemented,
-  awaiting independent review (`20261212-0821-dr12-wrapper-cleanup`).
+- [x] **DR-12-THROW-RESERVE · RV17-OOM · SEC_INV_015 / SEC_INV_017.**
+  Independent review and correction completed (`20261213-0755-dr12-throw-review`,
+  `20261213-0755-dr12-throw-accept`). The ABI probe header now stays inside its
+  own slot. The diagnostic regression keeps six primary and six dependent
+  exceptions active together, requires exhausted exception-sized heap and
+  twelve occupied static slots, checks the probe canary and resets per run.
+  Red images fail twice with `slots=12 selftests=0`; the corrected image passes
+  with `slots=12 selftests=1` and cleanup. Independent re-review found no
+  remaining scoped defect. Normal committed-source F42D UF2 `83111517…937c`
+  passed no-debug and all 18 runtime checks. The bounded fallback still leaves
+  oversized objects and exhaustion beyond sixteen slots to the original
+  allocator; no formal security verdict changed.
+- [x] **DR-12-OWNERPIN-RAM · REV6-B13 · SEC_INV_015 / SEC_INV_017.**
+  Independent review and correction completed (`20261213-0839-dr12-ownerpin-fix`,
+  `20261213-0859-dr12-ownerpin-accept`, `20261213-0927-dr13-cipher-profile-close`).
+  Only pre-existing records reserve and refresh the fixed two-byte before-image;
+  transaction-created records disappear on abort. Real host allocator tests cover
+  unused new snapshots, reserve failure and nonallocating assignment.
+  Persistent-field case 205 returns `00010301019000` on VPCD, profiling ARM and
+  normal ARM, with post-abort null. Profiling case 205 measured
+  `sync_bytes=0 journal_bytes=768`; normal max_crypto F42D UF2 `345f2b46…c1ee`
+  passed no-debug, all 18 runtime checks and the full 129-check physical suite
+  with cleanup. ARM low-RAM injection and power-tear evidence remain open.
+- [x] **DR-13-CIPHER-CLEARKEY-NORMAL · profile mismatch, no firmware defect.**
+  Diagnosis completed (`20261213-0927-dr13-cipher-profile-close`). The failing
+  controls used `profile=baseline`, whose generated support header correctly sets
+  `JC_SUPPORT_CIPHER_AES_ECB_NOPAD=0`; case 160 therefore throws
+  `CryptoException.NO_SUCH_ALGORITHM` in `Cipher.getInstance`, before clearKey.
+  Normal max_crypto UF2 `345f2b46…c1ee` passed the unchanged full 129-check
+  physical suite, including case 160 `019000` and case 205 `00010301019000`.
+  The temporary stage/reason probe was reverted; no product source changed.
+- [x] **DR-12-LEGACY-MIGRATION · RV17-OOM · INV-13/14 / SEC_INV_005/017.**
+  Scoped implementation and independent review completed
+  (`20261213-1124-dr12-legacy-accept`). Legacy migrations use a distinct body
+  marker; allocation failure is recoverable, abort reattaches the retained
+  handle, immediate store retries recover without a prior read, and ordinary
+  primitive/reference arrays rebuild their own RAM contents. Red/green host
+  regressions and merged persistent/overlay suites pass. Normal max_crypto
+  F42D UF2 `3223a8da…3828` passed 18 runtime checks and the current 76-check
+  physical suite with cleanup. Direct physical legacy-storage replay and its
+  exact FS_APDU metrics remain under PERSIST-02 and still need pre-migration
+  storage; no archived input currently provides it.
+- [x] **DR-12-TEST-ORACLES · CAPIN-05/06 · INV-27 / SEC_INV_009.**
+  Scoped review and oracle closure completed (`20261213-0731-dr12-oracle-review`).
+  ECTester suites require nonempty results within
+  `tests/hardware/ectester_baseline.tsv`; cleanup is armed only after confirmed
+  package absence and cleanup failure fails the run. The library-static oracle
+  proves entry, post-`Registry.put()` execution, exact `6A80`, no failed
+  instance and rollback. Independent review found that the VPCD CAPIN-05 case
+  still accepted any INSTALL refusal; it now requires the emitted `sw=6F00`.
+  The focused VPCD case and normal F42D malformed-CAP controls pass: 36 LOAD
+  refusals, eight controlled runtime failures and one exact INSTALL refusal.
+  ECTester report completeness and diagnostic-wrapper acceptance gating remain
+  separate evidence limits; no formal security verdict changed.
+- [x] **DR-12-WRAPPER-CLEANUP · INV-27.**
+  Scoped implementation and independent review completed
+  (`20261213-1105-dr12-wrapper-fix`). Five custom wrappers preserve and handle
+  registry matcher status 0/1/>1; the SIO post-DELETE error injection is a
+  discriminating red/green regression. The maintained VPCD caller bypasses only
+  physical identity/refresh and passes DELETE cleanup; physical SIO passes with
+  exact identity and cleanup. Final wrapper checks pass 30/30 and independent
+  re-review reports no remaining scoped defect (`20261213-1105-dr12-wrapper-fix`).
   Finding 15 (branch-rescan sample and payload checks) also implemented
   (`20261212-0826-dr12-branch-rescan`), and finding 16 for ten wrappers
   (`20261212-0827-dr12-wrapper-identity`): `physical_identity` in
@@ -717,9 +774,7 @@ without changing independent or formal verdicts.
 
 See the [review](docs/archive/review_20261106.md) and [detailed cases](.agent/archive/2026-11-21-backlog-compaction/TODO.md#open-review-acceptance--2026-11-06).
 
-- [ ] **RV-20261106-01 — Contain opcode-fetch exceptions inside interpreter recovery.** Owner: HARD-01 / RV-20261103-28. Source fix and PC VPCD recovery pass: fall-through, truncated operand, and zero-length Descriptor method-body mutations each return a controlled status; manager reselection and subsequent GP GET DATA succeed (`9000`). Physical acceptance passed on F42D 2026-12-01 (`tools/test-cap-malformed-physical`): truncated-operand and zero-length-body images are rejected at LOAD; fall-through and the two runtime exception-handler images install, fail `process` with 6F00, and the ISD and applet stay selectable (GP GET DATA 9000). Keep open for the remaining caller-state coverage. [R01](docs/archive/review_20261106.md#r01--p1-opcode-fetch-failure-escapes-the-interpreters-exception-boundary)
-  Physical caller-state controls pass on normal 07E7 c08437f5 before and after
-  a 65-frame overflow (`20261213-0909-capin04-frame-caller-physical`). Awaiting review.
+- [x] **RV-20261106-01 — Contain opcode-fetch exceptions inside interpreter recovery.** Owner: HARD-01 / RV-20261103-28. Independent review closed (`20261213-1337-rv01-close`): frame lookup, opcode fetch, decode, execution and exception dispatch stay inside the recovery boundary, and bounded unwind preserves the caller. Malformed PC/physical cases return controlled statuses with manager recovery. Normal 07E7 UF2 c08437f5 passed 6/6 depth/retry and nested caller-local/root controls before and after overflow (`20261213-0909-capin04-frame-caller-physical`); current host stack guards pass 32/32 and RMI caller/root checks pass. No new hardware run was required for this review. [R01](docs/archive/review_20261106.md#r01--p1-opcode-fetch-failure-escapes-the-interpreters-exception-boundary)
 
 - [ ] **RV-20261106-02 — Correct nested frame unwinding direction.** **In progress (Codex, 2026-12-12).** Review nested Java exception dispatch and caller-state coverage. Owner: CTX-01 / HARD-01. Preserve caller PCs/locals/roots when trimming nonzero-depth stacks; cover Java/ISO errors, allocation failure and timeout through multiple nested callbacks. Historical `pop_back()` versus `emplace_front()` defect; current source now uses front removal. [R02](docs/archive/review_20261106.md#r02--p1-nested-failure-cleanup-removes-callers-instead-of-callees)
   The interpreter scope now preserves nested caller AIDs (FW-18). Host
@@ -728,18 +783,12 @@ See the [review](docs/archive/review_20261106.md) and [detailed cases](.agent/ar
 
 - [ ] **RV-20261106-05 — Keep persistent field caches unchanged when a write fails.** **In progress (Codex, 2026-12-11).** Owner: PERSIST-03. The host transaction suite now catches a failed reference alias write after staging the replacement array body. It verifies the old reference in cache and durable storage, commit of an earlier scalar write, reclamation of the unlinked array, and restore of both fields from durable records. Continue the scalar/int/reference capacity, allocation and serialization matrix and verify applet-level and physical recovery. Failed integer snapshot allocation now preserves the canonical cache and an earlier short write through commit/reopen; applet case 205 passes fresh and cold restore (`20261213-1643-rv05-snapshot-allocation`). Physical allocation injection remains open. [R05](docs/archive/review_20261106.md#r05--p1-failed-persistent-setters-publish-cache-changes-before-storage-succeeds)
 
-- [ ] **RV-20261106-07 — Measured, awaiting independent review.** Owner: HARD-01. Self/two-class cycles are refused at LOAD on VPCD and 07E7 (`20261212-0849-rv07-two-class-cycle`). A valid 16-level fixture now covers allocation, casts, inherited dispatch, field layout and superclass calls. VPCD passes 8/8; normal 07E7 passes 12/12 with recovery and cleanup. Eight physical deep sums took 20.858–21.231 ms (median 20.978 ms) on UF2 `659d5c78…7093` (`20261212-1915-rv07-deep-chain`). A 64-level exploratory fixture reached controlled `StackOverflowException` on diagnostic VPCD without hanging; physical rejection at that depth is not covered. [R07](docs/archive/review_20261106.md#r07--p1-several-superclass-walks-can-loop-inside-one-native-operation)
+- [x] **RV-20261106-07 — Bounded superclass traversal accepted.** Owner: HARD-01. Independent review closed (`20261213-1342-rv07-close`): class casts, interface walks, allocation/field layout, method resolution and field-token flattening all cap traversal at 256; self/two-class cycles are refused at LOAD on VPCD and 07E7. The valid 16-level fixture passed 8/8 VPCD and 12/12 normal physical checks, covering allocation, casts, inherited dispatch, fields, superclass calls and recovery; eight deep sums had 20.978 ms median latency (`20261212-1915-rv07-deep-chain`). The exploratory 64-level controlled rejection remains diagnostic-VPCD-only, not a physical claim. [R07](docs/archive/review_20261106.md#r07--p1-several-superclass-walks-can-loop-inside-one-native-operation)
 
-- [ ] **RV-20261106-08 — Implemented, awaiting independent review.** Live Cipher workspace references now mirror persistent transient identities in native-session fields, so transaction rollback cannot pair an old array with nontransactional counters or resized key state. The 42-scenario update/abort/final matrix covers DES/AES CBC/ECB paddings, CTR/CFB/XTS/GCM/CCM and AES/RSA key-size changes; symmetric 2,197 and asymmetric 4,725 regressions pass. The restored-record inventory checks all 18 operational fields as zero-payload CLEAR_ON_RESET identities. Normal 07E7 cycle and focused physical 45/45 pass on UF2 `659d5c78…7093` (`20261212-1715-rv08-cipher-lifetime`). Owner: PROFILE-01 / PERSIST-02. Independent review and physical power-removal restore remain. [R08](docs/archive/review_20261106.md#r08--p1-cipher-operational-byte-arrays-still-have-persistenttransactional-lifetime)
+- [x] **RV-20261106-08 — Cipher workspace lifetime independently reviewed.** Closed (`20261213-1405-rv08-close`): operational arrays remain CLEAR_ON_RESET transient identities paired with live native-session references, so abort cannot restore an old array beside nontransactional counters or resized key state. The 42-scenario update/abort/final matrix, focused lifecycle 37/37 and workspace inventory 13/13, symmetric 2,197/2,197, asymmetric 4,725/4,725, AES-CTR 10/10 and selftest 3/3 checks pass. Four crypto VPCD callers now use the runner's fresh blank-memory default instead of requiring an unrelated JCAlgTest artifact. Existing normal 07E7 cycle and focused physical 45/45 evidence on UF2 `659d5c78…7093` stands (`20261212-1715-rv08-cipher-lifetime`). Actual USB power-removal restore remains under PERSIST-02; host allocation-failure coverage is under RV17-OOM. [R08](docs/archive/review_20261106.md#r08--p1-cipher-operational-byte-arrays-still-have-persistenttransactional-lifetime)
 
 - [ ] **RV-20261106-17 — Measure handle lookup and worst-case GC scaling.** **Measured (`20261211-0645-rv17-heap-graph-measure`, `tools/measure-heap-graph-physical`, 22A9 normal UF2):** median APDU latency for a wide persistent `Object[N]` of `byte[1]` leaves: N=64/128/256/512 collect 138/242/523/2754 ms, walk 59/116/305/3702 ms (p95 = median; 9 rounds). 8-node chains (forward and reverse): collect 68 ms, walk 36 ms. Replacing the heap's slot `List` with an indexed `std::vector` cut emulator build time 4.5x but changed hardware latency by under 2% at every N, so it was reverted: list lookup is not the hardware bottleneck. The superlinear jump between N=256 and 512 is in persistent graph materialization and is not yet attributed; a rerun on the same firmware after package delete/reinstall (`20261211-0727-rv17-oom-root-cause`) gave N=512 collect 1.40 s and walk 0.97 s (p95 2.33 s), 2-4x below the first run, so the cost depends on storage state. A RAM-only 1024-leaf build (probe kind 3) takes 610 ms. Persistent array chains fail past about 14 levels (tag path exceeds `TAG_MAX_LENGTH`, IOException). N=1024 in one APDU panicked; after RV17-OOM it builds (collect 8.6 s, walk 12.1 s, `20261211-1558-rv17-promotion-rollback`).
-- [ ] **RV17-OOM — Implemented, awaiting independent review.** Persistent
-  graph publication now rolls back before the alias becomes visible
-  (`487e7c0b`, `20261211-1558-rv17-promotion-rollback`). Host regressions
-  cover allocation failure and rollback. Normal ARM built the 1,024-leaf
-  graph and recovered after a later flash-full refusal. ARM RAM exhaustion
-  inside promotion and legacy-array retagging during failed publication
-  remain unverified. Owners: PERSIST-01 / API-01 / EMU-01.
+- [x] **RV17-OOM — Persistent publication rollback independently reviewed.** Closed (`20261213-1500-rv17-oom-close`): legacy object migration now uses fresh-body rollback, restores the original header if the second alias fails, translates every injected allocation failure to NO_RESOURCE, and cleans up nested legacy bodies outside the outer promotion prefix. Discriminating red regressions preceded each fix; the final persistent suite and RP2350 overlay pass, including long noncompressible legacy tags and immediate retry. Normal 07E7 cycles pass with 18 runtime checks, the focused physical suite passes 76/76 with cleanup, and no-debug checks pass. Profiling graph traffic is 60 APDUs with `sync_bytes=0` and `journal_bytes=12032`. Actual ARM RAM exhaustion inside promotion and direct pre-migration legacy-store replay remain unclaimed physical evidence gaps under PERSIST-01/02; the host injection and normal graph run do not claim those cases. Owners: PERSIST-01 / API-01 / EMU-01.
 - [ ] **RV17-RECLAIM — Implemented, awaiting independent review.** Capped
   passes handle dangling aliases after reclaiming their targets
   (`51276596`, `20261211-1637-rv17-reclaim-dangling-alias`). Host regression

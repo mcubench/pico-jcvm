@@ -94,8 +94,8 @@ def main() -> int:
     )
     parser.add_argument(
         "--inject-ownerpin-decrement-alloc", action="store_true",
-        help=("DR-12-OWNERPIN-RAM: with a CHOUPI_ENABLE_TEST_HOOKS PC build, fail "
-              "the allocation of case 187's retry-count decrement"),
+        help=("DR-12-OWNERPIN-RAM: with a CHOUPI_ENABLE_TEST_HOOKS PC build, inject "
+              "a synthetic bad_alloc at case 187's durable decrement boundary"),
     )
     parser.add_argument(
         "--inject-ownerpin-restore", action="store_true",
@@ -479,6 +479,8 @@ def main() -> int:
                     (186, bytes((1, 3, 1, 3, 1, 2, 0, 0, 0, 0, 0, 3, 0, 3, 0)),
                      "OwnerPIN success, failed charging, blocking and reset survive commit and abort"),
                     (187, b"\x00\x01\x03\x01", "OwnerPIN validated-state allocation positive control"),
+                    (205, b"\x00\x01\x03\x01\x01",
+                     "persistent new PIN checks durably and abort rolls back its creation"),
                     (188, b"\x01" if os.environ.get("PICO_JCVM_TEST_OBJECT_DELETION") == "1" else b"\xe6",
                      "deleting one PIN preserves another PIN's validation (E6 when deletion is unavailable)"),
                     (189, b"\x00\x01", "a replacement PIN starts unvalidated"),
@@ -564,8 +566,10 @@ def main() -> int:
                               "is contained and the session recovers")
                         continue
                     if p1 == 187 and args.inject_ownerpin_decrement_alloc:
-                        # NO_RESOURCE before the decrement is durable: no
-                        # comparison, the count stays 3 and the PIN unvalidated.
+                        # Synthetic bad_alloc checks exception translation only:
+                        # no comparison, count 3 and unvalidated. The real
+                        # snapshot reserve/assign allocator regression is in
+                        # tools/test-persistent-transaction.
                         injected = exchange(connection, bytes((0x80, 0, p1, 0, 0)),
                                             "OwnerPIN decrement allocation fails")
                         after = exchange(connection, bytes((0x80, 0, p1, 0, 0)),
@@ -573,7 +577,7 @@ def main() -> int:
                         if injected != b"\xe5\x00\x03\x00" or after != expected:
                             raise RuntimeError(
                                 f"{label}: injected={injected.hex()} after={after.hex()}")
-                        print(f"TEST:PASS {label}: a failed decrement allocation is "
+                        print(f"TEST:PASS {label}: synthetic durable bad_alloc is "
                               "NO_RESOURCE, uncharged and recovers", flush=True)
                         continue
                     if p1 == 187 and args.inject_ownerpin_restore_commit:

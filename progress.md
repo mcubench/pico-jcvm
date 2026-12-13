@@ -47152,6 +47152,29 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Decision: Windows and physical execution of this exact image remain pending.
 - Artifacts/logs: `build/external-test/pico-jcvm-max_crypto-arm-pico2-683cb68b_20261212.zip`, its checksum and unpacked directory, and `build/windows-external-683cb68b-{build,recheck,package}.log`.
 
+## 2026-12-12 Fix install-time foreign static writes 66 min
+
+- Step-Id: `20261212-1929-rev6-a1-active-install`
+- Task: REV6-A1, SEC_INV_001/002, INV-14/19.
+- When: '2026-12-12 18:23 CET' - '2026-12-12 19:29 CET'
+- Model: `kimi`
+- Change: Prefer the live active package context when resolving an applet heap for a foreign static reference. An INSTALL context is live but need not be retained, so the previous lookup rejected a valid creator-owned array before the fixture's explicit throw. Strengthen the oracle with staged non-transactional OwnerPIN checks after entry, allocation and `Registry.put()`, and assert that GET STATUS contains no failed instance.
+- Validation: Before the context fix, the staged regression left three of five PIN tries (entry and allocation ran, `Registry.put()` threw SecurityException at opcode 7F) and failed as intended. After the fix, `tools/test-same-cap-library-static-vpcd` passed 10/10: the post-write marker ran, INSTALL returned 6A80, no instance remained and the prior static value was restored. `tools/test-sio-cross-aid-vpcd` passed 35/35, 11/11 and 1/1. The normal max_crypto ARM build and `tools/test-no-debug-traces --arch arm` passed on UF2 SHA-256 `01916122ca90047c751e9016b462aa1ee46b440df8540fe8c2c7cde7391d0a5d`.
+- Result: The failing install now executes the intended static write and explicit throw, then rolls back the persistent static replacement without registering an instance. The owner-heap identity and firewall checks remain in force.
+- Decision: Run the committed-image ARM cycle and physical REV6-A1/SIO controls next; leave formal review verdicts to the designated reviewer.
+
+## 2026-12-12 Validate install rollback on the committed physical image 18 min
+
+- Step-Id: `20261212-1947-rev6-a1-physical`
+- Task: REV6-A1, SEC_INV_001/002, INV-14/19/27.
+- When: '2026-12-12 19:29 CET' - '2026-12-12 19:47 CET'
+- Model: `kimi`
+- Change: Validate committed source `c0077c54801781583473dc5a74a3e1e88300b3e6` and record the independent static re-review. No product source changed in this step.
+- Validation: Normal max_crypto ARM build passed. F42DD9D07D6D2B07, reader suffix `02 00`, completed 18 `TEST:PASS choupi_runtime` checks and `CYCLE:PASS` on UF2 SHA-256 `0f3d5f6a79a08a0fb29ead4b56c83a2fc136e84b7d8a95e2a95f96d38c8b9094`, CPLC source ID `0xC0077C5480178158`. The strengthened physical REV6-A1 run passed all three sessions, the exact post-`Registry.put()` PIN marker `029000`, INSTALL `6A80`, failed-instance absence, restored static value `0100669000`, foreign-package `7101`, and cleanup. The physical cross-AID SIO matrix and cleanup passed. All 102 fixture pins and the exact-UF2 no-debug check passed. A default baseline build stopped on the pre-existing unused `algorithm` variable at `choupi/src/native_signature.cpp:970`; no source was changed for that unrelated profile failure.
+- Result: The committed candidate has normal-hardware evidence for the repaired install-time foreign static write and rollback oracle. The first physical invocation imported the older main-checkout vector file and omitted the new marker; it was not accepted as evidence. Rerunning from the isolated checkout generated all ten APDU steps and passed.
+- Decision: Current-candidate REV6-A1 controls are complete. Formal security verdicts remain with the designated reviewer; profiling flash metrics remain separate follow-up work.
+- Artifacts/logs: `artifacts/logs/cycle-choupi-20261212T184254Z.log`, `artifacts/logs/same-cap-library-static-physical-20261212T184530Z.log`, `artifacts/logs/sio-cross-aid-physical-20261212T184606Z.log`, `artifacts/logs/build-arm-max-crypto-20261212T1938-rev6-a1.log`, `artifacts/logs/build-arm-20261212T1938-rev6-a1.log`.
+- Artifacts/logs: `artifacts/logs/same-cap-library-static-vpcd-20261212T180930Z.log` (red), `artifacts/logs/same-cap-library-static-vpcd-20261212T182550Z.log` (green).
 ## 2026-12-12 Record the Windows focused DELETE pass 4 min
 
 - Step-Id: `20261212-1827-windows-focused-delete`
@@ -47194,6 +47217,16 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   - `pqcperf_20261212_185011.zip` `3c17c3f0042abf5d344fcc7f9e073748a39007845efd7a69ac18a75076225f3d`
   - `jcmathlib_20261212_190023.zip` `15fcf0af51b03aeed5d2da3ba06709971ba3b538c2f816c8fb48f63e277d616b`
 
+## 2026-12-12 Integrate REV6-A1 evidence with remote main 3 min
+
+- Step-Id: `20261212-1951-rev6-a1-main-integration`
+- Task: REV6-A1 session continuity.
+- When: '2026-12-12 19:48 CET' - '2026-12-12 19:51 CET'
+- Model: `kimi`
+- Change: Merge `origin/main` into the verified REV6-A1 commits and resolve the append-only progress conflict by retaining both sides. Preserve the other session's native Cipher changes, Windows records and handoff state.
+- Validation: `git diff --check` passed before merge completion. The implementation and physical-evidence commits each passed `tools/check-step-metadata`; no merged product file conflicts occurred.
+- Result: Local main integration contains the validated install-time context fix and all concurrent remote work.
+- Decision: Push the integrated history; no additional hardware result is claimed for the merge-only source identity.
 ## 2026-12-12 Measure deep superclass execution and recovery 24 min
 
 - Step-Id: `20261212-1915-rv07-deep-chain`
@@ -47233,6 +47266,26 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Decision: Keep STORE-01 in progress until the combined two-sweep inventory run completes.
 - Artifacts/logs: `build/store-compaction-{full,inventory,full-inventory}.log` and their referenced result directories in `build/native-object-isolated`.
 
+## 2026-12-12 Integrate newly advanced remote main 1 min
+
+- Step-Id: `20261212-1956-rev6-a1-remote-refresh`
+- Task: REV6-A1 session continuity.
+- When: '2026-12-12 19:55 CET' - '2026-12-12 19:56 CET'
+- Model: `kimi`
+- Change: Integrate the five remote commits that advanced while push permission was unavailable. Preserve both sides of the append-only progress conflict and all remote handoff, fixture and tool changes.
+- Validation: No product-source conflict occurred; `git diff --check` passed before committing the merge.
+- Result: The validated REV6-A1 history is integrated by merge with current remote tip `95e74d7f` without discarding concurrent work.
+- Decision: Publish the fast-forwardable integrated history, then claim the next unclaimed task.
+
+## 2026-12-12 Record remote refresh merge resolution 2 min
+
+- Step-Id: `20261212-1958-rev6-a1-merge-record`
+- Task: REV6-A1 session continuity.
+- When: '2026-12-12 19:56 CET' - '2026-12-12 19:58 CET'
+- Model: `kimi`
+- Change: Record the merge-only commit's conflict resolution in a non-merge follow-up so repository metadata validation can inspect the added progress record.
+- Validation: `git diff --check` and the staged merge whitespace check passed before merge commit `69745794`. No source conflicts or unresolved files remained.
+- Result: Remote refresh integration and its evidence record are complete; no additional hardware result is claimed.
 ## 2026-12-12 Measure focused RESOURCE-02 record reuse on hardware
 
 - Step-Id: `20261212-2001-resource02`
@@ -47245,6 +47298,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Decision: Reuse T8 for long campaigns. Keep physical retained-handle counts and per-APDU flash-write measurements separate from normal-image inventory evidence.
 - Artifacts/logs: `build/resource02-physical-isolated/build/resource02-*.out`, `build/resource02-*-cold-inventory-emulator.log`; normal UF2 SHA-256 `d419a3179fbf324fafe4bd1ad4544e88bca9727f94a29f3d3476bd6be149a2bd`, empty-card package SHA-256 `b78e6095d457bb20e0ef3c709d76da73985d0c04291384a709fa81d0055de47b`.
 
+## 2026-12-12 Integrate RESOURCE-02 and CCID claims 2 min
+
+- Step-Id: `20261212-2012-rev6-a1-final-refresh`
+- Task: REV6-A1 session continuity.
+- When: '2026-12-12 20:10 CET' - '2026-12-12 20:12 CET'
+- Model: `kimi`
+- Change: Merge remote tip `6f9c103c`, containing three concurrent RESOURCE-02/CCID commits, into the validated REV6-A1 history. Retain both sides of the append-only progress conflict.
+- Validation: Both unstaged and staged `git diff --check` passed before merge commit `e20df74a`; `progress.md` was the only conflict and no product source conflicted.
+- Result: Current `origin/main` is an ancestor of local history. No additional hardware result is claimed for this integration.
 ## 2026-12-12 Measure RESOURCE-02 flash writes and sampled handles
 
 - Step-Id: `20261212-2007-resource02-metrics`
@@ -47342,6 +47404,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Decision: Keep the native transition and the compatible APDU state behavior.
 - Artifacts/logs: `build/basic-service-processed-results/`; `build/basic-service-processed-arm-warm.log`; `build/basic-service-processed-unit.log`.
 
+## 2026-12-12 Merge current main for REV6-A1 publication 1 min
+
+- Step-Id: `20261212-2055-rev6-a1-current-main`
+- Task: REV6-A1 session continuity.
+- When: '2026-12-12 20:54 CET' - '2026-12-12 20:55 CET'
+- Model: `kimi`
+- Change: Merge current remote tip `d8638629`, retaining both sides of the append-only progress conflict and all concurrent source, fixture, tool and handoff changes.
+- Validation: Repository CRLF-aware unstaged and staged whitespace checks passed before merge commit `4f24caae`. `progress.md` was the only conflict; no product source conflicted.
+- Result: Current remote main is integrated without discarding concurrent work. No additional hardware result is claimed for the merge identity.
 ## 2026-12-12 Complete RV-47 cross-context abort alias and handle reuse coverage 56 min
 
 - Step-Id: `20261212-2034-rv47-abort-alias-reuse`
@@ -47424,17 +47495,64 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The normal max_crypto merged UF2 SHA-256 `a2ca08d5b034c8d8e0d594e2e449de0ec9800f33cad66c784231249361c54c5b` passed the full VM cycle and all 18 runtime checks on 22A9DEAAA3D09795. CDC BOOTSEL recovery handled the initial runtime load rejection. The cycle preserved installed storage.
 - Artifacts/logs: `build/kimi-review-fixes/build/main-merge-{stack,transaction,arm,arm-repeat,cycle}.log`.
 
-## 2026-12-12 Revalidate RV-47 on merged main 15 min
+## 2026-12-13 Complete REV6-A1 local main integration 1 min
 
-- Step-Id: `20261212-2132-rv47-main-merge`
-- Task: Integrate RV-47 with published `origin/main` at `69e96525` and validate the resulting source.
-- When: '2026-12-12 21:32 CET' - '2026-12-12 21:47 CET'
+- Step-Id: `20261213-0659-rev6-a1-local-main`
+- Task: REV6-A1 session continuity.
+- When: '2026-12-13 06:58 CET' - '2026-12-13 06:59 CET'
 - Model: `kimi`
-- Change: Merged six published commits into the RV-47 result, resolving only the append conflict in `progress.md` and preserving both entry sequences. Concurrent tracked edits were stashed and restored; the stashed `KIMI_REVIEW.md` and published copy were byte-identical before the stash was dropped.
-- Validation: The merged persistent-transaction suite reported `TEST:SUMMARY fail=0`; same-CAP VPCD passed 8/8. The normal max_crypto ARM build had no C/C++ warnings. On 07E74C5D7A038DEC, merged UF2 SHA-256 `05d9637c653453be816b8f102fb4537d415645a8f6a282f6f6bfe31f246176a9` passed `CYCLE:PASS target=choupi firmware=jcvm mode=normal` with 18 runtime checks. The final same-CAP physical probe passed nested SIO abort/commit, reader/package reinstall and cleanup.
-- Result: The RV-47 task and merged source have normal-image acceptance evidence. No diagnostic image is the final token state.
-- Artifacts/logs: `build/rv47-merged-{transaction,samecap,arm,cycle,physical}.log`; physical log `artifacts/logs/same-cap-sibling-physical-20261212T204638Z.log`.
+- Change: Merge current remote tip `69e96525` into the completed REV6-A1 history, retaining both sides of the append-only progress conflict. Publication is no longer required by the updated goal.
+- Validation: CRLF-aware unstaged and staged whitespace checks passed before merge commit `b28e57a9`. `progress.md` was the only conflict; no product source conflicted.
+- Result: REV6-A1 implementation, physical evidence and current main are committed together locally without discarding concurrent work. No new hardware result is claimed for this merge identity.
 
+## 2026-12-13 Cover primary and dependent exception cascades 11 min
+
+- Step-Id: `20261213-0711-dr12-throw-cascade`
+- Task: DR-12-THROW-RESERVE, RV17-OOM, SEC_INV_015/017.
+- When: '2026-12-13 07:00 CET' - '2026-12-13 07:11 CET'
+- Model: `kimi`
+- Change: Expand the allocation-free exception pool to sixteen shared slots and route `__cxa_allocate_dependent_exception` and its free through the same guarded heap/static-slot fallback as primary exceptions. Add a diagnostic-only regression that retains six primary plus six dependent exceptions on an exhausted heap, rethrows a dependent exception, and reports a successful self-test through the existing reclaim-deferral path.
+- Regression: On diagnostic UF2 SHA-256 `900970d52c65220c54b819086ef8ac1b0a1a2a39c7530d2fa598c9933630b5f9`, before the allocator fix, F42DD9D07D6D2B07 disconnected at `chain_rev_8_drop`; serial reported `PANIC Out of memory`. The leftover probe package was deleted and the registry was ISD-only before the green run.
+- Validation: Diagnostic UF2 SHA-256 `d7d53c1e36158280b530822474626b6abd986b8438ab44c311797311ad3f87ad` passed the same physical workload, all APDUs and cleanup. Serial reported `OBJECT_DELETION:SKIP reason=allocation_failed` and `EXCEPTION_FALLBACK:PASS primary=6 dependent=6 selftests=1`, with no panic or fault. Disassembly shows 826 primary allocation branches, four primary frees, and both dependent allocation/free branches targeting the wrappers. Normal max_crypto ARM build and no-debug check passed on UF2 SHA-256 `765c3e6a0ecc5a8c479485c04e88609a2ea920858513148c8798c14c51d8ee06`. This is not a persistence change, so FS_APDU metrics are not applicable.
+- Result: More than four live primary exceptions and retained/rethrown dependent exceptions now recover without heap allocation in the covered cascade. The bounded fallback still refuses oversized objects or exhaustion beyond sixteen slots through the original allocator.
+- Decision: Run the full normal-hardware cycle on the committed source; leave fix status and independent verdicts to the reviewer.
+- Artifacts/logs: `artifacts/logs/dr12-throw-cascade-{red,green}-{graph,serial}.log`, `artifacts/logs/build-arm-dr12-throw-cascade-{red,green,normal}.log`.
+
+## 2026-12-13 Accept the committed exception-cascade image 2 min
+
+- Step-Id: `20261213-0713-dr12-throw-cascade`
+- Task: DR-12-THROW-RESERVE, INV-24/27, SEC_INV_015/017.
+- When: '2026-12-13 07:11 CET' - '2026-12-13 07:13 CET'
+- Model: `kimi`
+- Change: Validate committed source `161457fe91564a4254178ff67935567579e3d657` on the reserved F42DD9D07D6D2B07 token and release the reservation.
+- Validation: Normal max_crypto UF2 SHA-256 `95ab05e559b4656d906dee464cbd5b0b6cdebc7e9544e6825d4637e634b477eb`, CPLC source ID `0x161457FE91564A42`, passed the full VM cycle with 18 `TEST:PASS choupi_runtime` checks and no failure markers. The exact UF2 passed `tools/test-no-debug-traces --arch arm`.
+- Result: Committed-source normal-hardware acceptance passes. Diagnostic-only cascade evidence remains separate from this normal image.
+- Decision: Leave DR-12-THROW-RESERVE open for independent review and retain the documented bounded-pool limits.
+- Artifacts/logs: `artifacts/logs/cycle-choupi-20261213T061239Z.log`.
+
+## 2026-12-13 Serialize legacy primitive arrays during self-migration 6 min
+
+- Step-Id: `20261213-0720-dr12-legacy-self-store`
+- Task: DR-12-LEGACY-MIGRATION, RV17-OOM, INV-13/14, SEC_INV_005/017.
+- When: '2026-12-13 07:14 CET' - '2026-12-13 07:20 CET'
+- Model: `kimi`
+- Change: In the shared array serializer, copy persistent primitive contents through the existing validated `copyPrimitiveEntriesTo()` flash-read path instead of calling RAM-only `getData()`. Preserve the existing raw copy for RAM arrays. Add a legacy byte-array self-store regression covering alias-write failure, rollback without an orphan, successful retry and bytes after restart.
+- Regression: Before the product fix, `failed_legacy_primitive_self_store_keeps_legacy_body` and `legacy_primitive_self_store_migrates_to_stable_body` failed; serialization threw `RuntimeException` before the intended alias write. The failed migration then caused an uncaught cleanup exception. After the fix the complete persistent suite passed 223 checks with `TEST:SUMMARY fail=0`, including all new assertions and normal suite completion.
+- Validation: All 102 fixture pins passed. Normal max_crypto ARM build and no-debug check passed on UF2 SHA-256 `507536069aa8849d3bd39fad81b31103e7089426f624be634590a22889062274`. F42DD9D07D6D2B07 passed the full normal cycle and all 76 physical JCSystem transaction checks with cleanup. An extended-support campaign on EE11 was left untouched. `tools/test-security-unit --tier unit` stopped before running tests because newly added physical/VPCD runners are unclassified in that tool; this unrelated preflight gap is not counted as a test pass.
+- Persistence measurement: Exact legacy self-migration FS_APDU `sync_bytes` and `journal_bytes` remain unmeasured because no archived pre-migration physical storage can reach this path. The earlier legacy rollback record documents the same missing input; the 76-check normal transaction workload is acceptance evidence, not a substitute measurement.
+- Result: Legacy primitive self-storage now migrates atomically to a stable body and preserves data across restart. Direct physical legacy-storage replay remains an external input dependency.
+- Decision: Integrate current main and run final committed-source acceptance; leave independent verdicts to the reviewer.
+- Artifacts/logs: `artifacts/logs/persistent-transaction-legacy-self-store-{red,green}.log`, `artifacts/logs/persistent-transaction-legacy-self-store-red-unbuffered.log`, `artifacts/logs/security-unit-legacy-self-store.log`, `artifacts/logs/build-arm-legacy-self-store.log`, `artifacts/logs/cycle-legacy-self-store.log`, `artifacts/logs/jcsystem-transaction-legacy-self-store.log`.
+
+## 2026-12-13 Close the legacy self-store implementation slice 1 min
+
+- Step-Id: `20261213-0721-dr12-legacy-handoff`
+- Task: DR-12-LEGACY-MIGRATION session continuity.
+- When: '2026-12-13 07:20 CET' - '2026-12-13 07:21 CET'
+- Model: `kimi`
+- Change: Mark the primitive self-store implementation complete pending independent review, record the remaining physical legacy-storage dependency and release F42DD9D07D6D2B07.
+- Validation: Implementation commit `279be89de6e33a7b3c1be61ca5354396ad151b4a` passed step metadata validation; the normal cycle and 76-check physical transaction suite were recorded in the preceding record.
+- Result: No hardware reservation remains. No direct legacy-storage or formal-review verdict is claimed.
 ## 2026-12-13 Move BasicService.receiveInData to native dispatch
 
 - Step-Id: `20261213-0700-basic-service-receive-results`
@@ -47483,18 +47601,6 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Decision: Record a passing current-image boundary replay. The original intermittent cause remains open because the old image, repeated runs and client connection boundaries are outside this replay.
 - Artifacts/logs: `build/host01-6999-replay/`; original trace `artifacts/results/windows-pkg-15fdcc5d-07E7-20261127T0812Z/client.log`.
 
-## 2026-12-13 Close the scoped Windows max_crypto campaign checks
-
-- Step-Id: `20261213-0708-windows-campaign-close`
-- Task: WIN-MAXCRYPTO-20261212, GP-01, HOST-01 and AC-01.
-- When: '2026-12-13 07:08 CET' - '2026-12-13 07:11 CET'
-- Model: `GPT-6`
-- Change: Reconciled the Windows campaign and focused retry with the planned checks and archived the four additional ZIPs.
-- Validation: ZIP CRCs passed and the repository checker passed the standalone mixed run. The combined campaign checker reported one reconnect failure because the Windows arrival watcher timed out before PC/SC polling and no CSV was written. Verified all three exact ISD SELECT replies and the UF2 hash in the focused retry CSV.
-- Result: Windows chip `4CDA5BC1B136E46A`, reader `Pico2 JCVM CCID 0`, normal ARM max_crypto `683cb68b`, UF2 SHA-256 `37cc7357be57ef4ea469985957c590c96374019801f31965aca50c75007ff423`. The standalone symmetric run repeated in 855 s. The pinned jc305 mixed run took 20,281 s and produced 948 timing blocks, zero reconnects and zero interventions. DF7E boot count stayed 1 and internal-error count stayed 14 across 22,605 workload APDUs and through cleanup. GPPro uninstall took 4.561 s, DELETE returned `9000` in 1.717 s and the registry returned to ISD-only. The focused retry passed three cold replugs in 294.3, 250.3 and 223.0 ms from Windows device arrival to ISD SELECT.
-- Decision: Close the scoped campaign checks. Keep the intermittent arrival timeout diagnosis, full jc305 support parity and separate packaged profile workflows open.
-- Artifacts/logs: `artifacts/results/windows-683cb68b-4cda-20261212/` contains `all_20261212_193132.zip`, `campaign_20261212_182723.zip`, `symmetric_20261212_190250.zip` and `campaign_20261213_070616.zip`.
-
 ## 2026-12-13 Confirm optional API deployment rollback on ARM
 
 - Step-Id: `20261213-0710-api03-optional-results`
@@ -47506,6 +47612,114 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The three INSTALLs returned 6A88 and all three rollback stages passed. No API invocation followed a refused install. The final GP registry matched the original ISD-only list.
 - Decision: Close the three optional deployment checks for this image.
 - Artifacts/logs: `build/api03-optional-physical/` contains the CSV, runner, identity and before/after GP registry logs.
+
+## 2026-12-13 Integrate current main for test-oracle review 1 min
+
+- Step-Id: `20261213-0723-dr12-oracle-main`
+- Task: DR-12-TEST-ORACLES session continuity.
+- When: '2026-12-13 07:22 CET' - '2026-12-13 07:23 CET'
+- Model: `kimi`
+- Change: Merge remote tip `39db6e5c` before independent review, retaining both sides of the append-only progress conflict and all concurrent API, HOST-01 and handoff changes.
+- Validation: CRLF-aware unstaged and staged whitespace checks passed before merge commit `32278485`. `progress.md` was the only conflict; no product source conflicted.
+- Result: The completed REV6-A1, exception-cascade and legacy self-store work is integrated with current main. No additional hardware result is claimed for this merge identity.
+
+## 2026-12-13 Close the independently reviewed test-oracle gaps 9 min
+
+- Step-Id: `20261213-0731-dr12-oracle-review`
+- Task: DR-12-TEST-ORACLES independent review, exact INSTALL status and normal-image controls.
+- When: '2026-12-13 07:22 CET' - '2026-12-13 07:31 CET'
+- Model: `kimi`
+- Change: An independent read-only review confirmed the ECTester result/cleanup gates and library-static staged-PIN, exact-status, instance-absence and rollback oracles. It found one scoped defect: the VPCD CAPIN-05 regression accepted any INSTALL refusal. `tests/integration/cap_malformed_vpcd_test.py` now extracts the status from the same INSTALL-failure line and accepts only `6F00`, reporting a missing or different status as failure. No product source, fixture input or formal security verdict changed.
+- Validation: The focused VPCD external-ROM-instance-fieldref case passes with `CAP_INSTALL_VALIDATION:PASS ... sw=6F00`; an intermediate prefix-based parser correctly failed with `install_status=missing` because the wrapper rewrites the native diagnostic line, and was corrected to the emitted line before the passing run. Python compilation and CRLF-aware whitespace checks pass. The reviewer ran the six ECTester checker unit cases successfully. The merged CAP parser checks passed 4,225 framing checks, 100,000 fuzz inputs and 48 corpus files. The merged same-cap library-static VPCD suite passed 10/10.
+- Result: Normal max_crypto F42DD9D07D6D2B07 UF2 `6d99286e971bf558efbe1cc63ea581460d8f3426123319d4db7b2d87051b23d3` passed no-debug validation and `CYCLE:PASS target=choupi firmware=jcvm profile=max_crypto mode=normal` with 18 runtime checks. Its exact-reader malformed-CAP run passed 36 LOAD refusals, one `6F00` runtime case, seven receiver-failure recoveries, one exact `6F00` INSTALL refusal and an unmodified-CAP control, with cleanup. The scoped DR-12-TEST-ORACLES work is complete. ECTester full-report inventory and normal-mode enforcement in every physical wrapper remain separate evidence limitations.
+- Artifacts/logs: `artifacts/logs/cap-install-exact-oracle-vpcd.log`, `artifacts/logs/cycle-choupi-20261213T062612Z.log`, `artifacts/logs/cap-malformed-oracle-review.log`, and `artifacts/logs/cap-malformed-physical-20261213T062700Z.log`.
+
+## 2026-12-13 Claim the independent exception-reserve review
+
+- Step-Id: `20261213-0732-dr12-throw-reserve-review`
+- Task: DR-12-THROW-RESERVE session continuity.
+- When: '2026-12-13 07:32 CET' - '2026-12-13 07:32 CET'
+- Model: `kimi`
+- Change: Claim the unowned P1 independent review of the primary and dependent exception allocation wrappers, bounded static-slot ownership and cascade regression. No implementation or validation result is claimed by this record.
+- Result: TODO.md marks this session's review in progress so parallel sessions can select other work.
+
+## 2026-12-13 Verify the pinned physical extended-support matrix
+
+- Step-Id: `20261213-0733-api03-extended-results`
+- Task: API-03 physical ALG_SUPPORT_EXTENDED
+- When: '2026-12-13 07:10 CET' - '2026-12-13 07:33 CET'
+- Model: `GPT-6`
+- Change: Run the pinned 1.8.5_jc305 CAP and 1.8.6 client through `ALG_SUPPORT_EXTENDED` on normal ARM. Compare with the pinned 1.8.6_jc305 reference and the same build's declared support manifest.
+- Validation: Verified immutable fixtures. EE116F37C7E4A04E ran normal max_crypto UF2 `b13abb43fa7a27f71209486f737016d9ff47cf0f6999006ba40785fa3c9649e7`. The client used the exact reader with a 2,400-second suite limit and a 420-second APDU watchdog. The campaign and cleanup exited zero. The CAP, client, reference and generated manifest hashes are in `fixtures.sha256`.
+- Result: The comparator matched all 8,626 row identities. The remaining status comparison counted 319 yes, 8,292 no and zero other statuses, with all 259 declared capabilities present and zero unexpected capabilities. The pinned jc305 baseline skips 15 PQC preview rows for the status check. The AES-CTR, AES-CBC and DES-CBC Cipher.getInstance PAD_NOPAD rows each reported yes. The final GP registry matched the original ISD-only baseline.
+- Decision: Close the physical extended-support and Cipher factory alias checks for this image.
+- Artifacts/logs: `build/api03-extended-physical/` contains the report (SHA-256 `2bce157445ca2777992a7a6e184b2a3273a2f18353fbb74ed20adcb78acb3294`), client and comparison logs, exact-reader identity and GP registries.
+
+## 2026-12-13 Correct the independently reviewed exception fallback 23 min
+
+- Step-Id: `20261213-0755-dr12-throw-review`
+- Task: DR-12-THROW-RESERVE, RV17-OOM, SEC_INV_015/017.
+- When: '2026-12-13 07:32 CET' - '2026-12-13 07:55 CET'
+- Model: `kimi`
+- Change: Independent review found that the one-time ABI probe wrote its 128-byte header into the preceding slot, `current_exception()` retained primary rather than dependent objects, the 128-block heap tracker could leave heap available, and a lifetime success counter could latch PASS. Move the probe object to the end of its own slot. Add a diagnostic canary, recursive nested catches that keep six dependent handlers active beside six primaries, in-block linked heap tracking without a fixed count, per-run result reset and observed-slot reporting. All new instrumentation remains diagnostic-only; normal product behavior changes only the probe boundary. No formal security verdict changed.
+- Regression: Red diagnostic UF2 `9841716eb643ad3e37b58176f36a8cf6ece5bb46c90a2612ff6bc1affcc3ad2a` produced two `EXCEPTION_FALLBACK:FAIL primary=6 dependent=6 slots=12 selftests=0` results, demonstrating both the old cross-slot canary failure and repeated-run reset. Its focused log2=6 graph APDUs and cleanup passed. An initial default-size run also returned `6F00` for `wide_1024_build` and cleaned up; it is not counted as passing regression evidence. The serial monitor initially refused an unselected token and was rerun with the exact F42D serial.
+- Validation: Green diagnostic UF2 `f5c86c42e070db4c7b28652801e257c5b757eace5d74d2bf6d11c687ad6b8d04` passed every focused graph APDU and cleanup, reporting `EXCEPTION_FALLBACK:PASS primary=6 dependent=6 slots=12 selftests=1`. The PASS requires a valid canary, failure of a 192-byte heap allocation, twelve occupied static slots and a fresh dependent `std::bad_alloc` catch. Independent re-review verified all four findings and found no remaining scoped correctness defect. CRLF-aware whitespace checks pass.
+- Result: Dirty-tree normal max_crypto UF2 `217a5efd00ed01bb271ebf813f448e7fb5c928d49bd955358b71d1b4b8ba3c18` passed no-debug validation and the full F42D cycle with 18 runtime checks. Exact committed-source normal acceptance follows this implementation commit. This is not a persistence change, so FS_APDU metrics are not applicable. Oversized exception objects and exhaustion beyond sixteen slots retain the documented original-allocator behavior.
+- Artifacts/logs: `artifacts/logs/dr12-throw-review-{red,green}-{serial,graph}.log`, `artifacts/logs/build-arm-dr12-throw-review-{red,green,normal}.log`, `artifacts/logs/no-debug-dr12-throw-review.log`, and `artifacts/logs/cycle-choupi-20261213T065057Z.log`.
+
+## 2026-12-13 Accept the committed exception-fallback correction 1 min
+
+- Step-Id: `20261213-0755-dr12-throw-accept`
+- Task: DR-12-THROW-RESERVE committed-source acceptance and handoff.
+- When: '2026-12-13 07:55 CET' - '2026-12-13 07:55 CET'
+- Model: `kimi`
+- Change: Validate product source `8a68266a4c02fcb53f055dd26ae896cedbd9e7b8` on the reserved F42DD9D07D6D2B07 token after integrating documentation-only main commit `2d444040`. Only the active handoff reservation was outside the commit during the build.
+- Validation: Normal max_crypto UF2 `8311151785a6126c04942ed1e2f3815a6ebbab4a445411f6a576dff5396f937c` passed `tools/test-no-debug-traces --arch arm` and `CYCLE:PASS target=choupi firmware=jcvm profile=max_crypto mode=normal`, with 18 `TEST:PASS choupi_runtime` checks and no failure markers.
+- Result: DR-12-THROW-RESERVE scoped implementation and independent review are complete. The F42D PC/SC reservation is cleared and its last observed state records this UF2. Diagnostic red/green evidence remains separate from normal acceptance; formal security verdicts and bounded-pool residual limits are unchanged.
+- Artifacts/logs: `artifacts/logs/cycle-dr12-throw-review-committed.log`, `artifacts/logs/cycle-choupi-20261213T065442Z.log`, and `artifacts/logs/no-debug-dr12-throw-review-committed.log`.
+
+## 2026-12-13 Claim the independent OwnerPIN recovery review
+
+- Step-Id: `20261213-0756-dr12-ownerpin-review`
+- Task: DR-12-OWNERPIN-RAM session continuity.
+- When: '2026-12-13 07:56 CET' - '2026-12-13 07:56 CET'
+- Model: `kimi`
+- Change: Claim the unowned P1 independent review of the durable PIN write recovery scope, fixed before-image storage and failure regression. No implementation or validation result is claimed by this record.
+- Result: TODO.md marks this session's review in progress so parallel sessions can select other work.
+
+## 2026-12-13 Correct durable OwnerPIN snapshot recovery 43 min
+
+- Step-Id: `20261213-0839-dr12-ownerpin-fix`
+- Task: DR-12-OWNERPIN-RAM, INV-14, SEC_INV_014.
+- When: '2026-12-13 07:56 CET' - '2026-12-13 08:39 CET'
+- Model: `kimi`
+- Change: Reserve and refresh the fixed two-byte before-image only for snapshots of records that existed before the transaction. Records created by an aborted transaction now remain absent instead of being retained by an unconditional post-commit snapshot update. Add real host allocator coverage for unused new snapshots, existing empty records, reserve failure and nonallocating assignment. Suspend VM allocation injection inside host filesystem-stub operations so their containers do not consume the VM budget. Add persistent-field OwnerPIN physical/VPCD case 205 and focused physical probe support; the emulator decrement hook remains explicitly synthetic.
+- Regression: The old post-commit update failed `durable_new_record_abort_erases_record` in `persistent-transaction-ownerpin-review-green-candidate.log`. Reserving unused new snapshots failed `durable_new_snapshot_skips_unused_reserve` in `persistent-transaction-ownerpin-reserve-red.log`. The final persistent suite reports `TEST:SUMMARY fail=0`; the full VPCD suite passed 190 checks including exact case-205 response `00010301019000`, and the synthetic scratch suite passed 23 cases. Independent re-review found no remaining scoped defect.
+- Validation: Profiling UF2 `5f950e85a81d012d04f175ae295e2104074e03596d205ce7a0c7cc494fee5651` passed the full 129-check physical suite twice and cleanup. Focused case 205 passed with `CHOUPI:FS_APDU ins=00 sync_bytes=0 journal_bytes=768`; the isolated log avoids attributing unrelated suite traffic. Dirty-tree normal UF2 `6084c3b1749969f4890bb342f78551b3c9e41772b17cdd66242b967ce934c235` passed no-debug and the full 18-check F42D cycle, and case 205 passed in the normal physical run. That run later failed the pre-existing cipher-clearKey oracle with `6F00`, also reproducible through focused case 160, so full physical acceptance remains open pending integration with current local main.
+- Decision: Commit the reviewed OwnerPIN implementation without closing the task, merge current main, then rerun normal acceptance. ARM low-RAM injection and physical power-tear testing remain outside this host/profiling evidence.
+- Artifacts/logs: `artifacts/logs/jcsystem-ownerpin-{persistent-final,case205-profiling,case205-profiling-serial,normal-build,normal-no-debug,normal-cycle,normal-physical,normal-cipher-clearkey}.log` and `artifacts/logs/cycle-choupi-20261213T073548Z.log`.
+## 2026-12-12 Revalidate RV-47 on merged main 15 min
+
+- Step-Id: `20261212-2132-rv47-main-merge`
+- Task: Integrate RV-47 with published `origin/main` at `69e96525` and validate the resulting source.
+- When: '2026-12-12 21:32 CET' - '2026-12-12 21:47 CET'
+- Model: `kimi`
+- Change: Merged six published commits into the RV-47 result, resolving only the append conflict in `progress.md` and preserving both entry sequences. Concurrent tracked edits were stashed and restored; the stashed `KIMI_REVIEW.md` and published copy were byte-identical before the stash was dropped.
+- Validation: The merged persistent-transaction suite reported `TEST:SUMMARY fail=0`; same-CAP VPCD passed 8/8. The normal max_crypto ARM build had no C/C++ warnings. On 07E74C5D7A038DEC, merged UF2 SHA-256 `05d9637c653453be816b8f102fb4537d415645a8f6a282f6f6bfe31f246176a9` passed `CYCLE:PASS target=choupi firmware=jcvm mode=normal` with 18 runtime checks. The final same-CAP physical probe passed nested SIO abort/commit, reader/package reinstall and cleanup.
+- Result: The RV-47 task and merged source have normal-image acceptance evidence. No diagnostic image is the final token state.
+- Artifacts/logs: `build/rv47-merged-{transaction,samecap,arm,cycle,physical}.log`; physical log `artifacts/logs/same-cap-sibling-physical-20261212T204638Z.log`.
+
+## 2026-12-13 Close the scoped Windows max_crypto campaign checks
+
+- Step-Id: `20261213-0708-windows-campaign-close`
+- Task: WIN-MAXCRYPTO-20261212, GP-01, HOST-01 and AC-01.
+- When: '2026-12-13 07:08 CET' - '2026-12-13 07:11 CET'
+- Model: `GPT-6`
+- Change: Reconciled the Windows campaign and focused retry with the planned checks and archived the four additional ZIPs.
+- Validation: ZIP CRCs passed and the repository checker passed the standalone mixed run. The combined campaign checker reported one reconnect failure because the Windows arrival watcher timed out before PC/SC polling and no CSV was written. Verified all three exact ISD SELECT replies and the UF2 hash in the focused retry CSV.
+- Result: Windows chip `4CDA5BC1B136E46A`, reader `Pico2 JCVM CCID 0`, normal ARM max_crypto `683cb68b`, UF2 SHA-256 `37cc7357be57ef4ea469985957c590c96374019801f31965aca50c75007ff423`. The standalone symmetric run repeated in 855 s. The pinned jc305 mixed run took 20,281 s and produced 948 timing blocks, zero reconnects and zero interventions. DF7E boot count stayed 1 and internal-error count stayed 14 across 22,605 workload APDUs and through cleanup. GPPro uninstall took 4.561 s, DELETE returned `9000` in 1.717 s and the registry returned to ISD-only. The focused retry passed three cold replugs in 294.3, 250.3 and 223.0 ms from Windows device arrival to ISD SELECT.
+- Decision: Close the scoped campaign checks. Keep the intermittent arrival timeout diagnosis, full jc305 support parity and separate packaged profile workflows open.
+- Artifacts/logs: `artifacts/results/windows-683cb68b-4cda-20261212/` contains `all_20261212_193132.zip`, `campaign_20261212_182723.zip`, `symmetric_20261212_190250.zip` and `campaign_20261213_070616.zip`.
 
 ## 2026-12-13 Accept indirect library closure and reject dependency cycles 13
 
@@ -47531,18 +47745,6 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: first-header measurement no longer overwrites a different exception slot, and the real ARM fallback still recovers under heap exhaustion. More than four live exceptions, objects over 64 bytes and dependent-exception allocation remain outside the fallback as previously recorded. This is not a persistence change, so no flash-traffic measurement applies.
 - Decision: scoped implementation and validation complete; independent review owns the finding's final severity and fix status.
 - Artifacts/logs: `artifacts/logs/dr13-exception-header-{prefix-red,unit-fixed,arm,diagnostic-arm,diagnostic-flash-22A9,diagnostic-wide-graph-22A9,diagnostic-wide-serial-22A9,final-cycle-22A9}-20261213.log`; normal cycle logs `artifacts/logs/dr13-exception-header-{cycle,final-cycle}-22A9-20261213.log`.
-
-## 2026-12-13 Verify the pinned physical extended-support matrix
-
-- Step-Id: `20261213-0733-api03-extended-results`
-- Task: API-03 physical ALG_SUPPORT_EXTENDED
-- When: '2026-12-13 07:10 CET' - '2026-12-13 07:33 CET'
-- Model: `GPT-6`
-- Change: Run the pinned 1.8.5_jc305 CAP and 1.8.6 client through `ALG_SUPPORT_EXTENDED` on normal ARM. Compare with the pinned 1.8.6_jc305 reference and the same build's declared support manifest.
-- Validation: Verified immutable fixtures. EE116F37C7E4A04E ran normal max_crypto UF2 `b13abb43fa7a27f71209486f737016d9ff47cf0f6999006ba40785fa3c9649e7`. The client used the exact reader with a 2,400-second suite limit and a 420-second APDU watchdog. The campaign and cleanup exited zero. The CAP, client, reference and generated manifest hashes are in `fixtures.sha256`.
-- Result: The comparator matched all 8,626 row identities. The remaining status comparison counted 319 yes, 8,292 no and zero other statuses, with all 259 declared capabilities present and zero unexpected capabilities. The pinned jc305 baseline skips 15 PQC preview rows for the status check. The AES-CTR, AES-CBC and DES-CBC Cipher.getInstance PAD_NOPAD rows each reported yes. The final GP registry matched the original ISD-only baseline.
-- Decision: Close the physical extended-support and Cipher factory alias checks for this image.
-- Artifacts/logs: `build/api03-extended-physical/` contains the report (SHA-256 `2bce157445ca2777992a7a6e184b2a3273a2f18353fbb74ed20adcb78acb3294`), client and comparison logs, exact-reader identity and GP registries.
 
 ## 2026-12-13 Make physical-wrapper registry checks fail closed
 
@@ -47831,6 +48033,35 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Change: Move the committed CTX-03 validation note from the adjacent PROFILE-01 native API entries to the intended CTX-03 item. The worktree and handoff had the correct scope; a zero-context index patch inserted the committed TODO note at the wrong offset. No test evidence or product source changes.
 - Validation: inspect the staged diff to require removal beneath PROFILE-01 and addition beneath CTX-03, then verify the committed note's single correct location. No hardware rerun applies to this documentation correction.
 
+## 2026-12-13 Integrate current main for OwnerPIN acceptance 5 min
+
+- Step-Id: `20261213-0844-dr12-ownerpin-main`
+- Task: DR-12-OWNERPIN-RAM session continuity.
+- When: '2026-12-13 08:39 CET' - '2026-12-13 08:44 CET'
+- Model: `kimi`
+- Change: Merge local main `e92543f4` into OwnerPIN implementation `abef3d5d`. Preserve the newer per-token handoff states, the completed exception-fallback review and both sides of the append-only progress log. Combine the common exception-header probe comment with the diagnostic canary. Keep current API and native-migration evidence without reviving completed claims.
+- Validation: No conflict markers remain and the CRLF-aware staged whitespace check passes. No new hardware result is claimed for this merge identity; normal acceptance follows on the merged source. Merge commit `f151b51f` was created, but `tools/check-step-metadata` returned `STEP_METADATA:FAIL expected one matching Step-Id record added to progress.md` because merge diffs do not expose the added record; this non-merge acceptance record preserves the integration evidence without amending.
+
+## 2026-12-13 Accept reviewed OwnerPIN rollback recovery 15 min
+
+- Step-Id: `20261213-0859-dr12-ownerpin-accept`
+- Task: DR-12-OWNERPIN-RAM committed-source acceptance and handoff.
+- When: '2026-12-13 08:44 CET' - '2026-12-13 08:59 CET'
+- Model: `kimi`
+- Change: Validate merged product source `f151b51f` on F42DD9D07D6D2B07 and close the scoped review. Record the separate normal-image cipher-clearKey failure as DR-13-CIPHER-CLEARKEY-NORMAL instead of attributing it to this change.
+- Validation: Merged persistent tests report `TEST:SUMMARY fail=0`; fixture verification passes 102 files. Normal max_crypto UF2 `b77012f74bb9f0ae179f2f4334d769b38aba001fcaa68b6f26f36b96587f49f0` passes no-debug and `CYCLE:PASS target=choupi firmware=jcvm mode=normal` with 18 runtime checks. Focused physical case 205 returns exact `00010301019000` and `JC_SYSTEM_PHYSICAL:PASS` with cleanup. Earlier full VPCD evidence passed 190 checks and profiling physical evidence passed 129 checks; isolated profiling case 205 measured `sync_bytes=0 journal_bytes=768`.
+- Control: The full normal physical suite reaches the new PIN case successfully but later returns `6F00` for unchanged case 160, `Cipher.doFinal` after AES `clearKey`. Parent main `e92543f4`, without the PIN source or fixture change, reproduces the same result on normal UF2 `ff60b25f62c56c19e63a733734c3f596dac2312d2f4e21ed012565af5a350de2` after its own passing 18-check cycle. The profiling suite passed this cipher case, so the normal/profile discrepancy remains open and is not counted as OwnerPIN acceptance.
+- Result: DR-12-OWNERPIN-RAM is complete. The F42D reservation is cleared and its last observed UF2 is updated. No formal security verdict changed; ARM low-RAM fault injection and physical power-tear behavior remain unverified.
+- Artifacts/logs: `artifacts/logs/jcsystem-ownerpin-{merged-persistent,merged-fixtures,final-no-debug,final-cycle,final-physical,parent-control-cycle,parent-control-physical}.log`, `artifacts/logs/cycle-choupi-20261213T075717Z.log`, and parent control `build/ownerpin-baseline/artifacts/logs/cycle-choupi-20261213T075424Z.log`.
+
+## 2026-12-13 Claim normal-image cipher-clearKey diagnosis
+
+- Step-Id: `20261213-0900-dr13-cipher-normal`
+- Task: DR-13-CIPHER-CLEARKEY-NORMAL session continuity.
+- When: '2026-12-13 09:00 CET' - '2026-12-13 09:00 CET'
+- Model: `kimi`
+- Change: Claim the reproducible P1 normal-image API failure that blocks the full physical JCSystem transaction suite. Parent main and the completed OwnerPIN merge both return `6F00` for unchanged case 160, while profiling passes; no implementation result is claimed by this record.
+- Result: TODO.md marks this session's diagnosis in progress and HANDOFF reserves F42D for bounded physical controls.
 ## 2026-12-13 Support external-access crypto factories
 
 - Step-Id: `20261213-0900-ctx01-external-access`
@@ -47866,6 +48097,26 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: CAPIN-04 candidate frame recovery and RV-01 physical caller-state evidence pass. No rebuild or persistence metric applies to this test-only change. Awaiting independent review.
 - Artifacts/logs: `artifacts/logs/jcsystem-transaction-physical-20261213T080937Z.log`, `build/capin04-frame-current.log`.
 
+## 2026-12-13 Correct the cipher-clearKey profile mismatch 27 min
+
+- Step-Id: `20261213-0927-dr13-cipher-profile-close`
+- Task: DR-13-CIPHER-CLEARKEY-NORMAL diagnosis and DR-12-OWNERPIN-RAM acceptance correction.
+- When: '2026-12-13 09:00 CET' - '2026-12-13 09:27 CET'
+- Model: `kimi`
+- Change: Trace the raw case-160 `6F00` with a temporary stage/reason catcher, then restore the unchanged fixture. The result was `03 02 03 9000`: `CryptoException.NO_SUCH_ALGORITHM` at `Cipher.getInstance`, before init or clearKey. Every failing normal and profiling control in this diagnosis used `profile=baseline`; its generated header correctly sets `JC_SUPPORT_CIPHER_AES_ECB_NOPAD=0`. AES-CBC case 161 passed because baseline enables that different algorithm. No native source fix is justified.
+- Correction: The earlier `20261213-0859-dr12-ownerpin-accept` record and parent-main control incorrectly called baseline UF2s normal max_crypto, and the new cipher task initially treated their expected capability refusal as a firmware regression. Those baseline runs do not satisfy max_crypto acceptance and are not evidence of a cipher defect. The temporary fixture diagnostic was fully reverted; `git status` was clean before the required run.
+- Validation: Current merged source `7c02fd80` normal max_crypto UF2 `345f2b46857842eb7dfbed6998a7429d7bf2dd94ded674d1e80753ef3723c1ee`, image ID `30A044C19B5FCEA54C10031C99144541`, passed no-debug and `CYCLE:PASS target=choupi firmware=jcvm profile=max_crypto mode=normal` with 18 runtime checks on F42DD9D07D6D2B07. The exact-reader physical identity matched this UF2, profile, mode and image ID. The unchanged full suite passed 129 checks with cleanup, including case 160 `019000` and OwnerPIN case 205 `00010301019000`.
+- Result: DR-13-CIPHER-CLEARKEY-NORMAL is closed as a test-profile mismatch with no product change. This run supplies the required normal max_crypto OwnerPIN acceptance and supersedes the baseline UF2 in the handoff. The F42D reservation is cleared. ARM low-RAM and power-tear limitations remain unchanged; no formal security verdict changed.
+- Artifacts/logs: `artifacts/logs/dr13-cipher-{stage-diagnostic,reason-diagnostic,max-crypto-cycle,max-crypto-no-debug,max-crypto-physical}.log`, `artifacts/logs/cycle-choupi-20261213T082536Z.log`, and `artifacts/logs/jcsystem-transaction-physical-20261213T082630Z.log`. Baseline bisection logs are retained only as profile-mismatch diagnostics, not regression evidence.
+
+## 2026-12-13 Claim independent legacy-migration review
+
+- Step-Id: `20261213-0928-dr12-legacy-review`
+- Task: DR-12-LEGACY-MIGRATION session continuity.
+- When: '2026-12-13 09:28 CET' - '2026-12-13 09:28 CET'
+- Model: `kimi`
+- Change: Claim the unowned P1 independent review of legacy array migration rollback, self-storage and allocation-failure handling. No implementation or validation result is claimed by this record. Direct physical replay still requires pre-migration storage and is not an offline-review prerequisite.
+- Result: TODO.md marks this session's review in progress so parallel sessions can select other work.
 ## 2026-12-13 Carry dup_x controls onto the current candidate
 
 - Step-Id: `20261213-0913-rv60-dupx-candidate`
@@ -47898,6 +48149,17 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `tools/test-vpcd-multipackage` passed 48/48, including 21 instances, both Multi modules, full restart registry reconstruction, transient cross-AID context and cascade DELETE. On normal max_crypto UF2 `c08437f5a3701010362759eff1c6adc6e9a4b9cff05cd1122dbb8994f3b1ea7a`, image ID `AB7782E9C4BE80867736258B3B6B3C7E`, physical Multi-only passed duplicate INSTALL 6A80, fresh INSTALL recovery, exact GET STATUS expectations and 3/3 SELECT APDUs, then removed only the temporary Multi package.
 - Result: scoped unchanged-upstream Multi VPCD and physical registry/routing evidence passes. Cold-GC, stale-owner and remaining physical-reset acceptance are unchanged. Awaiting independent review.
 - Artifacts/logs: `artifacts/logs/host-vpcd-multipackage-apdu-20261213T081758Z.log`, `physical-get-status-multipage-20261213T082117Z.log`, `build/ctx01-multipackage-current.log`, `build/ctx01-multipage-physical.log`.
+
+## 2026-12-13 Fix legacy migration abort and allocation recovery 108 min
+
+- Step-Id: `20261213-1037-dr12-legacy-fix`
+- Task: DR-12-LEGACY-MIGRATION · RV17-OOM · INV-13/14 / SEC_INV_005/017.
+- When: '2026-12-13 09:28 CET' - '2026-12-13 11:16 CET'
+- Model: `kimi`
+- Change: Scope the legacy-tag backup to recoverable allocation and translate exhaustion to `SystemException.NO_RESOURCE`. Mark migrated array bodies with `ff fc`, leaving ordinary bodies on `ff ff`, so only a validated aborted migration truncates its stable tag to the legacy origin in place. Persistent-reference stores invoke recovery before rejecting a missing body and recompute the tag. Ordinary rollback rebuilds from retained RAM rather than reading its missing body. Recognize the new marker in reclamation fallback and diagnostics for consistency. No per-array backup or journal is added.
+- Validation: The initial regressions failed with `TEST:SUMMARY fail=3` before the first fix. Independent review then identified ordinary-body identity confusion and immediate-retry failure; a red control with those two fixes disabled fails nine checks, including primitive/reference A/B contents and immediate store-without-read. The restored implementation passes `tools/test-persistent-transaction` with `TEST:SUMMARY fail=0`, including allocation failure, abort reads, immediate retry, nested reference-child rebuild and restart bytes. Normal max_crypto ARM compilation completed without warnings; F42DD9D07D6D2B07 passed `CYCLE:PASS target=choupi firmware=jcvm profile=max_crypto mode=normal` with 18 runtime checks on revised candidate UF2 `c3e18065528d3e12e7ddeb9763453b12731eb4e904943ceffee5d9522b5ececa`. No-debug traces and all 102 fixture pins pass.
+- Result: The allocation defect and both rollback/retry defects have discriminating red regressions and green host coverage. Independent re-review confirms those fixes and reports no remaining scoped defect. The reviewer withdrew the reclamation must-fix after finding that alias retrace protects migrated bodies before fallback scanning; the added fallback/diagnostic marker entries are consistency hardening, and their updated fixture coverage is not a discriminating red regression. Integration with current main and committed-source acceptance remain before task completion. Direct physical legacy replay and exact legacy FS_APDU sync/journal metrics remain blocked by the absence of pre-migration storage; the candidate cycle does not claim those measurements. No formal security verdict changed.
+- Artifacts/logs: `artifacts/logs/dr12-legacy-review-{red,red-reviewer-controls,green-final-host,green-reclamation-marker,arm-final-candidate,cycle-marker-max-crypto,no-debug-marker}.log`, `artifacts/logs/cycle-choupi-20261213T095942Z.log`.
 
 ## 2026-12-13 Model paired journal append and replay cuts 18 minutes
 
@@ -48003,6 +48265,17 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Decision: Record the emulator oracle follow-up. This run used no physical token.
 - Artifacts/logs: `build/rv55-cycle-registry-check.log`.
 
+## 2026-12-13 Accept merged legacy migration recovery 9 min
+
+- Step-Id: `20261213-1124-dr12-legacy-accept`
+- Task: DR-12-LEGACY-MIGRATION · RV17-OOM · INV-13/14 / SEC_INV_005/017.
+- When: '2026-12-13 11:17 CET' - '2026-12-13 11:26 CET'
+- Model: `kimi`
+- Change: Merge current main into the independently reviewed legacy-array recovery implementation, rerun persistence and recovery suites, and validate the committed merged source on F42DD9D07D6D2B07. Close the scoped review while retaining the external pre-migration-storage limitation under PERSIST-02.
+- Validation: Merged `tools/test-persistent-transaction` and `tools/test-rp2350-fs-overlay` both report `TEST:SUMMARY fail=0`. A warning-free normal max_crypto ARM build and `CYCLE:PASS target=choupi firmware=jcvm profile=max_crypto mode=normal` passed 18 runtime checks on UF2 `3223a8da6df63fed44096babe51294c7c4db41cb01ad2641fc4febf1e4ff3828`, image ID `980FAE79BE9C97B7567E86CBCCB750A3`, source `9286628e`. No-debug traces pass on the exact hash. Exact-reader physical identity matched the UF2, profile, mode, image ID and CPLC source; the current full transaction suite passed 76 checks with `JC_SYSTEM_PHYSICAL:CLEANUP_PASS`. All 102 fixture pins verify.
+- Result: DR-12-LEGACY-MIGRATION scoped implementation, independent review and normal acceptance are complete. The F42D reservation is cleared. Direct physical legacy replay and exact legacy FS_APDU sync/journal metrics were not measured because no pre-migration storage exists; this remains a PERSIST-02 evidence limitation, not a claimed hardware legacy-replay pass. No formal security verdict changed.
+- Artifacts/logs: `artifacts/logs/dr12-legacy-merged-{host,overlay,arm-clean,cycle,no-debug,physical}.log`, `artifacts/logs/cycle-choupi-20261213T102338Z.log`, `artifacts/logs/jcsystem-transaction-physical-20261213T102511Z.log`.
+
 ## 2026-12-13 Require measured overlap for CCID control ABORT
 
 - Step-Id: `20261213-1105-ccid-abort-timing`
@@ -48026,6 +48299,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: every interrupted attempt was refused and no secure channel became active. Recovery produced counter zero/absent or one, the post-final-byte case retained one, and every retry reached the next durable value across reboot. OwnerPIN charge/comparison ordering and physical tear evidence remain open. No persistence implementation changed, so new flash-byte metrics do not apply.
 - Artifacts/logs: `build/tests/unit/rp2350-fs-overlay/latest.log`.
 
+## 2026-12-13 Claim independent physical-wrapper review
+
+- Step-Id: `20261213-1129-dr12-wrapper-review`
+- Task: DR-12-WRAPPER-CLEANUP · INV-27 session continuity.
+- When: '2026-12-13 11:29 CET' - '2026-12-13 11:29 CET'
+- Model: `kimi`
+- Change: Claim the unowned P1 independent review of physical-wrapper identity, registry listing, cleanup and UF2 provenance oracles. No implementation or validation result is claimed by this record.
+- Result: TODO.md marks this review in progress so parallel sessions can select other work.
+
 ## 2026-12-13 Model OwnerPIN charge and comparison cuts 24 minutes
 
 - Step-Id: `20261213-1152-nvm-ownerpin-charge-cuts`
@@ -48048,6 +48330,76 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: the tag copy can no longer panic before the existing migration recovery scope. The detached worktree contained only this source/test change at parent `c2f67dd9`. Physical legacy storage and ARM allocation injection remain unavailable; independent review owns finding status. No persistence layout or successful write sequence changed, so new flash-byte metrics do not apply.
 - Artifacts/logs: `build/legacy-tag-copy-{red,green}.log`, `build/dr12-legacy-tag-copy-{unit,arm,cycle,no-debug}.log`; isolated cycle log `build/dr12-legacy-tag-copy/artifacts/logs/cycle-choupi-20261213T111114Z.log`.
 
+## 2026-12-13 Close physical-wrapper registry and VPCD cleanup 38 minutes
+
+- Step-Id: `20261213-1105-dr12-wrapper-fix`
+- Task: DR-12-WRAPPER-CLEANUP · INV-27
+- When: '2026-12-13 10:45 CET' - '2026-12-13 11:23 CET'
+- Model: `Kimi`
+- Change: Preserve grep status 0/1/>1 through a shared listing matcher and handle it explicitly in the SIO, library-static, ECTester, orphan-sweep and branch-rescan wrappers. Fail preflight, post-LOAD/DELETE and final cleanup on matcher errors; retain owned-package deletion on a branch-rescan match error. Let only the maintained `Virtual PCD 00 00` SIO caller skip physical refresh/identity. Add a behavioral post-DELETE status-2 regression. Merge current main while retaining both the migration-only array marker and the earlier legacy-tag allocation guard.
+- Validation: The first custom-wrapper regression failed before implementation. The maintained VPCD runner initially failed with `ERROR: not an exact Pico JCVM reader name: Virtual PCD 00 00`; after the scoped gate it passed the complete scenario and DELETE cleanup. Independent re-review then found the residual raw post-DELETE grep: its new behavioral injection printed `ACCEPTED` before the fix and fails closed afterward. Final wrapper checks pass 30/30, physical identity 7/7 and GET DATA 32/32; all 102 fixture pins and security metadata checks pass. Final VPCD evidence is `sio-cleanup-vpcd-20261213T111304Z`. Physical F42D SIO passed every control and `SIO_PHYSICAL:CLEANUP result=PASS` on normal max_crypto UF2 `3223a8da6df63fed44096babe51294c7c4db41cb01ad2641fc4febf1e4ff3828`, image `980FAE79BE9C97B7567E86CBCCB750A3`. Merged persistent and overlay suites report `TEST:SUMMARY fail=0`. A warning-free merged ARM build and full F42D cycle passed 18 runtime checks on normal max_crypto UF2 `b94d287eb0559d7c7c6f59d1952d24e936a3de13fbc3f6fee066d6d46a2918ba`, image `8510829FD650BB6C552182FB7B544214`; no-debug traces pass on that exact UF2.
+- Result: DR-12-WRAPPER-CLEANUP is complete. The independent reviewer reports no remaining scoped must-fix defect and distinguishes emulator from physical evidence. The F42D reservation is cleared. ECTester, library-static and the two profiling campaigns were not rerun on hardware; their scoped matcher changes have host regression, syntax and independent code-review evidence, not new physical-campaign claims. No CAP bytes, formal security verdicts or persistence behavior changed.
+- Artifacts/logs: `artifacts/logs/dr12-wrapper-sio-cleanup-vpcd.log`, `artifacts/results/sio-cleanup-vpcd-20261213T104500Z/run.log`, `artifacts/results/sio-cleanup-vpcd-20261213T111304Z/run.log`, `artifacts/logs/sio-cross-aid-physical-20261213T111434Z.log`, `artifacts/logs/dr12-wrapper-merged-{persistent,overlay,arm,cycle,no-debug}.log`, `artifacts/logs/cycle-choupi-20261213T112056Z.log`.
+
+## 2026-12-13 Record integrated wrapper closure commit 1 minute
+
+- Step-Id: `20261213-1126-dr12-wrapper-commit`
+- Task: DR-12-WRAPPER-CLEANUP · session continuity
+- When: '2026-12-13 11:25 CET' - '2026-12-13 11:26 CET'
+- Model: `Kimi`
+- Change: Record integrated merge commit `621c9d408ef07380e504b8a3497c74b751e8b5ad` for the completed wrapper cleanup. No source or evidence claim changed.
+- Validation: The merge commit's trailers were present, but `tools/check-step-metadata` cannot see an added progress record through its default merge diff. This non-merge continuity record supplies the required scoped commit/progress linkage without amending the integrated commit.
+- Result: The implementation and closure evidence remain in `20261213-1105-dr12-wrapper-fix`; this record covers only commit integration.
+
+## 2026-12-13 Claim CAPIN-03 independent review 1 minute
+
+- Step-Id: `20261213-1127-capin03-review`
+- Task: CAPIN-03 · frame-owned running-package state · session continuity
+- When: 2026-12-13 11:27 CET
+- Model: `Kimi`
+- Change: Claim the unowned P1 independent review of frame-owned running-package state across nested calls, exceptions, SIO and caller returns. No validation result is claimed by this record.
+- Result: TODO.md marks the review in progress so parallel sessions select other work.
+
+## 2026-12-13 Close CAPIN-03 frame package-state review 7 minutes
+
+- Step-Id: `20261213-1134-capin03-close`
+- Task: CAPIN-03 · CTX-01 · frame-owned running-package state
+- When: '2026-12-13 11:27 CET' - '2026-12-13 11:34 CET'
+- Model: `Kimi`
+- Change: Independently inspect frame package ownership, method-entry publication, normal pop and bounded unwind. Complete the shared lightweight JC-array filesystem stub with a no-record `fs_read_inplace` result required by current array recovery; no production source changed.
+- Validation: `tools/test-rmi-registry` initially failed to link with undefined `fs_read_inplace`. After the stub fix it passes, including `package_id_unwind=1`, caller restoration after pop/unwind and method-entry allocation failure. `tools/test-stack-frame-guards` passes 32/32 before and after the stub fix. Same-CAP VPCD passes 8/8; cross-AID VPCD passes 35/35, 11/11 and 1/1, including exception and caller/service context restoration. Prior physical evidence on normal max_crypto 07E7 UF2 `c39fbb51f102af681b7e93e313bda8a24dc9abd1ede0566a1ba529a63b70f6e4`, image `9BFD6AA558CC89AD6D0BA1BB9E8C2CE2`, passed the focused same-CAP and cross-AID controls with exact identity and cleanup.
+- Result: CAPIN-03 scoped independent review is complete with no production must-fix finding. The RMI link failure was test-stub drift from current array recovery, not a frame-state defect. The new stub is shared by the RMI and stack-guard targets and both pass.
+- Artifacts/logs: `artifacts/logs/capin03-review-{rmi-registry,rmi-registry-fixed,stack-guards,stack-guards-fixed,same-cap-vpcd,sio-vpcd}.log`; prior physical logs recorded under `20261213-0829-capin03-package-state`.
+
+## 2026-12-13 Claim CAPIN-05 receiver review 1 minute
+
+- Step-Id: `20261213-1135-capin05-review`
+- Task: CAPIN-05 · runtime receiver mismatch coverage · session continuity
+- When: 2026-12-13 11:35 CET
+- Model: `Kimi`
+- Change: Claim the unowned P1 independent review of unrelated-receiver admission, runtime dispatch and physical recovery evidence. No validation result is claimed by this record.
+- Result: TODO.md marks the review in progress so parallel sessions select other work.
+
+## 2026-12-13 Close CAPIN-05 receiver and malformed-CAP oracle review 93 minutes
+
+- Step-Id: `20261213-1308-capin05-close`
+- Task: CAPIN-05 · INV-18 / SEC_INV_009 · runtime receiver validation and physical-test oracles
+- When: '2026-12-13 11:35 CET' - '2026-12-13 13:08 CET' by `date`
+- Model: `Kimi`
+- Change: Independently reviewed native receiver checks, all seven crafted receiver fixtures, the nargs control and physical recovery oracle. No production VM defect was found. Fixed `tools/test-cap-malformed-physical` so registry matcher errors cannot prove absence, fixture-generator failure cannot leave a partial list, exact 36/1/7/1 case counts are mandatory, and final PASS requires a fresh registry listing with both owned package AIDs absent. Added behavioral host regressions for these fail-open paths.
+- Validation: On the telemetry max_crypto PC build, all seven receiver CAPs reported exact `status=6F00 exception=29` at their crafted opcodes (`8C`, `8B`, `8E`, `85`, `85`, `89`, `8E`) with seven APDU/recovery checks each. The valid nargs control passed on telemetry and on the restored normal PC build. The generator regression failed before the fix by accepting failed generation; final-cleanup regressions cover retained packages, matcher errors and valid absence. The suite now passes 36/36, the real generator reports `GENERATOR:PASS load=36 runtime=1 receiver=7 install=1`, ECTester result tests pass 6/6, fixture verification passes 102 files, security metadata reports zero errors, and Bash/diff checks pass. The receiver/runtime reviewer and the oracle reviewer both returned clean scoped verdicts after the fixes.
+- Result: CAPIN-05 independent review is closed. Existing normal max_crypto physical evidence remains valid for the cases it records: 36 LOAD rejections, one runtime case, seven receiver cases, one INSTALL rejection, a valid control and recovery. The physical log predates the new generator-count and final-listing gates; those harness changes were not rerun on hardware because another session's monitor was active, so no new physical acceptance is claimed.
+- Artifacts/logs: `artifacts/logs/capin05-review-{build-pc-telemetry,receiver-vpcd,build-pc-normal,normal-control-vpcd}.log`, `artifacts/logs/cap-malformed-oracle-review.log`; prior physical evidence in `artifacts/logs/cap-malformed-physical-20261212T084806Z.log` and `20261212-0949-capin05-receiver-physical`.
+
+## 2026-12-13 Claim CAPIN-06 ECTester fixture pinning 1 minute
+
+- Step-Id: `20261213-1310-capin06-fixtures`
+- Task: CAPIN-06 · immutable ECTester fixtures · evidence identity
+- When: 2026-12-13 13:10 CET
+- Model: `Kimi`
+- Change: Claim the unowned P1 review of ECTester admission/runtime evidence and its unresolved CAP/reader fixture pin. No validation result is claimed by this record.
+- Result: TODO.md marks the review in progress so parallel sessions select other work.
+
 ## 2026-12-13 Reset KEM SensitiveResult before argument conversion 39 minutes
 
 - Step-Id: `20261213-1235-kem-sensitive-result`
@@ -48059,6 +48411,130 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Physical validation: the isolated normal `max_crypto` image at parent `3de37340` plus only this diff passed 18 runtime checks and `CYCLE:PASS` on 07E74C5D7A038DEC. UF2 SHA-256 is `140facf4bf8dee02bfff97d43a1dfa63ef9e63c491522995dda3f905e8581150`, build ID `ABFFE17506DA0C353D73F5CEDFB67921`. All 1,017 physical PQC vectors passed with `PHYSICAL:CLEANUP_PASS`; `NO_DEBUG_TRACES:PASS` matched the exact UF2, and `physical_identity` matched its hash, on-card ID and normal mode.
 - Result: every public KEM producer overload now clears a prior SensitiveResult even when generated null-array conversion prevents native entry. Only producer zero has a separately observed pre-fix red response because the runner stops at the first failure; all six have post-fix dynamic VPCD and physical evidence. Null conversion is covered, not wrongly typed arrays. Independent review owns formal finding status. No persistence behavior changed, so flash-byte metrics do not apply.
 - Artifacts/logs: `artifacts/logs/20261213-1235-kem-sensitive-result-{arm-build,cycle,identity,no-debug}.log`; isolated physical run `build/kem-sensitive-result/artifacts/logs/pqc-pcsc-07E74C5D7A038DEC-20261213T114126Z/`; rerunnable `tests/integration/test_pqc_vpcd.py` and `tools/test-pqc-pcsc`.
+
+## 2026-12-13 Integrate current main before CAPIN-06 fixture work 2 minutes
+
+- Step-Id: `20261213-1312-capin06-integrate-main`
+- Task: CAPIN-06 · session continuity
+- When: '2026-12-13 13:10 CET' - '2026-12-13 13:12 CET' by `date`
+- Model: `Kimi`
+- Change: Merge local main commit `1220bb14` (KEM SensitiveResult reset) into the CAPIN-05/06 review history. Preserve both append-only progress sequences; no CAPIN-06 fixture or validation result is changed by this integration record.
+- Validation: only `progress.md` conflicted. Both the CAPIN-06 claim and KEM record are retained, conflict markers are removed, and `git diff --check` passes before the merge commit. Existing validation for both scopes remains in their own records.
+
+## 2026-12-13 Close CAPIN-06 dispatch review and pin ECTester fixtures 11 minutes
+
+- Step-Id: `20261213-1321-capin06-close`
+- Task: CAPIN-06 · INV-18 / SEC_INV_009 · unchanged ECTester fixture identity
+- When: '2026-12-13 13:10 CET' - '2026-12-13 13:21 CET' by `date`
+- Model: `Kimi`
+- Change: Reviewed the receiver/nargs runtime evidence, opcode-specific StaticMethodref admission and bounded telemetry inspection with the CAPIN-05 independent findings. Added the unchanged supplied ECTester 0.3.2 CAP and ECTesterReader 0.3.3 distribution to the immutable manifest, preserving their exact archived hashes. `tools/run-ectester-physical` now resolves both through `tools/fixture-path` and compiles the repository-owned `ExactReader.java` using the existing Java 8 toolchain instead of relying on `inbox` and an unpackaged external-test class directory. Documented the default and archived campaign scopes.
+- Validation: the new fixture regression failed before implementation with missing `ectester.cap`; it now passes with both exact SHA-256 identities and no stale wrapper paths. `tools/fixture-path --verify` passes 104 files. Java 8 compilation of `ExactReader.java`, Bash syntax and diff checks pass. CAP constant-pool/opcode-specific admission passes 75/75, telemetry operand bounds report one bounded read and zero unbounded reads, physical wrapper guards pass 36/36, ECTester result oracles pass 6/6, and security metadata reports zero errors. No hardware or PC/SC command was run.
+- Result: CAPIN-06 scoped review and fixture pinning are complete. Prior normal ARM F42D evidence (`20261211-0842-capin06-ectester-physical`: Descriptor LOAD, signature 23/23 and default 7/13 with recovery/cleanup) uses the same CAP and reader hashes now pinned in the repository. The separate archived 12-suite campaign remains development-store compatibility evidence, not standalone empty-card release acceptance. No new physical run is claimed.
+- Artifacts/logs: rerunnable `tests/unit/test_fixture_catalog.py`, `tools/fixture-path --verify`, `tools/test-cap-constant-pool-validation`, `tools/test-telemetry-operand-bounds` and `tools/run-ectester-physical`; prior physical results under `artifacts/results/ectester-capin06-F42D-20261211/` and `artifacts/results/ectester-20261211T074221Z/`.
+
+## 2026-12-13 Claim RV-28 residual acceptance review 1 minute
+
+- Step-Id: `20261213-1323-rv28-acceptance`
+- Task: RV-20261103-28 · malformed bytecode / field kinds / native opcode policy
+- When: 2026-12-13 13:23 CET
+- Model: `Kimi`
+- Change: Claim the unowned P1 umbrella review. Map residual Descriptor-free and physical cases to their concrete owners and rerun the focused native-opcode, parser, instruction-boundary and field-kind suites. No validation result is claimed by this record.
+- Result: TODO.md marks the review in progress so parallel sessions select other work.
+
+## 2026-12-13 Close RV-28 residual acceptance umbrella 7 minutes
+
+- Step-Id: `20261213-1330-rv28-close`
+- Task: RV-20261103-28 · INV-18 · malformed bytecode, field kinds and native dispatch
+- When: '2026-12-13 13:23 CET' - '2026-12-13 13:30 CET' by `date`
+- Model: `Kimi`
+- Change: Reviewed the uploaded-CAP trust model against the current native-opcode, method/branch, malformed-runtime and field-kind guards. Updated stale documentation: malformed sanitizer/runtime fixtures now exist, and static accesses enforce widths, reference placement and persisted tags, with declared-type checks when Descriptor is present. Mapped each residual to its concrete owner instead of retaining an unassigned umbrella.
+- Validation: `tools/test-cap-native-opcode-policy` passes 5/5; instruction boundaries pass 26/26 plus 100,000 deterministic malformed inputs; the CAP parser passes 4,231 checks over 100,000 fuzz inputs and 48 corpus files. Bytecode PC bounds pass 27/27, method header/body suites pass 7/7 and 12/12, and all 978 concrete methods in 11 deployed CAPs have zero clamps, out-of-range targets, misaligned targets or legacy subroutines. Telemetry field-read inspection covers 181 blocks with zero unguarded reads. `tools/test-persistent-transaction` reports `TEST:SUMMARY fail=0`, including runtime instance-field kinds and int-word pairing. The host parser target emitted its existing ignored-qualifier warnings; no production source changed. Fixture and security checks passed in the immediately preceding CAPIN-06 closure.
+- Result: RV-28's standalone review is closed without claiming complete bytecode verification. CAPIN-01 owns Descriptor-free exact method starts and legacy/physical restore gaps, CAPIN-08 owns remaining untaken branch/handler admission, and HARD-01 owns remaining fuzz, caller-state and private-operation work. Descriptor-free first-store declared-type checking remains explicitly unavailable. Existing normal/diagnostic physical exception-field evidence covers byte, short, int and reference first fields with recovery; existing malformed-CAP physical evidence remains scoped to its recorded cases. No new hardware run or persistence change applies.
+- Artifacts/logs: `artifacts/logs/rv28-persistent-transaction.log`; rerunnable `tools/test-cap-{native-opcode-policy,instruction-boundaries,parser,bytecode-pc-bounds,method-bounds,method-body-bounds,method-body-deploy-caps}` and `tools/test-telemetry-field-reads`; prior physical evidence in `20261212-0937-rv30-exception-field-physical` and `20261212-0949-capin05-receiver-physical`.
+
+## 2026-12-13 Claim RV-01 recovery review 1 minute
+
+- Step-Id: `20261213-1333-rv01-review`
+- Task: RV-20261106-01 · HARD-01 · interpreter recovery and caller state
+- When: 2026-12-13 13:33 CET
+- Model: `Kimi`
+- Change: Claim the unowned P1 independent review of opcode-fetch containment, controlled malformed-CAP recovery and caller locals/root preservation around frame overflow. No validation result is claimed by this record.
+- Result: TODO.md marks the review in progress so parallel sessions select other work.
+
+## 2026-12-13 Close RV-01 interpreter recovery review 4 minutes
+
+- Step-Id: `20261213-1337-rv01-close`
+- Task: RV-20261106-01 · HARD-01 · INV-18 / SEC_INV_009
+- When: '2026-12-13 13:33 CET' - '2026-12-13 13:37 CET' by `date`
+- Model: `Kimi`
+- Change: Independently reviewed opcode-fetch containment, decode/execute catches, Java exception dispatch and `noexcept` bounded unwind against the original R01 defect and current oracles. No production source change was needed.
+- Validation: `tools/test-stack-frame-guards` passes 32/32, including rejected wide writes, empty-stack access and caller-local preservation. `tools/test-rmi-registry` passes nested context history, unwind callers, package-ID unwind, frame limit, method-entry allocation failure and retained root checks. The physical caller wrapper passes syntax and shared wrapper guards pass 36/36. Existing normal max_crypto 07E7 UF2 `c08437f5a3701010362759eff1c6adc6e9a4b9cff05cd1122dbb8994f3b1ea7a`, image `AB7782E9C4BE80867736258B3B6B3C7E`, passed all six depth/retry and nested caller-local/root APDUs before and after overflow with cleanup (`20261213-0909-capin04-frame-caller-physical`). Existing malformed PC and physical evidence requires bounded failure, ISD/applet reselection and GET DATA recovery.
+- Result: RV-01 independent acceptance review is closed. The original uncaught fetch path is inside the recovery boundary, nested caller frames remain intact, and the prior physical caller-state gate is satisfied. No new hardware run, persistence change or formal security-status change is claimed.
+- Artifacts/logs: `artifacts/logs/jcsystem-transaction-physical-20261213T080937Z.log`; rerunnable `tools/test-stack-frame-guards`, `tools/test-rmi-registry` and `tools/test-cap-malformed-vpcd`.
+
+## 2026-12-13 Claim RV-07 superclass traversal review 1 minute
+
+- Step-Id: `20261213-1341-rv07-review`
+- Task: RV-20261106-07 · HARD-01 · superclass cycles and bounded depth
+- When: 2026-12-13 13:41 CET
+- Model: `Kimi`
+- Change: Claim the unowned P1 independent review of cycle refusal, valid deep hierarchy behavior and measured bounded traversal. No validation result is claimed by this record.
+- Result: TODO.md marks the review in progress so parallel sessions select other work.
+
+## 2026-12-13 Close RV-07 superclass traversal review 1 minute
+
+- Step-Id: `20261213-1342-rv07-close`
+- Task: RV-20261106-07 · HARD-01 · INV-18 / SEC_INV_009
+- When: '2026-12-13 13:41 CET' - '2026-12-13 13:42 CET' by `date`
+- Model: `Kimi`
+- Change: Independently inspected every class/superclass loop named by R07 and the later interface, method-resolution and field-token paths. All use a 256-step cap or finite component counts, and LOAD rejects self/two-class cycles before runtime. No production source change was needed.
+- Validation: current CAP linkage checks pass 75/75 and the malformed-CAP physical oracle retains both cycle mutations in its exact 36-case LOAD set. Prior VPCD self/two-class rejection and normal 07E7 `6A80` evidence stands (`20261212-0849-rv07-two-class-cycle`). The valid 16-level hierarchy passed 8/8 VPCD checks twice and 12/12 physical checks on normal max_crypto 07E7 UF2 `659d5c7891023446b39f4aec4ed1be9c048bf39eddce131722b6344ae2a37093`, including allocation, casts, inherited dispatch, field layout, superclass calls, ISD/applet recovery and cleanup. Eight deep sums took 20.858–21.231 ms, median 20.978 ms.
+- Result: RV-07 scoped independent review is closed. The 64-level exploratory hierarchy reached controlled `StackOverflowException` only on diagnostic VPCD; no physical 64-level claim is made. No new hardware run, persistence change or formal security-status change applies.
+- Artifacts/logs: `artifacts/logs/rv07-two-class-cycle-vpcd-20261212.log`, `artifacts/logs/cap-malformed-physical-20261212T074913Z.log`, `artifacts/logs/deep-hierarchy-vpcd-20261212T183341Z.log`, `artifacts/logs/deep-hierarchy-physical-20261212T183811Z.log`.
+
+## 2026-12-13 Claim RV-08 Cipher workspace review 1 minute
+
+- Step-Id: `20261213-1343-rv08-review`
+- Task: RV-20261106-08 · PROFILE-01 / PERSIST-02 · Cipher operational lifetime
+- When: 2026-12-13 13:43 CET
+- Model: `Kimi`
+- Change: Claim the unowned P1 independent review of Cipher workspace transaction/reset identity, the 42-scenario matrix and restored-record inventory. Actual power removal remains owned by PERSIST-02. No validation result is claimed by this record.
+- Result: TODO.md marks the review in progress so parallel sessions select other work.
+
+## 2026-12-13 Close RV-08 Cipher workspace review 22 minutes
+
+- Step-Id: `20261213-1405-rv08-close`
+- Task: RV-20261106-08 · PROFILE-01 / PERSIST-02 · independent Cipher workspace-lifetime review
+- When: '2026-12-13 13:43 CET' - '2026-12-13 14:05 CET'
+- Model: `Kimi`
+- Change: Reviewed the CLEAR_ON_RESET operational-array allocation, persistent/native-session reference pairing and restored-object fallback. Removed the stale explicit JCAlgTest empty-flash dependency from four crypto VPCD callers so the maintained runner creates a fresh blank image itself; no firmware source changed.
+- Validation: focused `tools/test-cipher-lifecycle-vpcd` passed 37/37 and `tools/test-cipher-workspace-vpcd` passed 13/13. The initial full rerun stopped before crypto APDUs because the explicit empty-flash file was absent. After the harness fix, symmetric passed 2,197/2,197 plus six 6/6 cold-restore controls, asymmetric passed 4,725/4,725 plus 32/32 lifetime controls, AES-CTR passed 10/10 and selftest factories passed 3/3. Python compilation and `git diff --check` pass.
+- Result: No scoped native lifetime defect was found. The only new defect was test-harness coupling to an unrelated generated image; all affected paths now pass from fresh blank memory. Existing normal 07E7 cycle and focused physical 45/45 evidence on UF2 `659d5c78…7093` remains valid; no new physical run or ARM build is claimed.
+- Decision: Close the independent RV-08 review. Actual USB power-removal restore remains under PERSIST-02 and allocation-failure injection under RV17-OOM; neither is claimed here.
+- Artifacts/logs: `artifacts/logs/rv08-review-lifecycle-vpcd.log`, `artifacts/logs/rv08-review-workspace-vpcd.log`, `artifacts/logs/rv08-review-symmetric-vpcd.log` (initial harness failure), `artifacts/logs/rv08-review-symmetric-vpcd-fixed.log`, `artifacts/logs/rv08-review-asymmetric-vpcd-fixed.log`, `artifacts/logs/rv08-review-aes-ctr-vpcd-fixed.log`, `artifacts/logs/rv08-review-selftest-vpcd-fixed.log`; physical evidence `20261212-1715-rv08-cipher-lifetime`.
+
+## 2026-12-13 Claim RV17-OOM independent review
+
+- Step-Id: `20261213-1410-rv17-oom-review`
+- Task: RV17-OOM · PERSIST-01 / API-01 / EMU-01 · allocation-failure rollback
+- When: 2026-12-13 14:10 CET
+- Model: `Kimi`
+- Change: Claim the next unowned P1 review of persistent graph publication rollback, including RAM exhaustion during promotion and legacy-array retagging after failed publication. No validation result is claimed by this record.
+- Result: TODO.md marks the review in progress so parallel sessions select other work.
+
+## 2026-12-13 Close RV17-OOM independent review 50 minutes
+
+- Step-Id: `20261213-1500-rv17-oom-close`
+- Task: RV17-OOM · PERSIST-01 / API-01 / EMU-01 · persistent graph publication rollback
+- When: '2026-12-13 14:10 CET' - '2026-12-13 15:00 CET'
+- Model: `Kimi`
+- Change: Independent review found that legacy object migration bypassed fresh-body rollback, nested legacy bodies could lie outside the outer cleanup prefix, a failed second alias left the original root dangling, and pre-publication allocations could leak raw `std::bad_alloc`. Route legacy objects through `publish_fresh_body`, clean independent nested prefixes, restore the original object header on failure, and cover the whole migration with recoverable allocation handling. Add top-level, nested, second-alias and all-allocation-point regressions, including a 32-byte noncompressible legacy tag and successful retry.
+- Regression: Before the fixes, the top-level orphan, nested orphan, second-alias/root-restore and allocation-sweep regressions failed independently (`fail=1`, `fail=1`, `fail=2`, and `fail=1`). Afterward the complete persistent suite reports `TEST:SUMMARY fail=0`, including all new cases and the original new-graph allocation sweep.
+- Validation: `tools/test-rp2350-fs-overlay` reports `TEST:SUMMARY fail=0`; its expected injected FAULT messages are recovery controls. `tools/test-security-unit --tier unit` did not run tests because its preflight rejects 17 pre-existing unclassified runners; this is not counted as a pass. Warning-free normal max_crypto ARM build. On 07E74C5D7A038DEC, normal UF2 `6821c0ffab8398dcb58f0ee7270d19efd30971ec22cd0d2dc87d823f5b22a972` passed `CYCLE:PASS target=choupi firmware=jcvm`, 18 runtime checks, exact-reader identity, no-debug traces and the 76/76 physical transaction suite with cleanup.
+- Persistence measurement: Profiling max_crypto UF2 `bf18db599a86b95a511b6502dbb90a954864a5f444f075a92f4b3c3341cb66e5` passed the cycle and the bounded chains-plus-64-leaf graph run with `MEASURE:CLEANUP_PASS`. The serial log contains 60 graph `CHOUPI:FS_APDU` records totaling `sync_bytes=0` and `journal_bytes=12032` (six nonzero journal APDUs). These are current-storage measurements, not legacy-store replay metrics.
+- Result: The final normal 07E7 UF2 is `a99f6fa3f38f3deb341fd959a0572c028478c1de875096c43626c58d257aef7b`, image ID `D893A24C2E6165B7BF7BA25953B8DACB`; its full cycle passed 18 runtime checks and exact-hash no-debug validation. Host-injected rollback and normal physical acceptance pass. Actual ARM RAM exhaustion inside promotion and direct pre-migration legacy-store replay were not reached and remain under PERSIST-01/02. No formal security verdict changed.
+- Decision: Close the scoped RV17-OOM independent review. Pause here as requested; no subsequent task is claimed and no push is performed.
+- Artifacts/logs: `artifacts/logs/rv17-oom-{legacy-object-red,nested-legacy-red,second-alias-red,legacy-alloc-red,legacy-long-tag-green}.log`, `artifacts/logs/rv17-oom-review-{rp2350-overlay,security-unit,arm-normal,cycle-normal,transaction-physical,no-debug,cycle-profiling,profiling-graph,profiling-serial,cycle-restored-normal,no-debug-restored}.log`, and generated cycle logs `artifacts/logs/cycle-choupi-20261213T135230Z.log`, `artifacts/logs/cycle-choupi-20261213T135549Z.log`, `artifacts/logs/cycle-choupi-20261213T135928Z.log`.
 
 ## 2026-12-13 Implement direct foreign externalAccess dispatch 51 minutes
 

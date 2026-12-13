@@ -1641,6 +1641,287 @@ int main() {
   }
 
   {
+    // RV17-OOM: legacy object migration publishes a fresh body too. A failed
+    // original-alias write must erase that body and preserve the legacy root.
+    persistent_transaction_test::instance_field_count = 1;
+    jcvm::Heap heap(7);
+    const auto legacy_root = make_tag(0xf6);
+    const auto second_root = make_tag(0xf7);
+    const std::vector<uint8_t> legacy_record{
+        static_cast<uint8_t>(jcvm::FieldType::FIELD_TYPE_OBJECT), 2, 0, 3};
+    persistent_transaction_test::seed(legacy_root.value, legacy_root.len,
+                                      legacy_record);
+    const auto legacy_field =
+        jcvm::FlashMemory_Handler::computeTag(legacy_root, 0);
+    persistent_transaction_test::seed(
+        legacy_field.value, legacy_field.len,
+        {static_cast<uint8_t>(jcvm::FieldType::FIELD_TYPE_SHORT), 0, 0x31});
+    const auto legacy_reference =
+        jcvm::FlashMemory_Handler::getPersistentField_ReferenceStrict(
+            legacy_root, heap);
+    const auto legacy = heap.getInstance(legacy_reference);
+
+    persistent_transaction_test::fail_write_after(2);
+    bool failed = false;
+    try {
+      jcvm::FlashMemory_Handler::setPersistentField_Reference(
+          second_root, legacy_reference, heap);
+    } catch (jcvm::Exceptions) {
+      failed = true;
+    }
+    const auto live_tag = legacy->getPersistentTag();
+    const std::vector<uint8_t> failed_tag =
+        persistent_transaction_test::failed_write_tag();
+    expect(failed &&
+               failed_tag == std::vector<uint8_t>(
+                   legacy_root.value, legacy_root.value + legacy_root.len) &&
+               live_tag.len == legacy_root.len &&
+               std::memcmp(live_tag.value, legacy_root.value,
+                           legacy_root.len) == 0 &&
+               persistent_transaction_test::read(legacy_root.value,
+                                                 legacy_root.len) ==
+                   legacy_record &&
+               persistent_transaction_test::read(second_root.value,
+                                                 second_root.len).empty(),
+           "failed_legacy_object_migration_preserves_legacy_state");
+    jcvm::fs::Tag migrated_prefix = legacy_root;
+    migrated_prefix.value[migrated_prefix.len++] = 0xff;
+    migrated_prefix.value[migrated_prefix.len++] = 0xfd;
+    fs_tag_next_request_t request{};
+    expect(fs_next_tag(migrated_prefix.value, migrated_prefix.len,
+                       &request) == 1,
+           "failed_legacy_object_migration_leaves_no_orphan_body");
+
+    jcvm::FlashMemory_Handler::setPersistentField_Reference(
+        second_root, legacy_reference, heap);
+    jcvm::Heap restored_heap(7);
+    const auto first_alias =
+        jcvm::FlashMemory_Handler::getPersistentField_ReferenceStrict(
+            legacy_root, restored_heap);
+    const auto second_alias =
+        jcvm::FlashMemory_Handler::getPersistentField_ReferenceStrict(
+            second_root, restored_heap);
+    expect(first_alias == second_alias &&
+               restored_heap.getInstance(first_alias)->getField_Short(0) ==
+                   0x31,
+           "legacy_object_migration_retry_after_write_failure");
+    persistent_transaction_test::instance_field_count = 0;
+  }
+
+  {
+    // If the second alias fails, the original legacy root has already been
+    // replaced. Rolling back the fresh body must also restore that root.
+    persistent_transaction_test::instance_field_count = 1;
+    jcvm::Heap heap(7);
+    const auto legacy_root = make_tag(0xf4);
+    const auto second_root = make_tag(0xf5);
+    const std::vector<uint8_t> legacy_record{
+        static_cast<uint8_t>(jcvm::FieldType::FIELD_TYPE_OBJECT), 2, 0, 3};
+    persistent_transaction_test::seed(legacy_root.value, legacy_root.len,
+                                      legacy_record);
+    const auto legacy_field =
+        jcvm::FlashMemory_Handler::computeTag(legacy_root, 0);
+    persistent_transaction_test::seed(
+        legacy_field.value, legacy_field.len,
+        {static_cast<uint8_t>(jcvm::FieldType::FIELD_TYPE_SHORT), 0, 0x31});
+    const auto legacy_reference =
+        jcvm::FlashMemory_Handler::getPersistentField_ReferenceStrict(
+            legacy_root, heap);
+
+    persistent_transaction_test::fail_write_after(3);
+    bool failed = false;
+    try {
+      jcvm::FlashMemory_Handler::setPersistentField_Reference(
+          second_root, legacy_reference, heap);
+    } catch (jcvm::Exceptions) {
+      failed = true;
+    }
+    const std::vector<uint8_t> failed_tag =
+        persistent_transaction_test::failed_write_tag();
+    expect(failed &&
+               failed_tag == std::vector<uint8_t>(
+                   second_root.value, second_root.value + second_root.len) &&
+               persistent_transaction_test::read(second_root.value,
+                                                 second_root.len).empty() &&
+               persistent_transaction_test::read(legacy_root.value,
+                                                 legacy_root.len) ==
+                   legacy_record,
+           "failed_second_alias_restores_legacy_object_root");
+    jcvm::fs::Tag migrated_prefix = legacy_root;
+    migrated_prefix.value[migrated_prefix.len++] = 0xff;
+    migrated_prefix.value[migrated_prefix.len++] = 0xfd;
+    fs_tag_next_request_t request{};
+    expect(fs_next_tag(migrated_prefix.value, migrated_prefix.len,
+                       &request) == 1,
+           "failed_second_alias_leaves_no_legacy_object_orphan");
+    bool restored = false;
+    try {
+      jcvm::Heap restored_heap(7);
+      const auto reference =
+          jcvm::FlashMemory_Handler::getPersistentField_ReferenceStrict(
+              legacy_root, restored_heap);
+      restored = restored_heap.getInstance(reference)->getField_Short(0) ==
+                 0x31;
+    } catch (...) {
+    }
+    expect(restored, "legacy_object_restores_after_second_alias_failure");
+    persistent_transaction_test::instance_field_count = 0;
+  }
+
+  {
+    // RV17-OOM: every allocation in legacy object migration must be
+    // recoverable, including lazy field loading and the live-tag retarget.
+    persistent_transaction_test::instance_field_count = 1;
+    jcvm::Context context(7, 2);
+    auto &heap = context.getHeap();
+    auto *previous_context = jcvm::Context::setActiveContext(&context);
+    jcvm::fs::Tag legacy_root{};
+    legacy_root.len = 32;
+    for (uint8_t index = 0; index < legacy_root.len; ++index) {
+      legacy_root.value[index] = static_cast<uint8_t>(0x40 + index * 3);
+    }
+    const auto second_root = make_tag(0xc5);
+    const std::vector<uint8_t> legacy_record{
+        static_cast<uint8_t>(jcvm::FieldType::FIELD_TYPE_OBJECT), 2, 0, 3};
+    persistent_transaction_test::seed(legacy_root.value, legacy_root.len,
+                                      legacy_record);
+    const auto legacy_field =
+        jcvm::FlashMemory_Handler::computeTag(legacy_root, 0);
+    persistent_transaction_test::seed(
+        legacy_field.value, legacy_field.len,
+        {static_cast<uint8_t>(jcvm::FieldType::FIELD_TYPE_SHORT), 0, 0x31});
+    const auto legacy_reference =
+        jcvm::FlashMemory_Handler::getPersistentField_ReferenceStrict(
+            legacy_root, heap);
+    const auto legacy = heap.getInstance(legacy_reference);
+    jcvm::fs::Tag migrated_prefix = legacy_root;
+    migrated_prefix.value[migrated_prefix.len++] = 0xff;
+    migrated_prefix.value[migrated_prefix.len++] = 0xfd;
+
+    unsigned failures = 0;
+    bool published = false;
+    bool every_failure_recovered = true;
+    for (long allowed = 0; allowed < 100 && !published; ++allowed) {
+      persistent_transaction_test::allocation_failure_injected = false;
+      persistent_transaction_test::allocations_before_failure = allowed;
+      bool no_resource = false;
+      bool thrown = false;
+      try {
+        jcvm::FlashMemory_Handler::setPersistentField_Reference(
+            second_root, legacy_reference, heap);
+      } catch (jcvm::Exceptions exception) {
+        thrown = true;
+        no_resource = exception == jcvm::Exceptions::SystemException &&
+                      context.consumePendingSystemExceptionReason() == 5;
+      } catch (const std::bad_alloc &) {
+        thrown = true;
+      }
+      persistent_transaction_test::allocations_before_failure = -1;
+      if (!persistent_transaction_test::allocation_failure_injected) {
+        published = !thrown;
+        every_failure_recovered = every_failure_recovered && !thrown;
+        break;
+      }
+      ++failures;
+      fs_tag_next_request_t request{};
+      const auto live_tag = legacy->getPersistentTag();
+      every_failure_recovered = every_failure_recovered && no_resource &&
+          live_tag.len == legacy_root.len &&
+          std::memcmp(live_tag.value, legacy_root.value, legacy_root.len) == 0 &&
+          persistent_transaction_test::read(legacy_root.value,
+                                            legacy_root.len) == legacy_record &&
+          persistent_transaction_test::read(second_root.value,
+                                            second_root.len).empty() &&
+          fs_next_tag(migrated_prefix.value, migrated_prefix.len,
+                      &request) == 1;
+    }
+    expect(published && failures > 0 && every_failure_recovered,
+           "legacy_object_out_of_memory_rolls_back_every_allocation_point");
+    jcvm::Heap restored_heap(7);
+    const auto first_alias =
+        jcvm::FlashMemory_Handler::getPersistentField_ReferenceStrict(
+            legacy_root, restored_heap);
+    const auto second_alias =
+        jcvm::FlashMemory_Handler::getPersistentField_ReferenceStrict(
+            second_root, restored_heap);
+    expect(first_alias == second_alias &&
+               restored_heap.getInstance(first_alias)->getField_Short(0) ==
+                   0x31,
+           "legacy_object_out_of_memory_retry_restores_shared_object");
+    jcvm::Context::setActiveContext(previous_context);
+    persistent_transaction_test::instance_field_count = 0;
+  }
+
+  {
+    // A legacy migration nested in a new graph has a body outside the outer
+    // promotion prefix. The outer rollback cannot reach that body by prefix.
+    persistent_transaction_test::instance_field_count = 1;
+    jcvm::Heap heap(7);
+    const auto outer_root = make_tag(0xc6);
+    const auto legacy_root = make_tag(0xc7);
+    const std::vector<uint8_t> legacy_record{
+        static_cast<uint8_t>(jcvm::FieldType::FIELD_TYPE_OBJECT), 2, 0, 3};
+    persistent_transaction_test::seed(legacy_root.value, legacy_root.len,
+                                      legacy_record);
+    const auto legacy_field =
+        jcvm::FlashMemory_Handler::computeTag(legacy_root, 0);
+    persistent_transaction_test::seed(
+        legacy_field.value, legacy_field.len,
+        {static_cast<uint8_t>(jcvm::FieldType::FIELD_TYPE_SHORT), 0, 0x31});
+    const auto legacy_reference =
+        jcvm::FlashMemory_Handler::getPersistentField_ReferenceStrict(
+            legacy_root, heap);
+    const auto legacy = heap.getInstance(legacy_reference);
+    const auto outer_reference =
+        heap.addInstance(jcvm::JC_Instance(heap, 2, 3));
+    heap.getInstance(outer_reference)->setField_Reference(0, legacy_reference);
+
+    persistent_transaction_test::fail_write_after(3);
+    bool failed = false;
+    try {
+      jcvm::FlashMemory_Handler::setPersistentField_Reference(
+          outer_root, outer_reference, heap);
+    } catch (jcvm::Exceptions) {
+      failed = true;
+    }
+    const std::vector<uint8_t> failed_tag =
+        persistent_transaction_test::failed_write_tag();
+    const auto live_legacy_tag = legacy->getPersistentTag();
+    expect(failed &&
+               failed_tag == std::vector<uint8_t>(
+                   legacy_root.value, legacy_root.value + legacy_root.len) &&
+               persistent_transaction_test::read(outer_root.value,
+                                                 outer_root.len).empty() &&
+               persistent_transaction_test::read(legacy_root.value,
+                                                 legacy_root.len) ==
+                   legacy_record &&
+               live_legacy_tag.len == legacy_root.len &&
+               std::memcmp(live_legacy_tag.value, legacy_root.value,
+                           legacy_root.len) == 0,
+           "nested_failed_legacy_object_migration_preserves_roots");
+    jcvm::fs::Tag migrated_prefix = legacy_root;
+    migrated_prefix.value[migrated_prefix.len++] = 0xff;
+    migrated_prefix.value[migrated_prefix.len++] = 0xfd;
+    fs_tag_next_request_t request{};
+    expect(fs_next_tag(migrated_prefix.value, migrated_prefix.len,
+                       &request) == 1,
+           "nested_failed_legacy_object_migration_leaves_no_orphan_body");
+
+    jcvm::FlashMemory_Handler::setPersistentField_Reference(
+        outer_root, outer_reference, heap);
+    jcvm::Heap restored_heap(7);
+    const auto restored_outer =
+        jcvm::FlashMemory_Handler::getPersistentField_ReferenceStrict(
+            outer_root, restored_heap);
+    const auto restored_legacy = restored_heap.getInstance(restored_outer)
+                                     ->getField_Reference(0);
+    expect(restored_heap.getInstance(restored_legacy)->getField_Short(0) ==
+               0x31,
+           "nested_legacy_object_migration_retry_after_write_failure");
+    persistent_transaction_test::instance_field_count = 0;
+  }
+
+  {
     persistent_transaction_test::instance_field_count = 2;
     const auto verify_failed_first_publication =
         [](uint8_t root_index, unsigned int successful_writes,
@@ -2118,10 +2399,10 @@ int main() {
                tx::read(field_tag.value, field_tag.len) == legacy_record,
            "failed_legacy_migration_keeps_array_on_legacy_body");
 
-    // The unpublished body is gone (its tag is the field tag + ff ff + id).
+    // The unpublished migrated body is gone (field tag + ff fc + id).
     jcvm::fs::Tag body_prefix = field_tag;
     body_prefix.value[body_prefix.len++] = 0xff;
-    body_prefix.value[body_prefix.len++] = 0xff;
+    body_prefix.value[body_prefix.len++] = 0xfc;
     fs_tag_next_request_t request{};
     expect(fs_next_tag(body_prefix.value, body_prefix.len, &request) == 1,
            "failed_legacy_migration_leaves_no_orphan_body");
@@ -2142,6 +2423,323 @@ int main() {
     expect(!stored.isNullPointer() &&
                reopened_heap.getArray(stored)->getByteEntry(0) == 0x41,
            "store_after_failed_legacy_migration_survives_restart");
+    tx::instance_field_count = 0;
+  }
+  {
+    // A legacy primitive array must serialize its flash-backed contents when
+    // storing the array into the field that currently names its body.
+    using jcvm::FlashMemory_Handler;
+    namespace tx = persistent_transaction_test;
+    constexpr uint8_t owner = 0x9c;
+    constexpr uint8_t package_id = 2;
+    constexpr uint16_t root_class = 3;
+    const auto applet_root =
+        FlashMemory_Handler::getAppletInstanceTag(owner, package_id, root_class);
+    tx::instance_field_count = 1;
+    jcvm::Context context(owner, package_id);
+    auto &heap = context.getHeap();
+    const auto root_reference =
+        heap.addInstance(jcvm::JC_Instance(heap, package_id, root_class));
+    FlashMemory_Handler::setPersistentField_Reference(applet_root,
+                                                     root_reference, heap);
+    const auto field_tag = FlashMemory_Handler::computeTag(
+        heap.getInstance(root_reference)->getPersistentTag(), 0);
+    const std::vector<uint8_t> legacy_record{
+        static_cast<uint8_t>(jcvm::FieldType::FIELD_TYPE_ARRAY_BYTE), 0, 2,
+        0x41, 0x42};
+    tx::seed(field_tag.value, field_tag.len, legacy_record);
+    expect(fs_sync() == 0 && fs_init() == 0,
+           "legacy_primitive_self_store_seeds_legacy_body");
+
+    auto restore = [&](jcvm::Heap &restored_heap) {
+      const auto restored = restored_heap.getInstance(
+          FlashMemory_Handler::getPersistentField_ReferenceStrict(
+              applet_root, restored_heap));
+      return restored->getField_Reference(0);
+    };
+    const auto tag_bytes = [](const jcvm::fs::Tag &tag) {
+      return std::vector<uint8_t>(tag.value, tag.value + tag.len);
+    };
+    jcvm::Context restored_context(owner, package_id);
+    auto &restored_heap = restored_context.getHeap();
+    auto *previous_context = jcvm::Context::setActiveContext(&restored_context);
+    const auto legacy_reference = restore(restored_heap);
+    auto &legacy = *restored_heap.getArray(legacy_reference);
+
+    // The legacy tag backup is the first VM allocation in this self-store.
+    // It must be recoverable before any migration writes begin.
+    tx::allocation_failure_injected = false;
+    tx::allocations_before_failure = 0;
+    bool no_resource = false;
+    bool raw_bad_alloc = false;
+    try {
+      FlashMemory_Handler::setPersistentField_Reference(
+          field_tag, legacy_reference, restored_heap);
+    } catch (jcvm::Exceptions exception) {
+      no_resource = exception == jcvm::Exceptions::SystemException &&
+                    restored_context.consumePendingSystemExceptionReason() == 5;
+    } catch (const std::bad_alloc &) {
+      raw_bad_alloc = true;
+    }
+    tx::allocations_before_failure = -1;
+    expect(tx::allocation_failure_injected && no_resource && !raw_bad_alloc &&
+               tag_bytes(legacy.getPersistentTag()) == tag_bytes(field_tag) &&
+               tx::read(field_tag.value, field_tag.len) == legacy_record,
+           "legacy_tag_backup_allocation_failure_is_recoverable");
+
+    tx::fail_write_after(1);
+    bool caught = false;
+    try {
+      FlashMemory_Handler::setPersistentField_Reference(
+          field_tag, legacy_reference, restored_heap);
+    } catch (jcvm::Exceptions) {
+      caught = true;
+    }
+    expect(caught && tx::failed_write_tag() == tag_bytes(field_tag) &&
+               tag_bytes(legacy.getPersistentTag()) == tag_bytes(field_tag) &&
+               tx::read(field_tag.value, field_tag.len) == legacy_record,
+           "failed_legacy_primitive_self_store_keeps_legacy_body");
+    jcvm::fs::Tag body_prefix = field_tag;
+    body_prefix.value[body_prefix.len++] = 0xff;
+    body_prefix.value[body_prefix.len++] = 0xfc;
+    fs_tag_next_request_t request{};
+    expect(fs_next_tag(body_prefix.value, body_prefix.len, &request) == 1,
+           "failed_legacy_primitive_self_store_leaves_no_orphan");
+
+    // A later abort removes the stable body published by the transaction.
+    // The retained handle must reattach to the restored legacy direct record,
+    // remain readable, and accept a fresh migration without a restart.
+    expect(FlashMemory_Handler::beginPersistentWriteTransaction(),
+           "legacy_primitive_migration_transaction_begins");
+    caught = false;
+    try {
+      FlashMemory_Handler::setPersistentField_Reference(
+          field_tag, legacy_reference, restored_heap);
+    } catch (jcvm::Exceptions) {
+      caught = true;
+    }
+    const auto aborted_body = legacy.getPersistentTag();
+    expect(!caught && tag_bytes(aborted_body) != tag_bytes(field_tag),
+           "legacy_primitive_migration_succeeds_inside_transaction");
+    expect(FlashMemory_Handler::rollbackPersistentWriteTransaction() &&
+               fs_exists(aborted_body.value, aborted_body.len) == 0 &&
+               tx::read(field_tag.value, field_tag.len) == legacy_record,
+           "legacy_primitive_migration_abort_restores_legacy_record");
+
+    // Retry before any element access: persistent-reference storage must run
+    // rollback recovery itself and recompute the restored legacy tag.
+    expect(FlashMemory_Handler::beginPersistentWriteTransaction(),
+           "legacy_primitive_immediate_retry_transaction_begins");
+    caught = false;
+    try {
+      FlashMemory_Handler::setPersistentField_Reference(
+          field_tag, legacy_reference, restored_heap);
+    } catch (jcvm::Exceptions) {
+      caught = true;
+    }
+    const auto immediate_retry_body = legacy.getPersistentTag();
+    expect(!caught &&
+               tag_bytes(immediate_retry_body) != tag_bytes(field_tag),
+           "legacy_primitive_immediate_store_retry_recovers_tag");
+    expect(FlashMemory_Handler::rollbackPersistentWriteTransaction() &&
+               fs_exists(immediate_retry_body.value,
+                         immediate_retry_body.len) == 0 &&
+               tx::read(field_tag.value, field_tag.len) == legacy_record,
+           "legacy_primitive_immediate_retry_abort_restores_legacy_record");
+
+    bool read_failed = false;
+    jcvm::jbyte_t first = 0;
+    jcvm::jbyte_t second = 0;
+    try {
+      first = legacy.getByteEntry(0);
+      second = legacy.getByteEntry(1);
+    } catch (jcvm::Exceptions) {
+      read_failed = true;
+    }
+    expect(!read_failed && first == 0x41 && second == 0x42 &&
+               tag_bytes(legacy.getPersistentTag()) == tag_bytes(field_tag),
+           "legacy_primitive_migration_abort_reattaches_live_array");
+
+    caught = false;
+    try {
+      FlashMemory_Handler::setPersistentField_Reference(
+          field_tag, legacy_reference, restored_heap);
+    } catch (jcvm::Exceptions) {
+      caught = true;
+    }
+    expect(!caught &&
+               tag_bytes(legacy.getPersistentTag()) != tag_bytes(field_tag),
+           "legacy_primitive_self_store_migrates_to_stable_body");
+    jcvm::Context::setActiveContext(previous_context);
+    expect(fs_sync() == 0 && fs_init() == 0,
+           "legacy_primitive_self_store_reopens_storage");
+    jcvm::Heap reopened_heap(owner);
+    const auto reopened = reopened_heap.getArray(restore(reopened_heap));
+    expect(reopened->getByteEntry(0) == 0x41 &&
+               reopened->getByteEntry(1) == 0x42,
+           "legacy_primitive_self_store_preserves_bytes_after_restart");
+    tx::instance_field_count = 0;
+  }
+  {
+    // An ordinary stable body rolled back over a legacy direct record must
+    // rebuild from its own RAM, not reattach to the legacy array by prefix.
+    using jcvm::FlashMemory_Handler;
+    namespace tx = persistent_transaction_test;
+    constexpr uint8_t owner = 0xa2;
+    constexpr uint8_t package_id = 2;
+    tx::instance_field_count = 1;
+    jcvm::Context context(owner, package_id);
+    auto &heap = context.getHeap();
+    const auto root = heap.addInstance(jcvm::JC_Instance(heap, package_id, 3));
+    const auto applet_root = FlashMemory_Handler::getAppletInstanceTag(
+        owner, package_id, 3);
+    FlashMemory_Handler::setPersistentField_Reference(applet_root, root, heap);
+    const auto field_tag = FlashMemory_Handler::computeTag(
+        heap.getInstance(root)->getPersistentTag(), 0);
+    const std::vector<uint8_t> legacy_record{
+        static_cast<uint8_t>(jcvm::FieldType::FIELD_TYPE_ARRAY_BYTE), 0, 1,
+        0x11};
+    tx::seed(field_tag.value, field_tag.len, legacy_record);
+    expect(fs_sync() == 0 && fs_init() == 0,
+           "ordinary_rollback_legacy_primitive_fixture_reopens");
+
+    jcvm::Context restored_context(owner, package_id);
+    auto &restored_heap = restored_context.getHeap();
+    auto *previous_context = jcvm::Context::setActiveContext(&restored_context);
+    const auto restored_root = restored_heap.getInstance(
+        FlashMemory_Handler::getPersistentField_ReferenceStrict(
+            applet_root, restored_heap));
+    const auto legacy_reference = restored_root->getField_Reference(0);
+    auto &legacy = *restored_heap.getArray(legacy_reference);
+    const auto ordinary_reference =
+        restored_heap.addArray(1, jcvm::JAVA_ARRAY_T_BYTE);
+    auto &ordinary = *restored_heap.getArray(ordinary_reference);
+    ordinary.setByteEntry(0, 0x77);
+
+    expect(FlashMemory_Handler::beginPersistentWriteTransaction(),
+           "ordinary_rollback_over_legacy_primitive_begins");
+    bool caught = false;
+    try {
+      FlashMemory_Handler::setPersistentField_Reference(
+          field_tag, ordinary_reference, restored_heap);
+    } catch (jcvm::Exceptions) {
+      caught = true;
+    }
+    const auto ordinary_body = ordinary.getPersistentTag();
+    expect(!caught && ordinary_body.len == field_tag.len + 6 &&
+               ordinary_body.value[ordinary_body.len - 6] == 0xff &&
+               ordinary_body.value[ordinary_body.len - 5] == 0xff,
+           "ordinary_rollback_over_legacy_primitive_uses_ordinary_marker");
+    expect(FlashMemory_Handler::rollbackPersistentWriteTransaction() &&
+               fs_exists(ordinary_body.value, ordinary_body.len) == 0 &&
+               tx::read(field_tag.value, field_tag.len) == legacy_record,
+           "ordinary_rollback_over_legacy_primitive_restores_direct_record");
+    bool read_failed = false;
+    jcvm::jbyte_t ordinary_value = 0;
+    jcvm::jbyte_t legacy_value = 0;
+    try {
+      ordinary_value = ordinary.getByteEntry(0);
+      legacy_value = legacy.getByteEntry(0);
+    } catch (jcvm::Exceptions exception) {
+      read_failed = true;
+      std::printf("TEST:INFO ordinary_primitive_recovery_exception=%u\n",
+                  static_cast<unsigned>(exception));
+    }
+    const auto recovered_body = ordinary.getPersistentTag();
+    expect(!read_failed, "ordinary_rollback_over_legacy_primitive_reads_succeed");
+    expect(ordinary_value == 0x77,
+           "ordinary_rollback_over_legacy_primitive_preserves_own_contents");
+    expect(legacy_value == 0x11,
+           "ordinary_rollback_over_legacy_primitive_preserves_legacy_contents");
+    expect(recovered_body.len == ordinary_body.len &&
+               std::memcmp(recovered_body.value, ordinary_body.value,
+                           ordinary_body.len) == 0,
+           "ordinary_rollback_over_legacy_primitive_rebuilds_own_body");
+    jcvm::Context::setActiveContext(previous_context);
+    tx::instance_field_count = 0;
+  }
+  {
+    // Reference arrays have the same marker rule; a null legacy element must
+    // not replace the ordinary array's retained child after rollback.
+    using jcvm::FlashMemory_Handler;
+    namespace tx = persistent_transaction_test;
+    constexpr uint8_t owner = 0xa3;
+    constexpr uint8_t package_id = 2;
+    tx::instance_field_count = 1;
+    jcvm::Context context(owner, package_id);
+    auto &heap = context.getHeap();
+    const auto root = heap.addInstance(jcvm::JC_Instance(heap, package_id, 3));
+    const auto applet_root = FlashMemory_Handler::getAppletInstanceTag(
+        owner, package_id, 3);
+    FlashMemory_Handler::setPersistentField_Reference(applet_root, root, heap);
+    const auto field_tag = FlashMemory_Handler::computeTag(
+        heap.getInstance(root)->getPersistentTag(), 0);
+    const std::vector<uint8_t> legacy_record{
+        static_cast<uint8_t>(jcvm::FieldType::FIELD_TYPE_ARRAY_OBJECT), 0, 1,
+        0xff, 0xff};
+    tx::seed(field_tag.value, field_tag.len, legacy_record);
+    expect(fs_sync() == 0 && fs_init() == 0,
+           "ordinary_rollback_legacy_reference_fixture_reopens");
+
+    jcvm::Context restored_context(owner, package_id);
+    auto &restored_heap = restored_context.getHeap();
+    auto *previous_context = jcvm::Context::setActiveContext(&restored_context);
+    const auto restored_root = restored_heap.getInstance(
+        FlashMemory_Handler::getPersistentField_ReferenceStrict(
+            applet_root, restored_heap));
+    const auto legacy_reference = restored_root->getField_Reference(0);
+    auto &legacy = *restored_heap.getArray(legacy_reference);
+    const auto ordinary_reference = restored_heap.addArray(
+        1, jcvm::JAVA_ARRAY_T_REFERENCE, 0xffff);
+    auto &ordinary = *restored_heap.getArray(ordinary_reference);
+    const auto child_reference =
+        restored_heap.addArray(1, jcvm::JAVA_ARRAY_T_BYTE);
+    restored_heap.getArray(child_reference)->setByteEntry(0, 0x66);
+    auto *ordinary_data = const_cast<uint8_t *>(ordinary.getData());
+    ordinary_data[0] = static_cast<uint8_t>(child_reference.compact() >> 8);
+    ordinary_data[1] = static_cast<uint8_t>(child_reference.compact());
+
+    expect(FlashMemory_Handler::beginPersistentWriteTransaction(),
+           "ordinary_rollback_over_legacy_reference_begins");
+    bool caught = false;
+    try {
+      FlashMemory_Handler::setPersistentField_Reference(
+          field_tag, ordinary_reference, restored_heap);
+    } catch (jcvm::Exceptions) {
+      caught = true;
+    }
+    const auto ordinary_body = ordinary.getPersistentTag();
+    expect(!caught && ordinary_body.len == field_tag.len + 6 &&
+               ordinary_body.value[ordinary_body.len - 6] == 0xff &&
+               ordinary_body.value[ordinary_body.len - 5] == 0xff,
+           "ordinary_rollback_over_legacy_reference_uses_ordinary_marker");
+    expect(FlashMemory_Handler::rollbackPersistentWriteTransaction() &&
+               fs_exists(ordinary_body.value, ordinary_body.len) == 0 &&
+               tx::read(field_tag.value, field_tag.len) == legacy_record,
+           "ordinary_rollback_over_legacy_reference_restores_direct_record");
+    bool read_failed = false;
+    jcvm::jbyte_t child_value = 0;
+    bool legacy_is_null = false;
+    try {
+      const auto recovered_child = ordinary.getReferenceEntry(0);
+      child_value = restored_heap.getArray(recovered_child)->getByteEntry(0);
+      legacy_is_null = legacy.getReferenceEntry(0).isNullPointer();
+    } catch (jcvm::Exceptions exception) {
+      read_failed = true;
+      std::printf("TEST:INFO ordinary_reference_recovery_exception=%u\n",
+                  static_cast<unsigned>(exception));
+    }
+    const auto recovered_body = ordinary.getPersistentTag();
+    expect(!read_failed, "ordinary_rollback_over_legacy_reference_reads_succeed");
+    expect(child_value == 0x66,
+           "ordinary_rollback_over_legacy_reference_preserves_own_contents");
+    expect(legacy_is_null,
+           "ordinary_rollback_over_legacy_reference_preserves_legacy_contents");
+    expect(recovered_body.len == ordinary_body.len &&
+               std::memcmp(recovered_body.value, ordinary_body.value,
+                           ordinary_body.len) == 0,
+           "ordinary_rollback_over_legacy_reference_rebuilds_own_body");
+    jcvm::Context::setActiveContext(previous_context);
     tx::instance_field_count = 0;
   }
   {
@@ -3746,14 +4344,14 @@ int main() {
     nested_array_body_tag.value[nested_array_body_tag.len++] = 0;
     nested_array_body_tag.value[nested_array_body_tag.len++] = 0;
     nested_array_body_tag.value[nested_array_body_tag.len++] = 0xff;
-    nested_array_body_tag.value[nested_array_body_tag.len++] = 0xfd;
+    nested_array_body_tag.value[nested_array_body_tag.len++] = 0xfc;
     nested_array_body_tag.value[nested_array_body_tag.len++] = 0;
     nested_array_body_tag.value[nested_array_body_tag.len++] = 0;
     nested_array_body_tag.value[nested_array_body_tag.len++] = 0;
     nested_array_body_tag.value[nested_array_body_tag.len++] = 0x46;
     jcvm::fs::Tag migrated_array_body_tag = array_alias_tag;
     migrated_array_body_tag.value[migrated_array_body_tag.len++] = 0xff;
-    migrated_array_body_tag.value[migrated_array_body_tag.len++] = 0xfd;
+    migrated_array_body_tag.value[migrated_array_body_tag.len++] = 0xfc;
     migrated_array_body_tag.value[migrated_array_body_tag.len++] = 0;
     migrated_array_body_tag.value[migrated_array_body_tag.len++] = 0;
     migrated_array_body_tag.value[migrated_array_body_tag.len++] = 0;
@@ -4366,6 +4964,97 @@ int main() {
   expect(FlashMemory_Handler::rollbackPersistentWriteTransaction(),
          "rollback_new_record_succeeds");
   expect(read(created.value, created.len).empty(), "rollback_erases_new_record");
+
+  {
+    // DR-12-OWNERPIN-RAM: new snapshots are not refreshed after a durable
+    // commit and must not reserve. An existing empty snapshot does refresh,
+    // so its real reserve and subsequent assign are tested separately.
+    jcvm::Context context(0x9d, 2);
+    auto *previous_context = jcvm::Context::setActiveContext(&context);
+    const auto durable_created = make_tag(0xdf);
+    expect(FlashMemory_Handler::beginPersistentWriteTransaction(),
+           "durable_new_snapshot_begin");
+    FlashMemory_Handler::setPersistentField_Byte(durable_created, 3);
+    persistent_transaction_test::allocations_before_failure = 0;
+    persistent_transaction_test::allocation_failure_injected = false;
+    bool new_commit_succeeded = false;
+    try {
+      FlashMemory_Handler::setPersistentFieldDurable_Byte(durable_created, 2);
+      new_commit_succeeded = true;
+    } catch (...) {
+    }
+    const bool new_allocation_free =
+        !persistent_transaction_test::allocation_failure_injected &&
+        persistent_transaction_test::allocations_before_failure == 0;
+    persistent_transaction_test::allocations_before_failure = -1;
+    expect(new_commit_succeeded && new_allocation_free &&
+               read(durable_created.value, durable_created.len) == byte_record(2),
+           "durable_new_snapshot_skips_unused_reserve");
+    expect(FlashMemory_Handler::rollbackPersistentWriteTransaction(),
+           "durable_new_snapshot_abort_succeeds");
+    expect(fs_exists(durable_created.value, durable_created.len) == 0,
+           "durable_new_record_abort_erases_record");
+
+    const auto durable_empty = make_tag(0xdd);
+    seed(durable_empty.value, durable_empty.len, {});
+    expect(FlashMemory_Handler::beginPersistentWriteTransaction(),
+           "durable_empty_snapshot_begin");
+    FlashMemory_Handler::setPersistentField_Byte(durable_empty, 3);
+    persistent_transaction_test::allocations_before_failure = 0;
+    persistent_transaction_test::allocation_failure_injected = false;
+    bool allocation_refused = false;
+    try {
+      FlashMemory_Handler::setPersistentFieldDurable_Byte(durable_empty, 2);
+    } catch (jcvm::Exceptions exception) {
+      allocation_refused = exception == jcvm::Exceptions::SystemException;
+    }
+    expect(allocation_refused &&
+               persistent_transaction_test::allocation_failure_injected &&
+               context.pendingSystemExceptionReason() == 5 &&
+               read(durable_empty.value, durable_empty.len) == byte_record(3),
+           "durable_existing_empty_snapshot_real_reserve_failure_preserves_value");
+    expect(FlashMemory_Handler::rollbackPersistentWriteTransaction(),
+           "durable_empty_snapshot_failed_reserve_abort_succeeds");
+    expect(fs_exists(durable_empty.value, durable_empty.len) != 0 &&
+               read(durable_empty.value, durable_empty.len).empty(),
+           "durable_empty_snapshot_failed_reserve_restores_empty_record");
+
+    expect(FlashMemory_Handler::beginPersistentWriteTransaction(),
+           "durable_empty_snapshot_retry_begin");
+    FlashMemory_Handler::setPersistentField_Byte(durable_empty, 3);
+    persistent_transaction_test::allocations_before_failure = 1;
+    persistent_transaction_test::allocation_failure_injected = false;
+    bool durable_commit_succeeded = false;
+    try {
+      FlashMemory_Handler::setPersistentFieldDurable_Byte(durable_empty, 2);
+      durable_commit_succeeded = true;
+    } catch (...) {
+    }
+    const bool post_commit_allocation_free =
+        !persistent_transaction_test::allocation_failure_injected &&
+        persistent_transaction_test::allocations_before_failure == 0;
+    persistent_transaction_test::allocations_before_failure = -1;
+    expect(durable_commit_succeeded && post_commit_allocation_free &&
+               read(durable_empty.value, durable_empty.len) == byte_record(2),
+           "durable_existing_empty_snapshot_reserve_allows_nonallocating_assign");
+    expect(FlashMemory_Handler::rollbackPersistentWriteTransaction(),
+           "durable_empty_snapshot_abort_succeeds");
+    expect(read(durable_empty.value, durable_empty.len) == byte_record(2),
+           "durable_empty_snapshot_abort_keeps_charged_value");
+
+    const auto durable_existing = make_tag(0xde);
+    seed(durable_existing.value, durable_existing.len, byte_record(3));
+    expect(FlashMemory_Handler::beginPersistentWriteTransaction(),
+           "durable_existing_snapshot_begin");
+    FlashMemory_Handler::setPersistentField_Byte(durable_existing, 3);
+    FlashMemory_Handler::setPersistentFieldDurable_Byte(durable_existing, 2);
+    expect(FlashMemory_Handler::rollbackPersistentWriteTransaction(),
+           "durable_existing_snapshot_abort_succeeds");
+    expect(read(durable_existing.value, durable_existing.len) == byte_record(2),
+           "durable_existing_record_abort_keeps_charged_value");
+    persistent_transaction_test::allocation_failure_injected = false;
+    jcvm::Context::setActiveContext(previous_context);
+  }
 
   const auto high_class_field =
       FlashMemory_Handler::getPersistentFieldTag(0, 63, 0x1234, 7);

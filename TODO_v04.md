@@ -20,10 +20,11 @@ images remains scoped to those images.
   identity gate on the exact release candidate.
 - Direct foreign digest access has local VPCD and physical evidence for
   private denial, shared access and reset restore
-  (`20261213-1315-ctx01-direct-access`). The implementation is pending
-  publication and independent review. Same-CAP isolation, SIO, saved-root
-  rollback, and frame/operand recovery have scoped evidence. Cold-GC
-  cross-products and independent judgment remain open.
+  (`358f20c8`, corrected in `d88ae41c`). Independent review of the correction
+  remains open. Same-CAP isolation, SIO, saved-root rollback, and frame/operand
+  recovery have scoped evidence. The cold foreign-root read returns `6F00`
+  with and without GC after restart, so restored-root recovery remains open
+  (`9a77d13c`).
 - Offline cuts cover paired journals, applet commits, non-atomic writes,
   SCP03 failed-auth charging and the composed OwnerPIN presentation path.
   The legacy tag-copy guard passed its allocation regression. Physical tears,
@@ -36,10 +37,10 @@ images remains scoped to those images.
 
 ## P0 — Clear release blockers
 
-1. [x] **Exception allocation memory safety.** Finish the in-progress
-   `DR-12-THROW-RESERVE` fix for the first-throw ABI header write. Verify
-   first-throw canaries and fallback slot allocation, free and reuse under
-   memory pressure, and obtain independent review.
+1. [x] **Exception allocation memory safety.** The
+   `DR-12-THROW-RESERVE` first-throw ABI header fix passed canary and
+   fallback-slot allocation, free, and reuse controls under memory pressure.
+   Independent re-review accepted the correction.
    [Daily review finding 1](docs/reviews/daily/2026-12-13.md#1-high--first-exception-initializes-its-abi-header-before-the-static-slot-array)
 2. [ ] **Physical test safety and evidence integrity.** Resolve December 13
    findings 2, 3 and 8 before the candidate campaign. Require successful GP

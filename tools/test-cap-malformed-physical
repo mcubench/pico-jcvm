@@ -19,68 +19,49 @@ pcsc_refresh_if_reader_missing "${reader}"
 physical_identity "${reader}" /dev/null
 timeout 45 "${gp[@]}" --list > "${build_dir}/list-before.txt" 2>&1 ||
   die "initial GPPro list failed"
-grep -qi "${package_aid}" "${build_dir}/list-before.txt" &&
-  die "package ${package_aid} is already on the card; refusing to test over it"
-mapfile -t images < <(python3 - <<'PY'
+match_status=0
+gp_match_listing "${package_aid}" "$(<"${build_dir}/list-before.txt")" || match_status=$?
+case "${match_status}" in
+  0) die "package ${package_aid} is already on the card; refusing to test over it" ;;
+  1) ;;
+  *) die "initial GPPro registry pattern match failed" ;;
+esac
+python3 - "${build_dir}" <<'PY'
 import sys
 sys.path.insert(0, "tests/integration")
 import contextlib, io
 import cap_malformed_vpcd_test as m
-names = list(m.G4_LOAD_REJECTIONS) + [
-    "unknown-component-tag", "missing-reference-location",
-    "missing-import-component", "external-superclass-without-import",
-    "missing-static-field-component",
-    "external-superclass-import-token-out-of-range",
-    "superclass-self-cycle", "superclass-mid-record",
-    "superclass-two-class-cycle", "vtable-offset-out-of-range"]
-for name in names:
-    with contextlib.redirect_stdout(io.StringIO()):
-        path = m.build_malformed_load_code(name)
-    print(path)
+groups = {
+    "images": list(m.G4_LOAD_REJECTIONS) + [
+        "unknown-component-tag", "missing-reference-location",
+        "missing-import-component", "external-superclass-without-import",
+        "missing-static-field-component",
+        "external-superclass-import-token-out-of-range",
+        "superclass-self-cycle", "superclass-mid-record",
+        "superclass-two-class-cycle", "vtable-offset-out-of-range"],
+    # RV-20261106-01: LOAD and INSTALL succeed; process fails with 6F00.
+    "runtime_images": ("exception-handler-range-into-operand",),
+    # CAPIN-05: receiver typing fails at runtime, not LOAD or INSTALL.
+    "receiver_images": tuple(m.RECEIVER_CHECK_OPCODES),
+    "install_images": m.INSTALL_REJECTIONS,
+}
+for group, names in groups.items():
+    paths = []
+    for name in names:
+        with contextlib.redirect_stdout(io.StringIO()):
+            paths.append(str(m.build_malformed_load_code(name)))
+    with open(f"{sys.argv[1]}/{group}.txt", "w", encoding="ascii") as output:
+        for path in paths:
+            print(path, file=output)
 PY
-)
-# RV-20261106-01 runtime cases: LOAD and INSTALL succeed, process must fail
-# in a controlled way (6F00) and the card stays usable.
-mapfile -t runtime_images < <(python3 - <<'PY'
-import sys
-sys.path.insert(0, "tests/integration")
-import contextlib, io
-import cap_malformed_vpcd_test as m
-# exception-catch-cp-out-of-range is a LOAD rejection since CAP-15 (G4 list).
-for name in ("exception-handler-range-into-operand",):
-    with contextlib.redirect_stdout(io.StringIO()):
-        path = m.build_malformed_load_code(name)
-    print(path)
-PY
-)
-(( ${#runtime_images[@]} == 1 )) || die "expected 1 runtime image"
-# CAPIN-05 receiver cases: LOAD and INSTALL accept them (receiver typing is
-# not checked at LOAD); the runtime receiver check fails SELECT with 6F00.
-mapfile -t receiver_images < <(python3 - <<'PY'
-import sys
-sys.path.insert(0, "tests/integration")
-import contextlib, io
-import cap_malformed_vpcd_test as m
-for name in m.RECEIVER_CHECK_OPCODES:
-    with contextlib.redirect_stdout(io.StringIO()):
-        path = m.build_malformed_load_code(name)
-    print(path)
-PY
-)
-(( ${#receiver_images[@]} >= 1 )) || die "expected receiver-check images"
-# CAPIN-05: LOAD accepts these, INSTALL linking must refuse them.
-mapfile -t install_images < <(python3 - <<'PY'
-import sys
-sys.path.insert(0, "tests/integration")
-import contextlib, io
-import cap_malformed_vpcd_test as m
-for name in m.INSTALL_REJECTIONS:
-    with contextlib.redirect_stdout(io.StringIO()):
-        path = m.build_malformed_load_code(name)
-    print(path)
-PY
-)
-(( ${#install_images[@]} >= 1 )) || die "expected INSTALL-rejection images"
+mapfile -t images < "${build_dir}/images.txt"
+mapfile -t runtime_images < "${build_dir}/runtime_images.txt"
+mapfile -t receiver_images < "${build_dir}/receiver_images.txt"
+mapfile -t install_images < "${build_dir}/install_images.txt"
+(( ${#images[@]} == 36 )) || die "expected exactly 36 LOAD-rejection images"
+(( ${#runtime_images[@]} == 1 )) || die "expected exactly 1 runtime image"
+(( ${#receiver_images[@]} == 7 )) || die "expected exactly 7 receiver-check images"
+(( ${#install_images[@]} == 1 )) || die "expected exactly 1 INSTALL-rejection image"
 # Positive control: the unmodified image through the same probe must load.
 control="${build_dir}/unmodified-load-code.bin"
 python3 - "${control}" <<'PY'
@@ -104,9 +85,13 @@ status=0
 "${repo_root}/tools/env" java -cp "${build_dir}/classes:${gp_jar}" RawLoadCodeProbe \
   "${reader}" "${package_aid}" 6A80 "${images[@]}" || status=1
 timeout 45 "${gp[@]}" --list > "${build_dir}/list-after.txt" 2>&1 || die "GPPro list after rejections failed"
-if grep -qi "${package_aid}" "${build_dir}/list-after.txt"; then
-  echo "CAP_MALFORMED_PHYSICAL:FAIL rejected package was stored"; status=1
-fi
+match_status=0
+gp_match_listing "${package_aid}" "$(<"${build_dir}/list-after.txt")" || match_status=$?
+case "${match_status}" in
+  0) echo "CAP_MALFORMED_PHYSICAL:FAIL rejected package was stored"; status=1 ;;
+  1) ;;
+  *) echo "CAP_MALFORMED_PHYSICAL:FAIL post-rejection registry pattern match failed"; status=1 ;;
+esac
 "${repo_root}/tools/env" java -cp "${build_dir}/classes:${gp_jar}" RawLoadCodeProbe \
   "${reader}" "${package_aid}" run 4A43416C675465737431 "${runtime_images[@]}" || status=1
 "${repo_root}/tools/env" java -cp "${build_dir}/classes:${gp_jar}" RawLoadCodeProbe \
@@ -116,15 +101,31 @@ fi
 "${repo_root}/tools/env" java -cp "${build_dir}/classes:${gp_jar}" RawLoadCodeProbe \
   "${reader}" "${package_aid}" 9000 "${control}" || status=1
 timeout 45 "${gp[@]}" --list > "${build_dir}/list-control.txt" 2>&1 || true
-if grep -qi "${package_aid}" "${build_dir}/list-control.txt"; then
-  timeout 60 "${gp[@]}" --delete "${package_aid}" || status=1
-else
-  echo "CAP_MALFORMED_PHYSICAL:FAIL positive control package not listed"; status=1
-fi
+match_status=0
+gp_match_listing "${package_aid}" "$(<"${build_dir}/list-control.txt")" || match_status=$?
+case "${match_status}" in
+  0) timeout 60 "${gp[@]}" --delete "${package_aid}" || status=1 ;;
+  1) echo "CAP_MALFORMED_PHYSICAL:FAIL positive control package not listed"; status=1 ;;
+  *) echo "CAP_MALFORMED_PHYSICAL:FAIL positive-control registry pattern match failed"; status=1 ;;
+esac
 "${repo_root}/tools/build-interface-only-library-fixture" > /dev/null
 timeout 90 "${gp[@]}" --load "${repo_root}/build/interface-only-library/out/ifonly/javacard/ifonly.cap" &&
   timeout 60 "${gp[@]}" --delete A000000151000601 ||
   { echo "CAP_MALFORMED_PHYSICAL:FAIL card manager did not recover"; status=1; }
+if timeout 45 "${gp[@]}" --list > "${build_dir}/list-final.txt" 2>&1; then
+  for aid in "${package_aid}" A000000151000601; do
+    match_status=0
+    gp_match_listing "${aid}" "$(<"${build_dir}/list-final.txt")" || match_status=$?
+    case "${match_status}" in
+      0) echo "CAP_MALFORMED_PHYSICAL:FAIL package ${aid} remains after cleanup"; status=1 ;;
+      1) ;;
+      *) echo "CAP_MALFORMED_PHYSICAL:FAIL final registry pattern match failed"; status=1 ;;
+    esac
+  done
+else
+  echo "CAP_MALFORMED_PHYSICAL:FAIL final GPPro list failed"
+  status=1
+fi
 if (( status == 0 )); then
   echo "CAP_MALFORMED_PHYSICAL:PASS images=${#images[@]} runtime=${#runtime_images[@]} receiver=${#receiver_images[@]} install_rejected=${#install_images[@]} log=${log}"
 fi

@@ -88,13 +88,18 @@ pcsc_refresh_if_reader_missing() {
   sudo -n "${helper}"
 }
 
+# Preserve grep's 0=present, 1=absent, >1=error distinction for custom wrappers.
+gp_match_listing() {
+  grep -Eq -- "$1" <<<"$2"
+}
+
 # A failed registry read is not proof that a package is absent. Keep cleanup
 # disarmed until absence is proven, and never turn a failed final read into PASS.
 # gp_listing retains the verified initial registry for existing-instance users.
 gp_require_absent() {
   local pattern="$1" match_status=0
   gp_listing="$(gp --list 2>&1)" || die "initial GPPro list failed"
-  grep -Eq -- "${pattern}" <<<"${gp_listing}" || match_status=$?
+  gp_match_listing "${pattern}" "${gp_listing}" || match_status=$?
   case "${match_status}" in
     0) die "fixture package already installed; refusing to replace it" ;;
     1) return 0 ;;
@@ -105,7 +110,7 @@ gp_require_absent() {
 gp_cleanup_check() {
   local label="$1" pattern="$2" listing match_status=0
   if listing="$(gp --list 2>&1)"; then
-    grep -Eq -- "${pattern}" <<<"${listing}" || match_status=$?
+    gp_match_listing "${pattern}" "${listing}" || match_status=$?
     if [[ "${match_status}" == 1 ]]; then
       printf '%s:CLEANUP_PASS\n' "${label}" | tee -a "${log}"
       return 0

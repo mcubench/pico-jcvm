@@ -11,4 +11,6 @@ target_link_options(exception_allocation_test PRIVATE
   -fsanitize=address,undefined
   -Wl,--defsym=__StackLimit=0xffffffffffffffff
   -Wl,--wrap=__cxa_allocate_exception
-  -Wl,--wrap=__cxa_free_exception)
+  -Wl,--wrap=__cxa_free_exception
+  -Wl,--wrap=__cxa_allocate_dependent_exception
+  -Wl,--wrap=__cxa_free_dependent_exception)

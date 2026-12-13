@@ -3,13 +3,20 @@ set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
 require_host_usb_access
-[[ $# -ge 1 && $# -le 2 ]] || die "usage: PICO_JCVM_HOST_USB_ACCESS=1 [JC_SYSTEM_FRAME_TEST=1] ./tools/test-jcsystem-transaction-physical 'exact reader name' [--cycle-board]"
+[[ $# -ge 1 && $# -le 3 ]] || die "usage: PICO_JCVM_HOST_USB_ACCESS=1 [JC_SYSTEM_FRAME_TEST=1] ./tools/test-jcsystem-transaction-physical 'exact reader name' [--cycle-board | --probe-only N]"
 require_command timeout
 reader_name="$1"
 cycle_board=0
-if [[ $# -eq 2 ]]; then
-  [[ "$2" == "--cycle-board" ]] || die "unknown option: $2"
-  cycle_board=1
+probe_only=""
+if [[ $# -ge 2 ]]; then
+  if [[ "$2" == "--cycle-board" && $# -eq 2 ]]; then
+    cycle_board=1
+  elif [[ "$2" == "--probe-only" && $# -eq 3 &&
+          "$3" =~ ^[0-9]+$ ]] && (( 10#$3 >= 1 && 10#$3 <= 255 )); then
+    probe_only="$3"
+  else
+    die "usage: PICO_JCVM_HOST_USB_ACCESS=1 ./tools/test-jcsystem-transaction-physical 'exact reader name' [--cycle-board | --probe-only N]"
+  fi
 fi
 gp_jar="${repo_root}/.local-toolchain/globalplatformpro/tool/target/gp.jar"
 cap="${repo_root}/build/jcsystem-transaction-probe/output/JCTransactionProbe.cap"
@@ -118,6 +125,8 @@ if (( cycle_board )); then
 fi
 printf 'JC_SYSTEM_PHYSICAL:INSTALL package=%s applet=%s result=PASS\n' \
   "${package_aid}" "${applet_aid}"
+probe_args=(--reader "${reader_name}")
+[[ -z "${probe_only}" ]] || probe_args+=(--probe-only "${probe_only}")
 if [[ "${JC_SYSTEM_FRAME_TEST:-0}" == 1 ]]; then
   "${repo_root}/tools/env" javac -d "${java_build}" \
     "${repo_root}/tests/hardware/ApduVectorRunner.java"
@@ -137,5 +146,5 @@ if [[ "${JC_SYSTEM_FRAME_TEST:-0}" == 1 ]]; then
 fi
 timeout --signal=TERM --kill-after=5s 90s \
   "${repo_root}/tools/env" java -cp "${java_build}" \
-  JCSystemTransactionPhysicalProbe --reader "${reader_name}"
+  JCSystemTransactionPhysicalProbe "${probe_args[@]}"
 printf 'JC_SYSTEM_PHYSICAL:PASS log=%s\n' "${log#${repo_root}/}"

@@ -12,7 +12,6 @@ must leave the previous value in place (rolled-back install).
 from __future__ import annotations
 
 import os
-import re
 import socket
 import subprocess
 import sys
@@ -32,9 +31,8 @@ FAILING = bytes.fromhex("A00000015100000803")
 FOREIGN_CAP = ROOT / "build/same-cap-library-static-fixture/cap/libforeign/javacard/libforeign.cap"
 FOREIGN = bytes.fromhex("A00000015100000901")
 
-# The card answers 6A80 for any failure at install stage 5, including static
-# setup before install() runs. Only 6A80 counts, and the emulator log must show
-# a VM status from install() itself (daily review 2026-12-12 #7).
+# Only 6A80 counts. The non-transactional PIN retry marker proves execution
+# reached the write after Registry.put(); the persistent static must roll back.
 FAILED_INSTALL_STATUSES = (0x6A80,)
 
 # (applet, APDU, expected response, description)
@@ -49,6 +47,7 @@ STEPS = (
     (FOREIGN, "8020880000", "7101", "control: the same reader in another package is denied"),
     (READER, "8020000000", "77669000", "the denied access changed nothing"),
     ("failing-install", "", "", "install() stores {EE,01} in the library static and fails"),
+    (WRITER, "8040000000", "029000", "install() reached the write after Registry.put"),
     (READER, "8030000000", "0100669000", "the failed install left the previous value {00,66}"),
 )
 
@@ -115,11 +114,9 @@ def main() -> int:
                     scp.authenticate()
                     response = vpcd.install_applet(scp, package_aid, FAILING, FAILING,
                                                    expected_statuses=FAILED_INSTALL_STATUSES)
-                    failures = re.findall(r"VPCD:INSTALL_FAIL stage=(\d+) sw=(\w{4}) vm=(\w{4})",
-                                          log_path.read_text(errors="replace"))
-                    if not failures or failures[-1][:2] != ("5", "6A80") or \
-                            failures[-1][2] in ("0000", "9000"):
-                        raise RuntimeError(f"INSTALL did not fail inside install(): {failures[-1:]}")
+                    if FAILING in vpcd.get_status(scp, 0x40):
+                        raise RuntimeError("failed install left an applet instance in GET STATUS")
+                    print("TEST:PASS failed install left no applet instance")
                     print(f"TEST:PASS {description}: INSTALL {response[-2:].hex().upper()}")
                     continue
                 select = bytes((0x00, 0xA4, 0x04, 0x00, len(applet))) + applet

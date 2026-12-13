@@ -18,6 +18,14 @@ WRAPPERS = (
     "test-failed-select-memory-physical",
     "test-gp-get-data-pagination-physical",
 )
+CUSTOM_WRAPPERS = (
+    "test-sio-cross-aid-physical",
+    "test-cap-malformed-physical",
+    "test-same-cap-library-static-physical",
+    "run-ectester-physical",
+    "measure-orphan-sweep-physical",
+    "measure-branch-rescan-physical",
+)
 
 
 def check(condition: bool, message: str) -> None:
@@ -102,11 +110,100 @@ timeout() {
         return len(cases)
 
 
+def check_sio_post_delete_matcher() -> None:
+    text = (ROOT / "tools/test-sio-cross-aid-physical").read_text()
+    anchor = "GPPro list after service DELETE failed"
+    start = text.index("\n", text.index(anchor)) + 1
+    end = text.index("timeout --signal=TERM", start)
+    branch = text[start:end]
+    result = subprocess.run(["bash", "-c", f'''
+source "{ROOT / "tools/common.sh"}"
+grep() {{ return 2; }}
+gp_match_listing() {{ return 2; }}
+gp_list=/dev/null
+{branch}
+printf 'ACCEPTED\\n'
+'''], text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                            env=os.environ.copy())
+    check(result.returncode != 0 and "ACCEPTED" not in result.stdout,
+          f"post-DELETE matcher failure accepted absence:\n{result.stdout}")
+
+
+def check_cap_malformed_generation() -> int:
+    text = (ROOT / "tools/test-cap-malformed-physical").read_text()
+    generator = 'python3 - "${build_dir}"'
+    start = text.index(generator) if generator in text else text.index("mapfile -t images")
+    branch = text[start:text.index("# Positive control", start)]
+    for mode in ("fail", "partial"):
+        with TemporaryDirectory(dir=ROOT / "build") as tmp:
+            result = subprocess.run(["bash", "-c", f'''
+set -euo pipefail
+build_dir={tmp!r}
+die() {{ printf '%s\\n' "$*"; exit 1; }}
+python3() {{
+  local input
+  input="$(cat)"
+  if [[ "$input" == *"for name in names:"* && "{mode}" == fail ]]; then
+    printf 'image-%s\\n' {{1..36}}
+  else
+    printf 'image-1\\n'
+  fi
+  [[ "{mode}" == partial ]]
+}}
+{branch}
+printf 'ACCEPTED\\n'
+'''], text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                    env=os.environ.copy())
+            check(result.returncode != 0 and "ACCEPTED" not in result.stdout,
+                  f"malformed CAP generator {mode} accepted incomplete coverage:\n{result.stdout}")
+    return 2
+
+
+def check_cap_malformed_cleanup() -> int:
+    text = (ROOT / "tools/test-cap-malformed-physical").read_text()
+    start = text.index('if timeout 45 "${gp[@]}" --list > "${build_dir}/list-final.txt"')
+    branch = text[start:text.index("if (( status == 0 )); then", start)]
+    for mode, accepted in (("present", False), ("error", False), ("absent", True)):
+        with TemporaryDirectory(dir=ROOT / "build") as tmp:
+            result = subprocess.run(["bash", "-c", f'''
+set -uo pipefail
+source "{ROOT / "tools/common.sh"}"
+build_dir={tmp!r}
+package_aid=4A43416C6754657374
+status=0
+gp=()
+timeout() {{
+  if [[ "{mode}" == present ]]; then
+    printf 'PKG: %s\\n' "${{package_aid}}"
+  else
+    printf 'ISD: A000000151000000\\n'
+  fi
+}}
+if [[ "{mode}" == error ]]; then gp_match_listing() {{ return 2; }}; fi
+{branch}
+if (( status == 0 )); then printf 'ACCEPTED\\n'; fi
+exit "${{status}}"
+'''], text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                    env=os.environ.copy())
+            check((result.returncode == 0) == accepted and
+                  ("ACCEPTED" in result.stdout) == accepted,
+                  f"malformed CAP final cleanup {mode}: {result.stdout}")
+    return 3
+
+
 def main() -> int:
     for name in WRAPPERS:
         text = (ROOT / "tools" / name).read_text()
         check("gp_require_absent" in text, f"{name}: unchecked initial listing")
         check("gp_cleanup_check" in text, f"{name}: unchecked final listing")
+    for name in CUSTOM_WRAPPERS:
+        text = (ROOT / "tools" / name).read_text()
+        check("gp_match_listing" in text, f"{name}: registry matcher errors can fail open")
+    sio = (ROOT / "tools/test-sio-cross-aid-physical").read_text()
+    check('if [[ "${reader_name}" != "Virtual PCD 00 00" ]]; then' in sio,
+          "maintained SIO VPCD caller still requires physical identity")
+    check_sio_post_delete_matcher()
+    extra_checks = check_cap_malformed_generation() + check_cap_malformed_cleanup()
 
     raw = (ROOT / "tests/hardware/RawLoadCodeProbe.java").read_text()
     check("allPackageAIDs().contains" in raw and
@@ -139,7 +236,10 @@ def main() -> int:
     check(result.returncode != 0 and "TEST:CLEANUP_FAIL" in result.stdout and
           "TEST:CLEANUP_PASS" not in result.stdout,
           f"final matcher failure reported success:\n{result.stdout}")
-    print(f"TEST:SUMMARY pass={len(WRAPPERS) + 9 + check_install_budget()} fail=0")
+    result = helper("absent", 'gp_match_listing "[" "${gp_listing}"; printf "status=%s\\n" "$?"')
+    check(result.returncode == 0 and "status=2" in result.stdout,
+          f"raw registry matcher did not preserve status 2:\n{result.stdout}")
+    print(f"TEST:SUMMARY pass={len(WRAPPERS) + len(CUSTOM_WRAPPERS) + 12 + extra_checks + check_install_budget()} fail=0")
     return 0
 
 
