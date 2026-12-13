@@ -423,7 +423,11 @@ Agent review done (`20261213-2920-ctx01-review-agent`, fresh same-model agent, n
   the client instance active, so `JCSystem.getAID()` and new allocations in the callee use the client's AID and heap
   instead of the sibling's (`805F000200` returns `6C01`, expected `6C02`). In the same-context branch of the SIO invoke
   (`bc_invoke.cpp`) the client is restored as soon as the callee frame is pushed. Needs the sibling active until the
-  callee returns, then restored.
+  callee returns, then restored. Tried 2026-12-13 and reverted: routing a different-instance same-package call
+  through the nested-interpreter path (as for another package) runs the callee, but the result handling reads the
+  root return slot, which a same-`Context` nested frame does not set (`return_kind=0` gives a `SecurityException`),
+  and a returned reference would need marshalling between the two instances' heaps. A real fix needs a design for
+  that return path or a frame-level instance restore; the bytecode-level restore is not trivial.
 
 - [ ] Support crypto factory `externalAccess=true` for calls from a foreign applet context through authorized Shareable interfaces. Verify access, ownership, deselect/reset lifetime and isolation before advertising support (INV-19).
   Validated (`20261213-0900-ctx01-external-access`): ordinary digest,

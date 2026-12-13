@@ -48968,3 +48968,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: A same-package sibling method call through a Shareable proxy no longer throws and no longer leaves the sibling active.
 - Decision: The callee still runs with the client instance (`6C01`, not `6C02`); the vector asserts the current value with a `shortcut:` comment and the gap is tracked as `CTX-SIBLING-CALLEE-INSTANCE`. Same-model agent review only; no status change. Not run on hardware.
 - Artifacts/logs: `artifacts/logs/sio-cross-aid-vpcd-*.log` (latest)
+
+- Step-Id: `20261213-3000-sibling-callee-instance`
+- Task: CTX-SIBLING-CALLEE-INSTANCE · INV-19 · attempt, no code change kept
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: None kept. `TODO.md` records the finding.
+- Validation: Tried routing a call to a different same-package instance through the nested-interpreter path in `bc_invoke.cpp`. With telemetry on, the trace showed the callee ran (`server status=9000`) but `return_kind=0`, so the result handling threw `SecurityException`. The experiment and its telemetry-only prints were reverted; the emulator was rebuilt normal and the nested-callbacks mode is 9/9 again.
+- Result: The callee still runs with the client instance active; the item stays open with the diagnosis.
+- Decision: Needs a design choice (reference marshalling between sibling heaps, or a frame-level instance restore), not a quick edit; not forced.
+- Artifacts/logs: none
