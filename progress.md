@@ -49278,3 +49278,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The nine native OneShot getters return the expected values on the token and the symmetric-crypto physical suite still passes.
 - Decision: The token now runs the `5d1bb44f` image. Independent review remains.
 - Artifacts/logs: `artifacts/logs/cycle-choupi-20261213T231129Z.log`, `artifacts/logs/clean-checkout-5d1bb44f-build-provenance.txt`, the `exception-field-physical` and `symm-crypto` logs of this run
+
+## 2026-12-14 Native InitializedMessageDigest OneShot getters
+
+- Step-Id: `20261214-0200-native-imd-oneshot`
+- Task: PROFILE-01 · INV-03 native API migration
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: `InitializedMessageDigest$OneShot.getAlgorithm()B` and `getLength()B` dispatch to natives in `native_oneshot.cpp` that forward to the `MessageDigest` getters of the open delegate; `digestInstance()` already accepts initialized digests. Fixture bit `8` of INS `04` opens an `InitializedMessageDigest.OneShot` and checks both getters (answer now `0F`).
+- Validation: `./tools/build arm` `--profile baseline` and `--profile max_crypto` exit 0 without C/C++ warnings. Inventory: native 380 to 382, concrete Java 286 to 284. `tools/test-exception-field-vpcd` pass=25 fail=0 (`8004000000` returns `0F9000`), `tools/test-symm-crypto-vpcd` total=2195 fail=0, `tools/test-sio-cross-aid-vpcd` 35/35, 11/11, 1/1, `tools/test-pqc-sio-vpcd` 2/2, `tools/test-javacardxsec-vpcd` exit 0, `tests/unit/test_javacard_support.py` OK.
+- Result: Two more ROM Java bodies are gone, checked through an applet.
+- Decision: No failing-first (behaviour-preserving). Hardware run recorded separately; no persistence change. Independent review remains.
+- Artifacts/logs: none

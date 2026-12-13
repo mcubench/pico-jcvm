@@ -808,6 +808,8 @@ def emit(config: dict[str, bool], out_dir: Path, profile: str) -> None:
             "javacard/security|RandomData|RandomData/generateData([BSS)V|instance",
             "javacard/security|RandomData|RandomData/nextBytes([BSS)S|instance",
             "javacard/security|RandomData|RandomData/setSeed([BSS)V|instance",
+            "javacard/security|InitializedMessageDigest$OneShot|InitializedMessageDigest$OneShot/getAlgorithm()B|instance",
+            "javacard/security|InitializedMessageDigest$OneShot|InitializedMessageDigest$OneShot/getLength()B|instance",
             "javacard/security|MessageDigest$OneShot|MessageDigest$OneShot/getAlgorithm()B|instance",
             "javacard/security|MessageDigest$OneShot|MessageDigest$OneShot/getLength()B|instance",
             "javacard/security|Signature$OneShot|Signature$OneShot/getAlgorithm()B|instance",

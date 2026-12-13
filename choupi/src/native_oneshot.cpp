@@ -280,6 +280,13 @@ jbyte_t javacard_security_MessageDigest$OneShot_getAlgorithm(jref_t receiver) {
 jbyte_t javacard_security_MessageDigest$OneShot_getLength(jref_t receiver) {
   return javacard_security_MessageDigest_getLength(checkedOpenSlot(receiver).delegate);
 }
+// digestInstance() accepts InitializedMessageDigest, so the same natives apply.
+jbyte_t javacard_security_InitializedMessageDigest$OneShot_getAlgorithm(jref_t receiver) {
+  return javacard_security_MessageDigest_getAlgorithm(checkedOpenSlot(receiver).delegate);
+}
+jbyte_t javacard_security_InitializedMessageDigest$OneShot_getLength(jref_t receiver) {
+  return javacard_security_MessageDigest_getLength(checkedOpenSlot(receiver).delegate);
+}
 jbyte_t javacard_security_Signature$OneShot_getAlgorithm(jref_t receiver) {
   return javacard_security_Signature_getAlgorithm(checkedOpenSlot(receiver).delegate);
 }

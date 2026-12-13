@@ -10,6 +10,7 @@ import javacard.framework.JCSystem;
 import javacard.framework.PINException;
 import javacard.framework.UserException;
 import javacard.security.CryptoException;
+import javacard.security.InitializedMessageDigest;
 import javacard.security.MessageDigest;
 import javacard.security.Signature;
 import javacardx.crypto.Cipher;
@@ -68,8 +69,8 @@ public final class ExceptionFieldApplet extends Applet {
     }
   }
 
-  // OneShot getters: 1 = MessageDigest, 2 = Signature, 4 = Cipher; 7 when all match.
-  // Bits 0x10, 0x20, 0x40 report a CryptoException while opening that kind.
+  // OneShot getters: 1 = MessageDigest, 2 = Signature, 4 = Cipher, 8 = InitializedMessageDigest;
+  // 0F when all match. Bits 0x10, 0x20, 0x40, 0x80 report a CryptoException while opening that kind.
   private static byte oneShotGetters() {
     byte result = 0;
     try {
@@ -91,6 +92,13 @@ public final class ExceptionFieldApplet extends Applet {
           && cipher.getPaddingAlgorithm() == Cipher.PAD_NOPAD) result |= 4;
       cipher.close();
     } catch (CryptoException e) { result |= 0x40; }
+    try {
+      InitializedMessageDigest.OneShot initialized =
+          InitializedMessageDigest.OneShot.open(MessageDigest.ALG_SHA_256);
+      if (initialized.getAlgorithm() == MessageDigest.ALG_SHA_256
+          && initialized.getLength() == 32) result |= 8;
+      initialized.close();
+    } catch (CryptoException e) { result |= (byte) 0x80; }
     return result;
   }
 
