@@ -47724,3 +47724,12 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Physical validation: normal max_crypto UF2 `c39fbb51f102af681b7e93e313bda8a24dc9abd1ede0566a1ba529a63b70f6e4`, image ID `9BFD6AA558CC89AD6D0BA1BB9E8C2CE2`, on 07E74C5D7A038DEC passed same-CAP deselect/reset responses `006B9000` and `00009000`, plus both client siblings' `6A54` selected-allocation and `6A52` unselected-service refusal controls. Physical identity matched the exact UF2 and mode; both wrappers cleaned up all fixture packages. The same-CAP static/delete/reinstall physical probe also passed on this image.
 - Result: the scoped same-CAP firewall-context, per-instance ownership, restore/persistence and transient-lifetime acceptance passes. Separate-CAP refusal is confirmed on VPCD and hardware. No firmware rebuild was needed for this evidence-only step. Awaiting independent review.
 - Artifacts/logs: isolated `build/dr13-root-return-worktree/artifacts/logs/same-cap-transient-vpcd-20261213T073410Z.log`, `same-cap-restart-vpcd-20261213T073410Z.log`, `same-cap-delete-reinstall-vpcd-20261213T073411Z.log`, `same-cap-transient-physical-20261213T073423Z.log`, `sio-cross-aid-vpcd-20261213T073609Z.log`, and `sio-activity-physical-20261213T073626Z.log`.
+
+## 2026-12-13 Correct CTX-03 evidence placement
+
+- Step-Id: `20261213-0838-ctx03-record-placement`
+- Task: CTX-03 · continuity record correction
+- When: '2026-12-13 08:38 CET' - '2026-12-13 08:39 CET'
+- Model: `Kimi`
+- Change: Move the committed CTX-03 validation note from the adjacent PROFILE-01 native API entries to the intended CTX-03 item. The worktree and handoff had the correct scope; a zero-context index patch inserted the committed TODO note at the wrong offset. No test evidence or product source changes.
+- Validation: inspect the staged diff to require removal beneath PROFILE-01 and addition beneath CTX-03, then verify the committed note's single correct location. No hardware rerun applies to this documentation correction.
