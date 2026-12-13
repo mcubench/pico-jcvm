@@ -677,6 +677,9 @@ without changing independent or formal verdicts.
   Direct physical legacy-storage replay and its exact FS_APDU metrics still
   need pre-migration storage; no archived input currently provides it.
 - [ ] **DR-12-TEST-ORACLES · CAPIN-05/06 · INV-27 / SEC_INV_009.**
+  **In progress (Kimi, 2026-12-13, `20261213-0722-dr12-test-oracles-review`).**
+  Independently review the strengthened refusal, result and cleanup oracles;
+  address any scoped defect found.
   Implemented, awaiting independent review (`20261212-0816-dr12-test-oracles`).
   Daily review 2026-12-12 findings 4–6: ECTester suites now need nonempty
   results within `tests/hardware/ectester_baseline.tsv`, cleanup is armed
