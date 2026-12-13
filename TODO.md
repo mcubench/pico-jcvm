@@ -668,6 +668,9 @@ without changing independent or formal verdicts.
   regression returns NO_RESOURCE with the count unchanged; ARM injection
   is not available.
 - [ ] **DR-12-LEGACY-MIGRATION · RV17-OOM · INV-13/14 / SEC_INV_005/017.**
+  **In progress (Kimi, 2026-12-13, `20261213-0714-dr12-legacy-self-store`).**
+  Fix legacy primitive-array self-storage and preserve the existing rollback
+  matrix; physical legacy-storage evidence remains a separate dependency.
   Implemented, awaiting independent review. Daily review 2026-12-12 finding
   3: a failed legacy array migration left the live array on an orphaned new
   body. It now rolls back like a fresh promotion and restores the legacy tag
