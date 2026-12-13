@@ -47757,3 +47757,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: physical identity matched normal max_crypto UF2 `c08437f5a3701010362759eff1c6adc6e9a4b9cff05cd1122dbb8994f3b1ea7a`, image ID `AB7782E9C4BE80867736258B3B6B3C7E`, on 07E74C5D7A038DEC. The spinning install returned 6A80 after 5,458 ms; ordinary INSTALL then succeeded, SELECT and READ returned the expected 9000 responses, and `INSTALL_BUDGET:CLEANUP_PASS` confirmed removal. All 20 mocked helper/oracle checks pass.
 - Result: December 13 finding 8 has current-candidate physical confirmation. No firmware rebuild or persistence metric applies to this evidence-only run. Awaiting independent review.
 - Artifacts/logs: `artifacts/logs/install-budget-physical-20261213T080520Z.log`, `build/rv14-install-budget-current.log`.
+
+## 2026-12-13 Validate frame and nested-caller recovery on the candidate
+
+- Step-Id: `20261213-0909-capin04-frame-caller-physical`
+- Task: CAPIN-04 / RV-20261106-01 · frame and caller-state recovery
+- When: '2026-12-13 09:06 CET' - '2026-12-13 09:09 CET'
+- Model: `Kimi`
+- Change: Add a focused physical mode to the maintained JCSystem transaction wrapper for the 64/65-frame boundary and nested caller-state controls. Bind this wrapper to the running artifact with the existing `physical_identity` helper. No firmware source changed.
+- Validation: normal max_crypto UF2 `c08437f5a3701010362759eff1c6adc6e9a4b9cff05cd1122dbb8994f3b1ea7a`, image ID `AB7782E9C4BE80867736258B3B6B3C7E`, on 07E74C5D7A038DEC passed 6/6 APDUs: depth 62 returned 3F9000, depth 63 returned 6F00, the depth-62 retry passed, and nested caller locals/root returned 0101019000 before and after another overflow. The wrapper cleaned up its package. Shell syntax passes.
+- Result: CAPIN-04 candidate frame recovery and RV-01 physical caller-state evidence pass. No rebuild or persistence metric applies to this test-only change. Awaiting independent review.
+- Artifacts/logs: `artifacts/logs/jcsystem-transaction-physical-20261213T080937Z.log`, `build/capin04-frame-current.log`.

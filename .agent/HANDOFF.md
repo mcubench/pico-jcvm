@@ -30,7 +30,9 @@ a runner started with `PICO_JCVM_PCSC_OWN_RUN=<Step-Id>` ignores only that entry
   factories accepted `externalAccess=true` through cross-AID SIO; the retained
   digest passed owner-deselect and firmware-reset checks with cleanup. The
   INSTALL-budget oracle refused a spinning install with 6A80 after 5,458 ms,
-  then passed normal INSTALL, applet APDUs and cleanup (`20261213-0905-rv14-install-budget-physical`). Earlier
+  then passed normal INSTALL, applet APDUs and cleanup (`20261213-0905-rv14-install-budget-physical`).
+  The focused 64/65-frame and nested caller-state probe passed 6/6 with exact
+  image identity and cleanup (`20261213-0909-capin04-frame-caller-physical`). Earlier
   root-return abort, CAPIN-03 context, same-CAP ownership/transient and RV-55
   controls also passed on their recorded images. Raw ABORT execution remains
   blocked by libusb device access and pcscd interface ownership.

@@ -3,7 +3,7 @@ set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
 require_host_usb_access
-[[ $# -ge 1 && $# -le 2 ]] || die "usage: PICO_JCVM_HOST_USB_ACCESS=1 ./tools/test-jcsystem-transaction-physical 'exact reader name' [--cycle-board]"
+[[ $# -ge 1 && $# -le 2 ]] || die "usage: PICO_JCVM_HOST_USB_ACCESS=1 [JC_SYSTEM_FRAME_TEST=1] ./tools/test-jcsystem-transaction-physical 'exact reader name' [--cycle-board]"
 require_command timeout
 reader_name="$1"
 cycle_board=0
@@ -78,6 +78,7 @@ trap cleanup EXIT
 exec > >(tee -a "${log}") 2>&1
 printf 'JC_SYSTEM_PHYSICAL:START reader=%s\n' "${reader_name}"
 pcsc_refresh_if_reader_missing "${reader_name}"
+physical_identity "${reader_name}" "${log}"
 timeout --signal=TERM --kill-after=5s 30s "${gp[@]}" --list \
   >"${list_log}" 2>&1 || die "GPPro list failed; see ${list_log}"
 if grep -Fq "APP: ${applet_aid} " "${list_log}" || \
@@ -117,6 +118,23 @@ if (( cycle_board )); then
 fi
 printf 'JC_SYSTEM_PHYSICAL:INSTALL package=%s applet=%s result=PASS\n' \
   "${package_aid}" "${applet_aid}"
+if [[ "${JC_SYSTEM_FRAME_TEST:-0}" == 1 ]]; then
+  "${repo_root}/tools/env" javac -d "${java_build}" \
+    "${repo_root}/tests/hardware/ApduVectorRunner.java"
+  vectors="${repo_root}/build/jcsystem-transaction-probe/frame-${timestamp}.tsv"
+  printf '%s\t%s\t%s\n' \
+    '64 frames are usable' 80007D3E00 3F9000 \
+    '65th frame is rejected' 80007D3F00 6F00 \
+    '64 frames are usable after rejection' 80007D3E00 3F9000 \
+    'Nested errors preserve caller locals and roots' 8000C60000 0101019000 \
+    'Frame overflow aborts the nested caller APDU' 80007D3F00 6F00 \
+    'Nested caller state survives the overflow retry' 8000C60000 0101019000 \
+    >"${vectors}"
+  timeout --signal=TERM --kill-after=5s 90s "${repo_root}/tools/env" java \
+    -cp "${java_build}" ApduVectorRunner "${reader_name}" "${applet_aid}" "${vectors}"
+  printf 'JC_SYSTEM_PHYSICAL:FRAME_PASS log=%s\n' "${log#${repo_root}/}"
+  exit 0
+fi
 timeout --signal=TERM --kill-after=5s 90s \
   "${repo_root}/tools/env" java -cp "${java_build}" \
   JCSystemTransactionPhysicalProbe --reader "${reader_name}"

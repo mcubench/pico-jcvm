@@ -75,6 +75,9 @@ normal image where practical. Measure before optimizing.
 ### CAPIN-04
 
 - [ ] EE11 verified the 64/65-frame boundary and same-session recovery. The current normal image on 22A9 repeats it in `tools/test-jcsystem-transaction-physical` (`20261211-0422-capin04-frame-limit-physical`). Injected method-entry allocation failure through the full APDU path passed on the PC emulator (RV-20261106-43, `tools/test-frame-alloc-injection-vpcd`); the hook exists only in diagnostic PC builds.
+  Validated (`20261213-0909-capin04-frame-caller-physical`): normal 07E7 UF2
+  c08437f5 passes 64/65-frame rejection and retry plus nested caller locals/root
+  checks before and after overflow, with exact-image identity and cleanup.
 - [ ] RES-03 stack guards now cap saved return-address storage across each
   VM stack and reject empty-frame access. The host regression passes five
   checks, including reuse and unwind. The offline recheck is recorded in
@@ -789,6 +792,8 @@ without changing independent or formal verdicts.
 See the [review](docs/archive/review_20261106.md) and [detailed cases](.agent/archive/2026-11-21-backlog-compaction/TODO.md#open-review-acceptance--2026-11-06).
 
 - [ ] **RV-20261106-01 — Contain opcode-fetch exceptions inside interpreter recovery.** Owner: HARD-01 / RV-20261103-28. Source fix and PC VPCD recovery pass: fall-through, truncated operand, and zero-length Descriptor method-body mutations each return a controlled status; manager reselection and subsequent GP GET DATA succeed (`9000`). Physical acceptance passed on F42D 2026-12-01 (`tools/test-cap-malformed-physical`): truncated-operand and zero-length-body images are rejected at LOAD; fall-through and the two runtime exception-handler images install, fail `process` with 6F00, and the ISD and applet stay selectable (GP GET DATA 9000). Keep open for the remaining caller-state coverage. [R01](docs/archive/review_20261106.md#r01--p1-opcode-fetch-failure-escapes-the-interpreters-exception-boundary)
+  Physical caller-state controls pass on normal 07E7 c08437f5 before and after
+  a 65-frame overflow (`20261213-0909-capin04-frame-caller-physical`). Awaiting review.
 
 - [ ] **RV-20261106-02 — Correct nested frame unwinding direction.** **In progress (Codex, 2026-12-12).** Review nested Java exception dispatch and caller-state coverage. Owner: CTX-01 / HARD-01. Preserve caller PCs/locals/roots when trimming nonzero-depth stacks; cover Java/ISO errors, allocation failure and timeout through multiple nested callbacks. Historical `pop_back()` versus `emplace_front()` defect; current source now uses front removal. [R02](docs/archive/review_20261106.md#r02--p1-nested-failure-cleanup-removes-callers-instead-of-callees)
   The interpreter scope now preserves nested caller AIDs (FW-18). Host
