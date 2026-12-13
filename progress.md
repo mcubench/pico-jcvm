@@ -49326,3 +49326,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The native Signature OneShot getLength returns 32 for an initialised HMAC-SHA-256 signature on the token.
 - Decision: The token now runs the `bf7cf15b` image. Independent review remains.
 - Artifacts/logs: `artifacts/logs/cycle-choupi-20261213T233114Z.log`, `artifacts/logs/exception-field-physical-20261213T233144Z.log`, `artifacts/logs/clean-checkout-bf7cf15b-build-provenance.txt`
+
+## 2026-12-14 Native SensitiveResult
+
+- Step-Id: `20261214-0400-native-sensitive-result`
+- Task: PROFILE-01 · INV-03 native API migration (SensitiveResult behaviour: INV-07, RV-20261106-25)
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: The constructor and all ten static members of `javacardx.security.SensitiveResult` dispatch to natives in `jni.cpp` that call the active `Context` directly (`assertSensitiveResultObject/Boolean/Short`, `resetSensitiveResult`) with the comparison codes the Java wrappers passed (0 equal, 1 greater, 2 less). `javacardx_security_SensitiveResult_reset` is added to `NOT_PRODUCERS` in `tools/extract-rom-metadata.py` (it clears the result, like the bridge reset), so the producer check stays in step. Fixture INS `06` drives every assertion kind after the calls that produce a result and checks that a mismatch after `reset()` is rejected.
+- Validation: `./tools/build arm` `--profile baseline` and `--profile max_crypto` exit 0, no C/C++ warnings, producer check clean. Inventory: native 383 to 394, concrete Java 283 to 272. `tools/test-exception-field-vpcd` pass=27 fail=0 (`8006000000` returns `019000`), `tools/test-rmi-client-vpcd` exit 0 (it asserts results through `SensitiveResult`), `tools/test-javacardxsec-vpcd` exit 0, `tools/test-sensitive-buffer` pass=4, `tools/test-sio-cross-aid-vpcd` 35/35, 11/11, 1/1, `tools/test-pqc-sio-vpcd` 2/2, `tests/unit/test_javacard_support.py` OK.
+- Result: Eleven more ROM Java bodies are gone, with the sensitive-result semantics checked through an applet.
+- Decision: No failing-first (behaviour-preserving). The dispatcher's reset-before-argument-conversion rule applies to producers only and is unchanged. Hardware run recorded separately; no persistence change. Independent review remains.
+- Artifacts/logs: none

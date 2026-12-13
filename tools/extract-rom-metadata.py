@@ -32,6 +32,7 @@ javacard_security_Signature_verify javacard_security_Signature_verifyPreComputed
 # The result-handling bridge and the install entry (main.cpp) are not natives
 # that produce a result.
 NOT_PRODUCERS = frozenset({"runtime_RuntimeBridge_resetSensitiveResult",
+                           "javacardx_security_SensitiveResult_reset",
                            "runtime_install_method"})
 
 

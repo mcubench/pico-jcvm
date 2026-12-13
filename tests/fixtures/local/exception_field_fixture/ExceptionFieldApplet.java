@@ -9,6 +9,9 @@ import javacard.framework.ISOException;
 import javacard.framework.JCSystem;
 import javacard.framework.PINException;
 import javacard.framework.UserException;
+import javacard.framework.AID;
+import javacard.framework.Util;
+import javacardx.security.SensitiveResult;
 import javacard.security.CryptoException;
 import javacard.security.HMACKey;
 import javacard.security.InitializedMessageDigest;
@@ -116,6 +119,36 @@ public final class ExceptionFieldApplet extends Applet {
     return length;
   }
 
+  // SensitiveResult: every assertion kind after a call that produces the result.
+  // A wrong assertion throws SecurityException (6F00); the answer is 1.
+  private static byte sensitiveResults(byte[] buffer) {
+    AID aid = JCSystem.getAID();
+    SensitiveResult.assertEquals(aid);
+    aid.equals(aid);
+    SensitiveResult.assertTrue();
+    aid.equals(buffer, (short) 0, (byte) 1); // false: buffer[0] is not the AID length
+    SensitiveResult.assertFalse();
+    short end = Util.setShort(buffer, (short) 0, (short) 0x1234);
+    SensitiveResult.assertEquals(end);
+    SensitiveResult.assertPositive();
+    SensitiveResult.assertGreaterThan((short) 1);
+    SensitiveResult.assertLessThan((short) 3);
+    buffer[0] = 1; buffer[1] = 2;
+    Util.arrayCompare(buffer, (short) 0, buffer, (short) 1, (short) 1);
+    SensitiveResult.assertNegative();
+    Util.arrayCompare(buffer, (short) 0, buffer, (short) 0, (short) 2);
+    SensitiveResult.assertZero();
+    SensitiveResult.reset();
+    boolean rejected = false;
+    try {
+      SensitiveResult.assertZero();
+    } catch (SecurityException expected) {
+      rejected = true;
+    }
+    SensitiveResult.reset();
+    return (byte) (rejected ? 1 : 0);
+  }
+
   private static byte abortedReasonWrite(byte kind) {
     if (kind == 2) return (byte) new PINException((short) 0x1237).getReason();
     if (kind == 4) return (byte) (new SecurityException() != null ? 0x3C : 0);
@@ -166,6 +199,9 @@ public final class ExceptionFieldApplet extends Applet {
         break;
       case 0x05:
         result = oneShotSignatureLength();
+        break;
+      case 0x06:
+        result = sensitiveResults(buffer);
         break;
       default:
         ISOException.throwIt(ISO7816.SW_INS_NOT_SUPPORTED);

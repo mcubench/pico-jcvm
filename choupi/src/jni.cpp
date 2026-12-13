@@ -1929,6 +1929,41 @@ void runtime_RuntimeBridge_assertSensitiveResultShort(
       value, static_cast<uint8_t>(comparison));
 }
 
+// javacardx.security.SensitiveResult: the public API goes straight to the
+// active context, as the RuntimeBridge natives do (comparison 0 equal,
+// 1 greater, 2 less).
+void javacardx_security_SensitiveResult_init(jref_t) {}
+void javacardx_security_SensitiveResult_assertEquals(jref_t value) {
+  Context::getActiveContext().assertSensitiveResultObject(value);
+}
+void javacardx_security_SensitiveResult_assertTrue() {
+  Context::getActiveContext().assertSensitiveResultBoolean(true);
+}
+void javacardx_security_SensitiveResult_assertFalse() {
+  Context::getActiveContext().assertSensitiveResultBoolean(false);
+}
+void javacardx_security_SensitiveResult_assertNegative() {
+  Context::getActiveContext().assertSensitiveResultShort(0, 2);
+}
+void javacardx_security_SensitiveResult_assertPositive() {
+  Context::getActiveContext().assertSensitiveResultShort(0, 1);
+}
+void javacardx_security_SensitiveResult_assertZero() {
+  Context::getActiveContext().assertSensitiveResultShort(0, 0);
+}
+void javacardx_security_SensitiveResult_assertEquals(jshort_t value) {
+  Context::getActiveContext().assertSensitiveResultShort(value, 0);
+}
+void javacardx_security_SensitiveResult_assertGreaterThan(jshort_t value) {
+  Context::getActiveContext().assertSensitiveResultShort(value, 1);
+}
+void javacardx_security_SensitiveResult_assertLessThan(jshort_t value) {
+  Context::getActiveContext().assertSensitiveResultShort(value, 2);
+}
+void javacardx_security_SensitiveResult_reset() {
+  Context::getActiveContext().resetSensitiveResult();
+}
+
 
 jbyte_t runtime_RuntimeBridge_isTransient(
     const jref_t objectref) {
