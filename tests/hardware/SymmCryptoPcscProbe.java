@@ -6,12 +6,18 @@ import javax.smartcardio.ResponseAPDU;
 import javax.smartcardio.TerminalFactory;
 import java.io.BufferedReader;
 import java.io.FileReader;
+import java.time.Instant;
 import java.util.List;
 
 /** Run precomputed symmetric crypto known-answer vectors through a PC/SC card. */
 public final class SymmCryptoPcscProbe {
   private static final byte[] APPLET_AID = fromHex("A00000015100020101");
   private static final byte[] CARD_MANAGER_AID = fromHex("A000000151000000");
+
+  private static long epochNanos() {
+    Instant now = Instant.now();
+    return now.getEpochSecond() * 1_000_000_000L + now.getNano();
+  }
   private static byte[] fromHex(String value) {
     byte[] result = new byte[value.length() / 2];
     for (int i = 0; i < result.length; i++) {
@@ -124,13 +130,16 @@ public final class SymmCryptoPcscProbe {
           System.out.printf("APDU:START label=%s command=%s%n",
               fields[0], fields[1]);
           System.out.flush();
-          ResponseAPDU response = channel.transmit(new CommandAPDU(command));
+          CommandAPDU apdu = new CommandAPDU(command);
+          long transmitStart = epochNanos();
+          ResponseAPDU response = channel.transmit(apdu);
+          long transmitEnd = epochNanos();
           long elapsedMillis = (System.nanoTime() - started) / 1_000_000L;
           byte[] actual = response.getBytes();
           if (java.util.Arrays.equals(actual, expected)) {
             passed++;
-            System.out.printf("TEST:PASS %s response=%s elapsed_ms=%d%n",
-                fields[0], hex(actual), elapsedMillis);
+            System.out.printf("TEST:PASS %s response=%s elapsed_ms=%d transmit_ns=%d,%d%n",
+                fields[0], hex(actual), elapsedMillis, transmitStart, transmitEnd);
           } else {
             failed++;
             System.out.printf("TEST:FAIL %s expected=%s actual=%s elapsed_ms=%d%n",

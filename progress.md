@@ -47905,3 +47905,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The rejection left the package registry byte-for-byte unchanged before the corrected LOAD.
 - Decision: Record the emulator oracle follow-up. This run used no physical token.
 - Artifacts/logs: `build/rv55-cycle-registry-check.log`.
+
+## 2026-12-13 Require measured overlap for CCID control ABORT
+
+- Step-Id: `20261213-1105-ccid-abort-timing`
+- Task: REVIEW-CCID-ABORT-20261206 · INV-27
+- When: 2026-12-13 11:05 CET
+- Model: GPT-6
+- Change: Bound and cancel the delayed control transfer, log host timestamps for the transfer and Java transmit call, and require the complete STALL exchange inside the call interval. Remove the bulk verdict from the control-only run.
+- Validation: `python3 tests/unit/test_ccid_abort_timing.py` passed, including a STALL after command completion and one spanning the end boundary. The CLI refused a 2001 ms delay and the Java probe compiled through tools/env. Security requirements check passed.
+- Result: An eventual STALL and an eventual successful APDU cannot pass without measured timing evidence.
+- Decision: Coordinated USB access and separate bulk evidence remain pending. No USB transfer was sent during offline validation.
+- Artifacts/logs: `tests/unit/test_ccid_abort_timing.py`.

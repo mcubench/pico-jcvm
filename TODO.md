@@ -674,6 +674,8 @@ N4 follows B2 and the current-image regression comparisons.
   Formal statuses remain with the designated reviewers.
 - [ ] Settle the CCID ABORT disagreement on hardware (REVIEW-CCID-ABORT-20261206). **Offline cases implemented; blocked on owner USB/pcscd access (Kimi, `20261212-1955-ccid-abort`).** Normal 07E7 UF2 `9ad3c98d…9537` passed the cycle, but libusb could not open the token and no ABORT request was sent. Long-command control and idle/stalled raw cases are ready; bulk ABORT during a long command remains.
 
+  The in-flight control verdict requires a STALL within the measured APDU interval (20261213-1105-ccid-abort-timing). Bulk behavior still needs separate wire evidence.
+
 ## Daily review follow-ups
 
 See the [dated dispositions](.agent/archive/2026-12-11-task-dispositions.md#daily-review-evidence-and-routing)

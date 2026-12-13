@@ -11,6 +11,10 @@
 #include "jc_handlers/package.hpp"
 #include "jc_handlers/jc_class.hpp"
 #include "jc_handlers/jc_cp.hpp"
+// Included for its internal KDF/CMAC helpers, as in scp03_keys_test.
+#define PC_VERSION 1
+#include "../../../src/scp03.cpp"
+#undef PC_VERSION
 
 #include <algorithm>
 #include <array>
@@ -82,6 +86,7 @@ std::array<uint8_t, 2 * 1024 * 1024> journal_recovery_flash;
 std::array<uint8_t, 0x27000> filesystem_snapshot_scratch;
 size_t flash_mutation_count = 0;
 size_t fail_after_mutations = static_cast<size_t>(-1);
+size_t power_cut_after_mutations = static_cast<size_t>(-1);
 bool skip_next_programmed_byte = false;
 size_t journal_replay_steps = 0;
 size_t fail_after_journal_replay_steps = static_cast<size_t>(-1);
@@ -218,6 +223,7 @@ struct SimulatedPowerCut {};
 void reset_flash_failure(size_t fail_after = static_cast<size_t>(-1)) {
   flash_mutation_count = 0;
   fail_after_mutations = fail_after;
+  power_cut_after_mutations = static_cast<size_t>(-1);
 }
 
 void before_flash_mutation() {
@@ -225,6 +231,12 @@ void before_flash_mutation() {
     throw SimulatedPowerCut{};
   }
   ++flash_mutation_count;
+}
+
+void after_flash_mutation() {
+  if (flash_mutation_count == power_cut_after_mutations) {
+    throw SimulatedPowerCut{};
+  }
 }
 
 extern "C" void rp2350_fs_test_journal_replay_step(void) {
@@ -348,6 +360,7 @@ void flash_range_erase(uint32_t offset, size_t count) {
   for (size_t index = 0; index < count; ++index) {
     before_flash_mutation();
     fake_flash[offset + index] = 0xff;
+    after_flash_mutation();
   }
 }
 
@@ -365,9 +378,10 @@ void flash_range_program(uint32_t offset, const uint8_t *data, size_t count) {
     if (skip_next_programmed_byte && fake_flash[offset + index] != data[index]) {
       // Simulate a missed programming pulse while the flash call succeeds.
       skip_next_programmed_byte = false;
-      continue;
+    } else {
+      fake_flash[offset + index] &= data[index];
     }
-    fake_flash[offset + index] &= data[index];
+    after_flash_mutation();
   }
 }
 
@@ -5487,6 +5501,108 @@ int main(const int argc, char **argv) {
                  range_cut_count, partial_count);
     expect(every_cut_valid && range_cut_count > range_mutations,
            "non_atomic_array_range_cuts_preserve_valid_values_and_retry");
+  }
+
+  {
+    const auto prepare_failed_authentication = [](
+        Scp03Session &session, std::array<uint8_t, 21> &apdu) {
+      constexpr uint8_t initialize[] = {
+          0x80, 0x50, 0x00, 0x00, 0x08, 1, 2, 3, 4, 5, 6, 7, 8, 0x00};
+      uint8_t response[64];
+      size_t response_length = 0;
+      if (!session.initializeUpdate(initialize, sizeof(initialize), response,
+                                    sizeof(response), response_length)) {
+        return false;
+      }
+      uint8_t context[16];
+      std::memcpy(context, initialize + 5, 8);
+      std::memcpy(context + 8, response + 13, 8);
+      uint8_t mac_key[16];
+      apdu = {0x84, 0x82, 0x01, 0x00, 0x10};
+      if (!scp03_kdf(kStaticKey, 0x06, context, 128, mac_key) ||
+          !scp03_kdf(mac_key, 0x01, context, 64, apdu.data() + 5)) {
+        return false;
+      }
+      apdu[5] ^= 1;  // The durable charge precedes this failed comparison.
+      uint8_t input[29]{};
+      std::memcpy(input + 16, apdu.data(), 13);
+      return aes_cmac(mac_key, input, sizeof(input), apdu.data() + 13);
+    };
+
+    constexpr uint8_t seed_tag[] = {0x02, 0xfe, 'G', 'P', 'S', 'E', 'E', 'D'};
+    constexpr uint8_t seed_value = 0x5a;
+    const auto seed_filesystem = [&]() {
+      return fs_init() == 0 &&
+          fs_write(seed_tag, sizeof(seed_tag), &seed_value, 1) == FS_STATUS_OK &&
+          fs_sync() == FS_STATUS_OK;
+    };
+
+    fake_flash.fill(0xff);
+    reset_flash_failure();
+    Scp03Session baseline;
+    std::array<uint8_t, 21> apdu{};
+    const bool baseline_ready = seed_filesystem() &&
+        prepare_failed_authentication(baseline, apdu);
+    reset_flash_failure();
+    const bool baseline_rejected = baseline_ready &&
+        !baseline.externalAuthenticate(apdu.data(), apdu.size()) &&
+        !baseline.active() && load_auth_failures() == 1;
+    const size_t charge_mutations = flash_mutation_count;
+    bool every_cut_charged = baseline_rejected && charge_mutations != 0;
+    size_t charge_cut_count = 0;
+    for (size_t cut = 0; every_cut_charged && cut <= charge_mutations; ++cut) {
+      fake_flash.fill(0xff);
+      reset_flash_failure();
+      Scp03Session session;
+      const bool ready = seed_filesystem() &&
+          prepare_failed_authentication(session, apdu);
+      reset_flash_failure();
+      if (cut < charge_mutations) {
+        fail_after_mutations = cut;
+      } else {
+        // All charge bytes are durable, but no authentication result returns.
+        power_cut_after_mutations = charge_mutations;
+      }
+      const bool rejected = ready &&
+          !session.externalAuthenticate(apdu.data(), apdu.size()) &&
+          !session.active();
+      reset_flash_failure();
+      const bool recovered = fs_init() == 0;
+      const uint16_t persisted = recovered ? load_auth_failures() : UINT16_MAX;
+      Scp03Session after_reset;
+      bool valid = rejected && recovered &&
+          (persisted == 0 || persisted == 1) && !after_reset.active();
+      if (cut == charge_mutations) valid = valid && persisted == 1;
+
+      // A retry from either recovered value is charged once more, never active.
+      bool retry_prepared = false;
+      if (valid) retry_prepared = prepare_failed_authentication(after_reset, apdu);
+      const bool retry_rejected = retry_prepared &&
+          !after_reset.externalAuthenticate(apdu.data(), apdu.size()) &&
+          !after_reset.active();
+      const uint16_t retried = retry_rejected ? load_auth_failures() : UINT16_MAX;
+      const bool retry_rebooted = retry_rejected && retried == persisted + 1 &&
+          fs_init() == 0;
+      if (valid) {
+        valid = retry_rejected && retried == persisted + 1 && retry_rebooted &&
+            load_auth_failures() == persisted + 1;
+      }
+      if (!valid) {
+        std::fprintf(stderr,
+                     "scp03_cut_failure cut=%zu ready=%u rejected=%u recovered=%u "
+                     "persisted=%u retry_prepared=%u retry_rejected=%u retried=%u "
+                     "retry_rebooted=%u final=%u\n",
+                     cut, ready ? 1u : 0u, rejected ? 1u : 0u,
+                     recovered ? 1u : 0u, persisted, retry_prepared ? 1u : 0u,
+                     retry_rejected ? 1u : 0u, retried,
+                     retry_rebooted ? 1u : 0u, load_auth_failures());
+      }
+      every_cut_charged = valid;
+      ++charge_cut_count;
+    }
+    std::fprintf(stderr, "scp03_charge_cuts=%zu\n", charge_cut_count);
+    expect(every_cut_charged && charge_cut_count > charge_mutations,
+           "scp03_failed_authentication_charge_cuts_persist_without_session");
   }
 
   {

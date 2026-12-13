@@ -59,7 +59,7 @@ interruption on a token.
 | Legacy layout migration | Cut model: `legacy_migration_recovers_after_power_cut` | — | same | — |
 | Rollback sync failure | Failure injection: `failed_rollback_sync_quarantines_until_reset_restores_committed_state` | Quarantine until reset | same | — |
 | OwnerPIN retry charging | Functional: durable tag commit inside a transaction (`commit_tag_is_durable_inside_transaction_without_others`); probe cases 103–105 (abort and restart) | Failed restore clears validation (`--inject-ownerpin-restore`) | `tools/test-scratch-alloc-vpcd`, `tools/test-jcsystem-transaction-applet` | **No cut model of a presentation**: the charge rests on the commit-tag primitive. Cut between charge and comparison: hardware only |
-| SCP03 failed-authentication counter (GP-03) | Functional: counter and lock (`scp03_keys_test`, `tools/test-scp03-rate-limit-vpcd`) | — | same | **Not cut-modeled**; counter write is a single tag commit |
+| SCP03 failed-authentication counter (GP-03) | Cut model: 257 real `externalAuthenticate` charge cuts recover absent/zero or one; the attempt is refused and no session becomes active, including a cut after the final charge byte | Every recovered value accepts one further charged failed attempt and survives reboot | `scp03_failed_authentication_charge_cuts_persist_without_session`, `scp03_keys_test`, `tools/test-rp2350-fs-overlay` | Hardware |
 | PUT KEY | Failure injection: rejected fixed-length write restores the previous record or absence | Later sync and reopen preserve the prior key record and an unrelated update | REV6-B7 | Physical failure and cut evidence and candidate key replacement: REV6-B7 |
 | Interruption during recovery | Cut model: 517 paired cuts cover every journal-append byte and a post-commit append, followed by a cut at each replay step. Interrupted replay performs no flash mutation; the next boot recovers old-or-new state and an old-state retry commits. A separate case interrupts snapshot repair after 4,160 byte mutations | Journal replay and lifecycle cases (`*_recovered_again`) check retry | `journal_append_and_replay_paired_power_cuts_are_atomic`, `filesystem_snapshot_falls_back_after_interrupted_repair`, `tools/test-rp2350-fs-overlay` | Only one snapshot-repair interruption point is covered; hardware |
 
@@ -80,9 +80,14 @@ interruption on a token.
 - Non-atomic array-range cuts accept the contract's permitted element mix;
   this journal-backed implementation recovered whole old/new arrays in all 257
   cases (`20261213-1052-nvm-nonatomic-array-cuts`).
-- Not modeled: a cut between the OwnerPIN charge and the comparison, and a cut
-  during the GP-03 counter update. Those are single durable tag writes, so the
-  primitive model covers the write but not the ordering around it.
+- Real SCP03 failed-authentication charge cuts passed
+  (`20261213-1112-nvm-scp03-charge-cuts`). All 257 attempts were refused without
+  an active session, recovered a valid old/new counter and accepted a retry;
+  the post-final-byte cut retained the charge even though no success result
+  returned.
+- Not modeled: a cut between the OwnerPIN charge and the comparison. The SCP03
+  counter ordering is now cut-modeled, but both paths still need physical tear
+  evidence.
 - The targeted snapshot-repair cut passed in the host overlay
   (`20261211-1414-nvm-interrupted-repair`). Physical tear behavior remains
   open under SP-PHYSICAL-TEAR.
