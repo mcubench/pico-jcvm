@@ -16,6 +16,12 @@
 #include "../../../src/scp03.cpp"
 #undef PC_VERSION
 
+namespace jcvm {
+jbool_t runtime_RuntimeBridge_ownerPinCompare(
+    const std::shared_ptr<JC_Array> pin, jshort_t offset,
+    const std::shared_ptr<JC_Array> value, jbyte_t length);
+}
+
 #include <algorithm>
 #include <array>
 #include <chrono>
@@ -5603,6 +5609,174 @@ int main(const int argc, char **argv) {
     std::fprintf(stderr, "scp03_charge_cuts=%zu\n", charge_cut_count);
     expect(every_cut_charged && charge_cut_count > charge_mutations,
            "scp03_failed_authentication_charge_cuts_persist_without_session");
+  }
+
+  {
+    using jcvm::FlashMemory_Handler;
+    constexpr jcvm::fs::Tag tries_tag{3, {0xf2, 0x70, 0x01}};
+    constexpr uint8_t try_limit = 3;
+    jcvm::Context context(0xf1, 0xf1);
+    const jcvm::Context::ActiveScope active_context(context);
+    auto supplied = std::make_shared<jcvm::JC_Array>(
+        context.getHeap(), 4, jcvm::JAVA_ARRAY_T_BYTE, true,
+        jcvm::ClearEvent::CLEAR_ON_RESET);
+    auto stored = std::make_shared<jcvm::JC_Array>(
+        context.getHeap(), 4, jcvm::JAVA_ARRAY_T_BYTE, true,
+        jcvm::ClearEvent::CLEAR_ON_RESET);
+    for (uint16_t index = 0; index < 4; ++index) {
+      supplied->setByteEntry(index, static_cast<uint8_t>(index + 1));
+      stored->setByteEntry(index, static_cast<uint8_t>(index + 1));
+    }
+    supplied->setByteEntry(0, 0);
+
+    // Classic OwnerPIN.check's state sequence, using its real durable write
+    // and native comparison. The Java caller itself is not linked here.
+    const auto present = [&](bool correct, bool &validated) {
+      validated = false;
+      supplied->setByteEntry(0, correct ? 1 : 0);
+      const uint8_t remaining =
+          FlashMemory_Handler::getPersistentField_Byte(tries_tag);
+      if (remaining == 0) return false;
+      try {
+        FlashMemory_Handler::setPersistentFieldDurable_Byte(
+            tries_tag, static_cast<uint8_t>(remaining - 1));
+      } catch (...) {
+        return false;
+      }
+      if (jcvm::runtime_RuntimeBridge_ownerPinCompare(
+              supplied, 0, stored, 4) == jcvm::FALSE) {
+        return false;
+      }
+      try {
+        FlashMemory_Handler::setPersistentFieldDurable_Byte(tries_tag, try_limit);
+      } catch (...) {
+        return false;
+      }
+      validated = true;
+      return true;
+    };
+    const auto seed_tries = [&]() {
+      rp2350_fs_test_reset_persistent_transaction_state();
+      if (fs_init() != 0) return false;
+      FlashMemory_Handler::setPersistentFieldDurable_Byte(tries_tag, try_limit);
+      return FlashMemory_Handler::getPersistentField_Byte(tries_tag) == try_limit;
+    };
+
+    fake_flash.fill(0xff);
+    reset_flash_failure();
+    bool seeded = seed_tries();
+    bool validated = false;
+    reset_flash_failure();
+    const bool failed_baseline = seeded && !present(false, validated) &&
+        !validated && FlashMemory_Handler::getPersistentField_Byte(tries_tag) == 2;
+    const size_t charge_mutations = flash_mutation_count;
+    fake_flash.fill(0xff);
+    reset_flash_failure();
+    seeded = seed_tries();
+    reset_flash_failure();
+    const bool success_baseline = seeded && present(true, validated) && validated &&
+        FlashMemory_Handler::getPersistentField_Byte(tries_tag) == try_limit;
+    const size_t success_mutations = flash_mutation_count;
+    bool every_cut_ordered = failed_baseline && success_baseline &&
+        charge_mutations != 0 && success_mutations > charge_mutations;
+    size_t presentation_cut_count = 0;
+
+    for (unsigned int mode = 0; every_cut_ordered && mode < 2; ++mode) {
+      const bool correct = mode == 1;
+      const size_t mutations = correct ? success_mutations : charge_mutations;
+      const size_t cases = mutations + 1;
+      for (size_t cut = 0; every_cut_ordered && cut < cases; ++cut) {
+        fake_flash.fill(0xff);
+        reset_flash_failure();
+        const bool ready = seed_tries();
+        reset_flash_failure();
+        if (cut < mutations) {
+          fail_after_mutations = cut;
+        } else {
+          power_cut_after_mutations = mutations;
+        }
+        const bool returned = ready && present(correct, validated);
+        const size_t observed_mutations = flash_mutation_count;
+        reset_flash_failure();
+        rp2350_fs_test_reset_persistent_transaction_state();
+        const bool recovered = fs_init() == 0;
+        const uint8_t persisted = recovered
+            ? FlashMemory_Handler::getPersistentField_Byte(tries_tag) : 0xff;
+        bool valid = recovered && persisted >= 2 && persisted <= try_limit;
+        if (correct) {
+          valid = valid && (!validated || (returned && persisted == try_limit));
+        } else {
+          valid = valid && !returned && !validated;
+          if (cut == mutations) valid = valid && persisted == 2;
+        }
+
+        // Both recovered counter values accept a complete retry.
+        bool retry_returned = false;
+        uint8_t retry_value = 0xff;
+        uint8_t reboot_value = 0xff;
+        if (valid) {
+          retry_returned = present(correct, validated);
+          const uint8_t expected = correct ? try_limit : persisted - 1;
+          retry_value = FlashMemory_Handler::getPersistentField_Byte(tries_tag);
+          valid = retry_returned == correct && validated == correct &&
+              retry_value == expected;
+          rp2350_fs_test_reset_persistent_transaction_state();
+          const bool retry_rebooted = fs_init() == 0;
+          reboot_value = retry_rebooted
+              ? FlashMemory_Handler::getPersistentField_Byte(tries_tag) : 0xff;
+          valid = valid && retry_rebooted && reboot_value == expected;
+        }
+        if (!valid) {
+          std::fprintf(stderr,
+                       "ownerpin_cut_failure correct=%u cut=%zu ready=%u "
+                       "returned=%u validated=%u recovered=%u persisted=%u "
+                       "retry_returned=%u retry_value=%u reboot_value=%u "
+                       "observed_mutations=%zu\n",
+                       correct ? 1u : 0u, cut, ready ? 1u : 0u,
+                       returned ? 1u : 0u, validated ? 1u : 0u,
+                       recovered ? 1u : 0u, persisted,
+                       retry_returned ? 1u : 0u, retry_value, reboot_value,
+                       observed_mutations);
+        }
+        every_cut_ordered = valid;
+        ++presentation_cut_count;
+      }
+    }
+    // Model the exact caller boundary: the real durable decrement returns,
+    // then reset before invoking the native comparison or restoration.
+    if (every_cut_ordered) {
+      fake_flash.fill(0xff);
+      reset_flash_failure();
+      const bool ready = seed_tries();
+      reset_flash_failure();
+      validated = false;
+      bool charged = false;
+      try {
+        if (ready) {
+          FlashMemory_Handler::setPersistentFieldDurable_Byte(tries_tag, 2);
+          charged = true;
+        }
+      } catch (...) {
+      }
+      const bool charge_completed = charged &&
+          flash_mutation_count == charge_mutations &&
+          FlashMemory_Handler::getPersistentField_Byte(tries_tag) == 2;
+      reset_flash_failure();
+      rp2350_fs_test_reset_persistent_transaction_state();
+      bool valid = charge_completed && !validated && fs_init() == 0 &&
+          FlashMemory_Handler::getPersistentField_Byte(tries_tag) == 2;
+      if (valid) {
+        valid = present(true, validated) && validated &&
+            FlashMemory_Handler::getPersistentField_Byte(tries_tag) == try_limit;
+      }
+      every_cut_ordered = valid;
+      ++presentation_cut_count;
+    }
+    std::fprintf(stderr, "ownerpin_presentation_cuts=%zu\n",
+                 presentation_cut_count);
+    expect(every_cut_ordered && presentation_cut_count ==
+               charge_mutations + success_mutations + 3,
+           "ownerpin_durable_charge_and_native_compare_cuts_preserve_order");
   }
 
   {

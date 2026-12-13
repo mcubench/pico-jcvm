@@ -15,10 +15,11 @@ a runner started with `PICO_JCVM_PCSC_OWN_RUN=<Step-Id>` ignores only that entry
   `b13abb43…49e7` from `20261213-0700-basic-service-receive-results`
   (`CYCLE:PASS`, 18 runtime checks). The focused BasicService incoming-state
   probe and all 124 pinned Service API calls passed with registry cleanup.
-- F42DD9D07D6D2B07 runs normal max_crypto UF2 `3223a8da…3828`, image ID
-  `980FAE79BE9C97B7567E86CBCCB750A3`, from `20261213-1124-dr12-legacy-accept`
-  (`CYCLE:PASS`, 18 runtime checks) on merged source `9286628e`. Physical identity
-  matched; the current full transaction suite passed 76 checks with cleanup.
+- F42DD9D07D6D2B07 runs normal max_crypto UF2 `b94d287e…18ba`, image ID
+  `8510829FD650BB6C552182FB7B544214`, from `20261213-1105-dr12-wrapper-fix`
+  (`CYCLE:PASS`, 18 runtime checks) on the merged wrapper-review source.
+  `NO_DEBUG_TRACES:PASS` matches that exact UF2. The wrapper regression also
+  passed physical SIO and cleanup on the preceding accepted image `3223a8da…3828`.
   Legacy migration review is closed; direct pre-migration storage replay remains
   unavailable under PERSIST-02.
 - 22A9DEAAA3D09795 runs normal max_crypto UF2 `1e4fa5e2…f9` from
@@ -27,14 +28,17 @@ a runner started with `PICO_JCVM_PCSC_OWN_RUN=<Step-Id>` ignores only that entry
   without panic and cleaned up; the normal image was then reflashed and passed
   again. The development cycle preserved installed storage.
 - 07E74C5D7A038DEC (reader suffix `01 00`) runs normal max_crypto UF2
-  `11ab39dc…056d`, build ID `A57453D7E8745613020B7BAB16367226`, from
-  `20261213-1018-capin12-descriptor-classrefs` (`CYCLE:PASS`, 18 runtime checks).
+  `daf4d9ed…4529`, build ID `D9329DF0E22464E02C7479F6049B3E0C`, from
+  `20261213-1212-dr12-legacy-tag-copy` (`CYCLE:PASS`, 18 runtime checks).
+  The isolated legacy-tag allocation fix has red/green host evidence and exact
+  `NO_DEBUG_TRACES:PASS`; no physical legacy-store image was available.
   Descriptor `this_class_ref` validation now uses final Class record starts for
   CAP 2.1–2.3 in either component order; 4,231 parser checks and all structural
   controls passed. Host cuts passed 517 paired journal, 257 applet commit,
-  257 non-atomic range and 257 real SCP03 charge cases with recovery/retry;
-  replay wrote no flash and interrupted SCP03 attempts never activated a session.
-  All ordinary native crypto
+  257 non-atomic range, 257 real SCP03 charge and 771 composed OwnerPIN
+  durable-write/native-comparison cases with recovery/retry. Replay wrote no
+  flash; interrupted SCP03 attempts never activated a session, and the OwnerPIN
+  model validated only after comparison and restoration. All ordinary native crypto
   factories accepted `externalAccess=true` through cross-AID SIO; the retained
   digest passed owner-deselect and firmware-reset checks with cleanup. The
   INSTALL-budget oracle refused a spinning install with 6A80 after 5,458 ms,

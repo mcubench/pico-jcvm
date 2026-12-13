@@ -2095,11 +2095,8 @@ void FlashMemory_Handler::setPersistentField_Reference(const fs::Tag &tag,
       // Legacy arrays used their first referencing field as their storage
       // tag. Promote them to a stable body tag before the field can be
       // cleared or retargeted while aliases still refer to the same object.
-      const fs::Tag body_tag = persistent_array_body_tag(
-          tag, allocate_persistent_array_identity(), true);
-      // DR-12-LEGACY-MIGRATION: until the alias is written the field still
-      // names the legacy body. Back up its tag under a recovery scope so ARM
-      // exhaustion cannot panic before publication and rollback handling.
+      // DR-12-LEGACY-MIGRATION: the deep tag copy also allocates on ARM.
+      // Guard it before identity allocation or any migration write.
       SmallBytes legacy_tag;
       try {
         const RecoverableAllocationScope allocation_scope;
@@ -2109,6 +2106,10 @@ void FlashMemory_Handler::setPersistentField_Reference(const fs::Tag &tag,
             5); // SystemException.NO_RESOURCE
         throw Exceptions::SystemException;
       }
+      const fs::Tag body_tag = persistent_array_body_tag(
+          tag, allocate_persistent_array_identity(), true);
+      // Until the alias is written the field still names the legacy body. On
+      // failure the new body is erased and the live tag is restored by move.
       try {
         publish_fresh_body(body_tag, heap, [&] {
           FlashMemory_Handler::setPersistentField_Array(body_tag, *array, heap);

@@ -25,10 +25,11 @@ cleanup() {
   local status=$?
   trap - EXIT
   local listing
-  # A failed listing keeps the delete attempt; a clean one without the package skips it.
-  if (( cleanup_armed )) && listing="$(timeout 30s "${gp[@]}" --list 2>&1)" &&
-     ! grep -Fq "${package_aid}" <<<"${listing}"; then
-    cleanup_armed=0
+  # Only a successful absent match disarms deletion; errors retain ownership cleanup.
+  local match_status=0
+  if (( cleanup_armed )) && listing="$(timeout 30s "${gp[@]}" --list 2>&1)"; then
+    gp_match_listing "${package_aid}" "${listing}" || match_status=$?
+    if [[ "${match_status}" == 1 ]]; then cleanup_armed=0; fi
   fi
   if (( cleanup_armed )); then
     if timeout 60s "${gp[@]}" --delete "${package_aid}" --force >>"${log}" 2>&1; then
@@ -47,8 +48,13 @@ trap cleanup EXIT
 cap="${base}/output/branchrescan/javacard/branchrescan.cap"
 pcsc_refresh_if_reader_missing "${reader_name}"
 list="$(timeout 30s "${gp[@]}" --list 2>&1)" || die "GPPro list failed"
-grep -Fq "${package_aid}" <<<"${list}" &&
-  die "probe package ${package_aid} already present; refusing to replace it"
+match_status=0
+gp_match_listing "${package_aid}" "${list}" || match_status=$?
+case "${match_status}" in
+  0) die "probe package ${package_aid} already present; refusing to replace it" ;;
+  1) ;;
+  *) die "initial GPPro registry pattern match failed" ;;
+esac
 physical_identity "${reader_name}" "${log}"
 cleanup_armed=1
 timeout 120s "${gp[@]}" --install "${cap}" >>"${log}" 2>&1 || die "install failed; see ${log}"

@@ -13,6 +13,7 @@ add_executable(
   "${REPO_ROOT}/src/pico_filesystem.cpp"
   "${REPO_ROOT}/src/gp_lifecycle_recovery.cpp"
   "${REPO_ROOT}/choupi/src/jc_handlers/flashmemory.cpp"
+  "${REPO_ROOT}/choupi/src/native_owner_pin.cpp"
   "${REPO_ROOT}/choupi/src/persistent_inventory.cpp"
   "${REPO_ROOT}/choupi/src/heap.cpp"
   "${REPO_ROOT}/choupi/src/context.cpp"

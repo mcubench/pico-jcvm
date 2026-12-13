@@ -397,8 +397,10 @@ normal image where practical. Measure before optimizing.
   decision and GP-LOCKED-CLEANUP are recorded in the archive.
   Offline evidence (`20261213-1112-nvm-scp03-charge-cuts`): 257 cuts through
   real `externalAuthenticate` preserve an old/new durable charge, refuse the
-  attempt without an active session, and retry after recovery. OwnerPIN
-  charge/comparison ordering and physical power removal remain open.
+  attempt without an active session, and retry after recovery. The composed
+  OwnerPIN durable-write/native-comparison model passed 771 cuts
+  (`20261213-1152-nvm-ownerpin-charge-cuts`). Full Java-caller cuts and physical
+  power removal remain open.
 - [ ] **ONCARD-BCV (future project, user decision 2026-11-30).** Plan the
   on-card verifier for uploaded CAPs (INV-18 and inventory G8). Assess LOAD
   type/stack verification versus targeted structural checks, device RAM/time,
@@ -438,7 +440,11 @@ for formal applicability and judgments.
   begin/commit path also passed 257 commit cuts with old-state retry
   (`20261213-1042-nvm-applet-transaction-cuts`). Non-atomic array ranges passed
   257 cuts with valid old/new/mixed-element acceptance and full retry; no mixed
-  array occurred (`20261213-1052-nvm-nonatomic-array-cuts`). Extend the
+  array occurred (`20261213-1052-nvm-nonatomic-array-cuts`). Real SCP03 charge
+  cuts passed 257 cases (`20261213-1112-nvm-scp03-charge-cuts`), and the composed
+  OwnerPIN durable-write/native-comparison sequence passed 771 cases with an
+  explicit charge-before-comparison reset (`20261213-1152-nvm-ownerpin-charge-cuts`).
+  Extend the
   [recovery matrix](docs/security/nvm-recovery-model.md) for paired journal
   cuts, applet commit and allocation, non-atomic operations, PIN charging
   and secure-channel ordering. Coordinate INSTALL with DR-09-INSTALL and
@@ -447,6 +453,11 @@ for formal applicability and judgments.
   Scoped native restore-failure handling has host red/green evidence
   (`20261210-2237-ownerpin-restore-failure`). Verify residual retry
   durability and classic-versus-native scope. The fault hook is PC-only.
+  Offline evidence (`20261213-1152-nvm-ownerpin-charge-cuts`): 771 composed
+  durable-write/native-comparison cuts preserve charging and validation order,
+  including reset after charge and before comparison, with complete retries.
+  The composed test does not link the Java `check()` caller; that full-caller
+  cut run and physical power removal remain open.
 - [ ] **SP-LEGACY-RECOVERY · CAPIN-01 / REV6-N2 / REV6-D14.** Archived
   registry pairs and three-package cleanup passed
   (`20261211-1415-legacy-recovery-inventory`). H04 needs a
@@ -797,8 +808,14 @@ without changing independent or formal verdicts.
   refusals, eight controlled runtime failures and one exact INSTALL refusal.
   ECTester report completeness and diagnostic-wrapper acceptance gating remain
   separate evidence limits; no formal security verdict changed.
-- [ ] **DR-12-WRAPPER-CLEANUP · INV-27.**
-  **In progress (Kimi, 2026-12-13, `20261213-1129-dr12-wrapper-review`) for independent review.**
+- [x] **DR-12-WRAPPER-CLEANUP · INV-27.**
+  Scoped implementation and independent review completed
+  (`20261213-1105-dr12-wrapper-fix`). Five custom wrappers preserve and handle
+  registry matcher status 0/1/>1; the SIO post-DELETE error injection is a
+  discriminating red/green regression. The maintained VPCD caller bypasses only
+  physical identity/refresh and passes DELETE cleanup; physical SIO passes with
+  exact identity and cleanup. Final wrapper checks pass 30/30 and independent
+  re-review reports no remaining scoped defect (`20261213-1105-dr12-wrapper-fix`).
   Findings 11–13 implemented,
   awaiting independent review (`20261212-0821-dr12-wrapper-cleanup`).
   Finding 15 (branch-rescan sample and payload checks) also implemented

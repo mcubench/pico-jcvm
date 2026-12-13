@@ -45,13 +45,19 @@ cleanup() {
   # `loaded` holds every attempted LOAD; delete those the card lists.
   gp --list >"${list_log}" 2>&1 || cleanup_status=1
   for (( i=${#loaded[@]}-1; i>=0; i-- )); do
-    if grep -Fq "PKG: ${loaded[i]} " "${list_log}"; then
-      gp --delete "${loaded[i]}" --force >/dev/null 2>&1 || cleanup_status=1
-    fi
+    local match_status=0
+    gp_match_listing "PKG: ${loaded[i]} " "$(<"${list_log}")" || match_status=$?
+    case "${match_status}" in
+      0) gp --delete "${loaded[i]}" --force >/dev/null 2>&1 || cleanup_status=1 ;;
+      1) ;;
+      *) cleanup_status=1 ;;
+    esac
   done
   gp --list >"${list_log}" 2>&1 || cleanup_status=1
   for aid in "${loaded[@]}" "${writer_aid}" "${reader_aid}" "${foreign_aid}"; do
-    grep -Eq "(APP|PKG): ${aid} " "${list_log}" && cleanup_status=1
+    local match_status=0
+    gp_match_listing "(APP|PKG): ${aid} " "$(<"${list_log}")" || match_status=$?
+    if [[ "${match_status}" != 1 ]]; then cleanup_status=1; fi
   done
   if (( cleanup_status == 0 )); then
     echo "LIBSTATIC_PHYSICAL:CLEANUP result=PASS packages=${#loaded[@]}"
@@ -93,16 +99,22 @@ pcsc_refresh_if_reader_missing "${reader}"
 physical_identity "${reader}" /dev/null
 gp --list >"${list_log}" 2>&1 || die "initial GPPro list failed; see ${list_log}"
 for aid in "${sibling_pkg}" "${foreign_pkg}" "${writer_aid}" "${reader_aid}" "${foreign_aid}" "${failing_aid}"; do
-  if grep -Eq "(APP|PKG): ${aid} " "${list_log}"; then
-    die "fixture AID ${aid} is already present; refusing to replace it"
-  fi
+  match_status=0
+  gp_match_listing "(APP|PKG): ${aid} " "$(<"${list_log}")" || match_status=$?
+  case "${match_status}" in
+    0) die "fixture AID ${aid} is already present; refusing to replace it" ;;
+    1) ;;
+    *) die "initial GPPro registry pattern match failed" ;;
+  esac
 done
 trap cleanup EXIT
-if grep -Fq "PKG: ${contract_pkg} " "${list_log}"; then
-  echo "LIBSTATIC_PHYSICAL:LIBRARY already_present=1 (left in place)"
-else
-  loaded+=("${contract_pkg}"); gp --load "${contract_cap}" >/dev/null
-fi
+match_status=0
+gp_match_listing "PKG: ${contract_pkg} " "$(<"${list_log}")" || match_status=$?
+case "${match_status}" in
+  0) echo "LIBSTATIC_PHYSICAL:LIBRARY already_present=1 (left in place)" ;;
+  1) loaded+=("${contract_pkg}"); gp --load "${contract_cap}" >/dev/null ;;
+  *) die "initial GPPro registry pattern match failed" ;;
+esac
 # Recorded before LOAD: a LOAD can publish the package and still fail.
 loaded+=("${sibling_pkg}"); gp --load "${sibling_cap}" >/dev/null
 gp --create "${writer_aid}" --applet "${writer_aid}" --package "${sibling_pkg}" >/dev/null
@@ -123,9 +135,13 @@ fi
 grep -Fq "failed: 0x6A80" "${build}/failing-install.log" ||
   die "failing install did not end with 6A80; see ${build}/failing-install.log"
 gp --list >"${list_log}" 2>&1 || die "GPPro list after the failed install failed; see ${list_log}"
-if grep -Fq "APP: ${failing_aid} " "${list_log}"; then
-  die "failed install left an applet instance: ${failing_aid}"
-fi
+match_status=0
+gp_match_listing "APP: ${failing_aid} " "$(<"${list_log}")" || match_status=$?
+case "${match_status}" in
+  0) die "failed install left an applet instance: ${failing_aid}" ;;
+  1) ;;
+  *) die "post-install GPPro registry pattern match failed" ;;
+esac
 echo "LIBSTATIC_PHYSICAL:FAILED_INSTALL refused=1 instance=absent"
 run_session 3
 echo "LIBSTATIC_PHYSICAL:PASS"

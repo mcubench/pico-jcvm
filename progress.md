@@ -48282,3 +48282,36 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Model: `kimi`
 - Change: Claim the unowned P1 independent review of physical-wrapper identity, registry listing, cleanup and UF2 provenance oracles. No implementation or validation result is claimed by this record.
 - Result: TODO.md marks this review in progress so parallel sessions can select other work.
+
+## 2026-12-13 Model OwnerPIN charge and comparison cuts 24 minutes
+
+- Step-Id: `20261213-1152-nvm-ownerpin-charge-cuts`
+- Task: SP-NVM-RECOVERY-MODEL · SP-PIN-RESTORE-FAILURE / SEC_INV_022
+- When: '2026-12-13 11:28 CET' - '2026-12-13 11:52 CET'
+- Model: `Kimi`
+- Change: Compose classic OwnerPIN's failed and successful presentation sequence from the real durable-field write and native constant-time comparison in the RP2350 overlay. Cut every charge/restoration journal mutation and each post-operation boundary; add an explicit reset after a completed decrement and before comparison. Require validation only after comparison and restoration, and retry every recovered counter. The test does not link the Java `check()` caller. No firmware source changed.
+- Validation: `tools/test-rp2350-fs-overlay` passed 189 checks with `ownerpin_presentation_cuts=771` and `TEST:SUMMARY fail=0`. Existing 517 paired journal, 257 applet transaction, 257 non-atomic array and 257 real SCP03 charge cuts still pass. No new ARM build or hardware cycle applies to this test-only step.
+- Result: failed presentations recover counter three or two without validation; successful presentations recover two or three and report validation only after restoration. The explicit charge-before-comparison reset retains two and requires a fresh validated retry. Every recovered state completes its expected retry. Full Java-caller cuts and physical power removal remain open. No persistence implementation changed, so new flash-byte metrics do not apply.
+- Artifacts/logs: `build/tests/unit/rp2350-fs-overlay/ownerpin-cuts.log`.
+
+## 2026-12-13 Guard legacy migration tag-copy allocation 12 minutes
+
+- Step-Id: `20261213-1212-dr12-legacy-tag-copy`
+- Task: DR-12-LEGACY-MIGRATION · December 13 finding 5 / SEC_INV_015/017
+- When: '2026-12-13 12:00 CET' - '2026-12-13 12:12 CET'
+- Model: `Kimi`
+- Change: Move the legacy array tag deep copy ahead of persistent identity allocation and guard it with `RecoverableAllocationScope`, translating allocation failure to `SystemException.NO_RESOURCE`. Preserve the existing move-based tag restoration and publication rollback. Add an exact pre-write allocation regression; preserve concurrent persistent-field hunks.
+- Validation: the new regression failed before the fix with raw `std::bad_alloc`. Afterward, both the shared and detached-worktree `tools/test-persistent-transaction` runs reported `TEST:SUMMARY fail=0`, including unchanged live/legacy state, failed-alias rollback and later-store recovery. The isolated normal `max_crypto` ARM build had no compiler warnings or errors. `tools/cycle choupi --profile max_crypto --serial 07E74C5D7A038DEC` passed 18 runtime checks and `CYCLE:PASS` on UF2 `daf4d9edc90f1a8ae3365669e69fe684efe51fc0421b6e8e4b158a3573344529`, build ID `D9329DF0E22464E02C7479F6049B3E0C`. `NO_DEBUG_TRACES:PASS` matched that exact UF2.
+- Result: the tag copy can no longer panic before the existing migration recovery scope. The detached worktree contained only this source/test change at parent `c2f67dd9`. Physical legacy storage and ARM allocation injection remain unavailable; independent review owns finding status. No persistence layout or successful write sequence changed, so new flash-byte metrics do not apply.
+- Artifacts/logs: `build/legacy-tag-copy-{red,green}.log`, `build/dr12-legacy-tag-copy-{unit,arm,cycle,no-debug}.log`; isolated cycle log `build/dr12-legacy-tag-copy/artifacts/logs/cycle-choupi-20261213T111114Z.log`.
+
+## 2026-12-13 Close physical-wrapper registry and VPCD cleanup 38 minutes
+
+- Step-Id: `20261213-1105-dr12-wrapper-fix`
+- Task: DR-12-WRAPPER-CLEANUP · INV-27
+- When: '2026-12-13 10:45 CET' - '2026-12-13 11:23 CET'
+- Model: `Kimi`
+- Change: Preserve grep status 0/1/>1 through a shared listing matcher and handle it explicitly in the SIO, library-static, ECTester, orphan-sweep and branch-rescan wrappers. Fail preflight, post-LOAD/DELETE and final cleanup on matcher errors; retain owned-package deletion on a branch-rescan match error. Let only the maintained `Virtual PCD 00 00` SIO caller skip physical refresh/identity. Add a behavioral post-DELETE status-2 regression. Merge current main while retaining both the migration-only array marker and the earlier legacy-tag allocation guard.
+- Validation: The first custom-wrapper regression failed before implementation. The maintained VPCD runner initially failed with `ERROR: not an exact Pico JCVM reader name: Virtual PCD 00 00`; after the scoped gate it passed the complete scenario and DELETE cleanup. Independent re-review then found the residual raw post-DELETE grep: its new behavioral injection printed `ACCEPTED` before the fix and fails closed afterward. Final wrapper checks pass 30/30, physical identity 7/7 and GET DATA 32/32; all 102 fixture pins and security metadata checks pass. Final VPCD evidence is `sio-cleanup-vpcd-20261213T111304Z`. Physical F42D SIO passed every control and `SIO_PHYSICAL:CLEANUP result=PASS` on normal max_crypto UF2 `3223a8da6df63fed44096babe51294c7c4db41cb01ad2641fc4febf1e4ff3828`, image `980FAE79BE9C97B7567E86CBCCB750A3`. Merged persistent and overlay suites report `TEST:SUMMARY fail=0`. A warning-free merged ARM build and full F42D cycle passed 18 runtime checks on normal max_crypto UF2 `b94d287eb0559d7c7c6f59d1952d24e936a3de13fbc3f6fee066d6d46a2918ba`, image `8510829FD650BB6C552182FB7B544214`; no-debug traces pass on that exact UF2.
+- Result: DR-12-WRAPPER-CLEANUP is complete. The independent reviewer reports no remaining scoped must-fix defect and distinguishes emulator from physical evidence. The F42D reservation is cleared. ECTester, library-static and the two profiling campaigns were not rerun on hardware; their scoped matcher changes have host regression, syntax and independent code-review evidence, not new physical-campaign claims. No CAP bytes, formal security verdicts or persistence behavior changed.
+- Artifacts/logs: `artifacts/logs/dr12-wrapper-sio-cleanup-vpcd.log`, `artifacts/results/sio-cleanup-vpcd-20261213T104500Z/run.log`, `artifacts/results/sio-cleanup-vpcd-20261213T111304Z/run.log`, `artifacts/logs/sio-cross-aid-physical-20261213T111434Z.log`, `artifacts/logs/dr12-wrapper-merged-{persistent,overlay,arm,cycle,no-debug}.log`, `artifacts/logs/cycle-choupi-20261213T112056Z.log`.

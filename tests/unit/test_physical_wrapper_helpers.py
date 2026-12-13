@@ -18,6 +18,13 @@ WRAPPERS = (
     "test-failed-select-memory-physical",
     "test-gp-get-data-pagination-physical",
 )
+CUSTOM_WRAPPERS = (
+    "test-sio-cross-aid-physical",
+    "test-same-cap-library-static-physical",
+    "run-ectester-physical",
+    "measure-orphan-sweep-physical",
+    "measure-branch-rescan-physical",
+)
 
 
 def check(condition: bool, message: str) -> None:
@@ -102,11 +109,37 @@ timeout() {
         return len(cases)
 
 
+def check_sio_post_delete_matcher() -> None:
+    text = (ROOT / "tools/test-sio-cross-aid-physical").read_text()
+    anchor = "GPPro list after service DELETE failed"
+    start = text.index("\n", text.index(anchor)) + 1
+    end = text.index("timeout --signal=TERM", start)
+    branch = text[start:end]
+    result = subprocess.run(["bash", "-c", f'''
+source "{ROOT / "tools/common.sh"}"
+grep() {{ return 2; }}
+gp_match_listing() {{ return 2; }}
+gp_list=/dev/null
+{branch}
+printf 'ACCEPTED\\n'
+'''], text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                            env=os.environ.copy())
+    check(result.returncode != 0 and "ACCEPTED" not in result.stdout,
+          f"post-DELETE matcher failure accepted absence:\n{result.stdout}")
+
+
 def main() -> int:
     for name in WRAPPERS:
         text = (ROOT / "tools" / name).read_text()
         check("gp_require_absent" in text, f"{name}: unchecked initial listing")
         check("gp_cleanup_check" in text, f"{name}: unchecked final listing")
+    for name in CUSTOM_WRAPPERS:
+        text = (ROOT / "tools" / name).read_text()
+        check("gp_match_listing" in text, f"{name}: registry matcher errors can fail open")
+    sio = (ROOT / "tools/test-sio-cross-aid-physical").read_text()
+    check('if [[ "${reader_name}" != "Virtual PCD 00 00" ]]; then' in sio,
+          "maintained SIO VPCD caller still requires physical identity")
+    check_sio_post_delete_matcher()
 
     raw = (ROOT / "tests/hardware/RawLoadCodeProbe.java").read_text()
     check("allPackageAIDs().contains" in raw and
@@ -139,7 +172,10 @@ def main() -> int:
     check(result.returncode != 0 and "TEST:CLEANUP_FAIL" in result.stdout and
           "TEST:CLEANUP_PASS" not in result.stdout,
           f"final matcher failure reported success:\n{result.stdout}")
-    print(f"TEST:SUMMARY pass={len(WRAPPERS) + 9 + check_install_budget()} fail=0")
+    result = helper("absent", 'gp_match_listing "[" "${gp_listing}"; printf "status=%s\\n" "$?"')
+    check(result.returncode == 0 and "status=2" in result.stdout,
+          f"raw registry matcher did not preserve status 2:\n{result.stdout}")
+    print(f"TEST:SUMMARY pass={len(WRAPPERS) + len(CUSTOM_WRAPPERS) + 12 + check_install_budget()} fail=0")
     return 0
 
 

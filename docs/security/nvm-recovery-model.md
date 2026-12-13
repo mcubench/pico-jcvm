@@ -56,9 +56,9 @@ interruption on a token.
 | Package DELETE | Cut model: `package_delete_compaction_recovers_atomically_after_power_cuts`; transactional prefix delete restores after partial erase | `lifecycle_recovery_finishes_package_delete_after_filesystem_commit` | same | Hardware |
 | Persistent reclamation (GC) | Cut model: `persistent_reclamation_1000_power_cuts_recover_old_or_clean_state_and_retry` | Retry after recovery is part of that case | same | Hardware |
 | CAP registry metadata | Cut model: `cap_registry_metadata_update_recovers_previous_header_after_cut`, `cap_registry_mirror_preserves_installed_header_after_cut` | — | same | Hardware |
-| Legacy layout migration | Cut model: `legacy_migration_recovers_after_power_cut` | — | same | — |
+| Legacy layout migration | Cut model: `legacy_migration_recovers_after_power_cut`; allocation failure in the legacy-tag copy returns NO_RESOURCE before identity allocation with unchanged live tag and legacy body | Existing failed-alias and post-failure store controls survive restart | `tools/test-rp2350-fs-overlay`, `legacy_tag_copy_allocation_failure_preserves_legacy_state`, `tools/test-persistent-transaction` | Physical legacy-store image and ARM allocation injection |
 | Rollback sync failure | Failure injection: `failed_rollback_sync_quarantines_until_reset_restores_committed_state` | Quarantine until reset | same | — |
-| OwnerPIN retry charging | Functional: durable tag commit inside a transaction (`commit_tag_is_durable_inside_transaction_without_others`); probe cases 103–105 (abort and restart) | Failed restore clears validation (`--inject-ownerpin-restore`) | `tools/test-scratch-alloc-vpcd`, `tools/test-jcsystem-transaction-applet` | **No cut model of a presentation**: the charge rests on the commit-tag primitive. Cut between charge and comparison: hardware only |
+| OwnerPIN retry charging | Cut model: 771 composed presentations use the real durable-field write and native constant-time comparison; failed attempts recover three/two, and successful attempts report validation only after comparison and restoration. One explicit reset follows a completed charge before comparison | Every recovered two/three counter completes a failed or successful retry; failed restore also clears validation (`--inject-ownerpin-restore`) | `ownerpin_durable_charge_and_native_compare_cuts_preserve_order`, `tools/test-rp2350-fs-overlay`, `tools/test-scratch-alloc-vpcd` | Composed native sequence, not the linked Java `check()` caller under cuts; hardware |
 | SCP03 failed-authentication counter (GP-03) | Cut model: 257 real `externalAuthenticate` charge cuts recover absent/zero or one; the attempt is refused and no session becomes active, including a cut after the final charge byte | Every recovered value accepts one further charged failed attempt and survives reboot | `scp03_failed_authentication_charge_cuts_persist_without_session`, `scp03_keys_test`, `tools/test-rp2350-fs-overlay` | Hardware |
 | PUT KEY | Failure injection: rejected fixed-length write restores the previous record or absence | Later sync and reopen preserve the prior key record and an unrelated update | REV6-B7 | Physical failure and cut evidence and candidate key replacement: REV6-B7 |
 | Interruption during recovery | Cut model: 517 paired cuts cover every journal-append byte and a post-commit append, followed by a cut at each replay step. Interrupted replay performs no flash mutation; the next boot recovers old-or-new state and an old-state retry commits. A separate case interrupts snapshot repair after 4,160 byte mutations | Journal replay and lifecycle cases (`*_recovered_again`) check retry | `journal_append_and_replay_paired_power_cuts_are_atomic`, `filesystem_snapshot_falls_back_after_interrupted_repair`, `tools/test-rp2350-fs-overlay` | Only one snapshot-repair interruption point is covered; hardware |
@@ -85,9 +85,14 @@ interruption on a token.
   an active session, recovered a valid old/new counter and accepted a retry;
   the post-final-byte cut retained the charge even though no success result
   returned.
-- Not modeled: a cut between the OwnerPIN charge and the comparison. The SCP03
-  counter ordering is now cut-modeled, but both paths still need physical tear
-  evidence.
+- OwnerPIN charge/comparison ordering passed 771 composed native-sequence cases
+  (`20261213-1152-nvm-ownerpin-charge-cuts`). This uses the production durable
+  write and comparison functions, with the Java caller sequence composed by the
+  test; it is not a linked Java `check()` cut run. An explicit reset after the
+  durable decrement and before comparison preserves the charge and requires a
+  fresh validated result on retry.
+- Not modeled: the full Java OwnerPIN `check()` caller under cuts. The OwnerPIN
+  and SCP03 ordering models still need physical tear evidence.
 - The targeted snapshot-repair cut passed in the host overlay
   (`20261211-1414-nvm-interrupted-repair`). Physical tear behavior remains
   open under SP-PHYSICAL-TEAR.

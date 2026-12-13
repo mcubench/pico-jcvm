@@ -24,19 +24,38 @@ physical_identity "${reader}" "${out}/identity.log"
 gp=("${repo_root}/tools/env" java -jar "${repo_root}/.local-toolchain/globalplatformpro/tool/target/gp.jar" "--reader=${reader}")
 # Arm cleanup only once a listing proves the package is not someone else's.
 listing="$(timeout 45 "${gp[@]}" --list 2>&1)" || die "initial GP listing failed"
-grep -qi "${pkg}" <<<"${listing}" && die "ECTester package already present"
+match_status=0
+gp_match_listing "${pkg}" "${listing^^}" || match_status=$?
+case "${match_status}" in
+  0) die "ECTester package already present" ;;
+  1) ;;
+  *) die "initial GPPro registry pattern match failed" ;;
+esac
 cleanup() {
-  local rc=$?
+  local rc=$? cleanup_status=0 match_status=0
   trap - EXIT
-  if ! listing="$(timeout 45 "${gp[@]}" --list 2>&1)" ||
-     { grep -qi "${pkg}" <<<"${listing}" &&
-       ! timeout 60 "${gp[@]}" --delete "${pkg}" --force >>"${out}/gp-delete.log" 2>&1; } ||
-     ! listing="$(timeout 45 "${gp[@]}" --list 2>&1)" ||
-     grep -qi "${pkg}" <<<"${listing}"; then
+  if ! listing="$(timeout 45 "${gp[@]}" --list 2>&1)"; then
+    cleanup_status=1
+  else
+    gp_match_listing "${pkg}" "${listing^^}" || match_status=$?
+    case "${match_status}" in
+      0) timeout 60 "${gp[@]}" --delete "${pkg}" --force >>"${out}/gp-delete.log" 2>&1 || cleanup_status=1 ;;
+      1) ;;
+      *) cleanup_status=1 ;;
+    esac
+  fi
+  match_status=0
+  if ! listing="$(timeout 45 "${gp[@]}" --list 2>&1)"; then
+    cleanup_status=1
+  else
+    gp_match_listing "${pkg}" "${listing^^}" || match_status=$?
+    if [[ "${match_status}" != 1 ]]; then cleanup_status=1; fi
+  fi
+  if (( cleanup_status == 0 )); then
+    echo "ECTESTER:CLEANUP_PASS"
+  else
     echo "ECTESTER:CLEANUP_FAIL"
     rc=1
-  else
-    echo "ECTESTER:CLEANUP_PASS"
   fi
   exit "${rc}"
 }
