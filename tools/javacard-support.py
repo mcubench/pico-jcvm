@@ -816,6 +816,7 @@ def emit(config: dict[str, bool], out_dir: Path, profile: str) -> None:
             "javacard/security|Signature$OneShot|Signature$OneShot/getMessageDigestAlgorithm()B|instance",
             "javacard/security|Signature$OneShot|Signature$OneShot/getCipherAlgorithm()B|instance",
             "javacard/security|Signature$OneShot|Signature$OneShot/getPaddingAlgorithm()B|instance",
+            "javacard/security|Signature$OneShot|Signature$OneShot/getLength()S|instance",
             "javacardx/crypto|Cipher$OneShot|Cipher$OneShot/getAlgorithm()B|instance",
             "javacardx/crypto|Cipher$OneShot|Cipher$OneShot/getCipherAlgorithm()B|instance",
             "javacardx/crypto|Cipher$OneShot|Cipher$OneShot/getPaddingAlgorithm()B|instance",

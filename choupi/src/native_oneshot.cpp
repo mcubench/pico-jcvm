@@ -267,6 +267,7 @@ jbyte_t javacard_security_RandomData$OneShot_getAlgorithm(jref_t receiver) {
 jbyte_t javacard_security_MessageDigest_getAlgorithm(jref_t receiver);
 jbyte_t javacard_security_MessageDigest_getLength(jref_t receiver);
 jbyte_t javacard_security_Signature_getAlgorithm(jref_t receiver);
+jshort_t javacard_security_Signature_getLength(jref_t receiver);
 jbyte_t javacard_security_Signature_getMessageDigestAlgorithm(jref_t receiver);
 jbyte_t javacard_security_Signature_getCipherAlgorithm(jref_t receiver);
 jbyte_t javacard_security_Signature_getPaddingAlgorithm(jref_t receiver);
@@ -299,6 +300,9 @@ jbyte_t javacard_security_Signature$OneShot_getCipherAlgorithm(jref_t receiver) 
 }
 jbyte_t javacard_security_Signature$OneShot_getPaddingAlgorithm(jref_t receiver) {
   return javacard_security_Signature_getPaddingAlgorithm(checkedOpenSlot(receiver).delegate);
+}
+jshort_t javacard_security_Signature$OneShot_getLength(jref_t receiver) {
+  return javacard_security_Signature_getLength(checkedOpenSlot(receiver).delegate);
 }
 jbyte_t javacardx_crypto_Cipher$OneShot_getAlgorithm(jref_t receiver) {
   return javacardx_crypto_Cipher_getAlgorithm(checkedOpenSlot(receiver).delegate);

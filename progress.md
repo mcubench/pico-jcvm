@@ -49302,3 +49302,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The initialized-digest OneShot getters return the expected values on the token.
 - Decision: The token now runs the `add260eb` image. The symmetric-crypto physical suite was not rerun for this two-method change (it passed on the previous image). Independent review remains.
 - Artifacts/logs: `artifacts/logs/cycle-choupi-20261213T232216Z.log`, `artifacts/logs/exception-field-physical-20261213T232246Z.log`, `artifacts/logs/clean-checkout-add260eb-build-provenance.txt`
+
+## 2026-12-14 Native Signature OneShot getLength
+
+- Step-Id: `20261214-0300-native-sig-oneshot-length`
+- Task: PROFILE-01 · INV-03 native API migration
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: `Signature$OneShot.getLength()S` dispatches to a native in `native_oneshot.cpp` that forwards to `Signature.getLength` of the open delegate. Fixture INS `05` builds an HMAC-SHA-256 key, opens a `Signature.OneShot`, initialises it and checks `getLength()` is 32.
+- Validation: `./tools/build arm` `--profile baseline` and `--profile max_crypto` exit 0 without C/C++ warnings. Inventory: native 382 to 383, concrete Java 284 to 283. `tools/test-exception-field-vpcd` pass=26 fail=0 (`8005000000` returns `209000`), `tools/test-symm-crypto-vpcd` total=2195 fail=0, `tools/test-sio-cross-aid-vpcd` 35/35, 11/11, 1/1, `tools/test-pqc-sio-vpcd` 2/2, `tools/test-javacardxsec-vpcd` exit 0, `tests/unit/test_javacard_support.py` OK.
+- Result: The last OneShot getter that needed a key is native and verified.
+- Decision: No failing-first (behaviour-preserving). Only the HMAC length path is checked here; the RSA, ECDSA and ML-DSA length paths live in the delegate native, which this change does not touch. Hardware run recorded separately; no persistence change. Independent review remains.
+- Artifacts/logs: none

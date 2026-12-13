@@ -10,7 +10,9 @@ import javacard.framework.JCSystem;
 import javacard.framework.PINException;
 import javacard.framework.UserException;
 import javacard.security.CryptoException;
+import javacard.security.HMACKey;
 import javacard.security.InitializedMessageDigest;
+import javacard.security.KeyBuilder;
 import javacard.security.MessageDigest;
 import javacard.security.Signature;
 import javacardx.crypto.Cipher;
@@ -102,6 +104,18 @@ public final class ExceptionFieldApplet extends Applet {
     return result;
   }
 
+  // Signature.OneShot.getLength needs an initialised key: HMAC-SHA-256 gives 32.
+  private static byte oneShotSignatureLength() {
+    HMACKey key = (HMACKey) KeyBuilder.buildKey(KeyBuilder.TYPE_HMAC, (short) 256, false);
+    key.setKey(new byte[32], (short) 0, (short) 32);
+    Signature.OneShot signature = Signature.OneShot.open(
+        MessageDigest.ALG_SHA_256, Signature.SIG_CIPHER_HMAC, Cipher.PAD_NULL);
+    signature.init(key, Signature.MODE_SIGN);
+    byte length = (byte) signature.getLength();
+    signature.close();
+    return length;
+  }
+
   private static byte abortedReasonWrite(byte kind) {
     if (kind == 2) return (byte) new PINException((short) 0x1237).getReason();
     if (kind == 4) return (byte) (new SecurityException() != null ? 0x3C : 0);
@@ -149,6 +163,9 @@ public final class ExceptionFieldApplet extends Applet {
         break;
       case 0x04:
         result = oneShotGetters();
+        break;
+      case 0x05:
+        result = oneShotSignatureLength();
         break;
       default:
         ISOException.throwIt(ISO7816.SW_INS_NOT_SUPPORTED);
