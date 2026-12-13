@@ -49242,3 +49242,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Four more ROM Java bodies are gone, in a profile-independent list.
 - Decision: No failing-first (behaviour-preserving); the constructors are package-private so no applet can call them, and the evidence is the inventory delta plus the PQC suites still passing. Only baseline and max_crypto were built; other profiles share the same list. Hardware run recorded separately. Independent review remains.
 - Artifacts/logs: none
+
+## 2026-12-14 Hardware run of the native PQC and KEM constructors
+
+- Step-Id: `20261214-0010-native-pqc-kem-ctors-hardware`
+- Task: PROFILE-01 · INV-03, physical evidence
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: Evidence record only.
+- Validation: Clean detached worktree of `0ffcc320`, reader `Pico 2 CHOUPI CCID [JCVM CCID] (22A9DEAAA3D09795) 03 00`. `./tools/build arm --profile max_crypto` normal, no C/C++ warnings; `./tools/cycle choupi --profile max_crypto --chipid 22A9DEAAA3D09795` `CYCLE:PASS`, UF2 SHA-256 `91083077a8c0eb3c6d59b430b586b5aa07bb2ee8e87cfc8af8226cda068dd489`. `tools/test-exception-field-physical` `TEST:SUMMARY pass=22 fail=0`. `tools/test-pqc-pcsc` (host side from the main checkout after `tools/build-pqc-probe`, since the clean checkout lacks the probe CAP and the first attempt stopped with "probe CAP missing"): `APDU:SUMMARY pass=1017 fail=0`, `PHYSICAL:PASS`, cleanup PASS.
+- Result: The token runs the image with the native KEM and PQC constructors and passes the full PQC physical suite.
+- Decision: The constructors are package-private, so the PQC suite shows no regression through the factory and KEM paths that construct them, not a direct call. The token now runs the `0ffcc320` image. Independent review remains.
+- Artifacts/logs: `artifacts/logs/cycle-choupi-20261213T225613Z.log`, `artifacts/logs/pqc-pcsc-22A9DEAAA3D09795-20261213T225725Z`, `artifacts/logs/clean-checkout-0ffcc320-build-provenance.txt`
