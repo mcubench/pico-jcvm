@@ -48374,3 +48374,24 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Model: `Kimi`
 - Change: Claim the unowned P1 review of ECTester admission/runtime evidence and its unresolved CAP/reader fixture pin. No validation result is claimed by this record.
 - Result: TODO.md marks the review in progress so parallel sessions select other work.
+
+## 2026-12-13 Reset KEM SensitiveResult before argument conversion 39 minutes
+
+- Step-Id: `20261213-1235-kem-sensitive-result`
+- Task: RV-20261106-25 · CTX-02 / FLT-02 · December 13 finding 4
+- When: '2026-12-13 12:15 CET' - '2026-12-13 12:54 CET'
+- Model: `Kimi`
+- Change: Add the shared public KEM encapsulate/decapsulate native names to the generated SensitiveResult producer set, covering all four encapsulate and two decapsulate overloads before dispatcher argument conversion. Extend the existing PQC probe with six null-conversion cases that establish and assert a zero result, require `NullPointerException`, then require the old result to be unassigned. No cryptographic implementation changed.
+- Validation: the pre-fix run stopped on the first new case with `009000` instead of `019000`; after the generator change, `tests/integration/test_pqc_vpcd.py` passed 1,019 checks and 1,017 vectors. RMI passed 44 plus 3 checks, JavacardxSec passed 84 calls, sensitive-buffer tests passed 4/4, all 102 fixture pins passed, and security requirements check reported zero errors. An independent read-only code-review agent found no scoped findings and statically confirmed all six generated bitmap indices.
+- Physical validation: the isolated normal `max_crypto` image at parent `3de37340` plus only this diff passed 18 runtime checks and `CYCLE:PASS` on 07E74C5D7A038DEC. UF2 SHA-256 is `140facf4bf8dee02bfff97d43a1dfa63ef9e63c491522995dda3f905e8581150`, build ID `ABFFE17506DA0C353D73F5CEDFB67921`. All 1,017 physical PQC vectors passed with `PHYSICAL:CLEANUP_PASS`; `NO_DEBUG_TRACES:PASS` matched the exact UF2, and `physical_identity` matched its hash, on-card ID and normal mode.
+- Result: every public KEM producer overload now clears a prior SensitiveResult even when generated null-array conversion prevents native entry. Only producer zero has a separately observed pre-fix red response because the runner stops at the first failure; all six have post-fix dynamic VPCD and physical evidence. Null conversion is covered, not wrongly typed arrays. Independent review owns formal finding status. No persistence behavior changed, so flash-byte metrics do not apply.
+- Artifacts/logs: `artifacts/logs/20261213-1235-kem-sensitive-result-{arm-build,cycle,identity,no-debug}.log`; isolated physical run `build/kem-sensitive-result/artifacts/logs/pqc-pcsc-07E74C5D7A038DEC-20261213T114126Z/`; rerunnable `tests/integration/test_pqc_vpcd.py` and `tools/test-pqc-pcsc`.
+
+## 2026-12-13 Integrate current main before CAPIN-06 fixture work 2 minutes
+
+- Step-Id: `20261213-1312-capin06-integrate-main`
+- Task: CAPIN-06 · session continuity
+- When: '2026-12-13 13:10 CET' - '2026-12-13 13:12 CET' by `date`
+- Model: `Kimi`
+- Change: Merge local main commit `1220bb14` (KEM SensitiveResult reset) into the CAPIN-05/06 review history. Preserve both append-only progress sequences; no CAPIN-06 fixture or validation result is changed by this integration record.
+- Validation: only `progress.md` conflicted. Both the CAPIN-06 claim and KEM record are retained, conflict markers are removed, and `git diff --check` passes before the merge commit. Existing validation for both scopes remains in their own records.
