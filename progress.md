@@ -48858,3 +48858,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The static array store (`8010`, writes the {11,22} or {55,66} array into the library static) records writes=3, write_bytes=34, journaled=1, journal_bytes=256, sync_bytes=0. A one-element static write (`8020`, the sibling and writer writes of 33/44/00/77) records writes=1, write_bytes=1, journaled=1, journal_bytes=256, sync_bytes=0. The refused foreign access and the read-only APDUs write nothing (writes=0, journal_bytes=0). The install-time write checked by `8040` is a marker read and shows no write of its own.
 - Decision: One sample per case on one chip; the INS-to-APDU mapping comes from `tests/integration/same_cap_library_static_vpcd_test.py`. There is no pre-fix baseline, so this records the cost without a comparison. Pre-fix persisted static references still need their own provenance and restore assessment if an upgrade path is claimed. Independent review of REV6-A1 remains.
 - Artifacts/logs: `artifacts/logs/rev6-a1-static-serial.log`, `artifacts/logs/cycle-choupi-20261213T204741Z.log`, `artifacts/logs/cycle-choupi-20261213T204911Z.log`, `artifacts/logs/same-cap-library-static-physical-*.log` (latest of 2026-12-13)
+
+- Step-Id: `20261213-2640-identity-mismatch-physical`
+- Task: v0.4 item 1 · physical identity binding
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: None. Ran `tools/test-sio-cross-aid-physical` from the main checkout against `22A9DEAAA3D09795` with a deliberately mismatched local build.
+- Validation: The token ran the clean normal image of `fe14bcd3` (CPLC source ID `FE14BCD3309F0663`); the main checkout's `build/arm` is a different, dirty-tree normal image (`0xBCEED39770027E9A`). The wrapper exited 1 with `ERROR: token image FE14BCD3309F0663 is not the local build/arm image BCEED39770027E9A; flash it or rebuild` after `SIO_PHYSICAL:START` and before any LOAD or APDU. The log contains no APDU, LOAD or PASS line.
+- Result: A mismatch between the running image and the local build prevents an acceptance record on hardware, for this wrapper.
+- Decision: One wrapper checked, via the CPLC source ID path. The matching half and the other physical wrappers on the designated release candidate remain open, so the item stays unticked.
+- Artifacts/logs: `artifacts/logs/identity-mismatch-physical-20261213.log`
