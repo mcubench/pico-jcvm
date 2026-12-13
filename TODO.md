@@ -401,7 +401,9 @@ reconnect repeat passed on `683cb68b`).
   Direct contract extended (`20261213-2345-ctx01-direct-contract`, VPCD only):
   a foreign client is denied a private Checksum and Cipher and uses the
   `externalAccess=true` ones, alongside the digest cases. The direct cases for
-  Signature, KeyAgreement and InitializedMessageDigest and a physical rerun remain.
+  Signature, KeyAgreement and InitializedMessageDigest were added next
+  (`20261213-2410-ctx01-direct-contract-2`, VPCD 10 direct cases pass). A
+  physical rerun of the direct contract and independent review remain.
 - [ ] Finish firewall/SIO/proxy acceptance across foreign-value consumers, GC/reset/DELETE roots, stale owners and physical same-CAP/multipackage lifecycle. Include unchanged upstream Multi CAP coverage where available.
   Validated (`20261213-0921-ctx01-upstream-multi`): unchanged upstream Multi
   VPCD passes 48/48. Normal 07E7 c08437f5 passes duplicate/fresh INSTALL,

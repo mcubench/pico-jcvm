@@ -51,8 +51,9 @@ images remains scoped to those images.
    [REV6-A1](TODO.md#rev6-a1) · [Firewall tasks](TODO.md#ctx-01) · [Daily review follow-ups](TODO.md#daily-review-follow-ups)
    - [x] Under `CTX-01`, add a direct foreign-context crypto API contract
      test for `externalAccess=true` and the corresponding private-object
-     restriction (digest, checksum and cipher; `20261213-2345-ctx01-direct-contract`;
-     Signature, KeyAgreement and InitializedMessageDigest direct cases stay in
+     restriction (digest, checksum, cipher, signature, key agreement and initialized
+     digest; `20261213-2345-ctx01-direct-contract`,
+     `20261213-2410-ctx01-direct-contract-2`; VPCD only, physical rerun in
      TODO.md `CTX-01`). Verify the documented outcomes for both flag values
      separately from the existing SIO owner-context lifecycle test.
      [Kimi review](KIMI_REVIEW.md#aa409ef769e9cce7185479f0cb4db88718e9c2eb--external-access-crypto-factories)

@@ -48778,3 +48778,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The new cases pass on the first run, so they document existing behaviour; they were not seen red.
 - Decision: VPCD only; no physical run. Signature, KeyAgreement and InitializedMessageDigest direct cases are not covered. Independent review is still needed for SEC_INV_001/002.
 - Artifacts/logs: none saved
+
+- Step-Id: `20261213-2410-ctx01-direct-contract-2`
+- Task: CTX-01 · INV-19 / SEC_INV_001/002
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: Finish the direct foreign-context `externalAccess` contract for Signature, KeyAgreement and InitializedMessageDigest. The two per-kind factory methods are replaced by one `makeExternalAccessEngine(transfer, kind, externalAccess)` in the contract and service; the client's `805A07..10` cases check each kind: private throws `SecurityException`, `externalAccess=true` returns the right algorithm.
+- Validation: `SIO_CROSS_AID_TEST_EXTERNAL_ACCESS_CONTRACT=1` on VPCD: all ten engine cases print TEST:PASS (the script's own summary counter still reads 7). Full `./tools/test-sio-cross-aid-vpcd`: 35/35, 11/11, 1/1. Emulator built with the other session's uncommitted PROFILE-01 edits in the worktree.
+- Result: Direct contract now covers six factories, both flag values each. The cases passed first time, so they pin existing behaviour and were not seen red.
+- Decision: VPCD only; a physical rerun of the direct contract and independent review of SEC_INV_001/002 remain. Only the algorithm query is exercised, not object-argument operations on these engines (the digest cases already cover fail-closed object arguments).
+- Artifacts/logs: none saved

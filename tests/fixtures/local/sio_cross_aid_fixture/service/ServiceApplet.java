@@ -543,12 +543,20 @@ public final class ServiceApplet extends Applet implements Probe {
     transfer[0] = Signature.getInstance(Signature.ALG_ECDSA_SHA_256, true);
   }
 
-  public void makeExternalAccessChecksum(Object[] transfer, boolean externalAccess) {
-    transfer[0] = Checksum.getInstance(Checksum.ALG_ISO3309_CRC16, externalAccess);
-  }
-
-  public void makeExternalAccessCipher(Object[] transfer, boolean externalAccess) {
-    transfer[0] = Cipher.getInstance(Cipher.ALG_AES_BLOCK_128_ECB_NOPAD, externalAccess);
+  // kind: 0 Checksum, 1 Cipher, 2 Signature, 3 KeyAgreement, 4 InitializedMessageDigest.
+  public void makeExternalAccessEngine(Object[] transfer, byte kind, boolean externalAccess) {
+    if (kind == 0) {
+      transfer[0] = Checksum.getInstance(Checksum.ALG_ISO3309_CRC16, externalAccess);
+    } else if (kind == 1) {
+      transfer[0] = Cipher.getInstance(Cipher.ALG_AES_BLOCK_128_ECB_NOPAD, externalAccess);
+    } else if (kind == 2) {
+      transfer[0] = Signature.getInstance(Signature.ALG_ECDSA_SHA_256, externalAccess);
+    } else if (kind == 3) {
+      transfer[0] = KeyAgreement.getInstance(KeyAgreement.ALG_EC_SVDP_DH_PLAIN, externalAccess);
+    } else {
+      transfer[0] = MessageDigest.getInitializedMessageDigestInstance(
+          MessageDigest.ALG_SHA_256, externalAccess);
+    }
   }
 
   public short externalAccessCrypto(byte phase) {

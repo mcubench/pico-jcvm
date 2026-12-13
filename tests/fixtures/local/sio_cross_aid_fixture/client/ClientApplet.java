@@ -900,21 +900,35 @@ public final class ClientApplet extends Applet {
       Object[] transfer = (Object[]) JCSystem.makeGlobalArray(
           JCSystem.ARRAY_TYPE_OBJECT, (short) 1);
       if (buffer[2] >= 7) {
-        // 7/8 Checksum and 9/10 Cipher, private then externalAccess.
-        boolean checksum = buffer[2] <= 8;
+        // 7+2k private and 8+2k externalAccess for engine kind k (see the
+        // service): 0 Checksum, 1 Cipher, 2 Signature, 3 KeyAgreement,
+        // 4 InitializedMessageDigest. Pass 0x6B77+2k, deny 0x6B78+2k.
+        byte kind = (byte) ((buffer[2] - 7) / 2);
         boolean open = (buffer[2] & 1) == 0;
-        if (checksum) ((Probe) shareable).makeExternalAccessChecksum(transfer, open);
-        else ((Probe) shareable).makeExternalAccessCipher(transfer, open);
+        ((Probe) shareable).makeExternalAccessEngine(transfer, kind, open);
         try {
-          byte algorithm = checksum ? ((Checksum) transfer[0]).getAlgorithm()
-                                    : ((Cipher) transfer[0]).getAlgorithm();
-          boolean right = algorithm == (checksum ? Checksum.ALG_ISO3309_CRC16
-                                                 : Cipher.ALG_AES_BLOCK_128_ECB_NOPAD);
-          result = open && right ? (short) (checksum ? 0x6B77 : 0x6B79)
-                                 : (short) 0x6F0D;
+          byte algorithm;
+          byte expected;
+          if (kind == 0) {
+            algorithm = ((Checksum) transfer[0]).getAlgorithm();
+            expected = Checksum.ALG_ISO3309_CRC16;
+          } else if (kind == 1) {
+            algorithm = ((Cipher) transfer[0]).getAlgorithm();
+            expected = Cipher.ALG_AES_BLOCK_128_ECB_NOPAD;
+          } else if (kind == 2) {
+            algorithm = ((Signature) transfer[0]).getAlgorithm();
+            expected = Signature.ALG_ECDSA_SHA_256;
+          } else if (kind == 3) {
+            algorithm = ((KeyAgreement) transfer[0]).getAlgorithm();
+            expected = KeyAgreement.ALG_EC_SVDP_DH_PLAIN;
+          } else {
+            algorithm = ((MessageDigest) transfer[0]).getAlgorithm();
+            expected = MessageDigest.ALG_SHA_256;
+          }
+          result = open && algorithm == expected ? (short) (0x6B77 + 2 * kind)
+                                                 : (short) 0x6F0D;
         } catch (SecurityException denied) {
-          result = open ? (short) 0x6F0E
-                        : (short) (checksum ? 0x6B78 : 0x6B7A);
+          result = open ? (short) 0x6F0E : (short) (0x6B78 + 2 * kind);
         } finally {
           transfer[0] = null;
         }

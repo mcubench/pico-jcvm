@@ -2065,6 +2065,18 @@ def main() -> int:
                      "foreign client cannot use a private service cipher"),
                     ("805A0A0000", "6B799000",
                      "foreign client uses an externalAccess service cipher"),
+                    ("805A0B0000", "6B7C9000",
+                     "foreign client cannot use a private service signature"),
+                    ("805A0C0000", "6B7B9000",
+                     "foreign client uses an externalAccess service signature"),
+                    ("805A0D0000", "6B7E9000",
+                     "foreign client cannot use a private service key agreement"),
+                    ("805A0E0000", "6B7D9000",
+                     "foreign client uses an externalAccess service key agreement"),
+                    ("805A0F0000", "6B809000",
+                     "foreign client cannot use a private initialized digest"),
+                    ("805A100000", "6B7F9000",
+                     "foreign client uses an externalAccess initialized digest"),
                 ):
                     response = vpcd.exchange(connection, bytes.fromhex(command), label)
                     if response != bytes.fromhex(expected):
