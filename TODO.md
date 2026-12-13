@@ -797,7 +797,9 @@ without changing independent or formal verdicts.
   refusals, eight controlled runtime failures and one exact INSTALL refusal.
   ECTester report completeness and diagnostic-wrapper acceptance gating remain
   separate evidence limits; no formal security verdict changed.
-- [ ] **DR-12-WRAPPER-CLEANUP · INV-27.** Findings 11–13 implemented,
+- [ ] **DR-12-WRAPPER-CLEANUP · INV-27.**
+  **In progress (Kimi, 2026-12-13, `20261213-1129-dr12-wrapper-review`) for independent review.**
+  Findings 11–13 implemented,
   awaiting independent review (`20261212-0821-dr12-wrapper-cleanup`).
   Finding 15 (branch-rescan sample and payload checks) also implemented
   (`20261212-0826-dr12-branch-rescan`), and finding 16 for ten wrappers

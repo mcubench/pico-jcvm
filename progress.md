@@ -48273,3 +48273,12 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `tools/test-rp2350-fs-overlay` passed 188 checks with `scp03_charge_cuts=257` and `TEST:SUMMARY fail=0`; all prior 517 paired journal, 257 applet transaction and 257 non-atomic array cuts still pass. `tools/test-scp03-keys` passed 34/34. No new ARM build or hardware cycle applies to this test-only step.
 - Result: every interrupted attempt was refused and no secure channel became active. Recovery produced counter zero/absent or one, the post-final-byte case retained one, and every retry reached the next durable value across reboot. OwnerPIN charge/comparison ordering and physical tear evidence remain open. No persistence implementation changed, so new flash-byte metrics do not apply.
 - Artifacts/logs: `build/tests/unit/rp2350-fs-overlay/latest.log`.
+
+## 2026-12-13 Claim independent physical-wrapper review
+
+- Step-Id: `20261213-1129-dr12-wrapper-review`
+- Task: DR-12-WRAPPER-CLEANUP · INV-27 session continuity.
+- When: '2026-12-13 11:29 CET' - '2026-12-13 11:29 CET'
+- Model: `kimi`
+- Change: Claim the unowned P1 independent review of physical-wrapper identity, registry listing, cleanup and UF2 provenance oracles. No implementation or validation result is claimed by this record.
+- Result: TODO.md marks this review in progress so parallel sessions can select other work.
