@@ -47639,3 +47639,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The fixture now exercises the public reason accessors and existing remote exception encoding. The first run used the broader suite's already-incremented counter expectation; the fresh run corrected it to zero.
 - Decision: Preserve the reason accessor behavior and receiver validation through native migration. This step changed only a local test fixture.
 - Artifacts/logs: `build/card-exception-{pc-offline,fixture,vpcd}.log`.
+
+## 2026-12-13 Move CardException.getReason to native dispatch
+
+- Step-Id: `20261213-0817-cardexception-getter`
+- Task: PROFILE-01 · INV-03
+- When: '2026-12-13 08:17 CET' - '2026-12-13 08:19 CET'
+- Model: `GPT-6`
+- Change: Bind the existing getter to the generated CardException reason field. Reuse the checked framework receiver lookup already used for AID operations.
+- Validation: 19 support tests passed. The isolated normal max_crypto warm ARM build was warning-free. RMI and interface suites passed 44 and 3 VPCD checks, including CardException reason construction, update and remote reporting. The 22A9DEAAA3D09795 development cycle passed with 18 runtime checks and no faults.
+- Result: The unchanged getter signature dispatches in C++. The RMI fixture still returned `822112349000`.
+- Decision: Continue with the constructor. Treat the reason setter's transaction semantics separately. The physical cycle preserved installed storage.
+- Artifacts/logs: `build/card-exception-native-{arm-warm,rmi,cycle}.log`; normal max_crypto development UF2 SHA-256 `055ccc7f574d55d660b67a97a9a13281e20379f4a291fbeb9cb675801ff89829`.

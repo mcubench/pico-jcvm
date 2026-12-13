@@ -229,6 +229,8 @@ normal image where practical. Measure before optimizing.
 
 ### PROFILE-01
 
+  CardException.getReason uses native dispatch with the existing checked
+  framework receiver lookup (`20261213-0817-cardexception-getter`).
   The CardException baseline checks a negative constructor reason, a positive
   replacement reason and the encoded remote response before native migration
   (`20261213-0815-cardexception-reason-baseline`).
