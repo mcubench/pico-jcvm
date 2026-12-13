@@ -433,7 +433,8 @@ for formal applicability and judgments.
   INSTALL left ~37 KB of snapshot capacity that fragmented the ARM heap for the
   boot, so later large allocations failed while total free RAM looked ample.
   ARM `max_crypto` caps RSA and RSA-CRT at 3072 bits. The [external reply](.agent/EXT_REQUESTS.md#win-rsacrt2048-b4adbe13-20261127--answer-from-memory-only) is the remaining step for this incident.
-- [ ] Diagnose the intermittent `6999` on package `15fdcc5d` (07E7, jc32
+- [ ] **In progress (Codex, 2026-12-13) for the current normal-image prefix replay.**
+  Diagnose the intermittent `6999` on package `15fdcc5d` (07E7, jc32
   `ALG_SUPPORT_BASIC`). The first `ALG_RSA_CRT` KeyPair `B0E2` took 1,306 ms
   and returned `6999`, every later APDU also returned `6999`, and there was no
   reset. It was not reproduced in a fresh run. `6999` means the VM had no selected
