@@ -656,6 +656,9 @@ without changing independent or formal verdicts.
   the target and its live state. Link the existing cold-GC unit and record the
   remaining persistent-root/indirect-graph physical coverage.
 - [ ] **DR-12-THROW-RESERVE · RV17-OOM · SEC_INV_015 / SEC_INV_017.**
+  **In progress (Kimi, 2026-12-13, `20261213-0732-dr12-throw-reserve-review`).**
+  Independently review the primary/dependent exception ABI wrappers, bounded
+  fallback ownership and cascade regression; address any scoped defect found.
   Implemented, awaiting independent review. Daily review 2026-12-12 finding
   2: a scope entered without the 1 KiB throw reserve panicked on its own
   `throw std::bad_alloc()`. Exception objects now fall back to static slots
