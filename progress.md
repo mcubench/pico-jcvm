@@ -48948,3 +48948,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Two narrow follow-ups tracked; no fix made. The agent's unconfirmed note that the new alias-hop loop returns true at `kMaximumAliasDepth` was not pursued because no chain longer than 32 can be built.
 - Decision: This is a same-model agent read, not the designated independent review, so `SEC_INV_005` status is unchanged. A fix needs a failing regression first, which needs a new fixture.
 - Artifacts/logs: none
+
+- Step-Id: `20261213-2935-sibling-active-instance`
+- Task: CTX-SIBLING-ACTIVE-INSTANCE · INV-19 · found by the CTX-01 agent review
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: In `choupi_vm_get_applet_shareable_interface_object` (`choupi/src/main.cpp`) the client-state restore lambda no longer latches, so the client applet instance is re-activated after a same-package server is re-activated to root its object. Fixture: `ClientApplet` got a `callSibling` handler (`805F`), a `0x5D` sibling Shareable and an active-instance probe (`8060`); `ClientEcho` got a `0x7E` probe. Test: three vectors in the nested-callbacks VPCD mode.
+- Validation: Fresh same-model review agent (briefed with commits and code paths, no conclusions) found no defect in the direct foreign dispatch but flagged an untraced same-package behaviour. Regression first: `8060000000` after a sibling lookup returned `6C02` (expected `6C01`) and a second lookup returned null. After rebuilding the emulator (`tools/build-pc --profile max_crypto`): nested mode 7/7, default `tools/test-sio-cross-aid-vpcd` 35/35, 11/11, 1/1, `tools/test-return-type-vpcd` 12/12. `./tools/build arm --profile max_crypto`: exit 0, no C/C++ warnings. The emulator was built with the other session's uncommitted PROFILE-01 edits in the worktree.
+- Result: A same-package sibling lookup no longer leaves the sibling as the running applet instance.
+- Decision: Not run on hardware in this step. The same-package invoke through the proxy still throws and is tracked as `CTX-SIBLING-SIO-INVOKE`; its vector is not in the suite. Same-model agent review, not the designated one; no status change.
+- Artifacts/logs: `artifacts/logs/sio-cross-aid-vpcd-*.log` (latest)

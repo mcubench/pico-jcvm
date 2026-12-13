@@ -2388,13 +2388,11 @@ jcvm::jref_t choupi_vm_get_applet_shareable_interface_object(
   }
   const uint8_t client_owner =
       static_cast<uint8_t>(client_context.getAppletID());
-  bool client_state_restored = false;
+  // Not latched: a same-package server is re-activated below to root its
+  // object, and the client instance must be restored again afterwards.
   const auto restore_client_state = [&]() {
-    if (!client_state_restored) {
-      client_state_restored = true;
-      (void)client_context.activateAppletInstance(
-          client_owner, client_aid, client_aid_length);
-    }
+    (void)client_context.activateAppletInstance(client_owner, client_aid,
+                                                client_aid_length);
   };
   struct ClientStateRestore {
     decltype(restore_client_state) &restore;

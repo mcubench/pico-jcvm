@@ -1440,6 +1440,12 @@ def main() -> int:
                      "SIO callback into a package already on the call stack returns null"),
                     ("805A000000", "6B719000",
                      "private foreign engine is still denied after the refused callback"),
+                    ("8060000000", "6C019000", "active instance before sibling call"),
+                    ("805F000100", "6F719000", "same-package sibling lookup returns a Shareable"),
+                    ("8060000000", "6C019000", "client instance is active again after a sibling lookup"),
+                    ("805F000100", "6F719000", "a second sibling lookup still returns a Shareable"),
+                    # shortcut: 805F000200 (call bounce on the sibling) throws a
+                    # RuntimeException; tracked as CTX-SIBLING-SIO-INVOKE in TODO.md.
                 )
                 for command, expected, label in commands:
                     response = vpcd.exchange(connection, bytes.fromhex(command), label)

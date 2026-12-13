@@ -404,7 +404,21 @@ reconnect repeat passed on `683cb68b`).
 
 ### CTX-01
 
-**Agent review in progress (Claude, 2026-12-13, `20261213-2920-ctx01-review-agent`)** of the direct foreign dispatch and `externalAccess` code; findings only.
+Agent review done (`20261213-2920-ctx01-review-agent`, fresh same-model agent, not the designated reviewer): no defect found in the direct foreign dispatch and `externalAccess` code against private-engine denial, owner switching, argument provenance and lifetime. The one untraced behaviour it flagged turned out to be real and is tracked below.
+
+- [x] **CTX-SIBLING-ACTIVE-INSTANCE · INV-19 (2026-12-13).** Fixed in `20261213-2935-sibling-active-instance`; awaiting independent review.
+  After `JCSystem.getAppletShareableInterfaceObject` to a same-package sibling instance, the VM keeps the sibling as the
+  active applet instance: `JCSystem.getAID()` then reports the sibling for later APDUs, and the next lookup passes the
+  wrong caller AID (the second lookup returned null). Reproduced on VPCD with `SIO_CROSS_AID_TEST_NESTED_CALLBACKS=1`
+  (`8060000000` gives `6C02`, expected `6C01`). Cause: in `choupi_vm_get_applet_shareable_interface_object`
+  (`main.cpp`) the client-restore lambda latched after its first call, so the second restore, after the same-package
+  server was re-activated to root its object, did nothing. The latch is gone. Regression: the nested-callbacks VPCD
+  mode now checks the active instance before and after a sibling lookup and repeats the lookup (7/7; it was 6C02).
+- [ ] **CTX-SIBLING-SIO-INVOKE · INV-19 (2026-12-13).** Calling a method through a same-package sibling's
+  Shareable proxy (`805F000200` in the nested-callbacks mode) throws a `RuntimeException` (stage `6F76`) from the
+  same-context branch of the SIO invoke (`bc_invoke.cpp`, `server_context == &context`). Not diagnosed: it may be a
+  `SecurityException` from the argument-count or proxy checks. The agent review also noted that branch re-activates
+  the client before the callee frame runs, so the callee would see the client instance. Needs a debug-build trace.
 
 - [ ] Support crypto factory `externalAccess=true` for calls from a foreign applet context through authorized Shareable interfaces. Verify access, ownership, deselect/reset lifetime and isolation before advertising support (INV-19).
   Validated (`20261213-0900-ctx01-external-access`): ordinary digest,

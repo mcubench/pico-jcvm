@@ -1,6 +1,7 @@
 package sio.client;
 
 import javacard.framework.AID;
+import javacard.framework.CardRuntimeException;
 import javacard.framework.APDU;
 import javacard.framework.ISOException;
 import javacard.framework.Applet;
@@ -24,6 +25,9 @@ import sio.contract.Probe;
 import sio.contract.Registry;
 
 public final class ClientApplet extends Applet {
+  private static final byte[] CLIENT_AID = {
+    (byte) 0xA0, 0x00, 0x00, 0x01, 0x51, 0x00, 0x00, 0x04, 0x01
+  };
   private static final byte[] SERVICE_AID = {
     (byte) 0xA0, 0x00, 0x00, 0x01, 0x51, 0x00, 0x00, 0x03, 0x01
   };
@@ -332,12 +336,44 @@ public final class ClientApplet extends Applet {
     }
   }
 
-  public Shareable getShareableInterfaceObject(AID serverAID, byte parameter) {
-    if (parameter != 0x5C || serverAID == null ||
-        !serverAID.equals(SERVICE_AID, (short) 0, (byte) SERVICE_AID.length)) {
-      return null;
+  private static final byte[] SIBLING_AID = {
+    (byte) 0xA0, 0x00, 0x00, 0x01, 0x51, 0x00, 0x00, 0x04, 0x02
+  };
+
+  // Returns a stage code when the call throws, so a fault can be located.
+  private static short callSibling(byte upTo) {
+    short stage = (short) 0x6F60;
+    try {
+      AID sibling = JCSystem.lookupAID(SIBLING_AID, (short) 0, (byte) SIBLING_AID.length);
+      if (sibling == null) return (short) 0x6F61;
+      if (upTo == 0) return (short) 0x6F70;
+      stage = (short) 0x6F62;
+      Shareable peer = JCSystem.getAppletShareableInterfaceObject(sibling, (byte) 0x5D);
+      if (peer == null) return (short) 0x6F63;
+      if (upTo == 1) return (short) 0x6F71;
+      stage = (short) 0x6F64;
+      Echo echo = (Echo) peer;
+      stage = (short) 0x6F66;
+      return echo.bounce((short) 0x7E);
+    } catch (CardRuntimeException e) {
+      return stage;
+    } catch (RuntimeException e) {
+      return (short) (stage + 0x10);
     }
-    return new ClientEcho();
+  }
+
+  public Shareable getShareableInterfaceObject(AID serverAID, byte parameter) {
+    if (serverAID == null) return null;
+    // 0x5C: the service calling back. 0x5D: the same-package sibling.
+    if (parameter == 0x5C &&
+        serverAID.equals(SERVICE_AID, (short) 0, (byte) SERVICE_AID.length)) {
+      return new ClientEcho();
+    }
+    if (parameter == 0x5D &&
+        serverAID.equals(CLIENT_AID, (short) 0, (byte) CLIENT_AID.length)) {
+      return new ClientEcho();
+    }
+    return null;
   }
 
   private static short reviewCase(byte ins, Probe probe) {
@@ -1007,6 +1043,13 @@ public final class ClientApplet extends Applet {
           transfer[0] = null;
         }
       }
+    } else if (buffer[1] == 0x60) {
+      // Report which applet instance the VM believes is running.
+      JCSystem.getAID().getBytes(buffer, (short) 0);
+      result = (short) (0x6C00 | (buffer[8] & 0x0F));
+    } else if (buffer[1] == 0x5F) {
+      // Call the sibling applet of this package through its Shareable object.
+      result = callSibling(buffer[3]);
     } else if (buffer[1] == 0x5E) {
       short mark = 0x7A7A;
       try {
