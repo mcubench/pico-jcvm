@@ -12,6 +12,12 @@ A live run entry must name the chip, run ID and work. A runner started with
 
 ## Last recorded physical evidence
 
+- 22A9DEAAA3D09795 (reader suffix `03 00`) passed the malformed-CAP physical suite
+  (36 LOAD-rejected, 7 receiver, 1 runtime, 1 install-rejected images), the
+  64/65-frame and nested caller-state checks and the cross-AID SIO suite on a
+  clean-checkout normal max_crypto image of `a0753ed7`, UF2 `ddada6ff…74e7`
+  (`20261213-2540-capin-physical-batch`). The token now runs that image.
+
 - 22A9DEAAA3D09795 (reader suffix `03 00`) passed all 16 direct `externalAccess`
   contract vectors and the reset restore on a clean-checkout normal max_crypto
   UF2 `57a40660…6d5d` of `052fd839` (`20261213-2450-ctx01-direct-physical`).

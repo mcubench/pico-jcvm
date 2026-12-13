@@ -99,7 +99,7 @@ reconnect repeat passed on `683cb68b`).
   Method handler table (`20261211-1402-capin01-stored-method-header`).
   Host regression and normal max_crypto ARM runtime cycle pass
   (`20261211-1419-capin01-runtime`). Release restore acceptance remains open.
-- [ ] Finish validation before LOAD publishes a package. A scoped physical pass exists (`8d73cb7c`). Carry forward unresolved loader/linkage cases, dependency chains (RV-20261106-55), fail-closed lookup on malformed legacy stored CAPs, exact method-start validation for Descriptor-free CAPs where feasible, and physical malformed LOAD recovery. See the [detailed checklist](.agent/archive/2026-11-21-backlog-compaction/TODO.md#capin-01).
+- [ ] Finish validation before LOAD publishes a package. A scoped physical pass exists (`8d73cb7c`); the malformed-CAP physical suite also passes on a clean-checkout normal image of `a0753ed7` (`20261213-2540-capin-physical-batch`, 36 images). Carry forward unresolved loader/linkage cases, dependency chains (RV-20261106-55), fail-closed lookup on malformed legacy stored CAPs, exact method-start validation for Descriptor-free CAPs where feasible, and physical malformed LOAD recovery. See the [detailed checklist](.agent/archive/2026-11-21-backlog-compaction/TODO.md#capin-01).
 
 ### CAPIN-03
 
