@@ -528,6 +528,17 @@ public final class ServiceApplet extends Applet implements Probe {
     return (short)0x6A33;
   }
 
+  public void makeExternalAccessDigest(Object[] transfer, boolean externalAccess) {
+    MessageDigest digest = MessageDigest.getInstance(MessageDigest.ALG_SHA_256,
+                                                     externalAccess);
+    if (externalAccess) externalDigest = digest;
+    transfer[0] = digest;
+  }
+
+  public void getExternalAccessDigest(Object[] transfer) {
+    transfer[0] = externalDigest;
+  }
+
   public short externalAccessCrypto(byte phase) {
     if (phase == 0) {
       externalDigest = MessageDigest.getInstance(MessageDigest.ALG_SHA_256, true);

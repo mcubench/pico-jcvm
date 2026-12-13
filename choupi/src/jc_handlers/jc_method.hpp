@@ -64,7 +64,8 @@ public:
 
   /// Call a virtual method
   void callVirtualMethod(const uint16_t method_offset,
-                         const bool arguments_on_caller_stack = true);
+                         const bool arguments_on_caller_stack = true,
+                         Context *native_receiver_context = nullptr);
 
   /// Read the receiver and argument word count from a method header.
   uint8_t getArgumentCount(const uint16_t method_offset);

@@ -232,7 +232,6 @@ void clearInput(JC_Instance &instance) {
 
 jref_t newDigest(const jbyte_t algorithm, const jbool_t externalAccess,
                  const bool initialized) {
-  (void)externalAccess; // Both modes share owner-side, CLEAR_ON_RESET state.
   digestLength(algorithm);
   if (algorithm == 4 || algorithm == 7) selftest::require(selftest::Alg::Sha256);
   if (initialized && algorithm >= 8)
@@ -248,6 +247,7 @@ jref_t newDigest(const jbyte_t algorithm, const jbool_t externalAccess,
   Context::getActiveContext().noteTransactionAllocation(reference);
   auto instance = heap.getInstance(reference);
   if (!instance) throw Exceptions::RuntimeException;
+  if (externalAccess) instance->setExternalAccess();
   const jref_t buffer = heap.addTransientArray(
       kDigestContextBytes, JAVA_ARRAY_T_BYTE, ClearEvent::CLEAR_ON_RESET);
   instance->setField_Byte(

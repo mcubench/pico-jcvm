@@ -49,6 +49,7 @@
 #include "javacard-rom-metadata.h"
 #include "shareable_arguments.hpp"
 #include "bytecodes.hpp"
+#include "external_native_receiver.hpp"
 #include "../util_array_ops.hpp"
 #include "../../../src/cap_constant_pool_validation.hpp"
 #include "../../../src/vm_applet_context.hpp"
@@ -505,7 +506,10 @@ void Bytecodes::bc_invokevirtual() {
       static_cast<uint32_t>(caller_frame.getTOS() - caller_frame.getOP())) {
     throw Exceptions::StackUnderflowException;
   }
-  const jref_t receiver = stack.get_Pushed_Reference(nargs);
+  const auto resolved_receiver =
+      resolveExternalNativeReceiver(context, stack.get_Pushed_ReferenceValue(nargs));
+  const jref_t receiver = resolved_receiver.reference;
+  Heap &receiver_heap = *resolved_receiver.heap;
   if (receiver.isNullPointer()) {
 #ifdef CHOUPI_ENABLE_TELEMETRY
     const auto &frame = stack.getCurrentFrame();
@@ -531,10 +535,12 @@ void Bytecodes::bc_invokevirtual() {
 #endif
     throw Exceptions::NullPointerException;
   }
-  if (context.isShareableProxy(receiver)) {
+  if (resolved_receiver.native_context == nullptr &&
+      context.isShareableProxy(receiver)) {
     throw Exceptions::SecurityException;
   }
-  if (context.isStaleShareableProxy(receiver)) {
+  if (resolved_receiver.native_context == nullptr &&
+      context.isStaleShareableProxy(receiver)) {
     throw Exceptions::SecurityException;
   }
   // CAPIN-06: for code from an uploaded package, the receiver must be an
@@ -549,7 +555,7 @@ void Bytecodes::bc_invokevirtual() {
         throw Exceptions::SecurityException;
       }
     } else {
-      const auto receiver_instance = context.getHeap().getInstance(receiver);
+      const auto receiver_instance = receiver_heap.getInstance(receiver);
       ConstantPool_Handler receiver_cp(
           Package(receiver_instance->getPackageID()));
       auto receiver_class = receiver_cp.classref2class(
@@ -575,7 +581,7 @@ void Bytecodes::bc_invokevirtual() {
     if (receiver.isArray()) {
       return declared_method;
     }
-    const auto receiver_instance = context.getHeap().getInstance(receiver);
+    const auto receiver_instance = receiver_heap.getInstance(receiver);
     return class_handler.getMethodOffset(
         virtual_method_ref_info, receiver_instance->getPackageID(),
         receiver_instance->getClassIndex());
@@ -590,7 +596,7 @@ void Bytecodes::bc_invokevirtual() {
       !FlashMemory_Handler::isDynamicPackageID(
           context.getCurrentPackageID()) &&
       !receiver.isArray()) {
-    const auto receiver_instance = context.getHeap().getInstance(receiver);
+    const auto receiver_instance = receiver_heap.getInstance(receiver);
     if (FlashMemory_Handler::isDynamicPackageID(
             receiver_instance->getPackageID())) {
       const auto reverse_offset = class_handler.getMethodOffset(
@@ -616,7 +622,8 @@ void Bytecodes::bc_invokevirtual() {
   }
   // Calling the method and updating PC value
   method_handler.setPackage(target_package);
-  method_handler.callVirtualMethod(target_method_offset);
+  method_handler.callVirtualMethod(target_method_offset, true,
+                                   resolved_receiver.native_context);
   if (sensitive_return != Frame::SensitiveReturn::None) {
     stack.getCurrentFrame().setSensitiveReturn(sensitive_return);
   }
@@ -1275,7 +1282,10 @@ void Bytecodes::bc_invokeinterface() {
   }
 
   // nargs-th arguments should be popped to access the objectref.
-  jref_t objectref = stack.get_Pushed_Reference(nargs);
+  const auto resolved_receiver =
+      resolveExternalNativeReceiver(context, stack.get_Pushed_ReferenceValue(nargs));
+  jref_t objectref = resolved_receiver.reference;
+  Heap &receiver_heap = *resolved_receiver.heap;
 
   if (objectref.isNullPointer()) {
 #ifdef CHOUPI_ENABLE_TELEMETRY
@@ -1308,7 +1318,8 @@ void Bytecodes::bc_invokeinterface() {
   // A Shareable proxy is only a client-side handle. It must be invoked via
   // its declared Shareable interface in the server applet's context; never
   // interpret the placeholder object's class or fields in the client heap.
-  if (context.isShareableProxy(objectref)) {
+  if (resolved_receiver.native_context == nullptr &&
+      context.isShareableProxy(objectref)) {
     TRACE_JCVM_DEBUG("SIO_INVOKE proxy=%04X nargs=%u method=%u",
                      static_cast<unsigned>(objectref.compact()),
                      static_cast<unsigned>(nargs),
@@ -1546,7 +1557,8 @@ void Bytecodes::bc_invokeinterface() {
     return;
   }
 
-  if (context.isStaleShareableProxy(objectref)) {
+  if (resolved_receiver.native_context == nullptr &&
+      context.isStaleShareableProxy(objectref)) {
     TRACE_JCVM_DEBUG("SIO_INVOKE rejecting unregistered foreign object");
     throw Exceptions::SecurityException;
   }
@@ -1574,7 +1586,7 @@ void Bytecodes::bc_invokeinterface() {
     method_handler.callVirtualMethod(method_offset.second);
 
   } else { // is an interface
-    auto instance = context.getHeap().getInstance(objectref);
+    auto instance = receiver_heap.getInstance(objectref);
 
     auto classref = ConstantPool_Handler(instance->getPackageID())
                         .getClassRefFromClassIndex(instance->getClassIndex());
@@ -1604,7 +1616,8 @@ void Bytecodes::bc_invokeinterface() {
     }
     // Calling the method
     method_handler.setPackage(method_offset.first);
-    method_handler.callVirtualMethod(method_offset.second);
+    method_handler.callVirtualMethod(method_offset.second, true,
+                                     resolved_receiver.native_context);
     if (sensitive_return != Frame::SensitiveReturn::None) {
       stack.getCurrentFrame().setSensitiveReturn(sensitive_return);
     }

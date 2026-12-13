@@ -114,7 +114,16 @@ void Bytecodes::bc_impdep1() {
   if (isSensitiveResultProducerIndex(index)) {
     this->context.resetSensitiveResult();
   }
-  callJCNativeMethod(this->context, index);
+  if (Context *receiver_context =
+          stack.getCurrentFrame().getNativeReceiverContext()) {
+    // Only the native receiver belongs to this context. Generated argument
+    // conversion continues to use the caller's Context and Heap.
+    stack.permitValidatedNativeReceiver();
+    Context::ActiveScope active_receiver(*receiver_context);
+    callJCNativeMethod(this->context, index);
+  } else {
+    callJCNativeMethod(this->context, index);
+  }
 #ifndef PC_VERSION
   // Native APIs can run much longer than the interpreter's bytecode cadence.
   // Service CCID and USB after a long native call without adding work to every

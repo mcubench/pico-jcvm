@@ -855,6 +855,34 @@ public final class ClientApplet extends Applet {
       }
     } else if (buffer[1] == 0x59) {
       result = ((Probe) shareable).externalAccessCrypto(buffer[2]);
+    } else if (buffer[1] == 0x5A) {
+      boolean external = buffer[2] != 0;
+      Object[] transfer = (Object[]) JCSystem.makeGlobalArray(
+          JCSystem.ARRAY_TYPE_OBJECT, (short) 1);
+      if (buffer[2] == 2) {
+        ((Probe) shareable).getExternalAccessDigest(transfer);
+      } else {
+        ((Probe) shareable).makeExternalAccessDigest(transfer, external);
+      }
+      try {
+        MessageDigest digest = (MessageDigest) transfer[0];
+        if (buffer[2] == 2) {
+          result = digest.getAlgorithm() == MessageDigest.ALG_SHA_256
+                       ? (short) 0x6B72 : (short) 0x6F05;
+        } else {
+          byte[] input = {0x12, 0x34};
+          byte[] output = new byte[32];
+          short length = digest.doFinal(input, (short) 0, (short) input.length,
+                                        output, (short) 0);
+          result = external && length == 32 && output[0] == 0x3A &&
+                           output[31] == 0x2F
+                       ? (short) 0x6B70 : (short) 0x6F03;
+        }
+      } catch (SecurityException expected) {
+        result = external ? (short) 0x6F04 : (short) 0x6B71;
+      } finally {
+        transfer[0] = null;
+      }
     } else if (buffer[1] == 0x58) {
       result = ((Probe) shareable).useDeselectKeysNative();
     } else if (buffer[1] == 0x57) {

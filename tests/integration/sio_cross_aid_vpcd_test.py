@@ -2016,6 +2016,42 @@ def main() -> int:
             response = vpcd.exchange(connection, select_client, "SELECT client")
             if response[-2:] != b"\x90\x00":
                 raise RuntimeError(f"SELECT client failed: {response.hex().upper()}")
+            if os.environ.get("SIO_CROSS_AID_TEST_EXTERNAL_ACCESS_CONTRACT") == "1":
+                for command, expected, label in (
+                    ("805A000000", "6B719000",
+                     "foreign client cannot use a private service digest"),
+                    ("805A010000", "6B709000",
+                     "foreign client uses an externalAccess service digest"),
+                ):
+                    response = vpcd.exchange(connection, bytes.fromhex(command), label)
+                    if response != bytes.fromhex(expected):
+                        raise RuntimeError(
+                            f"{label} returned {response.hex().upper()}, "
+                            f"expected {expected}")
+                    print(f"TEST:PASS {label}")
+                vpcd.send_message(connection, b"\x02")
+                vpcd.send_message(connection, b"\x04")
+                reset_atr = vpcd.receive_message(connection)
+                if reset_atr != bytes.fromhex("3B800181"):
+                    raise RuntimeError(
+                        f"externalAccess contract reset ATR {reset_atr.hex().upper()}")
+                response = vpcd.exchange(
+                    connection, select_client,
+                    "reselect client after externalAccess contract reset")
+                if response[-2:] != b"\x90\x00":
+                    raise RuntimeError(
+                        "externalAccess contract reset SELECT returned "
+                        f"{response.hex().upper()}")
+                response = vpcd.exchange(
+                    connection, bytes.fromhex("805A020000"),
+                    "foreign client uses a restored externalAccess service digest")
+                if response != bytes.fromhex("6B729000"):
+                    raise RuntimeError(
+                        "restored externalAccess digest returned "
+                        f"{response.hex().upper()}, expected 6B729000")
+                print("TEST:PASS foreign client uses a restored externalAccess service digest")
+                print("TEST:SUMMARY pass=3 fail=0")
+                return 0
             if os.environ.get("SIO_CROSS_AID_TEST_EXTERNAL_ACCESS") == "1":
                 select_service = bytes((0x00, 0xA4, 0x04, 0x00,
                                         len(SERVICE_APPLET))) + SERVICE_APPLET

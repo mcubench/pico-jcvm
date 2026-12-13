@@ -36,6 +36,8 @@
 
 namespace jcvm {
 
+class Context;
+
 class Frame {
 public:
   enum class SensitiveReturn : uint8_t { None, Boolean, Short };
@@ -55,6 +57,7 @@ private:
   const uint8_t *instruction_pc; // address of the currently executing opcode
   jpackage_ID_t package_id = 0; // package executing in this frame
   SensitiveReturn sensitive_return = SensitiveReturn::None;
+  Context *native_receiver_context = nullptr;
 
   List<old_pc_t> old_pcs;
 
@@ -92,6 +95,12 @@ public:
   const uint8_t *getMethodStartPC() const noexcept { return method_start_pc; }
   SensitiveReturn getSensitiveReturn() const noexcept { return sensitive_return; }
   void setSensitiveReturn(SensitiveReturn value) noexcept { sensitive_return = value; }
+  Context *getNativeReceiverContext() const noexcept {
+    return native_receiver_context;
+  }
+  void setNativeReceiverContext(Context *value) noexcept {
+    native_receiver_context = value;
+  }
   /// Save the address of the opcode before it is decoded.
   void setInstructionPC(const uint8_t *instruction_pc) noexcept;
   jpackage_ID_t getPackageID() const noexcept { return package_id; }

@@ -719,7 +719,6 @@ bool isEcdsaSignatureAlgorithm(uint8_t algorithm) {
 
 jref_t createSignature(uint8_t algorithm, uint8_t digest, uint8_t cipher,
                        uint8_t padding, jbool_t externalAccess) {
-  (void)externalAccess;
   if (!supportedAlgorithm(algorithm))
     throwCryptoException(CryptoExceptionReason::NoSuchAlgorithm);
   // DR-09-KAT: a family whose boot KAT failed has no factory either.
@@ -736,6 +735,7 @@ jref_t createSignature(uint8_t algorithm, uint8_t digest, uint8_t cipher,
   Context::getActiveContext().noteTransactionAllocation(reference);
   auto instance = heap.getInstance(reference);
   if (!instance) throw Exceptions::RuntimeException;
+  if (externalAccess) instance->setExternalAccess();
   instance->setField_Byte(
       ROM_FIELD_INDEX_JAVACARD_SECURITY_SIGNATURE_SIGNATURE_ALGORITHM,
       static_cast<jbyte_t>(algorithm));
@@ -775,7 +775,6 @@ jref_t createSignature(uint8_t algorithm, uint8_t digest, uint8_t cipher,
 // 3.2 API defines no ALG_* byte for ML-DSA, so getAlgorithm() reports 0.
 jref_t createMlDsaSignature(uint8_t digest, uint8_t cipher, uint8_t padding,
                             jbool_t externalAccess) {
-  (void)externalAccess;
   if (digest != 0 || padding != 0 || !JC_SUPPORT_MLDSA_ANY)
     throwCryptoException(CryptoExceptionReason::NoSuchAlgorithm);
   Heap &heap = Context::getActiveContext().getHeap();
@@ -785,6 +784,7 @@ jref_t createMlDsaSignature(uint8_t digest, uint8_t cipher, uint8_t padding,
   Context::getActiveContext().noteTransactionAllocation(reference);
   auto instance = heap.getInstance(reference);
   if (!instance) throw Exceptions::RuntimeException;
+  if (externalAccess) instance->setExternalAccess();
   instance->setField_Byte(
       ROM_FIELD_INDEX_JAVACARD_SECURITY_SIGNATURE_SIGNATURE_ALGORITHM, 0);
   instance->setField_Byte(

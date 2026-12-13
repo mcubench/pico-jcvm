@@ -266,6 +266,8 @@ public:
   uint8_t get_Pushed_ReferenceOwner(uint16_t n);
   /// Read a reference operand and its owner without dropping provenance.
   ReferenceValue get_Pushed_ReferenceValue(uint16_t n);
+  /// Permit only the already-validated receiver operand of a ROM native stub.
+  void permitValidatedNativeReceiver();
 
   /// Reading a local variable as a short value
   int16_t readLocal_Short(const uint8_t local_number);

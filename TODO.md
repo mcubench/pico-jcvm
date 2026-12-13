@@ -355,6 +355,11 @@ normal image where practical. Measure before optimizing.
   Signature and KeyAgreement factories accept true mode through authorized SIO.
   Retained owner state passes deselect and reset lifetime checks on VPCD and
   normal 07E7; full cross-AID isolation controls pass. Awaiting independent review.
+  Direct follow-up validated (`20261213-1315-ctx01-direct-access`): private
+  foreign digest access returns 6B71, shared doFinal returns 6B70, and a
+  reset-restored shared digest returns 6B72 on VPCD and normal 07E7 a198c2ed.
+  Full SIO, owner lifecycle and native unit regressions pass. Awaiting
+  independent review.
 - [ ] Finish firewall/SIO/proxy acceptance across foreign-value consumers, GC/reset/DELETE roots, stale owners and physical same-CAP/multipackage lifecycle. Include unchanged upstream Multi CAP coverage where available.
   Validated (`20261213-0921-ctx01-upstream-multi`): unchanged upstream Multi
   VPCD passes 48/48. Normal 07E7 c08437f5 passes duplicate/fresh INSTALL,

@@ -62,7 +62,7 @@ public:
 
   /// do checkcast
   jbool_t docheck(const jref_t objectref, const uint8_t atype,
-                  const jc_cp_offset_t index);
+                  const jc_cp_offset_t index, Heap *receiver_heap = nullptr);
   /// Dispatch VM-raised Java runtime exceptions through the CAP handlers.
   bool dispatchJavaException(Exceptions exception);
 

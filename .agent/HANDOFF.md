@@ -24,12 +24,14 @@ a runner started with `PICO_JCVM_PCSC_OWN_RUN=<Step-Id>` ignores only that entry
   `bb16dc1f…b388` from `20261211-2215-dr09-native-workspace-fault`
   (`CYCLE:PASS`). The cycle preserved installed storage.
 - 07E74C5D7A038DEC (reader suffix `01 00`) runs normal max_crypto UF2
-  `140facf4…1150`, build ID `ABFFE17506DA0C353D73F5CEDFB67921`, from
-  `20261213-1235-kem-sensitive-result` (`CYCLE:PASS`, 18 runtime checks).
-  All 1,017 physical PQC vectors passed with package cleanup, including all six
-  KEM conversion-reset cases. Exact `NO_DEBUG_TRACES:PASS` and on-card image
-  identity/mode matched. The earlier legacy-tag allocation fix has red/green
-  host evidence; no physical legacy-store image was available.
+  `a198c2ed…71c9`, build ID `7B06FB03841485E0B90886BE219D4D10`, from
+  `20261213-1315-ctx01-direct-access` (`CYCLE:PASS`, 18 runtime checks).
+  Foreign private/shared/reset-restored digest responses passed as 6B71/6B70/6B72
+  with package cleanup. Exact `NO_DEBUG_TRACES:PASS` and on-card identity/mode
+  matched. Diagnostic profiling measured the retained shared direct APDU at
+  `sync_bytes=0 journal_bytes=256 writes=6 write_bytes=62`; that image was
+  replaced by the final normal image. Earlier KEM and legacy-tag evidence remains
+  in progress.md; no physical legacy-store image was available.
   Descriptor `this_class_ref` validation now uses final Class record starts for
   CAP 2.1–2.3 in either component order; 4,231 parser checks and all structural
   controls passed. Host cuts passed 517 paired journal, 257 applet commit,

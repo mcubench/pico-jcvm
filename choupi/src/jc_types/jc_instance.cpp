@@ -30,6 +30,7 @@
 #include "../jc_handlers/jc_class.hpp"
 #include "../jc_handlers/jc_cp.hpp"
 #include "../jc_utils.hpp"
+#include "../recoverable_allocation.hpp"
 #include "jc_array.hpp"
 #include "../context.hpp"
 #include "ffi.h"
@@ -223,8 +224,12 @@ JC_Instance::JC_Instance(Heap &owner, const jpackage_ID_t packageID,
   Class_Handler class_handler(this->packageID);
   const uint16_t fields_size =
       class_handler.getInstanceFieldsSize(this->claz);
+  bool has_external_access_field = false;
+  (void)FlashMemory_Handler::computeTagForRead(tag, fields_size,
+                                                &has_external_access_field);
   std::unique_ptr<JCVMArray<jc_field_t>> pending_fields(
-      new JCVMArray<jc_field_t>(fields_size));
+      new JCVMArray<jc_field_t>(fields_size +
+                                (has_external_access_field ? 1 : 0)));
   this->persistent_tag_overflow = pending_tag_overflow.release();
   this->fields = pending_fields.release();
   this->persistent_fields_loaded = false;
@@ -260,6 +265,40 @@ JC_Instance::~JC_Instance() noexcept {
   if (this->fields != nullptr) {
     delete this->fields;
   }
+}
+
+bool JC_Instance::hasExternalAccess() {
+  const auto current_fields = this->getFields();
+  const uint16_t index = this->getNumberOfFields();
+  if (current_fields->size() == index) return false;
+  if (current_fields->size() != index + 1) {
+    throw Exceptions::SecurityException;
+  }
+  return this->getField_Byte(index) != 0;
+}
+
+void JC_Instance::setExternalAccess() {
+  const auto current_fields = this->getFields();
+  const uint16_t index = this->getNumberOfFields();
+  if (current_fields->size() == index) {
+    try {
+      RecoverableAllocationScope scope;
+      std::unique_ptr<JCVMArray<jc_field_t>> expanded(
+          new JCVMArray<jc_field_t>(index + 1));
+      for (uint16_t field = 0; field < index; ++field) {
+        expanded->at(field) = current_fields->at(field);
+      }
+      delete this->fields;
+      this->fields = expanded.release();
+    } catch (const std::bad_alloc &) {
+      Context::getActiveContext().setPendingSystemExceptionReason(
+          5); // SystemException.NO_RESOURCE
+      throw Exceptions::SystemException;
+    }
+  } else if (current_fields->size() != index + 1) {
+    throw Exceptions::SecurityException;
+  }
+  this->setField_Byte(index, 1);
 }
 
 jbyte_t JC_Instance::getNativeSessionField_Byte(
@@ -952,12 +991,8 @@ void JC_Instance::setField_Reference(const uint16_t index, const jref_t ref,
  */
 auto JC_Instance::getNumberOfFields() const
     -> decltype(fields->size()) {
-  if (this->isPersistent()) {
-    Class_Handler class_handler(this->packageID);
-    return class_handler.getInstanceFieldsSize(this->claz);
-  } else {
-    return this->fields->size();
-  }
+  Class_Handler class_handler(this->packageID);
+  return class_handler.getInstanceFieldsSize(this->claz);
 }
 
 bool JC_Instance::hasLoadedFields() const noexcept {

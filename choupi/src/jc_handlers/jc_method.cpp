@@ -576,9 +576,12 @@ void Method_Handler::callMethod(const uint8_t *const method_to_call,
  *                       executed is located.
  */
 void Method_Handler::callVirtualMethod(
-    const uint16_t method_offset, const bool arguments_on_caller_stack) {
+    const uint16_t method_offset, const bool arguments_on_caller_stack,
+    Context *native_receiver_context) {
   const uint8_t *method_to_call = this->getMethodFromOffset(method_offset);
   this->callMethod(method_to_call, FALSE, arguments_on_caller_stack);
+  this->context.getStack().getCurrentFrame().setNativeReceiverContext(
+      native_receiver_context);
   return;
 }
 

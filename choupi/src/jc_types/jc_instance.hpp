@@ -160,6 +160,11 @@ public:
   /// B9: null volatile fields that hold `reference` on behalf of `owner`.
   void nullReferenceFromOwner(jpackage_ID_t owner, jref_t reference) noexcept;
 
+  /// Opt-in Java Card externalAccess, stored after the declared fields only
+  /// for shared native engines so existing persistent records stay unchanged.
+  bool hasExternalAccess();
+  void setExternalAccess();
+
   /// Read/write native-only operational state without persistent journaling.
   jbyte_t getNativeSessionField_Byte(uint16_t index) const noexcept;
   jshort_t getNativeSessionField_Short(uint16_t index) const noexcept;

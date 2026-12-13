@@ -38,6 +38,7 @@
 #include "../jc_types/jc_instance.hpp"
 #include "../stack.hpp"
 #include "bytecodes.hpp"
+#include "external_native_receiver.hpp"
 #include "../../src/vm_diagnostics.h"
 #include "../../src/vm_applet_context.hpp"
 #include "javacard-class-token-map.h"
@@ -598,9 +599,9 @@ void Bytecodes::bc_new() {
  * @param[index] constant pool classref to compare to objecref
  */
 jbool_t Bytecodes::docheck(const jref_t objectref, const uint8_t atype,
-                           const jc_cp_offset_t index) {
+                           const jc_cp_offset_t index, Heap *receiver_heap) {
   Context &context = this->context;
-  Heap &heap = context.getHeap();
+  Heap &heap = receiver_heap != nullptr ? *receiver_heap : context.getHeap();
 
   if (objectref.isNullPointer()) {
     throw Exceptions::SecurityException;
@@ -953,15 +954,19 @@ void Bytecodes::bc_checkcast() {
 
   uint8_t atype = pc.getNextByte();
   uint16_t index = pc.getNextShort();
-  jref_t objectref = stack.pop_Reference();
+  const auto reference = stack.pop_ReferenceValue();
+  const auto resolved = resolveExternalNativeReceiver(context, reference);
+  jref_t objectref = resolved.reference;
 
   TRACE_JCVM_DEBUG("CHECKCAST 0x%02X 0x%02X", atype, index);
 
-  if (context.isStaleShareableProxy(objectref)) {
+  if (resolved.native_context == nullptr &&
+      context.isStaleShareableProxy(objectref)) {
     throw Exceptions::SecurityException;
   }
 
-  if (context.isShareableProxy(objectref)) {
+  if (resolved.native_context == nullptr &&
+      context.isShareableProxy(objectref)) {
     const auto cast =
         shareableProxyCastTarget(context, atype, index, objectref);
     if (!cast.has_value()) {
@@ -970,17 +975,17 @@ void Bytecodes::bc_checkcast() {
     if (!*cast) {
       throw Exceptions::ClassCastException;
     }
-    stack.push_Reference(objectref);
+    stack.push_Reference(objectref, reference.owner);
     return;
   }
 
   if (objectref.isNullPointer() == FALSE) {
-    if (this->docheck(objectref, atype, index) == FALSE) {
+    if (this->docheck(objectref, atype, index, resolved.heap) == FALSE) {
       throw Exceptions::ClassCastException;
     }
   }
 
-  stack.push_Reference(objectref);
+  stack.push_Reference(objectref, reference.owner);
 
   return;
 }
@@ -1098,15 +1103,19 @@ void Bytecodes::bc_instanceof() {
 
   uint8_t atype = pc.getNextByte();
   uint16_t index = pc.getNextShort();
-  jref_t objectref = stack.pop_Reference();
+  const auto reference = stack.pop_ReferenceValue();
+  const auto resolved = resolveExternalNativeReceiver(context, reference);
+  jref_t objectref = resolved.reference;
 
   TRACE_JCVM_DEBUG("INSTANCEOF 0x%02X 0x%02X", atype, index);
 
-  if (context.isStaleShareableProxy(objectref)) {
+  if (resolved.native_context == nullptr &&
+      context.isStaleShareableProxy(objectref)) {
     throw Exceptions::SecurityException;
   }
 
-  if (context.isShareableProxy(objectref)) {
+  if (resolved.native_context == nullptr &&
+      context.isShareableProxy(objectref)) {
     const auto cast =
         shareableProxyCastTarget(context, atype, index, objectref);
     if (!cast.has_value()) {
@@ -1118,7 +1127,7 @@ void Bytecodes::bc_instanceof() {
 
   const jbool_t result = objectref.isNullPointer()
                              ? FALSE
-                             : docheck(objectref, atype, index);
+                             : docheck(objectref, atype, index, resolved.heap);
   stack.push_Byte(result);
 
   return;

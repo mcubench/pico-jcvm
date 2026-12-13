@@ -382,7 +382,7 @@ CipherSpec specForAlgorithmUnchecked(uint8_t algorithm) {
   }
 }
 
-jref_t newCipher(const CipherSpec &spec) {
+jref_t newCipher(const CipherSpec &spec, const jbool_t externalAccess) {
   // DR-09-KAT: a family whose boot KAT failed has no factory either.
   if (spec.aes) selftest::require(selftest::Alg::Aes);
   if (spec.rsa) selftest::require(selftest::Alg::Rsa);
@@ -394,6 +394,7 @@ jref_t newCipher(const CipherSpec &spec) {
   Context::getActiveContext().noteTransactionAllocation(reference);
   auto cipher = heap.getInstance(reference);
   if (!cipher) throw Exceptions::RuntimeException;
+  if (externalAccess) cipher->setExternalAccess();
   cipher->setField_Byte(ROM_FIELD_INDEX_JAVACARDX_CRYPTO_CIPHER_CIPHER_ALGORITHM,
                         spec.algorithm);
   cipher->setField_Byte(ROM_FIELD_INDEX_JAVACARDX_CRYPTO_CIPHER_CIPHER_CIPHERALGORITHM,
@@ -1346,18 +1347,16 @@ void restoreCipherSession(const std::shared_ptr<JC_Instance> &cipher) {
 
 jref_t javacardx_crypto_Cipher_getInstance(jbyte_t algorithm,
                                             jbool_t externalAccess) {
-  (void)externalAccess;
   const CipherSpec spec = specForAlgorithm(static_cast<uint8_t>(algorithm), false);
-  return newCipher(spec);
+  return newCipher(spec, externalAccess);
 }
 
 jref_t javacardx_crypto_Cipher_getInstance(jbyte_t cipherAlgorithm,
                                             jbyte_t paddingAlgorithm,
                                             jbool_t externalAccess) {
-  (void)externalAccess;
   const uint8_t algorithm = algorithmForPair(
       static_cast<uint8_t>(cipherAlgorithm), static_cast<uint8_t>(paddingAlgorithm));
-  return newCipher(specForAlgorithm(algorithm, true));
+  return newCipher(specForAlgorithm(algorithm, true), externalAccess);
 }
 
 void javacardx_crypto_Cipher_init(jref_t receiver, jref_t key, jbyte_t mode) {
