@@ -48487,3 +48487,12 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: No scoped native lifetime defect was found. The only new defect was test-harness coupling to an unrelated generated image; all affected paths now pass from fresh blank memory. Existing normal 07E7 cycle and focused physical 45/45 evidence on UF2 `659d5c78…7093` remains valid; no new physical run or ARM build is claimed.
 - Decision: Close the independent RV-08 review. Actual USB power-removal restore remains under PERSIST-02 and allocation-failure injection under RV17-OOM; neither is claimed here.
 - Artifacts/logs: `artifacts/logs/rv08-review-lifecycle-vpcd.log`, `artifacts/logs/rv08-review-workspace-vpcd.log`, `artifacts/logs/rv08-review-symmetric-vpcd.log` (initial harness failure), `artifacts/logs/rv08-review-symmetric-vpcd-fixed.log`, `artifacts/logs/rv08-review-asymmetric-vpcd-fixed.log`, `artifacts/logs/rv08-review-aes-ctr-vpcd-fixed.log`, `artifacts/logs/rv08-review-selftest-vpcd-fixed.log`; physical evidence `20261212-1715-rv08-cipher-lifetime`.
+
+## 2026-12-13 Claim RV17-OOM independent review
+
+- Step-Id: `20261213-1410-rv17-oom-review`
+- Task: RV17-OOM · PERSIST-01 / API-01 / EMU-01 · allocation-failure rollback
+- When: 2026-12-13 14:10 CET
+- Model: `Kimi`
+- Change: Claim the next unowned P1 review of persistent graph publication rollback, including RAM exhaustion during promotion and legacy-array retagging after failed publication. No validation result is claimed by this record.
+- Result: TODO.md marks the review in progress so parallel sessions select other work.

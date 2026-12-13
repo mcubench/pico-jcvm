@@ -886,6 +886,7 @@ See the [review](docs/archive/review_20261106.md) and [detailed cases](.agent/ar
   graph and recovered after a later flash-full refusal. ARM RAM exhaustion
   inside promotion and legacy-array retagging during failed publication
   remain unverified. Owners: PERSIST-01 / API-01 / EMU-01.
+  **In progress (Kimi, 2026-12-13, `20261213-1410-rv17-oom-review`) for independent allocation-failure and rollback review.**
 - [ ] **RV17-RECLAIM — Implemented, awaiting independent review.** Capped
   passes handle dangling aliases after reclaiming their targets
   (`51276596`, `20261211-1637-rv17-reclaim-dangling-alias`). Host regression
