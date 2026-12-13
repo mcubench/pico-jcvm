@@ -47542,3 +47542,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The 22A9DEAAA3D09795 development cycle passed with 18 runtime checks and no faults.
 - Decision: Continue the INV-03 migration. This development cycle preserved installed storage.
 - Artifacts/logs: `build/native-math-limits-isolated-{arm-warm,cycle}.log`; normal max_crypto UF2 SHA-256 `5ccb949c91f5d340df23c1bfdbedf73bdd459e81c41e5079fb201da1d89a6ed5`.
+
+## 2026-12-13 Prepare the JavacardxSec current-image result check
+
+- Step-Id: `20261213-0803-javacardxsec-oracle`
+- Task: API-03 · JavacardxSec
+- When: '2026-12-13 08:03 CET' - '2026-12-13 08:04 CET'
+- Model: `GPT-6`
+- Change: Reuse the VPCD result check for the physical retest. Require 84 distinct successful Java Card 3.0.5 JavacardxSec calls. Physical mode also requires successful upload and cleanup.
+- Validation: `tools/run-api-test --list --api 305 --areas JavacardxSec` resolved the pinned runner inputs. The checker accepted an archived VPCD CSV and an archived physical CSV and rejected mocked failed upload, absent cleanup, failed call, duplicate call and wrong API results. Shell syntax passed.
+- Result: The expected test and lifecycle results can be checked independently of runner exit status. Historical CSVs validate the checker only.
+- Decision: Run the pinned physical retest when the current shared PC/SC reservation is released. This host-only change does not alter firmware.
+- Artifacts/logs: `artifacts/results/javacardxsec-vpcd-20261210T211948Z/javacardxsec.csv` and `artifacts/results/deploy/current-2BED-20261025/javacardxsec.csv`.

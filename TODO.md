@@ -186,6 +186,9 @@ normal image where practical. Measure before optimizing.
 
 ### API-03
 
+- [ ] JavacardxSec current-image evidence. The pinned 3.0.5 runner resolves all
+  inputs. Check the physical CSV with `python3 tools/check-javacardxsec-results.py
+  --physical CSV` after shared PC/SC is released (`20261213-0803-javacardxsec-oracle`).
 - [ ] Finish physical deploy coverage, the JavacardxSec retest and `ALG_SUPPORT_EXTENDED` including the three Cipher aliases. Maintain area/profile results and use the pinned current JCAlgTest CAP/client. Reuse T8 for completed static performance campaign evidence and investigate only outstanding unexpected results.
 - [x] Retest the unchanged API 3.0.5 Service CAP on the normal native BasicService image. All 124 calls passed on EE11, and cleanup restored the exact starting registry (`20261212-2025-api03-service-results`).
 - [x] Repair exact-reader selection in the API deploy wrapper. An absent reader is refused before deployment, and the normal EE11 exact-reader Service check passed 124 calls with cleanup (`20261212-2032-api03-reader-results`).
