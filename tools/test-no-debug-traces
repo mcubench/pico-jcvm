@@ -69,7 +69,7 @@ def read_flash(path):
                     f"{path}: invalid storage layout at {address:#x}")
             storage.extend(payload)
     require(firmware, f"{path}: missing firmware")
-    return bytes(firmware), bytes(storage)
+    return bytes(firmware), bytes(storage), hashlib.sha256(data).hexdigest()
 
 
 def check(archive, arch):
@@ -82,10 +82,9 @@ def check(archive, arch):
     ):
         require(entry in provenance, f"expected {entry} in {arch} provenance")
     uf2 = build / "pico2_choupi.uf2"
-    digest = hashlib.sha256(uf2.read_bytes()).hexdigest()
+    firmware, storage, digest = read_flash(uf2)
     require(any(line.split() == [digest, str(uf2)] for line in provenance),
             f"{arch} UF2 hash does not match provenance")
-    firmware, storage = read_flash(uf2)
     require(not storage, "build UF2 unexpectedly contains card storage")
     binary = (build / "pico2_choupi.bin").read_bytes()
     require(firmware[:len(binary)] == binary and not any(firmware[len(binary):]),
@@ -103,12 +102,14 @@ def check(archive, arch):
     require(not matches, "normal UF2 contains " + ", ".join(x.decode() for x in matches))
     for event in (b"OBJECT_DELETION:HEAP_GC", b"OBJECT_DELETION:PRE_CLEANUP"):
         require(event in firmware, f"normal UF2 lacks {event.decode()}")
+    package_identity = ""
     if archive is not None:
-        packaged_firmware, storage = read_flash(archive)
+        packaged_firmware, storage, package_digest = read_flash(archive)
         require(packaged_firmware == firmware, "package firmware differs from normal build")
         require(storage == b"\xff" * (STORAGE_END - STORAGE_START),
                 "package lacks a complete empty-card storage image")
-    print(f"NO_DEBUG_TRACES:PASS architecture={arch} sha256={digest}")
+        package_identity = f" empty_card_sha256={package_digest}"
+    print(f"NO_DEBUG_TRACES:PASS architecture={arch} sha256={digest}{package_identity}")
 
 
 def main():

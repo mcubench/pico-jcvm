@@ -555,6 +555,9 @@ Nested-install fixes landed. DR-09-INSTALL owns interruption, inventory and erro
 
 ### REV6-B5
 
+- [ ] Run the diagnostic exclusion verifier against the designated candidate.
+  It reports both the normal firmware and empty-card UF2 SHA-256 values
+  when supplied a package (`20261213-0810-empty-card-verifier-hash`).
 Run the diagnostics checker against the exact release UF2 under PLAN-DIAG-RELEASE.
 
 ### REV6-B6

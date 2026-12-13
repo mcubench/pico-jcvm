@@ -47591,3 +47591,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The wrapper rejects a local artifact that disagrees with provenance. The two hashes differ for the prepared API-03 build, whose packaged flash payload and erased storage passed the repository verifier.
 - Decision: Capture the packaged UF2 hash and on-card identity on the physical API-03 run after PC/SC is released.
 - Artifacts/logs: `build/windows-arrival-isolated/build/arm/api03-empty-card.uf2` SHA-256 `03399037e038324478db4c3332b6bbdb52ee58c2fc0dfeed5cc675a714e6ab55`; source `b5bda3f9`, normal max_crypto, image ID `9F911B0FA7C1807F25820A9D6FE2B14D`.
+
+## 2026-12-13 Report the exact empty-card package checked for diagnostics
+
+- Step-Id: `20261213-0810-empty-card-verifier-hash`
+- Task: REV6-B5 · INV-24/25
+- When: '2026-12-13 08:10 CET' - '2026-12-13 08:11 CET'
+- Model: `GPT-6`
+- Change: Report the empty-card UF2 SHA-256 alongside the existing firmware hash. Derive each digest from the same bytes whose payload the verifier checks.
+- Validation: The former output omitted the package hash. On the prepared API-03 normal max_crypto UF2, the new output matches sha256sum for both files. Firmware-only mode retains its output and a package with a modified storage byte fails.
+- Result: The verification record now identifies the exact package supplied to the verifier, including its storage blocks.
+- Decision: Repeat on the designated release candidate. This is a host-only change.
+- Artifacts/logs: `build/windows-arrival-isolated/build/arm/api03-empty-card.uf2` SHA-256 `03399037e038324478db4c3332b6bbdb52ee58c2fc0dfeed5cc675a714e6ab55`.
