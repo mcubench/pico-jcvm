@@ -49134,3 +49134,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: An aborted-transaction reason write is kept on the token, for both exception kinds.
 - Decision: The cross-AID physical log contains no OwnerPIN case, so the refactored durable byte path was exercised only by the emulator and unit suites (`tools/test-sio-cross-aid-vpcd`, `tools/test-persistent-transaction`), not on the token. `sync_bytes`/`journal_bytes` still not measured. The token now runs the `fe83795b` image. Independent review remains.
 - Artifacts/logs: `artifacts/logs/cycle-choupi-20261213T222054Z.log`, `artifacts/logs/exception-field-physical-20261213T222130Z.log`, `artifacts/logs/sio-cross-aid-physical-20261213T222211Z.log`, `artifacts/logs/clean-checkout-fe83795b-build-provenance.txt`
+
+## 2026-12-13 Native PINException constructor
+
+- Step-Id: `20261213-3600-native-pinexception-init`
+- Task: PROFILE-01 · INV-03 native API migration
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: `PINException.<init>(S)V` dispatches to `javacard_framework_PINException_init` (`jni.cpp`), which writes the reason like the APDUException/ISOException constructors. Fixture INS `03` P1=2 builds one and returns its reason; vectors added to the emulator and physical exception-field wrappers.
+- Validation: `tools/test-exception-field-vpcd` `TEST:SUMMARY pass=22 fail=0` (`8003020000` returns `379000`). `./tools/build arm --profile max_crypto` exit 0 without C/C++ warnings. `tools/rom-api-inventory.py`: native 358 to 359, remaining concrete Java 308 to 307.
+- Result: One more constructor body leaves the ROM Java.
+- Decision: Behaviour-preserving migration, so there is no failing-first behaviour; the inventory change shows the dispatch is native. Not run on the token and no flash-traffic measurement (a PINException is built in RAM-backed or persistent instance state exactly as its siblings). Independent review remains.
+- Artifacts/logs: none

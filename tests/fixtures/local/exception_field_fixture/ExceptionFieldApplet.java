@@ -7,6 +7,7 @@ import javacard.framework.CardException;
 import javacard.framework.CardRuntimeException;
 import javacard.framework.ISOException;
 import javacard.framework.JCSystem;
+import javacard.framework.PINException;
 import javacard.framework.UserException;
 
 /**
@@ -64,6 +65,7 @@ public final class ExceptionFieldApplet extends Applet {
   }
 
   private static byte abortedReasonWrite(byte kind) {
+    if (kind == 2) return (byte) new PINException((short) 0x1237).getReason();
     CardException card = new UserException((short) 0xFEDC);
     CardRuntimeException runtime = new ISOException((short) 0xFEDC);
     JCSystem.beginTransaction();

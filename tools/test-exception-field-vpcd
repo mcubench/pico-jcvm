@@ -34,7 +34,8 @@ for kind in 00 01 02 03; do
 done
 # Reason writes inside an aborted transaction are kept (outside transactions).
 args+=(--apdu 8003000000 --expect-apdu-response 349000
-       --apdu 8003010000 --expect-apdu-response 349000)
+       --apdu 8003010000 --expect-apdu-response 349000
+       --apdu 8003020000 --expect-apdu-response 379000)
 printf 'VPCD:LOG %s\n' "${log}"
 "${repo_root}/tools/env" python3 \
   "${repo_root}/tests/integration/pc_vpcd_applet_test.py" "${args[@]}"

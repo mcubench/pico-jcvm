@@ -2937,6 +2937,11 @@ void javacard_framework_APDUException_init(jref_t receiver, jshort_t reason) {
       receiver, ROM_CLASS_EXPORT_TOKEN_JAVACARD_FRAMEWORK_APDUEXCEPTION, reason);
 }
 
+void javacard_framework_PINException_init(jref_t receiver, jshort_t reason) {
+  initializeRuntimeExceptionReason(
+      receiver, ROM_CLASS_EXPORT_TOKEN_JAVACARD_FRAMEWORK_PINEXCEPTION, reason);
+}
+
 void javacard_framework_ISOException_init(jref_t receiver, jshort_t reason) {
   initializeRuntimeExceptionReason(
       receiver, ROM_CLASS_EXPORT_TOKEN_JAVACARD_FRAMEWORK_ISOEXCEPTION, reason);

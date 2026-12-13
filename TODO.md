@@ -340,6 +340,7 @@ reconnect repeat passed on `683cb68b`).
   `BasicService.setProcessed` is native and passed the normal-image Service checks (`20261212-2037-basic-service-processed-results`).
   `BasicService.receiveInData` is native and passed the normal-image Service checks (`20261213-0700-basic-service-receive-results`).
   The empty BCDUtil and ParityBit constructors use native dispatch (`20261213-0753-native-math-constructors`).
+  `PINException.<init>(S)` is native (`20261213-3600-native-pinexception-init`); 359 native and 307 concrete Java signatures in the checked image.
   The empty Memory, StringUtil, ArrayLogic, BERTag and BERTLV constructors
   also use native dispatch (`20261213-0756-native-utility-constructors`).
   The four empty concrete BER constructors use native dispatch
