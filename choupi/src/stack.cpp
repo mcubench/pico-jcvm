@@ -238,6 +238,22 @@ void Stack::nullReference(const jref_t reference,
     *slot = 0;
     owner = kGlobalReferenceOwner;
   }
+  if (!this->root_return_value_available ||
+      !this->root_return_value_is_reference ||
+      this->root_return_value != reference.compact()) {
+    return;
+  }
+  if ((!include_current ||
+       this->root_reference_return_owner != kCurrentReferenceOwner) &&
+      this->root_reference_return_owner != package_owner) {
+    return;
+  }
+  this->root_return_value_available = false;
+  this->root_return_value_is_reference = false;
+  this->root_return_value = 0;
+  this->root_reference_return_owner = kCurrentReferenceOwner;
+  this->root_return_kind = ReturnKind::None;
+  this->last_method_return_kind = ReturnKind::None;
 }
 
 void Stack::setRootReturnValue(const uint32_t value) noexcept {

@@ -47676,6 +47676,19 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Decision: Keep the setter migration open. It needs reason-specific transaction handling and physical flash-traffic evidence. The failing probe was kept isolated from the default fixture.
 - Artifacts/logs: `build/card-exception-setter-abort-vpcd.log`; `build/windows-arrival-isolated/build/cardexception-setter-abort-load-code.bin` SHA-256 `df51e07377d5f1735393fb7061d48a09711d18ff16102338397c6306d0d41406`.
 
+## 2026-12-13 Invalidate root SIO returns on transaction abort
+
+- Step-Id: `20261213-0808-dr13-root-return-abort`
+- Task: RV-20261106-47 · December 13 finding 6 · PERSIST-02/03 / CTX-01
+- When: '2026-12-13 08:08 CET' - '2026-12-13 08:26 CET'
+- Model: `Kimi`
+- Change: Extend `Stack::nullReference` to invalidate a matching saved root reference return under the same owner rules as typed stack slots. Clear its availability, reference kind and return kinds so an aborted object is no longer retained as a GC root. Extend the existing native alias/reuse regression with a real server root return.
+- Validation: the extended regression failed before the production change with `TEST:FAIL abort_sio_result_null_before_reclaimed_handle_reuse`; afterward it proves the client alias and root return are invalidated before coordinated GC reclaims the object and exactly reuses its handle. The isolated full persistent suite reports `TEST:SUMMARY fail=0`. Same-CAP VPCD passes 8 checks, including nested abort/null-dereference and commit. Cross-AID VPCD passes 35 + 11 + 1 checks and the dedicated B9 control passes 3 controls with 7 null-equivalent observations. RMI registry and 32 stack-frame checks also passed. Task-scoped CRLF-aware whitespace checks pass.
+- Physical validation: in an isolated worktree at `933b0947` plus only this fix and regression, the warning-free normal max_crypto build produced UF2 `c39fbb51f102af681b7e93e313bda8a24dc9abd1ede0566a1ba529a63b70f6e4`, image ID `9BFD6AA558CC89AD6D0BA1BB9E8C2CE2`. `CYCLE:PASS target=choupi firmware=jcvm profile=max_crypto mode=normal` passed 18 runtime checks on 07E74C5D7A038DEC. `NO_DEBUG_TRACES:PASS` covers that exact final UF2 and all 102 fixture pins passed. `physical_identity` matched the hash, ID and normal mode on reader `Pico 2 CHOUPI CCID [JCVM CCID] (07E74C5D7A038DEC) 01 00`. The same-CAP physical probe passed nested SIO abort/null-dereference, commit, delete/reinstall and package-reload controls with `CLEANUP result=PASS`. Installed storage was preserved by the development cycle; fixture state was removed.
+- Result: a root SIO result created in an aborted transaction can no longer keep the aborted object reachable or expose its handle to a later allocation. Committed root results and unrelated-owner references remain unchanged. Awaiting independent review.
+- Decision: retain the focused fix. No persistence write path or flash-record format changed, so `CHOUPI:FS_APDU` flash-traffic measurement does not apply.
+- Artifacts/logs: isolated `build/dr13-root-return-worktree/artifacts/logs/cycle-choupi-20261213T072230Z.log`, `same-cap-sibling-vpcd-20261213T071859Z.log`, `same-cap-sibling-physical-20261213T072400Z.log`, `b9-abort-nulling-vpcd-20261213T072011Z.log`, and `dr13-root-return-identity.log`.
+
 ## 2026-12-13 Move UserException construction to native dispatch
 
 - Step-Id: `20261213-0823-userexception-constructors`

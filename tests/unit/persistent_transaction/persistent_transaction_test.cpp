@@ -232,14 +232,20 @@ int main() {
     bool began = false;
     bool aborted = false;
     bool reclaimed = false;
+    bool root_return_invalidated = false;
     try {
       began = FlashMemory_Handler::beginAppletWriteTransaction();
       created = server.getHeap().addInstance(
           jcvm::JC_Instance(server.getHeap(), 0x33, 7));
       server.noteTransactionAllocation(created);
       client.getStack().push_Reference(created, 0x33);
+      server.getStack().setRootReferenceReturnValue(created);
       aborted = FlashMemory_Handler::abortAppletWriteTransaction();
       stale_alias = client.getStack().get_Pushed_ReferenceValue(1).reference;
+      jcvm::Stack::ReferenceValue root_return{};
+      root_return_invalidated =
+          !server.getStack().getRootReferenceReturnValue(root_return) &&
+          server.getStack().getRootReturnKind() == jcvm::Stack::ReturnKind::None;
       client.getStack().unwind();
       jcvm::Context *contexts[] = {&server, &client};
       const auto summary = server.collectHeaps(contexts, 2);
@@ -248,8 +254,8 @@ int main() {
           jcvm::JC_Instance(server.getHeap(), 0x33, 7));
     } catch (jcvm::Exceptions) {
     }
-    expect(began && aborted && stale_alias.isNullPointer() && reclaimed &&
-               replacement == created,
+    expect(began && aborted && stale_alias.isNullPointer() &&
+               root_return_invalidated && reclaimed && replacement == created,
            "abort_sio_result_null_before_reclaimed_handle_reuse");
   }
 
