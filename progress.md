@@ -47567,3 +47567,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: a dirty-tree, other-profile or diagnostic rebuild through the build wrapper receives a different on-card ID/mode and can no longer be certified by a same-commit CPLC value. The ID is unique per-build provenance linked to the recorded UF2 hash, not a runtime-computed cryptographic UF2 digest; it detects accidental image substitution in the supported build/flash workflow, not malicious firmware forging the public ID.
 - Decision: scoped implementation and physical verification complete; independent review owns the finding's final status. No persistence behavior changed, so no flash-traffic measurement applies.
 - Artifacts/logs: `artifacts/logs/dr13-image-identity-{arm,cycle-07E7,physical-07E7}-20261213.log`; isolated inner cycle log `build/dr13-image-identity-worktree/artifacts/logs/cycle-choupi-20261213T070156Z.log`; rerunnable `tests/unit/test_physical_identity.py`.
+
+## 2026-12-13 Capture Windows USB and PC/SC state on arrival failure
+
+- Step-Id: `20261213-0805-windows-arrival-diagnostics`
+- Task: HOST-01 intermittent device arrival
+- When: '2026-12-13 08:04 CET' - '2026-12-13 08:06 CET'
+- Model: `GPT-6`
+- Change: Log the failed run, present Pico runtime or BOOTSEL USB IDs and matching PC/SC readers on a Windows PnP watcher failure. Re-throw the original error and preserve successful timing output.
+- Validation: Static comparison verified the successful timing block is identical. Tested the USB ID pattern against runtime, BOOTSEL, interface and unrelated IDs. The archived focused repeat contains three 9000 replies at 294.3, 250.3 and 223.0 ms. Windows and PowerShell execution were unavailable on this host.
+- Result: The next failure can distinguish a missing watcher event with an enumerated Pico from absent USB or reader enumeration. The historical cause remains unconfirmed.
+- Decision: Request a same-image Windows reconnect transcript with the new snapshot.
+- Artifacts/logs: `artifacts/results/windows-683cb68b-4cda-20261212/campaign_20261213_070616.zip`.

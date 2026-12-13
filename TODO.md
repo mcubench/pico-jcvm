@@ -436,6 +436,9 @@ for formal applicability and judgments.
 
 ### HOST-01
 
+- [ ] Capture Pico USB and PC/SC state at the next Windows arrival timeout.
+  The reconnect helper logs both before rethrowing the watcher failure
+  (`20261213-0805-windows-arrival-diagnostics`).
 - [ ] Investigate the Windows RSA-CRT-2048 `6F00`. Scoped simulator and EE11
   replays did not reproduce it (`35f3459b`). Windows jc32 support on
   `3be60283` reported on-card RSA and RSA-CRT key generation through 3072 bits,

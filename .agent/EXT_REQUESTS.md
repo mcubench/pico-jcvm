@@ -309,3 +309,16 @@ profile, exact source revision, and recorded inventory from the original run.
 The existing RTK-07 pairs in `build/review-20261207-cycles/registries/` establish
 import-cycle inventory only. Return the artifact paths and hashes for a
 read-only provenance check before scheduling a replay.
+
+## WIN-ARRIVAL-SNAPSHOT-20261213 — Capture Windows USB state at a reconnect timeout
+
+Created 2026-12-13 08:06 CET. Use the same token, USB port and normal empty-card
+image as WIN-MAXCRYPTO-20261212. Replace the extracted bundle's
+`tools/measure-windows-reconnect.ps1` with the
+[updated helper](../tools/measure-windows-reconnect.ps1) from step
+`20261213-0805-windows-arrival-diagnostics`, then run its reconnect-only campaign.
+
+If the watcher fails, return `reconnect-transcript.txt`, the partial CSV if
+present, and whether the LED pulsed during a full 10-second period after the
+failure. Keep the token plugged in until those observations are recorded.
+If every replug passes, return the transcript and complete timing CSV.
