@@ -48798,3 +48798,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Wrapper and VPCD vector lists match.
 - Decision: Amended once, before any push, to add this record that the first commit lacked.
 - Artifacts/logs: none
+
+- Step-Id: `20261213-2450-ctx01-direct-physical`
+- Task: CTX-01 · INV-19 / SEC_INV_001/002
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: None. Physical run of the direct foreign-context `externalAccess` contract on a clean-checkout image.
+- Validation: Detached worktree of `052fd839` with submodules at their pins (git status clean). `./tools/build arm --profile max_crypto`: normal, profiling OFF, no C/C++ warnings, `cplc_source_id=0x052FD8391F5400E9`. `./tools/cycle choupi --profile max_crypto --chipid 22A9DEAAA3D09795`: `CYCLE:PASS`, UF2 SHA-256 `57a40660d2c9935b63938328f5f4e40014c8fcda502f109bc68ae6f838496d5d`. Reader `Pico 2 CHOUPI CCID [JCVM CCID] (22A9DEAAA3D09795) 03 00`. The first run used the old wrapper and passed only the six digest vectors plus reset restore; after the wrapper commit `2a1dd0e7` (checked out in the worktree; no firmware source differs) `SIO_CROSS_AID_EXTERNAL_ACCESS_CONTRACT_TEST=1` passed 16/16 vectors, the reset restore (6B72) and cleanup.
+- Result: Private Checksum, Cipher, Signature, KeyAgreement and InitializedMessageDigest are denied to a foreign client and the `externalAccess=true` ones answer correctly on hardware, for the algorithm query only.
+- Decision: Evidence is for the exact image above and for this fixture; object-argument operations on these engines are not exercised. Independent review of SEC_INV_001/002 remains.
+- Artifacts/logs: `artifacts/logs/sio-cross-aid-physical-20261213T203153Z.log` (16/16), `artifacts/logs/sio-cross-aid-physical-20261213T203113Z.log` (first run, six vectors), `artifacts/logs/cycle-choupi-20261213T203041Z.log`, `artifacts/logs/clean-checkout-052fd839-build-provenance.txt`

@@ -53,8 +53,8 @@ images remains scoped to those images.
      test for `externalAccess=true` and the corresponding private-object
      restriction (digest, checksum, cipher, signature, key agreement and initialized
      digest; `20261213-2345-ctx01-direct-contract`,
-     `20261213-2410-ctx01-direct-contract-2`; VPCD only, physical rerun in
-     TODO.md `CTX-01`). Verify the documented outcomes for both flag values
+     `20261213-2410-ctx01-direct-contract-2`; physical 22A9 pass
+     `20261213-2450-ctx01-direct-physical`). Verify the documented outcomes for both flag values
      separately from the existing SIO owner-context lifecycle test.
      [Kimi review](KIMI_REVIEW.md#aa409ef769e9cce7185479f0cb4db88718e9c2eb--external-access-crypto-factories)
    - [x] Under `RV-47`, extend the saved-root abort regression to cover a

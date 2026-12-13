@@ -12,6 +12,11 @@ A live run entry must name the chip, run ID and work. A runner started with
 
 ## Last recorded physical evidence
 
+- 22A9DEAAA3D09795 (reader suffix `03 00`) passed all 16 direct `externalAccess`
+  contract vectors and the reset restore on a clean-checkout normal max_crypto
+  UF2 `57a40660…6d5d` of `052fd839` (`20261213-2450-ctx01-direct-physical`).
+  The token now runs that image.
+
 - 22A9DEAAA3D09795 (reader suffix `03 00`) passed the cold foreign-root probe
   with GC and the no-GC control from a clean checkout of `34450952` (normal
   max_crypto UF2 `3d4c7666…a270`, `20261213-2330-dr10-clean-checkout`). The token
