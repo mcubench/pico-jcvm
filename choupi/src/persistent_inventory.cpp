@@ -143,7 +143,8 @@ bool reachableAliasTargetsBody(const Tag &candidate, Heap &heap,
       candidate.value[candidate.len - 6] != 0xff ||
       (candidate.value[candidate.len - 5] != 0xfe &&
        candidate.value[candidate.len - 5] != 0xff &&
-       candidate.value[candidate.len - 5] != 0xfd)) {
+       candidate.value[candidate.len - 5] != 0xfd &&
+       candidate.value[candidate.len - 5] != 0xfc)) {
     return false;
   }
 
@@ -256,7 +257,7 @@ bool isHeapPayloadTag(const Tag &tag) {
   for (uint8_t index = 0; index + 3 < tag.len; ++index) {
     if (tag.value[index] == 0xff &&
         (tag.value[index + 1] == 0xfd || tag.value[index + 1] == 0xfe ||
-         tag.value[index + 1] == 0xff)) {
+         tag.value[index + 1] == 0xfc || tag.value[index + 1] == 0xff)) {
       return true;
     }
   }

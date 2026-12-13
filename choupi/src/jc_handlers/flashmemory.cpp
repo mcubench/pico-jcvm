@@ -681,16 +681,16 @@ void publish_fresh_body(const fs::Tag &body_tag, Heap &heap,
 
 // Persistent array contents need an identity independent of the field's
 // current value. Keep the original field tag as a prefix for owner-scoped
-// enumeration and deletion. The reserved 0xffff index marks the body; the
-// following 32-bit identity distinguishes successive objects.
-fs::Tag persistent_array_body_tag(const fs::Tag &field_tag,
-                                  uint32_t identity) {
+// enumeration and deletion. Ordinary bodies use 0xffff; 0xfffc is reserved
+// for legacy migration so abort recovery cannot confuse the two.
+fs::Tag persistent_array_body_tag(const fs::Tag &field_tag, uint32_t identity,
+                                  const bool migrated = false) {
   if (field_tag.len > TAG_MAX_LENGTH - 6) {
     throw Exceptions::IOException;
   }
   fs::Tag body_tag = field_tag;
   body_tag.value[body_tag.len++] = 0xff;
-  body_tag.value[body_tag.len++] = 0xff;
+  body_tag.value[body_tag.len++] = migrated ? 0xfc : 0xff;
   body_tag.value[body_tag.len++] = static_cast<uint8_t>(identity >> 24);
   body_tag.value[body_tag.len++] = static_cast<uint8_t>(identity >> 16);
   body_tag.value[body_tag.len++] = static_cast<uint8_t>(identity >> 8);
@@ -699,8 +699,8 @@ fs::Tag persistent_array_body_tag(const fs::Tag &field_tag,
 }
 
 // Ordinary object bodies need the same stable-identity treatment as arrays.
-// Keep the originating field tag as the owner-scoped prefix; 0xfffe is
-// reserved for object bodies while 0xffff identifies array bodies.
+// Keep the originating field tag as the owner-scoped prefix; 0xfffe/0xfffd
+// identify ordinary/migrated objects and 0xffff/0xfffc identify arrays.
 fs::Tag persistent_object_body_tag(const fs::Tag &field_tag,
                                    uint32_t identity) {
   if (field_tag.len > TAG_MAX_LENGTH - 6) {
@@ -2066,7 +2066,12 @@ void FlashMemory_Handler::setPersistentField_Reference(const fs::Tag &tag,
   if (value.isArray()) {
     auto array = heap.getArray(value);
     if (array->isPersistent() || array->hasPersistentTag()) {
-      const fs::Tag array_tag = array->getPersistentTag();
+      fs::Tag array_tag = array->getPersistentTag();
+      if (array->hasPersistentTag() &&
+          fs_exists(array_tag.value, array_tag.len) == 0) {
+        array->recoverMissingPersistentBody();
+        array_tag = array->getPersistentTag();
+      }
       if (array->hasPersistentTag() &&
           fs_exists(array_tag.value, array_tag.len) == 0) {
         // A retained array handle may outlive its durable body if a previous
@@ -2091,11 +2096,19 @@ void FlashMemory_Handler::setPersistentField_Reference(const fs::Tag &tag,
       // tag. Promote them to a stable body tag before the field can be
       // cleared or retargeted while aliases still refer to the same object.
       const fs::Tag body_tag = persistent_array_body_tag(
-          tag, allocate_persistent_array_identity());
+          tag, allocate_persistent_array_identity(), true);
       // DR-12-LEGACY-MIGRATION: until the alias is written the field still
-      // names the legacy body. On failure the new body is erased and the
-      // live array goes back to the legacy tag (copied now: no allocation).
-      SmallBytes legacy_tag = array->copyPersistentTag();
+      // names the legacy body. Back up its tag under a recovery scope so ARM
+      // exhaustion cannot panic before publication and rollback handling.
+      SmallBytes legacy_tag;
+      try {
+        const RecoverableAllocationScope allocation_scope;
+        legacy_tag = array->copyPersistentTag();
+      } catch (const std::bad_alloc &) {
+        Context::getActiveContext().setPendingSystemExceptionReason(
+            5); // SystemException.NO_RESOURCE
+        throw Exceptions::SystemException;
+      }
       try {
         publish_fresh_body(body_tag, heap, [&] {
           FlashMemory_Handler::setPersistentField_Array(body_tag, *array, heap);

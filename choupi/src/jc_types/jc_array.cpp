@@ -438,6 +438,57 @@ void JC_Array::recoverMissingPersistentBody() const {
     this->persistent_rollback_generation = generation;
     return;
   }
+  if (tag.len >= 6 && tag.value[tag.len - 6] == 0xff &&
+      tag.value[tag.len - 5] == 0xfc) {
+    // A legacy migration published this stable identity in the aborted
+    // transaction. Its origin prefix is the direct record restored by rollback.
+    fs::Tag origin{};
+    origin.len = static_cast<uint8_t>(tag.len - 6);
+    std::memcpy(origin.value, tag.value, origin.len);
+    FieldType expected_type = FieldType::FIELD_TYPE_UNINITIALIZED;
+    uint16_t element_width = 0;
+    switch (this->type) {
+    case jc_array_type::JAVA_ARRAY_T_BYTE:
+      expected_type = FieldType::FIELD_TYPE_ARRAY_BYTE;
+      element_width = 1;
+      break;
+    case jc_array_type::JAVA_ARRAY_T_BOOLEAN:
+      expected_type = FieldType::FIELD_TYPE_ARRAY_BOOLEAN;
+      element_width = 1;
+      break;
+    case jc_array_type::JAVA_ARRAY_T_SHORT:
+      expected_type = FieldType::FIELD_TYPE_ARRAY_SHORT;
+      element_width = 2;
+      break;
+#ifdef JCVM_INT_SUPPORTED
+    case jc_array_type::JAVA_ARRAY_T_INT:
+      expected_type = FieldType::FIELD_TYPE_ARRAY_INT;
+      element_width = 4;
+      break;
+#endif
+    case jc_array_type::JAVA_ARRAY_T_REFERENCE:
+      expected_type = FieldType::FIELD_TYPE_ARRAY_OBJECT;
+      break;
+    default:
+      throw Exceptions::SecurityException;
+    }
+    const uint8_t *record = nullptr;
+    uint32_t record_length = 0;
+    if (fs_read_inplace(origin.value, origin.len, &record, &record_length) == 0 &&
+        record != nullptr && record_length >= 3 &&
+        record[0] == static_cast<uint8_t>(expected_type) &&
+        FlashMemory_Handler::readPersistentArrayLength(
+            origin, expected_type, element_width, this->reference_type,
+            this->reference_package) == this->logical_length) {
+      auto &array = *const_cast<JC_Array *>(this);
+      if (!array.persistent_tag.truncate(origin.len)) {
+        throw Exceptions::IOException;
+      }
+      array.persistent_metadata_valid = false;
+      array.persistent_rollback_generation = generation;
+      return;
+    }
+  }
   if (!this->has_live_data_for_recovery) {
     this->persistent_rollback_generation = generation;
     throw Exceptions::IOException;
@@ -445,12 +496,17 @@ void JC_Array::recoverMissingPersistentBody() const {
   this->recovering_after_rollback = true;
   try {
     auto &array = *const_cast<JC_Array *>(this);
+    // A newly promoted array still owns its RAM contents after abort. Serialize
+    // those bytes instead of trying to read the stable body being rebuilt.
+    if (!array.isTransientArray()) array.setPersistent(false);
     FlashMemory_Handler::setPersistentField_Array(tag, array,
                                                   array.getOwner());
     this->recovering_after_rollback = false;
     this->persistent_rollback_generation =
         FlashMemory_Handler::persistentWriteRollbackGeneration();
   } catch (...) {
+    auto &array = *const_cast<JC_Array *>(this);
+    if (!array.isTransientArray()) array.setPersistent(true);
     this->recovering_after_rollback = false;
     throw;
   }

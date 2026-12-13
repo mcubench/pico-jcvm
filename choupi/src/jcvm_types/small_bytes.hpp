@@ -58,6 +58,18 @@ public:
                                        this->storage[1]);
   }
   bool empty() const noexcept { return this->storage == nullptr; }
+  // Shrink without allocating; used when a stable tag retains its origin prefix.
+  bool truncate(const uint16_t count) noexcept {
+    if (count > this->size()) return false;
+    if (count == 0) {
+      delete[] this->storage;
+      this->storage = nullptr;
+      return true;
+    }
+    this->storage[0] = static_cast<uint8_t>(count >> 8);
+    this->storage[1] = static_cast<uint8_t>(count);
+    return true;
+  }
   uint8_t *begin() noexcept { return this->data(); }
   uint8_t *end() noexcept { return this->data() + this->size(); }
   const uint8_t *begin() const noexcept { return this->data(); }
