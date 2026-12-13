@@ -32,7 +32,9 @@ a runner started with `PICO_JCVM_PCSC_OWN_RUN=<Step-Id>` ignores only that entry
   INSTALL-budget oracle refused a spinning install with 6A80 after 5,458 ms,
   then passed normal INSTALL, applet APDUs and cleanup (`20261213-0905-rv14-install-budget-physical`).
   The focused 64/65-frame and nested caller-state probe passed 6/6 with exact
-  image identity and cleanup (`20261213-0909-capin04-frame-caller-physical`). Earlier
+  image identity and cleanup (`20261213-0909-capin04-frame-caller-physical`).
+  RV-60 invalid/typed and cross-AID dup_x controls also passed with cleanup
+  (`20261213-0913-rv60-dupx-candidate`). Earlier
   root-return abort, CAPIN-03 context, same-CAP ownership/transient and RV-55
   controls also passed on their recorded images. Raw ABORT execution remains
   blocked by libusb device access and pcscd interface ownership.

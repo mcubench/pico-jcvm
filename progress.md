@@ -47768,3 +47768,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: normal max_crypto UF2 `c08437f5a3701010362759eff1c6adc6e9a4b9cff05cd1122dbb8994f3b1ea7a`, image ID `AB7782E9C4BE80867736258B3B6B3C7E`, on 07E74C5D7A038DEC passed 6/6 APDUs: depth 62 returned 3F9000, depth 63 returned 6F00, the depth-62 retry passed, and nested caller locals/root returned 0101019000 before and after another overflow. The wrapper cleaned up its package. Shell syntax passes.
 - Result: CAPIN-04 candidate frame recovery and RV-01 physical caller-state evidence pass. No rebuild or persistence metric applies to this test-only change. Awaiting independent review.
 - Artifacts/logs: `artifacts/logs/jcsystem-transaction-physical-20261213T080937Z.log`, `build/capin04-frame-current.log`.
+
+## 2026-12-13 Carry dup_x controls onto the current candidate
+
+- Step-Id: `20261213-0913-rv60-dupx-candidate`
+- Task: RV-20261106-60 · current-candidate dup_x acceptance
+- When: '2026-12-13 09:11 CET' - '2026-12-13 09:13 CET'
+- Model: `Kimi`
+- Change: Run the maintained invalid/typed and cross-AID dup_x physical controls on the current candidate. No source or test changes were needed.
+- Validation: both probes matched normal max_crypto UF2 `c08437f5a3701010362759eff1c6adc6e9a4b9cff05cd1122dbb8994f3b1ea7a`, image ID `AB7782E9C4BE80867736258B3B6B3C7E`, on 07E74C5D7A038DEC. `tools/test-dup-x-physical` passed 10/10 APDUs: caught invalid 0x17, all 232 invalid operands, typed reference, complete-int and mixed short/int cases, each with a successful following APDU. `SIO_CROSS_AID_DUPX_TEST=1 tools/test-sio-cross-aid-physical` returned 6A7B9000 for the foreign-reference round trip. Both cleaned up their packages.
+- Result: the applicable RV-60 controls now cover the exact current candidate. No rebuild or persistence metric applies to this evidence-only step. Awaiting independent review.
+- Artifacts/logs: `artifacts/logs/dup-x-physical-20261213T081238Z.log`, `sio-cross-aid-physical-20261213T081257Z.log`, `build/rv60-dupx-current.log`, `build/rv60-sio-dupx-current.log`.

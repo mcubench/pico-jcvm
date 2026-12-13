@@ -899,6 +899,9 @@ See the [review](docs/archive/review_20261106.md) and [detailed cases](.agent/ar
   Carry applicable controls into the release-candidate batch.
   The related BCV-32 `swap_x` check now validates operand depth before pointer
   arithmetic and passes the host underflow regression. The exact release image remains open. [R60](docs/archive/review_20261106.md#r60--p1-positive-depth-dup_x-duplicates-the-wrong-stack-segment)
+  Validated (`20261213-0913-rv60-dupx-candidate`): normal 07E7 c08437f5 passes
+  10 invalid/typed/follow-up APDUs including the 232-operand matrix, plus the
+  cross-AID foreign-reference identity control, with cleanup. Awaiting review.
 
 - [ ] **RV-20261106-12 — Accept 13-byte no-data case-3 SCP03 commands.** Owner:
   GP-01. The verifier derives its minimum from the short header and C-MAC.
