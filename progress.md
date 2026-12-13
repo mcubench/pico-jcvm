@@ -47409,3 +47409,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: The merged persistent-transaction suite reported `TEST:SUMMARY fail=0`; same-CAP VPCD passed 8/8. The normal max_crypto ARM build had no C/C++ warnings. On 07E74C5D7A038DEC, merged UF2 SHA-256 `05d9637c653453be816b8f102fb4537d415645a8f6a282f6f6bfe31f246176a9` passed `CYCLE:PASS target=choupi firmware=jcvm mode=normal` with 18 runtime checks. The final same-CAP physical probe passed nested SIO abort/commit, reader/package reinstall and cleanup.
 - Result: The RV-47 task and merged source have normal-image acceptance evidence. No diagnostic image is the final token state.
 - Artifacts/logs: `build/rv47-merged-{transaction,samecap,arm,cycle,physical}.log`; physical log `artifacts/logs/same-cap-sibling-physical-20261212T204638Z.log`.
+
+## 2026-12-13 Close the scoped Windows max_crypto campaign checks
+
+- Step-Id: `20261213-0708-windows-campaign-close`
+- Task: WIN-MAXCRYPTO-20261212, GP-01, HOST-01 and AC-01.
+- When: '2026-12-13 07:08 CET' - '2026-12-13 07:11 CET'
+- Model: `GPT-6`
+- Change: Reconciled the Windows campaign and focused retry with the planned checks and archived the four additional ZIPs.
+- Validation: ZIP CRCs passed and the repository checker passed the standalone mixed run. The combined campaign checker reported one reconnect failure because the Windows arrival watcher timed out before PC/SC polling and no CSV was written. Verified all three exact ISD SELECT replies and the UF2 hash in the focused retry CSV.
+- Result: Windows chip `4CDA5BC1B136E46A`, reader `Pico2 JCVM CCID 0`, normal ARM max_crypto `683cb68b`, UF2 SHA-256 `37cc7357be57ef4ea469985957c590c96374019801f31965aca50c75007ff423`. The standalone symmetric run repeated in 855 s. The pinned jc305 mixed run took 20,281 s and produced 948 timing blocks, zero reconnects and zero interventions. DF7E boot count stayed 1 and internal-error count stayed 14 across 22,605 workload APDUs and through cleanup. GPPro uninstall took 4.561 s, DELETE returned `9000` in 1.717 s and the registry returned to ISD-only. The focused retry passed three cold replugs in 294.3, 250.3 and 223.0 ms from Windows device arrival to ISD SELECT.
+- Decision: Close the scoped campaign checks. Keep the intermittent arrival timeout diagnosis, full jc305 support parity and separate packaged profile workflows open.
+- Artifacts/logs: `artifacts/results/windows-683cb68b-4cda-20261212/` contains `all_20261212_193132.zip`, `campaign_20261212_182723.zip`, `symmetric_20261212_190250.zip` and `campaign_20261213_070616.zip`.

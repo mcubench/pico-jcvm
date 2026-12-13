@@ -25,7 +25,15 @@ failure logs. Offline package verification passed in progress step
 - [x] jc32 PQC performance completed all 33 measurements.
 - [x] JCMathLib passed descriptor-preserving install and the expected
   BnShiftRight replay in 1.264 s.
-- [ ] Return the full mixed `all` run and its post-campaign DELETE.
+- [x] The standalone symmetric workload repeated successfully in 855 s.
+- [x] The full mixed `all` run completed in 20,281 s with 948 timing blocks.
+  GPPro uninstall took 4.561 s and restored the ISD-only registry.
+- [x] The focused reconnect repeat passed all three ISD SELECTs in 294.3,
+  250.3 and 223.0 ms.
+
+The planned campaign checks are complete. One combined run timed out in
+the Windows device-arrival watcher before PC/SC polling. Its cause is still
+open under HOST-01. See `20261213-0708-windows-campaign-close`.
 
 The four additional ZIPs are in the [local evidence archive](../artifacts/results/windows-683cb68b-4cda-20261212/).
 See progress step `20261212-1902-windows-additional-results`.

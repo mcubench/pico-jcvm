@@ -39,5 +39,6 @@ a runner started with `PICO_JCVM_PCSC_OWN_RUN=<Step-Id>` ignores only that entry
 - December 11 daily review output exists as separate local review input.
 - Windows 4CDA returned a passing focused DELETE after the symmetric
   workload on normal `683cb68b`. Three cold reconnects, jc32 PQC support and
-  performance, and JCMathLib replay also passed. The full mixed campaign
-  and its DELETE are pending (WIN-MAXCRYPTO-20261212).
+  performance, and JCMathLib replay also passed. The full mixed workload,
+  post-campaign DELETE and focused reconnect repeat passed (`20261213-0708-windows-campaign-close`).
+  The intermittent Windows arrival timeout remains open under HOST-01.
