@@ -1,5 +1,6 @@
 """Check fixture identity and reject a corrupt or escaping catalog input."""
 from pathlib import Path
+import hashlib
 import importlib.util
 import json
 import tempfile
@@ -17,6 +18,18 @@ class FixtureCatalogTest(unittest.TestCase):
         self.assertNotEqual(paths.fixture_path("jcalgtest.client").read_bytes(),
                             paths.fixture_path("api.client").read_bytes())
         self.assertIn("1.8.5", str(paths.fixture_path("jcalgtest.cap")))
+
+    def test_ectester_assets_and_runner_are_pinned(self):
+        expected = {
+            "ectester.cap": "0b4d493607dd9d4ff0234fca344a6d086c606c90670b608fad2906a4afd6d708",
+            "ectester.reader": "6b8281dbfa1967733150da42f8fc9477e00ceb75877f6fdabd6b6e4667106c7c",
+        }
+        for key, digest in expected.items():
+            self.assertEqual(hashlib.sha256(paths.fixture_path(key).read_bytes()).hexdigest(), digest)
+        wrapper = (ROOT / "tools/run-ectester-physical").read_text()
+        self.assertNotIn("inbox/ectester", wrapper)
+        self.assertNotIn("build/external-test", wrapper)
+        self.assertIn("tests/hardware/ExactReader.java", wrapper)
 
     def test_corruption_and_path_escape(self):
         with tempfile.TemporaryDirectory() as directory:

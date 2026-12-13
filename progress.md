@@ -48395,3 +48395,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Model: `Kimi`
 - Change: Merge local main commit `1220bb14` (KEM SensitiveResult reset) into the CAPIN-05/06 review history. Preserve both append-only progress sequences; no CAPIN-06 fixture or validation result is changed by this integration record.
 - Validation: only `progress.md` conflicted. Both the CAPIN-06 claim and KEM record are retained, conflict markers are removed, and `git diff --check` passes before the merge commit. Existing validation for both scopes remains in their own records.
+
+## 2026-12-13 Close CAPIN-06 dispatch review and pin ECTester fixtures 11 minutes
+
+- Step-Id: `20261213-1321-capin06-close`
+- Task: CAPIN-06 · INV-18 / SEC_INV_009 · unchanged ECTester fixture identity
+- When: '2026-12-13 13:10 CET' - '2026-12-13 13:21 CET' by `date`
+- Model: `Kimi`
+- Change: Reviewed the receiver/nargs runtime evidence, opcode-specific StaticMethodref admission and bounded telemetry inspection with the CAPIN-05 independent findings. Added the unchanged supplied ECTester 0.3.2 CAP and ECTesterReader 0.3.3 distribution to the immutable manifest, preserving their exact archived hashes. `tools/run-ectester-physical` now resolves both through `tools/fixture-path` and compiles the repository-owned `ExactReader.java` using the existing Java 8 toolchain instead of relying on `inbox` and an unpackaged external-test class directory. Documented the default and archived campaign scopes.
+- Validation: the new fixture regression failed before implementation with missing `ectester.cap`; it now passes with both exact SHA-256 identities and no stale wrapper paths. `tools/fixture-path --verify` passes 104 files. Java 8 compilation of `ExactReader.java`, Bash syntax and diff checks pass. CAP constant-pool/opcode-specific admission passes 75/75, telemetry operand bounds report one bounded read and zero unbounded reads, physical wrapper guards pass 36/36, ECTester result oracles pass 6/6, and security metadata reports zero errors. No hardware or PC/SC command was run.
+- Result: CAPIN-06 scoped review and fixture pinning are complete. Prior normal ARM F42D evidence (`20261211-0842-capin06-ectester-physical`: Descriptor LOAD, signature 23/23 and default 7/13 with recovery/cleanup) uses the same CAP and reader hashes now pinned in the repository. The separate archived 12-suite campaign remains development-store compatibility evidence, not standalone empty-card release acceptance. No new physical run is claimed.
+- Artifacts/logs: rerunnable `tests/unit/test_fixture_catalog.py`, `tools/fixture-path --verify`, `tools/test-cap-constant-pool-validation`, `tools/test-telemetry-operand-bounds` and `tools/run-ectester-physical`; prior physical results under `artifacts/results/ectester-capin06-F42D-20261211/` and `artifacts/results/ectester-20261211T074221Z/`.
