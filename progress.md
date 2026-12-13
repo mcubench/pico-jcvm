@@ -48748,3 +48748,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Store APDU 6B (client PIN into the service array): baseline writes=17 write_bytes=136 journaled=2 journal_bytes=768 sync_bytes=0; option A writes=21 write_bytes=214 journaled=2 journal_bytes=1024 sync_bytes=0. Delta +4 writes, +78 bytes, +256 journal bytes, no sync. Validate-and-clear 6C unchanged (3 writes, 5 bytes, 768 journal bytes). Collect 6D and read 6F: writes=0, sync_bytes=0, journal_bytes=0 in both. Option A clear 40: 1 write, 1 byte, 256 journal bytes (not captured on the baseline because its probe stopped earlier).
 - Decision: One sample per case on one chip, with differing store state (files=84 against 80), so treat the deltas as indicative. Both images were built with the other session's uncommitted PROFILE-01 edits in the worktree. Profiling is diagnostic evidence only; use normal images for acceptance. Remaining open: clean-checkout rerun and independent SEC_INV_005 review.
 - Artifacts/logs: `artifacts/logs/dr10-fs-metrics-serial-optionA.log`, `artifacts/logs/dr10-fs-metrics-serial-baseline-20261213T200933Z.log`, `artifacts/logs/sio-cross-aid-physical-20261213T200815Z.log`, `artifacts/logs/cycle-choupi-20261213T200738Z.log`, `artifacts/logs/cycle-choupi-20261213T201029Z.log`
+
+- Step-Id: `20261213-2310-handoff-stepid-fix`
+- Task: DR-10-COLD-GC · documentation
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: Restore the step ID that a shell substitution dropped from the HANDOFF note for `20261213-2300-dr10-fs-metrics`.
+- Validation: Documentation only.
+- Result: HANDOFF now names the step.
+- Decision: Fixed in a follow-up commit instead of amending.
+- Artifacts/logs: none

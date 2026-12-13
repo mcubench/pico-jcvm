@@ -13,7 +13,7 @@ A live run entry must name the chip, run ID and work. A runner started with
 ## Last recorded physical evidence
 
 - 22A9DEAAA3D09795 ran diagnostic profiling images for the DR-10 write cost
-  () and was restored to normal max_crypto UF2
+  (`20261213-2300-dr10-fs-metrics`) and was restored to normal max_crypto UF2
   `c91fe669…179d` (cycle passed). Store APDU `6B`: sync_bytes=0, journal_bytes
   768 before and 1024 after option A.
 
