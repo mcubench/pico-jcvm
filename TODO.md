@@ -190,7 +190,7 @@ normal image where practical. Measure before optimizing.
 - [x] Retest the unchanged API 3.0.5 Service CAP on the normal native BasicService image. All 124 calls passed on EE11, and cleanup restored the exact starting registry (`20261212-2025-api03-service-results`).
 - [x] Repair exact-reader selection in the API deploy wrapper. An absent reader is refused before deployment, and the normal EE11 exact-reader Service check passed 124 calls with cleanup (`20261212-2032-api03-reader-results`).
 - [x] Run the pinned API 3.0.5 Core, Multi and Ext deploy scenarios on the normal ARM image. EE11 passed 277 calls and reported 14 documented unsupported cases. All three packages deployed and were removed, restoring the starting registry (`20261213-0702-api03-core-results`).
-- [ ] **In progress (Codex, 2026-12-13).** Check the pinned optional Javacardx, JavacardxExt and JavacardxInt deploy outcomes and registry rollback on the current normal ARM image.
+- [x] Check the pinned optional Javacardx, JavacardxExt and JavacardxInt deploy outcomes. On normal EE11, each CAP loaded, INSTALL returned the expected `6A88`, and rollback restored the starting registry (`20261213-0710-api03-optional-results`).
 - [x] Rerun jc305 `ALG_SUPPORT_EXTENDED` with the new reference and current
   image/manifest. The saved 2026-12-01 VPCD report matches all 8,626 row
   identities. After resolving the report naming discrepancies, it still has

@@ -47432,3 +47432,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: All 419 replayed commands and the follow-up returned 9000. The historical first 6999 command was APDU 419 (B0E2000000), which completed in 367 ms on this image. Both owned test packages were removed and the registry returned exactly to baseline.
 - Decision: Record a passing current-image boundary replay. The original intermittent cause remains open because the old image, repeated runs and client connection boundaries are outside this replay.
 - Artifacts/logs: `build/host01-6999-replay/`; original trace `artifacts/results/windows-pkg-15fdcc5d-07E7-20261127T0812Z/client.log`.
+
+## 2026-12-13 Confirm optional API deployment rollback on ARM
+
+- Step-Id: `20261213-0710-api03-optional-results`
+- Task: API-03 optional API deployments
+- When: '2026-12-13 07:09 CET' - '2026-12-13 07:10 CET'
+- Model: `GPT-6`
+- Change: Run the pinned Javacardx, JavacardxExt and JavacardxInt API 3.0.5 CAP deployment scenarios through the exact-reader wrapper.
+- Validation: Fixtures verified. EE116F37C7E4A04E ran normal max_crypto UF2 `b13abb43fa7a27f71209486f737016d9ff47cf0f6999006ba40785fa3c9649e7`. Each scenario reached CAP LOAD before returning the documented missing-import status at INSTALL.
+- Result: The three INSTALLs returned 6A88 and all three rollback stages passed. No API invocation followed a refused install. The final GP registry matched the original ISD-only list.
+- Decision: Close the three optional deployment checks for this image.
+- Artifacts/logs: `build/api03-optional-physical/` contains the CSV, runner, identity and before/after GP registry logs.
