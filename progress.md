@@ -47574,3 +47574,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The three INSTALLs returned 6A88 and all three rollback stages passed. No API invocation followed a refused install. The final GP registry matched the original ISD-only list.
 - Decision: Close the three optional deployment checks for this image.
 - Artifacts/logs: `build/api03-optional-physical/` contains the CSV, runner, identity and before/after GP registry logs.
+
+## 2026-12-13 Integrate current main for test-oracle review 1 min
+
+- Step-Id: `20261213-0723-dr12-oracle-main`
+- Task: DR-12-TEST-ORACLES session continuity.
+- When: '2026-12-13 07:22 CET' - '2026-12-13 07:23 CET'
+- Model: `kimi`
+- Change: Merge remote tip `39db6e5c` before independent review, retaining both sides of the append-only progress conflict and all concurrent API, HOST-01 and handoff changes.
+- Validation: CRLF-aware unstaged and staged whitespace checks passed before merge commit `32278485`. `progress.md` was the only conflict; no product source conflicted.
+- Result: The completed REV6-A1, exception-cascade and legacy self-store work is integrated with current main. No additional hardware result is claimed for this merge identity.
