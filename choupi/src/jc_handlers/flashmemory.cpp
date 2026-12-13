@@ -647,11 +647,17 @@ void abandon_fresh_body(const fs::Tag &body_tag, Heap &heap) noexcept {
 template <typename Publish>
 void publish_fresh_body(const fs::Tag &body_tag, Heap &heap,
                         Publish publish) {
-  if (promotion_root != nullptr) {
+  const bool outermost = promotion_root == nullptr;
+  if (!outermost && body_tag.len >= promotion_root->len &&
+      std::memcmp(body_tag.value, promotion_root->value,
+                  promotion_root->len) == 0) {
     publish();
     return;
   }
-  promotion_root = &body_tag;
+  // A nested legacy migration has its own identity outside the outer body's
+  // prefix. It must clean up that prefix itself, while still deferring the
+  // release of RAM copies until the outermost publication succeeds.
+  if (outermost) promotion_root = &body_tag;
   bool out_of_memory = false;
   try {
     // Inside the scope a failed allocation throws instead of panicking.
@@ -661,11 +667,11 @@ void publish_fresh_body(const fs::Tag &body_tag, Heap &heap,
     // Recover after the handler so the exception's memory is freed first.
     out_of_memory = true;
   } catch (...) {
-    promotion_root = nullptr;
+    if (outermost) promotion_root = nullptr;
     abandon_fresh_body(body_tag, heap);
     throw;
   }
-  promotion_root = nullptr;
+  if (outermost) promotion_root = nullptr;
   if (out_of_memory) {
     abandon_fresh_body(body_tag, heap);
     Context::getActiveContext().setPendingSystemExceptionReason(
@@ -674,7 +680,7 @@ void publish_fresh_body(const fs::Tag &body_tag, Heap &heap,
   }
   // Arrays keep their RAM copy until the whole graph is published, so a
   // failure above can still return them to RAM.
-  if (!persistent_write_transaction_active) {
+  if (outermost && !persistent_write_transaction_active) {
     heap.settlePersistentPromotion(body_tag, true);
   }
 }
@@ -2319,20 +2325,34 @@ void FlashMemory_Handler::setPersistentField_Instance(
     if (!is_persistent_object_body_tag(existing_body)) {
       // Legacy object records used the first reference field as their body
       // address. Move the body to an identity tag before rewriting that field.
-      (void)instance.getFields();
-      const fs::Tag stable_body = persistent_migrated_object_body_tag(
-          existing_body, allocate_persistent_array_identity());
-      mutable_instance.retargetPersistentTag(stable_body);
       try {
-        FlashMemory_Handler::setPersistentField_Instance(stable_body,
-                                                         instance, heap);
-        write_persistent_object_alias(existing_body, stable_body);
-        if (!tags_equal(tag, existing_body)) {
-          write_persistent_object_alias(tag, stable_body);
+        const RecoverableAllocationScope allocation_scope;
+        (void)instance.getFields();
+        const fs::Tag stable_body = persistent_migrated_object_body_tag(
+            existing_body, allocate_persistent_array_identity());
+        mutable_instance.retargetPersistentTag(stable_body);
+        try {
+          publish_fresh_body(stable_body, heap, [&] {
+            FlashMemory_Handler::setPersistentField_Instance(stable_body,
+                                                             instance, heap);
+            write_persistent_object_alias(existing_body, stable_body);
+            if (!tags_equal(tag, existing_body)) {
+              write_persistent_object_alias(tag, stable_body);
+            }
+          });
+        } catch (...) {
+          mutable_instance.retargetPersistentTag(existing_body);
+          // The original alias may already have replaced the legacy header.
+          // Restore it after erasing the fresh body so it cannot dangle.
+          FlashMemory_Handler::writeInstanceHeader(
+              existing_body, instance.getPackageID(), instance.getClassIndex(),
+              instance.isShareableProxyPlaceholder());
+          throw;
         }
-      } catch (...) {
-        mutable_instance.retargetPersistentTag(existing_body);
-        throw;
+      } catch (const std::bad_alloc &) {
+        Context::getActiveContext().setPendingSystemExceptionReason(
+            5); // SystemException.NO_RESOURCE
+        throw Exceptions::SystemException;
       }
       return;
     }

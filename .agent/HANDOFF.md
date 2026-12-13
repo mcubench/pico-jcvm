@@ -28,32 +28,14 @@ a runner started with `PICO_JCVM_PCSC_OWN_RUN=<Step-Id>` ignores only that entry
   without panic and cleaned up; the normal image was then reflashed and passed
   again. The development cycle preserved installed storage.
 - 07E74C5D7A038DEC (reader suffix `01 00`) runs normal max_crypto UF2
-  `140facf4…1150`, build ID `ABFFE17506DA0C353D73F5CEDFB67921`, from
-  `20261213-1235-kem-sensitive-result` (`CYCLE:PASS`, 18 runtime checks).
-  All 1,017 physical PQC vectors passed with package cleanup, including all six
-  KEM conversion-reset cases. Exact `NO_DEBUG_TRACES:PASS` and on-card image
-  identity/mode matched. The earlier legacy-tag allocation fix has red/green
-  host evidence; no physical legacy-store image was available.
-  Descriptor `this_class_ref` validation now uses final Class record starts for
-  CAP 2.1–2.3 in either component order; 4,231 parser checks and all structural
-  controls passed. Host cuts passed 517 paired journal, 257 applet commit,
-  257 non-atomic range, 257 real SCP03 charge and 771 composed OwnerPIN
-  durable-write/native-comparison cases with recovery/retry. Replay wrote no
-  flash; interrupted SCP03 attempts never activated a session, and the OwnerPIN
-  model validated only after comparison and restoration. All ordinary native crypto
-  factories accepted `externalAccess=true` through cross-AID SIO; the retained
-  digest passed owner-deselect and firmware-reset checks with cleanup. The
-  INSTALL-budget oracle refused a spinning install with 6A80 after 5,458 ms,
-  then passed normal INSTALL, applet APDUs and cleanup (`20261213-0905-rv14-install-budget-physical`).
-  The focused 64/65-frame and nested caller-state probe passed 6/6 with exact
-  image identity and cleanup (`20261213-0909-capin04-frame-caller-physical`).
-  RV-60 invalid/typed and cross-AID dup_x controls also passed with cleanup
-  (`20261213-0913-rv60-dupx-candidate`). Unchanged upstream Multi physical
-  duplicate/fresh INSTALL, registry and module/instance SELECT controls passed
-  with cleanup (`20261213-0921-ctx01-upstream-multi`). Earlier
-  root-return abort, CAPIN-03 context, same-CAP ownership/transient and RV-55
-  controls also passed on their recorded images. Raw ABORT execution remains
-  blocked by libusb device access and pcscd interface ownership.
+  `a99f6fa3…aef7`, image ID `D893A24C2E6165B7BF7BA25953B8DACB`, from
+  `20261213-1500-rv17-oom-close` (`CYCLE:PASS`, 18 runtime checks and exact-hash
+  `NO_DEBUG_TRACES:PASS`). The preceding normal image `6821c0ff…a972` passed
+  exact-reader identity and the 76-check physical transaction suite with cleanup.
+  Profiling UF2 `bf18db59…66e5` passed the bounded graph run; 60 graph APDUs
+  totaled `sync_bytes=0` and `journal_bytes=12032`. RV17-OOM review is closed;
+  actual ARM promotion-OOM injection and pre-migration physical replay remain
+  unclaimed under PERSIST-01/02. The session paused without claiming more work.
 
 ## Work in progress
 
