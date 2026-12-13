@@ -48083,3 +48083,12 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: Current merged source `7c02fd80` normal max_crypto UF2 `345f2b46857842eb7dfbed6998a7429d7bf2dd94ded674d1e80753ef3723c1ee`, image ID `30A044C19B5FCEA54C10031C99144541`, passed no-debug and `CYCLE:PASS target=choupi firmware=jcvm profile=max_crypto mode=normal` with 18 runtime checks on F42DD9D07D6D2B07. The exact-reader physical identity matched this UF2, profile, mode and image ID. The unchanged full suite passed 129 checks with cleanup, including case 160 `019000` and OwnerPIN case 205 `00010301019000`.
 - Result: DR-13-CIPHER-CLEARKEY-NORMAL is closed as a test-profile mismatch with no product change. This run supplies the required normal max_crypto OwnerPIN acceptance and supersedes the baseline UF2 in the handoff. The F42D reservation is cleared. ARM low-RAM and power-tear limitations remain unchanged; no formal security verdict changed.
 - Artifacts/logs: `artifacts/logs/dr13-cipher-{stage-diagnostic,reason-diagnostic,max-crypto-cycle,max-crypto-no-debug,max-crypto-physical}.log`, `artifacts/logs/cycle-choupi-20261213T082536Z.log`, and `artifacts/logs/jcsystem-transaction-physical-20261213T082630Z.log`. Baseline bisection logs are retained only as profile-mismatch diagnostics, not regression evidence.
+
+## 2026-12-13 Claim independent legacy-migration review
+
+- Step-Id: `20261213-0928-dr12-legacy-review`
+- Task: DR-12-LEGACY-MIGRATION session continuity.
+- When: '2026-12-13 09:28 CET' - '2026-12-13 09:28 CET'
+- Model: `kimi`
+- Change: Claim the unowned P1 independent review of legacy array migration rollback, self-storage and allocation-failure handling. No implementation or validation result is claimed by this record. Direct physical replay still requires pre-migration storage and is not an offline-review prerequisite.
+- Result: TODO.md marks this session's review in progress so parallel sessions can select other work.

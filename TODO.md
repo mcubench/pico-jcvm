@@ -746,6 +746,7 @@ without changing independent or formal verdicts.
   physical suite, including case 160 `019000` and case 205 `00010301019000`.
   The temporary stage/reason probe was reverted; no product source changed.
 - [ ] **DR-12-LEGACY-MIGRATION · RV17-OOM · INV-13/14 / SEC_INV_005/017.**
+  **In progress (Kimi, 2026-12-13, `20261213-0928-dr12-legacy-review`).**
   Implemented, awaiting independent review. Daily review 2026-12-12 finding
   3: a failed legacy array migration left the live array on an orphaned new
   body. It now rolls back like a fresh promotion and restores the legacy tag
