@@ -223,6 +223,7 @@ int main() {
     using jcvm::FlashMemory_Handler;
     jcvm::Context server(0x73, 0x33);
     jcvm::Context client(0x74, 0x34);
+    jcvm::Context unrelated(0x75, 0x35);
     const uint8_t client_code[] = {0};
     client.getStack().push_Frame(0, 0, 1, client_code, client_code,
                                  client_code + 1);
@@ -240,12 +241,23 @@ int main() {
       server.noteTransactionAllocation(created);
       client.getStack().push_Reference(created, 0x33);
       server.getStack().setRootReferenceReturnValue(created);
+      client.getStack().setRootReferenceReturnValue({created, 0x33});
+      const auto unrelated_instance = unrelated.getHeap().addInstance(
+          jcvm::JC_Instance(unrelated.getHeap(), 0x35, 7));
+      unrelated.getStack().setRootReferenceReturnValue({unrelated_instance, 0x35});
       aborted = FlashMemory_Handler::abortAppletWriteTransaction();
       stale_alias = client.getStack().get_Pushed_ReferenceValue(1).reference;
       jcvm::Stack::ReferenceValue root_return{};
       root_return_invalidated =
           !server.getStack().getRootReferenceReturnValue(root_return) &&
           server.getStack().getRootReturnKind() == jcvm::Stack::ReturnKind::None;
+      expect(!client.getStack().getRootReferenceReturnValue(root_return) &&
+                 client.getStack().getRootReturnKind() == jcvm::Stack::ReturnKind::None,
+             "abort_invalidates_explicit_foreign_root_return");
+      expect(unrelated_instance == created &&
+                 unrelated.getStack().getRootReferenceReturnValue(root_return) &&
+                 root_return.reference == unrelated_instance && root_return.owner == 0x35,
+             "abort_preserves_unrelated_root_return_with_same_handle");
       client.getStack().unwind();
       jcvm::Context *contexts[] = {&server, &client};
       const auto summary = server.collectHeaps(contexts, 2);
@@ -257,6 +269,18 @@ int main() {
     expect(began && aborted && stale_alias.isNullPointer() &&
                root_return_invalidated && reclaimed && replacement == created,
            "abort_sio_result_null_before_reclaimed_handle_reuse");
+
+    const bool commit_began = FlashMemory_Handler::beginAppletWriteTransaction();
+    const auto committed_instance = server.getHeap().addInstance(
+        jcvm::JC_Instance(server.getHeap(), 0x33, 7));
+    server.noteTransactionAllocation(committed_instance);
+    client.getStack().setRootReferenceReturnValue({committed_instance, 0x33});
+    const bool committed = FlashMemory_Handler::commitPersistentWriteTransaction();
+    jcvm::Stack::ReferenceValue root_return{};
+    expect(commit_began && committed &&
+               client.getStack().getRootReferenceReturnValue(root_return) &&
+               root_return.reference == committed_instance && root_return.owner == 0x33,
+           "commit_preserves_explicit_foreign_root_return");
   }
 
   {

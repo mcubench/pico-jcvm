@@ -27,9 +27,12 @@ a runner started with `PICO_JCVM_PCSC_OWN_RUN=<Step-Id>` ignores only that entry
   without panic and cleaned up; the normal image was then reflashed and passed
   again. The development cycle preserved installed storage.
 - 07E74C5D7A038DEC (reader suffix `01 00`) runs normal max_crypto UF2
-  `c08437f5…ea7a`, build ID `AB7782E9C4BE80867736258B3B6B3C7E`, from
-  `20261213-0900-ctx01-external-access` (`CYCLE:PASS`, 18 runtime checks).
-  On-card identity matched the UF2 provenance. All ordinary native crypto
+  `11ab39dc…056d`, build ID `A57453D7E8745613020B7BAB16367226`, from
+  `20261213-1018-capin12-descriptor-classrefs` (`CYCLE:PASS`, 18 runtime checks).
+  Descriptor `this_class_ref` validation now uses final Class record starts for
+  CAP 2.1–2.3 in either component order; 4,231 parser checks and all structural
+  controls passed. Host cuts passed 517 paired journal, 257 applet commit and
+  257 non-atomic range cases with recovery/retry; replay wrote no flash. All ordinary native crypto
   factories accepted `externalAccess=true` through cross-AID SIO; the retained
   digest passed owner-deselect and firmware-reset checks with cleanup. The
   INSTALL-budget oracle refused a spinning install with 6A80 after 5,458 ms,

@@ -48135,3 +48135,107 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: The initial regressions failed with `TEST:SUMMARY fail=3` before the first fix. Independent review then identified ordinary-body identity confusion and immediate-retry failure; a red control with those two fixes disabled fails nine checks, including primitive/reference A/B contents and immediate store-without-read. The restored implementation passes `tools/test-persistent-transaction` with `TEST:SUMMARY fail=0`, including allocation failure, abort reads, immediate retry, nested reference-child rebuild and restart bytes. Normal max_crypto ARM compilation completed without warnings; F42DD9D07D6D2B07 passed `CYCLE:PASS target=choupi firmware=jcvm profile=max_crypto mode=normal` with 18 runtime checks on revised candidate UF2 `c3e18065528d3e12e7ddeb9763453b12731eb4e904943ceffee5d9522b5ececa`. No-debug traces and all 102 fixture pins pass.
 - Result: The allocation defect and both rollback/retry defects have discriminating red regressions and green host coverage. Independent re-review confirms those fixes and reports no remaining scoped defect. The reviewer withdrew the reclamation must-fix after finding that alias retrace protects migrated bodies before fallback scanning; the added fallback/diagnostic marker entries are consistency hardening, and their updated fixture coverage is not a discriminating red regression. Integration with current main and committed-source acceptance remain before task completion. Direct physical legacy replay and exact legacy FS_APDU sync/journal metrics remain blocked by the absence of pre-migration storage; the candidate cycle does not claim those measurements. No formal security verdict changed.
 - Artifacts/logs: `artifacts/logs/dr12-legacy-review-{red,red-reviewer-controls,green-final-host,green-reclamation-marker,arm-final-candidate,cycle-marker-max-crypto,no-debug-marker}.log`, `artifacts/logs/cycle-choupi-20261213T095942Z.log`.
+
+## 2026-12-13 Model paired journal append and replay cuts 18 minutes
+
+- Step-Id: `20261213-0941-nvm-paired-journal-cuts`
+- Task: SP-NVM-RECOVERY-MODEL · TX-11 / SEC_INV_010/022
+- When: '2026-12-13 09:23 CET' - '2026-12-13 09:41 CET'
+- Model: `Kimi`
+- Change: Add an overlay-only replay interruption hook before replay, before each journal record and after replay. Pair every append-byte cut and a post-commit append cut with each replay cut, require zero flash mutations during interrupted replay, verify old-or-new state on the next boot and retry old-state commits. Update the recovery matrix. No production recovery algorithm changed.
+- Validation: `tools/test-rp2350-fs-overlay` passed 183 checks with `journal_paired_cuts=517`; `tools/test-persistent-transaction` passed with `TEST:SUMMARY fail=0`. Warning-free normal ARM max_crypto build passed. `tools/cycle choupi --profile max_crypto --serial 07E74C5D7A038DEC` passed 18 runtime checks on UF2 `bfddf724ef59eb82c21480cbd9cddcb570f2317a1f00e6848062b73354616e35`, image ID `F719A24E421C752C9B7F1A1DB29D8872`. `tools/test-no-debug-traces` passed on that exact hash.
+- Result: all 517 paired cuts recovered old-or-new committed state; interrupted replay wrote no flash, and every old-state retry committed. No recovery defect was found. Harness development corrected a stack-local 2 MiB snapshot and an invalid retry of an already-new state; final evidence is clean. Physical power removal and other recovery-matrix gaps remain separate. No persistence behavior changed, so new sync/journal byte metrics do not apply.
+- Artifacts/logs: `build/tests/unit/rp2350-fs-overlay/paired-cuts.log`, `artifacts/logs/cycle-choupi-20261213T084004Z.log`.
+
+## 2026-12-13 Move CardRuntimeException construction and reads to native dispatch
+
+- Step-Id: `20261213-0825-cardruntimeexception-native`
+- Task: PROFILE-01 · INV-03
+- When: '2026-12-13 08:25 CET' - '2026-12-13 08:28 CET'
+- Model: `GPT-6`
+- Change: Bind the constructor and reason getter to the shared checked framework lookup and generated field index. Extend the RMI fixture to check base and APDUException reasons.
+- Validation: 19 support tests passed. The isolated normal max_crypto warm ARM build was warning-free. RMI and interface suites passed 44 and 3 VPCD checks. The 22A9DEAAA3D09795 development cycle passed with 18 runtime checks and no faults.
+- Result: The unchanged signatures dispatch in C++. The RMI probe returned `822212349000` after both reason checks.
+- Decision: Continue with the framework exception constructors. The physical cycle preserved installed storage.
+- Artifacts/logs: `build/card-runtime-exception-native-{arm-warm,rmi,cycle}.log`; normal max_crypto development UF2 SHA-256 `d1acfd301ff1969e745459ebae399988c6c4a185a4d18b08d3aca157d626c2d1`.
+
+## 2026-12-13 Move APDU, ISO and System exception constructors to native dispatch
+
+- Step-Id: `20261213-0828-framework-exception-constructors`
+- Task: PROFILE-01 · INV-03
+- When: '2026-12-13 08:28 CET' - '2026-12-13 10:30 CET' (two work intervals)
+- Model: `GPT-6`
+- Change: Bind the three unchanged constructor signatures to native code and initialize the inherited reason field through the shared checked lookup.
+- Validation: 19 support tests passed. The isolated normal max_crypto warm ARM build was warning-free. The RMI suites passed 44 and 3 VPCD checks, including APDU, ISO and System exception responses. The full VM development cycle on 22A9DEAAA3D09795 passed with 18 runtime checks and no faults.
+- Result: The existing exception types and reason values remained visible to callers.
+- Decision: Close this constructor batch. The hardware cycle preserved installed storage.
+- Artifacts/logs: `build/framework-exception-subclass-native-{arm-warm,rmi,cycle}.log`; normal max_crypto development UF2 SHA-256 `a8a9d1a7fc25f13202f9aadab0ce4c65237ea0bd77b5cfb947f2703796970e70`.
+
+## 2026-12-13 Validate Descriptor class references after component collection 35 minutes
+
+- Step-Id: `20261213-1018-capin12-descriptor-classrefs`
+- Task: CAPIN-12 · SEC_INV_009/018 · Descriptor/Class admission
+- When: '2026-12-13 09:43 CET' - '2026-12-13 10:18 CET'
+- Model: `Kimi`
+- Change: Move Descriptor `this_class_ref` and class-count validation to the existing final cross-component pass, using the validated Class record-start bitmap for CAP 2.1, 2.2 and 2.3 regardless of component order. Add valid/invalid Descriptor-first 2.1 and Class-first 2.2/2.3 regressions, including references into the signature pool. CAPIN-01-owned physical malformed LOAD was not taken over.
+- Validation: the Descriptor-first invalid-reference regression failed before the fix. Afterward `tools/test-cap-parser` passed 4,231 checks, 100,000 fuzz inputs and 48 corpus files under the configured ASan/UBSan build. Constant-pool/Export passed 75/75, bytecode PC bounds 27/27, method-body bounds 12/12, and class-reference bounds four real images plus 20 truncated cases. Warning-free normal ARM max_crypto build passed. `tools/cycle choupi --profile max_crypto --serial 07E74C5D7A038DEC` passed 18 runtime checks on UF2 `11ab39dca89b48966a46a9b5f709bc3d2543a6d1c03af10441946e086c31056d`, image ID `A57453D7E8745613020B7BAB16367226`; `tools/test-no-debug-traces` passed on that hash.
+- Result: malformed Descriptor references are rejected independently of component order and CAP 2.1–2.3 layout, while valid reordered and versioned controls and unchanged upstream CAPs parse. No additional packed-read finding was reported by the scoped audit. Physical malformed-LOAD recovery and formal fix status remain with their existing owners/reviewer. No persistence behavior changed.
+- Artifacts/logs: `build/capin12-descriptor-classrefs.log`, `artifacts/logs/cycle-choupi-20261213T091719Z.log`.
+
+## 2026-12-13 Fail closed on GP registry matcher errors
+
+- Step-Id: `20261213-1032-gp-registry-matcher`
+- Task: DR-12-WRAPPER-CLEANUP · INV-27
+- When: 2026-12-13 10:32 CET
+- Model: GPT-6
+- Change: Require grep status 1 before proving absence in the initial and final registry checks.
+- Validation: Mocked invalid regex exposed the preflight defect before the fix. All 22 wrapper checks and Bash syntax passed after it. Security requirements check reported zero errors.
+- Result: An invalid pattern blocks setup and reports CLEANUP_FAIL after a successful listing.
+- Decision: Retain the release-candidate identity check as a separate physical gate.
+- Artifacts/logs: tests/unit/test_physical_wrapper_helpers.py. No hardware run for the host-only change.
+
+## 2026-12-13 Cut native applet transaction commits in the overlay 24 minutes
+
+- Step-Id: `20261213-1042-nvm-applet-transaction-cuts`
+- Task: SP-NVM-RECOVERY-MODEL · TX-11 / SEC_INV_010/022
+- When: '2026-12-13 10:18 CET' - '2026-12-13 10:42 CET'
+- Model: `Kimi`
+- Change: Extend the RP2350 overlay through the real native applet begin/commit API with a scalar and atomic array update. Cut every commit mutation plus the post-commit boundary, reset transaction and overlay RAM, verify old-or-new records and retry every old-state transaction. Update the recovery matrix. No firmware source changed.
+- Validation: `tools/test-rp2350-fs-overlay` passed 185 checks with `applet_transaction_cuts=257` and `TEST:SUMMARY fail=0`. The existing native transaction allocation/capacity and rollback controls remain in the same suite. No new ARM build or hardware cycle applies to this test-only step; normal image `11ab39dca89b48966a46a9b5f709bc3d2543a6d1c03af10441946e086c31056d` remains the last validated physical candidate.
+- Result: all 257 native applet commit cuts recovered the complete old or new scalar/array state, and every old-state retry committed and survived another reboot. Created-object and alias-graph behavior remains covered functionally rather than by a separate cut model. Physical power removal and PIN/GP ordering remain open. No persistence implementation changed, so new flash-byte metrics do not apply.
+- Artifacts/logs: `build/tests/unit/rp2350-fs-overlay/applet-transaction-cuts.log`.
+
+## 2026-12-13 Model non-atomic array-range tears 10 minutes
+
+- Step-Id: `20261213-1052-nvm-nonatomic-array-cuts`
+- Task: SP-NVM-RECOVERY-MODEL · TX-11 / SEC_INV_010/022
+- When: '2026-12-13 10:42 CET' - '2026-12-13 10:52 CET'
+- Model: `Kimi`
+- Change: Exercise the native non-atomic array-range path inside an applet transaction across every commit mutation and the post-commit boundary. Accept old, new or mixed old/new elements after a tear, require complete new values after reported success, preserve record framing and retry every cut. Update the recovery matrix. No firmware source changed.
+- Validation: `tools/test-rp2350-fs-overlay` passed 187 checks with `non_atomic_array_cuts=257 partial_arrays=0` and `TEST:SUMMARY fail=0`. No new ARM build or hardware cycle applies to this test-only step; normal image `11ab39dca89b48966a46a9b5f709bc3d2543a6d1c03af10441946e086c31056d` remains the last validated physical candidate.
+- Result: all cuts preserved valid old/new element values and all retries committed completely. Although mixed elements were accepted by the oracle as permitted, this journal-backed path produced only whole old/new arrays. Physical tears and PIN/SCP03 charge/result ordering remain open. No persistence implementation changed, so new flash-byte metrics do not apply.
+- Artifacts/logs: `build/tests/unit/rp2350-fs-overlay/non-atomic-array-cuts.log`.
+
+## 2026-12-13 Verify saved SIO return ownership on abort and commit
+
+- Step-Id: `20261213-1043-rv47-saved-root-controls`
+- Task: RV-20261106-47 · SEC_INV_004/005
+- When: 2026-12-13 10:43 CET
+- Model: GPT-6
+- Change: Extend the native transaction regression with saved root return controls for matching and unrelated owners, and commit.
+- Validation: `./tools/test-persistent-transaction` passed, including all three added checks. Security requirements check reported zero errors.
+- Result: Abort cleared the matching explicit foreign root and preserved an unrelated owner's root with the same compact handle. Commit preserved the explicit foreign root.
+- Decision: Add this host evidence to RV-47. Physical candidate controls and independent review remain open.
+- Artifacts/logs: `build/rv47-root-owner-check.log`. No firmware or persistence implementation changed.
+
+## 2026-12-13 Verify rejected dependency cycles leave the registry unchanged
+
+- Step-Id: `20261213-1102-rv55-cycle-registry`
+- Task: RV-20261106-55 · CAPIN-01
+- When: 2026-12-13 11:02 CET
+- Model: GPT-6
+- Change: Compare the package registry around rejected cycle LOAD, with the cycle AID absent at baseline.
+- Validation: `./tools/test-rmi-external-link-vpcd` passed 10/10. Both package listings returned 9000. Corrected LOAD and INSTALL still passed.
+- Result: The rejection left the package registry byte-for-byte unchanged before the corrected LOAD.
+- Decision: Record the emulator oracle follow-up. This run used no physical token.
+- Artifacts/logs: `build/rv55-cycle-registry-check.log`.

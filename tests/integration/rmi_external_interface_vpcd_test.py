@@ -164,6 +164,9 @@ def start_case(label: str, root: Path, emulator: Path, rom_mask: Path,
             print(f"TEST:PASS {label} loaded interface/export package")
             if closing_cycle is not None:
                 cycle_code, cycle_aid, corrected_code = closing_cycle
+                packages_before = vpcd.get_status(scp, 0x20)
+                if cycle_aid in packages_before:
+                    raise RuntimeError(f"{label}: cycle fixture is already registered")
                 response = vpcd.load_package(
                     scp, cycle_code, cycle_aid, expected_final_statuses=(0x6A80,)
                 )
@@ -172,7 +175,9 @@ def start_case(label: str, root: Path, emulator: Path, rom_mask: Path,
                     raise RuntimeError(
                         f"{label}: cycle LOAD status {actual_status:04X}"
                     )
-                print(f"TEST:PASS {label} rejected dependency cycle")
+                if vpcd.get_status(scp, 0x20) != packages_before:
+                    raise RuntimeError(f"{label}: rejected cycle changed package registry")
+                print(f"TEST:PASS {label} rejected dependency cycle without registering it")
                 vpcd.load_package(scp, corrected_code, cycle_aid)
                 print(f"TEST:PASS {label} recovered with corrected dependency")
             vpcd.load_package(scp, service_code, service_aid)

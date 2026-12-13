@@ -78,10 +78,13 @@ std::array<uint8_t, 2 * 1024 * 1024> fake_flash;
 std::array<uint8_t, 2 * 1024 * 1024> committed_flash;
 std::array<uint8_t, 2 * 1024 * 1024> cross_store_empty_journal_flash;
 std::array<uint8_t, 2 * 1024 * 1024> cross_store_committed_flash;
+std::array<uint8_t, 2 * 1024 * 1024> journal_recovery_flash;
 std::array<uint8_t, 0x27000> filesystem_snapshot_scratch;
 size_t flash_mutation_count = 0;
 size_t fail_after_mutations = static_cast<size_t>(-1);
 bool skip_next_programmed_byte = false;
+size_t journal_replay_steps = 0;
+size_t fail_after_journal_replay_steps = static_cast<size_t>(-1);
 bool persistent_transaction_active = false;
 
 struct ReclaimerRootContext {
@@ -222,6 +225,13 @@ void before_flash_mutation() {
     throw SimulatedPowerCut{};
   }
   ++flash_mutation_count;
+}
+
+extern "C" void rp2350_fs_test_journal_replay_step(void) {
+  if (journal_replay_steps == fail_after_journal_replay_steps) {
+    throw SimulatedPowerCut{};
+  }
+  ++journal_replay_steps;
 }
 
 uint32_t test_crc32(const uint8_t *data, size_t length) {
@@ -4830,6 +4840,89 @@ int main(const int argc, char **argv) {
     }
     expect(every_cut_atomic, "journal_append_every_power_cut_is_atomic");
 
+    // Pair every append cut with a second cut at each replay step. Recovery
+    // applies entries only to RAM, so the interrupted boot must not mutate
+    // flash; the following boot and commit must still succeed.
+    bool every_paired_cut_atomic = true;
+    bool replayed_committed_journal = false;
+    size_t paired_cut_count = 0;
+    for (size_t first_cut = 0;
+         every_paired_cut_atomic && first_cut <= append_mutations;
+         ++first_cut) {
+      fake_flash = base_flash;
+      reset_flash_failure();
+      fail_after_journal_replay_steps = static_cast<size_t>(-1);
+      if (fs_init() != 0 || !apply_change()) {
+        every_paired_cut_atomic = false;
+        break;
+      }
+      // The final case is a cut after the complete append, before replay.
+      reset_flash_failure(first_cut < append_mutations
+                              ? first_cut
+                              : static_cast<size_t>(-1));
+      const bool sync_ok = fs_sync() == 0;
+      reset_flash_failure();
+      journal_recovery_flash = fake_flash;
+
+      journal_replay_steps = 0;
+      if (fs_init() != 0 || !(old_state() || new_state()) ||
+          (sync_ok && !new_state())) {
+        every_paired_cut_atomic = false;
+        break;
+      }
+      const size_t replay_steps = journal_replay_steps;
+      replayed_committed_journal |= replay_steps > 2;
+
+      for (size_t second_cut = 0;
+           every_paired_cut_atomic && second_cut < replay_steps;
+           ++second_cut) {
+        fake_flash = journal_recovery_flash;
+        reset_flash_failure();
+        journal_replay_steps = 0;
+        fail_after_journal_replay_steps = second_cut;
+        bool second_cut_injected = false;
+        int second_init_status = -1;
+        try {
+          second_init_status = fs_init();
+        } catch (const SimulatedPowerCut &) {
+          second_cut_injected = true;
+        }
+        fail_after_journal_replay_steps = static_cast<size_t>(-1);
+        if (!second_cut_injected || flash_mutation_count != 0) {
+          std::fprintf(stderr,
+                       "paired_cut_injection first=%zu second=%zu status=%d "
+                       "injected=%u mutations=%zu steps=%zu\n",
+                       first_cut, second_cut, second_init_status,
+                       second_cut_injected ? 1u : 0u, flash_mutation_count,
+                       journal_replay_steps);
+          every_paired_cut_atomic = false;
+          break;
+        }
+        ++paired_cut_count;
+        reset_flash_failure();
+        if (fs_init() != 0 || !(old_state() || new_state()) ||
+            (sync_ok && !new_state())) {
+          std::fprintf(stderr,
+                       "paired_cut_recovery first=%zu second=%zu old=%u new=%u\n",
+                       first_cut, second_cut, old_state() ? 1u : 0u,
+                       new_state() ? 1u : 0u);
+          every_paired_cut_atomic = false;
+        }
+      }
+      if (every_paired_cut_atomic && old_state() &&
+          (!apply_change() || fs_sync() != 0 || fs_init() != 0 ||
+           !new_state())) {
+        std::fprintf(stderr, "paired_cut_retry first=%zu steps=%zu\n",
+                     first_cut, replay_steps);
+        every_paired_cut_atomic = false;
+      }
+    }
+    fail_after_journal_replay_steps = static_cast<size_t>(-1);
+    std::fprintf(stderr, "journal_paired_cuts=%zu\n", paired_cut_count);
+    expect(every_paired_cut_atomic && replayed_committed_journal &&
+               paired_cut_count > append_mutations,
+           "journal_append_and_replay_paired_power_cuts_are_atomic");
+
     // Fill the journal: it falls back to a full snapshot when full, then
     // journals again; the latest value always survives a restore.
     fake_flash = base_flash;
@@ -5180,6 +5273,220 @@ int main(const int argc, char **argv) {
              existed ? "write_committed_failure_preserves_previous_record"
                      : "write_committed_failure_preserves_absence");
     }
+  }
+
+  {
+    using jcvm::FlashMemory_Handler;
+    constexpr jcvm::fs::Tag scalar{3, {0xf2, 0x81, 0x01}};
+    constexpr jcvm::fs::Tag array{3, {0xf2, 0x81, 0x02}};
+    constexpr auto byte_array_type = jcvm::FieldType::FIELD_TYPE_ARRAY_BYTE;
+    constexpr uint16_t element_count = 4;
+    constexpr uint8_t replacement = 0x7e;
+    std::array<uint8_t, element_count + 3> old_array{
+        static_cast<uint8_t>(byte_array_type), 0, element_count,
+        0x10, 0x11, 0x12, 0x13};
+    auto new_array = old_array;
+    new_array[3] = replacement;
+
+    const auto state_is = [&](const uint8_t expected_scalar,
+                              const auto &expected_array) {
+      std::array<uint8_t, old_array.size()> actual{};
+      return FlashMemory_Handler::getPersistentField_Byte(scalar) ==
+                 expected_scalar &&
+             fs_read(array.value, array.len, actual.data(), actual.size()) == 0 &&
+             actual == expected_array;
+    };
+    const auto stage_update = [&]() {
+      if (!FlashMemory_Handler::beginAppletWriteTransaction()) return false;
+      try {
+        FlashMemory_Handler::setPersistentField_Byte(scalar, 0x22);
+        FlashMemory_Handler::writePersistentArrayRange(
+            array, byte_array_type, element_count, 0, 1, 1, &replacement, true);
+        return true;
+      } catch (jcvm::Exceptions) {
+        return false;
+      }
+    };
+
+    fake_flash.fill(0xff);
+    rp2350_fs_test_reset_persistent_transaction_state();
+    reset_flash_failure();
+    bool ready = fs_init() == 0;
+    if (ready) FlashMemory_Handler::setPersistentField_Byte(scalar, 0x11);
+    ready = ready &&
+            fs_write(array.value, array.len, old_array.data(), old_array.size()) ==
+                0 &&
+            fs_sync() == 0;
+    committed_flash = fake_flash;
+    ready = ready && stage_update();
+    reset_flash_failure();
+    const bool committed = ready && FlashMemory_Handler::commitPersistentWriteTransaction();
+    const size_t transaction_mutations = flash_mutation_count;
+    rp2350_fs_test_reset_persistent_transaction_state();
+    ready = committed && transaction_mutations != 0 && fs_init() == 0 &&
+            state_is(0x22, new_array);
+    expect(ready, "applet_transaction_commit_baseline");
+
+    bool every_cut_atomic = ready;
+    size_t transaction_cut_count = 0;
+    for (size_t cut = 0;
+         every_cut_atomic && cut <= transaction_mutations; ++cut) {
+      fake_flash = committed_flash;
+      rp2350_fs_test_reset_persistent_transaction_state();
+      reset_flash_failure();
+      if (fs_init() != 0 || !stage_update()) {
+        every_cut_atomic = false;
+        break;
+      }
+      // The final case is a cut after the complete commit, before reboot.
+      reset_flash_failure(cut < transaction_mutations
+                              ? cut
+                              : static_cast<size_t>(-1));
+      const bool commit_ok = FlashMemory_Handler::commitPersistentWriteTransaction();
+      reset_flash_failure();
+      rp2350_fs_test_reset_persistent_transaction_state();
+      if (fs_init() != 0) {
+        every_cut_atomic = false;
+        break;
+      }
+      const bool was_old = state_is(0x11, old_array);
+      const bool was_new = state_is(0x22, new_array);
+      if (!(was_old || was_new) || (commit_ok && !was_new)) {
+        every_cut_atomic = false;
+        break;
+      }
+      ++transaction_cut_count;
+      if (was_old && (!stage_update() ||
+                      !FlashMemory_Handler::commitPersistentWriteTransaction())) {
+        every_cut_atomic = false;
+        break;
+      }
+      rp2350_fs_test_reset_persistent_transaction_state();
+      if (fs_init() != 0 || !state_is(0x22, new_array)) {
+        every_cut_atomic = false;
+      }
+    }
+    rp2350_fs_test_reset_persistent_transaction_state();
+    std::fprintf(stderr, "applet_transaction_cuts=%zu\n", transaction_cut_count);
+    expect(every_cut_atomic && transaction_cut_count > transaction_mutations,
+           "applet_transaction_every_commit_power_cut_is_atomic_and_retries");
+  }
+
+  {
+    using jcvm::FlashMemory_Handler;
+    constexpr jcvm::fs::Tag scalar{3, {0xf2, 0x82, 0x01}};
+    constexpr jcvm::fs::Tag array{3, {0xf2, 0x82, 0x02}};
+    constexpr auto byte_array_type = jcvm::FieldType::FIELD_TYPE_ARRAY_BYTE;
+    constexpr uint16_t element_count = 4;
+    constexpr uint8_t replacement = 0x7e;
+    std::array<uint8_t, element_count + 3> old_array{
+        static_cast<uint8_t>(byte_array_type), 0, element_count,
+        0x10, 0x11, 0x12, 0x13};
+    auto new_array = old_array;
+    new_array[3] = replacement;
+
+    const auto array_state_valid = [&]() {
+      std::array<uint8_t, old_array.size()> actual{};
+      if (fs_read(array.value, array.len, actual.data(), actual.size()) != 0 ||
+          !std::equal(actual.begin(), actual.begin() + 3, old_array.begin())) {
+        return false;
+      }
+      for (size_t index = 3; index < actual.size(); ++index) {
+        if (actual[index] != old_array[index] &&
+            actual[index] != new_array[index]) {
+          return false;
+        }
+      }
+      return true;
+    };
+    const auto array_is_new = [&]() {
+      std::array<uint8_t, old_array.size()> actual{};
+      return fs_read(array.value, array.len, actual.data(), actual.size()) == 0 &&
+             actual == new_array;
+    };
+    const auto array_is_old = [&]() {
+      std::array<uint8_t, old_array.size()> actual{};
+      return fs_read(array.value, array.len, actual.data(), actual.size()) == 0 &&
+             actual == old_array;
+    };
+    const auto stage_update = [&]() {
+      if (!FlashMemory_Handler::beginAppletWriteTransaction()) return false;
+      try {
+        FlashMemory_Handler::setPersistentField_Byte(scalar, 0x22);
+        FlashMemory_Handler::writePersistentArrayRange(
+            array, byte_array_type, element_count, 0, 1, 1, &replacement, false);
+        return true;
+      } catch (jcvm::Exceptions) {
+        return false;
+      }
+    };
+
+    fake_flash.fill(0xff);
+    rp2350_fs_test_reset_persistent_transaction_state();
+    reset_flash_failure();
+    bool ready = fs_init() == 0;
+    if (ready) FlashMemory_Handler::setPersistentField_Byte(scalar, 0x11);
+    ready = ready &&
+            fs_write(array.value, array.len, old_array.data(), old_array.size()) ==
+                0 &&
+            fs_sync() == 0;
+    committed_flash = fake_flash;
+    ready = ready && stage_update();
+    reset_flash_failure();
+    const bool committed = ready && FlashMemory_Handler::commitPersistentWriteTransaction();
+    const size_t range_mutations = flash_mutation_count;
+    rp2350_fs_test_reset_persistent_transaction_state();
+    ready = committed && range_mutations != 0 && fs_init() == 0 &&
+            FlashMemory_Handler::getPersistentField_Byte(scalar) == 0x22 &&
+            array_is_new();
+    expect(ready, "non_atomic_array_range_commit_baseline");
+
+    bool every_cut_valid = ready;
+    size_t range_cut_count = 0;
+    size_t partial_count = 0;
+    for (size_t cut = 0; every_cut_valid && cut <= range_mutations; ++cut) {
+      fake_flash = committed_flash;
+      rp2350_fs_test_reset_persistent_transaction_state();
+      reset_flash_failure();
+      if (fs_init() != 0 || !stage_update()) {
+        every_cut_valid = false;
+        break;
+      }
+      reset_flash_failure(cut < range_mutations ? cut
+                                                : static_cast<size_t>(-1));
+      const bool commit_ok = FlashMemory_Handler::commitPersistentWriteTransaction();
+      reset_flash_failure();
+      rp2350_fs_test_reset_persistent_transaction_state();
+      if (fs_init() != 0) {
+        every_cut_valid = false;
+        break;
+      }
+      const uint8_t recovered_scalar =
+          FlashMemory_Handler::getPersistentField_Byte(scalar);
+      const bool scalar_valid = recovered_scalar == 0x11 || recovered_scalar == 0x22;
+      const bool complete_new = recovered_scalar == 0x22 && array_is_new();
+      if (!scalar_valid || !array_state_valid() || (commit_ok && !complete_new)) {
+        every_cut_valid = false;
+        break;
+      }
+      if (!array_is_new() && !array_is_old()) ++partial_count;
+      ++range_cut_count;
+      if (!stage_update() || !FlashMemory_Handler::commitPersistentWriteTransaction()) {
+        every_cut_valid = false;
+        break;
+      }
+      rp2350_fs_test_reset_persistent_transaction_state();
+      if (fs_init() != 0 ||
+          FlashMemory_Handler::getPersistentField_Byte(scalar) != 0x22 ||
+          !array_is_new()) {
+        every_cut_valid = false;
+      }
+    }
+    rp2350_fs_test_reset_persistent_transaction_state();
+    std::fprintf(stderr, "non_atomic_array_cuts=%zu partial_arrays=%zu\n",
+                 range_cut_count, partial_count);
+    expect(every_cut_valid && range_cut_count > range_mutations,
+           "non_atomic_array_range_cuts_preserve_valid_values_and_retry");
   }
 
   {

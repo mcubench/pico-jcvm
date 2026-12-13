@@ -129,7 +129,11 @@ normal image where practical. Measure before optimizing.
   Validated (`20261213-0915-capin12-offline-parser`): 4,225 parser checks over
   100,000 fuzz inputs and 48 corpus files, plus 75 Export/CP, 27 PC, 12 method-body
   and 20 truncated class/interface checks pass under the configured sanitizers.
-  Remaining packed-read audit and CAPIN-01-owned physical malformed LOAD stay open.
+  The packed-read audit found order/version-dependent Descriptor `this_class_ref`
+  admission; final Class record-start validation now rejects it for CAP 2.1–2.3.
+  Reordered/versioned red/green regressions and 4,231 parser checks pass
+  (`20261213-1018-capin12-descriptor-classrefs`). CAPIN-01-owned physical
+  malformed LOAD and independent review stay open.
 
 ### RV-20261103-28
 
@@ -240,6 +244,11 @@ normal image where practical. Measure before optimizing.
 
 ### PROFILE-01
 
+- [x] APDUException, ISOException and SystemException constructors use native
+  dispatch (`20261213-0828-framework-exception-constructors`).
+  CardRuntimeException construction and getReason use native dispatch.
+  The RMI fixture also checks the inherited APDUException reason
+  (`20261213-0825-cardruntimeexception-native`).
   Both UserException constructors use native dispatch with the existing
   zero and supplied reasons (`20261213-0823-userexception-constructors`).
 - [ ] Preserve CardException reason writes across transaction abort. The
@@ -419,7 +428,13 @@ for formal applicability and judgments.
   corpus identity, controlled returns, follow-up service and sanitizer
   scope. Track release fuzz budgets under SP-RELEASE-EVIDENCE.
 - [ ] **SP-NVM-RECOVERY-MODEL · TX-11 / SEC_INV_010/022.** Host snapshot
-  repair interruption is covered (`804ff26a`). Extend the
+  repair interruption is covered (`804ff26a`); 517 paired journal
+  append/replay cuts passed with read-only recovery and usable retry
+  (`20261213-0941-nvm-paired-journal-cuts`). The native applet scalar/array
+  begin/commit path also passed 257 commit cuts with old-state retry
+  (`20261213-1042-nvm-applet-transaction-cuts`). Non-atomic array ranges passed
+  257 cuts with valid old/new/mixed-element acceptance and full retry; no mixed
+  array occurred (`20261213-1052-nvm-nonatomic-array-cuts`). Extend the
   [recovery matrix](docs/security/nvm-recovery-model.md) for paired journal
   cuts, applet commit and allocation, non-atomic operations, PIN charging
   and secure-channel ordering. Coordinate INSTALL with DR-09-INSTALL and
@@ -786,6 +801,7 @@ without changing independent or formal verdicts.
   fresh GP registry entries for cleanup and log identity before fixture
   deployment (`20261212-1419-sio-wrapper-cleanup`). Offline checks pass.
   Confirm on the next identified normal-image physical run.
+  Registry matcher errors fail preflight and final cleanup (20261213-1032-gp-registry-matcher); invalid regex regressions pass.
   December 13 finding 2 implemented (`20261213-0736-dr13-wrapper-listings`):
   nine wrappers require successful initial/final GP listings, failed final
   reads now produce `CLEANUP_FAIL`, and `RawLoadCodeProbe` deletes only packages
@@ -895,6 +911,7 @@ See the [review](docs/archive/review_20261106.md) and [detailed cases](.agent/ar
 - [ ] **RV-20261106-46 — Avoid owning-array reconstruction for each persistent element check.** P2; owner: API-01 / PERSIST-01 / HARD-01. Preserve header/type/size/provenance validation with bounded metadata access. Measure increasing primitive/reference scans, allocator calls, temporary bytes and latency; reference validation currently initializes an entire owner vector per element. Cover low-memory reads and malformed records with secure checks enabled. Implemented: element checks decode the record header in place, with zero allocations per access, a low-memory write, and malformed and transient records refused; host, VPCD and 07E7 pass (`20261212-0908-rv46-array-header-decode`); awaiting independent review. [R46](docs/archive/review_20261106.md#r46--p2-persistent-array-element-validation-allocates-a-temporary-array-on-every-access)
 
 - [ ] **RV-20261106-47 — Invalidate transaction-created object references on abort or force safe session recovery.** P2; owner: PERSIST-02/03 / CTX-01 / HARD-01. Track allocation lifetime through native runtime state. Test aliases in locals/transient arrays, abort, null comparison and dereference, preexisting objects, commit and nested/SIO returns; prove stale handles cannot alias later allocations. Ordinary record rollback alone does not close this. Applet-level evidence (`20261212-1303-rv47-abort-references-physical`, execution-budget fixture INS 0C): after abort, a transaction-created transient array, a persistent array returned by a callee, a local alias, a pre-existing transient `Object[]` entry are null, and a persistent field is restored; a preexisting object stays usable. On 07E7, after `requestObjectDeletion`, new arrays hold no residual contents and the abort repeats. Implemented (`20261212-2034-rv47-abort-alias-reuse`): abort cleanup now scans foreign-context stacks without clearing their current-owner references. The native regression fails before the fix and proves the client alias is null before coordinated GC reclaims and exactly reuses the numeric handle. Same-CAP nested SIO returns pass abort/null-dereference and commit checks on VPCD and normal 07E7; the original physical abort suite, full cycle and fixture pins pass. Awaiting independent review. [R47](docs/archive/review_20261106.md#r47--p2-transaction-abort-leaves-references-to-newly-allocated-objects-usable)
+  Host controls cover matching explicit foreign owner, unrelated owner with the same handle, and committed results (20261213-1043-rv47-saved-root-controls).
   December 13 finding 6 implemented (`20261213-0808-dr13-root-return-abort`):
   abort cleanup also invalidates a matching root SIO return under the existing
   owner rules. The native regression failed before the fix and now proves both
@@ -910,6 +927,8 @@ See the [review](docs/archive/review_20261106.md) and [detailed cases](.agent/ar
 - [ ] **RV-20261106-50 — Keep generic NonAtomic writes outside applet rollback.** P2; owner: PERSIST-02/03 / PROFILE-01. EE11 verified byte/short/int rollback, overlap and oversized writes in scoped cases. Oversized byte readback passed across firmware reboot. Complete remaining orderings, restore and actual USB power-removal checks with profiling flash traffic. [R50](docs/archive/review_20261106.md#r50--p2-generic-nonatomic-copy-and-fill-participate-in-applet-rollback)
 
 - [ ] **RV-20261106-55 — Validate loaded-library dependency readiness before applet execution.** Implemented via CAPIN-01 (bounded eight-slot dependency-closure worklist). P2; owner: GP-01 / PROFILE-01 / HARD-01. A→B→C missing, version-mismatch and present-C cases passed on VPCD and 07E7 (`20261212-0848-rv55-dependency-versions`). The remaining acceptance passed (`20261213-0658-rv55-indirect-closure`): C is referenced only by B's method bytecode, absent C refuses INSTALL with 6A88, resident C permits it, a B↔C cycle is refused at LOAD with 6A80, and loading corrected C then permits INSTALL in the same session. All 10 VPCD cases and all three normal-image 07E7 scenarios passed with cleanup; fixture pins passed 102/102. Awaiting independent review. [R55](docs/archive/review_20261106.md#r55--p2-install-preflight-does-not-validate-the-dependency-closure-of-loaded-libraries)
+
+  VPCD compares the package registry before and after the rejected cycle, then verifies corrected LOAD and INSTALL (20261213-1102-rv55-cycle-registry).
 
 - [ ] **RV-20261106-57 — Define and validate ECDSA with enabled transient EC private keys.** P2; owner: API-03 / PROFILE-01 / CTX-03. Native signing accepts persistent, clear-on-reset and clear-on-deselect private keys. The host applet suite independently verifies SHA-256 and SHA-384 signatures across the three lifetimes, checks the clearing and survival events, and verifies fresh signatures after reloading the same key. Archived F42D case 178 confirms selected-context clear-on-deselect signing. The full matrix passed 22/22 on 07E7 with real card resets (`20261212-0910-rv57-ecdsa-lifetimes-physical`, `tools/test-asymm-crypto-pcsc <reader> 'ECDSA key lifetime'`); awaiting independent review. [R57](docs/archive/review_20261106.md#r57--p2-ecdsa-initialization-rejects-enabled-transient-ec-private-key-types)
 

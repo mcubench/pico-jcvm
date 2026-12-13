@@ -92,18 +92,24 @@ pcsc_refresh_if_reader_missing() {
 # disarmed until absence is proven, and never turn a failed final read into PASS.
 # gp_listing retains the verified initial registry for existing-instance users.
 gp_require_absent() {
-  local pattern="$1"
+  local pattern="$1" match_status=0
   gp_listing="$(gp --list 2>&1)" || die "initial GPPro list failed"
-  if grep -Eq "${pattern}" <<<"${gp_listing}"; then
-    die "fixture package already installed; refusing to replace it"
-  fi
+  grep -Eq -- "${pattern}" <<<"${gp_listing}" || match_status=$?
+  case "${match_status}" in
+    0) die "fixture package already installed; refusing to replace it" ;;
+    1) return 0 ;;
+    *) die "initial GPPro registry pattern match failed" ;;
+  esac
 }
 
 gp_cleanup_check() {
-  local label="$1" pattern="$2" listing
-  if listing="$(gp --list 2>&1)" && ! grep -Eq "${pattern}" <<<"${listing}"; then
-    printf '%s:CLEANUP_PASS\n' "${label}" | tee -a "${log}"
-    return 0
+  local label="$1" pattern="$2" listing match_status=0
+  if listing="$(gp --list 2>&1)"; then
+    grep -Eq -- "${pattern}" <<<"${listing}" || match_status=$?
+    if [[ "${match_status}" == 1 ]]; then
+      printf '%s:CLEANUP_PASS\n' "${label}" | tee -a "${log}"
+      return 0
+    fi
   fi
   printf '%s:CLEANUP_FAIL\n' "${label}" | tee -a "${log}"
   return 1

@@ -162,6 +162,11 @@ public final class CounterImpl extends CardRemoteObject implements Counter {
   }
 
   public void throwCardRuntimeReason() {
+    CardRuntimeException exception = new CardRuntimeException((short)0xFEDC);
+    CardRuntimeException subclass = new APDUException((short)0x4321);
+    if (exception.getReason() != (short)0xFEDC || subclass.getReason() != (short)0x4321) {
+      ISOException.throwIt((short)0x6F03);
+    }
     CardRuntimeException.throwIt((short)0x1234);
   }
 

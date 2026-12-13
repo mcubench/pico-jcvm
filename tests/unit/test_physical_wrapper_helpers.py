@@ -132,7 +132,14 @@ def main() -> int:
     result = helper("absent", 'gp_cleanup_check TEST "PKG: A000000151000006 "')
     check(result.returncode == 0 and "TEST:CLEANUP_PASS" in result.stdout,
           f"clean final listing refused:\n{result.stdout}")
-    print(f"TEST:SUMMARY pass={len(WRAPPERS) + 7 + check_install_budget()} fail=0")
+    result = helper("absent", 'gp_require_absent "["')
+    check(result.returncode != 0 and "registry pattern match failed" in result.stdout,
+          f"initial matcher failure accepted:\n{result.stdout}")
+    result = helper("absent", 'gp_cleanup_check TEST "["')
+    check(result.returncode != 0 and "TEST:CLEANUP_FAIL" in result.stdout and
+          "TEST:CLEANUP_PASS" not in result.stdout,
+          f"final matcher failure reported success:\n{result.stdout}")
+    print(f"TEST:SUMMARY pass={len(WRAPPERS) + 9 + check_install_budget()} fail=0")
     return 0
 
 
