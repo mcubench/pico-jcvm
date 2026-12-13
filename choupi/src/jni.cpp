@@ -2693,6 +2693,15 @@ std::shared_ptr<JC_Instance> frameworkInstance(Context &context,
   return instance;
 }
 
+std::shared_ptr<JC_Instance> requireCardException(jref_t receiver) {
+  if (receiver.isNullPointer()) throw Exceptions::NullPointerException;
+  auto instance = frameworkInstance(
+      Context::getActiveContext(), receiver,
+      ROM_CLASS_EXPORT_TOKEN_JAVACARD_FRAMEWORK_CARDEXCEPTION);
+  if (!instance) throw Exceptions::SecurityException;
+  return instance;
+}
+
 std::shared_ptr<JC_Array> aidBytes(Context &context, jref_t reference) {
   const auto instance = frameworkInstance(
       context, reference, ROM_CLASS_EXPORT_TOKEN_JAVACARD_FRAMEWORK_AID);
@@ -2786,13 +2795,14 @@ void copyAIDRange(Context &context, JC_Array &source, jshort_t source_offset,
 }
 } // namespace
 
+void javacard_framework_CardException_init(jref_t receiver, jshort_t reason) {
+  requireCardException(receiver)->setField_Short(
+      ROM_FIELD_INDEX_JAVACARD_FRAMEWORK_CARDEXCEPTION_CARDEXCEPTION_REASON,
+      reason);
+}
+
 jshort_t javacard_framework_CardException_getReason(jref_t receiver) {
-  if (receiver.isNullPointer()) throw Exceptions::NullPointerException;
-  const auto instance = frameworkInstance(
-      Context::getActiveContext(), receiver,
-      ROM_CLASS_EXPORT_TOKEN_JAVACARD_FRAMEWORK_CARDEXCEPTION);
-  if (!instance) throw Exceptions::SecurityException;
-  return instance->getField_Short(
+  return requireCardException(receiver)->getField_Short(
       ROM_FIELD_INDEX_JAVACARD_FRAMEWORK_CARDEXCEPTION_CARDEXCEPTION_REASON);
 }
 

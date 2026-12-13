@@ -229,6 +229,8 @@ normal image where practical. Measure before optimizing.
 
 ### PROFILE-01
 
+  CardException construction also uses native dispatch. The RMI fixture
+  checks its inherited reason in UserException (`20261213-0819-cardexception-constructor`).
   CardException.getReason uses native dispatch with the existing checked
   framework receiver lookup (`20261213-0817-cardexception-getter`).
   The CardException baseline checks a negative constructor reason, a positive

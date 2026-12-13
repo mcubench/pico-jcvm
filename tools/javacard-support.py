@@ -666,6 +666,7 @@ def emit(config: dict[str, bool], out_dir: Path, profile: str) -> None:
             "java/io|IOException|IOException/<init>()V|instance",
             "java/rmi|RemoteException|RemoteException/<init>()V|instance",
             "javacard/framework|APDU|APDU/<init>()V|instance",
+            "javacard/framework|CardException|CardException/<init>(S)V|instance",
             "javacard/framework|CardException|CardException/getReason()S|instance",
             "javacard/framework|Applet|Applet/<init>()V|instance",
             "javacard/framework|JCSystem|JCSystem/<init>()V|instance",

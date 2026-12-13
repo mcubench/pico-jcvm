@@ -47651,3 +47651,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The unchanged getter signature dispatches in C++. The RMI fixture still returned `822112349000`.
 - Decision: Continue with the constructor. Treat the reason setter's transaction semantics separately. The physical cycle preserved installed storage.
 - Artifacts/logs: `build/card-exception-native-{arm-warm,rmi,cycle}.log`; normal max_crypto development UF2 SHA-256 `055ccc7f574d55d660b67a97a9a13281e20379f4a291fbeb9cb675801ff89829`.
+
+## 2026-12-13 Move CardException construction to native dispatch
+
+- Step-Id: `20261213-0819-cardexception-constructor`
+- Task: PROFILE-01 · INV-03
+- When: '2026-12-13 08:19 CET' - '2026-12-13 08:22 CET'
+- Model: `GPT-6`
+- Change: Initialize the generated short reason field through the native constructor. Reuse the checked receiver lookup from getReason. Extend the RMI fixture to check initialization through UserException.
+- Validation: 19 support tests passed. The isolated normal max_crypto warm ARM build was warning-free. RMI and interface suites passed 44 and 3 VPCD checks. The isolated full VM cycle on 22A9DEAAA3D09795 passed with 18 runtime checks and no faults.
+- Result: The unchanged constructor signature dispatches in C++. Both CardException and UserException expose the initialized reasons, and the fixture returned `822112349000`.
+- Decision: Continue with the reason setter after checking the exception reason's transaction contract. The physical cycle preserved installed storage.
+- Artifacts/logs: `build/card-exception-init-{arm-warm,rmi,cycle}.log`; normal max_crypto development UF2 SHA-256 `7582018bc4ef3afd191b4884f3908b759fc48c7aafd96652bb479cd5119fd55b`.
