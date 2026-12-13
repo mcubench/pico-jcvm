@@ -47494,3 +47494,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: 350 concrete Java signatures remain, including five in internal boot and runtime packages. This is a generator inventory. It does not independently decode the linked ROM.
 - Decision: Continue the INV-03 migrations. No sources used by firmware changed in this step.
 - Artifacts/logs: `artifacts/logs/profile01-rom-inventory-{20261213.txt,arm-20261213.log}`; normal development UF2 SHA-256 `0a49029488b75799e16d32a513e3abba5ffc4660b5363fe5d73feba6091aae6e`.
+
+## 2026-12-13 Move empty math utility constructors to native dispatch
+
+- Step-Id: `20261213-0753-native-math-constructors`
+- Task: PROFILE-01 · INV-03
+- When: '2026-12-13 07:53 CET' - '2026-12-13 07:55 CET'
+- Model: `GPT-6`
+- Change: Bind the existing BCDUtil and ParityBit constructors to empty C++ functions. The Java bodies only called Object.<init>().
+- Validation: 19 support tests passed. A concurrent image-identity change blocked shared CMake configuration. An isolated main checkout with the scoped patch passed the normal max_crypto ARM warm build without warnings. Both unchanged signatures route to native dispatch.
+- Result: The 22A9DEAAA3D09795 development cycle verified flash via the CDC BOOTSEL fallback and reported CYCLE:PASS with 18 TEST:PASS choupi_runtime records. The serial log contained no faults or failed tests.
+- Decision: Continue the INV-03 migration. This storage-preserving bring-up did not exercise the constructors from an empty-card CAP campaign.
+- Artifacts/logs: `build/native-math-isolated-{arm-warm,cycle}.log`; normal max_crypto UF2 SHA-256 `9786c95bb7ae2cdde7665abd61b0ec562f697e5eabe749823e010028c4a1052b`.

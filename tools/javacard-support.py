@@ -670,6 +670,8 @@ def emit(config: dict[str, bool], out_dir: Path, profile: str) -> None:
             "javacard/framework|JCSystem|JCSystem/<init>()V|instance",
             "javacard/framework|Util|Util/<init>()V|instance",
             "javacardx/apdu/util|APDUUtil|APDUUtil/<init>()V|instance",
+            "javacardx/framework/math|BCDUtil|BCDUtil/<init>()V|instance",
+            "javacardx/framework/math|ParityBit|ParityBit/<init>()V|instance",
             "javacard/framework|Applet|Applet/select()Z|instance",
             "javacard/framework/service|BasicService|BasicService/<init>()V|instance",
             "javacard/framework/service|BasicService|BasicService/processDataIn(Ljavacard/framework/APDU;)Z|instance",
