@@ -47506,3 +47506,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The 22A9DEAAA3D09795 development cycle verified flash via the CDC BOOTSEL fallback and reported CYCLE:PASS with 18 TEST:PASS choupi_runtime records. The serial log contained no faults or failed tests.
 - Decision: Continue the INV-03 migration. This storage-preserving bring-up did not exercise the constructors from an empty-card CAP campaign.
 - Artifacts/logs: `build/native-math-isolated-{arm-warm,cycle}.log`; normal max_crypto UF2 SHA-256 `9786c95bb7ae2cdde7665abd61b0ec562f697e5eabe749823e010028c4a1052b`.
+
+## 2026-12-13 Move empty external and framework utility constructors to native dispatch
+
+- Step-Id: `20261213-0756-native-utility-constructors`
+- Task: PROFILE-01 · INV-03
+- When: '2026-12-13 07:56 CET' - '2026-12-13 07:58 CET'
+- Model: `GPT-6`
+- Change: Bind Memory, StringUtil, ArrayLogic, BERTag and BERTLV constructors to native dispatch. Each generated body only called Object.<init>().
+- Validation: 19 support tests passed. The isolated normal max_crypto ARM warm build passed without warnings. The dispatcher includes all five signatures. The ROM inventory reports 322 native and 344 concrete Java signatures for the isolated inputs.
+- Result: 22A9DEAAA3D09795 passed the full VM cycle with 18 runtime checks and no faults.
+- Decision: Continue the INV-03 migration. This development cycle preserved installed storage.
+- Artifacts/logs: `build/native-utility-isolated-{arm-warm,cycle}.log`; normal max_crypto UF2 SHA-256 `9c4187cb7aa2c77a73085ddd54f241e667efe84165a01fa2fec54bca8901e132`.

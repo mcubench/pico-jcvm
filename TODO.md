@@ -230,6 +230,8 @@ normal image where practical. Measure before optimizing.
   `BasicService.setProcessed` is native and passed the normal-image Service checks (`20261212-2037-basic-service-processed-results`).
   **In progress (Codex, 2026-12-12).** Move BasicService.receiveInData to native dispatch and verify incoming-state behavior on the normal image.
   The empty BCDUtil and ParityBit constructors use native dispatch (`20261213-0753-native-math-constructors`).
+  The empty Memory, StringUtil, ArrayLogic, BERTag and BERTLV constructors
+  also use native dispatch (`20261213-0756-native-utility-constructors`).
   The refreshed normal max_crypto generator inventory counts 350 concrete
   Java signatures and 316 native dispatch signatures, including internal
   packages. Rerun with `python3 tools/rom-api-inventory.py` after the ARM build.
