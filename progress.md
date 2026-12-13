@@ -49008,3 +49008,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The committed tree matches the tested working-tree code for this hunk.
 - Decision: Corrective commit rather than amend, per the no-amend rule. Lesson: stage partial hunks with `git add -p` or text-match edits against HEAD, not `-U0` line numbers from a diff against a modified tree.
 - Artifacts/logs: see the clean-checkout build line in the next record.
+
+- Step-Id: `20261213-3050-sibling-frame-restore-hw`
+- Task: CTX-SIBLING-CALLEE-INSTANCE · hardware regression of `20261213-3030-sibling-callee-frame-restore` and `20261213-3040-sibling-frame-restore-placement-fix`
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: None. Clean-checkout verification and hardware run.
+- Validation: Detached clean worktree of `e26bc698` with submodules at their pins. `./tools/build arm --profile max_crypto`: normal, profiling OFF, no C/C++ warnings. On its PC emulator: nested-callbacks mode 9/9, `test-sio-cross-aid-vpcd` 35/35, 11/11, 1/1. `./tools/cycle choupi --profile max_crypto --chipid 22A9DEAAA3D09795`: `CYCLE:PASS`, UF2 SHA-256 `e77a3ef297d50d1fd70222821c27b09d3ed55c9fdfbda74bd0e850d8ad15e1ee`. Reader `Pico 2 CHOUPI CCID [JCVM CCID] (22A9DEAAA3D09795) 03 00`. `test-sio-cross-aid-physical`: PASS, cleanup PASS. `test-sio-nested-physical`: 37 vectors, cleanup PASS. `test-cap-malformed-physical`: 36 images PASS. `test-jcsystem-transaction-physical`: PASS, cleanup PASS.
+- Result: No regression in the physical SIO, nested, malformed-CAP and transaction suites with instance-AID keying and the frame restore.
+- Decision: The sibling-instance vectors exist only in the VPCD nested-callbacks mode, so this run proves no regression, not the new behaviour. The extra `Frame` words were not measured on the ARM image. Independent review remains.
+- Artifacts/logs: `artifacts/logs/cycle-choupi-20261213T213735Z.log`, `artifacts/logs/sio-cross-aid-physical-20261213T213811Z.log`, `artifacts/logs/sio-nested-physical-20261213T213825Z.log`, `artifacts/logs/jcsystem-transaction-physical-20261213T213912Z.log`, `artifacts/logs/clean-checkout-e26bc698-build-provenance.txt`

@@ -12,6 +12,8 @@ A live run entry must name the chip, run ID and work. A runner started with
 
 ## Last recorded physical evidence
 
+- 22A9DEAAA3D09795 (reader suffix `03 00`) passed the runtime cycle, cross-AID SIO, 37-APDU nested SIO, 36-image malformed-CAP and JCSystem transaction physical suites with cleanup on a clean-checkout normal max_crypto image of `e26bc698`, UF2 `e77a3ef2…e1ee` (`20261213-3050-sibling-frame-restore-hw`). The token now runs it.
+
 - 22A9DEAAA3D09795 (reader suffix `03 00`) passed the runtime cycle, the cross-AID
   SIO suite, the 37-APDU nested SIO replay and the 36-image malformed-CAP suite with
   cleanup on a clean-checkout normal max_crypto image of `829aafa4`, UF2
