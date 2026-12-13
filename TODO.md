@@ -395,6 +395,10 @@ normal image where practical. Measure before optimizing.
 - [ ] **SEC-INTEGRATION-GP03.** Reassess the OwnerPIN portion of SEC_INV_022.
   The SCP03 portion passed independent review. The GP03-LIMIT-WEAR-20261129
   decision and GP-LOCKED-CLEANUP are recorded in the archive.
+  Offline evidence (`20261213-1112-nvm-scp03-charge-cuts`): 257 cuts through
+  real `externalAuthenticate` preserve an old/new durable charge, refuse the
+  attempt without an active session, and retry after recovery. OwnerPIN
+  charge/comparison ordering and physical power removal remain open.
 - [ ] **ONCARD-BCV (future project, user decision 2026-11-30).** Plan the
   on-card verifier for uploaded CAPs (INV-18 and inventory G8). Assess LOAD
   type/stack verification versus targeted structural checks, device RAM/time,
@@ -675,6 +679,8 @@ N4 follows B2 and the current-image regression comparisons.
   (`20261211-2218-rev6-tracker-evidence`). The stack checks passed 19/19.
   Formal statuses remain with the designated reviewers.
 - [ ] Settle the CCID ABORT disagreement on hardware (REVIEW-CCID-ABORT-20261206). **Offline cases implemented; blocked on owner USB/pcscd access (Kimi, `20261212-1955-ccid-abort`).** Normal 07E7 UF2 `9ad3c98d…9537` passed the cycle, but libusb could not open the token and no ABORT request was sent. Long-command control and idle/stalled raw cases are ready; bulk ABORT during a long command remains.
+
+  The in-flight control verdict requires a STALL within the measured APDU interval (20261213-1105-ccid-abort-timing). Bulk behavior still needs separate wire evidence.
 
 ## Daily review follow-ups
 

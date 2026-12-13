@@ -48250,3 +48250,26 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: Merged `tools/test-persistent-transaction` and `tools/test-rp2350-fs-overlay` both report `TEST:SUMMARY fail=0`. A warning-free normal max_crypto ARM build and `CYCLE:PASS target=choupi firmware=jcvm profile=max_crypto mode=normal` passed 18 runtime checks on UF2 `3223a8da6df63fed44096babe51294c7c4db41cb01ad2641fc4febf1e4ff3828`, image ID `980FAE79BE9C97B7567E86CBCCB750A3`, source `9286628e`. No-debug traces pass on the exact hash. Exact-reader physical identity matched the UF2, profile, mode, image ID and CPLC source; the current full transaction suite passed 76 checks with `JC_SYSTEM_PHYSICAL:CLEANUP_PASS`. All 102 fixture pins verify.
 - Result: DR-12-LEGACY-MIGRATION scoped implementation, independent review and normal acceptance are complete. The F42D reservation is cleared. Direct physical legacy replay and exact legacy FS_APDU sync/journal metrics were not measured because no pre-migration storage exists; this remains a PERSIST-02 evidence limitation, not a claimed hardware legacy-replay pass. No formal security verdict changed.
 - Artifacts/logs: `artifacts/logs/dr12-legacy-merged-{host,overlay,arm-clean,cycle,no-debug,physical}.log`, `artifacts/logs/cycle-choupi-20261213T102338Z.log`, `artifacts/logs/jcsystem-transaction-physical-20261213T102511Z.log`.
+
+## 2026-12-13 Require measured overlap for CCID control ABORT
+
+- Step-Id: `20261213-1105-ccid-abort-timing`
+- Task: REVIEW-CCID-ABORT-20261206 · INV-27
+- When: 2026-12-13 11:05 CET
+- Model: GPT-6
+- Change: Bound and cancel the delayed control transfer, log host timestamps for the transfer and Java transmit call, and require the complete STALL exchange inside the call interval. Remove the bulk verdict from the control-only run.
+- Validation: `python3 tests/unit/test_ccid_abort_timing.py` passed, including a STALL after command completion and one spanning the end boundary. The CLI refused a 2001 ms delay and the Java probe compiled through tools/env. Security requirements check passed.
+- Result: An eventual STALL and an eventual successful APDU cannot pass without measured timing evidence.
+- Decision: Coordinated USB access and separate bulk evidence remain pending. No USB transfer was sent during offline validation.
+- Artifacts/logs: `tests/unit/test_ccid_abort_timing.py`.
+
+## 2026-12-13 Model SCP03 failed-authentication charge cuts 6 minutes
+
+- Step-Id: `20261213-1112-nvm-scp03-charge-cuts`
+- Task: SP-NVM-RECOVERY-MODEL · SEC-INTEGRATION-GP03 / SEC_INV_022
+- When: '2026-12-13 11:06 CET' - '2026-12-13 11:12 CET'
+- Model: `Kimi`
+- Change: Link the real SCP03 implementation into the RP2350 overlay test and exercise a wrong-cryptogram `externalAuthenticate` at every steady-state journal charge mutation plus immediately after its final byte. Require refusal without an active session, old-or-new durable counter state, and one further durable charge on retry. No firmware source changed.
+- Validation: `tools/test-rp2350-fs-overlay` passed 188 checks with `scp03_charge_cuts=257` and `TEST:SUMMARY fail=0`; all prior 517 paired journal, 257 applet transaction and 257 non-atomic array cuts still pass. `tools/test-scp03-keys` passed 34/34. No new ARM build or hardware cycle applies to this test-only step.
+- Result: every interrupted attempt was refused and no secure channel became active. Recovery produced counter zero/absent or one, the post-final-byte case retained one, and every retry reached the next durable value across reboot. OwnerPIN charge/comparison ordering and physical tear evidence remain open. No persistence implementation changed, so new flash-byte metrics do not apply.
+- Artifacts/logs: `build/tests/unit/rp2350-fs-overlay/latest.log`.

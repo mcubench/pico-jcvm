@@ -31,8 +31,10 @@ a runner started with `PICO_JCVM_PCSC_OWN_RUN=<Step-Id>` ignores only that entry
   `20261213-1018-capin12-descriptor-classrefs` (`CYCLE:PASS`, 18 runtime checks).
   Descriptor `this_class_ref` validation now uses final Class record starts for
   CAP 2.1–2.3 in either component order; 4,231 parser checks and all structural
-  controls passed. Host cuts passed 517 paired journal, 257 applet commit and
-  257 non-atomic range cases with recovery/retry; replay wrote no flash. All ordinary native crypto
+  controls passed. Host cuts passed 517 paired journal, 257 applet commit,
+  257 non-atomic range and 257 real SCP03 charge cases with recovery/retry;
+  replay wrote no flash and interrupted SCP03 attempts never activated a session.
+  All ordinary native crypto
   factories accepted `externalAccess=true` through cross-AID SIO; the retained
   digest passed owner-deselect and firmware-reset checks with cleanup. The
   INSTALL-budget oracle refused a spinning install with 6A80 after 5,458 ms,

@@ -22,6 +22,19 @@ VID = 0x2E8A
 PID = 0x0009
 DEVICE_DESCRIPTOR_REQUEST = (0x80, 0x06, 0x0100, 0x0000, 18)
 REQUEST_INTERVAL_SECONDS = 0.02
+MAX_ABORT_DELAY_MS = 2000
+
+
+def abort_during_command(
+    result: int | None,
+    transfer_times: tuple[int, int] | None,
+    command_times: tuple[int, int] | None,
+) -> bool:
+    if result != -9 or transfer_times is None or command_times is None:
+        return False
+    transfer_start, transfer_end = transfer_times
+    command_start, command_end = command_times
+    return command_start < transfer_start <= transfer_end < command_end
 
 
 class DeviceDescriptor(ctypes.Structure):
@@ -230,8 +243,9 @@ def main() -> int:
         parser.error("--serial must be ASCII")
     if args.preflight_seconds < 0:
         parser.error("--preflight-seconds must not be negative")
-    if args.abort_after_start_ms is not None and args.abort_after_start_ms < 0:
-        parser.error("--abort-after-start-ms must not be negative")
+    if (args.abort_after_start_ms is not None and
+            not 0 <= args.abort_after_start_ms <= MAX_ABORT_DELAY_MS):
+        parser.error(f"--abort-after-start-ms must be between 0 and {MAX_ABORT_DELAY_MS}")
     if args.preflight_seconds and args.abort_after_start_ms is not None:
         parser.error("--abort-after-start-ms cannot be combined with preflight-only mode")
     if args.preflight_seconds == 0 and not args.reader_name:
@@ -249,16 +263,23 @@ def main() -> int:
     apdu_seen = False
     apdu_finished = False
     abort_result = None
+    abort_times = None
+    command_times = None
     abort_thread = None
+    command_done = threading.Event()
     traffic.start()
 
     def send_abort():
-        nonlocal abort_result
-        time.sleep(args.abort_after_start_ms / 1000)
+        nonlocal abort_result, abort_times
+        if command_done.wait(args.abort_after_start_ms / 1000):
+            return
         empty = (ctypes.c_uint8 * 1)()
+        start = time.time_ns()
         abort_result = libusb.libusb_control_transfer(
             handle, 0x21, 0x01, 0, 2, empty, 0, 2000)
+        abort_times = start, time.time_ns()
         print(f"CCID_ABORT:CONTROL result={abort_result} "
+              f"transfer_ns={abort_times[0]},{abort_times[1]} "
               "request_type=0x21 request=0x01 interface=2", flush=True)
 
     if args.preflight_seconds:
@@ -301,10 +322,15 @@ def main() -> int:
                     abort_thread = threading.Thread(target=send_abort)
                     abort_thread.start()
             if "TEST:PASS RSA 3072-bit generation and signature" in line:
+                command_done.set()
+                if " transmit_ns=" in line:
+                    start, end = line.rsplit(" transmit_ns=", 1)[1].split(",")
+                    command_times = int(start), int(end)
                 traffic.mark_apdu(False)
                 apdu_finished = True
         test_status = process.wait()
     finally:
+        command_done.set()
         if abort_thread is not None:
             abort_thread.join()
         failures, during_apdu, drain_success, apdu_duration_ms = \
@@ -337,13 +363,11 @@ def main() -> int:
     if args.abort_after_start_ms is not None:
         # Characterization, not a CCID-05 compliance pass: the current image
         # rejects ABORT with STALL and the in-flight operation still completes.
-        abort_observed = abort_result == -9 and apdu_finished
+        abort_observed = abort_during_command(abort_result, abort_times, command_times)
         print(f"TEST:{'PASS' if abort_observed else 'FAIL'} "
               f"control ABORT during long command returns STALL; APDU recovers "
-              f"(result={abort_result})", flush=True)
-        if abort_observed:
-            print("CCID_ABORT:MISSING_STATE_MACHINE control_request=STALL "
-                  "bulk_0x72=slot_status_only", flush=True)
+              f"(result={abort_result} transfer_ns={abort_times} "
+              f"command_ns={command_times})", flush=True)
     return 0 if (test_status == 0 and apdu_seen and apdu_finished and
                  failures == 0 and during_apdu >= min_during_apdu and
                  drain_success == 5 and abort_observed) else 1
