@@ -47639,3 +47639,12 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: Normal max_crypto UF2 `8311151785a6126c04942ed1e2f3815a6ebbab4a445411f6a576dff5396f937c` passed `tools/test-no-debug-traces --arch arm` and `CYCLE:PASS target=choupi firmware=jcvm profile=max_crypto mode=normal`, with 18 `TEST:PASS choupi_runtime` checks and no failure markers.
 - Result: DR-12-THROW-RESERVE scoped implementation and independent review are complete. The F42D PC/SC reservation is cleared and its last observed state records this UF2. Diagnostic red/green evidence remains separate from normal acceptance; formal security verdicts and bounded-pool residual limits are unchanged.
 - Artifacts/logs: `artifacts/logs/cycle-dr12-throw-review-committed.log`, `artifacts/logs/cycle-choupi-20261213T065442Z.log`, and `artifacts/logs/no-debug-dr12-throw-review-committed.log`.
+
+## 2026-12-13 Claim the independent OwnerPIN recovery review
+
+- Step-Id: `20261213-0756-dr12-ownerpin-review`
+- Task: DR-12-OWNERPIN-RAM session continuity.
+- When: '2026-12-13 07:56 CET' - '2026-12-13 07:56 CET'
+- Model: `kimi`
+- Change: Claim the unowned P1 independent review of the durable PIN write recovery scope, fixed before-image storage and failure regression. No implementation or validation result is claimed by this record.
+- Result: TODO.md marks this session's review in progress so parallel sessions can select other work.

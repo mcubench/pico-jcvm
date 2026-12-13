@@ -669,6 +669,9 @@ without changing independent or formal verdicts.
   oversized objects and exhaustion beyond sixteen slots to the original
   allocator; no formal security verdict changed.
 - [ ] **DR-12-OWNERPIN-RAM · REV6-B13 · SEC_INV_015 / SEC_INV_017.**
+  **In progress (Kimi, 2026-12-13, `20261213-0756-dr12-ownerpin-review`).**
+  Independently review the durable PIN write recovery scope, fixed before-image
+  storage and failure regression; address any scoped defect found.
   Implemented, awaiting independent review. Daily review 2026-12-12 finding
   1: the durable PIN write allocated outside a recovery scope. The
   before-image is fixed storage and snapshot space is reserved in a scope
