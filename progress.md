@@ -48475,3 +48475,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Model: `Kimi`
 - Change: Claim the unowned P1 independent review of Cipher workspace transaction/reset identity, the 42-scenario matrix and restored-record inventory. Actual power removal remains owned by PERSIST-02. No validation result is claimed by this record.
 - Result: TODO.md marks the review in progress so parallel sessions select other work.
+
+## 2026-12-13 Close RV-08 Cipher workspace review 22 minutes
+
+- Step-Id: `20261213-1405-rv08-close`
+- Task: RV-20261106-08 · PROFILE-01 / PERSIST-02 · independent Cipher workspace-lifetime review
+- When: '2026-12-13 13:43 CET' - '2026-12-13 14:05 CET'
+- Model: `Kimi`
+- Change: Reviewed the CLEAR_ON_RESET operational-array allocation, persistent/native-session reference pairing and restored-object fallback. Removed the stale explicit JCAlgTest empty-flash dependency from four crypto VPCD callers so the maintained runner creates a fresh blank image itself; no firmware source changed.
+- Validation: focused `tools/test-cipher-lifecycle-vpcd` passed 37/37 and `tools/test-cipher-workspace-vpcd` passed 13/13. The initial full rerun stopped before crypto APDUs because the explicit empty-flash file was absent. After the harness fix, symmetric passed 2,197/2,197 plus six 6/6 cold-restore controls, asymmetric passed 4,725/4,725 plus 32/32 lifetime controls, AES-CTR passed 10/10 and selftest factories passed 3/3. Python compilation and `git diff --check` pass.
+- Result: No scoped native lifetime defect was found. The only new defect was test-harness coupling to an unrelated generated image; all affected paths now pass from fresh blank memory. Existing normal 07E7 cycle and focused physical 45/45 evidence on UF2 `659d5c78…7093` remains valid; no new physical run or ARM build is claimed.
+- Decision: Close the independent RV-08 review. Actual USB power-removal restore remains under PERSIST-02 and allocation-failure injection under RV17-OOM; neither is claimed here.
+- Artifacts/logs: `artifacts/logs/rv08-review-lifecycle-vpcd.log`, `artifacts/logs/rv08-review-workspace-vpcd.log`, `artifacts/logs/rv08-review-symmetric-vpcd.log` (initial harness failure), `artifacts/logs/rv08-review-symmetric-vpcd-fixed.log`, `artifacts/logs/rv08-review-asymmetric-vpcd-fixed.log`, `artifacts/logs/rv08-review-aes-ctr-vpcd-fixed.log`, `artifacts/logs/rv08-review-selftest-vpcd-fixed.log`; physical evidence `20261212-1715-rv08-cipher-lifetime`.

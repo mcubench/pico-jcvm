@@ -68,7 +68,6 @@ def run(mask: int) -> int:
     command = [
         sys.executable, str(ROOT / "tests/integration/pc_vpcd_applet_test.py"),
         "--emulator", str(ROOT / "build/choupi-pc/choupi"),
-        "--memory", str(ROOT / "build/tests/jcalgtest/algtest-v184-current-empty-flash.bin"),
         "--cap-code", str(ROOT / "build/symm-crypto-probe/load-code.bin"),
         "--rom-mask", str(ROOT / "build/choupi-pc/flash"),
         "--applet-aid", APPLET_AID, "--package-id", "56", "--passes", "1",
@@ -94,7 +93,6 @@ def run_scp03(mask: int) -> int:
     command = [
         sys.executable, str(ROOT / "tests/integration/pc_vpcd_applet_test.py"),
         "--emulator", str(ROOT / "build/choupi-pc/choupi"),
-        "--memory", str(ROOT / "build/tests/jcalgtest/algtest-v184-current-empty-flash.bin"),
         "--cap-code", str(ROOT / "build/symm-crypto-probe/load-code.bin"),
         "--rom-mask", str(ROOT / "build/choupi-pc/flash"),
         "--applet-aid", APPLET_AID, "--package-id", "56", "--passes", "1",
