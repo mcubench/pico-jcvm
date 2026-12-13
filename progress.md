@@ -49088,3 +49088,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The restart stages of the three-package nested SIO run now pass on the token, not only in the emulator.
 - Decision: A subset of stages (five of the VPCD runner's restart scenarios), not all root kinds. Allocation-failure and timeout through nested callbacks remain unreplayed. Independent review remains. The token now runs the `5f862d21` image.
 - Artifacts/logs: `artifacts/logs/cycle-choupi-20261213T220748Z.log`, `artifacts/logs/sio-nested-physical-20261213T220823Z.log`, `artifacts/logs/clean-checkout-5f862d21-build-provenance.txt`
+
+- Step-Id: `20261213-3400-rv02-nested-alloc-timeout`
+- Task: RV-20261106-02 · allocation failure and timeout through nested callbacks
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: Nested fixture: `SecondServer.call` operations 9 (allocate a 999-byte array) and 10 (spin), `FirstServer.call` forwarders 19 and 20. New `tests/redteam/review-20261207b-native-sio/run-nested-faults.py` (setup shared with `run-nested.py`) and `tools/test-nested-faults-vpcd`, which builds a `CHOUPI_ENABLE_TEST_HOOKS=ON` PC emulator, runs the driver and restores the normal build.
+- Validation: `tools/test-nested-faults-vpcd`: 12/12 `EXPECT` pass. Allocation failure two frames down returns `6E259000` (`SystemException` reason 5 at the client); the timeout (2 s budget) returns `6E3B9000`, i.e. a `SecurityException` caught in `first`; after each, a normal call `22009000`, a state write `22049000` and read `220B9000`, an allocation retry `33099000`, a reselect `9000` and ISD health pass. The first draft's two failures were wrong expectations (the `0x0B` probe needs a prior write), fixed in the test, not in firmware. The fixture rebuild leaves `run-nested.py` at `failures=0` on the normal PC emulator.
+- Result: The remaining RV-02 sub-items, allocation failure and timeout through multiple nested callbacks, now have emulator coverage.
+- Decision: New coverage, so no failing-first regression; no firmware source changed. Both injections need a test-hooks PC build and have no physical counterpart. The fixture CAPs changed, so the physical nested wrapper loads different (functionally equal) CAPs; it was not re-run in this step. The timeout reaching the caller as a catchable exception is recorded for the reviewer. Independent review remains.
+- Artifacts/logs: `artifacts/logs/review-20261207b-native-sio-nested-faults-emulator.log`

@@ -996,8 +996,15 @@ See the [review](docs/archive/review_20261106.md) and [detailed cases](.agent/ar
   runner across six real firmware restarts (persistent-field commit with its sole-root
   second restart, persistent-array abort, indirect-graph commit, caught-copy commit and the
   cold cached ISO abort; vectors from `tests/hardware/nested_restart_vectors.py`): 97 vectors in all, 0 fail,
-  cleanup PASS, on a clean-checkout image. Restart stages of the other root kinds, allocation failure and
-  timeout through nested callbacks are not replayed. Independent review remains open.
+  cleanup PASS, on a clean-checkout image. Restart stages of the other root kinds are not replayed physically.
+  `20261213-3400-rv02-nested-alloc-timeout` (VPCD, `tools/test-nested-faults-vpcd`, test-hooks PC build,
+  12/12): an allocation failure (`CHOUPI_TEST_FAIL_ARRAY_ALLOC_SIZE`) and an execution timeout
+  (`CHOUPI_PC_EXECUTION_BUDGET_MS`) raised in `second`, two cross-AID frames below the client, unwind to
+  the client (`SystemException` `NO_RESOURCE` as `6E25`; the timeout as a `SecurityException` caught in
+  `first`, `6E3B`), and afterwards every caller's context is intact (normal call, state write and read,
+  allocation retry, reselect, ISD health). Both injections are emulator-only, so there is no physical
+  counterpart. Observation for the reviewer: an expired budget in a nested callee is delivered to its
+  caller as a catchable `SecurityException`, so the caller can continue. Independent review remains open.
 
 - [ ] **RV-20261106-05 — Keep persistent field caches unchanged when a write fails.** Unclaimed (stale Codex claim of 2026-12-11 released 2026-12-13). Owner: PERSIST-03. The host transaction suite now catches a failed reference alias write after staging the replacement array body. It verifies the old reference in cache and durable storage, commit of an earlier scalar write, reclamation of the unlinked array, and restore of both fields from durable records. Continue the scalar/int/reference capacity, allocation and serialization matrix and verify applet-level and physical recovery. Failed integer snapshot allocation now preserves the canonical cache and an earlier short write through commit/reopen; applet case 205 passes fresh and cold restore (`20261213-1643-rv05-snapshot-allocation`). Physical allocation injection remains open. [R05](docs/archive/review_20261106.md#r05--p1-failed-persistent-setters-publish-cache-changes-before-storage-succeeds)
 

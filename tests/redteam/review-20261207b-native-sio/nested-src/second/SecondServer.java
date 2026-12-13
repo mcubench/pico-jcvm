@@ -57,6 +57,9 @@ public final class SecondServer extends Applet implements Nested {
       return scratch[0] == 0x5A && scratch[3] == 0x5A ? (short)0x3306 : (short)0x6E36;
     case 7: throw new ISOException((short)0x6A8A);
     case 8: return scratch[scratch.length];
+    // RV-20261106-02: allocation failure and timeout two frames below the client.
+    case 9: { byte[] block = new byte[(short)0x3E7]; return (short)(0x3309 + block.length - 0x3E7); }
+    case 10: for (;;) { state++; }
     default: return 0x6E37;
     }
   }

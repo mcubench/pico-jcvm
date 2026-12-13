@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# RV-20261106-02: allocation failure and execution timeout raised two nested
+# cross-AID frames below the client, on a CHOUPI_ENABLE_TEST_HOOKS PC build.
+# The normal max_crypto PC build is restored afterwards.
+set -euo pipefail
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+source "${repo_root}/tools/common.sh"
+require_host_usb_access
+log_dir="${repo_root}/artifacts/logs"
+mkdir -p "${log_dir}"
+bash "${repo_root}/tests/redteam/review-20261207b-native-sio/build-nested-fixture" > /dev/null
+restore_normal() {
+  CHOUPI_ENABLE_TEST_HOOKS=OFF "${repo_root}/tools/build-pc" --profile max_crypto \
+    > "${log_dir}/build-pc-nested-faults-restore.log" 2>&1
+}
+trap restore_normal EXIT
+CHOUPI_ENABLE_TEST_HOOKS=ON "${repo_root}/tools/build-pc" --profile max_crypto \
+  > "${log_dir}/build-pc-nested-faults-hooks.log" 2>&1
+CHOUPI_EMULATOR="${repo_root}/build/choupi-pc/choupi" CHOUPI_ROM="${repo_root}/build/choupi-pc/flash" \
+  python3 "${repo_root}/tests/redteam/review-20261207b-native-sio/run-nested-faults.py" "$@"

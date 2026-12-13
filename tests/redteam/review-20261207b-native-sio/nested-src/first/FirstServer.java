@@ -108,6 +108,8 @@ public final class FirstServer extends Applet implements Nested {
         byte[] local = {(byte)0x5A};
         return local[local.length];
       case 18: return nested.call((byte)8, (short)0);
+      case 19: return nested.call((byte)9, (short)0);
+      case 20: return nested.call((byte)10, (short)0);
       default: return 0x6E3A;
       }
     } catch (SecurityException escaping) {
