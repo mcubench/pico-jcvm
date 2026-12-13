@@ -49028,3 +49028,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Arrays promoted for a foreign instance in an `Object[]` write are released after publication and no longer keep a tag for an unpublished root.
 - Decision: Persistence change, but no `CHOUPI:FS_APDU` `sync_bytes`/`journal_bytes` measurement was taken: the success-path writes are unchanged, the failure path only erases the orphan, and no applet APDU can reach the case. Not run on hardware. The emulator includes another session's uncommitted `Util` edits. A same-model fix of a same-model review finding: no status change.
 - Artifacts/logs: `artifacts/logs/sio-cross-aid-vpcd-*.log` (latest)
+
+- Step-Id: `20261213-3110-dr10-nested-settle-hw`
+- Task: DR10-NESTED-SETTLE · hardware regression of `20261213-3100-dr10-nested-settle`
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: None. Clean-checkout hardware run.
+- Validation: Detached clean worktree of `a64b8288` with submodules at their pins. `./tools/build arm --profile max_crypto`: normal, profiling OFF, no C/C++ warnings. `./tools/cycle choupi --profile max_crypto --chipid 22A9DEAAA3D09795`: `CYCLE:PASS`, UF2 SHA-256 `db3875aeb2605b8a6ebe170ca0f4ac2f176b1017c9a72b886f521aacb15d3d62`. Reader `Pico 2 CHOUPI CCID [JCVM CCID] (22A9DEAAA3D09795) 03 00`. `test-sio-cross-aid-physical`: PASS, cleanup PASS. With `SIO_CROSS_AID_COLD_GC_TEST=1`: collect `6A6D9000`, final read `6A6F9000`, empty element `6A6E9000`, cleanup PASS; `=control`: cleanup PASS. `test-same-cap-library-static-physical`: PASS, cleanup PASS. `test-sio-nested-physical`: 37 vectors, cleanup PASS.
+- Result: No regression on the physical SIO, cold-root GC and library-static paths with the nested-settle change. The same cold-root GC variant that fails at the collect step in the emulator (`DR10-VPCD-COLLECT`) passes on the token.
+- Decision: No `sync_bytes`/`journal_bytes` profiling measurement (see the code step); the new settle path has no applet-reachable APDU, so this run shows no regression, not the new behaviour.
+- Artifacts/logs: `artifacts/logs/cycle-choupi-20261213T215414Z.log`, `artifacts/logs/sio-cross-aid-physical-20261213T215450Z.log`, `artifacts/logs/sio-nested-physical-20261213T215550Z.log`, `artifacts/logs/clean-checkout-a64b8288-build-provenance.txt`
