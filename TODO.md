@@ -433,13 +433,13 @@ for formal applicability and judgments.
   INSTALL left ~37 KB of snapshot capacity that fragmented the ARM heap for the
   boot, so later large allocations failed while total free RAM looked ample.
   ARM `max_crypto` caps RSA and RSA-CRT at 3072 bits. The [external reply](.agent/EXT_REQUESTS.md#win-rsacrt2048-b4adbe13-20261127--answer-from-memory-only) is the remaining step for this incident.
-- [ ] **In progress (Codex, 2026-12-13) for the current normal-image prefix replay.**
-  Diagnose the intermittent `6999` on package `15fdcc5d` (07E7, jc32
+- [ ] Diagnose the intermittent `6999` on package `15fdcc5d` (07E7, jc32
   `ALG_SUPPORT_BASIC`). The first `ALG_RSA_CRT` KeyPair `B0E2` took 1,306 ms
   and returned `6999`, every later APDU also returned `6999`, and there was no
   reset. It was not reproduced in a fresh run. `6999` means the VM had no selected
   applet context; a failed SELECT reproduces it. See
   `20261127-1015-health-6999-pkg-validation`. Health record v2 counts it.
+  Current-image replay (`20261213-0708-host01-6999-results`): EE11 accepted all 419 original commands after the same JCMathLib setup, including the failing boundary command in 367 ms. A same-session follow-up passed. The historical trigger remains unconfirmed.
   Candidate cause (`20261212-1218-fragmentation-lead`): until `20261212-1218-install-6a80-fix`, a large
   INSTALL left ~37 KB of snapshot capacity that fragmented the ARM heap for the
   boot, so later large allocations failed while total free RAM looked ample.

@@ -47420,3 +47420,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The build entry point names the full-runtime target and identifies the image evidence to retain.
 - Decision: Close the runtime target documentation check.
 - Artifacts/logs: `build/rv20-cycle-help.log` and `build/basic-service-receive-publish-results/cycle.log`.
+
+## 2026-12-13 Replay the historical HOST-01 RSA-CRT boundary
+
+- Step-Id: `20261213-0708-host01-6999-results`
+- Task: HOST-01 intermittent 6999
+- When: '2026-12-13 07:04 CET' - '2026-12-13 07:08 CET'
+- Model: `GPT-6`
+- Change: Extract the exact 419-command prefix of the historical failing JCAlgTest client log and replay it on EE11 after descriptor-preserving installation and the original JCMathLib BnShiftRight setup. Add one follow-up in the same card session.
+- Validation: Verified immutable fixtures. The original JCMathLib CAP hash was `9ad6debfcf7afb5c6cafc4d1ac598ce6c6e4397fe3cb415941ee18184c5ded3a`. The shipped and pinned jc32 CAPs matched at `5f19662dfa8c1941299423a6c4dcac44c931bb7c29e631d07abc82647b816f8f`. EE11 ran normal max_crypto UF2 `b13abb43fa7a27f71209486f737016d9ff47cf0f6999006ba40785fa3c9649e7`. The shift matched the archived expected data.
+- Result: All 419 replayed commands and the follow-up returned 9000. The historical first 6999 command was APDU 419 (B0E2000000), which completed in 367 ms on this image. Both owned test packages were removed and the registry returned exactly to baseline.
+- Decision: Record a passing current-image boundary replay. The original intermittent cause remains open because the old image, repeated runs and client connection boundaries are outside this replay.
+- Artifacts/logs: `build/host01-6999-replay/`; original trace `artifacts/results/windows-pkg-15fdcc5d-07E7-20261127T0812Z/client.log`.
