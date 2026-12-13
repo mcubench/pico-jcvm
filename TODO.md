@@ -129,6 +129,10 @@ normal image where practical. Measure before optimizing.
   Audit remaining packed CAP reads after the byte-wise offset changes. Measure
   repeated validation before caching validated CAP views by slot and
   CRC/generation. See [the detailed cases](.agent/archive/2026-11-21-backlog-compaction/TODO.md#capin-12).
+  Validated (`20261213-0915-capin12-offline-parser`): 4,225 parser checks over
+  100,000 fuzz inputs and 48 corpus files, plus 75 Export/CP, 27 PC, 12 method-body
+  and 20 truncated class/interface checks pass under the configured sanitizers.
+  Remaining packed-read audit and CAPIN-01-owned physical malformed LOAD stay open.
 
 ### RV-20261103-28
 
