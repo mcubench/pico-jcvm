@@ -47491,3 +47491,17 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Committed-source normal-hardware acceptance passes. Diagnostic-only cascade evidence remains separate from this normal image.
 - Decision: Leave DR-12-THROW-RESERVE open for independent review and retain the documented bounded-pool limits.
 - Artifacts/logs: `artifacts/logs/cycle-choupi-20261213T061239Z.log`.
+
+## 2026-12-13 Serialize legacy primitive arrays during self-migration 6 min
+
+- Step-Id: `20261213-0720-dr12-legacy-self-store`
+- Task: DR-12-LEGACY-MIGRATION, RV17-OOM, INV-13/14, SEC_INV_005/017.
+- When: '2026-12-13 07:14 CET' - '2026-12-13 07:20 CET'
+- Model: `kimi`
+- Change: In the shared array serializer, copy persistent primitive contents through the existing validated `copyPrimitiveEntriesTo()` flash-read path instead of calling RAM-only `getData()`. Preserve the existing raw copy for RAM arrays. Add a legacy byte-array self-store regression covering alias-write failure, rollback without an orphan, successful retry and bytes after restart.
+- Regression: Before the product fix, `failed_legacy_primitive_self_store_keeps_legacy_body` and `legacy_primitive_self_store_migrates_to_stable_body` failed; serialization threw `RuntimeException` before the intended alias write. The failed migration then caused an uncaught cleanup exception. After the fix the complete persistent suite passed 223 checks with `TEST:SUMMARY fail=0`, including all new assertions and normal suite completion.
+- Validation: All 102 fixture pins passed. Normal max_crypto ARM build and no-debug check passed on UF2 SHA-256 `507536069aa8849d3bd39fad81b31103e7089426f624be634590a22889062274`. F42DD9D07D6D2B07 passed the full normal cycle and all 76 physical JCSystem transaction checks with cleanup. An extended-support campaign on EE11 was left untouched. `tools/test-security-unit --tier unit` stopped before running tests because newly added physical/VPCD runners are unclassified in that tool; this unrelated preflight gap is not counted as a test pass.
+- Persistence measurement: Exact legacy self-migration FS_APDU `sync_bytes` and `journal_bytes` remain unmeasured because no archived pre-migration physical storage can reach this path. The earlier legacy rollback record documents the same missing input; the 76-check normal transaction workload is acceptance evidence, not a substitute measurement.
+- Result: Legacy primitive self-storage now migrates atomically to a stable body and preserves data across restart. Direct physical legacy-storage replay remains an external input dependency.
+- Decision: Integrate current main and run final committed-source acceptance; leave independent verdicts to the reviewer.
+- Artifacts/logs: `artifacts/logs/persistent-transaction-legacy-self-store-{red,green}.log`, `artifacts/logs/persistent-transaction-legacy-self-store-red-unbuffered.log`, `artifacts/logs/security-unit-legacy-self-store.log`, `artifacts/logs/build-arm-legacy-self-store.log`, `artifacts/logs/cycle-legacy-self-store.log`, `artifacts/logs/jcsystem-transaction-legacy-self-store.log`.

@@ -2023,6 +2023,86 @@ int main() {
     tx::instance_field_count = 0;
   }
   {
+    // A legacy primitive array must serialize its flash-backed contents when
+    // storing the array into the field that currently names its body.
+    using jcvm::FlashMemory_Handler;
+    namespace tx = persistent_transaction_test;
+    constexpr uint8_t owner = 0x9c;
+    constexpr uint8_t package_id = 2;
+    constexpr uint16_t root_class = 3;
+    const auto applet_root =
+        FlashMemory_Handler::getAppletInstanceTag(owner, package_id, root_class);
+    tx::instance_field_count = 1;
+    jcvm::Context context(owner, package_id);
+    auto &heap = context.getHeap();
+    const auto root_reference =
+        heap.addInstance(jcvm::JC_Instance(heap, package_id, root_class));
+    FlashMemory_Handler::setPersistentField_Reference(applet_root,
+                                                     root_reference, heap);
+    const auto field_tag = FlashMemory_Handler::computeTag(
+        heap.getInstance(root_reference)->getPersistentTag(), 0);
+    const std::vector<uint8_t> legacy_record{
+        static_cast<uint8_t>(jcvm::FieldType::FIELD_TYPE_ARRAY_BYTE), 0, 2,
+        0x41, 0x42};
+    tx::seed(field_tag.value, field_tag.len, legacy_record);
+    expect(fs_sync() == 0 && fs_init() == 0,
+           "legacy_primitive_self_store_seeds_legacy_body");
+
+    auto restore = [&](jcvm::Heap &restored_heap) {
+      const auto restored = restored_heap.getInstance(
+          FlashMemory_Handler::getPersistentField_ReferenceStrict(
+              applet_root, restored_heap));
+      return restored->getField_Reference(0);
+    };
+    const auto tag_bytes = [](const jcvm::fs::Tag &tag) {
+      return std::vector<uint8_t>(tag.value, tag.value + tag.len);
+    };
+    jcvm::Context restored_context(owner, package_id);
+    auto &restored_heap = restored_context.getHeap();
+    auto *previous_context = jcvm::Context::setActiveContext(&restored_context);
+    const auto legacy_reference = restore(restored_heap);
+    auto &legacy = *restored_heap.getArray(legacy_reference);
+
+    tx::fail_write_after(1);
+    bool caught = false;
+    try {
+      FlashMemory_Handler::setPersistentField_Reference(
+          field_tag, legacy_reference, restored_heap);
+    } catch (jcvm::Exceptions) {
+      caught = true;
+    }
+    expect(caught && tx::failed_write_tag() == tag_bytes(field_tag) &&
+               tag_bytes(legacy.getPersistentTag()) == tag_bytes(field_tag) &&
+               tx::read(field_tag.value, field_tag.len) == legacy_record,
+           "failed_legacy_primitive_self_store_keeps_legacy_body");
+    jcvm::fs::Tag body_prefix = field_tag;
+    body_prefix.value[body_prefix.len++] = 0xff;
+    body_prefix.value[body_prefix.len++] = 0xff;
+    fs_tag_next_request_t request{};
+    expect(fs_next_tag(body_prefix.value, body_prefix.len, &request) == 1,
+           "failed_legacy_primitive_self_store_leaves_no_orphan");
+
+    caught = false;
+    try {
+      FlashMemory_Handler::setPersistentField_Reference(
+          field_tag, legacy_reference, restored_heap);
+    } catch (jcvm::Exceptions) {
+      caught = true;
+    }
+    expect(!caught &&
+               tag_bytes(legacy.getPersistentTag()) != tag_bytes(field_tag),
+           "legacy_primitive_self_store_migrates_to_stable_body");
+    jcvm::Context::setActiveContext(previous_context);
+    expect(fs_sync() == 0 && fs_init() == 0,
+           "legacy_primitive_self_store_reopens_storage");
+    jcvm::Heap reopened_heap(owner);
+    const auto reopened = reopened_heap.getArray(restore(reopened_heap));
+    expect(reopened->getByteEntry(0) == 0x41 &&
+               reopened->getByteEntry(1) == 0x42,
+           "legacy_primitive_self_store_preserves_bytes_after_restart");
+    tx::instance_field_count = 0;
+  }
+  {
     // RV17-OOM: running out of RAM anywhere in a graph store, outside a
     // transaction, must report NO_RESOURCE, leave no record and return every
     // object to RAM with its data. A raw std::bad_alloc here is a panic on ARM.

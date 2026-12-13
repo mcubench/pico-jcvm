@@ -1256,6 +1256,10 @@ void FlashMemory_Handler::writeArray(const fs::Tag &tag, const FieldType type,
   } else {
     if (array.isTransientArray()) {
       // Do not copy data
+    } else if (array.isPersistent()) {
+      // Legacy self-migration reads the old flash body before publishing the
+      // new identity; raw getData() is only valid for RAM-backed arrays.
+      array.copyPrimitiveEntriesTo(0, array.size(), data + header);
     } else {
       for (uint16_t index = 0; index < (array_size - header); index++) {
         data[index + header] = array.getData()[index];
