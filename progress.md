@@ -49110,3 +49110,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: A reason written in a transaction that aborts is kept, as the Java Card API requires.
 - Decision: Not yet run on the token. `CHOUPI:FS_APDU` `sync_bytes`/`journal_bytes` not measured: the change adds one durable record write (three bytes, committed at once) per `setReason` on a persistent exception, where the ROM Java body wrote one transactional field record. The durable byte path used by OwnerPIN was refactored without a behaviour change. Independent review remains.
 - Artifacts/logs: `artifacts/logs/exception-field-vpcd-*.log`
+
+## 2026-12-13 Add the aborted reason write to the physical exception-field wrapper
+
+- Step-Id: `20261213-3510-cardexception-physical-vectors`
+- Task: PROFILE-01 · CardException setReason
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: `tools/test-exception-field-physical` sends INS 03 for both reason kinds and expects `9000 34`.
+- Validation: syntax only here; the run is recorded in the next hardware entry.
+- Result: Test coverage change only.
+- Decision: Paired with `20261213-3500-cardexception-reason-abort`.
+- Artifacts/logs: none
