@@ -43,7 +43,7 @@ normal image where practical. Measure before optimizing.
 - **P3.** Use the RV-16 measurements before CAPIN-08 caching, then assess the remaining RV-17/46 cases and
   [performance](#performance). Document the Signature limit (RV-18) before
   implementation. Emulator-only work is RV-13/14/15. Review documentation for
-  cycle target ambiguity and profile claims (RV-20/21) per candidate.
+  profile claims (RV-21) per candidate.
 - **Waiting or conditional.** CRYPTO-XDH-ABI-20261121 needs a reference CAP
   and expected outputs. Use 07E7 or F42D for ML-DSA when idle. Track
   LONGOP-01 and JC-RESET-01 under HOST-01. Extend HMAC-01 on a new failure or
@@ -411,7 +411,7 @@ for formal applicability and judgments.
 
 ## Host and integration
 
-- [ ] **RV-20261106-20 · In progress (Codex, 2026-12-13).** Verify full ARM cycle evidence and clarify the smoke targets in the build entry point.
+- [x] **RV-20261106-20.** The README now identifies the full ARM VM cycle, required runtime markers, and smoke aliases. Confirmed against wrapper help and EE11 normal max_crypto cycle evidence (`20261213-0703-rv20-cycle-results`).
 
 ### RENAME-01
 

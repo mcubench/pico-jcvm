@@ -47408,3 +47408,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The 291 calls yielded 277 OK and 14 documented unsupported cases. Ten were integrity-sensitive array operations and four required logical channels. All three scenario packages were removed and the registry matched the ISD-only baseline.
 - Decision: Close the full Core deploy rerun. Keep the remaining API-03 areas open.
 - Artifacts/logs: `build/api03-core-physical/core.csv` SHA-256 `085904ba04938c52999f19f2ad731a174710f1e2d1939b986bb74d4c745ea617`; runner, identity and registry logs in the same directory.
+
+## 2026-12-13 Clarify full ARM runtime and board smoke cycles
+
+- Step-Id: `20261213-0703-rv20-cycle-results`
+- Task: RV-20261106-20
+- When: '2026-12-13 07:02 CET' - '2026-12-13 07:03 CET'
+- Model: `GPT-6`
+- Change: Add the chip-pinned full VM cycle and its required evidence to the repository build entry point. Identify both board smoke targets and their legacy aliases.
+- Validation: `tools/cycle --help` matches the documented target names. The verified normal max_crypto EE11 cycle for UF2 `b13abb43fa7a27f71209486f737016d9ff47cf0f6999006ba40785fa3c9649e7` reported `target=choupi firmware=jcvm` and 18 `TEST:PASS choupi_runtime` markers. The cycle summary hash matched the local UF2.
+- Result: The build entry point names the full-runtime target and identifies the image evidence to retain.
+- Decision: Close the runtime target documentation check.
+- Artifacts/logs: `build/rv20-cycle-help.log` and `build/basic-service-receive-publish-results/cycle.log`.

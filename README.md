@@ -131,6 +131,18 @@ Outputs:
 
 ARM Cortex-M33 runs the complete JCVM firmware; RISC-V (Hazard3) is out of scope.
 
+For a full development VM cycle, identify the token and use the host USB
+procedure in [AGENTS.md](AGENTS.md).
+
+```sh
+PICO_JCVM_HOST_USB_ACCESS=1 ./tools/cycle choupi --profile max_crypto --chipid "$chip_id"
+```
+
+Verify `TEST:PASS choupi_runtime` and `CYCLE:PASS` with
+`target=choupi firmware=jcvm`. Record the profile, mode, and UF2 hash from
+the cycle summary. The `arm-smoke` and `riscv-smoke` targets, with legacy
+aliases `arm` and `riscv`, run board smoke tests.
+
 ## Test organization
 
 1. The [JCAlgTest applet CAP](tests/fixtures/external/jcalgtest/1.8.5) and its pinned host client.
