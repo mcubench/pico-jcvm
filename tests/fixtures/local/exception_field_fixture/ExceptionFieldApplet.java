@@ -11,6 +11,7 @@ import javacard.framework.PINException;
 import javacard.framework.UserException;
 import javacard.framework.AID;
 import javacard.framework.Util;
+import javacardx.framework.util.ArrayLogic;
 import javacardx.security.SensitiveResult;
 import javacard.security.CryptoException;
 import javacard.security.HMACKey;
@@ -149,6 +150,24 @@ public final class ExceptionFieldApplet extends Applet {
     return (byte) (rejected ? 1 : 0);
   }
 
+  // ArrayLogic: 0 when every call returns what the Java Card API specifies,
+  // otherwise the number of the first step that did not.
+  private static byte arrayLogicSteps() {
+    byte[] source = {1, 2, 3, 4};
+    byte[] copy = new byte[4];
+    Util.arrayCopy(source, (short) 0, copy, (short) 0, (short) 4);
+    if (ArrayLogic.arrayCompareGeneric(source, (short) 0, copy, (short) 0, (short) 4) != 0) return 2;
+    byte[] pattern = {9};
+    if (ArrayLogic.arrayFillGeneric(copy, (short) 0, (short) 4, pattern, (short) 0) != 4
+        || copy[0] != 9 || copy[3] != 9) return 3;
+    if (ArrayLogic.arrayCompareGeneric(source, (short) 0, copy, (short) 0, (short) 4) >= 0) return 4;
+    if (ArrayLogic.arrayFillGenericNonAtomic(copy, (short) 1, (short) 2, source, (short) 0) != 3
+        || copy[0] != 9 || copy[1] != 1 || copy[2] != 1 || copy[3] != 9) return 5;
+    byte[] wanted = {3};
+    if (ArrayLogic.arrayFindGeneric(source, (short) 0, wanted, (short) 0) != 2) return 7;
+    return 0;
+  }
+
   private static byte abortedReasonWrite(byte kind) {
     if (kind == 2) return (byte) new PINException((short) 0x1237).getReason();
     if (kind == 4) return (byte) (new SecurityException() != null ? 0x3C : 0);
@@ -202,6 +221,9 @@ public final class ExceptionFieldApplet extends Applet {
         break;
       case 0x06:
         result = sensitiveResults(buffer);
+        break;
+      case 0x07:
+        result = arrayLogicSteps();
         break;
       default:
         ISOException.throwIt(ISO7816.SW_INS_NOT_SUPPORTED);

@@ -49350,3 +49350,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: All native SensitiveResult members behave as the Java wrappers did on the token, including rejection of a mismatch after `reset()`.
 - Decision: The RMI physical wrapper's log does not name SensitiveResult, so only the exception-field vector is direct evidence. The token now runs the `6fe1c780` image. Independent review remains.
 - Artifacts/logs: `artifacts/logs/cycle-choupi-20261213T233941Z.log`, the `exception-field-physical` and `rmi` logs of this run, `artifacts/logs/clean-checkout-6fe1c780-build-provenance.txt`
+
+## 2026-12-14 Native ArrayLogic public methods
+
+- Step-Id: `20261214-0500-native-arraylogic`
+- Task: PROFILE-01 · INV-03 native API migration (atomic copy and fill boundary: RV-20261106-49, unchanged)
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: `ArrayLogic.arrayFillGeneric`, `arrayFillGenericNonAtomic`, `arrayCompareGeneric` and `arrayFindGeneric` dispatch to natives in `jni.cpp` that forward to the same `runtime_RuntimeBridge_*` functions the Java wrappers called, with identical parameters. Fixture INS `07` checks all four through an applet (answer `00`, otherwise the number of the first failing step). `copyPrimitiveArrayRangeAtomic/NonAtomic` were left in Java: they are not public API in the 3.0.5 kit, so no applet can call them (my first fixture used them and did not compile).
+- Validation: `./tools/build arm` `--profile baseline` and `--profile max_crypto` exit 0, no C/C++ warnings. Inventory: native 394 to 398, concrete Java 272 to 268. `tools/test-exception-field-vpcd` pass=28 fail=0 (`8007000000` returns `009000`), `tools/test-jcsystem-transaction-applet` pass=191 fail=0 (its atomic fill cases run through the natives; the working tree also holds another session's uncommitted probe changes), `tools/test-sio-cross-aid-vpcd` 35/35, 11/11, 1/1, `tools/test-pqc-sio-vpcd` 2/2, `tools/test-javacardxsec-vpcd` exit 0, `tests/unit/test_javacard_support.py` OK.
+- Result: Four more ROM Java bodies are gone with the same atomicity and exceptions, because the bridge functions are unchanged.
+- Decision: No failing-first (behaviour-preserving). The Java wrapper frame no longer exists for these calls; it carried no state. RV-20261106-49 still stands as recorded. Hardware run recorded separately; no persistence change of its own, so no flash-traffic measurement. Independent review remains.
+- Artifacts/logs: none

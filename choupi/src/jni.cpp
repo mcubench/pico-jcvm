@@ -704,6 +704,34 @@ jshort_t runtime_RuntimeBridge_arrayFindGeneric(
   return -1;
 }
 
+// javacardx.framework.util.ArrayLogic: the public API forwards to the same
+// bridge natives the Java wrappers called, so atomicity and exceptions match.
+jshort_t javacardx_framework_util_ArrayLogic_arrayFillGeneric(
+    const jref_t destination, const jshort_t destinationOffset,
+    const jshort_t length, const jref_t pattern, const jshort_t patternOffset) {
+  return runtime_RuntimeBridge_arrayFillGeneric(
+      destination, destinationOffset, length, pattern, patternOffset);
+}
+jshort_t javacardx_framework_util_ArrayLogic_arrayFillGenericNonAtomic(
+    const jref_t destination, const jshort_t destinationOffset,
+    const jshort_t length, const jref_t pattern, const jshort_t patternOffset) {
+  return runtime_RuntimeBridge_arrayFillGenericNonAtomic(
+      destination, destinationOffset, length, pattern, patternOffset);
+}
+jbyte_t javacardx_framework_util_ArrayLogic_arrayCompareGeneric(
+    const jref_t firstRef, const jshort_t firstOffset, const jref_t secondRef,
+    const jshort_t secondOffset, const jshort_t length) {
+  return runtime_RuntimeBridge_arrayCompareGeneric(
+      firstRef, firstOffset, secondRef, secondOffset, length);
+}
+jshort_t javacardx_framework_util_ArrayLogic_arrayFindGeneric(
+    const jref_t array_ref, const jshort_t offset,
+    std::shared_ptr<JC_Array> value_array, const jshort_t value_offset) {
+  return runtime_RuntimeBridge_arrayFindGeneric(array_ref, offset,
+                                                std::move(value_array),
+                                                value_offset);
+}
+
 void java_lang_Object_init(Stack::ReferenceValue) {}
 
 jbool_t java_lang_Object_equals(Stack::ReferenceValue receiver,
