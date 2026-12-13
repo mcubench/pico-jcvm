@@ -48239,3 +48239,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The rejection left the package registry byte-for-byte unchanged before the corrected LOAD.
 - Decision: Record the emulator oracle follow-up. This run used no physical token.
 - Artifacts/logs: `build/rv55-cycle-registry-check.log`.
+
+## 2026-12-13 Accept merged legacy migration recovery 9 min
+
+- Step-Id: `20261213-1124-dr12-legacy-accept`
+- Task: DR-12-LEGACY-MIGRATION · RV17-OOM · INV-13/14 / SEC_INV_005/017.
+- When: '2026-12-13 11:17 CET' - '2026-12-13 11:26 CET'
+- Model: `kimi`
+- Change: Merge current main into the independently reviewed legacy-array recovery implementation, rerun persistence and recovery suites, and validate the committed merged source on F42DD9D07D6D2B07. Close the scoped review while retaining the external pre-migration-storage limitation under PERSIST-02.
+- Validation: Merged `tools/test-persistent-transaction` and `tools/test-rp2350-fs-overlay` both report `TEST:SUMMARY fail=0`. A warning-free normal max_crypto ARM build and `CYCLE:PASS target=choupi firmware=jcvm profile=max_crypto mode=normal` passed 18 runtime checks on UF2 `3223a8da6df63fed44096babe51294c7c4db41cb01ad2641fc4febf1e4ff3828`, image ID `980FAE79BE9C97B7567E86CBCCB750A3`, source `9286628e`. No-debug traces pass on the exact hash. Exact-reader physical identity matched the UF2, profile, mode, image ID and CPLC source; the current full transaction suite passed 76 checks with `JC_SYSTEM_PHYSICAL:CLEANUP_PASS`. All 102 fixture pins verify.
+- Result: DR-12-LEGACY-MIGRATION scoped implementation, independent review and normal acceptance are complete. The F42D reservation is cleared. Direct physical legacy replay and exact legacy FS_APDU sync/journal metrics were not measured because no pre-migration storage exists; this remains a PERSIST-02 evidence limitation, not a claimed hardware legacy-replay pass. No formal security verdict changed.
+- Artifacts/logs: `artifacts/logs/dr12-legacy-merged-{host,overlay,arm-clean,cycle,no-debug,physical}.log`, `artifacts/logs/cycle-choupi-20261213T102338Z.log`, `artifacts/logs/jcsystem-transaction-physical-20261213T102511Z.log`.

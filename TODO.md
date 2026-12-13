@@ -768,16 +768,17 @@ without changing independent or formal verdicts.
   Normal max_crypto UF2 `345f2b46…c1ee` passed the unchanged full 129-check
   physical suite, including case 160 `019000` and case 205 `00010301019000`.
   The temporary stage/reason probe was reverted; no product source changed.
-- [ ] **DR-12-LEGACY-MIGRATION · RV17-OOM · INV-13/14 / SEC_INV_005/017.**
-  **In progress (Kimi, 2026-12-13, `20261213-0928-dr12-legacy-review`).**
-  Implemented, awaiting independent review. Daily review 2026-12-12 finding
-  3: a failed legacy array migration left the live array on an orphaned new
-  body. It now rolls back like a fresh promotion and restores the legacy tag
-  (`20261212-0808-dr12-legacy-migration`). Primitive-array self-storage now
-  uses the validated flash range reader; alias-failure rollback, successful
-  migration and restart bytes pass in `20261213-0720-dr12-legacy-self-store`.
-  Direct physical legacy-storage replay and its exact FS_APDU metrics still
-  need pre-migration storage; no archived input currently provides it.
+- [x] **DR-12-LEGACY-MIGRATION · RV17-OOM · INV-13/14 / SEC_INV_005/017.**
+  Scoped implementation and independent review completed
+  (`20261213-1124-dr12-legacy-accept`). Legacy migrations use a distinct body
+  marker; allocation failure is recoverable, abort reattaches the retained
+  handle, immediate store retries recover without a prior read, and ordinary
+  primitive/reference arrays rebuild their own RAM contents. Red/green host
+  regressions and merged persistent/overlay suites pass. Normal max_crypto
+  F42D UF2 `3223a8da…3828` passed 18 runtime checks and the current 76-check
+  physical suite with cleanup. Direct physical legacy-storage replay and its
+  exact FS_APDU metrics remain under PERSIST-02 and still need pre-migration
+  storage; no archived input currently provides it.
 - [x] **DR-12-TEST-ORACLES · CAPIN-05/06 · INV-27 / SEC_INV_009.**
   Scoped review and oracle closure completed (`20261213-0731-dr12-oracle-review`).
   ECTester suites require nonempty results within

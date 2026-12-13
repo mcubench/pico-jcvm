@@ -1,6 +1,6 @@
 # Handoff
 
-Updated 2026-12-11. See [TODO](../TODO.md) and [external requests](EXT_REQUESTS.md).
+Updated 2026-12-13. See [TODO](../TODO.md) and [external requests](EXT_REQUESTS.md).
 
 ## Active PC/SC runs
 - none
@@ -15,12 +15,12 @@ a runner started with `PICO_JCVM_PCSC_OWN_RUN=<Step-Id>` ignores only that entry
   `b13abb43…49e7` from `20261213-0700-basic-service-receive-results`
   (`CYCLE:PASS`, 18 runtime checks). The focused BasicService incoming-state
   probe and all 124 pinned Service API calls passed with registry cleanup.
-- F42DD9D07D6D2B07 runs normal max_crypto UF2 `345f2b46…c1ee`, image ID
-  `30A044C19B5FCEA54C10031C99144541`, from `20261213-0927-dr13-cipher-profile-close`
-  (`CYCLE:PASS`, 18 runtime checks) on merged product source `7c02fd80`. Physical
-  identity matched. The unchanged full suite passed 129 checks with cleanup,
-  including OwnerPIN case 205 and AES-ECB clearKey case 160. Earlier baseline
-  `6F00` controls were the expected NO_SUCH_ALGORITHM capability refusal.
+- F42DD9D07D6D2B07 runs normal max_crypto UF2 `3223a8da…3828`, image ID
+  `980FAE79BE9C97B7567E86CBCCB750A3`, from `20261213-1124-dr12-legacy-accept`
+  (`CYCLE:PASS`, 18 runtime checks) on merged source `9286628e`. Physical identity
+  matched; the current full transaction suite passed 76 checks with cleanup.
+  Legacy migration review is closed; direct pre-migration storage replay remains
+  unavailable under PERSIST-02.
 - 22A9DEAAA3D09795 runs normal max_crypto UF2 `1e4fa5e2…f9` from
   `20261213-0714-dr13-exception-header` (`CYCLE:PASS`, 18 checks). The
   diagnostic 1,024-leaf heap probe recovered two injected allocation failures
