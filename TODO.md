@@ -63,8 +63,11 @@ normal image where practical. Measure before optimizing.
 
 ### CAPIN-03
 
-- [ ] Validate frame-owned running-package state across nested calls, exceptions, SIO and returning to the caller. Frame storage is implemented.
-  **In progress (Kimi, 2026-12-13, `20261213-1127-capin03-review`) for independent review.**
+- [x] Validate frame-owned running-package state across nested calls, exceptions, SIO and returning to the caller. Frame storage is implemented.
+  Independent review completed (`20261213-1134-capin03-close`). No production
+  defect found; the lightweight test filesystem stub now supplies the read API
+  needed by current JC array recovery. Native, same-CAP and cross-AID controls
+  pass on merged source, and the existing exact-image physical evidence stands.
   Validated (`20261213-0829-capin03-package-state`): native pop/unwind restores
   caller package IDs, failed method entry preserves the caller, and 32 stack
   checks pass. Same-CAP returns and cross-AID exception/context restoration

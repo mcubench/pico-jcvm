@@ -13,6 +13,12 @@ bool fail_persistent_reference_read = false;
 
 extern "C" int fs_length(const uint8_t *, uint8_t, uint32_t *) { return 0; }
 extern "C" uint8_t fs_exists(const uint8_t *, uint8_t) { return 0; }
+extern "C" uint8_t fs_read_inplace(const uint8_t *, uint8_t,
+                                    const uint8_t **data, uint32_t *length) {
+  if (data != nullptr) *data = nullptr;
+  if (length != nullptr) *length = 0;
+  return 1;
+}
 
 extern "C" uint8_t choupi_vm_is_selecting_applet(void) { return 0; }
 

@@ -48334,3 +48334,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Model: `Kimi`
 - Change: Claim the unowned P1 independent review of frame-owned running-package state across nested calls, exceptions, SIO and caller returns. No validation result is claimed by this record.
 - Result: TODO.md marks the review in progress so parallel sessions select other work.
+
+## 2026-12-13 Close CAPIN-03 frame package-state review 7 minutes
+
+- Step-Id: `20261213-1134-capin03-close`
+- Task: CAPIN-03 · CTX-01 · frame-owned running-package state
+- When: '2026-12-13 11:27 CET' - '2026-12-13 11:34 CET'
+- Model: `Kimi`
+- Change: Independently inspect frame package ownership, method-entry publication, normal pop and bounded unwind. Complete the shared lightweight JC-array filesystem stub with a no-record `fs_read_inplace` result required by current array recovery; no production source changed.
+- Validation: `tools/test-rmi-registry` initially failed to link with undefined `fs_read_inplace`. After the stub fix it passes, including `package_id_unwind=1`, caller restoration after pop/unwind and method-entry allocation failure. `tools/test-stack-frame-guards` passes 32/32 before and after the stub fix. Same-CAP VPCD passes 8/8; cross-AID VPCD passes 35/35, 11/11 and 1/1, including exception and caller/service context restoration. Prior physical evidence on normal max_crypto 07E7 UF2 `c39fbb51f102af681b7e93e313bda8a24dc9abd1ede0566a1ba529a63b70f6e4`, image `9BFD6AA558CC89AD6D0BA1BB9E8C2CE2`, passed the focused same-CAP and cross-AID controls with exact identity and cleanup.
+- Result: CAPIN-03 scoped independent review is complete with no production must-fix finding. The RMI link failure was test-stub drift from current array recovery, not a frame-state defect. The new stub is shared by the RMI and stack-guard targets and both pass.
+- Artifacts/logs: `artifacts/logs/capin03-review-{rmi-registry,rmi-registry-fixed,stack-guards,stack-guards-fixed,same-cap-vpcd,sio-vpcd}.log`; prior physical logs recorded under `20261213-0829-capin03-package-state`.
