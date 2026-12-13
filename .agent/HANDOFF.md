@@ -28,7 +28,9 @@ a runner started with `PICO_JCVM_PCSC_OWN_RUN=<Step-Id>` ignores only that entry
   `20261213-0808-dr13-root-return-abort` (`CYCLE:PASS`, 18 runtime checks).
   On-card identity matched the UF2 provenance. The same-CAP physical probe
   passed nested SIO abort/null-dereference and commit controls with cleanup.
-  The development cycle preserved installed storage. Earlier RV-55 indirect
+  Cross-AID exception unwind and caller-context restoration also passed with
+  cleanup (`20261213-0829-capin03-package-state`). The development cycle
+  preserved installed storage. Earlier RV-55 indirect
   dependency/cycle checks also passed. Raw ABORT execution remains blocked by
   libusb device access and pcscd interface ownership.
 

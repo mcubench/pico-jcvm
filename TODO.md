@@ -67,6 +67,10 @@ normal image where practical. Measure before optimizing.
 ### CAPIN-03
 
 - [ ] Validate frame-owned running-package state across nested calls, exceptions, SIO and returning to the caller. Frame storage is implemented.
+  Validated (`20261213-0829-capin03-package-state`): native pop/unwind restores
+  caller package IDs, failed method entry preserves the caller, and 32 stack
+  checks pass. Same-CAP returns and cross-AID exception/context restoration
+  pass on VPCD and normal 07E7 with cleanup. Awaiting independent review.
 
 ### CAPIN-04
 

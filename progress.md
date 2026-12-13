@@ -47700,3 +47700,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The unchanged constructor signatures dispatch in C++. The fixture returned `822112349000` after both reason checks.
 - Decision: Continue native exception accessor migration. The physical cycle preserved installed storage.
 - Artifacts/logs: `build/user-exception-native-{arm-warm,rmi,cycle}.log`; normal max_crypto development UF2 SHA-256 `9f7d45911269e4b4f875f8f9957f73c21444ed2a05b74673e7c8f80c878f6ce5`.
+
+## 2026-12-13 Validate frame-owned running-package state
+
+- Step-Id: `20261213-0829-capin03-package-state`
+- Task: CAPIN-03 · CTX-01 · nested calls, exceptions and SIO
+- When: '2026-12-13 08:29 CET' - '2026-12-13 08:31 CET'
+- Model: `Kimi`
+- Change: Audit the existing per-frame package ID transitions and exercise normal pop, bounded unwind, failed method entry, nested SIO return and cross-AID exception restoration. No production gap was exposed, so no source change was made.
+- Validation: the isolated RMI registry reports `package_id_unwind=1`, `unwind_callers=1`, `method_entry_allocation_failure caller_preserved=1`, and package 20 restored after both pop and unwind before returning to root package 10. All 32 stack-frame guards pass. Same-CAP VPCD passes 8 return/commit controls and cross-AID VPCD passes 35 + 11 + 1 checks, including service exception and caller/service context restoration.
+- Physical validation: on the already cycled normal max_crypto UF2 `c39fbb51f102af681b7e93e313bda8a24dc9abd1ede0566a1ba529a63b70f6e4`, image ID `9BFD6AA558CC89AD6D0BA1BB9E8C2CE2`, 07E74C5D7A038DEC passed cross-AID SIO return, `exceptionUnwind=6A079000`, caller-context restoration, denied lookup and subsequent successful calls. `physical_identity` matched the exact reader, UF2, ID and normal mode; cleanup passed. The same-CAP physical return controls also passed on this image.
+- Result: frame-owned package state is validated for the scoped nested-call, exception, SIO and caller-return paths. No firmware rebuild was needed for this evidence-only step. Awaiting independent review.
+- Artifacts/logs: isolated `build/dr13-root-return-worktree/artifacts/logs/sio-cross-aid-physical-20261213T073030Z.log`, `same-cap-sibling-vpcd-20261213T071859Z.log`, and `same-cap-sibling-physical-20261213T072400Z.log`; rerunnable `tools/test-rmi-registry` and `tools/test-stack-frame-guards`.
