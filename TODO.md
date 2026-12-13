@@ -470,7 +470,11 @@ Agent review done (`20261213-2920-ctx01-review-agent`, fresh same-model agent, n
   owner reuse, static/full-registry restore, transient deselect/reset and
   delete/reinstall controls pass on VPCD and normal 07E7. Separate-CAP
   CLEAR_ON_DESELECT refusal passes for both client siblings. Awaiting
-  independent review.
+  independent review. Related sibling-instance fixes of 2026-12-13, all VPCD
+  plus clean-image physical regression, none yet independently reviewed:
+  `CTX-SIBLING-ACTIVE-INSTANCE`, `CTX-SIBLING-SIO-INVOKE` and
+  `CTX-SIBLING-CALLEE-INSTANCE` (a sibling's callee runs as the sibling and
+  `Stack::pop_Frame` restores the caller; instances are keyed by their own AID).
 
 ### GP-01
 

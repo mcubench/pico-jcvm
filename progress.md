@@ -49068,3 +49068,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: No regression in the physical SIO, cold-root GC, library-static and malformed-CAP suites with the persistent-array migration change.
 - Decision: The legacy foreign-entry migration needs a card image that predates the wrapper format, so it cannot be exercised on this token; the unit regression is the evidence for the new behaviour.
 - Artifacts/logs: `artifacts/logs/cycle-choupi-20261213T220236Z.log`, `artifacts/logs/sio-cross-aid-physical-20261213T220309Z.log`, `artifacts/logs/same-cap-library-static-physical-20261213T220337Z.log`, `artifacts/logs/clean-checkout-43256b97-build-provenance.txt`
+
+- Step-Id: `20261213-3200-ctx03-sibling-crossref`
+- Task: CTX-03 · record the sibling-instance fixes where the acceptance item is tracked
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: `TODO.md` CTX-03 now points at `CTX-SIBLING-ACTIVE-INSTANCE`, `CTX-SIBLING-SIO-INVOKE` and `CTX-SIBLING-CALLEE-INSTANCE`.
+- Validation: Re-inspected `TODO_v04.md` and the linked `TODO.md` sections. The remaining unchecked items there (`CAPIN-01/04/08/10/12`, `CTX-01`, `CTX-03`, the `TODO_v04.md` identity-check sub-item and the release gate) are acceptance items marked awaiting independent review, or need the designated candidate, Linux/Windows PC/SC or power-removal runs. None has implementation work left that I can start offline. Documentation only; no build or test run.
+- Result: A reviewer opening CTX-03 sees all same-package sibling evidence.
+- Decision: No further offline-actionable v0.4 task found; acceptance and release-gate items need the user or an independent reviewer.
+- Artifacts/logs: none
