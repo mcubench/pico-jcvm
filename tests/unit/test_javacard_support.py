@@ -93,6 +93,7 @@ class JavaCardSupportTests(unittest.TestCase):
                 "processDataIn(Ljavacard/framework/APDU;)Z",
                 "processCommand(Ljavacard/framework/APDU;)Z",
                 "processDataOut(Ljavacard/framework/APDU;)Z",
+                "receiveInData(Ljavacard/framework/APDU;)S",
             ):
                 self.assertIn(
                     f"javacard/framework/service|BasicService|BasicService/{method}|instance",

@@ -47515,3 +47515,62 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Change: Mark the primitive self-store implementation complete pending independent review, record the remaining physical legacy-storage dependency and release F42DD9D07D6D2B07.
 - Validation: Implementation commit `279be89de6e33a7b3c1be61ca5354396ad151b4a` passed step metadata validation; the normal cycle and 76-check physical transaction suite were recorded in the preceding record.
 - Result: No hardware reservation remains. No direct legacy-storage or formal-review verdict is claimed.
+## 2026-12-13 Move BasicService.receiveInData to native dispatch
+
+- Step-Id: `20261213-0700-basic-service-receive-results`
+- Task: PROFILE-01 native Java API migration
+- When: '2026-12-12 20:38 CET' - '2026-12-13 07:00 CET'
+- Model: `GPT-6`
+- Change: Bind `BasicService.receiveInData(APDU)` to C++. Share incoming-state validation with the parameter accessors and preserve the original byte-length checks, APDU transition and ServiceException reasons.
+- Validation: All 19 support tests passed and the generated ARM dispatch table binds the unchanged signature to C++. Both the claim-base and published-base normal max_crypto builds passed warning-free warm builds and the full physical EE11 VM cycle. The final tested UF2 was `b13abb43fa7a27f71209486f737016d9ff47cf0f6999006ba40785fa3c9649e7`, with 18 runtime passes.
+- Result: The focused fixture returned 807AA55AFF / 9000 after checking initial reception, repeated full-incoming reads and exact rejection after the outgoing transition. All 124 pinned Service API calls passed and cleanup restored the starting card registry.
+- Decision: Publish the scoped change from the published main tip while preserving the other session's local commits.
+- Artifacts/logs: `build/basic-service-receive-publish-results/`; `build/basic-service-receive-publish-arm-warm.log`; `build/basic-service-receive-publish-unit.log`.
+
+## 2026-12-13 Run full physical Core API deploy scenarios
+
+- Step-Id: `20261213-0702-api03-core-results`
+- Task: API-03 Core, Multi and Ext
+- When: '2026-12-13 07:01 CET' - '2026-12-13 07:02 CET'
+- Model: `GPT-6`
+- Change: Run the pinned API 3.0.5 Core CAP and separate API client with the MultiSelectable and ExtendedLength scenario CAPs through the exact-reader wrapper.
+- Validation: Fixtures verified. Run used normal max_crypto UF2 `b13abb43fa7a27f71209486f737016d9ff47cf0f6999006ba40785fa3c9649e7` on EE116F37C7E4A04E. Core uploaded on the first attempt, two MultiSelectable applets were created, and the ExtendedLength applet installed.
+- Result: The 291 calls yielded 277 OK and 14 documented unsupported cases. Ten were integrity-sensitive array operations and four required logical channels. All three scenario packages were removed and the registry matched the ISD-only baseline.
+- Decision: Close the full Core deploy rerun. Keep the remaining API-03 areas open.
+- Artifacts/logs: `build/api03-core-physical/core.csv` SHA-256 `085904ba04938c52999f19f2ad731a174710f1e2d1939b986bb74d4c745ea617`; runner, identity and registry logs in the same directory.
+
+## 2026-12-13 Clarify full ARM runtime and board smoke cycles
+
+- Step-Id: `20261213-0703-rv20-cycle-results`
+- Task: RV-20261106-20
+- When: '2026-12-13 07:02 CET' - '2026-12-13 07:03 CET'
+- Model: `GPT-6`
+- Change: Add the chip-pinned full VM cycle and its required evidence to the repository build entry point. Identify both board smoke targets and their legacy aliases.
+- Validation: `tools/cycle --help` matches the documented target names. The verified normal max_crypto EE11 cycle for UF2 `b13abb43fa7a27f71209486f737016d9ff47cf0f6999006ba40785fa3c9649e7` reported `target=choupi firmware=jcvm` and 18 `TEST:PASS choupi_runtime` markers. The cycle summary hash matched the local UF2.
+- Result: The build entry point names the full-runtime target and identifies the image evidence to retain.
+- Decision: Close the runtime target documentation check.
+- Artifacts/logs: `build/rv20-cycle-help.log` and `build/basic-service-receive-publish-results/cycle.log`.
+
+## 2026-12-13 Replay the historical HOST-01 RSA-CRT boundary
+
+- Step-Id: `20261213-0708-host01-6999-results`
+- Task: HOST-01 intermittent 6999
+- When: '2026-12-13 07:04 CET' - '2026-12-13 07:08 CET'
+- Model: `GPT-6`
+- Change: Extract the exact 419-command prefix of the historical failing JCAlgTest client log and replay it on EE11 after descriptor-preserving installation and the original JCMathLib BnShiftRight setup. Add one follow-up in the same card session.
+- Validation: Verified immutable fixtures. The original JCMathLib CAP hash was `9ad6debfcf7afb5c6cafc4d1ac598ce6c6e4397fe3cb415941ee18184c5ded3a`. The shipped and pinned jc32 CAPs matched at `5f19662dfa8c1941299423a6c4dcac44c931bb7c29e631d07abc82647b816f8f`. EE11 ran normal max_crypto UF2 `b13abb43fa7a27f71209486f737016d9ff47cf0f6999006ba40785fa3c9649e7`. The shift matched the archived expected data.
+- Result: All 419 replayed commands and the follow-up returned 9000. The historical first 6999 command was APDU 419 (B0E2000000), which completed in 367 ms on this image. Both owned test packages were removed and the registry returned exactly to baseline.
+- Decision: Record a passing current-image boundary replay. The original intermittent cause remains open because the old image, repeated runs and client connection boundaries are outside this replay.
+- Artifacts/logs: `build/host01-6999-replay/`; original trace `artifacts/results/windows-pkg-15fdcc5d-07E7-20261127T0812Z/client.log`.
+
+## 2026-12-13 Confirm optional API deployment rollback on ARM
+
+- Step-Id: `20261213-0710-api03-optional-results`
+- Task: API-03 optional API deployments
+- When: '2026-12-13 07:09 CET' - '2026-12-13 07:10 CET'
+- Model: `GPT-6`
+- Change: Run the pinned Javacardx, JavacardxExt and JavacardxInt API 3.0.5 CAP deployment scenarios through the exact-reader wrapper.
+- Validation: Fixtures verified. EE116F37C7E4A04E ran normal max_crypto UF2 `b13abb43fa7a27f71209486f737016d9ff47cf0f6999006ba40785fa3c9649e7`. Each scenario reached CAP LOAD before returning the documented missing-import status at INSTALL.
+- Result: The three INSTALLs returned 6A88 and all three rollback stages passed. No API invocation followed a refused install. The final GP registry matched the original ISD-only list.
+- Decision: Close the three optional deployment checks for this image.
+- Artifacts/logs: `build/api03-optional-physical/` contains the CSV, runner, identity and before/after GP registry logs.

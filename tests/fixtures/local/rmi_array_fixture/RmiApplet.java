@@ -45,7 +45,11 @@ public final class RmiApplet extends Applet {
       }
       byte p1 = headers.getP1(apdu);
       byte p2 = headers.getP2(apdu);
-      apdu.setIncomingAndReceive();
+      if (headers.receiveInData(apdu) != 1 ||
+          apdu.getCurrentState() != APDU.STATE_FULL_INCOMING ||
+          headers.receiveInData(apdu) != 1) {
+        ISOException.throwIt((short)0x6F03);
+      }
       if (headers.getP1(apdu) == p1 && headers.getP2(apdu) == p2) {
         checks |= 32;
       }
@@ -60,6 +64,13 @@ public final class RmiApplet extends Applet {
       } catch (NullPointerException expected) {
       }
       apdu.setOutgoing();
+      try {
+        headers.receiveInData(apdu);
+        ISOException.throwIt((short)0x6F04);
+      } catch (ServiceException expected) {
+        if (expected.getReason() != ServiceException.CANNOT_ACCESS_IN_COMMAND)
+          ISOException.throwIt((short)0x6F05);
+      }
       if (headers.isProcessed(apdu)) {
         checks |= 8;
       }

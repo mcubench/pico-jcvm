@@ -12,9 +12,9 @@ a runner started with `PICO_JCVM_PCSC_OWN_RUN=<Step-Id>` ignores only that entry
 
 ## Last observed physical state
 - EE116F37C7E4A04E runs normal max_crypto development UF2
-  `b0465822…b2cf` from `20261212-2037-basic-service-processed-results`
-  (`CYCLE:PASS`, 18 runtime checks). The focused BasicService probe and all
-  124 pinned Service API calls passed. Cleanup restored the ISD-only registry.
+  `b13abb43…49e7` from `20261213-0700-basic-service-receive-results`
+  (`CYCLE:PASS`, 18 runtime checks). The focused BasicService incoming-state
+  probe and all 124 pinned Service API calls passed with registry cleanup.
 - 22A9DEAAA3D09795 runs normal max_crypto development UF2
   `b288b452…e56e` from `20261212-1545-native-basic-service-state` (`CYCLE:PASS`).
   The cycle preserved installed storage. The same UF2 recovered during a bounded workload and passed an idle cycle in `20261212-1553-bootsel-recovery`. The test CAP was removed.

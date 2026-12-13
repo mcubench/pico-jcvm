@@ -40,7 +40,7 @@ normal image where practical. Measure before optimizing.
 - **P3.** Use the RV-16 measurements before CAPIN-08 caching, then assess the remaining RV-17/46 cases and
   [performance](#performance). Document the Signature limit (RV-18) before
   implementation. Emulator-only work is RV-13/14/15. Review documentation for
-  cycle target ambiguity and profile claims (RV-20/21) per candidate.
+  profile claims (RV-21) per candidate.
 - **Waiting or conditional.** CRYPTO-XDH-ABI-20261121 needs a reference CAP
   and expected outputs. Use 07E7 or F42D for ML-DSA when idle. Track
   LONGOP-01 and JC-RESET-01 under HOST-01. Extend HMAC-01 on a new failure or
@@ -183,9 +183,11 @@ normal image where practical. Measure before optimizing.
 
 ### API-03
 
-- [ ] Finish physical deploy coverage, the JavacardxSec retest and `ALG_SUPPORT_EXTENDED` including the three Cipher aliases. Maintain area/profile results and use the pinned current JCAlgTest CAP/client. Reuse T8 for completed static performance campaign evidence and investigate only outstanding unexpected results.
+- [ ] Finish physical deploy coverage, the JavacardxSec retest and `ALG_SUPPORT_EXTENDED` including the three Cipher aliases. **Physical extended-support campaign in progress (Codex, 2026-12-13).** Maintain area/profile results and use the pinned current JCAlgTest CAP/client. Reuse T8 for completed static performance campaign evidence and investigate only outstanding unexpected results.
 - [x] Retest the unchanged API 3.0.5 Service CAP on the normal native BasicService image. All 124 calls passed on EE11, and cleanup restored the exact starting registry (`20261212-2025-api03-service-results`).
 - [x] Repair exact-reader selection in the API deploy wrapper. An absent reader is refused before deployment, and the normal EE11 exact-reader Service check passed 124 calls with cleanup (`20261212-2032-api03-reader-results`).
+- [x] Run the pinned API 3.0.5 Core, Multi and Ext deploy scenarios on the normal ARM image. EE11 passed 277 calls and reported 14 documented unsupported cases. All three packages deployed and were removed, restoring the starting registry (`20261213-0702-api03-core-results`).
+- [x] Check the pinned optional Javacardx, JavacardxExt and JavacardxInt deploy outcomes. On normal EE11, each CAP loaded, INSTALL returned the expected `6A88`, and rollback restored the starting registry (`20261213-0710-api03-optional-results`).
 - [x] Rerun jc305 `ALG_SUPPORT_EXTENDED` with the new reference and current
   image/manifest. The saved 2026-12-01 VPCD report matches all 8,626 row
   identities. After resolving the report naming discrepancies, it still has
@@ -225,7 +227,7 @@ normal image where practical. Measure before optimizing.
 
 - [ ] Remove the remaining built-in Java method bodies under INV-03 while preserving CAP linkage and installed object layouts. The 2026-12-04 normal ARM max_crypto inventory found 388 concrete Java signatures outside native dispatch after converting `Util.makeShort` and `Util.getShort`. See `20261204-1734-native-util-short` in [progress.md](progress.md). Convert API behavior to C++ and verify the linked firmware ROM has no executable Java API bodies. The two `java.lang.Object` methods are native (`20261212-1450-native-object`). The four Applet selection methods are also native (`20261212-1503-native-applet-selection`). The five framework no-op constructors are native (`20261212-1514-native-framework-constructors`). Twelve standard exception constructors are native (`20261212-1524-native-standard-exceptions`). BasicService default hooks are native (`20261212-1529-native-basic-service`). Its CLA and INS accessors are native (`20261212-1540-native-basic-service-headers`). The processing-state query is native (`20261212-1545-native-basic-service-state`). The P1 and P2 accessors are native (`20261212-1603-native-basic-service-parameters`). The output-length accessors and status-word getter are native (`20261212-1918-native-basic-service-response-finish`); `setStatusWord` remains with the shared `Util.setShort` migration.
   `BasicService.setProcessed` is native and passed the normal-image Service checks (`20261212-2037-basic-service-processed-results`).
-  **In progress (Codex, 2026-12-12).** Move BasicService.receiveInData to native dispatch and verify incoming-state behavior on the normal image.
+  `BasicService.receiveInData` is native and passed the normal-image Service checks (`20261213-0700-basic-service-receive-results`).
 - [ ] **INSTALL-6A80-20261212 — Explain intermittent INSTALL 6A80 cured only by restart.** P2.
   **Fixed, awaiting independent review (`20261212-1218-install-6a80-fix`):** the persistent-write
   snapshot vector kept its ~37 KB capacity after the install transaction;
@@ -407,6 +409,8 @@ for formal applicability and judgments.
 
 ## Host and integration
 
+- [x] **RV-20261106-20.** The README now identifies the full ARM VM cycle, required runtime markers, and smoke aliases. Confirmed against wrapper help and EE11 normal max_crypto cycle evidence (`20261213-0703-rv20-cycle-results`).
+
 ### RENAME-01
 
 - [ ] Complete the [owner-side cutover](.agent/EXT_REQUESTS.md#pico-jcvm-cutover-20261130--github-and-workspace-rename).
@@ -433,6 +437,7 @@ for formal applicability and judgments.
   reset. It was not reproduced in a fresh run. `6999` means the VM had no selected
   applet context; a failed SELECT reproduces it. See
   `20261127-1015-health-6999-pkg-validation`. Health record v2 counts it.
+  Current-image replay (`20261213-0708-host01-6999-results`): EE11 accepted all 419 original commands after the same JCMathLib setup, including the failing boundary command in 367 ms. A same-session follow-up passed. The historical trigger remains unconfirmed.
   Candidate cause (`20261212-1218-fragmentation-lead`): until `20261212-1218-install-6a80-fix`, a large
   INSTALL left ~37 KB of snapshot capacity that fragmented the ARM heap for the
   boot, so later large allocations failed while total free RAM looked ample.
