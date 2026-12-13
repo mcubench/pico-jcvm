@@ -149,7 +149,16 @@ public final class CounterImpl extends CardRemoteObject implements Counter {
   }
 
   public void throwCardReason() throws CardException {
-    CardException.throwIt((short)0x1234);
+    CardException exception = new CardException((short)0xFEDC);
+    if (exception.getReason() != (short)0xFEDC) {
+      ISOException.throwIt((short)0x6F01);
+    }
+    CardException subclass = new UserException((short)0x4321);
+    if (subclass.getReason() != (short)0x4321 || new UserException().getReason() != 0) {
+      ISOException.throwIt((short)0x6F02);
+    }
+    exception.setReason((short)0x1234);
+    CardException.throwIt(exception.getReason());
   }
 
   public void throwCardRuntimeReason() {

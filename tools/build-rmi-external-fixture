@@ -14,7 +14,9 @@ java8_home="${JAVA8_HOME:-${repo_root}/.local-toolchain/java8}"
 rm -rf "${build_dir}"
 mkdir -p "${build_dir}/contract-classes" "${build_dir}/contract-cap" \
   "${build_dir}/contract-exp" "${build_dir}/service-classes" \
-  "${build_dir}/service-cap"
+  "${build_dir}/service-cap" "${build_dir}/dependency-classes" \
+  "${build_dir}/dependency-cap" "${build_dir}/indirect-contract-classes" \
+  "${build_dir}/indirect-contract-cap"
 
 "${repo_root}/tools/env" "${java8_home}/bin/javac" \
   -source 1.7 -target 1.7 -Xlint:-options \
@@ -28,6 +30,30 @@ converter=("${repo_root}/tools/env" java -cp "${kit}/lib/tools.jar"
 "${converter[@]}" -d "${build_dir}/contract-cap" -out CAP \
   rmi.contract 0xA0:0x00:0x00:0x01:0x51:0x00:0x00:0x02 1.0
 "${converter[@]}" -d "${build_dir}/contract-exp" -out EXP \
+  rmi.contract 0xA0:0x00:0x00:0x01:0x51:0x00:0x00:0x02 1.0
+
+# RV-55: C is a concrete library, and this B variant references C only from
+# DependencyUse's method body. The applet A is unchanged.
+"${repo_root}/tools/env" "${java8_home}/bin/javac" \
+  -source 1.7 -target 1.7 -Xlint:-options \
+  -classpath "${kit}/lib/api_classic.jar" \
+  -d "${build_dir}/dependency-classes" "${source_root}/dependency"/*.java
+"${repo_root}/tools/env" java -cp "${kit}/lib/tools.jar" \
+  com.sun.javacard.converter.Main -nobanner \
+  -classdir "${build_dir}/dependency-classes" \
+  -exportpath "${kit}/api_export_files" \
+  -d "${build_dir}/dependency-cap" -out CAP EXP \
+  rmi.dependency 0xA0:0x00:0x00:0x01:0x51:0x00:0x06:0x02 1.0
+"${repo_root}/tools/env" "${java8_home}/bin/javac" \
+  -source 1.7 -target 1.7 -Xlint:-options \
+  -classpath "${kit}/lib/api_classic.jar:${build_dir}/dependency-classes" \
+  -d "${build_dir}/indirect-contract-classes" \
+  "${source_root}/contract"/*.java "${source_root}/indirect_contract"/*.java
+"${repo_root}/tools/env" java -cp "${kit}/lib/tools.jar" \
+  com.sun.javacard.converter.Main -nobanner \
+  -classdir "${build_dir}/indirect-contract-classes" \
+  -exportpath "${kit}/api_export_files:${build_dir}/dependency-cap" \
+  -d "${build_dir}/indirect-contract-cap" -out CAP \
   rmi.contract 0xA0:0x00:0x00:0x01:0x51:0x00:0x00:0x02 1.0
 
 "${repo_root}/tools/env" "${java8_home}/bin/javac" \
@@ -51,8 +77,12 @@ import sys
 
 root = Path(sys.argv[1])
 contract = root / "contract-cap/rmi/contract/javacard/contract.cap"
+indirect = root / "indirect-contract-cap/rmi/contract/javacard/contract.cap"
+dependency = root / "dependency-cap/rmi/dependency/javacard/dependency.cap"
 service = root / "service-cap/rmi/service/javacard/service.cap"
 for path, required in ((contract, "rmi/contract/javacard/Export.cap"),
+                       (indirect, "rmi/contract/javacard/Method.cap"),
+                       (dependency, "rmi/dependency/javacard/Export.cap"),
                        (service, "rmi/service/javacard/Class.cap")):
     if not path.is_file():
         raise SystemExit(f"CAP fixture missing: {path}")

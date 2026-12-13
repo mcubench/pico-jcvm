@@ -93,6 +93,7 @@ void *claim_exception_slot() {
 std::size_t exception_header_bytes() {
   static std::size_t bytes = 0;
   if (bytes == 0) {
+    // Probe at the slot end so the header cannot overwrite the preceding slot.
 #ifdef CHOUPI_ENABLE_TEST_HOOKS
     std::memset(exception_slots[kExceptionSlots - 2], 0xa5,
                 kExceptionSlotBytes);

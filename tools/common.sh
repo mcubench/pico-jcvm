@@ -88,30 +88,71 @@ pcsc_refresh_if_reader_missing() {
   sudo -n "${helper}"
 }
 
-# INV-25 (daily review 2026-12-12 #16): log chip, exact reader, image SHA-256,
-# profile and mode, after checking that the token's CPLC source ID matches the
-# local build/arm image, so the logged hash describes the image the token runs.
-# shortcut: the CPLC ID is the build's HEAD prefix, so a dirty-tree or other-
-# profile build of the same commit also matches; record per-flash hashes if needed.
+# A failed registry read is not proof that a package is absent. Keep cleanup
+# disarmed until absence is proven, and never turn a failed final read into PASS.
+# gp_listing retains the verified initial registry for existing-instance users.
+gp_require_absent() {
+  local pattern="$1"
+  gp_listing="$(gp --list 2>&1)" || die "initial GPPro list failed"
+  if grep -Eq "${pattern}" <<<"${gp_listing}"; then
+    die "fixture package already installed; refusing to replace it"
+  fi
+}
+
+gp_cleanup_check() {
+  local label="$1" pattern="$2" listing
+  if listing="$(gp --list 2>&1)" && ! grep -Eq "${pattern}" <<<"${listing}"; then
+    printf '%s:CLEANUP_PASS\n' "${label}" | tee -a "${log}"
+    return 0
+  fi
+  printf '%s:CLEANUP_FAIL\n' "${label}" | tee -a "${log}"
+  return 1
+}
+
+# INV-25: CPLC authenticates neither the artifact nor its mode. Require the
+# running image's unique build ID and mode to match the build provenance.
+# The firmware hash identifies the build UF2. An empty-card package adds storage blocks.
 physical_identity() {
-  local reader="$1" log="$2" chip provenance uf2 expected cplc actual
+  local reader="$1" log="$2" chip provenance uf2 expected cplc actual mode
+  local expected_id expected_mode identity_output identity actual_id actual_mode checksum
   chip="$(sed -nE 's/^Pico 2 CHOUPI CCID \[JCVM CCID\] \(([0-9A-F]{16})\) [0-9]{2} 00$/\1/p' <<<"${reader}")"
   [[ -n "${chip}" ]] || die "not an exact Pico JCVM reader name: ${reader}"
   provenance="${repo_root}/build/arm/build-provenance.txt"
   uf2="${repo_root}/build/arm/pico2_choupi.uf2"
   [[ -s "${provenance}" && -s "${uf2}" ]] || die "no build/arm image provenance; run tools/build arm"
+  checksum="$(sha256sum "${uf2}")" || die "cannot hash ${uf2}"
+  grep -Fxq -- "${checksum}" "${provenance}" ||
+    die "build/arm UF2 hash does not match provenance"
   expected="$(sed -n 's/^cplc_source_id=0x//p' "${provenance}")"
+  expected_id="$(sed -n 's/^image_build_id=//p' "${provenance}")"
+  mode="$(sed -n 's/^mode=//p' "${provenance}")"
+  [[ "${expected_id}" =~ ^[0-9A-Fa-f]{32}$ ]] ||
+    die "build/arm has no unique image identity; rebuild with tools/build arm"
+  expected_id="${expected_id^^}"
+  case "${mode}" in
+    normal) expected_mode=00 ;;
+    diagnostic) expected_mode=01 ;;
+    *) die "build/arm provenance has no full-image normal/diagnostic mode" ;;
+  esac
   "${repo_root}/tools/env" javac -d "${repo_root}/build/apdu-timer" \
     "${repo_root}/tests/hardware/ApduTimer.java"
-  cplc="$(timeout 30s "${repo_root}/tools/env" java -cp "${repo_root}/build/apdu-timer" ApduTimer \
-    "${reader}" SELECT=00A4040000 CPLC=80CA9F7F00 |
-    sed -nE 's/^APDU:RESULT label=CPLC round=0 sw=9000 data=9F7F2A([0-9A-F]{84}) .*/\1/p')" || true
+  identity_output="$(timeout 30s "${repo_root}/tools/env" java \
+    -cp "${repo_root}/build/apdu-timer" ApduTimer "${reader}" \
+    SELECT=00A4040000 CPLC=80CA9F7F00 IMAGE_IDENTITY=80CADF7F00)" ||
+    die "cannot read CPLC and image identity from ${reader}"
+  cplc="$(sed -nE 's/^APDU:RESULT label=CPLC round=0 sw=9000 data=9F7F2A([0-9A-F]{84}) .*/\1/p' <<<"${identity_output}")"
   [[ ${#cplc} -eq 84 ]] || die "cannot read CPLC from ${reader}"
   actual="${cplc:76:8}${cplc:60:8}"
   [[ "${actual}" == "${expected}" ]] ||
     die "token image ${actual} is not the local build/arm image ${expected}; flash it or rebuild"
-  printf 'PHYSICAL:IDENTITY chip_id=%s reader=%s uf2_sha256=%s profile=%s mode=%s cplc_source_id=0x%s\n' \
-    "${chip}" "${reader}" "$(sha256sum "${uf2}" | awk '{print $1}')" \
-    "$(sed -n 's/^profile=//p' "${provenance}")" "$(sed -n 's/^mode=//p' "${provenance}")" \
+  identity="$(sed -nE 's/^APDU:RESULT label=IMAGE_IDENTITY round=0 sw=9000 data=DF7F1201([0-9A-F]{32})(00|01) .*/\1\2/p' <<<"${identity_output}")"
+  [[ ${#identity} -eq 34 ]] || die "cannot read image identity from ${reader}; rebuild and flash build/arm"
+  actual_id="${identity:0:32}"
+  actual_mode="${identity:32:2}"
+  [[ "${actual_id}" == "${expected_id}" && "${actual_mode}" == "${expected_mode}" ]] ||
+    die "token image identity ${actual_id} mode=${actual_mode} does not match build/arm ${expected_id} mode=${expected_mode}; flash it or rebuild"
+  printf 'PHYSICAL:IDENTITY chip_id=%s reader=%s firmware_uf2_sha256=%s profile=%s mode=%s image_build_id=%s cplc_source_id=0x%s\n' \
+    "${chip}" "${reader}" "${checksum%% *}" \
+    "$(sed -n 's/^profile=//p' "${provenance}")" "${mode}" "${actual_id}" \
     "${actual}" | tee -a "${log}"
 }

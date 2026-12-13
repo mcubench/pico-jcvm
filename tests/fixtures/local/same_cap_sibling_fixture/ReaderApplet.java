@@ -38,6 +38,35 @@ public final class ReaderApplet extends Applet {
       apdu.setOutgoingAndSend((short) 0, (short) 1);
       return;
     }
+    if (buffer[1] == 0x23) {
+      AID writerAID = JCSystem.lookupAID(WRITER_AID, (short) 0,
+                                         (byte) WRITER_AID.length);
+      Probe writer = (Probe) JCSystem.getAppletShareableInterfaceObject(
+          writerAID, (byte) 0x51);
+      boolean commit = buffer[2] != 0;
+      JCSystem.beginTransaction();
+      Probe returned = writer.createNested();
+      Probe alias = returned;
+      if (commit) {
+        JCSystem.commitTransaction();
+      } else {
+        JCSystem.abortTransaction();
+      }
+      buffer[0] = (byte) ((returned == null) == !commit ? 1 : 0);
+      buffer[1] = (byte) ((alias == null) == !commit ? 1 : 0);
+      buffer[2] = 0;
+      if (commit) {
+        buffer[2] = (byte) (returned.isShared(null) ? 1 : 0);
+      } else {
+        try {
+          returned.isShared(null);
+        } catch (NullPointerException expected) {
+          buffer[2] = 1;
+        }
+      }
+      apdu.setOutgoingAndSend((short) 0, (short) 3);
+      return;
+    }
     if (buffer[1] == 0x20) {
       buffer[0] = (byte) (SharedState.zero >> 8);
       buffer[1] = (byte) SharedState.zero;

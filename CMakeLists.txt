@@ -32,6 +32,17 @@ set(CHOUPI_CPLC_PERSONALIZER_EQUIPMENT_ID "0x00000000" CACHE STRING
   "First 32 bits of the HEAD commit hash in CPLC personalization equipment ID")
 set(CHOUPI_CPLC_PREPERSONALIZATION_EQUIPMENT_ID "0x00000000" CACHE STRING
   "Next 32 bits of the HEAD commit hash in CPLC pre-personalization equipment ID")
+set(CHOUPI_IMAGE_BUILD_ID "00000000000000000000000000000000" CACHE STRING
+  "Unique 128-bit identity returned by the running image")
+set(CHOUPI_IMAGE_MODE "0" CACHE STRING "0 for normal, 1 for diagnostic")
+string(LENGTH "${CHOUPI_IMAGE_BUILD_ID}" image_build_id_length)
+if(NOT CHOUPI_IMAGE_BUILD_ID MATCHES "^[0-9A-Fa-f]+$" OR
+   NOT image_build_id_length EQUAL 32)
+  message(FATAL_ERROR "CHOUPI_IMAGE_BUILD_ID must contain exactly 32 hex digits")
+endif()
+if(NOT CHOUPI_IMAGE_MODE MATCHES "^[01]$")
+  message(FATAL_ERROR "CHOUPI_IMAGE_MODE must be 0 (normal) or 1 (diagnostic)")
+endif()
 foreach(cplc_id_var IN ITEMS CHOUPI_CPLC_PERSONALIZER_EQUIPMENT_ID
                              CHOUPI_CPLC_PREPERSONALIZATION_EQUIPMENT_ID)
   string(LENGTH "${${cplc_id_var}}" cplc_id_length)
@@ -280,7 +291,9 @@ if(CHOUPI_VM_SOURCES AND
     PICO_ENABLE_USB_RESET_VIA_VENDOR_INTERFACE=1
     PICO_USB_RESET_SUPPORT_MS_OS_20_DESCRIPTOR=1
     PICO_USB_RESET_MS_OS_20_DESCRIPTOR_ITF=3
-    PICO_USB_RESET_INCLUDE_DEFAULT_APP_DRIVER_CB=0)
+    PICO_USB_RESET_INCLUDE_DEFAULT_APP_DRIVER_CB=0
+    "CHOUPI_IMAGE_BUILD_ID=\"${CHOUPI_IMAGE_BUILD_ID}\""
+    "CHOUPI_IMAGE_MODE=${CHOUPI_IMAGE_MODE}")
   set_source_files_properties(src/ccid_device.cpp PROPERTIES
     COMPILE_DEFINITIONS
       "CHOUPI_CPLC_PERSONALIZER_EQUIPMENT_ID=${CHOUPI_CPLC_PERSONALIZER_EQUIPMENT_ID}")

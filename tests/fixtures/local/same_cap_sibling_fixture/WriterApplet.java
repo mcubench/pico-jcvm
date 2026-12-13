@@ -41,6 +41,15 @@ public final class WriterApplet extends Applet implements Probe {
     }
   }
 
+  public Probe createNested() {
+    return createNested((byte) 2);
+  }
+
+  private Probe createNested(byte depth) {
+    if (depth == 0) return new ReturnedShareable();
+    return createNested((byte) (depth - 1));
+  }
+
   public void process(APDU apdu) {
     if (selectingApplet()) return;
     byte[] buffer = apdu.getBuffer();

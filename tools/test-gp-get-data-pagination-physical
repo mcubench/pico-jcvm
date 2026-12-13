@@ -31,12 +31,7 @@ cleanup() {
   trap - EXIT
   if (( owned )); then
     gp --delete "${package_aid}" --force >>"${log}" 2>&1 || true
-    if gp --list 2>&1 | grep -Fq "PKG: ${package_aid} "; then
-      echo "GET_DATA_PAGINATION:CLEANUP_FAIL package=${package_aid}" | tee -a "${log}"
-      status=1
-    else
-      echo "GET_DATA_PAGINATION:CLEANUP_PASS package=${package_aid}" | tee -a "${log}"
-    fi
+    gp_cleanup_check GET_DATA_PAGINATION "PKG: ${package_aid} " || status=1
   fi
   exit "${status}"
 }
@@ -45,9 +40,8 @@ trap cleanup EXIT
 mkdir -p "${repo_root}/artifacts/logs"
 "${repo_root}/tools/build-execution-budget-fixture" >/dev/null
 physical_identity "${reader}" "${log}"
-listing="$(gp --list 2>&1)"
-grep -Fq "PKG: ${package_aid} " <<<"${listing}" &&
-  die "fixture package already installed; refusing to replace it"
+gp_require_absent "PKG: ${package_aid} "
+listing="${gp_listing}"
 # Instances already on the card, in registry order (the ISD is implicit).
 mapfile -t existing < <(sed -n 's/^APP: \([0-9A-F]*\) .*/\1/p' <<<"${listing}")
 owned=1

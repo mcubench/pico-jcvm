@@ -206,22 +206,46 @@ try {
     Write-Host 'Now reconnect the Pico. Do not open a serial client.'
     $arrivalDeadline = [DateTime]::UtcNow.AddSeconds(60)
     $arrival = $null
-    while ([DateTime]::UtcNow -lt $arrivalDeadline -and -not $arrival) {
-      $event = $eventWatcher.WaitForNextEvent()
-      try {
-        if ([uint32]$event.Properties['EventType'].Value -eq 2) {
-          $created = $event.SystemProperties['TIME_CREATED']
-          if ($created -and $created.Value) {
-            $arrival = [DateTime]::FromFileTimeUtc([Int64]$created.Value)
-          } else {
-            $arrival = [DateTime]::UtcNow
+    try {
+      while ([DateTime]::UtcNow -lt $arrivalDeadline -and -not $arrival) {
+        $event = $eventWatcher.WaitForNextEvent()
+        try {
+          if ([uint32]$event.Properties['EventType'].Value -eq 2) {
+            $created = $event.SystemProperties['TIME_CREATED']
+            if ($created -and $created.Value) {
+              $arrival = [DateTime]::FromFileTimeUtc([Int64]$created.Value)
+            } else {
+              $arrival = [DateTime]::UtcNow
+            }
           }
+        } finally {
+          $event.Dispose()
         }
-      } finally {
-        $event.Dispose()
       }
+      if (-not $arrival) { throw 'No Windows PnP arrival event within 60 seconds.' }
+    } catch {
+      Write-Warning "Run ${run}: PnP arrival failed at $([DateTime]::UtcNow.ToString('o'))."
+      try {
+        $picos = @(Get-CimInstance Win32_PnPEntity -Filter 'Present = TRUE' -OperationTimeoutSec 5 |
+          Where-Object { $_.PNPDeviceID -match '^USB\\VID_2E8A&PID_(0009|000F)\\' })
+        if ($picos.Count -eq 0) { Write-Warning 'Present Pico USB devices: none' }
+        foreach ($pico in $picos) {
+          Write-Warning "Present Pico USB device: $($pico.PNPDeviceID) status=$($pico.Status) problem=$($pico.ConfigManagerErrorCode)"
+        }
+      } catch {
+        Write-Warning "Pico USB enumeration check failed: $($_.Exception.Message)"
+      }
+      try {
+        $readers = @([Pico2Pcsc]::Readers() | Where-Object {
+          $_.StartsWith($ReaderPrefix, [StringComparison]::OrdinalIgnoreCase)
+        })
+        if ($readers.Count -eq 0) { Write-Warning 'Matching PC/SC readers: none' }
+        else { Write-Warning "Matching PC/SC readers: $($readers -join ', ')" }
+      } catch {
+        Write-Warning "PC/SC reader check failed: $($_.Exception.Message)"
+      }
+      throw
     }
-    if (-not $arrival) { throw 'No Windows PnP arrival event within 60 seconds.' }
     $eventWatcher.Stop()
     $eventWatcher.Dispose()
     $eventWatcher = $null

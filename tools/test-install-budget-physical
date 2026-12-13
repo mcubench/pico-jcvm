@@ -29,12 +29,7 @@ cleanup() {
   trap - EXIT
   if (( owned )); then
     gp --delete "${package_aid}" --force >>"${log}" 2>&1 || true
-    if listing="$(gp --list 2>&1)" && ! grep -Fq "PKG: ${package_aid}" <<<"${listing}"; then
-      echo "INSTALL_BUDGET:CLEANUP_PASS package=${package_aid}" | tee -a "${log}"
-    else
-      echo "INSTALL_BUDGET:CLEANUP_FAIL package=${package_aid}" | tee -a "${log}"
-      status=1
-    fi
+    gp_cleanup_check INSTALL_BUDGET "PKG: ${package_aid} " || status=1
   fi
   exit "${status}"
 }
@@ -43,8 +38,7 @@ trap cleanup EXIT
 mkdir -p "${repo_root}/artifacts/logs"
 "${repo_root}/tools/build-execution-budget-fixture" >/dev/null
 physical_identity "${reader}" "${log}"
-gp --list 2>&1 | grep -Fq "PKG: ${package_aid}" &&
-  die "fixture package already installed; refusing to replace it"
+gp_require_absent "PKG: ${package_aid} "
 owned=1
 gp --load "${cap}" >>"${log}" 2>&1 || die "fixture LOAD failed; see ${log}"
 
@@ -57,7 +51,9 @@ fi
 elapsed_ms=$(( ($(date +%s%N) - start) / 1000000 ))
 cat "${build}/install-spin.log" >>"${log}"
 sw="$(grep -oE 'INSTALL \[for install and make selectable\] failed: 0x[0-9A-F]{4}' "${build}/install-spin.log" | tail -1 | grep -oE '[0-9A-F]{4}$' || true)"
-[[ -n "${sw}" ]] || die "spinning INSTALL did not report a status word; see ${log}"
+# GPPro startup and authentication are included in the elapsed time.
+[[ "${sw}" == 6A80 ]] && (( elapsed_ms >= 5000 && elapsed_ms <= 10000 )) ||
+  die "expected INSTALL 6A80 after 5000–10000 ms, got sw=${sw:-none} elapsed_ms=${elapsed_ms}; see ${log}"
 echo "INSTALL_BUDGET:SPIN_REFUSED sw=${sw} elapsed_ms=${elapsed_ms}" | tee -a "${log}"
 
 gp --create "${applet_aid}" --package "${package_aid}" --applet "${applet_aid}" >>"${log}" 2>&1 ||

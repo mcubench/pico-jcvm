@@ -3,7 +3,7 @@
 Updated 2026-12-11. See [TODO](../TODO.md) and [external requests](EXT_REQUESTS.md).
 
 ## Active PC/SC runs
-- none
+- F42DD9D07D6D2B07: run=20261213-0756-dr12-ownerpin-review profiling metrics and normal acceptance
 
 PC/SC runners (`tools/test-security-unit`, `tools/test-gp-get-data-vpcd`,
 `pcsc_refresh_if_reader_missing`) refuse or skip unless this section is exactly
@@ -15,17 +15,27 @@ a runner started with `PICO_JCVM_PCSC_OWN_RUN=<Step-Id>` ignores only that entry
   `b13abb43…49e7` from `20261213-0700-basic-service-receive-results`
   (`CYCLE:PASS`, 18 runtime checks). The focused BasicService incoming-state
   probe and all 124 pinned Service API calls passed with registry cleanup.
-- 22A9DEAAA3D09795 runs normal max_crypto development UF2
-  `b288b452…e56e` from `20261212-1545-native-basic-service-state` (`CYCLE:PASS`).
-  The cycle preserved installed storage. The same UF2 recovered during a bounded workload and passed an idle cycle in `20261212-1553-bootsel-recovery`. The test CAP was removed.
 - F42DD9D07D6D2B07 runs normal max_crypto UF2 `83111517…937c` from
   `20261213-0755-dr12-throw-accept` (`CYCLE:PASS`, 18 runtime checks) on product
   source `8a68266a`. The corrected diagnostic cascade used twelve static slots
   and passed with cleanup. Direct legacy-storage replay remains unavailable.
+- 22A9DEAAA3D09795 runs normal max_crypto UF2 `1e4fa5e2…f9` from
+  `20261213-0714-dr13-exception-header` (`CYCLE:PASS`, 18 checks). The
+  diagnostic 1,024-leaf heap probe recovered two injected allocation failures
+  without panic and cleaned up; the normal image was then reflashed and passed
+  again. The development cycle preserved installed storage.
 - 07E74C5D7A038DEC (reader suffix `01 00`) runs normal max_crypto UF2
-  `9ad3c98d…9537` from `20261212-1955-ccid-abort` (`CYCLE:PASS`). The isolated
-  source was `6f9c103c`; installed storage was preserved. Raw ABORT execution
-  is blocked by libusb device access and pcscd interface ownership.
+  `c39fbb51…f6e4`, build ID `9BFD6AA558CC89AD6D0BA1BB9E8C2CE2`, from
+  `20261213-0808-dr13-root-return-abort` (`CYCLE:PASS`, 18 runtime checks).
+  On-card identity matched the UF2 provenance. The same-CAP physical probe
+  passed nested SIO abort/null-dereference and commit controls with cleanup.
+  Cross-AID exception unwind and caller-context restoration also passed with
+  cleanup (`20261213-0829-capin03-package-state`). Same-CAP transient lifetime
+  and separate-CAP transient refusal checks passed with cleanup
+  (`20261213-0833-ctx03-same-cap-acceptance`). The development cycle preserved
+  installed storage. Earlier RV-55 indirect
+  dependency/cycle checks also passed. Raw ABORT execution remains blocked by
+  libusb device access and pcscd interface ownership.
 
 ## Work in progress
 
@@ -37,5 +47,6 @@ a runner started with `PICO_JCVM_PCSC_OWN_RUN=<Step-Id>` ignores only that entry
 - December 11 daily review output exists as separate local review input.
 - Windows 4CDA returned a passing focused DELETE after the symmetric
   workload on normal `683cb68b`. Three cold reconnects, jc32 PQC support and
-  performance, and JCMathLib replay also passed. The full mixed campaign
-  and its DELETE are pending (WIN-MAXCRYPTO-20261212).
+  performance, and JCMathLib replay also passed. The full mixed workload,
+  post-campaign DELETE and focused reconnect repeat passed (`20261213-0708-windows-campaign-close`).
+  The intermittent Windows arrival timeout remains open under HOST-01.

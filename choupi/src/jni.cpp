@@ -732,6 +732,29 @@ void javacard_framework_Applet_init(jref_t) {}
 void javacard_framework_JCSystem_init(jref_t) {}
 void javacard_framework_Util_init(jref_t) {}
 void javacardx_apdu_util_APDUUtil_init(jref_t) {}
+void javacardx_framework_math_BCDUtil_init(jref_t) {}
+void javacardx_framework_math_ParityBit_init(jref_t) {}
+void javacardx_external_Memory_init(jref_t) {}
+void javacardx_framework_string_StringUtil_init(jref_t) {}
+void javacardx_framework_util_ArrayLogic_init(jref_t) {}
+void javacardx_framework_tlv_BERTag_init(jref_t) {}
+void javacardx_framework_tlv_BERTLV_init(jref_t) {}
+void javacardx_framework_tlv_ConstructedBERTag_init(jref_t) {}
+void javacardx_framework_tlv_PrimitiveBERTag_init(jref_t) {}
+void javacardx_framework_tlv_ConstructedBERTLV_init(jref_t, jshort_t) {}
+void javacardx_framework_tlv_PrimitiveBERTLV_init(jref_t, jshort_t) {}
+
+namespace {
+constexpr jshort_t kBigNumberMaxBytes = 8;
+}
+
+jshort_t javacardx_framework_math_BCDUtil_getMaxBytesSupported() {
+  return kBigNumberMaxBytes;
+}
+
+jshort_t javacardx_framework_math_BigNumber_getMaxBytesSupported() {
+  return kBigNumberMaxBytes;
+}
 
 jbool_t javacard_framework_Applet_select(jref_t) { return TRUE; }
 
@@ -2664,7 +2687,9 @@ jbyte_t javacard_framework_Util_arrayCompare(
 }
 
 namespace {
-std::shared_ptr<JC_Instance> aidInstance(Context &context, jref_t reference) {
+std::shared_ptr<JC_Instance> frameworkInstance(Context &context,
+                                               jref_t reference,
+                                               uint8_t class_token) {
   if (reference.isNullPointer() || reference.isArray()) return {};
   if (context.isStaleShareableProxy(reference) ||
       context.isShareableProxy(reference)) {
@@ -2677,21 +2702,38 @@ std::shared_ptr<JC_Instance> aidInstance(Context &context, jref_t reference) {
   const auto *actual_class = ConstantPool_Handler(actual_package)
                                  .getClassFromClassIndex(instance->getClassIndex());
   const Package framework(ROM_PACKAGE_INDEX_JAVACARD_FRAMEWORK);
-  const auto aid_index = HTONS(Export_Handler(framework).getExportedClassOffset(
-      ROM_CLASS_EXPORT_TOKEN_JAVACARD_FRAMEWORK_AID));
-  const auto *aid_class =
-      ConstantPool_Handler(framework).getClassFromClassIndex(aid_index);
+  const auto target_index = HTONS(Export_Handler(framework).getExportedClassOffset(
+      class_token));
+  const auto *target_class =
+      ConstantPool_Handler(framework).getClassFromClassIndex(target_index);
   if (!Class_Handler::docheckcast(
           {actual_package, reinterpret_cast<const uint8_t *>(actual_class)},
-          {framework, reinterpret_cast<const uint8_t *>(aid_class)})) {
+          {framework, reinterpret_cast<const uint8_t *>(target_class)})) {
     return {};
   }
 
   return instance;
 }
 
+std::shared_ptr<JC_Instance> requireFrameworkInstance(jref_t receiver,
+                                                      uint8_t class_token) {
+  if (receiver.isNullPointer()) throw Exceptions::NullPointerException;
+  auto instance =
+      frameworkInstance(Context::getActiveContext(), receiver, class_token);
+  if (!instance) throw Exceptions::SecurityException;
+  return instance;
+}
+
+void initializeExceptionReason(jref_t receiver, uint8_t class_token,
+                               jshort_t reason) {
+  requireFrameworkInstance(receiver, class_token)->setField_Short(
+      ROM_FIELD_INDEX_JAVACARD_FRAMEWORK_CARDEXCEPTION_CARDEXCEPTION_REASON,
+      reason);
+}
+
 std::shared_ptr<JC_Array> aidBytes(Context &context, jref_t reference) {
-  const auto instance = aidInstance(context, reference);
+  const auto instance = frameworkInstance(
+      context, reference, ROM_CLASS_EXPORT_TOKEN_JAVACARD_FRAMEWORK_AID);
   if (!instance) return {};
   const jref_t storage =
       instance->getField_Reference(ROM_FIELD_INDEX_JAVACARD_FRAMEWORK_AID_AID_AID);
@@ -2782,6 +2824,29 @@ void copyAIDRange(Context &context, JC_Array &source, jshort_t source_offset,
 }
 } // namespace
 
+void javacard_framework_CardException_init(jref_t receiver, jshort_t reason) {
+  initializeExceptionReason(receiver,
+                            ROM_CLASS_EXPORT_TOKEN_JAVACARD_FRAMEWORK_CARDEXCEPTION,
+                            reason);
+}
+
+void javacard_framework_UserException_init(jref_t receiver, jshort_t reason) {
+  initializeExceptionReason(receiver,
+                            ROM_CLASS_EXPORT_TOKEN_JAVACARD_FRAMEWORK_USEREXCEPTION,
+                            reason);
+}
+
+void javacard_framework_UserException_init(jref_t receiver) {
+  javacard_framework_UserException_init(receiver, 0);
+}
+
+jshort_t javacard_framework_CardException_getReason(jref_t receiver) {
+  return requireFrameworkInstance(
+             receiver, ROM_CLASS_EXPORT_TOKEN_JAVACARD_FRAMEWORK_CARDEXCEPTION)
+      ->getField_Short(
+          ROM_FIELD_INDEX_JAVACARD_FRAMEWORK_CARDEXCEPTION_CARDEXCEPTION_REASON);
+}
+
 jbool_t javacard_framework_AID_equals(jref_t receiver, jref_t other) {
   return compareAIDObjects(receiver, other, false);
 }
@@ -2808,7 +2873,8 @@ void javacard_framework_AID_init(jref_t receiver, std::shared_ptr<JC_Array> sour
     throw Exceptions::SystemException;
   }
   context.resetSensitiveResult();
-  const auto instance = aidInstance(context, receiver);
+  const auto instance = frameworkInstance(
+      context, receiver, ROM_CLASS_EXPORT_TOKEN_JAVACARD_FRAMEWORK_AID);
   if (!instance) throw Exceptions::SecurityException;
   checkUtilByteRange(*source, offset, length);
 

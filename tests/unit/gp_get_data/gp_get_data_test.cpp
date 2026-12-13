@@ -91,6 +91,29 @@ int main() {
              response[response_length - 2] == 0x90 &&
              response[response_length - 1] == 0x00,
          "iso_cplc_response_has_value_and_success_status");
+
+  constexpr std::array<uint8_t, 21> expected_identity = {
+      0xdf, 0x7f, 0x12, 0x01,
+      0x00, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77,
+      0x88, 0x99, 0xaa, 0xbb, 0xcc, 0xdd, 0xee, 0xff, 0x01};
+  expect(gp::get_data_object(0xdf, 0x7f, data, length) &&
+             length == expected_identity.size() &&
+             std::memcmp(data, expected_identity.data(),
+                         expected_identity.size()) == 0,
+         "image_identity_returns_build_id_and_diagnostic_mode");
+  expect(gp::write_get_data_response(0xdf, 0x7f, response.data(),
+                                     response.size(), response_length) &&
+             response_length == expected_identity.size() + 2 &&
+             std::memcmp(response.data(), expected_identity.data(),
+                         expected_identity.size()) == 0 &&
+             response[response_length - 2] == 0x90,
+         "image_identity_ca_returns_tlv");
+  expect(gp::write_get_data_response(0xdf, 0x7f, response.data(),
+                                     response.size(), response_length, false) &&
+             response_length == expected_identity.size() - 1 &&
+             response[0] == 0x01 && response[17] == 0x01 &&
+             response[18] == 0x90 && response[19] == 0x00,
+         "image_identity_cb_returns_version_id_and_mode");
   expect(!gp::get_data_object(0x00, 0x65, data, length),
          "reject_unknown_data_tag");
   expect(data == nullptr && length == 0,

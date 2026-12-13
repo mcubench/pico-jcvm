@@ -25,7 +25,15 @@ failure logs. Offline package verification passed in progress step
 - [x] jc32 PQC performance completed all 33 measurements.
 - [x] JCMathLib passed descriptor-preserving install and the expected
   BnShiftRight replay in 1.264 s.
-- [ ] Return the full mixed `all` run and its post-campaign DELETE.
+- [x] The standalone symmetric workload repeated successfully in 855 s.
+- [x] The full mixed `all` run completed in 20,281 s with 948 timing blocks.
+  GPPro uninstall took 4.561 s and restored the ISD-only registry.
+- [x] The focused reconnect repeat passed all three ISD SELECTs in 294.3,
+  250.3 and 223.0 ms.
+
+The planned campaign checks are complete. One combined run timed out in
+the Windows device-arrival watcher before PC/SC polling. Its cause is still
+open under HOST-01. See `20261213-0708-windows-campaign-close`.
 
 The four additional ZIPs are in the [local evidence archive](../artifacts/results/windows-683cb68b-4cda-20261212/).
 See progress step `20261212-1902-windows-additional-results`.
@@ -301,3 +309,16 @@ profile, exact source revision, and recorded inventory from the original run.
 The existing RTK-07 pairs in `build/review-20261207-cycles/registries/` establish
 import-cycle inventory only. Return the artifact paths and hashes for a
 read-only provenance check before scheduling a replay.
+
+## WIN-ARRIVAL-SNAPSHOT-20261213 — Capture Windows USB state at a reconnect timeout
+
+Created 2026-12-13 08:06 CET. Use the same token, USB port and normal empty-card
+image as WIN-MAXCRYPTO-20261212. Replace the extracted bundle's
+`tools/measure-windows-reconnect.ps1` with the
+[updated helper](../tools/measure-windows-reconnect.ps1) from step
+`20261213-0805-windows-arrival-diagnostics`, then run its reconnect-only campaign.
+
+If the watcher fails, return `reconnect-transcript.txt`, the partial CSV if
+present, and whether the LED pulsed during a full 10-second period after the
+failure. Keep the token plugged in until those observations are recorded.
+If every replug passes, return the transcript and complete timing CSV.

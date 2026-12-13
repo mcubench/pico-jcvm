@@ -79,19 +79,4 @@ if [[ "${client_status}" -ne 0 ]]; then
   exit "${client_status}"
 fi
 
-python3 - "${out_dir}/javacardxsec.csv" <<'PY'
-import csv
-import sys
-
-with open(sys.argv[1], newline='', encoding='utf-8') as stream:
-    rows = list(csv.DictReader(stream, delimiter=';'))
-calls = [row for row in rows if row.get('row_type') == 'CALL']
-stages = [row for row in rows if row.get('row_type') == 'STAGE']
-bad = [row for row in calls if row.get('status') != 'OK']
-if len(calls) != 84 or bad or not stages or stages[-1].get('stage_result') != 'OK':
-    print(f"ERROR: JavacardxSec validation failed: calls={len(calls)} "
-          f"bad={len(bad)} stages={[(r.get('stage_result'), r.get('failure_type')) for r in stages]}",
-          file=sys.stderr)
-    raise SystemExit(1)
-print(f"VPCD_JAVACARDXSEC:PASS calls={len(calls)} status=OK")
-PY
+python3 "${repo_root}/tools/check-javacardxsec-results.py" "${out_dir}/javacardxsec.csv"

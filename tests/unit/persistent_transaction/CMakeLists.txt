@@ -14,6 +14,7 @@ add_executable(
   "${CHOUPI_SOURCE_DIR}/jc_types/jc_object.cpp"
   "${CHOUPI_SOURCE_DIR}/jc_types/jc_instance.cpp"
   "${CHOUPI_SOURCE_DIR}/jc_types/jref_t.cpp"
+  "${CHOUPI_SOURCE_DIR}/frame.cpp"
   "${CHOUPI_SOURCE_DIR}/stack.cpp")
 target_compile_features(persistent_transaction_test PRIVATE cxx_std_17)
 # Profiling hooks: the reclaimer tests read trace-reuse and tag-index statistics.
