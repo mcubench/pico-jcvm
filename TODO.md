@@ -108,7 +108,7 @@ reconnect repeat passed on `683cb68b`).
 
 ### CAPIN-01
 
-- Unclaimed (stale Codex claim of 2026-12-11 released 2026-12-13). Review package publication and work through remaining linkage and restore checks.
+- Agent review of the stored-lookup and frame-limit code (`20261213-2830-capin-review-agent`, a fresh same-model agent, not the designated reviewer): admission and frame/stack limits found sound; one confirmed defect, tracked as `CAPIN-04-EXT-HDR-RETURN` below and fixed. Earlier: stale Codex claim of 2026-12-11 released. Review package publication and work through remaining linkage and restore checks.
 - Stored applet lookup validates framing through the end of the CAP
   (`20261211-1355-capin01-lookup-framing`). Normal JCAlgTest selection
   survives a storage-preserving ARM cycle.
@@ -131,6 +131,16 @@ reconnect repeat passed on `683cb68b`).
   pass on VPCD and normal 07E7 with cleanup. Awaiting independent review.
 
 ### CAPIN-04
+
+- [x] **CAPIN-04-EXT-HDR-RETURN · BCV-18 (2026-12-13).** `declaredReturn()` found the
+  method_info header at `entry - 2` and only treated it as extended when that byte
+  had 0x80, but for a 4-byte extended header that byte is `nargs`. Methods with an
+  extended header (more than 15 locals, stack slots or arguments) therefore lost the
+  declared-return check and relied on the typed pops. Memory safety was not affected.
+  Fixed in `20261213-2850-capin04-ext-header-return`: both header starts are tried and
+  the one the Descriptor lists wins. The regression (`tools/test-return-type-vpcd`,
+  discarded `areturn` from a 16-local method) was red 11/12 before and is green 12/12.
+  Awaiting independent review.
 
 - [ ] EE11 verified the 64/65-frame boundary and same-session recovery. The current normal image on 22A9 repeats it in `tools/test-jcsystem-transaction-physical` (`20261211-0422-capin04-frame-limit-physical`). Injected method-entry allocation failure through the full APDU path passed on the PC emulator (RV-20261106-43, `tools/test-frame-alloc-injection-vpcd`); the hook exists only in diagnostic PC builds.
   Validated (`20261213-0909-capin04-frame-caller-physical`): normal 07E7 UF2

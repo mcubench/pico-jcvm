@@ -48918,3 +48918,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The notes exist as a draft with `TBD` fields for the candidate identity, platform runs, repeatability, diagnostics check, factory-key replacement and independent judgment.
 - Decision: Not published and not a release claim. The candidate fields and sign-off stay open until the designated image and `AC-01/02` exist.
 - Artifacts/logs: none
+
+- Step-Id: `20261213-2850-capin04-ext-header-return`
+- Task: CAPIN-04-EXT-HDR-RETURN · BCV-18 · INV-01/02
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: `declaredReturn()` in `choupi/src/jc_bytecodes/bc_return.cpp` now tries both method_info header starts (`entry - 2` and `entry - 4`), keeps the one whose flag byte agrees with its size and that the Descriptor lists, and returns Unknown if both are listed. Added `typedBig()` (16 locals, so an extended header) to `tests/fixtures/local/return_type_fixture`, a `short-big` patch in `tools/build-return-type-fixture`, and two cases in `tools/test-return-type-vpcd`.
+- Validation: Found by a fresh same-model review agent (briefed with commits and code paths only, no conclusions) and confirmed by reading the code. Regression first: control cases `80030000` and `80040000` pass and the discarded-result mutation `short-big` returned a normal status, so `tools/test-return-type-vpcd` was 11/12 (red). An earlier variant that compared the returned value passed without the fix because the typed pops rejected it, so it was replaced by the discarded-result form. After the fix: 12/12. `./tools/test-sio-cross-aid-vpcd` 35/35, 11/11, 1/1. `./tools/build arm --profile max_crypto`: exit 0, no C/C++ warnings. The emulator was built with the other session's uncommitted PROFILE-01 edits in the worktree.
+- Result: A method with an extended header and a Descriptor is now held to its declared return type.
+- Decision: Not run on hardware in this step (no physical return-type wrapper exists; a clean-image cycle is a follow-up). The agent review also found CAP stored-lookup framing, method-handler bounds, `push_Frame` and `pop_Frame` limits, unwind and exception dispatch sound; that is a same-model agent read, not the designated independent review, and no fix status was set. The uncommitted Util fill/copy edits in the worktree were not reviewed. No YAML status change.
+- Artifacts/logs: `artifacts/logs/return-type-vpcd-short-big-d1-a0-20261213T205927Z.log` (red), latest `return-type-vpcd-short-big-*` log (green)

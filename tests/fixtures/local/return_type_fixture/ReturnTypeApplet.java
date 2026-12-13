@@ -25,6 +25,14 @@ public final class ReturnTypeApplet extends Applet {
     return 5;
   }
 
+  // Sixteen locals force an extended (4-byte) method_info header.
+  private static short typedBig() {
+    short a0 = 1, a1 = 1, a2 = 1, a3 = 1, a4 = 1, a5 = 1, a6 = 1, a7 = 1;
+    short a8 = 1, a9 = 1, a10 = 1, a11 = 1, a12 = 1, a13 = 1, a14 = 1, a15 = 1;
+    return (short) (a0 + a1 + a2 + a3 + a4 + a5 + a6 + a7 + a8 + a9 + a10 + a11 +
+                    a12 + a13 + a14 + a15 - 11);
+  }
+
   private static byte[] referenceResult() {
     return null;
   }
@@ -38,6 +46,15 @@ public final class ReturnTypeApplet extends Applet {
     if (apdu.getBuffer()[ISO7816.OFFSET_INS] == 0x02) {
       referenceResult();
       ISOException.throwIt((short) 0x6A02);
+    }
+    if (apdu.getBuffer()[ISO7816.OFFSET_INS] == 0x03) {
+      if (typedBig() == 5) ISOException.throwIt((short) 0x6A03);
+      return;
+    }
+    if (apdu.getBuffer()[ISO7816.OFFSET_INS] == 0x04) {
+      // The result is discarded, so only the declared-type check can notice.
+      typedBig();
+      ISOException.throwIt((short) 0x6A04);
     }
     if (typed() == 5) ISOException.throwIt((short) 0x6A01);
   }

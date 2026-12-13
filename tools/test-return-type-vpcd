@@ -62,5 +62,10 @@ run_case reference-short 1 rejected 1 80020000
 # preserve the check instead of disabling it as an ambiguous declaration.
 run_case "" 1 6A01 1 80010000 1
 run_case "" 1 rejected 1 80020000 1
+# Review finding 2026-12-13: a method with an extended (4-byte) header must be
+# checked like any other. The control proves the 16-local method really returns 5.
+run_case "" 1 6A03 1 80030000
+run_case "" 1 6A04 1 80040000
+run_case short-big 1 rejected 1 80040000
 printf 'TEST:SUMMARY pass=%d fail=%d\n' $(( total - failures )) "${failures}"
 (( failures == 0 ))

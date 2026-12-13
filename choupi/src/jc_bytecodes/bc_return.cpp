@@ -93,55 +93,67 @@ DeclaredReturn declaredReturn(Context &context, const Frame &frame) {
       entry >= methods.data() + methods.size()) {
     return DeclaredReturn::Unknown;
   }
-  // Descriptor method_offset names the method_info header: 2 bytes, or 4
-  // when the extended flag (0x80 in the first byte) is set.
-  const uint8_t *header = entry - 2;
-  if ((header[0] & 0x80) != 0) {
-    if (entry < methods.data() + 4) return DeclaredReturn::Unknown;
-    header = entry - 4;
-  }
-  // Descriptor offsets include the exception-handler table and start at one.
-  const uint16_t method_offset = static_cast<uint16_t>(
-      1 + method_component->handler_count * sizeof(jc_cap_exception_handler_info) +
-      (header - methods.data()));
+  // The first bytecode follows the method_info header: 2 bytes, or 4 when the
+  // extended flag (0x80 in the first byte) is set. entry - 2 is the nargs byte of
+  // an extended header, so only the Descriptor can tell the two apart: try both
+  // header starts and keep the one it lists.
+  const auto lookup = [&](const uint8_t *header, bool &found) {
+    // Descriptor offsets include the exception-handler table and start at one.
+    const uint16_t method_offset = static_cast<uint16_t>(
+        1 + method_component->handler_count * sizeof(jc_cap_exception_handler_info) +
+        (header - methods.data()));
 
-  const auto *bytes = reinterpret_cast<const uint8_t *>(descriptor);
-  const uint8_t *end = bytes + 3 + NTOHS(descriptor->size);
-  const uint8_t *cursor = descriptor->data;
-  uint16_t type_offset = 0;
-  bool found = false;
-  for (uint8_t class_index = 0; class_index < descriptor->class_count;
-       ++class_index) {
-    if (cursor + sizeof(jc_cap_class_descriptor_info) > end) {
-      return DeclaredReturn::Unknown;
-    }
-    const auto *record =
-        reinterpret_cast<const jc_cap_class_descriptor_info *>(cursor);
-    const auto record_methods = record->methods();
-    for (uint16_t index = 0; index < record_methods.size(); ++index) {
-      if (NTOHS(record_methods.at(index).method_offset) == method_offset) {
-        type_offset = NTOHS(record_methods.at(index).type_offset);
-        found = true;
+    const auto *bytes = reinterpret_cast<const uint8_t *>(descriptor);
+    const uint8_t *end = bytes + 3 + NTOHS(descriptor->size);
+    const uint8_t *cursor = descriptor->data;
+    uint16_t type_offset = 0;
+    for (uint8_t class_index = 0; class_index < descriptor->class_count;
+         ++class_index) {
+      if (cursor + sizeof(jc_cap_class_descriptor_info) > end) {
+        return DeclaredReturn::Unknown;
       }
+      const auto *record =
+          reinterpret_cast<const jc_cap_class_descriptor_info *>(cursor);
+      const auto record_methods = record->methods();
+      for (uint16_t index = 0; index < record_methods.size(); ++index) {
+        if (NTOHS(record_methods.at(index).method_offset) == method_offset) {
+          type_offset = NTOHS(record_methods.at(index).type_offset);
+          found = true; // out parameter of the lambda
+        }
+      }
+      const size_t record_size =
+          sizeof(jc_cap_class_descriptor_info) +
+          static_cast<size_t>(record->interface_count) * sizeof(jc_cap_class_ref) +
+          NTOHS(record->field_count) * sizeof(jc_cap_field_descriptor_info) +
+          NTOHS(record->method_count) * sizeof(jc_cap_method_descriptor_info);
+      if (record_size > static_cast<size_t>(end - cursor)) {
+        return DeclaredReturn::Unknown;
+      }
+      cursor += record_size;
     }
-    const size_t record_size =
-        sizeof(jc_cap_class_descriptor_info) +
-        static_cast<size_t>(record->interface_count) * sizeof(jc_cap_class_ref) +
-        NTOHS(record->field_count) * sizeof(jc_cap_field_descriptor_info) +
-        NTOHS(record->method_count) * sizeof(jc_cap_method_descriptor_info);
-    if (record_size > static_cast<size_t>(end - cursor)) {
-      return DeclaredReturn::Unknown;
+    if (!found || end - cursor < 2) return DeclaredReturn::Unknown;
+    const uint8_t type_offset_base = package.getCap().getDescriptorTypeOffsetBase();
+    if (type_offset_base <= 2) {
+      return declaredReturnAt(end, cursor + type_offset_base, type_offset);
     }
-    cursor += record_size;
+    const DeclaredReturn from_info = declaredReturnAt(end, cursor, type_offset);
+    const DeclaredReturn from_table = declaredReturnAt(end, cursor + 2, type_offset);
+    return from_info == from_table ? from_info : DeclaredReturn::Unknown;
+  };
+  DeclaredReturn result = DeclaredReturn::Unknown;
+  bool matched = false;
+  for (const uint8_t header_size : {static_cast<uint8_t>(2), static_cast<uint8_t>(4)}) {
+    if (entry < methods.data() + header_size) continue;
+    const uint8_t *header = entry - header_size;
+    if (((header[0] & 0x80) != 0) != (header_size == 4)) continue;
+    bool found = false;
+    const DeclaredReturn kind = lookup(header, found);
+    if (!found) continue;
+    if (matched) return DeclaredReturn::Unknown; // both starts are listed
+    matched = true;
+    result = kind;
   }
-  if (!found || end - cursor < 2) return DeclaredReturn::Unknown;
-  const uint8_t type_offset_base = package.getCap().getDescriptorTypeOffsetBase();
-  if (type_offset_base <= 2) {
-    return declaredReturnAt(end, cursor + type_offset_base, type_offset);
-  }
-  const DeclaredReturn from_info = declaredReturnAt(end, cursor, type_offset);
-  const DeclaredReturn from_table = declaredReturnAt(end, cursor + 2, type_offset);
-  return from_info == from_table ? from_info : DeclaredReturn::Unknown;
+  return result;
 }
 
 void requireDeclaredReturn(Context &context, const DeclaredReturn kind) {

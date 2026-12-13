@@ -65,6 +65,8 @@ patch = os.environ.get("RETURN_TYPE_PATCH", "")
 bodies = {
     "short": (r"typed\(\)S", ("", "\t\t\t.stack 1;", "\t\t\t.locals 0;", "",
                               "\t\t\t\tL0: aconst_null;", "\t\t\t\t\tareturn;", "")),
+    "short-big": (r"typedBig\(\)S", ("", "\t\t\t.stack 1;", "\t\t\t.locals 16;", "",
+                                    "\t\t\t\tL0: aconst_null;", "\t\t\t\t\tareturn;", "")),
     "select": (r"select\(\)Z", ("", "\t\t\t.stack 1;", "\t\t\t.locals 1;", "",
                                 "\t\t\t\tL0: aload_0;", "\t\t\t\t\tareturn;", "")),
     "reference-short": (r"referenceResult\(\)\[B",
