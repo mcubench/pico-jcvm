@@ -48808,3 +48808,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Private Checksum, Cipher, Signature, KeyAgreement and InitializedMessageDigest are denied to a foreign client and the `externalAccess=true` ones answer correctly on hardware, for the algorithm query only.
 - Decision: Evidence is for the exact image above and for this fixture; object-argument operations on these engines are not exercised. Independent review of SEC_INV_001/002 remains.
 - Artifacts/logs: `artifacts/logs/sio-cross-aid-physical-20261213T203153Z.log` (16/16), `artifacts/logs/sio-cross-aid-physical-20261213T203113Z.log` (first run, six vectors), `artifacts/logs/cycle-choupi-20261213T203041Z.log`, `artifacts/logs/clean-checkout-052fd839-build-provenance.txt`
+
+- Step-Id: `20261213-2500-release-stale-claims`
+- Task: TODO hygiene · CAPIN-01, RV-20261106-02, RV-20261106-05
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: Replaced three "In progress (Codex)" markers in TODO.md with "Unclaimed (stale ... claim released)". No finding text or status checkbox was changed.
+- Validation: The newest Codex session log under `~/.codex*/sessions` was last written at 18:37 local, about three hours earlier, nothing was written in the last 45 minutes, and you stated the other sessions had finished. The other five Codex claims in TODO.md were left in place.
+- Result: The three items can be claimed by the next session.
+- Decision: Fix status is untouched; independent review still decides it.
+- Artifacts/logs: none
