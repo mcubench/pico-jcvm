@@ -1418,6 +1418,37 @@ def main() -> int:
                 check_selected_allocation(CLIENT_SIBLING_APPLET)
                 print("TEST:SUMMARY pass=2 fail=0")
                 return 0
+            if os.environ.get("SIO_CROSS_AID_TEST_NESTED_CALLBACKS") == "1":
+                # RV-20261106-02. Position matters: the sibling is only visible to
+                # lookupAID when this mode runs before the other sibling modes' setup.
+                sibling_install = vpcd.install_applet(
+                    scp, client[1], client[2][0], CLIENT_SIBLING_APPLET)
+                if sibling_install[-2:] != b"\x90\x00":
+                    raise RuntimeError("sibling INSTALL returned "
+                                       f"{sibling_install[-2:].hex().upper()}")
+                for aid in (CLIENT_APPLET, CLIENT_SIBLING_APPLET, CLIENT_APPLET):
+                    selected = vpcd.exchange(
+                        connection, bytes((0x00, 0xA4, 0x04, 0x00, len(aid))) + aid,
+                        "SELECT for nested callbacks")
+                    if selected[-2:] != b"\x90\x00":
+                        raise RuntimeError(f"SELECT {aid.hex()} returned "
+                                           f"{selected.hex().upper()}")
+                commands = (
+                    ("805E000000", "6C019000",
+                     "Java exception from the service frame reaches the caller with its locals"),
+                    ("805E000100", "6F529000",
+                     "SIO callback into a package already on the call stack returns null"),
+                    ("805A000000", "6B719000",
+                     "private foreign engine is still denied after the refused callback"),
+                )
+                for command, expected, label in commands:
+                    response = vpcd.exchange(connection, bytes.fromhex(command), label)
+                    if response != bytes.fromhex(expected):
+                        raise RuntimeError(f"{label} returned {response.hex().upper()}, "
+                                           f"expected {expected}")
+                    print(f"TEST:PASS {label}")
+                print(f"TEST:SUMMARY pass={len(commands)} fail=0")
+                return 0
             if os.environ.get("SIO_CROSS_AID_TEST_IS_APPLET_ACTIVE") == "1":
                 sibling_install = vpcd.install_applet(
                     scp, client[1], client[2][0], CLIENT_SIBLING_APPLET

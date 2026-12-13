@@ -30,10 +30,11 @@ import javacard.security.KeyBuilder;
 import javacard.security.Signature;
 import javacardx.crypto.Cipher;
 import javacardx.security.SensitiveResult;
+import sio.contract.Echo;
 import sio.contract.Probe;
 import sio.contract.Registry;
 
-public final class ServiceApplet extends Applet implements Probe {
+public final class ServiceApplet extends Applet implements Probe, Echo {
   private static final byte[] CLIENT_AID = {
     (byte) 0xA0, 0x00, 0x00, 0x01, 0x51, 0x00, 0x00, 0x04, 0x01
   };
@@ -522,6 +523,18 @@ public final class ServiceApplet extends Applet implements Probe {
     if (comparison != 1) return (short) 0x6A42;
     SensitiveResult.assertEquals((short) 1);
     return (short) 0x6A3D;
+  }
+
+  // RV-20261106-02: depth 0 throws. Otherwise call the sibling client applet
+  // back; the VM returns null for a package already on the call stack.
+  public short bounce(short depth) {
+    if (depth == 0) CryptoException.throwIt((short) 0x4321);
+    AID sibling = JCSystem.lookupAID(CLIENT_SIBLING_AID, (short) 0,
+                                     (byte) CLIENT_SIBLING_AID.length);
+    if (sibling == null) return (short) 0x6F51;
+    Echo peer = (Echo) JCSystem.getAppletShareableInterfaceObject(sibling, (byte) 0x5C);
+    if (peer == null) return (short) 0x6F52;
+    return peer.bounce((short) (depth - 1));
   }
 
   public short noSensitiveApi() {

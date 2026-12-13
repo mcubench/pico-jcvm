@@ -19,6 +19,7 @@ import javacard.security.Checksum;
 import javacard.security.KeyAgreement;
 import javacardx.crypto.Cipher;
 import javacardx.security.SensitiveResult;
+import sio.contract.Echo;
 import sio.contract.Probe;
 import sio.contract.Registry;
 
@@ -329,6 +330,14 @@ public final class ClientApplet extends Applet {
     } catch (RuntimeException other) {
       return 2;
     }
+  }
+
+  public Shareable getShareableInterfaceObject(AID serverAID, byte parameter) {
+    if (parameter != 0x5C || serverAID == null ||
+        !serverAID.equals(SERVICE_AID, (short) 0, (byte) SERVICE_AID.length)) {
+      return null;
+    }
+    return new ClientEcho();
   }
 
   private static short reviewCase(byte ins, Probe probe) {
@@ -996,6 +1005,17 @@ public final class ClientApplet extends Applet {
           result = external ? (short) 0x6F04 : (short) 0x6B71;
         } finally {
           transfer[0] = null;
+        }
+      }
+    } else if (buffer[1] == 0x5E) {
+      short mark = 0x7A7A;
+      try {
+        result = ((Echo) shareable).bounce((short) buffer[3]);
+      } catch (CryptoException leaf) {
+        if (leaf.getReason() == (short) 0x4321 && mark == (short) 0x7A7A) {
+          result = (short) 0x6C01;
+        } else {
+          result = (short) 0x6F10;
         }
       }
     } else if (buffer[1] == 0x58) {

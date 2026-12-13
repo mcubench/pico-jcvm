@@ -48818,3 +48818,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The three items can be claimed by the next session.
 - Decision: Fix status is untouched; independent review still decides it.
 - Artifacts/logs: none
+
+- Step-Id: `20261213-2520-rv02-nested-dispatch`
+- Task: RV-20261106-02 · CAPIN-03 / HARD-01
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: Added an `Echo` contract interface, a service `bounce(depth)` that looks up the sibling client applet and calls it back, a `ClientEcho` shareable in the client package, a client handler `805E` and an opt-in VPCD mode `SIO_CROSS_AID_TEST_NESTED_CALLBACKS=1` with three checks. No production source changed.
+- Validation: The new mode passes 3/3 on a rebuilt emulator: a Java exception thrown in the service frame reaches the caller with its local intact (6C01); a nested SIO callback into the sibling is refused (6F52); a private foreign engine is still denied afterwards (6B71). Default `./tools/test-sio-cross-aid-vpcd` 35/35, 11/11, 1/1; `SIO_CROSS_AID_TEST_EXTERNAL_ACCESS_CONTRACT=1` passes. A first version made `ClientApplet` implement `Echo`, which turned the applet into a `Shareable` and broke the 'incompatible foreign reference-array store' check (6B51), so the interface moved to `ClientEcho`. The emulator was built with the other session's uncommitted PROFILE-01 edits in the worktree.
+- Result: Finding, not a defect fix: a callback into a package that already has frames on the call stack returns null. `bc_areturn` stores a root return value only for a root frame, and `choupi_vm_get_applet_shareable_interface_object` then sees none and returns null. It fails closed. The sibling is in the same package as the selected client, so it shares that context.
+- Decision: Nested Java exception dispatch across several cross-AID frames needs a third package and stays open under RV-20261106-02. Whether to support A to B to A callbacks is a product decision; no change made. The new mode is not part of `tools/test-sio-cross-aid-vpcd`, like the other env-gated modes. Its position before the other sibling modes matters, so it was placed there. No physical run.
+- Artifacts/logs: `artifacts/logs/sio-cross-aid-vpcd-20261213T204136Z.log`
