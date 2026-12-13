@@ -3,7 +3,7 @@
 Updated 2026-12-11. See [TODO](../TODO.md) and [external requests](EXT_REQUESTS.md).
 
 ## Active PC/SC runs
-- none
+- F42DD9D07D6D2B07: run=20261213-0900-dr13-cipher-normal diagnose normal/profile clearKey failure
 
 PC/SC runners (`tools/test-security-unit`, `tools/test-gp-get-data-vpcd`,
 `pcsc_refresh_if_reader_missing`) refuse or skip unless this section is exactly

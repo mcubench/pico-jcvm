@@ -48028,3 +48028,12 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Control: The full normal physical suite reaches the new PIN case successfully but later returns `6F00` for unchanged case 160, `Cipher.doFinal` after AES `clearKey`. Parent main `e92543f4`, without the PIN source or fixture change, reproduces the same result on normal UF2 `ff60b25f62c56c19e63a733734c3f596dac2312d2f4e21ed012565af5a350de2` after its own passing 18-check cycle. The profiling suite passed this cipher case, so the normal/profile discrepancy remains open and is not counted as OwnerPIN acceptance.
 - Result: DR-12-OWNERPIN-RAM is complete. The F42D reservation is cleared and its last observed UF2 is updated. No formal security verdict changed; ARM low-RAM fault injection and physical power-tear behavior remain unverified.
 - Artifacts/logs: `artifacts/logs/jcsystem-ownerpin-{merged-persistent,merged-fixtures,final-no-debug,final-cycle,final-physical,parent-control-cycle,parent-control-physical}.log`, `artifacts/logs/cycle-choupi-20261213T075717Z.log`, and parent control `build/ownerpin-baseline/artifacts/logs/cycle-choupi-20261213T075424Z.log`.
+
+## 2026-12-13 Claim normal-image cipher-clearKey diagnosis
+
+- Step-Id: `20261213-0900-dr13-cipher-normal`
+- Task: DR-13-CIPHER-CLEARKEY-NORMAL session continuity.
+- When: '2026-12-13 09:00 CET' - '2026-12-13 09:00 CET'
+- Model: `kimi`
+- Change: Claim the reproducible P1 normal-image API failure that blocks the full physical JCSystem transaction suite. Parent main and the completed OwnerPIN merge both return `6F00` for unchanged case 160, while profiling passes; no implementation result is claimed by this record.
+- Result: TODO.md marks this session's diagnosis in progress and HANDOFF reserves F42D for bounded physical controls.

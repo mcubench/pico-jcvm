@@ -729,6 +729,7 @@ without changing independent or formal verdicts.
   F42D UF2 `b77012f7…f49f0` passed no-debug, all 18 runtime checks and focused
   physical cleanup. ARM low-RAM injection and power-tear evidence remain open.
 - [ ] **DR-13-CIPHER-CLEARKEY-NORMAL · normal-image API correctness.**
+  **In progress (Kimi, 2026-12-13, `20261213-0900-dr13-cipher-normal`).**
   Parent main `e92543f4` and the merged OwnerPIN image both return `6F00` instead
   of `019000` for unchanged physical case 160 (`Cipher.doFinal` after AES
   `clearKey`) on normal F42D builds; the profiling suite passed. Reproduce on
