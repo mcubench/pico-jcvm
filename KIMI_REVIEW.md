@@ -78,3 +78,119 @@ Evidence: archived support 19/19, native index 9/9, 102 fixture pins, VPCD 44/44
 - [x] RV-03 closure links the reproduced source revision under `20261212-2043-kimi-rv03-source`.
 - [x] Deep-hierarchy physical recovery checks the unsupported instruction and the next valid command under `20261212-2046-kimi-hierarchy-recovery`.
 - [x] BasicService RMI wrapper preserves the observed starting registry. Both ISD-only and populated physical controls passed under `20261212-2048-kimi-rmi-registry`.
+
+## One-day continuation — 2026-12-13
+
+The current objective uses the 24-hour snapshot ending 2026-12-13 09:08 CET. The earlier 72-hour report is retained as historical review evidence. The root working-tree progress log contains 19 exact case-insensitive Kimi entries in this snapshot. Matching the Step-Ids against refs and reflogs gives 23 candidate commits for 17 entries, including reservations and one integration merge. The other two entries are the RV-03 isolated work described above. The later publication establishes combined patch provenance but does not identify a separate original commit for either step.
+
+- [x] `024095bf` — 20261212-1647-rv40-crypto-reset (review above)
+- [x] `683cb68b` — 20261212-1715-rv08-cipher-lifetime (reservation)
+- [x] `17d3585c` — same step (implementation, review above)
+- [x] `38541610` — 20261212-1915-rv07-deep-chain (reservation, review above)
+- [x] `61410b45` — same step (implementation, review above)
+- [x] `b2e4bac0` — 20261212-1918-native-basic-service-response-finish (review above)
+- [x] `21e3911f` — 20261212-1955-ccid-abort (reservation)
+- [x] `78c08957` — same step (harness and evidence)
+- [x] `6e1b35ca` — 20261212-2034-rv47-abort-alias-reuse (reservation)
+- [x] `1b355218` — same step (implementation)
+- [x] `19761fcc` — 20261212-2132-rv47-main-merge (integration)
+- [x] `54281b4f` — same step (evidence)
+- [x] `1d18b829` — 20261213-0658-rv55-indirect-closure (reservation)
+- [x] `88edef26` — same step (fixtures and evidence)
+- [x] `3191ef67` — 20261213-0714-dr13-exception-header
+- [x] `c41d1d5d` — 20261213-0736-dr13-wrapper-listings
+- [x] `b16b5ec3` — 20261213-0745-dr13-image-identity
+- [x] `14ddcf1b` — 20261213-0808-dr13-root-return-abort
+- [x] `db38f84a` — 20261213-0829-capin03-package-state
+- [x] `e92543f4` — 20261213-0833-ctx03-same-cap-acceptance
+- [x] `81841389` — 20261213-0838-ctx03-record-placement
+- [x] `aa409ef7` — 20261213-0900-ctx01-external-access
+- [x] `6c543052` — 20261213-0905-rv14-install-budget-physical
+
+### 683cb68b247d60d53c839e8c504b10a2417890ee — Cipher reservation
+
+Parent `71b946cc`. Exact Step-Id, Kimi co-author and reservation inside the logged work interval. The sole diff adds ownership at `TODO.md:708`. The 36/0 historical count and pending coverage text are inherited byte for byte. No new runtime or test claim and no regression identified.
+
+### 21e3911fa6889102f6090adda5719e5668c2b0a8 — CCID reservation
+
+Parent `95e74d7f`. Exact Step-Id and Kimi trailer. `TODO.md:590` reserves the existing open hardware task. The line records work in progress, and the commit introduces no test verdict or runtime behavior.
+
+### 78c089576b82c5ea33d511a79ecc0bc2290047e8 — CCID characterization harness
+
+Exact Step-Id, Kimi trailer and progress insertion. **Medium — in-flight evidence can pass after command completion (INV-27).** At `tests/hardware/ccid_progress_physical.py:255–262,297–309,335–349`, the worker sleeps for a caller-provided delay, the main thread joins it even after the command finishes, and the final check combines an eventual STALL with an eventual passing APDU. There is no ordering assertion. Bound the worker delay, capture transfer and command completion times, and require overlap for the in-flight verdict. The control-only path also emits a bulk behavior label at lines 344–346 without observing that transport path. Attribute that label to source inspection or gate it on separate wire evidence.
+
+The archived build and cycle confirm the quoted normal-image digest and runtime pass. The physical run log ends in `open_target`, before any test exchange, as the progress entry states. The archived exception alone does not distinguish failure to enumerate from inability to open a matching device. The host suite counts were not independently reproduced.
+
+### 6e1b35cabaca3c7209912f69bbd95ff3c2594777 — RV-47 reservation
+
+Parent `d8638629`. Exact Step-Id, Kimi trailer, and reservation within the logged interval. `TODO.md:780` assigns Claude while the commit trailer and progress record say Kimi. The co-author supports the possibility of shared work. Retain the Step-Id mapping and clarify the reservation's owner if assignment matters. No runtime or validation changes.
+
+### 1b355218cfa1ba21eec45fef465e443746f786cc — RV-47 cross-context rollback
+
+Parent `6e1b35ca`. Exact Step-Id, Kimi trailer, and matching progress and source changes. **High — abort invalidation omits the saved root return (INV-14, SEC_INV_005).** `choupi/src/stack.cpp:226–242` scans typed stack storage only. The same Stack has separately stored typed root results starting at line 244. The new native regression checks only a pushed reference. Extend invalidation to the saved result using the same owner check, and cover root returns including unrelated references. The later `14ddcf1b` implements this follow-up.
+
+Archived logs confirm the new failing assertion before the change, zero failures afterward, the listed VPCD counts, the final normal-cycle digest and the two zero-byte diagnostic INS 23 records. The red log also contains a second failing assertion concerning snapshot allocation. The red run establishes that the new case failed, but it does not isolate a single failing case.
+
+### 19761fccc2ca9017f089cda86cd3c3b91d44b4ef — RV-47 integration merge
+
+First parent `1b355218`, second parent `69e96525`. Exact Step-Id and matching merge described in the next record. In the first-parent diff, the changes are the incoming review fixes and their evidence. Comparing the second-parent side confirms that the RV-47 stack, context and test changes survive, and the RV-47 progress block is present once. No merge-specific correctness finding. The stash history and exact conflict-resolution procedure are unverified.
+
+### 54281b4f31d6fe0ba9b0f4116ae5f945d9b53ef3 — merged RV-47 evidence
+
+Parent `19761fcc`. Exact Step-Id and matching record. Only handoff and progress change. The archived merged transaction summary is fail=0, VPCD is 8/8, the normal cycle quotes the claimed digest, and the physical runner records the matching reader, reinstall and cleanup passes. These observations cover the merged test paths. No new runtime or test regression identified.
+
+### 1d18b829cb04f871fc04783d1a9d22382fbb316a — RV-55 reservation
+
+Parent `54281b4f`. Exact Step-Id and Kimi trailer. `TODO.md:788` reserves indirect dependency, cycle rejection and recovery, preserving the existing acceptance criteria. No test claim or runtime change.
+
+### 88edef26dbd39cc9a38f33e9674b162467c8c4ba — RV-55 dependency regression fixtures
+
+Parent `53da406a`. Exact Step-Id and matching fixture paths and progress insertion. The fixture build compiles both packages against the matching exports and retains the original applet. The cases at `tests/integration/rmi_external_interface_vpcd_test.py:313–347` gate positive and negative outcomes and verify corrected installation in the cycle case. **Low — publication claim is stronger than the test oracle (INV-11).** The cycle case asserts rejection and subsequent successful install, with no intermediate package-registry assertion. The results show rejection and recovery. To establish that the rejected package was never published, add a registry assertion before loading the corrected package or narrow the progress claim.
+
+The archive shows absent-C INSTALL refusal, present-C success, and cycle rejection and corrected recovery on physical 07E7 with cleanup. VPCD per-case logs corroborate the absent and successful installation outcomes. The aggregate converter, suite and fixture-pin counts were not independently reproduced.
+
+### 3191ef6702e5cc8eab93d3d537ecf08e5e4dc833 — exception header probe
+
+Parent `88edef26`. Exact Step-Id, matching allocator and progress edits. At `src/recoverable_allocation.cpp:72–85`, the modeled 128-byte ABI header now falls entirely within the final aligned 192-byte slot. Slot selection, freeing and capacity limits are unchanged. The sanitizer test models the ARM ABI and checks the neighboring canary and slot reuse. The archived red and green runs distinguish the two implementations, and the normal final cycle and diagnostic graph and serial logs corroborate the scoped claim. The diagnostic run exercises heap-exhaustion recovery. It does not independently measure the header's bounds on ARM. No new regression identified.
+
+### c41d1d5d26dfd869ca7bfb1b223b67eed31c8163 — physical registry guards
+
+Parent `3191ef67`. Exact Step-Id and matching wrapper, Java probe and progress changes. The wrappers check the GPPro command status before arming cleanup and fail on an unsuccessful final listing. **Low — regex errors still count as absence in the shared helpers (INV-27).** At `tools/common.sh:94–105`, a grep error is treated like a no-match result. This affects both the cleanup arming guard and the final verdict. Current callers use valid expressions. Require grep status 1 explicitly and cover invalid expressions in the mocked tests. The Java probe checks initial registry ownership before scheduling deletion for its run modes. The progress entry's scope is offline validation. This review did not rerun the wrapper tests.
+
+### b16b5ec3721464e32b59a4ec395dafe7246dc48c — running-image identity
+
+Parent `e0e1f48c`. Exact Step-Id and matching ARM build, GET DATA, helper and progress changes. The TLV encodes a per-build ID and effective mode, and CPLC continues to supply the source prefix. The archived physical record and cycle agree on the normal image and digest. **High — the physical helper can attribute a pass to different local UF2 bytes (INV-25, INV-27).** `tools/common.sh:119–132,144–153` validates the card against the provenance fields, then prints the digest of whatever local UF2 is present. It never binds those bytes to the validated provenance. Compare the measured UF2 digest against the provenance digest before recording a match, and add a mismatched-file test. The on-card ID check alone still improves detection of same-source builds.
+
+### 14ddcf1bbb2b73b6144afdf0fa1168567afc152f — root SIO abort invalidation
+
+Parent `f66b988a`. Exact Step-Id and matching stack, test and progress changes. At `choupi/src/stack.cpp:241–256`, abort clears the saved reference and both return-kind markers after checking availability, type, compact value and owner. This addresses the finding on `1b355218`. The updated unit regression verifies an allocating context's saved root, a foreign pushed alias and exact post-GC reuse. **Low — the new root test misses owner-filter cases.** At `tests/unit/persistent_transaction/persistent_transaction_test.cpp:238–252`, the saved return is in the allocating stack. Add separate checks for a matching explicit foreign owner, an unrelated owner with an equal handle, and an unaffected committed result. The archived physical and VPCD logs confirm the scoped same-CAP scenarios and matching normal identity. That physical case does not independently isolate saved-root behavior.
+
+### db38f84aa6fdd2a79aa593d84964f1d86f786e26 — running-package validation
+
+Parent `14ddcf1b`. Exact Step-Id and matching CAPIN-03 progress, TODO and handoff. This evidence-only diff records scoped coverage and keeps independent review pending. The isolated cross-AID physical log corroborates exception unwind `6A079000`, caller recovery and cleanup. The same-image same-CAP log supplies the return controls. The exact combined native and VPCD totals were not independently rerun. No new correctness or evidence-placement finding.
+
+### e92543f46e7488ede0e149ff62e1f6cb05778988 — same-CAP ownership and transients
+
+Parent `db38f84a`. Exact Step-Id and matching evidence-only change. The archived runs show the same-CAP sibling deselect and reset responses `006B9000` and `00009000`, restored applet state, and physical wrapper cleanup. The separate-CAP activity probe covers both siblings. **Low — the TODO note is attached to the wrong task.** `TODO.md:238–242` places CTX-03 validation directly beneath the UserException API migration note. Move it to CTX-03, as `81841389` subsequently does. This does not change the scoped test evidence.
+
+### 81841389014c8e745979e149b73a67af7a02473e — CTX-03 record placement
+
+Parent `e92543f4`. Exact Step-Id and matching documentation move. The first-parent diff removes the note from PROFILE-01 and inserts the same five lines once beneath CTX-03 at `TODO.md:346–350`. No firmware or test data change and no new finding.
+
+### aa409ef769e9cce7185479f0cb4db88718e9c2eb — external-access crypto factories
+
+Parent `81841389`. Exact Step-Id and matching factory, fixture and progress changes. The five native files remove the external-access rejection while preserving algorithm checks and owner-side allocation. **Medium — the new fixture establishes factory availability and owner-context operation, with no direct foreign-use control (INV-19 coverage).** At `tests/fixtures/local/sio_cross_aid_fixture/service/ServiceApplet.java:531–562`, the SIO method constructs the crypto objects, retains the digest and calls its operations itself. The client never invokes a crypto object directly. Both flag values now take the same implementation path. Add a scoped API contract test covering the intended foreign access and the corresponding private-object restriction before claiming that distinction is verified.
+
+Archived focused VPCD reports 4/4 and the full VPCD log reports 35/35. The normal max_crypto cycle and physical identity quote the same digest, and the focused physical and reset logs show cleanup and the known-answer outcomes. These establish the SIO-owner lifecycle demonstrated by the fixture. The full pin and offline diagnostic-exclusion claims were not rerun.
+
+### 6c543052646c76a82031aed46771c9912ca3dc7c — INSTALL execution-budget evidence
+
+Parent `aa409ef7`. Exact Step-Id and matching progress and handoff. The archived physical log independently shows the exact normal image ID and digest, a timed `6A80` refusal, SELECT and READ `9000` with expected bytes following ordinary installation, and cleanup success. The 5,458 ms wrapper wall time and the individual 5,135 ms exchange measure different intervals. The record adds no product or wrapper changes. The 20 mocked checks were not rerun.
+
+## One-day coverage and priorities
+
+- **High.** Prioritize the artifact-to-provenance binding gap in `b16b5ec3`. Within the reviewed patches, `14ddcf1b` addresses the saved-root invalidation gap in `1b355218`. The previous review and fix tracking record the live Cipher GC regression in `17d3585c`.
+- **Medium.** Require real transfer overlap before accepting the CCID in-flight verdict in `78c08957`, and verify foreign crypto access and the corresponding private-object restriction for `aa409ef7`. Earlier findings on baseline Signature compilation and the RV-03 closure link have follow-up fixes recorded above.
+- **Low.** Improve the registry helper's match-error handling, RV-55 publication oracle and saved-root owner coverage. The CTX-03 note placement was corrected in the reviewed range. The earlier hierarchy and BasicService evidence gaps have follow-up fixes recorded above.
+- **Coverage.** 19 eligible progress records, 17 mapped to 23 individually reviewed commits. The two unresolved original RV-03 mappings are `20261212-1433-rv03-zero-depth` and `20261212-1606-rv03-boundary-acceptance`. Their combined source was subsequently published, but neither maps to its own original commit. The window is fixed at goal start and timestamps are CET.
+- **Verification limits.** Parent diffs and archived evidence provide the review basis. The prior review also replayed the offline Cipher inventory. Hardware, full builds and aggregate suite reruns were skipped. Evidence limitations are recorded with the affected findings.
