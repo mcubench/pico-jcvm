@@ -48758,3 +48758,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: HANDOFF now names the step.
 - Decision: Fixed in a follow-up commit instead of amending.
 - Artifacts/logs: none
+
+- Step-Id: `20261213-2330-dr10-clean-checkout`
+- Task: DR-10-COLD-GC · INV-15 / SEC_INV_005
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: None. Reran the cold foreign-root probe from a clean checkout of `34450952`, without the other session's nine uncommitted PROFILE-01 files.
+- Validation: A detached git worktree of `HEAD` under `build/` (git status clean) with the three submodules checked out at their pins, the nested `javacard-api/sdks` and `rommask/capmap-free`, and a reflink copy of `.local-toolchain`, following the QKB worktree procedure. `./tools/build arm --profile max_crypto`: exit 0, mode=normal, profiling/telemetry/test_hooks OFF, no C/C++ warnings, `cplc_source_id=0x3445095281A6AB7A`. `./tools/cycle choupi --profile max_crypto --chipid 22A9DEAAA3D09795` gave `CYCLE:PASS` (normal) with the identity UF2 SHA-256 `3d4c7666e64e472586899e584509d7f4784b7783e42a6fd9c50f12bd39baa270`, `image_build_id=B53B208D022A489DB21004294CD10D7E`. Reader `Pico 2 CHOUPI CCID [JCVM CCID] (22A9DEAAA3D09795) 03 00`. `SIO_CROSS_AID_COLD_GC_TEST=1`: 1 + 5 APDUs passed (6B40, 6A6C, 6A6D, 6A6F, 6A70, 6A6E), cleanup PASS. `control`: 1 + 4 APDUs passed, cleanup PASS.
+- Result: The probe is green on hardware from a clean source tree, closing the clean-checkout gap left by \`20261213-2230-dr10-cold-root-physical\`.
+- Decision: The first worktree attempt linked the submodules by symlink and the build refused it; the second lacked the nested submodules; both were removed with the main checkout's submodules untouched. The worktree was removed afterwards. Still open: independent SEC_INV_005 review and the Java Card converter messages are not compiler warnings.
+- Artifacts/logs: \`artifacts/logs/cycle-choupi-20261213T201605Z.log\`, \`artifacts/logs/sio-cross-aid-physical-20261213T201639Z.log\` (GC), \`artifacts/logs/sio-cross-aid-physical-20261213T201657Z.log\` (control), \`artifacts/logs/clean-checkout-34450952-build-provenance.txt\`

@@ -12,6 +12,11 @@ A live run entry must name the chip, run ID and work. A runner started with
 
 ## Last recorded physical evidence
 
+- 22A9DEAAA3D09795 (reader suffix `03 00`) passed the cold foreign-root probe
+  with GC and the no-GC control from a clean checkout of `34450952` (normal
+  max_crypto UF2 `3d4c7666…a270`, `20261213-2330-dr10-clean-checkout`). The token
+  now runs that image.
+
 - 22A9DEAAA3D09795 ran diagnostic profiling images for the DR-10 write cost
   (`20261213-2300-dr10-fs-metrics`) and was restored to normal max_crypto UF2
   `c91fe669…179d` (cycle passed). Store APDU `6B`: sync_bytes=0, journal_bytes

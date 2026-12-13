@@ -777,9 +777,8 @@ without changing independent or formal verdicts.
   were not roots (`Context::visitRootReferences`). Owner chose option A
   (`20261213-2200-dr10-option-a`): foreign `Object[]` entries now persist as
   owner-qualified aliases. On VPCD the cold probe passes with and without GC and
-  the full SIO suite passes. Physical 22A9 (`20261213-2230-dr10-cold-root-physical`,
-  not a clean-HEAD image): both variants pass with cleanup. Open: clean-checkout
-  rerun and independent review for `SEC_INV_005`. Write cost measured
+  the full SIO suite passes. Physical 22A9: both variants pass with cleanup, also from a clean
+  checkout of `34450952` (`20261213-2330-dr10-clean-checkout`). Open: independent review for `SEC_INV_005`. Write cost measured
   (`20261213-2300-dr10-fs-metrics`): the foreign-array store APDU adds 4 writes,
   78 bytes and 256 journal bytes, with sync_bytes=0.
 - [x] **DR-12-THROW-RESERVE · RV17-OOM · SEC_INV_015 / SEC_INV_017.**
