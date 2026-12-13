@@ -3,6 +3,7 @@ package rmi.fixture;
 import javacard.framework.APDU;
 import javacard.framework.Applet;
 import javacard.framework.ISOException;
+import javacard.framework.TransactionException;
 import javacard.framework.service.BasicService;
 import javacard.framework.service.Dispatcher;
 import javacard.framework.service.RMIService;
@@ -98,6 +99,15 @@ public final class RmiApplet extends Applet {
     }
     if (buffer[0] == (byte)0x80 && buffer[1] == (byte)0x7B) {
       checkResponseAccessors(apdu, buffer);
+      return;
+    }
+    if (buffer[0] == (byte)0x80 && buffer[1] == (byte)0x7C) {
+      TransactionException transaction = new TransactionException((short)0x1234);
+      ServiceException service = new ServiceException((short)0xFEDC);
+      if (transaction.getReason() != (short)0x1234 ||
+          service.getReason() != (short)0xFEDC) {
+        ISOException.throwIt((short)0x6F01);
+      }
       return;
     }
     dispatcher.process(apdu);

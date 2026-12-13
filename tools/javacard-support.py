@@ -673,6 +673,8 @@ def emit(config: dict[str, bool], out_dir: Path, profile: str) -> None:
             "javacard/framework|APDUException|APDUException/<init>(S)V|instance",
             "javacard/framework|ISOException|ISOException/<init>(S)V|instance",
             "javacard/framework|SystemException|SystemException/<init>(S)V|instance",
+            "javacard/framework|TransactionException|TransactionException/<init>(S)V|instance",
+            "javacard/framework/service|ServiceException|ServiceException/<init>(S)V|instance",
             "javacard/framework|UserException|UserException/<init>()V|instance",
             "javacard/framework|UserException|UserException/<init>(S)V|instance",
             "javacard/framework|Applet|Applet/<init>()V|instance",

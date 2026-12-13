@@ -12,6 +12,10 @@ A live run entry must name the chip, run ID and work. A runner started with
 
 ## Last recorded physical evidence
 
+- 22A9DEAAA3D09795 (reader suffix `03 00`) passed all 18 runtime checks and the
+  native exception constructor RMI probe with registry cleanup on normal
+  max_crypto UF2 `9abacfb3…675e` (`20261213-1812-native-service-tx-exceptions`).
+
 - 07E74C5D7A038DEC runs the integrated normal max_crypto development image
   from `4bb08818`, UF2 `9d58cdfa…f674`. The development cycle passed all 18
   runtime checks and preserved installed storage

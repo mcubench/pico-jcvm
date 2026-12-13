@@ -210,6 +210,10 @@ recorded evidence as written.
   limitation.
 
 ### PROFILE-01
+- [x] TransactionException and ServiceException constructors use native
+  dispatch. Both reasons passed the physical RMI probe
+  (`20261213-1812-native-service-tx-exceptions`).
+
 - [ ] Finish native API migration. The inventory now checks that the generated
   ROM filesystem matches its linked ARM payload. There are 338 remaining
   concrete Java signatures in the checked image (`20261213-0813-linked-rom-inventory`).

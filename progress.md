@@ -48604,3 +48604,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The full development cycle on `07E74C5D7A038DEC` reported `CYCLE:PASS target=choupi firmware=jcvm` and 18 `TEST:PASS choupi_runtime` results. Normal max_crypto UF2 SHA-256 `9d58cdfa3fe7e16491894e78294d1178e49678dbbe352e0c2c23b2a548ccf674`. This cycle preserved installed storage. No new persistence profiling measurement or empty-card acceptance was performed.
 - Decision: Main can fast-forward the fetched remote tip. A fresh recursive checkout still fails because all three configured submodule remotes reject their existing pins with `upload-pack: not our ref`. No refs were pushed and detached working changes were preserved.
 - Artifacts/logs: `build/prepush-4bb08818-cycle.log`, `artifacts/logs/cycle-choupi-20261213T170110Z.log`, and `build/arm/build-provenance.txt`.
+
+## 2026-12-13 Migrate transaction and service exception constructors 5m
+
+- Step-Id: `20261213-1812-native-service-tx-exceptions`
+- Task: PROFILE-01 · INV-03
+- When: '2026-12-13 18:12 CET' - '2026-12-13 18:17 CET'
+- Model: `GPT-6`
+- Change: Bind both existing constructors to C++ using the shared inherited reason initialization. Exercise direct construction through the local RMI applet.
+- Validation: 19 support tests and 104 fixture pins passed. ARM max_crypto built without C/C++ warnings. The linked ROM inventory reported 340 native and 326 concrete Java signatures after this patch. The development cycle passed with 18 runtime checks, and RMI APDU `807C0000` returned `9000` for reasons `1234` and `FEDC`. GP registry cleanup passed.
+- Result: Chip `22A9DEAAA3D09795`, reader suffix `03 00`, normal max_crypto UF2 `9abacfb3e7d24fcabcf1ee7c80f20bf566eba347f2b89ccb132c799aa59b675e`. The cycle rebuilt SDK artifacts with legacy generator warnings and also picked up a concurrent RuntimeBridge constructor change. The earlier linked inventory covers the scoped patch.
+- Decision: Close this batch with development evidence. Empty-card release acceptance and the VPCD rerun remain outstanding.
+- Artifacts/logs: `build/profile01-exception-constructors-{arm,inventory,cycle,physical}.log`, `artifacts/logs/cycle-choupi-20261213T171513Z.log`, `artifacts/logs/rmi-array-physical-20261213T171608Z.log`.
