@@ -229,6 +229,9 @@ normal image where practical. Measure before optimizing.
 
 ### PROFILE-01
 
+  The CardException baseline checks a negative constructor reason, a positive
+  replacement reason and the encoded remote response before native migration
+  (`20261213-0815-cardexception-reason-baseline`).
 - [ ] Finish native API migration. The inventory now checks that the generated
   ROM filesystem matches its linked ARM payload. There are 338 remaining
   concrete Java signatures in the checked image (`20261213-0813-linked-rom-inventory`).

@@ -47627,3 +47627,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The checked build has 328 native signatures and 338 concrete Java signatures. The linked ROM filesystem SHA-256 is `a58cba7505285adf96f6acc92bce1f0ebdcfbedda0be81c6ca65ce117bf1880c`.
 - Decision: Continue the INV-03 migrations. The inventory counts generated method signatures, with a byte-level comparison of the generated and linked ROM payloads.
 - Artifacts/logs: `build/api03-linked-rom-inventory.log`.
+
+## 2026-12-13 Cover CardException reason access before native migration
+
+- Step-Id: `20261213-0815-cardexception-reason-baseline`
+- Task: PROFILE-01 · CardException reason access
+- When: '2026-12-13 08:15 CET' - '2026-12-13 08:16 CET'
+- Model: `GPT-6`
+- Change: Extend the existing RMI fixture to verify a negative constructor reason and a positive reason replacement before throwing the checked exception.
+- Validation: Built the PC emulator and RMI fixture in isolation using the local Cargo lockfile for the pinned OS revision. Focused VPCD passed 4 checks. RMI returned `822112349000`, and the subsequent read of the fresh counter returned `8100009000`.
+- Result: The fixture now exercises the public reason accessors and existing remote exception encoding. The first run used the broader suite's already-incremented counter expectation; the fresh run corrected it to zero.
+- Decision: Preserve the reason accessor behavior and receiver validation through native migration. This step changed only a local test fixture.
+- Artifacts/logs: `build/card-exception-{pc-offline,fixture,vpcd}.log`.
