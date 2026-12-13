@@ -3,7 +3,7 @@ set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
 require_host_usb_access
-[[ $# -eq 1 ]] || die "usage: PICO_JCVM_HOST_USB_ACCESS=1 ./tools/test-get-status-multipage-physical 'exact reader name'"
+[[ $# -eq 1 ]] || die "usage: PICO_JCVM_HOST_USB_ACCESS=1 [MULTI_ONLY=1] ./tools/test-get-status-multipage-physical 'exact reader name'"
 require_command timeout
 reader="$1"
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -73,6 +73,7 @@ exec > >(tee -a "${log}") 2>&1
 
 printf 'PHYSICAL_TEST:START reader=%s cap=%s\n' "${reader}" \
   "${multi_cap#${repo_root}/}"
+physical_identity "${reader}" /dev/null
 initial_list="${log}.initial-list"
 gp --list >"${initial_list}" 2>&1 || die "initial GPPro list failed"
 cat "${initial_list}"
@@ -111,13 +112,35 @@ printf 'PHYSICAL_TEST:PASS fresh INSTALL succeeded after duplicate rejection\n'
 gp --create "${multi_b}" --applet "${multi_b}" --package "${package_aid}"
 installed_list="${log}.installed-list"
 gp --list >"${installed_list}" 2>&1 || die "GPPro listing failed after Multi installation"
-for aid in "${jcalgtest}" "${multi_a}" "${multi_b}" "${multi_c}"; do
+for aid in "${multi_a}" "${multi_b}" "${multi_c}"; do
   grep -Fq "APP: ${aid} " "${installed_list}" || \
     die "expected installed applet is missing: ${aid}"
 done
+expected_aids=("${multi_a}" "${multi_b}" "${multi_c}")
+if [[ "${MULTI_ONLY:-0}" != 1 ]]; then
+  grep -Fq "APP: ${jcalgtest} " "${installed_list}" || \
+    die "expected installed applet is missing: ${jcalgtest}"
+  expected_aids=("${jcalgtest}" "${expected_aids[@]}")
+fi
 rm -f "${installed_list}"
 
+get_status_args=()
+for aid in "${expected_aids[@]}"; do
+  get_status_args+=(--expected-aid "${aid}")
+done
 PICO_JCVM_HOST_USB_ACCESS=1 "${repo_root}/tools/env" python3 \
   "${repo_root}/tests/hardware/physical_get_status_le.py" --reader "${reader}" \
-  --le 40 --expected-aid "${jcalgtest}" --expected-aid "${multi_a}" \
-  --expected-aid "${multi_b}" --expected-aid "${multi_c}"
+  --le 40 "${get_status_args[@]}"
+
+"${repo_root}/tools/env" javac -d "${repo_root}/build/apdu-vector-runner" \
+  "${repo_root}/tests/hardware/ApduVectorRunner.java"
+vectors="${repo_root}/build/multi-select-${timestamp:-$(date -u +%Y%m%dT%H%M%SZ)}.tsv"
+printf '%s\t%s\t%s\n' \
+  'SELECT Multi module A' "00A404000D${multi_a}" 9000 \
+  'SELECT Multi module B' "00A404000D${multi_b}" 9000 \
+  'SELECT second instance of Multi module A' "00A404000D${multi_c}" 9000 \
+  >"${vectors}"
+timeout --signal=TERM --kill-after=5s 60s "${repo_root}/tools/env" java \
+  -cp "${repo_root}/build/apdu-vector-runner" ApduVectorRunner \
+  "${reader}" "${multi_a}" "${vectors}"
+printf 'PHYSICAL_TEST:PASS Multi module and instance SELECT routing\n'

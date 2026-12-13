@@ -126,6 +126,10 @@ normal image where practical. Measure before optimizing.
   Audit remaining packed CAP reads after the byte-wise offset changes. Measure
   repeated validation before caching validated CAP views by slot and
   CRC/generation. See [the detailed cases](.agent/archive/2026-11-21-backlog-compaction/TODO.md#capin-12).
+  Validated (`20261213-0915-capin12-offline-parser`): 4,225 parser checks over
+  100,000 fuzz inputs and 48 corpus files, plus 75 Export/CP, 27 PC, 12 method-body
+  and 20 truncated class/interface checks pass under the configured sanitizers.
+  Remaining packed-read audit and CAPIN-01-owned physical malformed LOAD stay open.
 
 ### RV-20261103-28
 
@@ -343,6 +347,10 @@ normal image where practical. Measure before optimizing.
   Retained owner state passes deselect and reset lifetime checks on VPCD and
   normal 07E7; full cross-AID isolation controls pass. Awaiting independent review.
 - [ ] Finish firewall/SIO/proxy acceptance across foreign-value consumers, GC/reset/DELETE roots, stale owners and physical same-CAP/multipackage lifecycle. Include unchanged upstream Multi CAP coverage where available.
+  Validated (`20261213-0921-ctx01-upstream-multi`): unchanged upstream Multi
+  VPCD passes 48/48. Normal 07E7 c08437f5 passes duplicate/fresh INSTALL,
+  registry and all three module/instance SELECT controls with cleanup.
+  Cold-GC and remaining stale-root/physical-reset acceptance stay with their owners.
 
 ### CTX-02
 
@@ -917,6 +925,9 @@ See the [review](docs/archive/review_20261106.md) and [detailed cases](.agent/ar
   Carry applicable controls into the release-candidate batch.
   The related BCV-32 `swap_x` check now validates operand depth before pointer
   arithmetic and passes the host underflow regression. The exact release image remains open. [R60](docs/archive/review_20261106.md#r60--p1-positive-depth-dup_x-duplicates-the-wrong-stack-segment)
+  Validated (`20261213-0913-rv60-dupx-candidate`): normal 07E7 c08437f5 passes
+  10 invalid/typed/follow-up APDUs including the 232-operand matrix, plus the
+  cross-AID foreign-reference identity control, with cleanup. Awaiting review.
 
 - [ ] **RV-20261106-12 — Accept 13-byte no-data case-3 SCP03 commands.** Owner:
   GP-01. The verifier derives its minimum from the short header and C-MAC.

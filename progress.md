@@ -48092,3 +48092,35 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Model: `kimi`
 - Change: Claim the unowned P1 independent review of legacy array migration rollback, self-storage and allocation-failure handling. No implementation or validation result is claimed by this record. Direct physical replay still requires pre-migration storage and is not an offline-review prerequisite.
 - Result: TODO.md marks this session's review in progress so parallel sessions can select other work.
+## 2026-12-13 Carry dup_x controls onto the current candidate
+
+- Step-Id: `20261213-0913-rv60-dupx-candidate`
+- Task: RV-20261106-60 · current-candidate dup_x acceptance
+- When: '2026-12-13 09:11 CET' - '2026-12-13 09:13 CET'
+- Model: `Kimi`
+- Change: Run the maintained invalid/typed and cross-AID dup_x physical controls on the current candidate. No source or test changes were needed.
+- Validation: both probes matched normal max_crypto UF2 `c08437f5a3701010362759eff1c6adc6e9a4b9cff05cd1122dbb8994f3b1ea7a`, image ID `AB7782E9C4BE80867736258B3B6B3C7E`, on 07E74C5D7A038DEC. `tools/test-dup-x-physical` passed 10/10 APDUs: caught invalid 0x17, all 232 invalid operands, typed reference, complete-int and mixed short/int cases, each with a successful following APDU. `SIO_CROSS_AID_DUPX_TEST=1 tools/test-sio-cross-aid-physical` returned 6A7B9000 for the foreign-reference round trip. Both cleaned up their packages.
+- Result: the applicable RV-60 controls now cover the exact current candidate. No rebuild or persistence metric applies to this evidence-only step. Awaiting independent review.
+- Artifacts/logs: `artifacts/logs/dup-x-physical-20261213T081238Z.log`, `sio-cross-aid-physical-20261213T081257Z.log`, `build/rv60-dupx-current.log`, `build/rv60-sio-dupx-current.log`.
+
+## 2026-12-13 Revalidate CAP parser and structural bounds
+
+- Step-Id: `20261213-0915-capin12-offline-parser`
+- Task: CAPIN-12 · Descriptor/StaticField and structural parser acceptance
+- When: '2026-12-13 09:14 CET' - '2026-12-13 09:15 CET'
+- Model: `Kimi`
+- Change: Run the maintained offline CAP parser and focused structural-validation suites on current source. No production or test source changed; CAPIN-01-owned physical malformed-LOAD work was not repeated.
+- Validation: `tools/test-cap-parser` passed 4,225 checks over 100,000 fuzz inputs and 48 corpus files with its configured ASan/UBSan build. `tools/test-cap-constant-pool-validation` passed 75/75, `tools/test-cap-bytecode-pc-bounds` 27/27, `tools/test-cap-method-body-bounds` 12/12, and `tools/test-cap-classref-bound` four real images plus 20 truncated class/interface cases. No sanitizer finding or failed check occurred.
+- Result: the scoped offline Descriptor/StaticField, Export/CP and structural-boundary evidence passes. The remaining packed-read audit and physical malformed-LOAD acceptance stay open under their recorded owners. Awaiting independent review.
+- Artifacts/logs: `build/capin12-parser-current.log`, `build/capin12-constant-pool.log`, `build/capin12-bytecode-pc.log`, `build/capin12-method-body.log`, `build/capin12-classref.log`.
+
+## 2026-12-13 Validate unchanged upstream Multi lifecycle
+
+- Step-Id: `20261213-0921-ctx01-upstream-multi`
+- Task: CTX-01 · unchanged upstream Multi CAP and physical multipackage lifecycle
+- When: '2026-12-13 09:17 CET' - '2026-12-13 09:21 CET'
+- Model: `Kimi`
+- Change: Run the unchanged `AlgTestApiMulti_305.cap` through the maintained 48-check VPCD lifecycle. Add an explicit Multi-only physical mode for an ISD-only token without weakening the default JCAlgTest expectations, bind physical identity, and assert SELECT routing for module A, module B and a second module-A instance. Cold-GC remains under DR-10-COLD-GC.
+- Validation: `tools/test-vpcd-multipackage` passed 48/48, including 21 instances, both Multi modules, full restart registry reconstruction, transient cross-AID context and cascade DELETE. On normal max_crypto UF2 `c08437f5a3701010362759eff1c6adc6e9a4b9cff05cd1122dbb8994f3b1ea7a`, image ID `AB7782E9C4BE80867736258B3B6B3C7E`, physical Multi-only passed duplicate INSTALL 6A80, fresh INSTALL recovery, exact GET STATUS expectations and 3/3 SELECT APDUs, then removed only the temporary Multi package.
+- Result: scoped unchanged-upstream Multi VPCD and physical registry/routing evidence passes. Cold-GC, stale-owner and remaining physical-reset acceptance are unchanged. Awaiting independent review.
+- Artifacts/logs: `artifacts/logs/host-vpcd-multipackage-apdu-20261213T081758Z.log`, `physical-get-status-multipage-20261213T082117Z.log`, `build/ctx01-multipackage-current.log`, `build/ctx01-multipage-physical.log`.
