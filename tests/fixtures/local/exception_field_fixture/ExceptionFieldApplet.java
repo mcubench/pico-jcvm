@@ -17,6 +17,7 @@ import javacard.security.CryptoException;
 import javacard.security.HMACKey;
 import javacard.security.InitializedMessageDigest;
 import javacard.security.KeyBuilder;
+import javacard.security.RandomData;
 import javacard.security.MessageDigest;
 import javacard.security.Signature;
 import javacardx.crypto.Cipher;
@@ -168,6 +169,43 @@ public final class ExceptionFieldApplet extends Applet {
     return 0;
   }
 
+  // close(): a second close is harmless and a closed OneShot is refused with
+  // CryptoException (ILLEGAL_USE). One bit per kind: 1 digest, 2 initialized digest,
+  // 4 random, 8 signature, 0x10 cipher; 0x1F when all behave. A kind that
+  // throws anything else sets its section number (1 to 5) in the top bits.
+  private static byte oneShotClose() {
+    byte result = 0;
+    byte section = 0;
+    try {
+      section = 1;
+      MessageDigest.OneShot digest = MessageDigest.OneShot.open(MessageDigest.ALG_SHA_256);
+      digest.close(); digest.close();
+      try { digest.getAlgorithm(); } catch (CryptoException e) { result |= 1; }
+      section = 2;
+      InitializedMessageDigest.OneShot initialized =
+          InitializedMessageDigest.OneShot.open(MessageDigest.ALG_SHA_256);
+      initialized.close(); initialized.close();
+      try { initialized.getAlgorithm(); } catch (CryptoException e) { result |= 2; }
+      section = 3;
+      RandomData.OneShot random = RandomData.OneShot.open(RandomData.ALG_SECURE_RANDOM);
+      random.close(); random.close();
+      try { random.getAlgorithm(); } catch (CryptoException e) { result |= 4; }
+      section = 4;
+      Signature.OneShot signature = Signature.OneShot.open(
+          MessageDigest.ALG_SHA_256, Signature.SIG_CIPHER_HMAC, Cipher.PAD_NULL);
+      signature.close(); signature.close();
+      try { signature.getAlgorithm(); } catch (CryptoException e) { result |= 8; }
+      section = 5;
+      Cipher.OneShot cipher = Cipher.OneShot.open(Cipher.CIPHER_AES_CBC, Cipher.PAD_NOPAD);
+      cipher.close(); cipher.close();
+      try { cipher.getAlgorithm(); } catch (CryptoException e) { result |= 0x10; }
+      section = 0;
+    } catch (RuntimeException e) {
+      result |= (byte) (section << 5);
+    }
+    return result;
+  }
+
   private static byte abortedReasonWrite(byte kind) {
     if (kind == 2) return (byte) new PINException((short) 0x1237).getReason();
     if (kind == 4) return (byte) (new SecurityException() != null ? 0x3C : 0);
@@ -224,6 +262,9 @@ public final class ExceptionFieldApplet extends Applet {
         break;
       case 0x07:
         result = arrayLogicSteps();
+        break;
+      case 0x08:
+        result = oneShotClose();
         break;
       default:
         ISOException.throwIt(ISO7816.SW_INS_NOT_SUPPORTED);

@@ -49374,3 +49374,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The four native ArrayLogic methods return the specified results on the token, and the transaction wrapper still passes.
 - Decision: The token now runs the `919816ae` image. The transaction wrapper runs the committed probe, not the other session's uncommitted edits. Independent review remains.
 - Artifacts/logs: `artifacts/logs/cycle-choupi-20261213T235031Z.log`, the `exception-field-physical` and `jcsystem-transaction-physical` logs of this run, `artifacts/logs/clean-checkout-919816ae-build-provenance.txt`
+
+## 2026-12-14 Native OneShot constructors and close
+
+- Step-Id: `20261214-0600-native-oneshot-close`
+- Task: PROFILE-01 · INV-03 native API migration
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: The private `<init>()V` and `close()V` of `MessageDigest.OneShot`, `InitializedMessageDigest.OneShot`, `RandomData.OneShot`, `Signature.OneShot` and `Cipher.OneShot` dispatch to natives in `native_oneshot.cpp`; `close()` calls `runtime_RuntimeBridge_oneShotClose`, as the Java bodies did. Fixture INS `08` closes each kind twice (harmless) and checks the closed object is refused. Also checked while choosing this slice: BERTag and the other TLV, string, math, biometry and external classes are placeholder stubs in packages `docs/supported-profile.md` lists as Unsupported, so I did not migrate them.
+- Validation: `./tools/build arm` `--profile baseline` and `--profile max_crypto` exit 0, no C/C++ warnings. Inventory: native 398 to 408, concrete Java 268 to 258. `tools/test-exception-field-vpcd` pass=29 fail=0 (`8008000000` returns `1F9000`), `tools/test-symm-crypto-vpcd` total=2195 fail=0, `tools/test-jcsystem-transaction-applet` pass=191 fail=0, `tools/test-sio-cross-aid-vpcd` 35/35, 11/11, 1/1, `tools/test-pqc-sio-vpcd` 2/2, `tools/test-javacardxsec-vpcd` exit 0, `tests/unit/test_javacard_support.py` OK.
+- Result: Ten more ROM Java bodies are gone. A closed OneShot is refused with `CryptoException.ILLEGAL_USE`, the API's behaviour, unchanged.
+- Decision: No failing-first (behaviour-preserving). My first fixture expected `SecurityException` for use after close; the firmware's `CryptoException.ILLEGAL_USE` is the specified result, so the fixture was wrong and was corrected, not the firmware. Hardware run recorded separately; no persistence change. Independent review remains.
+- Artifacts/logs: none

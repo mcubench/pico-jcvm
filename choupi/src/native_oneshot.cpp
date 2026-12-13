@@ -275,6 +275,19 @@ jbyte_t javacardx_crypto_Cipher_getAlgorithm(jref_t receiver);
 jbyte_t javacardx_crypto_Cipher_getCipherAlgorithm(jref_t receiver);
 jbyte_t javacardx_crypto_Cipher_getPaddingAlgorithm(jref_t receiver);
 
+// OneShot private constructors are empty; close() is the bridge call the Java
+// body made.
+void javacard_security_MessageDigest$OneShot_init(jref_t) {}
+void javacard_security_MessageDigest$OneShot_close(jref_t receiver) { runtime_RuntimeBridge_oneShotClose(receiver); }
+void javacard_security_InitializedMessageDigest$OneShot_init(jref_t) {}
+void javacard_security_InitializedMessageDigest$OneShot_close(jref_t receiver) { runtime_RuntimeBridge_oneShotClose(receiver); }
+void javacard_security_RandomData$OneShot_init(jref_t) {}
+void javacard_security_RandomData$OneShot_close(jref_t receiver) { runtime_RuntimeBridge_oneShotClose(receiver); }
+void javacard_security_Signature$OneShot_init(jref_t) {}
+void javacard_security_Signature$OneShot_close(jref_t receiver) { runtime_RuntimeBridge_oneShotClose(receiver); }
+void javacardx_crypto_Cipher$OneShot_init(jref_t) {}
+void javacardx_crypto_Cipher$OneShot_close(jref_t receiver) { runtime_RuntimeBridge_oneShotClose(receiver); }
+
 jbyte_t javacard_security_MessageDigest$OneShot_getAlgorithm(jref_t receiver) {
   return javacard_security_MessageDigest_getAlgorithm(checkedOpenSlot(receiver).delegate);
 }
