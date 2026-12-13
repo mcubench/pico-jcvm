@@ -42,8 +42,10 @@ images remains scoped to those images.
      build ID and mode. The digest check and mismatched-file regression
      landed in `c3ba4cad`. Confirm that a mismatch prevents an acceptance
      record (hardware refusal observed on 22A9 with a deliberately
-     mismatched `build/arm`, `20261213-2640-identity-mismatch-physical`; the
-     matching half still needs the designated candidate). [Kimi review](KIMI_REVIEW.md#b16b5ec3721464e32b59a4ec395dafe7246dc48c--running-image-identity)
+     mismatched `build/arm`, `20261213-2640-identity-mismatch-physical`, then 20 further
+     `test-*-physical` wrappers refused likewise in
+     `20261213-2730-identity-mismatch-wrappers`; the matching half still
+     needs the designated candidate). [Kimi review](KIMI_REVIEW.md#b16b5ec3721464e32b59a4ec395dafe7246dc48c--running-image-identity)
 2. [ ] **Applet isolation and reference lifetime.** Finish `REV6-A1`,
    `CTX-01/03`, `RV-47` and `DR-10-COLD-GC` for ownership, authorized SIO,
    foreign-context denial, library-static rollback, abort nullification

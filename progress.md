@@ -48888,3 +48888,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Java exception dispatch through three nested cross-AID packages (ISO, Security and array-index exceptions, GC replacement and client-root checks, root-transient abort with deselect) matches the emulator's responses on hardware.
 - Decision: Only the restart-free prefix is replayed; the stages after the VPCD restart (cold-restart cached abort and so on) are not covered physically. One chip, development store. Independent review remains.
 - Artifacts/logs: `artifacts/logs/sio-nested-physical-20261213T205337Z.log`, `artifacts/logs/cycle-choupi-20261213T205303Z.log`, `artifacts/logs/clean-checkout-74b827d3-build-provenance.txt`
+
+- Step-Id: `20261213-2730-identity-mismatch-wrappers`
+- Task: v0.4 item 1 · physical identity binding
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: None. Ran 20 physical wrappers from the main checkout against `22A9DEAAA3D09795` whose running image (clean `74b827d3`, UF2 `1a77bb6e…5adc`) differs from the main checkout's `build/arm` (`0xBCEED39770027E9A`).
+- Validation: Every one of `test-cap-malformed-physical`, `test-cap-upgrade-physical`, `test-cipher-factories-physical`, `test-deep-hierarchy-physical`, `test-delete-compaction-physical`, `test-dup-x-physical`, `test-exception-field-physical`, `test-failed-select-memory-physical`, `test-get-status-multipage-physical`, `test-gp-get-data-pagination-physical`, `test-hmac-physical`, `test-install-after-large-package-physical`, `test-install-budget-physical`, `test-jcsystem-transaction-physical`, `test-persistent-boolean-physical`, `test-same-cap-library-static-physical`, `test-sio-activity-physical`, `test-sio-cross-aid-physical`, `test-sio-nested-physical` and `test-static-offset-physical` exited 1 with `ERROR: token image ... is not the local build/arm image ...` and printed no APDU, LOAD, INSTALL or TEST:PASS line.
+- Result: With the earlier single-wrapper check, a mismatch prevents an acceptance record on hardware in 20 of the 20 wrappers tried. The matching case has passed in the clean-worktree runs recorded today (for example `20261213-2540-capin-physical-batch`, `20261213-2710-rv02-nested-physical`).
+- Decision: Not run: `measure-*-physical`, `run-ectester-physical`, `test-asymm-crypto-pcsc`, `test-resource02-crypto-leaks-physical` (different usage or long-running campaigns). The item stays unticked because the designated release candidate has not been chosen. No release acceptance was claimed.
+- Artifacts/logs: `artifacts/logs/identity-mismatch-wrappers-20261213.log`
