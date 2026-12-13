@@ -78,6 +78,26 @@ std::optional<bool> shareableProxyCastTarget(Context &context,
                                    server_aid_length, server_reference)) {
       return std::nullopt;
     }
+    // Finding a same-package sibling activates it; put the running instance
+    // back afterwards so the rest of the frame keeps its own heap and AID.
+    uint8_t running_aid[16]{};
+    uint8_t running_aid_length = 0;
+    const bool have_running =
+        context.copyAppletAID(running_aid, running_aid_length);
+    const uint8_t running_owner = static_cast<uint8_t>(context.getAppletID());
+    struct RunningInstanceRestore {
+      Context &context;
+      const uint8_t *aid;
+      uint8_t aid_length;
+      uint8_t owner;
+      bool active;
+      ~RunningInstanceRestore() {
+        if (active) {
+          (void)context.activateAppletInstance(owner, aid, aid_length);
+        }
+      }
+    } running_restore{context, running_aid, running_aid_length, running_owner,
+                      have_running};
     Context *server_context =
         choupi_vm_find_or_restore_applet_context(server_aid,
                                                  server_aid_length);

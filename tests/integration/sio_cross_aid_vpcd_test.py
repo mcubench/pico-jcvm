@@ -1444,8 +1444,12 @@ def main() -> int:
                     ("805F000100", "6F719000", "same-package sibling lookup returns a Shareable"),
                     ("8060000000", "6C019000", "client instance is active again after a sibling lookup"),
                     ("805F000100", "6F719000", "a second sibling lookup still returns a Shareable"),
-                    # shortcut: 805F000200 (call bounce on the sibling) throws a
-                    # RuntimeException; tracked as CTX-SIBLING-SIO-INVOKE in TODO.md.
+                    # shortcut: the callee should report the sibling (6C02) but runs
+                    # with the client instance active; see CTX-SIBLING-CALLEE-INSTANCE.
+                    ("805F000200", "6C019000",
+                     "same-package sibling SIO call through the proxy completes"),
+                    ("8060000000", "6C019000",
+                     "client instance is active again after a sibling call"),
                 )
                 for command, expected, label in commands:
                     response = vpcd.exchange(connection, bytes.fromhex(command), label)

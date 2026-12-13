@@ -414,11 +414,16 @@ Agent review done (`20261213-2920-ctx01-review-agent`, fresh same-model agent, n
   (`main.cpp`) the client-restore lambda latched after its first call, so the second restore, after the same-package
   server was re-activated to root its object, did nothing. The latch is gone. Regression: the nested-callbacks VPCD
   mode now checks the active instance before and after a sibling lookup and repeats the lookup (7/7; it was 6C02).
-- [ ] **CTX-SIBLING-SIO-INVOKE · INV-19 (2026-12-13).** Calling a method through a same-package sibling's
+- [x] **CTX-SIBLING-SIO-INVOKE · INV-19 (2026-12-13).** Fixed in `20261213-2950-sibling-sio-invoke`; awaiting independent review. Cause: the `checkcast` on a sibling proxy (`bc_object.cpp`) activated the server sibling and never restored the client, so the proxy lookup in the invoke failed with a `SecurityException`. The helper now restores the running instance. Original report: calling a method through a same-package sibling's
   Shareable proxy (`805F000200` in the nested-callbacks mode) throws a `RuntimeException` (stage `6F76`) from the
   same-context branch of the SIO invoke (`bc_invoke.cpp`, `server_context == &context`). Not diagnosed: it may be a
   `SecurityException` from the argument-count or proxy checks. The agent review also noted that branch re-activates
   the client before the callee frame runs, so the callee would see the client instance. Needs a debug-build trace.
+- [ ] **CTX-SIBLING-CALLEE-INSTANCE · INV-19 (2026-12-13).** A method called through a same-package sibling's proxy runs with
+  the client instance active, so `JCSystem.getAID()` and new allocations in the callee use the client's AID and heap
+  instead of the sibling's (`805F000200` returns `6C01`, expected `6C02`). In the same-context branch of the SIO invoke
+  (`bc_invoke.cpp`) the client is restored as soon as the callee frame is pushed. Needs the sibling active until the
+  callee returns, then restored.
 
 - [ ] Support crypto factory `externalAccess=true` for calls from a foreign applet context through authorized Shareable interfaces. Verify access, ownership, deselect/reset lifetime and isolation before advertising support (INV-19).
   Validated (`20261213-0900-ctx01-external-access`): ordinary digest,

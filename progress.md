@@ -48958,3 +48958,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: A same-package sibling lookup no longer leaves the sibling as the running applet instance.
 - Decision: Not run on hardware in this step. The same-package invoke through the proxy still throws and is tracked as `CTX-SIBLING-SIO-INVOKE`; its vector is not in the suite. Same-model agent review, not the designated one; no status change.
 - Artifacts/logs: `artifacts/logs/sio-cross-aid-vpcd-*.log` (latest)
+
+- Step-Id: `20261213-2950-sibling-sio-invoke`
+- Task: CTX-SIBLING-SIO-INVOKE · INV-19
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: The proxy branch of the instanceof/checkcast helper in `choupi/src/jc_bytecodes/bc_object.cpp` saves the running applet instance and restores it on exit, because `choupi_vm_find_or_restore_applet_context` activates the server sibling. Test: two vectors in the nested-callbacks VPCD mode (`805F000200` completes, `8060000000` shows the client active afterwards).
+- Validation: Regression first: `805F000200` threw (stage `6F76`). A telemetry-on emulator (`CHOUPI_ENABLE_TELEMETRY=ON ./tools/build-pc`) traced `SIO_INVOKE rejecting unregistered foreign object`, and temporary prints showed the proxy registered under owner 2 but invoked with owner 3 active; those prints were removed (`grep -c TEMPDIAG` is 0 in the touched sources). After the fix, with a normal emulator rebuild, the call completes with `6C01`.
+- Result: A same-package sibling method call through a Shareable proxy no longer throws and no longer leaves the sibling active.
+- Decision: The callee still runs with the client instance (`6C01`, not `6C02`); the vector asserts the current value with a `shortcut:` comment and the gap is tracked as `CTX-SIBLING-CALLEE-INSTANCE`. Same-model agent review only; no status change. Not run on hardware.
+- Artifacts/logs: `artifacts/logs/sio-cross-aid-vpcd-*.log` (latest)
