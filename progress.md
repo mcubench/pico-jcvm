@@ -47675,3 +47675,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The older reason is restored by abort. A mechanical binding to the same transaction-aware field write alone would preserve the discrepancy.
 - Decision: Keep the setter migration open. It needs reason-specific transaction handling and physical flash-traffic evidence. The failing probe was kept isolated from the default fixture.
 - Artifacts/logs: `build/card-exception-setter-abort-vpcd.log`; `build/windows-arrival-isolated/build/cardexception-setter-abort-load-code.bin` SHA-256 `df51e07377d5f1735393fb7061d48a09711d18ff16102338397c6306d0d41406`.
+
+## 2026-12-13 Move UserException construction to native dispatch
+
+- Step-Id: `20261213-0823-userexception-constructors`
+- Task: PROFILE-01 · INV-03
+- When: '2026-12-13 08:23 CET' - '2026-12-13 08:25 CET'
+- Model: `GPT-6`
+- Change: Bind both UserException constructors to the shared checked initializer for the inherited reason field. The no-argument constructor still uses zero.
+- Validation: 19 support tests passed. The isolated normal max_crypto warm ARM build was warning-free. RMI and interface suites passed 44 and 3 VPCD checks including distinct default and supplied reasons. The 22A9DEAAA3D09795 development cycle passed with 18 runtime checks and no faults.
+- Result: The unchanged constructor signatures dispatch in C++. The fixture returned `822112349000` after both reason checks.
+- Decision: Continue native exception accessor migration. The physical cycle preserved installed storage.
+- Artifacts/logs: `build/user-exception-native-{arm-warm,rmi,cycle}.log`; normal max_crypto development UF2 SHA-256 `9f7d45911269e4b4f875f8f9957f73c21444ed2a05b74673e7c8f80c878f6ce5`.

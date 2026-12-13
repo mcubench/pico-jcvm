@@ -229,6 +229,8 @@ normal image where practical. Measure before optimizing.
 
 ### PROFILE-01
 
+  Both UserException constructors use native dispatch with the existing
+  zero and supplied reasons (`20261213-0823-userexception-constructors`).
 - [ ] Preserve CardException reason writes across transaction abort. The
   existing setter rolls back 1234 to FEDC in the RMI abort probe. Correct
   the write semantics during migration and verify normal hardware and

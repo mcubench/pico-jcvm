@@ -2693,13 +2693,20 @@ std::shared_ptr<JC_Instance> frameworkInstance(Context &context,
   return instance;
 }
 
-std::shared_ptr<JC_Instance> requireCardException(jref_t receiver) {
+std::shared_ptr<JC_Instance> requireFrameworkInstance(jref_t receiver,
+                                                      uint8_t class_token) {
   if (receiver.isNullPointer()) throw Exceptions::NullPointerException;
-  auto instance = frameworkInstance(
-      Context::getActiveContext(), receiver,
-      ROM_CLASS_EXPORT_TOKEN_JAVACARD_FRAMEWORK_CARDEXCEPTION);
+  auto instance =
+      frameworkInstance(Context::getActiveContext(), receiver, class_token);
   if (!instance) throw Exceptions::SecurityException;
   return instance;
+}
+
+void initializeExceptionReason(jref_t receiver, uint8_t class_token,
+                               jshort_t reason) {
+  requireFrameworkInstance(receiver, class_token)->setField_Short(
+      ROM_FIELD_INDEX_JAVACARD_FRAMEWORK_CARDEXCEPTION_CARDEXCEPTION_REASON,
+      reason);
 }
 
 std::shared_ptr<JC_Array> aidBytes(Context &context, jref_t reference) {
@@ -2796,14 +2803,26 @@ void copyAIDRange(Context &context, JC_Array &source, jshort_t source_offset,
 } // namespace
 
 void javacard_framework_CardException_init(jref_t receiver, jshort_t reason) {
-  requireCardException(receiver)->setField_Short(
-      ROM_FIELD_INDEX_JAVACARD_FRAMEWORK_CARDEXCEPTION_CARDEXCEPTION_REASON,
-      reason);
+  initializeExceptionReason(receiver,
+                            ROM_CLASS_EXPORT_TOKEN_JAVACARD_FRAMEWORK_CARDEXCEPTION,
+                            reason);
+}
+
+void javacard_framework_UserException_init(jref_t receiver, jshort_t reason) {
+  initializeExceptionReason(receiver,
+                            ROM_CLASS_EXPORT_TOKEN_JAVACARD_FRAMEWORK_USEREXCEPTION,
+                            reason);
+}
+
+void javacard_framework_UserException_init(jref_t receiver) {
+  javacard_framework_UserException_init(receiver, 0);
 }
 
 jshort_t javacard_framework_CardException_getReason(jref_t receiver) {
-  return requireCardException(receiver)->getField_Short(
-      ROM_FIELD_INDEX_JAVACARD_FRAMEWORK_CARDEXCEPTION_CARDEXCEPTION_REASON);
+  return requireFrameworkInstance(
+             receiver, ROM_CLASS_EXPORT_TOKEN_JAVACARD_FRAMEWORK_CARDEXCEPTION)
+      ->getField_Short(
+          ROM_FIELD_INDEX_JAVACARD_FRAMEWORK_CARDEXCEPTION_CARDEXCEPTION_REASON);
 }
 
 jbool_t javacard_framework_AID_equals(jref_t receiver, jref_t other) {
