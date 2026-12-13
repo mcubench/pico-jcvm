@@ -49170,3 +49170,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Three more ROM Java bodies are gone.
 - Decision: No failing-first (behaviour-preserving, private constructors no applet can call, so the inventory count is the evidence). The `throwIt` statics were examined and left: they rely on a runtime-owned reused exception instance. Hardware run is recorded separately. No flash-traffic measurement (no persistence change). Independent review remains.
 - Artifacts/logs: none
+
+## 2026-12-13 Hardware run of the native empty constructors
+
+- Step-Id: `20261213-3710-native-empty-ctors-hardware`
+- Task: PROFILE-01 · INV-03, physical evidence
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: Evidence record only.
+- Validation: Clean detached worktree of `d6c4a345`, reader `Pico 2 CHOUPI CCID [JCVM CCID] (22A9DEAAA3D09795) 03 00`. `./tools/build arm --profile max_crypto` normal, no C/C++ warnings; `./tools/cycle choupi --profile max_crypto --chipid 22A9DEAAA3D09795` `CYCLE:PASS`, UF2 SHA-256 `f94e49a8ad0e3a07325241f3238fff0e7550012ece9b5bd2702345174dbc0150`. `tools/test-exception-field-physical`: `TEST:SUMMARY pass=20 fail=0`, cleanup PASS.
+- Result: The image with the three native constructors runs and installs unchanged applets on the token.
+- Decision: The constructors are private and not callable by applets, so this shows no regression, not the constructors themselves. The token now runs the `d6c4a345` image. Independent review remains.
+- Artifacts/logs: `artifacts/logs/cycle-choupi-20261213T223205Z.log`, `artifacts/logs/exception-field-physical-20261213T223235Z.log`, `artifacts/logs/clean-checkout-d6c4a345-build-provenance.txt`
