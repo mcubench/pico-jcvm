@@ -47628,3 +47628,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: Green diagnostic UF2 `f5c86c42e070db4c7b28652801e257c5b757eace5d74d2bf6d11c687ad6b8d04` passed every focused graph APDU and cleanup, reporting `EXCEPTION_FALLBACK:PASS primary=6 dependent=6 slots=12 selftests=1`. The PASS requires a valid canary, failure of a 192-byte heap allocation, twelve occupied static slots and a fresh dependent `std::bad_alloc` catch. Independent re-review verified all four findings and found no remaining scoped correctness defect. CRLF-aware whitespace checks pass.
 - Result: Dirty-tree normal max_crypto UF2 `217a5efd00ed01bb271ebf813f448e7fb5c928d49bd955358b71d1b4b8ba3c18` passed no-debug validation and the full F42D cycle with 18 runtime checks. Exact committed-source normal acceptance follows this implementation commit. This is not a persistence change, so FS_APDU metrics are not applicable. Oversized exception objects and exhaustion beyond sixteen slots retain the documented original-allocator behavior.
 - Artifacts/logs: `artifacts/logs/dr12-throw-review-{red,green}-{serial,graph}.log`, `artifacts/logs/build-arm-dr12-throw-review-{red,green,normal}.log`, `artifacts/logs/no-debug-dr12-throw-review.log`, and `artifacts/logs/cycle-choupi-20261213T065057Z.log`.
+
+## 2026-12-13 Accept the committed exception-fallback correction 1 min
+
+- Step-Id: `20261213-0755-dr12-throw-accept`
+- Task: DR-12-THROW-RESERVE committed-source acceptance and handoff.
+- When: '2026-12-13 07:55 CET' - '2026-12-13 07:55 CET'
+- Model: `kimi`
+- Change: Validate product source `8a68266a4c02fcb53f055dd26ae896cedbd9e7b8` on the reserved F42DD9D07D6D2B07 token after integrating documentation-only main commit `2d444040`. Only the active handoff reservation was outside the commit during the build.
+- Validation: Normal max_crypto UF2 `8311151785a6126c04942ed1e2f3815a6ebbab4a445411f6a576dff5396f937c` passed `tools/test-no-debug-traces --arch arm` and `CYCLE:PASS target=choupi firmware=jcvm profile=max_crypto mode=normal`, with 18 `TEST:PASS choupi_runtime` checks and no failure markers.
+- Result: DR-12-THROW-RESERVE scoped implementation and independent review are complete. The F42D PC/SC reservation is cleared and its last observed state records this UF2. Diagnostic red/green evidence remains separate from normal acceptance; formal security verdicts and bounded-pool residual limits are unchanged.
+- Artifacts/logs: `artifacts/logs/cycle-dr12-throw-review-committed.log`, `artifacts/logs/cycle-choupi-20261213T065442Z.log`, and `artifacts/logs/no-debug-dr12-throw-review-committed.log`.

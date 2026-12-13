@@ -656,19 +656,18 @@ without changing independent or formal verdicts.
   coordinated collection before any read of the durable array element retains
   the target and its live state. Link the existing cold-GC unit and record the
   remaining persistent-root/indirect-graph physical coverage.
-- [ ] **DR-12-THROW-RESERVE · RV17-OOM · SEC_INV_015 / SEC_INV_017.**
-  **In progress (Kimi, 2026-12-13, `20261213-0732-dr12-throw-reserve-review`).**
-  Independently review the primary/dependent exception ABI wrappers, bounded
-  fallback ownership and cascade regression; address any scoped defect found.
-  Implemented, awaiting independent review. Daily review 2026-12-12 finding
-  2: a scope entered without the 1 KiB throw reserve panicked on its own
-  `throw std::bad_alloc()`. Exception objects now fall back to static slots
-  (`20261212-0736-dr12-throw-reserve`). Six primary plus six dependent
-  exceptions recover on an exhausted heap in `20261213-0711-dr12-throw-cascade`;
-  that regression panicked before the fix and passed with cleanup afterward.
-  Normal F42D runtime acceptance passed in `20261213-0713-dr12-throw-cascade`.
-  The bounded fallback still leaves oversized objects and exhaustion beyond
-  sixteen slots to the original allocator.
+- [x] **DR-12-THROW-RESERVE · RV17-OOM · SEC_INV_015 / SEC_INV_017.**
+  Independent review and correction completed (`20261213-0755-dr12-throw-review`,
+  `20261213-0755-dr12-throw-accept`). The ABI probe header now stays inside its
+  own slot. The diagnostic regression keeps six primary and six dependent
+  exceptions active together, requires exhausted exception-sized heap and
+  twelve occupied static slots, checks the probe canary and resets per run.
+  Red images fail twice with `slots=12 selftests=0`; the corrected image passes
+  with `slots=12 selftests=1` and cleanup. Independent re-review found no
+  remaining scoped defect. Normal committed-source F42D UF2 `83111517…937c`
+  passed no-debug and all 18 runtime checks. The bounded fallback still leaves
+  oversized objects and exhaustion beyond sixteen slots to the original
+  allocator; no formal security verdict changed.
 - [ ] **DR-12-OWNERPIN-RAM · REV6-B13 · SEC_INV_015 / SEC_INV_017.**
   Implemented, awaiting independent review. Daily review 2026-12-12 finding
   1: the durable PIN write allocated outside a recovery scope. The
