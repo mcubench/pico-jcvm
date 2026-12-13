@@ -828,12 +828,12 @@ without changing independent or formal verdicts.
   (`SystemException`, `ILLEGAL_USE`) unless `PICO_JCVM_TEST_OBJECT_DELETION=1`; the opt-in cold-root mode did not set it, so
   `806D` returned `6F00`. `SIO_CROSS_AID_TEST_COLD_GC=1` now sets it for the emulator it starts, and the GC variant passes
   3/3 (the no-collect control still 2/2). It is a test-environment fix, not a VM change.
-- [ ] **DR10-LEGACY-FOREIGN-MIGRATION · found by agent review, confirmed by reading, not reproduced (2026-12-13).**
-  `writeArray` forces `entry_owner = 0xff` when the array is already persistent, so a
-  legacy-tagged persistent `Object[]` that later received a foreign wrapper entry and is
-  then migrated re-stores the owner's handle as a local reference in the wrong heap
-  (`flashmemory.cpp` ~1257-1270). That branch wrote entries as local references before option
-  A too. Needs a card image that predates the wrapper format, so it is narrow.
+- [x] **DR10-LEGACY-FOREIGN-MIGRATION · fixed in `20261213-3150-dr10-legacy-foreign`; awaiting independent review.** Found by agent review.
+  `writeArray` forced the entry owner to "local" for every persistent array, so migrating a legacy-layout persistent `Object[]`
+  that holds a foreign wrapper entry re-stored the owner's handle against the array's own heap, and the write threw (or could
+  mix up objects). The force is gone: the owner is read back from the wrapper by `getReferenceEntryOwner`. Reproduced first in
+  `tests/unit/persistent_transaction` (`legacy_foreign_object_array_migration_completes` / `_keeps_entry_foreign`: red, then green;
+  suite 285 pass, 0 fail). Local entries are unaffected. No `sync_bytes`/`journal_bytes` measurement: legacy-image-only path.
 - [ ] **DR-10-COLD-GC · REV6-B9 / CTX-01 · INV-15 / SEC_INV_005.**
   Agent review done (`20261213-2920-dr10-review-agent`, a fresh same-model agent, not the
   designated reviewer): no firewall bypass and no loss of a reachable record found; two

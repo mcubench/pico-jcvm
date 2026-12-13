@@ -485,6 +485,53 @@ int main() {
   }
 
   {
+    // DR10-LEGACY-FOREIGN-MIGRATION: a legacy-layout persistent Object[] whose
+    // entry is a foreign wrapper must keep that entry foreign, owned by the
+    // same package, when the array is promoted to a stable body tag.
+    constexpr uint8_t owner_package = 0x27, holder_package = 0x28;
+    constexpr uint8_t owner_owner = 0x67, holder_owner = 0x68;
+    const auto root_tag = make_tag(0xb8);
+    const auto element_tag = jcvm::FlashMemory_Handler::computeTag(root_tag, 0);
+    const uint16_t previous_field_count =
+        persistent_transaction_test::instance_field_count;
+    persistent_transaction_test::instance_field_count = 0;
+    bool wrote = false, still_foreign = false;
+    try {
+      {
+        jcvm::Context owner(owner_owner, owner_package);
+        const auto target = owner.getHeap().addInstance(
+            jcvm::JC_Instance(owner.getHeap(), owner_package, 7));
+        persistent_transaction_test::seed(
+            root_tag.value, root_tag.len,
+            {static_cast<uint8_t>(jcvm::FieldType::FIELD_TYPE_ARRAY_OBJECT), 0,
+             1, 0xff, 0xff});
+        jcvm::FlashMemory_Handler::setPersistentForeignReference(
+            element_tag, target, owner_package, owner.getHeap());
+      }
+      jcvm::Context owner(owner_owner, owner_package);
+      jcvm::Context holder(holder_owner, holder_package);
+      const auto array_ref =
+          jcvm::FlashMemory_Handler::getPersistentField_ReferenceStrict(
+              root_tag, holder.getHeap());
+      jcvm::FlashMemory_Handler::setPersistentField_Reference(
+          root_tag, array_ref, holder.getHeap());
+      wrote = true;
+      const auto array = holder.getHeap().getArray(array_ref);
+      const auto body_tag = array->getPersistentTag();
+      still_foreign =
+          jcvm::FlashMemory_Handler::getPersistentField_ReferenceOwner(
+              jcvm::FlashMemory_Handler::computeTag(body_tag, 0), 0xff) ==
+          owner_package;
+    } catch (jcvm::Exceptions) {
+      wrote = false;
+    }
+    persistent_transaction_test::instance_field_count = previous_field_count;
+    expect(wrote, "legacy_foreign_object_array_migration_completes");
+    expect(still_foreign,
+           "legacy_foreign_object_array_migration_keeps_entry_foreign");
+  }
+
+  {
     constexpr uint8_t aid[] = {0xA0, 0x00, 0x00, 0x00, 0x62};
     jcvm::Context first_context(0x71, 0x31);
     std::vector<jcvm::jref_t> initial_roots;

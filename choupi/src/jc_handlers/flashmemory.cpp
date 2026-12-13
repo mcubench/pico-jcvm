@@ -1285,11 +1285,12 @@ void FlashMemory_Handler::writeArray(const fs::Tag &tag, const FieldType type,
         throw;
       }
       try {
-        // A volatile Object[] entry owned by another package is stored as
-        // an owner-qualified alias so it survives restart; its compact handle
-        // is meaningful only in the current runtime.
+        // An entry owned by another package, in a volatile array or a
+        // persistent one being migrated, is stored as an owner-qualified alias
+        // so it survives restart; its compact handle is meaningful only in the
+        // owner's heap.
         const jpackage_ID_t entry_owner =
-            array.isPersistent() || objectref.isNullPointer()
+            objectref.isNullPointer()
                 ? static_cast<jpackage_ID_t>(0xff)
                 : array.getReferenceEntryOwner(idx);
         if (entry_owner != 0xff && entry_owner != 0xfe) {

@@ -49048,3 +49048,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The DR-10 cold foreign-root GC variant now runs and passes in the emulator.
 - Decision: Test-environment change only; no firmware or VM source changed, so no hardware run is needed. The control mode and default suites are unaffected.
 - Artifacts/logs: `artifacts/logs/sio-cross-aid-vpcd-*.log` (latest)
+
+- Step-Id: `20261213-3150-dr10-legacy-foreign`
+- Task: DR10-LEGACY-FOREIGN-MIGRATION · INV-15 / SEC_INV_005
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: `choupi/src/jc_handlers/flashmemory.cpp` `writeArray`: the entry owner of a non-null reference is read from the array for persistent arrays too (it was forced to 0xff); comment updated. Unit regression in `tests/unit/persistent_transaction`.
+- Validation: Reproducer first: a legacy-layout persistent `Object[]` seeded with a foreign wrapper entry, restored, then written back to its own tag (the legacy promotion). The migration write threw (temporary prints, removed, showed the throw at the reference-store step) and both new tests were red. After the fix `./tools/test-persistent-transaction`: fail=0 (285 passes). `./tools/build arm --profile max_crypto`: exit 0, no C/C++ warnings. VPCD: `test-sio-cross-aid-vpcd` 35/35, 11/11, 1/1; object-deletion 19/19; same-cap-library-static 10/10; return-type 12/12; exit 0 for sio-cleanup, b9-abort-nulling, a1-library-static, cap-malformed; `SIO_CROSS_AID_TEST_COLD_GC=1` 3/3 and `=control` 2/2.
+- Result: Migrating a legacy persistent Object[] keeps its foreign entries foreign.
+- Decision: Legacy-image-only path, so no `sync_bytes`/`journal_bytes` measurement. Hardware regression is recorded in the next step. Same-model fix of a same-model review finding: no status change.
+- Artifacts/logs: none new
