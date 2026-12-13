@@ -719,7 +719,8 @@ bool isEcdsaSignatureAlgorithm(uint8_t algorithm) {
 
 jref_t createSignature(uint8_t algorithm, uint8_t digest, uint8_t cipher,
                        uint8_t padding, jbool_t externalAccess) {
-  if (externalAccess || !supportedAlgorithm(algorithm))
+  (void)externalAccess;
+  if (!supportedAlgorithm(algorithm))
     throwCryptoException(CryptoExceptionReason::NoSuchAlgorithm);
   // DR-09-KAT: a family whose boot KAT failed has no factory either.
   if (digest == 4 || digest == 7) selftest::require(selftest::Alg::Sha256);
@@ -774,7 +775,8 @@ jref_t createSignature(uint8_t algorithm, uint8_t digest, uint8_t cipher,
 // 3.2 API defines no ALG_* byte for ML-DSA, so getAlgorithm() reports 0.
 jref_t createMlDsaSignature(uint8_t digest, uint8_t cipher, uint8_t padding,
                             jbool_t externalAccess) {
-  if (externalAccess || digest != 0 || padding != 0 || !JC_SUPPORT_MLDSA_ANY)
+  (void)externalAccess;
+  if (digest != 0 || padding != 0 || !JC_SUPPORT_MLDSA_ANY)
     throwCryptoException(CryptoExceptionReason::NoSuchAlgorithm);
   Heap &heap = Context::getActiveContext().getHeap();
   const jref_t reference = heap.addInstance(

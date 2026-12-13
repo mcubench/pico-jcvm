@@ -14,6 +14,7 @@ public interface Probe extends Shareable {
   short sensitiveAtomicUtilResults();
   short noSensitiveApi();
   short sensitiveDigestResult();
+  short externalAccessCrypto(byte phase);
   short sensitiveDigestFailure();
   short sensitiveCipherResult();
   short sensitiveSignatureResult();

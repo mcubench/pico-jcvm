@@ -2016,6 +2016,49 @@ def main() -> int:
             response = vpcd.exchange(connection, select_client, "SELECT client")
             if response[-2:] != b"\x90\x00":
                 raise RuntimeError(f"SELECT client failed: {response.hex().upper()}")
+            if os.environ.get("SIO_CROSS_AID_TEST_EXTERNAL_ACCESS") == "1":
+                select_service = bytes((0x00, 0xA4, 0x04, 0x00,
+                                        len(SERVICE_APPLET))) + SERVICE_APPLET
+                for command, expected, label in (
+                    ("8059000000", "6A809000",
+                     "create every externalAccess engine and start digest"),
+                    (select_service.hex(), None,
+                     "select externalAccess engine owner"),
+                    (select_client.hex(), None,
+                     "deselect externalAccess engine owner"),
+                    ("8059010000", "6A819000",
+                     "finish retained digest after owner deselect"),
+                    ("8059030000", "6A809000",
+                     "start another retained digest before card reset"),
+                ):
+                    response = vpcd.exchange(connection, bytes.fromhex(command), label)
+                    if (expected is None and response[-2:] != b"\x90\x00") or \
+                            (expected is not None and response != bytes.fromhex(expected)):
+                        raise RuntimeError(
+                            f"{label} returned {response.hex().upper()}, "
+                            f"expected {expected or '...9000'}")
+                    if expected is not None:
+                        print(f"TEST:PASS {label}")
+                vpcd.send_message(connection, b"\x02")
+                vpcd.send_message(connection, b"\x04")
+                reset_atr = vpcd.receive_message(connection)
+                if reset_atr != bytes.fromhex("3B800181"):
+                    raise RuntimeError(f"externalAccess reset ATR {reset_atr.hex().upper()}")
+                response = vpcd.exchange(connection, select_client,
+                                         "reselect client after externalAccess reset")
+                if response[-2:] != b"\x90\x00":
+                    raise RuntimeError(
+                        f"externalAccess reset SELECT returned {response.hex().upper()}")
+                response = vpcd.exchange(
+                    connection, bytes.fromhex("8059020000"),
+                    "reset clears retained engine state but preserves owner access")
+                if response != bytes.fromhex("6A829000"):
+                    raise RuntimeError(
+                        f"externalAccess reset digest returned {response.hex().upper()}, "
+                        "expected 6A829000")
+                print("TEST:PASS reset clears retained engine state but preserves owner access")
+                print("TEST:SUMMARY pass=4 fail=0")
+                return 0
             # FLT-02: process() leaves a SensitiveResult assigned; deselect()
             # and the following select() must each start with it Unassigned.
             for apdu, label, expected in (

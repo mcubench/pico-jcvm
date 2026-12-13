@@ -16,6 +16,8 @@ import javacard.framework.SystemException;
 import javacard.framework.Util;
 import javacardx.framework.util.ArrayLogic;
 import javacard.security.CryptoException;
+import javacard.security.Checksum;
+import javacard.security.InitializedMessageDigest;
 import javacard.security.RandomData;
 import javacard.security.MessageDigest;
 import javacard.security.AESKey;
@@ -53,6 +55,7 @@ public final class ServiceApplet extends Applet implements Probe {
   private AESKey deselectKey;
   private RSAPrivateCrtKey deselectRsaKey;
   private ECPrivateKey deselectEcKey;
+  private MessageDigest externalDigest;
 
   private ServiceApplet() {
     createdObjectSlot = JCSystem.makeTransientObjectArray((short) 1,
@@ -523,6 +526,58 @@ public final class ServiceApplet extends Applet implements Probe {
 
   public short noSensitiveApi() {
     return (short)0x6A33;
+  }
+
+  public short externalAccessCrypto(byte phase) {
+    if (phase == 0) {
+      externalDigest = MessageDigest.getInstance(MessageDigest.ALG_SHA_256, true);
+      InitializedMessageDigest initialized =
+          MessageDigest.getInitializedMessageDigestInstance(
+              MessageDigest.ALG_SHA_256, true);
+      Checksum checksum = Checksum.getInstance(Checksum.ALG_ISO3309_CRC16, true);
+      KeyAgreement agreement = KeyAgreement.getInstance(
+          KeyAgreement.ALG_EC_SVDP_DH_PLAIN, true);
+      if (initialized.getAlgorithm() != MessageDigest.ALG_SHA_256 ||
+          checksum.getAlgorithm() != Checksum.ALG_ISO3309_CRC16 ||
+          agreement.getAlgorithm() != KeyAgreement.ALG_EC_SVDP_DH_PLAIN) {
+        return (short) 0x6A7F;
+      }
+      Cipher.getInstance(Cipher.ALG_AES_BLOCK_128_CBC_NOPAD, true);
+      Cipher.getInstance(Cipher.CIPHER_AES_CBC, Cipher.PAD_NOPAD, true);
+      Signature.getInstance(Signature.ALG_ECDSA_SHA_256, true);
+      Signature.getInstance(MessageDigest.ALG_SHA_256,
+                            Signature.SIG_CIPHER_ECDSA, Cipher.PAD_NULL, true);
+      Signature.getInstance((byte) 0, (byte) 21, Cipher.PAD_NULL, true);
+    }
+    if (phase == 0 || phase == 3) {
+      byte[] first = { 0x12 };
+      externalDigest.update(first, (short) 0, (short) 1);
+      return (short) 0x6A80;
+    }
+    if (phase != 1 && phase != 2) return (short) 0x6A7E;
+    byte[] last = { 0x34 };
+    byte[] output = new byte[32];
+    externalDigest.update(last, (short) 0, (short) 1);
+    short length = externalDigest.doFinal(last, (short) 0, (short) 0,
+                                          output, (short) 0);
+    byte[] expected = phase == 1 ? new byte[] {
+      0x3a, 0x10, 0x3a, 0x4e, 0x57, 0x29, (byte)0xad, 0x68,
+      (byte)0xc0, 0x2a, 0x67, (byte)0x8a, (byte)0xe3, (byte)0x9a,
+      (byte)0xcc, (byte)0xfb, (byte)0xc0, (byte)0xae, 0x20, (byte)0x80,
+      (byte)0x96, 0x43, 0x74, 0x01, (byte)0xb7, (byte)0xce, (byte)0xab,
+      0x63, (byte)0xcc, (byte)0xa0, 0x62, 0x2f
+    } : new byte[] {
+      0x4b, 0x22, 0x77, 0x77, (byte)0xd4, (byte)0xdd, 0x1f, (byte)0xc6,
+      0x1c, 0x6f, (byte)0x88, 0x4f, 0x48, 0x64, 0x1d, 0x02,
+      (byte)0xb4, (byte)0xd1, 0x21, (byte)0xd3, (byte)0xfd, 0x32,
+      (byte)0x8c, (byte)0xb0, (byte)0x8b, 0x55, 0x31, (byte)0xfc,
+      (byte)0xac, (byte)0xda, (byte)0xbf, (byte)0x8a
+    };
+    if (length != expected.length) return (short) 0x6A7D;
+    for (short index = 0; index < length; index++) {
+      if (output[index] != expected[index]) return (short) 0x6A7C;
+    }
+    return phase == 1 ? (short) 0x6A81 : (short) 0x6A82;
   }
 
   public short sensitiveDigestResult() {

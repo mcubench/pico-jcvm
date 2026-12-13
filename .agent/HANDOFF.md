@@ -24,17 +24,14 @@ a runner started with `PICO_JCVM_PCSC_OWN_RUN=<Step-Id>` ignores only that entry
   `bb16dc1f…b388` from `20261211-2215-dr09-native-workspace-fault`
   (`CYCLE:PASS`). The cycle preserved installed storage.
 - 07E74C5D7A038DEC (reader suffix `01 00`) runs normal max_crypto UF2
-  `c39fbb51…f6e4`, build ID `9BFD6AA558CC89AD6D0BA1BB9E8C2CE2`, from
-  `20261213-0808-dr13-root-return-abort` (`CYCLE:PASS`, 18 runtime checks).
-  On-card identity matched the UF2 provenance. The same-CAP physical probe
-  passed nested SIO abort/null-dereference and commit controls with cleanup.
-  Cross-AID exception unwind and caller-context restoration also passed with
-  cleanup (`20261213-0829-capin03-package-state`). Same-CAP transient lifetime
-  and separate-CAP transient refusal checks passed with cleanup
-  (`20261213-0833-ctx03-same-cap-acceptance`). The development cycle preserved
-  installed storage. Earlier RV-55 indirect
-  dependency/cycle checks also passed. Raw ABORT execution remains blocked by
-  libusb device access and pcscd interface ownership.
+  `c08437f5…ea7a`, build ID `AB7782E9C4BE80867736258B3B6B3C7E`, from
+  `20261213-0900-ctx01-external-access` (`CYCLE:PASS`, 18 runtime checks).
+  On-card identity matched the UF2 provenance. All ordinary native crypto
+  factories accepted `externalAccess=true` through cross-AID SIO; the retained
+  digest passed owner-deselect and firmware-reset checks with cleanup. Earlier
+  root-return abort, CAPIN-03 context, same-CAP ownership/transient and RV-55
+  controls also passed on their recorded images. Raw ABORT execution remains
+  blocked by libusb device access and pcscd interface ownership.
 
 ## Work in progress
 

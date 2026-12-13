@@ -232,7 +232,7 @@ void clearInput(JC_Instance &instance) {
 
 jref_t newDigest(const jbyte_t algorithm, const jbool_t externalAccess,
                  const bool initialized) {
-  if (externalAccess) throwCryptoException(CryptoExceptionReason::NoSuchAlgorithm);
+  (void)externalAccess; // Both modes share owner-side, CLEAR_ON_RESET state.
   digestLength(algorithm);
   if (algorithm == 4 || algorithm == 7) selftest::require(selftest::Alg::Sha256);
   if (initialized && algorithm >= 8)

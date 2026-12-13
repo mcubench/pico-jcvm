@@ -334,6 +334,11 @@ normal image where practical. Measure before optimizing.
 ### CTX-01
 
 - [ ] Support crypto factory `externalAccess=true` for calls from a foreign applet context through authorized Shareable interfaces. Verify access, ownership, deselect/reset lifetime and isolation before advertising support (INV-19).
+  Validated (`20261213-0900-ctx01-external-access`): ordinary digest,
+  initialized digest, checksum, both Cipher overloads, ordinary/legacy/ML-DSA
+  Signature and KeyAgreement factories accept true mode through authorized SIO.
+  Retained owner state passes deselect and reset lifetime checks on VPCD and
+  normal 07E7; full cross-AID isolation controls pass. Awaiting independent review.
 - [ ] Finish firewall/SIO/proxy acceptance across foreign-value consumers, GC/reset/DELETE roots, stale owners and physical same-CAP/multipackage lifecycle. Include unchanged upstream Multi CAP coverage where available.
 
 ### CTX-02
