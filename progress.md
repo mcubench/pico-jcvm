@@ -48466,3 +48466,12 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: current CAP linkage checks pass 75/75 and the malformed-CAP physical oracle retains both cycle mutations in its exact 36-case LOAD set. Prior VPCD self/two-class rejection and normal 07E7 `6A80` evidence stands (`20261212-0849-rv07-two-class-cycle`). The valid 16-level hierarchy passed 8/8 VPCD checks twice and 12/12 physical checks on normal max_crypto 07E7 UF2 `659d5c7891023446b39f4aec4ed1be9c048bf39eddce131722b6344ae2a37093`, including allocation, casts, inherited dispatch, field layout, superclass calls, ISD/applet recovery and cleanup. Eight deep sums took 20.858–21.231 ms, median 20.978 ms.
 - Result: RV-07 scoped independent review is closed. The 64-level exploratory hierarchy reached controlled `StackOverflowException` only on diagnostic VPCD; no physical 64-level claim is made. No new hardware run, persistence change or formal security-status change applies.
 - Artifacts/logs: `artifacts/logs/rv07-two-class-cycle-vpcd-20261212.log`, `artifacts/logs/cap-malformed-physical-20261212T074913Z.log`, `artifacts/logs/deep-hierarchy-vpcd-20261212T183341Z.log`, `artifacts/logs/deep-hierarchy-physical-20261212T183811Z.log`.
+
+## 2026-12-13 Claim RV-08 Cipher workspace review 1 minute
+
+- Step-Id: `20261213-1343-rv08-review`
+- Task: RV-20261106-08 · PROFILE-01 / PERSIST-02 · Cipher operational lifetime
+- When: 2026-12-13 13:43 CET
+- Model: `Kimi`
+- Change: Claim the unowned P1 independent review of Cipher workspace transaction/reset identity, the 42-scenario matrix and restored-record inventory. Actual power removal remains owned by PERSIST-02. No validation result is claimed by this record.
+- Result: TODO.md marks the review in progress so parallel sessions select other work.
