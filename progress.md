@@ -47396,3 +47396,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The focused fixture returned 807AA55AFF / 9000 after checking initial reception, repeated full-incoming reads and exact rejection after the outgoing transition. All 124 pinned Service API calls passed and cleanup restored the starting card registry.
 - Decision: Publish the scoped change from the published main tip while preserving the other session's local commits.
 - Artifacts/logs: `build/basic-service-receive-publish-results/`; `build/basic-service-receive-publish-arm-warm.log`; `build/basic-service-receive-publish-unit.log`.
+
+## 2026-12-13 Run full physical Core API deploy scenarios
+
+- Step-Id: `20261213-0702-api03-core-results`
+- Task: API-03 Core, Multi and Ext
+- When: '2026-12-13 07:01 CET' - '2026-12-13 07:02 CET'
+- Model: `GPT-6`
+- Change: Run the pinned API 3.0.5 Core CAP and separate API client with the MultiSelectable and ExtendedLength scenario CAPs through the exact-reader wrapper.
+- Validation: Fixtures verified. Run used normal max_crypto UF2 `b13abb43fa7a27f71209486f737016d9ff47cf0f6999006ba40785fa3c9649e7` on EE116F37C7E4A04E. Core uploaded on the first attempt, two MultiSelectable applets were created, and the ExtendedLength applet installed.
+- Result: The 291 calls yielded 277 OK and 14 documented unsupported cases. Ten were integrity-sensitive array operations and four required logical channels. All three scenario packages were removed and the registry matched the ISD-only baseline.
+- Decision: Close the full Core deploy rerun. Keep the remaining API-03 areas open.
+- Artifacts/logs: `build/api03-core-physical/core.csv` SHA-256 `085904ba04938c52999f19f2ad731a174710f1e2d1939b986bb74d4c745ea617`; runner, identity and registry logs in the same directory.
