@@ -49206,3 +49206,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The native CryptoException constructor works on the token with an unchanged applet.
 - Decision: The token now runs the `80297326` image. Independent review remains.
 - Artifacts/logs: `artifacts/logs/cycle-choupi-20261213T224037Z.log`, `artifacts/logs/exception-field-physical-20261213T224107Z.log`, `artifacts/logs/clean-checkout-80297326-build-provenance.txt`
+
+## 2026-12-13 Native empty constructors, second batch
+
+- Step-Id: `20261213-3900-native-empty-ctors-2`
+- Task: PROFILE-01 · INV-03 native API migration
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: `SecurityException`, `KeyBuilder`, `NamedParameterSpec` and `RandomDataProvider` `<init>()V` dispatch to empty native functions (`jni.cpp`). The ROM sources confirm each body is empty (`public SecurityException() {}`, private `KeyBuilder() {}`, package-private `NamedParameterSpec() {}`, private `RandomDataProvider() {}`). Fixture INS `03` P1=4 builds a `SecurityException`; vectors added to the emulator and physical wrappers.
+- Validation: `./tools/build arm --profile max_crypto` exit 0, no C/C++ warnings. Inventory: native 363 to 367, concrete Java 303 to 299. `tools/test-exception-field-vpcd` pass=24 fail=0 (`8003040000` returns `3C9000`), `tools/test-sio-cross-aid-vpcd` 35/35, 11/11, 1/1, `tools/test-pqc-sio-vpcd` 2/2, `tools/test-javacardxsec-vpcd` exit 0, `tests/unit/test_javacard_support.py` OK.
+- Result: Four more ROM Java bodies are gone.
+- Decision: No failing-first (behaviour-preserving). Only the public `SecurityException` constructor is reachable from an applet; the other three are private or package-private and covered by the inventory and the image running. PQCKeyFactory, PQCKeyImpl, KEM and KEMImpl constructors left for a profile-matrix check. Hardware run recorded separately; no persistence change. Independent review remains.
+- Artifacts/logs: none

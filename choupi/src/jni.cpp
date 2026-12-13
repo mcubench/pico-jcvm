@@ -716,6 +716,10 @@ jbool_t java_lang_Object_equals(Stack::ReferenceValue receiver,
 void java_lang_Throwable_init(jref_t) {}
 void java_lang_Exception_init(jref_t) {}
 void java_lang_RuntimeException_init(jref_t) {}
+void java_lang_SecurityException_init(jref_t) {}
+void javacard_security_KeyBuilder_init(jref_t) {}
+void javacard_security_NamedParameterSpec_init(jref_t) {}
+void javacard_security_RandomDataProvider_init(jref_t) {}
 void java_lang_IndexOutOfBoundsException_init(jref_t) {}
 void java_lang_ArrayIndexOutOfBoundsException_init(jref_t) {}
 void java_lang_NegativeArraySizeException_init(jref_t) {}
