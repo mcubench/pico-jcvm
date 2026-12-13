@@ -24,10 +24,12 @@ a runner started with `PICO_JCVM_PCSC_OWN_RUN=<Step-Id>` ignores only that entry
   `bb16dc1f…b388` from `20261211-2215-dr09-native-workspace-fault`
   (`CYCLE:PASS`). The cycle preserved installed storage.
 - 07E74C5D7A038DEC (reader suffix `01 00`) runs normal max_crypto UF2
-  `daf4d9ed…4529`, build ID `D9329DF0E22464E02C7479F6049B3E0C`, from
-  `20261213-1212-dr12-legacy-tag-copy` (`CYCLE:PASS`, 18 runtime checks).
-  The isolated legacy-tag allocation fix has red/green host evidence and exact
-  `NO_DEBUG_TRACES:PASS`; no physical legacy-store image was available.
+  `140facf4…1150`, build ID `ABFFE17506DA0C353D73F5CEDFB67921`, from
+  `20261213-1235-kem-sensitive-result` (`CYCLE:PASS`, 18 runtime checks).
+  All 1,017 physical PQC vectors passed with package cleanup, including all six
+  KEM conversion-reset cases. Exact `NO_DEBUG_TRACES:PASS` and on-card image
+  identity/mode matched. The earlier legacy-tag allocation fix has red/green
+  host evidence; no physical legacy-store image was available.
   Descriptor `this_class_ref` validation now uses final Class record starts for
   CAP 2.1–2.3 in either component order; 4,231 parser checks and all structural
   controls passed. Host cuts passed 517 paired journal, 257 applet commit,

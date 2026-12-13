@@ -169,6 +169,9 @@ def kem_vectors(b: Builder, data: dict) -> None:
         b.add(apdu(0x23, 0, 1), OK, f"{tag} PQCKeyFactory.generateKeyPair")
         b.add(apdu(0x30, data=s16(ALG_ML_KEM, name, MODE_ENC | MODE_DEC | MODE_EXPAND),
                    le=True), b"\x03" + OK, f"{tag} KEM.getInstance dual+expand")
+        for producer in range(6):
+            b.add(apdu(0x34, producer, le=True), b"\x01" + OK,
+                  f"{tag} KEM SensitiveResult reset on conversion failure {producer}")
         b.add(apdu(0x31, 1, 0, s16(0, 0, B, C), le=True), s16(ct_len, ct_len, 32) + OK,
               f"{tag} encapsulate to PublicKey")
         b.add(apdu(0x32, 1, 0, s16(B, C + 32), le=True), s16(32) + OK,

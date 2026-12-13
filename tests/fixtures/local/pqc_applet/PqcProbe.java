@@ -19,6 +19,7 @@ import javacard.security.PublicKey;
 import javacard.security.Signature;
 import javacardx.crypto.Cipher;
 import javacardx.crypto.kem.KEM;
+import javacardx.security.SensitiveResult;
 import javacardx.security.pqc.EncodableKey;
 import javacardx.security.pqc.MLKEMPrivateKey;
 import javacardx.security.pqc.PQCKeyFactory;
@@ -63,6 +64,54 @@ public class PqcProbe extends Applet {
   }
 
   private static short s(byte[] b, short o) { return Util.getShort(b, o); }
+
+  private boolean kemResetClearsSensitiveResult(byte producer) {
+    Util.arrayCompare(buf, (short)0, buf, (short)0, (short)2);
+    SensitiveResult.assertZero();
+    boolean nullPointer = false;
+    KEM.Encapsulator e = (KEM.Encapsulator) kem;
+    KEM.Decapsulator d = (KEM.Decapsulator) kem;
+    try {
+      switch (producer) {
+      case 0:
+        e.encapsulate((byte[])null, (short)0, (short)0, buf, (short)0,
+                      buf, (short)0);
+        break;
+      case 1:
+        e.encapsulate((byte[])null, (short)0, (short)0, buf, (short)0,
+                      aes, (short)0, (short)0);
+        break;
+      case 2:
+        e.encapsulate((PublicKey)keys[0], (byte[])null, (short)0, buf, (short)0);
+        break;
+      case 3:
+        e.encapsulate((PublicKey)keys[0], (byte[])null, (short)0, aes,
+                      (short)0, (short)0);
+        break;
+      case 4:
+        d.decapsulate((PrivateKey)keys[1], (byte[])null, (short)0,
+                      buf, (short)0);
+        break;
+      case 5:
+        d.decapsulate((PrivateKey)keys[1], (byte[])null, (short)0,
+                      aes, (short)0, (short)0);
+        break;
+      default:
+        return false;
+      }
+    } catch (NullPointerException exception) {
+      nullPointer = true;
+    }
+    if (!nullPointer) {
+      return false;
+    }
+    try {
+      SensitiveResult.assertZero();
+    } catch (SecurityException exception) {
+      return true;
+    }
+    return false;
+  }
 
   public void process(APDU apdu) {
     if (selectingApplet()) return;
@@ -192,6 +241,10 @@ public class PqcProbe extends Applet {
         out = 2;
         break;
       }
+      case 0x34: // KEM_RESET: conversion failure clears SensitiveResult
+        a[0] = kemResetClearsSensitiveResult(p1) ? (byte)1 : (byte)0;
+        apdu.setOutgoingAndSend((short)0, (short)1);
+        return;
       case 0x33: // AES_GET: AES key bytes -> response
         out = aes.getKey(a, (short) 0);
         break;
