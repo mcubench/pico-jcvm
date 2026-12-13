@@ -48435,3 +48435,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Model: `Kimi`
 - Change: Claim the unowned P1 independent review of opcode-fetch containment, controlled malformed-CAP recovery and caller locals/root preservation around frame overflow. No validation result is claimed by this record.
 - Result: TODO.md marks the review in progress so parallel sessions select other work.
+
+## 2026-12-13 Close RV-01 interpreter recovery review 4 minutes
+
+- Step-Id: `20261213-1337-rv01-close`
+- Task: RV-20261106-01 · HARD-01 · INV-18 / SEC_INV_009
+- When: '2026-12-13 13:33 CET' - '2026-12-13 13:37 CET' by `date`
+- Model: `Kimi`
+- Change: Independently reviewed opcode-fetch containment, decode/execute catches, Java exception dispatch and `noexcept` bounded unwind against the original R01 defect and current oracles. No production source change was needed.
+- Validation: `tools/test-stack-frame-guards` passes 32/32, including rejected wide writes, empty-stack access and caller-local preservation. `tools/test-rmi-registry` passes nested context history, unwind callers, package-ID unwind, frame limit, method-entry allocation failure and retained root checks. The physical caller wrapper passes syntax and shared wrapper guards pass 36/36. Existing normal max_crypto 07E7 UF2 `c08437f5a3701010362759eff1c6adc6e9a4b9cff05cd1122dbb8994f3b1ea7a`, image `AB7782E9C4BE80867736258B3B6B3C7E`, passed all six depth/retry and nested caller-local/root APDUs before and after overflow with cleanup (`20261213-0909-capin04-frame-caller-physical`). Existing malformed PC and physical evidence requires bounded failure, ISD/applet reselection and GET DATA recovery.
+- Result: RV-01 independent acceptance review is closed. The original uncaught fetch path is inside the recovery boundary, nested caller frames remain intact, and the prior physical caller-state gate is satisfied. No new hardware run, persistence change or formal security-status change is claimed.
+- Artifacts/logs: `artifacts/logs/jcsystem-transaction-physical-20261213T080937Z.log`; rerunnable `tools/test-stack-frame-guards`, `tools/test-rmi-registry` and `tools/test-cap-malformed-vpcd`.
