@@ -48616,3 +48616,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Chip `22A9DEAAA3D09795`, reader suffix `03 00`, normal max_crypto UF2 `9abacfb3e7d24fcabcf1ee7c80f20bf566eba347f2b89ccb132c799aa59b675e`. The cycle rebuilt SDK artifacts with legacy generator warnings and also picked up a concurrent RuntimeBridge constructor change. The earlier linked inventory covers the scoped patch.
 - Decision: Close this batch with development evidence. Empty-card release acceptance and the VPCD rerun remain outstanding.
 - Artifacts/logs: `build/profile01-exception-constructors-{arm,inventory,cycle,physical}.log`, `artifacts/logs/cycle-choupi-20261213T171513Z.log`, `artifacts/logs/rmi-array-physical-20261213T171608Z.log`.
+
+## 2026-12-13 Move RuntimeBridge construction to native dispatch
+
+- Step-Id: `20261213-1815-native-runtime-bridge`
+- Task: PROFILE-01 · INV-03
+- When: '2026-12-13 18:15 CET' - '2026-12-13 18:19 CET'
+- Model: `GPT-6`
+- Change: Bind the existing no-argument RuntimeBridge constructor to the same native no-op pattern used by the framework constructors.
+- Validation: All 19 support tests and 104 fixture pins passed. The linked ARM inventory confirmed the constructor binding, with 341 native and 325 concrete Java signatures. The warm ARM max_crypto build emitted no warnings. The physical cycle on 22A9DEAAA3D09795 reported CYCLE:PASS and 18 runtime passes.
+- Result: The constructor keeps its signature and behavior. The physical cycle covered an integrated development image that included the parallel utility exception bindings. The linked inventory was measured before those bindings were added.
+- Decision: Continue the native API migration. The cycle preserved installed storage and provides development evidence.
+- Artifacts/logs: `build/profile01-runtime-bridge-{arm-warm,inventory,cycle}.log`, normal max_crypto UF2 SHA-256 `91c255be2246d8d64ebaa67b157765e173331e3cf2031119998c12c6af7dcd11`.

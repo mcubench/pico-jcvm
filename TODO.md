@@ -210,6 +210,9 @@ recorded evidence as written.
   limitation.
 
 ### PROFILE-01
+- [x] The no-op RuntimeBridge constructor uses native dispatch
+  (`20261213-1815-native-runtime-bridge`).
+
 - [x] TransactionException and ServiceException constructors use native
   dispatch. Both reasons passed the physical RMI probe
   (`20261213-1812-native-service-tx-exceptions`).

@@ -760,6 +760,8 @@ jbool_t javacard_framework_Applet_select(jref_t) { return TRUE; }
 
 void javacard_framework_Applet_deselect(jref_t) {}
 
+void runtime_RuntimeBridge_init(jref_t) {}
+
 jbool_t runtime_RuntimeBridge_selectingApplet(
     const jref_t) {
   return choupi_vm_is_selecting_applet() != 0 ? TRUE : FALSE;
