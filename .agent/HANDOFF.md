@@ -29,9 +29,10 @@ a runner started with `PICO_JCVM_PCSC_OWN_RUN=<Step-Id>` ignores only that entry
   Descriptor `this_class_ref` validation now uses final Class record starts for
   CAP 2.1–2.3 in either component order; 4,231 parser checks and all structural
   controls passed. Host cuts passed 517 paired journal, 257 applet commit,
-  257 non-atomic range and 257 real SCP03 charge cases with recovery/retry;
-  replay wrote no flash and interrupted SCP03 attempts never activated a session.
-  All ordinary native crypto
+  257 non-atomic range, 257 real SCP03 charge and 771 composed OwnerPIN
+  durable-write/native-comparison cases with recovery/retry. Replay wrote no
+  flash; interrupted SCP03 attempts never activated a session, and the OwnerPIN
+  model validated only after comparison and restoration. All ordinary native crypto
   factories accepted `externalAccess=true` through cross-AID SIO; the retained
   digest passed owner-deselect and firmware-reset checks with cleanup. The
   INSTALL-budget oracle refused a spinning install with 6A80 after 5,458 ms,

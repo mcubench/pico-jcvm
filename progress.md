@@ -47928,3 +47928,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `tools/test-rp2350-fs-overlay` passed 188 checks with `scp03_charge_cuts=257` and `TEST:SUMMARY fail=0`; all prior 517 paired journal, 257 applet transaction and 257 non-atomic array cuts still pass. `tools/test-scp03-keys` passed 34/34. No new ARM build or hardware cycle applies to this test-only step.
 - Result: every interrupted attempt was refused and no secure channel became active. Recovery produced counter zero/absent or one, the post-final-byte case retained one, and every retry reached the next durable value across reboot. OwnerPIN charge/comparison ordering and physical tear evidence remain open. No persistence implementation changed, so new flash-byte metrics do not apply.
 - Artifacts/logs: `build/tests/unit/rp2350-fs-overlay/latest.log`.
+
+## 2026-12-13 Model OwnerPIN charge and comparison cuts 24 minutes
+
+- Step-Id: `20261213-1152-nvm-ownerpin-charge-cuts`
+- Task: SP-NVM-RECOVERY-MODEL · SP-PIN-RESTORE-FAILURE / SEC_INV_022
+- When: '2026-12-13 11:28 CET' - '2026-12-13 11:52 CET'
+- Model: `Kimi`
+- Change: Compose classic OwnerPIN's failed and successful presentation sequence from the real durable-field write and native constant-time comparison in the RP2350 overlay. Cut every charge/restoration journal mutation and each post-operation boundary; add an explicit reset after a completed decrement and before comparison. Require validation only after comparison and restoration, and retry every recovered counter. The test does not link the Java `check()` caller. No firmware source changed.
+- Validation: `tools/test-rp2350-fs-overlay` passed 189 checks with `ownerpin_presentation_cuts=771` and `TEST:SUMMARY fail=0`. Existing 517 paired journal, 257 applet transaction, 257 non-atomic array and 257 real SCP03 charge cuts still pass. No new ARM build or hardware cycle applies to this test-only step.
+- Result: failed presentations recover counter three or two without validation; successful presentations recover two or three and report validation only after restoration. The explicit charge-before-comparison reset retains two and requires a fresh validated retry. Every recovered state completes its expected retry. Full Java-caller cuts and physical power removal remain open. No persistence implementation changed, so new flash-byte metrics do not apply.
+- Artifacts/logs: `build/tests/unit/rp2350-fs-overlay/ownerpin-cuts.log`.
