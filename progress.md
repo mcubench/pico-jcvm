@@ -47847,3 +47847,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: the Descriptor-first invalid-reference regression failed before the fix. Afterward `tools/test-cap-parser` passed 4,231 checks, 100,000 fuzz inputs and 48 corpus files under the configured ASan/UBSan build. Constant-pool/Export passed 75/75, bytecode PC bounds 27/27, method-body bounds 12/12, and class-reference bounds four real images plus 20 truncated cases. Warning-free normal ARM max_crypto build passed. `tools/cycle choupi --profile max_crypto --serial 07E74C5D7A038DEC` passed 18 runtime checks on UF2 `11ab39dca89b48966a46a9b5f709bc3d2543a6d1c03af10441946e086c31056d`, image ID `A57453D7E8745613020B7BAB16367226`; `tools/test-no-debug-traces` passed on that hash.
 - Result: malformed Descriptor references are rejected independently of component order and CAP 2.1–2.3 layout, while valid reordered and versioned controls and unchanged upstream CAPs parse. No additional packed-read finding was reported by the scoped audit. Physical malformed-LOAD recovery and formal fix status remain with their existing owners/reviewer. No persistence behavior changed.
 - Artifacts/logs: `build/capin12-descriptor-classrefs.log`, `artifacts/logs/cycle-choupi-20261213T091719Z.log`.
+
+## 2026-12-13 Fail closed on GP registry matcher errors
+
+- Step-Id: `20261213-1032-gp-registry-matcher`
+- Task: DR-12-WRAPPER-CLEANUP · INV-27
+- When: 2026-12-13 10:32 CET
+- Model: GPT-6
+- Change: Require grep status 1 before proving absence in the initial and final registry checks.
+- Validation: Mocked invalid regex exposed the preflight defect before the fix. All 22 wrapper checks and Bash syntax passed after it. Security requirements check reported zero errors.
+- Result: An invalid pattern blocks setup and reports CLEANUP_FAIL after a successful listing.
+- Decision: Retain the release-candidate identity check as a separate physical gate.
+- Artifacts/logs: tests/unit/test_physical_wrapper_helpers.py. No hardware run for the host-only change.

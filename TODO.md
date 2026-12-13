@@ -779,6 +779,7 @@ without changing independent or formal verdicts.
   fresh GP registry entries for cleanup and log identity before fixture
   deployment (`20261212-1419-sio-wrapper-cleanup`). Offline checks pass.
   Confirm on the next identified normal-image physical run.
+  Registry matcher errors fail preflight and final cleanup (20261213-1032-gp-registry-matcher); invalid regex regressions pass.
   December 13 finding 2 implemented (`20261213-0736-dr13-wrapper-listings`):
   nine wrappers require successful initial/final GP listings, failed final
   reads now produce `CLEANUP_FAIL`, and `RawLoadCodeProbe` deletes only packages
