@@ -235,6 +235,11 @@ normal image where practical. Measure before optimizing.
 
   Both UserException constructors use native dispatch with the existing
   zero and supplied reasons (`20261213-0823-userexception-constructors`).
+  Validated (`20261213-0833-ctx03-same-cap-acceptance`): same-CAP SIO identity,
+  owner reuse, static/full-registry restore, transient deselect/reset and
+  delete/reinstall controls pass on VPCD and normal 07E7. Separate-CAP
+  CLEAR_ON_DESELECT refusal passes for both client siblings. Awaiting
+  independent review.
 - [ ] Preserve CardException reason writes across transaction abort. The
   existing setter rolls back 1234 to FEDC in the RMI abort probe. Correct
   the write semantics during migration and verify normal hardware and

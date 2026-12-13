@@ -29,8 +29,10 @@ a runner started with `PICO_JCVM_PCSC_OWN_RUN=<Step-Id>` ignores only that entry
   On-card identity matched the UF2 provenance. The same-CAP physical probe
   passed nested SIO abort/null-dereference and commit controls with cleanup.
   Cross-AID exception unwind and caller-context restoration also passed with
-  cleanup (`20261213-0829-capin03-package-state`). The development cycle
-  preserved installed storage. Earlier RV-55 indirect
+  cleanup (`20261213-0829-capin03-package-state`). Same-CAP transient lifetime
+  and separate-CAP transient refusal checks passed with cleanup
+  (`20261213-0833-ctx03-same-cap-acceptance`). The development cycle preserved
+  installed storage. Earlier RV-55 indirect
   dependency/cycle checks also passed. Raw ABORT execution remains blocked by
   libusb device access and pcscd interface ownership.
 
