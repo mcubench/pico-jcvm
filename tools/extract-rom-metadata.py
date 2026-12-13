@@ -28,9 +28,9 @@ javacard_security_SecureRandomData_nextBytes javacard_security_RandomData_nextBy
 javacard_security_Signature_sign javacard_security_Signature_signPreComputedHash
 javacard_security_Signature_verify javacard_security_Signature_verifyPreComputedHash
 """.split())
-# The result-handling bridge and the install entry (main.cpp) are not natives
-# that produce a result.
+# These entry points clear the result without producing one.
 NOT_PRODUCERS = frozenset({"runtime_RuntimeBridge_resetSensitiveResult",
+                           "javacard_framework_service_BasicService_setStatusWord",
                            "runtime_install_method"})
 
 

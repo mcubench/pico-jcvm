@@ -709,6 +709,7 @@ def emit(config: dict[str, bool], out_dir: Path, profile: str) -> None:
             "javacard/framework/service|BasicService|BasicService/getP1(Ljavacard/framework/APDU;)B|instance",
             "javacard/framework/service|BasicService|BasicService/getP2(Ljavacard/framework/APDU;)B|instance",
             "javacard/framework/service|BasicService|BasicService/setOutputLength(Ljavacard/framework/APDU;S)V|instance",
+            "javacard/framework/service|BasicService|BasicService/setStatusWord(Ljavacard/framework/APDU;S)V|instance",
             "javacard/framework/service|BasicService|BasicService/getOutputLength(Ljavacard/framework/APDU;)S|instance",
             "javacard/framework/service|BasicService|BasicService/getStatusWord(Ljavacard/framework/APDU;)S|instance",
             "javacard/framework/service|BasicService|BasicService/setProcessed(Ljavacard/framework/APDU;)V|instance",

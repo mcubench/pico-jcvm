@@ -166,8 +166,12 @@ public final class RmiApplet extends Applet {
       if (expected.getReason() != ServiceException.CANNOT_ACCESS_OUT_COMMAND)
         ISOException.throwIt((short)0x6F1B);
     }
-    buffer[2] = (byte)0xA5;
-    buffer[3] = (byte)0x5A;
+    try {
+      service.setStatusWord(null, (short)0x9000);
+      ISOException.throwIt((short)0x6F1D);
+    } catch (NullPointerException expected) {
+    }
+    service.setStatusWord(apdu, (short)0xA55A);
     service.setProcessed(apdu);
     service.setProcessed(apdu);
     short length = service.getOutputLength(apdu);

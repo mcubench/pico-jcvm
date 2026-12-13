@@ -48640,3 +48640,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Chip `22A9DEAAA3D09795`, reader suffix `03 00`, normal max_crypto UF2 SHA-256 `01f80566703bc5ee7fa956b24151eb679fd2a8f0449889c7001a81113ad9a879`.
 - Decision: Retain the linked-ROM evidence for String/TLV and the direct physical evidence for UtilException. Package support claims remain governed by the declared profile.
 - Artifacts/logs: `build/profile01-utility-exception-constructors-*.log`, `artifacts/logs/cycle-choupi-20261213T171925Z.log`, `artifacts/logs/rmi-array-physical-20261213T172049Z.log`.
+
+## 2026-12-13 Move BasicService.setStatusWord to native dispatch
+
+- Step-Id: `20261213-1820-native-service-status`
+- Task: PROFILE-01 · INV-03
+- When: '2026-12-13 18:20 CET' - '2026-12-13 18:22 CET'
+- Model: `GPT-6`
+- Change: Write the status word in big-endian order to the JCRE-owned APDU buffer. Preserve null APDU rejection and existing result invalidation. The APDU buffer uses RAM and needs no implicit transaction.
+- Validation: 19 support tests and 104 fixture pins passed. The linked ARM inventory records 345 native and 321 concrete Java signatures. The warm ARM max_crypto build emitted no warnings. The physical cycle on 22A9DEAAA3D09795 reported CYCLE:PASS and all 18 runtime passes. The exact-image RMI probe passed, including null APDU rejection and `00FEA55A9000` from the incoming status write and outgoing read. The fixture package was removed and the registry matched its starting state.
+- Result: The caller-visible status word and processing-state behavior are unchanged on the tested path. The image included the parallel utility exception constructor bindings. The setter writes to the APDU buffer, so persistent flash traffic measurement does not apply.
+- Decision: Continue native API migration. The hardware run provides development evidence on the installed store.
+- Artifacts/logs: `build/profile01-basic-service-status-{arm-warm,inventory,cycle,identity,physical}.log`, normal max_crypto UF2 SHA-256 `94fb0c1f0c6b736cf201ee0acbbf49e1e8e924204a47e280c94eeebc9f82d6c7`.

@@ -2670,6 +2670,19 @@ jshort_t javacard_framework_service_BasicService_getOutputLength(jref_t,
   }
 }
 
+void javacard_framework_service_BasicService_setStatusWord(
+    jref_t, jref_t apdu, jshort_t status) {
+  if (apdu.isNullPointer()) {
+    throw Exceptions::NullPointerException;
+  }
+  auto buffer = javacard_framework_APDU_getBuffer(apdu);
+  Context::getActiveContext().resetSensitiveResult();
+  const auto bits = static_cast<uint16_t>(status);
+  const uint8_t bytes[] = {static_cast<uint8_t>(bits >> 8),
+                           static_cast<uint8_t>(bits)};
+  buffer->copyPrimitiveEntriesFrom(2, 2, bytes, true);
+}
+
 jshort_t javacard_framework_service_BasicService_getStatusWord(jref_t,
                                                              jref_t apdu) {
   requireBasicServiceOutgoing(apdu);
