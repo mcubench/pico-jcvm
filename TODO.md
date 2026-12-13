@@ -728,21 +728,23 @@ without changing independent or formal verdicts.
   allocator; no formal security verdict changed.
 - [x] **DR-12-OWNERPIN-RAM · REV6-B13 · SEC_INV_015 / SEC_INV_017.**
   Independent review and correction completed (`20261213-0839-dr12-ownerpin-fix`,
-  `20261213-0859-dr12-ownerpin-accept`). Only pre-existing records reserve and
-  refresh the fixed two-byte before-image; transaction-created records disappear
-  on abort. Real host allocator tests cover unused new snapshots, reserve failure
-  and nonallocating assignment. Persistent-field case 205 returns
-  `00010301019000` on VPCD, profiling ARM and normal ARM, with post-abort null.
-  Profiling case 205 measured `sync_bytes=0 journal_bytes=768`; normal committed
-  F42D UF2 `b77012f7…f49f0` passed no-debug, all 18 runtime checks and focused
-  physical cleanup. ARM low-RAM injection and power-tear evidence remain open.
-- [ ] **DR-13-CIPHER-CLEARKEY-NORMAL · normal-image API correctness.**
-  **In progress (Kimi, 2026-12-13, `20261213-0900-dr13-cipher-normal`).**
-  Parent main `e92543f4` and the merged OwnerPIN image both return `6F00` instead
-  of `019000` for unchanged physical case 160 (`Cipher.doFinal` after AES
-  `clearKey`) on normal F42D builds; the profiling suite passed. Reproduce on
-  current main, diagnose the normal/profile difference and preserve the existing
-  oracle. Parent control UF2 `ff60b25f…50de2` also passed all 18 runtime checks.
+  `20261213-0859-dr12-ownerpin-accept`, `20261213-0927-dr13-cipher-profile-close`).
+  Only pre-existing records reserve and refresh the fixed two-byte before-image;
+  transaction-created records disappear on abort. Real host allocator tests cover
+  unused new snapshots, reserve failure and nonallocating assignment.
+  Persistent-field case 205 returns `00010301019000` on VPCD, profiling ARM and
+  normal ARM, with post-abort null. Profiling case 205 measured
+  `sync_bytes=0 journal_bytes=768`; normal max_crypto F42D UF2 `345f2b46…c1ee`
+  passed no-debug, all 18 runtime checks and the full 129-check physical suite
+  with cleanup. ARM low-RAM injection and power-tear evidence remain open.
+- [x] **DR-13-CIPHER-CLEARKEY-NORMAL · profile mismatch, no firmware defect.**
+  Diagnosis completed (`20261213-0927-dr13-cipher-profile-close`). The failing
+  controls used `profile=baseline`, whose generated support header correctly sets
+  `JC_SUPPORT_CIPHER_AES_ECB_NOPAD=0`; case 160 therefore throws
+  `CryptoException.NO_SUCH_ALGORITHM` in `Cipher.getInstance`, before clearKey.
+  Normal max_crypto UF2 `345f2b46…c1ee` passed the unchanged full 129-check
+  physical suite, including case 160 `019000` and case 205 `00010301019000`.
+  The temporary stage/reason probe was reverted; no product source changed.
 - [ ] **DR-12-LEGACY-MIGRATION · RV17-OOM · INV-13/14 / SEC_INV_005/017.**
   Implemented, awaiting independent review. Daily review 2026-12-12 finding
   3: a failed legacy array migration left the live array on an orphaned new
