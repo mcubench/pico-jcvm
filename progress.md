@@ -49078,3 +49078,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: A reviewer opening CTX-03 sees all same-package sibling evidence.
 - Decision: No further offline-actionable v0.4 task found; acceptance and release-gate items need the user or an independent reviewer.
 - Artifacts/logs: none
+
+- Step-Id: `20261213-3300-rv02-nested-post-restart`
+- Task: RV-20261106-02 · physical replay of the nested SIO restart stages
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: `tests/hardware/nested_restart_vectors.py` (new) generates the restart stages of `tests/redteam/review-20261207b-native-sio/run-nested.py` as vectors with `#RESTART` markers, copying the expected responses from that runner; `tools/test-sio-nested-physical` gets an opt-in phase (`SIO_NESTED_PHYSICAL_RESTART=1`) that splits them at the markers and restarts the firmware between segments (CDC 1200-baud touch, `picotool reboot -a`, wait for the exact reader, refresh the reader name and GPPro command). Default behaviour is unchanged.
+- Validation: Clean detached worktree of `5f862d21` with the two scripts overlaid; firmware is the committed HEAD. `./tools/build arm --profile max_crypto`: normal, no C/C++ warnings. `./tools/cycle choupi --profile max_crypto --chipid 22A9DEAAA3D09795`: `CYCLE:PASS`, UF2 SHA-256 `49712d1b7068207a8ab03fb11e48373e1f70504fda0c9793bd97bd4db32a6bba`. Reader `Pico 2 CHOUPI CCID [JCVM CCID] (22A9DEAAA3D09795) 03 00`. `SIO_NESTED_PHYSICAL_RESTART=1 tools/test-sio-nested-physical`: 37 + 60 = 97 `APDU:PASS`, 0 fail, `RESTARTED` for six segments, `RESTART_PASS segments=7 vectors=60`, cleanup PASS. Post-restart values show persistence: committed persistent root `54009000`, aborted and indirect cases `54019000`, cold cached ISO abort `57119000`.
+- Result: The restart stages of the three-package nested SIO run now pass on the token, not only in the emulator.
+- Decision: A subset of stages (five of the VPCD runner's restart scenarios), not all root kinds. Allocation-failure and timeout through nested callbacks remain unreplayed. Independent review remains. The token now runs the `5f862d21` image.
+- Artifacts/logs: `artifacts/logs/cycle-choupi-20261213T220748Z.log`, `artifacts/logs/sio-nested-physical-20261213T220823Z.log`, `artifacts/logs/clean-checkout-5f862d21-build-provenance.txt`

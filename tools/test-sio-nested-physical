@@ -62,4 +62,47 @@ for name in first second client; do
   printf 'SIO_NESTED_PHYSICAL:INSTALL package=%s result=PASS\n' "${name}"
 done
 timeout 120 "${root}/tools/env" java -cp "${runner_dir}" ApduVectorRunner "${reader}" A00000015700000101 "${vectors}"
-printf 'SIO_NESTED_PHYSICAL:PASS vectors=%s log=%s\n' "$(wc -l <"${vectors}")" "${log#${root}/}"
+total="$(wc -l <"${vectors}")"
+
+# Opt-in: the stages of run-nested.py that restart the card, with a real
+# firmware restart (CDC 1200-baud touch, then picotool reboot of the
+# application) between segments of tests/hardware/nested_restart_vectors.py.
+restart_token() {
+  [[ "${reader}" =~ \(([[:xdigit:]]{16})\) ]] || die "reader has no chip ID"
+  local chip_id="${BASH_REMATCH[1]}" ports attempt listing returned
+  ports=(/dev/serial/by-id/*"${chip_id}"*-if00)
+  (( ${#ports[@]} == 1 )) && [[ -e "${ports[0]}" ]] || die "expected one CDC port for ${chip_id}"
+  timeout 3s stty -F "${ports[0]}" 1200 raw -echo
+  sleep 2
+  timeout --signal=TERM --kill-after=5s 30s "${root}/tools/env" picotool reboot -a --ser "${chip_id}"
+  for attempt in {1..20}; do
+    listing="$("${root}/tools/list-readers" 2>/dev/null || true)"
+    if returned="$(cut -f2- <<<"${listing}" | grep -F "(${chip_id})")" &&
+        [[ "${returned}" =~ ^Pico\ 2\ CHOUPI\ CCID\ \[JCVM\ CCID\]\ \(${chip_id}\)\ [0-9]{2}\ [0-9]{2}$ ]]; then
+      reader="${returned}"
+      gp=("${root}/tools/env" java -jar "${gp_jar}" "--reader=${reader}")
+      return 0
+    fi
+    sleep 1
+  done
+  die "reader did not return after firmware restart for ${chip_id}"
+}
+if [[ "${SIO_NESTED_PHYSICAL_RESTART:-0}" == 1 ]]; then
+  seg_dir="${root}/build/nested-sio-physical/segments"
+  rm -rf "${seg_dir}"; mkdir -p "${seg_dir}"
+  python3 "${root}/tests/hardware/nested_restart_vectors.py" |
+    awk -v dir="${seg_dir}" 'BEGIN{n=0} /^#RESTART/{n++; next} {print > sprintf("%s/seg%02d.tsv", dir, n)}'
+  segments=("${seg_dir}"/seg*.tsv)
+  restart_vectors=0
+  for index in "${!segments[@]}"; do
+    if (( index > 0 )); then
+      restart_token
+      printf 'SIO_NESTED_PHYSICAL:RESTARTED segment=%s reader=%s\n' "${index}" "${reader}"
+    fi
+    timeout 120 "${root}/tools/env" java -cp "${runner_dir}" ApduVectorRunner "${reader}" A00000015700000101 "${segments[index]}"
+    restart_vectors=$(( restart_vectors + $(wc -l <"${segments[index]}") ))
+  done
+  printf 'SIO_NESTED_PHYSICAL:RESTART_PASS segments=%s vectors=%s\n' "${#segments[@]}" "${restart_vectors}"
+  total=$(( total + restart_vectors ))
+fi
+printf 'SIO_NESTED_PHYSICAL:PASS vectors=%s log=%s\n' "${total}" "${log#${root}/}"

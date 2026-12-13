@@ -991,8 +991,13 @@ See the [review](docs/archive/review_20261106.md) and [detailed cases](.agent/ar
   second server; ISO, Security and array-index exceptions, cold-restart cached
   abort). Physical 22A9 on a clean-checkout normal image passes a 37-APDU replay of the
   restart-free prefix with cleanup (`20261213-2710-rv02-nested-physical`,
-  `tools/test-sio-nested-physical`). The stages after a card restart are not replayed
-  physically. Independent review remains open.
+  `tools/test-sio-nested-physical`). `20261213-3300-rv02-nested-post-restart`: with
+  `SIO_NESTED_PHYSICAL_RESTART=1` the wrapper also replays the restart stages of the VPCD
+  runner across six real firmware restarts (persistent-field commit with its sole-root
+  second restart, persistent-array abort, indirect-graph commit, caught-copy commit and the
+  cold cached ISO abort; vectors from `tests/hardware/nested_restart_vectors.py`): 97 vectors in all, 0 fail,
+  cleanup PASS, on a clean-checkout image. Restart stages of the other root kinds, allocation failure and
+  timeout through nested callbacks are not replayed. Independent review remains open.
 
 - [ ] **RV-20261106-05 — Keep persistent field caches unchanged when a write fails.** Unclaimed (stale Codex claim of 2026-12-11 released 2026-12-13). Owner: PERSIST-03. The host transaction suite now catches a failed reference alias write after staging the replacement array body. It verifies the old reference in cache and durable storage, commit of an earlier scalar write, reclamation of the unlinked array, and restore of both fields from durable records. Continue the scalar/int/reference capacity, allocation and serialization matrix and verify applet-level and physical recovery. Failed integer snapshot allocation now preserves the canonical cache and an earlier short write through commit/reopen; applet case 205 passes fresh and cold restore (`20261213-1643-rv05-snapshot-allocation`). Physical allocation injection remains open. [R05](docs/archive/review_20261106.md#r05--p1-failed-persistent-setters-publish-cache-changes-before-storage-succeeds)
 
