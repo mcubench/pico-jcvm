@@ -48664,3 +48664,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The local applet using generated ROM exports loaded, but INSTALL returned `6982` and cleanup confirmed package absence. The BCD APDU cases did not execute.
 - Decision: Keep the native implementation and linked ROM evidence. Direct applet acceptance and any package support claim remain open.
 - Artifacts/logs: `build/profile01-bcd-format-{arm-warm,inventory,cycle,physical}.log`, `build/profile01-bcd-probe`, `artifacts/logs/cycle-choupi-20261213T172345Z.log`.
+
+## 2026-12-13 Move Util.setShort to native dispatch
+
+- Step-Id: `20261213-1823-native-util-set-short`
+- Task: PROFILE-01 · INV-03 / INV-14
+- When: '2026-12-13 18:23 CET' - '2026-12-13 18:32 CET'
+- Model: `GPT-6`
+- Change: Reuse atomic primitive-range writes for the two-byte update. Preserve capacity refusal, caller transaction rollback and publication of the next offset. Route the native BasicService setter through the shared method so its status write publishes the same result as its former Java implementation. Resolve the merged fixture's duplicate case 205 by moving the failed-field capacity probe to case 206 and updating its fresh and restore oracles.
+- Validation: 19 support tests and 104 fixture pins passed. The warning-free normal max_crypto build and linked inventory reported 349 native and 317 concrete Java signatures, including the parallel Cipher constructor bindings. The 22A9DEAAA3D09795 cycle passed all 18 runtime checks. Exact-image case 144 returned `030000079000`, covering capacity refusal without a leaked transaction, standalone write and abort restoration. Reassigned case 206 returned `1F019000`. The RMI probe asserted the published offset and returned `00FEA55A9000`. All three physical fixture deployments cleaned up.
+- Profiling: Exact diagnostic UF2 `fde43ed323cba5db6e7c16989feccb1055bb2696ebbd59a99bc48d803041f385` reported `CHOUPI:FS_APDU ins=00 sync_bytes=0 journal_bytes=512 writes=4 write_bytes=20 journaled=2` for case 144. The first attempt failed identity preflight when a parallel build replaced the shared provenance. The retry kept the repository build lock through flash and measurement. The normal image was restored before the validation above.
+- Decision: Continue native API migration. Physical checks ran on a development store. The cold-restore branch of the renumbered case was updated and remains unrerun.
+- Artifacts/logs: `build/profile01-util-set-short-{normal-arm,normal-inventory,normal-cycle,normal-physical,case206-physical,rmi-physical,profile-retry-physical,profile-retry-serial}.log`, normal max_crypto UF2 SHA-256 `815a2dd6439af8cada94b3c70c2da0215ea940b6d07edf2b0b3f95cdc5d91c41`.

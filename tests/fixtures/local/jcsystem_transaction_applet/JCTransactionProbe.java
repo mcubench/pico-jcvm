@@ -2359,7 +2359,18 @@ public final class JCTransactionProbe extends Applet {
         buffer[1] = depth;
         // 0 when the failed atomic update left the first byte unchanged.
         buffer[2] = (byte)(transactionCapacityArray[0] == before ? 0 : 1);
-        length = 3;
+        short original = Util.getShort(transactionSmallArray, (short)0);
+        short next = Util.setShort(transactionSmallArray, (short)0, (short)0xA55A);
+        byte checks = (byte)(next == 2 &&
+            Util.getShort(transactionSmallArray, (short)0) == (short)0xA55A ? 1 : 0);
+        JCSystem.beginTransaction();
+        Util.setShort(transactionSmallArray, (short)0, (short)0xFEDC);
+        if (Util.getShort(transactionSmallArray, (short)0) == (short)0xFEDC) checks |= 2;
+        JCSystem.abortTransaction();
+        if (Util.getShort(transactionSmallArray, (short)0) == (short)0xA55A) checks |= 4;
+        Util.setShort(transactionSmallArray, (short)0, original);
+        buffer[3] = checks;
+        length = 4;
         break;
       }
       case (byte)145:
@@ -3141,7 +3152,7 @@ public final class JCTransactionProbe extends Applet {
         length = 2;
         break;
       }
-      case (byte)205: {
+      case (byte)206: {
         byte result = 0;
         if (buffer[ISO7816.OFFSET_P2] == 0) {
           value = 0x11;

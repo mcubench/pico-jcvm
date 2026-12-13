@@ -53,7 +53,7 @@ def main() -> int:
     parser.add_argument("--timeout", type=float, default=300)
     parser.add_argument("--log", type=Path)
     parser.add_argument(
-        "--case", type=int, action="append", choices=range(1, 206),
+        "--case", type=int, action="append", choices=range(1, 207),
         help="run only this numbered APDU case; may be repeated",
     )
     parser.add_argument(
@@ -409,8 +409,8 @@ def main() -> int:
                     cases += ((131, b"\xff\xff", "read back oversized ArrayLogic writes"),)
                 if args.case and 204 in args.case:
                     cases += ((204, b"", "RV-17 object graph build, collect, walk and drop"),)
-                if args.case and 205 in args.case:
-                    cases += ((205, b"\x00\x01" if args.restore_existing else b"\x1f\x01",
+                if args.case and 206 in args.case:
+                    cases += ((206, b"\x00\x01" if args.restore_existing else b"\x1f\x01",
                                "RV-05 failed persistent fields preserve the committed state"),)
                 if args.case and 203 in args.case:
                     cases += ((203, b"", "RV-19 maximum-length persistent Util copy and fill"),)
@@ -433,7 +433,7 @@ def main() -> int:
                     (141, b"\x01\x02\x03\x04", "dense int switch uses 32-bit bounds"),
                     (142, b"\x01", "select() throwing ISOException is reported as 6999"),
                     (143, b"\x42", "GET RESPONSE with no VM pending data reaches the applet"),
-                    (144, b"\x03\x00\x00", "failed atomic Util.setShort closes its implicit transaction"),
+                    (144, b"\x03\x00\x00\x07", "Util.setShort handles capacity failure, standalone writes and rollback"),
                     (145, b"\x00", "ECDSA accepts an initialized transient EC private key"),
                     (146, bytes.fromhex("0105020304050606010203040506"),
                      "HMAC length replacement reuses storage and rolls back key bytes"),
@@ -500,7 +500,7 @@ def main() -> int:
                     else cases
                 )
                 for p1, expected, label in selected_cases:
-                    if p1 == 205 and args.restore_existing:
+                    if p1 == 206 and args.restore_existing:
                         restored = exchange(connection, bytes((0x80, 0, p1, 1, 0)), label)
                         if restored != expected:
                             raise RuntimeError(f"{label}: expected {expected.hex()}, got {restored.hex()}")

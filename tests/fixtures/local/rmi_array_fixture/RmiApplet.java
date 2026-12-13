@@ -8,6 +8,7 @@ import javacard.framework.service.BasicService;
 import javacard.framework.service.Dispatcher;
 import javacard.framework.service.RMIService;
 import javacard.framework.service.ServiceException;
+import javacardx.security.SensitiveResult;
 import javacardx.framework.util.UtilException;
 
 public final class RmiApplet extends Applet {
@@ -172,6 +173,7 @@ public final class RmiApplet extends Applet {
     } catch (NullPointerException expected) {
     }
     service.setStatusWord(apdu, (short)0xA55A);
+    SensitiveResult.assertEquals((short)4);
     service.setProcessed(apdu);
     service.setProcessed(apdu);
     short length = service.getOutputLength(apdu);

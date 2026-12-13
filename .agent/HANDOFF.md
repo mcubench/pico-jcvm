@@ -12,25 +12,10 @@ A live run entry must name the chip, run ID and work. A runner started with
 
 ## Last recorded physical evidence
 
-- 22A9DEAAA3D09795 passed all 18 runtime checks on normal max_crypto UF2
-  `fd7d68ef…d78c`. The BCD probe loaded but INSTALL returned `6982`, and
-  package cleanup passed (`20261213-1821-native-bcd-format`).
-
-- 22A9DEAAA3D09795 (reader suffix `03 00`) passed all 18 runtime checks
-  and the BasicService setter probe with registry cleanup on normal
-  max_crypto UF2 `94fb0c1f…d6c7` (`20261213-1820-native-service-status`).
-
-- 22A9DEAAA3D09795 (reader suffix `03 00`) passed all 18 runtime checks and the
-  UtilException RMI probe with registry cleanup on normal max_crypto UF2
-  `01f80566…a879` (`20261213-1817-native-utility-exceptions`).
-
-- 22A9DEAAA3D09795 runs integrated normal max_crypto UF2 `91c255be…cd11`.
-  The RuntimeBridge development cycle passed all 18 runtime checks
-  (`20261213-1815-native-runtime-bridge`).
-
-- 22A9DEAAA3D09795 (reader suffix `03 00`) passed all 18 runtime checks and the
-  native exception constructor RMI probe with registry cleanup on normal
-  max_crypto UF2 `9abacfb3…675e` (`20261213-1812-native-service-tx-exceptions`).
+- 22A9DEAAA3D09795 (reader suffix `03 00`) passed all 18 runtime checks,
+  the focused Util.setShort transaction probe and the RMI probe with
+  cleanup on normal max_crypto UF2 `815a2dd6…1c41` (`20261213-1823-native-util-set-short`).
+  The BCD runtime probe remains open (`20261213-1821-native-bcd-format`).
 
 - 07E74C5D7A038DEC runs the integrated normal max_crypto development image
   from `4bb08818`, UF2 `9d58cdfa…f674`. The development cycle passed all 18

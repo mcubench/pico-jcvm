@@ -2635,6 +2635,20 @@ jshort_t javacard_framework_Util_getShort(std::shared_ptr<JC_Array> bytes,
                                          bytes->getByteEntry(offset + 1));
 }
 
+jshort_t javacard_framework_Util_setShort(std::shared_ptr<JC_Array> buffer,
+                                         jshort_t offset, jshort_t value) {
+  Context &context = Context::getActiveContext();
+  context.resetSensitiveResult();
+  checkUtilByteRange(*buffer, offset, 2);
+  const auto bits = static_cast<uint16_t>(value);
+  const uint8_t bytes[] = {static_cast<uint8_t>(bits >> 8),
+                           static_cast<uint8_t>(bits)};
+  buffer->copyPrimitiveEntriesFrom(offset, 2, bytes, true);
+  const auto result = signedShortFromBits(static_cast<uint16_t>(offset + 2));
+  context.setSensitiveResultShort(result);
+  return result;
+}
+
 namespace {
 constexpr bool isPackedBcdByte(uint8_t value) {
   return (value >> 4) <= 9 && (value & 0x0F) <= 9;
@@ -2700,12 +2714,8 @@ void javacard_framework_service_BasicService_setStatusWord(
   if (apdu.isNullPointer()) {
     throw Exceptions::NullPointerException;
   }
-  auto buffer = javacard_framework_APDU_getBuffer(apdu);
-  Context::getActiveContext().resetSensitiveResult();
-  const auto bits = static_cast<uint16_t>(status);
-  const uint8_t bytes[] = {static_cast<uint8_t>(bits >> 8),
-                           static_cast<uint8_t>(bits)};
-  buffer->copyPrimitiveEntriesFrom(2, 2, bytes, true);
+  javacard_framework_Util_setShort(javacard_framework_APDU_getBuffer(apdu), 2,
+                                  status);
 }
 
 jshort_t javacard_framework_service_BasicService_getStatusWord(jref_t,

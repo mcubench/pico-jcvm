@@ -225,7 +225,7 @@ public final class JCSystemTransactionPhysicalProbe {
         {"8000A50000", "019000", "Cipher key survives object deletion when only the Cipher holds it"},
         {"80CAFE0000", "6D00", "GP GET DATA reaches the selected applet (APDU-06)"},
         {"8050FE0000", "6D00", "INITIALIZE UPDATE reaches the selected applet (APDU-06)"},
-        {"8000900000", "0300009000", "failed atomic Util.setShort closes its transaction"},
+        {"8000900000", "030000079000", "Util.setShort capacity, standalone write and rollback"},
         {"8000910000", "009000", "ECDSA accepts a transient EC private key"},
         {"8000920000", "01050203040506060102030405069000",
             "HMAC length change reuses storage and rolls back"},
@@ -297,6 +297,11 @@ public final class JCSystemTransactionPhysicalProbe {
             "persistent new PIN checks durably and abort rolls back its creation");
       }
       if (probeOnly) {
+        if ("144".equals(args[3])) {
+          expectRaw(channel, "8000900000", "030000079000",
+              "Util.setShort capacity, standalone write and rollback");
+          return;
+        }
         String[][] ownerPinCases = {
             {"102", "8000660000", "020301030101039000"},
             {"103", "8000670000", "00039000"},

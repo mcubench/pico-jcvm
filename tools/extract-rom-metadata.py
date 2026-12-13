@@ -17,6 +17,7 @@ runtime_RuntimeBridge_makeGlobalArray runtime_RuntimeBridge_getAID
 runtime_RuntimeBridge_lookupAID runtime_RuntimeBridge_getPreviousContextAID
 runtime_RuntimeBridge_getAppletShareableInterfaceObject
 runtime_RuntimeBridge_isIntegritySensitive javacard_framework_Util_arrayCompare
+javacard_framework_Util_setShort
 javacard_framework_AID_init javacard_framework_AID_getBytes
 javacard_framework_AID_getPartialBytes javacard_security_Checksum_doFinal
 javacardx_crypto_Cipher_update javacardx_crypto_Cipher_doFinal
@@ -28,9 +29,9 @@ javacard_security_SecureRandomData_nextBytes javacard_security_RandomData_nextBy
 javacard_security_Signature_sign javacard_security_Signature_signPreComputedHash
 javacard_security_Signature_verify javacard_security_Signature_verifyPreComputedHash
 """.split())
-# These entry points clear the result without producing one.
+# The result-handling bridge and the install entry (main.cpp) are not natives
+# that produce a result.
 NOT_PRODUCERS = frozenset({"runtime_RuntimeBridge_resetSensitiveResult",
-                           "javacard_framework_service_BasicService_setStatusWord",
                            "runtime_install_method"})
 
 

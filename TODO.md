@@ -210,6 +210,10 @@ recorded evidence as written.
   limitation.
 
 ### PROFILE-01
+- [x] Util.setShort uses native dispatch. The physical transaction probe
+  passed capacity refusal, standalone writes and rollback, and the RMI
+  probe confirmed the BasicService result (`20261213-1823-native-util-set-short`).
+
 - [ ] BCDUtil.isBCDFormat uses native dispatch with linked ROM and
   compile-time digit checks. Direct runtime evidence remains open: the
   temporary math probe was refused at INSTALL (`20261213-1821-native-bcd-format`).
