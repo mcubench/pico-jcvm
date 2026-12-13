@@ -48788,3 +48788,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Direct contract now covers six factories, both flag values each. The cases passed first time, so they pin existing behaviour and were not seen red.
 - Decision: VPCD only; a physical rerun of the direct contract and independent review of SEC_INV_001/002 remain. Only the algorithm query is exercised, not object-argument operations on these engines (the digest cases already cover fail-closed object arguments).
 - Artifacts/logs: none saved
+
+- Step-Id: `20261213-2440-ctx01-direct-wrapper`
+- Task: CTX-01 · INV-19
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: `tools/test-sio-cross-aid-physical` `SIO_CROSS_AID_EXTERNAL_ACCESS_CONTRACT_TEST=1` now also sends the ten new direct Checksum, Cipher, Signature, KeyAgreement and InitializedMessageDigest vectors (`805A07..10`) that the VPCD test already runs.
+- Validation: `bash -n` only; the physical run that exercises it is recorded under `20261213-2450-ctx01-direct-physical`.
+- Result: Wrapper and VPCD vector lists match.
+- Decision: Amended once, before any push, to add this record that the first commit lacked.
+- Artifacts/logs: none

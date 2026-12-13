@@ -187,6 +187,16 @@ if [[ "${SIO_CROSS_AID_EXTERNAL_ACCESS_TEST:-0}" == 1 ||
       'External native rejects an unowned object argument' 805A040000 6B749000 \
       'External native preserves the caller CryptoException reason' 805A050000 6B759000 \
       'External receiver preserves Object.equals identity' 805A060000 6B769000 \
+      'Foreign client cannot use a private service checksum' 805A070000 6B789000 \
+      'Foreign client uses an externalAccess service checksum' 805A080000 6B779000 \
+      'Foreign client cannot use a private service cipher' 805A090000 6B7A9000 \
+      'Foreign client uses an externalAccess service cipher' 805A0A0000 6B799000 \
+      'Foreign client cannot use a private service signature' 805A0B0000 6B7C9000 \
+      'Foreign client uses an externalAccess service signature' 805A0C0000 6B7B9000 \
+      'Foreign client cannot use a private service key agreement' 805A0D0000 6B7E9000 \
+      'Foreign client uses an externalAccess service key agreement' 805A0E0000 6B7D9000 \
+      'Foreign client cannot use a private initialized digest' 805A0F0000 6B809000 \
+      'Foreign client uses an externalAccess initialized digest' 805A100000 6B7F9000 \
       >"${vectors}"
   else
     printf '%s\t%s\t%s\n' \
