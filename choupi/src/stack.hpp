@@ -156,6 +156,8 @@ public:
   void pop_Frame();
   /// Clear a dying frame's words, kinds and owners (CRY-12, Step 4 C5).
   void wipeFrame(const Frame &frame) noexcept;
+  /// Re-select the caller applet instance a sibling-call frame replaced.
+  void restoreInstanceOf(const Frame &frame) noexcept;
   /// Discard frames and any saved root result after an aborted interpretation.
   void unwind() noexcept {
     while (!this->frames.empty()) {
@@ -172,6 +174,7 @@ public:
   /// Discard only frames above an existing interpreter caller.
   void unwindToDepth(const uint16_t depth) noexcept {
     while (this->frames.size() > depth) {
+      this->restoreInstanceOf(this->frames.front());
       this->wipeFrame(this->frames.front());
       this->frames.pop_front();
     }

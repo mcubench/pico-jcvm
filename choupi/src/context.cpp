@@ -417,6 +417,12 @@ bool Context::hasAppletInstance(const japplet_ID_t owner, const uint8_t *aid,
   return false;
 }
 
+bool Context::setActiveAppletIndex(const std::size_t index) noexcept {
+  if (index >= this->applet_instances.size()) return false;
+  this->active_applet_index = index;
+  return true;
+}
+
 bool Context::activateAppletInstance(const japplet_ID_t owner,
                                      const uint8_t *aid,
                                      const uint8_t aid_length) noexcept {

@@ -2305,8 +2305,9 @@ jcvm::Context *choupi_vm_find_or_restore_applet_context(
         static_cast<uint8_t>(package_context->getAppletID());
     const bool have_previous =
         package_context->copyAppletAID(previous_aid, previous_aid_length);
-    if (!package_context->activateAppletInstance(owner, applet_aid,
-                                                  applet_aid_length)) {
+    // Key the instance by its own AID: sibling instances of one applet class
+    // share applet_aid, and would otherwise report the class AID.
+    if (!package_context->activateAppletInstance(owner, aid, aid_length)) {
       return nullptr;
     }
     if (!package_context->hasRestoredAppletInstance() &&
@@ -2349,7 +2350,7 @@ jcvm::Context *choupi_vm_find_or_restore_applet_context(
   try {
     auto context = std::make_unique<jcvm::Context>(
         owner, static_cast<jcvm::jpackage_ID_t>(package_id));
-    if (!context->setAppletAID(applet_aid, applet_aid_length) ||
+    if (!context->setAppletAID(aid, aid_length) ||
         !context->restoreAppletInstance(
             static_cast<jcvm::jpackage_ID_t>(package_id),
             static_cast<jcvm::jclass_index_t>(class_index)) ||

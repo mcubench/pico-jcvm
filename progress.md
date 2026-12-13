@@ -48988,3 +48988,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The draft notes now disclose the open sibling-instance behaviour.
 - Decision: Wording to be confirmed when the candidate is designated.
 - Artifacts/logs: none
+
+- Step-Id: `20261213-3030-sibling-callee-frame-restore`
+- Task: CTX-SIBLING-CALLEE-INSTANCE · INV-19
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: `Frame` stores the caller's applet instance index (`restore_instance_context/index`); `Stack::restoreInstanceOf` runs from `pop_Frame` and `unwindToDepth`; the same-context SIO invoke in `bc_invoke.cpp` leaves the sibling active and records the caller on the callee frame; `Context::getActiveAppletIndex/setActiveAppletIndex`; `choupi_vm_find_or_restore_applet_context` keys the instance by its own AID (`main.cpp`). The vector in the nested-callbacks mode now expects `6C02` and a following probe `6C01`.
+- Validation: Telemetry-on emulator traces (temporary prints, removed; `grep -c TEMPDIAG` is 0 in `choupi/src`) showed the restore was recorded but the callee saw AID `...01` because instance index 2 (owner 3) was keyed by the class applet AID. After the AID change: nested mode 9/9, `test-sio-cross-aid-vpcd` 35/35, 11/11, 1/1, `test-return-type-vpcd` 12/12, `test-object-deletion-vpcd` 19/19, `test-same-cap-library-static-vpcd` 10/10, `test-pqc-sio-vpcd` 2/2, and exit 0 for sio-cleanup, cap-malformed, b9-abort-nulling, a1-library-static, rmi-client and javacardxsec (the last needs `PICO2_HOST_USB_ACCESS=1`). `./tools/build arm --profile max_crypto`: exit 0, no C/C++ warnings. The emulator includes the other session's uncommitted PROFILE-01 edits; only my two `bc_invoke.cpp` hunks are committed.
+- Result: A method reached through a same-package sibling's Shareable object runs as the sibling and the caller is restored on return or unwind.
+- Decision: Not run on hardware, and per-frame RAM grew by two words (not measured on the ARM image). No physical multi-instance wrapper exists. Same-model work; no status change. The earlier note that a result path was needed was wrong for this case: returns stay on the shared stack.
+- Artifacts/logs: `artifacts/logs/sio-cross-aid-vpcd-*.log` (latest)

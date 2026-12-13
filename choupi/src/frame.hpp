@@ -28,6 +28,8 @@
 #ifndef _FRAME_HPP
 #define _FRAME_HPP
 
+#include <cstddef>
+
 #include "exceptions.hpp"
 #include "jc_config.h"
 #include "jcvm_types/list.hpp"
@@ -58,6 +60,10 @@ private:
   jpackage_ID_t package_id = 0; // package executing in this frame
   SensitiveReturn sensitive_return = SensitiveReturn::None;
   Context *native_receiver_context = nullptr;
+  // Same-package sibling call: the caller's applet instance, put back when
+  // this frame is popped. Null for every other frame.
+  Context *restore_instance_context = nullptr;
+  std::size_t restore_instance_index = 0;
 
   List<old_pc_t> old_pcs;
 
@@ -100,6 +106,16 @@ public:
   }
   void setNativeReceiverContext(Context *value) noexcept {
     native_receiver_context = value;
+  }
+  Context *getRestoreInstanceContext() const noexcept {
+    return restore_instance_context;
+  }
+  std::size_t getRestoreInstanceIndex() const noexcept {
+    return restore_instance_index;
+  }
+  void setRestoreInstance(Context *context, std::size_t index) noexcept {
+    restore_instance_context = context;
+    restore_instance_index = index;
   }
   /// Save the address of the opcode before it is decoded.
   void setInstructionPC(const uint8_t *instruction_pc) noexcept;

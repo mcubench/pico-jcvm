@@ -27,6 +27,7 @@
 
 #include "stack.hpp"
 
+#include "context.hpp"
 #include "debug.hpp"
 #include "jc_utils.hpp"
 
@@ -189,9 +190,17 @@ void Stack::pop_Frame() {
 
   // Return values are popped before this call and pushed onto the caller
   // afterwards, so wiping the dying frame never touches live data.
+  this->restoreInstanceOf(this->frames.front());
   this->wipeFrame(this->frames.front());
   this->frames.pop_front();
   return;
+}
+
+void Stack::restoreInstanceOf(const Frame &frame) noexcept {
+  // Fails closed: a deleted instance leaves the current one selected.
+  if (Context *restore = frame.getRestoreInstanceContext()) {
+    (void)restore->setActiveAppletIndex(frame.getRestoreInstanceIndex());
+  }
 }
 
 void Stack::wipeFrame(const Frame &frame) noexcept {

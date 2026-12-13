@@ -186,6 +186,11 @@ public:
   Context(const uint8_t appletID, const jpackage_ID_t packageID);
   ~Context() noexcept;
   /// Select or create per-applet lifecycle state held by this CAP context.
+  std::size_t getActiveAppletIndex() const noexcept {
+    return this->active_applet_index;
+  }
+  /// Re-select an applet instance by index; false if it no longer exists.
+  bool setActiveAppletIndex(std::size_t index) noexcept;
   bool activateAppletInstance(const japplet_ID_t owner, const uint8_t *aid,
                               uint8_t aid_length) noexcept;
   bool hasAppletInstance(const japplet_ID_t owner, const uint8_t *aid,
