@@ -47812,3 +47812,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `tools/test-rp2350-fs-overlay` passed 183 checks with `journal_paired_cuts=517`; `tools/test-persistent-transaction` passed with `TEST:SUMMARY fail=0`. Warning-free normal ARM max_crypto build passed. `tools/cycle choupi --profile max_crypto --serial 07E74C5D7A038DEC` passed 18 runtime checks on UF2 `bfddf724ef59eb82c21480cbd9cddcb570f2317a1f00e6848062b73354616e35`, image ID `F719A24E421C752C9B7F1A1DB29D8872`. `tools/test-no-debug-traces` passed on that exact hash.
 - Result: all 517 paired cuts recovered old-or-new committed state; interrupted replay wrote no flash, and every old-state retry committed. No recovery defect was found. Harness development corrected a stack-local 2 MiB snapshot and an invalid retry of an already-new state; final evidence is clean. Physical power removal and other recovery-matrix gaps remain separate. No persistence behavior changed, so new sync/journal byte metrics do not apply.
 - Artifacts/logs: `build/tests/unit/rp2350-fs-overlay/paired-cuts.log`, `artifacts/logs/cycle-choupi-20261213T084004Z.log`.
+
+## 2026-12-13 Move CardRuntimeException construction and reads to native dispatch
+
+- Step-Id: `20261213-0825-cardruntimeexception-native`
+- Task: PROFILE-01 · INV-03
+- When: '2026-12-13 08:25 CET' - '2026-12-13 08:28 CET'
+- Model: `GPT-6`
+- Change: Bind the constructor and reason getter to the shared checked framework lookup and generated field index. Extend the RMI fixture to check base and APDUException reasons.
+- Validation: 19 support tests passed. The isolated normal max_crypto warm ARM build was warning-free. RMI and interface suites passed 44 and 3 VPCD checks. The 22A9DEAAA3D09795 development cycle passed with 18 runtime checks and no faults.
+- Result: The unchanged signatures dispatch in C++. The RMI probe returned `822212349000` after both reason checks.
+- Decision: Continue with the framework exception constructors. The physical cycle preserved installed storage.
+- Artifacts/logs: `build/card-runtime-exception-native-{arm-warm,rmi,cycle}.log`; normal max_crypto development UF2 SHA-256 `d1acfd301ff1969e745459ebae399988c6c4a185a4d18b08d3aca157d626c2d1`.

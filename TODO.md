@@ -240,6 +240,9 @@ normal image where practical. Measure before optimizing.
 
 ### PROFILE-01
 
+  CardRuntimeException construction and getReason use native dispatch.
+  The RMI fixture also checks the inherited APDUException reason
+  (`20261213-0825-cardruntimeexception-native`).
   Both UserException constructors use native dispatch with the existing
   zero and supplied reasons (`20261213-0823-userexception-constructors`).
 - [ ] Preserve CardException reason writes across transaction abort. The

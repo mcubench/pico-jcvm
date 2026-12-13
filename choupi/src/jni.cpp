@@ -2825,6 +2825,22 @@ jshort_t javacard_framework_CardException_getReason(jref_t receiver) {
           ROM_FIELD_INDEX_JAVACARD_FRAMEWORK_CARDEXCEPTION_CARDEXCEPTION_REASON);
 }
 
+void javacard_framework_CardRuntimeException_init(jref_t receiver,
+                                                 jshort_t reason) {
+  requireFrameworkInstance(
+      receiver, ROM_CLASS_EXPORT_TOKEN_JAVACARD_FRAMEWORK_CARDRUNTIMEEXCEPTION)
+      ->setField_Short(
+          ROM_FIELD_INDEX_JAVACARD_FRAMEWORK_CARDRUNTIMEEXCEPTION_CARDRUNTIMEEXCEPTION_REASON,
+          reason);
+}
+
+jshort_t javacard_framework_CardRuntimeException_getReason(jref_t receiver) {
+  return requireFrameworkInstance(
+             receiver, ROM_CLASS_EXPORT_TOKEN_JAVACARD_FRAMEWORK_CARDRUNTIMEEXCEPTION)
+      ->getField_Short(
+          ROM_FIELD_INDEX_JAVACARD_FRAMEWORK_CARDRUNTIMEEXCEPTION_CARDRUNTIMEEXCEPTION_REASON);
+}
+
 jbool_t javacard_framework_AID_equals(jref_t receiver, jref_t other) {
   return compareAIDObjects(receiver, other, false);
 }
