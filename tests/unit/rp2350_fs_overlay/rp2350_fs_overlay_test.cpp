@@ -78,10 +78,13 @@ std::array<uint8_t, 2 * 1024 * 1024> fake_flash;
 std::array<uint8_t, 2 * 1024 * 1024> committed_flash;
 std::array<uint8_t, 2 * 1024 * 1024> cross_store_empty_journal_flash;
 std::array<uint8_t, 2 * 1024 * 1024> cross_store_committed_flash;
+std::array<uint8_t, 2 * 1024 * 1024> journal_recovery_flash;
 std::array<uint8_t, 0x27000> filesystem_snapshot_scratch;
 size_t flash_mutation_count = 0;
 size_t fail_after_mutations = static_cast<size_t>(-1);
 bool skip_next_programmed_byte = false;
+size_t journal_replay_steps = 0;
+size_t fail_after_journal_replay_steps = static_cast<size_t>(-1);
 bool persistent_transaction_active = false;
 
 struct ReclaimerRootContext {
@@ -222,6 +225,13 @@ void before_flash_mutation() {
     throw SimulatedPowerCut{};
   }
   ++flash_mutation_count;
+}
+
+extern "C" void rp2350_fs_test_journal_replay_step(void) {
+  if (journal_replay_steps == fail_after_journal_replay_steps) {
+    throw SimulatedPowerCut{};
+  }
+  ++journal_replay_steps;
 }
 
 uint32_t test_crc32(const uint8_t *data, size_t length) {
@@ -4829,6 +4839,89 @@ int main(const int argc, char **argv) {
       }
     }
     expect(every_cut_atomic, "journal_append_every_power_cut_is_atomic");
+
+    // Pair every append cut with a second cut at each replay step. Recovery
+    // applies entries only to RAM, so the interrupted boot must not mutate
+    // flash; the following boot and commit must still succeed.
+    bool every_paired_cut_atomic = true;
+    bool replayed_committed_journal = false;
+    size_t paired_cut_count = 0;
+    for (size_t first_cut = 0;
+         every_paired_cut_atomic && first_cut <= append_mutations;
+         ++first_cut) {
+      fake_flash = base_flash;
+      reset_flash_failure();
+      fail_after_journal_replay_steps = static_cast<size_t>(-1);
+      if (fs_init() != 0 || !apply_change()) {
+        every_paired_cut_atomic = false;
+        break;
+      }
+      // The final case is a cut after the complete append, before replay.
+      reset_flash_failure(first_cut < append_mutations
+                              ? first_cut
+                              : static_cast<size_t>(-1));
+      const bool sync_ok = fs_sync() == 0;
+      reset_flash_failure();
+      journal_recovery_flash = fake_flash;
+
+      journal_replay_steps = 0;
+      if (fs_init() != 0 || !(old_state() || new_state()) ||
+          (sync_ok && !new_state())) {
+        every_paired_cut_atomic = false;
+        break;
+      }
+      const size_t replay_steps = journal_replay_steps;
+      replayed_committed_journal |= replay_steps > 2;
+
+      for (size_t second_cut = 0;
+           every_paired_cut_atomic && second_cut < replay_steps;
+           ++second_cut) {
+        fake_flash = journal_recovery_flash;
+        reset_flash_failure();
+        journal_replay_steps = 0;
+        fail_after_journal_replay_steps = second_cut;
+        bool second_cut_injected = false;
+        int second_init_status = -1;
+        try {
+          second_init_status = fs_init();
+        } catch (const SimulatedPowerCut &) {
+          second_cut_injected = true;
+        }
+        fail_after_journal_replay_steps = static_cast<size_t>(-1);
+        if (!second_cut_injected || flash_mutation_count != 0) {
+          std::fprintf(stderr,
+                       "paired_cut_injection first=%zu second=%zu status=%d "
+                       "injected=%u mutations=%zu steps=%zu\n",
+                       first_cut, second_cut, second_init_status,
+                       second_cut_injected ? 1u : 0u, flash_mutation_count,
+                       journal_replay_steps);
+          every_paired_cut_atomic = false;
+          break;
+        }
+        ++paired_cut_count;
+        reset_flash_failure();
+        if (fs_init() != 0 || !(old_state() || new_state()) ||
+            (sync_ok && !new_state())) {
+          std::fprintf(stderr,
+                       "paired_cut_recovery first=%zu second=%zu old=%u new=%u\n",
+                       first_cut, second_cut, old_state() ? 1u : 0u,
+                       new_state() ? 1u : 0u);
+          every_paired_cut_atomic = false;
+        }
+      }
+      if (every_paired_cut_atomic && old_state() &&
+          (!apply_change() || fs_sync() != 0 || fs_init() != 0 ||
+           !new_state())) {
+        std::fprintf(stderr, "paired_cut_retry first=%zu steps=%zu\n",
+                     first_cut, replay_steps);
+        every_paired_cut_atomic = false;
+      }
+    }
+    fail_after_journal_replay_steps = static_cast<size_t>(-1);
+    std::fprintf(stderr, "journal_paired_cuts=%zu\n", paired_cut_count);
+    expect(every_paired_cut_atomic && replayed_committed_journal &&
+               paired_cut_count > append_mutations,
+           "journal_append_and_replay_paired_power_cuts_are_atomic");
 
     // Fill the journal: it falls back to a full snapshot when full, then
     // journals again; the latest value always survives a restore.

@@ -24,9 +24,10 @@ a runner started with `PICO_JCVM_PCSC_OWN_RUN=<Step-Id>` ignores only that entry
   `bb16dc1f…b388` from `20261211-2215-dr09-native-workspace-fault`
   (`CYCLE:PASS`). The cycle preserved installed storage.
 - 07E74C5D7A038DEC (reader suffix `01 00`) runs normal max_crypto UF2
-  `c08437f5…ea7a`, build ID `AB7782E9C4BE80867736258B3B6B3C7E`, from
-  `20261213-0900-ctx01-external-access` (`CYCLE:PASS`, 18 runtime checks).
-  On-card identity matched the UF2 provenance. All ordinary native crypto
+  `bfddf724…16e35`, build ID `F719A24E421C752C9B7F1A1DB29D8872`, from
+  `20261213-0941-nvm-paired-journal-cuts` (`CYCLE:PASS`, 18 runtime checks).
+  The host overlay passed 517 paired journal append/replay cuts with no flash
+  writes during interrupted replay and successful recovery/retry. All ordinary native crypto
   factories accepted `externalAccess=true` through cross-AID SIO; the retained
   digest passed owner-deselect and firmware-reset checks with cleanup. The
   INSTALL-budget oracle refused a spinning install with 6A80 after 5,458 ms,

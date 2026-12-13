@@ -28,6 +28,7 @@ extern "C" uint8_t __real_fs_read_inplace(const uint8_t *tag,
 extern "C" const uint8_t __flash_binary_end[];
 #ifdef RP2350_FS_OVERLAY_TEST
 extern "C" const uint8_t *rp2350_fs_test_flash_base(void);
+extern "C" void rp2350_fs_test_journal_replay_step(void);
 #endif
 extern "C" uint8_t choupi_persistent_write_transaction_active(void);
 #ifdef RP2350_FS_OVERLAY_TEST
@@ -720,6 +721,9 @@ bool append_journal_entry() {
 // Apply this slot's journal to the restored snapshot. Returns false only
 // when a CRC-valid entry cannot be applied, which fails closed.
 bool replay_journal() {
+#ifdef RP2350_FS_OVERLAY_TEST
+  rp2350_fs_test_journal_replay_step();
+#endif
   journal_next = 0;
   journal_end = 0;
   journal_erased_end = 0;
@@ -770,6 +774,9 @@ bool replay_journal() {
     size_t cursor = sizeof(header);
     const size_t body_end = length - sizeof(uint32_t);
     for (uint16_t record = 0; record < header.record_count; ++record) {
+#ifdef RP2350_FS_OVERLAY_TEST
+      rp2350_fs_test_journal_replay_step();
+#endif
       if (cursor + 2 > body_end) return false;
       const uint8_t op = journal_buffer[cursor++];
       const uint8_t tag_length = journal_buffer[cursor++];
@@ -856,6 +863,9 @@ bool replay_journal() {
                 clean_tail ? 1u : 0u);
     std::fflush(stdout);
   }
+#ifdef RP2350_FS_OVERLAY_TEST
+  rp2350_fs_test_journal_replay_step();
+#endif
   return true;
 }
 

@@ -47801,3 +47801,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `tools/test-vpcd-multipackage` passed 48/48, including 21 instances, both Multi modules, full restart registry reconstruction, transient cross-AID context and cascade DELETE. On normal max_crypto UF2 `c08437f5a3701010362759eff1c6adc6e9a4b9cff05cd1122dbb8994f3b1ea7a`, image ID `AB7782E9C4BE80867736258B3B6B3C7E`, physical Multi-only passed duplicate INSTALL 6A80, fresh INSTALL recovery, exact GET STATUS expectations and 3/3 SELECT APDUs, then removed only the temporary Multi package.
 - Result: scoped unchanged-upstream Multi VPCD and physical registry/routing evidence passes. Cold-GC, stale-owner and remaining physical-reset acceptance are unchanged. Awaiting independent review.
 - Artifacts/logs: `artifacts/logs/host-vpcd-multipackage-apdu-20261213T081758Z.log`, `physical-get-status-multipage-20261213T082117Z.log`, `build/ctx01-multipackage-current.log`, `build/ctx01-multipage-physical.log`.
+
+## 2026-12-13 Model paired journal append and replay cuts 18 minutes
+
+- Step-Id: `20261213-0941-nvm-paired-journal-cuts`
+- Task: SP-NVM-RECOVERY-MODEL · TX-11 / SEC_INV_010/022
+- When: '2026-12-13 09:23 CET' - '2026-12-13 09:41 CET'
+- Model: `Kimi`
+- Change: Add an overlay-only replay interruption hook before replay, before each journal record and after replay. Pair every append-byte cut and a post-commit append cut with each replay cut, require zero flash mutations during interrupted replay, verify old-or-new state on the next boot and retry old-state commits. Update the recovery matrix. No production recovery algorithm changed.
+- Validation: `tools/test-rp2350-fs-overlay` passed 183 checks with `journal_paired_cuts=517`; `tools/test-persistent-transaction` passed with `TEST:SUMMARY fail=0`. Warning-free normal ARM max_crypto build passed. `tools/cycle choupi --profile max_crypto --serial 07E74C5D7A038DEC` passed 18 runtime checks on UF2 `bfddf724ef59eb82c21480cbd9cddcb570f2317a1f00e6848062b73354616e35`, image ID `F719A24E421C752C9B7F1A1DB29D8872`. `tools/test-no-debug-traces` passed on that exact hash.
+- Result: all 517 paired cuts recovered old-or-new committed state; interrupted replay wrote no flash, and every old-state retry committed. No recovery defect was found. Harness development corrected a stack-local 2 MiB snapshot and an invalid retry of an already-new state; final evidence is clean. Physical power removal and other recovery-matrix gaps remain separate. No persistence behavior changed, so new sync/journal byte metrics do not apply.
+- Artifacts/logs: `build/tests/unit/rp2350-fs-overlay/paired-cuts.log`, `artifacts/logs/cycle-choupi-20261213T084004Z.log`.

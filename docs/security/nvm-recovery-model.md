@@ -32,8 +32,10 @@ interruption on a token.
 - Tear assumption: the cut model (`SimulatedPowerCut`) counts every byte
   the mock programs or erases (`before_flash_mutation` per byte in
   `flash_range_program`/`flash_range_erase`), so it produces partly
-  programmed pages and partly erased sectors at byte granularity. A separate
-  injection drops one programmed byte while the call succeeds
+  programmed pages and partly erased sectors at byte granularity. A test-only
+  hook also cuts journal replay before it starts, before each record and
+  after replay. A separate injection drops one programmed byte while the
+  call succeeds
   (`commit_tag_readback_mismatch_refuses_transactional_publication`). Not
   modeled: a byte with only some bits cleared, or weakly erased bits that
   read inconsistently. For those the design relies on the CRCs, falling back
@@ -59,7 +61,7 @@ interruption on a token.
 | OwnerPIN retry charging | Functional: durable tag commit inside a transaction (`commit_tag_is_durable_inside_transaction_without_others`); probe cases 103–105 (abort and restart) | Failed restore clears validation (`--inject-ownerpin-restore`) | `tools/test-scratch-alloc-vpcd`, `tools/test-jcsystem-transaction-applet` | **No cut model of a presentation**: the charge rests on the commit-tag primitive. Cut between charge and comparison: hardware only |
 | SCP03 failed-authentication counter (GP-03) | Functional: counter and lock (`scp03_keys_test`, `tools/test-scp03-rate-limit-vpcd`) | — | same | **Not cut-modeled**; counter write is a single tag commit |
 | PUT KEY | Failure injection: rejected fixed-length write restores the previous record or absence | Later sync and reopen preserve the prior key record and an unrelated update | REV6-B7 | Physical failure and cut evidence and candidate key replacement: REV6-B7 |
-| Interruption during recovery | Cut model: after rejection of the newest snapshot by CRC, interrupt boot repair after 4,160 byte mutations. The previous snapshot remains readable during failed repair and after reboot | Lifecycle cases (`*_recovered_again`) and reclamation also check retry | `filesystem_snapshot_falls_back_after_interrupted_repair`, `tools/test-rp2350-fs-overlay` | No paired cuts during journal recovery, and only one snapshot-repair interruption point is covered |
+| Interruption during recovery | Cut model: 517 paired cuts cover every journal-append byte and a post-commit append, followed by a cut at each replay step. Interrupted replay performs no flash mutation; the next boot recovers old-or-new state and an old-state retry commits. A separate case interrupts snapshot repair after 4,160 byte mutations | Journal replay and lifecycle cases (`*_recovered_again`) check retry | `journal_append_and_replay_paired_power_cuts_are_atomic`, `filesystem_snapshot_falls_back_after_interrupted_repair`, `tools/test-rp2350-fs-overlay` | Only one snapshot-repair interruption point is covered; hardware |
 
 ## Findings
 
@@ -67,11 +69,13 @@ interruption on a token.
   have exhaustive or 1000-trial cut models. Every higher operation that
   reduces to them inherits atomicity only as far as that reduction is
   right, and the reduction itself is checked functionally, not under cuts.
-- Not modeled: paired cuts during journal recovery, a cut inside an
-  applet-level transaction commit, a cut between the OwnerPIN charge and the comparison,
-  and a cut during the GP-03 counter update. The last two are single
-  durable tag writes, so the primitive model covers the write but not the
-  ordering around it.
+- Paired journal append/replay cuts passed in the host overlay
+  (`20261213-0941-nvm-paired-journal-cuts`). Replay changes RAM only, so each
+  injected second cut left flash unchanged and the following boot recovered.
+- Not modeled: a cut inside an applet-level transaction commit, a cut between
+  the OwnerPIN charge and the comparison, and a cut during the GP-03 counter
+  update. The last two are single durable tag writes, so the primitive model
+  covers the write but not the ordering around it.
 - The targeted snapshot-repair cut passed in the host overlay
   (`20261211-1414-nvm-interrupted-repair`). Physical tear behavior remains
   open under SP-PHYSICAL-TEAR.
