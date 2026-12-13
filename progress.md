@@ -47917,3 +47917,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: An eventual STALL and an eventual successful APDU cannot pass without measured timing evidence.
 - Decision: Coordinated USB access and separate bulk evidence remain pending. No USB transfer was sent during offline validation.
 - Artifacts/logs: `tests/unit/test_ccid_abort_timing.py`.
+
+## 2026-12-13 Model SCP03 failed-authentication charge cuts 6 minutes
+
+- Step-Id: `20261213-1112-nvm-scp03-charge-cuts`
+- Task: SP-NVM-RECOVERY-MODEL · SEC-INTEGRATION-GP03 / SEC_INV_022
+- When: '2026-12-13 11:06 CET' - '2026-12-13 11:12 CET'
+- Model: `Kimi`
+- Change: Link the real SCP03 implementation into the RP2350 overlay test and exercise a wrong-cryptogram `externalAuthenticate` at every steady-state journal charge mutation plus immediately after its final byte. Require refusal without an active session, old-or-new durable counter state, and one further durable charge on retry. No firmware source changed.
+- Validation: `tools/test-rp2350-fs-overlay` passed 188 checks with `scp03_charge_cuts=257` and `TEST:SUMMARY fail=0`; all prior 517 paired journal, 257 applet transaction and 257 non-atomic array cuts still pass. `tools/test-scp03-keys` passed 34/34. No new ARM build or hardware cycle applies to this test-only step.
+- Result: every interrupted attempt was refused and no secure channel became active. Recovery produced counter zero/absent or one, the post-final-byte case retained one, and every retry reached the next durable value across reboot. OwnerPIN charge/comparison ordering and physical tear evidence remain open. No persistence implementation changed, so new flash-byte metrics do not apply.
+- Artifacts/logs: `build/tests/unit/rp2350-fs-overlay/latest.log`.

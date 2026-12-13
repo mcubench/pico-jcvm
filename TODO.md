@@ -395,6 +395,10 @@ normal image where practical. Measure before optimizing.
 - [ ] **SEC-INTEGRATION-GP03.** Reassess the OwnerPIN portion of SEC_INV_022.
   The SCP03 portion passed independent review. The GP03-LIMIT-WEAR-20261129
   decision and GP-LOCKED-CLEANUP are recorded in the archive.
+  Offline evidence (`20261213-1112-nvm-scp03-charge-cuts`): 257 cuts through
+  real `externalAuthenticate` preserve an old/new durable charge, refuse the
+  attempt without an active session, and retry after recovery. OwnerPIN
+  charge/comparison ordering and physical power removal remain open.
 - [ ] **ONCARD-BCV (future project, user decision 2026-11-30).** Plan the
   on-card verifier for uploaded CAPs (INV-18 and inventory G8). Assess LOAD
   type/stack verification versus targeted structural checks, device RAM/time,
