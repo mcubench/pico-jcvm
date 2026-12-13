@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# RV-20261106-02 / CAPIN-03 physical: three-package nested SIO (client -> first
+# -> second) with ISO, Security and array-index exceptions across the frames,
+# replaying the restart-free prefix of the VPCD runner
+# tests/redteam/review-20261207b-native-sio/run-nested.py. Loads only absent
+# packages and deletes everything it loaded.
+set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
+require_host_usb_access
+[[ $# -eq 1 ]] || die "usage: PICO_JCVM_HOST_USB_ACCESS=1 ./tools/test-sio-nested-physical 'exact reader name'"
+require_command timeout
+reader="$1"
+root="${repo_root}"
+cap_dir="${root}/build/review-20261207b-native-sio/nested-cap"
+gp_jar="${root}/.local-toolchain/globalplatformpro/tool/target/gp.jar"
+vectors="${root}/tests/hardware/nested-sio-vectors.tsv"
+runner_dir="${root}/build/nested-sio-physical/runner"
+mkdir -p "${runner_dir}" "${root}/artifacts/logs"
+[[ -s "${gp_jar}" && -s "${vectors}" ]] || die "missing GPPro or ${vectors}"
+bash "${root}/tests/redteam/review-20261207b-native-sio/build-nested-fixture" >/dev/null
+"${root}/tools/env" javac -d "${runner_dir}" "${root}/tests/hardware/ApduVectorRunner.java"
+log="${root}/artifacts/logs/sio-nested-physical-$(date -u +%Y%m%dT%H%M%SZ).log"
+exec > >(tee "${log}") 2>&1
+gp=("${root}/tools/env" java -jar "${gp_jar}" "--reader=${reader}")
+printf 'SIO_NESTED_PHYSICAL:START reader=%s\n' "${reader}"
+pcsc_refresh_if_reader_missing "${reader}"
+physical_identity "${reader}" /dev/null
+
+list="${root}/build/nested-sio-physical/gp-list.log"
+packages=(A000000157000000 A000000157000002 A000000157000003 A000000157000001)
+applets=(A00000015700000201 A00000015700000301 A00000015700000101)
+absent() {
+  timeout 45 "${gp[@]}" --list >"${list}" 2>&1 || return 2
+  local status=0
+  gp_match_listing "^(APP|PKG): $1([[:space:]]|\$)" "$(<"${list}")" || status=$?
+  return "${status}"
+}
+for aid in "${packages[@]}" "${applets[@]}"; do
+  status=0; absent "${aid}" || status=$?
+  case "${status}" in 0) die "fixture AID ${aid} is already present; refusing to replace it" ;; 1) ;; *) die "registry check failed" ;; esac
+done
+cleanup() {
+  local status=$? failed=0
+  trap - EXIT
+  for aid in "${applets[@]}" A000000157000001 A000000157000003 A000000157000002 A000000157000000; do
+    local present=0; absent "${aid}" || present=$?
+    [[ "${present}" == 1 ]] && continue
+    [[ "${present}" == 0 ]] || { failed=1; break; }
+    timeout 60 "${gp[@]}" --delete "${aid}" >/dev/null 2>&1 || printf 'SIO_NESTED_PHYSICAL:CLEANUP_FAIL aid=%s\n' "${aid}"
+  done
+  for aid in "${packages[@]}" "${applets[@]}"; do
+    local present=0; absent "${aid}" || present=$?
+    [[ "${present}" == 1 ]] || failed=1
+  done
+  if (( failed == 0 )); then printf 'SIO_NESTED_PHYSICAL:CLEANUP result=PASS\n'; else printf 'SIO_NESTED_PHYSICAL:CLEANUP result=FAIL\n'; status=1; fi
+  exit "${status}"
+}
+trap cleanup EXIT
+timeout 90 "${gp[@]}" --load "${cap_dir}/nestedcontract/javacard/nestedcontract.cap" >/dev/null 2>&1 || die "contract LOAD failed"
+for name in first second client; do
+  timeout 90 "${gp[@]}" --install "${cap_dir}/${name}/javacard/${name}.cap" >/dev/null 2>&1 || die "${name} INSTALL failed"
+  printf 'SIO_NESTED_PHYSICAL:INSTALL package=%s result=PASS\n' "${name}"
+done
+timeout 120 "${root}/tools/env" java -cp "${runner_dir}" ApduVectorRunner "${reader}" A00000015700000101 "${vectors}"
+printf 'SIO_NESTED_PHYSICAL:PASS vectors=%s log=%s\n' "$(wc -l <"${vectors}")" "${log#${root}/}"

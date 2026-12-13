@@ -48868,3 +48868,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: A mismatch between the running image and the local build prevents an acceptance record on hardware, for this wrapper.
 - Decision: One wrapper checked, via the CPLC source ID path. The matching half and the other physical wrappers on the designated release candidate remain open, so the item stays unticked.
 - Artifacts/logs: `artifacts/logs/identity-mismatch-physical-20261213.log`
+
+- Step-Id: `20261213-2700-rv02-nested-physical-wrapper`
+- Task: RV-20261106-02 / CAPIN-03 · physical SIO history
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: Added `tools/test-sio-nested-physical` and `tests/hardware/nested-sio-vectors.tsv`. The wrapper rebuilds the three-package nested fixture (`build-nested-fixture`, which passed with `NESTED_FIXTURE:PASS packages=4` from current sources), refuses to run if any fixture AID is present, loads the contract, installs first, second and client with GPPro, replays 37 APDUs and deletes everything it loaded. The vectors are the restart-free prefix of the VPCD runner log (`nested-INS-00`..`45`, the GC replacement and client-root checks, and the root-transient-abort stages through the deselect check).
+- Validation: `bash -n` only in this step; the physical run is recorded under `20261213-2710-rv02-nested-physical`.
+- Result: Wrapper and vectors exist.
+- Decision: The vectors come from a PC emulator log, so any physical mismatch is a difference to analyse, not automatically a defect. The stages after the VPCD restart are not replayed.
+- Artifacts/logs: none
