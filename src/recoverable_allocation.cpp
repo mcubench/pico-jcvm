@@ -73,6 +73,9 @@ constexpr std::size_t kExceptionSlots = 16;
 constexpr std::size_t kExceptionSlotBytes = 192;
 alignas(8) unsigned char exception_slots[kExceptionSlots][kExceptionSlotBytes];
 bool exception_slot_used[kExceptionSlots] = {};
+#ifdef CHOUPI_ENABLE_TEST_HOOKS
+bool exception_header_probe_valid = false;
+#endif
 
 void *claim_exception_slot() {
   for (std::size_t slot = 0; slot < kExceptionSlots; ++slot) {
@@ -90,10 +93,24 @@ void *claim_exception_slot() {
 std::size_t exception_header_bytes() {
   static std::size_t bytes = 0;
   if (bytes == 0) {
-    unsigned char *object = exception_slots[kExceptionSlots - 1];
+#ifdef CHOUPI_ENABLE_TEST_HOOKS
+    std::memset(exception_slots[kExceptionSlots - 2], 0xa5,
+                kExceptionSlotBytes);
+#endif
+    unsigned char *object =
+        exception_slots[kExceptionSlots - 1] + kExceptionSlotBytes;
     const auto *header = reinterpret_cast<unsigned char *>(
         __cxxabiv1::__cxa_init_primary_exception(object, nullptr, nullptr));
     bytes = static_cast<std::size_t>(object - header);
+#ifdef CHOUPI_ENABLE_TEST_HOOKS
+    exception_header_probe_valid = true;
+    for (unsigned char byte : exception_slots[kExceptionSlots - 2]) {
+      if (byte != 0xa5) {
+        exception_header_probe_valid = false;
+        break;
+      }
+    }
+#endif
   }
   return bytes;
 }
@@ -154,49 +171,81 @@ static bool inject_recoverable_failure = false;
 // DR-12-THROW-RESERVE: an injected scope models entry on an exhausted heap. It
 // opens without the throw reserve, and its failing allocation first takes every
 // heap block large enough for an exception object, so the throw meets an
-// exhausted heap. The blocks return when the outermost scope closes.
-static void *exhausted_heap_blocks[128];
-static std::size_t exhausted_heap_block_count = 0;
+// exhausted heap. Link the retained blocks through their own storage so heap
+// fragmentation cannot exhaust a fixed tracking array and end the test early.
+static void *exhausted_heap_blocks = nullptr;
 static uint32_t exception_selftests = 0;
+static uint32_t exception_selftest_slots = 0;
 
-// Regression for DR-12-THROW-RESERVE: keep more than four primary exceptions
-// alive, then retain and rethrow dependent exceptions with no heap available.
+static std::size_t used_exception_slots() {
+  std::size_t count = 0;
+  for (bool used : exception_slot_used) count += used ? 1u : 0u;
+  return count;
+}
+
+// Each recursive catch keeps its dependent exception active while creating the
+// next one. current_exception() would instead retain another primary reference.
+static void exercise_dependent_cascade(
+    const std::exception_ptr *primary, std::size_t count, std::size_t index) {
+  if (index == count) {
+    void *heap = guarded_malloc(kExceptionSlotBytes);
+    if (heap != nullptr) std::free(heap);
+    exception_selftest_slots = static_cast<uint32_t>(used_exception_slots());
+    const bool covered = heap == nullptr && exception_header_probe_valid &&
+                         exception_selftest_slots >= 2u * count;
+    if (!covered) return;
+    throw;  // Rethrow the sixth active dependent through all five outer catches.
+  }
+  try {
+    std::rethrow_exception(primary[index]);
+  } catch (...) {
+    exercise_dependent_cascade(primary, count, index + 1);
+  }
+}
+
+// Regression for DR-12-THROW-RESERVE: keep six primary and six dependent
+// exceptions alive simultaneously with no exception-sized heap block available.
 static void exercise_exception_fallback() {
+  exception_selftests = 0;
+  exception_selftest_slots = 0;
   constexpr std::size_t count = 6;
   std::exception_ptr primary[count];
-  std::exception_ptr dependent[count];
   for (std::size_t i = 0; i < count; ++i) {
     primary[i] = std::make_exception_ptr(std::bad_alloc());
     if (!primary[i]) return;
   }
-  for (std::size_t i = 0; i < count; ++i) {
-    try {
-      std::rethrow_exception(primary[i]);
-    } catch (...) {
-      dependent[i] = std::current_exception();
-    }
-    if (!dependent[i]) return;
-  }
   try {
-    std::rethrow_exception(dependent[0]);
+    exercise_dependent_cascade(primary, count, 0);
   } catch (const std::bad_alloc &) {
     ++exception_selftests;
   }
 }
 
+static void retain_exhausted_heap_block(void *block) {
+  *static_cast<void **>(block) = exhausted_heap_blocks;
+  exhausted_heap_blocks = block;
+}
+
 static void exhaust_heap_for_injection() {
   for (std::size_t size = 256u * 1024u; size >= 128u; size /= 2u) {
-    while (exhausted_heap_block_count < 128u) {
+    while (true) {
       void *block = __real_malloc(size);
       if (block == nullptr) break;
-      exhausted_heap_blocks[exhausted_heap_block_count++] = block;
+      retain_exhausted_heap_block(block);
     }
+  }
+  while (true) {
+    void *block = __real_malloc(kExceptionSlotBytes);
+    if (block == nullptr) break;
+    retain_exhausted_heap_block(block);
   }
 }
 
 static void release_exhausted_heap() {
-  while (exhausted_heap_block_count != 0) {
-    std::free(exhausted_heap_blocks[--exhausted_heap_block_count]);
+  while (exhausted_heap_blocks != nullptr) {
+    void *next = *static_cast<void **>(exhausted_heap_blocks);
+    std::free(exhausted_heap_blocks);
+    exhausted_heap_blocks = next;
   }
 }
 #endif
@@ -238,6 +287,9 @@ extern "C" uint32_t choupi_recoverable_allocation_failures(void) {
 #ifdef CHOUPI_ENABLE_TEST_HOOKS
 extern "C" uint32_t choupi_recoverable_exception_selftests(void) {
   return exception_selftests;
+}
+extern "C" uint32_t choupi_recoverable_exception_selftest_slots(void) {
+  return exception_selftest_slots;
 }
 #endif
 

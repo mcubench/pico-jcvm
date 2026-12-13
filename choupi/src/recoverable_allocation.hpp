@@ -16,6 +16,7 @@ extern "C" void choupi_recoverable_allocation_exit(void);
 extern "C" uint32_t choupi_recoverable_allocation_failures(void);
 #ifdef CHOUPI_ENABLE_TEST_HOOKS
 extern "C" uint32_t choupi_recoverable_exception_selftests(void);
+extern "C" uint32_t choupi_recoverable_exception_selftest_slots(void);
 #endif
 #endif
 

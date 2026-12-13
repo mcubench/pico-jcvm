@@ -682,11 +682,13 @@ void service_physical_object_deletion_request(jcvm::Context &context) {
                 static_cast<unsigned long>(
                     choupi_recoverable_allocation_failures()));
 #ifdef CHOUPI_ENABLE_TEST_HOOKS
-    if (choupi_recoverable_exception_selftests() != 0) {
-      std::printf("EXCEPTION_FALLBACK:PASS primary=6 dependent=6 selftests=%lu\r\n",
-                  static_cast<unsigned long>(
-                      choupi_recoverable_exception_selftests()));
-    }
+    std::printf("EXCEPTION_FALLBACK:%s primary=6 dependent=6 slots=%lu "
+                "selftests=%lu\r\n",
+                choupi_recoverable_exception_selftests() != 0 ? "PASS" : "FAIL",
+                static_cast<unsigned long>(
+                    choupi_recoverable_exception_selftest_slots()),
+                static_cast<unsigned long>(
+                    choupi_recoverable_exception_selftests()));
 #endif
     return;
   }
