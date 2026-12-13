@@ -49362,3 +49362,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Four more ROM Java bodies are gone with the same atomicity and exceptions, because the bridge functions are unchanged.
 - Decision: No failing-first (behaviour-preserving). The Java wrapper frame no longer exists for these calls; it carried no state. RV-20261106-49 still stands as recorded. Hardware run recorded separately; no persistence change of its own, so no flash-traffic measurement. Independent review remains.
 - Artifacts/logs: none
+
+## 2026-12-14 Hardware run of the native ArrayLogic methods
+
+- Step-Id: `20261214-0510-native-arraylogic-hardware`
+- Task: PROFILE-01 · INV-03, physical evidence
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: Evidence record only.
+- Validation: Clean detached worktree of `919816ae`, reader `Pico 2 CHOUPI CCID [JCVM CCID] (22A9DEAAA3D09795) 03 00`. `./tools/build arm --profile max_crypto` normal, no C/C++ warnings; `./tools/cycle choupi --profile max_crypto --chipid 22A9DEAAA3D09795` `CYCLE:PASS`, UF2 SHA-256 `7891b72dc5c1591ce7f6ff45340bbb69d37196b766c93665e00a25c9ea1065fa`. `tools/test-exception-field-physical`: `TEST:SUMMARY pass=26 fail=0`, `ARRAY_LOGIC 9000 00`, cleanup PASS. `tools/test-jcsystem-transaction-physical` (the committed probe at that commit): `TEST:SUMMARY pass=76 fail=0`, cleanup PASS.
+- Result: The four native ArrayLogic methods return the specified results on the token, and the transaction wrapper still passes.
+- Decision: The token now runs the `919816ae` image. The transaction wrapper runs the committed probe, not the other session's uncommitted edits. Independent review remains.
+- Artifacts/logs: `artifacts/logs/cycle-choupi-20261213T235031Z.log`, the `exception-field-physical` and `jcsystem-transaction-physical` logs of this run, `artifacts/logs/clean-checkout-919816ae-build-provenance.txt`
