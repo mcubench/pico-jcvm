@@ -668,16 +668,14 @@ without changing independent or formal verdicts.
   regression returns NO_RESOURCE with the count unchanged; ARM injection
   is not available.
 - [ ] **DR-12-LEGACY-MIGRATION · RV17-OOM · INV-13/14 / SEC_INV_005/017.**
-  **In progress (Kimi, 2026-12-13, `20261213-0714-dr12-legacy-self-store`).**
-  Fix legacy primitive-array self-storage and preserve the existing rollback
-  matrix; physical legacy-storage evidence remains a separate dependency.
   Implemented, awaiting independent review. Daily review 2026-12-12 finding
   3: a failed legacy array migration left the live array on an orphaned new
   body. It now rolls back like a fresh promotion and restores the legacy tag
-  (`20261212-0808-dr12-legacy-migration`). Open: a legacy primitive array
-  stored into its own field fails with `RuntimeException`, because a
-  persistent array cannot be re-serialized from flash. Physical evidence
-  needs legacy storage.
+  (`20261212-0808-dr12-legacy-migration`). Primitive-array self-storage now
+  uses the validated flash range reader; alias-failure rollback, successful
+  migration and restart bytes pass in `20261213-0720-dr12-legacy-self-store`.
+  Direct physical legacy-storage replay and its exact FS_APDU metrics still
+  need pre-migration storage; no archived input currently provides it.
 - [ ] **DR-12-TEST-ORACLES · CAPIN-05/06 · INV-27 / SEC_INV_009.**
   Implemented, awaiting independent review (`20261212-0816-dr12-test-oracles`).
   Daily review 2026-12-12 findings 4–6: ECTester suites now need nonempty

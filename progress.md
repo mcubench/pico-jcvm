@@ -47505,3 +47505,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Legacy primitive self-storage now migrates atomically to a stable body and preserves data across restart. Direct physical legacy-storage replay remains an external input dependency.
 - Decision: Integrate current main and run final committed-source acceptance; leave independent verdicts to the reviewer.
 - Artifacts/logs: `artifacts/logs/persistent-transaction-legacy-self-store-{red,green}.log`, `artifacts/logs/persistent-transaction-legacy-self-store-red-unbuffered.log`, `artifacts/logs/security-unit-legacy-self-store.log`, `artifacts/logs/build-arm-legacy-self-store.log`, `artifacts/logs/cycle-legacy-self-store.log`, `artifacts/logs/jcsystem-transaction-legacy-self-store.log`.
+
+## 2026-12-13 Close the legacy self-store implementation slice 1 min
+
+- Step-Id: `20261213-0721-dr12-legacy-handoff`
+- Task: DR-12-LEGACY-MIGRATION session continuity.
+- When: '2026-12-13 07:20 CET' - '2026-12-13 07:21 CET'
+- Model: `kimi`
+- Change: Mark the primitive self-store implementation complete pending independent review, record the remaining physical legacy-storage dependency and release F42DD9D07D6D2B07.
+- Validation: Implementation commit `279be89de6e33a7b3c1be61ca5354396ad151b4a` passed step metadata validation; the normal cycle and 76-check physical transaction suite were recorded in the preceding record.
+- Result: No hardware reservation remains. No direct legacy-storage or formal-review verdict is claimed.

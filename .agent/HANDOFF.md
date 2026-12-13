@@ -18,10 +18,10 @@ a runner started with `PICO_JCVM_PCSC_OWN_RUN=<Step-Id>` ignores only that entry
 - 22A9DEAAA3D09795 runs normal max_crypto development UF2
   `b288b452…e56e` from `20261212-1545-native-basic-service-state` (`CYCLE:PASS`).
   The cycle preserved installed storage. The same UF2 recovered during a bounded workload and passed an idle cycle in `20261212-1553-bootsel-recovery`. The test CAP was removed.
-- F42DD9D07D6D2B07 runs normal max_crypto UF2 `95ab05e5…77eb` from
-  `20261213-0713-dr12-throw-cascade` (`CYCLE:PASS`, 18 runtime checks). The
-  diagnostic cascade regression passed and cleaned up its probe package; the
-  normal cycle preserved installed storage.
+- F42DD9D07D6D2B07 runs normal max_crypto UF2 `50753606…2274` from
+  `20261213-0720-dr12-legacy-self-store` (`CYCLE:PASS`). All 76 JCSystem
+  transaction controls passed with cleanup; the cycle preserved installed
+  storage. Direct legacy-storage replay remains unavailable.
 - 07E74C5D7A038DEC (reader suffix `01 00`) runs normal max_crypto UF2
   `9ad3c98d…9537` from `20261212-1955-ccid-abort` (`CYCLE:PASS`). The isolated
   source was `6f9c103c`; installed storage was preserved. Raw ABORT execution
