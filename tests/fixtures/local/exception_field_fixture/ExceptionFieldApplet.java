@@ -9,6 +9,7 @@ import javacard.framework.ISOException;
 import javacard.framework.JCSystem;
 import javacard.framework.PINException;
 import javacard.framework.UserException;
+import javacard.security.CryptoException;
 
 /**
  * RV-20261106-30: custom exceptions whose first instance field is a byte,
@@ -66,6 +67,7 @@ public final class ExceptionFieldApplet extends Applet {
 
   private static byte abortedReasonWrite(byte kind) {
     if (kind == 2) return (byte) new PINException((short) 0x1237).getReason();
+    if (kind == 3) return (byte) new CryptoException((short) 0x1238).getReason();
     CardException card = new UserException((short) 0xFEDC);
     CardRuntimeException runtime = new ISOException((short) 0xFEDC);
     JCSystem.beginTransaction();

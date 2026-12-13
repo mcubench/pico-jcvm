@@ -49182,3 +49182,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The image with the three native constructors runs and installs unchanged applets on the token.
 - Decision: The constructors are private and not callable by applets, so this shows no regression, not the constructors themselves. The token now runs the `d6c4a345` image. Independent review remains.
 - Artifacts/logs: `artifacts/logs/cycle-choupi-20261213T223205Z.log`, `artifacts/logs/exception-field-physical-20261213T223235Z.log`, `artifacts/logs/clean-checkout-d6c4a345-build-provenance.txt`
+
+## 2026-12-13 Native CryptoException constructor
+
+- Step-Id: `20261213-3800-native-exception-ctors`
+- Task: PROFILE-01 · INV-03 native API migration
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: `CryptoException.<init>(S)V` dispatches to a native function that delegates to the `CardRuntimeException` constructor, as the Service and Util exceptions do. Fixture INS `03` P1=3 builds one (reason `0x1238`); vectors in the emulator and physical exception-field wrappers.
+- Validation: `tools/test-exception-field-vpcd` pass=23 fail=0 (`8003030000` returns `389000`), `tools/test-sio-cross-aid-vpcd` 35/35, 11/11, 1/1, `tools/test-pqc-sio-vpcd` 2/2, `tools/test-javacardxsec-vpcd` exit 0. `./tools/build arm --profile max_crypto` exit 0 without C/C++ warnings. Inventory: native 362 to 363, concrete Java 304 to 303.
+- Result: One more constructor body leaves the ROM Java.
+- Decision: Behaviour-preserving, so no failing-first; the inventory shows the dispatch is native. A fixture importing `javacardx.biometry`, `javacardx.biometry1toN` or `javacardx.external` was refused at INSTALL with 6A88 on this ROM, so those three exception constructors were left untouched rather than migrated untested. Hardware run recorded separately; no flash-traffic measurement (no persistence change). Independent review remains.
+- Artifacts/logs: none

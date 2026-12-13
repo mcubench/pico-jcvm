@@ -2982,6 +2982,10 @@ void javacardx_framework_util_UtilException_init(jref_t receiver,
   javacard_framework_CardRuntimeException_init(receiver, reason);
 }
 
+void javacard_security_CryptoException_init(jref_t receiver, jshort_t reason) {
+  javacard_framework_CardRuntimeException_init(receiver, reason);
+}
+
 jshort_t javacard_framework_CardRuntimeException_getReason(jref_t receiver) {
   return requireFrameworkInstance(
              receiver, ROM_CLASS_EXPORT_TOKEN_JAVACARD_FRAMEWORK_CARDRUNTIMEEXCEPTION)

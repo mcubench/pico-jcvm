@@ -91,8 +91,8 @@ for kind in "${kinds[@]}"; do
              "K${kind}UNCAUGHT 6F00 " "K${kind}NEXT 9000 01")
 done
 # A reason written in an aborted transaction is kept (PROFILE-01 setReason).
-apdus+=("REASON_CARD=8003000000" "REASON_RUNTIME=8003010000" "PIN_INIT=8003020000")
-expected+=("REASON_CARD 9000 34" "REASON_RUNTIME 9000 34" "PIN_INIT 9000 37")
+apdus+=("REASON_CARD=8003000000" "REASON_RUNTIME=8003010000" "PIN_INIT=8003020000" "CRYPTO_INIT=8003030000")
+expected+=("REASON_CARD 9000 34" "REASON_RUNTIME 9000 34" "PIN_INIT 9000 37" "CRYPTO_INIT 9000 38")
 "${repo_root}/tools/env" javac -d "${repo_root}/build/apdu-timer" \
   "${repo_root}/tests/hardware/ApduTimer.java"
 timeout 120s "${repo_root}/tools/env" java -cp "${repo_root}/build/apdu-timer" ApduTimer \
