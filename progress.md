@@ -49230,3 +49230,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The native SecurityException constructor works on the token; the image with the other three runs unchanged applets.
 - Decision: The token now runs the `99adcb87` image. The other three constructors are not applet-callable, so this shows no regression for them. Independent review remains.
 - Artifacts/logs: `artifacts/logs/cycle-choupi-20261213T224759Z.log`, `artifacts/logs/exception-field-physical-20261213T224829Z.log`, `artifacts/logs/clean-checkout-99adcb87-build-provenance.txt`
+
+## 2026-12-13 Native PQC and KEM empty constructors
+
+- Step-Id: `20261213-4000-native-pqc-kem-ctors`
+- Task: PROFILE-01 · INV-03 native API migration
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: `KEM`, `KEMImpl`, `PQCKeyFactory` and `PQCKeyImpl` `<init>()V` (package-private, empty in the ROM sources) dispatch to empty native functions. The entries sit in `PQC_NATIVE_METHODS`, whose comment says the ROM always carries those packages.
+- Validation: `./tools/build arm --profile max_crypto` and `--profile baseline` both exit 0 without C/C++ warnings. Inventory: native 367 to 371, concrete Java 299 to 295 (same delta on the baseline build). `tools/test-pqc-sio-vpcd` 2/2, `tools/test-sio-cross-aid-vpcd` 35/35, 11/11, 1/1, `tools/test-exception-field-vpcd` 24/24, `tools/test-javacardxsec-vpcd` exit 0, `tests/unit/test_javacard_support.py` OK.
+- Result: Four more ROM Java bodies are gone, in a profile-independent list.
+- Decision: No failing-first (behaviour-preserving); the constructors are package-private so no applet can call them, and the evidence is the inventory delta plus the PQC suites still passing. Only baseline and max_crypto were built; other profiles share the same list. Hardware run recorded separately. Independent review remains.
+- Artifacts/logs: none

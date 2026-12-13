@@ -258,6 +258,10 @@ for _set in _MLDSA_SETS:
 # natives throw NO_SUCH_ALGORITHM for parameter sets the profile excludes.
 _KEM_SECRET = "Ljavacard/security/SecretKey;"
 PQC_NATIVE_METHODS = (
+    "javacardx/crypto/kem|KEM|KEM/<init>()V|instance",
+    "javacardx/crypto/kem|KEMImpl|KEMImpl/<init>()V|instance",
+    "javacardx/security/pqc|PQCKeyFactory|PQCKeyFactory/<init>()V|instance",
+    "javacardx/security/pqc|PQCKeyImpl|PQCKeyImpl/<init>()V|instance",
     "javacard/security|NamedParameterSpec|NamedParameterSpec/getInstance(S)"
     "Ljavacard/security/NamedParameterSpec;|static",
     "javacardx/crypto/kem|KEM|KEM/getInstance(SLjavacard/security/"

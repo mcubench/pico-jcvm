@@ -720,6 +720,10 @@ void java_lang_SecurityException_init(jref_t) {}
 void javacard_security_KeyBuilder_init(jref_t) {}
 void javacard_security_NamedParameterSpec_init(jref_t) {}
 void javacard_security_RandomDataProvider_init(jref_t) {}
+void javacardx_crypto_kem_KEM_init(jref_t) {}
+void javacardx_crypto_kem_KEMImpl_init(jref_t) {}
+void javacardx_security_pqc_PQCKeyFactory_init(jref_t) {}
+void javacardx_security_pqc_PQCKeyImpl_init(jref_t) {}
 void java_lang_IndexOutOfBoundsException_init(jref_t) {}
 void java_lang_ArrayIndexOutOfBoundsException_init(jref_t) {}
 void java_lang_NegativeArraySizeException_init(jref_t) {}
