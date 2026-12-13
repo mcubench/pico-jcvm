@@ -1,0 +1,870 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pico 2 JCVM · Development timeline</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #111518; --surface: #181e22; --raised: #1d252a; --line: #323c42;
+  --text: #edf2eb; --muted: #a3b2b4; --faint: #819298; --accent: #c9ef9d;
+  --rule: #a3b2b444; --selection: #dcf4ba18;
+  font: 15px/1.5 system-ui, sans-serif;
+}
+* { box-sizing: border-box }
+body { margin: 0; background: var(--bg); color: var(--text) }
+button, input { font: inherit }
+button, .file-control {
+  color: var(--text); background: var(--raised); border: 1px solid var(--line); cursor: pointer;
+  border-radius: 6px; padding: 6px 11px; white-space: nowrap;
+}
+button:hover, .file-control:hover { border-color: var(--faint) }
+button[aria-pressed="true"] { background: var(--accent); color: #182312; border-color: var(--accent) }
+button:disabled { opacity: .43; cursor: default }
+a { color: var(--accent) }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px }
+[hidden] { display: none !important }
+#app { max-width: 1580px; margin: auto; padding: clamp(18px, 4vw, 56px) }
+.page-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; margin-bottom: 23px }
+.project { margin: 0 0 7px; color: var(--accent); font: 600 12px/1.4 ui-monospace, monospace; letter-spacing: .12em; text-transform: uppercase }
+h1 { margin: 0; font-size: clamp(2.1rem, 5vw, 4rem); line-height: 1.03; letter-spacing: -.06em; font-weight: 690 }
+.subtitle { margin: 10px 0 0; color: var(--muted) }
+.file-control { display: inline-flex; flex: none; align-items: center; gap: 7px; position: relative; font-size: .85rem }
+.file-control:focus-within { outline: 2px solid var(--accent); outline-offset: 3px }
+.file-control input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer }
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 0 0 22px }
+.stat { margin: 0; padding: 12px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px }
+.stat dt { color: var(--muted); font-size: .79rem }
+.stat dd { margin: 3px 0 0; font-size: clamp(1.15rem, 3vw, 1.75rem); line-height: 1.15; font-weight: 650; letter-spacing: -.025em; font-variant-numeric: tabular-nums }
+.stat small { color: var(--faint); font-size: .7rem; font-weight: 500; letter-spacing: 0 }
+.workspace { display: grid; grid-template-columns: minmax(0, 1fr) 242px; gap: 12px; align-items: start }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; min-width: 0 }
+.toolbar { padding: 12px 14px; display: flex; justify-content: space-between; flex-wrap: wrap; align-items: center; gap: 9px; border-bottom: 1px solid var(--line) }
+.months, .pager { display: flex; align-items: center; flex-wrap: wrap; gap: 5px }
+.months button, .pager button { font-size: .78rem; padding: 4px 8px }
+.pager input { width: 135px; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 5px; padding: 3px 6px; font-size: .8rem }
+.scroll { overflow-x: auto; overscroll-behavior-x: contain }
+.timeline { --label: 200px; min-width: 748px; padding: 0 13px 10px 0 }
+.track { display: grid; grid-template-columns: var(--label) minmax(0, 1fr); min-height: 24px; align-items: stretch }
+.track-label { padding: 3px 9px 3px 14px; display: flex; align-items: center; min-width: 0; line-height: 1.18; font-size: .74rem; color: var(--muted); position: sticky; left: 0; z-index: 5; background: var(--surface) }
+.track-label strong { color: var(--text); font-weight: 625 }
+.plot { position: relative; min-width: 0; isolation: isolate; overflow: hidden }
+.plot::before { content: ""; pointer-events: none; position: absolute; z-index: 1; inset-block: 0; left: var(--day-left, -6%); width: var(--day-width); background: var(--selection) }
+.plot::after { content: ""; pointer-events: none; position: absolute; z-index: 2; inset-block: 0; left: calc(var(--day-left, -6%) + var(--day-width) / 2); border-left: 1px solid #d5efbd64 }
+.month-line { position: absolute; inset-block: 0; border-left: 1px dashed #82959791; z-index: 3; pointer-events: none }
+.group-title { margin: 0; padding: 9px 14px 5px; color: var(--accent); font-size: .73rem; font-weight: 650; border-top: 1px solid var(--line) }
+.track.calendar { min-height: 41px }
+.calendar .track-label { font: .7rem ui-monospace, monospace; color: var(--faint) }
+.month-name, .date-tick { position: absolute; z-index: 3; pointer-events: none; font-variant-numeric: tabular-nums }
+.month-name { top: 4px; padding-left: 5px; font-size: .77rem; font-weight: 680 }
+.date-tick { bottom: 3px; transform: translateX(-50%); font-size: .63rem; color: var(--muted) }
+.metric { min-height: 113px }
+.metric .track-label { align-items: start; flex-direction: column; padding-top: 9px; gap: 5px }
+.metric .track-label small { color: var(--faint); font-size: .64rem }
+.track + .metric { margin-top: 4px }
+.gridline { position: absolute; inset-inline: 0; border-top: 1px solid var(--rule); pointer-events: none; z-index: 0 }
+.grid-value { position: absolute; right: 6px; transform: translateY(50%); color: var(--faint); font: .63rem ui-monospace, monospace }
+.columns { position: absolute; inset: 4px 0 0; display: grid; grid-template-columns: repeat(var(--day-count), minmax(0, 1fr)); z-index: 2 }
+.column { display: flex; flex-direction: column-reverse; justify-content: flex-start; padding-inline: 13%; min-width: 0; cursor: crosshair }
+.column.is-selected { box-shadow: inset 0 -2px var(--accent) }
+.segment { background: var(--ink); width: 100%; height: var(--bar-height); flex-shrink: 0 }
+.segment:last-child { border-radius: 2px 2px 0 0 }
+.missing { height: 6px; background: repeating-linear-gradient(130deg, #80929370 0 1px, transparent 1px 3px) }
+.zero { height: 2px; background: var(--ink) }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 6px 14px 9px; color: var(--muted); font-size: .68rem }
+.legend span { display: inline-flex; align-items: center; gap: 5px }
+.swatch { width: 9px; height: 9px; display: inline-block; flex: none; background: var(--ink); border-radius: 2px }
+.swatch.hatch { background: repeating-linear-gradient(130deg, #809293 0 1px, transparent 1px 3px) }
+.band {
+  position: absolute; z-index: 4; left: var(--left); width: var(--width); top: 5px; height: 14px;
+  background: color-mix(in srgb, var(--ink) 48%, var(--surface)); border: 0; border-radius: 3px; padding: 0; cursor: pointer;
+}
+.band:hover, .band:focus-visible { background: var(--ink) }
+.band:focus-visible { outline-offset: 0 }
+.band.phase { height: 11px; top: 7px; background: var(--ink); clip-path: polygon(0 11%, calc(100% - 6px) 11%, calc(100% - 6px) 0, 100% 50%, calc(100% - 6px) 100%, calc(100% - 6px) 89%, 0 89%); border-radius: 0 }
+.band.ongoing, .band.inferred { background: repeating-linear-gradient(135deg, var(--ink) 0 3px, color-mix(in srgb, var(--ink) 45%, var(--surface)) 3px 6px) }
+.band.supplied { background: var(--ink); opacity: .85 }
+.band.review { background: transparent; border: 2px solid var(--ink) }
+.model-group { color: var(--faint); font-size: .66rem; font-weight: 620; padding-top: 5px }
+.windows { min-height: 49px }
+.event-mark { position: absolute; z-index: 4; left: var(--left); top: var(--top); transform: translateX(-50%); padding: 0 3px; min-width: 15px; color: #f3bb91; background: var(--surface); border: 0; font-size: .92rem; line-height: 1 }
+.event-mark span { display: block; font-size: .58rem; line-height: 1.2; color: var(--muted); white-space: nowrap }
+.event-mark > span { margin-top: 2px }
+.event-mark.align-end { transform: translateX(-100%) }
+.event-mark.align-start { transform: none }
+.event-mark:hover { color: var(--text); background: var(--raised) }
+.detail { padding: 14px; position: sticky; top: 12px }
+.detail h2 { margin: 0; font-size: 1.13rem; line-height: 1.25; letter-spacing: -.015em }
+.detail h3 { margin: 13px 0 4px; color: var(--accent); font-size: .71rem; text-transform: uppercase; letter-spacing: .075em }
+.detail dl { margin: 0; font-size: .76rem; font-variant-numeric: tabular-nums }
+.detail dl div { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 1px 0 }
+.detail dt { color: var(--muted); display: inline-flex; align-items: center; gap: 6px }
+.detail dd { margin: 0; text-align: right }
+.detail ul { margin: 0; padding: 0; list-style: none; font-size: .74rem }
+.detail li { padding: 3px 0; overflow-wrap: anywhere }
+.detail small { color: var(--faint) }
+.annotation { margin: 0 0 6px; font-size: .74rem }
+.annotation strong { display: block }
+.annotation a { text-underline-offset: 2px }
+.sources { padding: 10px 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: .74rem }
+.sources summary { cursor: pointer; color: var(--text) }
+.sources p { margin: 5px 0 0 }
+.sources ul { margin: 8px 0 3px; padding-left: 1.2em }
+.error { color: #ffc29b }
+@media (max-width: 1050px) { .workspace { grid-template-columns: minmax(0, 1fr) 205px } .timeline { --label: 178px } }
+@media (max-width: 890px) { .workspace { grid-template-columns: 1fr } .detail { position: static; grid-row: 1 } .detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px } }
+@media (max-width: 510px) { .page-head { flex-wrap: wrap; gap: 11px } .stats { grid-template-columns: repeat(2, 1fr) } .timeline { --label: 160px } }
+</style>
+</head>
+<body>
+<main id="app">
+  <header class="page-head">
+    <div><p class="project">Pico 2 JCVM</p><h1>Development timeline</h1><p class="subtitle" id="range"></p></div>
+    <label class="file-control">Load updated report <span aria-hidden="true">↗</span><input id="report-file" type="file" accept=".md,text/markdown,text/plain"></label>
+  </header>
+  <div class="stats" id="stats" aria-label="Selected period totals"></div>
+  <p id="file-error" class="error" role="alert" hidden></p>
+  <div class="workspace">
+    <section class="panel" aria-label="Development timeline charts">
+      <div class="toolbar">
+        <div class="months" id="months" role="group" aria-label="Time range"></div>
+        <div class="pager">
+          <button type="button" id="previous" aria-label="Previous day">←</button>
+          <input type="date" id="day" aria-label="Selected day">
+          <button type="button" id="next" aria-label="Next day">→</button>
+        </div>
+      </div>
+      <div class="scroll" tabindex="0" role="region" aria-label="Scrollable timeline"><div id="timeline" class="timeline"></div></div>
+      <details class="sources">
+        <summary>Source and counting rules</summary>
+        <p><a href="progress_analysis.md">Read the analysis</a> <span id="snapshot"></span></p>
+        <p>Minutes sum recorded task durations and may overlap across tasks. Hatched ticks indicate days with no recorded minutes. Tests count logged validation records by environment, including failures. A record can contribute to both testing series. Provisional entries are excluded from totals.</p>
+        <ul id="windows-index" aria-label="Windows campaign annotations"></ul>
+      </details>
+    </section>
+    <aside class="panel detail" id="detail" aria-label="Selected day details"></aside>
+  </div>
+  <noscript>Enable JavaScript to explore the timeline. <a href="progress_analysis.md">Read the analysis</a>.</noscript>
+</main>
+<script type="text/plain" id="embedded-report">
+# Pico 2 JCVM development progress
+
+**2026-10-09 to 2026-12-12 · 65 calendar days · 4,218 Git commits.**
+
+Commit mix by primary category is 533 implementation, 231 fix, 291 debugging, 658 testing, 2,332 documentation, 173 maintenance. The progress log contains 1,903 unique task records with recorded minutes and 1,125 with no usable duration. The validation log identifies 720 simulator and 572 local physical-token test records. A record can appear in both testing totals.
+
+## Milestones
+
+Draw arrows from start to end. An empty end date denotes an ongoing phase. Use the cutoff as its visible endpoint. Release dates come from the tags. November 24 contains both the v0.2 release and the start of PQC development.
+
+| Start | End | Milestone | Repository evidence |
+| --- | --- | --- | --- |
+| 2026-10-09 | 2026-11-05 | Initial functional implementation | `v0.1` · `77cc73d35a54` |
+| 2026-11-05 | 2026-11-24 | Improved stability and garbage collection | `v0.2` · `03506787549a` · [release notes](../RELEASE_NOTES_v0.2.md) |
+| 2026-11-24 | 2026-11-29 | PQC cryptography and Java Card 3.2 preview | `46e8316a` (backend), `85342a92` (specification), `v0.3` · `c6445d7dbae6` · [release notes](../RELEASE_NOTES_v0.3.md) |
+| 2026-12-06 |  | Security-focused review (kimi-k3) and fixes | [Kimi review](review_kimi_20261205.md), [aggregation](review_claude_kimi_glm53_aggregated_20261206.md), `95cbbe21` |
+
+## External Windows testing
+
+Use a separate annotation lane. The status applies to the named scope. Dates reflect the recorded evidence or bundle preparation when the execution date is unavailable.
+
+| Date | Status | Event | Repository evidence |
+| --- | --- | --- | --- |
+| 2026-10-24 | Staged | First symmetric and asymmetric Windows bundles | [`symm-crypto-windows-only-package`](../progress.md#L11185) |
+| 2026-11-03 | Partial | Reader activation and GPPro APDU exchange on Windows | [`ac01-windows-gppro-evidence-20261103`](../progress.md#L21243), `c6a38d4b772c` |
+| 2026-11-21 | Staged | v0.2-rc1 max_crypto external test candidate | [`20261121-1534-release-candidate-v0.2-rc1`](../progress.md#L33412), `81c7ac5d0d86` |
+| 2026-11-26 | Partial | Returned jc32 PQC support and performance evidence | `87c2b44ff002` |
+| 2026-11-29 | Verified | Exact v0.3 normal image Windows campaign | [`20261129-1923-v03-normal-windows-return`](../progress.md#L35386), `11f88847a912` |
+| 2026-12-05 | Verified | Focused DELETE, reconnect retry, and scoped jc32 PQC | [`20261205-1017-windows-delete-reconnect-return`](../progress.md#L42178), `1e0395b6e2e5`, `dbd661aa7e21`, `5a13c1e2fc54` |
+
+## Daily commits
+
+Stack the six categories and use Total in the tooltip. Use Month start for dashed month separators. Dates use Git author timestamps in Europe/Prague. Each reachable commit contributes once. Classification uses conventional prefixes, subject wording, and changed paths. Evidence backfill and documentation commits count here.
+
+| Date | Month start | Total | Implementation | Fix | Debugging | Testing | Documentation | Maintenance |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-09 |  | 55 | 11 | 13 | 0 | 2 | 27 | 2 |
+| 2026-10-10 |  | 66 | 7 | 2 | 3 | 1 | 49 | 4 |
+| 2026-10-11 |  | 141 | 21 | 9 | 7 | 1 | 96 | 7 |
+| 2026-10-12 |  | 20 | 9 | 0 | 0 | 0 | 11 | 0 |
+| 2026-10-13 |  | 2 | 0 | 0 | 1 | 0 | 1 | 0 |
+| 2026-10-14 |  | 98 | 13 | 6 | 0 | 3 | 73 | 3 |
+| 2026-10-15 |  | 61 | 2 | 2 | 1 | 5 | 47 | 4 |
+| 2026-10-16 |  | 78 | 8 | 3 | 0 | 10 | 52 | 5 |
+| 2026-10-17 |  | 70 | 5 | 6 | 1 | 3 | 51 | 4 |
+| 2026-10-18 |  | 84 | 26 | 3 | 1 | 5 | 49 | 0 |
+| 2026-10-19 |  | 95 | 15 | 3 | 0 | 16 | 58 | 3 |
+| 2026-10-20 |  | 42 | 2 | 5 | 0 | 4 | 31 | 0 |
+| 2026-10-21 |  | 31 | 1 | 6 | 0 | 0 | 21 | 3 |
+| 2026-10-22 |  | 7 | 2 | 0 | 0 | 1 | 3 | 1 |
+| 2026-10-23 |  | 35 | 4 | 1 | 0 | 10 | 19 | 1 |
+| 2026-10-24 |  | 44 | 9 | 2 | 0 | 3 | 29 | 1 |
+| 2026-10-25 |  | 143 | 8 | 6 | 3 | 19 | 102 | 5 |
+| 2026-10-26 |  | 37 | 11 | 0 | 0 | 3 | 23 | 0 |
+| 2026-10-27 |  | 60 | 9 | 5 | 0 | 10 | 36 | 0 |
+| 2026-10-28 |  | 18 | 2 | 2 | 0 | 0 | 14 | 0 |
+| 2026-10-29 |  | 79 | 15 | 1 | 0 | 0 | 63 | 0 |
+| 2026-10-30 |  | 181 | 24 | 9 | 2 | 9 | 131 | 6 |
+| 2026-10-31 |  | 122 | 11 | 7 | 0 | 14 | 80 | 10 |
+| 2026-11-01 | yes | 108 | 15 | 3 | 1 | 12 | 71 | 6 |
+| 2026-11-02 |  | 126 | 17 | 2 | 0 | 15 | 88 | 4 |
+| 2026-11-03 |  | 106 | 10 | 5 | 2 | 15 | 72 | 2 |
+| 2026-11-04 |  | 93 | 22 | 9 | 0 | 3 | 56 | 3 |
+| 2026-11-05 |  | 69 | 5 | 4 | 1 | 5 | 48 | 6 |
+| 2026-11-06 |  | 157 | 12 | 9 | 9 | 41 | 79 | 7 |
+| 2026-11-07 |  | 143 | 12 | 9 | 2 | 22 | 98 | 0 |
+| 2026-11-08 |  | 99 | 12 | 8 | 3 | 10 | 65 | 1 |
+| 2026-11-09 |  | 53 | 1 | 2 | 1 | 8 | 41 | 0 |
+| 2026-11-10 |  | 27 | 0 | 9 | 2 | 2 | 14 | 0 |
+| 2026-11-11 |  | 94 | 3 | 7 | 0 | 20 | 63 | 1 |
+| 2026-11-12 |  | 130 | 4 | 8 | 2 | 17 | 97 | 2 |
+| 2026-11-13 |  | 43 | 2 | 10 | 2 | 13 | 12 | 4 |
+| 2026-11-14 |  | 48 | 4 | 6 | 1 | 11 | 24 | 2 |
+| 2026-11-15 |  | 38 | 0 | 4 | 1 | 5 | 28 | 0 |
+| 2026-11-16 |  | 4 | 1 | 0 | 0 | 1 | 2 | 0 |
+| 2026-11-17 |  | 72 | 9 | 5 | 1 | 11 | 31 | 15 |
+| 2026-11-18 |  | 61 | 6 | 0 | 1 | 7 | 40 | 7 |
+| 2026-11-19 |  | 23 | 6 | 0 | 0 | 6 | 10 | 1 |
+| 2026-11-20 |  | 33 | 10 | 4 | 0 | 6 | 12 | 1 |
+| 2026-11-21 |  | 64 | 17 | 1 | 0 | 15 | 30 | 1 |
+| 2026-11-22 |  | 13 | 4 | 0 | 2 | 1 | 6 | 0 |
+| 2026-11-23 |  | 3 | 3 | 0 | 0 | 0 | 0 | 0 |
+| 2026-11-24 |  | 17 | 5 | 2 | 0 | 1 | 8 | 1 |
+| 2026-11-25 |  | 15 | 3 | 0 | 0 | 6 | 5 | 1 |
+| 2026-11-26 |  | 24 | 4 | 0 | 1 | 1 | 14 | 4 |
+| 2026-11-27 |  | 31 | 7 | 1 | 0 | 15 | 6 | 2 |
+| 2026-11-28 |  | 68 | 8 | 6 | 0 | 19 | 26 | 9 |
+| 2026-11-29 |  | 65 | 10 | 3 | 0 | 15 | 26 | 11 |
+| 2026-11-30 |  | 73 | 17 | 5 | 1 | 22 | 20 | 8 |
+| 2026-12-01 | yes | 109 | 21 | 1 | 5 | 43 | 34 | 5 |
+| 2026-12-02 |  | 2 | 0 | 0 | 0 | 0 | 2 | 0 |
+| 2026-12-03 |  | 87 | 5 | 1 | 61 | 13 | 6 | 1 |
+| 2026-12-04 |  | 93 | 11 | 0 | 69 | 10 | 2 | 1 |
+| 2026-12-05 |  | 128 | 0 | 0 | 99 | 17 | 11 | 1 |
+| 2026-12-06 |  | 16 | 6 | 3 | 0 | 3 | 2 | 2 |
+| 2026-12-07 |  | 7 | 4 | 0 | 0 | 1 | 2 | 0 |
+| 2026-12-08 |  | 17 | 5 | 2 | 0 | 5 | 5 | 0 |
+| 2026-12-09 |  | 14 | 4 | 1 | 0 | 3 | 5 | 1 |
+| 2026-12-10 |  | 59 | 9 | 3 | 1 | 20 | 26 | 0 |
+| 2026-12-11 |  | 114 | 9 | 4 | 1 | 61 | 37 | 2 |
+| 2026-12-12 |  | 103 | 15 | 3 | 3 | 38 | 42 | 2 |
+
+## Daily work and local testing
+
+Dates use the progress heading. Minutes sum recorded task durations, including historical bare-minute shorthand on dated records with a timing field. A blank Minutes cell means no recorded duration. A zero means an explicit recorded zero. Timing gaps, ranges, and test-runtime-only entries contribute no minutes. Summed task effort can overlap. Records counts distinct steps after excluding reference-only backfills. Simulator and Physical count validation records with evidence of a test execution, including failed runs. These counts are conservative text classifications. They can miss evidence written in an unusual format. Windows events appear in their own table.
+
+| Date | Records | Timed records | Missing minutes | Minutes | Simulator | Physical |
+| --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-09 | 25 | 0 | 25 |  | 0 | 0 |
+| 2026-10-10 | 40 | 0 | 40 |  | 0 | 10 |
+| 2026-10-11 | 71 | 0 | 71 |  | 0 | 32 |
+| 2026-10-12 | 10 | 0 | 10 |  | 0 | 9 |
+| 2026-10-13 | 1 | 0 | 1 |  | 0 | 0 |
+| 2026-10-14 | 49 | 0 | 49 |  | 5 | 11 |
+| 2026-10-15 | 37 | 0 | 37 |  | 11 | 9 |
+| 2026-10-16 | 45 | 0 | 45 |  | 14 | 3 |
+| 2026-10-17 | 35 | 0 | 35 |  | 5 | 14 |
+| 2026-10-18 | 42 | 0 | 42 |  | 22 | 9 |
+| 2026-10-19 | 45 | 0 | 45 |  | 17 | 6 |
+| 2026-10-20 | 22 | 0 | 22 |  | 3 | 9 |
+| 2026-10-21 | 60 | 0 | 60 |  | 10 | 10 |
+| 2026-10-22 | 78 | 0 | 78 |  | 28 | 4 |
+| 2026-10-23 | 26 | 0 | 26 |  | 8 | 9 |
+| 2026-10-24 | 25 | 0 | 25 |  | 5 | 7 |
+| 2026-10-25 | 70 | 0 | 70 |  | 10 | 19 |
+| 2026-10-26 | 16 | 0 | 16 |  | 7 | 5 |
+| 2026-10-27 | 32 | 5 | 27 | 96 | 11 | 5 |
+| 2026-10-28 | 9 | 9 | 0 | 151 | 3 | 3 |
+| 2026-10-29 | 39 | 39 | 0 | 572 | 17 | 4 |
+| 2026-10-30 | 99 | 98 | 1 | 931 | 25 | 28 |
+| 2026-10-31 | 59 | 59 | 0 | 745 | 17 | 14 |
+| 2026-11-01 | 56 | 56 | 0 | 721 | 22 | 11 |
+| 2026-11-02 | 72 | 72 | 0 | 1179 | 15 | 21 |
+| 2026-11-03 | 58 | 58 | 0 | 1043 | 18 | 19 |
+| 2026-11-04 | 43 | 42 | 1 | 1092 | 19 | 9 |
+| 2026-11-05 | 41 | 35 | 6 | 663 | 17 | 9 |
+| 2026-11-06 | 91 | 91 | 0 | 1003 | 38 | 6 |
+| 2026-11-07 | 112 | 112 | 0 | 1001 | 32 | 4 |
+| 2026-11-08 | 67 | 67 | 0 | 1089 | 19 | 7 |
+| 2026-11-09 | 31 | 31 | 0 | 714 | 10 | 1 |
+| 2026-11-10 | 22 | 21 | 1 | 1043 | 10 | 1 |
+| 2026-11-11 | 58 | 58 | 0 | 774 | 11 | 3 |
+| 2026-11-12 | 69 | 69 | 0 | 907 | 14 | 6 |
+| 2026-11-13 | 41 | 41 | 0 | 648 | 13 | 3 |
+| 2026-11-14 | 48 | 48 | 0 | 839 | 3 | 4 |
+| 2026-11-15 | 35 | 35 | 0 | 434 | 3 | 0 |
+| 2026-11-16 | 4 | 4 | 0 | 205 | 3 | 1 |
+| 2026-11-17 | 71 | 71 | 0 | 796 | 8 | 14 |
+| 2026-11-18 | 60 | 59 | 1 | 783 | 6 | 6 |
+| 2026-11-19 | 22 | 22 | 0 | 625 | 4 | 13 |
+| 2026-11-20 | 32 | 28 | 4 | 402 | 11 | 4 |
+| 2026-11-21 | 62 | 53 | 9 | 338 | 24 | 3 |
+| 2026-11-22 | 13 | 12 | 1 | 90 | 2 | 3 |
+| 2026-11-23 | 3 | 1 | 2 | 53 | 1 | 2 |
+| 2026-11-24 | 16 | 11 | 5 | 200 | 1 | 3 |
+| 2026-11-25 | 15 | 14 | 1 | 350 | 3 | 2 |
+| 2026-11-26 | 24 | 21 | 3 | 150 | 5 | 3 |
+| 2026-11-27 | 32 | 3 | 29 | 76 | 2 | 7 |
+| 2026-11-28 | 44 | 43 | 1 | 709 | 6 | 4 |
+| 2026-11-29 | 66 | 66 | 0 | 1434 | 15 | 20 |
+| 2026-11-30 | 85 | 82 | 3 | 1669 | 18 | 32 |
+| 2026-12-01 | 107 | 9 | 98 | 70 | 23 | 30 |
+| 2026-12-02 | 2 | 1 | 1 | 1 | 0 | 0 |
+| 2026-12-03 | 86 | 41 | 45 | 91 | 11 | 0 |
+| 2026-12-04 | 95 | 82 | 13 | 118 | 14 | 1 |
+| 2026-12-05 | 130 | 30 | 100 | 35 | 13 | 0 |
+| 2026-12-06 | 16 | 0 | 16 |  | 7 | 9 |
+| 2026-12-07 | 5 | 0 | 5 |  | 5 | 5 |
+| 2026-12-08 | 14 | 0 | 14 |  | 8 | 7 |
+| 2026-12-09 | 14 | 1 | 13 | 62 | 4 | 3 |
+| 2026-12-10 | 60 | 49 | 11 | 390 | 6 | 15 |
+| 2026-12-11 | 94 | 78 | 16 | 613 | 41 | 35 |
+| 2026-12-12 | 77 | 76 | 1 | 524 | 17 | 26 |
+
+## Model periods
+
+Use one lane for the shared Claude + GPT label and separate version lanes within Claude, GPT, and Open-weight Kimi. Dates are inclusive. Overlapping rows can be shown concurrently. October 9–13 has one user-supplied label, with no per-commit attribution. Through November 9, planning and review point to that same pair, and implementation and fixes point to GPT5.6-Luna. Other unclassified observations from October 14 through November 10 are assigned to GPT5.6-Luna. Explicit progress and commit labels take precedence. Counts represent distinct progress steps plus trailer-labeled commits with no linked step. The Kimi review observation on December 6 is sourced from the review linked in Milestones. The supplied period has no observation count.
+
+| Start | End | Family | Model | Attribution | Observations |
+| --- | --- | --- | --- | --- | --- |
+| 2026-10-09 | 2026-10-13 | Claude + GPT | GPT6-sol + Claude Opus 5.4 | Supplied |  |
+| 2026-10-14 | 2026-11-10 | GPT | GPT5.6-Luna | Inferred | 1348 |
+| 2026-10-14 | 2026-10-14 | Claude + GPT | GPT6-sol + Claude Opus 5.4 | Inferred | 1 |
+| 2026-10-17 | 2026-10-17 | Claude + GPT | GPT6-sol + Claude Opus 5.4 | Inferred | 1 |
+| 2026-10-19 | 2026-10-19 | Claude + GPT | GPT6-sol + Claude Opus 5.4 | Inferred | 1 |
+| 2026-10-21 | 2026-10-23 | Claude + GPT | GPT6-sol + Claude Opus 5.4 | Inferred | 3 |
+| 2026-10-30 | 2026-11-03 | Claude + GPT | GPT6-sol + Claude Opus 5.4 | Inferred | 8 |
+| 2026-11-05 | 2026-11-08 | Claude + GPT | GPT6-sol + Claude Opus 5.4 | Inferred | 18 |
+| 2026-11-10 | 2026-11-10 | Claude | Claude Opus 5.5 | Logged | 1 |
+| 2026-11-13 | 2026-11-15 | Claude | Claude Opus 5.5 | Logged | 14 |
+| 2026-11-17 | 2026-11-21 | Claude | Claude Opus 5.5 | Logged | 114 |
+| 2026-11-23 | 2026-12-02 | Claude | Claude Opus 5.5 | Logged | 275 |
+| 2026-12-08 | 2026-12-12 | Claude | Claude Opus 5.5 | Logged | 208 |
+| 2026-11-11 | 2026-11-12 | GPT | GPT-6 | Logged | 70 |
+| 2026-11-14 | 2026-11-15 | GPT | GPT-6 | Logged | 54 |
+| 2026-11-21 | 2026-11-24 | GPT | GPT-6 | Logged | 62 |
+| 2026-11-26 | 2026-11-29 | GPT | GPT-6 | Logged | 99 |
+| 2026-12-01 | 2026-12-05 | GPT | GPT-6 | Logged | 330 |
+| 2026-12-08 | 2026-12-09 | GPT | GPT-6 | Logged | 2 |
+| 2026-12-11 | 2026-12-12 | GPT | GPT-6 | Logged | 81 |
+| 2026-11-12 | 2026-11-14 | GPT | GPT-6 (Codex) | Logged | 74 |
+| 2026-11-17 | 2026-11-18 | GPT | GPT-6 (Codex) | Logged | 34 |
+| 2026-12-10 | 2026-12-10 | GPT | GPT-6 (Codex) | Logged | 3 |
+| 2026-11-12 | 2026-11-12 | GPT | GPT-6.1 (Codex) | Logged | 45 |
+| 2026-11-12 | 2026-11-12 | GPT | GPT-6.1-sol | Logged | 2 |
+| 2026-11-14 | 2026-11-17 | GPT | GPT-6.1-sol | Logged | 59 |
+| 2026-11-17 | 2026-11-17 | Claude | Claude Sonnet 5.5 | Logged | 30 |
+| 2026-11-23 | 2026-11-24 | Claude | Claude Sonnet 5.5 | Logged | 4 |
+| 2026-12-06 | 2026-12-09 | Claude | Claude Sonnet 5.5 | Logged | 33 |
+| 2026-11-30 | 2026-11-30 | GPT | GPT-6.2 | Logged | 10 |
+| 2026-12-04 | 2026-12-04 | Unknown | Unknown | Unknown | 1 |
+| 2026-12-06 | 2026-12-06 | Open-weight Kimi | Kimi | Review document | 1 |
+| 2026-12-08 | 2026-12-09 | Open-weight Kimi | Kimi | Logged | 4 |
+
+## Daily model observations
+
+| Date | Family | Model | Attribution | Observations |
+| --- | --- | --- | --- | --- |
+| 2026-10-14 | GPT | GPT5.6-Luna | Inferred | 48 |
+| 2026-10-14 | Claude + GPT | GPT6-sol + Claude Opus 5.4 | Inferred | 1 |
+| 2026-10-15 | GPT | GPT5.6-Luna | Inferred | 37 |
+| 2026-10-16 | GPT | GPT5.6-Luna | Inferred | 45 |
+| 2026-10-17 | GPT | GPT5.6-Luna | Inferred | 34 |
+| 2026-10-17 | Claude + GPT | GPT6-sol + Claude Opus 5.4 | Inferred | 1 |
+| 2026-10-18 | GPT | GPT5.6-Luna | Inferred | 42 |
+| 2026-10-19 | GPT | GPT5.6-Luna | Inferred | 44 |
+| 2026-10-19 | Claude + GPT | GPT6-sol + Claude Opus 5.4 | Inferred | 1 |
+| 2026-10-20 | GPT | GPT5.6-Luna | Inferred | 22 |
+| 2026-10-21 | GPT | GPT5.6-Luna | Inferred | 59 |
+| 2026-10-21 | Claude + GPT | GPT6-sol + Claude Opus 5.4 | Inferred | 1 |
+| 2026-10-22 | GPT | GPT5.6-Luna | Inferred | 77 |
+| 2026-10-22 | Claude + GPT | GPT6-sol + Claude Opus 5.4 | Inferred | 1 |
+| 2026-10-23 | GPT | GPT5.6-Luna | Inferred | 25 |
+| 2026-10-23 | Claude + GPT | GPT6-sol + Claude Opus 5.4 | Inferred | 1 |
+| 2026-10-24 | GPT | GPT5.6-Luna | Inferred | 25 |
+| 2026-10-25 | GPT | GPT5.6-Luna | Inferred | 70 |
+| 2026-10-26 | GPT | GPT5.6-Luna | Inferred | 16 |
+| 2026-10-27 | GPT | GPT5.6-Luna | Inferred | 32 |
+| 2026-10-28 | GPT | GPT5.6-Luna | Inferred | 9 |
+| 2026-10-29 | GPT | GPT5.6-Luna | Inferred | 39 |
+| 2026-10-30 | GPT | GPT5.6-Luna | Inferred | 98 |
+| 2026-10-30 | Claude + GPT | GPT6-sol + Claude Opus 5.4 | Inferred | 1 |
+| 2026-10-31 | GPT | GPT5.6-Luna | Inferred | 58 |
+| 2026-10-31 | Claude + GPT | GPT6-sol + Claude Opus 5.4 | Inferred | 1 |
+| 2026-11-01 | GPT | GPT5.6-Luna | Inferred | 55 |
+| 2026-11-01 | Claude + GPT | GPT6-sol + Claude Opus 5.4 | Inferred | 1 |
+| 2026-11-02 | GPT | GPT5.6-Luna | Inferred | 69 |
+| 2026-11-02 | Claude + GPT | GPT6-sol + Claude Opus 5.4 | Inferred | 3 |
+| 2026-11-03 | GPT | GPT5.6-Luna | Inferred | 56 |
+| 2026-11-03 | Claude + GPT | GPT6-sol + Claude Opus 5.4 | Inferred | 2 |
+| 2026-11-04 | GPT | GPT5.6-Luna | Inferred | 43 |
+| 2026-11-05 | GPT | GPT5.6-Luna | Inferred | 39 |
+| 2026-11-05 | Claude + GPT | GPT6-sol + Claude Opus 5.4 | Inferred | 2 |
+| 2026-11-06 | GPT | GPT5.6-Luna | Inferred | 79 |
+| 2026-11-06 | Claude + GPT | GPT6-sol + Claude Opus 5.4 | Inferred | 12 |
+| 2026-11-07 | GPT | GPT5.6-Luna | Inferred | 110 |
+| 2026-11-07 | Claude + GPT | GPT6-sol + Claude Opus 5.4 | Inferred | 2 |
+| 2026-11-08 | GPT | GPT5.6-Luna | Inferred | 65 |
+| 2026-11-08 | Claude + GPT | GPT6-sol + Claude Opus 5.4 | Inferred | 2 |
+| 2026-11-09 | GPT | GPT5.6-Luna | Inferred | 31 |
+| 2026-11-10 | Claude | Claude Opus 5.5 | Logged | 1 |
+| 2026-11-10 | GPT | GPT5.6-Luna | Inferred | 21 |
+| 2026-11-11 | GPT | GPT-6 | Logged | 58 |
+| 2026-11-12 | GPT | GPT-6 | Logged | 12 |
+| 2026-11-12 | GPT | GPT-6 (Codex) | Logged | 10 |
+| 2026-11-12 | GPT | GPT-6.1 (Codex) | Logged | 45 |
+| 2026-11-12 | GPT | GPT-6.1-sol | Logged | 2 |
+| 2026-11-13 | Claude | Claude Opus 5.5 | Logged | 2 |
+| 2026-11-13 | GPT | GPT-6 (Codex) | Logged | 39 |
+| 2026-11-14 | Claude | Claude Opus 5.5 | Logged | 10 |
+| 2026-11-14 | GPT | GPT-6 | Logged | 16 |
+| 2026-11-14 | GPT | GPT-6 (Codex) | Logged | 25 |
+| 2026-11-14 | GPT | GPT-6.1-sol | Logged | 5 |
+| 2026-11-15 | Claude | Claude Opus 5.5 | Logged | 2 |
+| 2026-11-15 | GPT | GPT-6 | Logged | 38 |
+| 2026-11-15 | GPT | GPT-6.1-sol | Logged | 7 |
+| 2026-11-16 | GPT | GPT-6.1-sol | Logged | 4 |
+| 2026-11-17 | Claude | Claude Opus 5.5 | Logged | 7 |
+| 2026-11-17 | Claude | Claude Sonnet 5.5 | Logged | 30 |
+| 2026-11-17 | GPT | GPT-6 (Codex) | Logged | 1 |
+| 2026-11-17 | GPT | GPT-6.1-sol | Logged | 43 |
+| 2026-11-18 | Claude | Claude Opus 5.5 | Logged | 33 |
+| 2026-11-18 | GPT | GPT-6 (Codex) | Logged | 33 |
+| 2026-11-19 | Claude | Claude Opus 5.5 | Logged | 22 |
+| 2026-11-20 | Claude | Claude Opus 5.5 | Logged | 33 |
+| 2026-11-21 | Claude | Claude Opus 5.5 | Logged | 19 |
+| 2026-11-21 | GPT | GPT-6 | Logged | 45 |
+| 2026-11-22 | GPT | GPT-6 | Logged | 13 |
+| 2026-11-23 | Claude | Claude Opus 5.5 | Logged | 1 |
+| 2026-11-23 | Claude | Claude Sonnet 5.5 | Logged | 1 |
+| 2026-11-23 | GPT | GPT-6 | Logged | 2 |
+| 2026-11-24 | Claude | Claude Opus 5.5 | Logged | 12 |
+| 2026-11-24 | Claude | Claude Sonnet 5.5 | Logged | 3 |
+| 2026-11-24 | GPT | GPT-6 | Logged | 2 |
+| 2026-11-25 | Claude | Claude Opus 5.5 | Logged | 15 |
+| 2026-11-26 | Claude | Claude Opus 5.5 | Logged | 9 |
+| 2026-11-26 | GPT | GPT-6 | Logged | 17 |
+| 2026-11-27 | Claude | Claude Opus 5.5 | Logged | 5 |
+| 2026-11-27 | GPT | GPT-6 | Logged | 27 |
+| 2026-11-28 | Claude | Claude Opus 5.5 | Logged | 19 |
+| 2026-11-28 | GPT | GPT-6 | Logged | 26 |
+| 2026-11-29 | Claude | Claude Opus 5.5 | Logged | 39 |
+| 2026-11-29 | GPT | GPT-6 | Logged | 29 |
+| 2026-11-30 | Claude | Claude Opus 5.5 | Logged | 75 |
+| 2026-11-30 | GPT | GPT-6.2 | Logged | 10 |
+| 2026-12-01 | Claude | Claude Opus 5.5 | Logged | 99 |
+| 2026-12-01 | GPT | GPT-6 | Logged | 8 |
+| 2026-12-02 | Claude | Claude Opus 5.5 | Logged | 1 |
+| 2026-12-02 | GPT | GPT-6 | Logged | 1 |
+| 2026-12-03 | GPT | GPT-6 | Logged | 87 |
+| 2026-12-04 | GPT | GPT-6 | Logged | 104 |
+| 2026-12-04 | Unknown | Unknown | Unknown | 1 |
+| 2026-12-05 | GPT | GPT-6 | Logged | 130 |
+| 2026-12-06 | Claude | Claude Sonnet 5.5 | Logged | 17 |
+| 2026-12-06 | Open-weight Kimi | Kimi | Review document | 1 |
+| 2026-12-07 | Claude | Claude Sonnet 5.5 | Logged | 5 |
+| 2026-12-08 | Claude | Claude Opus 5.5 | Logged | 3 |
+| 2026-12-08 | Claude | Claude Sonnet 5.5 | Logged | 9 |
+| 2026-12-08 | GPT | GPT-6 | Logged | 1 |
+| 2026-12-08 | Open-weight Kimi | Kimi | Logged | 2 |
+| 2026-12-09 | Claude | Claude Opus 5.5 | Logged | 9 |
+| 2026-12-09 | Claude | Claude Sonnet 5.5 | Logged | 2 |
+| 2026-12-09 | GPT | GPT-6 | Logged | 1 |
+| 2026-12-09 | Open-weight Kimi | Kimi | Logged | 2 |
+| 2026-12-10 | Claude | Claude Opus 5.5 | Logged | 58 |
+| 2026-12-10 | GPT | GPT-6 (Codex) | Logged | 3 |
+| 2026-12-11 | Claude | Claude Opus 5.5 | Logged | 66 |
+| 2026-12-11 | GPT | GPT-6 | Logged | 50 |
+| 2026-12-12 | Claude | Claude Opus 5.5 | Logged | 72 |
+| 2026-12-12 | GPT | GPT-6 | Logged | 31 |
+
+## Model metadata conflicts
+
+None found.
+
+## Provisional worktree entries
+
+The working copy differs from the committed snapshot. These entries are outside the daily totals.
+
+| Date | Worktree change | Step | Recorded model | Minutes |
+| --- | --- | --- | --- | --- |
+| 2026-12-12 | Added or edited | 20261212-1433-rv03-zero-depth | Kimi | 21 |
+| 2026-12-12 | Added or edited | 20261212-1647-rv40-crypto-reset | Kimi | 168 |
+
+## Continuation checkpoint
+
+From the repository root, run `python3 tools/extract-progress-analysis.py --previous docs/progress_analysis.md --output docs/progress_analysis.md`. The previous checkpoint pins the progress blob and Git ancestry. Git commit totals update from the new range. The extractor streams the progress index again to account for amendments, late evidence, and links across the cutoff. An invalid checkpoint falls back to a full extraction. The snapshot pins HEAD before any report-only commit. Pass `--committed-only` for a report that excludes the provisional working-copy comparison.
+
+```json
+{
+  "schema": 1,
+  "head": "a9cd86ef981ff8a5503ef6670f87bc88bf115259",
+  "head_committer_time": "2026-12-12T17:09:51+01:00",
+  "calendar_timezone": "Europe/Prague",
+  "last_day": "2026-12-12",
+  "progress": {
+    "sha256": "2e9b7912103fe2bb4b7789f83b51350771bafcdad9f3f71619eed03a81425e6e",
+    "bytes": 5165207,
+    "lines": 47103,
+    "blob": "3004bc2072582b16ae8f0a3764bb2279a0837347",
+    "last_record": {
+      "date": "2026-12-12",
+      "title": "Bind the BasicService P1 and P2 accessors to native dispatch 13 min",
+      "step_id": "20261212-1603-native-basic-service-parameters",
+      "line": 47093
+    }
+  },
+  "release_tags": {
+    "v0.1": {
+      "date": "2026-11-05",
+      "commit": "77cc73d35a54f4aa0701e8cba4138fce26a63aa4"
+    },
+    "v0.2": {
+      "date": "2026-11-24",
+      "commit": "03506787549a4a68e2355024512d3a8345a8f024"
+    },
+    "v0.3": {
+      "date": "2026-11-29",
+      "commit": "c6445d7dbae67b550454485da3bac4de20544c30"
+    }
+  },
+  "provisional_progress": {
+    "sha256": "d4440ed6110ed7a3c605d8b56fe0c35879d14513d1cf456796b26c5ffbe6f818",
+    "bytes": 5169778,
+    "lines": 47128
+  },
+  "commit_table_sha256": "50624b6c3a0dd02a23fe4c8a0e5237d79f9e764321ece59a815aa3342762eced"
+}
+```
+</script>
+<script>
+"use strict";
+
+const byId = id => document.getElementById(id);
+const esc = value => String(value).replace(/[&<>"']/g, char => ({
+  "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+})[char]);
+const fmt = new Intl.NumberFormat("en");
+const dateFormatter = options => new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", ...options });
+const dateLabel = (date, options) => dateFormatter(options).format(new Date(date + "T00:00:00Z"));
+const shortDate = date => dateLabel(date, { day: "numeric", month: "short" });
+const longDate = date => dateLabel(date, { day: "numeric", month: "long", year: "numeric" });
+const COLORS = {
+  Implementation: "#b1d87f", Fix: "#e9ab70", Debugging: "#de91aa", Testing: "#84bde0",
+  Documentation: "#758f9b", Maintenance: "#b8a8cf", Minutes: "#d0e690",
+  Simulator: "#79b8db", Physical: "#c399e6", "Claude + GPT": "#e0b384",
+  Claude: "#ef9f82", GPT: "#a6ce7b", "Open-weight Kimi": "#b7a3ed", Unknown: "#8d9da2"
+};
+const commitTypes = ["Implementation", "Fix", "Debugging", "Testing", "Documentation", "Maintenance"];
+const monthKey = day => day.slice(0, 7);
+
+function parseReport(markdown) {
+  function section(name) {
+    return markdown.match(new RegExp("^## " + name + "\\s*\\n([\\s\\S]*?)(?=^## |(?![\\s\\S]))", "m"))?.[1] ?? "";
+  }
+  function rows(name) {
+    const [header, , ...lines] = section(name).split(/\r?\n/).filter(line => /^\|.*\|\s*$/.test(line));
+    const cells = line => line.trim().slice(1, -1).split("|").map(cell => cell.trim().replace(/&#124;/g, "|"));
+    return header ? lines.map(line => Object.fromEntries(cells(header).map((key, index) => [key, cells(line)[index]]))) : [];
+  }
+  const work = new Map(rows("Daily work and local testing").map(row => [row.Date, row]));
+  const days = rows("Daily commits").map(row => {
+    const date = row.Date;
+    const activity = work.get(date);
+    const commits = Object.fromEntries(commitTypes.map(key => [key, Number(row[key])]));
+    if (!activity || !/^\d{4}-\d{2}-\d{2}$/.test(date) || Object.values(commits).some(value => !Number.isInteger(value) || value < 0)) {
+      throw new Error("The daily commit and work tables contain an incomplete row.");
+    }
+    const minutes = activity.Minutes === "" ? null : Number(activity.Minutes);
+    const tests = { Simulator: Number(activity.Simulator), Physical: Number(activity.Physical) };
+    const total = Object.values(commits).reduce((sum, count) => sum + count, 0);
+    if (total !== Number(row.Total) || [minutes, ...Object.values(tests)].some(value => value !== null && (!Number.isInteger(value) || value < 0))) {
+      throw new Error("A daily total is inconsistent with the source table.");
+    }
+    return { date, commits, total, minutes, tests, missing: Number(activity["Missing minutes"]), timed: Number(activity["Timed records"]) };
+  });
+  if (!days.length || days.some((day, i) => i && (Date.parse(day.date) - Date.parse(days[i - 1].date)) !== 86400000)) {
+    throw new Error("Load a progress-analysis report with one row per calendar day.");
+  }
+  const checkpoint = section("Continuation checkpoint").match(/```json\s*([\s\S]*?)```/);
+  const snapshot = checkpoint ? JSON.parse(checkpoint[1]) : {};
+  return {
+    days, snapshot, milestones: rows("Milestones"), windows: rows("External Windows testing"),
+    periods: rows("Model periods"), models: rows("Daily model observations"),
+    provisional: rows("Provisional worktree entries")
+  };
+}
+
+function evidence(source) {
+  return esc(source).replace(/\[([^\]]+)\]\(([^)]+)\)/g, (original, label, url) => {
+    // Reports can be loaded from disk. Allow only local Markdown references.
+    if (!/^(?:\.\.\/)?[\w./%-]+\.md(?:#[\w-]+)?$/.test(url)) return original;
+    return '<a href="' + url + '">' + label.replace(/`/g, "") + "</a>";
+  }).replace(/`([^`]+)`/g, "<code>$1</code>");
+}
+
+let report;
+let activeMonth = "";
+let selected;
+let shownDays = [];
+let plottedDay;
+let charts;
+const number = value => fmt.format(value);
+const monthLabel = month => dateLabel(month + "-01", { month: "long", year: "numeric" });
+const first = () => report.days[0].date;
+const last = () => report.days.at(-1).date;
+const rangeLabel = days => shortDate(days[0].date) + " – " + longDate(days.at(-1).date);
+const swatch = key => '<i class="swatch" aria-hidden="true" style="--ink:' + COLORS[key] + '"></i>';
+const legend = keys => '<div class="legend">' + keys.map(key => '<span>' + swatch(key) + esc(key) + "</span>").join("") + "</div>";
+const familyColor = name => COLORS[name] ?? COLORS.Unknown;
+
+function totals(days) {
+  return days.reduce((sum, day) => ({
+    commits: sum.commits + day.total,
+    minutes: sum.minutes + (day.minutes ?? 0),
+    recorded: sum.recorded + (day.minutes !== null ? 1 : 0),
+    simulator: sum.simulator + day.tests.Simulator,
+    physical: sum.physical + day.tests.Physical
+  }), { commits: 0, minutes: 0, recorded: 0, simulator: 0, physical: 0 });
+}
+
+function renderStats() {
+  const values = totals(shownDays);
+  const cards = [
+    ["Commits", number(values.commits), shownDays.length + " days"],
+    ["Recorded work", values.recorded ? number(values.minutes) : "—", values.recorded ? "min · " + values.recorded + " days with data" : "no recorded minutes"],
+    ["Simulator", number(values.simulator), "test records"],
+    ["Local tokens", number(values.physical), "test records"]
+  ];
+  byId("stats").innerHTML = cards.map(([label, total, unit]) => '<dl class="stat"><dt>' + label +
+    "</dt><dd>" + total + " <small>" + unit + "</small></dd></dl>").join("");
+}
+
+function track(label, content, className = "", description = "") {
+  return '<div class="track ' + className + '"><div class="track-label">' + label +
+    '</div><div class="plot"' + (description ? ' role="img" aria-label="' + esc(description) + '"' : "") + ">" +
+    charts.lines + content + "</div></div>";
+}
+
+function interval(start, end) {
+  if (end < charts.first || start > charts.last) return null;
+  const left = start <= charts.first ? 0 : charts.index.get(start);
+  const right = end >= charts.last ? shownDays.length - 1 : charts.index.get(end);
+  if (left === undefined || right === undefined) return null;
+  return { left, right, day: shownDays[left].date };
+}
+const percent = day => 100 * day / shownDays.length;
+
+function band(start, end, label, color, className, target = start) {
+  const clipped = interval(start, end);
+  if (!clipped) return "";
+  const day = target >= charts.first && target <= charts.last ? target : clipped.day;
+  return '<button type="button" class="band ' + className + '" data-date="' + day + '" title="' + esc(label) +
+    '" aria-label="' + esc(label) + '" style="--left:' + percent(clipped.left) + "%;--width:" +
+    percent(clipped.right - clipped.left + 1) + "%;--ink:" + color + '"></button>';
+}
+
+function metric(title, unit, keys, valuesFor) {
+  const values = shownDays.map(valuesFor);
+  const max = Math.max(...values.map(group => group ? group.reduce((a, b) => a + b, 0) : 0));
+  const order = Math.pow(10, Math.floor(Math.log10(Math.max(1, max)) - .5));
+  const scale = Math.max(2, Math.ceil(max / (2 * order)) * 2 * order);
+  const ticks = [0, scale / 2, scale];
+  const bars = values.map((value, i) => {
+    let fill = value === null ? '<span class="missing"></span>' : "";
+    if (value) {
+      fill = value.map((num, j) => num ? '<span class="segment" style="--ink:' + COLORS[keys[j]] +
+        ";--bar-height:" + 100 * num / scale + '%"></span>' : "").join("");
+      if (!fill && title === "Recorded work") fill = '<span class="zero" style="--ink:' + COLORS.Minutes + '"></span>';
+    }
+    return '<div class="column" data-date="' + shownDays[i].date + '">' + fill + "</div>";
+  }).join("");
+  const numbers = ticks.map(tick => '<span class="grid-value" style="bottom:' + (4 + 90 * tick / scale) + '%">' + number(tick) + "</span>").join("");
+  const rules = ticks.map(tick => '<i class="gridline" style="bottom:' + (100 * tick / scale) + '%"></i>').join("");
+  return track("<strong>" + title + "</strong><small>" + unit + "</small>" + numbers,
+    '<div class="columns">' + rules + bars + "</div>", "metric", title + " by day. Use the date picker to inspect exact values.");
+}
+
+function drawTimeline() {
+  charts = {
+    first: shownDays[0].date, last: shownDays.at(-1).date,
+    index: new Map(shownDays.map((day, i) => [day.date, i])),
+    lines: shownDays.map((day, i) => day.date.endsWith("-01") && i ?
+      '<i class="month-line" style="left:' + percent(i) + '%"></i>' : "").join("")
+  };
+  const root = byId("timeline");
+  root.style.setProperty("--day-count", shownDays.length);
+  root.style.setProperty("--day-width", percent(1) + "%");
+  const calendar = shownDays.map((day, i) => {
+    const monthStart = i === 0 || day.date.endsWith("-01");
+    const tick = i % (shownDays.length > 42 ? 6 : shownDays.length > 14 ? 3 : 1) === 0;
+    return (monthStart ? '<span class="month-name" style="left:' + percent(i) + '%">' +
+      monthLabel(monthKey(day.date)) + "</span>" : "") +
+      (tick ? '<span class="date-tick" style="left:' + percent(i + .5) + '%">' + Number(day.date.slice(-2)) + "</span>" : "");
+  }).join("");
+  const phaseColors = ["#9bbc77", "#72aca2", "#dbbd79", "#b3a1de"];
+  const phases = report.milestones.map((row, i) => {
+    const end = row.End || last();
+    const label = row.Milestone + " · " + shortDate(row.Start) + " – " + (row.End ? shortDate(end) : "ongoing");
+    return track(esc(row.Milestone), band(row.Start, end, label, phaseColors[i % phaseColors.length],
+      row.End ? "phase" : "phase ongoing", row.End || row.Start));
+  }).join("");
+  const windows = report.windows.filter(row => charts.index.has(row.Date)).map((row, i) => {
+    const index = charts.index.get(row.Date);
+    const label = row.Event + " · " + row.Status + " · " + shortDate(row.Date);
+    const align = index === 0 ? " align-start" : index === shownDays.length - 1 ? " align-end" : "";
+    return '<button type="button" class="event-mark' + align + '" data-date="' + row.Date + '" title="' + esc(label) + '" aria-label="' +
+      esc(label) + '" style="--top:' + (i % 2 ? 25 : 2) + 'px;--left:' + percent(index + .5) +
+      '%">↓<span aria-hidden="true">' + esc(shortDate(row.Date) + " · " + row.Status) + "</span></button>";
+  }).join("");
+  const modelGroups = new Map();
+  for (const row of report.periods) {
+    if (!modelGroups.has(row.Family)) modelGroups.set(row.Family, new Map());
+    const names = modelGroups.get(row.Family);
+    if (!names.has(row.Model)) names.set(row.Model, []);
+    names.get(row.Model).push(row);
+  }
+  const models = [...modelGroups].map(([family, names]) =>
+    track('<span class="model-group">' + esc(family) + "</span>", "") +
+    [...names].map(([model, periods]) => track(esc(model), periods.map(row => {
+      const mode = { Inferred: "inferred", Supplied: "supplied", "Review document": "review" }[row.Attribution] ?? "";
+      const label = model + " · " + row.Attribution + " · " + shortDate(row.Start) + " – " + shortDate(row.End);
+      return band(row.Start, row.End, label, familyColor(family), mode);
+    }).join(""))).join("")
+  ).join("");
+  root.innerHTML = track("Europe/Prague", calendar, "calendar") +
+    '<h2 class="group-title">Project milestones</h2>' + phases + track("External Windows tests", windows, "windows") +
+    '<h2 class="group-title">Development and validation</h2>' +
+    metric("Daily commits", "Git commits", commitTypes, day => commitTypes.map(key => day.commits[key])) +
+    legend(commitTypes) +
+    metric("Recorded work", "minutes", ["Minutes"], day => day.minutes === null ? null : [day.minutes]) +
+    '<div class="legend"><span><i class="swatch hatch" aria-hidden="true"></i>No recorded duration</span></div>' +
+    metric("Local testing", "validation records", ["Simulator", "Physical"], day => [day.tests.Simulator, day.tests.Physical]) +
+    legend(["Simulator", "Physical"]) +
+    '<h2 class="group-title">Model usage</h2>' + models +
+    '<div class="legend"><span>Solid · logged or supplied</span><span>Striped · inferred</span><span>Outline · review document</span></div>';
+}
+
+function keyValues(lines) {
+  return "<dl>" + lines.map(([key, value, color]) => "<div><dt>" + (color ? swatch(color) : "") + esc(key) +
+    "</dt><dd>" + esc(value) + "</dd></div>").join("") + "</dl>";
+}
+
+function showDay(date) {
+  const pos = charts.index.get(date);
+  if (pos === undefined || plottedDay === date) return;
+  plottedDay = date;
+  const day = shownDays[pos];
+  const root = byId("timeline");
+  root.style.setProperty("--day-left", percent(pos) + "%");
+  root.querySelectorAll(".column.is-selected").forEach(element => element.classList.remove("is-selected"));
+  root.querySelectorAll('.column[data-date="' + date + '"]').forEach(element => element.classList.add("is-selected"));
+  const events = report.windows.filter(entry => entry.Date === date);
+  const modelRows = report.models.filter(entry => entry.Date === date);
+  const supplied = report.periods.filter(entry => entry.Attribution === "Supplied" && entry.Start <= date && date <= entry.End);
+  const models = [
+    ...supplied.map(entry => [entry.Model, "Supplied"]),
+    ...modelRows.map(entry => [entry.Model, entry.Attribution + " · " + entry.Observations])
+  ];
+  const provisional = report.provisional.filter(row => row.Date === date);
+  const milestone = report.milestones.filter(entry => (entry.End || entry.Start) === date);
+  byId("detail").innerHTML =
+    '<p class="project">' + (date === selected ? "Selected day" : "Day preview") + "</p><h2>" + longDate(date) + "</h2>" +
+    '<div class="detail-grid"><section><h3>Commits · ' + number(day.total) + "</h3>" +
+    keyValues(commitTypes.map(key => [key, number(day.commits[key]), key])) + "</section>" +
+    "<section><h3>Work and testing</h3>" + keyValues([
+      ["Recorded work", day.minutes === null ? "—" : number(day.minutes) + " min"],
+      ["Tasks with duration", number(day.timed)],
+      ["Without duration", number(day.missing)],
+      ["Simulator", number(day.tests.Simulator), "Simulator"],
+      ["Local tokens", number(day.tests.Physical), "Physical"]
+    ]) + "</section><section><h3>Models</h3>" +
+    (models.length ? "<ul>" + models.map(([model, info]) => "<li>" + esc(model) + "<br><small>" +
+      esc(info) + "</small></li>").join("") + "</ul>" : "<small>No model observation</small>") + "</section>" +
+    (events.length || milestone.length || provisional.length ? "<section><h3>Annotations</h3>" +
+      milestone.map(row => '<p class="annotation"><strong>' + esc(row.Milestone) + "</strong>" +
+        evidence(row["Repository evidence"]) + "</p>").join("") +
+      events.map(row => '<p class="annotation"><strong>' + esc(row.Event) + "</strong>" +
+        esc(row.Status) + " · " + evidence(row["Repository evidence"]) + "</p>").join("") +
+      provisional.map(row => '<p class="annotation"><strong>Provisional · ' + esc(row["Recorded model"] || row["Worktree change"]) + "</strong>" +
+        esc(row.Step) + (row.Minutes ? " · " + esc(row.Minutes) + " min" : "") + "</p>").join("") + "</section>" : "") + "</div>";
+}
+
+function pin(date) {
+  selected = date;
+  plottedDay = null;
+  byId("day").value = date;
+  byId("previous").disabled = date === charts.first;
+  byId("next").disabled = date === charts.last;
+  showDay(date);
+}
+
+function setRange(month, date = selected) {
+  activeMonth = month;
+  shownDays = month ? report.days.filter(day => monthKey(day.date) === month) : report.days;
+  const dateInput = byId("day");
+  dateInput.min = shownDays[0].date;
+  dateInput.max = shownDays.at(-1).date;
+  const months = ["", ...new Set(report.days.map(day => monthKey(day.date)))];
+  byId("months").innerHTML = months.map(value => '<button type="button" data-month="' + value + '" aria-pressed="' +
+    (value === month) + '">' + (value ? monthLabel(value) : "All dates") + "</button>").join("");
+  renderStats();
+  drawTimeline();
+  pin(charts.index.has(date) ? date : charts.first);
+}
+
+function load(markdown) {
+  report = parseReport(markdown);
+  byId("range").textContent = rangeLabel(report.days) + " · " + report.days.length + " calendar days";
+  byId("snapshot").textContent = report.snapshot.head ? "· Snapshot " + report.snapshot.head.slice(0, 12) : "";
+  byId("windows-index").innerHTML = report.windows.map(row => "<li><strong>" + shortDate(row.Date) + "</strong> · " +
+    esc(row.Event) + " · " + esc(row.Status) + " · " + evidence(row["Repository evidence"]) + "</li>").join("");
+  setRange("", last());
+}
+
+function move(delta) {
+  const day = shownDays[charts.index.get(selected) + delta];
+  if (day) pin(day.date);
+}
+
+byId("months").addEventListener("click", event => {
+  const button = event.target.closest("[data-month]");
+  if (!button) return;
+  setRange(button.dataset.month);
+  byId("months").querySelector('[aria-pressed="true"]').focus();
+});
+byId("day").addEventListener("change", event => {
+  if (charts.index.has(event.target.value)) pin(event.target.value);
+  else event.target.value = selected;
+});
+byId("previous").addEventListener("click", () => move(-1));
+byId("next").addEventListener("click", () => move(1));
+byId("timeline").addEventListener("pointerover", event => {
+  const target = event.target.closest(".column");
+  if (target && event.pointerType !== "touch") showDay(target.dataset.date);
+});
+byId("timeline").addEventListener("pointerleave", () => showDay(selected));
+byId("timeline").addEventListener("click", event => {
+  const target = event.target.closest("[data-date]");
+  if (target) pin(target.dataset.date);
+});
+byId("report-file").addEventListener("change", async event => {
+  const file = event.target.files[0];
+  if (!file) return;
+  const display = byId("file-error");
+  try {
+    load(await file.text());
+    display.hidden = true;
+  } catch (error) {
+    display.textContent = "Could not load report. " + error.message;
+    display.hidden = false;
+  } finally {
+    event.target.value = "";
+  }
+});
+
+load(byId("embedded-report").textContent);
+</script>
+</body>
+</html>
