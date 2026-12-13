@@ -357,7 +357,7 @@ reconnect repeat passed on `683cb68b`).
 - [x] APDUException, ISOException and SystemException constructors use native
   dispatch (`20261213-0828-framework-exception-constructors`).
   (`20261213-0825-cardruntimeexception-native`).
-- [ ] Preserve CardException reason writes across transaction abort. The
+- [ ] Preserve CardException reason writes across transaction abort. **Fixed (`20261213-3500-cardexception-reason-abort`), awaiting hardware flash-traffic evidence and independent review.** The
   existing setter rolls back 1234 to FEDC in the RMI abort probe. Correct
   the write semantics during migration and verify normal hardware and
   profiling flash traffic (`20261213-0822-cardexception-abort-oracle`).

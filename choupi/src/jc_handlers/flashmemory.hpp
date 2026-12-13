@@ -224,6 +224,12 @@ public:
   /// value. Use only for scalar state the API excludes from transactions.
   static void setPersistentFieldDurable_Byte(const fs::Tag &tag,
                                              const jbyte_t value);
+  /// Same for a short field (exception reason, excluded from transactions).
+  static void setPersistentFieldDurable_Short(const fs::Tag &tag,
+                                              const jshort_t value);
+  static void setPersistentFieldDurableRecord(const fs::Tag &tag,
+                                              const uint8_t *data,
+                                              size_t data_length);
   /// Get short data store in flash memory.
   static const jshort_t getPersistentField_Short(const fs::Tag &tag);
   /// Set short data store in flash memory.

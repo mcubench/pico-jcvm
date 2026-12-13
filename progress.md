@@ -49098,3 +49098,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The remaining RV-02 sub-items, allocation failure and timeout through multiple nested callbacks, now have emulator coverage.
 - Decision: New coverage, so no failing-first regression; no firmware source changed. Both injections need a test-hooks PC build and have no physical counterpart. The fixture CAPs changed, so the physical nested wrapper loads different (functionally equal) CAPs; it was not re-run in this step. The timeout reaching the caller as a catchable exception is recorded for the reviewer. Independent review remains.
 - Artifacts/logs: `artifacts/logs/review-20261207b-native-sio-nested-faults-emulator.log`
+
+## 2026-12-13 CardException reason writes survive transaction abort
+
+- Step-Id: `20261213-3500-cardexception-reason-abort`
+- Task: PROFILE-01 · CardException/CardRuntimeException `setReason` semantics · INV-03, INV-07, INV-14
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: `setReason(S)V` of `CardException` and `CardRuntimeException` is native (`jni.cpp`) and writes through the new `JC_Instance::setField_ShortDurable`, which keeps the value on abort the way `setField_ByteDurable` does for OwnerPIN: persistent instances go through `setPersistentFieldDurable_Short`, and a volatile undo snapshot is patched. `setPersistentFieldDurable_Byte` and the new short variant share `setPersistentFieldDurableRecord` (the scalar before-image buffer is now three bytes). Fixture `ExceptionFieldApplet` INS `03` and two vectors in `tools/test-exception-field-vpcd`.
+- Validation: Failing first: with the native entries removed, `8003000000` returned `DC9000` (restored by abort; expected `349000`), rc=1. With the fix: `TEST:SUMMARY pass=21 fail=0`. `tools/test-persistent-transaction` fail=0, `tests/unit/test_javacard_support.py` 19 OK, `tools/test-sio-cross-aid-vpcd` 35/35, 11/11, 1/1, `./tools/build arm --profile max_crypto` exit 0 without C/C++ warnings.
+- Result: A reason written in a transaction that aborts is kept, as the Java Card API requires.
+- Decision: Not yet run on the token. `CHOUPI:FS_APDU` `sync_bytes`/`journal_bytes` not measured: the change adds one durable record write (three bytes, committed at once) per `setReason` on a persistent exception, where the ROM Java body wrote one transactional field record. The durable byte path used by OwnerPIN was refactored without a behaviour change. Independent review remains.
+- Artifacts/logs: `artifacts/logs/exception-field-vpcd-*.log`

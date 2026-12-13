@@ -718,6 +718,27 @@ void JC_Instance::setField_ByteDurable(const uint16_t index,
   }
 }
 
+void JC_Instance::setField_ShortDurable(const uint16_t index,
+                                        const jshort_t value) {
+  if (this->isPersistent()) {
+    (void)this->getFields();
+  }
+  jc_field_t &field = this->fields->at(index);
+  require_field_type(field.type, FieldType::FIELD_TYPE_SHORT);
+  if (this->isPersistent()) {
+    fs::Tag tag =
+        FlashMemory_Handler::computeTag(this->recomputeOriginalTag(), index);
+    FlashMemory_Handler::setPersistentFieldDurable_Short(tag, value);
+  }
+  field.type = FieldType::FIELD_TYPE_SHORT;
+  field.value = static_cast<jword_t>(value);
+  // The reason never takes part in a transaction: keep it on abort.
+  if (auto *saved = FlashMemory_Handler::findVolatileUndo(this)) {
+    std::memcpy(saved->data() + index * sizeof(jc_field_t), &field,
+                sizeof(jc_field_t));
+  }
+}
+
 /**
  * Set short field from object.
  *

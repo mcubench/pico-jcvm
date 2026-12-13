@@ -3,14 +3,20 @@ package exfield;
 import javacard.framework.APDU;
 import javacard.framework.Applet;
 import javacard.framework.ISO7816;
+import javacard.framework.CardException;
+import javacard.framework.CardRuntimeException;
 import javacard.framework.ISOException;
+import javacard.framework.JCSystem;
+import javacard.framework.UserException;
 
 /**
  * RV-20261106-30: custom exceptions whose first instance field is a byte,
  * short, int or reference. INS 01 P1=kind P2=mode throws one:
  * mode 0 catches it by its exact class, mode 1 by RuntimeException, and
  * mode 2 leaves it uncaught (the card answers 6F00). INS 02 answers 01 so a
- * following APDU can be checked.
+ * following APDU can be checked. INS 03 P1=0 (CardException) or 1
+ * (CardRuntimeException) writes a new reason inside a transaction and aborts it;
+ * the reason is outside transactions, so the answer is its new low byte (34).
  */
 public final class ExceptionFieldApplet extends Applet {
   static final class ByteFirst extends RuntimeException {
@@ -57,6 +63,16 @@ public final class ExceptionFieldApplet extends Applet {
     }
   }
 
+  private static byte abortedReasonWrite(byte kind) {
+    CardException card = new UserException((short) 0xFEDC);
+    CardRuntimeException runtime = new ISOException((short) 0xFEDC);
+    JCSystem.beginTransaction();
+    if (kind == 0) card.setReason((short) 0x1234);
+    else runtime.setReason((short) 0x1234);
+    JCSystem.abortTransaction();
+    return (byte) (kind == 0 ? card.getReason() : runtime.getReason());
+  }
+
   public void process(APDU apdu) {
     if (selectingApplet()) return;
     byte[] buffer = apdu.getBuffer();
@@ -85,6 +101,9 @@ public final class ExceptionFieldApplet extends Applet {
         break;
       case 0x02:
         result = 1;
+        break;
+      case 0x03:
+        result = abortedReasonWrite(kind);
         break;
       default:
         ISOException.throwIt(ISO7816.SW_INS_NOT_SUPPORTED);

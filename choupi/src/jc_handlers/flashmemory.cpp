@@ -2637,17 +2637,29 @@ void FlashMemory_Handler::setPersistentField_Byte(const fs::Tag &tag,
 
 void FlashMemory_Handler::setPersistentFieldDurable_Byte(const fs::Tag &tag,
                                                          const jbyte_t value) {
+  const uint8_t data[] = {FieldType::FIELD_TYPE_BYTE,
+                          static_cast<uint8_t>(value)};
+  setPersistentFieldDurableRecord(tag, data, sizeof(data));
+}
+
+void FlashMemory_Handler::setPersistentFieldDurable_Short(const fs::Tag &tag,
+                                                          const jshort_t value) {
+  const uint8_t data[] = {FieldType::FIELD_TYPE_SHORT, HIGH_BYTE_SHORT(value),
+                          LOW_BYTE_SHORT(value)};
+  setPersistentFieldDurableRecord(tag, data, sizeof(data));
+}
+
+void FlashMemory_Handler::setPersistentFieldDurableRecord(
+    const fs::Tag &tag, const uint8_t *data, const size_t data_length) {
   if (persistent_write_recovery_required) {
     throw Exceptions::IOException;
   }
-  const uint8_t data[] = {FieldType::FIELD_TYPE_BYTE,
-                          static_cast<uint8_t>(value)};
   // Before-image of the staged record. If the commit fails, it goes back into
   // staging so no later sync, commit or rollback publishes the new value (an
   // OwnerPIN retry count must stay charged; daily review 2026-12-11 #1).
   // DR-12-OWNERPIN-RAM: nothing here may allocate outside a recovery scope,
-  // or low RAM panics a PIN check. A byte record fits a fixed buffer.
-  std::array<uint8_t, sizeof(data)> previous{};
+  // or low RAM panics a PIN check. A scalar record fits a fixed buffer.
+  std::array<uint8_t, 3> previous{};
   uint32_t previous_length = 0;
   const bool previous_existed = fs_exists(tag.value, tag.len) != 0;
   if (previous_existed) {
@@ -2674,7 +2686,7 @@ void FlashMemory_Handler::setPersistentFieldDurable_Byte(const fs::Tag &tag,
 #endif
     for (auto &snapshot : persistent_write_snapshots) {
       if (tags_equal(snapshot.tag, tag) && snapshot.existed) {
-        snapshot.data.reserve(sizeof(data));
+        snapshot.data.reserve(data_length);
       }
     }
   } catch (const std::bad_alloc &) {
@@ -2684,7 +2696,7 @@ void FlashMemory_Handler::setPersistentFieldDurable_Byte(const fs::Tag &tag,
     throw Exceptions::SystemException;
   }
   throw_persistent_write_status(
-      fs_write(tag.value, tag.len, data, sizeof(data)));
+      fs_write(tag.value, tag.len, data, data_length));
   bool commit_failed = false;
 #if defined(PC_VERSION) && defined(CHOUPI_ENABLE_TEST_HOOKS)
   // Set by the OwnerPIN restore hook: this commit fails as without a journal.
@@ -2715,7 +2727,7 @@ void FlashMemory_Handler::setPersistentFieldDurable_Byte(const fs::Tag &tag,
   // record created by the transaction must still disappear on abort.
   for (auto &snapshot : persistent_write_snapshots) {
     if (tags_equal(snapshot.tag, tag) && snapshot.existed) {
-      snapshot.data.assign(data, data + sizeof(data));
+      snapshot.data.assign(data, data + data_length);
     }
   }
 }

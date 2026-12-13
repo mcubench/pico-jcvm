@@ -2908,6 +2908,25 @@ jshort_t javacard_framework_CardException_getReason(jref_t receiver) {
           ROM_FIELD_INDEX_JAVACARD_FRAMEWORK_CARDEXCEPTION_CARDEXCEPTION_REASON);
 }
 
+// The reason field is outside the transaction facility (Java Card API: it does
+// not take part in transactions), so an abort must not restore an older value.
+void javacard_framework_CardException_setReason(jref_t receiver, jshort_t reason) {
+  requireFrameworkInstance(
+      receiver, ROM_CLASS_EXPORT_TOKEN_JAVACARD_FRAMEWORK_CARDEXCEPTION)
+      ->setField_ShortDurable(
+          ROM_FIELD_INDEX_JAVACARD_FRAMEWORK_CARDEXCEPTION_CARDEXCEPTION_REASON,
+          reason);
+}
+
+void javacard_framework_CardRuntimeException_setReason(jref_t receiver,
+                                                       jshort_t reason) {
+  requireFrameworkInstance(
+      receiver, ROM_CLASS_EXPORT_TOKEN_JAVACARD_FRAMEWORK_CARDRUNTIMEEXCEPTION)
+      ->setField_ShortDurable(
+          ROM_FIELD_INDEX_JAVACARD_FRAMEWORK_CARDRUNTIMEEXCEPTION_CARDRUNTIMEEXCEPTION_REASON,
+          reason);
+}
+
 void javacard_framework_CardRuntimeException_init(jref_t receiver, jshort_t reason) {
   initializeRuntimeExceptionReason(
       receiver, ROM_CLASS_EXPORT_TOKEN_JAVACARD_FRAMEWORK_CARDRUNTIMEEXCEPTION, reason);
