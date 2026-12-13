@@ -1051,15 +1051,21 @@ def main() -> int:
         run_log = log.read_text(encoding="utf-8", errors="replace")
         load_rejected = "ERROR: PC CAP LOAD data rejected" in run_log
         install_rejected = "ERROR: PC applet INSTALL failed" in run_log
-        if result.returncode == 0 or load_rejected or not install_rejected:
+        install_status = re.search(
+            r"ERROR: PC applet INSTALL failed[^\n]*\bsw=([0-9A-Fa-f]{4})\b", run_log
+        )
+        if result.returncode == 0 or load_rejected or not install_rejected or \
+                install_status is None or install_status.group(1).upper() != "6F00":
             if result.stdout:
                 print(result.stdout, file=sys.stderr, end="")
             print("CAP_INSTALL_VALIDATION:FAIL "
                   f"load_rejected={int(load_rejected)} "
-                  f"install_rejected={int(install_rejected)}", file=sys.stderr)
+                  f"install_rejected={int(install_rejected)} "
+                  f"install_status={install_status.group(1) if install_status else 'missing'}",
+                  file=sys.stderr)
             return 1
         print("CAP_INSTALL_VALIDATION:PASS "
-              f"{args.mutation.replace('-', '_')}_rejected_at_install")
+              f"{args.mutation.replace('-', '_')}_rejected_at_install sw=6F00")
         return 0
     if args.mutation in load_rejection_mutations:
         run_log = log.read_text(encoding="utf-8", errors="replace")

@@ -47584,3 +47584,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Change: Merge remote tip `39db6e5c` before independent review, retaining both sides of the append-only progress conflict and all concurrent API, HOST-01 and handoff changes.
 - Validation: CRLF-aware unstaged and staged whitespace checks passed before merge commit `32278485`. `progress.md` was the only conflict; no product source conflicted.
 - Result: The completed REV6-A1, exception-cascade and legacy self-store work is integrated with current main. No additional hardware result is claimed for this merge identity.
+
+## 2026-12-13 Close the independently reviewed test-oracle gaps 9 min
+
+- Step-Id: `20261213-0731-dr12-oracle-review`
+- Task: DR-12-TEST-ORACLES independent review, exact INSTALL status and normal-image controls.
+- When: '2026-12-13 07:22 CET' - '2026-12-13 07:31 CET'
+- Model: `kimi`
+- Change: An independent read-only review confirmed the ECTester result/cleanup gates and library-static staged-PIN, exact-status, instance-absence and rollback oracles. It found one scoped defect: the VPCD CAPIN-05 regression accepted any INSTALL refusal. `tests/integration/cap_malformed_vpcd_test.py` now extracts the status from the same INSTALL-failure line and accepts only `6F00`, reporting a missing or different status as failure. No product source, fixture input or formal security verdict changed.
+- Validation: The focused VPCD external-ROM-instance-fieldref case passes with `CAP_INSTALL_VALIDATION:PASS ... sw=6F00`; an intermediate prefix-based parser correctly failed with `install_status=missing` because the wrapper rewrites the native diagnostic line, and was corrected to the emitted line before the passing run. Python compilation and CRLF-aware whitespace checks pass. The reviewer ran the six ECTester checker unit cases successfully. The merged CAP parser checks passed 4,225 framing checks, 100,000 fuzz inputs and 48 corpus files. The merged same-cap library-static VPCD suite passed 10/10.
+- Result: Normal max_crypto F42DD9D07D6D2B07 UF2 `6d99286e971bf558efbe1cc63ea581460d8f3426123319d4db7b2d87051b23d3` passed no-debug validation and `CYCLE:PASS target=choupi firmware=jcvm profile=max_crypto mode=normal` with 18 runtime checks. Its exact-reader malformed-CAP run passed 36 LOAD refusals, one `6F00` runtime case, seven receiver-failure recoveries, one exact `6F00` INSTALL refusal and an unmodified-CAP control, with cleanup. The scoped DR-12-TEST-ORACLES work is complete. ECTester full-report inventory and normal-mode enforcement in every physical wrapper remain separate evidence limitations.
+- Artifacts/logs: `artifacts/logs/cap-install-exact-oracle-vpcd.log`, `artifacts/logs/cycle-choupi-20261213T062612Z.log`, `artifacts/logs/cap-malformed-oracle-review.log`, and `artifacts/logs/cap-malformed-physical-20261213T062700Z.log`.

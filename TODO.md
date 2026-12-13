@@ -681,17 +681,18 @@ without changing independent or formal verdicts.
   migration and restart bytes pass in `20261213-0720-dr12-legacy-self-store`.
   Direct physical legacy-storage replay and its exact FS_APDU metrics still
   need pre-migration storage; no archived input currently provides it.
-- [ ] **DR-12-TEST-ORACLES · CAPIN-05/06 · INV-27 / SEC_INV_009.**
-  **In progress (Kimi, 2026-12-13, `20261213-0722-dr12-test-oracles-review`).**
-  Independently review the strengthened refusal, result and cleanup oracles;
-  address any scoped defect found.
-  Implemented, awaiting independent review (`20261212-0816-dr12-test-oracles`).
-  Daily review 2026-12-12 findings 4–6: ECTester suites now need nonempty
-  results within `tests/hardware/ectester_baseline.tsv`, cleanup is armed
-  only after a confirmed absent package and its failure fails the run, and
-  the CAPIN-05 refusal must be `6F00`. Finding 7: the library-static
-  failing install must be `6A80`, and on VPCD must fail inside `install()`
-  (`20261212-0823-dr12-libstatic-oracle`).
+- [x] **DR-12-TEST-ORACLES · CAPIN-05/06 · INV-27 / SEC_INV_009.**
+  Scoped review and oracle closure completed (`20261213-0731-dr12-oracle-review`).
+  ECTester suites require nonempty results within
+  `tests/hardware/ectester_baseline.tsv`; cleanup is armed only after confirmed
+  package absence and cleanup failure fails the run. The library-static oracle
+  proves entry, post-`Registry.put()` execution, exact `6A80`, no failed
+  instance and rollback. Independent review found that the VPCD CAPIN-05 case
+  still accepted any INSTALL refusal; it now requires the emitted `sw=6F00`.
+  The focused VPCD case and normal F42D malformed-CAP controls pass: 36 LOAD
+  refusals, eight controlled runtime failures and one exact INSTALL refusal.
+  ECTester report completeness and diagnostic-wrapper acceptance gating remain
+  separate evidence limits; no formal security verdict changed.
 - [ ] **DR-12-WRAPPER-CLEANUP · INV-27.** Findings 11–13 implemented,
   awaiting independent review (`20261212-0821-dr12-wrapper-cleanup`).
   Finding 15 (branch-rescan sample and payload checks) also implemented
