@@ -48593,3 +48593,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: documentation diff review and whitespace checks passed. `tools/fixture-path --verify` passed 102 files and 48 API CAPs; `tools/security-requirements check` reported zero errors. The README command was checked against wrapper help and the recorded normal EE11 cycle in `20261213-0703-rv20-cycle-results`. No source changed in this documentation-only step, so no new build or hardware run applies.
 - Result: TODO retains actionable work, completed evidence has stable archive links, and no active campaign is advertised. DR-10 remains open with both the GC and no-GC control red; no fix or independent-review status is inferred.
 - Artifacts/logs: `.agent/archive/2026-12-13-task-dispositions.md`, `build/rv20-cycle-help.log`, `build/basic-service-receive-publish-results/cycle.log`.
+
+## 2026-12-13 Validate the integrated v0.4 development branch
+
+- Step-Id: `20261213-1801-prepush-integration`
+- When: '2026-12-13 17:57 CET' - '2026-12-13 18:01 CET'
+- Model: `GPT-6`
+- Change: Integrate the completed detached review history and remote main in `4bb08818`. Preserve the v0.4 scope and both histories' evidence, keeping one copy of each identical record. Fix the merged exception-allocation unit target's missing linker wrap flags.
+- Validation: Security requirements check reported zero errors and 104 fixture files passed verification. Persistent transactions and RP2350 overlay reported zero failures, stack guards passed 32/32, wrapper helpers 36/36, and the ASan/UBSan exception allocation test passed 2/2 with host access. The initial ARM build passed but SDK generation emitted Java and Maven warnings. The normal max_crypto warm build and cycle build passed without warnings.
+- Result: The full development cycle on `07E74C5D7A038DEC` reported `CYCLE:PASS target=choupi firmware=jcvm` and 18 `TEST:PASS choupi_runtime` results. Normal max_crypto UF2 SHA-256 `9d58cdfa3fe7e16491894e78294d1178e49678dbbe352e0c2c23b2a548ccf674`. This cycle preserved installed storage. No new persistence profiling measurement or empty-card acceptance was performed.
+- Decision: Main can fast-forward the fetched remote tip. A fresh recursive checkout still fails because all three configured submodule remotes reject their existing pins with `upload-pack: not our ref`. No refs were pushed and detached working changes were preserved.
+- Artifacts/logs: `build/prepush-4bb08818-cycle.log`, `artifacts/logs/cycle-choupi-20261213T170110Z.log`, and `build/arm/build-provenance.txt`.

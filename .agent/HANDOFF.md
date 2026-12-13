@@ -12,6 +12,11 @@ A live run entry must name the chip, run ID and work. A runner started with
 
 ## Last recorded physical evidence
 
+- 07E74C5D7A038DEC runs the integrated normal max_crypto development image
+  from `4bb08818`, UF2 `9d58cdfa…f674`. The development cycle passed all 18
+  runtime checks and preserved installed storage
+  (`20261213-1801-prepush-integration`).
+
 - EE116F37C7E4A04E, normal max_crypto UF2 `b13abb43…49e7`, passed the BasicService
   incoming-state probe, all 124 Service calls, and the scoped physical API
   deployment and extended-support checks with cleanup.
@@ -35,8 +40,9 @@ A live run entry must name the chip, run ID and work. A runner started with
 
 ## Work in progress
 
-- The integrated source needs its own validation. Prior images and diagnostic
-  profiling runs remain scoped to their recorded source and UF2.
+- Exact empty-card release acceptance remains open. Fresh recursive checkout
+  is blocked by the three existing submodule pins, reconfirmed against their
+  configured remotes during pre-push integration.
 - Raw CCID ABORT requires coordinated USB and PC/SC access. Controlled physical
   tears require a rig, and direct legacy migration replay needs a pre-migration
   store. See the release plan and `progress.md` for evidence and remaining work.
