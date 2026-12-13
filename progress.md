@@ -47663,3 +47663,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The unchanged constructor signature dispatches in C++. Both CardException and UserException expose the initialized reasons, and the fixture returned `822112349000`.
 - Decision: Continue with the reason setter after checking the exception reason's transaction contract. The physical cycle preserved installed storage.
 - Artifacts/logs: `build/card-exception-init-{arm-warm,rmi,cycle}.log`; normal max_crypto development UF2 SHA-256 `7582018bc4ef3afd191b4884f3908b759fc48c7aafd96652bb479cd5119fd55b`.
+
+## 2026-12-13 Reproduce CardException reason rollback on transaction abort
+
+- Step-Id: `20261213-0822-cardexception-abort-oracle`
+- Task: PROFILE-01 · CardException reason write semantics · INV-07
+- When: '2026-12-13 08:22 CET' - '2026-12-13 08:23 CET'
+- Model: `GPT-6`
+- Change: In an isolated RMI fixture, wrap the existing setReason call in JCSystem.beginTransaction and JCSystem.abortTransaction. The exception itself is created before the transaction.
+- Validation: The pinned Java Card API contract states the reason field does not participate in transactions. The isolated VPCD probe expected `822112349000` and returned `8221FEDC9000`. The control without the transaction returned `822112349000`.
+- Result: The older reason is restored by abort. A mechanical binding to the same transaction-aware field write alone would preserve the discrepancy.
+- Decision: Keep the setter migration open. It needs reason-specific transaction handling and physical flash-traffic evidence. The failing probe was kept isolated from the default fixture.
+- Artifacts/logs: `build/card-exception-setter-abort-vpcd.log`; `build/windows-arrival-isolated/build/cardexception-setter-abort-load-code.bin` SHA-256 `df51e07377d5f1735393fb7061d48a09711d18ff16102338397c6306d0d41406`.

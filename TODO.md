@@ -229,6 +229,10 @@ normal image where practical. Measure before optimizing.
 
 ### PROFILE-01
 
+- [ ] Preserve CardException reason writes across transaction abort. The
+  existing setter rolls back 1234 to FEDC in the RMI abort probe. Correct
+  the write semantics during migration and verify normal hardware and
+  profiling flash traffic (`20261213-0822-cardexception-abort-oracle`).
   CardException construction also uses native dispatch. The RMI fixture
   checks its inherited reason in UserException (`20261213-0819-cardexception-constructor`).
   CardException.getReason uses native dispatch with the existing checked
