@@ -132,7 +132,11 @@ normal image where practical. Measure before optimizing.
   Validated (`20261213-0915-capin12-offline-parser`): 4,225 parser checks over
   100,000 fuzz inputs and 48 corpus files, plus 75 Export/CP, 27 PC, 12 method-body
   and 20 truncated class/interface checks pass under the configured sanitizers.
-  Remaining packed-read audit and CAPIN-01-owned physical malformed LOAD stay open.
+  The packed-read audit found order/version-dependent Descriptor `this_class_ref`
+  admission; final Class record-start validation now rejects it for CAP 2.1–2.3.
+  Reordered/versioned red/green regressions and 4,231 parser checks pass
+  (`20261213-1018-capin12-descriptor-classrefs`). CAPIN-01-owned physical
+  malformed LOAD and independent review stay open.
 
 ### RV-20261103-28
 

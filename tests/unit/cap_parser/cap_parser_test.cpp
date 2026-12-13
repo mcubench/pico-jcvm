@@ -217,6 +217,43 @@ void test_class_component_21() {
   expect(!parses(invalid_class_reference.data(),
                  invalid_class_reference.size()),
          "descriptor_class_reference_not_at_record_boundary_rejected");
+
+  std::vector<uint8_t> descriptor_first(matching_descriptor.begin() + 13,
+                                        matching_descriptor.end());
+  descriptor_first.insert(descriptor_first.end(), matching_descriptor.begin(),
+                          matching_descriptor.begin() + 13);
+  expect(parses(descriptor_first.data(),
+                static_cast<uint16_t>(descriptor_first.size())),
+         "descriptor_before_matching_class_parses");
+  auto invalid_descriptor_first = descriptor_first;
+  invalid_descriptor_first[7] = 1;
+  expect(!parses(invalid_descriptor_first.data(),
+                 static_cast<uint16_t>(invalid_descriptor_first.size())),
+         "descriptor_before_class_reference_boundary_rejected");
+
+  for (const uint8_t minor : {uint8_t{2}, uint8_t{3}}) {
+    const std::vector<uint8_t> header = {
+        1, 0, 16, 0, 0, 0, 0, minor, 2, 0, 0, 0, 5,
+        1, 2, 3, 4, 5, 0};
+    std::vector<uint8_t> class_component = {
+        6, 0, 12, 0, 0, 0, 0xff, 0xff, 0, 0xff, 0, 0, 0, 0, 0};
+    if (minor == 3) {
+      class_component[2] = 13;
+      class_component.push_back(0); // Empty public token mapping.
+    }
+    const std::vector<uint8_t> descriptor = {
+        11, 0, 12, 1, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0};
+    std::vector<uint8_t> cap = header;
+    cap.insert(cap.end(), class_component.begin(), class_component.end());
+    cap.insert(cap.end(), descriptor.begin(), descriptor.end());
+    expect(parses(cap.data(), static_cast<uint16_t>(cap.size())),
+           minor == 2 ? "descriptor_class22_record_boundary_parses"
+                      : "descriptor_class23_record_boundary_parses");
+    cap[header.size() + class_component.size() + 7] = 1;
+    expect(!parses(cap.data(), static_cast<uint16_t>(cap.size())),
+           minor == 2 ? "descriptor_class22_signature_pool_reference_rejected"
+                      : "descriptor_class23_signature_pool_reference_rejected");
+  }
 }
 
 void test_type_descriptor_grammar() {

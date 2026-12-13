@@ -24,9 +24,11 @@ a runner started with `PICO_JCVM_PCSC_OWN_RUN=<Step-Id>` ignores only that entry
   `bb16dc1f…b388` from `20261211-2215-dr09-native-workspace-fault`
   (`CYCLE:PASS`). The cycle preserved installed storage.
 - 07E74C5D7A038DEC (reader suffix `01 00`) runs normal max_crypto UF2
-  `bfddf724…16e35`, build ID `F719A24E421C752C9B7F1A1DB29D8872`, from
-  `20261213-0941-nvm-paired-journal-cuts` (`CYCLE:PASS`, 18 runtime checks).
-  The host overlay passed 517 paired journal append/replay cuts with no flash
+  `11ab39dc…056d`, build ID `A57453D7E8745613020B7BAB16367226`, from
+  `20261213-1018-capin12-descriptor-classrefs` (`CYCLE:PASS`, 18 runtime checks).
+  Descriptor `this_class_ref` validation now uses final Class record starts for
+  CAP 2.1–2.3 in either component order; 4,231 parser checks and all structural
+  controls passed. The host overlay passed 517 paired journal append/replay cuts with no flash
   writes during interrupted replay and successful recovery/retry. All ordinary native crypto
   factories accepted `externalAccess=true` through cross-AID SIO; the retained
   digest passed owner-deselect and firmware-reset checks with cleanup. The

@@ -47836,3 +47836,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The existing exception types and reason values remained visible to callers.
 - Decision: Close this constructor batch. The hardware cycle preserved installed storage.
 - Artifacts/logs: `build/framework-exception-subclass-native-{arm-warm,rmi,cycle}.log`; normal max_crypto development UF2 SHA-256 `a8a9d1a7fc25f13202f9aadab0ce4c65237ea0bd77b5cfb947f2703796970e70`.
+
+## 2026-12-13 Validate Descriptor class references after component collection 35 minutes
+
+- Step-Id: `20261213-1018-capin12-descriptor-classrefs`
+- Task: CAPIN-12 · SEC_INV_009/018 · Descriptor/Class admission
+- When: '2026-12-13 09:43 CET' - '2026-12-13 10:18 CET'
+- Model: `Kimi`
+- Change: Move Descriptor `this_class_ref` and class-count validation to the existing final cross-component pass, using the validated Class record-start bitmap for CAP 2.1, 2.2 and 2.3 regardless of component order. Add valid/invalid Descriptor-first 2.1 and Class-first 2.2/2.3 regressions, including references into the signature pool. CAPIN-01-owned physical malformed LOAD was not taken over.
+- Validation: the Descriptor-first invalid-reference regression failed before the fix. Afterward `tools/test-cap-parser` passed 4,231 checks, 100,000 fuzz inputs and 48 corpus files under the configured ASan/UBSan build. Constant-pool/Export passed 75/75, bytecode PC bounds 27/27, method-body bounds 12/12, and class-reference bounds four real images plus 20 truncated cases. Warning-free normal ARM max_crypto build passed. `tools/cycle choupi --profile max_crypto --serial 07E74C5D7A038DEC` passed 18 runtime checks on UF2 `11ab39dca89b48966a46a9b5f709bc3d2543a6d1c03af10441946e086c31056d`, image ID `A57453D7E8745613020B7BAB16367226`; `tools/test-no-debug-traces` passed on that hash.
+- Result: malformed Descriptor references are rejected independently of component order and CAP 2.1–2.3 layout, while valid reordered and versioned controls and unchanged upstream CAPs parse. No additional packed-read finding was reported by the scoped audit. Physical malformed-LOAD recovery and formal fix status remain with their existing owners/reviewer. No persistence behavior changed.
+- Artifacts/logs: `build/capin12-descriptor-classrefs.log`, `artifacts/logs/cycle-choupi-20261213T091719Z.log`.
