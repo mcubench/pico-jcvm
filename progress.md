@@ -49158,3 +49158,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The native PINException constructor works on the token with unchanged applets.
 - Decision: The token now runs the `9b895d66` image. No flash-traffic measurement (see the code entry). Independent review remains.
 - Artifacts/logs: `artifacts/logs/cycle-choupi-20261213T222552Z.log`, `artifacts/logs/clean-checkout-9b895d66-build-provenance.txt`, the `exception-field-physical` log of this run
+
+## 2026-12-13 Native empty constructors of the PIN builder and SensitiveArrays
+
+- Step-Id: `20261213-3700-native-empty-ctors`
+- Task: PROFILE-01 · INV-03 native API migration
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: `OwnerPINBuilder`, `OwnerPINBuilderProvider` and `SensitiveArrays` `<init>()V` dispatch to empty native functions (`jni.cpp`), like `Util` and `JCSystem`. All three are private empty constructors, so behaviour is unchanged.
+- Validation: `./tools/build arm --profile max_crypto` exit 0, no C/C++ warnings. `tools/rom-api-inventory.py`: native 359 to 362, remaining concrete Java 307 to 304. `tests/unit/test_javacard_support.py` OK. `tools/test-exception-field-vpcd` 22/22, `tools/test-sio-cross-aid-vpcd` 35/35, 11/11, 1/1.
+- Result: Three more ROM Java bodies are gone.
+- Decision: No failing-first (behaviour-preserving, private constructors no applet can call, so the inventory count is the evidence). The `throwIt` statics were examined and left: they rely on a runtime-owned reused exception instance. Hardware run is recorded separately. No flash-traffic measurement (no persistence change). Independent review remains.
+- Artifacts/logs: none

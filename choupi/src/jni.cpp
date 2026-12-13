@@ -731,6 +731,9 @@ void javacard_framework_APDU_init(jref_t) {}
 void javacard_framework_Applet_init(jref_t) {}
 void javacard_framework_JCSystem_init(jref_t) {}
 void javacard_framework_Util_init(jref_t) {}
+void javacard_framework_OwnerPINBuilder_init(jref_t) {}
+void javacard_framework_OwnerPINBuilderProvider_init(jref_t) {}
+void javacard_framework_SensitiveArrays_init(jref_t) {}
 void javacardx_apdu_util_APDUUtil_init(jref_t) {}
 void javacardx_crypto_Cipher_init(jref_t) {}
 
