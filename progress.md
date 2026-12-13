@@ -47595,3 +47595,12 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: The focused VPCD external-ROM-instance-fieldref case passes with `CAP_INSTALL_VALIDATION:PASS ... sw=6F00`; an intermediate prefix-based parser correctly failed with `install_status=missing` because the wrapper rewrites the native diagnostic line, and was corrected to the emitted line before the passing run. Python compilation and CRLF-aware whitespace checks pass. The reviewer ran the six ECTester checker unit cases successfully. The merged CAP parser checks passed 4,225 framing checks, 100,000 fuzz inputs and 48 corpus files. The merged same-cap library-static VPCD suite passed 10/10.
 - Result: Normal max_crypto F42DD9D07D6D2B07 UF2 `6d99286e971bf558efbe1cc63ea581460d8f3426123319d4db7b2d87051b23d3` passed no-debug validation and `CYCLE:PASS target=choupi firmware=jcvm profile=max_crypto mode=normal` with 18 runtime checks. Its exact-reader malformed-CAP run passed 36 LOAD refusals, one `6F00` runtime case, seven receiver-failure recoveries, one exact `6F00` INSTALL refusal and an unmodified-CAP control, with cleanup. The scoped DR-12-TEST-ORACLES work is complete. ECTester full-report inventory and normal-mode enforcement in every physical wrapper remain separate evidence limitations.
 - Artifacts/logs: `artifacts/logs/cap-install-exact-oracle-vpcd.log`, `artifacts/logs/cycle-choupi-20261213T062612Z.log`, `artifacts/logs/cap-malformed-oracle-review.log`, and `artifacts/logs/cap-malformed-physical-20261213T062700Z.log`.
+
+## 2026-12-13 Claim the independent exception-reserve review
+
+- Step-Id: `20261213-0732-dr12-throw-reserve-review`
+- Task: DR-12-THROW-RESERVE session continuity.
+- When: '2026-12-13 07:32 CET' - '2026-12-13 07:32 CET'
+- Model: `kimi`
+- Change: Claim the unowned P1 independent review of the primary and dependent exception allocation wrappers, bounded static-slot ownership and cascade regression. No implementation or validation result is claimed by this record.
+- Result: TODO.md marks this session's review in progress so parallel sessions can select other work.
