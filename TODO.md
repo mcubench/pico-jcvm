@@ -766,6 +766,16 @@ without changing independent or formal verdicts.
   07E7 both the GC run and no-GC control pass storage, cold restart and PIN
   validation but return `6F00` at the final foreign-root read. Diagnose restored
   root/native-session state first; the current result is not GC-specific.
+  Diagnosis (`20261213-2130-dr10-cold-root-diagnosis`): the read fails
+  before any GC because a volatile `Object[]` with foreign entries is persisted
+  as null by policy (see DR10-FOREIGN-ARRAY-POLICY-20261213 in external
+  requests; owner decision pending, patch ready). With the policy bypassed two
+  further defects appeared and are fixed: the reclaim scan kept only the
+  foreign alias record, so the target body was erased
+  (`persistent_inventory.cpp`), and the in-memory target was dropped and its
+  RAM-only session state (validated flag) lost because cold foreign sources
+  were not roots (`Context::visitRootReferences`). The probe stays red until
+  the policy is decided.
 - [x] **DR-12-THROW-RESERVE · RV17-OOM · SEC_INV_015 / SEC_INV_017.**
   Independent review and correction completed (`20261213-0755-dr12-throw-review`,
   `20261213-0755-dr12-throw-accept`). The ABI probe header now stays inside its

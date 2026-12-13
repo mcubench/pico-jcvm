@@ -48708,3 +48708,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: No behavior change in the firmware image path.
 - Decision: Delete rather than fix, because nothing calls them. No regression test was added since the code is gone.
 - Artifacts/logs: none
+
+- Step-Id: `20261213-2130-dr10-cold-root-diagnosis`
+- Task: DR-10-COLD-GC · CTX-01 · INV-15 / SEC_INV_005
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: Diagnosed the red cold foreign-root probe. Reclaim scan now also keeps each alias hop in the owner namespace for a foreign reference (`persistent_inventory.cpp`). `Context::visitRootReferences` now treats persisted foreign-alias targets as roots so a live in-memory target keeps its RAM-only session state. Client fixture reports distinct failure codes (6F0A/6F0B/6F0C) and no longer uses a nested ternary, which compiled to an int store and underflowed the operand stack.
+- Validation: On VPCD (`PICO_JCVM_TEST_OBJECT_DELETION=1`, which the emulator needs for `requestObjectDeletion`) the probe passes with and without GC only when the array-entry policy patch is applied; without it the probe returns 6F0C (null service array, by policy). Regression on the retained fixes in the policy-neutral tree: `test-sio-cross-aid-vpcd` 35/35 + 11/11 + 1/1, `test-object-deletion-vpcd` 19/19, `test-vpcd-persistence` 8/8 and 45/45, `test-persistent-inventory`, `test-b9-abort-nulling-vpcd`, `test-sio-cleanup-vpcd`, `test-object-deletion-policy` pass. `./tools/build arm` passes without warnings. No hardware run. `test-install-failure-inventory-vpcd` cannot link the overlay emulator at HEAD (`rp2350_fs_test_journal_replay_step` is defined only in a unit test); not caused by this step. No persistence writes added, so FS_APDU sync/journal bytes were not measured.
+- Result: Probe is still red by design until the owner decides the foreign `Object[]` entry policy.
+- Decision: Do not reverse the null-on-restore policy (commits `ec00a265`, `2f50699b`) without the owner. Conflict recorded as DR10-FOREIGN-ARRAY-POLICY-20261213; patch saved under `.agent/patches/`. The two retained fixes were each necessary and flipped the GC probe from 6F02 and 6F0B to pass under the patch.
+- Artifacts/logs: `artifacts/logs/sio-cross-aid-vpcd-*.log` (latest runs), `.agent/patches/dr10-durable-foreign-array-entries.patch`

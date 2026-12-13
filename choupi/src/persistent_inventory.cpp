@@ -428,6 +428,39 @@ bool collect_foreign_alias_target(const Tag &source_tag, void *opaque) {
       search.failure = VisitResult::Stopped;
       return false;
     }
+    // The alias record in the owner namespace only names the object body.
+    // Keep each hop in the owner namespace too, or a cold collection (the
+    // foreign source heap is not loaded) reclaims the body it targets.
+    Tag hop = target;
+    for (uint8_t depth = 0; depth < kMaximumAliasDepth &&
+                            !danglingAliasTarget(hop); ++depth) {
+      const uint8_t *hop_data = nullptr;
+      uint32_t hop_length = 0;
+      if (fs_read_inplace(hop.value, hop.len, &hop_data, &hop_length) != 0 ||
+          hop_data == nullptr || hop_length == 0) {
+        search.failure = VisitResult::ReadFailure;
+        return false;
+      }
+      if (hop_data[0] != kPersistentObjectAlias &&
+          hop_data[0] != kPersistentArrayAlias) {
+        break;
+      }
+      if (hop_length < 2 || hop_data[1] == 0 || hop_data[1] > kTagCapacity ||
+          hop_length != 2u + hop_data[1]) {
+        search.failure = VisitResult::InvalidTag;
+        return false;
+      }
+      Tag next{};
+      next.len = hop_data[1];
+      std::memcpy(next.value, hop_data + 2, next.len);
+      if (next.len >= 2 && next.value[0] == 0x03 &&
+          next.value[1] == search.owner &&
+          !search.visitor(next, search.visitor_context)) {
+        search.failure = VisitResult::Stopped;
+        return false;
+      }
+      hop = next;
+    }
     return true;
   }
 

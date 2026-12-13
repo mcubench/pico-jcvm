@@ -796,13 +796,23 @@ public final class ClientApplet extends Applet {
       JCSystem.requestObjectDeletion();
       result = (short) 0x6A6D;
     } else if (buffer[1] == 0x6F) {
+      // Distinct failure codes tell a missing root (6F0A), an unvalidated
+      // restored PIN (6F0B), and a null service array (6F0C) apart.
       try {
         OwnerPIN pin = (OwnerPIN) ((Probe) shareable).getRetainedForeignArray();
-        result = pin != null && pin.isValidated() ? (short) 0x6A6F : (short) 0x6F00;
+        if (pin == null) {
+          result = (short) 0x6F0A;
+        } else if (pin.isValidated()) {
+          result = (short) 0x6A6F;
+        } else {
+          result = (short) 0x6F0B;
+        }
       } catch (ClassCastException wrongType) {
         result = (short) 0x6F01;
       } catch (SecurityException denied) {
         result = (short) 0x6F02;
+      } catch (NullPointerException missingArray) {
+        result = (short) 0x6F0C;
       }
     } else if (buffer[1] == 0x6E) {
       // The server context must not be able to use the client's OneShot;

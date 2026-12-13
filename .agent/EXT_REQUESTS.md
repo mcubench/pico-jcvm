@@ -322,3 +322,25 @@ If the watcher fails, return `reconnect-transcript.txt`, the partial CSV if
 present, and whether the LED pulsed during a full 10-second period after the
 failure. Keep the token plugged in until those observations are recorded.
 If every replug passes, return the transcript and complete timing CSV.
+
+## DR10-FOREIGN-ARRAY-POLICY-20261213 — Durable foreign entries in `Object[]`?
+
+Created 2026-12-13. The cold foreign-root probe (`SIO_CROSS_AID_TEST_COLD_GC`)
+returned `6F00` because `setPersistentField_Reference` deliberately persists a
+volatile `Object[]` holding foreign references as null (commit `ec00a265`,
+asserted by the `6A6E9000` check from `2f50699b`; QKB 2026-11-05: preserve the
+persistent-array fail-closed policy). The DR-10 probe stores a client OwnerPIN
+in exactly such an array and expects it to survive restart. The two
+expectations conflict. This is a policy decision for the owner, not an agent
+decision.
+
+- Option A: persist foreign entries as owner-qualified aliases (as persistent
+  arrays and instance fields already do). Ready patch:
+  [dr10-durable-foreign-array-entries.patch](patches/dr10-durable-foreign-array-entries.patch).
+  With it the probe passes with and without GC on VPCD; the `6A6E9000` check
+  must then be changed to expect the restored value.
+- Option B: keep null-on-restore and move the probe to a foreign reference in
+  an instance field. That path currently fails first because an SIO return of
+  a foreign-owned object read from an instance field is rejected in
+  `wrapShareableReference` (`bc_invoke.cpp`, SecurityException).
+- [ ] Owner decision: A or B.

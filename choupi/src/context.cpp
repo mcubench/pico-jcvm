@@ -28,11 +28,13 @@
 #include "context.hpp"
 #include "exceptions.hpp"
 #include "jc_types/jc_array.hpp"
+#include "persistent_inventory.hpp"
 #include "../../src/short_apdu.hpp"
 #include "../../src/vm_diagnostics.h"
 
 #include <algorithm>
 #include <cstdio>
+#include <cstring>
 #include <utility>
 
 namespace jcvm {
@@ -1486,6 +1488,30 @@ void Context::visitRootReferences(const Heap::ReferenceVisitor visitor,
   this->getHeap().visitRootReferences(visitor, visitor_context, false);
   this->getHeap().visitStaticReferenceRootsForPackage(
       this->applet_package_ID, visitor, visitor_context);
+  // A persistent foreign reference whose source heap is not loaded (cold
+  // start) is still a root: keep the live in-memory target, including its
+  // RAM-only session state. shortcut: a failed scan only drops that state
+  // (the persistent record is protected separately and fails closed).
+  struct AliasRoots {
+    const Heap *heap;
+    Heap::ReferenceVisitor visitor;
+    void *visitor_context;
+  } alias_roots{&this->getHeap(), visitor, visitor_context};
+  (void)PersistentInventory::visitForeignAliasTargetsToAppletOwner(
+      alias_roots.heap->getOwner(),
+      [](const PersistentInventory::Tag &target, void *opaque) {
+        auto &state = *static_cast<AliasRoots *>(opaque);
+        fs::Tag tag{};
+        tag.len = target.len;
+        std::memcpy(tag.value, target.value, target.len);
+        jref_t loaded;
+        if (state.heap->getPersistentReference(tag, loaded) &&
+            !loaded.isNullPointer()) {
+          state.visitor(loaded, state.visitor_context);
+        }
+        return true;
+      },
+      &alias_roots);
   Heap::visitGlobalArrayReferencesForPackage(
       this->applet_package_ID, visitor, visitor_context);
   if (include_foreign_references) {

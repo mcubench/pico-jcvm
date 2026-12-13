@@ -2016,6 +2016,33 @@ def main() -> int:
             response = vpcd.exchange(connection, select_client, "SELECT client")
             if response[-2:] != b"\x90\x00":
                 raise RuntimeError(f"SELECT client failed: {response.hex().upper()}")
+            if os.environ.get("SIO_CROSS_AID_TEST_COLD_GC") is not None:
+                response = vpcd.exchange(connection, bytes.fromhex("806B000000"),
+                                         "store client PIN through the service root")
+                if response != bytes.fromhex("6B409000"):
+                    raise RuntimeError(f"cold-root store returned {response.hex().upper()}")
+                process, connection = restart_vpcd_after_disconnect(
+                    connection, process, listener, command, emulator_env,
+                    log_path, "cold foreign-root restart")
+                response = vpcd.exchange(connection, select_client,
+                                         "reselect client after cold-root restart")
+                if response[-2:] != b"\x90\x00":
+                    raise RuntimeError(f"cold-root SELECT returned {response.hex().upper()}")
+                commands = [("806C000000", "6A6C9000",
+                             "validate restored PIN and clear the client root")]
+                if os.environ["SIO_CROSS_AID_TEST_COLD_GC"] == "1":
+                    commands.append(("806D000000", "6A6D9000",
+                                     "collect before reading the service root"))
+                commands.append(("806F000000", "6A6F9000",
+                                 "read the validated PIN through the service root"))
+                for command, expected, label in commands:
+                    response = vpcd.exchange(connection, bytes.fromhex(command), label)
+                    if response != bytes.fromhex(expected):
+                        raise RuntimeError(f"{label} returned {response.hex().upper()}, "
+                                           f"expected {expected}")
+                    print(f"TEST:PASS {label}")
+                print(f"TEST:SUMMARY pass={len(commands)} fail=0")
+                return 0
             if os.environ.get("SIO_CROSS_AID_TEST_EXTERNAL_ACCESS_CONTRACT") == "1":
                 for command, expected, label in (
                     ("805A000000", "6B719000",
