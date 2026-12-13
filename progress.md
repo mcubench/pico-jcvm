@@ -48978,3 +48978,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The callee still runs with the client instance active; the item stays open with the diagnosis.
 - Decision: Needs a design choice (reference marshalling between sibling heaps, or a frame-level instance restore), not a quick edit; not forced.
 - Artifacts/logs: none
+
+- Step-Id: `20261213-3010-release-notes-sibling-limit`
+- Task: SP-RELEASE-EVIDENCE · release notes list the remaining firewall limits
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: Added the same-package sibling callee-instance limit (`CTX-SIBLING-CALLEE-INSTANCE`) to "Known limits" in `RELEASE_NOTES_v0.4.md`. The notes stay DRAFT.
+- Validation: Re-read `TODO_v04.md`. Every remaining unchecked item (identity check on the designated candidate, `SEC_INV_001/002` independent judgment and current-candidate physical controls, the `AC-01/02` release gate with Linux and Windows PC/SC and power removal) needs the designated candidate, an independent reviewer or an external run, so none is startable offline. Documentation only; no build or test run.
+- Result: The draft notes now disclose the open sibling-instance behaviour.
+- Decision: Wording to be confirmed when the candidate is designated.
+- Artifacts/logs: none
