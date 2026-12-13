@@ -10,6 +10,9 @@ import javacard.framework.JCSystem;
 import javacard.framework.PINException;
 import javacard.framework.UserException;
 import javacard.security.CryptoException;
+import javacard.security.MessageDigest;
+import javacard.security.Signature;
+import javacardx.crypto.Cipher;
 
 /**
  * RV-20261106-30: custom exceptions whose first instance field is a byte,
@@ -65,6 +68,32 @@ public final class ExceptionFieldApplet extends Applet {
     }
   }
 
+  // OneShot getters: 1 = MessageDigest, 2 = Signature, 4 = Cipher; 7 when all match.
+  // Bits 0x10, 0x20, 0x40 report a CryptoException while opening that kind.
+  private static byte oneShotGetters() {
+    byte result = 0;
+    try {
+      MessageDigest.OneShot digest = MessageDigest.OneShot.open(MessageDigest.ALG_SHA_256);
+      if (digest.getAlgorithm() == MessageDigest.ALG_SHA_256 && digest.getLength() == 32) result |= 1;
+      digest.close();
+    } catch (CryptoException e) { result |= 0x10; }
+    try {
+      Signature.OneShot signature = Signature.OneShot.open(
+          MessageDigest.ALG_SHA_256, Signature.SIG_CIPHER_ECDSA, Cipher.PAD_NULL);
+      if (signature.getMessageDigestAlgorithm() == MessageDigest.ALG_SHA_256
+          && signature.getCipherAlgorithm() == Signature.SIG_CIPHER_ECDSA
+          && signature.getPaddingAlgorithm() == Cipher.PAD_NULL) result |= 2;
+      signature.close();
+    } catch (CryptoException e) { result |= 0x20; }
+    try {
+      Cipher.OneShot cipher = Cipher.OneShot.open(Cipher.CIPHER_AES_CBC, Cipher.PAD_NOPAD);
+      if (cipher.getCipherAlgorithm() == Cipher.CIPHER_AES_CBC
+          && cipher.getPaddingAlgorithm() == Cipher.PAD_NOPAD) result |= 4;
+      cipher.close();
+    } catch (CryptoException e) { result |= 0x40; }
+    return result;
+  }
+
   private static byte abortedReasonWrite(byte kind) {
     if (kind == 2) return (byte) new PINException((short) 0x1237).getReason();
     if (kind == 4) return (byte) (new SecurityException() != null ? 0x3C : 0);
@@ -109,6 +138,9 @@ public final class ExceptionFieldApplet extends Applet {
         break;
       case 0x03:
         result = abortedReasonWrite(kind);
+        break;
+      case 0x04:
+        result = oneShotGetters();
         break;
       default:
         ISOException.throwIt(ISO7816.SW_INS_NOT_SUPPORTED);

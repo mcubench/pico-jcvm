@@ -263,6 +263,46 @@ jbyte_t javacard_security_RandomData$OneShot_getAlgorithm(jref_t receiver) {
   return javacard_security_RandomData_getAlgorithm(checkedOpenSlot(receiver).delegate);
 }
 
+// The delegates' own natives; each OneShot getter forwards to its open delegate.
+jbyte_t javacard_security_MessageDigest_getAlgorithm(jref_t receiver);
+jbyte_t javacard_security_MessageDigest_getLength(jref_t receiver);
+jbyte_t javacard_security_Signature_getAlgorithm(jref_t receiver);
+jbyte_t javacard_security_Signature_getMessageDigestAlgorithm(jref_t receiver);
+jbyte_t javacard_security_Signature_getCipherAlgorithm(jref_t receiver);
+jbyte_t javacard_security_Signature_getPaddingAlgorithm(jref_t receiver);
+jbyte_t javacardx_crypto_Cipher_getAlgorithm(jref_t receiver);
+jbyte_t javacardx_crypto_Cipher_getCipherAlgorithm(jref_t receiver);
+jbyte_t javacardx_crypto_Cipher_getPaddingAlgorithm(jref_t receiver);
+
+jbyte_t javacard_security_MessageDigest$OneShot_getAlgorithm(jref_t receiver) {
+  return javacard_security_MessageDigest_getAlgorithm(checkedOpenSlot(receiver).delegate);
+}
+jbyte_t javacard_security_MessageDigest$OneShot_getLength(jref_t receiver) {
+  return javacard_security_MessageDigest_getLength(checkedOpenSlot(receiver).delegate);
+}
+jbyte_t javacard_security_Signature$OneShot_getAlgorithm(jref_t receiver) {
+  return javacard_security_Signature_getAlgorithm(checkedOpenSlot(receiver).delegate);
+}
+jbyte_t javacard_security_Signature$OneShot_getMessageDigestAlgorithm(jref_t receiver) {
+  return javacard_security_Signature_getMessageDigestAlgorithm(
+      checkedOpenSlot(receiver).delegate);
+}
+jbyte_t javacard_security_Signature$OneShot_getCipherAlgorithm(jref_t receiver) {
+  return javacard_security_Signature_getCipherAlgorithm(checkedOpenSlot(receiver).delegate);
+}
+jbyte_t javacard_security_Signature$OneShot_getPaddingAlgorithm(jref_t receiver) {
+  return javacard_security_Signature_getPaddingAlgorithm(checkedOpenSlot(receiver).delegate);
+}
+jbyte_t javacardx_crypto_Cipher$OneShot_getAlgorithm(jref_t receiver) {
+  return javacardx_crypto_Cipher_getAlgorithm(checkedOpenSlot(receiver).delegate);
+}
+jbyte_t javacardx_crypto_Cipher$OneShot_getCipherAlgorithm(jref_t receiver) {
+  return javacardx_crypto_Cipher_getCipherAlgorithm(checkedOpenSlot(receiver).delegate);
+}
+jbyte_t javacardx_crypto_Cipher$OneShot_getPaddingAlgorithm(jref_t receiver) {
+  return javacardx_crypto_Cipher_getPaddingAlgorithm(checkedOpenSlot(receiver).delegate);
+}
+
 void javacard_security_RandomData$OneShot_setSeed(jref_t receiver,
     std::shared_ptr<JC_Array> input, jshort_t offset, jshort_t length) {
   javacard_security_RandomData_setSeed(

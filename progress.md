@@ -49254,3 +49254,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The token runs the image with the native KEM and PQC constructors and passes the full PQC physical suite.
 - Decision: The constructors are package-private, so the PQC suite shows no regression through the factory and KEM paths that construct them, not a direct call. The token now runs the `0ffcc320` image. Independent review remains.
 - Artifacts/logs: `artifacts/logs/cycle-choupi-20261213T225613Z.log`, `artifacts/logs/pqc-pcsc-22A9DEAAA3D09795-20261213T225725Z`, `artifacts/logs/clean-checkout-0ffcc320-build-provenance.txt`
+
+## 2026-12-14 Native OneShot getters
+
+- Step-Id: `20261214-0100-native-oneshot-getters`
+- Task: PROFILE-01 · INV-03 native API migration
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: Nine `OneShot` getters dispatch to natives in `native_oneshot.cpp` that forward to the open delegate's native getter through `checkedOpenSlot`, as `RandomData$OneShot.getAlgorithm` already does: `MessageDigest$OneShot.getAlgorithm/getLength`, `Signature$OneShot.getAlgorithm/getMessageDigestAlgorithm/getCipherAlgorithm/getPaddingAlgorithm`, `Cipher$OneShot.getAlgorithm/getCipherAlgorithm/getPaddingAlgorithm`. Fixture INS `04` opens a digest, signature and cipher OneShot and checks the getters (answer `07`; bits `10/20/40` report a failed open). First attempt used `Cipher.PAD_NULL` and the cipher open threw (`43`), a fixture mistake fixed to `PAD_NOPAD`.
+- Validation: `./tools/build arm` `--profile baseline` and `--profile max_crypto` exit 0 without C/C++ warnings. Inventory: native 371 to 380, concrete Java 295 to 286. `tools/test-exception-field-vpcd` pass=25 fail=0 (`8004000000` returns `079000`), `tools/test-symm-crypto-vpcd` total=2195 fail=0, `tools/test-sio-cross-aid-vpcd` 35/35, 11/11, 1/1, `tools/test-pqc-sio-vpcd` 2/2, `tools/test-javacardxsec-vpcd` exit 0, `tests/unit/test_javacard_support.py` OK.
+- Result: Nine more ROM Java bodies are gone and their behaviour is checked through an applet.
+- Decision: No failing-first (behaviour-preserving; the Java body gave the same answers). `Signature$OneShot.getLength` was left in Java: its native throws on an uninitialised key, so it needs a keyed fixture. Hardware run recorded separately; no persistence change. Independent review remains.
+- Artifacts/logs: none
