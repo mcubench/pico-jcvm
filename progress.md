@@ -47466,3 +47466,16 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Change: Merge current remote tip `69e96525` into the completed REV6-A1 history, retaining both sides of the append-only progress conflict. Publication is no longer required by the updated goal.
 - Validation: CRLF-aware unstaged and staged whitespace checks passed before merge commit `b28e57a9`. `progress.md` was the only conflict; no product source conflicted.
 - Result: REV6-A1 implementation, physical evidence and current main are committed together locally without discarding concurrent work. No new hardware result is claimed for this merge identity.
+
+## 2026-12-13 Cover primary and dependent exception cascades 11 min
+
+- Step-Id: `20261213-0711-dr12-throw-cascade`
+- Task: DR-12-THROW-RESERVE, RV17-OOM, SEC_INV_015/017.
+- When: '2026-12-13 07:00 CET' - '2026-12-13 07:11 CET'
+- Model: `kimi`
+- Change: Expand the allocation-free exception pool to sixteen shared slots and route `__cxa_allocate_dependent_exception` and its free through the same guarded heap/static-slot fallback as primary exceptions. Add a diagnostic-only regression that retains six primary plus six dependent exceptions on an exhausted heap, rethrows a dependent exception, and reports a successful self-test through the existing reclaim-deferral path.
+- Regression: On diagnostic UF2 SHA-256 `900970d52c65220c54b819086ef8ac1b0a1a2a39c7530d2fa598c9933630b5f9`, before the allocator fix, F42DD9D07D6D2B07 disconnected at `chain_rev_8_drop`; serial reported `PANIC Out of memory`. The leftover probe package was deleted and the registry was ISD-only before the green run.
+- Validation: Diagnostic UF2 SHA-256 `d7d53c1e36158280b530822474626b6abd986b8438ab44c311797311ad3f87ad` passed the same physical workload, all APDUs and cleanup. Serial reported `OBJECT_DELETION:SKIP reason=allocation_failed` and `EXCEPTION_FALLBACK:PASS primary=6 dependent=6 selftests=1`, with no panic or fault. Disassembly shows 826 primary allocation branches, four primary frees, and both dependent allocation/free branches targeting the wrappers. Normal max_crypto ARM build and no-debug check passed on UF2 SHA-256 `765c3e6a0ecc5a8c479485c04e88609a2ea920858513148c8798c14c51d8ee06`. This is not a persistence change, so FS_APDU metrics are not applicable.
+- Result: More than four live primary exceptions and retained/rethrown dependent exceptions now recover without heap allocation in the covered cascade. The bounded fallback still refuses oversized objects or exhaustion beyond sixteen slots through the original allocator.
+- Decision: Run the full normal-hardware cycle on the committed source; leave fix status and independent verdicts to the reviewer.
+- Artifacts/logs: `artifacts/logs/dr12-throw-cascade-{red,green}-{graph,serial}.log`, `artifacts/logs/build-arm-dr12-throw-cascade-{red,green,normal}.log`.

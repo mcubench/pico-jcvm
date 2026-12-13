@@ -354,7 +354,9 @@ if(CHOUPI_VM_SOURCES AND
     "LINKER:--wrap=vfprintf"
     # Exception objects must not reach the panicking malloc (src/recoverable_allocation.cpp).
     "LINKER:--wrap=__cxa_allocate_exception"
-    "LINKER:--wrap=__cxa_free_exception")
+    "LINKER:--wrap=__cxa_free_exception"
+    "LINKER:--wrap=__cxa_allocate_dependent_exception"
+    "LINKER:--wrap=__cxa_free_dependent_exception")
   target_link_libraries(pico2_choupi PRIVATE pico_stdlib pico_rand pico_flash
     hardware_pwm pico_usb_reset
     pico_mbedtls_headers)
