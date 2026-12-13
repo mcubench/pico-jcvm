@@ -877,6 +877,8 @@ def emit(config: dict[str, bool], out_dir: Path, profile: str) -> None:
             "javacard/security|KeyPair|KeyPair/genKeyPair()V|instance",
             "javacard/security|KeyPair|KeyPair/getPublic()Ljavacard/security/PublicKey;|instance",
             "javacard/security|KeyPair|KeyPair/getPrivate()Ljavacard/security/PrivateKey;|instance",
+            "javacardx/crypto|Cipher|Cipher/<init>()V|instance",
+            "javacardx/crypto|AEADCipher|AEADCipher/<init>()V|instance",
             "javacardx/crypto|Cipher|Cipher/getInstance(BZ)Ljavacardx/crypto/Cipher;|static",
             "javacardx/crypto|Cipher|Cipher/getInstance(BBZ)Ljavacardx/crypto/Cipher;|static",
             "javacardx/crypto|Cipher|Cipher/init(Ljavacard/security/Key;B)V|instance",

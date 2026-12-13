@@ -732,6 +732,10 @@ void javacard_framework_Applet_init(jref_t) {}
 void javacard_framework_JCSystem_init(jref_t) {}
 void javacard_framework_Util_init(jref_t) {}
 void javacardx_apdu_util_APDUUtil_init(jref_t) {}
+void javacardx_crypto_Cipher_init(jref_t) {}
+
+void javacardx_crypto_AEADCipher_init(jref_t) {}
+
 void javacardx_framework_math_BCDUtil_init(jref_t) {}
 void javacardx_framework_math_ParityBit_init(jref_t) {}
 void javacardx_external_Memory_init(jref_t) {}

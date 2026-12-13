@@ -12,6 +12,9 @@ A live run entry must name the chip, run ID and work. A runner started with
 
 ## Last recorded physical evidence
 
+- On 22A9DEAAA3D09795, normal max_crypto UF2 `815a2dd6…1c41` passed the
+  four Cipher factory controls and cleanup (`20261213-1825-native-cipher-constructors`).
+
 - 22A9DEAAA3D09795 (reader suffix `03 00`) passed all 18 runtime checks,
   the focused Util.setShort transaction probe and the RMI probe with
   cleanup on normal max_crypto UF2 `815a2dd6…1c41` (`20261213-1823-native-util-set-short`).

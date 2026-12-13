@@ -210,6 +210,10 @@ recorded evidence as written.
   limitation.
 
 ### PROFILE-01
+- [x] The empty Cipher and AEADCipher constructors use native dispatch.
+  Cipher lifecycle and physical factory controls passed
+  (`20261213-1825-native-cipher-constructors`).
+
 - [x] Util.setShort uses native dispatch. The physical transaction probe
   passed capacity refusal, standalone writes and rollback, and the RMI
   probe confirmed the BasicService result (`20261213-1823-native-util-set-short`).

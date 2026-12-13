@@ -48676,3 +48676,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Profiling: Exact diagnostic UF2 `fde43ed323cba5db6e7c16989feccb1055bb2696ebbd59a99bc48d803041f385` reported `CHOUPI:FS_APDU ins=00 sync_bytes=0 journal_bytes=512 writes=4 write_bytes=20 journaled=2` for case 144. The first attempt failed identity preflight when a parallel build replaced the shared provenance. The retry kept the repository build lock through flash and measurement. The normal image was restored before the validation above.
 - Decision: Continue native API migration. Physical checks ran on a development store. The cold-restore branch of the renumbered case was updated and remains unrerun.
 - Artifacts/logs: `build/profile01-util-set-short-{normal-arm,normal-inventory,normal-cycle,normal-physical,case206-physical,rmi-physical,profile-retry-physical,profile-retry-serial}.log`, normal max_crypto UF2 SHA-256 `815a2dd6439af8cada94b3c70c2da0215ea940b6d07edf2b0b3f95cdc5d91c41`.
+
+## 2026-12-13 Move empty Cipher constructors to native dispatch 8m
+
+- Step-Id: `20261213-1825-native-cipher-constructors`
+- Task: PROFILE-01 · INV-03
+- When: '2026-12-13 18:25 CET' - '2026-12-13 18:33 CET'
+- Model: `GPT-6`
+- Change: Bind both existing empty constructors to native no-ops.
+- Validation: 19 support tests and 104 fixture pins passed. ARM max_crypto warm build passed without warnings. The integrated linked ROM inventory verified both constructor bindings. The bounded Cipher lifecycle suite passed 37/37 with host loopback access after the default sandbox refused the local socket. The shared normal image included these bindings and passed the full 18-check development cycle. The pinned physical CFB, XTS, CCM and GCM factory controls passed and cleanup confirmed package absence.
+- Result: Chip `22A9DEAAA3D09795`, reader suffix `03 00`, normal max_crypto UF2 SHA-256 `815a2dd6439af8cada94b3c70c2da0215ea940b6d07edf2b0b3f95cdc5d91c41`. This image also included the parallel Util.setShort change. The earlier profiling probe was interrupted by a queued warm build overwriting its provenance. The retry passed with the shared build lock held through the probe.
+- Decision: Close this batch with linked ROM and development regression evidence.
+- Artifacts/logs: `build/profile01-cipher-constructors-{arm-warm,inventory,vpcd-host,physical}.log`, `artifacts/logs/cycle-choupi-20261213T173054Z.log`, `artifacts/logs/cipher-factories-physical-20261213T173300Z.log`.

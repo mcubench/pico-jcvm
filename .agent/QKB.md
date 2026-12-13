@@ -69,6 +69,11 @@ Historical tokens: `8E464F4E2BBC0A19`, `D92E743D5F640C0F`,
   build. The plain build UF2 preserves card storage. Packaging holds the
   shared build lock through staging so each image stays paired with its
   generated support CSV.
+- **Viable solution (2026-12-13).** A concurrent ARM build can replace
+  shared UF2 provenance between a flash and an identity-checked PC/SC probe.
+  Hold `build/.tools-build.lock` on descriptor 9 through the cycle and the
+  bounded probe. The wrappers inherit that descriptor. A profiling retry on
+  22A9 passed image identity, the applet check and cleanup with this lock held.
 - The legacy GPPro 20.01.23 `--version` lists PC/SC readers. Use `--help`
   for a card-free Java compatibility check on the bundled and legacy JARs.
   Use the host-access path whenever intentionally listing readers.
