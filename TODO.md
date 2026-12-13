@@ -240,6 +240,8 @@ normal image where practical. Measure before optimizing.
 
 ### PROFILE-01
 
+- [x] APDUException, ISOException and SystemException constructors use native
+  dispatch (`20261213-0828-framework-exception-constructors`).
   CardRuntimeException construction and getReason use native dispatch.
   The RMI fixture also checks the inherited APDUException reason
   (`20261213-0825-cardruntimeexception-native`).

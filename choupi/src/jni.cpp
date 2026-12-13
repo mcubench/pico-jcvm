@@ -2709,6 +2709,13 @@ void initializeExceptionReason(jref_t receiver, uint8_t class_token,
       reason);
 }
 
+void initializeRuntimeExceptionReason(jref_t receiver, uint8_t class_token,
+                                      jshort_t reason) {
+  requireFrameworkInstance(receiver, class_token)->setField_Short(
+      ROM_FIELD_INDEX_JAVACARD_FRAMEWORK_CARDRUNTIMEEXCEPTION_CARDRUNTIMEEXCEPTION_REASON,
+      reason);
+}
+
 std::shared_ptr<JC_Array> aidBytes(Context &context, jref_t reference) {
   const auto instance = frameworkInstance(
       context, reference, ROM_CLASS_EXPORT_TOKEN_JAVACARD_FRAMEWORK_AID);
@@ -2825,13 +2832,24 @@ jshort_t javacard_framework_CardException_getReason(jref_t receiver) {
           ROM_FIELD_INDEX_JAVACARD_FRAMEWORK_CARDEXCEPTION_CARDEXCEPTION_REASON);
 }
 
-void javacard_framework_CardRuntimeException_init(jref_t receiver,
-                                                 jshort_t reason) {
-  requireFrameworkInstance(
-      receiver, ROM_CLASS_EXPORT_TOKEN_JAVACARD_FRAMEWORK_CARDRUNTIMEEXCEPTION)
-      ->setField_Short(
-          ROM_FIELD_INDEX_JAVACARD_FRAMEWORK_CARDRUNTIMEEXCEPTION_CARDRUNTIMEEXCEPTION_REASON,
-          reason);
+void javacard_framework_CardRuntimeException_init(jref_t receiver, jshort_t reason) {
+  initializeRuntimeExceptionReason(
+      receiver, ROM_CLASS_EXPORT_TOKEN_JAVACARD_FRAMEWORK_CARDRUNTIMEEXCEPTION, reason);
+}
+
+void javacard_framework_APDUException_init(jref_t receiver, jshort_t reason) {
+  initializeRuntimeExceptionReason(
+      receiver, ROM_CLASS_EXPORT_TOKEN_JAVACARD_FRAMEWORK_APDUEXCEPTION, reason);
+}
+
+void javacard_framework_ISOException_init(jref_t receiver, jshort_t reason) {
+  initializeRuntimeExceptionReason(
+      receiver, ROM_CLASS_EXPORT_TOKEN_JAVACARD_FRAMEWORK_ISOEXCEPTION, reason);
+}
+
+void javacard_framework_SystemException_init(jref_t receiver, jshort_t reason) {
+  initializeRuntimeExceptionReason(
+      receiver, ROM_CLASS_EXPORT_TOKEN_JAVACARD_FRAMEWORK_SYSTEMEXCEPTION, reason);
 }
 
 jshort_t javacard_framework_CardRuntimeException_getReason(jref_t receiver) {

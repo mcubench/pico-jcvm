@@ -47824,3 +47824,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The unchanged signatures dispatch in C++. The RMI probe returned `822212349000` after both reason checks.
 - Decision: Continue with the framework exception constructors. The physical cycle preserved installed storage.
 - Artifacts/logs: `build/card-runtime-exception-native-{arm-warm,rmi,cycle}.log`; normal max_crypto development UF2 SHA-256 `d1acfd301ff1969e745459ebae399988c6c4a185a4d18b08d3aca157d626c2d1`.
+
+## 2026-12-13 Move APDU, ISO and System exception constructors to native dispatch
+
+- Step-Id: `20261213-0828-framework-exception-constructors`
+- Task: PROFILE-01 · INV-03
+- When: '2026-12-13 08:28 CET' - '2026-12-13 10:30 CET' (two work intervals)
+- Model: `GPT-6`
+- Change: Bind the three unchanged constructor signatures to native code and initialize the inherited reason field through the shared checked lookup.
+- Validation: 19 support tests passed. The isolated normal max_crypto warm ARM build was warning-free. The RMI suites passed 44 and 3 VPCD checks, including APDU, ISO and System exception responses. The full VM development cycle on 22A9DEAAA3D09795 passed with 18 runtime checks and no faults.
+- Result: The existing exception types and reason values remained visible to callers.
+- Decision: Close this constructor batch. The hardware cycle preserved installed storage.
+- Artifacts/logs: `build/framework-exception-subclass-native-{arm-warm,rmi,cycle}.log`; normal max_crypto development UF2 SHA-256 `a8a9d1a7fc25f13202f9aadab0ce4c65237ea0bd77b5cfb947f2703796970e70`.
