@@ -28,7 +28,9 @@ a runner started with `PICO_JCVM_PCSC_OWN_RUN=<Step-Id>` ignores only that entry
   `20261213-0900-ctx01-external-access` (`CYCLE:PASS`, 18 runtime checks).
   On-card identity matched the UF2 provenance. All ordinary native crypto
   factories accepted `externalAccess=true` through cross-AID SIO; the retained
-  digest passed owner-deselect and firmware-reset checks with cleanup. Earlier
+  digest passed owner-deselect and firmware-reset checks with cleanup. The
+  INSTALL-budget oracle refused a spinning install with 6A80 after 5,458 ms,
+  then passed normal INSTALL, applet APDUs and cleanup (`20261213-0905-rv14-install-budget-physical`). Earlier
   root-return abort, CAPIN-03 context, same-CAP ownership/transient and RV-55
   controls also passed on their recorded images. Raw ABORT execution remains
   blocked by libusb device access and pcscd interface ownership.

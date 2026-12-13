@@ -780,6 +780,9 @@ without changing independent or formal verdicts.
   INSTALL wrapper requires 6A80 after 5–10 seconds, then checks ordinary
   INSTALL and applet recovery. Mocked cases pass. Confirm on the next
   candidate run (`20261213-0749-install-budget-oracle`).
+  Validated (`20261213-0905-rv14-install-budget-physical`): normal 07E7 UF2
+  c08437f5 returned INSTALL 6A80 after 5,458 ms, then passed ordinary INSTALL,
+  applet APDUs and cleanup. All 20 mocked oracle controls pass. Awaiting review.
 
 ## Open review acceptance
 
