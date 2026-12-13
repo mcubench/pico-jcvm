@@ -49314,3 +49314,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The last OneShot getter that needed a key is native and verified.
 - Decision: No failing-first (behaviour-preserving). Only the HMAC length path is checked here; the RSA, ECDSA and ML-DSA length paths live in the delegate native, which this change does not touch. Hardware run recorded separately; no persistence change. Independent review remains.
 - Artifacts/logs: none
+
+## 2026-12-14 Hardware run of the native Signature OneShot getLength
+
+- Step-Id: `20261214-0310-native-sig-oneshot-length-hardware`
+- Task: PROFILE-01 · INV-03, physical evidence
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: Evidence record only.
+- Validation: Clean detached worktree of `bf7cf15b`, reader `Pico 2 CHOUPI CCID [JCVM CCID] (22A9DEAAA3D09795) 03 00`. `./tools/build arm --profile max_crypto` normal, no C/C++ warnings; `./tools/cycle choupi --profile max_crypto --chipid 22A9DEAAA3D09795` `CYCLE:PASS`, UF2 SHA-256 `4be8f4b3a72e79899ffec98593a7c097d749af612338797c89181c0c6b52a572`. `tools/test-exception-field-physical`: `TEST:SUMMARY pass=24 fail=0`, `ONESHOT_GETTERS 9000 0F`, `ONESHOT_SIG_LENGTH 9000 20`, cleanup PASS.
+- Result: The native Signature OneShot getLength returns 32 for an initialised HMAC-SHA-256 signature on the token.
+- Decision: The token now runs the `bf7cf15b` image. Independent review remains.
+- Artifacts/logs: `artifacts/logs/cycle-choupi-20261213T233114Z.log`, `artifacts/logs/exception-field-physical-20261213T233144Z.log`, `artifacts/logs/clean-checkout-bf7cf15b-build-provenance.txt`
