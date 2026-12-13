@@ -48688,3 +48688,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Chip `22A9DEAAA3D09795`, reader suffix `03 00`, normal max_crypto UF2 SHA-256 `815a2dd6439af8cada94b3c70c2da0215ea940b6d07edf2b0b3f95cdc5d91c41`. This image also included the parallel Util.setShort change. The earlier profiling probe was interrupted by a queued warm build overwriting its provenance. The retry passed with the shared build lock held through the probe.
 - Decision: Close this batch with linked ROM and development regression evidence.
 - Artifacts/logs: `build/profile01-cipher-constructors-{arm-warm,inventory,vpcd-host,physical}.log`, `artifacts/logs/cycle-choupi-20261213T173054Z.log`, `artifacts/logs/cipher-factories-physical-20261213T173300Z.log`.
+
+- Step-Id: `20261213-1900-v04-scope-narrowing`
+- Task: v0.4 plan scope
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: Narrowed TODO_v04.md to the release blockers (physical identity, isolation, CAP admission/recovery) and the release gate. Moved the persistence, native API, security validation and completed exception items, and the HOST-01 Windows work, to TODO.md under "Moved out of v0.4 scope".
+- Validation: Documentation only. Anchors and links were not checked.
+- Result: No firmware or hardware work.
+- Decision: Owner decision to keep only the essential items in the v0.4 plan. The three-pass clean-flash policy is unchanged.
+- Artifacts/logs: none

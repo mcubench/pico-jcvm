@@ -30,6 +30,63 @@ in-progress label records prior activity. For entries shared across releases,
 only the scope named in TODO_v04.md is active. Keep completed items and
 recorded evidence as written.
 
+## Moved out of v0.4 scope (2026-12-13)
+
+These items were removed from [TODO_v04.md](TODO_v04.md) by owner decision.
+They are deferred, not cancelled; task IDs and evidence are unchanged. The
+former plan numbers are kept for traceability. Also deferred from release
+item 4: `HOST-01` Windows baseline, packaged profile workflows and the
+intermittent arrival timeout (the Windows mixed workload, DELETE and
+reconnect repeat passed on `683cb68b`).
+
+1. [x] **Exception allocation memory safety.** The
+   `DR-12-THROW-RESERVE` first-throw ABI header fix passed canary and
+   fallback-slot allocation, free, and reuse controls under memory pressure.
+   Independent re-review accepted the correction.
+   [Daily review finding 1](docs/reviews/daily/2026-12-13.md#1-high--first-exception-initializes-its-abi-header-before-the-static-slot-array)
+5. [ ] **Persistence and session recovery.** Under `PERSIST-01/02/03`,
+   `DR-09-INSTALL`, `REV6-B7`, `SP-NVM-RECOVERY-MODEL`,
+   `SP-PHYSICAL-TEAR`, `SP-PIN-RESTORE-FAILURE` and
+   `SEC-INTEGRATION-GP03`, finish paired journal/recovery cuts offline and
+   verify actual power removal and controlled interruption for nested
+   INSTALL, DELETE, transaction commits, OwnerPIN retry charging and SCP03
+   key replacement. Verify session and transient clearing for supported
+   reset and deactivation events (`SEC_INV_022/024`). Include the legacy
+   migration allocation recovery from December 13 finding 5. Log profiling
+   flash metrics separately from normal-image acceptance. Controlled cuts
+   need a rig. Raw CCID ABORT needs coordinated USB/PC/SC access under
+   `REVIEW-CCID-ABORT-20261206`.
+   [Persistence tasks](TODO.md#storage-and-resource-acceptance) · [Security work packages](TODO.md#security-work-packages)
+   - [x] Fix the CCID characterization verdict before the coordinated
+     hardware run. Bound the worker delay, capture transfer and command
+     completion times, and require observed overlap for an in-flight
+     pass. Add an offline regression that rejects a transfer observed
+     after command completion. Report bulk behavior only from separate
+     bulk evidence or attribute it explicitly to source inspection.
+     [Kimi review](KIMI_REVIEW.md#78c089576b82c5ea33d511a79ecc0bc2290047e8--ccid-characterization-harness)
+6. [ ] **Native API and crypto regression work.** Under `PROFILE-01` and
+   `API-01/03`, close the KEM SensitiveResult and BasicService state
+   findings, inventory remaining executable Java API bodies and finish
+   native API migration under INV-03, and complete JavacardxSec and
+   physical extended-support reconciliation. Preserve the jc305 baseline
+   and jc32 preview checks. Reuse scoped ML-DSA evidence and confirm on
+   the candidate.
+   [API and profile tasks](TODO.md#api-firewall-and-card-management) · [Daily review](docs/reviews/daily/2026-12-13.md#findings)
+7. [ ] **Security validation and owner decisions.** Start ARM static analysis,
+   parser coverage measurement, and release-scale fuzzing planning under
+   `SP-SANITIZER-COVERAGE` and `SP-RELEASE-EVIDENCE`. Extend existing bounded
+   evidence and record the security-check mutation gap. In parallel,
+   resolve the verifier and attack-level claims, entropy routing,
+   DES/3DES, secure deletion and release policy limits under
+   `SP-SECURITY-POLICY` and `SP-ENTROPY-INVENTORY`. Coordinate independent
+   held-out runs under `SP-REVIEWER-REGRESSIONS`. Clean-checkout automation
+   under `SP-RUNNER-AUTOMATION` depends on reachable submodule pins.
+   Track outstanding §25 evidence and obtain owner approval for scope and
+   residual-risk decisions.
+   [Release checklist](docs/security/release-evidence.md) · [External requests](.agent/EXT_REQUESTS.md)
+
+## Release gate — One exact candidate
+
 ## CAP and interpreter safety
 
 ### CAPIN-01
@@ -210,6 +267,12 @@ recorded evidence as written.
   limitation.
 
 ### PROFILE-01
+- [ ] **In progress (Codex, 2026-12-13).** Migrate empty base API constructors
+  for Checksum, KeyAgreement, MessageDigest, RandomData and Signature.
+
+- [ ] **In progress (Codex continuation, 2026-12-13).** Migrate
+  Util.arrayFill and Util.arrayFillNonAtomic to native dispatch.
+
 - [x] The empty Cipher and AEADCipher constructors use native dispatch.
   Cipher lifecycle and physical factory controls passed
   (`20261213-1825-native-cipher-constructors`).
@@ -686,8 +749,8 @@ without changing independent or formal verdicts.
   syncs 12,288 (journal 768). Open: tear with the nested level open (power-cut
   rig).
 - [ ] **DR-10-COLD-GC · REV6-B9 / CTX-01 · INV-15 / SEC_INV_005.**
-  **In progress (Codex, 2026-12-11).** Trace the maintained cold-restart probe
-  and extend its physical coverage for the sole durable foreign-array root.
+  **In progress (Kimi, 2026-12-13; superseding the stale Codex claim).** Diagnose
+  the red restored foreign-root/PIN-state control, then finish cold-GC coverage.
   Extend physical coverage to a durable foreign array as the sole root for a
   native-session target. After cold restart and session initialization, verify
   coordinated collection before any read of the durable array element retains
