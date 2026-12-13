@@ -58,6 +58,8 @@ public final class DeepHierarchyPhysicalProbe {
       check(channel, "applet SELECT", applet, "9000");
       for (int i = 0; i < timings.length; i++)
         timings[i] = check(channel, "deep sum " + (i + 1), "8001000000", "10889000");
+      check(channel, "unsupported instruction", "8002000000", "6D00");
+      check(channel, "deep sum after unsupported instruction", "8001000000", "10889000");
       check(channel, "ISD SELECT", "00A4040008A00000015100000000",
           "6F0A8408A0000001510000009000");
       check(channel, "applet reSELECT", applet, "9000");

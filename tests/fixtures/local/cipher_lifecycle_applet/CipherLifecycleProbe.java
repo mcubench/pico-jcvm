@@ -170,13 +170,9 @@ public final class CipherLifecycleProbe extends Applet {
     }
   }
 
-  private static byte testGrownCbcBufferSurvivesAbort() {
+  private static byte testGrownCbcBufferSurvivesAbort(boolean collect) {
     byte[] input = new byte[49];
     byte[] output = new byte[64];
-    byte[] expectedLastBlock = {
-        0x48, 0x33, 0x6b, 0x3b, (byte)0xe2, 0x63, (byte)0xe5, (byte)0x96,
-        (byte)0x89, (byte)0x84, 0x6c, (byte)0xad, 0x1e, (byte)0xaf,
-        0x5d, 0x21};
     byte[] iv = new byte[16];
     for (short i = 0; i < 49; i++) input[i] = (byte)i;
     try {
@@ -194,17 +190,35 @@ public final class CipherLifecycleProbe extends Applet {
         return (byte)0x7b;
       }
       JCSystem.abortTransaction();
-      byte[] finalInput = new byte[15];
-      for (short i = 0; i < 15; i++) finalInput[i] = (byte)(49 + i);
-      short finalLength = retainedCipher.doFinal(
-          finalInput, (short)0, (short)15, output, (short)0);
-      if (updateLength != 48 || finalLength != 16) return (byte)0x7c;
+      if (updateLength != 48) return (byte)0x7c;
+      if (collect) {
+        JCSystem.requestObjectDeletion();
+        return 1;
+      }
+      return finishGrownCbcBuffer();
+    } catch (CryptoException exception) {
+      if (JCSystem.getTransactionDepth() != 0) JCSystem.abortTransaction();
+      return (byte)(0x40 | exception.getReason());
+    }
+  }
+
+  private static byte finishGrownCbcBuffer() {
+    byte[] input = new byte[15];
+    byte[] output = new byte[16];
+    byte[] expected = {
+        0x48, 0x33, 0x6b, 0x3b, (byte)0xe2, 0x63, (byte)0xe5, (byte)0x96,
+        (byte)0x89, (byte)0x84, 0x6c, (byte)0xad, 0x1e, (byte)0xaf,
+        0x5d, 0x21};
+    for (short i = 0; i < 15; i++) input[i] = (byte)(49 + i);
+    try {
+      short length = retainedCipher.doFinal(input, (short)0, (short)15,
+                                              output, (short)0);
+      if (length != 16) return (byte)0x7c;
       for (short i = 0; i < 16; i++) {
-        if (output[i] != expectedLastBlock[i]) return (byte)0x7d;
+        if (output[i] != expected[i]) return (byte)0x7d;
       }
       return 1;
     } catch (CryptoException exception) {
-      if (JCSystem.getTransactionDepth() != 0) JCSystem.abortTransaction();
       return (byte)(0x40 | exception.getReason());
     }
   }
@@ -663,7 +677,9 @@ public final class CipherLifecycleProbe extends Applet {
     } else if (instruction == (byte)0x11) {
       result = testBufferedCipherInput(buffer, apdu.setIncomingAndReceive());
     } else if (instruction == (byte)0x12) {
-      result = testGrownCbcBufferSurvivesAbort();
+      result = testGrownCbcBufferSurvivesAbort(buffer[ISO7816.OFFSET_P1] == 1);
+    } else if (instruction == (byte)0x18) {
+      result = finishGrownCbcBuffer();
     } else if (instruction == (byte)0x13) {
       result = testCtrBufferSurvivesAbort();
     } else if (instruction == (byte)0x14) {

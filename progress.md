@@ -47388,3 +47388,71 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Change: Merge current remote tip `d8638629`, retaining both sides of the append-only progress conflict and all concurrent source, fixture, tool and handoff changes.
 - Validation: Repository CRLF-aware unstaged and staged whitespace checks passed before merge commit `4f24caae`. `progress.md` was the only conflict; no product source conflicted.
 - Result: Current remote main is integrated without discarding concurrent work. No additional hardware result is claimed for the merge identity.
+## 2026-12-12 Restore the baseline Signature build 4 min
+
+- Step-Id: `20261212-2032-kimi-baseline-signature`
+- Task: KIMI_REVIEW.md baseline compilation finding for 024095bf, INV-23.
+- When: '2026-12-12 20:32 CET' - '2026-12-12 20:35 CET'.
+- Model: `GPT-6 (Codex)`
+- Change: Compile the Signature restore algorithm lookup only when its RSA or ECDSA callers are enabled.
+- Validation: The archived baseline RMI build failed with `native_signature.cpp:970: unused variable 'algorithm'`. Isolated baseline and max_crypto ARM builds passed on the fix, and the repeat max_crypto build emitted no warnings. Fixture verification passed 102 pins and the security requirements check reported zero errors.
+- Result: The normal max_crypto full VM cycle on 22A9DEAAA3D09795 passed all 18 runtime checks and `CYCLE:PASS target=choupi firmware=jcvm` on UF2 SHA-256 `4d32292018d3a0f0fdc0807218c709b2946a429a231a0e1012d368eab3feff3c`. CDC BOOTSEL recovery handled the initial runtime load rejection. The cycle preserved installed storage.
+- Decision: Keep the profile-specific compile guard. Crypto reset and Cipher GC findings remain separate.
+- Artifacts/logs: `build/kimi-review-fixes/build/{arm-baseline-review,arm-max-review,arm-max-review-repeat,cycle-baseline-fix}.log`.
+
+## 2026-12-12 Trace live Cipher workspace arrays during collection
+
+- Step-Id: `20261212-2036-kimi-cipher-gc`
+- Task: KIMI_REVIEW.md Cipher workspace finding for 17d3585c, RV-20261106-08, INV-15 and INV-16.
+- When: '2026-12-12 20:36 CET' - '2026-12-12 20:43 CET'.
+- Model: `GPT-6 (Codex)`
+- Change: Send live native-session array handles to the same checked heap visitor as object handles. The focused heap regression models divergent saved and live workspace references. The lifecycle CAP requests deletion after an aborted workspace resize, then verifies the retained CBC state with a known answer on the next APDU.
+- Validation: The new host regression was the sole failing case before the fix and the full persistent transaction suite passed after it. The VPCD lifecycle suite passed 37/37 and reclaimed 104 package records. Warning-free normal max_crypto UF2 `8475d4e14ce55f57c5ac717320ea680e640861730139c2c25e5b97b76ee4cb12` passed the 18-check 22A9DEAAA3D09795 full VM cycle and the exact-reader physical lifecycle probe passed 47/47 with cleanup, including both new APDUs. The test registry started and ended ISD-only.
+- Persistence measurement: Diagnostic max_crypto UF2 `8b4b8f4299136b7be7bd3ad9a7105aa24fe178bbdf7e68a2b33c4d19c846daeb` ran the same physical suite 47/47 with cleanup. The growth/abort/deletion APDU reclaimed 185 package records with `sync_bytes=0`, `journal_bytes=4096`, and `journal_erase_bytes=8192`. The no-deletion growth control measured `sync_bytes=0`, `journal_bytes=768`. The follow-up known-answer APDU had zero sync and journal bytes.
+- Decision: Keep the shared tracing fix and the lifecycle regression. This is focused development evidence. No requirement YAML status changed.
+- Artifacts/logs: `build/kimi-review-fixes/build/{cipher-gc-red,cipher-gc-green,cipher-gc-lifecycle-host,cipher-gc-physical,cipher-gc-profile-physical,cipher-gc-profile-serial,cycle-cipher-gc,cycle-cipher-gc-profile,cycle-cipher-gc-restore}.log`.
+
+## 2026-12-12 Publish the RV-03 stack guard and boundary regression
+
+- Step-Id: `20261212-2043-kimi-rv03-source`
+- Task: KIMI_REVIEW.md RV-03 traceability finding for 38541610, INV-18/22/25.
+- When: '2026-12-12 20:43 CET' - '2026-12-12 20:46 CET'.
+- Model: `GPT-6 (Codex)`
+- Change: Publish the original Kimi-validated stack and sanitizer patch from isolated base `5e7577ea`. The current shared diff and that isolated diff matched byte-for-byte, and the published code and test delta has stable patch ID `de7221fb8e6677dc51459ef2ecfe11dcdee1a7a8`. Link the source Step-Id from the RV-03 closure.
+- Validation: With just the regression, the release-semantics ASan/UBSan run passed 31 and failed the new zero-depth case. With the guards applied it passed 32/32. The normal max_crypto ARM build was warning-free and its exact UF2 passed the no-debug gate. On 22A9DEAAA3D09795, normal image SHA-256 `c5ea3a9061815b03fd2261464e0266f323a6adc65d9436b00aef2a8ae750609d` passed the 18-check full VM cycle and the exact-reader operand fixture passed 10/10 with cleanup.
+- Result: The source delta behind the prior isolated F42D acceptance is reproducible and the later branch also passes the focused test. The pinned JCAlgTest BASIC evidence still refers to the original isolated F42D image.
+- Decision: Keep the prior scoped closure with an explicit source identity. No physical acceptance claim was added for the newer development cycle.
+- Artifacts/logs: `build/kimi-review-fixes/build/{rv03-red,rv03-green,arm-rv03-review,rv03-no-debug,cycle-rv03-review,rv03-review-physical}.log`.
+
+## 2026-12-12 Verify deep hierarchy recovery after an unsupported instruction
+
+- Step-Id: `20261212-2046-kimi-hierarchy-recovery`
+- Task: KIMI_REVIEW.md physical coverage finding for 61410b45, RV-20261106-07 and INV-22.
+- When: '2026-12-12 20:46 CET' - '2026-12-12 20:47 CET'.
+- Model: `GPT-6 (Codex)`
+- Change: Add the unsupported instruction and an immediate valid known-answer APDU to the exact-reader physical probe.
+- Validation: Warning-free normal max_crypto ARM image SHA-256 `8de0fb4bf3dae692f2745507ec1138bb71be113d66fa785a664cf82ba26b3f74` passed the 18-check full VM cycle on 22A9DEAAA3D09795. On reader suffix `03 00`, the unsupported command returned `6D00`, its immediate successor returned `10889000`, and the complete physical probe passed 14/14 with cleanup.
+- Decision: Keep the additional physical assertions. The eight successful commands in the timing sample are unchanged.
+- Artifacts/logs: `build/kimi-review-fixes/build/{arm-hierarchy-review,cycle-hierarchy-review,hierarchy-review-physical}.log`.
+
+## 2026-12-12 Preserve the starting registry in the physical RMI wrapper
+
+- Step-Id: `20261212-2048-kimi-rmi-registry`
+- Task: KIMI_REVIEW.md physical wrapper evidence finding for b2e4bac0, INV-10/27.
+- When: '2026-12-12 20:48 CET' - '2026-12-12 20:50 CET'.
+- Model: `GPT-6 (Codex)`
+- Change: Compare the sorted ISD, application, and package entries with the initial registry after installation and cleanup. After installation, exclude the two entries owned by the RMI fixture.
+- Validation: The archived ISD-only probe formerly reported `VERIFY_FAILED`. The updated wrapper passed its Java assertions, registry preservation, and cleanup both on the ISD-only card and with a separately installed hierarchy control applet and package. Its populated before/after registries matched. Removing the hierarchy control restored the original ISD-only registry. The normal max_crypto image passed the full 18-check 22A9DEAAA3D09795 VM cycle on UF2 SHA-256 `58e5b6b83be3cada99d039e652d3ee80462749fcf9870a2bf502fea14ca6f088`, and the probes used exact reader suffix `03 00`.
+- Result: The BasicService accessor APDUs and registry cleanup passed in both starting states. Fixture verification passed 102 pins, and the requirements checker reported zero errors.
+- Artifacts/logs: `build/kimi-review-fixes/build/{arm-rmi-review,cycle-rmi-review,rmi-review-empty,rmi-review-populated,rmi-review-control-initial,rmi-review-control-before,rmi-review-control-after,rmi-review-control-final}.log`.
+
+## 2026-12-12 Merge the Kimi review fixes into main
+
+- Step-Id: `20261212-2053-kimi-main-merge`
+- Task: Integrate the five verified fixes from `kimi-review-fixes` into main.
+- When: '2026-12-12 20:53 CET' - '2026-12-12 20:55 CET'.
+- Model: `GPT-6 (Codex)`
+- Change: Merge the review branch into main at `d8638629`, preserving the progress records from both branches.
+- Validation: Stack guards 32/32, persistent transaction suite zero failures, Java Card support 19/19, 102 fixture pins, and security requirements check zero errors. The repeat max_crypto ARM build and no-debug gate passed.
+- Result: The normal max_crypto merged UF2 SHA-256 `a2ca08d5b034c8d8e0d594e2e449de0ec9800f33cad66c784231249361c54c5b` passed the full VM cycle and all 18 runtime checks on 22A9DEAAA3D09795. CDC BOOTSEL recovery handled the initial runtime load rejection. The cycle preserved installed storage.
+- Artifacts/logs: `build/kimi-review-fixes/build/main-merge-{stack,transaction,arm,arm-repeat,cycle}.log`.
