@@ -49122,3 +49122,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Test coverage change only.
 - Decision: Paired with `20261213-3500-cardexception-reason-abort`.
 - Artifacts/logs: none
+
+## 2026-12-13 Hardware run of the CardException reason fix
+
+- Step-Id: `20261213-3520-cardexception-hardware`
+- Task: PROFILE-01 · CardException setReason, physical evidence
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: Evidence record only.
+- Validation: Clean detached worktree of `fe83795b` (reader `Pico 2 CHOUPI CCID [JCVM CCID] (22A9DEAAA3D09795) 03 00`). `./tools/build arm --profile max_crypto` normal, no C/C++ warnings; `./tools/cycle choupi --profile max_crypto --chipid 22A9DEAAA3D09795` `CYCLE:PASS`, UF2 SHA-256 `716bf4a0a95665d21d1699899a44fa71698df3f5240103c00a2344967c38f846`. `tools/test-exception-field-physical`: `TEST:SUMMARY pass=19 fail=0`, `REASON_CARD` and `REASON_RUNTIME` return `9000 34`, 0 faults, cleanup PASS. `tools/test-sio-cross-aid-physical`: PASS with cleanup.
+- Result: An aborted-transaction reason write is kept on the token, for both exception kinds.
+- Decision: The cross-AID physical log contains no OwnerPIN case, so the refactored durable byte path was exercised only by the emulator and unit suites (`tools/test-sio-cross-aid-vpcd`, `tools/test-persistent-transaction`), not on the token. `sync_bytes`/`journal_bytes` still not measured. The token now runs the `fe83795b` image. Independent review remains.
+- Artifacts/logs: `artifacts/logs/cycle-choupi-20261213T222054Z.log`, `artifacts/logs/exception-field-physical-20261213T222130Z.log`, `artifacts/logs/sio-cross-aid-physical-20261213T222211Z.log`, `artifacts/logs/clean-checkout-fe83795b-build-provenance.txt`
