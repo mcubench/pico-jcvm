@@ -142,6 +142,7 @@ normal image where practical. Measure before optimizing.
 ### RV-20261103-28
 
 - [ ] Finish malformed-bytecode and field-kind acceptance. Keep direct native opcode execution forbidden for uploaded CAPs.
+  **In progress (Kimi, 2026-12-13, `20261213-1323-rv28-acceptance`) for residual evidence mapping and focused acceptance review.**
 
 ### HARD-01
 

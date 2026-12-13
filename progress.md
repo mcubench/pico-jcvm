@@ -48406,3 +48406,12 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: the new fixture regression failed before implementation with missing `ectester.cap`; it now passes with both exact SHA-256 identities and no stale wrapper paths. `tools/fixture-path --verify` passes 104 files. Java 8 compilation of `ExactReader.java`, Bash syntax and diff checks pass. CAP constant-pool/opcode-specific admission passes 75/75, telemetry operand bounds report one bounded read and zero unbounded reads, physical wrapper guards pass 36/36, ECTester result oracles pass 6/6, and security metadata reports zero errors. No hardware or PC/SC command was run.
 - Result: CAPIN-06 scoped review and fixture pinning are complete. Prior normal ARM F42D evidence (`20261211-0842-capin06-ectester-physical`: Descriptor LOAD, signature 23/23 and default 7/13 with recovery/cleanup) uses the same CAP and reader hashes now pinned in the repository. The separate archived 12-suite campaign remains development-store compatibility evidence, not standalone empty-card release acceptance. No new physical run is claimed.
 - Artifacts/logs: rerunnable `tests/unit/test_fixture_catalog.py`, `tools/fixture-path --verify`, `tools/test-cap-constant-pool-validation`, `tools/test-telemetry-operand-bounds` and `tools/run-ectester-physical`; prior physical results under `artifacts/results/ectester-capin06-F42D-20261211/` and `artifacts/results/ectester-20261211T074221Z/`.
+
+## 2026-12-13 Claim RV-28 residual acceptance review 1 minute
+
+- Step-Id: `20261213-1323-rv28-acceptance`
+- Task: RV-20261103-28 · malformed bytecode / field kinds / native opcode policy
+- When: 2026-12-13 13:23 CET
+- Model: `Kimi`
+- Change: Claim the unowned P1 umbrella review. Map residual Descriptor-free and physical cases to their concrete owners and rerun the focused native-opcode, parser, instruction-boundary and field-kind suites. No validation result is claimed by this record.
+- Result: TODO.md marks the review in progress so parallel sessions select other work.
