@@ -48718,3 +48718,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Probe is still red by design until the owner decides the foreign `Object[]` entry policy.
 - Decision: Do not reverse the null-on-restore policy (commits `ec00a265`, `2f50699b`) without the owner. Conflict recorded as DR10-FOREIGN-ARRAY-POLICY-20261213; patch saved under `.agent/patches/`. The two retained fixes were each necessary and flipped the GC probe from 6F02 and 6F0B to pass under the patch.
 - Artifacts/logs: `artifacts/logs/sio-cross-aid-vpcd-*.log` (latest runs), `.agent/patches/dr10-durable-foreign-array-entries.patch`
+
+- Step-Id: `20261213-2200-dr10-option-a`
+- Task: DR-10-COLD-GC · CTX-01 · INV-14/15 / SEC_INV_005
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: Applied option A. A volatile `Object[]` promoted to a persistent field now stores each foreign entry as an owner-qualified alias (`setPersistentForeignReference`) instead of persisting the whole array as null (`flashmemory.cpp`). The restart check formerly expecting null `6A6E9000` now expects the restored array `6A6F9000`.
+- Validation: VPCD with `PICO_JCVM_TEST_OBJECT_DELETION=1`: `test-sio-cross-aid-vpcd` 35/35, 11/11, 1/1; cold probe passes without GC (2/2) and with GC (3/3); `test-object-deletion-vpcd` 19/19; `test-vpcd-persistence` 8/8 and 45/45; `test-persistent-inventory`, `test-b9-abort-nulling-vpcd`, `test-sio-cleanup-vpcd`, `test-object-deletion-policy` pass. `./tools/build arm` passes without warnings.
+- Result: The previously red cold foreign-root probe is green on VPCD.
+- Decision: The change adds persistent writes for foreign array entries, so `CHOUPI:FS_APDU` `sync_bytes`/`journal_bytes` must still be measured on a profiling build, and the probe rerun on a normal-image token; neither was done here. Independent review of SEC_INV_005 is still required.
+- Artifacts/logs: `artifacts/logs/sio-cross-aid-vpcd-*.log` (latest runs)

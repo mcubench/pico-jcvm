@@ -3166,15 +3166,18 @@ def main() -> int:
             print("TEST:PASS fresh cross-AID lookup works after emulator restart")
             response = vpcd.exchange(
                 connection, bytes.fromhex("802F000000"),
-                "ensure foreign array field restores as null after process restart"
+                "ensure foreign array field restores durably after process restart"
             )
-            if response != bytes.fromhex("6A6E9000"):
+            # DR10-FOREIGN-ARRAY-POLICY-20261213 (option A): foreign Object[]
+            # entries are stored as owner-qualified aliases, so the service
+            # array is non-null after restart (6A6F), not a null marker (6A6E).
+            if response != bytes.fromhex("6A6F9000"):
                 raise RuntimeError(
                     "volatile foreign array field after process restart "
                     f"returned {response.hex().upper()}, expected "
-                    "null marker 6A6E9000"
+                    "restored array 6A6F9000"
                 )
-            print("TEST:PASS volatile foreign array field restores as null "
+            print("TEST:PASS volatile foreign array field restores durably "
                   "after emulator process restart")
             response = vpcd.exchange(connection, bytes.fromhex("8018000000"),
                                      "reject stale proxy virtual call after restart")

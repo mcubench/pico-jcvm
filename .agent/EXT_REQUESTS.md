@@ -343,4 +343,4 @@ decision.
   an instance field. That path currently fails first because an SIO return of
   a foreign-owned object read from an instance field is rejected in
   `wrapShareableReference` (`bc_invoke.cpp`, SecurityException).
-- [ ] Owner decision: A or B.
+- [x] Owner decision 2026-12-13: Option A. Applied in step `20261213-2200-dr10-option-a`; the `6A6E9000` check now expects the restored array (`6A6F9000`). The patch file was removed after it was applied.
