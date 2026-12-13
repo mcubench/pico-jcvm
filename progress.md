@@ -49146,3 +49146,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: One more constructor body leaves the ROM Java.
 - Decision: Behaviour-preserving migration, so there is no failing-first behaviour; the inventory change shows the dispatch is native. Not run on the token and no flash-traffic measurement (a PINException is built in RAM-backed or persistent instance state exactly as its siblings). Independent review remains.
 - Artifacts/logs: none
+
+## 2026-12-13 Hardware run of the native PINException constructor
+
+- Step-Id: `20261213-3610-native-pinexception-hardware`
+- Task: PROFILE-01 · INV-03, physical evidence
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: Evidence record only.
+- Validation: Clean detached worktree of `9b895d66`, reader `Pico 2 CHOUPI CCID [JCVM CCID] (22A9DEAAA3D09795) 03 00`. `./tools/build arm --profile max_crypto` normal, no C/C++ warnings; `./tools/cycle choupi --profile max_crypto --chipid 22A9DEAAA3D09795` `CYCLE:PASS`, UF2 SHA-256 `59a43420169ced553f9e440307f0f2d3847d8a0e8970fb69a50c5d7662cb9eac`. `tools/test-exception-field-physical`: `TEST:SUMMARY pass=20 fail=0`, `PIN_INIT 9000 37`, both reason cases still `9000 34`, cleanup PASS.
+- Result: The native PINException constructor works on the token with unchanged applets.
+- Decision: The token now runs the `9b895d66` image. No flash-traffic measurement (see the code entry). Independent review remains.
+- Artifacts/logs: `artifacts/logs/cycle-choupi-20261213T222552Z.log`, `artifacts/logs/clean-checkout-9b895d66-build-provenance.txt`, the `exception-field-physical` log of this run
