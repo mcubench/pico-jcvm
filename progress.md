@@ -48928,3 +48928,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: A method with an extended header and a Descriptor is now held to its declared return type.
 - Decision: Not run on hardware in this step (no physical return-type wrapper exists; a clean-image cycle is a follow-up). The agent review also found CAP stored-lookup framing, method-handler bounds, `push_Frame` and `pop_Frame` limits, unwind and exception dispatch sound; that is a same-model agent read, not the designated independent review, and no fix status was set. The uncommitted Util fill/copy edits in the worktree were not reviewed. No YAML status change.
 - Artifacts/logs: `artifacts/logs/return-type-vpcd-short-big-d1-a0-20261213T205927Z.log` (red), latest `return-type-vpcd-short-big-*` log (green)
+
+- Step-Id: `20261213-2900-capin04-ext-header-hw`
+- Task: CAPIN-04-EXT-HDR-RETURN · BCV-18 · hardware check of `20261213-2850-capin04-ext-header-return`
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: None. Hardware run of the extended-header return fix.
+- Validation: Detached clean worktree of `829aafa4` with submodules at their pins. `./tools/build arm --profile max_crypto`: normal, profiling OFF, no C/C++ warnings, `cplc_source_id=0x829AAFA4BCA7B96E`. `./tools/cycle choupi --profile max_crypto --chipid 22A9DEAAA3D09795`: `CYCLE:PASS`, UF2 SHA-256 `60825f724b2c2e891f6d52d428dcf897306dbbdffc1e01711fd8d6cbf89720be`. Reader `Pico 2 CHOUPI CCID [JCVM CCID] (22A9DEAAA3D09795) 03 00`. `tools/test-sio-cross-aid-physical` default: `SIO_PHYSICAL:PASS`, cleanup PASS. `tools/test-sio-nested-physical`: 37 vectors, cleanup PASS. `tools/test-cap-malformed-physical`: `images=36 runtime=1 receiver=7 install_rejected=1` PASS.
+- Result: The fix causes no regression in the physical return, SIO, nested and malformed-CAP suites on this image.
+- Decision: There is no physical return-type wrapper, so the extended-header mutation itself is VPCD-only; these suites prove no regression, not the new behaviour. Independent review remains.
+- Artifacts/logs: `artifacts/logs/cycle-choupi-20261213T210301Z.log`, `artifacts/logs/sio-cross-aid-physical-20261213T210334Z.log`, `artifacts/logs/sio-nested-physical-20261213T210347Z.log`, `artifacts/logs/cap-malformed-physical-20261213T210408Z.log`, `artifacts/logs/clean-checkout-829aafa4-build-provenance.txt`
