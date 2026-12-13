@@ -47384,3 +47384,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: Stack guards 32/32, persistent transaction suite zero failures, Java Card support 19/19, 102 fixture pins, and security requirements check zero errors. The repeat max_crypto ARM build and no-debug gate passed.
 - Result: The normal max_crypto merged UF2 SHA-256 `a2ca08d5b034c8d8e0d594e2e449de0ec9800f33cad66c784231249361c54c5b` passed the full VM cycle and all 18 runtime checks on 22A9DEAAA3D09795. CDC BOOTSEL recovery handled the initial runtime load rejection. The cycle preserved installed storage.
 - Artifacts/logs: `build/kimi-review-fixes/build/main-merge-{stack,transaction,arm,arm-repeat,cycle}.log`.
+
+## 2026-12-13 Move BasicService.receiveInData to native dispatch
+
+- Step-Id: `20261213-0700-basic-service-receive-results`
+- Task: PROFILE-01 native Java API migration
+- When: '2026-12-12 20:38 CET' - '2026-12-13 07:00 CET'
+- Model: `GPT-6`
+- Change: Bind `BasicService.receiveInData(APDU)` to C++. Share incoming-state validation with the parameter accessors and preserve the original byte-length checks, APDU transition and ServiceException reasons.
+- Validation: All 19 support tests passed and the generated ARM dispatch table binds the unchanged signature to C++. Both the claim-base and published-base normal max_crypto builds passed warning-free warm builds and the full physical EE11 VM cycle. The final tested UF2 was `b13abb43fa7a27f71209486f737016d9ff47cf0f6999006ba40785fa3c9649e7`, with 18 runtime passes.
+- Result: The focused fixture returned 807AA55AFF / 9000 after checking initial reception, repeated full-incoming reads and exact rejection after the outgoing transition. All 124 pinned Service API calls passed and cleanup restored the starting card registry.
+- Decision: Publish the scoped change from the published main tip while preserving the other session's local commits.
+- Artifacts/logs: `build/basic-service-receive-publish-results/`; `build/basic-service-receive-publish-arm-warm.log`; `build/basic-service-receive-publish-unit.log`.
