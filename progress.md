@@ -48015,4 +48015,16 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - When: '2026-12-13 08:39 CET' - '2026-12-13 08:44 CET'
 - Model: `kimi`
 - Change: Merge local main `e92543f4` into OwnerPIN implementation `abef3d5d`. Preserve the newer per-token handoff states, the completed exception-fallback review and both sides of the append-only progress log. Combine the common exception-header probe comment with the diagnostic canary. Keep current API and native-migration evidence without reviving completed claims.
-- Validation: No conflict markers remain and the CRLF-aware staged whitespace check passes. No new hardware result is claimed for this merge identity; normal acceptance follows on the merged source.
+- Validation: No conflict markers remain and the CRLF-aware staged whitespace check passes. No new hardware result is claimed for this merge identity; normal acceptance follows on the merged source. Merge commit `f151b51f` was created, but `tools/check-step-metadata` returned `STEP_METADATA:FAIL expected one matching Step-Id record added to progress.md` because merge diffs do not expose the added record; this non-merge acceptance record preserves the integration evidence without amending.
+
+## 2026-12-13 Accept reviewed OwnerPIN rollback recovery 15 min
+
+- Step-Id: `20261213-0859-dr12-ownerpin-accept`
+- Task: DR-12-OWNERPIN-RAM committed-source acceptance and handoff.
+- When: '2026-12-13 08:44 CET' - '2026-12-13 08:59 CET'
+- Model: `kimi`
+- Change: Validate merged product source `f151b51f` on F42DD9D07D6D2B07 and close the scoped review. Record the separate normal-image cipher-clearKey failure as DR-13-CIPHER-CLEARKEY-NORMAL instead of attributing it to this change.
+- Validation: Merged persistent tests report `TEST:SUMMARY fail=0`; fixture verification passes 102 files. Normal max_crypto UF2 `b77012f74bb9f0ae179f2f4334d769b38aba001fcaa68b6f26f36b96587f49f0` passes no-debug and `CYCLE:PASS target=choupi firmware=jcvm mode=normal` with 18 runtime checks. Focused physical case 205 returns exact `00010301019000` and `JC_SYSTEM_PHYSICAL:PASS` with cleanup. Earlier full VPCD evidence passed 190 checks and profiling physical evidence passed 129 checks; isolated profiling case 205 measured `sync_bytes=0 journal_bytes=768`.
+- Control: The full normal physical suite reaches the new PIN case successfully but later returns `6F00` for unchanged case 160, `Cipher.doFinal` after AES `clearKey`. Parent main `e92543f4`, without the PIN source or fixture change, reproduces the same result on normal UF2 `ff60b25f62c56c19e63a733734c3f596dac2312d2f4e21ed012565af5a350de2` after its own passing 18-check cycle. The profiling suite passed this cipher case, so the normal/profile discrepancy remains open and is not counted as OwnerPIN acceptance.
+- Result: DR-12-OWNERPIN-RAM is complete. The F42D reservation is cleared and its last observed UF2 is updated. No formal security verdict changed; ARM low-RAM fault injection and physical power-tear behavior remain unverified.
+- Artifacts/logs: `artifacts/logs/jcsystem-ownerpin-{merged-persistent,merged-fixtures,final-no-debug,final-cycle,final-physical,parent-control-cycle,parent-control-physical}.log`, `artifacts/logs/cycle-choupi-20261213T075717Z.log`, and parent control `build/ownerpin-baseline/artifacts/logs/cycle-choupi-20261213T075424Z.log`.

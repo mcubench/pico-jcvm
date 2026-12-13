@@ -718,16 +718,22 @@ without changing independent or formal verdicts.
   passed no-debug and all 18 runtime checks. The bounded fallback still leaves
   oversized objects and exhaustion beyond sixteen slots to the original
   allocator; no formal security verdict changed.
-- [ ] **DR-12-OWNERPIN-RAM · REV6-B13 · SEC_INV_015 / SEC_INV_017.**
-  **In progress (Kimi, 2026-12-13, `20261213-0756-dr12-ownerpin-review`).**
-  Independently review the durable PIN write recovery scope, fixed before-image
-  storage and failure regression; address any scoped defect found.
-  Implemented, awaiting independent review. Daily review 2026-12-12 finding
-  1: the durable PIN write allocated outside a recovery scope. The
-  before-image is fixed storage and snapshot space is reserved in a scope
-  before the write (`20261212-0758-dr12-ownerpin-ram`). The emulator
-  regression returns NO_RESOURCE with the count unchanged; ARM injection
-  is not available.
+- [x] **DR-12-OWNERPIN-RAM · REV6-B13 · SEC_INV_015 / SEC_INV_017.**
+  Independent review and correction completed (`20261213-0839-dr12-ownerpin-fix`,
+  `20261213-0859-dr12-ownerpin-accept`). Only pre-existing records reserve and
+  refresh the fixed two-byte before-image; transaction-created records disappear
+  on abort. Real host allocator tests cover unused new snapshots, reserve failure
+  and nonallocating assignment. Persistent-field case 205 returns
+  `00010301019000` on VPCD, profiling ARM and normal ARM, with post-abort null.
+  Profiling case 205 measured `sync_bytes=0 journal_bytes=768`; normal committed
+  F42D UF2 `b77012f7…f49f0` passed no-debug, all 18 runtime checks and focused
+  physical cleanup. ARM low-RAM injection and power-tear evidence remain open.
+- [ ] **DR-13-CIPHER-CLEARKEY-NORMAL · normal-image API correctness.**
+  Parent main `e92543f4` and the merged OwnerPIN image both return `6F00` instead
+  of `019000` for unchanged physical case 160 (`Cipher.doFinal` after AES
+  `clearKey`) on normal F42D builds; the profiling suite passed. Reproduce on
+  current main, diagnose the normal/profile difference and preserve the existing
+  oracle. Parent control UF2 `ff60b25f…50de2` also passed all 18 runtime checks.
 - [ ] **DR-12-LEGACY-MIGRATION · RV17-OOM · INV-13/14 / SEC_INV_005/017.**
   Implemented, awaiting independent review. Daily review 2026-12-12 finding
   3: a failed legacy array migration left the live array on an orphaned new
