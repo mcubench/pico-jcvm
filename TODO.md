@@ -638,8 +638,8 @@ an exact post-`Registry.put()` oracle, failed-instance absence check, rollback
 and foreign-package denial controls on normal max_crypto F42D hardware. An
 independent static re-review found no remaining defect in these paths; formal
 security verdicts remain with the designated reviewer.
-Collect the creator-owned static-write flash metrics separately on a
-profiling image. Pre-fix persisted static references need their own
+Creator-owned static-write flash metrics were collected on a profiling image
+(`20261213-2620-rev6-a1-static-metrics`: the library-static array store writes 3 records / 34 bytes and journals 256 bytes, a one-element write 1 byte / 256 journal bytes, sync_bytes=0). Pre-fix persisted static references need their own
 provenance and restore assessment if an upgrade path is claimed.
 Revisit the historical 75FF/7500 observation only if independently confirmed.
 

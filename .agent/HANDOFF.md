@@ -12,6 +12,11 @@ A live run entry must name the chip, run ID and work. A runner started with
 
 ## Last recorded physical evidence
 
+- 22A9DEAAA3D09795 ran a diagnostic profiling image of `fe14bcd3` for the REV6-A1
+  static-write flash metrics (`20261213-2620-rev6-a1-static-metrics`) and was
+  restored to the clean normal max_crypto UF2 `6d791247…efe4` (cycle passed).
+  Static store APDU: sync_bytes=0, journal_bytes=256.
+
 - 22A9DEAAA3D09795 (reader suffix `03 00`) passed the malformed-CAP physical suite
   (36 LOAD-rejected, 7 receiver, 1 runtime, 1 install-rejected images), the
   64/65-frame and nested caller-state checks and the cross-AID SIO suite on a

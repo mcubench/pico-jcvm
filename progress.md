@@ -48848,3 +48848,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Nested Java exception dispatch through three packages passes on VPCD.
 - Decision: Counts as VPCD evidence for the Java-dispatch half of RV-20261106-02. It is a red-team runner, not part of a maintained wrapper. Physical SIO history and independent review remain open. No fix status was set.
 - Artifacts/logs: `artifacts/logs/rv02-nested-three-package-vpcd-20261213.log`
+
+- Step-Id: `20261213-2620-rev6-a1-static-metrics`
+- Task: REV6-A1 · INV-14 (persistence measurement)
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: None. Measured `CHOUPI:FS_APDU` for the creator-owned library-static writes of the REV6-A1 fixture on a profiling build.
+- Validation: Detached clean worktree of `fe14bcd3`, `CHOUPI_ENABLE_PROFILING=ON ./tools/build arm --profile max_crypto` (diagnostic mode, no C/C++ warnings, `cplc_source_id=0xFE14BCD3309F0663`), cycled onto `22A9DEAAA3D09795` (`CYCLE:PASS`, UF2 SHA-256 `3b145b935b9c8cdf066a5415f329bc340256842de7e082362c70e0718e240f62`). A reconnecting `tools/monitor` loop captured the serial console across the PC/SC reconnects. `tools/test-same-cap-library-static-physical` on reader suffix `03 00` passed 10 + 6 + 4 APDUs, the failed install was refused with no instance left, and cleanup passed. The normal image was then restored (`6d79124799d23c0a56c487df06284dc1dc16d89b854eafc62a8d050777dfefe4`, `CYCLE:PASS`).
+- Result: The static array store (`8010`, writes the {11,22} or {55,66} array into the library static) records writes=3, write_bytes=34, journaled=1, journal_bytes=256, sync_bytes=0. A one-element static write (`8020`, the sibling and writer writes of 33/44/00/77) records writes=1, write_bytes=1, journaled=1, journal_bytes=256, sync_bytes=0. The refused foreign access and the read-only APDUs write nothing (writes=0, journal_bytes=0). The install-time write checked by `8040` is a marker read and shows no write of its own.
+- Decision: One sample per case on one chip; the INS-to-APDU mapping comes from `tests/integration/same_cap_library_static_vpcd_test.py`. There is no pre-fix baseline, so this records the cost without a comparison. Pre-fix persisted static references still need their own provenance and restore assessment if an upgrade path is claimed. Independent review of REV6-A1 remains.
+- Artifacts/logs: `artifacts/logs/rev6-a1-static-serial.log`, `artifacts/logs/cycle-choupi-20261213T204741Z.log`, `artifacts/logs/cycle-choupi-20261213T204911Z.log`, `artifacts/logs/same-cap-library-static-physical-*.log` (latest of 2026-12-13)
