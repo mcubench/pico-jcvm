@@ -95,6 +95,8 @@ public final class RmiApplet extends Applet {
   private static void checkResponseAccessors(APDU apdu, byte[] buffer) {
     BasicService service = new BasicService();
     service.setOutputLength(apdu, (short)254);
+    if (buffer[4] != (byte)254)
+      ISOException.throwIt((short)0x6F1C);
     try {
       service.getOutputLength(apdu);
       ISOException.throwIt((short)0x6F11);

@@ -47470,3 +47470,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The recorded 5449 ms outcome passes the mock; immediate 6A80, unrelated 6985 and late 6A80 are rejected.
 - Decision: Confirm the updated oracle on the candidate. A shared PC/SC run was listed in the handoff, and this step changed only host tests.
 - Artifacts/logs: Mock regression in `tests/unit/test_physical_wrapper_helpers.py`.
+
+## 2026-12-13 Verify BasicService output length during incoming processing
+
+- Step-Id: `20261213-0750-basic-service-contract`
+- Task: PROFILE-01 · December 13 finding 7 · INV-07
+- When: '2026-12-13 07:50 CET' - '2026-12-13 07:52 CET'
+- Model: `GPT-6`
+- Change: Preserve incoming setOutputLength calls. Make the RMI fixture explicitly check the buffer write before the existing getter refusal and outgoing response.
+- Validation: Oracle Java Card 3.0.5 BasicService documentation, https://docs.oracle.com/cd/E59935_01/api/javacard/framework/service/BasicService.html. ARM baseline build succeeded with pre-existing SDK generator warnings. Sandboxed VPCD failed with EPERM; the focused host-access rerun passed 3/3 with response 00FEA55A9000.
+- Result: The setter permits incoming mode under the API contract. The proposed outgoing guard would break callers. The guard was removed before the validated build completed.
+- Decision: Close the state finding on the documented contract. This commit changes a fixture and task evidence only. Physical candidate validation remains separate.
+- Artifacts/logs: `artifacts/logs/build-arm-rmi-arrays-*.log`; focused response recorded above.
