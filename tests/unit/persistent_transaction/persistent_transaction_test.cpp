@@ -2047,6 +2047,29 @@ int main() {
     expect(tag_bytes(legacy.getPersistentTag()) == tag_bytes(field_tag),
            "legacy_migration_array_restores_on_its_field_tag");
 
+    // December 13 finding 5: the legacy-tag deep copy itself allocates before
+    // the publication recovery scope. It must fail as NO_RESOURCE without
+    // changing the live tag or the legacy body.
+    tx::allocation_failure_injected = false;
+    tx::allocations_before_failure = 0;
+    bool no_resource = false;
+    bool raw_bad_alloc = false;
+    try {
+      FlashMemory_Handler::setPersistentField_Reference(
+          field_tag, legacy_reference, restored_heap);
+    } catch (jcvm::Exceptions exception) {
+      no_resource = exception == jcvm::Exceptions::SystemException &&
+          restored_context.consumePendingSystemExceptionReason() == 5;
+    } catch (const std::bad_alloc &) {
+      raw_bad_alloc = true;
+    }
+    expect(!raw_bad_alloc && no_resource && tx::allocation_failure_injected &&
+               tag_bytes(legacy.getPersistentTag()) == tag_bytes(field_tag) &&
+               tx::read(field_tag.value, field_tag.len) == legacy_record,
+           "legacy_tag_copy_allocation_failure_preserves_legacy_state");
+    tx::allocations_before_failure = -1;
+    tx::allocation_failure_injected = false;
+
     // Store the same array in its own field: migration writes the new body,
     // then the alias that replaces the legacy body, which fails.
     tx::fail_write_after(1);

@@ -777,7 +777,12 @@ without changing independent or formal verdicts.
   Implemented, awaiting independent review. Daily review 2026-12-12 finding
   3: a failed legacy array migration left the live array on an orphaned new
   body. It now rolls back like a fresh promotion and restores the legacy tag
-  (`20261212-0808-dr12-legacy-migration`). Open: a legacy primitive array
+  (`20261212-0808-dr12-legacy-migration`). December 13 finding 5 corrected:
+  the legacy-tag deep copy now runs inside a recovery scope before identity
+  allocation. Its exact allocation regression failed with raw `bad_alloc`
+  before the fix and returns NO_RESOURCE with unchanged live/legacy state after
+  it (`20261213-1212-dr12-legacy-tag-copy`). Normal 07E7 cycle passed 18/18.
+  Open: a legacy primitive array
   stored into its own field fails with `RuntimeException`, because a
   persistent array cannot be re-serialized from flash. Physical evidence
   needs legacy storage.
