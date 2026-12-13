@@ -183,11 +183,12 @@ normal image where practical. Measure before optimizing.
 
 ### API-03
 
-- [ ] Finish physical deploy coverage, the JavacardxSec retest and `ALG_SUPPORT_EXTENDED` including the three Cipher aliases. **Physical extended-support campaign in progress (Codex, 2026-12-13).** Maintain area/profile results and use the pinned current JCAlgTest CAP/client. Reuse T8 for completed static performance campaign evidence and investigate only outstanding unexpected results.
+- [ ] Finish the remaining physical deploy coverage and the JavacardxSec retest. Maintain area/profile results and use the pinned current JCAlgTest CAP/client. Reuse T8 for completed static performance campaign evidence and investigate only outstanding unexpected results.
 - [x] Retest the unchanged API 3.0.5 Service CAP on the normal native BasicService image. All 124 calls passed on EE11, and cleanup restored the exact starting registry (`20261212-2025-api03-service-results`).
 - [x] Repair exact-reader selection in the API deploy wrapper. An absent reader is refused before deployment, and the normal EE11 exact-reader Service check passed 124 calls with cleanup (`20261212-2032-api03-reader-results`).
 - [x] Run the pinned API 3.0.5 Core, Multi and Ext deploy scenarios on the normal ARM image. EE11 passed 277 calls and reported 14 documented unsupported cases. All three packages deployed and were removed, restoring the starting registry (`20261213-0702-api03-core-results`).
 - [x] Check the pinned optional Javacardx, JavacardxExt and JavacardxInt deploy outcomes. On normal EE11, each CAP loaded, INSTALL returned the expected `6A88`, and rollback restored the starting registry (`20261213-0710-api03-optional-results`).
+- [x] Run physical `ALG_SUPPORT_EXTENDED` with the pinned jc305 CAP/client. On normal EE11, all 8,626 row identities matched the reference and all 259 declared capabilities matched. The three `Cipher.getInstance` AES-CTR, AES-CBC and DES-CBC `PAD_NOPAD` rows returned yes. Cleanup restored the starting registry (`20261213-0733-api03-extended-results`).
 - [x] Rerun jc305 `ALG_SUPPORT_EXTENDED` with the new reference and current
   image/manifest. The saved 2026-12-01 VPCD report matches all 8,626 row
   identities. After resolving the report naming discrepancies, it still has
