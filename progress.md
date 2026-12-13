@@ -48938,3 +48938,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The fix causes no regression in the physical return, SIO, nested and malformed-CAP suites on this image.
 - Decision: There is no physical return-type wrapper, so the extended-header mutation itself is VPCD-only; these suites prove no regression, not the new behaviour. Independent review remains.
 - Artifacts/logs: `artifacts/logs/cycle-choupi-20261213T210301Z.log`, `artifacts/logs/sio-cross-aid-physical-20261213T210334Z.log`, `artifacts/logs/sio-nested-physical-20261213T210347Z.log`, `artifacts/logs/cap-malformed-physical-20261213T210408Z.log`, `artifacts/logs/clean-checkout-829aafa4-build-provenance.txt`
+
+- Step-Id: `20261213-2920-dr10-review-agent`
+- Task: DR-10-COLD-GC · INV-15 / SEC_INV_005 · agent review
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: None to source. Briefed a fresh same-model agent (read-only, commits a6bb3d61 and ded80db5 plus surrounding code, no conclusions) and recorded its findings as `DR10-NESTED-SETTLE` and `DR10-LEGACY-FOREIGN-MIGRATION` in TODO.md.
+- Validation: The agent reported no owner-check bypass, no loss of a reachable record, and that a failed alias scan fails closed. I confirmed by reading that `Heap::settlePersistentPromotion` walks only the heap and prefix it is given and that the nested foreign target lies outside the outer prefix, and that the persistent-array branch wrote entries as local references before option A. Neither item was reproduced: only instances can cross the firewall, and the instance-holder scenario earlier hit the separate `wrapShareableReference` limit.
+- Result: Two narrow follow-ups tracked; no fix made. The agent's unconfirmed note that the new alias-hop loop returns true at `kMaximumAliasDepth` was not pursued because no chain longer than 32 can be built.
+- Decision: This is a same-model agent read, not the designated independent review, so `SEC_INV_005` status is unchanged. A fix needs a failing regression first, which needs a new fixture.
+- Artifacts/logs: none

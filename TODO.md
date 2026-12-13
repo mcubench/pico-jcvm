@@ -404,6 +404,8 @@ reconnect repeat passed on `683cb68b`).
 
 ### CTX-01
 
+**Agent review in progress (Claude, 2026-12-13, `20261213-2920-ctx01-review-agent`)** of the direct foreign dispatch and `externalAccess` code; findings only.
+
 - [ ] Support crypto factory `externalAccess=true` for calls from a foreign applet context through authorized Shareable interfaces. Verify access, ownership, deselect/reset lifetime and isolation before advertising support (INV-19).
   Validated (`20261213-0900-ctx01-external-access`): ordinary digest,
   initialized digest, checksum, both Cipher overloads, ordinary/legacy/ML-DSA
@@ -789,8 +791,28 @@ without changing independent or formal verdicts.
   staged write bytes); a plain INSTALL syncs 45,056 (journal 1,024); DELETE
   syncs 12,288 (journal 768). Open: tear with the nested level open (power-cut
   rig).
+- [ ] **DR10-NESTED-SETTLE · found by agent review, confirmed by reading, not reproduced (2026-12-13).**
+  A foreign entry written into a volatile `Object[]` calls `setPersistentForeignReference`,
+  whose target body lies under `03|owner|…`, outside the outer array body's prefix.
+  `publish_fresh_body` then runs it nested, and only the outermost call runs
+  `Heap::settlePersistentPromotion`, which walks only the heap and prefix it is given
+  (`choupi/src/heap.cpp`). Arrays promoted in the owner heap therefore keep their RAM copy
+  on success, and on failure keep a persistent tag whose body `abandon_fresh_body` did not
+  erase (`flashmemory.cpp` ~651-689 and ~1265). Consequence if confirmed: stale flash data
+  after a restart, or one orphan body until the owner object dies. No owner-check bypass
+  was found. Needs a fixture where a foreign instance with an array field is stored in a
+  service `Object[]`; that scenario also hit the separate `wrapShareableReference` SIO
+  limit during the option A work.
+- [ ] **DR10-LEGACY-FOREIGN-MIGRATION · found by agent review, confirmed by reading, not reproduced (2026-12-13).**
+  `writeArray` forces `entry_owner = 0xff` when the array is already persistent, so a
+  legacy-tagged persistent `Object[]` that later received a foreign wrapper entry and is
+  then migrated re-stores the owner's handle as a local reference in the wrong heap
+  (`flashmemory.cpp` ~1257-1270). That branch wrote entries as local references before option
+  A too. Needs a card image that predates the wrapper format, so it is narrow.
 - [ ] **DR-10-COLD-GC · REV6-B9 / CTX-01 · INV-15 / SEC_INV_005.**
-  Fixed by option A, a reclaim-scan alias keep and live alias roots
+  Agent review done (`20261213-2920-dr10-review-agent`, a fresh same-model agent, not the
+  designated reviewer): no firewall bypass and no loss of a reachable record found; two
+  narrow follow-ups below. Fixed by option A, a reclaim-scan alias keep and live alias roots
   (`20261213-2200-dr10-option-a`); physical and clean-checkout runs pass. Only
   independent `SEC_INV_005` review remains. Earlier note: diagnose
   the red restored foreign-root/PIN-state control, then finish cold-GC coverage.
