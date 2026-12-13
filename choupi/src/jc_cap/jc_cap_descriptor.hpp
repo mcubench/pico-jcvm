@@ -91,16 +91,6 @@ struct __attribute__((__packed__)) jc_cap_type_descriptor_info {
   //   /// Represents the types of fields and signatures of methods
   //   struct jc_cap_type_descriptor type_desc [];
   // }
-
-  const JCVMArray<const uint16_t> constant_pool_types() const noexcept {
-    return JCVMArray<const uint16_t>(NTOHS(constant_pool_count),
-                                     reinterpret_cast<const uint16_t *>(data));
-  }
-
-  const jc_cap_type_descriptor *type_desc() const noexcept {
-    return reinterpret_cast<const jc_cap_type_descriptor *>(
-        data + NTOHS(constant_pool_count) * sizeof(uint8_t));
-  }
 };
 
 struct __attribute__((__packed__)) jc_cap_class_descriptor_info {
@@ -167,11 +157,6 @@ struct __attribute__((__packed__)) jc_cap_descriptor_component {
 
   const jc_cap_class_descriptor_info *classes() const noexcept {
     return reinterpret_cast<const jc_cap_class_descriptor_info *>(data);
-  }
-
-  const jc_cap_type_descriptor_info *types() const noexcept {
-    return reinterpret_cast<const jc_cap_type_descriptor_info *>(
-        data + class_count * sizeof(struct jc_cap_class_descriptor_info));
   }
 };
 

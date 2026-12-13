@@ -166,6 +166,12 @@ reconnect repeat passed on `683cb68b`).
   Reordered/versioned red/green regressions and 4,231 parser checks pass
   (`20261213-1018-capin12-descriptor-classrefs`). CAPIN-01-owned physical
   malformed LOAD and independent review stay open.
+  Packed-read audit of the `jc_cap` headers (`20261213-2005-capin12-dead-accessors`):
+  removed three unused accessors with wrong layout (`type_desc()` used a
+  1-byte stride for u2 entries, `types()` ignored variable-length class records,
+  `constant_pool_types()` cast an unaligned pointer to `uint16_t *`). No other
+  unaligned scalar casts remain in the headers; the remaining packed-struct
+  accessors are used by the interpreter. Repeated-validation measurement stays open.
 
 ### RV-20261103-28
 

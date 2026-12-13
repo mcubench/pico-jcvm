@@ -48698,3 +48698,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: No firmware or hardware work.
 - Decision: Owner decision to keep only the essential items in the v0.4 plan. The three-pass clean-flash policy is unchanged.
 - Artifacts/logs: none
+
+- Step-Id: `20261213-2005-capin12-dead-accessors`
+- Task: CAPIN-12 · INV-27
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: Removed the unused Descriptor accessors `type_desc()`, `types()` and `constant_pool_types()`, whose offsets or alignment were wrong for the CAP layout.
+- Validation: `tools/test-cap-parser` passed (4,231 checks, 100,000 fuzz inputs, 48 corpus files). `./tools/build arm` passed without warnings (baseline, normal). No flash or hardware run; the accessors had no callers.
+- Result: No behavior change in the firmware image path.
+- Decision: Delete rather than fix, because nothing calls them. No regression test was added since the code is gone.
+- Artifacts/logs: none
