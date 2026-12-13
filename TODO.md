@@ -232,6 +232,8 @@ normal image where practical. Measure before optimizing.
   The empty BCDUtil and ParityBit constructors use native dispatch (`20261213-0753-native-math-constructors`).
   The empty Memory, StringUtil, ArrayLogic, BERTag and BERTLV constructors
   also use native dispatch (`20261213-0756-native-utility-constructors`).
+  The four empty concrete BER constructors use native dispatch
+  (`20261213-0757-native-ber-constructors`).
   The refreshed normal max_crypto generator inventory counts 350 concrete
   Java signatures and 316 native dispatch signatures, including internal
   packages. Rerun with `python3 tools/rom-api-inventory.py` after the ARM build.

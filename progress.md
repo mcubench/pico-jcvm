@@ -47518,3 +47518,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: 22A9DEAAA3D09795 passed the full VM cycle with 18 runtime checks and no faults.
 - Decision: Continue the INV-03 migration. This development cycle preserved installed storage.
 - Artifacts/logs: `build/native-utility-isolated-{arm-warm,cycle}.log`; normal max_crypto UF2 SHA-256 `9c4187cb7aa2c77a73085ddd54f241e667efe84165a01fa2fec54bca8901e132`.
+
+## 2026-12-13 Move empty concrete BER constructors to native dispatch
+
+- Step-Id: `20261213-0757-native-ber-constructors`
+- Task: PROFILE-01 · INV-03
+- When: '2026-12-13 07:57 CET' - '2026-12-13 07:59 CET'
+- Model: `GPT-6`
+- Change: Bind both concrete tag and both concrete TLV constructors to C++. The existing Java bodies only invoked their empty base constructors.
+- Validation: 19 support tests passed. The isolated normal max_crypto ARM warm build passed without warnings. The generator inventory counts 326 native signatures and 340 concrete Java signatures for those inputs.
+- Result: The 22A9DEAAA3D09795 development cycle passed with 18 runtime checks and no faults.
+- Decision: Continue the INV-03 migration. This development cycle preserved installed storage.
+- Artifacts/logs: `build/native-ber-isolated-{arm-warm,cycle}.log`; normal max_crypto UF2 SHA-256 `35427a70656381663e81e11e95100cc0f47cc413f4548c73e08ed1f11925a0c2`.

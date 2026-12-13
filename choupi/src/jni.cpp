@@ -739,6 +739,10 @@ void javacardx_framework_string_StringUtil_init(jref_t) {}
 void javacardx_framework_util_ArrayLogic_init(jref_t) {}
 void javacardx_framework_tlv_BERTag_init(jref_t) {}
 void javacardx_framework_tlv_BERTLV_init(jref_t) {}
+void javacardx_framework_tlv_ConstructedBERTag_init(jref_t) {}
+void javacardx_framework_tlv_PrimitiveBERTag_init(jref_t) {}
+void javacardx_framework_tlv_ConstructedBERTLV_init(jref_t, jshort_t) {}
+void javacardx_framework_tlv_PrimitiveBERTLV_init(jref_t, jshort_t) {}
 
 jbool_t javacard_framework_Applet_select(jref_t) { return TRUE; }
 
