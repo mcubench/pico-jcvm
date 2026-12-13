@@ -90,8 +90,7 @@ normal image where practical. Measure before optimizing.
 
 ### CAPIN-05
 
-- [ ] Reconcile the older unrelated-receiver regression with current LOAD rejection. Establish whether separate runtime receiver coverage is still required. Reconciled (`20261212-0945-capin05-receiver-reconcile`): LOAD does not reject receiver mismatches, so runtime coverage is required. The receiver fixtures pass on a telemetry PC build, and their oracle now names that prerequisite. The seven receiver CAPs also fail SELECT with 6F00 and recover on 07E7 (`20261212-0949-capin05-receiver-physical`); awaiting independent review.
-  **In progress (Kimi, 2026-12-13, `20261213-1135-capin05-review`) for independent review.**
+- [x] Reconcile the older unrelated-receiver regression with current LOAD rejection. Establish whether separate runtime receiver coverage is still required. Reconciled (`20261212-0945-capin05-receiver-reconcile`): LOAD does not reject receiver mismatches, so runtime coverage is required. The receiver fixtures pass on a telemetry PC build, and their oracle now names that prerequisite. The seven receiver CAPs also fail SELECT with 6F00 and recover on 07E7 (`20261212-0949-capin05-receiver-physical`). Independent review closed (`20261213-1308-capin05-close`): runtime guards and fixture oracles have no scoped must-fix defect; the physical wrapper now propagates generator failure, requires exact case counts, treats registry matcher errors as failure and proves final package absence. The harness-only changes have host red/green evidence; no new physical run is claimed.
 
 ### CAPIN-06
 

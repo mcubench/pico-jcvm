@@ -48354,3 +48354,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Model: `Kimi`
 - Change: Claim the unowned P1 independent review of unrelated-receiver admission, runtime dispatch and physical recovery evidence. No validation result is claimed by this record.
 - Result: TODO.md marks the review in progress so parallel sessions select other work.
+
+## 2026-12-13 Close CAPIN-05 receiver and malformed-CAP oracle review 93 minutes
+
+- Step-Id: `20261213-1308-capin05-close`
+- Task: CAPIN-05 · INV-18 / SEC_INV_009 · runtime receiver validation and physical-test oracles
+- When: '2026-12-13 11:35 CET' - '2026-12-13 13:08 CET' by `date`
+- Model: `Kimi`
+- Change: Independently reviewed native receiver checks, all seven crafted receiver fixtures, the nargs control and physical recovery oracle. No production VM defect was found. Fixed `tools/test-cap-malformed-physical` so registry matcher errors cannot prove absence, fixture-generator failure cannot leave a partial list, exact 36/1/7/1 case counts are mandatory, and final PASS requires a fresh registry listing with both owned package AIDs absent. Added behavioral host regressions for these fail-open paths.
+- Validation: On the telemetry max_crypto PC build, all seven receiver CAPs reported exact `status=6F00 exception=29` at their crafted opcodes (`8C`, `8B`, `8E`, `85`, `85`, `89`, `8E`) with seven APDU/recovery checks each. The valid nargs control passed on telemetry and on the restored normal PC build. The generator regression failed before the fix by accepting failed generation; final-cleanup regressions cover retained packages, matcher errors and valid absence. The suite now passes 36/36, the real generator reports `GENERATOR:PASS load=36 runtime=1 receiver=7 install=1`, ECTester result tests pass 6/6, fixture verification passes 102 files, security metadata reports zero errors, and Bash/diff checks pass. The receiver/runtime reviewer and the oracle reviewer both returned clean scoped verdicts after the fixes.
+- Result: CAPIN-05 independent review is closed. Existing normal max_crypto physical evidence remains valid for the cases it records: 36 LOAD rejections, one runtime case, seven receiver cases, one INSTALL rejection, a valid control and recovery. The physical log predates the new generator-count and final-listing gates; those harness changes were not rerun on hardware because another session's monitor was active, so no new physical acceptance is claimed.
+- Artifacts/logs: `artifacts/logs/capin05-review-{build-pc-telemetry,receiver-vpcd,build-pc-normal,normal-control-vpcd}.log`, `artifacts/logs/cap-malformed-oracle-review.log`; prior physical evidence in `artifacts/logs/cap-malformed-physical-20261212T084806Z.log` and `20261212-0949-capin05-receiver-physical`.
