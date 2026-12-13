@@ -47479,3 +47479,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: More than four live primary exceptions and retained/rethrown dependent exceptions now recover without heap allocation in the covered cascade. The bounded fallback still refuses oversized objects or exhaustion beyond sixteen slots through the original allocator.
 - Decision: Run the full normal-hardware cycle on the committed source; leave fix status and independent verdicts to the reviewer.
 - Artifacts/logs: `artifacts/logs/dr12-throw-cascade-{red,green}-{graph,serial}.log`, `artifacts/logs/build-arm-dr12-throw-cascade-{red,green,normal}.log`.
+
+## 2026-12-13 Accept the committed exception-cascade image 2 min
+
+- Step-Id: `20261213-0713-dr12-throw-cascade`
+- Task: DR-12-THROW-RESERVE, INV-24/27, SEC_INV_015/017.
+- When: '2026-12-13 07:11 CET' - '2026-12-13 07:13 CET'
+- Model: `kimi`
+- Change: Validate committed source `161457fe91564a4254178ff67935567579e3d657` on the reserved F42DD9D07D6D2B07 token and release the reservation.
+- Validation: Normal max_crypto UF2 SHA-256 `95ab05e559b4656d906dee464cbd5b0b6cdebc7e9544e6825d4637e634b477eb`, CPLC source ID `0x161457FE91564A42`, passed the full VM cycle with 18 `TEST:PASS choupi_runtime` checks and no failure markers. The exact UF2 passed `tools/test-no-debug-traces --arch arm`.
+- Result: Committed-source normal-hardware acceptance passes. Diagnostic-only cascade evidence remains separate from this normal image.
+- Decision: Leave DR-12-THROW-RESERVE open for independent review and retain the documented bounded-pool limits.
+- Artifacts/logs: `artifacts/logs/cycle-choupi-20261213T061239Z.log`.

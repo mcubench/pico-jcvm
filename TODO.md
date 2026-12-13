@@ -651,15 +651,15 @@ without changing independent or formal verdicts.
   the target and its live state. Link the existing cold-GC unit and record the
   remaining persistent-root/indirect-graph physical coverage.
 - [ ] **DR-12-THROW-RESERVE · RV17-OOM · SEC_INV_015 / SEC_INV_017.**
-  **In progress (Kimi, 2026-12-13, `20261213-0700-dr12-throw-reserve`).**
-  Cover exhausted-heap cascades beyond four live exception objects and
-  dependent exceptions without weakening the existing recovery regression.
   Implemented, awaiting independent review. Daily review 2026-12-12 finding
   2: a scope entered without the 1 KiB throw reserve panicked on its own
   `throw std::bad_alloc()`. Exception objects now fall back to static slots
-  (`20261212-0736-dr12-throw-reserve`). The diagnostic regression panicked
-  before the fix and recovered after it on 07E7. More than four live
-  exception objects on an exhausted heap and dependent exceptions still panic.
+  (`20261212-0736-dr12-throw-reserve`). Six primary plus six dependent
+  exceptions recover on an exhausted heap in `20261213-0711-dr12-throw-cascade`;
+  that regression panicked before the fix and passed with cleanup afterward.
+  Normal F42D runtime acceptance passed in `20261213-0713-dr12-throw-cascade`.
+  The bounded fallback still leaves oversized objects and exhaustion beyond
+  sixteen slots to the original allocator.
 - [ ] **DR-12-OWNERPIN-RAM · REV6-B13 · SEC_INV_015 / SEC_INV_017.**
   Implemented, awaiting independent review. Daily review 2026-12-12 finding
   1: the durable PIN write allocated outside a recovery scope. The
