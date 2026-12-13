@@ -88,6 +88,27 @@ pcsc_refresh_if_reader_missing() {
   sudo -n "${helper}"
 }
 
+# A failed registry read is not proof that a package is absent. Keep cleanup
+# disarmed until absence is proven, and never turn a failed final read into PASS.
+# gp_listing retains the verified initial registry for existing-instance users.
+gp_require_absent() {
+  local pattern="$1"
+  gp_listing="$(gp --list 2>&1)" || die "initial GPPro list failed"
+  if grep -Eq "${pattern}" <<<"${gp_listing}"; then
+    die "fixture package already installed; refusing to replace it"
+  fi
+}
+
+gp_cleanup_check() {
+  local label="$1" pattern="$2" listing
+  if listing="$(gp --list 2>&1)" && ! grep -Eq "${pattern}" <<<"${listing}"; then
+    printf '%s:CLEANUP_PASS\n' "${label}" | tee -a "${log}"
+    return 0
+  fi
+  printf '%s:CLEANUP_FAIL\n' "${label}" | tee -a "${log}"
+  return 1
+}
+
 # INV-25 (daily review 2026-12-12 #16): log chip, exact reader, image SHA-256,
 # profile and mode, after checking that the token's CPLC source ID matches the
 # local build/arm image, so the logged hash describes the image the token runs.

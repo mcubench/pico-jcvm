@@ -68,11 +68,7 @@ cleanup() {
   trap - EXIT
   if (( owned )); then
     gp --delete "${package_aid}" --force >>"${log}" 2>&1 || true
-    if gp --list 2>&1 | grep -Fq "PKG: ${package_aid} "; then
-      echo "PERSISTENT_BOOLEAN:CLEANUP_FAIL package=${package_aid}" | tee -a "${log}"; status=1
-    else
-      echo "PERSISTENT_BOOLEAN:CLEANUP_PASS package=${package_aid}" | tee -a "${log}"
-    fi
+    gp_cleanup_check PERSISTENT_BOOLEAN "PKG: ${package_aid} " || status=1
   fi
   exit "${status}"
 }
@@ -82,8 +78,7 @@ mkdir -p "${repo_root}/artifacts/logs" "${classes}"
 "${repo_root}/tools/build-execution-budget-fixture" >/dev/null
 "${repo_root}/tools/env" javac -d "${classes}" "${repo_root}/tests/hardware/ApduTimer.java"
 physical_identity "${reader}" "${log}"
-gp --list 2>&1 | grep -Fq "PKG: ${package_aid} " &&
-  die "fixture package already installed; refusing to replace it"
+gp_require_absent "PKG: ${package_aid} "
 owned=1
 gp --install "${cap}" >>"${log}" 2>&1 || die "fixture install failed; see ${log}"
 expect "arrays absent before INS 04" READ 6985 "" READ=8005000000

@@ -75,11 +75,7 @@ cleanup() {
   trap - EXIT
   if (( owned )); then
     gp --delete "${package_aid}" --force >>"${log}" 2>&1 || true
-    if gp --list 2>&1 | grep -Fq "PKG: ${package_aid} "; then
-      echo "CAP_UPGRADE:CLEANUP_FAIL package=${package_aid}" | tee -a "${log}"; status=1
-    else
-      echo "CAP_UPGRADE:CLEANUP_PASS package=${package_aid}" | tee -a "${log}"
-    fi
+    gp_cleanup_check CAP_UPGRADE "PKG: ${package_aid} " || status=1
   fi
   exit "${status}"
 }
@@ -89,8 +85,7 @@ mkdir -p "${repo_root}/artifacts/logs" "${classes}"
 "${repo_root}/tools/build-cap-upgrade-fixture" >/dev/null
 "${repo_root}/tools/env" javac -d "${classes}" "${repo_root}/tests/hardware/ApduTimer.java"
 physical_identity "${reader}" "${log}"
-gp --list 2>&1 | grep -Fq "PKG: ${package_aid} " &&
-  die "fixture package already installed; refusing to replace it"
+gp_require_absent "PKG: ${package_aid} "
 select="SEL=00A4040009${applet_aid}00"
 
 owned=1

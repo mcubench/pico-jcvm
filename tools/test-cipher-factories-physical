@@ -25,11 +25,7 @@ cleanup() {
   trap - EXIT
   if (( owned )); then
     gp --delete "${package}" --force >>"${log}" 2>&1 || true
-    if gp --list 2>&1 | grep -Fq "PKG: ${package} "; then
-      echo "CIPHER_FACTORIES:CLEANUP_FAIL" | tee -a "${log}"; status=1
-    else
-      echo "CIPHER_FACTORIES:CLEANUP_PASS" | tee -a "${log}"
-    fi
+    gp_cleanup_check CIPHER_FACTORIES "PKG: ${package} " || status=1
   fi
   exit "${status}"
 }
@@ -38,8 +34,7 @@ trap cleanup EXIT
 mkdir -p "${repo_root}/artifacts/logs" "${classes}"
 "${repo_root}/tools/env" javac -d "${classes}" "${repo_root}/tests/hardware/ApduTimer.java"
 physical_identity "${reader}" "${log}"
-gp --list 2>&1 | grep -Fq "PKG: ${package} " &&
-  die "JCAlgTest already installed; refusing to replace it"
+gp_require_absent "PKG: ${package} "
 owned=1
 gp --install "${cap}" >>"${log}" 2>&1 || die "JCAlgTest install failed; see ${log}"
 result="$(timeout 120s "${repo_root}/tools/env" java -cp "${classes}" ApduTimer "${reader}" \

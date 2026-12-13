@@ -47446,3 +47446,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: first-header measurement no longer overwrites a different exception slot, and the real ARM fallback still recovers under heap exhaustion. More than four live exceptions, objects over 64 bytes and dependent-exception allocation remain outside the fallback as previously recorded. This is not a persistence change, so no flash-traffic measurement applies.
 - Decision: scoped implementation and validation complete; independent review owns the finding's final severity and fix status.
 - Artifacts/logs: `artifacts/logs/dr13-exception-header-{prefix-red,unit-fixed,arm,diagnostic-arm,diagnostic-flash-22A9,diagnostic-wide-graph-22A9,diagnostic-wide-serial-22A9,final-cycle-22A9}-20261213.log`; normal cycle logs `artifacts/logs/dr13-exception-header-{cycle,final-cycle}-22A9-20261213.log`.
+
+## 2026-12-13 Make physical-wrapper registry checks fail closed
+
+- Step-Id: `20261213-0736-dr13-wrapper-listings`
+- Task: DR-12-WRAPPER-CLEANUP · daily review 2026-12-13 finding 2 · SPEC INV-13/27
+- When: '2026-12-13 07:36 CET' - '2026-12-13 07:44 CET'
+- Model: `Kimi`
+- Change: Add shared checked-listing helpers and use them in the nine cited physical wrappers. Initial listing failures now stop before cleanup is armed; final listing failures or remaining packages produce `CLEANUP_FAIL` and nonzero status. `RawLoadCodeProbe` run/install-reject modes delete only after a successful registry read proves initial package absence; raw expected-status mode is unchanged.
+- Validation: before the wrapper changes, the new regression failed with `AssertionError: test-cap-upgrade-physical: unchecked initial listing`. After the fix, `python3 tests/unit/test_physical_wrapper_helpers.py` reports `TEST:SUMMARY pass=16 fail=0`, covering all nine wrappers plus initial/final listing failure, pre-existing packages and clean absence. `bash -n` passes for all changed shell files, `RawLoadCodeProbe.java` compiles, and task-scoped `git diff --check` passes. Unrelated pre-existing whitespace errors in `choupi/src/jni.cpp` and `flashmemory.cpp` remain outside this change.
+- Result: failed registry reads can no longer be interpreted as package absence or cleanup success in the reviewed wrappers, and the Java probe does not delete a pre-existing package after a duplicate/failed LOAD.
+- Decision: offline implementation and validation complete; independent review owns the finding's final status. No physical run was performed because this changes only test-wrapper and cleanup-oracle control flow, not firmware.
+- Artifacts/logs: rerunnable `tests/unit/test_physical_wrapper_helpers.py`; no hardware log.

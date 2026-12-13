@@ -706,6 +706,12 @@ without changing independent or formal verdicts.
   fresh GP registry entries for cleanup and log identity before fixture
   deployment (`20261212-1419-sio-wrapper-cleanup`). Offline checks pass.
   Confirm on the next identified normal-image physical run.
+  December 13 finding 2 implemented (`20261213-0736-dr13-wrapper-listings`):
+  nine wrappers require successful initial/final GP listings, failed final
+  reads now produce `CLEANUP_FAIL`, and `RawLoadCodeProbe` deletes only packages
+  whose initial absence it proved. The mocked regression passes 16 checks;
+  shell syntax and Java compilation pass. Awaiting independent review; no
+  physical run was performed for this shell/test-oracle-only change.
 
 ## Open review acceptance
 

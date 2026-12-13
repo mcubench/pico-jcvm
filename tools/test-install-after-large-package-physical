@@ -50,18 +50,15 @@ cleanup() {
   gp --delete "${probe_package}" --force >>"${log}" 2>&1 || true
   gp --delete "${large_package}" --force >>"${log}" 2>&1 || true
   restart_firmware || status=1
-  if gp --list 2>&1 | grep -Eq "PKG: (${probe_package}|${large_package}) "; then
-    echo "INSTALL_AFTER_LARGE:CLEANUP_FAIL package left installed" | tee -a "${log}"
-    status=1
-  fi
+  gp_cleanup_check INSTALL_AFTER_LARGE \
+    "PKG: (${probe_package}|${large_package}) " || status=1
   exit "${status}"
 }
 
 [[ -s "${large_cap}" ]] || die "JCAlgTest CAP missing: ${large_cap}"
 "${repo_root}/tools/build-jcsystem-transaction-probe" >/dev/null
 physical_identity "${reader}" "${log}"
-gp --list 2>&1 | grep -Eq "PKG: (${probe_package}|${large_package}) " &&
-  die "probe or JCAlgTest package already installed; refusing to replace it"
+gp_require_absent "PKG: (${probe_package}|${large_package}) "
 trap cleanup EXIT
 restart_firmware
 

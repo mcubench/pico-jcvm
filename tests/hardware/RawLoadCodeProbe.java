@@ -36,9 +36,14 @@ public final class RawLoadCodeProbe {
     return out;
   }
 
-  private static int load(BIBO channel, byte[] packageAid, byte[] code) throws Exception {
+  private static int load(BIBO channel, byte[] packageAid, byte[] code,
+      boolean[] owned) throws Exception {
     GPSession gp = GPSession.discover(channel);
     gp.openSecureChannel(PlaintextKeys.defaultKey(), null, null, GPSession.defaultMode.clone());
+    if (owned != null) {
+      if (gp.getRegistry().allPackageAIDs().contains(new AID(packageAid))) return 0x6A80;
+      owned[0] = true;
+    }
     byte[] domain = gp.getAID().getBytes();
     ByteArrayOutputStream params = new ByteArrayOutputStream();
     params.write(packageAid.length);
@@ -83,9 +88,10 @@ public final class RawLoadCodeProbe {
       String selectSw, String processSw) throws Exception {
     byte[] code = Files.readAllBytes(file);
     int[] failures = new int[1];
+    boolean[] owned = new boolean[1];
     Readers.select(reader).transactions(true).reset(false).run((BIBO channel) -> {
       try {
-        int sw = load(channel, packageAid, code);
+        int sw = load(channel, packageAid, code, owned);
         if (sw != 0x9000) {
           System.out.printf("RAW_RUN:FAIL %s LOAD sw=%04X%n", file.getFileName(), sw);
           failures[0]++;
@@ -117,7 +123,7 @@ public final class RawLoadCodeProbe {
         GPSession gp = GPSession.discover(channel);
         gp.openSecureChannel(PlaintextKeys.defaultKey(), null, null,
             GPSession.defaultMode.clone());
-        gp.deleteAID(new AID(packageAid), true);
+        if (owned[0]) gp.deleteAID(new AID(packageAid), true);
       } catch (Exception e) {
         System.out.printf("RAW_RUN:FAIL delete %s %s%n", file.getFileName(), e);
         failures[0]++;
@@ -135,9 +141,10 @@ public final class RawLoadCodeProbe {
                                    Path file) throws Exception {
     byte[] code = Files.readAllBytes(file);
     int[] failures = new int[1];
+    boolean[] owned = new boolean[1];
     Readers.select(reader).transactions(true).reset(false).run((BIBO channel) -> {
       try {
-        int sw = load(channel, packageAid, code);
+        int sw = load(channel, packageAid, code, owned);
         if (sw != 0x9000) {
           System.out.printf("RAW_INSTALL_REJECT:FAIL %s LOAD sw=%04X%n", file.getFileName(), sw);
           failures[0]++;
@@ -177,7 +184,7 @@ public final class RawLoadCodeProbe {
         GPSession gp = GPSession.discover(channel);
         gp.openSecureChannel(PlaintextKeys.defaultKey(), null, null,
             GPSession.defaultMode.clone());
-        gp.deleteAID(new AID(packageAid), true);
+        if (owned[0]) gp.deleteAID(new AID(packageAid), true);
       } catch (Exception e) {
         System.out.printf("RAW_INSTALL_REJECT:FAIL delete %s %s%n", file.getFileName(), e);
         failures[0]++;
@@ -218,7 +225,7 @@ public final class RawLoadCodeProbe {
       int[] sw = new int[1];
       Readers.select(args[0]).transactions(true).reset(false).run((BIBO channel) -> {
         try {
-          sw[0] = load(channel, packageAid, code);
+          sw[0] = load(channel, packageAid, code, null);
         } catch (Exception e) {
           throw new RuntimeException(e);
         }

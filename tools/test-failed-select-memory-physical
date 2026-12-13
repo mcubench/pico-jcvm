@@ -65,10 +65,8 @@ cleanup() {
   local status=$?
   trap - EXIT
   restart_firmware || status=1
-  if gp --list 2>&1 | grep -Eq "PKG: (${probe_package}|${receiver_package}) "; then
-    echo "FAILED_SELECT_MEMORY:CLEANUP_FAIL package left installed" | tee -a "${log}"
-    status=1
-  fi
+  gp_cleanup_check FAILED_SELECT_MEMORY \
+    "PKG: (${probe_package}|${receiver_package}) " || status=1
   exit "${status}"
 }
 
@@ -85,8 +83,7 @@ print(path)
 PY
 )"
 physical_identity "${reader}" "${log}"
-gp --list 2>&1 | grep -Eq "PKG: (${probe_package}|${receiver_package}) " &&
-  die "probe or receiver package already installed; refusing to replace it"
+gp_require_absent "PKG: (${probe_package}|${receiver_package}) "
 trap cleanup EXIT
 restart_firmware
 
