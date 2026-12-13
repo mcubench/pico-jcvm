@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Physical acceptance must match the on-card build identity and mode."""
 
+import hashlib
 import os
 from pathlib import Path
 import subprocess
@@ -14,15 +15,19 @@ IMAGE_ID = "00112233445566778899AABBCCDDEEFF"
 
 def run_case(root: Path, reply: str, mode: str = "normal",
              source_id: str = SOURCE_ID,
-             actual_source_id: str | None = None) -> subprocess.CompletedProcess[str]:
+             actual_source_id: str | None = None,
+             recorded_image: bytes = b"test image") -> subprocess.CompletedProcess[str]:
     fake = root / "fake"
     (fake / "tools").mkdir(parents=True, exist_ok=True)
     (fake / "build/arm").mkdir(parents=True, exist_ok=True)
     (fake / "build/apdu-timer").mkdir(parents=True, exist_ok=True)
-    (fake / "build/arm/pico2_choupi.uf2").write_bytes(b"test image")
+    uf2 = fake / "build/arm/pico2_choupi.uf2"
+    uf2.write_bytes(b"test image")
+    recorded_hash = hashlib.sha256(recorded_image).hexdigest()
     (fake / "build/arm/build-provenance.txt").write_text(
         f"cplc_source_id=0x{source_id}\nprofile=max_crypto\n"
-        f"image_build_id={IMAGE_ID}\nmode={mode}\n")
+        f"image_build_id={IMAGE_ID}\nmode={mode}\n"
+        f"{recorded_hash}  {uf2}\n")
     cplc = bytearray(42)
     cplc_hex = cplc.hex().upper()
     actual_source_id = actual_source_id or source_id
@@ -78,6 +83,9 @@ def main() -> int:
             checks += 1
         result = run_case(root, "match", actual_source_id="0000000000000000")
         assert result.returncode != 0 and "token image" in result.stdout, result.stdout
+        checks += 1
+        result = run_case(root, "match", recorded_image=b"different image")
+        assert result.returncode != 0 and "UF2 hash does not match" in result.stdout, result.stdout
         checks += 1
     print(f"TEST:SUMMARY pass={checks} fail=0")
     return 0

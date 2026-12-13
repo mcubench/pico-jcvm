@@ -110,15 +110,19 @@ gp_cleanup_check() {
 }
 
 # INV-25: CPLC authenticates neither the artifact nor its mode. Require the
-# running image's unique build ID and mode to match the selected UF2 provenance.
+# running image's unique build ID and mode to match the build provenance.
+# The firmware hash identifies the build UF2. An empty-card package adds storage blocks.
 physical_identity() {
   local reader="$1" log="$2" chip provenance uf2 expected cplc actual mode
-  local expected_id expected_mode identity_output identity actual_id actual_mode
+  local expected_id expected_mode identity_output identity actual_id actual_mode checksum
   chip="$(sed -nE 's/^Pico 2 CHOUPI CCID \[JCVM CCID\] \(([0-9A-F]{16})\) [0-9]{2} 00$/\1/p' <<<"${reader}")"
   [[ -n "${chip}" ]] || die "not an exact Pico JCVM reader name: ${reader}"
   provenance="${repo_root}/build/arm/build-provenance.txt"
   uf2="${repo_root}/build/arm/pico2_choupi.uf2"
   [[ -s "${provenance}" && -s "${uf2}" ]] || die "no build/arm image provenance; run tools/build arm"
+  checksum="$(sha256sum "${uf2}")" || die "cannot hash ${uf2}"
+  grep -Fxq -- "${checksum}" "${provenance}" ||
+    die "build/arm UF2 hash does not match provenance"
   expected="$(sed -n 's/^cplc_source_id=0x//p' "${provenance}")"
   expected_id="$(sed -n 's/^image_build_id=//p' "${provenance}")"
   mode="$(sed -n 's/^mode=//p' "${provenance}")"
@@ -147,8 +151,8 @@ physical_identity() {
   actual_mode="${identity:32:2}"
   [[ "${actual_id}" == "${expected_id}" && "${actual_mode}" == "${expected_mode}" ]] ||
     die "token image identity ${actual_id} mode=${actual_mode} does not match build/arm ${expected_id} mode=${expected_mode}; flash it or rebuild"
-  printf 'PHYSICAL:IDENTITY chip_id=%s reader=%s uf2_sha256=%s profile=%s mode=%s image_build_id=%s cplc_source_id=0x%s\n' \
-    "${chip}" "${reader}" "$(sha256sum "${uf2}" | awk '{print $1}')" \
+  printf 'PHYSICAL:IDENTITY chip_id=%s reader=%s firmware_uf2_sha256=%s profile=%s mode=%s image_build_id=%s cplc_source_id=0x%s\n' \
+    "${chip}" "${reader}" "${checksum%% *}" \
     "$(sed -n 's/^profile=//p' "${provenance}")" "${mode}" "${actual_id}" \
     "${actual}" | tee -a "${log}"
 }

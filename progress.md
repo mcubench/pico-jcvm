@@ -47579,3 +47579,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The next failure can distinguish a missing watcher event with an enumerated Pico from absent USB or reader enumeration. The historical cause remains unconfirmed.
 - Decision: Request a same-image Windows reconnect transcript with the new snapshot.
 - Artifacts/logs: `artifacts/results/windows-683cb68b-4cda-20261212/campaign_20261213_070616.zip`.
+
+## 2026-12-13 Verify the local UF2 before reporting physical image identity
+
+- Step-Id: `20261213-0809-physical-uf2-provenance`
+- Task: DR-12-WRAPPER-CLEANUP · December 13 finding 3 · INV-25/27
+- When: '2026-12-13 08:09 CET' - '2026-12-13 08:10 CET'
+- Model: `GPT-6`
+- Change: Verify the build UF2 against its recorded checksum before any card access and label that digest as the firmware UF2 checksum. The empty-card package checksum belongs with the flash record.
+- Validation: A matching mocked card identity falsely passed with a different recorded UF2 checksum before the change. The updated identity suite passed 7 checks, the physical helper suite passed 20, and shell syntax passed.
+- Result: The wrapper rejects a local artifact that disagrees with provenance. The two hashes differ for the prepared API-03 build, whose packaged flash payload and erased storage passed the repository verifier.
+- Decision: Capture the packaged UF2 hash and on-card identity on the physical API-03 run after PC/SC is released.
+- Artifacts/logs: `build/windows-arrival-isolated/build/arm/api03-empty-card.uf2` SHA-256 `03399037e038324478db4c3332b6bbdb52ee58c2fc0dfeed5cc675a714e6ab55`; source `b5bda3f9`, normal max_crypto, image ID `9F911B0FA7C1807F25820A9D6FE2B14D`.

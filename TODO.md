@@ -730,6 +730,9 @@ without changing independent or formal verdicts.
   whose initial absence it proved. The mocked regression passes 16 checks;
   shell syntax and Java compilation pass. Awaiting independent review; no
   physical run was performed for this shell/test-oracle-only change.
+  The wrapper verifies the local firmware UF2 checksum before reading the card
+  and labels it separately from an empty-card package checksum
+  (`20261213-0809-physical-uf2-provenance`).
   December 13 finding 3 implemented (`20261213-0745-dr13-image-identity`):
   GET DATA `DF7F` returns a unique per-build ID and normal/diagnostic mode;
   `physical_identity` requires both to match the selected UF2 provenance.
