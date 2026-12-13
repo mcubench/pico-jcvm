@@ -159,7 +159,8 @@ std::shared_ptr<JC_Array> inputArray(const std::shared_ptr<JC_Array> &array,
 jref_t javacard_security_KeyAgreement_getInstance(jbyte_t algorithm,
                                                    jbool_t externalAccess) {
   const uint8_t selected = static_cast<uint8_t>(algorithm);
-  if (externalAccess || !supported(selected))
+  (void)externalAccess;
+  if (!supported(selected))
     throwCryptoException(CryptoExceptionReason::NoSuchAlgorithm);
   selftest::require(selftest::Alg::Ec); // every supported agreement is EC
   Heap &heap = Context::getActiveContext().getHeap();

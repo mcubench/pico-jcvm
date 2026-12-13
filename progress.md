@@ -48037,3 +48037,37 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Model: `kimi`
 - Change: Claim the reproducible P1 normal-image API failure that blocks the full physical JCSystem transaction suite. Parent main and the completed OwnerPIN merge both return `6F00` for unchanged case 160, while profiling passes; no implementation result is claimed by this record.
 - Result: TODO.md marks this session's diagnosis in progress and HANDOFF reserves F42D for bounded physical controls.
+## 2026-12-13 Support external-access crypto factories
+
+- Step-Id: `20261213-0900-ctx01-external-access`
+- Task: CTX-01 · foreign-context crypto factory access (INV-19)
+- When: '2026-12-13 08:43 CET' - '2026-12-13 09:00 CET'
+- Model: `Kimi`
+- Change: Accept `externalAccess=true` in ordinary MessageDigest, InitializedMessageDigest, Checksum, both Cipher overloads, ordinary/legacy/ML-DSA Signature and KeyAgreement native factories. Preserve existing active-owner allocation, transaction registration and CLEAR_ON_RESET working state. Add a cross-AID Shareable regression that constructs every factory while the owner is unselected, retains a digest across owner deselection, and checks reset clears its partial state without revoking owner access. OneShot's distinct JCRE-owned contract is unchanged.
+- Regression: before the native change the focused VPCD probe failed at factory creation with `6F00`, expected `6A809000`. After the change it passes 4/4, including known-answer SHA-256 state after deselect and reset. The complete cross-AID VPCD suite passes 35/35; existing review controls pass 11/11 and dup_x passes 1/1. Fixture pins verify 102 files.
+- Physical validation: warning-free normal max_crypto UF2 `c08437f5a3701010362759eff1c6adc6e9a4b9cff05cd1122dbb8994f3b1ea7a`, image ID `AB7782E9C4BE80867736258B3B6B3C7E`, passed `CYCLE:PASS target=choupi firmware=jcvm` with 18 runtime checks on 07E74C5D7A038DEC. Physical identity matched the exact UF2, ID and normal mode. The focused probe passed 5/5 factory/deselect APDUs and 1/1 post-reset known-answer APDU, then cleaned up all fixture packages. `NO_DEBUG_TRACES:PASS` covers the same UF2 hash.
+- Persistence: no persistence write path, flash record or filesystem metadata changed; `CHOUPI:FS_APDU` sync/journal measurement does not apply.
+- Result: scoped external-access factory, ownership, deselect/reset lifetime and existing cross-AID isolation controls pass. Awaiting independent review.
+- Artifacts/logs: `build/ctx01-focused-green.log`, `build/ctx01-full-vpcd.log`, `artifacts/logs/sio-cross-aid-vpcd-20261213T075437Z.log`, `sio-cross-aid-vpcd-20261213T075604Z.log`, `cycle-choupi-20261213T075711Z.log`, and `sio-cross-aid-physical-20261213T075907Z.log`.
+
+## 2026-12-13 Confirm INSTALL-budget recovery on the candidate
+
+- Step-Id: `20261213-0905-rv14-install-budget-physical`
+- Task: RV-20261106-14 · December 13 finding 8 · INV-27
+- When: '2026-12-13 09:03 CET' - '2026-12-13 09:05 CET'
+- Model: `Kimi`
+- Change: Run the existing tightened INSTALL-budget oracle on the current identified normal candidate. No product or wrapper source changed.
+- Validation: physical identity matched normal max_crypto UF2 `c08437f5a3701010362759eff1c6adc6e9a4b9cff05cd1122dbb8994f3b1ea7a`, image ID `AB7782E9C4BE80867736258B3B6B3C7E`, on 07E74C5D7A038DEC. The spinning install returned 6A80 after 5,458 ms; ordinary INSTALL then succeeded, SELECT and READ returned the expected 9000 responses, and `INSTALL_BUDGET:CLEANUP_PASS` confirmed removal. All 20 mocked helper/oracle checks pass.
+- Result: December 13 finding 8 has current-candidate physical confirmation. No firmware rebuild or persistence metric applies to this evidence-only run. Awaiting independent review.
+- Artifacts/logs: `artifacts/logs/install-budget-physical-20261213T080520Z.log`, `build/rv14-install-budget-current.log`.
+
+## 2026-12-13 Validate frame and nested-caller recovery on the candidate
+
+- Step-Id: `20261213-0909-capin04-frame-caller-physical`
+- Task: CAPIN-04 / RV-20261106-01 · frame and caller-state recovery
+- When: '2026-12-13 09:06 CET' - '2026-12-13 09:09 CET'
+- Model: `Kimi`
+- Change: Add a focused physical mode to the maintained JCSystem transaction wrapper for the 64/65-frame boundary and nested caller-state controls. Bind this wrapper to the running artifact with the existing `physical_identity` helper. No firmware source changed.
+- Validation: normal max_crypto UF2 `c08437f5a3701010362759eff1c6adc6e9a4b9cff05cd1122dbb8994f3b1ea7a`, image ID `AB7782E9C4BE80867736258B3B6B3C7E`, on 07E74C5D7A038DEC passed 6/6 APDUs: depth 62 returned 3F9000, depth 63 returned 6F00, the depth-62 retry passed, and nested caller locals/root returned 0101019000 before and after another overflow. The wrapper cleaned up its package. Shell syntax passes.
+- Result: CAPIN-04 candidate frame recovery and RV-01 physical caller-state evidence pass. No rebuild or persistence metric applies to this test-only change. Awaiting independent review.
+- Artifacts/logs: `artifacts/logs/jcsystem-transaction-physical-20261213T080937Z.log`, `build/capin04-frame-current.log`.

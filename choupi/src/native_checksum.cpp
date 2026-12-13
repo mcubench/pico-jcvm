@@ -90,7 +90,7 @@ uint32_t updateState(JC_Instance &instance, const JC_Array &input,
 
 jref_t javacard_security_Checksum_getInstance(jbyte_t algorithm,
                                               jbool_t externalAccess) {
-  if (externalAccess) throwCryptoException(CryptoExceptionReason::NoSuchAlgorithm);
+  (void)externalAccess;
   checksumLength(algorithm);
   auto &heap = Context::getActiveContext().getHeap();
   const auto reference = heap.addInstance(ROM_PACKAGE_INDEX_JAVACARD_SECURITY,

@@ -853,6 +853,8 @@ public final class ClientApplet extends Applet {
           result = (short)0x6A59;
         }
       }
+    } else if (buffer[1] == 0x59) {
+      result = ((Probe) shareable).externalAccessCrypto(buffer[2]);
     } else if (buffer[1] == 0x58) {
       result = ((Probe) shareable).useDeselectKeysNative();
     } else if (buffer[1] == 0x57) {

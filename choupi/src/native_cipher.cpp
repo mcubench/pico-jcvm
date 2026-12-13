@@ -1346,7 +1346,7 @@ void restoreCipherSession(const std::shared_ptr<JC_Instance> &cipher) {
 
 jref_t javacardx_crypto_Cipher_getInstance(jbyte_t algorithm,
                                             jbool_t externalAccess) {
-  if (externalAccess) throwCryptoException(CryptoExceptionReason::NoSuchAlgorithm);
+  (void)externalAccess;
   const CipherSpec spec = specForAlgorithm(static_cast<uint8_t>(algorithm), false);
   return newCipher(spec);
 }
@@ -1354,7 +1354,7 @@ jref_t javacardx_crypto_Cipher_getInstance(jbyte_t algorithm,
 jref_t javacardx_crypto_Cipher_getInstance(jbyte_t cipherAlgorithm,
                                             jbyte_t paddingAlgorithm,
                                             jbool_t externalAccess) {
-  if (externalAccess) throwCryptoException(CryptoExceptionReason::NoSuchAlgorithm);
+  (void)externalAccess;
   const uint8_t algorithm = algorithmForPair(
       static_cast<uint8_t>(cipherAlgorithm), static_cast<uint8_t>(paddingAlgorithm));
   return newCipher(specForAlgorithm(algorithm, true));
