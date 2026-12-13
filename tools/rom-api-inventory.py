@@ -1,12 +1,37 @@
 #!/usr/bin/env python3
-"""Inventory executable Java bodies in the generated ARM ROM inputs."""
+"""Inventory generated ARM ROM methods and check the linked ROM payload."""
 
 from collections import Counter
+import hashlib
 from pathlib import Path
 import re
+import subprocess
+from tempfile import TemporaryDirectory
 
-build = Path(__file__).resolve().parents[1] / "build"
+repo = Path(__file__).resolve().parents[1]
+build = repo / "build"
 root = build / "choupi-pc"
+arm = build / "arm"
+symbol_names = {"__flash_binary_start", "choupi_rommask_start", "choupi_rommask_end"}
+symbols = {}
+for line in subprocess.check_output(["readelf", "-sW", arm / "pico2_choupi.elf"], text=True).splitlines():
+    fields = line.split()
+    if fields and fields[-1] in symbol_names:
+        symbols[fields[-1]] = int(fields[1], 16)
+if set(symbols) != symbol_names:
+    raise SystemExit("Cannot locate the linked ARM ROM filesystem")
+flash_base = symbols["__flash_binary_start"]
+start = symbols["choupi_rommask_start"] - flash_base
+end = symbols["choupi_rommask_end"] - flash_base
+firmware = (arm / "pico2_choupi.bin").read_bytes()
+with TemporaryDirectory(dir=arm) as temp:
+    extracted = Path(temp) / "rom.bin"
+    subprocess.run([repo / "tools/extract-rom-filesystem", root / "flash", extracted],
+                   check=True, stdout=subprocess.DEVNULL)
+    generated_rom = extracted.read_bytes()
+if not 0 <= start < end <= len(firmware) or firmware[start:end] != generated_rom:
+    raise SystemExit("Generated ROM filesystem differs from the linked ARM firmware")
+
 bindings = {tuple(line.split("|")[:3])
             for line in (build / "javacard-support/javacard-native-methods.txt").read_text().splitlines()}
 header = (root / "jni.hpp").read_bytes()
@@ -46,6 +71,7 @@ for line in header.decode().splitlines():
     java.discard(key)
 cases = len(re.findall(rb"^    case ", header, re.M))
 assert len(native) == cases, (len(native), cases)
+print(f"Linked ROM filesystem SHA-256: {hashlib.sha256(generated_rom).hexdigest()}")
 print(f"Native signatures: {cases}")
 print(f"Remaining concrete Java signatures: {len(java)}")
 for package, count in sorted(Counter(key[0] for key in java).items()):

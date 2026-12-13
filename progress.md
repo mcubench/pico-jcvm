@@ -47615,3 +47615,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The flash log identifies the bytes passed to picotool, independently of the source pathname and the on-card firmware ID.
 - Decision: Use this record for the prepared empty-card API-03 package after shared PC/SC is released. The tested flash preserved the board's storage.
 - Artifacts/logs: `build/flash-exact-uf2-22A9.log`; normal max_crypto firmware UF2 SHA-256 `b655a38e0ac82a5316d3f1c987939981b4dc71f92c635e6727f54ba8784d88fb`.
+
+## 2026-12-13 Match the API inventory input to the linked ARM ROM
+
+- Step-Id: `20261213-0813-linked-rom-inventory`
+- Task: PROFILE-01 · INV-03
+- When: '2026-12-13 08:13 CET' - '2026-12-13 08:14 CET'
+- Model: `GPT-6`
+- Change: Compare the generated ROM filesystem with the bytes at the linker's ROM symbols in the ARM binary before printing the generator inventory.
+- Validation: The prepared API-03 build passed the comparison. A copied binary with a flipped linked ROM byte was rejected before printing counts.
+- Result: The checked build has 328 native signatures and 338 concrete Java signatures. The linked ROM filesystem SHA-256 is `a58cba7505285adf96f6acc92bce1f0ebdcfbedda0be81c6ca65ce117bf1880c`.
+- Decision: Continue the INV-03 migrations. The inventory counts generated method signatures, with a byte-level comparison of the generated and linked ROM payloads.
+- Artifacts/logs: `build/api03-linked-rom-inventory.log`.
