@@ -234,6 +234,8 @@ normal image where practical. Measure before optimizing.
   also use native dispatch (`20261213-0756-native-utility-constructors`).
   The four empty concrete BER constructors use native dispatch
   (`20261213-0757-native-ber-constructors`).
+  BCDUtil and BigNumber maximum-byte queries use native dispatch and share
+  the existing eight-byte limit (`20261213-0759-native-math-limits`).
   The refreshed normal max_crypto generator inventory counts 350 concrete
   Java signatures and 316 native dispatch signatures, including internal
   packages. Rerun with `python3 tools/rom-api-inventory.py` after the ARM build.

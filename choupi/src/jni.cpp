@@ -744,6 +744,18 @@ void javacardx_framework_tlv_PrimitiveBERTag_init(jref_t) {}
 void javacardx_framework_tlv_ConstructedBERTLV_init(jref_t, jshort_t) {}
 void javacardx_framework_tlv_PrimitiveBERTLV_init(jref_t, jshort_t) {}
 
+namespace {
+constexpr jshort_t kBigNumberMaxBytes = 8;
+}
+
+jshort_t javacardx_framework_math_BCDUtil_getMaxBytesSupported() {
+  return kBigNumberMaxBytes;
+}
+
+jshort_t javacardx_framework_math_BigNumber_getMaxBytesSupported() {
+  return kBigNumberMaxBytes;
+}
+
 jbool_t javacard_framework_Applet_select(jref_t) { return TRUE; }
 
 void javacard_framework_Applet_deselect(jref_t) {}

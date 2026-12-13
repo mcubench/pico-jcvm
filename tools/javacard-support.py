@@ -681,6 +681,8 @@ def emit(config: dict[str, bool], out_dir: Path, profile: str) -> None:
             "javacardx/framework/tlv|PrimitiveBERTag|PrimitiveBERTag/<init>()V|instance",
             "javacardx/framework/tlv|ConstructedBERTLV|ConstructedBERTLV/<init>(S)V|instance",
             "javacardx/framework/tlv|PrimitiveBERTLV|PrimitiveBERTLV/<init>(S)V|instance",
+            "javacardx/framework/math|BCDUtil|BCDUtil/getMaxBytesSupported()S|static",
+            "javacardx/framework/math|BigNumber|BigNumber/getMaxBytesSupported()S|static",
             "javacard/framework|Applet|Applet/select()Z|instance",
             "javacard/framework/service|BasicService|BasicService/<init>()V|instance",
             "javacard/framework/service|BasicService|BasicService/processDataIn(Ljavacard/framework/APDU;)Z|instance",
