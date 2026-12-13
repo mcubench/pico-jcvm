@@ -779,8 +779,9 @@ without changing independent or formal verdicts.
   owner-qualified aliases. On VPCD the cold probe passes with and without GC and
   the full SIO suite passes. Physical 22A9 (`20261213-2230-dr10-cold-root-physical`,
   not a clean-HEAD image): both variants pass with cleanup. Open: clean-checkout
-  rerun, a profiling-build `sync_bytes`/`journal_bytes` measurement for the
-  new array-entry writes, and independent review for `SEC_INV_005`.
+  rerun and independent review for `SEC_INV_005`. Write cost measured
+  (`20261213-2300-dr10-fs-metrics`): the foreign-array store APDU adds 4 writes,
+  78 bytes and 256 journal bytes, with sync_bytes=0.
 - [x] **DR-12-THROW-RESERVE · RV17-OOM · SEC_INV_015 / SEC_INV_017.**
   Independent review and correction completed (`20261213-0755-dr12-throw-review`,
   `20261213-0755-dr12-throw-accept`). The ABI probe header now stays inside its
