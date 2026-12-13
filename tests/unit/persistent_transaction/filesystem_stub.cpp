@@ -1,6 +1,7 @@
 #include "ffi.h"
 #include "context.hpp"
 #include "jc_handlers/jc_class.hpp"
+#include "jc_handlers/jc_cp.hpp"
 #include "jc_handlers/package.hpp"
 
 #include <algorithm>
@@ -40,6 +41,35 @@ Package::Package(jpackage_ID_t package_id) noexcept : ID(package_id) {}
 const uint16_t Class_Handler::getInstanceFieldsSize(
     jclass_index_t) const {
   return persistent_transaction_test::instance_field_count;
+}
+
+// JC_Array::setReferenceEntry links these. The tests only store references
+// with an explicit foreign owner, which never resolves a class, so reaching
+// one is a test bug.
+#if !defined(JCVM_ARRAY_SIZE_CHECK) && !defined(JCVM_DYNAMIC_CHECKS_CAP)
+#define PT_STUB_NOEXCEPT noexcept
+#else
+#define PT_STUB_NOEXCEPT
+#endif
+const jc_cap_class_ref ConstantPool_Handler::getClassRef(jc_cp_offset_t) {
+  throw Exceptions::SecurityException;
+}
+std::pair<Package, const uint8_t *> ConstantPool_Handler::resolveClassref(
+    const jc_cap_class_ref, const bool) PT_STUB_NOEXCEPT {
+  throw Exceptions::SecurityException;
+}
+const jc_cap_class_info *ConstantPool_Handler::getClassFromClassIndex(
+    const jclass_index_t) PT_STUB_NOEXCEPT {
+  throw Exceptions::SecurityException;
+}
+std::pair<Package, const jc_cap_class_info *>
+ConstantPool_Handler::classref2class(const jc_cap_class_ref) PT_STUB_NOEXCEPT {
+  throw Exceptions::SecurityException;
+}
+jbool_t Class_Handler::docheckcast(
+    const std::pair<Package, const uint8_t *>,
+    const std::pair<Package, const uint8_t *>) PT_STUB_NOEXCEPT {
+  throw Exceptions::SecurityException;
 }
 } // namespace jcvm
 

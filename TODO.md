@@ -813,18 +813,22 @@ without changing independent or formal verdicts.
   staged write bytes); a plain INSTALL syncs 45,056 (journal 1,024); DELETE
   syncs 12,288 (journal 768). Open: tear with the nested level open (power-cut
   rig).
-- [ ] **DR10-NESTED-SETTLE · found by agent review, confirmed by reading, not reproduced (2026-12-13).**
-  A foreign entry written into a volatile `Object[]` calls `setPersistentForeignReference`,
-  whose target body lies under `03|owner|…`, outside the outer array body's prefix.
-  `publish_fresh_body` then runs it nested, and only the outermost call runs
-  `Heap::settlePersistentPromotion`, which walks only the heap and prefix it is given
-  (`choupi/src/heap.cpp`). Arrays promoted in the owner heap therefore keep their RAM copy
-  on success, and on failure keep a persistent tag whose body `abandon_fresh_body` did not
-  erase (`flashmemory.cpp` ~651-689 and ~1265). Consequence if confirmed: stale flash data
-  after a restart, or one orphan body until the owner object dies. No owner-check bypass
-  was found. Needs a fixture where a foreign instance with an array field is stored in a
-  service `Object[]`; that scenario also hit the separate `wrapShareableReference` SIO
-  limit during the option A work.
+- [x] **DR10-NESTED-SETTLE · fixed in `20261213-3100-dr10-nested-settle`; awaiting independent review.** Found by agent review. A foreign
+  instance stored in a volatile `Object[]` promotes its arrays under the owner's namespace, outside the outer body's prefix, and
+  `Heap::settlePersistentPromotion` only walked the outer heap and prefix. On success those arrays kept their RAM copy; on an
+  outer failure they kept a persistent tag with no published root. `publish_fresh_body` (`flashmemory.cpp`) now remembers up to
+  four nested out-of-prefix bodies and settles them on outer success or abandons them on outer failure (a nested legacy
+  migration is covered the same way). More than four in one write fall back to the old behaviour. Reproduced first in
+  `tests/unit/persistent_transaction`: `foreign_instance_array_field_is_settled_by_object_array_write` and
+  `failed_object_array_write_leaves_no_promoted_foreign_array_tag` were red, now green (283 pass, 0 fail); the harness gained
+  link stubs and a `JC_Array::hasLiveDataForRecovery()` getter. Flash writes of the success path are unchanged, so no
+  `sync_bytes`/`journal_bytes` delta is expected; not measured because no applet-reachable APDU stores a foreign instance in
+  an `Object[]`.
+- [ ] **DR10-VPCD-COLLECT · found 2026-12-13.** In the VPCD emulator the opt-in cold-root mode `SIO_CROSS_AID_TEST_COLD_GC=1`
+  fails at `806D` (`JCSystem.requestObjectDeletion()`): a `SystemException` from a native call (`opcode=FE`) is uncaught, `6F00`.
+  The no-collect control passes (2/2). It fails the same on clean `HEAD` and at `2d42cc3b`, so it predates the sibling and
+  settle changes, and the same GC variant passed on the physical token (`20261213-2500`-era runs). Cause not diagnosed
+  (the exception reason is not printed).
 - [ ] **DR10-LEGACY-FOREIGN-MIGRATION · found by agent review, confirmed by reading, not reproduced (2026-12-13).**
   `writeArray` forces `entry_owner = 0xff` when the array is already persistent, so a
   legacy-tagged persistent `Object[]` that later received a foreign wrapper entry and is

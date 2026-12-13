@@ -647,6 +647,31 @@ void abandon_fresh_body(const fs::Tag &body_tag, Heap &heap) noexcept {
   heap.settlePersistentPromotion(body_tag, false);
 }
 
+// A nested body outside the outer prefix (a foreign target in its owner's
+// namespace, or a nested legacy migration) belongs to another heap that the
+// outermost settle does not walk. Remember it until the outer write ends.
+// shortcut: only kMaxNestedPromotions are remembered; further ones keep their
+// RAM copy and, on failure, an orphan body for the reclaimer, as before.
+struct NestedPromotion {
+  fs::Tag tag;
+  Heap *heap = nullptr;
+};
+constexpr std::size_t kMaxNestedPromotions = 4;
+NestedPromotion nested_promotions[kMaxNestedPromotions];
+std::size_t nested_promotion_count = 0;
+
+void finish_nested_promotions(const bool published) noexcept {
+  for (std::size_t index = 0; index < nested_promotion_count; ++index) {
+    NestedPromotion &nested = nested_promotions[index];
+    if (!published) {
+      abandon_fresh_body(nested.tag, *nested.heap);
+    } else if (!persistent_write_transaction_active) {
+      nested.heap->settlePersistentPromotion(nested.tag, true);
+    }
+  }
+  nested_promotion_count = 0;
+}
+
 template <typename Publish>
 void publish_fresh_body(const fs::Tag &body_tag, Heap &heap,
                         Publish publish) {
@@ -670,12 +695,16 @@ void publish_fresh_body(const fs::Tag &body_tag, Heap &heap,
     // Recover after the handler so the exception's memory is freed first.
     out_of_memory = true;
   } catch (...) {
-    if (outermost) promotion_root = nullptr;
+    if (outermost) {
+      promotion_root = nullptr;
+      finish_nested_promotions(false);
+    }
     abandon_fresh_body(body_tag, heap);
     throw;
   }
   if (outermost) promotion_root = nullptr;
   if (out_of_memory) {
+    if (outermost) finish_nested_promotions(false);
     abandon_fresh_body(body_tag, heap);
     Context::getActiveContext().setPendingSystemExceptionReason(
         5); // SystemException.NO_RESOURCE
@@ -685,6 +714,11 @@ void publish_fresh_body(const fs::Tag &body_tag, Heap &heap,
   // failure above can still return them to RAM.
   if (outermost && !persistent_write_transaction_active) {
     heap.settlePersistentPromotion(body_tag, true);
+  }
+  if (outermost) {
+    finish_nested_promotions(true);
+  } else if (nested_promotion_count < kMaxNestedPromotions) {
+    nested_promotions[nested_promotion_count++] = {body_tag, &heap};
   }
 }
 

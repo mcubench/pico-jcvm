@@ -406,6 +406,85 @@ int main() {
   }
 
   {
+    // DR10-NESTED-SETTLE: an array promoted for a foreign instance while a
+    // client's volatile Object[] is written lives in the owner's heap, outside
+    // the outer body's prefix. Publishing the graph must settle it as well.
+    constexpr uint8_t server_package = 0x23, client_package = 0x24;
+    constexpr uint8_t server_owner = 0x63, client_owner = 0x64;
+    const uint16_t previous_field_count =
+        persistent_transaction_test::instance_field_count;
+    persistent_transaction_test::instance_field_count = 1;
+    bool published = false, settled = false;
+    try {
+      jcvm::Context server(server_owner, server_package);
+      jcvm::Context client(client_owner, client_package);
+      const auto inner = server.getHeap().addArray(
+          1, jcvm::jc_array_type::JAVA_ARRAY_T_BYTE);
+      const auto target = server.getHeap().addInstance(
+          jcvm::JC_Instance(server.getHeap(), server_package, 7));
+      server.getHeap().getInstance(target)->setField_Reference(0, inner);
+      const auto holder = client.getHeap().addArray(
+          1, jcvm::jc_array_type::JAVA_ARRAY_T_REFERENCE, 0xffff);
+      client.getHeap().getArray(holder)->setReferenceEntry(
+          0, target, client, server_package);
+      jcvm::FlashMemory_Handler::setPersistentField_Reference(
+          make_tag(0xb5), holder, client.getHeap());
+      const auto inner_array = server.getHeap().getArray(inner);
+      published = inner_array->hasPersistentTag();
+      settled = published && !inner_array->hasLiveDataForRecovery();
+    } catch (jcvm::Exceptions) {
+      published = settled = false;
+    }
+    persistent_transaction_test::instance_field_count = previous_field_count;
+    expect(published, "foreign_instance_array_field_is_promoted_by_object_array_write");
+    expect(settled, "foreign_instance_array_field_is_settled_by_object_array_write");
+  }
+
+  {
+    // DR10-NESTED-SETTLE, failure side: whichever write of the same graph
+    // fails, the owner's array must not keep a persistent tag for a root that
+    // was never published.
+    constexpr uint8_t server_package = 0x25, client_package = 0x26;
+    constexpr uint8_t server_owner = 0x65, client_owner = 0x66;
+    const uint16_t previous_field_count =
+        persistent_transaction_test::instance_field_count;
+    persistent_transaction_test::instance_field_count = 1;
+    unsigned failures = 0;
+    bool tags_cleared = true;
+    for (unsigned writes = 0; writes < 24; ++writes) {
+      jcvm::Context server(server_owner, server_package);
+      jcvm::Context client(client_owner, client_package);
+      const auto inner = server.getHeap().addArray(
+          1, jcvm::jc_array_type::JAVA_ARRAY_T_BYTE);
+      const auto target = server.getHeap().addInstance(
+          jcvm::JC_Instance(server.getHeap(), server_package, 7));
+      server.getHeap().getInstance(target)->setField_Reference(0, inner);
+      const auto holder = client.getHeap().addArray(
+          1, jcvm::jc_array_type::JAVA_ARRAY_T_REFERENCE, 0xffff);
+      client.getHeap().getArray(holder)->setReferenceEntry(
+          0, target, client, server_package);
+      persistent_transaction_test::fail_write_after(writes);
+      bool failed = false;
+      try {
+        jcvm::FlashMemory_Handler::setPersistentField_Reference(
+            make_tag(static_cast<uint8_t>(0xc0 + writes)), holder,
+            client.getHeap());
+      } catch (jcvm::Exceptions) {
+        failed = true;
+      }
+      persistent_transaction_test::fail_write_after(1000000);
+      if (failed) {
+        ++failures;
+        tags_cleared =
+            tags_cleared && !server.getHeap().getArray(inner)->hasPersistentTag();
+      }
+    }
+    persistent_transaction_test::instance_field_count = previous_field_count;
+    expect(failures > 0 && tags_cleared,
+           "failed_object_array_write_leaves_no_promoted_foreign_array_tag");
+  }
+
+  {
     constexpr uint8_t aid[] = {0xA0, 0x00, 0x00, 0x00, 0x62};
     jcvm::Context first_context(0x71, 0x31);
     std::vector<jcvm::jref_t> initial_roots;

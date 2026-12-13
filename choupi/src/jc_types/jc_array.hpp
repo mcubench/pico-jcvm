@@ -279,6 +279,10 @@ public:
   void restorePersistentTag(SmallBytes &&tag) noexcept;
   /// Whether this array already has a canonical persistent identity.
   bool hasPersistentTag() const noexcept { return this->has_persistent_tag; }
+  /// False once a published persistent array has dropped its RAM copy.
+  bool hasLiveDataForRecovery() const noexcept {
+    return this->has_live_data_for_recovery;
+  }
 
   /// Is a transient array
   const bool isTransientArray() const noexcept;
