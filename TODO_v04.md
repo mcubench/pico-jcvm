@@ -88,7 +88,8 @@ images remains scoped to those images.
    parity, GP provisioning and cleanup, and repeatability after actual
    power removal. Verify the diagnostics exclusions on the exact image
    under `REV6-B5` and factory-key replacement under `SP-GP-PROVISION`.
-   Obtain independent sign-off. Publish release notes with the supported
+   Obtain independent sign-off. Release notes are drafted in [RELEASE_NOTES_v0.4.md](RELEASE_NOTES_v0.4.md) with `TBD` fields for the
+   candidate. Publish release notes with the supported
    profile, remaining verifier and firewall limits, and the educational-use
    and factory-key disclosures.
    [AC-01](TODO.md#ac-01) · [AC-02](TODO.md#ac-02) · [Release evidence](docs/security/release-evidence.md) · [v0.3 notes](RELEASE_NOTES_v0.3.md)

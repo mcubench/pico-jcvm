@@ -48908,3 +48908,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The limitation is tracked with an owner-visible decision instead of being left in a test note.
 - Decision: No VM change. Changing re-entrant SIO dispatch alters context and frame restoration, which touches the firewall invariants and needs independent review; the user decides whether to schedule it. Option 1 (document as a limit) is the v0.4 default, which the release notes still have to state.
 - Artifacts/logs: none
+
+- Step-Id: `20261213-2800-release-notes-draft`
+- Task: v0.4 release gate (item 4) · release notes
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: Added `RELEASE_NOTES_v0.4.md`, marked DRAFT, and linked it from the item 4 text of TODO_v04.md. Changes and limits are taken from recorded work: foreign `Object[]` aliases and cold GC, direct `externalAccess` crypto, CAP admission and nested recovery, wrapper identity refusal, the refused re-entrant SIO callback, the fail-closed object-argument and saved-reference limits, no full on-card bytecode verification, review status, out-of-scope residual risks and the educational-use and factory-key disclosure.
+- Validation: Documentation only. Each claim was checked against TODO.md or progress.md; no new test was run.
+- Result: The notes exist as a draft with `TBD` fields for the candidate identity, platform runs, repeatability, diagnostics check, factory-key replacement and independent judgment.
+- Decision: Not published and not a release claim. The candidate fields and sign-off stay open until the designated image and `AC-01/02` exist.
+- Artifacts/logs: none
