@@ -49058,3 +49058,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Migrating a legacy persistent Object[] keeps its foreign entries foreign.
 - Decision: Legacy-image-only path, so no `sync_bytes`/`journal_bytes` measurement. Hardware regression is recorded in the next step. Same-model fix of a same-model review finding: no status change.
 - Artifacts/logs: none new
+
+- Step-Id: `20261213-3160-dr10-legacy-foreign-hw`
+- Task: DR10-LEGACY-FOREIGN-MIGRATION · hardware regression of `20261213-3150-dr10-legacy-foreign`
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: None. Clean-checkout hardware run.
+- Validation: Detached clean worktree of `43256b97` with submodules at their pins. `./tools/build arm --profile max_crypto`: normal, profiling OFF, no C/C++ warnings. `./tools/cycle choupi --profile max_crypto --chipid 22A9DEAAA3D09795`: `CYCLE:PASS`, UF2 SHA-256 `f3b7066a9ecd96d2857e09bd5538a19d074d5a695b8e57b0b84ef73e1f356291`. Reader `Pico 2 CHOUPI CCID [JCVM CCID] (22A9DEAAA3D09795) 03 00`. `test-sio-cross-aid-physical`: PASS, cleanup PASS. `SIO_CROSS_AID_COLD_GC_TEST=1`: `6A6D9000`, `6A6F9000`, `6A709000`, `6A6E9000`, cleanup PASS. `test-same-cap-library-static-physical`: PASS, cleanup PASS (3 packages). `test-cap-malformed-physical`: 36 images PASS.
+- Result: No regression in the physical SIO, cold-root GC, library-static and malformed-CAP suites with the persistent-array migration change.
+- Decision: The legacy foreign-entry migration needs a card image that predates the wrapper format, so it cannot be exercised on this token; the unit regression is the evidence for the new behaviour.
+- Artifacts/logs: `artifacts/logs/cycle-choupi-20261213T220236Z.log`, `artifacts/logs/sio-cross-aid-physical-20261213T220309Z.log`, `artifacts/logs/same-cap-library-static-physical-20261213T220337Z.log`, `artifacts/logs/clean-checkout-43256b97-build-provenance.txt`
