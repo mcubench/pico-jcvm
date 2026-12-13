@@ -411,6 +411,8 @@ for formal applicability and judgments.
 
 ## Host and integration
 
+- [ ] **RV-20261106-20 · In progress (Codex, 2026-12-13).** Verify full ARM cycle evidence and clarify the smoke targets in the build entry point.
+
 ### RENAME-01
 
 - [ ] Complete the [owner-side cutover](.agent/EXT_REQUESTS.md#pico-jcvm-cutover-20261130--github-and-workspace-rename).
