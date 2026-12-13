@@ -79,10 +79,11 @@ diagnostics are checked against that body. For dynamic/uploaded packages, each
 taken short, wide, and switch branch also requires a decoded instruction-start
 target. The width decoder fails closed on unknown or truncated instructions
 and bounds variable-size switch tables. It does not statically check untaken
-edges or control-flow stack types. The VM does not yet verify every nested
-constant-pool linkage or enforce all heap field kinds/access paths. Malformed-
-CAP runtime/sanitizer coverage is still required before claiming safe execution
-of malformed or hostile CAP programs.
+edges or control-flow stack types; CAPIN-08 owns the remaining branch/handler
+admission cases. Complete bytecode type verification and every heap access
+path are not claimed. Malformed-instruction sanitizer tests and controlled
+runtime-recovery fixtures now exist; Descriptor-free method starts and the
+remaining physical cases stay with CAPIN-01 and HARD-01.
 
 The loader rejects ConstantPool entries whose tags are outside the six defined
 CAP 2.1/2.2 reference kinds, in addition to checking the component entry count
@@ -102,7 +103,9 @@ instance layout, including consistency of its reference-field range. External
 virtual-method tokens are resolved through the same class and compatibility
 mapping path used by dispatch. External `SuperMethodref` values are rejected:
 the CAP format requires their class references to be local to the package.
-Malformed-interpreter runtime behavior remains open.
+Malformed opcode, operand, branch, receiver and exception-handler fixtures have
+controlled VPCD recovery; CAPIN-05/07 record physical rejection/recovery and
+HARD-01 retains any remaining caller-state cases.
 
 Internal StaticFieldref offsets are checked against the StaticField image size;
 internal StaticMethodref offsets use CAP Method-component coordinates, bounded
@@ -112,8 +115,11 @@ Descriptor method record. Descriptor-free CAPs receive range/header-fit checks,
 and their execution bounds are inferred from callable offsets in Applet, Class,
 Export, and ConstantPool structures. This bounds each frame but does not
 independently authenticate private/internal StaticMethodref starts, because
-the offset comes from the reference being checked. Static field offsets are
-not yet checked against declared field types.
+the offset comes from the reference being checked. Static accesses always
+check primitive widths, reference-region placement and persisted primitive
+tags. With Descriptor present they also check declared field types;
+Descriptor-free first-store declared-type checking is unavailable and is not
+claimed.
 
 Internal ConstantPool class references must identify an exact class/interface
 record start in the Class component. InstanceFieldref, VirtualMethodref, and

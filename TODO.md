@@ -141,8 +141,7 @@ normal image where practical. Measure before optimizing.
 
 ### RV-20261103-28
 
-- [ ] Finish malformed-bytecode and field-kind acceptance. Keep direct native opcode execution forbidden for uploaded CAPs.
-  **In progress (Kimi, 2026-12-13, `20261213-1323-rv28-acceptance`) for residual evidence mapping and focused acceptance review.**
+- [x] Finish malformed-bytecode and field-kind acceptance. Keep direct native opcode execution forbidden for uploaded CAPs. Umbrella review closed (`20261213-1330-rv28-close`): current native-opcode, parser/fuzz, method/branch bounds and runtime field-kind suites pass, with controlled physical malformed-CAP and exception-field evidence retained. The trust model now distinguishes Descriptor-present declared-type checks from Descriptor-free limits. Residual exact method-start/legacy-restore work belongs to CAPIN-01, untaken branch/handler admission to CAPIN-08, and remaining fuzz/caller-state/private-operation work to HARD-01; no unowned RV-28-only case remains.
 
 ### HARD-01
 
