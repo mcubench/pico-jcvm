@@ -48898,3 +48898,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: With the earlier single-wrapper check, a mismatch prevents an acceptance record on hardware in 20 of the 20 wrappers tried. The matching case has passed in the clean-worktree runs recorded today (for example `20261213-2540-capin-physical-batch`, `20261213-2710-rv02-nested-physical`).
 - Decision: Not run: `measure-*-physical`, `run-ectester-physical`, `test-asymm-crypto-pcsc`, `test-resource02-crypto-leaks-physical` (different usage or long-running campaigns). The item stays unticked because the designated release candidate has not been chosen. No release acceptance was claimed.
 - Artifacts/logs: `artifacts/logs/identity-mismatch-wrappers-20261213.log`
+
+- Step-Id: `20261213-2750-sio-reentrant-callback-todo`
+- Task: RV-20261106-02 finding · documentation
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: Added the `SIO-REENTRANT-CALLBACK` entry to the deferred section of TODO.md with the cause, the two options and the v0.4 default.
+- Validation: Documentation only. Cause traced in `choupi_vm_get_applet_shareable_interface_object` and `bc_areturn` during `20261213-2520-rv02-nested-dispatch`.
+- Result: The limitation is tracked with an owner-visible decision instead of being left in a test note.
+- Decision: No VM change. Changing re-entrant SIO dispatch alters context and frame restoration, which touches the firewall invariants and needs independent review; the user decides whether to schedule it. Option 1 (document as a limit) is the v0.4 default, which the release notes still have to state.
+- Artifacts/logs: none

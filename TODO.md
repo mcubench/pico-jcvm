@@ -39,6 +39,23 @@ item 4: `HOST-01` Windows baseline, packaged profile workflows and the
 intermittent arrival timeout (the Windows mixed workload, DELETE and
 reconnect repeat passed on `683cb68b`).
 
+- [ ] **SIO-REENTRANT-CALLBACK · RV-20261106-02 finding (2026-12-13).** A shareable
+  callback into a package that already has frames on the call stack is refused:
+  `JCSystem.getAppletShareableInterfaceObject` returns null. Example: client
+  applet A calls service B, and B asks A's sibling (same package, so the same
+  context) for a shareable object. Cause: the override runs as a nested
+  interpreter on the target context's stack, `bc_areturn` records the result in
+  the root-return slot only for a root frame, and
+  `choupi_vm_get_applet_shareable_interface_object` then finds no root value
+  (`choupi/src/main.cpp`, `choupi/src/jc_bytecodes/bc_return.cpp`). It fails
+  closed, so no firewall invariant is violated. Pinned by
+  `SIO_CROSS_AID_TEST_NESTED_CALLBACKS=1` (`20261213-2520-rv02-nested-dispatch`).
+  Options: (1) document it as a supported-subset limit in the release notes and keep
+  the test as the pin; (2) return the override result through the operand stack
+  when the target context is already active, which needs the same-context
+  frame/owner restoration reviewed under `SEC_INV_001/002`. v0.4 takes option 1
+  unless the user schedules option 2.
+
 1. [x] **Exception allocation memory safety.** The
    `DR-12-THROW-RESERVE` first-throw ABI header fix passed canary and
    fallback-slot allocation, free, and reuse controls under memory pressure.
