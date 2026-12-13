@@ -1612,9 +1612,12 @@ std::shared_ptr<JC_Array> javacard_framework_APDU_getBuffer(jref_t receiver) {
 
 namespace {
 constexpr jbyte_t kAPDUStateOutgoing = 3;
+constexpr jbyte_t kAPDUStateInitial = 0;
+constexpr jbyte_t kAPDUStateFullIncoming = 2;
 
 enum class ServiceExceptionReason : uint16_t {
   IllegalParam = 1,
+  CommandDataTooLong = 3,
   CannotAccessInCommand = 4,
   CannotAccessOutCommand = 5,
 };
@@ -1793,15 +1796,19 @@ jbool_t javacard_framework_service_BasicService_isProcessed(jref_t,
 }
 
 namespace {
-jbyte_t basicServiceParameterByte(jref_t apdu, uint16_t offset) {
+jbyte_t requireBasicServiceIncomingState(jref_t apdu) {
   if (apdu.isNullPointer()) {
     throw Exceptions::NullPointerException;
   }
-  constexpr jbyte_t initial = 0, full_incoming = 2;
   const auto state = javacard_framework_APDU_getCurrentState(apdu);
-  if (state != initial && state != full_incoming) {
+  if (state != kAPDUStateInitial && state != kAPDUStateFullIncoming) {
     throwServiceException(ServiceExceptionReason::CannotAccessInCommand);
   }
+  return state;
+}
+
+jbyte_t basicServiceParameterByte(jref_t apdu, uint16_t offset) {
+  requireBasicServiceIncomingState(apdu);
   return javacard_framework_APDU_getBuffer(apdu)->getByteEntry(offset);
 }
 } // namespace
@@ -1826,6 +1833,21 @@ jshort_t runtime_RuntimeBridge_receiveAPDUIncoming() {
 
 jshort_t javacard_framework_APDU_setIncomingAndReceive(jref_t) {
   return runtime_RuntimeBridge_receiveAPDUIncoming();
+}
+
+jshort_t javacard_framework_service_BasicService_receiveInData(jref_t, jref_t apdu) {
+  const auto state = requireBasicServiceIncomingState(apdu);
+  const auto buffer = javacard_framework_APDU_getBuffer(apdu);
+  constexpr uint16_t lc_offset = 4;
+  constexpr uint16_t data_offset = 5;
+  if (static_cast<uint8_t>(buffer->getByteEntry(lc_offset)) >
+      static_cast<uint8_t>(buffer->size() - data_offset)) {
+    throwServiceException(ServiceExceptionReason::CommandDataTooLong);
+  }
+  if (state == kAPDUStateInitial) {
+    javacard_framework_APDU_setIncomingAndReceive(apdu);
+  }
+  return static_cast<uint8_t>(buffer->getByteEntry(lc_offset));
 }
 
 jshort_t javacard_framework_APDU_receiveBytes(jref_t, jshort_t offset) {

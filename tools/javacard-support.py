@@ -697,6 +697,7 @@ def emit(config: dict[str, bool], out_dir: Path, profile: str) -> None:
             "javacard/framework/service|BasicService|BasicService/processDataIn(Ljavacard/framework/APDU;)Z|instance",
             "javacard/framework/service|BasicService|BasicService/processCommand(Ljavacard/framework/APDU;)Z|instance",
             "javacard/framework/service|BasicService|BasicService/processDataOut(Ljavacard/framework/APDU;)Z|instance",
+            "javacard/framework/service|BasicService|BasicService/receiveInData(Ljavacard/framework/APDU;)S|instance",
             "javacard/framework/service|BasicService|BasicService/selectingApplet()Z|instance",
             "javacard/framework/service|BasicService|BasicService/getCLA(Ljavacard/framework/APDU;)B|instance",
             "javacard/framework/service|BasicService|BasicService/getINS(Ljavacard/framework/APDU;)B|instance",

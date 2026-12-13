@@ -47434,6 +47434,18 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Decision: The scoped RV-55 acceptance is complete; no firmware change was needed. Formal fix status remains with the independent reviewer.
 - Artifacts/logs: `artifacts/logs/rmi-external-link-indirect-dependency-*-20261213T0609*.log`; `artifacts/logs/rv55-indirect-closure-gppro-07E7-20261213T061050Z.log`; `build/rmi-external-fixture/physical-absent-install.log`; `build/rmi-external-fixture/physical-cycle-load.log`.
 
+## 2026-12-13 Move BasicService.receiveInData to native dispatch
+
+- Step-Id: `20261213-0700-basic-service-receive-results`
+- Task: PROFILE-01 native Java API migration
+- When: '2026-12-12 20:38 CET' - '2026-12-13 07:00 CET'
+- Model: `GPT-6`
+- Change: Bind `BasicService.receiveInData(APDU)` to C++. Share incoming-state validation with the parameter accessors and preserve the original byte-length checks, APDU transition and ServiceException reasons.
+- Validation: All 19 support tests passed and the generated ARM dispatch table binds the unchanged signature to C++. Both the claim-base and published-base normal max_crypto builds passed warning-free warm builds and the full physical EE11 VM cycle. The final tested UF2 was `b13abb43fa7a27f71209486f737016d9ff47cf0f6999006ba40785fa3c9649e7`, with 18 runtime passes.
+- Result: The focused fixture returned 807AA55AFF / 9000 after checking initial reception, repeated full-incoming reads and exact rejection after the outgoing transition. All 124 pinned Service API calls passed and cleanup restored the starting card registry.
+- Decision: Publish the scoped change from the published main tip while preserving the other session's local commits.
+- Artifacts/logs: `build/basic-service-receive-publish-results/`; `build/basic-service-receive-publish-arm-warm.log`; `build/basic-service-receive-publish-unit.log`.
+
 ## 2026-12-13 Keep first exception-header measurement inside its slot 19
 
 - Step-Id: `20261213-0714-dr13-exception-header`
