@@ -49194,3 +49194,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: One more constructor body leaves the ROM Java.
 - Decision: Behaviour-preserving, so no failing-first; the inventory shows the dispatch is native. A fixture importing `javacardx.biometry`, `javacardx.biometry1toN` or `javacardx.external` was refused at INSTALL with 6A88 on this ROM, so those three exception constructors were left untouched rather than migrated untested. Hardware run recorded separately; no flash-traffic measurement (no persistence change). Independent review remains.
 - Artifacts/logs: none
+
+## 2026-12-13 Hardware run of the native CryptoException constructor
+
+- Step-Id: `20261213-3810-native-exception-ctors-hardware`
+- Task: PROFILE-01 · INV-03, physical evidence
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: Evidence record only.
+- Validation: Clean detached worktree of `80297326`, reader `Pico 2 CHOUPI CCID [JCVM CCID] (22A9DEAAA3D09795) 03 00`. `./tools/build arm --profile max_crypto` normal, no C/C++ warnings; `./tools/cycle choupi --profile max_crypto --chipid 22A9DEAAA3D09795` `CYCLE:PASS`, UF2 SHA-256 `7bf557f38c271b3d5bc90b17327d9bf5df2209c0c04ae4e7b268b5556aa34e7a`. `tools/test-exception-field-physical`: `TEST:SUMMARY pass=21 fail=0`, `CRYPTO_INIT 9000 38`, cleanup PASS.
+- Result: The native CryptoException constructor works on the token with an unchanged applet.
+- Decision: The token now runs the `80297326` image. Independent review remains.
+- Artifacts/logs: `artifacts/logs/cycle-choupi-20261213T224037Z.log`, `artifacts/logs/exception-field-physical-20261213T224107Z.log`, `artifacts/logs/clean-checkout-80297326-build-provenance.txt`
