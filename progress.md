@@ -49038,3 +49038,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: No regression on the physical SIO, cold-root GC and library-static paths with the nested-settle change. The same cold-root GC variant that fails at the collect step in the emulator (`DR10-VPCD-COLLECT`) passes on the token.
 - Decision: No `sync_bytes`/`journal_bytes` profiling measurement (see the code step); the new settle path has no applet-reachable APDU, so this run shows no regression, not the new behaviour.
 - Artifacts/logs: `artifacts/logs/cycle-choupi-20261213T215414Z.log`, `artifacts/logs/sio-cross-aid-physical-20261213T215450Z.log`, `artifacts/logs/sio-nested-physical-20261213T215550Z.log`, `artifacts/logs/clean-checkout-a64b8288-build-provenance.txt`
+
+- Step-Id: `20261213-3130-dr10-vpcd-collect`
+- Task: DR10-VPCD-COLLECT · DR-10-COLD-GC emulator coverage
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: `tests/integration/sio_cross_aid_vpcd_test.py` sets `PICO_JCVM_TEST_OBJECT_DELETION=1` for the emulator when `SIO_CROSS_AID_TEST_COLD_GC=1`.
+- Validation: A telemetry-on run with `CHOUPI_VM_TRACE_EXCEPTIONS=1` showed `SystemException` from a native call (`opcode=FE`) at the collect APDU. `runtime_RuntimeBridge_requestObjectDeletion` in `jni.cpp` throws `SystemException` reason 6 (`ILLEGAL_USE`) on the PC build unless that variable is `1`; on the token `CHOUPI_ENABLE_OBJECT_DELETION` is compiled in, which is why the same variant passed on hardware. Red before: `collect before reading the service root returned 6F00`. After rebuilding the normal emulator: `SIO_CROSS_AID_TEST_COLD_GC=1` pass=3 fail=0.
+- Result: The DR-10 cold foreign-root GC variant now runs and passes in the emulator.
+- Decision: Test-environment change only; no firmware or VM source changed, so no hardware run is needed. The control mode and default suites are unaffected.
+- Artifacts/logs: `artifacts/logs/sio-cross-aid-vpcd-*.log` (latest)

@@ -963,6 +963,9 @@ def main() -> int:
         ]
         emulator_env = os.environ.copy()
         emulator_env["CHOUPI_TRACE_REFERENCE_COLLISIONS"] = "1"
+        if os.environ.get("SIO_CROSS_AID_TEST_COLD_GC") == "1":
+            # The emulator reports object deletion unsupported unless asked.
+            emulator_env["PICO_JCVM_TEST_OBJECT_DELETION"] = "1"
         with log_path.open("wb") as log:
             process = subprocess.Popen(command, cwd=ROOT, stdout=log,
                                        stderr=log, env=emulator_env)

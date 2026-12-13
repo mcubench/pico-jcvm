@@ -824,11 +824,10 @@ without changing independent or formal verdicts.
   link stubs and a `JC_Array::hasLiveDataForRecovery()` getter. Flash writes of the success path are unchanged, so no
   `sync_bytes`/`journal_bytes` delta is expected; not measured because no applet-reachable APDU stores a foreign instance in
   an `Object[]`.
-- [ ] **DR10-VPCD-COLLECT · found 2026-12-13.** In the VPCD emulator the opt-in cold-root mode `SIO_CROSS_AID_TEST_COLD_GC=1`
-  fails at `806D` (`JCSystem.requestObjectDeletion()`): a `SystemException` from a native call (`opcode=FE`) is uncaught, `6F00`.
-  The no-collect control passes (2/2). It fails the same on clean `HEAD` and at `2d42cc3b`, so it predates the sibling and
-  settle changes, and the same GC variant passed on the physical token (`20261213-2500`-era runs). Cause not diagnosed
-  (the exception reason is not printed).
+- [x] **DR10-VPCD-COLLECT · fixed in `20261213-3130-dr10-vpcd-collect`.** The emulator reports object deletion unsupported
+  (`SystemException`, `ILLEGAL_USE`) unless `PICO_JCVM_TEST_OBJECT_DELETION=1`; the opt-in cold-root mode did not set it, so
+  `806D` returned `6F00`. `SIO_CROSS_AID_TEST_COLD_GC=1` now sets it for the emulator it starts, and the GC variant passes
+  3/3 (the no-collect control still 2/2). It is a test-environment fix, not a VM change.
 - [ ] **DR10-LEGACY-FOREIGN-MIGRATION · found by agent review, confirmed by reading, not reproduced (2026-12-13).**
   `writeArray` forces `entry_owner = 0xff` when the array is already persistent, so a
   legacy-tagged persistent `Object[]` that later received a foreign wrapper entry and is
