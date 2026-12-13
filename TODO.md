@@ -715,9 +715,8 @@ without changing independent or formal verdicts.
   Finding 15 (branch-rescan sample and payload checks) also implemented
   (`20261212-0826-dr12-branch-rescan`), and finding 16 for ten wrappers
   (`20261212-0827-dr12-wrapper-identity`): `physical_identity` in
-  `tools/common.sh` checks the token's CPLC source ID against `build/arm`
-  and logs chip, reader, UF2 SHA-256, profile and mode. Wrappers now
-  refuse a token whose CPLC source ID differs from the local `build/arm` image.
+  `tools/common.sh` checks the token's CPLC source ID and unique on-card build
+  ID/mode against `build/arm`, and logs chip, reader, UF2 SHA-256 and profile.
   Findings 14 and 16 for `tools/test-sio-cross-aid-physical` now use
   fresh GP registry entries for cleanup and log identity before fixture
   deployment (`20261212-1419-sio-wrapper-cleanup`). Offline checks pass.
@@ -728,6 +727,13 @@ without changing independent or formal verdicts.
   whose initial absence it proved. The mocked regression passes 16 checks;
   shell syntax and Java compilation pass. Awaiting independent review; no
   physical run was performed for this shell/test-oracle-only change.
+  December 13 finding 3 implemented (`20261213-0745-dr13-image-identity`):
+  GET DATA `DF7F` returns a unique per-build ID and normal/diagnostic mode;
+  `physical_identity` requires both to match the selected UF2 provenance.
+  The CPLC-only regression now fails closed (6 host checks); GET DATA passes
+  32 checks. Normal UF2 `d461c098…7677` passed 18 runtime checks on 07E7,
+  diagnostic exclusions and the physical identity read. Awaiting independent
+  review.
 
 - [ ] **RV-20261106-14 · December 13 finding 8 · INV-27.** The physical
   INSTALL wrapper requires 6A80 after 5–10 seconds, then checks ordinary

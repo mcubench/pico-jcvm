@@ -74,6 +74,16 @@ personalizer_id="0x${cplc_source_id:2:8}"
 prepersonalizer_id="0x${cplc_source_id:10:8}"
 printf 'BUILD:CPLC_COMMIT_PREFIX value=%s personalizer=%s prepersonalizer=%s\n' \
   "${cplc_source_id}" "${personalizer_id}" "${prepersonalizer_id}"
+image_build_id="$(python3 -I -c 'import secrets; print(secrets.token_hex(16).upper())')"
+image_mode=0
+if [[ "${enable_object_deletion}" == OFF ||
+      "${CHOUPI_ENABLE_TELEMETRY}" == ON ||
+      "${CHOUPI_ENABLE_PROFILING}" == ON ||
+      "${CHOUPI_ENABLE_TEST_HOOKS}" == ON ]]; then
+  image_mode=1
+fi
+printf 'BUILD:IMAGE_IDENTITY id=%s mode=%s\n' "${image_build_id}" \
+  "$([[ "${image_mode}" == 0 ]] && printf normal || printf diagnostic)"
 source_tree_status="$(git -C "${repo_root}" status --porcelain --untracked-files=normal --ignore-submodules=none)" || \
   die "cannot determine source tree state"
 source_tree_state=clean
@@ -141,6 +151,8 @@ env -u CFLAGS -u CXXFLAGS -u ASMFLAGS cmake -S "${repo_root}" -B "${build_dir}" 
   -DCMAKE_BUILD_TYPE=Release \
   -DCHOUPI_CPLC_PERSONALIZER_EQUIPMENT_ID="${personalizer_id}" \
   -DCHOUPI_CPLC_PREPERSONALIZATION_EQUIPMENT_ID="${prepersonalizer_id}" \
+  -DCHOUPI_IMAGE_BUILD_ID="${image_build_id}" \
+  -DCHOUPI_IMAGE_MODE="${image_mode}" \
   "${diagnostic_cmake_args[@]}" \
   -DCHOUPI_BUILD_RISCV_VM="${riscv_full}" \
   -DCHOUPI_ENABLE_OBJECT_DELETION="${enable_object_deletion}" \
@@ -187,16 +199,14 @@ printf 'BUILD:GENERATION profile=%s support_selection_sha256=%s rommask_sha256=%
 mode=normal
 if [[ "${build_full}" == false ]]; then
   mode=shared-code-build-only
-elif [[ "${enable_object_deletion}" == OFF ||
-        "${CHOUPI_ENABLE_TELEMETRY}" == ON ||
-        "${CHOUPI_ENABLE_PROFILING}" == ON ||
-        "${CHOUPI_ENABLE_TEST_HOOKS}" == ON ]]; then
+elif [[ "${image_mode}" == 1 ]]; then
   mode=diagnostic
 fi
 provenance_file="${build_dir}/build-provenance.txt"
 {
-  printf 'architecture=%s\nprofile=%s\nserial_wait_ms=%s\ncplc_source_id=%s\n' \
-    "${arch}" "${support_profile}" "${serial_wait_ms}" "${cplc_source_id}"
+  printf 'architecture=%s\nprofile=%s\nserial_wait_ms=%s\ncplc_source_id=%s\nimage_build_id=%s\n' \
+    "${arch}" "${support_profile}" "${serial_wait_ms}" "${cplc_source_id}" \
+    "${image_build_id}"
   printf 'selftest_fail_mask=%s\n' "${selftest_fail_mask}"
   printf 'support_selection_sha256=%s\nrommask_sha256=%s\njni_header_sha256=%s\n' \
     "${support_selection_sha256}" "${rommask_sha256}" "${jni_header_sha256}"

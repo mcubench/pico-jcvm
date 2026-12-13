@@ -47554,3 +47554,16 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The expected test and lifecycle results can be checked independently of runner exit status. Historical CSVs validate the checker only.
 - Decision: Run the pinned physical retest when the current shared PC/SC reservation is released. This host-only change does not alter firmware.
 - Artifacts/logs: `artifacts/results/javacardxsec-vpcd-20261210T211948Z/javacardxsec.csv` and `artifacts/results/deploy/current-2BED-20261025/javacardxsec.csv`.
+
+## 2026-12-13 Bind physical acceptance to the running build identity
+
+- Step-Id: `20261213-0745-dr13-image-identity`
+- Task: DR-12-WRAPPER-CLEANUP · daily review 2026-12-13 finding 3 · SPEC INV-24/25/27
+- When: '2026-12-13 07:45 CET' - '2026-12-13 08:03 CET'
+- Model: `Kimi`
+- Change: Generate a fresh 128-bit ID for every `tools/build` configuration and record it with the UF2 hash, profile and mode. Expose that ID and numeric normal/diagnostic mode through GET DATA `DF7F`, version 1. `physical_identity` now requires CPLC, on-card build ID and on-card mode to match the selected `build/arm` provenance; missing, old, malformed and mismatched identities fail closed.
+- Validation: the new host regression initially failed with `AssertionError: CPLC-only response accepted`; it now passes 6 checks covering normal, diagnostic, missing identity, wrong ID, wrong mode and CPLC mismatch. `tools/test-gp-get-data` passes 32 checks with exact ID/mode bytes and both CA/CB response forms. Shell syntax and task-scoped whitespace checks pass. An initial ARM configure exposed CMake's unsupported `{32}` regex quantifier; the explicit length/character validation corrected it. The final isolated normal max_crypto build had no compiler warnings.
+- Physical validation: in an isolated worktree at `3ad33f0b` plus this diff, normal UF2 `d461c0984ed1b3929684d61172d06438dd8cccfc34f67458600be08548777677`, build ID `69B9AFF0A5C0F927348FC71ADB359685`, passed `CYCLE:PASS target=choupi firmware=jcvm profile=max_crypto mode=normal` with 18 runtime checks on 07E74C5D7A038DEC. `NO_DEBUG_TRACES:PASS` covers that exact UF2, all 102 fixture pins passed, and `physical_identity` accepted the exact reader `Pico 2 CHOUPI CCID [JCVM CCID] (07E74C5D7A038DEC) 01 00` with the same hash, ID and mode. Installed storage was preserved.
+- Result: a dirty-tree, other-profile or diagnostic rebuild through the build wrapper receives a different on-card ID/mode and can no longer be certified by a same-commit CPLC value. The ID is unique per-build provenance linked to the recorded UF2 hash, not a runtime-computed cryptographic UF2 digest; it detects accidental image substitution in the supported build/flash workflow, not malicious firmware forging the public ID.
+- Decision: scoped implementation and physical verification complete; independent review owns the finding's final status. No persistence behavior changed, so no flash-traffic measurement applies.
+- Artifacts/logs: `artifacts/logs/dr13-image-identity-{arm,cycle-07E7,physical-07E7}-20261213.log`; isolated inner cycle log `build/dr13-image-identity-worktree/artifacts/logs/cycle-choupi-20261213T070156Z.log`; rerunnable `tests/unit/test_physical_identity.py`.

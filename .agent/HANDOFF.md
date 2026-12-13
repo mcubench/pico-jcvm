@@ -24,14 +24,13 @@ a runner started with `PICO_JCVM_PCSC_OWN_RUN=<Step-Id>` ignores only that entry
   `bb16dc1f…b388` from `20261211-2215-dr09-native-workspace-fault`
   (`CYCLE:PASS`). The cycle preserved installed storage.
 - 07E74C5D7A038DEC (reader suffix `01 00`) runs normal max_crypto UF2
-  `05d9637c…76a9` from `20261212-2132-rv47-main-merge` (`CYCLE:PASS`, 18
-  runtime checks). RV-55 indirect absent/present dependencies, B↔C cycle
-  rejection and corrected recovery passed with package cleanup. The merged
-  same-CAP nested SIO abort/commit and reader/package reinstall probe passed
-  with cleanup. The original abort-alias
-  suite passed on the pre-merge task image. Installed storage was preserved.
-  Raw ABORT execution remains blocked by libusb device access and pcscd
-  interface ownership.
+  `d461c098…7677` from `20261213-0745-dr13-image-identity` (`CYCLE:PASS`, 18
+  runtime checks). GET DATA `DF7F` returned build ID
+  `69B9AFF0A5C0F927348FC71ADB359685` and normal mode, matching the selected
+  UF2 provenance. The development cycle preserved installed storage. Earlier
+  RV-55 indirect dependency/cycle and same-CAP SIO physical checks passed with
+  cleanup. Raw ABORT execution remains blocked by libusb device access and
+  pcscd interface ownership.
 
 ## Work in progress
 

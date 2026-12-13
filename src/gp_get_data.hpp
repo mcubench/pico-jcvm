@@ -1,6 +1,7 @@
 #ifndef PICO_JCVM_GP_GET_DATA_HPP
 #define PICO_JCVM_GP_GET_DATA_HPP
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -11,6 +12,16 @@
 #ifndef CHOUPI_CPLC_PREPERSONALIZATION_EQUIPMENT_ID
 #define CHOUPI_CPLC_PREPERSONALIZATION_EQUIPMENT_ID 0x00000000UL
 #endif
+#ifndef CHOUPI_IMAGE_BUILD_ID
+#define CHOUPI_IMAGE_BUILD_ID "00000000000000000000000000000000"
+#endif
+#ifndef CHOUPI_IMAGE_MODE
+#define CHOUPI_IMAGE_MODE 0
+#endif
+static_assert(sizeof(CHOUPI_IMAGE_BUILD_ID) == 33,
+              "image build ID must contain 32 hexadecimal characters");
+static_assert(CHOUPI_IMAGE_MODE == 0 || CHOUPI_IMAGE_MODE == 1,
+              "image mode must be normal (0) or diagnostic (1)");
 
 // Fills the proprietary DF7E health record (BER-TLV, see
 // docs/supported-profile.md) and returns its length, or 0 on failure.
@@ -76,6 +87,26 @@ constexpr uint8_t kCplcData[] = {
     static_cast<uint8_t>((CHOUPI_CPLC_PERSONALIZER_EQUIPMENT_ID >> 8) & 0xff),
     static_cast<uint8_t>(CHOUPI_CPLC_PERSONALIZER_EQUIPMENT_ID & 0xff),
 };
+
+// DF7F: version 1, a fresh 128-bit ID from each tools/build configuration,
+// and mode 0 (normal) or 1 (diagnostic). This public ID is not a credential.
+constexpr uint8_t image_id_nibble(char value) {
+  return value <= '9' ? static_cast<uint8_t>(value - '0')
+                      : static_cast<uint8_t>((value & 0x0f) + 9);
+}
+
+constexpr std::array<uint8_t, 21> make_image_identity_data() {
+  std::array<uint8_t, 21> data{0xdf, 0x7f, 0x12, 0x01};
+  for (size_t index = 0; index < 16; ++index) {
+    data[index + 4] = static_cast<uint8_t>(
+        (image_id_nibble(CHOUPI_IMAGE_BUILD_ID[index * 2]) << 4) |
+        image_id_nibble(CHOUPI_IMAGE_BUILD_ID[index * 2 + 1]));
+  }
+  data[20] = CHOUPI_IMAGE_MODE;
+  return data;
+}
+
+constexpr auto kImageIdentityData = make_image_identity_data();
 
 constexpr uint8_t kIsdAid[] = {
     0xa0, 0x00, 0x00, 0x01, 0x51, 0x00, 0x00, 0x00};
@@ -168,6 +199,11 @@ inline bool get_data_object(uint8_t p1, uint8_t p2, const uint8_t *&data,
     length = sizeof(kCplcData);
     return true;
   }
+  if (p1 == 0xdf && p2 == 0x7f) {
+    data = kImageIdentityData.data();
+    length = kImageIdentityData.size();
+    return true;
+  }
 #ifndef PC_VERSION
   if (p1 == 0xdf && p2 == 0x7e) {
     static uint8_t health[64];
@@ -199,7 +235,7 @@ inline bool write_get_data_response(uint8_t p1, uint8_t p2,
   if (!include_tlv) {
     // ISO GET DATA (INS=CB) returns the data-object value. GlobalPlatform's
     // proprietary form (INS=CA) returns the complete BER-TLV object.
-    const size_t tag_length = p1 != 0x00 ? 2 : 1; // 9F7F, DF7E
+    const size_t tag_length = p1 != 0x00 ? 2 : 1; // 9F7F, DF7E, DF7F
     if (data_length <= tag_length) return false;
     const size_t length_offset = tag_length;
     const uint8_t value_length = data[length_offset];
