@@ -1,6 +1,6 @@
 # Handoff
 
-Updated 2026-12-11. See [TODO](../TODO.md) and [external requests](EXT_REQUESTS.md).
+Updated 2026-12-13. See [TODO](../TODO.md) and [external requests](EXT_REQUESTS.md).
 
 ## Active PC/SC runs
 - none
@@ -12,24 +12,33 @@ a runner started with `PICO_JCVM_PCSC_OWN_RUN=<Step-Id>` ignores only that entry
 
 ## Last observed physical state
 - EE116F37C7E4A04E runs normal max_crypto development UF2
-  `b0465822…b2cf` from `20261212-2037-basic-service-processed-results`
-  (`CYCLE:PASS`, 18 runtime checks). The focused BasicService probe and all
-  124 pinned Service API calls passed. Cleanup restored the ISD-only registry.
-- 22A9DEAAA3D09795 runs normal max_crypto UF2 `1e4fa5e2…f9` from
+  `b13abb43…49e7` from `20261213-0700-basic-service-receive-results`
+  (`CYCLE:PASS`, 18 runtime checks). The focused BasicService incoming-state
+  probe and all 124 pinned Service API calls passed with registry cleanup.
+- 22A9DEAAA3D09795 runs normal max_crypto development UF2
+  `7582018b…d55b` (18 runtime checks, `20261213-0819-cardexception-constructor`).
+  The development cycle preserved installed storage.
+- Previously 22A9DEAAA3D09795 ran normal max_crypto UF2 `1e4fa5e2…f9` from
   `20261213-0714-dr13-exception-header` (`CYCLE:PASS`, 18 checks). The
   diagnostic 1,024-leaf heap probe recovered two injected allocation failures
   without panic and cleaned up; the normal image was then reflashed and passed
   again. The development cycle preserved installed storage.
-- F42DD9D07D6D2B07 runs normal max_crypto development UF2
-  `bb16dc1f…b388` from `20261211-2215-dr09-native-workspace-fault`
-  (`CYCLE:PASS`). The cycle preserved installed storage.
+- F42DD9D07D6D2B07 runs normal max_crypto UF2 `711a3f57…aa71` from
+  `20261212-1606-rv03-boundary-acceptance` (`CYCLE:PASS`). Empty-card UF2
+  `009f738e…d2bf` was accepted with the focused operand fixture and unchanged
+  JCAlgTest BASIC client; both packages were deleted and the final registry is ISD-only.
 - 07E74C5D7A038DEC (reader suffix `01 00`) runs normal max_crypto UF2
-  `a524a068…003a2`, build ID `51451DA587BB8ECB6008FF33588B3A8E`, from
-  `20261213-1441-ctx01-argument-provenance` (`CYCLE:PASS`, 18 runtime checks).
+  `ef7c8599…2497`, build ID `11D8345F2540208766E1388D33A85A9F`, from
+  `20261213-1643-rv05-snapshot-allocation` (`CYCLE:PASS`, 18 runtime checks).
+  The preceding `a524a068…003a2` image passed the CTX correction cycle.
   Foreign private/shared, caller deselect-array, rejected object-argument,
   caller exception-reason, equality and SIO-assisted reset responses passed as
   6B71/6B70/6B73/6B74/6B75/6B76/6B72 with package cleanup. Exact on-card
   identity/mode matched; empty-card `f5317322…9511` passed diagnostics exclusion.
+  On the current image, the cold foreign-root GC probe and no-GC control both
+  return `6F00` after successful storage, cold restart and PIN validation; this
+  is an open restored-root/native-session failure, not a passing GC result
+  (`20261213-1655-dr10-cold-root-probe`).
   The earlier a198c2ed image had reviewer-identified argument/identity defects
   and is not acceptance evidence for the correction. Saved direct references
   still require owner-context restoration; the reset check restores it via SIO.
@@ -62,9 +71,10 @@ a runner started with `PICO_JCVM_PCSC_OWN_RUN=<Step-Id>` ignores only that entry
 
 - See [TODO priorities](../TODO.md#priorities) for assignments and
   [external requests](EXT_REQUESTS.md) for owner dependencies.
-- Cold-GC, nested INSTALL and shared PC/SC preflight changes await independent
-  review. The nested SIO matrix has VPCD evidence. Physical cross-products
-  remain under DR-10-COLD-GC.
+- DR-10-COLD-GC remains open: diagnose the red restored foreign-root/PIN-state
+  control before attributing any failure to collection. Nested INSTALL and
+  shared PC/SC preflight changes await independent review; the nested SIO
+  matrix has VPCD evidence.
 - December 11 daily review output exists as separate local review input.
 - Windows 4CDA returned a passing focused DELETE after the symmetric
   workload on normal `683cb68b`. Three cold reconnects, jc32 PQC support and

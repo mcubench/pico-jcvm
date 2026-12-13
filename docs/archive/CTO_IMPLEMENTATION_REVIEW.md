@@ -90,7 +90,7 @@ Shareable Interface Objects (SIOs) made provenance unavoidable. Two packages can
 
 The current implementation has positive cross-AID calls and several physical firewall checks, but foreign-reference persistence, typed arrays, roots and lifecycle coverage remain incomplete. Rejecting a value safely can still be an API compatibility gap: ordinary foreign references have permitted storage cases that are not all implemented. [CTX-01](../../TODO.md#ctx-01)
 
-Finally, successful API output does not guarantee correct security-related result state. Recent digest, cipher and signature fixes propagated `SensitiveResult` across SIO calls and cleared stale state on failure. This shows why cross-feature tests matter: an algorithm KAT alone would miss the defect. [CTX-02](../../TODO.md#ctx-02)
+Finally, successful API output does not guarantee correct security-related result state. Recent digest, cipher and signature fixes propagated `SensitiveResult` across SIO calls and cleared stale state on failure. This shows why cross-feature tests matter: an algorithm KAT alone would miss the defect. [CTX-02](../../.agent/archive/2026-12-13-task-dispositions.md#ctx-02)
 
 <div style="page-break-after: always;"></div>
 
@@ -109,7 +109,7 @@ Capacity failures also had several distinct causes. Early work reduced excessive
 
 The 1 November diagnosis linked nine Crypto `NO_MEMORY` outcomes to nine filesystem write failures. At 8,016 records, the dynamic payload ceiling was 94,592 bytes and only 19 bytes remained. Later, writes failed at the record-count limit even with some byte capacity left. This is strong evidence of overlay exhaustion for those failures, rather than a generic crypto allocation defect. It does not explain every historical memory error. [Capacity diagnosis](../../progress.md)
 
-Package-state compaction is implemented. A physical full-index case compacted from 8,192 records to 696 records / 16,749 bytes, after which applet installation succeeded. The remaining question is sustained behavior: repeated install/run/uninstall sweeps must distinguish reclaimable records from a genuinely full live set. [STORE-01](../../TODO.md#store-01)
+Package-state compaction is implemented. A physical full-index case compacted from 8,192 records to 696 records / 16,749 bytes, after which applet installation succeeded. The remaining question is sustained behavior: repeated install/run/uninstall sweeps must distinguish reclaimable records from a genuinely full live set. [STORE-01](../../.agent/archive/2026-12-13-task-dispositions.md#store-01)
 
 Persistent-object reclamation is more sensitive. A bounded primitive and owner-scoped root inventory exist; a test-only physical hook erased exactly one orphan while preserving a rooted object. Normal persistent deletion remains disabled. Required proof still includes multiple owners and actual interrupted reclaimer/power-loss behavior. Simulated 1,000-cut tests establish tested model behavior, not 1,000 physical power interruptions.
 

@@ -1,54 +1,34 @@
 # Project TODO
 
-Updated 2026-12-11. Follow [AGENTS.md](AGENTS.md) and [SPEC.md](SPEC.md).
+Updated 2026-12-13. Follow [AGENTS.md](AGENTS.md) and [SPEC.md](SPEC.md).
 Use [HANDOFF](.agent/HANDOFF.md) for current session state,
 [external requests](.agent/EXT_REQUESTS.md) for outside dependencies, and
 [progress.md](progress.md) for evidence. See [November dispositions](.agent/archive/2026-11-26-task-dispositions.md),
 [December dispositions](.agent/archive/2026-12-01-task-dispositions.md), and the
 [previous backlog index](.agent/archive/2026-11-21-backlog-compaction/README.md)
-for historical scope and detailed cases. Unresolved archived cases remain
-in scope under their current task owners.
+for historical scope and detailed cases. Unresolved archived cases retain
+their task owners and follow the release scope below.
 
 Claim work by its existing task ID. Keep the next action and acceptance gaps
 here. Record results in progress, decisions needing an owner in external
-requests, and completed scopes in the [December 11 dispositions](.agent/archive/2026-12-11-task-dispositions.md).
+requests, and completed scopes in the [December 13 dispositions](.agent/archive/2026-12-13-task-dispositions.md)
+and [earlier dispositions](.agent/archive/2026-12-11-task-dispositions.md).
 
 ## Priorities
 
-Check the [handoff](.agent/HANDOFF.md) before picking work. Prioritize invariant defects, then
-release blockers and acceptance follow-ups. Batch physical checks on one
-normal image where practical. Measure before optimizing.
+[**TODO_v04.md is the active work plan for v0.4.**](TODO_v04.md)
+Read it and check the [handoff](.agent/HANDOFF.md) before claiming work.
+Use the task IDs and priority order in that plan. The entries below retain
+task details, ownership and evidence.
 
-- **P0.** [HOST-01](#host-01) Windows RSA-CRT reply and batched release-candidate checks
-  for [CAPIN-04](#capin-04), RV-01 caller-state recovery and RV-60
-  invalid-operand recovery and cross-AID SIO.
-  See [review acceptance](#open-review-acceptance) for the open cases.
-  **In progress (Codex, 2026-12-11) for the release-candidate batch.** Prepare
-  the normal empty-card candidate and verify the frame limit and authorized
-  cross-AID SIO controls. The Windows reply remains an external dependency.
-- **P0.** [REV6-A1](#rev6-a1) independent review and current-candidate evidence (SEC_INV_001/002).
-  **In progress (Kimi, 2026-12-12)** for the library-static rollback oracle and
-  current-candidate physical controls.
-- **P1.** Fix the open firmware findings from the [daily reviews](#daily-review-follow-ups).
-- **P1.** Close the remaining [December 6 review](#review-2026-12-06-fixes) evidence and implementation gaps.
-- **P1.** Persistence semantics (RV-05, RV-45, RV-47, RV-49/50), interpreter
-  memory safety (RV-02/03/30, CAPIN-09/10), CAP linkage (CAPIN-01/05/06/11,
-  RV-27/55) and API contracts (RV-08/12/37/39–42/48/57). See the task entries
-  and [review acceptance](#open-review-acceptance). Continue the ECTester
-  classification under [PROFILE-01](#profile-01).
-- **P2.** Native Java API conversion and support parity, physical power-loss
-  tests, firewall and resource acceptance, parser fuzzing, and
-  [security validation](#sec-val). Run [AC-01](#ac-01) and [AC-02](#ac-02)
-  after the relevant work on the candidate.
-- **P3.** Use the RV-16 measurements before CAPIN-08 caching, then assess the remaining RV-17/46 cases and
-  [performance](#performance). Document the Signature limit (RV-18) before
-  implementation. Emulator-only work is RV-13/14/15. Review documentation for
-  cycle target ambiguity and profile claims (RV-20/21) per candidate.
-- **Waiting or conditional.** CRYPTO-XDH-ABI-20261121 needs a reference CAP
-  and expected outputs. Use 07E7 or F42D for ML-DSA when idle. Track
-  LONGOP-01 and JC-RESET-01 under HOST-01. Extend HMAC-01 on a new failure or
-  when a planned coverage sweep reaches it. RSA/RSA-CRT 4096-bit validation
-  is outside the ARM max_crypto release scope.
+### Deferred work
+
+Every open task and subcase below or in the archived backlog is **deferred**
+unless [TODO_v04.md](TODO_v04.md) explicitly schedules it. Do not start or
+resume deferred work during v0.4 preparation. A historical priority or
+in-progress label records prior activity. For entries shared across releases,
+only the scope named in TODO_v04.md is active. Keep completed items and
+recorded evidence as written.
 
 ## CAP and interpreter safety
 
@@ -95,25 +75,13 @@ normal image where practical. Measure before optimizing.
 
 - [ ] Independently review admission and runtime dispatch coverage. Retain the identity and scope of the ECTester evidence and resolve its fixture pin before treating it as release evidence.
 
-### CAPIN-07
-
-[Scoped completion evidence](.agent/archive/2026-12-11-task-dispositions.md#capin-07).
-
 ### CAPIN-08
 
 - [ ] Validate branches and handlers at LOAD. Measure branch-boundary rescans (RV-20261106-16) before adding a cache. Rescans measured (`20261211-0058-branch-rescan-measure`). Handler targets in another method body are now a LOAD-rejection regression (`20261211-0101-handler-target-other-method`); handlers of unreferenced bodies are still skipped, and catch_type CP indexes are checked at LOAD since `20261211-0124-catch-type-load-check`.
 
-### CAPIN-09
-
-[Scoped completion evidence](.agent/archive/2026-12-11-task-dispositions.md#capin-09).
-
 ### CAPIN-10
 
 - [ ] Verify compatibility and policy behavior for pre-policy installed applets on restore. LOAD and INSTALL reject uploaded `jsr`/`ret`. The pinned JC305 deployment check verifies that none of its 978 Descriptor-bounded method bodies uses either opcode.
-
-### CAPIN-11
-
-[Scoped completion evidence](.agent/archive/2026-12-11-task-dispositions.md#capin-11).
 
 ### CAPIN-12
 
@@ -156,10 +124,6 @@ normal image where practical. Measure before optimizing.
 
 - [ ] **In progress (Codex, 2026-12-12).** Reconcile the C1–C5 scoped reuse/replacement and inventory acceptance with T8. Reuse T8 for the long campaign; capture any missing per-case physical evidence, including retained handles and flash deltas. T8 supplies long-run headroom and reclamation evidence. On EE11, the four 64-iteration probes preserved the exact tag-and-length inventory across cold restore (`20261212-2001-resource02`). VPCD retained-handle counts were flat. Diagnostic EE11 profiles recorded zero sync and journal bytes in each 64-iteration repeat, and stable alias counts of five arrays and one instance (`20261212-2007-resource02-metrics`). AES and RSA handle counts remain unverified because the diagnostic heap walk did not complete. Normal EE11 passed the C5 abort/restore and distinct index 0/256 restart checks (`20261212-2023-resource02-c5-results`).
 
-### STORE-01
-
-- [x] Verify physical package DELETE compaction over repeated API sweeps. On 22A9, two pinned JCAlgTest BASIC sweeps returned 97,378 B after each DELETE against a 97,329 B baseline. Each inventory retained all 58 baseline records and reclaimed 366 records from the loaded snapshot. The registry and retained control field passed each check, and final cleanup restored the starting registry. See `20261212-2027-store01-full-inventory` and `tools/test-delete-compaction-physical --full --inventory`.
-
 ### PERSIST-01
 
 - [ ] Finish reclamation safety acceptance across applet/package-static roots, SIO/foreign roots, aliases, reset and transaction boundaries. Normal builds already enable request-gated deletion.
@@ -184,7 +148,6 @@ normal image where practical. Measure before optimizing.
 
 | Task IDs | Remaining work |
 | --- | --- |
-| RV-20261106-09 / RV-20261106-10 | Done on ARM (`20261212-1229-rv09-rv10-cipher-physical`): `tools/test-cipher-lifecycle-pcsc` now sends the cipher-workspace vectors, including INS 15 (aligned update then empty final) and INS 16 (method-2 marker bounds, `ILLEGAL_USE`, valid reinit control). 43/0 on 07E7. |
 | RV-20261106-22 / RV-20261106-23 / RV-20261106-24 | PERSIST-02/03. Verify durable ordinary-object identity across first-reference replacement, same-object reassignment without a self-alias, and a consistent retry after initial publication fails. Check post-restart identity and inventory with the normal candidate, and record any injected diagnostic evidence separately. |
 | RV-20261106-26 | PERSIST-02 / API-03. Verify persistent boolean element reads before and after a cold restart. Firmware-restart part done (`20261212-1228-rv26-persistent-boolean-physical`, `tools/test-persistent-boolean-physical`, 07E7); actual power removal remains. |
 | RV-20261106-52 / RV-20261106-53 / RV-20261106-54 | API-03 / CTX-03. Verify deselect-transient creation in selected and non-selected contexts, cross-AID activity queries, and exact transient allocation-limit reasons. On 07E7 (`20261212-1252-rv52-54-physical`): selected-context and select-callback creation (JCSystem cases 28/94) and transient exhaustion with `NO_TRANSIENT_SPACE`, reclaimed by `requestObjectDeletion` (execution-budget INS 0A/0B). Non-selected (SIO service) refusal and cross-AID `isAppletActive` from a client and its same-package sibling (`20261212-1254-rv52-53-sio-physical`, `tools/test-sio-activity-physical`) also pass on 07E7. All three now have physical evidence; awaiting review. |
@@ -204,70 +167,18 @@ normal image where practical. Measure before optimizing.
 - [ ] JavacardxSec current-image evidence. The pinned 3.0.5 runner resolves all
   inputs. Check the physical CSV with `python3 tools/check-javacardxsec-results.py
   --physical CSV` after shared PC/SC is released (`20261213-0803-javacardxsec-oracle`).
-- [ ] Finish physical deploy coverage, the JavacardxSec retest and `ALG_SUPPORT_EXTENDED` including the three Cipher aliases. Maintain area/profile results and use the pinned current JCAlgTest CAP/client. Reuse T8 for completed static performance campaign evidence and investigate only outstanding unexpected results.
-- [x] Retest the unchanged API 3.0.5 Service CAP on the normal native BasicService image. All 124 calls passed on EE11, and cleanup restored the exact starting registry (`20261212-2025-api03-service-results`).
-- [x] Repair exact-reader selection in the API deploy wrapper. An absent reader is refused before deployment, and the normal EE11 exact-reader Service check passed 124 calls with cleanup (`20261212-2032-api03-reader-results`).
-- [x] Rerun jc305 `ALG_SUPPORT_EXTENDED` with the new reference and current
-  image/manifest. The saved 2026-12-01 VPCD report matches all 8,626 row
-  identities. After resolving the report naming discrepancies, it still has
-  110 error statuses and 33 missing declared identities. Its plain VPCD log
-  records 110 out-of-flash events. Use the RP2350 overlay with object deletion
-  for the rerun. A replay through APDU 538 recovered the first resource failure
-  and confirmed that the 15 PQCKeyFactory/KEM `6A86` responses persist with
-  storage headroom. Resolve the baseline/preview evidence boundary for the
-  full support comparison. See `20261203-1330-jcalgtest-overlay-prefix` in
-  [progress.md](progress.md).
-  **Rerun 2026-12-12 (`20261212-1306-jcalgtest-extended-overlay`), overlay with object deletion, current source:**
-  8,626 rows match; 15 error statuses (12 PQCKeyFactory and 3 KEM `6A86`,
-  down from 110) and no out-of-flash events (storage peak 15%). Declared
-  support: 11 missing, 10 unexpected. Reconciled in `20261212-1326-jcalgtest-declared-support`: the
-  manifest now uses the pinned client's PQC row names and drops rows the
-  client never prints (AES-512, CCM/GCM through the 3-argument factory); the
-  comparator maps the 4-argument HMAC rows. The emulator's ALG_TRNG row is
-  hardware-only. The jc305 comparison skips PQCKeyFactory and KEM, which the
-  1.8.5 CAP does not test (`6A86`); the jc32 variant checks them. The same
-  report now passes: 257/257 declared rows, no errors.
-- [x] Complete physical evidence for the parameterized Cipher factories.
-  The comparator now preserves their declared identities. Fresh overlay
-  probes passed for the CFB/XTS parameterized factories and the CCM/GCM
-  AEADCipher factories. The pinned extended client omits the CCM/GCM
-  parameterized Cipher rows. See `20261203-1333-jcalgtest-cipher-factory-rows`
-  in [progress.md](progress.md).
-  Physical (`20261212-1305-cipher-factories-physical`): `tools/test-cipher-factories-physical` sends the same
-  four probes with the pinned 1.8.5 CAP; CFB, XTS, CCM and GCM report support
-  with 9000 on 07E7. The client's missing CCM/GCM extended rows stay a client
-  limitation.
-
-### HMAC-01
-
-- [x] Finish any outstanding HMAC lifecycle, vector and extended support coverage. The 18 previously failing HMAC key/AES MAC measurements passed on F42D (`4d0681aa`). The 18 HMAC KAT vectors (six digests; one-shot, split update and 64-byte block key with getKey/clearKey) now pass on 07E7 too (`20261212-1305-hmac-kat-physical`, `tools/test-hmac-physical`). The six HMAC rows of both Signature sections report support in the 2026-12-12 extended rerun (`20261212-1326-jcalgtest-declared-support`).
+- [ ] Finish the remaining physical deploy coverage and the JavacardxSec retest. Maintain area/profile results and use the pinned current JCAlgTest CAP/client. Reuse T8 for completed static performance campaign evidence and investigate only outstanding unexpected results.
+  **In progress (Codex).** Reconcile the JavacardxSec retest inputs and physical acceptance path.
+- [x] Run physical `ALG_SUPPORT_EXTENDED` with the pinned jc305 CAP/client. On normal EE11, all 8,626 row identities matched the reference and all 259 declared capabilities matched. The three `Cipher.getInstance` AES-CTR, AES-CBC and DES-CBC `PAD_NOPAD` rows returned yes. Cleanup restored the starting registry (`20261213-0733-api03-extended-results`).
 
 ### PROFILE-01
-
-- [x] APDUException, ISOException and SystemException constructors use native
-  dispatch (`20261213-0828-framework-exception-constructors`).
-  CardRuntimeException construction and getReason use native dispatch.
-  The RMI fixture also checks the inherited APDUException reason
-  (`20261213-0825-cardruntimeexception-native`).
-  Both UserException constructors use native dispatch with the existing
-  zero and supplied reasons (`20261213-0823-userexception-constructors`).
-- [ ] Preserve CardException reason writes across transaction abort. The
-  existing setter rolls back 1234 to FEDC in the RMI abort probe. Correct
-  the write semantics during migration and verify normal hardware and
-  profiling flash traffic (`20261213-0822-cardexception-abort-oracle`).
-  CardException construction also uses native dispatch. The RMI fixture
-  checks its inherited reason in UserException (`20261213-0819-cardexception-constructor`).
-  CardException.getReason uses native dispatch with the existing checked
-  framework receiver lookup (`20261213-0817-cardexception-getter`).
-  The CardException baseline checks a negative constructor reason, a positive
-  replacement reason and the encoded remote response before native migration
-  (`20261213-0815-cardexception-reason-baseline`).
 - [ ] Finish native API migration. The inventory now checks that the generated
   ROM filesystem matches its linked ARM payload. There are 338 remaining
   concrete Java signatures in the checked image (`20261213-0813-linked-rom-inventory`).
+
 - [ ] Remove the remaining built-in Java method bodies under INV-03 while preserving CAP linkage and installed object layouts. The 2026-12-04 normal ARM max_crypto inventory found 388 concrete Java signatures outside native dispatch after converting `Util.makeShort` and `Util.getShort`. See `20261204-1734-native-util-short` in [progress.md](progress.md). Convert API behavior to C++ and verify the linked firmware ROM has no executable Java API bodies. The two `java.lang.Object` methods are native (`20261212-1450-native-object`). The four Applet selection methods are also native (`20261212-1503-native-applet-selection`). The five framework no-op constructors are native (`20261212-1514-native-framework-constructors`). Twelve standard exception constructors are native (`20261212-1524-native-standard-exceptions`). BasicService default hooks are native (`20261212-1529-native-basic-service`). Its CLA and INS accessors are native (`20261212-1540-native-basic-service-headers`). The processing-state query is native (`20261212-1545-native-basic-service-state`). The P1 and P2 accessors are native (`20261212-1603-native-basic-service-parameters`). The output-length accessors and status-word getter are native (`20261212-1918-native-basic-service-response-finish`); `setStatusWord` remains with the shared `Util.setShort` migration.
   `BasicService.setProcessed` is native and passed the normal-image Service checks (`20261212-2037-basic-service-processed-results`).
-  **In progress (Codex, 2026-12-12).** Move BasicService.receiveInData to native dispatch and verify incoming-state behavior on the normal image.
+  `BasicService.receiveInData` is native and passed the normal-image Service checks (`20261213-0700-basic-service-receive-results`).
   The empty BCDUtil and ParityBit constructors use native dispatch (`20261213-0753-native-math-constructors`).
   The empty Memory, StringUtil, ArrayLogic, BERTag and BERTLV constructors
   also use native dispatch (`20261213-0756-native-utility-constructors`).
@@ -275,6 +186,21 @@ normal image where practical. Measure before optimizing.
   (`20261213-0757-native-ber-constructors`).
   BCDUtil and BigNumber maximum-byte queries use native dispatch and share
   the existing eight-byte limit (`20261213-0759-native-math-limits`).
+  CardException.getReason uses native dispatch with the existing checked
+  framework receiver lookup (`20261213-0817-cardexception-getter`).
+  CardException construction also uses native dispatch. The RMI fixture
+  checks its inherited reason in UserException (`20261213-0819-cardexception-constructor`).
+  Both UserException constructors use native dispatch with the existing
+  zero and supplied reasons (`20261213-0823-userexception-constructors`).
+  CardRuntimeException construction and getReason use native dispatch.
+  The RMI fixture also checks the inherited APDUException reason
+- [x] APDUException, ISOException and SystemException constructors use native
+  dispatch (`20261213-0828-framework-exception-constructors`).
+  (`20261213-0825-cardruntimeexception-native`).
+- [ ] Preserve CardException reason writes across transaction abort. The
+  existing setter rolls back 1234 to FEDC in the RMI abort probe. Correct
+  the write semantics during migration and verify normal hardware and
+  profiling flash traffic (`20261213-0822-cardexception-abort-oracle`).
   The refreshed normal max_crypto generator inventory counts 350 concrete
   Java signatures and 316 native dispatch signatures, including internal
   packages. Rerun with `python3 tools/rom-api-inventory.py` after the ARM build.
@@ -313,39 +239,8 @@ normal image where practical. Measure before optimizing.
   Exercise APDU access across a full SIO call on the physical candidate.
   Physical (`20261212-1008-failed-select-memory-leak`): the APDU cases for getCurrentAPDU, getCurrentAPDUBuffer,
   waitExtension and receiveBytes pass on 07E7 in `tools/test-jcsystem-transaction-physical`.
-- [x] Confirm the native `JCSystem` API on physical ARM. The generated ROM
-  binds all 23 public method signatures to C++. VPCD covers memory queries,
-  transient clearing, global-array storage restrictions, applet identity,
-  deletion requests and cross-applet SIO lookup with `SensitiveResult`.
-  Physical (`20261212-1008-failed-select-memory-leak`): 21 single-APDU JCSystem cases (memory type, transient
-  events, global arrays, integrity-sensitive arrays, lookupAID, isAppletActive,
-  isTransient, register, shareable lookup) pass on 07E7; ARM enables object
-  deletion, so case 34 expects success. SIO lookup and `SensitiveResult` across
-  SIO now pass on 07E7 too (`20261212-1256-jcsystem-aid-physical-close`: `tools/test-sio-cross-aid-physical`
-  `cross_aid_shareable` and `JCSystemSensitiveResults`; cases 28/94 and
-  `tools/test-sio-activity-physical`).
-- [x] Confirm the native `AID` API on physical ARM. The generated ROM binds
-  the constructor and all six methods to C++. The unchanged jc305 Core CAP
-  covers 5- and 16-byte creation, full copies and both partial-copy forms.
-  VPCD also covers null arrays, full and prefix matches, RID equality and
-  boolean `SensitiveResult` across SIO.
-  Physical (`20261212-1008-failed-select-memory-leak`): case 75 (equals with null, full and partial matches)
-  passes on 07E7. RID equality (including `null`), partial and full equality
-  with boolean `SensitiveResult` across SIO also pass on 07E7 (`20261212-1256-jcsystem-aid-physical-close`:
-  `AIDSensitiveResults` in `tools/test-sio-cross-aid-physical`).
 
 - [ ] Audit advertised API capabilities against actual behavior and tests. Finish physical KATs for newly enabled crypto. See progress for committed implementations and [external requests](.agent/EXT_REQUESTS.md) for XDH ABI inputs.
-- [x] Complete jc305 acceptance evidence for RSA and RSA-CRT 3072 key-pair generation (INV-08). Rerun basic support with the pinned 1.8.6-20261201-1155 client on the same normal release image and identified token. Keep the old client's raw 248/250 result with its original identity. See `20261201-0808-jc305-rsa-support-query` in [progress.md](progress.md). Done (`20261212-1331-jc305-rsa3072-basic`): on 07E7 (normal `fd46fb3b…`) with the unchanged 1.8.5 jc305 CAP and the pinned 1.8.6 client, the client sends `0C 00` and `ALG_RSA`/`ALG_RSA_CRT LENGTH_RSA_3072` report yes (26.9 s and 64.6 s). Every declared row the run covers is supported (including ALG_TRNG) and none is unexpected, except the KEM rows the 1.8.5 CAP does not test (`6A86`).
-- [x] Classify the archived ECTester campaign under PROFILE-01. The 413
-  groups include 309 successes, 78 client-reported unsupported cases,
-  25 failures on other unsupported domains, and one P-224 compression
-  group. See `20261212-1440-ectester-classification`. PROFILE-02 remains
-  deferred. CAPIN-06 retains the fixture pin and release-candidate evidence.
-
-- [x] Finish ML-DSA physical validation on 07E7/F42D (`20261212-1345-pqc-physical-07e7`: `tools/test-pqc-pcsc`
-  999/0 on 07E7 `fd46fb3b…` and on F42D `bb16dc1f…`). DHKEM and named-parameter
-  XDH remain unavailable. For XDH, SDK exports supply the ABI and the reference
-  CAP and expected outputs remain outstanding (CRYPTO-XDH-ABI-20261121).
 
 ### CTX-01
 
@@ -376,10 +271,6 @@ normal image where practical. Measure before optimizing.
   registry and all three module/instance SELECT controls with cleanup.
   Cold-GC and remaining stale-root/physical-reset acceptance stay with their owners.
 
-### CTX-02
-
-- [x] Broaden physical SensitiveResult/SIO validation beyond JCSystem to AID, atomic Util and reset. Cover JNI conversion invalidation (RV-20261106-25). Done on 07E7, normal `fd46fb3b` (`20261212-1242-sensitive-result-physical`): committed `tools/test-sio-cross-aid-physical` asserts JCSystem, AID, atomic Util and reset results (`SIO_PHYSICAL:PASS`); RV-25 runs in `tools/test-persistent-boolean-physical` (`47417356`).
-
 ### CTX-03
 
 - [ ] Finish same-CAP firewall-context and per-instance ownership acceptance across GC, reset, full-registry restore and persistence. Verify sibling CLEAR_ON_DESELECT allocation through SIO and separate-CAP rejection.
@@ -392,9 +283,6 @@ normal image where practical. Measure before optimizing.
 ### GP-01
 
 - [ ] CAP-REINSTALL-01/02/03: finish physical stale-route, late DELETE failure and changed-version replacement checks. Verify fresh lookup and failed/successful APDUs around reinstall and cold boot. Physical (`20261212-1224-cap-upgrade-physical`): `tools/test-cap-upgrade-physical` passes 8/8 on 07E7, covering stale routes (6A82) after instance and package DELETE, the duplicate-LOAD refusal, longer V2 and shorter V1 replacement with fresh state, and state after firmware restarts. Open: late DELETE failure (needs fault injection, absent from normal images) and actual power removal.
-- [x] Verify Windows GP DELETE after the symmetric workload on the exact normal empty-card ARM `683cb68b` image. On 4CDA, GPPro uninstall took 4.061 s against the 10 s limit, the DELETE APDU returned `9000` in 1.186 s, the registry returned to ISD-only, and DF7E counters were unchanged (`20261212-1827-windows-focused-delete`).
-- [x] Verify three Windows cold reconnects on normal ARM `683cb68b`. Device arrival to successful ISD SELECT took 311.6, 254.9 and 245.9 ms (`20261212-1902-windows-additional-results`).
-- [x] Verify Windows DELETE after the full mixed campaign on normal ARM `683cb68b`. GPPro uninstall took 4.561 s against the 10 s limit, the DELETE APDU returned `9000` in 1.717 s, and the registry returned to ISD-only with unchanged DF7E counters (`20261213-0708-windows-campaign-close`).
 - [ ] Finish physical GET DATA BER-TLV/value response coverage and cold-power registry checks. Preserve pagination and exact AID/continuation assertions. Progress (`20261212-1220-get-data-registry-physical`): `tools/probe-gp-get-data READER [AID...]` now parses the 2F00 list as 61{4F} BER-TLV and compares it with the installed instances, so it runs on non-empty tokens; 07E7 passes before and after a firmware restart (not USB power removal). Continuation (`20261212-1223-get-data-pagination-physical`): `tools/test-gp-get-data-pagination-physical` builds a 307-byte 2F00 list; open, ISO and SCP03 forms return it exactly over 61xx with `00C0` (MACed `84C0` inside the session). Observation: the JDK's automatic GET RESPONSE reuses CLA 80 (`80C0`), which the card answers with 6999 and drops the pending data, so javax.smartcardio clients must continue with `00C0`. Open: actual USB power removal.
 
 ## Security validation
@@ -516,15 +404,8 @@ for formal applicability and judgments.
 
 - [ ] Complete the [owner-side cutover](.agent/EXT_REQUESTS.md#pico-jcvm-cutover-20261130--github-and-workspace-rename).
 
-### BOOTSEL-01
-
-- [x] Verify chip-pinned software BOOTSEL entry at idle and under load. On 22A9, the flash wrapper resolved the selected USB path to CDC interface 0, recovered during a JCAlgTest RSA-2048 operation, and returned to a healthy VM with the CAP still selected successfully after reboot. See `20261212-1553-bootsel-recovery`.
-
 ### HOST-01
 
-- [ ] Capture Pico USB and PC/SC state at the next Windows arrival timeout.
-  The reconnect helper logs both before rethrowing the watcher failure
-  (`20261213-0805-windows-arrival-diagnostics`).
 - [ ] Investigate the Windows RSA-CRT-2048 `6F00`. Scoped simulator and EE11
   replays did not reproduce it (`35f3459b`). Windows jc32 support on
   `3be60283` reported on-card RSA and RSA-CRT key generation through 3072 bits,
@@ -541,10 +422,14 @@ for formal applicability and judgments.
   reset. It was not reproduced in a fresh run. `6999` means the VM had no selected
   applet context; a failed SELECT reproduces it. See
   `20261127-1015-health-6999-pkg-validation`. Health record v2 counts it.
+  Current-image replay (`20261213-0708-host01-6999-results`): EE11 accepted all 419 original commands after the same JCMathLib setup, including the failing boundary command in 367 ms. A same-session follow-up passed. The historical trigger remains unconfirmed.
   Candidate cause (`20261212-1218-fragmentation-lead`): until `20261212-1218-install-6a80-fix`, a large
   INSTALL left ~37 KB of snapshot capacity that fragmented the ARM heap for the
   boot, so later large allocations failed while total free RAM looked ample.
 - [ ] Diagnose the intermittent Windows device-arrival timeout. One combined campaign timed out before PC/SC polling and produced no timing CSV. The focused repeat on the same image passed all three trials (294.3, 250.3 and 223.0 ms to ISD SELECT, `20261213-0708-windows-campaign-close`).
+- [ ] Capture Pico USB and PC/SC state at the next Windows arrival timeout.
+  The reconnect helper logs both before rethrowing the watcher failure
+  (`20261213-0805-windows-arrival-diagnostics`).
 - [ ] Own remaining CCID stalls and reader loss. Correlate exact-reader PC/SC state, USB visibility, VM return, filesystem sync and CCID submission/completion before assigning a cause.
 
 ### LONGOP-01
@@ -557,13 +442,6 @@ for formal applicability and judgments.
 
 ### Project and release follow-ups
 
-- [x] **PLAN-DIAG-RELEASE · AC-02.** Check effective ARM and PC flags
-  after a diagnostic-to-normal reconfigure and run the no-debug checker on
-  the exact packaged normal empty-card UF2. Verify non-printable hooks,
-  health output, zeroed DF7E debug fields and a normal failed INSTALL
-  response. Resolve the unconditional self-test output classification
-  while preserving required failure reporting. Use a separate bounded
-  profiling run where needed. Reconfigure flags (ARM and PC), the packaged empty-card no-debug check, DF7E and the failed INSTALL response were checked (`20261212-0916-plan-diag-release`); The normal ELF symbol review found no development hook (`diag-hook-symbol-review`). The self-test output is classified as startup pass/fail in the contract (`20261212-0928-plan-diag-selftest-classification`). Done; awaiting independent review. [Diagnostics contract](docs/diagnostics-migration-plan.md)
 - [ ] **PLAN-PC-CHECKPOINT · conditional.** Reconcile plain PC and RP2350
   overlay checkpoint behavior in the filesystem ABI and architecture
   descriptions. If emulator recovery work needs a crash-safe checkpoint,
@@ -640,11 +518,12 @@ Library-only initialization landed. CAPIN-01 owns dependency cases and replaceme
 Nested-install fixes landed. DR-09-INSTALL owns interruption, inventory and error-path acceptance.
 
 ### REV6-B5
-
 - [ ] Run the diagnostic exclusion verifier against the designated candidate.
   It reports both the normal firmware and empty-card UF2 SHA-256 values
   when supplied a package (`20261213-0810-empty-card-verifier-hash`).
-Run the diagnostics checker against the exact release UF2 under PLAN-DIAG-RELEASE.
+
+Complete independent review of the [PLAN-DIAG-RELEASE findings](.agent/archive/2026-12-13-task-dispositions.md#project-and-release-follow-ups).
+Run the diagnostics checker against the exact release UF2 under AC-02.
 
 ### REV6-B6
 
@@ -698,11 +577,8 @@ N4 follows B2 and the current-image regression comparisons.
 
 ### REV6-TRACKER
 
-- [x] Recheck the stack guards and refresh evidence for CAP-32, RT,
-  FW-22/29, INST-02/04, BCV-32, TRM and CLIB-02
-  (`20261211-2218-rev6-tracker-evidence`). The stack checks passed 19/19.
-  Formal statuses remain with the designated reviewers.
 - [ ] Settle the CCID ABORT disagreement on hardware (REVIEW-CCID-ABORT-20261206). **Offline cases implemented; blocked on owner USB/pcscd access (Kimi, `20261212-1955-ccid-abort`).** Normal 07E7 UF2 `9ad3c98d…9537` passed the cycle, but libusb could not open the token and no ABORT request was sent. Long-command control and idle/stalled raw cases are ready; bulk ABORT during a long command remains.
+
 
   The in-flight control verdict requires a STALL within the measured APDU interval (20261213-1105-ccid-abort-timing). Bulk behavior still needs separate wire evidence.
 
@@ -725,21 +601,6 @@ without changing independent or formal verdicts.
   private operation, 30 rounds, results verified): `59199022^` median 993 ms,
   `59199022` 1,348 ms (+36%), HEAD 1,343 ms; spread within each run at most
   5 ms. One key and one input, so no side-channel claim (INV-20).
-- [x] **DR-09-ALLOC · REV6-B12 · INV-22 / SEC_INV_017.**
-  `20261211-2215-dr09-native-workspace-fault` verifies separate injected
-  construction and copy failures for the same native HMAC workspace. Both
-  report `SystemException.NO_RESOURCE` and succeed on the next attempt.
-  Persistent publication and reclamation remain under RV17-OOM and RV17-RECLAIM.
-  Cover handle-vector growth and direct transient-workspace construction with
-  recoverable allocation. Verify injected failures at both boundaries return
-  the correct Java resource exception, leave state consistent, and allow a
-  normal follow-up APDU.
-  2026-12-10 (`20261210-1926-array-handle-alloc`): both boundaries are
-  recoverable. The host handle-injection cases fail before the fix and pass
-  after it. Physical natural-pressure rerun (`20261211-0807-dr09-alloc-natural-pressure`, 22A9 normal UF2): 4096
-  and 8192 RAM objects raise a caught `SystemException.NO_RESOURCE` (`5E05`)
-  without a reset, and follow-up APDUs pass. Exhaustion during persistent
-  publication now rolls back (RV17-OOM, awaiting review).
 - [ ] **DR-09-INSTALL · REV6-B4 / PERSIST-03 · INST-02 / INV-14.**
   Verify failed nested INSTALL leaves the applet registry and persistent
   inventory consistent after restart. Cover nested capacity failure and a
@@ -865,8 +726,6 @@ See the [review](docs/archive/review_20261106.md) and [detailed cases](.agent/ar
   coverage includes normal returns, reentrant callbacks and C++ exception
   unwinding. Java exception dispatch and physical SIO history remain open.
 
-- [x] **RV-20261106-03 — Check local/stack bounds before metadata and pointer access.** **Resolved (Kimi, 2026-12-12).** A two-word operand push reserves capacity before writing either word (`20261212-0702-rv03-wide-push`), and zero-depth deep-operand access fails at runtime instead of relying on release-disabled assertions. The release-semantics sanitizer suite passes 32/32, including exact high-local/wide-local and operand edges. On empty-card normal F42D, the full VM cycle passed 18 runtime checks, the focused invalid/legal operand fixture passed 10/10 with cleanup, and the unchanged pinned JCAlgTest BASIC campaign completed before ISD-only cleanup (`20261212-1606-rv03-boundary-acceptance`). The stack and sanitizer patch tested on isolated base `5e7577ea` is published under Step-Id `20261212-2043-kimi-rv03-source` (stable patch ID `de7221fb8e66`). Owner: HARD-01. Source ordering was fixed in `b36e9cf1`. [R03](docs/archive/review_20261106.md#r03--p1-local-metadata-is-indexed-before-the-local-variable-bounds-check)
-
 - [ ] **RV-20261106-05 — Keep persistent field caches unchanged when a write fails.** **In progress (Codex, 2026-12-11).** Owner: PERSIST-03. The host transaction suite now catches a failed reference alias write after staging the replacement array body. It verifies the old reference in cache and durable storage, commit of an earlier scalar write, reclamation of the unlinked array, and restore of both fields from durable records. Continue the scalar/int/reference capacity, allocation and serialization matrix and verify applet-level and physical recovery. Failed integer snapshot allocation now preserves the canonical cache and an earlier short write through commit/reopen; applet case 205 passes fresh and cold restore (`20261213-1643-rv05-snapshot-allocation`). Physical allocation injection remains open. [R05](docs/archive/review_20261106.md#r05--p1-failed-persistent-setters-publish-cache-changes-before-storage-succeeds)
 
 - [ ] **RV-20261106-07 — Measured, awaiting independent review.** Owner: HARD-01. Self/two-class cycles are refused at LOAD on VPCD and 07E7 (`20261212-0849-rv07-two-class-cycle`). A valid 16-level fixture now covers allocation, casts, inherited dispatch, field layout and superclass calls. VPCD passes 8/8; normal 07E7 passes 12/12 with recovery and cleanup. Eight physical deep sums took 20.858–21.231 ms (median 20.978 ms) on UF2 `659d5c78…7093` (`20261212-1915-rv07-deep-chain`). A 64-level exploratory fixture reached controlled `StackOverflowException` on diagnostic VPCD without hanging; physical rejection at that depth is not covered. [R07](docs/archive/review_20261106.md#r07--p1-several-superclass-walks-can-loop-inside-one-native-operation)
@@ -951,6 +810,7 @@ See the [review](docs/archive/review_20261106.md) and [detailed cases](.agent/ar
 
 - [ ] **RV-20261106-55 — Validate loaded-library dependency readiness before applet execution.** Implemented via CAPIN-01 (bounded eight-slot dependency-closure worklist). P2; owner: GP-01 / PROFILE-01 / HARD-01. A→B→C missing, version-mismatch and present-C cases passed on VPCD and 07E7 (`20261212-0848-rv55-dependency-versions`). The remaining acceptance passed (`20261213-0658-rv55-indirect-closure`): C is referenced only by B's method bytecode, absent C refuses INSTALL with 6A88, resident C permits it, a B↔C cycle is refused at LOAD with 6A80, and loading corrected C then permits INSTALL in the same session. All 10 VPCD cases and all three normal-image 07E7 scenarios passed with cleanup; fixture pins passed 102/102. Awaiting independent review. [R55](docs/archive/review_20261106.md#r55--p2-install-preflight-does-not-validate-the-dependency-closure-of-loaded-libraries)
 
+
   VPCD compares the package registry before and after the rejected cycle, then verifies corrected LOAD and INSTALL (20261213-1102-rv55-cycle-registry).
 
 - [ ] **RV-20261106-57 — Define and validate ECDSA with enabled transient EC private keys.** P2; owner: API-03 / PROFILE-01 / CTX-03. Native signing accepts persistent, clear-on-reset and clear-on-deselect private keys. The host applet suite independently verifies SHA-256 and SHA-384 signatures across the three lifetimes, checks the clearing and survival events, and verifies fresh signatures after reloading the same key. Archived F42D case 178 confirms selected-context clear-on-deselect signing. The full matrix passed 22/22 on 07E7 with real card resets (`20261212-0910-rv57-ecdsa-lifetimes-physical`, `tools/test-asymm-crypto-pcsc <reader> 'ECDSA key lifetime'`); awaiting independent review. [R57](docs/archive/review_20261106.md#r57--p2-ecdsa-initialization-rejects-enabled-transient-ec-private-key-types)
@@ -989,13 +849,6 @@ See the [review](docs/archive/review_20261106.md) and [detailed cases](.agent/ar
 
 ## Performance
 
-- [x] Reprofile the XOR control and interpreter fetch/decode phases. On EE11,
-  normal max_crypto measured 1.48 ms per XOR operation against the archived
-  1.46 ms. Diagnostic fetch plus decode accounted for 12.3% of sampled time
-  at 50 repeats and 15.5% at 500 repeats (`20261212-2030-xor-profile-results`).
-  See the [November measurements](docs/archive/jcvm-bytecode-performance-20261122.md)
-  and [follow-up](docs/archive/review_VMperf_second_pass_20261122.md).
-
 - [ ] **PERF-20261110-05 — Constant-time heap handle lookup.** P2. Owner: HARD-01.
   Tried under RV-17 (`20261211-0645-rv17-heap-graph-measure`): an indexed
   `std::vector` gave a 4.5x emulator speedup but under 2% hardware latency
@@ -1019,16 +872,6 @@ See the [review](docs/archive/review_20261106.md) and [detailed cases](.agent/ar
   accounting. Acceptance: transaction probe and commit-capacity tests pass;
   report timing for a transaction touching 256 records.
 
-- [x] **PC-FS-DEFRAG-20261212 — Emulator flash store thrashes after transactional churn.** P3; owner: EMU-01.
-  In `tools/test-execution-budget-vpcd`, after INS 01 increments a persistent counter inside a transaction for 2 s, every later write of one 19-byte record logs `CHOUPI:FS_OUT_OF_FLASH` (about 40 times per run) and the defragmenter alternates between sectors 2 and 3, while sectors 0 and 1 stay full of invalid records (`next_block` 16376/16378, valid 107/0) and are never chosen (`choupi/os/src/fs/mod.rs` `write`). Intermittently a later applet command then fails with `6F00`: twice for INS 0C after the INS 09 cases (`artifacts/logs/execution-budget-vpcd-20261212T120011Z.log`), not in two later reruns. The RV-47 APDUs run before INS 01 to stay deterministic (`20261212-1303-rv47-abort-references-physical`). ARM uses a different store.
-  Closed (`20261212-1330-pc-fs-defrag-close`): not a defect. Each `edit_at` appends a 19-byte copy, so
-  INS 01's 2 s loop refills a 16 KiB sector about every 860 edits.
-  `FS_OUT_OF_FLASH` is the trace `available_sector` prints before `write`
-  defragments; the defragmenter clears the sector with no valid data, and the
-  reverse stable sort reaches 3 or 2 before 1. Sectors 4/5 are the applet and
-  defrag sectors. The `6F00` did not recur: five runs from clean `ec125790`
-  with the old order (INS 0C after INS 09) all pass. The failing run came from
-  the marker-bisection session on modified fixture source.
 - [ ] **PERF-20261110-08 — Reduce PC FS write amplification.** P3; owner:
   EMU-01. `FileSystem::edit_at` (`choupi/os/src/fs/mod.rs`) appends a full copy
   of the record for every edit, and `Sector::lock` scans every outstanding

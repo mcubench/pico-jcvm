@@ -46982,6 +46982,18 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Decision: Keep physical confirmation with the next normal-image SIO run.
 - Artifacts/logs: none
 
+## 2026-12-12 Reject zero-depth operand access in release builds 21
+
+- Step-Id: `20261212-1433-rv03-zero-depth`
+- Task: `RV-20261106-03`, INV-18/22 and SEC_INV_005/009.
+- When: '2026-12-12 14:12 CET' - '2026-12-12 14:33 CET'
+- Model: `kimi`
+- Change: Replace release-disabled assertions with runtime `StackUnderflowException` checks in the five shared deep-operand implementations, covering all six public entry points. Run the stack sanitizer target with `NDEBUG` and add a zero-depth read/write regression that also checks frame and local preservation.
+- Validation: The new regression failed 21/1 before the fix and passed 22/0 afterward. In a detached worktree at `5e7577ea` containing only these three source/test changes, `tools/test-stack-frame-guards` passed 22/0 and `tools/test-rmi-registry` passed. The isolated normal `max_crypto` ARM build passed with no native C/C++ warnings; its existing Java/export and jobserver warnings remain visible in the log. `tools/test-no-debug-traces` passed on the exact UF2.
+- Result: Zero-depth access no longer depends on assertions or addresses `TOS` as a live operand. The isolated normal UF2 SHA-256 is `711a3f57c048ccbdaf7377a9f94ac083d24792726788fe9ef72b4672d6c3aa71`. No uploaded-CAP route to a zero-depth call was demonstrated; current invoke paths reject zero argument counts first.
+- Decision: Keep the runtime guards and release-semantics regression. Two independent read-only reviews found no additional code defect; exact high-local/wide-local edges and exact-fit/one-word-short operand cases remain uncovered. Hardware was not run because HANDOFF listed active token campaigns, so physical acceptance remains open.
+- Artifacts/logs: `build/rv03-zero-depth-{red,green,isolated-green,rmi,arm,no-debug}.log`; isolated provenance `build/rv03-zero-depth-isolated/build/arm/build-provenance.txt`.
+
 ## 2026-12-12 Classify the archived ECTester compatibility results 5 min
 
 - Step-Id: `20261212-1440-ectester-classification`
@@ -47114,6 +47126,19 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Persistent-key objects resume their previous initialization without retaining partial intermediate input. Normal-image acceptance and diagnostic-only flash measurements are recorded separately.
 - Decision: Leave RV-20261106-40 open for independent review. Inactive-applet coverage, physical power-removal cold restore, restoration-allocation failure injection, parameterized non-CBC modes and ML-DSA remain uncovered or fail-closed.
 - Artifacts/logs: `artifacts/logs/cycle-choupi-20261212T154825Z.log`, `artifacts/logs/cycle-choupi-20261212T155159Z.log`, `artifacts/logs/cycle-choupi-20261212T160215Z.log`, `artifacts/logs/symm-crypto-kat-pcsc-20261212T154938Z.log`, `artifacts/logs/crypto-reset-profiling-serial.log`, `build/crypto-reset-profiling-physical.log`, `build/rv40-normal-restore-{build,cycle,physical}.log`; symmetric/asymmetric VPCD logs under `artifacts/logs/`.
+
+## 2026-12-12 Complete RV-03 exact boundary and physical acceptance 83 min
+
+- Step-Id: `20261212-1606-rv03-boundary-acceptance`
+- Task: `RV-20261106-03`, INV-18/22/24/25/26/27 and SEC_INV_005/009.
+- When: '2026-12-12 16:06 CET' - '2026-12-12 17:29 CET'
+- Model: `kimi`
+- Change: Add release-semantics regressions for exact high scalar/wide locals at a nonzero frame base, exact-fit and one-word-short operand push/pop, dup and swap cases, and depth-one access on an empty operand region. Preserve operands and caller locals on rejection. The isolated worktree remains at `5e7577ea` with only `stack.cpp`, the sanitizer CMake file and the stack test modified.
+- Validation: Both worktrees passed 32/32 ASan/UBSan checks with `NDEBUG`; all 102 fixture pins passed. The final isolated normal max_crypto ARM build was warning-free, and the exact UF2 passed `NO_DEBUG_TRACES`. F42DD9D07D6D2B07 passed 18 runtime checks and `CYCLE:PASS` on UF2 SHA-256 `711a3f57c048ccbdaf7377a9f94ac083d24792726788fe9ef72b4672d6c3aa71`. Empty-card UF2 SHA-256 `009f738e12d149a0fcc9f95fd0cf536f8dc64f90eccc1d1b40ef8e30d736d2bf` flashed and verified after the initial load returned status 249 and the wrapper performed CDC BOOTSEL recovery. Eight post-flash serial samples passed.
+- Physical acceptance: On exact reader `Pico 2 CHOUPI CCID [JCVM CCID] (F42DD9D07D6D2B07) 02 00`, the focused CAP SHA-256 `a8216b81fee71b45981087dc6333c13f10ddb442f763a2661024fe94c8475489` passed 10/10 APDUs: invalid runtime `0x17`, all 232 invalid matrix operands, legal typed/int/mixed shuffles and recovery after each case, followed by cleanup PASS. The unchanged pinned JCAlgTest CAP SHA-256 `fa64582e0dc968f7440434f01851c1aa72b57821e099fb08091dae32521b48fb` and client SHA-256 `5563f25c6f788620e39a5037ed8566d509d14b5c53bb9eff7f12d49306def8f2` completed `ALG_SUPPORT_BASIC -fresh`, reported the exact F42D reader and had no transport errors. Package DELETE restored the ISD-only registry, and eight final serial samples passed.
+- Result: The requested exact host boundary matrix and scoped physical acceptance are complete. The synthesized 255-local frame and zero-depth shared-API cases are host-direct tests; no uploaded-CAP route to zero-depth access was demonstrated.
+- Decision: Close RV-20261106-03. This is scoped RV-03 acceptance, not whole-release certification.
+- Artifacts/logs: `build/rv03-exact-boundaries{,-isolated}.log`, `build/rv03-exact-arm-final.log`, `build/rv03-zero-depth-no-debug.log`, `build/rv03-{cycle,empty-card-flash,empty-card-monitor,dup-physical,final-monitor}-F42D.log`; isolated `artifacts/logs/rv03-jcalgtest-F42D-20261212T161642Z.log` and `artifacts/results/rv03-jcalgtest-F42D-20261212T161642Z/`.
 
 ## 2026-12-12 Package the ARM max_crypto Windows campaign 2 min
 
@@ -47410,6 +47435,54 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The RV-47 task and merged source have normal-image acceptance evidence. No diagnostic image is the final token state.
 - Artifacts/logs: `build/rv47-merged-{transaction,samecap,arm,cycle,physical}.log`; physical log `artifacts/logs/same-cap-sibling-physical-20261212T204638Z.log`.
 
+## 2026-12-13 Move BasicService.receiveInData to native dispatch
+
+- Step-Id: `20261213-0700-basic-service-receive-results`
+- Task: PROFILE-01 native Java API migration
+- When: '2026-12-12 20:38 CET' - '2026-12-13 07:00 CET'
+- Model: `GPT-6`
+- Change: Bind `BasicService.receiveInData(APDU)` to C++. Share incoming-state validation with the parameter accessors and preserve the original byte-length checks, APDU transition and ServiceException reasons.
+- Validation: All 19 support tests passed and the generated ARM dispatch table binds the unchanged signature to C++. Both the claim-base and published-base normal max_crypto builds passed warning-free warm builds and the full physical EE11 VM cycle. The final tested UF2 was `b13abb43fa7a27f71209486f737016d9ff47cf0f6999006ba40785fa3c9649e7`, with 18 runtime passes.
+- Result: The focused fixture returned 807AA55AFF / 9000 after checking initial reception, repeated full-incoming reads and exact rejection after the outgoing transition. All 124 pinned Service API calls passed and cleanup restored the starting card registry.
+- Decision: Publish the scoped change from the published main tip while preserving the other session's local commits.
+- Artifacts/logs: `build/basic-service-receive-publish-results/`; `build/basic-service-receive-publish-arm-warm.log`; `build/basic-service-receive-publish-unit.log`.
+
+## 2026-12-13 Run full physical Core API deploy scenarios
+
+- Step-Id: `20261213-0702-api03-core-results`
+- Task: API-03 Core, Multi and Ext
+- When: '2026-12-13 07:01 CET' - '2026-12-13 07:02 CET'
+- Model: `GPT-6`
+- Change: Run the pinned API 3.0.5 Core CAP and separate API client with the MultiSelectable and ExtendedLength scenario CAPs through the exact-reader wrapper.
+- Validation: Fixtures verified. Run used normal max_crypto UF2 `b13abb43fa7a27f71209486f737016d9ff47cf0f6999006ba40785fa3c9649e7` on EE116F37C7E4A04E. Core uploaded on the first attempt, two MultiSelectable applets were created, and the ExtendedLength applet installed.
+- Result: The 291 calls yielded 277 OK and 14 documented unsupported cases. Ten were integrity-sensitive array operations and four required logical channels. All three scenario packages were removed and the registry matched the ISD-only baseline.
+- Decision: Close the full Core deploy rerun. Keep the remaining API-03 areas open.
+- Artifacts/logs: `build/api03-core-physical/core.csv` SHA-256 `085904ba04938c52999f19f2ad731a174710f1e2d1939b986bb74d4c745ea617`; runner, identity and registry logs in the same directory.
+
+## 2026-12-13 Clarify full ARM runtime and board smoke cycles
+
+- Step-Id: `20261213-0703-rv20-cycle-results`
+- Task: RV-20261106-20
+- When: '2026-12-13 07:02 CET' - '2026-12-13 07:03 CET'
+- Model: `GPT-6`
+- Change: Add the chip-pinned full VM cycle and its required evidence to the repository build entry point. Identify both board smoke targets and their legacy aliases.
+- Validation: `tools/cycle --help` matches the documented target names. The verified normal max_crypto EE11 cycle for UF2 `b13abb43fa7a27f71209486f737016d9ff47cf0f6999006ba40785fa3c9649e7` reported `target=choupi firmware=jcvm` and 18 `TEST:PASS choupi_runtime` markers. The cycle summary hash matched the local UF2.
+- Result: The build entry point names the full-runtime target and identifies the image evidence to retain.
+- Decision: Close the runtime target documentation check.
+- Artifacts/logs: `build/rv20-cycle-help.log` and `build/basic-service-receive-publish-results/cycle.log`.
+
+## 2026-12-13 Replay the historical HOST-01 RSA-CRT boundary
+
+- Step-Id: `20261213-0708-host01-6999-results`
+- Task: HOST-01 intermittent 6999
+- When: '2026-12-13 07:04 CET' - '2026-12-13 07:08 CET'
+- Model: `GPT-6`
+- Change: Extract the exact 419-command prefix of the historical failing JCAlgTest client log and replay it on EE11 after descriptor-preserving installation and the original JCMathLib BnShiftRight setup. Add one follow-up in the same card session.
+- Validation: Verified immutable fixtures. The original JCMathLib CAP hash was `9ad6debfcf7afb5c6cafc4d1ac598ce6c6e4397fe3cb415941ee18184c5ded3a`. The shipped and pinned jc32 CAPs matched at `5f19662dfa8c1941299423a6c4dcac44c931bb7c29e631d07abc82647b816f8f`. EE11 ran normal max_crypto UF2 `b13abb43fa7a27f71209486f737016d9ff47cf0f6999006ba40785fa3c9649e7`. The shift matched the archived expected data.
+- Result: All 419 replayed commands and the follow-up returned 9000. The historical first 6999 command was APDU 419 (B0E2000000), which completed in 367 ms on this image. Both owned test packages were removed and the registry returned exactly to baseline.
+- Decision: Record a passing current-image boundary replay. The original intermittent cause remains open because the old image, repeated runs and client connection boundaries are outside this replay.
+- Artifacts/logs: `build/host01-6999-replay/`; original trace `artifacts/results/windows-pkg-15fdcc5d-07E7-20261127T0812Z/client.log`.
+
 ## 2026-12-13 Close the scoped Windows max_crypto campaign checks
 
 - Step-Id: `20261213-0708-windows-campaign-close`
@@ -47421,6 +47494,18 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Windows chip `4CDA5BC1B136E46A`, reader `Pico2 JCVM CCID 0`, normal ARM max_crypto `683cb68b`, UF2 SHA-256 `37cc7357be57ef4ea469985957c590c96374019801f31965aca50c75007ff423`. The standalone symmetric run repeated in 855 s. The pinned jc305 mixed run took 20,281 s and produced 948 timing blocks, zero reconnects and zero interventions. DF7E boot count stayed 1 and internal-error count stayed 14 across 22,605 workload APDUs and through cleanup. GPPro uninstall took 4.561 s, DELETE returned `9000` in 1.717 s and the registry returned to ISD-only. The focused retry passed three cold replugs in 294.3, 250.3 and 223.0 ms from Windows device arrival to ISD SELECT.
 - Decision: Close the scoped campaign checks. Keep the intermittent arrival timeout diagnosis, full jc305 support parity and separate packaged profile workflows open.
 - Artifacts/logs: `artifacts/results/windows-683cb68b-4cda-20261212/` contains `all_20261212_193132.zip`, `campaign_20261212_182723.zip`, `symmetric_20261212_190250.zip` and `campaign_20261213_070616.zip`.
+
+## 2026-12-13 Confirm optional API deployment rollback on ARM
+
+- Step-Id: `20261213-0710-api03-optional-results`
+- Task: API-03 optional API deployments
+- When: '2026-12-13 07:09 CET' - '2026-12-13 07:10 CET'
+- Model: `GPT-6`
+- Change: Run the pinned Javacardx, JavacardxExt and JavacardxInt API 3.0.5 CAP deployment scenarios through the exact-reader wrapper.
+- Validation: Fixtures verified. EE116F37C7E4A04E ran normal max_crypto UF2 `b13abb43fa7a27f71209486f737016d9ff47cf0f6999006ba40785fa3c9649e7`. Each scenario reached CAP LOAD before returning the documented missing-import status at INSTALL.
+- Result: The three INSTALLs returned 6A88 and all three rollback stages passed. No API invocation followed a refused install. The final GP registry matched the original ISD-only list.
+- Decision: Close the three optional deployment checks for this image.
+- Artifacts/logs: `build/api03-optional-physical/` contains the CSV, runner, identity and before/after GP registry logs.
 
 ## 2026-12-13 Accept indirect library closure and reject dependency cycles 13
 
@@ -47434,18 +47519,6 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Decision: The scoped RV-55 acceptance is complete; no firmware change was needed. Formal fix status remains with the independent reviewer.
 - Artifacts/logs: `artifacts/logs/rmi-external-link-indirect-dependency-*-20261213T0609*.log`; `artifacts/logs/rv55-indirect-closure-gppro-07E7-20261213T061050Z.log`; `build/rmi-external-fixture/physical-absent-install.log`; `build/rmi-external-fixture/physical-cycle-load.log`.
 
-## 2026-12-13 Move BasicService.receiveInData to native dispatch
-
-- Step-Id: `20261213-0700-basic-service-receive-results`
-- Task: PROFILE-01 native Java API migration
-- When: '2026-12-12 20:38 CET' - '2026-12-13 07:00 CET'
-- Model: `GPT-6`
-- Change: Bind `BasicService.receiveInData(APDU)` to C++. Share incoming-state validation with the parameter accessors and preserve the original byte-length checks, APDU transition and ServiceException reasons.
-- Validation: All 19 support tests passed and the generated ARM dispatch table binds the unchanged signature to C++. Both the claim-base and published-base normal max_crypto builds passed warning-free warm builds and the full physical EE11 VM cycle. The final tested UF2 was `b13abb43fa7a27f71209486f737016d9ff47cf0f6999006ba40785fa3c9649e7`, with 18 runtime passes.
-- Result: The focused fixture returned 807AA55AFF / 9000 after checking initial reception, repeated full-incoming reads and exact rejection after the outgoing transition. All 124 pinned Service API calls passed and cleanup restored the starting card registry.
-- Decision: Publish the scoped change from the published main tip while preserving the other session's local commits.
-- Artifacts/logs: `build/basic-service-receive-publish-results/`; `build/basic-service-receive-publish-arm-warm.log`; `build/basic-service-receive-publish-unit.log`.
-
 ## 2026-12-13 Keep first exception-header measurement inside its slot 19
 
 - Step-Id: `20261213-0714-dr13-exception-header`
@@ -47458,6 +47531,18 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: first-header measurement no longer overwrites a different exception slot, and the real ARM fallback still recovers under heap exhaustion. More than four live exceptions, objects over 64 bytes and dependent-exception allocation remain outside the fallback as previously recorded. This is not a persistence change, so no flash-traffic measurement applies.
 - Decision: scoped implementation and validation complete; independent review owns the finding's final severity and fix status.
 - Artifacts/logs: `artifacts/logs/dr13-exception-header-{prefix-red,unit-fixed,arm,diagnostic-arm,diagnostic-flash-22A9,diagnostic-wide-graph-22A9,diagnostic-wide-serial-22A9,final-cycle-22A9}-20261213.log`; normal cycle logs `artifacts/logs/dr13-exception-header-{cycle,final-cycle}-22A9-20261213.log`.
+
+## 2026-12-13 Verify the pinned physical extended-support matrix
+
+- Step-Id: `20261213-0733-api03-extended-results`
+- Task: API-03 physical ALG_SUPPORT_EXTENDED
+- When: '2026-12-13 07:10 CET' - '2026-12-13 07:33 CET'
+- Model: `GPT-6`
+- Change: Run the pinned 1.8.5_jc305 CAP and 1.8.6 client through `ALG_SUPPORT_EXTENDED` on normal ARM. Compare with the pinned 1.8.6_jc305 reference and the same build's declared support manifest.
+- Validation: Verified immutable fixtures. EE116F37C7E4A04E ran normal max_crypto UF2 `b13abb43fa7a27f71209486f737016d9ff47cf0f6999006ba40785fa3c9649e7`. The client used the exact reader with a 2,400-second suite limit and a 420-second APDU watchdog. The campaign and cleanup exited zero. The CAP, client, reference and generated manifest hashes are in `fixtures.sha256`.
+- Result: The comparator matched all 8,626 row identities. The remaining status comparison counted 319 yes, 8,292 no and zero other statuses, with all 259 declared capabilities present and zero unexpected capabilities. The pinned jc305 baseline skips 15 PQC preview rows for the status check. The AES-CTR, AES-CBC and DES-CBC Cipher.getInstance PAD_NOPAD rows each reported yes. The final GP registry matched the original ISD-only baseline.
+- Decision: Close the physical extended-support and Cipher factory alias checks for this image.
+- Artifacts/logs: `build/api03-extended-physical/` contains the report (SHA-256 `2bce157445ca2777992a7a6e184b2a3273a2f18353fbb74ed20adcb78acb3294`), client and comparison logs, exact-reader identity and GP registries.
 
 ## 2026-12-13 Make physical-wrapper registry checks fail closed
 
@@ -47555,18 +47640,6 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Decision: Continue the INV-03 migration. This development cycle preserved installed storage.
 - Artifacts/logs: `build/native-math-limits-isolated-{arm-warm,cycle}.log`; normal max_crypto UF2 SHA-256 `5ccb949c91f5d340df23c1bfdbedf73bdd459e81c41e5079fb201da1d89a6ed5`.
 
-## 2026-12-13 Prepare the JavacardxSec current-image result check
-
-- Step-Id: `20261213-0803-javacardxsec-oracle`
-- Task: API-03 · JavacardxSec
-- When: '2026-12-13 08:03 CET' - '2026-12-13 08:04 CET'
-- Model: `GPT-6`
-- Change: Reuse the VPCD result check for the physical retest. Require 84 distinct successful Java Card 3.0.5 JavacardxSec calls. Physical mode also requires successful upload and cleanup.
-- Validation: `tools/run-api-test --list --api 305 --areas JavacardxSec` resolved the pinned runner inputs. The checker accepted an archived VPCD CSV and an archived physical CSV and rejected mocked failed upload, absent cleanup, failed call, duplicate call and wrong API results. Shell syntax passed.
-- Result: The expected test and lifecycle results can be checked independently of runner exit status. Historical CSVs validate the checker only.
-- Decision: Run the pinned physical retest when the current shared PC/SC reservation is released. This host-only change does not alter firmware.
-- Artifacts/logs: `artifacts/results/javacardxsec-vpcd-20261210T211948Z/javacardxsec.csv` and `artifacts/results/deploy/current-2BED-20261025/javacardxsec.csv`.
-
 ## 2026-12-13 Bind physical acceptance to the running build identity
 
 - Step-Id: `20261213-0745-dr13-image-identity`
@@ -47579,6 +47652,18 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: a dirty-tree, other-profile or diagnostic rebuild through the build wrapper receives a different on-card ID/mode and can no longer be certified by a same-commit CPLC value. The ID is unique per-build provenance linked to the recorded UF2 hash, not a runtime-computed cryptographic UF2 digest; it detects accidental image substitution in the supported build/flash workflow, not malicious firmware forging the public ID.
 - Decision: scoped implementation and physical verification complete; independent review owns the finding's final status. No persistence behavior changed, so no flash-traffic measurement applies.
 - Artifacts/logs: `artifacts/logs/dr13-image-identity-{arm,cycle-07E7,physical-07E7}-20261213.log`; isolated inner cycle log `build/dr13-image-identity-worktree/artifacts/logs/cycle-choupi-20261213T070156Z.log`; rerunnable `tests/unit/test_physical_identity.py`.
+
+## 2026-12-13 Prepare the JavacardxSec current-image result check
+
+- Step-Id: `20261213-0803-javacardxsec-oracle`
+- Task: API-03 · JavacardxSec
+- When: '2026-12-13 08:03 CET' - '2026-12-13 08:04 CET'
+- Model: `GPT-6`
+- Change: Reuse the VPCD result check for the physical retest. Require 84 distinct successful Java Card 3.0.5 JavacardxSec calls. Physical mode also requires successful upload and cleanup.
+- Validation: `tools/run-api-test --list --api 305 --areas JavacardxSec` resolved the pinned runner inputs. The checker accepted an archived VPCD CSV and an archived physical CSV and rejected mocked failed upload, absent cleanup, failed call, duplicate call and wrong API results. Shell syntax passed.
+- Result: The expected test and lifecycle results can be checked independently of runner exit status. Historical CSVs validate the checker only.
+- Decision: Run the pinned physical retest when the current shared PC/SC reservation is released. This host-only change does not alter firmware.
+- Artifacts/logs: `artifacts/results/javacardxsec-vpcd-20261210T211948Z/javacardxsec.csv` and `artifacts/results/deploy/current-2BED-20261025/javacardxsec.csv`.
 
 ## 2026-12-13 Capture Windows USB and PC/SC state on arrival failure
 
@@ -47825,6 +47910,17 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: all 517 paired cuts recovered old-or-new committed state; interrupted replay wrote no flash, and every old-state retry committed. No recovery defect was found. Harness development corrected a stack-local 2 MiB snapshot and an invalid retry of an already-new state; final evidence is clean. Physical power removal and other recovery-matrix gaps remain separate. No persistence behavior changed, so new sync/journal byte metrics do not apply.
 - Artifacts/logs: `build/tests/unit/rp2350-fs-overlay/paired-cuts.log`, `artifacts/logs/cycle-choupi-20261213T084004Z.log`.
 
+## 2026-12-13 Validate Descriptor class references after component collection 35 minutes
+
+- Step-Id: `20261213-1018-capin12-descriptor-classrefs`
+- Task: CAPIN-12 · SEC_INV_009/018 · Descriptor/Class admission
+- When: '2026-12-13 09:43 CET' - '2026-12-13 10:18 CET'
+- Model: `Kimi`
+- Change: Move Descriptor `this_class_ref` and class-count validation to the existing final cross-component pass, using the validated Class record-start bitmap for CAP 2.1, 2.2 and 2.3 regardless of component order. Add valid/invalid Descriptor-first 2.1 and Class-first 2.2/2.3 regressions, including references into the signature pool. CAPIN-01-owned physical malformed LOAD was not taken over.
+- Validation: the Descriptor-first invalid-reference regression failed before the fix. Afterward `tools/test-cap-parser` passed 4,231 checks, 100,000 fuzz inputs and 48 corpus files under the configured ASan/UBSan build. Constant-pool/Export passed 75/75, bytecode PC bounds 27/27, method-body bounds 12/12, and class-reference bounds four real images plus 20 truncated cases. Warning-free normal ARM max_crypto build passed. `tools/cycle choupi --profile max_crypto --serial 07E74C5D7A038DEC` passed 18 runtime checks on UF2 `11ab39dca89b48966a46a9b5f709bc3d2543a6d1c03af10441946e086c31056d`, image ID `A57453D7E8745613020B7BAB16367226`; `tools/test-no-debug-traces` passed on that hash.
+- Result: malformed Descriptor references are rejected independently of component order and CAP 2.1–2.3 layout, while valid reordered and versioned controls and unchanged upstream CAPs parse. No additional packed-read finding was reported by the scoped audit. Physical malformed-LOAD recovery and formal fix status remain with their existing owners/reviewer. No persistence behavior changed.
+- Artifacts/logs: `build/capin12-descriptor-classrefs.log`, `artifacts/logs/cycle-choupi-20261213T091719Z.log`.
+
 ## 2026-12-13 Move CardRuntimeException construction and reads to native dispatch
 
 - Step-Id: `20261213-0825-cardruntimeexception-native`
@@ -47849,17 +47945,6 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Decision: Close this constructor batch. The hardware cycle preserved installed storage.
 - Artifacts/logs: `build/framework-exception-subclass-native-{arm-warm,rmi,cycle}.log`; normal max_crypto development UF2 SHA-256 `a8a9d1a7fc25f13202f9aadab0ce4c65237ea0bd77b5cfb947f2703796970e70`.
 
-## 2026-12-13 Validate Descriptor class references after component collection 35 minutes
-
-- Step-Id: `20261213-1018-capin12-descriptor-classrefs`
-- Task: CAPIN-12 · SEC_INV_009/018 · Descriptor/Class admission
-- When: '2026-12-13 09:43 CET' - '2026-12-13 10:18 CET'
-- Model: `Kimi`
-- Change: Move Descriptor `this_class_ref` and class-count validation to the existing final cross-component pass, using the validated Class record-start bitmap for CAP 2.1, 2.2 and 2.3 regardless of component order. Add valid/invalid Descriptor-first 2.1 and Class-first 2.2/2.3 regressions, including references into the signature pool. CAPIN-01-owned physical malformed LOAD was not taken over.
-- Validation: the Descriptor-first invalid-reference regression failed before the fix. Afterward `tools/test-cap-parser` passed 4,231 checks, 100,000 fuzz inputs and 48 corpus files under the configured ASan/UBSan build. Constant-pool/Export passed 75/75, bytecode PC bounds 27/27, method-body bounds 12/12, and class-reference bounds four real images plus 20 truncated cases. Warning-free normal ARM max_crypto build passed. `tools/cycle choupi --profile max_crypto --serial 07E74C5D7A038DEC` passed 18 runtime checks on UF2 `11ab39dca89b48966a46a9b5f709bc3d2543a6d1c03af10441946e086c31056d`, image ID `A57453D7E8745613020B7BAB16367226`; `tools/test-no-debug-traces` passed on that hash.
-- Result: malformed Descriptor references are rejected independently of component order and CAP 2.1–2.3 layout, while valid reordered and versioned controls and unchanged upstream CAPs parse. No additional packed-read finding was reported by the scoped audit. Physical malformed-LOAD recovery and formal fix status remain with their existing owners/reviewer. No persistence behavior changed.
-- Artifacts/logs: `build/capin12-descriptor-classrefs.log`, `artifacts/logs/cycle-choupi-20261213T091719Z.log`.
-
 ## 2026-12-13 Fail closed on GP registry matcher errors
 
 - Step-Id: `20261213-1032-gp-registry-matcher`
@@ -47871,6 +47956,18 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: An invalid pattern blocks setup and reports CLEANUP_FAIL after a successful listing.
 - Decision: Retain the release-candidate identity check as a separate physical gate.
 - Artifacts/logs: tests/unit/test_physical_wrapper_helpers.py. No hardware run for the host-only change.
+
+## 2026-12-13 Verify saved SIO return ownership on abort and commit
+
+- Step-Id: `20261213-1043-rv47-saved-root-controls`
+- Task: RV-20261106-47 · SEC_INV_004/005
+- When: 2026-12-13 10:43 CET
+- Model: GPT-6
+- Change: Extend the native transaction regression with saved root return controls for matching and unrelated owners, and commit.
+- Validation: `./tools/test-persistent-transaction` passed, including all three added checks. Security requirements check reported zero errors.
+- Result: Abort cleared the matching explicit foreign root and preserved an unrelated owner's root with the same compact handle. Commit preserved the explicit foreign root.
+- Decision: Add this host evidence to RV-47. Physical candidate controls and independent review remain open.
+- Artifacts/logs: `build/rv47-root-owner-check.log`. No firmware or persistence implementation changed.
 
 ## 2026-12-13 Cut native applet transaction commits in the overlay 24 minutes
 
@@ -47893,18 +47990,6 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `tools/test-rp2350-fs-overlay` passed 187 checks with `non_atomic_array_cuts=257 partial_arrays=0` and `TEST:SUMMARY fail=0`. No new ARM build or hardware cycle applies to this test-only step; normal image `11ab39dca89b48966a46a9b5f709bc3d2543a6d1c03af10441946e086c31056d` remains the last validated physical candidate.
 - Result: all cuts preserved valid old/new element values and all retries committed completely. Although mixed elements were accepted by the oracle as permitted, this journal-backed path produced only whole old/new arrays. Physical tears and PIN/SCP03 charge/result ordering remain open. No persistence implementation changed, so new flash-byte metrics do not apply.
 - Artifacts/logs: `build/tests/unit/rp2350-fs-overlay/non-atomic-array-cuts.log`.
-
-## 2026-12-13 Verify saved SIO return ownership on abort and commit
-
-- Step-Id: `20261213-1043-rv47-saved-root-controls`
-- Task: RV-20261106-47 · SEC_INV_004/005
-- When: 2026-12-13 10:43 CET
-- Model: GPT-6
-- Change: Extend the native transaction regression with saved root return controls for matching and unrelated owners, and commit.
-- Validation: `./tools/test-persistent-transaction` passed, including all three added checks. Security requirements check reported zero errors.
-- Result: Abort cleared the matching explicit foreign root and preserved an unrelated owner's root with the same compact handle. Commit preserved the explicit foreign root.
-- Decision: Add this host evidence to RV-47. Physical candidate controls and independent review remain open.
-- Artifacts/logs: `build/rv47-root-owner-check.log`. No firmware or persistence implementation changed.
 
 ## 2026-12-13 Verify rejected dependency cycles leave the registry unchanged
 
@@ -48021,3 +48106,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: on normal max_crypto UF2 `ef7c85998e683933310dc919dd64a607087e436eca1d3f87408f1fca3d642497`, build ID `11D8345F2540208766E1388D33A85A9F`, token 07E74C5D7A038DEC, storing the root returned `6B409000`, cold restart succeeded, and PIN initialization/validation returned `6A6C9000`. The GC run's request returned `6A6D9000`, but its final read returned `6F00` instead of `6A6F9000`. The no-GC control failed at the same final read with `6F00`; both runs cleaned up all packages.
 - Result: the failure precedes any demonstrated GC effect and is not evidence that collection reclaimed the PIN. DR-10 remains open to diagnose restored foreign-root/native-session state before using the GC assertion as acceptance. The optional mode does not alter the default SIO physical suite.
 - Artifacts/logs: `artifacts/logs/sio-cross-aid-physical-20261213T153042Z.log` (GC), `artifacts/logs/sio-cross-aid-physical-20261213T153829Z.log` (no-GC control), `build/dr10-cold-gc-control-20261213.log`; rerun with `SIO_CROSS_AID_COLD_GC_TEST=1` or `control` through `tools/test-sio-cross-aid-physical`.
+
+## 2026-12-13 Archive completed scopes and reconcile the handoff
+
+- Step-Id: `20261213-1711-task-dispositions`
+- Task: session continuity · RV-20261106-20 documentation
+- When: '2026-12-13 16:55 CET' - '2026-12-13 17:11 CET' (measured documentation audit)
+- Model: `Kimi`
+- Change: Move completed scoped checklists into December 13 task dispositions, retain open owners and acceptance gaps in TODO, update archived links and document the full chip-pinned ARM VM cycle and smoke aliases in README. Refresh physical-state notes, clear finished PC/SC reservations and preserve the red cold-root result in HANDOFF. Include the earlier validated records displaced by the backlog compaction.
+- Validation: documentation diff review and whitespace checks passed. `tools/fixture-path --verify` passed 102 files and 48 API CAPs; `tools/security-requirements check` reported zero errors. The README command was checked against wrapper help and the recorded normal EE11 cycle in `20261213-0703-rv20-cycle-results`. No source changed in this documentation-only step, so no new build or hardware run applies.
+- Result: TODO retains actionable work, completed evidence has stable archive links, and no active campaign is advertised. DR-10 remains open with both the GC and no-GC control red; no fix or independent-review status is inferred.
+- Artifacts/logs: `.agent/archive/2026-12-13-task-dispositions.md`, `build/rv20-cycle-help.log`, `build/basic-service-receive-publish-results/cycle.log`.

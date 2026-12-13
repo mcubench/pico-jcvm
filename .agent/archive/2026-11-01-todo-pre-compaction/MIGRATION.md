@@ -22,14 +22,14 @@ The active completed-baseline table is a summary, not a replacement for evidence
 | 399 | Preserve stable Java Card handles and validate interrupted-update and | [PERSIST-01](../../../TODO.md#persist-01), [PERSIST-02](../../../TODO.md#persist-02), [PERSIST-03](../../../TODO.md#persist-03) |
 | 497 | Implement safe persistent-object reclamation/GC for repeated API | [PERSIST-01](../../../TODO.md#persist-01) |
 | 593 | Re-run the remaining affected deploy cases after each fix on VPCD; | [API-03](../../../TODO.md#api-03), [EMU-01](../../../TODO.md#emu-01) |
-| 711 | Validate long API sweeps with package-delete compaction on hardware. | [STORE-01](../../../TODO.md#store-01) |
+| 711 | Validate long API sweeps with package-delete compaction on hardware. | [STORE-01](../2026-12-13-task-dispositions.md#store-01) |
 | 719 | Investigate API 3.0.5 `EXC_RUNTIME` regressions on the v4 max_crypto | [API-01](../../../TODO.md#api-01), [API-02](../../../TODO.md#api-02), [EMU-01](../../../TODO.md#emu-01) |
 | 1008 | AC1: verify GPPro on Windows. Linux PC/SC and GPPro were verified on | [AC-01](../../../TODO.md#ac-01) |
 | 1032 | AC1–AC5: run the plan's clean-flash integration sequence three times. | [AC-02](../../../TODO.md#ac-02) |
 | 1100 | Make CAP installation and filesystem updates recover atomically. CAP | [PERSIST-03](../../../TODO.md#persist-03) |
 | 1221 | Broaden garbage-collector root and persistence-alias coverage. The | [PERSIST-02](../../../TODO.md#persist-02) |
 | 1414 | Complete deploy-folder API coverage on the Pico 2. Runtime loading | [API-03](../../../TODO.md#api-03), [API-01](../../../TODO.md#api-01), [API-02](../../../TODO.md#api-02) |
-| 1583 | Complete general SensitiveResult coverage. The result slot is VM-wide | [CTX-02](../../../TODO.md#ctx-02) |
+| 1583 | Complete general SensitiveResult coverage. The result slot is VM-wide | [CTX-02](../2026-12-13-task-dispositions.md#ctx-02) |
 | 1618 | Audit the declared Java Card profile API contract. The compatibility | [PROFILE-01](../../../TODO.md#profile-01) |
 | 1624 | Complete multi-applet contexts and firewall semantics if the declared | [CTX-01](../../../TODO.md#ctx-01) |
 | 1671 | Add extended APDUs only if required by the selected profile. The | [PROFILE-02](../../../TODO.md#profile-02) |
