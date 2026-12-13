@@ -5,6 +5,7 @@ import javacard.framework.APDU;
 import javacard.framework.ISOException;
 import javacard.framework.Applet;
 import javacard.framework.JCSystem;
+import javacard.framework.OwnerPIN;
 import javacard.framework.Shareable;
 import javacard.framework.SystemException;
 import javacard.framework.Util;
@@ -34,6 +35,7 @@ public final class ClientApplet extends Applet {
   private Object retainedSiblingAlias;
   private Object[] retainedSiblingArrayAlias;
   private Object[] retainedGlobalInstance;
+  private OwnerPIN coldGcPin;
 
   // SPEC INV-14: persistent target for the Util.arrayCopy/arrayFill rollback
   // check (G22 review).
@@ -774,6 +776,34 @@ public final class ClientApplet extends Applet {
       result = probe.retainForeignReference(global);
       global[0] = null;
       global[1] = null;
+    } else if (buffer[1] == 0x6B) {
+      byte[] pin = {0x42};
+      coldGcPin = new OwnerPIN((byte) 3, (byte) 1);
+      coldGcPin.update(pin, (short) 0, (byte) 1);
+      Object[] transfer = (Object[]) JCSystem.makeGlobalArray(
+          JCSystem.ARRAY_TYPE_OBJECT, (short) 2);
+      transfer[0] = this;
+      transfer[1] = coldGcPin;
+      result = ((Probe) shareable).retainForeignReference(transfer);
+      transfer[0] = null;
+      transfer[1] = null;
+    } else if (buffer[1] == 0x6C) {
+      byte[] pin = {0x42};
+      result = coldGcPin != null && !coldGcPin.isValidated() &&
+          coldGcPin.check(pin, (short) 0, (byte) 1) ? (short) 0x6A6C : (short) 0x6F00;
+      coldGcPin = null;
+    } else if (buffer[1] == 0x6D) {
+      JCSystem.requestObjectDeletion();
+      result = (short) 0x6A6D;
+    } else if (buffer[1] == 0x6F) {
+      try {
+        OwnerPIN pin = (OwnerPIN) ((Probe) shareable).getRetainedForeignArray();
+        result = pin != null && pin.isValidated() ? (short) 0x6A6F : (short) 0x6F00;
+      } catch (ClassCastException wrongType) {
+        result = (short) 0x6F01;
+      } catch (SecurityException denied) {
+        result = (short) 0x6F02;
+      }
     } else if (buffer[1] == 0x6E) {
       // The server context must not be able to use the client's OneShot;
       // the client (owner) still can.

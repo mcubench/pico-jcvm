@@ -766,7 +766,11 @@ without changing independent or formal verdicts.
   native-session target. After cold restart and session initialization, verify
   coordinated collection before any read of the durable array element retains
   the target and its live state. Link the existing cold-GC unit and record the
-  remaining persistent-root/indirect-graph physical coverage.
+  remaining persistent-root/indirect-graph physical coverage. The opt-in probe
+  now preserves this scenario (`20261213-1655-dr10-cold-root-probe`): on normal
+  07E7 both the GC run and no-GC control pass storage, cold restart and PIN
+  validation but return `6F00` at the final foreign-root read. Diagnose restored
+  root/native-session state first; the current result is not GC-specific.
 - [ ] **DR-12-THROW-RESERVE · RV17-OOM · SEC_INV_015 / SEC_INV_017.**
   Implemented, awaiting independent review. Daily review 2026-12-12 finding
   2: a scope entered without the 1 KiB throw reserve panicked on its own
