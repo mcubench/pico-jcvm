@@ -49338,3 +49338,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Eleven more ROM Java bodies are gone, with the sensitive-result semantics checked through an applet.
 - Decision: No failing-first (behaviour-preserving). The dispatcher's reset-before-argument-conversion rule applies to producers only and is unchanged. Hardware run recorded separately; no persistence change. Independent review remains.
 - Artifacts/logs: none
+
+## 2026-12-14 Hardware run of the native SensitiveResult API
+
+- Step-Id: `20261214-0410-native-sensitive-result-hardware`
+- Task: PROFILE-01 · INV-03, physical evidence
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: Evidence record only.
+- Validation: Clean detached worktree of `6fe1c780`, reader `Pico 2 CHOUPI CCID [JCVM CCID] (22A9DEAAA3D09795) 03 00`. `./tools/build arm --profile max_crypto` normal, no C/C++ warnings; `./tools/cycle choupi --profile max_crypto --chipid 22A9DEAAA3D09795` `CYCLE:PASS`, UF2 SHA-256 `dc017d0b0163b5678718a876e4da8a87346d6d152efe1f0ded42cdbc137097e4`. `tools/test-exception-field-physical`: `TEST:SUMMARY pass=25 fail=0`, `SENSITIVE_RESULT 9000 01`, cleanup PASS. `tools/test-rmi-arrays-physical` (host side from the main checkout): `RMI_PHYSICAL:PASS int_array_rmi`, registry preserved, cleanup PASS.
+- Result: All native SensitiveResult members behave as the Java wrappers did on the token, including rejection of a mismatch after `reset()`.
+- Decision: The RMI physical wrapper's log does not name SensitiveResult, so only the exception-field vector is direct evidence. The token now runs the `6fe1c780` image. Independent review remains.
+- Artifacts/logs: `artifacts/logs/cycle-choupi-20261213T233941Z.log`, the `exception-field-physical` and `rmi` logs of this run, `artifacts/logs/clean-checkout-6fe1c780-build-provenance.txt`
