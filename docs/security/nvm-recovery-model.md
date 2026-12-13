@@ -49,7 +49,7 @@ interruption on a token.
 | Single tag commit (`fs_commit_tag`, the durable-write primitive) | Cut model: `commit_tag_every_power_cut_is_atomic` | — | `tools/test-rp2350-fs-overlay` | Hardware |
 | Journal append and grouped records | Cut model: `journal_append_every_power_cut_is_atomic`, `journal_group_every_power_cut_is_atomic` | — | same | Hardware |
 | Multi-record filesystem snapshot | Cut model: `filesystem_1000_randomized_multi_record_power_cuts_are_atomic`; CRC fallback to the previous generation | — | same | Hardware |
-| Applet transaction (begin/commit/abort) | Functional: rollback of fields, arrays, created objects, nested commits (`persistent_transaction_test`, ~80 cases) | Failed promotion and alias writes retry the same live object | `tools/test-persistent-transaction`, probe cases | **Not cut-modeled at the applet level**: commit is reduced to the journal/commit primitives above |
+| Applet transaction (begin/commit/abort) | Cut model: 257 cuts through the native begin/commit API cover a scalar and atomic array update, including post-commit; functional rollback covers fields, arrays, created objects and nested commits | Every old-state transaction commits on retry; failed promotion and alias writes retry the same live object | `applet_transaction_every_commit_power_cut_is_atomic_and_retries`, `tools/test-rp2350-fs-overlay`, `tools/test-persistent-transaction` | Created-object and alias graphs are functional rather than separately cut-modeled; hardware |
 | Transaction capacity and allocation | Functional: snapshot allocation/growth failure keeps commit capacity | — | `snapshot_allocation_failure_*`, `snapshot_growth_failure_*` | — |
 | Non-atomic copy/fill | Functional: survives an overlapping atomic write and abort | — | `non_atomic_array_range_survives_overlapping_atomic_write_and_abort`; scratch-allocation injection (`tools/test-scratch-alloc-vpcd`) | A partial result after a tear is permitted (AGENTS.md); not modeled |
 | INSTALL journal | Cut model: `install_journal_clear_1000_power_cuts_recover_old_or_cleared_state`; functional journal commit/rollback/erase | Lifecycle recovery removes unenabled staged loads | `tools/test-rp2350-fs-overlay`, `tools/test-install-failure-inventory-vpcd` | Full INSTALL under cuts: DR-09-INSTALL |
@@ -66,16 +66,20 @@ interruption on a token.
 ## Findings
 
 - The commit primitives (tag commit, journal append and group, snapshot)
-  have exhaustive or 1000-trial cut models. Every higher operation that
-  reduces to them inherits atomicity only as far as that reduction is
-  right, and the reduction itself is checked functionally, not under cuts.
+  have exhaustive or 1000-trial cut models. Unless separately cut-modeled in
+  the matrix, every higher operation that reduces to them inherits atomicity
+  only as far as that reduction is right, and the reduction itself is checked
+  functionally, not under cuts.
 - Paired journal append/replay cuts passed in the host overlay
   (`20261213-0941-nvm-paired-journal-cuts`). Replay changes RAM only, so each
   injected second cut left flash unchanged and the following boot recovered.
-- Not modeled: a cut inside an applet-level transaction commit, a cut between
-  the OwnerPIN charge and the comparison, and a cut during the GP-03 counter
-  update. The last two are single durable tag writes, so the primitive model
-  covers the write but not the ordering around it.
+- Native applet scalar/array commit cuts passed
+  (`20261213-1042-nvm-applet-transaction-cuts`). Created-object and alias-graph
+  transaction behavior remains functional evidence rather than a separate cut
+  model.
+- Not modeled: a cut between the OwnerPIN charge and the comparison, and a cut
+  during the GP-03 counter update. Those are single durable tag writes, so the
+  primitive model covers the write but not the ordering around it.
 - The targeted snapshot-repair cut passed in the host overlay
   (`20261211-1414-nvm-interrupted-repair`). Physical tear behavior remains
   open under SP-PHYSICAL-TEAR.

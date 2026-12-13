@@ -5277,6 +5277,103 @@ int main(const int argc, char **argv) {
 
   {
     using jcvm::FlashMemory_Handler;
+    constexpr jcvm::fs::Tag scalar{3, {0xf2, 0x81, 0x01}};
+    constexpr jcvm::fs::Tag array{3, {0xf2, 0x81, 0x02}};
+    constexpr auto byte_array_type = jcvm::FieldType::FIELD_TYPE_ARRAY_BYTE;
+    constexpr uint16_t element_count = 4;
+    constexpr uint8_t replacement = 0x7e;
+    std::array<uint8_t, element_count + 3> old_array{
+        static_cast<uint8_t>(byte_array_type), 0, element_count,
+        0x10, 0x11, 0x12, 0x13};
+    auto new_array = old_array;
+    new_array[3] = replacement;
+
+    const auto state_is = [&](const uint8_t expected_scalar,
+                              const auto &expected_array) {
+      std::array<uint8_t, old_array.size()> actual{};
+      return FlashMemory_Handler::getPersistentField_Byte(scalar) ==
+                 expected_scalar &&
+             fs_read(array.value, array.len, actual.data(), actual.size()) == 0 &&
+             actual == expected_array;
+    };
+    const auto stage_update = [&]() {
+      if (!FlashMemory_Handler::beginAppletWriteTransaction()) return false;
+      try {
+        FlashMemory_Handler::setPersistentField_Byte(scalar, 0x22);
+        FlashMemory_Handler::writePersistentArrayRange(
+            array, byte_array_type, element_count, 0, 1, 1, &replacement, true);
+        return true;
+      } catch (jcvm::Exceptions) {
+        return false;
+      }
+    };
+
+    fake_flash.fill(0xff);
+    rp2350_fs_test_reset_persistent_transaction_state();
+    reset_flash_failure();
+    bool ready = fs_init() == 0;
+    if (ready) FlashMemory_Handler::setPersistentField_Byte(scalar, 0x11);
+    ready = ready &&
+            fs_write(array.value, array.len, old_array.data(), old_array.size()) ==
+                0 &&
+            fs_sync() == 0;
+    committed_flash = fake_flash;
+    ready = ready && stage_update();
+    reset_flash_failure();
+    const bool committed = ready && FlashMemory_Handler::commitPersistentWriteTransaction();
+    const size_t transaction_mutations = flash_mutation_count;
+    rp2350_fs_test_reset_persistent_transaction_state();
+    ready = committed && transaction_mutations != 0 && fs_init() == 0 &&
+            state_is(0x22, new_array);
+    expect(ready, "applet_transaction_commit_baseline");
+
+    bool every_cut_atomic = ready;
+    size_t transaction_cut_count = 0;
+    for (size_t cut = 0;
+         every_cut_atomic && cut <= transaction_mutations; ++cut) {
+      fake_flash = committed_flash;
+      rp2350_fs_test_reset_persistent_transaction_state();
+      reset_flash_failure();
+      if (fs_init() != 0 || !stage_update()) {
+        every_cut_atomic = false;
+        break;
+      }
+      // The final case is a cut after the complete commit, before reboot.
+      reset_flash_failure(cut < transaction_mutations
+                              ? cut
+                              : static_cast<size_t>(-1));
+      const bool commit_ok = FlashMemory_Handler::commitPersistentWriteTransaction();
+      reset_flash_failure();
+      rp2350_fs_test_reset_persistent_transaction_state();
+      if (fs_init() != 0) {
+        every_cut_atomic = false;
+        break;
+      }
+      const bool was_old = state_is(0x11, old_array);
+      const bool was_new = state_is(0x22, new_array);
+      if (!(was_old || was_new) || (commit_ok && !was_new)) {
+        every_cut_atomic = false;
+        break;
+      }
+      ++transaction_cut_count;
+      if (was_old && (!stage_update() ||
+                      !FlashMemory_Handler::commitPersistentWriteTransaction())) {
+        every_cut_atomic = false;
+        break;
+      }
+      rp2350_fs_test_reset_persistent_transaction_state();
+      if (fs_init() != 0 || !state_is(0x22, new_array)) {
+        every_cut_atomic = false;
+      }
+    }
+    rp2350_fs_test_reset_persistent_transaction_state();
+    std::fprintf(stderr, "applet_transaction_cuts=%zu\n", transaction_cut_count);
+    expect(every_cut_atomic && transaction_cut_count > transaction_mutations,
+           "applet_transaction_every_commit_power_cut_is_atomic_and_retries");
+  }
+
+  {
+    using jcvm::FlashMemory_Handler;
     constexpr jcvm::fs::Tag scalar{3, {0xf2, 0x80, 0x01}};
     constexpr jcvm::fs::Tag array{3, {0xf2, 0x80, 0x02}};
     constexpr auto byte_array_type = jcvm::FieldType::FIELD_TYPE_ARRAY_BYTE;

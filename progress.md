@@ -47859,3 +47859,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: An invalid pattern blocks setup and reports CLEANUP_FAIL after a successful listing.
 - Decision: Retain the release-candidate identity check as a separate physical gate.
 - Artifacts/logs: tests/unit/test_physical_wrapper_helpers.py. No hardware run for the host-only change.
+
+## 2026-12-13 Cut native applet transaction commits in the overlay 24 minutes
+
+- Step-Id: `20261213-1042-nvm-applet-transaction-cuts`
+- Task: SP-NVM-RECOVERY-MODEL · TX-11 / SEC_INV_010/022
+- When: '2026-12-13 10:18 CET' - '2026-12-13 10:42 CET'
+- Model: `Kimi`
+- Change: Extend the RP2350 overlay through the real native applet begin/commit API with a scalar and atomic array update. Cut every commit mutation plus the post-commit boundary, reset transaction and overlay RAM, verify old-or-new records and retry every old-state transaction. Update the recovery matrix. No firmware source changed.
+- Validation: `tools/test-rp2350-fs-overlay` passed 185 checks with `applet_transaction_cuts=257` and `TEST:SUMMARY fail=0`. The existing native transaction allocation/capacity and rollback controls remain in the same suite. No new ARM build or hardware cycle applies to this test-only step; normal image `11ab39dca89b48966a46a9b5f709bc3d2543a6d1c03af10441946e086c31056d` remains the last validated physical candidate.
+- Result: all 257 native applet commit cuts recovered the complete old or new scalar/array state, and every old-state retry committed and survived another reboot. Created-object and alias-graph behavior remains covered functionally rather than by a separate cut model. Physical power removal and PIN/GP ordering remain open. No persistence implementation changed, so new flash-byte metrics do not apply.
+- Artifacts/logs: `build/tests/unit/rp2350-fs-overlay/applet-transaction-cuts.log`.

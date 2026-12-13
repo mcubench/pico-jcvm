@@ -430,7 +430,9 @@ for formal applicability and judgments.
 - [ ] **SP-NVM-RECOVERY-MODEL · TX-11 / SEC_INV_010/022.** Host snapshot
   repair interruption is covered (`804ff26a`); 517 paired journal
   append/replay cuts passed with read-only recovery and usable retry
-  (`20261213-0941-nvm-paired-journal-cuts`). Extend the
+  (`20261213-0941-nvm-paired-journal-cuts`). The native applet scalar/array
+  begin/commit path also passed 257 commit cuts with old-state retry
+  (`20261213-1042-nvm-applet-transaction-cuts`). Extend the
   [recovery matrix](docs/security/nvm-recovery-model.md) for paired journal
   cuts, applet commit and allocation, non-atomic operations, PIN charging
   and secure-channel ordering. Coordinate INSTALL with DR-09-INSTALL and
