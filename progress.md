@@ -47870,3 +47870,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `tools/test-rp2350-fs-overlay` passed 185 checks with `applet_transaction_cuts=257` and `TEST:SUMMARY fail=0`. The existing native transaction allocation/capacity and rollback controls remain in the same suite. No new ARM build or hardware cycle applies to this test-only step; normal image `11ab39dca89b48966a46a9b5f709bc3d2543a6d1c03af10441946e086c31056d` remains the last validated physical candidate.
 - Result: all 257 native applet commit cuts recovered the complete old or new scalar/array state, and every old-state retry committed and survived another reboot. Created-object and alias-graph behavior remains covered functionally rather than by a separate cut model. Physical power removal and PIN/GP ordering remain open. No persistence implementation changed, so new flash-byte metrics do not apply.
 - Artifacts/logs: `build/tests/unit/rp2350-fs-overlay/applet-transaction-cuts.log`.
+
+## 2026-12-13 Model non-atomic array-range tears 10 minutes
+
+- Step-Id: `20261213-1052-nvm-nonatomic-array-cuts`
+- Task: SP-NVM-RECOVERY-MODEL · TX-11 / SEC_INV_010/022
+- When: '2026-12-13 10:42 CET' - '2026-12-13 10:52 CET'
+- Model: `Kimi`
+- Change: Exercise the native non-atomic array-range path inside an applet transaction across every commit mutation and the post-commit boundary. Accept old, new or mixed old/new elements after a tear, require complete new values after reported success, preserve record framing and retry every cut. Update the recovery matrix. No firmware source changed.
+- Validation: `tools/test-rp2350-fs-overlay` passed 187 checks with `non_atomic_array_cuts=257 partial_arrays=0` and `TEST:SUMMARY fail=0`. No new ARM build or hardware cycle applies to this test-only step; normal image `11ab39dca89b48966a46a9b5f709bc3d2543a6d1c03af10441946e086c31056d` remains the last validated physical candidate.
+- Result: all cuts preserved valid old/new element values and all retries committed completely. Although mixed elements were accepted by the oracle as permitted, this journal-backed path produced only whole old/new arrays. Physical tears and PIN/SCP03 charge/result ordering remain open. No persistence implementation changed, so new flash-byte metrics do not apply.
+- Artifacts/logs: `build/tests/unit/rp2350-fs-overlay/non-atomic-array-cuts.log`.

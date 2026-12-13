@@ -5374,6 +5374,123 @@ int main(const int argc, char **argv) {
 
   {
     using jcvm::FlashMemory_Handler;
+    constexpr jcvm::fs::Tag scalar{3, {0xf2, 0x82, 0x01}};
+    constexpr jcvm::fs::Tag array{3, {0xf2, 0x82, 0x02}};
+    constexpr auto byte_array_type = jcvm::FieldType::FIELD_TYPE_ARRAY_BYTE;
+    constexpr uint16_t element_count = 4;
+    constexpr uint8_t replacement = 0x7e;
+    std::array<uint8_t, element_count + 3> old_array{
+        static_cast<uint8_t>(byte_array_type), 0, element_count,
+        0x10, 0x11, 0x12, 0x13};
+    auto new_array = old_array;
+    new_array[3] = replacement;
+
+    const auto array_state_valid = [&]() {
+      std::array<uint8_t, old_array.size()> actual{};
+      if (fs_read(array.value, array.len, actual.data(), actual.size()) != 0 ||
+          !std::equal(actual.begin(), actual.begin() + 3, old_array.begin())) {
+        return false;
+      }
+      for (size_t index = 3; index < actual.size(); ++index) {
+        if (actual[index] != old_array[index] &&
+            actual[index] != new_array[index]) {
+          return false;
+        }
+      }
+      return true;
+    };
+    const auto array_is_new = [&]() {
+      std::array<uint8_t, old_array.size()> actual{};
+      return fs_read(array.value, array.len, actual.data(), actual.size()) == 0 &&
+             actual == new_array;
+    };
+    const auto array_is_old = [&]() {
+      std::array<uint8_t, old_array.size()> actual{};
+      return fs_read(array.value, array.len, actual.data(), actual.size()) == 0 &&
+             actual == old_array;
+    };
+    const auto stage_update = [&]() {
+      if (!FlashMemory_Handler::beginAppletWriteTransaction()) return false;
+      try {
+        FlashMemory_Handler::setPersistentField_Byte(scalar, 0x22);
+        FlashMemory_Handler::writePersistentArrayRange(
+            array, byte_array_type, element_count, 0, 1, 1, &replacement, false);
+        return true;
+      } catch (jcvm::Exceptions) {
+        return false;
+      }
+    };
+
+    fake_flash.fill(0xff);
+    rp2350_fs_test_reset_persistent_transaction_state();
+    reset_flash_failure();
+    bool ready = fs_init() == 0;
+    if (ready) FlashMemory_Handler::setPersistentField_Byte(scalar, 0x11);
+    ready = ready &&
+            fs_write(array.value, array.len, old_array.data(), old_array.size()) ==
+                0 &&
+            fs_sync() == 0;
+    committed_flash = fake_flash;
+    ready = ready && stage_update();
+    reset_flash_failure();
+    const bool committed = ready && FlashMemory_Handler::commitPersistentWriteTransaction();
+    const size_t range_mutations = flash_mutation_count;
+    rp2350_fs_test_reset_persistent_transaction_state();
+    ready = committed && range_mutations != 0 && fs_init() == 0 &&
+            FlashMemory_Handler::getPersistentField_Byte(scalar) == 0x22 &&
+            array_is_new();
+    expect(ready, "non_atomic_array_range_commit_baseline");
+
+    bool every_cut_valid = ready;
+    size_t range_cut_count = 0;
+    size_t partial_count = 0;
+    for (size_t cut = 0; every_cut_valid && cut <= range_mutations; ++cut) {
+      fake_flash = committed_flash;
+      rp2350_fs_test_reset_persistent_transaction_state();
+      reset_flash_failure();
+      if (fs_init() != 0 || !stage_update()) {
+        every_cut_valid = false;
+        break;
+      }
+      reset_flash_failure(cut < range_mutations ? cut
+                                                : static_cast<size_t>(-1));
+      const bool commit_ok = FlashMemory_Handler::commitPersistentWriteTransaction();
+      reset_flash_failure();
+      rp2350_fs_test_reset_persistent_transaction_state();
+      if (fs_init() != 0) {
+        every_cut_valid = false;
+        break;
+      }
+      const uint8_t recovered_scalar =
+          FlashMemory_Handler::getPersistentField_Byte(scalar);
+      const bool scalar_valid = recovered_scalar == 0x11 || recovered_scalar == 0x22;
+      const bool complete_new = recovered_scalar == 0x22 && array_is_new();
+      if (!scalar_valid || !array_state_valid() || (commit_ok && !complete_new)) {
+        every_cut_valid = false;
+        break;
+      }
+      if (!array_is_new() && !array_is_old()) ++partial_count;
+      ++range_cut_count;
+      if (!stage_update() || !FlashMemory_Handler::commitPersistentWriteTransaction()) {
+        every_cut_valid = false;
+        break;
+      }
+      rp2350_fs_test_reset_persistent_transaction_state();
+      if (fs_init() != 0 ||
+          FlashMemory_Handler::getPersistentField_Byte(scalar) != 0x22 ||
+          !array_is_new()) {
+        every_cut_valid = false;
+      }
+    }
+    rp2350_fs_test_reset_persistent_transaction_state();
+    std::fprintf(stderr, "non_atomic_array_cuts=%zu partial_arrays=%zu\n",
+                 range_cut_count, partial_count);
+    expect(every_cut_valid && range_cut_count > range_mutations,
+           "non_atomic_array_range_cuts_preserve_valid_values_and_retry");
+  }
+
+  {
+    using jcvm::FlashMemory_Handler;
     constexpr jcvm::fs::Tag scalar{3, {0xf2, 0x80, 0x01}};
     constexpr jcvm::fs::Tag array{3, {0xf2, 0x80, 0x02}};
     constexpr auto byte_array_type = jcvm::FieldType::FIELD_TYPE_ARRAY_BYTE;

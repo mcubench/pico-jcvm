@@ -432,7 +432,9 @@ for formal applicability and judgments.
   append/replay cuts passed with read-only recovery and usable retry
   (`20261213-0941-nvm-paired-journal-cuts`). The native applet scalar/array
   begin/commit path also passed 257 commit cuts with old-state retry
-  (`20261213-1042-nvm-applet-transaction-cuts`). Extend the
+  (`20261213-1042-nvm-applet-transaction-cuts`). Non-atomic array ranges passed
+  257 cuts with valid old/new/mixed-element acceptance and full retry; no mixed
+  array occurred (`20261213-1052-nvm-nonatomic-array-cuts`). Extend the
   [recovery matrix](docs/security/nvm-recovery-model.md) for paired journal
   cuts, applet commit and allocation, non-atomic operations, PIN charging
   and secure-channel ordering. Coordinate INSTALL with DR-09-INSTALL and

@@ -51,7 +51,7 @@ interruption on a token.
 | Multi-record filesystem snapshot | Cut model: `filesystem_1000_randomized_multi_record_power_cuts_are_atomic`; CRC fallback to the previous generation | — | same | Hardware |
 | Applet transaction (begin/commit/abort) | Cut model: 257 cuts through the native begin/commit API cover a scalar and atomic array update, including post-commit; functional rollback covers fields, arrays, created objects and nested commits | Every old-state transaction commits on retry; failed promotion and alias writes retry the same live object | `applet_transaction_every_commit_power_cut_is_atomic_and_retries`, `tools/test-rp2350-fs-overlay`, `tools/test-persistent-transaction` | Created-object and alias graphs are functional rather than separately cut-modeled; hardware |
 | Transaction capacity and allocation | Functional: snapshot allocation/growth failure keeps commit capacity | — | `snapshot_allocation_failure_*`, `snapshot_growth_failure_*` | — |
-| Non-atomic copy/fill | Functional: survives an overlapping atomic write and abort | — | `non_atomic_array_range_survives_overlapping_atomic_write_and_abort`; scratch-allocation injection (`tools/test-scratch-alloc-vpcd`) | A partial result after a tear is permitted (AGENTS.md); not modeled |
+| Non-atomic copy/fill | Cut model: 257 native range-commit cuts accept old, new or mixed old/new elements after a tear and require a complete new value after reported success; none of the cuts produced a mixed array | Every cut retries to the complete new value; overlapping atomic-write abort control remains functional | `non_atomic_array_range_cuts_preserve_valid_values_and_retry`, `non_atomic_array_range_survives_overlapping_atomic_write_and_abort`; scratch-allocation injection (`tools/test-scratch-alloc-vpcd`) | Partial results are permitted but not observed in this journal-backed case; hardware |
 | INSTALL journal | Cut model: `install_journal_clear_1000_power_cuts_recover_old_or_cleared_state`; functional journal commit/rollback/erase | Lifecycle recovery removes unenabled staged loads | `tools/test-rp2350-fs-overlay`, `tools/test-install-failure-inventory-vpcd` | Full INSTALL under cuts: DR-09-INSTALL |
 | Package DELETE | Cut model: `package_delete_compaction_recovers_atomically_after_power_cuts`; transactional prefix delete restores after partial erase | `lifecycle_recovery_finishes_package_delete_after_filesystem_commit` | same | Hardware |
 | Persistent reclamation (GC) | Cut model: `persistent_reclamation_1000_power_cuts_recover_old_or_clean_state_and_retry` | Retry after recovery is part of that case | same | Hardware |
@@ -77,6 +77,9 @@ interruption on a token.
   (`20261213-1042-nvm-applet-transaction-cuts`). Created-object and alias-graph
   transaction behavior remains functional evidence rather than a separate cut
   model.
+- Non-atomic array-range cuts accept the contract's permitted element mix;
+  this journal-backed implementation recovered whole old/new arrays in all 257
+  cases (`20261213-1052-nvm-nonatomic-array-cuts`).
 - Not modeled: a cut between the OwnerPIN charge and the comparison, and a cut
   during the GP-03 counter update. Those are single durable tag writes, so the
   primitive model covers the write but not the ordering around it.
