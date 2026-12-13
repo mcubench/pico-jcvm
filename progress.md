@@ -49266,3 +49266,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Nine more ROM Java bodies are gone and their behaviour is checked through an applet.
 - Decision: No failing-first (behaviour-preserving; the Java body gave the same answers). `Signature$OneShot.getLength` was left in Java: its native throws on an uninitialised key, so it needs a keyed fixture. Hardware run recorded separately; no persistence change. Independent review remains.
 - Artifacts/logs: none
+
+## 2026-12-14 Hardware run of the native OneShot getters
+
+- Step-Id: `20261214-0110-native-oneshot-getters-hardware`
+- Task: PROFILE-01 · INV-03, physical evidence
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: Evidence record only.
+- Validation: Clean detached worktree of `5d1bb44f`, reader `Pico 2 CHOUPI CCID [JCVM CCID] (22A9DEAAA3D09795) 03 00`. `./tools/build arm --profile max_crypto` normal, no C/C++ warnings; `./tools/cycle choupi --profile max_crypto --chipid 22A9DEAAA3D09795` `CYCLE:PASS`, UF2 SHA-256 `3ab1a1a7582f63545c41124430735998628cc55350838b0d8b6080f658c15b44`. `tools/test-exception-field-physical`: `TEST:SUMMARY pass=23 fail=0`, `ONESHOT_GETTERS 9000 07`, cleanup PASS. `tools/test-symm-crypto-pcsc` (host side from the main checkout after `tools/build-symm-crypto-probe`): `TEST:SUMMARY pass=2208 fail=0`, transient cipher lifecycle pass.
+- Result: The nine native OneShot getters return the expected values on the token and the symmetric-crypto physical suite still passes.
+- Decision: The token now runs the `5d1bb44f` image. Independent review remains.
+- Artifacts/logs: `artifacts/logs/cycle-choupi-20261213T231129Z.log`, `artifacts/logs/clean-checkout-5d1bb44f-build-provenance.txt`, the `exception-field-physical` and `symm-crypto` logs of this run
