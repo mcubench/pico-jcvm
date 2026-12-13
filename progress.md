@@ -48426,3 +48426,12 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `tools/test-cap-native-opcode-policy` passes 5/5; instruction boundaries pass 26/26 plus 100,000 deterministic malformed inputs; the CAP parser passes 4,231 checks over 100,000 fuzz inputs and 48 corpus files. Bytecode PC bounds pass 27/27, method header/body suites pass 7/7 and 12/12, and all 978 concrete methods in 11 deployed CAPs have zero clamps, out-of-range targets, misaligned targets or legacy subroutines. Telemetry field-read inspection covers 181 blocks with zero unguarded reads. `tools/test-persistent-transaction` reports `TEST:SUMMARY fail=0`, including runtime instance-field kinds and int-word pairing. The host parser target emitted its existing ignored-qualifier warnings; no production source changed. Fixture and security checks passed in the immediately preceding CAPIN-06 closure.
 - Result: RV-28's standalone review is closed without claiming complete bytecode verification. CAPIN-01 owns Descriptor-free exact method starts and legacy/physical restore gaps, CAPIN-08 owns remaining untaken branch/handler admission, and HARD-01 owns remaining fuzz, caller-state and private-operation work. Descriptor-free first-store declared-type checking remains explicitly unavailable. Existing normal/diagnostic physical exception-field evidence covers byte, short, int and reference first fields with recovery; existing malformed-CAP physical evidence remains scoped to its recorded cases. No new hardware run or persistence change applies.
 - Artifacts/logs: `artifacts/logs/rv28-persistent-transaction.log`; rerunnable `tools/test-cap-{native-opcode-policy,instruction-boundaries,parser,bytecode-pc-bounds,method-bounds,method-body-bounds,method-body-deploy-caps}` and `tools/test-telemetry-field-reads`; prior physical evidence in `20261212-0937-rv30-exception-field-physical` and `20261212-0949-capin05-receiver-physical`.
+
+## 2026-12-13 Claim RV-01 recovery review 1 minute
+
+- Step-Id: `20261213-1333-rv01-review`
+- Task: RV-20261106-01 · HARD-01 · interpreter recovery and caller state
+- When: 2026-12-13 13:33 CET
+- Model: `Kimi`
+- Change: Claim the unowned P1 independent review of opcode-fetch containment, controlled malformed-CAP recovery and caller locals/root preservation around frame overflow. No validation result is claimed by this record.
+- Result: TODO.md marks the review in progress so parallel sessions select other work.
