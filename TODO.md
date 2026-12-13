@@ -777,8 +777,9 @@ without changing independent or formal verdicts.
   were not roots (`Context::visitRootReferences`). Owner chose option A
   (`20261213-2200-dr10-option-a`): foreign `Object[]` entries now persist as
   owner-qualified aliases. On VPCD the cold probe passes with and without GC and
-  the full SIO suite passes. Open: normal-image physical rerun of both probe
-  variants, a profiling-build `sync_bytes`/`journal_bytes` measurement for the
+  the full SIO suite passes. Physical 22A9 (`20261213-2230-dr10-cold-root-physical`,
+  not a clean-HEAD image): both variants pass with cleanup. Open: clean-checkout
+  rerun, a profiling-build `sync_bytes`/`journal_bytes` measurement for the
   new array-entry writes, and independent review for `SEC_INV_005`.
 - [x] **DR-12-THROW-RESERVE · RV17-OOM · SEC_INV_015 / SEC_INV_017.**
   Independent review and correction completed (`20261213-0755-dr12-throw-review`,

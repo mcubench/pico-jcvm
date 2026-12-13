@@ -48728,3 +48728,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The previously red cold foreign-root probe is green on VPCD.
 - Decision: The change adds persistent writes for foreign array entries, so `CHOUPI:FS_APDU` `sync_bytes`/`journal_bytes` must still be measured on a profiling build, and the probe rerun on a normal-image token; neither was done here. Independent review of SEC_INV_005 is still required.
 - Artifacts/logs: `artifacts/logs/sio-cross-aid-vpcd-*.log` (latest runs)
+
+- Step-Id: `20261213-2230-dr10-cold-root-physical`
+- Task: DR-10-COLD-GC · CTX-01 · INV-15 / SEC_INV_005
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: None. Physical run of the cold foreign-root probe on the pushed source (`a6bb3d61`, option A).
+- Validation: Token `22A9DEAAA3D09795`, reader `Pico 2 CHOUPI CCID [JCVM CCID] (22A9DEAAA3D09795) 03 00`. `./tools/build arm --profile max_crypto` (normal mode; no C/C++ warnings, only Java Card converter messages) then `./tools/cycle choupi --profile max_crypto --chipid 22A9DEAAA3D09795` gave `CYCLE:PASS` with `TEST:PASS choupi_runtime`. The wrapper's identity check logged UF2 SHA-256 `2855640f42283868afe00cfd7ffa35a7e477c13ca8057bfdb41141c5ea839a3b`, build ID `2DB352E1760CFA7406BBA158E3723FBE`, `cplc_source_id=0xA6BB3D619C7112F1`. `SIO_CROSS_AID_COLD_GC_TEST=1` passed 1 + 5 APDUs (store 6B40, validate-and-clear 6A6C, collect 6A6D, read 6A6F, clear 6A70, empty 6A6E) with `SIO_PHYSICAL:CLEANUP result=PASS`. The `control` (no GC) run passed 1 + 4 APDUs with cleanup.
+- Result: The cold foreign-root probe is green on hardware, with and without GC, on the first physical run since the fix.
+- Decision: The worktree held the other session's uncommitted PROFILE-01 edits (`jni.cpp`, `bc_invoke.cpp`) when this image was built, so it is not a clean-HEAD image. Repeat on a clean checkout for acceptance. The profiling `sync_bytes`/`journal_bytes` measurement and independent SEC_INV_005 review remain open.
+- Artifacts/logs: `artifacts/logs/cycle-choupi-20261213T200118Z.log`, `artifacts/logs/sio-cross-aid-physical-20261213T200156Z.log` (GC), `artifacts/logs/sio-cross-aid-physical-20261213T200216Z.log` (control)
