@@ -204,7 +204,7 @@ void charge_persistent_snapshot(PersistentWriteSnapshot &snapshot) {
   persistent_write_transaction_used_bytes = static_cast<uint32_t>(next_used);
 }
 
-void snapshot_persistent_tag(const fs::Tag &tag) {
+void snapshot_persistent_tag(const fs::Tag &tag) try {
   if (persistent_write_recovery_required) {
     throw Exceptions::IOException;
   }
@@ -221,6 +221,7 @@ void snapshot_persistent_tag(const fs::Tag &tag) {
     }
   }
 
+  const RecoverableAllocationScope allocation_scope;
   PersistentWriteSnapshot snapshot;
   snapshot.tag = tag;
   snapshot.existed = fs_exists(tag.value, tag.len) != 0;
@@ -242,6 +243,8 @@ void snapshot_persistent_tag(const fs::Tag &tag) {
     persistent_write_snapshots.pop_back();
     throw;
   }
+} catch (const std::bad_alloc &) {
+  throw Exceptions::FullMemoryException;
 }
 
 void preserve_non_atomic_array_byte_in_snapshot(const fs::Tag &tag,

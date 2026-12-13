@@ -53,7 +53,7 @@ def main() -> int:
     parser.add_argument("--timeout", type=float, default=300)
     parser.add_argument("--log", type=Path)
     parser.add_argument(
-        "--case", type=int, action="append", choices=range(1, 205),
+        "--case", type=int, action="append", choices=range(1, 206),
         help="run only this numbered APDU case; may be repeated",
     )
     parser.add_argument(
@@ -409,6 +409,9 @@ def main() -> int:
                     cases += ((131, b"\xff\xff", "read back oversized ArrayLogic writes"),)
                 if args.case and 204 in args.case:
                     cases += ((204, b"", "RV-17 object graph build, collect, walk and drop"),)
+                if args.case and 205 in args.case:
+                    cases += ((205, b"\x00\x01" if args.restore_existing else b"\x1f\x01",
+                               "RV-05 failed persistent fields preserve the committed state"),)
                 if args.case and 203 in args.case:
                     cases += ((203, b"", "RV-19 maximum-length persistent Util copy and fill"),)
                 if args.restore_existing and args.case and 200 in args.case:
@@ -495,6 +498,12 @@ def main() -> int:
                     else cases
                 )
                 for p1, expected, label in selected_cases:
+                    if p1 == 205 and args.restore_existing:
+                        restored = exchange(connection, bytes((0x80, 0, p1, 1, 0)), label)
+                        if restored != expected:
+                            raise RuntimeError(f"{label}: expected {expected.hex()}, got {restored.hex()}")
+                        print(f"TEST:PASS {label}", flush=True)
+                        continue
                     if p1 == 187 and (args.inject_ownerpin_session_alloc or
                                       args.inject_ownerpin_restore):
                         # Both faults: SystemException NO_RESOURCE, the attempt

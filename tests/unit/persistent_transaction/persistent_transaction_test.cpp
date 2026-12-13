@@ -1832,7 +1832,7 @@ int main() {
     persistent_transaction_test::instance_field_count = 0;
   }
   {
-    persistent_transaction_test::instance_field_count = 2;
+    persistent_transaction_test::instance_field_count = 3;
     jcvm::Heap heap(7);
     const auto instance_tag =
         jcvm::FlashMemory_Handler::getAppletInstanceTag(0x78, 2, 3);
@@ -1867,6 +1867,39 @@ int main() {
     expect(loaded && began && failed_write && cache_unchanged_before_abort &&
                aborted && storage_unchanged,
            "failed_persistent_int_write_keeps_both_words_canonical");
+
+    using jcvm::FlashMemory_Handler;
+    namespace tx = persistent_transaction_test;
+    const auto short_tag = FlashMemory_Handler::computeTag(instance_tag, 2);
+    FlashMemory_Handler::setPersistentField_Short(short_tag, 0x11);
+    const bool ready = instance.getField_Int(0) == original_value &&
+                       instance.getField_Short(2) == 0x11 &&
+                       FlashMemory_Handler::beginAppletWriteTransaction();
+    instance.setField_Short(2, 0x22);
+    const auto capacity = FlashMemory_Handler::unusedCommitCapacity();
+    tx::allocation_failure_injected = false;
+    tx::allocations_before_failure = 0;
+    bool recoverable_failure = false;
+    try {
+      instance.setField_Int(0, static_cast<jcvm::jint_t>(0x76543210));
+    } catch (jcvm::Exceptions exception) {
+      recoverable_failure = exception == jcvm::Exceptions::FullMemoryException;
+    } catch (const std::bad_alloc &) {
+      // The VM cannot dispatch a raw allocation failure as a Java exception.
+    }
+    tx::allocations_before_failure = -1;
+    expect(ready && tx::allocation_failure_injected && recoverable_failure &&
+               FlashMemory_Handler::unusedCommitCapacity() == capacity &&
+               instance.getField_Int(0) == original_value &&
+               instance.getField_Short(2) == 0x22,
+           "failed_int_snapshot_allocation_preserves_cache_and_prior_write");
+    const bool committed = FlashMemory_Handler::commitPersistentWriteTransaction();
+    const bool reopened = fs_init() == 0;
+    jcvm::Heap restored_heap(7);
+    jcvm::JC_Instance restored(restored_heap, 2, 3, instance_tag);
+    expect(committed && reopened && restored.getField_Int(0) == original_value &&
+               restored.getField_Short(2) == 0x22,
+           "commit_and_reopen_after_failed_int_snapshot_allocation");
     persistent_transaction_test::instance_field_count = 0;
   }
   {

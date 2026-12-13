@@ -78,6 +78,7 @@ public final class JCTransactionProbe extends Applet {
       (byte)0xDF, (byte)0x5B, (byte)0xB8, (byte)0x1C, (byte)0xE8, (byte)0x1E, (byte)0x06, (byte)0x26, (byte)0xFB, (byte)0x45, (byte)0xA8, (byte)0x94, (byte)0x4F, (byte)0xD4, (byte)0x0F, (byte)0x31, (byte)0xB2, (byte)0x5E, (byte)0x68, (byte)0x16, (byte)0xD6, (byte)0xD4, (byte)0x99, (byte)0xC1, (byte)0xAB, (byte)0x90, (byte)0x49, (byte)0x29, (byte)0x00, (byte)0x63, (byte)0x5E, (byte)0x66};
   private short[] memoryProbeWords;
   private byte value = 0x11;
+  private int rejectedWriteInt;
   private byte selectCount;
   private byte deselectCount;
   private byte lastSelectWasReselect;
@@ -3136,6 +3137,50 @@ public final class JCTransactionProbe extends Applet {
           if (JCSystem.isObjectDeletionSupported()) JCSystem.requestObjectDeletion();
         }
         Util.setShort(buffer, (short)0, seen);
+        length = 2;
+        break;
+      }
+      case (byte)205: {
+        byte result = 0;
+        if (buffer[ISO7816.OFFSET_P2] == 0) {
+          value = 0x11;
+          rejectedWriteInt = 0x12345678;
+          scratchB = transactionSmallArray;
+          scratchA = new byte[1];
+          // Measure the snapshot overhead using the same two array writes.
+          JCSystem.beginTransaction();
+          transactionSmallArray[0] = 0x31;
+          scratchA[0] = 1;
+          short fillerLength = (short)(JCSystem.getUnusedCommitCapacity() + 1);
+          JCSystem.abortTransaction();
+          scratchA = new byte[fillerLength];
+
+          JCSystem.beginTransaction();
+          transactionSmallArray[0] = 0x31;
+          scratchA[0] = 1;
+          if (JCSystem.getUnusedCommitCapacity() == 0) result |= 0x10;
+          try {
+            value = 0x22;
+          } catch (TransactionException e) {
+            if (e.getReason() == TransactionException.BUFFER_FULL) result |= 1;
+          }
+          try {
+            rejectedWriteInt = 0x76543210;
+          } catch (TransactionException e) {
+            if (e.getReason() == TransactionException.BUFFER_FULL) result |= 2;
+          }
+          try {
+            scratchB = transactionOtherArray;
+          } catch (TransactionException e) {
+            if (e.getReason() == TransactionException.BUFFER_FULL) result |= 4;
+          }
+          if (value == 0x11 && rejectedWriteInt == 0x12345678 &&
+              scratchB == transactionSmallArray) result |= 8;
+          JCSystem.commitTransaction();
+        }
+        buffer[0] = result;
+        buffer[1] = (byte)(value == 0x11 && rejectedWriteInt == 0x12345678 &&
+            scratchB == transactionSmallArray && scratchB[0] == 0x31 ? 1 : 0);
         length = 2;
         break;
       }
