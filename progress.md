@@ -49290,3 +49290,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Two more ROM Java bodies are gone, checked through an applet.
 - Decision: No failing-first (behaviour-preserving). Hardware run recorded separately; no persistence change. Independent review remains.
 - Artifacts/logs: none
+
+## 2026-12-14 Hardware run of the native InitializedMessageDigest OneShot getters
+
+- Step-Id: `20261214-0210-native-imd-oneshot-hardware`
+- Task: PROFILE-01 · INV-03, physical evidence
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: Evidence record only.
+- Validation: Clean detached worktree of `add260eb`, reader `Pico 2 CHOUPI CCID [JCVM CCID] (22A9DEAAA3D09795) 03 00`. `./tools/build arm --profile max_crypto` normal, no C/C++ warnings; `./tools/cycle choupi --profile max_crypto --chipid 22A9DEAAA3D09795` `CYCLE:PASS`, UF2 SHA-256 `3bb211c0a1e7999cc03384dfb9bb779b707594538daf4f2ac583a9f4d21455be`. `tools/test-exception-field-physical`: `TEST:SUMMARY pass=23 fail=0`, `ONESHOT_GETTERS 9000 0F`, cleanup PASS.
+- Result: The initialized-digest OneShot getters return the expected values on the token.
+- Decision: The token now runs the `add260eb` image. The symmetric-crypto physical suite was not rerun for this two-method change (it passed on the previous image). Independent review remains.
+- Artifacts/logs: `artifacts/logs/cycle-choupi-20261213T232216Z.log`, `artifacts/logs/exception-field-physical-20261213T232246Z.log`, `artifacts/logs/clean-checkout-add260eb-build-provenance.txt`
