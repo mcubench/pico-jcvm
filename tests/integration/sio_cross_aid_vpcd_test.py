@@ -2057,6 +2057,14 @@ def main() -> int:
                      "externalAccess native preserves the caller CryptoException reason"),
                     ("805A060000", "6B769000",
                      "externalAccess receiver preserves Object.equals identity"),
+                    ("805A070000", "6B789000",
+                     "foreign client cannot use a private service checksum"),
+                    ("805A080000", "6B779000",
+                     "foreign client uses an externalAccess service checksum"),
+                    ("805A090000", "6B7A9000",
+                     "foreign client cannot use a private service cipher"),
+                    ("805A0A0000", "6B799000",
+                     "foreign client uses an externalAccess service cipher"),
                 ):
                     response = vpcd.exchange(connection, bytes.fromhex(command), label)
                     if response != bytes.fromhex(expected):

@@ -20,9 +20,9 @@ images remains scoped to those images.
   private denial, shared access and reset restore
   (`358f20c8`, corrected in `d88ae41c`). Independent review of the correction
   remains open. Same-CAP isolation, SIO, saved-root rollback, and frame/operand
-  recovery have scoped evidence. The cold foreign-root read returns `6F00`
-  with and without GC after restart, so restored-root recovery remains open
-  (`9a77d13c`).
+  recovery have scoped evidence. The cold foreign-root read passes with and
+  without GC on VPCD and on a clean-checkout physical image
+  (`20261213-2330-dr10-clean-checkout`); independent `SEC_INV_005` review remains.
 
 ## P0 — Release blockers
 
@@ -49,9 +49,11 @@ images remains scoped to those images.
    array as the sole durable root. Run the current-candidate physical
    controls and obtain independent judgment for `SEC_INV_001/002`.
    [REV6-A1](TODO.md#rev6-a1) · [Firewall tasks](TODO.md#ctx-01) · [Daily review follow-ups](TODO.md#daily-review-follow-ups)
-   - [ ] Under `CTX-01`, add a direct foreign-context crypto API contract
+   - [x] Under `CTX-01`, add a direct foreign-context crypto API contract
      test for `externalAccess=true` and the corresponding private-object
-     restriction. Verify the documented outcomes for both flag values
+     restriction (digest, checksum and cipher; `20261213-2345-ctx01-direct-contract`;
+     Signature, KeyAgreement and InitializedMessageDigest direct cases stay in
+     TODO.md `CTX-01`). Verify the documented outcomes for both flag values
      separately from the existing SIO owner-context lifecycle test.
      [Kimi review](KIMI_REVIEW.md#aa409ef769e9cce7185479f0cb4db88718e9c2eb--external-access-crypto-factories)
    - [x] Under `RV-47`, extend the saved-root abort regression to cover a

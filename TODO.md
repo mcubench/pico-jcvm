@@ -398,6 +398,10 @@ reconnect repeat passed on `683cb68b`).
   does this through SIO); automatic owner restoration remains open. Independent
   re-review found no concrete defects in the correction; the two fail-closed
   functional limitations above remain.
+  Direct contract extended (`20261213-2345-ctx01-direct-contract`, VPCD only):
+  a foreign client is denied a private Checksum and Cipher and uses the
+  `externalAccess=true` ones, alongside the digest cases. The direct cases for
+  Signature, KeyAgreement and InitializedMessageDigest and a physical rerun remain.
 - [ ] Finish firewall/SIO/proxy acceptance across foreign-value consumers, GC/reset/DELETE roots, stale owners and physical same-CAP/multipackage lifecycle. Include unchanged upstream Multi CAP coverage where available.
   Validated (`20261213-0921-ctx01-upstream-multi`): unchanged upstream Multi
   VPCD passes 48/48. Normal 07E7 c08437f5 passes duplicate/fresh INSTALL,
@@ -755,7 +759,9 @@ without changing independent or formal verdicts.
   syncs 12,288 (journal 768). Open: tear with the nested level open (power-cut
   rig).
 - [ ] **DR-10-COLD-GC · REV6-B9 / CTX-01 · INV-15 / SEC_INV_005.**
-  **In progress (Kimi, 2026-12-13; superseding the stale Codex claim).** Diagnose
+  Fixed by option A, a reclaim-scan alias keep and live alias roots
+  (`20261213-2200-dr10-option-a`); physical and clean-checkout runs pass. Only
+  independent `SEC_INV_005` review remains. Earlier note: diagnose
   the red restored foreign-root/PIN-state control, then finish cold-GC coverage.
   Extend physical coverage to a durable foreign array as the sole root for a
   native-session target. After cold restart and session initialization, verify

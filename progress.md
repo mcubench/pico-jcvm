@@ -48768,3 +48768,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The probe is green on hardware from a clean source tree, closing the clean-checkout gap left by \`20261213-2230-dr10-cold-root-physical\`.
 - Decision: The first worktree attempt linked the submodules by symlink and the build refused it; the second lacked the nested submodules; both were removed with the main checkout's submodules untouched. The worktree was removed afterwards. Still open: independent SEC_INV_005 review and the Java Card converter messages are not compiler warnings.
 - Artifacts/logs: \`artifacts/logs/cycle-choupi-20261213T201605Z.log\`, \`artifacts/logs/sio-cross-aid-physical-20261213T201639Z.log\` (GC), \`artifacts/logs/sio-cross-aid-physical-20261213T201657Z.log\` (control), \`artifacts/logs/clean-checkout-34450952-build-provenance.txt\`
+
+- Step-Id: `20261213-2345-ctx01-direct-contract`
+- Task: CTX-01 · INV-19 / SEC_INV_001/002
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: Extend the direct foreign-context `externalAccess` contract from digest to Checksum and Cipher. The service fixture gains `makeExternalAccessChecksum` and `makeExternalAccessCipher`, the contract interface declares them, and the client's `805A07..0A` cases check that a private object throws `SecurityException` and an `externalAccess=true` object answers `getAlgorithm()` correctly. Also corrected the stale cold foreign-root sentence in TODO_v04.md and the stale in-progress claim on DR-10-COLD-GC.
+- Validation: `SIO_CROSS_AID_TEST_EXTERNAL_ACCESS_CONTRACT=1` on VPCD: 7/7, including the four new cases (6B78, 6B77, 6B7A, 6B79). Full `./tools/test-sio-cross-aid-vpcd`: 35/35, 11/11, 1/1. The emulator was built with the other session's uncommitted PROFILE-01 edits in the worktree (jni.cpp, bc_invoke.cpp, util_array_ops.hpp).
+- Result: The new cases pass on the first run, so they document existing behaviour; they were not seen red.
+- Decision: VPCD only; no physical run. Signature, KeyAgreement and InitializedMessageDigest direct cases are not covered. Independent review is still needed for SEC_INV_001/002.
+- Artifacts/logs: none saved

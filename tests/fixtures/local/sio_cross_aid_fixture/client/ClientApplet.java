@@ -899,7 +899,26 @@ public final class ClientApplet extends Applet {
       boolean external = buffer[2] != 0;
       Object[] transfer = (Object[]) JCSystem.makeGlobalArray(
           JCSystem.ARRAY_TYPE_OBJECT, (short) 1);
-      if (buffer[2] == 4 || buffer[2] == 5) {
+      if (buffer[2] >= 7) {
+        // 7/8 Checksum and 9/10 Cipher, private then externalAccess.
+        boolean checksum = buffer[2] <= 8;
+        boolean open = (buffer[2] & 1) == 0;
+        if (checksum) ((Probe) shareable).makeExternalAccessChecksum(transfer, open);
+        else ((Probe) shareable).makeExternalAccessCipher(transfer, open);
+        try {
+          byte algorithm = checksum ? ((Checksum) transfer[0]).getAlgorithm()
+                                    : ((Cipher) transfer[0]).getAlgorithm();
+          boolean right = algorithm == (checksum ? Checksum.ALG_ISO3309_CRC16
+                                                 : Cipher.ALG_AES_BLOCK_128_ECB_NOPAD);
+          result = open && right ? (short) (checksum ? 0x6B77 : 0x6B79)
+                                 : (short) 0x6F0D;
+        } catch (SecurityException denied) {
+          result = open ? (short) 0x6F0E
+                        : (short) (checksum ? 0x6B78 : 0x6B7A);
+        } finally {
+          transfer[0] = null;
+        }
+      } else if (buffer[2] == 4 || buffer[2] == 5) {
         ((Probe) shareable).makeExternalAccessSignature(transfer);
         try {
           Signature signature = (Signature) transfer[0];
