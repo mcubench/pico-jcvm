@@ -95,6 +95,7 @@ normal image where practical. Measure before optimizing.
 ### CAPIN-06
 
 - [ ] Independently review admission and runtime dispatch coverage. Retain the identity and scope of the ECTester evidence and resolve its fixture pin before treating it as release evidence.
+  **In progress (Kimi, 2026-12-13, `20261213-1310-capin06-fixtures`) for ECTester fixture pinning and evidence review.**
 
 ### CAPIN-07
 

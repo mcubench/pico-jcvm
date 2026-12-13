@@ -48365,3 +48365,12 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: On the telemetry max_crypto PC build, all seven receiver CAPs reported exact `status=6F00 exception=29` at their crafted opcodes (`8C`, `8B`, `8E`, `85`, `85`, `89`, `8E`) with seven APDU/recovery checks each. The valid nargs control passed on telemetry and on the restored normal PC build. The generator regression failed before the fix by accepting failed generation; final-cleanup regressions cover retained packages, matcher errors and valid absence. The suite now passes 36/36, the real generator reports `GENERATOR:PASS load=36 runtime=1 receiver=7 install=1`, ECTester result tests pass 6/6, fixture verification passes 102 files, security metadata reports zero errors, and Bash/diff checks pass. The receiver/runtime reviewer and the oracle reviewer both returned clean scoped verdicts after the fixes.
 - Result: CAPIN-05 independent review is closed. Existing normal max_crypto physical evidence remains valid for the cases it records: 36 LOAD rejections, one runtime case, seven receiver cases, one INSTALL rejection, a valid control and recovery. The physical log predates the new generator-count and final-listing gates; those harness changes were not rerun on hardware because another session's monitor was active, so no new physical acceptance is claimed.
 - Artifacts/logs: `artifacts/logs/capin05-review-{build-pc-telemetry,receiver-vpcd,build-pc-normal,normal-control-vpcd}.log`, `artifacts/logs/cap-malformed-oracle-review.log`; prior physical evidence in `artifacts/logs/cap-malformed-physical-20261212T084806Z.log` and `20261212-0949-capin05-receiver-physical`.
+
+## 2026-12-13 Claim CAPIN-06 ECTester fixture pinning 1 minute
+
+- Step-Id: `20261213-1310-capin06-fixtures`
+- Task: CAPIN-06 · immutable ECTester fixtures · evidence identity
+- When: 2026-12-13 13:10 CET
+- Model: `Kimi`
+- Change: Claim the unowned P1 review of ECTester admission/runtime evidence and its unresolved CAP/reader fixture pin. No validation result is claimed by this record.
+- Result: TODO.md marks the review in progress so parallel sessions select other work.
