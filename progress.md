@@ -48325,3 +48325,12 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Change: Record integrated merge commit `621c9d408ef07380e504b8a3497c74b751e8b5ad` for the completed wrapper cleanup. No source or evidence claim changed.
 - Validation: The merge commit's trailers were present, but `tools/check-step-metadata` cannot see an added progress record through its default merge diff. This non-merge continuity record supplies the required scoped commit/progress linkage without amending the integrated commit.
 - Result: The implementation and closure evidence remain in `20261213-1105-dr12-wrapper-fix`; this record covers only commit integration.
+
+## 2026-12-13 Claim CAPIN-03 independent review 1 minute
+
+- Step-Id: `20261213-1127-capin03-review`
+- Task: CAPIN-03 · frame-owned running-package state · session continuity
+- When: 2026-12-13 11:27 CET
+- Model: `Kimi`
+- Change: Claim the unowned P1 independent review of frame-owned running-package state across nested calls, exceptions, SIO and caller returns. No validation result is claimed by this record.
+- Result: TODO.md marks the review in progress so parallel sessions select other work.
