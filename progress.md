@@ -47881,3 +47881,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `tools/test-rp2350-fs-overlay` passed 187 checks with `non_atomic_array_cuts=257 partial_arrays=0` and `TEST:SUMMARY fail=0`. No new ARM build or hardware cycle applies to this test-only step; normal image `11ab39dca89b48966a46a9b5f709bc3d2543a6d1c03af10441946e086c31056d` remains the last validated physical candidate.
 - Result: all cuts preserved valid old/new element values and all retries committed completely. Although mixed elements were accepted by the oracle as permitted, this journal-backed path produced only whole old/new arrays. Physical tears and PIN/SCP03 charge/result ordering remain open. No persistence implementation changed, so new flash-byte metrics do not apply.
 - Artifacts/logs: `build/tests/unit/rp2350-fs-overlay/non-atomic-array-cuts.log`.
+
+## 2026-12-13 Verify saved SIO return ownership on abort and commit
+
+- Step-Id: `20261213-1043-rv47-saved-root-controls`
+- Task: RV-20261106-47 · SEC_INV_004/005
+- When: 2026-12-13 10:43 CET
+- Model: GPT-6
+- Change: Extend the native transaction regression with saved root return controls for matching and unrelated owners, and commit.
+- Validation: `./tools/test-persistent-transaction` passed, including all three added checks. Security requirements check reported zero errors.
+- Result: Abort cleared the matching explicit foreign root and preserved an unrelated owner's root with the same compact handle. Commit preserved the explicit foreign root.
+- Decision: Add this host evidence to RV-47. Physical candidate controls and independent review remain open.
+- Artifacts/logs: `build/rv47-root-owner-check.log`. No firmware or persistence implementation changed.
