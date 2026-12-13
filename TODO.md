@@ -896,7 +896,7 @@ See the [review](docs/archive/review_20261106.md) and [detailed cases](.agent/ar
 
 - [x] **RV-20261106-01 — Contain opcode-fetch exceptions inside interpreter recovery.** Owner: HARD-01 / RV-20261103-28. Independent review closed (`20261213-1337-rv01-close`): frame lookup, opcode fetch, decode, execution and exception dispatch stay inside the recovery boundary, and bounded unwind preserves the caller. Malformed PC/physical cases return controlled statuses with manager recovery. Normal 07E7 UF2 c08437f5 passed 6/6 depth/retry and nested caller-local/root controls before and after overflow (`20261213-0909-capin04-frame-caller-physical`); current host stack guards pass 32/32 and RMI caller/root checks pass. No new hardware run was required for this review. [R01](docs/archive/review_20261106.md#r01--p1-opcode-fetch-failure-escapes-the-interpreters-exception-boundary)
 
-- [ ] **RV-20261106-02 — Correct nested frame unwinding direction.** Partly covered (`20261213-2520-rv02-nested-dispatch`, claim released). Review nested Java exception dispatch and caller-state coverage. Owner: CTX-01 / HARD-01. Preserve caller PCs/locals/roots when trimming nonzero-depth stacks; cover Java/ISO errors, allocation failure and timeout through multiple nested callbacks. Historical `pop_back()` versus `emplace_front()` defect; current source now uses front removal. [R02](docs/archive/review_20261106.md#r02--p1-nested-failure-cleanup-removes-callers-instead-of-callees)
+- [ ] **RV-20261106-02 — Correct nested frame unwinding direction.** Partly covered (`20261213-2520-rv02-nested-dispatch`). Review nested Java exception dispatch and caller-state coverage. Owner: CTX-01 / HARD-01. Preserve caller PCs/locals/roots when trimming nonzero-depth stacks; cover Java/ISO errors, allocation failure and timeout through multiple nested callbacks. Historical `pop_back()` versus `emplace_front()` defect; current source now uses front removal. [R02](docs/archive/review_20261106.md#r02--p1-nested-failure-cleanup-removes-callers-instead-of-callees)
   The interpreter scope now preserves nested caller AIDs (FW-18). Host
   coverage includes normal returns, reentrant callbacks and C++ exception
   unwinding. Java exception dispatch and physical SIO history remain open.
@@ -911,7 +911,10 @@ See the [review](docs/archive/review_20261106.md) and [detailed cases](.agent/ar
   (`20261213-2555-rv02-three-package-run`): `tests/redteam/review-20261207b-native-sio/run-nested.py`
   passes 215 stages, 0 failures, on the current PC emulator (client, first and
   second server; ISO, Security and array-index exceptions, cold-restart cached
-  abort). Physical SIO history and independent review remain open.
+  abort). Physical 22A9 on a clean-checkout normal image passes a 37-APDU replay of the
+  restart-free prefix with cleanup (`20261213-2710-rv02-nested-physical`,
+  `tools/test-sio-nested-physical`). The stages after a card restart are not replayed
+  physically. Independent review remains open.
 
 - [ ] **RV-20261106-05 — Keep persistent field caches unchanged when a write fails.** Unclaimed (stale Codex claim of 2026-12-11 released 2026-12-13). Owner: PERSIST-03. The host transaction suite now catches a failed reference alias write after staging the replacement array body. It verifies the old reference in cache and durable storage, commit of an earlier scalar write, reclamation of the unlinked array, and restore of both fields from durable records. Continue the scalar/int/reference capacity, allocation and serialization matrix and verify applet-level and physical recovery. Failed integer snapshot allocation now preserves the canonical cache and an earlier short write through commit/reopen; applet case 205 passes fresh and cold restore (`20261213-1643-rv05-snapshot-allocation`). Physical allocation injection remains open. [R05](docs/archive/review_20261106.md#r05--p1-failed-persistent-setters-publish-cache-changes-before-storage-succeeds)
 

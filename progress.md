@@ -48878,3 +48878,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Wrapper and vectors exist.
 - Decision: The vectors come from a PC emulator log, so any physical mismatch is a difference to analyse, not automatically a defect. The stages after the VPCD restart are not replayed.
 - Artifacts/logs: none
+
+- Step-Id: `20261213-2710-rv02-nested-physical`
+- Task: RV-20261106-02 / CAPIN-03 · physical SIO history
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: None. Physical run of `tools/test-sio-nested-physical` (added in `20261213-2700-rv02-nested-physical-wrapper`).
+- Validation: Detached clean worktree of `74b827d3` with submodules at their pins. `./tools/build arm --profile max_crypto`: normal, profiling OFF, no C/C++ warnings. `./tools/cycle choupi --profile max_crypto --chipid 22A9DEAAA3D09795`: `CYCLE:PASS`, UF2 SHA-256 `1a77bb6e70b9a9c9c0a83eb26e81c2baab37d340ea81eb1441cab02e90545adc`. Reader `Pico 2 CHOUPI CCID [JCVM CCID] (22A9DEAAA3D09795) 03 00`; the wrapper identity check matched. Contract LOAD and first, second and client INSTALL passed, `APDU:SUMMARY pass=37 fail=0`, `SIO_NESTED_PHYSICAL:PASS vectors=37`, `SIO_NESTED_PHYSICAL:CLEANUP result=PASS`.
+- Result: Java exception dispatch through three nested cross-AID packages (ISO, Security and array-index exceptions, GC replacement and client-root checks, root-transient abort with deselect) matches the emulator's responses on hardware.
+- Decision: Only the restart-free prefix is replayed; the stages after the VPCD restart (cold-restart cached abort and so on) are not covered physically. One chip, development store. Independent review remains.
+- Artifacts/logs: `artifacts/logs/sio-nested-physical-20261213T205337Z.log`, `artifacts/logs/cycle-choupi-20261213T205303Z.log`, `artifacts/logs/clean-checkout-74b827d3-build-provenance.txt`

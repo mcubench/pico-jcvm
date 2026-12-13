@@ -12,6 +12,10 @@ A live run entry must name the chip, run ID and work. A runner started with
 
 ## Last recorded physical evidence
 
+- 22A9DEAAA3D09795 (reader suffix `03 00`) passed the 37-APDU three-package nested
+  SIO replay with cleanup on a clean-checkout normal max_crypto image of `74b827d3`,
+  UF2 `1a77bb6e…5adc` (`20261213-2710-rv02-nested-physical`). The token now runs it.
+
 - 22A9DEAAA3D09795 ran a diagnostic profiling image of `fe14bcd3` for the REV6-A1
   static-write flash metrics (`20261213-2620-rev6-a1-static-metrics`) and was
   restored to the clean normal max_crypto UF2 `6d791247…efe4` (cycle passed).
