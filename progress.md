@@ -48628,3 +48628,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The constructor keeps its signature and behavior. The physical cycle covered an integrated development image that included the parallel utility exception bindings. The linked inventory was measured before those bindings were added.
 - Decision: Continue the native API migration. The cycle preserved installed storage and provides development evidence.
 - Artifacts/logs: `build/profile01-runtime-bridge-{arm-warm,inventory,cycle}.log`, normal max_crypto UF2 SHA-256 `91c255be2246d8d64ebaa67b157765e173331e3cf2031119998c12c6af7dcd11`.
+
+## 2026-12-13 Migrate utility exception constructors 4m
+
+- Step-Id: `20261213-1817-native-utility-exceptions`
+- Task: PROFILE-01 · INV-03
+- When: '2026-12-13 18:17 CET' - '2026-12-13 18:21 CET'
+- Model: `GPT-6`
+- Change: Bind StringException, TLVException and UtilException constructors to native inherited reason initialization and extend the local RMI regression for UtilException.
+- Validation: 19 support tests and 104 fixture pins passed. ARM max_crypto and the cycle build passed without compiler warnings. The linked ROM reports 344 native and 322 concrete Java signatures including the concurrent RuntimeBridge batch. The full physical cycle passed 18 runtime checks. The combined fixture loaded, but INSTALL returned `6A88` with the String/TLV imports. Cleanup passed. With the UtilException import alone, `807D0000` returned `9000` and the registry was restored.
+- Result: Chip `22A9DEAAA3D09795`, reader suffix `03 00`, normal max_crypto UF2 SHA-256 `01f80566703bc5ee7fa956b24151eb679fd2a8f0449889c7001a81113ad9a879`.
+- Decision: Retain the linked-ROM evidence for String/TLV and the direct physical evidence for UtilException. Package support claims remain governed by the declared profile.
+- Artifacts/logs: `build/profile01-utility-exception-constructors-*.log`, `artifacts/logs/cycle-choupi-20261213T171925Z.log`, `artifacts/logs/rmi-array-physical-20261213T172049Z.log`.

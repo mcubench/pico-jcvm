@@ -12,6 +12,10 @@ A live run entry must name the chip, run ID and work. A runner started with
 
 ## Last recorded physical evidence
 
+- 22A9DEAAA3D09795 (reader suffix `03 00`) passed all 18 runtime checks and the
+  UtilException RMI probe with registry cleanup on normal max_crypto UF2
+  `01f80566…a879` (`20261213-1817-native-utility-exceptions`).
+
 - 22A9DEAAA3D09795 runs integrated normal max_crypto UF2 `91c255be…cd11`.
   The RuntimeBridge development cycle passed all 18 runtime checks
   (`20261213-1815-native-runtime-bridge`).

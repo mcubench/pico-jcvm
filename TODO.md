@@ -210,6 +210,10 @@ recorded evidence as written.
   limitation.
 
 ### PROFILE-01
+- [x] StringException, TLVException and UtilException constructors use native
+  dispatch. The UtilException reason passed the physical RMI probe. String
+  and TLV bindings have linked ROM evidence (`20261213-1817-native-utility-exceptions`).
+
 - [x] The no-op RuntimeBridge constructor uses native dispatch
   (`20261213-1815-native-runtime-bridge`).
 

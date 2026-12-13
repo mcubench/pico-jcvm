@@ -2888,6 +2888,21 @@ void javacard_framework_service_ServiceException_init(jref_t receiver,
   javacard_framework_CardRuntimeException_init(receiver, reason);
 }
 
+void javacardx_framework_string_StringException_init(jref_t receiver,
+                                                     jshort_t reason) {
+  javacard_framework_CardRuntimeException_init(receiver, reason);
+}
+
+void javacardx_framework_tlv_TLVException_init(jref_t receiver,
+                                               jshort_t reason) {
+  javacard_framework_CardRuntimeException_init(receiver, reason);
+}
+
+void javacardx_framework_util_UtilException_init(jref_t receiver,
+                                                 jshort_t reason) {
+  javacard_framework_CardRuntimeException_init(receiver, reason);
+}
+
 jshort_t javacard_framework_CardRuntimeException_getReason(jref_t receiver) {
   return requireFrameworkInstance(
              receiver, ROM_CLASS_EXPORT_TOKEN_JAVACARD_FRAMEWORK_CARDRUNTIMEEXCEPTION)

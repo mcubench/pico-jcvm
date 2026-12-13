@@ -8,6 +8,7 @@ import javacard.framework.service.BasicService;
 import javacard.framework.service.Dispatcher;
 import javacard.framework.service.RMIService;
 import javacard.framework.service.ServiceException;
+import javacardx.framework.util.UtilException;
 
 public final class RmiApplet extends Applet {
   private final Dispatcher dispatcher;
@@ -106,6 +107,13 @@ public final class RmiApplet extends Applet {
       ServiceException service = new ServiceException((short)0xFEDC);
       if (transaction.getReason() != (short)0x1234 ||
           service.getReason() != (short)0xFEDC) {
+        ISOException.throwIt((short)0x6F01);
+      }
+      return;
+    }
+    if (buffer[0] == (byte)0x80 && buffer[1] == (byte)0x7D) {
+      UtilException util = new UtilException((short)0xFEDC);
+      if (util.getReason() != (short)0xFEDC) {
         ISOException.throwIt((short)0x6F01);
       }
       return;
