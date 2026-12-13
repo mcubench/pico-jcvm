@@ -47482,3 +47482,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The setter permits incoming mode under the API contract. The proposed outgoing guard would break callers. The guard was removed before the validated build completed.
 - Decision: Close the state finding on the documented contract. This commit changes a fixture and task evidence only. Physical candidate validation remains separate.
 - Artifacts/logs: `artifacts/logs/build-arm-rmi-arrays-*.log`; focused response recorded above.
+
+## 2026-12-13 Refresh the ARM ROM Java method inventory
+
+- Step-Id: `20261213-0752-rom-api-inventory`
+- Task: PROFILE-01 · INV-03
+- When: '2026-12-13 07:52 CET' - '2026-12-13 07:53 CET'
+- Model: `GPT-6`
+- Change: Keep a rerunnable version of the previous local JCA inventory and refresh the backlog count.
+- Validation: `./tools/build arm --profile max_crypto` succeeded with existing SDK generator warnings. The inventory agrees with the ARM dispatcher header and counts its 316 native cases.
+- Result: 350 concrete Java signatures remain, including five in internal boot and runtime packages. This is a generator inventory. It does not independently decode the linked ROM.
+- Decision: Continue the INV-03 migrations. No sources used by firmware changed in this step.
+- Artifacts/logs: `artifacts/logs/profile01-rom-inventory-{20261213.txt,arm-20261213.log}`; normal development UF2 SHA-256 `0a49029488b75799e16d32a513e3abba5ffc4660b5363fe5d73feba6091aae6e`.
