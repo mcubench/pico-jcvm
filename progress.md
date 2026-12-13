@@ -47421,3 +47421,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Windows chip `4CDA5BC1B136E46A`, reader `Pico2 JCVM CCID 0`, normal ARM max_crypto `683cb68b`, UF2 SHA-256 `37cc7357be57ef4ea469985957c590c96374019801f31965aca50c75007ff423`. The standalone symmetric run repeated in 855 s. The pinned jc305 mixed run took 20,281 s and produced 948 timing blocks, zero reconnects and zero interventions. DF7E boot count stayed 1 and internal-error count stayed 14 across 22,605 workload APDUs and through cleanup. GPPro uninstall took 4.561 s, DELETE returned `9000` in 1.717 s and the registry returned to ISD-only. The focused retry passed three cold replugs in 294.3, 250.3 and 223.0 ms from Windows device arrival to ISD SELECT.
 - Decision: Close the scoped campaign checks. Keep the intermittent arrival timeout diagnosis, full jc305 support parity and separate packaged profile workflows open.
 - Artifacts/logs: `artifacts/results/windows-683cb68b-4cda-20261212/` contains `all_20261212_193132.zip`, `campaign_20261212_182723.zip`, `symmetric_20261212_190250.zip` and `campaign_20261213_070616.zip`.
+
+## 2026-12-13 Accept indirect library closure and reject dependency cycles 13
+
+- Step-Id: `20261213-0658-rv55-indirect-closure`
+- Task: RV-20261106-55 (GP-01 / PROFILE-01 / HARD-01) · indirect dependency and cycle acceptance
+- When: '2026-12-13 06:58 CET' - '2026-12-13 07:11 CET'
+- Model: `Kimi`
+- Change: Add concrete library C (`A000000151000602`) and a B variant whose additional class calls C only from method bytecode. The existing applet A is unchanged. Extend the VPCD import mutation to arbitrary library layouts, then cover absent C, resident C, and a C back-import that closes a B↔C cycle. After the rejected cycle LOAD, load uncorrupted C and complete A's INSTALL in the same card session.
+- Validation: `tools/test-rmi-external-link-vpcd` converted all five CAPs with zero errors/warnings and reported `TEST:SUMMARY pass=10 fail=0`: indirect absent/present INSTALL returned `6A88`/`9000`, the cycle's final LOAD returned `6A80`, and corrected recovery INSTALL returned `9000`. On 07E74C5D7A038DEC (normal max_crypto UF2 `05d9637c653453be816b8f102fb4537d415645a8f6a282f6f6bfe31f246176a9`), the same three scenarios passed through GPPro with identical statuses and `RV55_PHYSICAL:CLEANUP_PASS`. `./tools/fixture-path --verify` passed 102 files.
+- Result: INSTALL follows a real B-method-to-C dependency, rejects it while C is absent, and accepts it after correction. A two-package import cycle is rejected before publication without making the session unusable.
+- Decision: The scoped RV-55 acceptance is complete; no firmware change was needed. Formal fix status remains with the independent reviewer.
+- Artifacts/logs: `artifacts/logs/rmi-external-link-indirect-dependency-*-20261213T0609*.log`; `artifacts/logs/rv55-indirect-closure-gppro-07E7-20261213T061050Z.log`; `build/rmi-external-fixture/physical-absent-install.log`; `build/rmi-external-fixture/physical-cycle-load.log`.

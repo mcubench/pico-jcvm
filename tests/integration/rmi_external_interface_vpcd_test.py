@@ -79,8 +79,7 @@ MISSING_PACKAGE_IMPORT = bytes.fromhex("000107A00000015100FE")
 def contract_with_missing_library_import(
         source: Path, target: Path,
         package_import: bytes = MISSING_PACKAGE_IMPORT) -> None:
-    """Add an otherwise-unused import (minor, major, AID length, AID) to the
-    library package's CAP copy."""
+    """Add an import (minor, major, AID length, AID) to a library CAP copy."""
     with ZipFile(source) as cap:
         files = {name: cap.read(name) for name in cap.namelist()}
     import_name = next(name for name in files if name.endswith("/Import.cap"))
@@ -88,20 +87,21 @@ def contract_with_missing_library_import(
                           if name.endswith("/Directory.cap"))
     imports = bytearray(files[import_name])
     directory = bytearray(files[directory_name])
-    if len(imports) != 24 or imports[:4] != bytes.fromhex("04001502"):
-        raise RuntimeError("contract fixture Import.cap layout changed")
-    if directory[33] != 2:
-        raise RuntimeError("contract fixture Directory import count changed")
+    if len(imports) < 4 or imports[0] != 4 or directory[0] != 2:
+        raise RuntimeError("fixture Import/Directory component layout changed")
+    import_count_offset = len(directory) - 3
+    if (import_count_offset < 0 or
+            directory[import_count_offset] != imports[3]):
+        raise RuntimeError("fixture import counts disagree")
 
-    # Import a package that is absent from the card. The contract library does
-    # not reference it from its Constant Pool, so validation only catches this
-    # when INSTALL checks the complete dependency closure.
+    # The base contract does not reference its added import from the Constant
+    # Pool, so INSTALL must inspect metadata beyond direct CP references.
     size = 0x15 + len(package_import)
     imports[1:3] = size.to_bytes(2, "big")
-    imports[3] = 0x03
+    imports[3] += 1
     imports.extend(package_import)
     directory[9:11] = size.to_bytes(2, "big")
-    directory[33] = 3
+    directory[import_count_offset] += 1
     files[import_name] = bytes(imports)
     files[directory_name] = bytes(directory)
 
@@ -115,7 +115,8 @@ def start_case(label: str, root: Path, emulator: Path, rom_mask: Path,
                dummy_code: Path, contract_code: bytes, contract_aid: bytes,
                service_code: bytes, service_aid: bytes, applet_aid: bytes,
                expected_status: int, started_at: str,
-               preload: tuple[tuple[bytes, bytes], ...] = ()) -> None:
+               preload: tuple[tuple[bytes, bytes], ...] = (),
+               closing_cycle: tuple[bytes, bytes, bytes] | None = None) -> None:
     memory = root / f"build/rmi-external-fixture/{label}.bin"
     memory.write_bytes(b"")
     Path(f"{memory}.cap-registry").unlink(missing_ok=True)
@@ -161,6 +162,19 @@ def start_case(label: str, root: Path, emulator: Path, rom_mask: Path,
                 print(f"TEST:PASS {label} preloaded {preload_aid.hex().upper()}")
             vpcd.load_package(scp, contract_code, contract_aid)
             print(f"TEST:PASS {label} loaded interface/export package")
+            if closing_cycle is not None:
+                cycle_code, cycle_aid, corrected_code = closing_cycle
+                response = vpcd.load_package(
+                    scp, cycle_code, cycle_aid, expected_final_statuses=(0x6A80,)
+                )
+                actual_status = int.from_bytes(response[-2:], "big")
+                if actual_status != 0x6A80:
+                    raise RuntimeError(
+                        f"{label}: cycle LOAD status {actual_status:04X}"
+                    )
+                print(f"TEST:PASS {label} rejected dependency cycle")
+                vpcd.load_package(scp, corrected_code, cycle_aid)
+                print(f"TEST:PASS {label} recovered with corrected dependency")
             vpcd.load_package(scp, service_code, service_aid)
             data = (vpcd.lv(service_aid) + vpcd.lv(applet_aid) +
                     vpcd.lv(applet_aid) + bytes.fromhex("03000000") + b"\x00\x00")
@@ -208,6 +222,19 @@ def main() -> int:
     valid_code, service_aid, service_applets = cap_components(service_cap)
     if len(service_applets) != 1:
         raise RuntimeError("service fixture must contain exactly one applet")
+
+    indirect_cap = build / "indirect-contract-cap/rmi/contract/javacard/contract.cap"
+    indirect_code, indirect_aid, indirect_applets = cap_components(
+        indirect_cap, include_export=True
+    )
+    dependency_cap = build / "dependency-cap/rmi/dependency/javacard/dependency.cap"
+    dependency_code, dependency_aid, dependency_applets = cap_components(
+        dependency_cap, include_export=True
+    )
+    if (indirect_aid != contract_aid or indirect_applets or
+            dependency_aid != bytes.fromhex("A000000151000602") or
+            dependency_applets):
+        raise RuntimeError("indirect dependency fixture identities changed")
 
     missing_dependency_cap = build / "contract-missing-dependency.cap"
     contract_with_missing_library_import(contract_cap,
@@ -283,7 +310,41 @@ def main() -> int:
             datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ"),
             preload=((library_code, library_aid),),
         )
-    print(f"TEST:SUMMARY pass={4 + len(library_cases)} fail=0")
+    for label, preload, expected in (
+        ("indirect-dependency-missing", (), 0x6A88),
+        ("indirect-dependency-present", ((dependency_code, dependency_aid),),
+         0x9000),
+    ):
+        start_case(
+            label, root, root / "build/choupi-pc/choupi",
+            root / "build/choupi-pc/flash",
+            root / "build/tests/jcalgtest/algtest-v184-load-code.bin",
+            indirect_code, indirect_aid, valid_code, service_aid,
+            service_applets[0], expected,
+            datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ"),
+            preload=preload,
+        )
+
+    cycle_cap = build / "dependency-back-import.cap"
+    contract_with_missing_library_import(
+        dependency_cap, cycle_cap,
+        bytes((0, 1, len(contract_aid))) + contract_aid,
+    )
+    cycle_code, cycle_aid, cycle_applets = cap_components(
+        cycle_cap, include_export=True
+    )
+    if cycle_aid != dependency_aid or cycle_applets:
+        raise RuntimeError("dependency cycle fixture identities changed")
+    start_case(
+        "indirect-dependency-cycle", root, root / "build/choupi-pc/choupi",
+        root / "build/choupi-pc/flash",
+        root / "build/tests/jcalgtest/algtest-v184-load-code.bin",
+        indirect_code, indirect_aid, valid_code, service_aid,
+        service_applets[0], 0x9000,
+        datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ"),
+        closing_cycle=(cycle_code, dependency_aid, dependency_code),
+    )
+    print(f"TEST:SUMMARY pass={4 + len(library_cases) + 3} fail=0")
     return 0
 
 
