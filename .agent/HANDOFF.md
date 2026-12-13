@@ -34,7 +34,9 @@ a runner started with `PICO_JCVM_PCSC_OWN_RUN=<Step-Id>` ignores only that entry
   The focused 64/65-frame and nested caller-state probe passed 6/6 with exact
   image identity and cleanup (`20261213-0909-capin04-frame-caller-physical`).
   RV-60 invalid/typed and cross-AID dup_x controls also passed with cleanup
-  (`20261213-0913-rv60-dupx-candidate`). Earlier
+  (`20261213-0913-rv60-dupx-candidate`). Unchanged upstream Multi physical
+  duplicate/fresh INSTALL, registry and module/instance SELECT controls passed
+  with cleanup (`20261213-0921-ctx01-upstream-multi`). Earlier
   root-return abort, CAPIN-03 context, same-CAP ownership/transient and RV-55
   controls also passed on their recorded images. Raw ABORT execution remains
   blocked by libusb device access and pcscd interface ownership.

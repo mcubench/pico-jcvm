@@ -347,6 +347,10 @@ normal image where practical. Measure before optimizing.
   Retained owner state passes deselect and reset lifetime checks on VPCD and
   normal 07E7; full cross-AID isolation controls pass. Awaiting independent review.
 - [ ] Finish firewall/SIO/proxy acceptance across foreign-value consumers, GC/reset/DELETE roots, stale owners and physical same-CAP/multipackage lifecycle. Include unchanged upstream Multi CAP coverage where available.
+  Validated (`20261213-0921-ctx01-upstream-multi`): unchanged upstream Multi
+  VPCD passes 48/48. Normal 07E7 c08437f5 passes duplicate/fresh INSTALL,
+  registry and all three module/instance SELECT controls with cleanup.
+  Cold-GC and remaining stale-root/physical-reset acceptance stay with their owners.
 
 ### CTX-02
 

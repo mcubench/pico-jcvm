@@ -47790,3 +47790,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `tools/test-cap-parser` passed 4,225 checks over 100,000 fuzz inputs and 48 corpus files with its configured ASan/UBSan build. `tools/test-cap-constant-pool-validation` passed 75/75, `tools/test-cap-bytecode-pc-bounds` 27/27, `tools/test-cap-method-body-bounds` 12/12, and `tools/test-cap-classref-bound` four real images plus 20 truncated class/interface cases. No sanitizer finding or failed check occurred.
 - Result: the scoped offline Descriptor/StaticField, Export/CP and structural-boundary evidence passes. The remaining packed-read audit and physical malformed-LOAD acceptance stay open under their recorded owners. Awaiting independent review.
 - Artifacts/logs: `build/capin12-parser-current.log`, `build/capin12-constant-pool.log`, `build/capin12-bytecode-pc.log`, `build/capin12-method-body.log`, `build/capin12-classref.log`.
+
+## 2026-12-13 Validate unchanged upstream Multi lifecycle
+
+- Step-Id: `20261213-0921-ctx01-upstream-multi`
+- Task: CTX-01 · unchanged upstream Multi CAP and physical multipackage lifecycle
+- When: '2026-12-13 09:17 CET' - '2026-12-13 09:21 CET'
+- Model: `Kimi`
+- Change: Run the unchanged `AlgTestApiMulti_305.cap` through the maintained 48-check VPCD lifecycle. Add an explicit Multi-only physical mode for an ISD-only token without weakening the default JCAlgTest expectations, bind physical identity, and assert SELECT routing for module A, module B and a second module-A instance. Cold-GC remains under DR-10-COLD-GC.
+- Validation: `tools/test-vpcd-multipackage` passed 48/48, including 21 instances, both Multi modules, full restart registry reconstruction, transient cross-AID context and cascade DELETE. On normal max_crypto UF2 `c08437f5a3701010362759eff1c6adc6e9a4b9cff05cd1122dbb8994f3b1ea7a`, image ID `AB7782E9C4BE80867736258B3B6B3C7E`, physical Multi-only passed duplicate INSTALL 6A80, fresh INSTALL recovery, exact GET STATUS expectations and 3/3 SELECT APDUs, then removed only the temporary Multi package.
+- Result: scoped unchanged-upstream Multi VPCD and physical registry/routing evidence passes. Cold-GC, stale-owner and remaining physical-reset acceptance are unchanged. Awaiting independent review.
+- Artifacts/logs: `artifacts/logs/host-vpcd-multipackage-apdu-20261213T081758Z.log`, `physical-get-status-multipage-20261213T082117Z.log`, `build/ctx01-multipackage-current.log`, `build/ctx01-multipage-physical.log`.
