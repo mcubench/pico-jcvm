@@ -47603,3 +47603,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The verification record now identifies the exact package supplied to the verifier, including its storage blocks.
 - Decision: Repeat on the designated release candidate. This is a host-only change.
 - Artifacts/logs: `build/windows-arrival-isolated/build/arm/api03-empty-card.uf2` SHA-256 `03399037e038324478db4c3332b6bbdb52ee58c2fc0dfeed5cc675a714e6ab55`.
+
+## 2026-12-13 Record the exact artifact passed to picotool
+
+- Step-Id: `20261213-0811-direct-flash-uf2-hash`
+- Task: DR-12-WRAPPER-CLEANUP · December 13 finding 3 · INV-25/27
+- When: '2026-12-13 08:11 CET' - '2026-12-13 08:13 CET'
+- Model: `GPT-6`
+- Change: Direct flash snapshots its input before USB work and uses that copy for each attempt. The image line and both successful verification paths report its SHA-256.
+- Validation: Shell syntax and the flash target-selection suite passed. Direct flash on 22A9DEAAA3D09795 used the warning-free normal max_crypto build. CDC fallback reached BOOTSEL, flash verified and the pass digest matched the original UF2. An eight-second monitor recorded eight runtime passes with no failure or fault.
+- Result: The flash log identifies the bytes passed to picotool, independently of the source pathname and the on-card firmware ID.
+- Decision: Use this record for the prepared empty-card API-03 package after shared PC/SC is released. The tested flash preserved the board's storage.
+- Artifacts/logs: `build/flash-exact-uf2-22A9.log`; normal max_crypto firmware UF2 SHA-256 `b655a38e0ac82a5316d3f1c987939981b4dc71f92c635e6727f54ba8784d88fb`.

@@ -228,7 +228,7 @@ run_load() {
   # -x: with several RP-series devices attached its post-load reboot fails with
   # "Command requires a single RP-series device to be targeted" even when
   # --bus/--address select one device. Reboot explicitly below instead.
-  flash_prepare_load_command "$mode" "$image" "${selector_args[@]}"
+  flash_prepare_load_command "$mode" "$flash_image" "${selector_args[@]}"
   load_command=("${flash_load_command[@]}")
   printf 'FLASH:LOAD mode=%s\n' "${mode}"
   set +e
@@ -242,7 +242,7 @@ run_load() {
     if flash_load_output_verified "${normalized_load}"; then
       printf 'FLASH:LOAD recovered_after_verified_disconnect status=%s\n' "${load_status}"
       if wait_for_runtime 10; then
-        printf 'FLASH:PASS image=%s verified=100%% recovery=runtime-reenumeration\n' "${image}"
+        printf 'FLASH:PASS image=%s sha256=%s verified=100%% recovery=runtime-reenumeration\n' "${image}" "${image_sha256}"
         return 0
       fi
     fi
@@ -269,7 +269,7 @@ run_load() {
     printf 'FLASH:LOAD returned without a confirmed 100%% flash verification and application reboot\n'
     return 1
   fi
-  printf 'FLASH:PASS image=%s\n' "${image}"
+  printf 'FLASH:PASS image=%s sha256=%s\n' "${image}" "${image_sha256}"
   return 0
 }
 
@@ -311,7 +311,17 @@ recover_bootsel() {
   die "Pico did not enter BOOTSEL after force-load, delayed polling, three reboot requests, and CDC reset fallback"
 }
 
-if [[ -n "$image" ]]; then printf 'FLASH:IMAGE path=%s\n' "$image"; fi
+if [[ -n "$image" ]]; then
+  # Keep the hashed input stable across BOOTSEL retries and parallel builds.
+  mkdir -p "${repo_root}/build"
+  flash_dir="$(mktemp -d "${repo_root}/build/pico-flash.XXXXXX")"
+  flash_image="${flash_dir}/${image##*/}"
+  trap 'rm -f -- "$flash_image"; rmdir -- "$flash_dir"' EXIT
+  cp -- "$image" "$flash_image"
+  read -r image_sha256 _ <<<"$(sha256sum < "$flash_image")"
+  [[ "${image_sha256}" =~ ^[0-9a-f]{64}$ ]] || die "cannot hash flash image"
+  printf 'FLASH:IMAGE path=%s sha256=%s\n' "$image" "$image_sha256"
+fi
 wait_for_rp_usb 120 || die "no RP-series USB device appeared; reconnect the Pico and retry"
 printf 'FLASH:TARGET usb_path=%s bus=%s address=%s serial=%s chipid=%s\n' \
   "${target_sysfs_path}" "${target_bus}" "${target_address}" \

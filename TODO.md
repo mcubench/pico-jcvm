@@ -733,6 +733,8 @@ without changing independent or formal verdicts.
   whose initial absence it proved. The mocked regression passes 16 checks;
   shell syntax and Java compilation pass. Awaiting independent review; no
   physical run was performed for this shell/test-oracle-only change.
+  Direct flash logs identify the staged bytes sent to picotool by SHA-256
+  (`20261213-0811-direct-flash-uf2-hash`).
   The wrapper verifies the local firmware UF2 checksum before reading the card
   and labels it separately from an empty-card package checksum
   (`20261213-0809-physical-uf2-provenance`).
