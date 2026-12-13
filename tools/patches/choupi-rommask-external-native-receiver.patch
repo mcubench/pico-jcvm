@@ -1,0 +1,45 @@
+--- a/src/main/java/pico/jcvm/rommask/jcaparser/mask/JCNativeFunctions.java
++++ b/src/main/java/pico/jcvm/rommask/jcaparser/mask/JCNativeFunctions.java
+@@ -342 +342 @@
+-        out.write("void callJCNativeMethod(Context& context, jshort_t index) {\n");
++        out.write("void callJCNativeMethod(Context& context, jshort_t index, Context* native_receiver_context) {\n");
+@@ -345,0 +346,2 @@
++        out.write("  bool native_receiver_scope_entered = false;\n");
++        out.write("  try {\n");
+@@ -431,2 +433,10 @@
+-                            out.write(usesOwnedReferences(method)
+-                                    ? "stack.pop_ReferenceValue();\n" : "stack.pop_Reference();\n");
++                            if (usesOwnedReferences(method)) {
++                                out.write("stack.pop_ReferenceValue();\n");
++                            } else {
++                                out.write("stack.pop_Reference();\n");
++                                // Raw object handles have no owner provenance in native C++.
++                                // Fail closed until object arguments carry their owner heap.
++                                out.write("      if (native_receiver_context != nullptr && !param_" +
++                                        String.format("%02x", pindex) +
++                                        ".isNullPointer()) throw Exceptions::SecurityException;\n");
++                            }
+@@ -441 +451 @@
+-                        : "      jref_t native_receiver = stack.pop_Reference();\n");
++                        : "      jref_t native_receiver = stack.pop_NativeReceiverReference();\n");
+@@ -444,0 +455,9 @@
++            if (!method.isStatic()) {
++                if (usesOwnedReferences(method)) {
++                    // Identity natives normalize current-owner tags in the caller package.
++                    out.write("      Context::ActiveScope native_receiver_scope(context);\n");
++                } else {
++                    out.write("      native_receiver_scope_entered = native_receiver_context != nullptr;\n");
++                    out.write("      Context::ActiveScope native_receiver_scope(native_receiver_context != nullptr ? *native_receiver_context : context);\n");
++                }
++            }
+@@ -471,0 +491,3 @@
++            if (!method.isStatic() && !usesOwnedReferences(method)) {
++                out.write("      native_receiver_scope_entered = false;\n");
++            }
+@@ -504,0 +527,6 @@
++        out.write("  }\n");
++        out.write("  } catch (...) {\n");
++        out.write("    if (native_receiver_scope_entered) {\n");
++        out.write("      context.adoptPendingExceptionReasonsFrom(*native_receiver_context);\n");
++        out.write("    }\n");
++        out.write("    throw;\n");

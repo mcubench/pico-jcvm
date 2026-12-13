@@ -17,6 +17,7 @@ public interface Probe extends Shareable {
   short externalAccessCrypto(byte phase);
   void makeExternalAccessDigest(Object[] transfer, boolean externalAccess);
   void getExternalAccessDigest(Object[] transfer);
+  void makeExternalAccessSignature(Object[] transfer);
   short sensitiveDigestFailure();
   short sensitiveCipherResult();
   short sensitiveSignatureResult();

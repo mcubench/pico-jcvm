@@ -335,6 +335,8 @@ public:
   }
   void setPendingTransactionExceptionReason(uint16_t reason) noexcept;
   uint16_t consumePendingTransactionExceptionReason() noexcept;
+  /// Move a failed external native call's reasons back to its caller.
+  void adoptPendingExceptionReasonsFrom(Context &source) noexcept;
   uint16_t pendingSystemExceptionReason() const noexcept {
     return pending_system_exception_reason;
   }

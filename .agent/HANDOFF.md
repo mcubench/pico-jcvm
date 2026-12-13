@@ -24,14 +24,19 @@ a runner started with `PICO_JCVM_PCSC_OWN_RUN=<Step-Id>` ignores only that entry
   `bb16dc1f…b388` from `20261211-2215-dr09-native-workspace-fault`
   (`CYCLE:PASS`). The cycle preserved installed storage.
 - 07E74C5D7A038DEC (reader suffix `01 00`) runs normal max_crypto UF2
-  `a198c2ed…71c9`, build ID `7B06FB03841485E0B90886BE219D4D10`, from
-  `20261213-1315-ctx01-direct-access` (`CYCLE:PASS`, 18 runtime checks).
-  Foreign private/shared/reset-restored digest responses passed as 6B71/6B70/6B72
-  with package cleanup. Exact `NO_DEBUG_TRACES:PASS` and on-card identity/mode
-  matched. Diagnostic profiling measured the retained shared direct APDU at
-  `sync_bytes=0 journal_bytes=256 writes=6 write_bytes=62`; that image was
-  replaced by the final normal image. Earlier KEM and legacy-tag evidence remains
-  in progress.md; no physical legacy-store image was available.
+  `a524a068…003a2`, build ID `51451DA587BB8ECB6008FF33588B3A8E`, from
+  `20261213-1441-ctx01-argument-provenance` (`CYCLE:PASS`, 18 runtime checks).
+  Foreign private/shared, caller deselect-array, rejected object-argument,
+  caller exception-reason, equality and SIO-assisted reset responses passed as
+  6B71/6B70/6B73/6B74/6B75/6B76/6B72 with package cleanup. Exact on-card
+  identity/mode matched; empty-card `f5317322…9511` passed diagnostics exclusion.
+  The earlier a198c2ed image had reviewer-identified argument/identity defects
+  and is not acceptance evidence for the correction. Saved direct references
+  still require owner-context restoration; the reset check restores it via SIO.
+  Earlier profiling measured the retained shared direct APDU at
+  `sync_bytes=0 journal_bytes=256 writes=6 write_bytes=62`; no persistence
+  behavior changed in this correction. Earlier KEM and legacy-tag evidence
+  remains in progress.md; no physical legacy-store image was available.
   Descriptor `this_class_ref` validation now uses final Class record starts for
   CAP 2.1–2.3 in either component order; 4,231 parser checks and all structural
   controls passed. Host cuts passed 517 paired journal, 257 applet commit,

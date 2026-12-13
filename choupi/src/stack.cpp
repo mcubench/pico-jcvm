@@ -649,23 +649,26 @@ Stack::ReferenceValue Stack::get_Pushed_ReferenceValue(const uint16_t n) {
           this->jc_stack_reference_owners[word - this->jc_stack]};
 }
 
-void Stack::permitValidatedNativeReceiver() {
+jref_t Stack::pop_NativeReceiverReference() {
   Frame &frame = this->getCurrentFrame();
-  const auto local = this->readLocal_ReferenceValue(0);
-  jword_t *word = frame.getOP();
-  if (word >= frame.getTOS() ||
-      this->getValueKind(word) != ValueKind::Reference ||
-      *word != local.reference.compact()) {
-    throw Exceptions::SecurityException;
+  if (frame.getNativeReceiverContext() == nullptr) {
+    return this->pop_Reference();
   }
+  if (frame.getTOS() <= frame.getOP()) {
+    throw Exceptions::StackUnderflowException;
+  }
+  jword_t *word = frame.getTOS() - 1;
+  const auto local = this->readLocal_ReferenceValue(0);
   const size_t index = static_cast<size_t>(word - this->jc_stack);
   if (index >= JCVM_STACK_SIZE ||
+      this->getValueKind(word) != ValueKind::Reference ||
+      *word != local.reference.compact() ||
       this->jc_stack_reference_owners[index] != local.owner ||
       local.owner == kCurrentReferenceOwner ||
       local.owner == kGlobalReferenceOwner) {
     throw Exceptions::SecurityException;
   }
-  this->jc_stack_reference_owners[index] = kCurrentReferenceOwner;
+  return jref_t(frame.pop_Value());
 }
 
 Stack::ValueKind Stack::get_Pushed_ValueKind(const uint16_t n) {

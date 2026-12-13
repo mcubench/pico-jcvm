@@ -7,6 +7,10 @@ apply_sdk_patch() {
   local sdk="$1" expected_commit="$2"
   local checkout="${repo_root}/choupi/javacard-sdk/${sdk}"
   local patch="${repo_root}/tools/patches/${3:-choupi-${sdk}-naming.patch}"
+  local -a patch_options=()
+  if [[ "${3:-}" == choupi-rommask-external-native-receiver.patch ]]; then
+    patch_options=(--unidiff-zero)
+  fi
   [[ -e "${checkout}/.git" ]] || {
     printf 'ERROR: SDK submodule is missing: %s\n' "${checkout}" >&2
     return 1
@@ -18,16 +22,22 @@ apply_sdk_patch() {
       "${sdk}" "${expected_commit}" "${actual_commit}" >&2
     return 1
   }
-  if git -C "${checkout}" apply --reverse --check "${patch}" 2>/dev/null; then
+  if git -C "${checkout}" apply --reverse --check "${patch_options[@]}" "${patch}" 2>/dev/null; then
     return
   fi
-  git -C "${checkout}" apply --check "${patch}"
-  git -C "${checkout}" apply --whitespace=nowarn "${patch}"
+  git -C "${checkout}" apply --check "${patch_options[@]}" "${patch}"
+  git -C "${checkout}" apply --whitespace=nowarn "${patch_options[@]}" "${patch}"
   printf 'CHOUPI_SDK_PATCH:applied %s\n' "${sdk}"
 }
 
 apply_sdk_patch javacard-api ea7259be9508ffb4b29c6104ac0a7fa01494f2ba
 rommask_commit=6736a0cd93bcb1318e4064134218f5ffb6d5dfe6
+# The final receiver patch changes hunks from earlier generator patches. Once it
+# is present, skip the series instead of trying to reverse those earlier hunks.
+if git -C "${repo_root}/choupi/javacard-sdk/rommask" apply --reverse --check --unidiff-zero \
+    "${repo_root}/tools/patches/choupi-rommask-external-native-receiver.patch" 2>/dev/null; then
+  exit 0
+fi
 rommask_apdu_patch=choupi-rommask-apdu-global-array.patch
 # The follow-up extends a method added by the naming patch, so the
 # naming patch no longer reverses cleanly once both are applied.
@@ -40,3 +50,4 @@ apply_sdk_patch rommask "${rommask_commit}" choupi-rommask-jcsystem-transient-ar
 apply_sdk_patch rommask "${rommask_commit}" choupi-rommask-aid-nullable-array.patch
 apply_sdk_patch rommask "${rommask_commit}" choupi-rommask-object-references.patch
 apply_sdk_patch rommask "${rommask_commit}" choupi-rommask-native-handlers.patch
+apply_sdk_patch rommask "${rommask_commit}" choupi-rommask-external-native-receiver.patch

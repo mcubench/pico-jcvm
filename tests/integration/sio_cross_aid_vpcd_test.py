@@ -2022,6 +2022,14 @@ def main() -> int:
                      "foreign client cannot use a private service digest"),
                     ("805A010000", "6B709000",
                      "foreign client uses an externalAccess service digest"),
+                    ("805A030000", "6B739000",
+                     "externalAccess digest accepts caller deselect-transient arrays"),
+                    ("805A040000", "6B749000",
+                     "externalAccess native rejects an unowned object argument"),
+                    ("805A050000", "6B759000",
+                     "externalAccess native preserves the caller CryptoException reason"),
+                    ("805A060000", "6B769000",
+                     "externalAccess receiver preserves Object.equals identity"),
                 ):
                     response = vpcd.exchange(connection, bytes.fromhex(command), label)
                     if response != bytes.fromhex(expected):
@@ -2044,13 +2052,13 @@ def main() -> int:
                         f"{response.hex().upper()}")
                 response = vpcd.exchange(
                     connection, bytes.fromhex("805A020000"),
-                    "foreign client uses a restored externalAccess service digest")
+                    "SIO restores the externalAccess digest owner context after reset")
                 if response != bytes.fromhex("6B729000"):
                     raise RuntimeError(
                         "restored externalAccess digest returned "
                         f"{response.hex().upper()}, expected 6B729000")
-                print("TEST:PASS foreign client uses a restored externalAccess service digest")
-                print("TEST:SUMMARY pass=3 fail=0")
+                print("TEST:PASS SIO restores the externalAccess digest owner context after reset")
+                print("TEST:SUMMARY pass=7 fail=0")
                 return 0
             if os.environ.get("SIO_CROSS_AID_TEST_EXTERNAL_ACCESS") == "1":
                 select_service = bytes((0x00, 0xA4, 0x04, 0x00,

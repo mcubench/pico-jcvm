@@ -128,6 +128,10 @@ if [[ "${SIO_CROSS_AID_EXTERNAL_ACCESS_TEST:-0}" == 1 ||
     printf '%s\t%s\t%s\n' \
       'Foreign client cannot use a private service digest' 805A000000 6B719000 \
       'Foreign client uses an externalAccess service digest' 805A010000 6B709000 \
+      'External digest accepts caller deselect-transient arrays' 805A030000 6B739000 \
+      'External native rejects an unowned object argument' 805A040000 6B749000 \
+      'External native preserves the caller CryptoException reason' 805A050000 6B759000 \
+      'External receiver preserves Object.equals identity' 805A060000 6B769000 \
       >"${vectors}"
   else
     printf '%s\t%s\t%s\n' \
@@ -161,7 +165,7 @@ if [[ "${SIO_CROSS_AID_EXTERNAL_ACCESS_TEST:-0}" == 1 ||
   done
   (( reader_returned )) || die "reader did not return after firmware restart for ${chip_id}"
   if [[ "${SIO_CROSS_AID_EXTERNAL_ACCESS_CONTRACT_TEST:-0}" == 1 ]]; then
-    printf 'Foreign client uses a restored externalAccess service digest\t805A020000\t6B729000\n' >"${vectors}"
+    printf 'SIO restores the externalAccess digest owner context after reset\t805A020000\t6B729000\n' >"${vectors}"
   else
     printf 'Reset clears digest state but retains owner access\t8059020000\t6A829000\n' >"${vectors}"
   fi

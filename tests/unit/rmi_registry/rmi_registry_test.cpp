@@ -1730,6 +1730,10 @@ void verify_shareable_cross_context_arguments() {
                                         returned_reference_value, 23));
     assert(!jcvm::Stack::referencesEqual(returned_reference_value,
                                          other_owner_reference_value, 17));
+    // The foreign receiver and caller-local argument may have the same compact
+    // handle; Object.equals must normalize only the argument in caller package 23.
+    assert(!jcvm::Stack::referencesEqual(returned_reference_value,
+                                         local_reference_value, 23));
     reference_provenance_stack.push_Reference(foreign_reference, 17);
     bool unqualified_stack_read_rejected = false;
     try {
@@ -1786,6 +1790,34 @@ void verify_shareable_cross_context_arguments() {
            jcvm::Stack::kGlobalReferenceOwner);
     assert(reference_provenance_stack.pop_ReferenceValue().owner ==
            jcvm::Stack::kGlobalReferenceOwner);
+
+    jcvm::Stack native_receiver_stack;
+    push_test_frame(native_receiver_stack, 0, 2, 4);
+    native_receiver_stack.writeLocal_Reference(0, foreign_reference, 17);
+    jcvm::Context native_receiver_owner(1, 17);
+    native_receiver_stack.getCurrentFrame().setNativeReceiverContext(
+        &native_receiver_owner);
+    native_receiver_stack.push_Reference(foreign_reference, 17);
+    assert(native_receiver_stack.pop_NativeReceiverReference() ==
+           foreign_reference);
+    assert(native_receiver_stack.readLocal_ReferenceValue(0).owner == 17);
+    native_receiver_stack.push_Reference(foreign_reference, 23);
+    bool mismatched_native_receiver_rejected = false;
+    try {
+      (void)native_receiver_stack.pop_NativeReceiverReference();
+    } catch (jcvm::Exceptions error) {
+      mismatched_native_receiver_rejected =
+          error == jcvm::Exceptions::SecurityException;
+    }
+    assert(mismatched_native_receiver_rejected);
+    assert(native_receiver_stack.pop_ReferenceValue().owner == 23);
+
+    jcvm::Context native_caller(2, 23);
+    native_caller.setPendingCryptoExceptionReason(5);
+    native_receiver_owner.setPendingCryptoExceptionReason(2);
+    native_caller.adoptPendingExceptionReasonsFrom(native_receiver_owner);
+    assert(native_caller.consumePendingCryptoExceptionReason() == 2);
+    assert(native_receiver_owner.consumePendingCryptoExceptionReason() == 1);
 
 #ifdef JCVM_INT_SUPPORTED
     jcvm::Stack malformed_int_stack;

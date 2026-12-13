@@ -355,11 +355,21 @@ normal image where practical. Measure before optimizing.
   Signature and KeyAgreement factories accept true mode through authorized SIO.
   Retained owner state passes deselect and reset lifetime checks on VPCD and
   normal 07E7; full cross-AID isolation controls pass. Awaiting independent review.
-  Direct follow-up validated (`20261213-1315-ctx01-direct-access`): private
-  foreign digest access returns 6B71, shared doFinal returns 6B70, and a
-  reset-restored shared digest returns 6B72 on VPCD and normal 07E7 a198c2ed.
-  Full SIO, owner lifecycle and native unit regressions pass. Awaiting
-  independent review.
+  Direct follow-up (`20261213-1315-ctx01-direct-access`) passed digest-only
+  checks, but independent review found cross-context object-argument,
+  Object.equals, deselect-array and exception-reason defects in a198c2ed.
+  Correction `20261213-1441-ctx01-argument-provenance`: argument conversion
+  stays in the caller, receiver execution enters the owner only afterward,
+  identity keeps owner tags, and non-null object arguments fail closed until
+  owner-aware marshalling exists. The transient-array regression is red on the
+  preserved pre-correction implementation; corrected VPCD passes focused 7/7,
+  full SIO 35/35, owner lifecycle 4/4, review 11/11 and dup_x 1/1. Normal
+  max_crypto 07E7 UF2 a524a068 passes CYCLE and the same seven physical checks
+  with cleanup; exact empty-card diagnostics exclusion passes. A saved direct
+  reference still requires its owner context to be restored (the reset check
+  does this through SIO); automatic owner restoration remains open. Independent
+  re-review found no concrete defects in the correction; the two fail-closed
+  functional limitations above remain.
 - [ ] Finish firewall/SIO/proxy acceptance across foreign-value consumers, GC/reset/DELETE roots, stale owners and physical same-CAP/multipackage lifecycle. Include unchanged upstream Multi CAP coverage where available.
   Validated (`20261213-0921-ctx01-upstream-multi`): unchanged upstream Multi
   VPCD passes 48/48. Normal 07E7 c08437f5 passes duplicate/fresh INSTALL,

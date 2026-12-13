@@ -33,7 +33,7 @@
 
 namespace jcvm {
 
-extern void callJCNativeMethod(Context &, jshort_t);
+extern void callJCNativeMethod(Context &, jshort_t, Context *);
 #ifndef PC_VERSION
 extern "C" void choupi_native_api_return_progress(void);
 #endif
@@ -114,16 +114,10 @@ void Bytecodes::bc_impdep1() {
   if (isSensitiveResultProducerIndex(index)) {
     this->context.resetSensitiveResult();
   }
-  if (Context *receiver_context =
-          stack.getCurrentFrame().getNativeReceiverContext()) {
-    // Only the native receiver belongs to this context. Generated argument
-    // conversion continues to use the caller's Context and Heap.
-    stack.permitValidatedNativeReceiver();
-    Context::ActiveScope active_receiver(*receiver_context);
-    callJCNativeMethod(this->context, index);
-  } else {
-    callJCNativeMethod(this->context, index);
-  }
+  // Generated argument conversion stays in the caller context. The dispatcher
+  // activates the validated owner only around native receiver execution.
+  callJCNativeMethod(this->context, index,
+                     stack.getCurrentFrame().getNativeReceiverContext());
 #ifndef PC_VERSION
   // Native APIs can run much longer than the interpreter's bytecode cadence.
   // Service CCID and USB after a long native call without adding work to every

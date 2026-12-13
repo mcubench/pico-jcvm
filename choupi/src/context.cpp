@@ -1454,6 +1454,20 @@ uint16_t Context::consumePendingTransactionExceptionReason() noexcept {
   return reason;
 }
 
+void Context::adoptPendingExceptionReasonsFrom(Context &source) noexcept {
+  this->pending_system_exception_reason =
+      source.consumePendingSystemExceptionReason();
+  this->pending_apdu_exception_reason = source.consumePendingAPDUExceptionReason();
+  this->pending_crypto_exception_reason =
+      source.consumePendingCryptoExceptionReason();
+  this->pending_util_exception_reason = source.consumePendingUtilExceptionReason();
+  this->pending_service_exception_reason =
+      source.consumePendingServiceExceptionReason();
+  this->pending_pin_exception_reason = source.consumePendingPINExceptionReason();
+  this->pending_transaction_exception_reason =
+      source.consumePendingTransactionExceptionReason();
+}
+
 void Context::appendRootReferences(
     std::vector<jref_t> &references) const {
   const auto append_reference = [](const jref_t reference, void *opaque) {
