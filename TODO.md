@@ -907,7 +907,11 @@ See the [review](docs/archive/review_20261106.md) and [detailed cases](.agent/ar
   null because `bc_areturn` records a root return value only in a root frame
   (`choupi_vm_get_applet_shareable_interface_object`). That is fail-closed but
   means A->B->A callbacks do not work. Java exception dispatch through nested
-  cross-AID frames needs a third package in the fixture and stays open.
+  cross-AID frames is covered by the existing three-package red-team fixture
+  (`20261213-2555-rv02-three-package-run`): `tests/redteam/review-20261207b-native-sio/run-nested.py`
+  passes 215 stages, 0 failures, on the current PC emulator (client, first and
+  second server; ISO, Security and array-index exceptions, cold-restart cached
+  abort). Physical SIO history and independent review remain open.
 
 - [ ] **RV-20261106-05 — Keep persistent field caches unchanged when a write fails.** Unclaimed (stale Codex claim of 2026-12-11 released 2026-12-13). Owner: PERSIST-03. The host transaction suite now catches a failed reference alias write after staging the replacement array body. It verifies the old reference in cache and durable storage, commit of an earlier scalar write, reclamation of the unlinked array, and restore of both fields from durable records. Continue the scalar/int/reference capacity, allocation and serialization matrix and verify applet-level and physical recovery. Failed integer snapshot allocation now preserves the canonical cache and an earlier short write through commit/reopen; applet case 205 passes fresh and cold restore (`20261213-1643-rv05-snapshot-allocation`). Physical allocation injection remains open. [R05](docs/archive/review_20261106.md#r05--p1-failed-persistent-setters-publish-cache-changes-before-storage-succeeds)
 

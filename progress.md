@@ -48838,3 +48838,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The malformed-LOAD, frame-boundary, nested caller-state and cross-AID SIO controls pass together on one exact clean image.
 - Decision: This is a development-store run on one chip, not the designated release candidate; the identity gate and `AC-01/02` still need that image. Invalid-operand follow-up APDUs beyond these suites were not added. Independent review is still needed for `CAPIN-01/04`.
 - Artifacts/logs: `artifacts/logs/cycle-choupi-20261213T204323Z.log`, `artifacts/logs/cap-malformed-physical-20261213T204353Z.log`, `artifacts/logs/jcsystem-transaction-physical-20261213T204429Z.log`, `artifacts/logs/sio-cross-aid-physical-20261213T204451Z.log`, `artifacts/logs/clean-checkout-a0753ed7-build-provenance.txt`
+
+- Step-Id: `20261213-2555-rv02-three-package-run`
+- Task: RV-20261106-02 · CAPIN-03 / HARD-01
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: None. Ran the existing three-package nested SIO red-team runner against the current PC emulator to see whether it already covers Java exception dispatch through nested cross-AID frames.
+- Validation: `NESTED_RUN_TAG=cur CHOUPI_EMULATOR=build/choupi-pc/choupi CHOUPI_ROM=build/choupi-pc/flash python3 tests/redteam/review-20261207b-native-sio/run-nested.py`: `NESTED:RAW_COMPLETE failures=0`, 215 `result=PASS`, 0 `result=FAIL`; emulator SHA-256 `034314298a0d5f2829a0d0d6190e22c5ab364bb072a8639e4897fc6692d333b2`. The emulator was built with the other session's uncommitted PROFILE-01 edits in the worktree. The CAPs are the existing build artifacts under `build/review-20261207b-native-sio/nested-cap` from 9 December: `build-nested-fixture` exited 126 (not executable) and was not rerun, so the CAP sources are not proven identical to those artifacts today.
+- Result: Nested Java exception dispatch through three packages passes on VPCD.
+- Decision: Counts as VPCD evidence for the Java-dispatch half of RV-20261106-02. It is a red-team runner, not part of a maintained wrapper. Physical SIO history and independent review remain open. No fix status was set.
+- Artifacts/logs: `artifacts/logs/rv02-nested-three-package-vpcd-20261213.log`
