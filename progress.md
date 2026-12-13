@@ -47893,3 +47893,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Abort cleared the matching explicit foreign root and preserved an unrelated owner's root with the same compact handle. Commit preserved the explicit foreign root.
 - Decision: Add this host evidence to RV-47. Physical candidate controls and independent review remain open.
 - Artifacts/logs: `build/rv47-root-owner-check.log`. No firmware or persistence implementation changed.
+
+## 2026-12-13 Verify rejected dependency cycles leave the registry unchanged
+
+- Step-Id: `20261213-1102-rv55-cycle-registry`
+- Task: RV-20261106-55 · CAPIN-01
+- When: 2026-12-13 11:02 CET
+- Model: GPT-6
+- Change: Compare the package registry around rejected cycle LOAD, with the cycle AID absent at baseline.
+- Validation: `./tools/test-rmi-external-link-vpcd` passed 10/10. Both package listings returned 9000. Corrected LOAD and INSTALL still passed.
+- Result: The rejection left the package registry byte-for-byte unchanged before the corrected LOAD.
+- Decision: Record the emulator oracle follow-up. This run used no physical token.
+- Artifacts/logs: `build/rv55-cycle-registry-check.log`.
