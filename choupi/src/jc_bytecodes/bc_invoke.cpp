@@ -1385,17 +1385,7 @@ void Bytecodes::bc_invokeinterface() {
     if (server_object == nullptr) {
       throw Exceptions::SecurityException;
     }
-      // A sibling instance of the same package shares this Context. Its
-      // callee runs as the sibling, and the frame puts the caller back.
-      const std::size_t server_index = context.getActiveAppletIndex();
-      if (!restore_client_state()) throw Exceptions::SecurityException;
-      const std::size_t client_index = context.getActiveAppletIndex();
-      const uint16_t depth = stack.frameDepth();
     Package server_package(server_object->getPackageID());
-      if (client_index != server_index && stack.frameDepth() > depth) {
-        stack.getCurrentFrame().setRestoreInstance(&context, client_index);
-        context.setActiveAppletIndex(server_index);
-      }
     ConstantPool_Handler server_cp(server_package);
     const auto server_class_ref = server_cp.getClassRefFromClassIndex(
         server_object->getClassIndex());
@@ -1418,7 +1408,17 @@ void Bytecodes::bc_invokeinterface() {
       // caller frame. Replace only the proxy receiver and use normal VM
       // dispatch, preserving primitive arguments without copying them.
       stack.set_Pushed_Element(nargs, server_reference);
+      // A sibling instance of the same package shares this Context. Its
+      // callee runs as the sibling, and the frame puts the caller back.
+      const std::size_t server_index = context.getActiveAppletIndex();
+      if (!restore_client_state()) throw Exceptions::SecurityException;
+      const std::size_t client_index = context.getActiveAppletIndex();
+      const uint16_t depth = stack.frameDepth();
       target_handler.callVirtualMethod(target_method.second, true);
+      if (client_index != server_index && stack.frameDepth() > depth) {
+        stack.getCurrentFrame().setRestoreInstance(&context, client_index);
+        context.setActiveAppletIndex(server_index);
+      }
       return;
     }
 

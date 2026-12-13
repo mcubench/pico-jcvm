@@ -48998,3 +48998,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: A method reached through a same-package sibling's Shareable object runs as the sibling and the caller is restored on return or unwind.
 - Decision: Not run on hardware, and per-frame RAM grew by two words (not measured on the ARM image). No physical multi-instance wrapper exists. Same-model work; no status change. The earlier note that a result path was needed was wrong for this case: returns stay on the shared stack.
 - Artifacts/logs: `artifacts/logs/sio-cross-aid-vpcd-*.log` (latest)
+
+- Step-Id: `20261213-3040-sibling-frame-restore-placement-fix`
+- Task: CTX-SIBLING-CALLEE-INSTANCE · corrective follow-up to `20261213-3030-sibling-callee-frame-restore`
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: Put the sibling-call block in `choupi/src/jc_bytecodes/bc_invoke.cpp` where it belongs. The previous commit staged two `-U0` hunks by their old-file line numbers while the working file had another session's uncommitted deletions above them, so the committed block sat about 22 lines too late and that tree would not compile.
+- Validation: Found by `git diff` showing the block as removed and re-added against HEAD. The corrected file is the previous committed version plus the intended edit by text match. Clean-checkout build of this commit is recorded below.
+- Result: The committed tree matches the tested working-tree code for this hunk.
+- Decision: Corrective commit rather than amend, per the no-amend rule. Lesson: stage partial hunks with `git add -p` or text-match edits against HEAD, not `-U0` line numbers from a diff against a modified tree.
+- Artifacts/logs: see the clean-checkout build line in the next record.
