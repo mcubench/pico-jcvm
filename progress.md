@@ -47648,3 +47648,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Model: `kimi`
 - Change: Claim the unowned P1 independent review of the durable PIN write recovery scope, fixed before-image storage and failure regression. No implementation or validation result is claimed by this record.
 - Result: TODO.md marks this session's review in progress so parallel sessions can select other work.
+
+## 2026-12-13 Correct durable OwnerPIN snapshot recovery 43 min
+
+- Step-Id: `20261213-0839-dr12-ownerpin-fix`
+- Task: DR-12-OWNERPIN-RAM, INV-14, SEC_INV_014.
+- When: '2026-12-13 07:56 CET' - '2026-12-13 08:39 CET'
+- Model: `kimi`
+- Change: Reserve and refresh the fixed two-byte before-image only for snapshots of records that existed before the transaction. Records created by an aborted transaction now remain absent instead of being retained by an unconditional post-commit snapshot update. Add real host allocator coverage for unused new snapshots, existing empty records, reserve failure and nonallocating assignment. Suspend VM allocation injection inside host filesystem-stub operations so their containers do not consume the VM budget. Add persistent-field OwnerPIN physical/VPCD case 205 and focused physical probe support; the emulator decrement hook remains explicitly synthetic.
+- Regression: The old post-commit update failed `durable_new_record_abort_erases_record` in `persistent-transaction-ownerpin-review-green-candidate.log`. Reserving unused new snapshots failed `durable_new_snapshot_skips_unused_reserve` in `persistent-transaction-ownerpin-reserve-red.log`. The final persistent suite reports `TEST:SUMMARY fail=0`; the full VPCD suite passed 190 checks including exact case-205 response `00010301019000`, and the synthetic scratch suite passed 23 cases. Independent re-review found no remaining scoped defect.
+- Validation: Profiling UF2 `5f950e85a81d012d04f175ae295e2104074e03596d205ce7a0c7cc494fee5651` passed the full 129-check physical suite twice and cleanup. Focused case 205 passed with `CHOUPI:FS_APDU ins=00 sync_bytes=0 journal_bytes=768`; the isolated log avoids attributing unrelated suite traffic. Dirty-tree normal UF2 `6084c3b1749969f4890bb342f78551b3c9e41772b17cdd66242b967ce934c235` passed no-debug and the full 18-check F42D cycle, and case 205 passed in the normal physical run. That run later failed the pre-existing cipher-clearKey oracle with `6F00`, also reproducible through focused case 160, so full physical acceptance remains open pending integration with current local main.
+- Decision: Commit the reviewed OwnerPIN implementation without closing the task, merge current main, then rerun normal acceptance. ARM low-RAM injection and physical power-tear testing remain outside this host/profiling evidence.
+- Artifacts/logs: `artifacts/logs/jcsystem-ownerpin-{persistent-final,case205-profiling,case205-profiling-serial,normal-build,normal-no-debug,normal-cycle,normal-physical,normal-cipher-clearkey}.log` and `artifacts/logs/cycle-choupi-20261213T073548Z.log`.

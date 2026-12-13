@@ -2592,18 +2592,22 @@ void FlashMemory_Handler::setPersistentFieldDurable_Byte(const fs::Tag &tag,
       throw Exceptions::IOException;
     }
   }
-  // Space for refreshing matching transaction snapshots after the commit,
-  // reserved before anything is written.
+  // Space for refreshing matching existing-record transaction snapshots after
+  // the commit, reserved before anything is written.
   try {
     const RecoverableAllocationScope allocation_scope;
 #if defined(PC_VERSION) && defined(CHOUPI_ENABLE_TEST_HOOKS)
+    // Emulator exception-translation hook only; the persistent unit fails the
+    // real vector::reserve and bounds the post-commit assign allocation count.
     if (std::getenv("CHOUPI_TEST_FAIL_DURABLE_ALLOC_ONCE") != nullptr) {
       unsetenv("CHOUPI_TEST_FAIL_DURABLE_ALLOC_ONCE");
       throw std::bad_alloc();
     }
 #endif
     for (auto &snapshot : persistent_write_snapshots) {
-      if (tags_equal(snapshot.tag, tag)) snapshot.data.reserve(sizeof(data));
+      if (tags_equal(snapshot.tag, tag) && snapshot.existed) {
+        snapshot.data.reserve(sizeof(data));
+      }
     }
   } catch (const std::bad_alloc &) {
     wipe_bytes(previous.data(), previous.size());
@@ -2638,11 +2642,11 @@ void FlashMemory_Handler::setPersistentFieldDurable_Byte(const fs::Tag &tag,
   }
   wipe_bytes(previous.data(), previous.size());
   // Not part of the transaction: now that the value is durable, make a
-  // rollback of a transaction that already wrote this record restore it (as
-  // for non-atomic array updates) instead of the older snapshot.
+  // rollback of a transaction that already wrote this existing record restore
+  // it (as for non-atomic array updates) instead of the older snapshot. A
+  // record created by the transaction must still disappear on abort.
   for (auto &snapshot : persistent_write_snapshots) {
-    if (tags_equal(snapshot.tag, tag)) {
-      snapshot.existed = true;
+    if (tags_equal(snapshot.tag, tag) && snapshot.existed) {
       snapshot.data.assign(data, data + sizeof(data));
     }
   }

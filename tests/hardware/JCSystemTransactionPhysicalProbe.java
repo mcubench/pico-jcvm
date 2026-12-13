@@ -293,6 +293,8 @@ public final class JCSystemTransactionPhysicalProbe {
       if (!probeOnly && !preparePersistence && !verifyPersistence) {
         expectByte(channel, 41, 0x00,
             "global Object[] retains and returns a same-package object");
+        expectRaw(channel, "8000CD0000", "00010301019000",
+            "persistent new PIN checks durably and abort rolls back its creation");
       }
       if (probeOnly) {
         String[][] ownerPinCases = {
@@ -304,6 +306,7 @@ public final class JCSystemTransactionPhysicalProbe {
             {"185", "8000B90000", "09019000"},
             {"186", "8000BA0000", "0103010301020000000000030003009000"},
             {"187", "8000BB0000", "000103019000"},
+            {"205", "8000CD0000", "00010301019000"},
             {"188", "8000BC0000", "019000"},
             {"189", "8000BD0000", "00019000"},
             {"190", "8000BE0000", "00019000"},

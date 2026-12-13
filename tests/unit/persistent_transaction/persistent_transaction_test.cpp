@@ -4325,6 +4325,97 @@ int main() {
          "rollback_new_record_succeeds");
   expect(read(created.value, created.len).empty(), "rollback_erases_new_record");
 
+  {
+    // DR-12-OWNERPIN-RAM: new snapshots are not refreshed after a durable
+    // commit and must not reserve. An existing empty snapshot does refresh,
+    // so its real reserve and subsequent assign are tested separately.
+    jcvm::Context context(0x9d, 2);
+    auto *previous_context = jcvm::Context::setActiveContext(&context);
+    const auto durable_created = make_tag(0xdf);
+    expect(FlashMemory_Handler::beginPersistentWriteTransaction(),
+           "durable_new_snapshot_begin");
+    FlashMemory_Handler::setPersistentField_Byte(durable_created, 3);
+    persistent_transaction_test::allocations_before_failure = 0;
+    persistent_transaction_test::allocation_failure_injected = false;
+    bool new_commit_succeeded = false;
+    try {
+      FlashMemory_Handler::setPersistentFieldDurable_Byte(durable_created, 2);
+      new_commit_succeeded = true;
+    } catch (...) {
+    }
+    const bool new_allocation_free =
+        !persistent_transaction_test::allocation_failure_injected &&
+        persistent_transaction_test::allocations_before_failure == 0;
+    persistent_transaction_test::allocations_before_failure = -1;
+    expect(new_commit_succeeded && new_allocation_free &&
+               read(durable_created.value, durable_created.len) == byte_record(2),
+           "durable_new_snapshot_skips_unused_reserve");
+    expect(FlashMemory_Handler::rollbackPersistentWriteTransaction(),
+           "durable_new_snapshot_abort_succeeds");
+    expect(fs_exists(durable_created.value, durable_created.len) == 0,
+           "durable_new_record_abort_erases_record");
+
+    const auto durable_empty = make_tag(0xdd);
+    seed(durable_empty.value, durable_empty.len, {});
+    expect(FlashMemory_Handler::beginPersistentWriteTransaction(),
+           "durable_empty_snapshot_begin");
+    FlashMemory_Handler::setPersistentField_Byte(durable_empty, 3);
+    persistent_transaction_test::allocations_before_failure = 0;
+    persistent_transaction_test::allocation_failure_injected = false;
+    bool allocation_refused = false;
+    try {
+      FlashMemory_Handler::setPersistentFieldDurable_Byte(durable_empty, 2);
+    } catch (jcvm::Exceptions exception) {
+      allocation_refused = exception == jcvm::Exceptions::SystemException;
+    }
+    expect(allocation_refused &&
+               persistent_transaction_test::allocation_failure_injected &&
+               context.pendingSystemExceptionReason() == 5 &&
+               read(durable_empty.value, durable_empty.len) == byte_record(3),
+           "durable_existing_empty_snapshot_real_reserve_failure_preserves_value");
+    expect(FlashMemory_Handler::rollbackPersistentWriteTransaction(),
+           "durable_empty_snapshot_failed_reserve_abort_succeeds");
+    expect(fs_exists(durable_empty.value, durable_empty.len) != 0 &&
+               read(durable_empty.value, durable_empty.len).empty(),
+           "durable_empty_snapshot_failed_reserve_restores_empty_record");
+
+    expect(FlashMemory_Handler::beginPersistentWriteTransaction(),
+           "durable_empty_snapshot_retry_begin");
+    FlashMemory_Handler::setPersistentField_Byte(durable_empty, 3);
+    persistent_transaction_test::allocations_before_failure = 1;
+    persistent_transaction_test::allocation_failure_injected = false;
+    bool durable_commit_succeeded = false;
+    try {
+      FlashMemory_Handler::setPersistentFieldDurable_Byte(durable_empty, 2);
+      durable_commit_succeeded = true;
+    } catch (...) {
+    }
+    const bool post_commit_allocation_free =
+        !persistent_transaction_test::allocation_failure_injected &&
+        persistent_transaction_test::allocations_before_failure == 0;
+    persistent_transaction_test::allocations_before_failure = -1;
+    expect(durable_commit_succeeded && post_commit_allocation_free &&
+               read(durable_empty.value, durable_empty.len) == byte_record(2),
+           "durable_existing_empty_snapshot_reserve_allows_nonallocating_assign");
+    expect(FlashMemory_Handler::rollbackPersistentWriteTransaction(),
+           "durable_empty_snapshot_abort_succeeds");
+    expect(read(durable_empty.value, durable_empty.len) == byte_record(2),
+           "durable_empty_snapshot_abort_keeps_charged_value");
+
+    const auto durable_existing = make_tag(0xde);
+    seed(durable_existing.value, durable_existing.len, byte_record(3));
+    expect(FlashMemory_Handler::beginPersistentWriteTransaction(),
+           "durable_existing_snapshot_begin");
+    FlashMemory_Handler::setPersistentField_Byte(durable_existing, 3);
+    FlashMemory_Handler::setPersistentFieldDurable_Byte(durable_existing, 2);
+    expect(FlashMemory_Handler::rollbackPersistentWriteTransaction(),
+           "durable_existing_snapshot_abort_succeeds");
+    expect(read(durable_existing.value, durable_existing.len) == byte_record(2),
+           "durable_existing_record_abort_keeps_charged_value");
+    persistent_transaction_test::allocation_failure_injected = false;
+    jcvm::Context::setActiveContext(previous_context);
+  }
+
   const auto high_class_field =
       FlashMemory_Handler::getPersistentFieldTag(0, 63, 0x1234, 7);
   const auto legacy_high_class_field =
