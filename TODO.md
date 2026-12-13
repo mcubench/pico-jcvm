@@ -664,6 +664,13 @@ without changing independent or formal verdicts.
   (`20261212-0736-dr12-throw-reserve`). The diagnostic regression panicked
   before the fix and recovered after it on 07E7. More than four live
   exception objects on an exhausted heap and dependent exceptions still panic.
+  Daily review 2026-12-13 finding 1 corrected (`20261213-0714-dr13-exception-header`):
+  the measurement probe now places the ABI header inside the final slot. The
+  pre-fix regression showed a 128-byte write into the preceding slot (not
+  outside the whole slot array); the fixed canary and all-slot free/reuse test
+  passes under ASan/UBSan. Diagnostic 22A9 heap exhaustion reported two
+  allocation-failure recoveries without panic, and the restored normal UF2
+  `1e4fa5e2…f9` passed the full 18-check cycle. Awaiting independent review.
 - [ ] **DR-12-OWNERPIN-RAM · REV6-B13 · SEC_INV_015 / SEC_INV_017.**
   Implemented, awaiting independent review. Daily review 2026-12-12 finding
   1: the durable PIN write allocated outside a recovery scope. The

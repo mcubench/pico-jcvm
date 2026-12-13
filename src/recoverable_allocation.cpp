@@ -75,7 +75,9 @@ bool exception_slot_used[kExceptionSlots] = {};
 std::size_t exception_header_bytes() {
   static std::size_t bytes = 0;
   if (bytes == 0) {
-    unsigned char *object = exception_slots[kExceptionSlots - 1];
+    // Probe at the slot end so the header cannot overwrite the preceding slot.
+    unsigned char *object =
+        exception_slots[kExceptionSlots - 1] + kExceptionSlotBytes;
     const auto *header = reinterpret_cast<unsigned char *>(
         __cxxabiv1::__cxa_init_primary_exception(object, nullptr, nullptr));
     bytes = static_cast<std::size_t>(object - header);

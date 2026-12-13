@@ -15,9 +15,11 @@ a runner started with `PICO_JCVM_PCSC_OWN_RUN=<Step-Id>` ignores only that entry
   `b0465822…b2cf` from `20261212-2037-basic-service-processed-results`
   (`CYCLE:PASS`, 18 runtime checks). The focused BasicService probe and all
   124 pinned Service API calls passed. Cleanup restored the ISD-only registry.
-- 22A9DEAAA3D09795 runs normal max_crypto development UF2
-  `b288b452…e56e` from `20261212-1545-native-basic-service-state` (`CYCLE:PASS`).
-  The cycle preserved installed storage. The same UF2 recovered during a bounded workload and passed an idle cycle in `20261212-1553-bootsel-recovery`. The test CAP was removed.
+- 22A9DEAAA3D09795 runs normal max_crypto UF2 `1e4fa5e2…f9` from
+  `20261213-0714-dr13-exception-header` (`CYCLE:PASS`, 18 checks). The
+  diagnostic 1,024-leaf heap probe recovered two injected allocation failures
+  without panic and cleaned up; the normal image was then reflashed and passed
+  again. The development cycle preserved installed storage.
 - F42DD9D07D6D2B07 runs normal max_crypto development UF2
   `bb16dc1f…b388` from `20261211-2215-dr09-native-workspace-fault`
   (`CYCLE:PASS`). The cycle preserved installed storage.
