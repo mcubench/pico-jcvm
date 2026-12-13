@@ -48652,3 +48652,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The caller-visible status word and processing-state behavior are unchanged on the tested path. The image included the parallel utility exception constructor bindings. The setter writes to the APDU buffer, so persistent flash traffic measurement does not apply.
 - Decision: Continue native API migration. The hardware run provides development evidence on the installed store.
 - Artifacts/logs: `build/profile01-basic-service-status-{arm-warm,inventory,cycle,identity,physical}.log`, normal max_crypto UF2 SHA-256 `94fb0c1f0c6b736cf201ee0acbbf49e1e8e924204a47e280c94eeebc9f82d6c7`.
+
+## 2026-12-13 Migrate packed BCD validation to native dispatch 4m
+
+- Step-Id: `20261213-1821-native-bcd-format`
+- Task: PROFILE-01 · INV-03
+- When: '2026-12-13 18:21 CET' - '2026-12-13 18:25 CET'
+- Model: `GPT-6`
+- Change: Replace the Java stub with native packed-BCD validation. Check both nibbles and use the existing byte-range and native array checks. Reject zero length as documented.
+- Validation: 19 support tests and 104 fixture pins passed. Compile-time checks cover 99, A0 and 0A. The ARM max_crypto warm build and cycle build passed without warnings, and the linked ROM inventory confirmed the binding. The cycle passed 18 runtime checks on `22A9DEAAA3D09795`, reader suffix `03 00`, normal max_crypto UF2 SHA-256 `fd7d68ef6812a2ab5a42bb82c5bda7f07f4254d02fdd615c6fddbaa20f97d78c`.
+- Result: The local applet using generated ROM exports loaded, but INSTALL returned `6982` and cleanup confirmed package absence. The BCD APDU cases did not execute.
+- Decision: Keep the native implementation and linked ROM evidence. Direct applet acceptance and any package support claim remain open.
+- Artifacts/logs: `build/profile01-bcd-format-{arm-warm,inventory,cycle,physical}.log`, `build/profile01-bcd-probe`, `artifacts/logs/cycle-choupi-20261213T172345Z.log`.

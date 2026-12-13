@@ -210,6 +210,10 @@ recorded evidence as written.
   limitation.
 
 ### PROFILE-01
+- [ ] BCDUtil.isBCDFormat uses native dispatch with linked ROM and
+  compile-time digit checks. Direct runtime evidence remains open: the
+  temporary math probe was refused at INSTALL (`20261213-1821-native-bcd-format`).
+
 - [x] BasicService.setStatusWord uses native dispatch. The physical Service
   probe passed incoming-state writes and null APDU handling (`20261213-1820-native-service-status`).
 

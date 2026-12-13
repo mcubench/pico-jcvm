@@ -2636,6 +2636,31 @@ jshort_t javacard_framework_Util_getShort(std::shared_ptr<JC_Array> bytes,
 }
 
 namespace {
+constexpr bool isPackedBcdByte(uint8_t value) {
+  return (value >> 4) <= 9 && (value & 0x0F) <= 9;
+}
+
+static_assert(isPackedBcdByte(0x99));
+static_assert(!isPackedBcdByte(0xA0));
+static_assert(!isPackedBcdByte(0x0A));
+} // namespace
+
+jbool_t javacardx_framework_math_BCDUtil_isBCDFormat(
+    std::shared_ptr<JC_Array> bytes, jshort_t offset, jshort_t length) {
+  checkUtilByteRange(*bytes, offset, length);
+  if (length == 0) {
+    throw Exceptions::ArithmeticException;
+  }
+
+  for (jshort_t i = 0; i < length; ++i) {
+    if (!isPackedBcdByte(static_cast<uint8_t>(bytes->getByteEntry(offset + i)))) {
+      return FALSE;
+    }
+  }
+  return TRUE;
+}
+
+namespace {
 void requireBasicServiceOutgoing(jref_t apdu) {
   if (apdu.isNullPointer() ||
       javacard_framework_APDU_getCurrentState(apdu) < kAPDUStateOutgoing) {
