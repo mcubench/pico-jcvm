@@ -12,6 +12,8 @@ A live run entry must name the chip, run ID and work. A runner started with
 
 ## Last recorded physical evidence
 
+- 07E74C5D7A038DEC (reader suffix `01 00`) was flashed with the empty-card normal max_crypto UF2 `3b696858…8f67` (firmware `e73339ed…b976`, clean checkout of `6efec0c0`) and passed 20 security-tier physical runners plus the 14 RTK3-G01 review vectors, all with cleanup (`20261214-3500-candidate-6efec0c0-physical`). The token now runs it; do not run `rollback-failure` or a development cycle on it if that image must stay exact.
+
 - 22A9DEAAA3D09795 (reader suffix `03 00`) ran a diagnostic profiling image of `363913b1` for the A-5 flash metrics (`20261214-3400-rtk3-a5-flash-metrics`): sync_bytes=0, journal_bytes=256. It was restored to the normal max_crypto UF2 `d3bfb742…97f0` (cycle passed). The token now runs that image.
 
 - 22A9DEAAA3D09795 (reader suffix `03 00`) passed all 21 runners of `tools/test-security-unit --tier physical` (the last 12 on the final image), including `rollback-failure` and `allocation-pressure`, on a normal max_crypto image of the main checkout at `dfc97c8b`, UF2 `59f649e2…b22a` (`20261214-3300-security-tier-physical-full`). The token now runs it. Development evidence, not empty-card acceptance.
