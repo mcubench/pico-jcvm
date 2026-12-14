@@ -3049,6 +3049,43 @@ void javacard_framework_CardRuntimeException_setReason(jref_t receiver,
           reason);
 }
 
+std::shared_ptr<JC_Instance> rmiServiceInstance(const jref_t receiver) {
+  if (receiver.isNullPointer() || receiver.isArray()) {
+    throw Exceptions::NullPointerException;
+  }
+  auto instance = Context::getActiveContext().getHeap().getInstance(receiver);
+  if (!instance) throw Exceptions::NullPointerException;
+  return instance;
+}
+// RMIService state accessors and session start. BasicService has no instance
+// fields, so the RMIService field indexes start at 0. Dispatcher stays Java: it
+// calls overridable Service methods, which a native cannot dispatch to.
+jref_t javacard_framework_service_RMIService_getInitialObject(jref_t receiver) {
+  return rmiServiceInstance(receiver)
+      ->getField_Reference(
+          ROM_FIELD_INDEX_JAVACARD_FRAMEWORK_SERVICE_RMISERVICE_RMISERVICE_INITIALOBJECT);
+}
+jbyte_t javacard_framework_service_RMIService_getInvokeInstructionByte(jref_t receiver) {
+  return static_cast<jbyte_t>(rmiServiceInstance(receiver)
+      ->getField_Byte(
+          ROM_FIELD_INDEX_JAVACARD_FRAMEWORK_SERVICE_RMISERVICE_RMISERVICE_INVOKEINSTRUCTIONBYTE));
+}
+jbool_t javacard_framework_service_RMIService_beginSelectionSession(jref_t receiver) {
+  auto service = rmiServiceInstance(receiver);
+  service->setField_Byte(
+      ROM_FIELD_INDEX_JAVACARD_FRAMEWORK_SERVICE_RMISERVICE_RMISERVICE_INVOKEINSTRUCTIONBYTE,
+      service->getField_Byte(
+          ROM_FIELD_INDEX_JAVACARD_FRAMEWORK_SERVICE_RMISERVICE_RMISERVICE_NEXTINVOKEINSTRUCTIONBYTE));
+  const jref_t initial = service->getField_Reference(
+      ROM_FIELD_INDEX_JAVACARD_FRAMEWORK_SERVICE_RMISERVICE_RMISERVICE_INITIALOBJECT);
+  // An installed applet's object graph is rebuilt on restore, but the transient
+  // export registry is not part of it, so export again on first use.
+  if (!runtime_RuntimeBridge_retainRemoteObjectForSession(initial)) {
+    runtime_RuntimeBridge_exportRemoteObject(initial);
+  }
+  return runtime_RuntimeBridge_retainRemoteObjectForSession(initial);
+}
+
 void javacard_framework_CardRuntimeException_init(jref_t receiver, jshort_t reason) {
   initializeRuntimeExceptionReason(
       receiver, ROM_CLASS_EXPORT_TOKEN_JAVACARD_FRAMEWORK_CARDRUNTIMEEXCEPTION, reason);
