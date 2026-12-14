@@ -266,6 +266,10 @@ jbyte_t javacard_security_RandomData$OneShot_getAlgorithm(jref_t receiver) {
 // The delegates' own natives; each OneShot getter forwards to its open delegate.
 jbyte_t javacard_security_MessageDigest_getAlgorithm(jref_t receiver);
 jbyte_t javacard_security_MessageDigest_getLength(jref_t receiver);
+jshort_t javacard_security_MessageDigest_doFinal(jref_t receiver,
+    std::shared_ptr<JC_Array> input, jshort_t inputOffset, jshort_t inputLength,
+    std::shared_ptr<JC_Array> output, jshort_t outputOffset);
+void javacard_security_MessageDigest_reset(jref_t receiver);
 jbyte_t javacard_security_Signature_getAlgorithm(jref_t receiver);
 jshort_t javacard_security_Signature_getLength(jref_t receiver);
 jbyte_t javacard_security_Signature_getMessageDigestAlgorithm(jref_t receiver);
@@ -295,6 +299,27 @@ jbyte_t javacard_security_MessageDigest$OneShot_getLength(jref_t receiver) {
   return javacard_security_MessageDigest_getLength(checkedOpenSlot(receiver).delegate);
 }
 // digestInstance() accepts InitializedMessageDigest, so the same natives apply.
+// Arguments are converted before the open check here; the Java bodies checked
+// the open delegate first (shortcut: only differs for a closed OneShot called
+// with an unconvertible array).
+jshort_t javacard_security_MessageDigest$OneShot_doFinal(jref_t receiver,
+    std::shared_ptr<JC_Array> input, jshort_t inputOffset, jshort_t inputLength,
+    std::shared_ptr<JC_Array> output, jshort_t outputOffset) {
+  return javacard_security_MessageDigest_doFinal(checkedOpenSlot(receiver).delegate,
+      std::move(input), inputOffset, inputLength, std::move(output), outputOffset);
+}
+void javacard_security_MessageDigest$OneShot_reset(jref_t receiver) {
+  javacard_security_MessageDigest_reset(checkedOpenSlot(receiver).delegate);
+}
+jshort_t javacard_security_InitializedMessageDigest$OneShot_doFinal(jref_t receiver,
+    std::shared_ptr<JC_Array> input, jshort_t inputOffset, jshort_t inputLength,
+    std::shared_ptr<JC_Array> output, jshort_t outputOffset) {
+  return javacard_security_MessageDigest_doFinal(checkedOpenSlot(receiver).delegate,
+      std::move(input), inputOffset, inputLength, std::move(output), outputOffset);
+}
+void javacard_security_InitializedMessageDigest$OneShot_reset(jref_t receiver) {
+  javacard_security_MessageDigest_reset(checkedOpenSlot(receiver).delegate);
+}
 jbyte_t javacard_security_InitializedMessageDigest$OneShot_getAlgorithm(jref_t receiver) {
   return javacard_security_MessageDigest_getAlgorithm(checkedOpenSlot(receiver).delegate);
 }

@@ -42,7 +42,8 @@ args+=(--apdu 8003000000 --expect-apdu-response 349000
        --apdu 8005000000 --expect-apdu-response 209000
        --apdu 8006000000 --expect-apdu-response 019000
        --apdu 8007000000 --expect-apdu-response 009000
-       --apdu 8008000000 --expect-apdu-response 1F9000)
+       --apdu 8008000000 --expect-apdu-response 1F9000
+       --apdu 8009000000 --expect-apdu-response 039000)
 printf 'VPCD:LOG %s\n' "${log}"
 "${repo_root}/tools/env" python3 \
   "${repo_root}/tests/integration/pc_vpcd_applet_test.py" "${args[@]}"

@@ -206,6 +206,27 @@ public final class ExceptionFieldApplet extends Applet {
     return result;
   }
 
+  // SHA-256("abc") through the digest OneShots (a OneShot has no update():
+  // the Java Card API makes it throw ILLEGAL_USE): 1 MessageDigest, 2 initialized,
+  // so 3 when both match ba78...
+  private static byte oneShotDigests() {
+    byte[] abc = {0x61, 0x62, 0x63};
+    byte[] out = new byte[32];
+    byte result = 0;
+    MessageDigest.OneShot digest = MessageDigest.OneShot.open(MessageDigest.ALG_SHA_256);
+    digest.reset();
+    if (digest.doFinal(abc, (short) 0, (short) 3, out, (short) 0) == 32
+        && out[0] == (byte) 0xBA && out[1] == (byte) 0x78) result |= 1;
+    digest.close();
+    InitializedMessageDigest.OneShot initialized =
+        InitializedMessageDigest.OneShot.open(MessageDigest.ALG_SHA_256);
+    initialized.reset();
+    if (initialized.doFinal(abc, (short) 0, (short) 3, out, (short) 0) == 32
+        && out[0] == (byte) 0xBA && out[1] == (byte) 0x78) result |= 2;
+    initialized.close();
+    return result;
+  }
+
   private static byte abortedReasonWrite(byte kind) {
     if (kind == 2) return (byte) new PINException((short) 0x1237).getReason();
     if (kind == 4) return (byte) (new SecurityException() != null ? 0x3C : 0);
@@ -265,6 +286,9 @@ public final class ExceptionFieldApplet extends Applet {
         break;
       case 0x08:
         result = oneShotClose();
+        break;
+      case 0x09:
+        result = oneShotDigests();
         break;
       default:
         ISOException.throwIt(ISO7816.SW_INS_NOT_SUPPORTED);

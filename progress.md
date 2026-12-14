@@ -49398,3 +49398,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The native OneShot close behaves as specified on the token for all five kinds, and the symmetric-crypto suite still passes.
 - Decision: The token now runs the `c81505e8` image. Independent review remains.
 - Artifacts/logs: `artifacts/logs/cycle-choupi-20261214T000041Z.log`, `artifacts/logs/exception-field-physical-20261214T000111Z.log`, `artifacts/logs/symm-crypto-kat-pcsc-20261214T000146Z.log`, `artifacts/logs/clean-checkout-c81505e8-build-provenance.txt`
+
+## 2026-12-14 Native digest OneShot doFinal and reset
+
+- Step-Id: `20261214-0700-native-md-oneshot-ops`
+- Task: PROFILE-01 · INV-03 native API migration
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: `doFinal([BSS[BS)S` and `reset()V` of `MessageDigest.OneShot` and `InitializedMessageDigest.OneShot` dispatch to natives in `native_oneshot.cpp` that forward to the open delegate's `MessageDigest` natives. Fixture INS `09` hashes "abc" through both and checks `ba78...`.
+- Validation: `./tools/build arm` `--profile baseline` and `--profile max_crypto` exit 0, no C/C++ warnings. Inventory: native 408 to 412, concrete Java 258 to 254. `tools/test-exception-field-vpcd` pass=30 fail=0 (`8009000000` returns `039000`), `tools/test-jcsystem-transaction-applet` pass=191 fail=0, `tools/test-symm-crypto-vpcd` total=2195 fail=0, `tools/test-sio-cross-aid-vpcd` 35/35, 11/11, 1/1, `tools/test-pqc-sio-vpcd` 2/2, `tools/test-javacardxsec-vpcd` exit 0, `tests/unit/test_javacard_support.py` OK.
+- Result: Four more ROM Java bodies are gone.
+- Decision: My first version also forwarded `update`. The existing transaction test (case 113, expects `ILLEGAL_USE` on a OneShot `update`) caught it: the Java Card API makes OneShot `update` throw, so the Java body is not a forwarder, and the forward silently accepted data into the delegate (hash `C8` instead of `BA`). I removed both `update` natives and corrected my fixture, which had wrongly used `update`; this was my misreading of the body, not a flaw in the test or the firmware. Before this commit I re-read the Java bodies of every OneShot method migrated earlier in this series (getters, close, constructors): all are forwarders or empty. Arguments are converted before the open check in the natives, where the Java bodies checked the delegate first (differs only for a closed OneShot called with an unconvertible array). `setInitialDigest` left in Java (no test here). No failing-first (behaviour-preserving). Hardware run recorded separately; no persistence change. Independent review remains.
+- Artifacts/logs: none
