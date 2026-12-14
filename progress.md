@@ -49927,3 +49927,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `./tools/build arm` warning-free. VPCD exit 0: cross-AID 35/15/1, a1-library-static, same-CAP library-static 10/10, siblings 8/8, multipackage 48/48, static-offset 5/5, load-only-static 4/4, cap-upgrade 1/1.
 - Result: Hardening without a red test of its own: no path produces the mislabelled owner after the A-1 fix, so only the A-1 cases (`807F03`) reach this code and they were already green. Not run on hardware. No persistence layout change; `sync_bytes`/`journal_bytes` not measured.
 - Artifacts/logs: none
+
+## 2026-12-14 PC RP2350 overlay build: missing journal replay hook
+
+- Step-Id: `20261214-3100-pc-overlay-replay-hook`
+- Task: test infrastructure
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: `src/pc_rp2350_overlay_fs.cpp` defines a no-op `rp2350_fs_test_journal_replay_step`. `pico_filesystem.cpp` calls it under `RP2350_FS_OVERLAY_TEST` since `41af0b7e`; the PC overlay emulator (`tools/build-pc --rp2350-overlay`) did not define it and failed to link.
+- Validation: `./tools/test-security-unit --tier vpcd` was pass=45 fail=1 (only `install-failure-inventory-vpcd`, link error). After the fix `tools/test-install-failure-inventory-vpcd` exits 0 with both cases (`6b`, `6c`) passing. The unit test keeps its own counting definition and is unaffected.
+- Result: Any suite that builds the PC overlay emulator can link again. The vpcd tier was not re-run in full after this one-line change.
+- Artifacts/logs: `build/tests/install-failure-inventory/build-pc.log`

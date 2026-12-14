@@ -145,6 +145,10 @@ extern "C" uint8_t rp2350_fs_test_manual_transaction_active(void) {
   return 0;
 }
 
+// pico_filesystem.cpp steps journal replay for the host unit test; the PC
+// emulator never cuts power inside replay, so there is nothing to count.
+extern "C" void rp2350_fs_test_journal_replay_step(void) {}
+
 void flash_range_erase(uint32_t offset, size_t count) {
   if (!load_fake_flash() || offset > fake_flash.size() ||
       count > fake_flash.size() - offset || offset % FLASH_SECTOR_SIZE != 0 ||
