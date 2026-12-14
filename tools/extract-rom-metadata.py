@@ -31,6 +31,7 @@ javacard_security_Signature_verify javacard_security_Signature_verifyPreComputed
 javacard_security_MessageDigest$OneShot_doFinal
 javacard_security_InitializedMessageDigest$OneShot_doFinal
 runtime_RuntimeBridge_oneShotRandom
+javacardx_crypto_Cipher$OneShot_doFinal
 """.split())
 # The result-handling bridge and the install entry (main.cpp) are not natives
 # that produce a result.

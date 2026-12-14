@@ -13,6 +13,7 @@ import javacard.framework.AID;
 import javacard.framework.Util;
 import javacardx.framework.util.ArrayLogic;
 import javacardx.security.SensitiveResult;
+import javacard.security.AESKey;
 import javacard.security.CryptoException;
 import javacard.security.HMACKey;
 import javacard.security.InitializedMessageDigest;
@@ -264,6 +265,38 @@ public final class ExceptionFieldApplet extends Applet {
     return answer;
   }
 
+  // AES-128 ECB, zero key, one zero block -> 66E94BD4...: init and doFinal through
+  // Cipher.OneShot. Bit 0 = ciphertext matches, bit 2 = the same through the 5-argument init (CBC,
+  // zero IV), bit 1 = a failed doFinal leaves
+  // no assertable earlier result (RV-20261106-25).
+  private static byte oneShotCipher(byte[] buffer) {
+    byte result = 0;
+    AESKey key = (AESKey) KeyBuilder.buildKey(KeyBuilder.TYPE_AES_TRANSIENT_RESET,
+        KeyBuilder.LENGTH_AES_128, false);
+    Util.arrayFillNonAtomic(buffer, (short) 0, (short) 16, (byte) 0);
+    key.setKey(buffer, (short) 0);
+    Cipher.OneShot cipher = Cipher.OneShot.open(Cipher.CIPHER_AES_ECB,
+        Cipher.PAD_NOPAD);
+    cipher.init(key, Cipher.MODE_ENCRYPT);
+    if (cipher.doFinal(buffer, (short) 0, (short) 16, buffer, (short) 32) == 16
+        && buffer[32] == (byte) 0x66 && buffer[33] == (byte) 0xE9) result |= 1;
+    Cipher.OneShot cbc = Cipher.OneShot.open(Cipher.CIPHER_AES_CBC, Cipher.PAD_NOPAD);
+    cbc.init(key, Cipher.MODE_ENCRYPT, buffer, (short) 0, (short) 16);
+    if (cbc.doFinal(buffer, (short) 0, (short) 16, buffer, (short) 48) == 16
+        && buffer[48] == (byte) 0x66 && buffer[49] == (byte) 0xE9) result |= 4;
+    cbc.close();
+    short end = Util.setShort(buffer, (short) 0, (short) 0x1234);
+    try {
+      cipher.doFinal(null, (short) 0, (short) 16, buffer, (short) 32);
+    } catch (RuntimeException expected) { }
+    try {
+      SensitiveResult.assertEquals(end);
+    } catch (SecurityException expected) { result |= 2; }
+    cipher.close();
+    SensitiveResult.reset();
+    return result;
+  }
+
   private static byte abortedReasonWrite(byte kind) {
     if (kind == 2) return (byte) new PINException((short) 0x1237).getReason();
     if (kind == 4) return (byte) (new SecurityException() != null ? 0x3C : 0);
@@ -332,6 +365,9 @@ public final class ExceptionFieldApplet extends Applet {
         break;
       case 0x0B:
         result = staleResultAfterFailedRandom(buffer);
+        break;
+      case 0x0C:
+        result = oneShotCipher(buffer);
         break;
       default:
         ISOException.throwIt(ISO7816.SW_INS_NOT_SUPPORTED);

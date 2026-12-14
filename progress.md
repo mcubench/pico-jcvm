@@ -49470,3 +49470,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: On the token a failed `RandomData.OneShot` call leaves no assertable earlier sensitive result.
 - Decision: The token now runs the `ead95d64` image. The failing-first run was on the emulator only. Independent review remains.
 - Artifacts/logs: `artifacts/logs/cycle-choupi-20261214T003917Z.log`, `artifacts/logs/exception-field-physical-20261214T003948Z.log`, `artifacts/logs/clean-checkout-ead95d64-build-provenance.txt`
+
+## 2026-12-14 Native Cipher OneShot init and doFinal
+
+- Step-Id: `20261214-0900-native-cipher-oneshot-ops`
+- Task: PROFILE-01 · INV-03 native API migration
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: `init(Key,B)V`, `init(Key,B[BSS)V` and `doFinal([BSS[BS)S` of `Cipher.OneShot` dispatch to natives in `native_oneshot.cpp` that forward to the open delegate's `Cipher` natives. `javacardx_crypto_Cipher$OneShot_doFinal` is added to `SENSITIVE_PRODUCERS`, as it wraps a listed producer. `update` stays Java: its body throws ILLEGAL_USE (checked against the API source before migrating). Fixture INS `0C` returns bit 0 = AES-128 ECB zero-key zero-block gives `66E9...` through `init` and `doFinal`, bit 2 = the same through the 5-argument `init` (CBC, zero IV), bit 1 = a failed `doFinal(null, ...)` leaves no assertable earlier result.
+- Validation: `./tools/build arm` `--profile baseline` and `--profile max_crypto` exit 0, no C/C++ warnings. Inventory: native 412 to 415, concrete Java 254 to 251. `tools/test-exception-field-vpcd` pass=33 fail=0 (`800C000000` returns `079000`), `tools/test-symm-crypto-vpcd` total=2195 fail=0, `tools/test-jcsystem-transaction-applet` pass=191 fail=0, `tools/test-rmi-client-vpcd` exit 0, `tools/test-javacardxsec-vpcd` exit 0, `tools/test-sio-cross-aid-vpcd` 35/35, 11/11, 1/1, `tools/test-pqc-sio-vpcd` 2/2, `tests/unit/test_javacard_support.py` OK.
+- Result: Three more ROM Java bodies are gone and the stale-result contract holds for `Cipher.OneShot.doFinal`.
+- Decision: Fixture mistakes on the way, none in firmware: `ALG_AES_BLOCK_128_ECB_NOPAD` is not valid for `open` (it takes `CIPHER_AES_ECB` plus `PAD_NOPAD`), a missing `AESKey` import, and a zero-length parameter `init` on ECB throws, so the 5-argument form is covered through CBC. I did not run the new check with `doFinal` left unlisted, so bit 1 is not shown failing first; the same mechanism was shown failing in `20261214-0720-oneshot-sensitive-producers`. Arguments are converted before the open check (as for the digest OneShots). No persistence change. Hardware run recorded separately. Independent review remains.
+- Artifacts/logs: none

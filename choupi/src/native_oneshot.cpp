@@ -275,6 +275,12 @@ jshort_t javacard_security_Signature_getLength(jref_t receiver);
 jbyte_t javacard_security_Signature_getMessageDigestAlgorithm(jref_t receiver);
 jbyte_t javacard_security_Signature_getCipherAlgorithm(jref_t receiver);
 jbyte_t javacard_security_Signature_getPaddingAlgorithm(jref_t receiver);
+void javacardx_crypto_Cipher_init(jref_t receiver, jref_t key, jbyte_t mode);
+void javacardx_crypto_Cipher_init(jref_t receiver, jref_t key, jbyte_t mode,
+    std::shared_ptr<JC_Array> parameters, jshort_t offset, jshort_t length);
+jshort_t javacardx_crypto_Cipher_doFinal(jref_t receiver,
+    std::shared_ptr<JC_Array> input, jshort_t inputOffset, jshort_t inputLength,
+    std::shared_ptr<JC_Array> output, jshort_t outputOffset);
 jbyte_t javacardx_crypto_Cipher_getAlgorithm(jref_t receiver);
 jbyte_t javacardx_crypto_Cipher_getCipherAlgorithm(jref_t receiver);
 jbyte_t javacardx_crypto_Cipher_getPaddingAlgorithm(jref_t receiver);
@@ -341,6 +347,21 @@ jbyte_t javacard_security_Signature$OneShot_getPaddingAlgorithm(jref_t receiver)
 }
 jshort_t javacard_security_Signature$OneShot_getLength(jref_t receiver) {
   return javacard_security_Signature_getLength(checkedOpenSlot(receiver).delegate);
+}
+// Arguments are converted before the open check (see the digest OneShots).
+void javacardx_crypto_Cipher$OneShot_init(jref_t receiver, jref_t key, jbyte_t mode) {
+  javacardx_crypto_Cipher_init(checkedOpenSlot(receiver).delegate, key, mode);
+}
+void javacardx_crypto_Cipher$OneShot_init(jref_t receiver, jref_t key, jbyte_t mode,
+    std::shared_ptr<JC_Array> parameters, jshort_t offset, jshort_t length) {
+  javacardx_crypto_Cipher_init(checkedOpenSlot(receiver).delegate, key, mode,
+      std::move(parameters), offset, length);
+}
+jshort_t javacardx_crypto_Cipher$OneShot_doFinal(jref_t receiver,
+    std::shared_ptr<JC_Array> input, jshort_t inputOffset, jshort_t inputLength,
+    std::shared_ptr<JC_Array> output, jshort_t outputOffset) {
+  return javacardx_crypto_Cipher_doFinal(checkedOpenSlot(receiver).delegate,
+      std::move(input), inputOffset, inputLength, std::move(output), outputOffset);
 }
 jbyte_t javacardx_crypto_Cipher$OneShot_getAlgorithm(jref_t receiver) {
   return javacardx_crypto_Cipher_getAlgorithm(checkedOpenSlot(receiver).delegate);
