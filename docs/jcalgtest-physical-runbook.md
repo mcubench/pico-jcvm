@@ -79,8 +79,19 @@ PICO_JCVM_HOST_USB_ACCESS=1 ./tools/run-jcalgtest --client-jar "$client_jar" \
 python3 ./tools/compare-jcalgtest-support.py "$result_dir"/*ALGSUPPORT*.csv \
   "$(./tools/fixture-path jcalgtest.reference)" \
   --applet-version-pair 1.8.6_jc305 1.8.5_jc305 \
-  --expected-support "$result_dir/expected.csv"
+  --expected-support "$result_dir/expected.csv" \
+  --skip-section javacardx.security.pqc.PQCKeyFactory \
+  --skip-section 'javacardx.crypto.kem.KEM ALG_ML_KEM'
 ```
+
+The 1.8.5/jc305 CAP has no PQCKeyFactory or ML-KEM tests and answers `6A86`,
+so skip those two sections here (the VPCD wrapper does the same). Check them
+on the same card with the jc32 CAP instead: uninstall the jc305 CAP, install
+`$(./tools/fixture-path jcalgtest.cap.1.8.6-jc32)`, rerun the `-op
+ALG_SUPPORT_EXTENDED` command with a new `-outpath`, and run
+`python3 ./tools/check-jcalgtest-pqc-support.py "$jc32_dir"/*ALGSUPPORT*.csv`.
+Without the skip flags the comparator exits 1 on those rows even when the
+card is correct.
 
 Use a separate result directory and generated CSV for each image in a
 development profile comparison. For long acceptance campaigns, prioritize
