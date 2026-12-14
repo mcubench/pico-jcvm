@@ -28,4 +28,4 @@ v0.4 hardens the v0.3 feature set on the Raspberry Pi Pico 2 (ARM Cortex-M33). I
 - **Platforms.** Linux and Windows PC/SC runs: `TBD` (Windows and power-removal steps are in the staging bundle's `RUNBOOK-windows-and-power-removal.md`). Repeatability after real power removal: `TBD`. Support and manifest parity: `TBD`.
 - **Diagnostics.** The exact release image must pass the no-debug-traces check: `NO_DEBUG_TRACES:PASS` for the working candidate `6efec0c0` (empty-card UF2 `3b696858…8f67`, firmware `e73339ed…b976`); the exact image must be rechecked if the candidate changes. The earlier `87f9b672` staging build also passed.
 
-**Educational use only.** The empty-card image starts with the well-known SCP03 test key `40 41 … 4F`. Replace the factory keys before any use that matters, and never use this firmware for security-critical purposes (`SP-GP-PROVISION`: `TBD`).
+**Educational use only.** The empty-card image starts with the well-known SCP03 test key `40 41 … 4F`. The firmware ships with these default keys by design and you can change the GP keys yourself; replace them before any use that matters, and never use this firmware for security-critical purposes.

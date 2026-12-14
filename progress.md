@@ -50105,3 +50105,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `NO_DEBUG_TRACES:PASS` on the packaged UF2 (`e73339ed…b976`, empty-card `3b696858…8f67`, the same image the 07E7 Linux passes used); `PACKAGE:PASS`, ZIP SHA-256 `5634c360f97fca67c342c48c70e8617d76a727c914ec9032f0c3bd0d17b2dcf0`, cplc `6EFEC0C082F0F2A1`. Not run: the bundle itself on Windows.
 - Result: the Windows evidence returned for `87f9b672` is for a build without the A-1..A-5 firmware fixes, so it does not support the candidate `6efec0c0`. The bundle for `6efec0c0` is ready for the Windows run.
 - Artifacts/logs: `build/external-tests/pico-jcvm-max_crypto-arm-pico2-6efec0c0_20261214.zip`
+
+## 2026-12-14 ALG_PERFORMANCE_STATIC on the candidate, and SP-GP-PROVISION no longer a gate
+
+- Step-Id: `20261214-4700-perf-timeout-and-gp-keys`
+- Task: `TODO_v04.md` item 4
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: `AGENTS.md` gets a "Release decisions" section (default GP keys intended, `SP-GP-PROVISION` not a gate, user decision 2026-12-14). `TODO_v04.md` and `RELEASE_NOTES_v0.4.md` follow; the disclosure stays.
+- Validation: `ALG_PERFORMANCE_STATIC` with the pinned jc305 CAP on 07E74C5D7A038DEC (candidate `6efec0c0`) ended with client exit 124, which is my 3000-second wrapper limit expiring before the campaign finished; no performance CSV was evaluated. The CAP was uninstalled and the registry is ISD-only. Earlier runs on other images took about 1,976 to 2,209 seconds.
+- Result: not a release requirement and not completed. Whether 3000 s was too short or the run was slower on this image is unknown; I did not investigate.
+- Artifacts/logs: `build/clean-checkout-6efec0c0/build/ac02-perf/client.log`

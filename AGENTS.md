@@ -99,6 +99,13 @@ rules. Requirements document `INV-NN` maps to `SEC_INV_0NN`. Use the
   INV-12). Scope is JCVM and GlobalPlatform. BOOTSEL, SWD, secure boot, and
   OTP lockdown after upload are residual risks and outside the current scope.
 
+## Release decisions
+
+- Default GP keys are intended. The firmware ships with the well-known SCP03
+  test key and the user may change the GP keys later. `SP-GP-PROVISION` is not
+  a release gate. Do not block or reopen a release on it. Keep the
+  default-key disclosure in the release notes (user decision, 2026-12-14).
+
 ## Validation suites
 
 Follow [tests/README.md](tests/README.md) for immutable fixture pairs,

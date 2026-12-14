@@ -120,14 +120,16 @@ images remains scoped to those images.
 
 ## Release gate — One exact candidate
 
-4. [ ] **Run `AC-01/02` and `SP-RELEASE-EVIDENCE`.** (2026-12-14: the diagnostics exclusions and fixture integrity pass on the working candidate `6efec0c0`, `20261214-3900-candidate-diagnostics`. Three clean-flash Linux PC/SC support passes (jc305 comparison with the PQC skip flags plus jc32 PQC check) passed on the candidate token (`20261214-4000-candidate-linux-support`, `20261214-4200-candidate-support-passes`); a further three consecutive clean-flash passes in one script also passed (`20261214-4500-candidate-b2b-passes`); the jc32 variant has no jCardSim reference by design, and the performance options were not run. Open: Windows PC/SC runs, real power removal (needs a person at the token), three consecutive clean-flash passes with complete support runs, `SP-GP-PROVISION`, and independent sign-off.) After blocking fixes land,
+4. [ ] **Run `AC-01/02` and `SP-RELEASE-EVIDENCE`.** (2026-12-14: the diagnostics exclusions and fixture integrity pass on the working candidate `6efec0c0`, `20261214-3900-candidate-diagnostics`. Three clean-flash Linux PC/SC support passes (jc305 comparison with the PQC skip flags plus jc32 PQC check) passed on the candidate token (`20261214-4000-candidate-linux-support`, `20261214-4200-candidate-support-passes`); a further three consecutive clean-flash passes in one script also passed (`20261214-4500-candidate-b2b-passes`); the jc32 variant has no jCardSim reference by design, and the performance options were not run. Open: Windows PC/SC runs, real power removal (needs a person at the token), three consecutive clean-flash passes with complete support runs, and independent sign-off (`SP-GP-PROVISION` is not a gate, see below).) After blocking fixes land,
    designate a warning-free normal empty-card ARM `max_crypto` UF2. Record
    the source identity, UF2 SHA-256, profile, mode, chip and reader. Run
    three clean-flash ARM integration passes using the unchanged pinned
    clients and CAPs, covering Linux and Windows PC/SC, support and manifest
    parity, GP provisioning and cleanup, and repeatability after actual
    power removal. Verify the diagnostics exclusions on the exact image
-   under `REV6-B5` and factory-key replacement under `SP-GP-PROVISION`.
+   under `REV6-B5`. Shipping with the default SCP03 test keys is intended
+   (user decision, 2026-12-14); `SP-GP-PROVISION` is not a release gate, and
+   the notes only disclose that users may change the GP keys themselves.
    Obtain independent sign-off. Release notes are drafted in [RELEASE_NOTES_v0.4.md](RELEASE_NOTES_v0.4.md) with `TBD` fields for the
    candidate. Publish release notes with the supported
    profile, remaining verifier and firewall limits, and the educational-use
