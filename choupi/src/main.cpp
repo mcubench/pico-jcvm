@@ -2481,9 +2481,19 @@ jcvm::jref_t choupi_vm_get_applet_shareable_interface_object(
   jcvm::jref_t server_reference;
   if (server_context == &client_context) {
     server_reference = server_context->getStack().pop_Reference();
-  } else if (!server_context->getStack().getRootReferenceReturnValue(
-                 server_reference)) {
-    return jcvm::jref_t{};
+  } else {
+    // RTK3-G01 A-3: the root return carries its owner; a reference the server
+    // retained from another context must not be resolved in the server heap.
+    jcvm::Stack::ReferenceValue root_return{};
+    if (!server_context->getStack().getRootReferenceReturnValue(root_return)) {
+      return jcvm::jref_t{};
+    }
+    if (!root_return.reference.isNullPointer() &&
+        root_return.owner != jcvm::Stack::kCurrentReferenceOwner &&
+        root_return.owner != jcvm::Stack::kGlobalReferenceOwner) {
+      throw jcvm::Exceptions::SecurityException;
+    }
+    server_reference = root_return.reference;
   }
   if (server_reference.isNullPointer()) {
     TRACE_JCVM_DEBUG("SIO_LOOKUP override returned null");

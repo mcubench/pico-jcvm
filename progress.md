@@ -49828,3 +49828,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: VPCD `SIO_CROSS_AID_REVIEW_CASES=1`: A-3 fails (`85029000`, expected `85039000`: acquisition accepted); A-1 control passes. Default mode 35/35 pass.
 - Result: A-3 is a red regression. The A-1 case does not discriminate and the Descriptor-mode run was not done. No hardware run.
 - Artifacts/logs: `artifacts/logs/sio-cross-aid-vpcd-*.log`
+
+## 2026-12-14 RTK3-G01 A-3: refuse a foreign-owned root return at acquisition
+
+- Step-Id: `20261214-2300-rtk3-a3-fix`
+- Task: `TODO_v04.md` item 2, A-3
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: SIO acquisition in `choupi/src/main.cpp` reads the owner-qualified root return and throws `SecurityException` for a non-current, non-global owner before server-heap resolution or proxy registration.
+- Validation: `./tools/build arm` warning-free (C++); VPCD cross-AID default 35/35, review 13/13 (A-3 red to green), dup_x 1/1. `sync_bytes`/`journal_bytes` not measured (no persistence change).
+- Result: No hardware flash; handle-collision and victim-state assertions are not added.
+- Artifacts/logs: `artifacts/logs/sio-cross-aid-vpcd-*.log`
