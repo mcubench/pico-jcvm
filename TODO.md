@@ -198,7 +198,7 @@ reconnect repeat passed on `683cb68b`).
   1-byte stride for u2 entries, `types()` ignored variable-length class records,
   `constant_pool_types()` cast an unaligned pointer to `uint16_t *`). No other
   unaligned scalar casts remain in the headers; the remaining packed-struct
-  accessors are used by the interpreter. Repeated-validation measurement stays open. The per-slot validated view already exists: `getCap` in `flashmemory.cpp` caches one fully validated `JC_Cap` per dynamic package keyed by storage revision, data pointer and length, so the cache bullet is implemented and only its before/after cost is unmeasured (`20261214-1830-capin12-cache-exists`); that measurement needs a profiled run on the token.
+  accessors are used by the interpreter. Repeated-validation measurement stays open. The per-slot validated view already exists: `getCap` in `flashmemory.cpp` caches one fully validated `JC_Cap` per dynamic package keyed by storage revision, data pointer and length, so the cache bullet is implemented and only its before/after cost is unmeasured (`20261214-1830-capin12-cache-exists`); a host measurement (`20261214-1840-capin12-validation-cost`) puts one full validation at 2.4-3.6 us for 8-11 KB CAPs at -O2 on x86; the on-token cost is not measured.
 
 ### RV-20261103-28
 

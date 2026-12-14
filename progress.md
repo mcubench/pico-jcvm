@@ -49722,3 +49722,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Both bullets are already implemented; only the before/after cost of repeated validation is unmeasured, and that needs a profiled run on the token with a baseline to compare against.
 - Decision: I added no cache and no code. A second cache would duplicate the existing one. I did not measure, because a defensible number needs a profiling build on the token plus a before/after pair, and nothing in v0.4 depends on it. No persistence change.
 - Artifacts/logs: none
+
+## 2026-12-14 CAPIN-12 repeated-validation cost, host measurement
+
+- Step-Id: `20261214-1840-capin12-validation-cost`
+- Task: CAPIN-12 · item 3 of `TODO_v04.md`, "measure repeated validation"
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: `TODO.md` note only. The timing program stayed in the scratchpad and is not committed.
+- Validation: A scratch program built `choupi/src/jc_handlers/jc_cap.cpp` with `g++ -O2` and timed 2000 constructions of `JC_Cap` per CAP, with payload validation on and off. `AlgTestApiService_305` (11,059 bytes): 3.6 us validated, below the timer resolution unvalidated. `AlgTestApiBiometry_303` (8,159 bytes): 2.4 us validated. Host x86 only; the CAPs were the unchanged pinned upstream images.
+- Result: One full validation is cheap on the host. `getCap` already reuses a validated view per slot and revision, so a cache-hit saves at most that.
+- Decision: This is a host number, not a Cortex-M33 one, and I did not measure on the token, so I make no claim about on-card cost. I changed no code. If the on-card cost matters, it needs a profiling build on the token with the cache disabled for comparison. No persistence change.
+- Artifacts/logs: none
