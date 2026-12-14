@@ -49770,3 +49770,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The native fills behave the same on four physical tokens.
 - Decision: The three cycles report different UF2 SHA-256 values although one build was used; I did not find out why (the cycle may rebuild or inject per-chip data), and I make no claim that the three images are byte-identical. This matters for the release candidate's "one exact UF2" requirement and should be settled before the candidate is designated. I ran no symmetric-crypto or PQC suite on these three tokens; those ran on 22A9 only. `sync_bytes` and `journal_bytes` not measured. Independent review remains.
 - Artifacts/logs: `artifacts/logs/cycle-choupi-20261214T075630Z.log`, `artifacts/logs/cycle-choupi-20261214T075822Z.log`, `artifacts/logs/cycle-choupi-20261214T080032Z.log`, and the matching `jcsystem-transaction-physical-*`, `exception-field-physical-*` and `sio-cross-aid-physical-*` logs from 2026-12-14 07:56 to 08:03 UTC
+
+## 2026-12-14 Why each flash of one commit has a different UF2 hash
+
+- Step-Id: `20261214-1930-uf2-hash-per-build`
+- Task: release gate "one exact candidate" (item 4 of `TODO_v04.md`); corrects the Decision of `20261214-1920-native-util-fill-multi-token`
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: Record only.
+- Validation: `tools/build` creates `image_build_id` with `secrets.token_hex(16)` on every build and prints `BUILD:IMAGE_IDENTITY id=... mode=...`; `tools/cycle` builds and then flashes `build/arm/pico2_choupi.uf2`. The three cycle logs of the previous record each show `FLASH:IMAGE ... sha256=` for a freshly built file. I read the code and logs; I did not diff the three images.
+- Result: The differing SHA-256 values are expected: one commit gives a new UF2 hash on every build because the build embeds a random image ID. They do not show that the sources or settings differ.
+- Decision: For the release gate this means the candidate must be one built-and-hashed file that is flashed as is (`tools/package-empty-card-uf2` and `tools/flash`, not `tools/cycle`, which rebuilds), with every run recording that one hash. I made no change to the tools. The statement in the previous record that the cause was not found is superseded by this one.
+- Artifacts/logs: none
