@@ -49386,3 +49386,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Ten more ROM Java bodies are gone. A closed OneShot is refused with `CryptoException.ILLEGAL_USE`, the API's behaviour, unchanged.
 - Decision: No failing-first (behaviour-preserving). My first fixture expected `SecurityException` for use after close; the firmware's `CryptoException.ILLEGAL_USE` is the specified result, so the fixture was wrong and was corrected, not the firmware. Hardware run recorded separately; no persistence change. Independent review remains.
 - Artifacts/logs: none
+
+## 2026-12-14 Hardware run of the native OneShot constructors and close
+
+- Step-Id: `20261214-0610-native-oneshot-close-hardware`
+- Task: PROFILE-01 · INV-03, physical evidence
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: Evidence record only.
+- Validation: Clean detached worktree of `c81505e8`, reader `Pico 2 CHOUPI CCID [JCVM CCID] (22A9DEAAA3D09795) 03 00`. `./tools/build arm --profile max_crypto` normal, no C/C++ warnings; `./tools/cycle choupi --profile max_crypto --chipid 22A9DEAAA3D09795` `CYCLE:PASS`, UF2 SHA-256 `84375a57cae200aae2c332098a639acdfbbb2511a6e53a89542c5e40127ab395`. `tools/test-exception-field-physical`: `TEST:SUMMARY pass=27 fail=0`, `ONESHOT_CLOSE 9000 1F`, cleanup PASS. `tools/test-symm-crypto-pcsc` (host side from the main checkout): `TEST:SUMMARY pass=2208 fail=0`.
+- Result: The native OneShot close behaves as specified on the token for all five kinds, and the symmetric-crypto suite still passes.
+- Decision: The token now runs the `c81505e8` image. Independent review remains.
+- Artifacts/logs: `artifacts/logs/cycle-choupi-20261214T000041Z.log`, `artifacts/logs/exception-field-physical-20261214T000111Z.log`, `artifacts/logs/symm-crypto-kat-pcsc-20261214T000146Z.log`, `artifacts/logs/clean-checkout-c81505e8-build-provenance.txt`
