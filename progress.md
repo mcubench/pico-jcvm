@@ -49554,3 +49554,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Five more ROM Java bodies are gone; the integrity-sensitive-array API still reports unsupported exactly as before.
 - Decision: `jni.cpp` holds another session's uncommitted hunks and mixed line endings; I inserted at byte level next to the bridge natives and staged only my hunk from the `HEAD` blob. The `Applet` and `CardRemoteObject` members from the claim line were not done (the claim line named them; `Applet.install`, `register` and `getShareableInterfaceObject` need an install-time fixture, `CardRemoteObject` an RMI one). No persistence change. Hardware run recorded separately. Independent review remains.
 - Artifacts/logs: none
+
+## 2026-12-14 Hardware run of the native SensitiveArrays statics
+
+- Step-Id: `20261214-1210-native-framework-misc-hardware`
+- Task: PROFILE-01 · INV-03, physical evidence
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: Evidence record only.
+- Validation: Clean detached worktree of `5299bc1d`, reader `Pico 2 CHOUPI CCID [JCVM CCID] (22A9DEAAA3D09795) 03 00`. This image contains only committed sources, so it excludes the other session's uncommitted `jni.cpp` hunks that the emulator runs included. `./tools/build arm --profile max_crypto` normal, no C/C++ warnings; `./tools/cycle choupi --profile max_crypto --chipid 22A9DEAAA3D09795` `CYCLE:PASS`, UF2 SHA-256 `89523f728723a4950407b29787d6ec09501d6dc11893eb076ddfc9eb00601bcb`. `tools/test-exception-field-physical`: `TEST:SUMMARY pass=34 fail=0`, `SENSITIVE_ARRAYS 9000 3F`, cleanup PASS.
+- Result: The migrated `SensitiveArrays` statics behave as the Java bodies did on the token.
+- Decision: The token now runs the `5299bc1d` image. Independent review remains.
+- Artifacts/logs: `artifacts/logs/cycle-choupi-20261214T012148Z.log`, `artifacts/logs/exception-field-physical-20261214T012218Z.log`, `artifacts/logs/clean-checkout-5299bc1d-build-provenance.txt`
