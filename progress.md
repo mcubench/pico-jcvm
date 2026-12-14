@@ -49905,3 +49905,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `tools/test-static-offset-vpcd`: 5 pass, 0 fail. With the Descriptor check temporarily disabled in `src/cap_constant_pool_validation.hpp` the new case fails ("LOAD accepted the mutated library", 4 pass 1 fail); the header was restored byte for byte.
 - Result: The LOAD wiring of the Export static-field check is exercised end to end on the emulator. No firmware change, no hardware run, no persistence change.
 - Artifacts/logs: none
+
+## 2026-12-14 Security unit runner: classify new runners, repair four host unit builds
+
+- Step-Id: `20261214-2900-security-unit-runner`
+- Task: test infrastructure for `TODO_v04.md` items 2 and 3
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: `tools/test-security-unit` now classifies the 19 runners that were missing (`exception-allocation` as a unit test; `exception-field`, `execution-budget`, `nested-faults` as VPCD security; `deep-hierarchy-vpcd` as non-security; `cap-upgrade`, `exception-field`, `install-budget`, `sio-activity`, `sio-nested` as physical security; the other physical runners as non-security). Before this the runner exited before running anything. Four host unit builds had rotted behind that error: `jcarray` and `rmi-registry` lacked a `PersistentInventory::visitForeignAliasTargetsToAppletOwner` stub, `short-apdu` lacked `fs_read_inplace`, and `rp2350-fs-overlay`'s fake ROM metadata lacked `OWNERPIN_TRYLIMIT`. Stubs added; no firmware code changed.
+- Validation: `./tools/test-security-unit --tier unit`: pass=49 fail=0 (was: refused to start; after classification pass=45 fail=4).
+- Result: The unit tier runs again and includes `persistent-transaction` with the A-5 cases. The VPCD and physical tiers were not run. The physical tier now schedules five more runners, which I have not run through the tier.
+- Artifacts/logs: `build/tests/security-unit/*.log`

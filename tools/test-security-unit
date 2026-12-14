@@ -41,7 +41,7 @@ security=(
   cap-method-body-bounds cap-method-bounds cap-method-flags
   cap-native-opcode-policy cap-parser
   ccid-apdu-route ccid-progress-flow ccid-rx-framing
-  execution-budget gp-delete gp-get-data gp-registry install-status
+  exception-allocation execution-budget gp-delete gp-get-data gp-registry install-status
   jcarray jcvmarray-allocation jni-deselect-guards native-ec-group native-progress-guard
   native-selftest object-deletion-policy pc-rommask persistent-inventory
   persistent-transaction pqc-backend randomness-sources rmi-cap-metadata rmi-registry
@@ -74,6 +74,7 @@ vpcd_security=(
   scp03-failure-vpcd
   scp03-rate-limit-vpcd scratch-alloc-vpcd selftest-vpcd sio-cleanup-vpcd
   sio-cross-aid-vpcd static-offset-vpcd vpcd-persistence
+  exception-field-vpcd execution-budget-vpcd nested-faults-vpcd
 )
 # VPCD runners of functional or compatibility behaviour, or shared harnesses.
 vpcd_not_security=(
@@ -81,7 +82,7 @@ vpcd_not_security=(
   gppro-empty-install-vpcd hmac-vpcd jcalgtest-apdu-replay-vpcd
   jcalgtest-support-vpcd javacardxsec-vpcd load-only-static-vpcd
   pc-vpcd-applet rmi-client-vpcd rsa-modulus-msb-vpcd symm-crypto-vpcd
-  vpcd-multipackage
+  vpcd-multipackage deep-hierarchy-vpcd
   # Meta-runner: reruns tier members on a sanitized emulator; run it alone.
   pc-sanitize-vpcd
 )
@@ -94,6 +95,8 @@ physical_security=(
   scp03-failure-physical same-cap-siblings-physical same-cap-library-static-physical dup-x-physical
   capin11-install-physical
   same-cap-transients-physical jcsystem-transaction-physical rtk06-physical
+  cap-upgrade-physical exception-field-physical install-budget-physical
+  sio-activity-physical sio-nested-physical
   allocation-pressure-physical rollback-failure-physical
 )
 # Security physical runners left out of the tier: scp03-rate-limit permanently locks
@@ -104,6 +107,10 @@ physical_not_security=(
   ccid-progress-physical ccid-progress-physical.py filesystem-capacity-physical
   get-status-le-physical get-status-multipage-physical
   longop01-rsa1984-physical persistent-reclaimer-physical
+  cipher-factories-physical deep-hierarchy-physical delete-compaction-physical
+  failed-select-memory-physical gp-get-data-pagination-physical hmac-physical
+  install-after-large-package-physical persistent-boolean-physical
+  resource02-crypto-leaks-physical
 )
 
 # A new runner must be classified here, or it would be skipped silently.

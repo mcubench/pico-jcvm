@@ -4,12 +4,22 @@
 #include "jc_handlers/jc_export.hpp"
 #include "jc_handlers/jc_import.hpp"
 #include "jc_types/jc_instance.hpp"
+#include "persistent_inventory.hpp"
 
 #include <cstdint>
 
 namespace jcarray_test_fixture {
 bool fail_persistent_reference_read = false;
 }
+
+namespace jcvm {
+namespace PersistentInventory {
+// Context::visitRootReferences links this scan; the store is always empty here.
+VisitResult visitForeignAliasTargetsToAppletOwner(uint8_t, TagVisitor, void *) {
+  return VisitResult::Complete;
+}
+} // namespace PersistentInventory
+} // namespace jcvm
 
 extern "C" int fs_length(const uint8_t *, uint8_t, uint32_t *) { return 0; }
 extern "C" uint8_t fs_exists(const uint8_t *, uint8_t) { return 0; }

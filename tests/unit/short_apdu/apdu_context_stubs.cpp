@@ -11,6 +11,12 @@ extern "C" uint8_t fs_read_1b_at(const uint8_t *, uint8_t, uint32_t,
 }
 
 extern "C" uint8_t fs_exists(const uint8_t *, uint8_t) { return 0; }
+extern "C" uint8_t fs_read_inplace(const uint8_t *, uint8_t,
+                                    const uint8_t **data, uint32_t *length) {
+  if (data != nullptr) *data = nullptr;
+  if (length != nullptr) *length = 0;
+  return 1;
+}
 // The real scope needs the Pico allocator, which this PC unit test does not use.
 extern "C" void choupi_recoverable_allocation_enter(bool) {}
 extern "C" void choupi_recoverable_allocation_exit(void) {}
