@@ -379,6 +379,20 @@ public final class ExceptionFieldApplet extends Applet {
     return result;
   }
 
+  // Applet defaults: bit 0 = the base getShareableInterfaceObject returns null,
+  // bit 1 = register(buffer, 0, 3) fails with SystemException.ILLEGAL_VALUE
+  // (the length check comes before any registration check).
+  private byte appletDefaults(byte[] buffer) {
+    byte result = 0;
+    if (getShareableInterfaceObject(null, (byte) 0) == null) result |= 1;
+    try {
+      register(buffer, (short) 0, (byte) 3);
+    } catch (SystemException e) {
+      if (e.getReason() == SystemException.ILLEGAL_VALUE) result |= 2;
+    }
+    return result;
+  }
+
   private static byte abortedReasonWrite(byte kind) {
     if (kind == 2) return (byte) new PINException((short) 0x1237).getReason();
     if (kind == 4) return (byte) (new SecurityException() != null ? 0x3C : 0);
@@ -459,6 +473,9 @@ public final class ExceptionFieldApplet extends Applet {
         break;
       case 0x0F:
         result = sensitiveArrays(buffer);
+        break;
+      case 0x10:
+        result = appletDefaults(buffer);
         break;
       default:
         ISOException.throwIt(ISO7816.SW_INS_NOT_SUPPORTED);

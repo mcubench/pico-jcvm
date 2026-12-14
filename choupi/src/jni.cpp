@@ -2634,6 +2634,34 @@ jshort_t javacard_framework_SensitiveArrays_clearArray(const jref_t obj) {
   return runtime_RuntimeBridge_clearArray(obj);
 }
 
+// Applet registration and CardRemoteObject export forward to the bridge natives.
+// Applet.install (ISOException.throwIt) stays Java: the throwIt statics reuse one
+// runtime-owned exception instance.
+void javacard_framework_Applet_register(const jref_t applet) {
+  runtime_RuntimeBridge_registerAppletUsingInstallAID(applet);
+}
+void javacard_framework_Applet_register(const jref_t applet,
+    std::shared_ptr<JC_Array> bArray, const jshort_t bOffset, const jbyte_t bLength) {
+  if (bLength < 5 || bLength > 16) {
+    Context::getActiveContext().setPendingSystemExceptionReason(1);
+    throw Exceptions::SystemException;
+  }
+  runtime_RuntimeBridge_registerApplet(applet, std::move(bArray), bOffset, bLength);
+}
+jref_t javacard_framework_Applet_getShareableInterfaceObject(
+    const jref_t, const jref_t, const jbyte_t) {
+  return jref_t();
+}
+void javacard_framework_service_CardRemoteObject_init(const jref_t object) {
+  runtime_RuntimeBridge_exportRemoteObject(object);
+}
+void javacard_framework_service_CardRemoteObject_export(const jref_t object) {
+  runtime_RuntimeBridge_exportRemoteObject(object);
+}
+void javacard_framework_service_CardRemoteObject_unexport(const jref_t object) {
+  runtime_RuntimeBridge_unexportRemoteObject(object);
+}
+
 #ifdef JCVM_INT_SUPPORTED
 std::shared_ptr<JC_Array>
 runtime_RuntimeBridge_makeTransientIntArray(
