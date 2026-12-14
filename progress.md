@@ -50204,3 +50204,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: none run. There is no PowerShell on this host, so the script is not even parsed; only a bracket-balance check of the text was done. It reuses the call patterns of `run-test.ps1` and `tools\health.ps1`.
 - Result: ready for the user's first run; expect to fix script errors from that run. The chip-reset check compares with the baseline taken after the earlier boot; it could fail for a benign reason if the baseline came from a BOOTSEL reboot.
 - Artifacts/logs: none
+
+## 2026-12-14 Power-removal script: detection fix after the first run hung
+
+- Step-Id: `20261214-5600-power-removal-script-fix`
+- Task: `TODO_v04.md` item 4
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: `power-removal.ps1` in the Windows bundle no longer uses a Windows PnP query (`Get-CimInstance Win32_PnPEntity -Filter 'Present = TRUE'` with a VID/PID regex) to detect the unplug and replug. It polls the same `gp --list` call the rest of the script uses (two consecutive failures mean unplugged, the first success after that means replugged). The boot-after-cut check now compares `health_uptime_ms` with the time since the unplug was detected (slack 2 s). The chip ID is read after the reader is up. Checksums regenerated (27 entries, verified); ZIP SHA-256 `08b436bddbffa2f5c7c865e51a12cdd9935a8bd525891f8767c744f277526fcd`.
+- Validation: none run (no PowerShell here). Evidence for the cause: the user's first run printed `chip_id=unknown` (the same PnP regex never matched, while `gp --list` worked) and then waited for a replug that the PnP query could not see although the reader and the green LED were normal. That the PnP query never matched is inferred, not proven.
+- Result: the user must run it again; the off time is now measured by reader availability and so includes USB enumeration time, which makes the 5-second criterion weaker.
+- Artifacts/logs: the user's pasted console output (not saved in the repository)
