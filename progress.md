@@ -49542,3 +49542,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The native OwnerPIN getters report tries, try limit and validation correctly on the token, and the existing physical OwnerPIN and transaction cases still pass.
 - Decision: The token now runs the `0c88231e` image. The `PERSIST` power-loss suite was not run (the change reads state only). Independent review remains.
 - Artifacts/logs: `artifacts/logs/cycle-choupi-20261214T011157Z.log`, `artifacts/logs/exception-field-physical-20261214T011227Z.log`, `artifacts/logs/jcsystem-transaction-physical-20261214T011302Z.log`, `artifacts/logs/clean-checkout-0c88231e-build-provenance.txt`
+
+## 2026-12-14 Native SensitiveArrays statics
+
+- Step-Id: `20261214-1200-native-framework-misc`
+- Task: PROFILE-01 · INV-03 native API migration
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: The five `SensitiveArrays` statics (`assertIntegrity`, `isIntegritySensitive`, `isIntegritySensitiveArraysSupported`, `makeIntegritySensitiveArray`, `clearArray`) dispatch to natives in `jni.cpp` that call the bridge natives the Java bodies called. `isIntegritySensitive` and `isIntegritySensitiveArraysSupported` are added to `SENSITIVE_PRODUCERS` because their bridge natives reset the result. Fixture INS `0F`: not supported (bit 0), a plain array is not sensitive (bit 1), `assertIntegrity` and `clearArray` throw `SystemException` (bits 2, 4), `makeIntegritySensitiveArray` throws ILLEGAL_USE (bit 3), a failed `isIntegritySensitive(null)` leaves no assertable earlier result (bit 5).
+- Validation: `./tools/build arm` `--profile baseline` and `--profile max_crypto` exit 0, no C/C++ warnings. Inventory: native 425 to 430, concrete Java 241 to 236. `tools/test-exception-field-vpcd` pass=36 fail=0 (`800F000000` returns `3F9000`), `tools/test-sensitive-buffer` pass=4, `tools/test-javacardxsec-vpcd` exit 0, `tools/test-jcsystem-transaction-applet` pass=191 fail=0, `tools/test-symm-crypto-vpcd` total=2195 fail=0, `tools/test-rmi-client-vpcd` exit 0, `tools/test-sio-cross-aid-vpcd` 35/35, 11/11, 1/1, `tools/test-pqc-sio-vpcd` 2/2, `tests/unit/test_javacard_support.py` OK.
+- Result: Five more ROM Java bodies are gone; the integrity-sensitive-array API still reports unsupported exactly as before.
+- Decision: `jni.cpp` holds another session's uncommitted hunks and mixed line endings; I inserted at byte level next to the bridge natives and staged only my hunk from the `HEAD` blob. The `Applet` and `CardRemoteObject` members from the claim line were not done (the claim line named them; `Applet.install`, `register` and `getShareableInterfaceObject` need an install-time fixture, `CardRemoteObject` an RMI one). No persistence change. Hardware run recorded separately. Independent review remains.
+- Artifacts/logs: none

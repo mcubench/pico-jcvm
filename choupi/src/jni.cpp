@@ -2614,6 +2614,26 @@ jshort_t runtime_RuntimeBridge_clearArray(
   throw Exceptions::SystemException;
 }
 
+// SensitiveArrays forwards to the bridge natives that hold the behaviour (this
+// VM does not support integrity-sensitive arrays). The two query natives are
+// sensitive-result producers.
+void javacard_framework_SensitiveArrays_assertIntegrity(const jref_t obj) {
+  runtime_RuntimeBridge_assertIntegrity(obj);
+}
+jbool_t javacard_framework_SensitiveArrays_isIntegritySensitive(const jref_t obj) {
+  return runtime_RuntimeBridge_isIntegritySensitive(obj);
+}
+jbool_t javacard_framework_SensitiveArrays_isIntegritySensitiveArraysSupported() {
+  return runtime_RuntimeBridge_isIntegritySensitiveArraysSupported();
+}
+jref_t javacard_framework_SensitiveArrays_makeIntegritySensitiveArray(
+    const jbyte_t type, const jbyte_t memory, const jshort_t length) {
+  return runtime_RuntimeBridge_makeIntegritySensitiveArray(type, memory, length);
+}
+jshort_t javacard_framework_SensitiveArrays_clearArray(const jref_t obj) {
+  return runtime_RuntimeBridge_clearArray(obj);
+}
+
 #ifdef JCVM_INT_SUPPORTED
 std::shared_ptr<JC_Array>
 runtime_RuntimeBridge_makeTransientIntArray(

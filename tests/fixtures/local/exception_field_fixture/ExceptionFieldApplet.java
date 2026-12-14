@@ -10,6 +10,8 @@ import javacard.framework.JCSystem;
 import javacard.framework.OwnerPINBuilder;
 import javacard.framework.OwnerPINx;
 import javacard.framework.PIN;
+import javacard.framework.SensitiveArrays;
+import javacard.framework.SystemException;
 import javacard.framework.PINException;
 import javacard.framework.UserException;
 import javacard.framework.AID;
@@ -352,6 +354,31 @@ public final class ExceptionFieldApplet extends Applet {
     return result;
   }
 
+  // SensitiveArrays (integrity-sensitive arrays are unsupported): bit 0 = not
+  // supported, bit 1 = a plain array is not sensitive, bit 2 = assertIntegrity
+  // throws SystemException, bit 3 = makeIntegritySensitiveArray throws
+  // ILLEGAL_USE, bit 4 = clearArray throws SystemException, bit 5 = an earlier
+  // sensitive result is not assertable after a failed isIntegritySensitive(null).
+  private static byte sensitiveArrays(byte[] buffer) {
+    byte result = 0;
+    if (!SensitiveArrays.isIntegritySensitiveArraysSupported()) result |= 1;
+    if (!SensitiveArrays.isIntegritySensitive(buffer)) result |= 2;
+    try { SensitiveArrays.assertIntegrity(buffer); } catch (SystemException e) { result |= 4; }
+    try {
+      SensitiveArrays.makeIntegritySensitiveArray((byte) 1, (byte) 1, (short) 4);
+    } catch (SystemException e) {
+      if (e.getReason() == SystemException.ILLEGAL_USE) result |= 8;
+    }
+    try { SensitiveArrays.clearArray(buffer); } catch (SystemException e) { result |= 0x10; }
+    short end = Util.setShort(buffer, (short) 0, (short) 0x1234);
+    try { SensitiveArrays.isIntegritySensitive(null); } catch (RuntimeException expected) { }
+    try {
+      SensitiveResult.assertEquals(end);
+    } catch (SecurityException expected) { result |= 0x20; }
+    SensitiveResult.reset();
+    return result;
+  }
+
   private static byte abortedReasonWrite(byte kind) {
     if (kind == 2) return (byte) new PINException((short) 0x1237).getReason();
     if (kind == 4) return (byte) (new SecurityException() != null ? 0x3C : 0);
@@ -429,6 +456,9 @@ public final class ExceptionFieldApplet extends Applet {
         break;
       case 0x0E:
         result = ownerPinGetters(buffer);
+        break;
+      case 0x0F:
+        result = sensitiveArrays(buffer);
         break;
       default:
         ISOException.throwIt(ISO7816.SW_INS_NOT_SUPPORTED);
