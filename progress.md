@@ -49938,3 +49938,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `./tools/test-security-unit --tier vpcd` was pass=45 fail=1 (only `install-failure-inventory-vpcd`, link error). After the fix `tools/test-install-failure-inventory-vpcd` exits 0 with both cases (`6b`, `6c`) passing. The unit test keeps its own counting definition and is unaffected.
 - Result: Any suite that builds the PC overlay emulator can link again. The vpcd tier was not re-run in full after this one-line change.
 - Artifacts/logs: `build/tests/install-failure-inventory/build-pc.log`
+
+## 2026-12-14 Five physical runners through the security tier on 22A9
+
+- Step-Id: `20261214-3200-security-tier-physical-five`
+- Task: test infrastructure, evidence for `TODO_v04.md` items 2 and 3
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: none (runs only). The first attempt was refused by the tier's image identity gate (token `0DF7E433…` vs local `8540692A…`), which is the intended behaviour; the token was re-flashed.
+- Validation: `./tools/cycle choupi --profile max_crypto --chipid 22A9DEAAA3D09795`: `CYCLE:PASS`, normal, UF2 SHA-256 `edd57d6c21476d3241ae841352204ac5522ad0dbb0bfd0eb668b44e13c30fdf8`, built from the main checkout at `4ce82357` (tracked tree clean). Reader `Pico 2 CHOUPI CCID [JCVM CCID] (22A9DEAAA3D09795) 03 00`. `tools/test-security-unit --tier physical` on `sio-nested`, `sio-activity`, `cap-upgrade`, `exception-field`, `install-budget`: pass=5 fail=0.
+- Result: The five runners newly classified in `20261214-2900-security-unit-runner` pass on hardware with this image, which includes the A-1, A-2, A-3 and A-4 changes. Development evidence on a non-empty card, main checkout, not the designated candidate. The rest of the physical tier was not run.
+- Artifacts/logs: `artifacts/logs/cycle-choupi-20261214T124021Z.log`, `build/tests/security-unit/*-physical.log`
