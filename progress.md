@@ -50006,3 +50006,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The subagent review of A-1..A-5 found no hard regression. Its worry that A-3 could refuse a server's own field-held Shareable is not reproduced. Four unverified candidates are listed under the acceptance item in `TODO_v04.md` (acmp normalisation, field stores, sibling-instance labels, install-time putstatic). CAPIN-12 trace: no failing scenario (`20261214-3600-capin12-trace`).
 - Decision: No code changed on the strength of unconfirmed reports. The subagents' statements about line numbers were not individually re-verified.
 - Artifacts/logs: none
+
+## 2026-12-14 Candidate `6efec0c0`: 64/65-frame batch, and candidate triage
+
+- Step-Id: `20261214-3800-candidate-frame-batch`
+- Task: `TODO_v04.md` items 2 and 3
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: none to code; notes in `TODO_v04.md`.
+- Validation: `JC_SYSTEM_FRAME_TEST=1 tools/test-jcsystem-transaction-physical` from the clean worktree on 07E74C5D7A038DEC (the empty-card candidate image of `6efec0c0`): `APDU:SUMMARY pass=6 fail=0`: 64 frames usable (`3F9000`), the 65th rejected (`6F00`), 64 usable again, frame overflow aborts the nested caller APDU (`6F00`), cleanup PASS. The candidate token was not otherwise changed.
+- Result: Item 3's frame-boundary and nested-caller checks pass on the candidate. Triage of the four review candidates: the sibling-instance one is covered by the existing same-CAP library-static step `8020330000`; the `acmp` normalisation is left alone because field labels follow the receiver's package and no reproducer exists; field-store and install-time putstatic candidates remain unreproduced.
+- Artifacts/logs: `build/clean-checkout-6efec0c0/artifacts/logs/jcsystem-transaction-physical-*.log`
