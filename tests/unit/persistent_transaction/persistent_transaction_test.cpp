@@ -6168,6 +6168,38 @@ int main() {
            "legacy_typed_array_refuses_unresolved_component_package");
   }
 
+  {
+    // RTK3-G01 A-5 (SPEC INV-14): a pre-existing RAM array modified inside an
+    // applet transaction and then promoted to flash in the same transaction
+    // must get its before-image back on abort, and stay usable afterwards.
+    using jcvm::FlashMemory_Handler;
+    jcvm::Context context(0x77, 0x37);
+    auto *previous_context = jcvm::Context::setActiveContext(&context);
+    auto &heap = context.getHeap();
+    const auto reference = heap.addArray(
+        2, jcvm::jc_array_type::JAVA_ARRAY_T_BYTE);
+    const auto array = heap.getArray(reference);
+    array->setByteEntry(0, 0x11);
+    array->setByteEntry(1, 0x22);
+    const auto root = make_tag(0xd8);
+    bool began = false, aborted = false, restored = false, later_update = false;
+    try {
+      began = FlashMemory_Handler::beginAppletWriteTransaction();
+      array->setByteEntry(0, 0x33);
+      FlashMemory_Handler::setPersistentField_Reference(root, reference,
+                                                        context.getHeap());
+      aborted = FlashMemory_Handler::abortAppletWriteTransaction();
+      restored = array->getByteEntry(0) == 0x11 && array->getByteEntry(1) == 0x22;
+      array->setByteEntry(1, 0x44);
+      later_update = array->getByteEntry(0) == 0x11 && array->getByteEntry(1) == 0x44;
+    } catch (jcvm::Exceptions) {
+    }
+    expect(began && aborted && restored,
+           "abort_restores_preexisting_array_promoted_in_transaction");
+    expect(later_update, "legitimate_update_after_promoted_array_abort");
+    jcvm::Context::setActiveContext(previous_context);
+  }
+
   std::printf("TEST:SUMMARY fail=%d\n", failures);
   return failures == 0 ? EXIT_SUCCESS : EXIT_FAILURE;
 }

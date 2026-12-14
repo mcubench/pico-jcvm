@@ -74,7 +74,11 @@ images remains scoped to those images.
        `SEC_INV_001/002/004/005` and FW/SHR IDs for A-1..A-4, and under
        `SPEC INV-14`/TX for A-5. Include handle-collision non-vacuity,
        unchanged-victim-state assertions, a positive sharing control and a
-       follow-up legitimate use. A-1 needs a library-frame SIO call in both
+       follow-up legitimate use. **A-5 done (2026-12-14, red as intended):**
+       `abort_restores_preexisting_array_promoted_in_transaction` and
+       `legitimate_update_after_promoted_array_abort` in
+       `tests/unit/persistent_transaction`; abort leaves byte 0 at the
+       in-transaction value. A-1..A-4 still open. A-1 needs a library-frame SIO call in both
        Descriptor modes; A-3 needs a retained foreign Shareable returned
        through acquisition with a live interface-compatible colliding handle.
      - [ ] **A-1 + A-3: SIO identity at the boundary.** A-1: marshal current
