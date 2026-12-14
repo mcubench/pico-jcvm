@@ -50116,3 +50116,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `ALG_PERFORMANCE_STATIC` with the pinned jc305 CAP on 07E74C5D7A038DEC (candidate `6efec0c0`) ended with client exit 124, which is my 3000-second wrapper limit expiring before the campaign finished; no performance CSV was evaluated. The CAP was uninstalled and the registry is ISD-only. Earlier runs on other images took about 1,976 to 2,209 seconds.
 - Result: not a release requirement and not completed. Whether 3000 s was too short or the run was slower on this image is unknown; I did not investigate.
 - Artifacts/logs: `build/clean-checkout-6efec0c0/build/ac02-perf/client.log`
+
+## 2026-12-14 Candidate 4 inspection and CAPIN-12 decision
+
+- Step-Id: `20261214-4800-candidate4-inspection`
+- Task: `TODO_v04.md` items 2 and 3
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: notes only.
+- Validation: `grep` of every `setPersistentRef` caller outside `jc_static.cpp`: `bc_static.cpp:356` (`bc_putstatic_a`, with the A-4 check) and `vm_cap_initialization.cpp:114` (VM-created array in a fresh heap during CAP static-image init). No test was added; this is code reading.
+- Result: candidate 4 has no separate install-time or `<clinit>` path outside the checked bytecode, by inspection; left for the reviewer to confirm. Candidate 2 cross-applet reachability not reproduced, and needs a reference to the holder that the firewall already denies; no test was written. CAPIN-12: no change, because no failing regression exists (rule in `TODO_v04.md` item 3).
+- Artifacts/logs: none
