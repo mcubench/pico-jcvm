@@ -297,6 +297,40 @@ public final class ExceptionFieldApplet extends Applet {
     return result;
   }
 
+  // HMAC-SHA-256, 32 zero key bytes, message "abc" -> fd7adb15...: bit 0 = sign
+  // matches, bit 1 = verify accepts it and rejects a changed message, bit 2 = a
+  // failed sign leaves no assertable earlier result (RV-20261106-25).
+  private static byte oneShotSignature(byte[] buffer) {
+    byte result = 0;
+    HMACKey key = (HMACKey) KeyBuilder.buildKey(KeyBuilder.TYPE_HMAC, (short) 256, false);
+    key.setKey(new byte[32], (short) 0, (short) 32);
+    buffer[0] = 0x61; buffer[1] = 0x62; buffer[2] = 0x63;
+    Signature.OneShot signer = Signature.OneShot.open(
+        MessageDigest.ALG_SHA_256, Signature.SIG_CIPHER_HMAC, Cipher.PAD_NULL);
+    signer.init(key, Signature.MODE_SIGN);
+    if (signer.sign(buffer, (short) 0, (short) 3, buffer, (short) 32) == 32
+        && buffer[32] == (byte) 0xFD && buffer[33] == (byte) 0x7A) result |= 1;
+    short end = Util.setShort(buffer, (short) 0, (short) 0x1234);
+    try {
+      signer.sign(null, (short) 0, (short) 3, buffer, (short) 64);
+    } catch (RuntimeException expected) { }
+    try {
+      SensitiveResult.assertEquals(end);
+    } catch (SecurityException expected) { result |= 4; }
+    signer.close();
+    SensitiveResult.reset();
+    Signature.OneShot verifier = Signature.OneShot.open(
+        MessageDigest.ALG_SHA_256, Signature.SIG_CIPHER_HMAC, Cipher.PAD_NULL);
+    verifier.init(key, Signature.MODE_VERIFY);
+    buffer[0] = 0x61; buffer[1] = 0x62; buffer[2] = 0x63;
+    boolean accepted = verifier.verify(buffer, (short) 0, (short) 3, buffer, (short) 32, (short) 32);
+    buffer[2] = 0x64;
+    boolean rejected = !verifier.verify(buffer, (short) 0, (short) 3, buffer, (short) 32, (short) 32);
+    if (accepted && rejected) result |= 2;
+    verifier.close();
+    return result;
+  }
+
   private static byte abortedReasonWrite(byte kind) {
     if (kind == 2) return (byte) new PINException((short) 0x1237).getReason();
     if (kind == 4) return (byte) (new SecurityException() != null ? 0x3C : 0);
@@ -368,6 +402,9 @@ public final class ExceptionFieldApplet extends Applet {
         break;
       case 0x0C:
         result = oneShotCipher(buffer);
+        break;
+      case 0x0D:
+        result = oneShotSignature(buffer);
         break;
       default:
         ISOException.throwIt(ISO7816.SW_INS_NOT_SUPPORTED);

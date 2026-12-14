@@ -281,6 +281,21 @@ void javacardx_crypto_Cipher_init(jref_t receiver, jref_t key, jbyte_t mode,
 jshort_t javacardx_crypto_Cipher_doFinal(jref_t receiver,
     std::shared_ptr<JC_Array> input, jshort_t inputOffset, jshort_t inputLength,
     std::shared_ptr<JC_Array> output, jshort_t outputOffset);
+void javacard_security_Signature_init(jref_t receiver, jref_t key, jbyte_t mode);
+void javacard_security_Signature_init(jref_t receiver, jref_t key, jbyte_t mode,
+    std::shared_ptr<JC_Array> parameters, jshort_t offset, jshort_t length);
+jshort_t javacard_security_Signature_sign(jref_t receiver,
+    std::shared_ptr<JC_Array> input, jshort_t offset, jshort_t length,
+    std::shared_ptr<JC_Array> output, jshort_t outputOffset);
+jshort_t javacard_security_Signature_signPreComputedHash(jref_t receiver,
+    std::shared_ptr<JC_Array> hash, jshort_t offset, jshort_t length,
+    std::shared_ptr<JC_Array> output, jshort_t outputOffset);
+jbool_t javacard_security_Signature_verify(jref_t receiver,
+    std::shared_ptr<JC_Array> input, jshort_t offset, jshort_t length,
+    std::shared_ptr<JC_Array> expected, jshort_t expectedOffset, jshort_t expectedLength);
+jbool_t javacard_security_Signature_verifyPreComputedHash(jref_t receiver,
+    std::shared_ptr<JC_Array> hash, jshort_t hashOffset, jshort_t hashLength,
+    std::shared_ptr<JC_Array> expected, jshort_t expectedOffset, jshort_t expectedLength);
 jbyte_t javacardx_crypto_Cipher_getAlgorithm(jref_t receiver);
 jbyte_t javacardx_crypto_Cipher_getCipherAlgorithm(jref_t receiver);
 jbyte_t javacardx_crypto_Cipher_getPaddingAlgorithm(jref_t receiver);
@@ -349,6 +364,41 @@ jshort_t javacard_security_Signature$OneShot_getLength(jref_t receiver) {
   return javacard_security_Signature_getLength(checkedOpenSlot(receiver).delegate);
 }
 // Arguments are converted before the open check (see the digest OneShots).
+void javacard_security_Signature$OneShot_init(jref_t receiver, jref_t key, jbyte_t mode) {
+  javacard_security_Signature_init(checkedOpenSlot(receiver).delegate, key, mode);
+}
+void javacard_security_Signature$OneShot_init(jref_t receiver, jref_t key, jbyte_t mode,
+    std::shared_ptr<JC_Array> parameters, jshort_t offset, jshort_t length) {
+  javacard_security_Signature_init(checkedOpenSlot(receiver).delegate, key, mode,
+      std::move(parameters), offset, length);
+}
+jshort_t javacard_security_Signature$OneShot_sign(jref_t receiver,
+    std::shared_ptr<JC_Array> input, jshort_t offset, jshort_t length,
+    std::shared_ptr<JC_Array> output, jshort_t outputOffset) {
+  return javacard_security_Signature_sign(checkedOpenSlot(receiver).delegate,
+      std::move(input), offset, length, std::move(output), outputOffset);
+}
+jshort_t javacard_security_Signature$OneShot_signPreComputedHash(jref_t receiver,
+    std::shared_ptr<JC_Array> hash, jshort_t offset, jshort_t length,
+    std::shared_ptr<JC_Array> output, jshort_t outputOffset) {
+  return javacard_security_Signature_signPreComputedHash(
+      checkedOpenSlot(receiver).delegate, std::move(hash), offset, length,
+      std::move(output), outputOffset);
+}
+jbool_t javacard_security_Signature$OneShot_verify(jref_t receiver,
+    std::shared_ptr<JC_Array> input, jshort_t offset, jshort_t length,
+    std::shared_ptr<JC_Array> expected, jshort_t expectedOffset, jshort_t expectedLength) {
+  return javacard_security_Signature_verify(checkedOpenSlot(receiver).delegate,
+      std::move(input), offset, length, std::move(expected), expectedOffset,
+      expectedLength);
+}
+jbool_t javacard_security_Signature$OneShot_verifyPreComputedHash(jref_t receiver,
+    std::shared_ptr<JC_Array> hash, jshort_t hashOffset, jshort_t hashLength,
+    std::shared_ptr<JC_Array> expected, jshort_t expectedOffset, jshort_t expectedLength) {
+  return javacard_security_Signature_verifyPreComputedHash(
+      checkedOpenSlot(receiver).delegate, std::move(hash), hashOffset, hashLength,
+      std::move(expected), expectedOffset, expectedLength);
+}
 void javacardx_crypto_Cipher$OneShot_init(jref_t receiver, jref_t key, jbyte_t mode) {
   javacardx_crypto_Cipher_init(checkedOpenSlot(receiver).delegate, key, mode);
 }

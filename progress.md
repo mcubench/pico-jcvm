@@ -49494,3 +49494,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: `Cipher.OneShot` encrypts correctly through both `init` forms on the token and a failed `doFinal` leaves no assertable earlier result.
 - Decision: The token now runs the `d03021dc` image. Independent review remains.
 - Artifacts/logs: `artifacts/logs/cycle-choupi-20261214T004909Z.log`, `artifacts/logs/exception-field-physical-20261214T004940Z.log`, `artifacts/logs/symm-crypto-kat-pcsc-20261214T005014Z.log`, `artifacts/logs/clean-checkout-d03021dc-build-provenance.txt`
+
+## 2026-12-14 Native Signature OneShot init, sign and verify
+
+- Step-Id: `20261214-1000-native-signature-oneshot-ops`
+- Task: PROFILE-01 · INV-03 native API migration
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: `init` (2 forms), `sign([BSS[BS)S`, `signPreComputedHash`, `verify([BSS[BSS)Z` and `verifyPreComputedHash` of `Signature.OneShot` dispatch to natives in `native_oneshot.cpp` that forward to the open delegate's `Signature` natives. The four sign/verify natives are added to `SENSITIVE_PRODUCERS` (they wrap listed producers). The Java bodies of `update`, `beginVerify`, `sign(..., short[], short)` and `verify([BSS)Z` throw ILLEGAL_USE (checked in the API source), so they stay Java. Fixture INS `0D`: HMAC-SHA-256, zero key, "abc" gives `fd7adb15...` (bit 0); verify accepts it and rejects a changed message (bit 1); a failed `sign(null, ...)` leaves no assertable earlier result (bit 2).
+- Validation: `./tools/build arm` `--profile baseline` and `--profile max_crypto` exit 0, no C/C++ warnings. Inventory: native 415 to 421, concrete Java 251 to 245. `tools/test-exception-field-vpcd` pass=34 fail=0 (`800D000000` returns `079000`), `tools/test-symm-crypto-vpcd` total=2195 fail=0, `tools/test-jcsystem-transaction-applet` pass=191 fail=0, `tools/test-rmi-client-vpcd` exit 0, `tools/test-javacardxsec-vpcd` exit 0, `tools/test-sio-cross-aid-vpcd` 35/35, 11/11, 1/1, `tools/test-pqc-sio-vpcd` 2/2, `tests/unit/test_javacard_support.py` OK.
+- Result: Six more ROM Java bodies are gone; Signature OneShot signs and verifies correctly and keeps the stale-result contract.
+- Decision: `signPreComputedHash`, `verifyPreComputedHash` and the 5-argument `init` are forwarders migrated without a fixture check of their own (the HMAC fixture supports none of them); the stale-result bit was not run with the producers unlisted. `setInitialDigest` left in Java. Arguments are converted before the open check. No persistence change. Hardware run recorded separately. Independent review remains.
+- Artifacts/logs: none
