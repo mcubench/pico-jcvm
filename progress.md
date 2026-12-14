@@ -49578,3 +49578,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Six more ROM Java bodies are gone; applet registration and RMI export behave as before.
 - Decision: Incident, my error: while inserting these natives a script of mine opened `choupi/src/jni.cpp` for writing before reading it and truncated it to zero bytes. The file held another session's uncommitted hunks (34 added / 5 removed lines: the empty `*_init` constructors and the `utilArrayFill` rewrite). I rebuilt it by a three-way merge of `HEAD` with my own earlier stash commit `2feddfa7` (the only copy of those hunks; its diff against its base was exactly 34+/5-, the same count I recorded earlier), and the restored file differs from `HEAD` by exactly 34+/5- before my insertion. I cannot prove it is byte-identical to what that session had in its working tree, so the owning session should re-check its `jni.cpp` diff. All later scripts compute the new content before opening a file for write. Only my 28-line hunk of `jni.cpp` is in this commit. The sensitive-result check for these natives was not needed (none produces a result). No persistence change. Hardware run recorded separately. Independent review remains.
 - Artifacts/logs: none
+
+## 2026-12-14 Hardware run of the native Applet registration and CardRemoteObject
+
+- Step-Id: `20261214-1310-native-applet-remote-hardware`
+- Task: PROFILE-01 · INV-03, physical evidence
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: Evidence record only.
+- Validation: Clean detached worktree of `179a2ba4`, reader `Pico 2 CHOUPI CCID [JCVM CCID] (22A9DEAAA3D09795) 03 00`. This image contains only committed sources, so it excludes the other session's uncommitted `jni.cpp` hunks. `./tools/build arm --profile max_crypto` normal, no C/C++ warnings; `./tools/cycle choupi --profile max_crypto --chipid 22A9DEAAA3D09795` `CYCLE:PASS`, UF2 SHA-256 `26114bee6e92c64bbd73a8ba36042ac9a62ddb0d8a8eb9dc68dba83d4a1e8611`. `tools/test-exception-field-physical`: `TEST:SUMMARY pass=35 fail=0`, `APPLET_DEFAULTS 9000 03`, cleanup PASS. `tools/test-sio-cross-aid-physical`: `SIO_PHYSICAL:PASS`, cleanup PASS. `tools/test-rmi-arrays-physical` (host side from the main checkout against the flashed token): `RMI_PHYSICAL:PASS int_array_rmi`, registry preserved, cleanup PASS.
+- Result: Applet registration, shareable lookup and RMI export work through the native members on the token.
+- Decision: The token now runs the `179a2ba4` image. The jni.cpp truncation incident is described in `20261214-1300-native-applet-remote`; this image is built from `HEAD`, so it is unaffected by it. Independent review remains.
+- Artifacts/logs: `artifacts/logs/cycle-choupi-20261214T013522Z.log`, `artifacts/logs/exception-field-physical-20261214T013553Z.log`, `artifacts/logs/sio-cross-aid-physical-20261214T013628Z.log`, `artifacts/logs/rmi-array-physical-20261214T013646Z.log`, `artifacts/logs/clean-checkout-179a2ba4-build-provenance.txt`
