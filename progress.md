@@ -49422,3 +49422,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The native digest OneShot `doFinal` and `reset` produce the right SHA-256 on the token, and the existing OneShot lifecycle checks still pass.
 - Decision: The token now runs the `b9dc9f1f` image. The emulator run of the transaction suite caught my `update` mistake before this commit; the physical run is on the corrected tree. Independent review remains.
 - Artifacts/logs: `artifacts/logs/cycle-choupi-20261214T001759Z.log`, `artifacts/logs/exception-field-physical-20261214T001829Z.log`, `artifacts/logs/jcsystem-transaction-physical-20261214T001904Z.log`, `artifacts/logs/symm-crypto-kat-pcsc-20261214T001925Z.log`, `artifacts/logs/clean-checkout-b9dc9f1f-build-provenance.txt`
+
+## 2026-12-14 Digest OneShot doFinal must be a sensitive-result producer
+
+- Step-Id: `20261214-0720-oneshot-sensitive-producers`
+- Task: PROFILE-01 · INV-03 migration regression, RV-20261106-25 / FLT-02 (SensitiveResult is cleared before argument conversion for producers)
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: `tools/extract-rom-metadata.py` matched producer calls with `\b(\w+)\(`, which cannot see a `$` in a native name, so no `OneShot` native could ever be a producer. The matcher is now `(?<![\w$])([\w$]+)\(` and `javacard_security_MessageDigest$OneShot_doFinal` and `javacard_security_InitializedMessageDigest$OneShot_doFinal` (migrated in `20261214-0700-native-md-oneshot-ops`) are listed. Fixture INS `0A` produces a result with `Util.setShort`, makes `OneShot.doFinal(null, ...)` fail, then asserts the old result.
+- Validation: Failing first: before the fix `800A000000` returned `009000` (the earlier result was still assertable), so the run failed. After: `01`, `tools/test-exception-field-vpcd` pass=31 fail=0. `./tools/build arm` `--profile baseline` and `--profile max_crypto` exit 0, no C/C++ warnings. `tools/test-rmi-client-vpcd` exit 0, `tools/test-sensitive-buffer` pass=4, `tools/test-javacardxsec-vpcd` exit 0, `tools/test-symm-crypto-vpcd` total=2195 fail=0, `tools/test-jcsystem-transaction-applet` pass=191 fail=0, `tools/test-sio-cross-aid-vpcd` 35/35, 11/11, 1/1, `tools/test-pqc-sio-vpcd` 2/2, `tests/unit/test_javacard_support.py` OK.
+- Result: A failed digest `OneShot.doFinal` no longer leaves a previous sensitive result assertable, as for the non-OneShot call.
+- Decision: The defect was in `b9dc9f1f` (my change) and is unpushed. No fix status is set; the independent reviewer decides. I checked the other natives migrated in this series: none other wraps a producer. The pre-existing RandomData OneShot path was not examined. Hardware run recorded separately. Independent review remains.
+- Artifacts/logs: none

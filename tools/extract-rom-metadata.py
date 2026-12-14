@@ -28,6 +28,8 @@ javacardx_crypto_kem_KEMImpl_encapsulate javacardx_crypto_kem_KEMImpl_decapsulat
 javacard_security_SecureRandomData_nextBytes javacard_security_RandomData_nextBytes
 javacard_security_Signature_sign javacard_security_Signature_signPreComputedHash
 javacard_security_Signature_verify javacard_security_Signature_verifyPreComputedHash
+javacard_security_MessageDigest$OneShot_doFinal
+javacard_security_InitializedMessageDigest$OneShot_doFinal
 """.split())
 # The result-handling bridge and the install entry (main.cpp) are not natives
 # that produce a result.
@@ -90,7 +92,8 @@ def main() -> int:
     producers = sorted({
         int(values[case], 16)
         for case, body in re.findall(r"case ([\w$]+): \{(.*?)break;", header, flags=re.S)
-        if set(re.findall(r"\b(\w+)\(", body)) & SENSITIVE_PRODUCERS})
+        # [\w$]: OneShot natives have a $ in their names.
+        if set(re.findall(r"(?<![\w$])([\w$]+)\(", body)) & SENSITIVE_PRODUCERS})
     if not producers:
         parser.error(f"no SensitiveResult producer cases found in {args.jni_header}")
     args.output.parent.mkdir(parents=True, exist_ok=True)

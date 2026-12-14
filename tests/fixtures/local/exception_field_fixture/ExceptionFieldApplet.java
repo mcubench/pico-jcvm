@@ -227,6 +227,25 @@ public final class ExceptionFieldApplet extends Applet {
     return result;
   }
 
+  // RV-20261106-25: a producer clears the sensitive result before its arguments
+  // are converted, so an earlier result is not assertable after a failed call.
+  // 1 when the stale result is rejected (correct), 0 when it still matches.
+  private static byte staleResultAfterFailedOneShot(byte[] buffer) {
+    byte answer = 1;
+    MessageDigest.OneShot digest = MessageDigest.OneShot.open(MessageDigest.ALG_SHA_256);
+    short end = Util.setShort(buffer, (short) 0, (short) 0x1234);
+    try {
+      digest.doFinal(null, (short) 0, (short) 0, buffer, (short) 8);
+    } catch (RuntimeException expected) { }
+    try {
+      SensitiveResult.assertEquals(end);
+      answer = 0;
+    } catch (SecurityException expected) { }
+    digest.close();
+    SensitiveResult.reset();
+    return answer;
+  }
+
   private static byte abortedReasonWrite(byte kind) {
     if (kind == 2) return (byte) new PINException((short) 0x1237).getReason();
     if (kind == 4) return (byte) (new SecurityException() != null ? 0x3C : 0);
@@ -289,6 +308,9 @@ public final class ExceptionFieldApplet extends Applet {
         break;
       case 0x09:
         result = oneShotDigests();
+        break;
+      case 0x0A:
+        result = staleResultAfterFailedOneShot(buffer);
         break;
       default:
         ISOException.throwIt(ISO7816.SW_INS_NOT_SUPPORTED);
