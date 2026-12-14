@@ -50193,3 +50193,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: none run; the commands are those already used in `run-test.ps1`, `tools\health.ps1` and the runbook. I did not execute the steps.
 - Result: ready for the user to run; the release-notes line stays `TBD` until the results return.
 - Artifacts/logs: none
+
+## 2026-12-14 Single-script power-removal run
+
+- Step-Id: `20261214-5500-power-removal-script`
+- Task: `TODO_v04.md` item 4 (repeatability after real power removal)
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: added `power-removal.ps1` to the Windows bundle `build/external-tests/pico-jcvm-max_crypto-arm-pico2-6efec0c0_20261214/`. It installs the JCAlgTest applet, takes a baseline DF7E record, detects each unplug and replug through Windows PnP, waits for the reader, then checks registry, applet SELECT, `health_boot_count`, boot-after-replug, chip reset cause and `sw_error`, removes the applet, confirms ISD-only, writes `checks.txt` and zips the results. `POWER-REMOVAL-STEPS.md` now points at it. `SHA256SUMS.txt` regenerated (27 entries, verified); ZIP rebuilt without `results/` (SHA-256 `c7cec28450e65d549a0e5bdfed0b3e06e049f7067426b18751dd2d92d52de7de`).
+- Validation: none run. There is no PowerShell on this host, so the script is not even parsed; only a bracket-balance check of the text was done. It reuses the call patterns of `run-test.ps1` and `tools\health.ps1`.
+- Result: ready for the user's first run; expect to fix script errors from that run. The chip-reset check compares with the baseline taken after the earlier boot; it could fail for a benign reason if the baseline came from a BOOTSEL reboot.
+- Artifacts/logs: none
