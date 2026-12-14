@@ -156,7 +156,7 @@ images remains scoped to those images.
    CAPIN-12 has no independent review yet; the review prompt for a Kimi
    session is `docs/prompts/kimi_capin12_review_goal.md`.
 
-   **Returned for the candidate image so far:** the Windows focused DELETE run `delete_20261214_210037` on `4CDA5BC1B136E46A` passes the results checker (`20261214-5200-candidate-windows-delete`). No power-removal, PQC support, full jc305 support comparison or cold-reconnect results are in the folder yet.
+   **Returned for the candidate image so far:** the Windows focused DELETE run `delete_20261214_210037` on `4CDA5BC1B136E46A` passes the results checker (`20261214-5200-candidate-windows-delete`). The campaign `campaign_20261214_210031` adds three cold unplug/replug timings (309 to 366 ms to ISD SELECT `9000`, `20261214-5300-candidate-windows-campaign`); it has no per-replug DF7E record and the replugs ran after DELETE, so installed-state persistence across a power cut is not shown. No PQC support, full jc305 support comparison or mixed performance results are in the folder yet.
 
    **Gap found 2026-12-14:** the Windows staging build `87f9b672` predates the
    RTK3-G01 A-1..A-5 firmware fixes (`3c173946`..`8540692a`) that the Linux
