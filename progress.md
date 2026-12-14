@@ -50050,3 +50050,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `SIO_CROSS_AID_REVIEW_TEST=1 tools/test-sio-cross-aid-physical` on 22A9DEAAA3D09795 (reader `… (22A9DEAAA3D09795) 03 00`, normal `max_crypto` image from the main checkout): `APDU:SUMMARY pass=15 fail=0`. Vector 14, `807F040000` (field-held own Shareable acquired), returned `89039000`. The A-3, A-1 and A-2/A-4 vectors returned `85039000`, `86039000`, `87039000` and `88039000`. Cleanup PASS. The run overlapped with the 07E7 support passes on a different reader.
 - Result: The A-3 refusal does not reject a server's own field-held Shareable on hardware, which answers the review's suspicion 2.
 - Artifacts/logs: `artifacts/logs/` (wrapper output)
+
+## 2026-12-14 Candidate `6efec0c0`: repeat clean-flash support passes
+
+- Step-Id: `20261214-4200-candidate-support-passes`
+- Task: `TODO_v04.md` item 4 (AC-02 Linux parts)
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: none to code. The runbook skip-flag fix is `772208e8`.
+- Validation: On 07E74C5D7A038DEC (reader `… (07E74C5D7A038DEC) 01 00`) passes 2 and 3 each re-flashed the candidate's empty-card UF2 `3b696858…8f67`, then ran: jc305 CAP, client `ALG_SUPPORT_EXTENDED -fresh`, exit 0, `compare-jcalgtest-support.py … --skip-section PQCKeyFactory --skip-section 'KEM ALG_ML_KEM'` giving `COMPARE:PASS` (8,626 rows matched, declared support 259/259, 0 missing); then uninstall, the jc32 CAP, the same client run (exit 0) and `check-jcalgtest-pqc-support.py` giving `PQC_SUPPORT:PASS rows=19`; then uninstall. The GP registry was ISD-only after each pass. Pass 1 (`20261214-4000-candidate-linux-support`) also followed a flash of the same image; its jc305 CSV was re-compared afterwards with the skip flags and passes the same way, and its jc32 check passed.
+- Result: Three flashes of the same candidate image each produced a passing jc305 comparison and jc32 PQC check on one token. Caveats: one token only; pass 1's comparison was re-run after the fact with the skip flags rather than in the same script run; passes ran with other work in between (not back to back with the warning gate re-run); no jCardSim comparison of the jc32 variant, no performance options, no Windows, no power removal, no sign-off. Whether this counts as AC-02's "three consecutive clean-flash passes" is the reviewer's call.
+- Artifacts/logs: `build/clean-checkout-6efec0c0/build/ac02-pass2/` and `ac02-pass3/` (plus pass 1 in `ac02-linux-6efec0c0/` and `ac02-linux-jc32-6efec0c0/`)
