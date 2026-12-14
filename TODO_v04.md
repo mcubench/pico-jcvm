@@ -120,7 +120,7 @@ images remains scoped to those images.
 
 ## Release gate — One exact candidate
 
-4. [ ] **In progress (Claude, 2026-12-14: diagnostics exclusions on the candidate; the PC/SC, power-removal and three-pass parts need hardware and Windows access).** **Run `AC-01/02` and `SP-RELEASE-EVIDENCE`.** After blocking fixes land,
+4. [ ] **Run `AC-01/02` and `SP-RELEASE-EVIDENCE`.** (2026-12-14: the diagnostics exclusions and fixture integrity pass on the working candidate `6efec0c0`, `20261214-3900-candidate-diagnostics`. Open: Windows PC/SC runs, real power removal (needs a person at the token), three consecutive clean-flash passes with complete support runs, `SP-GP-PROVISION`, and independent sign-off.) After blocking fixes land,
    designate a warning-free normal empty-card ARM `max_crypto` UF2. Record
    the source identity, UF2 SHA-256, profile, mode, chip and reader. Run
    three clean-flash ARM integration passes using the unchanged pinned
