@@ -49458,3 +49458,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: A failed `RandomData.OneShot` call no longer leaves an earlier sensitive result assertable.
 - Decision: This defect predates the native migration (it is in the committed bridge, not in my natives), found by probing the path I had flagged as unchecked. No fix status is set. I did not probe the other bridge natives that convert arrays before calling a listed producer (`runtime_RuntimeBridge_arrayFindGeneric` and the ArrayLogic fill/copy ones produce no result, so they are not producers). Hardware run recorded separately. Independent review remains.
 - Artifacts/logs: none
+
+## 2026-12-14 Hardware run of the RandomData OneShot sensitive-producer fix
+
+- Step-Id: `20261214-0810-randomdata-oneshot-stale-result-hardware`
+- Task: PROFILE-01 · RV-20261106-25, physical evidence
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: Evidence record only.
+- Validation: Clean detached worktree of `ead95d64`, reader `Pico 2 CHOUPI CCID [JCVM CCID] (22A9DEAAA3D09795) 03 00`. `./tools/build arm --profile max_crypto` normal, no C/C++ warnings; `./tools/cycle choupi --profile max_crypto --chipid 22A9DEAAA3D09795` `CYCLE:PASS`, UF2 SHA-256 `8e05066d67bb39b85cc54f3434474ba937d3fd9f7f40eaf47dccf311ecac718b`. `tools/test-exception-field-physical`: `TEST:SUMMARY pass=30 fail=0`, `STALE_RESULT 9000 01`, `STALE_RANDOM 9000 01`, cleanup PASS.
+- Result: On the token a failed `RandomData.OneShot` call leaves no assertable earlier sensitive result.
+- Decision: The token now runs the `ead95d64` image. The failing-first run was on the emulator only. Independent review remains.
+- Artifacts/logs: `artifacts/logs/cycle-choupi-20261214T003917Z.log`, `artifacts/logs/exception-field-physical-20261214T003948Z.log`, `artifacts/logs/clean-checkout-ead95d64-build-provenance.txt`
