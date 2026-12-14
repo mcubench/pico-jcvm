@@ -70,7 +70,7 @@ images remains scoped to those images.
      review, nothing dynamically reproduced; IDs A-1..A-5 are the aggregate
      IDs in [the aggregate report](docs/review_rt_kimik3_20261213_code_aggreg_sonnet.md)).
      Do them in this order. Preserve all existing regressions.
-     - [ ] **In progress (Claude, 2026-12-14).** **Regressions first.** Add failing tests under existing
+     - [ ] **Regressions first** (A-5 done; A-1..A-4 unclaimed, need new multi-package fixtures plus VPCD, no host harness exists). Add failing tests under existing
        `SEC_INV_001/002/004/005` and FW/SHR IDs for A-1..A-4, and under
        `SPEC INV-14`/TX for A-5. Include handle-collision non-vacuity,
        unchanged-victim-state assertions, a positive sharing control and a
