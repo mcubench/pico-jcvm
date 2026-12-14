@@ -49662,3 +49662,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Two more ROM Java bodies are gone on the emulator; hardware result follows.
 - Decision: My first fixture edit deleted five neighbouring helper methods (the build failed silently with a compile error in `build/exception-field-fixture/compile.log`); I restored the file from `HEAD` and replaced only the one function. No failing-first for the new bits (behaviour-preserving). No persistence change. Independent review remains.
 - Artifacts/logs: none
+
+## 2026-12-14 Hardware run of the native RandomData OneShot generateData and nextBytes
+
+- Step-Id: `20261214-1710-native-randomdata-oneshot-hardware`
+- Task: PROFILE-01 · INV-03, physical evidence
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: Evidence record only.
+- Validation: Clean detached worktree of `cde142c1`, reader `Pico 2 CHOUPI CCID [JCVM CCID] (22A9DEAAA3D09795) 03 00`. This image contains only committed sources, so it excludes the other session's uncommitted hunks. `./tools/build arm --profile max_crypto` normal, no C/C++ warnings; `./tools/cycle choupi --profile max_crypto --chipid 22A9DEAAA3D09795` `CYCLE:PASS`, UF2 SHA-256 `8b652de95e472fbe4f6d3c363399858e3f543d0c5e5a1e285d4516672089f912`. `tools/test-exception-field-physical`: `TEST:SUMMARY pass=35 fail=0`, `STALE_RANDOM 9000 07`, cleanup PASS. `tools/test-symm-crypto-pcsc` (host side from the main checkout; the run that stalled for `20261214-1500-native-oneshot-open-ctors`): `TEST:SUMMARY pass=2208 fail=0`.
+- Result: `RandomData.OneShot` generates data and `nextBytes` returns `offset + length` on the token, and the symmetric-crypto run completes.
+- Decision: The token now runs the `cde142c1` image. The transaction and PQC physical wrappers were not rerun for this two-signature change; `tools/test-jcsystem-transaction-physical` and `tools/test-pqc-pcsc` last passed on `0dabbe4a`. Independent review remains.
+- Artifacts/logs: `artifacts/logs/cycle-choupi-20261214T025325Z.log`, `artifacts/logs/exception-field-physical-20261214T025355Z.log`, `artifacts/logs/symm-crypto-kat-pcsc-20261214T025430Z.log`, `artifacts/logs/clean-checkout-cde142c1-build-provenance.txt`
