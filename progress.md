@@ -50127,3 +50127,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `grep` of every `setPersistentRef` caller outside `jc_static.cpp`: `bc_static.cpp:356` (`bc_putstatic_a`, with the A-4 check) and `vm_cap_initialization.cpp:114` (VM-created array in a fresh heap during CAP static-image init). No test was added; this is code reading.
 - Result: candidate 4 has no separate install-time or `<clinit>` path outside the checked bytecode, by inspection; left for the reviewer to confirm. Candidate 2 cross-applet reachability not reproduced, and needs a reference to the holder that the firewall already denies; no test was written. CAPIN-12: no change, because no failing regression exists (rule in `TODO_v04.md` item 3).
 - Artifacts/logs: none
+
+## 2026-12-14 User decisions on the candidate and the CAPIN-12 review prompt
+
+- Step-Id: `20261214-4900-candidate-decisions-capin12-prompt`
+- Task: `TODO_v04.md` items 3 and 4
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: `docs/prompts/kimi_capin12_review_goal.md` (the `/goal` text for a Kimi session; read-only review, report to `docs/review_capin12_kimi_20261214.md`); `TODO_v04.md` records the user's decisions (candidate `6efec0c0`, the Kimi session review counts as the independent review, the user runs Windows and power removal with the empty-card UF2); the release-notes draft names the designated candidate. Copied the candidate empty-card UF2 to `build/external-tests/` (SHA-256 `3b696858aea60e98ea1cdc38339a72706fa67163c124ddfdf04d7296cf3e8f67`, same as the Linux passes).
+- Validation: none run. CAPIN-12 is still open in `TODO.md` for the physical malformed LOAD part owned by CAPIN-01, the on-token validation cost and an independent review; the offline parser and fuzz evidence passed earlier (`20261213-0915-capin12-offline-parser`).
+- Result: I did not change `security/requirements.yaml` or any `SEC_INV` status.
+- Artifacts/logs: none

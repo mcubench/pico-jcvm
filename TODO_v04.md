@@ -146,6 +146,16 @@ images remains scoped to those images.
    UF2, including full Windows baseline support and manifest parity.
    [Windows staging evidence and exact UF2 hash](TODO.md#windows-staging-evidence-2026-12-14)
 
+   **User decisions, 2026-12-14:** `6efec0c0` is designated as the release
+   candidate (empty-card UF2 `3b696858…8f67`). The user says the independent
+   review was the finished Kimi model session review (RTK3-G01), so there is no
+   other reviewer; `SEC_INV_001/002` status stays with the user. The user runs
+   the Windows and real power-removal tests on a Windows machine with the
+   empty-card UF2 from the `6efec0c0` bundle
+   (`build/external-tests/pico-jcvm-max_crypto-arm-pico2-6efec0c0_20261214-empty-card.uf2`).
+   CAPIN-12 has no independent review yet; the review prompt for a Kimi
+   session is `docs/prompts/kimi_capin12_review_goal.md`.
+
    **Gap found 2026-12-14:** the Windows staging build `87f9b672` predates the
    RTK3-G01 A-1..A-5 firmware fixes (`3c173946`..`8540692a`) that the Linux
    candidate `6efec0c0` contains, so the Windows results do not cover the
