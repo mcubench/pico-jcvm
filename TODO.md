@@ -1,6 +1,6 @@
 # Project TODO
 
-Updated 2026-12-13. Follow [AGENTS.md](AGENTS.md) and [SPEC.md](SPEC.md).
+Updated 2026-12-14. Follow [AGENTS.md](AGENTS.md) and [SPEC.md](SPEC.md).
 Use [HANDOFF](.agent/HANDOFF.md) for current session state,
 [external requests](.agent/EXT_REQUESTS.md) for outside dependencies, and
 [progress.md](progress.md) for evidence. See [November dispositions](.agent/archive/2026-11-26-task-dispositions.md),
@@ -626,6 +626,8 @@ for formal applicability and judgments.
   INSTALL left ~37 KB of snapshot capacity that fragmented the ARM heap for the
   boot, so later large allocations failed while total free RAM looked ample.
 - [ ] Diagnose the intermittent Windows device-arrival timeout. One combined campaign timed out before PC/SC polling and produced no timing CSV. The focused repeat on the same image passed all three trials (294.3, 250.3 and 223.0 ms to ISD SELECT, `20261213-0708-windows-campaign-close`).
+  The December 14 staging repeat passed all three reconnects, including one
+  slower arrival, with no watcher timeout. See [Windows staging evidence](#windows-staging-evidence-2026-12-14).
 - [ ] Capture Pico USB and PC/SC state at the next Windows arrival timeout.
   The reconnect helper logs both before rethrowing the watcher failure
   (`20261213-0805-windows-arrival-diagnostics`).
@@ -661,7 +663,7 @@ for formal applicability and judgments.
   `4CDA5BC1B136E46A` with `3be60283`. The pinned jc305 CAP also installed
   and completed the symmetric workload in focused DELETE mode on normal
   `683cb68b` (`20261212-1827-windows-focused-delete`). Full baseline support
-  remains outstanding. The current max_crypto image passed the Windows jc32
+  remains outstanding. The December 12 max_crypto image passed the Windows jc32
   PQC support and performance checks and focused JCMathLib replay
   (`20261212-1902-windows-additional-results`). The standalone symmetric
   and full mixed workloads, post-campaign DELETE and cold reconnect repeat
@@ -669,6 +671,34 @@ for formal applicability and judgments.
   The symmetric and asymmetric profile bundles now pass offline checks on
   their packaged empty-card UF2s. Windows runtime evidence is pending under
   [WIN-PROFILES-EMPTY-CARD-20261203](.agent/EXT_REQUESTS.md#win-profiles-empty-card-20261203--verify-the-symmetric-and-asymmetric-windows-profiles).
+
+#### Windows staging evidence (2026-12-14)
+
+Windows 11 Education build 26300, chip `4CDA5BC1B136E46A`, reader
+`Pico2 JCVM CCID 0`. Staging source `87f9b672b9b45357`, normal empty-card
+ARM `max_crypto` UF2 SHA-256
+`55460fc869314cd1e2660cfc64e51316586ae4b8cec1603e9f0716636c376065`.
+The [six returned ZIPs](build/external-tests/pico-jcvm-max_crypto-arm-pico2-87f9b672_20261214/results/)
+passed ZIP integrity and the Windows results checker (`fail=0`). The
+packaged checksums and repository fixture verification also passed.
+
+- Pinned jc305 symmetric workload completed in 1,071 s in focused DELETE
+  mode and 1,072 s standalone, with zero reconnects and zero interventions.
+  GPPro uninstall took 4.318 s in the focused run. The card returned
+  `9000` for DELETE in 1.252 s, and the registry returned to ISD-only.
+- Three cold USB replugs reached ISD SELECT `9000` in 305.3, 240.4 and
+  1,580.6 ms from Windows device arrival. The driver preinstall state was
+  unknown. The reconnect archive contains no per-replug DF7E or applet
+  persistence check.
+- Pinned jc32 support reported all 19 expected PQC rows as supported.
+  PQC performance completed 33 measurements in 100 s with zero reconnects,
+  interventions or reported errors. JCMathLib returned the expected
+  32-byte BnShiftRight result with `9000` in 1.389 s.
+- DF7E boot count stayed at 1 and its internal-error count stayed at the
+  setup value of 14 across each workload and the focused DELETE.
+
+The full Windows jc305 support comparison and mixed performance campaign
+remain open for this image. AC-02 still needs exact-candidate evidence.
 
 ### AC-02
 

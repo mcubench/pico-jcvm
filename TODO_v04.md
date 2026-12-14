@@ -134,6 +134,28 @@ images remains scoped to those images.
    and factory-key disclosures.
    [AC-01](TODO.md#ac-01) · [AC-02](TODO.md#ac-02) · [Release evidence](docs/security/release-evidence.md) · [v0.3 notes](RELEASE_NOTES_v0.3.md)
 
+   Windows staging results returned on 2026-12-14 for `87f9b672` on
+   `4CDA5BC1B136E46A`. The jc305 symmetric workload and focused DELETE,
+   three cold USB reconnects, 19 jc32 PQC support rows, 33 PQC performance
+   measurements and the JCMathLib shift check passed. The reconnect logs
+   verify ISD availability after replug. Installed-state persistence and
+   per-replug DF7E checks remain open. The Linux passes above used
+   `6efec0c0`. The release gate still requires evidence on one designated
+   UF2, including full Windows baseline support and manifest parity.
+   [Windows staging evidence and exact UF2 hash](TODO.md#windows-staging-evidence-2026-12-14)
+
+   **Gap found 2026-12-14:** the Windows staging build `87f9b672` predates the
+   RTK3-G01 A-1..A-5 firmware fixes (`3c173946`..`8540692a`) that the Linux
+   candidate `6efec0c0` contains, so the Windows results do not cover the
+   candidate. A Windows bundle for `6efec0c0` (same empty-card UF2
+   `3b696858…8f67` that the Linux passes used) is packaged at
+   `build/external-tests/pico-jcvm-max_crypto-arm-pico2-6efec0c0_20261214.zip`
+   (ZIP SHA-256 `5634c360…2dcf0`; `20261214-4600-candidate-windows-bundle`).
+   The Windows run on it, the full jc305 support comparison, per-replug
+   DF7E checks and real power removal are the missing evidence. The
+   alternative is to designate `87f9b672` and repeat the Linux passes on it,
+   which would drop the A-1..A-5 fixes from the release.
+
 ## Deferred until after v0.4
 
 The remainder of [TODO.md](TODO.md) and the archived backlog is

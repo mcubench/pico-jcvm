@@ -50094,3 +50094,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: one script, three consecutive passes on 07E74C5D7A038DEC (reader `… (07E74C5D7A038DEC) 01 00`). Each pass re-flashed the candidate's empty-card UF2 `3b696858…8f67` and ran the pinned jc305 CAP with `ALG_SUPPORT_EXTENDED -fresh` (client exit 0; `COMPARE:PASS` with the PQC and ML-KEM sections skipped: 8,626 rows matched, declared support 259/259, 0 missing), then uninstalled it, installed the jc32 CAP and ran the same client (exit 0; `PQC_SUPPORT:PASS rows=19`), then uninstalled it. The GP registry was ISD-only after each pass. The tool exit codes of all six client runs and all six checks were 0.
 - Result: three consecutive clean-flash passes on one token, same image, no failures. Not covered: any other token, a different candidate, the performance options, Windows, power removal, `SP-GP-PROVISION`, the independent sign-off. This is evidence for the working candidate only; a firmware change voids it.
 - Artifacts/logs: `build/clean-checkout-6efec0c0/build/ac02-b2b1/`, `ac02-b2b2/`, `ac02-b2b3/`
+
+## 2026-12-14 Windows bundle for the working candidate
+
+- Step-Id: `20261214-4600-candidate-windows-bundle`
+- Task: `TODO_v04.md` item 4 (one exact candidate for Linux and Windows)
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: no code. Notes in `TODO_v04.md`. Packaged `tools/package-maxcrypto-windows-test` from the clean checkout of `6efec0c0` (the user-supplied `inbox/` was symlinked in temporarily for the JCMathLib CAP and removed afterwards).
+- Validation: `NO_DEBUG_TRACES:PASS` on the packaged UF2 (`e73339ed…b976`, empty-card `3b696858…8f67`, the same image the 07E7 Linux passes used); `PACKAGE:PASS`, ZIP SHA-256 `5634c360f97fca67c342c48c70e8617d76a727c914ec9032f0c3bd0d17b2dcf0`, cplc `6EFEC0C082F0F2A1`. Not run: the bundle itself on Windows.
+- Result: the Windows evidence returned for `87f9b672` is for a build without the A-1..A-5 firmware fixes, so it does not support the candidate `6efec0c0`. The bundle for `6efec0c0` is ready for the Windows run.
+- Artifacts/logs: `build/external-tests/pico-jcvm-max_crypto-arm-pico2-6efec0c0_20261214.zip`
