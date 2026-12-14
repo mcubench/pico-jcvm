@@ -49698,3 +49698,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Every CAP these wrappers LOAD, including the library CAPs with Exports, is still admitted on the token, and the 36 malformed images are still rejected.
 - Decision: None of these CAPs exports a static field with a Descriptor present (shown on the emulator in `20261214-1800-capin01-export-static-fields`), so this run shows no regression but does not exercise the new rule on the card. The new rule is verified only by the unit tests and the CAP scan. The token now runs the `dcfff28e` image. Independent review remains.
 - Artifacts/logs: `artifacts/logs/cycle-choupi-20261214T072247Z.log`, `artifacts/logs/cap-malformed-physical-20261214T072318Z.log`, `artifacts/logs/sio-cross-aid-physical-20261214T072352Z.log`, `artifacts/logs/exception-field-physical-20261214T072404Z.log`, `artifacts/logs/jcsystem-transaction-physical-20261214T072439Z.log`, `artifacts/logs/rmi-array-physical-20261214T072506Z.log`, `artifacts/logs/clean-checkout-dcfff28e-build-provenance.txt`
+
+## 2026-12-14 CAPIN-12 stray LOAD block: finding, no code change
+
+- Step-Id: `20261214-1820-capin12-stray-load-finding`
+- Task: CAPIN-12 · item 3 of `TODO_v04.md`, bullet "stray LOAD block must not wipe the session view"
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: `TODO.md` note only.
+- Validation: Source inspection of `src/cap_load.cpp`: `addLoadBlock` calls `reset()` when `loading_` is false, clearing `loaded_`, `installed_` and the package AID. `installAndMakeSelectable` ignores those fields (it resolves the package from the command's AID through `cap_store_find_package`), and `deleteObject` calls `restoreInstalledForAid`/`restorePackageForAid` before it reads them. I found no APDU sequence that changes a response. Nothing was built or run.
+- Result: No defect shown, so no regression test and no fix.
+- Decision: SEC rules require a failing regression before a fix, so I made no code change. A two-line guard (return false without `reset()` when no transfer is active) would be harmless but unproven. The other CAPIN-12 bullets are covered in earlier records or are a measured refactor (validate-once cache, byte-wise table reads) that needs the user's scheduling. No persistence change.
+- Artifacts/logs: none
