@@ -49434,3 +49434,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: A failed digest `OneShot.doFinal` no longer leaves a previous sensitive result assertable, as for the non-OneShot call.
 - Decision: The defect was in `b9dc9f1f` (my change) and is unpushed. No fix status is set; the independent reviewer decides. I checked the other natives migrated in this series: none other wraps a producer. The pre-existing RandomData OneShot path was not examined. Hardware run recorded separately. Independent review remains.
 - Artifacts/logs: none
+
+## 2026-12-14 Hardware run of the OneShot sensitive-producer fix
+
+- Step-Id: `20261214-0730-oneshot-sensitive-producers-hardware`
+- Task: PROFILE-01 · INV-03 / RV-20261106-25, physical evidence
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: Evidence record only.
+- Validation: Clean detached worktree of `4b24dc9a`, reader `Pico 2 CHOUPI CCID [JCVM CCID] (22A9DEAAA3D09795) 03 00`. `./tools/build arm --profile max_crypto` normal, no C/C++ warnings; `./tools/cycle choupi --profile max_crypto --chipid 22A9DEAAA3D09795` `CYCLE:PASS`, UF2 SHA-256 `11fa1d2ed8a6923dde4f895ab5414c8cbc9a88d2ee517f96004377cd45d2d8d9`. `tools/test-exception-field-physical`: `TEST:SUMMARY pass=29 fail=0`, `STALE_RESULT 9000 01`, `ONESHOT_DIGESTS 9000 03`, cleanup PASS.
+- Result: On the token a failed digest `OneShot.doFinal` leaves no assertable earlier sensitive result.
+- Decision: The previously flashed image `b9dc9f1f` (hardware record `058e2c06`) had the defect; this image replaces it. The failing-first run was on the emulator only. The token now runs the `4b24dc9a` image. Independent review remains.
+- Artifacts/logs: `artifacts/logs/cycle-choupi-20261214T003013Z.log`, `artifacts/logs/exception-field-physical-20261214T003043Z.log`, `artifacts/logs/clean-checkout-4b24dc9a-build-provenance.txt`
