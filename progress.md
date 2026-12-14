@@ -49782,3 +49782,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The differing SHA-256 values are expected: one commit gives a new UF2 hash on every build because the build embeds a random image ID. They do not show that the sources or settings differ.
 - Decision: For the release gate this means the candidate must be one built-and-hashed file that is flashed as is (`tools/package-empty-card-uf2` and `tools/flash`, not `tools/cycle`, which rebuilds), with every run recording that one hash. I made no change to the tools. The statement in the previous record that the cause was not found is superseded by this one.
 - Artifacts/logs: none
+
+## 2026-12-14 Aggregate of the RTK3-G01 source reviews and scheduled fixes
+
+- Step-Id: `20261214-2000-rtk3-g01-aggregate-todo`
+- Task: `RTK3-G01` (`REV6-A1`/`CTX-01` firewall scope in `TODO_v04.md` item 2)
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: Documentation only. Added `docs/review_rt_kimik3_20261213_code_aggreg_sonnet.md` (aggregate and independent source assessment of the two Kimi source reviews, which are committed with it) and scheduled its five fixes (A-1..A-5) under item 2 of `TODO_v04.md`.
+- Validation: I read the cited source for each finding. No build, test, hardware or PC/SC operation. Nothing was dynamically reproduced.
+- Result: All five source defects confirmed; reachability of A-2 and A-4 depends on A-1 as far as I found. `SEC_INV_001/002` stay fail; no requirement status changed.
+- Decision: Fix order and acceptance are in `TODO_v04.md`. `sync_bytes` and `journal_bytes` not measured (no persistence change). Independent review remains.
+- Artifacts/logs: none

@@ -66,6 +66,41 @@ images remains scoped to those images.
      compact handle, and a committed root result that remains valid. The
      saved-root invalidation itself landed in `14ddcf1b`.
      [Kimi review](KIMI_REVIEW.md#14ddcf1bbb2b73b6144afdf0fa1168567afc152f--root-sio-abort-invalidation)
+   - **Tasks from the second independent review of `RTK3-G01`** (source
+     review, nothing dynamically reproduced; IDs A-1..A-5 are the aggregate
+     IDs in [the aggregate report](docs/review_rt_kimik3_20261213_code_aggreg_sonnet.md)).
+     Do them in this order. Preserve all existing regressions.
+     - [ ] **Regressions first.** Add failing tests under existing
+       `SEC_INV_001/002/004/005` and FW/SHR IDs for A-1..A-4, and under
+       `SPEC INV-14`/TX for A-5. Include handle-collision non-vacuity,
+       unchanged-victim-state assertions, a positive sharing control and a
+       follow-up legitimate use. A-1 needs a library-frame SIO call in both
+       Descriptor modes; A-3 needs a retained foreign Shareable returned
+       through acquisition with a live interface-compatible colliding handle.
+     - [ ] **A-1 + A-3: SIO identity at the boundary.** A-1: marshal current
+       references and normalize caller-owned returns with
+       `getAppletPackageID()`, not `getCurrentPackageID()`
+       (`bc_invoke.cpp:1411-1431,1515-1523`, `shareable_arguments.hpp`).
+       A-3: consume the owner-qualified root return in acquisition and
+       reject a non-current owner before server-heap resolution or proxy
+       registration (`main.cpp:2481-2522`).
+     - [ ] **A-2 + A-4: owner and heap as one decision.** Array bytecodes
+       must resolve an explicit package-owned reference in its owner's heap
+       or require active-applet ownership (`stack.cpp:486-501`,
+       `bc_array_access.cpp`). `Static_Handler::setPersistentRef` must
+       require owner/heap agreement before the active-heap branch
+       (`jc_static.cpp:377-380`). Do not loosen the stack gate alone.
+       Keep library-static sharing (JCRE 3.0.5 §6.1.2) working.
+     - [ ] **A-5: promotion during a transaction.** Restore the RAM
+       before-image on abort for a pre-existing array promoted mid-transaction
+       (the `shortcut:` in `jc_array.cpp:210-219`). Keep nulling of objects
+       created in the aborted transaction. Cover primitive and reference
+       arrays, reset, and a later legitimate update. Record
+       `CHOUPI:FS_APDU` `sync_bytes`/`journal_bytes` in `progress.md`
+       (INV-14).
+     - [ ] **Acceptance.** Run the focused cases and the hostile multi-applet
+       matrix on one identified empty-card normal `max_crypto` UF2 (INV-24/27).
+       The independent reviewer or user sets `SEC_INV_001/002` status.
 3. [ ] **Fail-closed CAP admission and interpreter recovery.** Finish
    `CAPIN-01/03/04/12` and `RV-01/02/60` for LOAD/linkage, stored-CAP restore,
    nested caller state and malformed-input recovery. Batch the 64/65-frame
