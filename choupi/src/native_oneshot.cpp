@@ -259,6 +259,18 @@ void runtime_RuntimeBridge_oneShotRandom(
       slot.delegate, std::move(buffer), offset, length);
 }
 
+// Both forward to the bridge native above (a listed producer), as the Java
+// bodies did; nextBytes then returns offset + length.
+void javacard_security_RandomData$OneShot_generateData(jref_t receiver,
+    std::shared_ptr<JC_Array> buffer, jshort_t offset, jshort_t length) {
+  runtime_RuntimeBridge_oneShotRandom(receiver, std::move(buffer), offset, length);
+}
+jshort_t javacard_security_RandomData$OneShot_nextBytes(jref_t receiver,
+    std::shared_ptr<JC_Array> buffer, jshort_t offset, jshort_t length) {
+  runtime_RuntimeBridge_oneShotRandom(receiver, std::move(buffer), offset, length);
+  return static_cast<jshort_t>(offset + length);
+}
+
 jbyte_t javacard_security_RandomData$OneShot_getAlgorithm(jref_t receiver) {
   return javacard_security_RandomData_getAlgorithm(checkedOpenSlot(receiver).delegate);
 }

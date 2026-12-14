@@ -252,10 +252,11 @@ public final class ExceptionFieldApplet extends Applet {
     return answer;
   }
 
-  // Same contract for RandomData.OneShot.generateData: 1 when the earlier result
-  // is no longer assertable after the failed call, 0 when it still matches.
+  // RandomData.OneShot: bit 0 = a failed generateData(null, ...) leaves no
+  // assertable earlier result (RV-20261106-25), bit 1 = nextBytes returns
+  // offset + length, bit 2 = generateData and nextBytes fill the buffer.
   private static byte staleResultAfterFailedRandom(byte[] buffer) {
-    byte answer = 1;
+    byte result = 0;
     RandomData.OneShot random = RandomData.OneShot.open(RandomData.ALG_SECURE_RANDOM);
     short end = Util.setShort(buffer, (short) 0, (short) 0x1234);
     try {
@@ -263,11 +264,16 @@ public final class ExceptionFieldApplet extends Applet {
     } catch (RuntimeException expected) { }
     try {
       SensitiveResult.assertEquals(end);
-      answer = 0;
-    } catch (SecurityException expected) { }
-    random.close();
+    } catch (SecurityException expected) { result |= 1; }
     SensitiveResult.reset();
-    return answer;
+    Util.arrayFillNonAtomic(buffer, (short) 0, (short) 16, (byte) 0);
+    if (random.nextBytes(buffer, (short) 4, (short) 8) == 12) result |= 2;
+    random.generateData(buffer, (short) 0, (short) 4);
+    byte any = 0;
+    for (short i = 0; i < 12; i++) any |= buffer[i];
+    if (any != 0) result |= 4;
+    random.close();
+    return result;
   }
 
   // AES-128 ECB, zero key, one zero block -> 66E94BD4...: init and doFinal through

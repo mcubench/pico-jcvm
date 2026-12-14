@@ -49650,3 +49650,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The stall is gone and the empty-constructor natives pass on the token.
 - Decision: The token now runs the `0dabbe4a` image. My first PQC physical attempt in this series failed on a usage error (the wrapper takes the reader name and the chip ID), not on the firmware. Independent review remains.
 - Artifacts/logs: `artifacts/logs/cycle-choupi-20261214T023421Z.log`, `artifacts/logs/symm-crypto-kat-pcsc-20261214T023547Z.log`, `artifacts/logs/pqc-pcsc-22A9DEAAA3D09795-20261214T023742Z`, `artifacts/logs/exception-field-physical-20261214T023452Z.log`, `artifacts/logs/jcsystem-transaction-physical-20261214T023527Z.log`, `artifacts/logs/clean-checkout-0dabbe4a-build-provenance.txt`
+
+## 2026-12-14 Native RandomData OneShot generateData and nextBytes
+
+- Step-Id: `20261214-1700-native-randomdata-oneshot`
+- Task: PROFILE-01 · INV-03 native API migration
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: `RandomData.OneShot.generateData([BSS)V` and `nextBytes([BSS)S` dispatch to natives in `native_oneshot.cpp` that call `runtime_RuntimeBridge_oneShotRandom` as the Java bodies did; `nextBytes` returns `offset + length`. Both are added to `SENSITIVE_PRODUCERS`. `RandomDataProvider.getInstance` was examined and left in Java: the generator (`tools/javacard-support.py`) writes it as Java that allocates `SecureRandomData` and calls `CryptoException.throwIt`. Fixture INS `0B` now returns bit 0 = stale result rejected after a failed `generateData(null, ...)`, bit 1 = `nextBytes` returns 12 for offset 4 length 8, bit 2 = the generators fill the buffer.
+- Validation: `./tools/build arm` `--profile baseline` and `--profile max_crypto` exit 0, no C/C++ warnings. Inventory: native 447 to 449, concrete Java 219 to 217. `tools/test-exception-field-vpcd` pass=37 fail=0 (`800B000000` returns `079000`), `tools/test-jcsystem-transaction-applet` pass=191 fail=0, `tools/test-symm-crypto-vpcd` total=2195 fail=0, `tools/test-rmi-client-vpcd`, `tools/test-sio-cross-aid-vpcd`, `tools/test-pqc-sio-vpcd`, `tools/test-javacardxsec-vpcd` exit 0, `tools/test-sensitive-buffer` pass=4, `tests/unit/test_javacard_support.py` OK. The physical symmetric-crypto run is recorded in the next step, since `20261214-1600-revert-oneshot-open-natives` showed the emulator cannot catch OneShot-adjacent hardware problems.
+- Result: Two more ROM Java bodies are gone on the emulator; hardware result follows.
+- Decision: My first fixture edit deleted five neighbouring helper methods (the build failed silently with a compile error in `build/exception-field-fixture/compile.log`); I restored the file from `HEAD` and replaced only the one function. No failing-first for the new bits (behaviour-preserving). No persistence change. Independent review remains.
+- Artifacts/logs: none

@@ -754,6 +754,8 @@ def emit(config: dict[str, bool], out_dir: Path, profile: str) -> None:
             "javacard/framework/service|RMIService|RMIService/getInvokeInstructionByte()B|instance",
             "javacard/framework/service|RMIService|RMIService/beginSelectionSession()Z|instance",
             "javacard/security|NativeKey|NativeKey/<init>()V|instance",
+            "javacard/security|RandomData$OneShot|RandomData$OneShot/generateData([BSS)V|instance",
+            "javacard/security|RandomData$OneShot|RandomData$OneShot/nextBytes([BSS)S|instance",
             "javacard/framework|Applet|Applet/select()Z|instance",
             "javacard/framework/service|BasicService|BasicService/<init>()V|instance",
             "javacard/framework/service|BasicService|BasicService/processDataIn(Ljavacard/framework/APDU;)Z|instance",
