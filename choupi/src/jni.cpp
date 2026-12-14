@@ -779,6 +779,16 @@ void javacard_framework_OwnerPINBuilder_init(jref_t) {}
 void javacard_framework_OwnerPINBuilderProvider_init(jref_t) {}
 void javacard_framework_SensitiveArrays_init(jref_t) {}
 void javacardx_apdu_util_APDUUtil_init(jref_t) {}
+void javacard_security_Checksum_init(jref_t) {}
+
+void javacard_security_KeyAgreement_init(jref_t) {}
+
+void javacard_security_MessageDigest_init(jref_t) {}
+
+void javacard_security_RandomData_init(jref_t) {}
+
+void javacard_security_Signature_init(jref_t) {}
+
 void javacardx_crypto_Cipher_init(jref_t) {}
 
 void javacardx_crypto_AEADCipher_init(jref_t) {}
@@ -2740,21 +2750,40 @@ jshort_t utilArrayCopyNonAtomic(JC_Array &source, const jshort_t source_offset,
       static_cast<uint16_t>(destination_offset + length));
 }
 
-jshort_t utilArrayFillNonAtomic(JC_Array &array, const jshort_t offset,
-                                const jshort_t length, const jbyte_t value) {
+static jshort_t utilArrayFill(JC_Array &array, const jshort_t offset,
+                             const jshort_t length, const jbyte_t value,
+                             const bool atomic) {
   checkUtilByteRange(array, offset, length);
   if (array.isPersistent() && !array.isTransientArray()) {
     auto repeated = allocateScratch(static_cast<size_t>(length),
                                     static_cast<uint8_t>(value));
     array.copyPrimitiveEntriesFrom(static_cast<uint16_t>(offset),
                                    static_cast<uint16_t>(length),
-                                   repeated.data(), false);
+                                   repeated.data(), atomic);
   } else {
     for (jshort_t index = 0; index < length; ++index) {
-      array.setByteEntryNonAtomic(static_cast<uint16_t>(offset + index), value);
+      if (atomic) {
+        array.setByteEntry(static_cast<uint16_t>(offset + index), value);
+      } else {
+        array.setByteEntryNonAtomic(static_cast<uint16_t>(offset + index), value);
+      }
     }
   }
-  return static_cast<jshort_t>(static_cast<uint16_t>(offset + length));
+  const auto result = signedShortFromBits(static_cast<uint16_t>(offset + length));
+  Context::getActiveContext().setSensitiveResultShort(result);
+  return result;
+}
+
+jshort_t javacard_framework_Util_arrayFill(std::shared_ptr<JC_Array> array,
+                                          jshort_t offset, jshort_t length,
+                                          jbyte_t value) {
+  return utilArrayFill(*array, offset, length, value, true);
+}
+
+jshort_t javacard_framework_Util_arrayFillNonAtomic(
+    std::shared_ptr<JC_Array> array, jshort_t offset, jshort_t length,
+    jbyte_t value) {
+  return utilArrayFill(*array, offset, length, value, false);
 }
 
 jshort_t javacard_framework_Util_makeShort(jbyte_t high, jbyte_t low) {

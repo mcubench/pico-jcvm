@@ -15,7 +15,5 @@ jbyte_t utilArrayCompare(JC_Array &source, jshort_t source_offset,
 jshort_t utilArrayCopyNonAtomic(JC_Array &source, jshort_t source_offset,
                                 JC_Array &destination,
                                 jshort_t destination_offset, jshort_t length);
-jshort_t utilArrayFillNonAtomic(JC_Array &array, jshort_t offset,
-                                jshort_t length, jbyte_t value);
 
 } // namespace jcvm

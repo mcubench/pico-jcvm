@@ -49734,3 +49734,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: One full validation is cheap on the host. `getCap` already reuses a validated view per slot and revision, so a cache-hit saves at most that.
 - Decision: This is a host number, not a Cortex-M33 one, and I did not measure on the token, so I make no claim about on-card cost. I changed no code. If the on-card cost matters, it needs a profiling build on the token with the cache disabled for comparison. No persistence change.
 - Artifacts/logs: none
+
+## 2026-12-14 Native Util.arrayFill and arrayFillNonAtomic, and the five security base-class constructors
+
+- Step-Id: `20261214-1900-native-util-fill`
+- Task: INV-03 native API migration, adopting the uncommitted work found in the tree (user chose "investigate and decide keep or forget", 2026-12-14; no other session is coding)
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: `Util.arrayFill` (atomic) and `Util.arrayFillNonAtomic` are native (`javacard_framework_Util_arrayFill*` in `choupi/src/jni.cpp`, one shared `utilArrayFill` with an `atomic` flag; the result is registered as a sensitive result). The `bc_invoke.cpp` fill interception and `utilArrayFillNonAtomic` are removed; the copy and compare interceptions stay. Empty `javacard_security_{Checksum,KeyAgreement,MessageDigest,RandomData,Signature}_init` constructors are native. Dispatch and producer entries are in `tools/javacard-support.py` and `tools/extract-rom-metadata.py`; `tools/test-util-compare` now expects the fills native and `arrayCopyNonAtomic` still ROM Java. A new transaction case 207 (`JCTransactionProbe`, host test, physical probe) checks atomic and non-atomic rollback, the range error and a `BUFFER_FULL` abort. I removed noise from the adopted diff: two exec-bit changes and a line-ending-only edit to a trace line. I did not write this code; I reviewed it and kept it.
+- Validation: The recorded hazard (a native non-atomic write escaping a transaction because ROM `arrayFill` called the Java `arrayFillNonAtomic`) no longer applies: `arrayFill` is native with the atomic flag, and the remaining ROM callers of `arrayFillNonAtomic` (`APDU`, `BigNumber`, `SensitiveResult`) want its non-atomic semantics. `./tools/test-util-compare` pass=6 plus the native-dispatch checks; `./tools/build arm --profile baseline` and `--profile max_crypto` exit 0, no C/C++ warnings; `tools/test-jcsystem-transaction-applet` pass=191 fail=0 including case 207. The earlier emulator suites in this session ran on this tree.
+- Result: Hardware run recorded in the next record.
+- Decision: `CHOUPI:FS_APDU` `sync_bytes` and `journal_bytes` not measured: this changes how persistent fills are written, and a defensible figure needs a profiling build on the token and a before and after pair, which I did not run. I judged the atomic path equivalent to the old ROM body (one atomic block) but did not prove it. Independent review remains.
+- Artifacts/logs: none

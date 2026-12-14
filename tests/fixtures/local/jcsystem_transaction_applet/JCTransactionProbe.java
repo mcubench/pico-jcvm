@@ -2373,6 +2373,32 @@ public final class JCTransactionProbe extends Applet {
         length = 4;
         break;
       }
+      case (byte)207: {
+        short original = Util.getShort(transactionSmallArray, (short)0);
+        short end = Util.arrayFill(transactionSmallArray, (short)0, (short)2, (byte)0x11);
+        byte checks = (byte)(end == 2 &&
+            Util.getShort(transactionSmallArray, (short)0) == (short)0x1111 ? 1 : 0);
+        JCSystem.beginTransaction();
+        Util.arrayFill(transactionSmallArray, (short)0, (short)2, (byte)0x44);
+        end = Util.arrayFillNonAtomic(transactionSmallArray, (short)1, (short)1, (byte)0x55);
+        if (end == 2 && Util.getShort(transactionSmallArray, (short)0) == (short)0x4455) checks |= 2;
+        JCSystem.abortTransaction();
+        if (Util.getShort(transactionSmallArray, (short)0) == (short)0x1155) checks |= 4;
+        try {
+          Util.arrayFillNonAtomic(transactionSmallArray, (short)1, (short)2, (byte)0);
+        } catch (ArrayIndexOutOfBoundsException expected) {
+          if (transactionSmallArray[1] == (byte)0x55) checks |= 8;
+        }
+        try {
+          Util.arrayFill(transactionCapacityArray, (short)0, (short)2, (byte)0x22);
+        } catch (TransactionException expected) {
+          if (expected.getReason() == TransactionException.BUFFER_FULL &&
+              JCSystem.getTransactionDepth() == 0) checks |= 16;
+        }
+        Util.setShort(transactionSmallArray, (short)0, original);
+        buffer[0] = checks;
+        break;
+      }
       case (byte)145:
         buffer[0] = transientEcdsaInitReason();
         break;

@@ -1004,17 +1004,13 @@ void Bytecodes::bc_invokestatic() {
                   *package_aid, imported_class_token,
                   method_ref.static_method_ref.external_ref.token)
             : method_ref.static_method_ref.external_ref.token;
-    // Util's non-atomic methods are implemented by the ROM API bytecode in
-    // ordinary builds. Intercept them here so invalid ranges are checked in
-    // full before any destination element can be changed.
+    // Intercept non-atomic copy until both copy variants have native bindings.
     if (package_aid->AID_length == 7 &&
         std::memcmp(package_aid->AID,
                     "\xA0\x00\x00\x00\x62\x01\x01", 7) == 0 &&
         class_token == ROM_CLASS_EXPORT_TOKEN_JAVACARD_FRAMEWORK_UTIL) {
       if (method_token == 1)
         intercept_util_non_atomic = 1; // arrayCopyNonAtomic
-      if (method_token == 3)
-        intercept_util_non_atomic = 2; // arrayFillNonAtomic
       if (method_token == 4)
         intercept_util_non_atomic = 3; // arrayCompare
     }
@@ -1090,9 +1086,7 @@ void Bytecodes::bc_invokestatic() {
   // Calling the method
   if (intercept_util_non_atomic != 0) {
     Context::getActiveContext().resetSensitiveResult();
-    const uint8_t expected_arguments =
-        intercept_util_non_atomic == 2 ? 4 : 5;
-    if (method_handler.getArgumentCount(method_offset) != expected_arguments) {
+    if (method_handler.getArgumentCount(method_offset) != 5) {
       throw Exceptions::SecurityException;
     }
     if (intercept_util_non_atomic == 3) {
@@ -1122,42 +1116,25 @@ void Bytecodes::bc_invokestatic() {
       stack.push_Byte(result);
       return;
     }
-    if (intercept_util_non_atomic == 1) {
-      const jshort_t length = stack.pop_Short();
-      const jshort_t destination_offset = stack.pop_Short();
-      const jref_t destination_ref = stack.pop_Reference();
-      const jshort_t source_offset = stack.pop_Short();
-      const jref_t source_ref = stack.pop_Reference();
-      if (source_ref.isNullPointer() || destination_ref.isNullPointer()) {
-        throw Exceptions::NullPointerException;
-      }
-      auto &heap = Context::getActiveContext().getHeap();
-      auto source = heap.getArray(source_ref);
-      auto destination = heap.getArray(destination_ref);
-      checkDeselectTransientAccess(context, *source);
-      checkDeselectTransientAccess(context, *destination);
-      if (source->getType() != JAVA_ARRAY_T_BYTE ||
-          destination->getType() != JAVA_ARRAY_T_BYTE) {
-        throw Exceptions::ArrayStoreException;
-      }
-      const jshort_t result = utilArrayCopyNonAtomic(
-          *source, source_offset, *destination, destination_offset, length);
-      Context::getActiveContext().setSensitiveResultShort(result);
-      stack.push_Short(result);
-      return;
-    }
-
-    const jbyte_t value = stack.pop_Byte();
     const jshort_t length = stack.pop_Short();
-    const jshort_t offset = stack.pop_Short();
-    const jref_t array_ref = stack.pop_Reference();
-    if (array_ref.isNullPointer()) throw Exceptions::NullPointerException;
-    auto array = Context::getActiveContext().getHeap().getArray(array_ref);
-    checkDeselectTransientAccess(Context::getActiveContext(), *array);
-    if (array->getType() != JAVA_ARRAY_T_BYTE) {
+    const jshort_t destination_offset = stack.pop_Short();
+    const jref_t destination_ref = stack.pop_Reference();
+    const jshort_t source_offset = stack.pop_Short();
+    const jref_t source_ref = stack.pop_Reference();
+    if (source_ref.isNullPointer() || destination_ref.isNullPointer()) {
+      throw Exceptions::NullPointerException;
+    }
+    auto &heap = Context::getActiveContext().getHeap();
+    auto source = heap.getArray(source_ref);
+    auto destination = heap.getArray(destination_ref);
+    checkDeselectTransientAccess(context, *source);
+    checkDeselectTransientAccess(context, *destination);
+    if (source->getType() != JAVA_ARRAY_T_BYTE ||
+        destination->getType() != JAVA_ARRAY_T_BYTE) {
       throw Exceptions::ArrayStoreException;
     }
-    const jshort_t result = utilArrayFillNonAtomic(*array, offset, length, value);
+    const jshort_t result = utilArrayCopyNonAtomic(
+        *source, source_offset, *destination, destination_offset, length);
     Context::getActiveContext().setSensitiveResultShort(result);
     stack.push_Short(result);
     return;

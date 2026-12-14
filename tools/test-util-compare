@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Inventory G22: constant-time Util.arrayCompare helper (unit), and the ROM
-# Util compare/non-atomic methods implemented natively in the built dispatcher.
+# Util methods implemented natively in the built dispatcher.
 set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 build_dir="${repo_root}/build/tests/unit/util-compare"
@@ -25,15 +25,17 @@ else
   printf 'TEST:FAIL ROM Util.arrayCompare is native\n'
   status=1
 fi
-# ROM Util.arrayCopy/arrayFill call the NonAtomic methods inside their own
-# transaction; those must stay ROM Java so the writes are journalled (SPEC
-# INV-14, G22 review). External calls use the checked bc_invoke intercept.
-for method in ARRAYCOPYNONATOMIC ARRAYFILLNONATOMIC; do
+for method in ARRAYFILL ARRAYFILLNONATOMIC; do
   if grep -Eq "case JAVACARD_FRAMEWORK_UTIL_${method}(__[A-Z_]+)?:" "${jni}"; then
-    printf 'TEST:FAIL ROM Util.%s stays ROM Java\n' "${method}"
-    status=1
+    printf 'TEST:PASS ROM Util.%s is native\n' "${method}"
   else
-    printf 'TEST:PASS ROM Util.%s stays ROM Java\n' "${method}"
+    printf 'TEST:FAIL ROM Util.%s is native\n' "${method}"
+    status=1
   fi
 done
+# Atomic copy still calls the Java body so it joins the enclosing transaction.
+if grep -Eq 'case JAVACARD_FRAMEWORK_UTIL_ARRAYCOPYNONATOMIC(__[A-Z_]+)?:' "${jni}"; then
+  printf 'TEST:FAIL ROM Util.arrayCopyNonAtomic stays ROM Java\n'
+  status=1
+fi
 exit "${status}"

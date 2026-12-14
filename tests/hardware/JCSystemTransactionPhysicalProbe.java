@@ -226,6 +226,7 @@ public final class JCSystemTransactionPhysicalProbe {
         {"80CAFE0000", "6D00", "GP GET DATA reaches the selected applet (APDU-06)"},
         {"8050FE0000", "6D00", "INITIALIZE UPDATE reaches the selected applet (APDU-06)"},
         {"8000900000", "030000079000", "Util.setShort capacity, standalone write and rollback"},
+        {"8000CF0000", "1F9000", "Util fills preserve atomic and non-atomic rollback boundaries"},
         {"8000910000", "009000", "ECDSA accepts a transient EC private key"},
         {"8000920000", "01050203040506060102030405069000",
             "HMAC length change reuses storage and rolls back"},
@@ -297,6 +298,11 @@ public final class JCSystemTransactionPhysicalProbe {
             "persistent new PIN checks durably and abort rolls back its creation");
       }
       if (probeOnly) {
+        if ("207".equals(args[3])) {
+          expectRaw(channel, "8000CF0000", "1F9000",
+              "Util fills preserve atomic and non-atomic rollback boundaries");
+          return;
+        }
         if ("144".equals(args[3])) {
           expectRaw(channel, "8000900000", "030000079000",
               "Util.setShort capacity, standalone write and rollback");

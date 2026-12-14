@@ -838,11 +838,11 @@ def emit(config: dict[str, bool], out_dir: Path, profile: str) -> None:
             "pico/jcvm/runtime|RuntimeBridge|RuntimeBridge/<init>()V|instance",
             "pico/jcvm/runtime|RuntimeBridge|RuntimeBridge/getAppletShareableInterfaceObject(Ljavacard/framework/AID;B)Ljavacard/framework/Shareable;|static",
             # Inventory G22 / CRY-23: ROM-internal callers (AID.equals, ...)
-            # get the constant-time compare. arrayCopyNonAtomic/arrayFillNonAtomic
-            # must stay ROM Java: ROM Util.arrayCopy/arrayFill call them inside
-            # their own transaction, and a native non-atomic write would escape
-            # it (SPEC INV-14).
+            # get the constant-time compare. arrayCopyNonAtomic stays ROM Java
+            # until arrayCopy no longer relies on its writes joining a transaction.
             "javacard/framework|Util|Util/arrayCompare([BS[BSS)B|static",
+            "javacard/framework|Util|Util/arrayFill([BSSB)S|static",
+            "javacard/framework|Util|Util/arrayFillNonAtomic([BSSB)S|static",
             "javacard/framework|Util|Util/makeShort(BB)S|static",
             "javacard/framework|Util|Util/getShort([BS)S|static",
             "javacard/framework|Util|Util/setShort([BSS)S|static",
@@ -888,6 +888,11 @@ def emit(config: dict[str, bool], out_dir: Path, profile: str) -> None:
             "javacardx/crypto|Cipher$OneShot|Cipher$OneShot/getPaddingAlgorithm()B|instance",
             "javacard/security|RandomData$OneShot|RandomData$OneShot/getAlgorithm()B|instance",
             "javacard/security|RandomData$OneShot|RandomData$OneShot/setSeed([BSS)V|instance",
+            "javacard/security|Checksum|Checksum/<init>()V|instance",
+            "javacard/security|KeyAgreement|KeyAgreement/<init>()V|instance",
+            "javacard/security|MessageDigest|MessageDigest/<init>()V|instance",
+            "javacard/security|RandomData|RandomData/<init>()V|instance",
+            "javacard/security|Signature|Signature/<init>()V|instance",
             "javacard/security|Checksum|Checksum/getInstance(BZ)Ljavacard/security/Checksum;|static",
             "javacard/security|Checksum|Checksum/getAlgorithm()B|instance",
             "javacard/security|Checksum|Checksum/init([BSS)V|instance",

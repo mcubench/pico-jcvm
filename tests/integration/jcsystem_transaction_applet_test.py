@@ -53,7 +53,7 @@ def main() -> int:
     parser.add_argument("--timeout", type=float, default=300)
     parser.add_argument("--log", type=Path)
     parser.add_argument(
-        "--case", type=int, action="append", choices=range(1, 207),
+        "--case", type=int, action="append", choices=range(1, 208),
         help="run only this numbered APDU case; may be repeated",
     )
     parser.add_argument(
@@ -434,6 +434,7 @@ def main() -> int:
                     (142, b"\x01", "select() throwing ISOException is reported as 6999"),
                     (143, b"\x42", "GET RESPONSE with no VM pending data reaches the applet"),
                     (144, b"\x03\x00\x00\x07", "Util.setShort handles capacity failure, standalone writes and rollback"),
+                    (207, b"\x1f", "Util fills preserve atomic and non-atomic rollback boundaries"),
                     (145, b"\x00", "ECDSA accepts an initialized transient EC private key"),
                     (146, bytes.fromhex("0105020304050606010203040506"),
                      "HMAC length replacement reuses storage and rolls back key bytes"),
