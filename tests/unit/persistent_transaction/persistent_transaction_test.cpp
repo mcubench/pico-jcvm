@@ -6181,7 +6181,7 @@ int main() {
     const auto array = heap.getArray(reference);
     array->setByteEntry(0, 0x11);
     array->setByteEntry(1, 0x22);
-    const auto root = make_tag(0xd8);
+    const auto root = make_tag(0x9e);
     bool began = false, aborted = false, restored = false, later_update = false;
     try {
       began = FlashMemory_Handler::beginAppletWriteTransaction();
@@ -6197,6 +6197,21 @@ int main() {
     expect(began && aborted && restored,
            "abort_restores_preexisting_array_promoted_in_transaction");
     expect(later_update, "legitimate_update_after_promoted_array_abort");
+    // Reset: a cold restore must find neither the promoted root nor its body.
+    expect(persistent_transaction_test::read(root.value, root.len).empty(),
+           "promoted_array_abort_leaves_no_durable_root_for_cold_restore");
+    bool republished = false;
+    try {
+      FlashMemory_Handler::setPersistentField_Reference(root, reference, heap);
+      jcvm::Heap cold(7);
+      const auto cold_ref =
+          FlashMemory_Handler::getPersistentField_ReferenceStrict(root, cold);
+      const auto cold_array = cold.getArray(cold_ref);
+      republished = cold_array->size() == 2 && cold_array->getByteEntry(0) == 0x11 &&
+                    cold_array->getByteEntry(1) == 0x44;
+    } catch (jcvm::Exceptions) {
+    }
+    expect(republished, "promoted_array_abort_then_republish_restores_cold");
     jcvm::Context::setActiveContext(previous_context);
   }
 

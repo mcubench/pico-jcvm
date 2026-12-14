@@ -49861,3 +49861,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: with the check, VPCD `INSTALL` of the cross-AID, A1 library-static and same-CAP sibling suites failed with 6F00; after the revert they pass again (cross-AID 35/15/1, siblings 8/8, same-CAP library-static 10/10 before the revert point).
 - Result: Static initialisation legitimately takes that path. A-4 stays covered only by the A-1 fix and the red-then-green `807F03` case.
 - Artifacts/logs: `artifacts/logs/a1-library-static-vpcd-20261214T115110Z.log`
+
+## 2026-12-14 RTK3-G01 A-5: reset and republish coverage
+
+- Step-Id: `20261214-2500-rtk3-a5-reset-cases`
+- Task: `TODO_v04.md` item 2, A-5
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: tests only. After an abort of a promoted array, flash holds no root record, and republishing then restoring in a fresh heap returns the in-flight values.
+- Validation: `tools/test-persistent-transaction` fail=0.
+- Result: The in-RAM persistent tag survives the abort but republish and cold restore are correct. A first draft collided with `make_tag(0xd8)` used at line 1063 and was corrected. `sync_bytes`/`journal_bytes` still not measured (needs a profiling build on a token).
+- Artifacts/logs: none
