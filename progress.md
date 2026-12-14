@@ -49410,3 +49410,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Four more ROM Java bodies are gone.
 - Decision: My first version also forwarded `update`. The existing transaction test (case 113, expects `ILLEGAL_USE` on a OneShot `update`) caught it: the Java Card API makes OneShot `update` throw, so the Java body is not a forwarder, and the forward silently accepted data into the delegate (hash `C8` instead of `BA`). I removed both `update` natives and corrected my fixture, which had wrongly used `update`; this was my misreading of the body, not a flaw in the test or the firmware. Before this commit I re-read the Java bodies of every OneShot method migrated earlier in this series (getters, close, constructors): all are forwarders or empty. Arguments are converted before the open check in the natives, where the Java bodies checked the delegate first (differs only for a closed OneShot called with an unconvertible array). `setInitialDigest` left in Java (no test here). No failing-first (behaviour-preserving). Hardware run recorded separately; no persistence change. Independent review remains.
 - Artifacts/logs: none
+
+## 2026-12-14 Hardware run of the native digest OneShot doFinal and reset
+
+- Step-Id: `20261214-0710-native-md-oneshot-ops-hardware`
+- Task: PROFILE-01 · INV-03, physical evidence
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: Evidence record only.
+- Validation: Clean detached worktree of `b9dc9f1f`, reader `Pico 2 CHOUPI CCID [JCVM CCID] (22A9DEAAA3D09795) 03 00`. `./tools/build arm --profile max_crypto` normal, no C/C++ warnings; `./tools/cycle choupi --profile max_crypto --chipid 22A9DEAAA3D09795` `CYCLE:PASS`, UF2 SHA-256 `4769df040bf46dda790063b6b16e7ab0fa7610c26563e03d95c43cb58577c530`. `tools/test-exception-field-physical`: `TEST:SUMMARY pass=28 fail=0`, `ONESHOT_DIGESTS 9000 03`, cleanup PASS. `tools/test-jcsystem-transaction-physical`: `TEST:SUMMARY pass=76 fail=0`. `tools/test-symm-crypto-pcsc` (host side from the main checkout): `TEST:SUMMARY pass=2208 fail=0`.
+- Result: The native digest OneShot `doFinal` and `reset` produce the right SHA-256 on the token, and the existing OneShot lifecycle checks still pass.
+- Decision: The token now runs the `b9dc9f1f` image. The emulator run of the transaction suite caught my `update` mistake before this commit; the physical run is on the corrected tree. Independent review remains.
+- Artifacts/logs: `artifacts/logs/cycle-choupi-20261214T001759Z.log`, `artifacts/logs/exception-field-physical-20261214T001829Z.log`, `artifacts/logs/jcsystem-transaction-physical-20261214T001904Z.log`, `artifacts/logs/symm-crypto-kat-pcsc-20261214T001925Z.log`, `artifacts/logs/clean-checkout-b9dc9f1f-build-provenance.txt`
