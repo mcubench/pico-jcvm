@@ -158,6 +158,8 @@ images remains scoped to those images.
 
    **Returned for the candidate image so far:** the Windows focused DELETE run `delete_20261214_210037` on `4CDA5BC1B136E46A` passes the results checker (`20261214-5200-candidate-windows-delete`). The campaign `campaign_20261214_210031` adds three cold unplug/replug timings (309 to 366 ms to ISD SELECT `9000`, `20261214-5300-candidate-windows-campaign`); it has no per-replug DF7E record and the replugs ran after DELETE, so installed-state persistence across a power cut is not shown. No PQC support, full jc305 support comparison or mixed performance results are in the folder yet.
 
+   **Open observation, 2026-12-14 (`20261214-5700-power-removal-cut2-no-boot`):** in the first full `power-removal.ps1` run on the designated image, cut 1 passed all checks (applet and registry kept, `boot_count=1`, uptime 13,742 ms, chip reset `0x00010000`, `sw_error` 14), but after the second replug the board did not come back and its LED was not lit. Cause unknown: unseated cable or port, host USB power, or a cold-boot failure of the image. It must be triaged before the power-removal line is filled; a firmware cause would void this candidate.
+
    **Gap found 2026-12-14:** the Windows staging build `87f9b672` predates the
    RTK3-G01 A-1..A-5 firmware fixes (`3c173946`..`8540692a`) that the Linux
    candidate `6efec0c0` contains, so the Windows results do not cover the

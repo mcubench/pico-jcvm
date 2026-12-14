@@ -50215,3 +50215,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: none run (no PowerShell here). Evidence for the cause: the user's first run printed `chip_id=unknown` (the same PnP regex never matched, while `gp --list` worked) and then waited for a replug that the PnP query could not see although the reader and the green LED were normal. That the PnP query never matched is inferred, not proven.
 - Result: the user must run it again; the off time is now measured by reader availability and so includes USB enumeration time, which makes the 5-second criterion weaker.
 - Artifacts/logs: the user's pasted console output (not saved in the repository)
+
+## 2026-12-14 Power-removal run: second cut, board did not come back
+
+- Step-Id: `20261214-5700-power-removal-cut2-no-boot`
+- Task: `TODO_v04.md` item 4 (repeatability after real power removal)
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: `power-removal.ps1` now saves a USB diagnostic file (`usb-diag-cutN.txt`: PnP entities for VID 2E8A and unknown devices with status and problem codes, USB hubs, and a `gp --list --debug`) when the reader does not return after a replug. Bundle checksums regenerated, ZIP SHA-256 `150c2ee41aa70b3dde12b4350fa1c252ddcdc3c97e2fe0a5f685a4bd101daddd`.
+- Validation: from the user's pasted console output of the second run (chip `4CDA5BC1B136E46A`, flashed with `-Flash`): baseline `uptime_ms=20379 apdus=181 chip_reset=0x00010000 sw_error=14`. Cut 1: off time 9.8 s, registry and applet intact, applet SELECT `9000`, `boot_count=1`, `uptime_ms=13742` against 19,189 ms since the unplug, chip reset unchanged, `sw_error` unchanged: all seven checks passed. Cut 2: unplug detected at 21:43:55; the script then waited for the reader and the user reported it stuck with the LED not lit.
+- Result: unexplained. No result files from the run were available to me, only the console text. Earlier evidence on the same image: three cold replugs reached ISD SELECT `9000` in the Windows campaign (`20261214-5300-candidate-windows-campaign`), and the Linux power-up checks have not been run on this image. I cannot say whether this is a hardware or host cause or a firmware boot failure.
+- Artifacts/logs: none (user's console output only)
