@@ -363,26 +363,6 @@ jbyte_t javacard_security_Signature$OneShot_getPaddingAlgorithm(jref_t receiver)
 jshort_t javacard_security_Signature$OneShot_getLength(jref_t receiver) {
   return javacard_security_Signature_getLength(checkedOpenSlot(receiver).delegate);
 }
-// OneShot.open forwards to the bridge native that allocates the slot; the Java
-// bodies only added a checkcast to the OneShot class the bridge already returns.
-jref_t javacardx_crypto_Cipher$OneShot_open(jbyte_t cipherAlgorithm, jbyte_t paddingAlgorithm) {
-  return runtime_RuntimeBridge_oneShotOpen(1, cipherAlgorithm, paddingAlgorithm, 0);
-}
-jref_t javacard_security_Signature$OneShot_open(jbyte_t messageDigestAlgorithm,
-    jbyte_t cipherAlgorithm, jbyte_t paddingAlgorithm) {
-  return runtime_RuntimeBridge_oneShotOpen(2, messageDigestAlgorithm, cipherAlgorithm,
-                                           paddingAlgorithm);
-}
-jref_t javacard_security_MessageDigest$OneShot_open(jbyte_t algorithm) {
-  return runtime_RuntimeBridge_oneShotOpen(3, algorithm, 0, 0);
-}
-jref_t javacard_security_RandomData$OneShot_open(jbyte_t algorithm) {
-  return runtime_RuntimeBridge_oneShotOpen(4, algorithm, 0, 0);
-}
-jref_t javacard_security_InitializedMessageDigest$OneShot_open(jbyte_t algorithm) {
-  return runtime_RuntimeBridge_oneShotOpen(5, algorithm, 0, 0);
-}
-
 // Arguments are converted before the open check (see the digest OneShots).
 void javacard_security_Signature$OneShot_init(jref_t receiver, jref_t key, jbyte_t mode) {
   javacard_security_Signature_init(checkedOpenSlot(receiver).delegate, key, mode);
