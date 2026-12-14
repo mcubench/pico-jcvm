@@ -49949,3 +49949,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `./tools/cycle choupi --profile max_crypto --chipid 22A9DEAAA3D09795`: `CYCLE:PASS`, normal, UF2 SHA-256 `edd57d6c21476d3241ae841352204ac5522ad0dbb0bfd0eb668b44e13c30fdf8`, built from the main checkout at `4ce82357` (tracked tree clean). Reader `Pico 2 CHOUPI CCID [JCVM CCID] (22A9DEAAA3D09795) 03 00`. `tools/test-security-unit --tier physical` on `sio-nested`, `sio-activity`, `cap-upgrade`, `exception-field`, `install-budget`: pass=5 fail=0.
 - Result: The five runners newly classified in `20261214-2900-security-unit-runner` pass on hardware with this image, which includes the A-1, A-2, A-3 and A-4 changes. Development evidence on a non-empty card, main checkout, not the designated candidate. The rest of the physical tier was not run.
 - Artifacts/logs: `artifacts/logs/cycle-choupi-20261214T124021Z.log`, `build/tests/security-unit/*-physical.log`
+
+## 2026-12-14 Full physical security tier on 22A9, and RTK-06 generator drift
+
+- Step-Id: `20261214-3300-security-tier-physical-full`
+- Task: test infrastructure, evidence for `TODO_v04.md` items 2 and 3
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: `tests/redteam/rtk-06/generate.py` no longer pins the sibling fixture's constant-pool count (30), method payload (565), handler count (1) and raw size (984); it derives them from the built CAP, which has since grown to 37, 791 and 2 handlers. The rtk06 physical runner had been failing on the stale assertion. Generated images are unchanged in kind (0 and 8192 added methods; 58625 bytes, under the 65535 limit).
+- Validation: `./tools/test-security-unit --tier vpcd`: pass=46 fail=0 (after `4ce82357`). `--tier physical` on 22A9, normal max_crypto: first full pass 9 pass, 12 fail; the 11 identity failures were the tier's image-identity gate (token `4CE82357…` vs local `DFC97C8B…`, because commits followed the flash), and `rtk06-physical` failed on the stale generator. `rollback-failure-physical` (last) reflashed the normal image at HEAD (`dfc97c8b`, UF2 `59f649e2ee8623703b4e7394759fc9444accf3d7ab76a6576edeb9c0b9b4b22a`, `artifacts/logs/cycle-choupi-20261214T131403Z.log`). Re-running the 12: 7 + 5 all pass, so all 21 physical runners pass. The first attempt (`phys.txt`) was refused by the tier because I had put an active-run entry in the handoff; I removed it and ran without one.
+- Result: Every runner of the physical security tier passes on 22A9 with an image from the main checkout at `dfc97c8b` (tracked tree clean apart from this generator edit, which is not firmware). `rollback-failure` and `allocation-pressure` ran in the first pass on the older flash image; the other runners ran on the final image. Development evidence on a non-empty card, not the designated candidate, not clean-checkout.
+- Artifacts/logs: `build/tests/security-unit/*-physical.log`, `artifacts/logs/cycle-choupi-20261214T131403Z.log`

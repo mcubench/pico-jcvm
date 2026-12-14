@@ -12,9 +12,8 @@ import cap_method_body_deploy_caps as decode  # noqa: E402
 import interface_only_library_vpcd_test as cap  # noqa: E402
 
 BASE = ROOT / "build/same-cap-sibling-fixture/cap/samecap/javacard/samecap.cap"
-BASE_CP_COUNT = 30
-BASE_METHOD_PAYLOAD_SIZE = 565
-BASE_RAW_SIZE = 984
+# The sibling fixture grows with its tests, so the base sizes are read from the
+# built CAP (derived below) instead of being pinned to one revision of it.
 
 
 def components() -> dict[str, bytes]:
@@ -38,12 +37,12 @@ def generate(count: int) -> bytes:
     old_count = int.from_bytes(old_pool[3:5], "big")
     old_size = int.from_bytes(old_method[1:3], "big")
     handlers = old_method[3]
-    assert old_count == BASE_CP_COUNT
-    assert old_size == BASE_METHOD_PAYLOAD_SIZE
-    assert handlers == 1
-    assert len(old_method) == 3 + 1 + handlers * 8 + 556
+    # Method component: u1 handler count, 8 bytes per handler, then the bodies;
+    # new bodies are appended after the last existing byte.
+    assert old_size == len(old_method) - 3 and len(old_method) > 3 + 1 + handlers * 8
     first_offset = len(old_method) - 3
-    assert first_offset == 565
+    assert first_offset == old_size
+    base_raw_size = len(cap.assemble(dict(base)))
 
     pool = old_pool[:]
     pool[3:5] = (old_count + count).to_bytes(2, "big")
@@ -60,7 +59,7 @@ def generate(count: int) -> bytes:
         ConstantPool=cap.component(5, bytes(pool[3:])),
         Method=cap.component(7, bytes(method[3:])),
     ))
-    assert len(result) == BASE_RAW_SIZE + 7 * count <= 65535
+    assert len(result) == base_raw_size + 7 * count <= 65535
 
     # Re-parse the emitted stream independently of the input component sizing.
     parsed = {}

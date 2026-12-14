@@ -12,6 +12,8 @@ A live run entry must name the chip, run ID and work. A runner started with
 
 ## Last recorded physical evidence
 
+- 22A9DEAAA3D09795 (reader suffix `03 00`) passed all 21 runners of `tools/test-security-unit --tier physical` (the last 12 on the final image), including `rollback-failure` and `allocation-pressure`, on a normal max_crypto image of the main checkout at `dfc97c8b`, UF2 `59f649e2…b22a` (`20261214-3300-security-tier-physical-full`). The token now runs it. Development evidence, not empty-card acceptance.
+
 - 22A9DEAAA3D09795 (reader suffix `03 00`) passed `sio-nested`, `sio-activity`, `cap-upgrade`, `exception-field` and `install-budget` through `tools/test-security-unit --tier physical` on a normal max_crypto image built from the main checkout at `4ce82357`, UF2 `edd57d6c…fdf8` (`20261214-3200-security-tier-physical-five`). The token now runs it. Development evidence, not empty-card acceptance.
 
 - 22A9DEAAA3D09795 (reader suffix `03 00`) passed the 14 RTK3-G01 review vectors (`SIO_CROSS_AID_REVIEW_TEST=1 tools/test-sio-cross-aid-physical`) and the default cross-AID SIO probe, both with cleanup, on a normal max_crypto image built from the main checkout at `0df7e433` (tracked tree clean, three untracked review docs), UF2 `d5b5aeaa…b229` (`20261214-2700-rtk3-physical-review`). The token now runs it. Development evidence, not empty-card acceptance.
