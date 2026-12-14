@@ -56,7 +56,8 @@ def main() -> int:
             failures += status == "FAIL"
             print(f"TEST:{status} apdu={apdu} expected={expected} actual={actual}")
     failures += malformed_token_case(lib_cap, client_cap)
-    print(f"TEST:SUMMARY pass={len(CASES) + 1 - failures} fail={failures}")
+    failures += malformed_export_case(lib_cap)
+    print(f"TEST:SUMMARY pass={len(CASES) + 2 - failures} fail={failures}")
     return 1 if failures else 0
 
 
@@ -77,6 +78,49 @@ def mutate_external_static_tokens(code: bytes) -> tuple[bytes, int]:
                     mutated += 1
         offset += 3 + size
     return bytes(mutable), mutated
+
+
+def swap_export_static_fields(code: bytes) -> bytes:
+    """CAPIN-01: swap the first two exported static-field offsets. Bounds and
+    uniqueness still hold, so only the Descriptor consistency check can see it."""
+    mutable = bytearray(code)
+    offset = 0
+    while offset + 3 <= len(mutable):
+        tag = mutable[offset]
+        size = int.from_bytes(mutable[offset + 1:offset + 3], "big")
+        if tag == 10:  # Export: u1 classes, u2 class, u1 fields, u1 methods, u2 fields[]
+            data = offset + 3
+            if mutable[data] != 1 or mutable[data + 3] < 2:
+                raise RuntimeError("unexpected Export layout")
+            first, second = data + 5, data + 7
+            mutable[first:first + 2], mutable[second:second + 2] = (
+                bytes(mutable[second:second + 2]), bytes(mutable[first:first + 2]))
+            return bytes(mutable)
+        offset += 3 + size
+    raise RuntimeError("library CAP has no Export component")
+
+
+def malformed_export_case(lib_cap: Path) -> int:
+    """The library with swapped Export static-field offsets is refused at LOAD
+    (no Descriptor field has that token at that offset); the valid library then
+    loads in the same session."""
+    label = "CAPIN-01 Export static-field offsets that disagree with the Descriptor"
+    with empty_card_session("static-offset-bad-export-vpcd") as (connection, scp):
+        with ZipFile(lib_cap) as cap:
+            folder = "staticoffset/lib/javacard/"
+            lib_code = b"".join(
+                cap.read(folder + name + ".cap") for name in vpcd.COMPONENTS
+                if folder + name + ".cap" in cap.namelist())
+        bad = swap_export_static_fields(lib_code)
+        if bad == lib_code:
+            raise RuntimeError("Export mutation changed nothing")
+        response = vpcd.load_package(scp, bad, LIB_AID, (0x9000, 0x6310, 0x6A80, 0x6F00))
+        if response[-2:] == b"\x90\x00":
+            print(f"TEST:FAIL {label}: LOAD accepted the mutated library")
+            return 1
+        vpcd.load_package(scp, lib_code, LIB_AID)
+        print(f"TEST:PASS {label}: LOAD refused, then the valid library loads")
+    return 0
 
 
 def malformed_token_case(lib_cap: Path, client_cap: Path) -> int:

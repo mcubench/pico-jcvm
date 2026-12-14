@@ -49894,3 +49894,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `./tools/cycle choupi --profile max_crypto --chipid 22A9DEAAA3D09795`: `CYCLE:PASS`, normal mode, UF2 SHA-256 `d5b5aeaaaee90e213237152f0ae6f9af10e864e64a2a4314d681ffa3fb02b229`, built from the main checkout at `0df7e433` (tracked tree clean; untracked: three review docs). Reader `Pico 2 CHOUPI CCID [JCVM CCID] (22A9DEAAA3D09795) 03 00`. Review mode: `APDU:SUMMARY pass=14 fail=0`, cleanup PASS. Default mode: all probes PASS including DELETE and reinstall, cleanup PASS.
 - Result: A-1, A-2, A-3 and A-4 regressions pass on hardware. Storage was not empty (development cycle preserves it), the image is not a clean checkout, and the hostile multi-applet matrix, the other two tokens and independent review are outstanding. `sync_bytes`/`journal_bytes` for A-5 still not measured.
 - Artifacts/logs: `artifacts/logs/cycle-choupi-20261214T120254Z.log`, `artifacts/logs/sio-cross-aid-physical-20261214T120334Z.log`, `artifacts/logs/sio-cross-aid-physical-20261214T120352Z.log`
+
+## 2026-12-14 CAPIN-01 Export static-field check: end-to-end LOAD case
+
+- Step-Id: `20261214-2800-capin01-export-e2e`
+- Task: `TODO_v04.md` item 3, CAPIN-01
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: `tests/integration/static_offset_vpcd_test.py` gains `malformed_export_case`: the library CAP with its first two exported static-field offsets swapped (bounds and uniqueness intact) must be refused at LOAD, then the valid library loads in the same session. The earlier note that no fixture exports a static field was wrong: `staticoffset.lib.Statics` exports three, and the suite was just not in the earlier run list.
+- Validation: `tools/test-static-offset-vpcd`: 5 pass, 0 fail. With the Descriptor check temporarily disabled in `src/cap_constant_pool_validation.hpp` the new case fails ("LOAD accepted the mutated library", 4 pass 1 fail); the header was restored byte for byte.
+- Result: The LOAD wiring of the Export static-field check is exercised end to end on the emulator. No firmware change, no hardware run, no persistence change.
+- Artifacts/logs: none
