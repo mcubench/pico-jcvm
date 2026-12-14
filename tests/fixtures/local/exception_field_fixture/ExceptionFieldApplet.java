@@ -246,6 +246,24 @@ public final class ExceptionFieldApplet extends Applet {
     return answer;
   }
 
+  // Same contract for RandomData.OneShot.generateData: 1 when the earlier result
+  // is no longer assertable after the failed call, 0 when it still matches.
+  private static byte staleResultAfterFailedRandom(byte[] buffer) {
+    byte answer = 1;
+    RandomData.OneShot random = RandomData.OneShot.open(RandomData.ALG_SECURE_RANDOM);
+    short end = Util.setShort(buffer, (short) 0, (short) 0x1234);
+    try {
+      random.generateData(null, (short) 0, (short) 4);
+    } catch (RuntimeException expected) { }
+    try {
+      SensitiveResult.assertEquals(end);
+      answer = 0;
+    } catch (SecurityException expected) { }
+    random.close();
+    SensitiveResult.reset();
+    return answer;
+  }
+
   private static byte abortedReasonWrite(byte kind) {
     if (kind == 2) return (byte) new PINException((short) 0x1237).getReason();
     if (kind == 4) return (byte) (new SecurityException() != null ? 0x3C : 0);
@@ -311,6 +329,9 @@ public final class ExceptionFieldApplet extends Applet {
         break;
       case 0x0A:
         result = staleResultAfterFailedOneShot(buffer);
+        break;
+      case 0x0B:
+        result = staleResultAfterFailedRandom(buffer);
         break;
       default:
         ISOException.throwIt(ISO7816.SW_INS_NOT_SUPPORTED);

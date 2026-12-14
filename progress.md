@@ -49446,3 +49446,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: On the token a failed digest `OneShot.doFinal` leaves no assertable earlier sensitive result.
 - Decision: The previously flashed image `b9dc9f1f` (hardware record `058e2c06`) had the defect; this image replaces it. The failing-first run was on the emulator only. The token now runs the `4b24dc9a` image. Independent review remains.
 - Artifacts/logs: `artifacts/logs/cycle-choupi-20261214T003013Z.log`, `artifacts/logs/exception-field-physical-20261214T003043Z.log`, `artifacts/logs/clean-checkout-4b24dc9a-build-provenance.txt`
+
+## 2026-12-14 RandomData OneShot stale sensitive result
+
+- Step-Id: `20261214-0800-randomdata-oneshot-stale-result`
+- Task: PROFILE-01 · RV-20261106-25 / FLT-02 (a producer clears the SensitiveResult before its arguments are converted)
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: `runtime_RuntimeBridge_oneShotRandom`, which `RandomData.OneShot.generateData/nextBytes` call, is listed in `SENSITIVE_PRODUCERS` in `tools/extract-rom-metadata.py`. It forwards to the listed `RandomData.nextBytes` only after its own arguments are converted, so it was never a producer. Fixture INS `0B` produces a result, makes `RandomData.OneShot.generateData(null, ...)` fail and asserts the old result.
+- Validation: Failing first: `800B000000` returned `009000` (the earlier result was still assertable), rc=1. After: `01`, `tools/test-exception-field-vpcd` pass=32 fail=0. `./tools/build arm` `--profile baseline` and `--profile max_crypto` exit 0, no C/C++ warnings. `tools/test-symm-crypto-vpcd` total=2195 fail=0, `tools/test-jcsystem-transaction-applet` pass=191 fail=0, `tools/test-rmi-client-vpcd` exit 0, `tools/test-javacardxsec-vpcd` exit 0, `tools/test-sio-cross-aid-vpcd` 35/35, 11/11, 1/1, `tools/test-pqc-sio-vpcd` 2/2, `tests/unit/test_javacard_support.py` OK.
+- Result: A failed `RandomData.OneShot` call no longer leaves an earlier sensitive result assertable.
+- Decision: This defect predates the native migration (it is in the committed bridge, not in my natives), found by probing the path I had flagged as unchecked. No fix status is set. I did not probe the other bridge natives that convert arrays before calling a listed producer (`runtime_RuntimeBridge_arrayFindGeneric` and the ArrayLogic fill/copy ones produce no result, so they are not producers). Hardware run recorded separately. Independent review remains.
+- Artifacts/logs: none
