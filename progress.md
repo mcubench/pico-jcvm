@@ -50039,3 +50039,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: On 07E74C5D7A038DEC, reader `Pico 2 CHOUPI CCID [JCVM CCID] (07E74C5D7A038DEC) 01 00`, re-flashed with the candidate's empty-card UF2 `3b696858…8f67` (firmware `e73339ed…b976`, clean checkout `6efec0c0`). (1) Pinned 1.8.5/jc305 CAP and 1.8.6-20261201-1155 client: `tools/run-jcalgtest … -op ALG_SUPPORT_EXTENDED -fresh`, client exit 0. `compare-jcalgtest-support.py` against the pinned 1.8.6_jc305 reference and the candidate's `jcalgtest-supported.csv`: `COMPARE:ROWS matched=8626`, `CHOUPI:STATUS yes=319 no=8292 other=15`, `DECLARED_SUPPORT expected=262 actual=259 unexpected=0 missing=3`, and the tool exits 1 (`COMPARE:FAIL choupi_statuses_do_not_match_declared_support`). The 15 `other` rows and the 3 missing rows are PQCKeyFactory and `ML_KEM` KEM rows, which the jc305 CAP answers `6A86` by design. (2) Pinned 1.8.6/jc32 CAP, same client, same token without re-flash: client exit 0, `check-jcalgtest-pqc-support.py`: `PQC_SUPPORT:PASS rows=19` (12 PQCKeyFactory, 3 ML-KEM KEM, 4 ML-DSA Signature, none not-yes). GP registry was ISD-only before and after both runs; each CAP was uninstalled.
 - Result: Row identities (8,626) and the 319 supported rows agree with the declared support; the three declared ML-KEM rows that the jc305 run cannot probe are confirmed by the jc32 run. Taken as a whole this supports parity, but the jc305 comparator on its own exits non-zero for the PQC rows it cannot probe. I did not change the comparator to skip them. Not run: Windows, real power removal, repeat passes (this is one pass on one flash), CSV comparison with jCardSim for the jc32 variant, and the performance options.
 - Artifacts/logs: `build/clean-checkout-6efec0c0/build/ac02-linux-6efec0c0/` and `build/clean-checkout-6efec0c0/build/ac02-linux-jc32-6efec0c0/` (CSVs, client logs, compare logs, GP listings, input hashes, reader name)
+
+## 2026-12-14 A-3 positive control `807F04` on hardware
+
+- Step-Id: `20261214-4100-rtk3-a3-control-physical`
+- Task: `TODO_v04.md` item 2 (RTK3-G01 A-3 control)
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: none to code.
+- Validation: `SIO_CROSS_AID_REVIEW_TEST=1 tools/test-sio-cross-aid-physical` on 22A9DEAAA3D09795 (reader `… (22A9DEAAA3D09795) 03 00`, normal `max_crypto` image from the main checkout): `APDU:SUMMARY pass=15 fail=0`. Vector 14, `807F040000` (field-held own Shareable acquired), returned `89039000`. The A-3, A-1 and A-2/A-4 vectors returned `85039000`, `86039000`, `87039000` and `88039000`. Cleanup PASS. The run overlapped with the 07E7 support passes on a different reader.
+- Result: The A-3 refusal does not reject a server's own field-held Shareable on hardware, which answers the review's suspicion 2.
+- Artifacts/logs: `artifacts/logs/` (wrapper output)
