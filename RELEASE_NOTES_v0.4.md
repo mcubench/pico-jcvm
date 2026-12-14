@@ -1,6 +1,6 @@
 # Pico 2 JCVM v0.4 (DRAFT, not released)
 
-**Draft status.** Release candidate `6efec0c0` (designated by the user on 2026-12-14) has the physical security tier, review vectors, frame batch and diagnostics check on one token, but is not designated for release and `AC-01/02` (three clean-flash passes, Windows, power removal, independent sign-off) have not run. Every line marked `TBD` must be filled from the exact candidate before publication. See [TODO_v04.md](TODO_v04.md).
+**Draft status.** Release candidate `6efec0c0` (designated by the user on 2026-12-14) has the physical security tier, review vectors, frame batch and diagnostics check on one token, and six clean-flash Linux support passes on one token. Still to run before publication: the Windows run and real power removal on this candidate, both by the user. The user counts the finished Kimi session review as the independent review. CAPIN-12 has no independent review yet. Every line marked `TBD` must be filled from the exact candidate before publication. See [TODO_v04.md](TODO_v04.md).
 
 v0.4 hardens the v0.3 feature set on the Raspberry Pi Pico 2 (ARM Cortex-M33). It keeps the Java Card 3.0.5 baseline and the declared Java Card 3.2 post-quantum preview, and adds no new algorithm families.
 
