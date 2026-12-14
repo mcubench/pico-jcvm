@@ -105,7 +105,7 @@ images remains scoped to those images.
      - [ ] **Acceptance** (development-level physical pass 2026-12-14, `20261214-2700-rtk3-physical-review`: 22A9 normal max_crypto from the main checkout, 14/14 review vectors and the default SIO probe pass with cleanup; not a clean-checkout empty-card image, hostile multi-applet matrix not run). Run the focused cases and the hostile multi-applet
        matrix on one identified empty-card normal `max_crypto` UF2 (INV-24/27).
        The independent reviewer or user sets `SEC_INV_001/002` status.
-3. [ ] **In progress (Claude, 2026-12-14).** **Fail-closed CAP admission and interpreter recovery.** Finish
+3. [ ] **Fail-closed CAP admission and interpreter recovery.** (2026-12-14: the Export static-field LOAD check now has an end-to-end emulator case, `20261214-2800-capin01-export-e2e`. What remains needs the designated candidate: the 64/65-frame, invalid-operand, follow-up-APDU and cross-AID batch. CAPIN-12 changes only with a failing regression.) Finish
    `CAPIN-01/03/04/12` and `RV-01/02/60` for LOAD/linkage, stored-CAP restore,
    nested caller state and malformed-input recovery. Batch the 64/65-frame
    boundary, invalid operands, follow-up APDUs and cross-AID SIO on the
