@@ -49518,3 +49518,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: `Signature.OneShot` signs and verifies HMAC-SHA-256 correctly on the token and a failed `sign` leaves no assertable earlier result.
 - Decision: The token now runs the `a15516e9` image. Independent review remains.
 - Artifacts/logs: `artifacts/logs/cycle-choupi-20261214T010032Z.log`, `artifacts/logs/exception-field-physical-20261214T010102Z.log`, `artifacts/logs/symm-crypto-kat-pcsc-20261214T010136Z.log`, `artifacts/logs/clean-checkout-a15516e9-build-provenance.txt`
+
+## 2026-12-14 Native OwnerPIN read-only getters
+
+- Step-Id: `20261214-1100-native-ownerpin-getters`
+- Task: PROFILE-01 · INV-03 native API migration
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: `OwnerPIN.getValidatedFlag`, `isValidated`, `getTriesRemaining` and `getTryLimitForSubclass` dispatch to natives in `native_owner_pin.cpp`. The validated flag comes from the existing session-field bridge native; the two counters are plain field reads, so they do not touch the durable-decrement path. `check`, `checkPIN`, `update`, `reset`, `resetAndUnblock`, the setters and the constructor stay Java. Fixture INS `0E` (OwnerPINx through `OwnerPINBuilder`): bit 0 = 3 tries and not validated after `update`, bit 1 = right PIN validates with 3 tries, bit 2 = wrong PIN gives 2 tries and clears validation, bit 3 = `getTryLimit()` is 3.
+- Validation: `./tools/build arm` `--profile baseline` and `--profile max_crypto` exit 0, no C/C++ warnings. Inventory: native 421 to 425, concrete Java 245 to 241. `tools/test-exception-field-vpcd` pass=35 fail=0 (`800E000000` returns `0F9000`), `tools/test-jcsystem-transaction-applet` pass=191 fail=0 (the existing OwnerPIN retry and transaction cases), `tools/test-persistent-transaction` fail=0, `tools/test-symm-crypto-vpcd` total=2195 fail=0, `tools/test-rmi-client-vpcd` exit 0, `tools/test-javacardxsec-vpcd` exit 0, `tools/test-sio-cross-aid-vpcd` 35/35, 11/11, 1/1, `tools/test-pqc-sio-vpcd` 2/2, `tests/unit/test_javacard_support.py` OK.
+- Result: Four more ROM Java bodies are gone with no change to PIN retry or validation behaviour.
+- Decision: `isValidated` previously called `getValidatedFlag()` virtually; the native reads the flag directly, so an applet subclass overriding that non-API protected method would no longer be consulted for `isValidated`. I judged that acceptable (it is not a Java Card API method) and did not probe it. My first fixture called `update` on `PIN`, which does not declare it (it is on `OwnerPINx`), a fixture mistake. No persistence change (reads only), so no `sync_bytes`/`journal_bytes` measurement: not measured, reads only. Hardware run recorded separately. Independent review remains.
+- Artifacts/logs: none

@@ -98,6 +98,23 @@ jbool_t runtime_RuntimeBridge_ownerPinGetValidated(
       kValidatedFlag));
 }
 
+// Read-only OwnerPIN getters. They read the stored state directly, so a
+// subclass override of getValidatedFlag() (not an API method) is not consulted.
+jbool_t javacard_framework_OwnerPIN_getValidatedFlag(const jref_t pin) {
+  return runtime_RuntimeBridge_ownerPinGetValidated(pin);
+}
+jbool_t javacard_framework_OwnerPIN_isValidated(const jref_t pin) {
+  return runtime_RuntimeBridge_ownerPinGetValidated(pin);
+}
+jbyte_t javacard_framework_OwnerPIN_getTriesRemaining(const jref_t pin) {
+  return static_cast<jbyte_t>(owner_pin_instance(pin)->getField_Byte(
+      ROM_FIELD_INDEX_JAVACARD_FRAMEWORK_OWNERPIN_OWNERPIN_TRIESLEFT));
+}
+jbyte_t javacard_framework_OwnerPIN_getTryLimitForSubclass(const jref_t pin) {
+  return static_cast<jbyte_t>(owner_pin_instance(pin)->getField_Byte(
+      ROM_FIELD_INDEX_JAVACARD_FRAMEWORK_OWNERPIN_OWNERPIN_TRYLIMIT));
+}
+
 void runtime_RuntimeBridge_ownerPinSetValidated(
     const jref_t pin, const jbool_t value) {
   const auto instance = owner_pin_instance(pin);

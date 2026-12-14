@@ -7,6 +7,9 @@ import javacard.framework.CardException;
 import javacard.framework.CardRuntimeException;
 import javacard.framework.ISOException;
 import javacard.framework.JCSystem;
+import javacard.framework.OwnerPINBuilder;
+import javacard.framework.OwnerPINx;
+import javacard.framework.PIN;
 import javacard.framework.PINException;
 import javacard.framework.UserException;
 import javacard.framework.AID;
@@ -331,6 +334,24 @@ public final class ExceptionFieldApplet extends Applet {
     return result;
   }
 
+  // OwnerPIN getters, plain and OwnerPINx: bit 0 = fresh state (3 tries, not
+  // validated), bit 1 = right PIN validates and keeps 3 tries, bit 2 = wrong PIN
+  // drops to 2 and clears validation, bit 3 = getTryLimit() is 3 (OwnerPINx).
+  private static byte ownerPinGetters(byte[] buffer) {
+    byte result = 0;
+    buffer[0] = 1; buffer[1] = 2; buffer[2] = 3; buffer[3] = 4;
+    PIN pin = OwnerPINBuilder.buildOwnerPIN((byte) 3, (byte) 4, OwnerPINBuilder.OWNER_PIN_X);
+    ((OwnerPINx) pin).update(buffer, (short) 0, (byte) 4);
+    if (pin.getTriesRemaining() == 3 && !pin.isValidated()) result |= 1;
+    if (pin.check(buffer, (short) 0, (byte) 4) && pin.isValidated()
+        && pin.getTriesRemaining() == 3) result |= 2;
+    buffer[3] = 5;
+    if (!pin.check(buffer, (short) 0, (byte) 4) && !pin.isValidated()
+        && pin.getTriesRemaining() == 2) result |= 4;
+    if (((OwnerPINx) pin).getTryLimit() == 3) result |= 8;
+    return result;
+  }
+
   private static byte abortedReasonWrite(byte kind) {
     if (kind == 2) return (byte) new PINException((short) 0x1237).getReason();
     if (kind == 4) return (byte) (new SecurityException() != null ? 0x3C : 0);
@@ -405,6 +426,9 @@ public final class ExceptionFieldApplet extends Applet {
         break;
       case 0x0D:
         result = oneShotSignature(buffer);
+        break;
+      case 0x0E:
+        result = ownerPinGetters(buffer);
         break;
       default:
         ISOException.throwIt(ISO7816.SW_INS_NOT_SUPPORTED);
