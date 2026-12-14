@@ -87,6 +87,10 @@ public final class ServiceApplet extends Applet implements Probe, Echo {
   }
 
   public Shareable getShareableInterfaceObject(AID clientAID, byte parameter) {
+    if (parameter == 0x5B && clientAID != null &&
+        clientAID.equals(CLIENT_AID, (short) 0, (byte) CLIENT_AID.length)) {
+      return keptClientShareable;
+    }
     if (parameter != 0x5A || clientAID == null ||
         (!clientAID.equals(CLIENT_AID, (short) 0, (byte) CLIENT_AID.length) &&
          !clientAID.equals(CLIENT_SIBLING_AID, (short) 0,
@@ -1149,6 +1153,12 @@ public final class ServiceApplet extends Applet implements Probe, Echo {
     } catch (SecurityException expected) {
       return (short)0x6B32;
     }
+  }
+
+  private Shareable keptClientShareable;
+
+  public void keepClientShareable(Shareable value) {
+    keptClientShareable = value;
   }
 
   public short retainShareableReference(Shareable value) {

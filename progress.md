@@ -49817,3 +49817,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `tools/test-persistent-transaction` fail=0 (was fail=2). `./tools/build arm` warning-free, mode normal, source tree dirty at `e0122308`.
 - Result: Primitive-array case passes. Reference-array, reset and later-update variants are not yet covered. No hardware flash was run, and the `CHOUPI:FS_APDU` `sync_bytes`/`journal_bytes` measurement needs a profiling build on a token; it is still open.
 - Artifacts/logs: none
+
+## 2026-12-14 RTK3-G01 A-3 red regression and A-1 control
+
+- Step-Id: `20261214-2200-rtk3-a3-red-regression`
+- Task: `TODO_v04.md` item 2, regressions first (A-1, A-3)
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: SIO fixture gains `keepClientShareable`, acquisition parameter `0x5B` returning that retained client Shareable, `Registry.echoSame` (library-frame SIO call) and client INS `7F` (P1=0 A-3, P1=1 A-1). Two review-mode vectors added.
+- Validation: VPCD `SIO_CROSS_AID_REVIEW_CASES=1`: A-3 fails (`85029000`, expected `85039000`: acquisition accepted); A-1 control passes. Default mode 35/35 pass.
+- Result: A-3 is a red regression. The A-1 case does not discriminate and the Descriptor-mode run was not done. No hardware run.
+- Artifacts/logs: `artifacts/logs/sio-cross-aid-vpcd-*.log`

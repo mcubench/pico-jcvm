@@ -1317,6 +1317,10 @@ def main() -> int:
                      "B9 global Object[] entry created in the client's aborted transaction is null"),
                     ("8071000000", "73019000",
                      "#19 service sees the client's later library static write"),
+                    ("807F000000", "85039000",
+                     "RTK3-G01 A-3 acquisition refuses a retained client-owned Shareable and ordinary acquisition still works"),
+                    ("807F010000", "86039000",
+                     "RTK3-G01 A-1 an SIO call from a library frame matches the direct call"),
                     ("8074000000", "75009000",
                      "#10/B ISOException 6A88 and 9000, VM AIOOBE and native CryptoException cross SIO unchanged"),
                 )

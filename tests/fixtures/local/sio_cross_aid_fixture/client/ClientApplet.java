@@ -688,6 +688,47 @@ public final class ClientApplet extends Applet {
       apdu.setOutgoingAndSend((short) 0, (short) 2);
       return;
     }
+    if (buffer[1] == 0x7F) {
+      // RTK3-G01 A-3 (P1=0): the service returns a client-owned Shareable it
+      // retained; acquisition must refuse it (8501) and the ordinary
+      // acquisition must still work afterwards (bit 1). A-1 (P1=1): an SIO
+      // call made from a library frame must behave like the direct call
+      // (86 03: bit 0 direct, bit 1 through Registry.echoSame).
+      AID serviceAID = JCSystem.lookupAID(SERVICE_AID, (short) 0,
+                                          (byte) SERVICE_AID.length);
+      Probe probe = (Probe) JCSystem.getAppletShareableInterfaceObject(
+          serviceAID, (byte) 0x5A);
+      short result;
+      if (buffer[2] == 0) {
+        probe.keepClientShareable(new ClientEcho());
+        boolean refused;
+        try {
+          refused = JCSystem.getAppletShareableInterfaceObject(
+              serviceAID, (byte) 0x5B) == null;
+        } catch (SecurityException expected) {
+          refused = true;
+        }
+        Probe again = (Probe) JCSystem.getAppletShareableInterfaceObject(
+            serviceAID, (byte) 0x5A);
+        probe.keepClientShareable(null);
+        result = (short) (0x8500 | (refused ? 1 : 0) |
+                          (again != null && again.sameReference(null) ? 2 : 0));
+      } else {
+        byte[] value = new byte[] {1};
+        boolean direct = probe.echoArray(value) == value;
+        boolean viaLibrary;
+        try {
+          viaLibrary = Registry.echoSame(probe, value);
+        } catch (RuntimeException failed) {
+          viaLibrary = false;
+        }
+        result = (short) (0x8600 | (direct ? 1 : 0) | (viaLibrary ? 2 : 0));
+      }
+      buffer[0] = (byte) (result >> 8);
+      buffer[1] = (byte) result;
+      apdu.setOutgoingAndSend((short) 0, (short) 2);
+      return;
+    }
     if (buffer[1] >= 0x70 && buffer[1] <= 0x7E) {
       Probe probe = (Probe) JCSystem.getAppletShareableInterfaceObject(
           JCSystem.lookupAID(SERVICE_AID, (short) 0, (byte) SERVICE_AID.length),

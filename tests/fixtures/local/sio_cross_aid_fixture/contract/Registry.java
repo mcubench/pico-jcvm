@@ -22,6 +22,11 @@ public final class Registry {
     return array[0];
   }
 
+  /** RTK3-G01 A-1: an SIO call issued from this library's frame. */
+  public static boolean echoSame(Probe probe, byte[] value) {
+    return probe.echoArray(value) == value;
+  }
+
   public static boolean isEmpty() {
     return slot == null;
   }
