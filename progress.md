@@ -49506,3 +49506,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Six more ROM Java bodies are gone; Signature OneShot signs and verifies correctly and keeps the stale-result contract.
 - Decision: `signPreComputedHash`, `verifyPreComputedHash` and the 5-argument `init` are forwarders migrated without a fixture check of their own (the HMAC fixture supports none of them); the stale-result bit was not run with the producers unlisted. `setInitialDigest` left in Java. Arguments are converted before the open check. No persistence change. Hardware run recorded separately. Independent review remains.
 - Artifacts/logs: none
+
+## 2026-12-14 Hardware run of the native Signature OneShot init, sign and verify
+
+- Step-Id: `20261214-1010-native-signature-oneshot-ops-hardware`
+- Task: PROFILE-01 · INV-03, physical evidence
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: Evidence record only.
+- Validation: Clean detached worktree of `a15516e9`, reader `Pico 2 CHOUPI CCID [JCVM CCID] (22A9DEAAA3D09795) 03 00`. `./tools/build arm --profile max_crypto` normal, no C/C++ warnings; `./tools/cycle choupi --profile max_crypto --chipid 22A9DEAAA3D09795` `CYCLE:PASS`, UF2 SHA-256 `e5d4c716565b1d4e47f567ba3285d9d19681d04a0c583d3469ad024f4302e92d`. `tools/test-exception-field-physical`: `TEST:SUMMARY pass=32 fail=0`, `ONESHOT_SIGNATURE 9000 07`, cleanup PASS. `tools/test-symm-crypto-pcsc` (host side from the main checkout): `TEST:SUMMARY pass=2208 fail=0`.
+- Result: `Signature.OneShot` signs and verifies HMAC-SHA-256 correctly on the token and a failed `sign` leaves no assertable earlier result.
+- Decision: The token now runs the `a15516e9` image. Independent review remains.
+- Artifacts/logs: `artifacts/logs/cycle-choupi-20261214T010032Z.log`, `artifacts/logs/exception-field-physical-20261214T010102Z.log`, `artifacts/logs/symm-crypto-kat-pcsc-20261214T010136Z.log`, `artifacts/logs/clean-checkout-a15516e9-build-provenance.txt`
