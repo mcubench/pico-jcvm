@@ -49482,3 +49482,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Three more ROM Java bodies are gone and the stale-result contract holds for `Cipher.OneShot.doFinal`.
 - Decision: Fixture mistakes on the way, none in firmware: `ALG_AES_BLOCK_128_ECB_NOPAD` is not valid for `open` (it takes `CIPHER_AES_ECB` plus `PAD_NOPAD`), a missing `AESKey` import, and a zero-length parameter `init` on ECB throws, so the 5-argument form is covered through CBC. I did not run the new check with `doFinal` left unlisted, so bit 1 is not shown failing first; the same mechanism was shown failing in `20261214-0720-oneshot-sensitive-producers`. Arguments are converted before the open check (as for the digest OneShots). No persistence change. Hardware run recorded separately. Independent review remains.
 - Artifacts/logs: none
+
+## 2026-12-14 Hardware run of the native Cipher OneShot init and doFinal
+
+- Step-Id: `20261214-0910-native-cipher-oneshot-ops-hardware`
+- Task: PROFILE-01 · INV-03, physical evidence
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: Evidence record only.
+- Validation: Clean detached worktree of `d03021dc`, reader `Pico 2 CHOUPI CCID [JCVM CCID] (22A9DEAAA3D09795) 03 00`. `./tools/build arm --profile max_crypto` normal, no C/C++ warnings; `./tools/cycle choupi --profile max_crypto --chipid 22A9DEAAA3D09795` `CYCLE:PASS`, UF2 SHA-256 `cde2c54a9508ce9b3a9363816d5a5ebc454b49890e9c5adf0c8ea24b81313882`. `tools/test-exception-field-physical`: `TEST:SUMMARY pass=31 fail=0`, `ONESHOT_CIPHER 9000 07`, cleanup PASS. `tools/test-symm-crypto-pcsc` (host side from the main checkout): `TEST:SUMMARY pass=2208 fail=0`.
+- Result: `Cipher.OneShot` encrypts correctly through both `init` forms on the token and a failed `doFinal` leaves no assertable earlier result.
+- Decision: The token now runs the `d03021dc` image. Independent review remains.
+- Artifacts/logs: `artifacts/logs/cycle-choupi-20261214T004909Z.log`, `artifacts/logs/exception-field-physical-20261214T004940Z.log`, `artifacts/logs/symm-crypto-kat-pcsc-20261214T005014Z.log`, `artifacts/logs/clean-checkout-d03021dc-build-provenance.txt`
