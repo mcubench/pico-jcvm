@@ -50248,3 +50248,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: read `results/power-removal_20261214_215454.zip` (chip `4CDA5BC1B136E46A`, image `3b696858…8f67`, Windows 11 build 26300; 21:55:25 to 21:59:33). `checks.txt` ends `POWER_REMOVAL:PASS` with every check passing: start ISD-only, install, registry and applet SELECT, baseline `boot_count=1 chip_reset=0x00010000 sw_error=14 apdus=181 uptime_ms=21347`; cut 1 off 43.1 s uptime 33,017 ms versus 59,492 ms since the unplug; cut 2 off 7.9 s uptime 13,567 versus 17,413; cut 3 off 9.6 s uptime 14,376 versus 19,057; each cut `boot_count=1`, `chip_reset=0x00010000`, `sw_error=14`, `apdus=59`, package and applet listed, applet SELECT `9000`; final uninstall rc 0 and ISD-only registry.
 - Result: the runbook's pass criteria hold for three consecutive cuts with the applet installed. Counting both attempts on this image, four of five cuts passed; the one failure (second cut of the previous run, reader missing for over 5 minutes, steady LED) is not reproduced and not explained, and no serial or PnP data exists for it. The Linux power-up check and a longer soak (`-Cuts 10`) have not been run. The release-notes line was filled with both facts; whether the candidate is acceptable with that unexplained failure is the user's decision.
 - Artifacts/logs: `build/external-tests/pico-jcvm-max_crypto-arm-pico2-6efec0c0_20261214/results/power-removal_20261214_215454.zip`
+
+## 2026-12-14 Power-removal test accepted by the user
+
+- Step-Id: `20261214-6000-power-removal-accepted`
+- Task: `TODO_v04.md` item 4
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: recorded the user's decision that the power-removal run (`20261214-5900-power-removal-pass`) counts as success for `6efec0c0` and is not required again: `AGENTS.md` "Release decisions", `TODO_v04.md`, `RELEASE_NOTES_v0.4.md` (the line keeps one factual sentence about the earlier failed cut and no longer carries `TBD`).
+- Validation: none; a decision record.
+- Result: this is an acceptance decision, not new evidence; the earlier failed cut is still unexplained.
+- Artifacts/logs: none

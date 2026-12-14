@@ -106,6 +106,11 @@ rules. Requirements document `INV-NN` maps to `SEC_INV_0NN`. Use the
   a release gate. Do not block or reopen a release on it. Keep the
   default-key disclosure in the release notes (user decision, 2026-12-14).
 
+- The real power-removal test is accepted for release candidate `6efec0c0`
+  (Windows run `power-removal_20261214_215454`, three cuts passed). Do not
+  require it again for that candidate (user decision, 2026-12-14). Ask the
+  user before reopening it if the firmware changes.
+
 ## Validation suites
 
 Follow [tests/README.md](tests/README.md) for immutable fixture pairs,
