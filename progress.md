@@ -49710,3 +49710,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: No defect shown, so no regression test and no fix.
 - Decision: SEC rules require a failing regression before a fix, so I made no code change. A two-line guard (return false without `reset()` when no transfer is active) would be harmless but unproven. The other CAPIN-12 bullets are covered in earlier records or are a measured refactor (validate-once cache, byte-wise table reads) that needs the user's scheduling. No persistence change.
 - Artifacts/logs: none
+
+## 2026-12-14 CAPIN-12 validated-view cache already exists
+
+- Step-Id: `20261214-1830-capin12-cache-exists`
+- Task: CAPIN-12 · item 3 of `TODO_v04.md`, bullets "validate once and cache" and "byte-wise table reads"
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: `TODO.md` note only.
+- Validation: Source inspection. `choupi/src/jc_handlers/flashmemory.cpp` (`getCap`, around lines 3478-3500) reuses one `JC_Cap` per dynamic package slot while revision, data pointer and length are unchanged, and builds it through the validating `JC_Cap` constructor. `TODO.md` already records the byte-wise audit (`20261213-2005-capin12-dead-accessors`: no unaligned scalar casts remain). Nothing was built or run.
+- Result: Both bullets are already implemented; only the before/after cost of repeated validation is unmeasured, and that needs a profiled run on the token with a baseline to compare against.
+- Decision: I added no cache and no code. A second cache would duplicate the existing one. I did not measure, because a defensible number needs a profiling build on the token plus a before/after pair, and nothing in v0.4 depends on it. No persistence change.
+- Artifacts/logs: none
