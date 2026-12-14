@@ -49530,3 +49530,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Four more ROM Java bodies are gone with no change to PIN retry or validation behaviour.
 - Decision: `isValidated` previously called `getValidatedFlag()` virtually; the native reads the flag directly, so an applet subclass overriding that non-API protected method would no longer be consulted for `isValidated`. I judged that acceptable (it is not a Java Card API method) and did not probe it. My first fixture called `update` on `PIN`, which does not declare it (it is on `OwnerPINx`), a fixture mistake. No persistence change (reads only), so no `sync_bytes`/`journal_bytes` measurement: not measured, reads only. Hardware run recorded separately. Independent review remains.
 - Artifacts/logs: none
+
+## 2026-12-14 Hardware run of the native OwnerPIN read-only getters
+
+- Step-Id: `20261214-1110-native-ownerpin-getters-hardware`
+- Task: PROFILE-01 · INV-03, physical evidence
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: Evidence record only.
+- Validation: Clean detached worktree of `0c88231e`, reader `Pico 2 CHOUPI CCID [JCVM CCID] (22A9DEAAA3D09795) 03 00`. `./tools/build arm --profile max_crypto` normal, no C/C++ warnings; `./tools/cycle choupi --profile max_crypto --chipid 22A9DEAAA3D09795` `CYCLE:PASS`, UF2 SHA-256 `59007d24fc78a520718ad6e620eedc31789af7d8fc295a33b726fdca20081c21`. `tools/test-exception-field-physical`: `TEST:SUMMARY pass=33 fail=0`, `OWNERPIN_GETTERS 9000 0F`, cleanup PASS. `tools/test-jcsystem-transaction-physical`: `TEST:SUMMARY pass=76 fail=0`.
+- Result: The native OwnerPIN getters report tries, try limit and validation correctly on the token, and the existing physical OwnerPIN and transaction cases still pass.
+- Decision: The token now runs the `0c88231e` image. The `PERSIST` power-loss suite was not run (the change reads state only). Independent review remains.
+- Artifacts/logs: `artifacts/logs/cycle-choupi-20261214T011157Z.log`, `artifacts/logs/exception-field-physical-20261214T011227Z.log`, `artifacts/logs/jcsystem-transaction-physical-20261214T011302Z.log`, `artifacts/logs/clean-checkout-0c88231e-build-provenance.txt`
