@@ -341,6 +341,36 @@ int main() {
             descriptor_with_wrong_export_class_offset,
             sizeof(descriptor_with_wrong_export_class_offset)),
         "Export class target must match its Descriptor class reference");
+  // CAPIN-01: an exported static-field offset must be a visible, static,
+  // internal Descriptor field of the same class with the same token.
+  const uint8_t export_with_static_field[] = {1, 0, 0, 1, 1, 0, 2, 0, 3};
+  const auto with_field = [&](const uint8_t flags, const uint8_t ref_tag,
+                              const uint8_t offset_low, const uint8_t token) {
+    return std::array<uint8_t, 29>{
+        1, 0, 1, 0, 0, 0, 0, 1, 0, 1,
+        token, flags, ref_tag, 0, offset_low, 0, 0,
+        0, 9, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0};
+  };
+  const auto accepts_field = [&](const std::array<uint8_t, 29> &descriptor) {
+    return jcvm::cap_constant_pool_validation::valid_export_offsets(
+        export_with_static_field, sizeof(export_with_static_field), 4, 2,
+        method_stream, sizeof(method_stream), descriptor.data(),
+        descriptor.size());
+  };
+  check(accepts_field(with_field(0x09, 0, 2, 0)),
+        "Export static field matches a public static Descriptor field");
+  check(accepts_field(with_field(0x0C, 0, 2, 0)),
+        "Export static field may be a protected static Descriptor field");
+  check(!accepts_field(with_field(0x09, 0, 3, 0)),
+        "Export static field offset must equal the Descriptor field offset");
+  check(!accepts_field(with_field(0x01, 0, 2, 0)),
+        "Export static field cannot be a non-static Descriptor field");
+  check(!accepts_field(with_field(0x0A, 0, 2, 0)),
+        "Export static field cannot be a private Descriptor field");
+  check(!accepts_field(with_field(0x09, 0x80, 2, 0)),
+        "Export static field cannot be an external Descriptor field");
+  check(!accepts_field(with_field(0x09, 0, 2, 1)),
+        "Export static field token must match its Descriptor field token");
   const uint8_t descriptor_for_nonpublic_export_class[] = {
       1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 9, 0, 3,
       0, 0, 0, 0, 0, 0, 0, 0};

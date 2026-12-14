@@ -454,6 +454,90 @@ inline bool valid_export_methods_with_descriptor(
   return export_offset == export_payload_size;
 }
 
+// CAPIN-01: Export static-field offsets are otherwise only bounds-checked
+// against the static image. With Descriptor present, each exported offset must
+// be the internal reference of a visible static field of the same class with
+// the same token, as the method offsets above must be.
+inline bool valid_export_static_fields_with_descriptor(
+    const uint8_t *export_payload, const std::size_t export_payload_size,
+    const uint8_t *descriptor_payload,
+    const std::size_t descriptor_size) noexcept {
+  if (export_payload == nullptr || export_payload_size == 0 ||
+      descriptor_payload == nullptr || descriptor_size == 0) {
+    return false;
+  }
+  const auto read_be16 = [](const uint8_t *bytes) {
+    return static_cast<std::size_t>(
+        (static_cast<uint16_t>(bytes[0]) << 8) | bytes[1]);
+  };
+
+  std::size_t export_offset = 1;
+  const std::size_t class_count = export_payload[0];
+  for (std::size_t class_token = 0; class_token < class_count; ++class_token) {
+    if (export_offset > export_payload_size ||
+        export_payload_size - export_offset < 4) {
+      return false;
+    }
+    const std::size_t class_offset = read_be16(export_payload + export_offset);
+    const std::size_t field_count = export_payload[export_offset + 2];
+    const std::size_t method_count = export_payload[export_offset + 3];
+    const std::size_t entry_bytes = (field_count + method_count) * 2;
+    if (entry_bytes > export_payload_size - export_offset - 4) return false;
+    const uint8_t *exported_fields = export_payload + export_offset + 4;
+    export_offset += 4 + entry_bytes;
+    if (field_count == 0) continue;
+
+    // Find this class's Descriptor record (the same walk as
+    // descriptor_export_method_records) and keep its field records.
+    const uint8_t *field_records = nullptr;
+    std::size_t field_records_count = 0;
+    std::size_t matches = 0;
+    std::size_t offset = 1;
+    const std::size_t descriptor_class_count = descriptor_payload[0];
+    for (std::size_t index = 0; index < descriptor_class_count; ++index) {
+      if (offset > descriptor_size || descriptor_size - offset < 9) {
+        return false;
+      }
+      const std::size_t interfaces = descriptor_payload[offset + 4];
+      const std::size_t fields = read_be16(descriptor_payload + offset + 5);
+      const std::size_t methods = read_be16(descriptor_payload + offset + 7);
+      const std::size_t field_start = offset + 9 + interfaces * 2;
+      const std::size_t method_start = field_start + fields * 7;
+      if (method_start > descriptor_size ||
+          methods > (descriptor_size - method_start) / 12) {
+        return false;
+      }
+      if (descriptor_payload[offset] == class_token) {
+        const std::size_t reference = read_be16(descriptor_payload + offset + 2);
+        if ((reference & 0x8000u) != 0 || reference != class_offset) {
+          return false;
+        }
+        ++matches;
+        field_records = descriptor_payload + field_start;
+        field_records_count = fields;
+      }
+      offset = method_start + methods * 12;
+    }
+    if (matches != 1) return false;
+
+    for (std::size_t token = 0; token < field_count; ++token) {
+      const std::size_t target = read_be16(exported_fields + token * 2);
+      bool found = false;
+      for (std::size_t index = 0; index < field_records_count && !found;
+           ++index) {
+        const uint8_t *field = field_records + index * 7;
+        const bool visible = (field[1] & (0x01u | 0x04u)) != 0;
+        const bool is_static = (field[1] & 0x08u) != 0;
+        const bool internal = (field[2] & 0x80u) == 0;
+        found = field[0] == token && visible && is_static && internal &&
+                read_be16(field + 3) == target;
+      }
+      if (!found) return false;
+    }
+  }
+  return export_offset == export_payload_size;
+}
+
 // Validate every offset in an Export component, including entries not
 // currently referenced by this package's ConstantPool. Without Descriptor,
 // method offsets can only be checked for component bounds and a complete
@@ -481,6 +565,11 @@ inline bool valid_export_offsets(
   }
   if (descriptor_payload != nullptr &&
       !valid_export_methods_with_descriptor(
+          payload, payload_size, descriptor_payload, descriptor_size)) {
+    return false;
+  }
+  if (descriptor_payload != nullptr &&
+      !valid_export_static_fields_with_descriptor(
           payload, payload_size, descriptor_payload, descriptor_size)) {
     return false;
   }
