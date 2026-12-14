@@ -49758,3 +49758,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The native Util fills run on the token with the recorded atomic and non-atomic rollback behaviour, and the symmetric-crypto run that stalled on the reverted `OneShot.open` natives completes.
 - Decision: `sync_bytes` and `journal_bytes` still not measured (see the previous record). The token now runs the `ba623957` image. Independent review remains.
 - Artifacts/logs: `artifacts/logs/cycle-choupi-20261214T074525Z.log`, `artifacts/logs/jcsystem-transaction-physical-20261214T074556Z.log`, `artifacts/logs/exception-field-physical-20261214T074617Z.log`, `artifacts/logs/sio-cross-aid-physical-20261214T074653Z.log`, `artifacts/logs/symm-crypto-kat-pcsc-20261214T074711Z.log`, `artifacts/logs/pqc-pcsc-22A9DEAAA3D09795-20261214T074915Z`, `artifacts/logs/rmi-array-physical-20261214T075441Z.log`, `artifacts/logs/clean-checkout-ba623957-build-provenance.txt`
+
+## 2026-12-14 Native Util fills on the other three roster tokens
+
+- Step-Id: `20261214-1920-native-util-fill-multi-token`
+- Task: INV-03 native API migration, second-token evidence for `20261214-1900-native-util-fill`; the user allowed using several tokens for a physical campaign (2026-12-14)
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: Evidence record only.
+- Validation: One clean detached worktree of `ba623957`, built once (`./tools/build arm --profile max_crypto`, no C/C++ warnings). For each token in turn: `./tools/cycle choupi --profile max_crypto --chipid <ID>`, a fresh `./tools/list-readers --pico-only` for the exact reader name, then `tools/test-jcsystem-transaction-physical` (76/76, including the Util fill case), `tools/test-exception-field-physical` (35/35) and `tools/test-sio-cross-aid-physical`, each with cleanup PASS. EE116F37C7E4A04E (reader `00 00`): `CYCLE:PASS`, UF2 SHA-256 `06e5929b...dbe4b`. 07E74C5D7A038DEC (`01 00`): `CYCLE:PASS`, `64ea149e...ae12a`. F42DD9D07D6D2B07 (`02 00`): `CYCLE:PASS`, `715aa0f6...58d3a`. All four roster tokens (with 22A9 in `20261214-1910-native-util-fill-hardware`) now pass these wrappers on this commit.
+- Result: The native fills behave the same on four physical tokens.
+- Decision: The three cycles report different UF2 SHA-256 values although one build was used; I did not find out why (the cycle may rebuild or inject per-chip data), and I make no claim that the three images are byte-identical. This matters for the release candidate's "one exact UF2" requirement and should be settled before the candidate is designated. I ran no symmetric-crypto or PQC suite on these three tokens; those ran on 22A9 only. `sync_bytes` and `journal_bytes` not measured. Independent review remains.
+- Artifacts/logs: `artifacts/logs/cycle-choupi-20261214T075630Z.log`, `artifacts/logs/cycle-choupi-20261214T075822Z.log`, `artifacts/logs/cycle-choupi-20261214T080032Z.log`, and the matching `jcsystem-transaction-physical-*`, `exception-field-physical-*` and `sio-cross-aid-physical-*` logs from 2026-12-14 07:56 to 08:03 UTC
