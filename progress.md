@@ -49850,3 +49850,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: red first (`87019000`, `88019000`, library-frame caller not refused), then green. VPCD default 35/35, review 15/15, dup_x 1/1, in default and `SIO_CROSS_AID_INCLUDE_DESCRIPTOR=1` modes. ARM build warning-free. `sync_bytes`/`journal_bytes` not measured (no persistence change).
 - Result: The A-2 and A-4 regressions go green through the A-1 fix; no independent hardening of the array gate (`stack.cpp`) or `setPersistentRef` was made, and neither is shown reachable without A-1. No hardware run.
 - Artifacts/logs: `artifacts/logs/sio-cross-aid-vpcd-*.log`
+
+## 2026-12-14 RTK3-G01 A-4 hardening attempt reverted
+
+- Step-Id: `20261214-2430-rtk3-a4-hardening-reverted`
+- Task: `TODO_v04.md` item 2, A-4
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: none kept. A `setPersistentRef` check requiring the active applet to belong to the static's package when the explicit owner equals that package was tried and reverted.
+- Validation: with the check, VPCD `INSTALL` of the cross-AID, A1 library-static and same-CAP sibling suites failed with 6F00; after the revert they pass again (cross-AID 35/15/1, siblings 8/8, same-CAP library-static 10/10 before the revert point).
+- Result: Static initialisation legitimately takes that path. A-4 stays covered only by the A-1 fix and the red-then-green `807F03` case.
+- Artifacts/logs: `artifacts/logs/a1-library-static-vpcd-20261214T115110Z.log`
