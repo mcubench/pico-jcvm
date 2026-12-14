@@ -49982,3 +49982,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: Detached worktree `build/clean-checkout-6efec0c0` with the three pinned submodules and their nested ones fetched from the main checkout (`git -c protocol.file.allow=always submodule update --init --recursive`), `.local-toolchain` copied. `./tools/build arm --profile max_crypto`: exit 0, mode=normal, no C/C++ warnings, `SOURCE_TREE_STATE dirty` from the initialised submodules as in earlier clean-checkout runs, image identity `3264753EFBEC18FFA6288EB1A2B4EB68`, UF2 SHA-256 `e73339ed85c03d241692c08b2d82f72d02436ef49b45fff00ec4e7a308d0b976`. `tools/package-empty-card-uf2` → `3b696858aea60e98ea1cdc38339a72706fa67163c124ddfdf04d7296cf3e8f67`, flashed to 07E74C5D7A038DEC with `tools/flash` (`FLASH:PASS`, verified). Reader `Pico 2 CHOUPI CCID [JCVM CCID] (07E74C5D7A038DEC) 01 00`. `tools/test-security-unit --tier physical` on 20 runners (everything but `rollback-failure`, which reflashes a diagnostic image): pass=20 fail=0. `SIO_CROSS_AID_REVIEW_TEST=1 tools/test-sio-cross-aid-physical`: 14/14, cleanup PASS (`artifacts/logs/sio-cross-aid-physical-20261214T133837Z.log`).
 - Result: The RTK3-G01 fixes (A-1..A-5) and the malformed-CAP, 64/65-frame, nested SIO, cross-AID and persistence runners pass on one clean-checkout normal empty-card max_crypto image on one token. Not covered: the other two tokens, Windows PC/SC, three repeats, power removal, the JCAlgTest/ECTester suites, `rollback-failure`, and independent review. The worktree's `artifacts/` and the run logs live under `build/clean-checkout-6efec0c0`.
 - Artifacts/logs: `build/clean-checkout-6efec0c0/artifacts/firmware/pico-jcvm-max_crypto-arm-pico2-empty-card-current.uf2`, `build/clean-checkout-6efec0c0/build/arm/build-provenance.txt`, `build/clean-checkout-6efec0c0/build/tests/security-unit/*.log`
+
+## 2026-12-14 CAPIN-12 second source trace
+
+- Step-Id: `20261214-3600-capin12-trace`
+- Task: `TODO_v04.md` item 3, CAPIN-12
+- When: not measured
+- Model: `Claude Sonnet 5.5` (trace done by a read-only subagent; I did not re-verify the line references)
+- Change: none to code; note added to `TODO.md`.
+- Validation: source reading only (`src/cap_load.cpp` `reset`/`addLoadBlock`, `ccid_device.cpp` SELECT and reset paths). Nothing was built or run.
+- Result: No LOAD, INSTALL, DELETE, SELECT, GET STATUS or reset sequence found that loses or corrupts a loaded package, an in-progress load of another package, or registry state. Not checked: the `PC_VERSION` path (`main_pc.cpp`) and power-loss timing in `finishLoad`.
+- Decision: No failing regression exists, so the code stays unchanged under the item's rule. No status set.
+- Artifacts/logs: none
