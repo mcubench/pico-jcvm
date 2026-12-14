@@ -344,6 +344,14 @@ void Bytecodes::bc_putstatic_a() {
 
   const auto location =
       resolve_static_field(context, cp.getStaticFieldRefInfo(index));
+  // RTK3-G01 A-4: an explicit owner equal to the static's own package names a
+  // heap-local reference, which only the active applet of that package has.
+  // Anything else carries a label that does not match the heap it lives in.
+  if (stored_value.owner == location.package_id &&
+      !value.isNullPointer() &&
+      context.getAppletPackageID() != location.package_id) {
+    throw Exceptions::SecurityException;
+  }
   Static_Handler(Package(location.package_id))
       .setPersistentRef(
           location.field_number, value,

@@ -49916,3 +49916,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `./tools/test-security-unit --tier unit`: pass=49 fail=0 (was: refused to start; after classification pass=45 fail=4).
 - Result: The unit tier runs again and includes `persistent-transaction` with the A-5 cases. The VPCD and physical tiers were not run. The physical tier now schedules five more runners, which I have not run through the tier.
 - Artifacts/logs: `build/tests/security-unit/*.log`
+
+## 2026-12-14 RTK3-G01 A-4: owner/heap agreement at putstatic
+
+- Step-Id: `20261214-3000-rtk3-a4-putstatic-gate`
+- Task: `TODO_v04.md` item 2, A-4
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: `bc_putstatic_a` throws `SecurityException` for a non-null reference whose explicit owner equals the static's package while the active applet belongs to another package. CAP static initialisation uses the 3-argument `setPersistentRef`, which is unchanged; that is why the earlier check inside the shared function broke INSTALL.
+- Validation: `./tools/build arm` warning-free. VPCD exit 0: cross-AID 35/15/1, a1-library-static, same-CAP library-static 10/10, siblings 8/8, multipackage 48/48, static-offset 5/5, load-only-static 4/4, cap-upgrade 1/1.
+- Result: Hardening without a red test of its own: no path produces the mislabelled owner after the A-1 fix, so only the A-1 cases (`807F03`) reach this code and they were already green. Not run on hardware. No persistence layout change; `sync_bytes`/`journal_bytes` not measured.
+- Artifacts/logs: none
