@@ -3,7 +3,7 @@ set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
 require_host_usb_access
-[[ $# -eq 1 ]] || die "usage: PICO_JCVM_HOST_USB_ACCESS=1 [SIO_CROSS_AID_DUPX_TEST=1 | SIO_CROSS_AID_COLD_GC_TEST=1 | SIO_CROSS_AID_EXTERNAL_ACCESS_TEST=1 | SIO_CROSS_AID_EXTERNAL_ACCESS_CONTRACT_TEST=1] ./tools/test-sio-cross-aid-physical 'exact reader name'"
+[[ $# -eq 1 ]] || die "usage: PICO_JCVM_HOST_USB_ACCESS=1 [SIO_CROSS_AID_DUPX_TEST=1 | SIO_CROSS_AID_REVIEW_TEST=1 | SIO_CROSS_AID_COLD_GC_TEST=1 | SIO_CROSS_AID_EXTERNAL_ACCESS_TEST=1 | SIO_CROSS_AID_EXTERNAL_ACCESS_CONTRACT_TEST=1] ./tools/test-sio-cross-aid-physical 'exact reader name'"
 require_command timeout
 reader_name="$1"
 root="${repo_root}"
@@ -158,6 +158,32 @@ if [[ "${SIO_CROSS_AID_COLD_GC_TEST:-0}" == 1 || "${SIO_CROSS_AID_COLD_GC_TEST:-
   timeout --signal=TERM --kill-after=5s 45s "${root}/tools/env" java -cp "${probe_classes}" \
     ApduVectorRunner "${reader_name}" A00000015100000401 "${vectors}"
   printf 'SIO_PHYSICAL:COLD_GC_PASS log=%s\n' "${log#${root}/}"
+  exit 0
+fi
+
+# RTK3-G01 review cases (SIO_CROSS_AID_REVIEW_TEST=1): the stateless vectors of
+# the VPCD SIO_CROSS_AID_REVIEW_CASES mode, including A-1/A-2/A-3/A-4.
+if [[ "${SIO_CROSS_AID_REVIEW_TEST:-0}" == 1 ]]; then
+  "${root}/tools/env" javac -d "${build_dir}/runner" "${root}/tests/hardware/ApduVectorRunner.java"
+  printf '%s\t%s\t%s\n' \
+    '#1 library static keeps the client owner for a service read' 8070000000 71019000 \
+    'A1 handle collision' 8075000000 7A019000 \
+    'A1 write direction' 8076000000 7B019000 \
+    'N1 caller copy of a server exception' 8077000000 7C019000 \
+    'A1 global Object[] through library code' 807B000000 7F019000 \
+    'B9 transient entry in an aborted transaction' 807C000000 80019000 \
+    'B9 committed transient entry kept' 807D000000 81009000 \
+    'B9 global entry in an aborted transaction' 807E000000 82019000 \
+    '#19 later library static write' 8071000000 73019000 \
+    'RTK3-G01 A-3 acquisition refuses a retained client Shareable' 807F000000 85039000 \
+    'RTK3-G01 A-1 library-frame echo control' 807F010000 86039000 \
+    'RTK3-G01 A-1/A-2 library-frame read of a client array' 807F020000 87039000 \
+    'RTK3-G01 A-1/A-4 library-frame store of a client array' 807F030000 88039000 \
+    '#10/B exceptions cross SIO unchanged' 8074000000 75009000 \
+    >"${build_dir}/physical-review.tsv"
+  timeout --signal=TERM --kill-after=5s 90s "${root}/tools/env" java -cp "${build_dir}/runner" \
+    ApduVectorRunner "${reader_name}" A00000015100000401 "${build_dir}/physical-review.tsv"
+  printf 'SIO_PHYSICAL:REVIEW_PASS log=%s\n' "${log#${root}/}"
   exit 0
 fi
 
