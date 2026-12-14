@@ -227,6 +227,7 @@ public final class JCSystemTransactionPhysicalProbe {
         {"8050FE0000", "6D00", "INITIALIZE UPDATE reaches the selected applet (APDU-06)"},
         {"8000900000", "030000079000", "Util.setShort capacity, standalone write and rollback"},
         {"8000CF0000", "1F9000", "Util fills preserve atomic and non-atomic rollback boundaries"},
+        {"8000D00000", "079000", "A-5 an array promoted inside an aborted transaction keeps its before-image and can be republished"},
         {"8000910000", "009000", "ECDSA accepts a transient EC private key"},
         {"8000920000", "01050203040506060102030405069000",
             "HMAC length change reuses storage and rolls back"},
@@ -301,6 +302,11 @@ public final class JCSystemTransactionPhysicalProbe {
         if ("207".equals(args[3])) {
           expectRaw(channel, "8000CF0000", "1F9000",
               "Util fills preserve atomic and non-atomic rollback boundaries");
+          return;
+        }
+        if ("208".equals(args[3])) {
+          expectRaw(channel, "8000D00000", "079000",
+              "A-5 an array promoted inside an aborted transaction keeps its before-image and can be republished");
           return;
         }
         if ("144".equals(args[3])) {

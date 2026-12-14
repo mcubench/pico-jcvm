@@ -435,6 +435,7 @@ def main() -> int:
                     (143, b"\x42", "GET RESPONSE with no VM pending data reaches the applet"),
                     (144, b"\x03\x00\x00\x07", "Util.setShort handles capacity failure, standalone writes and rollback"),
                     (207, b"\x1f", "Util fills preserve atomic and non-atomic rollback boundaries"),
+                    (208, b"\x07", "A-5 an array promoted inside an aborted transaction keeps its before-image and can be republished"),
                     (145, b"\x00", "ECDSA accepts an initialized transient EC private key"),
                     (146, bytes.fromhex("0105020304050606010203040506"),
                      "HMAC length replacement reuses storage and rolls back key bytes"),

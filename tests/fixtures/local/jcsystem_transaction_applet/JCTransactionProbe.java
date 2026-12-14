@@ -44,6 +44,7 @@ public final class JCTransactionProbe extends Applet {
   private static Object staticReferenceRoot;
   // B12 scratch-allocation cases 179-183; allocated on first use.
   private byte[] scratchA;
+  private byte[] promotedInTransaction;
   private byte[] scratchB;
   private byte[] scratchPattern;
   private static Object[] persistentReferenceArray;
@@ -2396,6 +2397,27 @@ public final class JCTransactionProbe extends Applet {
               JCSystem.getTransactionDepth() == 0) checks |= 16;
         }
         Util.setShort(transactionSmallArray, (short)0, original);
+        buffer[0] = checks;
+        break;
+      }
+      case (byte)208: {
+        // RTK3-G01 A-5: a pre-existing RAM array that is modified and then
+        // promoted to persistent storage inside a transaction gets its
+        // before-image back on abort, and can be republished afterwards.
+        byte[] fresh = new byte[2];
+        fresh[0] = 1;
+        fresh[1] = 2;
+        byte checks = 0;
+        JCSystem.beginTransaction();
+        fresh[0] = 9;
+        promotedInTransaction = fresh;
+        JCSystem.abortTransaction();
+        if (fresh[0] == 1 && fresh[1] == 2) checks |= 1;
+        if (promotedInTransaction == null) checks |= 2;
+        fresh[1] = 7;
+        promotedInTransaction = fresh;
+        if (promotedInTransaction[0] == 1 && promotedInTransaction[1] == 7) checks |= 4;
+        promotedInTransaction = null;
         buffer[0] = checks;
         break;
       }
