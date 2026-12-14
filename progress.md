@@ -49746,3 +49746,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Hardware run recorded in the next record.
 - Decision: `CHOUPI:FS_APDU` `sync_bytes` and `journal_bytes` not measured: this changes how persistent fills are written, and a defensible figure needs a profiling build on the token and a before and after pair, which I did not run. I judged the atomic path equivalent to the old ROM body (one atomic block) but did not prove it. Independent review remains.
 - Artifacts/logs: none
+
+## 2026-12-14 Hardware run of the native Util fills
+
+- Step-Id: `20261214-1910-native-util-fill-hardware`
+- Task: INV-03 native API migration, physical evidence for `20261214-1900-native-util-fill`
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: Evidence record only.
+- Validation: Clean detached worktree of `ba623957`, reader `Pico 2 CHOUPI CCID [JCVM CCID] (22A9DEAAA3D09795) 03 00`. `./tools/build arm --profile max_crypto` normal, no C/C++ warnings (the build log reports `SOURCE_TREE_STATE dirty`, from the pinned submodules initialised inside the worktree, as in earlier clean-checkout runs); `./tools/cycle choupi --profile max_crypto --chipid 22A9DEAAA3D09795` `CYCLE:PASS`, UF2 SHA-256 `ee980248e9aef16b01038e8e7a3ed3d82c22ead7b7ab70910a3c2aec5372a8c9`. `tools/test-jcsystem-transaction-physical`: `pass=76 fail=0`, including `Util fills preserve atomic and non-atomic rollback boundaries` (`8000CF0000` returns `1F9000`), cleanup PASS. `tools/test-exception-field-physical`: `pass=35 fail=0`, cleanup PASS. `tools/test-sio-cross-aid-physical`: cleanup PASS. `tools/test-symm-crypto-pcsc` (host side from the main checkout): `pass=2208 fail=0`. `tools/test-pqc-pcsc`: 1017/1017, `PHYSICAL:CLEANUP_PASS`. `tools/test-rmi-arrays-physical`: cleanup PASS.
+- Result: The native Util fills run on the token with the recorded atomic and non-atomic rollback behaviour, and the symmetric-crypto run that stalled on the reverted `OneShot.open` natives completes.
+- Decision: `sync_bytes` and `journal_bytes` still not measured (see the previous record). The token now runs the `ba623957` image. Independent review remains.
+- Artifacts/logs: `artifacts/logs/cycle-choupi-20261214T074525Z.log`, `artifacts/logs/jcsystem-transaction-physical-20261214T074556Z.log`, `artifacts/logs/exception-field-physical-20261214T074617Z.log`, `artifacts/logs/sio-cross-aid-physical-20261214T074653Z.log`, `artifacts/logs/symm-crypto-kat-pcsc-20261214T074711Z.log`, `artifacts/logs/pqc-pcsc-22A9DEAAA3D09795-20261214T074915Z`, `artifacts/logs/rmi-array-physical-20261214T075441Z.log`, `artifacts/logs/clean-checkout-ba623957-build-provenance.txt`
