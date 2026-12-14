@@ -49602,3 +49602,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Three more ROM Java bodies are gone with RMI selection and invocation unchanged.
 - Decision: No new fixture was added: the existing RMI client, subclass, arrays and external-link suites cover these three through every selection. `jni.cpp` again holds the other session's uncommitted 34+/5- hunks; only my 37-line hunk is committed, staged from the `HEAD` blob, and the file was read in full before it was written this time. No persistence change beyond the field writes the Java body made. Hardware run recorded separately. Independent review remains.
 - Artifacts/logs: none
+
+## 2026-12-14 Hardware run of the native RMIService accessors
+
+- Step-Id: `20261214-1410-native-dispatcher-rmi-hardware`
+- Task: PROFILE-01 · INV-03, physical evidence
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: Evidence record only.
+- Validation: Clean detached worktree of `eb9f227d`, reader `Pico 2 CHOUPI CCID [JCVM CCID] (22A9DEAAA3D09795) 03 00`. This image contains only committed sources, so it excludes the other session's uncommitted `jni.cpp` hunks. `./tools/build arm --profile max_crypto` normal, no C/C++ warnings; `./tools/cycle choupi --profile max_crypto --chipid 22A9DEAAA3D09795` `CYCLE:PASS`, UF2 SHA-256 `c5c1eb31672e366ef20ba161379e82ced71c472112e587c8a8b9a1a8a754cb58`. `tools/test-rmi-arrays-physical` (host side from the main checkout against the flashed token): `RMI_PHYSICAL:PASS int_array_rmi`, registry preserved, cleanup PASS.
+- Result: RMI selection and invocation work through the native `RMIService` members on the token.
+- Decision: The token now runs the `eb9f227d` image. The exception-field and cross-AID physical wrappers were not rerun: neither exercises `RMIService`. Independent review remains.
+- Artifacts/logs: `artifacts/logs/cycle-choupi-20261214T014906Z.log`, `artifacts/logs/rmi-array-physical-20261214T014937Z.log`, `artifacts/logs/clean-checkout-eb9f227d-build-provenance.txt`
