@@ -35,6 +35,11 @@ public final class Registry {
     target.stash(value);
   }
 
+  /** Candidate 2: a library-frame store into a caller-owned instance field. */
+  public static void setHolder(Holder holder, byte[] value) {
+    holder.f = value;
+  }
+
   public static boolean isEmpty() {
     return slot == null;
   }

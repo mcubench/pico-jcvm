@@ -50061,3 +50061,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: On 07E74C5D7A038DEC (reader `… (07E74C5D7A038DEC) 01 00`) passes 2 and 3 each re-flashed the candidate's empty-card UF2 `3b696858…8f67`, then ran: jc305 CAP, client `ALG_SUPPORT_EXTENDED -fresh`, exit 0, `compare-jcalgtest-support.py … --skip-section PQCKeyFactory --skip-section 'KEM ALG_ML_KEM'` giving `COMPARE:PASS` (8,626 rows matched, declared support 259/259, 0 missing); then uninstall, the jc32 CAP, the same client run (exit 0) and `check-jcalgtest-pqc-support.py` giving `PQC_SUPPORT:PASS rows=19`; then uninstall. The GP registry was ISD-only after each pass. Pass 1 (`20261214-4000-candidate-linux-support`) also followed a flash of the same image; its jc305 CSV was re-compared afterwards with the skip flags and passes the same way, and its jc32 check passed.
 - Result: Three flashes of the same candidate image each produced a passing jc305 comparison and jc32 PQC check on one token. Caveats: one token only; pass 1's comparison was re-run after the fact with the skip flags rather than in the same script run; passes ran with other work in between (not back to back with the warning gate re-run); no jCardSim comparison of the jc32 variant, no performance options, no Windows, no power removal, no sign-off. Whether this counts as AC-02's "three consecutive clean-flash passes" is the reviewer's call.
 - Artifacts/logs: `build/clean-checkout-6efec0c0/build/ac02-pass2/` and `ac02-pass3/` (plus pass 1 in `ac02-linux-6efec0c0/` and `ac02-linux-jc32-6efec0c0/`)
+
+## 2026-12-14 Candidate 2 control: library-frame field store
+
+- Step-Id: `20261214-4300-rtk3-candidate2-field-control`
+- Task: `TODO_v04.md` item 2 (unconfirmed candidates 2 and 4)
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: SIO fixture: `contract/Holder.java`, `Registry.setHolder`, client INS `0x7F` P1=5 (`8A`: bit 0 owner reads the array a library frame stored into its instance field, bit 1 direct store control); vector `807F050000` → `8A039000` added to the VPCD review cases and to the physical review mode.
+- Validation: `SIO_CROSS_AID_REVIEW_CASES=1 tools/test-sio-cross-aid-vpcd`: `TEST:SUMMARY pass=17 fail=0`. `SIO_CROSS_AID_REVIEW_TEST=1 tools/test-sio-cross-aid-physical` on 22A9DEAAA3D09795 (normal image; no firmware change since): `APDU:SUMMARY pass=16 fail=0`, cleanup PASS, vector `807F050000` returned `8A039000`.
+- Result: No functional mislabel on this path: the owner reads its own array after the library-frame field store. This is a positive control, not a red regression; whether the stored array is also reachable by another applet through the library was not tested, so candidate 2 stays unconfirmed. Candidate 4 stays unconfirmed with no bypass shown; the existing install and `<clinit>` suites pass. No firmware changed.
+- Artifacts/logs: `/tmp/claude-1006/s/624466198505/scratchpad/sio05.out` (VPCD run, scratch)

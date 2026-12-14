@@ -21,6 +21,7 @@ import javacard.security.KeyAgreement;
 import javacardx.crypto.Cipher;
 import javacardx.security.SensitiveResult;
 import sio.contract.Echo;
+import sio.contract.Holder;
 import sio.contract.LibPeek;
 import sio.contract.Probe;
 import sio.contract.Registry;
@@ -700,7 +701,27 @@ public final class ClientApplet extends Applet {
       Probe probe = (Probe) JCSystem.getAppletShareableInterfaceObject(
           serviceAID, (byte) 0x5A);
       short result;
-      if (buffer[2] == 4) {
+      if (buffer[2] == 5) {
+        // Candidate 2: a library-frame store into a client-owned instance
+        // field must leave the client's own array readable by the client
+        // (bit 0) and by a later direct store (bit 1).
+        Holder holder = new Holder();
+        byte[] stored = new byte[] {0x5E};
+        boolean viaLibrary = false, direct = false;
+        try {
+          Registry.setHolder(holder, stored);
+          viaLibrary = holder.f[0] == 0x5E;
+        } catch (RuntimeException failed) {
+          viaLibrary = false;
+        }
+        try {
+          holder.f = new byte[] {0x5F};
+          direct = holder.f[0] == 0x5F;
+        } catch (RuntimeException failed) {
+          direct = false;
+        }
+        result = (short) (0x8A00 | (viaLibrary ? 1 : 0) | (direct ? 2 : 0));
+      } else if (buffer[2] == 4) {
         // A-3 control: a server-created, field-held Shareable is still acquired,
         // and a second acquisition succeeds too (8903).
         Shareable first = JCSystem.getAppletShareableInterfaceObject(
