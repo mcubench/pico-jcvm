@@ -49994,3 +49994,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: No LOAD, INSTALL, DELETE, SELECT, GET STATUS or reset sequence found that loses or corrupts a loaded package, an in-progress load of another package, or registry state. Not checked: the `PC_VERSION` path (`main_pc.cpp`) and power-loss timing in `finishLoad`.
 - Decision: No failing regression exists, so the code stays unchanged under the item's rule. No status set.
 - Artifacts/logs: none
+
+## 2026-12-14 Subagent review of the RTK3-G01 fixes and an A-3 control
+
+- Step-Id: `20261214-3700-rtk3-subagent-review`
+- Task: `TODO_v04.md` item 2 (independent input; not the independent reviewer's judgment)
+- When: not measured
+- Model: `Claude Sonnet 5.5` (three read-only subagents, nothing built, run or flashed by them)
+- Change: tests only. A-3 control: acquisition parameter `0x5D` returns a Shareable the service created and holds in its own field; client INS `7F` P1=4 expects both acquisitions to succeed (`89039000`). Added to the VPCD review mode and the physical review mode.
+- Validation: `tools/test-sio-cross-aid-vpcd`: default 35/35, review 16/16, dup_x 1/1. The physical review vector was not run on a token after adding it.
+- Result: The subagent review of A-1..A-5 found no hard regression. Its worry that A-3 could refuse a server's own field-held Shareable is not reproduced. Four unverified candidates are listed under the acceptance item in `TODO_v04.md` (acmp normalisation, field stores, sibling-instance labels, install-time putstatic). CAPIN-12 trace: no failing scenario (`20261214-3600-capin12-trace`).
+- Decision: No code changed on the strength of unconfirmed reports. The subagents' statements about line numbers were not individually re-verified.
+- Artifacts/logs: none

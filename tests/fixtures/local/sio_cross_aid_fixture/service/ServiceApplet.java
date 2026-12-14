@@ -92,6 +92,13 @@ public final class ServiceApplet extends Applet implements Probe, Echo {
         clientAID.equals(CLIENT_AID, (short) 0, (byte) CLIENT_AID.length)) {
       return keptClientShareable;
     }
+    if (parameter == 0x5D && clientAID != null &&
+        clientAID.equals(CLIENT_AID, (short) 0, (byte) CLIENT_AID.length)) {
+      // RTK3-G01 A-3 control: a Shareable the server created and holds in its
+      // own field is a legitimate acquisition result.
+      if (ownFieldShareable == null) ownFieldShareable = new LibPeekImpl();
+      return ownFieldShareable;
+    }
     if (parameter == 0x5C && clientAID != null &&
         clientAID.equals(CLIENT_AID, (short) 0, (byte) CLIENT_AID.length)) {
       if (collisionArrays == null) {
@@ -1168,6 +1175,7 @@ public final class ServiceApplet extends Applet implements Probe, Echo {
   }
 
   private Shareable keptClientShareable;
+  private Shareable ownFieldShareable;
 
   public void keepClientShareable(Shareable value) {
     keptClientShareable = value;

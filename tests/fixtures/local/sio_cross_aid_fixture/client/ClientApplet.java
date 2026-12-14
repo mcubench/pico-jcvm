@@ -700,7 +700,15 @@ public final class ClientApplet extends Applet {
       Probe probe = (Probe) JCSystem.getAppletShareableInterfaceObject(
           serviceAID, (byte) 0x5A);
       short result;
-      if (buffer[2] >= 2) {
+      if (buffer[2] == 4) {
+        // A-3 control: a server-created, field-held Shareable is still acquired,
+        // and a second acquisition succeeds too (8903).
+        Shareable first = JCSystem.getAppletShareableInterfaceObject(
+            serviceAID, (byte) 0x5D);
+        Shareable second = JCSystem.getAppletShareableInterfaceObject(
+            serviceAID, (byte) 0x5D);
+        result = (short) (0x8900 | (first != null ? 1 : 0) | (second != null ? 2 : 0));
+      } else if (buffer[2] >= 2) {
         // A-1/A-2/A-4: the SIO target runs in a library frame of the service
         // context. Reading (2) or storing (3) a client array there, directly
         // (bit 0) or from a library-frame caller (bit 1), must be refused.

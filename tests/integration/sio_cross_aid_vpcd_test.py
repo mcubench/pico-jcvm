@@ -1325,6 +1325,8 @@ def main() -> int:
                      "RTK3-G01 A-1/A-2 a library-frame SIO target cannot read a client array, directly or from a library-frame caller"),
                     ("807F030000", "88039000",
                      "RTK3-G01 A-1/A-4 a library-frame SIO target cannot store a client array in a library static, directly or from a library-frame caller"),
+                    ("807F040000", "89039000",
+                     "RTK3-G01 A-3 control: a server-created field-held Shareable is still acquired"),
                     ("8074000000", "75009000",
                      "#10/B ISOException 6A88 and 9000, VM AIOOBE and native CryptoException cross SIO unchanged"),
                 )
