@@ -49806,3 +49806,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Candidate identity, platforms, power removal, support/manifest parity, the release-image diagnostics check and `SP-GP-PROVISION` stay `TBD`; they need a designated candidate or external runs.
 - Decision: No `TBD` was filled without evidence. `sync_bytes` and `journal_bytes` not measured (no persistence change).
 - Artifacts/logs: none
+
+## 2026-12-14 RTK3-G01 A-5: restore arrays promoted inside a transaction
+
+- Step-Id: `20261214-2100-rtk3-a5-promoted-array-undo`
+- Task: `TODO_v04.md` item 2, A-5
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: `JC_Array::snapshotVolatileContents` undo no longer skips an array that became persistent mid-transaction. It restores the RAM before-image whenever the saved size matches the live RAM copy, and skips only a body whose RAM copy was released. Red regressions added first (`6ea8c315`).
+- Validation: `tools/test-persistent-transaction` fail=0 (was fail=2). `./tools/build arm` warning-free, mode normal, source tree dirty at `e0122308`.
+- Result: Primitive-array case passes. Reference-array, reset and later-update variants are not yet covered. No hardware flash was run, and the `CHOUPI:FS_APDU` `sync_bytes`/`journal_bytes` measurement needs a profiling build on a token; it is still open.
+- Artifacts/logs: none

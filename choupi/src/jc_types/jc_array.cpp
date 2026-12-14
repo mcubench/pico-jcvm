@@ -209,9 +209,13 @@ void JC_Array::snapshotVolatileContents() {
       this,
       [](void *object, const std::vector<uint8_t> &saved) {
         auto &array = *static_cast<JC_Array *>(object);
-        // shortcut: an array promoted to flash later in the same transaction
-        // is left to record rollback; restore it too if that case shows up.
-        if (array.isPersistent()) return;
+        // An array promoted to flash later in the same transaction keeps its
+        // RAM copy (flashmemory.cpp promotion), so restore it as well. Skip only
+        // a body whose RAM copy was released.
+        if (saved.size() != static_cast<size_t>(array.array.size()) +
+                                array.reference_value_owners.size() +
+                                array.global_reference_owners.size())
+          return;
         size_t at = 0;
         for (uint16_t i = 0; i < array.array.size(); ++i) array.array[i] = saved[at++];
         for (auto &owner : array.reference_value_owners) owner = saved[at++];
