@@ -49794,3 +49794,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: All five source defects confirmed; reachability of A-2 and A-4 depends on A-1 as far as I found. `SEC_INV_001/002` stay fail; no requirement status changed.
 - Decision: Fix order and acceptance are in `TODO_v04.md`. `sync_bytes` and `journal_bytes` not measured (no persistence change). Independent review remains.
 - Artifacts/logs: none
+
+## 2026-12-14 Fill the release-note TBD fields that have evidence
+
+- Step-Id: `20261214-2010-release-notes-tbd-fill`
+- Task: `TODO_v04.md` item 4 (release notes)
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: Documentation only. In `RELEASE_NOTES_v0.4.md` the independent-review line now states it is an open limit (user decision). Added the `87f9b672` staging build identity, the staging `NO_DEBUG_TRACES:PASS` and the runbook pointer, each marked not designated.
+- Validation: none run; text only.
+- Result: Candidate identity, platforms, power removal, support/manifest parity, the release-image diagnostics check and `SP-GP-PROVISION` stay `TBD`; they need a designated candidate or external runs.
+- Decision: No `TBD` was filled without evidence. `sync_bytes` and `journal_bytes` not measured (no persistence change).
+- Artifacts/logs: none

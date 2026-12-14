@@ -6,7 +6,7 @@ v0.4 hardens the v0.3 feature set on the Raspberry Pi Pico 2 (ARM Cortex-M33). I
 
 ## Candidate identity
 
-- Source: `TBD` · UF2 SHA-256: `TBD` · profile: `max_crypto` · mode: normal · chip and reader: `TBD`.
+- Source: `TBD` · UF2 SHA-256: `TBD` · profile: `max_crypto` · mode: normal · chip and reader: `TBD`. Staging build, not designated: `87f9b672`, UF2 `55460fc8…6065`, in `build/external-tests/`.
 
 ## What changed
 
@@ -20,12 +20,12 @@ v0.4 hardens the v0.3 feature set on the Raspberry Pi Pico 2 (ARM Cortex-M33). I
 - **Re-entrant Shareable callbacks.** `JCSystem.getAppletShareableInterfaceObject` returns `null` when the server applet's package already has frames on the call stack (for example a client calling a service that calls back into the same package). It fails closed; it is not supported in v0.4 (`SIO-REENTRANT-CALLBACK`).
 - **Object arguments to `externalAccess` natives.** A non-null object argument that the caller does not own is refused (`SecurityException`) until owner-aware marshalling exists. A direct foreign reference that is saved across a reset needs its owner context restored by the next call.
 - **Bytecode verification.** Uploaded CAPs get structural, linkage and receiver checks, not full on-card bytecode verification (`ONCARD-BCV`). Do not load untrusted code.
-- **Independent review.** `SEC_INV_001/002` and `SEC_INV_005` fixes have implementation evidence; independent security judgment is `TBD`.
+- **Independent review.** `SEC_INV_001/002` and `SEC_INV_005` fixes have implementation evidence; no independent security judgment has been made. This is an open limit of v0.4.
 - **Scope.** BOOTSEL, SWD, secure boot and OTP lockdown after upload are residual risks outside the project's current scope.
 
 ## Compatibility and validation
 
-- **Platforms.** Linux and Windows PC/SC runs: `TBD`. Repeatability after real power removal: `TBD`. Support and manifest parity: `TBD`.
-- **Diagnostics.** The exact release image must pass the no-debug-traces check: `TBD`.
+- **Platforms.** Linux and Windows PC/SC runs: `TBD` (Windows and power-removal steps are in the staging bundle's `RUNBOOK-windows-and-power-removal.md`). Repeatability after real power removal: `TBD`. Support and manifest parity: `TBD`.
+- **Diagnostics.** The exact release image must pass the no-debug-traces check: `TBD` for the designated image (`NO_DEBUG_TRACES:PASS` for the `87f9b672` staging build only).
 
 **Educational use only.** The empty-card image starts with the well-known SCP03 test key `40 41 … 4F`. Replace the factory keys before any use that matters, and never use this firmware for security-critical purposes (`SP-GP-PROVISION`: `TBD`).
