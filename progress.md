@@ -49883,3 +49883,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `./tools/build arm` warning-free; VPCD cross-AID 35/15/1, A1 library-static pass, same-CAP library-static 10/10, siblings 8/8; `tools/test-persistent-transaction` fail=0. `tools/test-security-unit` stopped on "unclassified test runner(s)" before running (runner-list error, not a test failure, not investigated).
 - Result: Hardening without its own red test: no independent path to a library-owned label exists after the A-1 fix. No hardware run. `sync_bytes`/`journal_bytes` not measured (no persistence change).
 - Artifacts/logs: `artifacts/logs/a1-library-static-vpcd-20261214T120119Z.log`
+
+## 2026-12-14 RTK3-G01 physical review run on 22A9
+
+- Step-Id: `20261214-2700-rtk3-physical-review`
+- Task: `TODO_v04.md` item 2, acceptance (development level)
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: `tools/test-sio-cross-aid-physical` gains `SIO_CROSS_AID_REVIEW_TEST=1`, running the stateless review vectors including A-1/A-2/A-3/A-4 through `ApduVectorRunner`.
+- Validation: `./tools/cycle choupi --profile max_crypto --chipid 22A9DEAAA3D09795`: `CYCLE:PASS`, normal mode, UF2 SHA-256 `d5b5aeaaaee90e213237152f0ae6f9af10e864e64a2a4314d681ffa3fb02b229`, built from the main checkout at `0df7e433` (tracked tree clean; untracked: three review docs). Reader `Pico 2 CHOUPI CCID [JCVM CCID] (22A9DEAAA3D09795) 03 00`. Review mode: `APDU:SUMMARY pass=14 fail=0`, cleanup PASS. Default mode: all probes PASS including DELETE and reinstall, cleanup PASS.
+- Result: A-1, A-2, A-3 and A-4 regressions pass on hardware. Storage was not empty (development cycle preserves it), the image is not a clean checkout, and the hostile multi-applet matrix, the other two tokens and independent review are outstanding. `sync_bytes`/`journal_bytes` for A-5 still not measured.
+- Artifacts/logs: `artifacts/logs/cycle-choupi-20261214T120254Z.log`, `artifacts/logs/sio-cross-aid-physical-20261214T120334Z.log`, `artifacts/logs/sio-cross-aid-physical-20261214T120352Z.log`

@@ -102,7 +102,7 @@ images remains scoped to those images.
        arrays, reset, and a later legitimate update. Record
        `CHOUPI:FS_APDU` `sync_bytes`/`journal_bytes` in `progress.md`
        (INV-14).
-     - [ ] **Acceptance.** Run the focused cases and the hostile multi-applet
+     - [ ] **Acceptance** (development-level physical pass 2026-12-14, `20261214-2700-rtk3-physical-review`: 22A9 normal max_crypto from the main checkout, 14/14 review vectors and the default SIO probe pass with cleanup; not a clean-checkout empty-card image, hostile multi-applet matrix not run). Run the focused cases and the hostile multi-applet
        matrix on one identified empty-card normal `max_crypto` UF2 (INV-24/27).
        The independent reviewer or user sets `SEC_INV_001/002` status.
 3. [ ] **Fail-closed CAP admission and interpreter recovery.** Finish
