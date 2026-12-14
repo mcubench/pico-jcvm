@@ -45,6 +45,37 @@ cleanup() {
   exit "${status}"
 }
 trap cleanup EXIT
+# CAPIN-01: a library whose first two Export static-field offsets are swapped
+# keeps every bound and stays unique, so only the Descriptor consistency check
+# can refuse it. LOAD must fail and leave no package; the valid library then
+# loads in the same session.
+bad_lib="${build}/lib-bad-export.cap"
+python3 - "${build}/lib-cap/staticoffset/lib/javacard/lib.cap" "${bad_lib}" <<'PY'
+import sys
+from zipfile import ZipFile
+source, target = sys.argv[1:3]
+name = "staticoffset/lib/javacard/Export.cap"
+with ZipFile(source) as cap, ZipFile(target, "w") as out:
+    for info in cap.infolist():
+        data = cap.read(info.filename)
+        if info.filename == name:
+            data = bytearray(data)
+            if data[0] != 10 or data[3] != 1 or data[6] < 2:
+                raise SystemExit("unexpected Export layout")
+            first, second = 8, 10
+            data[first:first + 2], data[second:second + 2] = (
+                bytes(data[second:second + 2]), bytes(data[first:first + 2]))
+            data = bytes(data)
+        out.writestr(info, data)
+PY
+# Plain GlobalPlatformPro drops the Descriptor, and the check only runs when
+# one is present, so use the descriptor-preserving loader.
+if "${root}/tools/load-cap-with-descriptor" "${reader_name}" "${bad_lib}" > "${log}.badexport" 2>&1; then
+  die "LOAD accepted a library with swapped Export static-field offsets"
+fi
+"${gp[@]}" --list > "${log}.list" 2>&1 || die "GPPro list failed after refused LOAD"
+grep -Fq "${lib_aid}" "${log}.list" && die "refused LOAD left package ${lib_aid}"
+printf 'STATIC_OFFSET_PHYSICAL:PASS CAPIN-01 swapped Export offsets refused at LOAD, no package left\n'
 "${gp[@]}" --load "${build}/lib-cap/staticoffset/lib/javacard/lib.cap" \
   > "${log}.load" 2>&1 || die "library load failed; see ${log}.load"
 # CAPIN-11: a client whose external StaticFieldrefs name field token 0x7F

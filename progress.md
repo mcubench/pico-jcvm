@@ -50149,3 +50149,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `SIO_CROSS_AID_REVIEW_CASES=1 tools/test-sio-cross-aid-vpcd`: `pass=19 fail=0`. `SIO_CROSS_AID_REVIEW_TEST=1 tools/test-sio-cross-aid-physical` on 22A9DEAAA3D09795: `pass=18 fail=0`, cleanup PASS, vector returned `8C019000`.
 - Result: no cross-applet read of an array stored through a library frame into a client holder; the denial is specifically a `SecurityException` (not a null or cast failure). Not a red test; the reviewer decides the status.
 - Artifacts/logs: scratch only
+
+## 2026-12-14 Export static-field malformed LOAD on hardware; Windows bundle folder
+
+- Step-Id: `20261214-5100-capin01-export-physical`
+- Task: `TODO_v04.md` item 3 (CAPIN-12 / CAPIN-01 physical malformed LOAD), item 4 (Windows bundle)
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: `tools/test-static-offset-physical` now loads a library whose first two Export static-field offsets are swapped, using `tools/load-cap-with-descriptor`, and requires LOAD to fail and leave no package before the valid library loads. Windows bundle folder `build/external-tests/pico-jcvm-max_crypto-arm-pico2-6efec0c0_20261214/` (plus ZIP, SHA-256 `157d4693bdfaca69822d53f6bcb57ed72fb2863b172a7644bddfc6bd818b2e13`) assembled from the packager output of the clean checkout, with the staging runbook adapted for this image and a regenerated `SHA256SUMS.txt` (25 entries, all verified).
+- Validation: from the clean worktree of `6efec0c0` on 07E74C5D7A038DEC (candidate empty-card image): `STATIC_OFFSET_PHYSICAL:PASS CAPIN-01 swapped Export offsets refused at LOAD, no package left`, `bad_token_install_refused sw=6F00`, `PASS cases=3`. My first attempt used plain `gp --load`, which drops the Descriptor; the check only runs when a Descriptor is present, so it accepted the library. That was a test mistake, not a firmware defect; the wrapper now uses the descriptor-preserving loader.
+- Result: the Export check refuses on hardware. The bundle has not been run on Windows. Whether the refusal on hardware is for the intended reason is only inferred from the LOAD failing with the Descriptor loader and succeeding without it; I did not decode the status word.
+- Artifacts/logs: `build/clean-checkout-6efec0c0/artifacts/logs/static-offset-physical-*.log*`

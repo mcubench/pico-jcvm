@@ -192,7 +192,7 @@ reconnect repeat passed on `683cb68b`).
   admission; final Class record-start validation now rejects it for CAP 2.1–2.3.
   Reordered/versioned red/green regressions and 4,231 parser checks pass
   (`20261213-1018-capin12-descriptor-classrefs`). CAPIN-01-owned physical
-  malformed LOAD and independent review stay open.
+  malformed LOAD (the Export static-field case now passes on the candidate `6efec0c0` on 07E7: `20261214-5100-capin01-export-physical`) and independent review stay open.
   Packed-read audit of the `jc_cap` headers (`20261213-2005-capin12-dead-accessors`):
   removed three unused accessors with wrong layout (`type_desc()` used a
   1-byte stride for u2 entries, `types()` ignored variable-length class records,
