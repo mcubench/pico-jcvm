@@ -50160,3 +50160,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: from the clean worktree of `6efec0c0` on 07E74C5D7A038DEC (candidate empty-card image): `STATIC_OFFSET_PHYSICAL:PASS CAPIN-01 swapped Export offsets refused at LOAD, no package left`, `bad_token_install_refused sw=6F00`, `PASS cases=3`. My first attempt used plain `gp --load`, which drops the Descriptor; the check only runs when a Descriptor is present, so it accepted the library. That was a test mistake, not a firmware defect; the wrapper now uses the descriptor-preserving loader.
 - Result: the Export check refuses on hardware. The bundle has not been run on Windows. Whether the refusal on hardware is for the intended reason is only inferred from the LOAD failing with the Descriptor loader and succeeding without it; the refused LOAD's status word is `6A80` (wrong data), from the loader's exception in the `.badexport` log.
 - Artifacts/logs: `build/clean-checkout-6efec0c0/artifacts/logs/static-offset-physical-*.log*`
+
+## 2026-12-14 Windows focused DELETE result on the candidate image
+
+- Step-Id: `20261214-5200-candidate-windows-delete`
+- Task: `TODO_v04.md` item 4 (Windows part of AC-01/02)
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: notes only.
+- Validation: read `build/external-tests/pico-jcvm-max_crypto-arm-pico2-6efec0c0_20261214/results/delete_20261214_210037.zip` (returned by the user; extracted in a scratch directory) and ran `tools/check-windows-results.py` on it: `CHECK:SUMMARY fail=0`. Identity: chip `4CDA5BC1B136E46A`, reader `Pico2 JCVM CCID 0`, Windows 11 Education 10.0.26300.0, firmware SHA-256 `3b696858aea60e98ea1cdc38339a72706fa67163c124ddfdf04d7296cf3e8f67` (the designated empty-card image), pinned jc305 CAP and client hashes. Pinned jc305 `PERFORMANCE_SYMMETRIC` workload from 21:01:24 to 21:18:48 (about 17 minutes), client exit 0, GPPro uninstall 3.956 s exit 0, registry back to ISD-only. DF7E before and after: boot count 1, chip reset unchanged, `sw_error` 14 before and after, uptime 21 s to 1,068 s without a restart.
+- Result: this is the focused-DELETE run on the designated image, and it passes. It is not a power-removal result: the boot count stayed 1 and the uptime ran continuously, so the card was never power-cycled. No other Windows run (jc32 PQC support, mixed performance, full jc305 support comparison, cold reconnects) is in `results/` yet, and the release-notes `TBD` fields stay.
+- Artifacts/logs: `build/external-tests/pico-jcvm-max_crypto-arm-pico2-6efec0c0_20261214/results/delete_20261214_210037.zip`
