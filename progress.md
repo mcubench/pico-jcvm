@@ -50083,3 +50083,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `SIO_CROSS_AID_REVIEW_CASES=1 tools/test-sio-cross-aid-vpcd`: `pass=18 fail=0`. `SIO_CROSS_AID_REVIEW_TEST=1 tools/test-sio-cross-aid-physical` on 22A9DEAAA3D09795: `pass=17 fail=0`, vector returned `8B039000`, cleanup PASS.
 - Result: no divergence for this shape, so `if_acmpeq/ne` stays unchanged and unconfirmed. Separately: `tools/test-jcalgtest-support-vpcd` documents that the jc32 variant replaces the jCardSim reference comparison with the all-PQC-rows-yes check (`check-jcalgtest-pqc-support.py`), which passed on the candidate three times, so there is no jCardSim reference for jc32 to compare against.
 - Artifacts/logs: scratch only (`sio06.out`)
+
+## 2026-12-14 Candidate `6efec0c0`: three back-to-back clean-flash support passes
+
+- Step-Id: `20261214-4500-candidate-b2b-passes`
+- Task: `TODO_v04.md` item 4 (AC-02 Linux parts)
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: none to code.
+- Validation: one script, three consecutive passes on 07E74C5D7A038DEC (reader `… (07E74C5D7A038DEC) 01 00`). Each pass re-flashed the candidate's empty-card UF2 `3b696858…8f67` and ran the pinned jc305 CAP with `ALG_SUPPORT_EXTENDED -fresh` (client exit 0; `COMPARE:PASS` with the PQC and ML-KEM sections skipped: 8,626 rows matched, declared support 259/259, 0 missing), then uninstalled it, installed the jc32 CAP and ran the same client (exit 0; `PQC_SUPPORT:PASS rows=19`), then uninstalled it. The GP registry was ISD-only after each pass. The tool exit codes of all six client runs and all six checks were 0.
+- Result: three consecutive clean-flash passes on one token, same image, no failures. Not covered: any other token, a different candidate, the performance options, Windows, power removal, `SP-GP-PROVISION`, the independent sign-off. This is evidence for the working candidate only; a firmware change voids it.
+- Artifacts/logs: `build/clean-checkout-6efec0c0/build/ac02-b2b1/`, `ac02-b2b2/`, `ac02-b2b3/`
