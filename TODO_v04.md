@@ -95,7 +95,7 @@ images remains scoped to those images.
        require owner/heap agreement before the active-heap branch
        (`jc_static.cpp:377-380`). Do not loosen the stack gate alone.
        Keep library-static sharing (JCRE 3.0.5 §6.1.2) working.
-     - [ ] **A-5: promotion during a transaction.** Primitive-array fix and regression landed 2026-12-14 (`20261214-2100-rtk3-a5-promoted-array-undo`); reference-array/reset cases and the INV-14 flash metrics remain. Restore the RAM
+     - [ ] **A-5: promotion during a transaction.** Primitive-array fix and regression landed 2026-12-14 (`20261214-2100-rtk3-a5-promoted-array-undo`); reference-array case added and red without the fix; reset case and the INV-14 flash metrics remain. Restore the RAM
        before-image on abort for a pre-existing array promoted mid-transaction
        (the `shortcut:` in `jc_array.cpp:210-219`). Keep nulling of objects
        created in the aborted transaction. Cover primitive and reference

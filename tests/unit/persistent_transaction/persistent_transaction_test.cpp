@@ -6200,6 +6200,32 @@ int main() {
     jcvm::Context::setActiveContext(previous_context);
   }
 
+  {
+    // RTK3-G01 A-5, reference arrays: an entry set inside the transaction and
+    // promoted in it must read as before (null) after the abort.
+    using jcvm::FlashMemory_Handler;
+    jcvm::Context context(0x78, 0x38);
+    auto *previous_context = jcvm::Context::setActiveContext(&context);
+    auto &heap = context.getHeap();
+    const auto inner = heap.addArray(1, jcvm::jc_array_type::JAVA_ARRAY_T_BYTE);
+    const auto holder_ref = heap.addArray(
+        1, jcvm::jc_array_type::JAVA_ARRAY_T_REFERENCE, 0xffff);
+    const auto holder = heap.getArray(holder_ref);
+    bool began = false, aborted = false, restored = false;
+    try {
+      began = FlashMemory_Handler::beginAppletWriteTransaction();
+      holder->setReferenceEntry(0, inner, context, 0x38);
+      FlashMemory_Handler::setPersistentField_Reference(make_tag(0xd9), holder_ref,
+                                                        heap);
+      aborted = FlashMemory_Handler::abortAppletWriteTransaction();
+      restored = holder->getReferenceEntry(0).isNullPointer();
+    } catch (jcvm::Exceptions) {
+    }
+    expect(began && aborted && restored,
+           "abort_restores_preexisting_reference_array_promoted_in_transaction");
+    jcvm::Context::setActiveContext(previous_context);
+  }
+
   std::printf("TEST:SUMMARY fail=%d\n", failures);
   return failures == 0 ? EXIT_SUCCESS : EXIT_FAILURE;
 }
