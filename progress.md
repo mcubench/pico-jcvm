@@ -49638,3 +49638,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The stall is tied to the five `OneShot.open` natives; the emulator suites pass either way, so they cannot catch it.
 - Decision: Root cause not found. The stall point varies between runs (1948, 2195 passes), which points at a resource that runs out on the token rather than a fixed logic error; this is a hypothesis, not shown. I did not investigate further: the revert restores the passing behaviour and the migration value of five signatures does not justify the time. My earlier hardware record for `7a5c06e0` was not written (the run failed), so no record claims a pass for that commit. Earlier OneShot slices each ran `test-symm-crypto-pcsc` on hardware and passed; this slice ran it last and it caught the problem. No persistence change. Independent review remains.
 - Artifacts/logs: `artifacts/logs/symm-crypto-kat-pcsc-20261214T020137Z.log`, `artifacts/logs/symm-crypto-kat-pcsc-20261214T020401Z.log`, `artifacts/logs/cycle-choupi-20261214T020011Z.log`
+
+## 2026-12-14 Hardware run after reverting the OneShot open natives
+
+- Step-Id: `20261214-1610-revert-oneshot-open-natives-hardware`
+- Task: PROFILE-01 · INV-03, physical evidence
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: Evidence record only.
+- Validation: Clean detached worktree of `0dabbe4a`, reader `Pico 2 CHOUPI CCID [JCVM CCID] (22A9DEAAA3D09795) 03 00`. This image contains only committed sources, so it excludes the other session's uncommitted `jni.cpp` and `javacard-support.py` hunks. `./tools/build arm --profile max_crypto` normal, no C/C++ warnings; `./tools/cycle choupi --profile max_crypto --chipid 22A9DEAAA3D09795` `CYCLE:PASS`, UF2 SHA-256 `1803b7edcf5aa3eda507547af63717bbe00e75aab67bbfbf00b79c7ae5a3452e`. `tools/test-symm-crypto-pcsc` (the run that stalled): `TEST:SUMMARY pass=2208 fail=0`. `tools/test-pqc-pcsc` with the reader and chip ID: `APDU:SUMMARY pass=1017 fail=0`, cleanup PASS (exercises the kept `KEMImpl*` and `PQCKeyImpl*` constructor natives). `tools/test-exception-field-physical`: `TEST:SUMMARY pass=35 fail=0`, cleanup PASS. `tools/test-jcsystem-transaction-physical`: `TEST:SUMMARY pass=76 fail=0`.
+- Result: The stall is gone and the empty-constructor natives pass on the token.
+- Decision: The token now runs the `0dabbe4a` image. My first PQC physical attempt in this series failed on a usage error (the wrapper takes the reader name and the chip ID), not on the firmware. Independent review remains.
+- Artifacts/logs: `artifacts/logs/cycle-choupi-20261214T023421Z.log`, `artifacts/logs/symm-crypto-kat-pcsc-20261214T023547Z.log`, `artifacts/logs/pqc-pcsc-22A9DEAAA3D09795-20261214T023742Z`, `artifacts/logs/exception-field-physical-20261214T023452Z.log`, `artifacts/logs/jcsystem-transaction-physical-20261214T023527Z.log`, `artifacts/logs/clean-checkout-0dabbe4a-build-provenance.txt`
