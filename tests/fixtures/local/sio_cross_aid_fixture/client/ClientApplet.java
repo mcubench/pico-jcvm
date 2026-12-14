@@ -701,7 +701,20 @@ public final class ClientApplet extends Applet {
       Probe probe = (Probe) JCSystem.getAppletShareableInterfaceObject(
           serviceAID, (byte) 0x5A);
       short result;
-      if (buffer[2] == 5) {
+      if (buffer[2] == 6) {
+        // Candidate 1: a library frame compares a client-owned field to the
+        // same array passed as an argument; equal in the client frame (bit 1).
+        Holder holder = new Holder();
+        byte[] stored = new byte[] {0x60};
+        holder.f = stored;
+        boolean viaLibrary;
+        try {
+          viaLibrary = Registry.sameField(holder, stored);
+        } catch (RuntimeException failed) {
+          viaLibrary = false;
+        }
+        result = (short) (0x8B00 | (viaLibrary ? 1 : 0) | (holder.f == stored ? 2 : 0));
+      } else if (buffer[2] == 5) {
         // Candidate 2: a library-frame store into a client-owned instance
         // field must leave the client's own array readable by the client
         // (bit 0) and by a later direct store (bit 1).

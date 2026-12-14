@@ -50072,3 +50072,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `SIO_CROSS_AID_REVIEW_CASES=1 tools/test-sio-cross-aid-vpcd`: `TEST:SUMMARY pass=17 fail=0`. `SIO_CROSS_AID_REVIEW_TEST=1 tools/test-sio-cross-aid-physical` on 22A9DEAAA3D09795 (normal image; no firmware change since): `APDU:SUMMARY pass=16 fail=0`, cleanup PASS, vector `807F050000` returned `8A039000`.
 - Result: No functional mislabel on this path: the owner reads its own array after the library-frame field store. This is a positive control, not a red regression; whether the stored array is also reachable by another applet through the library was not tested, so candidate 2 stays unconfirmed. Candidate 4 stays unconfirmed with no bypass shown; the existing install and `<clinit>` suites pass. No firmware changed.
 - Artifacts/logs: `/tmp/claude-1006/s/624466198505/scratchpad/sio05.out` (VPCD run, scratch)
+
+## 2026-12-14 Candidate 1 control: library-frame reference equality; jc32 comparison note
+
+- Step-Id: `20261214-4400-rtk3-candidate1-acmp-control`
+- Task: `TODO_v04.md` item 2 (unconfirmed candidate 1), item 4 (AC-02 jc32 comparison)
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: SIO fixture: `Registry.sameField`, client INS `0x7F` P1=6 (`8B`: bit 0 library-frame `holder.f == value`, bit 1 client-frame control); vector `807F060000` → `8B039000` added to the VPCD review cases and the physical review mode.
+- Validation: `SIO_CROSS_AID_REVIEW_CASES=1 tools/test-sio-cross-aid-vpcd`: `pass=18 fail=0`. `SIO_CROSS_AID_REVIEW_TEST=1 tools/test-sio-cross-aid-physical` on 22A9DEAAA3D09795: `pass=17 fail=0`, vector returned `8B039000`, cleanup PASS.
+- Result: no divergence for this shape, so `if_acmpeq/ne` stays unchanged and unconfirmed. Separately: `tools/test-jcalgtest-support-vpcd` documents that the jc32 variant replaces the jCardSim reference comparison with the all-PQC-rows-yes check (`check-jcalgtest-pqc-support.py`), which passed on the candidate three times, so there is no jCardSim reference for jc32 to compare against.
+- Artifacts/logs: scratch only (`sio06.out`)

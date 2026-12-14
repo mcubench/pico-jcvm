@@ -181,6 +181,7 @@ if [[ "${SIO_CROSS_AID_REVIEW_TEST:-0}" == 1 ]]; then
     'RTK3-G01 A-1/A-4 library-frame store of a client array' 807F030000 88039000 \
     'RTK3-G01 A-3 control: field-held own Shareable acquired' 807F040000 89039000 \
     'RTK3-G01 candidate 2 control: library-frame field store readable by owner' 807F050000 8A039000 \
+    'RTK3-G01 candidate 1: library-frame reference equality' 807F060000 8B039000 \
     '#10/B exceptions cross SIO unchanged' 8074000000 75009000 \
     >"${build_dir}/physical-review.tsv"
   timeout --signal=TERM --kill-after=5s 90s "${root}/tools/env" java -cp "${build_dir}/runner" \

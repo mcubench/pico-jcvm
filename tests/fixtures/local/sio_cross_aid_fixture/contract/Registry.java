@@ -40,6 +40,11 @@ public final class Registry {
     holder.f = value;
   }
 
+  /** Candidate 1: reference equality evaluated in a library frame. */
+  public static boolean sameField(Holder holder, byte[] value) {
+    return holder.f == value;
+  }
+
   public static boolean isEmpty() {
     return slot == null;
   }
