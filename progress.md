@@ -50182,3 +50182,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `python3 -I tools/check-windows-results.py` on `results/campaign_20261214_210031.zip`: `CHECK:SUMMARY fail=0` (the nested delete run's 13 checks plus `reconnect.three_cold_timings rows=3 ok=3`). The campaign ran mode `delete` then `reconnect` for package `6efec0c0`, image `3b696858aea60e98ea1cdc38339a72706fa67163c124ddfdf04d7296cf3e8f67`, on chip `4CDA5BC1B136E46A`, reader `Pico2 JCVM CCID 0`. Three unplug/replug cycles: reader listed after 355.4, 313.0 and 304.4 ms, ISD SELECT `6F0A8408A0000001510000009000` after 10.7, 3.9 and 4.3 ms (366.1, 316.9, 308.6 ms from PnP arrival). The nested `delete_20261214_210037.zip` is identical to the separate file in `results/`.
 - Result: three cold USB replugs reconnect and answer on the candidate image. Not shown: the runbook's pass criterion `health_boot_count` is 1 after each replug (the reconnect archive has no DF7E reads), and installed-state persistence across a power cut (the card held only the ISD after DELETE). So the release-notes "Repeatability after real power removal" line stays `TBD`. Also not run on Windows for this image: jc32 PQC support, full jc305 support comparison, the mixed performance campaign. The Linux power-removal part (runbook section 3) has not been done either.
 - Artifacts/logs: `build/external-tests/pico-jcvm-max_crypto-arm-pico2-6efec0c0_20261214/results/campaign_20261214_210031.zip`
+
+## 2026-12-14 Power-removal run steps for the candidate bundle
+
+- Step-Id: `20261214-5400-power-removal-steps`
+- Task: `TODO_v04.md` item 4 (repeatability after real power removal)
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: added `POWER-REMOVAL-STEPS.md` to the Windows bundle folder `build/external-tests/pico-jcvm-max_crypto-arm-pico2-6efec0c0_20261214/` (install the JCAlgTest applet, baseline DF7E, three USB cuts each followed by registry, applet SELECT and DF7E checks, pass criteria, what to return, optional Linux repeat), regenerated `SHA256SUMS.txt` (26 entries, verified) and rebuilt the ZIP without `results/` (SHA-256 `0464cc3cf053b140041ce69365353b6bfd459f14d40b6ed5f68dd7a43911f8d8`).
+- Validation: none run; the commands are those already used in `run-test.ps1`, `tools\health.ps1` and the runbook. I did not execute the steps.
+- Result: ready for the user to run; the release-notes line stays `TBD` until the results return.
+- Artifacts/logs: none
