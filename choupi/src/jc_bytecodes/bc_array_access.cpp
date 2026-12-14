@@ -248,7 +248,7 @@ void Bytecodes::bc_arraylength() {
 
   TRACE_JCVM_DEBUG("ARRAY_LENGTH");
 
-  arrayref = stack.pop_ReferenceFromPackage(context.getCurrentPackageID());
+  arrayref = stack.pop_ReferenceFromPackage(context.getAppletPackageID());
   auto array = heap.getArray(arrayref);
   checkDeselectTransientAccess(context, *array);
 
@@ -321,7 +321,7 @@ void Bytecodes::bc_aaload() {
   TRACE_JCVM_DEBUG("AALOAD");
 
   index = stack.pop_Short();
-  arrayref = stack.pop_ReferenceFromPackage(context.getCurrentPackageID());
+  arrayref = stack.pop_ReferenceFromPackage(context.getAppletPackageID());
 
   // Check if index is >= 0
   if (index < 0) {
@@ -449,7 +449,7 @@ void Bytecodes::bc_aastore() {
   const auto reference_value = stack.pop_ReferenceValue();
   value = reference_value.reference;
   index = stack.pop_Short();
-  arrayref = stack.pop_ReferenceFromPackage(context.getCurrentPackageID());
+  arrayref = stack.pop_ReferenceFromPackage(context.getAppletPackageID());
 
   // Check if index is >= 0
   if (index < 0) {
@@ -511,7 +511,7 @@ void Bytecodes::bc_baload() {
   TRACE_JCVM_DEBUG("BALOAD");
 
   index = stack.pop_Short();
-  arrayref = stack.pop_ReferenceFromPackage(context.getCurrentPackageID());
+  arrayref = stack.pop_ReferenceFromPackage(context.getAppletPackageID());
 
   // Check if index is >= 0
   if (index < 0) {
@@ -584,7 +584,7 @@ void Bytecodes::bc_bastore() {
 
   value = stack.pop_Byte();
   index = stack.pop_Short();
-  arrayref = stack.pop_ReferenceFromPackage(context.getCurrentPackageID());
+  arrayref = stack.pop_ReferenceFromPackage(context.getAppletPackageID());
 
   // Check if index is >= 0
   if (index < 0) {
@@ -649,7 +649,7 @@ void Bytecodes::bc_saload() {
   TRACE_JCVM_DEBUG("SALOAD");
 
   index = stack.pop_Short();
-  arrayref = stack.pop_ReferenceFromPackage(context.getCurrentPackageID());
+  arrayref = stack.pop_ReferenceFromPackage(context.getAppletPackageID());
 
   // Check if index is >= 0
   if (index < 0) {
@@ -714,7 +714,7 @@ void Bytecodes::bc_iaload() {
   TRACE_JCVM_DEBUG("IALOAD");
 
   index = stack.pop_Short();
-  arrayref = stack.pop_ReferenceFromPackage(context.getCurrentPackageID());
+  arrayref = stack.pop_ReferenceFromPackage(context.getAppletPackageID());
 
   // Check if index is >= 0
   if (index < 0) {
@@ -788,7 +788,7 @@ void Bytecodes::bc_sastore() {
 
   value = stack.pop_Short();
   index = stack.pop_Short();
-  arrayref = stack.pop_ReferenceFromPackage(context.getCurrentPackageID());
+  arrayref = stack.pop_ReferenceFromPackage(context.getAppletPackageID());
 
   // Check if index is >= 0
   if (index < 0) {
@@ -865,7 +865,7 @@ void Bytecodes::bc_iastore() {
 
   value = stack.pop_Int();
   index = stack.pop_Short();
-  arrayref = stack.pop_ReferenceFromPackage(context.getCurrentPackageID());
+  arrayref = stack.pop_ReferenceFromPackage(context.getAppletPackageID());
 
   // Check if index is >= 0
   if (index < 0) {

@@ -49872,3 +49872,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `tools/test-persistent-transaction` fail=0.
 - Result: The in-RAM persistent tag survives the abort but republish and cold restore are correct. A first draft collided with `make_tag(0xd8)` used at line 1063 and was corrected. `sync_bytes`/`journal_bytes` still not measured (needs a profiling build on a token).
 - Artifacts/logs: none
+
+## 2026-12-14 RTK3-G01 A-2: array receiver gate matches the resolving heap
+
+- Step-Id: `20261214-2600-rtk3-a2-gate`
+- Task: `TODO_v04.md` item 2, A-2
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: the nine array bytecodes in `bc_array_access.cpp` call `pop_ReferenceFromPackage(context.getAppletPackageID())`, so an explicit owner is accepted only when it is the active applet, whose heap the array is resolved in. The stack gate itself is unchanged.
+- Validation: `./tools/build arm` warning-free; VPCD cross-AID 35/15/1, A1 library-static pass, same-CAP library-static 10/10, siblings 8/8; `tools/test-persistent-transaction` fail=0. `tools/test-security-unit` stopped on "unclassified test runner(s)" before running (runner-list error, not a test failure, not investigated).
+- Result: Hardening without its own red test: no independent path to a library-owned label exists after the A-1 fix. No hardware run. `sync_bytes`/`journal_bytes` not measured (no persistence change).
+- Artifacts/logs: `artifacts/logs/a1-library-static-vpcd-20261214T120119Z.log`
