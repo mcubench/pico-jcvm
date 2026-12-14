@@ -81,7 +81,7 @@ images remains scoped to those images.
        in-transaction value. A-1..A-4 still open. A-1 needs a library-frame SIO call in both
        Descriptor modes; A-3 needs a retained foreign Shareable returned
        through acquisition with a live interface-compatible colliding handle.
-     - [ ] **A-1 + A-3: SIO identity at the boundary.** A-3 fixed 2026-12-14 (`20261214-2300-rtk3-a3-fix`, VPCD 35/13/1 pass, no hardware run); A-1 open. A-1: marshal current
+     - [ ] **A-1 + A-3: SIO identity at the boundary.** A-3 fixed 2026-12-14 (`20261214-2300-rtk3-a3-fix`, VPCD 35/13/1 pass, no hardware run). A-1 fixed (`20261214-2400-rtk3-a1-fix`): SIO marshalling and caller-owned return use the active applet; VPCD 35/15/1 in both Descriptor modes, no hardware run. A-1: marshal current
        references and normalize caller-owned returns with
        `getAppletPackageID()`, not `getCurrentPackageID()`
        (`bc_invoke.cpp:1411-1431,1515-1523`, `shareable_arguments.hpp`).

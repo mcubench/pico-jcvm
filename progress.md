@@ -49839,3 +49839,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `./tools/build arm` warning-free (C++); VPCD cross-AID default 35/35, review 13/13 (A-3 red to green), dup_x 1/1. `sync_bytes`/`journal_bytes` not measured (no persistence change).
 - Result: No hardware flash; handle-collision and victim-state assertions are not added.
 - Artifacts/logs: `artifacts/logs/sio-cross-aid-vpcd-*.log`
+
+## 2026-12-14 RTK3-G01 A-1: SIO identity is the active applet, not the library frame
+
+- Step-Id: `20261214-2400-rtk3-a1-fix`
+- Task: `TODO_v04.md` item 2, A-1 (A-2/A-4 reachability)
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: `bc_invoke.cpp` marshals current references and normalizes the caller-owned return with `getAppletPackageID()` instead of `getCurrentPackageID()`, in both the Descriptor and descriptor-free paths. Fixture: library-implemented Shareable `LibPeekImpl`, acquisition parameter `0x5C`, colliding service arrays, client INS `7F` P1=2/3 (read and store, direct control and library-frame caller).
+- Validation: red first (`87019000`, `88019000`, library-frame caller not refused), then green. VPCD default 35/35, review 15/15, dup_x 1/1, in default and `SIO_CROSS_AID_INCLUDE_DESCRIPTOR=1` modes. ARM build warning-free. `sync_bytes`/`journal_bytes` not measured (no persistence change).
+- Result: The A-2 and A-4 regressions go green through the A-1 fix; no independent hardening of the array gate (`stack.cpp`) or `setPersistentRef` was made, and neither is shown reachable without A-1. No hardware run.
+- Artifacts/logs: `artifacts/logs/sio-cross-aid-vpcd-*.log`

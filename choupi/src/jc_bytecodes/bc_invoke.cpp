@@ -1415,7 +1415,7 @@ void Bytecodes::bc_invokeinterface() {
       if (!buildShareableInitialLocals(
               signature_nibbles.data(), signature_nibble_count, nargs,
               server_reference, stack, initial_locals, initial_local_count,
-              context.getCurrentPackageID(), &declared_return_type)) {
+              context.getAppletPackageID(), &declared_return_type)) {
         TRACE_JCVM_DEBUG("SIO_INVOKE argument marshalling failed nibbles=%u",
                          static_cast<unsigned>(signature_nibble_count));
         throw Exceptions::SecurityException;
@@ -1424,7 +1424,7 @@ void Bytecodes::bc_invokeinterface() {
                    ShareableSignatureStatus::DescriptorUnavailable ||
                !buildShareableTaggedInitialLocals(
                    nargs, server_reference, stack, initial_locals,
-                   initial_local_count, context.getCurrentPackageID())) {
+                   initial_local_count, context.getAppletPackageID())) {
       // Missing type tags or malformed reference provenance fail closed. The
       // method header above has verified the target's argument word count.
       TRACE_JCVM_DEBUG("SIO_INVOKE descriptor-free argument tags rejected");
@@ -1519,7 +1519,7 @@ void Bytecodes::bc_invokeinterface() {
       }
       if (!returned_reference.reference.isNullPointer() &&
           returned_reference.owner ==
-              static_cast<uint8_t>(context.getCurrentPackageID())) {
+              static_cast<uint8_t>(context.getAppletPackageID())) {
         // The server returned a reference supplied by this caller. Restore its
         // local marker only after returning to the reference's owner context.
         stack.push_Reference(returned_reference.reference,
