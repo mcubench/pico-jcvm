@@ -49686,3 +49686,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: LOAD refuses a library whose Export names a static field the Descriptor does not describe as a visible static field of that class.
 - Decision: I forced the new check to reject every exported static field and ran `test-a1-library-static-vpcd`, `test-same-cap-delete-reinstall` and `test-vpcd-multipackage`: they still passed, so no local fixture exports a static field and the LOAD wiring is not exercised end to end; only the unit tests and the CAP scan cover it, and I restored the file afterwards. The rule matches the one real converter output I found; it is stricter than before, so a CAP from another converter that numbers fields differently would now be refused at LOAD. The Descriptor-absent case is unchanged. No fix status set; the independent reviewer decides. Hardware run recorded separately. No persistence change.
 - Artifacts/logs: none
+
+## 2026-12-14 Hardware run of the Export static-field check
+
+- Step-Id: `20261214-1810-capin01-export-static-fields-hardware`
+- Task: CAPIN-01 · item 3 of `TODO_v04.md`, physical evidence
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: Evidence record only.
+- Validation: Clean detached worktree of `dcfff28e`, reader `Pico 2 CHOUPI CCID [JCVM CCID] (22A9DEAAA3D09795) 03 00`. This image contains only committed sources, so it excludes the other session's uncommitted hunks. `./tools/build arm --profile max_crypto` normal, no C/C++ warnings; `./tools/cycle choupi --profile max_crypto --chipid 22A9DEAAA3D09795` `CYCLE:PASS`, UF2 SHA-256 `84a6f0c377cb9e1a6e6647c47cd150e4bac350fd10645ee91dc4e0305a6b3db6`. `tools/test-cap-malformed-physical`: `CAP_MALFORMED_PHYSICAL:PASS images=36 runtime=1 receiver=7 install_rejected=1`. `tools/test-sio-cross-aid-physical`: `SIO_PHYSICAL:PASS`, cleanup PASS. `tools/test-exception-field-physical`: `TEST:SUMMARY pass=35 fail=0`, cleanup PASS. `tools/test-jcsystem-transaction-physical`: `TEST:SUMMARY pass=76 fail=0`, cleanup PASS. `tools/test-rmi-arrays-physical` (host side from the main checkout): `RMI_PHYSICAL:PASS int_array_rmi`, registry preserved, cleanup PASS.
+- Result: Every CAP these wrappers LOAD, including the library CAPs with Exports, is still admitted on the token, and the 36 malformed images are still rejected.
+- Decision: None of these CAPs exports a static field with a Descriptor present (shown on the emulator in `20261214-1800-capin01-export-static-fields`), so this run shows no regression but does not exercise the new rule on the card. The new rule is verified only by the unit tests and the CAP scan. The token now runs the `dcfff28e` image. Independent review remains.
+- Artifacts/logs: `artifacts/logs/cycle-choupi-20261214T072247Z.log`, `artifacts/logs/cap-malformed-physical-20261214T072318Z.log`, `artifacts/logs/sio-cross-aid-physical-20261214T072352Z.log`, `artifacts/logs/exception-field-physical-20261214T072404Z.log`, `artifacts/logs/jcsystem-transaction-physical-20261214T072439Z.log`, `artifacts/logs/rmi-array-physical-20261214T072506Z.log`, `artifacts/logs/clean-checkout-dcfff28e-build-provenance.txt`
