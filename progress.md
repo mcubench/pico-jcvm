@@ -49614,3 +49614,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: RMI selection and invocation work through the native `RMIService` members on the token.
 - Decision: The token now runs the `eb9f227d` image. The exception-field and cross-AID physical wrappers were not rerun: neither exercises `RMIService`. Independent review remains.
 - Artifacts/logs: `artifacts/logs/cycle-choupi-20261214T014906Z.log`, `artifacts/logs/rmi-array-physical-20261214T014937Z.log`, `artifacts/logs/clean-checkout-eb9f227d-build-provenance.txt`
+
+## 2026-12-14 Native OneShot open statics and empty constructors
+
+- Step-Id: `20261214-1500-native-oneshot-open-ctors`
+- Task: PROFILE-01 · INV-03 native API migration
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: The five `OneShot.open` statics (`Cipher`, `Signature`, `MessageDigest`, `RandomData`, `InitializedMessageDigest`) dispatch to natives in `native_oneshot.cpp` that call `runtime_RuntimeBridge_oneShotOpen` with the same kind and algorithm arguments as the Java bodies (the Java bodies only added a checkcast to the class the bridge returns). The empty constructors of `NativeKey`, `KEMImplDecapsulator`, `KEMImplDual`, `KEMImplEncapsulator` and the four `PQCKeyImpl{DSA,KEM}{Private,Public}Key` classes dispatch to empty natives in `jni.cpp`; the PQC ones are in `PQC_NATIVE_METHODS`.
+- Validation: `./tools/build arm` `--profile baseline` and `--profile max_crypto` exit 0, no C/C++ warnings. Inventory: native 439 to 452, concrete Java 227 to 214. `tools/test-jcsystem-transaction-applet` pass=191 fail=0 (the OneShot lifecycle, release-on-select and algorithm-check cases exercise `open`), `tools/test-exception-field-vpcd` pass=37 fail=0 (every OneShot kind is opened), `tools/test-symm-crypto-vpcd` total=2195 fail=0, `tools/test-pqc-sio-vpcd` exit 0 (builds PQC keys and a KEM), `tools/test-rmi-client-vpcd` exit 0, `tools/test-sio-cross-aid-vpcd` exit 0, `tools/test-javacardxsec-vpcd` exit 0, `tools/test-sensitive-buffer` pass=4, `tests/unit/test_javacard_support.py` OK.
+- Result: Thirteen more ROM Java bodies are gone.
+- Decision: No new fixture: the suites above open every OneShot kind and build every PQC key and KEM. `NativeKey` has no explicit constructor and no field initializers, so an empty native is equivalent. `jni.cpp` and `tools/javacard-support.py` hold the other session's uncommitted hunks; only my hunks are committed (blobs built from `HEAD`), after reading each file in full. No persistence change. Hardware run recorded separately. Independent review remains.
+- Artifacts/logs: none
