@@ -21,6 +21,7 @@ import javacard.security.KeyAgreement;
 import javacardx.crypto.Cipher;
 import javacardx.security.SensitiveResult;
 import sio.contract.Echo;
+import sio.contract.LibPeek;
 import sio.contract.Probe;
 import sio.contract.Registry;
 
@@ -699,7 +700,28 @@ public final class ClientApplet extends Applet {
       Probe probe = (Probe) JCSystem.getAppletShareableInterfaceObject(
           serviceAID, (byte) 0x5A);
       short result;
-      if (buffer[2] == 0) {
+      if (buffer[2] >= 2) {
+        // A-1/A-2/A-4: the SIO target runs in a library frame of the service
+        // context. Reading (2) or storing (3) a client array there, directly
+        // (bit 0) or from a library-frame caller (bit 1), must be refused.
+        LibPeek lib = (LibPeek) JCSystem.getAppletShareableInterfaceObject(
+            serviceAID, (byte) 0x5C);
+        byte[] value = new byte[] {0x5C};
+        boolean directDenied = false, libraryDenied = false;
+        try {
+          if (buffer[2] == 2) lib.peek(value); else lib.stash(value);
+        } catch (SecurityException expected) {
+          directDenied = true;
+        }
+        try {
+          if (buffer[2] == 2) Registry.peek(lib, value); else Registry.stash(lib, value);
+        } catch (SecurityException expected) {
+          libraryDenied = true;
+        }
+        Registry.put(null);
+        result = (short) ((buffer[2] == 2 ? 0x8700 : 0x8800) |
+                          (directDenied ? 1 : 0) | (libraryDenied ? 2 : 0));
+      } else if (buffer[2] == 0) {
         probe.keepClientShareable(new ClientEcho());
         boolean refused;
         try {

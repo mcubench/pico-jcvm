@@ -31,6 +31,7 @@ import javacard.security.Signature;
 import javacardx.crypto.Cipher;
 import javacardx.security.SensitiveResult;
 import sio.contract.Echo;
+import sio.contract.LibPeekImpl;
 import sio.contract.Probe;
 import sio.contract.Registry;
 
@@ -90,6 +91,17 @@ public final class ServiceApplet extends Applet implements Probe, Echo {
     if (parameter == 0x5B && clientAID != null &&
         clientAID.equals(CLIENT_AID, (short) 0, (byte) CLIENT_AID.length)) {
       return keptClientShareable;
+    }
+    if (parameter == 0x5C && clientAID != null &&
+        clientAID.equals(CLIENT_AID, (short) 0, (byte) CLIENT_AID.length)) {
+      if (collisionArrays == null) {
+        Object[] holder = new Object[48];
+        for (short i = 0; i < (short) holder.length; i++) {
+          holder[i] = new byte[] {(byte) 0x21};
+        }
+        collisionArrays = holder;
+      }
+      return new LibPeekImpl();
     }
     if (parameter != 0x5A || clientAID == null ||
         (!clientAID.equals(CLIENT_AID, (short) 0, (byte) CLIENT_AID.length) &&

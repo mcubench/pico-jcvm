@@ -27,6 +27,14 @@ public final class Registry {
     return probe.echoArray(value) == value;
   }
 
+  public static short peek(LibPeek target, byte[] value) {
+    return target.peek(value);
+  }
+
+  public static void stash(LibPeek target, byte[] value) {
+    target.stash(value);
+  }
+
   public static boolean isEmpty() {
     return slot == null;
   }
