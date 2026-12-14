@@ -1331,6 +1331,8 @@ def main() -> int:
                      "RTK3-G01 candidate 2 control: a library-frame store into a client-owned field leaves the array readable by its owner"),
                     ("807F060000", "8B039000",
                      "RTK3-G01 candidate 1: a library frame sees a client-owned field and the same argument as equal"),
+                    ("807F070000", "8C019000",
+                     "RTK3-G01 candidate 2: another applet cannot read a client array stored through a library frame into the client's holder"),
                     ("8074000000", "75009000",
                      "#10/B ISOException 6A88 and 9000, VM AIOOBE and native CryptoException cross SIO unchanged"),
                 )

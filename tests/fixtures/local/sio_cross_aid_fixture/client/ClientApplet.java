@@ -701,7 +701,17 @@ public final class ClientApplet extends Applet {
       Probe probe = (Probe) JCSystem.getAppletShareableInterfaceObject(
           serviceAID, (byte) 0x5A);
       short result;
-      if (buffer[2] == 6) {
+      if (buffer[2] == 7) {
+        // Candidate 2, cross-applet direction: the holder and the array stored
+        // in its field by library code stay behind the firewall for the service.
+        Holder holder = new Holder();
+        holder.f = new byte[] {0x61};
+        Registry.setHolder(holder, new byte[] {0x62});
+        Registry.put(holder);
+        short seen = probe.readRegistryHolderField();
+        Registry.put(null);
+        result = (short) (0x8C00 | (seen == (short) 0x7201 ? 1 : 0));
+      } else if (buffer[2] == 6) {
         // Candidate 1: a library frame compares a client-owned field to the
         // same array passed as an argument; equal in the client frame (bit 1).
         Holder holder = new Holder();

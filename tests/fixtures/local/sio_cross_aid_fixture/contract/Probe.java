@@ -61,6 +61,8 @@ public interface Probe extends Shareable {
   short inspectForeignOneShot(Object value);
   // Review findings (docs/review_claude_20261127.md).
   short readRegistryArray();
+  // Candidate 2: read the array a client stored in its own Holder via the library.
+  short readRegistryHolderField();
   boolean registryIsEmpty();
   // A1 (SEC_INV_001/002): handle collision, and the write direction.
   short collideRegistryArray();

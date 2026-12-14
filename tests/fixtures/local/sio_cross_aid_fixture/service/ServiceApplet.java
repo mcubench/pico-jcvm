@@ -771,6 +771,21 @@ public final class ServiceApplet extends Applet implements Probe, Echo {
     }
   }
 
+  // Candidate 2: the holder is client-owned; neither it nor the array a library
+  // frame stored in its field may be readable from this context.
+  public short readRegistryHolderField() {
+    Object value = Registry.get();
+    try {
+      return (short) (0x7200 | (((sio.contract.Holder) value).f[0] & 0x7F) | 0x80);
+    } catch (SecurityException expected) {
+      return (short) 0x7201;
+    } catch (NullPointerException missing) {
+      return (short) 0x7202;
+    } catch (ClassCastException wrongObject) {
+      return (short) 0x7203;
+    }
+  }
+
   // A1/RTK-01 handle collision: this service owns many arrays, so one of them
   // sits at the same raw handle as the client's array. A read of the client's
   // library static must throw SecurityException; it must not resolve the

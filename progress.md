@@ -50138,3 +50138,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: none run. CAPIN-12 is still open in `TODO.md` for the physical malformed LOAD part owned by CAPIN-01, the on-token validation cost and an independent review; the offline parser and fuzz evidence passed earlier (`20261213-0915-capin12-offline-parser`).
 - Result: I did not change `security/requirements.yaml` or any `SEC_INV` status.
 - Artifacts/logs: none
+
+## 2026-12-14 Candidate 2 cross-applet test
+
+- Step-Id: `20261214-5000-rtk3-candidate2-cross-applet`
+- Task: `TODO_v04.md` item 2 (unconfirmed candidate 2)
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: SIO fixture: `Probe.readRegistryHolderField`, its service implementation, client INS `0x7F` P1=7 (`8C`: bit 0 set when the service gets a `SecurityException` for the client's holder from `Registry.get()`); vector `807F070000` → `8C019000` in the VPCD review cases and the physical review mode. No firmware change.
+- Validation: `SIO_CROSS_AID_REVIEW_CASES=1 tools/test-sio-cross-aid-vpcd`: `pass=19 fail=0`. `SIO_CROSS_AID_REVIEW_TEST=1 tools/test-sio-cross-aid-physical` on 22A9DEAAA3D09795: `pass=18 fail=0`, cleanup PASS, vector returned `8C019000`.
+- Result: no cross-applet read of an array stored through a library frame into a client holder; the denial is specifically a `SecurityException` (not a null or cast failure). Not a red test; the reviewer decides the status.
+- Artifacts/logs: scratch only
