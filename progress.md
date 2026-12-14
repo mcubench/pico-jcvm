@@ -50017,3 +50017,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `JC_SYSTEM_FRAME_TEST=1 tools/test-jcsystem-transaction-physical` from the clean worktree on 07E74C5D7A038DEC (the empty-card candidate image of `6efec0c0`): `APDU:SUMMARY pass=6 fail=0`: 64 frames usable (`3F9000`), the 65th rejected (`6F00`), 64 usable again, frame overflow aborts the nested caller APDU (`6F00`), cleanup PASS. The candidate token was not otherwise changed.
 - Result: Item 3's frame-boundary and nested-caller checks pass on the candidate. Triage of the four review candidates: the sibling-instance one is covered by the existing same-CAP library-static step `8020330000`; the `acmp` normalisation is left alone because field labels follow the receiver's package and no reproducer exists; field-store and install-time putstatic candidates remain unreproduced.
 - Artifacts/logs: `build/clean-checkout-6efec0c0/artifacts/logs/jcsystem-transaction-physical-*.log`
+
+## 2026-12-14 Candidate `6efec0c0`: diagnostics exclusions and fixtures
+
+- Step-Id: `20261214-3900-candidate-diagnostics`
+- Task: `TODO_v04.md` item 4 (REV6-B5 on the exact image), release notes
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: `RELEASE_NOTES_v0.4.md`: source, UF2 hashes, chip and reader, and the diagnostics line filled for the working candidate, with the draft status reworded. Everything that needs Windows, power removal, three passes or sign-off stays `TBD`.
+- Validation: from the clean worktree, `tools/test-no-debug-traces artifacts/firmware/pico-jcvm-max_crypto-arm-pico2-empty-card-current.uf2`: `NO_DEBUG_TRACES:PASS architecture=arm sha256=e73339ed…b976 empty_card_sha256=3b696858…8f67`. The same tool given the plain firmware UF2 refuses ("package lacks a complete empty-card storage image"), as designed. `tools/fixture-path --verify`: `FIXTURES:PASS files=104 jcalgtest=1.8.5 api_caps=48`.
+- Result: The diagnostics exclusion holds on the candidate's exact images. Factory-key replacement (`SP-GP-PROVISION`), support and manifest parity, Linux and Windows PC/SC, power removal, and three clean-flash passes were not run.
+- Artifacts/logs: none beyond the command output above

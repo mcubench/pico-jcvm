@@ -1,12 +1,12 @@
 # Pico 2 JCVM v0.4 (DRAFT, not released)
 
-**Draft status.** No release candidate has been designated and `AC-01/02` have not run. Every line marked `TBD` must be filled from the exact candidate before publication. See [TODO_v04.md](TODO_v04.md).
+**Draft status.** A working candidate (`6efec0c0`) has the physical security tier, review vectors, frame batch and diagnostics check on one token, but is not designated for release and `AC-01/02` (three clean-flash passes, Windows, power removal, independent sign-off) have not run. Every line marked `TBD` must be filled from the exact candidate before publication. See [TODO_v04.md](TODO_v04.md).
 
 v0.4 hardens the v0.3 feature set on the Raspberry Pi Pico 2 (ARM Cortex-M33). It keeps the Java Card 3.0.5 baseline and the declared Java Card 3.2 post-quantum preview, and adds no new algorithm families.
 
 ## Candidate identity
 
-- Source: `TBD` · UF2 SHA-256: `TBD` · profile: `max_crypto` · mode: normal · chip and reader: `TBD`. Staging build, not designated: `87f9b672`, UF2 `55460fc8…6065`, in `build/external-tests/`.
+- Working candidate (named by the assistant, not signed off): source `6efec0c0`, clean checkout · firmware UF2 SHA-256 `e73339ed85c03d241692c08b2d82f72d02436ef49b45fff00ec4e7a308d0b976`, empty-card UF2 `3b696858aea60e98ea1cdc38339a72706fa67163c124ddfdf04d7296cf3e8f67` · profile: `max_crypto` · mode: normal · chip `07E74C5D7A038DEC`, reader `Pico 2 CHOUPI CCID [JCVM CCID] (07E74C5D7A038DEC) 01 00`. A later firmware change makes this candidate void. Staging build, not designated: `87f9b672`, UF2 `55460fc8…6065`, in `build/external-tests/`.
 
 ## What changed
 
@@ -26,6 +26,6 @@ v0.4 hardens the v0.3 feature set on the Raspberry Pi Pico 2 (ARM Cortex-M33). I
 ## Compatibility and validation
 
 - **Platforms.** Linux and Windows PC/SC runs: `TBD` (Windows and power-removal steps are in the staging bundle's `RUNBOOK-windows-and-power-removal.md`). Repeatability after real power removal: `TBD`. Support and manifest parity: `TBD`.
-- **Diagnostics.** The exact release image must pass the no-debug-traces check: `TBD` for the designated image (`NO_DEBUG_TRACES:PASS` for the `87f9b672` staging build only).
+- **Diagnostics.** The exact release image must pass the no-debug-traces check: `NO_DEBUG_TRACES:PASS` for the working candidate `6efec0c0` (empty-card UF2 `3b696858…8f67`, firmware `e73339ed…b976`); the exact image must be rechecked if the candidate changes. The earlier `87f9b672` staging build also passed.
 
 **Educational use only.** The empty-card image starts with the well-known SCP03 test key `40 41 … 4F`. Replace the factory keys before any use that matters, and never use this firmware for security-critical purposes (`SP-GP-PROVISION`: `TBD`).
