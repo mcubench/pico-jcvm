@@ -50722,3 +50722,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: hardware red/green for C12-06 on one token. The reverse apply removed 1 added and 17 deleted lines of the C12-06 check; the later C12-02 change in the same file stayed. Not covered: C12-02 and C12-05 on hardware as dedicated cases (the malformed-CAP physical suite is not extended), other tokens.
 - Decision: the token runs a normal fixed image.
 - Artifacts/logs: `artifacts/logs/static-offset-physical-20261215T071652Z.log*`
+
+## 20261215-3900-c12-02-physical
+
+- Step-Id: `20261215-3900-c12-02-physical`
+- Task: hardware regression for C12-02
+- When: not measured.
+- Model: `Claude Sonnet 5.5`
+- Change: new `tools/test-static-array-initializer-physical` (raw LOAD of the tables library: byte[] initializer against a short[] Descriptor field, and the older unknown-array-type case, both `6A80` with no package left; the unmodified library loads 9000 and is deleted), classified in `tools/test-security-unit`. Mutations mirror `tests/integration/load_only_static_vpcd_test.py`. No firmware change.
+- Validation: 22A9DEAAA3D09795, `max_crypto` normal. Fixed firmware: `STATIC_ARRAY_INIT_PHYSICAL:PASS` (UF2 sha256 `cbdebc0342b16aa3d73e1f4d1439329bcaaf2d054d6418a29d82e7df13d7cb9f`). With the `valid_static_array_initializer_types` call disabled by `if (false && ...)` in `src/cap_load.cpp` (working tree only, UF2 sha256 `00e05cc3dffe9a32c358afe749453d1c5e615203c92a958c85b608673d73119b`): the mismatch image loaded with 9000, the wrapper failed, the unknown-type image was still refused, and the control then failed 6A80 because the accepted package already held the AID; cleanup left no package. Source restored with `git checkout`.
+- Result: hardware red/green for C12-02 on one token. Not covered: C12-05 on hardware (needs a CAP with two classes sharing a Descriptor class reference), other tokens.
+- Decision: the token runs a normal fixed image.
+- Artifacts/logs: `artifacts/logs/static-array-initializer-physical-20261215T071826Z.log` (red), `artifacts/logs/static-array-initializer-physical-20261215T071921Z.log` (green)
