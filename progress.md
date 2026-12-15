@@ -50849,3 +50849,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: F12-01 is only partly answered. The restart scenario guards listing, deletion and slot reuse across a restart after a failed-then-retried LOAD, but it does not discriminate the C12-04 cleanup. It does not cover a power cut between the CAP-store write and the delete, which needs a fault injected at that point and a restart without the retry; that is not done. Earlier attempts in this entry: a first helper change killed the emulator before it saved its image (storage empty), and a plain `--resume` needs an installed instance.
 - Decision: the tier run `tier_vpcd3` I had started was stopped because my hooks-ON PC rebuilds and `cycle` (which regenerates `build/choupi-pc`) changed the binary under it; no result from it is recorded. A clean tier run is still open.
 - Artifacts/logs: `artifacts/logs/load-publish-failure-restart-vpcd-*.log`.
+
+## 20261215-5000-candidate-65a036d2-designated
+
+- Step-Id: `20261215-5000-candidate-65a036d2-designated`
+- Task: `TODO_v04.md` item 4 (user: "mark current head as release candidate", prepare it for external Windows testing)
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: no code. Clean worktree `build/clean-checkout-65a036d2` at `65a036d2` (submodules copied from the main checkout, `.local-toolchain` hardlinked), `./tools/build arm --profile max_crypto` rc 0, `tools/package-empty-card-uf2`, `tools/package-maxcrypto-windows-test`. Release notes name `65a036d2` as the candidate.
+- Validation: `NO_DEBUG_TRACES:PASS` (UF2 `324324109599…c2d466`), `PACKAGE:PASS`, empty-card UF2 SHA-256 `3ae2f1e145142f6c545683f9b1a81f42af9267cf481e23e64ae59dda29f472a2`, cplc `0x65A036D283A5C580`, ZIP SHA-256 `2e2e5e5866104411cd8bfe69d50860f2f45a1e9d7849cbf34c4c0daafc7cd852`; all `SHA256SUMS.txt` entries verify; `run-test.ps1` installs `applet-jc32.cap`. Not run: the bundle on Windows, any Linux or hardware run on this image, `power-removal.ps1` (not packaged; the accepted power-removal run covers `6efec0c0` only).
+- Result: candidate designated. `TODO_v04.md` not edited (it had another session's uncommitted change).
+- Artifacts/logs: `build/external-tests/pico-jcvm-max_crypto-arm-pico2-65a036d2_20261215{,.zip}`
