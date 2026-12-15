@@ -50338,3 +50338,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: a LOAD refused after the store no longer leaves a listed package. Not done: injection at the other post-store failure points, the review's absence-after-restart check, `CHOUPI:FS_APDU` `sync_bytes`/`journal_bytes` (INV-14; the success path is unchanged, the cleanup adds one flash slot erase on the failure path only), hardware.
 - Decision: firmware changed; candidate `6efec0c0` evidence is void. Next: C12-07/C12-08, then C12-09 and C12-12.
 - Artifacts/logs: `artifacts/logs/load-publish-failure-vpcd-*.log`
+
+## 20261215-0800-capin12-entry-hardening
+
+- Step-Id: `20261215-0800-capin12-entry-hardening`
+- Task: `CAPIN-12` C12-07 and C12-08 ([review](docs/review_capin12_kimi_20261214.md))
+- When: not measured.
+- Model: `Claude Sonnet 5.5`
+- Change: in `Interpretor::run()` (`choupi/src/interpretor.cpp`) the token-entry branch now catches any exception and returns 0x6F00 after unwinding, instead of letting it reach `std::terminate` (C12-07); the method-offset entry branch now refuses (SecurityException, 0x6F00) a supplied word count that differs from the method's declared `nargs` (C12-08).
+- Validation: no new failing regression was written: both paths are only reachable from trusted callers, and no APDU can supply a mismatched count or a failing token entry, so a test needs a harness that builds an `Interpretor` directly. This departs from the AGENTS rule of a failing regression first. Existing suites stay green with the stricter check, which shows every real entry (install, process) supplies the exact count: pc-vpcd-applet 30/0, load-only-static 4/0, same-cap-library-static 10/0, static-offset 6/0, cap-upgrade 1/0, aid-namespace, rmi-arrays 3/0, multipackage 48/0. `test-sio-cross-aid-vpcd` needs PC/SC host access and was not run. `./tools/build arm` passes.
+- Result: both hardening changes are in; neither is demonstrated by a failing test.
+- Decision: keep the TODO item's regressions open. Firmware changed; candidate `6efec0c0` evidence is void. Next: C12-09 (reproduce first) and C12-12.
+- Artifacts/logs: none

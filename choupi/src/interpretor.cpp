@@ -334,9 +334,17 @@ uint16_t Interpretor::run() noexcept {
         return this->status_word;
       }
     } else {
-      uint16_t methodOffset = exportHandler.getExportedStaticMethodOffset(
-          this->startingClass, this->startingMethod);
-      methodHandler.callStaticMethod(methodOffset);
+      // CAPIN-12 C12-07: run() is noexcept, so an exception from a missing
+      // export or a failed call here would reach std::terminate.
+      try {
+        uint16_t methodOffset = exportHandler.getExportedStaticMethodOffset(
+            this->startingClass, this->startingMethod);
+        methodHandler.callStaticMethod(methodOffset);
+      } catch (...) {
+        this->last_exception_id = Exceptions::SecurityException;
+        context.getStack().unwindToDepth(this->entryFrameDepth);
+        return 0x6f00;
+      }
     }
 
   } else if (this->startsAtMethodOffset) {
@@ -358,6 +366,23 @@ uint16_t Interpretor::run() noexcept {
       }
 #endif
       methodHandler.setPackage(Package(this->startingMethodPackage));
+      // CAPIN-12 C12-08: the supplied words must fill exactly the method's
+      // declared argument slots; otherwise an argument slot keeps stale stack
+      // contents (frame setup clears only the locals after the arguments).
+      uint16_t supplied_words = this->initialReferenceCount;
+      if (this->initialLocals != nullptr) {
+        supplied_words = 0;
+        for (uint8_t index = 0; index < this->initialLocalCount; ++index) {
+          supplied_words +=
+              this->initialLocals[index].type == InterpretorLocalType::Int
+                  ? 2
+                  : 1;
+        }
+      }
+      if (methodHandler.getArgumentCount(this->startingMethodOffset) !=
+          supplied_words) {
+        throw Exceptions::SecurityException;
+      }
       methodHandler.callVirtualMethod(this->startingMethodOffset,
                                       this->initialLocals == nullptr);
 #if defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)

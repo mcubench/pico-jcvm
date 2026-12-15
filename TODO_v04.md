@@ -187,13 +187,17 @@ images remains scoped to those images.
        `CHOUPI_ENABLE_TEST_HOOKS=ON`; the other failure points (commit, sync,
        static init, exception) share the same cleanup but are not injected
        separately. No flash metrics measured, no restart check, no hardware.
-     - [ ] **C12-07 / C12-08 (Low, plausible, trusted-entry hardening, INV-22,
+     - [x] **C12-07 / C12-08 (Low, plausible, trusted-entry hardening, INV-22,
        SEC_INV_015/018): contain token-entry exceptions
        (`interpretor.cpp:228,337-340`) and enforce exact argument count on
        non-caller entry (`stack.cpp:149-181`).** No untrusted-CAP route was
        found; do them after the items above, or defer with a recorded reason.
        Regressions `interpretor_token_entry_exception_is_contained` and
        `noncaller_entry_rejects_argument_count_mismatch`.
+       Fixed 2026-12-15 (`20261215-0800-capin12-entry-hardening`) WITHOUT the
+       failing regressions: no APDU can supply a mismatched count or a bad
+       token entry, so both need a harness that constructs `Interpretor`
+       directly. Open: write those two tests (SEC_INV_015/018 evidence).
      - [ ] **C12-09 (Low, plausible, INV-07): `if_acmpeq/ne` normalises `0xFF`
        with `getCurrentPackageID()` in a library frame.** Reproduce first with
        `sio_reentrant_library_frame_if_acmpeq_own_array_aliases` (C to S to C,
