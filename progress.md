@@ -51066,3 +51066,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Change: no code. Release-notes Windows line filled.
 - Validation: `tools/check-windows-results.py` on `pqc_20261215_122015.zip`, `pqcperf_20261215_125343.zip`, `jcmathlib_20261215_130127.zip` and `symmetric_20261215_130626.zip`: `CHECK:SUMMARY fail=0` each (the pqc zip also `PQC_SUPPORT:PASS rows=19`). All runs: chip `4CDA5BC1B136E46A`, firmware `611a5e2a…6d88`, jc32 CAP `5f19662d…f8f` (jcmathlib uses its own CAP), `boot_count` 1, chip reset `0x00010000`, `sw_error` 14 before and after, serial log without `TEST:FAIL`/FAULT. `all_20261215_132847` (unzipped folder, no ZIP): client log, CSV and serial log end at about 18:31; the client reports `0x8010002f` then `0x1b1` on the RSA-CRT 1984-bit PSS sign and prompts for a card re-insert; the capture script's `ReadLine` aborted. Measured 1,388 methods, a subset of the 1,933 of the earlier `6efec0c0` run (no extra ones). The user states the run was interrupted by a laptop shutdown. No `health-after` exists. In its CSV only `CryptoException_ILLEGAL_USE/VALUE` rows appear; the earlier jc305 `all` run had 6 "Invalid instruction" and 15 `UNKONWN_ERROR` rows, which the jc32 CAP no longer produces.
 - Result: all returned completed runs pass; the `all` run is a host-interrupted partial, not treated as a failure per the user. Not run: `delete` mode, reconnect timings, full jc305 comparison on Windows. Whether the partial `all` run suffices for the mixed performance campaign is the user's decision.
+
+## 20261215-5700-partial-all-accepted
+
+- Step-Id: `20261215-5700-partial-all-accepted`
+- Task: user decision "treat the partial all run as sufficient"
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: no code. Release notes and `TODO_v04.md` item 4 record that the partial Windows `all` run (`all_20261215_132847`, 1,388 of 1,933 measurements, host shutdown) is accepted for `36aa6d5a`.
+- Validation: none new; evidence is in `20261215-5600-candidate-windows-results-36aa6d5a`. The 545 methods after the interruption were never measured on this image.
+- Result: the mixed performance campaign is not an open gate for `36aa6d5a`.
