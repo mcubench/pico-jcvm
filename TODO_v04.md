@@ -198,8 +198,12 @@ images remains scoped to those images.
        directly. C12-08's count rule is now a pure helper with six unit
        checks (`20261215-1100-capin12-entry-count-test`, in
        `tests/unit/stack_frame_guards`); they pin the rule, not the wiring in
-       `Interpretor::run()`. Open: a direct-`Interpretor` test for the wiring
-       and for C12-07 (SEC_INV_015/018 evidence).
+       `Interpretor::run()`. C12-07 now has a failing regression
+       (`20261215-1700-capin12-token-entry-test`): `tests/integration/token_entry_exception_test.py`
+       through the test-hooks-only PC option `--test-token-entry P C M`; without the
+       containment the process aborts (SIGABRT), with it `runtime()` returns 6F00.
+       Open: the C12-08 wiring (method-offset entry with a mismatched count), which
+       the hook does not reach; SEC_INV_015/018 evidence on hardware.
      - [ ] **C12-09 (Low, plausible, INV-07): `if_acmpeq/ne` normalises `0xFF`
        with `getCurrentPackageID()` in a library frame.** Reproduce first with
        `sio_reentrant_library_frame_if_acmpeq_own_array_aliases` (C to S to C,

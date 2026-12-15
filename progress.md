@@ -50446,3 +50446,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: the review's INSTALL-success-then-failed-SELECT path is closed at INSTALL. Not checked: what SELECT did before the fix, the Q-side root record absence after the refusal (the test checks the P instance and clean DELETEs only), flash metrics (failure path only), hardware. The package is hand-built: the standard converter cannot produce it.
 - Decision: C12-03 done. Firmware changed; candidate `6efec0c0` evidence is void. Remaining open: the C12-07/C12-08 wiring test, the A-3 victim-state assertion.
 - Artifacts/logs: `artifacts/logs/foreign-applet-vpcd-*.log`
+
+## 20261215-1700-capin12-token-entry-test
+
+- Step-Id: `20261215-1700-capin12-token-entry-test`
+- Task: `CAPIN-12` C12-07 regression (`TODO_v04.md` P0 item 3)
+- When: not measured.
+- Model: `Claude Sonnet 5.5`
+- Change: a PC-only, `CHOUPI_ENABLE_TEST_HOOKS`-only option `--test-token-entry PACKAGE CLASS METHOD` in `choupi/src/main_pc.cpp` that calls `runtime()` from `starting_jcre()` and prints `VPCD:TEST_TOKEN_ENTRY status=XXXX`. New `tests/integration/token_entry_exception_test.py` and `tools/test-token-entry-exception`. No firmware change.
+- Validation: with `CHOUPI_ENABLE_TEST_HOOKS=ON tools/build-pc --profile max_crypto`: fix in place, 6F00 and exit 0 (PASS); containment replaced by a rethrow, the process aborts (rc -6, FAIL); source restored (`git diff` of `interpretor.cpp` empty). The default PC build was rebuilt afterwards. The first attempt called the hook before storage initialisation and crashed in `fs_exists`; moved after it.
+- Result: C12-07 has a discriminating regression. Not covered: the C12-08 mismatched-count wiring (no PC route reaches the method-offset entry with a bad count); hardware; ARM build (hook is PC-only, firmware sources unchanged in this commit).
+- Decision: C12-08 wiring stays open. No flash metrics.
+- Artifacts/logs: none beyond the test output.

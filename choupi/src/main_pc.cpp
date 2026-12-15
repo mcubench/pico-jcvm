@@ -91,6 +91,12 @@ uint8_t vpcd_package_id = 63;
 uint16_t vpcd_applet_class_index = 0xffff;
 bool vpcd_configured = false;
 bool vpcd_install_requested = false;
+#ifdef CHOUPI_ENABLE_TEST_HOOKS
+// CAPIN-12 C12-07: run the token entry runtime(package, class, method) once.
+bool test_token_entry_requested = false;
+unsigned test_token_entry[3] = {0, 0, 0};
+uint16_t runtime(uint8_t id_package, uint8_t id_class, uint8_t id_method);
+#endif
 bool vpcd_registry_resume_requested = false;
 bool pc_storage_initialization_failed = false;
 bool vpcd_package_loaded = false;
@@ -2000,6 +2006,20 @@ int main_pc(int argc, char *argv[]) {
         return EXIT_FAILURE;
       }
       rom_mask_filename = argv[++arg];
+#ifdef CHOUPI_ENABLE_TEST_HOOKS
+    } else if (option == "--test-token-entry") {
+      if (arg + 3 >= argc) {
+        std::fprintf(stderr,
+                     "ERROR: --test-token-entry requires PACKAGE CLASS METHOD\n");
+        return EXIT_FAILURE;
+      }
+      for (unsigned index = 0; index < 3; ++index) {
+        test_token_entry[index] =
+            static_cast<unsigned>(std::strtoul(argv[arg + 1 + index], nullptr, 0));
+      }
+      arg += 3;
+      test_token_entry_requested = true;
+#endif
     } else if (option == "--install") {
       vpcd_install_requested = true;
     } else if (option == "--install-params") {
@@ -2360,6 +2380,17 @@ int starting_jcre() {
                  "start card service\n");
     return 1;
   }
+
+#ifdef CHOUPI_ENABLE_TEST_HOOKS
+  if (test_token_entry_requested) {
+    const uint16_t status = runtime(static_cast<uint8_t>(test_token_entry[0]),
+                                    static_cast<uint8_t>(test_token_entry[1]),
+                                    static_cast<uint8_t>(test_token_entry[2]));
+    std::fprintf(stderr, "VPCD:TEST_TOKEN_ENTRY status=%04X\n",
+                 static_cast<unsigned>(status));
+    return 0;
+  }
+#endif
 
   bool installed = true;
   if (vpcd_install_requested) {
