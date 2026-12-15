@@ -50801,3 +50801,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: `36f0e140` itself still fails its per-commit metadata check (amending is not allowed); the record now exists in history.
 - Decision: none.
 - Artifacts/logs: none.
+
+## 20261215-4500-c12-01-instance-physical
+
+- Step-Id: `20261215-4500-c12-01-instance-physical`
+- Task: hardware regression for C12-01's INSTALL (instance AID) half
+- When: not measured.
+- Model: `Claude Sonnet 5.5`
+- Change: `tools/test-aid-namespace-physical` now also loads the lostatic client applet package (plain `gp --load`) after the tables library and requires `gp --create` with an instance AID equal to the ISD, the ROM package `A0000000620101`, the tables package and the client's own package to fail `0x6A80` and leave no instance under a reserved AID; a valid instance AID (`A00000015100DEAD`) must still install; cleanup deletes the instance and both packages. No firmware change.
+- Validation: 22A9DEAAA3D09795, `max_crypto` normal. Fixed firmware: all four `REFUSED ... sw=6A80`, `CONTROL_PASS`, `AID_NAMESPACE_PHYSICAL:PASS` (twice; UF2 sha256 `20c4a3a6c6a2332b2d8eadd9c1ff807be2f62e82915f46bf3516c8fcd37e3655` for the final one). With the INSTALL-side preflight (`aid_is_reserved(instance...) || cap_store_find_package(instance...)`) removed from `src/cap_load.cpp` in the working tree only, `cycle choupi` UF2 sha256 `517e1ef08a490e91e1a59cd537dad116eb8c8c7fb06039cdbbc4ceb19b75c36f`: all four colliding instances accepted, wrapper FAIL, the valid instance control passed; the wrapper's cleanup left the registry with the ISD only. Source restored with `git checkout`. One first run of the extended wrapper stopped silently after the identity line because `read` returned 1 on a file without a trailing newline under `set -e`; fixed in the same file.
+- Result: hardware red/green for the C12-01 instance cases on one token. The red run did not need a storage wipe this time (the wrapper's cleanup removed what was created), unlike the LOAD-half red run. Not covered: DELETE or SELECT of an ambiguous AID on hardware; other tokens.
+- Decision: the wrapper's header comment was updated for the INSTALL half; 22A9 runs a normal fixed image with no packages.
+- Artifacts/logs: `artifacts/logs/aid-namespace-physical-20261215T074104Z.log` (red), the log of the final green run in the same directory.

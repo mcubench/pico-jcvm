@@ -2,8 +2,10 @@
 # CAPIN-12 C12-01 physical regression (LOAD half): a package whose AID equals the
 # ISD AID or a ROM package AID must be refused (6A80) and store nothing. Control:
 # the unmodified tables library loads. Images are raw load code through
-# RawLoadCodeProbe, the tables Header AID patched to the same length. The
-# instance-AID cases of aid_namespace_collisions_vpcd_test.py are not covered here.
+# RawLoadCodeProbe, the tables Header AID patched to the same length. INSTALL half:
+# with the tables library and the client applet package loaded, an instance AID
+# equal to the ISD, a ROM package, the tables package or the client's own package
+# must be refused (6A80) and leave no instance; a valid instance AID still installs.
 # WARNING: on firmware WITHOUT the C12-01 fix the two reserved-AID images load (9000)
 # and stay on the card; the cleanup removes only the control package, and deleting
 # a package stored under the ISD AID is ambiguous. Recover with an empty-card
@@ -16,6 +18,8 @@ reader="$1"
 gp_jar="${repo_root}/.local-toolchain/globalplatformpro/tool/target/gp.jar"
 build_dir="${repo_root}/build/aid-namespace-physical"
 tables_aid=A00000015100000A
+client_cap="${repo_root}/build/load-only-static-fixture/client-cap/lostatic/client/javacard/client.cap"
+good_instance=A00000015100DEAD
 mkdir -p "${build_dir}/classes" "${repo_root}/artifacts/logs"
 log="${repo_root}/artifacts/logs/aid-namespace-physical-$(date -u +%Y%m%dT%H%M%SZ).log"
 exec > >(tee "${log}") 2>&1
@@ -44,7 +48,12 @@ assert code.count(aid) >= 1
 (out / "isd.bin").write_bytes(code.replace(aid, bytes.fromhex("A000000151000000"), 1))
 # framework.service, the eight-byte ROM AID the VPCD test uses
 (out / "rom.bin").write_bytes(code.replace(aid, bytes.fromhex("A000000062010101"), 1))
+import pc_vpcd_multipackage_test as vpcd
+_, client_aid, applets = vpcd.load_code(t.BUILD / "client-cap/lostatic/client/javacard/client.cap")
+(out / "client_aid.txt").write_text(client_aid.hex().upper() + " " + applets[0].hex().upper() + "\n")
 PY
+read -r client_aid client_applet < "${build_dir}/client_aid.txt"
+[[ -s "${client_cap}" ]] || die "client CAP not found"
 "${repo_root}/tools/env" javac -cp "${gp_jar}" -d "${build_dir}/classes" \
   "${repo_root}/tests/hardware/RawLoadCodeProbe.java"
 probe=("${repo_root}/tools/env" java -cp "${build_dir}/classes:${gp_jar}" RawLoadCodeProbe "${reader}")
@@ -53,8 +62,13 @@ cleanup() {
   local rc=$?
   trap - EXIT INT TERM
   (( rc == 0 )) || status=1
+  for aid in "${good_instance}" "${client_aid:-}"; do
+    [[ -n "${aid}" ]] && if listed "^(APP|PKG): ${aid}"; then timeout 60 "${gp[@]}" --delete "${aid}" --force || status=1; fi
+  done
   if listed "^PKG: ${tables_aid}"; then timeout 60 "${gp[@]}" --delete "${tables_aid}" --force || status=1; fi
-  if listed "^PKG: ${tables_aid}"; then echo "AID_NAMESPACE_PHYSICAL:FAIL ${tables_aid} remains after cleanup"; status=1; fi
+  for aid in "${tables_aid}" "${client_aid:-NONE}"; do
+    if listed "^PKG: ${aid}"; then echo "AID_NAMESPACE_PHYSICAL:FAIL ${aid} remains after cleanup"; status=1; fi
+  done
   (( status == 0 )) && echo "AID_NAMESPACE_PHYSICAL:PASS log=${log}" || echo "AID_NAMESPACE_PHYSICAL:FAIL log=${log}"
   exit "${status}"
 }
@@ -66,4 +80,24 @@ trap 'exit 130' INT TERM
 if listed "^PKG: A000000062010101"; then echo "AID_NAMESPACE_PHYSICAL:FAIL a ROM-AID package was stored"; status=1; fi
 "${probe[@]}" "${tables_aid}" 9000 "${build_dir}/control.bin" || status=1
 if ! listed "^PKG: ${tables_aid}"; then echo "AID_NAMESPACE_PHYSICAL:FAIL control package not listed"; status=1; fi
+# INSTALL half: the client package loads, then colliding instance AIDs are refused.
+timeout 90 "${gp[@]}" --load "${client_cap}" || { echo "AID_NAMESPACE_PHYSICAL:FAIL client CAP did not load"; status=1; }
+for pair in "ISD:A000000151000000" "ROM:A0000000620101" "tables-package:${tables_aid}" "own-package:${client_aid}"; do
+  label="${pair%%:*}"; instance="${pair#*:}"
+  if timeout 90 "${gp[@]}" --create "${instance}" --applet "${client_applet}" --package "${client_aid}" > "${build_dir}/create-${label}.txt" 2>&1; then
+    cat "${build_dir}/create-${label}.txt"
+    echo "AID_NAMESPACE_PHYSICAL:FAIL instance AID equal to ${label} was accepted"; status=1
+  elif grep -q "0x6A80" "${build_dir}/create-${label}.txt"; then
+    echo "AID_NAMESPACE_PHYSICAL:REFUSED instance equal to ${label} sw=6A80"
+  else
+    cat "${build_dir}/create-${label}.txt"
+    echo "AID_NAMESPACE_PHYSICAL:FAIL instance equal to ${label} failed with another status"; status=1
+  fi
+done
+if listed "^APP: A000000062010[01]"; then echo "AID_NAMESPACE_PHYSICAL:FAIL an instance was stored under a reserved AID"; status=1; fi
+if timeout 90 "${gp[@]}" --create "${good_instance}" --applet "${client_applet}" --package "${client_aid}"; then
+  echo "AID_NAMESPACE_PHYSICAL:CONTROL_PASS a valid instance AID installs"
+else
+  echo "AID_NAMESPACE_PHYSICAL:FAIL a valid instance AID was refused"; status=1
+fi
 exit "${status}"
