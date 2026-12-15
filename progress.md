@@ -51097,3 +51097,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `tools/check-windows-results.py` on `delete_20261215_212016.zip` and `campaign_20261215_212010.zip` (the campaign contains the same delete run plus reconnect): `CHECK:SUMMARY fail=0` each. Delete run on `4CDA5BC1B136E46A`, UF2 `611a5e2a…6d88`, jc32 CAP: client exit 0, `boot_count` 1, `sw_error` 14 before and after, no serial fault, GPPro uninstall 4.145 s (under the 10 s limit), registry ISD-only after. Reconnect: 3 cold replugs, ISD SELECT `9000`, total from PnP arrival 387.3, 308.4 and 323.8 ms, image `611a5e2a…`.
 - Result: both items the user had waived were run anyway and pass. Not run: full jc305 comparison on Windows (waived).
 - Artifacts/logs: `build/external-tests/pico-jcvm-max_crypto-arm-pico2-36aa6d5a_20261215/results/{delete_20261215_212016,campaign_20261215_212010}.zip`
+
+## 20261215-6000-sec-inv-001-002-evidence
+
+- Step-Id: `20261215-6000-sec-inv-001-002-evidence`
+- Task: user request, append the drafted evidence lines to `SEC_INV_001` and `SEC_INV_002`
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: `security/requirements.yaml` gains two `Agent draft 2026-12-15` evidence entries on each of the two invariants. `status` unchanged (`fail`); the independent reviewer or the user sets it. `security/DASHBOARD.md` regenerated, unchanged.
+- Validation: `tools/security-requirements check` 0 errors before and after `dashboard`.
+- Result: evidence recorded; sign-off still open.

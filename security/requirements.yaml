@@ -27,6 +27,21 @@ requirements:
     array in the library static and then throws is refused (INSTALL 6A80), leaves no instance, and the static keeps
     its previous value. tools/test-same-cap-library-static-vpcd 9/0 and tools/test-same-cap-library-static-physical
     on 22A9 (18/18 APDUs, cleanup PASS) (20261211-0420-a1-failed-install-rollback).'
+  - 'Agent draft 2026-12-15 (status not changed): review vector 8070 (finding #1, the service reading the client''s byte[]
+    through a library static) now expects and gets SecurityException 7101 in the cross-AID review suite
+    (tests/integration/sio_cross_aid_vpcd_test.py, SIO_CROSS_AID_REVIEW_CASES=1 tools/test-sio-cross-aid-vpcd, 19/19 on 6efec0c0
+    including 807F04..07: A-3 positive control, library-frame store into a client-owned field, reference equality, cross-applet
+    read of a library-stored holder denied 8C01). RTK3-G01 fixes A-1..A-5 (SIO identity, array gate, acquisition root return,
+    putstatic gate, aborted-transaction array restore) are committed; the independent review is the Kimi session RTK3-G01
+    review (docs/review_rt_kimik3_20261213.md), which the maintainer counts as the independent review.'
+  - 'Agent draft 2026-12-15 (status not changed): candidate 36aa6d5a on 07E74C5D7A038DEC (clean-checkout empty-card normal
+    max_crypto, UF2 611a5e2a8c52ad26a615e233d64b05a5d5a04511b7ba14fb24138fbaf76c6d88): tools/test-security-unit --tier physical
+    25 runners pass (24 at first run, descriptor-class-refs after a fixture fix), SIO review mode 18/18 with cleanup PASS,
+    64/65-frame batch 6/6 (20261215-5400-campaign-36aa6d5a, log build/clean-checkout-36aa6d5a/build/tests/security-unit/).
+    Discrimination: the library-frame cases fail when A-1, A-2 and A-4 are reverted together (40cf9fe8) and the A-3 case fails
+    without its fix (8d89292d); no single-layer red test exists for A-1, A-2 or A-4. Not covered: review candidates 1, 2 and 4
+    stay unconfirmed (controls pass, no red test; 20261214-3700-rtk3-subagent-review), the hostile multi-applet matrix was not
+    run on a clean-checkout image, and the Kimi review of the later C12R2 fixes is pending.'
   owner: independent reviewer agent 2026-11-30
   planned_fix: 'Fix planned 2026-12-06, plan item A1 in docs/fix_plan_review_20261206.md. Pointer only, not evidence or a status change.'
 - id: SEC_INV_002
@@ -55,6 +70,21 @@ requirements:
     array in the library static and then throws is refused (INSTALL 6A80), leaves no instance, and the static keeps
     its previous value. tools/test-same-cap-library-static-vpcd 9/0 and tools/test-same-cap-library-static-physical
     on 22A9 (18/18 APDUs, cleanup PASS) (20261211-0420-a1-failed-install-rollback).'
+  - 'Agent draft 2026-12-15 (status not changed): review vector 8070 (finding #1, the service reading the client''s byte[]
+    through a library static) now expects and gets SecurityException 7101 in the cross-AID review suite
+    (tests/integration/sio_cross_aid_vpcd_test.py, SIO_CROSS_AID_REVIEW_CASES=1 tools/test-sio-cross-aid-vpcd, 19/19 on 6efec0c0
+    including 807F04..07: A-3 positive control, library-frame store into a client-owned field, reference equality, cross-applet
+    read of a library-stored holder denied 8C01). RTK3-G01 fixes A-1..A-5 (SIO identity, array gate, acquisition root return,
+    putstatic gate, aborted-transaction array restore) are committed; the independent review is the Kimi session RTK3-G01
+    review (docs/review_rt_kimik3_20261213.md), which the maintainer counts as the independent review.'
+  - 'Agent draft 2026-12-15 (status not changed): candidate 36aa6d5a on 07E74C5D7A038DEC (clean-checkout empty-card normal
+    max_crypto, UF2 611a5e2a8c52ad26a615e233d64b05a5d5a04511b7ba14fb24138fbaf76c6d88): tools/test-security-unit --tier physical
+    25 runners pass (24 at first run, descriptor-class-refs after a fixture fix), SIO review mode 18/18 with cleanup PASS,
+    64/65-frame batch 6/6 (20261215-5400-campaign-36aa6d5a, log build/clean-checkout-36aa6d5a/build/tests/security-unit/).
+    Discrimination: the library-frame cases fail when A-1, A-2 and A-4 are reverted together (40cf9fe8) and the A-3 case fails
+    without its fix (8d89292d); no single-layer red test exists for A-1, A-2 or A-4. Not covered: review candidates 1, 2 and 4
+    stay unconfirmed (controls pass, no red test; 20261214-3700-rtk3-subagent-review), the hostile multi-applet matrix was not
+    run on a clean-checkout image, and the Kimi review of the later C12R2 fixes is pending.'
   owner: independent reviewer agent 2026-11-30
   planned_fix: 'Fix planned 2026-12-06, plan item A1 in docs/fix_plan_review_20261206.md. Pointer only, not evidence or a status change.'
 - id: SEC_INV_003
