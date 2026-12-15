@@ -111,14 +111,18 @@ rules. Requirements document `INV-NN` maps to `SEC_INV_0NN`. Use the
   require it again for that candidate (user decision, 2026-12-14). Ask the
   user before reopening it if the firmware changes.
 
-## External test CAP
+## Test CAP selection
 
-- External (Windows and user-run) packages install `applet-jc32.cap`
-  (JCAlgTest 1.8.6/jc32) in every mode by default, because long runs with the
-  jc305 CAP report errors on PQC algorithms. The 1.8.5/jc305 `applet.cap` stays
-  in the package and is selected only with `PICO_JCVM_RUN_CAP=jc305`
-  (user decision, 2026-12-15, replaces the 2026-11-25 "beside, never instead
-  of" rule for these packages).
+- Development on the physical tokens in this repo uses the JCAlgTest 1.8.5
+  jc305 CAP (`AlgTest_v1.8.5_jc305.cap`, fixture `jcalgtest.cap.1.8.5`).
+- PQC extensions are tested with the 1.8.6 jc32 CAP
+  (`AlgTest_v1.8.6_jc32.cap`, fixture `jcalgtest.cap.1.8.6-jc32`).
+- External Windows packages install `applet-jc32.cap` in every mode, including
+  the long runs (`all`, `symmetric`, `delete`), because the jc305 CAP reports
+  errors on PQC algorithms there. `PICO_JCVM_RUN_CAP=jc305` selects the
+  package's `applet.cap` instead.
+  (User decision, 2026-12-15; replaces the 2026-11-25 "beside, never instead
+  of" rule for external packages.)
 
 ## Validation suites
 
