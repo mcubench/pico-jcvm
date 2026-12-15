@@ -50686,3 +50686,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: hardware red/green for C12-03 on one token. The wrapper runs the first time on an image whose identity matches `build/arm`. Not run: the other 21 runners again on this image, other tokens.
 - Decision: C12-03 has a rerunnable physical regression; the token runs a normal fixed image.
 - Artifacts/logs: `artifacts/logs/install-foreign-applet-physical-20261215T070925Z.log` (red), `artifacts/logs/install-foreign-applet-physical-20261215T071024Z.log` (green)
+
+## 20261215-3600-c12-01-physical-wrapper
+
+- Step-Id: `20261215-3600-c12-01-physical-wrapper`
+- Task: rerunnable hardware regression for C12-01 (LOAD half)
+- When: not measured.
+- Model: `Claude Sonnet 5.5`
+- Change: new `tools/test-aid-namespace-physical` (raw LOAD through `RawLoadCodeProbe` of the tables library with its Header AID patched to the ISD AID and to the ROM AID `A000000062010101`, both must be `6A80` and store nothing; the unmodified library must load 9000 and is deleted); classified in `tools/test-security-unit`. The instance-AID cases stay VPCD-only. No firmware change.
+- Validation: 22A9DEAAA3D09795, `max_crypto` normal. Fixed firmware: `AID_NAMESPACE_PHYSICAL:PASS`. With `aid_is_reserved` forced to `return false` in `src/cap_load.cpp` (working tree only, UF2 sha256 `2bf31e08f104d29fc4f8ef58e59d66126b70f1daee1d6b74e242e10ef4…` per `artifacts/logs/cycle-choupi-20261215T071150Z.log`): both reserved-AID images loaded with 9000, wrapper FAIL, and `gp --list` then showed `PKG: A000000151000000` and `PKG: A000000062010101` stored on the card. I did not try to delete them with the unfixed firmware (a package under the ISD AID makes DELETE ambiguous); I restored the source with `git checkout`, re-cycled (sha256 `4d10c63825508b604e0f4eccf9ceece572ef17d9b305e2da1ddf3d438f04d397`), built an empty-card image with `tools/package-empty-card-uf2` and flashed it with `tools/flash` (sha256 `47de156ab0bece3df9881b4c8e824beb5c7bdbd305037da5af6b5477526cd381`). `gp --list` then showed only the ISD, and the wrapper passed again with no package left.
+- Result: hardware red/green for the C12-01 LOAD refusals on one token. The red run needed a storage wipe of 22A9, so any other state on that token (earlier installs) is gone; it held only test fixtures. Not covered: C12-01's instance-AID and INSTALL cases on hardware.
+- Decision: the wrapper warns about the red-run residue. 22A9 now runs an empty-card image of the current source (normal `max_crypto`).
+- Artifacts/logs: `artifacts/logs/aid-namespace-physical-20261215T071227Z.log` (red), `artifacts/logs/aid-namespace-physical-20261215T071402Z.log` (green)

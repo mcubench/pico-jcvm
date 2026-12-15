@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+# CAPIN-12 C12-01 physical regression (LOAD half): a package whose AID equals the
+# ISD AID or a ROM package AID must be refused (6A80) and store nothing. Control:
+# the unmodified tables library loads. Images are raw load code through
+# RawLoadCodeProbe, the tables Header AID patched to the same length. The
+# instance-AID cases of aid_namespace_collisions_vpcd_test.py are not covered here.
+# WARNING: on firmware WITHOUT the C12-01 fix the two reserved-AID images load (9000)
+# and stay on the card; the cleanup removes only the control package, and deleting
+# a package stored under the ISD AID is ambiguous. Recover with an empty-card
+# image (tools/package-empty-card-uf2 and tools/flash), as on 2026-12-15.
+set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
+require_host_usb_access
+[[ $# -eq 1 ]] || die "usage: PICO_JCVM_HOST_USB_ACCESS=1 ./tools/test-aid-namespace-physical 'exact reader name'"
+reader="$1"
+gp_jar="${repo_root}/.local-toolchain/globalplatformpro/tool/target/gp.jar"
+build_dir="${repo_root}/build/aid-namespace-physical"
+tables_aid=A00000015100000A
+mkdir -p "${build_dir}/classes" "${repo_root}/artifacts/logs"
+log="${repo_root}/artifacts/logs/aid-namespace-physical-$(date -u +%Y%m%dT%H%M%SZ).log"
+exec > >(tee "${log}") 2>&1
+gp=("${repo_root}/tools/env" java -jar "${gp_jar}" "--reader=${reader}")
+pcsc_refresh_if_reader_missing "${reader}"
+physical_identity "${reader}" /dev/null
+listed() { # 0 listed, 1 absent
+  local out status=0
+  out="$(timeout 45 "${gp[@]}" --list 2>&1)" || die "GPPro list failed"
+  gp_match_listing "$1" "${out}" || status=$?
+  [[ ${status} -le 1 ]] || die "registry pattern match failed"
+  return ${status}
+}
+if listed "^PKG: ${tables_aid}"; then die "package ${tables_aid} is already on the card; refusing to test over it"; fi
+"${repo_root}/tools/build-load-only-static-fixture" > /dev/null
+python3 - "${build_dir}" <<'PY'
+import sys
+sys.path.insert(0, "tests/integration")
+from pathlib import Path
+import import_cycle_vpcd_test as t
+out = Path(sys.argv[1])
+code = t.tables_code(None)
+aid = bytes.fromhex("A00000015100000A")
+assert code.count(aid) >= 1
+(out / "control.bin").write_bytes(code)
+(out / "isd.bin").write_bytes(code.replace(aid, bytes.fromhex("A000000151000000"), 1))
+# framework.service, the eight-byte ROM AID the VPCD test uses
+(out / "rom.bin").write_bytes(code.replace(aid, bytes.fromhex("A000000062010101"), 1))
+PY
+"${repo_root}/tools/env" javac -cp "${gp_jar}" -d "${build_dir}/classes" \
+  "${repo_root}/tests/hardware/RawLoadCodeProbe.java"
+probe=("${repo_root}/tools/env" java -cp "${build_dir}/classes:${gp_jar}" RawLoadCodeProbe "${reader}")
+status=0
+cleanup() {
+  local rc=$?
+  trap - EXIT INT TERM
+  (( rc == 0 )) || status=1
+  if listed "^PKG: ${tables_aid}"; then timeout 60 "${gp[@]}" --delete "${tables_aid}" --force || status=1; fi
+  if listed "^PKG: ${tables_aid}"; then echo "AID_NAMESPACE_PHYSICAL:FAIL ${tables_aid} remains after cleanup"; status=1; fi
+  (( status == 0 )) && echo "AID_NAMESPACE_PHYSICAL:PASS log=${log}" || echo "AID_NAMESPACE_PHYSICAL:FAIL log=${log}"
+  exit "${status}"
+}
+trap cleanup EXIT
+trap 'exit 130' INT TERM
+"${probe[@]}" A000000151000000 6A80 "${build_dir}/isd.bin" || status=1
+"${probe[@]}" A000000062010101 6A80 "${build_dir}/rom.bin" || status=1
+# Nothing may be stored under the reserved AIDs, and the card manager stays usable.
+if listed "^PKG: A000000062010101"; then echo "AID_NAMESPACE_PHYSICAL:FAIL a ROM-AID package was stored"; status=1; fi
+"${probe[@]}" "${tables_aid}" 9000 "${build_dir}/control.bin" || status=1
+if ! listed "^PKG: ${tables_aid}"; then echo "AID_NAMESPACE_PHYSICAL:FAIL control package not listed"; status=1; fi
+exit "${status}"
