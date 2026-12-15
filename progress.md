@@ -50734,3 +50734,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: hardware red/green for C12-02 on one token. Not covered: C12-05 on hardware (needs a CAP with two classes sharing a Descriptor class reference), other tokens.
 - Decision: the token runs a normal fixed image.
 - Artifacts/logs: `artifacts/logs/static-array-initializer-physical-20261215T071826Z.log` (red), `artifacts/logs/static-array-initializer-physical-20261215T071921Z.log` (green)
+
+## 20261215-4000-c12-05-physical-attempt
+
+- Step-Id: `20261215-4000-c12-05-physical-attempt`
+- Task: hardware regression for C12-05
+- When: not measured.
+- Model: `Claude Sonnet 5.5`
+- Change: `TODO_v04.md` note only; the wrapper I wrote was not kept (not committed).
+- Validation: 22A9DEAAA3D09795, `max_crypto` normal. Wrapper using the `contract` library: mutation A (Descriptor class 1 given class 0's reference) and mutation B (class 3 given class 1's reference, both classes have the same flags and no interfaces, fields or methods). With the fixed firmware both `RAW_LOAD:PASS sw=6A80`, control 9000. With `git show 665bd60d -- choupi/src/jc_handlers/jc_cap.cpp | git apply -R` (working tree only; `cycle choupi` UF2 sha256 `37a16770e9c77ba807a9f37caed875fa87ef2192d1572d75c4514be1072295b5`): both still `6A80`, wrapper PASS. Source restored with `git checkout`; `cycle choupi` UF2 sha256 `29d74ec0ab5936a6dd13f0f53974a4078102f715b99f570497af66d173c0ba7a`.
+- Result: neither mutation isolates the duplicate-reference check on hardware, so I have no hardware regression for C12-05. I did not find which validator refuses them (ordering of the references is my guess, not checked). Not tried: a CAP in which the duplicate keeps ascending order and every other per-class field equal, which the unit test builds synthetically.
+- Decision: C12-05 stays covered by `tests/unit/cap_parser` only. The token runs a normal fixed image.
+- Artifacts/logs: `artifacts/logs/descriptor-class-refs-physical-20261215T072055Z.log`, `artifacts/logs/descriptor-class-refs-physical-20261215T072114Z.log` (both pass without the fix)
