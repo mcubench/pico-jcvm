@@ -50698,3 +50698,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: hardware red/green for the C12-01 LOAD refusals on one token. The red run needed a storage wipe of 22A9, so any other state on that token (earlier installs) is gone; it held only test fixtures. Not covered: C12-01's instance-AID and INSTALL cases on hardware.
 - Decision: the wrapper warns about the red-run residue. 22A9 now runs an empty-card image of the current source (normal `max_crypto`).
 - Artifacts/logs: `artifacts/logs/aid-namespace-physical-20261215T071227Z.log` (red), `artifacts/logs/aid-namespace-physical-20261215T071402Z.log` (green)
+
+## 20261215-3700-hash-completion
+
+- Step-Id: `20261215-3700-hash-completion`
+- Task: complete a truncated hash in `20261215-3600-c12-01-physical-wrapper`
+- When: not measured.
+- Model: `Claude Sonnet 5.5`
+- Change: `progress.md` only.
+- Validation: `grep -o 'sha256=[0-9a-f]*' artifacts/logs/cycle-choupi-20261215T071150Z.log`.
+- Result: the unfixed-firmware image used for the C12-01 red run has UF2 sha256 `2bf31e08f104d29fc4f8ef58e59d66126b70f1daee1d6b74e242e10ef46dc82c`. The earlier entry gave only a prefix and I had not looked the full value up when I said the log completes it.
+- Decision: none.
+- Artifacts/logs: `artifacts/logs/cycle-choupi-20261215T071150Z.log`
