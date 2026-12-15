@@ -272,7 +272,7 @@ requirements:
     families are only ones whose features the profile does not enable. ARM normal cycle on 22A9 PASS (UF2
     94e3f317...ecec), physical transaction 42/0 (20261211-0515-kat-missing-hook-fails-closed).'
   owner: independent reviewer agent 2026-11-30
-  planned_fix: 'Fix planned 2026-12-06, plan item B12 in docs/fix_plan_review_20261206.md. Pointer only, not evidence or a status change.'
+  planned_fix: 'Fix planned 2026-12-06, plan item B12 in docs/fix_plan_review_20261206.md. Pointer only, not evidence or a status change. Pointer only, not evidence or a status change: regressions added 2026-12-15 (progress.md 20261215-1700-capin12-token-entry-test: tests/integration/token_entry_exception_test.py (test-hooks build)).'
 - id: SEC_INV_016
   kind: invariant
   section: Security specification — invariants
@@ -349,7 +349,7 @@ requirements:
     (20261211-1355-capin01-lookup-framing). The isolated parser test passes 7/7
     after the fix, and the unchanged JCAlgTest CAP selects after a normal ARM cycle.'
   owner: independent reviewer agent 2026-11-30
-  planned_fix: 'Fix planned 2026-12-06, plan item B2 and B11 in docs/fix_plan_review_20261206.md. Pointer only, not evidence or a status change.'
+  planned_fix: 'Fix planned 2026-12-06, plan item B2 and B11 in docs/fix_plan_review_20261206.md. Pointer only, not evidence or a status change. Pointer only, not evidence or a status change: regressions added 2026-12-15 (progress.md 20261215-1900-capin12-entry-count-wiring: tests/integration/entry_argument_count_vpcd_test.py (test-hooks build)).'
 - id: SEC_INV_019
   kind: invariant
   section: Security specification — invariants
@@ -364,7 +364,7 @@ requirements:
     (artifacts/logs/sio-cross-aid-physical-20261130T121448Z.log); commits 0814a0b0, 846c1c22). Missing:
     #1/#19 static ownership and cache stay wrong across contexts.'
   owner: independent reviewer agent 2026-11-30
-  planned_fix: 'Fix planned 2026-12-06, plan item B3 in docs/fix_plan_review_20261206.md. Pointer only, not evidence or a status change.'
+  planned_fix: 'Fix planned 2026-12-06, plan item B3 in docs/fix_plan_review_20261206.md. Pointer only, not evidence or a status change. Pointer only, not evidence or a status change: regressions added 2026-12-15 (progress.md 20261215-0200-capin12-aid-namespace, 20261215-1600-capin12-foreign-applet and the C12-04 entry: tests/integration/aid_namespace_collisions_vpcd_test.py, install_foreign_applet_package_vpcd_test.py, load_publish_failure_vpcd_test.py).'
 - id: SEC_INV_020
   kind: invariant
   section: Security specification — invariants

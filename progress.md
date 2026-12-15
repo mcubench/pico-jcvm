@@ -50578,3 +50578,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: the draft no longer implies `6efec0c0` equals the code on `main`. Not done: filling any `TBD`, re-designating, the `security/requirements.yaml` evidence for the new regressions (applicability and fix status are the user's/reviewer's to set).
 - Decision: unchanged: the candidate designation stays with the user.
 - Artifacts/logs: none.
+
+## 20261215-2700-requirements-pointers
+
+- Step-Id: `20261215-2700-requirements-pointers`
+- Task: point the security requirements at the new CAPIN-12 regressions (`AGENTS.md` security validation)
+- When: not measured.
+- Model: `Claude Sonnet 5.5`
+- Change: `security/requirements.yaml` only: a "pointer only, not evidence or a status change" sentence appended to `planned_fix` of `SEC_INV_019` (aid-namespace, foreign-applet and load-publish-failure tests), `SEC_INV_015` (token-entry test) and `SEC_INV_018` (entry-argument-count test). No status, applicability or evidence field touched.
+- Validation: `tools/security-requirements check` 0 errors; `tools/security-requirements dashboard` run, `security/DASHBOARD.md` unchanged.
+- Result: the requirement records now name the rerunnable tests. They are not evidence of a pass or partial status: the independent reviewer or the user sets that, and those tests are VPCD or test-hook only for most items.
+- Decision: no status changes by me.
+- Artifacts/logs: none.
