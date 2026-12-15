@@ -50506,3 +50506,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: records only. No firmware change.
 - Decision: the original line is left in place because history is not rewritten.
 - Artifacts/logs: none.
+
+## 20261215-2100-rtk3-a4-caller-audit
+
+- Step-Id: `20261215-2100-rtk3-a4-caller-audit`
+- Task: `RTK3-G01` A-4 `setPersistentRef` hardening (`TODO_v04.md` P0 item 2)
+- When: not measured.
+- Model: `Claude Sonnet 5.5`
+- Change: `TODO_v04.md` only; no source or test change.
+- Validation: `grep` of every `setPersistentRef(` call in `choupi/src`: `bc_static.cpp:356` (explicit owner, gated by the A-4 check above it, `8540692a`, discriminating with A-1/A-2 per `20261215-1400-rtk3-discrimination-check`) and `vm_cap_initialization.cpp:114` (3-argument overload, install-time). No build or run.
+- Result: a blanket owner/heap check in the shared function has no reachable caller it would add protection for, and would refuse install-time initialisation (the earlier reverted attempt). Item marked done by audit; this is my judgment, not the independent reviewer's, so the reviewer or user can reopen it. Not checked: that the install-time path cannot be reached with a hostile owner label (the 3-argument overload derives the owner from the static's own package).
+- Decision: no firmware change.
+- Artifacts/logs: none.

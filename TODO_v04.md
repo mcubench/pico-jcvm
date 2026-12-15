@@ -88,7 +88,7 @@ images remains scoped to those images.
        A-3: consume the owner-qualified root return in acquisition and
        reject a non-current owner before server-heap resolution or proxy
        registration (`main.cpp:2481-2522`).
-     - [ ] **A-2 + A-4: owner and heap as one decision.** Array bytecodes
+     - [x] **A-2 + A-4: owner and heap as one decision.** (2026-12-15, `20261215-2100-rtk3-a4-caller-audit`: every caller of `Static_Handler::setPersistentRef` audited. The explicit-owner overload has one caller, `bc_putstatic_a`, which has the A-4 gate (`8540692a`); the 3-argument overload has one caller, install-time static initialisation in `vm_cap_initialization.cpp`, which must not be gated by the active applet. A check inside the shared function would duplicate the gate and is the one that failed every INSTALL, so none was added. Reopen if a second explicit-owner caller appears or the reviewer wants the defence in depth anyway.) Array bytecodes
        must resolve an explicit package-owned reference in its owner's heap
        or require active-applet ownership (`stack.cpp:486-501`,
        `bc_array_access.cpp`). `Static_Handler::setPersistentRef` must
