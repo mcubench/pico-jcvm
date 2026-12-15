@@ -125,6 +125,10 @@ bool descriptor_class_refs_match_class_records(
   }
   if (class_info_count != descriptor_class_count) return false;
 
+  // CAPIN-12 C12-05: equal counts and valid record starts are not enough; two
+  // Descriptor records naming one Class record would leave another undescribed.
+  // The count is a u1, so at most 255 references are kept.
+  uint16_t class_refs[UINT8_MAX];
   size_t offset = 1;
   for (size_t index = 0; index < descriptor_class_count; ++index) {
     if (descriptor_size - offset < 9) return false;
@@ -134,6 +138,10 @@ bool descriptor_class_refs_match_class_records(
          static_cast<uint8_t>(1u << (class_ref & 7))) == 0) {
       return false;
     }
+    for (size_t earlier = 0; earlier < index; ++earlier) {
+      if (class_refs[earlier] == class_ref) return false;
+    }
+    class_refs[index] = class_ref;
 
     const size_t interfaces = descriptor[offset + 4];
     const size_t fields = read_be16(descriptor + offset + 5);

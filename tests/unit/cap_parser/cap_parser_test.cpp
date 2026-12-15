@@ -254,6 +254,42 @@ void test_class_component_21() {
            minor == 2 ? "descriptor_class22_signature_pool_reference_rejected"
                       : "descriptor_class23_signature_pool_reference_rejected");
   }
+
+  // CAPIN-12 C12-05: two Descriptor records must not name the same Class
+  // record, even though the counts match and each reference is a record start.
+  for (const uint8_t minor : {uint8_t{1}, uint8_t{2}, uint8_t{3}}) {
+    const std::vector<uint8_t> header = {
+        1, 0, 16, 0, 0, 0, 0, minor, 2, 0, 0, 0, 5,
+        1, 2, 3, 4, 5, 0};
+    std::vector<uint8_t> record = {0, 0xff, 0xff, 0, 0xff, 0, 0, 0, 0, 0};
+    if (minor == 3) record.push_back(0); // Empty public token mapping.
+    const uint8_t record_size = static_cast<uint8_t>(record.size());
+    // CAP 2.1 has no signature pool, so its first record starts at offset 0.
+    const uint8_t base = minor == 1 ? 0 : 2;
+    std::vector<uint8_t> class_component = {
+        6, 0, static_cast<uint8_t>(base + 2 * record_size)};
+    if (minor != 1) class_component.insert(class_component.end(), {0, 0});
+    class_component.insert(class_component.end(), record.begin(), record.end());
+    class_component.insert(class_component.end(), record.begin(), record.end());
+    const auto build = [&](const uint8_t second_reference) {
+      const std::vector<uint8_t> descriptor = {
+          11, 0, 21, 2,
+          0, 0, 0, base, 0, 0, 0, 0, 0,
+          1, 0, 0, second_reference, 0, 0, 0, 0, 0,
+          0, 0};
+      std::vector<uint8_t> cap = header;
+      cap.insert(cap.end(), descriptor.begin(), descriptor.end());
+      cap.insert(cap.end(), class_component.begin(), class_component.end());
+      return cap; // Descriptor first: the order the review used.
+    };
+    const auto distinct = build(static_cast<uint8_t>(base + record_size));
+    const auto duplicate = build(base);
+    const std::string version = std::to_string(minor);
+    expect(parses(distinct.data(), static_cast<uint16_t>(distinct.size())),
+           ("descriptor_two_classes_distinct_refs_parse_2" + version).c_str());
+    expect(!parses(duplicate.data(), static_cast<uint16_t>(duplicate.size())),
+           ("descriptor_class_refs_must_be_bijective_2" + version).c_str());
+  }
 }
 
 void test_type_descriptor_grammar() {

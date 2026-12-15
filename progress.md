@@ -50302,3 +50302,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: the review's omitted-token mutation is refused at LOAD. Not run: `test-interface-only-library-vpcd` and `test-rmi-external-link-vpcd` (need PC/SC host access), `cycle choupi`/hardware, flash metrics (LOAD-time validation only).
 - Decision: firmware changed; candidate `6efec0c0` evidence no longer covers it. Next: C12-05.
 - Artifacts/logs: `artifacts/logs/` VPCD logs of the runs above
+
+## 20261215-0500-capin12-descriptor-bijective
+
+- Step-Id: `20261215-0500-capin12-descriptor-bijective`
+- Task: `CAPIN-12` C12-05 ([review](docs/review_capin12_kimi_20261214.md))
+- When: not measured.
+- Model: `Claude Sonnet 5.5`
+- Change: `descriptor_class_refs_match_class_records()` (`choupi/src/jc_handlers/jc_cap.cpp`) now rejects two Descriptor records that name the same Class record, so the Descriptor to Class mapping is one-to-one for CAP 2.1, 2.2 and 2.3 (counts already matched and every reference was a record start). Regression: `descriptor_class_refs_must_be_bijective_21/22/23` with distinct-reference controls in `tests/unit/cap_parser/cap_parser_test.cpp`.
+- Validation: red before the fix (`TEST:FAIL descriptor_class_refs_must_be_bijective_21`, controls passing; the test stops at the first failure, so 22 and 23 were not reached red), green after: `TEST:PASS cap_parser_framing checks=4237 fuzz_inputs=100000 corpus_files=48`. Still green: classref-bound 4 images/20 truncated, constant-pool 90, method-body 12, VPCD static-offset 6, load-only-static 4, same-cap-library-static 10, import-cycle 3, aid-namespace, pc-vpcd-applet 30, cap-export-offset, cap-upgrade, cap-malformed, cap-package-method-ref, array-component-package, cap-interface-index, multipackage 48/0.
+- Result: the duplicate-mapping image from the review is rejected at `JC_Cap` admission. Like the review, this is not shown through a full `CapLoadSession::finishLoad`; no `cycle choupi`/hardware run; no flash writes added.
+- Decision: firmware changed; candidate `6efec0c0` evidence no longer covers it. Next: C12-03.
+- Artifacts/logs: `artifacts/logs/` VPCD logs of the runs above

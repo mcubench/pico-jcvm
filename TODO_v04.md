@@ -151,11 +151,14 @@ images remains scoped to those images.
        Done 2026-12-15 (`20261215-0400-capin12-export-coverage`): VPCD and unit
        tests only, no hardware run. Primitive static final constants are not
        required in Export.
-     - [ ] **C12-05 (Low, confirmed, INV-18, SEC_INV_018): Descriptor to Class
+     - [x] **C12-05 (Low, confirmed, INV-18, SEC_INV_018): Descriptor to Class
        mapping must be one-to-one.** Regression
        `descriptor_class_refs_must_be_bijective_{21,22,23}` in
        `tests/unit/cap_parser/cap_parser_test.cpp`; fix with a seen-record
        bitmap in `descriptor_class_refs_match_class_records()`.
+       Done 2026-12-15 (`20261215-0500-capin12-descriptor-bijective`): host
+       parser tests and VPCD only, no hardware run. Implemented as a pairwise
+       duplicate check on the (at most 255) references, not a bitmap.
      - [ ] **C12-03 (Medium, plausible, INV-11/13, SEC_INV_005/019): INSTALL
        must reject a registered applet whose defining package differs from the
        installing package** and roll back both P and Q records. Build the
