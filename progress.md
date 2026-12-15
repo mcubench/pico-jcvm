@@ -50434,3 +50434,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: the A-3 case fails without its fix and passes with it, so it is a real regression. I did not add a victim-state assertion beyond the existing follow-up acquisition (bit 1 of `8503`), and I did not show that a colliding compact handle is what makes the unfixed case resolve a wrong object. No hardware.
 - Decision: the A-1..A-4 "regressions first" bullet is satisfied for the library-frame and acquisition cases; what remains there is an explicit unchanged-victim-state assertion. No firmware change.
 - Artifacts/logs: `artifacts/logs/sio-cross-aid-vpcd-*.log`
+
+## 20261215-1600-capin12-foreign-applet
+
+- Step-Id: `20261215-1600-capin12-foreign-applet`
+- Task: `CAPIN-12` C12-03 ([review](docs/review_capin12_kimi_20261214.md))
+- When: not measured.
+- Model: `Claude Sonnet 5.5`
+- Change: `runtime_install_method` (`choupi/src/main.cpp`) now refuses an install whose registered applet is defined by a package other than the installing one (SecurityException inside the persist step, so INSTALL fails and rolls back). New fixture `tests/fixtures/local/foreign_applet_fixture`, builder `tools/build-foreign-applet-fixture` and regression `tests/integration/install_foreign_applet_package_vpcd_test.py` (`tools/test-install-foreign-applet-vpcd`).
+- Validation: red before the fix (`P's install() registering Q's applet is refused` FAIL, INSTALL returned 9000), green after (6A80, then P and Q delete cleanly). The earlier LOAD refusal of the grafted package was traced with temporary `fprintf`s (removed) to `valid_export_class_offsets`: an applet package may export only Shareable interfaces, so the test grafts an Export onto Q and drops its Applet component, making it a library. Still green: pc-vpcd-applet 30/0, load-only-static 4/0, same-cap-library-static 10/0, static-offset 6/0, cap-upgrade 1/0, aid-namespace, import-cycle 3/0, multipackage 48/0, sio-cross-aid 35/0 and review cases 21/0. `./tools/build arm` passes.
+- Result: the review's INSTALL-success-then-failed-SELECT path is closed at INSTALL. Not checked: what SELECT did before the fix, the Q-side root record absence after the refusal (the test checks the P instance and clean DELETEs only), flash metrics (failure path only), hardware. The package is hand-built: the standard converter cannot produce it.
+- Decision: C12-03 done. Firmware changed; candidate `6efec0c0` evidence is void. Remaining open: the C12-07/C12-08 wiring test, the A-3 victim-state assertion.
+- Artifacts/logs: `artifacts/logs/foreign-applet-vpcd-*.log`

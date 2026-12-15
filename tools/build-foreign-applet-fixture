@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# CAPIN-12 C12-03 fixture: a package whose Applet subclass registers itself
+# (Registrar.make) and an applet package whose install() calls it. A library
+# package cannot hold a non-abstract Applet subclass, and the converter exports
+# nothing for an applet package, so the export file comes from an abstract
+# library stub with the same public members in the same order.
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+source_root="${repo_root}/tests/fixtures/local/foreign_applet_fixture"
+build_dir="${repo_root}/build/foreign-applet-fixture"
+kit="$("${repo_root}/tools/fixture-path" toolchain.jc305)"
+java8_home="${JAVA8_HOME:-${repo_root}/.local-toolchain/java8}"
+
+[[ -x "${java8_home}/bin/javac" ]] || {
+  printf 'ERROR: Java 8 compiler not found: %s\n' "${java8_home}" >&2
+  exit 1
+}
+rm -rf "${build_dir}"
+mkdir -p "${build_dir}"/{lib-classes,stub-classes,lib-cap,lib-exp,client-classes,client-cap}
+converter=(env "JAVA_HOME=${java8_home}" "PATH=${java8_home}/bin:${PATH}"
+  "${repo_root}/tools/env" java "-Duser.home=${build_dir}" "-Djc.home=${kit}"
+  -cp "${kit}/lib/tools.jar" com.sun.javacard.converter.Main -nobanner
+  -exportpath "${kit}/api_export_files:${build_dir}/lib-exp")
+javac=("${repo_root}/tools/env" "${java8_home}/bin/javac" -source 1.7 -target 1.7
+  -Xlint:-options)
+
+"${javac[@]}" -classpath "${kit}/lib/api_classic.jar" \
+  -d "${build_dir}/lib-classes" "${source_root}/lib"/*.java
+"${javac[@]}" -classpath "${kit}/lib/api_classic.jar" \
+  -d "${build_dir}/stub-classes" "${source_root}/export-stub"/*.java
+"${converter[@]}" -classdir "${build_dir}/stub-classes" -d "${build_dir}/lib-exp" \
+  -out EXP foreignapplet.lib 0xA0:0x00:0x00:0x01:0x51:0x00:0x00:0x0D 1.0
+"${converter[@]}" -classdir "${build_dir}/lib-classes" -d "${build_dir}/lib-cap" \
+  -out CAP \
+  -applet 0xA0:0x00:0x00:0x01:0x51:0x00:0x00:0x0D:0x01 \
+  foreignapplet.lib.Registrar foreignapplet.lib \
+  0xA0:0x00:0x00:0x01:0x51:0x00:0x00:0x0D 1.0
+"${javac[@]}" -classpath "${kit}/lib/api_classic.jar:${build_dir}/stub-classes" \
+  -d "${build_dir}/client-classes" "${source_root}/client"/*.java
+"${converter[@]}" -classdir "${build_dir}/client-classes" \
+  -d "${build_dir}/client-cap" -out CAP \
+  -applet 0xA0:0x00:0x00:0x01:0x51:0x00:0x00:0x0E:0x01 \
+  foreignapplet.client.Installer foreignapplet.client \
+  0xA0:0x00:0x00:0x01:0x51:0x00:0x00:0x0E 1.0
+printf 'CAP:PASS lib=%s client=%s\n' \
+  "$(find "${build_dir}/lib-cap" -name '*.cap')" \
+  "$(find "${build_dir}/client-cap" -name '*.cap')"

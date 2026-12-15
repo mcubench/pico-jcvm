@@ -3157,6 +3157,12 @@ uint16_t runtime_install_method(uint8_t id_package, uint8_t applet_owner,
       const jcvm::jref_t applet_ref = interpretor.installAppletReference();
       jcvm::Context &context = interpretor.getCurrentContext();
       const auto applet = context.getHeap().getInstance(applet_ref);
+      // CAPIN-12 C12-03: the registry is committed under the installing
+      // package, so the registered applet must be defined by it. One created
+      // from an imported package would install and then fail every SELECT.
+      if (applet->getPackageID() != static_cast<jcvm::jpackage_ID_t>(id_package)) {
+        throw jcvm::Exceptions::SecurityException;
+      }
       registered_class_index = applet->getClassIndex();
       const jcvm::fs::Tag instance_tag =
           jcvm::FlashMemory_Handler::getAppletInstanceTag(

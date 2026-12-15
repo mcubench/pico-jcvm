@@ -159,23 +159,21 @@ images remains scoped to those images.
        Done 2026-12-15 (`20261215-0500-capin12-descriptor-bijective`): host
        parser tests and VPCD only, no hardware run. Implemented as a pairwise
        duplicate check on the (at most 255) references, not a bitmap.
-     - [ ] **C12-03 (Medium, plausible, INV-11/13, SEC_INV_005/019): INSTALL
+     - [x] **C12-03 (Medium, confirmed 2026-12-15, INV-11/13, SEC_INV_005/019): INSTALL
        must reject a registered applet whose defining package differs from the
        installing package** and roll back both P and Q records. Build the
        two-CAP fixture first; regression
        `install_foreign_applet_package_vpcd_test.py`. If it does not
        reproduce, record that and close.
-       Attempted 2026-12-15, not reproduced, nothing committed: the Oracle
-       converter emits an empty Export for an applet package, so package P
-       cannot link to Q (INSTALL fails at import validation, stage 9). A
-       fixture needs a hand-built CAP: Q as an applet package with a grafted
-       Export built from its own Descriptor, and an abstract-library stub to
-       give P the export tokens (`Registrar` with `install`, `make`, protected
-       constructor). The grafted Q was refused at LOAD (6A80) for a reason not
-       found; the Export validators accept it in isolation. The fix is likely
-       small (compare `applet->getPackageID()` with the installing package in
-       `runtime_install_method`, `choupi/src/main.cpp`) but needs that red test
-       first. Unclaimed.
+       Reproduced and fixed 2026-12-15 (`20261215-1600-capin12-foreign-applet`): see
+       `tests/integration/install_foreign_applet_package_vpcd_test.py`. The route needs a
+       hand-built LIBRARY CAP (no Applet component) that holds a concrete Applet subclass
+       and exports it: an applet package may export only Shareable interfaces (LOAD refuses
+       anything else, `valid_export_class_offsets`), and the converter will not build such
+       a library. Before the fix P's INSTALL was accepted (9000); now it is refused
+       (6A80) because `runtime_install_method` compares the registered applet's package
+       with the installing one. VPCD only; no flash metrics, no hardware, no restart/SELECT
+       check of the pre-fix state.
      - [x] **C12-04 (Medium, plausible, INV-11/13/14, SEC_INV_010/019):
        post-store LOAD failure must not leave a visible package.** Inject a
        failure right after `choupi_store_cap_package`; require GET STATUS
