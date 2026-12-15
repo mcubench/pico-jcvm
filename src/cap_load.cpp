@@ -1430,8 +1430,26 @@ bool CapLoadSession::finishLoad() noexcept {
     return false;
   }
   report_progress("publish");
-  if (!jcvm::FlashMemory_Handler::beginPersistentWriteTransaction()) {
+  // CAPIN-12 C12-04: the CAP record is already stored. A refusal from here on
+  // must remove it, or GET STATUS lists a package that was never published and
+  // package_exists rejects the identical retry.
+  const auto refuse_after_store = [this]() noexcept {
+    (void)cap_store_delete_package(package_id_);
     return false;
+  };
+#if defined(PC_VERSION) && defined(CHOUPI_ENABLE_TEST_HOOKS)
+  static bool publish_failure_injected = false;
+  const char *fail_publish = std::getenv("CHOUPI_TEST_FAIL_LOAD_PUBLISH_ONCE");
+  if (!publish_failure_injected && fail_publish != nullptr &&
+      fail_publish[0] == '1') {
+    publish_failure_injected = true;
+    std::fprintf(stderr, "VPCD:TEST_FAILED_LOAD_PUBLISH package=%u\n",
+                 static_cast<unsigned>(package_id_));
+    return refuse_after_store();
+  }
+#endif
+  if (!jcvm::FlashMemory_Handler::beginPersistentWriteTransaction()) {
+    return refuse_after_store();
   }
   bool transaction_active = true;
   try {
@@ -1446,14 +1464,14 @@ bool CapLoadSession::finishLoad() noexcept {
       (void)jcvm::FlashMemory_Handler::rollbackPersistentWriteTransaction();
       transaction_active = false;
       (void)fs_sync();
-      return false;
+      return refuse_after_store();
     }
     if (fs_sync() != 0 ||
         !jcvm::FlashMemory_Handler::commitPersistentWriteTransaction()) {
       (void)jcvm::FlashMemory_Handler::rollbackPersistentWriteTransaction();
       transaction_active = false;
       (void)fs_sync();
-      return false;
+      return refuse_after_store();
     }
     transaction_active = false;
   } catch (...) {
@@ -1461,7 +1479,7 @@ bool CapLoadSession::finishLoad() noexcept {
       (void)jcvm::FlashMemory_Handler::rollbackPersistentWriteTransaction();
       (void)fs_sync();
     }
-    return false;
+    return refuse_after_store();
   }
   loaded_ = true;
   load_data_length_ = 0;

@@ -50326,3 +50326,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: C12-03 is neither confirmed nor refuted. The converter gives an applet package no Export, so the path needs a hand-built CAP; my grafted Q was refused at LOAD with 6A80, cause not found (Export validators pass in isolation). The work cost roughly an hour of attempts, which is why it stopped.
 - Decision: C12-03 stays open and unclaimed; C12-04 and the low-severity items remain. Firmware changed (type-offset hardening only); candidate `6efec0c0` evidence is already void from the earlier C12 commits.
 - Artifacts/logs: none kept (fixture files removed)
+
+## 20261215-0700-capin12-load-publish-rollback
+
+- Step-Id: `20261215-0700-capin12-load-publish-rollback`
+- Task: `CAPIN-12` C12-04 ([review](docs/review_capin12_kimi_20261214.md))
+- When: not measured.
+- Model: `Claude Sonnet 5.5`
+- Change: in `CapLoadSession::finishLoad` every refusal after `choupi_store_cap_package` (transaction begin, static initialization, sync or commit, exception) now deletes the CAP registry record through `refuse_after_store`. New PC test hook `CHOUPI_TEST_FAIL_LOAD_PUBLISH_ONCE` fails the first LOAD right after the store. Regression `tests/integration/load_publish_failure_vpcd_test.py` (`tools/test-load-publish-failure-vpcd`).
+- Validation: needs `CHOUPI_ENABLE_TEST_HOOKS=ON tools/build-pc --profile max_crypto`. With the cleanup disabled the refused package stayed in GET STATUS (1 FAIL), with it the test passes (fail=0). The identical retry succeeded even without the fix on the PC VM, so the review's "retry blocked" claim was not reproduced there; the GET STATUS visibility was. Default (hooks off) PC build: load-only-static 4/0, static-offset 6/0, aid-namespace, pc-vpcd-applet 30/0, import-cycle 3/0, same-cap-library-static 10/0, cap-upgrade 1/0, multipackage 48/0. `./tools/build arm` passes.
+- Result: a LOAD refused after the store no longer leaves a listed package. Not done: injection at the other post-store failure points, the review's absence-after-restart check, `CHOUPI:FS_APDU` `sync_bytes`/`journal_bytes` (INV-14; the success path is unchanged, the cleanup adds one flash slot erase on the failure path only), hardware.
+- Decision: firmware changed; candidate `6efec0c0` evidence is void. Next: C12-07/C12-08, then C12-09 and C12-12.
+- Artifacts/logs: `artifacts/logs/load-publish-failure-vpcd-*.log`

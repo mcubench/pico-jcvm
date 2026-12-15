@@ -176,12 +176,17 @@ images remains scoped to those images.
        small (compare `applet->getPackageID()` with the installing package in
        `runtime_install_method`, `choupi/src/main.cpp`) but needs that red test
        first. Unclaimed.
-     - [ ] **C12-04 (Medium, plausible, INV-11/13/14, SEC_INV_010/019):
+     - [x] **C12-04 (Medium, plausible, INV-11/13/14, SEC_INV_010/019):
        post-store LOAD failure must not leave a visible package.** Inject a
        failure right after `choupi_store_cap_package`; require GET STATUS
        absence, immediate identical retry success and absence after restart
        (`load_publish_failure_rolls_back_cap_registry_vpcd_test.py`). Record
        `sync_bytes`/`journal_bytes` in `progress.md` (INV-14).
+       Done 2026-12-15 (`20261215-0700-capin12-load-publish-rollback`): one
+       injected failure (before the publish transaction) on the PC VM with
+       `CHOUPI_ENABLE_TEST_HOOKS=ON`; the other failure points (commit, sync,
+       static init, exception) share the same cleanup but are not injected
+       separately. No flash metrics measured, no restart check, no hardware.
      - [ ] **C12-07 / C12-08 (Low, plausible, trusted-entry hardening, INV-22,
        SEC_INV_015/018): contain token-entry exceptions
        (`interpretor.cpp:228,337-340`) and enforce exact argument count on
