@@ -50765,3 +50765,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: all 24 runners pass on this source on one token. Batch (A) and (B) ran on the cycle image of `20261215-3900`/`4000` (UF2 sha256 `29d74ec0ab5936a6dd13f0f53974a4078102f715b99f570497af66d173c0ba7a`), batch (C) reflashes. Not a candidate campaign: not `6efec0c0`, one token, no Windows, no power removal.
 - Decision: development-level hardware evidence is complete for the working tree; item 4 still needs the user's candidate designation.
 - Artifacts/logs: `build/tests/security-unit/*-physical.log`
+
+## 20261215-4200-kimi-fixes-review-prompt
+
+- Step-Id: `20261215-4200-kimi-fixes-review-prompt`
+- Task: review prompt for the independent review of the CAPIN-12 fixes (user request)
+- When: not measured.
+- Model: `Claude Sonnet 5.5`
+- Change: new `docs/prompts/kimi_capin12_fixes_review_goal.md`; no code. Targets commit `937e2c4e`. The report file the prompt asks for is `docs/review_capin12_fixes_kimi_20261215.md`.
+- Validation: the commit hashes and file names in the prompt were taken from `git log 6efec0c0..HEAD -- src choupi/src` and the files I changed; I did not re-run any test for this entry.
+- Result: the prompt asks for per-fix verdicts and for tests that cannot fail without the fix. It names the recorded gaps so they are not reported as new. I wrote the sentence about "another validator refusing" the C12-05 hardware cases from my own failed attempts, which are in `20261215-4000-c12-05-physical-attempt`.
+- Decision: nothing designated. A Windows bundle for HEAD `937e2c4e` was packaged while this was requested (`build/external-test/pico-jcvm-max_crypto-arm-pico2-937e2c4e_20261215.zip`, ZIP sha256 `f4506ffa12d75fb7a6a819405deef5625d0d33710d690e55a345a0b7026ce4b4`, empty-card UF2 sha256 `3e80a6165ed2cd15be83dd97a1a2575461ea2f6f43f207ebe571736ece87756d`, `NO_DEBUG_TRACES:PASS`), not designated as the candidate and not run on Windows.
+- Artifacts/logs: none.
