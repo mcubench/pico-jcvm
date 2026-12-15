@@ -369,18 +369,10 @@ uint16_t Interpretor::run() noexcept {
       // CAPIN-12 C12-08: the supplied words must fill exactly the method's
       // declared argument slots; otherwise an argument slot keeps stale stack
       // contents (frame setup clears only the locals after the arguments).
-      uint16_t supplied_words = this->initialReferenceCount;
-      if (this->initialLocals != nullptr) {
-        supplied_words = 0;
-        for (uint8_t index = 0; index < this->initialLocalCount; ++index) {
-          supplied_words +=
-              this->initialLocals[index].type == InterpretorLocalType::Int
-                  ? 2
-                  : 1;
-        }
-      }
-      if (methodHandler.getArgumentCount(this->startingMethodOffset) !=
-          supplied_words) {
+      if (!interpretorEntryFillsArguments(
+              methodHandler.getArgumentCount(this->startingMethodOffset),
+              this->initialReferenceCount, this->initialLocals,
+              this->initialLocalCount)) {
         throw Exceptions::SecurityException;
       }
       methodHandler.callVirtualMethod(this->startingMethodOffset,

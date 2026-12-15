@@ -34,15 +34,10 @@
 #include "jcvm_types/list.hpp"
 #include "types.hpp"
 
+#include "interpretor_entry.hpp"
+
 namespace jcvm {
 
-enum class InterpretorLocalType : uint8_t { Reference, Byte, Short, Int };
-
-struct InterpretorInitialLocal {
-  InterpretorLocalType type;
-  uint32_t value;
-  uint8_t reference_owner = 0xFF;
-};
 
 class Interpretor {
 public:

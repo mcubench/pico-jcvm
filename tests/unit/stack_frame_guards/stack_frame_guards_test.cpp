@@ -1,5 +1,6 @@
 // Review findings #4 and #25 (docs/review_claude_20261127.md).
 #include "exceptions.hpp"
+#include "interpretor_entry.hpp"
 #include "stack.hpp"
 
 #include <cstdint>
@@ -48,7 +49,30 @@ void push_layout(jcvm::Stack &stack, const char *layout) {
 
 } // namespace
 
+// CAPIN-12 C12-08: a non-caller-stack entry must fill exactly nargs words.
+void entry_argument_count_cases() {
+  using jcvm::InterpretorInitialLocal;
+  using jcvm::InterpretorLocalType;
+  const InterpretorInitialLocal ref_short[] = {
+      {InterpretorLocalType::Reference, 1}, {InterpretorLocalType::Short, 2}};
+  const InterpretorInitialLocal with_int[] = {
+      {InterpretorLocalType::Reference, 1}, {InterpretorLocalType::Int, 2}};
+  check(jcvm::interpretorEntryFillsArguments(2, 2, nullptr, 0),
+        "two references fill a two-argument method");
+  check(!jcvm::interpretorEntryFillsArguments(2, 1, nullptr, 0),
+        "one reference leaves an argument slot of a two-argument method");
+  check(!jcvm::interpretorEntryFillsArguments(1, 2, nullptr, 0),
+        "two references overflow a one-argument method");
+  check(jcvm::interpretorEntryFillsArguments(2, 0, ref_short, 2),
+        "reference and short fill two argument slots");
+  check(jcvm::interpretorEntryFillsArguments(3, 0, with_int, 2),
+        "an int takes two argument slots");
+  check(!jcvm::interpretorEntryFillsArguments(2, 0, with_int, 2),
+        "reference and int overflow a two-argument method");
+}
+
 int main() {
+  entry_argument_count_cases();
   // #4: return addresses saved by jsr share one budget across live frames,
   // so nested frames cannot multiply the per-frame limit of 256.
   {

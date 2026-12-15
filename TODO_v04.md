@@ -197,7 +197,11 @@ images remains scoped to those images.
        Fixed 2026-12-15 (`20261215-0800-capin12-entry-hardening`) WITHOUT the
        failing regressions: no APDU can supply a mismatched count or a bad
        token entry, so both need a harness that constructs `Interpretor`
-       directly. Open: write those two tests (SEC_INV_015/018 evidence).
+       directly. C12-08's count rule is now a pure helper with six unit
+       checks (`20261215-1100-capin12-entry-count-test`, in
+       `tests/unit/stack_frame_guards`); they pin the rule, not the wiring in
+       `Interpretor::run()`. Open: a direct-`Interpretor` test for the wiring
+       and for C12-07 (SEC_INV_015/018 evidence).
      - [ ] **C12-09 (Low, plausible, INV-07): `if_acmpeq/ne` normalises `0xFF`
        with `getCurrentPackageID()` in a library frame.** Reproduce first with
        `sio_reentrant_library_frame_if_acmpeq_own_array_aliases` (C to S to C,

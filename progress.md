@@ -50374,3 +50374,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: C12-09 is not reproduced and not changed; the four `if_acmpeq/ne` handlers still use `getCurrentPackageID()`.
 - Decision: C12-09 stays open and unclaimed. All other CAPIN-12 items have a commit; C12-03 (no reproducer) and the C12-07/08 regressions remain open.
 - Artifacts/logs: none
+
+## 20261215-1100-capin12-entry-count-test
+
+- Step-Id: `20261215-1100-capin12-entry-count-test`
+- Task: `CAPIN-12` C12-08 regression ([review](docs/review_capin12_kimi_20261214.md))
+- When: not measured.
+- Model: `Claude Sonnet 5.5`
+- Change: moved `InterpretorLocalType`/`InterpretorInitialLocal` into the new `choupi/src/interpretor_entry.hpp` and added the pure helpers `interpretorSuppliedWords` and `interpretorEntryFillsArguments`, which `Interpretor::run()` now calls instead of its inline loop (same rule as `20261215-0800-capin12-entry-hardening`). Six unit checks in `tests/unit/stack_frame_guards/stack_frame_guards_test.cpp`.
+- Validation: `tools/test-stack-frame-guards` pass=38 fail=0; `tools/test-rmi-registry` passes; VPCD pc-vpcd-applet 30/0, load-only-static 4/0, same-cap-library-static 10/0; `./tools/build arm` passes. There was no red run: the helpers did not exist before, so the checks pin the rule but not its wiring in `Interpretor::run()`.
+- Result: the C12-08 rule has unit coverage. Still no test of the wiring or of C12-07 (needs a harness that builds an `Interpretor` over a loaded package).
+- Decision: C12-07/C12-08 stay open for the direct-`Interpretor` test. Firmware source refactored, behaviour unchanged.
+- Artifacts/logs: none
