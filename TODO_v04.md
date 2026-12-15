@@ -260,6 +260,54 @@ images remains scoped to those images.
      - Not covered by the review: full `finishLoad` on the malformed
        Descriptor/StaticField CAPs, RP2350/physical runs of the AID cases,
        tear timing inside `finishLoad`, Descriptor-free Export semantics.
+     - [ ] **Second CAPIN-12 review: confirmed findings** (Kimi, adversarial,
+       `docs/review_capin12_fixes_kimi_20261215.md`, reviewed `65a036d2`; IDs
+       `C12R2-nn` avoid the clash with the first review's `C12-nn` and the
+       shorter GPT-6.3-Astra review's `F12-nn`). Each was reproduced by execution
+       in the review; none has been checked by this session yet. Write the
+       failing regression first, then the fix; keep valid-CAP controls
+       (JCAlgTest 30/0, multipackage 48/0, SIO review 21/0, a valid
+       Descriptor-free library/client) green.
+       - [ ] **C12R2-01 (Medium, INV-11/13, SEC_INV_019; review F12-02): resident
+         ROM AIDs are missing from the reserved set.** Renaming the tables package
+         to the resident `javacardx.biometry` AID `A000000062020202` loads (`9000`).
+         My C12-01 `aid_is_reserved` is a hand-kept list. Derive the reserved set
+         from every resident ROM header AID and alias (public and private,
+         version-independent). Regression
+         `aid_namespace_every_rom_header_aid_vpcd`, parameterised over every ROM AID.
+       - [ ] **C12R2-02 (Medium, INV-11/13, SEC_INV_019; review F12-01): duplicate
+         executable-module (Applet component) AIDs are not refused.** Two packages
+         with distinct package AIDs and the same Applet-component AID both load, GET
+         STATUS `10` lists two identical modules, and both INSTALLs fail `6A88`.
+         Refuse a module AID equal to another module, the ISD, a ROM AID or an
+         existing instance before persistence. Regression
+         `aid_namespace_duplicate_executable_module_vpcd`.
+       - [ ] **C12R2-03 (Medium, INV-18, SEC_INV_015/018; review F12-03): the
+         C12-02 type check accepts a match at either type-offset base.** A
+         consistent two-slot mutation (base 0 says `short[]`, base 2 says `byte[]`,
+         initializer `byte[]`) loads. Pass the parser-selected base into
+         `valid_static_array_initializer_types` in
+         `src/cap_constant_pool_validation.hpp` instead of trying both. Regression
+         `static_initializer_uses_parser_selected_type_base` (full LOAD, package
+         absent after refusal, valid control).
+       - [ ] **C12R2-04 (Low, INV-18, SEC_INV_018; review F12-08): an external
+         Descriptor kind lets an Export field be omitted.** Omitting token 2 and
+         changing its field-reference tag `00` to `80` loads. In
+         `valid_export_static_fields_with_descriptor` do not treat an
+         external or kind-inconsistent declaration of an exported class's own
+         static field as permission to omit coverage. Regression
+         `export_omission_cannot_hide_behind_external_kind` (`6A80`, no package,
+         then a valid LOAD).
+       - [ ] **C12R2-05 (Low, INV-18/22, SEC_INV_015/018; review F12-07): the
+         install entry accepts a method header with `nargs=4`.** LOAD and INSTALL
+         both return `9000` (`nargs=2` is refused later with `6A80`). Check the
+         install method's declared argument count before entry (`choupi/src/interpretor.cpp`
+         install path, the VM supplies three words). Regression
+         `install_entry_rejects_nargs_0_1_2_4`; add a method that reads slot 3 to
+         see whether stale data is observable.
+       - Hardware: add the new refusals to the matching physical wrappers
+         (`tools/test-aid-namespace-physical`, `test-static-array-initializer-physical`,
+         `test-static-offset-physical`) once the PC regressions are red/green.
 
 ## Release gate — One exact candidate
 
@@ -326,5 +374,36 @@ deferred. This includes the persistence, native API and security validation item
 [TODO.md](TODO.md#moved-out-of-v04-scope-2026-12-13), full on-card bytecode verification (`ONCARD-BCV`),
 named-parameter XDH and other new algorithm support, SDK naming changes,
 speculative performance work, and unrelated emulator enhancements.
+### Deferred from the second CAPIN-12 review (2026-12-15)
+
+Source: `docs/review_capin12_fixes_kimi_20261215.md`. Not scheduled for v0.4;
+disclose in the release notes where marked.
+
+- **C12R2-D1 (Medium, INV-18, SEC_INV_018; review F12-04): a plain
+  Descriptor-free GlobalPlatformPro LOAD bypasses the C12-02 type check and the
+  C12-06 Export-coverage check.** Confirmed for an omitted Export field;
+  initializer-type bypass is by source. Known limitation: plain `gp --load` drops
+  the Descriptor and banning every such CAP would refuse valid libraries.
+  **Needs a user decision**: accept as a documented verification boundary
+  (then say so in `RELEASE_NOTES_v0.4.md`, C12-02/C12-06 are then "closed when a
+  Descriptor is present") or design admission for the Descriptor-free case.
+  Regression sketch `descriptor_free_static_metadata_admission_matrix`.
+- **C12R2-D2 (Medium, INV-11/14, SEC_INV_010/019; review F12-05): a store failure
+  returns before the cleanup in `CapLoadSession::finishLoad`.** Source only
+  (`src/cap_load.cpp:1420-1443`, `src/cap_store.cpp:521-529`). Needs a store-failure
+  fault hook. Regression `load_store_failure_after_valid_write_rolls_back` with
+  immediate GET STATUS absence, then restart and retry.
+- **C12R2-D3 (Medium, INV-11/14/22, SEC_INV_015/019; review F12-06): the cleanup
+  ignores the result of `cap_store_delete_package`.** Source only
+  (`src/cap_load.cpp:1440-1442`). Needs a delete-failure fault. Regression
+  `load_publish_and_delete_failures_are_failure_atomic`. Also covers the open
+  power-cut-between-store-and-delete variant noted in `20261215-4800-review-f12-01-restart`.
+- **C12R2-D4 (Low, INV-07; review F12-09): C12-09 "closed as unreachable" is
+  unproven.** The review finds a source-feasible proxy-mediated C to S to C route
+  through an L-implemented Shareable (`bc_invoke.cpp:1298-1444`, `stack.cpp:518-545`)
+  that my fixture did not exercise. Treat the claim as unproven, not closed.
+  Reproduce first with `sio_proxy_reentrant_library_if_acmp_all_modes`; no
+  comparison change without a red test.
+
 Retain existing evidence and external dependencies. Reopen deferred scope
 when the user schedules it.

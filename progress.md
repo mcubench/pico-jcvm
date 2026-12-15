@@ -50872,3 +50872,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: the VPCD tier at HEAD has no valid full result yet; run `PICO_JCVM_HOST_USB_ACCESS=1 tools/test-security-unit --tier vpcd` from a launch command that does not contain the `pgrep` pattern, with no rebuild or `cycle` meanwhile.
 - Decision: none.
 - Artifacts/logs: none.
+
+## 20261215-5000-todo-second-review
+
+- Step-Id: `20261215-5000-todo-second-review`
+- Task: put the second CAPIN-12 review's findings into `TODO_v04.md` (user request)
+- When: not measured.
+- Model: `Claude Sonnet 5.5`
+- Change: `TODO_v04.md` under P0 item 3 gains `C12R2-01..05` (review F12-02, F12-01, F12-03, F12-08, F12-07: the findings the review confirmed by execution), and the section "Deferred until after v0.4" gains `C12R2-D1..D4` (review F12-04 needs a user decision, F12-05, F12-06, F12-09: source-only or unproven). No code change.
+- Validation: I read the review's report (515 lines) but did not reproduce any finding. The `C12R2-` prefix avoids a clash with the first review's `C12-nn` and the GPT review's `F12-nn`. The review file itself is untracked in this checkout (`git log` shows no commit for it) and is not part of this commit.
+- Result: five tasks scheduled for v0.4, four deferred. `C12R2-D4` withdraws my earlier "C12-09 closed as unreachable" to "unproven".
+- Decision: none; which of the deferred items the user wants to reopen, and the F12-04 verification-boundary decision, stay with the user.
+- Artifacts/logs: none.
