@@ -50753,3 +50753,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Change: `tools/templates/maxcrypto-windows-run.ps1.in` installs `applet-jc32.cap` in every mode (`PICO_JCVM_RUN_CAP=jc305` selects `applet.cap`); packager text and `AGENTS.md` ("External test CAP") updated.
 - Not checked: the template was not run (no PowerShell here), and no new package was built. The existing `6efec0c0` bundle still uses the old selection.
 - When: not measured.
+
+## 20261215-4100-physical-tier-final
+
+- Step-Id: `20261215-4100-physical-tier-final`
+- Task: the physical security tier on the final CAPIN-12 source, including the four wrappers added today
+- When: not measured.
+- Model: `Claude Sonnet 5.5`
+- Change: `TODO_v04.md` note and `.agent/HANDOFF.md` evidence line only.
+- Validation: 22A9DEAAA3D09795, source `cde25710` (no firmware change after `fe0576c5` except diagnostic-only code), `tools/test-security-unit --tier physical --reader '...(22A9DEAAA3D09795) 03 00'` in three runs: (A) 14 runners incl. `install-foreign-applet`, `aid-namespace`, `static-array-initializer`, `static-offset` with its 4 cases: pass=14 fail=0; (B) 8 runners: pass=8 fail=0; (C) `allocation-pressure` (197 s) and `rollback-failure` (145 s, reflashes a diagnostic image and then the normal one): pass=2 fail=0.
+- Result: all 24 runners pass on this source on one token. Batch (A) and (B) ran on the cycle image of `20261215-3900`/`4000` (UF2 sha256 `29d74ec0ab5936a6dd13f0f53974a4078102f715b99f570497af66d173c0ba7a`), batch (C) reflashes. Not a candidate campaign: not `6efec0c0`, one token, no Windows, no power removal.
+- Decision: development-level hardware evidence is complete for the working tree; item 4 still needs the user's candidate designation.
+- Artifacts/logs: `build/tests/security-unit/*-physical.log`
