@@ -50602,3 +50602,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: the guard refuses a mismatch and accepts a match on a development image of the working tree. This is observation, not a designed test run, and not on the designated candidate image, so the open sub-task stays open.
 - Decision: item 1's checkbox unchanged.
 - Artifacts/logs: `build/tests/security-unit/*-physical.log`
+
+## 20261215-2900-arm-fault-hook-survey
+
+- Step-Id: `20261215-2900-arm-fault-hook-survey`
+- Task: look for a reusable ARM fault hook for the C12-04 flash metric
+- When: not measured.
+- Model: `Claude Sonnet 5.5`
+- Change: `TODO_v04.md` note only.
+- Validation: read `src/ccid_device.cpp` (test-hook blocks near lines 1025 and 1404): `INS FD` arms `choupi_test_fail_fs_syncs` for a later applet APDU through `choupi_vm_process_applet`; GP LOAD does not go through that call.
+- Result: no reusable hook for `finishLoad`; a new one would change firmware in a diagnostic-only path. Not built.
+- Decision: the flash-metric gap stays open.
+- Artifacts/logs: none.
