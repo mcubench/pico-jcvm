@@ -116,6 +116,28 @@ grep -Fq "LOAD: 0x6A80" "${log}.shortexport" || die "refusal was not the card's 
 "${gp[@]}" --list > "${log}.list" 2>&1 || die "GPPro list failed after refused LOAD"
 grep -Fq "${lib_aid}" "${log}.list" && die "refused LOAD left package ${lib_aid}"
 printf 'STATIC_OFFSET_PHYSICAL:PASS CAPIN-12 omitted Export static field refused at LOAD, no package left\n'
+# CAPIN-12 C12R2-04: the same omission with the field's Descriptor reference marked
+# external (0x00 -> 0x80). Sent as raw load code (RawLoadCodeProbe) so the card's own
+# 6A80 is required, not just a nonzero loader exit.
+mkdir -p "${build}/classes"
+"${root}/tools/env" javac -cp "${gp_jar}" -d "${build}/classes" "${root}/tests/hardware/RawLoadCodeProbe.java"
+python3 - "${build}/lib-cap/staticoffset/lib/javacard/lib.cap" "${build}/external-kind.bin" <<'PY'
+import sys
+sys.path.insert(0, "tests/integration")
+from zipfile import ZipFile
+import pc_vpcd_multipackage_test as vpcd
+import static_offset_vpcd_test as t
+folder = "staticoffset/lib/javacard/"
+with ZipFile(sys.argv[1]) as cap:
+    code = b"".join(cap.read(folder + n + ".cap") for n in vpcd.COMPONENTS
+                    if folder + n + ".cap" in cap.namelist())
+open(sys.argv[2], "wb").write(t.omit_last_export_field_behind_external_kind(code))
+PY
+"${root}/tools/env" java -cp "${build}/classes:${gp_jar}" RawLoadCodeProbe "${reader_name}" "${lib_aid}" 6A80 "${build}/external-kind.bin" \
+  || die "omitted Export field behind an external kind was not refused with 6A80"
+"${gp[@]}" --list > "${log}.list" 2>&1 || die "GPPro list failed after refused LOAD"
+grep -Fq "${lib_aid}" "${log}.list" && die "refused LOAD left package ${lib_aid}"
+printf 'STATIC_OFFSET_PHYSICAL:PASS CAPIN-12 C12R2-04 omitted Export field behind an external kind refused 6A80, no package left\n'
 "${gp[@]}" --load "${build}/lib-cap/staticoffset/lib/javacard/lib.cap" \
   > "${log}.load" 2>&1 || die "library load failed; see ${log}.load"
 # CAPIN-11: a client whose external StaticFieldrefs name field token 0x7F

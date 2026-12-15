@@ -290,7 +290,7 @@ images remains scoped to those images.
          `src/cap_constant_pool_validation.hpp` instead of trying both. Regression
          `static_initializer_uses_parser_selected_type_base` (full LOAD, package
          absent after refusal, valid control).
-       - [ ] **C12R2-04 (Low, INV-18, SEC_INV_018; review F12-08): an external
+       - [x] **C12R2-04 done `20261215-5400-c12r2-04-external-kind` (Low, INV-18, SEC_INV_018; review F12-08): an external
          Descriptor kind lets an Export field be omitted.** Omitting token 2 and
          changing its field-reference tag `00` to `80` loads. In
          `valid_export_static_fields_with_descriptor` do not treat an

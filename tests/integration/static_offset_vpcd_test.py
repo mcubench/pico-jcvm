@@ -62,7 +62,10 @@ def main() -> int:
     failures += malformed_export_case(
         lib_cap, omit_last_export_static_field,
         "CAPIN-12 Export that omits a visible static Descriptor field")
-    print(f"TEST:SUMMARY pass={len(CASES) + 3 - failures} fail={failures}")
+    failures += malformed_export_case(
+        lib_cap, omit_last_export_field_behind_external_kind,
+        "CAPIN-12 C12R2-04 omitted Export field hidden behind an external Descriptor kind")
+    print(f"TEST:SUMMARY pass={len(CASES) + 4 - failures} fail={failures}")
     return 1 if failures else 0
 
 
@@ -129,6 +132,31 @@ def omit_last_export_static_field(code: bytes) -> bytes:
             return bytes(mutable)
         offset += 3 + size
     raise RuntimeError("library CAP has no Export component")
+
+
+def omit_last_export_field_behind_external_kind(code: bytes) -> bytes:
+    """C12R2-04: omit the last exported static field as above, then mark its
+    Descriptor field record external (reference byte 0x00 -> 0x80) so a coverage
+    check that only looks at internal fields would skip it."""
+    omitted = bytearray(omit_last_export_static_field(code))
+    offset = 0
+    while offset + 3 <= len(omitted):
+        tag = omitted[offset]
+        size = int.from_bytes(omitted[offset + 1:offset + 3], "big")
+        if tag == 11:
+            data = offset + 3
+            at = data + 1  # first class record
+            interfaces = omitted[at + 4]
+            fields = int.from_bytes(omitted[at + 5:at + 7], "big")
+            records = at + 9 + interfaces * 2
+            for index in range(fields):
+                record = records + index * 7
+                if omitted[record] == fields - 1 and omitted[record + 1] & 0x08:
+                    omitted[record + 2] = 0x80
+                    return bytes(omitted)
+            raise RuntimeError("no static field record with the omitted token")
+        offset += 3 + size
+    raise RuntimeError("library CAP has no Descriptor component")
 
 
 def malformed_export_case(lib_cap: Path, mutate, label: str) -> int:

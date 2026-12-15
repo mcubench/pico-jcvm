@@ -626,7 +626,11 @@ inline bool valid_export_static_fields_with_descriptor(
       const bool internal = (field[2] & 0x80u) == 0;
       const bool constant =
           (field[1] & 0x10u) != 0 && (read_be16(field + 5) & 0x8000u) != 0;
-      if (!visible || !is_static || !internal || constant) continue;
+      if (!visible || !is_static || constant) continue;
+      // CAPIN-12 C12R2-04: a field declared by this class cannot carry an
+      // external reference; treating the kind as permission to skip coverage
+      // let an Export omit a visible static field.
+      if (!internal) return false;
       if (field[0] >= field_count ||
           read_be16(exported_fields + field[0] * 2) != read_be16(field + 3)) {
         return false;

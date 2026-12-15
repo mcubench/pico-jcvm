@@ -383,6 +383,16 @@ int main() {
             4, 2, method_stream, sizeof(method_stream),
             with_field(0x0A, 0, 2, 0).data(), 29),
         "Export may omit a private static Descriptor field");
+  check(!jcvm::cap_constant_pool_validation::valid_export_offsets(
+            export_without_static_field, sizeof(export_without_static_field),
+            4, 2, method_stream, sizeof(method_stream),
+            with_field(0x09, 0x80, 2, 0).data(), 29),
+        "C12R2-04: an omitted visible static field cannot hide behind an external kind");
+  check(jcvm::cap_constant_pool_validation::valid_export_offsets(
+            export_without_static_field, sizeof(export_without_static_field),
+            4, 2, method_stream, sizeof(method_stream),
+            with_field(0x0A, 0x80, 2, 0).data(), 29),
+        "an omitted private static field is not covered whatever its kind");
   const uint8_t descriptor_for_nonpublic_export_class[] = {
       1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 9, 0, 3,
       0, 0, 0, 0, 0, 0, 0, 0};
