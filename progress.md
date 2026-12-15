@@ -51013,3 +51013,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Change: no code. Release notes draft status and `TODO_v04.md` item 4 name `36aa6d5a` as the candidate, superseding `65a036d2` and `6efec0c0`. Firmware sources are unchanged between `36aa6d5a` and HEAD.
 - Validation: none beyond the bundle checks in `20261215-5100-bundle-36aa6d5a`. Not run: any run on this image.
 - Result: designated. All candidate evidence still has to be collected on `36aa6d5a`.
+
+## 20261215-5300-power-removal-waived-36aa6d5a
+
+- Step-Id: `20261215-5300-power-removal-waived-36aa6d5a`
+- Task: user decision "treat power removal on 36aa6d5a as not required"
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: no code. `AGENTS.md` (Release decisions), `TODO_v04.md` item 4 and the release-notes draft status record the waiver.
+- Validation: none. No power-removal run exists for `36aa6d5a`; the release notes say so.
+- Result: not an open gate for `36aa6d5a`.

@@ -110,6 +110,9 @@ rules. Requirements document `INV-NN` maps to `SEC_INV_0NN`. Use the
   (Windows run `power-removal_20261214_215454`, three cuts passed). Do not
   require it again for that candidate (user decision, 2026-12-14). Ask the
   user before reopening it if the firmware changes.
+  The user has also waived it for release candidate `36aa6d5a` (2026-12-15):
+  treat real power removal as not required for that candidate and do not list
+  it as an open gate. No power-removal evidence exists for that image.
 
 ## Test CAP selection
 
