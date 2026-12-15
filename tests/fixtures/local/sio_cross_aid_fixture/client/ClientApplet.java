@@ -803,9 +803,13 @@ public final class ClientApplet extends Applet {
         }
         Probe again = (Probe) JCSystem.getAppletShareableInterfaceObject(
             serviceAID, (byte) 0x5A);
+        // A-3 victim state: the refused acquisition must not clear or replace
+        // what the service retained.
+        boolean kept = probe.clientShareableStillKept();
         probe.keepClientShareable(null);
         result = (short) (0x8500 | (refused ? 1 : 0) |
-                          (again != null && again.sameReference(null) ? 2 : 0));
+                          (again != null && again.sameReference(null) ? 2 : 0) |
+                          (kept ? 4 : 0));
       } else {
         byte[] value = new byte[] {1};
         boolean direct = probe.echoArray(value) == value;

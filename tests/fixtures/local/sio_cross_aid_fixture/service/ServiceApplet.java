@@ -1206,6 +1206,10 @@ public final class ServiceApplet extends Applet implements Probe, Echo {
     keptClientShareable = value;
   }
 
+  public boolean clientShareableStillKept() {
+    return keptClientShareable != null;
+  }
+
   public short retainShareableReference(Shareable value) {
     Shareable[] references = new Shareable[1];
     try {

@@ -50458,3 +50458,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: C12-07 has a discriminating regression. Not covered: the C12-08 mismatched-count wiring (no PC route reaches the method-offset entry with a bad count); hardware; ARM build (hook is PC-only, firmware sources unchanged in this commit).
 - Decision: C12-08 wiring stays open. No flash metrics.
 - Artifacts/logs: none beyond the test output.
+
+## 20261215-1800-rtk3-a3-victim-state
+
+- Step-Id: `20261215-1800-rtk3-a3-victim-state`
+- Task: `RTK3-G01` A-3 victim-state assertion (`TODO_v04.md` P0 item 2)
+- When: not measured.
+- Model: `Claude Sonnet 5.5`
+- Change: fixture only. `Probe.clientShareableStillKept()` (contract, service) and a bit 4 in client case `buffer[2]==0`; `807F000000` now expects `85079000`. No firmware change.
+- Validation: `tools/build-pc --profile max_crypto`, `sio_cross_aid_vpcd_test.py` run directly (VPCD only): default 35/0, review cases 21/0, with Descriptor 21/0, dup_x 1/0; `./tools/fixture-path --verify` passes. With the A-3 fix reverted the case still fails, on the refusal bit (`85069000`, expected `85079000`); the victim-state bit stayed set.
+- Result: the victim-state assertion is a guard, not a discriminator for the present fix. Only the retained Shareable is checked, not the proxy registry or handle table. No hardware.
+- Decision: A-3 assertions closed at this level. Remaining: C12-08 wiring.
+- Artifacts/logs: `artifacts/logs/sio-cross-aid-vpcd-*.log`

@@ -58,6 +58,7 @@ public interface Probe extends Shareable {
   short retainShareableReference(Shareable value);
   // RTK3-G01 A-3: the service keeps a client Shareable and offers it back.
   void keepClientShareable(Shareable value);
+  boolean clientShareableStillKept();
   short rejectIncompatibleShareableReference(Object value);
   short clearRetainedForeignReferences();
   short inspectForeignOneShot(Object value);
