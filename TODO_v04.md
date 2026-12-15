@@ -204,6 +204,13 @@ images remains scoped to those images.
        four opcodes, both Descriptor modes, with controls). Do not change the
        comparison without a red test; it overlaps candidate (1) of
        `20261214-3700-rtk3-subagent-review`.
+       Looked at 2026-12-15 (`20261215-1000-capin12-c1209-scoping`), not
+       started: the reproducer needs a new Java fixture (client C passes its
+       array to service S, S calls a Shareable method implemented in a library
+       and passes the array back) on top of `tests/integration/sio_cross_aid_vpcd_test.py`.
+       `tools/test-sio-cross-aid-vpcd` refuses to run without the USB host-access
+       marker although the Python test itself only uses VPCD over TCP; running
+       it directly is host-only. Unclaimed.
      - [x] **C12-12 (evidence only): cross-reference the older physical cache
        A/B** (`progress.md:33648-33680`, EE116F37C7E4A04E) in `TODO.md` CAPIN-12
        and state that it combines the CAP-view and field-offset cache changes.

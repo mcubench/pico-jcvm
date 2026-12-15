@@ -50362,3 +50362,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: the "no physical cache A/B exists" implication is removed; no firmware change.
 - Decision: next is C12-09, which needs a reproducer before any change.
 - Artifacts/logs: none
+
+## 20261215-1000-capin12-c1209-scoping
+
+- Step-Id: `20261215-1000-capin12-c1209-scoping`
+- Task: `CAPIN-12` C12-09 ([review](docs/review_capin12_kimi_20261214.md))
+- When: not measured.
+- Model: `Claude Sonnet 5.5`
+- Change: `TODO_v04.md` records what the C12-09 reproducer needs and that `tools/test-sio-cross-aid-vpcd` demands the USB host-access marker although its Python test is VPCD-only. No source change.
+- Validation: read `tools/test-sio-cross-aid-vpcd`; nothing was run or built.
+- Result: C12-09 is not reproduced and not changed; the four `if_acmpeq/ne` handlers still use `getCurrentPackageID()`.
+- Decision: C12-09 stays open and unclaimed. All other CAPIN-12 items have a commit; C12-03 (no reproducer) and the C12-07/08 regressions remain open.
+- Artifacts/logs: none
