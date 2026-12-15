@@ -50638,3 +50638,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: the failed-LOAD cleanup costs `sync_bytes=0`, `journal_bytes=256` for that block, below the successful block's 512; the earlier blocks wrote nothing. One run each, one token, a `gp.jar` default-key session, not a normal-build acceptance run (INV-14 asks acceptance evidence on a normal build, which cannot print these lines). Not measured: C12-03's refused INSTALL, the hook-less normal image's behaviour (identical code path), repeatability.
 - Decision: C12-04 metric recorded. The normal image on 22A9 is restored. Firmware source changed again (diagnostic paths only), so no new candidate claim.
 - Artifacts/logs: `artifacts/logs/cycle-choupi-20261215T065424Z.log`; serial captures were in the session scratchpad.
+
+## 20261215-3200-c12-04-metric-correction
+
+- Step-Id: `20261215-3200-c12-04-metric-correction`
+- Task: correct the validation line of `20261215-3100-c12-04-flash-metric`
+- When: not measured.
+- Model: `Claude Sonnet 5.5`
+- Change: `progress.md` and a `TODO_v04.md` sentence only.
+- Validation: after `20261215-3100-c12-04-flash-metric` I ran `tools/test-load-publish-failure-vpcd` on the default PC build and saw `TEST:SUMMARY fail=3`; the earlier entry's "still green" was written without noticing that. That test needs `CHOUPI_ENABLE_TEST_HOOKS=ON tools/build-pc --profile max_crypto`; with it, 4 PASS and `fail=0`. The default PC build was rebuilt afterwards.
+- Result: no regression. The earlier entry's claim that the test "still green" holds only for a hooks-ON build, and the default build fails it by design.
+- Decision: wording corrected here, the original stays. The normal-image 22A9 and the C12-04 figures are unchanged.
+- Artifacts/logs: none.
