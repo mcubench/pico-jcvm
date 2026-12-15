@@ -204,10 +204,10 @@ images remains scoped to those images.
        four opcodes, both Descriptor modes, with controls). Do not change the
        comparison without a red test; it overlaps candidate (1) of
        `20261214-3700-rtk3-subagent-review`.
-     - [ ] **C12-12 (evidence only): cross-reference the older physical cache
+     - [x] **C12-12 (evidence only): cross-reference the older physical cache
        A/B** (`progress.md:33648-33680`, EE116F37C7E4A04E) in `TODO.md` CAPIN-12
        and state that it combines the CAP-view and field-offset cache changes.
-       No firmware change.
+       No firmware change. Done 2026-12-15 (`20261215-0900-capin12-cache-xref`).
      - Green controls the review recommends (no red test): C12-10
        `library_frame_client_field_store_remains_foreign_to_other_package`,
        C12-11 `install_static_image_and_clinit_reference_owner_gate`.

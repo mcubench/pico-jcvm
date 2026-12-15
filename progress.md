@@ -50350,3 +50350,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: both hardening changes are in; neither is demonstrated by a failing test.
 - Decision: keep the TODO item's regressions open. Firmware changed; candidate `6efec0c0` evidence is void. Next: C12-09 (reproduce first) and C12-12.
 - Artifacts/logs: none
+
+## 20261215-0900-capin12-cache-xref
+
+- Step-Id: `20261215-0900-capin12-cache-xref`
+- Task: `CAPIN-12` C12-12 ([review](docs/review_capin12_kimi_20261214.md))
+- When: not measured.
+- Model: `Claude Sonnet 5.5`
+- Change: `TODO.md` CAPIN-12 now cross-references the older physical cache before/after run (`20261122-0824-cap-cache-physical-ab`) and states that it combines the CAP-view and field-offset caches, so the isolated on-token validation cost stays unmeasured.
+- Validation: checked that the cited `progress.md` entries exist and say what the review claims (host and Pico 2 before/after, combined caches). Documentation only; no build or test.
+- Result: the "no physical cache A/B exists" implication is removed; no firmware change.
+- Decision: next is C12-09, which needs a reproducer before any change.
+- Artifacts/logs: none
