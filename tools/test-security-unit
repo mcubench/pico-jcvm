@@ -75,7 +75,7 @@ vpcd_security=(
   scp03-rate-limit-vpcd scratch-alloc-vpcd selftest-vpcd sio-cleanup-vpcd
   sio-cross-aid-vpcd static-offset-vpcd vpcd-persistence
   exception-field-vpcd execution-budget-vpcd nested-faults-vpcd
-  aid-namespace-vpcd install-foreign-applet-vpcd descriptor-duplicate-class-ref-vpcd aid-namespace-every-rom-header-aid-vpcd static-initializer-type-base-vpcd
+  aid-namespace-vpcd install-foreign-applet-vpcd descriptor-duplicate-class-ref-vpcd aid-namespace-every-rom-header-aid-vpcd static-initializer-type-base-vpcd aid-namespace-duplicate-executable-module-vpcd
 )
 # VPCD runners of functional or compatibility behaviour, or shared harnesses.
 vpcd_not_security=(

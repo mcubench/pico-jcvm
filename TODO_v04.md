@@ -275,7 +275,7 @@ images remains scoped to those images.
          from every resident ROM header AID and alias (public and private,
          version-independent). Regression
          `aid_namespace_every_rom_header_aid_vpcd`, parameterised over every ROM AID.
-       - [ ] **C12R2-02 (Medium, INV-11/13, SEC_INV_019; review F12-01): duplicate
+       - [x] **C12R2-02 done `20261215-5300-c12r2-02-module-aids` (Medium, INV-11/13, SEC_INV_019; review F12-01): duplicate
          executable-module (Applet component) AIDs are not refused.** Two packages
          with distinct package AIDs and the same Applet-component AID both load, GET
          STATUS `10` lists two identical modules, and both INSTALLs fail `6A88`.

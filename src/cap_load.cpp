@@ -1261,6 +1261,75 @@ bool validate_cap_code(const uint8_t *code, size_t length,
   return found_header && offset == length;
 }
 
+// CAPIN-12 C12R2-02: executable-module (Applet component) AIDs share the
+// admission namespace too. A module equal to the ISD, a resident package, an
+// installed instance, another package's module or an earlier module of the same
+// CAP would make SELECT, INSTALL and GET STATUS ambiguous. Walks every entry of
+// the Applet component, not only the first one the identity parse keeps.
+bool module_aid_collides(const uint8_t *code, const size_t length) noexcept {
+  size_t offset = 0;
+  while (offset + 3 <= length) {
+    const uint8_t tag = code[offset];
+    const size_t component_length =
+        (static_cast<size_t>(code[offset + 1]) << 8) | code[offset + 2];
+    if (component_length > length - offset - 3) return true;
+    if (tag == 3) {
+      const uint8_t *payload = code + offset + 3;
+      if (component_length < 1) return true;
+      const uint8_t count = payload[0];
+      size_t cursor = 1;
+      for (uint8_t index = 0; index < count; ++index) {
+        if (cursor >= component_length) return true;
+        const uint8_t module_length = payload[cursor++];
+        if (module_length < 5 || module_length > 16 ||
+            module_length > component_length - cursor) {
+          return true;
+        }
+        const uint8_t *module = payload + cursor;
+        cursor += module_length + 2; // AID plus install-method offset
+        if (aid_is_reserved(module, module_length)) return true;
+        uint8_t instance_package = 0;
+        uint8_t instance_applet[16]{};
+        uint8_t instance_applet_length = 0;
+        uint16_t instance_class = 0;
+        if (cap_store_find_instance(module, module_length, instance_package,
+                                    instance_applet, instance_applet_length,
+                                    instance_class)) {
+          return true;
+        }
+        // An earlier module of this very CAP.
+        size_t earlier_cursor = 1;
+        for (uint8_t earlier = 0; earlier < index; ++earlier) {
+          const uint8_t earlier_length = payload[earlier_cursor++];
+          if (aid_matches(payload + earlier_cursor, earlier_length, module,
+                          module_length)) {
+            return true;
+          }
+          earlier_cursor += earlier_length + 2;
+        }
+        for (uint8_t package_id = kFirstDynamicPackageId;
+             package_id < kFirstDynamicPackageId + kDynamicPackageCount;
+             ++package_id) {
+          for (uint8_t applet = 0; applet != UINT8_MAX; ++applet) {
+            uint8_t stored[16]{};
+            uint8_t stored_length = 0;
+            if (!choupi_cap_package_applet_aid(package_id, applet, stored,
+                                               &stored_length)) {
+              break;
+            }
+            if (aid_matches(stored, stored_length, module, module_length)) {
+              return true;
+            }
+          }
+        }
+      }
+      if (cursor != component_length) return true;
+    }
+    offset += 3 + component_length;
+  }
+  return false;
+}
+
 } // namespace
 
 CapLoadSession::CapLoadSession() noexcept = default;
@@ -1412,6 +1481,7 @@ bool CapLoadSession::finishLoad() noexcept {
   uint16_t colliding_class = 0;
   const bool aid_collision =
       aid_is_reserved(load_package_aid_, load_package_aid_length_) ||
+      module_aid_collides(load_data_ + offset, code_length) ||
       cap_store_find_instance(load_package_aid_, load_package_aid_length_,
                               colliding_package_id, colliding_applet,
                               colliding_applet_length, colliding_class);
