@@ -12,6 +12,8 @@ A live run entry must name the chip, run ID and work. A runner started with
 
 ## Last recorded physical evidence
 
+- 22A9DEAAA3D09795 (reader suffix `03 00`) passed all 21 runners of `tools/test-security-unit --tier physical` on source `fe0576c5` (`20261215-2300-capin12-physical-tier`): 10 on the cycle image `0cfc777b…831b`, then, after a re-cycle so the token matched `build/arm`, the 11 identity-checked ones on `9d4922a2…9a1e` (normal max_crypto). `allocation-pressure` and `rollback-failure` reflash the token. The token now runs `9d4922a2…9a1e`.
+
 - 22A9DEAAA3D09795 (reader suffix `03 00`) passed `cycle choupi --profile max_crypto` (UF2 `0cfc777b…831b`, source `fe0576c5`, normal), the 14 RTK3-G01 review vectors with the A-3 victim-state value `8507`, the default cross-AID probe, `test-cap-malformed-physical` (36 images), `test-same-cap-library-static-physical`, `test-static-offset-physical` and `test-cap-upgrade-physical`, all with cleanup (`20261215-2200-capin12-physical`). It was first emptied with `package-empty-card-uf2` and `tools/flash`. F42DD9D07D6D2B07 now runs the normal max_crypto cycle image (UF2 `16034e06…f0ac`, same source); it briefly ran an old-source `baseline` image during bisecting.
 
 - 07E74C5D7A038DEC (reader suffix `01 00`) was flashed with the empty-card normal max_crypto UF2 `3b696858…8f67` (firmware `e73339ed…b976`, clean checkout of `6efec0c0`) and passed 20 security-tier physical runners plus the 14 RTK3-G01 review vectors, all with cleanup (`20261214-3500-candidate-6efec0c0-physical`). The token now runs it; do not run `rollback-failure` or a development cycle on it if that image must stay exact.

@@ -75,6 +75,7 @@ vpcd_security=(
   scp03-rate-limit-vpcd scratch-alloc-vpcd selftest-vpcd sio-cleanup-vpcd
   sio-cross-aid-vpcd static-offset-vpcd vpcd-persistence
   exception-field-vpcd execution-budget-vpcd nested-faults-vpcd
+  aid-namespace-vpcd install-foreign-applet-vpcd
 )
 # VPCD runners of functional or compatibility behaviour, or shared harnesses.
 vpcd_not_security=(
@@ -83,6 +84,8 @@ vpcd_not_security=(
   jcalgtest-support-vpcd javacardxsec-vpcd load-only-static-vpcd
   pc-vpcd-applet rmi-client-vpcd rsa-modulus-msb-vpcd symm-crypto-vpcd
   vpcd-multipackage deep-hierarchy-vpcd
+  # Need a CHOUPI_ENABLE_TEST_HOOKS=ON PC build, so a default tier run skips them.
+  load-publish-failure-vpcd entry-argument-count-vpcd
   # Meta-runner: reruns tier members on a sanitized emulator; run it alone.
   pc-sanitize-vpcd
 )
