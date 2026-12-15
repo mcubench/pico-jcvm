@@ -215,6 +215,19 @@ images remains scoped to those images.
        `tools/test-sio-cross-aid-vpcd` refuses to run without the USB host-access
        marker although the Python test itself only uses VPCD over TCP; running
        it directly is host-only. Unclaimed.
+       Fixture survey 2026-12-15 (`20261215-1200-capin12-c1209-fixture-survey`):
+       `tests/fixtures/local/sio_cross_aid_fixture` already has the pieces for
+       the non-reentrant shape (`LibPeekImpl` in the contract library,
+       `Holder`, control `807F06`, client-implemented `ClientEcho`). The
+       missing shape is a client-exposed Shareable implemented by the library
+       (`new LibPeekImpl()` returned from the client's
+       `getShareableInterfaceObject`) that the service calls with the client's
+       array while also holding the client's `Holder`, so the library frame
+       compares an argument (client-labelled) with a field load (`0xFF`).
+       That needs a new `LibPeek` method plus edits to `ClientApplet` (1275
+       lines), `ServiceApplet` (1228 lines) and `Probe`, and a new INS in
+       `sio_cross_aid_vpcd_test.py`. The same fixture is what the open A-1/A-2/A-4
+       "discriminating case" in P0 item 2 needs, so build it once for both.
      - [x] **C12-12 (evidence only): cross-reference the older physical cache
        A/B** (`progress.md:33648-33680`, EE116F37C7E4A04E) in `TODO.md` CAPIN-12
        and state that it combines the CAP-view and field-offset cache changes.

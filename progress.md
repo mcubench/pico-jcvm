@@ -50386,3 +50386,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: the C12-08 rule has unit coverage. Still no test of the wiring or of C12-07 (needs a harness that builds an `Interpretor` over a loaded package).
 - Decision: C12-07/C12-08 stay open for the direct-`Interpretor` test. Firmware source refactored, behaviour unchanged.
 - Artifacts/logs: none
+
+## 20261215-1200-capin12-c1209-fixture-survey
+
+- Step-Id: `20261215-1200-capin12-c1209-fixture-survey`
+- Task: `CAPIN-12` C12-09 and the open A-1/A-2/A-4 discriminating case ([review](docs/review_capin12_kimi_20261214.md))
+- When: not measured.
+- Model: `Claude Sonnet 5.5`
+- Change: `TODO_v04.md` records which parts of `tests/fixtures/local/sio_cross_aid_fixture` already exist and which shape is missing for C12-09 (a library-implemented Shareable exposed by the client and called reentrantly by the service). No source change.
+- Validation: read the fixture sources (`LibPeek`, `LibPeekImpl`, `ClientEcho`, `Echo`) and the existing `807F0x` cases; nothing was run or built.
+- Result: C12-09 stays unreproduced and unchanged; the claim was released.
+- Decision: build the reentrant library-frame fixture once and use it for C12-09 and the P0 item 2 A-1/A-2/A-4 discriminating case. This is a multi-file Java and test change, not started.
+- Artifacts/logs: none
