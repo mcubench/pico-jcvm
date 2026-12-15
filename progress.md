@@ -50813,3 +50813,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: hardware red/green for the C12-01 instance cases on one token. The red run did not need a storage wipe this time (the wrapper's cleanup removed what was created), unlike the LOAD-half red run. Not covered: DELETE or SELECT of an ambiguous AID on hardware; other tokens.
 - Decision: the wrapper's header comment was updated for the INSTALL half; 22A9 runs a normal fixed image with no packages.
 - Artifacts/logs: `artifacts/logs/aid-namespace-physical-20261215T074104Z.log` (red), the log of the final green run in the same directory.
+
+## 20261215-4600-vpcd-tier-head
+
+- Step-Id: `20261215-4600-vpcd-tier-head`
+- Task: run the VPCD security tier on the final source
+- When: not measured.
+- Model: `Claude Sonnet 5.5`
+- Change: none (records only).
+- Validation: `tools/test-security-unit --tier vpcd` at `bb1c7601` (source unchanged since `cde25710` apart from tools and tests), without `PICO_JCVM_HOST_USB_ACCESS`, PC VM from the last `tools/build-pc --profile max_crypto`. `.agent/HANDOFF.md` showed `Active PC/SC runs: none` and `pgrep` found no campaign.
+- Result: `TEST:SUMMARY tier=vpcd pass=34 fail=0 skip=15`. The 15 skips are all `reason=no_host_access`: cipher-workspace, frame-alloc-injection, gp-get-data, gppro-scp03, interface-only-library, object-deletion, pqc-sio, resource02-crypto-leaks, rmi-external-link, rtk03, scratch-alloc, selftest, sio-cleanup, sio-cross-aid, nested-faults. This is not a full tier pass. The new CAPIN-12 VPCD tests (cap-upgrade, static-offset, aid-namespace, install-foreign-applet, descriptor-duplicate-class-ref) are among the 34 passes; sio-cross-aid ran separately earlier (35/0) but not in this tier run.
+- Decision: the 15 need a host-access run, which I did not start; the user or a session with host access should run `PICO_JCVM_HOST_USB_ACCESS=1 tools/test-security-unit --tier vpcd`.
+- Artifacts/logs: none kept in the repository.
