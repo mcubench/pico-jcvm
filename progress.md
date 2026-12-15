@@ -50956,3 +50956,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: `TEST:SUMMARY tier=vpcd pass=53 fail=0 skip=0`. This is the first valid full run: the earlier ones skipped 15 tests (no host access), were poisoned by my own launch command matching the busy check, or were disturbed by PC VM rebuilds and `cycle`. The new CAPIN-12 tests are among the 53: static-offset, aid-namespace, install-foreign-applet, descriptor-duplicate-class-ref, aid-namespace-every-rom-header-aid, static-initializer-type-base, aid-namespace-duplicate-executable-module and install-entry-nargs. The hooks-dependent runners (`load-publish-failure-vpcd`, `entry-argument-count-vpcd`, `token-entry-exception`) are classified outside the security tier and were not part of it; they last passed on a hooks-ON build before these tasks, not re-run after them.
 - Decision: still open and not mine: candidate designation, Windows and power-removal runs, AC-01/02, `SEC_INV_001/002`, `C12R2-D1..D4`.
 - Artifacts/logs: none kept in the repository.
+
+## 20261215-5700-kimi-review-prompt-c12r2
+
+- Step-Id: `20261215-5700-kimi-review-prompt-c12r2`
+- Task: extend the Kimi review prompt to cover the five C12R2 fixes
+- When: not measured.
+- Model: `Claude Sonnet 5.5`
+- Change: `docs/prompts/kimi_capin12_fixes_review_goal.md` baseline `fa5d1c44`, new report file `docs/review_capin12_fixes_kimi_20261215_r3.md`, `F13-nn` IDs, items 9-13 for `C12R2-01..05`, new tests and known gaps. No code change.
+- Validation: not run (documentation only).
+- Result: prompt updated.
+- Decision: the review itself stays with the user and the independent reviewer.
+- Artifacts/logs: none.
