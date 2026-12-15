@@ -51023,3 +51023,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Change: no code. `AGENTS.md` (Release decisions), `TODO_v04.md` item 4 and the release-notes draft status record the waiver.
 - Validation: none. No power-removal run exists for `36aa6d5a`; the release notes say so.
 - Result: not an open gate for `36aa6d5a`.
+
+## 20261215-6000-release-notes-v04
+
+- Step-Id: `20261215-6000-release-notes-v04`
+- Task: rewrite `RELEASE_NOTES_v0.4.md` as paste-ready GitHub text for candidate `36aa6d5a`
+- When: not measured.
+- Model: `Claude Sonnet 5.5`
+- Change: `RELEASE_NOTES_v0.4.md` only; internal draft status moved into a hidden HTML comment, superseded `6efec0c0`/`65a036d2` evidence labelled as earlier-candidate evidence, new CAPIN-12 admission, recovery, crypto self-check and native-dispatch items from `git log v0.3..HEAD`. `git diff fa5d1c44 36aa6d5a -- src choupi/src` is empty (firmware sources equal).
+- Validation: none (documents only); no candidate-level Linux or Windows evidence exists for `36aa6d5a`, so those lines stay `TBD`.
+- Result: notes updated; not published.
+- Decision: the user fills the `TBD` lines and publishes.
+- Artifacts/logs: none.
