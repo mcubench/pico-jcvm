@@ -50259,3 +50259,10 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: none; a decision record.
 - Result: this is an acceptance decision, not new evidence; the earlier failed cut is still unexplained.
 - Artifacts/logs: none
+
+## 20261214-6100-candidate-windows-performance
+
+- Goal: check the returned Windows `all_20261214_220213.zip` and `campaign_20261214_220206.zip` for candidate `6efec0c0`.
+- Result: `tools/check-windows-results.py` on the campaign zip: `CHECK:SUMMARY fail=0`. The run was `ALG_PERFORMANCE_STATIC` (not a support run): client exit 0, `boot_count` 1, `sw_error` 14 before and after, no serial fault or `TEST:FAIL`, uninstall 4.548 s, registry ISD-only.
+- Not covered: the Windows jc32 PQC support run and the full jc305 support comparison are still open. The CSV was not compared with a reference.
+- When: not measured.
