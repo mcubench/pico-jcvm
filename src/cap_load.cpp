@@ -871,7 +871,7 @@ bool validate_cap_import_independent(const jcvm::JC_Cap &cap) {
                 reinterpret_cast<const uint8_t *>(&static_fields->image_size),
                 NTOHS(static_fields->size),
                 reinterpret_cast<const uint8_t *>(&descriptor->class_count),
-                descriptor_size)) {
+                descriptor_size, cap.getDescriptorTypeOffsetBase())) {
       return false;
     }
   }

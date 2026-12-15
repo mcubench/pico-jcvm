@@ -463,7 +463,8 @@ inline bool valid_export_methods_with_descriptor(
 inline bool valid_static_array_initializer_types(
     const uint8_t *static_payload, const std::size_t static_size,
     const uint8_t *descriptor_payload,
-    const std::size_t descriptor_size) noexcept {
+    const std::size_t descriptor_size,
+    const uint8_t type_offset_base = 0xff) noexcept {
   if (static_payload == nullptr || static_size < 6 ||
       descriptor_payload == nullptr || descriptor_size == 0) {
     return false;
@@ -507,7 +508,11 @@ inline bool valid_static_array_initializer_types(
   }
   // A reference type is an offset from the start of the type table (its
   // constant-pool count included), which follows the classes. JC_Cap admits
-  // CAPs whose offsets count from 2 bytes later, so accept either base.
+  // CAPs whose offsets count from 2 bytes later and reports which base the
+  // whole Descriptor uses (0 or 2). CAPIN-12 C12R2-03: use that base only;
+  // trying the other one lets a field resolve to a different type than the
+  // rest of the Descriptor does. 0xFF means both bases fit every record, so
+  // nothing contradicts either reading and both stay accepted.
   const uint8_t *type_table = descriptor_payload + end;
   const std::size_t type_table_size = descriptor_size - end;
 
@@ -531,6 +536,7 @@ inline bool valid_static_array_initializer_types(
       if (!initializer_tag(slot_offset / 2, tag)) return false;
       // 0xA..0xD, one nibble: boolean[], byte[], short[], int[].
       const auto is_matching_array = [&](const std::size_t base) {
+        if (type_offset_base <= 2 && base != type_offset_base) return false;
         const std::size_t at = base + type;
         return at < type_table_size && type_table_size - at >= 2 &&
                type_table[at] == 1 &&

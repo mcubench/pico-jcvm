@@ -282,7 +282,7 @@ images remains scoped to those images.
          Refuse a module AID equal to another module, the ISD, a ROM AID or an
          existing instance before persistence. Regression
          `aid_namespace_duplicate_executable_module_vpcd`.
-       - [ ] **C12R2-03 (Medium, INV-18, SEC_INV_015/018; review F12-03): the
+       - [x] **C12R2-03 done `20261215-5200-c12r2-03-type-base` (Medium, INV-18, SEC_INV_015/018; review F12-03): the
          C12-02 type check accepts a match at either type-offset base.** A
          consistent two-slot mutation (base 0 says `short[]`, base 2 says `byte[]`,
          initializer `byte[]`) loads. Pass the parser-selected base into

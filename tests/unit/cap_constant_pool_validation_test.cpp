@@ -409,7 +409,8 @@ int main() {
   // type is the type_desc at offset 0, then a type table with one nibble.
   const auto array_init_case = [&](const uint8_t tag, const uint8_t nibble,
                                    const uint8_t type_high,
-                                   const uint8_t type_low = 2) {
+                                   const uint8_t type_low = 2,
+                                   const uint8_t base = 0xff) {
     const uint8_t static_payload[] = {0, 2, 0, 1, 0, 1,
                                       tag, 0, 1, 0x11, 0, 0, 0, 0, 0, 0};
     const uint8_t descriptor[] = {
@@ -420,7 +421,7 @@ int main() {
     return jcvm::cap_constant_pool_validation::
         valid_static_array_initializer_types(
             static_payload, sizeof(static_payload), descriptor,
-            sizeof(descriptor));
+            sizeof(descriptor), base);
   };
   check(array_init_case(3, 0xB, 0), "byte[] initializer matches byte[] field");
   check(!array_init_case(3, 0xC, 0),
@@ -437,6 +438,17 @@ int main() {
         "byte[] initializer rejected for a short[] field in either base");
   check(array_init_case(3, 0xB, 0x80),
         "primitive-typed Descriptor fields are skipped by the check");
+  // CAPIN-12 C12R2-03: with a parser-selected base only that base counts. The
+  // type table is [count 0][byte[] entry at 2]: type 2 matches counted from the
+  // table start (base 0), type 0 matches counted from 2 bytes later (base 2).
+  check(array_init_case(3, 0xB, 0, 2, 0), "selected base 0 accepts a base-0 match");
+  check(!array_init_case(3, 0xB, 0, 0, 0),
+        "selected base 0 rejects a field that only matches counted from base 2");
+  check(array_init_case(3, 0xB, 0, 0, 2), "selected base 2 accepts a base-2 match");
+  check(!array_init_case(3, 0xB, 0, 2, 2),
+        "selected base 2 rejects a field that only matches counted from base 0");
+  check(array_init_case(3, 0xB, 0, 2, 0xff) && array_init_case(3, 0xB, 0, 0, 0xff),
+        "an ambiguous base (0xFF) keeps accepting either reading");
   const uint8_t duplicate_exported_method_offsets[] = {
       1, 0, 2, 0, 2, 0, 3, 0, 3};
   check(!jcvm::cap_constant_pool_validation::valid_export_offsets(

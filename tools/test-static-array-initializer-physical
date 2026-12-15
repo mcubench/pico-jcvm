@@ -51,6 +51,9 @@ mismatch[hit + 1] = 0xC0  # byte[] -> short[]
 unknown = bytearray(code)
 start, _ = component(unknown, 8)  # StaticField: unknown initializer array type
 unknown[start + 9] = 9
+import static_initializer_type_base_vpcd_test as tb
+_, typebase = tb.images()  # C12R2-03: contradiction only under the parser-selected base
+(out / "typebase.bin").write_bytes(typebase)
 (out / "control.bin").write_bytes(code)
 (out / "mismatch.bin").write_bytes(bytes(mismatch))
 (out / "unknown.bin").write_bytes(bytes(unknown))
@@ -73,6 +76,8 @@ trap 'exit 130' INT TERM
 "${probe[@]}" "${tables_aid}" 6A80 "${build_dir}/mismatch.bin" || status=1
 if listed "^PKG: ${tables_aid}"; then echo "STATIC_ARRAY_INIT_PHYSICAL:FAIL a refused LOAD left the package"; status=1; fi
 "${probe[@]}" "${tables_aid}" 6A80 "${build_dir}/unknown.bin" || status=1
+if listed "^PKG: ${tables_aid}"; then echo "STATIC_ARRAY_INIT_PHYSICAL:FAIL a refused LOAD left the package"; status=1; fi
+"${probe[@]}" "${tables_aid}" 6A80 "${build_dir}/typebase.bin" || status=1
 if listed "^PKG: ${tables_aid}"; then echo "STATIC_ARRAY_INIT_PHYSICAL:FAIL a refused LOAD left the package"; status=1; fi
 "${probe[@]}" "${tables_aid}" 9000 "${build_dir}/control.bin" || status=1
 if ! listed "^PKG: ${tables_aid}"; then echo "STATIC_ARRAY_INIT_PHYSICAL:FAIL control package not listed"; status=1; fi
