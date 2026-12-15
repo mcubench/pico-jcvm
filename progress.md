@@ -50860,3 +50860,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `NO_DEBUG_TRACES:PASS` (UF2 `324324109599…c2d466`), `PACKAGE:PASS`, empty-card UF2 SHA-256 `3ae2f1e145142f6c545683f9b1a81f42af9267cf481e23e64ae59dda29f472a2`, cplc `0x65A036D283A5C580`, ZIP SHA-256 `2e2e5e5866104411cd8bfe69d50860f2f45a1e9d7849cbf34c4c0daafc7cd852`; all `SHA256SUMS.txt` entries verify; `run-test.ps1` installs `applet-jc32.cap`. Not run: the bundle on Windows, any Linux or hardware run on this image, `power-removal.ps1` (not packaged; the accepted power-removal run covers `6efec0c0` only).
 - Result: candidate designated. `TODO_v04.md` not edited (it had another session's uncommitted change).
 - Artifacts/logs: `build/external-tests/pico-jcvm-max_crypto-arm-pico2-65a036d2_20261215{,.zip}`
+
+## 20261215-4900-tier-run-stopped
+
+- Step-Id: `20261215-4900-tier-run-stopped`
+- Task: release the claim marker after the user cleared the goal
+- When: not measured.
+- Model: `Claude Sonnet 5.5`
+- Change: `TODO_v04.md` marker replaced by a plain note that a clean VPCD tier run at HEAD is still open. No code change.
+- Validation: I stopped the `tools/test-security-unit --tier vpcd` process I had started (`tier_vpcd4`), by pid, before it finished; no result is recorded. Earlier tier runs were invalid (the first and second skipped 15 tests, the second because my own launch command matched the busy check; the third was disturbed by PC VM rebuilds).
+- Result: the VPCD tier at HEAD has no valid full result yet; run `PICO_JCVM_HOST_USB_ACCESS=1 tools/test-security-unit --tier vpcd` from a launch command that does not contain the `pgrep` pattern, with no rebuild or `cycle` meanwhile.
+- Decision: none.
+- Artifacts/logs: none.
