@@ -51076,3 +51076,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Change: no code. Release notes and `TODO_v04.md` item 4 record that the partial Windows `all` run (`all_20261215_132847`, 1,388 of 1,933 measurements, host shutdown) is accepted for `36aa6d5a`.
 - Validation: none new; evidence is in `20261215-5600-candidate-windows-results-36aa6d5a`. The 545 methods after the interruption were never measured on this image.
 - Result: the mixed performance campaign is not an open gate for `36aa6d5a`.
+
+## 20261215-5800-windows-remaining-waived
+
+- Step-Id: `20261215-5800-windows-remaining-waived`
+- Task: user decision "treat the remaining Windows items as not required"
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: no code. Release notes and `TODO_v04.md` item 4 record the waiver of the Windows `delete` run, reconnect timings and full jc305 support comparison for `36aa6d5a`.
+- Validation: none; none of the three was run on this image.
+- Result: no Windows item is an open gate for `36aa6d5a`.
