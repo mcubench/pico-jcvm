@@ -50944,3 +50944,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: closed for `nargs` 2 and 4 on PC and hardware; 0 and 1 were already refused by an earlier check I did not identify. The review's question whether a stale slot 3 is observable (a method reading slot 3) is not answered: the fix refuses before the method runs, so it no longer matters, but I did not build that probe. The `stack_frame_guards` unit suite was not re-run (the file I changed has no unit coverage). INV-14: the refusal happens before any persistent write in this path; I did not measure `CHOUPI:FS_APDU` on a profiling build.
 - Decision: one token only (22A9). The token holds a normal fixed image with no packages.
 - Artifacts/logs: `artifacts/logs/install-entry-nargs-physical-*.log` (latest).
+
+## 20261215-5600-vpcd-tier-final
+
+- Step-Id: `20261215-5600-vpcd-tier-final`
+- Task: final clean VPCD security tier run after `C12R2-01..05` (goal requirement), and HANDOFF update
+- When: not measured.
+- Model: `Claude Sonnet 5.5`
+- Change: `.agent/HANDOFF.md` work-in-progress note; no code change.
+- Validation: `PICO_JCVM_HOST_USB_ACCESS=1 tools/test-security-unit --tier vpcd` at `fa5d1c44`, launched from a command line without the busy-check pattern, with no rebuild, `cycle` or token use during the run; HANDOFF `Active PC/SC runs: none` and no campaign process before the start.
+- Result: `TEST:SUMMARY tier=vpcd pass=53 fail=0 skip=0`. This is the first valid full run: the earlier ones skipped 15 tests (no host access), were poisoned by my own launch command matching the busy check, or were disturbed by PC VM rebuilds and `cycle`. The new CAPIN-12 tests are among the 53: static-offset, aid-namespace, install-foreign-applet, descriptor-duplicate-class-ref, aid-namespace-every-rom-header-aid, static-initializer-type-base, aid-namespace-duplicate-executable-module and install-entry-nargs. The hooks-dependent runners (`load-publish-failure-vpcd`, `entry-argument-count-vpcd`, `token-entry-exception`) are classified outside the security tier and were not part of it; they last passed on a hooks-ON build before these tasks, not re-run after them.
+- Decision: still open and not mine: candidate designation, Windows and power-removal runs, AC-01/02, `SEC_INV_001/002`, `C12R2-D1..D4`.
+- Artifacts/logs: none kept in the repository.

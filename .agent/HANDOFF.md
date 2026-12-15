@@ -111,6 +111,13 @@ A live run entry must name the chip, run ID and work. A runner started with
 
 ## Work in progress
 
+- 2026-12-15 (`20261215-5600-vpcd-tier-final`): the five second-review tasks
+  `C12R2-01..05` are done on 22A9DEAAA3D09795 (normal `max_crypto`, no packages
+  left); the VPCD security tier at `fa5d1c44` is `pass=53 fail=0 skip=0`. Still
+  the user's: release-candidate designation (the HEAD bundle is not designated,
+  firmware changed after `6efec0c0`), Windows and power-removal runs, AC-01/02,
+  the `SEC_INV_001/002` verdict and `C12R2-D1` (Descriptor-free admission).
+
 - Exact empty-card release acceptance remains open. Fresh recursive checkout
   is blocked by the three existing submodule pins, reconfirmed against their
   configured remotes during pre-push integration.
