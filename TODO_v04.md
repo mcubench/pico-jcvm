@@ -135,11 +135,14 @@ images remains scoped to those images.
        Done 2026-12-15 (`20261215-0200-capin12-aid-namespace`): VPCD only, no
        hardware run. Executable-module AID duplicates across packages are not
        checked.
-     - [ ] **C12-02 (Medium, confirmed, INV-18, SEC_INV_018): static array
+     - [x] **C12-02 (Medium, confirmed, INV-18, SEC_INV_018): static array
        initializer type vs Descriptor field type.** Refuse a `short[]`
        Descriptor field with a `byte[]` initializer (and boolean mutation).
        Regression `capin12_static_array_initializer_matches_descriptor_type`;
        require refusal, package absence and a following valid LOAD.
+       Done 2026-12-15 (`20261215-0300-capin12-static-init-type`): VPCD and
+       unit tests only, no hardware run. Primitive-typed Descriptor fields are
+       skipped, so a primitive field over an initializer slot is not caught.
      - [ ] **C12-06 (Low, confirmed, INV-18, SEC_INV_018): Export must cover
        every visible static Descriptor field.** Regression
        `capin12_export_static_fields_cover_descriptor` (reduce Export

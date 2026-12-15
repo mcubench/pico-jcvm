@@ -454,6 +454,93 @@ inline bool valid_export_methods_with_descriptor(
   return export_offset == export_payload_size;
 }
 
+// CAPIN-12 C12-02: a StaticField array initializer fills the static slot at
+// byte offset 2 * index. With Descriptor present, the reference-typed static
+// field at that offset must be an array of the initializer's element type
+// (initializer tags 2..5 are boolean, byte, short, int; Descriptor array
+// nibbles 0xA..0xD are the same four types). Primitive-typed fields are
+// skipped: static final constants need not own an image slot.
+inline bool valid_static_array_initializer_types(
+    const uint8_t *static_payload, const std::size_t static_size,
+    const uint8_t *descriptor_payload,
+    const std::size_t descriptor_size) noexcept {
+  if (static_payload == nullptr || static_size < 6 ||
+      descriptor_payload == nullptr || descriptor_size == 0) {
+    return false;
+  }
+  const auto read_be16 = [](const uint8_t *bytes) {
+    return static_cast<std::size_t>(
+        (static_cast<uint16_t>(bytes[0]) << 8) | bytes[1]);
+  };
+  const std::size_t array_count = read_be16(static_payload + 4);
+  if (array_count == 0) return true;
+
+  // Initializer tags are variable length; a short walk per field keeps this
+  // allocation-free (shortcut: quadratic in array count, CAPs are small).
+  const auto initializer_tag = [&](const std::size_t wanted,
+                                   uint8_t &tag) noexcept {
+    std::size_t cursor = 6;
+    for (std::size_t index = 0; index < array_count; ++index) {
+      if (cursor > static_size || static_size - cursor < 3) return false;
+      if (index == wanted) {
+        tag = static_payload[cursor];
+        return true;
+      }
+      const std::size_t length = read_be16(static_payload + cursor + 1);
+      if (length > static_size - cursor - 3) return false;
+      cursor += 3 + length;
+    }
+    return false;
+  };
+
+  // First pass: find where the class records end (the type table follows).
+  const std::size_t class_count = descriptor_payload[0];
+  std::size_t end = 1;
+  for (std::size_t index = 0; index < class_count; ++index) {
+    if (end > descriptor_size || descriptor_size - end < 9) return false;
+    const std::size_t interfaces = descriptor_payload[end + 4];
+    const std::size_t fields = read_be16(descriptor_payload + end + 5);
+    const std::size_t methods = read_be16(descriptor_payload + end + 7);
+    const std::size_t record = 9 + interfaces * 2 + fields * 7 + methods * 12;
+    if (record > descriptor_size - end) return false;
+    end += record;
+  }
+  // A reference type is an offset from the start of the type table (its
+  // constant-pool count and entries included), which follows the classes.
+  const uint8_t *type_table = descriptor_payload + end;
+  const std::size_t type_table_size = descriptor_size - end;
+
+  std::size_t offset = 1;
+  for (std::size_t index = 0; index < class_count; ++index) {
+    const std::size_t interfaces = descriptor_payload[offset + 4];
+    const std::size_t fields = read_be16(descriptor_payload + offset + 5);
+    const std::size_t methods = read_be16(descriptor_payload + offset + 7);
+    const uint8_t *field_records = descriptor_payload + offset + 9 + interfaces * 2;
+    for (std::size_t field_index = 0; field_index < fields; ++field_index) {
+      const uint8_t *field = field_records + field_index * 7;
+      const bool is_static = (field[1] & 0x08u) != 0;
+      const bool internal = (field[2] & 0x80u) == 0;
+      const std::size_t slot_offset = read_be16(field + 3);
+      const std::size_t type = read_be16(field + 5);
+      if (!is_static || !internal || (type & 0x8000u) != 0 ||
+          slot_offset % 2 != 0 || slot_offset / 2 >= array_count) {
+        continue;
+      }
+      uint8_t tag = 0;
+      if (!initializer_tag(slot_offset / 2, tag)) return false;
+      if (type >= type_table_size || type_table_size - type < 2) return false;
+      const uint8_t *type_desc = type_table + type;
+      // 0xA..0xD, one nibble: boolean[], byte[], short[], int[].
+      if (tag < 2 || tag > 5 || type_desc[0] != 1 ||
+          (type_desc[1] >> 4) != 0xA + (tag - 2)) {
+        return false;
+      }
+    }
+    offset += 9 + interfaces * 2 + fields * 7 + methods * 12;
+  }
+  return true;
+}
+
 // CAPIN-01: Export static-field offsets are otherwise only bounds-checked
 // against the static image. With Descriptor present, each exported offset must
 // be the internal reference of a visible static field of the same class with

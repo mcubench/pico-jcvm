@@ -392,6 +392,34 @@ int main() {
             sizeof(duplicate_exported_field_offsets), 4, 2, method_stream,
             sizeof(method_stream)),
         "static field tokens cannot target the same image offset");
+  // CAPIN-12 C12-02: the static array initializer must match the Descriptor
+  // field type. One class, one static internal field at image offset 0 whose
+  // type is the type_desc at offset 0, then a type table with one nibble.
+  const auto array_init_case = [&](const uint8_t tag, const uint8_t nibble,
+                                   const uint8_t type_high) {
+    const uint8_t static_payload[] = {0, 2, 0, 1, 0, 1,
+                                      tag, 0, 1, 0x11, 0, 0, 0, 0, 0, 0};
+    const uint8_t descriptor[] = {
+        1, 0, 1, 0, 0, 0, 0, 1, 0, 0,
+        0, 0x09, 0, 0, 0, type_high, 2,
+        0, 0,  // no constant-pool type entries
+        1, static_cast<uint8_t>(nibble << 4)};
+    return jcvm::cap_constant_pool_validation::
+        valid_static_array_initializer_types(
+            static_payload, sizeof(static_payload), descriptor,
+            sizeof(descriptor));
+  };
+  check(array_init_case(3, 0xB, 0), "byte[] initializer matches byte[] field");
+  check(!array_init_case(3, 0xC, 0),
+        "byte[] initializer rejected for a short[] field");
+  check(!array_init_case(3, 0xA, 0),
+        "byte[] initializer rejected for a boolean[] field");
+  check(!array_init_case(2, 0xB, 0),
+        "boolean[] initializer rejected for a byte[] field");
+  check(!array_init_case(3, 0xE, 0),
+        "primitive initializer rejected for a reference-array field");
+  check(array_init_case(3, 0xB, 0x80),
+        "primitive-typed Descriptor fields are skipped by the check");
   const uint8_t duplicate_exported_method_offsets[] = {
       1, 0, 2, 0, 2, 0, 3, 0, 3};
   check(!jcvm::cap_constant_pool_validation::valid_export_offsets(

@@ -860,6 +860,15 @@ bool validate_cap_import_independent(const jcvm::JC_Cap &cap) {
                 descriptor_size)) {
       return false;
     }
+    if (static_fields != nullptr &&
+        !jcvm::cap_constant_pool_validation::
+            valid_static_array_initializer_types(
+                reinterpret_cast<const uint8_t *>(&static_fields->image_size),
+                NTOHS(static_fields->size),
+                reinterpret_cast<const uint8_t *>(&descriptor->class_count),
+                descriptor_size)) {
+      return false;
+    }
   }
 
   if (const auto *exports = cap.getExport(); exports != nullptr) {

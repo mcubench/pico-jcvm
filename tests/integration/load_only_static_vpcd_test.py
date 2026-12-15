@@ -37,6 +37,31 @@ def main() -> int:
                 if folder + name + ".cap" in cap.namelist())
         # A static array initializer that cannot be applied (unknown array
         # type) rejects the LOAD and leaves no half-initialized package.
+        # CAPIN-12 C12-02: byte[] initializer against a short[] Descriptor
+        # field (type_desc 01 B0 -> 01 C0) must be refused at LOAD.
+        mismatched = bytearray(tables_code)
+        at = 0
+        while at < len(mismatched) and mismatched[at] != 11:
+            at += 3 + int.from_bytes(mismatched[at + 1:at + 3], "big")
+        end = at + 3 + int.from_bytes(mismatched[at + 1:at + 3], "big")
+        hit = mismatched.find(b"\x01\xB0", at, end)
+        if hit < 0:
+            print("TEST:FAIL no byte[] type descriptor found to mutate")
+            print("TEST:SUMMARY pass=0 fail=1")
+            return 1
+        mismatched[hit + 1] = 0xC0
+        try:
+            rejected = vpcd.load_package(
+                scp, bytes(mismatched), TABLES_AID,
+                expected_final_statuses=(0x6985, 0x6A80, 0x6581, 0x6F00))
+        except RuntimeError:  # the helper raises on an accepted LOAD (9000)
+            rejected = b"\x90\x00"
+        if rejected[-2:] == b"\x90\x00":
+            print("TEST:FAIL a LOAD with a mismatched array initializer type was accepted")
+            print("TEST:SUMMARY pass=0 fail=1")
+            return 1
+        print(f"TEST:PASS mismatched array initializer type rejected "
+              f"({rejected[-2:].hex().upper()})")
         patched = bytearray(tables_code)
         at = 0
         while at < len(patched) and patched[at] != 8:

@@ -50278,3 +50278,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: ambiguous DELETE/SELECT sequences from the review are now refused before any persistence. The ROM list is the existing public-API AID table, not every ROM package. Not done: executable-module (Applet component) AIDs duplicated across packages or equal to ISD/ROM; no `cycle choupi`/hardware run, no flash metrics (no new flash writes on the success path); `test-vpcd-multipackage` and `test-gppro-empty-install-vpcd` wrappers need PC/SC host access and were not run (the multipackage Python test was run directly).
 - Decision: firmware changed, so candidate `6efec0c0` evidence no longer covers it; the user decides on re-designation. Next: C12-02.
 - Artifacts/logs: `artifacts/logs/aid-namespace-vpcd-*.log`
+
+## 20261215-0300-capin12-static-init-type
+
+- Step-Id: `20261215-0300-capin12-static-init-type`
+- Task: `CAPIN-12` C12-02 ([review](docs/review_capin12_kimi_20261214.md))
+- When: not measured.
+- Model: `Claude Sonnet 5.5`
+- Change: with Descriptor present, LOAD now requires the reference-typed static field at image offset `2 * i` to be an array of the element type of initializer `i` (`valid_static_array_initializer_types` in `src/cap_constant_pool_validation.hpp`, called from `validate_cap_import_independent` in `src/cap_load.cpp`). Regressions: 6 unit checks in `tests/unit/cap_constant_pool_validation_test.cpp` (88 pass, fail=0) and a byte[]-to-short[] Descriptor mutation in `tests/integration/load_only_static_vpcd_test.py`.
+- Validation: the VPCD mutation was red without the check (LOAD returned 9000) and green with it (6A80, then the valid library loads). First attempt wrongly rejected the valid library because the type offset is relative to the type table start, not to the first type_desc; fixed and covered by the valid-library control. Still green: load-only-static 4/0, same-cap-library-static 10/0, import-cycle 3/0, static-offset 5/0, aid-namespace 0 fail, pc-vpcd-applet 30/0, cap-upgrade, cap-malformed, cap-export-offset, multipackage 48/0. `./tools/build arm` passes.
+- Result: the review's byte[]-to-short[] case is refused at LOAD. Not covered: the boolean-tag mutation as its own case (unit-tested only), primitive-typed fields over an initializer slot, `cycle choupi`/hardware, flash metrics (LOAD-time validation only, no new writes).
+- Decision: firmware changed; candidate `6efec0c0` evidence no longer covers it. Next: C12-06.
+- Artifacts/logs: `artifacts/logs/` VPCD logs of the runs above
