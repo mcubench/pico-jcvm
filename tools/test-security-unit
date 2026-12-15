@@ -75,7 +75,7 @@ vpcd_security=(
   scp03-rate-limit-vpcd scratch-alloc-vpcd selftest-vpcd sio-cleanup-vpcd
   sio-cross-aid-vpcd static-offset-vpcd vpcd-persistence
   exception-field-vpcd execution-budget-vpcd nested-faults-vpcd
-  aid-namespace-vpcd install-foreign-applet-vpcd
+  aid-namespace-vpcd install-foreign-applet-vpcd descriptor-duplicate-class-ref-vpcd
 )
 # VPCD runners of functional or compatibility behaviour, or shared harnesses.
 vpcd_not_security=(
@@ -97,7 +97,7 @@ physical_security=(
   sio-cross-aid-physical static-offset-physical
   scp03-failure-physical same-cap-siblings-physical same-cap-library-static-physical dup-x-physical
   capin11-install-physical install-foreign-applet-physical aid-namespace-physical
-  static-array-initializer-physical
+  static-array-initializer-physical descriptor-class-refs-physical
   same-cap-transients-physical jcsystem-transaction-physical rtk06-physical
   cap-upgrade-physical exception-field-physical install-budget-physical
   sio-activity-physical sio-nested-physical

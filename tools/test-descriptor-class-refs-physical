@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# CAPIN-12 C12-05 physical regression: a Descriptor that names one Class record
+# for two classes (JCAlgTest classes 4 and 7, same shape, no Export component to
+# refuse it first) must be refused at LOAD (6A80) and store nothing. Control: the
+# unmodified JCAlgTest load code loads. Same images as
+# tests/integration/descriptor_duplicate_class_ref_vpcd_test.py, sent raw through
+# RawLoadCodeProbe.
+set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
+require_host_usb_access
+[[ $# -eq 1 ]] || die "usage: PICO_JCVM_HOST_USB_ACCESS=1 ./tools/test-descriptor-class-refs-physical 'exact reader name'"
+reader="$1"
+gp_jar="${repo_root}/.local-toolchain/globalplatformpro/tool/target/gp.jar"
+build_dir="${repo_root}/build/descriptor-class-refs-physical"
+package_aid=4A43416C6754657374
+mkdir -p "${build_dir}/classes" "${repo_root}/artifacts/logs"
+log="${repo_root}/artifacts/logs/descriptor-class-refs-physical-$(date -u +%Y%m%dT%H%M%SZ).log"
+exec > >(tee "${log}") 2>&1
+gp=("${repo_root}/tools/env" java -jar "${gp_jar}" "--reader=${reader}")
+pcsc_refresh_if_reader_missing "${reader}"
+physical_identity "${reader}" /dev/null
+listed() { # 0 listed, 1 absent
+  local out status=0
+  out="$(timeout 45 "${gp[@]}" --list 2>&1)" || die "GPPro list failed"
+  gp_match_listing "$1" "${out}" || status=$?
+  [[ ${status} -le 1 ]] || die "registry pattern match failed"
+  return ${status}
+}
+if listed "^PKG: ${package_aid}"; then die "package ${package_aid} is already on the card; refusing to test over it"; fi
+python3 - "${build_dir}" <<'PY'
+import sys
+sys.path.insert(0, "tests/integration")
+from pathlib import Path
+import descriptor_duplicate_class_ref_vpcd_test as t
+out = Path(sys.argv[1])
+control, duplicate, pair = t.images()
+(out / "control.bin").write_bytes(control)
+(out / "duplicate.bin").write_bytes(duplicate)
+print(f"DESCRIPTOR_REFS_PHYSICAL:IMAGES duplicate_classes={pair}")
+PY
+"${repo_root}/tools/env" javac -cp "${gp_jar}" -d "${build_dir}/classes" \
+  "${repo_root}/tests/hardware/RawLoadCodeProbe.java"
+probe=("${repo_root}/tools/env" java -cp "${build_dir}/classes:${gp_jar}" RawLoadCodeProbe "${reader}")
+status=0
+cleanup() {
+  local rc=$?
+  trap - EXIT INT TERM
+  (( rc == 0 )) || status=1
+  if listed "^PKG: ${package_aid}"; then timeout 60 "${gp[@]}" --delete "${package_aid}" --force || status=1; fi
+  if listed "^PKG: ${package_aid}"; then echo "DESCRIPTOR_REFS_PHYSICAL:FAIL ${package_aid} remains after cleanup"; status=1; fi
+  (( status == 0 )) && echo "DESCRIPTOR_REFS_PHYSICAL:PASS log=${log}" || echo "DESCRIPTOR_REFS_PHYSICAL:FAIL log=${log}"
+  exit "${status}"
+}
+trap cleanup EXIT
+trap 'exit 130' INT TERM
+"${probe[@]}" "${package_aid}" 6A80 "${build_dir}/duplicate.bin" || status=1
+if listed "^PKG: ${package_aid}"; then
+  echo "DESCRIPTOR_REFS_PHYSICAL:FAIL a refused LOAD left the package"; status=1
+  timeout 60 "${gp[@]}" --delete "${package_aid}" --force || status=1
+fi
+"${probe[@]}" "${package_aid}" 9000 "${build_dir}/control.bin" || status=1
+if ! listed "^PKG: ${package_aid}"; then echo "DESCRIPTOR_REFS_PHYSICAL:FAIL control package not listed"; status=1; fi
+exit "${status}"
