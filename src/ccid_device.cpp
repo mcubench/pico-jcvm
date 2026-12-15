@@ -1007,6 +1007,12 @@ void process_message(uint8_t rhport) {
       const uint8_t instruction = apdu[1];
       const uint8_t p1 = apdu[2];
       const uint8_t p2 = apdu[3];
+#ifdef CHOUPI_ENABLE_PROFILING
+      // GP LOAD, INSTALL and DELETE report their flash traffic like applet APDUs.
+      if (instruction == 0xe4 || instruction == 0xe6 || instruction == 0xe8) {
+        choupi_fs_take_apdu_stats(nullptr);
+      }
+#endif
       if (instruction == 0xc0 && pending_card_manager_response.has_pending()) {
         pico_jcvm::ShortApduCommand parsed{};
         uint16_t status = 0x6a86;
@@ -1027,6 +1033,13 @@ void process_message(uint8_t rhport) {
         // RV-20261106-44 diagnostic firmware only (authenticated): applet
         // APDU number P1 from now sees its first P2 syncs/tag commits fail.
         test_pending_fs_sync_failures[p1 - 1] = p2;
+        response[0] = 0x90;
+        response[1] = 0x00;
+        response_length = 2;
+      } else if (instruction == 0xfd && p1 == 0x03) {
+        // Diagnostic firmware only (authenticated): the next GP LOAD fails
+        // after the CAP-store write (C12-04 flash metric).
+        cap_load_test_fail_next_publish();
         response[0] = 0x90;
         response[1] = 0x00;
         response_length = 2;
@@ -1247,6 +1260,11 @@ void process_message(uint8_t rhport) {
         response[0] = 0x6d;
         response[1] = 0x00;
       }
+#ifdef CHOUPI_ENABLE_PROFILING
+      if (instruction == 0xe4 || instruction == 0xe6 || instruction == 0xe8) {
+        report_fs_apdu(instruction, 0, 0);
+      }
+#endif
     } else if (secure_channel.active()) {
       response[0] = 0x69;
       response[1] = 0x82;

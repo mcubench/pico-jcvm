@@ -140,4 +140,10 @@ private:
   bool finishLoad() noexcept;
 };
 
+#if defined(CHOUPI_ENABLE_TEST_HOOKS) && !defined(PC_VERSION)
+// Diagnostic firmware only: the next LOAD fails after the CAP-store write, as
+// the PC hook CHOUPI_TEST_FAIL_LOAD_PUBLISH_ONCE does, to measure the cleanup.
+void cap_load_test_fail_next_publish() noexcept;
+#endif
+
 #endif

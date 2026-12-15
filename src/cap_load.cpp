@@ -182,6 +182,10 @@ bool aid_matches(const uint8_t *left, uint8_t left_length,
 // CAPIN-12 C12-01: package, instance, ISD and ROM package AIDs share one
 // admission namespace, so DELETE and SELECT stay unambiguous. The caller adds
 // the dynamic-namespace check that applies to its own kind of AID.
+#if !defined(PC_VERSION) && defined(CHOUPI_ENABLE_TEST_HOOKS)
+bool arm_fail_next_publish = false;
+#endif
+
 bool aid_is_reserved(const uint8_t *aid, const uint8_t length) noexcept {
   return aid_matches(aid, length, kIsdAid, sizeof(kIsdAid)) ||
          jcvm::Import_Handler::isPublicApiAid(aid, length);
@@ -1437,6 +1441,12 @@ bool CapLoadSession::finishLoad() noexcept {
     (void)cap_store_delete_package(package_id_);
     return false;
   };
+#if !defined(PC_VERSION) && defined(CHOUPI_ENABLE_TEST_HOOKS)
+  if (arm_fail_next_publish) {
+    arm_fail_next_publish = false;
+    return refuse_after_store();
+  }
+#endif
 #if defined(PC_VERSION) && defined(CHOUPI_ENABLE_TEST_HOOKS)
   static bool publish_failure_injected = false;
   const char *fail_publish = std::getenv("CHOUPI_TEST_FAIL_LOAD_PUBLISH_ONCE");
@@ -2013,3 +2023,7 @@ bool CapLoadSession::appletClassIndex(uint16_t &class_index) const noexcept {
   class_index = applet_class_index_;
   return true;
 }
+
+#if !defined(PC_VERSION) && defined(CHOUPI_ENABLE_TEST_HOOKS)
+void cap_load_test_fail_next_publish() noexcept { arm_fail_next_publish = true; }
+#endif

@@ -50626,3 +50626,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: the INV-14 metric cannot be read for GP LOAD or INSTALL even on a profiling image. Measuring C12-03/C12-04 needs (a) a fault hook that reaches `finishLoad` on ARM and (b) FS stats emitted for GP commands, both firmware changes. I did not build them. The AGENTS.md rule may need an agreed substitute for GP paths, which is the user's call.
 - Decision: gap stays open and documented; claim removed.
 - Artifacts/logs: none.
+
+## 20261215-3100-c12-04-flash-metric
+
+- Step-Id: `20261215-3100-c12-04-flash-metric`
+- Task: INV-14 flash metric for the C12-04 failed-LOAD cleanup (`AGENTS.md`)
+- When: not measured.
+- Model: `Claude Sonnet 5.5`
+- Change: diagnostic-only firmware. `src/ccid_device.cpp`: under `CHOUPI_ENABLE_PROFILING`, GP DELETE/INSTALL/LOAD (INS E4/E6/E8) now print a `CHOUPI:FS_APDU` line; under `CHOUPI_ENABLE_TEST_HOOKS`, authenticated `INS FD P1=03` arms `cap_load_test_fail_next_publish()` (`src/cap_load.{hpp,cpp}`), which makes the next LOAD fail after the CAP-store write through the existing `refuse_after_store` path. Both are compiled out of normal builds.
+- Validation: `CHOUPI_ENABLE_PROFILING=ON CHOUPI_ENABLE_TEST_HOOKS=ON ./tools/build arm --profile max_crypto` warning-free (mode=diagnostic), flashed to 22A9DEAAA3D09795 with `cycle choupi` (UF2 sha256 `e01b8616bd8294da68c0466d5380dee1550d341556241bb245a1b752f791e474`). Contract CAP of the cross-AID fixture via `gp.jar` with `tools/monitor` capturing serial. Normal LOAD, final block: `writes=3 write_bytes=5 erases=0 synced=0 sync_bytes=0 journaled=2 journal_bytes=512 files=5 bytes=52`. With `gp --secure-apdu 80FD030000 --load`: hook answered 9000, LOAD ended `0x6A80`, final block `writes=0 write_bytes=0 sync_bytes=0 journaled=1 journal_bytes=256 files=3 bytes=38`, `gp --list` showed no package. 22A9 then restored with `cycle choupi --profile max_crypto` (normal, sha256 `036e30540ca5514ddde2f7acc149f3917033e759b88b26219574211664c53527`). Normal PC build and `test-load-publish-failure-vpcd` still green.
+- Result: the failed-LOAD cleanup costs `sync_bytes=0`, `journal_bytes=256` for that block, below the successful block's 512; the earlier blocks wrote nothing. One run each, one token, a `gp.jar` default-key session, not a normal-build acceptance run (INV-14 asks acceptance evidence on a normal build, which cannot print these lines). Not measured: C12-03's refused INSTALL, the hook-less normal image's behaviour (identical code path), repeatability.
+- Decision: C12-04 metric recorded. The normal image on 22A9 is restored. Firmware source changed again (diagnostic paths only), so no new candidate claim.
+- Artifacts/logs: `artifacts/logs/cycle-choupi-20261215T065424Z.log`; serial captures were in the session scratchpad.
