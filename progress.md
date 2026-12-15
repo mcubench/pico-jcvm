@@ -50777,3 +50777,27 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: the prompt asks for per-fix verdicts and for tests that cannot fail without the fix. It names the recorded gaps so they are not reported as new. I wrote the sentence about "another validator refusing" the C12-05 hardware cases from my own failed attempts, which are in `20261215-4000-c12-05-physical-attempt`.
 - Decision: nothing designated. A Windows bundle for HEAD `937e2c4e` was packaged while this was requested (`build/external-test/pico-jcvm-max_crypto-arm-pico2-937e2c4e_20261215.zip`, ZIP sha256 `f4506ffa12d75fb7a6a819405deef5625d0d33710d690e55a345a0b7026ce4b4`, empty-card UF2 sha256 `3e80a6165ed2cd15be83dd97a1a2575461ea2f6f43f207ebe571736ece87756d`, `NO_DEBUG_TRACES:PASS`), not designated as the candidate and not run on Windows.
 - Artifacts/logs: none.
+
+## 20261215-4300-c12-05-regression
+
+- Step-Id: `20261215-4300-c12-05-regression`
+- Task: a discriminating regression for C12-05 (corrects `20261215-4000-c12-05-physical-attempt`); record added retroactively in `20261215-4400-c12-05-records` because commit `36f0e140` landed without it
+- When: not measured.
+- Model: `Claude Sonnet 5.5`
+- Change: new `tests/integration/descriptor_duplicate_class_ref_vpcd_test.py`, `tools/test-descriptor-duplicate-class-ref-vpcd` and `tools/test-descriptor-class-refs-physical`, classified in `tools/test-security-unit`; `docs/prompts/kimi_capin12_fixes_review_goal.md` updated (it said C12-05 had no hardware case and guessed the wrong validator; the test list was completed in `20261215-4400-c12-05-records`). No firmware change.
+- Validation: cause found first by temporarily printing the throw sites in `choupi/src/jc_handlers/jc_cap.cpp` with the C12-05 loop reverted: the `contract` library's duplicate is refused at `valid_export_class_offsets` (Export class offsets against the Descriptor), not by an ordering check as I had guessed. A library without Export (JCAlgTest, 10 classes, classes 4 and 7 have the same shape) has no such check. PC: fix in, `TEST:SUMMARY fail=0` (duplicate refused 6A80, control loads); C12-05 loop reverted by `git apply -R` of `665bd60d`, the duplicate is accepted 9000 and the test FAILs. Hardware on 22A9DEAAA3D09795, `max_crypto` normal: fixed firmware `DESCRIPTOR_REFS_PHYSICAL:PASS` (twice); reverted, `cycle choupi` UF2 sha256 `2c9bde9f191e396c8f5b3abfba607f80a23bb2fbe174069a979704f28080fac3`: `RAW_LOAD:FAIL ... sw=9000 expected=6A80`, wrapper FAIL, cleanup left no package; source restored with `git checkout`, `cycle choupi` UF2 sha256 `4b812baedab176245ab7fad943a80e9e4190765e55cd57e8df40dd6be0cfa834`, wrapper PASS. Temporary prints removed (the file was restored by `git checkout`).
+- Result: C12-05 now has red/green on PC and hardware. Only one pair shape (4, 7) is tested, and only a duplicate that keeps ascending order and the same per-class shape; other duplicate forms are untested. The earlier conclusion that no hardware regression was possible was wrong, caused by my choice of library.
+- Decision: 22A9 runs a normal fixed image with no packages.
+- Artifacts/logs: `artifacts/logs/descriptor-class-refs-physical-20261215T073742Z.log` (red), `artifacts/logs/descriptor-class-refs-physical-20261215T073648Z.log` (green)
+
+## 20261215-4400-c12-05-records
+
+- Step-Id: `20261215-4400-c12-05-records`
+- Task: repair the records of commit `36f0e140`
+- When: not measured.
+- Model: `Claude Sonnet 5.5`
+- Change: `progress.md` gets the entry `20261215-4300-c12-05-regression` that `36f0e140` lacked; the review prompt's evidence list gains the two new C12-05 tests.
+- Validation: `./tools/check-step-metadata HEAD`; the cause was a Python edit script that failed on its last replacement while the commit command ran regardless, because I had not chained them.
+- Result: `36f0e140` itself still fails its per-commit metadata check (amending is not allowed); the record now exists in history.
+- Decision: none.
+- Artifacts/logs: none.
