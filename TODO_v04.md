@@ -117,6 +117,71 @@ images remains scoped to those images.
      the rejected package absent from the registry before the corrected
      LOAD and INSTALL. Keep the existing recovery check.
      [Kimi review](KIMI_REVIEW.md#88edef26dbd39cc9a38f33e9674b162467c8c4ba--rv-55-dependency-regression-fixtures)
+   - **Tasks from the independent CAPIN-12 review** ([Kimi, 2026-12-14](docs/review_capin12_kimi_20261214.md),
+     baseline `6efec0c0`; spot-checked 2026-12-15: C12-05 and C12-01 match the
+     source, no `finishLoad` or hardware run). The review judges CAPIN-12 not
+     closeable. For each item write the failing regression named in the review
+     first, then fix, then confirm green. Preserve existing regressions. A fix
+     changes firmware, so the candidate `6efec0c0` and its evidence are void;
+     ask the user before reopening the designation and the accepted
+     power-removal test.
+     - [ ] **C12-01 (Medium, confirmed, INV-11/13, SEC_INV_019): AID namespace
+       collisions.** LOAD and INSTALL must refuse a package, instance or
+       executable-module AID that equals a dynamic package/instance, ROM
+       package or ISD AID, before any persistence. Regression
+       `aid_namespace_collisions_vpcd_test.py` (instance/package, ISD, ROM,
+       Applet-component AIDs); require unambiguous follow-up DELETE/SELECT.
+       (`src/cap_load.cpp:1385-1396`, `src/cap_store.cpp:723-771`)
+     - [ ] **C12-02 (Medium, confirmed, INV-18, SEC_INV_018): static array
+       initializer type vs Descriptor field type.** Refuse a `short[]`
+       Descriptor field with a `byte[]` initializer (and boolean mutation).
+       Regression `capin12_static_array_initializer_matches_descriptor_type`;
+       require refusal, package absence and a following valid LOAD.
+     - [ ] **C12-06 (Low, confirmed, INV-18, SEC_INV_018): Export must cover
+       every visible static Descriptor field.** Regression
+       `capin12_export_static_fields_cover_descriptor` (reduce Export
+       `static_field_count` 3 to 2) plus an end-to-end refused-then-valid LOAD.
+       (`src/cap_constant_pool_validation.hpp:461-538`)
+     - [ ] **C12-05 (Low, confirmed, INV-18, SEC_INV_018): Descriptor to Class
+       mapping must be one-to-one.** Regression
+       `descriptor_class_refs_must_be_bijective_{21,22,23}` in
+       `tests/unit/cap_parser/cap_parser_test.cpp`; fix with a seen-record
+       bitmap in `descriptor_class_refs_match_class_records()`.
+     - [ ] **C12-03 (Medium, plausible, INV-11/13, SEC_INV_005/019): INSTALL
+       must reject a registered applet whose defining package differs from the
+       installing package** and roll back both P and Q records. Build the
+       two-CAP fixture first; regression
+       `install_foreign_applet_package_vpcd_test.py`. If it does not
+       reproduce, record that and close.
+     - [ ] **C12-04 (Medium, plausible, INV-11/13/14, SEC_INV_010/019):
+       post-store LOAD failure must not leave a visible package.** Inject a
+       failure right after `choupi_store_cap_package`; require GET STATUS
+       absence, immediate identical retry success and absence after restart
+       (`load_publish_failure_rolls_back_cap_registry_vpcd_test.py`). Record
+       `sync_bytes`/`journal_bytes` in `progress.md` (INV-14).
+     - [ ] **C12-07 / C12-08 (Low, plausible, trusted-entry hardening, INV-22,
+       SEC_INV_015/018): contain token-entry exceptions
+       (`interpretor.cpp:228,337-340`) and enforce exact argument count on
+       non-caller entry (`stack.cpp:149-181`).** No untrusted-CAP route was
+       found; do them after the items above, or defer with a recorded reason.
+       Regressions `interpretor_token_entry_exception_is_contained` and
+       `noncaller_entry_rejects_argument_count_mismatch`.
+     - [ ] **C12-09 (Low, plausible, INV-07): `if_acmpeq/ne` normalises `0xFF`
+       with `getCurrentPackageID()` in a library frame.** Reproduce first with
+       `sio_reentrant_library_frame_if_acmpeq_own_array_aliases` (C to S to C,
+       four opcodes, both Descriptor modes, with controls). Do not change the
+       comparison without a red test; it overlaps candidate (1) of
+       `20261214-3700-rtk3-subagent-review`.
+     - [ ] **C12-12 (evidence only): cross-reference the older physical cache
+       A/B** (`progress.md:33648-33680`, EE116F37C7E4A04E) in `TODO.md` CAPIN-12
+       and state that it combines the CAP-view and field-offset cache changes.
+       No firmware change.
+     - Green controls the review recommends (no red test): C12-10
+       `library_frame_client_field_store_remains_foreign_to_other_package`,
+       C12-11 `install_static_image_and_clinit_reference_owner_gate`.
+     - Not covered by the review: full `finishLoad` on the malformed
+       Descriptor/StaticField CAPs, RP2350/physical runs of the AID cases,
+       tear timing inside `finishLoad`, Descriptor-free Export semantics.
 
 ## Release gate — One exact candidate
 
