@@ -50542,3 +50542,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: every one of the 21 physical security runners has a pass on this source, but not on one image. The first 10 (cla-routing, dead-branch, key-confusion, scp03-failure, same-cap-siblings, capin11-install, same-cap-transients, rtk06, allocation-pressure, rollback-failure) ran on `0cfc777b…831b`, the others on `9d4922a2…9a1e`; I did not check whether those 10 wrappers verify image identity. Same source, rebuilt, so the hashes differ. Not a candidate campaign: it is not `6efec0c0`, one token only, no Windows, no power removal, no flash metrics.
 - Decision: development-level hardware evidence complete for the working tree. Item 4 still needs the candidate designation.
 - Artifacts/logs: `build/tests/security-unit/*-physical.log`, `artifacts/logs/cycle-choupi-20261215T064703Z.log`
+
+## 20261215-2400-capin12-flash-metrics-gap
+
+- Step-Id: `20261215-2400-capin12-flash-metrics-gap`
+- Task: INV-14 flash-metric requirement for the CAPIN-12 persistence changes (`AGENTS.md`)
+- When: not measured.
+- Model: `Claude Sonnet 5.5`
+- Change: `TODO_v04.md` note only.
+- Validation: none run. Reviewed which changes touch persistence: C12-04 (`cap_store_delete_package` on a post-store LOAD refusal) and C12-03 (an INSTALL refused inside the persist step). C12-01/02/05/06 refuse before any persistence; C12-07/08 are interpreter-only.
+- Result: no `sync_bytes`/`journal_bytes` figures exist for C12-03 or C12-04, so the AGENTS.md rule is not met for them. C12-04's path is reachable only with a PC-only test hook and C12-03's needs a CAP the hardware wrappers cannot build, so a profiling run needs new tooling first. I judge the byte cost small (the failure paths undo or skip writes that the normal LOAD/INSTALL already makes), but that is an expectation, not a measurement.
+- Decision: left open for the user to accept or schedule; no firmware change.
+- Artifacts/logs: none.
