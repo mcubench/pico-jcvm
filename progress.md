@@ -50410,3 +50410,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: the C12-09 sequence cannot be driven: the service cannot call back into the client while the client is on the call stack. The cases are green controls recording that refusal; no `bc_branching.cpp` change. Not shown: a route where the client is off the stack but the service holds a client-labelled array; hardware.
 - Decision: C12-09 closed as unreachable through these routes (the reviewer may disagree). The A-1/A-2/A-4 discriminating case stays open. No firmware change.
 - Artifacts/logs: `artifacts/logs/sio-cross-aid-vpcd-*.log`
+
+## 20261215-1400-rtk3-discrimination-check
+
+- Step-Id: `20261215-1400-rtk3-discrimination-check`
+- Task: `RTK3-G01` A-1/A-2/A-4 discriminating case (`TODO_v04.md` P0 item 2)
+- When: not measured.
+- Model: `Claude Sonnet 5.5`
+- Change: none to source or tests; the TODO text that called the library-frame cases non-discriminating was updated with measured results.
+- Validation: with the fixes reverted in the working tree and `tools/build-pc --profile max_crypto` rebuilt each time, `SIO_CROSS_AID_REVIEW_CASES=1 python3 tests/integration/sio_cross_aid_vpcd_test.py` (run directly, VPCD only): A-1 alone reverted 21/0; A-1 and A-2 reverted 20/1 (`807F02` got `87019000`, expected `87039000`; Descriptor mode identical); with A-4 reverted too 19/2 (`807F03` got `88019000`, expected `88039000`). Adding 48 decoy arrays with `0x7E` to the service made no difference (they were not needed, and were dropped). The restored tree passes 21/0, also with `SIO_CROSS_AID_INCLUDE_DESCRIPTOR=1`.
+- Result: the cases detect the combined regression of the owner/heap layers, not any single layer, because A-2 and A-4 independently protect against a wrong A-1 label. Not covered: the A-3 handle-collision and victim-state assertions; hardware.
+- Decision: no new regression is needed for A-1/A-2/A-4; remaining work in that TODO bullet is the A-3 assertions. No firmware change.
+- Artifacts/logs: `artifacts/logs/sio-cross-aid-vpcd-*.log`
