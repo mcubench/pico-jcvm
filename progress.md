@@ -50554,3 +50554,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: no `sync_bytes`/`journal_bytes` figures exist for C12-03 or C12-04, so the AGENTS.md rule is not met for them. C12-04's path is reachable only with a PC-only test hook and C12-03's needs a CAP the hardware wrappers cannot build, so a profiling run needs new tooling first. I judge the byte cost small (the failure paths undo or skip writes that the normal LOAD/INSTALL already makes), but that is an expectation, not a measurement.
 - Decision: left open for the user to accept or schedule; no firmware change.
 - Artifacts/logs: none.
+
+## 20261215-2500-flash-metrics-feasibility
+
+- Step-Id: `20261215-2500-flash-metrics-feasibility`
+- Task: try to measure the INV-14 flash metrics for C12-03 and C12-04 (`AGENTS.md`)
+- When: not measured.
+- Model: `Claude Sonnet 5.5`
+- Change: `TODO_v04.md` note only.
+- Validation: `grep -rn FS_APDU choupi/src src`: the only emitter is `src/ccid_device.cpp` (ARM). `tools/build-pc` forces profiling OFF. The C12-04 hook (`CHOUPI_TEST_FAIL_LOAD_PUBLISH_ONCE`) is `PC_VERSION`-only and uses `getenv`.
+- Result: a PC measurement is impossible, and a hardware one needs new tooling (an ARM-side fault injection for C12-04; for C12-03 a CAP the GP loader accepts, since my VPCD test grafts the Export in Python). I did not build either. The AGENTS.md rule stays unmet for these two paths.
+- Decision: the user decides whether the tooling is worth building for failure paths that only undo writes; no firmware change.
+- Artifacts/logs: none.
