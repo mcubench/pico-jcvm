@@ -48,6 +48,8 @@ assert code.count(aid) >= 1
 (out / "isd.bin").write_bytes(code.replace(aid, bytes.fromhex("A000000151000000"), 1))
 # framework.service, the eight-byte ROM AID the VPCD test uses
 (out / "rom.bin").write_bytes(code.replace(aid, bytes.fromhex("A000000062010101"), 1))
+# C12R2-01: javacardx.biometry, a resident AID the hand-kept table once missed.
+(out / "biometry.bin").write_bytes(code.replace(aid, bytes.fromhex("A000000062020202"), 1))
 import pc_vpcd_multipackage_test as vpcd
 _, client_aid, applets = vpcd.load_code(t.BUILD / "client-cap/lostatic/client/javacard/client.cap")
 (out / "client_aid.txt").write_text(client_aid.hex().upper() + " " + applets[0].hex().upper() + "\n")
@@ -62,7 +64,8 @@ cleanup() {
   local rc=$?
   trap - EXIT INT TERM
   (( rc == 0 )) || status=1
-  for aid in "${good_instance}" "${client_aid:-}"; do
+  # A red run (fix absent) can store the biometry-named package; remove it too.
+  for aid in "${good_instance}" "${client_aid:-}" A000000062020202; do
     [[ -n "${aid}" ]] && if listed "^(APP|PKG): ${aid}"; then timeout 60 "${gp[@]}" --delete "${aid}" --force || status=1; fi
   done
   if listed "^PKG: ${tables_aid}"; then timeout 60 "${gp[@]}" --delete "${tables_aid}" --force || status=1; fi
@@ -76,6 +79,7 @@ trap cleanup EXIT
 trap 'exit 130' INT TERM
 "${probe[@]}" A000000151000000 6A80 "${build_dir}/isd.bin" || status=1
 "${probe[@]}" A000000062010101 6A80 "${build_dir}/rom.bin" || status=1
+"${probe[@]}" A000000062020202 6A80 "${build_dir}/biometry.bin" || status=1
 # Nothing may be stored under the reserved AIDs, and the card manager stays usable.
 if listed "^PKG: A000000062010101"; then echo "AID_NAMESPACE_PHYSICAL:FAIL a ROM-AID package was stored"; status=1; fi
 "${probe[@]}" "${tables_aid}" 9000 "${build_dir}/control.bin" || status=1

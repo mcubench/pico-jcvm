@@ -268,7 +268,7 @@ images remains scoped to those images.
        failing regression first, then the fix; keep valid-CAP controls
        (JCAlgTest 30/0, multipackage 48/0, SIO review 21/0, a valid
        Descriptor-free library/client) green.
-       - [ ] **C12R2-01 (Medium, INV-11/13, SEC_INV_019; review F12-02): resident
+       - [x] **C12R2-01 done `20261215-5100-c12r2-01-rom-aids` (Medium, INV-11/13, SEC_INV_019; review F12-02): resident
          ROM AIDs are missing from the reserved set.** Renaming the tables package
          to the resident `javacardx.biometry` AID `A000000062020202` loads (`9000`).
          My C12-01 `aid_is_reserved` is a hand-kept list. Derive the reserved set

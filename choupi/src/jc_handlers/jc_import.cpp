@@ -186,6 +186,27 @@ bool Import_Handler::isPublicApiAid(const uint8_t *aid,
   return false;
 }
 
+// CAPIN-12 C12R2-01: the hand-kept public table misses resident packages (for
+// example javacardx.biometry 62 02 02 02..04), so ask the ROM itself.
+bool Import_Handler::isResidentPackageAid(const uint8_t *aid,
+                                          const uint8_t length) {
+  if (aid == nullptr || length < 5 || length > 16) return false;
+  for (jpackage_ID_t index = 0; index < JCVM_MAX_PACKAGES; index++) {
+    if (FlashMemory_Handler::isDynamicPackageID(index) ||
+        !FlashMemory_Handler::isPackageExist(index)) {
+      continue;
+    }
+    Package package = Package(index);
+    JC_Cap cap = package.getCap();
+    const jc_cap_header_component *header = cap.getHeader();
+    if (header != nullptr && header->package.AID_length == length &&
+        std::memcmp(header->package.AID, aid, length) == 0) {
+      return true;
+    }
+  }
+  return false;
+}
+
 /*
  * Get import package AID from index.
  *

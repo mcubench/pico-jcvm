@@ -188,7 +188,8 @@ bool arm_fail_next_publish = false;
 
 bool aid_is_reserved(const uint8_t *aid, const uint8_t length) noexcept {
   return aid_matches(aid, length, kIsdAid, sizeof(kIsdAid)) ||
-         jcvm::Import_Handler::isPublicApiAid(aid, length);
+         jcvm::Import_Handler::isPublicApiAid(aid, length) ||
+         jcvm::Import_Handler::isResidentPackageAid(aid, length);
 }
 
 #pragma pack(push, 1)
