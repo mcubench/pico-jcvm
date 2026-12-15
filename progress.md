@@ -50422,3 +50422,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: the cases detect the combined regression of the owner/heap layers, not any single layer, because A-2 and A-4 independently protect against a wrong A-1 label. Not covered: the A-3 handle-collision and victim-state assertions; hardware.
 - Decision: no new regression is needed for A-1/A-2/A-4; remaining work in that TODO bullet is the A-3 assertions. No firmware change.
 - Artifacts/logs: `artifacts/logs/sio-cross-aid-vpcd-*.log`
+
+## 20261215-1500-rtk3-a3-discrimination
+
+- Step-Id: `20261215-1500-rtk3-a3-discrimination`
+- Task: `RTK3-G01` A-3 assertions (`TODO_v04.md` P0 item 2)
+- When: not measured.
+- Model: `Claude Sonnet 5.5`
+- Change: none to source or tests; TODO text updated with the measured result.
+- Validation: reverted `0b645a52` in `choupi/src` (working tree only), rebuilt `tools/build-pc --profile max_crypto`, ran `SIO_CROSS_AID_REVIEW_CASES=1 python3 tests/integration/sio_cross_aid_vpcd_test.py` directly (VPCD only): 20 pass, 1 fail (`807F00` got `85029000`, expected `85039000`). The tree was restored and rebuilt afterwards.
+- Result: the A-3 case fails without its fix and passes with it, so it is a real regression. I did not add a victim-state assertion beyond the existing follow-up acquisition (bit 1 of `8503`), and I did not show that a colliding compact handle is what makes the unfixed case resolve a wrong object. No hardware.
+- Decision: the A-1..A-4 "regressions first" bullet is satisfied for the library-frame and acquisition cases; what remains there is an explicit unchanged-victim-state assertion. No firmware change.
+- Artifacts/logs: `artifacts/logs/sio-cross-aid-vpcd-*.log`
