@@ -1,13 +1,3 @@
-<!--
-INTERNAL, hidden on GitHub. Delete before publishing.
-Candidate: 36aa6d5a (designated by the user 2026-12-15; real power removal waived by the user for this candidate).
-Windows bundle: build/external-tests/pico-jcvm-max_crypto-arm-pico2-36aa6d5a_20261215.zip
-  ZIP SHA-256 fb4379c3a103ae48681daa39b40df56db6bdbd98a45e3aecaecfc9b7f302803f
-  empty-card UF2 SHA-256 611a5e2a8c52ad26a615e233d64b05a5d5a04511b7ba14fb24138fbaf76c6d88 (no-debug-traces check passed)
-Evidence for 6efec0c0 and 65a036d2 is superseded; the earlier draft text is in git history.
-Open items: see TODO_v04.md.
--->
-
 # Pico 2 JCVM v0.4
 
 v0.4 hardens the v0.3 feature set on the Raspberry Pi Pico 2 (ARM Cortex-M33). It keeps the Java Card 3.0.5 baseline and the declared Java Card 3.2 post-quantum preview, and adds no new algorithm families. The focus is applet isolation, stricter CAP admission, fail-closed error recovery and more of the Java Card API running as native C++.
@@ -51,4 +41,4 @@ v0.4 hardens the v0.3 feature set on the Raspberry Pi Pico 2 (ARM Cortex-M33). I
 
 **Educational use only.** The empty-card image starts with the well-known SCP03 test key `40 41 … 4F`. The firmware ships with these default keys by design and you can change the GP keys yourself; replace them before any use that matters, and never use this firmware for security-critical purposes.
 
-[Full changelog](https://github.com/mcubench/pico2-jcvm/compare/v0.3...v0.4)
+[Full changelog](https://github.com/mcubench/pico-jcvm/compare/v0.3...v0.4)
