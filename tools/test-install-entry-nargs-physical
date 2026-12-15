@@ -1,0 +1,84 @@
+#!/usr/bin/env bash
+# CAPIN-12 C12R2-05 physical regression: an install method that declares nargs 2 or
+# 4 (the VM supplies three words) must make INSTALL fail with no instance left;
+# the unmodified client then installs. Raw load code (RawLoadCodeProbe) of the
+# tables library and of the mutated clients, INSTALL through `gp --create`. Same
+# images as tests/integration/install_entry_nargs_vpcd_test.py.
+set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
+require_host_usb_access
+[[ $# -eq 1 ]] || die "usage: PICO_JCVM_HOST_USB_ACCESS=1 ./tools/test-install-entry-nargs-physical 'exact reader name'"
+reader="$1"
+gp_jar="${repo_root}/.local-toolchain/globalplatformpro/tool/target/gp.jar"
+build_dir="${repo_root}/build/install-entry-nargs-physical"
+tables_aid=A00000015100000A
+mkdir -p "${build_dir}/classes" "${repo_root}/artifacts/logs"
+log="${repo_root}/artifacts/logs/install-entry-nargs-physical-$(date -u +%Y%m%dT%H%M%SZ).log"
+exec > >(tee "${log}") 2>&1
+gp=("${repo_root}/tools/env" java -jar "${gp_jar}" "--reader=${reader}")
+pcsc_refresh_if_reader_missing "${reader}"
+physical_identity "${reader}" /dev/null
+listed() { # 0 listed, 1 absent
+  local out status=0
+  out="$(timeout 45 "${gp[@]}" --list 2>&1)" || die "GPPro list failed"
+  gp_match_listing "$1" "${out}" || status=$?
+  [[ ${status} -le 1 ]] || die "registry pattern match failed"
+  return ${status}
+}
+if listed "^PKG: ${tables_aid}"; then die "package ${tables_aid} is already on the card; refusing to test over it"; fi
+"${repo_root}/tools/build-load-only-static-fixture" > /dev/null
+python3 - "${build_dir}" <<'PY'
+import sys
+sys.path.insert(0, "tests/integration")
+from pathlib import Path
+import pc_vpcd_multipackage_test as vpcd
+import import_cycle_vpcd_test as tables
+import install_entry_nargs_vpcd_test as t
+out = Path(sys.argv[1])
+(out / "tables.bin").write_bytes(tables.tables_code(None))
+code, aid, applets = vpcd.load_code(t.BUILD / "client-cap/lostatic/client/javacard/client.cap")
+(out / "client.bin").write_bytes(code)
+for nargs in (2, 4):
+    (out / f"nargs{nargs}.bin").write_bytes(t.with_install_nargs(code, nargs)[0])
+(out / "ids.txt").write_text(aid.hex().upper() + " " + applets[0].hex().upper() + "\n")
+PY
+read -r client_aid client_applet < "${build_dir}/ids.txt"
+"${repo_root}/tools/env" javac -cp "${gp_jar}" -d "${build_dir}/classes" \
+  "${repo_root}/tests/hardware/RawLoadCodeProbe.java"
+probe=("${repo_root}/tools/env" java -cp "${build_dir}/classes:${gp_jar}" RawLoadCodeProbe "${reader}")
+status=0
+cleanup() {
+  local rc=$?
+  trap - EXIT INT TERM
+  (( rc == 0 )) || status=1
+  for aid in "${client_applet}" "${client_aid}" "${tables_aid}"; do
+    if listed "^(APP|PKG): ${aid}"; then timeout 60 "${gp[@]}" --delete "${aid}" --force || status=1; fi
+  done
+  for aid in "${client_aid}" "${tables_aid}"; do
+    if listed "^PKG: ${aid}"; then echo "INSTALL_NARGS_PHYSICAL:FAIL ${aid} remains after cleanup"; status=1; fi
+  done
+  (( status == 0 )) && echo "INSTALL_NARGS_PHYSICAL:PASS log=${log}" || echo "INSTALL_NARGS_PHYSICAL:FAIL log=${log}"
+  exit "${status}"
+}
+trap cleanup EXIT
+trap 'exit 130' INT TERM
+"${probe[@]}" "${tables_aid}" 9000 "${build_dir}/tables.bin" || status=1
+for nargs in 2 4; do
+  "${probe[@]}" "${client_aid}" 9000 "${build_dir}/nargs${nargs}.bin" || status=1
+  if timeout 90 "${gp[@]}" --create "${client_applet}" --applet "${client_applet}" --package "${client_aid}" > "${build_dir}/create-${nargs}.txt" 2>&1; then
+    cat "${build_dir}/create-${nargs}.txt"
+    echo "INSTALL_NARGS_PHYSICAL:FAIL INSTALL with declared nargs=${nargs} was accepted"; status=1
+    timeout 60 "${gp[@]}" --delete "${client_applet}" --force || status=1
+  else
+    echo "INSTALL_NARGS_PHYSICAL:REFUSED nargs=${nargs} $(grep -oE '0x[0-9A-F]{4}' "${build_dir}/create-${nargs}.txt" | head -1)"
+  fi
+  if listed "^APP: ${client_applet}"; then echo "INSTALL_NARGS_PHYSICAL:FAIL an instance was left for nargs=${nargs}"; status=1; fi
+  timeout 60 "${gp[@]}" --delete "${client_aid}" --force || status=1
+done
+"${probe[@]}" "${client_aid}" 9000 "${build_dir}/client.bin" || status=1
+if timeout 90 "${gp[@]}" --create "${client_applet}" --applet "${client_applet}" --package "${client_aid}"; then
+  echo "INSTALL_NARGS_PHYSICAL:CONTROL_PASS the unmodified client installs"
+else
+  echo "INSTALL_NARGS_PHYSICAL:FAIL the unmodified client did not install"; status=1
+fi
+exit "${status}"

@@ -298,14 +298,14 @@ images remains scoped to those images.
          static field as permission to omit coverage. Regression
          `export_omission_cannot_hide_behind_external_kind` (`6A80`, no package,
          then a valid LOAD).
-       - [ ] **C12R2-05 (Low, INV-18/22, SEC_INV_015/018; review F12-07): the
+       - [x] **C12R2-05 done `20261215-5500-c12r2-05-install-nargs` (Low, INV-18/22, SEC_INV_015/018; review F12-07): the
          install entry accepts a method header with `nargs=4`.** LOAD and INSTALL
          both return `9000` (`nargs=2` is refused later with `6A80`). Check the
          install method's declared argument count before entry (`choupi/src/interpretor.cpp`
          install path, the VM supplies three words). Regression
          `install_entry_rejects_nargs_0_1_2_4`; add a method that reads slot 3 to
          see whether stale data is observable.
-       - Hardware: add the new refusals to the matching physical wrappers
+       - [x] Hardware (done with each task, see their records): add the new refusals to the matching physical wrappers
          (`tools/test-aid-namespace-physical`, `test-static-array-initializer-physical`,
          `test-static-offset-physical`) once the PC regressions are red/green.
 

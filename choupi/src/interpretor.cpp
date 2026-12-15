@@ -253,6 +253,12 @@ uint16_t Interpretor::run() noexcept {
 
     if (this->startsAtMethodOffset) {
       try {
+        // CAPIN-12 C12R2-05: the install entry supplies exactly three words
+        // (install array, offset, length); refuse a method declaring another
+        // count before it runs instead of leaving argument slots stale.
+        if (methodHandler.getArgumentCount(this->startingMethodOffset) != 3) {
+          throw Exceptions::SecurityException;
+        }
         methodHandler.callStaticMethod(this->startingMethodOffset);
         Stack &stack = context.getStack();
         const jref_t install_array = Heap::addGlobalArray(
