@@ -506,7 +506,8 @@ inline bool valid_static_array_initializer_types(
     end += record;
   }
   // A reference type is an offset from the start of the type table (its
-  // constant-pool count and entries included), which follows the classes.
+  // constant-pool count included), which follows the classes. JC_Cap admits
+  // CAPs whose offsets count from 2 bytes later, so accept either base.
   const uint8_t *type_table = descriptor_payload + end;
   const std::size_t type_table_size = descriptor_size - end;
 
@@ -528,11 +529,14 @@ inline bool valid_static_array_initializer_types(
       }
       uint8_t tag = 0;
       if (!initializer_tag(slot_offset / 2, tag)) return false;
-      if (type >= type_table_size || type_table_size - type < 2) return false;
-      const uint8_t *type_desc = type_table + type;
       // 0xA..0xD, one nibble: boolean[], byte[], short[], int[].
-      if (tag < 2 || tag > 5 || type_desc[0] != 1 ||
-          (type_desc[1] >> 4) != 0xA + (tag - 2)) {
+      const auto is_matching_array = [&](const std::size_t base) {
+        const std::size_t at = base + type;
+        return at < type_table_size && type_table_size - at >= 2 &&
+               type_table[at] == 1 &&
+               (type_table[at + 1] >> 4) == 0xA + (tag - 2);
+      };
+      if (tag < 2 || tag > 5 || !(is_matching_array(0) || is_matching_array(2))) {
         return false;
       }
     }

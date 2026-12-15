@@ -165,6 +165,17 @@ images remains scoped to those images.
        two-CAP fixture first; regression
        `install_foreign_applet_package_vpcd_test.py`. If it does not
        reproduce, record that and close.
+       Attempted 2026-12-15, not reproduced, nothing committed: the Oracle
+       converter emits an empty Export for an applet package, so package P
+       cannot link to Q (INSTALL fails at import validation, stage 9). A
+       fixture needs a hand-built CAP: Q as an applet package with a grafted
+       Export built from its own Descriptor, and an abstract-library stub to
+       give P the export tokens (`Registrar` with `install`, `make`, protected
+       constructor). The grafted Q was refused at LOAD (6A80) for a reason not
+       found; the Export validators accept it in isolation. The fix is likely
+       small (compare `applet->getPackageID()` with the installing package in
+       `runtime_install_method`, `choupi/src/main.cpp`) but needs that red test
+       first. Unclaimed.
      - [ ] **C12-04 (Medium, plausible, INV-11/13/14, SEC_INV_010/019):
        post-store LOAD failure must not leave a visible package.** Inject a
        failure right after `choupi_store_cap_package`; require GET STATUS

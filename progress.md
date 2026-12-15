@@ -50314,3 +50314,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: the duplicate-mapping image from the review is rejected at `JC_Cap` admission. Like the review, this is not shown through a full `CapLoadSession::finishLoad`; no `cycle choupi`/hardware run; no flash writes added.
 - Decision: firmware changed; candidate `6efec0c0` evidence no longer covers it. Next: C12-03.
 - Artifacts/logs: `artifacts/logs/` VPCD logs of the runs above
+
+## 20261215-0600-capin12-type-base-and-c1203-notes
+
+- Step-Id: `20261215-0600-capin12-type-base-and-c1203-notes`
+- Task: `CAPIN-12` C12-02 follow-up and C12-03 ([review](docs/review_capin12_kimi_20261214.md))
+- When: not measured.
+- Model: `Claude Sonnet 5.5`
+- Change: (1) `valid_static_array_initializer_types` now accepts a Descriptor type offset counted from either the type table start or 2 bytes later, as `JC_Cap` does (`descriptor_type_offset_base`); the C12-02 commit assumed the first. Two unit checks added (92 pass, fail=0). (2) C12-03 was attempted and backed out: no firmware change and no test committed; `TODO_v04.md` records why and what a fixture needs.
+- Validation: unit 92/0; VPCD load-only-static 4/0, static-offset 6/0, aid-namespace, pc-vpcd-applet 30/0, multipackage 48/0; `./tools/build arm` passes.
+- Result: C12-03 is neither confirmed nor refuted. The converter gives an applet package no Export, so the path needs a hand-built CAP; my grafted Q was refused at LOAD with 6A80, cause not found (Export validators pass in isolation). The work cost roughly an hour of attempts, which is why it stopped.
+- Decision: C12-03 stays open and unclaimed; C12-04 and the low-severity items remain. Firmware changed (type-offset hardening only); candidate `6efec0c0` evidence is already void from the earlier C12 commits.
+- Artifacts/logs: none kept (fixture files removed)

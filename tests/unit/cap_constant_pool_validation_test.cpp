@@ -408,12 +408,13 @@ int main() {
   // field type. One class, one static internal field at image offset 0 whose
   // type is the type_desc at offset 0, then a type table with one nibble.
   const auto array_init_case = [&](const uint8_t tag, const uint8_t nibble,
-                                   const uint8_t type_high) {
+                                   const uint8_t type_high,
+                                   const uint8_t type_low = 2) {
     const uint8_t static_payload[] = {0, 2, 0, 1, 0, 1,
                                       tag, 0, 1, 0x11, 0, 0, 0, 0, 0, 0};
     const uint8_t descriptor[] = {
         1, 0, 1, 0, 0, 0, 0, 1, 0, 0,
-        0, 0x09, 0, 0, 0, type_high, 2,
+        0, 0x09, 0, 0, 0, type_high, type_low,
         0, 0,  // no constant-pool type entries
         1, static_cast<uint8_t>(nibble << 4)};
     return jcvm::cap_constant_pool_validation::
@@ -430,6 +431,10 @@ int main() {
         "boolean[] initializer rejected for a byte[] field");
   check(!array_init_case(3, 0xE, 0),
         "primitive initializer rejected for a reference-array field");
+  check(array_init_case(3, 0xB, 0, 0),
+        "type offsets counted from the constant-pool entries are accepted too");
+  check(!array_init_case(3, 0xC, 0, 0),
+        "byte[] initializer rejected for a short[] field in either base");
   check(array_init_case(3, 0xB, 0x80),
         "primitive-typed Descriptor fields are skipped by the check");
   const uint8_t duplicate_exported_method_offsets[] = {
