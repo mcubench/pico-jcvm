@@ -50991,3 +50991,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `NO_DEBUG_TRACES:PASS`; `PACKAGE:PASS`; empty-card UF2 SHA-256 `611a5e2a8c52ad26a615e233d64b05a5d5a04511b7ba14fb24138fbaf76c6d88`; ZIP SHA-256 `fb4379c3a103ae48681daa39b40df56db6bdbd98a45e3aecaecfc9b7f302803f`; cplc `0x36AA6D5ADCF48431`; `SHA256SUMS.txt` verifies; every mode installs `applet-jc32.cap`. Not run: the bundle on Windows, any token run on this image. `power-removal.ps1` not packaged.
 - Result: bundle ready. `65a036d2` is superseded by it as the Windows test build; not designated in `TODO_v04.md` or the release notes.
 - Artifacts/logs: `build/external-tests/pico-jcvm-max_crypto-arm-pico2-36aa6d5a_20261215{,.zip}`
+
+## 20261215-5900-review-docs
+
+- Step-Id: `20261215-5900-review-docs`
+- Task: commit the untracked external review documents
+- When: not measured.
+- Model: `Claude Sonnet 5.5`
+- Change: added `docs/review_capin12_kimi_20261214.md`, `docs/review_capin12_fixes_kimi_20261215.md`, `docs/review_capin12_fixes_kimi_20261215_r3.md`, `docs/review_rt_kimik3_20261213.md`, `docs/review_rt_kimik3_20261213_2.md`, `docs/reviews/daily/2026-12-14.md`, `docs/reviews/daily/2026-12-15.md` unchanged (written by external reviewers, not by me).
+- Validation: none (documents only).
+- Result: committed.
+- Decision: none.
+- Artifacts/logs: none.
