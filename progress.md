@@ -50837,3 +50837,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: F12-02 and F12-03 addressed; both are test-only changes.
 - Decision: none.
 - Artifacts/logs: `artifacts/logs/static-offset-physical-*.log` (latest).
+
+## 20261215-4800-review-f12-01-restart
+
+- Step-Id: `20261215-4800-review-f12-01-restart`
+- Task: review finding F12-01, restart after a failed publish
+- When: not measured.
+- Model: `Claude Sonnet 5.5`
+- Change: `tests/integration/load_publish_failure_vpcd_test.py` gains a restart scenario: failed LOAD (one-shot hook), identical LOAD succeeds, client package and one instance installed, process exits cleanly, `--resume` on the saved storage must list exactly one tables package and the same listing as before, everything deletes cleanly and the slot is reusable. `empty_card_session` in `tests/integration/cap_package_method_ref_vpcd_test.py` gains `keep_storage`, `resume_applet` and `persist` (clean exit on disconnect so the VM image saves; `--resume` anchors on an instance whose AID equals its applet AID, as the multipackage test does). No firmware change.
+- Validation: hooks-ON PC build, `tools/test-load-publish-failure-vpcd` fail=0 (9 checks). Discrimination: with the `cap_store_delete_package` call in `refuse_after_store` (`src/cap_load.cpp:1441`) disabled in the working tree only, the pre-existing in-session check "refused package is absent from GET STATUS" FAILs and the new restart checks still PASS; source restored with `git checkout`, PC VM rebuilt.
+- Result: F12-01 is only partly answered. The restart scenario guards listing, deletion and slot reuse across a restart after a failed-then-retried LOAD, but it does not discriminate the C12-04 cleanup. It does not cover a power cut between the CAP-store write and the delete, which needs a fault injected at that point and a restart without the retry; that is not done. Earlier attempts in this entry: a first helper change killed the emulator before it saved its image (storage empty), and a plain `--resume` needs an installed instance.
+- Decision: the tier run `tier_vpcd3` I had started was stopped because my hooks-ON PC rebuilds and `cycle` (which regenerates `build/choupi-pc`) changed the binary under it; no result from it is recorded. A clean tier run is still open.
+- Artifacts/logs: `artifacts/logs/load-publish-failure-restart-vpcd-*.log`.

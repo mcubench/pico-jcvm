@@ -56,6 +56,49 @@ def main() -> int:
             expect("the identical LOAD succeeds immediately", False)
         expect("the retried package is listed",
                TABLES_AID in vpcd.get_status(scp, 0x20))
+
+    # F12-01: after a refused LOAD and a successful retry, a process restart on
+    # the saved storage must show exactly the retried package, and everything must
+    # delete cleanly. The client package and one instance give --resume an applet
+    # to anchor on (the client imports the tables library).
+    client_code, client_aid, client_applets = vpcd.load_code(
+        ROOT / "build/load-only-static-fixture/client-cap/lostatic/client/javacard/client.cap")
+    instance = client_applets[0]  # --resume anchors on an instance AID equal to its applet AID
+    name = "load-publish-failure-restart-vpcd"
+    os.environ["CHOUPI_TEST_FAIL_LOAD_PUBLISH_ONCE"] = "1"
+    with empty_card_session(name, persist=True) as (connection, scp):
+        try:
+            vpcd.load_package(scp, code, TABLES_AID, REFUSED)
+            refused = True
+        except RuntimeError as error:
+            print(f"TEST:TRACE {error}")
+            refused = False
+        expect("restart case: LOAD failing after the CAP-store write is refused", refused)
+        vpcd.load_package(scp, code, TABLES_AID)
+        vpcd.load_package(scp, client_code, client_aid)
+        vpcd.install_applet(scp, client_aid, client_applets[0], instance)
+        before = vpcd.get_status(scp, 0x20)
+    os.environ.pop("CHOUPI_TEST_FAIL_LOAD_PUBLISH_ONCE", None)
+    with empty_card_session(name, True, instance, True) as (connection, scp):
+        after = vpcd.get_status(scp, 0x20)
+        expect("after restart the package listing is identical",
+               after == before and before.count(TABLES_AID) == 1)
+        expect("both packages are listed after restart",
+               TABLES_AID in after and client_aid in after)
+        try:
+            vpcd.delete_object(scp, instance, False, "delete instance after restart")
+            vpcd.delete_object(scp, client_aid, True, "delete client after restart")
+            vpcd.delete_object(scp, TABLES_AID, True, "delete tables after restart")
+            expect("the retried package and its dependants delete cleanly after restart", True)
+        except RuntimeError as error:
+            print(f"TEST:TRACE {error}")
+            expect("the retried package and its dependants delete cleanly after restart", False)
+        try:
+            vpcd.load_package(scp, code, TABLES_AID)
+            expect("the slot is reusable after the delete", True)
+        except RuntimeError as error:
+            print(f"TEST:TRACE {error}")
+            expect("the slot is reusable after the delete", False)
     print(f"TEST:SUMMARY fail={failures}")
     return 1 if failures else 0
 

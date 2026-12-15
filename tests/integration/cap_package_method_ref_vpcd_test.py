@@ -50,8 +50,10 @@ def mark_package_method_ref(source: Path, target: Path) -> int:
 
 
 @contextmanager
-def empty_card_session(log_name: str):
-    """Start the PC VM on an empty card and yield an authenticated SCP03."""
+def empty_card_session(log_name: str, keep_storage: bool = False,
+                       resume_applet: bytes | None = None, persist: bool = False):
+    """Start the PC VM on an empty card (or, with keep_storage, on the existing
+    storage of the same log_name) and yield an authenticated SCP03."""
     vpcd.ensure_algtest_load_code(ROOT)
     emulator = ROOT / "build/choupi-pc/choupi"
     rom_mask = ROOT / "build/choupi-pc/flash"
@@ -61,8 +63,9 @@ def empty_card_session(log_name: str):
             raise RuntimeError(f"required PC build artifact missing: {required}")
     timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     memory = ROOT / f"build/{log_name}.bin"
-    memory.write_bytes(b"")
-    Path(f"{memory}.cap-registry").unlink(missing_ok=True)
+    if not keep_storage:
+        memory.write_bytes(b"")
+        Path(f"{memory}.cap-registry").unlink(missing_ok=True)
     log_path = ROOT / f"artifacts/logs/{log_name}-{timestamp}.log"
     log_path.parent.mkdir(parents=True, exist_ok=True)
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as listener:
@@ -76,6 +79,11 @@ def empty_card_session(log_name: str):
             vpcd.EMPTY_CARD_AID.hex(), "--package-id", "63", "--cap-code",
             str(dummy), "--rom-mask", str(rom_mask),
         ]
+        if keep_storage:  # restart on the saved image, as the multipackage test does
+            # --resume needs an installed applet of the saved image to anchor on.
+            command[command.index("--applet-aid") + 1] = resume_applet.hex()
+            command[command.index("--package-id"):command.index("--rom-mask")] = []
+            command.append("--resume")
         with log_path.open("wb") as log:
             process = subprocess.Popen(command, cwd=ROOT, stdout=log,
                                        stderr=log, start_new_session=True)
@@ -92,6 +100,12 @@ def empty_card_session(log_name: str):
             scp.authenticate()
             yield connection, scp
         finally:
+            if persist or keep_storage:  # clean exit on disconnect saves the VM image
+                try:
+                    connection.close()
+                    process.wait(timeout=30)
+                except (subprocess.TimeoutExpired, NameError, OSError):
+                    pass
             process.terminate()
             try:
                 process.wait(timeout=10)
