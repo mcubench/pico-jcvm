@@ -6,4 +6,6 @@ import javacard.framework.Shareable;
 public interface LibPeek extends Shareable {
   short peek(byte[] value);
   void stash(byte[] value);
+  /** C12-09: true when value is the array this object's field holds. */
+  boolean same(byte[] value);
 }

@@ -31,6 +31,7 @@ import javacard.security.Signature;
 import javacardx.crypto.Cipher;
 import javacardx.security.SensitiveResult;
 import sio.contract.Echo;
+import sio.contract.LibPeek;
 import sio.contract.LibPeekImpl;
 import sio.contract.Probe;
 import sio.contract.Registry;
@@ -558,6 +559,15 @@ public final class ServiceApplet extends Applet implements Probe, Echo {
     Echo peer = (Echo) JCSystem.getAppletShareableInterfaceObject(sibling, (byte) 0x5C);
     if (peer == null) return (short) 0x6F52;
     return peer.bounce((short) (depth - 1));
+  }
+
+  // C12-09: call the retained, library-implemented client Shareable back with
+  // the client's array. (Acquiring it here would return null, as the client is
+  // on the call stack.) The library frame compares the argument with a
+  // client-owned field holding the same array: 1 when they alias.
+  public short reenterLibrarySame(byte[] value) {
+    if (!(keptClientShareable instanceof LibPeek)) return (short) 0x6F55;
+    return ((LibPeek) keptClientShareable).same(value) ? (short) 1 : (short) 0;
   }
 
   public short noSensitiveApi() {

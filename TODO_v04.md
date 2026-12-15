@@ -228,6 +228,18 @@ images remains scoped to those images.
        lines), `ServiceApplet` (1228 lines) and `Probe`, and a new INS in
        `sio_cross_aid_vpcd_test.py`. The same fixture is what the open A-1/A-2/A-4
        "discriminating case" in P0 item 2 needs, so build it once for both.
+       Built and run 2026-12-15 (`20261215-1300-capin12-c1209-unreachable`): the
+       reentrant shape is not reachable. A client passes a library-implemented
+       Shareable (`LibPeekImpl` holding the client's array in a field) to the
+       service with `keepClientShareable`; the service's later call into it
+       while the client is on the call stack raises `SecurityException`, with
+       the client's array and with `null` alike (cases `807F080000`/`807F080100`,
+       green controls, VPCD only). Acquiring it by `getAppletShareableInterfaceObject`
+       returns null for the same reason. So C12-09 is closed as unreachable
+       through these routes; a route where the client is not on the stack but
+       the service still holds a client-labelled array was not found. The
+       fixture did not yield the A-1/A-2/A-4 discriminating case, which stays
+       open.
      - [x] **C12-12 (evidence only): cross-reference the older physical cache
        A/B** (`progress.md:33648-33680`, EE116F37C7E4A04E) in `TODO.md` CAPIN-12
        and state that it combines the CAP-view and field-offset cache changes.

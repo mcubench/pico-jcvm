@@ -7,6 +7,8 @@ public interface Probe extends Shareable {
   short exercise(byte marker, short offset, short wide, AID callerAID,
                  byte[] nullable);
   short isAppletActiveDuringSio();
+  /** C12-09: calls the client's library-implemented LibPeek back with value. */
+  short reenterLibrarySame(byte[] value);
   short probeTransientAllocationDuringSio();
   short sensitiveCopy();
   short sensitiveFailedCopy();

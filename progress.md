@@ -50398,3 +50398,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: C12-09 stays unreproduced and unchanged; the claim was released.
 - Decision: build the reentrant library-frame fixture once and use it for C12-09 and the P0 item 2 A-1/A-2/A-4 discriminating case. This is a multi-file Java and test change, not started.
 - Artifacts/logs: none
+
+## 20261215-1300-capin12-c1209-unreachable
+
+- Step-Id: `20261215-1300-capin12-c1209-unreachable`
+- Task: `CAPIN-12` C12-09 ([review](docs/review_capin12_kimi_20261214.md))
+- When: not measured.
+- Model: `Claude Sonnet 5.5`
+- Change: extended `tests/fixtures/local/sio_cross_aid_fixture`: `LibPeek.same`, a `mine` field on `LibPeekImpl`, `Probe.reenterLibrarySame` (service) and a client case `807F08` (client passes a `LibPeekImpl` holding its array through `keepClientShareable`, the service calls it back with the array). Two cases added to `tests/integration/sio_cross_aid_vpcd_test.py`.
+- Validation: VPCD only, run directly because `tools/test-sio-cross-aid-vpcd` requires the USB marker: default 35/0, review cases 21/0, dup_x 1/0, review cases with Descriptor 21/0. The first attempt (service acquires the client Shareable) returned null; the retained-object variant raised `SecurityException`, also with a `null` argument, so the refusal is the call back into a package already on the call stack, not the array.
+- Result: the C12-09 sequence cannot be driven: the service cannot call back into the client while the client is on the call stack. The cases are green controls recording that refusal; no `bc_branching.cpp` change. Not shown: a route where the client is off the stack but the service holds a client-labelled array; hardware.
+- Decision: C12-09 closed as unreachable through these routes (the reviewer may disagree). The A-1/A-2/A-4 discriminating case stays open. No firmware change.
+- Artifacts/logs: `artifacts/logs/sio-cross-aid-vpcd-*.log`

@@ -23,6 +23,7 @@ import javacardx.security.SensitiveResult;
 import sio.contract.Echo;
 import sio.contract.Holder;
 import sio.contract.LibPeek;
+import sio.contract.LibPeekImpl;
 import sio.contract.Probe;
 import sio.contract.Registry;
 
@@ -701,7 +702,25 @@ public final class ClientApplet extends Applet {
       Probe probe = (Probe) JCSystem.getAppletShareableInterfaceObject(
           serviceAID, (byte) 0x5A);
       short result;
-      if (buffer[2] == 7) {
+      if (buffer[2] == 8) {
+        // C12-09: client to service to client. The service calls the client's
+        // library-implemented Shareable with the client's own array; the
+        // library frame sees it as the same array as its client-owned field.
+        byte[] mine = new byte[] {0x63};
+        LibPeekImpl impl = new LibPeekImpl();
+        impl.mine = mine;
+        probe.keepClientShareable(impl);
+        short same;
+        try {
+          same = probe.reenterLibrarySame(buffer[3] == 1 ? null : mine);
+        } catch (SecurityException refused) {
+          same = (short) 0xEE;  // the call back into the client was refused
+        } catch (RuntimeException other) {
+          same = (short) 0xEF;
+        }
+        probe.keepClientShareable(null);
+        result = (short) (0x8D00 | (same & 0xFF));
+      } else if (buffer[2] == 7) {
         // Candidate 2, cross-applet direction: the holder and the array stored
         // in its field by library code stay behind the firewall for the service.
         Holder holder = new Holder();
