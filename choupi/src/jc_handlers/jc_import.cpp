@@ -171,10 +171,15 @@ bool accepts_newer_api_import(const jc_cap_package_info &imported,
 
 bool Import_Handler::isPublicApiPackage(
     const jc_cap_package_info &pinfo) noexcept {
-  if (pinfo.AID_length < 5 || pinfo.AID_length > 16) return false;
+  return isPublicApiAid(pinfo.AID, pinfo.AID_length);
+}
+
+bool Import_Handler::isPublicApiAid(const uint8_t *aid,
+                                    const uint8_t length) noexcept {
+  if (aid == nullptr || length < 5 || length > 16) return false;
   for (const PublicApiAid &allowed : kPublicApiAids) {
-    if (pinfo.AID_length == allowed.length &&
-        std::memcmp(pinfo.AID, allowed.bytes, allowed.length) == 0) {
+    if (length == allowed.length &&
+        std::memcmp(aid, allowed.bytes, allowed.length) == 0) {
       return true;
     }
   }

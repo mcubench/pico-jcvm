@@ -50,6 +50,7 @@ public:
 
   /// Whether a package AID is part of the public Java Card / GP ROM API.
   static bool isPublicApiPackage(const jc_cap_package_info &pinfo) noexcept;
+  static bool isPublicApiAid(const uint8_t *aid, uint8_t length) noexcept;
 
   /// Get the package index in the flash from import component offset.
   const jpackage_ID_t getPackageIndexFromOffset(const uint8_t offset);

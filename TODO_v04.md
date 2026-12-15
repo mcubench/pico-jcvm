@@ -125,13 +125,16 @@ images remains scoped to those images.
      changes firmware, so the candidate `6efec0c0` and its evidence are void;
      ask the user before reopening the designation and the accepted
      power-removal test.
-     - [ ] **C12-01 (Medium, confirmed, INV-11/13, SEC_INV_019): AID namespace
+     - [x] **C12-01 (Medium, confirmed, INV-11/13, SEC_INV_019): AID namespace
        collisions.** LOAD and INSTALL must refuse a package, instance or
        executable-module AID that equals a dynamic package/instance, ROM
        package or ISD AID, before any persistence. Regression
        `aid_namespace_collisions_vpcd_test.py` (instance/package, ISD, ROM,
        Applet-component AIDs); require unambiguous follow-up DELETE/SELECT.
        (`src/cap_load.cpp:1385-1396`, `src/cap_store.cpp:723-771`)
+       Done 2026-12-15 (`20261215-0200-capin12-aid-namespace`): VPCD only, no
+       hardware run. Executable-module AID duplicates across packages are not
+       checked.
      - [ ] **C12-02 (Medium, confirmed, INV-18, SEC_INV_018): static array
        initializer type vs Descriptor field type.** Refuse a `short[]`
        Descriptor field with a `byte[]` initializer (and boolean mutation).

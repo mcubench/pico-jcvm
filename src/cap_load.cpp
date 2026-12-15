@@ -179,6 +179,14 @@ constexpr uint32_t kLegacyInstallJournalMagic = 0x31534e49; // "INS1"
 bool aid_matches(const uint8_t *left, uint8_t left_length,
                  const uint8_t *right, size_t right_length) noexcept;
 
+// CAPIN-12 C12-01: package, instance, ISD and ROM package AIDs share one
+// admission namespace, so DELETE and SELECT stay unambiguous. The caller adds
+// the dynamic-namespace check that applies to its own kind of AID.
+bool aid_is_reserved(const uint8_t *aid, const uint8_t length) noexcept {
+  return aid_matches(aid, length, kIsdAid, sizeof(kIsdAid)) ||
+         jcvm::Import_Handler::isPublicApiAid(aid, length);
+}
+
 #pragma pack(push, 1)
 struct InstallJournalRecord {
   uint32_t magic;
@@ -1384,7 +1392,16 @@ bool CapLoadSession::finishLoad() noexcept {
   report_progress("store");
   const bool package_exists = cap_store_find_package(
       load_package_aid_, load_package_aid_length_, package_id_);
-  const bool orphan_state_cleared = !package_exists;
+  uint8_t colliding_package_id = 0;
+  uint8_t colliding_applet[16]{};
+  uint8_t colliding_applet_length = 0;
+  uint16_t colliding_class = 0;
+  const bool aid_collision =
+      aid_is_reserved(load_package_aid_, load_package_aid_length_) ||
+      cap_store_find_instance(load_package_aid_, load_package_aid_length_,
+                              colliding_package_id, colliding_applet,
+                              colliding_applet_length, colliding_class);
+  const bool orphan_state_cleared = !package_exists && !aid_collision;
   const bool package_id_allocated =
       orphan_state_cleared && allocate_dynamic_package_id(package_id_);
   const bool package_stored =
@@ -1550,7 +1567,11 @@ bool CapLoadSession::installAndMakeSelectable(const uint8_t *data,
     install_failure_stage_ = 11;
     return false;
   }
-  if (cap_store_preflight_package_instance(
+  uint8_t package_with_instance_aid = 0;
+  if (aid_is_reserved(instance_aid, instance_aid_length) ||
+      cap_store_find_package(instance_aid, instance_aid_length,
+                             package_with_instance_aid) ||
+      cap_store_preflight_package_instance(
           resolved_package_id, instance_aid,
           instance_aid_length) != CapInstancePreflightResult::available) {
     install_failure_stage_ = 12;

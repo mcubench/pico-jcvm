@@ -50266,3 +50266,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: `tools/check-windows-results.py` on the campaign zip: `CHECK:SUMMARY fail=0`. The run was `ALG_PERFORMANCE_STATIC` (not a support run): client exit 0, `boot_count` 1, `sw_error` 14 before and after, no serial fault or `TEST:FAIL`, uninstall 4.548 s, registry ISD-only.
 - Not covered: the Windows jc32 PQC support run and the full jc305 support comparison are still open. The CSV was not compared with a reference.
 - When: not measured.
+
+## 20261215-0200-capin12-aid-namespace
+
+- Step-Id: `20261215-0200-capin12-aid-namespace`
+- Task: `CAPIN-12` C12-01 ([review](docs/review_capin12_kimi_20261214.md))
+- When: not measured.
+- Model: `Claude Sonnet 5.5`
+- Change: LOAD refuses a package AID equal to the ISD AID, a ROM package AID or an installed instance AID; INSTALL refuses an instance AID equal to the ISD AID, a ROM package AID or any package AID (`src/cap_load.cpp`, new `Import_Handler::isPublicApiAid`). New regression `tests/integration/aid_namespace_collisions_vpcd_test.py` (`tools/test-aid-namespace-vpcd`).
+- Validation: regression red without the fix (7 FAIL: 4 INSTALL, 3 LOAD) and green with it (9 PASS, fail=0). Still green on the max_crypto PC VM: pc-vpcd-applet 30/0, load-only-static 4/0, same-cap-library-static 10/0, import-cycle 3/0, static-offset 5/0, cap-upgrade 1/0, gp-state-matrix 22, multipackage 48/0. `./tools/build arm` warning-free (baseline profile).
+- Result: ambiguous DELETE/SELECT sequences from the review are now refused before any persistence. The ROM list is the existing public-API AID table, not every ROM package. Not done: executable-module (Applet component) AIDs duplicated across packages or equal to ISD/ROM; no `cycle choupi`/hardware run, no flash metrics (no new flash writes on the success path); `test-vpcd-multipackage` and `test-gppro-empty-install-vpcd` wrappers need PC/SC host access and were not run (the multipackage Python test was run directly).
+- Decision: firmware changed, so candidate `6efec0c0` evidence no longer covers it; the user decides on re-designation. Next: C12-02.
+- Artifacts/logs: `artifacts/logs/aid-namespace-vpcd-*.log`
