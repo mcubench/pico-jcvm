@@ -51003,3 +51003,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: committed.
 - Decision: none.
 - Artifacts/logs: none.
+
+## 20261215-5200-candidate-36aa6d5a-designated
+
+- Step-Id: `20261215-5200-candidate-36aa6d5a-designated`
+- Task: `TODO_v04.md` item 4 (user: "designate 36aa6d5a as the release candidate")
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: no code. Release notes draft status and `TODO_v04.md` item 4 name `36aa6d5a` as the candidate, superseding `65a036d2` and `6efec0c0`. Firmware sources are unchanged between `36aa6d5a` and HEAD.
+- Validation: none beyond the bundle checks in `20261215-5100-bundle-36aa6d5a`. Not run: any run on this image.
+- Result: designated. All candidate evidence still has to be collected on `36aa6d5a`.
