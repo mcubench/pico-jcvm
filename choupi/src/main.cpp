@@ -2917,9 +2917,20 @@ uint16_t choupi_vm_process_applet(const uint8_t *command,
     const auto method = jcvm::Class_Handler(applet_package).getMethodOffset(
         method_ref, applet->getPackageID(), applet->getClassIndex());
     const jcvm::jref_t initial_references[] = {applet_ref, apdu_ref};
+    uint8_t initial_reference_count = 2;
+#if defined(PC_VERSION) && defined(CHOUPI_ENABLE_TEST_HOOKS)
+    // CAPIN-12 C12-08 test hook: supply one word to Applet.process(APDU) of a
+    // dynamic package, which declares two argument slots. Dynamic packages
+    // only, so the ISD and SCP03 session setup are unaffected.
+    const char *short_process = std::getenv("CHOUPI_TEST_PROCESS_ONE_ARGUMENT");
+    if (short_process != nullptr && short_process[0] == '1' &&
+        method.first.getPackageID() >= 56) {
+      initial_reference_count = 1;
+    }
+#endif
     jcvm::Interpretor interpretor(context, method.second,
                                   method.first.getPackageID(),
-                                  initial_references, 2);
+                                  initial_references, initial_reference_count);
 #if defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
     if (apdu_trace) {
       std::fprintf(stderr,

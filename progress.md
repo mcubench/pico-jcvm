@@ -50470,3 +50470,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: the victim-state assertion is a guard, not a discriminator for the present fix. Only the retained Shareable is checked, not the proxy registry or handle table. No hardware.
 - Decision: A-3 assertions closed at this level. Remaining: C12-08 wiring.
 - Artifacts/logs: `artifacts/logs/sio-cross-aid-vpcd-*.log`
+
+## 20261215-1900-capin12-entry-count-wiring
+
+- Step-Id: `20261215-1900-capin12-entry-count-wiring`
+- Task: `CAPIN-12` C12-08 wiring regression (`TODO_v04.md` P0 item 3)
+- When: not measured.
+- Model: `Claude Sonnet 5.5`
+- Change: PC-and-test-hooks-only env `CHOUPI_TEST_PROCESS_ONE_ARGUMENT` in `choupi/src/main.cpp` (dynamic packages only) that supplies one word to `Applet.process(APDU)`; new `tests/integration/entry_argument_count_vpcd_test.py` and `tools/test-entry-argument-count-vpcd`, using the cap-upgrade fixture. Firmware builds do not compile the hook.
+- Validation: with `CHOUPI_ENABLE_TEST_HOOKS=ON tools/build-pc --profile max_crypto`: check in place, SELECT 6F00 (PASS); check disabled (`false &&`, temporary), SELECT 9000 (FAIL; a first version asserting on the later APDU passed in both, so it was tightened to the SELECT); source restored. Default PC build rebuilt; pc-vpcd-applet 30/0, cap-upgrade 1/0, load-only-static 4/0, foreign-applet pass. `./tools/build arm` passes warning-free for C++.
+- Result: C12-08 has a discriminating regression through the real `Interpretor::run()` entry. Not covered: a reference-count above the declared slots, other method-offset callers (install, shareable), hardware. No flash metrics (no persistence change).
+- Decision: C12-07/08 regressions closed at VPCD level; hardware evidence for SEC_INV_015/018 remains.
+- Artifacts/logs: `artifacts/logs/entry-argument-count-vpcd-*.log`
