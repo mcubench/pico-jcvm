@@ -50650,3 +50650,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: no regression. The earlier entry's claim that the test "still green" holds only for a hooks-ON build, and the default build fails it by design.
 - Decision: wording corrected here, the original stays. The normal-image 22A9 and the C12-04 figures are unchanged.
 - Artifacts/logs: none.
+
+## 20261215-3300-c12-03-metric-attempt
+
+- Step-Id: `20261215-3300-c12-03-metric-attempt`
+- Task: INV-14 flash metric for C12-03's refused INSTALL on hardware
+- When: not measured.
+- Model: `Claude Sonnet 5.5`
+- Change: `TODO_v04.md` note only. No source change.
+- Validation: wrote the grafted library Q (`with_export` of `install_foreign_applet_package_vpcd_test.py`, 275 bytes of components) into a zip CAP and loaded it on 22A9 (diagnostic image `0c202452…acce`): `gp --load` gave `LOAD failed: 0x6A80`; `tools/load-cap-with-descriptor` also `LOAD: 0x6A80`. The client CAP P then loaded (LOAD does not check imports) and `gp --create` returned `0x6A88` because Q was absent; its `CHOUPI:FS_APDU ins=E6` line was all zeros, which is not the C12-03 path. Cleaned up (P deleted, no packages left) and 22A9 restored to a normal image (`cycle choupi --profile max_crypto`, sha256 `fd2064f79683915630f71bd51f85d53c35ec001cc18ee7ea24751ddfeb11d3f6`).
+- Result: no C12-03 figure. The same Q components pass LOAD on the VPCD emulator but are refused on hardware; I did not find out why (the GP loaders may reorder or rewrite components, or the hardware validator differs), so I make no claim about either. This is a difference worth explaining before relying on the VPCD result for C12-03 on hardware.
+- Decision: C12-03 hardware reproduction and metric stay open.
+- Artifacts/logs: `artifacts/logs/cycle-choupi-20261215T070114Z.log`
