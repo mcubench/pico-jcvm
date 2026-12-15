@@ -50746,3 +50746,10 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: neither mutation isolates the duplicate-reference check on hardware, so I have no hardware regression for C12-05. I did not find which validator refuses them (ordering of the references is my guess, not checked). Not tried: a CAP in which the duplicate keeps ascending order and every other per-class field equal, which the unit test builds synthetically.
 - Decision: C12-05 stays covered by `tests/unit/cap_parser` only. The token runs a normal fixed image.
 - Artifacts/logs: `artifacts/logs/descriptor-class-refs-physical-20261215T072055Z.log`, `artifacts/logs/descriptor-class-refs-physical-20261215T072114Z.log` (both pass without the fix)
+
+## 20261214-6200-external-tests-jc32-default
+
+- Goal: user directive 2026-12-15, `applet-jc32.cap` is the default CAP of external tests because long runs with the jc305 CAP report PQC errors.
+- Change: `tools/templates/maxcrypto-windows-run.ps1.in` installs `applet-jc32.cap` in every mode (`PICO_JCVM_RUN_CAP=jc305` selects `applet.cap`); packager text and `AGENTS.md` ("External test CAP") updated.
+- Not checked: the template was not run (no PowerShell here), and no new package was built. The existing `6efec0c0` bundle still uses the old selection.
+- When: not measured.

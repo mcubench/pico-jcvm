@@ -8,8 +8,8 @@
 #               itself after it sees each one in the client log.
 # 'delete'    = symmetric workload followed by timed GPPro DELETE.
 # 'pqc'       = ALG_SUPPORT_BASIC with the JCAlgTest 1.8.6/jc32 CAP and client
-#               (JC 3.2 ML-KEM/ML-DSA rows; 30+ minutes, on-card RSA generation dominates). Installs applet-jc32.cap
-#               instead of the unchanged 1.8.5/jc305 applet.cap.
+#               (JC 3.2 ML-KEM/ML-DSA rows; 30+ minutes, on-card RSA generation dominates). Every mode installs applet-jc32.cap
+#               by default (set PICO_JCVM_RUN_CAP=jc305 for the unchanged 1.8.5 applet.cap).
 # 'pqcperf'   = menu 2 -> PERFORMANCE TEST -> 4 Only post-quantum algorithms, with
 #               the 1.8.6/jc32 CAP and client (ML-KEM/ML-DSA keygen, encaps/decaps,
 #               sign/verify; 5-10 minutes). Answers the prompts like 'symmetric'.
@@ -25,8 +25,9 @@ $image = Join-Path $root 'firmware\@UF2_NAME@'
 $expected = '@UF2_SHA@'
 $gp = Join-Path $root 'tools\gp.jar'
 $client = Join-Path $root 'tools\AlgTestJClient_v1.8.6.jar'
-$cap = Join-Path $root 'applet.cap'
-if ($mode -like 'pqc*') { $cap = Join-Path $root 'applet-jc32.cap' }
+# Default CAP is jc32 (user directive 2026-12-15); PICO_JCVM_RUN_CAP=jc305 selects the pinned 1.8.5 applet.cap.
+$cap = Join-Path $root 'applet-jc32.cap'
+if ($env:PICO_JCVM_RUN_CAP -eq 'jc305') { $cap = Join-Path $root 'applet.cap' }
 if ($mode -eq 'jcmathlib') { $cap = Join-Path $root 'jcmathlib-unit_tests.cap' }
 $capture = Join-Path $root 'tools\capture-object-deletion.ps1'
 $health = Join-Path $root 'tools\health.ps1'
@@ -87,7 +88,7 @@ $cap_proc = Start-Process -FilePath 'powershell' -ArgumentList "-NoProfile -Exec
 $null = $cap_proc.Handle
 Start-Sleep -Seconds 3
 
-# 4. Install the JCAlgTest CAP (1.8.5/jc305, or 1.8.6/jc32 for 'pqc'/'pqcperf') on the empty card.
+# 4. Install the JCAlgTest CAP (1.8.6/jc32 by default, 1.8.5/jc305 with PICO_JCVM_RUN_CAP=jc305) on the empty card.
 Save-Health 'health-before-install'
 $setup_rc = 0
 if ($mode -eq 'jcmathlib') {

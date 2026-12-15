@@ -51,7 +51,7 @@ uf2_artifact="${repo_root}/artifacts/firmware/${uf2_name}"
 cap="$("${repo_root}/tools/fixture-path" jcalgtest.cap)"
 client="$("${repo_root}/tools/fixture-path" jcalgtest.client)"
 client_lib="$(dirname "${client}")/lib"
-# User directive 2026-11-25: the 1.8.6/jc32 PQC pair runs beside, never instead of, 1.8.5/jc305.
+# User directive 2026-12-15: applet-jc32.cap is the default CAP of every run; 1.8.5/jc305 stays as applet.cap (PICO_JCVM_RUN_CAP=jc305).
 cap_jc32="$("${repo_root}/tools/fixture-path" jcalgtest.cap.1.8.6-jc32)"
 gp_jar="$("${repo_root}/tools/fixture-path" windows.gp)"
 java8_home="${JAVA8_HOME:-${repo_root}/.local-toolchain/java8}"
@@ -153,9 +153,9 @@ This package is prepared for external Windows testing. Validation of this exact 
 - Profile: \`max_crypto\`; build mode: \`normal\`; object deletion: ON; debug/trace: OFF
 - CPLC source identifier: \`${cplc_id}\`
 - Linked firmware end: \`${linked_end_hex}\`; remaining firmware window: ${remaining} bytes
-- CAP: unchanged user-supplied JCAlgTest 1.8.5 / jc305 (\`applet.cap\`), SHA-256 \`${cap_sha}\`
+- Alternative CAP (only with \`PICO_JCVM_RUN_CAP=jc305\`): unchanged user-supplied JCAlgTest 1.8.5 / jc305 (\`applet.cap\`), SHA-256 \`${cap_sha}\`
 - Host client for both CAPs: supplied JCAlgTest 1.8.6-20261201-1155 build (\`tools/AlgTestJClient_v1.8.6.jar\`, corrected RSA-3072 and RSA-4096 key lengths), SHA-256 \`${client_sha}\`
-- PQC CAP (modes \`pqc\` and \`pqcperf\`): JCAlgTest 1.8.6 / jc32 (\`applet-jc32.cap\`, CAP 2.3, built from the user's AlgTest sources with Java Card 3.2 ML-KEM/ML-DSA support and performance tests), SHA-256 \`${cap_jc32_sha}\`
+- Default CAP (all modes): JCAlgTest 1.8.6 / jc32 (\`applet-jc32.cap\`, CAP 2.3, built from the user's AlgTest sources with Java Card 3.2 ML-KEM/ML-DSA support and performance tests), SHA-256 \`${cap_jc32_sha}\`
 - GPPro: \`tools/gp.jar\`
 
 ## Focused Windows DELETE and reconnect
@@ -169,7 +169,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\run-all.ps1 -Modes delete,
 \`\`\`
 
 The DELETE mode flashes the normal empty-card image, installs the pinned
-jc305 CAP, completes the symmetric workload, and times GPPro uninstall.
+default (jc32) CAP, completes the symmetric workload, and times GPPro uninstall.
 This tests DELETE after symmetric use. The existing \`all\` mode covers
 the longer mixed workload and its separate post-campaign DELETE gate.
 DELETE must take less than 10 seconds and leave only the ISD. The client
@@ -214,7 +214,7 @@ Requirements: Java 8 or newer, Windows PowerShell 5.1 or PowerShell 7, and only 
 The script does the following:
 - Verifies the firmware hash and flashes the empty-card image.
 - Waits for the reader, then finds the chip ID and serial COM port.
-- Starts the serial capture and installs \`applet.cap\` with GPPro.
+- Starts the serial capture and installs \`applet-jc32.cap\` (default) with GPPro.
 - Runs the client and stops the capture when the client exits.
 - Writes \`run-identity.txt\` and packs everything into \`results\\<mode>_<timestamp>.zip\`.
 
