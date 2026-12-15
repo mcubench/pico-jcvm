@@ -50980,3 +50980,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: both findings fixed. The physical wrapper was not re-run on hardware (no firmware change; only its refusal check changed).
 - Decision: none.
 - Artifacts/logs: none.
+
+## 20261215-5100-bundle-36aa6d5a
+
+- Step-Id: `20261215-5100-bundle-36aa6d5a`
+- Task: user request, new external Windows test version from the latest repo state
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: no code. Clean worktree `build/clean-checkout-36aa6d5a`, `./tools/build arm --profile max_crypto` rc 0, `tools/package-empty-card-uf2`, `tools/package-maxcrypto-windows-test`. Firmware includes the C12R2-01..05 fixes made after `65a036d2`; the uncommitted test edits in the main checkout are not in it.
+- Validation: `NO_DEBUG_TRACES:PASS`; `PACKAGE:PASS`; empty-card UF2 SHA-256 `611a5e2a8c52ad26a615e233d64b05a5d5a04511b7ba14fb24138fbaf76c6d88`; ZIP SHA-256 `fb4379c3a103ae48681daa39b40df56db6bdbd98a45e3aecaecfc9b7f302803f`; cplc `0x36AA6D5ADCF48431`; `SHA256SUMS.txt` verifies; every mode installs `applet-jc32.cap`. Not run: the bundle on Windows, any token run on this image. `power-removal.ps1` not packaged.
+- Result: bundle ready. `65a036d2` is superseded by it as the Windows test build; not designated in `TODO_v04.md` or the release notes.
+- Artifacts/logs: `build/external-tests/pico-jcvm-max_crypto-arm-pico2-36aa6d5a_20261215{,.zip}`
