@@ -50566,3 +50566,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: a PC measurement is impossible, and a hardware one needs new tooling (an ARM-side fault injection for C12-04; for C12-03 a CAP the GP loader accepts, since my VPCD test grafts the Export in Python). I did not build either. The AGENTS.md rule stays unmet for these two paths.
 - Decision: the user decides whether the tooling is worth building for failure paths that only undo writes; no firmware change.
 - Artifacts/logs: none.
+
+## 20261215-2600-release-notes-drift
+
+- Step-Id: `20261215-2600-release-notes-drift`
+- Task: offline release-gate checks (`TODO_v04.md` item 4)
+- When: not measured.
+- Model: `Claude Sonnet 5.5`
+- Change: `RELEASE_NOTES_v0.4.md` draft status now says firmware changed after `6efec0c0`, lists what changed and what evidence exists for the later source. The candidate identity stays as the user designated it. `TODO_v04.md` claim removed.
+- Validation: `tools/security-requirements check` 0 errors; `./tools/fixture-path --verify` PASS (104 files). No `security/requirements.yaml` edit, so no `dashboard` run was needed.
+- Result: the draft no longer implies `6efec0c0` equals the code on `main`. Not done: filling any `TBD`, re-designating, the `security/requirements.yaml` evidence for the new regressions (applicability and fix status are the user's/reviewer's to set).
+- Decision: unchanged: the candidate designation stays with the user.
+- Artifacts/logs: none.
