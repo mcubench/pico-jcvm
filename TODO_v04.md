@@ -305,6 +305,8 @@ images remains scoped to those images.
          install path, the VM supplies three words). Regression
          `install_entry_rejects_nargs_0_1_2_4`; add a method that reads slot 3 to
          see whether stale data is observable.
+       - [x] **F13-01 done `20261215-5800-f13-test-fixes` (Medium, INV-22/27; review r3): `tools/test-install-entry-nargs-physical` counted any failing `gp --create` (timeout, transport error) as a refusal.** It now requires `0x6A80` in the output and fails otherwise.
+       - [x] **F13-02 done `20261215-5800-f13-test-fixes` (Low, INV-18/27; review r3): `with_install_nargs` packed nibbles into an extended method header.** Extended headers now use separate `nargs` and `max_locals` bytes; `install_entry_nargs_vpcd_test.py` runs an identity/rewrite self-check for both forms (red on the old helper, green now).
        - [x] Hardware (done with each task, see their records): add the new refusals to the matching physical wrappers
          (`tools/test-aid-namespace-physical`, `test-static-array-initializer-physical`,
          `test-static-offset-physical`) once the PC regressions are red/green.

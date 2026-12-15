@@ -43,16 +43,41 @@ def with_install_nargs(code: bytes, nargs: int) -> tuple[bytes, int]:
         code[applet + 2 + aid_length:applet + 4 + aid_length], "big")
     method, _ = parts[7]
     header = method + install_offset  # offset into the component's info item
-    at = header + (2 if code[header] & 0x80 else 1)  # extended header: byte 2 holds nargs
-    old = code[at] >> 4
     mutated = bytearray(code)
-    # nargs is the high nibble; keep max_locals able to hold the arguments.
-    locals_ = max(code[at] & 0x0F, nargs)
-    mutated[at] = (nargs << 4) | locals_
+    if code[header] & 0x80:
+        # Extended header: flags, max_stack, nargs, max_locals are separate bytes.
+        old = code[header + 2]
+        mutated[header + 2] = nargs
+        mutated[header + 3] = max(code[header + 3], nargs)
+    else:
+        # Compact header: nargs is the high nibble of byte 1, max_locals the low one.
+        old = code[header + 1] >> 4
+        mutated[header + 1] = (nargs << 4) | max(code[header + 1] & 0x0F, nargs)
     return bytes(mutated), old
 
 
+def selftest() -> int:
+    """Identity and rewrite round trips of with_install_nargs for both header forms."""
+    ok = True
+    for name, header in (("compact", bytes([0x00, 0x33])),
+                         ("extended", bytes([0x80, 0x00, 0x03, 0x03]))):
+        applet = bytes([1, 1, 0xA0, 0x00, 0x01])  # count, aid_length, aid, install_offset
+        method = bytes([0]) + header + b"\x7a"  # handler_count, header, a body byte
+        code = (b"\x03" + len(applet).to_bytes(2, "big") + applet
+                + b"\x07" + len(method).to_bytes(2, "big") + method)
+        same, old = with_install_nargs(code, 3)
+        two, old2 = with_install_nargs(code, 2)
+        again, back = with_install_nargs(two, 3)
+        good = old == 3 and same == code and old2 == 3 and two != code \
+            and with_install_nargs(two, 2)[1] == 2 and back == 2 and again == code
+        print(f"TEST:{'PASS' if good else 'FAIL'} install_nargs_identity_{name}", flush=True)
+        ok &= good
+    return 0 if ok else 1
+
+
 def main() -> int:
+    if selftest():
+        return 1
     subprocess.run([str(ROOT / "tools/build-load-only-static-fixture")],
                    cwd=ROOT, check=True, timeout=300,
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

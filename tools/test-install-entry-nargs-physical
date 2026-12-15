@@ -65,12 +65,17 @@ trap 'exit 130' INT TERM
 "${probe[@]}" "${tables_aid}" 9000 "${build_dir}/tables.bin" || status=1
 for nargs in 2 4; do
   "${probe[@]}" "${client_aid}" 9000 "${build_dir}/nargs${nargs}.bin" || status=1
-  if timeout 90 "${gp[@]}" --create "${client_applet}" --applet "${client_applet}" --package "${client_aid}" > "${build_dir}/create-${nargs}.txt" 2>&1; then
-    cat "${build_dir}/create-${nargs}.txt"
+  rc=0
+  timeout 90 "${gp[@]}" --create "${client_applet}" --applet "${client_applet}" --package "${client_aid}" > "${build_dir}/create-${nargs}.txt" 2>&1 || rc=$?
+  cat "${build_dir}/create-${nargs}.txt"
+  if (( rc == 0 )); then
     echo "INSTALL_NARGS_PHYSICAL:FAIL INSTALL with declared nargs=${nargs} was accepted"; status=1
     timeout 60 "${gp[@]}" --delete "${client_applet}" --force || status=1
+  elif grep -q '0x6A80' "${build_dir}/create-${nargs}.txt"; then
+    echo "INSTALL_NARGS_PHYSICAL:REFUSED nargs=${nargs} 0x6A80"
   else
-    echo "INSTALL_NARGS_PHYSICAL:REFUSED nargs=${nargs} $(grep -oE '0x[0-9A-F]{4}' "${build_dir}/create-${nargs}.txt" | head -1)"
+    # A timeout or transport error is not a card refusal.
+    echo "INSTALL_NARGS_PHYSICAL:FAIL nargs=${nargs} INSTALL failed (rc=${rc}) without status 0x6A80"; status=1
   fi
   if listed "^APP: ${client_applet}"; then echo "INSTALL_NARGS_PHYSICAL:FAIL an instance was left for nargs=${nargs}"; status=1; fi
   timeout 60 "${gp[@]}" --delete "${client_aid}" --force || status=1

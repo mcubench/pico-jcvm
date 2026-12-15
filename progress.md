@@ -50968,3 +50968,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: prompt updated.
 - Decision: the review itself stays with the user and the independent reviewer.
 - Artifacts/logs: none.
+
+## 20261215-5800-f13-test-fixes
+
+- Step-Id: `20261215-5800-f13-test-fixes`
+- Task: review r3 findings F13-01 and F13-02 (test defects in the C12R2-05 coverage)
+- When: not measured.
+- Model: `Claude Sonnet 5.5`
+- Change: `tools/test-install-entry-nargs-physical` requires `0x6A80` for a refusal and fails on a timeout or other error; `with_install_nargs` in `tests/integration/install_entry_nargs_vpcd_test.py` handles the extended header and `selftest()` checks identity and rewrite for both header forms; `TODO_v04.md` items. No firmware change.
+- Validation: `selftest` passes on the new helper and fails (`install_nargs_identity_extended`) on the HEAD helper; the shell refusal branch run with a stubbed rc=124 and empty output gives FAIL, with `0x6A80` gives REFUSED; `tools/test-install-entry-nargs-vpcd` fail=0; `bash -n` clean.
+- Result: both findings fixed. The physical wrapper was not re-run on hardware (no firmware change; only its refusal check changed).
+- Decision: none.
+- Artifacts/logs: none.
