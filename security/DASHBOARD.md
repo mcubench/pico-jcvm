@@ -6,7 +6,7 @@ Status columns count applicable entries only; `unreviewed` counts entries whose 
 
 | Family | total | pass | partial | fail | not-assessed | not-applicable | residual-risk | unreviewed |
 |---|---|---|---|---|---|---|---|---|
-| SEC_INV | 24 | 0 | 16 | 4 | 4 | 0 | 0 | 0 |
+| SEC_INV | 24 | 2 | 16 | 2 | 4 | 0 | 0 | 0 |
 | FW | 29 | 4 | 7 | 2 | 13 | 3 | 0 | 0 |
 | SHR | 12 | 4 | 1 | 1 | 6 | 0 | 0 | 0 |
 | CAP | 33 | 8 | 22 | 0 | 1 | 2 | 0 | 0 |
@@ -41,12 +41,10 @@ Status columns count applicable entries only; `unreviewed` counts entries whose 
 | AT | 62 | 3 | 5 | 0 | 51 | 2 | 1 | 0 |
 | MECH | 18 | 2 | 3 | 1 | 12 | 0 | 0 | 0 |
 | DEV | 22 | 2 | 4 | 1 | 15 | 0 | 0 | 0 |
-| **all** | **610** | **64** | **169** | **31** | **307** | **32** | **7** | **0** |
+| **all** | **610** | **66** | **169** | **29** | **307** | **32** | **7** | **0** |
 
 ## Failing
 
-- SEC_INV_001: No unauthorized cross-context private data read.
-- SEC_INV_002: No unauthorized cross-context private data modification.
 - SEC_INV_023: A security decision cannot be reversed by a single fault: critical decisions are redundantly computed or verified and inconsistency fails closed.
 - SEC_INV_024: Every reset, power-loss and interface-deactivation event has a documented security effect (Section 8.6) that is at least the specification-defined effect; no host-triggerable event leaves authentication, secure-channel or CLEAR_ON_DESELECT state usable by a session the event was meant to terminate.
 - FW-01: Every allocated object has an unambiguous owning context.

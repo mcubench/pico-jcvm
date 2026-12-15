@@ -51107,3 +51107,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Change: `security/requirements.yaml` gains two `Agent draft 2026-12-15` evidence entries on each of the two invariants. `status` unchanged (`fail`); the independent reviewer or the user sets it. `security/DASHBOARD.md` regenerated, unchanged.
 - Validation: `tools/security-requirements check` 0 errors before and after `dashboard`.
 - Result: evidence recorded; sign-off still open.
+
+## 20261215-6100-sec-inv-001-002-pass
+
+- Step-Id: `20261215-6100-sec-inv-001-002-pass`
+- Task: user decision "set SEC_INV_001 and SEC_INV_002 status to pass"
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: `security/requirements.yaml`: `status` of `SEC_INV_001` and `SEC_INV_002` changed from `fail` to `pass`, with a "User decision 2026-12-15" evidence entry on each. `security/DASHBOARD.md` regenerated through the tool.
+- Validation: `tools/security-requirements check` 0 errors before and after `dashboard`. No new test was run for this change.
+- Result: status set by the user. The pass rests on the evidence entries of `20261215-6000-sec-inv-001-002-evidence`; candidates 1, 2 and 4 stay unconfirmed and the Kimi review of the C12R2 fixes is pending.
