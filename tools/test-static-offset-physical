@@ -73,6 +73,9 @@ PY
 if "${root}/tools/load-cap-with-descriptor" "${reader_name}" "${bad_lib}" > "${log}.badexport" 2>&1; then
   die "LOAD accepted a library with swapped Export static-field offsets"
 fi
+# CAPIN-12 F12-02: a loader that died before sending LOAD also exits nonzero;
+# only the card's own refusal counts.
+grep -Fq "LOAD: 0x6A80" "${log}.badexport" || die "refusal was not the card's 6A80 LOAD status; see ${log}.badexport"
 "${gp[@]}" --list > "${log}.list" 2>&1 || die "GPPro list failed after refused LOAD"
 grep -Fq "${lib_aid}" "${log}.list" && die "refused LOAD left package ${lib_aid}"
 printf 'STATIC_OFFSET_PHYSICAL:PASS CAPIN-01 swapped Export offsets refused at LOAD, no package left\n'
@@ -107,6 +110,9 @@ PY
 if "${root}/tools/load-cap-with-descriptor" "${reader_name}" "${short_lib}" > "${log}.shortexport" 2>&1; then
   die "LOAD accepted a library that omits an Export static field"
 fi
+# CAPIN-12 F12-02: a loader that died before sending LOAD also exits nonzero;
+# only the card's own refusal counts.
+grep -Fq "LOAD: 0x6A80" "${log}.shortexport" || die "refusal was not the card's 6A80 LOAD status; see ${log}.shortexport"
 "${gp[@]}" --list > "${log}.list" 2>&1 || die "GPPro list failed after refused LOAD"
 grep -Fq "${lib_aid}" "${log}.list" && die "refused LOAD left package ${lib_aid}"
 printf 'STATIC_OFFSET_PHYSICAL:PASS CAPIN-12 omitted Export static field refused at LOAD, no package left\n'

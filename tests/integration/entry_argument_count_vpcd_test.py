@@ -48,19 +48,24 @@ def main() -> int:
             vpcd.install_applet(scp, package_aid, applets[0], applets[0])
             select = bytes((0x00, 0xA4, 0x04, 0x00, len(applets[0]))) + applets[0]
             chosen = vpcd.exchange(connection, select + b"\x00", "SELECT applet")
-            return chosen, vpcd.exchange(connection, bytes.fromhex("8010000000"),
-                                         "applet APDU")
+            apdu = vpcd.exchange(connection, bytes.fromhex("8010000000"), "applet APDU")
+            # F12-02/03: the refusal must not wedge the session; the ISD still selects.
+            isd = vpcd.exchange(connection, bytes.fromhex("00A4040008A000000151000000"),
+                                "SELECT ISD")
+            return chosen, apdu, isd
 
-    chosen, control = run(False)
+    chosen, control, _ = run(False)
     print(f"TEST:TRACE control SELECT {chosen.hex().upper()} APDU {control.hex().upper()}")
     expect("control: the applet is selected and processes the APDU",
            chosen[-2:] == b"\x90\x00" and control[-2:] == b"\x90\x00")
-    chosen, short = run(True)
+    chosen, short, isd = run(True)
     print(f"TEST:TRACE one-argument SELECT {chosen.hex().upper()} APDU {short.hex().upper()}")
     # The SELECT itself enters Applet.process(APDU); with the argument check the
     # entry is refused there. Without it the SELECT succeeds on stale slots.
-    expect("a process entry supplying too few words is refused at SELECT, not run",
-           chosen[-2:] != b"\x90\x00")
+    expect("a process entry supplying too few words is refused at SELECT with 6F00",
+           chosen[-2:] == b"\x6F\x00")
+    expect("the session still works after the refusal (ISD selects)",
+           isd[-2:] == b"\x90\x00")
     print(f"TEST:SUMMARY fail={failures}")
     return 1 if failures else 0
 

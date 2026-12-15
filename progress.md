@@ -50825,3 +50825,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: `TEST:SUMMARY tier=vpcd pass=34 fail=0 skip=15`. The 15 skips are all `reason=no_host_access`: cipher-workspace, frame-alloc-injection, gp-get-data, gppro-scp03, interface-only-library, object-deletion, pqc-sio, resource02-crypto-leaks, rmi-external-link, rtk03, scratch-alloc, selftest, sio-cleanup, sio-cross-aid, nested-faults. This is not a full tier pass. The new CAPIN-12 VPCD tests (cap-upgrade, static-offset, aid-namespace, install-foreign-applet, descriptor-duplicate-class-ref) are among the 34 passes; sio-cross-aid ran separately earlier (35/0) but not in this tier run.
 - Decision: the 15 need a host-access run, which I did not start; the user or a session with host access should run `PICO_JCVM_HOST_USB_ACCESS=1 tools/test-security-unit --tier vpcd`.
 - Artifacts/logs: none kept in the repository.
+
+## 20261215-4700-review-f12-02-03
+
+- Step-Id: `20261215-4700-review-f12-02-03`
+- Task: fix review findings F12-02 and F12-03 of `docs/review_capin12_fixes_kimi_20261215.md`
+- When: not measured.
+- Model: `Claude Sonnet 5.5`
+- Change: `tools/test-static-offset-physical` now requires the loader log to contain `LOAD: 0x6A80` for both refusal cases (swapped and omitted Export field), so a loader that dies before sending LOAD can no longer print PASS. `tests/integration/entry_argument_count_vpcd_test.py` requires exactly 6F00 at the one-word SELECT and a working ISD SELECT afterwards on the same connection. No firmware change.
+- Validation: hooks-ON PC build, `tools/test-entry-argument-count-vpcd` fail=0 (control 9000, refusal 6F00, ISD 9000). 22A9DEAAA3D09795 normal `max_crypto` reflashed with `cycle choupi` (token held an older image, identity check refused first), `tools/test-static-offset-physical` `cases=4` PASS. I did not run the new guard against a simulated early loader exit, and did not re-run the C12-08 test with the argument check reverted (the earlier entry recorded 9000 without it; 6F00 is stricter). Side effect: rebuilding the PC VM with hooks ON while a VPCD tier run was in progress may have affected that run, so its result is not recorded.
+- Result: F12-02 and F12-03 addressed; both are test-only changes.
+- Decision: none.
+- Artifacts/logs: `artifacts/logs/static-offset-physical-*.log` (latest).
