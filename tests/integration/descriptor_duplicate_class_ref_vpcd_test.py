@@ -20,8 +20,9 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tests/integration"))
 import pc_vpcd_multipackage_test as vpcd  # noqa: E402
 from cap_package_method_ref_vpcd_test import empty_card_session  # noqa: E402
+from fixture_paths import fixture_path  # noqa: E402
 
-CAP = ROOT / "build/algtest-jc32/output/algtest/javacard/algtest.cap"
+CAP = fixture_path("jcalgtest.cap.1.8.6-jc32", ROOT)  # pinned fixture, not a workspace build
 FOLDER = "algtest/javacard/"
 AID = bytes.fromhex("4A43416C6754657374")
 REFUSED = (0x9000, 0x6A80, 0x6985, 0x6F00, 0x6581)
