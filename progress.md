@@ -50482,3 +50482,27 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: C12-08 has a discriminating regression through the real `Interpretor::run()` entry. Not covered: a reference-count above the declared slots, other method-offset callers (install, shareable), hardware. No flash metrics (no persistence change).
 - Decision: C12-07/08 regressions closed at VPCD level; hardware evidence for SEC_INV_015/018 remains.
 - Artifacts/logs: `artifacts/logs/entry-argument-count-vpcd-*.log`
+
+## 20261215-0100-capin12-review-todo
+
+- Step-Id: `20261215-0100-capin12-review-todo`
+- Task: record for commit `d84d2dd7`, which landed without its progress entry (added retroactively in `20261215-2000-progress-corrections`)
+- When: not measured.
+- Model: `Claude Sonnet 5.5`
+- Change: `TODO_v04.md` only: the "Tasks from the independent CAPIN-12 review" list under P0 item 3, from [the Kimi review](docs/review_capin12_kimi_20261214.md), after spot-checking C12-05 and C12-01 against the source.
+- Validation: none beyond reading the cited source lines; no build or test.
+- Result: planning text only. No firmware change.
+- Decision: each item was to get a failing regression first; they are now resolved or recorded individually in later entries.
+- Artifacts/logs: none.
+
+## 20261215-2000-progress-corrections
+
+- Step-Id: `20261215-2000-progress-corrections`
+- Task: correct two earlier records
+- When: not measured.
+- Model: `Claude Sonnet 5.5`
+- Change: `progress.md` only. (1) Adds the missing entry for `d84d2dd7` above. (2) Corrects the C12-03 attempt entry: its "roughly an hour of attempts" was an estimate, not a measurement, and is withdrawn; the attempt's duration was not measured, and the real reason it stopped was that the grafted CAP was refused at LOAD with an unknown cause. That cause was found later (`20261215-1600-capin12-foreign-applet`): an applet package may export only Shareable interfaces.
+- Validation: `./tools/check-step-metadata` on this commit and on `d84d2dd7`.
+- Result: records only. No firmware change.
+- Decision: the original line is left in place because history is not rewritten.
+- Artifacts/logs: none.
