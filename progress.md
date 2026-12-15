@@ -50710,3 +50710,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: the unfixed-firmware image used for the C12-01 red run has UF2 sha256 `2bf31e08f104d29fc4f8ef58e59d66126b70f1daee1d6b74e242e10ef46dc82c`. The earlier entry gave only a prefix and I had not looked the full value up when I said the log completes it.
 - Decision: none.
 - Artifacts/logs: `artifacts/logs/cycle-choupi-20261215T071150Z.log`
+
+## 20261215-3800-c12-06-physical
+
+- Step-Id: `20261215-3800-c12-06-physical`
+- Task: hardware regression for C12-06
+- When: not measured.
+- Model: `Claude Sonnet 5.5`
+- Change: `tools/test-static-offset-physical` gains a fourth case (`cases=4`): the static-offset library with one Export static field omitted, Export and Directory sizes kept consistent, loaded through `tools/load-cap-with-descriptor`, must be refused at LOAD and leave no package. The mutation mirrors `omit_last_export_static_field` in `tests/integration/static_offset_vpcd_test.py`. No firmware change.
+- Validation: 22A9DEAAA3D09795, `max_crypto` normal. Fixed firmware: `STATIC_OFFSET_PHYSICAL:PASS cases=4`. With `git show 5bc53cf9 -- src/cap_constant_pool_validation.hpp | git apply -R` (working tree only), `cycle choupi` UF2 sha256 `e8c7b41dae3420d161db9e84351dd5d7fd60f1ea699ee1ec9c81b62de041bf76`: case 1 passed, then `ERROR: LOAD accepted a library that omits an Export static field`, wrapper rc=1, cleanup left no package (`gp --list` shows none). Restored with `git checkout`, `cycle choupi` UF2 sha256 `a0ab15833656b170cb6fdee6aa24530863b857d9f871206db2903430f4f6de5d`, wrapper `cases=4` PASS.
+- Result: hardware red/green for C12-06 on one token. The reverse apply removed 1 added and 17 deleted lines of the C12-06 check; the later C12-02 change in the same file stayed. Not covered: C12-02 and C12-05 on hardware as dedicated cases (the malformed-CAP physical suite is not extended), other tokens.
+- Decision: the token runs a normal fixed image.
+- Artifacts/logs: `artifacts/logs/static-offset-physical-20261215T071652Z.log*`
