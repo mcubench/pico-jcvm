@@ -50290,3 +50290,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: the review's byte[]-to-short[] case is refused at LOAD. Not covered: the boolean-tag mutation as its own case (unit-tested only), primitive-typed fields over an initializer slot, `cycle choupi`/hardware, flash metrics (LOAD-time validation only, no new writes).
 - Decision: firmware changed; candidate `6efec0c0` evidence no longer covers it. Next: C12-06.
 - Artifacts/logs: `artifacts/logs/` VPCD logs of the runs above
+
+## 20261215-0400-capin12-export-coverage
+
+- Step-Id: `20261215-0400-capin12-export-coverage`
+- Task: `CAPIN-12` C12-06 ([review](docs/review_capin12_kimi_20261214.md))
+- When: not measured.
+- Model: `Claude Sonnet 5.5`
+- Change: with Descriptor present, `valid_export_static_fields_with_descriptor` now also requires every visible (public or protected), static, internal Descriptor field to appear in Export under its own token at its own offset; classes with `static_field_count == 0` are no longer skipped. Primitive static final fields (constants, no image slot) are exempt. Regressions: `omit_last_export_static_field` case in `tests/integration/static_offset_vpcd_test.py` (Export and Directory sizes kept consistent) and two unit checks in `tests/unit/cap_constant_pool_validation_test.cpp` (90 pass, fail=0).
+- Validation: VPCD case red without the check (LOAD accepted the mutated library) and green with it (refused, then the valid library loads); the swapped-offset case stays green. Still green: static-offset 6/0, load-only-static 4/0, same-cap-library-static 10/0, import-cycle 3/0, aid-namespace, pc-vpcd-applet 30/0, cap-export-offset, cap-upgrade, cap-package-method-ref, array-component-package, cap-interface-index, multipackage 48/0. `./tools/build arm` passes.
+- Result: the review's omitted-token mutation is refused at LOAD. Not run: `test-interface-only-library-vpcd` and `test-rmi-external-link-vpcd` (need PC/SC host access), `cycle choupi`/hardware, flash metrics (LOAD-time validation only).
+- Decision: firmware changed; candidate `6efec0c0` evidence no longer covers it. Next: C12-05.
+- Artifacts/logs: `artifacts/logs/` VPCD logs of the runs above

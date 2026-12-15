@@ -56,8 +56,13 @@ def main() -> int:
             failures += status == "FAIL"
             print(f"TEST:{status} apdu={apdu} expected={expected} actual={actual}")
     failures += malformed_token_case(lib_cap, client_cap)
-    failures += malformed_export_case(lib_cap)
-    print(f"TEST:SUMMARY pass={len(CASES) + 2 - failures} fail={failures}")
+    failures += malformed_export_case(
+        lib_cap, swap_export_static_fields,
+        "CAPIN-01 Export static-field offsets that disagree with the Descriptor")
+    failures += malformed_export_case(
+        lib_cap, omit_last_export_static_field,
+        "CAPIN-12 Export that omits a visible static Descriptor field")
+    print(f"TEST:SUMMARY pass={len(CASES) + 3 - failures} fail={failures}")
     return 1 if failures else 0
 
 
@@ -100,18 +105,42 @@ def swap_export_static_fields(code: bytes) -> bytes:
     raise RuntimeError("library CAP has no Export component")
 
 
-def malformed_export_case(lib_cap: Path) -> int:
-    """The library with swapped Export static-field offsets is refused at LOAD
-    (no Descriptor field has that token at that offset); the valid library then
-    loads in the same session."""
-    label = "CAPIN-01 Export static-field offsets that disagree with the Descriptor"
+def omit_last_export_static_field(code: bytes) -> bytes:
+    """CAPIN-12 C12-06: export one static field fewer. The Export and Directory
+    sizes stay consistent, so only the Descriptor coverage check can see it."""
+    mutable = bytearray(code)
+    offset = directory = 0
+    while offset + 3 <= len(mutable):
+        tag = mutable[offset]
+        size = int.from_bytes(mutable[offset + 1:offset + 3], "big")
+        if tag == 2:
+            directory = offset
+        if tag == 10:
+            data = offset + 3
+            fields = mutable[data + 3]
+            if mutable[data] != 1 or fields < 2 or directory == 0:
+                raise RuntimeError("unexpected Export layout")
+            mutable[data + 3] = fields - 1
+            del mutable[data + 5 + 2 * (fields - 1):data + 7 + 2 * (fields - 1)]
+            mutable[offset + 1:offset + 3] = (size - 2).to_bytes(2, "big")
+            entry = directory + 3 + 2 * 9  # component_sizes[Export tag 10 - 1]
+            current = int.from_bytes(mutable[entry:entry + 2], "big")
+            mutable[entry:entry + 2] = (current - 2).to_bytes(2, "big")
+            return bytes(mutable)
+        offset += 3 + size
+    raise RuntimeError("library CAP has no Export component")
+
+
+def malformed_export_case(lib_cap: Path, mutate, label: str) -> int:
+    """A library whose Export disagrees with its Descriptor is refused at LOAD;
+    the valid library then loads in the same session."""
     with empty_card_session("static-offset-bad-export-vpcd") as (connection, scp):
         with ZipFile(lib_cap) as cap:
             folder = "staticoffset/lib/javacard/"
             lib_code = b"".join(
                 cap.read(folder + name + ".cap") for name in vpcd.COMPONENTS
                 if folder + name + ".cap" in cap.namelist())
-        bad = swap_export_static_fields(lib_code)
+        bad = mutate(lib_code)
         if bad == lib_code:
             raise RuntimeError("Export mutation changed nothing")
         response = vpcd.load_package(scp, bad, LIB_AID, (0x9000, 0x6310, 0x6A80, 0x6F00))

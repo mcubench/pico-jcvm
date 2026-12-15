@@ -572,7 +572,6 @@ inline bool valid_export_static_fields_with_descriptor(
     if (entry_bytes > export_payload_size - export_offset - 4) return false;
     const uint8_t *exported_fields = export_payload + export_offset + 4;
     export_offset += 4 + entry_bytes;
-    if (field_count == 0) continue;
 
     // Find this class's Descriptor record (the same walk as
     // descriptor_export_method_records) and keep its field records.
@@ -606,6 +605,23 @@ inline bool valid_export_static_fields_with_descriptor(
       offset = method_start + methods * 12;
     }
     if (matches != 1) return false;
+
+    // CAPIN-12 C12-06: the reverse relation. Every visible static internal
+    // field must be exported under its own token at its own offset. Primitive
+    // static final fields are constants without an image slot, not exported.
+    for (std::size_t index = 0; index < field_records_count; ++index) {
+      const uint8_t *field = field_records + index * 7;
+      const bool visible = (field[1] & (0x01u | 0x04u)) != 0;
+      const bool is_static = (field[1] & 0x08u) != 0;
+      const bool internal = (field[2] & 0x80u) == 0;
+      const bool constant =
+          (field[1] & 0x10u) != 0 && (read_be16(field + 5) & 0x8000u) != 0;
+      if (!visible || !is_static || !internal || constant) continue;
+      if (field[0] >= field_count ||
+          read_be16(exported_fields + field[0] * 2) != read_be16(field + 3)) {
+        return false;
+      }
+    }
 
     for (std::size_t token = 0; token < field_count; ++token) {
       const std::size_t target = read_be16(exported_fields + token * 2);

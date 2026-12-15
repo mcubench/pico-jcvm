@@ -371,6 +371,18 @@ int main() {
         "Export static field cannot be an external Descriptor field");
   check(!accepts_field(with_field(0x09, 0, 2, 1)),
         "Export static field token must match its Descriptor field token");
+  // CAPIN-12 C12-06: every visible static Descriptor field must be exported.
+  const uint8_t export_without_static_field[] = {1, 0, 0, 0, 1, 0, 3};
+  check(!jcvm::cap_constant_pool_validation::valid_export_offsets(
+            export_without_static_field, sizeof(export_without_static_field),
+            4, 2, method_stream, sizeof(method_stream),
+            with_field(0x09, 0, 2, 0).data(), 29),
+        "Export must list a visible static Descriptor field");
+  check(jcvm::cap_constant_pool_validation::valid_export_offsets(
+            export_without_static_field, sizeof(export_without_static_field),
+            4, 2, method_stream, sizeof(method_stream),
+            with_field(0x0A, 0, 2, 0).data(), 29),
+        "Export may omit a private static Descriptor field");
   const uint8_t descriptor_for_nonpublic_export_class[] = {
       1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 9, 0, 3,
       0, 0, 0, 0, 0, 0, 0, 0};

@@ -143,11 +143,14 @@ images remains scoped to those images.
        Done 2026-12-15 (`20261215-0300-capin12-static-init-type`): VPCD and
        unit tests only, no hardware run. Primitive-typed Descriptor fields are
        skipped, so a primitive field over an initializer slot is not caught.
-     - [ ] **C12-06 (Low, confirmed, INV-18, SEC_INV_018): Export must cover
+     - [x] **C12-06 (Low, confirmed, INV-18, SEC_INV_018): Export must cover
        every visible static Descriptor field.** Regression
        `capin12_export_static_fields_cover_descriptor` (reduce Export
        `static_field_count` 3 to 2) plus an end-to-end refused-then-valid LOAD.
        (`src/cap_constant_pool_validation.hpp:461-538`)
+       Done 2026-12-15 (`20261215-0400-capin12-export-coverage`): VPCD and unit
+       tests only, no hardware run. Primitive static final constants are not
+       required in Export.
      - [ ] **C12-05 (Low, confirmed, INV-18, SEC_INV_018): Descriptor to Class
        mapping must be one-to-one.** Regression
        `descriptor_class_refs_must_be_bijective_{21,22,23}` in
