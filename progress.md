@@ -50614,3 +50614,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: no reusable hook for `finishLoad`; a new one would change firmware in a diagnostic-only path. Not built.
 - Decision: the flash-metric gap stays open.
 - Artifacts/logs: none.
+
+## 20261215-3000-fs-apdu-scope
+
+- Step-Id: `20261215-3000-fs-apdu-scope`
+- Task: ARM measurement of the C12-04 flash metric (`TODO_v04.md` P0 item 3)
+- When: not measured.
+- Model: `Claude Sonnet 5.5`
+- Change: `TODO_v04.md` note only; no firmware or tool change.
+- Validation: read `src/ccid_device.cpp`: `report_fs_apdu` (profiling) is called after `choupi_vm_process_applet`, "one line per applet APDU"; GP commands take a different branch and print no `FS_APDU`.
+- Result: the INV-14 metric cannot be read for GP LOAD or INSTALL even on a profiling image. Measuring C12-03/C12-04 needs (a) a fault hook that reaches `finishLoad` on ARM and (b) FS stats emitted for GP commands, both firmware changes. I did not build them. The AGENTS.md rule may need an agreed substitute for GP paths, which is the user's call.
+- Decision: gap stays open and documented; claim removed.
+- Artifacts/logs: none.
