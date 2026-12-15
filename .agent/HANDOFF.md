@@ -12,6 +12,8 @@ A live run entry must name the chip, run ID and work. A runner started with
 
 ## Last recorded physical evidence
 
+- 07E74C5D7A038DEC (reader suffix `01 00`) ran the Linux empty-card campaign for candidate `36aa6d5a` (`20261215-5400-campaign-36aa6d5a`): clean-checkout empty-card UF2 `611a5e2a…6d88`, 25 physical security runners, 64/65-frame batch and three clean-flash support passes all pass. The token now runs that empty-card image with an ISD-only registry.
+
 - 22A9DEAAA3D09795 (reader suffix `03 00`) passed all 24 runners of `tools/test-security-unit --tier physical` on source `cde25710` (`20261215-4100-physical-tier-final`), incl. the new `install-foreign-applet`, `aid-namespace` and `static-array-initializer` wrappers and `static-offset` with 4 cases. The last runner (`rollback-failure`) reflashes a normal max_crypto image, which the token now runs.
 
 - 22A9DEAAA3D09795 (reader suffix `03 00`) passed all 21 runners of `tools/test-security-unit --tier physical` on source `fe0576c5` (`20261215-2300-capin12-physical-tier`): 10 on the cycle image `0cfc777b…831b`, then, after a re-cycle so the token matched `build/arm`, the 11 identity-checked ones on `9d4922a2…9a1e` (normal max_crypto). `allocation-pressure` and `rollback-failure` reflash the token. The token now runs `9d4922a2…9a1e`.
