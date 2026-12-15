@@ -51056,3 +51056,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Change: `tests/integration/descriptor_duplicate_class_ref_vpcd_test.py` reads the pinned `jcalgtest.cap.1.8.6-jc32` fixture through `fixture_path` instead of the unpinned workspace build `build/algtest-jc32/output/...`. The physical wrapper imports the same `images()`, so it follows.
 - Validation: the VPCD test (`tools/test-descriptor-duplicate-class-ref-vpcd`) `TEST:SUMMARY fail=0`. The physical runner `descriptor-class-refs-physical` passed on 07E74C5D7A038DEC (candidate image `36aa6d5a`) with the workspace CAP directory moved out of the clean worktree. Not run: a red run with the C12-05 check reverted; the pinned CAP's Descriptor differs from the workspace one (class count 10 in both), and I did not re-verify that the mutation is still caught only by the one-to-one check.
 - Result: the runner no longer needs a local CAP build.
+
+## 20261215-5600-candidate-windows-results-36aa6d5a
+
+- Step-Id: `20261215-5600-candidate-windows-results-36aa6d5a`
+- Task: user request, analyse the returned Windows results for `36aa6d5a`
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: no code. Release-notes Windows line filled.
+- Validation: `tools/check-windows-results.py` on `pqc_20261215_122015.zip`, `pqcperf_20261215_125343.zip`, `jcmathlib_20261215_130127.zip` and `symmetric_20261215_130626.zip`: `CHECK:SUMMARY fail=0` each (the pqc zip also `PQC_SUPPORT:PASS rows=19`). All runs: chip `4CDA5BC1B136E46A`, firmware `611a5e2a…6d88`, jc32 CAP `5f19662d…f8f` (jcmathlib uses its own CAP), `boot_count` 1, chip reset `0x00010000`, `sw_error` 14 before and after, serial log without `TEST:FAIL`/FAULT. `all_20261215_132847` (unzipped folder, no ZIP): client log, CSV and serial log end at about 18:31; the client reports `0x8010002f` then `0x1b1` on the RSA-CRT 1984-bit PSS sign and prompts for a card re-insert; the capture script's `ReadLine` aborted. Measured 1,388 methods, a subset of the 1,933 of the earlier `6efec0c0` run (no extra ones). The user states the run was interrupted by a laptop shutdown. No `health-after` exists. In its CSV only `CryptoException_ILLEGAL_USE/VALUE` rows appear; the earlier jc305 `all` run had 6 "Invalid instruction" and 15 `UNKONWN_ERROR` rows, which the jc32 CAP no longer produces.
+- Result: all returned completed runs pass; the `all` run is a host-interrupted partial, not treated as a failure per the user. Not run: `delete` mode, reconnect timings, full jc305 comparison on Windows. Whether the partial `all` run suffices for the mixed performance campaign is the user's decision.
