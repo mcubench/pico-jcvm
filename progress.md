@@ -50662,3 +50662,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: no C12-03 figure. The same Q components pass LOAD on the VPCD emulator but are refused on hardware; I did not find out why (the GP loaders may reorder or rewrite components, or the hardware validator differs), so I make no claim about either. This is a difference worth explaining before relying on the VPCD result for C12-03 on hardware.
 - Decision: C12-03 hardware reproduction and metric stay open.
 - Artifacts/logs: `artifacts/logs/cycle-choupi-20261215T070114Z.log`
+
+## 20261215-3400-c12-03-hardware
+
+- Step-Id: `20261215-3400-c12-03-hardware`
+- Task: C12-03 on hardware and its INV-14 flash metric
+- When: not measured.
+- Model: `Claude Sonnet 5.5`
+- Change: `TODO_v04.md` note; corrects the conclusion of `20261215-3300-c12-03-metric-attempt`. No source change.
+- Validation: control first: the ungrafted `lib.cap` loads and installs through `tools/load-cap-with-descriptor` (`DESCRIPTOR_LOAD:PASS`), then was deleted. Raw LOAD with `tests/hardware/RawLoadCodeProbe.java`: the unmodified Q components and the grafted Q components (`with_export`) both `RAW_LOAD:PASS sw=9000`, so the VM accepts the graft and my zip route was the cause of the earlier 6A80. On the diagnostic image (`CHOUPI_ENABLE_PROFILING=ON CHOUPI_ENABLE_TEST_HOOKS=ON`, UF2 sha256 `624926b41e22d167f780280e4316646998e3327113e60b70051a42da32bfb1c3`, 22A9): raw LOAD of Q (`A00000015100000D`) and P (`A00000015100000E`) both 9000; `gp --create A00000015100000E01 --applet A00000015100000E01 --package A00000015100000E` failed `0x6A80`; serial capture of that INSTALL: `CHOUPI:FS_APDU ins=E6 writes=4 write_bytes=8 erases=0 synced=0 elided=1 sync_bytes=0 journaled=1 journal_bytes=256 files=7 bytes=66`. Cleanup: both packages deleted, none listed; 22A9 restored with `cycle choupi --profile max_crypto` (normal, sha256 `caba0fa20c0f682e3a1904b7e097c2cbbb618a5bd0620756fc8845e4826cc385`).
+- Result: the C12-03 refusal is confirmed on hardware, and its flash cost is `sync_bytes=0`, `journal_bytes=256`. I have no baseline INSTALL line for comparison, no run on the pre-fix firmware showing 9000 on hardware, and one run on one token. The INSTALL's `writes=4` could include work done before the refusal point, so I cannot say what the refusal itself costs.
+- Decision: the INV-14 record for C12-03 and C12-04 exists at development level, on diagnostic images; acceptance on a normal build cannot print these lines.
+- Artifacts/logs: `artifacts/logs/cycle-choupi-20261215T070451Z.log`, `artifacts/logs/cycle-choupi-20261215T070644Z.log`
