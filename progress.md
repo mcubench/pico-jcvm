@@ -51117,3 +51117,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Change: `security/requirements.yaml`: `status` of `SEC_INV_001` and `SEC_INV_002` changed from `fail` to `pass`, with a "User decision 2026-12-15" evidence entry on each. `security/DASHBOARD.md` regenerated through the tool.
 - Validation: `tools/security-requirements check` 0 errors before and after `dashboard`. No new test was run for this change.
 - Result: status set by the user. The pass rests on the evidence entries of `20261215-6000-sec-inv-001-002-evidence`; candidates 1, 2 and 4 stay unconfirmed and the Kimi review of the C12R2 fixes is pending.
+
+## 2026-12-15 Applet isolation assurance review (Opus 5.5) not measured
+
+- Step-Id: `20261215-2234-review-rt-opus55-progress`
+- Task: user request, static defensive review of JCVM applet isolation; progress record for the report committed under Step-Id `20261215-6200-review-rt-opus55`, which had none
+- When: '2026-12-15' (start and end times not measured) - '2026-12-15 22:34 CET'
+- Model: `claude-opus-5-5`
+- Change: no code. Adds `docs/review_rt_opus55_20261215.md`: invariant matrix, JCRE ch. 6 mapping, 18 prioritized assurance gaps (AG-01..AG-18) and 11 recommendations, at baseline `2887627a` (`src/` and `choupi/src/` identical to candidate `36aa6d5a`). A post-baseline note records that SEC_INV_001/002 were set to `pass` afterwards while FW-01, FW-04 and SHR-01 stay `fail` on the 2026-11-30 evidence. No requirement status changed.
+- Validation: static reading only; every tracked file in `src/` and `choupi/src/` read by this reviewer or one of eight read-only subagents. No build, test, emulator or hardware run. Re-checked by hand: AG-03 (`jni.cpp:2464` request-context pointer outliving the install `Context`), AG-10 (`persistent_inventory.cpp:88,95` rejects owner 0xFE/0xFF that `applet_owner_allocator.hpp` can allocate), AG-11 (`heap.cpp:2680-2756` partial sweep), empty `tools/test-review-regressions` check list.
+- Result: no plain cross-package read/write path found; assurance gaps only, none reproduced. Highest: AG-02 (hostile multi-applet matrix not run), AG-03 (medium confidence, untested), AG-04/05 (single software layer, no type verifier). `tools/check-step-metadata` fails on the report commit (Step-Id not in the trailer block, no progress record); this record is the follow-up, without amending.
+- Artifacts/logs: `docs/review_rt_opus55_20261215.md`
