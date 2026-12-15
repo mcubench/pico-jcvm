@@ -51086,3 +51086,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Change: no code. Release notes and `TODO_v04.md` item 4 record the waiver of the Windows `delete` run, reconnect timings and full jc305 support comparison for `36aa6d5a`.
 - Validation: none; none of the three was run on this image.
 - Result: no Windows item is an open gate for `36aa6d5a`.
+
+## 20261215-5900-candidate-windows-delete-reconnect-36aa6d5a
+
+- Step-Id: `20261215-5900-candidate-windows-delete-reconnect-36aa6d5a`
+- Task: user request, analyse two new Windows results for `36aa6d5a`
+- When: not measured
+- Model: `Claude Sonnet 5.5`
+- Change: no code. Release-notes Windows line updated.
+- Validation: `tools/check-windows-results.py` on `delete_20261215_212016.zip` and `campaign_20261215_212010.zip` (the campaign contains the same delete run plus reconnect): `CHECK:SUMMARY fail=0` each. Delete run on `4CDA5BC1B136E46A`, UF2 `611a5e2a…6d88`, jc32 CAP: client exit 0, `boot_count` 1, `sw_error` 14 before and after, no serial fault, GPPro uninstall 4.145 s (under the 10 s limit), registry ISD-only after. Reconnect: 3 cold replugs, ISD SELECT `9000`, total from PnP arrival 387.3, 308.4 and 323.8 ms, image `611a5e2a…`.
+- Result: both items the user had waived were run anyway and pass. Not run: full jc305 comparison on Windows (waived).
+- Artifacts/logs: `build/external-tests/pico-jcvm-max_crypto-arm-pico2-36aa6d5a_20261215/results/{delete_20261215_212016,campaign_20261215_212010}.zip`
