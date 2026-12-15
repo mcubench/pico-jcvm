@@ -45,7 +45,11 @@ images remains scoped to those images.
      mismatched `build/arm`, `20261213-2640-identity-mismatch-physical`, then 20 further
      `test-*-physical` wrappers refused likewise in
      `20261213-2730-identity-mismatch-wrappers`; the matching half still
-     needs the designated candidate). [Kimi review](KIMI_REVIEW.md#b16b5ec3721464e32b59a4ec395dafe7246dc48c--running-image-identity)
+     needs the designated candidate; 2026-12-15 (`20261215-2800-identity-check-observed`):
+     on 22A9 the guard refused 9 physical runners with `token image identity ...` after
+     `build/arm` was rebuilt for another token, and accepted the same 11 runners once
+     the token was re-cycled to match, so both halves behave on the working tree
+     (source `fe0576c5`, normal `max_crypto`); still not shown on the designated image). [Kimi review](KIMI_REVIEW.md#b16b5ec3721464e32b59a4ec395dafe7246dc48c--running-image-identity)
 2. [ ] **Applet isolation and reference lifetime.** Finish `REV6-A1`,
    `CTX-01/03`, `RV-47` and `DR-10-COLD-GC` for ownership, authorized SIO,
    foreign-context denial, library-static rollback, abort nullification

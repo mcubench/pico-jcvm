@@ -50590,3 +50590,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: the requirement records now name the rerunnable tests. They are not evidence of a pass or partial status: the independent reviewer or the user sets that, and those tests are VPCD or test-hook only for most items.
 - Decision: no status changes by me.
 - Artifacts/logs: none.
+
+## 20261215-2800-identity-check-observed
+
+- Step-Id: `20261215-2800-identity-check-observed`
+- Task: physical identity check, matching half (`TODO_v04.md` P0 item 1)
+- When: not measured.
+- Model: `Claude Sonnet 5.5`
+- Change: `TODO_v04.md` note only.
+- Validation: taken from `20261215-2300-capin12-physical-tier`: first run, nine runners ended `ERROR: token image identity 7B0FE04D...` with `build/arm` rebuilt for an F42D cycle; after `cycle choupi --profile max_crypto` on 22A9 the same runners passed (`TEST:SUMMARY tier=physical pass=11 fail=0`).
+- Result: the guard refuses a mismatch and accepts a match on a development image of the working tree. This is observation, not a designed test run, and not on the designated candidate image, so the open sub-task stays open.
+- Decision: item 1's checkbox unchanged.
+- Artifacts/logs: `build/tests/security-unit/*-physical.log`
