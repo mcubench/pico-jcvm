@@ -50518,3 +50518,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: a blanket owner/heap check in the shared function has no reachable caller it would add protection for, and would refuse install-time initialisation (the earlier reverted attempt). Item marked done by audit; this is my judgment, not the independent reviewer's, so the reviewer or user can reopen it. Not checked: that the install-time path cannot be reached with a hostile owner label (the 3-argument overload derives the owner from the static's own package).
 - Decision: no firmware change.
 - Artifacts/logs: none.
+
+## 20261215-2200-capin12-physical
+
+- Step-Id: `20261215-2200-capin12-physical`
+- Task: hardware validation of the CAPIN-12 firmware (`AGENTS.md` build/validate rule; `TODO_v04.md` P0 item 3)
+- When: not measured.
+- Model: `Claude Sonnet 5.5`
+- Change: `tools/test-sio-cross-aid-physical` expects `85079000` for `807F000000` (the victim-state bit from `846a5c2a`, previously `85039000`). `.agent/HANDOFF.md` evidence entry; `TODO_v04.md` note. No firmware change.
+- Validation: host access confirmed with `PICO_JCVM_HOST_USB_ACCESS=1 lsusb`, no live PC/SC runs (`pgrep`), exact reader `Pico 2 CHOUPI CCID [JCVM CCID] (22A9DEAAA3D09795) 03 00`. Source `fe0576c5`, `./tools/build arm` warning-free. 22A9: `cycle choupi --profile max_crypto` CYCLE:PASS target=choupi firmware=jcvm mode=normal, UF2 sha256 `0cfc777b371fa237471ab6ae63ff0180ccae17181e903e4ce3dada1275d5831b`; `SIO_CROSS_AID_REVIEW_TEST=1 tools/test-sio-cross-aid-physical` REVIEW_PASS (the first run failed only the stale `8503` expectation, fixed here; 18 APDU:PASS after), default and `SIO_CROSS_AID_DUPX_TEST=1` pass; `test-cap-malformed-physical` CAP_MALFORMED_PHYSICAL:PASS images=36; `test-same-cap-library-static-physical` PASS; `test-static-offset-physical` PASS cases=3; `test-cap-upgrade-physical` PASS checks=8; cleanup PASS for each.
+- Result: a first attempt with the default `baseline` profile failed the service INSTALL with 6A80 on two tokens. I spent several flash cycles on that before finding the cause: the fixture needs the `max_crypto` profile, and the same failure reproduced with the `6efec0c0` firmware and fixture, so it was not caused by my changes. Wasted effort and extra flash wear on 22A9 and F42D: about eight cycles, one `package-empty-card-uf2` flash of 22A9. Not covered: the designated candidate (this is the working tree, not `6efec0c0`), the 20 other physical runners, `CHOUPI:FS_APDU` flash metrics (no persistence change), the Windows runs.
+- Decision: hardware evidence for the CAPIN-12 firmware at development level. Item 4 still needs the user's candidate designation. F42D was restored to a normal `max_crypto` image.
+- Artifacts/logs: `artifacts/logs/cycle-choupi-20261215T063519Z.log`, `artifacts/logs/sio-cross-aid-physical-20261215T063646Z.log`, `artifacts/logs/cap-malformed-physical-20261215T063703*`, `artifacts/logs/cap-upgrade-physical-20261215T063753Z.log`

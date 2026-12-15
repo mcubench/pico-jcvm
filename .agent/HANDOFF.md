@@ -12,6 +12,8 @@ A live run entry must name the chip, run ID and work. A runner started with
 
 ## Last recorded physical evidence
 
+- 22A9DEAAA3D09795 (reader suffix `03 00`) passed `cycle choupi --profile max_crypto` (UF2 `0cfc777b…831b`, source `fe0576c5`, normal), the 14 RTK3-G01 review vectors with the A-3 victim-state value `8507`, the default cross-AID probe, `test-cap-malformed-physical` (36 images), `test-same-cap-library-static-physical`, `test-static-offset-physical` and `test-cap-upgrade-physical`, all with cleanup (`20261215-2200-capin12-physical`). It was first emptied with `package-empty-card-uf2` and `tools/flash`. F42DD9D07D6D2B07 now runs the normal max_crypto cycle image (UF2 `16034e06…f0ac`, same source); it briefly ran an old-source `baseline` image during bisecting.
+
 - 07E74C5D7A038DEC (reader suffix `01 00`) was flashed with the empty-card normal max_crypto UF2 `3b696858…8f67` (firmware `e73339ed…b976`, clean checkout of `6efec0c0`) and passed 20 security-tier physical runners plus the 14 RTK3-G01 review vectors, all with cleanup (`20261214-3500-candidate-6efec0c0-physical`). The token now runs it; do not run `rollback-failure` or a development cycle on it if that image must stay exact.
 
 - 22A9DEAAA3D09795 (reader suffix `03 00`) ran a diagnostic profiling image of `363913b1` for the A-5 flash metrics (`20261214-3400-rtk3-a5-flash-metrics`): sync_bytes=0, journal_bytes=256. It was restored to the normal max_crypto UF2 `d3bfb742…97f0` (cycle passed). The token now runs that image.

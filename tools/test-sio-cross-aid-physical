@@ -175,7 +175,7 @@ if [[ "${SIO_CROSS_AID_REVIEW_TEST:-0}" == 1 ]]; then
     'B9 committed transient entry kept' 807D000000 81009000 \
     'B9 global entry in an aborted transaction' 807E000000 82019000 \
     '#19 later library static write' 8071000000 73019000 \
-    'RTK3-G01 A-3 acquisition refuses a retained client Shareable' 807F000000 85039000 \
+    'RTK3-G01 A-3 acquisition refuses a retained client Shareable' 807F000000 85079000 \
     'RTK3-G01 A-1 library-frame echo control' 807F010000 86039000 \
     'RTK3-G01 A-1/A-2 library-frame read of a client array' 807F020000 87039000 \
     'RTK3-G01 A-1/A-4 library-frame store of a client array' 807F030000 88039000 \

@@ -117,6 +117,7 @@ images remains scoped to those images.
      the rejected package absent from the registry before the corrected
      LOAD and INSTALL. Keep the existing recovery check.
      [Kimi review](KIMI_REVIEW.md#88edef26dbd39cc9a38f33e9674b162467c8c4ba--rv-55-dependency-regression-fixtures)
+   - Hardware pass of the CAPIN-12 firmware (`20261215-2200-capin12-physical`, source `fe0576c5`, 22A9DEAAA3D09795, normal `max_crypto`): `cycle choupi` PASS, 14 RTK3-G01 review vectors and the default cross-AID probe, malformed-CAP (36 images), same-CAP library-static, static-offset and cap-upgrade physical suites all pass with cleanup. Development token run of the working tree, not the designated candidate: this firmware is not `6efec0c0`, so item 4 still needs a designation and the full candidate campaign. Not run on hardware: `aid-namespace`, `load-publish-failure`, `foreign-applet`, `token-entry` and `entry-argument-count` (VPCD or hook only), the 20 other physical runners, flash metrics.
    - **Tasks from the independent CAPIN-12 review** ([Kimi, 2026-12-14](docs/review_capin12_kimi_20261214.md),
      baseline `6efec0c0`; spot-checked 2026-12-15: C12-05 and C12-01 match the
      source, no `finishLoad` or hardware run). The review judges CAPIN-12 not
