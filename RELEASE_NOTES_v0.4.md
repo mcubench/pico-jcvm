@@ -4,7 +4,7 @@ Candidate: 36aa6d5a (designated by the user 2026-12-15; real power removal waive
 Windows bundle: build/external-tests/pico-jcvm-max_crypto-arm-pico2-36aa6d5a_20261215.zip
   ZIP SHA-256 fb4379c3a103ae48681daa39b40df56db6bdbd98a45e3aecaecfc9b7f302803f
   empty-card UF2 SHA-256 611a5e2a8c52ad26a615e233d64b05a5d5a04511b7ba14fb24138fbaf76c6d88 (no-debug-traces check passed)
-Fill every TBD from the exact candidate before publishing. Evidence for 6efec0c0 and 65a036d2 is superseded; the earlier draft text is in git history.
+Evidence for 6efec0c0 and 65a036d2 is superseded; the earlier draft text is in git history.
 Open items: see TODO_v04.md.
 -->
 
