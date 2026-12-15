@@ -50674,3 +50674,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: the C12-03 refusal is confirmed on hardware, and its flash cost is `sync_bytes=0`, `journal_bytes=256`. I have no baseline INSTALL line for comparison, no run on the pre-fix firmware showing 9000 on hardware, and one run on one token. The INSTALL's `writes=4` could include work done before the refusal point, so I cannot say what the refusal itself costs.
 - Decision: the INV-14 record for C12-03 and C12-04 exists at development level, on diagnostic images; acceptance on a normal build cannot print these lines.
 - Artifacts/logs: `artifacts/logs/cycle-choupi-20261215T070451Z.log`, `artifacts/logs/cycle-choupi-20261215T070644Z.log`
+
+## 20261215-3500-c12-03-physical-wrapper
+
+- Step-Id: `20261215-3500-c12-03-physical-wrapper`
+- Task: rerunnable hardware regression for C12-03 (`AGENTS.md`: rerunnable test for every pass)
+- When: not measured.
+- Model: `Claude Sonnet 5.5`
+- Change: new `tools/test-install-foreign-applet-physical` (control: unmodified Q installs its own applet; then grafted Q and P load raw through `RawLoadCodeProbe` and P's INSTALL must be `6A80`, leave no instance, and everything is cleaned up); classified in `tools/test-security-unit` physical tier next to `capin11-install-physical`. No firmware change.
+- Validation: 22A9DEAAA3D09795, `max_crypto` normal. Fixed firmware: `INSTALL_FOREIGN_PHYSICAL:PASS` (twice; the first version wrongly matched the package's applet line in `gp --list` as an instance, fixed by anchoring to `^APP:`/`^PKG:`). With the C12-03 change reverted in `choupi/src/main.cpp` (`git apply -R` of `d0376b03`, working tree only), `cycle choupi` UF2 sha256 `7b2a0563e026c6f1a1e2186cde0b2f2b999d0847fa570284c6deb34696176d16`: `FAIL P's INSTALL was accepted`, wrapper rc=1, cleanup ran. File restored with `git checkout`, `cycle choupi` UF2 sha256 `294d98184d24ef4825e3f14ce17ae2a22e81f46859fc7b6f032e8f32667656d1`, wrapper `PASS`; `gp --list` shows neither package.
+- Result: hardware red/green for C12-03 on one token. The wrapper runs the first time on an image whose identity matches `build/arm`. Not run: the other 21 runners again on this image, other tokens.
+- Decision: C12-03 has a rerunnable physical regression; the token runs a normal fixed image.
+- Artifacts/logs: `artifacts/logs/install-foreign-applet-physical-20261215T070925Z.log` (red), `artifacts/logs/install-foreign-applet-physical-20261215T071024Z.log` (green)

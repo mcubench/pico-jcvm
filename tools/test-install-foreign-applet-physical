@@ -1,0 +1,89 @@
+#!/usr/bin/env bash
+# CAPIN-12 C12-03 physical regression: INSTALL of package P, whose install()
+# registers an applet defined by imported library Q, must be refused (6A80)
+# and leave no instance. Control: Q's own applet installs. Q and P are loaded as
+# raw component images (RawLoadCodeProbe) because the converter cannot build
+# an exportable library with an Applet subclass; the test grafts the Export.
+set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
+require_host_usb_access
+[[ $# -eq 1 ]] || die "usage: PICO_JCVM_HOST_USB_ACCESS=1 ./tools/test-install-foreign-applet-physical 'exact reader name'"
+reader="$1"
+gp_jar="${repo_root}/.local-toolchain/globalplatformpro/tool/target/gp.jar"
+build_dir="${repo_root}/build/install-foreign-applet-physical"
+q_aid=A00000015100000D; q_applet=A00000015100000D01
+p_aid=A00000015100000E; p_applet=A00000015100000E01
+mkdir -p "${build_dir}/classes" "${repo_root}/artifacts/logs"
+log="${repo_root}/artifacts/logs/install-foreign-applet-physical-$(date -u +%Y%m%dT%H%M%SZ).log"
+exec > >(tee "${log}") 2>&1
+gp=("${repo_root}/tools/env" java -jar "${gp_jar}" "--reader=${reader}")
+probe=("${repo_root}/tools/env" java -cp "${build_dir}/classes:${gp_jar}" RawLoadCodeProbe "${reader}")
+pcsc_refresh_if_reader_missing "${reader}"
+physical_identity "${reader}" /dev/null
+listed() { # 0 listed, 1 absent
+  local out status=0
+  out="$(timeout 45 "${gp[@]}" --list 2>&1)" || die "GPPro list failed"
+  gp_match_listing "$1" "${out}" || status=$?
+  [[ ${status} -le 1 ]] || die "registry pattern match failed"
+  return ${status}
+}
+for aid in "${p_aid}" "${q_aid}"; do
+  if listed "^PKG: ${aid}"; then die "package ${aid} is already on the card; refusing to test over it"; fi
+done
+"${repo_root}/tools/build-foreign-applet-fixture" > /dev/null
+python3 - "${build_dir}" <<'PY'
+import sys
+sys.path.insert(0, "tests/integration")
+from pathlib import Path
+import install_foreign_applet_package_vpcd_test as t
+import pc_vpcd_multipackage_test as vpcd
+out = Path(sys.argv[1])
+q_cap = t.BUILD / "lib-cap/foreignapplet/lib/javacard/lib.cap"
+(out / "q_original.bin").write_bytes(vpcd.load_code(q_cap)[0])
+(out / "q_grafted.bin").write_bytes(t.with_export(q_cap))
+(out / "p.bin").write_bytes(vpcd.load_code(
+    t.BUILD / "client-cap/foreignapplet/client/javacard/client.cap")[0])
+PY
+"${repo_root}/tools/env" javac -cp "${gp_jar}" -d "${build_dir}/classes" \
+  "${repo_root}/tests/hardware/RawLoadCodeProbe.java"
+status=0
+cleanup() {
+  local rc=$?
+  trap - EXIT INT TERM
+  (( rc == 0 )) || status=1
+  for aid in "${p_applet}" "${q_applet}"; do
+    if listed "^APP: ${aid}"; then timeout 60 "${gp[@]}" --delete "${aid}" --force || status=1; fi
+  done
+  for aid in "${p_aid}" "${q_aid}"; do
+    if listed "^PKG: ${aid}"; then timeout 60 "${gp[@]}" --delete "${aid}" --force || status=1; fi
+    if listed "^PKG: ${aid}"; then echo "INSTALL_FOREIGN_PHYSICAL:FAIL ${aid} remains after cleanup"; status=1; fi
+  done
+  (( status == 0 )) && echo "INSTALL_FOREIGN_PHYSICAL:PASS log=${log}" || echo "INSTALL_FOREIGN_PHYSICAL:FAIL log=${log}"
+  exit "${status}"
+}
+trap cleanup EXIT
+trap 'exit 130' INT TERM
+# Control: the unmodified Q loads and its own applet installs.
+"${probe[@]}" "${q_aid}" 9000 "${build_dir}/q_original.bin" || status=1
+if timeout 90 "${gp[@]}" --create "${q_applet}" --applet "${q_applet}" --package "${q_aid}"; then
+  echo "INSTALL_FOREIGN_PHYSICAL:CONTROL_PASS Q installs its own applet"
+else
+  echo "INSTALL_FOREIGN_PHYSICAL:FAIL control install of Q failed"; status=1
+fi
+timeout 60 "${gp[@]}" --delete "${q_applet}" --force || status=1
+timeout 60 "${gp[@]}" --delete "${q_aid}" --force || status=1
+# Grafted library Q and client P load; P's INSTALL must be refused.
+"${probe[@]}" "${q_aid}" 9000 "${build_dir}/q_grafted.bin" || status=1
+"${probe[@]}" "${p_aid}" 9000 "${build_dir}/p.bin" || status=1
+install_out="${build_dir}/p-install.txt"
+if timeout 90 "${gp[@]}" --create "${p_applet}" --applet "${p_applet}" --package "${p_aid}" > "${install_out}" 2>&1; then
+  cat "${install_out}"
+  echo "INSTALL_FOREIGN_PHYSICAL:FAIL P's INSTALL was accepted"; status=1
+elif grep -q "0x6A80" "${install_out}"; then
+  echo "INSTALL_FOREIGN_PHYSICAL:REFUSED sw=6A80"
+else
+  cat "${install_out}"
+  echo "INSTALL_FOREIGN_PHYSICAL:FAIL P's INSTALL failed with another status"; status=1
+fi
+if listed "^APP: ${p_applet}"; then echo "INSTALL_FOREIGN_PHYSICAL:FAIL refused INSTALL left an instance"; status=1; fi
+exit "${status}"
