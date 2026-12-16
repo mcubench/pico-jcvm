@@ -51279,3 +51279,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: regression fails before and passes after the fix on telemetry. Normal image is smoke only. No PC/ASan run (PC never stores the pointer). sync_bytes/journal_bytes not measured (no persistence change).
 - Decision: H1 still needs independent review; a normal image of this source is not an accepted candidate.
 - Artifacts/logs: artifacts/logs/cycle-choupi-20261216T17*.log, artifacts/logs/install-deletion-physical-*.log
+
+## 2026-12-16 H2/H3 wrappers on hardware 0 min measured
+
+- Step-Id: `20261216-1800-h2h3-physical-run`
+- Task: review 2026-12-16 H2, H3 (INV-11/13/27)
+- When: not timed
+- Model: Sonnet 5.5
+- Change: none (validation of a059023f^ wrapper edits from e8691074)
+- Validation: token 22A9DEAAA3D09795 (03 00), normal image sha 4cc460d4...886d via cycle (mode=normal), fixed firmware. test-aid-namespace-physical PASS (reserved ISD/ROM LOADs SKIPPED by default; 4 instance refusals 6A80; control pass). test-install-entry-nargs-physical PASS (nargs 2/4 refused 6A80; control pass). Abort path: client package A00000015100000B pre-loaded by hand, both wrappers died "already on the card; refusing to test over it", package still LOADED afterwards, then deleted by hand; card returned to its prior listing.
+- Result: pass. Not run: reserved ISD/ROM LOADs (needs opt-in on a disposable empty-card token; unfixed-firmware red not exercised); interrupted-run (SIGINT mid-run) cleanup reporting; pre-existing instance (only package case tried).
+- Decision: H2/H3 implementation validated on one token; independent review still required.
+- Artifacts/logs: artifacts/logs/aid-namespace-physical-20261216T173607Z.log, install-entry-nargs-physical-20261216T173618Z.log
