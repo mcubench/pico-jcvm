@@ -4,7 +4,7 @@
 
 Execute the analysis plan defined in:
 
-`security/SECURITY_ARCHITECTURE_PLAN.md`
+`docs/SECURITY_ARCHITECTURE_PLAN.md`
 
 Produce the comprehensive, implementation-backed security architecture document:
 
@@ -38,7 +38,7 @@ Establish the repository and submodule revisions and the applicable build config
 
 Create or resume a durable execution record, preferably:
 
-`security/SECURITY_ARCHITECTURE_PROGRESS.md`
+`docs/SECURITY_ARCHITECTURE_PROGRESS.md`
 
 Execute the individual work packages in the planned order, respecting dependencies.
 
@@ -439,7 +439,7 @@ Record remaining blockers and incomplete evidence explicitly.
 The goal is complete when:
 
 - `docs/SECURITY_ARCHITECTURE.md` contains the complete security architecture reconstruction.
-- `security/SECURITY_ARCHITECTURE_PROGRESS.md` records work-package completion and remaining uncertainties.
+- `docs/SECURITY_ARCHITECTURE_PROGRESS.md` records work-package completion and remaining uncertainties.
 - The security invariant traceability matrix is complete.
 - The final acceptance review has been performed.
 - The document accurately represents the analyzed repository revision.

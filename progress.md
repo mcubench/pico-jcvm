@@ -51231,3 +51231,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: No missing identifiers or new link failures detected. Seven active guidance and planning files went from 219,941 to 179,613 bytes. No security ledger or release verdict changes.
 - Decision: Retain paths used by tooling and tests. No firmware, hardware or campaign validation for documentation edits.
 - Artifacts/logs: `.agent/archive/2026-12-16-task-dispositions.md`
+
+## 2026-12-16 Move security architecture records into docs (1 minute)
+
+- Step-Id: `20261216-1614-security-architecture-paths`
+- Task: Align functional and security architecture documentation
+- When: 2026-12-16 16:14 CET
+- Model: GPT-6
+- Change: Moved the plan and progress register from security/ to docs/ and updated live references and prompts.
+- Validation: Compared both files byte-for-byte with HEAD, resolved architecture links and ran tools/security-requirements check.
+- Result: Both files unchanged, links resolve and zero ledger errors. No hardware work.
+- Decision: Preserve historical paths in earlier progress entries. Keep the ledger and dashboard under security/.
+- Artifacts/logs: docs/SECURITY_ARCHITECTURE_PLAN.md and docs/SECURITY_ARCHITECTURE_PROGRESS.md

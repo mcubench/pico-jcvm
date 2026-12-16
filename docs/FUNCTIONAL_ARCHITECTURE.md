@@ -35,7 +35,7 @@ R = `f93a9485227aa1ab06da52c4fae889ed24fc5b24`. All source ranges are inclusive 
 
 The target is Java Card Classic 3.0.5 with CAP 2.1/2.2, plus mappable 2.3 content and selected 3.2 preview APIs. CAP version, imported package version, ROM member availability and selected algorithm are four separate questions. A readable archive can still lack a resolvable import, and a callable factory can reject an algorithm. [Declared profile](supported-profile.md) maintains the capability tables. The external contracts used here are Java Card VM, Runtime Environment and API, ISO 7816 command/response conventions, USB CCID and a GlobalPlatform SCP03 management subset. No complete revision-wide GP or ISO conformance is inferred. This is an educational card with a public initial management key (INV-12).
 
-**Development dependencies.** The pins in [security plan §1](../security/SECURITY_ARCHITECTURE_PLAN.md) match R, including the nested Java Card SDK and ROM generators. The observed local SDK at `079c6f390236` contains Mbed TLS `0bebf8b8c7f0` and TinyUSB `86ad6e56c170`. Vendored mlkem-native `438f0da19dc3` and mldsa-native `d2149e63337e` are selected through project configuration. Local toolchain observations do not establish which SDK built every archived image.
+**Development dependencies.** The pins in [security plan §1](SECURITY_ARCHITECTURE_PLAN.md) match R, including the nested Java Card SDK and ROM generators. The observed local SDK at `079c6f390236` contains Mbed TLS `0bebf8b8c7f0` and TinyUSB `86ad6e56c170`. Vendored mlkem-native `438f0da19dc3` and mldsa-native `d2149e63337e` are selected through project configuration. Local toolchain observations do not establish which SDK built every archived image.
 
 ## 4. Component boundaries
 
@@ -698,7 +698,7 @@ The [active release plan](../TODO_v04.md) and [backlog](../TODO.md) track work a
 
 ### Cross-document results
 
-The [SA plan](../security/SECURITY_ARCHITECTURE_PLAN.md), [register](../security/SECURITY_ARCHITECTURE_PROGRESS.md) and SA §17 supply the reverse index into enforcement and existing evidence. The following comparison covers both the SA committed at R and the local 20261216-1102-architecture-review corrections. The latter are working evidence, not part of R.
+The [SA plan](SECURITY_ARCHITECTURE_PLAN.md), [register](SECURITY_ARCHITECTURE_PROGRESS.md) and SA §17 supply the reverse index into enforcement and existing evidence. The following comparison covers both the SA committed at R and the local 20261216-1102-architecture-review corrections. The latter are working evidence, not part of R.
 
 | Functional sections | Complementary SA sections | Result of comparison |
 |---|---|---|

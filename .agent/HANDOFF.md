@@ -31,7 +31,7 @@ Reconfirm identity and reader suffix before use. No hardware queried during clea
   Apply [release decisions](../AGENTS.md#release-decisions).
 - [SEC-NATIVE-INDEX](../TODO.md#sec-val) failed on both headers. Retain the
   INV-03 gap. See [functional](../docs/FUNCTIONAL_ARCHITECTURE_PROGRESS.md)
-  and [security](../security/SECURITY_ARCHITECTURE_PROGRESS.md) evidence.
+  and [security](../docs/SECURITY_ARCHITECTURE_PROGRESS.md) evidence.
 - C12R2-D1 awaits owner decision. Raw CCID ABORT needs coordinated USB and
   PC/SC access. Direct migration replay needs a pre-migration store.
 - Fresh recursive checkout was blocked on remote submodule availability.

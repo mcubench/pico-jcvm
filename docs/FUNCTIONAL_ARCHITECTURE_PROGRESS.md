@@ -2,7 +2,7 @@
 
 2026-12-16 · GPT-6 · 20261216-1250-functional-architecture. The initially absent [plan](FUNCTIONAL_ARCHITECTURE_PLAN.md) was saved from the conversation. It supplies P, A–O and review. Use this register and the manuscript to resume. Keep a single R, compare `git diff --name-status f93a9485 HEAD` and reopen changed producers and consumers before rebasing claims.
 
-R = `f93a9485227aa1ab06da52c4fae889ed24fc5b24`. Excluded existing working changes to release notes, SA, progress, handoff and a daily review from pinned claims. Compared working SA separately. `git submodule status --recursive` matches all six full pins in [security plan §1](../security/SECURITY_ARCHITECTURE_PLAN.md), including the uninitialized STM32CubeF4 gitlink. Local SDK, Mbed TLS and TinyUSB Git heads match SA §2. No remote checkout assumed.
+R = `f93a9485227aa1ab06da52c4fae889ed24fc5b24`. Excluded existing working changes to release notes, SA, progress, handoff and a daily review from pinned claims. Compared working SA separately. `git submodule status --recursive` matches all six full pins in [security plan §1](SECURITY_ARCHITECTURE_PLAN.md), including the uninitialized STM32CubeF4 gitlink. Local SDK, Mbed TLS and TinyUSB Git heads match SA §2. No remote checkout assumed.
 
 | Package | Disposition and output | Evidence or remaining boundary |
 |---|---|---|

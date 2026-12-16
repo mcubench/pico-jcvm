@@ -345,7 +345,7 @@ Record implementation concerns and documentation discrepancies without silently 
 
 Create:
 
-`security/SECURITY_ARCHITECTURE_PLAN.md`
+`docs/SECURITY_ARCHITECTURE_PLAN.md`
 
 The plan must be repository-specific, actionable, comprehensive and sufficiently detailed that another agent can execute it without reconstructing the methodology from this prompt.
 
