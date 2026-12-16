@@ -51164,3 +51164,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: 13 of 14 distinct offline host wrappers passed on final runs. Framing and sensitive-buffer initially failed at LeakSanitizer under ptrace. Leak detection disabled for rerun. Stack 38/0, PC 27/0, constant pool 99/0, SCP03 34/0, overlay 189 PASS lines, transaction 290 PASS lines. tools/test-native-index failed 8/9 against both matching cached headers. The receiver-state assignment separates the APDU getter from globalArrayResult and the assertion expects adjacency. All three conversions present by inspection. See §13 for the full results.
 - Decision: Documentation complete with explicit limits. No status or release changes. Focused fake-flash unit replay was bounded by 100 seconds to check transaction, recovery and retry behavior without hardware or a long emulator campaign. It ended normally. No ARM build, USB, PC/SC, device changes or physical measurements.
 - Artifacts/logs: `build/architecture-review/*.log` (local), digests in the execution register. V10 is an open assurance discrepancy.
+
+## 2026-12-16 Windows mixed performance continuation (1 min)
+
+- Step-Id: `20261216-1246-windows-resume`
+- Task: SP-RELEASE-EVIDENCE, candidate `36aa6d5a`
+- When: 2026-12-16 12:46–12:47 CET
+- Model: GPT-6
+- Change: Reconciled the Windows checklist and release notes with the returned jc32 results on chip `4CDA5BC1B136E46A`, reader `Pico2 JCVM CCID 0`, normal max_crypto UF2 `611a5e2a8c52ad26a615e233d64b05a5d5a04511b7ba14fb24138fbaf76c6d88`.
+- Validation: `python3 tools/check-windows-results.py <archive>` reported `fail=0` for `all_resumed`. ZIP CRCs passed. Both CSV method sequences matched their lists. The original 1,388 entries matched the backup byte for byte and formed the exact prefix of 1,933 unique entries.
+- Result: The first of 545 new cases was the interrupted RSA-CRT 1984 SHA-PSS sign (1,416.76 ms/op). JCAlgTest reported 3,700 s, zero interventions and zero reconnects. Boot count stayed at 1 and sw_error at 14 through DELETE (4.934 s, ISD only). No serial fault appeared.
+- Decision: Count split-session coverage only. The original run yielded 641 timings, 719 NO_SUCH_ALGORITHM and 28 illegal-value/use results. The continuation added 340 timings and 205 NO_SUCH_ALGORITHM. Of 981 timings, 410 carry CHECK. Seven averages were non-positive. The exceptions, timing quality and original disconnect remain unclassified.
+- Artifacts/logs: `build/external-tests/pico-jcvm-max_crypto-arm-pico2-36aa6d5a_20261215/results/resume_20261216_111633.zip` (local only), SHA-256 `9964068cacb4a3f7d349c16f6f26c007ce66382fccd2e15aae21fe47acfc30d7`.

@@ -32,7 +32,9 @@ No board was queried or changed during the architecture work.
   failed generated-header test assertion. Review the evidence before
   claiming all checks passed. No implementation or verdict changes.
 - Candidate 36aa6d5a has the Linux record above. See progress.md
-  20261215-5600-candidate-windows-results-36aa6d5a for Windows evidence.
+  20261215-5600-candidate-windows-results-36aa6d5a and 20261216-1246-windows-resume.
+  Windows chip 4CDA5BC1B136E46A completed 1,933 cases across two sessions.
+  DELETE took 4.934 s and left only the ISD.
   Apply AGENTS.md for candidate-specific power-removal decisions.
   The user set SEC_INV_001/002 to pass for that candidate. C12R2-D1
   remains an owner decision. No release decision was made here.
