@@ -31,6 +31,10 @@ No board was queried or changed during the architecture work.
   hashes, T1–19 passes, T20 SEC-NATIVE-INDEX failure and INV-03 gap.
   No board changes or new release evidence.
 
+- 20261216-1102-architecture-review clarified admission, recovery and
+  session semantics. Host rerun reproduced SEC-NATIVE-INDEX on both
+  headers. No board, firmware or verdict changes.
+
 - 20261216-0755-architecture completed the reconstruction at c4f12bcf.
   See docs/SECURITY_ARCHITECTURE.md and the Q1–Q6 register in
   security/SECURITY_ARCHITECTURE_PROGRESS.md. SEC-NATIVE-INDEX is a
