@@ -153,8 +153,10 @@ See [item 4](#release-gate--one-exact-candidate) for `36aa6d5a` and waivers.
      normal image (smoke only) on 22A9 (`20261216-1730-h1-install-deletion-regression`).
    - [x] H2/H3 both AID wrappers preflight every owned AID absent; reserved ISD/ROM LOADs are
      opt-in. Pass and abort path observed on 22A9 (`20261216-1800-h2h3-physical-run`).
-   - [ ] Independent review of H1–H3. Reserved ISD/ROM LOADs on a disposable empty-card
-     token and interrupted-run cleanup reporting are untested.
+   - [x] Reserved ISD/ROM/biometry LOADs refused `6A80` with the opt-in set, on empty-card
+     22A9 with the fixed firmware (`20261216-1850-reserved-aid-loads-physical`). The unfixed
+     path was not exercised.
+   - [ ] Independent review of H1–H3. Interrupted-run cleanup reporting is untested.
    - [ ] Decide with the user whether `36aa6d5a` stays the candidate. Its UF2 and evidence
      are untouched; its results do not transfer to a build of this source. Any new image
      needs its own acceptance repeats, and the user must be asked before power removal is

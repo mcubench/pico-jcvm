@@ -51315,3 +51315,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: pass on the fixed firmware only. The unfixed (ambiguous-package) path was deliberately not exercised.
 - Decision: the opt-in path works; no change to H2 status beyond this evidence.
 - Artifacts/logs: artifacts/logs/aid-namespace-physical-20261216T174638Z.log
+
+## 2026-12-16 Record reserved-LOAD result in RELEASE_PLAN 0 min measured
+
+- Step-Id: `20261216-1900-plan-reserved-load`
+- Task: review 2026-12-16 H2
+- When: not timed
+- Model: Sonnet 5.5
+- Change: RELEASE_PLAN item 3b notes the reserved-LOAD pass (evidence in `20261216-1850-reserved-aid-loads-physical`); no status or judgment changed.
+- Validation: `tools/security-requirements check`, `tools/check-step-metadata HEAD`.
+- Result: docs only.
+- Decision: independent review remains open.
+- Artifacts/logs: none
