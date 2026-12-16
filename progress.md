@@ -51339,3 +51339,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: interrupted run is reported as FAIL and cleans up owned AIDs. Not run: interrupting tools/test-aid-namespace-physical; SIGTERM; interruption inside a gp child.
 - Decision: H2/H3 interrupted-run behaviour observed on one wrapper.
 - Artifacts/logs: artifacts/logs/install-entry-nargs-physical-20261216T174726Z.log
+
+## 2026-12-16 Restore README feature tables (1 minute)
+
+- Step-Id: `20261216-2042-readme-tables`
+- Task: Restore public support tables and architecture navigation
+- When: 2026-12-16 20:42–20:43 CET
+- Model: GPT-6
+- Change: Restored runtime, crypto and API tables from d8b0e907. Linked both architecture documents and clarified the RC1 power-removal waiver.
+- Validation: Compared row labels to Git history, checked local links and matched crypto rows against docs/supported-profile.md.
+- Result: All 39 entries present. No firmware changes or hardware tests.
+- Decision: Keep the full tables visible in README.md.
+- Artifacts/logs: README.md
