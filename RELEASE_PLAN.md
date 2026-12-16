@@ -144,6 +144,22 @@ See [item 4](#release-gate--one-exact-candidate) for `36aa6d5a` and waivers.
        (JCAlgTest 30/0, multipackage 48/0, SIO 21/0 and Descriptor-free library/client).
        C12R2-D1 remains deferred for owner decision.
 
+3b. [ ] **2026-12-16 review high findings H1–H3.** Implemented in `e8691074`,
+   `a059023f`, `b2f74710` (firmware changed in `choupi/src/context.cpp` and `jni.cpp`).
+   Implementation status only; independent review has not judged them.
+   [Review](docs/reviews/daily/2026-12-16.md#findings) · [TODO](TODO.md#review-2026-12-16-high-findings-h1h3)
+   - [x] H1 `~Context` clears the pending deletion request. `test-install-deletion-physical`
+     failed on a reverted telemetry image and passed with the fix, also passing on a
+     normal image (smoke only) on 22A9 (`20261216-1730-h1-install-deletion-regression`).
+   - [x] H2/H3 both AID wrappers preflight every owned AID absent; reserved ISD/ROM LOADs are
+     opt-in. Pass and abort path observed on 22A9 (`20261216-1800-h2h3-physical-run`).
+   - [ ] Independent review of H1–H3. Reserved ISD/ROM LOADs on a disposable empty-card
+     token and interrupted-run cleanup reporting are untested.
+   - [ ] Decide with the user whether `36aa6d5a` stays the candidate. Its UF2 and evidence
+     are untouched; its results do not transfer to a build of this source. Any new image
+     needs its own acceptance repeats, and the user must be asked before power removal is
+     reopened.
+
 ## Release gate — One exact candidate
 
 4. [ ] **AC-01/02 and SP-RELEASE-EVIDENCE** — Obtain independent sign-off

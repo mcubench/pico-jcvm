@@ -1,6 +1,6 @@
 # Handoff
 
-Updated 2026-12-16. See [v0.4 plan](../RELEASE_PLAN.md), [TODO](../TODO.md), and
+Updated 2026-12-16 (H1–H3). See [v0.4 plan](../RELEASE_PLAN.md), [TODO](../TODO.md), and
 [external requests](EXT_REQUESTS.md).
 
 See [session continuity](SESSION_CONTINUITY.md) for runner locking and entry format.
@@ -25,6 +25,13 @@ Reconfirm identity and reader suffix before use. No hardware queried during clea
   `git show c4f12bcf:.agent/HANDOFF.md` and [progress](../progress.md).
 
 ## Open work
+
+- H1–H3 from the [2026-12-16 review](../docs/reviews/daily/2026-12-16.md) are
+  implemented (`e8691074`, `a059023f`, `b2f74710`), unreviewed. 22A9 is on a normal
+  image of that source (sha `4cc460d4…886d`), ISD only. See
+  [RELEASE_PLAN 3b](../RELEASE_PLAN.md). Next: independent review; ask the user
+  about the candidate. The H1 regression discriminates only on a telemetry image
+  (`CHOUPI_ENABLE_TELEMETRY=ON` on `tools/cycle` too).
 
 - [Release gate](../RELEASE_PLAN.md#release-gate--one-exact-candidate) awaits
   independent sign-off. The user set SEC_INV_001/002 to pass for `36aa6d5a`.

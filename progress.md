@@ -51291,3 +51291,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: pass. Not run: reserved ISD/ROM LOADs (needs opt-in on a disposable empty-card token; unfixed-firmware red not exercised); interrupted-run (SIGINT mid-run) cleanup reporting; pre-existing instance (only package case tried).
 - Decision: H2/H3 implementation validated on one token; independent review still required.
 - Artifacts/logs: artifacts/logs/aid-namespace-physical-20261216T173607Z.log, install-entry-nargs-physical-20261216T173618Z.log
+
+## 2026-12-16 Record H1-H3 in RELEASE_PLAN and HANDOFF 0 min measured
+
+- Step-Id: `20261216-1830-h1h3-plan-handoff`
+- Task: review 2026-12-16 H1-H3
+- When: not timed
+- Model: Sonnet 5.5
+- Change: RELEASE_PLAN item 3b (implementation status, open review and candidate decision); HANDOFF open-work entry. No status or judgment changed.
+- Validation: `tools/security-requirements check`, `tools/check-step-metadata HEAD` (see commit).
+- Result: docs only; no firmware or hardware change.
+- Decision: independent review and candidate decision remain with the user.
+- Artifacts/logs: none
