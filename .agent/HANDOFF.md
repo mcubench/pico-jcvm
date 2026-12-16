@@ -26,6 +26,11 @@ No board was queried or changed during the architecture work.
 
 ## Work in progress
 
+- 20261216-1250-functional-architecture reconstructed f93a9485 in
+  docs/FUNCTIONAL_ARCHITECTURE.md. See its progress register for B1
+  hashes, T1–19 passes, T20 SEC-NATIVE-INDEX failure and INV-03 gap.
+  No board changes or new release evidence.
+
 - 20261216-0755-architecture completed the reconstruction at c4f12bcf.
   See docs/SECURITY_ARCHITECTURE.md and the Q1–Q6 register in
   security/SECURITY_ARCHITECTURE_PROGRESS.md. SEC-NATIVE-INDEX is a

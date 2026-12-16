@@ -51176,3 +51176,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The first of 545 new cases was the interrupted RSA-CRT 1984 SHA-PSS sign (1,416.76 ms/op). JCAlgTest reported 3,700 s, zero interventions and zero reconnects. Boot count stayed at 1 and sw_error at 14 through DELETE (4.934 s, ISD only). No serial fault appeared.
 - Decision: Count split-session coverage only. The original run yielded 641 timings, 719 NO_SUCH_ALGORITHM and 28 illegal-value/use results. The continuation added 340 timings and 205 NO_SUCH_ALGORITHM. Of 981 timings, 410 carry CHECK. Seven averages were non-positive. The exceptions, timing quality and original disconnect remain unclassified.
 - Artifacts/logs: `build/external-tests/pico-jcvm-max_crypto-arm-pico2-36aa6d5a_20261215/results/resume_20261216_111633.zip` (local only), SHA-256 `9964068cacb4a3f7d349c16f6f26c007ce66382fccd2e15aae21fe47acfc30d7`.
+
+## 2026-12-16 Functional architecture reconstruction (19 minutes)
+
+- Step-Id: `20261216-1250-functional-architecture`
+- Task: User-requested functional architecture, P and A–O plus review
+- When: 2026-12-16 12:50–13:09 CET
+- Model: GPT-6
+- Change: Saved the conversation plan and documented f93a9485, comparing security baseline c4f12bcf and preserved normal max_crypto candidate 36aa6d5a. No firmware or requirement changes.
+- Validation: T1–19 host wrappers passed with leak detection disabled. T14 emitted four ignored qualifier warnings. T20 native-index failed 8/1 on the preserved ARM header. Fixture verification passed 104 files and security-requirements check reported zero errors. Checked links, range bounds, 16 flows, 27 active invariants, package register and Markdown structure. Mermaid rendering unavailable.
+- Result: Linked candidate ROM inventory matched the binary region, with 449 native and 217 remaining concrete Java signatures. INV-03 migration and SEC-NATIVE-INDEX remain open. No new board, timing or acceptance run.
+- Decision: Keep artifact and historical claims scoped to their revisions. See §§20–23 for evidence and limitations.
+- Artifacts/logs: `docs/FUNCTIONAL_ARCHITECTURE.md`, `docs/FUNCTIONAL_ARCHITECTURE_PLAN.md`, `docs/FUNCTIONAL_ARCHITECTURE_PROGRESS.md`, local `build/functional-f93a9485/`
