@@ -33,7 +33,7 @@ The primary source baseline follows the plan. The exact normal max_crypto ELF an
 |---|---|---|
 | Q1 | Build maintainer, compare exact normal ELF, manifest, SDK and generated tables | §§2, 9F, 10 conditional |
 | Q2 | Test maintainer, review tools/test-native-index:55–61 against the receiver-scope generator and both cached headers | V10 failed. All three global conversions present by inspection. No test edited |
-| Q3 | Product owner, TODO_v04.md C12R2-D1 through D4 | C2 and E, no full verifier, unconditional storage cleanup or exhaustive proxy claim |
+| Q3 | Product owner, RELEASE_PLAN.md C12R2-D1 through D4 | C2 and E, no full verifier, unconditional storage cleanup or exhaustive proxy claim |
 | Q4 | Independent reviewer, reconcile SEC_INV_023/024 evidence with event matrix and later CRY-09 evidence | §§10–16 retain both fail statuses |
 | Q5 | Storage reviewer, compare allocation origins and multi-store error evidence to G1 | Abort nulling restricted to tracked origins. Electrical behavior outside the cut model |
 | Q6 | Release owner, retain candidate-specific history and INV-12 disclosure | No transfer of candidate acceptance, waiver or security verdict |

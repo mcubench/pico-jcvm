@@ -14,7 +14,7 @@ Use Raspberry Pi Pico 2 RP2350 ARM Cortex-M33 `rp2350-arm-s` full VM, normal max
 
 Recheck javacard-api ea7259be9508, sdks 282c7f510d70, rommask 6736a0cd93bc, capmap-free c94b09a128ea, choupi/os f12c59797c24 and uninitialized STM32CubeF4 5d01400afd60. Check SDK 079c6f390236, Mbed TLS 0bebf8b8c7f0, TinyUSB 86ad6e56c170, mlkem-native 438f0da19dc3 and mldsa-native d2149e63337e against actual inputs.
 
-Read AGENTS.md, SPEC.md, SEC_SPEC.md, docs/{FIRMWARE_JCVM_ARCHITECTURE,SECURITY_ARCHITECTURE,CAP_EXECUTION_TRUST_MODEL,FILESYSTEM_ABI,NATIVE_PROGRESS_CALLBACKS,supported-profile,diagnostics-migration-plan}.md, docs/{SECURITY_ARCHITECTURE_PLAN,SECURITY_ARCHITECTURE_PROGRESS}.md, security/requirements.yaml, tests/README.md, TODO.md, TODO_v04.md and progress.md. Discover further sources through the build, fixtures, Git history and current callers.
+Read AGENTS.md, SPEC.md, SEC_SPEC.md, docs/{FIRMWARE_JCVM_ARCHITECTURE,SECURITY_ARCHITECTURE,CAP_EXECUTION_TRUST_MODEL,FILESYSTEM_ABI,NATIVE_PROGRESS_CALLBACKS,supported-profile,diagnostics-migration-plan}.md, docs/{SECURITY_ARCHITECTURE_PLAN,SECURITY_ARCHITECTURE_PROGRESS}.md, security/requirements.yaml, tests/README.md, TODO.md, RELEASE_PLAN.md and progress.md. Discover further sources through the build, fixtures, Git history and current callers.
 
 ## 3. Method
 

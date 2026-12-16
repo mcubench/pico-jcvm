@@ -4,7 +4,7 @@ Paste the text between the rules into the Kimi session as a `/goal`.
 
 ---
 
-/goal Independently review CAPIN-12 in this repository (pico2-jcvm, commit `6efec0c0` or a descendant that changed only docs and tests) and write the result to `docs/review_capin12_kimi_20261214.md`. Do not change firmware, tools or tests, do not run hardware or PC/SC commands, and do not edit `TODO.md`, `TODO_v04.md`, `security/requirements.yaml` or `progress.md`. Read `AGENTS.md`, `SPEC.md`, `SEC_SPEC.md` and the CAPIN-12 entry in `TODO.md` first. Stop when the report is written.
+/goal Independently review CAPIN-12 in this repository (pico2-jcvm, commit `6efec0c0` or a descendant that changed only docs and tests) and write the result to `docs/review_capin12_kimi_20261214.md`. Do not change firmware, tools or tests, do not run hardware or PC/SC commands, and do not edit `TODO.md`, `RELEASE_PLAN.md`, `security/requirements.yaml` or `progress.md`. Read `AGENTS.md`, `SPEC.md`, `SEC_SPEC.md` and the CAPIN-12 entry in `TODO.md` first. Stop when the report is written.
 
 Scope (CAPIN-12: "Verify Descriptor<->Class and StaticField consistency, frame/throw/entry validation, AID namespaces and invalid LOAD recovery"):
 1. Static-field layout validation at LOAD: image size versus reference slots and primitive bytes, array initializer slot and type checks, Directory summary versus StaticField layout, and the Export static-field offset check against the Descriptor (`choupi/src/jc_handlers/flashmemory.cpp`, `choupi/src/jc_cap/`, `choupi/src/vm_cap_initialization.cpp`).
@@ -17,7 +17,7 @@ How to work: read the code and the tests, then try to build a concrete malformed
 
 Report format: one section per scope item above with the verdict; then a ranked finding list, each with: ID `C12-nn`, severity, file:line, the input or sequence, expected versus actual behaviour, the failing regression you would add first (name and shape only), and the INV or SEC_INV it touches. End with a one-paragraph judgment: is CAPIN-12 closeable on the evidence in the repository, and if not, the smallest missing piece. Also state what you did not check.
 
-Optional second section if time remains, source review only: three unconfirmed candidates from `TODO_v04.md` item 2 (`if_acmpeq/ne` normalising `0xFF` with `getCurrentPackageID()` in `bc_branching.cpp`; whether a library-frame store into a client-owned instance field can make that array reachable by another applet; whether any install-time or `<clinit>` write can bypass the `bc_putstatic_a` check). Give each a verdict in the same format.
+Optional second section if time remains, source review only: three unconfirmed candidates from `RELEASE_PLAN.md` item 2 (`if_acmpeq/ne` normalising `0xFF` with `getCurrentPackageID()` in `bc_branching.cpp`; whether a library-frame store into a client-owned instance field can make that array reachable by another applet; whether any install-time or `<clinit>` write can bypass the `bc_putstatic_a` check). Give each a verdict in the same format.
 
 ---
 

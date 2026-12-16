@@ -1,6 +1,6 @@
 # Handoff
 
-Updated 2026-12-16. See [v0.4 plan](../TODO_v04.md), [TODO](../TODO.md), and
+Updated 2026-12-16. See [v0.4 plan](../RELEASE_PLAN.md), [TODO](../TODO.md), and
 [external requests](EXT_REQUESTS.md).
 
 See [session continuity](SESSION_CONTINUITY.md) for runner locking and entry format.
@@ -26,7 +26,7 @@ Reconfirm identity and reader suffix before use. No hardware queried during clea
 
 ## Open work
 
-- [Release gate](../TODO_v04.md#release-gate--one-exact-candidate) awaits
+- [Release gate](../RELEASE_PLAN.md#release-gate--one-exact-candidate) awaits
   independent sign-off. The user set SEC_INV_001/002 to pass for `36aa6d5a`.
   Apply [release decisions](../AGENTS.md#release-decisions).
 - [SEC-NATIVE-INDEX](../TODO.md#sec-val) failed on both headers. Retain the

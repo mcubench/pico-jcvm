@@ -1,7 +1,7 @@
 # Session continuity
 
 For substantial work, read [HANDOFF](HANDOFF.md) after AGENTS and SPEC.
-Use [TODO](../TODO.md) for assignments and [TODO_v04](../TODO_v04.md)
+Use [TODO](../TODO.md) for assignments and [RELEASE_PLAN](../RELEASE_PLAN.md)
 for active v0.4 scope and priority.
 Keep owner-dependent work in [EXT_REQUESTS](EXT_REQUESTS.md) with a unique ID,
 timestamp, artifacts, steps and expected return. Prune fulfilled or obsolete

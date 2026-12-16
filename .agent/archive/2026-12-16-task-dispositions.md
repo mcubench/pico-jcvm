@@ -1,6 +1,6 @@
 # December 16 task dispositions
 
-Historical excerpts retain the instructions and observations of their dates. Later entries can supersede earlier ones. Use the [backlog](../../TODO.md), [release plan](../../TODO_v04.md) and [external requests](../EXT_REQUESTS.md) for current work.
+Historical excerpts retain the instructions and observations of their dates. Later entries can supersede earlier ones. Use the [backlog](../../TODO.md), [release plan](../../RELEASE_PLAN.md) and [external requests](../EXT_REQUESTS.md) for current work.
 
 ## DR10 owner decision
 

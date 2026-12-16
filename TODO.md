@@ -4,7 +4,7 @@ Updated 2026-12-16. Follow [AGENTS.md](AGENTS.md) and [SPEC.md](SPEC.md).
 
 ## Priorities
 
-[TODO_v04.md](TODO_v04.md) sets v0.4 scope and priority. Check the
+[RELEASE_PLAN.md](RELEASE_PLAN.md) sets v0.4 scope and priority. Check the
 [handoff](.agent/HANDOFF.md) and claim work by existing ID here.
 Record owner dependencies in [external requests](.agent/EXT_REQUESTS.md)
 and evidence in [progress.md](progress.md).
@@ -20,7 +20,7 @@ and the [backlog index](.agent/archive/2026-11-21-backlog-compaction/README.md).
 
 ## Moved out of v0.4 scope (2026-12-13)
 
-These items were removed from [TODO_v04.md](TODO_v04.md) by owner decision.
+These items were removed from [RELEASE_PLAN.md](RELEASE_PLAN.md) by owner decision.
 They are deferred, not cancelled; task IDs and evidence are unchanged. The
 former plan numbers are kept for traceability. Also deferred from release
 item 4: `HOST-01` Windows baseline, packaged profile workflows and the
@@ -583,7 +583,7 @@ for formal applicability and judgments.
 ### AC-01
 
 AC-01 and AC-02 describe general coverage. Apply [candidate-specific
-waivers](TODO_v04.md#release-gate--one-exact-candidate) to v0.4.
+waivers](RELEASE_PLAN.md#release-gate--one-exact-candidate) to v0.4.
 
 - [ ] Verify Windows PC/SC, GlobalPlatformPro and both packaged profile workflows. Track the current Windows request separately.
   Windows 11 PC/SC listing and GPPro jc32 installation worked on
@@ -602,7 +602,7 @@ waivers](TODO_v04.md#release-gate--one-exact-candidate) to v0.4.
 #### Windows staging evidence (2026-12-14)
 
 [Staging results and exact image identity](.agent/archive/2026-12-16-task-dispositions.md#windows-staging-on-87f9b672).
-The reconnect checks established ISD availability only. See the [release plan](TODO_v04.md#release-gate--one-exact-candidate) for candidate waivers.
+The reconnect checks established ISD availability only. See the [release plan](RELEASE_PLAN.md#release-gate--one-exact-candidate) for candidate waivers.
 
 ### AC-02
 

@@ -51243,3 +51243,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Both files unchanged, links resolve and zero ledger errors. No hardware work.
 - Decision: Preserve historical paths in earlier progress entries. Keep the ledger and dashboard under security/.
 - Artifacts/logs: docs/SECURITY_ARCHITECTURE_PLAN.md and docs/SECURITY_ARCHITECTURE_PROGRESS.md
+
+## 2026-12-16 Rename the active release plan (1 minute)
+
+- Step-Id: `20261216-1618-release-plan-rename`
+- Task: Rename TODO_v04.md to RELEASE_PLAN.md
+- When: 2026-12-16 16:18 CET
+- Model: GPT-6
+- Change: Updated active references and pinned historical daily review links to their reviewed versions.
+- Validation: Compared the plan with the original Git blob and checked security requirements.
+- Result: Identical content and zero ledger errors.
+- Decision: Preserve v0.4 scope and historical evidence. No hardware work.
+- Artifacts/logs: RELEASE_PLAN.md

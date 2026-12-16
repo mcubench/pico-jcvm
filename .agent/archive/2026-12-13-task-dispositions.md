@@ -1,6 +1,6 @@
 # Task dispositions — 2026-12-13
 
-[TODO.md](../../TODO.md) retains open work and [TODO_v04.md](../../TODO_v04.md)
+[TODO.md](../../TODO.md) retains open work and [RELEASE_PLAN.md](../../RELEASE_PLAN.md)
 sets the release scope. These entries preserve completed scopes and their
 recorded evidence. Any remaining independent review or exact-image checks
 stay with the open task. See the [December 11 dispositions](2026-12-11-task-dispositions.md)
