@@ -51303,3 +51303,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: docs only; no firmware or hardware change.
 - Decision: independent review and candidate decision remain with the user.
 - Artifacts/logs: none
+
+## 2026-12-16 Reserved ISD/ROM LOADs on empty-card token 0 min measured
+
+- Step-Id: `20261216-1850-reserved-aid-loads-physical`
+- Task: review 2026-12-16 H2 (INV-11/13/27)
+- When: not timed
+- Model: Sonnet 5.5
+- Change: none
+- Validation: token 22A9DEAAA3D09795 (03 00), ISD-only listing before and after, normal image sha 4cc460d4...886d (fixed source). `PICO_JCVM_AID_NAMESPACE_RESERVED_LOADS=1 tools/test-aid-namespace-physical`: isd.bin, rom.bin, biometry.bin LOADs all 6A80; control 9000; 4 instance refusals; PASS.
+- Result: pass on the fixed firmware only. The unfixed (ambiguous-package) path was deliberately not exercised.
+- Decision: the opt-in path works; no change to H2 status beyond this evidence.
+- Artifacts/logs: artifacts/logs/aid-namespace-physical-20261216T174638Z.log
