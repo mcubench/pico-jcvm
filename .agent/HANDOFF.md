@@ -113,6 +113,10 @@ A live run entry must name the chip, run ID and work. A runner started with
 
 ## Work in progress
 
+- 2026-12-16 (20261216-0732-security-architecture-plan) Planning complete in
+  security/SECURITY_ARCHITECTURE_PLAN.md. Begin P only on a subsequent assignment.
+  No hardware activity or release decision.
+
 - 2026-12-15 (`20261215-5600-vpcd-tier-final`): the five second-review tasks
   `C12R2-01..05` are done on 22A9DEAAA3D09795 (normal `max_crypto`, no packages
   left); the VPCD security tier at `fa5d1c44` is `pass=53 fail=0 skip=0`. Still

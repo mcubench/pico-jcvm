@@ -51140,3 +51140,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: no case in the suite fails with only the A-2 guard or only the A-4 guard removed. Together with the 2026-12-15 runs (A-1 alone 21/0; A-1+A-2 20/1 at `807F02`; A-1+A-2+A-4 19/2 at `807F03`), each guard fails a case only when the layer above it is also reverted, because a mislabelled reference is reachable only through the A-1 bug. Not run: A-1 reverted with A-2 or A-4 present on its own; hardware; Descriptor mode (`SIO_CROSS_AID_INCLUDE_DESCRIPTOR=1`). No `sync_bytes`/`journal_bytes` measurement: no persistence change.
 - Decision: confirms the review's "no independently red regression" for A-2/A-4 as overlapping defence in depth, not as a missing test. A single-guard red case needs a native unit-level forged-owner call or fault injection; not started. No firmware change.
 - Artifacts/logs: `artifacts/logs/sio-cross-aid-vpcd-20261216T055503Z.log`, `…T055515Z.log`, `…T055530Z.log` (the three runs in order: A-2 alone, A-4 alone, restored tree; mapping inferred from run order, not labelled in the logs)
+
+## 2026-12-16 Security architecture reconstruction plan (about 5 minutes)
+
+- Step-Id: `20261216-0732-security-architecture-plan`
+- Task: Plan the security architecture documentation only.
+- When: approximately 07:27–07:32 CET
+- Model: GPT-6
+- Change: Added security/SECURITY_ARCHITECTURE_PLAN.md against 144aa16b with per-subsystem work, evidence rules and coverage assignments.
+- Validation: Compared matrix IDs with SPEC and SEC_SPEC, distinct YAML IDs, recursive gitlinks, file references and table widths. tools/security-requirements check reported zero errors.
+- Result: 27 product and 24 security invariants assigned, 610 distinct ledger entries counted, six gitlinks recorded including uninitialized STM32CubeF4. No firmware tests, builds or device access.
+- Decision: Planning complete. Future reconstruction starts with P and a revision check.
+- Artifacts/logs: Plan and this record only.
