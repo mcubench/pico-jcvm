@@ -51327,3 +51327,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: docs only.
 - Decision: independent review remains open.
 - Artifacts/logs: none
+
+## 2026-12-16 Interrupted-run cleanup check 0 min measured
+
+- Step-Id: `20261216-1930-interrupted-cleanup-physical`
+- Task: review 2026-12-16 H2/H3 (INV-11/13/27)
+- When: not timed
+- Model: Sonnet 5.5
+- Change: none (RELEASE_PLAN 3b updated)
+- Validation: token 22A9DEAAA3D09795 (03 00), normal image 4cc460d4...886d. Ran tools/test-install-entry-nargs-physical in background, sent SIGINT to the script after tables.bin and nargs2.bin LOADs returned 9000. Script exited 1 with `INSTALL_NARGS_PHYSICAL:FAIL`; GP listing afterwards ISD only.
+- Result: interrupted run is reported as FAIL and cleans up owned AIDs. Not run: interrupting tools/test-aid-namespace-physical; SIGTERM; interruption inside a gp child.
+- Decision: H2/H3 interrupted-run behaviour observed on one wrapper.
+- Artifacts/logs: artifacts/logs/install-entry-nargs-physical-20261216T174726Z.log

@@ -156,7 +156,10 @@ See [item 4](#release-gate--one-exact-candidate) for `36aa6d5a` and waivers.
    - [x] Reserved ISD/ROM/biometry LOADs refused `6A80` with the opt-in set, on empty-card
      22A9 with the fixed firmware (`20261216-1850-reserved-aid-loads-physical`). The unfixed
      path was not exercised.
-   - [ ] Independent review of H1–H3. Interrupted-run cleanup reporting is untested.
+   - [x] Interrupted `test-install-entry-nargs-physical` (SIGINT after the nargs2 LOAD) removed
+     its packages, ended `FAIL` with exit 1, and left the 22A9 listing ISD only
+     (`20261216-1930-interrupted-cleanup-physical`). The AID-namespace wrapper was not interrupted.
+   - [ ] Independent review of H1–H3.
    - [ ] Decide with the user whether `36aa6d5a` stays the candidate. Its UF2 and evidence
      are untouched; its results do not transfer to a build of this source. Any new image
      needs its own acceptance repeats, and the user must be asked before power removal is
