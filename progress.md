@@ -51152,3 +51152,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: 27 product and 24 security invariants assigned, 610 distinct ledger entries counted, six gitlinks recorded including uninitialized STM32CubeF4. No firmware tests, builds or device access.
 - Decision: Planning complete. Future reconstruction starts with P and a revision check.
 - Artifacts/logs: Plan and this record only.
+
+## 2026-12-16 Reconstruct the Pico JCVM security architecture (about 20 minutes)
+
+- Step-Id: `20261216-0755-architecture`
+- Task: Execute security/SECURITY_ARCHITECTURE_PLAN.md at c4f12bcf.
+- When: approximately 07:55–08:15 CET
+- Model: `GPT-6`
+- Change: Wrote docs/SECURITY_ARCHITECTURE.md and security/SECURITY_ARCHITECTURE_PROGRESS.md. Recorded SEC-NATIVE-INDEX in TODO and refreshed the handoff. No firmware, requirements, build settings, fixtures or test edits.
+- Validation: 16 package keys, 24 security dispositions matched to ledger statuses, 27 active product IDs, 610 unique ledger rows, 187 decoder members. Checked citation ranges and symbols, links, commit and step references, log hashes and Markdown tables. Mermaid source reviewed without a renderer. tools/security-requirements check returned zero errors and tools/fixture-path --verify passed 104 files.
+- Result: 13 of 14 distinct offline host wrappers passed on final runs. Framing and sensitive-buffer initially failed at LeakSanitizer under ptrace. Leak detection disabled for rerun. Stack 38/0, PC 27/0, constant pool 99/0, SCP03 34/0, overlay 189 PASS lines, transaction 290 PASS lines. tools/test-native-index failed 8/9 against both matching cached headers. The receiver-state assignment separates the APDU getter from globalArrayResult and the assertion expects adjacency. All three conversions present by inspection. See §13 for the full results.
+- Decision: Documentation complete with explicit limits. No status or release changes. Focused fake-flash unit replay was bounded by 100 seconds to check transaction, recovery and retry behavior without hardware or a long emulator campaign. It ended normally. No ARM build, USB, PC/SC, device changes or physical measurements.
+- Artifacts/logs: `build/architecture-review/*.log` (local), digests in the execution register. V10 is an open assurance discrepancy.

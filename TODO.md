@@ -486,6 +486,13 @@ Agent review done (`20261213-2920-ctx01-review-agent`, fresh same-model agent, n
 
 ### SEC-VAL
 
+- [ ] **SEC-NATIVE-INDEX** (SEC_INV_021, FW-25, 20261216-0755-architecture).
+  Review the APDU global-array assertion in `tools/test-native-index:55–61`.
+  Both local JNI headers report 8/9. The instance receiver scope flag
+  assignment separates the call and conversion. See
+  [architecture §13 V10](docs/SECURITY_ARCHITECTURE.md) for reproduction,
+  digest and limits. No change to firmware, test or ledger in this review.
+
 - [ ] Follow the [security validation plan](docs/security/pico-jcvm_Security_Validation_Plan.md).
   Use the [requirements tracker](security/requirements.yaml), [dashboard](security/DASHBOARD.md),
   and [check inventory](docs/security/check-inventory.md#6-status-and-next-steps-updated-2026-11-29) for
