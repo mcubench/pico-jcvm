@@ -596,6 +596,11 @@ void Context::noteTransactionAllocation(const jref_t reference) {
   }
 }
 
+#ifdef CHOUPI_ENABLE_OBJECT_DELETION
+extern "C" void choupi_forget_object_deletion_request_context(
+    const Context *context) noexcept;
+#endif
+
 Context::~Context() noexcept {
   // The pinned global APDU buffer lives as long as its context (finding #2).
   if (this->apdu_object_ref.isGlobalInstance()) {
@@ -614,6 +619,9 @@ Context::~Context() noexcept {
     if (context == this) context = nullptr;
   }
   if (active_context == this) active_context = nullptr;
+#ifdef CHOUPI_ENABLE_OBJECT_DELETION
+  choupi_forget_object_deletion_request_context(this);
+#endif
 }
 
 /**

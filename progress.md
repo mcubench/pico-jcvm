@@ -51255,3 +51255,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Identical content and zero ledger errors.
 - Decision: Preserve v0.4 scope and historical evidence. No hardware work.
 - Artifacts/logs: RELEASE_PLAN.md
+
+## 2026-12-16 Resolve review H1-H3 (offline) 0 min measured
+
+- Step-Id: `20261216-1700-review-high-fixes`
+- Task: review 2026-12-16 H1, H2, H3 (see TODO.md)
+- When: not timed
+- Model: Sonnet 5.5
+- Change: H1 `~Context` clears the stale deletion-request pointer (choupi/src/context.cpp, jni.cpp). H2/H3 two physical wrappers preflight all owned AIDs absent before the trap; reserved ISD/ROM LOADs opt-in; cleanup verifies every owned AID.
+- Validation: `./tools/build arm` PASS, 0 warnings, UF2 sha256 b0022088...d8fc (not flashed). `bash -n` on both wrappers. NOT run: any hardware, any regression for H1, sync_bytes/journal_bytes (no persistence change).
+- Result: firmware changed (not a candidate; 36aa6d5a and its evidence untouched, its acceptance results do not transfer). Firmware size not compared.
+- Decision: H1 regression and hardware validation outstanding; no real power-removal rerun requested yet.
+- Artifacts/logs: build/arm/pico2_choupi.uf2

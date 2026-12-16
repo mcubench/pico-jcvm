@@ -25,7 +25,6 @@ listed() { # 0 listed, 1 absent
   [[ ${status} -le 1 ]] || die "registry pattern match failed"
   return ${status}
 }
-if listed "^PKG: ${tables_aid}"; then die "package ${tables_aid} is already on the card; refusing to test over it"; fi
 "${repo_root}/tools/build-load-only-static-fixture" > /dev/null
 python3 - "${build_dir}" <<'PY'
 import sys
@@ -43,6 +42,12 @@ for nargs in (2, 4):
 (out / "ids.txt").write_text(aid.hex().upper() + " " + applets[0].hex().upper() + "\n")
 PY
 read -r client_aid client_applet < "${build_dir}/ids.txt"
+# H3: the cleanup below deletes by AID, so every AID this test can create must be
+# absent first. Anything present afterwards is then test-created; refuse (no trap,
+# no cleanup) if any is already on the card.
+for aid in "${tables_aid}" "${client_aid}" "${client_applet}"; do
+  if listed "^(APP|PKG): ${aid}"; then die "AID ${aid} is already on the card; refusing to test over it"; fi
+done
 "${repo_root}/tools/env" javac -cp "${gp_jar}" -d "${build_dir}/classes" \
   "${repo_root}/tests/hardware/RawLoadCodeProbe.java"
 probe=("${repo_root}/tools/env" java -cp "${build_dir}/classes:${gp_jar}" RawLoadCodeProbe "${reader}")

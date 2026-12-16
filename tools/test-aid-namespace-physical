@@ -7,9 +7,11 @@
 # equal to the ISD, a ROM package, the tables package or the client's own package
 # must be refused (6A80) and leave no instance; a valid instance AID still installs.
 # WARNING: on firmware WITHOUT the C12-01 fix the two reserved-AID images load (9000)
-# and stay on the card; the cleanup removes only the control package, and deleting
-# a package stored under the ISD AID is ambiguous. Recover with an empty-card
-# image (tools/package-empty-card-uf2 and tools/flash), as on 2026-12-15.
+# and stay on the card; deleting a package stored under the ISD AID is ambiguous.
+# Recover with an empty-card image (tools/package-empty-card-uf2 and tools/flash).
+# So the ISD and ROM LOADs run only with PICO_JCVM_AID_NAMESPACE_RESERVED_LOADS=1,
+# on a disposable empty-card token; otherwise they are reported SKIPPED (VPCD covers
+# them). Every other AID is preflighted absent and cleaned up by AID.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 require_host_usb_access
@@ -33,7 +35,6 @@ listed() { # 0 listed, 1 absent
   [[ ${status} -le 1 ]] || die "registry pattern match failed"
   return ${status}
 }
-if listed "^PKG: ${tables_aid}"; then die "package ${tables_aid} is already on the card; refusing to test over it"; fi
 "${repo_root}/tools/build-load-only-static-fixture" > /dev/null
 python3 - "${build_dir}" <<'PY'
 import sys
@@ -64,6 +65,12 @@ def variant(module, other):
 (out / "client_aid.txt").write_text(client_aid.hex().upper() + " " + applets[0].hex().upper() + "\n")
 PY
 read -r client_aid client_applet < "${build_dir}/client_aid.txt"
+# H3: the cleanup below deletes by AID, so every AID this test can create must be
+# absent first. Anything present afterwards is then test-created; refuse (no trap,
+# no cleanup) if any is already on the card.
+for aid in "${tables_aid}" "${client_aid}" "${good_instance}" A00000015100000E A00000015100000F A000000062020202; do
+  if listed "^(APP|PKG): ${aid}"; then die "AID ${aid} is already on the card; refusing to test over it"; fi
+done
 [[ -s "${client_cap}" ]] || die "client CAP not found"
 "${repo_root}/tools/env" javac -cp "${gp_jar}" -d "${build_dir}/classes" \
   "${repo_root}/tests/hardware/RawLoadCodeProbe.java"
@@ -78,16 +85,20 @@ cleanup() {
     [[ -n "${aid}" ]] && if listed "^(APP|PKG): ${aid}"; then timeout 60 "${gp[@]}" --delete "${aid}" --force || status=1; fi
   done
   if listed "^PKG: ${tables_aid}"; then timeout 60 "${gp[@]}" --delete "${tables_aid}" --force || status=1; fi
-  for aid in "${tables_aid}" "${client_aid:-NONE}"; do
-    if listed "^PKG: ${aid}"; then echo "AID_NAMESPACE_PHYSICAL:FAIL ${aid} remains after cleanup"; status=1; fi
+  for aid in "${tables_aid}" "${client_aid:-NONE}" "${good_instance}" A00000015100000E A00000015100000F A000000062020202; do
+    if listed "^(APP|PKG): ${aid}"; then echo "AID_NAMESPACE_PHYSICAL:FAIL ${aid} remains after cleanup"; status=1; fi
   done
   (( status == 0 )) && echo "AID_NAMESPACE_PHYSICAL:PASS log=${log}" || echo "AID_NAMESPACE_PHYSICAL:FAIL log=${log}"
   exit "${status}"
 }
 trap cleanup EXIT
 trap 'exit 130' INT TERM
-"${probe[@]}" A000000151000000 6A80 "${build_dir}/isd.bin" || status=1
-"${probe[@]}" A000000062010101 6A80 "${build_dir}/rom.bin" || status=1
+if [[ "${PICO_JCVM_AID_NAMESPACE_RESERVED_LOADS:-0}" == 1 ]]; then
+  "${probe[@]}" A000000151000000 6A80 "${build_dir}/isd.bin" || status=1
+  "${probe[@]}" A000000062010101 6A80 "${build_dir}/rom.bin" || status=1
+else
+  echo "AID_NAMESPACE_PHYSICAL:SKIPPED reserved ISD/ROM LOADs (set PICO_JCVM_AID_NAMESPACE_RESERVED_LOADS=1 on a disposable empty-card token)"
+fi
 "${probe[@]}" A000000062020202 6A80 "${build_dir}/biometry.bin" || status=1
 # Nothing may be stored under the reserved AIDs, and the card manager stays usable.
 if listed "^PKG: A000000062010101"; then echo "AID_NAMESPACE_PHYSICAL:FAIL a ROM-AID package was stored"; status=1; fi

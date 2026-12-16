@@ -1068,3 +1068,17 @@ See the [review](docs/archive/review_20261106.md) and [detailed cases](.agent/ar
   land, re-measure; only optimize if compaction or lookups still dominate VPCD
   APDU time. Acceptance: native FS bench (patch in the artifact folder above)
   and `fs::` tests pass with before/after numbers.
+
+## Review 2026-12-16 high findings (H1–H3)
+
+- **H1 (INV-15/18/22/24; SEC_INV_005/008/009/014/015)** — `~Context` now clears the
+  pending object-deletion request pointer (`choupi_forget_object_deletion_request_context`).
+  OPEN: no failing-first regression yet. Needs a fixture applet whose `install()`
+  calls `JCSystem.requestObjectDeletion()`, then SELECT/process on a normal ARM image
+  (the PC build never stores the pointer, so ASan on PC cannot reproduce it). Needs
+  independent fix review. Audit other temporary-context entry points.
+- **H2/H3 (INV-11/13/27)** — `test-aid-namespace-physical` and
+  `test-install-entry-nargs-physical` preflight every AID they can create and refuse
+  without cleanup if one exists; ISD/ROM reserved LOADs need
+  `PICO_JCVM_AID_NAMESPACE_RESERVED_LOADS=1`. OPEN: not run on hardware; the abort
+  and pre-existing-state paths have no automated check.

@@ -74,6 +74,13 @@ extern "C" Context *choupi_take_object_deletion_request_context() noexcept {
   last_object_deletion_request_context = nullptr;
   return context;
 }
+
+// H1: a dying Context must not leave its address as the pending request.
+extern "C" void choupi_forget_object_deletion_request_context(
+    const Context *context) noexcept {
+  if (last_object_deletion_request_context == context)
+    last_object_deletion_request_context = nullptr;
+}
 #endif
 
 #ifndef PC_VERSION
