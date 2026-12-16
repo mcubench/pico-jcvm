@@ -51267,3 +51267,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: firmware changed (not a candidate; 36aa6d5a and its evidence untouched, its acceptance results do not transfer). Firmware size not compared.
 - Decision: H1 regression and hardware validation outstanding; no real power-removal rerun requested yet.
 - Artifacts/logs: build/arm/pico2_choupi.uf2
+
+## 2026-12-16 H1 install-deletion fixture and regression 0 min measured
+
+- Step-Id: `20261216-1730-h1-install-deletion-regression`
+- Task: review 2026-12-16 H1 (INV-15/18/22/24; SEC_INV_005/008/009/014/015)
+- When: not timed
+- Model: Sonnet 5.5
+- Change: fixture applet whose install() calls requestObjectDeletion (AIDs A00000015100000072/01), tools/build-install-deletion-fixture, tools/test-install-deletion-physical (preflights AIDs absent, deletes only what it installed, fails on stale_context_lines or FAULT); listed in test-security-unit physical tier.
+- Validation: token 22A9DEAAA3D09795 (03 00), only fixture AIDs touched. RED (destructor call commented out), telemetry image sha 12e3b895...93a1 (mode=diagnostic): TEST:FAIL, stale_context_lines=1. RED normal image d57431454aab...: pass 4/0 (not discriminating, as expected). GREEN telemetry 87376232...68cf: pass 4/0, stale_context_lines=0. GREEN normal d04ec02a...772a (cycle:PASS mode=normal): pass 4/0, cleanup pass. `./tools/build arm` 0 warnings. Token left on normal fixed image.
+- Result: regression fails before and passes after the fix on telemetry. Normal image is smoke only. No PC/ASan run (PC never stores the pointer). sync_bytes/journal_bytes not measured (no persistence change).
+- Decision: H1 still needs independent review; a normal image of this source is not an accepted candidate.
+- Artifacts/logs: artifacts/logs/cycle-choupi-20261216T17*.log, artifacts/logs/install-deletion-physical-*.log

@@ -1073,10 +1073,11 @@ See the [review](docs/archive/review_20261106.md) and [detailed cases](.agent/ar
 
 - **H1 (INV-15/18/22/24; SEC_INV_005/008/009/014/015)** — `~Context` now clears the
   pending object-deletion request pointer (`choupi_forget_object_deletion_request_context`).
-  OPEN: no failing-first regression yet. Needs a fixture applet whose `install()`
-  calls `JCSystem.requestObjectDeletion()`, then SELECT/process on a normal ARM image
-  (the PC build never stores the pointer, so ASan on PC cannot reproduce it). Needs
-  independent fix review. Audit other temporary-context entry points.
+  Regression: `tools/test-install-deletion-physical` (fixture `install_deletion_fixture`).
+  It discriminates only on a telemetry image (`CHOUPI_ENABLE_TELEMETRY=ON`); on a
+  normal image the stale pointer is unobservable, so that run is a smoke check. The PC
+  build never stores the pointer. OPEN: independent fix review; audit other
+  temporary-context entry points.
 - **H2/H3 (INV-11/13/27)** — `test-aid-namespace-physical` and
   `test-install-entry-nargs-physical` preflight every AID they can create and refuse
   without cleanup if one exists; ISD/ROM reserved LOADs need
