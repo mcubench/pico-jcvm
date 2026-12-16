@@ -1,34 +1,22 @@
 # Project TODO
 
-Updated 2026-12-14. Follow [AGENTS.md](AGENTS.md) and [SPEC.md](SPEC.md).
-Use [HANDOFF](.agent/HANDOFF.md) for current session state,
-[external requests](.agent/EXT_REQUESTS.md) for outside dependencies, and
-[progress.md](progress.md) for evidence. See [November dispositions](.agent/archive/2026-11-26-task-dispositions.md),
-[December dispositions](.agent/archive/2026-12-01-task-dispositions.md), and the
-[previous backlog index](.agent/archive/2026-11-21-backlog-compaction/README.md)
-for historical scope and detailed cases. Unresolved archived cases retain
-their task owners and follow the release scope below.
-
-Claim work by its existing task ID. Keep the next action and acceptance gaps
-here. Record results in progress, decisions needing an owner in external
-requests, and completed scopes in the [December 13 dispositions](.agent/archive/2026-12-13-task-dispositions.md)
-and [earlier dispositions](.agent/archive/2026-12-11-task-dispositions.md).
+Updated 2026-12-16. Follow [AGENTS.md](AGENTS.md) and [SPEC.md](SPEC.md).
 
 ## Priorities
 
-[**TODO_v04.md is the active work plan for v0.4.**](TODO_v04.md)
-Read it and check the [handoff](.agent/HANDOFF.md) before claiming work.
-Use the task IDs and priority order in that plan. The entries below retain
-task details, ownership and evidence.
+[TODO_v04.md](TODO_v04.md) sets v0.4 scope and priority. Check the
+[handoff](.agent/HANDOFF.md) and claim work by existing ID here.
+Record owner dependencies in [external requests](.agent/EXT_REQUESTS.md)
+and evidence in [progress.md](progress.md).
 
 ### Deferred work
 
-Every open task and subcase below or in the archived backlog is **deferred**
-unless [TODO_v04.md](TODO_v04.md) explicitly schedules it. Do not start or
-resume deferred work during v0.4 preparation. A historical priority or
-in-progress label records prior activity. For entries shared across releases,
-only the scope named in TODO_v04.md is active. Keep completed items and
-recorded evidence as written.
+Do not start or resume any other scope, including archived subcases,
+during v0.4 preparation. Historical priorities and claims do not override
+the release plan. Retain existing owners and acceptance gaps.
+See [December 16 dispositions](.agent/archive/2026-12-16-task-dispositions.md),
+[earlier dispositions](.agent/archive/2026-12-13-task-dispositions.md)
+and the [backlog index](.agent/archive/2026-11-21-backlog-compaction/README.md).
 
 ## Moved out of v0.4 scope (2026-12-13)
 
@@ -80,7 +68,7 @@ reconnect repeat passed on `683cb68b`).
      pass. Add an offline regression that rejects a transfer observed
      after command completion. Report bulk behavior only from separate
      bulk evidence or attribute it explicitly to source inspection.
-     [Kimi review](KIMI_REVIEW.md#78c089576b82c5ea33d511a79ecc0bc2290047e8--ccid-characterization-harness)
+     [Kimi review](docs/reviews/KIMI_REVIEW.md#78c089576b82c5ea33d511a79ecc0bc2290047e8--ccid-characterization-harness)
 6. [ ] **Native API and crypto regression work.** Under `PROFILE-01` and
    `API-01/03`, close the KEM SensitiveResult and BasicService state
    findings, inventory remaining executable Java API bodies and finish
@@ -101,8 +89,6 @@ reconnect repeat passed on `683cb68b`).
    Track outstanding §25 evidence and obtain owner approval for scope and
    residual-risk decisions.
    [Release checklist](docs/security/release-evidence.md) · [External requests](.agent/EXT_REQUESTS.md)
-
-## Release gate — One exact candidate
 
 ## CAP and interpreter safety
 
@@ -263,41 +249,10 @@ reconnect repeat passed on `683cb68b`).
   --physical CSV` after shared PC/SC is released (`20261213-0803-javacardxsec-oracle`).
 - [ ] Finish the remaining physical deploy coverage and the JavacardxSec retest. Maintain area/profile results and use the pinned current JCAlgTest CAP/client. Reuse T8 for completed static performance campaign evidence and investigate only outstanding unexpected results.
   **In progress (Codex).** Reconcile the JavacardxSec retest inputs and physical acceptance path.
-- [x] Retest the unchanged API 3.0.5 Service CAP on the normal native BasicService image. All 124 calls passed on EE11, and cleanup restored the exact starting registry (`20261212-2025-api03-service-results`).
-- [x] Repair exact-reader selection in the API deploy wrapper. An absent reader is refused before deployment, and the normal EE11 exact-reader Service check passed 124 calls with cleanup (`20261212-2032-api03-reader-results`).
-- [x] Run the pinned API 3.0.5 Core, Multi and Ext deploy scenarios on the normal ARM image. EE11 passed 277 calls and reported 14 documented unsupported cases. All three packages deployed and were removed, restoring the starting registry (`20261213-0702-api03-core-results`).
-- [x] Check the pinned optional Javacardx, JavacardxExt and JavacardxInt deploy outcomes. On normal EE11, each CAP loaded, INSTALL returned the expected `6A88`, and rollback restored the starting registry (`20261213-0710-api03-optional-results`).
-- [x] Run physical `ALG_SUPPORT_EXTENDED` with the pinned jc305 CAP/client. On normal EE11, all 8,626 row identities matched the reference and all 259 declared capabilities matched. The three `Cipher.getInstance` AES-CTR, AES-CBC and DES-CBC `PAD_NOPAD` rows returned yes. Cleanup restored the starting registry (`20261213-0733-api03-extended-results`).
-- [x] Rerun jc305 `ALG_SUPPORT_EXTENDED` with the new reference and current
-  image/manifest. The saved 2026-12-01 VPCD report matches all 8,626 row
-  identities. After resolving the report naming discrepancies, it still has
-  110 error statuses and 33 missing declared identities. Its plain VPCD log
-  records 110 out-of-flash events. Use the RP2350 overlay with object deletion
-  for the rerun. A replay through APDU 538 recovered the first resource failure
-  and confirmed that the 15 PQCKeyFactory/KEM `6A86` responses persist with
-  storage headroom. Resolve the baseline/preview evidence boundary for the
-  full support comparison. See `20261203-1330-jcalgtest-overlay-prefix` in
-  [progress.md](progress.md).
-  **Rerun 2026-12-12 (`20261212-1306-jcalgtest-extended-overlay`), overlay with object deletion, current source:**
-  8,626 rows match; 15 error statuses (12 PQCKeyFactory and 3 KEM `6A86`,
-  down from 110) and no out-of-flash events (storage peak 15%). Declared
-  support: 11 missing, 10 unexpected. Reconciled in `20261212-1326-jcalgtest-declared-support`: the
-  manifest now uses the pinned client's PQC row names and drops rows the
-  client never prints (AES-512, CCM/GCM through the 3-argument factory); the
-  comparator maps the 4-argument HMAC rows. The emulator's ALG_TRNG row is
-  hardware-only. The jc305 comparison skips PQCKeyFactory and KEM, which the
-  1.8.5 CAP does not test (`6A86`); the jc32 variant checks them. The same
-  report now passes: 257/257 declared rows, no errors.
-- [x] Complete physical evidence for the parameterized Cipher factories.
-  The comparator now preserves their declared identities. Fresh overlay
-  probes passed for the CFB/XTS parameterized factories and the CCM/GCM
-  AEADCipher factories. The pinned extended client omits the CCM/GCM
-  parameterized Cipher rows. See `20261203-1333-jcalgtest-cipher-factory-rows`
-  in [progress.md](progress.md).
-  Physical (`20261212-1305-cipher-factories-physical`): `tools/test-cipher-factories-physical` sends the same
-  four probes with the pinned 1.8.5 CAP; CFB, XTS, CCM and GCM report support
-  with 9000 on 07E7. The client's missing CCM/GCM extended rows stay a client
-  limitation.
+- [Prior API deployments, extended support and factory evidence](.agent/archive/2026-12-16-task-dispositions.md#api-03-prior-runs).
+  The jc305 comparison excludes PQCKeyFactory and KEM. Use jc32 for those.
+  The client omits parameterized CCM/GCM Cipher rows. See the physical
+  controls in `20261212-1305-cipher-factories-physical`.
 
 ### PROFILE-01
 - [ ] **In progress (Codex, 2026-12-13).** Migrate empty base API constructors
@@ -306,31 +261,11 @@ reconnect repeat passed on `683cb68b`).
 - [ ] **In progress (Codex continuation, 2026-12-13).** Migrate
   Util.arrayFill and Util.arrayFillNonAtomic to native dispatch.
 
-- [x] The empty Cipher and AEADCipher constructors use native dispatch.
-  Cipher lifecycle and physical factory controls passed
-  (`20261213-1825-native-cipher-constructors`).
-
-- [x] Util.setShort uses native dispatch. The physical transaction probe
-  passed capacity refusal, standalone writes and rollback, and the RMI
-  probe confirmed the BasicService result (`20261213-1823-native-util-set-short`).
-
 - [ ] BCDUtil.isBCDFormat uses native dispatch with linked ROM and
   compile-time digit checks. Direct runtime evidence remains open: the
   temporary math probe was refused at INSTALL (`20261213-1821-native-bcd-format`).
 
-- [x] BasicService.setStatusWord uses native dispatch. The physical Service
-  probe passed incoming-state writes and null APDU handling (`20261213-1820-native-service-status`).
-
-- [x] StringException, TLVException and UtilException constructors use native
-  dispatch. The UtilException reason passed the physical RMI probe. String
-  and TLV bindings have linked ROM evidence (`20261213-1817-native-utility-exceptions`).
-
-- [x] The no-op RuntimeBridge constructor uses native dispatch
-  (`20261213-1815-native-runtime-bridge`).
-
-- [x] TransactionException and ServiceException constructors use native
-  dispatch. Both reasons passed the physical RMI probe
-  (`20261213-1812-native-service-tx-exceptions`).
+- [Completed native dispatch changes and validation limits](.agent/archive/2026-12-16-task-dispositions.md#profile-01-cipher-and-util).
 
 - [ ] Finish native API migration. The inventory now checks that the generated
   ROM filesystem matches its linked ARM payload. There are 338 remaining
@@ -407,27 +342,9 @@ reconnect repeat passed on `683cb68b`).
 
 Agent review done (`20261213-2920-ctx01-review-agent`, fresh same-model agent, not the designated reviewer): no defect found in the direct foreign dispatch and `externalAccess` code against private-engine denial, owner switching, argument provenance and lifetime. The one untraced behaviour it flagged turned out to be real and is tracked below.
 
-- [x] **CTX-SIBLING-ACTIVE-INSTANCE · INV-19 (2026-12-13).** Fixed in `20261213-2935-sibling-active-instance`; awaiting independent review.
-  After `JCSystem.getAppletShareableInterfaceObject` to a same-package sibling instance, the VM keeps the sibling as the
-  active applet instance: `JCSystem.getAID()` then reports the sibling for later APDUs, and the next lookup passes the
-  wrong caller AID (the second lookup returned null). Reproduced on VPCD with `SIO_CROSS_AID_TEST_NESTED_CALLBACKS=1`
-  (`8060000000` gives `6C02`, expected `6C01`). Cause: in `choupi_vm_get_applet_shareable_interface_object`
-  (`main.cpp`) the client-restore lambda latched after its first call, so the second restore, after the same-package
-  server was re-activated to root its object, did nothing. The latch is gone. Regression: the nested-callbacks VPCD
-  mode now checks the active instance before and after a sibling lookup and repeats the lookup (7/7; it was 6C02).
-- [x] **CTX-SIBLING-SIO-INVOKE · INV-19 (2026-12-13).** Fixed in `20261213-2950-sibling-sio-invoke`; awaiting independent review. Cause: the `checkcast` on a sibling proxy (`bc_object.cpp`) activated the server sibling and never restored the client, so the proxy lookup in the invoke failed with a `SecurityException`. The helper now restores the running instance. Original report: calling a method through a same-package sibling's
-  Shareable proxy (`805F000200` in the nested-callbacks mode) throws a `RuntimeException` (stage `6F76`) from the
-  same-context branch of the SIO invoke (`bc_invoke.cpp`, `server_context == &context`). Not diagnosed: it may be a
-  `SecurityException` from the argument-count or proxy checks. The agent review also noted that branch re-activates
-  the client before the callee frame runs, so the callee would see the client instance. Needs a debug-build trace.
-- [x] **CTX-SIBLING-CALLEE-INSTANCE · INV-19 (2026-12-13).** Fixed in `20261213-3030-sibling-callee-frame-restore`; awaiting independent review.
-  A method called through a same-package sibling's proxy ran with the client instance active, so `JCSystem.getAID()` and
-  new allocations used the client's AID and heap. Two causes: (1) the same-context SIO invoke restored the client as soon
-  as the callee frame was pushed; a sibling call now records the caller's instance index in the callee `Frame` and
-  `Stack::pop_Frame`/`unwindToDepth` re-select it, which also covers exception unwinding; (2) `choupi_vm_find_or_restore_applet_context`
-  keyed the instance by the class applet AID, so the sibling reported `...0401`; it now uses the instance AID (the two are
-  equal for single-instance packages). Regression: `805F000200` returns `6C02` and `8060000000` afterwards `6C01` in the
-  nested-callbacks VPCD mode. Each `Frame` grew by two words.
+- [ ] Obtain independent review for CTX-SIBLING-ACTIVE-INSTANCE,
+  CTX-SIBLING-SIO-INVOKE and CTX-SIBLING-CALLEE-INSTANCE (INV-19).
+  [Fixes and regression evidence](.agent/archive/2026-12-16-task-dispositions.md#ctx-01-sibling-fixes).
 
 - [ ] Support crypto factory `externalAccess=true` for calls from a foreign applet context through authorized Shareable interfaces. Verify access, ownership, deselect/reset lifetime and isolation before advertising support (INV-19).
   Validated (`20261213-0900-ctx01-external-access`): ordinary digest,
@@ -661,9 +578,12 @@ for formal applicability and judgments.
 - [ ] **PLAN-SDK-NAMES · deferred.** If scheduled, inventory public
   GlobalPlatform linkage and stored identity before renaming exported
   symbols. Handle internal C++ spelling separately and preserve ROM tokens
-  and private-package admission. [Naming plan](docs/choupi-naming-migration-plan.md)
+  and private-package admission. [Naming plan](docs/archive/choupi-naming-migration-plan.md)
 
 ### AC-01
+
+AC-01 and AC-02 describe general coverage. Apply [candidate-specific
+waivers](TODO_v04.md#release-gate--one-exact-candidate) to v0.4.
 
 - [ ] Verify Windows PC/SC, GlobalPlatformPro and both packaged profile workflows. Track the current Windows request separately.
   Windows 11 PC/SC listing and GPPro jc32 installation worked on
@@ -681,31 +601,8 @@ for formal applicability and judgments.
 
 #### Windows staging evidence (2026-12-14)
 
-Windows 11 Education build 26300, chip `4CDA5BC1B136E46A`, reader
-`Pico2 JCVM CCID 0`. Staging source `87f9b672b9b45357`, normal empty-card
-ARM `max_crypto` UF2 SHA-256
-`55460fc869314cd1e2660cfc64e51316586ae4b8cec1603e9f0716636c376065`.
-The [six returned ZIPs](build/external-tests/pico-jcvm-max_crypto-arm-pico2-87f9b672_20261214/results/)
-passed ZIP integrity and the Windows results checker (`fail=0`). The
-packaged checksums and repository fixture verification also passed.
-
-- Pinned jc305 symmetric workload completed in 1,071 s in focused DELETE
-  mode and 1,072 s standalone, with zero reconnects and zero interventions.
-  GPPro uninstall took 4.318 s in the focused run. The card returned
-  `9000` for DELETE in 1.252 s, and the registry returned to ISD-only.
-- Three cold USB replugs reached ISD SELECT `9000` in 305.3, 240.4 and
-  1,580.6 ms from Windows device arrival. The driver preinstall state was
-  unknown. The reconnect archive contains no per-replug DF7E or applet
-  persistence check.
-- Pinned jc32 support reported all 19 expected PQC rows as supported.
-  PQC performance completed 33 measurements in 100 s with zero reconnects,
-  interventions or reported errors. JCMathLib returned the expected
-  32-byte BnShiftRight result with `9000` in 1.389 s.
-- DF7E boot count stayed at 1 and its internal-error count stayed at the
-  setup value of 14 across each workload and the focused DELETE.
-
-The full Windows jc305 support comparison and mixed performance campaign
-remain open for this image. AC-02 still needs exact-candidate evidence.
+[Staging results and exact image identity](.agent/archive/2026-12-16-task-dispositions.md#windows-staging-on-87f9b672).
+The reconnect checks established ISD availability only. See the [release plan](TODO_v04.md#release-gate--one-exact-candidate) for candidate waivers.
 
 ### AC-02
 
@@ -879,32 +776,12 @@ without changing independent or formal verdicts.
 - [ ] **DR-10-COLD-GC · REV6-B9 / CTX-01 · INV-15 / SEC_INV_005.**
   Agent review done (`20261213-2920-dr10-review-agent`, a fresh same-model agent, not the
   designated reviewer): no firewall bypass and no loss of a reachable record found; two
-  narrow follow-ups below. Fixed by option A, a reclaim-scan alias keep and live alias roots
-  (`20261213-2200-dr10-option-a`); physical and clean-checkout runs pass. Only
-  independent `SEC_INV_005` review remains. Earlier note: diagnose
-  the red restored foreign-root/PIN-state control, then finish cold-GC coverage.
-  Extend physical coverage to a durable foreign array as the sole root for a
-  native-session target. After cold restart and session initialization, verify
-  coordinated collection before any read of the durable array element retains
-  the target and its live state. Link the existing cold-GC unit and record the
-  remaining persistent-root/indirect-graph physical coverage. The opt-in probe
-  now preserves this scenario (`20261213-1655-dr10-cold-root-probe`): on normal
-  07E7 both the GC run and no-GC control pass storage, cold restart and PIN
-  validation but return `6F00` at the final foreign-root read. Diagnose restored
-  root/native-session state first; the current result is not GC-specific.
-  Diagnosis (`20261213-2130-dr10-cold-root-diagnosis`): the read fails
-  before any GC because a volatile `Object[]` with foreign entries is persisted
-  as null by policy (see DR10-FOREIGN-ARRAY-POLICY-20261213 in external
-  requests; owner decision pending, patch ready). With the policy bypassed two
-  further defects appeared and are fixed: the reclaim scan kept only the
-  foreign alias record, so the target body was erased
-  (`persistent_inventory.cpp`), and the in-memory target was dropped and its
-  RAM-only session state (validated flag) lost because cold foreign sources
-  were not roots (`Context::visitRootReferences`). Owner chose option A
-  (`20261213-2200-dr10-option-a`): foreign `Object[]` entries now persist as
-  owner-qualified aliases. On VPCD the cold probe passes with and without GC and
-  the full SIO suite passes. Physical 22A9: both variants pass with cleanup, also from a clean
-  checkout of `34450952` (`20261213-2330-dr10-clean-checkout`). Open: independent review for `SEC_INV_005`. Write cost measured
+  narrow follow-ups. The [owner decision and fixes](.agent/archive/2026-12-16-task-dispositions.md#dr-10-diagnosis-and-owner-decision)
+  (`20261213-2200-dr10-option-a`) preserve foreign alias targets and live roots.
+  Both cold probes passed with and without GC on VPCD and 22A9, including
+  clean checkout `34450952` (`20261213-2330-dr10-clean-checkout`). The full
+  VPCD SIO suite passed. Independent `SEC_INV_005` review remains open.
+  Write cost measured
   (`20261213-2300-dr10-fs-metrics`): the foreign-array store APDU adds 4 writes,
   78 bytes and 256 journal bytes, with sync_bytes=0.
 - [x] **DR-12-THROW-RESERVE · RV17-OOM · SEC_INV_015 / SEC_INV_017.**

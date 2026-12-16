@@ -1,8 +1,8 @@
 # Pico JCVM development instructions
 
-Read [SPEC.md](SPEC.md) at startup. It governs the ARM Cortex-M33
-(`rp2350-arm-s`) native C++ VM, native dispatch and unchanged upstream CAPs. Firmware API behavior and cryptography belong
-in native C++ under INV-02/03.
+Read [SPEC.md](SPEC.md) at startup. Target ARM Cortex-M33 (`rp2350-arm-s`).
+Use unchanged upstream CAPs and native C++ dispatch for firmware APIs and
+cryptography (INV-02/03).
 Hazard3 RISC-V is ad hoc only. Only the user may change an invariant.
 Stop and record conflicts in [EXT_REQUESTS.md](.agent/EXT_REQUESTS.md).
 Reviews check all product invariants and identify violations by `INV-xx`.
@@ -101,18 +101,13 @@ rules. Requirements document `INV-NN` maps to `SEC_INV_0NN`. Use the
 
 ## Release decisions
 
-- Default GP keys are intended. The firmware ships with the well-known SCP03
-  test key and the user may change the GP keys later. `SP-GP-PROVISION` is not
-  a release gate. Do not block or reopen a release on it. Keep the
-  default-key disclosure in the release notes (user decision, 2026-12-14).
-
-- The real power-removal test is accepted for release candidate `6efec0c0`
-  (Windows run `power-removal_20261214_215454`, three cuts passed). Do not
-  require it again for that candidate (user decision, 2026-12-14). Ask the
-  user before reopening it if the firmware changes.
-  The user has also waived it for release candidate `36aa6d5a` (2026-12-15):
-  treat real power removal as not required for that candidate and do not list
-  it as an open gate. No power-removal evidence exists for that image.
+- Ship the well-known SCP03 test key and disclose it in release notes.
+  Users may replace it later. Keep `SP-GP-PROVISION` out of release gates
+  (user decision, 2026-12-14).
+- Real power removal was accepted for `6efec0c0` (three cuts passed in
+  Windows run `power-removal_20261214_215454`, 2026-12-14) and waived for
+  `36aa6d5a` (untested, 2026-12-15). Both decisions are final for those
+  candidates. Ask the user before reopening this test if firmware changes.
 
 ## Test CAP selection
 

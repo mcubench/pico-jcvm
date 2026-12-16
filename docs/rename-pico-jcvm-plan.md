@@ -17,7 +17,7 @@ tracks GitHub, remote configuration and the workspace move.
 - **Release asset name** from the next release:
   `pico-jcvm-max_crypto-arm-pico2__latest.uf2`. Older releases keep their
   names.
-- The [CHOUPI naming migration](choupi-naming-migration-plan.md) follows the
+- The [CHOUPI naming migration](archive/choupi-naming-migration-plan.md) follows the
   code identity step in separate commits. It uses `pico.jcvm` for private
   Java packages and gives the ROM linkage changes their own validation.
 

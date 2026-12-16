@@ -69,7 +69,9 @@ Unsupported algorithms are expected. A support report does not establish securit
 
 ## 5. Architecture and development
 
-The Pico 2 runs a native C++ Java Card VM derived from CHOUPI. It interprets installed CAP files and dispatches Java Card APIs and cryptography to native C++ code.
+The [native C++ VM](docs/FUNCTIONAL_ARCHITECTURE.md) derives from CHOUPI.
+See the [security architecture](docs/SECURITY_ARCHITECTURE.md) for trust boundaries
+and [SPEC.md](SPEC.md) for product invariants.
 
 ```text
 Host application → PC/SC → USB CCID → Card manager / JCRE
@@ -145,9 +147,6 @@ aliases `arm` and `riscv`, run board smoke tests.
 
 ## Test organization
 
-1. The [JCAlgTest applet CAP](tests/fixtures/external/jcalgtest/1.8.5) and its pinned host client.
-2. The [Java Card API CAP suite](tests/fixtures/external/javacard-api/provided-20261107/caps) generated from the Java Card API, exercised with its own client.
-3. Known-answer cryptographic test vectors, including initialization vectors for cipher modes that use them.
-4. Custom [unit tests](tests/unit), [integration tests](tests/integration), and [hardware tests](tests/hardware).
-
-See [tests/README.md](tests/README.md) for test commands. Verify supplied fixtures with `./tools/fixture-path --verify`.
+See the [test guide](tests/README.md) for JCAlgTest, the separate Java Card API
+client, known-answer vectors and unit, integration and hardware tests.
+Verify supplied fixtures with `./tools/fixture-path --verify`.

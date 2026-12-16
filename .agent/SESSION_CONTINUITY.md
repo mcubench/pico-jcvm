@@ -1,14 +1,14 @@
 # Session continuity
 
-After the required instructions and SPEC, read [HANDOFF](HANDOFF.md) for
-substantial work. Use [TODO](../TODO.md) for priorities and assignments,
-[QKB](QKB.md) for reusable recovery, and [TOOLCHAIN](TOOLCHAIN.md) for setup.
+For substantial work, read [HANDOFF](HANDOFF.md) after AGENTS and SPEC.
+Use [TODO](../TODO.md) for assignments and [TODO_v04](../TODO_v04.md)
+for active v0.4 scope and priority.
 Keep owner-dependent work in [EXT_REQUESTS](EXT_REQUESTS.md) with a unique ID,
 timestamp, artifacts, steps and expected return. Prune fulfilled or obsolete
 requests. Archive material dispositions and preserve unresolved scope.
 
-Search the evidence log with `rg -n -F '<task ID, Step-Id, or commit>' progress.md`
-and read the matching records. The dated archives preserve superseded notes.
+Find evidence with `rg -n -F '<task ID, Step-Id, or commit>' progress.md`.
+Read matching records and check later decisions before archiving a task.
 
 Re-read the handoff immediately before editing. Overwrite it with last observed
 board state, active runs, blockers and next steps, within 60 lines. List live

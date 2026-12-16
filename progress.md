@@ -51219,3 +51219,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Step-Id: `20261216-1521-daily-review`
 - Change: Recorded existing edits to docs/reviews/daily/2026-12-16.md.
 - Validation: Staged whitespace and security requirements checks passed.
+
+## 2026-12-16 Consolidate release and agent documentation (4 minutes)
+
+- Step-Id: `20261216-1530-repo-cleanup`
+- Task: Approved docs/prompts/repo_cleanup.md plan
+- When: 2026-12-16 15:26–15:30 CET
+- Model: GPT-6
+- Change: Archived dated evidence and closed requests, reconciled candidate scope, moved two reviews and the implemented naming plan, and shortened agent guidance.
+- Validation: Checked changed local links and heading targets, compared task identifiers against HEAD and the archive, checked the PC/SC section and handoff length, ran git diff --check and tools/security-requirements check.
+- Result: No missing identifiers or new link failures detected. Seven active guidance and planning files went from 219,941 to 179,613 bytes. No security ledger or release verdict changes.
+- Decision: Retain paths used by tooling and tests. No firmware, hardware or campaign validation for documentation edits.
+- Artifacts/logs: `.agent/archive/2026-12-16-task-dispositions.md`

@@ -16,7 +16,7 @@ was archived in `1e38a43e` and its follow-ups map to CAPIN, GP, API and HOST.
   and 4/4 ML-DSA rows reported `yes`. This records the support probe. The
   physical KAT and Windows performance acceptance criteria remain open.
 
-- [x] **RENAME-01, local implementation.** Apply the [local project rename](../../docs/rename-pico-jcvm-plan.md), including `PICO_JCVM_*` switches and the [CHOUPI naming migration](../../docs/choupi-naming-migration-plan.md).
+- [x] **RENAME-01, local implementation.** Apply the [local project rename](../../docs/rename-pico-jcvm-plan.md), including `PICO_JCVM_*` switches and the [CHOUPI naming migration](../../docs/archive/choupi-naming-migration-plan.md).
 
 - [x] Close the recurring pre-client Windows discovery investigation as
   expected host behavior. The 4CDA trace confirms seven rounds of three

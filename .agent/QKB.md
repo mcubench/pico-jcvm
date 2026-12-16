@@ -149,19 +149,15 @@ Historical tokens: `8E464F4E2BBC0A19`, `D92E743D5F640C0F`,
 
 ### GPPro can exit zero after a Windows reader loss during CAP LOAD
 
-The 4CDA Hazard3 return for `9fb083f0` lost the reader at final LOAD
-(`84 E8 80 73`) after about 15 seconds in both runs. GPPro's exit status
-allowed the old runner to continue, but the registry was ISD-only and both
-clients failed SELECT. Viable solution for campaign reporting: require the
-expected selectable applet in GPPro's post-install registry, preserve setup
-logs, and propagate failures from the test runner. For watchdog attribution,
-capture DF7E before setup and after recovery as well as serial during LOAD.
+On 4CDA (`9fb083f0`, Hazard3), final LOAD lost the reader after about
+15 seconds twice. GPPro exited successfully with only the ISD installed.
+Viable solution for reporting: verify the selectable applet in the registry,
+retain setup logs and propagate runner failures. For watchdog attribution,
+capture DF7E before setup and after recovery plus serial during LOAD.
 
 ### Windows reconnect with the only reader unplugged
 
-The Windows tester saw `0x8010001E` (PC/SC resource manager stopped) during
-reader enumeration after disconnecting the last reader. The reconnect helper
-now treats stopped or unavailable service as an empty reader list and opens
-a fresh context on each poll. Unexpected PC/SC errors still surface. Mock
-tests passed. The corrected helper then passed all three physical Windows
-reconnects on normal ARM `6ca9856b`.
+A last-reader disconnect can stop the PC/SC service (`0x8010001E`).
+The reconnect helper treats stopped or unavailable service as an empty list,
+opens a fresh context per poll and surfaces other errors. Mock tests and
+three physical Windows reconnects passed on normal ARM `6ca9856b`.

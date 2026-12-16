@@ -1,42 +1,7 @@
 # External validation requests
 
-## WIN-MAXCRYPTO-20261212 — ARM max_crypto Windows test package
-
-Created 2026-12-12 18:03 CET. The normal empty-card ARM max_crypto image was
-built from `683cb68b`. Use the
-[Windows ZIP](../build/external-test/pico-jcvm-max_crypto-arm-pico2-683cb68b_20261212.zip),
-[ZIP checksum](../build/external-test/pico-jcvm-max_crypto-arm-pico2-683cb68b_20261212.zip.sha256),
-and [run instructions](../build/external-test/pico-jcvm-max_crypto-arm-pico2-683cb68b_20261212/README.md).
-Run the selected Windows campaign modes from the extracted package. Return the
-campaign ZIP with the chip ID, exact reader name, firmware identity and any
-failure logs. Offline package verification passed in progress step
-`20261212-1801-windows-maxcrypto-package`.
-
-- [x] Focused `delete` mode passed on chip `4CDA5BC1B136E46A`, reader
-  `Pico2 JCVM CCID 0`. The pinned jc305 client completed the symmetric
-  workload in 855 s with zero reconnects. GPPro uninstall took 4.061 s,
-  the DELETE APDU returned `9000` in 1.186 s, and the final registry was
-  ISD-only. DF7E stayed at boot count 1 and internal-error count 14.
-  See the [returned archive](../artifacts/results/windows-683cb68b-4cda-20261212/delete_20261212_180753.zip)
-  and progress step `20261212-1827-windows-focused-delete`.
-- [x] Cold reconnect passed all three ISD SELECT checks in 311.6, 254.9
-  and 245.9 ms.
-- [x] jc32 PQC support passed all 19 expected rows.
-- [x] jc32 PQC performance completed all 33 measurements.
-- [x] JCMathLib passed descriptor-preserving install and the expected
-  BnShiftRight replay in 1.264 s.
-- [x] The standalone symmetric workload repeated successfully in 855 s.
-- [x] The full mixed `all` run completed in 20,281 s with 948 timing blocks.
-  GPPro uninstall took 4.561 s and restored the ISD-only registry.
-- [x] The focused reconnect repeat passed all three ISD SELECTs in 294.3,
-  250.3 and 223.0 ms.
-
-The planned campaign checks are complete. One combined run timed out in
-the Windows device-arrival watcher before PC/SC polling. Its cause is still
-open under HOST-01. See `20261213-0708-windows-campaign-close`.
-
-The four additional ZIPs are in the [local evidence archive](../artifacts/results/windows-683cb68b-4cda-20261212/).
-See progress step `20261212-1902-windows-additional-results`.
+[Completed Windows campaign and DR10 owner decision](archive/2026-12-16-task-dispositions.md).
+The intermittent arrival timeout remains open under HOST-01 and WIN-ARRIVAL-SNAPSHOT-20261213.
 
 ## ARRAY-LEGACY-MIGRATION-20261211 — optional migration of typed-array provenance
 
@@ -313,7 +278,7 @@ read-only provenance check before scheduling a replay.
 ## WIN-ARRIVAL-SNAPSHOT-20261213 — Capture Windows USB state at a reconnect timeout
 
 Created 2026-12-13 08:06 CET. Use the same token, USB port and normal empty-card
-image as WIN-MAXCRYPTO-20261212. Replace the extracted bundle's
+image as [WIN-MAXCRYPTO-20261212](archive/2026-12-16-task-dispositions.md#windows-campaign-on-683cb68b). Replace the extracted bundle's
 `tools/measure-windows-reconnect.ps1` with the
 [updated helper](../tools/measure-windows-reconnect.ps1) from step
 `20261213-0805-windows-arrival-diagnostics`, then run its reconnect-only campaign.
@@ -322,25 +287,3 @@ If the watcher fails, return `reconnect-transcript.txt`, the partial CSV if
 present, and whether the LED pulsed during a full 10-second period after the
 failure. Keep the token plugged in until those observations are recorded.
 If every replug passes, return the transcript and complete timing CSV.
-
-## DR10-FOREIGN-ARRAY-POLICY-20261213 — Durable foreign entries in `Object[]`?
-
-Created 2026-12-13. The cold foreign-root probe (`SIO_CROSS_AID_TEST_COLD_GC`)
-returned `6F00` because `setPersistentField_Reference` deliberately persists a
-volatile `Object[]` holding foreign references as null (commit `ec00a265`,
-asserted by the `6A6E9000` check from `2f50699b`; QKB 2026-11-05: preserve the
-persistent-array fail-closed policy). The DR-10 probe stores a client OwnerPIN
-in exactly such an array and expects it to survive restart. The two
-expectations conflict. This is a policy decision for the owner, not an agent
-decision.
-
-- Option A: persist foreign entries as owner-qualified aliases (as persistent
-  arrays and instance fields already do). Ready patch:
-  [dr10-durable-foreign-array-entries.patch](patches/dr10-durable-foreign-array-entries.patch).
-  With it the probe passes with and without GC on VPCD; the `6A6E9000` check
-  must then be changed to expect the restored value.
-- Option B: keep null-on-restore and move the probe to a foreign reference in
-  an instance field. That path currently fails first because an SIO return of
-  a foreign-owned object read from an instance field is rejected in
-  `wrapShareableReference` (`bc_invoke.cpp`, SecurityException).
-- [x] Owner decision 2026-12-13: Option A. Applied in step `20261213-2200-dr10-option-a`; the `6A6E9000` check now expects the restored array (`6A6F9000`). The patch file was removed after it was applied.
