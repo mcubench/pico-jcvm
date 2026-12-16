@@ -51128,3 +51128,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: static reading only; every tracked file in `src/` and `choupi/src/` read by this reviewer or one of eight read-only subagents. No build, test, emulator or hardware run. Re-checked by hand: AG-03 (`jni.cpp:2464` request-context pointer outliving the install `Context`), AG-10 (`persistent_inventory.cpp:88,95` rejects owner 0xFE/0xFF that `applet_owner_allocator.hpp` can allocate), AG-11 (`heap.cpp:2680-2756` partial sweep), empty `tools/test-review-regressions` check list.
 - Result: no plain cross-package read/write path found; assurance gaps only, none reproduced. Highest: AG-02 (hostile multi-applet matrix not run), AG-03 (medium confidence, untested), AG-04/05 (single software layer, no type verifier). `tools/check-step-metadata` fails on the report commit (Step-Id not in the trailer block, no progress record); this record is the follow-up, without amending.
 - Artifacts/logs: `docs/review_rt_opus55_20261215.md`
+
+## 20261216-0702-rtk3-a2-a4-single-revert
+
+- Step-Id: `20261216-0702-rtk3-a2-a4-single-revert`
+- Task: `RTK3-G01` A-2/A-4 independently failing cases (`TODO_v04.md` P0 item 2; daily review `docs/reviews/daily/2026-12-15.md` unverified concern)
+- When: start not measured - '2026-12-16 07:02 CET'
+- Model: `Claude Sonnet 5.5`
+- Change: none to source or tests. Each fix was reverted in the working tree only and restored afterwards (byte-identical to the saved copies, `git status` unchanged).
+- Validation: with A-1 (`3544e3ab`) kept, `git show <fix> -- choupi/src | git apply -R`, `tools/build-pc --profile max_crypto` (rc 0 each time), then `SIO_CROSS_AID_REVIEW_CASES=1 python3 tests/integration/sio_cross_aid_vpcd_test.py` (VPCD only). A-2 alone reverted (`b41481e2`, `bc_array_access.cpp`): `TEST:SUMMARY pass=21 fail=0`. A-4 alone reverted (`8540692a`, `bc_static.cpp`): `pass=21 fail=0`. Restored tree rebuilt: `pass=21 fail=0`. The revert builds were not checked beyond a clean `build-pc` exit; the earlier combined reverts (`20261215-1400-rtk3-discrimination-check`) rebuilt the same way and did fail.
+- Result: no case in the suite fails with only the A-2 guard or only the A-4 guard removed. Together with the 2026-12-15 runs (A-1 alone 21/0; A-1+A-2 20/1 at `807F02`; A-1+A-2+A-4 19/2 at `807F03`), each guard fails a case only when the layer above it is also reverted, because a mislabelled reference is reachable only through the A-1 bug. Not run: A-1 reverted with A-2 or A-4 present on its own; hardware; Descriptor mode (`SIO_CROSS_AID_INCLUDE_DESCRIPTOR=1`). No `sync_bytes`/`journal_bytes` measurement: no persistence change.
+- Decision: confirms the review's "no independently red regression" for A-2/A-4 as overlapping defence in depth, not as a missing test. A single-guard red case needs a native unit-level forged-owner call or fault injection; not started. No firmware change.
+- Artifacts/logs: `artifacts/logs/sio-cross-aid-vpcd-20261216T055503Z.log`, `…T055515Z.log`, `…T055530Z.log` (the three runs in order: A-2 alone, A-4 alone, restored tree; mapping inferred from run order, not labelled in the logs)
