@@ -51207,3 +51207,9 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Step-Id: `20261216-1521-architecture-prompts`
 - Change: Recorded existing edits to docs/prompts/repo_functional_architecture_doc_goal.md docs/prompts/repo_functional_architecture_doc_plan.md docs/prompts/repo_security_architecture_doc_goal.md docs/prompts/repo_security_architecture_doc_plan.md.
 - Validation: Staged whitespace and security requirements checks passed.
+
+## 2026-12-16 — Add the repository cleanup prompt
+
+- Step-Id: `20261216-1521-cleanup-prompt`
+- Change: Recorded existing edits to docs/prompts/repo_cleanup.md.
+- Validation: Staged whitespace and security requirements checks passed.
