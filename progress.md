@@ -51195,3 +51195,9 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Task: Review docs/SECURITY_ARCHITECTURE.md at 05946e13 against c4f12bcf implementation and ledger.
 - Change: Clarified admission, transaction stages, reset and selection effects, SCP03 outcomes, reclamation and evidence provenance. No firmware or ledger changes.
 - Validation: 24 ledger statuses matched. Local links and source ranges checked. Fixture verification passed (104 files), requirements check clean. Repeated §13 host wrappers with ASAN_OPTIONS=detect_leaks=0 and 100-second bounds per run. 13 passed (local build/doc-review/*.log). SEC-NATIVE-INDEX reproduced 8/1 with each listed header. No hardware or new acceptance evidence.
+
+## 2026-12-16 — Label the v0.4 release candidate and link its rc1 changelog
+
+- Step-Id: `20261216-1521-rc1-notes`
+- Change: Recorded existing edits to RELEASE_NOTES_v0.4.md.
+- Validation: Staged whitespace and security requirements checks passed.
