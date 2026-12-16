@@ -51351,3 +51351,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: All 39 entries present. No firmware changes or hardware tests.
 - Decision: Keep the full tables visible in README.md.
 - Artifacts/logs: README.md
+
+## 2026-12-16 H1 build: security tiers 0 min measured
+
+- Step-Id: `20261216-2030-h1-regression-suites`
+- Task: review 2026-12-16 H1-H3; existing regression suites on the changed firmware
+- When: not timed
+- Model: Sonnet 5.5
+- Change: none (RELEASE_PLAN 3b updated)
+- Validation: source head `d8c20d36` (firmware sources equal to `72f5fc7d`); `./tools/build arm --profile max_crypto`: 0 warnings, mode=normal, `FLASH_LAYOUT:PASS remaining=419272`; empty-card UF2 `artifacts/firmware/pico-jcvm-max_crypto-arm-pico2-empty-card-d8c20d36-c.uf2` sha256 `f94d601adfacebbae30ffbf7c9631496ac20444a4766191d8ec2133ae0b4bf56`, flashed to 22A9DEAAA3D09795 with tools/flash (FLASH:PASS). `PICO_JCVM_HOST_USB_ACCESS=1 tools/test-security-unit --tier all`: pass=102 fail=0 skip=0. `--tier physical --reader ...22A9... 03 00`: pass=27 fail=0 skip=0 (includes install-deletion, aid-namespace, install-entry-nargs, key-confusion, sio-*, jcsystem-transaction, exception-field, allocation-pressure, rollback-failure).
+- Result: pass. Earlier invalid runs, not evidence: (1) a physical run after build/arm was rebuilt by another step: 17 identity refusals; (2) a run on a `baseline`-profile image (my error): 22 pass, 5 fail (key-confusion, sio-cross-aid, sio-activity, jcsystem-transaction, exception-field), cause attributed to the wrong profile since all five pass on max_crypto (the other four fixtures were not individually diagnosed). Build logged source tree state `dirty` from three modified submodules (choupi/javacard-sdk/javacard-api, rommask, choupi/os), not investigated. The tier ends with rollback-failure-physical, which reflashes the token; 22A9 final image not re-verified. Not measured: size vs 36aa6d5a, sync_bytes/journal_bytes.
+- Decision: no regression found from the H1 change. Not a candidate: no AC/PERSIST/Windows campaign, power removal not run. Independent review and candidate decision remain with the user.
+- Artifacts/logs: /tmp scratchpad phys3.log (not retained), build/tests/security-unit/*.log, artifacts/logs/

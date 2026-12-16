@@ -159,6 +159,10 @@ See [item 4](#release-gate--one-exact-candidate) for `36aa6d5a` and waivers.
    - [x] Interrupted `test-install-entry-nargs-physical` (SIGINT after the nargs2 LOAD) removed
      its packages, ended `FAIL` with exit 1, and left the 22A9 listing ISD only
      (`20261216-1930-interrupted-cleanup-physical`). The AID-namespace wrapper was not interrupted.
+   - [x] Full security tiers on the H1 build (source `d8c20d36`, normal `max_crypto`, 22A9): offline
+     `--tier all` 102/0/0; `--tier physical` 27/0/0 (`20261216-2030-h1-regression-suites`). A first
+     physical run on a wrongly built `baseline` image failed 5 runners and is not evidence. This is
+     not acceptance of a new candidate: no AC/PERSIST/Windows runs, no power removal.
    - [ ] Independent review of H1–H3.
    - [ ] Decide with the user whether `36aa6d5a` stays the candidate. Its UF2 and evidence
      are untouched; its results do not transfer to a build of this source. Any new image
