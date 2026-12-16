@@ -51201,3 +51201,9 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Step-Id: `20261216-1521-rc1-notes`
 - Change: Recorded existing edits to RELEASE_NOTES_v0.4.md.
 - Validation: Staged whitespace and security requirements checks passed.
+
+## 2026-12-16 — Add planning and goal prompts for functional and security architecture
+
+- Step-Id: `20261216-1521-architecture-prompts`
+- Change: Recorded existing edits to docs/prompts/repo_functional_architecture_doc_goal.md docs/prompts/repo_functional_architecture_doc_plan.md docs/prompts/repo_security_architecture_doc_goal.md docs/prompts/repo_security_architecture_doc_plan.md.
+- Validation: Staged whitespace and security requirements checks passed.
