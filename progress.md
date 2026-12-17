@@ -51371,3 +51371,11 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Change: Added `docs/architecture_review_mythos32_20261216_plan.md` and `docs/architecture_review_mythos32_20261216.md`, a document-only review of the functional and security architectures (53 rated findings, none S1; 12 strengths; 21 recommendations).
 - Validation: none run; the review uses `docs/FUNCTIONAL_ARCHITECTURE.md` and `docs/SECURITY_ARCHITECTURE.md` as its sole evidence. This record was added when the commit message was rewritten to carry the missing Step-Id trailer.
 - Result: no firmware, build or hardware change. Independently assessed in the 2026-12-17 entry below.
+
+## 2026-12-17 F-01 nested Shareable callback frame contamination
+
+- Step-Id: `20261217-0830-f01-nested-return`
+- Model: Sonnet 5.5
+- Change: `bc_areturn/sreturn/ireturn/return` decide root-versus-caller return by the interpreter's entry depth (`exception_boundary_depth`) instead of `Stack::isRootFrame()`. The same-context SIO lookup (`main.cpp`) and the RMI dispatcher (`jni.cpp`) read the root-return slot instead of popping a pushed word. New client fixture INS `5D` and a VPCD case; the pinned `6F52` expectation became `6F53` (the callback now completes). TODO and v0.4 release notes corrected.
+- Validation: `./tools/build arm` passes, no warnings. `SIO_CROSS_AID_TEST_NESTED_CALLBACKS=1 ./tools/test-sio-cross-aid-vpcd`: nested mode 10/0, default mode 21/0, dup_x mode 1/0. With `isRootFrame()` restored the new INS `5D` case fails (`6F00`, expected `0FAD9000`).
+- Not done: no hardware run, no `tools/cycle`, no sync_bytes/journal_bytes measurement (no persistence change), no `int`/reference/exceptional nested-return variants, no RMI-path regression, no independent review.

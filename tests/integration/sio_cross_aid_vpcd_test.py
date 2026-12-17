@@ -1459,8 +1459,10 @@ def main() -> int:
                 commands = (
                     ("805E000000", "6C019000",
                      "Java exception from the service frame reaches the caller with its locals"),
-                    ("805E000100", "6F529000",
-                     "SIO callback into a package already on the call stack returns null"),
+                    ("805E000100", "6F539000",
+                     "SIO callback into a package already on the call stack returns its result (F-01)"),
+                    ("805D000000", "0FAD9000",
+                     "F-01: a nested callback leaves the suspended caller's operand stack unchanged"),
                     ("805A000000", "6B719000",
                      "private foreign engine is still denied after the refused callback"),
                     ("8060000000", "6C019000", "active instance before sibling call"),

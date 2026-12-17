@@ -2479,9 +2479,7 @@ jcvm::jref_t choupi_vm_get_applet_shareable_interface_object(
   if (lookup_status != 0x9000) return jcvm::jref_t{};
 
   jcvm::jref_t server_reference;
-  if (server_context == &client_context) {
-    server_reference = server_context->getStack().pop_Reference();
-  } else {
+  {
     // RTK3-G01 A-3: the root return carries its owner; a reference the server
     // retained from another context must not be resolved in the server heap.
     jcvm::Stack::ReferenceValue root_return{};

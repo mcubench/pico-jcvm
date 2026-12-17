@@ -1454,23 +1454,26 @@ jshort_t runtime_RuntimeBridge_processRemoteInvoke(
       break;
     case 2:
     case 3:
-      return_value = static_cast<uint8_t>(stack.pop_Byte());
+      return_value = static_cast<uint8_t>(stack.getRootReturnValue());
       return_width = 1;
       break;
     case 4:
-      return_value = static_cast<uint16_t>(stack.pop_Short());
+      return_value = static_cast<uint16_t>(stack.getRootReturnValue());
       return_width = 2;
       break;
     case 5:
 #ifdef JCVM_INT_SUPPORTED
-      return_value = static_cast<uint32_t>(stack.pop_Int());
+      return_value = static_cast<uint32_t>(stack.getRootReturnValue());
       return_width = 4;
 #else
       return write_error(0x0003);
 #endif
       break;
     case 6: {
-      const jref_t reference = stack.pop_Reference();
+      jref_t reference;
+      if (!stack.getRootReferenceReturnValue(reference)) {
+        return write_error(0x0005);
+      }
       if (reference.isNullPointer()) {
         apdu_buffer->setByteEntry(5, static_cast<jbyte_t>(0x81));
         apdu_buffer->setByteEntry(6, static_cast<jbyte_t>(0xff));
@@ -1545,7 +1548,10 @@ jshort_t runtime_RuntimeBridge_processRemoteInvoke(
     case 0x0b:
     case 0x0c:
     case 0x0d: {
-      const jref_t reference = stack.pop_Reference();
+      jref_t reference;
+      if (!stack.getRootReferenceReturnValue(reference)) {
+        return write_error(0x0005);
+      }
       if (reference.isNullPointer()) {
         apdu_buffer->setByteEntry(5, static_cast<jbyte_t>(0x81));
         apdu_buffer->setByteEntry(6, static_cast<jbyte_t>(0xff));

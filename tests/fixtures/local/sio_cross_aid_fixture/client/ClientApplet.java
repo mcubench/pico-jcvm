@@ -1188,6 +1188,11 @@ public final class ClientApplet extends Applet {
     } else if (buffer[1] == 0x5F) {
       // Call the sibling applet of this package through its Shareable object.
       result = callSibling(buffer[3]);
+    } else if (buffer[1] == 0x5D) {
+      // F-01: 0x7F00 stays pending on this frame while the service calls back
+      // into this context. A nested return that leaks an operand onto this
+      // frame changes the subtraction or faults it.
+      result = (short) (0x7F00 - ((Echo) shareable).bounce((short) 1));
     } else if (buffer[1] == 0x5E) {
       short mark = 0x7A7A;
       try {

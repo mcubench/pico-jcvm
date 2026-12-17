@@ -199,7 +199,7 @@ void Bytecodes::bc_areturn() {
   returned_value = stack.pop_ReferenceValue();
   stack.recordMethodReturn(Stack::ReturnKind::Reference);
 
-  const bool root_frame = stack.isRootFrame();
+  const bool root_frame = stack.frameDepth() <= this->exception_boundary_depth + 1u;
   stack.pop_Frame();
 
   if (root_frame) {
@@ -251,7 +251,7 @@ void Bytecodes::bc_sreturn() {
     context.setSensitiveResultBoolean(returned_value != 0);
   }
 
-  const bool root_frame = stack.isRootFrame();
+  const bool root_frame = stack.frameDepth() <= this->exception_boundary_depth + 1u;
   stack.pop_Frame();
 
   if (root_frame) {
@@ -304,7 +304,7 @@ void Bytecodes::bc_ireturn() {
   returned_value = stack.pop_Int();
   stack.recordMethodReturn(Stack::ReturnKind::Int);
 
-  const bool root_frame = stack.isRootFrame();
+  const bool root_frame = stack.frameDepth() <= this->exception_boundary_depth + 1u;
   stack.pop_Frame();
 
   if (root_frame) {
@@ -344,7 +344,7 @@ void Bytecodes::bc_return() {
   requireDeclaredReturn(context, DeclaredReturn::Void);
   stack.recordMethodReturn(Stack::ReturnKind::Void);
 
-  const bool root_frame = stack.isRootFrame();
+  const bool root_frame = stack.frameDepth() <= this->exception_boundary_depth + 1u;
   stack.pop_Frame();
   if (root_frame) {
     stack.setRootReturnValue(0, Stack::ReturnKind::Void);

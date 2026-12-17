@@ -23,7 +23,7 @@ v0.4-rc1 hardens the v0.3 feature set on the Raspberry Pi Pico 2 (ARM Cortex-M33
 
 ## Known limits
 
-- **Re-entrant Shareable callbacks.** `JCSystem.getAppletShareableInterfaceObject` returns `null` when the server applet's package already has frames on the call stack (for example a client calling a service that calls back into the same package). It fails closed and is not supported in v0.4 (`SIO-REENTRANT-CALLBACK`).
+- **Nested Shareable callback fix (F-01).** Before this fix, a nested interpreter's return was pushed onto the suspended caller's frame when other frames were on the context stack, leaving an extra operand there; this contradicted the earlier "fails closed" statement. Returns now follow the interpreter's entry depth, so a callback into a package already on the call stack completes and the caller's operand stack is unchanged. Host (VPCD) regression only: `SIO_CROSS_AID_TEST_NESTED_CALLBACKS=1`, INS `5D`; no hardware run, no independent review (`SIO-REENTRANT-CALLBACK`).
 - **Object arguments to `externalAccess` natives.** A non-null object argument that the caller does not own is refused (`SecurityException`) until owner-aware marshalling exists. A direct foreign reference saved across a reset needs its owner context restored by the next call.
 - **Bytecode verification.** Uploaded CAPs get structural, linkage and receiver checks, not full on-card bytecode verification (`ONCARD-BCV`). Do not load untrusted code.
 - **CAPs without a Descriptor.** The checks that compare CAP components with the Descriptor (static initializers, class references, Export coverage) run only when the CAP carries a Descriptor. GlobalPlatformPro drops the Descriptor by default; use the loader that keeps it (`tools/load-cap-with-descriptor`) for checked loads.

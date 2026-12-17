@@ -27,22 +27,7 @@ item 4: `HOST-01` Windows baseline, packaged profile workflows and the
 intermittent arrival timeout (the Windows mixed workload, DELETE and
 reconnect repeat passed on `683cb68b`).
 
-- [ ] **SIO-REENTRANT-CALLBACK · RV-20261106-02 finding (2026-12-13).** A shareable
-  callback into a package that already has frames on the call stack is refused:
-  `JCSystem.getAppletShareableInterfaceObject` returns null. Example: client
-  applet A calls service B, and B asks A's sibling (same package, so the same
-  context) for a shareable object. Cause: the override runs as a nested
-  interpreter on the target context's stack, `bc_areturn` records the result in
-  the root-return slot only for a root frame, and
-  `choupi_vm_get_applet_shareable_interface_object` then finds no root value
-  (`choupi/src/main.cpp`, `choupi/src/jc_bytecodes/bc_return.cpp`). It fails
-  closed, so no firewall invariant is violated. Pinned by
-  `SIO_CROSS_AID_TEST_NESTED_CALLBACKS=1` (`20261213-2520-rv02-nested-dispatch`).
-  Options: (1) document it as a supported-subset limit in the release notes and keep
-  the test as the pin; (2) return the override result through the operand stack
-  when the target context is already active, which needs the same-context
-  frame/owner restoration reviewed under `SEC_INV_001/002`. v0.4 takes option 1
-  unless the user schedules option 2.
+- [ ] **SIO-REENTRANT-CALLBACK · F-01 · RV-20261106-02 · INV-19 / SEC_INV_002, 008, 012.** Found by the daily review of 2026-12-17 (`docs/reviews/daily/2026-12-17.md`; trace in `docs/reviews/review_rt_mythos5.2_20261215.md`). Earlier notes called the refused nested callback "fail closed"; that was wrong. `bc_*return` used `Stack::isRootFrame()` (one frame on the whole stack), so a nested interpreter on a context with suspended frames pushed its result onto the suspended caller's frame, leaving an extra operand word. Fix (implementation, unreviewed): the return opcodes use the interpreter's entry depth (`exception_boundary_depth`); the same-context SIO lookup (`main.cpp`) and the RMI dispatcher (`jni.cpp`) read the root-return slot instead of popping. Side effect: a callback into a package already on the call stack now succeeds. Regression: `SIO_CROSS_AID_TEST_NESTED_CALLBACKS=1`, INS `5D` (`0x7F00 - bounce(1)` expects `0FAD`; fails with `isRootFrame()` restored, returning `6F00`). Open: hardware run, `int`/reference/exceptional nested-return variants, independent review of the new same-package callback behavior under `SEC_INV_001/002`, RMI path regression.
 
 1. [x] **Exception allocation memory safety.** The
    `DR-12-THROW-RESERVE` first-throw ABI header fix passed canary and
@@ -898,8 +883,7 @@ See the [review](docs/archive/review_20261106.md) and [detailed cases](.agent/ar
   local intact, and a nested SIO callback into a package already on the call
   stack (the sibling of the selected client) is refused: the lookup returns
   null because `bc_areturn` records a root return value only in a root frame
-  (`choupi_vm_get_applet_shareable_interface_object`). That is fail-closed but
-  means A->B->A callbacks do not work. Java exception dispatch through nested
+  (`choupi_vm_get_applet_shareable_interface_object`). That was first recorded as fail-closed; it was not (extra operand left on the suspended frame, F-01, see SIO-REENTRANT-CALLBACK). Fixed 2026-12-17: A->B->A callbacks now work. Java exception dispatch through nested
   cross-AID frames is covered by the existing three-package red-team fixture
   (`20261213-2555-rv02-three-package-run`): `tests/redteam/review-20261207b-native-sio/run-nested.py`
   passes 215 stages, 0 failures, on the current PC emulator (client, first and

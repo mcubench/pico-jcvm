@@ -550,7 +550,7 @@ public final class ServiceApplet extends Applet implements Probe, Echo {
   }
 
   // RV-20261106-02: depth 0 throws. Otherwise call the sibling client applet
-  // back; the VM returns null for a package already on the call stack.
+  // back; the nested callback returns the sibling Shareable (F-01).
   public short bounce(short depth) {
     if (depth == 0) CryptoException.throwIt((short) 0x4321);
     AID sibling = JCSystem.lookupAID(CLIENT_SIBLING_AID, (short) 0,
