@@ -1,6 +1,6 @@
 # Handoff
 
-Updated 2026-12-16 (H1–H3). See [v0.4 plan](../RELEASE_PLAN.md), [TODO](../TODO.md), and
+Updated 2026-12-17 (architecture assessment). See [v0.4 plan](../RELEASE_PLAN.md), [TODO](../TODO.md), and
 [external requests](EXT_REQUESTS.md).
 
 See [session continuity](SESSION_CONTINUITY.md) for runner locking and entry format.
@@ -25,6 +25,10 @@ Reconfirm identity and reader suffix before use. No hardware queried during clea
   `git show c4f12bcf:.agent/HANDOFF.md` and [progress](../progress.md).
 
 ## Open work
+
+- [Mythos32 assessment](../docs/architecture_review_mythos32_20261216_astrareview.md)
+  recounts 21 SA index differences. SEC-NATIVE-INDEX still fails on the PC header.
+  No hardware, release or ledger change.
 
 - H1–H3 from the [2026-12-16 review](../docs/reviews/daily/2026-12-16.md) are
   implemented (`e8691074`, `a059023f`, `b2f74710`), unreviewed. 22A9 is on a normal
