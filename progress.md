@@ -51363,3 +51363,11 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: pass. Earlier invalid runs, not evidence: (1) a physical run after build/arm was rebuilt by another step: 17 identity refusals; (2) a run on a `baseline`-profile image (my error): 22 pass, 5 fail (key-confusion, sio-cross-aid, sio-activity, jcsystem-transaction, exception-field), cause attributed to the wrong profile since all five pass on max_crypto (the other four fixtures were not individually diagnosed). Build logged source tree state `dirty` from three modified submodules (choupi/javacard-sdk/javacard-api, rommask, choupi/os), not investigated. The tier ends with rollback-failure-physical, which reflashes the token; 22A9 final image not re-verified. Not measured: size vs 36aa6d5a, sync_bytes/journal_bytes.
 - Decision: no regression found from the H1 change. Not a candidate: no AC/PERSIST/Windows campaign, power removal not run. Independent review and candidate decision remain with the user.
 - Artifacts/logs: /tmp scratchpad phys3.log (not retained), build/tests/security-unit/*.log, artifacts/logs/
+
+## 2026-12-16 Mythos32 architecture review plan and report
+
+- Step-Id: `20261216-2200-mythos32-review`
+- Model: Mythos 5.2
+- Change: Added `docs/architecture_review_mythos32_20261216_plan.md` and `docs/architecture_review_mythos32_20261216.md`, a document-only review of the functional and security architectures (53 rated findings, none S1; 12 strengths; 21 recommendations).
+- Validation: none run; the review uses `docs/FUNCTIONAL_ARCHITECTURE.md` and `docs/SECURITY_ARCHITECTURE.md` as its sole evidence. This record was added when the commit message was rewritten to carry the missing Step-Id trailer.
+- Result: no firmware, build or hardware change. Independently assessed in the 2026-12-17 entry below.
