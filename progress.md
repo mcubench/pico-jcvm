@@ -51398,3 +51398,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Change: The review was made by Mythos 5.2, not "mythos32". Renamed `docs/architecture_review_mythos32_20261216*.md` to `mythos52` (three files) and updated the references in `progress.md` and `.agent/HANDOFF.md`. The earlier Step-Id `20261216-2200-mythos32-review` is unchanged because it must match its commit trailer.
 - Validation: `grep -rn mythos32` finds only that Step-Id.
 - Result: documentation rename only; no firmware, build or hardware change.
+
+## 2026-12-17 F-01 nested-callback regression on hardware
+
+- Step-Id: `20261217-1445-f01-physical`
+- Model: Sonnet 5.5
+- Token: 22A9DEAAA3D09795, reader `Pico 2 CHOUPI CCID [JCVM CCID] (22A9DEAAA3D09795) 03 00`, chosen by chip ID from four attached tokens (22A9, F42D, 07E7, EE11); not used with another token.
+- Image: `./tools/cycle choupi --profile max_crypto --serial 22A9DEAAA3D09795` gave `CYCLE:PASS target=choupi firmware=jcvm profile=max_crypto mode=normal sha256=7c635bea88e6dc6d947885aa74930feb0921d1d8e151209936b40fcb024099c4` (log `artifacts/logs/cycle-choupi-20261217T143941Z.log`), built from the F-01 fix. A baseline-profile cycle earlier in the session also passed (sha `a9b845eb…8217`) and was not used for the test.
+- Change: new mode `SIO_CROSS_AID_NESTED_TEST=1` in `tools/test-sio-cross-aid-physical` (creates the sibling instance `A00000015100000402`, replays the VPCD nested-callback vectors including INS `5D`, and deletes the sibling in cleanup).
+- Result: `SIO_PHYSICAL:NESTED_PASS`, `APDU:SUMMARY pass=8 fail=0`, `SIO_PHYSICAL:CLEANUP result=PASS` (log `artifacts/logs/sio-cross-aid-physical-20261217T144020Z.log`). INS `5D` returned `0FAD9000` twice; `805E0001` returned `6F539000`.
+- Not done: no run with the fix reverted on hardware (red control is emulator-only), no power-removal or empty-card acceptance, no sync_bytes/journal_bytes measurement (no persistence change), one token only, no independent review. The token still holds the normal `max_crypto` image with the fixtures removed.

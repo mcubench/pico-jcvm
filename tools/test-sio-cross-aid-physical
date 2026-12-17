@@ -3,7 +3,7 @@ set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
 require_host_usb_access
-[[ $# -eq 1 ]] || die "usage: PICO_JCVM_HOST_USB_ACCESS=1 [SIO_CROSS_AID_DUPX_TEST=1 | SIO_CROSS_AID_REVIEW_TEST=1 | SIO_CROSS_AID_COLD_GC_TEST=1 | SIO_CROSS_AID_EXTERNAL_ACCESS_TEST=1 | SIO_CROSS_AID_EXTERNAL_ACCESS_CONTRACT_TEST=1] ./tools/test-sio-cross-aid-physical 'exact reader name'"
+[[ $# -eq 1 ]] || die "usage: PICO_JCVM_HOST_USB_ACCESS=1 [SIO_CROSS_AID_DUPX_TEST=1 | SIO_CROSS_AID_NESTED_TEST=1 | SIO_CROSS_AID_REVIEW_TEST=1 | SIO_CROSS_AID_COLD_GC_TEST=1 | SIO_CROSS_AID_EXTERNAL_ACCESS_TEST=1 | SIO_CROSS_AID_EXTERNAL_ACCESS_CONTRACT_TEST=1] ./tools/test-sio-cross-aid-physical 'exact reader name'"
 require_command timeout
 reader_name="$1"
 root="${repo_root}"
@@ -37,7 +37,7 @@ if [[ "${reader_name}" != "Virtual PCD 00 00" ]]; then
 fi
 
 fixture_aids=(A000000151000002 A000000151000003 A00000015100000301 \
-              A000000151000004 A00000015100000401)
+              A000000151000004 A00000015100000401 A00000015100000402)
 timeout --signal=TERM --kill-after=5s 45s "${gp[@]}" --list \
   >"${gp_list}" 2>&1 || die "initial GPPro list failed; see ${gp_list}"
 for aid in "${fixture_aids[@]}"; do
@@ -59,7 +59,7 @@ cleanup() {
     # The reinstalled service package can retain a foreign client object in a
     # package-static field. Remove that root before deleting the client applet.
     for aid in A00000015100000301 A000000151000003 \
-               A00000015100000401 A000000151000004 A000000151000002; do
+               A00000015100000402 A00000015100000401 A000000151000004 A000000151000002; do
       local match_status=0
       gp_match_listing "^(APP|PKG): ${aid}([[:space:]]|$)" "$(<"${gp_list}")" || match_status=$?
       case "${match_status}" in
@@ -158,6 +158,32 @@ if [[ "${SIO_CROSS_AID_COLD_GC_TEST:-0}" == 1 || "${SIO_CROSS_AID_COLD_GC_TEST:-
   timeout --signal=TERM --kill-after=5s 45s "${root}/tools/env" java -cp "${probe_classes}" \
     ApduVectorRunner "${reader_name}" A00000015100000401 "${vectors}"
   printf 'SIO_PHYSICAL:COLD_GC_PASS log=%s\n' "${log#${root}/}"
+  exit 0
+fi
+
+# F-01 nested callbacks (SIO_CROSS_AID_NESTED_TEST=1): the vectors of the VPCD
+# SIO_CROSS_AID_TEST_NESTED_CALLBACKS mode. 805D computes 0x7F00 - bounce(1)
+# with 0x7F00 pending on the client frame while the service calls back into the
+# client context; a leaked operand changes the result.
+if [[ "${SIO_CROSS_AID_NESTED_TEST:-0}" == 1 ]]; then
+  timeout --signal=TERM --kill-after=5s 60s "${gp[@]}" --create A00000015100000402 \
+    --applet A00000015100000401 --package A000000151000004 \
+    >>"${gp_install}" 2>&1 || die "sibling instance create failed; see ${gp_install}"
+  printf 'SIO_PHYSICAL:CREATE instance=A00000015100000402 result=PASS\n'
+  "${root}/tools/env" javac -d "${build_dir}/runner" "${root}/tests/hardware/ApduVectorRunner.java"
+  printf '%s\t%s\t%s\n' \
+    'Select the sibling instance' 00A4040009A00000015100000402 9000 \
+    'Select the client again' 00A4040009A00000015100000401 9000 \
+    'Java exception from the service frame reaches the caller with its locals' 805E000000 6C019000 \
+    'F-01 callback into a package already on the call stack returns its result' 805E000100 6F539000 \
+    'F-01 nested callback leaves the suspended caller operand stack unchanged' 805D000000 0FAD9000 \
+    'Repeat the operand-stack check' 805D000000 0FAD9000 \
+    'Same-package sibling lookup returns a Shareable' 805F000100 6F719000 \
+    'Same-package sibling SIO call through the proxy completes' 805F000200 6C029000 \
+    >"${build_dir}/physical-nested.tsv"
+  timeout --signal=TERM --kill-after=5s 90s "${root}/tools/env" java -cp "${build_dir}/runner" \
+    ApduVectorRunner "${reader_name}" A00000015100000401 "${build_dir}/physical-nested.tsv"
+  printf 'SIO_PHYSICAL:NESTED_PASS log=%s\n' "${log#${root}/}"
   exit 0
 fi
 
