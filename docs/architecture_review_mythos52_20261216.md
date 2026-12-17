@@ -1,7 +1,7 @@
 # Pico JCVM architecture review (2026-12-16)
 
 Independent review of the functional and security architectures, executed
-from `docs/architecture_review_mythos32_20261216_plan.md`. Evidence is
+from `docs/architecture_review_mythos52_20261216_plan.md`. Evidence is
 limited to two documents. Nothing here was checked against source code,
 tests or any other file.
 
@@ -139,7 +139,7 @@ The eight phases of the plan were followed. Deviations:
 
 1. **File name.** The request named the plan
    `docs/architecture_review_20261216_plan.md`. The plan file on disk is
-   `docs/architecture_review_mythos32_20261216_plan.md`, renamed at the
+   `docs/architecture_review_mythos52_20261216_plan.md`, renamed at the
    user's instruction. That file was used.
 2. **Claim register.** Appendix A lists the 90 claims that findings rely
    on, plus the main guarantees, bounds and disclaimers. It is not a

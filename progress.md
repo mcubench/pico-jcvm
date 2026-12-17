@@ -51364,11 +51364,11 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Decision: no regression found from the H1 change. Not a candidate: no AC/PERSIST/Windows campaign, power removal not run. Independent review and candidate decision remain with the user.
 - Artifacts/logs: /tmp scratchpad phys3.log (not retained), build/tests/security-unit/*.log, artifacts/logs/
 
-## 2026-12-16 Mythos32 architecture review plan and report
+## 2026-12-16 Mythos52 architecture review plan and report
 
 - Step-Id: `20261216-2200-mythos32-review`
 - Model: Mythos 5.2
-- Change: Added `docs/architecture_review_mythos32_20261216_plan.md` and `docs/architecture_review_mythos32_20261216.md`, a document-only review of the functional and security architectures (53 rated findings, none S1; 12 strengths; 21 recommendations).
+- Change: Added `docs/architecture_review_mythos52_20261216_plan.md` and `docs/architecture_review_mythos52_20261216.md`, a document-only review of the functional and security architectures (53 rated findings, none S1; 12 strengths; 21 recommendations).
 - Validation: none run; the review uses `docs/FUNCTIONAL_ARCHITECTURE.md` and `docs/SECURITY_ARCHITECTURE.md` as its sole evidence. This record was added when the commit message was rewritten to carry the missing Step-Id trailer.
 - Result: no firmware, build or hardware change. Independently assessed in the 2026-12-17 entry below.
 
@@ -51380,7 +51380,7 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `./tools/build arm` passes, no warnings. `SIO_CROSS_AID_TEST_NESTED_CALLBACKS=1 ./tools/test-sio-cross-aid-vpcd`: nested mode 10/0, default mode 21/0, dup_x mode 1/0. With `isRootFrame()` restored the new INS `5D` case fails (`6F00`, expected `0FAD9000`).
 - Not done: no hardware run, no `tools/cycle`, no sync_bytes/journal_bytes measurement (no persistence change), no `int`/reference/exceptional nested-return variants, no RMI-path regression, no independent review.
 
-## 2026-12-17 Independent assessment of Mythos32 architecture review (about 4 min)
+## 2026-12-17 Independent assessment of Mythos52 architecture review (about 4 min)
 
 - Step-Id: `20261217-0757-astra-review`
 - When: 2026-12-17 07:53–07:57 CET
@@ -51389,4 +51389,12 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: Both architecture SHA-256 pins matched. Recounted SA heading and table pairs, checked local links and invariant IDs. `tools/security-requirements check` returned zero errors. `TMPDIR="$PWD/build" ./tools/test-native-index` returned 8 passes and the known APDU assertion failure, exit 1.
 - Result: 12 heading-only and 9 table-only links. No firmware changes, build or hardware run.
 - Decision: Preserve candidate and ledger decisions. Correct documentation and define recovery and session outcomes before redesign.
-- Artifact: `docs/architecture_review_mythos32_20261216_astrareview.md`
+- Artifact: `docs/architecture_review_mythos52_20261216_astrareview.md`
+
+## 2026-12-17 Rename the Mythos 5.2 architecture review files
+
+- Step-Id: `20261217-0900-mythos52-rename`
+- Model: Sonnet 5.5
+- Change: The review was made by Mythos 5.2, not "mythos32". Renamed `docs/architecture_review_mythos32_20261216*.md` to `mythos52` (three files) and updated the references in `progress.md` and `.agent/HANDOFF.md`. The earlier Step-Id `20261216-2200-mythos32-review` is unchanged because it must match its commit trailer.
+- Validation: `grep -rn mythos32` finds only that Step-Id.
+- Result: documentation rename only; no firmware, build or hardware change.

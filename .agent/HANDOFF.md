@@ -26,7 +26,7 @@ Reconfirm identity and reader suffix before use. No hardware queried during clea
 
 ## Open work
 
-- [Mythos32 assessment](../docs/architecture_review_mythos32_20261216_astrareview.md)
+- [Mythos52 assessment](../docs/architecture_review_mythos52_20261216_astrareview.md)
   recounts 21 SA index differences. SEC-NATIVE-INDEX still fails on the PC header.
   No hardware, release or ledger change.
 

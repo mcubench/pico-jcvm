@@ -9,7 +9,7 @@ architectures as they are described in two documents. The review judges the
 architecture and the quality of its description. It does not re-verify the
 implementation.
 
-The review will produce one report, `docs/architecture_review_mythos32_20261216.md`,
+The review will produce one report, `docs/architecture_review_mythos52_20261216.md`,
 structured as in §11. This plan defines how that report is produced, what it
 must contain and how its conclusions are rated.
 
@@ -104,7 +104,7 @@ cross-document phase compares two independently built pictures.
 | 5. Quantitative checks | Recompute every figure that can be derived from other figures in the documents (§4.3). | Arithmetic table |
 | 6. Cross-document comparison | Run the checks in §8. | Consistency matrix |
 | 7. Challenge | For each candidate finding apply rule 3.6, try the most charitable reading of the text, and try to reclassify it (§9.1). Drop, merge or downgrade as the result requires. | Final finding set with ratings |
-| 8. Report | Write the report (§11) and run the completion checks (§12). | `docs/architecture_review_mythos32_20261216.md` |
+| 8. Report | Write the report (§11) and run the completion checks (§12). | `docs/architecture_review_mythos52_20261216.md` |
 
 ### 4.1 Claim register
 

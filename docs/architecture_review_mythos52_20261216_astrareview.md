@@ -1,14 +1,14 @@
-# Independent assessment of the Mythos32 architecture review
+# Independent assessment of the Mythos52 architecture review
 
 17 December 2026 · Repository snapshot `c17f4f32` · ARM Cortex-M33
 
-**Use the [review](architecture_review_mythos32_20261216.md) to prioritize evidence collection. Defer its proposed firmware changes pending design review.** Its strongest contribution is the distinction between committing an operation, publishing it to the registry and telling a client what happened. Its weakest conclusion is that five small changes would resolve the leading concerns. Two of those changes alter session semantics and recovery policy. Neither has a sufficient success criterion in the report.
+**Use the [review](architecture_review_mythos52_20261216.md) to prioritize evidence collection. Defer its proposed firmware changes pending design review.** Its strongest contribution is the distinction between committing an operation, publishing it to the registry and telling a client what happened. Its weakest conclusion is that five small changes would resolve the leading concerns. Two of those changes alter session semantics and recovery policy. Neither has a sufficient success criterion in the report.
 
 I would correct three points before circulating the summary. The security traceability discrepancy is **21 links**, the isolation passes are **candidate-specific user decisions**, and the recorded reset failure includes **cipher state after deselection**. A reader following the proposed USB cleanup alone could miss the last issue entirely.
 
 ## Evidence and scope
 
-Mythos32 deliberately read two documents. I checked its claims against those same [functional](FUNCTIONAL_ARCHITECTURE.md) and [security](SECURITY_ARCHITECTURE.md) documents (FA and SA), their [review plan](architecture_review_mythos32_20261216_plan.md), [SPEC](../SPEC.md), [SEC_SPEC](../SEC_SPEC.md), the [requirements ledger](../security/requirements.yaml), selected implementation and test files, and historical [progress records](../progress.md). Both document SHA-256 values match review §2. I distinguish errors reproducible within that scope from additional evidence the reviewer was instructed to omit.
+Mythos52 deliberately read two documents. I checked its claims against those same [functional](FUNCTIONAL_ARCHITECTURE.md) and [security](SECURITY_ARCHITECTURE.md) documents (FA and SA), their [review plan](architecture_review_mythos52_20261216_plan.md), [SPEC](../SPEC.md), [SEC_SPEC](../SEC_SPEC.md), the [requirements ledger](../security/requirements.yaml), selected implementation and test files, and historical [progress records](../progress.md). Both document SHA-256 values match review §2. I distinguish errors reproducible within that scope from additional evidence the reviewer was instructed to omit.
 
 - `git diff --stat 36aa6d5a..f93a9485 -- src choupi tools CMakeLists.txt config` is empty. The two architecture source pins `c4f12bcf` and `f93a9485` differ only in documentation and tracking. This supports comparing mechanisms across those pins. It cannot establish binary identity.
 - Between `f93a9485` and the review's `a5346cd5`, [context.cpp](../choupi/src/context.cpp) and [jni.cpp](../choupi/src/jni.cpp) changed how destruction clears a pending deletion request. The review commit itself adds only the report and plan. AR-UA-03 should therefore identify the source revision whenever it discusses lifetime evidence.
