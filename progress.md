@@ -51561,3 +51561,18 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   - H2 red: pinned jc305 CAP loaded (package `4A43416C6754657374`), unchanged wrapper with the flag ran and passed (`aid-namespace-h2-red-20261218T194553Z.log`). Fixed: refused with "needs an ISD-only card", package still listed (`aid-namespace-h2-refuse-20261218T194616Z.log`). After deleting the package: PASS (`aid-namespace-h2-green-20261218T194618Z.log`); registry ISD-only afterwards.
 - Result: every physical-tier runner binds results to the build/arm image; the reserved-AID mode enforces its documented precondition.
 - Status: awaiting independent review.
+
+## 2026-12-18 H1 follow-up: carry install-time deletion requests past the INSTALL context
+
+- Step-Id: `20261218-2130-h1-install-deletion-carry`
+- Task: 2026-12-17 daily review, Medium "the H1 fix discards INSTALL-time object-deletion requests" (INV-07/15); in v0.4 scope under RELEASE_PLAN 3b
+- When: '2026-12-18 21:05' - '2026-12-18 21:35'
+- Model: `Opus 5.5`
+- Change: `choupi/src/context.cpp`: `~Context` records every applet instance with a pending deletion request in an owner-indexed table; `activateAppletInstance` and a successful `restoreAppletInstance` adopt it for that owner. The request is then serviced by the existing post-APDU path at the SELECT boundary, before the next `process()`. The table holds only flags; no Context pointer survives (the original H1 stale-pointer fix stays). Fixture `install_deletion_fixture` now stores four 64-byte arrays in a static field and clears it during install(), leaving persistent garbage. New `tests/integration/install_deletion_vpcd_test.py` + `tools/test-install-deletion-vpcd` (VPCD security tier); `tools/test-install-deletion-physical` now also requires an erasing `OBJECT_DELETION:` line.
+- Validation:
+  - VPCD red on HEAD source: no deletion pass after INSTALL (`artifacts/logs/install-deletion-vpcd-20261218T201352Z.log`, first fixture; `…T204120Z.log` with the persisted-garbage fixture). Green: one pass for owner 1, `erased_package=4` (`…T204146Z.log`). The first fixture (unstored arrays) gave a pass with 0 erased because the arrays never reached flash.
+  - Offline `tools/test-security-unit --tier all`: 105 pass, 0 fail (`artifacts/logs/security-tier-all-h1-*.log`). PC build: no warnings from project C++ (the 85 `warning:` lines are Rust crate and Java Card converter messages, as before).
+  - Hardware red, token `07E74C5D7A038DEC` on candidate `29377f05` (UF2 `f36f4686…`): APDUs pass, `erasing_passes=0`, TEST:FAIL (`artifacts/logs/install-deletion-physical-h1-red-20261218T210830Z.log`).
+  - Persistence (INV-14), profiling build `CHOUPI_ENABLE_PROFILING=ON ./tools/build arm --profile max_crypto` (0 warnings, mode=diagnostic, empty-card UF2 `51840863…`), same token: test PASS 4/0, `erasing_passes=1`. Serial (`build/install-deletion-fixture/serial-20261218T211001Z.log`): `OBJECT_DELETION: … erased_package=4`, `TIMING total_us=34861 reclaim_us=23036 compact_us=877`, persistent usage 405 → 137 bytes. The following INS 01 APDUs: `CHOUPI:FS_APDU sync_bytes=0 journal_bytes=0`. No FS_APDU line is printed for the SELECT whose boundary runs the pass, so the erase bytes of the pass itself are not in an FS_APDU record. The added flash work is one deletion pass that the applet requested; no journal or copy was added.
+- Result: the install-time request is honoured on PC and hardware. The token now runs the profiling image; acceptance evidence comes from the next normal candidate.
+- Status: awaiting independent review.

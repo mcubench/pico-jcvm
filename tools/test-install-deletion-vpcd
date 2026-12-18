@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# H1 follow-up (daily review 2026-12-17): an object-deletion request made in
+# install() must outlive the INSTALL context and erase the garbage install()
+# left behind once the applet is selected. Needs the max_crypto PC VM.
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+"${repo_root}/tools/build-pc" --profile max_crypto > /dev/null
+exec python3 -u "${repo_root}/tests/integration/install_deletion_vpcd_test.py" "$@"

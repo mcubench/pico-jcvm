@@ -183,11 +183,13 @@ reconnect repeat passed on `683cb68b`).
   red without the cleanup delete). Open: restart on that path, C12R2-D2/D3
   fault hooks, the store-to-delete power cut, C12-07/08 hardware evidence
   (SEC_INV_015/018; regressions need test-hook builds).
-- [ ] **H1 drops INSTALL-time object-deletion requests** (2026-12-17 daily
-  review, Medium, INV-07/15). `e8691074` removed the dangling pointer but the
-  request dies with the INSTALL context. Fix: keep the request outside that
-  context and service it before the next `process()`; extend the fixture to
-  create garbage and assert reclamation. Disclosed in the v0.4 notes.
+- [x] **H1 drops INSTALL-time object-deletion requests** (2026-12-17 daily
+  review, Medium, INV-07/15). `~Context` now carries a pending request by
+  owner and the next activation or restore of that applet instance adopts it,
+  so it is serviced at the SELECT boundary. VPCD red/green
+  (`tools/test-install-deletion-vpcd`, 0 then 4 records erased) and hardware
+  red/green on 07E7 (`20261218-2130-h1-install-deletion-carry`). Awaiting
+  independent review.
 - [x] **H2 reserved-AID wrapper precondition** (2026-12-17 daily review,
   Medium, INV-11/13/27). `PICO_JCVM_AID_NAMESPACE_RESERVED_LOADS=1` now refuses
   unless the registry is ISD-only, before any write. Red: ran on a card holding

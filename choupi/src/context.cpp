@@ -42,6 +42,18 @@ namespace jcvm {
 namespace {
 Context *active_context = nullptr;
 std::array<Context *, 40> retained_contexts{};
+// H1 follow-up (daily review 2026-12-17, INV-07/15): an applet's object-deletion
+// request lives in its Context, which INSTALL destroys when install() returns
+// (and cache eviction may destroy later). Keep a pending request by owner
+// until that applet instance is active again, so it is serviced, not dropped.
+std::array<bool, 256> carried_object_deletion_requests{};
+
+void adopt_carried_object_deletion_request(const japplet_ID_t owner,
+                                           bool &requested) noexcept {
+  if (!carried_object_deletion_requests[owner]) return;
+  carried_object_deletion_requests[owner] = false;
+  requested = true;
+}
 }
 
 Context::SensitiveResultKind Context::sensitive_result_kind =
@@ -432,6 +444,8 @@ bool Context::activateAppletInstance(const japplet_ID_t owner,
     if (instance.owner == owner && instance.aid_length == aid_length &&
         std::equal(aid, aid + aid_length, instance.aid.begin())) {
       this->active_applet_index = index;
+      adopt_carried_object_deletion_request(
+          owner, this->applet_instances[index].object_deletion_requested);
       return true;
     }
   }
@@ -443,6 +457,8 @@ bool Context::activateAppletInstance(const japplet_ID_t owner,
     instance.owner_heap = std::make_shared<Heap>(owner, this->heap);
     this->applet_instances.push_back(std::move(instance));
     this->active_applet_index = this->applet_instances.size() - 1;
+    adopt_carried_object_deletion_request(
+        owner, this->applet_instances.back().object_deletion_requested);
     return true;
   } catch (...) {
     return false;
@@ -619,6 +635,10 @@ Context::~Context() noexcept {
     if (context == this) context = nullptr;
   }
   if (active_context == this) active_context = nullptr;
+  for (const AppletInstanceState &instance : this->applet_instances) {
+    if (instance.object_deletion_requested)
+      carried_object_deletion_requests[instance.owner] = true;
+  }
 #ifdef CHOUPI_ENABLE_OBJECT_DELETION
   choupi_forget_object_deletion_request_context(this);
 #endif
@@ -749,6 +769,9 @@ bool Context::restoreAppletInstance(const jpackage_ID_t package_id,
     (void)instance->getFields();
     this->activeAppletInstance().restored_applet_ref = reference;
     this->activeAppletInstance().restored = true;
+    adopt_carried_object_deletion_request(
+        this->activeAppletInstance().owner,
+        this->activeAppletInstance().object_deletion_requested);
     return true;
   } catch (Exceptions exception) {
 #ifdef CHOUPI_ENABLE_TELEMETRY

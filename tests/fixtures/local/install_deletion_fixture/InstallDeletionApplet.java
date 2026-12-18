@@ -10,9 +10,22 @@ import javacard.framework.JCSystem;
  * Review 2026-12-16 H1: install() requests object deletion, so the request is
  * made while the INSTALL-time context is live. INS 01 answers 01 so a later
  * APDU boundary, where the request is serviced, can be checked.
+ * Review 2026-12-17 (H1 follow-up): install() first leaves unreachable
+ * persistent arrays, so servicing the request must erase records; a dropped
+ * request erases nothing.
  */
 public final class InstallDeletionApplet extends Applet {
+  private static byte[] slot;
+
   public static void install(byte[] buffer, short offset, byte length) {
+    // Each array is stored in a persistent static field (so it reaches flash)
+    // and then replaced, leaving three unreachable records and one in use
+    // until the field is cleared.
+    for (short i = 0; i < 4; i++) {
+      slot = new byte[64];
+      slot[0] = (byte) i;
+    }
+    slot = null;
     if (JCSystem.isObjectDeletionSupported()) JCSystem.requestObjectDeletion();
     new InstallDeletionApplet().register();
   }
