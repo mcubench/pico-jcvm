@@ -171,6 +171,18 @@ reconnect repeat passed on `683cb68b`).
   unaligned scalar casts remain in the headers; the remaining packed-struct
   accessors are used by the interpreter. Repeated-validation measurement stays open. The per-slot validated view already exists: `getCap` in `flashmemory.cpp` caches one fully validated `JC_Cap` per dynamic package keyed by storage revision, data pointer and length, so the cache bullet is implemented and only its before/after cost is unmeasured (`20261214-1830-capin12-cache-exists`); a host measurement (`20261214-1840-capin12-validation-cost`) puts one full validation at 2.4-3.6 us for 8-11 KB CAPs at -O2 on x86; the on-token cost of one full validation is not measured in isolation. An older physical before/after benchmark exists (`20261122-0824-cap-cache-physical-ab`, token EE116F37C7E4A04E, with the stable-revision, same-address and CRC-failure invalidation tests in `20261122-0800`-range entries of `progress.md`); it combines the CAP-view cache and the reference-field offset cache, so it does not isolate the validation cost (independent review C12-12).
 
+- [ ] **C12-09 (user moved into v0.4, 2026-12-18).** Reproduced on VPCD through
+  the SIO lookup route (`807F080400`, red `8D00`) and fixed in SIO argument
+  marshalling: an argument owned by the target context's package arrives tagged
+  current (`20261218-1440-c1209-lookup-route`). Open: independent review,
+  hardware run on the new candidate, and the A-1/A-2/A-4 single-layer
+  discriminating case (needs a colliding live handle).
+- [ ] **C12-04 / F12-01 uninjected failure paths.** Library static-init
+  exhaustion after the CAP-store write has a hook-free VPCD regression
+  (`tools/test-load-static-init-exhaustion-vpcd`, `20261218-1615-c12-04-uninjected-exhaustion`,
+  red without the cleanup delete). Open: restart on that path, C12R2-D2/D3
+  fault hooks, the store-to-delete power cut, C12-07/08 hardware evidence
+  (SEC_INV_015/018; regressions need test-hook builds).
 
 ### RV-20261103-28
 

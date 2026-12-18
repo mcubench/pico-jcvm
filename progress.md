@@ -51457,6 +51457,30 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Note: the rename record `20261217-0900-mythos52-rename` (`01c5611c`, "only the preserved Step-Id") overclaims, per the 2026-12-18 review (Low): `grep -rn mythos32` also matched that rename record's own Change/Validation lines. No stale `mythos32` filename reference remains.
 - Artifacts/logs: `artifacts/logs/rmi-return-kind-vpcd-20261218T133304Z.log`; red run in the preceding `rmi-return-kind-vpcd-*.log`.
 
+## 2026-12-18 C12-09 reachable through SIO lookup; marshalling fix (A2) 95
+
+- Step-Id: `20261218-1440-c1209-lookup-route`
+- Task: `CAPIN-12` C12-09 / RELEASE_PLAN `C12R2-D4`, TODO_v0.4_finalization A2
+- When: '2026-12-18 14:40' - '2026-12-18 16:20'
+- Model: `Opus 5.5`
+- Change: Diagnosis first. On a telemetry PC emulator (`CHOUPI_VM_TRACE_APDU=1`, `CHOUPI_VM_TRACE_EXCEPTIONS=1`) the old `807F08` refusal is not reentrancy: in `ServiceApplet.reenterLibrarySame` the `instanceof LibPeek` on the client's retained object throws `SecurityException` at depth 1 before any call back (null-argument control refuses the same way). A typed route (`keepClientLibPeek` into a `LibPeek` field, `invokeinterface` only, cases `807F080200/0300`) is also refused: `invokeinterface` on a foreign non-proxy object is rejected in the service; such references cross only by identity (`bc_invoke.cpp` comment before `buildShareableInitialLocals`). A lookup route reaches the defect: the client's `getShareableInterfaceObject(0x5E)` returns a `LibPeekImpl` whose field holds the client's array, the service acquires it with `getAppletShareableInterfaceObject` and calls `same(array)` while the client is on the stack (`807F080400/0500`). `CHOUPI_TRACE_REFERENCE_COLLISIONS=1` showed `handle=002B left_owner=58 right_owner=56 current_package=56`: the argument crossed back into the client context with the explicit client package tag 58, the field load is tagged current and `if_acmp` normalised it to the library package 56. The user chose "fix for v0.4" (AskUserQuestion, 2026-12-18; replaces the deferral of `C12R2-D4`). Fix in `shareable_arguments.hpp` (`ownerSeenByTarget`): an SIO argument whose explicit owner is the target context's applet package arrives tagged current, as the SIO return path already does for a caller-owned result. `bc_invoke.cpp` passes `server_context->getAppletPackageID()`. `if_acmp` normalisation is unchanged. Fixture: two `Probe` methods appended plus `reenterLibrarySameLookup` (tokens of existing methods kept), client C12-09 code moved to `c1209Reentry` (the 3.0.5 converter hit an internal error when it stayed in `process`). Unit: relabel and keep cases in `tests/unit/rmi_registry`.
+- Validation: red before the fix: `807F080400` returned `8D009000`, expected `8D019000` (`artifacts/logs/sio-cross-aid-vpcd-20261218T135750Z.log`); null-argument control `8D00` green. After the fix, normal `max_crypto` emulator: `tools/test-sio-cross-aid-vpcd` 35/0, review 25/0, dup_x 1/0; nested mode 13/0; Descriptor mode review 25/0; `tools/test-rmi-registry` PASS; `test-same-cap-library-static-vpcd` 10/0; `test-vpcd-multipackage` 48/0; `test-pqc-sio-vpcd` 2/0; `test-a1-library-static-vpcd`, `test-sio-cleanup-vpcd`, `test-key-confusion-vpcd` exit 0.
+- Result: C12-09 is reachable on VPCD and fixed in the marshalling, not in the comparison. The A-1/A-2/A-4 single-layer discriminating case is still open: the lookup route runs the library frame in the client context with the client's own array, so it does not separate the A-1 marshalling layer from the A-2/A-4 gates. A separating case still needs a colliding live handle in the other heap, as recorded in `20261215-1400-rtk3-discrimination-check`; it was not built. VPCD only; no hardware, no persistence change.
+- Decision: firmware changed (SIO marshalling, RMI dispatcher); both go into the new candidate. Independent review must judge the C12-09 fix and confirm that no other caller relied on the explicit tag.
+- Artifacts/logs: `artifacts/logs/sio-cross-aid-vpcd-20261218T135714Z.log` (collision trace), `...T135750Z.log` (red).
+
+## 2026-12-18 Uninjected post-store LOAD failure regression (A3) 30
+
+- Step-Id: `20261218-1615-c12-04-uninjected-exhaustion`
+- Task: `CAPIN-12` C12-04 / F12-01 follow-up, TODO_v0.4_finalization A3
+- When: '2026-12-18 16:15' - '2026-12-18 16:45'
+- Model: `Opus 5.5`
+- Change: `tests/integration/load_static_init_exhaustion_vpcd_test.py` and wrapper `tools/test-load-static-init-exhaustion-vpcd`, classified in the VPCD security tier with `rmi-return-kind-vpcd`. No test hook: library CAPs derived from the load-only-static `tables` package carry one 32,000-byte static byte-array initializer and distinct AIDs `A000000151000020+i`; libraries run their initializers inside LOAD (B3). On an empty normal `max_crypto` emulator two load, the third fails inside the publish transaction (`CHOUPI:FS_OUT_OF_FLASH`, LOAD `6A80`) after `choupi_store_cap_package` (no `VPCD:CAP_LOAD_REJECT` for that LOAD). The test requires absence from GET STATUS `20`, the earlier libraries intact, a DELETE that frees one, then the identical LOAD succeeding, and clean deletion. No firmware change.
+- Validation: green 13 checks, `result=pass` (`artifacts/logs/load-static-init-exhaustion-vpcd-20261218T152729Z.log`). Red control: with `(void)cap_store_delete_package(package_id_)` in `refuse_after_store` (`src/cap_load.cpp:1512`) replaced in the working tree only, "the refused library is absent from GET STATUS" fails (`...T152719Z.log`); line restored (`git diff` clean) and the emulator rebuilt. `tools/test-security-unit --tier unit` 49/0.
+- Result: the C12-04 cleanup now has a hook-free regression on a real failure (persistent-store exhaustion in the publish transaction, either the static-init write or the following sync/commit; the log does not separate them). Still open, not upgraded: no restart check on this path; C12R2-D2 (store failure returns before cleanup) and C12R2-D3 (cleanup ignores the delete result) need store/delete fault hooks; the power cut between store and delete is untested. C12-07/C12-08 regressions need test-hook builds, so the SEC_INV_015/018 hardware evidence gap stays open: a normal image cannot run them. No status change in `security/requirements.yaml`.
+- Decision: runs in the VPCD tier from now on; awaiting independent review.
+- Artifacts/logs: as above.
+
 ## 2026-12-18 Animate the Pico JCVM architecture history 5
 
 - Step-Id: `20261218-1647-architecture-evolution`
@@ -51465,3 +51489,27 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: Ran python3 tools/generate-architecture-evolution.py and a headless Firefox playback, seek, replay and canvas RGBA comparison at 1100 × 760.
 - Result: Final canvas matched the decoded PNG. No firmware or hardware changes. Fill levels are editorial.
 - Artifacts/logs: `docs/architecture_evolution.html`, `docs/architecture_evolution.json`
+
+## 2026-12-18 v0.4 release notes draft and plan consistency (A4/A5) 25
+
+- Step-Id: `20261218-1650-v04-notes-consistency`
+- Task: `AC-01/02`, `SP-RELEASE-EVIDENCE`, RELEASE_PLAN 3b and 4, TODO_v0.4_finalization A4/A5
+- When: '2026-12-18 16:50' - '2026-12-18 17:15'
+- Model: `Opus 5.5`
+- Change: `RELEASE_NOTES_v0.4.md` becomes the final v0.4 draft: title and changelog link `v0.3...v0.4`; F-01, RMI result checks, C12-09 and H1 in "What changed"; the F-01 limits rewritten with the hardware evidence (fixes the 2026-12-18 review Low finding "no hardware run"); the 2026-12-17 review findings disclosed as limits (INSTALL-time deletion request dropped, directional AID checks instead of the blanket claim, failed-LOAD clean-up not failure-atomic); candidate commit, UF2/bundle SHA-256 and every run result as `TBD` placeholders; `36aa6d5a` and `6efec0c0` results kept only as earlier-candidate history. RELEASE_PLAN 3b records the user's decision (new candidate from HEAD, 2026-12-18) and item 4 points at the new candidate. Daily review 2026-12-18 findings: Medium RMI return-kind (done, `20261218-1426-f01-rmi-return-kind`), Medium handoff (handled in the handoff update), Low release-note wording (done here), Low rename overclaim (corrected in the A1 record). User authorised committing this session's changes before the candidate build (AskUserQuestion 2026-12-18).
+- Validation: `tools/security-requirements check` 0 errors (no YAML edit); `./tools/fixture-path --verify` `FIXTURES:PASS files=104`.
+- Result: the notes contain no candidate evidence yet; nothing was invented.
+- Decision: fill the placeholders from phase B.
+- Artifacts/logs: none.
+
+## 2026-12-18 Records for 361f5da8, 699fb609 and 4ac6e00c 5
+
+- Step-Id: `20261218-1720-records-c1209-c1204-notes`
+- Task: commit records for `20261218-1440-c1209-lookup-route` (`361f5da8`), `20261218-1615-c12-04-uninjected-exhaustion` (`699fb609`) and `20261218-1650-v04-notes-consistency` (`4ac6e00c`)
+- When: '2026-12-18 17:20' - '2026-12-18 17:25'
+- Model: `Opus 5.5`
+- Change: the three commits above were meant to carry their own `progress.md`, `TODO.md` and `RELEASE_PLAN.md` changes, staged by a helper that built intermediate versions in the index. After the first commit (`e8f4e995`) moved HEAD the helper failed and the chain continued, so those three commits contain only code, tests and notes. Their records (the three entries above this one) and the TODO/RELEASE_PLAN changes land in this commit instead. No amend or history rewrite: the repository rules forbid amending, and a reset needs the user's authorisation.
+- Validation: `./tools/check-step-metadata` PASS for `e8f4e995`; FAIL ("expected one matching Step-Id record") for the three code-only commits, expected to stay failing because the records are in this later commit.
+- Result: evidence and code are both in history; the per-commit record pairing is broken for three commits.
+- Decision: none beyond disclosure in the handoff and final report.
+- Artifacts/logs: none.

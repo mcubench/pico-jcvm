@@ -127,8 +127,17 @@ See [item 4](#release-gate--one-exact-candidate) for `36aa6d5a` and waivers.
      - [ ] Keep F12-01 partial. The restart guard does not isolate the C12-04
        cleanup path (`20261215-4800-review-f12-01-restart`). Retain the
        uninjected failure paths and C12-07/08 hardware evidence gaps (SEC_INV_015/018).
-     - [C12-09](.agent/archive/2026-12-16-task-dispositions.md#c12-09-fixture-scope) was unreachable through the tested VPCD routes.
-       The A-1/A-2/A-4 discriminating case remains open.
+       2026-12-18 (`20261218-1615-c12-04-uninjected-exhaustion`): one uninjected path now
+       has a VPCD regression (library static-init exhaustion after the CAP-store write,
+       red with the cleanup delete disabled). Still open: restart on that path, C12R2-D2/D3
+       fault hooks, the store-to-delete power cut, and C12-07/08 hardware evidence (their
+       regressions need test-hook builds).
+     - [x] C12-09 reproduced on VPCD through the SIO lookup route and fixed in SIO
+       argument marshalling (user decision 2026-12-18, `20261218-1440-c1209-lookup-route`;
+       `807F080400` red `8D00`, green `8D01`). The retained-argument routes are refused by
+       `instanceof`/`invokeinterface` on a foreign object, not by reentrancy. Awaiting
+       independent review. The A-1/A-2/A-4 single-layer discriminating case remains open
+       (needs a colliding live handle).
      - [x] **C12-12 (evidence only): cross-reference the older physical cache
        A/B** (`progress.md:33648-33680`, EE116F37C7E4A04E) in `TODO.md` CAPIN-12
        and state that it combines the CAP-view and field-offset cache changes.
@@ -164,7 +173,10 @@ See [item 4](#release-gate--one-exact-candidate) for `36aa6d5a` and waivers.
      physical run on a wrongly built `baseline` image failed 5 runners and is not evidence. This is
      not acceptance of a new candidate: no AC/PERSIST/Windows runs, no power removal.
    - [ ] Independent review of H1–H3.
-   - [ ] Decide with the user whether `36aa6d5a` stays the candidate. Its UF2 and evidence
+   - [x] **User decision 2026-12-18: build a new candidate from HEAD** (AskUserQuestion,
+     TODO_v0.4_finalization). It includes H1–H3, F-01, the RMI result-kind gate and the
+     C12-09 fix. `36aa6d5a` stays tagged `v0.4-rc1`; its evidence does not transfer.
+     Former item text: Decide with the user whether `36aa6d5a` stays the candidate. Its UF2 and evidence
      are untouched; its results do not transfer to a build of this source. Any new image
      needs its own acceptance repeats, and the user must be asked before power removal is
      reopened.
@@ -172,7 +184,9 @@ See [item 4](#release-gate--one-exact-candidate) for `36aa6d5a` and waivers.
 ## Release gate — One exact candidate
 
 4. [ ] **AC-01/02 and SP-RELEASE-EVIDENCE** — Obtain independent sign-off
-   on the exact normal ARM `max_crypto` empty-card image for `36aa6d5a`
+   on the exact normal ARM `max_crypto` empty-card image of the new candidate built
+   from HEAD (user decision 2026-12-18; designation recorded in `progress.md` once built).
+   The `36aa6d5a` results below are history for v0.4-rc1
    (`20261215-5200-candidate-36aa6d5a-designated`). Keep the source, UF2 SHA-256,
    mode, profile, chip and reader together. Verify the warning gate, diagnostics
    exclusions (REV6-B5), GP cleanup and manifest parity against the pinned inputs.
@@ -226,7 +240,8 @@ disclose in the release notes where marked.
   (`src/cap_load.cpp:1440-1442`). Needs a delete-failure fault. Regression
   `load_publish_and_delete_failures_are_failure_atomic`. Also covers the open
   power-cut-between-store-and-delete variant noted in `20261215-4800-review-f12-01-restart`.
-- **C12R2-D4 (Low, INV-07; review F12-09): C12-09 "closed as unreachable" is
+- **C12R2-D4 — moved into v0.4 and fixed 2026-12-18** (see item 3; `20261218-1440-c1209-lookup-route`).
+  Original text: **(Low, INV-07; review F12-09): C12-09 "closed as unreachable" is
   unproven.** The review finds a source-feasible proxy-mediated C to S to C route
   through an L-implemented Shareable (`bc_invoke.cpp:1298-1444`, `stack.cpp:518-545`)
   that my fixture did not exercise. Treat the claim as unproven, not closed.
