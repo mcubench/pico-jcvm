@@ -76,6 +76,7 @@ vpcd_security=(
   sio-cross-aid-vpcd static-offset-vpcd vpcd-persistence
   exception-field-vpcd execution-budget-vpcd nested-faults-vpcd
   aid-namespace-vpcd install-foreign-applet-vpcd descriptor-duplicate-class-ref-vpcd aid-namespace-every-rom-header-aid-vpcd static-initializer-type-base-vpcd aid-namespace-duplicate-executable-module-vpcd install-entry-nargs-vpcd
+  rmi-return-kind-vpcd load-static-init-exhaustion-vpcd
 )
 # VPCD runners of functional or compatibility behaviour, or shared harnesses.
 vpcd_not_security=(

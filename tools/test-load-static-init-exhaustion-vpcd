@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# CAPIN-12 C12-04 uninjected path: a library LOAD whose static array
+# initializers exhaust persistent storage after the CAP-store write must leave
+# no package behind. Needs the max_crypto PC VM (no test hooks).
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+"${repo_root}/tools/build-pc" --profile max_crypto > /dev/null
+exec python3 -u "${repo_root}/tests/integration/load_static_init_exhaustion_vpcd_test.py" "$@"
