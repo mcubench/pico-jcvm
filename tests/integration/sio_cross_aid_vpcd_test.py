@@ -1467,6 +1467,8 @@ def main() -> int:
                      "F-01: an int returned by a nested callback leaves the caller operand stack unchanged"),
                     ("805C000000", "7EFE9000",
                      "F-01: a reference returned by a nested callback leaves the caller operand stack unchanged"),
+                    ("8061000000", "7EF99000",
+                     "F-01: an exception thrown by a nested callback leaves the caller operand stack unchanged"),
                     ("805A000000", "6B719000",
                      "private foreign engine is still denied after the refused callback"),
                     ("8060000000", "6C019000", "active instance before sibling call"),

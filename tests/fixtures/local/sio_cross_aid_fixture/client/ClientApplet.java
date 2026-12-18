@@ -1197,6 +1197,10 @@ public final class ClientApplet extends Applet {
     } else if (buffer[1] == 0x5F) {
       // Call the sibling applet of this package through its Shareable object.
       result = callSibling(buffer[3]);
+    } else if (buffer[1] == 0x61) {
+      // F-01 exceptional variant: the callback throws in the client context and
+      // the service catches it; 0x7F00 must still be pending here afterwards.
+      result = (short) (0x7F00 - ((Echo) shareable).bounceCaught((short) 1));
     } else if (buffer[1] == 0x5B) {
       // F-01 int variant: 0x7F00 stays pending on this frame during the callback.
       result = (short) (0x7F00 - intIsExpected(0x10000000 + ((Echo) shareable).bounceInt((short) 1)));

@@ -568,6 +568,21 @@ public final class ServiceApplet extends Applet implements Probe, Echo {
         : (Echo) JCSystem.getAppletShareableInterfaceObject(sibling, (byte) 0x5C);
   }
 
+  // F-01: the client callback throws; this frame catches it and reports. The
+  // client's frame stays suspended with its operands during the nested call.
+  public short bounceCaught(short depth) {
+    Echo peer = clientPeer();
+    if (peer == null) return 0;
+    try {
+      peer.bounce((short) 0x7D);
+      return 1;
+    } catch (CryptoException e) {
+      return e.getReason() == (short) 0x4321 ? (short) 7 : (short) 3;
+    } catch (SecurityException e) {
+      return 4;
+    }
+  }
+
   // F-01: int and reference returns of a callback into the suspended client.
   public int bounceInt(short depth) {
     Echo peer = clientPeer();
