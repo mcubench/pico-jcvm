@@ -1,0 +1,448 @@
+{
+  "revision": "aeba9b3e009ce40b890e2fbe85ede8eb55300218",
+  "events": [
+    {
+      "day": "2026-10-09",
+      "commit": "512337f445c74dce107b8a295d5d5218a1f844e6",
+      "caption": "Native calls gain a fallback for object deletion",
+      "fill": {
+        "native": 15
+      },
+      "line": 41,
+      "title": "— Implement object-deletion fallback natives"
+    },
+    {
+      "day": "2026-10-09",
+      "commit": "34464226a05b56a91ad9373e7b2324f4ce1b31cd",
+      "caption": "The VM reports when no applet selection is pending",
+      "fill": {
+        "runtime": 12
+      },
+      "line": 211,
+      "title": "— Report no pending applet selection"
+    },
+    {
+      "day": "2026-10-10",
+      "commit": "9bd89dfdb8e12484a70a6f8a44ce156143616e51",
+      "caption": "The first Pico 2 smoke build gets a hardware test cycle",
+      "fill": {
+        "sdk": 55
+      },
+      "line": 271,
+      "title": "— Bring up RP2350 USB serial smoke cycle"
+    },
+    {
+      "day": "2026-10-10",
+      "commit": "ab8e62122f06639d0eb34ce3e64a89894582fa25",
+      "caption": "Heap diagnostics bring memory use into view",
+      "fill": {
+        "sdk": 75,
+        "vm": 14
+      },
+      "line": 411,
+      "title": "— Link CHOUPI Pico 2 bring-up target"
+    },
+    {
+      "day": "2026-10-11",
+      "commit": "dc76f431736580328ad565e3da87a0b3d3c80976",
+      "caption": "USB gains a smart card interface",
+      "fill": {
+        "usb": 38,
+        "host": 22
+      },
+      "line": 561,
+      "title": "— Localize CHOUPI startup allocation panic"
+    },
+    {
+      "day": "2026-10-11",
+      "commit": "42130c97d0b8d086820e4b93885f4056c7ad0748",
+      "caption": "The card manager answers SELECT",
+      "fill": {
+        "manager": 18,
+        "runtime": 25
+      },
+      "line": 1091,
+      "title": "— Return default ISD FCI for SELECT"
+    },
+    {
+      "day": "2026-10-11",
+      "commit": "cdb5ec4c18b32756061cbdc09969d034773bcd13",
+      "caption": "SCP03 adds a secure channel for card management",
+      "fill": {
+        "manager": 48,
+        "crypto": 14
+      },
+      "line": 1111,
+      "title": "— Authenticate SCP03 and report ISD status"
+    },
+    {
+      "day": "2026-10-11",
+      "commit": "f6e62470e6811ed5c1ac2ae0f05a891dcabc1789",
+      "caption": "Registered applet objects enter persistent storage",
+      "fill": {
+        "applets": 18,
+        "persistence": 24,
+        "flash": 14
+      },
+      "line": 641,
+      "title": "— Add filesystem write rejection diagnostics"
+    },
+    {
+      "day": "2026-10-12",
+      "commit": "e57745dcdadb89868520e2a691191f24a1ecd682",
+      "caption": "Byte array search moves into native code",
+      "fill": {
+        "native": 31
+      },
+      "line": 1595,
+      "title": "— Implement byte-array search native"
+    },
+    {
+      "day": "2026-10-12",
+      "commit": "00a8efd54932b641a0b5756f570b551fd36a9ebb",
+      "caption": "The interpreter captures return values from the top frame",
+      "fill": {
+        "vm": 32
+      },
+      "line": 1753,
+      "title": "— Capture top-level Java method returns"
+    },
+    {
+      "day": "2026-10-15",
+      "commit": "7b4dbe6b11101c1b552eafd4cc9c2b4566de7dfd",
+      "caption": "Smaller filesystem snapshots save space on the Pico",
+      "fill": {
+        "flash": 38,
+        "persistence": 37
+      },
+      "line": 3478,
+      "title": "— Compact RP2350 filesystem snapshots and flash the board"
+    },
+    {
+      "day": "2026-10-15",
+      "commit": "fbb0b72096fda19d9aa96fca2f2402d6be088b57",
+      "caption": "JCAlgTest probes SHA-256 on the board",
+      "fill": {
+        "crypto": 27,
+        "applets": 30,
+        "host": 36
+      },
+      "line": 3458,
+      "title": "— Verify SHA-256 doFinal on physical JCAlgTest"
+    },
+    {
+      "day": "2026-10-20",
+      "commit": "69c5d9ee5fc281ae3f3e9ae6cab456633bcc0f0c",
+      "caption": "Garbage collection tracks objects restored on demand",
+      "fill": {
+        "vm": 43,
+        "persistence": 45
+      },
+      "line": 6708,
+      "title": "— Grow GC marks for lazily restored heap slots"
+    },
+    {
+      "day": "2026-10-20",
+      "commit": "89f87022567f3a11138610ad8b8461529696ec85",
+      "caption": "Flash slots make room for multiple CAP packages",
+      "fill": {
+        "store": 42,
+        "flash": 55
+      },
+      "line": 6989,
+      "title": "— Add multi-package CAP flash slots"
+    },
+    {
+      "day": "2026-10-20",
+      "commit": "9d0b1c6d224d30d01f6c97d69a8525dba163b6f8",
+      "caption": "JCAlgTest checks algorithm support on hardware",
+      "fill": {
+        "applets": 48,
+        "crypto": 42,
+        "native": 45
+      },
+      "line": 6788,
+      "title": "— Refresh physical JCAlgTest supported-algorithm results"
+    },
+    {
+      "day": "2026-10-23",
+      "commit": "3a940511fcce1e37161d3ec2483ff8d140ff3a81",
+      "caption": "Remote calls preserve Java Card exception reasons",
+      "fill": {
+        "runtime": 40,
+        "native": 52
+      },
+      "line": 10276,
+      "title": "— Validate RMI reason mapping through CryptoException subclasses"
+    },
+    {
+      "day": "2026-10-24",
+      "commit": "84c439d22ffc8117af818acdeae7dd239c8fde51",
+      "caption": "The symmetric crypto build heads to Windows testing",
+      "fill": {
+        "host": 51
+      },
+      "line": 11185,
+      "title": "— Prepare symmetric-only Windows test package"
+    },
+    {
+      "day": "2026-10-27",
+      "commit": "c9a813ab45b06bcf7fcb577ce033f3e996f41245",
+      "caption": "The virtual reader tests recovery after installation",
+      "fill": {
+        "store": 59,
+        "manager": 61
+      },
+      "line": 13922,
+      "title": "— Revalidate multi-package resume after journal recovery changes"
+    },
+    {
+      "day": "2026-10-30",
+      "commit": "4670960678dae3e41c5545f884b280d8040b92ee",
+      "caption": "RSA key components reach storage in batches",
+      "fill": {
+        "crypto": 53,
+        "persistence": 56
+      },
+      "line": 14964,
+      "title": "Batch persistent RSA KeyPair component writes 25 minutes"
+    },
+    {
+      "day": "2026-10-31",
+      "commit": "319c8144183bfca5ece6e7ea7d430d9c3c5a06c4",
+      "caption": "Recovery tests cover snapshots during object reclamation",
+      "fill": {
+        "flash": 69,
+        "persistence": 65
+      },
+      "line": 1262,
+      "title": "— Pinpoint the first blocking INSTALL operation"
+    },
+    {
+      "day": "2026-10-31",
+      "commit": "4f836bd9a564a60b6407740a31260e4a4d3507b3",
+      "caption": "Native progress reporting runs on Pico 2",
+      "fill": {
+        "native": 63,
+        "sdk": 88
+      },
+      "line": 1401,
+      "title": "— Persist the applet object on registration"
+    },
+    {
+      "day": "2026-11-01",
+      "commit": "9302f15ab2b85e6f88fb4eab25d83bd734736fc3",
+      "caption": "Tests exercise progress reporting over CCID",
+      "fill": {
+        "usb": 61,
+        "host": 63
+      },
+      "line": 19249,
+      "title": "Exercise production CCID progress flow 6 minutes"
+    },
+    {
+      "day": "2026-11-02",
+      "commit": "6004fccb22792b26d991c72f92480f2395bd6809",
+      "caption": "Objects in the same package share heap handles",
+      "fill": {
+        "vm": 55,
+        "runtime": 52
+      },
+      "line": 20312,
+      "title": "Share heap handles across applet owner facades 11 minutes"
+    },
+    {
+      "day": "2026-11-02",
+      "commit": "b9bd36cd81d490fb24be295d465dfc16a9283f48",
+      "caption": "Each applet instance gets its own remote registry",
+      "fill": {
+        "runtime": 65,
+        "applets": 60
+      },
+      "line": 20351,
+      "title": "Scope RMI and Shareable state to applet instances 19 minutes"
+    },
+    {
+      "day": "2026-11-05",
+      "commit": "77cc73d35a54f4aa0701e8cba4138fce26a63aa4",
+      "caption": "The first functional release",
+      "fill": {},
+      "tag": "v0.1"
+    },
+    {
+      "day": "2026-11-07",
+      "commit": "1c2028bc5cbaf44bb67395190097e099d459d856",
+      "caption": "Card identification passes hardware acceptance",
+      "fill": {
+        "manager": 76,
+        "host": 72
+      },
+      "line": 13079,
+      "title": "Refresh REL-01 TODO image evidence 1 minute"
+    },
+    {
+      "day": "2026-11-08",
+      "commit": "971887e406d1e2a51c943c4287ff6021e592ad91",
+      "caption": "Hardware tools can target a Pico by USB port",
+      "fill": {
+        "sdk": 100
+      },
+      "line": 25280,
+      "title": "Add USB-port targeting and CDC BOOTSEL recovery 24 minutes"
+    },
+    {
+      "day": "2026-11-11",
+      "commit": "bfe3780ebb8b3ce0f548ac35b32abe519cb4560c",
+      "caption": "Repeated tests check that heap space is reclaimed",
+      "fill": {
+        "vm": 67
+      },
+      "line": 27510,
+      "title": "Repeat diamond reclamation through production context registry 6 min"
+    },
+    {
+      "day": "2026-11-11",
+      "commit": "1651bbdd507f997386f04046da8b3c6b7c2c4ddc",
+      "caption": "Object deletion gets bounded processing time on the board",
+      "fill": {
+        "runtime": 78,
+        "persistence": 75
+      },
+      "line": 27603,
+      "title": "Bound physical object deletion per APDU 32 min"
+    },
+    {
+      "day": "2026-11-20",
+      "commit": "a1639b68a921576203c2abdfa7a67beaad19f578",
+      "caption": "Smaller object handles leave more room for native code",
+      "fill": {
+        "vm": 78,
+        "native": 76
+      },
+      "line": 32550,
+      "title": "Smaller object handles and a Java allocation reserve against the option-1 OOM 16"
+    },
+    {
+      "day": "2026-11-24",
+      "commit": "03506787549a4a68e2355024512d3a8345a8f024",
+      "caption": "Stability and garbage collection improvements",
+      "fill": {},
+      "tag": "v0.2"
+    },
+    {
+      "day": "2026-11-24",
+      "commit": "46e8316a2c1e92d8f70c357b79d9853a8932c9d0",
+      "caption": "ML-KEM and ML-DSA bring post-quantum cryptography",
+      "fill": {
+        "crypto": 72
+      },
+      "line": 33918,
+      "title": "Vendor ML-KEM/ML-DSA backend with host ACVP known-answer test (≈36 min, start not captured exactly)"
+    },
+    {
+      "day": "2026-11-28",
+      "commit": "9148f29cd232333e517690df00ddc3b5b1145bf7",
+      "caption": "USB stays responsive as CAP loading finishes",
+      "fill": {
+        "usb": 85,
+        "store": 80,
+        "manager": 87
+      },
+      "line": 35164,
+      "title": "Service watchdog and CCID during final CAP LOAD 8"
+    },
+    {
+      "day": "2026-11-29",
+      "commit": "c6445d7dbae67b550454485da3bac4de20544c30",
+      "caption": "Java Card 3.2 preview and post-quantum support",
+      "fill": {},
+      "tag": "v0.3"
+    },
+    {
+      "day": "2026-12-01",
+      "commit": "7b03030c5d2534602b887cbfaad7ae9146899d73",
+      "caption": "The board rejects 31 malformed CAP images",
+      "fill": {
+        "store": 100,
+        "manager": 100
+      },
+      "line": 39148,
+      "title": "CAPIN-07 / G4 physical acceptance: malformed LOAD images are refused on hardware"
+    },
+    {
+      "day": "2026-12-03",
+      "commit": "0feeeaa4c959c34d366aec5f16f16631204c28cc",
+      "caption": "Recovery tests simulate a flash journal read-back mismatch",
+      "fill": {
+        "flash": 87,
+        "persistence": 88
+      },
+      "line": 40161,
+      "title": "Exercise flash journal read-back mismatch handling 2 min"
+    },
+    {
+      "day": "2026-12-10",
+      "commit": "d674ae8db5c80516697c1a3819b61b9b39eee0d7",
+      "caption": "Sanitizers check USB frames and card commands",
+      "fill": {
+        "usb": 100
+      },
+      "line": 44316,
+      "title": "SP-SANITIZER-COVERAGE: sanitizer inventory; CCID/APDU tests under ASan+UBSan (1 min)"
+    },
+    {
+      "day": "2026-12-12",
+      "commit": "5e7577eaa920f6e9497fcd0afbfd8defe567c3b4",
+      "caption": "Two boards validate ML-KEM and ML-DSA",
+      "fill": {
+        "crypto": 100,
+        "applets": 85
+      },
+      "line": 46946,
+      "title": "Validate ML-KEM and ML-DSA on 07E7 and F42D 16"
+    },
+    {
+      "day": "2026-12-13",
+      "commit": "53da406a1fa49f8f834f1acd39d86d8476bece88",
+      "caption": "Windows completes the scoped max_crypto checks",
+      "fill": {
+        "host": 100,
+        "applets": 100
+      },
+      "line": 47712,
+      "title": "Close the scoped Windows max_crypto campaign checks"
+    },
+    {
+      "day": "2026-12-13",
+      "commit": "0ffcc3201345271fdfa846f7204c9fcd6252934a",
+      "caption": "Post-quantum constructors move into native code",
+      "fill": {
+        "native": 90
+      },
+      "line": 49234,
+      "title": "Native PQC and KEM empty constructors"
+    },
+    {
+      "day": "2026-12-16",
+      "commit": "fe300c175f162852bc3b79b302a0b3887bcad55b",
+      "caption": "The fourth release reaches candidate testing",
+      "fill": {
+        "flash": 100,
+        "persistence": 100
+      },
+      "tag": "v0.4-rc1"
+    },
+    {
+      "day": "2026-12-18",
+      "commit": "aeba9b3e009ce40b890e2fbe85ede8eb55300218",
+      "caption": "A remote call returns a full 32-bit integer on Pico 2",
+      "fill": {
+        "vm": 100,
+        "runtime": 100,
+        "native": 100
+      },
+      "line": 51437,
+      "title": "F-01 RMI-path regression (jni.cpp)"
+    }
+  ]
+}

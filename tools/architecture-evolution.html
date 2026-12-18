@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pico JCVM · The build story</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:white;color:#163633;font:16px system-ui;display:grid;place-items:center;min-height:100svh}
+main{width:min(94vw,148vh,1550px)}
+header,nav{display:flex;align-items:center;gap:12px}
+header{justify-content:space-between;font:bold 12px monospace;letter-spacing:.13em;color:#08725e}
+canvas{display:block;width:100%;margin:1vh 0}
+section{text-align:center;height:6.7em;font-size:clamp(16px,2vw,27px)}
+small{font:600 13px monospace;color:#067961}
+h1{font-size:1em;margin:.32em 0;letter-spacing:-.025em}
+#source{font:12px monospace;color:#536763}
+nav{margin-top:.7em}
+input{flex:1;min-width:0;accent-color:#08725e;cursor:pointer}
+button,select{font:600 14px system-ui;border:none;border-radius:20px;padding:9px 14px;background:#eff5f3;color:inherit;cursor:pointer}
+#play{background:#076c59;color:white;width:78px}
+footer{transition:opacity .45s}
+.done footer{opacity:0}
+.done footer:focus-visible,.done footer:hover,.done footer:has(:focus-visible){opacity:1}
+@media(max-width:600px){nav{gap:4px}button,select{padding:9px}header{font-size:10px}section{height:9em}}
+@media(prefers-reduced-motion:reduce){footer{transition:none}}
+</style>
+<main>
+<footer><header><span>PICO JCVM &nbsp; / &nbsp; BUILD HISTORY</span><span id="count"></span></header></footer>
+<canvas width="2720" height="1256" aria-label="Pico 2 firmware architecture. Color rises with documented milestones."></canvas>
+<footer>
+<section><small id="date"></small><h1></h1><div id="source"></div></section>
+<nav aria-label="Playback">
+<button id="play">Play</button><button id="restart">Replay</button>
+<input type="range" min="0" max="91" step=".1" value="0" aria-label="Story time in seconds">
+<select aria-label="Speed"><option>0.5×</option><option selected>1×</option><option>1.5×</option><option>2×</option></select>
+</nav>
+</footer>
+</main>
+<script>
+const {events,revision} = @DATA@;
+const $ = s=>document.querySelector(s);
+const image = new Image(), canvas=$('canvas'), ctx=canvas.getContext('2d');
+const boxes={
+ host:[48,372,288,224],usb:[448,232,320,504],sdk:[448,792,320,224],
+ manager:[832,232,560,224],runtime:[832,512,560,224],native:[832,792,1176,224],
+ applets:[1448,232,560,224],vm:[1448,512,560,224],crypto:[1400,824,576,160],
+ store:[2064,232,560,224],persistence:[2064,512,560,224],flash:[2064,792,560,224]
+};
+const arrows=[
+ ['host','usb',336,460,110,48],['usb','manager',769,320,60,48],
+ ['usb','runtime',769,600,60,48],['manager','applets',1393,320,52,48],
+ ['applets','store',2009,320,52,48],['runtime','vm',1393,600,52,48],
+ ['vm','persistence',2009,600,52,48],['applets','vm',1704,457,48,53],
+ ['vm','native',1704,737,48,53],['persistence','flash',2320,737,48,53]
+];
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const base=document.createElement('canvas');
+base.width=canvas.width; base.height=canvas.height;
+function outline(key,path){
+ const [x,y,w,h]=boxes[key];
+ path.roundRect(x-1,y-1,w+2,h+2,key==='crypto'?25:33);
+}
+function draw(time){
+ const n=(time-2)/2, i=Math.floor(n), event=events[i];
+ const f=reduced?1:Math.min(1,(n-i)*1.6), ease=f*f*(3-2*f);
+ const levels={};
+ for(let j=0;j<=i && j<events.length;j++){
+  for(const [key,value] of Object.entries(events[j].fill)){
+   const old=levels[key]||0;
+   levels[key]=old+(value-old)*(j===i?ease:1);
+  }
+ }
+ ctx.clearRect(0,0,2720,1256);
+ if(time>=86)ctx.drawImage(image,0,0);
+ else{
+  ctx.drawImage(base,0,0);
+  // Reveal the board, title and legend independently of component fills.
+  ctx.save();
+  const background=new Path2D();
+  background.rect(0,0,2720,1256);
+  for(const key in boxes)if(key!=='crypto')outline(key,background);
+  for(const [a,b,...rect] of arrows)background.rect(...rect);
+  ctx.clip(background,'evenodd');
+  ctx.globalAlpha=Math.max(0,n/events.length);
+  ctx.drawImage(image,0,0);
+  ctx.restore();
+  for(const [a,b,...rect] of arrows){
+   ctx.globalAlpha=Math.min(1,(levels[a]||0)/30,(levels[b]||0)/30);
+   ctx.drawImage(image,...rect,...rect);
+  }
+  ctx.globalAlpha=1;
+  for(const [key,value] of Object.entries(levels)){
+   const [x,y,w,h]=boxes[key], top=y+h+1-(h+2)*value/100;
+   ctx.save();
+   const mask=new Path2D();
+   outline(key,mask);
+   if(key==='native')outline('crypto',mask);
+   ctx.clip(mask,'evenodd');
+   ctx.drawImage(image,x-1,top,w+2,y+h+1-top,x-1,top,w+2,y+h+1-top);
+   if(event?.fill[key] && ease<1){
+    ctx.fillStyle='rgba(255,255,255,'+Math.sin(Math.PI*f)*.8+')';
+    ctx.fillRect(x,top,w,4);
+   }
+   ctx.restore();
+  }
+ }
+ const e=event||events.at(time<2?0:-1);
+ $('#count').textContent=String(Math.max(0,Math.min(i+1,events.length))).padStart(2,'0')+' / '+events.length;
+ $('#date').textContent=new Date(e.day).toLocaleDateString('en-GB',{dateStyle:'long',timeZone:'UTC'})+(e.tag?'   ·   '+e.tag:'');
+ $('h1').textContent=time<2?'Building a Java Card VM on Raspberry Pi Pico 2':e.caption;
+ $('#source').textContent=time<2?'October — December 2026':e.commit.slice(0,8)+(e.line?'  ·  progress.md L'+e.line:'  ·  Release tag');
+ $('#source').title=(e.title||e.tag)+' · snapshot '+revision;
+ $('input').value=time;
+ $('main').classList.toggle('done',time>=86);
+}
+let t=0,last,frame;
+function pause(){
+ cancelAnimationFrame(frame);frame=null;$('#play').textContent=t>=91?'Replay':'Play';
+}
+function tick(now){
+ t=Math.min(91,t+Math.max(0,now-last)/1000*parseFloat($('select').value));
+ last=now;draw(t);
+ if(t>=91)pause();else frame=requestAnimationFrame(tick);
+}
+function play(){
+ pause();if(t>=91)t=0;
+ $('#play').textContent='Pause';last=performance.now();frame=requestAnimationFrame(tick);
+}
+image.onload=()=>{
+ const g=base.getContext('2d');
+ g.filter='grayscale(1)';g.globalAlpha=.21;g.drawImage(image,0,0);
+ $('#play').onclick=()=>frame?pause():play();
+ $('#restart').onclick=()=>{t=0;play()};
+ $('input').oninput=e=>{t=+e.target.value;pause();draw(t)};
+ document.onkeydown=e=>{
+  if(e.code==='Space' && e.target===document.body){e.preventDefault();$('#play').click()}
+ };
+ draw(0);if(!reduced)play();
+};
+image.src='data:image/png;base64,@PNG@';
+</script>
+</html>

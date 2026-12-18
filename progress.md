@@ -51456,3 +51456,12 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Decision: the 2026-12-18 review's suggested correction is implemented; independent review must judge it. The fix lands in the new candidate from HEAD (user decision 2026-12-18), whose hardware runs cover it.
 - Note: the rename record `20261217-0900-mythos52-rename` (`01c5611c`, "only the preserved Step-Id") overclaims, per the 2026-12-18 review (Low): `grep -rn mythos32` also matched that rename record's own Change/Validation lines. No stale `mythos32` filename reference remains.
 - Artifacts/logs: `artifacts/logs/rmi-return-kind-vpcd-20261218T133304Z.log`; red run in the preceding `rmi-return-kind-vpcd-*.log`.
+
+## 2026-12-18 Animate the Pico JCVM architecture history 5
+
+- Step-Id: `20261218-1647-architecture-evolution`
+- Model: `GPT-6`
+- Change: Added an offline player and 42 curated milestones through aeba9b3e.
+- Validation: Ran python3 tools/generate-architecture-evolution.py and a headless Firefox playback, seek, replay and canvas RGBA comparison at 1100 × 760.
+- Result: Final canvas matched the decoded PNG. No firmware or hardware changes. Fill levels are editorial.
+- Artifacts/logs: `docs/architecture_evolution.html`, `docs/architecture_evolution.json`
