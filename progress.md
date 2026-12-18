@@ -51576,3 +51576,22 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   - Persistence (INV-14), profiling build `CHOUPI_ENABLE_PROFILING=ON ./tools/build arm --profile max_crypto` (0 warnings, mode=diagnostic, empty-card UF2 `51840863…`), same token: test PASS 4/0, `erasing_passes=1`. Serial (`build/install-deletion-fixture/serial-20261218T211001Z.log`): `OBJECT_DELETION: … erased_package=4`, `TIMING total_us=34861 reclaim_us=23036 compact_us=877`, persistent usage 405 → 137 bytes. The following INS 01 APDUs: `CHOUPI:FS_APDU sync_bytes=0 journal_bytes=0`. No FS_APDU line is printed for the SELECT whose boundary runs the pass, so the erase bytes of the pass itself are not in an FS_APDU record. The added flash work is one deletion pass that the applet requested; no journal or copy was added.
 - Result: the install-time request is honoured on PC and hardware. The token now runs the profiling image; acceptance evidence comes from the next normal candidate.
 - Status: awaiting independent review.
+
+## 2026-12-19 Candidate 374264ef designated and validated (v0.4)
+
+- Step-Id: `20261218-2300-candidate-374264ef`
+- Task: repeat TODO_v0.4_finalization.md phase B after the H1 follow-up (`374264ef`) changed firmware; supersedes `20261218-1800-candidate-29377f05`
+- When: '2026-12-18 22:10' - '2026-12-19 00:30'
+- Model: `Opus 5.5`
+- Change: no firmware change beyond `374264ef`. Release notes, RELEASE_PLAN item 4 and HANDOFF now name `374264ef`; `29377f05` recorded as superseded.
+- Build: `./tools/build arm --profile max_crypto` at HEAD `374264ef`, 0 warnings, mode normal, telemetry/profiling/test hooks OFF, object deletion ON, CPLC `0x374264EF5CD059D1`, image ID `A9652E0AE5E27381F5BAA21D14E7AB62` (`artifacts/logs/build-arm-candidate-374264ef-20261218T211111Z.log`). `BUILD:SOURCE_TREE_STATE state=dirty` is caused only by the build's own patches inside the `choupi/os`, `javacard-api` and `rommask` submodules (worktree otherwise clean); no build log in `artifacts/logs` records `clean`, and the `29377f05` candidate was also `dirty`. Firmware UF2 `fd73e373c068dfc7c5065d4f1f837da8969115c2270e0eeb5a544501daf944d4`; empty-card UF2 `54f1b4aa32a481622be2ae9038d3a80cf14328ce04bd6deae90d2393ae5919ce` (`artifacts/firmware/pico-jcvm-max_crypto-arm-pico2-empty-card-374264ef.uf2`); `NO_DEBUG_TRACES:PASS`.
+- Offline: `--tier all` 105/0 on the committed source (`artifacts/logs/security-tier-all-h1-*.log`, run before the commit on identical files).
+- Physical, token `07E74C5D7A038DEC`, reader `… (07E74C5D7A038DEC) 01 00`, flashed with the empty-card UF2 (`FLASH:PASS`, `TEST:PASS choupi_runtime`):
+  - `--tier physical` with `SIO_CROSS_AID_REVIEW_TEST=1`, 26 runners (not `rollback-failure`): 26/0, including `install-deletion-physical` with `erasing_passes=1` (`artifacts/logs/security-tier-physical-374264ef-07E7-20261218T211236Z.log`).
+  - 64/65-frame batch: 6/0, cleanup PASS (`artifacts/logs/jcsystem-frame-batch-374264ef-07E7-20261218T212052Z.log`).
+  - Identity: match accepted (`PHYSICAL:IDENTITY … fd73e373…` in every runner); with only `image_build_id` changed in `build/arm/build-provenance.txt` (restored afterwards), `cla-routing`, `dup-x`, `rtk06` and `install-deletion` all refused (`artifacts/logs/identity-mismatch-374264ef-07E7-20261218T212106Z.log`).
+  - Support parity: three clean-flash passes (`build/ac02-374264ef-pass{1,2,3}/`, log `artifacts/logs/support-passes-374264ef-07E7-20261218T212112Z.log`): each `COMPARE:PASS`, declared support 259/259, 0 missing, 0 unexpected; each `PQC_SUPPORT:PASS rows=19`; ISD only after each pass.
+- Windows bundle: `./tools/package-maxcrypto-windows-test` at HEAD, `PACKAGE:PASS`, ZIP `build/external-test/pico-jcvm-max_crypto-arm-pico2-374264ef_20261218.zip` SHA-256 `7bb7743bd770257b8e2075be1ceef7f91e208ec352003a76db27aa9fa48cb1bc`, same empty-card UF2 (`artifacts/logs/windows-package-374264ef-20261218T211240Z.log`). Instructions in its `README.md` / `run-all.ps1`. Not run on Windows.
+- Long run: three support passes (about 3 h), same scenario and criteria as `20261218-1800-candidate-29377f05`, needed again because firmware changed.
+- Result: Linux candidate evidence complete on one token. Token 07E7 left on the candidate empty-card image, ISD only; `build/arm` holds the candidate. Open: Windows campaign, power-removal decision (firmware changed; user decides), independent review, sign-off.
+- Status: awaiting independent review.

@@ -191,16 +191,18 @@ See [item 4](#release-gate--one-exact-candidate) for `36aa6d5a` and waivers.
    mode, profile, chip and reader together. Verify the warning gate, diagnostics
    exclusions (REV6-B5), GP cleanup and manifest parity against the pinned inputs.
 
-   - **Candidate `29377f05` (v0.4), designated 2026-12-18**
-     (`20261218-1800-candidate-29377f05`): firmware UF2 `f36f4686…9444`, empty-card
-     UF2 `076f334a…14e5`, Windows bundle `e2d3a50b…bb7d`, normal `max_crypto`,
-     0 warnings, `NO_DEBUG_TRACES:PASS`. Offline `--tier all` 104/0; on
+   - **Candidate `374264ef` (v0.4), designated 2026-12-19**
+     (`20261218-2300-candidate-374264ef`): firmware UF2 `fd73e373…44d4`, empty-card
+     UF2 `54f1b4aa…19ce`, Windows bundle `7bb7743b…b1bc`, normal `max_crypto`,
+     0 warnings, `NO_DEBUG_TRACES:PASS`. Offline `--tier all` 105/0; on
      07E74C5D7A038DEC (`01 00`) physical tier 26/0 (without `rollback-failure`),
      64/65-frame batch 6/0, three clean-flash support passes (259/259 jc305,
-     19/19 jc32 PQC, ISD only), identity match accepted and mismatch refused.
-     Open for this candidate: Windows campaign (bundle ready), the power-removal
-     decision (firmware changed; user to decide), independent review of the
-     F-01/RMI/C12-09/H1 fixes and sign-off.
+     19/19 jc32 PQC, ISD only), identity match accepted and build-ID mismatch
+     refused. Open for this candidate: Windows campaign (bundle ready), the
+     power-removal decision (firmware changed; user to decide), independent
+     review of the F-01/RMI/C12-09/H1 fixes and sign-off.
+   - Superseded 2026-12-18: `29377f05` (`20261218-1800-candidate-29377f05`) passed
+     the same Linux set, then the H1 follow-up (`374264ef`) changed firmware.
    - History, v0.4-rc1: Linux on 07E74C5D7A038DEC passed 25 physical runners, the 64/65-frame
      batch and three clean-flash support passes (`20261215-5400-campaign-36aa6d5a`).
      The run excluded `rollback-failure`. The descriptor-class-refs runner
