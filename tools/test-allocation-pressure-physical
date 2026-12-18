@@ -33,6 +33,8 @@ cleanup() {
 }
 trap cleanup EXIT
 pcsc_refresh_if_reader_missing "${reader}"
+# Bind results to the image in build/arm (identity-guard coverage, 2026-12-18).
+physical_identity "${reader}" "${log}"
 "${repo_root}/tools/build-allocation-probe"
 "${repo_root}/tools/env" javac -d "${classes}" \
   "${repo_root}/tests/hardware/ApduTimer.java"

@@ -188,15 +188,16 @@ reconnect repeat passed on `683cb68b`).
   request dies with the INSTALL context. Fix: keep the request outside that
   context and service it before the next `process()`; extend the fixture to
   create garbage and assert reclamation. Disclosed in the v0.4 notes.
-- [ ] **H2 reserved-AID wrapper precondition** (2026-12-17 daily review,
-  Medium, INV-11/13/27). `PICO_JCVM_AID_NAMESPACE_RESERVED_LOADS=1` does not
-  check that the card is ISD-only before reserved LOADs. Require a registry
-  read proving ISD-only state and refuse otherwise.
-- [ ] **Physical identity guard coverage.** Nine of 26 physical runners do
-  not call `physical_identity` (cla-routing, dead-branch, key-confusion,
-  scp03-failure, same-cap-siblings, capin11-install, same-cap-transients,
-  rtk06, allocation-pressure); two of them passed against a mismatched
-  `build/arm` on 2026-12-18 (`20261218-1800-candidate-29377f05`).
+- [x] **H2 reserved-AID wrapper precondition** (2026-12-17 daily review,
+  Medium, INV-11/13/27). `PICO_JCVM_AID_NAMESPACE_RESERVED_LOADS=1` now refuses
+  unless the registry is ISD-only, before any write. Red: ran on a card holding
+  an unrelated package; fixed: refused, package untouched; ISD-only run passed
+  (`20261218-2045-identity-guard-h2`). Awaiting independent review.
+- [x] **Physical identity guard coverage.** The nine physical runners without
+  `physical_identity` (cla-routing, dead-branch, key-confusion, scp03-failure,
+  same-cap-siblings, capin11-install, same-cap-transients, rtk06,
+  allocation-pressure) now call it. All nine refused a same-source build-ID
+  mismatch and passed on the matching candidate (`20261218-2045-identity-guard-h2`).
 
 ### RV-20261103-28
 

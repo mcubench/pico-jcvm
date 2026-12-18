@@ -42,9 +42,10 @@ Reconfirm identity and reader suffix before use. No hardware queried during clea
   (`e2d3a50b…bb7d`), decide whether to run power removal (firmware changed),
   arrange independent review of F-01 return-kind, C12-09 and the 2026-12-18 commits,
   then sign-off. Release notes have two TBDs (Windows, power removal).
-- `build/arm` holds a `c613413b` rebuild, not the candidate; guarded physical
-  runners refuse 07E7 until it is reflashed or rebuilt. Nine physical runners do
-  not check identity (TODO).
+- `build/arm` holds the candidate image again (copied from
+  `build/clean-checkout-29377f05`, hashes unchanged), so guarded physical runners
+  accept 07E7. All 26 physical-tier runners now check identity
+  (`20261218-2045-identity-guard-h2`).
 
 - [Release gate](../RELEASE_PLAN.md#release-gate--one-exact-candidate) awaits
   independent sign-off. The user set SEC_INV_001/002 to pass for `36aa6d5a`.

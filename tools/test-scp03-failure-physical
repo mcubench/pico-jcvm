@@ -5,4 +5,6 @@ source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 require_host_usb_access
 [[ $# -eq 1 ]] || die "usage: PICO_JCVM_HOST_USB_ACCESS=1 ./tools/test-scp03-failure-physical 'exact reader name'"
 pcsc_refresh_if_reader_missing "$1"
+# Bind results to the image in build/arm (identity-guard coverage, 2026-12-18).
+physical_identity "$1" /dev/null
 exec python3 "${repo_root}/tests/hardware/scp03_failure_physical.py" "$1"

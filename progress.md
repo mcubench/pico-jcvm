@@ -51547,3 +51547,17 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Model: `Opus 5.5`
 - Change: the F-01 known-limits entry kept a "fill after phase B" comment; it now cites the `sio-nested-physical` pass on `07E74C5D7A038DEC` from `20261218-1800-candidate-29377f05`.
 - Validation: `grep -c "CANDIDATE: fill" RELEASE_NOTES_v0.4.md` is 0. Documentation only.
+
+## 2026-12-18 Identity guard on all physical runners and H2 reserved-AID precondition
+
+- Step-Id: `20261218-2045-identity-guard-h2`
+- Task: follow-ups from `20261218-1800-candidate-29377f05` (identity-guard gap) and the 2026-12-17 daily review H2 finding (INV-11/13/27)
+- When: '2026-12-18 20:25' - '2026-12-18 20:50'
+- Model: `Opus 5.5`
+- Change: test wrappers only, no firmware change (candidate `29377f05` unaffected). (1) `physical_identity` added before the first card command in nine physical runners; `cla-routing` and `same-cap-siblings/transients` also gain `pcsc_refresh_if_reader_missing`. (2) `tools/test-aid-namespace-physical` refuses `PICO_JCVM_AID_NAMESPACE_RESERVED_LOADS=1` unless `gp --list` shows no APP/PKG entry, before any write. Also restored `build/arm` in the main checkout to the candidate files (provenance path prefix rewritten back, hashes unchanged, `NO_DEBUG_TRACES:PASS`).
+- Validation, token `07E74C5D7A038DEC` (`01 00`) on the candidate empty-card image:
+  - Identity guard red: with `image_build_id` alone changed in `build/arm/build-provenance.txt` (same source and UF2 hash; restored afterwards), all nine runners refused with `token image identity 007E7258… does not match build/arm 0000…0001` (`artifacts/logs/identity-guard-red-29377f05-07E7-20261218T194114Z.log`). This also shows the same-source build-ID refusal missing from `20261218-1800`. Before the change, `cla-routing` and `dead-branch` passed against a mismatched build (`identity-mismatch-29377f05-07E7-20261218T170354Z.log`).
+  - Identity guard green: 9/9 pass with `PHYSICAL:IDENTITY … f36f4686…` (`identity-guard-green-29377f05-07E7-20261218T194126Z.log`).
+  - H2 red: pinned jc305 CAP loaded (package `4A43416C6754657374`), unchanged wrapper with the flag ran and passed (`aid-namespace-h2-red-20261218T194553Z.log`). Fixed: refused with "needs an ISD-only card", package still listed (`aid-namespace-h2-refuse-20261218T194616Z.log`). After deleting the package: PASS (`aid-namespace-h2-green-20261218T194618Z.log`); registry ISD-only afterwards.
+- Result: every physical-tier runner binds results to the build/arm image; the reserved-AID mode enforces its documented precondition.
+- Status: awaiting independent review.

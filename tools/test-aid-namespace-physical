@@ -35,6 +35,12 @@ listed() { # 0 listed, 1 absent
   [[ ${status} -le 1 ]] || die "registry pattern match failed"
   return ${status}
 }
+# H2 (2026-12-17 daily review): the reserved ISD/ROM LOADs can strand packages on
+# firmware without the C12-01 fix, and recovery erases the card. Run them only on
+# a card proven ISD-only; refuse before any write otherwise.
+if [[ "${PICO_JCVM_AID_NAMESPACE_RESERVED_LOADS:-0}" == 1 ]] && listed "^(APP|PKG): "; then
+  die "PICO_JCVM_AID_NAMESPACE_RESERVED_LOADS=1 needs an ISD-only card; the registry lists applets or packages"
+fi
 "${repo_root}/tools/build-load-only-static-fixture" > /dev/null
 python3 - "${build_dir}" <<'PY'
 import sys

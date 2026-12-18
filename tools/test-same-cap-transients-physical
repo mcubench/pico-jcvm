@@ -70,6 +70,9 @@ cleanup() {
   printf 'SAME_CAP_TRANSIENT:LOG %s\n' "${log#${repo_root}/}"
   exit "${status}"
 }
+pcsc_refresh_if_reader_missing "${reader}"
+# Bind results to the image in build/arm (identity-guard coverage, 2026-12-18).
+physical_identity "${reader}" "${log}"
 trap cleanup EXIT
 exec > >(tee -a "${log}") 2>&1
 

@@ -42,6 +42,8 @@ trap cleanup EXIT
   die "probe build failed; see ${log}.build"
 cap="${repo_root}/build/branch-rescan-probe/output/branchrescan/javacard/branchrescan.cap"
 pcsc_refresh_if_reader_missing "${reader_name}"
+# Bind results to the image in build/arm (identity-guard coverage, 2026-12-18).
+physical_identity "${reader_name}" "${log}"
 listing="$(timeout 30s "${gp[@]}" --list 2>&1)" || die "GPPro list failed"
 grep -Fq "${package_aid}" <<<"${listing}" &&
   die "probe package ${package_aid} already present; refusing to replace it"
