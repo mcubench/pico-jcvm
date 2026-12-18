@@ -43,6 +43,22 @@ inline bool buildShareableReceiverOnlyInitialLocals(
   return true;
 }
 
+// C12-09 (2026-12-18): a reference that crosses back into the context of its
+// owning package is that context's own reference, so it arrives tagged
+// current, as the SIO return path already does for a caller-owned result.
+// Otherwise a library frame in that context normalised the explicit owner and
+// a field load of the same array (tagged current) differently, and if_acmp
+// saw one array as two. Other owners keep their explicit tag.
+inline uint8_t ownerSeenByTarget(const uint8_t owner,
+                                 const uint8_t target_package_id) {
+  if (target_package_id != Stack::kCurrentReferenceOwner &&
+      target_package_id != Stack::kGlobalReferenceOwner &&
+      owner == target_package_id) {
+    return Stack::kCurrentReferenceOwner;
+  }
+  return owner;
+}
+
 // Marshal a descriptor-free call from runtime operand type tags. One-word
 // primitive values and int pairs retain their widths. Reference words carry
 // their original owner so the receiving context can reject later access
@@ -52,7 +68,8 @@ inline bool buildShareableTaggedInitialLocals(
     Stack &caller_stack,
     std::array<InterpretorInitialLocal, 255> &initial_locals,
     uint8_t &initial_local_count,
-    const uint8_t caller_package_id = 0xff) {
+    const uint8_t caller_package_id = 0xff,
+    const uint8_t target_package_id = 0xff) {
   if (argument_word_count == 0 || server_reference.isNullPointer()) {
     return false;
   }
@@ -91,7 +108,8 @@ inline bool buildShareableTaggedInitialLocals(
         initial_locals[initial_local_count - 1].reference_owner =
             caller_package_id;
       } else {
-        initial_locals[initial_local_count - 1].reference_owner = owner;
+        initial_locals[initial_local_count - 1].reference_owner =
+            ownerSeenByTarget(owner, target_package_id);
       }
       ++word_index;
       break;
@@ -141,7 +159,8 @@ inline bool buildShareableInitialLocals(
     std::array<InterpretorInitialLocal, 255> &initial_locals,
     uint8_t &initial_local_count,
     const uint8_t caller_package_id = 0xff,
-    uint8_t *declared_return_type = nullptr) {
+    uint8_t *declared_return_type = nullptr,
+    const uint8_t target_package_id = 0xff) {
   if (signature_nibbles == nullptr || signature_nibble_count == 0 ||
       argument_word_count == 0) {
     return false;
@@ -264,7 +283,8 @@ inline bool buildShareableInitialLocals(
         initial_locals[initial_local_count - 1].reference_owner =
             caller_package_id;
       } else {
-        initial_locals[initial_local_count - 1].reference_owner = owner;
+        initial_locals[initial_local_count - 1].reference_owner =
+            ownerSeenByTarget(owner, target_package_id);
       }
       ++argument_word_index;
       ++expected_argument_words;

@@ -1702,6 +1702,19 @@ void verify_shareable_cross_context_arguments() {
     assert(locals[1].type == jcvm::InterpretorLocalType::Reference);
     assert(locals[1].reference_owner == 22);
 
+    // C12-09: a reference owned by the target's package crosses back as the
+    // target's current reference; another explicit owner keeps its tag.
+    jcvm::Stack returning_reference_stack;
+    push_test_frame(returning_reference_stack, 0, 0, 2);
+    returning_reference_stack.push_Reference(receiver);
+    returning_reference_stack.push_Reference(make_reference(25), 31);
+    assert(jcvm::buildShareableTaggedInitialLocals(
+        2, receiver, returning_reference_stack, locals, local_count, 22, 31));
+    assert(locals[1].reference_owner == jcvm::Stack::kCurrentReferenceOwner);
+    assert(jcvm::buildShareableTaggedInitialLocals(
+        2, receiver, returning_reference_stack, locals, local_count, 22, 30));
+    assert(locals[1].reference_owner == 31);
+
     jcvm::Stack reference_provenance_stack;
     push_test_frame(reference_provenance_stack, 0, 2, 8);
     const auto foreign_reference = make_reference(24);

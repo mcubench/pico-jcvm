@@ -381,6 +381,14 @@ public final class ClientApplet extends Applet {
         serverAID.equals(SERVICE_AID, (short) 0, (byte) SERVICE_AID.length)) {
       return new ClientEcho();
     }
+    // 0x5E: C12-09 lookup route, a library-implemented Shareable whose field
+    // holds the client's array.
+    if (parameter == 0x5E &&
+        serverAID.equals(SERVICE_AID, (short) 0, (byte) SERVICE_AID.length)) {
+      LibPeekImpl impl = new LibPeekImpl();
+      impl.mine = c1209Mine;
+      return impl;
+    }
     if (parameter == 0x5D &&
         serverAID.equals(CLIENT_AID, (short) 0, (byte) CLIENT_AID.length)) {
       return new ClientEcho();
@@ -480,6 +488,57 @@ public final class ClientApplet extends Applet {
       codes |= (short) (exceptionCode(probe, which) << (2 * (3 - which)));
     }
     return codes;
+  }
+
+  /** C12-09: client to service to client; see the 807F08 review cases. */
+  private byte[] c1209Mine;
+
+  private short c1209Reentry(Probe probe, byte mode) {
+    // C12-09: client to service to client. The service calls the client's
+    // library-implemented Shareable with the client's own array; the
+    // library frame sees it as the same array as its client-owned field.
+    byte[] mine = new byte[] {0x63};
+    LibPeekImpl impl = new LibPeekImpl();
+    impl.mine = mine;
+    // P2 0/1: Shareable field, instanceof and checkcast in the service.
+    // P2 2/3: LibPeek field, invokeinterface only. Odd P2: null argument.
+    // P2 4/5: lookup route below.
+    byte[] argument = (mode & 1) == 1 ? null : mine;
+    if (mode >= 4) {
+      // P2 4/5: the service acquires the LibPeek by lookup (parameter 0x5E).
+      c1209Mine = mine;
+      short seen;
+      try {
+        seen = probe.reenterLibrarySameLookup(argument);
+      } catch (SecurityException refused) {
+        seen = (short) 0xEE;
+      } catch (RuntimeException other) {
+        seen = (short) 0xEF;
+      }
+      c1209Mine = null;
+      return (short) (0x8D00 | (seen & 0xFF));
+    }
+    boolean typed = mode >= 2;
+    if (typed) {
+      probe.keepClientLibPeek(impl);
+    } else {
+      probe.keepClientShareable(impl);
+    }
+    short same;
+    try {
+      same = typed ? probe.reenterLibrarySameTyped(argument)
+                   : probe.reenterLibrarySame(argument);
+    } catch (SecurityException refused) {
+      same = (short) 0xEE;  // refused before or at the call back
+    } catch (RuntimeException other) {
+      same = (short) 0xEF;
+    }
+    if (typed) {
+      probe.keepClientLibPeek(null);
+    } else {
+      probe.keepClientShareable(null);
+    }
+    return (short) (0x8D00 | (same & 0xFF));
   }
 
   public void process(APDU apdu) {
@@ -712,23 +771,7 @@ public final class ClientApplet extends Applet {
           serviceAID, (byte) 0x5A);
       short result;
       if (buffer[2] == 8) {
-        // C12-09: client to service to client. The service calls the client's
-        // library-implemented Shareable with the client's own array; the
-        // library frame sees it as the same array as its client-owned field.
-        byte[] mine = new byte[] {0x63};
-        LibPeekImpl impl = new LibPeekImpl();
-        impl.mine = mine;
-        probe.keepClientShareable(impl);
-        short same;
-        try {
-          same = probe.reenterLibrarySame(buffer[3] == 1 ? null : mine);
-        } catch (SecurityException refused) {
-          same = (short) 0xEE;  // the call back into the client was refused
-        } catch (RuntimeException other) {
-          same = (short) 0xEF;
-        }
-        probe.keepClientShareable(null);
-        result = (short) (0x8D00 | (same & 0xFF));
+        result = c1209Reentry(probe, buffer[3]);
       } else if (buffer[2] == 7) {
         // Candidate 2, cross-applet direction: the holder and the array stored
         // in its field by library code stay behind the firewall for the service.

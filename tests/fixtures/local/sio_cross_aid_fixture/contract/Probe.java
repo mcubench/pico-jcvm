@@ -94,4 +94,13 @@ public interface Probe extends Shareable {
   // FW-25: RSA and EC TRANSIENT_DESELECT keys and the RSA Signature, ECDSA and
   // ECDH engines refuse them while another applet is selected.
   short useDeselectKeysNative();
+  // C12-09 typed route (2026-12-18): the service keeps the client's
+  // library-implemented LibPeek in a LibPeek field and calls it back with no
+  // instanceof or checkcast, which refuse a foreign object before the call.
+  void keepClientLibPeek(LibPeek value);
+  short reenterLibrarySameTyped(byte[] value);
+  // C12-09 lookup route: the service acquires the client's library-implemented
+  // LibPeek through getAppletShareableInterfaceObject (parameter 0x5E) and
+  // calls it back with value while the client is on the call stack.
+  short reenterLibrarySameLookup(byte[] value);
 }

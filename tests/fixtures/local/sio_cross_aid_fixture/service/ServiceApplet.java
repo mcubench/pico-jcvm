@@ -1239,6 +1239,27 @@ public final class ServiceApplet extends Applet implements Probe, Echo {
     keptClientShareable = value;
   }
 
+  private LibPeek keptClientLibPeek;
+
+  public void keepClientLibPeek(LibPeek value) {
+    keptClientLibPeek = value;
+  }
+
+  public short reenterLibrarySameTyped(byte[] value) {
+    if (keptClientLibPeek == null) return (short) 0x6F56;
+    return keptClientLibPeek.same(value) ? (short) 1 : (short) 0;
+  }
+
+  public short reenterLibrarySameLookup(byte[] value) {
+    AID client = JCSystem.lookupAID(CLIENT_AID, (short) 0,
+                                    (byte) CLIENT_AID.length);
+    if (client == null) return (short) 0x6F57;
+    LibPeek peer = (LibPeek) JCSystem.getAppletShareableInterfaceObject(
+        client, (byte) 0x5E);
+    if (peer == null) return (short) 0x6F58;
+    return peer.same(value) ? (short) 1 : (short) 0;
+  }
+
   public boolean clientShareableStillKept() {
     return keptClientShareable != null;
   }
