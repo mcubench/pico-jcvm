@@ -39,4 +39,6 @@ public interface Counter extends Remote {
   void throwCustomCryptoReason() throws CustomCryptoException, RemoteException;
   void throwCustomRuntime() throws RemoteException;
   void throwCustomChecked() throws CustomCheckedException, RemoteException;
+  /** F-01: a scalar int return through the RMI dispatcher. */
+  int wide() throws RemoteException;
 }

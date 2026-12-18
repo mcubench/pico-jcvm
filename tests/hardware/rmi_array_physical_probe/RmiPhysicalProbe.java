@@ -61,6 +61,7 @@ public final class RmiPhysicalProbe {
             "80380202040001178900", "81FF809000");
       }
       expect(channel, "sumInts", "803802020D0001BB6C0200000005FFFFFFFE00", "8100039000");
+      expect(channel, "wide", "80380202040001BD5200", "81123456789000");
       expect(channel, "echoInts", "803802020D0001A33602123456789ABCDEF000",
           "8102123456789ABCDEF09000");
       expect(channel, "truncatedIntArray",

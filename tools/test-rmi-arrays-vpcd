@@ -51,6 +51,8 @@ PICO_JCVM_HEAP_GC=1 "${repo_root}/tools/test-pc-vpcd-applet" \
   --expect-apdu-response 81021234FFFE9000 \
   --apdu 803802020D0001BB6C0200000005FFFFFFFE00 \
   --expect-apdu-response 8100039000 \
+  --apdu 80380202040001BD5200 \
+  --expect-apdu-response 81123456789000 \
   --apdu 803802020D0001A3360200000005FFFFFFFE00 \
   --expect-apdu-response 810200000005FFFFFFFE9000 \
   --apdu 803802020D0001A33602123456789ABCDEF000 \

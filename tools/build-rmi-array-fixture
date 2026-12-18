@@ -101,8 +101,8 @@ grep -Eq 'hash=8a9e .*types=1$' "${build_dir}/remote-methods.txt" || {
   exit 1
 }
 method_count="$(wc -l < "${build_dir}/remote-methods.txt")"
-[[ "${method_count}" -eq 27 ]] || {
-  printf 'ERROR: expected 27 RMI methods in Class.cap, found %s\n' \
+[[ "${method_count}" -eq 28 ]] || {
+  printf 'ERROR: expected 28 RMI methods in Class.cap, found %s\n' \
     "${method_count}" >&2
   exit 1
 }

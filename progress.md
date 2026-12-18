@@ -51424,3 +51424,22 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Change: `Echo.bounceCaught`; `ClientEcho.bounce(0x7D)` throws `CryptoException(0x4321)` in the client context; the service calls it, catches the exception and returns 7 (reason matched). Client INS `61` computes `0x7F00 - bounceCaught(1)` with `0x7F00` pending on the client frame, expects `7EF99000`. Added to the VPCD nested mode and to `SIO_CROSS_AID_NESTED_TEST=1`.
 - Validation: VPCD nested mode `pass=13 fail=0` (default 21/0, dup_x 1/0). With `isRootFrame()` restored the case fails (`6F00`), but the cause is the lookup return inside `clientPeer()`, not the exception unwind: the exception path does not use the return opcodes, so this case guards the unwind rather than isolating it. Hardware: 22A9DEAAA3D09795, reader `... (22A9DEAAA3D09795) 03 00`, normal `max_crypto` image `7c635bea…99c4` (firmware unchanged), `APDU:SUMMARY pass=11 fail=0`, `NESTED_PASS`, `CLEANUP result=PASS` (log `artifacts/logs/sio-cross-aid-physical-20261218T125248Z.log`).
 - Not done: allocation-failure and timeout nested exits, exception through more than one nested level, RMI-path regression, hardware red control, independent review, one token only.
+
+## 2026-12-18 Refresh the development timeline and normalize model labels
+
+- Step-Id: `20261218-1418-progress-timeline`
+- Model: `GPT-6`
+- Change: Refresh the embedded HTML report from the extractor, preserve named GPT variants, recognize Mythos and Kimi-k3, and cover the post-v0.3 review period.
+- Validation: Python model assertions and Node timeline checks passed, including milestone boundaries from November 29 through December 6. Browser rendering was not checked.
+- Result: December 1 falls within the post-v0.3 review phase. The report pins the preceding HEAD.
+- Artifacts/logs: `docs/progress_analysis.md`, `docs/progress_timeline.html`
+
+## 2026-12-18 F-01 RMI-path regression (jni.cpp)
+
+- Step-Id: `20261218-1415-f01-rmi`
+- Model: Sonnet 5.5
+- Finding: the `jni.cpp` change (RMI dispatcher reads the root-return slot instead of popping) had no direct test of its own, but the existing RMI array suite already covers short, byte, boolean, reference and array returns. Only a scalar `int` return was missing.
+- Change: `Counter.wide()` (`int`, returns `0x12345678`, hash `BD52` = first two bytes of SHA-1 of `wide()I`), the vector `80380202040001BD5200` -> `81123456789000` in `tools/test-rmi-arrays-vpcd` and in `RmiPhysicalProbe`, and the RMI method-count pin in `tools/build-rmi-array-fixture` raised from 27 to 28.
+- Validation: `tools/test-rmi-arrays-vpcd` `pass=47 fail=0` (was 46); `test-rmi-client-vpcd` 18/0, `test-rmi-subclass-vpcd` 3/0, `test-rmi-external-link-vpcd` 10/0 (run before the fixture change, fixtures unaffected). Red controls: pre-fix `jni.cpp` with the fixed return opcodes fails at APDU 5 (`9900029000`); reverting only the `int` line fails at the new APDU 18. Hardware: 22A9DEAAA3D09795, normal `max_crypto` image `7c635bea…99c4` (firmware unchanged), `wide response=81123456789000`, `REGISTRY_PRESERVED PASS`, `CLEANUP PASS` (log `artifacts/logs/rmi-array-physical-20261218T132247Z.log`).
+- Note: `tools/test-rmi-arrays-vpcd` rebuilds `build/arm` with telemetry off, so `build/arm/pico2_choupi.uf2` no longer matches the image on the token.
+- Not done: allocation-failure and timeout nested exits, hardware red control, independent review, one token only.
