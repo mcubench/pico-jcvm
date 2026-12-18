@@ -339,6 +339,15 @@ public final class ClientApplet extends Applet {
     }
   }
 
+  // F-01 helpers: the converter rejects a branch while operands are pending.
+  private static short intIsExpected(int value) {
+    return value == 0x22345678 ? (short) 1 : (short) 2;
+  }
+
+  private static short refKind(Shareable value) {
+    return value == null ? (short) 1 : (short) 2;
+  }
+
   private static final byte[] SIBLING_AID = {
     (byte) 0xA0, 0x00, 0x00, 0x01, 0x51, 0x00, 0x00, 0x04, 0x02
   };
@@ -1188,6 +1197,12 @@ public final class ClientApplet extends Applet {
     } else if (buffer[1] == 0x5F) {
       // Call the sibling applet of this package through its Shareable object.
       result = callSibling(buffer[3]);
+    } else if (buffer[1] == 0x5B) {
+      // F-01 int variant: 0x7F00 stays pending on this frame during the callback.
+      result = (short) (0x7F00 - intIsExpected(0x10000000 + ((Echo) shareable).bounceInt((short) 1)));
+    } else if (buffer[1] == 0x5C) {
+      // F-01 reference variant: 0x7F00 stays pending below a returned reference.
+      result = (short) (0x7F00 - refKind(((Echo) shareable).bounceRef((short) 1)));
     } else if (buffer[1] == 0x5D) {
       // F-01: 0x7F00 stays pending on this frame while the service calls back
       // into this context. A nested return that leaks an operand onto this

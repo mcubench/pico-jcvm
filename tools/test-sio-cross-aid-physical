@@ -178,6 +178,8 @@ if [[ "${SIO_CROSS_AID_NESTED_TEST:-0}" == 1 ]]; then
     'F-01 callback into a package already on the call stack returns its result' 805E000100 6F539000 \
     'F-01 nested callback leaves the suspended caller operand stack unchanged' 805D000000 0FAD9000 \
     'Repeat the operand-stack check' 805D000000 0FAD9000 \
+    'F-01 int returned by a nested callback leaves the caller operand stack unchanged' 805B000000 7EFF9000 \
+    'F-01 reference returned by a nested callback leaves the caller operand stack unchanged' 805C000000 7EFE9000 \
     'Same-package sibling lookup returns a Shareable' 805F000100 6F719000 \
     'Same-package sibling SIO call through the proxy completes' 805F000200 6C029000 \
     >"${build_dir}/physical-nested.tsv"

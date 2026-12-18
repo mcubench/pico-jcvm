@@ -2,6 +2,7 @@ package sio.client;
 
 import javacard.framework.AID;
 import javacard.framework.JCSystem;
+import javacard.framework.Shareable;
 import sio.contract.Echo;
 
 /** RV-20261106-02: the sibling's shareable object, kept apart from the applet
@@ -17,5 +18,13 @@ public final class ClientEcho implements Echo {
       return (short) (0x6C00 | (bytes[8] & 0x0F));
     }
     return (short) 0x6F53;
+  }
+
+  public int bounceInt(short depth) {
+    return 0x12345678;
+  }
+
+  public Shareable bounceRef(short depth) {
+    return this;
   }
 }

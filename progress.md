@@ -51408,3 +51408,11 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Change: new mode `SIO_CROSS_AID_NESTED_TEST=1` in `tools/test-sio-cross-aid-physical` (creates the sibling instance `A00000015100000402`, replays the VPCD nested-callback vectors including INS `5D`, and deletes the sibling in cleanup).
 - Result: `SIO_PHYSICAL:NESTED_PASS`, `APDU:SUMMARY pass=8 fail=0`, `SIO_PHYSICAL:CLEANUP result=PASS` (log `artifacts/logs/sio-cross-aid-physical-20261217T144020Z.log`). INS `5D` returned `0FAD9000` twice; `805E0001` returned `6F539000`.
 - Not done: no run with the fix reverted on hardware (red control is emulator-only), no power-removal or empty-card acceptance, no sync_bytes/journal_bytes measurement (no persistence change), one token only, no independent review. The token still holds the normal `max_crypto` image with the fixtures removed.
+
+## 2026-12-18 F-01 int and reference nested-return variants
+
+- Step-Id: `20261218-0845-f01-int-ref`
+- Model: Sonnet 5.5
+- Change: `Echo` gained `int bounceInt(short)` and `Shareable bounceRef(short)` (client `ClientEcho` and the service implement them; the service calls back into the suspended client context). New client INS `5B` (`0x7F00 - intIsExpected(0x10000000 + bounceInt(1))`, expects `7EFF9000`) and `5C` (`0x7F00 - refKind(bounceRef(1))`, expects `7EFE9000`). Helpers are static methods because the CAP converter rejects a branch while operands are pending. Cases added to the VPCD nested mode and to `SIO_CROSS_AID_NESTED_TEST=1` in `tools/test-sio-cross-aid-physical`.
+- Validation: VPCD nested mode `pass=12 fail=0` (default 21/0, dup_x 1/0). With `isRootFrame()` restored, each new case fails with `6F00` (run separately). Hardware: token 22A9DEAAA3D09795, reader `... (22A9DEAAA3D09795) 03 00`, normal `max_crypto` image from the earlier F-01 cycle (sha `7c635bea…99c4`, firmware unchanged), `APDU:SUMMARY pass=10 fail=0`, `NESTED_PASS`, `CLEANUP result=PASS` (log `artifacts/logs/sio-cross-aid-physical-20261218T084032Z.log`).
+- Not done: exceptional nested return, RMI-path regression, hardware red control, independent review, one token only.

@@ -561,6 +561,24 @@ public final class ServiceApplet extends Applet implements Probe, Echo {
     return peer.bounce((short) (depth - 1));
   }
 
+  private Echo clientPeer() {
+    AID sibling = JCSystem.lookupAID(CLIENT_SIBLING_AID, (short) 0,
+                                     (byte) CLIENT_SIBLING_AID.length);
+    return sibling == null ? null
+        : (Echo) JCSystem.getAppletShareableInterfaceObject(sibling, (byte) 0x5C);
+  }
+
+  // F-01: int and reference returns of a callback into the suspended client.
+  public int bounceInt(short depth) {
+    Echo peer = clientPeer();
+    return peer == null ? 0x6F520000 : peer.bounceInt(depth);
+  }
+
+  public Shareable bounceRef(short depth) {
+    Echo peer = clientPeer();
+    return peer == null ? null : peer.bounceRef(depth);
+  }
+
   // C12-09: call the retained, library-implemented client Shareable back with
   // the client's array. (Acquiring it here would return null, as the client is
   // on the call stack.) The library frame compares the argument with a
