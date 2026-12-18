@@ -51513,3 +51513,9 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: evidence and code are both in history; the per-commit record pairing is broken for three commits.
 - Decision: none beyond disclosure in the handoff and final report.
 - Artifacts/logs: none.
+
+## 2026-12-18 Archive both review reports (1 min)
+
+- Step-Id: `20261218-1749-review-reports`
+- Added the Opus assessment of the Mythos 5.2 architecture review and the December 18 daily review unchanged.
+- Validation passed with `git diff --cached --check` and `./tools/security-requirements check`. Documentation only.
