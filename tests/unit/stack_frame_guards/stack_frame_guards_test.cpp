@@ -71,8 +71,78 @@ void entry_argument_count_cases() {
         "reference and int overflow a two-argument method");
 }
 
+// F-01 follow-up (daily review 2026-12-18): the RMI dispatcher reads the
+// root-return slot and must get only the kind it asks for, and a reference
+// only when it is current or global (the former pop_Reference gate).
+void root_return_checked_read_cases() {
+  using Kind = jcvm::Stack::ReturnKind;
+  uint32_t value = 0xA5A5;
+  jcvm::Stack none;
+  check(!none.getRootReturnValueOfKind(Kind::Short, value) && value == 0xA5A5,
+        "F-01 RMI root read refuses when no result was saved");
+
+  jcvm::Stack void_return;
+  void_return.setRootReturnValue(0, Kind::Void);
+  check(void_return.getRootReturnValueOfKind(Kind::Void, value) &&
+            !void_return.getRootReturnValueOfKind(Kind::Short, value),
+        "F-01 RMI root read: a void result is not a short");
+
+  jcvm::Stack short_return;
+  short_return.setRootReturnValue(0x1234, Kind::Short);
+  value = 0;
+  check(!short_return.getRootReturnValueOfKind(Kind::Int, value) &&
+            value == 0 &&
+            short_return.getRootReturnValueOfKind(Kind::Short, value) &&
+            value == 0x1234,
+        "F-01 RMI root read: a short result is not an int");
+
+  jcvm::Stack int_return;
+  int_return.setRootReturnValue(0x12345678, Kind::Int);
+  check(!int_return.getRootReturnValueOfKind(Kind::Short, value) &&
+            int_return.getRootReturnValueOfKind(Kind::Int, value) &&
+            value == 0x12345678,
+        "F-01 RMI root read: an int result is not a short");
+
+  jcvm::Stack reference_return;
+  reference_return.setRootReferenceReturnValue(jcvm::jref_t(0x0123));
+  jcvm::jref_t reference;
+  check(!reference_return.getRootReturnValueOfKind(Kind::Short, value) &&
+            !reference_return.getRootReturnValueOfKind(Kind::Reference,
+                                                       value) &&
+            reference_return.getRootCurrentReferenceReturnValue(reference) &&
+            reference.compact() == 0x0123,
+        "F-01 RMI root read: a current reference is not a scalar");
+
+  jcvm::Stack scalar_as_reference;
+  scalar_as_reference.setRootReturnValue(0x0123, Kind::Short);
+  check(!scalar_as_reference.getRootCurrentReferenceReturnValue(reference),
+        "F-01 RMI root read: a short result is not a reference");
+
+  jcvm::Stack foreign;
+  foreign.setRootReferenceReturnValue(
+      jcvm::Stack::ReferenceValue{jcvm::jref_t(0x0123), 57});
+  jcvm::Stack::ReferenceValue raw{};
+  check(foreign.getRootReferenceReturnValue(raw) && raw.owner == 57 &&
+            !foreign.getRootCurrentReferenceReturnValue(reference),
+        "F-01 RMI root read refuses a foreign-owned reference");
+
+  jcvm::Stack global;
+  global.setRootReferenceReturnValue(jcvm::Stack::ReferenceValue{
+      jcvm::jref_t(0x0123), jcvm::Stack::kGlobalReferenceOwner});
+  check(global.getRootCurrentReferenceReturnValue(reference),
+        "F-01 RMI root read accepts a global reference");
+
+  jcvm::Stack foreign_null;
+  foreign_null.setRootReferenceReturnValue(
+      jcvm::Stack::ReferenceValue{jcvm::jref_t(), 57});
+  check(foreign_null.getRootCurrentReferenceReturnValue(reference) &&
+            reference.isNullPointer(),
+        "F-01 RMI root read accepts null whatever its owner tag");
+}
+
 int main() {
   entry_argument_count_cases();
+  root_return_checked_read_cases();
   // #4: return addresses saved by jsr share one budget across live frames,
   // so nested frames cannot multiply the per-frame limit of 256.
   {

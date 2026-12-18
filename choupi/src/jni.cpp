@@ -1446,24 +1446,46 @@ jshort_t runtime_RuntimeBridge_processRemoteInvoke(
       return 4;
     }
 
+    // F-01 follow-up (daily review 2026-12-18): the result is read from the
+    // root-return slot, not popped. Require the kind the remote signature
+    // declares and, for references, a current or global owner (the gates the
+    // former pop_Byte/pop_Short/pop_Int/pop_Reference applied). Without a
+    // Descriptor the interpreter cannot check the declared return, so this is
+    // the only check left for a mismatched body.
     uint32_t return_value = 0;
     uint8_t return_width = 0;
     Stack &stack = context.getStack();
     switch (return_type) {
     case 1:
+      if (!stack.getRootReturnValueOfKind(Stack::ReturnKind::Void,
+                                          return_value)) {
+        return write_error(0x0005);
+      }
+      return_value = 0;
       break;
     case 2:
     case 3:
-      return_value = static_cast<uint8_t>(stack.getRootReturnValue());
+      if (!stack.getRootReturnValueOfKind(Stack::ReturnKind::Short,
+                                          return_value)) {
+        return write_error(0x0005);
+      }
+      return_value = static_cast<uint8_t>(return_value);
       return_width = 1;
       break;
     case 4:
-      return_value = static_cast<uint16_t>(stack.getRootReturnValue());
+      if (!stack.getRootReturnValueOfKind(Stack::ReturnKind::Short,
+                                          return_value)) {
+        return write_error(0x0005);
+      }
+      return_value = static_cast<uint16_t>(return_value);
       return_width = 2;
       break;
     case 5:
 #ifdef JCVM_INT_SUPPORTED
-      return_value = static_cast<uint32_t>(stack.getRootReturnValue());
+      if (!stack.getRootReturnValueOfKind(Stack::ReturnKind::Int,
+                                          return_value)) {
+        return write_error(0x0005);
+      }
       return_width = 4;
 #else
       return write_error(0x0003);
@@ -1471,7 +1493,7 @@ jshort_t runtime_RuntimeBridge_processRemoteInvoke(
       break;
     case 6: {
       jref_t reference;
-      if (!stack.getRootReferenceReturnValue(reference)) {
+      if (!stack.getRootCurrentReferenceReturnValue(reference)) {
         return write_error(0x0005);
       }
       if (reference.isNullPointer()) {
@@ -1549,7 +1571,7 @@ jshort_t runtime_RuntimeBridge_processRemoteInvoke(
     case 0x0c:
     case 0x0d: {
       jref_t reference;
-      if (!stack.getRootReferenceReturnValue(reference)) {
+      if (!stack.getRootCurrentReferenceReturnValue(reference)) {
         return write_error(0x0005);
       }
       if (reference.isNullPointer()) {

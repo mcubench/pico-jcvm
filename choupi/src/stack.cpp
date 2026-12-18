@@ -320,6 +320,31 @@ bool Stack::getRootReferenceReturnValue(ReferenceValue &value) const noexcept {
   return true;
 }
 
+bool Stack::getRootReturnValueOfKind(const ReturnKind kind,
+                                     uint32_t &value) const noexcept {
+  if (!this->root_return_value_available || this->root_return_kind != kind ||
+      kind == ReturnKind::Reference || kind == ReturnKind::None) {
+    return false;
+  }
+  value = this->root_return_value;
+  return true;
+}
+
+bool Stack::getRootCurrentReferenceReturnValue(jref_t &value) const noexcept {
+  ReferenceValue saved{};
+  if (this->root_return_kind != ReturnKind::Reference ||
+      !this->getRootReferenceReturnValue(saved)) {
+    return false;
+  }
+  if (!saved.reference.isNullPointer() &&
+      saved.owner != kCurrentReferenceOwner &&
+      saved.owner != kGlobalReferenceOwner) {
+    return false;
+  }
+  value = saved.reference;
+  return true;
+}
+
 /**
  * Pushing a byte to the operand stack
  *

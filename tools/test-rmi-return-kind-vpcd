@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# F-01 follow-up (daily review 2026-12-18, Medium): the RMI dispatcher in
+# jni.cpp reads the interpreter's root-return slot. It must marshal only a
+# result whose saved kind matches the remote signature. A void, a short or a
+# reference returned for a different declared kind is refused with the
+# controlled RMI error 99 0005 instead of being serialized as a success.
+#
+# The fixture drops the Descriptor (as a plain GlobalPlatformPro LOAD does),
+# so the interpreter's declared-return check cannot see the mismatch and only
+# the dispatcher can refuse it. See RMI_ARRAY_RETURN_PATCH in
+# tools/build-rmi-array-fixture.
+#
+# INV-07/18/22, SEC_INV_004/005/014/015.
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
+log_dir="${repo_root}/artifacts/logs"
+mkdir -p "${log_dir}"
+
+if [[ "${RMI_RETURN_KIND_SKIP_BUILD:-0}" != 1 ]]; then
+  CHOUPI_ENABLE_TELEMETRY=OFF "${repo_root}/tools/build-pc" \
+    > "${log_dir}/build-pc-rmi-return-kind-${timestamp}.log" 2>&1
+fi
+RMI_ARRAY_RETURN_PATCH=1 "${repo_root}/tools/build-rmi-array-fixture" \
+  > "${log_dir}/rmi-return-kind-fixture-${timestamp}.log"
+
+log="${log_dir}/rmi-return-kind-vpcd-${timestamp}.log"
+# Object 0001 is the applet's initial CounterImpl. Hashes: add 7C38,
+# value 2661 (patched: void), allocationPressure 1789 (patched: reference),
+# wide BD52 (patched: short), child 967E (patched: short).
+PICO_JCVM_HEAP_GC=1 "${repo_root}/tools/test-pc-vpcd-applet" \
+  --passes 1 \
+  --cap-code "${repo_root}/build/tests/fixtures/rmi-array-return-patch/rmi-fixture-load-code.bin" \
+  --applet-aid A00000015100000101 \
+  --package-id 63 \
+  --apdu 803802020600017C38000300 \
+  --expect-apdu-response 8100039000 \
+  --apdu 80380202040001266100 \
+  --expect-apdu-response 9900059000 \
+  --apdu 80380202040001178900 \
+  --expect-apdu-response 9900059000 \
+  --apdu 80380202040001BD5200 \
+  --expect-apdu-response 9900059000 \
+  --apdu 80380202040001967E00 \
+  --expect-apdu-response 9900059000 \
+  --apdu 803802020600017C38000300 \
+  --expect-apdu-response 8100069000 \
+  --log "${log}" 2>&1 | tee "${log}.host"
+status="${PIPESTATUS[0]}"
+if [[ "${status}" == 0 ]]; then
+  printf 'RMI_RETURN_KIND:PASS log=%s\n' "${log}"
+else
+  printf 'RMI_RETURN_KIND:FAIL status=%s log=%s\n' "${status}" "${log}"
+fi
+exit "${status}"

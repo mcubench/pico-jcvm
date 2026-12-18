@@ -220,6 +220,12 @@ public:
   uint32_t getRootReturnValue() const noexcept;
   bool getRootReferenceReturnValue(jref_t &value) const noexcept;
   bool getRootReferenceReturnValue(ReferenceValue &value) const noexcept;
+  /// Checked reads for a native consumer that marshals the root result (the
+  /// RMI dispatcher). The saved kind must equal `kind`; a reference must be
+  /// owned by the current context or be global, the same gate as
+  /// pop_Reference. Both fail without changing `value` otherwise.
+  bool getRootReturnValueOfKind(ReturnKind kind, uint32_t &value) const noexcept;
+  bool getRootCurrentReferenceReturnValue(jref_t &value) const noexcept;
 
   // Pushing a byte to the operand stack
   void push_Byte(const jbyte_t value);

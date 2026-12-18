@@ -1,9 +1,22 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# RMI_ARRAY_RETURN_PATCH=1 (F-01 review 2026-12-18) builds a malformed variant
+# in build/tests/fixtures/rmi-array-return-patch. Remote method bodies return
+# a kind other than the remote signature declares. The Descriptor is dropped,
+# as a plain GlobalPlatformPro LOAD does, so the interpreter's declared-return
+# check cannot see the mismatch:
+#   value()S              -> return (void)
+#   allocationPressure()S -> aload_0; areturn (a reference)
+#   wide()I               -> sspush 4660; sreturn (a short)
+#   child()Counter        -> sspush 1; sreturn (a short)
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 source_dir="${repo_root}/tests/fixtures/local/rmi_array_fixture"
+return_patch="${RMI_ARRAY_RETURN_PATCH:-0}"
 build_dir="${repo_root}/build/tests/fixtures/rmi-array-fixture"
+if [[ "${return_patch}" == 1 ]]; then
+  build_dir="${repo_root}/build/tests/fixtures/rmi-array-return-patch"
+fi
 kit="$("${repo_root}/tools/fixture-path" toolchain.jc305)"
 java8_home="${JAVA8_HOME:-${repo_root}/.local-toolchain/java8}"
 
@@ -46,20 +59,58 @@ EOF_ANT
 JAVA_HOME="${java8_home}" "${repo_root}/tools/env" ant \
   -f "${build_dir}/build.xml" > "${build_dir}/build.log" 2>&1
 
+if [[ "${return_patch}" == 1 ]]; then
+  python3 - "${build_dir}/output/rmi/fixture/javacard/fixture.jca" <<'PY'
+import re
+import sys
+from pathlib import Path
+
+path = Path(sys.argv[1])
+text = path.read_text()
+bodies = {
+    r"value\(\)S": ("return;",),
+    r"allocationPressure\(\)S": ("aload_0;", "areturn;"),
+    r"wide\(\)I": ("sspush 4660;", "sreturn;"),
+    r"child\(\)Lrmi/fixture/Counter;": ("sspush 1;", "sreturn;"),
+}
+for name, code in bodies.items():
+    # Only the CounterImpl method has a body; the interface header is
+    # `.method public abstract .remote`.
+    method = re.compile(
+        r"(?P<header>\.method public \.remote\s+" + name + r"[^\n]*\{)"
+        r"(?P<body>.*?)(?P<close>^\s*\})", re.MULTILINE | re.DOTALL)
+    matches = list(method.finditer(text))
+    if len(matches) != 1:
+        raise SystemExit(f"JCA implementation not found exactly once: {name}")
+    match = matches[0]
+    lines = ["", "\t\t\t.stack 1;", "\t\t\t.locals 0;", "",
+             "\t\t\t\tL0:\t" + code[0]]
+    lines += ["\t\t\t\t\t" + op for op in code[1:]]
+    text = (text[:match.start("body")] + "\n".join(lines) + "\n" +
+            text[match.end("body"):])
+path.write_text(text)
+print(f"RMI_RETURN_PATCH_JCA:PASS methods={len(bodies)}")
+PY
+fi
+
 "${repo_root}/tools/env" java \
   -cp "${kit}/lib/tools.jar" com.sun.javacard.jcasm.cap.Main \
   -nobanner -o "${build_dir}/output/fixture.cap" \
   "${build_dir}/output/rmi/fixture/javacard/fixture.jca" \
   > "${build_dir}/capgen.log" 2>&1
 
+RMI_ARRAY_NO_DESCRIPTOR="${return_patch}" \
 python3 - "${build_dir}/output/fixture.cap" "${build_dir}/rmi-fixture-load-code.bin" \
   "${build_dir}/Class.cap" <<'PY'
+import os
 import sys
 from zipfile import ZipFile
 
 source, load_target, class_target = sys.argv[1:]
 components = ("Header", "Directory", "Applet", "Import", "ConstantPool",
               "Class", "Method", "StaticField", "RefLocation", "Descriptor")
+if os.environ.get("RMI_ARRAY_NO_DESCRIPTOR") == "1":
+    components = components[:-1]
 with ZipFile(source) as cap:
     chunks = []
     for component in components:
