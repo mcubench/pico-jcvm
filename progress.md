@@ -51538,3 +51538,12 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Long run: three support passes (about 3 h) mirror the rc1 acceptance precedent; pass criteria rc 0 for every compare/PQC check and ISD-only state; stop on first flash/install failure. No faster route gives clean-flash parity on the exact image.
 - Result: Linux candidate evidence complete on one token. Open: Windows campaign, power-removal decision (firmware changed; user decides), independent review of F-01 return-kind, C12-09 and H1 fixes, sign-off. Token 07E7 left on the candidate empty-card image, ISD only. `build/arm` in the main checkout now holds a `c613413b` rebuild (image `ed0d6209…`), not the candidate.
 - Status: awaiting independent review.
+
+## 2026-12-18 Fill the F-01 candidate placeholder in the v0.4 notes
+
+- Step-Id: `20261218-2015-notes-f01-candidate`
+- Task: TODO_v0.4_finalization.md A4 follow-up
+- When: '2026-12-18 20:15' - '2026-12-18 20:17'
+- Model: `Opus 5.5`
+- Change: the F-01 known-limits entry kept a "fill after phase B" comment; it now cites the `sio-nested-physical` pass on `07E74C5D7A038DEC` from `20261218-1800-candidate-29377f05`.
+- Validation: `grep -c "CANDIDATE: fill" RELEASE_NOTES_v0.4.md` is 0. Documentation only.
