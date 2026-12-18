@@ -1,8 +1,8 @@
 # Pico 2 JCVM development progress
 
-**2026-10-09 to 2026-12-12 · 65 calendar days · 4,218 Git commits.**
+**2026-10-09 to 2026-12-18 · 71 calendar days · 4,662 Git commits.**
 
-Commit mix by primary category is 533 implementation, 231 fix, 291 debugging, 658 testing, 2,332 documentation, 173 maintenance. The progress log contains 1,903 unique task records with recorded minutes and 1,125 with no usable duration. The validation log identifies 720 simulator and 572 local physical-token test records. A record can appear in both testing totals.
+Commit mix by primary category is 609 implementation, 247 fix, 293 debugging, 752 testing, 2,564 documentation, 197 maintenance. The progress log contains 1,976 unique task records with recorded minutes and 1,319 with no usable duration. The validation log identifies 780 simulator and 653 local physical-token test records. A record can appear in both testing totals.
 
 ## Milestones
 
@@ -13,7 +13,8 @@ Draw arrows from start to end. An empty end date denotes an ongoing phase. Use t
 | 2026-10-09 | 2026-11-05 | Initial functional implementation | `v0.1` · `77cc73d35a54` |
 | 2026-11-05 | 2026-11-24 | Improved stability and garbage collection | `v0.2` · `03506787549a` · [release notes](../RELEASE_NOTES_v0.2.md) |
 | 2026-11-24 | 2026-11-29 | PQC cryptography and Java Card 3.2 preview | `46e8316a` (backend), `85342a92` (specification), `v0.3` · `c6445d7dbae6` · [release notes](../RELEASE_NOTES_v0.3.md) |
-| 2026-12-06 |  | Security-focused review (kimi-k3) and fixes | [Kimi review](review_kimi_20261205.md), [aggregation](review_claude_kimi_glm53_aggregated_20261206.md), `95cbbe21` |
+| 2026-11-30 | 2026-12-05 | Post-v0.3 security review and regression testing | `a0fcc8ee` (card locking), `aed227a8` (cipher keys), `db8f2d1b` (transaction recovery), `74ffed7d` (key ownership) |
+| 2026-12-06 |  | Security-focused review (kimi-k3 and Mythos 5.2) and fixes | [Kimi review](review_kimi_20261205.md), [Mythos 5.2 review](reviews/review_rt_mythos5.2_20261215.md), [aggregation](review_claude_kimi_glm53_aggregated_20261206.md), `95cbbe21` |
 
 ## External Windows testing
 
@@ -98,7 +99,13 @@ Stack the six categories and use Total in the tooltip. Use Month start for dashe
 | 2026-12-09 |  | 14 | 4 | 1 | 0 | 3 | 5 | 1 |
 | 2026-12-10 |  | 59 | 9 | 3 | 1 | 20 | 26 | 0 |
 | 2026-12-11 |  | 114 | 9 | 4 | 1 | 61 | 37 | 2 |
-| 2026-12-12 |  | 103 | 15 | 3 | 3 | 38 | 42 | 2 |
+| 2026-12-12 |  | 154 | 20 | 7 | 4 | 47 | 67 | 9 |
+| 2026-12-13 |  | 180 | 40 | 7 | 0 | 46 | 74 | 13 |
+| 2026-12-14 |  | 103 | 21 | 2 | 0 | 17 | 62 | 1 |
+| 2026-12-15 |  | 80 | 10 | 1 | 1 | 18 | 47 | 3 |
+| 2026-12-16 |  | 23 | 0 | 1 | 0 | 1 | 21 | 0 |
+| 2026-12-17 |  | 5 | 0 | 1 | 0 | 1 | 3 | 0 |
+| 2026-12-18 |  | 2 | 0 | 0 | 0 | 2 | 0 | 0 |
 
 ## Daily work and local testing
 
@@ -170,106 +177,112 @@ Dates use the progress heading. Minutes sum recorded task durations, including h
 | 2026-12-09 | 14 | 1 | 13 | 62 | 4 | 3 |
 | 2026-12-10 | 60 | 49 | 11 | 390 | 6 | 15 |
 | 2026-12-11 | 94 | 78 | 16 | 613 | 41 | 35 |
-| 2026-12-12 | 77 | 76 | 1 | 524 | 17 | 26 |
+| 2026-12-12 | 111 | 96 | 15 | 1149 | 26 | 38 |
+| 2026-12-13 | 116 | 44 | 72 | 786 | 22 | 34 |
+| 2026-12-14 | 88 | 0 | 88 |  | 27 | 29 |
+| 2026-12-15 | 1 | 0 | 1 |  | 0 | 0 |
+| 2026-12-16 | 22 | 8 | 14 | 52 | 0 | 4 |
+| 2026-12-17 | 4 | 1 | 3 | 4 | 0 | 0 |
+| 2026-12-18 | 2 | 0 | 2 |  | 2 | 2 |
 
 ## Model periods
 
-Use one lane for the shared Claude + GPT label and separate version lanes within Claude, GPT, and Open-weight Kimi. Dates are inclusive. Overlapping rows can be shown concurrently. October 9–13 has one user-supplied label, with no per-commit attribution. Through November 9, planning and review point to that same pair, and implementation and fixes point to GPT5.6-Luna. Other unclassified observations from October 14 through November 10 are assigned to GPT5.6-Luna. Explicit progress and commit labels take precedence. Counts represent distinct progress steps plus trailer-labeled commits with no linked step. The Kimi review observation on December 6 is sourced from the review linked in Milestones. The supplied period has no observation count.
+Use one lane for the shared Claude + GPT label and separate version lanes within Claude, GPT, and Open-weight. Dates are inclusive. Overlapping rows can be shown concurrently. October 9–13 has one user-supplied label, with no per-commit attribution. Through November 9, planning and review point to that same pair, and implementation and fixes point to GPT-5.6-Luna. Other unclassified observations from October 14 through November 10 are assigned to GPT-5.6-Luna. Explicit progress and commit labels take precedence. Counts represent distinct progress steps plus trailer-labeled commits with no linked step. The December 6 Kimi and December 15 Mythos observations are sourced from the reviews linked in Milestones. The supplied period has no observation count.
 
 | Start | End | Family | Model | Attribution | Observations |
 | --- | --- | --- | --- | --- | --- |
-| 2026-10-09 | 2026-10-13 | Claude + GPT | GPT6-sol + Claude Opus 5.4 | Supplied |  |
-| 2026-10-14 | 2026-11-10 | GPT | GPT5.6-Luna | Inferred | 1348 |
-| 2026-10-14 | 2026-10-14 | Claude + GPT | GPT6-sol + Claude Opus 5.4 | Inferred | 1 |
-| 2026-10-17 | 2026-10-17 | Claude + GPT | GPT6-sol + Claude Opus 5.4 | Inferred | 1 |
-| 2026-10-19 | 2026-10-19 | Claude + GPT | GPT6-sol + Claude Opus 5.4 | Inferred | 1 |
-| 2026-10-21 | 2026-10-23 | Claude + GPT | GPT6-sol + Claude Opus 5.4 | Inferred | 3 |
-| 2026-10-30 | 2026-11-03 | Claude + GPT | GPT6-sol + Claude Opus 5.4 | Inferred | 8 |
-| 2026-11-05 | 2026-11-08 | Claude + GPT | GPT6-sol + Claude Opus 5.4 | Inferred | 18 |
+| 2026-10-09 | 2026-10-13 | Claude + GPT | GPT-6-sol + Claude Opus 5.4 | Supplied |  |
+| 2026-10-14 | 2026-11-10 | GPT | GPT-5.6-Luna | Inferred | 1348 |
+| 2026-10-14 | 2026-10-14 | Claude + GPT | GPT-6-sol + Claude Opus 5.4 | Inferred | 1 |
+| 2026-10-17 | 2026-10-17 | Claude + GPT | GPT-6-sol + Claude Opus 5.4 | Inferred | 1 |
+| 2026-10-19 | 2026-10-19 | Claude + GPT | GPT-6-sol + Claude Opus 5.4 | Inferred | 1 |
+| 2026-10-21 | 2026-10-23 | Claude + GPT | GPT-6-sol + Claude Opus 5.4 | Inferred | 3 |
+| 2026-10-30 | 2026-11-03 | Claude + GPT | GPT-6-sol + Claude Opus 5.4 | Inferred | 8 |
+| 2026-11-05 | 2026-11-08 | Claude + GPT | GPT-6-sol + Claude Opus 5.4 | Inferred | 18 |
 | 2026-11-10 | 2026-11-10 | Claude | Claude Opus 5.5 | Logged | 1 |
 | 2026-11-13 | 2026-11-15 | Claude | Claude Opus 5.5 | Logged | 14 |
 | 2026-11-17 | 2026-11-21 | Claude | Claude Opus 5.5 | Logged | 114 |
 | 2026-11-23 | 2026-12-02 | Claude | Claude Opus 5.5 | Logged | 275 |
 | 2026-12-08 | 2026-12-12 | Claude | Claude Opus 5.5 | Logged | 208 |
-| 2026-11-11 | 2026-11-12 | GPT | GPT-6 | Logged | 70 |
-| 2026-11-14 | 2026-11-15 | GPT | GPT-6 | Logged | 54 |
+| 2026-12-15 | 2026-12-15 | Claude | Claude Opus 5.5 | Logged | 1 |
+| 2026-11-11 | 2026-11-15 | GPT | GPT-6 | Logged | 198 |
+| 2026-11-17 | 2026-11-18 | GPT | GPT-6 | Logged | 34 |
 | 2026-11-21 | 2026-11-24 | GPT | GPT-6 | Logged | 62 |
 | 2026-11-26 | 2026-11-29 | GPT | GPT-6 | Logged | 99 |
 | 2026-12-01 | 2026-12-05 | GPT | GPT-6 | Logged | 330 |
-| 2026-12-08 | 2026-12-09 | GPT | GPT-6 | Logged | 2 |
-| 2026-12-11 | 2026-12-12 | GPT | GPT-6 | Logged | 81 |
-| 2026-11-12 | 2026-11-14 | GPT | GPT-6 (Codex) | Logged | 74 |
-| 2026-11-17 | 2026-11-18 | GPT | GPT-6 (Codex) | Logged | 34 |
-| 2026-12-10 | 2026-12-10 | GPT | GPT-6 (Codex) | Logged | 3 |
-| 2026-11-12 | 2026-11-12 | GPT | GPT-6.1 (Codex) | Logged | 45 |
+| 2026-12-08 | 2026-12-13 | GPT | GPT-6 | Logged | 159 |
+| 2026-12-16 | 2026-12-17 | GPT | GPT-6 | Logged | 14 |
+| 2026-11-12 | 2026-11-12 | GPT | GPT-6.1 | Logged | 45 |
 | 2026-11-12 | 2026-11-12 | GPT | GPT-6.1-sol | Logged | 2 |
 | 2026-11-14 | 2026-11-17 | GPT | GPT-6.1-sol | Logged | 59 |
 | 2026-11-17 | 2026-11-17 | Claude | Claude Sonnet 5.5 | Logged | 30 |
 | 2026-11-23 | 2026-11-24 | Claude | Claude Sonnet 5.5 | Logged | 4 |
 | 2026-12-06 | 2026-12-09 | Claude | Claude Sonnet 5.5 | Logged | 33 |
+| 2026-12-13 | 2026-12-18 | Claude | Claude Sonnet 5.5 | Logged | 215 |
 | 2026-11-30 | 2026-11-30 | GPT | GPT-6.2 | Logged | 10 |
 | 2026-12-04 | 2026-12-04 | Unknown | Unknown | Unknown | 1 |
-| 2026-12-06 | 2026-12-06 | Open-weight Kimi | Kimi | Review document | 1 |
-| 2026-12-08 | 2026-12-09 | Open-weight Kimi | Kimi | Logged | 4 |
+| 2026-12-06 | 2026-12-06 | Open-weight | Kimi-k3 | Review document | 1 |
+| 2026-12-08 | 2026-12-09 | Open-weight | Kimi-k3 | Logged | 4 |
+| 2026-12-12 | 2026-12-13 | Open-weight | Kimi-k3 | Logged | 98 |
+| 2026-12-15 | 2026-12-15 | Claude | Claude Mythos 5.2 | Review document | 1 |
+| 2026-12-16 | 2026-12-16 | Claude | Claude Mythos 5.2 | Logged | 1 |
 
 ## Daily model observations
 
 | Date | Family | Model | Attribution | Observations |
 | --- | --- | --- | --- | --- |
-| 2026-10-14 | GPT | GPT5.6-Luna | Inferred | 48 |
-| 2026-10-14 | Claude + GPT | GPT6-sol + Claude Opus 5.4 | Inferred | 1 |
-| 2026-10-15 | GPT | GPT5.6-Luna | Inferred | 37 |
-| 2026-10-16 | GPT | GPT5.6-Luna | Inferred | 45 |
-| 2026-10-17 | GPT | GPT5.6-Luna | Inferred | 34 |
-| 2026-10-17 | Claude + GPT | GPT6-sol + Claude Opus 5.4 | Inferred | 1 |
-| 2026-10-18 | GPT | GPT5.6-Luna | Inferred | 42 |
-| 2026-10-19 | GPT | GPT5.6-Luna | Inferred | 44 |
-| 2026-10-19 | Claude + GPT | GPT6-sol + Claude Opus 5.4 | Inferred | 1 |
-| 2026-10-20 | GPT | GPT5.6-Luna | Inferred | 22 |
-| 2026-10-21 | GPT | GPT5.6-Luna | Inferred | 59 |
-| 2026-10-21 | Claude + GPT | GPT6-sol + Claude Opus 5.4 | Inferred | 1 |
-| 2026-10-22 | GPT | GPT5.6-Luna | Inferred | 77 |
-| 2026-10-22 | Claude + GPT | GPT6-sol + Claude Opus 5.4 | Inferred | 1 |
-| 2026-10-23 | GPT | GPT5.6-Luna | Inferred | 25 |
-| 2026-10-23 | Claude + GPT | GPT6-sol + Claude Opus 5.4 | Inferred | 1 |
-| 2026-10-24 | GPT | GPT5.6-Luna | Inferred | 25 |
-| 2026-10-25 | GPT | GPT5.6-Luna | Inferred | 70 |
-| 2026-10-26 | GPT | GPT5.6-Luna | Inferred | 16 |
-| 2026-10-27 | GPT | GPT5.6-Luna | Inferred | 32 |
-| 2026-10-28 | GPT | GPT5.6-Luna | Inferred | 9 |
-| 2026-10-29 | GPT | GPT5.6-Luna | Inferred | 39 |
-| 2026-10-30 | GPT | GPT5.6-Luna | Inferred | 98 |
-| 2026-10-30 | Claude + GPT | GPT6-sol + Claude Opus 5.4 | Inferred | 1 |
-| 2026-10-31 | GPT | GPT5.6-Luna | Inferred | 58 |
-| 2026-10-31 | Claude + GPT | GPT6-sol + Claude Opus 5.4 | Inferred | 1 |
-| 2026-11-01 | GPT | GPT5.6-Luna | Inferred | 55 |
-| 2026-11-01 | Claude + GPT | GPT6-sol + Claude Opus 5.4 | Inferred | 1 |
-| 2026-11-02 | GPT | GPT5.6-Luna | Inferred | 69 |
-| 2026-11-02 | Claude + GPT | GPT6-sol + Claude Opus 5.4 | Inferred | 3 |
-| 2026-11-03 | GPT | GPT5.6-Luna | Inferred | 56 |
-| 2026-11-03 | Claude + GPT | GPT6-sol + Claude Opus 5.4 | Inferred | 2 |
-| 2026-11-04 | GPT | GPT5.6-Luna | Inferred | 43 |
-| 2026-11-05 | GPT | GPT5.6-Luna | Inferred | 39 |
-| 2026-11-05 | Claude + GPT | GPT6-sol + Claude Opus 5.4 | Inferred | 2 |
-| 2026-11-06 | GPT | GPT5.6-Luna | Inferred | 79 |
-| 2026-11-06 | Claude + GPT | GPT6-sol + Claude Opus 5.4 | Inferred | 12 |
-| 2026-11-07 | GPT | GPT5.6-Luna | Inferred | 110 |
-| 2026-11-07 | Claude + GPT | GPT6-sol + Claude Opus 5.4 | Inferred | 2 |
-| 2026-11-08 | GPT | GPT5.6-Luna | Inferred | 65 |
-| 2026-11-08 | Claude + GPT | GPT6-sol + Claude Opus 5.4 | Inferred | 2 |
-| 2026-11-09 | GPT | GPT5.6-Luna | Inferred | 31 |
+| 2026-10-14 | GPT | GPT-5.6-Luna | Inferred | 48 |
+| 2026-10-14 | Claude + GPT | GPT-6-sol + Claude Opus 5.4 | Inferred | 1 |
+| 2026-10-15 | GPT | GPT-5.6-Luna | Inferred | 37 |
+| 2026-10-16 | GPT | GPT-5.6-Luna | Inferred | 45 |
+| 2026-10-17 | GPT | GPT-5.6-Luna | Inferred | 34 |
+| 2026-10-17 | Claude + GPT | GPT-6-sol + Claude Opus 5.4 | Inferred | 1 |
+| 2026-10-18 | GPT | GPT-5.6-Luna | Inferred | 42 |
+| 2026-10-19 | GPT | GPT-5.6-Luna | Inferred | 44 |
+| 2026-10-19 | Claude + GPT | GPT-6-sol + Claude Opus 5.4 | Inferred | 1 |
+| 2026-10-20 | GPT | GPT-5.6-Luna | Inferred | 22 |
+| 2026-10-21 | GPT | GPT-5.6-Luna | Inferred | 59 |
+| 2026-10-21 | Claude + GPT | GPT-6-sol + Claude Opus 5.4 | Inferred | 1 |
+| 2026-10-22 | GPT | GPT-5.6-Luna | Inferred | 77 |
+| 2026-10-22 | Claude + GPT | GPT-6-sol + Claude Opus 5.4 | Inferred | 1 |
+| 2026-10-23 | GPT | GPT-5.6-Luna | Inferred | 25 |
+| 2026-10-23 | Claude + GPT | GPT-6-sol + Claude Opus 5.4 | Inferred | 1 |
+| 2026-10-24 | GPT | GPT-5.6-Luna | Inferred | 25 |
+| 2026-10-25 | GPT | GPT-5.6-Luna | Inferred | 70 |
+| 2026-10-26 | GPT | GPT-5.6-Luna | Inferred | 16 |
+| 2026-10-27 | GPT | GPT-5.6-Luna | Inferred | 32 |
+| 2026-10-28 | GPT | GPT-5.6-Luna | Inferred | 9 |
+| 2026-10-29 | GPT | GPT-5.6-Luna | Inferred | 39 |
+| 2026-10-30 | GPT | GPT-5.6-Luna | Inferred | 98 |
+| 2026-10-30 | Claude + GPT | GPT-6-sol + Claude Opus 5.4 | Inferred | 1 |
+| 2026-10-31 | GPT | GPT-5.6-Luna | Inferred | 58 |
+| 2026-10-31 | Claude + GPT | GPT-6-sol + Claude Opus 5.4 | Inferred | 1 |
+| 2026-11-01 | GPT | GPT-5.6-Luna | Inferred | 55 |
+| 2026-11-01 | Claude + GPT | GPT-6-sol + Claude Opus 5.4 | Inferred | 1 |
+| 2026-11-02 | GPT | GPT-5.6-Luna | Inferred | 69 |
+| 2026-11-02 | Claude + GPT | GPT-6-sol + Claude Opus 5.4 | Inferred | 3 |
+| 2026-11-03 | GPT | GPT-5.6-Luna | Inferred | 56 |
+| 2026-11-03 | Claude + GPT | GPT-6-sol + Claude Opus 5.4 | Inferred | 2 |
+| 2026-11-04 | GPT | GPT-5.6-Luna | Inferred | 43 |
+| 2026-11-05 | GPT | GPT-5.6-Luna | Inferred | 39 |
+| 2026-11-05 | Claude + GPT | GPT-6-sol + Claude Opus 5.4 | Inferred | 2 |
+| 2026-11-06 | GPT | GPT-5.6-Luna | Inferred | 79 |
+| 2026-11-06 | Claude + GPT | GPT-6-sol + Claude Opus 5.4 | Inferred | 12 |
+| 2026-11-07 | GPT | GPT-5.6-Luna | Inferred | 110 |
+| 2026-11-07 | Claude + GPT | GPT-6-sol + Claude Opus 5.4 | Inferred | 2 |
+| 2026-11-08 | GPT | GPT-5.6-Luna | Inferred | 65 |
+| 2026-11-08 | Claude + GPT | GPT-6-sol + Claude Opus 5.4 | Inferred | 2 |
+| 2026-11-09 | GPT | GPT-5.6-Luna | Inferred | 31 |
 | 2026-11-10 | Claude | Claude Opus 5.5 | Logged | 1 |
-| 2026-11-10 | GPT | GPT5.6-Luna | Inferred | 21 |
+| 2026-11-10 | GPT | GPT-5.6-Luna | Inferred | 21 |
 | 2026-11-11 | GPT | GPT-6 | Logged | 58 |
-| 2026-11-12 | GPT | GPT-6 | Logged | 12 |
-| 2026-11-12 | GPT | GPT-6 (Codex) | Logged | 10 |
-| 2026-11-12 | GPT | GPT-6.1 (Codex) | Logged | 45 |
+| 2026-11-12 | GPT | GPT-6 | Logged | 22 |
+| 2026-11-12 | GPT | GPT-6.1 | Logged | 45 |
 | 2026-11-12 | GPT | GPT-6.1-sol | Logged | 2 |
 | 2026-11-13 | Claude | Claude Opus 5.5 | Logged | 2 |
-| 2026-11-13 | GPT | GPT-6 (Codex) | Logged | 39 |
+| 2026-11-13 | GPT | GPT-6 | Logged | 39 |
 | 2026-11-14 | Claude | Claude Opus 5.5 | Logged | 10 |
-| 2026-11-14 | GPT | GPT-6 | Logged | 16 |
-| 2026-11-14 | GPT | GPT-6 (Codex) | Logged | 25 |
+| 2026-11-14 | GPT | GPT-6 | Logged | 41 |
 | 2026-11-14 | GPT | GPT-6.1-sol | Logged | 5 |
 | 2026-11-15 | Claude | Claude Opus 5.5 | Logged | 2 |
 | 2026-11-15 | GPT | GPT-6 | Logged | 38 |
@@ -277,10 +290,10 @@ Use one lane for the shared Claude + GPT label and separate version lanes within
 | 2026-11-16 | GPT | GPT-6.1-sol | Logged | 4 |
 | 2026-11-17 | Claude | Claude Opus 5.5 | Logged | 7 |
 | 2026-11-17 | Claude | Claude Sonnet 5.5 | Logged | 30 |
-| 2026-11-17 | GPT | GPT-6 (Codex) | Logged | 1 |
+| 2026-11-17 | GPT | GPT-6 | Logged | 1 |
 | 2026-11-17 | GPT | GPT-6.1-sol | Logged | 43 |
 | 2026-11-18 | Claude | Claude Opus 5.5 | Logged | 33 |
-| 2026-11-18 | GPT | GPT-6 (Codex) | Logged | 33 |
+| 2026-11-18 | GPT | GPT-6 | Logged | 33 |
 | 2026-11-19 | Claude | Claude Opus 5.5 | Logged | 22 |
 | 2026-11-20 | Claude | Claude Opus 5.5 | Logged | 33 |
 | 2026-11-21 | Claude | Claude Opus 5.5 | Logged | 19 |
@@ -312,57 +325,68 @@ Use one lane for the shared Claude + GPT label and separate version lanes within
 | 2026-12-04 | Unknown | Unknown | Unknown | 1 |
 | 2026-12-05 | GPT | GPT-6 | Logged | 130 |
 | 2026-12-06 | Claude | Claude Sonnet 5.5 | Logged | 17 |
-| 2026-12-06 | Open-weight Kimi | Kimi | Review document | 1 |
+| 2026-12-06 | Open-weight | Kimi-k3 | Review document | 1 |
 | 2026-12-07 | Claude | Claude Sonnet 5.5 | Logged | 5 |
 | 2026-12-08 | Claude | Claude Opus 5.5 | Logged | 3 |
 | 2026-12-08 | Claude | Claude Sonnet 5.5 | Logged | 9 |
 | 2026-12-08 | GPT | GPT-6 | Logged | 1 |
-| 2026-12-08 | Open-weight Kimi | Kimi | Logged | 2 |
+| 2026-12-08 | Open-weight | Kimi-k3 | Logged | 2 |
 | 2026-12-09 | Claude | Claude Opus 5.5 | Logged | 9 |
 | 2026-12-09 | Claude | Claude Sonnet 5.5 | Logged | 2 |
 | 2026-12-09 | GPT | GPT-6 | Logged | 1 |
-| 2026-12-09 | Open-weight Kimi | Kimi | Logged | 2 |
+| 2026-12-09 | Open-weight | Kimi-k3 | Logged | 2 |
 | 2026-12-10 | Claude | Claude Opus 5.5 | Logged | 58 |
-| 2026-12-10 | GPT | GPT-6 (Codex) | Logged | 3 |
+| 2026-12-10 | GPT | GPT-6 | Logged | 3 |
 | 2026-12-11 | Claude | Claude Opus 5.5 | Logged | 66 |
 | 2026-12-11 | GPT | GPT-6 | Logged | 50 |
 | 2026-12-12 | Claude | Claude Opus 5.5 | Logged | 72 |
-| 2026-12-12 | GPT | GPT-6 | Logged | 31 |
+| 2026-12-12 | GPT | GPT-6 | Logged | 58 |
+| 2026-12-12 | Open-weight | Kimi-k3 | Logged | 21 |
+| 2026-12-13 | Claude | Claude Sonnet 5.5 | Logged | 53 |
+| 2026-12-13 | GPT | GPT-6 | Logged | 46 |
+| 2026-12-13 | Open-weight | Kimi-k3 | Logged | 77 |
+| 2026-12-14 | Claude | Claude Sonnet 5.5 | Logged | 88 |
+| 2026-12-15 | Claude | Claude Mythos 5.2 | Review document | 1 |
+| 2026-12-15 | Claude | Claude Opus 5.5 | Logged | 1 |
+| 2026-12-15 | Claude | Claude Sonnet 5.5 | Logged | 61 |
+| 2026-12-16 | Claude | Claude Mythos 5.2 | Logged | 1 |
+| 2026-12-16 | Claude | Claude Sonnet 5.5 | Logged | 8 |
+| 2026-12-16 | GPT | GPT-6 | Logged | 13 |
+| 2026-12-17 | Claude | Claude Sonnet 5.5 | Logged | 3 |
+| 2026-12-17 | GPT | GPT-6 | Logged | 1 |
+| 2026-12-18 | Claude | Claude Sonnet 5.5 | Logged | 2 |
 
 ## Model metadata conflicts
 
-None found.
+| Date | Step | Commit | Progress label | Commit label |
+| --- | --- | --- | --- | --- |
+| 2026-12-13 | 20261213-0700-basic-service-receive-results | 165f12cf4c66 | GPT-6 | Kimi-k3 |
 
 ## Provisional worktree entries
 
-The working copy differs from the committed snapshot. These entries are outside the daily totals.
-
-| Date | Worktree change | Step | Recorded model | Minutes |
-| --- | --- | --- | --- | --- |
-| 2026-12-12 | Added or edited | 20261212-1433-rv03-zero-depth | Kimi | 21 |
-| 2026-12-12 | Added or edited | 20261212-1647-rv40-crypto-reset | Kimi | 168 |
+No additional worktree entries were included.
 
 ## Continuation checkpoint
 
-From the repository root, run `python3 tools/extract-progress-analysis.py --previous docs/progress_analysis.md --output docs/progress_analysis.md`. The previous checkpoint pins the progress blob and Git ancestry. Git commit totals update from the new range. The extractor streams the progress index again to account for amendments, late evidence, and links across the cutoff. An invalid checkpoint falls back to a full extraction. The snapshot pins HEAD before any report-only commit. Pass `--committed-only` for a report that excludes the provisional working-copy comparison.
+From the repository root, run `python3 tools/extract-progress-analysis.py --previous docs/progress_analysis.md --output docs/progress_analysis.md --timeline docs/progress_timeline.html`. The previous checkpoint pins the progress blob and Git ancestry. Git commit totals update from the new range. The extractor streams the progress index again to account for amendments, late evidence, and links across the cutoff. An invalid checkpoint falls back to a full extraction. The snapshot pins HEAD before any report-only commit. Pass `--committed-only` for a report that excludes the provisional working-copy comparison.
 
 ```json
 {
   "schema": 1,
-  "head": "a9cd86ef981ff8a5503ef6670f87bc88bf115259",
-  "head_committer_time": "2026-12-12T17:09:51+01:00",
+  "head": "0b32e3917964b6d9a385c62a5b8c18fec0b5ad9f",
+  "head_committer_time": "2026-12-18T13:53:06+01:00",
   "calendar_timezone": "Europe/Prague",
-  "last_day": "2026-12-12",
+  "last_day": "2026-12-18",
   "progress": {
-    "sha256": "2e9b7912103fe2bb4b7789f83b51350771bafcdad9f3f71619eed03a81425e6e",
-    "bytes": 5165207,
-    "lines": 47103,
-    "blob": "3004bc2072582b16ae8f0a3764bb2279a0837347",
+    "sha256": "07505044420c53a98eade5658bf21f43a4d4d94487e3608c49f09e759e26dd02",
+    "bytes": 5715337,
+    "lines": 51426,
+    "blob": "310194a4950c23263ae9d3616a3d609028df2702",
     "last_record": {
-      "date": "2026-12-12",
-      "title": "Bind the BasicService P1 and P2 accessors to native dispatch 13 min",
-      "step_id": "20261212-1603-native-basic-service-parameters",
-      "line": 47093
+      "date": "2026-12-18",
+      "title": "F-01 exceptional nested-return variant",
+      "step_id": "20261218-1300-f01-exception",
+      "line": 51420
     }
   },
   "release_tags": {
@@ -379,11 +403,6 @@ From the repository root, run `python3 tools/extract-progress-analysis.py --prev
       "commit": "c6445d7dbae67b550454485da3bac4de20544c30"
     }
   },
-  "provisional_progress": {
-    "sha256": "d4440ed6110ed7a3c605d8b56fe0c35879d14513d1cf456796b26c5ffbe6f818",
-    "bytes": 5169778,
-    "lines": 47128
-  },
-  "commit_table_sha256": "50624b6c3a0dd02a23fe4c8a0e5237d79f9e764321ece59a815aa3342762eced"
+  "commit_table_sha256": "b0eb33faedde5d6075c6c95a34cb3a57924f475046644c655d4885d62758e355"
 }
 ```

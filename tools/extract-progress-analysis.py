@@ -18,8 +18,8 @@ ZONE = ZoneInfo("Europe/Prague")
 SCHEMA = 1
 EARLY_END = "2026-10-13"
 LOGGED_START = "2026-11-10"
-PAIR = "GPT6-sol + Claude Opus 5.4"
-LUNA = "GPT5.6-Luna"
+PAIR = "GPT-6-sol + Claude Opus 5.4"
+LUNA = "GPT-5.6-Luna"
 CATEGORIES = ("Implementation", "Fix", "Debugging", "Testing", "Documentation", "Maintenance")
 HEADING = re.compile(r"^#{1,3} (20\d\d-\d\d-\d\d) (.+)$")
 FIELD = re.compile(r"^- ([\w/-]+):\s*(.*)")
@@ -30,8 +30,8 @@ ARCHIVE = re.compile(
 )
 NO_DURATION = re.compile(r"(?i)duration (?:not measured|unmeasured)|minutes not (?:captured|logged)|actual runtime")
 MODEL = re.compile(
-    r"(?i)\b(?:claude[ -]+(?:opus|sonnet|haiku)[ -]+\d+[.-]\d+|"
-    r"gpt-?\d+(?:\.\d+)?(?:[- ](?:sol|luna)|[- ]\(?codex\)?)?|kimi(?:[- ]k\d+(?:\.\d+)?)?)\b"
+    r"(?i)\b(?:(?:claude[ -]+)?(?:opus|sonnet|haiku|mythos)[ -]+\d+[.-]\d+|"
+    r"gpt-?(\d+(?:\.\d+)?)(?:[- ]\(?(sol|astra|luna))?|kimi(?:[- ]k\d+(?:\.\d+)?)?)\b"
 )
 SIMULATOR = re.compile(r"(?i)\bvpcd\b|\bjcardsim\b|\bsimulator\b|\b(?:host|pc) emulat(?:or|ion)\b")
 PHYSICAL = re.compile(
@@ -218,15 +218,18 @@ def normalize_models(value):
             value = quoted[0]
     models = set()
     for match in MODEL.finditer(value):
-        raw = re.sub(r"[()]", "", match[0].lower()).strip()
-        if raw.startswith("claude"):
-            tokens = re.split(r"[- .]+", raw)
-            models.add("Claude " + tokens[1].title() + " " + ".".join(tokens[2:]))
-        elif raw.startswith("gpt"):
-            canonical = re.sub(r"^gpt-?", "GPT-", raw)
-            models.add(re.sub(r"[- ]codex$", " (Codex)", canonical))
+        raw = match[0].lower()
+        if raw.startswith("gpt"):
+            suffix = (match[2] or "").lower()
+            model = f"GPT-{match[1]}"
+            if suffix:
+                model += "-" + ("Luna" if suffix == "luna" else suffix)
+            models.add(model)
+        elif raw.startswith("kimi"):
+            models.add("Kimi-k3" if raw == "kimi" else raw.capitalize().replace(" ", "-"))
         else:
-            models.add(raw.capitalize())
+            name, major, minor = re.split(r"[- .]+", raw)[-3:]
+            models.add(f"Claude {name.title()} {major}.{minor}")
     return models
 
 
@@ -382,10 +385,8 @@ def previous_commit_counts(path, head):
 def model_family(model):
     if model == PAIR:
         return "Claude + GPT"
-    if model == LUNA:
-        return "GPT"
     if model.startswith("Kimi"):
-        return "Open-weight Kimi"
+        return "Open-weight"
     return model.split()[0].split("-")[0]
 
 
@@ -422,12 +423,14 @@ def record_link(records, day, title):
 
 def events(head, records, first, tags):
     days = {tag: data["date"] for tag, data in tags.items()}
-    security_review = "[Kimi review](review_kimi_20261205.md), [aggregation](review_claude_kimi_glm53_aggregated_20261206.md), `95cbbe21`"
+    security_review = "[Kimi review](review_kimi_20261205.md), [Mythos 5.2 review](reviews/review_rt_mythos5.2_20261215.md), [aggregation](review_claude_kimi_glm53_aggregated_20261206.md), `95cbbe21`"
     milestones = (
         (first, days["v0.1"], "Initial functional implementation", f"`v0.1` · `{tags['v0.1']['commit'][:12]}`"),
         (days["v0.1"], days["v0.2"], "Improved stability and garbage collection", f"`v0.2` · `{tags['v0.2']['commit'][:12]}` · [release notes](../RELEASE_NOTES_v0.2.md)"),
         ("2026-11-24", days["v0.3"], "PQC cryptography and Java Card 3.2 preview", f"`46e8316a` (backend), `85342a92` (specification), `v0.3` · `{tags['v0.3']['commit'][:12]}` · [release notes](../RELEASE_NOTES_v0.3.md)"),
-        ("2026-12-06", "", "Security-focused review (kimi-k3) and fixes", security_review),
+        ("2026-11-30", "2026-12-05", "Post-v0.3 security review and regression testing",
+         "`a0fcc8ee` (card locking), `aed227a8` (cipher keys), `db8f2d1b` (transaction recovery), `74ffed7d` (key ownership)"),
+        ("2026-12-06", "", "Security-focused review (kimi-k3 and Mythos 5.2) and fixes", security_review),
     )
     for ref in ("46e8316a", "85342a92", "95cbbe21"):
         ref_at(head, ref)
@@ -465,7 +468,8 @@ def build_report(head, previous, include_worktree):
     # Read the full progress metadata index to detect edits anywhere and resolve
     # references crossing the checkpoint. Git daily totals are merged from the delta.
     daily_progress, observations, conflicts = progress_metrics(records, history)
-    observations["2026-12-06", "Kimi", "Review document"] += 1
+    observations["2026-12-06", "Kimi-k3", "Review document"] += 1
+    observations["2026-12-15", "Claude Mythos 5.2", "Review document"] += 1
     first = min((*daily_commits, *daily_progress))
     last = max((*daily_commits, *daily_progress, local_day(timestamp)))
     days = [(date.fromisoformat(first) + timedelta(days=offset)).isoformat()
@@ -550,13 +554,13 @@ def build_report(head, previous, include_worktree):
         table(PROGRESS_COLUMNS, progress_rows),
         "## Model periods",
         "Use one lane for the shared Claude + GPT label and separate version lanes within Claude, GPT, and "
-        "Open-weight Kimi. Dates are inclusive. Overlapping rows can be shown concurrently. "
+        "Open-weight. Dates are inclusive. Overlapping rows can be shown concurrently. "
         "October 9–13 has one user-supplied label, with no per-commit attribution. Through November 9, planning and "
-        "review point to that same pair, and implementation and fixes point to GPT5.6-Luna. "
-        "Other unclassified observations from October 14 through November 10 are assigned to GPT5.6-Luna. "
+        "review point to that same pair, and implementation and fixes point to GPT-5.6-Luna. "
+        "Other unclassified observations from October 14 through November 10 are assigned to GPT-5.6-Luna. "
         "Explicit progress and commit labels take precedence. Counts represent distinct progress steps plus "
-        "trailer-labeled commits with no linked step. The Kimi review observation on December 6 is "
-        "sourced from the review linked in Milestones. The supplied period has no observation count.",
+        "trailer-labeled commits with no linked step. The December 6 Kimi and December 15 Mythos observations are "
+        "sourced from the reviews linked in Milestones. The supplied period has no observation count.",
         table(("Start", "End", "Family", "Model", "Attribution", "Observations"), model_periods(observations, first)),
         "## Daily model observations",
         table(("Date", "Family", "Model", "Attribution", "Observations"),
@@ -569,7 +573,7 @@ def build_report(head, previous, include_worktree):
          if provisional else "No additional worktree entries were included."),
         *([table(("Date", "Worktree change", "Step", "Recorded model", "Minutes"), provisional)] if provisional else []),
         "## Continuation checkpoint",
-        "From the repository root, run `python3 tools/extract-progress-analysis.py --previous docs/progress_analysis.md --output docs/progress_analysis.md`. "
+        "From the repository root, run `python3 tools/extract-progress-analysis.py --previous docs/progress_analysis.md --output docs/progress_analysis.md --timeline docs/progress_timeline.html`. "
         "The previous checkpoint pins the progress blob and Git ancestry. Git commit totals update from the new range. "
         "The extractor streams the progress index again to account for amendments, late evidence, and links across the cutoff. "
         "An invalid checkpoint falls back to a full extraction. The snapshot pins HEAD before any report-only commit. "
@@ -582,11 +586,19 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--previous", type=Path, help="Reuse a previous report checkpoint and commit totals")
     parser.add_argument("--output", type=Path, help="Write Markdown to this path instead of stdout")
+    parser.add_argument("--timeline", type=Path, help="Refresh the embedded report in an existing timeline HTML file")
     parser.add_argument("--revision", default="HEAD", help="Pin the report to this Git revision")
     parser.add_argument("--committed-only", action="store_true", help="Skip provisional working-copy records")
     args = parser.parse_args()
     head = git("rev-parse", "--verify", f"{args.revision}^{{commit}}").strip()
     report = build_report(head, args.previous, not args.committed_only and args.revision == "HEAD")
+    if args.timeline:
+        html = args.timeline.read_text(encoding="utf-8")
+        before, marker, rest = html.partition('<script type="text/plain" id="embedded-report">')
+        _, end, after = rest.partition("</script>")
+        if not marker or not end or "</script" in report.lower():
+            parser.error("Cannot safely replace the embedded timeline report")
+        args.timeline.write_text(before + marker + "\n" + report + end + after, encoding="utf-8")
     if args.output:
         args.output.write_text(report, encoding="utf-8")
     else:
