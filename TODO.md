@@ -183,6 +183,20 @@ reconnect repeat passed on `683cb68b`).
   red without the cleanup delete). Open: restart on that path, C12R2-D2/D3
   fault hooks, the store-to-delete power cut, C12-07/08 hardware evidence
   (SEC_INV_015/018; regressions need test-hook builds).
+- [ ] **H1 drops INSTALL-time object-deletion requests** (2026-12-17 daily
+  review, Medium, INV-07/15). `e8691074` removed the dangling pointer but the
+  request dies with the INSTALL context. Fix: keep the request outside that
+  context and service it before the next `process()`; extend the fixture to
+  create garbage and assert reclamation. Disclosed in the v0.4 notes.
+- [ ] **H2 reserved-AID wrapper precondition** (2026-12-17 daily review,
+  Medium, INV-11/13/27). `PICO_JCVM_AID_NAMESPACE_RESERVED_LOADS=1` does not
+  check that the card is ISD-only before reserved LOADs. Require a registry
+  read proving ISD-only state and refuse otherwise.
+- [ ] **Physical identity guard coverage.** Nine of 26 physical runners do
+  not call `physical_identity` (cla-routing, dead-branch, key-confusion,
+  scp03-failure, same-cap-siblings, capin11-install, same-cap-transients,
+  rtk06, allocation-pressure); two of them passed against a mismatched
+  `build/arm` on 2026-12-18 (`20261218-1800-candidate-29377f05`).
 
 ### RV-20261103-28
 
