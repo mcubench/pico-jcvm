@@ -37,10 +37,10 @@ Reconfirm identity and reader suffix before use. No hardware queried during clea
 - v0.4 candidate `374264ef` designated (RELEASE_PLAN item 4); Linux evidence
   complete on 07E7 and `build/arm` holds that image. Next, for the user: run
   the Windows bundle `build/external-test/pico-jcvm-max_crypto-arm-pico2-374264ef_20261218.zip`
-  (`7bb7743b…b1bc`), decide whether to run power removal (firmware changed),
-  arrange independent review of F-01 return-kind, C12-09, H1/H2 and the
-  2026-12-18 commits, then sign-off. Release notes have two TBDs (Windows,
-  power removal). All 26 physical runners check image identity.
+  (`7bb7743b…b1bc`) and arrange independent review of F-01 return-kind, C12-09, H1/H2 and the
+  2026-12-18 commits, then sign-off. Release notes have one TBD (Windows).
+  Power removal waived for `374264ef` (user, 2026-12-19); ask before reopening
+  if firmware changes again. All 26 physical runners check image identity.
 
 - [Release gate](../RELEASE_PLAN.md#release-gate--one-exact-candidate) awaits
   independent sign-off. The user set SEC_INV_001/002 to pass for `36aa6d5a`.

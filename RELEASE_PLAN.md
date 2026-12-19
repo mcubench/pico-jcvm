@@ -198,9 +198,10 @@ See [item 4](#release-gate--one-exact-candidate) for `36aa6d5a` and waivers.
      07E74C5D7A038DEC (`01 00`) physical tier 26/0 (without `rollback-failure`),
      64/65-frame batch 6/0, three clean-flash support passes (259/259 jc305,
      19/19 jc32 PQC, ISD only), identity match accepted and build-ID mismatch
-     refused. Open for this candidate: Windows campaign (bundle ready), the
-     power-removal decision (firmware changed; user to decide), independent
-     review of the F-01/RMI/C12-09/H1 fixes and sign-off.
+     refused. Real power removal: waived for `374264ef`
+     (user decision 2026-12-19, untested). Open for this candidate: Windows
+     campaign (bundle ready), independent review of the F-01/RMI/C12-09/H1/H2
+     fixes and sign-off.
    - Superseded 2026-12-18: `29377f05` (`20261218-1800-candidate-29377f05`) passed
      the same Linux set, then the H1 follow-up (`374264ef`) changed firmware.
      Windows passed all six modes and both reconnect batches on `29377f05`

@@ -51607,3 +51607,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Both reconnect sets 3/3, PQC support 19/19, PQC performance 33/33, JCMathLib shift passed. Symmetric and focused DELETE each recorded 337 cases, 273 timed. Mixed all completed 1,933 cases in one session, 972 timed, 924 NO_SUCH_ALGORITHM, 19 ILLEGAL_VALUE, 8 SystemException_NO_RESOURCE, 6 CryptoException_ILLEGAL_VALUE and 4 CryptoException_ILLEGAL_USE. No resets or serial faults detected. DELETE 3.778 s focused and 4.200 s after all, both ISD only.
 - Decision: Campaign criteria passed. Individual untimed results were not adjudicated. H1 changed firmware, so Windows validation remains open for 374264ef.
 - Artifacts/logs: In the results directory above, campaign_20261218_203131.zip SHA-256 `63e3bb9880acab7ada628dcb036e2e7004fa2be12b1a2e335f09eacf469d484d`, campaign_20261218_205744.zip SHA-256 `cde07539437e3b22450b13ea2376d185ff8a7b8bf50a26d8663da1d1bf7ef74c`. Checker log `build/windows-29377f05-check.log`.
+
+## 2026-12-19 User decisions: power removal waived for 374264ef; history kept
+
+- Step-Id: `20261219-0040-power-waiver-374264ef`
+- Task: decisions asked at the end of the v0.4 finalization (AskUserQuestion, 2026-12-19)
+- When: '2026-12-19 00:35' - '2026-12-19 00:42'
+- Model: `Opus 5.5`
+- Decision (user): real power removal is waived for candidate `374264ef` (untested), like the `36aa6d5a` waiver; ask again before reopening if firmware changes. Release notes, RELEASE_PLAN item 4 and HANDOFF updated.
+- Decision (user): history is not rewritten. Commits `361f5da8`, `699fb609` and `4ac6e00c` keep failing `check-step-metadata`; their records are in `29377f05` (explained in `20261218-1720-records-c1209-c1204-notes`).
+- Validation: documentation only; `tools/security-requirements check` 0 errors.
