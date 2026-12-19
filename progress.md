@@ -51681,3 +51681,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Documentation checks passed. The requested JCAlgTest database comparison was not independently verified.
 - Decision: Documentation only. No firmware or acceptance change.
 - Artifacts/logs: `README.md`
+
+## 2026-12-19 Update README JCAlgTest downloads (1 min)
+
+- Step-Id: `20261219-1012-readme-jcalgtest`
+- Task: v0.4 quick start
+- When: 2026-12-19 10:12–10:13 CET
+- Model: GPT-6
+- Change: Link the PQC-capable JCAlgTest 1.8.6/jc32 CAP and simplify the host client label.
+- Validation: Verified both local download targets, whitespace and security requirements.
+- Result: The quick start links to the 1.8.6 CAP and existing pinned client.
+- Decision: Leave development fixture selection unchanged.
+- Artifacts/logs: `README.md`
