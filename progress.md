@@ -51737,3 +51737,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Long run: three support passes (about 3 h), same scenario and criteria as the previous candidates, required because firmware changed.
 - Result: Linux evidence complete for `fd15bd31` on one token; focused Windows campaign recorded by another session; power removal waived. Open: independent review and sign-off. Token 07E7 left on the candidate empty-card image, ISD only.
 - Status: awaiting independent review.
+
+## 2026-12-19 Add README acknowledgements
+
+- Step-Id: `20261219-1115-readme-acknowledgements`
+- Task: Project acknowledgements
+- When: 2026-12-19
+- Model: GPT-6
+- Change: Credit the people, projects and organizations that made Pico JCVM possible.
+- Validation: Verified nine bullets and 15 Markdown links. Whitespace and security requirements checks passed.
+- Result: The acknowledgements close the README. External URLs were not individually tested.
+- Decision: Keep the credits together in section 7.
+- Artifacts/logs: `README.md`
