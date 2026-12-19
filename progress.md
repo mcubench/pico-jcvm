@@ -51749,3 +51749,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The acknowledgements close the README. External URLs were not individually tested.
 - Decision: Keep the credits together in section 7.
 - Artifacts/logs: `README.md`
+
+## 2026-12-19 Recover committed foreign roots and physical wrapper checks (3 min)
+
+- Step-Id: `20261219-1308-recover-rv47`
+- Task: RV-20261106-47, RV-20261106-60, CTX-03, SEC_INV_004/005
+- When: '2026-12-19 13:05 CET' - '2026-12-19 13:08 CET'
+- Model: GPT-6
+- Change: Recovered owner-specific GC marking and its test from 84181e7c, same-CAP identity tests from 416b41af and dup_x client-first teardown from 23cd1bce, retaining the second client. Merged origin/main without changing the local tree. Archived 87e403d8 locally, removed 29 detached worktrees and six obsolete local branches.
+- Validation: ./tools/test-persistent-transaction failed committed_foreign_root_retains_target_during_gc before the fix and passed 290 checks afterward. python3 tests/unit/test_physical_wrapper_helpers.py failed on the old teardown and passed 40 checks after the port. Fixture verification passed 104 files and 48 API CAPs. Security requirements check passed. Initial ARM generation reported Java tool and make jobserver warnings. Repeated ./tools/build arm --profile max_crypto warning-free. ./tools/cycle choupi --profile max_crypto --serial EE116F37C7E4A04E recovered via CDC BOOTSEL after runtime load rejection and passed with 18 TEST:PASS choupi_runtime records.
+- Result: CYCLE:PASS target=choupi firmware=jcvm profile=max_crypto mode=normal sha256=7f9dd80c6cebaf95244bf1c03af14c1b99d29974cbac965027b21bc50ca4cc3e. RAM root enumeration only, no persistence write change or flash metrics.
+- Decision: Keep release evidence scoped to fd15bd31. Physical dup_x and same-CAP campaigns were not repeated.
+- Artifacts/logs: `artifacts/logs/cycle-choupi-20261219T120722Z.log`, local `artifacts/backups/cleanup-20261219/` (patches, test evidence, SDK and OS snapshots, branch inventory and incremental bundle).

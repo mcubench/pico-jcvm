@@ -10,11 +10,15 @@ See [session continuity](SESSION_CONTINUITY.md) for runner locking and entry for
 
 ## Last recorded physical evidence
 
-Reconfirm identity and reader suffix before use. No hardware queried during cleanup.
+Reconfirm identity and reader suffix before use.
+
+- EE116F37C7E4A04E — post-candidate RV-47 normal `max_crypto` cycle passed.
+  `build/arm` holds UF2 `7f9dd80c…cc3e`. See `20261219-1308-recover-rv47`.
+  This firmware has no release acceptance. Candidate `fd15bd31` is unchanged.
 
 - 07E74C5D7A038DEC (`01 00`) — v0.4 candidate `fd15bd31` empty-card `max_crypto`,
   UF2 `83fec20e…7e29` (firmware `cf285f77…6de3`), ISD only after three support
-  passes (`20261219-1100-candidate-fd15bd31`); `build/arm` holds this image.
+  passes (`20261219-1100-candidate-fd15bd31`).
 - 22A9DEAAA3D09795 (`03 00`) — 24 physical runners passed on `cde25710`.
   Last runner reflashed normal `max_crypto` (`20261215-4100-physical-tier-final`).
 - F42DD9D07D6D2B07 — last recorded normal `max_crypto` cycle on `fe0576c5`,

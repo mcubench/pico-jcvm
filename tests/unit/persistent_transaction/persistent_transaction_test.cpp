@@ -281,6 +281,15 @@ int main() {
                client.getStack().getRootReferenceReturnValue(root_return) &&
                root_return.reference == committed_instance && root_return.owner == 0x33,
            "commit_preserves_explicit_foreign_root_return");
+    jcvm::Context *committed_contexts[] = {&server, &client};
+    const auto committed_summary = server.collectHeaps(committed_contexts, 2);
+    bool committed_live = false;
+    try {
+      committed_live = server.getHeap().getInstance(committed_instance) != nullptr;
+    } catch (jcvm::Exceptions) {
+    }
+    expect(committed_summary.complete && committed_live,
+           "committed_foreign_root_retains_target_during_gc");
   }
 
   {

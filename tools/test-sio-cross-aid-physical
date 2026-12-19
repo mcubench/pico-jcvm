@@ -58,8 +58,14 @@ cleanup() {
       >"${gp_list}" 2>&1; then
     # The reinstalled service package can retain a foreign client object in a
     # package-static field. Remove that root before deleting the client applet.
-    for aid in A00000015100000301 A000000151000003 \
-               A00000015100000402 A00000015100000401 A000000151000004 A000000151000002; do
+    local cleanup_aids=(A00000015100000301 A000000151000003
+                        A00000015100000402 A00000015100000401 A000000151000004 A000000151000002)
+    if [[ "${SIO_CROSS_AID_DUPX_TEST:-0}" == 1 ]]; then
+      # In dup_x mode the client holds the service proxy until client deletion.
+      cleanup_aids=(A00000015100000402 A00000015100000401 A000000151000004
+                    A00000015100000301 A000000151000003 A000000151000002)
+    fi
+    for aid in "${cleanup_aids[@]}"; do
       local match_status=0
       gp_match_listing "^(APP|PKG): ${aid}([[:space:]]|$)" "$(<"${gp_list}")" || match_status=$?
       case "${match_status}" in

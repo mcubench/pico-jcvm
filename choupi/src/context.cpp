@@ -182,6 +182,14 @@ bool Context::visitRetainedRootsForPackage(
     if (context == nullptr) continue;
     context->heap.visitStaticReferenceRootsForPackage(
         package_id, visitor, visitor_context);
+    Stack::ReferenceValue root_return{};
+    if (context->stack.getRootReferenceReturnValue(root_return) &&
+        root_return.owner == package_id &&
+        !root_return.reference.isNullPointer()) {
+      // A saved foreign result roots its target in the owner's heap, not the
+      // retaining context's heap where the same compact handle may differ.
+      visitor(root_return.reference, visitor_context);
+    }
     for (const auto &instance : context->applet_instances) {
       for (const auto &proxy : instance.shareable_proxies) {
         if (proxy.server_package_id == package_id &&

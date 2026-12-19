@@ -26,6 +26,10 @@ CUSTOM_WRAPPERS = (
     "measure-orphan-sweep-physical",
     "measure-branch-rescan-physical",
 )
+IDENTITY_WRAPPERS = (
+    "test-same-cap-transients-physical",
+    "test-same-cap-siblings-physical",
+)
 
 
 def check(condition: bool, message: str) -> None:
@@ -108,6 +112,32 @@ timeout() {
             check((result.returncode == 0) == accepted and expected in result.stdout,
                   f"INSTALL {sw} after {elapsed} ms: {result}")
         return len(cases)
+
+
+def check_sio_cleanup_order() -> int:
+    text = (ROOT / "tools/test-sio-cross-aid-physical").read_text()
+    check("local cleanup_aids=(" in text,
+          "SIO cleanup has no mode-specific deletion order")
+    start = text.index("    local cleanup_aids=(")
+    end = text.index('for aid in "${cleanup_aids[@]}"', start)
+    branch = text[start:end]
+    expected = {
+        "0": "00301 003 00402 00401 004 002",
+        "1": "00402 00401 004 00301 003 002",
+    }
+    for mode, order in expected.items():
+        result = subprocess.run(["bash", "-c", f'''
+SIO_CROSS_AID_DUPX_TEST={mode}
+cleanup_order() {{
+{branch}
+printf '%s\\n' "${{cleanup_aids[@]}}" | sed 's/A000000151000//g' | paste -sd' ' -
+}}
+cleanup_order
+'''], text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                env=os.environ.copy())
+        check(result.returncode == 0 and result.stdout.strip() == order,
+              f"SIO cleanup order for dup_x mode {mode}: {result.stdout}")
+    return len(expected)
 
 
 def check_sio_post_delete_matcher() -> None:
@@ -199,11 +229,15 @@ def main() -> int:
     for name in CUSTOM_WRAPPERS:
         text = (ROOT / "tools" / name).read_text()
         check("gp_match_listing" in text, f"{name}: registry matcher errors can fail open")
+    for name in IDENTITY_WRAPPERS:
+        text = (ROOT / "tools" / name).read_text()
+        check("physical_identity" in text, f"{name}: unbound physical artifact identity")
     sio = (ROOT / "tools/test-sio-cross-aid-physical").read_text()
     check('if [[ "${reader_name}" != "Virtual PCD 00 00" ]]; then' in sio,
           "maintained SIO VPCD caller still requires physical identity")
     check_sio_post_delete_matcher()
-    extra_checks = check_cap_malformed_generation() + check_cap_malformed_cleanup()
+    extra_checks = (check_sio_cleanup_order() +
+                    check_cap_malformed_generation() + check_cap_malformed_cleanup())
 
     raw = (ROOT / "tests/hardware/RawLoadCodeProbe.java").read_text()
     check("allPackageAIDs().contains" in raw and
@@ -239,7 +273,7 @@ def main() -> int:
     result = helper("absent", 'gp_match_listing "[" "${gp_listing}"; printf "status=%s\\n" "$?"')
     check(result.returncode == 0 and "status=2" in result.stdout,
           f"raw registry matcher did not preserve status 2:\n{result.stdout}")
-    print(f"TEST:SUMMARY pass={len(WRAPPERS) + len(CUSTOM_WRAPPERS) + 12 + extra_checks + check_install_budget()} fail=0")
+    print(f"TEST:SUMMARY pass={len(WRAPPERS) + len(CUSTOM_WRAPPERS) + len(IDENTITY_WRAPPERS) + 12 + extra_checks + check_install_budget()} fail=0")
     return 0
 
 
