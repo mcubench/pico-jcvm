@@ -203,6 +203,8 @@ See [item 4](#release-gate--one-exact-candidate) for `36aa6d5a` and waivers.
      review of the F-01/RMI/C12-09/H1 fixes and sign-off.
    - Superseded 2026-12-18: `29377f05` (`20261218-1800-candidate-29377f05`) passed
      the same Linux set, then the H1 follow-up (`374264ef`) changed firmware.
+     Windows passed all six modes and both reconnect batches on `29377f05`
+     (`20261219-0708-windows-29377f05`). This does not cover `374264ef`.
    - History, v0.4-rc1: Linux on 07E74C5D7A038DEC passed 25 physical runners, the 64/65-frame
      batch and three clean-flash support passes (`20261215-5400-campaign-36aa6d5a`).
      The run excluded `rollback-failure`. The descriptor-class-refs runner

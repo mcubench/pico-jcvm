@@ -51595,3 +51595,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Long run: three support passes (about 3 h), same scenario and criteria as `20261218-1800-candidate-29377f05`, needed again because firmware changed.
 - Result: Linux candidate evidence complete on one token. Token 07E7 left on the candidate empty-card image, ISD only; `build/arm` holds the candidate. Open: Windows campaign, power-removal decision (firmware changed; user decides), independent review, sign-off.
 - Status: awaiting independent review.
+
+## 2026-12-19 Windows results for superseded candidate 29377f05 (1 min)
+
+- Step-Id: `20261219-0708-windows-29377f05`
+- Task: AC-01/02, SP-RELEASE-EVIDENCE
+- When: 2026-12-19 07:08–07:09 CET
+- Model: GPT-6
+- Change: Recorded returned Windows 11 results for normal max_crypto 29377f05, empty-card SHA-256 `076f334ada86cd2c1561d81ee0afb7d03eff1455783542f67453bb90adc014e5`, chip 4CDA5BC1B136E46A, reader `Pico2 JCVM CCID 0`.
+- Validation: `TMPDIR=$PWD/build python3 tools/check-windows-results.py build/external-test/pico-jcvm-max_crypto-arm-pico2-29377f05_20261218/results/*.zip` reported fail=0. ZIP CRCs passed. Six individual ZIPs matched the nested copies byte for byte.
+- Result: Both reconnect sets 3/3, PQC support 19/19, PQC performance 33/33, JCMathLib shift passed. Symmetric and focused DELETE each recorded 337 cases, 273 timed. Mixed all completed 1,933 cases in one session, 972 timed, 924 NO_SUCH_ALGORITHM, 19 ILLEGAL_VALUE, 8 SystemException_NO_RESOURCE, 6 CryptoException_ILLEGAL_VALUE and 4 CryptoException_ILLEGAL_USE. No resets or serial faults detected. DELETE 3.778 s focused and 4.200 s after all, both ISD only.
+- Decision: Campaign criteria passed. Individual untimed results were not adjudicated. H1 changed firmware, so Windows validation remains open for 374264ef.
+- Artifacts/logs: In the results directory above, campaign_20261218_203131.zip SHA-256 `63e3bb9880acab7ada628dcb036e2e7004fa2be12b1a2e335f09eacf469d484d`, campaign_20261218_205744.zip SHA-256 `cde07539437e3b22450b13ea2376d185ff8a7b8bf50a26d8663da1d1bf7ef74c`. Checker log `build/windows-29377f05-check.log`.

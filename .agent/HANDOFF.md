@@ -19,10 +19,9 @@ Reconfirm identity and reader suffix before use. No hardware queried during clea
   Last runner reflashed normal `max_crypto` (`20261215-4100-physical-tier-final`).
 - F42DD9D07D6D2B07 — last recorded normal `max_crypto` cycle on `fe0576c5`,
   UF2 `16034e06…f0ac` (`20261215-2200-capin12-physical`).
-- Windows 4CDA5BC1B136E46A — `36aa6d5a`, 1,933 cases across two sessions,
-  DELETE 4.934 s, ISD only (`20261216-1246-windows-resume`).
-  Earlier observations including EE116F37C7E4A04E are in
-  `git show c4f12bcf:.agent/HANDOFF.md` and [progress](../progress.md).
+- Windows 4CDA5BC1B136E46A (`Pico2 JCVM CCID 0`) — `29377f05`, six modes passed,
+  1,933 mixed cases, DELETE 3.778 s focused and 4.200 s after all, ISD only.
+  Both reconnect batches passed (`20261219-0708-windows-29377f05`).
 
 ## Open work
 
