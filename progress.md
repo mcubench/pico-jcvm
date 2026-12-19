@@ -51669,3 +51669,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Local links resolve. The firmware link targets the planned v0.4 tag.
 - Decision: Keep release evidence in the release notes and progress records.
 - Artifacts/logs: `README.md`
+
+## 2026-12-19 Clarify README API coverage and development workflow (1 min)
+
+- Step-Id: `20261219-1001-readme-coverage`
+- Task: v0.4 README follow-up
+- When: 2026-12-19 10:01–10:02 CET
+- Model: GPT-6
+- Change: Updated the introduction and setup wording, separated API support and limitations, added the PQC row and described agentic development. Grouped test organization and architecture references under section 5.
+- Validation: Checked relative links, partial coverage table columns, section order, whitespace and security requirements.
+- Result: Documentation checks passed. The requested JCAlgTest database comparison was not independently verified.
+- Decision: Documentation only. No firmware or acceptance change.
+- Artifacts/logs: `README.md`

@@ -5,7 +5,7 @@
 <img src="docs/pico-jcvm_logo.png" alt="Pico JCVM logo" align="right" width="33%">
 
 > [!WARNING]
-> This project is **NOT production-ready. Do not use it for security-critical tasks.** It was almost completely coded by large language models, mostly GPT-6 Sol, GPT-6 Luna, and Claude Opus 5.5.
+> This project is **NOT production-ready. Do not use it for security-critical tasks.** It was coded entirely by large language models, mostly GPT-6 Sol, GPT-6 Luna, and Claude Opus 5.5.
 >
 > This is a self-educational attempt to understand how to:
 > 1. Perform complex agentic development with real physical hardware.
@@ -30,7 +30,7 @@ The implementation is based on [CHOUPI, an open-source Java Card Virtual Machine
 
 ## 3. Why to try it?
 
-The implementation is fully functional, although not yet hardened. It is useful for:
+The implementation is fully functional and is security hardened (but not yet equal to certified cryptographic smartcards). It is useful for:
 
 1. Demonstrating JavaCard applets when a real smartcard is not available or does not support the required algorithms (e.g., PQC).
 2. Testing applet prototypes that might block a real card (e.g., due to fault counters) — if the card gets corrupted, re-upload a fresh pico-jcvm firmware.
@@ -52,7 +52,7 @@ You need a Raspberry Pi Pico 2, a USB data cable, Java, and PC/SC support.
    - `gp.jar` from the [latest GlobalPlatformPro release](https://github.com/martinpaljak/GlobalPlatformPro/releases/latest).
    - The pinned [1.8.5/jc305 applet CAP](tests/fixtures/external/jcalgtest/1.8.5/AlgTest_v1.8.5_jc305.cap) and [1.8.6-20261201-1155 host client](tests/fixtures/external/jcalgtest/1.8.6-20261201-1155/client/AlgTestJClient.jar) from this repository. Save the CAP as `jcalgtest.cap` beside `gp.jar`. Keep the client's [dependency directory](tests/fixtures/external/jcalgtest/1.8.4/client/lib) beside its JAR as `lib`. A repository checkout already has this layout.
 
-2. Hold **BOOTSEL** while connecting the Pico 2. Copy the image onto the **RPI-RP2** drive; the board reboots as a USB smart-card reader. An **empty-card image erases installed applets and persistent data**.
+2. Hold **BOOTSEL** button while connecting the Pico 2 into USB port. Copy the image onto the **RPI-RP2** drive; the board reboots as a USB smart-card reader. An **empty-card image erases installed applets and persistent data**.
 3. Install the pinned JCAlgTest applet.
 
    ```bash
@@ -65,7 +65,7 @@ You need a Raspberry Pi Pico 2, a USB data cable, Java, and PC/SC support.
    java -jar AlgTestJClient.jar
    ```
 
-Unsupported algorithms are expected. A support report does not establish security or full Java Card conformance.
+Unsupported algorithms are expected, but the current coverage of JavaCard API is surpassing all known cards in [JCAlgTest database](https://jcalgtest.org).
 
 ## 5. Architecture and development
 
@@ -73,7 +73,9 @@ Pico JCVM is a native C++ VM derived from CHOUPI.
 
 - [Functional architecture](docs/FUNCTIONAL_ARCHITECTURE.md) follows an APDU from USB transport through bytecode execution and explains how the VM manages objects and persistent storage.
 - [Security architecture](docs/SECURITY_ARCHITECTURE.md) describes trust boundaries, CAP validation, applet isolation and known limitations.
-- [Product specification](SPEC.md) defines the invariants that guide development.
+- [Architecture and layering](docs/FIRMWARE_JCVM_ARCHITECTURE.md)
+- [Persistence and filesystem](docs/FILESYSTEM_ABI.md)
+- [Security specification](SEC_SPEC.md) and [product specification](SPEC.md) define the invariants that guide development.
 
 ```text
 Host application → PC/SC → USB CCID → Card manager / JCRE
@@ -123,39 +125,50 @@ The table describes `max_crypto`, which enables RSA and RSA-CRT through 3072 bit
 
 <a name="javacard-api-coverage"></a>
 
-The table describes Java Card Classic 3.0.5 API coverage. The class lists include dependencies referenced by the [API test CAPs](tests/fixtures/external/javacard-api/provided-20261107/caps).
+The table describes Java Card Classic 3.0.5 API coverage and the Java Card 3.2 PQC preview. The class lists include dependencies referenced by the [API test CAPs](tests/fixtures/external/javacard-api/provided-20261107/caps).
 
-| API package | Classes and interfaces | 3.0.5 coverage |
+| API package | Classes and interfaces | Coverage |
 | --- | --- | --- |
-| `java.rmi` | `Remote` | ![Partial](https://img.shields.io/badge/partial-yellow) Supports the `Remote` interface used by Java Card RMI. |
-| `javacard.framework` | `AID`, `APDU`, `APDUException`, `Applet`, `AppletEvent`, `CardException`, `CardRuntimeException`, `ISO7816`, `ISOException`, `JCSystem`, `MultiSelectable`, `OwnerPIN`, `OwnerPINBuilder`, `OwnerPINx`, `OwnerPINxWithPredecrement`, `PIN`, `PINException`, `SensitiveArrays`, `Shareable`, `SystemException`, `TransactionException`, `UserException`, `Util` | ![Partial](https://img.shields.io/badge/partial-yellow) Supports applet lifecycle, short and extended APDUs, transactions, transient memory, PIN operations and object deletion. `SensitiveArrays.makeIntegritySensitiveArray()` and integrity checks on such arrays are unavailable, as are `MultiSelectable.select(boolean)` and `deselect(boolean)` across logical channels. |
+| `java.rmi` | `Remote` | ![Partial](https://img.shields.io/badge/partial-yellow)<br>**Supported:** the `Remote` interface used by Java Card RMI. |
+| `javacard.framework` | `AID`, `APDU`, `APDUException`, `Applet`, `AppletEvent`, `CardException`, `CardRuntimeException`, `ISO7816`, `ISOException`, `JCSystem`, `MultiSelectable`, `OwnerPIN`, `OwnerPINBuilder`, `OwnerPINx`, `OwnerPINxWithPredecrement`, `PIN`, `PINException`, `SensitiveArrays`, `Shareable`, `SystemException`, `TransactionException`, `UserException`, `Util` | ![Partial](https://img.shields.io/badge/partial-yellow)<br>**Supported:** applet lifecycle, short and extended APDUs, transactions, transient memory, PIN operations and object deletion.<br>**Unsupported:** `SensitiveArrays.makeIntegritySensitiveArray()` and integrity checks on such arrays, and `MultiSelectable.select(boolean)` and `deselect(boolean)` across logical channels. |
 | `javacard.framework.service` | `BasicService`, `CardRemoteObject`, `Dispatcher`, `RMIService`, `RemoteService`, `SecurityService`, `Service`, `ServiceException` | ![Supported](https://img.shields.io/badge/supported-brightgreen) Supports service dispatch, security services and RMI service APIs. |
-| <a name="javacard-security-coverage"></a>`javacard.security` | `AESKey`, `Checksum`, `CryptoException`, `DESKey`, `DHKey`, `DHPrivateKey`, `DHPublicKey`, `DSAKey`, `DSAPrivateKey`, `DSAPublicKey`, `ECKey`, `ECPrivateKey`, `ECPublicKey`, `HMACKey`, `InitializedMessageDigest`, `InitializedMessageDigest.OneShot`, `Key`, `KeyAgreement`, `KeyBuilder`, `KeyPair`, `KoreanSEEDKey`, `MessageDigest`, `MessageDigest.OneShot`, `PrivateKey`, `PublicKey`, `RSAPrivateCrtKey`, `RSAPrivateKey`, `RSAPublicKey`, `RandomData`, `RandomData.OneShot`, `SecretKey`, `Signature`, `Signature.OneShot`, `SignatureMessageRecovery` | ![Partial](https://img.shields.io/badge/partial-yellow) Supports key management, digests, checksums, random data, signatures and key agreement. `KoreanSEEDKey`, `DSAKey`, `DSAPublicKey`, `DSAPrivateKey`, `DHKey`, `DHPublicKey` and `DHPrivateKey` are unsupported. `HMACKey` accepts an 8-byte key and the signature API implements `ALG_HMAC_RIPEMD160`. `ALG_RSA_SHA_512_PKCS1_PSS` requires an RSA key large enough for the digest and salt. |
+| <a name="javacard-security-coverage"></a>`javacard.security` | `AESKey`, `Checksum`, `CryptoException`, `DESKey`, `DHKey`, `DHPrivateKey`, `DHPublicKey`, `DSAKey`, `DSAPrivateKey`, `DSAPublicKey`, `ECKey`, `ECPrivateKey`, `ECPublicKey`, `HMACKey`, `InitializedMessageDigest`, `InitializedMessageDigest.OneShot`, `Key`, `KeyAgreement`, `KeyBuilder`, `KeyPair`, `KoreanSEEDKey`, `MessageDigest`, `MessageDigest.OneShot`, `PrivateKey`, `PublicKey`, `RSAPrivateCrtKey`, `RSAPrivateKey`, `RSAPublicKey`, `RandomData`, `RandomData.OneShot`, `SecretKey`, `Signature`, `Signature.OneShot`, `SignatureMessageRecovery` | ![Partial](https://img.shields.io/badge/partial-yellow)<br>**Supported:** Key management, digests, checksums, random data, signatures, key agreement and variable-length HMAC keys.<br>**Unsupported:** `KoreanSEEDKey`, `DSAKey`, `DSAPublicKey`, `DSAPrivateKey`, `DHKey`, `DHPublicKey` and `DHPrivateKey`. |
 | `javacardx.apdu` | `ExtendedLength` | ![Supported](https://img.shields.io/badge/supported-brightgreen) Applet opt-in for extended APDUs. |
 | `javacardx.apdu.util` | `APDUUtil` | ![Supported](https://img.shields.io/badge/supported-brightgreen) Supports the `APDUUtil` CLA helpers. |
 | `javacardx.biometry` | `BioBuilder`, `BioException`, `BioTemplate`, `OwnerBioTemplate`, `SharedBioTemplate` | ![Unsupported](https://img.shields.io/badge/unsupported-red) This package is unavailable. |
 | `javacardx.biometry1ton` | `Bio1toNBuilder`, `Bio1toNException`, `BioMatcher`, `BioTemplateData`, `OwnerBioMatcher`, `OwnerBioTemplateData`, `SharedBioMatcher`, `SharedBioTemplateData` | ![Unsupported](https://img.shields.io/badge/unsupported-red) This package is unavailable. |
-| `javacardx.crypto` | `AEADCipher`, `Cipher`, `Cipher.OneShot`, `KeyEncryption` | ![Partial](https://img.shields.io/badge/partial-yellow) Supports AES, DES and RSA through `Cipher` and `Cipher.OneShot`, and `AES-CCM` and `AES-GCM` through `AEADCipher`. `Korean SEED`, the legacy wide-block AES factory IDs and encrypted key import through `KeyEncryption` are unavailable. |
+| `javacardx.crypto` | `AEADCipher`, `Cipher`, `Cipher.OneShot`, `KeyEncryption` | ![Partial](https://img.shields.io/badge/partial-yellow)<br>**Supported:** AES, DES and RSA through `Cipher` and `Cipher.OneShot`, and `AES-CCM` and `AES-GCM` through `AEADCipher`.<br>**Unsupported:** `Korean SEED`, the legacy wide-block AES factory IDs and encrypted key import through `KeyEncryption`. |
 | `javacardx.external` | `ExternalException`, `Memory`, `MemoryAccess` | ![Unsupported](https://img.shields.io/badge/unsupported-red) This package is unavailable. |
-| `javacardx.framework` | `ClassicSIOProxy` | ![Partial](https://img.shields.io/badge/partial-yellow) Supports Shareable interface proxies. Full cross-context coverage remains open. |
+| `javacardx.framework` | `ClassicSIOProxy` | ![Partial](https://img.shields.io/badge/partial-yellow)<br>**Supported:** Shareable interface proxies.<br>**Limitations:** Full cross-context coverage remains open. |
 | `javacardx.framework.math` | `BCDUtil`, `BigNumber`, `ParityBit` | ![Unsupported](https://img.shields.io/badge/unsupported-red) This package is unavailable. |
 | `javacardx.framework.string` | `StringException`, `StringUtil` | ![Unsupported](https://img.shields.io/badge/unsupported-red) This package is unavailable. |
 | `javacardx.framework.tlv` | `BERTLV`, `BERTag`, `ConstructedBERTLV`, `ConstructedBERTag`, `PrimitiveBERTLV`, `PrimitiveBERTag`, `TLVException` | ![Unsupported](https://img.shields.io/badge/unsupported-red) This package is unavailable. |
-| `javacardx.framework.util` | `ArrayLogic`, `UtilException` | ![Partial](https://img.shields.io/badge/partial-yellow) Supports generic array fill, comparison and search. |
+| `javacardx.framework.util` | `ArrayLogic`, `UtilException` | ![Partial](https://img.shields.io/badge/partial-yellow)<br>**Supported:** generic array fill, comparison and search. |
 | `javacardx.framework.util.intx` | `JCint` | ![Unsupported](https://img.shields.io/badge/unsupported-red) This package is unavailable. |
 | `javacardx.security` | `SensitiveResult` | ![Supported](https://img.shields.io/badge/supported-brightgreen) Supports `SensitiveResult`. |
+| **PQC (Java Card 3.2 preview)**<br>`javacardx.crypto.kem`, `javacardx.security.pqc`, `javacard.security` | `KEM`, `PQCKeyFactory`, `NamedParameterSpec`, `AlgorithmParameterSpec`, `Signature` | ![Partial](https://img.shields.io/badge/partial-yellow)<br>**Supported:** ML-KEM encapsulation and decapsulation, ML-DSA signing and verification, and key generation, import and export for all six parameter sets.<br>**Unsupported:** DHKEM and HashML-DSA. |
 
-The 3.2 preview subset includes `javacardx.crypto.kem` for ML-KEM operations, `javacardx.security.pqc` for key generation and import/export, and `NamedParameterSpec` and `AlgorithmParameterSpec` in `javacard.security` for the six ML parameter sets. ML-DSA uses `Signature`. DHKEM and HashML-DSA are unavailable. [Java Card 3.2 preview API details](docs/supported-profile.md#java-card-32-preview-post-quantum-api)
+[Java Card 3.2 preview API details](docs/supported-profile.md#java-card-32-preview-post-quantum-api)
 
 - [Declared Java Card profile and limits](docs/supported-profile.md)
-- [Architecture and layering](docs/FIRMWARE_JCVM_ARCHITECTURE.md)
-- [Persistence and filesystem](docs/FILESYSTEM_ABI.md)
+
+### Agentic development
+
+AI agents write all project code. There is no manual coding. A larger model uses `/plan` to break down the work, and a lower-cost model uses `/goal` to implement the plan. Automated reviews check each day’s commits, and a daily “CTO” summary highlights progress, risks and open decisions. Humans guide security analysis and testing.
+
+The [development timeline](docs/progress_timeline.html) traces the project’s major milestones.
 
 See [SPEC.md](SPEC.md) for product requirements and [AGENTS.md](AGENTS.md)
 for development rules. [TODO.md](TODO.md) tracks open work, the
 [agent handoff](.agent/HANDOFF.md) tracks current sessions, and
 [progress.md](progress.md) records dated evidence. The [original port plan](docs/archive/plan.md)
 records the initial scope.
+
+### Test organization
+
+See the [test guide](tests/README.md) for JCAlgTest, the separate Java Card API
+client, known-answer vectors and unit, integration and hardware tests.
+Verify supplied fixtures with `./tools/fixture-path --verify`.
 
 ## 6. Build from source
 
@@ -187,9 +200,3 @@ Verify `TEST:PASS choupi_runtime` and `CYCLE:PASS` with
 `target=choupi firmware=jcvm`. Record the profile, mode, and UF2 hash from
 the cycle summary. The `arm-smoke` and `riscv-smoke` targets, with legacy
 aliases `arm` and `riscv`, run board smoke tests.
-
-## Test organization
-
-See the [test guide](tests/README.md) for JCAlgTest, the separate Java Card API
-client, known-answer vectors and unit, integration and hardware tests.
-Verify supplied fixtures with `./tools/fixture-path --verify`.
