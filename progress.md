@@ -51773,3 +51773,11 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Physical scenarios and any future candidate validation remain open.
 - Decision: Preserve existing evidence and the fd15bd31 candidate designation.
 - Artifacts/logs: none
+
+## 2026-12-19 Lead the README with the project overview (1 minute)
+
+- Step-Id: `20261219-1524-readme-order`
+- When: 2026-12-19 15:24 CET
+- Model: GPT-6
+- Change: Moved the educational warning and logo to section 2 and renumbered both headings.
+- Validation: Checked heading order and whitespace. No Markdown links referenced the old anchors.

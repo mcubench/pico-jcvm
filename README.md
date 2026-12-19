@@ -1,6 +1,18 @@
 # Pico JCVM
 
-## 1. Educational project — read first
+## 1. What this project does
+
+This project turns a Raspberry Pi Pico 2 into a physical USB token that emulates a smart-card reader with an inserted Java Card. Your operating system sees it as a **PC/SC reader with a card**, accessible through standard smart-card tools.
+
+The firmware implements a functional **Java Card virtual machine** and **GlobalPlatform applet management**. You can upload, install, and use Java Card applets supplied as CAP files, provided they use the supported bytecode and API subset. Applets execute on the Pico itself, with persistent data stored in flash.
+
+The implementation is based on [CHOUPI, an open-source Java Card Virtual Machine](https://github.com/gavz/choupi), extended with Pico 2 hardware support, USB CCID transport, applet management, persistence, and native cryptography.
+
+**v0.4** strengthens applet isolation, CAP validation and error recovery. Java Card Classic 3.0.5 remains the compatibility baseline, with a Java Card 3.2 preview for ML-KEM and ML-DSA. See the [v0.4 release notes](RELEASE_NOTES_v0.4.md).
+
+![Pico JCVM firmware architecture on Pico 2](docs/pico_jcvm_firmware_architecture_flat.png)
+
+## 2. Educational project — read first
 
 <img src="docs/pico-jcvm_logo.png" alt="Pico JCVM logo" align="right" width="33%">
 
@@ -15,18 +27,6 @@
 > 5. Understand the architecture of the resulting system.
 
 <br clear="right">
-
-## 2. What this project does
-
-This project turns a Raspberry Pi Pico 2 into a physical USB token that emulates a smart-card reader with an inserted Java Card. Your operating system sees it as a **PC/SC reader with a card**, accessible through standard smart-card tools.
-
-The firmware implements a functional **Java Card virtual machine** and **GlobalPlatform applet management**. You can upload, install, and use Java Card applets supplied as CAP files, provided they use the supported bytecode and API subset. Applets execute on the Pico itself, with persistent data stored in flash.
-
-The implementation is based on [CHOUPI, an open-source Java Card Virtual Machine](https://github.com/gavz/choupi), extended with Pico 2 hardware support, USB CCID transport, applet management, persistence, and native cryptography.
-
-**v0.4** strengthens applet isolation, CAP validation and error recovery. Java Card Classic 3.0.5 remains the compatibility baseline, with a Java Card 3.2 preview for ML-KEM and ML-DSA. See the [v0.4 release notes](RELEASE_NOTES_v0.4.md).
-
-![Pico JCVM firmware architecture on Pico 2](docs/pico_jcvm_firmware_architecture_flat.png)
 
 ## 3. Why to try it?
 
