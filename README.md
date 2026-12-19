@@ -203,7 +203,7 @@ aliases `arm` and `riscv`, run board smoke tests.
 
 This project stands on the shoulders of giants. It would not have been possible without the following people, projects and organizations.
 
-- **Guillaume Bouffard (@Stroumph)** for creating [Choupi](https://github.com/gavz/choupi), the original open-source, MIT-licensed Java Card VM on which Pico JCVM is built.
+- **[Guillaume Bouffard](https://www.bouffard.info/)** for creating [Choupi](https://github.com/gavz/choupi), the original open-source, MIT-licensed Java Card VM on which Pico JCVM is built.
 - **Tim Hudson** ([Cryptsoft](https://www.cryptsoft.com/), [OpenSSL](https://www.openssl.org/)) for the idea behind this project.
 - **[OpenSSL Foundation](https://openssl-foundation.org/)** for the beautifully packaged Raspberry Pi Pico 2 (RP2350) USB tokens.
 - **[Martin Paljak](https://javacard.pro/)** for excellent Java Card tools including [GlobalPlatformPro](https://github.com/martinpaljak/GlobalPlatformPro/), [ant-javacard](https://github.com/martinpaljak/ant-javacard) and [JCardEngine](https://github.com/martinpaljak/JCardEngine/).
