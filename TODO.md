@@ -11,6 +11,14 @@ and evidence in [progress.md](progress.md).
 
 ### Deferred work
 
+- [ ] **RV-20261106-47 / RV-20261106-60 / CTX-03 — remaining tests for `6fe10a85`.**
+  Deferred by the user on 2026-12-19. When testing resumes, verify committed
+  foreign references survive GC on hardware, check cross-AID `dup_x` cleanup,
+  and run the same-CAP sibling and transient suites with firmware identity checks.
+  Run release validation if this firmware becomes a candidate. Acceptance for
+  `fd15bd31` stays specific to that build. The host regressions and EE11 runtime
+  cycle already passed (see `20261219-1308-recover-rv47` in [progress.md](progress.md)).
+
 Do not start or resume any other scope, including archived subcases,
 during v0.4 preparation. Historical priorities and claims do not override
 the release plan. Retain existing owners and acceptance gaps.

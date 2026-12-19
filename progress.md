@@ -51761,3 +51761,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: CYCLE:PASS target=choupi firmware=jcvm profile=max_crypto mode=normal sha256=7f9dd80c6cebaf95244bf1c03af14c1b99d29974cbac965027b21bc50ca4cc3e. RAM root enumeration only, no persistence write change or flash metrics.
 - Decision: Keep release evidence scoped to fd15bd31. Physical dup_x and same-CAP campaigns were not repeated.
 - Artifacts/logs: `artifacts/logs/cycle-choupi-20261219T120722Z.log`, local `artifacts/backups/cleanup-20261219/` (patches, test evidence, SDK and OS snapshots, branch inventory and incremental bundle).
+
+## 2026-12-19 Defer remaining tests for 6fe10a85 (1 min)
+
+- Step-Id: `20261219-1311-defer-recovery-tests`
+- Task: RV-20261106-47, RV-20261106-60, CTX-03
+- When: '2026-12-19 13:10 CET' - '2026-12-19 13:11 CET'
+- Model: GPT-6
+- Change: Recorded the user's test deferral in TODO.md.
+- Validation: Documentation diff checked. No firmware or hardware tests run.
+- Result: Physical scenarios and any future candidate validation remain open.
+- Decision: Preserve existing evidence and the fd15bd31 candidate designation.
+- Artifacts/logs: none
