@@ -210,5 +210,6 @@ This project stands on the shoulders of giants. It would not have been possible 
 - **[jCardSim](https://github.com/licel/jcardsim)** for the Java Card simulator used in testing.
 - **[JCAlgTest](https://github.com/crocs-muni/JCAlgTest/)** for testing algorithm support and measuring performance.
 - **[Mbed TLS](https://github.com/Mbed-TLS/mbedtls)** for providing most of the firmware’s native cryptographic code.
+- **Thomas Pornin** for the [fast implementation of FN-DSA (Falcon)](https://eprint.iacr.org/2026/1915.pdf) for ARM.
 - **[Masaryk University’s e-INFRA service](https://llm.ai.e-infra.cz/status/)** for providing inference for open-weight models.
 - **[Codex](https://openai.com/codex/), [Claude](https://claude.ai/) and [OpenCode](https://opencode.ai/)** for the coding agent tools and access to proprietary models used during development.
