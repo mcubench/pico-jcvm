@@ -191,17 +191,20 @@ See [item 4](#release-gate--one-exact-candidate) for `36aa6d5a` and waivers.
    mode, profile, chip and reader together. Verify the warning gate, diagnostics
    exclusions (REV6-B5), GP cleanup and manifest parity against the pinned inputs.
 
-   - **Candidate `374264ef` (v0.4), designated 2026-12-19**
-     (`20261218-2300-candidate-374264ef`): firmware UF2 `fd73e373…44d4`, empty-card
-     UF2 `54f1b4aa…19ce`, Windows bundle `7bb7743b…b1bc`, normal `max_crypto`,
+   - **Candidate `fd15bd31` (v0.4), designated 2026-12-19**
+     (`20261219-1100-candidate-fd15bd31`): firmware UF2 `cf285f77…6de3`, empty-card
+     UF2 `83fec20e…7e29`, Windows bundle `96752630…6aed`, normal `max_crypto`,
      0 warnings, `NO_DEBUG_TRACES:PASS`. Offline `--tier all` 105/0; on
-     07E74C5D7A038DEC (`01 00`) physical tier 26/0 (without `rollback-failure`),
-     64/65-frame batch 6/0, three clean-flash support passes (259/259 jc305,
-     19/19 jc32 PQC, ISD only), identity match accepted and build-ID mismatch
-     refused. Real power removal: waived for `374264ef`
-     (user decision 2026-12-19, untested). Open for this candidate: Windows
-     campaign (bundle ready), independent review of the F-01/RMI/C12-09/H1/H2
-     fixes and sign-off.
+     07E74C5D7A038DEC (`01 00`) physical tier 26/0 (without `rollback-failure`,
+     with the C12-09 review vectors), F-01 nested suite 11/11, 64/65-frame batch
+     6/0, three clean-flash support passes (259/259 jc305, 19/19 jc32 PQC, ISD
+     only), identity match accepted and build-ID mismatch refused. Windows:
+     focused campaign passed on 4CDA5BC1B136E46A (`20261219-0909-windows-fd15bd31`;
+     pqc, symmetric, all and reconnect modes not run). Real power removal:
+     waived for `fd15bd31` (user decision 2026-12-19). Open: independent review
+     of the F-01/RMI/C12-09/H1/H2 fixes and sign-off.
+   - Superseded 2026-12-19: `374264ef` (`20261218-2300-candidate-374264ef`) passed the
+     same Linux set; the 2026-12-19 review fixes (`fd15bd31`) changed firmware.
    - Superseded 2026-12-18: `29377f05` (`20261218-1800-candidate-29377f05`) passed
      the same Linux set, then the H1 follow-up (`374264ef`) changed firmware.
      Windows passed all six modes and both reconnect batches on `29377f05`

@@ -51717,3 +51717,23 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Firmware grew from 9,654 to 57,291 code lines. Counts cover source across build profiles.
 - Decision: Use committed releases for reproducible comparisons.
 - Artifacts/logs: `docs/stats/repo_codebase_stats_v04_20261219.md`
+
+## 2026-12-19 Candidate fd15bd31 designated and validated (v0.4)
+
+- Step-Id: `20261219-1100-candidate-fd15bd31`
+- Task: repeat phase B after the 2026-12-19 review fixes (`fd15bd31`) changed firmware; supersedes `20261218-2300-candidate-374264ef`
+- When: '2026-12-19 08:00' - '2026-12-19 11:00'
+- Model: `Opus 5.5`
+- Change: none to firmware. Release notes, RELEASE_PLAN item 4 and HANDOFF name `fd15bd31`. The Windows lines of the notes and HANDOFF were written by another session (`20261219-0909-windows-fd15bd31`) and kept.
+- Decision (user, 2026-12-19): real power removal is waived for `fd15bd31` as well.
+- Build: `./tools/build arm --profile max_crypto` at HEAD `fd15bd31`, 0 warnings, mode normal, telemetry/profiling/test hooks OFF, CPLC `0xFD15BD31F07BB45A`, image ID `13221B44355141700185C930F7A01355` (`artifacts/logs/build-arm-candidate-fd15bd31-20261219T070139Z.log`; `state=dirty` from the build's own submodule patches only). Firmware UF2 `cf285f777b71842b2858aae908d0a16a35c537c4fe62239e485f332e20746de3`; empty-card UF2 `83fec20eca1813c32714717f5f5fa76360e8f0295bf48cd7a57c8924b0167e29`; `NO_DEBUG_TRACES:PASS`. Windows bundle `build/external-test/pico-jcvm-max_crypto-arm-pico2-fd15bd31_20261219.zip`, SHA-256 `96752630cd9acb114db8c28647fdf14b940e0ed4ba61e4b3d8829aef969a6aed`.
+- Offline: `--tier all` 105/0 on the committed source (`artifacts/logs/security-tier-all-review1219-*.log`).
+- Physical, token `07E74C5D7A038DEC` (`01 00`), empty-card UF2 flashed (`TEST:PASS choupi_runtime`):
+  - `--tier physical` with `SIO_CROSS_AID_REVIEW_TEST=1`, 26 runners (not `rollback-failure`): 26/0, including the six C12-09 vectors (APDU 18–23) and `install-deletion-physical` with one pass erasing 4 records (`artifacts/logs/security-tier-physical-fd15bd31-07E7-20261219T070300Z.log`). The CLA-routing result log keeps its `PHYSICAL:IDENTITY` line (`artifacts/logs/physical-cla-routing-20261219T070332Z.log`).
+  - F-01 nested suite `SIO_CROSS_AID_NESTED_TEST=1 tools/test-sio-cross-aid-physical`: 11/11, INS `5B`/`5C`/`5D`/`61` included (`artifacts/logs/sio-cross-aid-physical-20261219T071112Z.log`).
+  - 64/65-frame batch 6/0, cleanup PASS (`artifacts/logs/jcsystem-frame-batch-fd15bd31-07E7-20261219T070300Z.log`).
+  - Identity: match accepted in every runner; with only `image_build_id` changed (restored afterwards) `cla-routing`, `dup-x`, `rtk06` and `install-deletion` refused (`artifacts/logs/identity-mismatch-fd15bd31-07E7-20261219T070300Z.log`).
+  - Support parity: three clean-flash passes (`build/ac02-fd15bd31-pass{1,2,3}/`, `artifacts/logs/support-passes-fd15bd31-07E7-20261219T073334Z.log`): each `COMPARE:PASS` 259/259, 0 missing, 0 unexpected; each `PQC_SUPPORT:PASS rows=19`; ISD only after each pass.
+- Long run: three support passes (about 3 h), same scenario and criteria as the previous candidates, required because firmware changed.
+- Result: Linux evidence complete for `fd15bd31` on one token; focused Windows campaign recorded by another session; power removal waived. Open: independent review and sign-off. Token 07E7 left on the candidate empty-card image, ISD only.
+- Status: awaiting independent review.

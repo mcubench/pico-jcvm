@@ -1,6 +1,6 @@
 # Handoff
 
-Updated 2026-12-19 (v0.4 candidate `374264ef`). See [v0.4 plan](../RELEASE_PLAN.md), [TODO](../TODO.md), and
+Updated 2026-12-19 (v0.4 candidate `fd15bd31`). See [v0.4 plan](../RELEASE_PLAN.md), [TODO](../TODO.md), and
 [external requests](EXT_REQUESTS.md).
 
 See [session continuity](SESSION_CONTINUITY.md) for runner locking and entry format.
@@ -12,16 +12,16 @@ See [session continuity](SESSION_CONTINUITY.md) for runner locking and entry for
 
 Reconfirm identity and reader suffix before use. No hardware queried during cleanup.
 
-- 07E74C5D7A038DEC (`01 00`) — v0.4 candidate `374264ef` empty-card `max_crypto`,
-  UF2 `54f1b4aa…19ce` (firmware `fd73e373…44d4`), ISD only after three support
-  passes (`20261218-2300-candidate-374264ef`). Earlier: `29377f05`, `36aa6d5a`.
+- 07E74C5D7A038DEC (`01 00`) — v0.4 candidate `fd15bd31` empty-card `max_crypto`,
+  UF2 `83fec20e…7e29` (firmware `cf285f77…6de3`), ISD only after three support
+  passes (`20261219-1100-candidate-fd15bd31`); `build/arm` holds this image.
 - 22A9DEAAA3D09795 (`03 00`) — 24 physical runners passed on `cde25710`.
   Last runner reflashed normal `max_crypto` (`20261215-4100-physical-tier-final`).
 - F42DD9D07D6D2B07 — last recorded normal `max_crypto` cycle on `fe0576c5`,
   UF2 `16034e06…f0ac` (`20261215-2200-capin12-physical`).
-- Windows 4CDA5BC1B136E46A (`Pico2 JCVM CCID 0`) — `29377f05`, six modes passed,
-  1,933 mixed cases, DELETE 3.778 s focused and 4.200 s after all, ISD only.
-  Both reconnect batches passed (`20261219-0708-windows-29377f05`).
+- Windows 4CDA5BC1B136E46A (`Pico2 JCVM CCID 0`) — `fd15bd31` focused pass
+  JCMathLib, PQC performance 33/33, DELETE 3.643 s, ISD only
+  (`20261219-0909-windows-fd15bd31`). No pqc, symmetric, all or reconnect.
 
 ## Open work
 
@@ -31,16 +31,13 @@ Reconfirm identity and reader suffix before use. No hardware queried during clea
 
 - H1–H3 had their scoped review in the
   [2026-12-17 daily review](../docs/reviews/daily/2026-12-17.md). Its two
-  findings are fixed: H1 requests now survive INSTALL (`374264ef`), H2 wrapper
+  findings are fixed: H1 requests now survive INSTALL (`374264ef`, bound to the applet in `fd15bd31`), H2 wrapper
   requires an ISD-only card (`1f187636`). Both await independent review.
   22A9's current image is unverified (later evidence on `d8c20d36`); check it before use.
-- v0.4 candidate `374264ef` designated (RELEASE_PLAN item 4); Linux evidence
-  complete on 07E7 and `build/arm` holds that image. Next, for the user: run
-  the Windows bundle `build/external-test/pico-jcvm-max_crypto-arm-pico2-374264ef_20261218.zip`
-  (`7bb7743b…b1bc`) and arrange independent review of F-01 return-kind, C12-09, H1/H2 and the
-  2026-12-18 commits, then sign-off. Release notes have one TBD (Windows).
-  Power removal waived for `374264ef` (user, 2026-12-19); ask before reopening
-  if firmware changes again. All 26 physical runners check image identity.
+- `fd15bd31` supersedes `374264ef`. Focused Windows results are recorded.
+  Confirm Windows scope at sign-off. Independent review remains open for
+  F-01/RMI, C12-09, H1/H2 and the December 19 fixes. See the draft release
+  notes for candidate-specific power-removal decisions.
 
 - [Release gate](../RELEASE_PLAN.md#release-gate--one-exact-candidate) awaits
   independent sign-off. The user set SEC_INV_001/002 to pass for `36aa6d5a`.
