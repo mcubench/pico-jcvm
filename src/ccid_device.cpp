@@ -1297,6 +1297,12 @@ void process_message(uint8_t rhport) {
       std::fflush(stdout);
 #endif
       if (select_instance_command) {
+#ifdef CHOUPI_ENABLE_PROFILING
+        // Count SELECT like an applet APDU: its boundary can run a carried
+        // object-deletion pass (2026-12-19 review, INV-14 measurement).
+        choupi_fs_take_apdu_stats(nullptr);
+        const uint32_t select_vm_started_us = time_us_32();
+#endif
         uint8_t package_id = 0;
         uint16_t install_method_offset = 0;
         const uint8_t lookup_status = choupi_vm_find_applet(
@@ -1392,11 +1398,22 @@ void process_message(uint8_t rhport) {
               response_length = applet_response_length;
               if (!select_status_keeps_applet_selected(process_status)) {
                 (void)choupi_vm_deselect_applet(0);
-              } else if (fs_sync() != 0) {
-                response[0] = 0x6f;
-                response[1] = 0x00;
-                response_length = 2;
-                (void)choupi_vm_deselect_applet(0);
+              } else {
+#ifdef CHOUPI_ENABLE_PROFILING
+                const uint32_t select_vm_us = time_us_32() - select_vm_started_us;
+                const uint32_t select_sync_started_us = time_us_32();
+#endif
+                const uint8_t select_sync_status = fs_sync();
+#ifdef CHOUPI_ENABLE_PROFILING
+                report_fs_apdu(0xa4, select_vm_us,
+                               time_us_32() - select_sync_started_us);
+#endif
+                if (select_sync_status != 0) {
+                  response[0] = 0x6f;
+                  response[1] = 0x00;
+                  response_length = 2;
+                  (void)choupi_vm_deselect_applet(0);
+                }
               }
             }
           }

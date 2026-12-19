@@ -34,7 +34,7 @@ See [item 4](#release-gate--one-exact-candidate) for `36aa6d5a` and waivers.
      and `gp_cleanup_check`. Require an explicit no-match status before
      arming cleanup or reporting cleanup success. Add mocked invalid-pattern
      coverage for both paths. [Kimi review](docs/reviews/KIMI_REVIEW.md#c41d1d5d26dfd869ca7bfb1b223b67eed31c8163--physical-registry-guards)
-   - [ ] Verify on the release candidate that the physical identity check
+   - [x] Verify on the release candidate that the physical identity check
      binds the measured UF2 digest to provenance and matches the running
      build ID and mode. The digest check and mismatched-file regression
      landed in `c3ba4cad`. Confirm that a mismatch prevents an acceptance
@@ -46,7 +46,7 @@ See [item 4](#release-gate--one-exact-candidate) for `36aa6d5a` and waivers.
      on 22A9 the guard refused 9 physical runners with `token image identity ...` after
      `build/arm` was rebuilt for another token, and accepted the same 11 runners once
      the token was re-cycled to match, so both halves behave on the working tree
-     (source `fe0576c5`, normal `max_crypto`); still not shown on the designated image). [Kimi review](docs/reviews/KIMI_REVIEW.md#b16b5ec3721464e32b59a4ec395dafe7246dc48c--running-image-identity)
+     (source `fe0576c5`, normal `max_crypto`); done on candidate `374264ef`, 2026-12-19: match accepted by all 26 runners and a build-ID mismatch refused, `20261218-2300-candidate-374264ef`). [Kimi review](docs/reviews/KIMI_REVIEW.md#b16b5ec3721464e32b59a4ec395dafe7246dc48c--running-image-identity)
 2. [ ] **Applet isolation and reference lifetime.** Finish `REV6-A1`,
    `CTX-01/03`, `RV-47` and `DR-10-COLD-GC` for ownership, authorized SIO,
    foreign-context denial, library-static rollback, abort nullification

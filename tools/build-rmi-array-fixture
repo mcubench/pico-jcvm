@@ -10,6 +10,7 @@ set -euo pipefail
 #   allocationPressure()S -> aload_0; areturn (a reference)
 #   wide()I               -> sspush 4660; sreturn (a short)
 #   child()Counter        -> sspush 1; sreturn (a short)
+#   verifySensitiveResult()Z -> sspush 2; sreturn (not a boolean, 2026-12-19 review)
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 source_dir="${repo_root}/tests/fixtures/local/rmi_array_fixture"
 return_patch="${RMI_ARRAY_RETURN_PATCH:-0}"
@@ -72,13 +73,16 @@ bodies = {
     r"allocationPressure\(\)S": ("aload_0;", "areturn;"),
     r"wide\(\)I": ("sspush 4660;", "sreturn;"),
     r"child\(\)Lrmi/fixture/Counter;": ("sspush 1;", "sreturn;"),
+    r"verifySensitiveResult\(\)Z": ("sspush 2;", "sreturn;"),
 }
 for name, code in bodies.items():
     # Only the CounterImpl method has a body; the interface header is
+    # (the close is the method's own two-tab brace: a body may contain an
+    # exception table block)
     # `.method public abstract .remote`.
     method = re.compile(
         r"(?P<header>\.method public \.remote\s+" + name + r"[^\n]*\{)"
-        r"(?P<body>.*?)(?P<close>^\s*\})", re.MULTILINE | re.DOTALL)
+        r"(?P<body>.*?)(?P<close>^\t\t\})", re.MULTILINE | re.DOTALL)
     matches = list(method.finditer(text))
     if len(matches) != 1:
         raise SystemExit(f"JCA implementation not found exactly once: {name}")

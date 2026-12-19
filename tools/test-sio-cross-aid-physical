@@ -212,6 +212,12 @@ if [[ "${SIO_CROSS_AID_REVIEW_TEST:-0}" == 1 ]]; then
     'RTK3-G01 candidate 2 control: library-frame field store readable by owner' 807F050000 8A039000 \
     'RTK3-G01 candidate 1: library-frame reference equality' 807F060000 8B039000 \
     'RTK3-G01 candidate 2: cross-applet read of a library-stored holder field' 807F070000 8C019000 \
+    'C12-09 retained route: instanceof refuses the foreign object' 807F080000 8DEE9000 \
+    'C12-09 retained route control: null argument' 807F080100 8DEE9000 \
+    'C12-09 typed route: invokeinterface refuses the foreign object' 807F080200 8DEE9000 \
+    'C12-09 typed route control: null argument' 807F080300 8DEE9000 \
+    'C12-09 lookup route: library frame sees argument and field as one array' 807F080400 8D019000 \
+    'C12-09 lookup route control: null argument is not the field array' 807F080500 8D009000 \
     '#10/B exceptions cross SIO unchanged' 8074000000 75009000 \
     >"${build_dir}/physical-review.tsv"
   timeout --signal=TERM --kill-after=5s 90s "${root}/tools/env" java -cp "${build_dir}/runner" \

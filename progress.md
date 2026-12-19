@@ -51617,3 +51617,31 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Decision (user): real power removal is waived for candidate `374264ef` (untested), like the `36aa6d5a` waiver; ask again before reopening if firmware changes. Release notes, RELEASE_PLAN item 4 and HANDOFF updated.
 - Decision (user): history is not rewritten. Commits `361f5da8`, `699fb609` and `4ac6e00c` keep failing `check-step-metadata`; their records are in `29377f05` (explained in `20261218-1720-records-c1209-c1204-notes`).
 - Validation: documentation only; `tools/security-requirements check` 0 errors.
+
+## 2026-12-19 Daily review 2026-12-19 findings on the v0.4 work
+
+- Step-Id: `20261219-0800-review-1219-fixes`
+- Task: in-scope findings of `docs/reviews/daily/2026-12-19.md` (CHANGES REQUESTED) on this session's commits
+- When: '2026-12-19 06:10' - '2026-12-19 08:00'
+- Model: `Opus 5.5`
+- Change:
+  - Medium, H1 measurement (INV-14): `src/ccid_device.cpp` reports `CHOUPI:FS_APDU ins=A4` for the applet SELECT route in profiling builds (profiling-only code; normal images unchanged apart from the commit identity).
+  - Medium, CLA-routing identity: `tools/test-cla-routing-physical` appends (`tee -a`) and now fails if its log lacks `PHYSICAL:IDENTITY`. No other physical runner truncates its log after the identity check (scanned).
+  - Medium, F-01 candidate evidence: the release note no longer cites `sio-nested` as F-01 coverage; `TBD-F01-CANDIDATE` until `SIO_CROSS_AID_NESTED_TEST=1 tools/test-sio-cross-aid-physical` runs on the next candidate.
+  - Low, owner-ID reuse (INV-07/15): carried deletion requests (`context.cpp`) are bound to package and instance AID; `choupi_vm_forget_deleted_applet_contexts` discards them for a deleted package or instance and `runtime_install_method` clears the request of a failed INSTALL.
+  - Low, boolean RMI returns: `jni.cpp` refuses a `boolean` result other than 0/1 with `99 0005`.
+  - Low, C12-09 physical coverage: the six `807F0800`–`807F0805` vectors added to the `SIO_CROSS_AID_REVIEW_TEST` physical list.
+  - Low, C12-04 oracle: the test also requires `CHOUPI:FS_OUT_OF_FLASH request=32018` (the static array allocation) in the refused LOAD's log segment.
+  - Low, H1 oracles: VPCD requires exactly one pass erasing the fixture's 4 package records; physical requires one pass with `erased_applet=0 erased_package=4`, and counts APDU passes separately.
+  - Low, tracking: RELEASE_PLAN identity subitem checked; old TODO H1/H2/H3 section consolidated; TODO header date refreshed.
+  - Nit: the C12-09 lookup modes no longer allocate an unused `LibPeekImpl`.
+  - Fixture `install_deletion_fixture`: the last install-parameter byte selects the mode (03 no request, 04 request then fail). This VM passes install() the GP install-parameters field, not the Java Card `Li AID Lc … La` layout; not changed here.
+- Validation:
+  - Owner reuse, VPCD red on HEAD firmware (`374264ef`): phase "delete" got a pass for reused owner 2 (`erased_package=8`), phase "failed_install" a pass for owner 2 (`artifacts/logs/install-deletion-vpcd-reuse-red-20261219T061710Z.log`, failing INSTALL `6A80`). Green: one bound pass after INSTALL, none in either phase (`…-reuse-green-20261219T061732Z.log`).
+  - Boolean RMI, red: `803802020400015DCD00` answered `81029000` (`artifacts/logs/rmi-boolean-red-*.log`); green: `test-rmi-return-kind-vpcd` PASS (`rmi-return-kind-vpcd-20261219T061857Z.log`), `test-rmi-arrays-vpcd` 48/0 + 3/0 including the valid `81019000` boolean case. The fixture builder's method regex now closes at the method's own brace (bodies with exception tables).
+  - C12-04: PASS with the new oracle (`artifacts/logs/c1204-oracle-*.log`).
+  - Offline `--tier all`: 105/0 (`artifacts/logs/security-tier-all-review1219-*.log`).
+  - M3 measurement, profiling build (`CHOUPI_ENABLE_PROFILING=ON`, 0 warnings, empty-card UF2 `ad766421…`), token 07E74C5D7A038DEC, `test-install-deletion-physical` PASS 4/0 with `deletion_passes=1 erasing_passes=1`. The SELECT carrying the pass: `CHOUPI:FS_APDU ins=A4 vm_us=183744 sync_us=1486 writes=0 erases=4 sync_bytes=0 journaled=1 journal_bytes=256 journal_erase_bytes=8192`; pass `total_us=34872`, `erased_package=4`. Later INS 01: `sync_bytes=0 journal_bytes=0` (`build/install-deletion-fixture/serial-20261219T065517Z.log`, log `artifacts/logs/install-deletion-physical-review1219-profiling-20261219T065517Z.log`).
+- Not done here, not this session's files: timeline normalization (`c613413b`, Codex GPT-6 files), BOOTSEL wording in the Opus architecture assessment (`cb4ac579`), and the metadata of `ea02865c` (historical exception, not to be rewritten).
+- Result: firmware changed (`jni.cpp`, `context.cpp/hpp`, `main.cpp`, `ccid_device.cpp`); candidate `374264ef` is superseded and phase B must be repeated. Power removal was waived only for `374264ef`; the user is asked again.
+- Status: awaiting independent review.

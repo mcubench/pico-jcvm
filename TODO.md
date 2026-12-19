@@ -1,6 +1,6 @@
 # Project TODO
 
-Updated 2026-12-16. Follow [AGENTS.md](AGENTS.md) and [SPEC.md](SPEC.md).
+Updated 2026-12-19. Follow [AGENTS.md](AGENTS.md) and [SPEC.md](SPEC.md).
 
 ## Priorities
 
@@ -188,8 +188,10 @@ reconnect repeat passed on `683cb68b`).
   owner and the next activation or restore of that applet instance adopts it,
   so it is serviced at the SELECT boundary. VPCD red/green
   (`tools/test-install-deletion-vpcd`, 0 then 4 records erased) and hardware
-  red/green on 07E7 (`20261218-2130-h1-install-deletion-carry`). Awaiting
-  independent review.
+  red/green on 07E7 (`20261218-2130-h1-install-deletion-carry`). Carried
+  requests are bound to package and instance AID and discarded on DELETE and
+  failed INSTALL (2026-12-19 review; `20261219-0800-review-1219-fixes`).
+  Awaiting independent review.
 - [x] **H2 reserved-AID wrapper precondition** (2026-12-17 daily review,
   Medium, INV-11/13/27). `PICO_JCVM_AID_NAMESPACE_RESERVED_LOADS=1` now refuses
   unless the registry is ISD-only, before any write. Red: ran on a card holding
@@ -1085,15 +1087,12 @@ See the [review](docs/archive/review_20261106.md) and [detailed cases](.agent/ar
 
 ## Review 2026-12-16 high findings (H1–H3)
 
-- **H1 (INV-15/18/22/24; SEC_INV_005/008/009/014/015)** — `~Context` now clears the
-  pending object-deletion request pointer (`choupi_forget_object_deletion_request_context`).
-  Regression: `tools/test-install-deletion-physical` (fixture `install_deletion_fixture`).
-  It discriminates only on a telemetry image (`CHOUPI_ENABLE_TELEMETRY=ON`); on a
-  normal image the stale pointer is unobservable, so that run is a smoke check. The PC
-  build never stores the pointer. OPEN: independent fix review; audit other
-  temporary-context entry points.
-- **H2/H3 (INV-11/13/27)** — `test-aid-namespace-physical` and
-  `test-install-entry-nargs-physical` preflight every AID they can create and refuse
-  without cleanup if one exists; ISD/ROM reserved LOADs need
-  `PICO_JCVM_AID_NAMESPACE_RESERVED_LOADS=1`. OPEN: not run on hardware; the abort
-  and pre-existing-state paths have no automated check.
+- **H1 (INV-15/18/22/24; SEC_INV_005/008/009/014/015)** — `~Context` clears the
+  pending request pointer and carries the request itself, bound to package and
+  instance AID, to the applet's next activation; deleted and failed-INSTALL
+  requests are discarded. Regressions: `tools/test-install-deletion-vpcd` and
+  `tools/test-install-deletion-physical` (see the H1 entry under CAPIN-12).
+  OPEN: independent fix review; audit other temporary-context entry points.
+- **H2/H3 (INV-11/13/27)** — superseded by the H2 entry under CAPIN-12 (ISD-only
+  precondition, hardware red/green `20261218-2045-identity-guard-h2`). OPEN: the
+  abort path between a refused precondition and cleanup has no automated check.

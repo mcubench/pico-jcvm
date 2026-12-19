@@ -498,8 +498,6 @@ public final class ClientApplet extends Applet {
     // library-implemented Shareable with the client's own array; the
     // library frame sees it as the same array as its client-owned field.
     byte[] mine = new byte[] {0x63};
-    LibPeekImpl impl = new LibPeekImpl();
-    impl.mine = mine;
     // P2 0/1: Shareable field, instanceof and checkcast in the service.
     // P2 2/3: LibPeek field, invokeinterface only. Odd P2: null argument.
     // P2 4/5: lookup route below.
@@ -518,6 +516,9 @@ public final class ClientApplet extends Applet {
       c1209Mine = null;
       return (short) (0x8D00 | (seen & 0xFF));
     }
+    // Only the retained and typed routes use this object (2026-12-19 review).
+    LibPeekImpl impl = new LibPeekImpl();
+    impl.mine = mine;
     boolean typed = mode >= 2;
     if (typed) {
       probe.keepClientLibPeek(impl);

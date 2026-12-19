@@ -1464,6 +1464,16 @@ jshort_t runtime_RuntimeBridge_processRemoteInvoke(
       return_value = 0;
       break;
     case 2:
+      // A boolean result must be 0 or 1, as for boolean parameters; a
+      // Descriptor-free method returning another short is refused rather
+      // than truncated into a success (2026-12-19 review).
+      if (!stack.getRootReturnValueOfKind(Stack::ReturnKind::Short,
+                                          return_value) ||
+          return_value > 1) {
+        return write_error(0x0005);
+      }
+      return_width = 1;
+      break;
     case 3:
       if (!stack.getRootReturnValueOfKind(Stack::ReturnKind::Short,
                                           return_value)) {

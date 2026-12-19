@@ -26,7 +26,14 @@ public final class InstallDeletionApplet extends Applet {
       slot[0] = (byte) i;
     }
     slot = null;
-    if (JCSystem.isObjectDeletionSupported()) JCSystem.requestObjectDeletion();
+    // Last install-parameter byte (2026-12-19 review, owner-ID reuse): 03
+    // makes no request; 04 requests and then fails the INSTALL; anything else,
+    // or no parameters, requests and installs.
+    byte mode = length > 0 ? buffer[(short) (offset + length - 1)] : 0;
+    if (mode != 0x03 && JCSystem.isObjectDeletionSupported()) {
+      JCSystem.requestObjectDeletion();
+    }
+    if (mode == 0x04) ISOException.throwIt(ISO7816.SW_CONDITIONS_NOT_SATISFIED);
     new InstallDeletionApplet().register();
   }
 

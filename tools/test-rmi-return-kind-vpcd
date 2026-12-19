@@ -28,7 +28,8 @@ RMI_ARRAY_RETURN_PATCH=1 "${repo_root}/tools/build-rmi-array-fixture" \
 log="${log_dir}/rmi-return-kind-vpcd-${timestamp}.log"
 # Object 0001 is the applet's initial CounterImpl. Hashes: add 7C38,
 # value 2661 (patched: void), allocationPressure 1789 (patched: reference),
-# wide BD52 (patched: short), child 967E (patched: short).
+# wide BD52 (patched: short), child 967E (patched: short),
+# verifySensitiveResult 5DCD (patched: boolean 2, 2026-12-19 review).
 PICO_JCVM_HEAP_GC=1 "${repo_root}/tools/test-pc-vpcd-applet" \
   --passes 1 \
   --cap-code "${repo_root}/build/tests/fixtures/rmi-array-return-patch/rmi-fixture-load-code.bin" \
@@ -43,6 +44,8 @@ PICO_JCVM_HEAP_GC=1 "${repo_root}/tools/test-pc-vpcd-applet" \
   --apdu 80380202040001BD5200 \
   --expect-apdu-response 9900059000 \
   --apdu 80380202040001967E00 \
+  --expect-apdu-response 9900059000 \
+  --apdu 803802020400015DCD00 \
   --expect-apdu-response 9900059000 \
   --apdu 803802020600017C38000300 \
   --expect-apdu-response 8100069000 \

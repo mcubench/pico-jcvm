@@ -46,12 +46,27 @@ std::array<Context *, 40> retained_contexts{};
 // request lives in its Context, which INSTALL destroys when install() returns
 // (and cache eviction may destroy later). Keep a pending request by owner
 // until that applet instance is active again, so it is serviced, not dropped.
-std::array<bool, 256> carried_object_deletion_requests{};
+// The entry is bound to the package and instance AID, so an unrelated applet
+// that later reuses the owner ID does not inherit it (2026-12-19 review).
+struct CarriedDeletionRequest {
+  bool pending = false;
+  jpackage_ID_t package_id = 0;
+  uint8_t aid_length = 0;
+  std::array<uint8_t, 16> aid{};
+};
+std::array<CarriedDeletionRequest, 256> carried_object_deletion_requests{};
 
 void adopt_carried_object_deletion_request(const japplet_ID_t owner,
+                                           const uint8_t *aid,
+                                           const uint8_t aid_length,
                                            bool &requested) noexcept {
-  if (!carried_object_deletion_requests[owner]) return;
-  carried_object_deletion_requests[owner] = false;
+  CarriedDeletionRequest &entry = carried_object_deletion_requests[owner];
+  if (!entry.pending) return;
+  if (aid == nullptr || aid_length != entry.aid_length ||
+      !std::equal(aid, aid + aid_length, entry.aid.begin())) {
+    return;
+  }
+  entry.pending = false;
   requested = true;
 }
 }
@@ -445,7 +460,8 @@ bool Context::activateAppletInstance(const japplet_ID_t owner,
         std::equal(aid, aid + aid_length, instance.aid.begin())) {
       this->active_applet_index = index;
       adopt_carried_object_deletion_request(
-          owner, this->applet_instances[index].object_deletion_requested);
+          owner, aid, aid_length,
+          this->applet_instances[index].object_deletion_requested);
       return true;
     }
   }
@@ -458,7 +474,8 @@ bool Context::activateAppletInstance(const japplet_ID_t owner,
     this->applet_instances.push_back(std::move(instance));
     this->active_applet_index = this->applet_instances.size() - 1;
     adopt_carried_object_deletion_request(
-        owner, this->applet_instances.back().object_deletion_requested);
+        owner, aid, aid_length,
+        this->applet_instances.back().object_deletion_requested);
     return true;
   } catch (...) {
     return false;
@@ -636,8 +653,15 @@ Context::~Context() noexcept {
   }
   if (active_context == this) active_context = nullptr;
   for (const AppletInstanceState &instance : this->applet_instances) {
-    if (instance.object_deletion_requested)
-      carried_object_deletion_requests[instance.owner] = true;
+    if (!instance.object_deletion_requested || instance.aid_length < 5 ||
+        instance.aid_length > instance.aid.size()) {
+      continue;
+    }
+    CarriedDeletionRequest &entry = carried_object_deletion_requests[instance.owner];
+    entry.pending = true;
+    entry.package_id = this->applet_package_ID;
+    entry.aid_length = instance.aid_length;
+    entry.aid = instance.aid;
   }
 #ifdef CHOUPI_ENABLE_OBJECT_DELETION
   choupi_forget_object_deletion_request_context(this);
@@ -771,6 +795,8 @@ bool Context::restoreAppletInstance(const jpackage_ID_t package_id,
     this->activeAppletInstance().restored = true;
     adopt_carried_object_deletion_request(
         this->activeAppletInstance().owner,
+        this->activeAppletInstance().aid.data(),
+        this->activeAppletInstance().aid_length,
         this->activeAppletInstance().object_deletion_requested);
     return true;
   } catch (Exceptions exception) {
@@ -835,6 +861,19 @@ void Context::setAppletActive(const bool active) noexcept {
 
 bool Context::isAppletActive() const noexcept {
   return this->activeAppletInstance().active;
+}
+
+void Context::discardCarriedObjectDeletionRequests(
+    const jpackage_ID_t package_id, const uint8_t *aid,
+    const uint8_t aid_length) noexcept {
+  for (CarriedDeletionRequest &entry : carried_object_deletion_requests) {
+    if (!entry.pending) continue;
+    const bool package_match = package_id != 0 && entry.package_id == package_id;
+    const bool aid_match =
+        aid != nullptr && aid_length == entry.aid_length &&
+        std::equal(aid, aid + aid_length, entry.aid.begin());
+    if (package_match || aid_match) entry = CarriedDeletionRequest{};
+  }
 }
 
 void Context::requestObjectDeletion() noexcept {

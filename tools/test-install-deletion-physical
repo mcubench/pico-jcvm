@@ -90,10 +90,12 @@ wait "${monitor_pid}" || true
 cat "${serial_log}" >>"${log}"
 
 failures=0
+apdu_passes=0
 for entry in "${expected[@]}"; do
   read -r label sw data <<<"${entry}"
   if grep -Eq "^APDU:RESULT label=${label} round=0 sw=${sw} data=${data} " "${build}/apdu-${timestamp}.log"; then
     echo "TEST:PASS ${label} sw=${sw} data=${data:-none}" | tee -a "${log}"
+    apdu_passes=$((apdu_passes + 1))
   else
     echo "TEST:FAIL ${label} expected sw=${sw} data=${data:-none}" | tee -a "${log}"
     failures=$((failures + 1))
@@ -108,11 +110,13 @@ if (( stale != 0 )); then echo "TEST:FAIL request context from a dead INSTALL co
 # H1 follow-up (2026-12-17 review): install() leaves unreachable persistent
 # records and requests deletion; the request must survive the INSTALL context
 # and erase them at the SELECT boundary (normal images print this line).
-erasing=$(grep -E '^OBJECT_DELETION: package=[0-9]+ owner=[0-9]+ applet_result=0 package_result=0 ' "${serial_log}" |
-  grep -Ec 'erased_applet=[1-9]|erased_package=[1-9]' || true)
-echo "INSTALL_DELETION:SERIAL erasing_passes=${erasing}" | tee -a "${log}"
-if (( erasing == 0 )); then echo "TEST:FAIL the install-time deletion request erased nothing" | tee -a "${log}"; failures=$((failures + 1)); fi
+# 2026-12-19 review: bind the pass to the fixture, which leaves exactly four
+# unreachable package records; a pass by any other applet changes the count.
+passes=$(grep -Ec '^OBJECT_DELETION: package=[0-9]+ owner=[0-9]+ applet_result=' "${serial_log}" || true)
+erasing=$(grep -Ec '^OBJECT_DELETION: package=[0-9]+ owner=[0-9]+ applet_result=0 package_result=0 erased_applet=0 erased_package=4 ' "${serial_log}" || true)
+echo "INSTALL_DELETION:SERIAL deletion_passes=${passes} erasing_passes=${erasing}" | tee -a "${log}"
+if (( passes != 1 || erasing != 1 )); then echo "TEST:FAIL expected one deletion pass erasing the fixture's 4 package records" | tee -a "${log}"; failures=$((failures + 1)); fi
 faults=$(grep -c 'FAULT' "${serial_log}" || true)
 if (( faults != 0 )); then echo "TEST:FAIL serial log has ${faults} FAULT lines" | tee -a "${log}"; failures=$((failures + 1)); fi
-echo "TEST:SUMMARY pass=$(( ${#expected[@]} - failures )) fail=${failures}" | tee -a "${log}"
+echo "TEST:SUMMARY pass=${apdu_passes} fail=${failures}" | tee -a "${log}"
 (( failures == 0 ))

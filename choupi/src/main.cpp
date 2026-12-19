@@ -2259,6 +2259,11 @@ void choupi_vm_forget_deleted_applet_contexts(
       collect_context(*context);
     }
   }
+  // A deleted applet's carried deletion request must not reach a later
+  // applet that reuses its owner ID or AID (2026-12-19 review).
+  jcvm::Context::discardCarriedObjectDeletionRequests(
+      deleting_package != 0 ? static_cast<jcvm::jpackage_ID_t>(package_id) : 0,
+      deleting_package == 0 ? aid : nullptr, aid_length);
   // Canonical AID objects live in the process-global heap and may still be
   // referenced by another applet context. Keep them alive across DELETE;
   // freeing one here can leave an unrelated context with a dangling handle.
@@ -3183,6 +3188,11 @@ uint16_t runtime_install_method(uint8_t id_package, uint8_t applet_owner,
     } catch (...) {
       TRACE_JCVM_ERR("Failed to persist registered applet instance");
     }
+  }
+  // A failed INSTALL leaves no applet to service its deletion request; do
+  // not carry it to a later applet that reuses the owner ID.
+  if (!applet_persisted) {
+    interpretor.getCurrentContext().clearObjectDeletionRequest();
   }
   if (applet_registered != nullptr) {
     *applet_registered = applet_persisted ? 1 : 0;

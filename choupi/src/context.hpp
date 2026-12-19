@@ -239,6 +239,11 @@ public:
   void requestObjectDeletion() noexcept;
   bool isObjectDeletionRequested() const noexcept;
   void clearObjectDeletionRequest() noexcept;
+  /// Drop requests carried past a destroyed Context for a deleted package
+  /// (package_id != 0) or applet instance (aid != nullptr).
+  static void discardCarriedObjectDeletionRequests(
+      jpackage_ID_t package_id, const uint8_t *aid,
+      uint8_t aid_length) noexcept;
   /// Check if this CAP context is selected or currently installing an applet.
   bool canAllocateDeselectTransientArray() const noexcept;
   /// Invalidate runtime Shareable routes and server roots on card reset.

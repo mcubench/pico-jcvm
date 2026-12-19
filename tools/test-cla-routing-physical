@@ -10,5 +10,8 @@ pcsc_refresh_if_reader_missing "$1"
 # Bind results to the image in build/arm (identity-guard coverage, 2026-12-18).
 physical_identity "$1" "${log_file}"
 "${repo_root}/tools/env" python3 "${repo_root}/tests/hardware/physical_cla_routing.py" \
-  --reader "$1" 2>&1 | tee "$log_file"
+  --reader "$1" 2>&1 | tee -a "$log_file"
 printf 'PHYSICAL_TEST:LOG %s\n' "${log_file#${repo_root}/}"
+# 2026-12-19 review: the result log must keep its image identity record.
+grep -q '^PHYSICAL:IDENTITY ' "${log_file}" ||
+  die "the result log lost its PHYSICAL:IDENTITY record: ${log_file}"

@@ -81,6 +81,17 @@ def rejects_before_store(log_path: Path, start: int) -> bool:
     return "VPCD:CAP_LOAD_REJECT" in text
 
 
+# 2026-12-19 review: require positive evidence that the failure is the static
+# array initializer's own allocation (32,000 data bytes plus the 18-byte
+# persistent record header), not some other refusal.
+STATIC_INIT_REQUEST = ARRAY_BYTES + 18
+
+
+def static_init_exhausted(log_path: Path, start: int) -> bool:
+    text = log_path.read_bytes()[start:].decode("latin-1")
+    return f"CHOUPI:FS_OUT_OF_FLASH request={STATIC_INIT_REQUEST} " in text
+
+
 def main() -> int:
     subprocess.run([str(ROOT / "tools/build-load-only-static-fixture")],
                    cwd=ROOT, check=True, timeout=300,
@@ -118,6 +129,9 @@ def main() -> int:
             print(f"TEST:TRACE library {index} refused pre_store={int(pre_store)}")
             expect("the exhausting LOAD fails after the CAP-store write "
                    "(no VPCD:CAP_LOAD_REJECT)", not pre_store)
+            expect("the refusal is the static initializer allocation running "
+                   f"out of flash (CHOUPI:FS_OUT_OF_FLASH request={STATIC_INIT_REQUEST})",
+                   static_init_exhausted(log_path, mark))
             break
         expect("at least one library loads before storage runs out",
                len(loaded) >= 1)

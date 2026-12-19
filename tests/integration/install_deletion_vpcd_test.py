@@ -7,6 +7,12 @@ deletion. After SELECT and one process() APDU the emulator log must show an
 applet-requested deletion pass for the installed owner that erased at least
 one applet record. Before the fix the request died with the INSTALL context
 and no pass ran.
+
+2026-12-19 review: the pass must be bound to the fixture (exactly one pass,
+four package records), and a carried request must not reach another applet
+that reuses the owner ID: phase 2 deletes a requesting instance before its
+SELECT, phase 3 fails a requesting INSTALL; each then installs a
+non-requesting instance (install parameter C9 01 03) and requires no deletion pass.
 """
 
 from __future__ import annotations
@@ -25,6 +31,11 @@ import pc_vpcd_multipackage_test as vpcd  # noqa: E402
 
 PACKAGE_AID = bytes.fromhex("A00000015100000072")
 APPLET_AID = bytes.fromhex("A0000001510000007201")
+DELETED_AID = bytes.fromhex("A0000001510000007202")
+QUIET_AID = bytes.fromhex("A0000001510000007203")
+FAILING_AID = bytes.fromhex("A0000001510000007204")
+QUIET_PARAMETERS = bytes.fromhex("C90103")  # install(): no request
+FAILING_PARAMETERS = bytes.fromhex("C90104")  # install(): request, then fail
 CONNECT_TIMEOUT = float(os.environ.get("INSTALL_DELETION_CONNECT_TIMEOUT_S", "45"))
 APDU_TIMEOUT = float(os.environ.get("INSTALL_DELETION_APDU_TIMEOUT_S", "30"))
 PASS_LINE = re.compile(
@@ -60,6 +71,30 @@ def main() -> int:
     log_path.parent.mkdir(parents=True, exist_ok=True)
     failures = 0
     install_offset = 0
+    marks: dict[str, tuple[int, int]] = {}
+
+    def select_and_use(connection: socket.socket, aid: bytes, label: str) -> int:
+        select = bytes((0x00, 0xA4, 0x04, 0x00, len(aid))) + aid + b"\x00"
+        response = vpcd.exchange(connection, select, f"SELECT {label}")
+        if response[-2:] != b"\x90\x00":
+            raise RuntimeError(f"SELECT {label} failed: {response.hex().upper()}")
+        bad = 0
+        for index in range(3):
+            response = vpcd.exchange(connection, bytes.fromhex("8001000000"),
+                                     f"{label} process APDU {index + 1}")
+            if response != bytes.fromhex("019000"):
+                print(f"TEST:FAIL {label} APDU {index + 1} answered "
+                      f"{response.hex().upper()}, expected 019000")
+                bad += 1
+        return bad
+
+    def card_manager(connection: socket.socket) -> "vpcd.Scp03":
+        response = vpcd.exchange(connection, bytes.fromhex("00A4040000"), "SELECT ISD")
+        if response[-2:] != b"\x90\x00":
+            raise RuntimeError(f"SELECT ISD failed: {response.hex().upper()}")
+        session = vpcd.Scp03(connection)
+        session.authenticate()
+        return session
 
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as listener:
         listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
@@ -97,19 +132,34 @@ def main() -> int:
             install_offset = len(log_path.read_bytes())
             vpcd.install_applet(scp, package_aid, APPLET_AID, APPLET_AID)
             print("TEST:PASS install() requested deletion after leaving garbage")
-            select = bytes((0x00, 0xA4, 0x04, 0x00, len(APPLET_AID))) + APPLET_AID + b"\x00"
-            response = vpcd.exchange(connection, select, "SELECT applet")
-            if response[-2:] != b"\x90\x00":
-                raise RuntimeError(f"SELECT applet failed: {response.hex().upper()}")
-            for index in range(3):
-                response = vpcd.exchange(connection, bytes.fromhex("8001000000"),
-                                         f"process APDU {index + 1}")
-                if response != bytes.fromhex("019000"):
-                    print(f"TEST:FAIL process APDU {index + 1} answered "
-                          f"{response.hex().upper()}, expected 019000")
-                    failures += 1
-            if failures == 0:
-                print("TEST:PASS the applet answers after install")
+            failures += select_and_use(connection, APPLET_AID, "requesting applet")
+            marks["install"] = (install_offset, len(log_path.read_bytes()))
+
+            # Phase 2: requesting instance deleted before its first SELECT.
+            start = len(log_path.read_bytes())
+            scp = card_manager(connection)
+            vpcd.install_applet(scp, package_aid, APPLET_AID, DELETED_AID)
+            vpcd.delete_object(scp, DELETED_AID, False, "DELETE requesting instance")
+            vpcd.install_applet(scp, package_aid, APPLET_AID, QUIET_AID,
+                                parameters=QUIET_PARAMETERS)
+            failures += select_and_use(connection, QUIET_AID, "quiet applet after DELETE")
+            marks["delete"] = (start, len(log_path.read_bytes()))
+
+            # Phase 3: requesting INSTALL that fails.
+            start = len(log_path.read_bytes())
+            scp = card_manager(connection)
+            vpcd.delete_object(scp, QUIET_AID, False, "DELETE quiet instance")
+            response = vpcd.install_applet(
+                scp, package_aid, APPLET_AID, FAILING_AID,
+                expected_statuses=tuple(range(0x6000, 0x7000)),
+                parameters=FAILING_PARAMETERS)
+            if response[-2:] == b"\x90\x00":
+                raise RuntimeError("the failing INSTALL unexpectedly succeeded")
+            print(f"TEST:TRACE failing INSTALL sw={response[-2:].hex().upper()}")
+            vpcd.install_applet(scp, package_aid, APPLET_AID, QUIET_AID,
+                                parameters=QUIET_PARAMETERS)
+            failures += select_and_use(connection, QUIET_AID, "quiet applet after failed INSTALL")
+            marks["failed_install"] = (start, len(log_path.read_bytes()))
         finally:
             if connection is not None:
                 connection.close()
@@ -121,18 +171,36 @@ def main() -> int:
                     process.kill()
                     process.wait(timeout=5)
 
-    text = log_path.read_bytes()[install_offset:].decode(errors="replace")
-    passes = PASS_LINE.findall(text)
-    erased = [p for p in passes if int(p[2]) + int(p[3]) > 0]
-    print(f"INSTALL_DELETION_VPCD:PASSES count={len(passes)} erasing={len(erased)} "
-          f"lines={passes}")
-    if not erased:
-        print("TEST:FAIL the install-time deletion request was not serviced "
-              "(no erasing OBJECT_DELETION pass after INSTALL)")
-        failures += 1
+    data = log_path.read_bytes()
+
+    def passes_in(key: str) -> list[tuple[str, ...]]:
+        if key not in marks:
+            return []
+        begin, end = marks[key]
+        return PASS_LINE.findall(data[begin:end].decode(errors="replace"))
+
+    first = passes_in("install")
+    print(f"INSTALL_DELETION_VPCD:PASSES phase=install lines={first}")
+    if len(first) == 1 and first[0][2] == "0" and first[0][3] == "4":
+        print("TEST:PASS the install-time request ran one pass that erased the "
+              f"fixture's 4 package records (package={first[0][0]} owner={first[0][1]})")
     else:
-        print("TEST:PASS the install-time deletion request erased "
-              f"{sum(int(p[2]) + int(p[3]) for p in erased)} records")
+        print("TEST:FAIL expected exactly one pass erasing the fixture's 4 "
+              "package records after INSTALL")
+        failures += 1
+    for key, label in (("delete", "an applet deleted before SELECT"),
+                       ("failed_install", "a failed INSTALL")):
+        lines = passes_in(key)
+        print(f"INSTALL_DELETION_VPCD:PASSES phase={key} lines={lines}")
+        if key not in marks:
+            print(f"TEST:FAIL phase {key} did not run")
+            failures += 1
+        elif lines:
+            print(f"TEST:FAIL a deletion request from {label} reached the next "
+                  "applet")
+            failures += 1
+        else:
+            print(f"TEST:PASS no carried request from {label} reached the next applet")
     print(f"TEST:LOG {log_path.relative_to(ROOT)}")
     print(f"TEST:SUMMARY result={'fail' if failures else 'pass'} failures={failures}")
     return 1 if failures else 0
