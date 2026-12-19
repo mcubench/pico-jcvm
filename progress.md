@@ -51855,3 +51855,22 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Change: `docs/supported-profile.md` (SSD and RSA-1024 DAP subset and limits), `TODO.md` GP-05-DAP (RSA-2048 needs extended APDUs in card management, ECC DAP, load to SSD, Delegated Management, extradition, Empty CAP install failure), `.agent/HANDOFF.md`, `security/requirements.yaml`: GP-05 moved to applicable as an agent draft (`applicability_reviewed: false`, the user must re-review), implementation evidence added to GP-05, GP-06 and LOAD-02 with no status change.
 - Validation: `tools/security-requirements check` 0 errors, `dashboard` regenerated.
 - Artifacts/logs: none.
+
+## 2026-12-19 GP DAP step 5: hardware evidence on F42D and flash-write measurement (7 min)
+
+- Step-Id: `20261219-2301-dap-hardware`
+- Task: GP-05, GP-06 hardware evidence per `docs/plan_dap_20261219.md` §9
+- When: '2026-12-19 22:54' - '2026-12-19 23:01'
+- Model: `Sonnet 5.5`
+- Token: F42D, chip ID `F42DD9D07D6D2B07`, reader `Pico 2 CHOUPI CCID [JCVM CCID] (F42DD9D07D6D2B07) 02 00` (identified with host `lsusb`; no campaign running; 07E7 left alone because it holds the v0.4 candidate evidence).
+- Normal build, acceptance: `./tools/cycle choupi --serial F42DD9D07D6D2B07` `CYCLE:PASS ... target=choupi firmware=jcvm profile=baseline mode=normal sha256=160700d63bf6242afe1863e1d4c1579b263ad943699acca67896f4a365125e65` with `TEST:PASS choupi_runtime`; `DAP_READER=<that reader> tools/test-gppro-dap-vpcd` GPPRO_DAP:PASS (artifacts/results/gppro-dap-vpcd-20261219T215618Z; the `vpcd-` in the directory name is a cosmetic leftover, the run used the token). Also `max_crypto` normal: CYCLE:PASS sha256=`32157adbd149d35f79e450218bcad2ee99c96c33044fb4545d0f024e0d3e6739`.
+- Not covered on the token: the "restart persistence" step reuses the same card without a real firmware restart (emulator-only); persistence across reset is covered by the emulator restart in the vpcd run. No real power removal (AGENTS release decision applies only to the named candidates).
+- Profiling build (`CHOUPI_ENABLE_PROFILING=ON`, max_crypto, mode=diagnostic, sha256=`39247030f1aa776a6868e41c3126adeac8f99626549d9355f925486fe50d45af`) on F42D, serial log artifacts/logs/dap-fs-apdu-monitor.log (618 `CHOUPI:FS_APDU` lines), per INS across the whole DAP sequence (max per APDU):
+  - INS 82 EXTERNAL AUTH (ISD and SSD failure counter): `sync_bytes` 12288 on the first write after a sector change, else 0; `journal_bytes` 512.
+  - INS D8 PUT KEY (SSD keyset and DAP key, one record): `sync_bytes` 0, `journal_bytes` 256.
+  - INS E4 DELETE: `sync_bytes` 12288, `journal_bytes` 512.
+  - INS E6 INSTALL (SSD create, package install): `sync_bytes` 0, `journal_bytes` 5376 (the package install dominates; SSD create is one record).
+  - INS E8 LOAD (signed): `sync_bytes` 12288, `journal_bytes` 512.
+  These are the filesystem's own sector journal figures; the DAP code adds no journal, copy or snapshot (one `fs_write_committed` per SD record).
+- Cleanup: F42D reflashed with the normal `max_crypto` build, `CYCLE:PASS` (log artifacts/logs/cycle-choupi-20261219T220105Z.log).
+- Verification: `./tools/fixture-path --verify` FIXTURES:PASS files=111; `./tools/build arm` warning-free.
