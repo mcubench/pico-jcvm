@@ -51705,3 +51705,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The introduction contains all three links. The external URL was not fetched.
 - Decision: Keep the coverage table unchanged.
 - Artifacts/logs: `README.md`
+
+## 2026-12-19 Document codebase growth through v0.4
+
+- Step-Id: `20261219-1043-v04-codebase-stats`
+- Task: Repository statistics
+- When: 2026-12-19
+- Model: GPT-6
+- Change: Compared upstream Choupi fb49537 with v0.1 through v0.4 and linked the report from the README.
+- Validation: Checked release totals, local links, whitespace and security requirements.
+- Result: Firmware grew from 9,654 to 57,291 code lines. Counts cover source across build profiles.
+- Decision: Use committed releases for reproducible comparisons.
+- Artifacts/logs: `docs/stats/repo_codebase_stats_v04_20261219.md`

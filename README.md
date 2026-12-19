@@ -160,6 +160,8 @@ for development rules. [TODO.md](TODO.md) tracks open work, the
 [progress.md](progress.md) records dated evidence. The [original port plan](docs/archive/plan.md)
 records the initial scope.
 
+By v0.4, the firmware had grown from 9,654 lines of code in upstream Choupi to 57,291 lines in Pico JCVM. Tests and supporting tools accounted for another 99,391 lines, including 42,730 added between v0.3 and v0.4. Of the 100,971 nonblank documentation lines, 71% recorded development progress and agent history. The [full codebase analysis](docs/stats/repo_codebase_stats_v04_20261219.md) breaks down growth by release and shows how much of the original VM changed.
+
 ### Test organization
 
 See the [test guide](tests/README.md) for JCAlgTest, the separate Java Card API
