@@ -51804,3 +51804,16 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Pins (INV-26): manifest assets `pqc-probe.cap.fndsa-20261219`, `pqc-probe.vectors`, `fndsa.vectors`; reference commit in `third_party/README.md`.
 - Result: FN-DSA-512 and FN-DSA-1024 both stay enabled in `max_crypto`. TODO FNDSA-01 (FIPS 206 re-pin), FNDSA-02 (short sk form, header-only sk check), FNDSA-03 (no progress hook). Security entries are agent evidence only; status and review flags unchanged.
 - Artifacts/logs: listed above; `RELEASE_NOTES_v0.5.md` (draft), `docs/supported-profile.md`.
+
+## 2026-12-19 GP DAP step 1: pure parsers, SD record codec, DAP verify and fixtures (6 min)
+
+- Step-Id: `20261219-2231-dap-unit`
+- Task: GP-05 DAP with SSDs per `docs/plan_dap_20261219.md` (plan committed first as `20261219-2225-dap-plan`, which has no progress record, so `check-step-metadata` reports FAIL for that one commit; commits are never amended)
+- When: '2026-12-19 22:25' - '2026-12-19 22:30'
+- Model: `Sonnet 5.5`
+- Gate decision (plan §4): GlobalPlatform commands use short APDUs only (`docs/supported-profile.md` extended-length row; `Scp03Session::verifyAndAdvance` limit 247, 8-bit Lc), so RSA-2048/PSS is NOT implemented. Only a 128-byte modulus is accepted; TODO.md records the gap. The 2048 fixture, PSS vectors and the 2048 vpcd step are dropped as the plan says.
+- Failing regression first: `tools/test-gp-dap` did not build (`gp_dap.hpp` missing); then `TEST:PASS gp_dap checks=437`.
+- Change: `src/gp_dap.hpp` (E2/C4 parser, LFDBH SHA-1/SHA-256 check, RSA PUT KEY parser, native DAP verify with mbedTLS bignum + SHA-1, 208-byte SD record codec, SSD INSTALL parser), `tests/unit/gp_dap/`, `tools/test-gp-dap`, fixtures `tests/fixtures/local/gp-dap/` (unsigned Empty CAP and the DAP key from inbox/dap, a second 1k key) pinned in the manifest.
+- Validation: `tools/test-gp-dap` PASS (ASan/UBSan, -Werror); `./tools/fixture-path --verify` FIXTURES:PASS files=111.
+- Result: reference signatures are openssl SHA1withRSA over the LFDBH bytes (what GPPro DAPSigner does); card-side agreement with GPPro itself is checked in step 5 (vpcd).
+- Persistence: none yet. Artifacts/logs: none.
