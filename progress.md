@@ -51657,3 +51657,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: JCMathLib shift passed, PQC performance 33/33 measured. DELETE workload completed 337 cases with 273 timings, 45 NO_SUCH_ALGORITHM and 19 ILLEGAL_VALUE. GP DELETE 3.643 s, ISD only. No resets, serial faults or new internal errors reported.
 - Decision: Focused campaign passed. No evidence here for standalone pqc, symmetric, all or reconnect. No waiver or release sign-off inferred.
 - Artifacts/logs: `campaign_20261219_083655.zip` in the directory above, SHA-256 `af0ca2b9cbd9492ca2688f555967ec8485664e56f2fc3ee51c32877d896d9233`, `build/windows-fd15bd31-check.log`.
+
+## 2026-12-19 Refresh the README for v0.4 (1 min)
+
+- Step-Id: `20261219-0923-readme-v04`
+- Task: v0.4 release documentation
+- When: 2026-12-19 09:23 CET
+- Model: GPT-6
+- Change: Updated the release summary, firmware link and ArrayLogic coverage. Removed release test results from the README.
+- Validation: Checked relative file links, pinned client version and native ArrayLogic methods. Ran `git diff --check` and `./tools/security-requirements check`.
+- Result: Local links resolve. The firmware link targets the planned v0.4 tag.
+- Decision: Keep release evidence in the release notes and progress records.
+- Artifacts/logs: `README.md`

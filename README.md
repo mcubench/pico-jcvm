@@ -24,7 +24,7 @@ The firmware implements a functional **Java Card virtual machine** and **GlobalP
 
 The implementation is based on [CHOUPI, an open-source Java Card Virtual Machine](https://github.com/gavz/choupi), extended with Pico 2 hardware support, USB CCID transport, applet management, persistence, and native cryptography.
 
-**v0.3** adds a Java Card 3.2 preview for ML-KEM and ML-DSA, extended APDUs, and expanded SCP03 support. Java Card Classic 3.0.5 remains the compatibility baseline. See the [v0.3 release notes](RELEASE_NOTES_v0.3.md).
+**v0.4** strengthens applet isolation, CAP validation and error recovery. Java Card Classic 3.0.5 remains the compatibility baseline, with a Java Card 3.2 preview for ML-KEM and ML-DSA. See the [v0.4 release notes](RELEASE_NOTES_v0.4.md).
 
 ![Pico JCVM firmware architecture on Pico 2](docs/pico_jcvm_firmware_architecture_flat.png)
 
@@ -39,7 +39,7 @@ The implementation is fully functional, although not yet hardened. It is useful 
 
 ### Known usages
 
-- Measured with the pinned JCAlgTest applets on the normal `max_crypto` image (one Pico 2, 2026-11-30): the 1.8.5/jc305 run completed, matching all 4,444 row identities of the jCardSim comparison with no error statuses, and the 1.8.6/jc32 run passed all 19 PQC support rows. See [Current crypto coverage](#current-crypto-coverage) for the algorithm list, and the [JCAlgTest database](http://jcalgtest.org/) to compare with other cards.
+- Comparing [crypto coverage](#current-crypto-coverage) with other cards using [JCAlgTest](http://jcalgtest.org/).
 - Test device for differential fuzzing by [JCSmartScan](https://github.com/xhanulik/JCSmartScan).
 
 ## 4. Try it
@@ -48,7 +48,7 @@ You need a Raspberry Pi Pico 2, a USB data cable, Java, and PC/SC support.
 
 1. Download the following files.
 
-   - The normal ARM empty-card firmware from the [Pico JCVM v0.3 release](https://github.com/mcubench/pico-jcvm/releases/tag/v0.3). Starting with the next release, the current ARM asset is named `pico-jcvm-max_crypto-arm-pico2__latest.uf2`.
+   - The normal ARM empty-card firmware `pico-jcvm-max_crypto-arm-pico2__latest.uf2` from the [Pico JCVM v0.4 release](https://github.com/mcubench/pico-jcvm/releases/tag/v0.4).
    - `gp.jar` from the [latest GlobalPlatformPro release](https://github.com/martinpaljak/GlobalPlatformPro/releases/latest).
    - The pinned [1.8.5/jc305 applet CAP](tests/fixtures/external/jcalgtest/1.8.5/AlgTest_v1.8.5_jc305.cap) and [1.8.6-20261201-1155 host client](tests/fixtures/external/jcalgtest/1.8.6-20261201-1155/client/AlgTestJClient.jar) from this repository. Save the CAP as `jcalgtest.cap` beside `gp.jar`. Keep the client's [dependency directory](tests/fixtures/external/jcalgtest/1.8.4/client/lib) beside its JAR as `lib`. A repository checkout already has this layout.
 
@@ -81,7 +81,7 @@ Host application → PC/SC → USB CCID → Card manager / JCRE
                                                       → Flash storage
 ```
 
-The compatibility baseline is **Java Card Classic 3.0.5**, with a **Java Card 3.2 preview subset** for ML-KEM and ML-DSA. The pinned JCAlgTest 1.8.5/jc305 CAP is the acceptance baseline. The pinned 1.8.6/jc32 CAP exercises the preview APIs. Both use the pinned 1.8.6-20261201-1155 host client. Full conformance to either specification remains unverified.
+The compatibility baseline is **Java Card Classic 3.0.5**, with a **Java Card 3.2 preview subset** for ML-KEM and ML-DSA. Full conformance to either specification remains unverified.
 
 ### Runtime support
 
@@ -89,12 +89,12 @@ The compatibility baseline is **Java Card Classic 3.0.5**, with a **Java Card 3.
 | --- | --- | --- |
 | CAP loading and bytecode interpretation | ![Supported](https://img.shields.io/badge/supported-brightgreen) | Accepts CAP 2.1/2.2 and Compact CAP 2.3 when the components and virtual method token mappings are compatible. Newer imports are accepted for selected ROM packages. Installation rejects references to unavailable API classes or methods. |
 | Applet lifecycle | ![Supported](https://img.shields.io/badge/supported-brightgreen) | Installation, selection, and deletion. |
-| GlobalPlatform card management | ![Supported](https://img.shields.io/badge/supported-brightgreen) | Tested SCP03 S8, including command and response authentication and encryption, plus LOAD, INSTALL, SELECT, DELETE, GET DATA, GET STATUS and PUT KEY. An empty card starts with test key `40..4F`. Replace it with `gp --mode enc --lock KEY`. PUT KEY requires command encryption. |
-| Framework APIs | ![Partial](https://img.shields.io/badge/partial-yellow) | `Util`, `OwnerPIN`, and implemented `JCSystem` transient-memory and transaction operations. See [Java Card API coverage](#javacard-api-coverage) for detailed results. |
+| GlobalPlatform card management | ![Supported](https://img.shields.io/badge/supported-brightgreen) | SCP03 S8, including command and response authentication and encryption, plus LOAD, INSTALL, SELECT, DELETE, GET DATA, GET STATUS and PUT KEY. An empty card starts with test key `40..4F`. Replace it with `gp --mode enc --lock KEY`. PUT KEY requires command encryption. |
+| Framework APIs | ![Partial](https://img.shields.io/badge/partial-yellow) | `Util`, `OwnerPIN`, and implemented `JCSystem` transient-memory and transaction operations. See [Java Card API coverage](#javacard-api-coverage) for details. |
 | Native cryptography | ![Partial](https://img.shields.io/badge/partial-yellow) | AES, DES and RSA ciphers, SHA digests, checksums, random number generation, MACs, digital signatures, elliptic-curve key agreement, and the Java Card 3.2 preview ML-KEM and ML-DSA APIs in `max_crypto`. See [Java Card API coverage for `javacard.security`](#javacard-security-coverage). |
 | Garbage collection | ![Supported](https://img.shields.io/badge/supported-brightgreen) | Enabled in normal builds. `JCSystem.requestObjectDeletion()` queues reclamation of unreachable persistent objects after the APDU unwinds. Mixed-owner reachability and recovery after interruption remain open. |
-| Persistent objects in flash | ![Partial](https://img.shields.io/badge/partial-yellow) | Installed packages, applet instances and persistent objects survive a reset. The CRC-protected flash journal supports atomic individual updates, atomic `Util` block updates and transactions. Transient data stays in RAM. Real power removal was waived and untested for [v0.4 RC1](RELEASE_NOTES_v0.4.md). |
-| Cross-applet sharing and firewall | ![Partial](https://img.shields.io/badge/partial-yellow) | Targeted physical tests cover cross-AID sharing and proxy cleanup. A reachable Shareable proxy blocks deletion of its provider until the reference is released or the card is reset. General firewall and multi-applet isolation remain incomplete. |
+| Persistent objects in flash | ![Partial](https://img.shields.io/badge/partial-yellow) | Installed packages, applet instances and persistent objects survive a reset. The CRC-protected flash journal supports atomic individual updates, atomic `Util` block updates and transactions. Transient data stays in RAM. |
+| Cross-applet sharing and firewall | ![Partial](https://img.shields.io/badge/partial-yellow) | A reachable Shareable proxy blocks deletion of its provider until the reference is released or the card is reset. General firewall and multi-applet isolation remain incomplete. |
 | Optional packages absent from the ROM mask | ![Unsupported](https://img.shields.io/badge/unsupported-red) | Imports such as `javacardx.external` are rejected. |
 | Logical channels | ![Unsupported](https://img.shields.io/badge/unsupported-red) | Outside the current firmware scope. |
 | Short APDUs and response chaining | ![Supported](https://img.shields.io/badge/supported-brightgreen) | Standard short command/response path. |
@@ -112,7 +112,7 @@ The compatibility baseline is **Java Card Classic 3.0.5**, with a **Java Card 3.
 | Digests and checksums | SHA-1, SHA-224/256/384/512, SHA3-224/256/384/512, and ISO 3309 CRC16 and CRC32. `InitializedMessageDigest` supports SHA-1 and SHA-2 state import. |
 | Key management | AES-128/192/256 and paired AES keys for XTS, DES, two-key and three-key Triple DES, and HMAC keys. Key storage and on-card key-pair generation for RSA, RSA-CRT and supported prime-field elliptic curves. `KeyPair(PublicKey, PrivateKey)` reuses matching supplied RSA, RSA-CRT or EC keys. RSA generation retains a preloaded public exponent, and EC generation accepts an alternate generator on the built-in curve and validates preloaded public domain parameters. |
 | Elliptic-curve key agreement | ECDH and cofactor ECDH with hashed or raw output, ECDH with raw X/Y output, and PACE Generic Mapping. Accepts X9.62 uncompressed and parity-checked hybrid public points, plus compressed points on supported curves with field prime p ≡ 3 (mod 4). Compressed P-224 points are unavailable. EC private keys can hold the 161-bit scalar needed for secp160r1. |
-| Post-quantum cryptography | ML-KEM-512/768/1024 encapsulation and decapsulation, and ML-DSA-44/65/87 signing and verification, including pure ML-DSA with streaming messages and the external-μ variants. Hardware vector tests passed on Pico 2. |
+| Post-quantum cryptography | ML-KEM-512/768/1024 encapsulation and decapsulation, and ML-DSA-44/65/87 signing and verification, including pure ML-DSA with streaming messages and the external-μ variants. |
 | Random data | Pseudo-random, secure random and preseeded DRBG, plus hardware TRNG on the Pico 2. |
 
 The table describes `max_crypto`, which enables RSA and RSA-CRT through 3072 bits. The [build profile configuration](config/javacard-support.json) defines the algorithm and key-size selections. The generated manifest identifies the capabilities enabled in each image.
@@ -129,7 +129,7 @@ The table describes Java Card Classic 3.0.5 API coverage. The class lists includ
 | --- | --- | --- |
 | `java.rmi` | `Remote` | ![Partial](https://img.shields.io/badge/partial-yellow) Supports the `Remote` interface used by Java Card RMI. |
 | `javacard.framework` | `AID`, `APDU`, `APDUException`, `Applet`, `AppletEvent`, `CardException`, `CardRuntimeException`, `ISO7816`, `ISOException`, `JCSystem`, `MultiSelectable`, `OwnerPIN`, `OwnerPINBuilder`, `OwnerPINx`, `OwnerPINxWithPredecrement`, `PIN`, `PINException`, `SensitiveArrays`, `Shareable`, `SystemException`, `TransactionException`, `UserException`, `Util` | ![Partial](https://img.shields.io/badge/partial-yellow) Supports applet lifecycle, short and extended APDUs, transactions, transient memory, PIN operations and object deletion. `SensitiveArrays.makeIntegritySensitiveArray()` and integrity checks on such arrays are unavailable, as are `MultiSelectable.select(boolean)` and `deselect(boolean)` across logical channels. |
-| `javacard.framework.service` | `BasicService`, `CardRemoteObject`, `Dispatcher`, `RMIService`, `RemoteService`, `SecurityService`, `Service`, `ServiceException` | ![Supported](https://img.shields.io/badge/supported-brightgreen) Supports service dispatch, security services and RMI service APIs. Targeted RMI array and allocation-pressure checks passed on Pico 2. |
+| `javacard.framework.service` | `BasicService`, `CardRemoteObject`, `Dispatcher`, `RMIService`, `RemoteService`, `SecurityService`, `Service`, `ServiceException` | ![Supported](https://img.shields.io/badge/supported-brightgreen) Supports service dispatch, security services and RMI service APIs. |
 | <a name="javacard-security-coverage"></a>`javacard.security` | `AESKey`, `Checksum`, `CryptoException`, `DESKey`, `DHKey`, `DHPrivateKey`, `DHPublicKey`, `DSAKey`, `DSAPrivateKey`, `DSAPublicKey`, `ECKey`, `ECPrivateKey`, `ECPublicKey`, `HMACKey`, `InitializedMessageDigest`, `InitializedMessageDigest.OneShot`, `Key`, `KeyAgreement`, `KeyBuilder`, `KeyPair`, `KoreanSEEDKey`, `MessageDigest`, `MessageDigest.OneShot`, `PrivateKey`, `PublicKey`, `RSAPrivateCrtKey`, `RSAPrivateKey`, `RSAPublicKey`, `RandomData`, `RandomData.OneShot`, `SecretKey`, `Signature`, `Signature.OneShot`, `SignatureMessageRecovery` | ![Partial](https://img.shields.io/badge/partial-yellow) Supports key management, digests, checksums, random data, signatures and key agreement. `KoreanSEEDKey`, `DSAKey`, `DSAPublicKey`, `DSAPrivateKey`, `DHKey`, `DHPublicKey` and `DHPrivateKey` are unsupported. `HMACKey` accepts an 8-byte key and the signature API implements `ALG_HMAC_RIPEMD160`. `ALG_RSA_SHA_512_PKCS1_PSS` requires an RSA key large enough for the digest and salt. |
 | `javacardx.apdu` | `ExtendedLength` | ![Supported](https://img.shields.io/badge/supported-brightgreen) Applet opt-in for extended APDUs. |
 | `javacardx.apdu.util` | `APDUUtil` | ![Supported](https://img.shields.io/badge/supported-brightgreen) Supports the `APDUUtil` CLA helpers. |
@@ -141,7 +141,7 @@ The table describes Java Card Classic 3.0.5 API coverage. The class lists includ
 | `javacardx.framework.math` | `BCDUtil`, `BigNumber`, `ParityBit` | ![Unsupported](https://img.shields.io/badge/unsupported-red) This package is unavailable. |
 | `javacardx.framework.string` | `StringException`, `StringUtil` | ![Unsupported](https://img.shields.io/badge/unsupported-red) This package is unavailable. |
 | `javacardx.framework.tlv` | `BERTLV`, `BERTag`, `ConstructedBERTLV`, `ConstructedBERTag`, `PrimitiveBERTLV`, `PrimitiveBERTag`, `TLVException` | ![Unsupported](https://img.shields.io/badge/unsupported-red) This package is unavailable. |
-| `javacardx.framework.util` | `ArrayLogic`, `UtilException` | ![Unsupported](https://img.shields.io/badge/unsupported-red) This package is unavailable. |
+| `javacardx.framework.util` | `ArrayLogic`, `UtilException` | ![Partial](https://img.shields.io/badge/partial-yellow) Supports generic array fill, comparison and search. |
 | `javacardx.framework.util.intx` | `JCint` | ![Unsupported](https://img.shields.io/badge/unsupported-red) This package is unavailable. |
 | `javacardx.security` | `SensitiveResult` | ![Supported](https://img.shields.io/badge/supported-brightgreen) Supports `SensitiveResult`. |
 
