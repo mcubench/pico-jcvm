@@ -125,7 +125,7 @@ The table describes `max_crypto`, which enables RSA and RSA-CRT through 3072 bit
 
 <a name="javacard-api-coverage"></a>
 
-The table describes Java Card Classic 3.0.5 API coverage and the Java Card 3.2 PQC preview. The class lists include dependencies referenced by the [API test CAPs](tests/fixtures/external/javacard-api/provided-20261107/caps).
+The table describes [Java Card Classic 3.0.5 API](https://docs.oracle.com/en/java/javacard/3.0.5/index.html) coverage and the [Java Card 3.2 PQC preview](docs/supported-profile.md#java-card-32-preview-post-quantum-api). The class lists include dependencies referenced by the [API test CAPs](tests/fixtures/external/javacard-api/provided-20261107/caps). See [Declared Java Card profile and limits](docs/supported-profile.md).
 
 | API package | Classes and interfaces | Coverage |
 | --- | --- | --- |
@@ -147,10 +147,6 @@ The table describes Java Card Classic 3.0.5 API coverage and the Java Card 3.2 P
 | `javacardx.framework.util.intx` | `JCint` | ![Unsupported](https://img.shields.io/badge/unsupported-red) This package is unavailable. |
 | `javacardx.security` | `SensitiveResult` | ![Supported](https://img.shields.io/badge/supported-brightgreen) Supports `SensitiveResult`. |
 | **PQC (Java Card 3.2 preview)**<br>`javacardx.crypto.kem`, `javacardx.security.pqc`, `javacard.security` | `KEM`, `PQCKeyFactory`, `NamedParameterSpec`, `AlgorithmParameterSpec`, `Signature` | ![Partial](https://img.shields.io/badge/partial-yellow)<br>**Supported:** ML-KEM encapsulation and decapsulation, ML-DSA signing and verification, and key generation, import and export for all six parameter sets.<br>**Unsupported:** DHKEM and HashML-DSA. |
-
-[Java Card 3.2 preview API details](docs/supported-profile.md#java-card-32-preview-post-quantum-api)
-
-- [Declared Java Card profile and limits](docs/supported-profile.md)
 
 ### Agentic development
 

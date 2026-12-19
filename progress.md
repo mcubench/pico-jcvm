@@ -51693,3 +51693,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The quick start links to the 1.8.6 CAP and existing pinned client.
 - Decision: Leave development fixture selection unchanged.
 - Artifacts/logs: `README.md`
+
+## 2026-12-19 Group README API coverage links (1 min)
+
+- Step-Id: `20261219-1019-readme-api-links`
+- Task: v0.4 README
+- When: 2026-12-19 10:19 CET
+- Model: GPT-6
+- Change: Linked the Oracle Java Card 3.0.5 API and moved the PQC preview and profile links into the table introduction.
+- Validation: Checked the local profile heading, whitespace and security requirements.
+- Result: The introduction contains all three links. The external URL was not fetched.
+- Decision: Keep the coverage table unchanged.
+- Artifacts/logs: `README.md`
