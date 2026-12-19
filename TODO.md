@@ -1060,6 +1060,26 @@ See the [review](docs/archive/review_20261106.md) and [detailed cases](.agent/ar
 
 - [ ] **RV-20261106-30 — Prevent exception diagnostics from reading arbitrary field kinds as short.** Source fix and static check landed in `20261211-0127-telemetry-field-reads`; the hardware runtime regression below is still open. P2; owner: HARD-01 / PROFILE-01 / CTX-01. Exercise fresh-boot hardware throws of custom exceptions with byte/int/reference/short first fields, exact/superclass catches and a following successful APDU; trace-budget state must not alter behavior. Hardware regression done: `tools/test-exception-field-physical` passed on fresh-boot telemetry and normal images on 07E7, with all four field kinds traced (`20261212-0937-rv30-exception-field-physical`); awaiting independent review. [R30](docs/archive/review_20261106.md#r30--p2-hardware-exception-diagnostics-assume-every-exceptions-first-field-is-a-short)
 
+## FN-DSA extension (CHOUPI, pre-standard)
+
+- [ ] **FNDSA-01 — Re-pin when FIPS 206 is final.** c-fn-dsa-alt
+  `77e4870ae03a` and reference c-fn-dsa `1b858880dcac` follow the FIPS 206
+  draft. Re-vendor both, regenerate `tests/fixtures/local/fndsa/fndsa-vectors.json`
+  and `choupi/src/pqc/pqc_fndsa_kat.h` with `tools/test-pqc-backend`, rebuild
+  and re-pin the probe CAP and vectors (SPEC INV-26), and move the constants
+  to the standard values if Java Card assigns them.
+- [ ] **FNDSA-02 — 1281/2305-byte private key import and full sk validation.**
+  Neither library can rebuild `h` (and so `hvk`) from `f,g,F`, so only the
+  1345/2369-byte form with `hvk` is accepted, and private key import checks
+  only the header byte (`trim_i8_decode` reports no range errors). Add a
+  pk-from-sk routine if upstream gains one, then accept the short form and
+  check `hvk` against the recomputed public key.
+- [ ] **FNDSA-03 — No cooperative progress during FN-DSA.** The library has
+  no progress callback, so keygen (up to 1.3 s measured for FN-DSA-1024 on
+  EE11) and signing (0.47 s) run without `choupi_pqc_progress`. This is
+  within the 15 s watchdog and the CCID runs passed; revisit if a longer
+  keygen retry is observed or the VM time budget is enforced inside natives.
+
 ## Performance
 
 - [ ] **PERF-20261110-05 — Constant-time heap handle lookup.** P2. Owner: HARD-01.

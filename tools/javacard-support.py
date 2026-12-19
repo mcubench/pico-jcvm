@@ -252,6 +252,11 @@ for _set in _MLKEM_SETS:
 # the per-set capabilities emit no row; MLDSA_ROWS below declares the variants.
 for _set in _MLDSA_SETS:
     CAPABILITIES[f"mldsa_{_set}"] = None
+# CHOUPI FN-DSA extension (SPEC INV-07): JCAlgTest has no FN-DSA row, so these
+# keys only select the firmware; tools/test-pqc-pcsc checks them (INV-27).
+_FNDSA_SETS = (512, 1024)
+for _set in _FNDSA_SETS:
+    CAPABILITIES[f"fndsa_{_set}"] = None
 
 
 # Java Card 3.2 preview PQC API. The ROM always carries these packages; the
@@ -649,8 +654,10 @@ def emit(config: dict[str, bool], out_dir: Path, profile: str) -> None:
     for aggregate, keys in (
         ("MLKEM_ANY", [f"mlkem_{n}" for n in _MLKEM_SETS]),
         ("MLDSA_ANY", [f"mldsa_{n}" for n in _MLDSA_SETS]),
+        ("FNDSA_ANY", [f"fndsa_{n}" for n in _FNDSA_SETS]),
         ("PQC_ANY", [f"mlkem_{n}" for n in _MLKEM_SETS]
-         + [f"mldsa_{n}" for n in _MLDSA_SETS]),
+         + [f"mldsa_{n}" for n in _MLDSA_SETS]
+         + [f"fndsa_{n}" for n in _FNDSA_SETS]),
     ):
         enabled = any(config[key] for key in keys)
         cmake.append(f"set(JC_SUPPORT_{aggregate} {'ON' if enabled else 'OFF'})")

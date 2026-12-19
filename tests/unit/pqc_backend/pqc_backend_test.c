@@ -46,7 +46,8 @@ int main(void)
     size_t len[4] = {0};
     for (int i = 2; i < argc; i++) len[i - 2] = unhex(argv[i], &in[i - 2]);
     /* Arena sized exactly as the library documents, so an overrun fails. */
-    size_t scratch = strncmp(argv[0], "mlkem", 5) == 0 ? pqc_mlkem_scratch(set)
+    size_t scratch = strncmp(argv[0], "mlkem", 5) == 0   ? pqc_mlkem_scratch(set)
+                     : strncmp(argv[0], "fndsa", 5) == 0 ? pqc_fndsa_scratch(set)
                                                          : pqc_mldsa_scratch(set);
     void *arena = malloc(scratch + 1);
     pqc_arena_begin(arena, scratch);
@@ -54,6 +55,7 @@ int main(void)
     pqc_mldsa_sizes_t ds = {0};
     pqc_mlkem_sizes(set, &ks);
     pqc_mldsa_sizes(set, &ds);
+    if (!strncmp(argv[0], "fndsa", 5)) pqc_fndsa_sizes(set, &ds);
     int rc = -1;
     if (!strcmp(argv[0], "mlkem_keygen"))
     {
@@ -100,10 +102,32 @@ int main(void)
     }
     else if (!strcmp(argv[0], "mldsa_verify_mu"))
       printf("%d", pqc_mldsa_verify_mu(set, in[2], in[1], in[0])); /* pk mu sig */
-    else if (!strcmp(argv[0], "mldsa_mu_sk") || !strcmp(argv[0], "mldsa_mu_pk"))
+    else if (!strcmp(argv[0], "fndsa_keygen"))
+    {
+      rc = pqc_fndsa_keypair(set, a, b, in[0]);
+      printf("%d", rc);
+      puthex(a, ds.pk);
+      puthex(b, ds.sk);
+    }
+    else if (!strcmp(argv[0], "fndsa_sign_mu"))
+    { /* sk mu rnd */
+      rc = pqc_fndsa_sign_mu(set, a, in[1], in[2], in[0]);
+      printf("%d", rc);
+      puthex(a, ds.sig);
+    }
+    else if (!strcmp(argv[0], "fndsa_verify_mu"))
+      printf("%d", pqc_fndsa_verify_mu(set, in[2], in[1], in[0])); /* pk mu sig */
+    else if (!strcmp(argv[0], "fndsa_check_pk"))
+      printf("%d", pqc_fndsa_check_pk(set, in[0]));
+    else if (!strcmp(argv[0], "fndsa_check_sk"))
+      printf("%d", pqc_fndsa_check_sk(set, in[0]));
+    else if (!strcmp(argv[0], "mldsa_mu_sk") || !strcmp(argv[0], "mldsa_mu_pk") ||
+             !strcmp(argv[0], "fndsa_mu_sk") || !strcmp(argv[0], "fndsa_mu_pk"))
     { /* key ctx msg ("-" = empty) */
       uint8_t tr[64], mu[64];
-      if (argv[0][9] == 's')
+      if (!strcmp(argv[0], "fndsa_mu_sk"))
+        memcpy(tr, pqc_fndsa_hvk_from_sk(set, in[0]), 64);
+      else if (argv[0][9] == 's')
         memcpy(tr, in[0] + 64, 64);
       else
         pqc_mldsa_tr_from_pk(in[0], len[0], tr);

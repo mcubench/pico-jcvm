@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Host known-answer test of the ML-KEM/ML-DSA backend (choupi/src/pqc) against
-# the committed NIST ACVP subset, under ASan and UBSan.
+# the committed NIST ACVP subset, and FN-DSA (c-fn-dsa-alt) cross-checked
+# against the reference c-fn-dsa, under ASan and UBSan.
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -8,6 +9,6 @@ build_dir="${repo_root}/build/tests/unit/pqc-backend"
 
 "${repo_root}/tools/env" cmake -S "${repo_root}/tests/unit/pqc_backend" \
   -B "${build_dir}"
-"${repo_root}/tools/env" cmake --build "${build_dir}" --target pqc_backend_test
+"${repo_root}/tools/env" cmake --build "${build_dir}" --target pqc_backend_test fndsa_ref_tool
 python3 "${repo_root}/tests/unit/test_pqc_backend.py" \
-  "${build_dir}/pqc_backend_test"
+  "${build_dir}/pqc_backend_test" "${build_dir}/fndsa_ref_tool"

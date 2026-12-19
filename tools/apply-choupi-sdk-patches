@@ -31,6 +31,9 @@ apply_sdk_patch() {
 }
 
 apply_sdk_patch javacard-api ea7259be9508ffb4b29c6104ac0a7fa01494f2ba
+# CHOUPI FN-DSA extension constants (SPEC INV-07); token layout unchanged.
+apply_sdk_patch javacard-api ea7259be9508ffb4b29c6104ac0a7fa01494f2ba \
+  choupi-javacard-api-fndsa-constants.patch
 rommask_commit=6736a0cd93bcb1318e4064134218f5ffb6d5dfe6
 # The final receiver patch changes hunks from earlier generator patches. Once it
 # is present, skip the series instead of trying to reverse those earlier hunks.

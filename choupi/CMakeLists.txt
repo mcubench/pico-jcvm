@@ -584,11 +584,21 @@ if(CHOUPI_TARGET_PC)
     set(CHOUPI_PQC_SOURCES
       "${CMAKE_CURRENT_SOURCE_DIR}/src/pqc/pqc_arena.c"
       "${CMAKE_CURRENT_SOURCE_DIR}/src/pqc/pqc_mlkem.c"
-      "${CMAKE_CURRENT_SOURCE_DIR}/src/pqc/pqc_mldsa.c")
-    target_sources(choupi PRIVATE ${CHOUPI_PQC_SOURCES})
-    set_source_files_properties(${CHOUPI_PQC_SOURCES} PROPERTIES
+      "${CMAKE_CURRENT_SOURCE_DIR}/src/pqc/pqc_mldsa.c"
+      "${CMAKE_CURRENT_SOURCE_DIR}/src/pqc/pqc_fndsa.c")
+    file(GLOB CHOUPI_FNDSA_SOURCES
+      "${CMAKE_CURRENT_SOURCE_DIR}/../third_party/c-fn-dsa-alt/*.c")
+    target_sources(choupi PRIVATE ${CHOUPI_PQC_SOURCES} ${CHOUPI_FNDSA_SOURCES})
+    set_source_files_properties(${CHOUPI_PQC_SOURCES} ${CHOUPI_FNDSA_SOURCES} PROPERTIES
       INCLUDE_DIRECTORIES
-        "${CMAKE_CURRENT_SOURCE_DIR}/src/pqc;${CMAKE_CURRENT_SOURCE_DIR}/../third_party/mlkem-native;${CMAKE_CURRENT_SOURCE_DIR}/../third_party/mldsa-native")
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/pqc;${CMAKE_CURRENT_SOURCE_DIR}/../third_party/mlkem-native;${CMAKE_CURRENT_SOURCE_DIR}/../third_party/mldsa-native;${CMAKE_CURRENT_SOURCE_DIR}/../third_party/c-fn-dsa-alt")
+    # Same integer-emulated FN-DSA floating point as the Cortex-M33 firmware.
+    set_property(SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/src/pqc/pqc_fndsa.c"
+      ${CHOUPI_FNDSA_SOURCES} APPEND PROPERTY COMPILE_OPTIONS
+      "-Wno-unused-function;-Wno-unused-variable")
+    set_property(SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/src/pqc/pqc_fndsa.c"
+      ${CHOUPI_FNDSA_SOURCES} APPEND PROPERTY COMPILE_DEFINITIONS
+      "FNDSA_SSE2=0;FNDSA_AVX2=0")
   endif()
   target_compile_definitions(choupi PRIVATE
     MBEDTLS_CONFIG_FILE=\"mbedtls_config_pc.h\"

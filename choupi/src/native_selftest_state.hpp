@@ -15,10 +15,10 @@
 
 namespace jcvm::selftest {
 
-enum class Alg : uint8_t { Aes, Sha256, Rng, Rsa, Ec, Count };
+enum class Alg : uint8_t { Aes, Sha256, Rng, Rsa, Ec, FnDsa, Count };
 
 inline const char *name(Alg alg) {
-  static constexpr const char *kNames[] = {"aes", "sha256", "rng", "rsa", "ec"};
+  static constexpr const char *kNames[] = {"aes", "sha256", "rng", "rsa", "ec", "fndsa"};
   return kNames[static_cast<uint8_t>(alg)];
 }
 

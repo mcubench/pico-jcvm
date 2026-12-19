@@ -319,17 +319,25 @@ if(CHOUPI_VM_SOURCES AND
     target_sources(pico2_choupi PRIVATE "${PICO_SDK_PATH}/lib/mbedtls/library/ctr_drbg.c")
   endif()
   if(JC_SUPPORT_PQC_ANY)
-    # ML-KEM / ML-DSA from the vendored mlkem-native and mldsa-native. -O2: the
-    # lattice arithmetic dominates PQC latency and the image has flash headroom.
+    # ML-KEM / ML-DSA / FN-DSA from the vendored mlkem-native, mldsa-native and
+    # c-fn-dsa-alt. -O2: the lattice arithmetic dominates PQC latency and the
+    # image has flash headroom.
     set(CHOUPI_PQC_SOURCES
       "${CMAKE_CURRENT_SOURCE_DIR}/choupi/src/pqc/pqc_arena.c"
       "${CMAKE_CURRENT_SOURCE_DIR}/choupi/src/pqc/pqc_mlkem.c"
-      "${CMAKE_CURRENT_SOURCE_DIR}/choupi/src/pqc/pqc_mldsa.c")
-    target_sources(pico2_choupi PRIVATE ${CHOUPI_PQC_SOURCES})
-    set_source_files_properties(${CHOUPI_PQC_SOURCES} PROPERTIES
+      "${CMAKE_CURRENT_SOURCE_DIR}/choupi/src/pqc/pqc_mldsa.c"
+      "${CMAKE_CURRENT_SOURCE_DIR}/choupi/src/pqc/pqc_fndsa.c")
+    file(GLOB CHOUPI_FNDSA_SOURCES
+      "${CMAKE_CURRENT_SOURCE_DIR}/third_party/c-fn-dsa-alt/*.c")
+    target_sources(pico2_choupi PRIVATE ${CHOUPI_PQC_SOURCES} ${CHOUPI_FNDSA_SOURCES})
+    set_source_files_properties(${CHOUPI_PQC_SOURCES} ${CHOUPI_FNDSA_SOURCES} PROPERTIES
       COMPILE_OPTIONS "-O2"
       INCLUDE_DIRECTORIES
-        "${CMAKE_CURRENT_SOURCE_DIR}/choupi/src/pqc;${CMAKE_CURRENT_SOURCE_DIR}/third_party/mlkem-native;${CMAKE_CURRENT_SOURCE_DIR}/third_party/mldsa-native")
+        "${CMAKE_CURRENT_SOURCE_DIR}/choupi/src/pqc;${CMAKE_CURRENT_SOURCE_DIR}/third_party/mlkem-native;${CMAKE_CURRENT_SOURCE_DIR}/third_party/mldsa-native;${CMAKE_CURRENT_SOURCE_DIR}/third_party/c-fn-dsa-alt")
+    # fndsa.h defines an unused static helper; the vendored files stay unchanged.
+    # Floating point is c-fn-dsa-alt's integer emulation (no FPU, no double).
+    set_property(SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/choupi/src/pqc/pqc_fndsa.c"
+      ${CHOUPI_FNDSA_SOURCES} APPEND PROPERTY COMPILE_OPTIONS "-Wno-unused-function")
   endif()
   if(JC_SUPPORT_CIPHER_AES_GCM OR JC_SUPPORT_CIPHER_AES_CCM)
     target_sources(pico2_choupi PRIVATE

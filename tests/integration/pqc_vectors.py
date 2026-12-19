@@ -1,6 +1,11 @@
 #!/usr/bin/env python3
 """APDU vectors for the Java Card 3.2 PQC probe (tests/fixtures/local/pqc_applet).
 
+FN-DSA (CHOUPI extension, SPEC INV-07/26) signs with fresh randomness by
+design, so its known answers are verifications of fixed reference c-fn-dsa
+signatures (tests/fixtures/local/fndsa/fndsa-vectors.json, generated and
+reproduced by tools/test-pqc-backend) plus sign/verify round trips.
+
 Known-answer checks use the deterministic API paths with the committed NIST
 ACVP subset: ML-KEM / ML-DSA key generation through seed expansion
 (PQCKeyFactory.generateKeyPair(seed, pub, priv)), ML-KEM decapsulation, the
@@ -21,6 +26,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 VECTORS = ROOT / "tests/fixtures/external/nist-acvp/975de31e/pqc-subset.json"
+FNDSA_VECTORS = ROOT / "tests/fixtures/local/fndsa/fndsa-vectors.json"
 
 OK = b"\x90\x00"
 NAME = {512: 0x0501, 768: 0x0502, 1024: 0x0503, 44: 0x0701, 65: 0x0702, 87: 0x0703}
@@ -30,6 +36,10 @@ ATTR_PUBLIC, ATTR_PRIVATE, ATTR_SEED = 0x0000, 0x8000, 0x4000
 ALG_ML_KEM, ALG_DHKEM = 2, 1
 MODE_ENC, MODE_DEC, MODE_EXPAND = 1, 2, 0x1000
 SIG_ML_DSA, SIG_ML_DSA_MU, SIG_ML_DSA_SEED, SIG_ML_DSA_MU_SEED = 21, 22, 23, 24
+# CHOUPI FN-DSA extension (sdk-ext/choupi/pqcext/FNDSAConsts.java).
+FN_NAME = {512: 0x7E01, 1024: 0x7E02}
+FN_SIZES = {512: (897, 1345, 666), 1024: (1793, 2369, 1280)}
+SIG_FN_DSA, SIG_FN_DSA_MU, TYPE_FN_DSA = 0x70, 0x71, 0x70
 MODE_SIGN, MODE_VERIFY = 1, 2
 # BUF layout in the probe applet (12288 bytes).
 A, B, C, D = 0, 2600, 7300, 12032
@@ -96,9 +106,10 @@ class Builder:
                  bytes((1 if equal else 0,)) + OK, label)
 
     def info(self, slot: int, initialized: bool, kem: bool, number: int, length: int,
-             name: int, private: bool, label: str) -> None:
+             name: int, private: bool, label: str, key_type: int | None = None) -> None:
         flags = (1 if private else 2) | (4 if kem and private else 0)
-        expected = bytes((1 if initialized else 0, 44 if kem else 45)) + s16(
+        key_type = key_type if key_type is not None else (44 if kem else 45)
+        expected = bytes((1 if initialized else 0, key_type)) + s16(
             number, length, name) + bytes((flags,)) + OK
         self.add(apdu(0x25, slot, le=True), expected, label)
 
@@ -369,7 +380,159 @@ def dsa_vectors(b: Builder, data: dict) -> None:
         b.add(apdu(0x60), OK, f"{tag} release objects")
 
 
-def vectors(kem: bool = True, dsa: bool = True) -> list[tuple[bytes, bytes, str]]:
+def fndsa_vectors(b: Builder) -> None:
+    data = json.loads(FNDSA_VECTORS.read_text())["sets"]
+    b.add(apdu(0x45, le=True), s16(FN_NAME[512], FN_NAME[1024])
+          + bytes((SIG_FN_DSA, SIG_FN_DSA_MU, TYPE_FN_DSA)) + OK,
+          "FN-DSA FNDSAConsts values inlined into the probe")
+    for number in (512, 1024):
+        v = data[str(number)]
+        name = FN_NAME[number]
+        pk_len, sk_len, sig_len = FN_SIZES[number]
+        pk, sk = bytes.fromhex(v["pk"]), bytes.fromhex(v["sk"])
+        tag = f"FN-DSA-{number}"
+
+        def info(slot, initialized, private, label):
+            b.info(slot, initialized, False, number, sk_len if private else pk_len,
+                   name, private, label, TYPE_FN_DSA)
+
+        def sig_init(slot, mode, cipher, context=None, label="", expected=OK):
+            b.add(apdu(0x40, cipher, le=True), bytes((cipher,)) + OK,
+                  f"{label} Signature.getInstance")
+            data_ = b"" if context is None else s16(D, context)
+            b.add(apdu(0x41, slot, mode, data_), expected, f"{label} init")
+
+        def verify(msg_len, sig_off, expect, label, chunk=0, sig_length=sig_len):
+            b.add(apdu(0x43, data=s16(C, msg_len, sig_off, sig_length, chunk), le=True),
+                  bytes((1 if expect else 0,)) + OK, label)
+
+        b.add(apdu(0x29, data=s16(name), le=True), s16(name) + OK,
+              f"{tag} NamedParameterSpec.getInstance")
+        b.build(0, name, ATTR_PUBLIC, f"{tag} buildKey public")
+        b.build(1, name, ATTR_PRIVATE, f"{tag} buildKey private")
+        b.build(2, name, ATTR_PRIVATE | ATTR_SEED, f"{tag} buildKey seed rejected",
+                crypto(ILLEGAL_VALUE))
+        info(0, False, False, f"{tag} public key info (empty)")
+        info(1, False, True, f"{tag} private key info (empty)")
+        # Import validation: length, header, coefficient range (pk); the
+        # 1281-byte sk without the hashed key is not accepted.
+        b.write(A, pk, f"{tag} pk")
+        b.write(B, sk, f"{tag} sk")
+        b.set_encoded(0, A, pk_len - 1, f"{tag} setEncoded short pk", crypto(ILLEGAL_VALUE))
+        b.set_encoded(1, B, sk_len - 64, f"{tag} setEncoded sk without hvk",
+                      crypto(ILLEGAL_VALUE))
+        b.add(apdu(0x14, 0, A), OK, f"{tag} corrupt pk header")
+        b.set_encoded(0, A, pk_len, f"{tag} setEncoded rejects pk header", crypto(ILLEGAL_VALUE))
+        b.write(A, pk[:1] + b"\xff\xff" + pk[3:16], f"{tag} pk coefficient >= q")
+        b.set_encoded(0, A, pk_len, f"{tag} setEncoded rejects coefficient >= q",
+                      crypto(ILLEGAL_VALUE))
+        b.add(apdu(0x14, B >> 8, B & 0xFF), OK, f"{tag} corrupt sk header")
+        b.set_encoded(1, B, sk_len, f"{tag} setEncoded rejects sk header", crypto(ILLEGAL_VALUE))
+        info(1, False, True, f"{tag} rejected import leaves key empty")
+        b.write(A, pk[:16], f"{tag} restore pk")
+        b.add(apdu(0x14, B >> 8, B & 0xFF), OK, f"{tag} restore sk header")
+        b.set_encoded(0, A, pk_len, f"{tag} setEncoded pk")
+        b.set_encoded(1, B, sk_len, f"{tag} setEncoded sk")
+        info(0, True, False, f"{tag} public key info")
+        info(1, True, True, f"{tag} private key info")
+        b.get_encoded(0, C, pk_len, f"{tag} getEncoded pk")
+        b.hash_is(C, pk, f"{tag} pk round trip")
+        b.get_encoded(1, C, sk_len, f"{tag} getEncoded sk")
+        b.hash_is(C, sk, f"{tag} sk round trip")
+        # Known answers: reference signatures verify (context 0/1/255 bytes,
+        # streamed update() chunks, external mu); corruption is rejected.
+        for i, c in enumerate(v["cases"]):
+            ctx, msg = bytes.fromhex(c["context"]), bytes.fromhex(c["message"])
+            label = f"{tag} reference sig ctx={len(ctx)} msg={len(msg)}"
+            b.write(B, bytes.fromhex(c["signature"]), label)
+            b.write(C, msg, label)
+            b.write(D, ctx, label)
+            sig_init(0, MODE_VERIFY, SIG_FN_DSA, len(ctx) if ctx else None, label)
+            verify(len(msg), B, True, f"{label} verify")
+            if len(msg) > 7:
+                verify(len(msg), B, True, f"{label} verify with update() chunks", 7)
+            b.add(apdu(0x14, (B + 50) >> 8, (B + 50) & 0xFF), OK, f"{label} corrupt")
+            verify(len(msg), B, False, f"{label} verify rejects corrupted signature")
+            verify(len(msg), B, False, f"{label} verify rejects short signature",
+                   sig_length=sig_len - 1)
+            # The same signature as external mu ties streamed mu to the reference.
+            b.add(apdu(0x14, (B + 50) >> 8, (B + 50) & 0xFF), OK, f"{label} restore")
+            b.write(C, bytes.fromhex(c["mu"]), f"{label} mu")
+            sig_init(0, MODE_VERIFY, SIG_FN_DSA_MU, None, f"{label} external mu")
+            verify(64, B, True, f"{label} external-mu verify")
+        e = v["external_mu"]
+        b.write(B, bytes.fromhex(e["signature"]), f"{tag} reference external-mu sig")
+        b.write(C, bytes.fromhex(e["mu"]), f"{tag} reference external mu")
+        sig_init(0, MODE_VERIFY, SIG_FN_DSA_MU, None, f"{tag} reference external mu")
+        verify(64, B, True, f"{tag} reference external-mu verify")
+        # Hedged signing round trips (context 255 with update() chunks, none,
+        # external mu).
+        message = bytes(range(256)) + bytes(44)
+        context = bytes((i * 7) & 0xFF for i in range(255))
+        b.write(C, message, f"{tag} message")
+        b.write(D, context, f"{tag} context")
+        label = f"{tag} sign ctx=255"
+        sig_init(1, MODE_SIGN, SIG_FN_DSA, 255, label)
+        b.add(apdu(0x42, data=s16(C, len(message), B, 100), le=True),
+              s16(sig_len, sig_len) + OK, f"{label} sign (update chunks)")
+        sig_init(0, MODE_VERIFY, SIG_FN_DSA, 255, f"{label} verify")
+        verify(len(message), B, True, f"{label} verify own signature")
+        sig_init(0, MODE_VERIFY, SIG_FN_DSA, None, f"{label} verify without context")
+        verify(len(message), B, False, f"{label} verify rejects missing context")
+        label = f"{tag} sign no context"
+        sig_init(1, MODE_SIGN, SIG_FN_DSA, None, label)
+        b.add(apdu(0x42, data=s16(C, 33, B, 0), le=True), s16(sig_len, sig_len) + OK,
+              f"{label} sign")
+        sig_init(0, MODE_VERIFY, SIG_FN_DSA, None, f"{label} verify")
+        verify(33, B, True, f"{label} verify own signature")
+        label = f"{tag} sign external mu"
+        sig_init(1, MODE_SIGN, SIG_FN_DSA_MU, None, label)
+        b.add(apdu(0x42, data=s16(C, 64, B, 0), le=True), s16(sig_len, sig_len) + OK,
+              f"{label} sign")
+        b.add(apdu(0x42, data=s16(C, 64, B, 10), le=True), crypto(ILLEGAL_USE),
+              f"{label} update rejected")
+        sig_init(0, MODE_VERIFY, SIG_FN_DSA_MU, None, f"{label} verify")
+        verify(64, B, True, f"{label} verify own signature")
+        # Error paths.
+        sig_init(1, MODE_SIGN, SIG_FN_DSA_MU, 1, f"{tag} external mu with context",
+                 expected=crypto(ILLEGAL_VALUE))
+        # D + 256 is the end of BUF, so only the 255-byte limit can refuse it.
+        sig_init(1, MODE_SIGN, SIG_FN_DSA, 256, f"{tag} context of 256 bytes",
+                 expected=crypto(ILLEGAL_VALUE))
+        sig_init(0, MODE_SIGN, SIG_FN_DSA, None, f"{tag} sign init with public key",
+                 expected=crypto(ILLEGAL_VALUE))
+        sig_init(1, MODE_SIGN, SIG_ML_DSA, None, f"{tag} key with ML-DSA cipher",
+                 expected=crypto(ILLEGAL_VALUE))
+        b.build(2, NAME[44], ATTR_PRIVATE, f"{tag} ML-DSA-44 key for cipher mismatch")
+        sig_init(2, MODE_SIGN, SIG_FN_DSA, None, f"{tag} ML-DSA key with FN-DSA cipher",
+                 expected=crypto(ILLEGAL_VALUE))
+        b.add(apdu(0x24, 1, 0, bytes((0, 0xFF))), crypto(ILLEGAL_VALUE),
+              f"{tag} seed expansion refused")
+        # Fresh keys from PQCKeyFactory and KeyPair.
+        for ins, what in ((0x23, "PQCKeyFactory.generateKeyPair"),
+                          (0x28, "KeyPair(pub, priv).genKeyPair")):
+            label = f"{tag} {what}"
+            b.add(apdu(ins, 0, 1), OK, label)
+            info(0, True, False, f"{label} public key info")
+            info(1, True, True, f"{label} private key info")
+            sig_init(1, MODE_SIGN, SIG_FN_DSA, None, f"{label} sign")
+            b.add(apdu(0x42, data=s16(C, 33, B, 0), le=True), s16(sig_len, sig_len) + OK,
+                  f"{label} sign")
+            sig_init(0, MODE_VERIFY, SIG_FN_DSA, None, f"{label} verify")
+            verify(33, B, True, f"{label} verify own signature")
+        b.get_encoded(1, A, sk_len, f"{tag} export generated sk")
+        b.get_encoded(0, B + sk_len, pk_len, f"{tag} export generated pk")
+        b.add(apdu(0x27, 1), OK, f"{tag} clearKey")
+        info(1, False, True, f"{tag} cleared key info")
+        b.add(apdu(0x22, 1, 0, s16(A), le=True), crypto(UNINITIALIZED_KEY),
+              f"{tag} getEncoded uninitialized")
+        sig_init(1, MODE_SIGN, SIG_FN_DSA, None, f"{tag} sign init uninitialized",
+                 expected=crypto(UNINITIALIZED_KEY))
+        b.add(apdu(0x60), OK, f"{tag} release objects")
+
+
+def vectors(kem: bool = True, dsa: bool = True,
+            fndsa: bool = True) -> list[tuple[bytes, bytes, str]]:
     data = json.loads(VECTORS.read_text())
     b = Builder()
     b.add(apdu(0x30, data=s16(ALG_DHKEM, NAME[512], MODE_ENC), le=True),
@@ -384,6 +547,8 @@ def vectors(kem: bool = True, dsa: bool = True) -> list[tuple[bytes, bytes, str]
         kem_vectors(b, data)
     if dsa:
         dsa_vectors(b, data)
+    if fndsa:
+        fndsa_vectors(b)
     return b.cases
 
 

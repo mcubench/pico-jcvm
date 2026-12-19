@@ -33,4 +33,17 @@ echo "TEST:PASS aes_enabled_without_forced_failure"
   > "${log_dir}/selftest-factories.log" 2>&1 ||
   { grep "TEST:FAIL" "${log_dir}/selftest-factories.log"; echo "TEST:FAIL selftest_factories"; exit 1; }
 echo "TEST:PASS selftest_factories"
-echo "TEST:SUMMARY pass=3 fail=0"
+# CLIB-01 FN-DSA (bit 5): a failed FN-DSA KAT must refuse the first FN-DSA
+# probe vector (NamedParameterSpec.getInstance) with NO_SUCH_ALGORITHM.
+"${repo_root}/tools/build-pqc-probe" > /dev/null
+fndsa_index="$(python3 -c 'import sys; sys.path.insert(0, sys.argv[1]); import pqc_vectors as p
+print(next(i for i, c in enumerate(p.vectors(), 1) if c[2].startswith("FN-DSA-512 ")))' \
+  "${repo_root}/tests/integration")"
+if CHOUPI_SELFTEST_FAIL_MASK=32 "${repo_root}/tools/env" python3 \
+    "${repo_root}/tests/integration/test_pqc_vpcd.py" > "${log_dir}/selftest-fndsa-disabled.log" 2>&1; then
+  echo "TEST:FAIL fndsa_disabled_by_failed_selftest (FN-DSA vectors still passed)"; exit 1
+fi
+grep -q "TEST:FAIL custom APDU ${fndsa_index} status mismatch: expected=9000 actual=9C03" \
+  "${log_dir}/selftest-fndsa-disabled.log" || { echo "TEST:FAIL fndsa_disabled_unexpected_failure"; exit 1; }
+echo "TEST:PASS fndsa_disabled_by_failed_selftest"
+echo "TEST:SUMMARY pass=4 fail=0"

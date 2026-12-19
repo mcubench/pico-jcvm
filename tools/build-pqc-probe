@@ -19,12 +19,24 @@ java17_home="${JAVA17_HOME:-/usr/lib/jvm/java-17-openjdk-amd64}"
   exit 1
 }
 rm -rf "${build_dir}"
-mkdir -p "${build_dir}/classes" "${build_dir}/output"
+mkdir -p "${build_dir}/classes" "${build_dir}/output" "${build_dir}/sdk-ext"
+# CHOUPI extension constants (FN-DSA) are compile-time only: they go on the
+# javac classpath, never into the converter's class directory.
+"${java17_home}/bin/javac" -source 8 -target 8 -Xlint:-options \
+  -d "${build_dir}/sdk-ext" "${repo_root}/sdk-ext/choupi/pqcext/FNDSAConsts.java" \
+  > "${build_dir}/compile-sdk-ext.log" 2>&1
 "${java17_home}/bin/javac" -source 8 -target 8 -Xlint:-options \
   -bootclasspath "${kit}/lib/api_classic-preview.jar" \
-  -classpath "${kit}/lib/api_classic_annotations-preview.jar" \
+  -classpath "${kit}/lib/api_classic_annotations-preview.jar:${build_dir}/sdk-ext" \
   -d "${build_dir}/classes" "${source_dir}/PqcProbe.java" \
   > "${build_dir}/compile.log" 2>&1
+# javac keeps an unused constant-pool entry for the constants class; no
+# instruction may use it (the CAP Import check below is the final word).
+if "${java17_home}/bin/javap" -c -cp "${build_dir}/classes" pqctest.PqcProbe \
+     | grep -q "choupi/pqcext"; then
+  printf 'ERROR: probe bytecode references choupi/pqcext; its constants must be inlined\n' >&2
+  exit 1
+fi
 JAVA_HOME="${java17_home}" bash "${kit}/bin/converter.sh" -nobanner \
   -enable-preview -classdir "${build_dir}/classes" \
   -d "${build_dir}/output" -out CAP JCA \
@@ -46,7 +58,18 @@ components = ("Header", "Directory", "Applet", "Import", "ConstantPool",
 with ZipFile(source) as cap, open(target, "wb") as output:
     for component in components:
         output.write(cap.read(f"pqctest/javacard/{component}.cap"))
+    # The Import component may list only Java Card API packages (Oracle RID
+    # A000000062); an extension constants package must never appear.
+    imports = cap.read("pqctest/javacard/Import.cap")
+    count, at, aids = imports[3], 4, []
+    for _ in range(count):
+        length = imports[at + 2]
+        aids.append(imports[at + 3:at + 3 + length])
+        at += 3 + length
+    foreign = [aid.hex() for aid in aids if not aid.startswith(bytes.fromhex("A000000062"))]
+    if foreign:
+        sys.exit(f"CAP:FAIL Import component lists non-API packages {foreign}")
 header = open(target, "rb").read()[:10]
 print(f"CAP:PASS file={source} load_code={target} "
-      f"cap_format={header[8]}.{header[7]}")
+      f"cap_format={header[8]}.{header[7]} imports={len(aids)} api_only=1")
 PY

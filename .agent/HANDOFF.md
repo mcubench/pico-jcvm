@@ -12,9 +12,10 @@ See [session continuity](SESSION_CONTINUITY.md) for runner locking and entry for
 
 Reconfirm identity and reader suffix before use.
 
-- EE116F37C7E4A04E — post-candidate RV-47 normal `max_crypto` cycle passed.
-  `build/arm` holds UF2 `7f9dd80c…cc3e`. See `20261219-1308-recover-rv47`.
-  This firmware has no release acceptance. Candidate `fd15bd31` is unchanged.
+- EE116F37C7E4A04E (`00 00`) — FN-DSA development image: normal `max_crypto`
+  empty-card UF2 `3bdfdb55…802e` (firmware `507da5dd…efee`), ISD only after the
+  PQC probe run, one jc305/jc32 support pass and RESOURCE-02 probes
+  (`20261219-1545-fndsa`). Not a release candidate; `fd15bd31` is unchanged.
 
 - 07E74C5D7A038DEC (`01 00`) — v0.4 candidate `fd15bd31` empty-card `max_crypto`,
   UF2 `83fec20e…7e29` (firmware `cf285f77…6de3`), ISD only after three support
@@ -28,6 +29,10 @@ Reconfirm identity and reader suffix before use.
   (`20261219-0909-windows-fd15bd31`). No pqc, symmetric, all or reconnect.
 
 ## Open work
+
+- FN-DSA-512/1024 (CHOUPI extension, `20261219-1545-fndsa`) is implemented and
+  accepted on EE11 per SPEC INV-26/27. The user's SPEC.md amendment is still
+  uncommitted in the worktree. Open: TODO FNDSA-01..03, independent review.
 
 - [Mythos52 assessment](../docs/architecture_review_mythos52_20261216_astrareview.md)
   recounts 21 SA index differences. SEC-NATIVE-INDEX still fails on the PC header.

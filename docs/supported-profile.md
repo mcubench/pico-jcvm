@@ -119,6 +119,49 @@ JC305-level ROM packages (framework up to 1.9, security up to 1.8 or 17.9,
 javacardx.crypto up to 1.8). References to 3.1/3.2 classes the ROM lacks
 resolve to an invalid token and fail closed.
 
+### CHOUPI extensions: FN-DSA (pre-standard)
+
+The profile keys `fndsa_512` and `fndsa_1024` (enabled only in
+`max_crypto`) add FN-DSA-512 and FN-DSA-1024 through the same 3.2 preview
+API. They follow the FIPS 206 draft as implemented by c-fn-dsa-alt
+(`third_party/`); FIPS 206 is not final, so encodings and hashing may change
+when it is, and keys and signatures are not guaranteed to stay compatible.
+No ROM package or class is added. The values below are proprietary CHOUPI
+values and do not collide with the SDK 26.1 preview export:
+
+| API | Constant | Value |
+|---|---|---|
+| `NamedParameterSpec` | `FN_DSA_512`, `FN_DSA_1024` | `0x7E01`, `0x7E02` |
+| `Signature` | `SIG_CIPHER_FN_DSA`, `SIG_CIPHER_FN_DSA_EXTERNAL_MU` | `0x70`, `0x71` |
+| `KeyBuilder` | `TYPE_FN_DSA` (`Key.getType()`) | `0x70` |
+
+Applets compile against `sdk-ext/choupi/pqcext/FNDSAConsts.java`, whose
+`static final` values are inlined by javac; the CAP must not import its
+package (`tools/build-pqc-probe` checks this). Supported:
+
+- `PQCKeyFactory.buildKey/generateKeyPair` and `KeyPair.genKeyPair()`.
+  Keys are `EncodableKey` plus `PublicKey`/`PrivateKey`; `getParams()`
+  reports the FN-DSA name and `getSize()` 512 or 1024.
+- Import/export of the library encodings: public key `logn‖h` (897/1793
+  bytes, coefficients checked to be below q), private key
+  `0x50+logn‖f‖g‖F‖hvk` (1345/2369 bytes, header checked only). The 1281/2305-byte
+  form without `hvk` is refused because the library cannot rebuild the
+  public key from the private key.
+- `Signature.getInstance(ALG_NULL, SIG_CIPHER_FN_DSA[_EXTERNAL_MU], PAD_NULL,
+  false)`: hedged pure FN-DSA with a fresh 40-byte TRNG seed per signature,
+  a 0–255 byte context and streamed `update()`, and external-mu signing and
+  verification (mu = SHAKE256(hvk‖0‖|ctx|‖ctx‖M), hvk = SHAKE256(pk)).
+
+Refused: seed private keys (`ATTR_SEED`, `CryptoException.ILLEGAL_VALUE`),
+seed expansion, HashFN-DSA and a key of the other DSA family. Floating point
+is constant-time integer emulation, never the FPU. A boot known-answer test
+per set verifies a reference signature, rejects a tampered one and checks a
+fresh sign/verify round trip; on failure FN-DSA is disabled
+(`NO_SUCH_ALGORITHM`). FN-DSA has no JCAlgTest row; it is tested with the
+pinned probe CAP and vectors (`tools/test-pqc-pcsc`, SPEC INV-26/27).
+On the RP2350 at 150 MHz, measured on a profiling build: keygen 0.44–0.54 s (512) and
+1.0–1.3 s (1024), sign 0.22 s and 0.47 s, verify 3.5 ms and 6.6 ms.
+
 ## Known exclusions and limits
 
 - Applets implementing `javacardx.apdu.ExtendedLength` can exchange

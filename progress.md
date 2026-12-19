@@ -51781,3 +51781,26 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Model: GPT-6
 - Change: Moved the educational warning and logo to section 2 and renumbered both headings.
 - Validation: Checked heading order and whitespace. No Markdown links referenced the old anchors.
+
+## 2026-12-19 Add FN-DSA-512/1024 as a CHOUPI extension (2 h 23 min)
+
+- Step-Id: `20261219-1545-fndsa`
+- Task: FN-DSA per `docs/plan_fn-dsa_20261219.md`; CLIB-01, CLIB-15, CRY-22
+- When: '2026-12-19 13:22 CET' - '2026-12-19 15:45 CET'
+- Model: `Opus 5.5`
+- Gate: SPEC INV-04, INV-07 and INV-26/27 were amended by the user (worktree, uncommitted by this step). The EXT_REQUESTS entry was removed on the user's instruction.
+- Change: vendored c-fn-dsa-alt `77e4870ae03a` (firmware) and reference c-fn-dsa `1b858880dcac` (host only) unchanged; `choupi/src/pqc/pqc_fndsa.c` uses `fndsa_*_seeded_temp` on the PQC arena under `pqc_run_on_stack`, integer-emulated FP (no VFP instruction or soft-float call in any FN-DSA object of the ARM build), hedged signing with a 40-byte TRNG seed, and the ML-DSA streamed-mu path (hvk equals tr). Native layer: `PqcFamily` enum, two parameter rows, `0x70/0x71` ciphers, `TYPE_FN_DSA`, seed keys refused (ILLEGAL_VALUE), import checks, boot KAT family `fndsa` (bit 32). API constants as working-tree patch `tools/patches/choupi-javacard-api-fndsa-constants.patch`; compile-time `sdk-ext/choupi/pqcext/FNDSAConsts.java`; `tools/build-pqc-probe` fails if the CAP imports anything outside A000000062. Profile keys `fndsa_512`/`fndsa_1024`, `max_crypto` only.
+- Deviation from the plan: the sign arena is 20n+31 bytes (10272/20512), not the 59n+31 in `fndsa.h`; the header is stale and the code's own `*_temp` sizing was measured on host and hardware.
+- Failing regression first: emulator `max_crypto` before the native change failed APDU 1019 (FN-DSA-512 getInstance `9C03`, `artifacts/logs/pqc-vpcd-20261219T124826Z.log`).
+- Validation offline: `tools/test-pqc-backend` 126/0 (60 FN-DSA cross-checks against the reference, keygen byte-identical for equal seeds); `test_pqc_vpcd` 1352/0, `PQC_VPCD:PASS cases=1350` (`artifacts/logs/pqc-vpcd-20261219T125646Z.log`); `tools/test-selftest-vpcd` 4/0 with new `fndsa_disabled_by_failed_selftest`; `tools/test-native-selftest` 0 fail; `test_javacard_support` 19 OK; `PQC_API_TOKENS:PASS`; `fixture-path --verify` 107 files; ARM `max_crypto` build 0 warnings, text 741084 B.
+- Hardware, token EE116F37C7E4A04E, reader `Pico 2 CHOUPI CCID [JCVM CCID] (EE116F37C7E4A04E) 00 00`:
+  - Normal cycle: `CYCLE:PASS target=choupi firmware=jcvm profile=max_crypto mode=normal sha256=567696a7…6dde`, `TEST:PASS choupi_runtime` (`artifacts/logs/cycle-choupi-20261219T130044Z.log`).
+  - Diagnostic (profiling, test hooks, serial wait 20 s) UF2 `f739a80b…bb87`: `CHOUPI:PQC op=fndsa_kat` 512 rc=0 228 ms, 1024 rc=0 488 ms, stack 1816/8192, `CHOUPI:SELFTEST failed_mask=00` (`artifacts/logs/cycle-choupi-20261219T130233Z.log`); probe run 1350/0 (`artifacts/logs/pqc-pcsc-EE116F37C7E4A04E-20261219T130329Z`). Peaks: keygen 512 436–538 ms arena 11296, 1024 1025–1311 ms arena 22560; sign 218/468 ms arena 10272/20512 stack 1744/1912; verify 3.5/6.6 ms. Largest workspace block stays ML-DSA-87 sign (42336 B); FN-DSA-1024 fits.
+  - FS metrics (diagnostic run, 1353 APDUs): sync_bytes total 24743936, max 36864 per APDU; journal_bytes total 357632. No persistence code change (FN-DSA keys use the existing 1632-byte chunk store).
+  - Acceptance (INV-27): normal empty-card UF2 `3bdfdb55ddc5c2f18ab05a4ce3e8d4a16d625ffe102273202e6e4a65f62a802e` (firmware `507da5ddaebf9842b5519c78488674befe85e3c68ef649ccb2aef2a5a0a8efee`, `NO_DEBUG_TRACES:PASS`), pinned probe CAP `4fe6138b…ddf7d` via `PQC_PROBE_CAP`: `APDU:SUMMARY pass=1350 fail=0`, 333 FN-DSA vectors, cleanup PASS (`artifacts/logs/pqc-pcsc-EE116F37C7E4A04E-20261219T131927Z`).
+  - Support pass on the same image (`build/ac02-fndsa-20261219/`, `artifacts/logs/support-pass-fndsa-EE11-20261219.log`): jc305 `COMPARE:PASS` 8626 rows, declared 259/259; jc32 `PQC_SUPPORT:PASS rows=19`; every status equals `fd15bd31` pass 1 except CPLC identity; ISD only after. A first attempt hit the wrapper's 900 s client limit (rc 124, kept as `*-timeout900`); rerun with `JCALGTEST_TIMEOUT_SECONDS=5400`.
+  - RESOURCE-02 `aes`, `rsa`, `aliases`, `rsa-alternate`: `RESOURCE02:PASS` 64 iterations each (`artifacts/logs/resource02-fndsa-EE11-*-20261219.log`). No NO_RESOURCE in any CSV or serial log.
+- Long run: one support pass (43 min, 14:58–15:41, after the timeout fix) instead of three, because this is development evidence, not a candidate. Not run: RESOURCE-01 option 1/2 long campaigns (5–8 h; the support pass, probe run and RESOURCE-02 cover the NO_RESOURCE paths FN-DSA can reach), other tokens, Windows, a hardware forced-failure image for bit 32.
+- Pins (INV-26): manifest assets `pqc-probe.cap.fndsa-20261219`, `pqc-probe.vectors`, `fndsa.vectors`; reference commit in `third_party/README.md`.
+- Result: FN-DSA-512 and FN-DSA-1024 both stay enabled in `max_crypto`. TODO FNDSA-01 (FIPS 206 re-pin), FNDSA-02 (short sk form, header-only sk check), FNDSA-03 (no progress hook). Security entries are agent evidence only; status and review flags unchanged.
+- Artifacts/logs: listed above; `RELEASE_NOTES_v0.5.md` (draft), `docs/supported-profile.md`.

@@ -44,6 +44,27 @@ int pqc_mldsa_sign_mu(int set, uint8_t *sig, const uint8_t mu[64],
 int pqc_mldsa_verify_mu(int set, const uint8_t *sig, const uint8_t mu[64],
                         const uint8_t *pk);
 
+/* FN-DSA (c-fn-dsa-alt), sets 512 and 1024. Keys use the library encoding:
+ * pk = logn || h, sk = (0x50 + logn) || f || g || F || hvk (64). Signing is
+ * hedged: the library mixes sk and mu with the 40-byte rnd. The hashed key
+ * hvk = SHAKE256(pk, 64) equals ML-DSA tr, so pqc_mldsa_tr_from_pk and
+ * pqc_mldsa_mu_init also stream FN-DSA mu = H(hvk || 0 || |ctx| || ctx || M). */
+typedef pqc_mldsa_sizes_t pqc_fndsa_sizes_t;
+int pqc_fndsa_sizes(int set, pqc_fndsa_sizes_t *out);
+size_t pqc_fndsa_scratch(int set);
+/* Key pair from a 32-byte seed; the seed is never stored (no seed keys). */
+int pqc_fndsa_keypair(int set, uint8_t *pk, uint8_t *sk, const uint8_t seed[32]);
+/* Import checks: pk header and coefficient range; sk header only. */
+int pqc_fndsa_check_pk(int set, const uint8_t *pk);
+int pqc_fndsa_check_sk(int set, const uint8_t *sk);
+int pqc_fndsa_sign_mu(int set, uint8_t *sig, const uint8_t mu[64],
+                      const uint8_t rnd[40], const uint8_t *sk);
+/* 0 = valid signature. */
+int pqc_fndsa_verify_mu(int set, const uint8_t *sig, const uint8_t mu[64],
+                        const uint8_t *pk);
+/* The hvk stored in the last 64 bytes of sk. */
+const uint8_t *pqc_fndsa_hvk_from_sk(int set, const uint8_t *sk);
+
 /* Incremental SHAKE256, used to stream mu = H(tr || 0 || |ctx| || ctx || M). */
 typedef struct {
   uint64_t opaque[26];

@@ -1,7 +1,10 @@
 // Java Card 3.2 preview post-quantum API: NamedParameterSpec (ML-KEM/ML-DSA
 // names), javacardx.security.pqc keys and PQCKeyFactory, and
 // javacardx.crypto.kem.KEM for ML-KEM. Cryptography comes from the vendored
-// mlkem-native / mldsa-native through choupi/src/pqc (pqc_backend.h).
+// mlkem-native / mldsa-native / c-fn-dsa-alt through choupi/src/pqc
+// (pqc_backend.h). FN-DSA is a CHOUPI extension (SPEC INV-07): the same API
+// with proprietary constants (sdk-ext/choupi/pqcext/FNDSAConsts.java) and no
+// seed keys.
 //
 // Keys store their primary encoding (FIPS 203/204) split across up to four
 // byte arrays of at most kChunkBytes, so no persistent record exceeds the
@@ -38,6 +41,9 @@
 #include "pqc/pqc_arena.h"
 #include "pqc/pqc_backend.h"
 #endif
+#if JC_SUPPORT_FNDSA_ANY
+#include "pqc/pqc_fndsa_kat.h"
+#endif
 
 #ifdef PC_VERSION
 #include <chrono>
@@ -70,8 +76,9 @@ constexpr uint8_t kFlagSeed = 0x08;
 
 constexpr uint8_t kTypeMlKem = 44; // KeyBuilder.TYPE_ML_KEM
 constexpr uint8_t kTypeMlDsa = 45; // KeyBuilder.TYPE_ML_DSA
+constexpr uint8_t kTypeFnDsa = 0x70; // KeyBuilder.TYPE_FN_DSA (CHOUPI)
 
-constexpr uint16_t kChunkBytes = 1632; // ML-DSA-87 sk = 3 chunks
+constexpr uint16_t kChunkBytes = 1632; // ML-DSA-87 sk = 3, FN-DSA-1024 sk = 2
 constexpr uint16_t kSharedSecretBytes = 32;
 
 constexpr std::array<uint16_t, 4> kDataFields = {
@@ -81,14 +88,21 @@ constexpr std::array<uint16_t, 4> kDataFields = {
     ROM_FIELD_INDEX_JAVACARDX_SECURITY_PQC_PQCKEYIMPL_PQCKEYIMPL_DATA3,
 };
 
-// FIPS 203 / FIPS 204 encoding sizes. The ACVP tests pin them to the backend.
+// FIPS 203 / FIPS 204 encoding sizes, and the c-fn-dsa-alt sizes (sk with its
+// 64-byte hashed public key). The ACVP and FN-DSA host tests pin them to the
+// backend.
+constexpr auto kMlKem = PqcFamily::MLKEM;
+constexpr auto kMlDsa = PqcFamily::MLDSA;
+constexpr auto kFnDsa = PqcFamily::FNDSA;
 const PqcParameterSet kParameterSets[] = {
-    {0x0501, true, 512, 800, 1632, 64, 768, JC_SUPPORT_MLKEM_512 != 0},
-    {0x0502, true, 768, 1184, 2400, 64, 1088, JC_SUPPORT_MLKEM_768 != 0},
-    {0x0503, true, 1024, 1568, 3168, 64, 1568, JC_SUPPORT_MLKEM_1024 != 0},
-    {0x0701, false, 44, 1312, 2560, 32, 2420, JC_SUPPORT_MLDSA_44 != 0},
-    {0x0702, false, 65, 1952, 4032, 32, 3309, JC_SUPPORT_MLDSA_65 != 0},
-    {0x0703, false, 87, 2592, 4896, 32, 4627, JC_SUPPORT_MLDSA_87 != 0},
+    {0x0501, kMlKem, 512, 800, 1632, 64, 768, JC_SUPPORT_MLKEM_512 != 0},
+    {0x0502, kMlKem, 768, 1184, 2400, 64, 1088, JC_SUPPORT_MLKEM_768 != 0},
+    {0x0503, kMlKem, 1024, 1568, 3168, 64, 1568, JC_SUPPORT_MLKEM_1024 != 0},
+    {0x0701, kMlDsa, 44, 1312, 2560, 32, 2420, JC_SUPPORT_MLDSA_44 != 0},
+    {0x0702, kMlDsa, 65, 1952, 4032, 32, 3309, JC_SUPPORT_MLDSA_65 != 0},
+    {0x0703, kMlDsa, 87, 2592, 4896, 32, 4627, JC_SUPPORT_MLDSA_87 != 0},
+    {0x7E01, kFnDsa, 512, 897, 1345, 32, 666, JC_SUPPORT_FNDSA_512 != 0},
+    {0x7E02, kFnDsa, 1024, 1793, 2369, 32, 1280, JC_SUPPORT_FNDSA_1024 != 0},
 };
 
 [[noreturn]] void throwNoResource() {
@@ -323,6 +337,18 @@ constexpr size_t kAlign = 32;
 
 size_t alignUp(size_t n) { return (n + kAlign - 1) & ~(kAlign - 1); }
 
+size_t scratchBytes(const PqcParameterSet &set) {
+  switch (set.family) {
+  case PqcFamily::MLKEM:
+    return pqc_mlkem_scratch(set.number);
+  case PqcFamily::MLDSA:
+    return pqc_mldsa_scratch(set.number);
+  case PqcFamily::FNDSA:
+    return pqc_fndsa_scratch(set.number);
+  }
+  return 0;
+}
+
 #ifdef CHOUPI_ENABLE_PROFILING
 uint32_t nowUs() {
 #ifdef PC_VERSION
@@ -344,8 +370,7 @@ public:
         op_(op), set_(set),
 #endif
         buffers_(alignUp(buffers)),
-        arena_(alignUp(set.kem ? pqc_mlkem_scratch(set.number)
-                               : pqc_mldsa_scratch(set.number))),
+        arena_(alignUp(scratchBytes(set))),
         size_(buffers_ + arena_ + kPqcStackBytes + kAlign) {
 #ifndef CHOUPI_ENABLE_PROFILING
     (void)op;
@@ -443,7 +468,7 @@ int expandPrivate(Workspace &ws, const PqcKey &key, uint8_t *out,
   readKey(key, seed);
   const int set = key.set->number;
   int rc;
-  if (key.set->kem) {
+  if (key.set->isKem()) {
     auto f = [&]() noexcept { return pqc_mlkem_keypair(set, scratch, out, seed); };
     rc = ws.run(f);
   } else {
@@ -457,6 +482,8 @@ int expandPrivate(Workspace &ws, const PqcKey &key, uint8_t *out,
 void requireEnabled(const PqcParameterSet *set) {
   if (set == nullptr || !set->enabled)
     throwCryptoException(CryptoExceptionReason::NoSuchAlgorithm);
+  // CLIB-01: FN-DSA is usable only after its power-up KAT passed.
+  if (set->family == PqcFamily::FNDSA) selftest::require(selftest::Alg::FnDsa);
 }
 
 // ---------------------------------------------------------------------------
@@ -484,7 +511,7 @@ KemState receiverKem(jref_t receiver) {
       ROM_FIELD_INDEX_JAVACARDX_CRYPTO_KEM_KEMIMPL_KEMIMPL_PARAMETERSET));
   state.mode = instance->getField_Short(
       ROM_FIELD_INDEX_JAVACARDX_CRYPTO_KEM_KEMIMPL_KEMIMPL_MODE);
-  if (state.set == nullptr || !state.set->kem) throw Exceptions::SecurityException;
+  if (state.set == nullptr || !state.set->isKem()) throw Exceptions::SecurityException;
   requireEnabled(state.set);
   return state;
 }
@@ -546,7 +573,7 @@ jshort_t encapsulate(jref_t receiver, const uint8_t *ekBytes, jref_t publicKey,
     std::memcpy(ek, ekBytes, set.pub);
   } else {
     PqcKey key;
-    if (!loadPqcKey(publicKey, key) || !key.set->kem || key.isPrivate() ||
+    if (!loadPqcKey(publicKey, key) || !key.set->isKem() || key.isPrivate() ||
         key.set != state.set)
       throwCryptoException(CryptoExceptionReason::IllegalValue);
     if (!initialized(key))
@@ -584,7 +611,7 @@ jshort_t decapsulate(jref_t receiver, jref_t privateKey,
     throwCryptoException(CryptoExceptionReason::IllegalUse);
   const PqcParameterSet &set = *state.set;
   PqcKey key;
-  if (!loadPqcKey(privateKey, key) || !key.set->kem || !key.isPrivate() ||
+  if (!loadPqcKey(privateKey, key) || !key.set->isKem() || !key.isPrivate() ||
       key.set != state.set)
     throwCryptoException(CryptoExceptionReason::IllegalValue);
   if (!initialized(key))
@@ -670,13 +697,17 @@ jref_t javacardx_security_pqc_PQCKeyFactory_buildKey(jshort_t algName,
   const uint8_t memory = static_cast<uint8_t>(attrs & kAttrMemoryMask);
   const bool privateKey = (attrs & kAttrPrivate) != 0;
   const bool seed = (attrs & kAttrSeed) != 0;
+  // FN-DSA has no seed keys: c-fn-dsa-alt's seeded key derivation is not
+  // specified and "may change without notice".
   if ((attrs & ~(kAttrPrivate | kAttrSeed | kAttrMemoryMask)) != 0 ||
-      memory > kMemoryTransientDeselect || (seed && !privateKey))
+      memory > kMemoryTransientDeselect ||
+      (seed && (!privateKey || set->family == PqcFamily::FNDSA)))
     throwCryptoException(CryptoExceptionReason::IllegalValue);
 
   Heap &heap = context.getHeap();
   const jref_t reference = heap.addInstance(
-      ROM_PACKAGE_INDEX_JAVACARDX_SECURITY_PQC, keyClass(set->kem, privateKey));
+      ROM_PACKAGE_INDEX_JAVACARDX_SECURITY_PQC,
+      keyClass(set->isKem(), privateKey));
   // JCRE 7.6.3: an aborted transaction nulls objects created in it (G28).
   Context::getActiveContext().noteTransactionAllocation(reference);
   auto instance = heap.getInstance(reference);
@@ -740,15 +771,23 @@ void pqcGenerateKeyPair(jref_t publicKey, jref_t privateKey) {
   // Spec order: clear public, clear private, generate, set private, set public.
   clearKeyValue(pub);
   clearKeyValue(priv);
-  Workspace ws(set.kem ? "kem_keygen" : "dsa_keygen", set, set.pub + set.priv);
+  Workspace ws(set.isKem() ? "kem_keygen" : "dsa_keygen", set,
+               set.pub + set.priv);
   uint8_t *pk = ws.buffer(0);
   uint8_t *sk = pk + set.pub;
   uint8_t seed[64];
   SensitiveBytesGuard seedWipe(seed, sizeof(seed));
   fillRandom(seed, set.seed);
   auto f = [&]() noexcept {
-    return set.kem ? pqc_mlkem_keypair(set.number, pk, sk, seed)
-                   : pqc_mldsa_keypair(set.number, pk, sk, seed);
+    switch (set.family) {
+    case PqcFamily::MLKEM:
+      return pqc_mlkem_keypair(set.number, pk, sk, seed);
+    case PqcFamily::MLDSA:
+      return pqc_mldsa_keypair(set.number, pk, sk, seed);
+    case PqcFamily::FNDSA:
+      return pqc_fndsa_keypair(set.number, pk, sk, seed);
+    }
+    return -1;
   };
   const int rc = ws.run(f);
   if (rc != 0) throwCryptoException(CryptoExceptionReason::IllegalValue);
@@ -799,7 +838,8 @@ void javacardx_security_pqc_PQCKeyFactory_generateKeyPair(
   const PqcParameterSet &set = *seed.set;
   if (hasPub) clearKeyValue(pub);
   if (hasPriv) clearKeyValue(priv);
-  Workspace ws(set.kem ? "kem_expand" : "dsa_expand", set, set.pub + set.priv);
+  Workspace ws(set.isKem() ? "kem_expand" : "dsa_expand", set,
+               set.pub + set.priv);
   uint8_t *pk = ws.buffer(0);
   uint8_t *sk = pk + set.pub;
   if (expandPrivate(ws, seed, sk, pk) != 0)
@@ -822,13 +862,21 @@ void javacardx_security_pqc_PQCKeyImpl_clearKey(jref_t receiver) {
 }
 
 jbyte_t javacardx_security_pqc_PQCKeyImpl_getType(jref_t receiver) {
-  return static_cast<jbyte_t>(receiverKey(receiver).set->kem ? kTypeMlKem
-                                                             : kTypeMlDsa);
+  switch (receiverKey(receiver).set->family) {
+  case PqcFamily::MLKEM:
+    return static_cast<jbyte_t>(kTypeMlKem);
+  case PqcFamily::MLDSA:
+    return static_cast<jbyte_t>(kTypeMlDsa);
+  case PqcFamily::FNDSA:
+    break;
+  }
+  return static_cast<jbyte_t>(kTypeFnDsa);
 }
 
 jshort_t javacardx_security_pqc_PQCKeyImpl_getSize(jref_t receiver) {
   // The specification leaves the "size in bits" of named-parameter keys
-  // open; report the FIPS parameter-set number (512/768/1024, 44/65/87).
+  // open; report the parameter-set number (512/768/1024, 44/65/87, and the
+  // FN-DSA degree 512/1024).
   return static_cast<jshort_t>(receiverKey(receiver).set->number);
 }
 
@@ -870,8 +918,9 @@ void javacardx_security_pqc_PQCKeyImpl_setEncoded(
 #if JC_SUPPORT_PQC_ANY
   const PqcParameterSet &set = *key.set;
   // Buffers: encoding | derived public key (ML-DSA sk validation).
-  const bool validateDsaSk = !set.kem && key.isPrivate() && !key.isSeed();
-  Workspace ws(set.kem ? "kem_import" : "dsa_import", set,
+  const bool validateDsaSk =
+      set.family == PqcFamily::MLDSA && key.isPrivate() && !key.isSeed();
+  Workspace ws(set.isKem() ? "kem_import" : "dsa_import", set,
                static_cast<size_t>(length) + (validateDsaSk ? set.pub : 0));
   uint8_t *encoding = ws.buffer(0);
   value->copyPrimitiveEntriesTo(static_cast<uint16_t>(offset),
@@ -879,7 +928,7 @@ void javacardx_security_pqc_PQCKeyImpl_setEncoded(
   // Key consistency checks (FIPS 203 7.2/7.3 modulus and hash checks; ML-DSA
   // secret keys are validated by re-deriving their public key).
   int rc = 0;
-  if (set.kem && !key.isSeed()) {
+  if (set.isKem() && !key.isSeed()) {
     auto f = [&]() noexcept {
       return key.isPrivate() ? pqc_mlkem_check_dk(set.number, encoding)
                              : pqc_mlkem_check_ek(set.number, encoding);
@@ -889,6 +938,14 @@ void javacardx_security_pqc_PQCKeyImpl_setEncoded(
     uint8_t *pk = encoding + length;
     auto f = [&]() noexcept {
       return pqc_mldsa_pk_from_sk(set.number, pk, encoding);
+    };
+    rc = ws.run(f);
+  } else if (set.family == PqcFamily::FNDSA) {
+    // pk: header and coefficient range. sk: header only, since the library
+    // cannot rebuild pk from sk (TODO.md FN-DSA import).
+    auto f = [&]() noexcept {
+      return key.isPrivate() ? pqc_fndsa_check_sk(set.number, encoding)
+                             : pqc_fndsa_check_pk(set.number, encoding);
     };
     rc = ws.run(f);
   }
@@ -902,7 +959,7 @@ void javacardx_security_pqc_PQCKeyImpl_setEncoded(
 jshort_t javacardx_security_pqc_PQCKeyImpl_getPublicKey(
     jref_t receiver, std::shared_ptr<JC_Array> value, jshort_t offset) {
   const PqcKey key = receiverKey(receiver);
-  if (!key.set->kem || !key.isPrivate()) throw Exceptions::SecurityException;
+  if (!key.set->isKem() || !key.isPrivate()) throw Exceptions::SecurityException;
   if (!initialized(key))
     throwCryptoException(CryptoExceptionReason::UninitializedKey);
   const PqcParameterSet &set = *key.set;
@@ -937,7 +994,7 @@ jref_t javacardx_crypto_kem_KEM_getInstance(jshort_t algorithm, jref_t params,
   if (algorithm == kAlgDhKem || algorithm != kAlgMlKem)
     throwCryptoException(CryptoExceptionReason::NoSuchAlgorithm);
   const PqcParameterSet *set = namedParameter(params);
-  if (set == nullptr || !set->kem) throwCryptoException(CryptoExceptionReason::NoSuchAlgorithm);
+  if (set == nullptr || !set->isKem()) throwCryptoException(CryptoExceptionReason::NoSuchAlgorithm);
   requireEnabled(set);
   const jshort_t known = kModeEncapsulation | kModeDecapsulation | kModeExpand;
   if ((mode & ~known) != 0 ||
@@ -1045,10 +1102,12 @@ jshort_t javacardx_crypto_kem_KEMImpl_cipherTextSize(jref_t receiver) {
 }
 
 // ---------------------------------------------------------------------------
-// ML-DSA in javacard.security.Signature
+// ML-DSA and FN-DSA in javacard.security.Signature. Both sign an external
+// 64-byte mu = SHAKE256(H(pk) || 0 || |ctx| || ctx || M), streamed here; the
+// cipher byte selects the family and must match the key's.
 // ---------------------------------------------------------------------------
 
-#if JC_SUPPORT_MLDSA_ANY
+#if JC_SUPPORT_MLDSA_ANY || JC_SUPPORT_FNDSA_ANY
 namespace {
 constexpr uint8_t kSigModeSign = 1;
 constexpr uint8_t kSigModeVerify = 2;
@@ -1061,7 +1120,11 @@ uint8_t sigCipher(JC_Instance &signature) {
 }
 bool externalMu(uint8_t cipher) {
   return cipher == kSigCipherMlDsaExternalMu ||
-         cipher == kSigCipherMlDsaExternalMuExpandSeed;
+         cipher == kSigCipherMlDsaExternalMuExpandSeed ||
+         cipher == kSigCipherFnDsaExternalMu;
+}
+PqcFamily cipherFamily(uint8_t cipher) {
+  return isFnDsaCipher(cipher) ? PqcFamily::FNDSA : PqcFamily::MLDSA;
 }
 bool expandSeedAllowed(uint8_t cipher) {
   return cipher == kSigCipherMlDsaExpandSeed ||
@@ -1127,7 +1190,7 @@ PqcKey signatureKey(JC_Instance &signature, uint8_t mode) {
   if (!loadPqcKey(signature.getField_Reference(
                       ROM_FIELD_INDEX_JAVACARD_SECURITY_SIGNATURE_SIGNATURE_KEY),
                   key) ||
-      key.set->kem)
+      key.set->family != cipherFamily(sigCipher(signature)))
     throwCryptoException(CryptoExceptionReason::InvalidInit);
   if (!initialized(key))
     throwCryptoException(CryptoExceptionReason::UninitializedKey);
@@ -1155,20 +1218,21 @@ void finishMu(JC_Instance &signature, const std::shared_ptr<JC_Array> &input,
 }
 } // namespace
 
-void mldsaSignatureInit(JC_Instance &signature, jref_t keyReference,
-                        uint8_t mode, const std::shared_ptr<JC_Array> &ctx,
-                        jshort_t ctxOffset, jshort_t ctxLength) {
+void pqcDsaSignatureInit(JC_Instance &signature, jref_t keyReference,
+                         uint8_t mode, const std::shared_ptr<JC_Array> &ctx,
+                         jshort_t ctxOffset, jshort_t ctxLength) {
   if (mode != kSigModeSign && mode != kSigModeVerify)
     throwCryptoException(CryptoExceptionReason::IllegalValue);
   PqcKey key;
   if (keyReference.isNullPointer()) throw Exceptions::NullPointerException;
-  if (!loadPqcKey(keyReference, key) || key.set->kem ||
+  const uint8_t cipher = sigCipher(signature);
+  if (!loadPqcKey(keyReference, key) ||
+      key.set->family != cipherFamily(cipher) ||
       key.isPrivate() != (mode == kSigModeSign))
     throwCryptoException(CryptoExceptionReason::IllegalValue);
   requireEnabled(key.set);
   if (!initialized(key))
     throwCryptoException(CryptoExceptionReason::UninitializedKey);
-  const uint8_t cipher = sigCipher(signature);
   if (mode == kSigModeSign && key.isSeed() && !expandSeedAllowed(cipher))
     throwCryptoException(CryptoExceptionReason::IllegalUse);
   uint8_t context[255];
@@ -1187,11 +1251,21 @@ void mldsaSignatureInit(JC_Instance &signature, jref_t keyReference,
   if (!externalMu(cipher)) {
     const PqcParameterSet &set = *key.set;
     uint8_t tr[64];
-    if (mode == kSigModeSign && !key.isSeed()) {
+    if (mode == kSigModeSign && set.family == PqcFamily::FNDSA) {
+      // c-fn-dsa-alt sk ends with hvk = H(pk, 64), FN-DSA's analogue of tr.
+      const uint16_t at = static_cast<uint16_t>(set.priv - 64);
+      static_assert((1345 - 64) % kChunkBytes + 64 <= kChunkBytes &&
+                        (2369 - 64) % kChunkBytes + 64 <= kChunkBytes,
+                    "FN-DSA hvk must not straddle key chunks");
+      chunk(key, at / kChunkBytes)
+          ->copyPrimitiveEntriesTo(static_cast<uint16_t>(at % kChunkBytes), 64,
+                                   tr);
+    } else if (mode == kSigModeSign && !key.isSeed()) {
       // FIPS 204 skEncode: rho (32) || K (32) || tr (64) || ...
       chunk(key, 0)->copyPrimitiveEntriesTo(64, 64, tr);
     } else {
-      // tr = H(pk, 64); a seed key is expanded to obtain pk.
+      // tr (ML-DSA) or hvk (FN-DSA) = H(pk, 64); a seed key (ML-DSA only)
+      // is expanded to obtain pk.
       Workspace ws("dsa_tr", set, set.pub + set.priv);
       uint8_t *pk = ws.buffer(0);
       if (mode == kSigModeVerify) {
@@ -1217,9 +1291,9 @@ void mldsaSignatureInit(JC_Instance &signature, jref_t keyReference,
       ROM_FIELD_INDEX_JAVACARD_SECURITY_SIGNATURE_SIGNATURE_INITIALIZED, 1);
 }
 
-void mldsaSignatureUpdate(JC_Instance &signature,
-                          const std::shared_ptr<JC_Array> &input,
-                          jshort_t offset, jshort_t length) {
+void pqcDsaSignatureUpdate(JC_Instance &signature,
+                           const std::shared_ptr<JC_Array> &input,
+                           jshort_t offset, jshort_t length) {
   if (externalMu(sigCipher(signature)))
     throwCryptoException(CryptoExceptionReason::IllegalUse);
   (void)signatureKey(signature, 0);
@@ -1233,15 +1307,15 @@ void mldsaSignatureUpdate(JC_Instance &signature,
   wipe(&state, sizeof(state));
 }
 
-jshort_t mldsaSignatureLength(JC_Instance &signature) {
+jshort_t pqcDsaSignatureLength(JC_Instance &signature) {
   return static_cast<jshort_t>(signatureKey(signature, 0).set->extra);
 }
 
-jshort_t mldsaSignatureSign(JC_Instance &signature,
-                            const std::shared_ptr<JC_Array> &input,
-                            jshort_t offset, jshort_t length,
-                            const std::shared_ptr<JC_Array> &output,
-                            jshort_t outputOffset) {
+jshort_t pqcDsaSignatureSign(JC_Instance &signature,
+                             const std::shared_ptr<JC_Array> &input,
+                             jshort_t offset, jshort_t length,
+                             const std::shared_ptr<JC_Array> &output,
+                             jshort_t outputOffset) {
   const PqcKey key = signatureKey(signature, kSigModeSign);
   const PqcParameterSet &set = *key.set;
   checkRange(input, offset, static_cast<uint32_t>(length < 0 ? 0 : length));
@@ -1256,10 +1330,14 @@ jshort_t mldsaSignatureSign(JC_Instance &signature,
   uint8_t *sig = sk + set.priv;
   if (expandPrivate(ws, key, sk, sig + set.extra) != 0)
     throwCryptoException(CryptoExceptionReason::IllegalValue);
-  uint8_t rnd[32];
-  fillRandom(rnd, sizeof(rnd)); // hedged variant (FIPS 204 Algorithm 2)
+  // Hedged signing: FIPS 204 Algorithm 2 (32 bytes); FN-DSA's 40-byte seed,
+  // which c-fn-dsa-alt also mixes with sk and mu.
+  const bool fn = set.family == PqcFamily::FNDSA;
+  uint8_t rnd[40];
+  fillRandom(rnd, fn ? 40 : 32);
   auto f = [&]() noexcept {
-    return pqc_mldsa_sign_mu(set.number, sig, mu, rnd, sk);
+    return fn ? pqc_fndsa_sign_mu(set.number, sig, mu, rnd, sk)
+              : pqc_mldsa_sign_mu(set.number, sig, mu, rnd, sk);
   };
   const int rc = ws.run(f);
   wipe(rnd, sizeof(rnd));
@@ -1270,11 +1348,11 @@ jshort_t mldsaSignatureSign(JC_Instance &signature,
   return static_cast<jshort_t>(set.extra);
 }
 
-jbool_t mldsaSignatureVerify(JC_Instance &signature,
-                             const std::shared_ptr<JC_Array> &input,
-                             jshort_t offset, jshort_t length,
-                             const std::shared_ptr<JC_Array> &sigArray,
-                             jshort_t sigOffset, jshort_t sigLength) {
+jbool_t pqcDsaSignatureVerify(JC_Instance &signature,
+                              const std::shared_ptr<JC_Array> &input,
+                              jshort_t offset, jshort_t length,
+                              const std::shared_ptr<JC_Array> &sigArray,
+                              jshort_t sigOffset, jshort_t sigLength) {
   const PqcKey key = signatureKey(signature, kSigModeVerify);
   const PqcParameterSet &set = *key.set;
   checkRange(input, offset, static_cast<uint32_t>(length < 0 ? 0 : length));
@@ -1292,34 +1370,108 @@ jbool_t mldsaSignatureVerify(JC_Instance &signature,
   sigArray->copyPrimitiveEntriesTo(static_cast<uint16_t>(sigOffset), set.extra,
                                    sig);
   auto f = [&]() noexcept {
-    return pqc_mldsa_verify_mu(set.number, sig, mu, pk);
+    return set.family == PqcFamily::FNDSA
+               ? pqc_fndsa_verify_mu(set.number, sig, mu, pk)
+               : pqc_mldsa_verify_mu(set.number, sig, mu, pk);
   };
   return ws.run(f) == 0 ? TRUE : FALSE;
 }
 #else
-void mldsaSignatureInit(JC_Instance &, jref_t, uint8_t,
-                        const std::shared_ptr<JC_Array> &, jshort_t, jshort_t) {
+void pqcDsaSignatureInit(JC_Instance &, jref_t, uint8_t,
+                         const std::shared_ptr<JC_Array> &, jshort_t, jshort_t) {
   throwCryptoException(CryptoExceptionReason::NoSuchAlgorithm);
 }
-void mldsaSignatureUpdate(JC_Instance &, const std::shared_ptr<JC_Array> &,
-                          jshort_t, jshort_t) {
+void pqcDsaSignatureUpdate(JC_Instance &, const std::shared_ptr<JC_Array> &,
+                           jshort_t, jshort_t) {
   throwCryptoException(CryptoExceptionReason::NoSuchAlgorithm);
 }
-jshort_t mldsaSignatureLength(JC_Instance &) {
+jshort_t pqcDsaSignatureLength(JC_Instance &) {
   throwCryptoException(CryptoExceptionReason::NoSuchAlgorithm);
 }
-jshort_t mldsaSignatureSign(JC_Instance &, const std::shared_ptr<JC_Array> &,
-                            jshort_t, jshort_t,
-                            const std::shared_ptr<JC_Array> &, jshort_t) {
-  throwCryptoException(CryptoExceptionReason::NoSuchAlgorithm);
-}
-jbool_t mldsaSignatureVerify(JC_Instance &, const std::shared_ptr<JC_Array> &,
+jshort_t pqcDsaSignatureSign(JC_Instance &, const std::shared_ptr<JC_Array> &,
                              jshort_t, jshort_t,
-                             const std::shared_ptr<JC_Array> &, jshort_t,
-                             jshort_t) {
+                             const std::shared_ptr<JC_Array> &, jshort_t) {
   throwCryptoException(CryptoExceptionReason::NoSuchAlgorithm);
 }
-#endif // JC_SUPPORT_MLDSA_ANY
+jbool_t pqcDsaSignatureVerify(JC_Instance &, const std::shared_ptr<JC_Array> &,
+                              jshort_t, jshort_t,
+                              const std::shared_ptr<JC_Array> &, jshort_t,
+                              jshort_t) {
+  throwCryptoException(CryptoExceptionReason::NoSuchAlgorithm);
+}
+#endif // JC_SUPPORT_MLDSA_ANY || JC_SUPPORT_FNDSA_ANY
+
+#if JC_SUPPORT_FNDSA_ANY
+// CLIB-01 power-up KAT, run before the VM starts (no Java context, so plain
+// heap instead of Workspace). Per enabled set: the reference signature of a
+// fixed mu verifies, a corrupted copy does not, and a fresh hedged signature
+// differs from the reference one and verifies.
+namespace selftest {
+bool runFnDsaSelfTest() {
+  struct Kat {
+    int set;
+    const uint8_t *pk, *sk, *mu, *sig;
+    size_t sigLen;
+    bool enabled;
+  };
+  const Kat kats[] = {
+      {512, kFnDsa512Kat_pk, kFnDsa512Kat_sk, kFnDsa512Kat_mu, kFnDsa512Kat_sig,
+       sizeof(kFnDsa512Kat_sig), JC_SUPPORT_FNDSA_512 != 0},
+      {1024, kFnDsa1024Kat_pk, kFnDsa1024Kat_sk, kFnDsa1024Kat_mu,
+       kFnDsa1024Kat_sig, sizeof(kFnDsa1024Kat_sig), JC_SUPPORT_FNDSA_1024 != 0},
+  };
+  const size_t arena = alignUp(pqc_fndsa_scratch(1024));
+  const size_t sigBytes = alignUp(sizeof(kFnDsa1024Kat_sig));
+  const size_t size = sigBytes + arena + kPqcStackBytes + kAlign;
+  std::unique_ptr<uint8_t[]> raw(new (std::nothrow) uint8_t[size]);
+  if (!raw) return false;
+  uint8_t *sig = reinterpret_cast<uint8_t *>(
+      (reinterpret_cast<uintptr_t>(raw.get()) + kAlign - 1) & ~(kAlign - 1));
+  uint8_t *arenaBase = sig + sigBytes;
+  uint8_t *stack = arenaBase + arena;
+  bool ok = true;
+  for (const Kat &k : kats) {
+    if (!k.enabled) continue;
+    uint8_t rnd[40];
+    platformBytes(rnd, sizeof(rnd));
+    auto f = [&]() noexcept -> int {
+      if (pqc_fndsa_verify_mu(k.set, k.sig, k.mu, k.pk) != 0) return 1;
+      std::memcpy(sig, k.sig, k.sigLen);
+      sig[k.sigLen / 2] ^= 1;
+      if (pqc_fndsa_verify_mu(k.set, sig, k.mu, k.pk) == 0) return 2;
+      if (pqc_fndsa_sign_mu(k.set, sig, k.mu, rnd, k.sk) != 0) return 3;
+      if (std::memcmp(sig, k.sig, k.sigLen) == 0) return 4;
+      return pqc_fndsa_verify_mu(k.set, sig, k.mu, k.pk) == 0 ? 0 : 5;
+    };
+#ifdef CHOUPI_ENABLE_PROFILING
+    const uint32_t start = nowUs();
+#endif
+    pqc_arena_begin(arenaBase, arena);
+    const int rc = pqc_run_on_stack(
+        stack, kPqcStackBytes,
+        [](void *p) -> int { return (*static_cast<decltype(f) *>(p))(); }, &f);
+#ifdef CHOUPI_ENABLE_PROFILING
+    const size_t peak = pqc_arena_end();
+#else
+    (void)pqc_arena_end();
+#endif
+    const size_t stackUsed = pqc_stack_used(stack, kPqcStackBytes);
+#ifdef CHOUPI_ENABLE_PROFILING
+    std::printf("CHOUPI:PQC op=fndsa_kat set=%d rc=%d us=%lu arena=%u/%u "
+                "stack=%u/%u\r\n",
+                k.set, rc, static_cast<unsigned long>(nowUs() - start),
+                static_cast<unsigned>(peak), static_cast<unsigned>(arena),
+                static_cast<unsigned>(stackUsed),
+                static_cast<unsigned>(kPqcStackBytes));
+#endif
+    wipe(rnd, sizeof(rnd));
+    if (rc != 0 || stackUsed >= kPqcStackBytes) ok = false;
+  }
+  wipe(raw.get(), size);
+  return ok;
+}
+} // namespace selftest
+#endif // JC_SUPPORT_FNDSA_ANY
 
 } // namespace jcvm
 

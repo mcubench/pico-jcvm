@@ -2180,9 +2180,10 @@ int main_pc(int argc, char *argv[]) {
   isSaving = save_requested;
 
   {
-    static const char *const kSelfTestNames[] = {"aes", "sha256", "rng", "rsa", "ec"};
+    static const char *const kSelfTestNames[] = {"aes", "sha256", "rng", "rsa", "ec",
+                                                 "fndsa"};
     const uint8_t failed = choupi_vm_run_selftests();
-    for (unsigned bit = 0; bit < 5; ++bit)
+    for (unsigned bit = 0; bit < 6; ++bit)
       if (failed & (1U << bit))
         std::fprintf(stderr, "FAULT selftest alg=%s disabled\n", kSelfTestNames[bit]);
   }

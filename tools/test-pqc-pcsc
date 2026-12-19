@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Physical ML-KEM / ML-DSA test: install the SDK 26.1 preview probe CAP with
+# Physical ML-KEM / ML-DSA / FN-DSA test: install the SDK 26.1 preview probe CAP with
 # GPPro on one exact reader, run tests/integration/pqc_vectors.py through
 # PC/SC while capturing that board's serial log (CHOUPI:PQC, CHOUPI:FS_APDU),
 # then delete the probe package again.
@@ -14,7 +14,8 @@ reader_name="$1"
 chip_id="$2"
 build_dir="${repo_root}/build/pqc-probe"
 gp_jar="${repo_root}/.local-toolchain/globalplatformpro/tool/target/gp.jar"
-cap="${build_dir}/pqc-probe.cap"
+# PQC_PROBE_CAP selects a pinned CAP (SPEC INV-26), e.g. the manifest copy.
+cap="${PQC_PROBE_CAP:-${build_dir}/pqc-probe.cap}"
 package_aid="A000000151000301"
 applet_aid="A00000015100030101"
 timestamp="$(date -u +%Y%m%dT%H%M%SZ)"

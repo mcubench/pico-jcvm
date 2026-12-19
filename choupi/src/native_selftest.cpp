@@ -13,6 +13,7 @@ bool runSha256SelfTest() __attribute__((weak));
 bool runRngSelfTest() __attribute__((weak));
 bool runRsaSelfTest() __attribute__((weak));
 bool runEcSelfTest() __attribute__((weak));
+bool runFnDsaSelfTest() __attribute__((weak));
 
 uint8_t runAll() {
   failedMask() = 0;
@@ -21,7 +22,7 @@ uint8_t runAll() {
   const Entry entries[] = {
       {Alg::Aes, runAesSelfTest},   {Alg::Sha256, runSha256SelfTest},
       {Alg::Rng, runRngSelfTest},   {Alg::Rsa, runRsaSelfTest},
-      {Alg::Ec, runEcSelfTest},
+      {Alg::Ec, runEcSelfTest},     {Alg::FnDsa, runFnDsaSelfTest},
   };
   for (const Entry &entry : entries)
     if (entry.hook != nullptr) record(entry.alg, entry.hook());

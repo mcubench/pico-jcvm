@@ -184,7 +184,9 @@
       "mlkem_1024": false,
       "mldsa_44": false,
       "mldsa_65": false,
-      "mldsa_87": false
+      "mldsa_87": false,
+      "fndsa_512": false,
+      "fndsa_1024": false
     },
     "base": {
       "owner_pin": true,
@@ -369,7 +371,9 @@
       "mlkem_1024": false,
       "mldsa_44": false,
       "mldsa_65": false,
-      "mldsa_87": false
+      "mldsa_87": false,
+      "fndsa_512": false,
+      "fndsa_1024": false
     },
     "no_aes": {
       "owner_pin": true,
@@ -554,7 +558,9 @@
       "mlkem_1024": false,
       "mldsa_44": false,
       "mldsa_65": false,
-      "mldsa_87": false
+      "mldsa_87": false,
+      "fndsa_512": false,
+      "fndsa_1024": false
     },
     "minimal": {
       "owner_pin": false,
@@ -739,7 +745,9 @@
       "mlkem_1024": false,
       "mldsa_44": false,
       "mldsa_65": false,
-      "mldsa_87": false
+      "mldsa_87": false,
+      "fndsa_512": false,
+      "fndsa_1024": false
     },
     "symm_crypto": {
       "owner_pin": true,
@@ -924,7 +932,9 @@
       "mlkem_1024": false,
       "mldsa_44": false,
       "mldsa_65": false,
-      "mldsa_87": false
+      "mldsa_87": false,
+      "fndsa_512": false,
+      "fndsa_1024": false
     },
     "asymm_crypto": {
       "owner_pin": true,
@@ -1109,7 +1119,9 @@
       "mlkem_1024": false,
       "mldsa_44": false,
       "mldsa_65": false,
-      "mldsa_87": false
+      "mldsa_87": false,
+      "fndsa_512": false,
+      "fndsa_1024": false
     },
     "symm_crypto_ctr": {
       "owner_pin": true,
@@ -1294,7 +1306,9 @@
       "mlkem_1024": false,
       "mldsa_44": false,
       "mldsa_65": false,
-      "mldsa_87": false
+      "mldsa_87": false,
+      "fndsa_512": false,
+      "fndsa_1024": false
     },
     "max_crypto": {
       "owner_pin": true,
@@ -1479,7 +1493,9 @@
       "mlkem_1024": true,
       "mldsa_44": true,
       "mldsa_65": true,
-      "mldsa_87": true
+      "mldsa_87": true,
+      "fndsa_512": true,
+      "fndsa_1024": true
     }
   }
 }

@@ -1,5 +1,6 @@
 package pqctest;
 
+import choupi.pqcext.FNDSAConsts;
 import javacard.framework.APDU;
 import javacard.framework.Applet;
 import javacard.framework.CardRuntimeException;
@@ -25,7 +26,8 @@ import javacardx.security.pqc.MLKEMPrivateKey;
 import javacardx.security.pqc.PQCKeyFactory;
 
 /**
- * Exercises the Java Card 3.2 preview PQC API (ML-KEM / ML-DSA) for the
+ * Exercises the Java Card 3.2 preview PQC API (ML-KEM / ML-DSA, and the
+ * CHOUPI FN-DSA extension through the compile-time FNDSAConsts) for the
  * repository's VPCD and PC/SC tests. Built with the SDK 26.1 converter
  * (-enable-preview) by tools/build-pqc-probe. Large inputs and outputs live
  * in BUF and are moved with WRITE/READ/HASH; offsets are big-endian shorts.
@@ -291,6 +293,14 @@ public class PqcProbe extends Applet {
         out = 1;
         break;
       }
+      case 0x45: // FNDSA_CONSTS: values javac inlined from FNDSAConsts
+        Util.setShort(a, (short) 0, FNDSAConsts.FN_DSA_512);
+        Util.setShort(a, (short) 2, FNDSAConsts.FN_DSA_1024);
+        a[4] = FNDSAConsts.SIG_CIPHER_FN_DSA;
+        a[5] = FNDSAConsts.SIG_CIPHER_FN_DSA_EXTERNAL_MU;
+        a[6] = FNDSAConsts.TYPE_FN_DSA;
+        out = 7;
+        break;
       case 0x61: { // TX_ABORT_PARAMS (G28): data = name, attributes.
         // Objects created inside an aborted transaction must become null
         // (JCRE 7.6.3): bit 0 = key survived, bit 1 = its params survived
