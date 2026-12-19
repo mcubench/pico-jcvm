@@ -198,3 +198,17 @@ Verify `TEST:PASS choupi_runtime` and `CYCLE:PASS` with
 `target=choupi firmware=jcvm`. Record the profile, mode, and UF2 hash from
 the cycle summary. The `arm-smoke` and `riscv-smoke` targets, with legacy
 aliases `arm` and `riscv`, run board smoke tests.
+
+## 7. Acknowledgements
+
+This project stands on the shoulders of giants. It would not have been possible without the following people, projects and organizations.
+
+- **Guillaume Bouffard (@Stroumph)** for creating [Choupi](https://github.com/gavz/choupi), the original open-source, MIT-licensed Java Card VM on which Pico JCVM is built.
+- **Tim Hudson** ([Cryptsoft](https://www.cryptsoft.com/), [OpenSSL](https://www.openssl.org/)) for the idea behind this project.
+- **[OpenSSL Foundation](https://openssl-foundation.org/)** for the beautifully packaged Raspberry Pi Pico 2 (RP2350) USB tokens.
+- **[Martin Paljak](https://javacard.pro/)** for excellent Java Card tools including [GlobalPlatformPro](https://github.com/martinpaljak/GlobalPlatformPro/), [ant-javacard](https://github.com/martinpaljak/ant-javacard) and [JCardEngine](https://github.com/martinpaljak/JCardEngine/).
+- **[jCardSim](https://github.com/licel/jcardsim)** for the Java Card simulator used in testing.
+- **[JCAlgTest](https://github.com/crocs-muni/JCAlgTest/)** for testing algorithm support and measuring performance.
+- **[Mbed TLS](https://github.com/Mbed-TLS/mbedtls)** for providing most of the firmware’s native cryptographic code.
+- **[Masaryk University’s e-INFRA service](https://llm.ai.e-infra.cz/status/)** for providing inference for open-weight models.
+- **[Codex](https://openai.com/codex/), [Claude](https://claude.ai/) and [OpenCode](https://opencode.ai/)** for the coding agent tools and access to proprietary models used during development.
