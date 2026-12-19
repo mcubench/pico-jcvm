@@ -8,6 +8,26 @@ extern "C" uint8_t choupi_cap_package_applet_aid(
     uint8_t package_id, uint8_t applet_index, uint8_t *aid,
     uint8_t *aid_length);
 
+// True when `aid` is already a package, instance, executable module, the ISD
+// or a Supplementary Security Domain (one admission namespace).
+bool cap_load_aid_in_use(const uint8_t *aid, uint8_t aid_length) noexcept;
+
+// Supplementary Security Domain commands, shared by the CCID firmware and the
+// VPCD emulator so both run the same code (GP-05, GP-06).
+// INSTALL [for install and make selectable] of the SD package: returns false
+// when `data` is for another package (the CAP path handles it), otherwise
+// sets `status` (9000, 6A80, 6A84, 6581).
+bool gp_ssd_install(const uint8_t *data, size_t length,
+                    uint16_t &status) noexcept;
+// DELETE of an SD AID: false when `aid` names no SD (and no SD record is
+// damaged); otherwise `status` is the result of the one committed erase.
+bool gp_sd_delete(const uint8_t *aid, uint8_t aid_length,
+                  uint16_t &status) noexcept;
+// PUT KEY P2=01 in the SD context of `slot`: parses the RSA public key and
+// stores it. `kvn` is set on 9000.
+uint16_t gp_sd_put_dap_key(uint8_t slot, uint8_t p1, const uint8_t *data,
+                           size_t length, uint8_t &kvn) noexcept;
+
 class CapLoadSession {
 public:
   // Defined out of line (not constexpr): the firmware's ~66 KB global session
@@ -63,6 +83,11 @@ public:
     default:
       return 0x6a80;
     }
+  }
+  // Status word of the last refused LOAD block: 6982 DAP failure, 6A80
+  // malformed or hash mismatch, 6581 for a damaged SD record.
+  uint16_t loadFailureStatusWord() const noexcept {
+    return load_status_ != 0 ? load_status_ : 0x6a80;
   }
   uint16_t installFailureStatusWord() const noexcept {
     return failureStatusWordForStage(install_failure_stage_);
@@ -125,6 +150,10 @@ private:
   bool installed_ = false;
   bool delete_persistent_state_committed_ = false;
   uint8_t install_failure_stage_ = 0;
+  uint16_t load_status_ = 0;
+  // INSTALL [for load] LFDBH: none, SHA-1 or SHA-256.
+  uint8_t load_hash_length_ = 0;
+  uint8_t load_hash_[32]{};
   uint16_t install_vm_status_ = 0;
   uint8_t install_vm_exception_id_ = 0;
   uint8_t install_vm_exception_opcode_ = 0;

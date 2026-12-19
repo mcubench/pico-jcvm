@@ -11,6 +11,8 @@
 #include "pico/usb_reset.h"
 #include "tusb.h"
 #include "scp03.hpp"
+#include "gp_dap.hpp"
+#include "gp_security_domain.hpp"
 #include "apdu_status.hpp"
 #include "short_apdu.hpp"
 #include "cap_load.hpp"
@@ -173,6 +175,13 @@ choupi_ccid_native_progress_stats_t native_progress_stats{};
 bool native_progress_report_pending = false;
 #endif
 Scp03Session secure_channel;
+// Card-manager context: the ISD, or the Supplementary Security Domain slot
+// the last SELECT chose. Every secure-channel reset returns to the ISD.
+int8_t selected_sd_slot = Scp03Session::kIsdDomain;
+void reset_secure_channel() noexcept {
+  secure_channel.reset();
+  selected_sd_slot = Scp03Session::kIsdDomain;
+}
 CapLoadSession cap_load_session;
 bool get_status_first_seen = false;
 uint16_t get_status_cursor = 0;
@@ -247,6 +256,12 @@ uint16_t build_dynamic_get_status_page(
     bool &more_entries) noexcept {
   output_length = 0;
   more_entries = false;
+  if (secure_channel.domainSlot() != Scp03Session::kIsdDomain) {
+    // An SSD reports only itself (the registry view of an SD).
+    return gp::sd_context_get_status(
+        secure_channel.domainSlot(), p1, search_data, search_data_length,
+        get_status_cursor, output, capacity, output_length);
+  }
   if (p1 == 0x80) {
     gp::RegistryView empty{};
     return gp::build_get_status_first_response(
@@ -259,6 +274,18 @@ uint16_t build_dynamic_get_status_page(
     return 0x6a80;
 
   uint16_t ordinal = 0;
+  if (p1 == 0x40) {
+    // Supplementary Security Domains come first, with their privileges.
+    uint16_t sd_matches = 0;
+    uint16_t emitted = 0;
+    const uint16_t sd_status = gp::sd_listing_page(
+        search, get_status_cursor, output, capacity, output_length,
+        sd_matches, emitted);
+    get_status_cursor = static_cast<uint16_t>(get_status_cursor + emitted);
+    if (sd_status == 0x6310) more_entries = true;
+    if (sd_status != 0x9000) return sd_status;
+    ordinal = sd_matches;
+  }
   for (uint8_t package_id = 56; package_id < 64; ++package_id) {
     uint32_t code_length = 0;
     if (cap_store_data_for_package(package_id, &code_length) == nullptr)
@@ -778,7 +805,7 @@ void process_message(uint8_t rhport) {
     // persistent applet state is restored for the next SELECT.
     choupi_vm_clear_selected_applet();
     slot_state = 0;
-    secure_channel.reset();
+    reset_secure_channel();
     get_status_first_seen = false;
     cap_load_session.abortTransfer();
     cap_load_session.restoreInstalled();
@@ -791,7 +818,7 @@ void process_message(uint8_t rhport) {
     // executing applet deselect() code while the card is losing power.
     choupi_vm_clear_selected_applet();
     slot_state = 1;
-    secure_channel.reset();
+    reset_secure_channel();
     get_status_first_seen = false;
     cap_load_session.abortTransfer();
     pending_card_manager_response.queue(nullptr, 0);
@@ -855,6 +882,18 @@ void process_message(uint8_t rhport) {
           apdu + 5, apdu[4], found_package, found_applet_aid,
           found_applet_aid_length, found_class_index);
     }
+    // A SELECT of a Supplementary Security Domain AID selects the card
+    // manager in that SD's context (own keys, own secure channel).
+    int8_t select_sd_slot = Scp03Session::kIsdDomain;
+    if (route == pico_jcvm::CcidApduRoute::SelectApplet && apdu_length >= 5 &&
+        apdu[4] >= 5 && apdu[4] <= 16 && apdu_length >= 5u + apdu[4]) {
+      uint8_t slot = 0;
+      gp::SecurityDomainRecord sd;
+      if (gp::sd_find(apdu + 5, apdu[4], slot, sd) == gp::SdLookup::Found) {
+        select_sd_slot = static_cast<int8_t>(slot);
+        select_target_known = true;
+      }
+    }
     if (apdu_length >= 2 && apdu[0] == 0x00 && apdu[1] == 0xa4) {
       const uint8_t instance_aid_length =
           cap_load_session.instanceAidLength();
@@ -869,10 +908,24 @@ void process_message(uint8_t rhport) {
       if (select_target_known || selecting_isd) {
         // GP: deselecting the ISD (or reselecting it) ends its secure channel
         // session; PC/SC reconnects without a power cycle must not inherit it.
-        secure_channel.reset();
+        reset_secure_channel();
+        selected_sd_slot = select_sd_slot;
         get_status_first_seen = false;
         (void)choupi_vm_deselect_applet(selecting_same_applet ? 1 : 0);
       }
+    }
+    if (select_sd_slot != Scp03Session::kIsdDomain) {
+      uint8_t fci[2 + 2 + 16 + 2];
+      fci[0] = 0x6f;
+      fci[1] = static_cast<uint8_t>(2 + apdu[4]);
+      fci[2] = 0x84;
+      fci[3] = apdu[4];
+      std::memcpy(fci + 4, apdu + 5, apdu[4]);
+      fci[4 + apdu[4]] = 0x90;
+      fci[5 + apdu[4]] = 0x00;
+      std::memcpy(response, fci, 6u + apdu[4]);
+      send_response(rhport, 0x80, response, 6u + apdu[4]);
+      break;
     }
     if (route == pico_jcvm::CcidApduRoute::SelectIsd) {
       constexpr uint8_t isd_fci[] = {
@@ -927,7 +980,7 @@ void process_message(uint8_t rhport) {
                : gp::write_get_data_response(apdu[2], apdu[3], response,
                                              sizeof(response), response_length,
                                              gp_get_data,
-                                             Scp03Session::keyVersion()));
+                                             Scp03Session::keyVersion(selected_sd_slot)));
       if (written && !segment_card_manager_response(
                          apdu, apdu_length, response, sizeof(response),
                          response_length)) {
@@ -953,7 +1006,8 @@ void process_message(uint8_t rhport) {
         apdu[1] == 0x50) {
       size_t data_length = 0;
       if (secure_channel.initializeUpdate(apdu, apdu_length, response,
-                                          sizeof(response) - 2, data_length)) {
+                                          sizeof(response) - 2, data_length,
+                                          selected_sd_slot)) {
         response[data_length] = 0x90;
         response[data_length + 1] = 0x00;
         response_length = data_length + 2;
@@ -1007,13 +1061,25 @@ void process_message(uint8_t rhport) {
       const uint8_t instruction = apdu[1];
       const uint8_t p1 = apdu[2];
       const uint8_t p2 = apdu[3];
+      const bool in_sd_context =
+          secure_channel.domainSlot() != Scp03Session::kIsdDomain;
+      uint16_t ssd_status = 0;
+      const bool ssd_install =
+          instruction == 0xe6 && p1 == 0x0c && p2 == 0x00 && !in_sd_context &&
+          gp_ssd_install(command_data, command_data_length, ssd_status);
 #ifdef CHOUPI_ENABLE_PROFILING
       // GP LOAD, INSTALL and DELETE report their flash traffic like applet APDUs.
       if (instruction == 0xe4 || instruction == 0xe6 || instruction == 0xe8) {
         choupi_fs_take_apdu_stats(nullptr);
       }
 #endif
-      if (instruction == 0xc0 && pending_card_manager_response.has_pending()) {
+      if (in_sd_context &&
+          (instruction == 0xe4 || instruction == 0xe6 || instruction == 0xe8)) {
+        // GP-06: an SSD cannot load, install or delete; those are ISD work.
+        response[0] = 0x69;
+        response[1] = 0x85;
+      } else if (instruction == 0xc0 &&
+                 pending_card_manager_response.has_pending()) {
         pico_jcvm::ShortApduCommand parsed{};
         uint16_t status = 0x6a86;
         size_t data_length = 0;
@@ -1046,12 +1112,24 @@ void process_message(uint8_t rhport) {
 #endif
       } else if (instruction == 0xd8) {
         size_t data_length = 0;
-        const uint16_t status =
-            apdu_length >= 5 && command_data_length <= apdu_length - 5
-                ? secure_channel.putKey(p1, p2, command_data, command_data_length,
-                                        response, sizeof(response) - 2,
-                                        data_length)
-                : 0x6a80;
+        uint16_t status = 0x6a80;
+        if (apdu_length >= 5 && command_data_length <= apdu_length - 5) {
+          if (in_sd_context && p2 == 0x01) {
+            // DAP verification key: RSA public key, plaintext (format 1).
+            uint8_t kvn = 0;
+            status = gp_sd_put_dap_key(
+                static_cast<uint8_t>(secure_channel.domainSlot()), p1,
+                command_data, command_data_length, kvn);
+            if (status == 0x9000) {
+              response[0] = kvn;
+              data_length = 1;
+            }
+          } else {
+            status = secure_channel.putKey(p1, p2, command_data,
+                                           command_data_length, response,
+                                           sizeof(response) - 2, data_length);
+          }
+        }
 #ifdef CHOUPI_ENABLE_PROFILING
         report_fs_apdu(0xd8, 0, 0); // flash traffic of the keyset write
 #endif
@@ -1066,7 +1144,11 @@ void process_message(uint8_t rhport) {
             gp::parse_delete_request(p1, p2, command_data,
                                      command_data_length, request);
         uint16_t status = 0x6a80;
-        if (valid_request) {
+        if (valid_request &&
+            gp_sd_delete(request.aid, request.aid_length, status)) {
+          // One committed erase of the SD's single record.
+          get_status_first_seen = false;
+        } else if (valid_request) {
           uint8_t deleted_package_id = 0xff;
           const bool deleting_package = cap_store_find_package(
               request.aid, request.aid_length, deleted_package_id);
@@ -1107,8 +1189,16 @@ void process_message(uint8_t rhport) {
           accepted = cap_load_session.addLoadBlock(
               p1, p2, command_data, command_data_length);
         }
-        response[0] = accepted ? 0x90 : 0x6a;
-        response[1] = accepted ? 0x00 : 0x80;
+        const uint16_t load_status =
+            accepted ? 0x9000 : cap_load_session.loadFailureStatusWord();
+        response[0] = static_cast<uint8_t>(load_status >> 8);
+        response[1] = static_cast<uint8_t>(load_status);
+      } else if (ssd_install) {
+        // INSTALL [for install and make selectable] of a Supplementary
+        // Security Domain: a registry record, no applet and no CAP.
+        get_status_first_seen = false;
+        response[0] = static_cast<uint8_t>(ssd_status >> 8);
+        response[1] = static_cast<uint8_t>(ssd_status);
       } else if (instruction == 0xe6 && p1 == 0x0c && p2 == 0x00) {
         if (cap_load_session.installAndMakeSelectable(
                 command_data, command_data_length)) {
@@ -1244,7 +1334,7 @@ void process_message(uint8_t rhport) {
                  : gp::write_get_data_response(p1, p2, response,
                                                sizeof(response), response_length,
                                                instruction == 0xca,
-                                               Scp03Session::keyVersion()));
+                                               Scp03Session::keyVersion(secure_channel.domainSlot())));
         if (written && !segment_card_manager_response(
                            apdu, apdu_length, response, sizeof(response),
                            response_length)) {
@@ -1544,7 +1634,7 @@ void driver_init() {
   slot_state = 1;
   ep_out = 0;
   ep_in = 0;
-  secure_channel.reset();
+  reset_secure_channel();
   cap_load_session.reset();
   choupi_reader_led_set_reader_mode(false);
 }
@@ -1595,7 +1685,7 @@ void driver_reset(uint8_t) {
   get_status_first_seen = false;
   ep_out = 0;
   ep_in = 0;
-  secure_channel.reset();
+  reset_secure_channel();
   cap_load_session.abortTransfer();
   choupi_reader_led_set_reader_mode(false);
 }

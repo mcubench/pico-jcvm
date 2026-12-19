@@ -1,6 +1,8 @@
 #include "cap_load.hpp"
 #include "cap_store.hpp"
+#include "gp_dap.hpp"
 #include "gp_delete.hpp"
+#include "gp_security_domain.hpp"
 #include "gp_lifecycle_recovery.hpp"
 #include "ffi.h"
 #include "vm_lifecycle.h"
@@ -187,9 +189,13 @@ bool arm_fail_next_publish = false;
 #endif
 
 bool aid_is_reserved(const uint8_t *aid, const uint8_t length) noexcept {
+  uint8_t sd_slot = 0;
+  gp::SecurityDomainRecord sd;
   return aid_matches(aid, length, kIsdAid, sizeof(kIsdAid)) ||
          jcvm::Import_Handler::isPublicApiAid(aid, length) ||
-         jcvm::Import_Handler::isResidentPackageAid(aid, length);
+         jcvm::Import_Handler::isResidentPackageAid(aid, length) ||
+         // A damaged SD record reads as a collision: fail closed.
+         gp::sd_find(aid, length, sd_slot, sd) != gp::SdLookup::Absent;
 }
 
 #pragma pack(push, 1)
@@ -593,6 +599,45 @@ bool aid_matches(const uint8_t *left, uint8_t left_length,
                  const uint8_t *right, size_t right_length) noexcept {
   return left_length == right_length &&
          std::memcmp(left, right, right_length) == 0;
+}
+
+// GP-05 admission of a load file, before any store work so a refusal costs no
+// flash. Returns 0x9000 or the refusal status word:
+//   6A80  the LFDBH given in INSTALL [for load] does not match the C4 value;
+//   6982  an E2 block names no SD with a DAP key, the LFDBH is absent, a
+//         signature fails, or a Mandated-DAP SD has no verified block;
+//   6581  an SD record is damaged (fail closed).
+uint16_t authorize_load(const gp::LoadFile &file, const uint8_t *hash,
+                        size_t hash_length) noexcept {
+  if (hash_length != 0 &&
+      !gp::lfdbh_matches(hash, hash_length, file.code, file.code_length)) {
+    return 0x6a80;
+  }
+  bool verified[gp::kMaxSecurityDomains]{};
+  for (size_t index = 0; index < file.block_count; ++index) {
+    const gp::DapBlock &block = file.blocks[index];
+    uint8_t slot = 0;
+    gp::SecurityDomainRecord sd;
+    const gp::SdLookup lookup = gp::sd_find(block.aid, block.aid_length, slot, sd);
+    if (lookup == gp::SdLookup::Fault) return 0x6581;
+    if (lookup == gp::SdLookup::Absent || !gp::sd_has_dap(sd.privileges) ||
+        !sd.has_dap_key || hash_length == 0 ||
+        !gp::dap_verify(sd.dap, hash, hash_length, block.signature,
+                        block.signature_length)) {
+      return 0x6982;
+    }
+    verified[slot] = true;
+  }
+  for (uint8_t slot = 0; slot < gp::kMaxSecurityDomains; ++slot) {
+    gp::SecurityDomainRecord sd;
+    const gp::SdLookup lookup = gp::sd_load_slot(slot, sd);
+    if (lookup == gp::SdLookup::Fault) return 0x6581;
+    if (lookup == gp::SdLookup::Found && gp::sd_is_mandated_dap(sd.privileges) &&
+        !verified[slot]) {
+      return 0x6982;
+    }
+  }
+  return 0x9000;
 }
 
 enum class CapImportValidation : uint8_t {
@@ -1334,7 +1379,52 @@ bool module_aid_collides(const uint8_t *code, const size_t length) noexcept {
 
 CapLoadSession::CapLoadSession() noexcept = default;
 
+bool cap_load_aid_in_use(const uint8_t *aid, uint8_t aid_length) noexcept {
+  uint8_t package_id = 0;
+  uint8_t applet_aid[16]{};
+  uint8_t applet_aid_length = 0;
+  uint16_t class_index = 0;
+  return aid_is_reserved(aid, aid_length) ||
+         cap_store_find_package(aid, aid_length, package_id) ||
+         cap_store_find_instance(aid, aid_length, package_id, applet_aid,
+                                 applet_aid_length, class_index);
+}
+
+bool gp_ssd_install(const uint8_t *data, size_t length,
+                    uint16_t &status) noexcept {
+  gp::SsdInstall ssd;
+  const gp::SsdInstallKind kind = gp::parse_ssd_install(data, length, ssd);
+  if (kind == gp::SsdInstallKind::NotSsd) return false;
+  status = kind == gp::SsdInstallKind::Malformed ||
+                   cap_load_aid_in_use(ssd.aid, ssd.aid_length)
+               ? 0x6a80
+               : gp::sd_create(ssd.aid, ssd.aid_length, ssd.privileges);
+  return true;
+}
+
+bool gp_sd_delete(const uint8_t *aid, uint8_t aid_length,
+                  uint16_t &status) noexcept {
+  uint8_t slot = 0;
+  gp::SecurityDomainRecord record;
+  const gp::SdLookup lookup = gp::sd_find(aid, aid_length, slot, record);
+  if (lookup == gp::SdLookup::Absent) return false;
+  status = lookup == gp::SdLookup::Found ? gp::sd_delete(aid, aid_length)
+                                         : 0x6581;
+  return true;
+}
+
+uint16_t gp_sd_put_dap_key(uint8_t slot, uint8_t p1, const uint8_t *data,
+                           size_t length, uint8_t &kvn) noexcept {
+  gp::RsaPublicKey key;
+  if (!gp::parse_rsa_put_key(data, length, key)) return 0x6a80;
+  const uint16_t status = gp::sd_put_dap_key(slot, p1, key);
+  if (status == 0x9000) kvn = key.kvn;
+  return status;
+}
+
 void CapLoadSession::reset() noexcept {
+  load_status_ = 0;
+  load_hash_length_ = 0;
   load_package_aid_length_ = 0;
   applet_aid_length_ = 0;
   instance_aid_length_ = 0;
@@ -1379,7 +1469,14 @@ bool CapLoadSession::beginInstallForLoad(const uint8_t *data,
       !read_aid(data, length, offset, domain_aid, domain_aid_length) ||
       !aid_matches(domain_aid, domain_aid_length, kIsdAid, sizeof(kIsdAid)) ||
       !read_lv(data, length, offset, value, value_length) ||
-      !read_ber_length(data, length, offset, value_length) ||
+      !gp::lfdbh_length_valid(value_length)) {
+    reset();
+    return false;
+  }
+  // The load file data block hash, checked in finishLoad (GP-05).
+  load_hash_length_ = static_cast<uint8_t>(value_length);
+  if (value_length != 0) std::memcpy(load_hash_, value, value_length);
+  if (!read_ber_length(data, length, offset, value_length) ||
       value_length > length - offset) {
     reset();
     return false;
@@ -1418,13 +1515,20 @@ bool CapLoadSession::addLoadBlock(uint8_t p1, uint8_t p2,
 }
 
 bool CapLoadSession::finishLoad() noexcept {
-  size_t offset = 0;
-  if (load_data_length_ < 2 || load_data_[offset++] != 0xc4) return false;
-  size_t code_length = 0;
-  if (!read_ber_length(load_data_, load_data_length_, offset, code_length) ||
-      code_length != load_data_length_ - offset) {
+  load_status_ = 0;
+  gp::LoadFile file;
+  if (!gp::parse_load_file(load_data_, load_data_length_, file) ||
+      file.code_length > kMaxLoadTlvLength) {
     return false;
   }
+  const uint16_t authorization =
+      authorize_load(file, load_hash_, load_hash_length_);
+  if (authorization != 0x9000) {
+    load_status_ = authorization;
+    return false;
+  }
+  const size_t offset = static_cast<size_t>(file.code - load_data_);
+  const size_t code_length = file.code_length;
   uint8_t cap_package_aid[16]{};
   uint8_t cap_package_aid_length = 0;
   const auto report_progress = [](const char *stage) {

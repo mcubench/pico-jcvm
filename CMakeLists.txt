@@ -415,11 +415,13 @@ if(CHOUPI_VM_SOURCES AND
      JC_SUPPORT_KEY_AGREEMENT_EC_PACE_GM OR
      JC_SUPPORT_KEY_AGREEMENT_EC_SVDP_DH_PLAIN_XY OR
      JC_SUPPORT_KEYPAIR_EC_FP OR JC_SUPPORT_KEYPAIR_RSA_ANY)
-    target_sources(pico2_choupi PRIVATE
-      "${PICO_SDK_PATH}/lib/mbedtls/library/bignum.c"
-      "${PICO_SDK_PATH}/lib/mbedtls/library/bignum_core.c"
-      "${PICO_SDK_PATH}/lib/mbedtls/library/constant_time.c")
   endif()
+  # GP DAP verification (gp_dap.hpp, SPEC INV-11) is mandatory card
+  # management and needs the RSA public operation in every profile.
+  target_sources(pico2_choupi PRIVATE
+    "${PICO_SDK_PATH}/lib/mbedtls/library/bignum.c"
+    "${PICO_SDK_PATH}/lib/mbedtls/library/bignum_core.c"
+    "${PICO_SDK_PATH}/lib/mbedtls/library/constant_time.c")
   if(JC_SUPPORT_SIGNATURE_ECDSA_SHA OR JC_SUPPORT_SIGNATURE_ECDSA_SHA_224 OR
      JC_SUPPORT_SIGNATURE_ECDSA_SHA_256 OR JC_SUPPORT_SIGNATURE_ECDSA_SHA_384 OR
      JC_SUPPORT_SIGNATURE_ECDSA_SHA_512 OR JC_SUPPORT_KEY_AGREEMENT_EC_SVDP_DH OR

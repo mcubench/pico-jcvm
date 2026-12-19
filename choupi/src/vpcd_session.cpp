@@ -154,7 +154,21 @@ SessionResult Session::handle_message(const uint8_t *message,
       select_by_aid(kIsdAid, sizeof(kIsdAid), message, message_length)) {
     clear_or_deselect(nullptr, 0);
     card_manager_selected_ = true;
+    if (callbacks_.select_card_manager != nullptr) {
+      (void)callbacks_.select_card_manager(callbacks_.context, kIsdAid,
+                                           sizeof(kIsdAid));
+    }
     append_select_response(response, kIsdAid, sizeof(kIsdAid));
+    return SessionResult::Response;
+  }
+
+  if (is_select_by_aid(message, message_length) &&
+      callbacks_.select_card_manager != nullptr &&
+      callbacks_.select_card_manager(callbacks_.context, message + 5,
+                                     message[4])) {
+    clear_or_deselect(nullptr, 0);
+    card_manager_selected_ = true;
+    append_select_response(response, message + 5, message[4]);
     return SessionResult::Response;
   }
 

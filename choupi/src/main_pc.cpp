@@ -66,6 +66,7 @@
 #include "gp_delete.hpp"
 #include "gp_get_data.hpp"
 #include "gp_registry.hpp"
+#include "gp_security_domain.hpp"
 #include "apdu_status.hpp"
 #include "short_apdu.hpp"
 #include "applet_owner_allocator.hpp"
@@ -107,6 +108,9 @@ uint16_t vpcd_stored_class_index = 0xffff;
 bool vpcd_restore_applet_requested = false;
 CapLoadSession vpcd_cap_load_session;
 Scp03Session vpcd_secure_channel;
+// Card-manager context: the ISD or the Supplementary Security Domain slot the
+// last SELECT chose (mirrors src/ccid_device.cpp).
+int8_t vpcd_selected_sd_slot = Scp03Session::kIsdDomain;
 bool vpcd_get_status_first_seen = false;
 pico_jcvm::ShortApduResponseChain vpcd_pending_card_manager_response;
 uint16_t vpcd_get_status_cursor = 0;
@@ -1296,8 +1300,29 @@ uint16_t vpcd_deselect_applet(void *, const bool selecting_same_applet) {
   return choupi_vm_deselect_applet(selecting_same_applet ? 1 : 0);
 }
 
+// Called for every SELECT of a card-manager AID. Returns true when it names a
+// Supplementary Security Domain, which becomes the card-manager context; the
+// ISD returns to its own context.
+bool vpcd_select_card_manager(void *, const uint8_t *aid,
+                              uint8_t aid_length) {
+  uint8_t slot = 0;
+  gp::SecurityDomainRecord sd;
+  const bool is_sd =
+      gp::sd_find(aid, aid_length, slot, sd) == gp::SdLookup::Found;
+  const int8_t target =
+      is_sd ? static_cast<int8_t>(slot) : Scp03Session::kIsdDomain;
+  if (target != vpcd_selected_sd_slot || is_sd) {
+    vpcd_secure_channel.reset();
+    vpcd_selected_sd_slot = target;
+    vpcd_get_status_first_seen = false;
+    vpcd_get_status_cursor = 0;
+  }
+  return is_sd;
+}
+
 void vpcd_reset_card_manager(void *) {
   vpcd_secure_channel.reset();
+  vpcd_selected_sd_slot = Scp03Session::kIsdDomain;
   vpcd_pending_card_manager_response.queue(nullptr, 0);
   vpcd_get_status_first_seen = false;
   vpcd_get_status_cursor = 0;
@@ -1388,7 +1413,12 @@ uint16_t vpcd_get_status_page(uint8_t p1, uint8_t p2,
   }
   size_t output_length = 0;
   uint16_t status = 0x9000;
-  if (p1 == 0x80) {
+  if (vpcd_secure_channel.domainSlot() != Scp03Session::kIsdDomain) {
+    status = gp::sd_context_get_status(
+        vpcd_secure_channel.domainSlot(), p1, search_data, search_length,
+        vpcd_get_status_cursor, response, response_capacity - 2,
+        output_length);
+  } else if (p1 == 0x80) {
     gp::RegistryView empty{};
     status = gp::build_get_status_first_response(
         p1, search_data, search_length, empty, response,
@@ -1401,6 +1431,19 @@ uint16_t vpcd_get_status_page(uint8_t p1, uint8_t p2,
     } else {
       size_t match_index = 0;
       bool page_full = false;
+      if (p1 == 0x40) {
+        uint16_t sd_matches = 0;
+        uint16_t emitted = 0;
+        status = gp::sd_listing_page(search, vpcd_get_status_cursor, response,
+                                     response_capacity - 2, output_length,
+                                     sd_matches, emitted);
+        if (status == 0x6310) {
+          page_full = true;
+          vpcd_get_status_cursor =
+              static_cast<uint16_t>(vpcd_get_status_cursor + emitted);
+        }
+        match_index = sd_matches;
+      }
       const auto append_matching = [&](const uint8_t *instance_aid,
                                        uint8_t instance_aid_length,
                                        const uint8_t *package_aid,
@@ -1441,7 +1484,9 @@ uint16_t vpcd_get_status_page(uint8_t p1, uint8_t p2,
         return true;
       };
 
+      const bool sd_page_incomplete = status != 0x9000 || page_full;
       for (const HostCapPackage &package : host_cap_packages) {
+        if (sd_page_incomplete) break;
         gp::ExecutableModuleAid modules[127]{};
         uint8_t module_count = 0;
         if (p1 == 0x10) {
@@ -1490,7 +1535,8 @@ uint16_t vpcd_get_status_page(uint8_t p1, uint8_t p2,
         }
         if (status != 0x9000 || page_full) break;
       }
-      vpcd_get_status_cursor = static_cast<uint16_t>(match_index);
+      if (!sd_page_incomplete)
+        vpcd_get_status_cursor = static_cast<uint16_t>(match_index);
       if (status == 0x9000 && page_full) status = 0x6310;
     }
   } else {
@@ -1567,7 +1613,7 @@ uint16_t vpcd_process_card_manager_plain(
              : gp::write_get_data_response(command[2], command[3], response,
                                            response_capacity, output_length,
                                            gp_get_data,
-                                           Scp03Session::keyVersion()));
+                                           Scp03Session::keyVersion(vpcd_selected_sd_slot)));
     if (!written) {
       return status_response(valid_command ? 0x6f00 : 0x6a80);
     }
@@ -1601,7 +1647,8 @@ uint16_t vpcd_process_card_manager_plain(
     size_t data_length = 0;
     if (!vpcd_secure_channel.initializeUpdate(
             command, command_length, response,
-            static_cast<size_t>(response_capacity - 2), data_length) ||
+            static_cast<size_t>(response_capacity - 2), data_length,
+            vpcd_selected_sd_slot) ||
         data_length + 2 > response_capacity) {
       if (vpcd_secure_channel.lastAuthenticationBlocked()) {
         return status_response(0x6983); // card management locked (GP-03)
@@ -1635,6 +1682,13 @@ uint16_t vpcd_process_card_manager_plain(
   const uint8_t instruction = command[1];
   const uint8_t p1 = command[2];
   const uint8_t p2 = command[3];
+  const bool in_sd_context =
+      vpcd_secure_channel.domainSlot() != Scp03Session::kIsdDomain;
+  if (in_sd_context &&
+      (instruction == 0xe4 || instruction == 0xe6 || instruction == 0xe8)) {
+    // GP-06: an SSD cannot load, install or delete; those are ISD work.
+    return status_response(0x6985);
+  }
   if (instruction == 0xc0 && vpcd_pending_card_manager_response.has_pending()) {
     pico_jcvm::ShortApduCommand parsed{};
     uint16_t status = 0x6a86;
@@ -1664,9 +1718,21 @@ uint16_t vpcd_process_card_manager_plain(
   }
   if (instruction == 0xd8) {
     size_t data_length = 0;
-    const uint16_t status = vpcd_secure_channel.putKey(
-        p1, p2, data, command_data_length, response,
-        static_cast<size_t>(response_capacity - 2), data_length);
+    uint16_t status;
+    if (in_sd_context && p2 == 0x01) {
+      uint8_t kvn = 0;
+      status = gp_sd_put_dap_key(
+          static_cast<uint8_t>(vpcd_secure_channel.domainSlot()), p1, data,
+          command_data_length, kvn);
+      if (status == 0x9000) {
+        response[0] = kvn;
+        data_length = 1;
+      }
+    } else {
+      status = vpcd_secure_channel.putKey(
+          p1, p2, data, command_data_length, response,
+          static_cast<size_t>(response_capacity - 2), data_length);
+    }
     response[data_length++] = static_cast<uint8_t>(status >> 8);
     response[data_length++] = static_cast<uint8_t>(status);
     *response_length = static_cast<uint16_t>(data_length);
@@ -1677,6 +1743,11 @@ uint16_t vpcd_process_card_manager_plain(
     if (!gp::parse_delete_request(p1, p2, data, command_data_length,
                                   request)) {
       return status_response(0x6a80);
+    }
+    uint16_t sd_status = 0;
+    if (gp_sd_delete(request.aid, request.aid_length, sd_status)) {
+      vpcd_get_status_first_seen = false;
+      return status_response(sd_status);
     }
     uint8_t deleted_package_id = 0xff;
     const bool deleting_package = cap_store_find_package(
@@ -1702,9 +1773,14 @@ uint16_t vpcd_process_card_manager_plain(
     return status_response(vpcd_cap_load_session.addLoadBlock(
                                p1, p2, data, command_data_length)
                                ? 0x9000
-                               : 0x6a80);
+                               : vpcd_cap_load_session.loadFailureStatusWord());
   }
   if (instruction == 0xe6 && p1 == 0x0c && p2 == 0x00) {
+    uint16_t ssd_status = 0;
+    if (gp_ssd_install(data, command_data_length, ssd_status)) {
+      vpcd_get_status_first_seen = false;
+      return status_response(ssd_status);
+    }
     if (!vpcd_cap_load_session.installAndMakeSelectable(
             data, command_data_length)) {
       std::fprintf(stderr,
@@ -1742,7 +1818,7 @@ uint16_t vpcd_process_card_manager_plain(
              : gp::write_get_data_response(p1, p2, response, response_capacity,
                                            output_length,
                                            instruction == 0xca,
-                                           Scp03Session::keyVersion()));
+                                           Scp03Session::keyVersion(vpcd_secure_channel.domainSlot())));
     if (!written) {
       return status_response(valid_command ? 0x6f00 : 0x6a80);
     }
@@ -1822,7 +1898,8 @@ int run_vpcd_transport() {
   const choupi::vpcd::CardCallbacks callbacks{
       nullptr, vpcd_clear_applet, vpcd_restore_applet, vpcd_select_applet,
       vpcd_deselect_applet, vpcd_process_apdu, vpcd_process_card_manager,
-      vpcd_reset_card_manager, vpcd_applet_exists};
+      vpcd_reset_card_manager, vpcd_applet_exists,
+      vpcd_select_card_manager};
   choupi::vpcd::Session session(callbacks);
   std::vector<uint8_t> message;
   std::vector<uint8_t> response;

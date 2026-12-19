@@ -31,6 +31,11 @@ struct CardCallbacks {
   /// unknown AID returns 6A82 and keeps the current selection.
   bool (*exists)(void *context, const uint8_t *aid, uint8_t aid_length) =
       nullptr;
+  /// Called for every SELECT of a card-manager AID (the ISD or a
+  /// Supplementary Security Domain). Returns true when the AID names an SD,
+  /// which then answers as the card manager with its own keys.
+  bool (*select_card_manager)(void *context, const uint8_t *aid,
+                              uint8_t aid_length) = nullptr;
 };
 
 enum class SessionResult { NoResponse, Response, ProtocolError };
