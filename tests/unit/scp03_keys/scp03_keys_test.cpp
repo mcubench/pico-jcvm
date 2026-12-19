@@ -46,19 +46,21 @@ constexpr uint8_t kNoDataCommandHeader[] = {0x84, 0xF2, 0x80, 0x02, 0x08};
 // INITIALIZE UPDATE then EXTERNAL AUTHENTICATE at `level` (default C-MAC)
 // with the default key. `correct` false sends a wrong host cryptogram.
 bool authenticate(Scp03Session &session, bool correct, uint8_t level = 0x01,
-                  std::array<uint8_t, 16> *next_command_mac = nullptr) {
+                  std::array<uint8_t, 16> *next_command_mac = nullptr,
+                  int8_t domain_slot = Scp03Session::kIsdDomain,
+                  const uint8_t *enc_mac_key = kStaticKey) {
   const uint8_t init[] = {0x80, 0x50, 0x00, 0x00, 0x08, 1, 2, 3, 4, 5, 6, 7, 8, 0x00};
   uint8_t response[64];
   size_t length = 0;
   if (!session.initializeUpdate(init, sizeof(init), response, sizeof(response),
-                                length)) {
+                                length, domain_slot)) {
     return false;
   }
   uint8_t context[16];
   std::memcpy(context, init + 5, 8);
   std::memcpy(context + 8, response + 13, 8);
   uint8_t mac_key[16], cryptogram[16], mac[16];
-  scp03_kdf(kStaticKey, 0x06, context, 128, mac_key);
+  scp03_kdf(enc_mac_key, 0x06, context, 128, mac_key);
   scp03_kdf(mac_key, 0x01, context, 64, cryptogram);
   if (!correct) cryptogram[0] ^= 1;
   uint8_t apdu[21] = {0x84, 0x82, level, 0x00, 0x10};
@@ -368,6 +370,272 @@ int main() {
     Scp03Session session;
     check(!authenticate(session, true) && session.lastAuthenticationBlocked(),
           "malformed counter: locked");
+  }
+
+
+  // ---- Supplementary Security Domains (GP-05 DAP plan, step 2) ----------
+  // Each SD has its own SCP03 keyset, key version, failure counter and
+  // personalisation state, all in its one record. None of it touches the ISD.
+  const auto sd_tag = [](uint8_t slot) {
+    std::string tag("\x02\xfe" "GPSD", 6);
+    tag.push_back(static_cast<char>(slot));
+    return tag;
+  };
+  const auto put_sd = [&](uint8_t slot, std::vector<uint8_t> keyset,
+                          uint8_t failures = 0, uint8_t lifecycle = 0x07) {
+    gp::SecurityDomainRecord record{};
+    record.aid_length = 6;
+    std::memset(record.aid, slot + 1, 6);
+    record.privileges = {0xc1, 0, 0};
+    record.lifecycle = lifecycle;
+    std::memcpy(record.keyset, keyset.data(), gp::kSdKeysetLength);
+    record.auth_failures = failures;
+    uint8_t raw[gp::kSdRecordLength];
+    gp::sd_record_encode(record, raw);
+    store[sd_tag(slot)].assign(raw, raw + sizeof(raw));
+  };
+  const auto get_sd = [&](uint8_t slot, gp::SecurityDomainRecord &record) {
+    auto it = store.find(sd_tag(slot));
+    return it != store.end() &&
+           gp::sd_record_decode(it->second.data(), it->second.size(), record);
+  };
+  std::vector<uint8_t> default_keyset(49, 0);
+  for (size_t i = 1; i < 49; ++i) default_keyset[i] = kStaticKey[(i - 1) % 16];
+
+  store.clear();
+  put_sd(0, default_keyset);
+  {
+    Scp03Session session;
+    check(authenticate(session, true, 0x03, nullptr, 0),
+          "SD: default keyset authenticates through its record");
+    check(stored_failures() == 0, "SD: ISD failure counter untouched");
+    check(Scp03Session::keyVersion(0) == 0x00, "SD: key version 0 for the default keyset");
+    Scp03Session wrong;
+    check(!authenticate(wrong, false, 0x01, nullptr, 0) && stored_failures() == 0,
+          "SD: wrong cryptogram refused, ISD counter still 0");
+    gp::SecurityDomainRecord record;
+    check(get_sd(0, record) && record.auth_failures == 1,
+          "SD: failed attempt charged in the SD record");
+    Scp03Session good;
+    check(authenticate(good, true, 0x01, nullptr, 0), "SD: success after a failure");
+    check(get_sd(0, record) && record.auth_failures == 0,
+          "SD: success clears the SD counter");
+  }
+
+  store.clear();
+  put_sd(0, default_keyset);
+  put_sd(2, default_keyset);
+  {
+    Scp03Session session;
+    check(!authenticate(session, true, 0x01, nullptr, 1), "SD: absent slot refused");
+    check(!authenticate(session, true, 0x01, nullptr, 4), "SD: slot above the maximum refused");
+    check(!authenticate(session, true, 0x01, nullptr, -2), "SD: negative slot other than ISD refused");
+    store[sd_tag(2)][0] = 9;
+    check(!authenticate(session, true, 0x01, nullptr, 2), "SD: malformed record fails closed");
+  }
+
+  store.clear();
+  put_sd(0, default_keyset, 10);
+  {
+    Scp03Session sd_session;
+    check(!authenticate(sd_session, true, 0x01, nullptr, 0) &&
+              sd_session.lastAuthenticationBlocked(),
+          "SD: at the limit the SD is locked");
+    Scp03Session isd_session;
+    check(authenticate(isd_session, true), "SD lock leaves the ISD usable");
+  }
+
+  // PUT KEY into an SD: wrapped under the SD's DEK, stored in the SD record.
+  store.clear();
+  put_sd(0, default_keyset);
+  put_sd(1, default_keyset);
+  {
+    static constexpr uint8_t kKcvInput[16] = {1, 1, 1, 1, 1, 1, 1, 1,
+                                               1, 1, 1, 1, 1, 1, 1, 1};
+    uint8_t data[1 + 3 * 23]{};
+    data[0] = 0x05;
+    uint8_t new_keys[3][16];
+    for (size_t index = 0; index < 3; ++index) {
+      uint8_t *block = data + 1 + index * 23;
+      uint8_t kcv[16];
+      std::memset(new_keys[index], 0x50 + static_cast<int>(index), 16);
+      block[0] = 0x88; block[1] = 0x11; block[2] = 0x10; block[19] = 0x03;
+      aes_block(kStaticKey, MBEDTLS_AES_ENCRYPT, new_keys[index], block + 3);
+      aes_block(new_keys[index], MBEDTLS_AES_ENCRYPT, kKcvInput, kcv);
+      std::memcpy(block + 20, kcv, 3);
+    }
+    uint8_t response[16];
+    size_t length = 0;
+    Scp03Session mac_only;
+    check(authenticate(mac_only, true, 0x01, nullptr, 0) &&
+              mac_only.putKey(0x00, 0x81, data, sizeof(data), response,
+                              sizeof(response), length) == 0x6982,
+          "SD PUT KEY needs C-DECRYPTION (GP-02)");
+    Scp03Session session;
+    check(authenticate(session, true, 0x03, nullptr, 0), "SD: authenticated at C-DECRYPTION");
+    const uint16_t status = session.putKey(0x00, 0x81, data, sizeof(data), response,
+                                           sizeof(response), length);
+    check(status == 0x9000 && length == 10 && response[0] == 0x05, "SD PUT KEY accepted");
+    gp::SecurityDomainRecord record;
+    check(get_sd(0, record) && record.keyset[0] == 0x05 &&
+              std::memcmp(record.keyset + 1, new_keys[0], 16) == 0 &&
+              std::memcmp(record.keyset + 17, new_keys[1], 16) == 0 &&
+              std::memcmp(record.keyset + 33, new_keys[2], 16) == 0 &&
+              record.lifecycle == gp::kSdPersonalized,
+          "SD PUT KEY stores the keyset and PERSONALIZED in one record");
+    check(store.count(kKeyset) == 0 && store.count(kMarker) == 0,
+          "SD PUT KEY leaves the ISD keyset and marker alone");
+    check(get_sd(1, record) && record.keyset[0] == 0x00 && record.lifecycle == 0x07,
+          "SD PUT KEY leaves the other SD alone");
+    check(Scp03Session::keyVersion(0) == 0x05 && Scp03Session::keyVersion() == 0x00,
+          "SD key version follows the SD record, the ISD stays at 0");
+    std::array<uint8_t, 16> new_enc_mac{};
+    Scp03Session again;
+    check(!authenticate(again, true, 0x01, nullptr, 0), "SD: old default key refused after PUT KEY");
+    // The DEK in the replaced keyset is the new one: a second PUT KEY wrapped
+    // under the old DEK now fails its key check value.
+    Scp03Session stale;
+    check(authenticate(stale, true, 0x03, nullptr, 0, new_keys[1]) &&
+              stale.putKey(0x05, 0x81, data, sizeof(data), response,
+                           sizeof(response), length) == 0x6a80,
+          "SD: PUT KEY wrapped under the previous DEK is refused");
+    Scp03Session wrong_version;
+    check(authenticate(wrong_version, true, 0x03, nullptr, 0, new_keys[1]) &&
+              wrong_version.putKey(0x09, 0x81, data, sizeof(data), response,
+                                   sizeof(response), length) == 0x6a88,
+          "SD: PUT KEY with a wrong KVN is refused");
+  }
+
+  // Registry helpers over the same record store.
+  store.clear();
+  {
+    const uint8_t aid1[] = {5, 5, 5, 5, 5, 5};
+    const uint8_t aid2[] = {6, 6, 6, 6, 6, 6};
+    gp::SecurityDomainRecord record;
+    uint8_t slot = 0xff;
+    check(gp::sd_find(aid1, 6, slot, record) == gp::SdLookup::Absent, "registry: empty");
+    check(gp::sd_create(aid1, 6, {0xc1, 0, 0}) == 0x9000, "registry: create SD 1");
+    check(gp::sd_find(aid1, 6, slot, record) == gp::SdLookup::Found && slot == 0 &&
+              record.lifecycle == 0x07 && record.keyset[0] == 0 &&
+              std::memcmp(record.keyset + 1, kStaticKey, 16) == 0 &&
+              std::memcmp(record.keyset + 17, kStaticKey, 16) == 0 &&
+              std::memcmp(record.keyset + 33, kStaticKey, 16) == 0,
+          "registry: new SD has the default keyset");
+    check(gp::sd_create(aid1, 6, {0xc1, 0, 0}) == 0x6a80, "registry: duplicate AID refused");
+    check(gp::sd_create(aid2, 6, {0x80, 0, 0}) == 0x9000, "registry: create SD 2");
+    bool mandated = false;
+    check(gp::sd_any_mandated_dap(mandated) && mandated, "registry: Mandated DAP seen");
+    // 4 SDs at most.
+    uint8_t other[6] = {7, 7, 7, 7, 7, 7};
+    check(gp::sd_create(other, 6, {0x80, 0, 0}) == 0x9000, "registry: create SD 3");
+    other[0] = 8;
+    check(gp::sd_create(other, 6, {0x80, 0, 0}) == 0x9000, "registry: create SD 4");
+    other[0] = 9;
+    check(gp::sd_create(other, 6, {0x80, 0, 0}) == 0x6a84, "registry: fifth SD refused");
+    check(gp::sd_delete(aid1, 6) == 0x9000 &&
+              gp::sd_find(aid1, 6, slot, record) == gp::SdLookup::Absent &&
+              gp::sd_any_mandated_dap(mandated) && !mandated,
+          "registry: delete clears Mandated DAP");
+    check(gp::sd_delete(aid1, 6) == 0x6a88, "registry: second delete is not found");
+    check(gp::sd_create(aid1, 6, {0xc1, 0, 0}) == 0x9000 &&
+              gp::sd_find(aid1, 6, slot, record) == gp::SdLookup::Found && slot == 0,
+          "registry: the freed slot is reused");
+    store[sd_tag(1)][0] = 7;
+    check(gp::sd_find(aid2, 6, slot, record) == gp::SdLookup::Fault &&
+              !gp::sd_any_mandated_dap(mandated),
+          "registry: a malformed record is a fault, never 'no Mandated DAP'");
+    check(gp::sd_create(other, 6, {0x80, 0, 0}) == 0x6581,
+          "registry: no create while a record is malformed");
+  }
+
+  // GET STATUS paging of the SD listing and the SD's own view.
+  store.clear();
+  {
+    for (uint8_t index = 0; index < 4; ++index) {
+      uint8_t aid[6];
+      std::memset(aid, 0x11 * (index + 1), sizeof(aid));
+      gp::sd_create(aid, 6, {0x80, 0, 0});
+    }
+    const uint8_t wildcard[] = {0x4f, 0x00};
+    gp::AidSearch search;
+    gp::parse_aid_search(wildcard, sizeof(wildcard), search);
+    uint8_t page[128];
+    size_t length = 0;
+    uint16_t matches = 0, emitted = 0;
+    check(gp::sd_listing_page(search, 0, page, sizeof(page), length, matches, emitted) == 0x9000 &&
+              matches == 4 && emitted == 4 && length == 4 * 19,
+          "listing: four SDs fit one page");
+    check(gp::sd_listing_page(search, 0, page, 50, length, matches, emitted) == 0x6310 &&
+              matches == 4 && emitted == 2 && length == 38,
+          "listing: a full page reports the rest and the total");
+    check(gp::sd_listing_page(search, 2, page, sizeof(page), length, matches, emitted) == 0x9000 &&
+              matches == 4 && emitted == 2 && page[4] == 0x33,
+          "listing: the next page resumes at the cursor");
+    uint16_t cursor = 0;
+    check(gp::sd_context_get_status(1, 0x40, wildcard, sizeof(wildcard), cursor, page,
+                                    sizeof(page), length) == 0x9000 &&
+              length == 19 && page[4] == 0x22 && cursor == 1,
+          "SD context: reports only its own entry under P1=40");
+    cursor = 0;
+    check(gp::sd_context_get_status(1, 0x80, wildcard, sizeof(wildcard), cursor, page,
+                                    sizeof(page), length) == 0x6a88 &&
+              gp::sd_context_get_status(1, 0x20, wildcard, sizeof(wildcard), cursor, page,
+                                        sizeof(page), length) == 0x6a88 &&
+              gp::sd_context_get_status(1, 0x01, wildcard, sizeof(wildcard), cursor, page,
+                                        sizeof(page), length) == 0x6a86,
+          "SD context: ISD and load-file queries find nothing");
+    cursor = 1;
+    check(gp::sd_context_get_status(1, 0x40, wildcard, sizeof(wildcard), cursor, page,
+                                    sizeof(page), length) == 0x6a88,
+          "SD context: nothing after its own entry");
+  }
+
+  // RSA public key into an SD.
+  store.clear();
+  {
+    const uint8_t aid1[] = {5, 5, 5, 5, 5, 5};
+    const uint8_t aid2[] = {6, 6, 6, 6, 6, 6};
+    gp::sd_create(aid1, 6, {0xc1, 0, 0});
+    gp::sd_create(aid2, 6, {0x80, 0, 0});
+    gp::RsaPublicKey key{};
+    key.kvn = 0x73;
+    key.modulus_length = 128;
+    std::memset(key.modulus, 0xc3, 128);
+    key.exponent_length = 3;
+    key.exponent[0] = 1; key.exponent[2] = 1;
+    uint8_t slot = 0;
+    gp::SecurityDomainRecord record;
+    gp::sd_find(aid2, 6, slot, record);
+    check(gp::sd_put_dap_key(slot, 0x00, key) == 0x6985, "DAP key refused without the DAP privilege");
+    gp::sd_find(aid1, 6, slot, record);
+    check(gp::sd_put_dap_key(slot, 0x00, key) == 0x9000, "DAP key added (P1=00)");
+    check(gp::sd_find(aid1, 6, slot, record) == gp::SdLookup::Found && record.has_dap_key &&
+              record.dap.kvn == 0x73 && record.lifecycle == gp::kSdPersonalized,
+          "DAP key stored, SD PERSONALIZED");
+    check(gp::sd_put_dap_key(slot, 0x00, key) == 0x6a80, "second add (P1=00) refused");
+    check(gp::sd_put_dap_key(slot, 0x74, key) == 0x6a88, "replace of an unknown KVN refused");
+    key.modulus[5] ^= 1;
+    check(gp::sd_put_dap_key(slot, 0x73, key) == 0x9000, "replace by KVN accepted");
+    gp::sd_find(aid1, 6, slot, record);
+    check(record.dap.modulus[5] == (0xc3 ^ 1), "replacement stored");
+  }
+  // A tear while an SD record is committed leaves the old record.
+  store.clear();
+  {
+    const uint8_t aid1[] = {5, 5, 5, 5, 5, 5};
+    gp::sd_create(aid1, 6, {0xc1, 0, 0});
+    gp::RsaPublicKey key{};
+    key.kvn = 0x73; key.modulus_length = 128;
+    std::memset(key.modulus, 0xc3, 128);
+    key.exponent_length = 1; key.exponent[0] = 3;
+    fail_commits = true;
+    writes_until_failure = 1;
+    const uint16_t status = gp::sd_put_dap_key(0, 0x00, key);
+    fail_commits = false;
+    writes_until_failure = -1;
+    gp::SecurityDomainRecord record;
+    check(status == 0x6581 && get_sd(0, record) && !record.has_dap_key,
+          "failed commit keeps the previous SD record");
   }
 
   std::printf("TEST:SUMMARY pass=%d fail=%d\n", passes, failures);

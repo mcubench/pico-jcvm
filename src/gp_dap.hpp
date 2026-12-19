@@ -43,7 +43,9 @@ inline bool sd_is_mandated_dap(const Privileges &p) noexcept {
 
 // ---- BER-TLV -------------------------------------------------------------
 
-// Shortest-form BER length (one byte, 81 xx or 82 xx xx).
+// BER length as CapLoadSession reads it: one byte, 81 xx or 82 xx xx. The
+// loader's historical leniency about non-minimal forms is kept, so a load
+// without E2 blocks parses exactly as before.
 inline bool read_ber_length(const uint8_t *data, size_t length, size_t &offset,
                             size_t &value) noexcept {
   if (offset >= length) return false;
@@ -52,18 +54,12 @@ inline bool read_ber_length(const uint8_t *data, size_t length, size_t &offset,
     value = first;
     return true;
   }
-  if (first == 0x81) {
-    if (offset >= length || data[offset] < 0x80) return false;
-    value = data[offset++];
-    return true;
-  }
-  if (first == 0x82) {
-    if (length - offset < 2 || data[offset] == 0) return false;
-    value = (static_cast<size_t>(data[offset]) << 8) | data[offset + 1];
-    offset += 2;
-    return value >= 0x100;
-  }
-  return false;
+  const size_t count = first & 0x7f;
+  if (first == 0x80 || count > 2 || count > length - offset) return false;
+  value = 0;
+  for (size_t index = 0; index < count; ++index)
+    value = (value << 8) | data[offset++];
+  return true;
 }
 
 // Read `tag`, its BER length and value at `offset`.
@@ -356,6 +352,36 @@ inline bool sd_record_decode(const uint8_t *data, size_t length,
   std::memcpy(record.dap.modulus, data + kSdDapModulusOffset,
               kDapModulusLength);
   std::memcpy(record.dap.exponent, data + kSdDapExponentOffset, exponent_length);
+  return true;
+}
+
+// GET STATUS (format 1) entry of a Security Domain: 4F AID, 9F70 lifecycle,
+// C5 privileges. GlobalPlatformPro reads Mandated DAP from here.
+inline bool append_sd_registry_entry(uint8_t *output, size_t capacity,
+                                     size_t &output_length,
+                                     const SecurityDomainRecord &record) noexcept {
+  output_length = 0;
+  const size_t value_length = 2 + record.aid_length + 4 + 5;
+  if (output == nullptr || record.aid_length < 5 || record.aid_length > 16 ||
+      value_length + 2 > capacity) {
+    return false;
+  }
+  size_t cursor = 0;
+  output[cursor++] = 0xe3;
+  output[cursor++] = static_cast<uint8_t>(value_length);
+  output[cursor++] = 0x4f;
+  output[cursor++] = record.aid_length;
+  std::memcpy(output + cursor, record.aid, record.aid_length);
+  cursor += record.aid_length;
+  output[cursor++] = 0x9f;
+  output[cursor++] = 0x70;
+  output[cursor++] = 0x01;
+  output[cursor++] = record.lifecycle;
+  output[cursor++] = 0xc5;
+  output[cursor++] = 0x03;
+  std::memcpy(output + cursor, record.privileges.data(), 3);
+  cursor += 3;
+  output_length = cursor;
   return true;
 }
 

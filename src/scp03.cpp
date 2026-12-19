@@ -9,6 +9,7 @@
 #include "mbedtls/aes.h"
 #include "mbedtls/platform_util.h"
 #include "native_selftest_state.hpp"
+#include "gp_security_domain.hpp"
 
 #ifndef PC_VERSION
 extern "C" void mbedtls_platform_zeroize(void *buffer, size_t length) {
@@ -270,16 +271,69 @@ void Scp03Session::reset() noexcept {
   mbedtls_platform_zeroize(command_data_, sizeof(command_data_));
 }
 
+// The key source is the ISD keyset record or one SD record. A malformed or
+// absent SD record fails closed.
+bool Scp03Session::loadDomainKeyset(uint8_t keyset[kKeysetLength]) const noexcept {
+  if (domain_slot_ == kIsdDomain) return load_keyset(keyset);
+  gp::SecurityDomainRecord record;
+  if (domain_slot_ < 0 ||
+      gp::sd_load_slot(static_cast<uint8_t>(domain_slot_), record) !=
+          gp::SdLookup::Found) {
+    return false;
+  }
+  std::memcpy(keyset, record.keyset, kKeysetLength);
+  mbedtls_platform_zeroize(&record, sizeof(record));
+  return true;
+}
+
+// SD counter (GP-03 per domain): over the limit on any fault, like the ISD's.
+uint16_t Scp03Session::domainAuthFailures() const noexcept {
+  gp::SecurityDomainRecord record;
+  if (domain_slot_ < 0 ||
+      gp::sd_load_slot(static_cast<uint8_t>(domain_slot_), record) !=
+          gp::SdLookup::Found) {
+    return UINT16_MAX;
+  }
+  const uint16_t failures = record.auth_failures;
+  mbedtls_platform_zeroize(&record, sizeof(record));
+  return failures;
+}
+
+// Durable before return, in the SD's single record (SEC_INV_022).
+bool Scp03Session::storeDomainAuthFailures(uint16_t count) const noexcept {
+  gp::SecurityDomainRecord record;
+  if (domain_slot_ < 0 || count > UINT8_MAX ||
+      gp::sd_load_slot(static_cast<uint8_t>(domain_slot_), record) !=
+          gp::SdLookup::Found) {
+    return false;
+  }
+  record.auth_failures = static_cast<uint8_t>(count);
+  const bool stored =
+      gp::sd_store_slot(static_cast<uint8_t>(domain_slot_), record);
+  mbedtls_platform_zeroize(&record, sizeof(record));
+  return stored;
+}
+
 bool Scp03Session::initializeUpdate(const uint8_t *apdu, size_t apdu_length,
                                    uint8_t *response,
                                    size_t response_capacity,
-                                   size_t &response_length) noexcept {
+                                   size_t &response_length,
+                                   int8_t domain_slot) noexcept {
   reset();
   response_length = 0;
-  // GP-03: a locked card returns no card cryptograms (re-review F1).
-  auth_blocked_ = load_auth_failures() >= kAuthenticationFailureLimit;
+  if (domain_slot < kIsdDomain ||
+      domain_slot >= static_cast<int8_t>(gp::kMaxSecurityDomains)) {
+    return false;
+  }
+  domain_slot_ = domain_slot;
+  const bool isd = domain_slot_ == kIsdDomain;
+  // GP-03: a locked card returns no card cryptograms (re-review F1). An SD
+  // locks on its own counter and keeps its keyset.
+  auth_blocked_ =
+      (isd ? load_auth_failures() : domainAuthFailures()) >=
+      kAuthenticationFailureLimit;
   if (auth_blocked_) {
-    erase_keyset_of_locked_card();
+    if (isd) erase_keyset_of_locked_card();
     return false;
   }
   // Short case-4 INITIALIZE UPDATE, key version 0 (any) or the stored
@@ -288,7 +342,7 @@ bool Scp03Session::initializeUpdate(const uint8_t *apdu, size_t apdu_length,
   if (apdu == nullptr || apdu_length != 14 || response == nullptr ||
       response_capacity < 29 || apdu[0] != 0x80 || apdu[1] != 0x50 ||
       apdu[3] != 0x00 || apdu[4] != 0x08 || apdu[13] != 0x00 ||
-      !load_keyset(keyset) || (apdu[2] != 0x00 && apdu[2] != keyset[0])) {
+      !loadDomainKeyset(keyset) || (apdu[2] != 0x00 && apdu[2] != keyset[0])) {
     mbedtls_platform_zeroize(keyset, sizeof(keyset));
     return false;
   }
@@ -373,19 +427,22 @@ bool Scp03Session::externalAuthenticate(const uint8_t *apdu,
     return false;
   }
   auth_blocked_ = false;
-  const uint16_t failures = load_auth_failures();
+  const bool isd = domain_slot_ == kIsdDomain;
+  const int8_t slot = domain_slot_;
+  const uint16_t failures = isd ? load_auth_failures() : domainAuthFailures();
   // GP-03 (user decision 2026-11-30): at the limit card management is locked
   // for good, also across card resets. Refused attempts write nothing, so a
   // host cannot cause flash wear once the card is locked.
   if (failures >= kAuthenticationFailureLimit) {
     auth_blocked_ = true;
-    erase_keyset_of_locked_card();
+    if (isd) erase_keyset_of_locked_card();
     reset();
     return false;
   }
   // SEC_INV_022: every attempt that proceeds is charged before the
   // comparison; an attempt that cannot be charged is refused.
-  if (!store_auth_failures(static_cast<uint16_t>(failures + 1))) {
+  const uint16_t charged = static_cast<uint16_t>(failures + 1);
+  if (!(isd ? store_auth_failures(charged) : storeDomainAuthFailures(charged))) {
     reset();
     return false;
   }
@@ -400,16 +457,17 @@ bool Scp03Session::externalAuthenticate(const uint8_t *apdu,
                         kMacLength, apdu + 5 + kMacLength)) {
     // GP: a failed EXTERNAL AUTHENTICATE ends the attempt; the challenge
     // cannot be retried. The failure that reaches the limit locks the card.
-    if (failures + 1u >= kAuthenticationFailureLimit) {
+    if (isd && failures + 1u >= kAuthenticationFailureLimit) {
       erase_keyset_of_locked_card();
     }
     reset();
     return false;
   }
-  if (!store_auth_failures(0)) {
+  if (!(isd ? store_auth_failures(0) : storeDomainAuthFailures(0))) {
     reset();
     return false;
   }
+  domain_slot_ = slot; // reset() above only runs on the failure paths
   active_ = true;
   initialized_ = false;
   security_level_ = level;
@@ -548,7 +606,15 @@ void Scp03Session::wrapResponse(uint8_t *response, size_t &response_length,
   response_length = data_length + kMacLength + 2;
 }
 
-uint8_t Scp03Session::keyVersion() noexcept {
+uint8_t Scp03Session::keyVersion(int8_t domain_slot) noexcept {
+  if (domain_slot != kIsdDomain) {
+    gp::SecurityDomainRecord record;
+    return domain_slot >= 0 &&
+                   gp::sd_load_slot(static_cast<uint8_t>(domain_slot), record) ==
+                       gp::SdLookup::Found
+               ? record.keyset[0]
+               : 0x00;
+  }
   uint8_t version = 0;
   // A malformed record reads as the default version; INITIALIZE UPDATE still
   // fails closed on it.
@@ -576,7 +642,8 @@ uint16_t Scp03Session::putKey(uint8_t p1, uint8_t p2, const uint8_t *data,
     return 0x6a80;
   }
   uint8_t current[kKeysetLength];
-  if (!load_keyset(current)) return 0x6581;
+  const bool isd = domain_slot_ == kIsdDomain;
+  if (!loadDomainKeyset(current)) return 0x6581;
   if (p1 != 0x00 && p1 != current[0]) {
     mbedtls_platform_zeroize(current, sizeof(current));
     return 0x6a88;
@@ -611,14 +678,28 @@ uint16_t Scp03Session::putKey(uint8_t p1, uint8_t p2, const uint8_t *data,
       std::memcpy(response + 1 + index * 3, kcv, 3);
     }
   }
-  if (status == 0x9000) {
+  if (status == 0x9000 && !isd) {
+    // One record carries the new keyset and the PERSONALIZED lifecycle, so a
+    // tear leaves the old SD or the new one. The DAP key and counter stay.
+    gp::SecurityDomainRecord record;
+    if (gp::sd_load_slot(static_cast<uint8_t>(domain_slot_), record) !=
+        gp::SdLookup::Found) {
+      status = 0x6581;
+    } else {
+      std::memcpy(record.keyset, keyset, kKeysetLength);
+      record.lifecycle = gp::kSdPersonalized;
+      const uint8_t stored = gp::sd_store_slot_status(
+          static_cast<uint8_t>(domain_slot_), record);
+      if (stored != FS_STATUS_OK) status = gp::sd_store_status_word(stored);
+    }
+  } else if (status == 0x9000) {
     const uint8_t stored = fs_write_committed(kKeysetTag, sizeof(kKeysetTag),
                                               keyset, kKeysetLength, current);
     if (stored != FS_STATUS_OK) {
       status = stored == FS_STATUS_IO_LOCKED ? 0x6f00 : 0x6581;
     }
   }
-  if (status == 0x9000) {
+  if (status == 0x9000 && isd) {
     uint32_t marker_length = 0;
     if (fs_length(kPersonalizedTag, sizeof(kPersonalizedTag), &marker_length) ==
         FS_STATUS_NO_SUCH_TAG) {

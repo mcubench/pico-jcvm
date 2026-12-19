@@ -51817,3 +51817,16 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `tools/test-gp-dap` PASS (ASan/UBSan, -Werror); `./tools/fixture-path --verify` FIXTURES:PASS files=111.
 - Result: reference signatures are openssl SHA1withRSA over the LFDBH bytes (what GPPro DAPSigner does); card-side agreement with GPPro itself is checked in step 5 (vpcd).
 - Persistence: none yet. Artifacts/logs: none.
+
+## 2026-12-19 GP DAP step 2: SD registry and per-domain SCP03 key source (11 min)
+
+- Step-Id: `20261219-2253-dap-sd-registry`
+- Task: GP-05 / GP-06 per `docs/plan_dap_20261219.md` §1 and §3
+- When: '2026-12-19 22:42' - '2026-12-19 22:53'
+- Model: `Sonnet 5.5`
+- Change: `src/gp_security_domain.hpp` (header-only registry: one fs record per SD, tag `02 FE 'G' 'P' 'S' 'D' <slot>`, 208 bytes, always rewritten whole with `fs_write_committed`, so AID, privileges, lifecycle, SCP03 keyset, failed-authentication counter and DAP key change together; no journal). `Scp03Session` gets a `domain_slot` (default ISD): INITIALIZE UPDATE, EXTERNAL AUTHENTICATE (own durable counter charged before the comparison, SEC_INV_022), PUT KEY and key version read and write the SD record; the SD's first key change sets PERSONALIZED in the same record write. The ISD code path is untouched (existing 79 checks pass unchanged). GET STATUS helpers for the SD listing and the SD's own view. `gp_dap.hpp`: BER length parity with the existing loader (a load without E2 parses exactly as before), SD GET STATUS entry.
+- Failing regression first: the SD cases were added to `tests/unit/scp03_keys` before the implementation (API did not exist; build failed), then 85 pass / 0 fail including the 6 new paging/context checks; `tools/test-gp-dap` 441 checks.
+- Validation: `tools/test-scp03-keys`, `tools/test-gp-dap`, `tools/test-gp-delete`, `tools/test-gp-registry`, `tools/test-gp-get-data` pass.
+- Design notes: an SD that reaches 10 failed authentications locks itself and keeps its keyset (the ISD's lock erases its keyset); a damaged SD record is a fault, never "no SD" and never "no Mandated DAP".
+- Persistence: new fs record per SD; FS_APDU `sync_bytes`/`journal_bytes` are measured on a profiling build in the hardware step (see the final DAP record), not here.
+- Artifacts/logs: none.

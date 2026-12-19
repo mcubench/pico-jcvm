@@ -98,9 +98,17 @@ void load_file_parser() {
   for (size_t cut = 0; cut < whole.size(); ++cut) {
     expect(!gp::parse_load_file(whole.data(), cut, file), "truncated load file");
   }
-  Bytes bad_len = {0xc4, 0x82, 0x00, 0x05, 1, 2, 3, 4, 5};
-  expect(!gp::parse_load_file(bad_len.data(), bad_len.size(), file),
-         "non-minimal BER length");
+  // CapLoadSession has always accepted a non-minimal C4 length; keep parity.
+  Bytes lax_len = {0xc4, 0x82, 0x00, 0x05, 1, 2, 3, 4, 5};
+  expect(gp::parse_load_file(lax_len.data(), lax_len.size(), file) &&
+             file.code_length == 5,
+         "non-minimal BER length stays accepted");
+  Bytes bad_form = {0xc4, 0x83, 0x00, 0x00, 0x05, 1, 2, 3, 4, 5};
+  expect(!gp::parse_load_file(bad_form.data(), bad_form.size(), file),
+         "3-byte BER length");
+  Bytes indefinite = {0xc4, 0x80, 1, 2, 3, 4, 5};
+  expect(!gp::parse_load_file(indefinite.data(), indefinite.size(), file),
+         "indefinite BER length");
   Bytes overrun = {0xc4, 0x05, 1, 2, 3};
   expect(!gp::parse_load_file(overrun.data(), overrun.size(), file),
          "C4 length beyond data");
@@ -347,6 +355,19 @@ void ssd_install_parser() {
          "truncated SSD INSTALL");
 }
 
+void sd_status_entry() {
+  gp::SecurityDomainRecord record = sample_record();
+  uint8_t out[64];
+  size_t length = 0;
+  const uint8_t expected[] = {0xe3, 0x11, 0x4f, 0x06, 5, 5, 5, 5, 5, 5, 0x9f, 0x70,
+                              0x01, 0x07, 0xc5, 0x03, 0xc1, 0x00, 0x00};
+  expect(gp::append_sd_registry_entry(out, sizeof(out), length, record) &&
+             length == sizeof(expected) && std::memcmp(out, expected, length) == 0,
+         "SD GET STATUS entry");
+  expect(!gp::append_sd_registry_entry(out, 10, length, record) && length == 0,
+         "SD GET STATUS entry needs room");
+}
+
 void privilege_helpers() {
   expect(gp::sd_has_dap({0xc0, 0, 0}) && gp::sd_has_dap({0xc1, 0, 0}) &&
              !gp::sd_has_dap({0x80, 0, 0}),
@@ -364,6 +385,7 @@ int main() {
   sd_record();
   ssd_install_parser();
   privilege_helpers();
+  sd_status_entry();
   if (failures != 0) {
     std::printf("TEST:SUMMARY failed=%d checks=%d\n", failures, checks);
     return EXIT_FAILURE;

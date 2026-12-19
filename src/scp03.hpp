@@ -6,13 +6,19 @@
 
 class Scp03Session {
 public:
+  // Key source of a session: the ISD keyset record, or the keyset record of
+  // Supplementary Security Domain slot 0..3 (gp_security_domain.hpp).
+  static constexpr int8_t kIsdDomain = -1;
+
   void reset() noexcept;
 
   // Process an ISO 7816 INITIALIZE UPDATE APDU and return response data
   // (without SW1/SW2). Only the default 8-byte SCP03 challenge is supported.
+  // `domain_slot` selects the key source; the ISD path is unchanged.
   bool initializeUpdate(const uint8_t *apdu, size_t apdu_length,
                         uint8_t *response, size_t response_capacity,
-                        size_t &response_length) noexcept;
+                        size_t &response_length,
+                        int8_t domain_slot = kIsdDomain) noexcept;
 
   // Process EXTERNAL AUTHENTICATE, including its SCP03 C-MAC.
   bool externalAuthenticate(const uint8_t *apdu,
@@ -46,7 +52,9 @@ public:
                   size_t response_capacity, size_t &response_length) noexcept;
 
   // Key version of the stored keyset; 0 means the default test keys.
-  static uint8_t keyVersion() noexcept;
+  static uint8_t keyVersion(int8_t domain_slot = kIsdDomain) noexcept;
+
+  int8_t domainSlot() const noexcept { return domain_slot_; }
 
   bool active() const noexcept { return active_; }
 
@@ -72,6 +80,11 @@ private:
   uint8_t encryption_counter_[16]{};
   uint8_t command_data_[240]{};
   bool auth_blocked_ = false;
+  int8_t domain_slot_ = kIsdDomain;
+
+  bool loadDomainKeyset(uint8_t keyset[49]) const noexcept;
+  uint16_t domainAuthFailures() const noexcept;
+  bool storeDomainAuthFailures(uint16_t count) const noexcept;
 
   bool verifyAndAdvance(uint8_t cla, uint8_t ins, uint8_t p1, uint8_t p2,
                         const uint8_t *data, size_t data_length,
