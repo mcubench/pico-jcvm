@@ -30,10 +30,20 @@ no CAP is created or modified to implement an algorithm. Existing upstream CAPs
 are used only to exercise the native implementation.
 
 **INV-04 Crypto backend.**
-- Cryptographic primitives come from vetted libraries (Mbed TLS, Pico SDK
-  SHA-256/TRNG). Hand-written code is limited to glue and Java Card semantics.
+- Cryptographic primitives come from vetted libraries: Mbed TLS, Pico SDK
+  SHA-256/TRNG, mlkem-native and mldsa-native (pq-code-package), and
+  c-fn-dsa-alt (FN-DSA, pre-standard FIPS 206). Third-party libraries are
+  vendored unchanged at a commit pinned in `third_party/README.md`.
+  Hand-written code is limited to glue and Java Card semantics.
 - Every new algorithm needs known-answer tests that pass **on hardware** before
-  it is declared supported.
+  it is declared supported. When signing is randomized by design and cannot
+  reproduce reference vectors (FN-DSA), the hardware tests verify fixed
+  reference signatures and run a sign/verify round trip. Host tests also check
+  that the implementation and the reference implementation verify each
+  other's signatures.
+
+INV-04 was extended by the user on 2026-12-19 with the PQC libraries and the
+randomized-signature KAT rule.
 
 **INV-05 Second core.**
 - Execution is single-core today. TinyUSB endpoint work stays in one execution
@@ -62,10 +72,18 @@ custom drivers.
 - The 3.2 preview subset adds to the 3.0.5 baseline and never replaces it. The
   3.0.5 baseline (JCAlgTest 1.8.5/jc305, INV-26) remains the acceptance
   reference.
+- Beyond the 3.2 preview subset, the card implements CHOUPI extensions. The
+  only extension today is FN-DSA-512/1024. It uses the existing
+  `PQCKeyFactory`, `EncodableKey` and `Signature` API with proprietary
+  constant values, listed in `docs/supported-profile.md`. Extensions add no
+  ROM package or class and never change 3.2 preview behavior. They are
+  reported as pre-standard (INV-08). The user may change their values once
+  FIPS 206 or an official Java Card assignment is final.
 - This is a compatibility target, not a claim of full conformance to either
   specification version.
 
-INV-07 was extended by the user on 2026-11-26 to cover the 3.2 preview subset.
+INV-07 was extended by the user on 2026-11-26 to cover the 3.2 preview subset,
+and on 2026-12-19 with the CHOUPI FN-DSA extension.
 
 **INV-08 Honest support reporting.**
 - The card reports exactly what it implements. Unsupported algorithms return
@@ -192,16 +210,29 @@ provenance. Building with `PICO_JCVM_ENABLE_OBJECT_DELETION=0` is diagnostic.
   (`tests/fixtures/external/jcalgtest/1.8.6/README.md`). Run it in addition
   to the 1.8.5/jc305 baseline. A rebuild is a new pin, and results record
   which pin was used.
+- For CHOUPI extensions (INV-07), which JCAlgTest does not cover, use these
+  inputs, pinned by SHA-256 in `tests/fixtures/manifest.json`:
+  - the workspace-built PQC probe CAP (`tools/build-pqc-probe`);
+  - its FN-DSA vectors (`tests/integration/pqc_vectors.py`);
+  - for host cross-checks, the reference c-fn-dsa at a pinned commit.
+
+  A rebuild is a new pin, and results record which pin was used.
 - Supplied CAP and JAR bytes, and the bytes of a pinned build, are never
   modified.
 
-INV-26 was extended by the user on 2026-11-26 with the 1.8.6/jc32 pair.
+INV-26 was extended by the user on 2026-11-26 with the 1.8.6/jc32 pair, and
+on 2026-12-19 with the CHOUPI extension inputs.
 
 **INV-27 Acceptance definition.**
 - "Done" means physical-hardware evidence obtained with the unchanged external
   clients on an empty-card normal image.
+- For CHOUPI extensions, "done" means a `tools/test-pqc-pcsc` run of the pinned
+  probe CAP and vectors (INV-26) on physical hardware. The run uses a normal
+  empty-card image. JCAlgTest acceptance is unchanged.
 - Emulator (VPCD) results, builds, serial heartbeats and partial campaigns are
   never acceptance.
+
+INV-27 was extended by the user on 2026-12-19 with CHOUPI extension acceptance.
 
 ## 6. Resource envelope
 
