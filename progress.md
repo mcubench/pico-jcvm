@@ -51645,3 +51645,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Not done here, not this session's files: timeline normalization (`c613413b`, Codex GPT-6 files), BOOTSEL wording in the Opus architecture assessment (`cb4ac579`), and the metadata of `ea02865c` (historical exception, not to be rewritten).
 - Result: firmware changed (`jni.cpp`, `context.cpp/hpp`, `main.cpp`, `ccid_device.cpp`); candidate `374264ef` is superseded and phase B must be repeated. Power removal was waived only for `374264ef`; the user is asked again.
 - Status: awaiting independent review.
+
+## 2026-12-19 Focused Windows campaign for fd15bd31 (1 min)
+
+- Step-Id: `20261219-0909-windows-fd15bd31`
+- Task: AC-01/02, SP-RELEASE-EVIDENCE
+- When: 2026-12-19 09:09 CET
+- Model: GPT-6
+- Change: Recorded the returned normal max_crypto Windows campaign on 4CDA5BC1B136E46A, reader `Pico2 JCVM CCID 0`. All three run identities match the packaged empty-card UF2 SHA-256 `83fec20eca1813c32714717f5f5fa76360e8f0295bf48cd7a57c8924b0167e29`.
+- Validation: `TMPDIR=$PWD/build python3 tools/check-windows-results.py build/external-test/pico-jcvm-max_crypto-arm-pico2-fd15bd31_20261219/results/*.zip` reported fail=0. All four ZIP CRC checks passed. The three mode archives match their embedded copies byte for byte.
+- Result: JCMathLib shift passed, PQC performance 33/33 measured. DELETE workload completed 337 cases with 273 timings, 45 NO_SUCH_ALGORITHM and 19 ILLEGAL_VALUE. GP DELETE 3.643 s, ISD only. No resets, serial faults or new internal errors reported.
+- Decision: Focused campaign passed. No evidence here for standalone pqc, symmetric, all or reconnect. No waiver or release sign-off inferred.
+- Artifacts/logs: `campaign_20261219_083655.zip` in the directory above, SHA-256 `af0ca2b9cbd9492ca2688f555967ec8485664e56f2fc3ee51c32877d896d9233`, `build/windows-fd15bd31-check.log`.
