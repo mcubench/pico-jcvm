@@ -1941,6 +1941,12 @@ requirements:
   - 'Independent review 2026-11-30 (reviewer B): Only the ISD exists: INSTALL [for load] must name the
     ISD AID (src/cap_load.cpp:1284-1286). Missing: no Supplementary Security Domains, privileges or delegated
     management model, so ownership/privilege enforcement is not exercised.'
+  - 'Agent evidence 2026-12-19 (implementation, not a judgment): Supplementary Security Domains with
+    privileges now exist (src/gp_security_domain.hpp); INSTALL [for install] of an SD needs the
+    SecurityDomain privilege, DAP keys need the DAP privilege (6985 otherwise), and a load is refused
+    with 6982 unless every Mandated-DAP SD verified it (authorize_load, src/cap_load.cpp). Loads are
+    still ISD-only: load to an SSD, ownership transfer and Delegated Management remain open (TODO).
+    tools/test-gppro-dap-vpcd GPPRO_DAP:PASS.'
   owner: independent reviewer agent 2026-11-30
 - id: LOAD-03
   kind: requirement
@@ -6863,11 +6869,18 @@ requirements:
     Management tokens are bound to the operation and target.
   class: SPEC+COND
   source: GPCS DAP / Delegated Management (TBC)
-  applicability: not-applicable
-  applicability_reviewed: true
-  rationale: 'User review 2026-11-28: DAP and delegated management are not implemented.'
+  applicability: applicable
+  applicability_reviewed: false
+  rationale: 'Agent draft 2026-12-19, awaiting user re-review (the 2026-11-28 review said not-applicable
+    because DAP was not implemented). DAP verification by a Supplementary Security Domain is now
+    implemented (RSA-1024, PKCS#1 v1.5 SHA-1, over the load file data block hash, Mandated DAP enforced
+    before any store work). Delegated Management and tokens remain unimplemented and out of scope
+    (TODO GP-05-DM).'
   status: not-assessed
-  evidence: []
+  evidence:
+  - 'Agent evidence 2026-12-19 (implementation, not a judgment): src/gp_dap.hpp, authorize_load() in
+    src/cap_load.cpp, tools/test-gp-dap (441 checks), tools/test-gppro-dap-vpcd GPPRO_DAP:PASS (step
+    20261219-2307-dap-card-manager). Not implemented: RSA-2048/PSS, ECC DAP, Delegated Management.'
   owner: ''
 - id: GP-06
   kind: requirement
@@ -6879,7 +6892,12 @@ requirements:
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
   status: not-assessed
-  evidence: []
+  evidence:
+  - 'Agent evidence 2026-12-19 (implementation, not a judgment): an SSD session may only PUT KEY its own
+    keyset and DAP key and read its own GET STATUS entry; INSTALL, LOAD and DELETE answer 6985
+    (src/ccid_device.cpp, choupi/src/main_pc.cpp). tools/test-gppro-dap-vpcd steps "ssd-load" and
+    "ssd-delete" (GPPRO_DAP:PASS, step 20261219-2307-dap-card-manager); tools/test-scp03-keys shows an SD
+    PUT KEY leaves the ISD keyset and the other SD untouched.'
   owner: ''
 - id: GP-07
   kind: requirement

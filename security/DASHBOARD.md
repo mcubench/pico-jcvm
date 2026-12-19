@@ -30,7 +30,7 @@ Status columns count applicable entries only; `unreviewed` counts entries whose 
 | CL | 8 | 0 | 0 | 0 | 0 | 8 | 0 | 0 |
 | CCID | 16 | 1 | 2 | 0 | 11 | 1 | 1 | 0 |
 | MIF | 4 | 0 | 0 | 0 | 0 | 4 | 0 | 0 |
-| GP | 8 | 2 | 2 | 0 | 3 | 1 | 0 | 0 |
+| GP | 8 | 2 | 2 | 0 | 4 | 0 | 0 | 1 |
 | RES | 20 | 0 | 2 | 0 | 18 | 0 | 0 | 0 |
 | COV | 6 | 0 | 0 | 0 | 6 | 0 | 0 | 0 |
 | SRX | 7 | 0 | 2 | 1 | 4 | 0 | 0 | 0 |
@@ -41,7 +41,7 @@ Status columns count applicable entries only; `unreviewed` counts entries whose 
 | AT | 62 | 3 | 5 | 0 | 51 | 2 | 1 | 0 |
 | MECH | 18 | 2 | 3 | 1 | 12 | 0 | 0 | 0 |
 | DEV | 22 | 2 | 4 | 1 | 15 | 0 | 0 | 0 |
-| **all** | **610** | **66** | **169** | **29** | **307** | **32** | **7** | **0** |
+| **all** | **610** | **66** | **169** | **29** | **308** | **31** | **7** | **1** |
 
 ## Failing
 

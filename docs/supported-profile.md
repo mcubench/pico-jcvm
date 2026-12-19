@@ -48,6 +48,19 @@ is locked for good. INITIALIZE UPDATE and EXTERNAL AUTHENTICATE then answer
 card that still has the default key. When the lock triggers, a keyset set by
 PUT KEY is erased; applet data is kept. Only an empty-card reflash, which
 erases all applets, recovers the card.
+Supplementary Security Domains (SSD, up to four) and load-file DAP are
+supported: `gp --install` of `A0000001515350`/`A000000151535041` with
+`--domain AID --privs DAPVerification` or `MandatedDAPVerification` creates an SSD.
+SELECT of its AID opens a card-manager session with its own SCP03 keyset (the
+test key `40..4F` until `--lock`; own failure counter, 10 attempts). In an SSD
+session PUT KEY replaces its SCP03 keyset (P2=`81`) or stores its one DAP key
+(P2=`01`, RSA-1024, 128-byte modulus), GET STATUS shows only the SSD itself, and
+INSTALL, LOAD and DELETE answer `6985`. A load whose INSTALL [for load] carries
+a load-file data block hash is always checked (`6A80` on mismatch); each `E2` DAP
+block must verify (RSA-1024, PKCS#1 v1.5 SHA-1 over the hash) and every
+Mandated-DAP SSD must have one, else `6982` before anything is stored. Not
+supported: RSA-2048 DAP (needs extended APDUs in card management), ECC DAP,
+loading to an SSD, Delegated Management and tokens, extradition.
 GP DELETE of an applet or package returns `6985` while another applet can
 still reach a Shareable (SIO) proxy to it. Proxies last only for the card
 session, so a card reset releases them; a reference persisted in a field

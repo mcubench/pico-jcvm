@@ -29,15 +29,15 @@ Reconfirm identity and reader suffix before use.
   (`20261219-0909-windows-fd15bd31`). No pqc, symmetric, all or reconnect.
 
 ## Open work
-
+- GP DAP with SSDs (`docs/plan_dap_20261219.md`, steps `20261219-2253`/`-2307`): RSA-1024
+  DAP done and passing on the emulator (`tools/test-gppro-dap-vpcd`). RSA-2048, ECC,
+  Delegated Management open (TODO GP-05-DAP). GP-05 is an agent draft, needs user review.
 - FN-DSA-512/1024 (CHOUPI extension, `20261219-1545-fndsa`) is implemented and
   accepted on EE11 per SPEC INV-26/27. The user's SPEC.md amendment is still
   uncommitted in the worktree. Open: TODO FNDSA-01..03, independent review.
-
 - [Mythos52 assessment](../docs/architecture_review_mythos52_20261216_astrareview.md)
   recounts 21 SA index differences. SEC-NATIVE-INDEX still fails on the PC header.
   No hardware, release or ledger change.
-
 - H1–H3 had their scoped review in the
   [2026-12-17 daily review](../docs/reviews/daily/2026-12-17.md). Its two
   findings are fixed: H1 requests now survive INSTALL (`374264ef`, bound to the applet in `fd15bd31`), H2 wrapper
@@ -47,7 +47,6 @@ Reconfirm identity and reader suffix before use.
   Confirm Windows scope at sign-off. Independent review remains open for
   F-01/RMI, C12-09, H1/H2 and the December 19 fixes. See the draft release
   notes for candidate-specific power-removal decisions.
-
 - [Release gate](../RELEASE_PLAN.md#release-gate--one-exact-candidate) awaits
   independent sign-off. The user set SEC_INV_001/002 to pass for `36aa6d5a`.
   Apply [release decisions](../AGENTS.md#release-decisions).

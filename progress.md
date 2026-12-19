@@ -51845,3 +51845,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Findings: (1) RSA-2048 DAP not implemented, see step 1. (2) The user's Empty CAP (JC 2.2.1) loads but its applet install() fails on this VM with and without DAP (`VPCD:INSTALL_FAIL stage=5 vm=6F00`); the full install check uses the pinned JCAlgTest CAP and the Empty CAP covers the load path. Pre-existing, not investigated; recorded in TODO.
 - Persistence: SD create/delete/PUT KEY/signed LOAD write one record each; FS_APDU numbers come from the profiling run on the token (final DAP record).
 - Artifacts/logs: artifacts/results/gppro-dap-vpcd-20261219T214650Z.
+
+## 2026-12-19 GP DAP step 4: documentation, TODO and requirement drafts (1 min)
+
+- Step-Id: `20261219-2254-dap-docs`
+- Task: GP-05, GP-06, LOAD-02 documentation per `docs/plan_dap_20261219.md` §8
+- When: '2026-12-19 22:53' - '2026-12-19 22:54'
+- Model: `Sonnet 5.5`
+- Change: `docs/supported-profile.md` (SSD and RSA-1024 DAP subset and limits), `TODO.md` GP-05-DAP (RSA-2048 needs extended APDUs in card management, ECC DAP, load to SSD, Delegated Management, extradition, Empty CAP install failure), `.agent/HANDOFF.md`, `security/requirements.yaml`: GP-05 moved to applicable as an agent draft (`applicability_reviewed: false`, the user must re-review), implementation evidence added to GP-05, GP-06 and LOAD-02 with no status change.
+- Validation: `tools/security-requirements check` 0 errors, `dashboard` regenerated.
+- Artifacts/logs: none.

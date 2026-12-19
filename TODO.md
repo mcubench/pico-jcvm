@@ -419,6 +419,10 @@ Agent review done (`20261213-2920-ctx01-review-agent`, fresh same-model agent, n
   `CTX-SIBLING-CALLEE-INSTANCE` (a sibling's callee runs as the sibling and
   `Stack::pop_Frame` restores the caller; instances are keyed by their own AID).
 
+### GP-05-DAP
+
+- [ ] GlobalPlatform DAP follow-ups (the RSA-1024 DAP with Supplementary Security Domains is done, `docs/plan_dap_20261219.md`): RSA-2048 PSS DAP (a 256-byte modulus does not fit the short-APDU card-manager path; needs extended-length card management), ECC DAP, load to an SSD, Delegated Management and tokens, extradition. The user's `Empty_0102030405_8d5ac9e2_2.2.1` applet loads but its `install()` fails on the VM (`VPCD:INSTALL_FAIL stage=5 vm=6F00`), independent of DAP; not investigated. Open evidence: hardware run on a token.
+
 ### GP-01
 
 - [ ] CAP-REINSTALL-01/02/03: finish physical stale-route, late DELETE failure and changed-version replacement checks. Verify fresh lookup and failed/successful APDUs around reinstall and cold boot. Physical (`20261212-1224-cap-upgrade-physical`): `tools/test-cap-upgrade-physical` passes 8/8 on 07E7, covering stale routes (6A82) after instance and package DELETE, the duplicate-LOAD refusal, longer V2 and shorter V1 replacement with fresh state, and state after firmware restarts. Open: late DELETE failure (needs fault injection, absent from normal images) and actual power removal.
