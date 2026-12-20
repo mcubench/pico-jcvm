@@ -7,8 +7,9 @@
 //
 // Supported DAP scheme: RSA-1024 with PKCS#1 v1.5 and SHA-1, over the load
 // file data block hash (LFDBH) bytes, as GlobalPlatformPro signs with
-// --dap-key. RSA-2048 (PSS) is not supported: its PUT KEY needs extended-length
-// APDUs, which the card manager does not accept (INV-11 stays short-APDU).
+// --dap-key. RSA-2048 (PSS) is not supported yet: the SD record format
+// (kDapModulusLength, record offsets) and PSS are missing. The card manager
+// transport already accepts extended APDUs (plan_gp_extapdu_20261220).
 
 #include <array>
 #include <cstddef>

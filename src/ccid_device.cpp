@@ -948,6 +948,21 @@ void process_message(uint8_t rhport) {
     const bool get_response = apdu_length >= 5 && apdu[1] == 0xc0 &&
                               (apdu[0] == 0x00 || apdu[0] == 0x84);
     if (!get_response) pending_card_manager_response.queue(nullptr, 0);
+    if (!secure_channel.active() && apdu_length >= 7 && apdu_length <= 0xffff &&
+        apdu[4] == 0x00 &&
+        to_card_manager &&
+        ((apdu[0] == 0x00 && apdu[1] == 0xa4) || gp_get_data || iso_get_data)) {
+      // These never need more than 255 bytes: an extended form is a length error.
+      pico_jcvm::ShortApduCommand framing{};
+      if (pico_jcvm::parse_applet_apdu(
+              apdu, static_cast<uint16_t>(apdu_length), framing) &&
+          framing.extended) {
+        response[0] = 0x67;
+        response[1] = 0x00;
+        send_response(rhport, 0x80, response, 2);
+        break;
+      }
+    }
     if (!secure_channel.active() && apdu_length >= 5 &&
         apdu[0] == 0x00 && apdu[1] == 0xc0 &&
         pending_card_manager_response.has_pending()) {
@@ -1043,6 +1058,19 @@ void process_message(uint8_t rhport) {
     // verifyCommand resets the session on a C-MAC failure, so authorize with
     // the state the command arrived in (bad C-MAC still answers 6982).
     const bool channel_was_active = secure_channel.active();
+    if (to_card_manager && channel_was_active && apdu[0] == 0x84 &&
+        apdu_length <= 0xffff) {
+      pico_jcvm::ShortApduCommand framing{};
+      if (!pico_jcvm::parse_applet_apdu(
+              apdu, static_cast<uint16_t>(apdu_length), framing)) {
+        // Malformed Lc/Le framing: wrong length, not a MAC failure, so the
+        // session and its MAC chain stay untouched.
+        response[0] = 0x67;
+        response[1] = 0x00;
+        send_response(rhport, 0x80, response, 2);
+        break;
+      }
+    }
     // An applet's own CLA 84 command must not be checked (and fail) against
     // the card manager's session.
     const bool authenticated = to_card_manager && channel_was_active &&

@@ -317,11 +317,15 @@ public final class ExecutionBudgetApplet extends Applet implements ExtendedLengt
       case 0x0A: {
         Object[] keep = JCSystem.makeTransientObjectArray((short) 128,
             JCSystem.CLEAR_ON_DESELECT);
+        // P1 == 0: 32000-byte arrays (large-block exhaustion). P1 != 0: 1024-byte
+        // arrays, which a fragmented malloc heap still serves, so capacity after
+        // reclaim can be compared.
+        final short size = buffer[ISO7816.OFFSET_P1] == 0 ? (short) 32000 : (short) 1024;
         byte reason = 0;
         short count = 0;
         try {
           while (count < 128) {
-            keep[count] = JCSystem.makeTransientByteArray((short) 32000,
+            keep[count] = JCSystem.makeTransientByteArray(size,
                 JCSystem.CLEAR_ON_DESELECT);
             count++;
           }

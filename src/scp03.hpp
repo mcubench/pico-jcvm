@@ -78,7 +78,7 @@ private:
   uint8_t session_rmac_key_[16]{};
   uint8_t chaining_value_[16]{};
   uint8_t encryption_counter_[16]{};
-  uint8_t command_data_[240]{};
+  uint8_t command_data_[240]{}; // pico_jcvm::kMaxExtendedApduData
   bool auth_blocked_ = false;
   int8_t domain_slot_ = kIsdDomain;
 
@@ -88,7 +88,8 @@ private:
 
   bool verifyAndAdvance(uint8_t cla, uint8_t ins, uint8_t p1, uint8_t p2,
                         const uint8_t *data, size_t data_length,
-                        const uint8_t *received_mac) noexcept;
+                        const uint8_t *received_mac,
+                        bool extended) noexcept;
 };
 
 #endif

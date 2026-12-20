@@ -103,6 +103,36 @@ int main() {
            "case4e_with_random_lc_and_le");
   }
 
+  // Random framing as an SCP03-wrapped extended command (00 Lc1 Lc2, data+MAC,
+  // optional Le): acceptance must equal an independent ISO 7816-4 4.3 parser.
+  std::uniform_int_distribution<unsigned> extended_length(7, 1100);
+  unsigned scp03_accepted = 0;
+  for (unsigned iteration = 0; iteration < 100000; ++iteration) {
+    std::vector<uint8_t> input(extended_length(generator));
+    for (uint8_t &value : input) {
+      value = static_cast<uint8_t>(byte_distribution(generator));
+    }
+    input[0] = 0x84;
+    input[4] = 0x00;
+    if (iteration & 1) { // make a consistent Lc some of the time
+      const unsigned body = input.size() - 7 - ((iteration & 2) ? 2 : 0);
+      if (input.size() >= 9 + 8) {
+        input[5] = static_cast<uint8_t>(body >> 8);
+        input[6] = static_cast<uint8_t>(body);
+      }
+    }
+    const unsigned lc = (input[5] << 8) | input[6];
+    const bool expected = lc != 0 && lc <= pico_jcvm::kMaxExtendedApduData &&
+                          (input.size() == 7u + lc || input.size() == 9u + lc);
+    const bool actual = pico_jcvm::parse_applet_apdu(
+        input.data(), static_cast<uint16_t>(input.size()), parsed);
+    // Length 7 with Lc field != 0 would be case 2E (Le only), always valid.
+    const bool case2e = input.size() == 7;
+    expect(actual == (expected || case2e), "scp03_extended_framing_matches_reference");
+    scp03_accepted += actual && !case2e;
+  }
+  expect(scp03_accepted > 10000, "scp03_extended_framing_accepts_valid_inputs");
+
   std::printf("TEST:PASS apdu_parser_fuzz short_inputs=%u extended_inputs=%u\n",
               iterations, extended_iterations * 3);
   return 0;

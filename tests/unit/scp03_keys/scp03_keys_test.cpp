@@ -38,6 +38,8 @@ bool initialize_update() {
   return session.initializeUpdate(apdu, sizeof(apdu), response, sizeof(response),
                                   length);
 }
+uint8_t last_mac_key[16];
+uint8_t last_chain[16];  // C-MAC chaining value after EXTERNAL AUTHENTICATE
 const std::string kKeyset("\x02\xfe" "GPKEYS", 8);
 const std::string kMarker("\x02\xfe" "GPPERS", 8);
 const std::string kFailures("\x02\xfe" "GPFAIL", 8);
@@ -69,6 +71,8 @@ bool authenticate(Scp03Session &session, bool correct, uint8_t level = 0x01,
   std::memcpy(input + 16, apdu, 13);
   aes_cmac(mac_key, input, sizeof(input), mac);
   std::memcpy(apdu + 13, mac, 8);
+  std::memcpy(last_mac_key, mac_key, 16);
+  std::memcpy(last_chain, mac, 16);
   if (next_command_mac) {
     uint8_t command_input[sizeof(mac) + sizeof(kNoDataCommandHeader)];
     std::memcpy(command_input, mac, sizeof(mac));
@@ -161,6 +165,92 @@ int main() {
     Scp03Session session;
     check(authenticate(session, true), "default key authenticates");
     check(stored_failures() == 0, "success leaves the counter at 0");
+  }
+
+  // Extended C-MAC (GP Amd D 6.2.4): the MAC covers the header as sent,
+  // 00 Lc1 Lc2 with Lc = data + 8. Built here from the spec, not from scp03.cpp.
+  for (const size_t body : {size_t{300}, size_t{1014}}) {
+    Scp03Session session;
+    const bool authenticated = authenticate(session, true);
+    std::vector<uint8_t> input(16 + 7 + body);
+    std::memcpy(input.data(), last_chain, 16);
+    const uint8_t header[7] = {0x84, 0xE8, 0x00, 0x00, 0x00,
+                               static_cast<uint8_t>((body + 8) >> 8),
+                               static_cast<uint8_t>(body + 8)};
+    std::memcpy(input.data() + 16, header, 7);
+    for (size_t i = 0; i < body; ++i) input[23 + i] = static_cast<uint8_t>(i * 7);
+    uint8_t mac[16];
+    aes_cmac(last_mac_key, input.data(), input.size(), mac);
+    std::vector<uint8_t> command(input.begin() + 16, input.end());
+    command.insert(command.end(), mac, mac + 8);
+    const uint8_t *data = nullptr;
+    size_t length = 0;
+    check(authenticated &&
+              session.verifyCommand(command.data(), command.size(), data,
+                                    length) &&
+              data == command.data() + 7 && length == body,
+          "extended C-MAC command verifies");
+    // Same command replayed: chain advanced, so MAC must fail and end the session.
+    check(!session.verifyCommand(command.data(), command.size(), data, length) &&
+              !session.active(),
+          "extended C-MAC replay is rejected");
+  }
+  {
+    Scp03Session session;
+    const bool authenticated = authenticate(session, true);
+    std::vector<uint8_t> command(7 + 300 + 8, 0x55);  // Lc says 1023: invalid
+    const uint8_t header[7] = {0x84, 0xE8, 0x00, 0x00, 0x00, 0x03, 0xFF};
+    std::memcpy(command.data(), header, 7);
+    const uint8_t *data = nullptr;
+    size_t length = 0;
+    check(authenticated &&
+              !session.verifyCommand(command.data(), command.size(), data, length),
+          "extended command above 1022 data bytes is rejected");
+  }
+
+  {
+    // Random extended/short garbage under ASan/UBSan: never accepted, never a
+    // crash (a random 8-byte MAC cannot verify).
+    uint32_t seed = 0x5c903;
+    bool none_accepted = true;
+    for (int i = 0; i < 2000; ++i) {
+      Scp03Session session;
+      if (!authenticate(session, true, 0x03)) { none_accepted = false; break; }
+      std::vector<uint8_t> junk(4 + (seed = seed * 1664525u + 1013904223u) % 1100);
+      for (auto &b : junk) b = static_cast<uint8_t>(seed = seed * 1664525u + 1013904223u);
+      junk[0] = 0x84;
+      if (junk.size() > 7 && (i & 1)) { junk[4] = 0; junk[5] = (junk.size() - 7 - 8) >> 8; junk[6] = junk.size() - 7 - 8; }
+      const uint8_t *d = nullptr;
+      size_t n = 0;
+      none_accepted = none_accepted && !session.verifyCommand(junk.data(), junk.size(), d, n);
+    }
+    check(none_accepted, "random extended/short garbage is rejected safely");
+  }
+
+  {
+    // KAT cross-checked with python `cryptography` 38.0.4 (AES-CMAC over
+    // chain || 84 E8 00 00 [00 Lc1 Lc2 | Lc] || data), key 00..0F, chain 10..1F,
+    // data[i] = 3i+1 mod 256. Not computed by scp03.cpp helpers.
+    uint8_t key_bytes[16], chain[16], data[300];
+    for (int i = 0; i < 16; ++i) { key_bytes[i] = i; chain[i] = 0x10 + i; }
+    for (int i = 0; i < 300; ++i) data[i] = static_cast<uint8_t>(3 * i + 1);
+    const uint8_t expected_ext[16] = {0x04, 0xdd, 0x8d, 0x45, 0xfc, 0x7f, 0x5a, 0xdf,
+                                      0x29, 0xff, 0x2b, 0x9a, 0x27, 0xd2, 0x9d, 0x98};
+    const uint8_t expected_short[16] = {0xb7, 0x7d, 0xbd, 0x9d, 0x6d, 0x23, 0x7d, 0xd4,
+                                        0xb2, 0xc1, 0xe2, 0xbc, 0xe7, 0x6d, 0xfd, 0x51};
+    std::vector<uint8_t> input(16 + 7 + 300);
+    size_t length = 0;
+    uint8_t mac[16];
+    check(make_cmac_input(0x84, 0xE8, 0, 0, data, 300, chain, input.data(),
+                          input.size(), length, true) &&
+              aes_cmac(key_bytes, input.data(), length, mac) &&
+              std::memcmp(mac, expected_ext, 16) == 0,
+          "extended C-MAC known answer (python cryptography)");
+    check(make_cmac_input(0x84, 0xE8, 0, 0, data, 20, chain, input.data(),
+                          input.size(), length, false) &&
+              aes_cmac(key_bytes, input.data(), length, mac) &&
+              std::memcmp(mac, expected_short, 16) == 0,
+          "short C-MAC known answer (python cryptography)");
   }
 
   for (const bool with_le : {false, true}) {

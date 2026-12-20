@@ -8997,6 +8997,10 @@ requirements:
     parser (tools/test-short-apdu 37 PASS, tools/test-apdu-parser-fuzz ASan/UBSan PASS 262288 inputs),
     CCID route (tools/test-ccid-apdu-route 18/18), all re-run at HEAD bef9029b. T=1 is not used (APDU-level
     CCID).'
+  - 'Agent update 2026-12-20 (status unchanged): extended APDUs in the card manager. tests/unit/short_apdu
+    ISO 7816-4 case matrix (17 cases), tests/unit/scp03_keys extended C-MAC vectors (300 and 1014 bytes), replay,
+    Lc>1022 and 2000-input garbage run under ASan/UBSan; tools/test-scp03-extended-vpcd 4/4 (extended GET STATUS,
+    300-byte command, inconsistent length answers 6700 and keeps the session). Physical run not done.'
   owner: independent reviewer agent 2026-11-30
 - id: DEV-01
   kind: requirement

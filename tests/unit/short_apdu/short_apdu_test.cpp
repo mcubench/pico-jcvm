@@ -6,6 +6,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <vector>
 
 namespace {
 void expect(const bool condition, const char *name) {
@@ -172,5 +173,57 @@ int main() {
              std::memcmp(undersized.data(), response_small.data(), 16) == 0 &&
              small_chain.has_pending(),
          "chain_remaining_below_le_bounded_by_output_capacity");
+  {
+    // ISO 7816-4 5.1 case matrix for the applet / card-manager parser.
+    struct Case {
+      const char *name;
+      std::array<uint8_t, 4> header;
+      std::vector<uint8_t> tail; // bytes after CLA INS P1 P2
+      bool valid;
+      uint16_t lc;
+      int32_t le; // -1: no Le
+      bool extended;
+    };
+    const auto bytes = [](const size_t n) { return std::vector<uint8_t>(n, 0x5a); };
+    const auto cat = [](std::vector<uint8_t> a, const std::vector<uint8_t> &b) {
+      a.insert(a.end(), b.begin(), b.end());
+      return a;
+    };
+    const std::array<uint8_t, 4> h{0x80, 0xf2, 0x00, 0x00};
+    const std::vector<Case> cases{
+        {"case1", h, {}, true, 0, -1, false},
+        {"case2S_le0_is_256", h, {0x00}, true, 0, 256, false},
+        {"case3S", h, cat({0x03}, bytes(3)), true, 3, -1, false},
+        {"case4S", h, cat(cat({0x03}, bytes(3)), {0x10}), true, 3, 16, false},
+        {"case2E_le0000_clamps", h, {0x00, 0x00, 0x00}, true, 0, 32767, true},
+        {"case2E_le0102", h, {0x00, 0x01, 0x02}, true, 0, 258, true},
+        {"case3E", h, cat({0x00, 0x00, 0x02}, bytes(2)), true, 2, -1, true},
+        {"case3E_max_1022", h, cat({0x00, 0x03, 0xfe}, bytes(1022)), true, 1022, -1, true},
+        {"case4E_le0000", h, cat(cat({0x00, 0x00, 0x02}, bytes(2)), {0x00, 0x00}), true, 2, 32767, true},
+        {"case4E_le0010", h, cat(cat({0x00, 0x00, 0x02}, bytes(2)), {0x00, 0x10}), true, 2, 16, true},
+        {"extended_lc0_with_data_invalid", h, cat({0x00, 0x00, 0x00}, bytes(2)), false, 0, 0, false},
+        {"extended_lc1023_invalid", h, cat({0x00, 0x03, 0xff}, bytes(1023)), false, 0, 0, false},
+        {"short_lc0_with_data_invalid", h, cat({0x00}, bytes(1)), false, 0, 0, false},
+        {"case3S_trailing_junk_invalid", h, cat(cat({0x03}, bytes(3)), bytes(2)), false, 0, 0, false},
+        {"case3E_trailing_junk_invalid", h, cat(cat({0x00, 0x00, 0x02}, bytes(2)), bytes(3)), false, 0, 0, false},
+        {"case3E_truncated_invalid", h, cat({0x00, 0x00, 0x05}, bytes(2)), false, 0, 0, false},
+        // Length 7: Lc=2 short (3S) wins over extended reading.
+        {"length7_short_lc2", h, cat({0x02}, bytes(2)), true, 2, -1, false},
+    };
+    for (const Case &c : cases) {
+      std::vector<uint8_t> apdu(c.header.begin(), c.header.end());
+      apdu.insert(apdu.end(), c.tail.begin(), c.tail.end());
+      ShortApduCommand got{};
+      const bool ok = pico_jcvm::parse_applet_apdu(
+          apdu.data(), static_cast<uint16_t>(apdu.size()), got);
+      const bool match =
+          ok == c.valid &&
+          (!ok || (got.incoming_length == c.lc && got.extended == c.extended &&
+                   (c.le < 0 ? !got.has_expected_response_length
+                             : got.has_expected_response_length &&
+                                   got.expected_response_length == c.le)));
+      expect(match, c.name);
+    }
+  }
   return EXIT_SUCCESS;
 }

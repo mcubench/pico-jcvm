@@ -241,7 +241,7 @@ On the RP2350 at 150 MHz, measured on a profiling build: keygen 0.44–0.54 s (5
 | Optional packages absent from the ROM mask | ![Unsupported](https://img.shields.io/badge/unsupported-red) | Imports such as `javacardx.external` are rejected. | Install-time import resolution; no dedicated wrapper. |
 | Logical channels | ![Unsupported](https://img.shields.io/badge/unsupported-red) | Not implemented. | None. |
 | Short APDUs and response chaining | ![Supported](https://img.shields.io/badge/supported-brightgreen) | Standard short command/response path. | Host: `test-short-apdu`, `test-apdu-parser-fuzz`. Emulator: `test-vpcd-session`. Token: every physical wrapper; `test-get-status-le-physical`. |
-| Extended-length APDUs | ![Supported](https://img.shields.io/badge/supported-brightgreen) | Up to 1,022 bytes of command or response data for applets implementing `ExtendedLength`. Each command fits in one CCID XfrBlock. GlobalPlatform management uses short APDUs. | Emulator and token: the Wycheproof RSA signature vectors in `test-asymm-crypto-vpcd` and `test-asymm-crypto-pcsc` use extended APDUs. |
+| Extended-length APDUs | ![Supported](https://img.shields.io/badge/supported-brightgreen) | Up to 1,022 bytes of command or response data for applets implementing `ExtendedLength`. Each command fits in one CCID XfrBlock. The GlobalPlatform card manager also accepts extended commands of up to 1,022 bytes under SCP03 (C-MAC over the extended header). | Emulator and token: the Wycheproof RSA signature vectors in `test-asymm-crypto-vpcd` and `test-asymm-crypto-pcsc` use extended APDUs. |
 | T=1 waiting-time extension | ![Unsupported](https://img.shields.io/badge/unsupported-red) | Not implemented. | None. |
 
 ### Current crypto coverage

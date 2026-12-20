@@ -1,5 +1,6 @@
 #include "sensitive_buffer.hpp"
 #include "scp03.hpp"
+#include "short_apdu.hpp"
 
 #include <array>
 #include <cstring>
@@ -238,8 +239,13 @@ bool scp03_kdf(const uint8_t key[16], uint8_t constant,
 bool make_cmac_input(uint8_t cla, uint8_t ins, uint8_t p1, uint8_t p2,
                      const uint8_t *data, size_t data_length,
                      const uint8_t chaining_value[16], uint8_t *input,
-                     size_t input_capacity, size_t &input_length) noexcept {
-  if (data_length > 255 || input_capacity < 21 + data_length) {
+                     size_t input_capacity, size_t &input_length,
+                     bool extended) noexcept {
+  // The MAC covers the header as sent: Lc+8 in one byte, or 00 Lc1 Lc2.
+  const size_t header = extended ? 23 : 21;
+  if (data_length > (extended ? pico_jcvm::kMaxExtendedApduData - kMacLength
+                              : 247) ||
+      input_capacity < header + data_length) {
     return false;
   }
   std::memcpy(input, chaining_value, 16);
@@ -247,11 +253,18 @@ bool make_cmac_input(uint8_t cla, uint8_t ins, uint8_t p1, uint8_t p2,
   input[17] = ins;
   input[18] = p1;
   input[19] = p2;
-  input[20] = static_cast<uint8_t>(data_length + kMacLength);
-  if (data_length != 0) {
-    std::memcpy(input + 21, data, data_length);
+  const size_t lc = data_length + kMacLength;
+  if (extended) {
+    input[20] = 0x00;
+    input[21] = static_cast<uint8_t>(lc >> 8);
+    input[22] = static_cast<uint8_t>(lc);
+  } else {
+    input[20] = static_cast<uint8_t>(lc);
   }
-  input_length = 21 + data_length;
+  if (data_length != 0) {
+    std::memcpy(input + header, data, data_length);
+  }
+  input_length = header + data_length;
   return true;
 }
 } // namespace
@@ -390,16 +403,17 @@ bool Scp03Session::initializeUpdate(const uint8_t *apdu, size_t apdu_length,
 bool Scp03Session::verifyAndAdvance(uint8_t cla, uint8_t ins, uint8_t p1,
                                     uint8_t p2, const uint8_t *data,
                                     size_t data_length,
-                                    const uint8_t *received_mac) noexcept {
-  if (data_length > 247 || received_mac == nullptr) {
+                                    const uint8_t *received_mac,
+                                    bool extended) noexcept {
+  if (received_mac == nullptr) {
     return false;
   }
-  std::array<uint8_t, 272> input{};
+  std::array<uint8_t, 16 + 7 + pico_jcvm::kMaxExtendedApduData> input{};
   // Holds plaintext command data when C-DECRYPTION is off (CRY-12).
   jcvm::SensitiveBytesGuard input_wipe(input.data(), input.size());
   size_t input_length = 0;
   if (!make_cmac_input(cla, ins, p1, p2, data, data_length, chaining_value_,
-                       input.data(), input.size(), input_length)) {
+                       input.data(), input.size(), input_length, extended)) {
     return false;
   }
   uint8_t mac[16];
@@ -454,7 +468,7 @@ bool Scp03Session::externalAuthenticate(const uint8_t *apdu,
                  expected_host_cryptogram) ||
       constant_time_differs(expected_host_cryptogram, apdu + 5, kMacLength) != 0 ||
       !verifyAndAdvance(apdu[0], apdu[1], apdu[2], apdu[3], apdu + 5,
-                        kMacLength, apdu + 5 + kMacLength)) {
+                        kMacLength, apdu + 5 + kMacLength, false)) {
     // GP: a failed EXTERNAL AUTHENTICATE ends the attempt; the challenge
     // cannot be retried. The failure that reaches the limit locks the card.
     if (isd && failures + 1u >= kAuthenticationFailureLimit) {
@@ -481,22 +495,24 @@ bool Scp03Session::verifyCommand(const uint8_t *apdu, size_t apdu_length,
   wrap_pending_ = false;
   data = nullptr;
   data_length = 0;
-  if (!active_ || apdu == nullptr || apdu_length < 5 + kMacLength ||
-      apdu[0] != 0x84 || apdu[4] < kMacLength) {
+  pico_jcvm::ShortApduCommand parsed;
+  if (!active_ || apdu == nullptr || apdu_length > 0xffff ||
+      apdu[0] != 0x84 ||
+      !pico_jcvm::parse_applet_apdu(apdu, static_cast<uint16_t>(apdu_length),
+                                    parsed) ||
+      parsed.incoming_length < kMacLength) {
     return false;
   }
-  const size_t lc = apdu[4];
-  if (apdu_length != 5 + lc && apdu_length != 6 + lc) {
-    return false;
-  }
-  const size_t body_length = lc - kMacLength;
-  if (!verifyAndAdvance(apdu[0], apdu[1], apdu[2], apdu[3], apdu + 5,
-                        body_length, apdu + 5 + body_length)) {
+  const size_t offset = parsed.data_offset;
+  const size_t body_length = parsed.incoming_length - kMacLength;
+  if (!verifyAndAdvance(apdu[0], apdu[1], apdu[2], apdu[3], apdu + offset,
+                        body_length, apdu + offset + body_length,
+                        parsed.extended)) {
     // GP: a C-MAC verification failure terminates the secure channel.
     reset();
     return false;
   }
-  data = apdu + 5;
+  data = apdu + offset;
   data_length = body_length;
   if ((security_level_ & 0x02) != 0) {
     // Amendment D 6.2.6: the counter advances for every command, with or
@@ -512,7 +528,7 @@ bool Scp03Session::verifyCommand(const uint8_t *apdu, size_t apdu_length,
           aes_block(session_enc_key_, MBEDTLS_AES_ENCRYPT, encryption_counter_,
                     icv);
       if (decrypted) {
-        std::memcpy(command_data_, apdu + 5, body_length);
+        std::memcpy(command_data_, apdu + offset, body_length);
         decrypted = aes_cbc(session_enc_key_, MBEDTLS_AES_DECRYPT, icv,
                             command_data_, body_length);
       }
@@ -582,7 +598,7 @@ void Scp03Session::wrapResponse(uint8_t *response, size_t &response_length,
       data_length = padded;
     }
   }
-  std::array<uint8_t, 16 + 256 + 2> input{};
+  std::array<uint8_t, 16 + pico_jcvm::kMaxExtendedApduData + 2> input{};
   uint8_t mac[16];
   success = success && data_length + kMacLength + 2 <= response_capacity &&
             16 + data_length + 2 <= input.size();

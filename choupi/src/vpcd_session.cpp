@@ -1,5 +1,6 @@
 #include "vpcd_session.hpp"
 #include "../../src/apdu_status.hpp"
+#include "../../src/short_apdu.hpp"
 
 #ifdef PC_VERSION
 
@@ -145,6 +146,16 @@ SessionResult Session::handle_message(const uint8_t *message,
   if (!powered_) {
     append_status(response, 0x6985);
     return SessionResult::Response;
+  }
+
+  if (!selected_ && message_length >= 7 && message_length <= 0xffff &&
+      message[0] == 0x00 && message[1] == 0xa4 && message[4] == 0x00) {
+    pico_jcvm::ShortApduCommand framing{};
+    if (pico_jcvm::parse_applet_apdu(message, static_cast<uint16_t>(message_length),
+                                     framing) && framing.extended) {
+      append_status(response, 0x6700); // SELECT never needs extended length
+      return SessionResult::Response;
+    }
   }
 
   const bool select_default_isd =
