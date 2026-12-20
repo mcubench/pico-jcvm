@@ -217,3 +217,8 @@ provenance_file="${build_dir}/build-provenance.txt"
   fi
 } > "${provenance_file}"
 printf 'BUILD:PROVENANCE path=%s mode=%s\n' "${provenance_file#${repo_root}/}" "${mode}"
+if [[ "${arch}" == arm && "${build_full}" == true ]]; then
+  # INV-03: fail on any built-in Java body not approved in config/inv03-migration.json.
+  python3 "${repo_root}/tools/rom-api-inventory.py" --check --quiet \
+    --json "${build_dir}/rom-api-inventory.json" || die "ROM native-only check failed (INV-03)"
+fi

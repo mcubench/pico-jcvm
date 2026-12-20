@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+# INV03-NATIVE-ONLY emulator regression set (docs/plan_onlynative_inv03_20261220.md).
+# Runs the offline (private emulator socket, no pcscd) suites that exercise
+# built-in API paths touched by the migration and prints one INV03_SUITE line
+# per suite plus a summary. The PC/SC API suite (test-javacardxsec-vpcd,
+# tools/run-api-test) is run separately under the AGENTS.md PC/SC rules.
+# Usage: tools/test-inv03-regression [suite ...]   (default: all)
+set -uo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+export JCVM_PROFILE="${JCVM_PROFILE:-max_crypto}"
+# Some VPCD suites demand the host-access marker; they use the private emulator
+# socket, not the shared pcscd.
+export PICO_JCVM_HOST_USB_ACCESS=1
+stamp="$(date -u +%Y%m%dT%H%M%SZ)"
+log_dir="${repo_root}/artifacts/logs/inv03-regression-${stamp}"
+mkdir -p "${log_dir}"
+
+default_suites=(
+  test-native-index
+  test-sensitive-buffer
+  test-util-compare
+  test-exception-allocation
+  test-exception-field-vpcd
+  test-install-exception-status-vpcd
+  test-nested-faults-vpcd
+  test-jcsystem-transaction-applet
+  test-symm-crypto-vpcd
+  test-asymm-crypto-vpcd
+  test-hmac-vpcd
+  test-cipher-lifecycle-vpcd
+  test-api-crypto-extended-method-vpcd
+  test-pqc-sio-vpcd
+  test-rmi-client-vpcd
+  test-rmi-arrays-vpcd
+  test-rmi-subclass-vpcd
+  test-sio-cross-aid-vpcd
+  test-object-deletion-vpcd
+  test-gp-registry
+  test-gp-delete
+  test-gp-get-data-vpcd
+  test-gp-state-matrix-vpcd
+)
+suites=("$@")
+[[ ${#suites[@]} -gt 0 ]] || suites=("${default_suites[@]}")
+
+# The ROM gate test reads the linked ARM image, so build it first; the build
+# itself fails on an unapproved Java body (ROM_NATIVE_CHECK).
+"${repo_root}/tools/build" arm --profile "${JCVM_PROFILE}" > "${log_dir}/build-arm.log" 2>&1 &&
+  python3 -m unittest -q tests/unit/test_javacard_support.py tests/unit/test_rom_native_check.py \
+    > "${log_dir}/unit.log" 2>&1
+unit_rc=$?
+printf 'INV03_SUITE name=unit rc=%s\n' "${unit_rc}"
+
+passed=0
+failed=0
+[[ ${unit_rc} -eq 0 ]] && passed=$((passed + 1)) || failed=$((failed + 1))
+for suite in "${suites[@]}"; do
+  start=$(date +%s)
+  "${repo_root}/tools/${suite}" > "${log_dir}/${suite}.log" 2>&1
+  rc=$?
+  summary="$(grep -E 'TEST:SUMMARY|total=|pass=' "${log_dir}/${suite}.log" | tail -1 | tr -s ' ' | cut -c1-120)"
+  printf 'INV03_SUITE name=%s rc=%s seconds=%s %s\n' "${suite}" "${rc}" "$(( $(date +%s) - start ))" "${summary}"
+  [[ ${rc} -eq 0 ]] && passed=$((passed + 1)) || failed=$((failed + 1))
+done
+printf 'INV03_REGRESSION:%s passed=%s failed=%s logs=%s\n' \
+  "$([[ ${failed} -eq 0 ]] && echo PASS || echo FAIL)" "${passed}" "${failed}" "${log_dir#${repo_root}/}"
+[[ ${failed} -eq 0 ]]

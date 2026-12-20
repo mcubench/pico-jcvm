@@ -292,9 +292,13 @@ reconnect repeat passed on `683cb68b`).
 
 - [Completed native dispatch changes and validation limits](.agent/archive/2026-12-16-task-dispositions.md#profile-01-cipher-and-util).
 
-- [ ] Finish native API migration. The inventory now checks that the generated
-  ROM filesystem matches its linked ARM payload. There are 338 remaining
-  concrete Java signatures in the checked image (`20261213-0813-linked-rom-inventory`).
+- [ ] Finish native API migration (INV03-NATIVE-ONLY). Plan:
+  [plan_onlynative_inv03_20261220.md](docs/plan_onlynative_inv03_20261220.md).
+  The 2026-12-20 normal ARM inventory (baseline and max_crypto, ROM
+  `a5c12af7…55e1`) has 449 native and 217 concrete Java signatures.
+  `config/inv03-migration.json` lists every approved Java body with phase and
+  category; `./tools/build arm` fails on any other (`ROM_NATIVE_CHECK`).
+  Mark each converted signature `native` there (`20261220-1515-inv03-phase0`).
 
 - [ ] Remove the remaining built-in Java method bodies under INV-03 while preserving CAP linkage and installed object layouts. The 2026-12-04 normal ARM max_crypto inventory found 388 concrete Java signatures outside native dispatch after converting `Util.makeShort` and `Util.getShort`. See `20261204-1734-native-util-short` in [progress.md](progress.md). Convert API behavior to C++ and verify the linked firmware ROM has no executable Java API bodies. The two `java.lang.Object` methods are native (`20261212-1450-native-object`). The four Applet selection methods are also native (`20261212-1503-native-applet-selection`). The five framework no-op constructors are native (`20261212-1514-native-framework-constructors`). Twelve standard exception constructors are native (`20261212-1524-native-standard-exceptions`). BasicService default hooks are native (`20261212-1529-native-basic-service`). Its CLA and INS accessors are native (`20261212-1540-native-basic-service-headers`). The processing-state query is native (`20261212-1545-native-basic-service-state`). The P1 and P2 accessors are native (`20261212-1603-native-basic-service-parameters`). The output-length accessors and status-word getter are native (`20261212-1918-native-basic-service-response-finish`).
   `BasicService.setProcessed` is native and passed the normal-image Service checks (`20261212-2037-basic-service-processed-results`).
@@ -433,11 +437,13 @@ Agent review done (`20261213-2920-ctx01-review-agent`, fresh same-model agent, n
 ### SEC-VAL
 
 - [ ] **SEC-NATIVE-INDEX** (SEC_INV_021, FW-25, 20261216-0755-architecture).
-  Review the APDU global-array assertion in `tools/test-native-index:55–61`.
-  Both local JNI headers report 8/9. The instance receiver scope flag
-  assignment separates the call and conversion. See
-  [architecture §13 V10](docs/SECURITY_ARCHITECTURE.md) for reproduction,
-  digest and limits. No change to firmware, test or ledger in this review.
+  Review the APDU global-array assertion in `tools/test-native-index`.
+  The instance receiver scope flag assignment separated the call and
+  conversion, so both JNI headers reported 8/9. The check now matches per
+  dispatcher case and asserts one conversion per case; both headers pass
+  10/10 and a mutated header (APDU.getBuffer without `globalArrayResult`)
+  fails it (`20261220-1515-inv03-phase0`). Awaits independent review. See
+  [architecture §13 V10](docs/SECURITY_ARCHITECTURE.md).
 
 - [ ] Follow the [security validation plan](docs/security/pico-jcvm_Security_Validation_Plan.md).
   Use the [requirements tracker](security/requirements.yaml), [dashboard](security/DASHBOARD.md),

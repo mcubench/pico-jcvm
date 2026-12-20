@@ -1,0 +1,1966 @@
+{
+ "schema": 1,
+ "description": "INV-03 native-only migration manifest. status: java (approved remaining Java body), native, removed. See docs/plan_onlynative_inv03_20261220.md.",
+ "baseline": {
+  "commit": "6db3779d",
+  "profile": "max_crypto",
+  "rom_sha256": "a5c12af72db32275d646d06ae6854a50f2af37b39f722d584835d6abb2ea55e1",
+  "native": 449,
+  "java": 217
+ },
+ "methods": [
+  {
+   "package": "javacard/framework",
+   "class": "APDUException",
+   "signature": "APDUException/throwIt(S)V",
+   "phase": 1,
+   "category": "exception-factory",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacard/framework",
+   "class": "Applet",
+   "signature": "Applet/install([BSB)V",
+   "phase": 1,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacard/framework",
+   "class": "CardException",
+   "signature": "CardException/throwIt(S)V",
+   "phase": 1,
+   "category": "exception-factory",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacard/framework",
+   "class": "CardRuntimeException",
+   "signature": "CardRuntimeException/throwIt(S)V",
+   "phase": 1,
+   "category": "exception-factory",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacard/framework",
+   "class": "ISOException",
+   "signature": "ISOException/throwIt(S)V",
+   "phase": 1,
+   "category": "exception-factory",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacard/framework",
+   "class": "OwnerPIN",
+   "signature": "OwnerPIN/<init>(BB)V",
+   "phase": 1,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacard/framework",
+   "class": "OwnerPIN",
+   "signature": "OwnerPIN/check([BSB)Z",
+   "phase": 1,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacard/framework",
+   "class": "OwnerPIN",
+   "signature": "OwnerPIN/checkPIN([BSB)Z",
+   "phase": 1,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacard/framework",
+   "class": "OwnerPIN",
+   "signature": "OwnerPIN/reset()V",
+   "phase": 1,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacard/framework",
+   "class": "OwnerPIN",
+   "signature": "OwnerPIN/resetAndUnblock()V",
+   "phase": 1,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacard/framework",
+   "class": "OwnerPIN",
+   "signature": "OwnerPIN/setTriesRemainingForSubclass(B)V",
+   "phase": 1,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacard/framework",
+   "class": "OwnerPIN",
+   "signature": "OwnerPIN/setTryLimitForSubclass(B)V",
+   "phase": 1,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacard/framework",
+   "class": "OwnerPIN",
+   "signature": "OwnerPIN/setValidatedFlag(Z)V",
+   "phase": 1,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacard/framework",
+   "class": "OwnerPIN",
+   "signature": "OwnerPIN/update([BSB)V",
+   "phase": 1,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacard/framework",
+   "class": "OwnerPINBuilder",
+   "signature": "OwnerPINBuilder/buildOwnerPIN(BBB)Ljavacard/framework/PIN;",
+   "phase": 1,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacard/framework",
+   "class": "OwnerPINBuilderProvider",
+   "signature": "OwnerPINBuilderProvider/build(BBB)Ljavacard/framework/PIN;",
+   "phase": 1,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacard/framework",
+   "class": "OwnerPINxBase",
+   "signature": "OwnerPINxBase/<init>(BB)V",
+   "phase": 1,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacard/framework",
+   "class": "OwnerPINxBase",
+   "signature": "OwnerPINxBase/getTryLimit()B",
+   "phase": 1,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacard/framework",
+   "class": "OwnerPINxBase",
+   "signature": "OwnerPINxBase/setTriesRemaining(B)V",
+   "phase": 1,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacard/framework",
+   "class": "OwnerPINxBase",
+   "signature": "OwnerPINxBase/setTryLimit(B)V",
+   "phase": 1,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacard/framework",
+   "class": "OwnerPINxImpl",
+   "signature": "OwnerPINxImpl/<init>(BB)V",
+   "phase": 1,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacard/framework",
+   "class": "PINException",
+   "signature": "PINException/throwIt(S)V",
+   "phase": 1,
+   "category": "exception-factory",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacard/framework",
+   "class": "SystemException",
+   "signature": "SystemException/throwIt(S)V",
+   "phase": 1,
+   "category": "exception-factory",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacard/framework",
+   "class": "TransactionException",
+   "signature": "TransactionException/throwIt(S)V",
+   "phase": 1,
+   "category": "exception-factory",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacard/framework",
+   "class": "UserException",
+   "signature": "UserException/throwIt(S)V",
+   "phase": 1,
+   "category": "exception-factory",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacard/framework",
+   "class": "Util",
+   "signature": "Util/arrayCopy([BS[BSS)S",
+   "phase": 1,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacard/framework",
+   "class": "Util",
+   "signature": "Util/arrayCopyNonAtomic([BS[BSS)S",
+   "phase": 1,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacard/framework/service",
+   "class": "BasicService",
+   "signature": "BasicService/fail(Ljavacard/framework/APDU;S)Z",
+   "phase": 3,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacard/framework/service",
+   "class": "BasicService",
+   "signature": "BasicService/succeed(Ljavacard/framework/APDU;)Z",
+   "phase": 3,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacard/framework/service",
+   "class": "BasicService",
+   "signature": "BasicService/succeedWithStatusWord(Ljavacard/framework/APDU;S)Z",
+   "phase": 3,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacard/framework/service",
+   "class": "Dispatcher",
+   "signature": "Dispatcher/<init>(S)V",
+   "phase": 3,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacard/framework/service",
+   "class": "Dispatcher",
+   "signature": "Dispatcher/addService(Ljavacard/framework/service/Service;B)V",
+   "phase": 3,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacard/framework/service",
+   "class": "Dispatcher",
+   "signature": "Dispatcher/dispatch(Ljavacard/framework/APDU;B)Ljava/lang/Exception;",
+   "phase": 3,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacard/framework/service",
+   "class": "Dispatcher",
+   "signature": "Dispatcher/process(Ljavacard/framework/APDU;)V",
+   "phase": 3,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacard/framework/service",
+   "class": "Dispatcher",
+   "signature": "Dispatcher/removeService(Ljavacard/framework/service/Service;B)V",
+   "phase": 3,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacard/framework/service",
+   "class": "RMIService",
+   "signature": "RMIService/<init>(Ljava/rmi/Remote;)V",
+   "phase": 3,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacard/framework/service",
+   "class": "RMIService",
+   "signature": "RMIService/processCommand(Ljavacard/framework/APDU;)Z",
+   "phase": 3,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacard/framework/service",
+   "class": "RMIService",
+   "signature": "RMIService/setInvokeInstructionByte(B)V",
+   "phase": 3,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacard/framework/service",
+   "class": "ServiceException",
+   "signature": "ServiceException/throwIt(S)V",
+   "phase": 3,
+   "category": "exception-factory",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacard/security",
+   "class": "CryptoException",
+   "signature": "CryptoException/throwIt(S)V",
+   "phase": 2,
+   "category": "exception-factory",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacard/security",
+   "class": "InitializedMessageDigest",
+   "signature": "InitializedMessageDigest/<init>()V",
+   "phase": 2,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacard/security",
+   "class": "InitializedMessageDigest$OneShot",
+   "signature": "InitializedMessageDigest$OneShot/delegate()Ljavacard/security/InitializedMessageDigest;",
+   "phase": 2,
+   "category": "wrapper",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacard/security",
+   "class": "InitializedMessageDigest$OneShot",
+   "signature": "InitializedMessageDigest$OneShot/open(B)Ljavacard/security/InitializedMessageDigest$OneShot;",
+   "phase": 2,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacard/security",
+   "class": "InitializedMessageDigest$OneShot",
+   "signature": "InitializedMessageDigest$OneShot/setInitialDigest([BSS[BSS)V",
+   "phase": 2,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacard/security",
+   "class": "InitializedMessageDigest$OneShot",
+   "signature": "InitializedMessageDigest$OneShot/update([BSS)V",
+   "phase": 2,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacard/security",
+   "class": "KeyBuilder",
+   "signature": "KeyBuilder/buildKeyWithSharedDomain(BBLjavacard/security/Key;Z)Ljavacard/security/Key;",
+   "phase": 2,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacard/security",
+   "class": "MessageDigest$OneShot",
+   "signature": "MessageDigest$OneShot/delegate()Ljavacard/security/MessageDigest;",
+   "phase": 2,
+   "category": "wrapper",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacard/security",
+   "class": "MessageDigest$OneShot",
+   "signature": "MessageDigest$OneShot/open(B)Ljavacard/security/MessageDigest$OneShot;",
+   "phase": 2,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacard/security",
+   "class": "MessageDigest$OneShot",
+   "signature": "MessageDigest$OneShot/update([BSS)V",
+   "phase": 2,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacard/security",
+   "class": "NamedParameterSpec",
+   "signature": "NamedParameterSpec/getName()S",
+   "phase": 2,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacard/security",
+   "class": "RandomData$OneShot",
+   "signature": "RandomData$OneShot/open(B)Ljavacard/security/RandomData$OneShot;",
+   "phase": 2,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacard/security",
+   "class": "RandomDataProvider",
+   "signature": "RandomDataProvider/getInstance(B)Ljavacard/security/RandomData;",
+   "phase": 2,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacard/security",
+   "class": "Signature$OneShot",
+   "signature": "Signature$OneShot/beginVerify([BSS)S",
+   "phase": 2,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacard/security",
+   "class": "Signature$OneShot",
+   "signature": "Signature$OneShot/delegate()Ljavacard/security/Signature;",
+   "phase": 2,
+   "category": "wrapper",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacard/security",
+   "class": "Signature$OneShot",
+   "signature": "Signature$OneShot/open(BBB)Ljavacard/security/Signature$OneShot;",
+   "phase": 2,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacard/security",
+   "class": "Signature$OneShot",
+   "signature": "Signature$OneShot/setInitialDigest([BSS[BSS)V",
+   "phase": 2,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacard/security",
+   "class": "Signature$OneShot",
+   "signature": "Signature$OneShot/sign([BSS[BS[SS)S",
+   "phase": 2,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacard/security",
+   "class": "Signature$OneShot",
+   "signature": "Signature$OneShot/update([BSS)V",
+   "phase": 2,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacard/security",
+   "class": "Signature$OneShot",
+   "signature": "Signature$OneShot/verify([BSS)Z",
+   "phase": 2,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/biometry",
+   "class": "BioBuilder",
+   "signature": "BioBuilder/<init>()V",
+   "phase": 7,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/biometry",
+   "class": "BioBuilder",
+   "signature": "BioBuilder/buildBioTemplate(BB)Ljavacardx/biometry/OwnerBioTemplate;",
+   "phase": 7,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/biometry",
+   "class": "BioBuilder",
+   "signature": "BioBuilder/buildBioTemplate(BB[BB)Ljavacardx/biometry/OwnerBioTemplate;",
+   "phase": 7,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/biometry",
+   "class": "BioException",
+   "signature": "BioException/<init>(S)V",
+   "phase": 7,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/biometry",
+   "class": "BioException",
+   "signature": "BioException/throwIt(S)V",
+   "phase": 7,
+   "category": "exception-factory",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/biometry1toN",
+   "class": "Bio1toNBuilder",
+   "signature": "Bio1toNBuilder/<init>()V",
+   "phase": 7,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/biometry1toN",
+   "class": "Bio1toNBuilder",
+   "signature": "Bio1toNBuilder/buildBioMatcher(SBB)Ljavacardx/biometry1toN/OwnerBioMatcher;",
+   "phase": 7,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/biometry1toN",
+   "class": "Bio1toNBuilder",
+   "signature": "Bio1toNBuilder/buildBioMatcher(SBB[BB)Ljavacardx/biometry1toN/OwnerBioMatcher;",
+   "phase": 7,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/biometry1toN",
+   "class": "Bio1toNBuilder",
+   "signature": "Bio1toNBuilder/buildBioTemplateData(B)Ljavacardx/biometry1toN/OwnerBioTemplateData;",
+   "phase": 7,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/biometry1toN",
+   "class": "Bio1toNBuilder",
+   "signature": "Bio1toNBuilder/buildBioTemplateData(B[B)Ljavacardx/biometry1toN/OwnerBioTemplateData;",
+   "phase": 7,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/biometry1toN",
+   "class": "Bio1toNException",
+   "signature": "Bio1toNException/<init>(S)V",
+   "phase": 7,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/biometry1toN",
+   "class": "Bio1toNException",
+   "signature": "Bio1toNException/throwIt(S)V",
+   "phase": 7,
+   "category": "exception-factory",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/crypto",
+   "class": "Cipher$OneShot",
+   "signature": "Cipher$OneShot/delegate()Ljavacardx/crypto/Cipher;",
+   "phase": 2,
+   "category": "wrapper",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/crypto",
+   "class": "Cipher$OneShot",
+   "signature": "Cipher$OneShot/open(BB)Ljavacardx/crypto/Cipher$OneShot;",
+   "phase": 2,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/crypto",
+   "class": "Cipher$OneShot",
+   "signature": "Cipher$OneShot/update([BSS[BS)S",
+   "phase": 2,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/external",
+   "class": "ExternalException",
+   "signature": "ExternalException/<init>(S)V",
+   "phase": 7,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/external",
+   "class": "ExternalException",
+   "signature": "ExternalException/throwIt(S)V",
+   "phase": 7,
+   "category": "exception-factory",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/external",
+   "class": "Memory",
+   "signature": "Memory/getMemoryAccessInstance(B[SS)Ljavacardx/external/MemoryAccess;",
+   "phase": 7,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/math",
+   "class": "BCDUtil",
+   "signature": "BCDUtil/convertToBCD([BSS[BS)S",
+   "phase": 4,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/math",
+   "class": "BCDUtil",
+   "signature": "BCDUtil/convertToHex([BSS[BS)S",
+   "phase": 4,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/math",
+   "class": "BigNumber",
+   "signature": "BigNumber/<init>(S)V",
+   "phase": 4,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/math",
+   "class": "BigNumber",
+   "signature": "BigNumber/add([BSSB)V",
+   "phase": 4,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/math",
+   "class": "BigNumber",
+   "signature": "BigNumber/compareTo(Ljavacardx/framework/math/BigNumber;)B",
+   "phase": 4,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/math",
+   "class": "BigNumber",
+   "signature": "BigNumber/compareTo([BSSB)B",
+   "phase": 4,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/math",
+   "class": "BigNumber",
+   "signature": "BigNumber/getByteLength(B)S",
+   "phase": 4,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/math",
+   "class": "BigNumber",
+   "signature": "BigNumber/init([BSSB)V",
+   "phase": 4,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/math",
+   "class": "BigNumber",
+   "signature": "BigNumber/multiply([BSSB)V",
+   "phase": 4,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/math",
+   "class": "BigNumber",
+   "signature": "BigNumber/reset()V",
+   "phase": 4,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/math",
+   "class": "BigNumber",
+   "signature": "BigNumber/setMaximum([BSSB)V",
+   "phase": 4,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/math",
+   "class": "BigNumber",
+   "signature": "BigNumber/subtract([BSSB)V",
+   "phase": 4,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/math",
+   "class": "BigNumber",
+   "signature": "BigNumber/toBytes([BSSB)V",
+   "phase": 4,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/math",
+   "class": "ParityBit",
+   "signature": "ParityBit/set([BSSZ)V",
+   "phase": 4,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/string",
+   "class": "StringException",
+   "signature": "StringException/throwIt(S)V",
+   "phase": 5,
+   "category": "exception-factory",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/string",
+   "class": "StringUtil",
+   "signature": "StringUtil/check([BSS)Z",
+   "phase": 5,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/string",
+   "class": "StringUtil",
+   "signature": "StringUtil/codePointAt([BSSS[BS)S",
+   "phase": 5,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/string",
+   "class": "StringUtil",
+   "signature": "StringUtil/codePointBefore([BSSS[BS)S",
+   "phase": 5,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/string",
+   "class": "StringUtil",
+   "signature": "StringUtil/codePointCount([BSS)S",
+   "phase": 5,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/string",
+   "class": "StringUtil",
+   "signature": "StringUtil/compare(Z[BSS[BSS)S",
+   "phase": 5,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/string",
+   "class": "StringUtil",
+   "signature": "StringUtil/convertFrom([BSS[BSB)S",
+   "phase": 5,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/string",
+   "class": "StringUtil",
+   "signature": "StringUtil/convertTo([BSS[BSB)S",
+   "phase": 5,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/string",
+   "class": "StringUtil",
+   "signature": "StringUtil/endsWith([BSS[BSSS)Z",
+   "phase": 5,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/string",
+   "class": "StringUtil",
+   "signature": "StringUtil/indexOf([BSS[BSS)S",
+   "phase": 5,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/string",
+   "class": "StringUtil",
+   "signature": "StringUtil/offsetByCodePoints([BSSSS)S",
+   "phase": 5,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/string",
+   "class": "StringUtil",
+   "signature": "StringUtil/parseBoolean([BSS)Z",
+   "phase": 5,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/string",
+   "class": "StringUtil",
+   "signature": "StringUtil/parseLongInteger([BSS[SS)S",
+   "phase": 5,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/string",
+   "class": "StringUtil",
+   "signature": "StringUtil/parseShortInteger([BSS)S",
+   "phase": 5,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/string",
+   "class": "StringUtil",
+   "signature": "StringUtil/replace([BSS[BSS[BSS[BS)S",
+   "phase": 5,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/string",
+   "class": "StringUtil",
+   "signature": "StringUtil/startsWith([BSS[BSSS)Z",
+   "phase": 5,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/string",
+   "class": "StringUtil",
+   "signature": "StringUtil/substring([BSSSS[BS)S",
+   "phase": 5,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/string",
+   "class": "StringUtil",
+   "signature": "StringUtil/toLowerCase([BSS[BS)S",
+   "phase": 5,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/string",
+   "class": "StringUtil",
+   "signature": "StringUtil/toUpperCase([BSS[BS)S",
+   "phase": 5,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/string",
+   "class": "StringUtil",
+   "signature": "StringUtil/trim([BSS[BS)S",
+   "phase": 5,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/string",
+   "class": "StringUtil",
+   "signature": "StringUtil/valueOf(S[BS)S",
+   "phase": 5,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/string",
+   "class": "StringUtil",
+   "signature": "StringUtil/valueOf(Z[BS)S",
+   "phase": 5,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/string",
+   "class": "StringUtil",
+   "signature": "StringUtil/valueOf([S[BS)S",
+   "phase": 5,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/tlv",
+   "class": "BERTLV",
+   "signature": "BERTLV/getInstance([BSS)Ljavacardx/framework/tlv/BERTLV;",
+   "phase": 6,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/tlv",
+   "class": "BERTLV",
+   "signature": "BERTLV/getLength()S",
+   "phase": 6,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/tlv",
+   "class": "BERTLV",
+   "signature": "BERTLV/getLength([BS)S",
+   "phase": 6,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/tlv",
+   "class": "BERTLV",
+   "signature": "BERTLV/getTag()Ljavacardx/framework/tlv/BERTag;",
+   "phase": 6,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/tlv",
+   "class": "BERTLV",
+   "signature": "BERTLV/getTag([BS[BS)S",
+   "phase": 6,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/tlv",
+   "class": "BERTLV",
+   "signature": "BERTLV/size()S",
+   "phase": 6,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/tlv",
+   "class": "BERTLV",
+   "signature": "BERTLV/toBytes([BS)S",
+   "phase": 6,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/tlv",
+   "class": "BERTLV",
+   "signature": "BERTLV/verifyFormat([BSS)Z",
+   "phase": 6,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/tlv",
+   "class": "BERTLV",
+   "signature": "BERTLV/verifyFormatInternal([BSS)S",
+   "phase": 6,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/tlv",
+   "class": "BERTag",
+   "signature": "BERTag/equals(Ljava/lang/Object;)Z",
+   "phase": 6,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/tlv",
+   "class": "BERTag",
+   "signature": "BERTag/equals(Ljavacardx/framework/tlv/BERTag;)Z",
+   "phase": 6,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/tlv",
+   "class": "BERTag",
+   "signature": "BERTag/getInstance([BS)Ljavacardx/framework/tlv/BERTag;",
+   "phase": 6,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/tlv",
+   "class": "BERTag",
+   "signature": "BERTag/isConstructed()Z",
+   "phase": 6,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/tlv",
+   "class": "BERTag",
+   "signature": "BERTag/isConstructed([BS)Z",
+   "phase": 6,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/tlv",
+   "class": "BERTag",
+   "signature": "BERTag/size()B",
+   "phase": 6,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/tlv",
+   "class": "BERTag",
+   "signature": "BERTag/size([BS)B",
+   "phase": 6,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/tlv",
+   "class": "BERTag",
+   "signature": "BERTag/tagClass()B",
+   "phase": 6,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/tlv",
+   "class": "BERTag",
+   "signature": "BERTag/tagClass([BS)B",
+   "phase": 6,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/tlv",
+   "class": "BERTag",
+   "signature": "BERTag/tagNumber()S",
+   "phase": 6,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/tlv",
+   "class": "BERTag",
+   "signature": "BERTag/tagNumber([BS)S",
+   "phase": 6,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/tlv",
+   "class": "BERTag",
+   "signature": "BERTag/toBytes(SZS[BS)S",
+   "phase": 6,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/tlv",
+   "class": "BERTag",
+   "signature": "BERTag/toBytes([BS)S",
+   "phase": 6,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/tlv",
+   "class": "BERTag",
+   "signature": "BERTag/verifyFormat([BS)Z",
+   "phase": 6,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/tlv",
+   "class": "ConstructedBERTLV",
+   "signature": "ConstructedBERTLV/append(Ljavacardx/framework/tlv/BERTLV;)S",
+   "phase": 6,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/tlv",
+   "class": "ConstructedBERTLV",
+   "signature": "ConstructedBERTLV/append([BS[BS)S",
+   "phase": 6,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/tlv",
+   "class": "ConstructedBERTLV",
+   "signature": "ConstructedBERTLV/delete(Ljavacardx/framework/tlv/BERTLV;S)S",
+   "phase": 6,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/tlv",
+   "class": "ConstructedBERTLV",
+   "signature": "ConstructedBERTLV/find(Ljavacardx/framework/tlv/BERTag;)Ljavacardx/framework/tlv/BERTLV;",
+   "phase": 6,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/tlv",
+   "class": "ConstructedBERTLV",
+   "signature": "ConstructedBERTLV/find([BS[BS)S",
+   "phase": 6,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/tlv",
+   "class": "ConstructedBERTLV",
+   "signature": "ConstructedBERTLV/findInternal([BSS[BSS)S",
+   "phase": 6,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/tlv",
+   "class": "ConstructedBERTLV",
+   "signature": "ConstructedBERTLV/findNext(Ljavacardx/framework/tlv/BERTag;Ljavacardx/framework/tlv/BERTLV;S)Ljavacardx/framework/tlv/BERTLV;",
+   "phase": 6,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/tlv",
+   "class": "ConstructedBERTLV",
+   "signature": "ConstructedBERTLV/findNext([BSS[BS)S",
+   "phase": 6,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/tlv",
+   "class": "ConstructedBERTLV",
+   "signature": "ConstructedBERTLV/init(Ljavacardx/framework/tlv/ConstructedBERTag;Ljavacardx/framework/tlv/BERTLV;)S",
+   "phase": 6,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/tlv",
+   "class": "ConstructedBERTLV",
+   "signature": "ConstructedBERTLV/init(Ljavacardx/framework/tlv/ConstructedBERTag;[BSS)S",
+   "phase": 6,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/tlv",
+   "class": "ConstructedBERTLV",
+   "signature": "ConstructedBERTLV/init([BSS)S",
+   "phase": 6,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/tlv",
+   "class": "ConstructedBERTag",
+   "signature": "ConstructedBERTag/init(BS)V",
+   "phase": 6,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/tlv",
+   "class": "ConstructedBERTag",
+   "signature": "ConstructedBERTag/init([BS)V",
+   "phase": 6,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/tlv",
+   "class": "PrimitiveBERTLV",
+   "signature": "PrimitiveBERTLV/appendValue([BSS)S",
+   "phase": 6,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/tlv",
+   "class": "PrimitiveBERTLV",
+   "signature": "PrimitiveBERTLV/appendValue([BS[BSS)S",
+   "phase": 6,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/tlv",
+   "class": "PrimitiveBERTLV",
+   "signature": "PrimitiveBERTLV/getValue([BS)S",
+   "phase": 6,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/tlv",
+   "class": "PrimitiveBERTLV",
+   "signature": "PrimitiveBERTLV/getValueOffset([BS)S",
+   "phase": 6,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/tlv",
+   "class": "PrimitiveBERTLV",
+   "signature": "PrimitiveBERTLV/init(Ljavacardx/framework/tlv/PrimitiveBERTag;[BSS)S",
+   "phase": 6,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/tlv",
+   "class": "PrimitiveBERTLV",
+   "signature": "PrimitiveBERTLV/init([BSS)S",
+   "phase": 6,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/tlv",
+   "class": "PrimitiveBERTLV",
+   "signature": "PrimitiveBERTLV/replaceValue([BSS)S",
+   "phase": 6,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/tlv",
+   "class": "PrimitiveBERTLV",
+   "signature": "PrimitiveBERTLV/setValue([BSSB)S",
+   "phase": 6,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/tlv",
+   "class": "PrimitiveBERTLV",
+   "signature": "PrimitiveBERTLV/sharedValueInit([BSS)V",
+   "phase": 6,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/tlv",
+   "class": "PrimitiveBERTLV",
+   "signature": "PrimitiveBERTLV/toBytes([BS[BSS[BS)S",
+   "phase": 6,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/tlv",
+   "class": "PrimitiveBERTag",
+   "signature": "PrimitiveBERTag/init(BS)V",
+   "phase": 6,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/tlv",
+   "class": "PrimitiveBERTag",
+   "signature": "PrimitiveBERTag/init([BS)V",
+   "phase": 6,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/tlv",
+   "class": "TLVException",
+   "signature": "TLVException/throwIt(S)V",
+   "phase": 6,
+   "category": "exception-factory",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/util",
+   "class": "ArrayLogic",
+   "signature": "ArrayLogic/copyPrimitiveArrayRangeAtomic(Ljava/lang/Object;SSLjava/lang/Object;S)S",
+   "phase": 4,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/util",
+   "class": "ArrayLogic",
+   "signature": "ArrayLogic/copyPrimitiveArrayRangeNonAtomic(Ljava/lang/Object;SSLjava/lang/Object;S)S",
+   "phase": 4,
+   "category": "unavailable-package",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "javacardx/framework/util",
+   "class": "UtilException",
+   "signature": "UtilException/throwIt(S)V",
+   "phase": 4,
+   "category": "exception-factory",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "org/globalplatform",
+   "class": "GPSystem",
+   "signature": "GPSystem/<init>()V",
+   "phase": 8,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "org/globalplatform",
+   "class": "GPSystem",
+   "signature": "GPSystem/getCVM(B)Lorg/globalplatform/CVM;",
+   "phase": 8,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "org/globalplatform",
+   "class": "GPSystem",
+   "signature": "GPSystem/getCardContentState()B",
+   "phase": 8,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "org/globalplatform",
+   "class": "GPSystem",
+   "signature": "GPSystem/getCardState()B",
+   "phase": 8,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "org/globalplatform",
+   "class": "GPSystem",
+   "signature": "GPSystem/getRegistryEntry(Ljavacard/framework/AID;)Lorg/globalplatform/GPRegistryEntry;",
+   "phase": 8,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "org/globalplatform",
+   "class": "GPSystem",
+   "signature": "GPSystem/getSecureChannel()Lorg/globalplatform/SecureChannel;",
+   "phase": 8,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "org/globalplatform",
+   "class": "GPSystem",
+   "signature": "GPSystem/getService(Ljavacard/framework/AID;S)Lorg/globalplatform/GlobalService;",
+   "phase": 8,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "org/globalplatform",
+   "class": "GPSystem",
+   "signature": "GPSystem/lockCard()Z",
+   "phase": 8,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "org/globalplatform",
+   "class": "GPSystem",
+   "signature": "GPSystem/setATRHistBytes([BSB)Z",
+   "phase": 8,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "org/globalplatform",
+   "class": "GPSystem",
+   "signature": "GPSystem/setCardContentState(B)Z",
+   "phase": 8,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "org/globalplatform",
+   "class": "GPSystem",
+   "signature": "GPSystem/terminateCard()Z",
+   "phase": 8,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "org/globalplatform",
+   "class": "PlateformeGlobale",
+   "signature": "PlateformeGlobale/<init>()V",
+   "phase": 8,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "org/globalplatform",
+   "class": "PlateformeGlobale",
+   "signature": "PlateformeGlobale/addUniquelyRegisteredServiceName(SS)Z",
+   "phase": 8,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "org/globalplatform",
+   "class": "PlateformeGlobale",
+   "signature": "PlateformeGlobale/find_by_AID(Ljavacard/framework/AID;)S",
+   "phase": 8,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "org/globalplatform",
+   "class": "PlateformeGlobale",
+   "signature": "PlateformeGlobale/find_uniquely_registered_family_member(B)S",
+   "phase": 8,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "org/globalplatform",
+   "class": "PlateformeGlobale",
+   "signature": "PlateformeGlobale/getInstance()Lorg/globalplatform/PlateformeGlobale;",
+   "phase": 8,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "org/globalplatform",
+   "class": "PlateformeGlobale",
+   "signature": "PlateformeGlobale/getShareableInterfaceObject(Ljavacard/framework/AID;B)Ljavacard/framework/Shareable;",
+   "phase": 8,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "org/globalplatform",
+   "class": "PlateformeGlobale",
+   "signature": "PlateformeGlobale/get_CardLifeCycleState()B",
+   "phase": 8,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "org/globalplatform",
+   "class": "PlateformeGlobale",
+   "signature": "PlateformeGlobale/get_by_index(S)Lorg/globalplatform/entity_file;",
+   "phase": 8,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "org/globalplatform",
+   "class": "PlateformeGlobale",
+   "signature": "PlateformeGlobale/isRegistered(SS)Z",
+   "phase": 8,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "org/globalplatform",
+   "class": "PlateformeGlobale",
+   "signature": "PlateformeGlobale/isRegisteredUniquely(S)S",
+   "phase": 8,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "org/globalplatform",
+   "class": "PlateformeGlobale",
+   "signature": "PlateformeGlobale/process_command_APDU([B)[B",
+   "phase": 8,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "org/globalplatform",
+   "class": "PlateformeGlobale",
+   "signature": "PlateformeGlobale/read_APDU_byte_field(B)I",
+   "phase": 8,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "org/globalplatform",
+   "class": "PlateformeGlobale",
+   "signature": "PlateformeGlobale/read_APDU_short_field(BB)I",
+   "phase": 8,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "org/globalplatform",
+   "class": "PlateformeGlobale",
+   "signature": "PlateformeGlobale/removeUniquelyRegisteredServiceName(SS)Z",
+   "phase": 8,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "org/globalplatform",
+   "class": "PlateformeGlobale$UniquelyRegistered",
+   "signature": "PlateformeGlobale$UniquelyRegistered/<init>(Lorg/globalplatform/PlateformeGlobale;)V",
+   "phase": 8,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "org/globalplatform",
+   "class": "PlateformeGlobale$UniquelyRegistered",
+   "signature": "PlateformeGlobale$UniquelyRegistered/<init>(Lorg/globalplatform/PlateformeGlobale;Lorg/globalplatform/PlateformeGlobale$1;)V",
+   "phase": 8,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "org/globalplatform",
+   "class": "PlateformeGlobale$command_APDU",
+   "signature": "PlateformeGlobale$command_APDU/<init>(Lorg/globalplatform/PlateformeGlobale;)V",
+   "phase": 8,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "org/globalplatform",
+   "class": "PlateformeGlobale$command_APDU",
+   "signature": "PlateformeGlobale$command_APDU/<init>(Lorg/globalplatform/PlateformeGlobale;Lorg/globalplatform/PlateformeGlobale$1;)V",
+   "phase": 8,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "org/globalplatform",
+   "class": "PlateformeGlobale$response_APDU",
+   "signature": "PlateformeGlobale$response_APDU/<init>(Lorg/globalplatform/PlateformeGlobale;)V",
+   "phase": 8,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "org/globalplatform",
+   "class": "entity_file",
+   "signature": "entity_file/<init>()V",
+   "phase": 8,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "org/globalplatform",
+   "class": "entity_file",
+   "signature": "entity_file/changeLifeCycleState(B)V",
+   "phase": 8,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "org/globalplatform",
+   "class": "entity_file",
+   "signature": "entity_file/deregisterService(S)V",
+   "phase": 8,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "org/globalplatform",
+   "class": "entity_file",
+   "signature": "entity_file/getAID()Ljavacard/framework/AID;",
+   "phase": 8,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "org/globalplatform",
+   "class": "entity_file",
+   "signature": "entity_file/getCardState()B",
+   "phase": 8,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "org/globalplatform",
+   "class": "entity_file",
+   "signature": "entity_file/getPrivileges([BS)S",
+   "phase": 8,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "org/globalplatform",
+   "class": "entity_file",
+   "signature": "entity_file/getRegistryEntry(Ljavacard/framework/AID;)Lorg/globalplatform/GPRegistryEntry;",
+   "phase": 8,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "org/globalplatform",
+   "class": "entity_file",
+   "signature": "entity_file/getService(Ljavacard/framework/AID;S)Lorg/globalplatform/GlobalService;",
+   "phase": 8,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "org/globalplatform",
+   "class": "entity_file",
+   "signature": "entity_file/getState()B",
+   "phase": 8,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "org/globalplatform",
+   "class": "entity_file",
+   "signature": "entity_file/isAssociated(Ljavacard/framework/AID;)Z",
+   "phase": 8,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "org/globalplatform",
+   "class": "entity_file",
+   "signature": "entity_file/isPrivileged(B)Z",
+   "phase": 8,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "org/globalplatform",
+   "class": "entity_file",
+   "signature": "entity_file/registerService(S)V",
+   "phase": 8,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "org/globalplatform",
+   "class": "entity_file",
+   "signature": "entity_file/setCardLifeCycleState(B)Z",
+   "phase": 8,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "org/globalplatform",
+   "class": "entity_file",
+   "signature": "entity_file/setState(B)Z",
+   "phase": 8,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "org/globalplatform",
+   "class": "globalServiceProvider",
+   "signature": "globalServiceProvider/<init>()V",
+   "phase": 8,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "org/globalplatform",
+   "class": "globalServiceProvider",
+   "signature": "globalServiceProvider/getServiceInterface(Lorg/globalplatform/GPRegistryEntry;S[BSS)Ljavacard/framework/Shareable;",
+   "phase": 8,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "org/globalplatform",
+   "class": "globalServiceProvider$services",
+   "signature": "globalServiceProvider$services/<init>(Lorg/globalplatform/globalServiceProvider;)V",
+   "phase": 8,
+   "category": "functional",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "pico/jcvm/boot",
+   "class": "VmBootstrap",
+   "signature": "VmBootstrap/<init>()V",
+   "phase": 9,
+   "category": "internal-bootstrap",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "pico/jcvm/boot",
+   "class": "VmBootstrap",
+   "signature": "VmBootstrap/enterVpcdInstallerContext()V",
+   "phase": 9,
+   "category": "internal-bootstrap",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "pico/jcvm/boot",
+   "class": "VmBootstrap",
+   "signature": "VmBootstrap/initializeCardRegistry()V",
+   "phase": 9,
+   "category": "internal-bootstrap",
+   "status": "java",
+   "evidence": null
+  },
+  {
+   "package": "pico/jcvm/runtime",
+   "class": "SecureRandomBridge",
+   "signature": "SecureRandomBridge/<init>()V",
+   "phase": 9,
+   "category": "internal-bootstrap",
+   "status": "java",
+   "evidence": null
+  }
+ ]
+}

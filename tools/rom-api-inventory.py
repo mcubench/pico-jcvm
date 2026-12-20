@@ -1,14 +1,23 @@
 #!/usr/bin/env python3
 """Inventory generated ARM ROM methods and check the linked ROM payload."""
 
+import argparse
 from collections import Counter
 import hashlib
+import json
 from pathlib import Path
 import re
 import subprocess
 from tempfile import TemporaryDirectory
 
 repo = Path(__file__).resolve().parents[1]
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--json", type=Path, help="write the classified inventory as JSON")
+parser.add_argument("--check", action="store_true",
+                    help="fail unless the Java signatures match config/inv03-migration.json (INV-03)")
+parser.add_argument("--manifest", type=Path, default=repo / "config/inv03-migration.json")
+parser.add_argument("--quiet", action="store_true", help="print only the summary")
+args = parser.parse_args()
 build = repo / "build"
 root = build / "choupi-pc"
 arm = build / "arm"
@@ -71,11 +80,55 @@ for line in header.decode().splitlines():
     java.discard(key)
 cases = len(re.findall(rb"^    case ", header, re.M))
 assert len(native) == cases, (len(native), cases)
-print(f"Linked ROM filesystem SHA-256: {hashlib.sha256(generated_rom).hexdigest()}")
+rom_sha256 = hashlib.sha256(generated_rom).hexdigest()
+profile = next(
+    (line.split('"')[1] for line in (build / "javacard-support/javacard-support.h").read_text().splitlines()
+     if line.startswith("#define JC_SUPPORT_PROFILE ")), "unknown")
+firmware_sha256 = hashlib.sha256(firmware).hexdigest()
+print(f"Profile: {profile}")
+print(f"Linked ROM filesystem SHA-256: {rom_sha256}")
 print(f"Native signatures: {cases}")
 print(f"Remaining concrete Java signatures: {len(java)}")
-for package, count in sorted(Counter(key[0] for key in java).items()):
-    print(f"{count:3} {package}")
-print()
-for key in sorted(java):
-    print(" | ".join(key))
+if not args.quiet:
+    for package, count in sorted(Counter(key[0] for key in java).items()):
+        print(f"{count:3} {package}")
+    print()
+    for key in sorted(java):
+        print(" | ".join(key))
+
+manifest = json.loads(args.manifest.read_text()) if args.manifest.exists() else {"methods": []}
+entries = {(m["package"], m["class"], m["signature"]): m for m in manifest["methods"]}
+if args.json:
+    records = []
+    for key in sorted(all_jca):
+        entry = entries.get(key, {})
+        kind = "native" if key in native else "java" if key in java else "abstract"
+        if kind == "abstract" and not entry:
+            continue
+        records.append({"package": key[0], "class": key[1], "signature": key[2],
+                        "implementation": kind,
+                        "phase": entry.get("phase"), "category": entry.get("category"),
+                        "status": entry.get("status"), "evidence": entry.get("evidence")})
+    args.json.write_text(json.dumps({
+        "profile": profile, "rom_sha256": rom_sha256, "firmware_sha256": firmware_sha256,
+        "native": cases, "java": len(java), "methods": records}, indent=1) + "\n")
+if args.check:
+    # INV-03 gate: every remaining Java body must be an approved manifest entry,
+    # and every entry marked native must have a native binding in this image.
+    errors = []
+    for key in sorted(java):
+        if entries.get(key, {}).get("status") != "java":
+            errors.append("unapproved Java body: " + " | ".join(key))
+    for key, entry in sorted(entries.items()):
+        if entry["status"] == "java" and key not in java:
+            errors.append("manifest lists Java but image differs (update status): " + " | ".join(key))
+        if entry["status"] == "native" and key not in native:
+            errors.append("manifest lists native but image lacks binding: " + " | ".join(key))
+        if entry["status"] == "removed" and key in all_jca:
+            errors.append("manifest lists removed but method still present: " + " | ".join(key))
+    for error in errors:
+        print("ROM_NATIVE_CHECK:ERROR " + error)
+    print(f"java_implementation_methods={len(java)}")
+    print(f"ROM_NATIVE_CHECK:{'FAIL' if errors else 'PASS'} profile={profile} errors={len(errors)}")
+    if errors:
+        raise SystemExit(1)

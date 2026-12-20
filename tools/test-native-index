@@ -52,8 +52,18 @@ check(transient_calls == expected_transient_calls,
       "RuntimeBridge and JCSystem array factories keep transient registration")
 check(jni.count("heap.addTransientArrayResult") == len(transient_calls),
       "other native array results use ordinary registration")
-global_array_calls = set(re.findall(
-    r"auto ret = (\w+)\([^;]*\);\s+auto retRef = Heap::globalArrayResult", jni))
+# Per dispatcher case: the native called and whether its result goes through
+# Heap::globalArrayResult. Instance natives close their receiver scope between
+# the call and the conversion, so match within the case, not adjacent lines.
+case_blocks = re.split(r"^\s*case [\w$]+: \{", jni, flags=re.MULTILINE)[1:]
+global_array_calls = set()
+for block in case_blocks:
+    if "Heap::globalArrayResult" not in block:
+        continue
+    call = re.search(r"auto ret = (\w+)\(", block)
+    global_array_calls.add(call.group(1) if call else "<unparsed>")
+check(jni.count("Heap::globalArrayResult") == len(global_array_calls),
+      "each global array conversion belongs to one dispatcher case")
 check(global_array_calls == {
     "runtime_RuntimeBridge_getAPDUBuffer", "javacard_framework_APDU_getBuffer",
     "javacard_framework_APDU_getCurrentAPDUBuffer",
