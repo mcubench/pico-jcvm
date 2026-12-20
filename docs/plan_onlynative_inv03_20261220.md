@@ -2,7 +2,10 @@
 
 Proposed 2026-12-20. Baseline commit `6db3779d` on `migration/monorepo`.
 The [product specification](../SPEC.md) and [security invariants](../SEC_SPEC.md)
-govern this work. This plan tracks the [existing INV-03 gap](../TODO.md#L299).
+govern this work. This plan tracks the two existing INV-03 entries in
+[TODO.md](../TODO.md), "Finish native API migration" and "Remove the
+remaining built-in Java method bodies". Their counts (338 and 388) predate
+the current inventory and are refreshed in Phase 0.
 
 ## Goal and scope
 
@@ -29,7 +32,10 @@ instructions. Host-side Java tools and build-time declarations may remain.
 ## Baseline and sequence
 
 Reproduce the inventory from the repository root, using the same profile
-for generation and linking. Repeat for `baseline` before changing code.
+for generation and linking. `tools/build` regenerates the shared
+`build/choupi-pc` ROM outputs for the selected profile, so run the inventory
+straight after each build. Repeat with `--profile baseline` before changing
+code.
 
 ```sh
 ./tools/build arm --profile max_crypto
@@ -72,8 +78,16 @@ count depends on which internal methods can be retired safely.
 - Record passing and failing PC and hardware tests, firmware and ROM sizes,
   RAM use and available heap. Capture package exports, method tokens and
   object layouts for later comparisons.
-- Resolve the known [SEC-NATIVE-INDEX discrepancy](../TODO.md#L435) in the
-  generated APDU global-array check. Preserve its semantic assertion.
+- Resolve the known SEC-NATIVE-INDEX discrepancy (see
+  [TODO.md](../TODO.md), Security validation) in the generated APDU
+  global-array check. Preserve its semantic assertion.
+- Replace the stale counts in both TODO.md INV-03 entries with the
+  Phase 0 inventory.
+- Record two design prerequisites before the dependent batches start:
+  the shared runtime-owned exception instance used by every `throwIt`
+  (`Heap::addRuntimeException`, needed by Phases 1–3 and 7), and native
+  re-entry into overridable bytecode methods (needed by Phase 3). Earlier
+  slices left these methods in Java because neither mechanism exists.
 - Fail the build on any new unapproved Java signature. Compare signature
   sets per profile so one removal cannot conceal a new implementation.
   Remove entries as each batch passes validation.
@@ -91,15 +105,23 @@ count depends on which internal methods can be retired safely.
 
 ### Phase 1 — Core framework
 
-Start with the eight exception factories, then `Util.arrayCopy` and
-`Util.arrayCopyNonAtomic`, `Applet.install` and the 16 OwnerPIN-related
-methods. Test exception reasons, catch behavior, overlapping copies,
-persistent and transient destinations, transaction aborts and applet context.
+Start with the eight `throwIt` exception factories once the shared
+exception-instance design exists. Each `throwIt` must reuse the one
+runtime-owned instance rather than allocate. `Applet.install` depends on
+the same design through `ISOException.throwIt`. Then convert
+`Util.arrayCopy` and `Util.arrayCopyNonAtomic`, and the 16 OwnerPIN-related
+methods (`OwnerPIN` 9, `OwnerPINxBase` 4, `OwnerPINxImpl`, `OwnerPINBuilder`
+and `OwnerPINBuilderProvider`). Test exception reasons, catch behavior,
+overlapping copies, persistent and transient destinations, transaction
+aborts and applet context.
 
 Preserve INV-14 atomicity and recovery. Non-atomic copies bypass transaction
 handling. Keep OwnerPIN retry, validated and blocking state outside
 transactions. Charge the retry durably before any comparison result becomes
 observable. Distinguish administrative OwnerPINx operations from retry state.
+The OwnerPIN retry and update paths and the persistent `Util.arrayCopy` path
+need the PERSIST suite on fresh state on an identified normal `max_crypto`
+token, plus profiling `sync_bytes` and `journal_bytes`.
 
 ### Phase 2 — Security and cryptographic APIs
 
@@ -107,26 +129,56 @@ Cover the 20 `javacard.security` and three `javacardx.crypto` signatures.
 Review digest, signature, random and cipher OneShot lifecycles, key building,
 parameter names, provider calls, constructors and exception paths. Reuse
 native state and vetted backends. Test initialization, reset, close, reuse,
-key clearing and unsupported algorithm reporting.
+key clearing and unsupported algorithm reporting. A native that wraps a
+sensitive-result producer must be listed in `SENSITIVE_PRODUCERS`
+(RV-20261106-25). `RandomDataProvider.getInstance` is emitted as Java by the
+ROM generator, so its conversion changes the generator.
 
 Treat the five `OneShot.open` conversions as a dedicated regression task.
-Commit `7a5c06e0` passed emulator tests but stalled during the physical
-crypto campaign after 2,195 successful checks. Commit `0dabbe4a` reverted
-the five conversions. Reproduce the affected sequence on hardware and
-require completion beyond the old stall, including reset and cleanup.
-See [the recorded run](../progress.md#L49632).
+Commit `7a5c06e0` passed the emulator suites but stalled on hardware in
+`tools/test-symm-crypto-pcsc` at an RSA signature APDU. The stall came after
+1,948 to 2,195 passes, while a passing run completes 2,208. Bisection tied
+it to the five `open` natives. Commit `0dabbe4a` reverted them, and the root
+cause is still unknown. Find the cause before converting them again. Then
+require a complete `tools/test-symm-crypto-pcsc` run on hardware, including
+reset and cleanup. See Step-Id `20261214-1600-revert-oneshot-open-natives`
+in [progress.md](../progress.md).
 
 ### Phase 3 — Services and RMI
 
 Convert BasicService (3), Dispatcher (5), RMIService (3) and
-ServiceException (1). Preserve callback order, virtual dispatch, context
-switches, shareable references, return types and exception propagation.
+ServiceException (1). `BasicService.fail`, `succeed` and
+`succeedWithStatusWord` call the overridable `setProcessed`. `Dispatcher` and
+`RMIService.processCommand` call overridable `Service` and `APDU` members.
+These need the native re-entry design from Phase 0. It must invoke applet
+overrides through the interpreter under the caller's firewall context.
+Preserve callback order, virtual dispatch, context switches, shareable
+references, return types and exception propagation.
 Exercise existing service and RMI suites on emulator and hardware.
 
 ### Phases 4–7 — Java Card extensions
 
-These phases cover 104 signatures. Confirm support in each product profile
-before implementing or retiring a method.
+These phases cover 104 signatures. [supported-profile.md](supported-profile.md)
+lists `javacardx.framework.math`, `string`, `tlv`, `util`, `biometry`,
+`biometry1toN` and `external` as unavailable. Their Java bodies are largely
+placeholders, for example `BERTag.size()` returns 0. A CAP importing the
+biometry or external packages is refused at INSTALL on `max_crypto`. Native
+ports of these bodies would therefore add support that is not offered today.
+
+Before any batch, confirm per profile whether each package is importable
+and whether ROM code depends on it. Then record one of two outcomes:
+
+- **Remove** unreachable packages or methods from the ROM mask under the
+  "Obsolete method" rule. This is the default for packages whose imports are
+  refused.
+- **Implement** native support only after the user decides to offer the
+  package. Update the support manifest and supported-profile.md under
+  INV-08, and add tests for the specified behavior.
+
+Do not replace a placeholder with a native placeholder that reports success.
+Resolve the conflict between the native public `ArrayLogic` methods and the
+"unavailable" status of `javacardx.framework.util`.
+The bullets below apply when a package is implemented.
 
 - **4. Utilities and math.** Cover three utility and 14 math methods.
   Check atomic and non-atomic primitive copies, array types, range handling,
@@ -160,12 +212,13 @@ the emulator installer entry point. Test fresh startup and recovery.
 ### Phase 10 — Enforce the ROM boundary
 
 Make ROM generation fail on any remaining Java implementation body,
+including generator-emitted bodies,
 unresolved native binding or unexpected instruction sequence. Independently
 check the linked ARM ROM method records against the approved dispatch
 instruction forms and native binding table. Verify abstract methods remain
 abstract. Check every profile and add negative tests for rejection of an
 unexpected body or missing binding. Keep native dispatch inaccessible to
-uploaded CAPs except through authorized API calls.
+uploaded CAPs except through authorized API calls (SEC_INV_003).
 
 Example completion report:
 
@@ -222,6 +275,10 @@ CardRemoteObject) and `eb9f227d` (RMIService).
       Include the relevant JCAlgTest, PQC and extension campaigns.
 - [ ] Record persistence measurements and normal-image acceptance evidence
       wherever required. Obtain independent review for security judgments.
+- [ ] Record evidence in `security/requirements.yaml` and run
+      `tools/security-requirements check` and `dashboard`.
+- [ ] Ask the user whether the firmware changes reopen the real
+      power-removal test for the new release candidate.
 
 ## Coordination and later work
 
