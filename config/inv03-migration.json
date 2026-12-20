@@ -1932,8 +1932,8 @@
    "signature": "VmBootstrap/<init>()V",
    "phase": 9,
    "category": "internal-bootstrap",
-   "status": "java",
-   "evidence": null
+   "status": "native",
+   "evidence": "20261220-2300-inv03-bootstrap"
   },
   {
    "package": "pico/jcvm/boot",
@@ -1941,8 +1941,8 @@
    "signature": "VmBootstrap/enterVpcdInstallerContext()V",
    "phase": 9,
    "category": "internal-bootstrap",
-   "status": "java",
-   "evidence": null
+   "status": "native",
+   "evidence": "20261220-2300-inv03-bootstrap"
   },
   {
    "package": "pico/jcvm/boot",
@@ -1959,8 +1959,8 @@
    "signature": "SecureRandomBridge/<init>()V",
    "phase": 9,
    "category": "internal-bootstrap",
-   "status": "java",
-   "evidence": null
+   "status": "native",
+   "evidence": "20261220-2300-inv03-bootstrap"
   }
  ]
 }

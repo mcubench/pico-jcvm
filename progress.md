@@ -52034,3 +52034,16 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: No persistence change. No behaviour change for applets.
 - Decision: Wait for the two decisions before the remaining Phase 4-8 bodies; continue with Phase 9.
 - Artifacts/logs: as above.
+
+## 2026-12-20 INV-03 Phase 9: native ROM bootstrap entry (35 min)
+
+- Step-Id: `20261220-2300-inv03-bootstrap`
+- Task: INV03-NATIVE-ONLY Phase 9 (`docs/plan_onlynative_inv03_20261220.md`)
+- When: '2026-12-20 22:50' - '2026-12-20 23:25'
+- Model: `Claude Opus 5.5`
+- Change: `VmBootstrap.<init>`, `VmBootstrap.enterVpcdInstallerContext` and `SecureRandomBridge.<init>` are native no-ops (`choupi/src/native_bootstrap.cpp`). The Java bodies were empty; `enterVpcdInstallerContext` is the ROM start method that `starting_jcre` (PC) and `choupi_pico2.cpp` (ARM) run first, so the boot now enters through native dispatch. `VmBootstrap.initializeCardRegistry` (start method of the STM32 build only) builds the legacy `PlateformeGlobale` registry and stays Java with INV03-GP-API-20261220. ARM max_crypto inventory: 518 native, 148 Java.
+- Validation: ARM max_crypto build warning-free, `ROM_NATIVE_CHECK:PASS`. `tools/test-inv03-regression` (`artifacts/logs/inv03-regression-20261220T224117Z`): 25 passed, only `test-gp-state-matrix-vpcd` 20/22 (pre-existing).
+- Hardware: F42D (`F42DD9D07D6D2B07`, reader `... (F42DD9D07D6D2B07) 01 00`, no campaign running). `CYCLE:PASS target=choupi firmware=jcvm profile=max_crypto mode=normal sha256=9bf2f19d033fdbdb0f139fe97e1dd13295ac0b71c364e1ad18b8076fd23c776d`, 18 `TEST:PASS choupi_runtime`; `tools/test-symm-crypto-pcsc` 2208/0, `PCSC:CLEANUP_PASS`.
+- Result: No persistence change. Boot and card behaviour unchanged.
+- Decision: Phase 10 requires zero Java bodies; the remaining 148 wait for INV03-EXTENSION-PACKAGES-20261220 and INV03-GP-API-20261220.
+- Artifacts/logs: as above.
