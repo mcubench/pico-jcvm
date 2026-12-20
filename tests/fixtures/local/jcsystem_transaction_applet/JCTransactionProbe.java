@@ -38,9 +38,15 @@ import javacardx.crypto.AEADCipher;
 import javacardx.crypto.Cipher;
 import javacardx.framework.util.ArrayLogic;
 import javacardx.framework.util.UtilException;
+import javacard.framework.service.BasicService;
+import javacard.framework.service.Dispatcher;
+import javacard.framework.service.RMIService;
+import javacard.framework.service.Service;
 import javacard.framework.service.ServiceException;
 
 public final class JCTransactionProbe extends Applet {
+  // Case 214: target of a refused store of a temporary JCRE entry point.
+  private Object kept;
   private static Object staticReferenceRoot;
   // B12 scratch-allocation cases 179-183; allocated on first use.
   private byte[] scratchA;
@@ -2613,6 +2619,156 @@ public final class JCTransactionProbe extends Applet {
         length = 2;
         break;
       }
+      case (byte)214: {
+        // INV-03 Phase 3: Dispatcher, BasicService and RMIService natives.
+        // Parameter checks, table updates in the caller's transaction, call
+        // order, exceptions returned by dispatch, process() mapping through an
+        // overridden dispatch and overridden setProcessed re-entry. The last
+        // service answers through Dispatcher.process with two check bytes.
+        byte checks = 0;
+        byte more = 0;
+        try {
+          new Dispatcher((short)-1);
+        } catch (ServiceException e) {
+          if (e.getReason() == ServiceException.ILLEGAL_PARAM) checks |= 1;
+        }
+        Dispatcher table = new Dispatcher((short)2);
+        ProbeService a = new ProbeService((byte)'A', (byte)0);
+        ProbeService b = new ProbeService((byte)'B', (byte)1);
+        ProbeService c = new ProbeService((byte)'C', (byte)1);
+        byte refused = 0;
+        try {
+          table.addService(null, Dispatcher.PROCESS_COMMAND);
+        } catch (ServiceException e) {
+          if (e.getReason() == ServiceException.ILLEGAL_PARAM) refused++;
+        }
+        try {
+          table.addService(a, Dispatcher.PROCESS_NONE);
+        } catch (ServiceException e) {
+          if (e.getReason() == ServiceException.ILLEGAL_PARAM) refused++;
+        }
+        try {
+          table.removeService(a, (byte)4);
+        } catch (ServiceException e) {
+          if (e.getReason() == ServiceException.ILLEGAL_PARAM) refused++;
+        }
+        if (refused == 3) checks |= 2;
+        table.addService(a, Dispatcher.PROCESS_COMMAND);
+        table.addService(a, Dispatcher.PROCESS_COMMAND);
+        table.addService(b, Dispatcher.PROCESS_COMMAND);
+        try {
+          table.addService(c, Dispatcher.PROCESS_COMMAND);
+        } catch (ServiceException e) {
+          if (e.getReason() == ServiceException.DISPATCH_TABLE_FULL) checks |= 4;
+        }
+        try {
+          table.dispatch(apdu, Dispatcher.PROCESS_NONE);
+        } catch (ServiceException e) {
+          if (e.getReason() == ServiceException.ILLEGAL_PARAM) checks |= 8;
+        }
+        // A returns false, B returns true: C (not registered) is never asked.
+        ProbeService.order = 0;
+        if (table.dispatch(apdu, Dispatcher.PROCESS_INPUT_DATA) == null &&
+            ProbeService.order == (short)0x4142) checks |= 16;
+        // Remove A, add C after B, then remove an absent entry: B C remain.
+        table.removeService(a, Dispatcher.PROCESS_COMMAND);
+        table.addService(c, Dispatcher.PROCESS_COMMAND);
+        table.removeService(a, Dispatcher.PROCESS_COMMAND);
+        b.result = 0;
+        ProbeService.order = 0;
+        if (table.dispatch(apdu, Dispatcher.PROCESS_COMMAND) == null &&
+            ProbeService.order == (short)0x4243) checks |= 32;
+        // A transaction the caller aborts takes the registration with it.
+        Dispatcher single = new Dispatcher((short)1);
+        JCSystem.beginTransaction();
+        single.addService(a, Dispatcher.PROCESS_COMMAND);
+        JCSystem.abortTransaction();
+        ProbeService.order = 0;
+        if (single.dispatch(apdu, Dispatcher.PROCESS_COMMAND) == null &&
+            ProbeService.order == 0) {
+          single.addService(a, Dispatcher.PROCESS_COMMAND);
+          if (single.dispatch(apdu, Dispatcher.PROCESS_COMMAND) == null &&
+              ProbeService.order == 0x41) checks |= 64;
+        }
+        // Exceptions from a service are returned: runtime-owned and applet-owned
+        // objects, and a NullPointerException raised by the VM.
+        ProbeService thrower = new ProbeService((byte)'T', (byte)2);
+        Dispatcher throwing = new Dispatcher((short)1);
+        throwing.addService(thrower, Dispatcher.PROCESS_COMMAND);
+        Exception returned = throwing.dispatch(apdu, Dispatcher.PROCESS_COMMAND);
+        if (returned instanceof ISOException &&
+            ((ISOException)returned).getReason() == (short)0x6A80) checks |= (byte)128;
+        // The returned runtime-owned object is still a temporary JCRE entry
+        // point: storing it in a field is refused.
+        try {
+          kept = returned;
+        } catch (SecurityException e) {
+          more |= (byte)128;
+        }
+        thrower.result = 3;
+        returned = throwing.dispatch(apdu, Dispatcher.PROCESS_COMMAND);
+        if (returned == thrower.own) more |= 1;
+        thrower.result = 4;
+        returned = throwing.dispatch(apdu, Dispatcher.PROCESS_COMMAND);
+        if (returned instanceof NullPointerException) more |= 2;
+        // process(): no service answers -> 6D00; ISOException -> its reason;
+        // other exceptions -> 6F00.
+        short seen = 0;
+        try {
+          new Dispatcher((short)0).process(apdu);
+        } catch (ISOException e) {
+          if (e.getReason() == ISO7816.SW_INS_NOT_SUPPORTED) seen |= 1;
+        }
+        thrower.result = 2;
+        try {
+          throwing.process(apdu);
+        } catch (ISOException e) {
+          if (e.getReason() == (short)0x6A80) seen |= 2;
+        }
+        thrower.result = 4;
+        try {
+          throwing.process(apdu);
+        } catch (ISOException e) {
+          if (e.getReason() == ISO7816.SW_UNKNOWN) seen |= 4;
+        }
+        if (seen == 7) more |= 4;
+        // process() calls an overriding dispatch.
+        ProbeDispatcher custom = new ProbeDispatcher();
+        custom.answer = new ProbeISOException((short)0x6A84);
+        try {
+          custom.process(apdu);
+        } catch (ISOException e) {
+          if (e.getReason() == (short)0x6A84 && custom.calls == 1) seen |= 8;
+        }
+        custom.answer = new ProbeISOException(ISO7816.SW_NO_ERROR);
+        custom.process(apdu);
+        if (seen == 15 && custom.calls == 2) more |= 8;
+        // fail and succeedWithStatusWord call the overriding setProcessed.
+        ProbeService recorder = new ProbeService((byte)'R', (byte)0);
+        if (recorder.fail(apdu, (short)0x6982) && buffer[4] == 0 &&
+            Util.getShort(buffer, (short)2) == (short)0x6982 &&
+            recorder.succeedWithStatusWord(apdu, (short)0x6283) &&
+            Util.getShort(buffer, (short)2) == (short)0x6283 &&
+            recorder.succeed(apdu) &&
+            Util.getShort(buffer, (short)2) == ISO7816.SW_NO_ERROR &&
+            recorder.processed == 3) more |= 16;
+        try {
+          new RMIService(null);
+        } catch (NullPointerException e) {
+          more |= 32;
+        }
+        // The answering service runs in the output-data-free command phase:
+        // succeed() makes the APDU outgoing, so dispatch sends buffer[5..6]
+        // and ends with ISOException(9000), which process() treats as done.
+        ProbeService answer = new ProbeService((byte)'Z', (byte)5);
+        answer.first = checks;
+        answer.second = (byte)(more | 64);
+        Dispatcher reply = new Dispatcher((short)1);
+        reply.addService(answer, Dispatcher.PROCESS_COMMAND);
+        reply.process(apdu);
+        manualResponse = true;
+        break;
+      }
       case (byte)145:
         buffer[0] = transientEcdsaInitReason();
         break;
@@ -3691,5 +3847,79 @@ class FlagPIN extends OwnerPIN {
   protected void setValidatedFlag(boolean value) {
     sets++;
     mine = value;
+  }
+}
+
+// INV-03 Phase 3 (case 214): a service that records its calls. It names
+// Service again: the converter lists only directly declared interfaces, and
+// the VM resolves invokeinterface in the receiver's own interface table
+// (TODO INV03-ONESHOT-IFACE), so a plain BasicService subclass is refused. Mode 0 returns
+// false, 1 true, 2 throws ISOException 6A80, 3 throws its own applet-owned
+// exception, 4 raises a NullPointerException, 5 writes the two check bytes
+// and answers. setProcessed is overridden for 'R' only.
+class ProbeService extends BasicService implements Service {
+  static short order;
+  final byte name;
+  byte result;
+  byte processed;
+  byte first;
+  byte second;
+  final ISOException own = new ISOException((short)0x6A81);
+  byte[] missing;
+
+  ProbeService(byte name, byte result) {
+    this.name = name;
+    this.result = result;
+  }
+
+  public boolean processCommand(APDU apdu) {
+    order = (short)((order << 8) | name);
+    switch (result) {
+      case 1:
+        return true;
+      case 2:
+        ISOException.throwIt((short)0x6A80);
+        return true;
+      case 3:
+        throw own;
+      case 4:
+        return missing[0] == 0;
+      case 5: {
+        byte[] buffer = apdu.getBuffer();
+        buffer[5] = first;
+        buffer[6] = second;
+        setOutputLength(apdu, (short)2);
+        return succeed(apdu);
+      }
+      default:
+        return false;
+    }
+  }
+
+  public boolean processDataIn(APDU apdu) {
+    return processCommand(apdu);
+  }
+
+  public void setProcessed(APDU apdu) {
+    if (name == (byte)'R') {
+      processed++;
+      return;
+    }
+    super.setProcessed(apdu);
+  }
+}
+
+// INV-03 Phase 3 (case 214): process() must call this dispatch.
+class ProbeDispatcher extends Dispatcher {
+  Exception answer;
+  byte calls;
+
+  ProbeDispatcher() {
+    super((short)0);
+  }
+
+  public Exception dispatch(APDU command, byte phase) {
+    calls++;
+    return answer;
   }
 }

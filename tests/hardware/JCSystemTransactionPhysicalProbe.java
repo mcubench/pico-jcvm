@@ -315,6 +315,11 @@ public final class JCSystemTransactionPhysicalProbe {
               "Cipher refuses after clearKey or setKey for DES, transient AES update, GCM, RSA-CRT");
           return;
         }
+        if ("214".equals(args[3])) {
+          expectRaw(channel, "8000D60000", "FFFF9000",
+              "INV-03 Dispatcher, BasicService and RMIService natives with overrides and returned exceptions");
+          return;
+        }
         if ("213".equals(args[3])) {
           expectRaw(channel, "8000D50000", "3F009000",
               "INV-03 OneShot ILLEGAL_USE members, closed delegate and buildKeyWithSharedDomain");

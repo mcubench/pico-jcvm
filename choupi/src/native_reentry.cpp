@@ -9,6 +9,8 @@
 #include "jc_handlers/flashmemory.hpp"
 #include "jc_handlers/jc_class.hpp"
 #include "jc_handlers/jc_cp.hpp"
+#include "jc_handlers/jc_export.hpp"
+#include "jc_utils.hpp"
 #include "jc_handlers/jc_method.hpp"
 #include "native_throw.hpp"
 
@@ -53,6 +55,38 @@ RomVirtualTarget resolveRomVirtual(Context &context, const jref_t receiver,
   return target;
 }
 
+RomVirtualTarget resolveRomInterface(Context &context, const jref_t receiver,
+                                     const jpackage_ID_t rom_package,
+                                     const uint8_t rom_interface_token,
+                                     const uint8_t method_token) {
+  if (receiver.isNullPointer()) throw Exceptions::NullPointerException;
+  // Arrays implement no interface; proxies need a Shareable interface.
+  if (receiver.isArray() || context.isShareableProxy(receiver) ||
+      context.isStaleShareableProxy(receiver)) {
+    throw Exceptions::SecurityException;
+  }
+  Package package(rom_package);
+  const auto interface_index = static_cast<jclass_index_t>(
+      HTONS(Export_Handler(package).getExportedClassOffset(rom_interface_token)));
+  const jc_cap_class_ref interface_ref =
+      ConstantPool_Handler(package).getClassRefFromClassIndex(interface_index);
+  const auto instance = context.getHeap().getInstance(receiver);
+  if (!instance) throw Exceptions::NullPointerException;
+  const auto class_ref = ConstantPool_Handler(instance->getPackageID())
+                             .getClassRefFromClassIndex(instance->getClassIndex());
+  // Same resolution as bc_invokeinterface for an instance receiver: the
+  // receiver's class is resolved in its own package. A class that does not
+  // implement the interface raises SecurityException there.
+  Class_Handler receiver_classes(Package(instance->getPackageID()));
+  const auto resolved = receiver_classes.getImplementedInterfaceMethodOffset(
+      class_ref, interface_ref, method_token, false, package);
+  RomVirtualTarget target;
+  target.package_id = resolved.first.getPackageID();
+  target.method_offset = resolved.second;
+  target.rom_default = false;
+  return target;
+}
+
 uint32_t invokeRomVirtual(Context &context, const jref_t receiver,
                           const RomVirtualTarget &target,
                           const InterpretorInitialLocal *arguments,
@@ -93,6 +127,15 @@ uint32_t invokeRomVirtual(Context &context, const jref_t receiver,
     throw Exceptions::SecurityException;
   }
   uint32_t value = 0;
+  if (expected == Stack::ReturnKind::Reference) {
+    // Only a reference of the caller's context or a global one may come back
+    // to the native caller, which resolves it in the caller's heap.
+    jref_t reference;
+    if (!context.getStack().getRootCurrentReferenceReturnValue(reference)) {
+      throw Exceptions::SecurityException;
+    }
+    return reference.compact();
+  }
   if (!context.getStack().getRootReturnValueOfKind(expected, value)) {
     throw Exceptions::SecurityException;
   }

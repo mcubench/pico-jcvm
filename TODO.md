@@ -308,7 +308,12 @@ reconnect repeat passed on `683cb68b`).
   Phase 1. Phase 2 without the five `OneShot.open` statics is native
   (`20261220-1800-inv03-security-2a`, 495 native, 171 Java). The five
   `OneShot.open` statics are native too (`20261220-1740-inv03-oneshot-open`,
-  500 native, 166 Java), which ends Phase 2. Next: Phase 3 (services, RMI).
+  500 native, 166 Java), which ends Phase 2. Phase 3 is native: BasicService
+  `fail`/`succeed`/`succeedWithStatusWord`, the five Dispatcher methods and
+  RMIService `<init>`/`setInvokeInstructionByte`/`processCommand`, with
+  interface re-entry to `Service` and exceptions returned by `dispatch`
+  (`20261220-2000-inv03-services`, 511 native, 155 Java). Next: Phases 4-7
+  (Java Card extension packages).
 
 - [ ] Remove the remaining built-in Java method bodies under INV-03 while preserving CAP linkage and installed object layouts. The 2026-12-04 normal ARM max_crypto inventory found 388 concrete Java signatures outside native dispatch after converting `Util.makeShort` and `Util.getShort`. See `20261204-1734-native-util-short` in [progress.md](progress.md). Convert API behavior to C++ and verify the linked firmware ROM has no executable Java API bodies. The two `java.lang.Object` methods are native (`20261212-1450-native-object`). The four Applet selection methods are also native (`20261212-1503-native-applet-selection`). The five framework no-op constructors are native (`20261212-1514-native-framework-constructors`). Twelve standard exception constructors are native (`20261212-1524-native-standard-exceptions`). BasicService default hooks are native (`20261212-1529-native-basic-service`). Its CLA and INS accessors are native (`20261212-1540-native-basic-service-headers`). The processing-state query is native (`20261212-1545-native-basic-service-state`). The P1 and P2 accessors are native (`20261212-1603-native-basic-service-parameters`). The output-length accessors and status-word getter are native (`20261212-1918-native-basic-service-response-finish`).
   `BasicService.setProcessed` is native and passed the normal-image Service checks (`20261212-2037-basic-service-processed-results`).
@@ -462,6 +467,17 @@ Agent review done (`20261213-2920-ctx01-review-agent`, fresh same-model agent, n
   runs before the method body, so it predates INV-03. Decide whether a JCRE
   Entry Point Object must accept interface calls (JCRE 6.2.4) and whether
   the ROM `Signature` should implement the interface at all.
+- [ ] Likely the same cause: `invokeinterface` resolves the method only in the
+  receiver class's own interface table
+  (`Class_Handler::getImplementedInterfaceMethodOffset`), but the converter
+  lists only the interfaces a class declares itself. An applet class that
+  inherits `Service` from `BasicService` without naming it again is refused
+  with `SecurityException` (seen 2026-12-20 with probe case 214 under
+  `20261220-2000-inv03-services`: interface count 0; adding
+  `implements Service` makes the call work). The former Java `Dispatcher`
+  used the same resolution, so this predates INV-03. Walk the superclass
+  chain as invokevirtual does; needs a requirement ID and a failing
+  regression first.
 
 ### GP-05-DAP
 

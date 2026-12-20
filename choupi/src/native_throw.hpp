@@ -19,6 +19,13 @@ struct NativeJavaThrow {
   uint8_t owner = 0xFF;
 };
 
+class Context;
+// The Java exception object that `athrow` from the current frame would raise
+// for a VM-level exception, with its reason taken from the pending reason, or
+// null when no Java class corresponds (bc_object.cpp). Natives that must catch
+// a Java exception as a value (Dispatcher.dispatch) use it.
+jref_t javaExceptionReference(Context &context, Exceptions exception);
+
 } // namespace jcvm
 
 #endif

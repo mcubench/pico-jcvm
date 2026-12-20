@@ -395,7 +395,10 @@ jref_t runtimeCryptoExceptionReference(Context &context) {
 }
 } // namespace
 
-bool Bytecodes::dispatchJavaException(const Exceptions exception) {
+// Map a VM-level exception to the Java exception object a handler would
+// catch, or null when no Java class corresponds. INV-03: Dispatcher.dispatch
+// returns this object instead of throwing it.
+jref_t javaExceptionReference(Context &context, const Exceptions exception) {
   static constexpr uint8_t java_lang_aid[] = {
       0xA0, 0x00, 0x00, 0x00, 0x62, 0x00, 0x01};
   uint8_t class_token = 0;
@@ -428,13 +431,12 @@ bool Bytecodes::dispatchJavaException(const Exceptions exception) {
     class_token = 11;
     break;
   case Exceptions::CryptoException: {
-    const jref_t reference = runtimeCryptoExceptionReference(this->context);
+    const jref_t reference = runtimeCryptoExceptionReference(context);
     const uint16_t reason =
-        this->context.consumePendingCryptoExceptionReason();
-    this->context.getHeap().getInstance(reference)->setField_Short(
+        context.consumePendingCryptoExceptionReason();
+    context.getHeap().getInstance(reference)->setField_Short(
         0, static_cast<jshort_t>(reason));
-    this->doThrow(reference);
-    return true;
+    return reference;
   }
   case Exceptions::ServiceException:
   case Exceptions::UtilException: {
@@ -446,15 +448,14 @@ bool Bytecodes::dispatchJavaException(const Exceptions exception) {
         : ROM_CLASS_EXPORT_TOKEN_JAVACARDX_FRAMEWORK_UTIL_UTILEXCEPTION;
     const auto class_index = HTONS(Export_Handler(Package(package_id))
         .getExportedClassOffset(token));
-    const auto reference = this->context.getHeap().addRuntimeException(
+    const auto reference = context.getHeap().addRuntimeException(
         package_id, class_index);
     const auto reason = service
-        ? this->context.consumePendingServiceExceptionReason()
-        : this->context.consumePendingUtilExceptionReason();
-    this->context.getHeap().getInstance(reference)->setField_Short(
+        ? context.consumePendingServiceExceptionReason()
+        : context.consumePendingUtilExceptionReason();
+    context.getHeap().getInstance(reference)->setField_Short(
         0, static_cast<jshort_t>(reason));
-    this->doThrow(reference);
-    return true;
+    return reference;
   }
   case Exceptions::TransactionException:
   case Exceptions::PINException: {
@@ -465,20 +466,19 @@ bool Bytecodes::dispatchJavaException(const Exceptions exception) {
     constexpr auto package_id = ROM_PACKAGE_INDEX_JAVACARD_FRAMEWORK;
     const auto class_index = HTONS(Export_Handler(Package(package_id))
         .getExportedClassOffset(token));
-    const auto reference = this->context.getHeap().addRuntimeException(
+    const auto reference = context.getHeap().addRuntimeException(
         package_id, class_index);
     const auto reason = transaction
-        ? this->context.consumePendingTransactionExceptionReason()
-        : this->context.consumePendingPINExceptionReason();
-    this->context.getHeap().getInstance(reference)->setField_Short(
+        ? context.consumePendingTransactionExceptionReason()
+        : context.consumePendingPINExceptionReason();
+    context.getHeap().getInstance(reference)->setField_Short(
         0, static_cast<jshort_t>(reason));
-    this->doThrow(reference);
-    return true;
+    return reference;
   }
   case Exceptions::FullMemoryException:
     // An allocation that failed after the reserve check (JCVM new/newarray):
     // SystemException.NO_RESOURCE, not an uncaught 6F00.
-    this->context.setPendingSystemExceptionReason(5);
+    context.setPendingSystemExceptionReason(5);
     [[fallthrough]];
   case Exceptions::APDUException:
   case Exceptions::SystemException: {
@@ -489,22 +489,27 @@ bool Bytecodes::dispatchJavaException(const Exceptions exception) {
         : ROM_CLASS_EXPORT_TOKEN_JAVACARD_FRAMEWORK_SYSTEMEXCEPTION;
     const auto class_index = HTONS(Export_Handler(Package(package_id))
         .getExportedClassOffset(token));
-    const auto reference = this->context.getHeap().addRuntimeException(
+    const auto reference = context.getHeap().addRuntimeException(
         package_id, class_index);
     const auto reason = apdu
-        ? this->context.consumePendingAPDUExceptionReason()
-        : this->context.consumePendingSystemExceptionReason();
-    this->context.getHeap().getInstance(reference)->setField_Short(
+        ? context.consumePendingAPDUExceptionReason()
+        : context.consumePendingSystemExceptionReason();
+    context.getHeap().getInstance(reference)->setField_Short(
         0, static_cast<jshort_t>(reason));
-    this->doThrow(reference);
-    return true;
+    return reference;
   }
   default:
-    return false;
+    return jref_t();
   }
 
   const jref_t reference = runtimeExceptionReference(
-      this->context, java_lang_aid, sizeof(java_lang_aid), class_token);
+      context, java_lang_aid, sizeof(java_lang_aid), class_token);
+  return reference;
+}
+
+bool Bytecodes::dispatchJavaException(const Exceptions exception) {
+  const jref_t reference = javaExceptionReference(this->context, exception);
+  if (reference.isNullPointer()) return false;
   this->doThrow(reference);
   return true;
 }

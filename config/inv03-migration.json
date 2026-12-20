@@ -258,8 +258,8 @@
    "signature": "BasicService/fail(Ljavacard/framework/APDU;S)Z",
    "phase": 3,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "native",
+   "evidence": "20261220-2000-inv03-services"
   },
   {
    "package": "javacard/framework/service",
@@ -267,8 +267,8 @@
    "signature": "BasicService/succeed(Ljavacard/framework/APDU;)Z",
    "phase": 3,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "native",
+   "evidence": "20261220-2000-inv03-services"
   },
   {
    "package": "javacard/framework/service",
@@ -276,8 +276,8 @@
    "signature": "BasicService/succeedWithStatusWord(Ljavacard/framework/APDU;S)Z",
    "phase": 3,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "native",
+   "evidence": "20261220-2000-inv03-services"
   },
   {
    "package": "javacard/framework/service",
@@ -285,8 +285,8 @@
    "signature": "Dispatcher/<init>(S)V",
    "phase": 3,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "native",
+   "evidence": "20261220-2000-inv03-services"
   },
   {
    "package": "javacard/framework/service",
@@ -294,8 +294,8 @@
    "signature": "Dispatcher/addService(Ljavacard/framework/service/Service;B)V",
    "phase": 3,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "native",
+   "evidence": "20261220-2000-inv03-services"
   },
   {
    "package": "javacard/framework/service",
@@ -303,8 +303,8 @@
    "signature": "Dispatcher/dispatch(Ljavacard/framework/APDU;B)Ljava/lang/Exception;",
    "phase": 3,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "native",
+   "evidence": "20261220-2000-inv03-services"
   },
   {
    "package": "javacard/framework/service",
@@ -312,8 +312,8 @@
    "signature": "Dispatcher/process(Ljavacard/framework/APDU;)V",
    "phase": 3,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "native",
+   "evidence": "20261220-2000-inv03-services"
   },
   {
    "package": "javacard/framework/service",
@@ -321,8 +321,8 @@
    "signature": "Dispatcher/removeService(Ljavacard/framework/service/Service;B)V",
    "phase": 3,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "native",
+   "evidence": "20261220-2000-inv03-services"
   },
   {
    "package": "javacard/framework/service",
@@ -330,8 +330,8 @@
    "signature": "RMIService/<init>(Ljava/rmi/Remote;)V",
    "phase": 3,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "native",
+   "evidence": "20261220-2000-inv03-services"
   },
   {
    "package": "javacard/framework/service",
@@ -339,8 +339,8 @@
    "signature": "RMIService/processCommand(Ljavacard/framework/APDU;)Z",
    "phase": 3,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "native",
+   "evidence": "20261220-2000-inv03-services"
   },
   {
    "package": "javacard/framework/service",
@@ -348,8 +348,8 @@
    "signature": "RMIService/setInvokeInstructionByte(B)V",
    "phase": 3,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "native",
+   "evidence": "20261220-2000-inv03-services"
   },
   {
    "package": "javacard/framework/service",

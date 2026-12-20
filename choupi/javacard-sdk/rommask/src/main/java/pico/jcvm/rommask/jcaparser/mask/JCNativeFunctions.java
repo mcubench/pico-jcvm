@@ -575,6 +575,19 @@ public class JCNativeFunctions {
             int classIndex = 0;
             for (JCAObject object : packageFile.getClaz().getClasses()) {
                 if (object instanceof JCAInterface) {
+                    // INV-03 interface re-entry (Dispatcher -> Service): the
+                    // interface export token and its method tokens.
+                    String interfaceMacro = packageName + "_" + macroName(object.getName());
+                    out.write("#define ROM_INTERFACE_EXPORT_TOKEN_" + interfaceMacro + " 0x" +
+                            String.format("%02X", object.getToken()) + "\n");
+                    for (JCAClassMethod method : object.getMethods()) {
+                        if (!method.isHasToken()) {
+                            continue;
+                        }
+                        out.write("#define ROM_INTERFACE_METHOD_TOKEN_" + interfaceMacro + "_" +
+                                macroName(method.getMethodSignature().getFullName()) + " 0x" +
+                                String.format("%02X", method.getMethodToken()) + "\n");
+                    }
                     continue;
                 }
                 if (!(object instanceof JCAClass)) {
