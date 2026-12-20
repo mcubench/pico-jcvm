@@ -1509,8 +1509,8 @@
    "signature": "GPSystem/<init>()V",
    "phase": 8,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "native",
+   "evidence": "20261220-2130-inv03-gpsystem-absent"
   },
   {
    "package": "org/globalplatform",
@@ -1518,8 +1518,8 @@
    "signature": "GPSystem/getCVM(B)Lorg/globalplatform/CVM;",
    "phase": 8,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "native",
+   "evidence": "20261220-2130-inv03-gpsystem-absent"
   },
   {
    "package": "org/globalplatform",
@@ -1554,8 +1554,8 @@
    "signature": "GPSystem/getSecureChannel()Lorg/globalplatform/SecureChannel;",
    "phase": 8,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "native",
+   "evidence": "20261220-2130-inv03-gpsystem-absent"
   },
   {
    "package": "org/globalplatform",
@@ -1581,8 +1581,8 @@
    "signature": "GPSystem/setATRHistBytes([BSB)Z",
    "phase": 8,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "native",
+   "evidence": "20261220-2130-inv03-gpsystem-absent"
   },
   {
    "package": "org/globalplatform",

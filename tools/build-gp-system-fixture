@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# Build the INV-03 Phase 8 GPSystem fixture (tests/fixtures/local/gp_system_fixture).
+# It imports org.globalplatform from the ROM API built by tools/build-pc.
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+source_dir="${repo_root}/tests/fixtures/local/gp_system_fixture"
+build_dir="${repo_root}/build/gp-system-fixture"
+rom_api="${repo_root}/build/choupi-pc/javacard-api"
+kit="$("${repo_root}/tools/fixture-path" toolchain.jc305)"
+java8_home="${JAVA8_HOME:-${repo_root}/.local-toolchain/java8}"
+
+[[ -s "${rom_api}/org/globalplatform/javacard/globalplatform.exp" ]] || {
+  printf 'ERROR: run tools/build-pc first (missing ROM globalplatform.exp)\n' >&2
+  exit 1
+}
+rm -rf "${build_dir}/classes" "${build_dir}/output"
+mkdir -p "${build_dir}/classes" "${build_dir}/output"
+
+"${repo_root}/tools/env" "${java8_home}/bin/javac" \
+  -source 1.7 -target 1.7 -Xlint:-options \
+  -classpath "${kit}/lib/api_classic.jar:${rom_api}" \
+  -d "${build_dir}/classes" "${source_dir}/GpSystemApplet.java" \
+  > "${build_dir}/compile.log" 2>&1
+
+"${repo_root}/tools/env" "${java8_home}/bin/java" -Djc.home="${kit}" \
+  -cp "${kit}/lib/tools.jar" com.sun.javacard.converter.Main -i \
+  -classdir "${build_dir}/classes" \
+  -exportpath "${kit}/api_export_files:${rom_api}" \
+  -d "${build_dir}/output" -out CAP \
+  -applet 0xA0:0x00:0x00:0x01:0x51:0x00:0x00:0x00:0x63:0x01 \
+  gpsystem.fixture.GpSystemApplet \
+  gpsystem.fixture 0xA0:0x00:0x00:0x01:0x51:0x00:0x00:0x00:0x63 1.0 \
+  > "${build_dir}/build.log" 2>&1
+
+python3 - "${build_dir}/output/gpsystem/fixture/javacard/fixture.cap" \
+  "${build_dir}/gp-system-load-code.bin" <<'PY'
+import sys
+from zipfile import ZipFile
+
+source, target = sys.argv[1:3]
+components = ("Header", "Directory", "Applet", "Import", "ConstantPool",
+              "Class", "Method", "StaticField", "RefLocation", "Descriptor")
+with ZipFile(source) as cap, open(target, "wb") as output:
+    names = set(cap.namelist())
+    for component in components:
+        name = f"gpsystem/fixture/javacard/{component}.cap"
+        if name not in names:
+            raise SystemExit(f"CAP is missing required component {name}")
+        output.write(cap.read(name))
+print(f"GP_SYSTEM_CAP:PASS load_code={target}")
+PY

@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# INV-03 Phase 8: org.globalplatform.GPSystem as seen by an applet. The
+# registry-backed members raise SecurityException (no registry at
+# A00000A55101 on this card), getCVM and getSecureChannel return null and
+# setATRHistBytes returns false, with or without a buffer. Needs a current
+# max_crypto PC build (tools/build-pc --profile max_crypto).
+set -euo pipefail
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
+mkdir -p "${repo_root}/artifacts/logs"
+"${repo_root}/tools/build-gp-system-fixture"
+args=()
+# INS: response [kind, value]; kind 2 = SecurityException, 0 = returned.
+for pair in 10:0200 11:0200 12:0000 13:0000 14:0000 15:0200 16:0200 17:0200 18:0000; do
+  args+=(--apdu "80${pair%%:*}000002" --expect-apdu-response "${pair##*:}9000")
+done
+"${repo_root}/tools/test-pc-vpcd-applet" \
+  --passes 1 \
+  --cap-code "${repo_root}/build/gp-system-fixture/gp-system-load-code.bin" \
+  --applet-aid A0000001510000006301 \
+  --package-id 63 \
+  "${args[@]}" \
+  --log "${repo_root}/artifacts/logs/gp-system-vpcd-${timestamp}.log"

@@ -3,6 +3,73 @@
 [Completed Windows campaign and DR10 owner decision](archive/2026-12-16-task-dispositions.md).
 The intermittent arrival timeout remains open under HOST-01 and WIN-ARRIVAL-SNAPSHOT-20261213.
 
+## INV03-GP-API-20261220 — behaviour of the applet-facing GlobalPlatform API
+
+Created 2026-12-20 21:30 CET. Artifact: `tests/fixtures/local/gp_system_fixture`,
+`tools/test-gp-system-vpcd`, progress step `20261220-2130-inv03-gpsystem-absent`.
+INV-03 Phase 8 has 43 Java bodies left in `org.globalplatform`. Measured on
+the emulator: `GPSystem.getCardState`, `getCardContentState`,
+`getRegistryEntry` and `getService` raise `SecurityException` for every
+applet, because they look up a registry applet at AID `A00000A55101`
+(`PlateformeGlobale`) that the Pico 2 firmware never creates (its ROM entry
+point is the empty `enterVpcdInstallerContext`; only the STM32 build runs
+`initializeCardRegistry`). `lockCard`, `terminateCard` and
+`setCardContentState` use the same lookup. The 36 `PlateformeGlobale`,
+`entity_file` and `globalServiceProvider` bodies are that legacy Java
+registry; an applet can still call the public
+`PlateformeGlobale.getInstance()` and build a private copy of it.
+
+The plan says to reuse the native card manager for shared behaviour, but
+doing so turns refused calls into working ones, and `lockCard`,
+`terminateCard` and `setCardContentState` then change card or application
+state. GlobalPlatform ties those to the Card Lock and Card Terminate
+privileges, and the native card manager keeps privileges only for security
+domain records today. Decide: (a) keep today's behaviour, with natives that
+refuse as now (`SecurityException`) and remove the legacy registry classes
+(a change to the `org.globalplatform` export, so CAPs built against the ROM
+export that name `PlateformeGlobale` stop linking); (b) back the read-only
+members (`getCardState`, `getCardContentState`, `getRegistryEntry`) with the
+native card manager and keep refusing the state-changing ones; or (c) offer
+the full API with a privilege model, which needs security requirements and
+review. `getCVM`, `getSecureChannel`, `setATRHistBytes` and `<init>` are
+already native and report absence or refusal as before. Expected return:
+(a), (b) or (c), and whether removing `PlateformeGlobale` from the export is
+acceptable.
+
+## INV03-EXTENSION-PACKAGES-20261220 — offer or remove the seven unavailable extension packages
+
+Created 2026-12-20 19:50 CET. Artifact: `docs/plan_onlynative_inv03_20261220.md`
+Phases 4-7, TODO INV03 entry, progress step `20261220-2000-inv03-services`.
+104 of the 155 remaining Java ROM bodies belong to `javacardx.framework.util`
+(3), `math` (14), `string` (23), `tlv` (49), `biometry` (5), `biometry1toN`
+(7) and `external` (3). `docs/supported-profile.md` lists all seven as
+unavailable, and the pinned JavacardxExt, JavacardxInt and Biometry API CAPs
+are refused at INSTALL with `6A88` (`20261213-0710-api03-optional-results`).
+The plan allows two outcomes and neither can be taken alone:
+
+- **Implement** needs your decision to offer a package (INV-08 support
+  manifest, supported-profile.md and tests).
+- **Remove** (the plan's default for refused imports) must first prove there
+  is no linkage, layout or runtime dependency. Two exist. (1) Layout: the
+  ROM package index is stored in installed objects, and these packages sit
+  at indices 0x08-0x0B, 0x0E, 0x0F and 0x12, before `javacardx.crypto`
+  (0x11), `javacardx.security` (0x14) and `org.globalplatform` (0x15).
+  Deleting a package renumbers those, so keys and GP objects already on a
+  card would no longer resolve after a firmware update. (2) Linkage:
+  `pico.jcvm.runtime.RuntimeBridge` imports
+  `javacardx.framework.util.UtilException`, and `ArrayLogic` has native
+  public methods while the package is listed as unavailable.
+
+Decide per package: (a) offer it (native implementation and tests);
+(b) remove its classes but keep an empty package at the same index and AID,
+so no index moves (requires a ROM generator change, and a CAP that imports
+the package keeps failing at INSTALL); or (c) remove the package and accept
+renumbering, which needs a storage migration or a fresh card. Also decide
+whether `javacardx.framework.util` (ArrayLogic, UtilException) is offered,
+since ROM code already depends on it. Expected return: the choice per
+package. Until then INV-03 Phases 4-7 and the Phase 10 zero-body gate stay
+open; Phases 8 and 9 continue.
+
 ## ARRAY-LEGACY-MIGRATION-20261211 — optional migration of typed-array provenance
 
 Created 2026-12-11 13:10 CET. Artifact: `tests/README.md` legacy typed-array

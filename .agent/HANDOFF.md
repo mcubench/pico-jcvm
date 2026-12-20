@@ -24,8 +24,8 @@ Reconfirm identity and reader suffix before use.
   passes (`20261219-1100-candidate-fd15bd31`).
 - 22A9DEAAA3D09795 (`03 00`) — 24 physical runners passed on `cde25710`.
   Last runner reflashed normal `max_crypto` (`20261215-4100-physical-tier-final`).
-- F42DD9D07D6D2B07 (`01 00`) — normal `max_crypto` UF2 `632787e5…f545`
-  of the INV-03 Phase 3 tree (`20261220-2000-inv03-services`, branch
+- F42DD9D07D6D2B07 (`01 00`) — normal `max_crypto` UF2 `06ef6e41…16ba`
+  of the INV-03 Phase 8 GPSystem tree (`20261220-2130-inv03-gpsystem-absent`, branch
   `migration/monorepo`); installed storage kept.
 - Windows 4CDA5BC1B136E46A (`Pico2 JCVM CCID 0`) — `fd15bd31` focused pass
   JCMathLib, PQC performance 33/33, DELETE 3.643 s, ISD only

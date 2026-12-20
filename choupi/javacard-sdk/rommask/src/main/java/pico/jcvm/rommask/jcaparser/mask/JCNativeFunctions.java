@@ -152,6 +152,11 @@ public class JCNativeFunctions {
                 && "Cipher$OneShot/update([BSS[BS)S".equals(signature))) {
             return true;
         }
+        // GPSystem.setATRHistBytes (INV-03) refuses without reading the buffer.
+        if ("org/globalplatform".equals(method.getPackageName())
+                && "GPSystem/setATRHistBytes([BSB)Z".equals(signature)) {
+            return true;
+        }
         // Applet.install (INV-03) never reads its arguments: the default
         // install refuses with SW_FUNC_NOT_SUPPORTED even for a null array.
         return name.equals("javacard_framework_Applet_install")

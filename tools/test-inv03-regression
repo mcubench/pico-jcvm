@@ -26,6 +26,7 @@ default_suites=(
   test-install-exception-status-vpcd
   test-nested-faults-vpcd
   test-jcsystem-transaction-applet
+  test-gp-system-vpcd
   test-symm-crypto-vpcd
   test-asymm-crypto-vpcd
   test-hmac-vpcd
