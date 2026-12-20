@@ -51917,6 +51917,17 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: package ready for the user's Windows run. Not verified: `run-features.ps1` itself (no PowerShell here), the Windows reader stack with extended APDUs, Windows GPPro/Java 17 behaviour. No Linux candidate campaign (tiers, support parity, power removal) was run; see `TODO_v0.4.1_finalization.md`.
 - Status: awaiting Windows results and independent review.
 
+## 2026-12-20 Windows feature checks for v0.4.1 returned
+
+- Step-Id: `20261220-1613-windows-v041-features-result`
+- Task: record the user's Windows run of `run-features.ps1` (`WIN-V041-20261220`, feature checks only).
+- When: 2026-12-20, run 16:10-16:12 CET
+- Model: Sonnet 5.5
+- Evidence: `build/external-test/pico-jcvm-max_crypto-arm-pico2-08f1337e_20261220/results/features_20261220_160927.zip` (SHA-256 `6216cd5b20446a38be440cbed7ff96b23638cb631c2f5462d0d0f53ffecc5516`); package `08f1337e_20261220`, empty-card UF2 `9e0ad5e3…a575`, chip `4CDA5BC1B136E46A`, reader `Pico2 JCVM CCID 0`, Java 17.0.21.1.
+- Result: all three modes exit 0. `ext-apdu` 7/7 (extended GET STATUS 9000, 300-byte extended command passes the MAC, inconsistent length 6700 with the session kept, flipped MAC 6982, unauthenticated extended GET DATA and SELECT 6700), so the Windows reader stack passes extended APDUs to the card manager. `ssd-dap` 30/30 and the card is ISD only afterwards. `fndsa` installs the probe, 333/333 vectors in 80.6 s, deletes it.
+- Limits: this ZIP holds only the feature checks; the `run-all.ps1` campaign (pqc, pqcperf, jcmathlib, reconnect, symmetric, all) is not in it and remains open. One token only. The Windows run used the pre-`gp`-mode template (the later uncommitted edits to `windows-features.ps1.in` were not part of it). `ext-apdu.log` is UTF-16 (Windows PowerShell `Tee-Object`) and `java-version.txt` starts with a PowerShell NativeCommandError wrapper around the normal `java -version` text; both are cosmetic.
+- Status: awaiting the campaign results and independent review.
+
 ## 2026-12-20 Shared GPPro lifecycle suite
 
 - Step-Id: `20261220-1616-gp-suite`

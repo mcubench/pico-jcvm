@@ -314,6 +314,8 @@ The Java checks passed from the unpacked package on Linux against F42D
 been executed (no PowerShell on the build host). Power removal and the jc305
 comparison are not part of this request.
 
+Progress 2026-12-20 16:12 CET: the feature checks (`run-features.ps1`) were run on chip `4CDA5BC1B136E46A` and passed (ext-apdu 7/7, ssd-dap 30/30, fndsa 333/333; `build/external-test/pico-jcvm-max_crypto-arm-pico2-08f1337e_20261220/results/features_20261220_160927.zip`, recorded in progress.md). Still open for this request: the `run-all.ps1` campaign and `check-windows-results.py` on its ZIP.
+
 ## GP-CLR-20261220 and GP-SUITE-20261220 — 2026-12-20 16:12 CET
 
 GPPro 26.06.04 sends EXTERNAL AUTHENTICATE P1=00 for --mode clr. The card
