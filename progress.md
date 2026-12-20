@@ -51968,3 +51968,16 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Persistence: profiling builds (`CHOUPI_ENABLE_PROFILING=ON`, mode diagnostic) on F42D with the same probe APDUs, current (`e2a13165…89ed`, `artifacts/logs/inv03-ownerpin-profiling-F42D-20261220.log`) against Phase 0 `38676b9a` Java bodies (`88f1f2e5…67f0`, `artifacts/logs/inv03-ownerpin-profiling-phase0-F42D-20261220.log`). Case 186 (new PIN, update/check inside and outside transactions, not persistent): 0 writes in both. Case 185 (nine persistent PINs, check across commit and abort): writes 155 → 119, write_bytes 880 → 889, `journal_bytes` 12,544 → 9,984, `sync_bytes` 0 → 0. Case 102 (try counter and validated flag outside transactions): writes 25 → 21, write_bytes 95 → 96, `journal_bytes` 4,096 → 3,840, `sync_bytes` 0 → 0. Case 209: 0 writes. VM time falls by about a quarter (185: 663 → 465 ms).
 - Decision: Batch 2 done. Resources (normal max_crypto): text 758,800 B, bss 358,144 B. Next: `Applet.install` (Phase 1), then Phase 2.
 - Artifacts/logs: as listed above.
+
+## 2026-12-20 INV-03: native Applet.install (Phase 1 end) (30 min)
+
+- Step-Id: `20261220-1700-inv03-applet-install`
+- Task: INV03-NATIVE-ONLY Phase 1 (`docs/plan_onlynative_inv03_20261220.md`)
+- When: '2026-12-20 17:00' - '2026-12-20 17:30'
+- Model: `Claude Opus 5.5`
+- Change: The default `Applet.install([BSB)V` is native (`choupi/src/native_exceptions.cpp`): it throws `ISOException` `6A81` through the runtime-owned instance, like the former body's `ISOException.throwIt(SW_FUNC_NOT_SUPPORTED)`. Its array stays a raw reference (`usesRawArrayArguments`), so a null or foreign array still gets `6A81`, not a conversion exception. Manifest entry `native`; ARM max_crypto inventory 478 native, 188 Java. Probe case 212 checks null and out-of-range arguments, the shared instance with `ISOException.throwIt`, and that the transaction stays open; physical client `--probe-only 212`.
+- Validation: max_crypto ARM build warning-free, `ROM_NATIVE_CHECK:PASS`. Case 212 `1F`. `tools/test-inv03-regression` (`artifacts/logs/inv03-regression-20261220T155947Z`): 24 passed; only `test-gp-state-matrix-vpcd` 20/22 with the two pre-existing Lc cases. Transaction suite 196/196.
+- Hardware: F42D (`F42DD9D07D6D2B07`, reader `Pico 2 CHOUPI CCID [JCVM CCID] (F42DD9D07D6D2B07) 01 00`; no campaign running; 07E7 untouched). `./tools/cycle choupi --profile max_crypto --chipid F42DD9D07D6D2B07` `CYCLE:PASS ... mode=normal sha256=2ff1d10e32d7921a34a21b6f4fd8348ab95e745b6b26e1088bae08eccf4af710`, 18 `TEST:PASS choupi_runtime`. `tools/test-jcsystem-transaction-physical --probe-only` 212, 210 and 209 pass.
+- Result: Behaviour unchanged; case 212 pins it.
+- Decision: Phase 1 done. No persistence change (the native allocates and writes nothing). Next: Phase 2.
+- Artifacts/logs: as listed above.

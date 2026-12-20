@@ -24,8 +24,8 @@
    "signature": "Applet/install([BSB)V",
    "phase": 1,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "native",
+   "evidence": "20261220-1700-inv03-applet-install"
   },
   {
    "package": "javacard/framework",

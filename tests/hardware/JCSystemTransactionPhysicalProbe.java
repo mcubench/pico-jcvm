@@ -315,6 +315,11 @@ public final class JCSystemTransactionPhysicalProbe {
               "Cipher refuses after clearKey or setKey for DES, transient AES update, GCM, RSA-CRT");
           return;
         }
+        if ("212".equals(args[3])) {
+          expectRaw(channel, "8000D40000", "1F9000",
+              "INV-03 Applet.install refuses with SW_FUNC_NOT_SUPPORTED via the shared ISOException");
+          return;
+        }
         if ("209".equals(args[3])) {
           expectRaw(channel, "8000D10000", "000101000503039000",
               "INV-03 OwnerPIN check, isValidated and reset use subclass validated-flag overrides");

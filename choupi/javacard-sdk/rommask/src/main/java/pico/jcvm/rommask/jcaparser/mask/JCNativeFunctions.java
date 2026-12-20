@@ -139,7 +139,10 @@ public class JCNativeFunctions {
         // OwnerPIN (INV-03): check passes the reference on to an overriding
         // checkPIN, and the arrays are checked where the former Java bodies
         // first used them (after the durable decrement, after the length check).
-        return name.equals("javacard_framework_OwnerPINxWithPredecrementImpl_check")
+        // Applet.install (INV-03) never reads its arguments: the default
+        // install refuses with SW_FUNC_NOT_SUPPORTED even for a null array.
+        return name.equals("javacard_framework_Applet_install")
+                || name.equals("javacard_framework_OwnerPINxWithPredecrementImpl_check")
                 || name.equals("javacard_framework_OwnerPINxWithPredecrementImpl_update")
                 || name.equals("javacard_framework_OwnerPIN_check")
                 || name.equals("javacard_framework_OwnerPIN_checkPIN")

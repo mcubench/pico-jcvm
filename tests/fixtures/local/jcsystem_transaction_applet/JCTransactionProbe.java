@@ -2493,6 +2493,40 @@ public final class JCTransactionProbe extends Applet {
         buffer[0] = checks;
         break;
       }
+      case (byte)212: {
+        // INV-03 Applet.install: the default body refuses with
+        // SW_FUNC_NOT_SUPPORTED without reading its arguments, through the
+        // runtime-owned ISOException instance, and inside a transaction it
+        // leaves the transaction open.
+        ISOException first = null;
+        byte checks = 0;
+        try {
+          Applet.install(null, (short)0, (byte)0);
+        } catch (ISOException e) {
+          first = e;
+          if (e.getReason() == ISO7816.SW_FUNC_NOT_SUPPORTED) checks |= 1;
+        }
+        try {
+          Applet.install(buffer, (short)-5, (byte)-1);
+        } catch (ISOException e) {
+          if (e.getReason() == ISO7816.SW_FUNC_NOT_SUPPORTED) checks |= 2;
+          if (e == first) checks |= 4;
+        }
+        try {
+          ISOException.throwIt((short)0x6A88);
+        } catch (ISOException e) {
+          if (e == first) checks |= 8;
+        }
+        JCSystem.beginTransaction();
+        try {
+          Applet.install(buffer, (short)0, (byte)0);
+        } catch (ISOException e) {
+          if (JCSystem.getTransactionDepth() == 1) checks |= 16;
+        }
+        JCSystem.abortTransaction();
+        buffer[0] = checks;
+        break;
+      }
       case (byte)145:
         buffer[0] = transientEcdsaInitReason();
         break;

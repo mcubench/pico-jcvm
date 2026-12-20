@@ -806,6 +806,7 @@ def emit(config: dict[str, bool], out_dir: Path, profile: str) -> None:
             "javacard/framework|Applet|Applet/deselect()V|instance",
             "javacard/framework|Applet|Applet/selectingApplet()Z|instance",
             "javacard/framework|Applet|Applet/reSelectingApplet()Z|static",
+            "javacard/framework|Applet|Applet/install([BSB)V|static",
             "javacard/framework|AID|AID/equals(Ljava/lang/Object;)Z|instance",
             "javacard/framework|AID|AID/equals([BSB)Z|instance",
             "javacard/framework|AID|AID/partialEquals([BSB)Z|instance",

@@ -103,4 +103,11 @@ void javacard_security_CryptoException_throwIt(jshort_t reason) {
                     kRuntimeReason, reason, RuntimeRoot::Crypto);
 }
 
+// INV-03: the default Applet.install refuses the installation exactly as the
+// former Java body did, through the runtime-owned ISOException instance.
+void javacard_framework_Applet_install(jref_t, jshort_t, jbyte_t) {
+  javacard_framework_ISOException_throwIt(
+      static_cast<jshort_t>(0x6A81)); // ISO7816.SW_FUNC_NOT_SUPPORTED
+}
+
 } // namespace jcvm
