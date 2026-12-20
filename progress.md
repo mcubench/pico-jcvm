@@ -51954,3 +51954,17 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Evidence: `build/external-test/pico-jcvm-max_crypto-arm-pico2-3efbdb27_20261220-gp-health/results/features_20261220_182656.zip`, SHA-256 `446267641f644e1f99c133d5e6f2c551a178544541f75195d253e7102dd7a3c8`. Windows 4CDA5BC1B136E46A, Java 17.0.21.1, GPPro 26.06.04, jc32, normal max_crypto UF2 `80da8b002f5310ec7fcd416b856a9577737b17620e3e484ee3096edcf7cdec02`.
 - Validation: ZIP integrity, 69 unique CSV passes and 69 GPPro logs. Returned hashes match the package after reproducing CRLF on both raw hash text files. Their APDU lines match the traces. Default and explicit 01, 03, 11, 13 and 33 lifecycle traces passed. CLR 00 returned 6982 per GP-02. SSD/DAP checks passed.
 - Result: exit 0 in 75.9 s. DF7E boot 1, errors 14 and last SW 6999 unchanged (48 to 1591 APDUs). No new internal errors, serial faults or resets. Final registry ISD only. Confirms the Windows health fix for the GP suite only.
+
+## 2026-12-20 v0.4.1 evidence so far (GP suite and feature checks)
+
+- Step-Id: `20261220-1841-v041-evidence-rollup`
+- Task: collect the v0.4.1 evidence gathered on 2026-12-20 in one place; no new runs.
+- Model: Sonnet 5.5
+- Evidence (all normal `max_crypto`, firmware sources identical to `08f1337e`; each build has its own random image ID, so UF2 hashes differ):
+  - GP lifecycle and SSD/DAP suite (`20261220-1616-gp-suite`, GPT-6), Linux on `07E74C5D7A038DEC`: 69/69, stable boot counter 225, ISD only; earlier VPCD run 67/67 (`artifacts/results/gp-20261220T151529Z-kPQFD9`, `gp-20261220T151146Z-u4Lcyw`; I recounted 69 and 67 PASS, 0 FAIL in both `results.csv`). Firmware UF2 `f31d1479…5739`, empty-card `80da8b00…cec02`.
+  - Same suite on Windows (`20261220-1837-windows-gp`), `4CDA5BC1B136E46A`, Java 17.0.21.1, GPPro 26.06.04: 69/69 in 75.9 s, DF7E counters unchanged, ISD only. I checked the returned ZIP: SHA-256 `44626764…a3c8` matches the record, `results.csv` has 69 PASS and 0 FAIL, summary `gp exit_code=0`.
+  - Feature checks on Windows, same chip (`20261220-1613-windows-v041-features-result`): ext-apdu 7/7, ssd-dap 30/30, fndsa 333/333, from the `08f1337e` package (empty-card `9e0ad5e3…a575`). The same checks passed on F42D over Linux PC/SC.
+  - Extended APDUs on the Windows reader stack: pass (ext-apdu above). CLR (level 00) is refused with `6982`, per GP-02, on both platforms.
+- Decision (user, 2026-12-20): the Windows `run-all.ps1` campaign is not required for v0.4.1.
+- Open: the Linux candidate tiers (offline/physical tiers, nested-callback, 64/65 batch, three support-parity passes), power removal, independent review. The evidence above comes from two builds of the same sources, not from one designated candidate; designate one and decide which runs to repeat on it.
+- Status: awaiting candidate designation, the open runs and independent review.

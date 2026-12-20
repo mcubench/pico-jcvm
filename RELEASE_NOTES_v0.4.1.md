@@ -59,7 +59,9 @@
 - **Candidate.** Source `<COMMIT>`, profile `max_crypto`, normal mode. Firmware UF2
   SHA-256 `<TBD>`, empty-card UF2 SHA-256 `<TBD>`, Windows bundle SHA-256 `<TBD>`.
 - **Host and hardware security tests.** `<TBD: offline --tier all, physical --tier physical, tokens>`
-- **Windows PC/SC.** `<TBD: campaign ID, token, modes, results>`
+- **GlobalPlatform suite.** Lifecycle across SCP03 levels 01, 03, 11, 13 and 33 (level 00 refused with `6982`), SSD/DAP and signed LOAD/INSTALL with GPPro 26.06.04: 69/69 on Linux (`07E74C5D7A038DEC`) and 69/69 on Windows (`4CDA5BC1B136E46A`, Java 17), ISD only afterwards. Not yet repeated on the designated candidate image.
+- **Windows feature checks.** Extended card-manager APDUs 7/7, SSD/DAP 30/30 and 333/333 FN-DSA vectors on `4CDA5BC1B136E46A` (package `08f1337e`). Extended APDUs pass the Windows reader stack.
+- **Windows PC/SC campaign.** The JCAlgTest `run-all.ps1` campaign was not run for v0.4.1 (maintainer decision, 2026-12-20). The v0.4 Windows campaign (`campaign_20261219_083655`) predates the v0.4.1 firmware changes and is not evidence for this release; the Windows evidence is the GlobalPlatform suite and feature checks above.
 - **Power removal.** `<TBD: run or waiver>`
 - **Independent review.** Awaiting independent review.
 

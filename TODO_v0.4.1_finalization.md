@@ -40,6 +40,16 @@ Working directory: /home/agentdev/projects/pico2-jcvm
   FNDSA-01/02/03, SP-GP-PROVISION (not a release gate), and the low-priority
   retained allocation after INS 07 (TODO, `20261220-1446-gp-extapdu`).
 
+## Evidence so far (2026-12-20; details in progress.md `v041-evidence-rollup`)
+- GP suite 69/69 Linux (`07E74C5D7A038DEC`) and 69/69 Windows (`4CDA5BC1B136E46A`).
+- Windows feature checks ext-apdu 7/7, ssd-dap 30/30, fndsa 333/333; extended APDUs
+  pass the Windows reader stack.
+- Not on one designated candidate: the runs used two builds of the same sources
+  (`08f1337e` package, and the `3efbdb27` GP-suite package).
+- Decided (user, 2026-12-20): the Windows `run-all.ps1` campaign is NOT required for
+  v0.4.1; the Windows evidence is the GP suite and the feature checks.
+- Still open: Linux candidate tiers, power removal, independent review, final notes.
+
 ## Decisions that belong to the USER (ask via AskUserQuestion first)
 1. **What v0.4.1 contains.** DECIDED (user, 2026-12-20): everything on `main`
    (FN-DSA, GP DAP/SSD, extended APDUs, foreign-root fix) is v0.4.1; there is no
@@ -117,14 +127,10 @@ Work only on items that do not depend on these answers until they arrive.
    SHA-256 values. Confirm the CAPs inside are the unchanged user-supplied ones
    (JCAlgTest 1.8.5 `applet.cap`, 1.8.6 `applet-jc32.cap` default in every mode,
    JCMathLib `unit_tests.cap`, hash-pinned).
-2. Required runs, by user decision 4 (the `fd15bd31` set is the reference):
-   `run-all.ps1` default modes are `pqc`, `pqcperf`, `jcmathlib`, `reconnect`,
-   `symmetric` and `all`; `delete` is a separate focused mode
-   (`-Modes delete,reconnect`). Reference results: PQC performance 33/33,
-   JCMathLib pass, DELETE 337 cases with ISD only after, reconnect timing.
-   Check the template for the current list before writing the instructions.
-   Windows jc305 comparison and power removal stay waived only if the user says
-   so again.
+2. Windows run-all campaign: NOT required for v0.4.1 (user decision, 2026-12-20). The
+   required Windows runs are `run-features.ps1` (ext-apdu, ssd-dap, fndsa) and the GP suite
+   (`-Modes gp`), both done on `4CDA5BC1B136E46A`; repeat them on the designated candidate
+   if its image differs.
 3. Feature checks are in the package (`run-features.ps1`, `tests/windows/PicoFeatureChecks.java`,
    data from `tools/build-windows-feature-data`): `ext-apdu` (7 checks, the Windows
    extended-APDU question), `ssd-dap` (30), `fndsa` (333 vectors). They passed from the
@@ -171,8 +177,8 @@ Work only on items that do not depend on these answers until they arrive.
       three support-parity passes all pass on the candidate.
 - [ ] New-feature tests (extended APDU, DAP/SSD, FN-DSA, persistent boolean) pass
       on the candidate image, with per-token evidence.
-- [ ] Windows package built from the candidate, run by the user, results checked
-      with `check-windows-results.py`, evidence in progress.md.
+- [ ] Windows feature checks and GP suite pass on the designated candidate image
+      (run-all campaign not required, user decision 2026-12-20); evidence in progress.md.
 - [ ] Power removal result or an explicit user waiver for this candidate.
 - [ ] Independent review recorded for the open security items; statuses set by
       the reviewer or user only.
