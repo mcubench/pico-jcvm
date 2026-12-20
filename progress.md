@@ -51898,3 +51898,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: ROM SHA-256 `4176ce360d4336cf4da3e62065aa6dc7e8ea541ff747b3929d13da8863f43f9d` and JNI SHA-256 `cb874c157df7e1d012edd8274ccf16c01192f09a51f498f99813a7c7f8cae5c4` match pre-migration max_crypto. Fixture verification 111, test-pc-rommask 7, test-jni-deselect-guards 139, test-rp2350-fs-overlay 189, test-gp-dap 443 and test-scp03-keys 85 passed. Security requirements check passed.
 - Decision: No shared token cycle or PC/SC campaign during concurrent physical bisect. Development evidence only. Keep the migration local pending review of the Java Card API notices.
 - Artifacts/logs: `build/arm-final.log`, `build/pc-final.log`, `build/verify/build/{arm,pc}.log`, `build/test-*.log` in the migration worktree. Source verification checkout used a temporary commit, so its firmware identity differs from the final commit.
+
+## 2026-12-20 Plan native-only built-in API execution (2 min)
+
+- Step-Id: `20261220-0946-inv03-plan`
+- Task: INV-03 migration planning
+- When: '2026-12-20 09:46' - '2026-12-20 09:48'
+- Model: GPT-6
+- Change: Saved the phased migration and acceptance plan in `docs/plan_onlynative_inv03_20261220.md`.
+- Validation: Repeated `python3 tools/rom-api-inventory.py` against the normal ARM max_crypto build of `6db3779d`. Checked document links and phase counts against all 217 remaining signatures.
+- Result: 449 native and 217 concrete Java signatures. No implementation or hardware changes.
+- Artifacts/logs: `build/api-comparison/linked-rom-inventory.txt`
