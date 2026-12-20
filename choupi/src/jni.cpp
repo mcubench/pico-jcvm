@@ -2761,10 +2761,15 @@ jbyte_t utilArrayCompare(JC_Array &source, const jshort_t source_offset,
       length);
 }
 
-jshort_t utilArrayCopyNonAtomic(JC_Array &source, const jshort_t source_offset,
-                                JC_Array &destination,
-                                const jshort_t destination_offset,
-                                const jshort_t length) {
+// Util.arrayCopy (atomic) and arrayCopyNonAtomic. A persistent destination is
+// written as one block from a snapshot of the source, so overlapping ranges
+// keep memmove semantics. With `atomic` the block joins an open transaction or
+// is committed as one atomic unit (INV-14: persistent Util.arrayCopy is an
+// atomic block); without it the write bypasses the transaction facility.
+static jshort_t utilArrayCopy(JC_Array &source, const jshort_t source_offset,
+                              JC_Array &destination,
+                              const jshort_t destination_offset,
+                              const jshort_t length, const bool atomic) {
   checkUtilByteRange(source, source_offset, length);
   checkUtilByteRange(destination, destination_offset, length);
   if ((source.isPersistent() && !source.isTransientArray()) ||
@@ -2774,25 +2779,58 @@ jshort_t utilArrayCopyNonAtomic(JC_Array &source, const jshort_t source_offset,
                                   static_cast<uint16_t>(length), copied.data());
     destination.copyPrimitiveEntriesFrom(
         static_cast<uint16_t>(destination_offset),
-        static_cast<uint16_t>(length), copied.data(), false);
+        static_cast<uint16_t>(length), copied.data(), atomic);
   } else if (&source == &destination && destination_offset > source_offset &&
              static_cast<uint32_t>(destination_offset) <
                  static_cast<uint32_t>(source_offset) +
                      static_cast<uint32_t>(length)) {
     for (jshort_t index = length; index > 0; --index) {
-      destination.setByteEntryNonAtomic(
-          static_cast<uint16_t>(destination_offset + index - 1),
-          source.getByteEntry(static_cast<uint16_t>(source_offset + index - 1)));
+      const auto entry = static_cast<uint16_t>(destination_offset + index - 1);
+      const auto value =
+          source.getByteEntry(static_cast<uint16_t>(source_offset + index - 1));
+      if (atomic) destination.setByteEntry(entry, value);
+      else destination.setByteEntryNonAtomic(entry, value);
     }
   } else {
     for (jshort_t index = 0; index < length; ++index) {
-      destination.setByteEntryNonAtomic(
-          static_cast<uint16_t>(destination_offset + index),
-          source.getByteEntry(static_cast<uint16_t>(source_offset + index)));
+      const auto entry = static_cast<uint16_t>(destination_offset + index);
+      const auto value =
+          source.getByteEntry(static_cast<uint16_t>(source_offset + index));
+      if (atomic) destination.setByteEntry(entry, value);
+      else destination.setByteEntryNonAtomic(entry, value);
     }
   }
   return static_cast<jshort_t>(
       static_cast<uint16_t>(destination_offset + length));
+}
+
+jshort_t utilArrayCopyNonAtomic(JC_Array &source, const jshort_t source_offset,
+                                JC_Array &destination,
+                                const jshort_t destination_offset,
+                                const jshort_t length) {
+  return utilArrayCopy(source, source_offset, destination, destination_offset,
+                       length, false);
+}
+
+jshort_t javacard_framework_Util_arrayCopy(std::shared_ptr<JC_Array> source,
+                                           jshort_t source_offset,
+                                           std::shared_ptr<JC_Array> destination,
+                                           jshort_t destination_offset,
+                                           jshort_t length) {
+  const jshort_t result = utilArrayCopy(*source, source_offset, *destination,
+                                        destination_offset, length, true);
+  Context::getActiveContext().setSensitiveResultShort(result);
+  return result;
+}
+
+jshort_t javacard_framework_Util_arrayCopyNonAtomic(
+    std::shared_ptr<JC_Array> source, jshort_t source_offset,
+    std::shared_ptr<JC_Array> destination, jshort_t destination_offset,
+    jshort_t length) {
+  const jshort_t result = utilArrayCopy(*source, source_offset, *destination,
+                                        destination_offset, length, false);
+  Context::getActiveContext().setSensitiveResultShort(result);
+  return result;
 }
 
 static jshort_t utilArrayFill(JC_Array &array, const jshort_t offset,

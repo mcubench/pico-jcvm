@@ -14,7 +14,7 @@ else
   status=1
 fi
 # The dispatcher checks below only mean something against a generated header;
-# a missing one must not pass the "stays ROM Java" checks vacuously.
+# a missing one must not fail the native checks for the wrong reason.
 if [[ ! -s "${jni}" ]]; then
   printf 'TEST:FAIL generated dispatcher header missing: %s (run tools/build-pc first)\n' "${jni}"
   exit 1
@@ -33,9 +33,14 @@ for method in ARRAYFILL ARRAYFILLNONATOMIC; do
     status=1
   fi
 done
-# Atomic copy still calls the Java body so it joins the enclosing transaction.
-if grep -Eq 'case JAVACARD_FRAMEWORK_UTIL_ARRAYCOPYNONATOMIC(__[A-Z_]+)?:' "${jni}"; then
-  printf 'TEST:FAIL ROM Util.arrayCopyNonAtomic stays ROM Java\n'
-  status=1
-fi
+# INV-03: both copies are native; the atomic one writes a persistent
+# destination as one transactional block (jni.cpp utilArrayCopy).
+for method in ARRAYCOPY ARRAYCOPYNONATOMIC; do
+  if grep -Eq "case JAVACARD_FRAMEWORK_UTIL_${method}(__[A-Z_]+)?:" "${jni}"; then
+    printf 'TEST:PASS ROM Util.%s is native\n' "${method}"
+  else
+    printf 'TEST:FAIL ROM Util.%s is native\n' "${method}"
+    status=1
+  fi
+done
 exit "${status}"

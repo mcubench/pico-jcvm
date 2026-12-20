@@ -53,8 +53,13 @@ def main() -> int:
     parser.add_argument("--timeout", type=float, default=300)
     parser.add_argument("--log", type=Path)
     parser.add_argument(
-        "--case", type=int, action="append", choices=range(1, 208),
+        "--case", type=int, action="append", choices=range(1, 212),
         help="run only this numbered APDU case; may be repeated",
+    )
+    parser.add_argument(
+        "--exclude-case", type=int, action="append", default=[],
+        choices=range(1, 212),
+        help="skip this numbered APDU case (a known red regression); may be repeated",
     )
     parser.add_argument(
         "--inject-frame-alloc-depth", type=int,
@@ -436,6 +441,12 @@ def main() -> int:
                     (144, b"\x03\x00\x00\x07", "Util.setShort handles capacity failure, standalone writes and rollback"),
                     (207, b"\x1f", "Util fills preserve atomic and non-atomic rollback boundaries"),
                     (208, b"\x07", "A-5 an array promoted inside an aborted transaction keeps its before-image and can be republished"),
+                    (209, b"\x00\x01\x01\x00\x05\x03\x03",
+                     "INV-03 OwnerPIN check, isValidated and reset use subclass validated-flag overrides"),
+                    (210, bytes((1, 0x6A, 0x81, 1, 3, 2, 1, 3, 3, 0x55, 0x66)),
+                     "INV-03 throwIt reuses one runtime-owned instance and keeps the latest reason"),
+                    (211, b"\x3f",
+                     "INV-03 Util.arrayCopy overlap, atomic rollback, non-atomic persistence and bounds"),
                     (145, b"\x00", "ECDSA accepts an initialized transient EC private key"),
                     (146, bytes.fromhex("0105020304050606010203040506"),
                      "HMAC length replacement reuses storage and rolls back key bytes"),
@@ -501,6 +512,10 @@ def main() -> int:
                     if args.case
                     else cases
                 )
+                selected_cases = [
+                    case for case in selected_cases
+                    if case[0] not in args.exclude_case
+                ]
                 for p1, expected, label in selected_cases:
                     if p1 == 206 and args.restore_existing:
                         restored = exchange(connection, bytes((0x80, 0, p1, 1, 0)), label)

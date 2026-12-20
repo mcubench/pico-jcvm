@@ -299,6 +299,11 @@ reconnect repeat passed on `683cb68b`).
   `config/inv03-migration.json` lists every approved Java body with phase and
   category; `./tools/build arm` fails on any other (`ROM_NATIVE_CHECK`).
   Mark each converted signature `native` there (`20261220-1515-inv03-phase0`).
+  Batch 1 (10 `throwIt` factories, `Util.arrayCopy` and `arrayCopyNonAtomic`)
+  is native: 461 native and 205 Java (`20261220-1530-inv03-batch1`).
+  Next: OwnerPIN and builders. Probe case 209 is the red regression: the
+  native `OwnerPIN.isValidated` ignores a subclass `getValidatedFlag`
+  override, and `reset` inherits the bypass.
 
 - [ ] Remove the remaining built-in Java method bodies under INV-03 while preserving CAP linkage and installed object layouts. The 2026-12-04 normal ARM max_crypto inventory found 388 concrete Java signatures outside native dispatch after converting `Util.makeShort` and `Util.getShort`. See `20261204-1734-native-util-short` in [progress.md](progress.md). Convert API behavior to C++ and verify the linked firmware ROM has no executable Java API bodies. The two `java.lang.Object` methods are native (`20261212-1450-native-object`). The four Applet selection methods are also native (`20261212-1503-native-applet-selection`). The five framework no-op constructors are native (`20261212-1514-native-framework-constructors`). Twelve standard exception constructors are native (`20261212-1524-native-standard-exceptions`). BasicService default hooks are native (`20261212-1529-native-basic-service`). Its CLA and INS accessors are native (`20261212-1540-native-basic-service-headers`). The processing-state query is native (`20261212-1545-native-basic-service-state`). The P1 and P2 accessors are native (`20261212-1603-native-basic-service-parameters`). The output-length accessors and status-word getter are native (`20261212-1918-native-basic-service-response-finish`).
   `BasicService.setProcessed` is native and passed the normal-image Service checks (`20261212-2037-basic-service-processed-results`).

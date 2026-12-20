@@ -698,6 +698,17 @@ def emit(config: dict[str, bool], out_dir: Path, profile: str) -> None:
             "javacard/framework|PINException|PINException/<init>(S)V|instance",
             "javacard/security|CryptoException|CryptoException/<init>(S)V|instance",
             "javacard/framework|ISOException|ISOException/<init>(S)V|instance",
+            # INV-03 throwIt factories: native_exceptions.cpp throws the runtime-owned instance.
+            "javacard/framework|CardException|CardException/throwIt(S)V|static",
+            "javacard/framework|UserException|UserException/throwIt(S)V|static",
+            "javacard/framework|CardRuntimeException|CardRuntimeException/throwIt(S)V|static",
+            "javacard/framework|APDUException|APDUException/throwIt(S)V|static",
+            "javacard/framework|ISOException|ISOException/throwIt(S)V|static",
+            "javacard/framework|PINException|PINException/throwIt(S)V|static",
+            "javacard/framework|SystemException|SystemException/throwIt(S)V|static",
+            "javacard/framework|TransactionException|TransactionException/throwIt(S)V|static",
+            "javacard/framework/service|ServiceException|ServiceException/throwIt(S)V|static",
+            "javacard/security|CryptoException|CryptoException/throwIt(S)V|static",
             "javacard/framework|SystemException|SystemException/<init>(S)V|instance",
             "javacard/framework|TransactionException|TransactionException/<init>(S)V|instance",
             "javacard/framework/service|ServiceException|ServiceException/<init>(S)V|instance",
@@ -845,11 +856,14 @@ def emit(config: dict[str, bool], out_dir: Path, profile: str) -> None:
             "pico/jcvm/runtime|RuntimeBridge|RuntimeBridge/<init>()V|instance",
             "pico/jcvm/runtime|RuntimeBridge|RuntimeBridge/getAppletShareableInterfaceObject(Ljavacard/framework/AID;B)Ljavacard/framework/Shareable;|static",
             # Inventory G22 / CRY-23: ROM-internal callers (AID.equals, ...)
-            # get the constant-time compare. arrayCopyNonAtomic stays ROM Java
-            # until arrayCopy no longer relies on its writes joining a transaction.
+            # get the constant-time compare. arrayCopy writes a persistent
+            # destination as one atomic block (INV-14); arrayCopyNonAtomic
+            # bypasses the transaction facility (jni.cpp utilArrayCopy).
             "javacard/framework|Util|Util/arrayCompare([BS[BSS)B|static",
             "javacard/framework|Util|Util/arrayFill([BSSB)S|static",
             "javacard/framework|Util|Util/arrayFillNonAtomic([BSSB)S|static",
+            "javacard/framework|Util|Util/arrayCopy([BS[BSS)S|static",
+            "javacard/framework|Util|Util/arrayCopyNonAtomic([BS[BSS)S|static",
             "javacard/framework|Util|Util/makeShort(BB)S|static",
             "javacard/framework|Util|Util/getShort([BS)S|static",
             "javacard/framework|Util|Util/setShort([BSS)S|static",

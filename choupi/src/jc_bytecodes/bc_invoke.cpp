@@ -1004,7 +1004,9 @@ void Bytecodes::bc_invokestatic() {
                   *package_aid, imported_class_token,
                   method_ref.static_method_ref.external_ref.token)
             : method_ref.static_method_ref.external_ref.token;
-    // Intercept non-atomic copy until both copy variants have native bindings.
+    // Applet calls to arrayCopyNonAtomic and arrayCompare keep this direct
+    // native path (ArrayStoreException on a non-byte array); ROM callers use
+    // the native bindings.
     if (package_aid->AID_length == 7 &&
         std::memcmp(package_aid->AID,
                     "\xA0\x00\x00\x00\x62\x01\x01", 7) == 0 &&

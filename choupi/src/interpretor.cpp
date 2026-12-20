@@ -26,6 +26,7 @@
 */
 
 #include "interpretor.hpp"
+#include "native_throw.hpp"
 #include "debug.hpp"
 #include "execution_budget.hpp"
 #if defined(PICO_BUILD) && defined(CHOUPI_ENABLE_PROFILING)
@@ -682,6 +683,49 @@ uint16_t Interpretor::run() noexcept {
       this->status_word = iso_exception.value;
       stack.unwindToDepth(this->entryFrameDepth);
       return this->status_word;
+    } catch (const NativeJavaThrow &native_throw) {
+      // A native method (INV-03 throwIt factory) throws an existing Java
+      // exception object from its ROM method frame, as athrow would.
+      try {
+        bytecodes.doThrow(native_throw.reference, native_throw.owner);
+        continue;
+      } catch (const UncaughtJavaException &uncaught) {
+        this->last_exception_id = Exceptions::NotYetImplemented;
+        this->last_uncaught_exception_reference = uncaught.reference;
+        this->last_uncaught_exception_owner = uncaught.owner;
+        this->status_word = 0x6f00;
+        stack.unwindToDepth(this->entryFrameDepth);
+        return this->status_word;
+      } catch (const ISOExceptionStatusWord &iso_exception) {
+        this->last_exception_id = Exceptions::ISOException;
+        this->last_exception_reason = iso_exception.value;
+        this->status_word = iso_exception.value;
+        stack.unwindToDepth(this->entryFrameDepth);
+        return this->status_word;
+      } catch (Exceptions nested) {
+        // Same guarded dispatch as the Exceptions handler below: run() is
+        // noexcept, so nothing may escape this handler.
+        try {
+          if (bytecodes.dispatchJavaException(nested)) continue;
+        } catch (const UncaughtJavaException &uncaught) {
+          this->last_exception_id = Exceptions::NotYetImplemented;
+          this->last_uncaught_exception_reference = uncaught.reference;
+          this->last_uncaught_exception_owner = uncaught.owner;
+          this->status_word = 0x6f00;
+          stack.unwindToDepth(this->entryFrameDepth);
+          return this->status_word;
+        } catch (...) {
+        }
+        this->last_exception_id = nested;
+        this->startJCVMException(nested);
+        stack.unwindToDepth(this->entryFrameDepth);
+        return this->status_word;
+      } catch (...) {
+        this->last_exception_id = Exceptions::SecurityException;
+        this->startJCVMException(Exceptions::SecurityException);
+        stack.unwindToDepth(this->entryFrameDepth);
+        return this->status_word;
+      }
     } catch (Exceptions e) {
 #if !defined(PC_VERSION) && defined(CHOUPI_ENABLE_TELEMETRY)
       std::printf("CHOUPI:VM_CAUGHT_EXCEPTION id=%u opcode=%02X depth=%u\r\n",

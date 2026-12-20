@@ -64,10 +64,76 @@ bool parse_package_at(const uint8_t *image, size_t image_length,
   return true;
 }
 
+// The host ROM mask is a flash dump whose ROM filesystem (the record chain the
+// device firmware reads, tools/extract-rom-filesystem) starts at 0x20000. A
+// ROM package is the data of record tag {0x01, package_id}; its CAP ends with
+// the record, never at the following CRC byte or record header.
+constexpr size_t kRomFilesystemOffset = 0x20000;
+constexpr uint8_t kRomCapTagPrefix = 0x01;
+
+enum class FilesystemParse { Absent, Parsed, Invalid };
+
+FilesystemParse parse_rom_filesystem(const uint8_t *image, size_t image_length,
+                                     std::vector<RomPackage> &packages) {
+  if (image_length <= kRomFilesystemOffset ||
+      (image[kRomFilesystemOffset] & 0x40) == 0) {
+    return FilesystemParse::Absent;
+  }
+  size_t position = kRomFilesystemOffset;
+  while (position < image_length && image[position] != 0) {
+    const uint8_t header = image[position++];
+    if ((header & 0x40) == 0) return FilesystemParse::Invalid;
+    const size_t tag_length = (header >> 1) & 0x1f;
+    size_t data_length = 0;
+    if ((header & 1) != 0) {
+      if (image_length - position < 4) return FilesystemParse::Invalid;
+      for (size_t index = 0; index < 4; ++index) {
+        data_length = (data_length << 8) | image[position++];
+      }
+    } else {
+      if (position >= image_length) return FilesystemParse::Invalid;
+      data_length = image[position++];
+    }
+    // Tag, data and one CRC-8 byte.
+    if (image_length - position < tag_length + data_length + 1) {
+      return FilesystemParse::Invalid;
+    }
+    const uint8_t *tag = image + position;
+    const uint8_t *data = tag + tag_length;
+    position += tag_length + data_length + 1;
+    if (tag_length != 2 || tag[0] != kRomCapTagPrefix) continue;
+    RomPackage package;
+    size_t end = 0;
+    if (tag[1] != packages.size() || packages.size() >= 64 ||
+        !parse_package_at(data, data_length, 0, package, end) ||
+        end != data_length) {
+      return FilesystemParse::Invalid;
+    }
+    package.package_id = tag[1];
+    packages.push_back(std::move(package));
+  }
+  if (position >= image_length || packages.empty()) {
+    return FilesystemParse::Invalid;
+  }
+  return FilesystemParse::Parsed;
+}
+
 } // namespace
 
 bool parse_rommask_packages(const uint8_t *image, const size_t image_length,
                             std::vector<RomPackage> &packages) {
+  packages.clear();
+  if (image == nullptr) return false;
+  switch (parse_rom_filesystem(image, image_length, packages)) {
+  case FilesystemParse::Parsed:
+    return true;
+  case FilesystemParse::Invalid:
+    packages.clear();
+    return false;
+  case FilesystemParse::Absent:
+    break;
+  }
+  // No ROM filesystem: a bare CAP component stream (unit fixtures).
   packages.clear();
   if (image == nullptr || image_length < 16) return false;
 

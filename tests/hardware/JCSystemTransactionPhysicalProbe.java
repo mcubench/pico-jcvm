@@ -309,6 +309,22 @@ public final class JCSystemTransactionPhysicalProbe {
               "A-5 an array promoted inside an aborted transaction keeps its before-image and can be republished");
           return;
         }
+        // INV-03 native-only API (docs/plan_onlynative_inv03_20261220.md).
+        if ("209".equals(args[3])) {
+          expectRaw(channel, "8000D10000", "000101000503039000",
+              "INV-03 OwnerPIN check, isValidated and reset use subclass validated-flag overrides");
+          return;
+        }
+        if ("210".equals(args[3])) {
+          expectRaw(channel, "8000D20000", "016A8101030201030355669000",
+              "INV-03 throwIt reuses one runtime-owned instance and keeps the latest reason");
+          return;
+        }
+        if ("211".equals(args[3])) {
+          expectRaw(channel, "8000D30000", "3F9000",
+              "INV-03 Util.arrayCopy overlap, atomic rollback, non-atomic persistence and bounds");
+          return;
+        }
         if ("144".equals(args[3])) {
           expectRaw(channel, "8000900000", "030000079000",
               "Util.setShort capacity, standalone write and rollback");

@@ -2421,6 +2421,78 @@ public final class JCTransactionProbe extends Applet {
         buffer[0] = checks;
         break;
       }
+      case (byte)209: {
+        // INV-03 OwnerPIN: check, isValidated and reset use the subclass's
+        // getValidatedFlag/setValidatedFlag overrides (JC API: they are the
+        // protected hooks for subclasses to keep the validated state).
+        FlagPIN pin = new FlagPIN();
+        final byte[] good = {1, 2, 3, 4};
+        final byte[] bad = {1, 2, 3, 5};
+        pin.update(good, (short)0, (byte)4);
+        buffer[0] = pin.check(bad, (short)0, (byte)4) ? (byte)1 : (byte)0;
+        buffer[1] = pin.check(good, (short)0, (byte)4) ? (byte)1 : (byte)0;
+        buffer[2] = pin.isValidated() ? (byte)1 : (byte)0;
+        pin.reset();
+        buffer[3] = pin.isValidated() ? (byte)1 : (byte)0;
+        buffer[4] = pin.sets;
+        buffer[5] = pin.gets;
+        buffer[6] = pin.getTriesRemaining();
+        apdu.setOutgoingAndSend((short)0, (short)7);
+        return;
+      }
+      case (byte)210: {
+        // INV-03 throwIt: each factory throws one runtime-owned instance per
+        // class, carrying the latest reason; it is not a new allocation.
+        CardRuntimeException first = null;
+        CardRuntimeException second = null;
+        try { ISOException.throwIt((short)0x6A80); } catch (ISOException e) { first = e; }
+        try { ISOException.throwIt((short)0x6A81); } catch (ISOException e) { second = e; }
+        buffer[0] = first == second ? (byte)1 : (byte)0;
+        Util.setShort(buffer, (short)1, second.getReason());
+        try { CryptoException.throwIt(CryptoException.ILLEGAL_USE); } catch (CryptoException e) { first = e; }
+        try { CryptoException.throwIt(CryptoException.NO_SUCH_ALGORITHM); } catch (CryptoException e) { second = e; }
+        buffer[3] = first == second ? (byte)1 : (byte)0;
+        buffer[4] = (byte)second.getReason();
+        try { SystemException.throwIt(SystemException.NO_TRANSIENT_SPACE); } catch (SystemException e) { buffer[5] = (byte)e.getReason(); }
+        try { PINException.throwIt(PINException.ILLEGAL_VALUE); } catch (PINException e) { buffer[6] = (byte)e.getReason(); }
+        try { TransactionException.throwIt(TransactionException.BUFFER_FULL); } catch (TransactionException e) { buffer[7] = (byte)e.getReason(); }
+        try { APDUException.throwIt(APDUException.BAD_LENGTH); } catch (APDUException e) { buffer[8] = (byte)e.getReason(); }
+        try { UserException.throwIt((short)0x55); } catch (UserException e) { buffer[9] = (byte)e.getReason(); }
+        try { CardRuntimeException.throwIt((short)0x66); } catch (CardRuntimeException e) { buffer[10] = (byte)e.getReason(); }
+        apdu.setOutgoingAndSend((short)0, (short)11);
+        return;
+      }
+      case (byte)211: {
+        // INV-03 Util.arrayCopy: overlapping copies keep memmove semantics;
+        // an atomic copy inside an aborted transaction rolls back, a
+        // non-atomic copy does not (AGENTS persistence rules).
+        byte[] data = new byte[8];
+        for (short i = 0; i < 8; i++) data[i] = (byte)i;
+        byte checks = 0;
+        Util.arrayCopy(data, (short)0, data, (short)2, (short)5);
+        if (data[2] == 0 && data[6] == 4 && data[7] == 7) checks |= 1;
+        Util.arrayCopyNonAtomic(data, (short)3, data, (short)1, (short)4);
+        if (data[1] == 1 && data[4] == 4) checks |= 2;
+        final byte[] source = {9, 9, 9};
+        byte[] before = new byte[8];
+        Util.arrayCopyNonAtomic(data, (short)0, before, (short)0, (short)8);
+        JCSystem.beginTransaction();
+        Util.arrayCopy(source, (short)0, data, (short)0, (short)3);
+        JCSystem.abortTransaction();
+        if (Util.arrayCompare(before, (short)0, data, (short)0, (short)8) == 0) checks |= 4;
+        JCSystem.beginTransaction();
+        Util.arrayCopyNonAtomic(source, (short)0, data, (short)0, (short)3);
+        JCSystem.abortTransaction();
+        if (data[0] == 9 && data[2] == 9 && data[3] == before[3]) checks |= 8;
+        try {
+          Util.arrayCopy(source, (short)1, data, (short)0, (short)3);
+        } catch (ArrayIndexOutOfBoundsException e) {
+          checks |= 16;
+        }
+        if (Util.arrayCopy(source, (short)0, data, (short)5, (short)3) == 8) checks |= 32;
+        buffer[0] = checks;
+        break;
+      }
       case (byte)145:
         buffer[0] = transientEcdsaInitReason();
         break;
@@ -3478,5 +3550,26 @@ final class NestedArrayHolder {
 
   NestedArrayHolder(Object[] children) {
     this.children = children;
+  }
+}
+
+// INV-03 regression (case 209): a subclass keeping the validated state itself.
+class FlagPIN extends OwnerPIN {
+  byte sets;
+  byte gets;
+  private boolean mine;
+
+  FlagPIN() {
+    super((byte)3, (byte)4);
+  }
+
+  protected boolean getValidatedFlag() {
+    gets++;
+    return mine;
+  }
+
+  protected void setValidatedFlag(boolean value) {
+    sets++;
+    mine = value;
   }
 }
