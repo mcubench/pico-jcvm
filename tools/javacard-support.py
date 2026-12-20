@@ -741,6 +741,18 @@ def emit(config: dict[str, bool], out_dir: Path, profile: str) -> None:
             "javacard/framework|OwnerPIN|OwnerPIN/getTryLimitForSubclass()B|instance",
             "javacard/framework|OwnerPINBuilder|OwnerPINBuilder/<init>()V|instance",
             "javacard/framework|OwnerPINBuilderProvider|OwnerPINBuilderProvider/<init>()V|instance",
+            # INV-03 batch 2: the OwnerPIN and builder bodies (native_owner_pin.cpp).
+            "javacard/framework|OwnerPIN|OwnerPIN/<init>(BB)V|instance",
+            "javacard/framework|OwnerPIN|OwnerPIN/check([BSB)Z|instance",
+            "javacard/framework|OwnerPIN|OwnerPIN/checkPIN([BSB)Z|instance",
+            "javacard/framework|OwnerPIN|OwnerPIN/reset()V|instance",
+            "javacard/framework|OwnerPIN|OwnerPIN/resetAndUnblock()V|instance",
+            "javacard/framework|OwnerPIN|OwnerPIN/setTriesRemainingForSubclass(B)V|instance",
+            "javacard/framework|OwnerPIN|OwnerPIN/setTryLimitForSubclass(B)V|instance",
+            "javacard/framework|OwnerPIN|OwnerPIN/setValidatedFlag(Z)V|instance",
+            "javacard/framework|OwnerPIN|OwnerPIN/update([BSB)V|instance",
+            "javacard/framework|OwnerPINBuilder|OwnerPINBuilder/buildOwnerPIN(BBB)Ljavacard/framework/PIN;|static",
+            "javacard/framework|OwnerPINBuilderProvider|OwnerPINBuilderProvider/build(BBB)Ljavacard/framework/PIN;|static",
             "javacard/framework|SensitiveArrays|SensitiveArrays/assertIntegrity(Ljava/lang/Object;)V|static",
             "javacard/framework|SensitiveArrays|SensitiveArrays/isIntegritySensitive(Ljava/lang/Object;)Z|static",
             "javacard/framework|SensitiveArrays|SensitiveArrays/isIntegritySensitiveArraysSupported()Z|static",
@@ -1029,7 +1041,14 @@ def emit(config: dict[str, bool], out_dir: Path, profile: str) -> None:
                 "update([BSB)V", "setTryLimit(B)V", "setTriesRemaining(B)V",
                 "reset()V", "resetAndUnblock()V",
             )
-        ) if config["owner_pin_x_with_predecrement"] else ())) + "\n"
+        ) if config["owner_pin_x_with_predecrement"] else ()) + ((
+            "javacard/framework|OwnerPINxBase|OwnerPINxBase/<init>(BB)V|instance",
+            "javacard/framework|OwnerPINxBase|OwnerPINxBase/getTryLimit()B|instance",
+            "javacard/framework|OwnerPINxBase|OwnerPINxBase/setTryLimit(B)V|instance",
+            "javacard/framework|OwnerPINxBase|OwnerPINxBase/setTriesRemaining(B)V|instance",
+        ) if config["owner_pin_x"] or config["owner_pin_x_with_predecrement"] else ()) + ((
+            "javacard/framework|OwnerPINxImpl|OwnerPINxImpl/<init>(BB)V|instance",
+        ) if config["owner_pin_x"] else ())) + "\n"
     )
     write_if_changed(out_dir / "profile.txt", profile + "\n")
     java_dir = out_dir / "java/javacard/security"

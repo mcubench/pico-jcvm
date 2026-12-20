@@ -32,6 +32,8 @@ import pico.jcvm.rommask.jcaparser.Type;
 import pico.jcvm.rommask.jcaparser.jcaconverter.JCANativeMethod;
 import pico.jcvm.rommask.jcaparser.JCAClass;
 import pico.jcvm.rommask.jcaparser.JCAClassField;
+import pico.jcvm.rommask.jcaparser.JCAClassMethod;
+import pico.jcvm.rommask.jcaparser.JCAAccessor;
 import pico.jcvm.rommask.jcaparser.JCAFile;
 import pico.jcvm.rommask.jcaparser.JCAInterface;
 import pico.jcvm.rommask.jcaparser.JCAObject;
@@ -134,8 +136,14 @@ public class JCNativeFunctions {
                 || "AID/partialEquals([BSB)Z".equals(signature))) {
             return true;
         }
+        // OwnerPIN (INV-03): check passes the reference on to an overriding
+        // checkPIN, and the arrays are checked where the former Java bodies
+        // first used them (after the durable decrement, after the length check).
         return name.equals("javacard_framework_OwnerPINxWithPredecrementImpl_check")
-                || name.equals("javacard_framework_OwnerPINxWithPredecrementImpl_update");
+                || name.equals("javacard_framework_OwnerPINxWithPredecrementImpl_update")
+                || name.equals("javacard_framework_OwnerPIN_check")
+                || name.equals("javacard_framework_OwnerPIN_checkPIN")
+                || name.equals("javacard_framework_OwnerPIN_update");
     }
 
     /** Parsed ROM packages in the exact order embedded in the mask. */
@@ -570,6 +578,24 @@ public class JCNativeFunctions {
                     out.write("#define ROM_FIELD_INDEX_" + classMacro + "_" +
                             macroName(field.getName()) + " 0x" +
                             String.format("%02X", field.getFieldToken()) + "\n");
+                }
+                // INV-03 re-entry: public and protected virtual method tokens,
+                // keyed by name and descriptor (native_reentry.cpp).
+                for (JCAClassMethod method : classInfo.getMethods()) {
+                    if (method.isStatic() || !method.isHasToken()) {
+                        continue;
+                    }
+                    JCAAccessor accessor = method.getAccessor();
+                    if (accessor != JCAAccessor.PUBLIC && accessor != JCAAccessor.PROTECTED) {
+                        continue;
+                    }
+                    String name = method.getMethodSignature().getName();
+                    if (name.contains("<")) {
+                        continue;
+                    }
+                    out.write("#define ROM_VIRTUAL_TOKEN_" + classMacro + "_" +
+                            macroName(method.getMethodSignature().getFullName()) + " 0x" +
+                            String.format("%02X", method.getMethodToken()) + "\n");
                 }
                 classIndex++;
             }

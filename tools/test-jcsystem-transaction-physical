@@ -109,8 +109,12 @@ if (( cycle_board )); then
     "${repo_root}/tools/env" java -cp "${java_build}" \
     JCSystemTransactionPhysicalProbe --reader "${reader_name}" \
     --prepare-persistence
+  # Re-cycle the profile the token already runs (build/arm provenance), so
+  # profile-dependent probes such as case 167 (DES/GCM/RSA-CRT) stay valid.
+  cycle_profile="$(sed -n 's/^profile=//p' "${repo_root}/build/arm/build-provenance.txt")"
+  [[ -n "${cycle_profile}" ]] || die "build/arm provenance has no profile for --cycle-board"
   PICO_JCVM_HOST_USB_ACCESS=1 "${repo_root}/tools/cycle" choupi \
-    --profile symm_crypto --chipid "${chipid}"
+    --profile "${cycle_profile}" --chipid "${chipid}"
   pcsc_refresh_if_reader_missing "${reader_name}"
   timeout --signal=TERM --kill-after=5s 30s "${gp[@]}" --list \
     >"${postcycle_list_log}" 2>&1 || die "GPPro list after board cycle failed; see ${postcycle_list_log}"

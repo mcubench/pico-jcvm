@@ -60,8 +60,8 @@
    "signature": "OwnerPIN/<init>(BB)V",
    "phase": 1,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "native",
+   "evidence": "20261220-1610-inv03-ownerpin"
   },
   {
    "package": "javacard/framework",
@@ -69,8 +69,8 @@
    "signature": "OwnerPIN/check([BSB)Z",
    "phase": 1,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "native",
+   "evidence": "20261220-1610-inv03-ownerpin"
   },
   {
    "package": "javacard/framework",
@@ -78,8 +78,8 @@
    "signature": "OwnerPIN/checkPIN([BSB)Z",
    "phase": 1,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "native",
+   "evidence": "20261220-1610-inv03-ownerpin"
   },
   {
    "package": "javacard/framework",
@@ -87,8 +87,8 @@
    "signature": "OwnerPIN/reset()V",
    "phase": 1,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "native",
+   "evidence": "20261220-1610-inv03-ownerpin"
   },
   {
    "package": "javacard/framework",
@@ -96,8 +96,8 @@
    "signature": "OwnerPIN/resetAndUnblock()V",
    "phase": 1,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "native",
+   "evidence": "20261220-1610-inv03-ownerpin"
   },
   {
    "package": "javacard/framework",
@@ -105,8 +105,8 @@
    "signature": "OwnerPIN/setTriesRemainingForSubclass(B)V",
    "phase": 1,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "native",
+   "evidence": "20261220-1610-inv03-ownerpin"
   },
   {
    "package": "javacard/framework",
@@ -114,8 +114,8 @@
    "signature": "OwnerPIN/setTryLimitForSubclass(B)V",
    "phase": 1,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "native",
+   "evidence": "20261220-1610-inv03-ownerpin"
   },
   {
    "package": "javacard/framework",
@@ -123,8 +123,8 @@
    "signature": "OwnerPIN/setValidatedFlag(Z)V",
    "phase": 1,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "native",
+   "evidence": "20261220-1610-inv03-ownerpin"
   },
   {
    "package": "javacard/framework",
@@ -132,8 +132,8 @@
    "signature": "OwnerPIN/update([BSB)V",
    "phase": 1,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "native",
+   "evidence": "20261220-1610-inv03-ownerpin"
   },
   {
    "package": "javacard/framework",
@@ -141,8 +141,8 @@
    "signature": "OwnerPINBuilder/buildOwnerPIN(BBB)Ljavacard/framework/PIN;",
    "phase": 1,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "native",
+   "evidence": "20261220-1610-inv03-ownerpin"
   },
   {
    "package": "javacard/framework",
@@ -150,8 +150,8 @@
    "signature": "OwnerPINBuilderProvider/build(BBB)Ljavacard/framework/PIN;",
    "phase": 1,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "native",
+   "evidence": "20261220-1610-inv03-ownerpin"
   },
   {
    "package": "javacard/framework",
@@ -159,8 +159,8 @@
    "signature": "OwnerPINxBase/<init>(BB)V",
    "phase": 1,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "native",
+   "evidence": "20261220-1610-inv03-ownerpin"
   },
   {
    "package": "javacard/framework",
@@ -168,8 +168,8 @@
    "signature": "OwnerPINxBase/getTryLimit()B",
    "phase": 1,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "native",
+   "evidence": "20261220-1610-inv03-ownerpin"
   },
   {
    "package": "javacard/framework",
@@ -177,8 +177,8 @@
    "signature": "OwnerPINxBase/setTriesRemaining(B)V",
    "phase": 1,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "native",
+   "evidence": "20261220-1610-inv03-ownerpin"
   },
   {
    "package": "javacard/framework",
@@ -186,8 +186,8 @@
    "signature": "OwnerPINxBase/setTryLimit(B)V",
    "phase": 1,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "native",
+   "evidence": "20261220-1610-inv03-ownerpin"
   },
   {
    "package": "javacard/framework",
@@ -195,8 +195,8 @@
    "signature": "OwnerPINxImpl/<init>(BB)V",
    "phase": 1,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "native",
+   "evidence": "20261220-1610-inv03-ownerpin"
   },
   {
    "package": "javacard/framework",

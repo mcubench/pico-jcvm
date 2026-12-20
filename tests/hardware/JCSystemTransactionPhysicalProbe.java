@@ -310,6 +310,11 @@ public final class JCSystemTransactionPhysicalProbe {
           return;
         }
         // INV-03 native-only API (docs/plan_onlynative_inv03_20261220.md).
+        if ("167".equals(args[3])) {
+          expectRaw(channel, "8000A70000", "009000",
+              "Cipher refuses after clearKey or setKey for DES, transient AES update, GCM, RSA-CRT");
+          return;
+        }
         if ("209".equals(args[3])) {
           expectRaw(channel, "8000D10000", "000101000503039000",
               "INV-03 OwnerPIN check, isValidated and reset use subclass validated-flag overrides");
