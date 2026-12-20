@@ -59,7 +59,7 @@ INSTALL, LOAD and DELETE answer `6985`. A load whose INSTALL [for load] carries
 a load-file data block hash is always checked (`6A80` on mismatch); each `E2` DAP
 block must verify (RSA-1024, PKCS#1 v1.5 SHA-1 over the hash) and every
 Mandated-DAP SSD must have one, else `6982` before anything is stored. Not
-supported: RSA-2048 DAP (needs extended APDUs in card management), ECC DAP,
+supported: RSA-2048 DAP (blocked by the SD record format and PSS; the card manager already accepts extended APDUs), ECC DAP,
 loading to an SSD, Delegated Management and tokens, extradition.
 GP DELETE of an applet or package returns `6985` while another applet can
 still reach a Shareable (SIO) proxy to it. Proxies last only for the card

@@ -1,0 +1,80 @@
+# Focused checks for the v0.4.1 features: extended card-manager APDUs, SSD with
+# DAP, FN-DSA. Run in the extracted package folder on a card that was freshly
+# flashed with the empty-card UF2 (this script flashes it for you):
+#   powershell -NoProfile -ExecutionPolicy Bypass -File run-features.ps1
+# Needs Java 17 or newer on PATH for ssd-dap and fndsa (GPPro 26.06); the
+# ext-apdu mode runs on Java 8. Returns results\features_<time>.zip.
+param(
+  [string[]]$Modes = @('ext-apdu', 'ssd-dap', 'fndsa'),
+  [string]$Reader = 'Pico2 JCVM CCID 0',
+  [switch]$SkipFlash
+)
+$Modes = @($Modes -split ',' | ForEach-Object { $_.Trim() })
+foreach ($mode in $Modes) {
+  if ($mode -notin @('ext-apdu', 'ssd-dap', 'fndsa')) { throw "Unknown mode '$mode'" }
+}
+$root = $PSScriptRoot
+$run = Join-Path $root ('results\features_' + (Get-Date -Format 'yyyyMMdd_HHmmss'))
+New-Item -ItemType Directory -Force -Path $run | Out-Null
+$image = Join-Path $root 'firmware\@UF2_NAME@'
+$expected = '@UF2_SHA@'
+$gp = Join-Path $root 'tools\gp.jar'
+$gp26 = Join-Path $root 'tools\gp26.jar'
+$classes = Join-Path $root 'tools\features'
+$data = Join-Path $root 'features'
+
+& java -version 2>&1 | Out-String | Set-Content (Join-Path $run 'java-version.txt')
+if ($LASTEXITCODE -ne 0) { throw "Java could not start. See $run\java-version.txt" }
+$javaText = Get-Content (Join-Path $run 'java-version.txt') -Raw
+$javaMajor = 0
+if ($javaText -match 'version "(\d+)(\.(\d+))?') {
+  $javaMajor = if ($Matches[1] -eq '1') { [int]$Matches[3] } else { [int]$Matches[1] }
+}
+if (($Modes -contains 'ssd-dap' -or $Modes -contains 'fndsa') -and $javaMajor -lt 17) {
+  throw "ssd-dap and fndsa need Java 17 or newer (found major version $javaMajor); ext-apdu runs on Java 8"
+}
+
+if (-not $SkipFlash) {
+  $actual = (Get-FileHash $image -Algorithm SHA256).Hash.ToLowerInvariant()
+  if ($actual -ne $expected) { throw "Firmware hash mismatch: $actual" }
+  [void](Read-Host 'Unplug the Pico 2, hold BOOTSEL while reconnecting it, then press Enter')
+  $volumes = @(Get-Volume | Where-Object FileSystemLabel -eq 'rp2350')
+  if ($volumes.Count -ne 1 -or -not $volumes[0].DriveLetter) { throw 'Connect exactly one Pico 2 in BOOTSEL mode with a mounted rp2350 drive' }
+  Copy-Item $image -Destination ($volumes[0].DriveLetter + ':\') -ErrorAction Stop
+  Write-Host "FLASHED $image"
+}
+
+# Wait for the CCID reader (GPPro 20.01 runs on Java 8 and 17).
+$deadline = (Get-Date).AddSeconds(120)
+do {
+  Start-Sleep -Seconds 3
+  & java -jar $gp --reader $Reader --list 2>&1 | Out-String | Set-Content (Join-Path $run 'gp-list-before.txt')
+  $rc = $LASTEXITCODE
+} until ($rc -eq 0 -or (Get-Date) -gt $deadline)
+if ($rc -ne 0) { throw "Reader '$Reader' not usable after flashing; see $run\gp-list-before.txt" }
+$usb = Get-CimInstance Win32_PnPEntity | Where-Object { $_.PNPDeviceID -match '^USB\\VID_2E8A&PID_0009\\([0-9A-F]{16})$' } | Select-Object -First 1
+$chip = if ($usb -and $usb.PNPDeviceID -match '\\([0-9A-F]{16})$') { $Matches[1] } else { 'unknown' }
+Write-Host "BOARD chip_id=$chip reader=$Reader"
+
+$failed = $false
+$summary = Join-Path $run 'features-summary.txt'
+"package=@HEAD_SHORT@ uf2_sha256=@UF2_SHA@ chip_id=$chip reader=$Reader start=$((Get-Date).ToString('o'))" | Set-Content $summary
+foreach ($mode in $Modes) {
+  Write-Host "== $mode =="
+  $log = Join-Path $run "$mode.log"
+  $out = Join-Path $run "$mode-gp"
+  switch ($mode) {
+    'ext-apdu' { $arguments = @('-cp', $classes, 'PicoFeatureChecks', 'ext-apdu', $Reader) }
+    'ssd-dap'  { $arguments = @('-cp', $classes, 'PicoFeatureChecks', 'ssd-dap', $Reader, $gp26, $data, $out) }
+    'fndsa'    { $arguments = @('-cp', $classes, 'PicoFeatureChecks', 'fndsa', $Reader, $gp26,
+                  (Join-Path $data 'pqc-probe.cap'), (Join-Path $data 'fndsa-vectors.tsv'), $classes, $out) }
+  }
+  & java @arguments 2>&1 | Tee-Object -FilePath $log
+  $rc = $LASTEXITCODE
+  if ($rc -ne 0) { $failed = $true }
+  "$mode exit_code=$rc end=$((Get-Date).ToString('o'))" | Add-Content $summary
+}
+Get-Content $summary
+Compress-Archive -Path $run -DestinationPath ($run + '.zip') -Force
+Write-Host "FEATURES DONE: return $run.zip"
+if ($failed) { exit 1 }

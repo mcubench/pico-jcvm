@@ -287,3 +287,29 @@ If the watcher fails, return `reconnect-transcript.txt`, the partial CSV if
 present, and whether the LED pulsed during a full 10-second period after the
 failure. Keep the token plugged in until those observations are recorded.
 If every replug passes, return the transcript and complete timing CSV.
+
+## WIN-V041-20261220 — run the v0.4.1 Windows campaign and feature checks
+
+Created 2026-12-20. Normal ARM `max_crypto` image from `08f1337e` (FN-DSA, GP
+DAP/SSD, extended card-manager APDUs, foreign-root fix). Package:
+`build/external-test/pico-jcvm-max_crypto-arm-pico2-08f1337e_20261220.zip`,
+SHA-256 `7eb42e99…9c8b`; firmware UF2 SHA-256 `c7e0ee88…a873`, empty-card UF2
+SHA-256 `9e0ad5e3…a575` (`NO_DEBUG_TRACES:PASS`). Follow the `README.md` inside the
+package and use a Pico 2 that is the only smart-card reader.
+
+1. Campaign: `run-all.ps1` (`pqc`, `pqcperf`, `jcmathlib`, reconnect timings,
+   `symmetric`, `all`) and the focused `-Modes delete,reconnect`.
+2. Feature checks: `run-features.ps1` (Java 17+ for `ssd-dap` and `fndsa`):
+   `ext-apdu` (extended SCP03 commands through the Windows reader stack, 7 checks),
+   `ssd-dap` (SSD, DAP key, signed and refused loads, 30 checks), `fndsa` (333
+   FN-DSA vectors). Pass criteria are in the README. If `ext-apdu` fails with a
+   transmit error instead of a status word, report the message: it means the
+   Windows reader stack does not pass extended APDUs.
+
+Closure: return the result ZIPs. An agent runs `tools/check-windows-results.py`
+on the campaign ZIP and records every `CHECK:` line, reader name, chip ID and
+hashes in `progress.md`; the `features_*.zip` is read for `FEATURE:` lines.
+The Java checks passed from the unpacked package on Linux against F42D
+(`PicoFeatureChecks` 7/30/333, 0 failing); `run-features.ps1` itself has not
+been executed (no PowerShell on the build host). Power removal and the jc305
+comparison are not part of this request.

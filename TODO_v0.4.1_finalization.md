@@ -1,0 +1,190 @@
+# TODO: v0.4.1 finalization (agent task prompt)
+
+Created 2026-12-20. This is a prompt for an implementation agent, modelled on
+[TODO_v0.4_finalization.md](TODO_v0.4_finalization.md). It does not replace
+[TODO.md](TODO.md) or [RELEASE_PLAN.md](RELEASE_PLAN.md); claim work there by
+existing ID.
+
+# Task: close the gaps before sign-off of v0.4.1 in pico2-jcvm
+
+Working directory: /home/agentdev/projects/pico2-jcvm
+
+## Startup
+1. Read AGENTS.md, SPEC.md, SEC_SPEC.md, RELEASE_PLAN.md, TODO.md,
+   .agent/HANDOFF.md, .agent/SESSION_CONTINUITY.md and .agent/QKB.md. Follow
+   AGENTS.md exactly. Only the user may change an invariant. On any conflict,
+   stop and record it in .agent/EXT_REQUESTS.md.
+2. Preserve existing uncommitted worktree changes. Do not commit or push unless
+   the user asks. No destructive git commands.
+3. Read the newest docs/reviews/daily/*.md. List its findings, and add them to
+   the work below only if they are in v0.4.1 scope. Report out-of-scope findings
+   and do not start them.
+
+## Where things stand (facts to verify, not to trust)
+- `v0.4` is tagged at `6cc21a9b`. Its evidence is for candidate `fd15bd31`
+  (progress `20261219-1100-candidate-fd15bd31`; Linux offline 105/0, physical 26/0
+  on `07E74C5D7A038DEC`, Windows focused campaign `campaign_20261219_083655`,
+  power removal waived by the user).
+- Firmware sources changed after the tag (`git log v0.4..HEAD -- src choupi/src
+  sdk-ext CMakeLists.txt choupi/CMakeLists.txt`): `6fe10a85` retain committed
+  foreign GC roots, `74cd9bfb` FN-DSA-512/1024 (CHOUPI extension), `98204e58`
+  GP DAP parsers and SD record codec, `b2915cd1` SD registry and per-domain SCP03
+  key source, `38860b9d` DAP, SSD install, PUT KEY, signed LOAD, `e1b99184`
+  Mbed TLS DAP verify, `08f1337e` extended APDUs in the card manager under SCP03.
+  Evidence for `fd15bd31` does not transfer to this source.
+- `RELEASE_NOTES_v0.4.1.md` (renamed from the v0.5 draft on 2026-12-20) holds FN-DSA,
+  GP DAP/SSD, extended APDUs and the foreign-root fix; its validation section is
+  placeholders until the candidate exists.
+- Known open items touching the release: independent review of the foreign-root
+  and SEC_INV_001/002/005 fixes, GP-05 (DAP) draft evidence without review,
+  FNDSA-01/02/03, SP-GP-PROVISION (not a release gate), and the low-priority
+  retained allocation after INS 07 (TODO, `20261220-1446-gp-extapdu`).
+
+## Decisions that belong to the USER (ask via AskUserQuestion first)
+1. **What v0.4.1 contains.** DECIDED (user, 2026-12-20): everything on `main`
+   (FN-DSA, GP DAP/SSD, extended APDUs, foreign-root fix) is v0.4.1; there is no
+   v0.5 yet. The user runs the Windows tests.
+2. **Candidate image.** Build a new candidate from the chosen source. `fd15bd31`
+   cannot be reused.
+3. **Power removal.** AGENTS.md says to ask before reopening it when firmware
+   changes. It was waived for `fd15bd31`; ask again for the new candidate.
+4. **Windows scope.** Which modes are required (see C) and whether
+   extended-APDU use over the Windows reader stack must be shown.
+Work only on items that do not depend on these answers until they arrive.
+
+## Work to do (in this order)
+
+### A. Independent of the decisions
+1. **Release notes.** Draft `RELEASE_NOTES_v0.4.1.md` (done by renaming the v0.5 draft): title, changelog link `v0.4...v0.4.1`, what changed, known
+   limits, compatibility and validation, and the default SCP03 key disclosure.
+   Leave candidate hash and SHA-256 values as clearly marked placeholders. Do not
+   invent evidence. Known limits to state at least:
+   - the card manager accepts extended commands up to 1,022 bytes under SCP03;
+     extended unauthenticated SELECT/GET DATA and malformed extended framing
+     answer `6700`; GET RESPONSE stays short-only;
+   - GlobalPlatformPro's own extended behaviour is unverified;
+   - DAP: RSA-1024 only, RSA-2048 PSS blocked by the SD record format;
+   - FN-DSA is pre-standard (FNDSA-01/02/03) and has no JCAlgTest coverage;
+   - transient arrays use a malloc heap, so one very large contiguous array can
+     fail with `NO_TRANSIENT_SPACE` after churn (graceful `SystemException`).
+2. **Evidence audit for each new feature.** For DAP/SSD (GP-05), extended APDUs
+   (MECH-18) and FN-DSA, list the rerunnable test, the token and image it ran on,
+   and what is missing. Typical gaps: one token only (F42D), development rather
+   than candidate image, no independent review. Do not upgrade a status beyond
+   the evidence and do not set `applicability_reviewed: true` or any fix status.
+3. **Test coverage gaps to close offline or on VPCD:** an extended-APDU
+   case on the Windows-reachable path if the answer to decision 4 requires it;
+   host tests for the candidate scope (`tools/test-security-unit`,
+   `test-gppro-*-vpcd`, `test-scp03-*-vpcd`, `test-pqc-*`).
+4. **Consistency.** Update README, docs/supported-profile.md, RELEASE_PLAN.md,
+   TODO.md and .agent/HANDOFF.md to the real state (version strings, feature
+   list, known limits). Run `tools/security-requirements check` and `dashboard`
+   after any YAML edit, `./tools/fixture-path --verify`, and
+   `./tools/check-step-metadata HEAD` before any push.
+
+### B. After the user chooses scope and candidate
+1. Build `./tools/build arm --profile max_crypto` from the chosen source with
+   zero warnings. Record profile, mode, UF2 SHA-256 and CPLC. Normal mode only:
+   telemetry, profiling and test hooks OFF.
+2. `tools/test-no-debug-traces` must give `NO_DEBUG_TRACES:PASS` on the exact
+   normal image. Check the effective flags and command scan (release-evidence
+   rows 11 and 20).
+3. Flash the empty-card UF2 (`tools/package-empty-card-uf2`, `tools/flash`).
+   Identify the token by chip ID first. Physical identity check: match accepted
+   by every runner, build-ID mismatch refused.
+4. Offline `--tier all` and physical `--tier physical` (with
+   `SIO_CROSS_AID_REVIEW_TEST=1`), the F-01 nested suite
+   (`SIO_CROSS_AID_NESTED_TEST=1`), the 64/65-frame batch, and three clean-flash
+   support-parity passes (about 3 h; same scenario and criteria as for
+   `fd15bd31`, required because firmware changed).
+5. New-feature physical checks on the candidate: `tools/test-persistent-boolean-physical`,
+   `test-scp03-extended-vpcd` (also over PC/SC), `test-gppro-scp03-vpcd`,
+   `test-gppro-empty-install-vpcd`, `test-gppro-dap-vpcd` plus the DAP/SSD
+   hardware runs from `docs/plan_dap_20261219.md`, and FN-DSA via
+   `tools/test-pqc-pcsc` and the boot known-answer tests.
+6. Persistence changes since `v0.4` (DAP, SD registry, PUT KEY): confirm the
+   `sync_bytes`/`journal_bytes` measurements are recorded in progress.md; take
+   acceptance evidence from the normal build.
+7. Two tokens where possible (`07E74C5D7A038DEC`, `F42DD9D07D6D2B07`,
+   `22A9DEAAA3D09795`), per-token evidence, ISD only after each run.
+
+### C. External Windows test package (the user runs it; agents prepare it)
+1. Build the package from the exact candidate with
+   `./tools/package-maxcrypto-windows-test` (also the symmetric/asymmetric
+   variants if they are in scope: `package-symm-crypto-windows-test`,
+   `package-asymm-symm-windows-test`). It refuses a non-normal build and records
+   provenance and checksums. Keep the firmware UF2, empty-card UF2 and bundle
+   SHA-256 values. Confirm the CAPs inside are the unchanged user-supplied ones
+   (JCAlgTest 1.8.5 `applet.cap`, 1.8.6 `applet-jc32.cap` default in every mode,
+   JCMathLib `unit_tests.cap`, hash-pinned).
+2. Required runs, by user decision 4 (the `fd15bd31` set is the reference):
+   `run-all.ps1` default modes are `pqc`, `pqcperf`, `jcmathlib`, `reconnect`,
+   `symmetric` and `all`; `delete` is a separate focused mode
+   (`-Modes delete,reconnect`). Reference results: PQC performance 33/33,
+   JCMathLib pass, DELETE 337 cases with ISD only after, reconnect timing.
+   Check the template for the current list before writing the instructions.
+   Windows jc305 comparison and power removal stay waived only if the user says
+   so again.
+3. Feature checks are in the package (`run-features.ps1`, `tests/windows/PicoFeatureChecks.java`,
+   data from `tools/build-windows-feature-data`): `ext-apdu` (7 checks, the Windows
+   extended-APDU question), `ssd-dap` (30), `fndsa` (333 vectors). They passed from the
+   unpacked package on F42D over Linux PC/SC; `run-features.ps1` has not been run.
+4. Open a `WIN-...` entry in .agent/EXT_REQUESTS.md with the exact package, the
+   token chip ID, how to run it and the closure conditions. Do not run Windows
+   campaigns yourself.
+5. When results return, run `tools/check-windows-results.py RESULT.zip` and record
+   every `CHECK:` line, reader name, chip ID, firmware hash, CAP version and
+   client hash in progress.md. Report failures plainly (resets, serial faults,
+   timeouts, a non-empty GP listing).
+
+### D. Release artifacts
+- Final release notes with the real candidate commit, UF2 and bundle SHA-256
+  values and the Linux/Windows results. No TBD entries.
+- The tag, the GitHub release and attached files are done only on the user's
+  instruction. No push without explicit authorization.
+
+## Hard constraints
+- Hardware: every USB or PC/SC command uses host access on its first attempt
+  (PICO_JCVM_HOST_USB_ACCESS=1). If host access is unavailable, stop hardware
+  work and continue offline. Identify the token by chip ID first
+  (`lsusb -v -d 2e8a:0009`, iSerial). Check HANDOFF.md and run
+  `pgrep -fa 'AlgTestJClient|jcalgtest-apdu-watchdog|tools/monitor'` as a separate
+  command before any PC/SC use. Never run pcsc_scan. Use the sudo helper only in
+  the exact form and conditions AGENTS.md allows.
+- Prohibited: picotool otp/erase, boot security/OTP/partition-table changes,
+  writes outside the repository.
+- Do not set `applicability_reviewed: true`, security "fix" status, or sign-off.
+  Independent review and the release gate belong to the independent reviewer or
+  the user. Record "awaiting independent review".
+- The well-known SCP03 key ships and is disclosed in the notes (user decision
+  2026-12-14). SP-GP-PROVISION is not a release gate.
+- Long runs: state the scenario, pass/fail criteria, stop condition and expected
+  benefit, and prefer a focused test. Log the reason and result in progress.md.
+- Do not start deferred scope (see TODO.md "Deferred work").
+- Every pass or partial claim needs a rerunnable test, commit or archived log.
+
+## Sign-off checklist (all must be true; the user or reviewer signs, not the agent)
+- [x] Scope decided (decision 1, 2026-12-20) and notes match it.
+- [ ] One exact candidate built, warning-free, normal `max_crypto`, hash recorded.
+- [ ] `NO_DEBUG_TRACES:PASS`; identity match accepted, mismatch refused.
+- [ ] Offline `--tier all`, physical `--tier physical`, F-01 nested, 64/65 batch,
+      three support-parity passes all pass on the candidate.
+- [ ] New-feature tests (extended APDU, DAP/SSD, FN-DSA, persistent boolean) pass
+      on the candidate image, with per-token evidence.
+- [ ] Windows package built from the candidate, run by the user, results checked
+      with `check-windows-results.py`, evidence in progress.md.
+- [ ] Power removal result or an explicit user waiver for this candidate.
+- [ ] Independent review recorded for the open security items; statuses set by
+      the reviewer or user only.
+- [ ] `security-requirements check` 0 errors, `check-step-metadata` PASS,
+      `fixture-path --verify` PASS.
+- [ ] Release notes final, no placeholders; tag and release done on the user's word.
+
+## Deliverable
+A final report with:
+1. Done items, each with run ID, commit and evidence path.
+2. Items still open and exactly who must act (user, independent reviewer, host
+   access, Windows operator).
+3. The changed files and the state of the worktree.
+4. The remaining blockers before sign-off.
+Update .agent/HANDOFF.md at the end.
