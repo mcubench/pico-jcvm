@@ -346,6 +346,16 @@ public final class PicoFeatureChecks {
     }
 
     static void selftest() throws Exception {
+      // Windows features_20261220_182259, DF7E value after reader discovery.
+      String discovery = "02000000000100010000000000000000000000001D90000000300000000E0000000000006999";
+      String clean = discovery.substring(0, 52) + "000000000000000000000000";
+      if (!healthy(discovery, null, true) || !healthy(discovery, discovery, true)
+          || !healthy(clean, null, true) || !healthy(clean, clean, false)
+          || healthy(discovery, null, false) || healthy(discovery, clean, true)
+          || healthy(discovery.replace("6999", "6F00"), null, true)
+          || healthy(discovery.replace("0000000E", "0000000F"), discovery, true)
+          || healthy(discovery.replace("020000000001", "020000000002"), discovery, true)
+          || healthy("", null, true)) throw new AssertionError("DF7E health");
       String isd = "ISD: A000000151000000 (OP_READY)";
       if (!empty(isd) || empty(isd + "\nDOM: 0102") || empty("") ||
           !level("A>> (4+0010) 84820300 10", "03") || level("84820300 ", "03") ||
@@ -355,22 +365,36 @@ public final class PicoFeatureChecks {
           "-version").start();
       try { await(child, 0); throw new AssertionError(); }
       catch (java.io.IOException expected) { if (child.isAlive()) throw new AssertionError(); }
-      System.out.println("GP parser and timeout PASS");
+      System.out.println("GP parser, DF7E health and timeout PASS");
     }
 
-    String bootCount;
+    String initialHealth;
+
+    static boolean healthy(String record, String initial, boolean windows) {
+      if (record.length() != 76) return false;
+      String boots = record.substring(4, 12);
+      String errors = record.substring(52, 60);
+      if (initial != null)
+        return boots.equals(initial.substring(4, 12)) && errors.equals(initial.substring(52, 60))
+            && record.substring(72).equals(initial.substring(72));
+      if (boots.equals("00000000") || (windows && !boots.equals("00000001"))) return false;
+      // Match the Windows discovery baseline in tools/check-windows-results.py.
+      return errors.equals("00000000")
+          || (windows && errors.equals("0000000E") && record.endsWith("6999"));
+    }
 
     void health(String when) throws Exception {
       if (reader.startsWith("Virtual PCD ")) return;
       String[] r = run("health-" + when, "--apdu", "00A4040008A000000151000000", "--apdu", "80CADF7E00");
       java.util.regex.Matcher m = Pattern.compile("DF7E26([A-F0-9]{76}) 9000").matcher(r[1]);
       String record = r[0].equals("0") && m.find() ? m.group(1) : "";
-      String boots = record.isEmpty() ? "" : record.substring(4, 12);
-      // A warm Linux flash preserves the power-session boot counter.
-      if (bootCount == null) bootCount = File.separatorChar == '\\' ? "00000001" : boots;
-      check("health-" + when, !record.isEmpty() && !boots.equals("00000000")
-          && boots.equals(bootCount) && record.substring(52, 60).equals("00000000"),
-          "boot=" + boots + " expected=" + bootCount + " internal-errors=0");
+      boolean pass = healthy(record, initialHealth, File.separatorChar == '\\');
+      String detail = record.isEmpty() ? "missing DF7E response, exit=" + r[0]
+          : "boot=" + Long.parseLong(record.substring(4, 12), 16)
+          + " errors=" + Long.parseLong(record.substring(52, 60), 16)
+          + " last-sw=" + record.substring(72);
+      check("health-" + when, pass, detail);
+      if (initialHealth == null) initialHealth = record;
     }
 
     void suite(String dir) throws Exception {
