@@ -19,9 +19,8 @@ Reconfirm identity and reader suffix before use.
   PQC probe run, one jc305/jc32 support pass and RESOURCE-02 probes
   (`20261219-1545-fndsa`). Not a release candidate; `fd15bd31` is unchanged.
 
-- 07E74C5D7A038DEC (`01 00`) — v0.4 candidate `fd15bd31` empty-card `max_crypto`,
-  UF2 `83fec20e…7e29` (firmware `cf285f77…6de3`), ISD only after three support
-  passes (`20261219-1100-candidate-fd15bd31`).
+- 07E74C5D7A038DEC (`00 00`) — normal max_crypto `3efbdb27`, empty UF2 `80da8b00…ec02`.
+  GP suite 69/69, ISD only, boot count 225. Windows GP pending (`20261220-1616-gp-suite`).
 - 22A9DEAAA3D09795 (`03 00`) — 24 physical runners passed on `cde25710`.
   Last runner reflashed normal `max_crypto` (`20261215-4100-physical-tier-final`).
 - F42DD9D07D6D2B07 (`01 00`) — normal `max_crypto` UF2 `a3722e6c…aa48`,

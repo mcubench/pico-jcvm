@@ -1133,3 +1133,8 @@ See the [review](docs/archive/review_20261106.md) and [detailed cases](.agent/ar
   Isolation on F42D (2026-12-20, fixture INS 0A/0B, same firmware): with only the fixture freshly installed the sequence X1,X2,DEL,X3,DEL,X4 is 3,0,3,3,3 (reclaim itself works). After fixture INS 07 (ArrayLogic repack matrix) X3 drops to 2 (also after INS 09 and INS 06+08), so something that survives the deletion pass costs one 32,000-byte array (suspected heap fragmentation or a retained object). Needs allocator-level telemetry; the earlier 2026-12-12 evidence was 3,3,3.
   Bisect note: an old-commit bisect is not possible from a plain checkout, because the `choupi/javacard-sdk/rommask` submodule carries uncommitted changes (it generates `jni.hpp`); older commits fail to build against it (`pop_NativeReceiverReference`). Bisect needs those submodule changes committed first.
   Also reproduced with the `e1b99184` build changes (RSA/MD sources, mbedtls config, gp_dap.hpp) put back to their `ed58d1af` versions: X1=0203 X2=0200 X3=0202, so that commit is not the cause. The uncommitted submodule edits (`rommask`, `choupi/os`, `javacard-api`) are what blocks an old-commit bisect.
+
+## GP-SUITE-20261220
+
+- [ ] Collect external Windows GP results with the dedicated empty-card package.
+- [ ] GP-CLR-20261220 remains blocked by GP-02. Preserve C-MAC enforcement.

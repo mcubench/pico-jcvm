@@ -313,3 +313,14 @@ The Java checks passed from the unpacked package on Linux against F42D
 (`PicoFeatureChecks` 7/30/333, 0 failing); `run-features.ps1` itself has not
 been executed (no PowerShell on the build host). Power removal and the jc305
 comparison are not part of this request.
+
+## GP-CLR-20261220 and GP-SUITE-20261220 — 2026-12-20 16:12 CET
+
+GPPro 26.06.04 sends EXTERNAL AUTHENTICATE P1=00 for --mode clr. The card
+returns 6982. Successful management at that level conflicts with GP-02
+(minimum C-MAC, C-DECRYPTION for key loading). No firmware change.
+See [the investigation](../docs/plan_gp_testing_20261220.md).
+
+External Windows validation needs a dedicated token. Run run-features.ps1
+-Modes gp in the generated max_crypto package and return the features ZIP
+including logs on failure. Expect a clean final registry and no resets.

@@ -24,6 +24,7 @@ import javax.smartcardio.TerminalFactory;
  * which needs Java 17).
  *
  * ext-apdu  <reader>                         extended SCP03 commands to the card manager
+ * gp        <reader> <gp26.jar> <dir> <out>  GP lifecycle matrix and SSD/DAP
  * ssd-dap   <reader> <gp26.jar> <dir> <out>  SSD creation, DAP key, signed LOAD/INSTALL
  * fndsa     <reader> <gp26.jar> <probe.cap> <vectors.tsv> <classes> <out>
  *
@@ -40,11 +41,19 @@ public final class PicoFeatureChecks {
   }
 
   public static void main(String[] args) throws Exception {
+    if (args.length == 1 && args[0].equals("gp-selftest")) {
+      Gp.selftest();
+      return;
+    }
     if (args.length < 2) usage();
     args[1] = resolveReader(args[1]);
     switch (args[0]) {
       case "ext-apdu":
         extApdu(args[1]);
+        break;
+      case "gp":
+        if (args.length != 5) usage();
+        new Gp(args[1], args[2], args[4]).suite(args[3]);
         break;
       case "ssd-dap":
         if (args.length != 5) usage();
@@ -287,18 +296,141 @@ public final class PicoFeatureChecks {
       command.add(reader);
       command.addAll(Arrays.asList(args));
       ProcessBuilder builder = new ProcessBuilder(command).redirectErrorStream(true);
-      Process process = builder.start();
-      ByteArrayOutputStream buffer = new ByteArrayOutputStream();
-      try (InputStream in = process.getInputStream()) {
-        byte[] chunk = new byte[8192];
-        int n;
-        while ((n = in.read(chunk)) > 0) buffer.write(chunk, 0, n);
+      File log = new File(out, String.format("%03d-%s.log", ++step, name));
+      long start = System.nanoTime();
+      Process process = builder.redirectOutput(log).start();
+      try {
+        await(process, 180);
+      } catch (java.io.IOException timeout) {
+        elapsed = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start);
+        check(name, false, "timeout");
+        throw timeout;
       }
-      if (!process.waitFor(180, TimeUnit.SECONDS)) process.destroyForcibly();
-      String text = new String(buffer.toByteArray(), StandardCharsets.UTF_8).replace("\r", "");
-      String file = String.format("%02d-%s.log", ++step, name);
-      Files.write(Paths.get(out.getPath(), file), text.getBytes(StandardCharsets.UTF_8));
+      String text = new String(Files.readAllBytes(log.toPath()), StandardCharsets.UTF_8).replace("\r", "");
+      elapsed = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start);
       return new String[] {Integer.toString(process.exitValue()), text};
+    }
+
+    long elapsed;
+    java.io.PrintWriter csv;
+
+    static void await(Process process, int seconds) throws Exception {
+      try {
+        if (!process.waitFor(seconds, TimeUnit.SECONDS))
+          throw new java.io.IOException("GPPro timeout");
+      } finally {
+        if (process.isAlive()) process.destroyForcibly().waitFor();
+      }
+    }
+
+    void check(String name, boolean pass, String detail) {
+      PicoFeatureChecks.check(name, pass, detail);
+      if (csv != null) {
+        csv.printf("%s,%s,%d,\"%s\"%n", name, pass ? "PASS" : "FAIL", elapsed, detail.replace("\"", "\"\""));
+        csv.flush();
+        if (!pass) throw new IllegalStateException(name + " failed");
+      }
+    }
+
+    static boolean empty(String text) {
+      return text.contains("ISD: A000000151000000 (OP_READY)")
+          && !Pattern.compile("(?m)^\\s*(APP|PKG|DOM|SSD):").matcher(text).find();
+    }
+
+    static boolean level(String text, String value) {
+      return Pattern.compile("(?m)^A>> .*8482" + value + "00 ").matcher(text).find();
+    }
+
+    static boolean status(String text, String sw) {
+      return Pattern.compile("(?m)^A<< .* " + sw + "$").matcher(text).find();
+    }
+
+    static void selftest() throws Exception {
+      String isd = "ISD: A000000151000000 (OP_READY)";
+      if (!empty(isd) || empty(isd + "\nDOM: 0102") || empty("") ||
+          !level("A>> (4+0010) 84820300 10", "03") || level("84820300 ", "03") ||
+          status("A>> 6982", "6982") || !status("A<< (0) 6982", "6982"))
+        throw new AssertionError();
+      Process child = new ProcessBuilder(new File(System.getProperty("java.home"), "bin/java").getPath(),
+          "-version").start();
+      try { await(child, 0); throw new AssertionError(); }
+      catch (java.io.IOException expected) { if (child.isAlive()) throw new AssertionError(); }
+      System.out.println("GP parser and timeout PASS");
+    }
+
+    String bootCount;
+
+    void health(String when) throws Exception {
+      if (reader.startsWith("Virtual PCD ")) return;
+      String[] r = run("health-" + when, "--apdu", "00A4040008A000000151000000", "--apdu", "80CADF7E00");
+      java.util.regex.Matcher m = Pattern.compile("DF7E26([A-F0-9]{76}) 9000").matcher(r[1]);
+      String record = r[0].equals("0") && m.find() ? m.group(1) : "";
+      String boots = record.isEmpty() ? "" : record.substring(4, 12);
+      // A warm Linux flash preserves the power-session boot counter.
+      if (bootCount == null) bootCount = File.separatorChar == '\\' ? "00000001" : boots;
+      check("health-" + when, !record.isEmpty() && !boots.equals("00000000")
+          && boots.equals(bootCount) && record.substring(52, 60).equals("00000000"),
+          "boot=" + boots + " expected=" + bootCount + " internal-errors=0");
+    }
+
+    void suite(String dir) throws Exception {
+      String digest = hex(java.security.MessageDigest.getInstance("SHA-256")
+          .digest(Files.readAllBytes(Paths.get(jar))));
+      if (!digest.equalsIgnoreCase("38b464deabb20f48ba4fa1379354e41e913f635a537c9ea5cd2b1e919e0f908c"))
+        throw new IllegalArgumentException("Expected GPPro 26.06.04");
+      String cap = new File(dir, "applet.cap").getPath();
+      String pkg = "4A43416C6754657374", app = pkg + "31";
+      System.out.println("reader=" + reader + " java=" + System.getProperty("java.version"));
+      try (java.io.PrintWriter results = new java.io.PrintWriter(new File(out, "results.csv"), "UTF-8")) {
+        csv = results;
+        csv.println("case,result,elapsed_ms,expectation");
+        String[] info = run("info", "--info");
+        String source = System.getProperty("gp.source");
+        check("info", info[0].equals("0") && info[1].contains("E000 9000")
+            && (source == null || info[1].contains(source.toUpperCase(java.util.Locale.ROOT) + " 9000")),
+            "factory key information and CPLC source=" + source);
+        String[] plain = run("plain", "--apdu", "00A4040000", "--apdu", "80CA006600");
+        check("plain", plain[0].equals("0") && plain[1].contains("6618731606072A864886FC6B01640B06092A864886FC6B040360 9000"), "card recognition");
+        health("before");
+        String[] before = run("initial", "--list");
+        check("initial", before[0].equals("0") && empty(before[1]), "ISD only");
+        String[] clr = run("clr", "--mode", "clr", "--list");
+        check("clr", !clr[0].equals("0") && level(clr[1], "00") && status(clr[1], "6982"), "00 refused 6982");
+        for (String spec : new String[]{"01 default","01 mac","03 enc","11 rmac","13 enc rmac","33 renc"}) {
+          String[] fields = spec.split(" ");
+          List<String> options = new ArrayList<>();
+          for (int i = 1; i < fields.length; i++)
+            if (!fields[i].equals("default")) { options.add("--mode"); options.add(fields[i]); }
+          boolean dirty = false;
+          try {
+            for (String op : new String[]{"install","list","select","uninstall","empty"}) {
+              String name = spec.replace(' ', '-') + "-" + op;
+              if (op.equals("select")) {
+                String[] r = run(name, "--apdu", "00A404000A" + app);
+                check(name, r[0].equals("0") && Pattern.compile("(?m)^A>> .*00A40400 0A " + app + "\nA<< .* 9000$").matcher(r[1]).find(), "SELECT 9000");
+                continue;
+              }
+              List<String> args = new ArrayList<>(options);
+              args.add("--" + (op.equals("empty") ? "list" : op));
+              if (op.equals("install") || op.equals("uninstall")) args.add(cap);
+              if (op.equals("install")) dirty = true;
+              String[] r = run(name, args.toArray(new String[0]));
+              boolean pass = r[0].equals("0") && level(r[1], fields[0]);
+              if (op.equals("list")) pass &= r[1].contains("PKG: " + pkg + " (LOADED)")
+                  && r[1].contains("APP: " + app + " (SELECTABLE)");
+              if (op.equals("empty")) pass &= empty(r[1]);
+              check(name, pass, "level=" + fields[0] + " exit=" + r[0]);
+              if (op.equals("empty")) dirty = false;
+            }
+          } finally {
+            if (dirty) run("cleanup-install", "--uninstall", cap);
+          }
+        }
+        ssdDap(dir);
+        String[] fin = run("final", "--list");
+        check("final", fin[0].equals("0") && empty(fin[1]), "ISD only");
+        health("after");
+      }
     }
 
     boolean ok(String name, String... args) throws Exception {
@@ -311,7 +443,7 @@ public final class PicoFeatureChecks {
     /** The card, not GPPro, must refuse: nonzero exit and the status word in the trace. */
     void refused(String name, String sw, String... args) throws Exception {
       String[] result = run(name, args);
-      boolean pass = !result[0].equals("0") && result[1].contains(sw);
+      boolean pass = !result[0].equals("0") && status(result[1], sw);
       check(name, pass, "expect " + sw + (pass ? "" : " exit=" + result[0] + " log=" + out));
     }
 
@@ -342,16 +474,21 @@ public final class PicoFeatureChecks {
       String dapPriv = new File(dir, "dap-priv.pem").getPath();
       String dapPub = new File(dir, "dap-pub.pem").getPath();
       String otherPriv = new File(dir, "other-priv.pem").getPath();
-      String[] dom = {"--connect", sd};
+      String[] listing = run("list-empty", "--list");
+      boolean clean = listing[0].equals("0") && empty(listing[1]);
+      check("list-empty", clean, "ISD only");
+      if (!clean) return;
+      boolean done = false;
       try {
-        String[] listing = run("list-empty", "--list");
-        check("list-empty", listing[0].equals("0") && !listing[1].contains(sd), "ISD only");
         // 1. SSD with Mandated DAP verification.
         ok("create-ssd", "--domain", sd, "--privs", "MandatedDAPVerification");
         String[] after = run("list-ssd", "--list");
         check("list-ssd", after[1].contains(sd) && after[1].contains("MandatedDAPVerification"),
             "SSD listed with its privilege");
         // 2. Its own keys, diversified (GPPro 26 has no SCP03 "emv" template).
+        if (csv != null)
+          refused("ssd-mac-key-change", "6982", "--connect", sd, "--mode", "mac",
+              "--key", "default", "--lock", "kdf3:default");
         ok("lock-ssd", "--connect", sd, "--mode", "enc", "--key", "default", "--lock",
             "kdf3:default");
         ok("list-via-ssd", "--connect", sd, "--key", "kdf3:default", "--list");
@@ -368,6 +505,7 @@ public final class PicoFeatureChecks {
             otherPriv);
         listed("list-after-refused", "PKG: " + pkg, false, "--list");
         refused("load-unsigned-jcalgtest", "6982", "-f", "--install", jcap);
+        if (csv != null) listed("unsigned-absent", "PKG: " + jpkg, false, "--list");
         // 5. Correctly signed load and install.
         ok("load-signed", "--load", cap, "--dap-domain", sd, "--dap-key", dapPriv, "--sha256");
         listed("list-after-signed", "PKG: " + pkg + " (LOADED)", true, "--list");
@@ -394,10 +532,10 @@ public final class PicoFeatureChecks {
             && !fin[1].contains(sd2) && !fin[1].contains("PKG: " + pkg), "no SSD or package left");
         // Without the Mandated DAP domain an unsigned load works again.
         ok("load-plain", "--install", jcap);
-        ok("delete-plain", "--delete", japp, "--delete", jpkg);
+        done = ok("delete-plain", "--delete", japp, "--delete", jpkg);
       } finally {
         // Best-effort cleanup so the next run starts on an empty card.
-        run("cleanup", "-f", "--delete", sd2, "--delete", sd, "--delete", japp, "--delete", jpkg,
+        if (!done) run("cleanup", "-f", "--delete", sd2, "--delete", sd, "--delete", japp, "--delete", jpkg,
             "--delete", pkg);
       }
     }

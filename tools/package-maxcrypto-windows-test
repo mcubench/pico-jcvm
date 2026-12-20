@@ -106,6 +106,8 @@ mkdir -p "${stage}/tools/features"
 cp "${gp26_jar}" "${stage}/tools/gp26.jar"
 "${repo_root}/tools/build-windows-feature-data" "${stage}/features" >/dev/null
 
+cp "${cap_jc32}" "${stage}/features/applet.cap"
+
 sha() { sha256sum "$1" | cut -d' ' -f1; }
 uf2_sha="$(sha "${stage}/firmware/${uf2_name}")"
 uf2_size="$(stat -c %s "${stage}/firmware/${uf2_name}")"
@@ -155,7 +157,7 @@ worktree_files="$(git -C "${repo_root}" status --porcelain --ignore-submodules=a
 run_block="$(sed -e "s|@UF2_NAME@|${uf2_name}|g" -e "s|@UF2_SHA@|${uf2_sha}|g" -e "s|@HEAD_SHORT@|${head_short}|g" "${run_template}")"
 printf '%s\n' "${run_block}" > "${stage}/run-test.ps1"
 sed -e "s|@UF2_SHA@|${uf2_sha}|g" -e "s|@HEAD_SHORT@|${head_short}|g" "${run_all_template}" > "${stage}/run-all.ps1"
-sed -e "s|@UF2_NAME@|${uf2_name}|g" -e "s|@UF2_SHA@|${uf2_sha}|g" -e "s|@HEAD_SHORT@|${head_short}|g" "${features_template}" > "${stage}/run-features.ps1"
+sed -e "s|@GP_SHA@|${gp26_expected}|g" -e "s|@CAP_SHA@|${cap_jc32_sha}|g" -e "s|@UF2_NAME@|${uf2_name}|g" -e "s|@UF2_SHA@|${uf2_sha}|g" -e "s|@HEAD_SHORT@|${head_short}|g" "${features_template}" > "${stage}/run-features.ps1"
 
 cat > "${stage}/README.md" <<EOF
 # Pico 2 JCVM max_crypto — object deletion ON, empty card
@@ -197,6 +199,13 @@ the on-screen prompts for three cold unplug/replug timings without BOOTSEL.
 Return the campaign ZIP, including any failure logs and reconnect transcript.
 
 ## v0.4.1 feature checks (extended APDUs, SSD/DAP, FN-DSA)
+
+Run the full GP lifecycle and SSD/DAP suite separately with Java 17 or newer.
+It always flashes the dedicated board and erases installed data.
+
+\`\`\`powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\\run-features.ps1 -Modes gp
+\`\`\`
 
 These focused checks cover what the JCAlgTest campaign does not. They need
 Java 17 or newer on \`PATH\` for \`ssd-dap\` and \`fndsa\` (GPPro 26.06,

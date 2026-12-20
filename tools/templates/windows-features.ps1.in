@@ -2,7 +2,7 @@
 # DAP, FN-DSA. Run in the extracted package folder on a card that was freshly
 # flashed with the empty-card UF2 (this script flashes it for you):
 #   powershell -NoProfile -ExecutionPolicy Bypass -File run-features.ps1
-# Needs Java 17 or newer on PATH for ssd-dap and fndsa (GPPro 26.06); the
+# Needs Java 17 or newer on PATH for gp, ssd-dap and fndsa (GPPro 26.06); the
 # ext-apdu mode runs on Java 8. Returns results\features_<time>.zip.
 param(
   [string[]]$Modes = @('ext-apdu', 'ssd-dap', 'fndsa'),
@@ -11,7 +11,12 @@ param(
 )
 $Modes = @($Modes -split ',' | ForEach-Object { $_.Trim() })
 foreach ($mode in $Modes) {
-  if ($mode -notin @('ext-apdu', 'ssd-dap', 'fndsa')) { throw "Unknown mode '$mode'" }
+  if ($mode -notin @('gp', 'ext-apdu', 'ssd-dap', 'fndsa')) { throw "Unknown mode '$mode'" }
+}
+$gpSuite = $Modes -contains 'gp'
+if ($gpSuite) {
+  if ($SkipFlash) { throw 'GP requires fresh empty-card flashing on a dedicated token' }
+  $Modes = @('gp') + @($Modes | Where-Object { $_ -notin @('gp','ssd-dap') })
 }
 $root = $PSScriptRoot
 $run = Join-Path $root ('results\features_' + (Get-Date -Format 'yyyyMMdd_HHmmss'))
@@ -30,10 +35,15 @@ $javaMajor = 0
 if ($javaText -match 'version "(\d+)(\.(\d+))?') {
   $javaMajor = if ($Matches[1] -eq '1') { [int]$Matches[3] } else { [int]$Matches[1] }
 }
-if (($Modes -contains 'ssd-dap' -or $Modes -contains 'fndsa') -and $javaMajor -lt 17) {
-  throw "ssd-dap and fndsa need Java 17 or newer (found major version $javaMajor); ext-apdu runs on Java 8"
+if (($gpSuite -or $Modes -contains 'ssd-dap' -or $Modes -contains 'fndsa') -and $javaMajor -lt 17) {
+  throw "gp, ssd-dap and fndsa need Java 17 or newer (found major version $javaMajor); ext-apdu runs on Java 8"
 }
 
+if ($gpSuite) {
+  if ((Get-FileHash $gp26).Hash -ne '@GP_SHA@' -or (Get-FileHash (Join-Path $data 'applet.cap')).Hash -ne '@CAP_SHA@') { throw 'GPPro or CAP hash mismatch' }
+  Get-FileHash -Path @($gp26, $image, (Join-Path $data '*')) | Format-List | Out-File (Join-Path $run 'hashes.txt')
+  Write-Warning 'Empty-card flashing erases all applets and keys. Connect only the dedicated Pico.'
+}
 if (-not $SkipFlash) {
   $actual = (Get-FileHash $image -Algorithm SHA256).Hash.ToLowerInvariant()
   if ($actual -ne $expected) { throw "Firmware hash mismatch: $actual" }
@@ -48,6 +58,13 @@ if (-not $SkipFlash) {
 $deadline = (Get-Date).AddSeconds(120)
 do {
   Start-Sleep -Seconds 3
+  if ($gpSuite) {
+    $boards = @(Get-CimInstance Win32_PnPEntity | Where-Object { $_.PNPDeviceID -match '^USB\\VID_2E8A&PID_0009\\[0-9A-F]{16}$' })
+    if ($boards.Count -gt 1) { throw 'Disconnect other Pico tokens' }
+    $ports = @(Get-CimInstance Win32_PnPEntity | Where-Object { $_.PNPDeviceID -match 'VID_2E8A&PID_0009' -and $_.Name -match '\((COM\d+)\)' })
+    $rc = if ($boards.Count -eq 1 -and $ports.Count -eq 1) { 0 } else { 1 }
+    continue
+  }
   & java -jar $gp --reader $Reader --list 2>&1 | Out-String | Set-Content (Join-Path $run 'gp-list-before.txt')
   $rc = $LASTEXITCODE
 } until ($rc -eq 0 -or (Get-Date) -gt $deadline)
@@ -64,15 +81,39 @@ foreach ($mode in $Modes) {
   $log = Join-Path $run "$mode.log"
   $out = Join-Path $run "$mode-gp"
   switch ($mode) {
+    'gp' { $arguments = @('-Dgp.source=@HEAD_SHORT@', '-cp', $classes, 'PicoFeatureChecks', 'gp', $Reader, $gp26, $data, $out) }
     'ext-apdu' { $arguments = @('-cp', $classes, 'PicoFeatureChecks', 'ext-apdu', $Reader) }
     'ssd-dap'  { $arguments = @('-cp', $classes, 'PicoFeatureChecks', 'ssd-dap', $Reader, $gp26, $data, $out) }
     'fndsa'    { $arguments = @('-cp', $classes, 'PicoFeatureChecks', 'fndsa', $Reader, $gp26,
                   (Join-Path $data 'pqc-probe.cap'), (Join-Path $data 'fndsa-vectors.tsv'), $classes, $out) }
   }
+  if ($mode -eq 'gp') {
+    if ($chip -eq 'unknown' -or $ports.Count -ne 1 -or $ports[0].Name -notmatch '\((COM\d+)\)') {
+      'GP token or serial port ambiguous' | Add-Content $summary
+      $failed = $true
+      break
+    }
+    $stop = Join-Path $run 'stop.txt'
+    $job = Start-Job -ArgumentList $root,$Matches[1],$run,$stop -ScriptBlock {
+      param($root,$port,$run,$stop)
+      & (Join-Path $root 'tools\capture-object-deletion.ps1') -Port $port -SerialOnly -OutFile (Join-Path $run 'serial.log') -StopFile $stop
+    }
+  }
   & java @arguments 2>&1 | Tee-Object -FilePath $log
   $rc = $LASTEXITCODE
+  if ($mode -eq 'gp') {
+    New-Item -ItemType File -Path $stop | Out-Null
+    Wait-Job $job -Timeout 15 | Out-Null
+    $serial = Join-Path $run 'serial.log'
+    if ($job.State -ne 'Completed' -or !(Test-Path $serial) -or (Select-String -Quiet -Path $serial -Pattern 'TEST:FAIL|FAULT')) {
+      'GP serial capture failure or runtime fault' | Add-Content $summary
+      $failed = $true
+    }
+    Remove-Job $job -Force
+  }
   if ($rc -ne 0) { $failed = $true }
   "$mode exit_code=$rc end=$((Get-Date).ToString('o'))" | Add-Content $summary
+  if ($failed -and $mode -eq 'gp') { break }
 }
 Get-Content $summary
 Compress-Archive -Path $run -DestinationPath ($run + '.zip') -Force

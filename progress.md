@@ -51916,3 +51916,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `./tools/build arm --profile max_crypto` 0 warnings, normal mode; `NO_DEBUG_TRACES:PASS`. Package built from `08f1337e` plus uncommitted doc and test files (zip SHA-256 `7eb42e99…9c8b`, firmware UF2 `c7e0ee88…a873`, empty-card UF2 `9e0ad5e3…a575`). From the unpacked package on F42D (`F42DD9D07D6D2B07`, PC/SC, firmware from the same build): ext-apdu 7/0, ssd-dap 30/0, fndsa 333/0 (70 s); package checksums verified; card ISD only afterwards.
 - Result: package ready for the user's Windows run. Not verified: `run-features.ps1` itself (no PowerShell here), the Windows reader stack with extended APDUs, Windows GPPro/Java 17 behaviour. No Linux candidate campaign (tiers, support parity, power removal) was run; see `TODO_v0.4.1_finalization.md`.
 - Status: awaiting Windows results and independent review.
+
+## 2026-12-20 Shared GPPro lifecycle suite
+
+- Step-Id: `20261220-1616-gp-suite`
+- Task: GP-SUITE-20261220
+- When: 2026-12-20 16:05–16:16 CET
+- Model: GPT-6
+- Change: shared Java GPPro 26.06.04 suite, Linux physical and VPCD wrapper, Windows gp mode with jc32. GP-02 requires C-MAC. Both runs observed CLR P1=00 rejected with 6982. No firmware changes.
+- Validation: 111 fixtures, offline parser and timeout checks, security-requirements check, normal max_crypto warning-free ARM rebuild after initial generation warnings, CYCLE:PASS and TEST:PASS choupi_runtime. Fresh VPCD lifecycle run (180 s per GPPro call, stop on failed dependency) exercised actual GPPro modes and DAP state transitions that offline parser tests cannot cover. 67/67. Initial probes exposed discovery ordering and a warm-flash boot counter of 225. Run plain discovery first and compare the Linux power-session counter across the suite.
+- Result: dedicated 07E74C5D7A038DEC (00 00), 69/69, stable counter 225, zero internal errors, ISD only. Package checksums and ZIP tested. Windows GP execution pending.
+- Artifacts/logs: artifacts/results/gp-20261220T151146Z-u4Lcyw and gp-20261220T151529Z-kPQFD9, artifacts/logs/cycle-choupi-20261220T151339Z.log. Firmware f31d1479dd4454e45707065db893e1c527a5915eb8f1b6f1267f1a9d42835739, empty 80da8b002f5310ec7fcd416b856a9577737b17620e3e484ee3096edcf7cdec02. build/external-test/pico-jcvm-max_crypto-arm-pico2-3efbdb27_20261220.zip (3efbdb27 plus suite changes) ba6781d121f994e81fd8162d5bda557c0d0caf5e341fd8c29840feaf1aa09b1f.

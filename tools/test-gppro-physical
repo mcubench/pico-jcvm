@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
+require_host_usb_access
+busy="$(pcsc_busy_reason)"
+[[ -z "$busy" ]] || die "PC/SC unavailable: $busy"
+cd "$repo_root"
+if [[ $# == 2 && $1 == --chipid && $2 =~ ^[0-9A-F]{16}$ ]]; then
+  inventory="$(./tools/list-readers --timeout 6)"
+  reader="$(awk -F '\t' -v id="$2" 'index($2,"Pico 2 CHOUPI CCID [JCVM CCID] (" id ") ") && $2 ~ / [0-9]+ [0-9]+$/ {print $2}' <<<"$inventory")"
+  [[ -n "$reader" && "$reader" != *$'\n'* ]] || die "expected one exact reader for $2"
+elif [[ $# == 1 && $1 == --vpcd ]]; then
+  reader="Virtual PCD 00 00"
+else
+  die "usage: $0 --chipid ID | --vpcd"
+fi
+./tools/fixture-path --verify
+jar=.local-toolchain/globalplatformpro/tool/target/gp.jar
+mkdir -p artifacts/results
+source_id="$(git rev-parse --short=8 HEAD)"
+out="$(mktemp -d artifacts/results/gp-$(date -u +%Y%m%dT%H%M%SZ)-XXXXXX)"
+echo "Results: $out"
+./tools/env javac -d build/gp-test tests/windows/PicoFeatureChecks.java
+./tools/build-windows-feature-data build/gp-test/data
+{
+  echo "reader=$reader"
+  git rev-parse HEAD
+  sha256sum "$jar" build/gp-test/data/*
+} > "$out/run-identity.txt"
+if [[ $1 == --vpcd ]]; then
+  [[ -x build/choupi-pc/choupi ]] || ./tools/build-pc --profile max_crypto
+  ./tools/build-jcalgtest-load-code
+  : > "$out/card.bin"
+  ./tools/env build/choupi-pc/choupi -m "$out/card.bin" -s --vpcd 127.0.0.1:35963 --vpcd-idle-timeout 30 \
+    --applet-aid 4A43416C675465737431 --package-id 63 --cap-code build/tests/jcalgtest/algtest-v184-load-code.bin \
+    --rom-mask build/choupi-pc/flash > "$out/emulator.log" 2>&1 &
+  pid=$!
+  trap 'kill "$pid" 2>/dev/null || true' EXIT
+  sleep 1
+  kill -0 "$pid"
+  timeout 12 ./tools/env java tests/hardware/VpcdPresenceProbe.java "$reader" 8000 --require-present
+else
+  cp build/arm/build-provenance.txt "$out/"
+  grep -qx profile=max_crypto "$out/build-provenance.txt"
+  grep -qx mode=normal "$out/build-provenance.txt"
+  source_id="$(sed -n 's/^cplc_source_id=0x\([0-9A-F]\{8\}\)[0-9A-F]\{8\}$/\1/p' "$out/build-provenance.txt")"
+  [[ -n "$source_id" ]] || die "missing firmware source ID"
+  sha256sum build/arm/pico2_choupi.uf2 >> "$out/run-identity.txt"
+  setsid ./tools/monitor --serial "$2" --seconds 1800 > "$out/serial.log" 2>&1 &
+  pid=$!
+  trap 'kill -- "-$pid" 2>/dev/null || true' EXIT
+fi
+./tools/env java "-Dgp.source=$source_id" -cp build/gp-test PicoFeatureChecks gp "$reader" "$jar" build/gp-test/data "$out" 2>&1 | tee "$out/summary.txt"
+if [[ $1 != --vpcd ]]; then
+  kill -0 "$pid" || die "serial capture ended early"
+  if grep -Eq 'TEST:FAIL|FAULT' "$out/serial.log"; then die "serial failure"; fi
+fi
