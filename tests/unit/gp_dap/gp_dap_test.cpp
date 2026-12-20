@@ -6,6 +6,16 @@
 #include <vector>
 
 #include "gp_dap_vectors.hpp"
+#include "mbedtls/rsa.h"
+
+static bool force_verify_error;
+extern "C" decltype(mbedtls_rsa_pkcs1_verify) __real_mbedtls_rsa_pkcs1_verify;
+extern "C" int __wrap_mbedtls_rsa_pkcs1_verify(
+    mbedtls_rsa_context *ctx, mbedtls_md_type_t md, unsigned int len,
+    const unsigned char *hash, const unsigned char *sig) {
+  if (force_verify_error) return MBEDTLS_ERR_RSA_VERIFY_FAILED;
+  return __real_mbedtls_rsa_pkcs1_verify(ctx, md, len, hash, sig);
+}
 
 namespace {
 int checks = 0;
@@ -157,6 +167,14 @@ void dap_verify() {
   const gp::RsaPublicKey key = good_key();
   expect(gp::dap_verify(key, lfdbh, sizeof(lfdbh), sig_good, sizeof(sig_good)),
          "RSA-1024 PKCS#1 v1.5 SHA-1 reference signature verifies");
+  force_verify_error = true;
+  expect(!gp::dap_verify(key, lfdbh, sizeof(lfdbh), sig_good, sizeof(sig_good)),
+         "GP-05: Mbed TLS verification failure rejects a valid signature");
+  force_verify_error = false;
+  auto invalid = key;
+  invalid.exponent[2] = 0;
+  expect(!gp::dap_verify(invalid, lfdbh, sizeof(lfdbh), sig_good, sizeof(sig_good)),
+         "even public exponent rejected");
   uint8_t flipped[128];
   for (size_t bit = 0; bit < 128 * 8; bit += 13) {
     std::memcpy(flipped, sig_good, 128);

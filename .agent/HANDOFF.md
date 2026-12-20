@@ -1,6 +1,6 @@
 # Handoff
 
-Updated 2026-12-19 (v0.4 candidate `fd15bd31`). See [v0.4 plan](../RELEASE_PLAN.md), [TODO](../TODO.md), and
+Updated 2026-12-20 (v0.4 candidate `fd15bd31`). See [v0.4 plan](../RELEASE_PLAN.md), [TODO](../TODO.md), and
 [external requests](EXT_REQUESTS.md).
 
 See [session continuity](SESSION_CONTINUITY.md) for runner locking and entry format.
@@ -22,15 +22,15 @@ Reconfirm identity and reader suffix before use.
   passes (`20261219-1100-candidate-fd15bd31`).
 - 22A9DEAAA3D09795 (`03 00`) — 24 physical runners passed on `cde25710`.
   Last runner reflashed normal `max_crypto` (`20261215-4100-physical-tier-final`).
-- F42DD9D07D6D2B07 — last recorded normal `max_crypto` cycle on `fe0576c5`,
-  UF2 `16034e06…f0ac` (`20261215-2200-capin12-physical`).
+- F42DD9D07D6D2B07 (`01 00`) — normal `max_crypto` UF2 `a3722e6c…aa48`,
+  GPPro DAP passed with Mbed TLS (`20261220-0645-dap-mbedtls`).
 - Windows 4CDA5BC1B136E46A (`Pico2 JCVM CCID 0`) — `fd15bd31` focused pass
   JCMathLib, PQC performance 33/33, DELETE 3.643 s, ISD only
   (`20261219-0909-windows-fd15bd31`). No pqc, symmetric, all or reconnect.
 
 ## Open work
 - GP DAP with SSDs (`docs/plan_dap_20261219.md`, steps `20261219-2253`/`-2307`): RSA-1024
-  DAP done and passing on the emulator (`tools/test-gppro-dap-vpcd`). RSA-2048, ECC,
+  DAP passed on F42D and the emulator (`tools/test-gppro-dap-vpcd`). RSA-2048, ECC,
   Delegated Management open (TODO GP-05-DAP). GP-05 is an agent draft, needs user review.
 - FN-DSA-512/1024 (CHOUPI extension, `20261219-1545-fndsa`) is implemented and
   accepted on EE11 per SPEC INV-26/27. The user's SPEC.md amendment is still

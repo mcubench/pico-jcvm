@@ -15,7 +15,7 @@
 #include <cstdint>
 #include <cstring>
 
-#include "mbedtls/bignum.h"
+#include "mbedtls/rsa.h"
 #include "mbedtls/platform_util.h"
 #include "mbedtls/sha1.h"
 #include "mbedtls/sha256.h"
@@ -209,7 +209,7 @@ inline bool parse_rsa_put_key(const uint8_t *data, size_t length,
 // ---- DAP verification ----------------------------------------------------
 
 // RSASSA-PKCS1-v1_5 with SHA-1 over `lfdbh` (the hash bytes themselves, as
-// GlobalPlatformPro signs them). The public operation uses mbedTLS bignum.
+// GlobalPlatformPro signs them).
 inline bool dap_verify(const RsaPublicKey &key, const uint8_t *lfdbh,
                        size_t lfdbh_length, const uint8_t *signature,
                        size_t signature_length) noexcept {
@@ -219,45 +219,23 @@ inline bool dap_verify(const RsaPublicKey &key, const uint8_t *lfdbh,
       signature_length != kDapModulusLength) {
     return false;
   }
-  // EMSA-PKCS1-v1_5 for SHA-1: 00 01 FF..FF 00 DigestInfo SHA1(lfdbh).
-  static constexpr uint8_t kSha1DigestInfo[15] = {
-      0x30, 0x21, 0x30, 0x09, 0x06, 0x05, 0x2b, 0x0e,
-      0x03, 0x02, 0x1a, 0x05, 0x00, 0x04, 0x14};
-  uint8_t expected[kDapModulusLength];
-  constexpr size_t padding = kDapModulusLength - 3 - sizeof(kSha1DigestInfo) - 20;
-  expected[0] = 0x00;
-  expected[1] = 0x01;
-  std::memset(expected + 2, 0xff, padding);
-  expected[2 + padding] = 0x00;
-  std::memcpy(expected + 3 + padding, kSha1DigestInfo, sizeof(kSha1DigestInfo));
-  if (mbedtls_sha1(lfdbh, lfdbh_length,
-                   expected + 3 + padding + sizeof(kSha1DigestInfo)) != 0) {
-    return false;
-  }
+  uint8_t digest[20];
+  if (mbedtls_sha1(lfdbh, lfdbh_length, digest) != 0) return false;
 
-  mbedtls_mpi n, e, s, m;
-  mbedtls_mpi_init(&n);
-  mbedtls_mpi_init(&e);
-  mbedtls_mpi_init(&s);
-  mbedtls_mpi_init(&m);
-  uint8_t recovered[kDapModulusLength]{};
-  bool valid =
-      mbedtls_mpi_read_binary(&n, key.modulus, key.modulus_length) == 0 &&
-      mbedtls_mpi_read_binary(&e, key.exponent, key.exponent_length) == 0 &&
-      mbedtls_mpi_read_binary(&s, signature, signature_length) == 0 &&
-      mbedtls_mpi_cmp_int(&e, 3) >= 0 && mbedtls_mpi_cmp_mpi(&s, &n) < 0 &&
-      mbedtls_mpi_get_bit(&n, 0) == 1 &&
-      mbedtls_mpi_exp_mod(&m, &s, &e, &n, nullptr) == 0 &&
-      mbedtls_mpi_write_binary(&m, recovered, sizeof(recovered)) == 0;
-  mbedtls_mpi_free(&n);
-  mbedtls_mpi_free(&e);
-  mbedtls_mpi_free(&s);
-  mbedtls_mpi_free(&m);
-  if (!valid) return false;
-  volatile uint8_t difference = 0;
-  for (size_t index = 0; index < sizeof(recovered); ++index)
-    difference |= static_cast<uint8_t>(recovered[index] ^ expected[index]);
-  return difference == 0;
+  mbedtls_rsa_context rsa;
+  mbedtls_rsa_init(&rsa);
+  const bool valid =
+      mbedtls_rsa_import_raw(&rsa, key.modulus, key.modulus_length,
+                             nullptr, 0, nullptr, 0, nullptr, 0,
+                             key.exponent, key.exponent_length) == 0 &&
+      mbedtls_rsa_complete(&rsa) == 0 &&
+      mbedtls_rsa_check_pubkey(&rsa) == 0 &&
+      mbedtls_rsa_get_len(&rsa) == signature_length &&
+      mbedtls_rsa_set_padding(&rsa, MBEDTLS_RSA_PKCS_V15, MBEDTLS_MD_NONE) == 0 &&
+      mbedtls_rsa_pkcs1_verify(&rsa, MBEDTLS_MD_SHA1, sizeof(digest), digest,
+                               signature) == 0;
+  mbedtls_rsa_free(&rsa);
+  return valid;
 }
 
 // ---- Supplementary Security Domain record --------------------------------

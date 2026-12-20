@@ -51874,3 +51874,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   These are the filesystem's own sector journal figures; the DAP code adds no journal, copy or snapshot (one `fs_write_committed` per SD record).
 - Cleanup: F42D reflashed with the normal `max_crypto` build, `CYCLE:PASS` (log artifacts/logs/cycle-choupi-20261219T220105Z.log).
 - Verification: `./tools/fixture-path --verify` FIXTURES:PASS files=111; `./tools/build arm` warning-free.
+
+## 2026-12-20 Use Mbed TLS for GP DAP verification (8 min)
+
+- Step-Id: `20261220-0645-dap-mbedtls`
+- Task: GP-05-DAP, INV-04
+- When: '2026-12-20 06:45' - '2026-12-20 06:53'
+- Model: GPT-6
+- Change: Replaced handwritten PKCS#1 v1.5 encoding, exponentiation and comparison with Mbed TLS key import, public-key validation and mbedtls_rsa_pkcs1_verify. Kept SHA-1 over LFDBH. Omitted unused PKCS#1 v2.1 and X.509 PSS from the SDK configuration to avoid pulling in unrelated digests. No storage format change.
+- Validation: A forced Mbed TLS verifier error failed the new GP-05 test before the change. tools/test-gp-dap passed 443 checks with sanitizers afterward. Fixture verification passed 111 files. Normal ARM and PC builds passed for baseline and max_crypto. ARM text sizes 474644 and 752584 bytes respectively. Host GDB tracking calloc/free for the first valid unit vector measured 2656 peak requested bytes and zero left live, excluding stack and allocator overhead. No ARM heap measurement.
+- Result: CYCLE:PASS target=choupi firmware=jcvm profile=max_crypto mode=normal sha256=a3722e6c4a1d85917c47f6e2da0a5020b9498fca81935538a51dc644a9f7aa48, TEST:PASS choupi_runtime. tools/test-gppro-dap-vpcd passed on Virtual PCD and Pico 2 CHOUPI CCID [JCVM CCID] (F42DD9D07D6D2B07) 01 00. Rebuilt the emulator after switching profiles removed the first executable.
+- Decision: Development evidence includes concurrent extended-APDU edits. Restart exercised on emulator only. No release acceptance or GP-05 status change.
+- Artifacts/logs: artifacts/logs/cycle-choupi-20261220T055135Z.log, artifacts/results/gppro-dap-vpcd-20261220T055124Z (virtual), artifacts/results/gppro-dap-vpcd-20261220T055228Z (F42D).

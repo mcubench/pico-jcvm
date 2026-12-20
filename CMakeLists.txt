@@ -419,6 +419,10 @@ if(CHOUPI_VM_SOURCES AND
   # GP DAP verification (gp_dap.hpp, SPEC INV-11) is mandatory card
   # management and needs the RSA public operation in every profile.
   target_sources(pico2_choupi PRIVATE
+    "${PICO_SDK_PATH}/lib/mbedtls/library/rsa.c"
+    "${PICO_SDK_PATH}/lib/mbedtls/library/rsa_alt_helpers.c"
+    "${PICO_SDK_PATH}/lib/mbedtls/library/oid.c"
+    "${PICO_SDK_PATH}/lib/mbedtls/library/md.c"
     "${PICO_SDK_PATH}/lib/mbedtls/library/bignum.c"
     "${PICO_SDK_PATH}/lib/mbedtls/library/bignum_core.c"
     "${PICO_SDK_PATH}/lib/mbedtls/library/constant_time.c")

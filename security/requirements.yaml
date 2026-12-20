@@ -6878,6 +6878,9 @@ requirements:
     (TODO GP-05-DM).'
   status: not-assessed
   evidence:
+  - '2026-12-20 implementation evidence (20261220-0645-dap-mbedtls): src/gp_dap.hpp delegates
+    RSA-1024 verification to mbedtls_rsa_pkcs1_verify. tools/test-gp-dap passed 443 checks including
+    rejection on a forced library error. No change to applicability review or assessment.'
   - 'Agent evidence 2026-12-19 (implementation, not a judgment): src/gp_dap.hpp, authorize_load() in
     src/cap_load.cpp, tools/test-gp-dap (441 checks), tools/test-gppro-dap-vpcd GPPRO_DAP:PASS (step
     20261219-2307-dap-card-manager). Not implemented: RSA-2048/PSS, ECC DAP, Delegated Management.'

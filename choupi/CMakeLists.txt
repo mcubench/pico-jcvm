@@ -418,8 +418,14 @@ if(CHOUPI_TARGET_PC)
                         "${CMAKE_SOURCE_DIR}/../src/scp03.cpp"
                         "$ENV{PICO_SDK_PATH}/lib/mbedtls/library/aes.c"
                         "$ENV{PICO_SDK_PATH}/lib/mbedtls/library/platform_util.c")
+  target_compile_options(choupi PRIVATE -ffunction-sections -fdata-sections)
+  target_link_options(choupi PRIVATE -Wl,--gc-sections)
   # GP DAP verification (src/gp_dap.hpp) is card management: every profile.
   target_sources(choupi PRIVATE
+    "$ENV{PICO_SDK_PATH}/lib/mbedtls/library/rsa.c"
+    "$ENV{PICO_SDK_PATH}/lib/mbedtls/library/rsa_alt_helpers.c"
+    "$ENV{PICO_SDK_PATH}/lib/mbedtls/library/oid.c"
+    "$ENV{PICO_SDK_PATH}/lib/mbedtls/library/md.c"
     "$ENV{PICO_SDK_PATH}/lib/mbedtls/library/bignum.c"
     "$ENV{PICO_SDK_PATH}/lib/mbedtls/library/bignum_core.c"
     "$ENV{PICO_SDK_PATH}/lib/mbedtls/library/constant_time.c"
