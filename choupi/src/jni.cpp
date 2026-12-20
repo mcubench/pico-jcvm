@@ -791,6 +791,7 @@ void javacard_security_Checksum_init(jref_t) {}
 void javacard_security_KeyAgreement_init(jref_t) {}
 
 void javacard_security_MessageDigest_init(jref_t) {}
+void javacard_security_InitializedMessageDigest_init(jref_t) {}
 
 void javacard_security_RandomData_init(jref_t) {}
 

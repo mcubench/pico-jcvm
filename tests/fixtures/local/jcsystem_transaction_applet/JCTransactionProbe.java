@@ -2527,6 +2527,92 @@ public final class JCTransactionProbe extends Applet {
         buffer[0] = checks;
         break;
       }
+      case (byte)213: {
+        // INV-03 Phase 2: the OneShot members the API makes throw refuse with
+        // ILLEGAL_USE whatever their arguments, open or closed; the delegate
+        // check refuses a closed OneShot; buildKeyWithSharedDomain is
+        // NO_SUCH_ALGORITHM. Signature.OneShot beginVerify, sign(7) and verify(3)
+        // are not in the jc305 export and the VM refuses invokeinterface on the
+        // JCRE-owned OneShot (TODO INV03-ONESHOT-IFACE), so no applet reaches them.
+        byte checks = 0;
+        byte stage = 0;
+        try {
+          stage = 1;
+          MessageDigest.OneShot md =
+              MessageDigest.OneShot.open(MessageDigest.ALG_SHA_256);
+          try {
+            try {
+              md.update(null, (short)0, (short)1);
+            } catch (CryptoException e) {
+              if (e.getReason() == CryptoException.ILLEGAL_USE) checks |= 1;
+            }
+          } finally {
+            md.close();
+          }
+          try {
+            md.update(buffer, (short)0, (short)1);
+          } catch (CryptoException e) {
+            if (e.getReason() == CryptoException.ILLEGAL_USE) checks |= 2;
+          }
+          stage = 2;
+          Signature.OneShot sig = Signature.OneShot.open(MessageDigest.ALG_SHA_256,
+              Signature.SIG_CIPHER_HMAC, Cipher.PAD_NULL);
+          byte refused = 0;
+          try {
+            try {
+              stage = 6;
+              sig.update(null, (short)0, (short)0);
+            } catch (CryptoException e) {
+              if (e.getReason() == CryptoException.ILLEGAL_USE) refused |= 1;
+            }
+          } finally {
+            sig.close();
+          }
+          if (refused == 1) checks |= 4;
+          stage = 3;
+          Cipher.OneShot cipher =
+              Cipher.OneShot.open(Cipher.CIPHER_AES_CBC, Cipher.PAD_NOPAD);
+          try {
+            try {
+              cipher.update(null, (short)0, (short)0, null, (short)0);
+            } catch (CryptoException e) {
+              if (e.getReason() == CryptoException.ILLEGAL_USE) checks |= 8;
+            }
+          } finally {
+            cipher.close();
+          }
+          stage = 4;
+          try {
+            KeyBuilder.buildKeyWithSharedDomain(KeyBuilder.ALG_TYPE_EC_FP_PUBLIC,
+                JCSystem.MEMORY_TYPE_PERSISTENT, null, false);
+          } catch (CryptoException e) {
+            if (e.getReason() == CryptoException.NO_SUCH_ALGORITHM) checks |= 16;
+          }
+          stage = 5;
+          try {
+            sig.setInitialDigest(buffer, (short)0, (short)32, buffer, (short)40,
+                                 (short)1);
+          } catch (CryptoException e) {
+            if (e.getReason() == CryptoException.ILLEGAL_USE) checks |= 32;
+          }
+        } catch (ClassCastException e) {
+          buffer[1] = (byte)(stage | 0x40);
+        } catch (CryptoException e) {
+          buffer[1] = (byte)(stage | 0x20);
+        } catch (SecurityException e) {
+          buffer[1] = (byte)(stage | 0x10);
+        } catch (NullPointerException e) {
+          buffer[1] = (byte)(stage | 0x08 | 0x80);
+        } catch (SystemException e) {
+          buffer[1] = (byte)(stage | 0x80);
+          buffer[2] = (byte)e.getReason();
+        } catch (Exception e) {
+          buffer[1] = stage;
+        }
+        buffer[0] = checks;
+        length = 2;
+        break;
+      }
       case (byte)145:
         buffer[0] = transientEcdsaInitReason();
         break;

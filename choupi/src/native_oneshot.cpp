@@ -441,4 +441,88 @@ void javacard_security_RandomData$OneShot_setSeed(jref_t receiver,
       checkedOpenSlot(receiver).delegate, std::move(input), offset, length);
 }
 
+// INV-03: the OneShot members the API makes throw ILLEGAL_USE. Their arrays
+// stay raw references, so the refusal does not depend on the arguments, as
+// in the former Java bodies (CryptoException.throwIt, the runtime-owned
+// instance). sign(7) and verify(3) share their names with listed producers,
+// so the dispatcher also resets the SensitiveResult first (RV-20261106-25).
+void javacard_security_CryptoException_throwIt(jshort_t reason);
+namespace {
+[[noreturn]] void throwOneShotIllegalUse() {
+  javacard_security_CryptoException_throwIt(
+      static_cast<jshort_t>(CryptoExceptionReason::IllegalUse));
+  throw Exceptions::CryptoException; // not reached: throwIt always throws
+}
+} // namespace
+void javacard_security_MessageDigest$OneShot_update(jref_t, jref_t, jshort_t, jshort_t) {
+  throwOneShotIllegalUse();
+}
+void javacard_security_InitializedMessageDigest$OneShot_update(jref_t, jref_t, jshort_t,
+                                                               jshort_t) {
+  throwOneShotIllegalUse();
+}
+void javacard_security_Signature$OneShot_update(jref_t, jref_t, jshort_t, jshort_t) {
+  throwOneShotIllegalUse();
+}
+jshort_t javacard_security_Signature$OneShot_beginVerify(jref_t, jref_t, jshort_t, jshort_t) {
+  throwOneShotIllegalUse();
+}
+jshort_t javacard_security_Signature$OneShot_sign(jref_t, jref_t, jshort_t, jshort_t, jref_t,
+                                                  jshort_t, jref_t, jshort_t) {
+  throwOneShotIllegalUse();
+}
+jbool_t javacard_security_Signature$OneShot_verify(jref_t, jref_t, jshort_t, jshort_t) {
+  throwOneShotIllegalUse();
+}
+jshort_t javacardx_crypto_Cipher$OneShot_update(jref_t, jref_t, jshort_t, jshort_t, jref_t,
+                                                jshort_t) {
+  throwOneShotIllegalUse();
+}
+
+// The private delegate() accessors return the open delegate, as the Java
+// bodies' RuntimeBridge.oneShotDelegate call did.
+jref_t javacard_security_MessageDigest$OneShot_delegate(jref_t receiver) {
+  return runtime_RuntimeBridge_oneShotDelegate(receiver);
+}
+jref_t javacard_security_InitializedMessageDigest$OneShot_delegate(jref_t receiver) {
+  return runtime_RuntimeBridge_oneShotDelegate(receiver);
+}
+jref_t javacard_security_Signature$OneShot_delegate(jref_t receiver) {
+  return runtime_RuntimeBridge_oneShotDelegate(receiver);
+}
+jref_t javacardx_crypto_Cipher$OneShot_delegate(jref_t receiver) {
+  return runtime_RuntimeBridge_oneShotDelegate(receiver);
+}
+
+// setInitialDigest forwards to the delegate's native. Arguments are converted
+// before the open check (see the digest OneShots).
+void javacard_security_InitializedMessageDigest_setInitialDigest(
+    jref_t receiver, std::shared_ptr<JC_Array> initialDigest,
+    jshort_t initialDigestOffset, jshort_t initialDigestLength,
+    std::shared_ptr<JC_Array> digestedLength, jshort_t digestedLengthOffset,
+    jshort_t digestedLengthLength);
+void javacard_security_Signature_setInitialDigest(
+    jref_t receiver, std::shared_ptr<JC_Array> digest, jshort_t digestOffset,
+    jshort_t digestLength, std::shared_ptr<JC_Array> messageLength,
+    jshort_t messageLengthOffset, jshort_t messageLengthLength);
+void javacard_security_InitializedMessageDigest$OneShot_setInitialDigest(
+    jref_t receiver, std::shared_ptr<JC_Array> initialDigest,
+    jshort_t initialDigestOffset, jshort_t initialDigestLength,
+    std::shared_ptr<JC_Array> digestedLength, jshort_t digestedLengthOffset,
+    jshort_t digestedLengthLength) {
+  javacard_security_InitializedMessageDigest_setInitialDigest(
+      checkedOpenSlot(receiver).delegate, std::move(initialDigest),
+      initialDigestOffset, initialDigestLength, std::move(digestedLength),
+      digestedLengthOffset, digestedLengthLength);
+}
+void javacard_security_Signature$OneShot_setInitialDigest(
+    jref_t receiver, std::shared_ptr<JC_Array> digest, jshort_t digestOffset,
+    jshort_t digestLength, std::shared_ptr<JC_Array> messageLength,
+    jshort_t messageLengthOffset, jshort_t messageLengthLength) {
+  javacard_security_Signature_setInitialDigest(
+      checkedOpenSlot(receiver).delegate, std::move(digest), digestOffset,
+      digestLength, std::move(messageLength), messageLengthOffset,
+      messageLengthLength);
+}
+
 } // namespace jcvm

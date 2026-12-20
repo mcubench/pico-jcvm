@@ -139,6 +139,19 @@ public class JCNativeFunctions {
         // OwnerPIN (INV-03): check passes the reference on to an overriding
         // checkPIN, and the arrays are checked where the former Java bodies
         // first used them (after the durable decrement, after the length check).
+        // OneShot members whose API body only throws ILLEGAL_USE (INV-03):
+        // the refusal comes before, and regardless of, any array argument.
+        if (("javacard/security".equals(method.getPackageName())
+                && ("MessageDigest$OneShot/update([BSS)V".equals(signature)
+                || "InitializedMessageDigest$OneShot/update([BSS)V".equals(signature)
+                || "Signature$OneShot/update([BSS)V".equals(signature)
+                || "Signature$OneShot/beginVerify([BSS)S".equals(signature)
+                || "Signature$OneShot/sign([BSS[BS[SS)S".equals(signature)
+                || "Signature$OneShot/verify([BSS)Z".equals(signature)))
+                || ("javacardx/crypto".equals(method.getPackageName())
+                && "Cipher$OneShot/update([BSS[BS)S".equals(signature))) {
+            return true;
+        }
         // Applet.install (INV-03) never reads its arguments: the default
         // install refuses with SW_FUNC_NOT_SUPPORTED even for a null array.
         return name.equals("javacard_framework_Applet_install")

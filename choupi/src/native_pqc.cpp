@@ -683,6 +683,20 @@ jref_t javacard_security_NamedParameterSpec_getInstance(jshort_t stdName) {
   return newNamedParameterSpec(stdName);
 }
 
+// INV-03: getName reads the field the former Java body returned. Instances
+// come only from getInstance in the caller's own heap; any other receiver is
+// refused as the firewall would refuse the getfield.
+jshort_t javacard_security_NamedParameterSpec_getName(jref_t receiver) {
+  if (receiver.isNullPointer()) throw Exceptions::NullPointerException;
+  if (receiver.isArray()) throw Exceptions::SecurityException;
+  auto instance = Context::getActiveContext().getHeap().getInstance(receiver);
+  if (!instance || instance->getPackageID() != ROM_PACKAGE_INDEX_JAVACARD_SECURITY ||
+      instance->getClassIndex() != namedParameterSpecClass())
+    throw Exceptions::SecurityException;
+  return instance->getField_Short(
+      ROM_FIELD_INDEX_JAVACARD_SECURITY_NAMEDPARAMETERSPEC_NAMEDPARAMETERSPEC_NAME);
+}
+
 // ---------------------------------------------------------------------------
 // PQCKeyFactory
 // ---------------------------------------------------------------------------

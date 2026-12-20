@@ -375,8 +375,8 @@
    "signature": "InitializedMessageDigest/<init>()V",
    "phase": 2,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "native",
+   "evidence": "20261220-1800-inv03-security-2a"
   },
   {
    "package": "javacard/security",
@@ -384,8 +384,8 @@
    "signature": "InitializedMessageDigest$OneShot/delegate()Ljavacard/security/InitializedMessageDigest;",
    "phase": 2,
    "category": "wrapper",
-   "status": "java",
-   "evidence": null
+   "status": "native",
+   "evidence": "20261220-1800-inv03-security-2a"
   },
   {
    "package": "javacard/security",
@@ -402,8 +402,8 @@
    "signature": "InitializedMessageDigest$OneShot/setInitialDigest([BSS[BSS)V",
    "phase": 2,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "native",
+   "evidence": "20261220-1800-inv03-security-2a"
   },
   {
    "package": "javacard/security",
@@ -411,8 +411,8 @@
    "signature": "InitializedMessageDigest$OneShot/update([BSS)V",
    "phase": 2,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "native",
+   "evidence": "20261220-1800-inv03-security-2a"
   },
   {
    "package": "javacard/security",
@@ -420,8 +420,8 @@
    "signature": "KeyBuilder/buildKeyWithSharedDomain(BBLjavacard/security/Key;Z)Ljavacard/security/Key;",
    "phase": 2,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "native",
+   "evidence": "20261220-1800-inv03-security-2a"
   },
   {
    "package": "javacard/security",
@@ -429,8 +429,8 @@
    "signature": "MessageDigest$OneShot/delegate()Ljavacard/security/MessageDigest;",
    "phase": 2,
    "category": "wrapper",
-   "status": "java",
-   "evidence": null
+   "status": "native",
+   "evidence": "20261220-1800-inv03-security-2a"
   },
   {
    "package": "javacard/security",
@@ -447,8 +447,8 @@
    "signature": "MessageDigest$OneShot/update([BSS)V",
    "phase": 2,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "native",
+   "evidence": "20261220-1800-inv03-security-2a"
   },
   {
    "package": "javacard/security",
@@ -456,8 +456,8 @@
    "signature": "NamedParameterSpec/getName()S",
    "phase": 2,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "native",
+   "evidence": "20261220-1800-inv03-security-2a"
   },
   {
    "package": "javacard/security",
@@ -474,8 +474,8 @@
    "signature": "RandomDataProvider/getInstance(B)Ljavacard/security/RandomData;",
    "phase": 2,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "native",
+   "evidence": "20261220-1800-inv03-security-2a"
   },
   {
    "package": "javacard/security",
@@ -483,8 +483,8 @@
    "signature": "Signature$OneShot/beginVerify([BSS)S",
    "phase": 2,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "native",
+   "evidence": "20261220-1800-inv03-security-2a"
   },
   {
    "package": "javacard/security",
@@ -492,8 +492,8 @@
    "signature": "Signature$OneShot/delegate()Ljavacard/security/Signature;",
    "phase": 2,
    "category": "wrapper",
-   "status": "java",
-   "evidence": null
+   "status": "native",
+   "evidence": "20261220-1800-inv03-security-2a"
   },
   {
    "package": "javacard/security",
@@ -510,8 +510,8 @@
    "signature": "Signature$OneShot/setInitialDigest([BSS[BSS)V",
    "phase": 2,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "native",
+   "evidence": "20261220-1800-inv03-security-2a"
   },
   {
    "package": "javacard/security",
@@ -519,8 +519,8 @@
    "signature": "Signature$OneShot/sign([BSS[BS[SS)S",
    "phase": 2,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "native",
+   "evidence": "20261220-1800-inv03-security-2a"
   },
   {
    "package": "javacard/security",
@@ -528,8 +528,8 @@
    "signature": "Signature$OneShot/update([BSS)V",
    "phase": 2,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "native",
+   "evidence": "20261220-1800-inv03-security-2a"
   },
   {
    "package": "javacard/security",
@@ -537,8 +537,8 @@
    "signature": "Signature$OneShot/verify([BSS)Z",
    "phase": 2,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "native",
+   "evidence": "20261220-1800-inv03-security-2a"
   },
   {
    "package": "javacardx/biometry",
@@ -654,8 +654,8 @@
    "signature": "Cipher$OneShot/delegate()Ljavacardx/crypto/Cipher;",
    "phase": 2,
    "category": "wrapper",
-   "status": "java",
-   "evidence": null
+   "status": "native",
+   "evidence": "20261220-1800-inv03-security-2a"
   },
   {
    "package": "javacardx/crypto",
@@ -672,8 +672,8 @@
    "signature": "Cipher$OneShot/update([BSS[BS)S",
    "phase": 2,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "native",
+   "evidence": "20261220-1800-inv03-security-2a"
   },
   {
    "package": "javacardx/external",

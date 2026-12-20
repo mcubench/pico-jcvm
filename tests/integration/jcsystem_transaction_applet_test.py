@@ -53,12 +53,12 @@ def main() -> int:
     parser.add_argument("--timeout", type=float, default=300)
     parser.add_argument("--log", type=Path)
     parser.add_argument(
-        "--case", type=int, action="append", choices=range(1, 213),
+        "--case", type=int, action="append", choices=range(1, 214),
         help="run only this numbered APDU case; may be repeated",
     )
     parser.add_argument(
         "--exclude-case", type=int, action="append", default=[],
-        choices=range(1, 213),
+        choices=range(1, 214),
         help="skip this numbered APDU case (a known red regression); may be repeated",
     )
     parser.add_argument(
@@ -449,6 +449,8 @@ def main() -> int:
                      "INV-03 Util.arrayCopy overlap, atomic rollback, non-atomic persistence and bounds"),
                     (212, b"\x1f",
                      "INV-03 Applet.install refuses with SW_FUNC_NOT_SUPPORTED via the shared ISOException"),
+                    (213, b"\x3f\x00",
+                     "INV-03 OneShot ILLEGAL_USE members, closed delegate and buildKeyWithSharedDomain"),
                     (145, b"\x00", "ECDSA accepts an initialized transient EC private key"),
                     (146, bytes.fromhex("0105020304050606010203040506"),
                      "HMAC length replacement reuses storage and rolls back key bytes"),

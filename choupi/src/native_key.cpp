@@ -630,6 +630,16 @@ void clear(JC_Instance &key) {
 
 } // namespace EcKeyStore
 
+// INV-03: no algorithm builds a key with shared domain parameters here; the
+// former Java body refused every call the same way (CryptoException.throwIt).
+void javacard_security_CryptoException_throwIt(jshort_t reason);
+jref_t javacard_security_KeyBuilder_buildKeyWithSharedDomain(jbyte_t, jbyte_t, jref_t,
+                                                             jbool_t) {
+  javacard_security_CryptoException_throwIt(
+      static_cast<jshort_t>(CryptoExceptionReason::NoSuchAlgorithm));
+  throw Exceptions::CryptoException; // not reached: throwIt always throws
+}
+
 jref_t javacard_security_KeyBuilder_buildKey(jbyte_t type, jshort_t length,
                                               jbool_t encrypted) {
   Context &context = Context::getActiveContext();
