@@ -20,7 +20,7 @@ Reconfirm identity and reader suffix before use.
   (`20261219-1545-fndsa`). Not a release candidate; `fd15bd31` is unchanged.
 
 - 07E74C5D7A038DEC (`00 00`) — normal max_crypto `3efbdb27`, empty UF2 `80da8b00…ec02`.
-  GP suite 69/69, ISD only, boot count 225. Windows GP pending (`20261220-1616-gp-suite`).
+  GP suite 69/69, ISD only, boot count 225. Windows 4CDA5BC1B136E46A also passed 69/69 (`20261220-1837-windows-gp`).
 - 22A9DEAAA3D09795 (`03 00`) — 24 physical runners passed on `cde25710`.
   Last runner reflashed normal `max_crypto` (`20261215-4100-physical-tier-final`).
 - F42DD9D07D6D2B07 (`01 00`) — normal `max_crypto` UF2 `a3722e6c…aa48`,

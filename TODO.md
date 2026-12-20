@@ -1136,5 +1136,5 @@ See the [review](docs/archive/review_20261106.md) and [detailed cases](.agent/ar
 
 ## GP-SUITE-20261220
 
-- [ ] Collect external Windows GP results with the dedicated empty-card package.
+- [x] Windows GP passed 69/69 on 4CDA5BC1B136E46A (`20261220-1837-windows-gp`).
 - [ ] GP-CLR-20261220 remains blocked by GP-02. Preserve C-MAC enforcement.

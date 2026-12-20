@@ -51935,3 +51935,11 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Change: match the Windows discovery baseline accepted by check-windows-results.py and print actual DF7E counters. Keep Linux strict and reject any new errors or resets.
 - Evidence: 4CDA5BC1B136E46A features_20261220_182259.zip, 003-health-before.log, boot 1, count 14, last SW 6999. Initial run stopped before installation.
 - Validation: Java 8 build, packaged gp-selftest on Java 17 with returned DF7E and negative cases, checksum and ZIP checks passed. Only GP class and metadata changed. External rerun pending.
+
+## 2026-12-20 Windows GP-SUITE-20261220 passed
+
+- Step-Id: `20261220-1837-windows-gp`
+- Model: GPT-6
+- Evidence: `build/external-test/pico-jcvm-max_crypto-arm-pico2-3efbdb27_20261220-gp-health/results/features_20261220_182656.zip`, SHA-256 `446267641f644e1f99c133d5e6f2c551a178544541f75195d253e7102dd7a3c8`. Windows 4CDA5BC1B136E46A, Java 17.0.21.1, GPPro 26.06.04, jc32, normal max_crypto UF2 `80da8b002f5310ec7fcd416b856a9577737b17620e3e484ee3096edcf7cdec02`.
+- Validation: ZIP integrity, 69 unique CSV passes and 69 GPPro logs. Returned hashes match the package after reproducing CRLF on both raw hash text files. Their APDU lines match the traces. Default and explicit 01, 03, 11, 13 and 33 lifecycle traces passed. CLR 00 returned 6982 per GP-02. SSD/DAP checks passed.
+- Result: exit 0 in 75.9 s. DF7E boot 1, errors 14 and last SW 6999 unchanged (48 to 1591 APDUs). No new internal errors, serial faults or resets. Final registry ISD only. Confirms the Windows health fix for the GP suite only.

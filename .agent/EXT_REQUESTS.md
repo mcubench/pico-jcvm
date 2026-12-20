@@ -321,11 +321,4 @@ returns 6982. Successful management at that level conflicts with GP-02
 (minimum C-MAC, C-DECRYPTION for key loading). No firmware change.
 See [the investigation](../docs/plan_gp_testing_20261220.md).
 
-External Windows validation needs a dedicated token. Run run-features.ps1
--Modes gp in the generated max_crypto package and return the features ZIP
-including logs on failure. Expect a clean final registry and no resets.
-
-GP-SUITE-20261220 update: features_20261220_182259.zip stopped at the known
-Windows discovery count (14, last SW 6999). Retry with the corrected
-pico-jcvm-max_crypto-arm-pico2-3efbdb27_20261220-gp-health.zip
-(SHA-256 5708f0053dac1d64039dc408b21a8310f8e0609e0c9d79b7029feaec2db89d4b).
+Windows GP completed 69/69. See progress step `20261220-1837-windows-gp`.
