@@ -15,7 +15,7 @@ done
   (
     cd "${rommask_root}"
     {
-      find src capmap-free -type f ! -path '*/target/*' ! -path '*/build/*' ! -path '*/.git/*' -print0
+      find src capmap-free -type f ! -path '*/target/*' ! -path '*/build/*' ! -name .git ! -path '*/.git/*' -print0
       printf '%s\0' Makefile pom.xml
     } | sort -z | xargs -0 sha256sum
   )

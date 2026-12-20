@@ -55,5 +55,6 @@ Reconfirm identity and reader suffix before use.
   and [security](../docs/SECURITY_ARCHITECTURE_PROGRESS.md) evidence.
 - C12R2-D1 awaits owner decision. Raw CCID ABORT needs coordinated USB and
   PC/SC access. Direct migration replay needs a pre-migration store.
-- Fresh recursive checkout was blocked on remote submodule availability.
-  Local pins lacked the nested STM32CubeF4 gitlink. Remote status unverified.
+- [Monorepo](../choupi/SOURCES.md) imports the patched OS, API and ROM generator.
+  Both required external pins fetched (20261220-0903-monorepo). Review Oracle
+  notices before publishing. Use a legacy checkout for older bisects.

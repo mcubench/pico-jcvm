@@ -476,10 +476,9 @@ for formal applicability and judgments.
   import-cycle and CAP/Descriptor/GP matrices are in the VPCD tier.
   Verify remaining current normal ARM comparisons and maintain positive
   controls, case scope and legacy-state prerequisites.
-- [ ] **SP-RUNNER-AUTOMATION · blocked.** Fresh checkout cannot fetch three
-  pinned submodules. Offline preflight passed (`20261211-1410-unit-bootstrap-evidence`).
-  Once pins are reachable under RENAME-01, verify a clean checkout and
-  automate the offline unit tier. Document manual cases and preserve shared
+- [ ] **SP-RUNNER-AUTOMATION.** Both required external pins fetched and
+  a fresh monorepo build passed (`20261220-0903-monorepo`).
+  Automate the offline unit tier. Document manual cases and preserve shared
   PC/SC and build isolation.
 - [ ] **SP-SANITIZER-COVERAGE · INV-22.** Bounded offline parser coverage
   landed in `3299055b`. Extend remaining SCP03, interpreter and native

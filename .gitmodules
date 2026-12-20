@@ -1,12 +1,10 @@
-[submodule "choupi/os"]
-	path = choupi/os
-	url = https://github.com/gavz/choupi-os
-	ignore = dirty
-[submodule "choupi/javacard-sdk/rommask"]
-	path = choupi/javacard-sdk/rommask
-	url = https://github.com/gavz/rommask
-	ignore = dirty
-[submodule "choupi/javacard-sdk/javacard-api"]
-	path = choupi/javacard-sdk/javacard-api
-	url = https://github.com/gavz/javacard-api
-	ignore = dirty
+[submodule "choupi/javacard-sdk/javacard-api/sdks"]
+	path = choupi/javacard-sdk/javacard-api/sdks
+	url = https://github.com/martinpaljak/oracle_javacard_sdks
+[submodule "choupi/javacard-sdk/rommask/capmap-free"]
+	path = choupi/javacard-sdk/rommask/capmap-free
+	url = https://github.com/pancanaka/capmap-free.git
+[submodule "choupi/os/STM32CubeF4"]
+	path = choupi/os/STM32CubeF4
+	url = https://github.com/STMicroelectronics/STM32CubeF4
+	update = none

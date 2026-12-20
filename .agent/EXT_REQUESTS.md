@@ -177,19 +177,8 @@ covers the owner-side cutover.
 
 - Rename `mcubench/pico2-jcvm` to `mcubench/pico-jcvm` on GitHub, then run
   `git remote set-url origin git@github.com:mcubench/pico-jcvm.git` in the checkout.
-- Make the existing SDK gitlinks available to fresh clones. The required
-  commits are `ea7259be9508ffb4b29c6104ac0a7fa01494f2ba` for
-  `choupi/javacard-sdk/javacard-api` and
-  `6736a0cd93bcb1318e4064134218f5ffb6d5dfe6` for
-  `choupi/javacard-sdk/rommask`. Check `choupi/os` at
-  `f12c59797c24e86af9419ebdf5b00df4132b749c` as well. The workspace has them locally. Publish
-  reachable refs in owner-controlled forks and set their URLs in
-  `.gitmodules` if required. Check a fresh recursive checkout.
-  Reproduced 2026-12-11 at main `481f8571`: each of the three configured
-  remotes rejected the corresponding pin with `upload-pack: not our ref`.
-  This also blocks clean-checkout CI for SP-RUNNER-AUTOMATION. Rerun
-  `git submodule update --init --recursive` in a fresh checkout after
-  publishing the refs, then provide the resolved URLs and revisions.
+- Before publishing the monorepo branch, review the [API license notices](../choupi/javacard-sdk/javacard-api/README.md)
+  including Oracle OTN terms and the imported source history.
 - After all sessions are stopped, move the workspace to
   `/home/agentdev/projects/pico-jcvm`, migrate the session configurations
   and Claude memory paths, and reconfigure the build from a clean directory.

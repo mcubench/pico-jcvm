@@ -51886,3 +51886,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: CYCLE:PASS target=choupi firmware=jcvm profile=max_crypto mode=normal sha256=a3722e6c4a1d85917c47f6e2da0a5020b9498fca81935538a51dc644a9f7aa48, TEST:PASS choupi_runtime. tools/test-gppro-dap-vpcd passed on Virtual PCD and Pico 2 CHOUPI CCID [JCVM CCID] (F42DD9D07D6D2B07) 01 00. Rebuilt the emulator after switching profiles removed the first executable.
 - Decision: Development evidence includes concurrent extended-APDU edits. Restart exercised on emulator only. No release acceptance or GP-05 status change.
 - Artifacts/logs: artifacts/logs/cycle-choupi-20261220T055135Z.log, artifacts/results/gppro-dap-vpcd-20261220T055124Z (virtual), artifacts/results/gppro-dap-vpcd-20261220T055228Z (F42D).
+
+## 2026-12-20 Integrate the CHOUPI OS, ROM generator and Java Card API (12 min)
+
+- Step-Id: `20261220-0903-monorepo`
+- Task: Monorepo migration on a separate worktree from `e1b99184`, SP-RUNNER-AUTOMATION checkout prerequisite.
+- When: '2026-12-20 09:03' - '2026-12-20 09:15'
+- Model: GPT-6
+- Change: Imported 31 OS, 19 generator and 53 API commits. See `choupi/SOURCES.md` for pins, history filters, licensing and checkout instructions. Applied the former 3+7+2 patches once and removed their wrappers. Retained existing source paths and runtime design. Moved capmap-free compilation to an ignored copy. Tracked the working host Cargo.lock after fresh dependency resolution failed (DNS, then a yanked cached pin-project-lite 0.2.17 when offline). Fixed ROM source tracking in worktrees under build/ and validated merge metadata against the first parent.
+- Validation: Compared imported tree entries against original pins with only the documented binary exclusions. All three src/ trees byte-identical to replayed sources. Checked old and integrated source extraction. Fresh staging-tree checkout with local mirrors of the two pinned submodules passed normal `./tools/build arm --profile max_crypto` and `CARGO_NET_OFFLINE=true ./tools/build-pc --profile max_crypto`. Parent and both initialized submodules clean afterward including untracked files. Independently fetched both exact remote pins with depth 1 and tree filtering. STM32CubeF4 skipped. Java generation and host Rust retained upstream warnings. No ARM C/C++ warnings.
+- Result: ROM SHA-256 `4176ce360d4336cf4da3e62065aa6dc7e8ea541ff747b3929d13da8863f43f9d` and JNI SHA-256 `cb874c157df7e1d012edd8274ccf16c01192f09a51f498f99813a7c7f8cae5c4` match pre-migration max_crypto. Fixture verification 111, test-pc-rommask 7, test-jni-deselect-guards 139, test-rp2350-fs-overlay 189, test-gp-dap 443 and test-scp03-keys 85 passed. Security requirements check passed.
+- Decision: No shared token cycle or PC/SC campaign during concurrent physical bisect. Development evidence only. Keep the migration local pending review of the Java Card API notices.
+- Artifacts/logs: `build/arm-final.log`, `build/pc-final.log`, `build/verify/build/{arm,pc}.log`, `build/test-*.log` in the migration worktree. Source verification checkout used a temporary commit, so its firmware identity differs from the final commit.

@@ -170,7 +170,11 @@ Verify supplied fixtures with `./tools/fixture-path --verify`.
 
 ## 6. Build from source
 
-Build setup is currently manual. Initialize the required submodules and provision the dependencies described in the [toolchain notes](.agent/TOOLCHAIN.md): Pico SDK, ARM toolchain, CMake/Ninja, Rust, Java/Ant/Maven, and Java Card development dependencies.
+The OS, Java Card API implementation and ROM generator are [tracked in this repository](choupi/SOURCES.md). Use a fresh checkout when moving from the old submodule layout. Initialize the two external dependencies for ARM and PC builds, then provision the [local toolchain](.agent/TOOLCHAIN.md).
+
+```sh
+git submodule update --init -- choupi/javacard-sdk/javacard-api/sdks choupi/javacard-sdk/rommask/capmap-free
+```
 
 From the repository root, use the wrappers:
 

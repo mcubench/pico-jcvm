@@ -2,7 +2,7 @@
 """D7 / FW-10: every array argument the generated native dispatcher fetches
 is checked for CLEAR_ON_DESELECT access before use.
 
-The JNI generator (tools/patches/choupi-rommask-naming.patch) emits
+The JNI generator (JCNativeFunctions.java) emits
 `auto array_NN= heap.getArray(param_NN);` followed by
 `checkDeselectTransientAccess(..., *array_NN);`. This check fails if any
 fetch lacks that guard on the next line, or if the header has no fetches.

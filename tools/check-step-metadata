@@ -37,7 +37,7 @@ def main() -> int:
 
         record = f"- Step-Id: `{step_ids[0]}`"
         progress = git("show", f"{commit}:progress.md")
-        patch = git("diff-tree", "--root", "--no-commit-id", "-p", "--unified=0",
+        patch = git("diff-tree", "--root", "--diff-merges=first-parent", "--no-commit-id", "-p", "--unified=0",
                     commit, "--", "progress.md")
         if progress.splitlines().count(record) != 1 or "+" + record not in patch.splitlines():
             raise ValueError("expected one matching Step-Id record added to progress.md")

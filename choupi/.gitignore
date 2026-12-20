@@ -34,6 +34,8 @@ CMakeFiles
 CMakeScripts
 Testing
 Makefile
+!/os/Makefile
+!/javacard-sdk/rommask/Makefile
 cmake_install.cmake
 install_manifest.txt
 compile_commands.json
