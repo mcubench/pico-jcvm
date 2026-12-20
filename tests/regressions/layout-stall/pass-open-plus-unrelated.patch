@@ -1,0 +1,42 @@
+diff --git a/choupi/src/native_oneshot.cpp b/choupi/src/native_oneshot.cpp
+index 007d3210..306c2616 100644
+--- a/choupi/src/native_oneshot.cpp
++++ b/choupi/src/native_oneshot.cpp
+@@ -442,3 +442,16 @@ void javacard_security_RandomData$OneShot_setSeed(jref_t receiver,
+ }
+ 
+ } // namespace jcvm
++
++namespace jcvm {
++jref_t javacardx_crypto_Cipher$OneShot_open(jbyte_t a, jbyte_t b) { return runtime_RuntimeBridge_oneShotOpen(1, a, b, 0); }
++jref_t javacard_security_Signature$OneShot_open(jbyte_t a, jbyte_t b, jbyte_t c) { return runtime_RuntimeBridge_oneShotOpen(2, a, b, c); }
++jref_t javacard_security_MessageDigest$OneShot_open(jbyte_t a) { return runtime_RuntimeBridge_oneShotOpen(3, a, 0, 0); }
++jref_t javacard_security_RandomData$OneShot_open(jbyte_t a) { return runtime_RuntimeBridge_oneShotOpen(4, a, 0, 0); }
++jref_t javacard_security_InitializedMessageDigest$OneShot_open(jbyte_t a) { return runtime_RuntimeBridge_oneShotOpen(5, a, 0, 0); }
++jref_t javacard_security_KeyBuilder_buildKeyWithSharedDomain(jbyte_t, jbyte_t, jref_t, jbool_t) { throw Exceptions::SecurityException; }
++jshort_t javacard_security_NamedParameterSpec_getName(jref_t) { throw Exceptions::SecurityException; }
++jref_t javacard_security_RandomDataProvider_getInstance(jbyte_t) { throw Exceptions::SecurityException; }
++jref_t javacard_security_MessageDigest$OneShot_delegate(jref_t r) { return runtime_RuntimeBridge_oneShotDelegate(r); }
++jref_t javacard_security_Signature$OneShot_delegate(jref_t r) { return runtime_RuntimeBridge_oneShotDelegate(r); }
++} // namespace jcvm
+diff --git a/tools/javacard-support.py b/tools/javacard-support.py
+index 2698d880..5ef94d99 100644
+--- a/tools/javacard-support.py
++++ b/tools/javacard-support.py
+@@ -753,6 +753,16 @@ def emit(config: dict[str, bool], out_dir: Path, profile: str) -> None:
+             "javacard/framework/service|RMIService|RMIService/getInitialObject()Ljava/rmi/Remote;|instance",
+             "javacard/framework/service|RMIService|RMIService/getInvokeInstructionByte()B|instance",
+             "javacard/framework/service|RMIService|RMIService/beginSelectionSession()Z|instance",
++            "javacardx/crypto|Cipher$OneShot|Cipher$OneShot/open(BB)Ljavacardx/crypto/Cipher$OneShot;|static",
++            "javacard/security|Signature$OneShot|Signature$OneShot/open(BBB)Ljavacard/security/Signature$OneShot;|static",
++            "javacard/security|MessageDigest$OneShot|MessageDigest$OneShot/open(B)Ljavacard/security/MessageDigest$OneShot;|static",
++            "javacard/security|RandomData$OneShot|RandomData$OneShot/open(B)Ljavacard/security/RandomData$OneShot;|static",
++            "javacard/security|InitializedMessageDigest$OneShot|InitializedMessageDigest$OneShot/open(B)Ljavacard/security/InitializedMessageDigest$OneShot;|static",
++            "javacard/security|KeyBuilder|KeyBuilder/buildKeyWithSharedDomain(BBLjavacard/security/Key;Z)Ljavacard/security/Key;|static",
++            "javacard/security|NamedParameterSpec|NamedParameterSpec/getName()S|instance",
++            "javacard/security|RandomDataProvider|RandomDataProvider/getInstance(B)Ljavacard/security/RandomData;|static",
++            "javacard/security|MessageDigest$OneShot|MessageDigest$OneShot/delegate()Ljavacard/security/MessageDigest;|instance",
++            "javacard/security|Signature$OneShot|Signature$OneShot/delegate()Ljavacard/security/Signature;|instance",
+             "javacard/security|NativeKey|NativeKey/<init>()V|instance",
+             "javacard/security|RandomData$OneShot|RandomData$OneShot/generateData([BSS)V|instance",
+             "javacard/security|RandomData$OneShot|RandomData$OneShot/nextBytes([BSS)S|instance",

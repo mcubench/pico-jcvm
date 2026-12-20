@@ -393,8 +393,8 @@
    "signature": "InitializedMessageDigest$OneShot/open(B)Ljavacard/security/InitializedMessageDigest$OneShot;",
    "phase": 2,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "native",
+   "evidence": "20261220-1740-inv03-oneshot-open"
   },
   {
    "package": "javacard/security",
@@ -438,8 +438,8 @@
    "signature": "MessageDigest$OneShot/open(B)Ljavacard/security/MessageDigest$OneShot;",
    "phase": 2,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "native",
+   "evidence": "20261220-1740-inv03-oneshot-open"
   },
   {
    "package": "javacard/security",
@@ -465,8 +465,8 @@
    "signature": "RandomData$OneShot/open(B)Ljavacard/security/RandomData$OneShot;",
    "phase": 2,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "native",
+   "evidence": "20261220-1740-inv03-oneshot-open"
   },
   {
    "package": "javacard/security",
@@ -501,8 +501,8 @@
    "signature": "Signature$OneShot/open(BBB)Ljavacard/security/Signature$OneShot;",
    "phase": 2,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "native",
+   "evidence": "20261220-1740-inv03-oneshot-open"
   },
   {
    "package": "javacard/security",
@@ -663,8 +663,8 @@
    "signature": "Cipher$OneShot/open(BB)Ljavacardx/crypto/Cipher$OneShot;",
    "phase": 2,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "native",
+   "evidence": "20261220-1740-inv03-oneshot-open"
   },
   {
    "package": "javacardx/crypto",
