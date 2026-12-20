@@ -1599,6 +1599,14 @@ uint16_t vpcd_process_card_manager_plain(
                            command[1] == 0xca;
   const bool iso_get_data = command_length >= 5 && command[0] == 0x00 &&
                             command[1] == 0xcb;
+  if (!vpcd_secure_channel.active() && (gp_get_data || iso_get_data) &&
+      command_length >= 7 && command[4] == 0x00) {
+    pico_jcvm::ShortApduCommand framing{};
+    if (pico_jcvm::parse_applet_apdu(command, command_length, framing) &&
+        framing.extended) {
+      return status_response(0x6700); // GET DATA never needs extended length
+    }
+  }
   if (!vpcd_secure_channel.active() && (gp_get_data || iso_get_data)) {
     size_t output_length = 0;
     const bool application_list = command[2] == 0x2f && command[3] == 0x00;
@@ -1671,6 +1679,12 @@ uint16_t vpcd_process_card_manager_plain(
     return status_response(0x9000);
   }
 
+  if (vpcd_secure_channel.active() && command[0] == 0x84) {
+    pico_jcvm::ShortApduCommand framing{};
+    if (!pico_jcvm::parse_applet_apdu(command, command_length, framing)) {
+      return status_response(0x6700); // framing error keeps the session
+    }
+  }
   size_t command_data_length = 0;
   const uint8_t *data = nullptr; // plaintext after C-DECRYPTION
   if (!vpcd_secure_channel.active() ||

@@ -10,6 +10,8 @@ See [session continuity](SESSION_CONTINUITY.md) for runner locking and entry for
 
 ## Last recorded physical evidence
 
+- F42DD9D07D6D2B07 (`01 00`) — extended-APDU card manager (`20261220-1446-gp-extapdu`), normal baseline `382dd8f9…`: extended SCP03 test 4/4 over PC/SC. `test-persistent-boolean-physical` transient reclaim step fails (see progress.md); needs a clean-HEAD comparison.
+
 Reconfirm identity and reader suffix before use.
 
 - EE116F37C7E4A04E (`00 00`) — FN-DSA development image: normal `max_crypto`
