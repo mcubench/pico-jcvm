@@ -52006,3 +52006,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `tools/test-scp03-keys` 111/0 (counter, migration, malformed-counter and registry cases). Persistence figures (FS_APDU, profiling build) in `20261221-0030-v041-fixes-hw`: SSD EXTERNAL AUTHENTICATE write_bytes=2, sync/journal as the 2026-12-19 baseline.
 - Artifacts/logs: none.
 
+## 2026-12-20 FN-DSA private-key check at import
+
+- Step-Id: `20261220-2250-v041-fndsa-sk`
+- Task: v0.4.1 review F-01 (CRY-22/RES-11).
+- Model: Opus 5.5
+- Change: `pqc_fndsa_check_sk` applies keygen's acceptance checks (coefficient range including the -2^(nbits-1) encoding, ||(f,g)||^2 < 16823, f invertible mod q, `check_ortho_norm`), derives G = gF/f mod q, checks fG - gF = q exactly and compares `hvk` with SHAKE256 of the recomputed public key. Library unchanged (internal functions only; `mqpoly_int_to_small` is declared but not defined in c-fn-dsa-alt, so the range check is local). `PQC_PCSC_EXTRA=fndsa-malformed-sk` appends the new vectors to `tools/test-pqc-pcsc` (pinned `pqc_vectors.py` unchanged); runner registry: `fndsa-malformed-sk-vpcd` vpcd, `pqc-pcsc` physical manual.
+- Validation: `tools/test-pqc-backend` 130 pass, 12 fail on HEAD glue; 142/0 after. `tools/test-fndsa-malformed-sk-vpcd` (new): HEAD accepts the first malformed key (`9000` for `9C01`); 138/0 after. `tests/integration/test_pqc_vpcd.py` 1352/0.
+- Result: hardware timing in `20261221-0030-v041-fixes-hw` (73 ms FN-DSA-512, 200 ms FN-DSA-1024 per valid import).
+- Artifacts/logs: none.
+

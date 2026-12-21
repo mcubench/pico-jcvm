@@ -85,6 +85,71 @@ def fndsa_kat_header(vectors):
     return "\n".join(lines) + "\n"
 
 
+def _fndsa_sk_parts(s, sk_hex):
+    """Split an FN-DSA signing key into header, f, g, F (coefficient lists) and hvk."""
+    logn = 9 if s == 512 else 10
+    n = 1 << logn
+    nb = 6 if s == 512 else 5
+    raw = bytes.fromhex(sk_hex)
+
+    def decode(data, bits):
+        out, acc, acc_len, pos = [], 0, 0, 0
+        while len(out) < n:
+            while acc_len < bits:
+                acc |= data[pos] << acc_len
+                pos += 1
+                acc_len += 8
+            v = acc & ((1 << bits) - 1)
+            acc >>= bits
+            acc_len -= bits
+            out.append(v - (1 << bits) if v >= 1 << (bits - 1) else v)
+        return out
+
+    fg_len = nb * n // 8
+    f = decode(raw[1:1 + fg_len], nb)
+    g = decode(raw[1 + fg_len:1 + 2 * fg_len], nb)
+    F = [b - 256 if b >= 128 else b for b in raw[1 + 2 * fg_len:1 + 2 * fg_len + n]]
+    return raw[:1], f, g, F, raw[-64:], nb
+
+
+def _fndsa_sk_encode(head, f, g, F, hvk, nb):
+    def encode(coeffs, bits):
+        out, acc, acc_len = bytearray(), 0, 0
+        for c in coeffs:
+            acc |= (c & ((1 << bits) - 1)) << acc_len
+            acc_len += bits
+            while acc_len >= 8:
+                out.append(acc & 0xFF)
+                acc >>= 8
+                acc_len -= 8
+        return bytes(out)
+    return (head + encode(f, nb) + encode(g, nb) + bytes(c & 0xFF for c in F) + hvk).hex()
+
+
+def fndsa_malformed_sk(s, sk_hex):
+    """v0.4.1 review F-01: bodies that the header-only check accepted. The
+    first two made signing loop for ever; the others cost every attempt."""
+    head, f, g, F, hvk, nb = _fndsa_sk_parts(s, sk_hex)
+    n = len(f)
+    unit = [1] + [0] * (n - 1)
+    sparse = [0] * n
+    for i, c in ((0, 1), (5, -1), (17, 1), (101, -1)):
+        sparse[i] = c
+    rnd = [b - 256 if b >= 128 else b for b in hashlib.shake_256(b"F").digest(n)]
+    rnd = [c if c != -128 else 0 for c in rnd]
+    wrong_hvk = bytes([hvk[0] ^ 1]) + hvk[1:]
+    low = list(f)
+    low[3] = -(1 << (nb - 1))
+    return {
+        "f1-g1-F0": _fndsa_sk_encode(head, unit, unit, [0] * n, hvk, nb),
+        "sparse-f-g": _fndsa_sk_encode(head, sparse, sparse, [0] * n, hvk, nb),
+        "valid-fg-F0": _fndsa_sk_encode(head, f, g, [0] * n, hvk, nb),
+        "valid-fg-F-random": _fndsa_sk_encode(head, f, g, rnd, hvk, nb),
+        "wrong-hvk": _fndsa_sk_encode(head, f, g, F, wrong_hvk, nb),
+        "f-coefficient-minimum": _fndsa_sk_encode(head, low, g, F, hvk, nb),
+    }
+
+
 def fndsa_checks(run, ref, check, write):
     vectors = fndsa_reference_vectors(ref)
     if write:
@@ -149,6 +214,17 @@ def fndsa_checks(run, ref, check, write):
               run("fndsa_check_sk", s, "00" + v["sk"][2:])[0] != 0)
         rc, _ = run("fndsa_sign_mu", s, "00" + v["sk"][2:], e["mu"], _det("x", 40))
         check(f"{tag}-sign-bad-sk-header-rejected", rc != 0)
+        # F-01: the import check rejects malformed bodies (signing them is
+        # not attempted: some loop for ever) and accepts every real key.
+        check(f"{tag}-sk-codec-roundtrip",
+              _fndsa_sk_encode(*_fndsa_sk_parts(s, v["sk"])).upper() == v["sk"].upper())
+        for name, bad_sk in fndsa_malformed_sk(s, v["sk"]).items():
+            check(f"{tag}-check-sk-rejects-{name}", run("fndsa_check_sk", s, bad_sk)[0] != 0)
+        generated_ok = all(
+            run("fndsa_check_sk", s, run("fndsa_keygen", s, _det(f"sk-check-{s}-{i}", 32))[1][1])[0] == 0
+            for i in range(8))
+        check(f"{tag}-check-sk-accepts-generated-keys", generated_ok and
+              run("fndsa_check_sk", s, sk2)[0] == 0)
 
 
 def main():

@@ -15,6 +15,7 @@ chip_id="$2"
 build_dir="${repo_root}/build/pqc-probe"
 gp_jar="${repo_root}/.local-toolchain/globalplatformpro/tool/target/gp.jar"
 # PQC_PROBE_CAP selects a pinned CAP (SPEC INV-26), e.g. the manifest copy.
+# PQC_PCSC_EXTRA=fndsa-malformed-sk appends the F-01 malformed-key vectors.
 cap="${PQC_PROBE_CAP:-${build_dir}/pqc-probe.cap}"
 package_aid="A000000151000301"
 applet_aid="A00000015100030101"
@@ -66,8 +67,15 @@ import sys
 from pathlib import Path
 root, output = Path(sys.argv[1]), Path(sys.argv[2])
 sys.path.insert(0, str(root / "tests/integration"))
+import os
 import pqc_vectors
 cases = pqc_vectors.vectors()
+# Supplementary negative vectors, appended after the pinned set (INV-26/27:
+# pqc_vectors.py stays unchanged). fndsa-malformed-sk: v0.4.1 review F-01.
+if "fndsa-malformed-sk" in os.environ.get("PQC_PCSC_EXTRA", "").split(","):
+    sys.path.insert(0, str(root / "tests/unit"))
+    import fndsa_malformed_sk_vpcd_test
+    cases += fndsa_malformed_sk_vpcd_test.cases()
 with output.open("w", encoding="ascii") as stream:
     for command, expected, label in cases:
         stream.write(f"{label}\t{command.hex()}\t{expected.hex()}\n")

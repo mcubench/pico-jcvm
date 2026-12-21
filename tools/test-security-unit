@@ -68,7 +68,7 @@ vpcd_security=(
   h07-split-int-vpcd
   import-cycle-vpcd install-exception-status-vpcd interface-only-library-vpcd
   invokespecial-vpcd
-  jsr-reject-vpcd key-confusion-vpcd object-deletion-vpcd pqc-sio-vpcd
+  jsr-reject-vpcd key-confusion-vpcd object-deletion-vpcd pqc-sio-vpcd fndsa-malformed-sk-vpcd
   resource02-crypto-leaks-vpcd return-type-vpcd rmi-arrays-vpcd
   rmi-external-link-vpcd rmi-subclass-vpcd rtk03-vpcd same-cap-library-static-vpcd
   scp03-failure-vpcd scp03-extended-vpcd
@@ -106,8 +106,9 @@ physical_security=(
 )
 # Security physical runners left out of the tier: scp03-rate-limit permanently locks
 # card management, and rmi-arrays needs the JCAlgTest applet already installed.
-# gppro-physical (GPPro lifecycle) takes its own reader argument, not --reader.
-physical_manual=( scp03-rate-limit-physical rmi-arrays-physical gppro-physical )
+# gppro-physical (GPPro lifecycle) and pqc-pcsc (PQC probe vectors) take their
+# own reader or chip ID arguments, not --reader.
+physical_manual=( scp03-rate-limit-physical rmi-arrays-physical gppro-physical pqc-pcsc )
 # Physical runners of CCID, GP paging, capacity, wear or long operations.
 physical_not_security=(
   ccid-progress-physical ccid-progress-physical.py filesystem-capacity-physical
