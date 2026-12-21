@@ -52235,3 +52235,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Hardware: F42D restored to the final empty-card image `994efb0d…79eb` (`FLASH:PASS`, 8 `TEST:PASS choupi_runtime`).
 - Result: Not a firmware defect. Side finding: UF2 hashes differ per commit because the image embeds the source commit (`cplc_source_id` in `build/arm/build-provenance.txt`) and an `image_build_id`; byte-level reproducibility from identical sources was not re-tested.
 - Artifacts/logs: `artifacts/logs/layout-sensitive-pcsc-drop-20261221/` (local).
+
+## 2026-12-21 Build reproducibility check (20 min)
+
+- Step-Id: `20261221-2200-build-reproducibility`
+- Task: User request: check whether builds of the same commit are byte-reproducible (open note from `20261221-1600-inv03-method-identity` and `20261221-2100-pcsc-drop-root-cause`)
+- When: '2026-12-21 16:45' - '2026-12-21 17:05'
+- Model: `Claude Opus 5.5`
+- Change: QKB section "Build reproducibility".
+- Validation: Two `./tools/build arm --profile max_crypto` builds of clean `754cf4ee` in the same build tree. `.bin` 756,068 B each, 16 differing bytes at offset 578805-578820, which equal the provenance `image_build_id` values (`387D5750…2B7D` vs `F104BC69…65E4`). The UF2s (1,512,960 B) also differ in exactly those 16 bytes, split across a block boundary. Provenance differs only in `image_build_id` and the UF2/ELF hashes; `cplc_source_id`, `rommask_sha256`, `jni_header_sha256` and `support_selection_sha256` are equal.
+- Result: Builds are reproducible except for the deliberate random per-build image ID (`tools/build:75`, added in `b16b5ec3` for on-card acceptance identity). That ID explains every differing UF2 hash recorded this session, so the earlier "not reproducible" notes describe intended behaviour. A from-scratch build in another path or worktree was not tested.
+- Hardware: none.
