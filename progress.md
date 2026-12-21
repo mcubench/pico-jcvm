@@ -51997,3 +51997,12 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `tests/integration/gp_v041_review_vpcd_test.py` (new, `tools/test-gp-v041-review-vpcd`) 3/12 on HEAD, 16/0 after; `tools/test-scp03-keys` passes; GPPRO_DAP:PASS (`artifacts/results/gppro-dap-vpcd-20261220T224735Z`), GPPRO_SCP03:PASS (`artifacts/results/gppro-scp03-vpcd-20261220T224836Z`); `scp03_extended/failure/rate_limit` 6/0, 5/0, 4/0.
 - Artifacts/logs: above.
 
+## 2026-12-20 SSD failure counter record and PQC sign wipes
+
+- Step-Id: `20261220-2250-v041-ssd-counter`
+- Task: v0.4.1 review I-06.
+- Model: Opus 5.5
+- Change: the SSD failed-authentication counter has its own 1-byte record `02 FE GPSC <slot>` (falls back to the SD record field for existing cards; a malformed counter is locked; create clears a stale counter first; delete removes it), so authentication no longer rewrites the ~192-byte SD record with its keys. FN-DSA/ML-DSA `rnd` and `mu` are wiped by scope guards on every exit.
+- Validation: `tools/test-scp03-keys` 111/0 (counter, migration, malformed-counter and registry cases). Persistence figures (FS_APDU, profiling build) in `20261221-0030-v041-fixes-hw`: SSD EXTERNAL AUTHENTICATE write_bytes=2, sync/journal as the 2026-12-19 baseline.
+- Artifacts/logs: none.
+

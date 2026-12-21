@@ -300,6 +300,8 @@ bool Scp03Session::loadDomainKeyset(uint8_t keyset[kKeysetLength]) const noexcep
 }
 
 // SD counter (GP-03 per domain): over the limit on any fault, like the ISD's.
+// Kept in the SD's own counter record (v0.4.1 review I-06), so neither
+// charging nor clearing it rewrites the SD record and its keys.
 uint16_t Scp03Session::domainAuthFailures() const noexcept {
   gp::SecurityDomainRecord record;
   if (domain_slot_ < 0 ||
@@ -307,24 +309,20 @@ uint16_t Scp03Session::domainAuthFailures() const noexcept {
           gp::SdLookup::Found) {
     return UINT16_MAX;
   }
-  const uint16_t failures = record.auth_failures;
+  const uint8_t legacy = record.auth_failures;
   mbedtls_platform_zeroize(&record, sizeof(record));
-  return failures;
+  uint16_t failures = 0;
+  return gp::sd_load_auth_failures(static_cast<uint8_t>(domain_slot_), legacy,
+                                   failures)
+             ? failures
+             : UINT16_MAX;
 }
 
-// Durable before return, in the SD's single record (SEC_INV_022).
+// Durable before return (SEC_INV_022).
 bool Scp03Session::storeDomainAuthFailures(uint16_t count) const noexcept {
-  gp::SecurityDomainRecord record;
-  if (domain_slot_ < 0 || count > UINT8_MAX ||
-      gp::sd_load_slot(static_cast<uint8_t>(domain_slot_), record) !=
-          gp::SdLookup::Found) {
-    return false;
-  }
-  record.auth_failures = static_cast<uint8_t>(count);
-  const bool stored =
-      gp::sd_store_slot(static_cast<uint8_t>(domain_slot_), record);
-  mbedtls_platform_zeroize(&record, sizeof(record));
-  return stored;
+  return domain_slot_ >= 0 && count <= UINT8_MAX &&
+         gp::sd_store_auth_failures(static_cast<uint8_t>(domain_slot_),
+                                    static_cast<uint8_t>(count));
 }
 
 bool Scp03Session::initializeUpdate(const uint8_t *apdu, size_t apdu_length,

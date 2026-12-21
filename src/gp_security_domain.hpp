@@ -3,9 +3,13 @@
 
 // Supplementary Security Domain registry over the card's record store. One
 // fs record per SD (`02 FE 'G' 'P' 'S' 'D' <slot>`), always rewritten whole
-// with fs_write_committed, so AID, privileges, lifecycle, SCP03 keyset, the
-// failed-authentication counter and the DAP key stay consistent across a tear
-// without any journal (AGENTS persistence rules, SPEC INV-14).
+// with fs_write_committed, so AID, privileges, lifecycle, SCP03 keyset and
+// the DAP key stay consistent across a tear without any journal (AGENTS
+// persistence rules, SPEC INV-14). The failed-authentication counter, written
+// twice per EXTERNAL AUTHENTICATE, has its own 1-byte record
+// (`02 FE 'G' 'P' 'S' 'C' <slot>`, v0.4.1 review I-06) like the ISD's; it
+// needs no group atomicity with the SD record. The record's own counter field
+// is read only while no counter record exists (cards from before the split).
 //
 // Header-only and inline: the unit tests include it with in-memory fs stubs.
 
@@ -50,6 +54,52 @@ inline SdLookup sd_load_slot(uint8_t slot, SecurityDomainRecord &record) noexcep
     return SdLookup::Fault;
   }
   return SdLookup::Found;
+}
+
+struct SdCounterTag {
+  uint8_t bytes[7];
+};
+inline SdCounterTag sd_counter_tag(uint8_t slot) noexcept {
+  return {{0x02, 0xfe, 'G', 'P', 'S', 'C', slot}};
+}
+
+// The slot's failed-authentication count; false (treat as locked) on a fault.
+// `legacy` is the SD record's own field, used only without a counter record.
+inline bool sd_load_auth_failures(uint8_t slot, uint8_t legacy,
+                                  uint16_t &failures) noexcept {
+  if (slot >= kMaxSecurityDomains) return false;
+  const SdCounterTag tag = sd_counter_tag(slot);
+  uint32_t length = 0;
+  const uint8_t status = fs_length(tag.bytes, sizeof(tag.bytes), &length);
+  if (status == FS_STATUS_NO_SUCH_TAG) {
+    failures = legacy;
+    return true;
+  }
+  uint8_t value = 0;
+  if (status != FS_STATUS_OK || length != 1 ||
+      fs_read(tag.bytes, sizeof(tag.bytes), &value, 1) != FS_STATUS_OK) {
+    return false;
+  }
+  failures = value;
+  return true;
+}
+
+// Durable before return (SEC_INV_022).
+inline bool sd_store_auth_failures(uint8_t slot, uint8_t count) noexcept {
+  if (slot >= kMaxSecurityDomains) return false;
+  const SdCounterTag tag = sd_counter_tag(slot);
+  return fs_write(tag.bytes, sizeof(tag.bytes), &count, 1) == FS_STATUS_OK &&
+         fs_commit_tag(tag.bytes, sizeof(tag.bytes)) == FS_STATUS_OK;
+}
+
+// Removes the slot's counter record if there is one.
+inline bool sd_erase_auth_failures(uint8_t slot) noexcept {
+  const SdCounterTag tag = sd_counter_tag(slot);
+  uint32_t length = 0;
+  const uint8_t status = fs_length(tag.bytes, sizeof(tag.bytes), &length);
+  if (status == FS_STATUS_NO_SUCH_TAG) return true;
+  return fs_erase(tag.bytes, sizeof(tag.bytes)) == FS_STATUS_OK &&
+         fs_commit_tag(tag.bytes, sizeof(tag.bytes)) == FS_STATUS_OK;
 }
 
 // Committed before return. `fs_write_committed` restores the old image in
@@ -158,6 +208,9 @@ inline uint16_t sd_create(const uint8_t *aid, uint8_t aid_length,
   record.lifecycle = kSdSelectable;
   for (size_t offset = 1; offset < kSdKeysetLength; offset += 16)
     std::memcpy(record.keyset + offset, kSdDefaultKey, 16);
+  // A counter left by a deleted SD (delete torn before its erase) must not
+  // carry over; cleared before the record exists, so a tear here leaves no SD.
+  if (!sd_erase_auth_failures(static_cast<uint8_t>(free_slot))) return 0x6581;
   const uint8_t status = sd_store_slot_status(static_cast<uint8_t>(free_slot), record);
   return status == FS_STATUS_OK ? 0x9000 : sd_store_status_word(status);
 }
@@ -179,6 +232,9 @@ inline uint16_t sd_delete(const uint8_t *aid, uint8_t aid_length) noexcept {
       fs_commit_tag(tag.bytes, sizeof(tag.bytes)) != FS_STATUS_OK) {
     return 0x6581;
   }
+  // The SD is gone; a counter left by a failure here is cleared by the next
+  // sd_create of this slot.
+  (void)sd_erase_auth_failures(slot);
   return 0x9000;
 }
 

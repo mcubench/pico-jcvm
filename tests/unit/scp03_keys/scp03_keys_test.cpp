@@ -486,6 +486,17 @@ int main() {
     gp::sd_record_encode(record, raw);
     store[sd_tag(slot)].assign(raw, raw + sizeof(raw));
   };
+  // v0.4.1 review I-06: the SD failure counter has its own 1-byte record, so
+  // an authentication never rewrites the SD record with its keys.
+  const auto counter_tag = [](uint8_t slot) {
+    std::string tag("\x02\xfe" "GPSC", 6);
+    tag.push_back(static_cast<char>(slot));
+    return tag;
+  };
+  const auto counter_is = [&](uint8_t slot, uint8_t value) {
+    auto it = store.find(counter_tag(slot));
+    return it != store.end() && it->second == std::vector<uint8_t>{value};
+  };
   const auto get_sd = [&](uint8_t slot, gp::SecurityDomainRecord &record) {
     auto it = store.find(sd_tag(slot));
     return it != store.end() &&
@@ -497,6 +508,7 @@ int main() {
   store.clear();
   put_sd(0, default_keyset);
   {
+    const std::vector<uint8_t> record_before = store[sd_tag(0)];
     Scp03Session session;
     check(authenticate(session, true, 0x03, nullptr, 0),
           "SD: default keyset authenticates through its record");
@@ -505,13 +517,31 @@ int main() {
     Scp03Session wrong;
     check(!authenticate(wrong, false, 0x01, nullptr, 0) && stored_failures() == 0,
           "SD: wrong cryptogram refused, ISD counter still 0");
-    gp::SecurityDomainRecord record;
-    check(get_sd(0, record) && record.auth_failures == 1,
-          "SD: failed attempt charged in the SD record");
+    check(counter_is(0, 1) && store[sd_tag(0)] == record_before,
+          "SD: failed attempt charged in the SD counter record, not the SD record");
     Scp03Session good;
     check(authenticate(good, true, 0x01, nullptr, 0), "SD: success after a failure");
-    check(get_sd(0, record) && record.auth_failures == 0,
-          "SD: success clears the SD counter");
+    check(counter_is(0, 0), "SD: success clears the SD counter");
+    check(store[sd_tag(0)] == record_before,
+          "SD: authentication never rewrites the SD record (keys)");
+  }
+
+  // A record from before the counter record keeps its counter (migration).
+  store.clear();
+  put_sd(0, default_keyset, 9);
+  {
+    Scp03Session wrong;
+    check(!authenticate(wrong, false, 0x01, nullptr, 0) && counter_is(0, 10),
+          "SD: a legacy in-record counter is carried into the counter record");
+    Scp03Session locked;
+    check(!authenticate(locked, true, 0x01, nullptr, 0) &&
+              locked.lastAuthenticationBlocked(),
+          "SD: the migrated counter locks at the limit");
+    store[counter_tag(0)] = {1, 2};
+    Scp03Session damaged;
+    check(!authenticate(damaged, true, 0x01, nullptr, 0) &&
+              damaged.lastAuthenticationBlocked(),
+          "SD: a malformed counter record fails closed (locked)");
   }
 
   store.clear();
@@ -633,9 +663,16 @@ int main() {
               gp::sd_find(aid2, 6, slot, record) == gp::SdLookup::Absent,
           "registry: an SD without Mandated DAP is deleted");
     check(gp::sd_delete(aid2, 6) == 0x6a88, "registry: second delete is not found");
+    store[counter_tag(1)] = {9};
     check(gp::sd_create(aid2, 6, {0x80, 0, 0}) == 0x9000 &&
               gp::sd_find(aid2, 6, slot, record) == gp::SdLookup::Found && slot == 1,
           "registry: the freed slot is reused");
+    check(store.find(counter_tag(1)) == store.end(),
+          "registry: a new SD never inherits a stale failure counter");
+    store[counter_tag(1)] = {3};
+    check(gp::sd_delete(aid2, 6) == 0x9000 && store.find(counter_tag(1)) == store.end() &&
+              gp::sd_create(aid2, 6, {0x80, 0, 0}) == 0x9000,
+          "registry: delete removes the SD counter record");
     store[sd_tag(1)][0] = 7;
     check(gp::sd_find(aid2, 6, slot, record) == gp::SdLookup::Fault &&
               !gp::sd_any_mandated_dap(mandated),
