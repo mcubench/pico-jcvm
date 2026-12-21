@@ -52126,3 +52126,12 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Model: `GPT-6`
 - Validation: tests/unit/pcsc_preflight_test.sh failed the mocked ordering check before the swap and passed after it. Both Python runners compiled and --case 208 --help accepted the case. SIO count includes the reset probe.
 - Scope: offline checks only. Physical and Windows campaigns were not run for this step.
+
+## 2026-12-21 Check step trailers and progress records for incoming commits
+
+- Step-Id: `20261221-1023-step-metadata`
+- Task: `DR-STEP-METADATA`
+- Model: `GPT-6`
+- Change: Check every new non-merge commit on push and pull request. Existing history is unchanged.
+- Validation: Ran the parsed workflow shell with bash -eo pipefail. 801156e4 passed and ea02865c failed for the missing Step-Id as expected.
+- Decision: GitHub branch protection remains a repository setting. No remote configuration changed.

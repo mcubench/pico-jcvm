@@ -1036,7 +1036,7 @@ requirement ID and a failing regression first (AGENTS.md security rules).
     `progress.md:49666-49676`), 2026-12-15 #4 (malformed-Export "clean"
     worktree), 2026-12-12 #8 (four records without the exact reader name).
   - Mark 2026-12-13 #2, #3, #6 and #8 reviewed: the 2026-12-14 review accepted them.
-- [ ] **DR-STEP-METADATA · 2026-12-12 #10 and later · process.** 148 of 590
+- [x] **DR-STEP-METADATA · 2026-12-12 #10 and later · process.** 148 of 590
   commits since `174324ed` fail `tools/check-step-metadata`, including
   claim-only and documentation commits. Enforce it (for example a commit hook)
   and avoid status-only claim commits.
