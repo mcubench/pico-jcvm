@@ -622,7 +622,7 @@ public final class ServiceApplet extends Applet implements Probe, Echo {
     transfer[0] = Signature.getInstance(Signature.ALG_ECDSA_SHA_256, true);
   }
 
-  // kind: 0 Checksum, 1 Cipher, 2 Signature, 3 KeyAgreement, 4 InitializedMessageDigest.
+  // kind: 0 Checksum, 1 Cipher, 2 Signature, 3 KeyAgreement, 4 InitializedMessageDigest, 5 initialized AES verifier.
   public void makeExternalAccessEngine(Object[] transfer, byte kind, boolean externalAccess) {
     if (kind == 0) {
       transfer[0] = Checksum.getInstance(Checksum.ALG_ISO3309_CRC16, externalAccess);
@@ -632,6 +632,14 @@ public final class ServiceApplet extends Applet implements Probe, Echo {
       transfer[0] = Signature.getInstance(Signature.ALG_ECDSA_SHA_256, externalAccess);
     } else if (kind == 3) {
       transfer[0] = KeyAgreement.getInstance(KeyAgreement.ALG_EC_SVDP_DH_PLAIN, externalAccess);
+    } else if (kind == 5) {
+      AESKey key = (AESKey) KeyBuilder.buildKey(KeyBuilder.TYPE_AES,
+                                                KeyBuilder.LENGTH_AES_128, false);
+      key.setKey(new byte[16], (short) 0);
+      Signature verifier = Signature.getInstance(Signature.ALG_AES_MAC_128_NOPAD,
+                                                 externalAccess);
+      verifier.init(key, Signature.MODE_VERIFY);
+      transfer[0] = verifier;
     } else {
       transfer[0] = MessageDigest.getInitializedMessageDigestInstance(
           MessageDigest.ALG_SHA_256, externalAccess);

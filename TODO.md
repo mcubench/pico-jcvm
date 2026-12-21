@@ -992,7 +992,7 @@ requirement ID and a failing regression first (AGENTS.md security rules).
   conversion runs before the OneShot open check (`native_oneshot.cpp:335,378`)
   and before the `Applet.register` length check (`jni.cpp:2706-2712`). Fix the
   exception precedence; test closed+null and null+bad-length.
-- [ ] **DR-14-SENSITIVE-OWNER · 2026-12-14 #1 · Low · disposition needed.**
+- [x] **DR-14-SENSITIVE-OWNER · 2026-12-14 #1 · Low · disposition needed.**
   Short and boolean SensitiveResult fields are static (`context.hpp:119-122`),
   so the finding likely does not reproduce for them. The object result is
   tagged with the receiver's package. Record a disposition and add a direct

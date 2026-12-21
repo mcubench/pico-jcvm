@@ -2126,7 +2126,7 @@ def main() -> int:
                     ("805A000000", "6B719000",
                      "foreign client cannot use a private service digest"),
                     ("805A010000", "6B709000",
-                     "foreign client uses an externalAccess service digest"),
+                     "foreign client asserts the length from externalAccess doFinal"),
                     ("805A030000", "6B739000",
                      "externalAccess digest accepts caller deselect-transient arrays"),
                     ("805A040000", "6B749000",
@@ -2155,6 +2155,8 @@ def main() -> int:
                      "foreign client cannot use a private initialized digest"),
                     ("805A100000", "6B7F9000",
                      "foreign client uses an externalAccess initialized digest"),
+                    ("805A110000", "6B819000",
+                     "foreign client asserts false after externalAccess verify"),
                 )
                 for command, expected, label in commands:
                     response = vpcd.exchange(connection, bytes.fromhex(command), label)

@@ -52194,3 +52194,12 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Model: `GPT-6`
 - Change and validation: ML-DSA update rejects negative length with ArrayIndexOutOfBoundsException, preserving zero length as a no-op. Built tools/build-pqc-probe and ran first 49 ML-DSA vector APDUs through the max_crypto RP2350 overlay. First streamed verify APDU changed from 6F44 to expected success (artifacts/logs/pqc-vpcd-20261221T092617Z.log).
 - Decision: Host scope only. Independent review and hardware acceptance separate.
+
+## 2026-12-21 foreign-sensitive-results
+
+- Step-Id: `20261221-1026-foreign-sensitive-results`
+- Task: `DR-14-SENSITIVE-OWNER`
+- When: 10:25 to 10:26 CET
+- Model: `GPT-6`
+- Change and validation: No firmware change warranted for short and boolean results. Context stores them statically, and caller assertions after direct foreign doFinal and verify succeeded. Object identity stays tagged with the owner package (context.cpp setSensitiveResultObject), so we retain that distinction. SIO_CROSS_AID_TEST_EXTERNAL_ACCESS_CONTRACT=1 tests/integration/sio_cross_aid_vpcd_test.py with max_crypto RP2350 overlay passed 18 checks including reset (artifacts/logs/sio-cross-aid-vpcd-20261221T092619Z.log).
+- Decision: Host scope only. Independent review and hardware acceptance separate.
