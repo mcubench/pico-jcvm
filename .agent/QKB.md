@@ -124,6 +124,16 @@ Historical tokens: `8E464F4E2BBC0A19`, `D92E743D5F640C0F`,
 
 ## Build and API troubleshooting
 
+- Images from `tools/build` are never byte-identical, even from the same
+  commit. Each build embeds a random 16-byte `image_build_id`
+  (`tools/build`, `secrets.token_hex(16)`; on-card identity from `b16b5ec3`),
+  and `cplc_source_id` holds the commit. Confirmed 2026-12-21 (`754cf4ee`,
+  max_crypto, same build tree): two builds differ only in those 16 bytes
+  (`.bin` offset 578805). ROM, JNI header and support-selection hashes are
+  equal. To compare images, mask the ID or compare the provenance hashes;
+  identify a flashed image by its ID, not its UF2 hash. A fresh checkout in
+  another path was not tested.
+
 - **Viable solution (2026-12-12).** If the PC linker reports BFD errors and
   `No space left on device` under `/tmp`, confirm the filesystem with `df -h`.
   Create a temporary directory on the workspace volume and set `TMPDIR` to
