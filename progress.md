@@ -52218,3 +52218,20 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Hardware: F42D (`F42DD9D07D6D2B07`, reader `... (F42DD9D07D6D2B07) 01 00`, no campaign running). `tools/flash --chipid` `FLASH:PASS` with the empty-card image; boot showed 8 `TEST:PASS choupi_runtime`, no FAIL or FAULT. Unchanged clients and CAPs: `test-rmi-arrays-physical` cleanup PASS; `test-symm-crypto-pcsc` 2208/0 twice with `PCSC:CLEANUP_PASS` (no PCSC-DROP-LAYOUT recurrence on this image); `test-pqc-pcsc` 1350/0, `PHYSICAL:CLEANUP_PASS`. Logs: `artifacts/logs/inv03-final-acceptance-20261221/` (local).
 - Result: All plan acceptance items are met; full campaigns are replaced by recorded runs (user decision) and the power-removal waiver stands (user decision). Still open, outside the plan: PCSC-DROP-LAYOUT-20261221, non-reproducible UF2 hashes, and CAP-11/SEC_INV_003 partial for G8 and MPU/XN.
 - No persistence change.
+
+## 2026-12-21 PCSC-DROP-LAYOUT-20261221 root cause: concurrent reflash of F42D (40 min)
+
+- Step-Id: `20261221-2100-pcsc-drop-root-cause`
+- Task: TODO PCSC-DROP-LAYOUT-20261221 (user request: investigate the drop on F42D)
+- When: '2026-12-21 15:40' - '2026-12-21 16:40'
+- Model: `Claude Opus 5.5`
+- Change: TODO item closed with the root cause; QKB note corrected.
+- Investigation:
+  - In the hung run, the card logged as many `ins=33` commands as the host sent, so it processed the last command, and it answered the cleanup afterwards. No time extensions were involved.
+  - That serial capture contains `CHOUPI:FS_APDU` and `CHOUPI:USB_PROGRESS`, which only `CHOUPI_ENABLE_PROFILING` builds print. The normal image was therefore not the one running.
+  - The main checkout's cycle logs show F42D flashed with diagnostic images `eb1f3ad7…` (09:24:09Z) and `df6ba1f0…` (09:27:33Z), plus `jcsystem-transaction-physical` on F42D at 09:24:54Z. These match the `PCSC:CLEANUP_FAIL` times of the first two failures. The third run used `df6ba1f0…`.
+  - No other F42D activity was found during the hang. That hang ran on the other session's diagnostic image and is not attributed to any image of this branch.
+- Validation: On F42D (pgrep clear, both handoffs `- none`), the trigger build (`trigger.patch` on `43dfac0a`, warning-free, `ROM_NATIVE_CHECK:PASS`) passed `CYCLE:PASS ... mode=normal sha256=81548f697116f60e25c08d38ef0945f395822fd77f7744bd04f57ff1c9c2d16a` and `test-symm-crypto-pcsc` 2208/0 twice, both with `PCSC:CLEANUP_PASS`. The only F42D cycle in that window was this one. Patch reverted.
+- Hardware: F42D restored to the final empty-card image `994efb0d…79eb` (`FLASH:PASS`, 8 `TEST:PASS choupi_runtime`).
+- Result: Not a firmware defect. Side finding: UF2 hashes differ per commit because the image embeds the source commit (`cplc_source_id` in `build/arm/build-provenance.txt`) and an `image_build_id`; byte-level reproducibility from identical sources was not re-tested.
+- Artifacts/logs: `artifacts/logs/layout-sensitive-pcsc-drop-20261221/` (local).

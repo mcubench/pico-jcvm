@@ -1429,8 +1429,18 @@ the reviewer.
   happens in the current ROM: the swap sweep missed nothing, and all 517
   comments match their calls. Compare the full descriptor, and read the
   called function from the case body.
-- [ ] **PCSC-DROP-LAYOUT-20261221 (hardware stability; open; cause
-  unknown).** On F42D, image `a7ab745e…51ab` failed the full
+- [x] **PCSC-DROP-LAYOUT-20261221 (hardware stability; open; cause
+  unknown).** *Closed 2026-12-21 (`20261221-2100-pcsc-drop-root-cause`): not a
+  firmware defect. Another session, working in the main checkout, flashed
+  F42D with diagnostic images during these runs: `eb1f3ad7…` at 09:24:09Z,
+  followed by `jcsystem-transaction-physical` on F42D at 09:24:54Z, and
+  `df6ba1f0…` at 09:27:33Z (main `artifacts/logs/cycle-choupi-20261221T092409Z.log`,
+  `…T092733Z.log`). Those times match the first two failures. The third
+  run, the hang, ran on that diagnostic image: its serial capture holds
+  `CHOUPI:FS_APDU`/`USB_PROGRESS` lines, which normal builds do not compile.
+  Undisturbed, the trigger image (`81548f69…2d16a`) passed
+  `test-symm-crypto-pcsc` 2208/0 twice. Logs `trig-*.log` are in the
+  evidence folder. Neither handoff listed the other session's F42D run.* On F42D, image `a7ab745e…51ab` failed the full
   `test-symm-crypto-pcsc` 3 times out of 3. The run stopped after 1984,
   158 and 1634 vectors with `SCARD_E_NOT_TRANSACTED` or a hang. Once the
   token dropped off USB and re-enumerated, and the next PQC run could not

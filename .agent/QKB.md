@@ -58,7 +58,12 @@ Historical tokens: `8E464F4E2BBC0A19`, `D92E743D5F640C0F`,
   applet and then the package, and list again. Before blaming a firmware
   change, A/B the image: PCSC-DROP-LAYOUT-20261221 in TODO reproduced 3
   times out of 3 with a change nothing reads, and passed 3 times out of 3
-  without it.
+  without it. That A/B was misleading: another session had reflashed the
+  token mid-run. Before blaming firmware for a sudden PC/SC drop or USB
+  re-enumeration, check every worktree's `artifacts/logs/cycle-*` and
+  physical logs for the chip ID in that window. Also check that the serial
+  output matches the expected build mode: profiling lines on a "normal"
+  image mean another image is running.
 
 ## Campaigns and VPCD
 
