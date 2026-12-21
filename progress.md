@@ -52184,3 +52184,12 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: before the change both new cases would pass the gate (the identity was the name alone, taken from the comment); now both are rejected. Negative test 19/19; `tests/unit/test_rom_native_check.py` OK; all 517 cases call exactly their commented native; all 8 ARM profiles warning-free with `ROM_NATIVE_CHECK:PASS errors=0`.
 - Hardware: none; build tools only (no firmware or generator source change since the F42D runs of `20261221-1300-inv03-review-hardening`).
 - Result: D6 awaits the reviewer's verification.
+
+## 2026-12-21 TODO layout fix for INV-03 review D6 (5 min)
+
+- Step-Id: `20261221-1810-inv03-todo-layout`
+- Task: TODO INV03-REVIEW-20261221 D6 record
+- When: '2026-12-21 14:40' - '2026-12-21 14:45'
+- Model: `Claude Opus 5.5`
+- Change: The commit after `56d39b06` moved the D6 fix note after the finding's bold heading, which the note had split. That commit (Step-Id `20261221-1800-inv03-native-identity`) added no progress record, so it fails `tools/check-step-metadata`. This record covers it, without amending.
+- Validation: `tools/check-step-metadata` on this commit.
