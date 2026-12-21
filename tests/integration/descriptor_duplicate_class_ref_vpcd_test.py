@@ -25,7 +25,7 @@ from fixture_paths import fixture_path  # noqa: E402
 CAP = fixture_path("jcalgtest.cap.1.8.6-jc32", ROOT)  # pinned fixture, not a workspace build
 FOLDER = "algtest/javacard/"
 AID = bytes.fromhex("4A43416C6754657374")
-REFUSED = (0x9000, 0x6A80, 0x6985, 0x6F00, 0x6581)
+REFUSED = (0x9000, 0x6A80)
 
 
 def images() -> tuple[bytes, bytes, tuple[int, int]]:
@@ -75,7 +75,7 @@ def main() -> int:
         status = vpcd.load_package(scp, duplicate, AID, REFUSED)[-2:]
         print(f"TEST:TRACE duplicate classes {pair} -> {status.hex().upper()}")
         expect("a Descriptor naming one Class record twice is refused at LOAD",
-               status != b"\x90\x00")
+               status == b"\x6a\x80")
         if status == b"\x90\x00":
             vpcd.delete_object(scp, AID, True, "delete the wrongly accepted package")
         status = vpcd.load_package(scp, control, AID, REFUSED)[-2:]

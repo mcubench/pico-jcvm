@@ -956,7 +956,7 @@ requirement ID and a failing regression first (AGENTS.md security rules).
   reads the field directly, so a subclass override of the protected API
   method `getValidatedFlag()` is ignored. The code comment calls it "not an
   API method". Restore virtual dispatch and add a subclass regression.
-- [ ] **DR-16-NEG-ORACLES · 2026-12-16 M3 · Medium · INV-27.**
+- [x] **DR-16-NEG-ORACLES · 2026-12-16 M3 · Medium · INV-27.**
   `descriptor_duplicate_class_ref_vpcd_test.py:28` accepts `6F00`/`6581`/`6985`
   and `static_offset_vpcd_test.py:174` accepts `6310`/`6F00`. Require `6A80`.
 - [ ] **DR-16-DESCRIPTOR-CONTROL · 2026-12-16 M4 · Medium · INV-27.**

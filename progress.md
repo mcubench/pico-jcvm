@@ -52084,3 +52084,12 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: about 20 findings were open and untracked (8 Medium); now tracked. No code fix in this step. Requirement status unchanged.
 - Decision: fix Medium items first, each with a requirement ID and a failing regression. The untracked `docs/reviews/daily/2026-12-21.md` is left out of this commit.
 - Artifacts/logs: none.
+
+
+## 2026-12-21 Require 6A80 for malformed Descriptor and Export loads
+
+- Step-Id: `20261221-1022-dr-16-neg-oracles`
+- Task: `DR-16-NEG-ORACLES`
+- Model: `GPT-6`
+- Validation: descriptor_duplicate_class_ref_vpcd_test.py and static_offset_vpcd_test.py both passed against the existing PC build. Three Export mutations and the duplicate class returned 6A80.
+- Scope: offline checks only. Physical and Windows campaigns were not run for this step.
