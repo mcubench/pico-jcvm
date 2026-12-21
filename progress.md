@@ -52135,3 +52135,16 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: No persistence change. D3, D4 and D5 await the reviewer's verification. CAP-11 and SEC_INV_003 status are the reviewer's to set.
 - Decision: The gate checks the ROM against the dispatch table instead of trusting the Descriptor. The unexplained hardware drop is tracked separately, not fixed here.
 - Artifacts/logs: as above.
+
+## 2026-12-21 INV-03 review verification 2: gate hardening and type-descriptor fixes (50 min)
+
+- Step-Id: `20261221-1500-inv03-review-verification-2`
+- Task: Independent verification of `b0ede7ac` against TODO `INV03-REVIEW-20261221` D3 (a, b, d, e, f), D4, D5 and the D1 residual (CAP-11, SEC_INV_003)
+- When: '2026-12-21 14:10' - '2026-12-21 15:00'
+- Model: `Claude Opus 5.5`
+- Change: The reviewer ticked D4 and D5, withdrew the D1 `bc_return` residual note, and kept D3 open for the trampoline binding-identity gap. CAP-11 and SEC_INV_003 evidence was added; both stay `partial`. No code changed. `PCSC-DROP-LAYOUT-20261221` was left as recorded (hardware, out of scope).
+- Validation: `./tools/build arm --profile max_crypto` is warning-free. It reports `ROM_NATIVE_CHECK:PASS`, `rom_java_bodies=0`, 517 trampolines, `unresolved_native_bindings=0` and `unexpected_bytecode_methods=0` (linked ROM `a121e399…2730`, UF2 `4a5bb2a5…2baa`). `tools/test-rom-native-check-negative` passed 16/16 and `tests/unit/test_rom_native_check.py` 4/4. `native_table` maps all 517 indices. A one-off reviewer parse found 0 out-of-range type-descriptor class refs (94 external, 52 internal) and 0 of 257 malformed type descriptors (8 on `167c35c9…fd17`). `GPRegistryEntry.getAID()` now encodes `6 8110` (`javacard.framework.AID`). Swapping the trampolines of native 0 (`copyPrimitiveArrayRangeAtomic`) and native 1 (`…NonAtomic`) passes the gate with 0 errors; 419 of 517 natives share their package and type shape. `declaredReturn` returns Unknown for ROM packages (`bc_return.cpp:80-84`). `security-requirements check` reports 0 errors, and the dashboard was regenerated.
+- Hardware: none. Offline review only.
+- Result: D4 and D5 are fixed. D3 checks (a), (b), (c), (d) and (f) are correct, and (e) is correct for type shape only. The D1 residual does not apply. No persistence change.
+- Decision: CAP-11 stays `partial` for G8 only. SEC_INV_003 stays `partial` for trampoline-to-method identity (D3), MPU/XN and G8.
+- Artifacts/logs: `TODO.md` INV03-REVIEW-20261221; `security/requirements.yaml` CAP-11 and SEC_INV_003 evidence.

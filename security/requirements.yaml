@@ -158,6 +158,17 @@ requirements:
     private native <init> and no fields. Status stays partial: gate items D3 a, b, d, e and f remain open
     (Method coverage, Descriptor and Class flag agreement, interface-ref targets, trampoline-to-method
     identity, type-descriptor class refs), along with the earlier MPU/XN and G8 gaps.'
+  - 'Independent review 2026-12-21 (reviewer agent, verification of b0ede7ac, step
+    20261221-1500-inv03-review-verification-2): rebuilt max_crypto, warning-free, ROM_NATIVE_CHECK:PASS,
+    rom_java_bodies=0, 517 trampolines, unresolved_native_bindings=0, unexpected_bytecode_methods=0;
+    tools/test-rom-native-check-negative 16/16; tests/unit/test_rom_native_check.py 4/4. Gate checks (a)
+    Method tiling, (b) interface flag agreement, (d) interface-ref targets and (f) type-descriptor class refs
+    are correct, and each negative case fails as intended. native_table maps all 517 indices. Check (e)
+    verifies the return opcode and the package and type shape only: 419 of 517 natives share them with
+    another native. A reviewer mutation swapping the trampolines of
+    RuntimeBridge.copyPrimitiveArrayRangeAtomic (index 0) and ...NonAtomic (index 1) passed the gate with
+    0 errors (TODO INV03-REVIEW-20261221 D3). Status stays partial for that binding-identity gap and the
+    earlier MPU/XN and G8 gaps.'
   owner: independent reviewer agent 2026-11-30
 - id: SEC_INV_004
   kind: invariant
@@ -1600,6 +1611,15 @@ requirements:
     equal to the Class component size, DescriptorComponentFromJCA.java:915-926; no current VM consumer);
     the bc_return ROM base still treated as ambiguous; and G8 for uploaded Descriptors (TODO
     INV03-REVIEW-20261221).'
+  - 'Independent review 2026-12-21 (reviewer agent, verification of b0ede7ac, step
+    20261221-1500-inv03-review-verification-2): D4 and D5 are fixed. On a fresh max_crypto build (ROM sha256
+    a121e399...2730) the reviewer parse finds 0 out-of-range type-descriptor class refs (94 external, 52
+    valid internal), and 0 of 257 type descriptors are malformed (8 were malformed on 167c35c9...fd17).
+    GPRegistryEntry.getAID() now encodes javacard.framework AID as external ref 0x8110. The generator now
+    fails the build on an unresolved name. My earlier bc_return residual is withdrawn: declaredReturn
+    returns Unknown for ROM packages before it reads the base (bc_return.cpp:80-84). Status stays partial
+    only for the pre-existing G8 gap (forged or omitted Descriptors in uploaded CAPs). The ROM-side CAP-11
+    findings D1, D4 and D5 are closed.'
   owner: independent reviewer agent 2026-11-30
 - id: CAP-12
   kind: requirement

@@ -1233,9 +1233,11 @@ the reviewer.
   example `Application.processData` = `b441`. The new gate check reports
   690 errors on the pre-fix ROM and 0 on the fixed ROM.
   `test-rom-native-check-negative` passes 10/10, including the D1 case.
-  Residual follow-up: `bc_return.cpp` still treats the ROM base as
-  ambiguous (`0xff`), so the declared-return check stays mostly skipped
-  for ROM methods; it could now use base 0. See also D4.* *Follow-up
+  My earlier residual note about `bc_return.cpp` is withdrawn
+  (`20261221-1500-inv03-review-verification-2`). `declaredReturn`
+  (`bc_return.cpp:80-84`) returns Unknown for every non-dynamic package
+  before it reads the base, so the ROM base never mattered there. ROM
+  trampoline returns are now checked statically by D3 (e).* *Follow-up
   checked in `20261221-1300-inv03-review-hardening`: not applicable.
   `declaredReturn` (`bc_return.cpp:80-84`) returns Unknown for every
   non-dynamic package before it reads the base, so ROM methods are outside
@@ -1292,19 +1294,27 @@ the reviewer.
   check). No memory-safety impact. Ask the user whether to accept the shift
   or restore three code-free public placeholders ahead of GPSystem.
 - [ ] **D3 (gate hardening, SEC_INV_003/CAP-11): `tools/rom_method_records.py`
-  trusts the Descriptor.** *Fix in `20261221-1300-inv03-review-hardening`,
-  awaiting reviewer verification: the reader now checks (a) that the
-  described methods tile the Method component, (b) the Descriptor interface
-  flag against the Class component, (d) that internal interface references
-  name interface records, (e) the trampoline return opcode against the
-  declared return type and that the trampoline's native (from the generated
-  dispatch table, `native_table`) belongs to the same package with the same
-  parameter and return types, and (f) that internal class references in
-  type descriptors name class records. `tools/test-rom-native-check-negative`
-  has one negative case for each (16/16).* *Item (c) is done in `e0feacb0` and verified
-  (type offsets and `constant_pool_types` must name a `type_desc` start,
-  with a negative case). Items (a), (b), (d) and (e) stay open, and so does
-  (f): class references inside type descriptors are not checked (see D4).* `rom_method_check` (lines 96-170) classifies
+  trusts the Descriptor.** *Mostly done in `b0ede7ac`
+  (`20261221-1300-inv03-review-hardening`). Reviewer verification
+  `20261221-1500-inv03-review-verification-2` on max_crypto ROM
+  `a121e399…2730`:
+  - Checks (a) Method tiling, (b) interface flag against the Class
+    component, (c) type offsets, (d) interface-ref targets and (f) internal
+    class refs in type descriptors are correct and pass on the ROM. Each has
+    a negative case that fails as intended; the test passes 16/16.
+  - `native_table` maps all 517 indices, 0..516, and the gate errors on any
+    shortfall.
+  - (e) holds for return opcodes and package and type shape, but it does
+    not identify the method. This is why D3 stays open. 419 of 517 natives
+    share their package and parameter/return kinds with another native. A
+    reviewer mutation that swapped the trampolines of native 0
+    (`RuntimeBridge.copyPrimitiveArrayRangeAtomic`) and native 1
+    (`...NonAtomic`) passed the gate with 0 errors: an atomicity swap
+    (SPEC INV-14) that the gate cannot see.
+  - Remaining work: bind each trampoline to its class and method token, or
+    to its name through the `.jca`/Export, and add that swap as a negative
+    case.*
+  Original finding: `rom_method_check` (lines 96-170) classifies
   only the methods that the Descriptor lists. It does not check:
   (a) that every Method-component byte belongs to a described method;
   (b) that the Descriptor `ACC_INTERFACE` flag matches the Class component
@@ -1320,10 +1330,13 @@ the reviewer.
   superinterface references resolve to interface records. Missing checks
   mean a later generator defect could hide a Java body or a mislabelled
   record from the gate. Add (a) to (d) to the gate, with negative cases.
-- [ ] **D4 (CAP-11, latent; found 2026-12-21 in verification): ROM type
+- [x] **D4 (CAP-11, latent; found 2026-12-21 in verification): ROM type
   descriptors encode some reference types as a bogus internal class
-  reference.** *Fix in `20261221-1300-inv03-review-hardening`, awaiting
-  reviewer verification: a name the method's own descriptors do not list is
+  reference.** *Verified (`20261221-1500-inv03-review-verification-2`). On
+  `a121e399…2730` the reviewer's parser finds 0 out-of-range internal class
+  refs: 94 are external and 52 are valid internal. `GPRegistryEntry.getAID()`
+  now encodes `6 8110`, which is import 1 (`javacard/framework`), class
+  token 0x10 (`AID`). Fix in `20261221-1300-inv03-review-hardening`: a name the method's own descriptors do not list is
   resolved from the package's other `.descriptor` entries, and the
   generator throws when a name is neither external nor a class of the
   package. The new check (f) reports exactly these 12 references on
@@ -1342,9 +1355,12 @@ the reviewer.
   effect. A future consumer would get an out-of-range class offset. Fix
   the generator (resolve the external token, or fail the build when a
   name is not found) and extend the gate (D3 f).
-- [ ] **D5 (CAP-11, latent; found 2026-12-21 by the D3 e check): ROM type
-  descriptors repeat a class reference.** *Fix in
-  `20261221-1300-inv03-review-hardening`, awaiting reviewer verification.*
+- [x] **D5 (CAP-11, latent; found 2026-12-21 by the D3 e check): ROM type
+  descriptors repeat a class reference.** *Fixed in `b0ede7ac` and verified
+  (`20261221-1500-inv03-review-verification-2`). The reviewer's parser finds
+  8 malformed type descriptors on `167c35c9…fd17` (in packages that include 00, 07 and 08,
+  for example `6 8000 8000 4 4 6 8000 8000 4 4`), and 0 of 257 on
+  `a121e399…2730`.*
   `DescriptorComponentFromJCA.getMethodSignature` did not stop at the first
   matching `.descriptor`, and a method lists one per use of a class, so a
   method with two `Object` parameters encoded `6 8000 8000` for each. The
