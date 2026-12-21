@@ -52298,3 +52298,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Package: tools/package-maxcrypto-windows-test at 450bd159, ZIP SHA-256 22bdb166ef09cd8acd629b698d245abb7ee32a39125500f2ef5211fc5cab1601. Checksums and packaged PicoFeatureChecks gp-selftest passed, including child timeout cleanup. WIN-FNDSA-20261221 requests Windows execution.
 - Logs: build/dr-final-cycle.log, build/dr-static-final.log, build/dr-desc-final.log, build/dr-native-results.log, build/dr-fn-summary.log.
 - Result: The packaged PicoFeatureChecks fndsa command on Linux ran all 333 vectors in 90,334 ms, fail=0. Installation and removal passed. GPPro confirmed ISD only. Same Java path as the Windows feature script, without PowerShell or Windows reader validation.
+
+## 2026-12-21 Independent review of the December 9–21 follow-up range 20
+
+- Step-Id: `20261221-1120-dr-followup-review`
+- Task: DR-20-SSD-MODULE-AID, DR-16-AID-REVERSE, DR-14-OWNERPIN-VALIDATED, DR-16-NEG-ORACLES, DR-16-DESCRIPTOR-CONTROL, DR-20-SSD-DELETE-COMMIT, DR-20-GP-FUZZ, DR-20-SD-PERSIST, DR-20-PQC-UPDATE-LEN, DR-20-SD-KEY-WIPE, DR-14-NATIVE-PRECEDENCE, DR-14-SENSITIVE-OWNER, DR-15-FILL-METRICS, DR-16-CAP-SELECTOR, DR-TEST-ONE-LINERS, DR-RELEASE-NOTES, DR-RECORDS, DR-STEP-METADATA, DR-MINOR-COVERAGE (review only)
+- When: 2026-12-21 11:00 – 11:20 CET (measured wall clock; four read-only sub-reviewers ran in parallel)
+- Model: `claude-opus-5-5`
+- Change: Added `docs/reviews/review_dr_followup_20261221.md`, an independent review of `4d66b1a2..8deeac60`. No firmware, test, invariant, TODO or ledger change.
+- Validation: At HEAD `8deeac60`, `tools/build arm --profile max_crypto` passed with 0 C/C++ warnings (mode=normal, UF2 `1c811e5e2bb0fd43fd0708d7eaa04662012613b428d88709eced772b1a8233fe`). Passed: test-rp2350-fs-overlay (191 checks), test-scp03-keys 121/0, test-pcsc-preflight, test-native-selftest, test-sensitive-buffer 4/0, test-javacard-support.py 20, windows_cap_selector_test 1, test-gp-v041-review-vpcd 25/0, test-aid-namespace-duplicate-executable-module-vpcd, test-aid-namespace-vpcd, test-descriptor-duplicate-class-ref-vpcd, test-static-offset-vpcd 7/0, test-exception-field-vpcd 37/0, test-jcsystem-transaction-applet 192/0, test-sio-cross-aid-vpcd 35/25/1, test-pqc-sio-vpcd 2/0 (the last two with host access after checking HANDOFF and pgrep: no live campaign). check-step-metadata passed 23 of 24 commits; f2f28d4c fails as disclosed. security-requirements check: 0 errors. No physical hardware, Windows or fuzz runs.
+- Result: Verdict CHANGES REQUESTED. 13 tasks verified and 6 partial, so the 17/19 claim is not justified. Medium: SD reconnect evidence ran on a dirty image whose CPLC names 234b9624; a pre-existing first-snapshot tear lockout is untracked; HEAD diverges from the fd15bd31 release notes; physical runs logged live_campaign; no GP/FN-DSA fuzz targets.
+- Decision: Report findings only. Fixes, TODO status and security fix status remain with the implementer, the independent reviewer and the user.
+- Artifacts/logs: `docs/reviews/review_dr_followup_20261221.md`; session scratchpad logs (not archived).
