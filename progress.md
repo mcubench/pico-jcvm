@@ -52016,3 +52016,12 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: hardware timing in `20261221-0030-v041-fixes-hw` (73 ms FN-DSA-512, 200 ms FN-DSA-1024 per valid import).
 - Artifacts/logs: none.
 
+## 2026-12-20 FN-DSA Signature factory behind its self-test
+
+- Step-Id: `20261220-2250-v041-fndsa-selftest`
+- Task: v0.4.1 review F-07 (CLIB-01).
+- Model: Opus 5.5
+- Change: `createPqcDsaSignature` requires the FN-DSA self-test; the diagnostics plan lists fault mask 32.
+- Validation: `tools/test-selftest-vpcd` (mask 32, probe INS 40 P1 70): HEAD `9000` for `9C03`; 6/6 after.
+- Artifacts/logs: none.
+

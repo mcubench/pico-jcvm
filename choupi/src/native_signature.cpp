@@ -778,6 +778,9 @@ jref_t createPqcDsaSignature(uint8_t digest, uint8_t cipher, uint8_t padding,
   if (digest != 0 || padding != 0 ||
       !(isFnDsaCipher(cipher) ? JC_SUPPORT_FNDSA_ANY : JC_SUPPORT_MLDSA_ANY))
     throwCryptoException(CryptoExceptionReason::NoSuchAlgorithm);
+  // CLIB-01 (v0.4.1 review F-07): a failed FN-DSA KAT also refuses the factory,
+  // as for the classical families, not only init and key building.
+  if (isFnDsaCipher(cipher)) selftest::require(selftest::Alg::FnDsa);
   Heap &heap = Context::getActiveContext().getHeap();
   const jref_t reference = heap.addInstance(
       ROM_PACKAGE_INDEX_JAVACARD_SECURITY, signatureClassIndex());
