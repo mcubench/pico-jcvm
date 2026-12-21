@@ -951,7 +951,7 @@ requirement ID and a failing regression first (AGENTS.md security rules).
   The reverse-direction package/module/instance AID admission checks are
   disclosed as a known limit in `RELEASE_NOTES_v0.4.md` but have no work item.
   Implement one shared admission check plus the reverse-direction tests.
-- [ ] **DR-14-OWNERPIN-VALIDATED · 2026-12-14 #2 · Medium · INV-07.**
+- [x] **DR-14-OWNERPIN-VALIDATED · 2026-12-14 #2 · Medium · INV-07.**
   Native `OwnerPIN.isValidated` (`choupi/src/native_owner_pin.cpp:101-107`)
   reads the field directly, so a subclass override of the protected API
   method `getValidatedFlag()` is ignored. The code comment calls it "not an
@@ -999,7 +999,7 @@ requirement ID and a failing regression first (AGENTS.md security rules).
   fills in a profiling build (`progress.md:49747` says not measured). Also
   measure or record an external request for DR10-NESTED-SETTLE and
   DR10-LEGACY-FOREIGN-MIGRATION, whose exemption 2026-12-14 #6 rejected.
-- [ ] **DR-TEST-ONE-LINERS · Low.**
+- [x] **DR-TEST-ONE-LINERS · Low.**
   - 2026-12-13 #9: `tools/test-asymm-crypto-pcsc` calls `physical_identity`
     (line 61) before `pcsc_refresh_if_reader_missing` (line 67); swap and add
     the mocked ordering test.

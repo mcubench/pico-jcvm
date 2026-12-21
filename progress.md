@@ -52109,3 +52109,20 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Model: GPT-6
 - Validation: GP-05 failed on the previous code. ASAN_OPTIONS=detect_leaks=0 tools/test-scp03-keys passed 120 cases including the injected failure. LeakSanitizer cannot run under ptrace. Overlay metrics follow under SD-PERSIST.
 - Decision: ARM validation and independent judgment pending.
+
+## 2026-12-21 ownerpin-virtual-flag
+
+- Step-Id: `20261221-1023-ownerpin-virtual-flag`
+- Task: `DR-14-OWNERPIN-VALIDATED`
+- When: 10:21 to 10:23 CET
+- Model: `GPT-6`
+- Change and validation: Keep isValidated in the existing ROM Java wrapper so the protected getter dispatches virtually. CustomPin with both accessors in tools/test-exception-field-vpcd APDU 33 returned 009000 before and 0F9000 after. max_crypto RP2350 overlay VPCD passed 37 checks (build/dr-pin-after.log).
+- Decision: Host scope only. Independent review and hardware acceptance separate.
+
+## 2026-12-21 Refresh missing readers before identity, count SIO checks and allow case 208
+
+- Step-Id: `20261221-1023-dr-test-one-liners`
+- Task: `DR-TEST-ONE-LINERS`
+- Model: `GPT-6`
+- Validation: tests/unit/pcsc_preflight_test.sh failed the mocked ordering check before the swap and passed after it. Both Python runners compiled and --case 208 --help accepted the case. SIO count includes the reset probe.
+- Scope: offline checks only. Physical and Windows campaigns were not run for this step.

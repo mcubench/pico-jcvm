@@ -53,7 +53,7 @@ def main() -> int:
     parser.add_argument("--timeout", type=float, default=300)
     parser.add_argument("--log", type=Path)
     parser.add_argument(
-        "--case", type=int, action="append", choices=range(1, 208),
+        "--case", type=int, action="append", choices=range(1, 209),
         help="run only this numbered APDU case; may be repeated",
     )
     parser.add_argument(
