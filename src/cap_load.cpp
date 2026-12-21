@@ -1321,6 +1321,25 @@ bool validate_cap_code(const uint8_t *code, size_t length,
   return found_header && offset == length;
 }
 
+bool loaded_module_exists(const uint8_t *module, uint8_t module_length) noexcept {
+  for (uint8_t package_id = kFirstDynamicPackageId;
+       package_id < kFirstDynamicPackageId + kDynamicPackageCount;
+       ++package_id) {
+    for (uint8_t applet = 0; applet != UINT8_MAX; ++applet) {
+      uint8_t stored[16]{};
+      uint8_t stored_length = 0;
+      if (!choupi_cap_package_applet_aid(package_id, applet, stored,
+                                         &stored_length)) {
+        break;
+      }
+      if (aid_matches(stored, stored_length, module, module_length)) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 // CAPIN-12 C12R2-02: executable-module (Applet component) AIDs share the
 // admission namespace too. A module equal to the ISD, a resident package, an
 // installed instance, another package's module or an earlier module of the same
@@ -1367,21 +1386,7 @@ bool module_aid_collides(const uint8_t *code, const size_t length) noexcept {
           }
           earlier_cursor += earlier_length + 2;
         }
-        for (uint8_t package_id = kFirstDynamicPackageId;
-             package_id < kFirstDynamicPackageId + kDynamicPackageCount;
-             ++package_id) {
-          for (uint8_t applet = 0; applet != UINT8_MAX; ++applet) {
-            uint8_t stored[16]{};
-            uint8_t stored_length = 0;
-            if (!choupi_cap_package_applet_aid(package_id, applet, stored,
-                                               &stored_length)) {
-              break;
-            }
-            if (aid_matches(stored, stored_length, module, module_length)) {
-              return true;
-            }
-          }
-        }
+        if (loaded_module_exists(module, module_length)) return true;
       }
       if (cursor != component_length) return true;
     }
@@ -1400,6 +1405,7 @@ bool cap_load_aid_in_use(const uint8_t *aid, uint8_t aid_length) noexcept {
   uint8_t applet_aid_length = 0;
   uint16_t class_index = 0;
   return aid_is_reserved(aid, aid_length) ||
+         loaded_module_exists(aid, aid_length) ||
          cap_store_find_package(aid, aid_length, package_id) ||
          cap_store_find_instance(aid, aid_length, package_id, applet_aid,
                                  applet_aid_length, class_index);

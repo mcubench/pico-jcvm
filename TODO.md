@@ -943,6 +943,7 @@ fix and no tracking entry. Report references: `YYYY-MM-DD #N` in
 requirement ID and a failing regression first (AGENTS.md security rules).
 
 - [ ] **DR-20-SSD-MODULE-AID · 2026-12-20 #3 · Medium · INV-08 / GP.**
+  Implementation evidence in progress.md (20261221-1025-dr-20-ssd-module-aid). Independent review pending.
   `cap_load_aid_in_use` (`src/cap_load.cpp:1394-1401`) checks reserved AIDs,
   packages and instances only, so an SSD can take the AID of a loaded but
   uninstantiated executable module. Add the module check and a module-AID

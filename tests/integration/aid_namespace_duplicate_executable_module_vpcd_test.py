@@ -55,6 +55,9 @@ def main() -> int:
     with empty_card_session("aid-namespace-module-vpcd") as (connection, scp):
         vpcd.load_package(scp, tables_code_for(None), TABLES_AID)
         vpcd.load_package(scp, client_code, client_aid)
+        ssd = bytes.fromhex("07A000000151535008A000000151535041")
+        scp.command(0xE6, 0x0C, 0, ssd + vpcd.lv(module) + bytes.fromhex("01800000"),
+                    "SSD cannot take an uninstantiated module AID", (0x6A80,))
         vpcd.install_applet(scp, client_aid, module, INSTANCE)
 
         def refused(label: str, package_aid: bytes, module_aid: bytes) -> None:

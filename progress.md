@@ -52177,3 +52177,11 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: Verified 111 fixtures. ARM max_crypto diagnostic (profiling ON), CYCLE:PASS and TEST:PASS choupi_runtime. Reader `Pico 2 CHOUPI CCID [JCVM CCID] (F42DD9D07D6D2B07) 01 00`, UF2 eb1f3ad7040563e946669e5ab68fdb33912f421fe9e9c29f10d0da7b15044d87. tools/test-jcsystem-transaction-physical --probe-only 207 and cleanup passed.
 - Result: Atomic 71719000 and non-atomic 72729000 each produced sync_bytes=0 journal_bytes=256. Rollback control 1F9000. These are current-image costs only.
 - Logs: artifacts/logs/jcsystem-transaction-physical-20261221T092454Z.log and build/dr-serial.log.
+
+## 2026-12-21 Reserve every loaded module AID during SSD admission
+
+- Step-Id: `20261221-1025-dr-20-ssd-module-aid`
+- Task: `DR-20-SSD-MODULE-AID`
+- Model: GPT-6
+- Validation: CAPIN-12 tools/test-aid-namespace-duplicate-executable-module-vpcd reproduced SSD INSTALL returning 9000 on the uninstantiated module. After tools/build-pc --profile max_crypto the test required 6A80 and passed (build/dr-aid-after.log).
+- Decision: ARM validation and independent judgment pending.
