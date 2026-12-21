@@ -25,6 +25,8 @@ DEVELOPMENT_MARKERS = re.compile(
     rb"RESTORE_(?:FIELD_TAG|READ_FAIL|STORAGE)|FS_(?:WRITE_FAIL|WRITE_REJECT|ERASE_FAIL))"
     rb"|VM2:|OBJECT_DELETION:(?:CANDIDATE|HEAP_INVENTORY|TIMING|POST_APDU|REQUEST)"
     rb"|OBJECT_DELETION:INTEGRITY[^\x00\r\n]* tag="
+    # v0.4.1 review F-08: method-header dumps from the dynamic CAP checks.
+    rb"|METHOD:(?:ABSTRACT|ZERO_NARGS|header=)"
 )
 
 

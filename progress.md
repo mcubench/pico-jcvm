@@ -52035,3 +52035,12 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: model-level coverage only; no applet-level reproducer (TODO SEC-V041-REVIEW).
 - Artifacts/logs: none.
 
+## 2026-12-20 Method-header traces out of the normal image
+
+- Step-Id: `20261220-2250-v041-method-traces`
+- Task: v0.4.1 review F-08 (INV-24).
+- Model: Opus 5.5
+- Change: the `METHOD:ABSTRACT`/`ZERO_NARGS` prints are under `CHOUPI_ENABLE_TELEMETRY`; the checks and throws stay. `tools/test-no-debug-traces` rejects `METHOD:` dumps.
+- Validation: `tools/test-no-debug-traces` fails on the pre-fix normal UF2 and passes on `9fd17c4c…fd6b` (`20261221-0030-v041-fixes-hw`).
+- Artifacts/logs: none.
+

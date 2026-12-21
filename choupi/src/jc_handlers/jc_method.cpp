@@ -450,8 +450,12 @@ void Method_Handler::callMethod(const uint8_t *const method_to_call,
 #ifdef JCVM_DYNAMIC_CHECKS_CAP
 
   if (IS_ABSTRACT_METHOD(method_to_call)) {
+    // INV-24 (v0.4.1 review F-08): the check stays in every build; only the
+    // diagnostic line is telemetry.
+#ifdef CHOUPI_ENABLE_TELEMETRY
     std::fprintf(stderr, "METHOD:ABSTRACT header=%02X %02X %02X\n",
                  method_to_call[0], method_to_call[1], method_to_call[2]);
+#endif
     throw Exceptions::SecurityException;
   }
 
@@ -481,10 +485,12 @@ void Method_Handler::callMethod(const uint8_t *const method_to_call,
 #ifdef JCVM_FIREWALL_CHECKS
 
   if ((isStaticMethod == FALSE) && (nargs == 0)) {
+#ifdef CHOUPI_ENABLE_TELEMETRY
     std::fprintf(stderr,
                  "METHOD:ZERO_NARGS header=%02X %02X %02X package=%u\n",
                  method_to_call[0], method_to_call[1], method_to_call[2],
                  static_cast<unsigned>(this->package.getPackageID()));
+#endif
     throw Exceptions::SecurityException;
   }
 
