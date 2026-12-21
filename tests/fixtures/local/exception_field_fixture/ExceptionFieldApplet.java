@@ -7,6 +7,7 @@ import javacard.framework.CardException;
 import javacard.framework.CardRuntimeException;
 import javacard.framework.ISOException;
 import javacard.framework.JCSystem;
+import javacard.framework.OwnerPIN;
 import javacard.framework.OwnerPINBuilder;
 import javacard.framework.OwnerPINx;
 import javacard.framework.PIN;
@@ -342,10 +343,22 @@ public final class ExceptionFieldApplet extends Applet {
     return result;
   }
 
+  static final class CustomPin extends OwnerPIN {
+    private boolean flag;
+    CustomPin() { super((byte) 3, (byte) 4); }
+    protected boolean getValidatedFlag() { return flag; }
+    protected void setValidatedFlag(boolean value) { flag = value; }
+    void validate() { setValidatedFlag(true); }
+  }
+
   // OwnerPIN getters, plain and OwnerPINx: bit 0 = fresh state (3 tries, not
   // validated), bit 1 = right PIN validates and keeps 3 tries, bit 2 = wrong PIN
   // drops to 2 and clears validation, bit 3 = getTryLimit() is 3 (OwnerPINx).
   private static byte ownerPinGetters(byte[] buffer) {
+    CustomPin custom = new CustomPin();
+    if (custom.isValidated()) return 0;
+    custom.validate();
+    if (!custom.isValidated()) return 0;
     byte result = 0;
     buffer[0] = 1; buffer[1] = 2; buffer[2] = 3; buffer[3] = 4;
     PIN pin = OwnerPINBuilder.buildOwnerPIN((byte) 3, (byte) 4, OwnerPINBuilder.OWNER_PIN_X);

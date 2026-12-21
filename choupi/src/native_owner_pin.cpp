@@ -98,12 +98,8 @@ jbool_t runtime_RuntimeBridge_ownerPinGetValidated(
       kValidatedFlag));
 }
 
-// Read-only OwnerPIN getters. They read the stored state directly, so a
-// subclass override of getValidatedFlag() (not an API method) is not consulted.
+// isValidated stays in ROM to dispatch getValidatedFlag virtually.
 jbool_t javacard_framework_OwnerPIN_getValidatedFlag(const jref_t pin) {
-  return runtime_RuntimeBridge_ownerPinGetValidated(pin);
-}
-jbool_t javacard_framework_OwnerPIN_isValidated(const jref_t pin) {
   return runtime_RuntimeBridge_ownerPinGetValidated(pin);
 }
 jbyte_t javacard_framework_OwnerPIN_getTriesRemaining(const jref_t pin) {
