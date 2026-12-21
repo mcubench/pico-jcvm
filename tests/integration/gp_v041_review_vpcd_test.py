@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import sys
+from itertools import product
 
 from gp_card_vpcd import (CAP_PACKAGE, ISD_AID, PRIV_DAP, PRIV_MANDATED_DAP, Scp,
                           dap_private_key, dap_public_key_data, emulator,
@@ -65,14 +66,15 @@ def f03_dap_key_needs_cdec(card) -> None:
 
 
 def f02_extended_cdec(card) -> None:
-    for plain in (239, 240, 500, 1005):
-        isd = isd_session(card, 0x03)
+    for level, plain in product((0x03, 0x13, 0x33), (239, 240, 500, 1005)):
+        isd = isd_session(card, level)
         # STORE DATA is not implemented: a decrypted command reaches the
         # dispatcher and answers 6D00; a refused decryption answers 6982.
         r = isd.cmd(0xE2, 0x90, 0x00, bytes((i * 7) & 0xFF for i in range(plain)),
                     f"extended STORE DATA {plain}", extended=True, le=b"\x00\x00")
-        alive = sw(isd.cmd(0xF2, 0x80, 0x02, b"\x4F\x00", "GET STATUS")) == 0x9000
-        check(f"F-02 extended C-DECRYPTION plaintext={plain} reaches the dispatcher",
+        status = isd.cmd(0xF2, 0x80, 0x02, b"\x4F\x00", "GET STATUS")
+        alive = sw(status) == 0x9000 and bool(isd.unwrap(status))
+        check(f"F-02 extended C-DECRYPTION level={level:02X} plaintext={plain} reaches the dispatcher",
               sw(r) == 0x6D00 and alive, f"sw={sw(r):04X} session_alive={alive}")
 
 

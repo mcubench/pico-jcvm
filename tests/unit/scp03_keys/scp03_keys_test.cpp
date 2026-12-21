@@ -807,12 +807,12 @@ int main() {
 
   // v0.4.1 review F-02: C-DECRYPTION of extended commands up to the declared
   // 1022-byte limit (1008 ciphertext bytes + 8 MAC bytes).
-  for (const size_t plain : {size_t{239}, size_t{240}, size_t{500}, size_t{1005}}) {
+  const auto check_extended = [](uint8_t level, size_t plain) {
     store.clear();
     Scp03Session session;
-    if (!authenticate(session, true, 0x03)) {
+    if (!authenticate(session, true, level)) {
       check(false, "extended C-DECRYPTION: authenticated");
-      continue;
+      return;
     }
     std::vector<uint8_t> body(plain);
     for (size_t index = 0; index < plain; ++index)
@@ -842,8 +842,11 @@ int main() {
                     session.active();
     char name[96];
     std::snprintf(name, sizeof(name),
-                  "extended C-DECRYPTION of %zu plaintext bytes keeps the session", plain);
+                  "extended C-DECRYPTION level=%02X plaintext=%zu keeps the session", level, plain);
     check(ok, name);
+  };
+  for (const uint8_t level : {0x03, 0x13, 0x33}) {
+    for (const size_t plain : {239, 240, 500, 1005}) check_extended(level, plain);
   }
 
   std::printf("TEST:SUMMARY pass=%d fail=%d\n", passes, failures);

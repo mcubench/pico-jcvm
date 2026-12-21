@@ -61,7 +61,7 @@
   the SD record format, not by the transport. ECC DAP, loading to an SSD,
   Delegated Management and tokens and extradition are not supported.
 - **Extended APDUs are tested against the project's own client.** GlobalPlatformPro's
-  behaviour with extended commands and the Windows reader stack are unverified
+  behaviour with extended commands is unverified
   (see Compatibility and validation).
 - **Large transient arrays can fragment.** Transient arrays live in a `malloc`
   heap. After heavy allocation churn a very large contiguous array may fail with

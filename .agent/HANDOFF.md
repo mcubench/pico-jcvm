@@ -1,6 +1,6 @@
 # Handoff
 
-Updated 2026-12-20 (v0.4 candidate `fd15bd31`). See [v0.4 plan](../RELEASE_PLAN.md), [TODO](../TODO.md), and
+Updated 2026-12-21 (v0.4 candidate `fd15bd31`). See [v0.4 plan](../RELEASE_PLAN.md), [TODO](../TODO.md), and
 [external requests](EXT_REQUESTS.md).
 
 See [session continuity](SESSION_CONTINUITY.md) for runner locking and entry format.
@@ -23,7 +23,7 @@ Reconfirm identity and reader suffix before use.
   GP suite 69/69, ISD only, boot count 225. Windows 4CDA5BC1B136E46A also passed 69/69 (`20261220-1837-windows-gp`).
 - 22A9DEAAA3D09795 (`03 00`) — 24 physical runners passed on `cde25710`.
   Last runner reflashed normal `max_crypto` (`20261215-4100-physical-tier-final`).
-- F42DD9D07D6D2B07 (`01 00`) — v0.4.1 review fixes, normal `max_crypto` `9fd17c4c…fd6b`, empty card (`20261221-0030-v041-fixes-hw`).
+- F42DD9D07D6D2B07 (`01 00`) — v0.4.1 review fixes, normal `max_crypto` `9fd17c4c…fd6b`, pinned FN-DSA 333/333, ISD only (`20261221-0812-daily-review`, awaiting independent review).
 - Windows 4CDA5BC1B136E46A (`Pico2 JCVM CCID 0`) — `fd15bd31` focused pass
   JCMathLib, PQC performance 33/33, DELETE 3.643 s, ISD only
   (`20261219-0909-windows-fd15bd31`). No pqc, symmetric, all or reconnect.

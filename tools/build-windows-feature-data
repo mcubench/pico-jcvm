@@ -16,9 +16,7 @@ cp "$("${repo_root}/tools/fixture-path" jcalgtest.cap)" "${out}/applet.cap"
 cp "$("${repo_root}/tools/fixture-path" gp-dap.key.priv)" "${out}/dap-priv.pem"
 cp "$("${repo_root}/tools/fixture-path" gp-dap.key.pub)" "${out}/dap-pub.pem"
 cp "$("${repo_root}/tools/fixture-path" gp-dap.key.other.priv)" "${out}/other-priv.pem"
-probe="${repo_root}/build/pqc-probe/pqc-probe.cap"
-[[ -s "${probe}" ]] || "${repo_root}/tools/build-pqc-probe" >/dev/null
-cp "${probe}" "${out}/pqc-probe.cap"
+cp "$("${repo_root}/tools/fixture-path" pqc-probe.cap.fndsa-20261219)" "${out}/pqc-probe.cap"
 
 # Raw load-file data block hash vectors (wrong hash: 6A80, right hash: 6982) and
 # the FN-DSA subset of the PQC probe vectors.
@@ -52,10 +50,14 @@ def blocks(prefix):
 sys.path.insert(0, str(root / "tests/integration"))
 import pqc_vectors
 cases = pqc_vectors.vectors()
-first = next(i for i, (_, _, label) in enumerate(cases) if label.startswith("FN-DSA"))
-last = max(i for i, (_, _, label) in enumerate(cases) if label.startswith("FN-DSA"))
+indices = [i for i, (_, _, label) in enumerate(cases) if label.startswith("FN-DSA")]
+count = len(indices)
+expected_count = 333
+if count != expected_count or indices[-1] - indices[0] + 1 != count:
+    sys.exit(f"expected {expected_count} contiguous FN-DSA cases, found {count} matches")
+(out / "fndsa-count.txt").write_text(str(count), encoding="ascii")
 with (out / "fndsa-vectors.tsv").open("w", encoding="ascii") as stream:
-    for command, expected, label in cases[first:last + 1]:
+    for command, expected, label in cases[indices[0]:indices[-1] + 1]:
         stream.write(f"{label}\t{command.hex()}\t{expected.hex()}\n")
-print(f"FEATURE_DATA:PASS dir={out} fndsa_vectors={last + 1 - first}")
+print(f"FEATURE_DATA:PASS dir={out} fndsa_vectors={count}")
 PY

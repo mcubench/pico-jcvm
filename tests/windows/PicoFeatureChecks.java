@@ -1,6 +1,5 @@
 import java.io.ByteArrayOutputStream;
 import java.io.File;
-import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -317,7 +316,7 @@ public final class PicoFeatureChecks {
     static void await(Process process, int seconds) throws Exception {
       try {
         if (!process.waitFor(seconds, TimeUnit.SECONDS))
-          throw new java.io.IOException("GPPro timeout");
+          throw new java.io.IOException("child process timeout");
       } finally {
         if (process.isAlive()) process.destroyForcibly().waitFor();
       }
@@ -345,6 +344,23 @@ public final class PicoFeatureChecks {
       return Pattern.compile("(?m)^A<< .* " + sw + "$").matcher(text).find();
     }
 
+    static String vectorSummary(Process process, File log, int seconds) throws Exception {
+      try {
+        await(process, seconds);
+      } catch (java.io.IOException timeout) {
+        return "timeout after " + seconds + " seconds";
+      }
+      String summary = "";
+      for (String line : Files.readAllLines(log.toPath(), StandardCharsets.UTF_8))
+        if (line.startsWith("APDU:SUMMARY")) summary = line;
+      return summary;
+    }
+
+    static boolean complete(String summary, int expected) {
+      return expected > 0 && summary.matches("APDU:SUMMARY pass=" + expected
+          + " fail=0 total=" + expected + " ms=[0-9]+");
+    }
+
     static void selftest() throws Exception {
       // Windows features_20261220_182259, DF7E value after reader discovery.
       String discovery = "02000000000100010000000000000000000000001D90000000300000000E0000000000006999";
@@ -361,11 +377,27 @@ public final class PicoFeatureChecks {
           !level("A>> (4+0010) 84820300 10", "03") || level("84820300 ", "03") ||
           status("A>> 6982", "6982") || !status("A<< (0) 6982", "6982"))
         throw new AssertionError();
-      Process child = new ProcessBuilder(new File(System.getProperty("java.home"), "bin/java").getPath(),
-          "-version").start();
-      try { await(child, 0); throw new AssertionError(); }
-      catch (java.io.IOException expected) { if (child.isAlive()) throw new AssertionError(); }
-      System.out.println("GP parser, DF7E health and timeout PASS");
+      boolean rejected = true;
+      for (String line : new String[] {"", "APDU:SUMMARY pass=0 fail=0 total=0 ms=0",
+          "APDU:SUMMARY pass=1 fail=0 total=1 ms=1", "APDU:SUMMARY pass=1 fail=1 total=2 ms=1",
+          "APDU:SUMMARY pass=2 fail=0 total=20 ms=1"}) {
+        boolean accepted = complete(line, 2);
+        System.out.println((accepted ? "Accepted " : "Rejected ") + "'" + line + "'");
+        rejected &= !accepted;
+      }
+      if (!rejected || !complete("APDU:SUMMARY pass=2 fail=0 total=2 ms=123", 2))
+        throw new AssertionError("FN-DSA summary");
+      File log = File.createTempFile("fndsa-selftest-", ".log");
+      try {
+        Process child = new ProcessBuilder(new File(System.getProperty("java.home"), "bin/java").getPath(),
+            "-version").redirectErrorStream(true).redirectOutput(log).start();
+        String result = vectorSummary(child, log, 0);
+        if (!result.startsWith("timeout") || child.isAlive() || complete(result, 2))
+          throw new AssertionError("FN-DSA timeout cleanup");
+      } finally {
+        Files.delete(log.toPath());
+      }
+      System.out.println("GP parser, DF7E health, FN-DSA summaries and timeout cleanup PASS");
     }
 
     String initialHealth;
@@ -579,6 +611,8 @@ public final class PicoFeatureChecks {
 
     void fndsa(String probeCap, String vectors, String classes) throws Exception {
       String packageAid = "A000000151000301", appletAid = "A00000015100030101";
+      int expected = Integer.parseInt(new String(Files.readAllBytes(
+          Paths.get(vectors).resolveSibling("fndsa-count.txt")), StandardCharsets.US_ASCII).trim());
       boolean installed = false;
       try {
         installed = ok("install-probe", "--install", probeCap);
@@ -591,20 +625,10 @@ public final class PicoFeatureChecks {
         command.add(reader);
         command.add(appletAid);
         command.add(vectors);
-        Process process = new ProcessBuilder(command).redirectErrorStream(true).start();
-        ByteArrayOutputStream buffer = new ByteArrayOutputStream();
-        try (InputStream in = process.getInputStream()) {
-          byte[] chunk = new byte[8192];
-          int n;
-          while ((n = in.read(chunk)) > 0) buffer.write(chunk, 0, n);
-        }
-        process.waitFor();
-        String text = new String(buffer.toByteArray(), StandardCharsets.UTF_8).replace("\r", "");
-        Files.write(Paths.get(out.getPath(), "fndsa-vectors.log"),
-            text.getBytes(StandardCharsets.UTF_8));
-        String summary = "";
-        for (String line : text.split("\n")) if (line.startsWith("APDU:SUMMARY")) summary = line;
-        check("fndsa vectors", process.exitValue() == 0 && summary.contains("fail=0"), summary);
+        File log = new File(out, "fndsa-vectors.log");
+        Process process = new ProcessBuilder(command).redirectErrorStream(true).redirectOutput(log).start();
+        String summary = vectorSummary(process, log, 600);
+        check("fndsa vectors", process.exitValue() == 0 && complete(summary, expected), summary);
       } finally {
         if (installed) ok("delete-probe", "-f", "--delete", packageAid);
       }
