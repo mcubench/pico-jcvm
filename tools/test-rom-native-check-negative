@@ -15,7 +15,8 @@ descriptor covers, a class record whose interface flag disagrees with the
 Class component, an interface reference to a non-interface, a trampoline
 bound to a native of another signature, a trampoline
 return that disagrees with the declared return type, two trampolines
-of the same shape swapped (atomic and non-atomic copy) and a type-descriptor class
+of the same shape swapped (atomic and non-atomic copy), a dispatch case
+that calls another native, a same-name overload with another descriptor and a type-descriptor class
 reference outside the Class component (review INV03-REVIEW-20261221).
 """
 import json
@@ -296,6 +297,29 @@ rom_cases = [
     ("ROM descriptor interface count", mutate(interface_count_offset(), 0),
      lambda c, s, e: any("do not end at the type descriptor" in x or "overruns" in x for x in e)),
 ]
+# D6: identity comes from the called function and the full descriptor.
+header = (repo / "build/choupi-pc/jni.hpp").read_text()
+metadata = (repo / "build/javacard-support/javacard-rom-metadata.h").read_text()
+forged = header.replace("runtime_RuntimeBridge_copyPrimitiveArrayRangeAtomic(param_00",
+                        "runtime_RuntimeBridge_copyPrimitiveArrayRangeNonAtomic(param_00", 1)
+try:
+    native_table(forged, metadata)
+    rejected = False
+except ValueError as error:
+    rejected = "not runtime_RuntimeBridge_copyPrimitiveArrayRangeAtomic" in str(error)
+failures += not rejected
+print(f"TEST:{'PASS' if rejected else 'FAIL'} dispatch case calls another native (review D6)")
+overload = dict(table)
+package_index, signature, name = overload[0]
+overload[0] = (package_index, signature,
+               name.replace("(Ljava.lang.Object;", "(Ljavacard.framework.AID;", 1))
+_, _, errors = rom_method_check(rom, overload, names)
+ok = any("calls RuntimeBridge.copyPrimitiveArrayRangeAtomic(Ljavacard.framework.AID;" in x
+         for x in errors)
+failures += not ok
+print(f"TEST:{'PASS' if ok else 'FAIL'} same-name overload with another descriptor (review D6) errors={len(errors)}")
+cases += [None, None]
+
 for name, data, check in rom_cases:
     if data is None:
         print(f"TEST:FAIL {name} (no suitable trampoline pair)")

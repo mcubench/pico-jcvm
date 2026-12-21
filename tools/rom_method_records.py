@@ -3,6 +3,7 @@
 Used by tools/rom-api-inventory.py --check and tools/test-rom-native-check-negative.
 """
 
+import re
 from collections import Counter
 
 # INV-03 Phase 10: read the method records of the linked ROM independently of
@@ -92,15 +93,21 @@ def rom_records(rom):
 
 
 def native_table(dispatch_header, rom_metadata_header):
-    """Native index -> (ROM package index, Java signature) from the generated
-    jni.hpp dispatch table and javacard-rom-metadata.h."""
+    """Native index -> (ROM package index, Java signature,
+    "Class.method(descriptor)") from the generated jni.hpp dispatch table and
+    javacard-rom-metadata.h.
+
+    The identity comes from the one native function the case calls; the
+    case comment must name the same method (review INV03-REVIEW-20261221
+    D6). Raises ValueError when a case calls anything else."""
     package_indices = {}
     for line in rom_metadata_header.splitlines():
         if line.startswith("#define ROM_PACKAGE_INDEX_"):
             name, value = line.split()[1:3]
             package_indices[name[len("ROM_PACKAGE_INDEX_"):]] = int(value, 16)
-    labels, natives, current = {}, {}, None
-    for line in dispatch_header.splitlines():
+    lines = dispatch_header.splitlines()
+    labels, natives, current, problems, cases = {}, {}, None, [], []
+    for number, line in enumerate(lines):
         words = line.split()
         if line.startswith("#define ") and len(words) == 3 and words[2].startswith("0x"):
             labels[words[1]] = int(words[2], 16)
@@ -108,11 +115,27 @@ def native_table(dispatch_header, rom_metadata_header):
             current = labels[words[1].rstrip(":")]
         elif "Calling the method " in line and current is not None:
             name, descriptor = words[-1].split("(", 1)
-            package = name.rsplit(".", 2)[0]
+            package, class_name, method = name.rsplit(".", 2)[0], *name.rsplit(".", 2)[1:]
+            prefix = "runtime" if package == "pico/jcvm/runtime" else package.replace("/", "_")
+            expected = f"{prefix}_{class_name}_{'init' if method == '<init>' else method}"
+            calls = []
+            for body in lines[number + 1:]:
+                if "break;" in body or body.lstrip().startswith("case "):
+                    break
+                calls += re.findall(r"\b([A-Za-z_][A-Za-z0-9_$]*)\(", body.split("//")[0])
+            cases.append((current, name, prefix, expected, calls))
             natives[current] = (package_indices[package.replace("/", "_").upper()],
                                 "(" + descriptor,
-                                name.rsplit(".", 2)[1] + "." + name.rsplit(".", 1)[1])
+                                f"{class_name}.{method}({descriptor}")
             current = None
+    # A native call starts with a package prefix; stack helpers do not.
+    prefixes = tuple(prefix + "_" for _, _, prefix, _, _ in cases)
+    for current, name, _, expected, calls in cases:
+        called = [call for call in calls if call.startswith(prefixes)]
+        if called != [expected]:
+            problems.append(f"native {current} ({name}) calls {called}, not {expected}")
+    if problems:
+        raise ValueError("; ".join(problems))
     return natives
 
 
@@ -153,7 +176,8 @@ def jca_method_names(jca_texts, rom_metadata_header):
                 method = (body[-2] if token is not None else body[-1]).split("(", 1)[0]
                 init = method == "<init>"
                 key = (package, position, "static" in body or init, init, token)
-                names.setdefault(key, set()).add(f"{class_name}.{method}")
+                signature = (body[-2] if token is not None else body[-1]).replace("/", ".")
+                names.setdefault(key, set()).add(f"{class_name}.{signature}")
     names["classes"] = classes
     return names
 

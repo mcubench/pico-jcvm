@@ -52173,3 +52173,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The method-identity gap is closed for the current ROM. D6 is residual hardening only. No persistence change.
 - Decision: CAP-11 stays `partial` (G8). SEC_INV_003 stays `partial` (MPU/XN, G8).
 - Artifacts/logs: `TODO.md` INV03-REVIEW-20261221; `security/requirements.yaml` CAP-11 and SEC_INV_003 evidence.
+
+## 2026-12-21 INV-03 gate: native identity from the dispatch call and full descriptor (30 min)
+
+- Step-Id: `20261221-1800-inv03-native-identity`
+- Task: TODO INV03-REVIEW-20261221 D6 (from `20261221-1700-inv03-review-verification-3`)
+- When: '2026-12-21 14:10' - '2026-12-21 14:40'
+- Model: `Claude Opus 5.5`
+- Change: `tools/rom_method_records.py` `native_table` reads, for every dispatch case, the calls whose names start with a package prefix (`runtime` for `pico/jcvm/runtime`, otherwise the package path with underscores). It requires exactly one, equal to the native named in the case comment, and raises otherwise. Natives and `.jca` methods are compared as `Class.method(descriptor)`. `tools/test-rom-native-check-negative` adds two cases: a dispatch case that calls another native, and a same-name overload with another descriptor.
+- Validation: before the change both new cases would pass the gate (the identity was the name alone, taken from the comment); now both are rejected. Negative test 19/19; `tests/unit/test_rom_native_check.py` OK; all 517 cases call exactly their commented native; all 8 ARM profiles warning-free with `ROM_NATIVE_CHECK:PASS errors=0`.
+- Hardware: none; build tools only (no firmware or generator source change since the F42D runs of `20261221-1300-inv03-review-hardening`).
+- Result: D6 awaits the reviewer's verification.
