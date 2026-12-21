@@ -191,11 +191,16 @@ bool arm_fail_next_publish = false;
 bool aid_is_reserved(const uint8_t *aid, const uint8_t length) noexcept {
   uint8_t sd_slot = 0;
   gp::SecurityDomainRecord sd;
+  bool sd_fault = false;
   return aid_matches(aid, length, kIsdAid, sizeof(kIsdAid)) ||
          jcvm::Import_Handler::isPublicApiAid(aid, length) ||
          jcvm::Import_Handler::isResidentPackageAid(aid, length) ||
-         // A damaged SD record reads as a collision: fail closed.
-         gp::sd_find(aid, length, sd_slot, sd) != gp::SdLookup::Absent;
+         // An AID of a readable SD is taken. A damaged record cannot be
+         // read, so its AID is unknown; it may be reused by an applet, which
+         // gains nothing: the damaged SD is never selected or used again
+         // (v0.4.1 review F-05; LOAD and SD creation still fail closed).
+         gp::sd_find_readable(aid, length, sd_slot, sd, sd_fault) ==
+             gp::SdLookup::Found;
 }
 
 #pragma pack(push, 1)
@@ -609,6 +614,12 @@ bool aid_matches(const uint8_t *left, uint8_t left_length,
 //   6581  an SD record is damaged (fail closed).
 uint16_t authorize_load(const gp::LoadFile &file, const uint8_t *hash,
                         size_t hash_length) noexcept {
+  bool mandated = false;
+  if (!gp::sd_any_mandated_dap(mandated)) return 0x6581;
+  // A DAP signs the load-file data block hash, so it must be collision
+  // resistant: SHA-256 whenever a DAP block is present or required (v0.4.1
+  // review I-05). A plain load may still name a SHA-1 hash.
+  if ((file.block_count != 0 || mandated) && hash_length != 32) return 0x6982;
   if (hash_length != 0 &&
       !gp::lfdbh_matches(hash, hash_length, file.code, file.code_length)) {
     return 0x6a80;
@@ -1406,10 +1417,13 @@ bool gp_sd_delete(const uint8_t *aid, uint8_t aid_length,
                   uint16_t &status) noexcept {
   uint8_t slot = 0;
   gp::SecurityDomainRecord record;
-  const gp::SdLookup lookup = gp::sd_find(aid, aid_length, slot, record);
-  if (lookup == gp::SdLookup::Absent) return false;
-  status = lookup == gp::SdLookup::Found ? gp::sd_delete(aid, aid_length)
-                                         : 0x6581;
+  bool fault = false;
+  // Not a readable SD: the DELETE is for a package or applet (F-05).
+  if (gp::sd_find_readable(aid, aid_length, slot, record, fault) !=
+      gp::SdLookup::Found) {
+    return false;
+  }
+  status = gp::sd_delete(aid, aid_length);
   return true;
 }
 

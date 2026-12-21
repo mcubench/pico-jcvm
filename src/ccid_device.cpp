@@ -183,6 +183,11 @@ void reset_secure_channel() noexcept {
   selected_sd_slot = Scp03Session::kIsdDomain;
 }
 CapLoadSession cap_load_session;
+// Secure-channel session that sent INSTALL [for load]; LOAD continues only in
+// that session (v0.4.1 review I-05).
+uint32_t load_session_serial = 0;
+// The queued GET RESPONSE data already carries R-MAC/R-ENC (I-01).
+bool pending_response_protected = false;
 bool get_status_first_seen = false;
 uint16_t get_status_cursor = 0;
 uint8_t get_status_p1 = 0;
@@ -202,10 +207,15 @@ bool segment_card_manager_response(const uint8_t *command,
       response_length > response_capacity) {
     return false;
   }
+  // R-MAC / R-ENC cover the whole response (data || 9000); the protected
+  // bytes are then split into 61xx pieces that GET RESPONSE returns as they
+  // are (v0.4.1 review I-01). Without R-MAC this is a no-op.
+  pending_response_protected = secure_channel.wrapResponseBeforeSegmenting(
+      response, response_length, response_capacity);
+  if (response_length < 2) return false;
   const size_t data_length = response_length - 2;
-  const size_t data_limit = secure_channel.responseDataLimit(
-      short_apdu_response_data_limit(command, command_length,
-                                     response_capacity - 2));
+  const size_t data_limit = short_apdu_response_data_limit(
+      command, command_length, response_capacity - 2);
   if (data_length <= data_limit) return true;
   const size_t remaining = data_length - data_limit;
   if (remaining > pico_jcvm::ShortApduResponseChain::capacity ||
@@ -889,7 +899,10 @@ void process_message(uint8_t rhport) {
         apdu[4] >= 5 && apdu[4] <= 16 && apdu_length >= 5u + apdu[4]) {
       uint8_t slot = 0;
       gp::SecurityDomainRecord sd;
-      if (gp::sd_find(apdu + 5, apdu[4], slot, sd) == gp::SdLookup::Found) {
+      bool sd_fault = false;
+      // A damaged record of another SD must not hide this one (F-05).
+      if (gp::sd_find_readable(apdu + 5, apdu[4], slot, sd, sd_fault) ==
+          gp::SdLookup::Found) {
         select_sd_slot = static_cast<int8_t>(slot);
         select_target_known = true;
       }
@@ -948,11 +961,13 @@ void process_message(uint8_t rhport) {
     const bool get_response = apdu_length >= 5 && apdu[1] == 0xc0 &&
                               (apdu[0] == 0x00 || apdu[0] == 0x84);
     if (!get_response) pending_card_manager_response.queue(nullptr, 0);
-    if (!secure_channel.active() && apdu_length >= 7 && apdu_length <= 0xffff &&
-        apdu[4] == 0x00 &&
+    if (apdu_length >= 7 && apdu_length <= 0xffff && apdu[4] == 0x00 &&
         to_card_manager &&
-        ((apdu[0] == 0x00 && apdu[1] == 0xa4) || gp_get_data || iso_get_data)) {
-      // These never need more than 255 bytes: an extended form is a length error.
+        ((apdu[0] == 0x00 && apdu[1] == 0xa4) ||
+         (!secure_channel.active() && (gp_get_data || iso_get_data)))) {
+      // These never need more than 255 bytes: an extended form is a length
+      // error. SELECT is never secure-messaged, so this holds with an open
+      // channel too, which it leaves untouched (as the emulator does).
       pico_jcvm::ShortApduCommand framing{};
       if (pico_jcvm::parse_applet_apdu(
               apdu, static_cast<uint16_t>(apdu_length), framing) &&
@@ -963,8 +978,10 @@ void process_message(uint8_t rhport) {
         break;
       }
     }
-    if (!secure_channel.active() && apdu_length >= 5 &&
-        apdu[0] == 0x00 && apdu[1] == 0xc0 &&
+    // Transport-level GET RESPONSE (CLA 00): the queued bytes are either an
+    // unauthenticated response or one that is already protected in full.
+    if ((!secure_channel.active() || pending_response_protected) &&
+        apdu_length >= 5 && apdu[0] == 0x00 && apdu[1] == 0xc0 &&
         pending_card_manager_response.has_pending()) {
       pico_jcvm::ShortApduCommand parsed{};
       uint16_t status = 0x6a86;
@@ -1122,6 +1139,7 @@ void process_message(uint8_t rhport) {
         response[data_length++] = static_cast<uint8_t>(status >> 8);
         response[data_length++] = static_cast<uint8_t>(status);
         response_length = data_length;
+        if (pending_response_protected) secure_channel.discardPendingWrap();
 #ifdef CHOUPI_ENABLE_TEST_HOOKS
       } else if (instruction == 0xfd && (p1 == 0x01 || p1 == 0x02)) {
         // RV-20261106-44 diagnostic firmware only (authenticated): applet
@@ -1144,10 +1162,14 @@ void process_message(uint8_t rhport) {
         if (apdu_length >= 5 && command_data_length <= apdu_length - 5) {
           if (in_sd_context && p2 == 0x01) {
             // DAP verification key: RSA public key, plaintext (format 1).
+            // GP-02: key loading needs C-DECRYPTION like the keyset path.
             uint8_t kvn = 0;
-            status = gp_sd_put_dap_key(
-                static_cast<uint8_t>(secure_channel.domainSlot()), p1,
-                command_data, command_data_length, kvn);
+            status = secure_channel.keyLoadingStatus();
+            if (status == 0x9000) {
+              status = gp_sd_put_dap_key(
+                  static_cast<uint8_t>(secure_channel.domainSlot()), p1,
+                  command_data, command_data_length, kvn);
+            }
             if (status == 0x9000) {
               response[0] = kvn;
               data_length = 1;
@@ -1206,9 +1228,14 @@ void process_message(uint8_t rhport) {
       } else if (instruction == 0xe6 && p1 == 0x02 && p2 == 0x00 &&
           cap_load_session.beginInstallForLoad(command_data,
                                                command_data_length)) {
+        load_session_serial = secure_channel.sessionSerial();
         response[0] = 0x90;
         response[1] = 0x00;
       } else if (instruction == 0xe8) {
+        // A load started in an earlier secure channel cannot be resumed.
+        if (load_session_serial != secure_channel.sessionSerial()) {
+          cap_load_session.abortTransfer();
+        }
         bool accepted = false;
         if (apdu_length >= 5 && command_data_length <= apdu_length - 5) {
           // Final LOAD validates the CAP and uses flash before replying.
@@ -1338,6 +1365,14 @@ void process_message(uint8_t rhport) {
             status = build_dynamic_get_status_page(
                 p1, command_data, command_data_length, response,
                 response_data_limit, response_length, more_entries);
+            // An Le too small for one registry entry is a wrong length
+            // (v0.4.1 review I-02), not an internal error.
+            if (status == 0x6f00 &&
+                response_data_limit <
+                    secure_channel.responseDataLimit(sizeof(response) - 2)) {
+              status = 0x6700;
+              response_length = 0;
+            }
             if (more_entries) status = 0x6310;
           }
           if (status == 0x9000 || status == 0x6310) {

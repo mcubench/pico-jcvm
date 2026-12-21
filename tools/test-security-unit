@@ -64,7 +64,7 @@ vpcd_security=(
   install-failure-inventory-vpcd
   cap-upgrade-vpcd cipher-lifecycle-vpcd cipher-workspace-vpcd dead-branch-vpcd
   dup-x-vpcd frame-alloc-injection-vpcd gp-get-data-vpcd gp-state-matrix-vpcd
-  gppro-scp03-vpcd gppro-dap-vpcd
+  gppro-scp03-vpcd gppro-dap-vpcd gp-v041-review-vpcd
   h07-split-int-vpcd
   import-cycle-vpcd install-exception-status-vpcd interface-only-library-vpcd
   invokespecial-vpcd

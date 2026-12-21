@@ -152,6 +152,10 @@ def main() -> int:
             set_version_state(connection, bytes.fromhex("A15566"), "mutate V1")
 
             select_isd(connection, "reselect ISD before instance DELETE")
+            # Reselecting the ISD ends its secure channel, as on the firmware
+            # (v0.4.1 review I-03): open a new session.
+            scp = vpcd.Scp03(connection)
+            scp.authenticate()
             response = vpcd.delete_object(
                 scp, APPLET_AID, False, "DELETE V1 applet instance"
             )
@@ -227,6 +231,10 @@ def main() -> int:
             print("TEST:PASS V2 package and persistent fields restore after restart")
 
             select_isd(connection, "reselect ISD before shorter V1 replacement")
+            # Reselecting the ISD ends its secure channel, as on the firmware
+            # (v0.4.1 review I-03): open a new session.
+            scp = vpcd.Scp03(connection)
+            scp.authenticate()
             response = vpcd.delete_object(
                 scp, PACKAGE_AID, True, "DELETE V2 package"
             )

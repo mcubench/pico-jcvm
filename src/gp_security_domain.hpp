@@ -90,6 +90,36 @@ inline SdLookup sd_find(const uint8_t *aid, uint8_t aid_length, uint8_t &slot,
   return result;
 }
 
+// Like sd_find, but a damaged record only hides itself: the readable slots
+// are still searched, and `fault` reports whether any slot could not be
+// decoded (v0.4.1 review F-05). For card management of other objects
+// (SELECT, DELETE, AID checks of new applets) one damaged record must not
+// block the whole card. Whatever depends on every SD (LOAD under Mandated
+// DAP, creating an SD) keeps using sd_find / sd_any_mandated_dap and fails
+// closed. The damaged record itself is never modified (INV-14).
+inline SdLookup sd_find_readable(const uint8_t *aid, uint8_t aid_length,
+                                 uint8_t &slot, SecurityDomainRecord &record,
+                                 bool &fault) noexcept {
+  fault = false;
+  SdLookup result = SdLookup::Absent;
+  for (uint8_t index = 0; index < kMaxSecurityDomains; ++index) {
+    SecurityDomainRecord candidate;
+    const SdLookup lookup = sd_load_slot(index, candidate);
+    if (lookup == SdLookup::Fault) {
+      fault = true;
+      continue;
+    }
+    if (lookup == SdLookup::Found && result == SdLookup::Absent &&
+        candidate.aid_length == aid_length &&
+        std::memcmp(candidate.aid, aid, aid_length) == 0) {
+      slot = index;
+      record = candidate;
+      result = SdLookup::Found;
+    }
+  }
+  return result;
+}
+
 // `mandated` is only meaningful when this returns true; false is a fault.
 inline bool sd_any_mandated_dap(bool &mandated) noexcept {
   mandated = false;
@@ -132,13 +162,18 @@ inline uint16_t sd_create(const uint8_t *aid, uint8_t aid_length,
   return status == FS_STATUS_OK ? 0x9000 : sd_store_status_word(status);
 }
 
-// 9000, 6A88 (no such SD), 6581.
+// 9000, 6A88 (no such SD), 6985 (Mandated DAP), 6581.
+// A Supplementary Security Domain with the Mandated DAP Verification
+// privilege cannot be deleted: deleting it would drop the DAP requirement for
+// every later load (user decision 2026-12-20, v0.4.1 review F-06).
 inline uint16_t sd_delete(const uint8_t *aid, uint8_t aid_length) noexcept {
   uint8_t slot = 0;
   SecurityDomainRecord record;
-  const SdLookup lookup = sd_find(aid, aid_length, slot, record);
-  if (lookup == SdLookup::Absent) return 0x6a88;
+  bool fault = false;
+  const SdLookup lookup = sd_find_readable(aid, aid_length, slot, record, fault);
+  if (lookup == SdLookup::Absent) return fault ? 0x6581 : 0x6a88;
   if (lookup == SdLookup::Fault) return 0x6581;
+  if (sd_is_mandated_dap(record.privileges)) return 0x6985;
   const SdTag tag = sd_tag(slot);
   if (fs_erase(tag.bytes, sizeof(tag.bytes)) != FS_STATUS_OK ||
       fs_commit_tag(tag.bytes, sizeof(tag.bytes)) != FS_STATUS_OK) {
@@ -180,7 +215,7 @@ inline uint16_t sd_listing_page(const AidSearch &search, uint16_t start,
   for (uint8_t slot = 0; slot < kMaxSecurityDomains; ++slot) {
     SecurityDomainRecord sd;
     const SdLookup lookup = sd_load_slot(slot, sd);
-    if (lookup == SdLookup::Fault) return 0x6f00;
+    // A damaged record cannot be listed; it must not hide the rest (F-05).
     if (lookup != SdLookup::Found ||
         !aid_matches_search(search, sd.aid, sd.aid_length)) {
       continue;
@@ -195,7 +230,6 @@ inline uint16_t sd_listing_page(const AidSearch &search, uint16_t start,
       for (++slot; slot < kMaxSecurityDomains; ++slot) {
         SecurityDomainRecord rest;
         const SdLookup later = sd_load_slot(slot, rest);
-        if (later == SdLookup::Fault) return 0x6f00;
         if (later == SdLookup::Found &&
             aid_matches_search(search, rest.aid, rest.aid_length))
           ++matches;

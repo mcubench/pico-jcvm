@@ -39,6 +39,7 @@ bool initialize_update() {
                                   length);
 }
 uint8_t last_mac_key[16];
+uint8_t last_enc_key[16];  // S-ENC of the last authenticate()
 uint8_t last_chain[16];  // C-MAC chaining value after EXTERNAL AUTHENTICATE
 const std::string kKeyset("\x02\xfe" "GPKEYS", 8);
 const std::string kMarker("\x02\xfe" "GPPERS", 8);
@@ -63,6 +64,7 @@ bool authenticate(Scp03Session &session, bool correct, uint8_t level = 0x01,
   std::memcpy(context + 8, response + 13, 8);
   uint8_t mac_key[16], cryptogram[16], mac[16];
   scp03_kdf(enc_mac_key, 0x06, context, 128, mac_key);
+  scp03_kdf(enc_mac_key, 0x04, context, 128, last_enc_key);
   scp03_kdf(mac_key, 0x01, context, 64, cryptogram);
   if (!correct) cryptogram[0] ^= 1;
   uint8_t apdu[21] = {0x84, 0x82, level, 0x00, 0x10};
@@ -622,13 +624,17 @@ int main() {
     check(gp::sd_create(other, 6, {0x80, 0, 0}) == 0x9000, "registry: create SD 4");
     other[0] = 9;
     check(gp::sd_create(other, 6, {0x80, 0, 0}) == 0x6a84, "registry: fifth SD refused");
-    check(gp::sd_delete(aid1, 6) == 0x9000 &&
-              gp::sd_find(aid1, 6, slot, record) == gp::SdLookup::Absent &&
-              gp::sd_any_mandated_dap(mandated) && !mandated,
-          "registry: delete clears Mandated DAP");
-    check(gp::sd_delete(aid1, 6) == 0x6a88, "registry: second delete is not found");
-    check(gp::sd_create(aid1, 6, {0xc1, 0, 0}) == 0x9000 &&
-              gp::sd_find(aid1, 6, slot, record) == gp::SdLookup::Found && slot == 0,
+    // F-06 (user decision 2026-12-20): a Mandated-DAP SD cannot be deleted.
+    check(gp::sd_delete(aid1, 6) == 0x6985 &&
+              gp::sd_find(aid1, 6, slot, record) == gp::SdLookup::Found &&
+              gp::sd_any_mandated_dap(mandated) && mandated,
+          "registry: a Mandated-DAP SD cannot be deleted (6985), its rule stays");
+    check(gp::sd_delete(aid2, 6) == 0x9000 &&
+              gp::sd_find(aid2, 6, slot, record) == gp::SdLookup::Absent,
+          "registry: an SD without Mandated DAP is deleted");
+    check(gp::sd_delete(aid2, 6) == 0x6a88, "registry: second delete is not found");
+    check(gp::sd_create(aid2, 6, {0x80, 0, 0}) == 0x9000 &&
+              gp::sd_find(aid2, 6, slot, record) == gp::SdLookup::Found && slot == 1,
           "registry: the freed slot is reused");
     store[sd_tag(1)][0] = 7;
     check(gp::sd_find(aid2, 6, slot, record) == gp::SdLookup::Fault &&
@@ -636,6 +642,26 @@ int main() {
           "registry: a malformed record is a fault, never 'no Mandated DAP'");
     check(gp::sd_create(other, 6, {0x80, 0, 0}) == 0x6581,
           "registry: no create while a record is malformed");
+    // F-05: a damaged record hides only itself.
+    bool fault = false;
+    check(gp::sd_find_readable(aid1, 6, slot, record, fault) == gp::SdLookup::Found &&
+              slot == 0 && fault,
+          "registry: readable SDs are found next to a damaged record");
+    const std::vector<uint8_t> damaged = store[sd_tag(1)];
+    uint8_t third[6] = {7, 7, 7, 7, 7, 7};
+    check(gp::sd_delete(third, 6) == 0x9000 &&
+              gp::sd_find_readable(third, 6, slot, record, fault) == gp::SdLookup::Absent,
+          "registry: another SD can be deleted next to a damaged record");
+    check(store[sd_tag(1)] == damaged, "registry: the damaged record is never modified");
+    const uint8_t wildcard[] = {0x4f, 0x00};
+    gp::AidSearch search;
+    gp::parse_aid_search(wildcard, sizeof(wildcard), search);
+    uint8_t page[128];
+    size_t length = 0;
+    uint16_t matches = 0, emitted = 0;
+    check(gp::sd_listing_page(search, 0, page, sizeof(page), length, matches, emitted) == 0x9000 &&
+              matches == 2,
+          "registry: the listing skips a damaged record and shows the rest");
   }
 
   // GET STATUS paging of the SD listing and the SD's own view.
@@ -726,6 +752,61 @@ int main() {
     gp::SecurityDomainRecord record;
     check(status == 0x6581 && get_sd(0, record) && !record.has_dap_key,
           "failed commit keeps the previous SD record");
+  }
+
+  // v0.4.1 review F-03 (GP-02): key loading, also of a DAP key, needs
+  // C-DECRYPTION.
+  store.clear();
+  {
+    Scp03Session mac_only;
+    Scp03Session encrypted;
+    check(Scp03Session{}.keyLoadingStatus() == 0x6982,
+          "key loading refused without a session");
+    check(authenticate(mac_only, true, 0x01) && mac_only.keyLoadingStatus() == 0x6982,
+          "key loading refused at C-MAC only");
+    check(authenticate(encrypted, true, 0x03) && encrypted.keyLoadingStatus() == 0x9000,
+          "key loading allowed at C-DECRYPTION");
+  }
+
+  // v0.4.1 review F-02: C-DECRYPTION of extended commands up to the declared
+  // 1022-byte limit (1008 ciphertext bytes + 8 MAC bytes).
+  for (const size_t plain : {size_t{239}, size_t{240}, size_t{500}, size_t{1005}}) {
+    store.clear();
+    Scp03Session session;
+    if (!authenticate(session, true, 0x03)) {
+      check(false, "extended C-DECRYPTION: authenticated");
+      continue;
+    }
+    std::vector<uint8_t> body(plain);
+    for (size_t index = 0; index < plain; ++index)
+      body[index] = static_cast<uint8_t>(index * 13 + 1);
+    std::vector<uint8_t> cipher(body);
+    cipher.push_back(0x80);
+    while (cipher.size() % 16 != 0) cipher.push_back(0);
+    uint8_t counter[16]{};
+    counter[15] = 1;
+    uint8_t icv[16];
+    aes_block(last_enc_key, MBEDTLS_AES_ENCRYPT, counter, icv);
+    aes_cbc(last_enc_key, MBEDTLS_AES_ENCRYPT, icv, cipher.data(), cipher.size());
+    const size_t lc = cipher.size() + 8;
+    std::vector<uint8_t> command = {0x84, 0xE2, 0x00, 0x00, 0x00,
+                                    static_cast<uint8_t>(lc >> 8),
+                                    static_cast<uint8_t>(lc)};
+    command.insert(command.end(), cipher.begin(), cipher.end());
+    std::vector<uint8_t> mac_input(last_chain, last_chain + 16);
+    mac_input.insert(mac_input.end(), command.begin(), command.end());
+    uint8_t mac[16];
+    aes_cmac(last_mac_key, mac_input.data(), mac_input.size(), mac);
+    command.insert(command.end(), mac, mac + 8);
+    const uint8_t *data = nullptr;
+    size_t length = 0;
+    const bool ok = session.verifyCommand(command.data(), command.size(), data, length) &&
+                    length == plain && std::memcmp(data, body.data(), plain) == 0 &&
+                    session.active();
+    char name[96];
+    std::snprintf(name, sizeof(name),
+                  "extended C-DECRYPTION of %zu plaintext bytes keeps the session", plain);
+    check(ok, name);
   }
 
   std::printf("TEST:SUMMARY pass=%d fail=%d\n", passes, failures);

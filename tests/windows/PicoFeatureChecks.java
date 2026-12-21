@@ -452,7 +452,8 @@ public final class PicoFeatureChecks {
         }
         ssdDap(dir);
         String[] fin = run("final", "--list");
-        check("final", fin[0].equals("0") && empty(fin[1]), "ISD only");
+        check("final", fin[0].equals("0") && onlyMandatedSsd(fin[1], "050505050505"),
+            "ISD and the Mandated-DAP SSD");
         health("after");
       }
     }
@@ -520,8 +521,11 @@ public final class PicoFeatureChecks {
         check("ssd-old-key refused", !old[0].equals("0") && old[1].contains("Card cryptogram invalid"),
             "the default key no longer opens the SSD");
         // 3. DAP public key.
-        ok("put-dap-key", "--connect", sd, "--key", "kdf3:default", "--put-key", dapPub,
-            "--new-keyver", "0x73");
+        // GP-02: key loading, also of the DAP key, needs C-DECRYPTION (v0.4.1 F-03).
+        refused("put-dap-key-mac-only", "6982", "--connect", sd, "--key", "kdf3:default",
+            "--put-key", dapPub, "--new-keyver", "0x73");
+        ok("put-dap-key", "--connect", sd, "--mode", "enc", "--key", "kdf3:default", "--put-key",
+            dapPub, "--new-keyver", "0x73");
         // 4. Unsigned or wrongly signed loads are refused by the card.
         refused("load-unsigned", "6982", "-f", "--install", cap);
         refused("load-unsigned-dap-domain", "6982", "-f", "--install", cap, "--dap-domain", sd);
@@ -546,22 +550,31 @@ public final class PicoFeatureChecks {
         rawSw("raw-bad-hash", "6A80", new File(dir, "raw-bad-hash.txt").getPath());
         rawSw("raw-good-hash", "6982", new File(dir, "raw-good-hash.txt").getPath());
         listed("list-after-raw", "PKG: " + pkg, false, "--list");
-        // 8. Second SD, then delete both: the card is empty again.
+        // 8. A second SD can be deleted. The Mandated-DAP SD cannot (6985,
+        // user decision 2026-12-20): it stays, and so does the DAP rule.
         ok("create-ssd2", "--domain", sd2, "--privs", "DAPVerification");
         listed("list-two-ssd", sd2, true, "--list");
         ok("delete-ssd2", "--delete", sd2);
-        ok("delete-ssd", "--delete", sd);
+        refused("delete-ssd", "6985", "--delete", sd);
         String[] fin = run("list-final", "--list");
-        check("list-final ISD only", fin[0].equals("0") && !fin[1].contains(sd)
-            && !fin[1].contains(sd2) && !fin[1].contains("PKG: " + pkg), "no SSD or package left");
-        // Without the Mandated DAP domain an unsigned load works again.
-        ok("load-plain", "--install", jcap);
-        done = ok("delete-plain", "--delete", japp, "--delete", jpkg);
+        check("list-final Mandated-DAP SSD only", fin[0].equals("0") && onlyMandatedSsd(fin[1], sd)
+            && !fin[1].contains(sd2), "ISD and the Mandated-DAP SSD, no package");
+        refused("load-unsigned-final", "6982", "-f", "--install", jcap);
+        done = true;
       } finally {
-        // Best-effort cleanup so the next run starts on an empty card.
-        if (!done) run("cleanup", "-f", "--delete", sd2, "--delete", sd, "--delete", japp, "--delete", jpkg,
+        // Best-effort cleanup; the Mandated-DAP SSD stays until an empty-card reflash.
+        if (!done) run("cleanup", "-f", "--delete", sd2, "--delete", japp, "--delete", jpkg,
             "--delete", pkg);
+        System.out.println("NOTE: the card keeps the Mandated-DAP SSD " + sd
+            + "; flash the empty-card UF2 before any other run.");
       }
+    }
+
+    // ISD plus the given SSD, nothing else (no package, applet or other SD).
+    static boolean onlyMandatedSsd(String text, String sd) {
+      return text.contains("ISD: A000000151000000 (OP_READY)")
+          && !Pattern.compile("(?m)^\\s*(APP|PKG):").matcher(text).find()
+          && Pattern.compile("(?m)^\\s*(DOM|SSD): " + sd).matcher(text).find();
     }
 
     void fndsa(String probeCap, String vectors, String classes) throws Exception {

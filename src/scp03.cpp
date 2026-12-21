@@ -482,6 +482,7 @@ bool Scp03Session::externalAuthenticate(const uint8_t *apdu,
     return false;
   }
   domain_slot_ = slot; // reset() above only runs on the failure paths
+  ++session_serial_;
   active_ = true;
   initialized_ = false;
   security_level_ = level;
@@ -649,9 +650,9 @@ uint16_t Scp03Session::putKey(uint8_t p1, uint8_t p2, const uint8_t *data,
   constexpr size_t kKeyBlockLength = 3 + kKeyLength + 1 + 3;
   constexpr size_t kDataLength = 1 + 3 * kKeyBlockLength;
   response_length = 0;
-  if (!active_) return 0x6982;
   // GP-02 (user decision 2026-11-30): key loading needs C-DECRYPTION.
-  if ((security_level_ & 0x02) == 0) return 0x6982;
+  const uint16_t allowed = keyLoadingStatus();
+  if (allowed != 0x9000) return allowed;
   if (p2 != 0x81) return 0x6a86;
   if (data == nullptr || data_length != kDataLength || response == nullptr ||
       response_capacity < 10) {
@@ -660,6 +661,10 @@ uint16_t Scp03Session::putKey(uint8_t p1, uint8_t p2, const uint8_t *data,
   uint8_t current[kKeysetLength];
   const bool isd = domain_slot_ == kIsdDomain;
   if (!loadDomainKeyset(current)) return 0x6581;
+  // The card holds one keyset per domain, so P1=00 ("add") replaces it.
+  // Kept on purpose (v0.4.1 review I-05): unchanged GlobalPlatformPro sends
+  // P1=00 for --lock and for locking back while the current KVN is 00, and
+  // the session is already authenticated with the keyset being replaced.
   if (p1 != 0x00 && p1 != current[0]) {
     mbedtls_platform_zeroize(current, sizeof(current));
     return 0x6a88;

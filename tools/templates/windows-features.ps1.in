@@ -5,7 +5,7 @@
 # Needs Java 17 or newer on PATH for gp, ssd-dap and fndsa (GPPro 26.06); the
 # ext-apdu mode runs on Java 8. Returns results\features_<time>.zip.
 param(
-  [string[]]$Modes = @('ext-apdu', 'ssd-dap', 'fndsa'),
+  [string[]]$Modes = @('ext-apdu', 'fndsa', 'ssd-dap'),
   [string]$Reader = 'Pico2 JCVM CCID 0',
   [switch]$SkipFlash
 )
@@ -14,9 +14,13 @@ foreach ($mode in $Modes) {
   if ($mode -notin @('gp', 'ext-apdu', 'ssd-dap', 'fndsa')) { throw "Unknown mode '$mode'" }
 }
 $gpSuite = $Modes -contains 'gp'
+# The Mandated-DAP SSD created by ssd-dap (and by gp, which includes it) cannot
+# be deleted, so every later unsigned install would be refused: run it last.
 if ($gpSuite) {
   if ($SkipFlash) { throw 'GP requires fresh empty-card flashing on a dedicated token' }
-  $Modes = @('gp') + @($Modes | Where-Object { $_ -notin @('gp','ssd-dap') })
+  $Modes = @($Modes | Where-Object { $_ -notin @('gp','ssd-dap') }) + @('gp')
+} elseif ($Modes -contains 'ssd-dap') {
+  $Modes = @($Modes | Where-Object { $_ -ne 'ssd-dap' }) + @('ssd-dap')
 }
 $root = $PSScriptRoot
 $run = Join-Path $root ('results\features_' + (Get-Date -Format 'yyyyMMdd_HHmmss'))
@@ -114,6 +118,9 @@ foreach ($mode in $Modes) {
   if ($rc -ne 0) { $failed = $true }
   "$mode exit_code=$rc end=$((Get-Date).ToString('o'))" | Add-Content $summary
   if ($failed -and $mode -eq 'gp') { break }
+}
+if ($gpSuite -or $Modes -contains 'ssd-dap') {
+  'NOTE: the card keeps the Mandated-DAP SSD 050505050505; flash the empty-card UF2 before any other run' | Add-Content $summary
 }
 Get-Content $summary
 Compress-Archive -Path $run -DestinationPath ($run + '.zip') -Force

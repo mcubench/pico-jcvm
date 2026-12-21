@@ -153,7 +153,9 @@ if run_gp ssd-old-key "${dom[@]}" --key default --list; then
 fi
 expect_listed ssd-old-key "Card cryptogram invalid"
 # 3. DAP public key.
-expect_ok put-dap-key "${dom[@]}" --key kdf3:default --put-key "${dap_pub}" --new-keyver 0x73
+# GP-02: key loading, also of the DAP key, needs C-DECRYPTION (v0.4.1 F-03).
+expect_card_sw put-dap-key-mac-only 6982 "${dom[@]}" --key kdf3:default --put-key "${dap_pub}" --new-keyver 0x73
+expect_ok put-dap-key "${dom[@]}" --mode enc --key kdf3:default --put-key "${dap_pub}" --new-keyver 0x73
 # 4. Unsigned or wrongly signed loads: the card refuses with 6982.
 expect_card_sw load-unsigned 6982 -f --install "${cap}"
 no_applet load-unsigned
@@ -236,19 +238,23 @@ expect_raw_sw raw-good-hash 6982 "${good_args[@]}"
 expect_ok list-after-raw --list
 no_applet list-after-raw
 
-# 10. Second SD, then delete everything: the card is empty again.
+# 10. A second SD can be deleted. The Mandated-DAP SD cannot (6985, user
+# decision 2026-12-20, v0.4.1 review F-06): it stays and so does its rule.
 expect_ok create-ssd2 --domain "${sd2}" --privs DAPVerification
 expect_ok list-two-ssd --list
 expect_listed list-two-ssd "${sd2}"
 expect_ok delete-ssd2 --delete "${sd2}"
-expect_ok delete-ssd --delete "${sd}"
+expect_card_sw delete-ssd 6985 --delete "${sd}"
 expect_ok list-final --list
-expect_absent list-final "${sd}"
+expect_listed list-final "${sd}"
+expect_listed list-final "MandatedDAPVerification"
 expect_absent list-final "${sd2}"
 no_applet list-final
-# With the Mandated DAP domain gone an unsigned load works again.
-expect_ok load-plain --install "${jcap}"
-expect_ok delete-plain --delete "${japp}" --delete "${jpkg}"
+# The Mandated DAP domain is still there, so an unsigned load is still refused.
+expect_card_sw load-plain-refused 6982 -f --install "${jcap}"
+expect_ok list-after-plain --list
+no_applet list-after-plain
 stop_emulator
+${vpcd} || printf 'NOTE: the card keeps the Mandated-DAP SSD %s; flash the empty-card UF2 before any other run\n' "${sd}"
 
 printf 'GPPRO_DAP:PASS reader=%s artifacts=%s\n' "${reader}" "${out_dir#${repo_root}/}"

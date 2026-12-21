@@ -51988,3 +51988,12 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: unit tier 50/0; `tools/test-gp-state-matrix-vpcd` passes after the update.
 - Artifacts/logs: none.
 
+## 2026-12-20 Card-manager fixes from the v0.4.1 review
+
+- Step-Id: `20261220-2250-v041-card-manager`
+- Task: v0.4.1 review F-02, F-03, F-05, F-06, I-01, I-02, I-03, I-05.
+- Model: Opus 5.5
+- Change: C-DECRYPTION of extended commands up to 1022 bytes (F-02); DAP-key PUT KEY needs C-DECRYPTION like every key load (F-03, `keyLoadingStatus`); a damaged SD record hides only itself (F-05, `sd_find_readable`, listing skips it); the ISD cannot delete a Mandated-DAP SSD, `6985` (F-06, user decision); SHA-256 LFDBH with DAP, R-MAC wrap before `61xx` segmentation, the emulator ends the secure channel on SELECT like the firmware, PUT KEY P1=00 replace kept for GPPro `--lock` (I-01/I-02/I-03/I-05). `tools/test-gppro-dap-vpcd` step 10 and the Windows ssd-dap checks assert the F-06 refusal, keep the SSD and refuse an unsigned load (Windows ssd-dap stays 30 checks). `cap_upgrade_vpcd_test.py` and capdiff `run-vpcd.py` re-authenticate after reselecting the ISD (I-03 parity).
+- Validation: `tests/integration/gp_v041_review_vpcd_test.py` (new, `tools/test-gp-v041-review-vpcd`) 3/12 on HEAD, 16/0 after; `tools/test-scp03-keys` passes; GPPRO_DAP:PASS (`artifacts/results/gppro-dap-vpcd-20261220T224735Z`), GPPRO_SCP03:PASS (`artifacts/results/gppro-scp03-vpcd-20261220T224836Z`); `scp03_extended/failure/rate_limit` 6/0, 5/0, 4/0.
+- Artifacts/logs: above.
+
