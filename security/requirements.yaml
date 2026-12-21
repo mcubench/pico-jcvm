@@ -51,6 +51,10 @@ requirements:
   - 'User decision 2026-12-15: status set to pass for release candidate 36aa6d5a (the maintainer counts
     the Kimi RTK3-G01 session review as the independent review; review candidates 1, 2 and 4 stay unconfirmed
     and the Kimi review of the C12R2 fixes is pending).'
+  - 'Agent note 2026-12-21 (status not changed, user direction): the Kimi review of the C12R2 fixes
+    is now committed (docs/review_capin12_fixes_kimi_20261215_r3.md, a scoped compatibility and evidence
+    review of 6efec0c0..fa5d1c44, not an adversarial review; it reports two test defects and no firmware
+    regression). The pass above applies to candidate 36aa6d5a only; it has not been re-decided for fd15bd31.'
   owner: independent reviewer agent 2026-11-30
   planned_fix: Fix planned 2026-12-06, plan item A1 in docs/fix_plan_review_20261206.md. Pointer only,
     not evidence or a status change.
@@ -104,6 +108,10 @@ requirements:
   - 'User decision 2026-12-15: status set to pass for release candidate 36aa6d5a (the maintainer counts
     the Kimi RTK3-G01 session review as the independent review; review candidates 1, 2 and 4 stay unconfirmed
     and the Kimi review of the C12R2 fixes is pending).'
+  - 'Agent note 2026-12-21 (status not changed, user direction): the Kimi review of the C12R2 fixes
+    is now committed (docs/review_capin12_fixes_kimi_20261215_r3.md, a scoped compatibility and evidence
+    review of 6efec0c0..fa5d1c44, not an adversarial review; it reports two test defects and no firmware
+    regression). The pass above applies to candidate 36aa6d5a only; it has not been re-decided for fd15bd31.'
   owner: independent reviewer agent 2026-11-30
   planned_fix: Fix planned 2026-12-06, plan item A1 in docs/fix_plan_review_20261206.md. Pointer only,
     not evidence or a status change.

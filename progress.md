@@ -52072,3 +52072,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Linux Java 17 on Pico 2 CHOUPI CCID [JCVM CCID] (F42DD9D07D6D2B07) 01 00, last recorded normal max_crypto empty UF2 1f28508285e1aa4236c1d66b308cfdf1fc094f056509c05bfa801f42f3458246 (20261221-0030-v041-fixes-hw, no reflash). Local CAP 1676cfa0…c14a passed 333/333 in 74610 ms. Final checker with pinned CAP 4fe6138b…df7d passed 333/333 in 74394 ms, FEATURE:SUMMARY pass=3 fail=0, ISD only confirmed. Staged CAP, count and TSV match the final inputs byte for byte.
 - Decision: awaiting independent review. No firmware changes, Windows package, candidate acceptance, power removal or status changes. GPPro extended commands remain unverified.
 - Artifacts/logs: local build/daily21/{red,unit,vpcd}.log and build/daily21/{hw,pinned}/fndsa-vectors.log.
+
+## 2026-12-21 Track untracked daily-review findings and apply two user decisions 25 min
+
+- Step-Id: `20261221-1020-daily-review-audit`
+- Task: audit of daily reviews 2026-12-09 to 2026-12-21; TODO "Untracked findings (audit of December 9–21 reviews, 2026-12-21)".
+- When: '2026-12-21 09:55 CET' - '2026-12-21 10:20 CET'
+- Model: `Opus 5.5`
+- Change: read-only audit of all 14 daily review reports against `5d69136c` (source, git history, progress, TODO, HANDOFF, dispositions). Findings without a fix or tracking entry were added to TODO.md as DR-* items. User decisions 2026-12-21: AGENTS.md fixture key corrected to `jcalgtest.cap` (the manifest key; `jcalgtest.cap.1.8.5` does not exist); SEC_INV_001/002 keep `pass`, with an agent note that the C12R2 R3 review is committed and the pass covers `36aa6d5a` only; `RELEASE_NOTES_v0.4.md` independent-review wording now cites the RTK3-G01 review and that decision instead of saying no judgment exists.
+- Validation: `tools/security-requirements check` 0 errors; `dashboard` regenerated with no change. Spot-checked in source: `tools/test-asymm-crypto-pcsc:61/67` ordering, `sio_cross_aid_vpcd_test.py:2186` `pass=7`, `native_owner_pin.cpp:101-107`, `native_pqc.cpp:1301`, `cap_load.cpp:1398-1401`, HANDOFF SPEC-amendment line. No build, emulator or hardware run.
+- Result: about 20 findings were open and untracked (8 Medium); now tracked. No code fix in this step. Requirement status unchanged.
+- Decision: fix Medium items first, each with a requirement ID and a failing regression. The untracked `docs/reviews/daily/2026-12-21.md` is left out of this commit.
+- Artifacts/logs: none.

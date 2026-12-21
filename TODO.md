@@ -1,6 +1,6 @@
 # Project TODO
 
-Updated 2026-12-19. Follow [AGENTS.md](AGENTS.md) and [SPEC.md](SPEC.md).
+Updated 2026-12-21. Follow [AGENTS.md](AGENTS.md) and [SPEC.md](SPEC.md).
 
 ## Priorities
 
@@ -934,6 +934,113 @@ without changing independent or formal verdicts.
   Validated (`20261213-0905-rv14-install-budget-physical`): normal 07E7 UF2
   c08437f5 returned INSTALL 6A80 after 5,458 ms, then passed ordinary INSTALL,
   applet APDUs and cleanup. All 20 mocked oracle controls pass. Awaiting review.
+
+### Untracked findings (audit of December 9–21 reviews, 2026-12-21)
+
+A read-only audit at `5d69136c` found these daily-review findings with no
+fix and no tracking entry. Report references: `YYYY-MM-DD #N` in
+[docs/reviews/daily](docs/reviews/daily/). Medium first. Each fix needs a
+requirement ID and a failing regression first (AGENTS.md security rules).
+
+- [ ] **DR-20-SSD-MODULE-AID · 2026-12-20 #3 · Medium · INV-08 / GP.**
+  `cap_load_aid_in_use` (`src/cap_load.cpp:1394-1401`) checks reserved AIDs,
+  packages and instances only, so an SSD can take the AID of a loaded but
+  uninstantiated executable module. Add the module check and a module-AID
+  collision regression.
+- [ ] **DR-16-AID-REVERSE · 2026-12-16 M1, 2026-12-17 #4 · Medium.**
+  The reverse-direction package/module/instance AID admission checks are
+  disclosed as a known limit in `RELEASE_NOTES_v0.4.md` but have no work item.
+  Implement one shared admission check plus the reverse-direction tests.
+- [ ] **DR-14-OWNERPIN-VALIDATED · 2026-12-14 #2 · Medium · INV-07.**
+  Native `OwnerPIN.isValidated` (`choupi/src/native_owner_pin.cpp:101-107`)
+  reads the field directly, so a subclass override of the protected API
+  method `getValidatedFlag()` is ignored. The code comment calls it "not an
+  API method". Restore virtual dispatch and add a subclass regression.
+- [ ] **DR-16-NEG-ORACLES · 2026-12-16 M3 · Medium · INV-27.**
+  `descriptor_duplicate_class_ref_vpcd_test.py:28` accepts `6F00`/`6581`/`6985`
+  and `static_offset_vpcd_test.py:174` accepts `6310`/`6F00`. Require `6A80`.
+- [ ] **DR-16-DESCRIPTOR-CONTROL · 2026-12-16 M4 · Medium · INV-27.**
+  `tools/test-static-offset-physical:141` loads the valid library with plain
+  `gp --load`, which drops the Descriptor. Load it with the Descriptor-keeping
+  loader or `RawLoadCodeProbe`.
+- [ ] **DR-20-SSD-DELETE-COMMIT · 2026-12-20 #1 (residual) · INV-14 / GP-05.**
+  `daa2275d` refuses DELETE of a Mandated-DAP SSD (6985), removing the
+  fail-open. For other SSDs a failed DELETE commit still leaves RAM and flash
+  disagreeing (`gp_security_domain.hpp:231-234`). Add the injected
+  commit-failure regression and restore or fail closed.
+- [ ] **DR-20-GP-FUZZ · 2026-12-20 #5 · Medium.** The DAP/PUT KEY/SD record
+  fuzzing exists only as review evidence
+  (`docs/reviews/security_v0.4.1_20261220_evidence/dap/fuzz_dap.cpp`). Add a
+  maintained fuzz target, FN-DSA public-key and signature decoder fuzzing, and
+  malformed-command-then-valid-APDU recovery cases for the new GP commands.
+- [ ] **DR-20-SD-PERSIST · 2026-12-20 #6 · Medium · INV-14.** No SD
+  create/delete commit-failure or tear regression, no physical
+  reset/reconnect persistence run, and E4/E6 `sync_bytes`/`journal_bytes`
+  still mix SD and package work. The security review also notes no SD tear hook.
+- [ ] **DR-20-PQC-UPDATE-LEN · 2026-12-20 #7 · Low.** `native_pqc.cpp:1301`
+  returns silently for `length < 0`; sibling paths throw. Reject negative
+  lengths and add regressions.
+- [ ] **DR-20-SD-KEY-WIPE · 2026-12-20 #9 · Low · SEC.** SCP03 key material in
+  `gp_security_domain.hpp` (`raw`, `scratch`) and `SecurityDomainRecord` locals
+  in `scp03.cpp` are not wiped. Add scope wipes; avoid loading the keyset for
+  key-version GET DATA.
+- [ ] **DR-14-NATIVE-PRECEDENCE · 2026-12-14 #4 · Low · INV-07.** Argument
+  conversion runs before the OneShot open check (`native_oneshot.cpp:335,378`)
+  and before the `Applet.register` length check (`jni.cpp:2706-2712`). Fix the
+  exception precedence; test closed+null and null+bad-length.
+- [ ] **DR-14-SENSITIVE-OWNER · 2026-12-14 #1 · Low · disposition needed.**
+  Short and boolean SensitiveResult fields are static (`context.hpp:119-122`),
+  so the finding likely does not reproduce for them. The object result is
+  tagged with the receiver's package. Record a disposition and add a direct
+  foreign `doFinal`/`verify` test.
+- [ ] **DR-15-FILL-METRICS · 2026-12-15 #1 · Low · INV-14.** Measure
+  `sync_bytes`/`journal_bytes` for native atomic and non-atomic persistent
+  fills in a profiling build (`progress.md:49747` says not measured). Also
+  measure or record an external request for DR10-NESTED-SETTLE and
+  DR10-LEGACY-FOREIGN-MIGRATION, whose exemption 2026-12-14 #6 rejected.
+- [ ] **DR-TEST-ONE-LINERS · Low.**
+  - 2026-12-13 #9: `tools/test-asymm-crypto-pcsc` calls `physical_identity`
+    (line 61) before `pcsc_refresh_if_reader_missing` (line 67); swap and add
+    the mocked ordering test.
+  - 2026-12-14 #5: `tests/integration/sio_cross_aid_vpcd_test.py:2186`
+    prints a hard-coded `pass=7`; derive the count.
+  - 2026-12-15 #2: `tests/integration/jcsystem_transaction_applet_test.py:56`
+    uses `range(1, 208)`, so case 208 is not selectable.
+- [ ] **DR-16-CAP-SELECTOR · 2026-12-16 L2 · Low.**
+  `tools/templates/maxcrypto-windows-run.ps1.in:30` falls back to jc32 for any
+  value other than `jc305`; reject unknown values before flashing. The AGENTS.md
+  fixture key was corrected to `jcalgtest.cap` (user decision 2026-12-21).
+- [ ] **DR-RELEASE-NOTES · Low · documentation.**
+  - Done 2026-12-21 (user decision: keep pass, add note): 2026-12-17 #8 and
+    2026-12-16 L1. `RELEASE_NOTES_v0.4.md:36` now cites the RTK3-G01 review
+    and the 2026-12-15 pass decision for `36aa6d5a` (not re-made for
+    `fd15bd31`); `requirements.yaml` SEC_INV_001/002 have an agent note that
+    the C12R2 R3 review is committed. Status unchanged.
+  - 2026-12-14 #3: `RELEASE_NOTES_v0.4.md:33` says only objects the caller
+    "does not own" are refused; foreign engines also reject caller-owned keys.
+  - 2026-12-17 #6: the Windows notes (line 44) omit that the `jcmathlib` mode
+    loads `jcmathlib-unit_tests.cap`.
+  - 2026-12-16 M6: neither C12-05 test logs the fixture key or CAP SHA-256;
+    no pinned-fixture red run.
+- [ ] **DR-RECORDS · Low · evidence records.**
+  - 2026-12-20 #10: `.agent/HANDOFF.md` says the SPEC amendment is
+    uncommitted; it is `ad7340d5`.
+  - 2026-12-20 #11, 2026-12-19 #12: disclose `ad7340d5` and `ea02865c` as
+    trailer exceptions (do not rewrite history).
+  - 2026-12-19 #10: BOOTSEL wording in
+    `docs/architecture_review_mythos52_20261216_opusreview.md:80`.
+  - 2026-12-19 #9: `tools/extract-progress-analysis.py` drops Codex labels
+    and upgrades Kimi labels; fix and regenerate.
+  - Uncorrected provenance: 2026-12-14 #7 (`cde142c1` record,
+    `progress.md:49666-49676`), 2026-12-15 #4 (malformed-Export "clean"
+    worktree), 2026-12-12 #8 (four records without the exact reader name).
+  - Mark 2026-12-13 #2, #3, #6 and #8 reviewed: the 2026-12-14 review accepted them.
+- [ ] **DR-STEP-METADATA · 2026-12-12 #10 and later · process.** 148 of 590
+  commits since `174324ed` fail `tools/check-step-metadata`, including
+  claim-only and documentation commits. Enforce it (for example a commit hook)
+  and avoid status-only claim commits.
+- [ ] **DR-MINOR-COVERAGE · Low.** No GCM-only profile build (2026-12-11 #4);
+  the bounded FN-DSA feature path has not been rerun with `run-features.ps1` on Windows (2026-12-21 #2).
 
 ## Open review acceptance
 
