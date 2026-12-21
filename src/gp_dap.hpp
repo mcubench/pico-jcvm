@@ -247,6 +247,8 @@ constexpr uint8_t kSdPersonalized = 0x0f;
 constexpr size_t kSdKeysetLength = 1 + 3 * 16;
 
 struct SecurityDomainRecord {
+  ~SecurityDomainRecord() { mbedtls_platform_zeroize(keyset, sizeof(keyset)); }
+
   uint8_t aid_length;
   uint8_t aid[16];
   Privileges privileges;

@@ -52159,3 +52159,11 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Model: `GPT-6`
 - Validation: The shared images() helper for VPCD and physical runs logged jcalgtest.cap.1.8.6-jc32 SHA-256 5f19662dfa8c1941299423a6c4dcac44c931bb7c29e631d07abc82647b816f8f, matching sha256sum, pair (4,7). VPCD passed before logging was added. The retry logged the hash but the shared PC binary was unavailable during rebuild. Per Dec 16 M6, limit red evidence to the workspace CAP. No pinned red run.
 - Scope: offline checks only. Physical and Windows campaigns were not run for this step.
+
+## 2026-12-21 Wipe SD keysets on scope exit and read only version metadata for GET DATA
+
+- Step-Id: `20261221-1025-dr-20-sd-key-wipe`
+- Task: `DR-20-SD-KEY-WIPE`
+- Model: GPT-6
+- Validation: CRY-12 full-read assertion failed before the change. ASAN_OPTIONS=detect_leaks=0 tools/test-scp03-keys passed 121 and tools/test-gp-dap passed 443. GET DATA checks SD record length and format version, while authentication still performs full validation.
+- Decision: ARM validation and independent judgment pending.

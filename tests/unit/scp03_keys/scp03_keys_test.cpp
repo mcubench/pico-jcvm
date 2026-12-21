@@ -23,6 +23,7 @@ int passes = 0;
 int failures = 0;
 bool fail_writes = false;
 bool fail_commits = false;
+unsigned full_record_reads = 0;
 // REV6-B7: fs_write succeeds this many times, then fails (-1 = never fails).
 int writes_until_failure = -1;
 int failure_counter_writes = 0;
@@ -102,6 +103,7 @@ uint8_t fs_length(const uint8_t *tag, uint8_t taglen, uint32_t *length) {
   return FS_STATUS_OK;
 }
 uint8_t fs_read(const uint8_t *tag, uint8_t taglen, uint8_t *data, uint32_t length) {
+  ++full_record_reads;
   auto it = store.find(key(tag, taglen));
   if (it == store.end() || it->second.size() != length) return FS_STATUS_NO_SUCH_TAG;
   std::copy(it->second.begin(), it->second.end(), data);
@@ -622,8 +624,10 @@ int main() {
           "SD PUT KEY leaves the ISD keyset and marker alone");
     check(get_sd(1, record) && record.keyset[0] == 0x00 && record.lifecycle == 0x07,
           "SD PUT KEY leaves the other SD alone");
+    full_record_reads = 0;
     check(Scp03Session::keyVersion(0) == 0x05 && Scp03Session::keyVersion() == 0x00,
           "SD key version follows the SD record, the ISD stays at 0");
+    check(full_record_reads == 0, "CRY-12: key version reads no full record");
     std::array<uint8_t, 16> new_enc_mac{};
     Scp03Session again;
     check(!authenticate(again, true, 0x01, nullptr, 0), "SD: old default key refused after PUT KEY");

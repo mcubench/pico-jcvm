@@ -983,6 +983,7 @@ requirement ID and a failing regression first (AGENTS.md security rules).
   returns silently for `length < 0`; sibling paths throw. Reject negative
   lengths and add regressions.
 - [ ] **DR-20-SD-KEY-WIPE · 2026-12-20 #9 · Low · SEC.** SCP03 key material in
+  Implementation evidence in progress.md (20261221-1025-dr-20-sd-key-wipe). Independent review pending.
   `gp_security_domain.hpp` (`raw`, `scratch`) and `SecurityDomainRecord` locals
   in `scp03.cpp` are not wiped. Add scope wipes; avoid loading the keyset for
   key-version GET DATA.

@@ -295,7 +295,6 @@ bool Scp03Session::loadDomainKeyset(uint8_t keyset[kKeysetLength]) const noexcep
     return false;
   }
   std::memcpy(keyset, record.keyset, kKeysetLength);
-  mbedtls_platform_zeroize(&record, sizeof(record));
   return true;
 }
 
@@ -310,7 +309,6 @@ uint16_t Scp03Session::domainAuthFailures() const noexcept {
     return UINT16_MAX;
   }
   const uint8_t legacy = record.auth_failures;
-  mbedtls_platform_zeroize(&record, sizeof(record));
   uint16_t failures = 0;
   return gp::sd_load_auth_failures(static_cast<uint8_t>(domain_slot_), legacy,
                                    failures)
@@ -623,12 +621,18 @@ void Scp03Session::wrapResponse(uint8_t *response, size_t &response_length,
 
 uint8_t Scp03Session::keyVersion(int8_t domain_slot) noexcept {
   if (domain_slot != kIsdDomain) {
-    gp::SecurityDomainRecord record;
-    return domain_slot >= 0 &&
-                   gp::sd_load_slot(static_cast<uint8_t>(domain_slot), record) ==
-                       gp::SdLookup::Found
-               ? record.keyset[0]
-               : 0x00;
+    if (domain_slot < 0 || static_cast<size_t>(domain_slot) >= gp::kMaxSecurityDomains)
+      return 0x00;
+    const auto tag = gp::sd_tag(static_cast<uint8_t>(domain_slot));
+    uint32_t length = 0;
+    uint8_t version = 0;
+    if (fs_length(tag.bytes, sizeof(tag.bytes), &length) != FS_STATUS_OK ||
+        length != gp::kSdRecordLength ||
+        fs_read_1b_at(tag.bytes, sizeof(tag.bytes), 0, &version) != FS_STATUS_OK ||
+        version != gp::kSdRecordVersion ||
+        fs_read_1b_at(tag.bytes, sizeof(tag.bytes), gp::kSdKeysetOffset,
+                      &version) != FS_STATUS_OK) return 0x00;
+    return version;
   }
   uint8_t version = 0;
   // A malformed record reads as the default version; INITIALIZE UPDATE still

@@ -48,6 +48,7 @@ inline SdLookup sd_load_slot(uint8_t slot, SecurityDomainRecord &record) noexcep
   const uint8_t status = fs_length(tag.bytes, sizeof(tag.bytes), &length);
   if (status == FS_STATUS_NO_SUCH_TAG) return SdLookup::Absent;
   uint8_t raw[kSdRecordLength];
+  jcvm::SensitiveBytesGuard raw_wipe(raw, sizeof(raw));
   if (status != FS_STATUS_OK || length != sizeof(raw) ||
       fs_read(tag.bytes, sizeof(tag.bytes), raw, sizeof(raw)) != FS_STATUS_OK ||
       !sd_record_decode(raw, sizeof(raw), record)) {
@@ -108,7 +109,9 @@ inline bool sd_erase_auth_failures(uint8_t slot) noexcept {
 inline uint8_t sd_store_slot_status(uint8_t slot,
                                     const SecurityDomainRecord &record) noexcept {
   uint8_t raw[kSdRecordLength];
+  jcvm::SensitiveBytesGuard raw_wipe(raw, sizeof(raw));
   uint8_t scratch[kSdRecordLength];
+  jcvm::SensitiveBytesGuard scratch_wipe(scratch, sizeof(scratch));
   sd_record_encode(record, raw);
   const SdTag tag = sd_tag(slot);
   return fs_write_committed(tag.bytes, sizeof(tag.bytes), raw, sizeof(raw),
