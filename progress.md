@@ -52143,3 +52143,11 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Model: `GPT-6`
 - Validation: python3 tests/unit/windows_cap_selector_test.py failed before the guard and passed afterward. Static template check only because PowerShell is unavailable.
 - Scope: offline checks only. Physical and Windows campaigns were not run for this step.
+
+## 2026-12-21 Exercise Security Domain creation and deletion across journal tears
+
+- Step-Id: `20261221-1024-dr-20-sd-persist`
+- Task: `DR-20-SD-PERSIST`
+- Model: GPT-6
+- Validation: tools/test-rp2350-fs-overlay passed (build/dr-sd2.log), including injected commit failure, sync and reboot, then 256 mutation cuts per SD operation. CHOUPI:FS_APDU profiling against a seeded snapshot measured E6 sync_bytes=0 journal_bytes=256 and E4 sync_bytes=0 journal_bytes=256. An earlier unseeded first-snapshot attempt failed (build/dr-sd.log), outside this journal test. Physical reconnect pending.
+- Decision: ARM validation and independent judgment pending.

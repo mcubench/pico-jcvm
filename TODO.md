@@ -975,6 +975,7 @@ requirement ID and a failing regression first (AGENTS.md security rules).
   maintained fuzz target, FN-DSA public-key and signature decoder fuzzing, and
   malformed-command-then-valid-APDU recovery cases for the new GP commands.
 - [ ] **DR-20-SD-PERSIST · 2026-12-20 #6 · Medium · INV-14.** No SD
+  Implementation evidence in progress.md (20261221-1024-dr-20-sd-persist). Independent review pending.
   create/delete commit-failure or tear regression, no physical
   reset/reconnect persistence run, and E4/E6 `sync_bytes`/`journal_bytes`
   still mix SD and package work. The security review also notes no SD tear hook.

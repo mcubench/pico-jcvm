@@ -5161,6 +5161,55 @@ int main(const int argc, char **argv) {
     expect(ok, "deletion_compaction_commits_erasures_without_snapshot");
   }
 
+  // GP-05: replay each flash mutation of an isolated E6/E4 SD record commit.
+  for (bool deleting : {false, true}) {
+    constexpr uint8_t aid[] = {0xa0, 0, 0, 1, 0x51, 0x53, 0x44, 1};
+    const auto create = [&] { return gp::sd_create(aid, sizeof(aid), {0x80, 0, 0}); };
+    const auto change = [&] {
+      return deleting ? gp::sd_delete(aid, sizeof(aid)) : create();
+    };
+    const auto state = [&] {
+      gp::SecurityDomainRecord record{};
+      const auto lookup = gp::sd_load_slot(0, record);
+      if (lookup == gp::SdLookup::Absent) return 0;
+      if (lookup != gp::SdLookup::Found || record.aid_length != sizeof(aid) ||
+          std::memcmp(record.aid, aid, sizeof(aid)) || record.privileges[0] != 0x80 ||
+          std::memcmp(record.keyset + 1, gp::kSdDefaultKey, 16)) return -1;
+      return 1;
+    };
+    fake_flash.fill(0xff);
+    reset_flash_failure();
+    constexpr uint8_t seed[] = {0xf2, 0x60, 0x01};
+    bool ok = fs_init() == 0 && fs_write(seed, sizeof(seed), aid, sizeof(aid)) == 0 &&
+              fs_sync() == 0 && (!deleting || create() == 0x9000);
+    const auto base = fake_flash;
+    reset_flash_failure();
+    choupi_fs_take_apdu_stats(nullptr);
+    ok = ok && change() == 0x9000;
+    ChoupiFsApduStats stats{};
+    choupi_fs_take_apdu_stats(&stats);
+    const size_t mutations = flash_mutation_count;
+    std::printf("CHOUPI:FS_APDU SD %s sync_bytes=%u journal_bytes=%u mutations=%zu\n",
+                deleting ? "E4" : "E6", unsigned(stats.sync_bytes),
+                unsigned(stats.journal_bytes), mutations);
+    ok = ok && mutations > 0 && fs_init() == 0 && state() == !deleting;
+    fake_flash = base;
+    ok = ok && fs_init() == 0;
+    rp2350_fs_test_fail_next_sync();
+    ok = ok && change() == 0x6581 && state() == deleting &&
+         fs_sync() == 0 && fs_init() == 0 && state() == deleting;
+    for (size_t cut = 0; ok && cut < mutations; ++cut) {
+      fake_flash = base;
+      ok = fs_init() == 0;
+      reset_flash_failure(cut);
+      const auto status = change();
+      reset_flash_failure();
+      ok = ok && status == 0x6581 && fs_init() == 0 && state() >= 0;
+    }
+    expect(ok, deleting ? "sd_delete_failure_and_every_cut"
+                        : "sd_create_failure_and_every_cut");
+  }
+
   // fs_commit_tag makes one record durable at once, even while a Java Card
   // transaction defers every other change (OwnerPIN try counter).
   {
