@@ -52206,3 +52206,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: All INV03-REVIEW-20261221 findings (D1-D6) are closed. `PCSC-DROP-LAYOUT-20261221` in that section is a separate hardware observation and still open. No persistence change.
 - Decision: CAP-11 stays `partial` (G8). SEC_INV_003 stays `partial` (MPU/XN, G8).
 - Artifacts/logs: `TODO.md` INV03-REVIEW-20261221; `security/requirements.yaml` CAP-11 and SEC_INV_003 evidence.
+
+## 2026-12-21 INV-03 final physical acceptance on an empty-card image (45 min)
+
+- Step-Id: `20261221-2000-inv03-final-acceptance`
+- Task: INV03-NATIVE-ONLY acceptance checklist (`docs/plan_onlynative_inv03_20261220.md`)
+- When: '2026-12-21 14:50' - '2026-12-21 15:35'
+- Model: `Claude Opus 5.5`
+- Change: Plan acceptance checklist ticked with evidence references; HANDOFF token line updated.
+- Validation: Final tree `600f8b07`: `./tools/build arm --profile max_crypto` warning-free, `BUILD:PROVENANCE mode=normal`, `ROM_NATIVE_CHECK:PASS`, firmware UF2 `889034485db7ad2193ad8235024112acf9a2ecf8315ad62c3cb6886b4da47b6b`. Size against Phase 0: binary 756,068 B (+8,224), text 760,136 (+8,224), bss 358,144 (unchanged). `tools/package-empty-card-uf2` produced `994efb0dc8b388ffaea5b7ab83a23b02074e133fbe7733909f732396786579eb` (storage 0x10100000-0x101FFFFF empty).
+- Hardware: F42D (`F42DD9D07D6D2B07`, reader `... (F42DD9D07D6D2B07) 01 00`, no campaign running). `tools/flash --chipid` `FLASH:PASS` with the empty-card image; boot showed 8 `TEST:PASS choupi_runtime`, no FAIL or FAULT. Unchanged clients and CAPs: `test-rmi-arrays-physical` cleanup PASS; `test-symm-crypto-pcsc` 2208/0 twice with `PCSC:CLEANUP_PASS` (no PCSC-DROP-LAYOUT recurrence on this image); `test-pqc-pcsc` 1350/0, `PHYSICAL:CLEANUP_PASS`. Logs: `artifacts/logs/inv03-final-acceptance-20261221/` (local).
+- Result: All plan acceptance items are met; full campaigns are replaced by recorded runs (user decision) and the power-removal waiver stands (user decision). Still open, outside the plan: PCSC-DROP-LAYOUT-20261221, non-reproducible UF2 hashes, and CAP-11/SEC_INV_003 partial for G8 and MPU/XN.
+- No persistence change.

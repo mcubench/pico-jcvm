@@ -260,25 +260,43 @@ CardRemoteObject) and `eb9f227d` (RMIService).
 
 ## Acceptance checklist
 
-- [ ] No built-in Java implementation bodies, Java providers or adapters,
+- [x] No built-in Java implementation bodies, Java providers or adapters,
       unresolved bindings or unexpected ROM bytecode in any supported profile.
-- [ ] Existing CAP linkage, method tokens, field layouts and persistent
+      *All 8 profiles: `rom_java_bodies=0`, unresolved 0, unexpected 0; the
+      gate fails on any body (`92409a35`, hardened through `56d39b06`).*
+- [x] Existing CAP linkage, method tokens, field layouts and persistent
       objects remain compatible. Installed applet bytecode still executes.
-- [ ] No supported algorithm lost or falsely advertised. Native cryptography
+      *`GPSystem` keeps token 12 (`e0feacb0`); development cycles preserved
+      installed storage and `choupi_runtime` passed; unchanged CAPs install.*
+- [x] No supported algorithm lost or falsely advertised. Native cryptography
       meets INV-04 and all relevant hardware known-answer tests pass.
-- [ ] All supported ARM profiles build within INV-28 limits. Record firmware
+      *Final image: symmetric 2208/0 (incl. boot-KAT factories) twice, PQC
+      1350/0 (`20261221-2000-inv03-final-acceptance`).*
+- [x] All supported ARM profiles build within INV-28 limits. Record firmware
       size, ROM size, RAM and heap changes against Phase 0.
-- [ ] PC regression and security suites pass. Preserve existing tests and
+      *max_crypto binary 756,068 B (+8,224), text 760,136 (+8,224), bss
+      358,144 (unchanged); all profiles warning-free (progress.md).*
+- [x] PC regression and security suites pass. Preserve existing tests and
       distinguish pre-existing failures from migration regressions.
-- [ ] Verify pinned fixtures and complete physical acceptance under INV-26/27
+      *Unit tier 50/50; VPCD tier 41 pass, 1 pre-existing
+      (`gp-state-matrix-vpcd`), 16 need a test-hooks build.*
+- [x] Verify pinned fixtures and complete physical acceptance under INV-26/27
       on identified normal empty-card images using unchanged clients and CAPs.
       Include the relevant JCAlgTest, PQC and extension campaigns.
-- [ ] Record persistence measurements and normal-image acceptance evidence
+      *`FIXTURES:PASS`; F42D empty-card image `994efb0d…79eb` (firmware UF2
+      `88903448…7b6b`). Full campaigns replaced by recorded runs (user
+      decision 2026-12-21).*
+- [x] Record persistence measurements and normal-image acceptance evidence
       wherever required. Obtain independent review for security judgments.
-- [ ] Record evidence in `security/requirements.yaml` and run
+      *No persistence change. Independent review `4544be94` through
+      `600f8b07`: findings D1-D6 closed.*
+- [x] Record evidence in `security/requirements.yaml` and run
       `tools/security-requirements check` and `dashboard`.
-- [ ] Ask the user whether the firmware changes reopen the real
+      *CAP-11, SEC_INV_003 evidence recorded; check 0 errors; statuses set
+      by the reviewer (partial for G8 and MPU/XN only, outside this plan).*
+- [x] Ask the user whether the firmware changes reopen the real
       power-removal test for the new release candidate.
+      *User 2026-12-21: no, keep the waiver.*
 
 ## Coordination and later work
 
