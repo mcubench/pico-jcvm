@@ -52151,3 +52151,11 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Model: GPT-6
 - Validation: tools/test-rp2350-fs-overlay passed (build/dr-sd2.log), including injected commit failure, sync and reboot, then 256 mutation cuts per SD operation. CHOUPI:FS_APDU profiling against a seeded snapshot measured E6 sync_bytes=0 journal_bytes=256 and E4 sync_bytes=0 journal_bytes=256. An earlier unseeded first-snapshot attempt failed (build/dr-sd.log), outside this journal test. Physical reconnect pending.
 - Decision: ARM validation and independent judgment pending.
+
+## 2026-12-21 Clarify externalAccess and Windows limits and identify C12-05 inputs
+
+- Step-Id: `20261221-1024-dr-release-notes`
+- Task: `DR-RELEASE-NOTES`
+- Model: `GPT-6`
+- Validation: The shared images() helper for VPCD and physical runs logged jcalgtest.cap.1.8.6-jc32 SHA-256 5f19662dfa8c1941299423a6c4dcac44c931bb7c29e631d07abc82647b816f8f, matching sha256sum, pair (4,7). VPCD passed before logging was added. The retry logged the hash but the shared PC binary was unavailable during rebuild. Per Dec 16 M6, limit red evidence to the workspace CAP. No pinned red run.
+- Scope: offline checks only. Physical and Windows campaigns were not run for this step.

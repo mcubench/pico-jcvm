@@ -1012,7 +1012,7 @@ requirement ID and a failing regression first (AGENTS.md security rules).
   `tools/templates/maxcrypto-windows-run.ps1.in:30` falls back to jc32 for any
   value other than `jc305`; reject unknown values before flashing. The AGENTS.md
   fixture key was corrected to `jcalgtest.cap` (user decision 2026-12-21).
-- [ ] **DR-RELEASE-NOTES · Low · documentation.**
+- [x] **DR-RELEASE-NOTES · Low · documentation.**
   - Done 2026-12-21 (user decision: keep pass, add note): 2026-12-17 #8 and
     2026-12-16 L1. `RELEASE_NOTES_v0.4.md:36` now cites the RTK3-G01 review
     and the 2026-12-15 pass decision for `36aa6d5a` (not re-made for
