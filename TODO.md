@@ -1235,7 +1235,12 @@ the reviewer.
   `test-rom-native-check-negative` passes 10/10, including the D1 case.
   Residual follow-up: `bc_return.cpp` still treats the ROM base as
   ambiguous (`0xff`), so the declared-return check stays mostly skipped
-  for ROM methods; it could now use base 0. See also D4.* `choupi/javacard-sdk/rommask/src/main/java/pico/jcvm/rommask/jcaparser/jcaconverter/DescriptorComponentFromJCA.java:185-190`
+  for ROM methods; it could now use base 0. See also D4.* *Follow-up
+  checked in `20261221-1300-inv03-review-hardening`: not applicable.
+  `declaredReturn` (`bc_return.cpp:80-84`) returns Unknown for every
+  non-dynamic package before it reads the base, so ROM methods are outside
+  that check by design, and the base is its only reader. ROM base 0 is
+  enforced by the gate instead.* `choupi/javacard-sdk/rommask/src/main/java/pico/jcvm/rommask/jcaparser/jcaconverter/DescriptorComponentFromJCA.java:185-190`
   sets `offset_desc = Short.BYTES` and then overwrites it with
   `entries * Short.BYTES`, dropping the `constant_pool_count` u2. Every
   `method_descriptor_info.type_offset` and `constant_pool_types` value in
@@ -1287,7 +1292,16 @@ the reviewer.
   check). No memory-safety impact. Ask the user whether to accept the shift
   or restore three code-free public placeholders ahead of GPSystem.
 - [ ] **D3 (gate hardening, SEC_INV_003/CAP-11): `tools/rom_method_records.py`
-  trusts the Descriptor.** *Item (c) is done in `e0feacb0` and verified
+  trusts the Descriptor.** *Fix in `20261221-1300-inv03-review-hardening`,
+  awaiting reviewer verification: the reader now checks (a) that the
+  described methods tile the Method component, (b) the Descriptor interface
+  flag against the Class component, (d) that internal interface references
+  name interface records, (e) the trampoline return opcode against the
+  declared return type and that the trampoline's native (from the generated
+  dispatch table, `native_table`) belongs to the same package with the same
+  parameter and return types, and (f) that internal class references in
+  type descriptors name class records. `tools/test-rom-native-check-negative`
+  has one negative case for each (16/16).* *Item (c) is done in `e0feacb0` and verified
   (type offsets and `constant_pool_types` must name a `type_desc` start,
   with a negative case). Items (a), (b), (d) and (e) stay open, and so does
   (f): class references inside type descriptors are not checked (see D4).* `rom_method_check` (lines 96-170) classifies
@@ -1308,7 +1322,13 @@ the reviewer.
   record from the gate. Add (a) to (d) to the gate, with negative cases.
 - [ ] **D4 (CAP-11, latent; found 2026-12-21 in verification): ROM type
   descriptors encode some reference types as a bogus internal class
-  reference.** `DescriptorComponentFromJCA.java:915-926` covers a reference
+  reference.** *Fix in `20261221-1300-inv03-review-hardening`, awaiting
+  reviewer verification: a name the method's own descriptors do not list is
+  resolved from the package's other `.descriptor` entries, and the
+  generator throws when a name is neither external nor a class of the
+  package. The new check (f) reports exactly these 12 references on
+  `167c35c9…fd17` (`artifacts/logs/rom-type-descriptor-check-before-fix-20261221.log`)
+  and none on the fixed ROMs of all 8 profiles.* `DescriptorComponentFromJCA.java:915-926` covers a reference
   type that has no token and no matching `JCADescriptor`. It sums the sizes
   of all classes when the name is not found, so the `class_ref` equals the
   Class component size. Measured on the max_crypto ROM `167c35c9…fd17`:
@@ -1322,6 +1342,35 @@ the reviewer.
   effect. A future consumer would get an out-of-range class offset. Fix
   the generator (resolve the external token, or fail the build when a
   name is not found) and extend the gate (D3 f).
+- [ ] **D5 (CAP-11, latent; found 2026-12-21 by the D3 e check): ROM type
+  descriptors repeat a class reference.** *Fix in
+  `20261221-1300-inv03-review-hardening`, awaiting reviewer verification.*
+  `DescriptorComponentFromJCA.getMethodSignature` did not stop at the first
+  matching `.descriptor`, and a method lists one per use of a class, so a
+  method with two `Object` parameters encoded `6 8000 8000` for each. The
+  type descriptor then decodes as different types; for example,
+  `RuntimeBridge.copyPrimitiveArrayRangeAtomic`; the first run of the check
+  reported such trampolines in packages 00, 08 and 13 (output truncated, so
+  no total).
+  For shareable ROM interface methods this would misread the SIO signature
+  (fail-closed). The loop now stops at the first match.
+- [ ] **PCSC-DROP-LAYOUT-20261221 (hardware stability; open; cause
+  unknown).** On F42D, image `a7ab745e…51ab` failed the full
+  `test-symm-crypto-pcsc` 3 times out of 3. The run stopped after 1984,
+  158 and 1634 vectors with `SCARD_E_NOT_TRANSACTED` or a hang. Once the
+  token dropped off USB and re-enumerated, and the next PQC run could not
+  list the card. The serial log showed no `FAULT`. The card finished the
+  last AES-CBC command, and the host transmit hung. The image built from
+  the same tree without the 6-line `JC_Cap` constructor assignment
+  (`trigger.patch`, a value that nothing reads for ROM packages),
+  `82f2dc2d…1a6f`, passed 3 times out of 3. Both builds passed the
+  Wycheproof HMAC_SHA1 subset. The only difference is code layout, so
+  suspect a layout- or timing-sensitive defect (stack depth, an
+  uninitialized read, or a USB or CCID race), not INV-03 logic. Evidence:
+  `artifacts/logs/layout-sensitive-pcsc-drop-20261221/` (local). Next:
+  rebuild with `trigger.patch`, reproduce with a telemetry build and a
+  serial capture, and check the USB and CCID paths and the stack
+  high-water mark.
 - [x] **Doc nits** (resolved by `e0feacb0`: G2 wording and EXT_REQUESTS now say public; the negative test is 10/10 again). The SEC_INV_003 agent draft cites
   `test-rom-native-check-negative 10/10`; it is 9/9 since `92409a35`. The
   `.agent/EXT_REQUESTS.md` resolution says "package-private marker

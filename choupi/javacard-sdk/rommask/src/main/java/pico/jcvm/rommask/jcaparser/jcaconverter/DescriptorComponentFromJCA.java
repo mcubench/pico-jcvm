@@ -833,6 +833,32 @@ public class DescriptorComponentFromJCA extends DescriptorComponent implements C
     }
 
     /**
+     * External class descriptor for a class name from any method or constant
+     * pool entry of this package, or null.
+     */
+    private JCADescriptor findPackageDescriptor(String name) {
+        ArrayList<ArrayList<JCADescriptor>> lists = new ArrayList<>();
+        for (JCAObject object : jca.getClaz().getClasses()) {
+            for (JCAClassMethod method : object.getMethods()) {
+                lists.add(method.getDescriptors());
+                lists.add(method.getMethodSignature().getDescriptors());
+            }
+        }
+        if (jca.getConstantPool() != null) {
+            for (pico.jcvm.rommask.jcaparser.JCAConstantPoolEntry entry : jca.getConstantPool().getEntries()) {
+                lists.add(entry.getDescriptors());
+            }
+        }
+        for (ArrayList<JCADescriptor> list : lists) {
+            if (list == null) continue;
+            for (JCADescriptor descriptor : list) {
+                if (descriptor.getClassName().equals(name)) return descriptor;
+            }
+        }
+        return null;
+    }
+
+    /**
      * Get type descriptor from a method signature
      *
      * @param params      method parameters type
@@ -909,19 +935,41 @@ public class DescriptorComponentFromJCA extends DescriptorComponent implements C
                                 nibbles.add((byte) ((descriptor.getClassToken() >> 4) & 0x0F));
                                 nibbles.add((byte) (descriptor.getClassToken() & 0x0F));
                                 isFound = true;
+                                // A method lists one descriptor per use of the class;
+                                // write its reference once (review INV03-REVIEW-20261221).
+                                break;
                             }
                         }
 
                         if (!isFound) {
+                            // CAP-11 (review INV03-REVIEW-20261221 D4): a type the
+                            // method's own descriptors do not list may still be an
+                            // external class another member of the package describes.
+                            JCADescriptor external = this.findPackageDescriptor(reference_name);
+                            if (external != null) {
+                                byte package_token = (byte) (external.getPackageToken() | 0x80);
+                                nibbles.add((byte) ((package_token >> 4) & 0x0F));
+                                nibbles.add((byte) (package_token & 0x0F));
+                                nibbles.add((byte) ((external.getClassToken() >> 4) & 0x0F));
+                                nibbles.add((byte) (external.getClassToken() & 0x0F));
+                                break;
+                            }
                             short internal_class_ref_value = 0;
                             String name = type.getName();
                             int lastSlash = name.lastIndexOf("/");
                             String classname = name.substring(lastSlash + 1);
+                            boolean internal = false;
                             for (JCAObject object2 : jca.getClaz().getClasses()) {
                                 if (object2.getName().equals(classname)) {
+                                    internal = true;
                                     break;
                                 }
                                 internal_class_ref_value += object2.classSize();
+                            }
+                            if (!internal) {
+                                // Never emit an offset past the Class component.
+                                throw new IllegalStateException(
+                                        "unresolved class reference in type descriptor: " + name);
                             }
                             byte high = (byte) ((internal_class_ref_value >> 8) & 0x00FF);
                             byte low = (byte) (internal_class_ref_value & 0x00FF);

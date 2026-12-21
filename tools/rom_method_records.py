@@ -91,8 +91,79 @@ def rom_records(rom):
         position += length + 1  # CRC-8
 
 
-def rom_method_check(rom):
-    """Classify every ROM method from its bytes. Returns counts and errors."""
+def native_table(dispatch_header, rom_metadata_header):
+    """Native index -> (ROM package index, Java signature) from the generated
+    jni.hpp dispatch table and javacard-rom-metadata.h."""
+    package_indices = {}
+    for line in rom_metadata_header.splitlines():
+        if line.startswith("#define ROM_PACKAGE_INDEX_"):
+            name, value = line.split()[1:3]
+            package_indices[name[len("ROM_PACKAGE_INDEX_"):]] = int(value, 16)
+    labels, natives, current = {}, {}, None
+    for line in dispatch_header.splitlines():
+        words = line.split()
+        if line.startswith("#define ") and len(words) == 3 and words[2].startswith("0x"):
+            labels[words[1]] = int(words[2], 16)
+        elif words[:1] == ["case"] and words[1].rstrip(":") in labels:
+            current = labels[words[1].rstrip(":")]
+        elif "Calling the method " in line and current is not None:
+            name, descriptor = words[-1].split("(", 1)
+            package = name.rsplit(".", 2)[0]
+            natives[current] = (package_indices[package.replace("/", "_").upper()],
+                                "(" + descriptor)
+            current = None
+    return natives
+
+
+TYPE_NIBBLES = {"V": 1, "Z": 2, "B": 3, "S": 4, "I": 5}
+ARRAY_NIBBLES = {"Z": 0xA, "B": 0xB, "S": 0xC, "I": 0xD}
+
+
+def signature_kinds(signature):
+    """Type-descriptor kinds of a Java signature such as (Ljava.lang.Object;S)S,
+    class references left out."""
+    kinds, position, text = [], 0, signature.replace("(", "").replace(")", "")
+    while position < len(text):
+        array = text[position] == "["
+        position += array
+        char = text[position]
+        if char == "L":
+            position = text.index(";", position) + 1
+            kinds.append(0xE if array else 6)
+        else:
+            position += 1
+            kinds.append(ARRAY_NIBBLES[char] if array else TYPE_NIBBLES[char])
+    # the return type is written last in both forms
+    return kinds
+
+
+def type_kinds(types, offset):
+    """Kinds of the type descriptor at offset, and its internal class refs."""
+    count = types[offset]
+    nibbles = []
+    for byte in types[offset + 1:offset + 1 + (count + 1) // 2]:
+        nibbles += [byte >> 4, byte & 0x0F]
+    nibbles = nibbles[:count]
+    kinds, refs, position = [], [], 0
+    while position < len(nibbles):
+        kind = nibbles[position]
+        kinds.append(kind)
+        position += 1
+        if kind in (6, 0xE):
+            ref = nibbles[position:position + 4]
+            value = (ref[0] << 12) | (ref[1] << 8) | (ref[2] << 4) | ref[3]
+            if not ref[0] & 0x8:
+                refs.append(value)
+            position += 4
+    return kinds, refs
+
+
+def rom_method_check(rom, natives=None):
+    """Classify every ROM method from its bytes. Returns counts and errors.
+
+    natives, when given, maps each native index to (package index, signature)
+    from the generated dispatch table; each trampoline must then belong to a
+    method of that package with the same parameter and return types."""
     stubs, errors = Counter(), []
     counts = Counter()
     for tag, cap in rom_records(rom):
@@ -108,21 +179,31 @@ def rom_method_check(rom):
         if method is None or descriptor is None or pool is None:
             errors.append(f"package {package}: missing Method, Descriptor or ConstantPool")
             continue
+        classes = parts.get(6, b"")
         cursor = 1
         type_offsets = []
+        class_records = {}  # this_class_ref -> is interface
+        interface_refs = []
+        spans = []
+        stub_types = []
         for _ in range(descriptor[0]):
             record = descriptor[cursor:cursor + 9]
             if len(record) < 9:
                 errors.append(f"package {package}: descriptor class record overruns")
                 break
             this_ref = record[2:4]
+            if not record[2] & 0x80:
+                class_records[int.from_bytes(this_ref, "big")] = bool(record[1] & 0x40)
             interfaces = record[4]
             fields = int.from_bytes(record[5:7], "big")
             methods = int.from_bytes(record[7:9], "big")
             cursor += 9
             for index in range(interfaces):
-                if descriptor[cursor + 2 * index:cursor + 2 * index + 2] == this_ref:
+                ref = descriptor[cursor + 2 * index:cursor + 2 * index + 2]
+                if ref == this_ref:
                     errors.append(f"package {package} class {record[0]}: lists itself as an interface")
+                if not ref[0] & 0x80:
+                    interface_refs.append((f"package {package} class {record[0]}", int.from_bytes(ref, "big")))
             cursor += 2 * interfaces + 7 * fields
             for _ in range(methods):
                 entry = descriptor[cursor:cursor + 12]
@@ -145,6 +226,7 @@ def rom_method_check(rom):
                     continue
                 header = method[offset]
                 header_size = 4 if header & 0x80 else 2
+                spans.append((offset, header_size + bytecodes, label))
                 code = method[offset + header_size:offset + header_size + bytecodes]
                 if flags & 0x40:
                     if not header & 0x40 or bytecodes:
@@ -161,6 +243,7 @@ def rom_method_check(rom):
                     nargs, max_locals = method[offset + 1] >> 4, method[offset + 1] & 0x0F
                 native_index = stub_native_index(code, nargs, max_stack, max_locals)
                 if native_index is not None:
+                    stub_types.append((label, native_index, int.from_bytes(entry[4:6], "big"), code[-1]))
                     stubs[native_index] += 1
                     counts["native"] += 1
                     continue
@@ -195,4 +278,47 @@ def rom_method_check(rom):
                                              for o in pool_offsets if o != 0xFFFF]:
             if offset not in starts:
                 errors.append(f"{label}: type offset {offset} is not a type descriptor")
+        package_index = tag[1]
+        # (b) every internal class record is a Class-component record of the
+        # same kind (interface flag), and (d) internal interface references
+        # name interface records.
+        for ref, is_interface in class_records.items():
+            if ref >= len(classes) or bool(classes[ref] & 0x80) != is_interface:
+                errors.append(f"package {package}: class record {ref} disagrees with the Class component")
+        for label, ref in interface_refs:
+            if class_records.get(ref) is not True:
+                errors.append(f"{label}: interface reference {ref} is not an interface record")
+        # (f) internal class references in type descriptors name class records.
+        for start in sorted(starts):
+            for ref in type_kinds(types, start)[1]:
+                if ref not in class_records:
+                    errors.append(f"package {package}: type descriptor at {start} references class offset {ref}")
+        # (a) the described method_info records tile the Method component.
+        position = 1 + 8 * method[0]
+        for offset, size, label in sorted(spans):
+            if offset != position:
+                errors.append(f"{label}: Method component bytes {position}..{offset} are not a described method")
+            position = max(position, offset + size)
+        if position != len(method):
+            errors.append(f"package {package}: Method component tail {position}..{len(method)} is not described")
+        # (e) each trampoline belongs to a native of this package with the
+        # same parameter and return types.
+        for label, index, type_offset, return_opcode in stub_types:
+            if type_offset in starts:
+                declared = type_kinds(types, type_offset)[0][-1]
+                expected = (0x7A if declared == 1 else 0x78 if declared in (2, 3, 4)
+                            else 0x79 if declared == 5 else 0x77)
+                if return_opcode != expected:
+                    errors.append(f"{label}: trampoline return 0x{return_opcode:02x} "
+                                  f"does not match the declared return type")
+            if natives is None:
+                continue
+            native = natives.get(index)
+            if native is None:
+                continue  # reported as out of range by the caller
+            native_package, signature = native
+            if native_package != package_index:
+                errors.append(f"{label}: trampoline {index} belongs to package {native_package}")
+            elif type_offset in starts and type_kinds(types, type_offset)[0] != signature_kinds(signature):
+                errors.append(f"{label}: trampoline {index} signature {signature} differs from the method")
     return counts, stubs, errors

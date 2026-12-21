@@ -10,7 +10,7 @@ import re
 import subprocess
 from tempfile import TemporaryDirectory
 
-from rom_method_records import rom_method_check
+from rom_method_records import native_table, rom_method_check
 
 repo = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser(description=__doc__)
@@ -139,7 +139,11 @@ if args.check:
         if entry["status"] == "removed" and key in all_jca:
             errors.append("manifest lists removed but method still present: " + " | ".join(key))
     # Independent check of the linked ROM method records (Phase 10).
-    rom_counts, rom_stubs, rom_errors = rom_method_check(generated_rom)
+    natives = native_table(header.decode(),
+                           (build / "javacard-support/javacard-rom-metadata.h").read_text())
+    rom_counts, rom_stubs, rom_errors = rom_method_check(generated_rom, natives)
+    if len(natives) != cases:
+        errors.append(f"dispatch table maps {len(natives)} of {cases} native indices")
     errors += ["ROM record: " + error for error in rom_errors]
     unresolved = sorted(set(range(cases)) - set(rom_stubs))
     stray = sorted(index for index in rom_stubs if index >= cases or rom_stubs[index] > 1)

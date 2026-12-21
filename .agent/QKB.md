@@ -50,6 +50,15 @@ Historical tokens: `8E464F4E2BBC0A19`, `D92E743D5F640C0F`,
 - For a response stall, correlate applet return, filesystem sync, pending
   response, IN submit/completion and USB/PC/SC state. A stale time-extension
   retry once left IN idle with a pending response.
+- An interrupted `test-symm-crypto-pcsc` (`SCARD_E_NOT_TRANSACTED`,
+  `PCSC:CLEANUP_FAIL`) leaves its probe (`A00000015100020101`,
+  `A000000151000201`) installed, and the next run refuses with "probe AID
+  is already present". Viable solution (2026-12-21, F42D): list the card,
+  then use the same GPPro command as the test's cleanup, `--delete` the
+  applet and then the package, and list again. Before blaming a firmware
+  change, A/B the image: PCSC-DROP-LAYOUT-20261221 in TODO reproduced 3
+  times out of 3 with a change nothing reads, and passed 3 times out of 3
+  without it.
 
 ## Campaigns and VPCD
 

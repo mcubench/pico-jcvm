@@ -52114,3 +52114,24 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: D1 and D2 are fixed and verified. D3 is partly done. D4 is new: 12 ROM type-descriptor reference types carry `class_ref` equal to the Class component size (`DescriptorComponentFromJCA.java:915-926`), with no current VM consumer. No persistence change.
 - Decision: CAP-11 and SEC_INV_003 stay `partial`, pending D3 (a, b, d, e, f) and D4, plus the earlier MPU/XN and G8 gaps.
 - Artifacts/logs: `TODO.md` INV03-REVIEW-20261221; `security/requirements.yaml` CAP-11 and SEC_INV_003 evidence.
+
+## 2026-12-21 INV-03 review hardening: gate checks D3, generator fixes D4 and D5 (150 min)
+
+- Step-Id: `20261221-1300-inv03-review-hardening`
+- Task: INV03-NATIVE-ONLY acceptance, TODO INV03-REVIEW-20261221 (verification `20261221-1100-inv03-review-verification`)
+- When: '2026-12-21 10:20' - '2026-12-21 12:50'
+- Model: `Claude Opus 5.5`
+- Change:
+  - D3: `tools/rom_method_records.py` now checks (a) that the described methods tile the Method component, (b) the Descriptor interface flag against the Class component, (d) that internal interface references name interface records, (e) the trampoline return opcode against the declared return type and that each trampoline's native (`native_table`, parsed from the generated `jni.hpp` and `javacard-rom-metadata.h`) belongs to the same package with the same parameter and return types, and (f) that type-descriptor class references name class records. `tools/rom-api-inventory.py` passes the native table. `tools/test-rom-native-check-negative` gains one case per check (16/16).
+  - D4: the generator resolves a type the method does not list from the package's other `.descriptor` entries, and fails the build when a name is neither external nor a class of the package. Check (f) reported exactly the reviewer's 12 references on the pre-fix ROM `167c35c9…fd17` (`artifacts/logs/rom-type-descriptor-check-before-fix-20261221.log`) and none afterwards.
+  - D5 (new, found by check e): the generator wrote a class reference once per `.descriptor` line instead of once, so methods with two parameters of the same class had malformed type descriptors (for example `RuntimeBridge.copyPrimitiveArrayRangeAtomic`); it now stops at the first match.
+  - The reviewer's D1 residual (ROM declared-return base) does not apply: `declaredReturn` skips non-dynamic packages before it reads the base. A loader change that set base 0 for ROM was reverted (see the hardware notes).
+- Validation: All 8 ARM profiles warning-free and `ROM_NATIVE_CHECK:PASS` with every new check (`rom_java_bodies=0`, 517 trampolines, minimal 497); the profile loop ran with the reverted, unread loader assignment, and max_crypto was rebuilt without it (gate PASS, 0 warnings). `tests/unit/test_rom_native_check.py` OK; `tools/fixture-path --verify` PASS (111). `tools/test-gp-system-vpcd` 14/0; `tools/test-security-unit --tier unit` 50/50, `--tier vpcd` 41 pass, 1 fail (`gp-state-matrix-vpcd`, pre-existing), 16 skipped; `tools/test-inv03-regression` (`artifacts/logs/inv03-regression-20261221T090046Z`) 25 passed, only `gp-state-matrix-vpcd` failed (pre-existing). The PC build's 63 Rust warnings are unchanged from the previous run.
+- Hardware: F42D (`F42DD9D07D6D2B07`, reader `... (F42DD9D07D6D2B07) 01 00`, no campaign running, handoff clear).
+  - The image with the loader assignment (`a7ab745e…51ab`) passed the cycle and RMI, but `test-symm-crypto-pcsc` failed 3 times out of 3 (`SCARD_E_NOT_TRANSACTED` after 1984 and 158 vectors, a hang after 1634). Once the token re-enumerated on USB. The serial log had no FAULT.
+  - The image without it (`82f2dc2d462…11a6f`, final): `CYCLE:PASS ... profile=max_crypto mode=normal`, 18 `TEST:PASS choupi_runtime`; RMI arrays cleanup PASS; `test-symm-crypto-pcsc` 2208/0 three times with `PCSC:CLEANUP_PASS`; `test-pqc-pcsc` 1350/0 with `PHYSICAL:CLEANUP_PASS`.
+  - The leftover probe from the interrupted runs was removed with the test's own GPPro delete (QKB).
+  - Opened TODO PCSC-DROP-LAYOUT-20261221 with the evidence in `artifacts/logs/layout-sensitive-pcsc-drop-20261221/` (local).
+- Result: No persistence change. D3, D4 and D5 await the reviewer's verification. CAP-11 and SEC_INV_003 status are the reviewer's to set.
+- Decision: The gate checks the ROM against the dispatch table instead of trusting the Descriptor. The unexplained hardware drop is tracked separately, not fixed here.
+- Artifacts/logs: as above.

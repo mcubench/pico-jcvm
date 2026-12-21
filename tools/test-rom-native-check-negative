@@ -9,8 +9,13 @@ present. The unaltered manifest must pass. It then alters a copy of
 the generated ROM and requires the independent ROM reader
 (tools/rom_method_records.py) to report each change: a trampoline turned
 into a Java body, a repeated native index, an IMPDEP outside the trampoline
-form, a descriptor whose interface count disagrees with its records and a
-method type offset that does not name a type descriptor.
+form, a descriptor whose interface count disagrees with its records, a
+method type offset that does not name a type descriptor, Method bytes no
+descriptor covers, a class record whose interface flag disagrees with the
+Class component, an interface reference to a non-interface, a trampoline
+bound to a native of another signature, a trampoline
+return that disagrees with the declared return type and a type-descriptor class
+reference outside the Class component (review INV03-REVIEW-20261221).
 """
 import json
 from pathlib import Path
@@ -19,7 +24,7 @@ import sys
 from tempfile import TemporaryDirectory
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from rom_method_records import rom_method_check  # noqa: E402
+from rom_method_records import native_table, rom_method_check, rom_records, type_kinds  # noqa: E402
 
 repo = Path(__file__).resolve().parents[1]
 manifest = json.loads((repo / "config/inv03-migration.json").read_text())
@@ -149,6 +154,91 @@ second = next(i for i in range(first + 1, natives)
 baseline_counts, baseline_stubs, baseline_errors = rom_method_check(rom)
 
 
+table = native_table((repo / "build/choupi-pc/jni.hpp").read_text(),
+                     (repo / "build/javacard-support/javacard-rom-metadata.h").read_text())
+
+
+def components():
+    """[(package index, {component tag: absolute payload offset})]."""
+    result = []
+    for tag, cap in rom_records(rom):
+        if tag[:1] != b"\x01" or rom.count(cap) != 1:
+            continue
+        base, parts, position = rom.index(cap), {}, 0
+        while position < len(cap):
+            parts[cap[position]] = base + position + 3
+            position += 3 + int.from_bytes(cap[position + 1:position + 3], "big")
+        result.append((tag[1], parts))
+    return result
+
+
+def class_records():
+    """Yield (descriptor class record offset, interface offsets, method offsets)."""
+    for _, parts in components():
+        record = parts[11] + 1
+        for _ in range(rom[parts[11]]):
+            interfaces = rom[record + 4]
+            fields = int.from_bytes(rom[record + 5:record + 7], "big")
+            methods = int.from_bytes(rom[record + 7:record + 9], "big")
+            first_method = record + 9 + 2 * interfaces + 7 * fields
+            yield (record, [record + 9 + 2 * i for i in range(interfaces)],
+                   [first_method + 12 * i for i in range(methods)])
+            record = first_method + 12 * methods
+
+
+def described_method_offset():
+    """Offset of a method_offset low byte for a non-abstract method."""
+    for _, _, methods in class_records():
+        for entry in methods:
+            if int.from_bytes(rom[entry + 2:entry + 4], "big"):
+                return entry + 3
+    raise SystemExit("no described method")
+
+
+def internal_interface_ref():
+    for _, interfaces, _ in class_records():
+        for ref in interfaces:
+            if not rom[ref] & 0x80:
+                return ref
+    raise SystemExit("no internal interface reference")
+
+
+def foreign_trampoline():
+    """(offset of a trampoline index low byte, replacement) naming a native of
+    another package or signature with the same high byte."""
+    for index, (package, signature) in sorted(table.items()):
+        offset = trampoline(index)
+        if offset is None:
+            continue
+        for other, (other_package, other_signature) in table.items():
+            if other >> 8 == index >> 8 and (other_package, other_signature) != (package, signature):
+                return offset + 2, other & 0xFF
+    raise SystemExit("no foreign trampoline")
+
+
+def type_class_ref():
+    """Offset of the first nibble byte of an external class ref in a type
+    descriptor, to be made internal and out of range."""
+    for _, parts in components():
+        descriptor = parts[11]
+        record = descriptor + 1
+        for _ in range(rom[descriptor]):
+            interfaces = rom[record + 4]
+            fields = int.from_bytes(rom[record + 5:record + 7], "big")
+            methods = int.from_bytes(rom[record + 7:record + 9], "big")
+            record += 9 + 2 * interfaces + 7 * fields + 12 * methods
+        types = record
+        count = int.from_bytes(rom[types:types + 2], "big")
+        position = types + 2 + 2 * count
+        size = int.from_bytes(rom[parts[11] - 2:parts[11]], "big")
+        while position < parts[11] + size:
+            nibbles = rom[position]
+            if nibbles >= 5 and rom[position + 1] == 0x68:
+                return position + 1
+            position += 1 + (nibbles + 1) // 2
+    raise SystemExit("no external type reference")
+
+
 def mutate(offset, value):
     data = bytearray(rom)
     data[offset] = value
@@ -168,6 +258,24 @@ rom_cases = [
     ("ROM descriptor type offset base (review D1)",
      mutate(method_type_offset_offset(), (rom[method_type_offset_offset()] - 2) & 0xFF),
      lambda c, s, e: any("is not a type descriptor" in x for x in e)),
+    ("ROM Method bytes not described (review D3 a)",
+     mutate(described_method_offset(), (rom[described_method_offset()] + 1) & 0xFF),
+     lambda c, s, e: any("are not a described method" in x for x in e)),
+    ("ROM class flag disagrees with Class component (review D3 b)",
+     mutate(next(class_records())[0] + 1, rom[next(class_records())[0] + 1] ^ 0x40),
+     lambda c, s, e: any("disagrees with the Class component" in x for x in e)),
+    ("ROM interface reference to a non-interface (review D3 d)",
+     mutate(internal_interface_ref(), 0x7F),
+     lambda c, s, e: any("is not an interface record" in x for x in e)),
+    ("ROM trampoline bound to a foreign native (review D3 e)",
+     mutate(*foreign_trampoline()),
+     lambda c, s, e: any("belongs to package" in x or "differs from the method" in x for x in e)),
+    ("ROM trampoline return disagrees with the declared type (review D3 e)",
+     mutate(trampoline(first) + 4, 0x7A if rom[trampoline(first) + 4] != 0x7A else 0x78),
+     lambda c, s, e: any("does not match the declared return type" in x for x in e)),
+    ("ROM type descriptor class reference out of range (review D3 f, D4)",
+     mutate(type_class_ref(), 0x67),
+     lambda c, s, e: any("references class offset" in x for x in e)),
     ("ROM descriptor interface count", mutate(interface_count_offset(), 0),
      lambda c, s, e: any("do not end at the type descriptor" in x or "overruns" in x for x in e)),
 ]
@@ -176,7 +284,7 @@ for name, data, check in rom_cases:
         print(f"TEST:FAIL {name} (no suitable trampoline pair)")
         failures += 1
         continue
-    counts, stubs, errors = rom_method_check(data)
+    counts, stubs, errors = rom_method_check(data, table)
     ok = check(counts, stubs, errors)
     failures += not ok
     print(f"TEST:{'PASS' if ok else 'FAIL'} {name} errors={len(errors)}")
