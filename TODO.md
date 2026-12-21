@@ -1392,13 +1392,12 @@ the reviewer.
   For shareable ROM interface methods this would misread the SIO signature
   (fail-closed). The loop now stops at the first match.
 - [ ] **D6 (gate hardening, low; found in verification 3): method identity
-  *Fix in `20261221-1800-inv03-native-identity`, awaiting reviewer
+  ignores the method descriptor and the dispatch code.** *Fix in `20261221-1800-inv03-native-identity`, awaiting reviewer
   verification: `native_table` takes each native's identity from the one
   package-prefixed function its case calls, and fails when that call is not
   the method its comment names. Methods are compared as
   `Class.method(descriptor)`. New negative cases: a case that calls another
-  native, and a same-name overload with another descriptor (19/19).*
-  ignores the method descriptor and the dispatch code.** `native_table` and
+  native, and a same-name overload with another descriptor (19/19).* `native_table` and
   `jca_method_names` compare `Class.method` without the Java descriptor,
   and `native_table` takes the name from the `// Calling the method`
   comment, not from the call in the case body. Failure scenario: a future
