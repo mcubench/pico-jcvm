@@ -52310,3 +52310,12 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Verdict CHANGES REQUESTED. 13 tasks verified and 6 partial, so the 17/19 claim is not justified. Medium: SD reconnect evidence ran on a dirty image whose CPLC names 234b9624; a pre-existing first-snapshot tear lockout is untracked; HEAD diverges from the fd15bd31 release notes; physical runs logged live_campaign; no GP/FN-DSA fuzz targets.
 - Decision: Report findings only. Fixes, TODO status and security fix status remain with the implementer, the independent reviewer and the user.
 - Artifacts/logs: `docs/reviews/review_dr_followup_20261221.md`; session scratchpad logs (not archived).
+
+## 2026-12-21 Refresh v0.4.1 finalization evidence and track the Kimi daily review
+
+- Step-Id: `20261221-1205-v041-todo-refresh`
+- Task: keep `TODO_v0.4.1_finalization.md` true after the review fixes and the December follow-ups (user, 2026-12-21).
+- Model: `claude-sonnet-5-5`
+- Change: the "Evidence so far" block now separates pre-fix evidence (stale) from post-fix evidence, lists the independent follow-up review verdict, and the open sign-off items. Tracked `docs/reviews/daily/2026-12-21.md` (Kimi, reviewed `0944c227`; its findings were fixed in `5d69136c`).
+- Validation: documentation only; facts taken from progress.md entries `20261221-0030-v041-fixes-hw`, `20261221-0812-daily-review`, `20261221-1046-dr-hardware`, `20261221-1120-dr-followup-review`. Nothing re-run.
+- Decision: no candidate designated, no status changes.

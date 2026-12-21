@@ -40,15 +40,29 @@ Working directory: /home/agentdev/projects/pico2-jcvm
   FNDSA-01/02/03, SP-GP-PROVISION (not a release gate), and the low-priority
   retained allocation after INS 07 (TODO, `20261220-1446-gp-extapdu`).
 
-## Evidence so far (2026-12-20; details in progress.md `v041-evidence-rollup`)
-- GP suite 69/69 Linux (`07E74C5D7A038DEC`) and 69/69 Windows (`4CDA5BC1B136E46A`).
-- Windows feature checks ext-apdu 7/7, ssd-dap 30/30, fndsa 333/333; extended APDUs
-  pass the Windows reader stack.
-- Not on one designated candidate: the runs used two builds of the same sources
-  (`08f1337e` package, and the `3efbdb27` GP-suite package).
+## Evidence so far (updated 2026-12-21; details in progress.md)
+- Firmware changed after the 2026-12-20 evidence: security review fixes F-01..F-08
+  (`daa2275d`..`b4829772`, `810f0e9d`), then the December follow-ups up to `8deeac60`
+  (SD/DAP recovery, SSD AID admission, OwnerPIN dispatch, PQC update length,
+  SD key wipe, GCM-only profile).
+- Before the fixes (stale, not candidate evidence): GP suite 69/69 Linux
+  (`07E74C5D7A038DEC`) and Windows (`4CDA5BC1B136E46A`); Windows feature checks
+  ext-apdu 7/7, ssd-dap 30/30, fndsa 333/333. The `ssd-dap` expectations changed (F-06,
+  SHA-256 load-file hash), so rerun on a new package.
+- After the fixes: F42D normal image `9fd17c4c` passed cycle, no-debug-traces, GPPro DAP
+  and 1488/0 PQC vectors (`20261221-0030-v041-fixes-hw`). Daily-review follow-up
+  `5d69136c`: bounded FN-DSA run, exact 333 count, C-DECRYPTION regressions at 03/13/33.
+  `450bd159` on `07E74C5D7A038DEC` (UF2 `53724fee...`): cycle, static-offset and
+  descriptor physical checks, packaged FN-DSA 333/333 on Linux. Windows package ZIP
+  `22bdb166...` is built; Windows execution requested (`WIN-FNDSA-20261221`).
+- Independent review of `4d66b1a2..8deeac60` (`docs/reviews/review_dr_followup_20261221.md`):
+  CHANGES REQUESTED (medium: SD reconnect evidence ran on a dirty image, an untracked
+  first-snapshot tear lockout, HEAD diverges from the notes' candidate, no GP/FN-DSA
+  fuzz targets). Read it before designating a candidate.
 - Decided (user, 2026-12-20): the Windows `run-all.ps1` campaign is NOT required for
   v0.4.1; the Windows evidence is the GP suite and the feature checks.
-- Still open: Linux candidate tiers, power removal, independent review, final notes.
+- Still open: designated candidate and its Linux tiers, Windows GP suite and feature
+  checks on that candidate, power removal (ask), review of fixes, final notes.
 
 ## Decisions that belong to the USER (ask via AskUserQuestion first)
 1. **What v0.4.1 contains.** DECIDED (user, 2026-12-20): everything on `main`
