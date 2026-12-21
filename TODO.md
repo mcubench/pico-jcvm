@@ -1391,8 +1391,29 @@ the reviewer.
   no total).
   For shareable ROM interface methods this would misread the SIO signature
   (fail-closed). The loop now stops at the first match.
-- [ ] **D6 (gate hardening, low; found in verification 3): method identity
-  ignores the method descriptor and the dispatch code.** *Fix in `20261221-1800-inv03-native-identity`, awaiting reviewer
+- [x] **D6 (gate hardening, low; found in verification 3): method identity
+  ignores the method descriptor and the dispatch code.** *Closed by reviewer
+  verification `20261221-1900-inv03-review-verification-4` of `56d39b06`
+  (max_crypto ROM `a121e399…2730`; gate PASS; negative test 19/19). The
+  reviewer's own mutations of `jni.hpp` and the comment:
+  - Rejected: case 0 calls the NonAtomic native; a case calls two natives;
+    an extra call to a helper with a native-like prefix; a prefixed call
+    inside a `/* */` comment (fail-closed); and a comment descriptor
+    changed to the same type shape (`...LAID;S)S`).
+  - Rejected: comment and call both renamed to `copyPrimitiveArrayRangeNonAtomic`.
+    The gate sees that the `.jca` method at those tokens is the Atomic
+    one.
+  - Accepted residual (not a finding; it needs the trusted generator to
+    emit extra code): the scan stops at the first `break;`, so a prefixed
+    call placed after an inner `break;` (for example `for (;;) { break; }`)
+    is not seen. Calls without a package prefix (wrappers) are not
+    examined.
+  - Removing a case's `break;` (fall-through into the next native) also
+    passes the gate. The repository's `-Wall -Wextra -Werror`
+    (`CMakeLists.txt:63`) should stop that build, because GCC's `-Wextra`
+    enables `-Wimplicit-fallthrough`. This is from the GCC documentation;
+    the reviewer did not compile it.*
+  *Fix in `20261221-1800-inv03-native-identity`, awaiting reviewer
   verification: `native_table` takes each native's identity from the one
   package-prefixed function its case calls, and fails when that call is not
   the method its comment names. Methods are compared as

@@ -180,6 +180,16 @@ requirements:
     INV03-REVIEW-20261221 D6, low): names are compared without the method descriptor, and the native name
     comes from the dispatch comment, not the call; neither is exploitable in the current ROM. Status stays
     partial for the earlier gaps: no MPU/XN on ARM (architecture-security C2) and G8 for Descriptor-free CAPs.'
+  - 'Independent review 2026-12-21 (reviewer agent, verification of 56d39b06, step
+    20261221-1900-inv03-review-verification-4): D6 closed. Rebuilt max_crypto warning-free (ROM a121e399...2730),
+    ROM_NATIVE_CHECK:PASS; tools/test-rom-native-check-negative 19/19; test_rom_native_check.py 4/4. Reviewer
+    jni.hpp mutations rejected: a forged call to another native, two natives in one case, a helper with a
+    native-like prefix, a same-shape descriptor forgery in the comment, and a comment and call both renamed
+    to NonAtomic. Accepted residuals (generator-trusted, not findings): a prefixed call after an inner
+    break; and calls without a package prefix are not scanned. Case fall-through is not seen by the gate. The
+    -Wall -Wextra -Werror build should reject it, because GCC's -Wextra enables -Wimplicit-fallthrough (from the
+    GCC documentation, not compiled). All INV03-REVIEW-20261221 findings are closed. Status stays partial
+    only for no MPU/XN on the ARM build (architecture-security C2) and G8 for Descriptor-free CAPs.'
   owner: independent reviewer agent 2026-11-30
 - id: SEC_INV_004
   kind: invariant
@@ -1635,6 +1645,10 @@ requirements:
     20261221-1700-inv03-review-verification-3): the Descriptor class tokens follow the .jca class order in
     every ROM package (gate check, 0 errors on max_crypto ROM a121e399...2730). No CAP-11 change. Status stays
     partial for G8 only.'
+  - 'Independent review 2026-12-21 (reviewer agent, verification of 56d39b06, step
+    20261221-1900-inv03-review-verification-4): ROM methods are now matched as Class.method(descriptor), and
+    a same-shape descriptor forgery is rejected. All INV03-REVIEW-20261221 findings (D1-D6) are closed. Status
+    stays partial for G8 only (forged or omitted Descriptors in uploaded CAPs; SPEC INV-18 known gap).'
   owner: independent reviewer agent 2026-11-30
 - id: CAP-12
   kind: requirement
