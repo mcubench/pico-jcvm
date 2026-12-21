@@ -988,7 +988,7 @@ requirement ID and a failing regression first (AGENTS.md security rules).
   `gp_security_domain.hpp` (`raw`, `scratch`) and `SecurityDomainRecord` locals
   in `scp03.cpp` are not wiped. Add scope wipes; avoid loading the keyset for
   key-version GET DATA.
-- [ ] **DR-14-NATIVE-PRECEDENCE · 2026-12-14 #4 · Low · INV-07.** Argument
+- [x] **DR-14-NATIVE-PRECEDENCE · 2026-12-14 #4 · Low · INV-07.** Argument
   conversion runs before the OneShot open check (`native_oneshot.cpp:335,378`)
   and before the `Applet.register` length check (`jni.cpp:2706-2712`). Fix the
   exception precedence; test closed+null and null+bad-length.

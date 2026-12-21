@@ -2703,12 +2703,14 @@ jshort_t javacard_framework_SensitiveArrays_clearArray(const jref_t obj) {
 void javacard_framework_Applet_register(const jref_t applet) {
   runtime_RuntimeBridge_registerAppletUsingInstallAID(applet);
 }
-void javacard_framework_Applet_register(const jref_t applet,
-    std::shared_ptr<JC_Array> bArray, const jshort_t bOffset, const jbyte_t bLength) {
+void checkAppletRegistrationLength(const jbyte_t bLength) {
   if (bLength < 5 || bLength > 16) {
     Context::getActiveContext().setPendingSystemExceptionReason(1);
     throw Exceptions::SystemException;
   }
+}
+void javacard_framework_Applet_register(const jref_t applet,
+    std::shared_ptr<JC_Array> bArray, const jshort_t bOffset, const jbyte_t bLength) {
   runtime_RuntimeBridge_registerApplet(applet, std::move(bArray), bOffset, bLength);
 }
 jref_t javacard_framework_Applet_getShareableInterfaceObject(

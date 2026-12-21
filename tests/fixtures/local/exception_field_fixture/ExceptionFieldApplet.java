@@ -188,6 +188,12 @@ public final class ExceptionFieldApplet extends Applet {
       MessageDigest.OneShot digest = MessageDigest.OneShot.open(MessageDigest.ALG_SHA_256);
       digest.close(); digest.close();
       try { digest.getAlgorithm(); } catch (CryptoException e) { result |= 1; }
+      try {
+        digest.doFinal(null, (short) 0, (short) 0, null, (short) 0);
+        return 0;
+      } catch (CryptoException e) {
+        if (e.getReason() != CryptoException.ILLEGAL_USE) return 0;
+      }
       section = 2;
       InitializedMessageDigest.OneShot initialized =
           InitializedMessageDigest.OneShot.open(MessageDigest.ALG_SHA_256);
@@ -408,6 +414,12 @@ public final class ExceptionFieldApplet extends Applet {
       register(buffer, (short) 0, (byte) 3);
     } catch (SystemException e) {
       if (e.getReason() == SystemException.ILLEGAL_VALUE) result |= 2;
+    }
+    try {
+      register(null, (short) 0, (byte) 3);
+      return 0;
+    } catch (SystemException e) {
+      if (e.getReason() != SystemException.ILLEGAL_VALUE) return 0;
     }
     return result;
   }

@@ -52203,3 +52203,12 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Model: `GPT-6`
 - Change and validation: No firmware change warranted for short and boolean results. Context stores them statically, and caller assertions after direct foreign doFinal and verify succeeded. Object identity stays tagged with the owner package (context.cpp setSensitiveResultObject), so we retain that distinction. SIO_CROSS_AID_TEST_EXTERNAL_ACCESS_CONTRACT=1 tests/integration/sio_cross_aid_vpcd_test.py with max_crypto RP2350 overlay passed 18 checks including reset (artifacts/logs/sio-cross-aid-vpcd-20261221T092619Z.log).
 - Decision: Host scope only. Independent review and hardware acceptance separate.
+
+## 2026-12-21 native-exception-order
+
+- Step-Id: `20261221-1027-native-exception-order`
+- Task: `DR-14-NATIVE-PRECEDENCE`
+- When: 10:24 to 10:27 CET
+- Model: `GPT-6`
+- Change and validation: Generated dispatch checks OneShot receiver and Applet.register length before array conversion. Existing conversion and access checks still run for valid receivers and lengths. Applied SDK patches twice and built max_crypto RP2350 overlay. tools/test-exception-field-vpcd cases including closed+null and null+bad length passed 37 checks (build/dr-prec-after.log), following closed+null failure 219000 on APDU 27 before the fix.
+- Decision: Host scope only. Independent review and hardware acceptance separate.
