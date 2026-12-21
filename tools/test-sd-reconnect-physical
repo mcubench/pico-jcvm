@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# DR-20-SD-PERSIST (review M-1): SSD create -> reboot -> delete -> reboot on
+# the build/arm image. Needs an ISD-only token; leaves it ISD-only on success.
+set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
+require_host_usb_access
+busy="$(pcsc_busy_reason)"
+[[ -z "$busy" ]] || die "PC/SC unavailable: $busy"
+[[ $# == 2 && $1 == --chipid && $2 =~ ^[0-9A-F]{16}$ ]] ||
+  die "usage: $0 --chipid ID"
+cd "$repo_root"
+chip="$2"
+sd=A000000151534401
+out="artifacts/logs/sd-reconnect-${chip}-$(date -u +%Y%m%dT%H%M%SZ)"
+log="$out/summary.log"
+mkdir -p "$out"; : > "$log"
+echo "Results: $out"
+uf2=build/arm/pico2_choupi.uf2
+jar=.local-toolchain/globalplatformpro/tool/target/gp.jar
+reader_for() {
+  local inv r
+  inv="$(./tools/list-readers --timeout 6)"
+  r="$(awk -F '\t' -v id="$chip" 'index($2,"Pico 2 CHOUPI CCID [JCVM CCID] (" id ") ") {print $2}' <<<"$inv")"
+  [[ -n "$r" && "$r" != *$'\n'* ]] || die "expected one exact reader for $chip"
+  printf '%s' "$r"
+}
+gp() {
+  local name="$1"; shift
+  timeout --signal=TERM --kill-after=5s 120s ./tools/env java -jar "$jar" -d \
+    --reader "$reader" "$@" > "$out/$name.log" 2>&1 ||
+    { tail -30 "$out/$name.log" >&2; die "gp $name failed"; }
+}
+listing() {  # name expect(present|absent)
+  gp "$1" --list
+  if grep -q "$sd" "$out/$1.log"; then state=present; else state=absent; fi
+  echo "SD_RECONNECT:STEP $1 ssd=$state" | tee -a "$log"
+  [[ "$state" == "$2" ]] || die "$1: expected ssd $2"
+}
+reboot() {
+  ./tools/flash --chipid "$chip" "$uf2" >> "$out/flash-$1.log" 2>&1 || die "flash $1 failed"
+  for _ in $(seq 1 20); do
+    reader="$(reader_for 2>/dev/null)" && break
+    sleep 1
+  done
+  [[ -n "${reader:-}" ]] || die "reader did not return after $1"
+  physical_identity "$reader" "$log"
+}
+reader="$(reader_for)"
+physical_identity "$reader" "$log"
+listing list0 absent
+gp create --domain "$sd" --privs SecurityDomain
+listing list1 present
+reader=""; reboot after-create
+listing list2 present
+gp select-ssd --apdu 00A4040008${sd}
+grep -A1 -F "00A40400 08 ${sd}" "$out/select-ssd.log" | grep -Eq '^A<< .* 9000$' ||
+  die "SSD not selectable after reboot"
+echo "SD_RECONNECT:STEP select_after_reboot sw=9000" | tee -a "$log"
+gp delete --delete "$sd"
+listing list3 absent
+reader=""; reboot after-delete
+listing list4 absent
+echo "SD_RECONNECT:PASS chip=$chip" | tee -a "$log"

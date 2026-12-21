@@ -956,12 +956,15 @@ judgment and candidate acceptance remain separate.
 - [ ] **DR-20-GP-FUZZ · 2026-12-20 #5 · Medium.** Same-session
   recovery checks cover SSD INSTALL, DELETE, DAP LOAD and DAP PUT KEY.
   Maintained DAP/PUT KEY/SD record and FN-DSA decoder fuzz targets remain open.
-- [ ] **DR-20-SD-PERSIST · 2026-12-20 #6 · Medium · INV-14.**
+- [x] **DR-20-SD-PERSIST · 2026-12-20 #6 · Medium · INV-14.**
   Commit failure and journal tear replay in `527f9520`. Separate SD counters
-  verified on 07E7. Independent review pending. Reopened 2026-12-21 (review
-  M-1): the reset/reconnect run used a dirty image (CPLC `234b9624`) that no
-  commit reproduces. Repeat SD create → reboot → delete → reboot on a clean,
-  committed normal image. The first-snapshot lockout is SEC-FS-FIRST-SNAPSHOT.
+  verified on 07E7. Independent review pending. Review M-1 (the first
+  reconnect run used a dirty image, CPLC `234b9624`) is answered by
+  `tools/test-sd-reconnect-physical` on 07E7 with normal `max_crypto` from
+  committed `2dbba4d7` (CPLC `2DBBA4D7`, UF2 `0613154f…69f3`): SSD create →
+  reboot → selectable → delete → reboot → ISD only, twice
+  (`20261221-1258-sd-reconnect-clean`). Reboots reflash the same image, not
+  power removal. The first-snapshot lockout is SEC-FS-FIRST-SNAPSHOT.
 - [ ] **SEC-FS-FIRST-SNAPSHOT · review M-2 · Medium · INV-14, INV-13,
   SEC_INV_010.** A cut after the magic bytes of the first snapshot header on
   erased media left a magic without a valid snapshot, so `fs_init` refused
@@ -971,8 +974,9 @@ judgment and candidate acceptance remain separate.
   `first_snapshot_every_cut_boots` and
   `sd_create_first_snapshot_every_cut_boots` in `tools/test-rp2350-fs-overlay`
   cut every flash mutation and fail without the fix (`20261221-1221-fs-first-snapshot`).
-  Open: independent review (fix status is the reviewer's or user's), and the
-  normal-image hardware cycle.
+  Normal image from `2dbba4d7` passed CYCLE:PASS and choupi_runtime on 07E7
+  (`20261221-1258-sd-reconnect-clean`); a physical first-snapshot cut is not
+  run. Open: independent review (fix status is the reviewer's or user's).
 - [x] **DR-20-PQC-UPDATE-LEN · 2026-12-20 #7 · Low.** Negative lengths
   throw, with ML-DSA regression coverage (`f1701d25`).
 - [x] **DR-20-SD-KEY-WIPE · 2026-12-20 #9 · Low · CRY-12.** Wipe record

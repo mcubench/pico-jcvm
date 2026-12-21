@@ -52331,3 +52331,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Empty-card UF2s erase the whole storage region, so every fresh card reaches the first snapshot on its first install.
 - Decision: Fix status belongs to the independent reviewer or user. M-1 needs a committed image and hardware; not run.
 - Logs: build/m2-fs.log, build/m2-arm.log, build/m2-test-persistent-transaction.log, build/m2-test-vpcd-persistence.log.
+
+## 2026-12-21 Repeat the SD reconnect check on a clean committed image (review M-1)
+
+- Step-Id: `20261221-1258-sd-reconnect-clean`
+- Task: DR-20-SD-PERSIST (review `docs/reviews/review_dr_followup_20261221.md` M-1), SEC-FS-FIRST-SNAPSHOT
+- Model: `claude-opus-5-5`
+- Change: Added `tools/test-sd-reconnect-physical --chipid ID`: physical identity, GPPro list (no SSD), create `A000000151534401` with SecurityDomain, list, reflash the same build/arm UF2 as a reboot, identity, list, SELECT the SSD (FCI and 9000 required), delete, list, reboot, identity, list (ISD only). DR-20-SD-PERSIST ticked again with the new evidence.
+- Image: `tools/build arm --profile max_crypto` at committed `2dbba4d7`, mode=normal, CPLC prefix `0x2DBBA4D712FA52B2`, image_build_id `E9FABF81F9BDAB7FEFB7C1F5AEC21C96`, UF2 `0613154f5cc82a512c1c04de3059aa8e58b3b925efced26f7148de9ba44d69f3`. Top-level tree clean. `SOURCE_TREE_STATE` reports dirty only because the build applies `tools/patches` to the pinned SDK and choupi/os submodules, the same state as the `450bd159` builds. No C/C++ warnings; the Java converter warnings are the existing ones.
+- Hardware: token 07E74C5D7A038DEC identified by lsusb iSerial (F42D also attached, unused). HANDOFF showed no active runs and pgrep found no campaign before each PC/SC use. `tools/cycle choupi --profile max_crypto --chipid 07E74C5D7A038DEC`: CYCLE:PASS, TEST:PASS choupi_runtime (artifacts/logs/cycle-choupi-20261221T112704Z.log). The SD sequence passed as a scratch script and again as the committed tool (artifacts/logs/sd-reconnect-07E74C5D7A038DEC-20261221T113151Z). The SSD SELECT returned `6F0A8408A000000151534401 9000` after the reboot. Token left ISD only.
+- Scope: Reboots are reflashes of the same image; no power removal. Storage was preserved from earlier development use, so this is development evidence, not empty-card acceptance.
+- Logs: build/m1-arm.log, build/m1-cycle.log, build/m1-sd-reconnect.log, build/m1-sd/.
