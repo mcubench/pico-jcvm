@@ -52286,3 +52286,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Model: `GPT-6`
 - Change and validation: INV-03 correction to f2f28d4c. Restore the native isValidated binding and schedule getValidatedFlag via the checked method resolver, preserving virtual dispatch without a Java adapter. Applied SDK patches twice. max_crypto RP2350 overlay generated JAVACARD_FRAMEWORK_OWNERPIN_ISVALIDATED and passed all 37 exception-field VPCD checks including CustomPin APDU 33 (build/dr-pin-native-test.log). tools/test-native-index reports the known SEC-NATIVE-INDEX failure on both headers (8/9).
 - Decision: Host scope only. Independent review and hardware acceptance separate.
+
+## 2026-12-21 Validate the integrated review changes on 07E7
+
+- Step-Id: `20261221-1046-dr-hardware`
+- Task: DR-14-OWNERPIN-VALIDATED, DR-14-NATIVE-PRECEDENCE, DR-16-DESCRIPTOR-CONTROL, DR-RELEASE-NOTES, DR-MINOR-COVERAGE
+- Model: `GPT-6`
+- Build: `450bd159`, normal ARM max_crypto, telemetry, profiling and test hooks off. UF2 `53724feeedfa5c9901dcfd870a2fc3f00ed4ad72dc0b865f6cad92b10781a60e`. CYCLE:PASS target=choupi firmware=jcvm, TEST:PASS choupi_runtime. Physical identity `Pico 2 CHOUPI CCID [JCVM CCID] (07E74C5D7A038DEC) 00 00`, build ID AB82ACC915D924D45849A78436CF504D.
+- Validation: tools/test-static-offset-physical passed the three malformed Export controls, valid library load, bad-token INSTALL and four client responses. tools/test-descriptor-class-refs-physical used jcalgtest.cap.1.8.6-jc32 SHA-256 5f19662dfa8c1941299423a6c4dcac44c931bb7c29e631d07abc82647b816f8f. Duplicate 6A80, unchanged 9000 and cleanup passed.
+- Native: Installed the local exception-field fixture after verified absence, selected A0000001510000007001, then ApduTimer 8008000000 → 1F9000, 800E000000 → 0F9000 and 8010000000 → 039000. Removed the fixture and confirmed ISD only. Retained the known SEC-NATIVE-INDEX failure. No independent review decision.
+- Package: tools/package-maxcrypto-windows-test at 450bd159, ZIP SHA-256 22bdb166ef09cd8acd629b698d245abb7ee32a39125500f2ef5211fc5cab1601. Checksums and packaged PicoFeatureChecks gp-selftest passed, including child timeout cleanup. WIN-FNDSA-20261221 requests Windows execution.
+- Logs: build/dr-final-cycle.log, build/dr-static-final.log, build/dr-desc-final.log, build/dr-native-results.log, build/dr-fn-summary.log.
+- Result: The packaged PicoFeatureChecks fndsa command on Linux ran all 333 vectors in 90,334 ms, fail=0. Installation and removal passed. GPPro confirmed ISD only. Same Java path as the Windows feature script, without PowerShell or Windows reader validation.

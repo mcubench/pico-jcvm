@@ -18,8 +18,9 @@ See [session continuity](SESSION_CONTINUITY.md) for runner locking and entry for
   PQC probe run, one jc305/jc32 support pass and RESOURCE-02 probes
   (`20261219-1545-fndsa`). Not a release candidate; `fd15bd31` is unchanged.
 
-- 07E74C5D7A038DEC (`00 00`) — normal max_crypto `5ab93683…3697`.
-  SD create/delete persisted through two firmware resets. ISD only after cleanup.
+- 07E74C5D7A038DEC (`00 00`) — normal max_crypto `450bd159`, UF2 `53724fee…a60e`.
+  Descriptor and native controls passed, packaged FN-DSA Java runner 333/333
+  under Linux. ISD only after cleanup. Windows rerun WIN-FNDSA-20261221 open.
 - 22A9DEAAA3D09795 (`03 00`) — 24 physical runners passed on `cde25710`.
   Last runner reflashed normal `max_crypto` (`20261215-4100-physical-tier-final`).
 - Windows 4CDA5BC1B136E46A (`Pico2 JCVM CCID 0`) — `fd15bd31` focused pass

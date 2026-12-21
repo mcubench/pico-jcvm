@@ -339,8 +339,9 @@ profile, mode and image hash. Keep the original legacy store unchanged.
 
 ## WIN-FNDSA-20261221 — rerun the bounded feature path
 
-Created 2026-12-21 10:39 CET. Use the Windows package built from step
-`20261221-1039-gcm-only` by tools/package-maxcrypto-windows-test.
+Created 2026-12-21 10:39 CET. Use the normal max_crypto Windows package
+`build/external-test/pico-jcvm-max_crypto-arm-pico2-450bd159_20261221.zip`
+(SHA-256 `22bdb166ef09cd8acd629b698d245abb7ee32a39125500f2ef5211fc5cab1601`).
 On a dedicated disposable Windows token (the script flashes an empty card),
 use Java 17+ and run `powershell -NoProfile -File .\run-features.ps1 -Modes fndsa`.
 Return the results/features_*.zip, package SHA-256, reader and chip ID.
