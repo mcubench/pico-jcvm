@@ -959,7 +959,7 @@ requirement ID and a failing regression first (AGENTS.md security rules).
 - [x] **DR-16-NEG-ORACLES · 2026-12-16 M3 · Medium · INV-27.**
   `descriptor_duplicate_class_ref_vpcd_test.py:28` accepts `6F00`/`6581`/`6985`
   and `static_offset_vpcd_test.py:174` accepts `6310`/`6F00`. Require `6A80`.
-- [ ] **DR-16-DESCRIPTOR-CONTROL · 2026-12-16 M4 · Medium · INV-27.**
+- [x] **DR-16-DESCRIPTOR-CONTROL · 2026-12-16 M4 · Medium · INV-27.**
   `tools/test-static-offset-physical:141` loads the valid library with plain
   `gp --load`, which drops the Descriptor. Load it with the Descriptor-keeping
   loader or `RawLoadCodeProbe`.

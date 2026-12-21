@@ -138,7 +138,7 @@ PY
 "${gp[@]}" --list > "${log}.list" 2>&1 || die "GPPro list failed after refused LOAD"
 grep -Fq "${lib_aid}" "${log}.list" && die "refused LOAD left package ${lib_aid}"
 printf 'STATIC_OFFSET_PHYSICAL:PASS CAPIN-12 C12R2-04 omitted Export field behind an external kind refused 6A80, no package left\n'
-"${gp[@]}" --load "${build}/lib-cap/staticoffset/lib/javacard/lib.cap" \
+"${root}/tools/load-cap-with-descriptor" "${reader_name}" "${build}/lib-cap/staticoffset/lib/javacard/lib.cap" \
   > "${log}.load" 2>&1 || die "library load failed; see ${log}.load"
 # CAPIN-11: a client whose external StaticFieldrefs name field token 0x7F
 # (past the library export) loads, but INSTALL's import validation refuses

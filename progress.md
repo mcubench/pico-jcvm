@@ -52093,3 +52093,11 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Model: `GPT-6`
 - Validation: descriptor_duplicate_class_ref_vpcd_test.py and static_offset_vpcd_test.py both passed against the existing PC build. Three Export mutations and the duplicate class returned 6A80.
 - Scope: offline checks only. Physical and Windows campaigns were not run for this step.
+
+## 2026-12-21 Keep the Descriptor in the physical static offset control
+
+- Step-Id: `20261221-1023-dr-16-descriptor-control`
+- Task: `DR-16-DESCRIPTOR-CONTROL`
+- Model: `GPT-6`
+- Validation: bash -n tools/test-static-offset-physical passed. The library contains a 54-byte Descriptor and LoadCapWithDescriptor handles libraries without installing an applet.
+- Scope: offline checks only. Physical and Windows campaigns were not run for this step.
