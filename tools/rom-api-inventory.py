@@ -10,7 +10,7 @@ import re
 import subprocess
 from tempfile import TemporaryDirectory
 
-from rom_method_records import native_table, rom_method_check
+from rom_method_records import jca_method_names, native_table, rom_method_check
 
 repo = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser(description=__doc__)
@@ -141,7 +141,10 @@ if args.check:
     # Independent check of the linked ROM method records (Phase 10).
     natives = native_table(header.decode(),
                            (build / "javacard-support/javacard-rom-metadata.h").read_text())
-    rom_counts, rom_stubs, rom_errors = rom_method_check(generated_rom, natives)
+    method_names = jca_method_names(
+        [path.read_text() for path in sorted((root / "javacard-api").rglob("*.jca"))],
+        (build / "javacard-support/javacard-rom-metadata.h").read_text())
+    rom_counts, rom_stubs, rom_errors = rom_method_check(generated_rom, natives, method_names)
     if len(natives) != cases:
         errors.append(f"dispatch table maps {len(natives)} of {cases} native indices")
     errors += ["ROM record: " + error for error in rom_errors]

@@ -52148,3 +52148,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: D4 and D5 are fixed. D3 checks (a), (b), (c), (d) and (f) are correct, and (e) is correct for type shape only. The D1 residual does not apply. No persistence change.
 - Decision: CAP-11 stays `partial` for G8 only. SEC_INV_003 stays `partial` for trampoline-to-method identity (D3), MPU/XN and G8.
 - Artifacts/logs: `TODO.md` INV03-REVIEW-20261221; `security/requirements.yaml` CAP-11 and SEC_INV_003 evidence.
+
+## 2026-12-21 INV-03 gate binds each ROM trampoline to its method (40 min)
+
+- Step-Id: `20261221-1600-inv03-method-identity`
+- Task: TODO INV03-REVIEW-20261221 D3, the remaining gap from `20261221-1500-inv03-review-verification-2` (an atomic/non-atomic trampoline swap passed the gate)
+- When: '2026-12-21 13:10' - '2026-12-21 13:50'
+- Model: `Claude Opus 5.5`
+- Change: `tools/rom_method_records.py` `jca_method_names` reads the generated `.jca` files. A method is identified by (package, class position, static token space, `ACC_INIT`, method token). Class position is needed because three package-private classes (`OwnerPINBuilderProvider`, `RandomDataProvider`, `SecureRandomData`) have no token. The Descriptor's class records follow `.jca` order in all 22 packages, and the gate checks every class token at its position. `native_table` keeps each native's `Class.method`. The gate requires the trampoline's native to be exactly the method named by its tokens and rejects tokens that name several methods. Only the top-level `.class`/`.interface` declarations count; nested implemented-interface tables are skipped. `tools/rom-api-inventory.py` passes the names, and `tools/test-rom-native-check-negative` adds the INV-14 swap case.
+- Validation: The swap case (the case that failed before the change) is rejected with 2 errors. `tools/test-rom-native-check-negative` 17/17; `tests/unit/test_rom_native_check.py` OK; all 8 ARM profiles warning-free with `ROM_NATIVE_CHECK:PASS errors=0` (517 trampolines, minimal 497).
+- Hardware: none; this step changes only build tools, not firmware or generator sources. The F42D results of `20261221-1300-inv03-review-hardening` cover these sources. Note: the rebuilt max_crypto UF2 is `8b69a527…12cd`, while the flashed image from the same sources was `82f2dc2d…1a6f`, so the build is not byte-reproducible (the reviewer saw the same); not investigated.
+- Result: D3 method-identity gap closed pending the reviewer's verification.
+- Artifacts/logs: build logs local only.

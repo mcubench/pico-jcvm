@@ -110,9 +110,52 @@ def native_table(dispatch_header, rom_metadata_header):
             name, descriptor = words[-1].split("(", 1)
             package = name.rsplit(".", 2)[0]
             natives[current] = (package_indices[package.replace("/", "_").upper()],
-                                "(" + descriptor)
+                                "(" + descriptor,
+                                name.rsplit(".", 2)[1] + "." + name.rsplit(".", 1)[1])
             current = None
     return natives
+
+
+def jca_method_names(jca_texts, rom_metadata_header):
+    """Method names from the converter's .jca files, keyed by (ROM package
+    index, class position, static token space, constructor, method token).
+
+    The class position is the declaration's place in the .jca, which the
+    Descriptor's class records follow; the "classes" entry, keyed by
+    (package, position), holds each class token (0xFF when the class has
+    none) so the caller can check that order. A private method has no token
+    (None). Constructors share the static token space."""
+    package_indices = {}
+    for line in rom_metadata_header.splitlines():
+        if line.startswith("#define ROM_PACKAGE_INDEX_"):
+            name, value = line.split()[1:3]
+            package_indices[name[len("ROM_PACKAGE_INDEX_"):]] = int(value, 16)
+    names, classes = {}, {}
+    for text in jca_texts:
+        package = class_name = None
+        position = -1
+        for line in text.splitlines():
+            words = line.split("//")[0].split()
+            if words[:1] == [".package"]:
+                package = package_indices.get(words[1].replace("/", "_").upper())
+            elif words[:1] in ([".class"], [".interface"]) and not line.startswith("\t\t"):
+                # top-level declaration; a class's implemented-interface
+                # table nests ".interface X {" one level deeper
+                stop = [i for i, word in enumerate(words) if word in ("extends", "{")]
+                head = words[1:stop[0] if stop else len(words)]
+                token = int(head[-1]) if head[-1].isdigit() else 0xFF
+                class_name = head[-2] if token != 0xFF else head[-1]
+                position += 1
+                classes[(package, position)] = token
+            elif words[:1] == [".method"] and package is not None and class_name:
+                body = [word for word in words[1:] if word != "{"]
+                token = int(body[-1]) if body[-1].isdigit() else None
+                method = (body[-2] if token is not None else body[-1]).split("(", 1)[0]
+                init = method == "<init>"
+                key = (package, position, "static" in body or init, init, token)
+                names.setdefault(key, set()).add(f"{class_name}.{method}")
+    names["classes"] = classes
+    return names
 
 
 TYPE_NIBBLES = {"V": 1, "Z": 2, "B": 3, "S": 4, "I": 5}
@@ -158,12 +201,14 @@ def type_kinds(types, offset):
     return kinds, refs
 
 
-def rom_method_check(rom, natives=None):
+def rom_method_check(rom, natives=None, method_names=None):
     """Classify every ROM method from its bytes. Returns counts and errors.
 
     natives, when given, maps each native index to (package index, signature)
     from the generated dispatch table; each trampoline must then belong to a
-    method of that package with the same parameter and return types."""
+    method of that package with the same parameter and return types.
+    method_names, when given (jca_method_names), must name exactly that
+    native's method for the trampoline's class and method tokens."""
     stubs, errors = Counter(), []
     counts = Counter()
     for tag, cap in rom_records(rom):
@@ -186,7 +231,7 @@ def rom_method_check(rom, natives=None):
         interface_refs = []
         spans = []
         stub_types = []
-        for _ in range(descriptor[0]):
+        for class_position in range(descriptor[0]):
             record = descriptor[cursor:cursor + 9]
             if len(record) < 9:
                 errors.append(f"package {package}: descriptor class record overruns")
@@ -243,7 +288,8 @@ def rom_method_check(rom, natives=None):
                     nargs, max_locals = method[offset + 1] >> 4, method[offset + 1] & 0x0F
                 native_index = stub_native_index(code, nargs, max_stack, max_locals)
                 if native_index is not None:
-                    stub_types.append((label, native_index, int.from_bytes(entry[4:6], "big"), code[-1]))
+                    stub_types.append((label, native_index, int.from_bytes(entry[4:6], "big"), code[-1],
+                                       (class_position, record[0], bool(entry[1] & 0x88), bool(entry[1] & 0x80), entry[0])))
                     stubs[native_index] += 1
                     counts["native"] += 1
                     continue
@@ -303,7 +349,7 @@ def rom_method_check(rom, natives=None):
             errors.append(f"package {package}: Method component tail {position}..{len(method)} is not described")
         # (e) each trampoline belongs to a native of this package with the
         # same parameter and return types.
-        for label, index, type_offset, return_opcode in stub_types:
+        for label, index, type_offset, return_opcode, tokens in stub_types:
             if type_offset in starts:
                 declared = type_kinds(types, type_offset)[0][-1]
                 expected = (0x7A if declared == 1 else 0x78 if declared in (2, 3, 4)
@@ -316,7 +362,23 @@ def rom_method_check(rom, natives=None):
             native = natives.get(index)
             if native is None:
                 continue  # reported as out of range by the caller
-            native_package, signature = native
+            native_package, signature, native_name = native
+            if method_names is not None:
+                position, class_token, static, init, method_token = tokens
+                if method_names["classes"].get((package_index, position)) != class_token:
+                    errors.append(f"{label}: class record {position} has token {class_token}, "
+                                  f"not the .jca's")
+                candidates = method_names.get(
+                    (package_index, position, static, init,
+                     None if method_token == 0xFF else method_token), set())
+                if native_name not in candidates:
+                    errors.append(f"{label}: trampoline {index} calls {native_name}, "
+                                  f"not {'/'.join(sorted(candidates)) or 'a method with these tokens'}")
+                elif len(candidates) > 1:
+                    # Tokens must name one method, or a swap between the
+                    # candidates would go unnoticed.
+                    errors.append(f"{label}: tokens name several methods "
+                                  f"{'/'.join(sorted(candidates))}")
             if native_package != package_index:
                 errors.append(f"{label}: trampoline {index} belongs to package {native_package}")
             elif type_offset in starts and type_kinds(types, type_offset)[0] != signature_kinds(signature):

@@ -1294,6 +1294,15 @@ the reviewer.
   check). No memory-safety impact. Ask the user whether to accept the shift
   or restore three code-free public placeholders ahead of GPSystem.
 - [ ] **D3 (gate hardening, SEC_INV_003/CAP-11): `tools/rom_method_records.py`
+  *Method-identity gap fixed in `20261221-1600-inv03-method-identity`,
+  awaiting reviewer verification: `jca_method_names` maps each method of
+  the generated `.jca` to (package, class position, static space,
+  `ACC_INIT`, token). The Descriptor's class records follow `.jca` order in
+  every package, and the gate checks each class token. Each trampoline's
+  native must be exactly that method, and tokens that name several methods
+  are an error. The real ROMs of all 8 profiles have no ambiguous binding.
+  The negative test swaps the `copyPrimitiveArrayRangeAtomic` and
+  `NonAtomic` trampolines and is rejected (17/17).*
   trusts the Descriptor.** *Mostly done in `b0ede7ac`
   (`20261221-1300-inv03-review-hardening`). Reviewer verification
   `20261221-1500-inv03-review-verification-2` on max_crypto ROM
