@@ -912,7 +912,7 @@ without changing independent or formal verdicts.
   nine wrappers require successful initial/final GP listings, failed final
   reads now produce `CLEANUP_FAIL`, and `RawLoadCodeProbe` deletes only packages
   whose initial absence it proved. The mocked regression passes 16 checks;
-  shell syntax and Java compilation pass. Awaiting independent review; no
+  shell syntax and Java compilation pass. Reviewed 2026-12-14. No
   physical run was performed for this shell/test-oracle-only change.
   Direct flash logs identify the staged bytes sent to picotool by SHA-256
   (`20261213-0811-direct-flash-uf2-hash`).
@@ -924,16 +924,15 @@ without changing independent or formal verdicts.
   `physical_identity` requires both to match the selected UF2 provenance.
   The CPLC-only regression now fails closed (6 host checks); GET DATA passes
   32 checks. Normal UF2 `d461c098…7677` passed 18 runtime checks on 07E7,
-  diagnostic exclusions and the physical identity read. Awaiting independent
-  review.
+  diagnostic exclusions and the physical identity read. Reviewed 2026-12-14.
 
-- [ ] **RV-20261106-14 · December 13 finding 8 · INV-27.** The physical
+- [x] **RV-20261106-14 · December 13 finding 8 · INV-27.** The physical
   INSTALL wrapper requires 6A80 after 5–10 seconds, then checks ordinary
   INSTALL and applet recovery. Mocked cases pass. Confirm on the next
   candidate run (`20261213-0749-install-budget-oracle`).
   Validated (`20261213-0905-rv14-install-budget-physical`): normal 07E7 UF2
   c08437f5 returned INSTALL 6A80 after 5,458 ms, then passed ordinary INSTALL,
-  applet APDUs and cleanup. All 20 mocked oracle controls pass. Awaiting review.
+  applet APDUs and cleanup. All 20 mocked oracle controls pass. Reviewed 2026-12-14.
 
 ### Untracked findings (audit of December 9–21 reviews, 2026-12-21)
 
@@ -1152,8 +1151,7 @@ See the [review](docs/archive/review_20261106.md) and [detailed cases](.agent/ar
   owner rules. The native regression failed before the fix and now proves both
   aliases are null, the object is reclaimed and its handle is reused. Same-CAP
   abort/commit checks pass on VPCD and normal 07E7 with cleanup; cross-AID and
-  dedicated abort controls, full cycle and fixture pins pass. Awaiting
-  independent review.
+  dedicated abort controls, full cycle and fixture pins pass. Reviewed 2026-12-14.
 
 - [ ] **RV-20261106-48 — Implement native primitive array packing and unpacking contracts.** P2; owner: PROFILE-01 / API-03. Native repack now uses the canonical big-endian encoding for all byte/short/int directions and rejects unsupported types and incomplete destination elements. Host coverage passed for conversions, bounds, zero length and overlap. A standard JC305 applet passed scoped EE11 linkage and exception checks (RV-51). Physical matrix (`20261212-1245-rv48-repack-physical`): execution-budget fixture INS 07 runs 13 `arrayCopyRepack` cases (six width directions, partial-element/no-room/negative-offset/unsupported-type rejections with the destination unchanged, overlap, zero length, atomic persistent copy) and a follow-up APDU. Passes on VPCD and 07E7 (`tools/test-persistent-boolean-physical`); awaiting review. [R48](docs/archive/review_20261106.md#r48--p2-arraycopyrepack-rejects-the-cross-type-conversions-it-is-intended-to-perform)
 

@@ -52242,3 +52242,10 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Model: GPT-6
 - Validation: Partial GP-05 coverage. tools/test-aid-namespace-duplicate-executable-module-vpcd passed (build/dr-recovery.log). Truncated INSTALL and DELETE and an empty DAP block each returned 6A80 followed by successful create, delete or LOAD respectively. General fuzz targets and SD PUT KEY recovery remain open.
 - Decision: ARM validation and independent judgment pending.
+
+## 2026-12-21 Reconcile December 13 review entries
+
+- Step-Id: `20261221-1037-reviewed-findings`
+- Task: DR-RECORDS
+- Model: `GPT-6`
+- Validation: Matched the registry listing, image identity, aborted SIO return and install-budget corrections to docs/reviews/daily/2026-12-14.md, invariant assessment. Removed the four superseded pending-review labels in TODO.
