@@ -1041,8 +1041,8 @@ requirement ID and a failing regression first (AGENTS.md security rules).
   commits since `174324ed` fail `tools/check-step-metadata`, including
   claim-only and documentation commits. Enforce it (for example a commit hook)
   and avoid status-only claim commits.
-- [ ] **DR-MINOR-COVERAGE · Low.** No GCM-only profile build (2026-12-11 #4);
-  the bounded FN-DSA feature path has not been rerun with `run-features.ps1` on Windows (2026-12-21 #2).
+- [ ] **DR-MINOR-COVERAGE · Low.** GCM-only ARM build and AES hook
+  verified. Windows bounded FN-DSA rerun requested in WIN-FNDSA-20261221.
 
 ## Open review acceptance
 

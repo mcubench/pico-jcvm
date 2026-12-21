@@ -52267,3 +52267,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Model: `GPT-6`
 - Validation: tools/test-gp-v041-review-vpcd built max_crypto. Private sockets unavailable in the sandbox, then python3 tests/integration/gp_v041_review_vpcd_test.py passed 25/25 on the host. Truncated DAP key returned 6A80 and the immediate same-session retry returned 9000. Log build/dr-gp-retry-host.log.
 - Scope: deterministic protocol recovery. Fuzz targets remain open.
+
+## 2026-12-21 Build an AES-GCM-only ARM profile
+
+- Step-Id: `20261221-1039-gcm-only`
+- Task: DR-MINOR-COVERAGE / CLIB-01 / INV-23
+- Model: `GPT-6`
+- Change: Link DAP SHA-1 and SHA-256 independently of applet capabilities. Move the AES boot hook from the optional CBC source to native_cipher, gated by the generated AES cipher/MAC predicate.
+- Validation: In a separate local checkout of 234b9624 set all profile bits false except key_aes_128 and cipher_aes_gcm. tools/build arm --profile gcm_only failed to link both DAP digests. With the changes normal ARM UF2 a50b02efe20afb88cb34561675de977ff2142a6ca0c5ea51e558a702bc6d5900 built. nm -C found runAesSelfTest, mbedtls_gcm_update, mbedtls_sha1 and mbedtls_sha256. No C/C++ warnings. tools/test-javacard-support.py passed 20 tests. tools/test-native-selftest passed with leak detection disabled because ptrace blocked LeakSanitizer.
+- Result: Normal max_crypto cycle and identity recorded in 20261221-1038-sd-reconnect. GCM-only checked at link time. No Windows host here, see WIN-FNDSA-20261221.
+- Logs: build/dr-gcm3.log, build/dr-gcm4.log, build/dr-selftest.log, build/dr-manifest.log.

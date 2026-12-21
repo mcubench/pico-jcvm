@@ -390,8 +390,6 @@ if(CHOUPI_VM_SOURCES AND
      JC_SUPPORT_SIGNATURE_HMAC_SHA_384 OR JC_SUPPORT_SIGNATURE_HMAC_SHA_512 OR
      JC_SUPPORT_SIGNATURE_HMAC_MD5 OR JC_SUPPORT_SIGNATURE_HMAC_RIPEMD160)
     target_sources(pico2_choupi PRIVATE
-      "${PICO_SDK_PATH}/lib/mbedtls/library/sha1.c"
-      "${PICO_SDK_PATH}/lib/mbedtls/library/sha256.c"
       "${PICO_SDK_PATH}/lib/mbedtls/library/sha512.c")
   endif()
   if(JC_SUPPORT_SIGNATURE_HMAC_SHA1 OR JC_SUPPORT_SIGNATURE_HMAC_SHA_256 OR
@@ -405,20 +403,11 @@ if(CHOUPI_VM_SOURCES AND
   if(JC_SUPPORT_SHA3_ANY)
     target_sources(pico2_choupi PRIVATE "${PICO_SDK_PATH}/lib/mbedtls/library/sha3.c")
   endif()
-  if(JC_SUPPORT_CIPHER_RSA_PKCS1 OR JC_SUPPORT_CIPHER_RSA_NOPAD OR JC_SUPPORT_CIPHER_RSA_OAEP OR JC_SUPPORT_SIGNATURE_RSA_SHA_PKCS1_ANY OR
-     JC_SUPPORT_SIGNATURE_ECDSA_SHA OR JC_SUPPORT_SIGNATURE_ECDSA_SHA_224 OR
-     JC_SUPPORT_SIGNATURE_ECDSA_SHA_256 OR JC_SUPPORT_SIGNATURE_ECDSA_SHA_384 OR
-     JC_SUPPORT_SIGNATURE_ECDSA_SHA_512 OR JC_SUPPORT_KEY_AGREEMENT_EC_SVDP_DH OR
-     JC_SUPPORT_KEY_AGREEMENT_EC_SVDP_DHC OR
-     JC_SUPPORT_KEY_AGREEMENT_EC_SVDP_DH_PLAIN OR
-     JC_SUPPORT_KEY_AGREEMENT_EC_SVDP_DHC_PLAIN OR
-     JC_SUPPORT_KEY_AGREEMENT_EC_PACE_GM OR
-     JC_SUPPORT_KEY_AGREEMENT_EC_SVDP_DH_PLAIN_XY OR
-     JC_SUPPORT_KEYPAIR_EC_FP OR JC_SUPPORT_KEYPAIR_RSA_ANY)
-  endif()
   # GP DAP verification (gp_dap.hpp, SPEC INV-11) is mandatory card
-  # management and needs the RSA public operation in every profile.
+  # management and needs RSA and both DAP digests in every profile.
   target_sources(pico2_choupi PRIVATE
+    "${PICO_SDK_PATH}/lib/mbedtls/library/sha1.c"
+    "${PICO_SDK_PATH}/lib/mbedtls/library/sha256.c"
     "${PICO_SDK_PATH}/lib/mbedtls/library/rsa.c"
     "${PICO_SDK_PATH}/lib/mbedtls/library/rsa_alt_helpers.c"
     "${PICO_SDK_PATH}/lib/mbedtls/library/oid.c"

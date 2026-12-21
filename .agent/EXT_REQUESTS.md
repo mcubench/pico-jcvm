@@ -336,3 +336,14 @@ a reproducible way to drive each state from an APDU, or a profiling harness
 for the internal calls. Capture separate CHOUPI:FS_APDU sync_bytes and
 journal_bytes for publication, failure and promotion with the exact reader,
 profile, mode and image hash. Keep the original legacy store unchanged.
+
+## WIN-FNDSA-20261221 — rerun the bounded feature path
+
+Created 2026-12-21 10:39 CET. Use the Windows package built from step
+`20261221-1039-gcm-only` by tools/package-maxcrypto-windows-test.
+On a dedicated disposable Windows token (the script flashes an empty card),
+use Java 17+ and run `powershell -NoProfile -File .\run-features.ps1 -Modes fndsa`.
+Return the results/features_*.zip, package SHA-256, reader and chip ID.
+Expect all 333 vectors, zero failures, normal exit and probe removal.
+Report any timeout with the child log. The December 20 run predates the
+bounded runner and exact-count check.
