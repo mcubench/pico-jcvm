@@ -728,6 +728,7 @@ def emit(config: dict[str, bool], out_dir: Path, profile: str) -> None:
             "javacardx/security|SensitiveResult|SensitiveResult/assertLessThan(S)V|static",
             "javacardx/security|SensitiveResult|SensitiveResult/reset()V|static",
             "javacard/framework|OwnerPIN|OwnerPIN/getValidatedFlag()Z|instance",
+            "javacard/framework|OwnerPIN|OwnerPIN/isValidated()Z|instance",
             "javacard/framework|OwnerPIN|OwnerPIN/getTriesRemaining()B|instance",
             "javacard/framework|OwnerPIN|OwnerPIN/getTryLimitForSubclass()B|instance",
             "javacard/framework|OwnerPINBuilder|OwnerPINBuilder/<init>()V|instance",

@@ -18,6 +18,8 @@
 #include "heap.hpp"
 #include "javacard-rom-metadata.h"
 #include "jc_handlers/flashmemory.hpp"
+#include "jc_handlers/jc_class.hpp"
+#include "jc_handlers/jc_method.hpp"
 #include "jc_types/jc_array.hpp"
 #include "jc_types/jc_instance.hpp"
 #include "recoverable_allocation.hpp"
@@ -98,7 +100,21 @@ jbool_t runtime_RuntimeBridge_ownerPinGetValidated(
       kValidatedFlag));
 }
 
-// isValidated stays in ROM to dispatch getValidatedFlag virtually.
+void javacard_framework_OwnerPIN_isValidated(Context &context) {
+  const auto pin = owner_pin_instance(context.getStack().get_Pushed_Reference(1));
+  // Embedded getValidatedFlag()Z is token 1 (JC305 token 3). As in
+  // invokevirtual, reverse-map the token while searching applet overrides.
+  Class_Handler classes(context.getCurrentPackage());
+  const auto target = classes.getMethodOffset(
+      jc_cap_virtual_method_ref_info{{}, 1}, pin->getPackageID(),
+      pin->getClassIndex(), true);
+  Method_Handler methods(context);
+  methods.setPackage(target.first);
+  if (methods.getArgumentCount(target.second) != 1)
+    throw Exceptions::SecurityException;
+  methods.callVirtualMethod(target.second);
+}
+
 jbool_t javacard_framework_OwnerPIN_getValidatedFlag(const jref_t pin) {
   return runtime_RuntimeBridge_ownerPinGetValidated(pin);
 }

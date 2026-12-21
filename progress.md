@@ -52277,3 +52277,12 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: In a separate local checkout of 234b9624 set all profile bits false except key_aes_128 and cipher_aes_gcm. tools/build arm --profile gcm_only failed to link both DAP digests. With the changes normal ARM UF2 a50b02efe20afb88cb34561675de977ff2142a6ca0c5ea51e558a702bc6d5900 built. nm -C found runAesSelfTest, mbedtls_gcm_update, mbedtls_sha1 and mbedtls_sha256. No C/C++ warnings. tools/test-javacard-support.py passed 20 tests. tools/test-native-selftest passed with leak detection disabled because ptrace blocked LeakSanitizer.
 - Result: Normal max_crypto cycle and identity recorded in 20261221-1038-sd-reconnect. GCM-only checked at link time. No Windows host here, see WIN-FNDSA-20261221.
 - Logs: build/dr-gcm3.log, build/dr-gcm4.log, build/dr-selftest.log, build/dr-manifest.log.
+
+## 2026-12-21 ownerpin-native-virtual-dispatch
+
+- Step-Id: `20261221-1042-ownerpin-native-virtual-dispatch`
+- Task: `DR-14-OWNERPIN-VALIDATED`
+- When: 10:39 to 10:42 CET
+- Model: `GPT-6`
+- Change and validation: INV-03 correction to f2f28d4c. Restore the native isValidated binding and schedule getValidatedFlag via the checked method resolver, preserving virtual dispatch without a Java adapter. Applied SDK patches twice. max_crypto RP2350 overlay generated JAVACARD_FRAMEWORK_OWNERPIN_ISVALIDATED and passed all 37 exception-field VPCD checks including CustomPin APDU 33 (build/dr-pin-native-test.log). tools/test-native-index reports the known SEC-NATIVE-INDEX failure on both headers (8/9).
+- Decision: Host scope only. Independent review and hardware acceptance separate.

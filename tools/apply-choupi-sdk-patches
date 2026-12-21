@@ -40,6 +40,7 @@ rommask_commit=6736a0cd93bcb1318e4064134218f5ffb6d5dfe6
 if git -C "${repo_root}/choupi/javacard-sdk/rommask" apply --reverse --check --unidiff-zero \
     "${repo_root}/tools/patches/choupi-rommask-external-native-receiver.patch" 2>/dev/null; then
   apply_sdk_patch rommask "${rommask_commit}" choupi-rommask-native-precedence.patch
+  apply_sdk_patch rommask "${rommask_commit}" choupi-rommask-ownerpin-virtual.patch
   exit 0
 fi
 rommask_apdu_patch=choupi-rommask-apdu-global-array.patch
@@ -56,3 +57,4 @@ apply_sdk_patch rommask "${rommask_commit}" choupi-rommask-object-references.pat
 apply_sdk_patch rommask "${rommask_commit}" choupi-rommask-native-handlers.patch
 apply_sdk_patch rommask "${rommask_commit}" choupi-rommask-external-native-receiver.patch
 apply_sdk_patch rommask "${rommask_commit}" choupi-rommask-native-precedence.patch
+apply_sdk_patch rommask "${rommask_commit}" choupi-rommask-ownerpin-virtual.patch

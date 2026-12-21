@@ -1,0 +1,23 @@
+--- a/src/main/java/pico/jcvm/rommask/jcaparser/mask/JCNativeFunctions.java
++++ b/src/main/java/pico/jcvm/rommask/jcaparser/mask/JCNativeFunctions.java
+@@ -206,4 +206,8 @@
+             JCAClassMethodSignature signature = method.getSignature();
+
++            if (nativeFunctionName(method).equals("javacard_framework_OwnerPIN_isValidated")) {
++                out.write("extern void javacard_framework_OwnerPIN_isValidated(Context&);\n");
++                continue;
++            }
+             out.write("extern ");
+
+@@ -355,4 +359,11 @@
+             out.write("      // Calling the method " + method.getSignature().getReturnType() + " " + method.getPackageName() + "." + method.getSignature().getFullName().replace("/", ".") + "\n");
+
++            // The virtual getter frame consumes the receiver and supplies the return value.
++            if (name.equals("javacard_framework_OwnerPIN_isValidated")) {
++                out.write("      if (native_receiver_context) throw Exceptions::SecurityException;\n");
++                out.write("      javacard_framework_OwnerPIN_isValidated(context);\n");
++                out.write("      break;\n    }\n");
++                continue;
++            }
+             // Pass nullable arrays to the natives that handle null themselves.
+             boolean rawArrayArguments = usesRawArrayArguments(method);
