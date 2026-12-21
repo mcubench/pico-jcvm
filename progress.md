@@ -52135,3 +52135,11 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Change: Check every new non-merge commit on push and pull request. Existing history is unchanged.
 - Validation: Ran the parsed workflow shell with bash -eo pipefail. 801156e4 passed and ea02865c failed for the missing Step-Id as expected.
 - Decision: GitHub branch protection remains a repository setting. No remote configuration changed.
+
+## 2026-12-21 Reject unknown Windows CAP selectors before side effects
+
+- Step-Id: `20261221-1024-dr-16-cap-selector`
+- Task: `DR-16-CAP-SELECTOR`
+- Model: `GPT-6`
+- Validation: python3 tests/unit/windows_cap_selector_test.py failed before the guard and passed afterward. Static template check only because PowerShell is unavailable.
+- Scope: offline checks only. Physical and Windows campaigns were not run for this step.

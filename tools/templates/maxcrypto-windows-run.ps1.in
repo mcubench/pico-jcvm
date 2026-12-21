@@ -8,7 +8,7 @@
 #               itself after it sees each one in the client log.
 # 'delete'    = symmetric workload followed by timed GPPro DELETE.
 # 'pqc'       = ALG_SUPPORT_BASIC with the JCAlgTest 1.8.6/jc32 CAP and client
-#               (JC 3.2 ML-KEM/ML-DSA rows; 30+ minutes, on-card RSA generation dominates). Every mode installs applet-jc32.cap
+#               (JC 3.2 ML-KEM/ML-DSA rows; 30+ minutes, on-card RSA generation dominates). Every JCAlgTest mode installs applet-jc32.cap
 #               by default (set PICO_JCVM_RUN_CAP=jc305 for the unchanged 1.8.5 applet.cap).
 # 'pqcperf'   = menu 2 -> PERFORMANCE TEST -> 4 Only post-quantum algorithms, with
 #               the 1.8.6/jc32 CAP and client (ML-KEM/ML-DSA keygen, encaps/decaps,
@@ -20,6 +20,7 @@ $mode = if ($env:PICO_JCVM_RUN_MODE) { $env:PICO_JCVM_RUN_MODE } else { 'all' }
 $reader = if ($env:PICO_JCVM_RUN_READER) { $env:PICO_JCVM_RUN_READER } else { 'Pico2 JCVM CCID 0' }
 # -----------------------------------------------------------------------------
 if (@('all', 'symmetric', 'delete', 'pqc', 'pqcperf', 'jcmathlib') -notcontains $mode) { throw "mode must be 'all', 'symmetric', 'delete', 'pqc', 'pqcperf' or 'jcmathlib'" }
+if ($env:PICO_JCVM_RUN_CAP -and @('jc32', 'jc305') -notcontains $env:PICO_JCVM_RUN_CAP) { throw "PICO_JCVM_RUN_CAP must be 'jc32' or 'jc305'" }
 $root = $PSScriptRoot
 $image = Join-Path $root 'firmware\@UF2_NAME@'
 $expected = '@UF2_SHA@'

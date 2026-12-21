@@ -1007,7 +1007,7 @@ requirement ID and a failing regression first (AGENTS.md security rules).
     prints a hard-coded `pass=7`; derive the count.
   - 2026-12-15 #2: `tests/integration/jcsystem_transaction_applet_test.py:56`
     uses `range(1, 208)`, so case 208 is not selectable.
-- [ ] **DR-16-CAP-SELECTOR · 2026-12-16 L2 · Low.**
+- [x] **DR-16-CAP-SELECTOR · 2026-12-16 L2 · Low.**
   `tools/templates/maxcrypto-windows-run.ps1.in:30` falls back to jc32 for any
   value other than `jc305`; reject unknown values before flashing. The AGENTS.md
   fixture key was corrected to `jcalgtest.cap` (user decision 2026-12-21).
