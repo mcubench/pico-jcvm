@@ -976,11 +976,11 @@ requirement ID and a failing regression first (AGENTS.md security rules).
   (`docs/reviews/security_v0.4.1_20261220_evidence/dap/fuzz_dap.cpp`). Add a
   maintained fuzz target, FN-DSA public-key and signature decoder fuzzing, and
   malformed-command-then-valid-APDU recovery cases for the new GP commands.
-- [ ] **DR-20-SD-PERSIST · 2026-12-20 #6 · Medium · INV-14.** No SD
-  Implementation evidence in progress.md (20261221-1024-dr-20-sd-persist). Independent review pending.
-  create/delete commit-failure or tear regression, no physical
-  reset/reconnect persistence run, and E4/E6 `sync_bytes`/`journal_bytes`
-  still mix SD and package work. The security review also notes no SD tear hook.
+- [x] **DR-20-SD-PERSIST · 2026-12-20 #6 · Medium · INV-14.**
+  Commit failure and journal tear replay in `527f9520`. Separate SD counters
+  and normal reset/reconnect verified on 07E7. Independent review pending.
+  The journal test requires an initialized store. First snapshot interruption
+  on erased media can enter recovery lockout and remains separate coverage.
 - [x] **DR-20-PQC-UPDATE-LEN · 2026-12-20 #7 · Low.** `native_pqc.cpp:1301`
   returns silently for `length < 0`; sibling paths throw. Reject negative
   lengths and add regressions.

@@ -52249,3 +52249,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Task: DR-RECORDS
 - Model: `GPT-6`
 - Validation: Matched the registry listing, image identity, aborted SIO return and install-budget corrections to docs/reviews/daily/2026-12-14.md, invariant assessment. Removed the four superseded pending-review labels in TODO.
+
+## 2026-12-21 Attribute SD flash traffic and verify reconnect
+
+- Step-Id: `20261221-1038-sd-reconnect`
+- Task: DR-20-SD-PERSIST / GP-05 / INV-14
+- Model: `GPT-6`
+- Change: Start counters before gp_ssd_install and append target=sd for domain operations. The F42D diagnostic run incorrectly showed zero writes despite a new record. F42D was then in use by another session and reported a changed firmware identity, so validation switched to `Pico 2 CHOUPI CCID [JCVM CCID] (07E74C5D7A038DEC) 00 00`.
+- Validation: ARM max_crypto diagnostic UF2 df6ba1f0f18b82925d3b03401962bbaf37f89ba109e43eb700973cccc4fd81dd, profiling only. GPPro --list before and after --domain A000000151534401 --privs SecurityDomain and --delete A000000151534401. E6 target=sd writes=1 write_bytes=208 sync_bytes=0 journal_bytes=256. E4 target=sd erases=1 sync_bytes=0 journal_bytes=256.
+- Result: ARM max_crypto normal UF2 5ab936838e7a525cc05c70855e981a5d1e2d88d751c629d0d9984ce10edf3697, CYCLE:PASS and TEST:PASS choupi_runtime. Repeated the same sequence with tools/flash of that same firmware and a new connection after each mutation. Verified build ID 6C289E6C1C6DD1DC07CCD6991512B524 each time. ISD only → SSD selectable after reboot → ISD only after DELETE and reboot. No power removal. Worktree includes the GCM profile fix.
+- Logs: build/dr-sd-profile2.log, build/dr-normal-cycle.log, build/dr-sd-normal-id.log.

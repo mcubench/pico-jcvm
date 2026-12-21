@@ -10,7 +10,7 @@ See [session continuity](SESSION_CONTINUITY.md) for runner locking and entry for
 
 ## Last recorded physical evidence
 
-- F42DD9D07D6D2B07 (`01 00`) — max_crypto profiling `eb1f3ad7…4d87`.
+- F42DD9D07D6D2B07 (`01 00`) — source ID now `1F5FFB4309DCB021` (external session).
   DR-15 fills passed with cleanup. Existing package A000000151000201 retained.
 
 - EE116F37C7E4A04E (`00 00`) — FN-DSA development image: normal `max_crypto`
@@ -18,8 +18,8 @@ See [session continuity](SESSION_CONTINUITY.md) for runner locking and entry for
   PQC probe run, one jc305/jc32 support pass and RESOURCE-02 probes
   (`20261219-1545-fndsa`). Not a release candidate; `fd15bd31` is unchanged.
 
-- 07E74C5D7A038DEC (`00 00`) — normal max_crypto `3efbdb27`, empty UF2 `80da8b00…ec02`.
-  GP suite 69/69, ISD only, boot count 225. Windows 4CDA5BC1B136E46A also passed 69/69 (`20261220-1837-windows-gp`).
+- 07E74C5D7A038DEC (`00 00`) — normal max_crypto `5ab93683…3697`.
+  SD create/delete persisted through two firmware resets. ISD only after cleanup.
 - 22A9DEAAA3D09795 (`03 00`) — 24 physical runners passed on `cde25710`.
   Last runner reflashed normal `max_crypto` (`20261215-4100-physical-tier-final`).
 - Windows 4CDA5BC1B136E46A (`Pico2 JCVM CCID 0`) — `fd15bd31` focused pass

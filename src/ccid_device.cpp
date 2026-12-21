@@ -759,7 +759,8 @@ public:
 #ifdef CHOUPI_ENABLE_PROFILING
 // One line per applet APDU: VM time (including post-APDU object deletion),
 // end-of-APDU filesystem sync time, and the overlay activity behind it.
-void report_fs_apdu(uint8_t ins, uint32_t vm_us, uint32_t sync_us) {
+void report_fs_apdu(uint8_t ins, uint32_t vm_us, uint32_t sync_us,
+                    bool security_domain = false) {
   ChoupiFsApduStats stats{};
   choupi_fs_take_apdu_stats(&stats);
   uint32_t files = 0;
@@ -768,7 +769,7 @@ void report_fs_apdu(uint8_t ins, uint32_t vm_us, uint32_t sync_us) {
   std::printf("CHOUPI:FS_APDU ins=%02X vm_us=%lu sync_us=%lu writes=%lu "
               "write_bytes=%lu erases=%lu synced=%lu elided=%lu "
               "sync_bytes=%lu journaled=%lu journal_bytes=%lu files=%lu "
-              "bytes=%lu journal_erase_bytes=%lu\r\n",
+              "bytes=%lu journal_erase_bytes=%lu%s\r\n",
               static_cast<unsigned>(ins), static_cast<unsigned long>(vm_us),
               static_cast<unsigned long>(sync_us),
               static_cast<unsigned long>(stats.writes),
@@ -781,7 +782,8 @@ void report_fs_apdu(uint8_t ins, uint32_t vm_us, uint32_t sync_us) {
               static_cast<unsigned long>(stats.journal_bytes),
               static_cast<unsigned long>(files),
               static_cast<unsigned long>(bytes),
-              static_cast<unsigned long>(stats.journal_erase_bytes));
+              static_cast<unsigned long>(stats.journal_erase_bytes),
+              security_domain ? " target=sd" : "");
 }
 
 #endif
@@ -1108,16 +1110,17 @@ void process_message(uint8_t rhport) {
       const uint8_t p2 = apdu[3];
       const bool in_sd_context =
           secure_channel.domainSlot() != Scp03Session::kIsdDomain;
-      uint16_t ssd_status = 0;
-      const bool ssd_install =
-          instruction == 0xe6 && p1 == 0x0c && p2 == 0x00 && !in_sd_context &&
-          gp_ssd_install(command_data, command_data_length, ssd_status);
 #ifdef CHOUPI_ENABLE_PROFILING
-      // GP LOAD, INSTALL and DELETE report their flash traffic like applet APDUs.
+      // gp_ssd_install can commit before dispatch reaches the INSTALL branch.
+      bool ssd_delete = false;
       if (instruction == 0xe4 || instruction == 0xe6 || instruction == 0xe8) {
         choupi_fs_take_apdu_stats(nullptr);
       }
 #endif
+      uint16_t ssd_status = 0;
+      const bool ssd_install =
+          instruction == 0xe6 && p1 == 0x0c && p2 == 0x00 && !in_sd_context &&
+          gp_ssd_install(command_data, command_data_length, ssd_status);
       if (in_sd_context &&
           (instruction == 0xe4 || instruction == 0xe6 || instruction == 0xe8)) {
         // GP-06: an SSD cannot load, install or delete; those are ISD work.
@@ -1196,7 +1199,9 @@ void process_message(uint8_t rhport) {
         uint16_t status = 0x6a80;
         if (valid_request &&
             gp_sd_delete(request.aid, request.aid_length, status)) {
-          // One committed erase of the SD's single record.
+#ifdef CHOUPI_ENABLE_PROFILING
+          ssd_delete = true;
+#endif
           get_status_first_seen = false;
         } else if (valid_request) {
           uint8_t deleted_package_id = 0xff;
@@ -1415,7 +1420,7 @@ void process_message(uint8_t rhport) {
       }
 #ifdef CHOUPI_ENABLE_PROFILING
       if (instruction == 0xe4 || instruction == 0xe6 || instruction == 0xe8) {
-        report_fs_apdu(instruction, 0, 0);
+        report_fs_apdu(instruction, 0, 0, ssd_install || ssd_delete);
       }
 #endif
     } else if (secure_channel.active()) {
