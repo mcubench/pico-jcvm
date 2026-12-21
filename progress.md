@@ -51968,3 +51968,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Decision (user, 2026-12-20): the Windows `run-all.ps1` campaign is not required for v0.4.1.
 - Open: the Linux candidate tiers (offline/physical tiers, nested-callback, 64/65 batch, three support-parity passes), power removal, independent review. The evidence above comes from two builds of the same sources, not from one designated candidate; designate one and decide which runs to repeat on it.
 - Status: awaiting candidate designation, the open runs and independent review.
+
+## 2026-12-20 Security review of v0.4.1
+
+- Step-Id: `20261220-1901-v041-security-review`
+- Task: security review per `docs/prompts/security_review_v0.4.1_goal.md` (user `/goal`, 2026-12-20).
+- Model: Opus 5.5
+- Change: report `docs/reviews/security_v0.4.1_20261220.md` and evidence `docs/reviews/security_v0.4.1_20261220_evidence/` (per-area findings, judge notes, emulator reproductions). No source change.
+- Result: medium F-01 (FN-DSA sign hang on a malformed private key), F-02 (C-DECRYPTION limited to 240 bytes), F-03 (SSD DAP-key PUT KEY without C-DECRYPTION); low F-04 (dangling foreign GC root), F-05 (one damaged SD record blocks card management), F-06 (the ISD can delete a Mandated-DAP SSD), F-07 (FN-DSA `getInstance` not gated by the self-test); pre-existing low F-08 (debug format strings in the normal image); informational I-01..I-06.
+- Decision: fixes follow in the `20261220-2250-v041-*` steps. `security/requirements.yaml` unchanged.
+- Artifacts/logs: the evidence folder above.
+

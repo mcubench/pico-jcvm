@@ -1,0 +1,11 @@
+cmake_minimum_required(VERSION 3.20)
+project(cdec_extended_test LANGUAGES C CXX)
+set(REPO_ROOT "/home/agentdev/projects/pico2-jcvm")
+set(MBEDTLS_DIR "$ENV{PICO_SDK_PATH}/lib/mbedtls")
+add_executable(cdec_extended_test cdec_extended_test.cpp
+  "${MBEDTLS_DIR}/library/aes.c" "${MBEDTLS_DIR}/library/platform_util.c")
+target_compile_features(cdec_extended_test PRIVATE cxx_std_17)
+target_compile_options(cdec_extended_test PRIVATE -g -fsanitize=address,undefined -fno-sanitize-recover=all -Wno-unused-function)
+target_link_options(cdec_extended_test PRIVATE -fsanitize=address,undefined)
+target_compile_definitions(cdec_extended_test PRIVATE PC_VERSION MBEDTLS_CONFIG_FILE="mbedtls_config_pc.h")
+target_include_directories(cdec_extended_test PRIVATE "${REPO_ROOT}/src" "${REPO_ROOT}/choupi/src" "${REPO_ROOT}/choupi/os/src" "${MBEDTLS_DIR}/include")

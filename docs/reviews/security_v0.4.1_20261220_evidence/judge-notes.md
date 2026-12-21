@@ -1,0 +1,14 @@
+# Judge verification notes
+- SD-F1 (DAP key PUT KEY at C-MAC): VERIFIED by code: ccid_device.cpp:1145-1155 calls gp_sd_put_dap_key before any security_level check; putKey's C-DEC check is scp03.cpp:654. GP-02 text: "C-DECRYPTION for key loading". Medium (requirement marked pass; new path regresses it).
+- SD-F3: VERIFIED code: gp_security_domain.hpp:81 fault on any slot -> cap_load.cpp:1409-1413 gp_sd_delete returns true/6581 for every DELETE; aid_is_reserved cap_load.cpp:198 -> all installs refused. Low (availability, needs corruption).
+- SD-F4: covered by RELEASE_NOTES known limit "also in a new SSD" -> Info, not a finding.
+- Own: command_data_[240] (scp03.hpp:81) but notes claim encryption to 1022: decrypt path refuses body>240 and reset()s channel (scp03.cpp:527,543). No overflow.
+- Own: Scp03Session::reset() does not reset domain_slot_ (scp03.cpp:272-285); harmless since initializeUpdate re-sets it; in_sd_context only read on authenticated path.
+- GCR-1: re-ran scratchpad/gcrel/stale_root_test: S1 PASS, S2/S3/S4 FAIL (fail=5) -> confirmed in component model with real Heap/Context code; per-context sweep main.cpp:165-172 (pre-existing, fcfd69e1) uses own roots only, fix 6fe10a85 context.cpp:185-192 only covers coordinated path. End-to-end applet trigger not shown -> Low, model-confirmed.
+- REL-1: strings build/arm/pico2_choupi.elf shows METHOD:ABSTRACT / METHOD:ZERO_NARGS (jc_handlers/jc_method.cpp:453,485, under JCVM_DYNAMIC_CHECKS_CAP); present at v0.4 -> pre-existing INV-24 violation; test-no-debug-traces misses it. Low.
+- build/arm overwritten by reviewer: UF2 f95c1d94..., ELF 88946d37..., provenance mode=normal HEAD 0944c227.
+- DAP-F1 delete mandated SSD: confirmed (also asserted intended by tools/test-gppro-dap-vpcd step 10). Low + user decision (GP-05 draft).
+- DAP-F2 = SD-F4 (default SSD keys; disclosed) -> Info doc gap (DAP trust anchor plantable).
+- DAP-F3 = SD-F1 merge.
+- DAP-F4 SHA-1 load hash under mandated DAP -> Info (scheme disclosed as SHA-1).
+- DAP-F5/F6/F7 Info. GPPRO_DAP:PASS artifacts/results/gppro-dap-vpcd-20261220T181154Z. fuzz 23.5M runs/481s clean.
