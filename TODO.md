@@ -423,6 +423,29 @@ Agent review done (`20261213-2920-ctx01-review-agent`, fresh same-model agent, n
 
 - [ ] GlobalPlatform DAP follow-ups (the RSA-1024 DAP with Supplementary Security Domains is done, `docs/plan_dap_20261219.md`): RSA-2048 PSS DAP (the extended-APDU card-manager transport is done, `docs/plan_gp_extapdu_20261220.md`; still needs the larger SD record format and PSS), ECC DAP, load to an SSD, Delegated Management and tokens, extradition. The user's `Empty_0102030405_8d5ac9e2_2.2.1` applet loads but its `install()` fails on the VM (`VPCD:INSTALL_FAIL stage=5 vm=6F00`), independent of DAP; not investigated. Open evidence: hardware run on a token.
 
+### SEC-V041-REVIEW
+
+- [ ] Follow-ups of the fixes for `docs/reviews/security_v0.4.1_20261220.md`
+  (2026-12-20; fix status is set by the independent reviewer or the user).
+  - Physical evidence on an identified token with the empty-card normal
+    `max_crypto` image: the GP suite and SSD/DAP feature checks (they now
+    leave the Mandated-DAP SSD, so reflash afterwards) on the designated
+    candidate. Development evidence on F42D exists (`20261221-0030-v041-fixes-hw`):
+    GPPro DAP suite and `PQC_PCSC_EXTRA=fndsa-malformed-sk tools/test-pqc-pcsc`.
+  - F-01: the import check costs 73 ms (FN-DSA-512) and 200 ms (1024) per
+    valid `setEncoded` on F42D, transport included
+    (`artifacts/logs/pqc-pcsc-F42DD9D07D6D2B07-20261220T232357Z`); acceptable,
+    revisit only if key import becomes frequent.
+  - F-04: covered by host model tests only (`persistent_transaction`); no
+    applet-level reproducer exists. A peer heap's cached static root owned by
+    a deleted package is kept as a root until that heap is rebuilt, which is
+    conservative (it keeps, never frees).
+  - F-06: a Mandated-DAP SSD can only be removed by an empty-card reflash. A
+    GP-conformant removal path (for example by the SSD itself or a
+    personalization command) is not designed.
+  - I-05: PUT KEY P1=00 replaces the ISD/SSD keyset (kept for GPPro `--lock`);
+    a GP key-version add/replace model is not implemented.
+
 ### GP-01
 
 - [ ] CAP-REINSTALL-01/02/03: finish physical stale-route, late DELETE failure and changed-version replacement checks. Verify fresh lookup and failed/successful APDUs around reinstall and cold boot. Physical (`20261212-1224-cap-upgrade-physical`): `tools/test-cap-upgrade-physical` passes 8/8 on 07E7, covering stale routes (6A82) after instance and package DELETE, the duplicate-LOAD refusal, longer V2 and shorter V1 replacement with fresh state, and state after firmware restarts. Open: late DELETE failure (needs fault injection, absent from normal images) and actual power removal.
@@ -1072,12 +1095,13 @@ See the [review](docs/archive/review_20261106.md) and [detailed cases](.agent/ar
   and `choupi/src/pqc/pqc_fndsa_kat.h` with `tools/test-pqc-backend`, rebuild
   and re-pin the probe CAP and vectors (SPEC INV-26), and move the constants
   to the standard values if Java Card assigns them.
-- [ ] **FNDSA-02 — 1281/2305-byte private key import and full sk validation.**
-  Neither library can rebuild `h` (and so `hvk`) from `f,g,F`, so only the
-  1345/2369-byte form with `hvk` is accepted, and private key import checks
-  only the header byte (`trim_i8_decode` reports no range errors). Add a
-  pk-from-sk routine if upstream gains one, then accept the short form and
-  check `hvk` against the recomputed public key.
+- [ ] **FNDSA-02 — 1281/2305-byte private key import.** Only the
+  1345/2369-byte form with `hvk` is accepted. Since the v0.4.1 review fix F-01
+  (2026-12-20) the import check recomputes `h = g/f mod q` from the key and
+  compares its hash with `hvk`, and also applies keygen's acceptance checks
+  and the NTRU equation (`pqc_fndsa_check_sk`). The same `h` computation could
+  therefore accept the short form and append `hvk`; open only if a client
+  needs the short form.
 - [ ] **FNDSA-03 — No cooperative progress during FN-DSA.** The library has
   no progress callback, so keygen (up to 1.3 s measured for FN-DSA-1024 on
   EE11) and signing (0.47 s) run without `choupi_pqc_progress`. This is

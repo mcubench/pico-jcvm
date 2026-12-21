@@ -110,6 +110,16 @@ Historical tokens: `8E464F4E2BBC0A19`, `D92E743D5F640C0F`,
 
 ## Build and API troubleshooting
 
+### Scripted edits can rewrite mixed CRLF sources
+
+Some sources mix CRLF and LF lines (for example `choupi/src/context.cpp`,
+`stack.hpp`, `jc_handlers/jc_method.cpp`). Python `read_text`/`write_text`
+turns every line into LF, so `git diff --stat` shows the whole file changed.
+Viable solution (2026-12-20): edit such files with the Edit tool or in binary
+mode, and compare `git diff --stat` with the intended change before tests;
+to repair, rebuild the file from `git show HEAD:<file>` keeping each unchanged
+line's original ending.
+
 - **Viable solution (2026-12-12).** If the PC linker reports BFD errors and
   `No space left on device` under `/tmp`, confirm the filesystem with `df -h`.
   Create a temporary directory on the workspace volume and set `TMPDIR` to

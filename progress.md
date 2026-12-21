@@ -52044,3 +52044,18 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `tools/test-no-debug-traces` fails on the pre-fix normal UF2 and passes on `9fd17c4c…fd6b` (`20261221-0030-v041-fixes-hw`).
 - Artifacts/logs: none.
 
+## 2026-12-21 Hardware evidence for the v0.4.1 review fixes
+
+- Step-Id: `20261221-0030-v041-fixes-hw`
+- Task: v0.4.1 review fixes, hardware and documentation (release notes, supported profile, TODO SEC-V041-REVIEW, QKB).
+- Model: Opus 5.5
+- Note: scripted edits turned three mixed-CRLF sources to LF; repaired from HEAD bytes before review (QKB "Scripted edits can rewrite mixed CRLF sources").
+- Token: F42D, chip ID `F42DD9D07D6D2B07`, reader `Pico 2 CHOUPI CCID [JCVM CCID] (F42DD9D07D6D2B07) 01 00` (host `lsusb`; no campaign running; HANDOFF had no active run). 07E7 untouched (it holds candidate evidence).
+- Profiling build (`CHOUPI_ENABLE_PROFILING=ON`, max_crypto, mode=diagnostic, sha256 `0335609a5d3b9525bc5fba1763a65c5b81e56d59f943ee69cd896baf8a91b037`): `CYCLE:PASS` (`artifacts/logs/cycle-choupi-20261220T231945Z.log`), then its empty-card image (`24921d02…38c8`) and `DAP_READER=<F42D reader> tools/test-gppro-dap-vpcd` GPPRO_DAP:PASS (`artifacts/results/gppro-dap-vpcd-20261220T232109Z`) with the serial log `artifacts/logs/v041-fixes-fs-apdu-monitor.log` (617 `CHOUPI:FS_APDU` lines, no FAULT). Persistence (SSD counter record, I-06), per INS:
+  - INS 82 EXTERNAL AUTHENTICATE: SSD sessions write_bytes=2 (two 1-byte counter writes; before: the whole SD record twice), ISD sessions write_bytes=4; writes=2; `sync_bytes` 12288 once after a sector change, else 0; `journal_bytes` 512 (256 once). Same sync/journal figures as the 2026-12-19 baseline.
+  - INS D8 PUT KEY: sync 0, journal 0–256. INS E4 DELETE: sync 0 or 12288, journal 0–512. INS E6 INSTALL: sync 0, journal 0 or 5376 (package install). INS E8 LOAD: sync 0 (12288 twice), journal 0–768.
+- Normal build, acceptance: `./tools/cycle choupi --profile max_crypto --chipid F42DD9D07D6D2B07` `CYCLE:PASS ... profile=max_crypto mode=normal sha256=9fd17c4cc8ba1d0aa5c451c13836ed26fc91aed61d38bcb98c94361612d6fd6b` with `TEST:PASS choupi_runtime` (`artifacts/logs/cycle-choupi-20261220T232201Z.log`); `tools/test-no-debug-traces` NO_DEBUG_TRACES:PASS on that image (F-08). Empty card `1f28508285e1aa4236c1d66b308cfdf1fc094f056509c05bfa801f42f3458246`.
+  - GPPRO_DAP:PASS on F42D (`artifacts/results/gppro-dap-vpcd-20261220T232309Z`): DAP PUT KEY at C-MAC refused 6982, Mandated-DAP SSD delete refused 6985, unsigned load refused at the end.
+  - Reflashed the empty card, then `PQC_PCSC_EXTRA=fndsa-malformed-sk tools/test-pqc-pcsc`: APDU:SUMMARY pass=1488 fail=0 (1350 pinned vectors + 138 F-01 vectors), cleanup passed (`artifacts/logs/pqc-pcsc-F42DD9D07D6D2B07-20261220T232357Z`). Probe CAP built locally (sha256 `1676cfa0…c14a`), not the manifest copy: development evidence, not INV-27 acceptance. A valid FN-DSA `setEncoded` takes 73 ms (512) / 200 ms (1024) with the new check; rejected keys 27–200 ms.
+- Offline after the fixes: VPCD tier 60/60 after updating three tests that reused a secure channel across a SELECT (I-03 makes the emulator end it like the firmware: `cap_upgrade_vpcd_test.py`, capdiff `run-vpcd.py`) or expected 6982 for length-inconsistent protected frames (gp-state-matrix cases 010/013; 6700 since 08f1337e, pre-existing failure). `./tools/build arm --profile max_crypto` warning-free; `fixture-path --verify` FIXTURES:PASS files=111.
+- Final state: F42D normal empty card, ISD only (probe package deleted). No real power removal. Not a release candidate.
