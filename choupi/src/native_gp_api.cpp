@@ -39,4 +39,10 @@ jbool_t org_globalplatform_GPSystem_lockCard() { refuseRegistryAccess(); }
 jbool_t org_globalplatform_GPSystem_terminateCard() { refuseRegistryAccess(); }
 jbool_t org_globalplatform_GPSystem_setCardContentState(jbyte_t) { refuseRegistryAccess(); }
 
+// Member-free shells that keep the export class tokens of the removed legacy
+// registry classes (review INV03-REVIEW-20261221 D2); private, never called.
+void org_globalplatform_PlateformeGlobale_init(jref_t) {}
+void org_globalplatform_entity_file_init(jref_t) {}
+void org_globalplatform_globalServiceProvider_init(jref_t) {}
+
 } // namespace jcvm

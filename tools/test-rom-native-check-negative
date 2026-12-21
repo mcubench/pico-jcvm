@@ -9,7 +9,8 @@ present. The unaltered manifest must pass. It then alters a copy of
 the generated ROM and requires the independent ROM reader
 (tools/rom_method_records.py) to report each change: a trampoline turned
 into a Java body, a repeated native index, an IMPDEP outside the trampoline
-form and a descriptor whose interface count disagrees with its records.
+form, a descriptor whose interface count disagrees with its records and a
+method type offset that does not name a type descriptor.
 """
 import json
 from pathlib import Path
@@ -116,6 +117,32 @@ def interface_count_offset():
     raise SystemExit("no descriptor class with interfaces")
 
 
+def method_type_offset_offset():
+    """Offset in rom of the low byte of a method descriptor's type_offset."""
+    position = 0
+    while rom[position]:
+        header = rom[position]
+        tag_length = (header >> 1) & 0x1F
+        length_size = 4 if header & 1 else 1
+        length = int.from_bytes(rom[position + 1:position + 1 + length_size], "big")
+        data = position + 1 + length_size + tag_length
+        cursor = data
+        while cursor < data + length:
+            size = int.from_bytes(rom[cursor + 1:cursor + 3], "big")
+            if rom[cursor] == 11:
+                record = cursor + 4
+                for _ in range(rom[cursor + 3]):
+                    interfaces = rom[record + 4]
+                    fields = int.from_bytes(rom[record + 5:record + 7], "big")
+                    methods = int.from_bytes(rom[record + 7:record + 9], "big")
+                    if methods:
+                        return record + 9 + 2 * interfaces + 7 * fields + 5
+                    record += 9 + 2 * interfaces + 7 * fields + 12 * methods
+            cursor += 3 + size
+        position = data + length + 1
+    raise SystemExit("no descriptor method")
+
+
 first = next(i for i in range(natives) if trampoline(i) is not None)
 second = next(i for i in range(first + 1, natives)
               if trampoline(i) is not None and i >> 8 == first >> 8)
@@ -138,6 +165,9 @@ rom_cases = [
      lambda c, s, e: second not in s and s[first] == 2),
     ("ROM IMPDEP outside trampoline", mutate(trampoline(first) + 4, 0x00),
      lambda c, s, e: c["unexpected"] == 1 and any("unknown opcode 0xfe" in x for x in e)),
+    ("ROM descriptor type offset base (review D1)",
+     mutate(method_type_offset_offset(), (rom[method_type_offset_offset()] - 2) & 0xFF),
+     lambda c, s, e: any("is not a type descriptor" in x for x in e)),
     ("ROM descriptor interface count", mutate(interface_count_offset(), 0),
      lambda c, s, e: any("do not end at the type descriptor" in x or "overruns" in x for x in e)),
 ]

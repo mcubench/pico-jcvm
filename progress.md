@@ -52088,3 +52088,16 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: The clone and superinterface fixes are correct, and the zero-Java-body gate holds for max_crypto. Findings: D1, ROM Descriptor type offsets are 2 bytes short (`DescriptorComponentFromJCA.java:185-190`), so SIO signatures of ROM GP interfaces are misread; the failure is fail-closed. D2, GPSystem's export token moved from 12 to 11 with no version change and no remap (fail-closed compatibility break, user decision needed). D3, the gate trusts the Descriptor (hardening). No persistence change.
 - Decision: CAP-11 and SEC_INV_003 stay `partial`. D1 and D3 go to the implementing agent; D2 needs the user.
 - Artifacts/logs: `TODO.md` INV03-REVIEW-20261221; `security/requirements.yaml` CAP-11 and SEC_INV_003 evidence.
+
+## 2026-12-21 INV-03 independent review findings D1 and D2 fixed (75 min)
+
+- Step-Id: `20261221-1000-inv03-review-fixes`
+- Task: INV03-NATIVE-ONLY acceptance, TODO INV03-REVIEW-20261221 (`20261221-0900-inv03-independent-review`)
+- When: '2026-12-21 08:55' - '2026-12-21 10:10'
+- Model: `Claude Opus 5.5`
+- Change: D1 (CAP-11): `DescriptorComponentFromJCA` overwrote the `constant_pool_count` u2 when computing type offsets, so every ROM `type_offset` and `constant_pool_types` value was 2 bytes short of the JCVM base; it now starts at `2 + 2 * constant_pool_count`. `tools/rom_method_records.py` walks the type descriptors and requires every method and constant-pool type offset to name one; `tools/test-rom-native-check-negative` gains the case (a type offset moved by -2). D2 (compatibility): removing the legacy registry classes had renumbered `GPSystem` from export token 12 to 11; `PlateformeGlobale`, `entity_file` and `globalServiceProvider` return as member-free `public final` classes with a native private constructor (`choupi/src/native_gp_api.cpp`), restoring tokens 11-14 (`GPSystem` 12, checked in the generated `globalplatform.jca`) while the registry stays removed. Wording fixes in `.agent/EXT_REQUESTS.md` and the G2 row. D3 (gate hardening) stays open apart from the type-offset check.
+- Validation: All 8 ARM profiles warning-free, `ROM_NATIVE_CHECK:PASS`, `rom_java_bodies=0`, `unresolved_native_bindings=0`, `unexpected_bytecode_methods=0` (517 trampolines, minimal 497). `tools/test-rom-native-check-negative` 10/10; `tools/test-gp-system-vpcd` 14/0; `tools/test-security-unit --tier unit` 50/50, `--tier vpcd` 41 pass, 1 fail (`gp-state-matrix-vpcd`, pre-existing), 16 skipped; `tools/test-inv03-regression` (`artifacts/logs/inv03-regression-20261221T081305Z`) 25 passed, only `gp-state-matrix-vpcd` 20/22 (pre-existing).
+- Hardware: F42D (`F42DD9D07D6D2B07`, reader `... (F42DD9D07D6D2B07) 01 00`, no campaign running). `CYCLE:PASS target=choupi firmware=jcvm profile=max_crypto mode=normal sha256=811666bd462b6d4b1f96533c4f9e6d446b0a7f228affd1bbba0bd966bf3eae69`, 18 `TEST:PASS choupi_runtime`; `test-rmi-arrays-physical` cleanup PASS; `test-symm-crypto-pcsc` 2208/0, `PCSC:CLEANUP_PASS`.
+- Result: No persistence change. max_crypto binary 756,164 B. D1 and D2 await the reviewer's verification; CAP-11 and SEC_INV_003 status unchanged (reviewer's).
+- Decision: Restoring member-free shells keeps the user's registry-removal decision and the plan's linkage-compatibility requirement.
+- Artifacts/logs: as above.

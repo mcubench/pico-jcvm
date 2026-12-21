@@ -109,6 +109,7 @@ def rom_method_check(rom):
             errors.append(f"package {package}: missing Method, Descriptor or ConstantPool")
             continue
         cursor = 1
+        type_offsets = []
         for _ in range(descriptor[0]):
             record = descriptor[cursor:cursor + 9]
             if len(record) < 9:
@@ -130,6 +131,7 @@ def rom_method_check(rom):
                     errors.append(f"package {package}: descriptor method record overruns")
                     break
                 label = f"package {package} class {record[0]} method {entry[0]}"
+                type_offsets.append((label, int.from_bytes(entry[4:6], "big")))
                 flags = entry[1]
                 offset = int.from_bytes(entry[2:4], "big")
                 bytecodes = int.from_bytes(entry[6:8], "big")
@@ -177,4 +179,20 @@ def rom_method_check(rom):
         # its constant pool count equals the ConstantPool component's.
         if descriptor[cursor:cursor + 2] != pool[:2]:
             errors.append(f"package {package}: descriptor class records do not end at the type descriptor")
+            continue
+        # Type offsets count from the start of type_descriptor_info
+        # (constant_pool_count included) and must name a type descriptor.
+        types = descriptor[cursor:]
+        pool_count = int.from_bytes(types[:2], "big")
+        position, starts = 2 + 2 * pool_count, set()
+        while position < len(types):
+            starts.add(position)
+            position += 1 + (types[position] + 1) // 2
+        if position != len(types):
+            errors.append(f"package {package}: type descriptors overrun the Descriptor")
+        pool_offsets = [int.from_bytes(types[2 + 2 * i:4 + 2 * i], "big") for i in range(pool_count)]
+        for label, offset in type_offsets + [(f"package {package} constant pool type", o)
+                                             for o in pool_offsets if o != 0xFFFF]:
+            if offset not in starts:
+                errors.append(f"{label}: type offset {offset} is not a type descriptor")
     return counts, stubs, errors

@@ -185,8 +185,10 @@ public class DescriptorComponentFromJCA extends DescriptorComponent implements C
         this.offset_desc = Short.BYTES; // <- constant_pool_count
 
         if (jcaCP != null) {
-            // constant_pool_types[constant_pool_count]
-            this.offset_desc = (short) (jcaCP.getEntries().size() * Short.BYTES);
+            // constant_pool_types[constant_pool_count] follows constant_pool_count
+            // (CAP-11, review INV03-REVIEW-20261221 D1: type offsets are
+            // relative to the start of type_descriptor_info, JCVM 6.14).
+            this.offset_desc += (short) (jcaCP.getEntries().size() * Short.BYTES);
         }
 
         this.setTag((byte) ComponentEnum.DESCRIPTOR_COMPONENT.getValue());

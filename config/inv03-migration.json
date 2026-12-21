@@ -1608,8 +1608,8 @@
    "signature": "PlateformeGlobale/<init>()V",
    "phase": 8,
    "category": "functional",
-   "status": "removed",
-   "evidence": "20261221-0400-inv03-extension-packages"
+   "status": "native",
+   "evidence": "20261221-1000-inv03-review-fixes"
   },
   {
    "package": "org/globalplatform",
@@ -1779,8 +1779,8 @@
    "signature": "entity_file/<init>()V",
    "phase": 8,
    "category": "functional",
-   "status": "removed",
-   "evidence": "20261221-0400-inv03-extension-packages"
+   "status": "native",
+   "evidence": "20261221-1000-inv03-review-fixes"
   },
   {
    "package": "org/globalplatform",
@@ -1905,8 +1905,8 @@
    "signature": "globalServiceProvider/<init>()V",
    "phase": 8,
    "category": "functional",
-   "status": "removed",
-   "evidence": "20261221-0400-inv03-extension-packages"
+   "status": "native",
+   "evidence": "20261221-1000-inv03-review-fixes"
   },
   {
    "package": "org/globalplatform",

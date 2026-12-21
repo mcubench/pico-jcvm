@@ -1224,7 +1224,9 @@ Independent review of `d6d67a8a` and `92409a35` (context `cc51ab6c`,
 the reviewer.
 
 - [ ] **D1 (CAP-11; SPEC INV-03 context): ROM Descriptor type offsets are 2
-  bytes short.** `choupi/javacard-sdk/rommask/src/main/java/pico/jcvm/rommask/jcaparser/jcaconverter/DescriptorComponentFromJCA.java:185-190`
+  bytes short.** *Fix in `20261221-1000-inv03-review-fixes` (generator starts
+  at `2 + 2 * constant_pool_count`; gate requires every type offset to name a
+  type descriptor; negative case added), awaiting reviewer verification.* `choupi/javacard-sdk/rommask/src/main/java/pico/jcvm/rommask/jcaparser/jcaconverter/DescriptorComponentFromJCA.java:185-190`
   sets `offset_desc = Short.BYTES` and then overwrites it with
   `entries * Short.BYTES`, dropping the `constant_pool_count` u2. Every
   `method_descriptor_info.type_offset` and `constant_pool_types` value in
@@ -1251,7 +1253,11 @@ the reviewer.
   `type_offset` and `constant_pool_types` value hits a `type_desc` start at
   base 0.
 - [ ] **D2 (compatibility; fail-closed; user decision needed): GPSystem's
-  export token moved from 12 to 11.** Removing `PlateformeGlobale` (former
+  export token moved from 12 to 11.** *Fix in `20261221-1000-inv03-review-fixes`:
+  member-free `PlateformeGlobale`, `entity_file` and `globalServiceProvider`
+  shells with native private constructors restore tokens 11-14 (`GPSystem`
+  12), consistent with the user's registry-removal decision; awaiting
+  reviewer verification.* Removing `PlateformeGlobale` (former
   token 11), `entity_file` (13) and `globalServiceProvider` (14) renumbered
   `org.globalplatform.GPSystem`
   (`ROM_CLASS_EXPORT_TOKEN_ORG_GLOBALPLATFORM_GPSYSTEM 0x0B`; the previous

@@ -49,7 +49,10 @@ acceptable.
 fully native (its ROM AID differs from the standard one, so only CAPs built
 against the ROM export import it; the transaction probe does). math, string,
 tlv, biometry, biometry1toN and external keep only a code-free
-package-private marker interface.
+public placeholder interface (public so the package keeps an Export
+component). `PlateformeGlobale`, `entity_file` and `globalServiceProvider`
+remain as member-free classes with a native private constructor so that
+`GPSystem` keeps export token 12 (review INV03-REVIEW-20261221 D2).
 
 Created 2026-12-20 19:50 CET. Artifact: `docs/plan_onlynative_inv03_20261220.md`
 Phases 4-7, TODO INV03 entry, progress step `20261220-2000-inv03-services`.
