@@ -52212,3 +52212,11 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Model: `GPT-6`
 - Change and validation: Generated dispatch checks OneShot receiver and Applet.register length before array conversion. Existing conversion and access checks still run for valid receivers and lengths. Applied SDK patches twice and built max_crypto RP2350 overlay. tools/test-exception-field-vpcd cases including closed+null and null+bad length passed 37 checks (build/dr-prec-after.log), following closed+null failure 219000 on APDU 27 before the fix.
 - Decision: Host scope only. Independent review and hardware acceptance separate.
+
+## 2026-12-21 Share AID admission across LOAD, INSTALL and Security Domains
+
+- Step-Id: `20261221-1027-dr-16-aid-reverse`
+- Task: `DR-16-AID-REVERSE`
+- Model: GPT-6
+- Validation: CAPIN-12 tools/test-aid-namespace-duplicate-executable-module-vpcd reproduced accepted package/module and foreign-instance collisions. After tools/build-pc --profile max_crypto, all four reverse cases refused with 6A80 and the default instance AID passed (build/dr-reverse-after.log). Historical v0.4 release limits remain unchanged.
+- Decision: ARM validation and independent judgment pending.

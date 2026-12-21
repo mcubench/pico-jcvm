@@ -949,6 +949,7 @@ requirement ID and a failing regression first (AGENTS.md security rules).
   uninstantiated executable module. Add the module check and a module-AID
   collision regression.
 - [ ] **DR-16-AID-REVERSE · 2026-12-16 M1, 2026-12-17 #4 · Medium.**
+  Implementation evidence in progress.md (20261221-1027-dr-16-aid-reverse). Independent review pending.
   The reverse-direction package/module/instance AID admission checks are
   disclosed as a known limit in `RELEASE_NOTES_v0.4.md` but have no work item.
   Implement one shared admission check plus the reverse-direction tests.

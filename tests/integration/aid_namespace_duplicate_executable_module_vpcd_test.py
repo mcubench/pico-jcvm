@@ -6,7 +6,7 @@ Two packages with distinct package AIDs but the same module AID both loaded and
 GET STATUS 10 listed the module twice. LOAD must refuse a package whose module
 AID equals another package's module, an installed instance or a resident ROM
 package, leaving nothing behind; the valid client and a second client with its
-own module still load. Same-length patches only: the client's package AID is 8
+own module still load. The Header may grow by one byte: the client's package AID is 8
 bytes and its module AID 9 bytes. Build the max_crypto PC VM first.
 """
 
@@ -24,7 +24,7 @@ from import_cycle_vpcd_test import tables_code as tables_code_for  # noqa: E402
 
 BUILD = ROOT / "build/load-only-static-fixture"
 TABLES_AID = bytes.fromhex("A00000015100000A")
-REFUSED = (0x6A80, 0x6985, 0x6A88, 0x6A84, 0x6A86, 0x6F00)
+REFUSED = (0x6A80,)
 OTHER_PACKAGE = bytes.fromhex("A00000015100000E")
 FREE_MODULE = bytes.fromhex("A00000015100000E01")
 INSTANCE = bytes.fromhex("A00000015100BEEF01")
@@ -48,9 +48,13 @@ def main() -> int:
         failures += not ok
 
     def variant(package_aid: bytes, module_aid: bytes) -> bytes:
-        code = client_code.replace(client_aid, package_aid, 1).replace(module, module_aid, 1)
-        assert len(code) == len(client_code) and code != client_code
-        return code
+        code = client_code.replace(module, module_aid, 1)
+        code = bytearray(code.replace(vpcd.lv(client_aid), vpcd.lv(package_aid), 1))
+        # The Header and its Directory entry both carry its payload length.
+        size = int.from_bytes(code[1:3], "big") + len(package_aid) - len(client_aid)
+        assert code[3 + size] == 2 and code[6 + size:8 + size] == code[1:3]
+        code[1:3] = code[6 + size:8 + size] = size.to_bytes(2, "big")
+        return bytes(code)
 
     with empty_card_session("aid-namespace-module-vpcd") as (connection, scp):
         vpcd.load_package(scp, tables_code_for(None), TABLES_AID)
@@ -71,14 +75,23 @@ def main() -> int:
             if not ok:
                 vpcd.delete_object(scp, package_aid, True, "delete wrongly accepted package")
             expect(f"{label} leaves no package",
-                   package_aid not in vpcd.get_status(scp, 0x20))
+                   b"\x4f" + vpcd.lv(package_aid) not in vpcd.get_status(scp, 0x20))
 
+        third = FREE_MODULE[:-1] + b"\x03"
+        refused("package equal to a loaded module", module, FREE_MODULE)
+        refused("module equal to its own package", third, third)
+        vpcd.load_package(scp, variant(third, FREE_MODULE), third)
+        vpcd.install_applet(scp, third, FREE_MODULE, module, REFUSED)
+        expect("foreign module is not installed", module not in vpcd.get_status(scp, 0x40))
+        refused("module equal to an existing package", OTHER_PACKAGE, third)
+        vpcd.delete_object(scp, third, True, "delete control package")
         refused("LOAD with another package's module AID", OTHER_PACKAGE, module)
         refused("LOAD with an installed instance's AID as module", OTHER_PACKAGE, INSTANCE)
         refused("LOAD with a resident ROM package AID as module", OTHER_PACKAGE, ROM_MODULE)
         vpcd.load_package(scp, variant(OTHER_PACKAGE, FREE_MODULE), OTHER_PACKAGE)
         expect("a second client with its own module AID still loads", True)
         modules = vpcd.get_status(scp, 0x10)
+        vpcd.install_applet(scp, OTHER_PACKAGE, FREE_MODULE, FREE_MODULE)
         expect("each module is listed once",
                modules.count(module) == 1 and modules.count(FREE_MODULE) == 1)
     print(f"TEST:SUMMARY fail={failures}")

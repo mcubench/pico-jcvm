@@ -1345,7 +1345,8 @@ bool loaded_module_exists(const uint8_t *module, uint8_t module_length) noexcept
 // installed instance, another package's module or an earlier module of the same
 // CAP would make SELECT, INSTALL and GET STATUS ambiguous. Walks every entry of
 // the Applet component, not only the first one the identity parse keeps.
-bool module_aid_collides(const uint8_t *code, const size_t length) noexcept {
+bool module_aid_collides(const uint8_t *code, const size_t length,
+                         const uint8_t *package, uint8_t package_length) noexcept {
   size_t offset = 0;
   while (offset + 3 <= length) {
     const uint8_t tag = code[offset];
@@ -1366,16 +1367,8 @@ bool module_aid_collides(const uint8_t *code, const size_t length) noexcept {
         }
         const uint8_t *module = payload + cursor;
         cursor += module_length + 2; // AID plus install-method offset
-        if (aid_is_reserved(module, module_length)) return true;
-        uint8_t instance_package = 0;
-        uint8_t instance_applet[16]{};
-        uint8_t instance_applet_length = 0;
-        uint16_t instance_class = 0;
-        if (cap_store_find_instance(module, module_length, instance_package,
-                                    instance_applet, instance_applet_length,
-                                    instance_class)) {
-          return true;
-        }
+        if (aid_matches(module, module_length, package, package_length) ||
+            cap_load_aid_in_use(module, module_length)) return true;
         // An earlier module of this very CAP.
         size_t earlier_cursor = 1;
         for (uint8_t earlier = 0; earlier < index; ++earlier) {
@@ -1386,7 +1379,6 @@ bool module_aid_collides(const uint8_t *code, const size_t length) noexcept {
           }
           earlier_cursor += earlier_length + 2;
         }
-        if (loaded_module_exists(module, module_length)) return true;
       }
       if (cursor != component_length) return true;
     }
@@ -1399,13 +1391,14 @@ bool module_aid_collides(const uint8_t *code, const size_t length) noexcept {
 
 CapLoadSession::CapLoadSession() noexcept = default;
 
-bool cap_load_aid_in_use(const uint8_t *aid, uint8_t aid_length) noexcept {
+bool cap_load_aid_in_use(const uint8_t *aid, uint8_t aid_length,
+                         bool own_module) noexcept {
   uint8_t package_id = 0;
   uint8_t applet_aid[16]{};
   uint8_t applet_aid_length = 0;
   uint16_t class_index = 0;
   return aid_is_reserved(aid, aid_length) ||
-         loaded_module_exists(aid, aid_length) ||
+         (!own_module && loaded_module_exists(aid, aid_length)) ||
          cap_store_find_package(aid, aid_length, package_id) ||
          cap_store_find_instance(aid, aid_length, package_id, applet_aid,
                                  applet_aid_length, class_index);
@@ -1603,16 +1596,10 @@ bool CapLoadSession::finishLoad() noexcept {
   report_progress("store");
   const bool package_exists = cap_store_find_package(
       load_package_aid_, load_package_aid_length_, package_id_);
-  uint8_t colliding_package_id = 0;
-  uint8_t colliding_applet[16]{};
-  uint8_t colliding_applet_length = 0;
-  uint16_t colliding_class = 0;
   const bool aid_collision =
-      aid_is_reserved(load_package_aid_, load_package_aid_length_) ||
-      module_aid_collides(load_data_ + offset, code_length) ||
-      cap_store_find_instance(load_package_aid_, load_package_aid_length_,
-                              colliding_package_id, colliding_applet,
-                              colliding_applet_length, colliding_class);
+      cap_load_aid_in_use(load_package_aid_, load_package_aid_length_) ||
+      module_aid_collides(load_data_ + offset, code_length,
+                          load_package_aid_, load_package_aid_length_);
   const bool orphan_state_cleared = !package_exists && !aid_collision;
   const bool package_id_allocated =
       orphan_state_cleared && allocate_dynamic_package_id(package_id_);
@@ -1803,10 +1790,10 @@ bool CapLoadSession::installAndMakeSelectable(const uint8_t *data,
     install_failure_stage_ = 11;
     return false;
   }
-  uint8_t package_with_instance_aid = 0;
-  if (aid_is_reserved(instance_aid, instance_aid_length) ||
-      cap_store_find_package(instance_aid, instance_aid_length,
-                             package_with_instance_aid) ||
+  // The selected module may supply its own default instance AID.
+  const bool default_aid = aid_matches(instance_aid, instance_aid_length,
+                                       applet_aid, applet_aid_length);
+  if (cap_load_aid_in_use(instance_aid, instance_aid_length, default_aid) ||
       cap_store_preflight_package_instance(
           resolved_package_id, instance_aid,
           instance_aid_length) != CapInstancePreflightResult::available) {
