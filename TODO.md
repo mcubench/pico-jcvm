@@ -1223,10 +1223,19 @@ Independent review of `d6d67a8a` and `92409a35` (context `cc51ab6c`,
 `92ab2a9c`), Step-Id `20261221-0900-inv03-independent-review`. Not fixed by
 the reviewer.
 
-- [ ] **D1 (CAP-11; SPEC INV-03 context): ROM Descriptor type offsets are 2
-  bytes short.** *Fix in `20261221-1000-inv03-review-fixes` (generator starts
-  at `2 + 2 * constant_pool_count`; gate requires every type offset to name a
-  type descriptor; negative case added), awaiting reviewer verification.* `choupi/javacard-sdk/rommask/src/main/java/pico/jcvm/rommask/jcaparser/jcaconverter/DescriptorComponentFromJCA.java:185-190`
+- [x] **D1 (CAP-11; SPEC INV-03 context): ROM Descriptor type offsets are 2
+  bytes short.** *Fixed in `e0feacb0` (`20261221-1000-inv03-review-fixes`).
+  Reviewer verification `20261221-1100-inv03-review-verification`: on a
+  fresh max_crypto build (linked ROM `167c35c9…fd17`), all 856 method
+  `type_offset` values and all 249 `constant_pool_types` values land on a
+  `type_desc` start at base 0. The 55 shareable `org.globalplatform`
+  interface signatures read at base 0 now equal the intended ones, for
+  example `Application.processData` = `b441`. The new gate check reports
+  690 errors on the pre-fix ROM and 0 on the fixed ROM.
+  `test-rom-native-check-negative` passes 10/10, including the D1 case.
+  Residual follow-up: `bc_return.cpp` still treats the ROM base as
+  ambiguous (`0xff`), so the declared-return check stays mostly skipped
+  for ROM methods; it could now use base 0. See also D4.* `choupi/javacard-sdk/rommask/src/main/java/pico/jcvm/rommask/jcaparser/jcaconverter/DescriptorComponentFromJCA.java:185-190`
   sets `offset_desc = Short.BYTES` and then overwrites it with
   `entries * Short.BYTES`, dropping the `constant_pool_count` u2. Every
   `method_descriptor_info.type_offset` and `constant_pool_types` value in
@@ -1252,12 +1261,16 @@ the reviewer.
   `2 + 2 * constant_pool_count`. Then add a gate check that every
   `type_offset` and `constant_pool_types` value hits a `type_desc` start at
   base 0.
-- [ ] **D2 (compatibility; fail-closed; user decision needed): GPSystem's
-  export token moved from 12 to 11.** *Fix in `20261221-1000-inv03-review-fixes`:
-  member-free `PlateformeGlobale`, `entity_file` and `globalServiceProvider`
-  shells with native private constructors restore tokens 11-14 (`GPSystem`
-  12), consistent with the user's registry-removal decision; awaiting
-  reviewer verification.* Removing `PlateformeGlobale` (former
+- [x] **D2 (compatibility; fail-closed; user decision needed): GPSystem's
+  export token moved from 12 to 11.** *Fixed in `e0feacb0`. Reviewer
+  verification: the generated `globalplatform.jca` and
+  `javacard-rom-metadata.h` give `PlateformeGlobale` 11, `GPSystem` 12,
+  `entity_file` 13 and `globalServiceProvider` 14. Each shell is
+  `public final`, has no fields, and has only a `private <init>()V`, which
+  is a native trampoline (517 trampolines, 0 Java bodies). The shells' former
+  public methods (for example `PlateformeGlobale.getInstance`) are gone, so
+  CAPs that called them still fail closed. That follows the user's
+  registry-removal decision.* Removing `PlateformeGlobale` (former
   token 11), `entity_file` (13) and `globalServiceProvider` (14) renumbered
   `org.globalplatform.GPSystem`
   (`ROM_CLASS_EXPORT_TOKEN_ORG_GLOBALPLATFORM_GPSYSTEM 0x0B`; the previous
@@ -1274,7 +1287,10 @@ the reviewer.
   check). No memory-safety impact. Ask the user whether to accept the shift
   or restore three code-free public placeholders ahead of GPSystem.
 - [ ] **D3 (gate hardening, SEC_INV_003/CAP-11): `tools/rom_method_records.py`
-  trusts the Descriptor.** `rom_method_check` (lines 96-170) classifies
+  trusts the Descriptor.** *Item (c) is done in `e0feacb0` and verified
+  (type offsets and `constant_pool_types` must name a `type_desc` start,
+  with a negative case). Items (a), (b), (d) and (e) stay open, and so does
+  (f): class references inside type descriptors are not checked (see D4).* `rom_method_check` (lines 96-170) classifies
   only the methods that the Descriptor lists. It does not check:
   (a) that every Method-component byte belongs to a described method;
   (b) that the Descriptor `ACC_INTERFACE` flag matches the Class component
@@ -1290,7 +1306,23 @@ the reviewer.
   superinterface references resolve to interface records. Missing checks
   mean a later generator defect could hide a Java body or a mislabelled
   record from the gate. Add (a) to (d) to the gate, with negative cases.
-- [ ] **Doc nits.** The SEC_INV_003 agent draft cites
+- [ ] **D4 (CAP-11, latent; found 2026-12-21 in verification): ROM type
+  descriptors encode some reference types as a bogus internal class
+  reference.** `DescriptorComponentFromJCA.java:915-926` covers a reference
+  type that has no token and no matching `JCADescriptor`. It sums the sizes
+  of all classes when the name is not found, so the `class_ref` equals the
+  Class component size. Measured on the max_crypto ROM `167c35c9…fd17`:
+  12 such references, in packages 05 (1), 10 (4), 13 (1) and 15 (6). An
+  example is `org.globalplatform.GPRegistryEntry.getAID()`, `6004d` with a
+  Class component size of 77; `AID` is a `javacard.framework` class and
+  should be an external reference. Of all class references, 90 are external
+  and 54 are valid internal references. No VM consumer resolves Descriptor
+  type-descriptor class references today: SIO marshalling skips the 4
+  nibbles, and RMI uses the Class signature pool. So there is no runtime
+  effect. A future consumer would get an out-of-range class offset. Fix
+  the generator (resolve the external token, or fail the build when a
+  name is not found) and extend the gate (D3 f).
+- [x] **Doc nits** (resolved by `e0feacb0`: G2 wording and EXT_REQUESTS now say public; the negative test is 10/10 again). The SEC_INV_003 agent draft cites
   `test-rom-native-check-negative 10/10`; it is 9/9 since `92409a35`. The
   `.agent/EXT_REQUESTS.md` resolution says "package-private marker
   interface", but `PackagePlaceholder` is public, as progress says. In the

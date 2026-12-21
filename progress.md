@@ -52101,3 +52101,16 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: No persistence change. max_crypto binary 756,164 B. D1 and D2 await the reviewer's verification; CAP-11 and SEC_INV_003 status unchanged (reviewer's).
 - Decision: Restoring member-free shells keeps the user's registry-removal decision and the plan's linkage-compatibility requirement.
 - Artifacts/logs: as above.
+
+## 2026-12-21 INV-03 review verification of the D1/D2 fixes (45 min)
+
+- Step-Id: `20261221-1100-inv03-review-verification`
+- Task: Independent verification of `e0feacb0` against TODO `INV03-REVIEW-20261221` D1-D3 (CAP-11, SEC_INV_003)
+- When: '2026-12-21 10:15' - '2026-12-21 11:00'
+- Model: `Claude Opus 5.5`
+- Change: The reviewer ticked D1, D2 and the doc nits in `TODO.md`. D3 stays open (item c done). The reviewer added D4, a latent generator defect: bogus internal class refs in ROM type descriptors. CAP-11 and SEC_INV_003 evidence was added; both stay `partial`. No code changed.
+- Validation: `./tools/build arm --profile max_crypto` is warning-free. It reports `ROM_NATIVE_CHECK:PASS`, `rom_java_bodies=0`, `rom_native_trampolines=517`, `unresolved_native_bindings=0` and `unexpected_bytecode_methods=0` (linked ROM `167c35c9…fd17`). `tools/test-rom-native-check-negative` passed 10/10 and `tests/unit/test_rom_native_check.py` 4/4. A one-off reviewer parse found that all 856 method type offsets and all 249 constant-pool types name a `type_desc` start at base 0, and that the 55 GP shareable signatures are correct. The new gate check reports 690 errors on the pre-fix ROM (`92409a35`) and 0 now. GP tokens are 11/12/13/14, and each shell has only a private native `<init>`. `security-requirements check` reports 0 errors, and the dashboard was regenerated.
+- Hardware: none. Offline review only.
+- Result: D1 and D2 are fixed and verified. D3 is partly done. D4 is new: 12 ROM type-descriptor reference types carry `class_ref` equal to the Class component size (`DescriptorComponentFromJCA.java:915-926`), with no current VM consumer. No persistence change.
+- Decision: CAP-11 and SEC_INV_003 stay `partial`, pending D3 (a, b, d, e, f) and D4, plus the earlier MPU/XN and G8 gaps.
+- Artifacts/logs: `TODO.md` INV03-REVIEW-20261221; `security/requirements.yaml` CAP-11 and SEC_INV_003 evidence.
