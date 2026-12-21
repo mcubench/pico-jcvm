@@ -5,6 +5,12 @@ The intermittent arrival timeout remains open under HOST-01 and WIN-ARRIVAL-SNAP
 
 ## INV03-GP-API-20261220 — behaviour of the applet-facing GlobalPlatform API
 
+**Resolved 2026-12-21 by the user:** option (a). The remaining `GPSystem`
+members become natives that refuse with `SecurityException` as today, and
+`PlateformeGlobale`, `entity_file` and `globalServiceProvider` (with their
+nested classes) leave the `org.globalplatform` export. Full physical
+campaigns: use the recorded runs. Real power removal: the waiver stands.
+
 Created 2026-12-20 21:30 CET. Artifact: `tests/fixtures/local/gp_system_fixture`,
 `tools/test-gp-system-vpcd`, progress step `20261220-2130-inv03-gpsystem-absent`.
 INV-03 Phase 8 has 43 Java bodies left in `org.globalplatform`. Measured on
@@ -37,6 +43,13 @@ already native and report absence or refusal as before. Expected return:
 acceptable.
 
 ## INV03-EXTENSION-PACKAGES-20261220 — offer or remove the seven unavailable extension packages
+
+**Resolved 2026-12-21 by the user:** keep every package at its ROM index.
+`javacardx.framework.util` keeps `ArrayLogic` and `UtilException`, made
+fully native (its ROM AID differs from the standard one, so only CAPs built
+against the ROM export import it; the transaction probe does). math, string,
+tlv, biometry, biometry1toN and external keep only a code-free
+package-private marker interface.
 
 Created 2026-12-20 19:50 CET. Artifact: `docs/plan_onlynative_inv03_20261220.md`
 Phases 4-7, TODO INV03 entry, progress step `20261220-2000-inv03-services`.

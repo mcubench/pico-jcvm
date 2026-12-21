@@ -26,7 +26,6 @@ package pico.jcvm.boot;
  * #L%
  */
 
-import org.globalplatform.*;
 
 /**
  * Starter class called by the JCVM when the JCRE starts.
@@ -42,7 +41,8 @@ public class VmBootstrap {
    * VM</p>
    */
   public static void initializeCardRegistry() {
-    PlateformeGlobale gp = PlateformeGlobale.getInstance();
+    // Native no-op (INV-03): the legacy PlateformeGlobale registry was removed
+    // (INV03-GP-API-20261220); the card manager is native.
   }
 
   /**

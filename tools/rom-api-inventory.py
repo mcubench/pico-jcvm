@@ -16,7 +16,7 @@ repo = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--json", type=Path, help="write the classified inventory as JSON")
 parser.add_argument("--check", action="store_true",
-                    help="fail unless the Java signatures match config/inv03-migration.json (INV-03)")
+                    help="fail on any ROM Java body or manifest/binding mismatch (INV-03)")
 parser.add_argument("--manifest", type=Path, default=repo / "config/inv03-migration.json")
 parser.add_argument("--quiet", action="store_true", help="print only the summary")
 args = parser.parse_args()
@@ -124,15 +124,16 @@ if args.check:
     errors = []
     absent = 0
     present_classes = {key[:2] for key in all_jca}
+    # Phase 10: no ROM method may keep a Java implementation body, and the
+    # manifest can no longer approve one.
     for key in sorted(java):
-        if entries.get(key, {}).get("status") != "java":
-            errors.append("unapproved Java body: " + " | ".join(key))
+        errors.append("Java implementation body: " + " | ".join(key))
     for key, entry in sorted(entries.items()):
         if entry["status"] in {"java", "native"} and key[:2] not in present_classes:
             absent += 1
             continue
-        if entry["status"] == "java" and key not in java:
-            errors.append("manifest lists Java but image differs (update status): " + " | ".join(key))
+        if entry["status"] == "java":
+            errors.append("manifest approves a Java body (not allowed): " + " | ".join(key))
         if entry["status"] == "native" and key not in native:
             errors.append("manifest lists native but image lacks binding: " + " | ".join(key))
         if entry["status"] == "removed" and key in all_jca:

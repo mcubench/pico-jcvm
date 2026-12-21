@@ -546,8 +546,8 @@
    "signature": "BioBuilder/<init>()V",
    "phase": 7,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/biometry",
@@ -555,8 +555,8 @@
    "signature": "BioBuilder/buildBioTemplate(BB)Ljavacardx/biometry/OwnerBioTemplate;",
    "phase": 7,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/biometry",
@@ -564,8 +564,8 @@
    "signature": "BioBuilder/buildBioTemplate(BB[BB)Ljavacardx/biometry/OwnerBioTemplate;",
    "phase": 7,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/biometry",
@@ -573,8 +573,8 @@
    "signature": "BioException/<init>(S)V",
    "phase": 7,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/biometry",
@@ -582,8 +582,8 @@
    "signature": "BioException/throwIt(S)V",
    "phase": 7,
    "category": "exception-factory",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/biometry1toN",
@@ -591,8 +591,8 @@
    "signature": "Bio1toNBuilder/<init>()V",
    "phase": 7,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/biometry1toN",
@@ -600,8 +600,8 @@
    "signature": "Bio1toNBuilder/buildBioMatcher(SBB)Ljavacardx/biometry1toN/OwnerBioMatcher;",
    "phase": 7,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/biometry1toN",
@@ -609,8 +609,8 @@
    "signature": "Bio1toNBuilder/buildBioMatcher(SBB[BB)Ljavacardx/biometry1toN/OwnerBioMatcher;",
    "phase": 7,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/biometry1toN",
@@ -618,8 +618,8 @@
    "signature": "Bio1toNBuilder/buildBioTemplateData(B)Ljavacardx/biometry1toN/OwnerBioTemplateData;",
    "phase": 7,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/biometry1toN",
@@ -627,8 +627,8 @@
    "signature": "Bio1toNBuilder/buildBioTemplateData(B[B)Ljavacardx/biometry1toN/OwnerBioTemplateData;",
    "phase": 7,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/biometry1toN",
@@ -636,8 +636,8 @@
    "signature": "Bio1toNException/<init>(S)V",
    "phase": 7,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/biometry1toN",
@@ -645,8 +645,8 @@
    "signature": "Bio1toNException/throwIt(S)V",
    "phase": 7,
    "category": "exception-factory",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/crypto",
@@ -681,8 +681,8 @@
    "signature": "ExternalException/<init>(S)V",
    "phase": 7,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/external",
@@ -690,8 +690,8 @@
    "signature": "ExternalException/throwIt(S)V",
    "phase": 7,
    "category": "exception-factory",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/external",
@@ -699,8 +699,8 @@
    "signature": "Memory/getMemoryAccessInstance(B[SS)Ljavacardx/external/MemoryAccess;",
    "phase": 7,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/math",
@@ -708,8 +708,8 @@
    "signature": "BCDUtil/convertToBCD([BSS[BS)S",
    "phase": 4,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/math",
@@ -717,8 +717,8 @@
    "signature": "BCDUtil/convertToHex([BSS[BS)S",
    "phase": 4,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/math",
@@ -726,8 +726,8 @@
    "signature": "BigNumber/<init>(S)V",
    "phase": 4,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/math",
@@ -735,8 +735,8 @@
    "signature": "BigNumber/add([BSSB)V",
    "phase": 4,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/math",
@@ -744,8 +744,8 @@
    "signature": "BigNumber/compareTo(Ljavacardx/framework/math/BigNumber;)B",
    "phase": 4,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/math",
@@ -753,8 +753,8 @@
    "signature": "BigNumber/compareTo([BSSB)B",
    "phase": 4,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/math",
@@ -762,8 +762,8 @@
    "signature": "BigNumber/getByteLength(B)S",
    "phase": 4,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/math",
@@ -771,8 +771,8 @@
    "signature": "BigNumber/init([BSSB)V",
    "phase": 4,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/math",
@@ -780,8 +780,8 @@
    "signature": "BigNumber/multiply([BSSB)V",
    "phase": 4,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/math",
@@ -789,8 +789,8 @@
    "signature": "BigNumber/reset()V",
    "phase": 4,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/math",
@@ -798,8 +798,8 @@
    "signature": "BigNumber/setMaximum([BSSB)V",
    "phase": 4,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/math",
@@ -807,8 +807,8 @@
    "signature": "BigNumber/subtract([BSSB)V",
    "phase": 4,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/math",
@@ -816,8 +816,8 @@
    "signature": "BigNumber/toBytes([BSSB)V",
    "phase": 4,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/math",
@@ -825,8 +825,8 @@
    "signature": "ParityBit/set([BSSZ)V",
    "phase": 4,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/string",
@@ -834,8 +834,8 @@
    "signature": "StringException/throwIt(S)V",
    "phase": 5,
    "category": "exception-factory",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/string",
@@ -843,8 +843,8 @@
    "signature": "StringUtil/check([BSS)Z",
    "phase": 5,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/string",
@@ -852,8 +852,8 @@
    "signature": "StringUtil/codePointAt([BSSS[BS)S",
    "phase": 5,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/string",
@@ -861,8 +861,8 @@
    "signature": "StringUtil/codePointBefore([BSSS[BS)S",
    "phase": 5,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/string",
@@ -870,8 +870,8 @@
    "signature": "StringUtil/codePointCount([BSS)S",
    "phase": 5,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/string",
@@ -879,8 +879,8 @@
    "signature": "StringUtil/compare(Z[BSS[BSS)S",
    "phase": 5,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/string",
@@ -888,8 +888,8 @@
    "signature": "StringUtil/convertFrom([BSS[BSB)S",
    "phase": 5,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/string",
@@ -897,8 +897,8 @@
    "signature": "StringUtil/convertTo([BSS[BSB)S",
    "phase": 5,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/string",
@@ -906,8 +906,8 @@
    "signature": "StringUtil/endsWith([BSS[BSSS)Z",
    "phase": 5,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/string",
@@ -915,8 +915,8 @@
    "signature": "StringUtil/indexOf([BSS[BSS)S",
    "phase": 5,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/string",
@@ -924,8 +924,8 @@
    "signature": "StringUtil/offsetByCodePoints([BSSSS)S",
    "phase": 5,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/string",
@@ -933,8 +933,8 @@
    "signature": "StringUtil/parseBoolean([BSS)Z",
    "phase": 5,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/string",
@@ -942,8 +942,8 @@
    "signature": "StringUtil/parseLongInteger([BSS[SS)S",
    "phase": 5,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/string",
@@ -951,8 +951,8 @@
    "signature": "StringUtil/parseShortInteger([BSS)S",
    "phase": 5,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/string",
@@ -960,8 +960,8 @@
    "signature": "StringUtil/replace([BSS[BSS[BSS[BS)S",
    "phase": 5,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/string",
@@ -969,8 +969,8 @@
    "signature": "StringUtil/startsWith([BSS[BSSS)Z",
    "phase": 5,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/string",
@@ -978,8 +978,8 @@
    "signature": "StringUtil/substring([BSSSS[BS)S",
    "phase": 5,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/string",
@@ -987,8 +987,8 @@
    "signature": "StringUtil/toLowerCase([BSS[BS)S",
    "phase": 5,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/string",
@@ -996,8 +996,8 @@
    "signature": "StringUtil/toUpperCase([BSS[BS)S",
    "phase": 5,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/string",
@@ -1005,8 +1005,8 @@
    "signature": "StringUtil/trim([BSS[BS)S",
    "phase": 5,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/string",
@@ -1014,8 +1014,8 @@
    "signature": "StringUtil/valueOf(S[BS)S",
    "phase": 5,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/string",
@@ -1023,8 +1023,8 @@
    "signature": "StringUtil/valueOf(Z[BS)S",
    "phase": 5,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/string",
@@ -1032,8 +1032,8 @@
    "signature": "StringUtil/valueOf([S[BS)S",
    "phase": 5,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/tlv",
@@ -1041,8 +1041,8 @@
    "signature": "BERTLV/getInstance([BSS)Ljavacardx/framework/tlv/BERTLV;",
    "phase": 6,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/tlv",
@@ -1050,8 +1050,8 @@
    "signature": "BERTLV/getLength()S",
    "phase": 6,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/tlv",
@@ -1059,8 +1059,8 @@
    "signature": "BERTLV/getLength([BS)S",
    "phase": 6,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/tlv",
@@ -1068,8 +1068,8 @@
    "signature": "BERTLV/getTag()Ljavacardx/framework/tlv/BERTag;",
    "phase": 6,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/tlv",
@@ -1077,8 +1077,8 @@
    "signature": "BERTLV/getTag([BS[BS)S",
    "phase": 6,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/tlv",
@@ -1086,8 +1086,8 @@
    "signature": "BERTLV/size()S",
    "phase": 6,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/tlv",
@@ -1095,8 +1095,8 @@
    "signature": "BERTLV/toBytes([BS)S",
    "phase": 6,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/tlv",
@@ -1104,8 +1104,8 @@
    "signature": "BERTLV/verifyFormat([BSS)Z",
    "phase": 6,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/tlv",
@@ -1113,8 +1113,8 @@
    "signature": "BERTLV/verifyFormatInternal([BSS)S",
    "phase": 6,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/tlv",
@@ -1122,8 +1122,8 @@
    "signature": "BERTag/equals(Ljava/lang/Object;)Z",
    "phase": 6,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/tlv",
@@ -1131,8 +1131,8 @@
    "signature": "BERTag/equals(Ljavacardx/framework/tlv/BERTag;)Z",
    "phase": 6,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/tlv",
@@ -1140,8 +1140,8 @@
    "signature": "BERTag/getInstance([BS)Ljavacardx/framework/tlv/BERTag;",
    "phase": 6,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/tlv",
@@ -1149,8 +1149,8 @@
    "signature": "BERTag/isConstructed()Z",
    "phase": 6,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/tlv",
@@ -1158,8 +1158,8 @@
    "signature": "BERTag/isConstructed([BS)Z",
    "phase": 6,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/tlv",
@@ -1167,8 +1167,8 @@
    "signature": "BERTag/size()B",
    "phase": 6,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/tlv",
@@ -1176,8 +1176,8 @@
    "signature": "BERTag/size([BS)B",
    "phase": 6,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/tlv",
@@ -1185,8 +1185,8 @@
    "signature": "BERTag/tagClass()B",
    "phase": 6,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/tlv",
@@ -1194,8 +1194,8 @@
    "signature": "BERTag/tagClass([BS)B",
    "phase": 6,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/tlv",
@@ -1203,8 +1203,8 @@
    "signature": "BERTag/tagNumber()S",
    "phase": 6,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/tlv",
@@ -1212,8 +1212,8 @@
    "signature": "BERTag/tagNumber([BS)S",
    "phase": 6,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/tlv",
@@ -1221,8 +1221,8 @@
    "signature": "BERTag/toBytes(SZS[BS)S",
    "phase": 6,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/tlv",
@@ -1230,8 +1230,8 @@
    "signature": "BERTag/toBytes([BS)S",
    "phase": 6,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/tlv",
@@ -1239,8 +1239,8 @@
    "signature": "BERTag/verifyFormat([BS)Z",
    "phase": 6,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/tlv",
@@ -1248,8 +1248,8 @@
    "signature": "ConstructedBERTLV/append(Ljavacardx/framework/tlv/BERTLV;)S",
    "phase": 6,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/tlv",
@@ -1257,8 +1257,8 @@
    "signature": "ConstructedBERTLV/append([BS[BS)S",
    "phase": 6,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/tlv",
@@ -1266,8 +1266,8 @@
    "signature": "ConstructedBERTLV/delete(Ljavacardx/framework/tlv/BERTLV;S)S",
    "phase": 6,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/tlv",
@@ -1275,8 +1275,8 @@
    "signature": "ConstructedBERTLV/find(Ljavacardx/framework/tlv/BERTag;)Ljavacardx/framework/tlv/BERTLV;",
    "phase": 6,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/tlv",
@@ -1284,8 +1284,8 @@
    "signature": "ConstructedBERTLV/find([BS[BS)S",
    "phase": 6,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/tlv",
@@ -1293,8 +1293,8 @@
    "signature": "ConstructedBERTLV/findInternal([BSS[BSS)S",
    "phase": 6,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/tlv",
@@ -1302,8 +1302,8 @@
    "signature": "ConstructedBERTLV/findNext(Ljavacardx/framework/tlv/BERTag;Ljavacardx/framework/tlv/BERTLV;S)Ljavacardx/framework/tlv/BERTLV;",
    "phase": 6,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/tlv",
@@ -1311,8 +1311,8 @@
    "signature": "ConstructedBERTLV/findNext([BSS[BS)S",
    "phase": 6,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/tlv",
@@ -1320,8 +1320,8 @@
    "signature": "ConstructedBERTLV/init(Ljavacardx/framework/tlv/ConstructedBERTag;Ljavacardx/framework/tlv/BERTLV;)S",
    "phase": 6,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/tlv",
@@ -1329,8 +1329,8 @@
    "signature": "ConstructedBERTLV/init(Ljavacardx/framework/tlv/ConstructedBERTag;[BSS)S",
    "phase": 6,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/tlv",
@@ -1338,8 +1338,8 @@
    "signature": "ConstructedBERTLV/init([BSS)S",
    "phase": 6,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/tlv",
@@ -1347,8 +1347,8 @@
    "signature": "ConstructedBERTag/init(BS)V",
    "phase": 6,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/tlv",
@@ -1356,8 +1356,8 @@
    "signature": "ConstructedBERTag/init([BS)V",
    "phase": 6,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/tlv",
@@ -1365,8 +1365,8 @@
    "signature": "PrimitiveBERTLV/appendValue([BSS)S",
    "phase": 6,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/tlv",
@@ -1374,8 +1374,8 @@
    "signature": "PrimitiveBERTLV/appendValue([BS[BSS)S",
    "phase": 6,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/tlv",
@@ -1383,8 +1383,8 @@
    "signature": "PrimitiveBERTLV/getValue([BS)S",
    "phase": 6,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/tlv",
@@ -1392,8 +1392,8 @@
    "signature": "PrimitiveBERTLV/getValueOffset([BS)S",
    "phase": 6,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/tlv",
@@ -1401,8 +1401,8 @@
    "signature": "PrimitiveBERTLV/init(Ljavacardx/framework/tlv/PrimitiveBERTag;[BSS)S",
    "phase": 6,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/tlv",
@@ -1410,8 +1410,8 @@
    "signature": "PrimitiveBERTLV/init([BSS)S",
    "phase": 6,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/tlv",
@@ -1419,8 +1419,8 @@
    "signature": "PrimitiveBERTLV/replaceValue([BSS)S",
    "phase": 6,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/tlv",
@@ -1428,8 +1428,8 @@
    "signature": "PrimitiveBERTLV/setValue([BSSB)S",
    "phase": 6,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/tlv",
@@ -1437,8 +1437,8 @@
    "signature": "PrimitiveBERTLV/sharedValueInit([BSS)V",
    "phase": 6,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/tlv",
@@ -1446,8 +1446,8 @@
    "signature": "PrimitiveBERTLV/toBytes([BS[BSS[BS)S",
    "phase": 6,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/tlv",
@@ -1455,8 +1455,8 @@
    "signature": "PrimitiveBERTag/init(BS)V",
    "phase": 6,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/tlv",
@@ -1464,8 +1464,8 @@
    "signature": "PrimitiveBERTag/init([BS)V",
    "phase": 6,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/tlv",
@@ -1473,8 +1473,8 @@
    "signature": "TLVException/throwIt(S)V",
    "phase": 6,
    "category": "exception-factory",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/util",
@@ -1482,8 +1482,8 @@
    "signature": "ArrayLogic/copyPrimitiveArrayRangeAtomic(Ljava/lang/Object;SSLjava/lang/Object;S)S",
    "phase": 4,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "native",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/util",
@@ -1491,8 +1491,8 @@
    "signature": "ArrayLogic/copyPrimitiveArrayRangeNonAtomic(Ljava/lang/Object;SSLjava/lang/Object;S)S",
    "phase": 4,
    "category": "unavailable-package",
-   "status": "java",
-   "evidence": null
+   "status": "native",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "javacardx/framework/util",
@@ -1500,8 +1500,8 @@
    "signature": "UtilException/throwIt(S)V",
    "phase": 4,
    "category": "exception-factory",
-   "status": "java",
-   "evidence": null
+   "status": "native",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "org/globalplatform",
@@ -1527,8 +1527,8 @@
    "signature": "GPSystem/getCardContentState()B",
    "phase": 8,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "native",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "org/globalplatform",
@@ -1536,8 +1536,8 @@
    "signature": "GPSystem/getCardState()B",
    "phase": 8,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "native",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "org/globalplatform",
@@ -1545,8 +1545,8 @@
    "signature": "GPSystem/getRegistryEntry(Ljavacard/framework/AID;)Lorg/globalplatform/GPRegistryEntry;",
    "phase": 8,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "native",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "org/globalplatform",
@@ -1563,8 +1563,8 @@
    "signature": "GPSystem/getService(Ljavacard/framework/AID;S)Lorg/globalplatform/GlobalService;",
    "phase": 8,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "native",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "org/globalplatform",
@@ -1572,8 +1572,8 @@
    "signature": "GPSystem/lockCard()Z",
    "phase": 8,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "native",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "org/globalplatform",
@@ -1590,8 +1590,8 @@
    "signature": "GPSystem/setCardContentState(B)Z",
    "phase": 8,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "native",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "org/globalplatform",
@@ -1599,8 +1599,8 @@
    "signature": "GPSystem/terminateCard()Z",
    "phase": 8,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "native",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "org/globalplatform",
@@ -1608,8 +1608,8 @@
    "signature": "PlateformeGlobale/<init>()V",
    "phase": 8,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "org/globalplatform",
@@ -1617,8 +1617,8 @@
    "signature": "PlateformeGlobale/addUniquelyRegisteredServiceName(SS)Z",
    "phase": 8,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "org/globalplatform",
@@ -1626,8 +1626,8 @@
    "signature": "PlateformeGlobale/find_by_AID(Ljavacard/framework/AID;)S",
    "phase": 8,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "org/globalplatform",
@@ -1635,8 +1635,8 @@
    "signature": "PlateformeGlobale/find_uniquely_registered_family_member(B)S",
    "phase": 8,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "org/globalplatform",
@@ -1644,8 +1644,8 @@
    "signature": "PlateformeGlobale/getInstance()Lorg/globalplatform/PlateformeGlobale;",
    "phase": 8,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "org/globalplatform",
@@ -1653,8 +1653,8 @@
    "signature": "PlateformeGlobale/getShareableInterfaceObject(Ljavacard/framework/AID;B)Ljavacard/framework/Shareable;",
    "phase": 8,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "org/globalplatform",
@@ -1662,8 +1662,8 @@
    "signature": "PlateformeGlobale/get_CardLifeCycleState()B",
    "phase": 8,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "org/globalplatform",
@@ -1671,8 +1671,8 @@
    "signature": "PlateformeGlobale/get_by_index(S)Lorg/globalplatform/entity_file;",
    "phase": 8,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "org/globalplatform",
@@ -1680,8 +1680,8 @@
    "signature": "PlateformeGlobale/isRegistered(SS)Z",
    "phase": 8,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "org/globalplatform",
@@ -1689,8 +1689,8 @@
    "signature": "PlateformeGlobale/isRegisteredUniquely(S)S",
    "phase": 8,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "org/globalplatform",
@@ -1698,8 +1698,8 @@
    "signature": "PlateformeGlobale/process_command_APDU([B)[B",
    "phase": 8,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "org/globalplatform",
@@ -1707,8 +1707,8 @@
    "signature": "PlateformeGlobale/read_APDU_byte_field(B)I",
    "phase": 8,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "org/globalplatform",
@@ -1716,8 +1716,8 @@
    "signature": "PlateformeGlobale/read_APDU_short_field(BB)I",
    "phase": 8,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "org/globalplatform",
@@ -1725,8 +1725,8 @@
    "signature": "PlateformeGlobale/removeUniquelyRegisteredServiceName(SS)Z",
    "phase": 8,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "org/globalplatform",
@@ -1734,8 +1734,8 @@
    "signature": "PlateformeGlobale$UniquelyRegistered/<init>(Lorg/globalplatform/PlateformeGlobale;)V",
    "phase": 8,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "org/globalplatform",
@@ -1743,8 +1743,8 @@
    "signature": "PlateformeGlobale$UniquelyRegistered/<init>(Lorg/globalplatform/PlateformeGlobale;Lorg/globalplatform/PlateformeGlobale$1;)V",
    "phase": 8,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "org/globalplatform",
@@ -1752,8 +1752,8 @@
    "signature": "PlateformeGlobale$command_APDU/<init>(Lorg/globalplatform/PlateformeGlobale;)V",
    "phase": 8,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "org/globalplatform",
@@ -1761,8 +1761,8 @@
    "signature": "PlateformeGlobale$command_APDU/<init>(Lorg/globalplatform/PlateformeGlobale;Lorg/globalplatform/PlateformeGlobale$1;)V",
    "phase": 8,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "org/globalplatform",
@@ -1770,8 +1770,8 @@
    "signature": "PlateformeGlobale$response_APDU/<init>(Lorg/globalplatform/PlateformeGlobale;)V",
    "phase": 8,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "org/globalplatform",
@@ -1779,8 +1779,8 @@
    "signature": "entity_file/<init>()V",
    "phase": 8,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "org/globalplatform",
@@ -1788,8 +1788,8 @@
    "signature": "entity_file/changeLifeCycleState(B)V",
    "phase": 8,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "org/globalplatform",
@@ -1797,8 +1797,8 @@
    "signature": "entity_file/deregisterService(S)V",
    "phase": 8,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "org/globalplatform",
@@ -1806,8 +1806,8 @@
    "signature": "entity_file/getAID()Ljavacard/framework/AID;",
    "phase": 8,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "org/globalplatform",
@@ -1815,8 +1815,8 @@
    "signature": "entity_file/getCardState()B",
    "phase": 8,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "org/globalplatform",
@@ -1824,8 +1824,8 @@
    "signature": "entity_file/getPrivileges([BS)S",
    "phase": 8,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "org/globalplatform",
@@ -1833,8 +1833,8 @@
    "signature": "entity_file/getRegistryEntry(Ljavacard/framework/AID;)Lorg/globalplatform/GPRegistryEntry;",
    "phase": 8,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "org/globalplatform",
@@ -1842,8 +1842,8 @@
    "signature": "entity_file/getService(Ljavacard/framework/AID;S)Lorg/globalplatform/GlobalService;",
    "phase": 8,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "org/globalplatform",
@@ -1851,8 +1851,8 @@
    "signature": "entity_file/getState()B",
    "phase": 8,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "org/globalplatform",
@@ -1860,8 +1860,8 @@
    "signature": "entity_file/isAssociated(Ljavacard/framework/AID;)Z",
    "phase": 8,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "org/globalplatform",
@@ -1869,8 +1869,8 @@
    "signature": "entity_file/isPrivileged(B)Z",
    "phase": 8,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "org/globalplatform",
@@ -1878,8 +1878,8 @@
    "signature": "entity_file/registerService(S)V",
    "phase": 8,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "org/globalplatform",
@@ -1887,8 +1887,8 @@
    "signature": "entity_file/setCardLifeCycleState(B)Z",
    "phase": 8,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "org/globalplatform",
@@ -1896,8 +1896,8 @@
    "signature": "entity_file/setState(B)Z",
    "phase": 8,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "org/globalplatform",
@@ -1905,8 +1905,8 @@
    "signature": "globalServiceProvider/<init>()V",
    "phase": 8,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "org/globalplatform",
@@ -1914,8 +1914,8 @@
    "signature": "globalServiceProvider/getServiceInterface(Lorg/globalplatform/GPRegistryEntry;S[BSS)Ljavacard/framework/Shareable;",
    "phase": 8,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "org/globalplatform",
@@ -1923,8 +1923,8 @@
    "signature": "globalServiceProvider$services/<init>(Lorg/globalplatform/globalServiceProvider;)V",
    "phase": 8,
    "category": "functional",
-   "status": "java",
-   "evidence": null
+   "status": "removed",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "pico/jcvm/boot",
@@ -1950,8 +1950,8 @@
    "signature": "VmBootstrap/initializeCardRegistry()V",
    "phase": 9,
    "category": "internal-bootstrap",
-   "status": "java",
-   "evidence": null
+   "status": "native",
+   "evidence": "20261221-0400-inv03-extension-packages"
   },
   {
    "package": "pico/jcvm/runtime",

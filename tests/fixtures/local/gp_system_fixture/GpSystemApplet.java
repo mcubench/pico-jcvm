@@ -12,8 +12,9 @@ import org.globalplatform.GPSystem;
  * when an applet calls it. INS selects the call; the response is
  * [kind, value]: kind 0 = returned value (null as 0, non-null as 1),
  * 1 = NullPointerException, 2 = SecurityException, 3 = ClassCastException,
- * 4 = other exception. Lock, terminate and content-state changes are left
- * out: the fixture also runs on tokens.
+ * 4 = other exception. lockCard, terminateCard and setCardContentState
+ * (0x19-0x1B) are refused before any state change: no card registry is
+ * offered (INV03-GP-API-20261220).
  */
 public final class GpSystemApplet extends Applet {
   private GpSystemApplet() {
@@ -59,6 +60,15 @@ public final class GpSystemApplet extends Applet {
           break;
         case 0x18:
           value = GPSystem.setATRHistBytes(null, (short)0, (byte)0) ? (byte)1 : 0;
+          break;
+        case 0x19:
+          value = GPSystem.lockCard() ? (byte)1 : 0;
+          break;
+        case 0x1A:
+          value = GPSystem.terminateCard() ? (byte)1 : 0;
+          break;
+        case 0x1B:
+          value = GPSystem.setCardContentState((byte)0x0F) ? (byte)1 : 0;
           break;
         default:
           ISOException.throwIt((short)0x6D00);

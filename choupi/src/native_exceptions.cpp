@@ -97,6 +97,14 @@ void javacard_framework_service_ServiceException_throwIt(jshort_t reason) {
                     kRuntimeReason, reason);
 }
 
+// javacardx.framework.util is a ROM-export-only package (INV03 decision
+// 2026-12-21); its factory throws the runtime-owned instance like the others.
+void javacardx_framework_util_UtilException_throwIt(jshort_t reason) {
+  throwRuntimeOwned(ROM_PACKAGE_INDEX_JAVACARDX_FRAMEWORK_UTIL,
+                    ROM_CLASS_EXPORT_TOKEN_JAVACARDX_FRAMEWORK_UTIL_UTILEXCEPTION,
+                    kRuntimeReason, reason);
+}
+
 void javacard_security_CryptoException_throwIt(jshort_t reason) {
   throwRuntimeOwned(ROM_PACKAGE_INDEX_JAVACARD_SECURITY,
                     ROM_CLASS_EXPORT_TOKEN_JAVACARD_SECURITY_CRYPTOEXCEPTION,

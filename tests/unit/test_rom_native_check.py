@@ -38,14 +38,14 @@ class RomNativeCheckTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("ROM_NATIVE_CHECK:PASS", result.stdout)
 
-    def test_unapproved_java_body_fails(self) -> None:
-        java = [m for m in self.manifest["methods"] if m["status"] == "java"]
-        if not java:
-            self.skipTest("no Java bodies remain")
-        self.manifest["methods"].remove(java[0])
+    def test_manifest_cannot_approve_java_body(self) -> None:
+        # Phase 10: no Java body is allowed, so a "java" entry fails even
+        # for a method that is native in the image.
+        native = next(m for m in self.manifest["methods"] if m["status"] == "native")
+        native["status"] = "java"
         result = run_check(self.manifest)
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("unapproved Java body", result.stdout)
+        self.assertIn("manifest approves a Java body", result.stdout)
 
     def test_missing_native_binding_fails(self) -> None:
         self.manifest["methods"].append({
@@ -63,7 +63,7 @@ class RomNativeCheckTest(unittest.TestCase):
             "category": "functional", "status": "java", "evidence": None})
         result = run_check(self.manifest)
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("image differs", result.stdout)
+        self.assertIn("manifest approves a Java body", result.stdout)
 
 
 if __name__ == "__main__":

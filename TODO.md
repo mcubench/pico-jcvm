@@ -286,9 +286,9 @@ reconnect repeat passed on `683cb68b`).
 - [ ] **In progress (Codex continuation, 2026-12-13).** Migrate
   Util.arrayFill and Util.arrayFillNonAtomic to native dispatch.
 
-- [ ] BCDUtil.isBCDFormat uses native dispatch with linked ROM and
-  compile-time digit checks. Direct runtime evidence remains open: the
-  temporary math probe was refused at INSTALL (`20261213-1821-native-bcd-format`).
+- [x] BCDUtil.isBCDFormat: superseded. `javacardx.framework.math` keeps only a
+  placeholder (user decision 2026-12-21, `20261221-0400-inv03-extension-packages`),
+  so the native and its open runtime evidence were removed.
 
 - [Completed native dispatch changes and validation limits](.agent/archive/2026-12-16-task-dispositions.md#profile-01-cipher-and-util).
 
@@ -326,8 +326,14 @@ reconnect repeat passed on `683cb68b`).
   reads the linked ROM method records independently (trampoline form, native
   index coverage, no IMPDEP elsewhere, Descriptor consistency), has negative
   tests (`tools/test-rom-native-check-negative`) and passes in all 8
-  profiles (`20261221-0100-inv03-rom-boundary`). It still allows the 148
-  manifest-approved Java bodies; zero needs both decisions.
+  profiles (`20261221-0100-inv03-rom-boundary`). User decisions 2026-12-21:
+  util keeps `ArrayLogic` and `UtilException` (now fully native); math,
+  string, tlv, biometry, biometry1toN and external keep only a code-free
+  public placeholder interface at their ROM index; the remaining `GPSystem`
+  members refuse natively and the legacy registry classes are gone. The gate
+  now rejects any Java body: all 8 profiles have 0
+  (`20261221-0400-inv03-extension-packages`). Remaining acceptance: the
+  independent review of the CAP-11 generator fix and security judgments.
 
 - [ ] Remove the remaining built-in Java method bodies under INV-03 while preserving CAP linkage and installed object layouts. The 2026-12-04 normal ARM max_crypto inventory found 388 concrete Java signatures outside native dispatch after converting `Util.makeShort` and `Util.getShort`. See `20261204-1734-native-util-short` in [progress.md](progress.md). Convert API behavior to C++ and verify the linked firmware ROM has no executable Java API bodies. The two `java.lang.Object` methods are native (`20261212-1450-native-object`). The four Applet selection methods are also native (`20261212-1503-native-applet-selection`). The five framework no-op constructors are native (`20261212-1514-native-framework-constructors`). Twelve standard exception constructors are native (`20261212-1524-native-standard-exceptions`). BasicService default hooks are native (`20261212-1529-native-basic-service`). Its CLA and INS accessors are native (`20261212-1540-native-basic-service-headers`). The processing-state query is native (`20261212-1545-native-basic-service-state`). The P1 and P2 accessors are native (`20261212-1603-native-basic-service-parameters`). The output-length accessors and status-word getter are native (`20261212-1918-native-basic-service-response-finish`).
   `BasicService.setProcessed` is native and passed the normal-image Service checks (`20261212-2037-basic-service-processed-results`).

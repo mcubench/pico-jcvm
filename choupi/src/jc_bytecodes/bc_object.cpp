@@ -262,7 +262,7 @@ bool isRuntimeCryptoExceptionFactoryAllocation(
 // CryptoException.throwIt does. Only ROM code allocating its own exception
 // class is redirected; applet code that calls `new` keeps an applet object.
 // REVIEW2-EXCEPTIONS C: exception throwIt factories in the other ROM packages
-// (ServiceException, the javacardx exceptions) also throw JCRE instances.
+// (ServiceException, UtilException) also throw JCRE instances.
 bool isRuntimeLibraryExceptionFactoryAllocation(
     Context &context,
     const std::pair<jpackage_ID_t, jclass_index_t> instantiated_class) {
@@ -274,17 +274,7 @@ bool isRuntimeLibraryExceptionFactoryAllocation(
       {ROM_PACKAGE_INDEX_JAVACARD_FRAMEWORK_SERVICE,
        ROM_CLASS_EXPORT_TOKEN_JAVACARD_FRAMEWORK_SERVICE_SERVICEEXCEPTION},
       {ROM_PACKAGE_INDEX_JAVACARDX_FRAMEWORK_UTIL,
-       ROM_CLASS_EXPORT_TOKEN_JAVACARDX_FRAMEWORK_UTIL_UTILEXCEPTION},
-      {ROM_PACKAGE_INDEX_JAVACARDX_FRAMEWORK_TLV,
-       ROM_CLASS_EXPORT_TOKEN_JAVACARDX_FRAMEWORK_TLV_TLVEXCEPTION},
-      {ROM_PACKAGE_INDEX_JAVACARDX_FRAMEWORK_STRING,
-       ROM_CLASS_EXPORT_TOKEN_JAVACARDX_FRAMEWORK_STRING_STRINGEXCEPTION},
-      {ROM_PACKAGE_INDEX_JAVACARDX_BIOMETRY,
-       ROM_CLASS_EXPORT_TOKEN_JAVACARDX_BIOMETRY_BIOEXCEPTION},
-      {ROM_PACKAGE_INDEX_JAVACARDX_BIOMETRY1TON,
-       ROM_CLASS_EXPORT_TOKEN_JAVACARDX_BIOMETRY1TON_BIO1TONEXCEPTION},
-      {ROM_PACKAGE_INDEX_JAVACARDX_EXTERNAL,
-       ROM_CLASS_EXPORT_TOKEN_JAVACARDX_EXTERNAL_EXTERNALEXCEPTION}};
+       ROM_CLASS_EXPORT_TOKEN_JAVACARDX_FRAMEWORK_UTIL_UTILEXCEPTION}};
   if (context.getCurrentPackageID() != instantiated_class.first) return false;
   for (const PackageException &factory : kFactories) {
     if (factory.package != instantiated_class.first) continue;

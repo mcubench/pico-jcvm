@@ -3,9 +3,9 @@
 
 Runs tools/rom-api-inventory.py --check against the last ARM build with
 altered copies of config/inv03-migration.json and requires each alteration
-to be rejected with the expected error: an unapproved Java body, a native
-entry without a binding, a stale Java entry and a removed method that is
-still present. The unaltered manifest must pass. It then alters a copy of
+to be rejected with the expected error: a manifest that approves a Java
+body, a native entry without a binding and a removed method that is still
+present. The unaltered manifest must pass. It then alters a copy of
 the generated ROM and requires the independent ROM reader
 (tools/rom_method_records.py) to report each change: a trampoline turned
 into a Java body, a repeated native index, an IMPDEP outside the trampoline
@@ -57,16 +57,15 @@ def altered(index, **change):
     return methods
 
 
-java_index = first("java", "java")
 native_index = first("native", "native")
+absent = dict(manifest["methods"][native_index],
+              signature=manifest["methods"][native_index]["class"] + "/noSuchMethod()V")
 cases = [
     ("baseline", manifest["methods"], 0, "ROM_NATIVE_CHECK:PASS"),
-    ("unapproved Java body", altered(java_index, drop=True), 1,
-     "ROM_NATIVE_CHECK:ERROR unapproved Java body"),
-    ("native entry without binding", altered(java_index, status="native"), 1,
+    ("manifest approves a Java body", altered(native_index, status="java"), 1,
+     "manifest approves a Java body"),
+    ("native entry without binding", manifest["methods"] + [absent], 1,
      "manifest lists native but image lacks binding"),
-    ("stale Java entry", altered(native_index, status="java"), 1,
-     "manifest lists Java but image differs"),
     ("removed method still present", altered(native_index, status="removed"), 1,
      "manifest lists removed but method still present"),
 ]

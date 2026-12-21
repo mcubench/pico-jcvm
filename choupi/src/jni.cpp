@@ -713,6 +713,18 @@ jshort_t runtime_RuntimeBridge_arrayFindGeneric(
 
 // javacardx.framework.util.ArrayLogic: the public API forwards to the same
 // bridge natives the Java wrappers called, so atomicity and exceptions match.
+jshort_t javacardx_framework_util_ArrayLogic_copyPrimitiveArrayRangeAtomic(
+    const jref_t source, const jshort_t sourceOffset, const jshort_t length,
+    const jref_t destination, const jshort_t destinationOffset) {
+  return runtime_RuntimeBridge_copyPrimitiveArrayRangeAtomic(
+      source, sourceOffset, length, destination, destinationOffset);
+}
+jshort_t javacardx_framework_util_ArrayLogic_copyPrimitiveArrayRangeNonAtomic(
+    const jref_t source, const jshort_t sourceOffset, const jshort_t length,
+    const jref_t destination, const jshort_t destinationOffset) {
+  return runtime_RuntimeBridge_copyPrimitiveArrayRangeNonAtomic(
+      source, sourceOffset, length, destination, destinationOffset);
+}
 jshort_t javacardx_framework_util_ArrayLogic_arrayFillGeneric(
     const jref_t destination, const jshort_t destinationOffset,
     const jshort_t length, const jref_t pattern, const jshort_t patternOffset) {
@@ -801,29 +813,7 @@ void javacardx_crypto_Cipher_init(jref_t) {}
 
 void javacardx_crypto_AEADCipher_init(jref_t) {}
 
-void javacardx_framework_math_BCDUtil_init(jref_t) {}
-void javacardx_framework_math_ParityBit_init(jref_t) {}
-void javacardx_external_Memory_init(jref_t) {}
-void javacardx_framework_string_StringUtil_init(jref_t) {}
 void javacardx_framework_util_ArrayLogic_init(jref_t) {}
-void javacardx_framework_tlv_BERTag_init(jref_t) {}
-void javacardx_framework_tlv_BERTLV_init(jref_t) {}
-void javacardx_framework_tlv_ConstructedBERTag_init(jref_t) {}
-void javacardx_framework_tlv_PrimitiveBERTag_init(jref_t) {}
-void javacardx_framework_tlv_ConstructedBERTLV_init(jref_t, jshort_t) {}
-void javacardx_framework_tlv_PrimitiveBERTLV_init(jref_t, jshort_t) {}
-
-namespace {
-constexpr jshort_t kBigNumberMaxBytes = 8;
-}
-
-jshort_t javacardx_framework_math_BCDUtil_getMaxBytesSupported() {
-  return kBigNumberMaxBytes;
-}
-
-jshort_t javacardx_framework_math_BigNumber_getMaxBytesSupported() {
-  return kBigNumberMaxBytes;
-}
 
 jbool_t javacard_framework_Applet_select(jref_t) { return TRUE; }
 
@@ -2897,31 +2887,6 @@ jshort_t javacard_framework_Util_setShort(std::shared_ptr<JC_Array> buffer,
 }
 
 namespace {
-constexpr bool isPackedBcdByte(uint8_t value) {
-  return (value >> 4) <= 9 && (value & 0x0F) <= 9;
-}
-
-static_assert(isPackedBcdByte(0x99));
-static_assert(!isPackedBcdByte(0xA0));
-static_assert(!isPackedBcdByte(0x0A));
-} // namespace
-
-jbool_t javacardx_framework_math_BCDUtil_isBCDFormat(
-    std::shared_ptr<JC_Array> bytes, jshort_t offset, jshort_t length) {
-  checkUtilByteRange(*bytes, offset, length);
-  if (length == 0) {
-    throw Exceptions::ArithmeticException;
-  }
-
-  for (jshort_t i = 0; i < length; ++i) {
-    if (!isPackedBcdByte(static_cast<uint8_t>(bytes->getByteEntry(offset + i)))) {
-      return FALSE;
-    }
-  }
-  return TRUE;
-}
-
-namespace {
 void requireBasicServiceOutgoing(jref_t apdu) {
   if (apdu.isNullPointer() ||
       javacard_framework_APDU_getCurrentState(apdu) < kAPDUStateOutgoing) {
@@ -3241,16 +3206,6 @@ void javacard_framework_TransactionException_init(jref_t receiver,
 
 void javacard_framework_service_ServiceException_init(jref_t receiver,
                                                      jshort_t reason) {
-  javacard_framework_CardRuntimeException_init(receiver, reason);
-}
-
-void javacardx_framework_string_StringException_init(jref_t receiver,
-                                                     jshort_t reason) {
-  javacard_framework_CardRuntimeException_init(receiver, reason);
-}
-
-void javacardx_framework_tlv_TLVException_init(jref_t receiver,
-                                               jshort_t reason) {
   javacard_framework_CardRuntimeException_init(receiver, reason);
 }
 
