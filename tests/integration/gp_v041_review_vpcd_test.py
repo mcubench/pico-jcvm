@@ -60,6 +60,9 @@ def f03_dap_key_needs_cdec(card) -> None:
     card.select(DAP_SD)
     ssd = Scp(card)
     ssd.open(0x03)
+    r = ssd.cmd(0xD8, 0x00, 0x01, key[:-1], "truncated DAP key")
+    check("GP-05 truncated DAP key refused before same-session retry",
+          sw(r) == 0x6A80, f"sw={sw(r):04X}")
     r = ssd.cmd(0xD8, 0x00, 0x01, key, "PUT KEY DAP at C-DECRYPTION")
     check("F-03 SSD PUT KEY P2=01 at C-DECRYPTION is accepted",
           sw(r) == 0x9000, f"sw={sw(r):04X}")

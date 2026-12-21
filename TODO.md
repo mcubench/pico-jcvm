@@ -970,12 +970,9 @@ requirement ID and a failing regression first (AGENTS.md security rules).
   fail-open. For other SSDs a failed DELETE commit still leaves RAM and flash
   disagreeing (`gp_security_domain.hpp:231-234`). Add the injected
   commit-failure regression and restore or fail closed.
-- [ ] **DR-20-GP-FUZZ · 2026-12-20 #5 · Medium.** The DAP/PUT KEY/SD record
-  Implementation evidence in progress.md (20261221-1027-dr-20-gp-fuzz). Independent review pending.
-  fuzzing exists only as review evidence
-  (`docs/reviews/security_v0.4.1_20261220_evidence/dap/fuzz_dap.cpp`). Add a
-  maintained fuzz target, FN-DSA public-key and signature decoder fuzzing, and
-  malformed-command-then-valid-APDU recovery cases for the new GP commands.
+- [ ] **DR-20-GP-FUZZ · 2026-12-20 #5 · Medium.** Same-session
+  recovery checks cover SSD INSTALL, DELETE, DAP LOAD and DAP PUT KEY.
+  Maintained DAP/PUT KEY/SD record and FN-DSA decoder fuzz targets remain open.
 - [x] **DR-20-SD-PERSIST · 2026-12-20 #6 · Medium · INV-14.**
   Commit failure and journal tear replay in `527f9520`. Separate SD counters
   and normal reset/reconnect verified on 07E7. Independent review pending.

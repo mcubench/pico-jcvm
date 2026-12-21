@@ -52259,3 +52259,11 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: ARM max_crypto diagnostic UF2 df6ba1f0f18b82925d3b03401962bbaf37f89ba109e43eb700973cccc4fd81dd, profiling only. GPPro --list before and after --domain A000000151534401 --privs SecurityDomain and --delete A000000151534401. E6 target=sd writes=1 write_bytes=208 sync_bytes=0 journal_bytes=256. E4 target=sd erases=1 sync_bytes=0 journal_bytes=256.
 - Result: ARM max_crypto normal UF2 5ab936838e7a525cc05c70855e981a5d1e2d88d751c629d0d9984ce10edf3697, CYCLE:PASS and TEST:PASS choupi_runtime. Repeated the same sequence with tools/flash of that same firmware and a new connection after each mutation. Verified build ID 6C289E6C1C6DD1DC07CCD6991512B524 each time. ISD only → SSD selectable after reboot → ISD only after DELETE and reboot. No power removal. Worktree includes the GCM profile fix.
 - Logs: build/dr-sd-profile2.log, build/dr-normal-cycle.log, build/dr-sd-normal-id.log.
+
+## 2026-12-21 Verify SD DAP PUT KEY recovery
+
+- Step-Id: `20261221-1039-sd-key-retry`
+- Task: DR-20-GP-FUZZ / GP-05
+- Model: `GPT-6`
+- Validation: tools/test-gp-v041-review-vpcd built max_crypto. Private sockets unavailable in the sandbox, then python3 tests/integration/gp_v041_review_vpcd_test.py passed 25/25 on the host. Truncated DAP key returned 6A80 and the immediate same-session retry returned 9000. Log build/dr-gp-retry-host.log.
+- Scope: deterministic protocol recovery. Fuzz targets remain open.
