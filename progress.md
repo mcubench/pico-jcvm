@@ -52025,3 +52025,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `tools/test-selftest-vpcd` (mask 32, probe INS 40 P1 70): HEAD `9000` for `9C03`; 6/6 after.
 - Artifacts/logs: none.
 
+## 2026-12-20 Foreign GC roots in per-context sweeps
+
+- Step-Id: `20261220-2250-v041-gc-roots`
+- Task: v0.4.1 review F-04 (RES-17).
+- Model: Opus 5.5
+- Change: per-context sweeps (`Context::visitRootReferences` with foreign references; pre-DELETE, selected and inactive collections) keep peers' saved root results, cached static roots and SIO server objects for the package; `~Context` clears peers' saved roots into the released heap.
+- Validation: `tools/test-persistent-transaction` 7 new cases, 6 fail on HEAD (the seventh guards the unrelated-package case), fail=0 after.
+- Result: model-level coverage only; no applet-level reproducer (TODO SEC-V041-REVIEW).
+- Artifacts/logs: none.
+
