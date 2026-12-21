@@ -52234,3 +52234,11 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Change: Restored Codex suffixes and retained unversioned Kimi in the timeline. Updated the SPEC handoff and BOOTSEL scope. The 2026-12-14 invariant assessment reviewed the corrections to December 13 findings #2, #3, #6 and #8.
 - Validation: Regenerated the Markdown and embedded HTML with --committed-only. Checked the normalization assertions, cycle and exception-field identities and historical trailer blocks.
 - Exceptions: ad7340d5 and ea02865c have neither Step-Id nor Agent-Model. Concurrent staging put the progress record for f2f28d4c in 4ecc3d86. The OwnerPIN code commit therefore fails the per-commit record check. No history rewritten.
+
+## 2026-12-21 Check same-session GP recovery after malformed SD and DAP commands
+
+- Step-Id: `20261221-1027-dr-20-gp-fuzz`
+- Task: `DR-20-GP-FUZZ`
+- Model: GPT-6
+- Validation: Partial GP-05 coverage. tools/test-aid-namespace-duplicate-executable-module-vpcd passed (build/dr-recovery.log). Truncated INSTALL and DELETE and an empty DAP block each returned 6A80 followed by successful create, delete or LOAD respectively. General fuzz targets and SD PUT KEY recovery remain open.
+- Decision: ARM validation and independent judgment pending.

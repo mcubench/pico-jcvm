@@ -31,6 +31,22 @@ INSTANCE = bytes.fromhex("A00000015100BEEF01")
 ROM_MODULE = bytes.fromhex("A00000006202020801")  # resident framework/util, 9 bytes
 
 
+SSD_PREFIX = bytes.fromhex("07A000000151535008A000000151535041")
+
+
+def check_sd_recovery(scp: vpcd.Scp03) -> None:
+    """GP-05: each invalid command is followed by a valid operation in-session."""
+    install = SSD_PREFIX + vpcd.lv(INSTANCE) + bytes.fromhex("01800000")
+    scp.command(0xE6, 0x0C, 0, install[:-2], "missing SD parameters", REFUSED)
+    scp.command(0xE6, 0x0C, 0, install, "create SD", (0x9000,))
+    delete = b"\x4f" + vpcd.lv(INSTANCE)
+    scp.command(0xE4, 0, 0, delete[:-1], "incomplete DELETE AID", REFUSED)
+    scp.command(0xE4, 0, 0, delete, "delete SD", (0x9000,))
+    init = vpcd.lv(TABLES_AID) + vpcd.lv(vpcd.ISD_AID) + bytes(3)
+    scp.command(0xE6, 2, 0, init, "prepare LOAD", (0x9000,))
+    scp.command(0xE8, 0x80, 0, b"\xe2\x00", "empty DAP block", REFUSED)
+
+
 def main() -> int:
     subprocess.run([str(ROOT / "tools/build-load-only-static-fixture")],
                    cwd=ROOT, check=True, timeout=300,
@@ -57,10 +73,10 @@ def main() -> int:
         return bytes(code)
 
     with empty_card_session("aid-namespace-module-vpcd") as (connection, scp):
+        check_sd_recovery(scp)
         vpcd.load_package(scp, tables_code_for(None), TABLES_AID)
         vpcd.load_package(scp, client_code, client_aid)
-        ssd = bytes.fromhex("07A000000151535008A000000151535041")
-        scp.command(0xE6, 0x0C, 0, ssd + vpcd.lv(module) + bytes.fromhex("01800000"),
+        scp.command(0xE6, 0x0C, 0, SSD_PREFIX + vpcd.lv(module) + bytes.fromhex("01800000"),
                     "SSD cannot take an uninstantiated module AID", (0x6A80,))
         vpcd.install_applet(scp, client_aid, module, INSTANCE)
 
