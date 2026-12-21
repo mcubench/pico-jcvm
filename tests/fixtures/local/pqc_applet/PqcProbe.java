@@ -282,6 +282,12 @@ public class PqcProbe extends Applet {
         short mo = s(a, d), ml = s(a, (short) (d + 2));
         short chunk = s(a, (short) (d + 8));
         if (chunk > 0) {
+          // DR-20-PQC-UPDATE-LEN: rejected updates must leave the stream intact.
+          try {
+            sig.update(buf, mo, (short) -1);
+            ISOException.throwIt((short) 0x6F44);
+          } catch (ArrayIndexOutOfBoundsException expected) { }
+          sig.update(buf, mo, (short) 0);
           while (ml > chunk) {
             sig.update(buf, mo, chunk);
             mo += chunk;

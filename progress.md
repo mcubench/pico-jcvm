@@ -52185,3 +52185,12 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Model: GPT-6
 - Validation: CAPIN-12 tools/test-aid-namespace-duplicate-executable-module-vpcd reproduced SSD INSTALL returning 9000 on the uninstantiated module. After tools/build-pc --profile max_crypto the test required 6A80 and passed (build/dr-aid-after.log).
 - Decision: ARM validation and independent judgment pending.
+
+## 2026-12-21 reject-negative-update
+
+- Step-Id: `20261221-1026-reject-negative-update`
+- Task: `DR-20-PQC-UPDATE-LEN`
+- When: 10:24 to 10:26 CET
+- Model: `GPT-6`
+- Change and validation: ML-DSA update rejects negative length with ArrayIndexOutOfBoundsException, preserving zero length as a no-op. Built tools/build-pqc-probe and ran first 49 ML-DSA vector APDUs through the max_crypto RP2350 overlay. First streamed verify APDU changed from 6F44 to expected success (artifacts/logs/pqc-vpcd-20261221T092617Z.log).
+- Decision: Host scope only. Independent review and hardware acceptance separate.

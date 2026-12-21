@@ -980,7 +980,7 @@ requirement ID and a failing regression first (AGENTS.md security rules).
   create/delete commit-failure or tear regression, no physical
   reset/reconnect persistence run, and E4/E6 `sync_bytes`/`journal_bytes`
   still mix SD and package work. The security review also notes no SD tear hook.
-- [ ] **DR-20-PQC-UPDATE-LEN · 2026-12-20 #7 · Low.** `native_pqc.cpp:1301`
+- [x] **DR-20-PQC-UPDATE-LEN · 2026-12-20 #7 · Low.** `native_pqc.cpp:1301`
   returns silently for `length < 0`; sibling paths throw. Reject negative
   lengths and add regressions.
 - [ ] **DR-20-SD-KEY-WIPE · 2026-12-20 #9 · Low · SEC.** SCP03 key material in

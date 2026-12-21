@@ -1298,7 +1298,8 @@ void pqcDsaSignatureUpdate(JC_Instance &signature,
     throwCryptoException(CryptoExceptionReason::IllegalUse);
   (void)signatureKey(signature, 0);
   checkRange(input, offset, static_cast<uint32_t>(length < 0 ? 0 : length));
-  if (length <= 0) return;
+  if (length < 0) throw Exceptions::ArrayIndexOutOfBoundsException;
+  if (length == 0) return;
   auto states = muStates(signature);
   pqc_shake256_t state;
   loadMuState(*states, 1, state);
