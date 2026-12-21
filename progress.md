@@ -52101,3 +52101,11 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Model: `GPT-6`
 - Validation: bash -n tools/test-static-offset-physical passed. The library contains a 54-byte Descriptor and LoadCapWithDescriptor handles libraries without installing an applet.
 - Scope: offline checks only. Physical and Windows campaigns were not run for this step.
+
+## 2026-12-21 Restore the SD record after a failed DELETE commit
+
+- Step-Id: `20261221-1023-dr-20-ssd-delete-commit`
+- Task: `DR-20-SSD-DELETE-COMMIT`
+- Model: GPT-6
+- Validation: GP-05 failed on the previous code. ASAN_OPTIONS=detect_leaks=0 tools/test-scp03-keys passed 120 cases including the injected failure. LeakSanitizer cannot run under ptrace. Overlay metrics follow under SD-PERSIST.
+- Decision: ARM validation and independent judgment pending.

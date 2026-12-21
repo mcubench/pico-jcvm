@@ -39,6 +39,10 @@ bool test_fail_install_journal_clear_sync_injected = false;
 #ifndef CHOUPI_PC_RP2350_FS_OVERLAY
 // Host records are written synchronously: already durable.
 extern "C" uint8_t fs_commit_tag(const uint8_t *, uint8_t) { return 0; }
+extern "C" uint8_t fs_erase_committed(const uint8_t *tag, uint8_t tag_length,
+                           const uint8_t *, uint32_t) {
+  return fs_erase(tag, tag_length);
+}
 extern "C" uint8_t fs_write_committed(const uint8_t *tag, uint8_t tag_length,
                                       const uint8_t *data, uint32_t length,
                                       uint8_t *) {

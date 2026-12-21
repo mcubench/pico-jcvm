@@ -964,6 +964,7 @@ requirement ID and a failing regression first (AGENTS.md security rules).
   `gp --load`, which drops the Descriptor. Load it with the Descriptor-keeping
   loader or `RawLoadCodeProbe`.
 - [ ] **DR-20-SSD-DELETE-COMMIT · 2026-12-20 #1 (residual) · INV-14 / GP-05.**
+  Implementation evidence in progress.md (20261221-1023-dr-20-ssd-delete-commit). Independent review pending.
   `daa2275d` refuses DELETE of a Mandated-DAP SSD (6985), removing the
   fail-open. For other SSDs a failed DELETE commit still leaves RAM and flash
   disagreeing (`gp_security_domain.hpp:231-234`). Add the injected

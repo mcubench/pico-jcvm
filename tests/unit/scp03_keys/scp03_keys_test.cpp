@@ -122,6 +122,19 @@ uint8_t fs_erase(const uint8_t *tag, uint8_t taglen) {
 uint8_t fs_commit_tag(const uint8_t *, uint8_t) {
   return fail_commits ? FS_STATUS_NO_SUCH_TAG : FS_STATUS_OK;
 }
+uint8_t fs_erase_committed(const uint8_t *tag, uint8_t tag_length,
+                           const uint8_t *previous, uint32_t length) {
+  const uint8_t staged = fs_erase(tag, tag_length);
+  if (staged != FS_STATUS_OK) return staged;
+  const uint8_t committed = fs_commit_tag(tag, tag_length);
+  if (committed != FS_STATUS_OK &&
+      fs_write(tag, tag_length, previous, length) != FS_STATUS_OK) {
+
+    return FS_STATUS_IO_LOCKED;
+  }
+  return committed;
+}
+
 uint8_t fs_write_committed(const uint8_t *tag, uint8_t taglen,
                            const uint8_t *data, uint32_t length,
                            uint8_t *scratch) {
@@ -659,6 +672,13 @@ int main() {
               gp::sd_find(aid1, 6, slot, record) == gp::SdLookup::Found &&
               gp::sd_any_mandated_dap(mandated) && mandated,
           "registry: a Mandated-DAP SD cannot be deleted (6985), its rule stays");
+    const auto previous_sd = store.at(sd_tag(1));
+    fail_commits = true;
+    check(gp::sd_delete(aid2, 6) == 0x6581 &&
+              gp::sd_find(aid2, 6, slot, record) == gp::SdLookup::Found &&
+              store.at(sd_tag(1)) == previous_sd,
+          "GP-05: failed SD DELETE preserves the complete record");
+    fail_commits = false;
     check(gp::sd_delete(aid2, 6) == 0x9000 &&
               gp::sd_find(aid2, 6, slot, record) == gp::SdLookup::Absent,
           "registry: an SD without Mandated DAP is deleted");

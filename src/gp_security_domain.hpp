@@ -18,6 +18,7 @@
 #include <cstring>
 
 #include "ffi.h"
+#include "sensitive_buffer.hpp"
 #include "gp_dap.hpp"
 #include "gp_registry.hpp"
 #include "vm_filesystem.h"
@@ -228,8 +229,11 @@ inline uint16_t sd_delete(const uint8_t *aid, uint8_t aid_length) noexcept {
   if (lookup == SdLookup::Fault) return 0x6581;
   if (sd_is_mandated_dap(record.privileges)) return 0x6985;
   const SdTag tag = sd_tag(slot);
-  if (fs_erase(tag.bytes, sizeof(tag.bytes)) != FS_STATUS_OK ||
-      fs_commit_tag(tag.bytes, sizeof(tag.bytes)) != FS_STATUS_OK) {
+  uint8_t previous[kSdRecordLength];
+  jcvm::SensitiveBytesGuard wipe(previous, sizeof(previous));
+  sd_record_encode(record, previous);
+  if (fs_erase_committed(tag.bytes, sizeof(tag.bytes), previous,
+                         sizeof(previous)) != FS_STATUS_OK) {
     return 0x6581;
   }
   // The SD is gone; a counter left by a failure here is cleared by the next

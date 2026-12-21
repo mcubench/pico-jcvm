@@ -3438,6 +3438,19 @@ extern "C" uint8_t fs_erase(const uint8_t *tag, uint8_t tag_length) {
   return erase_overlay_slot(static_cast<uint16_t>(file - overlay));
 }
 
+extern "C" uint8_t fs_erase_committed(const uint8_t *tag, uint8_t tag_length,
+                           const uint8_t *previous, uint32_t length) {
+  const uint8_t staged = fs_erase(tag, tag_length);
+  if (staged != FS_STATUS_OK) return staged;
+  const uint8_t committed = fs_commit_tag(tag, tag_length);
+  if (committed != FS_STATUS_OK &&
+      fs_write(tag, tag_length, previous, length) != FS_STATUS_OK) {
+    overlay_recovery_required = true;
+    return FS_STATUS_IO_LOCKED;
+  }
+  return committed;
+}
+
 extern "C" uint8_t fs_write_committed(const uint8_t *tag, uint8_t tag_length,
                                       const uint8_t *data, uint32_t length,
                                       uint8_t *scratch) {
