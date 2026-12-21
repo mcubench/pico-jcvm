@@ -51979,3 +51979,12 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Decision: fixes follow in the `20261220-2250-v041-*` steps. `security/requirements.yaml` unchanged.
 - Artifacts/logs: the evidence folder above.
 
+## 2026-12-20 Repair the security test tiers at HEAD
+
+- Step-Id: `20261220-2250-v041-test-tiers`
+- Task: prerequisite of the v0.4.1 review fixes (user, 2026-12-20: "Fix all issues listed").
+- Model: Opus 5.5
+- Change: `tools/test-security-unit` classifies the four runners that blocked the unit tier at HEAD (`gp-dap` unit; `gppro-dap-vpcd`, `scp03-extended-vpcd` vpcd; `gppro-physical` physical, manual). `gp_state_matrix.py` cases 010/013 expect `6700` for length-inconsistent protected frames, as answered since 08f1337e (pre-existing failure); case 012 still expects `6982`.
+- Validation: unit tier 50/0; `tools/test-gp-state-matrix-vpcd` passes after the update.
+- Artifacts/logs: none.
+

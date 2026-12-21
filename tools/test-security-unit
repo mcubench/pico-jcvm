@@ -41,7 +41,7 @@ security=(
   cap-method-body-bounds cap-method-bounds cap-method-flags
   cap-native-opcode-policy cap-parser
   ccid-apdu-route ccid-progress-flow ccid-rx-framing
-  exception-allocation execution-budget gp-delete gp-get-data gp-registry install-status
+  exception-allocation execution-budget gp-dap gp-delete gp-get-data gp-registry install-status
   jcarray jcvmarray-allocation jni-deselect-guards native-ec-group native-progress-guard
   native-selftest object-deletion-policy pc-rommask persistent-inventory
   persistent-transaction pqc-backend randomness-sources rmi-cap-metadata rmi-registry
@@ -64,14 +64,14 @@ vpcd_security=(
   install-failure-inventory-vpcd
   cap-upgrade-vpcd cipher-lifecycle-vpcd cipher-workspace-vpcd dead-branch-vpcd
   dup-x-vpcd frame-alloc-injection-vpcd gp-get-data-vpcd gp-state-matrix-vpcd
-  gppro-scp03-vpcd
+  gppro-scp03-vpcd gppro-dap-vpcd
   h07-split-int-vpcd
   import-cycle-vpcd install-exception-status-vpcd interface-only-library-vpcd
   invokespecial-vpcd
   jsr-reject-vpcd key-confusion-vpcd object-deletion-vpcd pqc-sio-vpcd
   resource02-crypto-leaks-vpcd return-type-vpcd rmi-arrays-vpcd
   rmi-external-link-vpcd rmi-subclass-vpcd rtk03-vpcd same-cap-library-static-vpcd
-  scp03-failure-vpcd
+  scp03-failure-vpcd scp03-extended-vpcd
   scp03-rate-limit-vpcd scratch-alloc-vpcd selftest-vpcd sio-cleanup-vpcd
   sio-cross-aid-vpcd static-offset-vpcd vpcd-persistence
   exception-field-vpcd execution-budget-vpcd nested-faults-vpcd
@@ -106,7 +106,8 @@ physical_security=(
 )
 # Security physical runners left out of the tier: scp03-rate-limit permanently locks
 # card management, and rmi-arrays needs the JCAlgTest applet already installed.
-physical_manual=( scp03-rate-limit-physical rmi-arrays-physical )
+# gppro-physical (GPPro lifecycle) takes its own reader argument, not --reader.
+physical_manual=( scp03-rate-limit-physical rmi-arrays-physical gppro-physical )
 # Physical runners of CCID, GP paging, capacity, wear or long operations.
 physical_not_security=(
   ccid-progress-physical ccid-progress-physical.py filesystem-capacity-physical
