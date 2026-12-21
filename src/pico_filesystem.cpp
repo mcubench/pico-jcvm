@@ -475,6 +475,17 @@ void __not_in_flash_func(write_filesystem_snapshot)(void *opaque) {
   for (size_t index = 0; index < sizeof(header); ++index) {
     page[index] = header_bytes[index];
   }
+  // Program the magic last (SEC-FS-FIRST-SNAPSHOT): a cut inside the header
+  // page must not leave a magic that marks erased media as a damaged store.
+  static_assert(offsetof(FilesystemHeader, magic) == 0, "magic leads header");
+  for (size_t index = 0; index < sizeof(header.magic); ++index) {
+    page[index] = 0xff;
+  }
+  flash_range_program(context->slot_offset, page, FLASH_PAGE_SIZE);
+  for (size_t index = 0; index < sizeof(page); ++index) page[index] = 0xff;
+  for (size_t index = 0; index < sizeof(header.magic); ++index) {
+    page[index] = header_bytes[index];
+  }
   flash_range_program(context->slot_offset, page, FLASH_PAGE_SIZE);
   context->success = true;
 }

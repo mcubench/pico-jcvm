@@ -956,11 +956,23 @@ judgment and candidate acceptance remain separate.
 - [ ] **DR-20-GP-FUZZ · 2026-12-20 #5 · Medium.** Same-session
   recovery checks cover SSD INSTALL, DELETE, DAP LOAD and DAP PUT KEY.
   Maintained DAP/PUT KEY/SD record and FN-DSA decoder fuzz targets remain open.
-- [x] **DR-20-SD-PERSIST · 2026-12-20 #6 · Medium · INV-14.**
+- [ ] **DR-20-SD-PERSIST · 2026-12-20 #6 · Medium · INV-14.**
   Commit failure and journal tear replay in `527f9520`. Separate SD counters
-  and normal reset/reconnect verified on 07E7. Independent review pending.
-  The journal test requires an initialized store. First snapshot interruption
-  on erased media can enter recovery lockout and remains separate coverage.
+  verified on 07E7. Independent review pending. Reopened 2026-12-21 (review
+  M-1): the reset/reconnect run used a dirty image (CPLC `234b9624`) that no
+  commit reproduces. Repeat SD create → reboot → delete → reboot on a clean,
+  committed normal image. The first-snapshot lockout is SEC-FS-FIRST-SNAPSHOT.
+- [ ] **SEC-FS-FIRST-SNAPSHOT · review M-2 · Medium · INV-14, INV-13,
+  SEC_INV_010.** A cut after the magic bytes of the first snapshot header on
+  erased media left a magic without a valid snapshot, so `fs_init` refused
+  the store until a reflash. Every empty-card UF2 starts with erased storage,
+  so fielded cards reach this write on their first install. Fix: the header
+  page is programmed with the magic erased, then the magic alone. Regressions
+  `first_snapshot_every_cut_boots` and
+  `sd_create_first_snapshot_every_cut_boots` in `tools/test-rp2350-fs-overlay`
+  cut every flash mutation and fail without the fix (`20261221-1221-fs-first-snapshot`).
+  Open: independent review (fix status is the reviewer's or user's), and the
+  normal-image hardware cycle.
 - [x] **DR-20-PQC-UPDATE-LEN · 2026-12-20 #7 · Low.** Negative lengths
   throw, with ML-DSA regression coverage (`f1701d25`).
 - [x] **DR-20-SD-KEY-WIPE · 2026-12-20 #9 · Low · CRY-12.** Wipe record

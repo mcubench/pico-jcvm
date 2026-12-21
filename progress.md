@@ -52319,3 +52319,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Change: the "Evidence so far" block now separates pre-fix evidence (stale) from post-fix evidence, lists the independent follow-up review verdict, and the open sign-off items. Tracked `docs/reviews/daily/2026-12-21.md` (Kimi, reviewed `0944c227`; its findings were fixed in `5d69136c`).
 - Validation: documentation only; facts taken from progress.md entries `20261221-0030-v041-fixes-hw`, `20261221-0812-daily-review`, `20261221-1046-dr-hardware`, `20261221-1120-dr-followup-review`. Nothing re-run.
 - Decision: no candidate designated, no status changes.
+
+## 2026-12-21 Fix the first-snapshot tear lockout (review M-2)
+
+- Step-Id: `20261221-1221-fs-first-snapshot`
+- Task: SEC-FS-FIRST-SNAPSHOT (review `docs/reviews/review_dr_followup_20261221.md` M-2), DR-20-SD-PERSIST (M-1 reopen)
+- Model: `claude-opus-5-5`
+- Change: `write_filesystem_snapshot` programs the header page with the magic erased, then the magic word alone, so a cut inside the header page leaves erased media instead of a magic with no valid snapshot. New regressions `first_snapshot_every_cut_boots` and `sd_create_first_snapshot_every_cut_boots` cut every flash mutation of the first commit on erased flash, directly and via SD create, and require boot plus a later commit. The host fake flash now treats programming 0xff as a no-op, as NOR flash does; other 0→1 programming still aborts. TODO: SEC-FS-FIRST-SNAPSHOT added, DR-20-SD-PERSIST reopened for a clean-image reconnect run (M-1).
+- Validation: Without the fix both regressions fail at cut 13572/13824 (magic written, CRC erased). With it `tools/test-rp2350-fs-overlay` passes 193/0, `tools/test-persistent-transaction` fail=0, `tools/test-vpcd-persistence` 8/0 and 45/0. `tools/build arm --profile max_crypto` passed with 0 warnings (mode=normal, dirty worktree, UF2 `0dd83aa1…f7` not evidence).
+- Persistence: SD E6/E4 `sync_bytes=0 journal_bytes=256` (host profiling counters), unchanged. A full snapshot now issues one extra 256-byte page program (4 data bytes) and no extra erase; `sync_bytes` counts erased bytes and is unchanged. Not measured on a device profiling build.
+- Empty-card UF2s erase the whole storage region, so every fresh card reaches the first snapshot on its first install.
+- Decision: Fix status belongs to the independent reviewer or user. M-1 needs a committed image and hardware; not run.
+- Logs: build/m2-fs.log, build/m2-arm.log, build/m2-test-persistent-transaction.log, build/m2-test-vpcd-persistence.log.
