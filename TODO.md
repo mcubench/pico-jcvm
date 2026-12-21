@@ -1216,3 +1216,79 @@ See the [review](docs/archive/review_20261106.md) and [detailed cases](.agent/ar
   Isolation on F42D (2026-12-20, fixture INS 0A/0B, same firmware): with only the fixture freshly installed the sequence X1,X2,DEL,X3,DEL,X4 is 3,0,3,3,3 (reclaim itself works). After fixture INS 07 (ArrayLogic repack matrix) X3 drops to 2 (also after INS 09 and INS 06+08), so something that survives the deletion pass costs one 32,000-byte array (suspected heap fragmentation or a retained object). Needs allocator-level telemetry; the earlier 2026-12-12 evidence was 3,3,3.
   Bisect note: an old-commit bisect is not possible from a plain checkout, because the `choupi/javacard-sdk/rommask` submodule carries uncommitted changes (it generates `jni.hpp`); older commits fail to build against it (`pop_NativeReceiverReference`). Bisect needs those submodule changes committed first.
   Also reproduced with the `e1b99184` build changes (RSA/MD sources, mbedtls config, gp_dap.hpp) put back to their `ed58d1af` versions: X1=0203 X2=0200 X3=0202, so that commit is not the cause. The uncommitted submodule edits (`rommask`, `choupi/os`, `javacard-api`) are what blocks an old-commit bisect.
+
+### INV03-REVIEW-20261221
+
+Independent review of `d6d67a8a` and `92409a35` (context `cc51ab6c`,
+`92ab2a9c`), Step-Id `20261221-0900-inv03-independent-review`. Not fixed by
+the reviewer.
+
+- [ ] **D1 (CAP-11; SPEC INV-03 context): ROM Descriptor type offsets are 2
+  bytes short.** `choupi/javacard-sdk/rommask/src/main/java/pico/jcvm/rommask/jcaparser/jcaconverter/DescriptorComponentFromJCA.java:185-190`
+  sets `offset_desc = Short.BYTES` and then overwrites it with
+  `entries * Short.BYTES`, dropping the `constant_pool_count` u2. Every
+  `method_descriptor_info.type_offset` and `constant_pool_types` value in
+  the ROM is therefore relative to `constant_pool_types[]`, not to
+  `type_descriptor_info` (JCVM 3.0.5 §6.14). Measured on the max_crypto ROM
+  (sha256 `ce914bbe…9f06`): all 853 method type offsets land on a
+  `type_desc` start only at base +2 (313 also coincide at base 0); all 53
+  Oracle-converted fixture CAPs under `tests/fixtures/external` use base 0.
+  `getShareableMethodSignature` (`choupi/src/jc_bytecodes/bc_invoke.cpp:247-330`)
+  reads at base 0, so it returns a wrong signature for every ROM interface
+  method. Before `d6d67a8a` the misaligned counts made the walk fail; now it
+  succeeds with the wrong type. Failure scenario: a server applet implements
+  `org.globalplatform.Application` and a client calls
+  `processData(byte[],short,short)` through SIO; the VM reads nibbles
+  `6004b441023106b4` instead of `b441` and rejects the call with
+  SecurityException. All 55 shareable `org.globalplatform` interface methods
+  are affected. Typed marshalling (`shareable_arguments.hpp`,
+  `Stack::get_Pushed_ReferenceValue` kind check, `sioReturnMatchesDeclared`)
+  keeps this fail-closed. No forged reference was found. `bc_return.cpp`
+  `declaredReturn` tries both bases for ROM packages (base `0xff`) and
+  returns Unknown when they disagree, so the declared-return check is
+  skipped for most ROM methods. Fix the generator to start at
+  `2 + 2 * constant_pool_count`. Then add a gate check that every
+  `type_offset` and `constant_pool_types` value hits a `type_desc` start at
+  base 0.
+- [ ] **D2 (compatibility; fail-closed; user decision needed): GPSystem's
+  export token moved from 12 to 11.** Removing `PlateformeGlobale` (former
+  token 11), `entity_file` (13) and `globalServiceProvider` (14) renumbered
+  `org.globalplatform.GPSystem`
+  (`ROM_CLASS_EXPORT_TOKEN_ORG_GLOBALPLATFORM_GPSYSTEM 0x0B`; the previous
+  generated `globalplatform.jca` in the main checkout's build tree shows
+  `GPSystem 12`). The package AID `A00000015100` and version 1.0 did not
+  change, and `org.globalplatform` has no token remap
+  (`choupi/src/jc_handlers/jc_cp.cpp:55-90`). The Phase 0 decision
+  (`20261220-1515-inv03-phase0`) required keeping these class shells for
+  exactly this reason. Neither `92409a35` nor its EXT_REQUESTS resolution
+  mentions the shift. Failure scenario: a package built against the
+  previous ROM export, or already stored on a token, that invokes
+  `GPSystem.getCVM` with class token 12 is refused at INSTALL (CAPIN-06) or
+  raises SecurityException at run time (`jc_cap_export.hpp:86` bounds
+  check). No memory-safety impact. Ask the user whether to accept the shift
+  or restore three code-free public placeholders ahead of GPSystem.
+- [ ] **D3 (gate hardening, SEC_INV_003/CAP-11): `tools/rom_method_records.py`
+  trusts the Descriptor.** `rom_method_check` (lines 96-170) classifies
+  only the methods that the Descriptor lists. It does not check:
+  (a) that every Method-component byte belongs to a described method;
+  (b) that the Descriptor `ACC_INTERFACE` flag matches the Class component
+  bitfield (with a mismatch, interface methods are skipped);
+  (c) `type_offset` validity (this missed D1);
+  (d) that internal interface references point to an interface record
+  (it only rejects self-references);
+  (e) that a trampoline's return opcode matches the declared return type,
+  and that its native index belongs to that method.
+  The reviewer's own one-off audit of the current max_crypto ROM found all
+  of (a), (b), (d) and (e, return opcode) consistent: every Method byte is
+  covered, and all 66 Class-component and Descriptor internal
+  superinterface references resolve to interface records. Missing checks
+  mean a later generator defect could hide a Java body or a mislabelled
+  record from the gate. Add (a) to (d) to the gate, with negative cases.
+- [ ] **Doc nits.** The SEC_INV_003 agent draft cites
+  `test-rom-native-check-negative 10/10`; it is 9/9 since `92409a35`. The
+  `.agent/EXT_REQUESTS.md` resolution says "package-private marker
+  interface", but `PackagePlaceholder` is public, as progress says. In the
+  check-inventory G2 row, `bGP_AID` was `public static final byte[]` (a
+  final reference to a mutable array), not a "non-final" static. The
+  conclusion stands: the ROM Export components export 0 static fields, and
+  the API sources declare no public or protected static reference field.

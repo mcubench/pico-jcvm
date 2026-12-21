@@ -52075,3 +52075,16 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: No persistence change. No Java implementation body remains in any supported ROM profile.
 - Decision: Independent review of the CAP-11 generator fix and security evidence remains for the reviewer.
 - Artifacts/logs: as above.
+
+## 2026-12-21 INV-03 independent security review of the ROM boundary and zero-body commits (75 min)
+
+- Step-Id: `20261221-0900-inv03-independent-review`
+- Task: Independent review of `d6d67a8a` and `92409a35` (context `cc51ab6c`, `92ab2a9c`) for CAP-11 and SEC_INV_003
+- When: '2026-12-21 07:45' - '2026-12-21 09:00'
+- Model: `Claude Opus 5.5`
+- Change: The reviewer added evidence to `security/requirements.yaml` for CAP-11 and SEC_INV_003 (both stay `partial`) and opened `TODO.md` `### INV03-REVIEW-20261221` (D1-D3 and doc nits). No code changed.
+- Validation: `./tools/build arm --profile max_crypto` is warning-free. It reports `ROM_NATIVE_CHECK:PASS`, `rom_java_bodies=0`, `rom_native_trampolines=514`, `unresolved_native_bindings=0` and `unexpected_bytecode_methods=0` (linked ROM `ce914bbe…9f06`, UF2 `730b3857…80ee`). `tools/test-rom-native-check-negative` passed 9/9 and `tests/unit/test_rom_native_check.py` 4/4. A one-off reviewer parse of the extracted ROM found that all 66 internal superinterface references resolve to interface records, that every Method-component byte is described, and that trampoline return opcodes match their declared types. It also found that every ROM `type_offset` and `constant_pool_types` value is relative to base +2, while all 53 Oracle-converted fixture CAPs use base 0. `security-requirements check` reports 0 errors, and the dashboard was regenerated.
+- Hardware: none. Offline review only.
+- Result: The clone and superinterface fixes are correct, and the zero-Java-body gate holds for max_crypto. Findings: D1, ROM Descriptor type offsets are 2 bytes short (`DescriptorComponentFromJCA.java:185-190`), so SIO signatures of ROM GP interfaces are misread; the failure is fail-closed. D2, GPSystem's export token moved from 12 to 11 with no version change and no remap (fail-closed compatibility break, user decision needed). D3, the gate trusts the Descriptor (hardening). No persistence change.
+- Decision: CAP-11 and SEC_INV_003 stay `partial`. D1 and D3 go to the implementing agent; D2 needs the user.
+- Artifacts/logs: `TODO.md` INV03-REVIEW-20261221; `security/requirements.yaml` CAP-11 and SEC_INV_003 evidence.

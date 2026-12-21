@@ -131,6 +131,25 @@ requirements:
     user decisions INV03-EXTENSION-PACKAGES-20261220 and INV03-GP-API-20261220 the gate rejects every ROM
     Java implementation body; all 8 ARM profiles report rom_java_bodies=0, unresolved_native_bindings=0,
     unexpected_bytecode_methods=0. Applets reach ROM behaviour only through the generated native trampolines.'
+  - 'Independent review 2026-12-21 (reviewer agent): status stays partial. Rerun at 92409a35: ./tools/build
+    arm --profile max_crypto warning-free, rom_java_bodies=0, rom_native_trampolines=514,
+    unresolved_native_bindings=0, unexpected_bytecode_methods=0, ROM_NATIVE_CHECK:PASS;
+    tools/test-rom-native-check-negative 9/9 (the draft above says 10/10);
+    tests/unit/test_rom_native_check.py 4/4. The opcode table in tools/rom_method_records.py matches JCVM
+    3.0.5. 0xFE/0xFF and 0xB9-0xFD are unknown, so they fail. Any concrete non-trampoline method now
+    fails the gate, either through the Java-body count or as unexpected. The trampoline form is exact
+    (argument loads in slot order, SSPUSH, IMPDEP1, one return, stack/locals equal to nargs), and
+    bc_impdep1 (bc_others.cpp:89-120) refuses dynamic packages and unknown indices. The profile-absent rule
+    only skips manifest entries of absent classes and cannot hide a ROM body. New natives: the GPSystem
+    registry members throw before touching any argument or state (native_gp_api.cpp:30-40); the ArrayLogic
+    copy natives forward to the same bridge with the same atomic flag (jni.cpp:613-625, 716-727); and
+    UtilException.throwIt throws the runtime-owned instance (native_exceptions.cpp:100-106). The removed
+    factory-table entries name classes that no longer exist, and the build has no dangling ROM macro.
+    Gaps: the gate trusts the Descriptor. It does not check Method-component coverage, the Descriptor and
+    Class interface flags, type offsets, or the identity of a trampoline index with its method (TODO
+    INV03-REVIEW-20261221 D3). The current ROM was clean on all of these in the reviewer audit: every
+    Method byte is described. Earlier gaps stand: no MPU/XN (architecture-security C2) and the G8 residual
+    for Descriptor-free CAPs.'
   owner: independent reviewer agent 2026-11-30
 - id: SEC_INV_004
   kind: invariant
@@ -1549,6 +1568,20 @@ requirements:
     (artifacts/logs/rom-descriptor-check-before-fix-20261221.log, 492 errors); fixed in the generator
     (InterfaceInfoFromJCA, DescriptorComponentFromJCA); tools/test-rom-native-check-negative covers a
     malformed ROM Descriptor. Loaded-CAP validation is unchanged.'
+  - 'Independent review 2026-12-21 (reviewer agent): status stays partial. Verified at 92409a35 (fresh
+    ./tools/build arm --profile max_crypto, warning-free, ROM_NATIVE_CHECK:PASS, linked ROM sha256 ce914bbe...9f06):
+    the clone fix restores interface_count/field_count (every ROM Descriptor now ends at the type
+    descriptor), and all 66 internal superinterface references in the Class and Descriptor components
+    resolve to interface records, not to themselves (reviewer one-off parse of the extracted ROM). VM
+    effect checked: callMethod now gets exact ROM body bounds (jc_method.cpp:526-560), descriptorDeclaringClass
+    only runs for uploaded packages (bc_invoke.cpp:863), and trampoline return opcodes match declared types.
+    Remaining CAP-11 defect (TODO INV03-REVIEW-20261221 D1): DescriptorComponentFromJCA.java:185-190 drops
+    the constant_pool_count u2, so every ROM type_offset and constant_pool_types value is 2 bytes short of
+    the JCVM 3.0.5 base (all 53 Oracle-converted fixture CAPs use base 0). getShareableMethodSignature
+    (bc_invoke.cpp:247-330) now reads wrong signatures for all 55 shareable org.globalplatform interface
+    methods; typed SIO marshalling keeps this fail-closed (SecurityException), and no forged reference was
+    found. The gate does not validate type offsets (D3). G8 (forged or omitted uploaded Descriptor) is
+    unchanged.'
   owner: independent reviewer agent 2026-11-30
 - id: CAP-12
   kind: requirement
