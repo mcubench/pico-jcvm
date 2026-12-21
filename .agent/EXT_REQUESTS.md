@@ -324,3 +324,15 @@ returns 6982. Successful management at that level conflicts with GP-02
 See [the investigation](../docs/plan_gp_testing_20261220.md).
 
 Windows GP completed 69/69. See progress step `20261220-1837-windows-gp`.
+
+## DR10-PROFILE-20261221 — nested settlement and legacy promotion
+
+Created 2026-12-21 10:25 CET. Supply a disposable token fixture for the
+foreign instance array publication and injected failure from
+`20261213-3100-dr10-nested-settle`, plus a pre-migration store with the
+foreign wrapper in a legacy Object[] from `20261213-3150-dr10-legacy-foreign`.
+Use the unit states in tests/unit/persistent_transaction as controls. Return
+a reproducible way to drive each state from an APDU, or a profiling harness
+for the internal calls. Capture separate CHOUPI:FS_APDU sync_bytes and
+journal_bytes for publication, failure and promotion with the exact reader,
+profile, mode and image hash. Keep the original legacy store unchanged.

@@ -996,7 +996,7 @@ requirement ID and a failing regression first (AGENTS.md security rules).
   so the finding likely does not reproduce for them. The object result is
   tagged with the receiver's package. Record a disposition and add a direct
   foreign `doFinal`/`verify` test.
-- [ ] **DR-15-FILL-METRICS · 2026-12-15 #1 · Low · INV-14.** Measure
+- [x] **DR-15-FILL-METRICS · 2026-12-15 #1 · Low · INV-14.** Measure
   `sync_bytes`/`journal_bytes` for native atomic and non-atomic persistent
   fills in a profiling build (`progress.md:49747` says not measured). Also
   measure or record an external request for DR10-NESTED-SETTLE and

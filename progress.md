@@ -52167,3 +52167,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Model: GPT-6
 - Validation: CRY-12 full-read assertion failed before the change. ASAN_OPTIONS=detect_leaks=0 tools/test-scp03-keys passed 121 and tools/test-gp-dap passed 443. GET DATA checks SD record length and format version, while authentication still performs full validation.
 - Decision: ARM validation and independent judgment pending.
+
+## 2026-12-21 Measure isolated atomic and non-atomic persistent fills
+
+- Step-Id: `20261221-1025-fill-writes`
+- Task: `DR-15-FILL-METRICS`
+- Model: `GPT-6`
+- Change: Two isolated two-byte persistent fills on transaction probe 207 use INS 71 and 72. Requested DR10-PROFILE-20261221 for nested and legacy states.
+- Validation: Verified 111 fixtures. ARM max_crypto diagnostic (profiling ON), CYCLE:PASS and TEST:PASS choupi_runtime. Reader `Pico 2 CHOUPI CCID [JCVM CCID] (F42DD9D07D6D2B07) 01 00`, UF2 eb1f3ad7040563e946669e5ab68fdb33912f421fe9e9c29f10d0da7b15044d87. tools/test-jcsystem-transaction-physical --probe-only 207 and cleanup passed.
+- Result: Atomic 71719000 and non-atomic 72729000 each produced sync_bytes=0 journal_bytes=256. Rollback control 1F9000. These are current-image costs only.
+- Logs: artifacts/logs/jcsystem-transaction-physical-20261221T092454Z.log and build/dr-serial.log.
