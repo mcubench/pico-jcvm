@@ -1027,7 +1027,7 @@ requirement ID and a failing regression first (AGENTS.md security rules).
     loads `jcmathlib-unit_tests.cap`.
   - 2026-12-16 M6: neither C12-05 test logs the fixture key or CAP SHA-256;
     no pinned-fixture red run.
-- [ ] **DR-RECORDS · Low · evidence records.**
+- [x] **DR-RECORDS · Low · evidence records.**
   - 2026-12-20 #10: `.agent/HANDOFF.md` says the SPEC amendment is
     uncommitted; it is `ad7340d5`.
   - 2026-12-20 #11, 2026-12-19 #12: disclose `ad7340d5` and `ea02865c` as

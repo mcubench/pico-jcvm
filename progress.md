@@ -45428,6 +45428,7 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 ## 2026-12-11 Verify the normal baseline boot on ARM (6 min)
 
 - Step-Id: `20261211-0803-kat-baseline-boot`
+- Provenance (2026-12-21): Full reader name unverified. No current reader suffix inferred for this run.
 - Task: `DR-09-KAT / REV6-B10 / CLIB-01 / SEC_INV_015`
 - When: '2026-12-11 08:03 CET' - '2026-12-11 08:09 CET'
 - Model: `GPT-6`
@@ -45477,6 +45478,7 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 ## 2026-12-11 DR-09-INSTALL: capacity-failure FS_APDU metrics on a clean image (8 min)
 
 - Step-Id: `20261211-0823-dr09-install-capacity-metrics`
+- Provenance (2026-12-21): Full reader name unverified. No current reader suffix inferred for this run.
 - Task: DR-09-INSTALL · REV6-B4 (per-case `sync_bytes`/`journal_bytes` for the capacity failure).
 - When: '2026-12-11 08:15' - '2026-12-11 08:23' by `date`
 - Model: `Claude Opus 5.5`
@@ -45591,6 +45593,7 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 ## 2026-12-11 Verify legacy typed-array upgrade on ARM (3 min)
 
 - Step-Id: `20261211-1308-legacy-array-arm`
+- Provenance (2026-12-21): Full reader name unverified. No current reader suffix inferred for this run.
 - Task: `DR-09-ARRAY-LEGACY / REV6-B11 / BCV-15 / INV-13 / INV-18`
 - When: '2026-12-11 13:08 CET' - '2026-12-11 13:11 CET'
 - Model: `GPT-6`
@@ -45712,6 +45715,7 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 ## 2026-12-11 Validate the CAPIN-01 lookup build on ARM
 
 - Step-Id: `20261211-1419-capin01-runtime`
+- Provenance (2026-12-21): Full reader name unverified. No current reader suffix inferred for this run.
 - Task: CAPIN-01.
 - When: '2026-12-11 14:17 CET' - '2026-12-11 14:20 CET'
 - Model: `GPT-6`
@@ -49673,7 +49677,8 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: Clean detached worktree of `cde142c1`, reader `Pico 2 CHOUPI CCID [JCVM CCID] (22A9DEAAA3D09795) 03 00`. This image contains only committed sources, so it excludes the other session's uncommitted hunks. `./tools/build arm --profile max_crypto` normal, no C/C++ warnings; `./tools/cycle choupi --profile max_crypto --chipid 22A9DEAAA3D09795` `CYCLE:PASS`, UF2 SHA-256 `8b652de95e472fbe4f6d3c363399858e3f543d0c5e5a1e285d4516672089f912`. `tools/test-exception-field-physical`: `TEST:SUMMARY pass=35 fail=0`, `STALE_RANDOM 9000 07`, cleanup PASS. `tools/test-symm-crypto-pcsc` (host side from the main checkout; the run that stalled for `20261214-1500-native-oneshot-open-ctors`): `TEST:SUMMARY pass=2208 fail=0`.
 - Result: `RandomData.OneShot` generates data and `nextBytes` returns `offset + length` on the token, and the symmetric-crypto run completes.
 - Decision: The token now runs the `cde142c1` image. The transaction and PQC physical wrappers were not rerun for this two-signature change; `tools/test-jcsystem-transaction-physical` and `tools/test-pqc-pcsc` last passed on `0dabbe4a`. Independent review remains.
-- Artifacts/logs: `artifacts/logs/cycle-choupi-20261214T025325Z.log`, `artifacts/logs/exception-field-physical-20261214T025355Z.log`, `artifacts/logs/symm-crypto-kat-pcsc-20261214T025430Z.log`, `artifacts/logs/clean-checkout-cde142c1-build-provenance.txt`
+- Artifacts/logs: `artifacts/logs/cycle-choupi-20261214T025325Z.log`, `artifacts/logs/exception-field-physical-20261214T025355Z.log`, `artifacts/logs/symm-crypto-kat-pcsc-20261214T025430Z.log`.
+- Provenance correction (2026-12-21): The cycle and physical identity establish UF2 `8b652de9…f912`, build ID `B58A8EBFBCEFDAFC92455BF2AEA3C4CD`. Exclude `clean-checkout-cde142c1-build-provenance.txt` (different UF2 `1547af71…8f63` and build ID `B6A29CEA913D48E7B4BBC7D8AA68C009`). Matching build provenance unavailable.
 
 ## 2026-12-14 CAPIN-01 Export static-field offsets must match the Descriptor
 
@@ -50157,7 +50162,7 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - When: not measured
 - Model: `Claude Sonnet 5.5`
 - Change: `tools/test-static-offset-physical` now loads a library whose first two Export static-field offsets are swapped, using `tools/load-cap-with-descriptor`, and requires LOAD to fail and leave no package before the valid library loads. Windows bundle folder `build/external-tests/pico-jcvm-max_crypto-arm-pico2-6efec0c0_20261214/` (plus ZIP, SHA-256 `157d4693bdfaca69822d53f6bcb57ed72fb2863b172a7644bddfc6bd818b2e13`) assembled from the packager output of the clean checkout, with the staging runbook adapted for this image and a regenerated `SHA256SUMS.txt` (25 entries, all verified).
-- Validation: from the clean worktree of `6efec0c0` on 07E74C5D7A038DEC (candidate empty-card image): `STATIC_OFFSET_PHYSICAL:PASS CAPIN-01 swapped Export offsets refused at LOAD, no package left`, `bad_token_install_refused sw=6F00`, `PASS cases=3`. My first attempt used plain `gp --load`, which drops the Descriptor; the check only runs when a Descriptor is present, so it accepted the library. That was a test mistake, not a firmware defect; the wrapper now uses the descriptor-preserving loader.
+- Validation: with clean firmware sources at `6efec0c0` and an uncommitted host wrapper (later `d96ea3f3`) on 07E74C5D7A038DEC (candidate empty-card image): `STATIC_OFFSET_PHYSICAL:PASS CAPIN-01 swapped Export offsets refused at LOAD, no package left`, `bad_token_install_refused sw=6F00`, `PASS cases=3`. My first attempt used plain `gp --load`, which drops the Descriptor; the check only runs when a Descriptor is present, so it accepted the library. That was a test mistake, not a firmware defect; the wrapper now uses the descriptor-preserving loader.
 - Result: the Export check refuses on hardware. The bundle has not been run on Windows. Whether the refusal on hardware is for the intended reason is only inferred from the LOAD failing with the Descriptor loader and succeeding without it; the refused LOAD's status word is `6A80` (wrong data), from the loader's exception in the `.badexport` log.
 - Artifacts/logs: `build/clean-checkout-6efec0c0/artifacts/logs/static-offset-physical-*.log*`
 
@@ -52220,3 +52225,12 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Model: GPT-6
 - Validation: CAPIN-12 tools/test-aid-namespace-duplicate-executable-module-vpcd reproduced accepted package/module and foreign-instance collisions. After tools/build-pc --profile max_crypto, all four reverse cases refused with 6A80 and the default instance AID passed (build/dr-reverse-after.log). Historical v0.4 release limits remain unchanged.
 - Decision: ARM validation and independent judgment pending.
+
+## 2026-12-21 Correct review provenance, model attributions and BOOTSEL scope
+
+- Step-Id: `20261221-1027-records`
+- Task: `DR-RECORDS`
+- Model: `GPT-6`
+- Change: Restored Codex suffixes and retained unversioned Kimi in the timeline. Updated the SPEC handoff and BOOTSEL scope. The 2026-12-14 invariant assessment reviewed the corrections to December 13 findings #2, #3, #6 and #8.
+- Validation: Regenerated the Markdown and embedded HTML with --committed-only. Checked the normalization assertions, cycle and exception-field identities and historical trailer blocks.
+- Exceptions: ad7340d5 and ea02865c have neither Step-Id nor Agent-Model. Concurrent staging put the progress record for f2f28d4c in 4ecc3d86. The OwnerPIN code commit therefore fails the per-commit record check. No history rewritten.
