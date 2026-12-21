@@ -1293,7 +1293,19 @@ the reviewer.
   raises SecurityException at run time (`jc_cap_export.hpp:86` bounds
   check). No memory-safety impact. Ask the user whether to accept the shift
   or restore three code-free public placeholders ahead of GPSystem.
-- [ ] **D3 (gate hardening, SEC_INV_003/CAP-11): `tools/rom_method_records.py`
+- [x] **D3 (gate hardening, SEC_INV_003/CAP-11): `tools/rom_method_records.py`
+  trusts the Descriptor.** *Closed by reviewer verification
+  `20261221-1700-inv03-review-verification-3` of `f6b6b323` on max_crypto
+  ROM `a121e399…2730`:
+  - The gate passes with no ambiguous `.jca` key.
+  - Swapping the index bytes of every pair of same-shape trampolines is
+    rejected: all 1932 pairs fail, including 346 constructor-to-other
+    swaps and 1608 pairs in packages 06 and 07. This covers every same-shape pair
+    that involves one of the 9 natives of their 3 token-less classes.
+  - 1000 random swaps are also rejected.
+  - All 517 dispatch cases call exactly the native named in their comment
+    (reviewer one-off check).
+  - The remaining hardening is in D6.*
   *Method-identity gap fixed in `20261221-1600-inv03-method-identity`,
   awaiting reviewer verification: `jca_method_names` maps each method of
   the generated `.jca` to (package, class position, static space,
@@ -1303,7 +1315,7 @@ the reviewer.
   are an error. The real ROMs of all 8 profiles have no ambiguous binding.
   The negative test swaps the `copyPrimitiveArrayRangeAtomic` and
   `NonAtomic` trampolines and is rejected (17/17).*
-  trusts the Descriptor.** *Mostly done in `b0ede7ac`
+  Earlier status (b0ede7ac): *Mostly done in `b0ede7ac`
   (`20261221-1300-inv03-review-hardening`). Reviewer verification
   `20261221-1500-inv03-review-verification-2` on max_crypto ROM
   `a121e399…2730`:
@@ -1379,6 +1391,18 @@ the reviewer.
   no total).
   For shareable ROM interface methods this would misread the SIO signature
   (fail-closed). The loop now stops at the first match.
+- [ ] **D6 (gate hardening, low; found in verification 3): method identity
+  ignores the method descriptor and the dispatch code.** `native_table` and
+  `jca_method_names` compare `Class.method` without the Java descriptor,
+  and `native_table` takes the name from the `// Calling the method`
+  comment, not from the call in the case body. Failure scenario: a future
+  ROM gains two overloads with the same name and the same type-kind shape,
+  such as `foo(LAID;)V` and `foo(Ljava/lang/Object;)V`. If their trampolines
+  are swapped, the gate still passes. A generator change that makes a
+  case's comment disagree with its call would also go unnoticed. Neither
+  happens in the current ROM: the swap sweep missed nothing, and all 517
+  comments match their calls. Compare the full descriptor, and read the
+  called function from the case body.
 - [ ] **PCSC-DROP-LAYOUT-20261221 (hardware stability; open; cause
   unknown).** On F42D, image `a7ab745e…51ab` failed the full
   `test-symm-crypto-pcsc` 3 times out of 3. The run stopped after 1984,

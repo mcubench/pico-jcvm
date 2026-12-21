@@ -52160,3 +52160,16 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Hardware: none; this step changes only build tools, not firmware or generator sources. The F42D results of `20261221-1300-inv03-review-hardening` cover these sources. Note: the rebuilt max_crypto UF2 is `8b69a527…12cd`, while the flashed image from the same sources was `82f2dc2d…1a6f`, so the build is not byte-reproducible (the reviewer saw the same); not investigated.
 - Result: D3 method-identity gap closed pending the reviewer's verification.
 - Artifacts/logs: build logs local only.
+
+## 2026-12-21 INV-03 review verification 3: trampoline method identity (35 min)
+
+- Step-Id: `20261221-1700-inv03-review-verification-3`
+- Task: Independent verification of `f6b6b323` against TODO `INV03-REVIEW-20261221` D3(e) method identity (SEC_INV_003, CAP-11)
+- When: '2026-12-21 16:25' - '2026-12-21 17:00'
+- Model: `Claude Opus 5.5`
+- Change: The reviewer ticked D3 and added D6 (low): identity is compared without the method descriptor, and the native name comes from the dispatch comment. CAP-11 and SEC_INV_003 evidence was added; both stay `partial`. No code changed.
+- Validation: `./tools/build arm --profile max_crypto` is warning-free. It reports `ROM_NATIVE_CHECK:PASS`, `rom_java_bodies=0` and 517 trampolines (linked ROM `a121e399…2730`, unchanged; UF2 `aa1f622e…cc1b`). `tools/test-rom-native-check-negative` passed 17/17 and `tests/unit/test_rom_native_check.py` 4/4. The reviewer's mutation sweep rejected all 1932 same-package, same-shape trampoline swaps (346 constructor-to-other; 1608 pairs in packages 06 and 07, including every pair that involves the 9 natives of the 3 token-less classes). It also rejected 1000 random swaps. There are 0 ambiguous `.jca` keys, and all 517 dispatch cases call the native named in their comment. `security-requirements check` reports 0 errors, and the dashboard was regenerated.
+- Hardware: none. Offline review only.
+- Result: The method-identity gap is closed for the current ROM. D6 is residual hardening only. No persistence change.
+- Decision: CAP-11 stays `partial` (G8). SEC_INV_003 stays `partial` (MPU/XN, G8).
+- Artifacts/logs: `TODO.md` INV03-REVIEW-20261221; `security/requirements.yaml` CAP-11 and SEC_INV_003 evidence.

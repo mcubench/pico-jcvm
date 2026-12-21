@@ -169,6 +169,17 @@ requirements:
     RuntimeBridge.copyPrimitiveArrayRangeAtomic (index 0) and ...NonAtomic (index 1) passed the gate with
     0 errors (TODO INV03-REVIEW-20261221 D3). Status stays partial for that binding-identity gap and the
     earlier MPU/XN and G8 gaps.'
+  - 'Independent review 2026-12-21 (reviewer agent, verification of f6b6b323, step
+    20261221-1700-inv03-review-verification-3): the trampoline method-identity gap is closed. Rebuilt
+    max_crypto, warning-free (ROM a121e399...2730), ROM_NATIVE_CHECK:PASS. tools/test-rom-native-check-negative
+    17/17 and test_rom_native_check.py 4/4 pass, and no .jca key is ambiguous. Reviewer mutation sweep: all
+    1932 swaps of same-package, same-shape trampoline pairs are rejected, including 346 constructor-to-other
+    swaps and every same-shape pair involving the 9 natives of the 3 token-less classes in packages 06 and 07;
+    1000 random swaps are
+    rejected, and all 517 dispatch cases call the native named in their comment. Residual hardening (TODO
+    INV03-REVIEW-20261221 D6, low): names are compared without the method descriptor, and the native name
+    comes from the dispatch comment, not the call; neither is exploitable in the current ROM. Status stays
+    partial for the earlier gaps: no MPU/XN on ARM (architecture-security C2) and G8 for Descriptor-free CAPs.'
   owner: independent reviewer agent 2026-11-30
 - id: SEC_INV_004
   kind: invariant
@@ -1620,6 +1631,10 @@ requirements:
     returns Unknown for ROM packages before it reads the base (bc_return.cpp:80-84). Status stays partial
     only for the pre-existing G8 gap (forged or omitted Descriptors in uploaded CAPs). The ROM-side CAP-11
     findings D1, D4 and D5 are closed.'
+  - 'Independent review 2026-12-21 (reviewer agent, verification of f6b6b323, step
+    20261221-1700-inv03-review-verification-3): the Descriptor class tokens follow the .jca class order in
+    every ROM package (gate check, 0 errors on max_crypto ROM a121e399...2730). No CAP-11 change. Status stays
+    partial for G8 only.'
   owner: independent reviewer agent 2026-11-30
 - id: CAP-12
   kind: requirement
