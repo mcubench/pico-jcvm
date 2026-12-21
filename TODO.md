@@ -322,8 +322,12 @@ reconnect repeat passed on `683cb68b`).
   `VmBootstrap` `<init>`, the ROM entry `enterVpcdInstallerContext` and
   `SecureRandomBridge.<init>` are native (`20261220-2300-inv03-bootstrap`,
   518 native, 148 Java); `initializeCardRegistry` (STM32 only) builds the
-  legacy registry and follows INV03-GP-API-20261220. Phase 10 (zero-body
-  gate) needs both decisions.
+  legacy registry and follows INV03-GP-API-20261220. Phase 10: the gate
+  reads the linked ROM method records independently (trampoline form, native
+  index coverage, no IMPDEP elsewhere, Descriptor consistency), has negative
+  tests (`tools/test-rom-native-check-negative`) and passes in all 8
+  profiles (`20261221-0100-inv03-rom-boundary`). It still allows the 148
+  manifest-approved Java bodies; zero needs both decisions.
 
 - [ ] Remove the remaining built-in Java method bodies under INV-03 while preserving CAP linkage and installed object layouts. The 2026-12-04 normal ARM max_crypto inventory found 388 concrete Java signatures outside native dispatch after converting `Util.makeShort` and `Util.getShort`. See `20261204-1734-native-util-short` in [progress.md](progress.md). Convert API behavior to C++ and verify the linked firmware ROM has no executable Java API bodies. The two `java.lang.Object` methods are native (`20261212-1450-native-object`). The four Applet selection methods are also native (`20261212-1503-native-applet-selection`). The five framework no-op constructors are native (`20261212-1514-native-framework-constructors`). Twelve standard exception constructors are native (`20261212-1524-native-standard-exceptions`). BasicService default hooks are native (`20261212-1529-native-basic-service`). Its CLA and INS accessors are native (`20261212-1540-native-basic-service-headers`). The processing-state query is native (`20261212-1545-native-basic-service-state`). The P1 and P2 accessors are native (`20261212-1603-native-basic-service-parameters`). The output-length accessors and status-word getter are native (`20261212-1918-native-basic-service-response-finish`).
   `BasicService.setProcessed` is native and passed the normal-image Service checks (`20261212-2037-basic-service-processed-results`).
@@ -492,7 +496,8 @@ Agent review done (`20261213-2920-ctx01-review-agent`, fresh same-model agent, n
 ### GP-05-DAP
 
 - [ ] GlobalPlatform DAP follow-ups (the RSA-1024 DAP with Supplementary Security Domains is done, `docs/plan_dap_20261219.md`): RSA-2048 PSS DAP (the extended-APDU card-manager transport is done, `docs/plan_gp_extapdu_20261220.md`; still needs the larger SD record format and PSS), ECC DAP, load to an SSD, Delegated Management and tokens, extradition. The user's `Empty_0102030405_8d5ac9e2_2.2.1` applet loads but its `install()` fails on the VM (`VPCD:INSTALL_FAIL stage=5 vm=6F00`), independent of DAP; not investigated. Open evidence: hardware run on a token.
-- [ ] The `minimal` support profile no longer links on ARM: `gp::dap_verify` and `gp::lfdbh_matches` (`src/gp_dap.hpp`, since `e1b99184`) call `mbedtls_sha1` and `mbedtls_sha256`, which that profile does not build. Seen 2026-12-20 during `20261220-1610-inv03-ownerpin`; all VM objects compiled. Build the GP digests independently of the Java Card digest options.
+- [x] The `minimal` support profile links on ARM again: the GP digests (`src/gp_dap.hpp`) now build `sha1.c` and `sha256.c` in every profile (`20261221-0100-inv03-rom-boundary`).
+- [ ] ROM generator Descriptor and superinterface defect (CAP-11), fixed in `20261221-0100-inv03-rom-boundary` pending independent review: capmap `ClassDescriptorInfo.clone()` zeroed `interface_count` and `field_count`, so 10 of 22 ROM packages had misaligned Descriptor records, and internal superinterface references pointed at the interface itself. The generator now restores the counts and resolves the referenced interface. The capmap submodule copy of `clone()` is still wrong for any other caller.
 
 ### GP-01
 

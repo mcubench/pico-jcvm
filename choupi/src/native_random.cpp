@@ -254,6 +254,9 @@ void runtime_SecureRandomBridge_generateRandomData(
 
 void javacard_security_SecureRandomData_init(jref_t) {}
 
+// INV-03 Phase 9: the bridge's private constructor initialises nothing.
+void runtime_SecureRandomBridge_init(jref_t) {}
+
 jbyte_t javacard_security_SecureRandomData_getAlgorithm(jref_t) {
   Context::getActiveContext().setSensitiveResultShort(kSecureRandom);
   return kSecureRandom;

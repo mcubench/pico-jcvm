@@ -381,6 +381,11 @@ if(CHOUPI_VM_SOURCES AND
   target_link_libraries(pico2_choupi PRIVATE pico_stdlib pico_rand pico_flash
     hardware_pwm pico_usb_reset
     pico_mbedtls_headers)
+  # The GlobalPlatform card manager hashes load files and verifies DAP
+  # (src/gp_dap.hpp) with SHA-1 and SHA-256 in every support profile.
+  target_sources(pico2_choupi PRIVATE
+    "${PICO_SDK_PATH}/lib/mbedtls/library/sha1.c"
+    "${PICO_SDK_PATH}/lib/mbedtls/library/sha256.c")
   if(JC_SUPPORT_SHA256)
     target_link_libraries(pico2_choupi PRIVATE pico_sha256)
   endif()
@@ -390,8 +395,6 @@ if(CHOUPI_VM_SOURCES AND
      JC_SUPPORT_SIGNATURE_HMAC_SHA_384 OR JC_SUPPORT_SIGNATURE_HMAC_SHA_512 OR
      JC_SUPPORT_SIGNATURE_HMAC_MD5 OR JC_SUPPORT_SIGNATURE_HMAC_RIPEMD160)
     target_sources(pico2_choupi PRIVATE
-      "${PICO_SDK_PATH}/lib/mbedtls/library/sha1.c"
-      "${PICO_SDK_PATH}/lib/mbedtls/library/sha256.c"
       "${PICO_SDK_PATH}/lib/mbedtls/library/sha512.c")
   endif()
   if(JC_SUPPORT_SIGNATURE_HMAC_SHA1 OR JC_SUPPORT_SIGNATURE_HMAC_SHA_256 OR

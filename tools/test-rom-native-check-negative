@@ -1,0 +1,156 @@
+#!/usr/bin/env python3
+"""INV-03 Phase 10 negative tests for the ROM native-only gate.
+
+Runs tools/rom-api-inventory.py --check against the last ARM build with
+altered copies of config/inv03-migration.json and requires each alteration
+to be rejected with the expected error: an unapproved Java body, a native
+entry without a binding, a stale Java entry and a removed method that is
+still present. The unaltered manifest must pass. It then alters a copy of
+the generated ROM and requires the independent ROM reader
+(tools/rom_method_records.py) to report each change: a trampoline turned
+into a Java body, a repeated native index, an IMPDEP outside the trampoline
+form and a descriptor whose interface count disagrees with its records.
+"""
+import json
+from pathlib import Path
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from rom_method_records import rom_method_check  # noqa: E402
+
+repo = Path(__file__).resolve().parents[1]
+manifest = json.loads((repo / "config/inv03-migration.json").read_text())
+inventory = json.loads((repo / "build/arm/rom-api-inventory.json").read_text())
+present = {(m["package"], m["class"], m["signature"]): m["implementation"]
+           for m in inventory["methods"]}
+
+
+def key(entry):
+    return entry["package"], entry["class"], entry["signature"]
+
+
+def first(status, implementation):
+    for index, entry in enumerate(manifest["methods"]):
+        if entry["status"] == status and present.get(key(entry)) == implementation:
+            return index
+    raise SystemExit(f"no {status} manifest entry with a {implementation} method in this image")
+
+
+def run(methods):
+    with TemporaryDirectory(dir=repo / "build") as temp:
+        path = Path(temp) / "manifest.json"
+        path.write_text(json.dumps(dict(manifest, methods=methods)))
+        result = subprocess.run(
+            [sys.executable, repo / "tools/rom-api-inventory.py", "--check", "--quiet",
+             "--manifest", path], capture_output=True, text=True)
+    return result.returncode, result.stdout
+
+
+def altered(index, **change):
+    methods = [dict(entry) for entry in manifest["methods"]]
+    if change.get("drop"):
+        del methods[index]
+    else:
+        methods[index].update(change)
+    return methods
+
+
+java_index = first("java", "java")
+native_index = first("native", "native")
+cases = [
+    ("baseline", manifest["methods"], 0, "ROM_NATIVE_CHECK:PASS"),
+    ("unapproved Java body", altered(java_index, drop=True), 1,
+     "ROM_NATIVE_CHECK:ERROR unapproved Java body"),
+    ("native entry without binding", altered(java_index, status="native"), 1,
+     "manifest lists native but image lacks binding"),
+    ("stale Java entry", altered(native_index, status="java"), 1,
+     "manifest lists Java but image differs"),
+    ("removed method still present", altered(native_index, status="removed"), 1,
+     "manifest lists removed but method still present"),
+]
+failures = 0
+for name, methods, expected_rc, expected_text in cases:
+    rc, output = run(methods)
+    ok = (rc != 0) == (expected_rc != 0) and expected_text in output
+    failures += not ok
+    print(f"TEST:{'PASS' if ok else 'FAIL'} {name} rc={rc}")
+
+with TemporaryDirectory(dir=repo / "build") as temp:
+    extracted = Path(temp) / "rom.bin"
+    subprocess.run([repo / "tools/extract-rom-filesystem", repo / "build/choupi-pc/flash", extracted],
+                   check=True, stdout=subprocess.DEVNULL)
+    rom = extracted.read_bytes()
+natives = inventory["native"]
+
+
+def trampoline(index):
+    pattern = bytes((0x11, index >> 8, index & 0xFF, 0xFE))
+    if rom.count(pattern) != 1:
+        return None
+    return rom.index(pattern)
+
+
+def interface_count_offset():
+    """Offset in rom of the interface_count of a class descriptor with interfaces."""
+    position = 0
+    while rom[position]:
+        header = rom[position]
+        tag_length = (header >> 1) & 0x1F
+        length_size = 4 if header & 1 else 1
+        length = int.from_bytes(rom[position + 1:position + 1 + length_size], "big")
+        data = position + 1 + length_size + tag_length
+        cursor = data
+        while cursor < data + length:
+            size = int.from_bytes(rom[cursor + 1:cursor + 3], "big")
+            if rom[cursor] == 11:
+                record = cursor + 4
+                for _ in range(rom[cursor + 3]):
+                    if rom[record + 4]:
+                        return record + 4
+                    fields = int.from_bytes(rom[record + 5:record + 7], "big")
+                    methods = int.from_bytes(rom[record + 7:record + 9], "big")
+                    record += 9 + 7 * fields + 12 * methods
+            cursor += 3 + size
+        position = data + length + 1
+    raise SystemExit("no descriptor class with interfaces")
+
+
+first = next(i for i in range(natives) if trampoline(i) is not None)
+second = next(i for i in range(first + 1, natives)
+              if trampoline(i) is not None and i >> 8 == first >> 8)
+baseline_counts, baseline_stubs, baseline_errors = rom_method_check(rom)
+
+
+def mutate(offset, value):
+    data = bytearray(rom)
+    data[offset] = value
+    return bytes(data)
+
+
+rom_cases = [
+    ("ROM baseline", rom,
+     lambda c, s, e: not e and c["native"] == natives and sorted(s) == list(range(natives))),
+    ("ROM trampoline turned Java body", mutate(trampoline(first) + 3, 0x00),
+     lambda c, s, e: first not in s and c["java"] == baseline_counts["java"] + 1),
+    ("ROM repeated native index", mutate(trampoline(second) + 2, first & 0xFF)
+     if (second >> 8) == (first >> 8) else None,
+     lambda c, s, e: second not in s and s[first] == 2),
+    ("ROM IMPDEP outside trampoline", mutate(trampoline(first) + 4, 0x00),
+     lambda c, s, e: c["unexpected"] == 1 and any("unknown opcode 0xfe" in x for x in e)),
+    ("ROM descriptor interface count", mutate(interface_count_offset(), 0),
+     lambda c, s, e: any("do not end at the type descriptor" in x or "overruns" in x for x in e)),
+]
+for name, data, check in rom_cases:
+    if data is None:
+        print(f"TEST:FAIL {name} (no suitable trampoline pair)")
+        failures += 1
+        continue
+    counts, stubs, errors = rom_method_check(data)
+    ok = check(counts, stubs, errors)
+    failures += not ok
+    print(f"TEST:{'PASS' if ok else 'FAIL'} {name} errors={len(errors)}")
+cases += rom_cases
+print(f"TEST:SUMMARY pass={len(cases) - failures} fail={failures}")
+sys.exit(1 if failures else 0)

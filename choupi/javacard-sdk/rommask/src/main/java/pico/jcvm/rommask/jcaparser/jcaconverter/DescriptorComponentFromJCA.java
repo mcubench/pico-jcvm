@@ -295,7 +295,8 @@ public class DescriptorComponentFromJCA extends DescriptorComponent implements C
 
                     short internal_class_ref_value = 0;
                     for (JCAObject o : jca.getClaz().getClasses()) {
-                        if (o.getName().equals(jcaInterface.getName())) {
+                        // CAP-11: the referenced interface's offset, not this class's.
+                        if (o.getName().equals(jcacpClassRef.getName())) {
                             break;
                         }
                         internal_class_ref_value += o.classSize();
@@ -321,7 +322,8 @@ public class DescriptorComponentFromJCA extends DescriptorComponent implements C
 
                     short internal_class_ref_value = 0;
                     for (JCAObject o : jca.getClaz().getClasses()) {
-                        if (o.getName().equals(jcaClass.getName())) {
+                        // CAP-11: the referenced interface's offset, not this class's.
+                        if (o.getName().equals(jcacpClassRef.getName())) {
                             break;
                         }
                         internal_class_ref_value += o.classSize();
@@ -1020,7 +1022,13 @@ public class DescriptorComponentFromJCA extends DescriptorComponent implements C
 
         ArrayList<ClassDescriptorInfo> classes = new ArrayList<>();
         for (ClassDescriptorInfo c : this.getClasses()) {
-            classes.add((ClassDescriptorInfo) c.clone());
+            ClassDescriptorInfo copy = (ClassDescriptorInfo) c.clone();
+            // CAP-11: capmap's ClassDescriptorInfo.clone() leaves interface_count
+            // and field_count at zero while copying the lists, which misaligns
+            // every later record of the Descriptor. Restore them from the lists.
+            copy.setInterfaceCount((byte) copy.getInterfaces().size());
+            copy.setFieldCount((short) copy.getFields().size());
+            classes.add(copy);
         }
         out.setClasses(classes);
 

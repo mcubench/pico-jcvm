@@ -10,6 +10,8 @@ import re
 import subprocess
 from tempfile import TemporaryDirectory
 
+from rom_method_records import rom_method_check
+
 repo = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--json", type=Path, help="write the classified inventory as JSON")
@@ -96,6 +98,7 @@ if not args.quiet:
     for key in sorted(java):
         print(" | ".join(key))
 
+
 manifest = json.loads(args.manifest.read_text()) if args.manifest.exists() else {"methods": []}
 entries = {(m["package"], m["class"], m["signature"]): m for m in manifest["methods"]}
 if args.json:
@@ -115,20 +118,42 @@ if args.json:
 if args.check:
     # INV-03 gate: every remaining Java body must be an approved manifest entry,
     # and every entry marked native must have a native binding in this image.
+    # Support profiles leave out whole optional classes, so a manifest entry
+    # whose class this image does not contain is profile-absent. A missing
+    # method of a class that is present is still an error.
     errors = []
+    absent = 0
+    present_classes = {key[:2] for key in all_jca}
     for key in sorted(java):
         if entries.get(key, {}).get("status") != "java":
             errors.append("unapproved Java body: " + " | ".join(key))
     for key, entry in sorted(entries.items()):
+        if entry["status"] in {"java", "native"} and key[:2] not in present_classes:
+            absent += 1
+            continue
         if entry["status"] == "java" and key not in java:
             errors.append("manifest lists Java but image differs (update status): " + " | ".join(key))
         if entry["status"] == "native" and key not in native:
             errors.append("manifest lists native but image lacks binding: " + " | ".join(key))
         if entry["status"] == "removed" and key in all_jca:
             errors.append("manifest lists removed but method still present: " + " | ".join(key))
+    # Independent check of the linked ROM method records (Phase 10).
+    rom_counts, rom_stubs, rom_errors = rom_method_check(generated_rom)
+    errors += ["ROM record: " + error for error in rom_errors]
+    unresolved = sorted(set(range(cases)) - set(rom_stubs))
+    stray = sorted(index for index in rom_stubs if index >= cases or rom_stubs[index] > 1)
+    errors += [f"ROM native index {index} has no trampoline" for index in unresolved]
+    errors += [f"ROM native index {index} is out of range or repeated" for index in stray]
+    if rom_counts["java"] != len(java):
+        errors.append(f"ROM holds {rom_counts['java']} Java bodies but the sources list {len(java)}")
     for error in errors:
         print("ROM_NATIVE_CHECK:ERROR " + error)
+    print(f"rom_java_bodies={rom_counts['java']} rom_native_trampolines={rom_counts['native']} "
+          f"rom_abstract_methods={rom_counts['abstract']}")
+    print(f"unresolved_native_bindings={len(unresolved) + len(stray)}")
+    print(f"unexpected_bytecode_methods={rom_counts['unexpected']}")
     print(f"java_implementation_methods={len(java)}")
+    print(f"profile_absent_manifest_methods={absent}")
     print(f"ROM_NATIVE_CHECK:{'FAIL' if errors else 'PASS'} profile={profile} errors={len(errors)}")
     if errors:
         raise SystemExit(1)

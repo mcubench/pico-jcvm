@@ -80,7 +80,8 @@ public class InterfaceInfoFromJCA extends InterfaceInfo implements ComponentUtil
                 short internal_class_ref_value = 0;
 
                 for (JCAObject object : jca.getClaz().getClasses()) {
-                    if (interfaz.getName().equals(object.getName())) {
+                    // CAP-11: the superinterface's offset, not this interface's.
+                    if (jcaClassRef.getName().equals(object.getName())) {
                         break;
                     }
 

@@ -41,7 +41,7 @@ security=(
   cap-method-body-bounds cap-method-bounds cap-method-flags
   cap-native-opcode-policy cap-parser
   ccid-apdu-route ccid-progress-flow ccid-rx-framing
-  exception-allocation execution-budget gp-delete gp-get-data gp-registry install-status
+  exception-allocation execution-budget gp-dap gp-delete gp-get-data gp-registry install-status
   jcarray jcvmarray-allocation jni-deselect-guards native-ec-group native-progress-guard
   native-selftest object-deletion-policy pc-rommask persistent-inventory
   persistent-transaction pqc-backend randomness-sources rmi-cap-metadata rmi-registry
@@ -53,7 +53,7 @@ security=(
 # Unit tests of build and host tooling, not of the VM or card manager.
 not_security=(
   build-lock flash-target-selection fixtures javacard-support.py pcsc-preflight
-  powerup-reader-selection
+  powerup-reader-selection rom-native-check-negative
 )
 # VPCD runners (tools/test-*vpcd*) that test a security property or a review finding.
 vpcd_security=(
@@ -64,7 +64,7 @@ vpcd_security=(
   install-failure-inventory-vpcd
   cap-upgrade-vpcd cipher-lifecycle-vpcd cipher-workspace-vpcd dead-branch-vpcd
   dup-x-vpcd frame-alloc-injection-vpcd gp-get-data-vpcd gp-state-matrix-vpcd
-  gppro-scp03-vpcd
+  gppro-dap-vpcd gppro-scp03-vpcd scp03-extended-vpcd
   h07-split-int-vpcd
   import-cycle-vpcd install-exception-status-vpcd interface-only-library-vpcd
   invokespecial-vpcd
@@ -83,7 +83,7 @@ vpcd_not_security=(
   aes-ctr-vpcd api-crypto-extended-method-vpcd division-vpcd
   gppro-empty-install-vpcd hmac-vpcd jcalgtest-apdu-replay-vpcd
   jcalgtest-support-vpcd javacardxsec-vpcd load-only-static-vpcd
-  pc-vpcd-applet rmi-client-vpcd rsa-modulus-msb-vpcd symm-crypto-vpcd
+  gp-system-vpcd inv03-regression pc-vpcd-applet rmi-client-vpcd rsa-modulus-msb-vpcd symm-crypto-vpcd
   vpcd-multipackage deep-hierarchy-vpcd
   # Need a CHOUPI_ENABLE_TEST_HOOKS=ON PC build, so a default tier run skips them.
   load-publish-failure-vpcd entry-argument-count-vpcd

@@ -36,6 +36,9 @@ target_compile_definitions(rp2350_fs_overlay_test PRIVATE
   CHOUPI_PC_RP2350_FS_OVERLAY=1)
 target_include_directories(rp2350_fs_overlay_test PRIVATE
   "${CMAKE_CURRENT_SOURCE_DIR}/fake_include"
+  # Generated ROM metadata and support profile (tools/build-pc or tools/build):
+  # native_owner_pin.cpp uses the ROM tokens of the INV-03 OwnerPIN natives.
+  "${REPO_ROOT}/build/javacard-support"
   "${REPO_ROOT}/choupi/src"
   "${REPO_ROOT}/choupi/os/src"
   "${REPO_ROOT}/src"

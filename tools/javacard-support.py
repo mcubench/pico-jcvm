@@ -805,7 +805,6 @@ def emit(config: dict[str, bool], out_dir: Path, profile: str) -> None:
             "org/globalplatform|GPSystem|GPSystem/setATRHistBytes([BSB)Z|static",
             "pico/jcvm/boot|VmBootstrap|VmBootstrap/<init>()V|instance",
             "pico/jcvm/boot|VmBootstrap|VmBootstrap/enterVpcdInstallerContext()V|static",
-            "pico/jcvm/runtime|SecureRandomBridge|SecureRandomBridge/<init>()V|instance",
             "javacard/security|NativeKey|NativeKey/<init>()V|instance",
             "javacard/security|RandomData$OneShot|RandomData$OneShot/generateData([BSS)V|instance",
             "javacard/security|RandomData$OneShot|RandomData$OneShot/nextBytes([BSS)S|instance",
@@ -1074,6 +1073,7 @@ def emit(config: dict[str, bool], out_dir: Path, profile: str) -> None:
             "javacard/security|SecureRandomData|SecureRandomData/nextBytes([BSS)S|instance",
             "javacard/security|SecureRandomData|SecureRandomData/setSeed([BSS)V|instance",
             "javacard/security|SecureRandomData|SecureRandomData/getAlgorithm()B|instance",
+            "pico/jcvm/runtime|SecureRandomBridge|SecureRandomBridge/<init>()V|instance",
         ) if config["secure_random"] else ()) + (tuple(
             "javacard/framework|OwnerPINxWithPredecrementImpl|"
             f"OwnerPINxWithPredecrementImpl/{signature}|instance"
