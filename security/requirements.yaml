@@ -187,7 +187,7 @@ requirements:
     native-like prefix, a same-shape descriptor forgery in the comment, and a comment and call both renamed
     to NonAtomic. Accepted residuals (generator-trusted, not findings): a prefixed call after an inner
     break; and calls without a package prefix are not scanned. Case fall-through is not seen by the gate. The
-    -Wall -Wextra -Werror build should reject it, because GCC's -Wextra enables -Wimplicit-fallthrough (from the
+    -Wall -Wextra -Werror build should reject it, because GCC -Wextra enables -Wimplicit-fallthrough (from the
     GCC documentation, not compiled). All INV03-REVIEW-20261221 findings are closed. Status stays partial
     only for no MPU/XN on the ARM build (architecture-security C2) and G8 for Descriptor-free CAPs.'
   owner: independent reviewer agent 2026-11-30

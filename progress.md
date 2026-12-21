@@ -52193,3 +52193,16 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Model: `Claude Opus 5.5`
 - Change: The commit after `56d39b06` moved the D6 fix note after the finding's bold heading, which the note had split. That commit (Step-Id `20261221-1800-inv03-native-identity`) added no progress record, so it fails `tools/check-step-metadata`. This record covers it, without amending.
 - Validation: `tools/check-step-metadata` on this commit.
+
+## 2026-12-21 INV-03 review verification 4: native identity from the dispatch call (30 min)
+
+- Step-Id: `20261221-1900-inv03-review-verification-4`
+- Task: Independent verification of `56d39b06` (with TODO layout commits `4e66fed4`, `d5f8d16b`) against TODO `INV03-REVIEW-20261221` D6 (SEC_INV_003, CAP-11)
+- When: '2026-12-21 18:30' - '2026-12-21 19:05'
+- Model: `Claude Opus 5.5`
+- Change: The reviewer ticked D6 and recorded the accepted residuals. CAP-11 and SEC_INV_003 evidence was added; both stay `partial` for gaps outside this review (G8; MPU/XN). No code changed. The first commit of this step (`99fb1a65`) carried an unescaped apostrophe that broke the YAML, and it lacked this record. This follow-up commit fixes both; there was no amend.
+- Validation: `./tools/build arm --profile max_crypto` is warning-free with `ROM_NATIVE_CHECK:PASS` (linked ROM `a121e399…2730`, UF2 `ae2d4327…9669`). `tools/test-rom-native-check-negative` passed 19/19 and `tests/unit/test_rom_native_check.py` 4/4. The gate rejected these reviewer `jni.hpp` mutations: a forged NonAtomic call, two natives in one case, a helper with a native-like prefix, a prefixed call in a block comment, a same-shape descriptor forgery in the comment, and a comment and call both renamed to NonAtomic. It did not catch an extra native after an inner `break;`, an unprefixed wrapper call, or a removed `break;`. The last is a fall-through that `-Wall -Wextra -Werror` should reject; not compiled. `security-requirements check` reports 0 errors, and the dashboard was regenerated.
+- Hardware: none. Offline review only.
+- Result: All INV03-REVIEW-20261221 findings (D1-D6) are closed. `PCSC-DROP-LAYOUT-20261221` in that section is a separate hardware observation and still open. No persistence change.
+- Decision: CAP-11 stays `partial` (G8). SEC_INV_003 stays `partial` (MPU/XN, G8).
+- Artifacts/logs: `TODO.md` INV03-REVIEW-20261221; `security/requirements.yaml` CAP-11 and SEC_INV_003 evidence.
