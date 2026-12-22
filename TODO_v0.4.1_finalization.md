@@ -64,8 +64,9 @@ Working directory: /home/agentdev/projects/pico2-jcvm
 - Candidate source decided (user, 2026-12-22): new build from `main` at or
   after `2dbba4d7`. Candidate `47192cc2` packaged (`20261222-0040-win-package-47192cc2`,
   ZIP `3c4bdcea…1850`); on 07E7 GP suite 69/0, ext-apdu 7/0, fndsa 471/0,
-  ssd-dap 30/0 (`20261222-0950-cand-07e7`). Windows run by the user. Still open: the candidate build and its Linux tiers, Windows GP suite and feature
-  checks on that candidate, power removal (ask), review of fixes, final notes.
+  ssd-dap 30/0 (`20261222-0950-cand-07e7`). Windows run by the user: GP suite 69/69, ext-apdu 7/7, fndsa 471/471, ssd-dap 30/30
+  (`20261222-2010-win-results-47192cc2`). Power removal waived (user, 2026-12-22).
+  Still open: Linux security tiers on the candidate image, review of fixes, final notes.
 
 ## Decisions that belong to the USER (ask via AskUserQuestion first)
 1. **What v0.4.1 contains.** DECIDED (user, 2026-12-20): everything on `main`

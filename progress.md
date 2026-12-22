@@ -52416,3 +52416,10 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Model: `claude-sonnet-5-5`
 - Change: `RELEASE_NOTES_v0.4.1.md` candidate hashes, GP suite, feature checks, optional Windows modes and review status taken from the 47192cc2 entries above; power removal recorded as waived (final for this candidate, like `36aa6d5a` and `fd15bd31`). `TODO_v0.4.1_finalization.md` marks the decision.
 - Validation: documentation only; nothing re-run. Still `<TBD>` in the notes: Linux security tiers on the candidate image.
+
+## 2026-12-22 Finalization TODO follows the waiver
+
+- Step-Id: `20261222-2045-v041-todo-waiver`
+- Task: correction to `20261222-2040-v041-notes-waiver`, whose TODO edit did not apply (another session had rewritten the block).
+- Model: `claude-sonnet-5-5`
+- Change: `TODO_v0.4.1_finalization.md` records the Windows results and the power-removal waiver; open items are the Linux security tiers, review of fixes and final notes. Documentation only.
