@@ -62,7 +62,9 @@ Working directory: /home/agentdev/projects/pico2-jcvm
 - Decided (user, 2026-12-20): the Windows `run-all.ps1` campaign is NOT required for
   v0.4.1; the Windows evidence is the GP suite and the feature checks.
 - Candidate source decided (user, 2026-12-22): new build from `main` at or
-  after `2dbba4d7`. Still open: the candidate build and its Linux tiers, Windows GP suite and feature
+  after `2dbba4d7`. Candidate `47192cc2` packaged (`20261222-0040-win-package-47192cc2`,
+  ZIP `3c4bdcea…1850`); on 07E7 GP suite 69/0, ext-apdu 7/0, fndsa 471/0,
+  ssd-dap 30/0 (`20261222-0950-cand-07e7`). Windows run by the user. Still open: the candidate build and its Linux tiers, Windows GP suite and feature
   checks on that candidate, power removal (ask), review of fixes, final notes.
 
 ## Decisions that belong to the USER (ask via AskUserQuestion first)

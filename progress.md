@@ -52384,3 +52384,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Package: `build/external-test/pico-jcvm-max_crypto-arm-pico2-47192cc2_20261222.zip` SHA-256 `3c4bdceaec124dca4db793b702835b2204da374f028df957f6ee6bd4ca801850`; empty-card UF2 `d8a12123331cfd54edf1bfabe78ae18d01c55a9ed0a7cec6a1b1f33379bd0a0e`; `NO_DEBUG_TRACES:PASS`; linked end `0x100b7868`, 296856 bytes free.
 - Open: Windows execution (`WIN-V041-CAND-20261222`); no Linux hardware run of this UF2 yet.
 - Logs: build/cand-arm.log, build/cand-pkg.log.
+
+## 2026-12-22 Candidate 47192cc2 GP suite and feature checks on 07E7
+
+- Step-Id: `20261222-0950-cand-07e7`
+- Task: Linux run of the v0.4.1 candidate package, beside the user's Windows run (WIN-V041-CAND-20261222)
+- Model: `claude-opus-5-5`
+- Hardware: `Pico 2 CHOUPI CCID [JCVM CCID] (07E74C5D7A038DEC) 00 00`, chip by lsusb iSerial; F42D attached, unused. HANDOFF listed run `claude-cand-47192cc2` for the duration; no campaign process matched.
+- Image: packaged empty-card UF2 `d8a12123331cfd54edf1bfabe78ae18d01c55a9ed0a7cec6a1b1f33379bd0a0e` flashed by `tools/flash` before each part. `physical_identity`: firmware `b46ecf89…e2a4`, build ID `69D115C79D5A1108CA10B60F589848B1`, CPLC `0x47192CC23ACDA687`, max_crypto, normal.
+- GP suite: `tools/test-gppro-physical --chipid 07E74C5D7A038DEC` → `FEATURE:SUMMARY mode=gp pass=69 fail=0`; DF7E boot 236, errors 0 before and after (no reset); serial without TEST:FAIL or FAULT; card left with the Mandated-DAP SSD as designed (`artifacts/results/gp-20261222T094508Z-r8vTwb`).
+- Feature checks, run with the package's own `tools/features` classes, `gp26.jar` and `features/` data (the Java path of `run-features.ps1`, without PowerShell): ext-apdu 7/0, fndsa 3/0 with `APDU:SUMMARY pass=471 fail=0 total=471 ms=150846` (333 pinned + 138 F-01 malformed-key vectors; probe installed and removed), ssd-dap 30/0. Serial 521 lines, `TEST:PASS choupi_runtime`, no TEST:FAIL or FAULT (`artifacts/results/features-07e7-20261222T094550Z`).
+- Cleanup: reflashed the empty card; GPPro list shows ISD only.
+- Not covered: Windows reader stack (user run), support parity, security tiers, power removal; no independent review.
