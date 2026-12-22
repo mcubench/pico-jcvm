@@ -52408,3 +52408,11 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Ignored (user, 2026-12-22): the final `all` run (`all_20261222_140655`, exit 1, no zip) logged 35 GPPro "reader not found" retries because the token had not been removed. The earlier campaign runs above are enough; no rerun.
 - Cosmetic: `java-version.txt` carries the PowerShell stderr wrapper, `ext-apdu.log` and `fndsa.log` are UTF-16; the checker does not read `features_*.zip` (`has_runs runs=0`), so the summaries were read by hand.
 - Not covered: support parity, security tiers, power removal, independent review; the card still holds the Mandated-DAP SSD (flash the empty card before reuse).
+
+## 2026-12-22 Power removal waived for candidate 47192cc2; release notes validation section
+
+- Step-Id: `20261222-2040-v041-notes-waiver`
+- Task: fill the v0.4.1 release-notes validation section; power-removal decision (user, 2026-12-22: "waive power removal").
+- Model: `claude-sonnet-5-5`
+- Change: `RELEASE_NOTES_v0.4.1.md` candidate hashes, GP suite, feature checks, optional Windows modes and review status taken from the 47192cc2 entries above; power removal recorded as waived (final for this candidate, like `36aa6d5a` and `fd15bd31`). `TODO_v0.4.1_finalization.md` marks the decision.
+- Validation: documentation only; nothing re-run. Still `<TBD>` in the notes: Linux security tiers on the candidate image.
