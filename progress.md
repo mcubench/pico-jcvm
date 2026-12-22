@@ -52423,3 +52423,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Task: correction to `20261222-2040-v041-notes-waiver`, whose TODO edit did not apply (another session had rewritten the block).
 - Model: `claude-sonnet-5-5`
 - Change: `TODO_v0.4.1_finalization.md` records the Windows results and the power-removal waiver; open items are the Linux security tiers, review of fixes and final notes. Documentation only.
+
+## 2026-12-22 Linux offline tier and token identity for candidate 47192cc2
+
+- Step-Id: `20261222-2105-cand-offline-tier`
+- Task: Linux security tiers for the v0.4.1 candidate (user, 2026-12-22)
+- Model: `claude-sonnet-5-5`
+- Offline: `tools/test-security-unit --tier all` 95 pass, 0 fail, 17 skipped (`handoff_active_run`: other sessions' entries) (`artifacts/logs/security-tier-all-47192cc2-20261222T190504Z-rerun.log`). After the user confirmed the EE11 entry was stale and the F42D entry cleared, the 17 runners ran with `PICO_JCVM_PCSC_OWN_RUN`: 7/0, 8/0 and 2/0 (`artifacts/logs/security-tier-vpcd-skipped{,2,3}-47192cc2-*.log`), so 112 runners pass and none fail. The earlier 09:51 run (111/1, `install-failure-inventory-vpcd`) did not repeat. Firmware source unchanged since `47192cc2`.
+- Token: flashed the package empty-card UF2 `d8a12123331cfd54edf1bfabe78ae18d01c55a9ed0a7cec6a1b1f33379bd0a0e` to `07E74C5D7A038DEC` (`FLASH:PASS`, reader `Pico 2 CHOUPI CCID [JCVM CCID] (07E74C5D7A038DEC) 01 00`). Read-only identity (ApduTimer): CPLC source id `47192CC23ACDA687`, image build ID `69D115C79D5A1108CA10B60F589848B1`, mode 00 (normal): the same values as the Windows package's `BUILD-PROVENANCE.txt`.
+- Not run: `--tier physical`, nested suite, 64/65-frame batch, identity mismatch, support passes. Two blockers: another session (`claude-layout-stall`) listed F42D in HANDOFF, which makes the physical tier refuse (`handoff_active_run`); and `physical_identity` compares the token with the local `build/arm`, which is a baseline build at `4f41b1be` (CPLC `4F41B1BE59D96AC8`), so a `max_crypto` build of `47192cc2` is needed first (a separate worktree).
+- Decision: stopped for the user. My HANDOFF claim was removed; the token holds the candidate empty-card image, ISD only.
