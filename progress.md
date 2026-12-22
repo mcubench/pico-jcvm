@@ -52342,3 +52342,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Hardware: token 07E74C5D7A038DEC identified by lsusb iSerial (F42D also attached, unused). HANDOFF showed no active runs and pgrep found no campaign before each PC/SC use. `tools/cycle choupi --profile max_crypto --chipid 07E74C5D7A038DEC`: CYCLE:PASS, TEST:PASS choupi_runtime (artifacts/logs/cycle-choupi-20261221T112704Z.log). The SD sequence passed as a scratch script and again as the committed tool (artifacts/logs/sd-reconnect-07E74C5D7A038DEC-20261221T113151Z). The SSD SELECT returned `6F0A8408A000000151534401 9000` after the reboot. Token left ISD only.
 - Scope: Reboots are reflashes of the same image; no power removal. Storage was preserved from earlier development use, so this is development evidence, not empty-card acceptance.
 - Logs: build/m1-arm.log, build/m1-cycle.log, build/m1-sd-reconnect.log, build/m1-sd/.
+
+## 2026-12-21 Correct the live-campaign records of the December 21 physical runs (review M-4)
+
+- Step-Id: `20261221-2320-pcsc-busy-correction`
+- Task: review `docs/reviews/review_dr_followup_20261221.md` M-4 (correction record)
+- Model: `claude-opus-5-5`
+- Correction to `20261221-1038-sd-reconnect` and `20261221-1046-dr-hardware`: their runners logged `PCSC:REFRESH_SKIPPED reason=live_campaign` while HANDOFF listed no active run. From the Codex session log (`~/.codex-b/sessions/2026/12/21/rollout-2026-12-21T10-19-46-…`, times UTC):
+  - 09:24:50 (`build/dr-fill.log`, `jcsystem-transaction-physical-20261221T092454Z`): the same Codex session started `./tools/monitor --serial F42DD9D07D6D2B07 --seconds 65 &` in the command that ran the runner, so the match was its own serial capture on the token under test, plus its wrapper shell, whose text contains `tools/monitor`. No other session used PC/SC then.
+  - 09:43:43 (`build/dr-static-final.log`, `build/dr-desc-final.log`, static-offset and descriptor-class-refs logs): no AlgTest, watchdog or monitor process appears in any Codex or Claude session log at that time; the session's earlier monitors were bounded to 18-20 s. The matching process cannot be identified from the records.
+- Cause: `pcsc_busy_reason` used `pgrep -f`, which also matches any shell whose command text names a pattern, including the caller's own wrapper and its forks. It reported a busy host when this session's own idle shell was checked.
+- Change: `pcsc_busy_reason` now skips the caller's ancestors and descendants and names the remaining matches (`live_campaign matches=PID:command;…`). Detection of an unrelated or sibling AlgTest/monitor process is unchanged (checked with a sibling `tools/monitor` and a detached `AlgTestJClient` stand-in, both reported; idle shell reports nothing).
+- Result: the 09:24 and 09:43 runs remain internally consistent (identity, status words, cleanup). They do not change status.

@@ -57,9 +57,28 @@ pcsc_handoff_clear() {
 # Print why shared PC/SC must not be used now, or nothing when it is free:
 # a live campaign process, or an active run recorded in the handoff.
 pcsc_busy_reason() {
-  if pgrep -f '[A]lgTestJClient|[j]calgtest-apdu-watchdog|tools/[m]onitor' \
-       >/dev/null 2>&1; then
-    echo live_campaign
+  local line pid chain ancestors=" " matches=""
+  # -f also matches any shell whose command text names a pattern, such as the
+  # caller's own wrapper and its forks (review M-4). Skip the caller's
+  # ancestors and descendants and name the remaining matches in the reason.
+  pid=$$
+  while [[ "${pid}" =~ ^[0-9]+$ && "${pid}" -gt 1 ]]; do
+    ancestors+="${pid} "
+    pid="$(awk '{print $4}' "/proc/${pid}/stat" 2>/dev/null)" || break
+  done
+  while IFS= read -r line; do
+    [[ -n "${line}" ]] || continue
+    pid="${line%% *}"
+    [[ "${ancestors}" == *" ${pid} "* ]] && continue
+    chain="${pid}"
+    while [[ "${chain}" =~ ^[0-9]+$ && "${chain}" -gt 1 && "${chain}" != "$$" ]]; do
+      chain="$(awk '{print $4}' "/proc/${chain}/stat" 2>/dev/null)" || break
+    done
+    [[ "${chain}" == "$$" ]] && continue
+    matches+="${pid}:${line:${#pid}+1:60};"
+  done < <(pgrep -af '[A]lgTestJClient|[j]calgtest-apdu-watchdog|tools/[m]onitor' 2>/dev/null)
+  if [[ -n "${matches}" ]]; then
+    printf 'live_campaign matches=%s\n' "$(tr '\t' ' ' <<<"${matches}")"
   elif ! pcsc_handoff_clear; then
     echo handoff_active_run
   fi
