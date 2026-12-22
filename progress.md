@@ -52396,3 +52396,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Feature checks, run with the package's own `tools/features` classes, `gp26.jar` and `features/` data (the Java path of `run-features.ps1`, without PowerShell): ext-apdu 7/0, fndsa 3/0 with `APDU:SUMMARY pass=471 fail=0 total=471 ms=150846` (333 pinned + 138 F-01 malformed-key vectors; probe installed and removed), ssd-dap 30/0. Serial 521 lines, `TEST:PASS choupi_runtime`, no TEST:FAIL or FAULT (`artifacts/results/features-07e7-20261222T094550Z`).
 - Cleanup: reflashed the empty card; GPPro list shows ISD only.
 - Not covered: Windows reader stack (user run), support parity, security tiers, power removal; no independent review.
+
+## 2026-12-22 Windows results for candidate 47192cc2
+
+- Step-Id: `20261222-2010-win-results-47192cc2`
+- Task: record the user's Windows run of `WIN-V041-CAND-20261222` (user, 2026-12-22)
+- Model: `claude-sonnet-5-5`
+- Source: `build/external-test/pico-jcvm-max_crypto-arm-pico2-47192cc2_20261222/results`. Package `47192cc2`, empty-card UF2 `d8a12123331cfd54edf1bfabe78ae18d01c55a9ed0a7cec6a1b1f33379bd0a0e`, chip `4CDA5BC1B136E46A`, reader `Pico2 JCVM CCID 0`, Windows 11 10.0.26300.0, Java 17.0.21.1. Zip SHA-256: `features_20261222_111135` `ee464d1e…4cb8`, `features_20261222_112819` `4f573ecd…578b`, `campaign_20261222_105223` `ac67f6ce…79ed`, `campaign_20261222_113726` `f15fca53…a8`.
+- Required checks (`run-features.ps1`): GP suite `FEATURE:SUMMARY mode=gp pass=69 fail=0`, health boot=1, ISD and the Mandated-DAP SSD at the end (`features_20261222_111135`). ext-apdu 7/0, fndsa `APDU:SUMMARY pass=471 fail=0 total=471 ms=137587` (333 pinned plus 138 F-01 vectors), ssd-dap 30/0 (`features_20261222_112819`). Exit codes 0. This shows the extended APDU, signed-load and F-01 paths on the Windows reader stack for the candidate image.
+- Extra (not required): `tools/check-windows-results.py` `CHECK:SUMMARY fail=0` on both campaign zips. Delete 14 checks and 3 cold reconnects (10:52); pqc (19 rows `PQC_SUPPORT:PASS`), pqcperf (33/33 measured), jcmathlib, symmetric and 3 reconnects (11:37). Every run boot_count=1, no new internal-error SW, no serial fault.
+- Ignored (user, 2026-12-22): the final `all` run (`all_20261222_140655`, exit 1, no zip) logged 35 GPPro "reader not found" retries because the token had not been removed. The earlier campaign runs above are enough; no rerun.
+- Cosmetic: `java-version.txt` carries the PowerShell stderr wrapper, `ext-apdu.log` and `fndsa.log` are UTF-16; the checker does not read `features_*.zip` (`has_runs runs=0`), so the summaries were read by hand.
+- Not covered: support parity, security tiers, power removal, independent review; the card still holds the Mandated-DAP SSD (flash the empty card before reuse).
