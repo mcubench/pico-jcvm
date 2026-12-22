@@ -52788,3 +52788,27 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   - INV-03 regression set 26/0. `test-exception-field-vpcd` 37/0 (CustomPin APDU 33 → `0F9000`). `test-native-index` 10/0.
 - Logs: `artifacts/logs/merge-main-20261222/` (local).
 - No persistence change by this branch.
+
+## 2026-12-22 PERF-MERGE-20261222: the symm slowdown is code-layout variance (150 min)
+
+- Step-Id: `20261222-1900-perf-merge-layout`
+- Task: User request: investigate the 9% `test-symm-crypto-pcsc` slowdown of merge `7e8b4c6d`.
+- Model: `Claude Opus 5.5`
+- Method: Normal `max_crypto` builds on F42D (reader suffix `02 00` after EE11 was attached), registered in the main checkout's HANDOFF for the duration. Same client throughout, `PICO_JCVM_APDU_TIMEOUT_SECONDS=300`. The metric is the APDU span (first to last `transmit_ns`). Every run passed 2208/0, and repeated runs agree within 0.1 s.
+- Results (s):
+  - pre-merge `f676b97f` 111.3 / 111.4
+  - merge 120.1 / 120.0 / 120.1
+  - merge without `daca43f3` 119.5 / 119.5
+  - merge with 1,024 B padding at the start of `.text` 118.5; with 14,360 B (AES at the pre-merge address modulo 16 KB) 117.3
+  - merge with all VM-side main files at pre-merge (`choupi/src`, CMake, generator, `javacard-support.py`) 111.7; with `src/` at pre-merge 118.5
+  - generator + `jni.cpp` + `native_oneshot.cpp` at pre-merge 127.0; `jc_method.cpp` at pre-merge 125.3
+- Conclusion:
+  - Builds with nearly the same code take 111–127 s and no single change accounts for it, so this is layout sensitivity, not a code-path cost.
+  - Hot code runs from XIP flash behind a 16 KB cache. The `callJCNativeMethod` dispatcher alone is 62 KB (+604 B in the merge from the OneShot receiver checks); its prologue is unchanged.
+  - Archived "LAYOUT-STALL" runs all ended at an APDU span of 118.6–119.3 s, the old 120 s whole-run budget, so that TODO is probably the same effect.
+- Change:
+  - `tools/test-symm-crypto-pcsc`: the default budget is now 300 s and is documented as a whole-run budget; it prints `PCSC:RUN_BUDGET_EXCEEDED` when it expires.
+  - TODO: PERF-MERGE closed; LAYOUT-STALL annotated. QKB note added.
+- Validation: On F42D, a 10 s budget printed `PCSC:RUN_BUDGET_EXCEEDED` and cleanup passed; the default run passed 2208/0 with cleanup. All probe variants were restored with `git checkout HEAD -- <files>`, leaving the tree clean.
+- Hardware: F42D was left on the merge empty-card image `4a8055e0…1a42` with the probe package deleted. Images and logs are in `artifacts/logs/merge-main-20261222/perf/` (local).
+- Not done: moving hot code to SRAM (a RAM-budget design decision), and rerunning the 2026-12-20 LAYOUT-STALL patches under the new budget.

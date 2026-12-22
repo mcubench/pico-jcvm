@@ -475,6 +475,11 @@ Agent review done (`20261213-2920-ctx01-review-agent`, fresh same-model agent, n
   Reproduce with the patches in
   [tests/regressions/layout-stall](tests/regressions/layout-stall/README.md).
   The defect may still be latent.
+  2026-12-22 (`20261222-1900-perf-merge-layout`): probably not a hang. The wrapper's 120 s timeout covered the whole client run, not one APDU.
+  - Every archived incomplete run on a normal image ends at an APDU span of 118.6–119.3 s. That includes the 2026-12-14 originals: 2,195 passes twice and 1,948 passes once.
+  - Full runs take 106–127 s depending on layout (PERF-MERGE-20261222). A uniformly slower image also explains "latencies do not grow".
+  - The 2,019–2,027-pass logs of 2026-12-20 are no longer on disk, so those runs were not rechecked.
+  - The budget is now 300 s. Close this after the two patches rerun under it and pass.
 
 ### INV03-ONESHOT-IFACE
 
@@ -1267,13 +1272,15 @@ See the [review](docs/archive/review_20261106.md) and [detailed cases](.agent/ar
 
 ## Performance
 
-- [ ] **PERF-MERGE-20261222 — Symmetric KAT about 9% slower after merging main into migration/monorepo.** P2.
-  Found by `20261222-1130-merge-main-validation`. Same F42D token, client and host, `test-symm-crypto-pcsc` 2208/0 each time.
-  APDU span: merge base `08f1337e` 109.1 s, main `47192cc2` 110.0 s, branch pre-merge (`600f8b07`) 111.1 s, merge `7e8b4c6d` 119.9 s.
-  The cost is spread across all APDUs: +5 ms on 40–80 ms APDUs and +2 ms on small ones.
-  - Neither side is slow alone, so the combination is. Suspects: main's RES-17 per-context sweep roots (`context.cpp`, `daca43f3`) meeting INV-03 native allocation, or XIP code-layout shifts.
-  - The default 120 s client budget (`PICO_JCVM_APDU_TIMEOUT_SECONDS`) now times out near the end. Rerun with 300 s.
-  - Next: bisect by rebuilding the merge with `daca43f3` reverted, and compare the text layout of hot interpreter and native objects.
+- [x] **PERF-MERGE-20261222 — Symmetric KAT about 9% slower after merging main into migration/monorepo.** P2. Closed 2026-12-22: code-layout variance, not a code-path regression (`20261222-1900-perf-merge-layout`).
+  Measured on F42D with the same client and host; each image passed 2208/0. Run-to-run spread is 0.1 s.
+  - Pre-merge `f676b97f`: 111.3 / 111.4 s. Merge: 120.1 / 120.0 / 120.1 s.
+  - Merge with `daca43f3` reverted: 119.5 / 119.5 s.
+  - Merge with 1,024 or 14,360 B of unexecuted padding at the start of `.text`: 118.5 and 117.3 s.
+  - Merge with all VM-side main changes restored to pre-merge: 111.7 s. Restoring only the dispatch-generator group gave 127.0 s; only `jc_method.cpp` (which removes code) gave 125.3 s.
+  - So builds with nearly the same code range from 111 to 127 s, and no single change accounts for it. The hot code (the 62 KB `callJCNativeMethod` dispatcher, interpreter and mbedtls) runs from XIP flash, which has a 16 KB cache.
+  - Fixed here: the `test-symm-crypto-pcsc` whole-run budget is now 300 s and prints `PCSC:RUN_BUDGET_EXCEEDED` when it expires.
+  - Open as a design choice: stable performance would need hot VM code in SRAM. That costs RAM (bss is 358 KB); see LAYOUT-STALL.
 
 - [ ] **PERF-20261110-05 — Constant-time heap handle lookup.** P2. Owner: HARD-01.
   Tried under RV-17 (`20261211-0645-rv17-heap-graph-measure`): an indexed

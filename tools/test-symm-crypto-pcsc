@@ -16,7 +16,11 @@ applet_aid="A00000015100020101"
 gp=("${repo_root}/tools/env" java -jar "${gp_jar}" "--reader=${reader_name}")
 log_dir="${repo_root}/artifacts/logs"
 log_file="${log_dir}/symm-crypto-kat-pcsc-$(date -u +%Y%m%dT%H%M%SZ).log"
-timeout_seconds="${PICO_JCVM_APDU_TIMEOUT_SECONDS:-120}"
+# Budget for the whole client run (all 2,208 checks), not for one APDU. A
+# normal max_crypto image needs 106-127 s on F42D depending on code layout
+# (TODO LAYOUT-STALL, PERF-MERGE-20261222), so 120 s cut off slow layouts
+# near the end and looked like a hung APDU.
+timeout_seconds="${PICO_JCVM_APDU_TIMEOUT_SECONDS:-300}"
 [[ "${timeout_seconds}" =~ ^[1-9][0-9]*$ ]] || die "PICO_JCVM_APDU_TIMEOUT_SECONDS must be a positive integer"
 [[ -f "${build_dir}/output/symm-crypto-probe.cap" ]] || die "probe CAP missing; run ./tools/build-symm-crypto-probe"
 [[ -s "${gp_jar}" ]] || die "GlobalPlatformPro jar not found: ${gp_jar}"
@@ -101,6 +105,12 @@ timeout --signal=TERM --kill-after=5s 90s "${gp[@]}" \
   "${repo_root}/tests/hardware/SymmCryptoPcscProbe.java"
 mkdir -p "${log_dir}"
 printf 'PCSC:LOG %s\n' "${log_file}"
+status=0
 timeout --signal=TERM --kill-after=3s "${timeout_seconds}s" \
   "${repo_root}/tools/env" java -cp "${build_dir}" \
-  SymmCryptoPcscProbe "${reader_name}" "${vectors}" | tee "${log_file}"
+  SymmCryptoPcscProbe "${reader_name}" "${vectors}" | tee "${log_file}" || status=$?
+if [[ ${status} -eq 124 || ${status} -eq 137 ]]; then
+  printf 'PCSC:RUN_BUDGET_EXCEEDED seconds=%s (whole run, not one APDU; check the APDU span before calling it a hang)\n' \
+    "${timeout_seconds}" | tee -a "${log_file}"
+fi
+exit "${status}"
