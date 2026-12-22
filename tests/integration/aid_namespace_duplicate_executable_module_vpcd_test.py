@@ -36,15 +36,19 @@ SSD_PREFIX = bytes.fromhex("07A000000151535008A000000151535041")
 
 def check_sd_recovery(scp: vpcd.Scp03) -> None:
     """GP-05: each invalid command is followed by a valid operation in-session."""
+    def step(ins: int, p1: int, data: bytes, label: str, expected: tuple[int, ...]) -> None:
+        scp.command(ins, p1, 0, data, label, expected)  # raises on another status
+        print(f"TEST:PASS GP-05 recovery {label}", flush=True)
+
     install = SSD_PREFIX + vpcd.lv(INSTANCE) + bytes.fromhex("01800000")
-    scp.command(0xE6, 0x0C, 0, install[:-2], "missing SD parameters", REFUSED)
-    scp.command(0xE6, 0x0C, 0, install, "create SD", (0x9000,))
+    step(0xE6, 0x0C, install[:-2], "missing SD parameters", REFUSED)
+    step(0xE6, 0x0C, install, "create SD", (0x9000,))
     delete = b"\x4f" + vpcd.lv(INSTANCE)
-    scp.command(0xE4, 0, 0, delete[:-1], "incomplete DELETE AID", REFUSED)
-    scp.command(0xE4, 0, 0, delete, "delete SD", (0x9000,))
+    step(0xE4, 0, delete[:-1], "incomplete DELETE AID", REFUSED)
+    step(0xE4, 0, delete, "delete SD", (0x9000,))
     init = vpcd.lv(TABLES_AID) + vpcd.lv(vpcd.ISD_AID) + bytes(3)
-    scp.command(0xE6, 2, 0, init, "prepare LOAD", (0x9000,))
-    scp.command(0xE8, 0x80, 0, b"\xe2\x00", "empty DAP block", REFUSED)
+    step(0xE6, 2, init, "prepare LOAD", (0x9000,))
+    step(0xE8, 0x80, b"\xe2\x00", "empty DAP block", REFUSED)
 
 
 def main() -> int:

@@ -52354,3 +52354,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Cause: `pcsc_busy_reason` used `pgrep -f`, which also matches any shell whose command text names a pattern, including the caller's own wrapper and its forks. It reported a busy host when this session's own idle shell was checked.
 - Change: `pcsc_busy_reason` now skips the caller's ancestors and descendants and names the remaining matches (`live_campaign matches=PID:command;…`). Detection of an unrelated or sibling AlgTest/monitor process is unchanged (checked with a sibling `tools/monitor` and a detached `AlgTestJClient` stand-in, both reported; idle shell reports nothing).
 - Result: the 09:24 and 09:43 runs remain internally consistent (identity, status words, cleanup). They do not change status.
+
+## 2026-12-21 Maintained GP and FN-DSA parser fuzz targets (review M-5)
+
+- Step-Id: `20261221-2326-gp-fndsa-fuzz`
+- Task: DR-20-GP-FUZZ (review M-5), INV-22, SEC_INV_009
+- Model: `claude-opus-5-5`
+- Change: `tests/unit/gp_parser_fuzz` (from the v0.4.1 review harness) and `tests/unit/fndsa_decode_fuzz`, libFuzzer with ASan and UBSan, wrappers `tools/test-gp-parser-fuzz` (seed 1, 300,000 runs) and `tools/test-fndsa-decode-fuzz` (seed 1, 20,000 runs), both in the unit tier of `tools/test-security-unit`. Inputs are raw or XOR overlays on built-in valid encodings; start-up checks require each base to be valid. Invariants: parsed load files end at C4 with in-bounds blocks, accepted RSA keys meet the import rules and round-trip through the SD record, decoded records re-encode byte-identical, and a changed FN-DSA signature or imported public key never verifies. The SD recovery steps in `aid_namespace_duplicate_executable_module_vpcd_test.py` print TEST:PASS each. `sd-reconnect-physical` classified as a manual physical runner (the unit tier refused unclassified runners).
+- Validation: gp_parser_fuzz 300,000 runs in 8 s, cov 530, no finding; with the `offset != length` check removed from `parse_load_file` it fails at once (`C4 is last`), source restored. fndsa_decode_fuzz 20,000 runs in 36 s, no finding. `test-security-unit --tier unit gp-parser-fuzz fndsa-decode-fuzz rp2350-fs-overlay` pass=3 fail=0. `test-aid-namespace-duplicate-executable-module-vpcd` fail=0 with six GP-05 recovery PASS lines (PC VM rebuilt with `tools/build-pc --profile max_crypto`).
+- Open: SCP03 PUT KEY (P2=81) inside an SSD; long campaigns under SP-RELEASE-EVIDENCE. Fix status for the reviewer or user.
+- Logs: build/m5-gp.log, build/m5-gp-mutant.log, build/m5-fn.log, build/m5-aid.log, build/m5-secunit.log.

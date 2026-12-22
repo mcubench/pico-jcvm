@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Bounded, seeded libFuzzer run of the GP DAP/SSD parsers under ASan and
+# UBSan (review M-5, INV-22). Pass extra libFuzzer options to run longer,
+# for example -runs=-1 -max_total_time=600.
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+build_dir="${repo_root}/build/tests/unit/gp-parser-fuzz"
+
+CC=clang CXX=clang++ "${repo_root}/tools/env" cmake \
+  -S "${repo_root}/tests/unit/gp_parser_fuzz" -B "${build_dir}"
+"${repo_root}/tools/env" cmake --build "${build_dir}" --target gp_parser_fuzz
+rm -rf "${build_dir}/corpus"
+mkdir -p "${build_dir}/corpus"
+ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 \
+UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 \
+  "${build_dir}/gp_parser_fuzz" -seed=1 -runs=300000 -max_len=1024 \
+  -print_final_stats=1 -artifact_prefix="${build_dir}/" "$@" "${build_dir}/corpus"
+echo "TEST:PASS gp_parser_fuzz"
+echo "TEST:SUMMARY pass=1 fail=0"

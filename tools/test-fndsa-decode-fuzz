@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Bounded, seeded libFuzzer run of the FN-DSA key and signature decoders under ASan and
+# UBSan (review M-5, INV-22). Pass extra libFuzzer options to run longer,
+# for example -runs=-1 -max_total_time=600.
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+build_dir="${repo_root}/build/tests/unit/fndsa-decode-fuzz"
+
+CC=clang "${repo_root}/tools/env" cmake \
+  -S "${repo_root}/tests/unit/fndsa_decode_fuzz" -B "${build_dir}"
+"${repo_root}/tools/env" cmake --build "${build_dir}" --target fndsa_decode_fuzz
+rm -rf "${build_dir}/corpus"
+mkdir -p "${build_dir}/corpus"
+ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 \
+UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 \
+  "${build_dir}/fndsa_decode_fuzz" -seed=1 -runs=20000 -max_len=2600 \
+  -print_final_stats=1 -artifact_prefix="${build_dir}/" "$@" "${build_dir}/corpus"
+echo "TEST:PASS fndsa_decode_fuzz"
+echo "TEST:SUMMARY pass=1 fail=0"
