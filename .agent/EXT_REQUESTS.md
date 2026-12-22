@@ -348,3 +348,24 @@ Return the results/features_*.zip, package SHA-256, reader and chip ID.
 Expect all 333 vectors, zero failures, normal exit and probe removal.
 Report any timeout with the child log. The December 20 run predates the
 bounded runner and exact-count check.
+
+## WIN-V041-CAND-20261222 — Windows GP suite and feature checks on the v0.4.1 candidate
+
+Created 2026-12-22. Supersedes WIN-FNDSA-20261221 (the `450bd159` package
+predates the review fixes). Candidate: `47192cc2` (user decision for review
+M-3), normal `max_crypto`. Package
+`build/external-test/pico-jcvm-max_crypto-arm-pico2-47192cc2_20261222.zip`
+(SHA-256 `3c4bdceaec124dca4db793b702835b2204da374f028df957f6ee6bd4ca801850`),
+empty-card UF2 `d8a12123331cfd54edf1bfabe78ae18d01c55a9ed0a7cec6a1b1f33379bd0a0e`.
+Use a dedicated disposable token; every run flashes the empty card. Java 17+.
+
+1. `powershell -NoProfile -ExecutionPolicy Bypass -File .\run-features.ps1 -Modes gp`:
+   every GP suite row passes, none fail; DF7E boot count stays 1.
+2. `powershell -NoProfile -ExecutionPolicy Bypass -File .\run-features.ps1`
+   (`ext-apdu`, `fndsa`, `ssd-dap`): ext-apdu 7/7, `fndsa`
+   `APDU:SUMMARY pass=471 fail=0` (333 pinned vectors plus 138 malformed
+   private-key imports, v0.4.1 review F-01), ssd-dap 30/30.
+
+The `run-all.ps1` JCAlgTest campaign is not required (user decision
+2026-12-20). Return both `results\features_*.zip`, the package SHA-256,
+reader name and chip ID. Not yet run on Linux with this exact UF2.

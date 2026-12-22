@@ -55,9 +55,19 @@ count = len(indices)
 expected_count = 333
 if count != expected_count or indices[-1] - indices[0] + 1 != count:
     sys.exit(f"expected {expected_count} contiguous FN-DSA cases, found {count} matches")
-(out / "fndsa-count.txt").write_text(str(count), encoding="ascii")
+# The FN-DSA set is the tail of the pinned vectors, so appending the v0.4.1
+# review F-01 malformed-key vectors keeps test-pqc-pcsc's
+# PQC_PCSC_EXTRA=fndsa-malformed-sk order (pqc_vectors.py stays unchanged).
+assert indices[-1] == len(cases) - 1, "FN-DSA vectors are no longer the tail"
+sys.path.insert(0, str(root / "tests/unit"))
+import fndsa_malformed_sk_vpcd_test
+selected = cases[indices[0]:] + fndsa_malformed_sk_vpcd_test.cases()
+malformed = len(selected) - count
+if malformed != 138:
+    sys.exit(f"expected 138 FN-DSA malformed-key vectors, found {malformed}")
+(out / "fndsa-count.txt").write_text(str(len(selected)), encoding="ascii")
 with (out / "fndsa-vectors.tsv").open("w", encoding="ascii") as stream:
-    for command, expected, label in cases[indices[0]:indices[-1] + 1]:
+    for command, expected, label in selected:
         stream.write(f"{label}\t{command.hex()}\t{expected.hex()}\n")
-print(f"FEATURE_DATA:PASS dir={out} fndsa_vectors={count}")
+print(f"FEATURE_DATA:PASS dir={out} fndsa_vectors={count} fndsa_malformed_sk={malformed}")
 PY

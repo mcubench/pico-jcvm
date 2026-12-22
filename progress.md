@@ -52373,3 +52373,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Decision (user, 2026-12-22): v0.4.1 is a new candidate built from `main`, not `fd15bd31`. The last firmware change is `2dbba4d7` (`git log fd15bd31..HEAD -- src choupi CMakeLists.txt tools/patches`); no firmware changed between `fd15bd31` and the `v0.4` tag, so `RELEASE_NOTES_v0.4.md` stays as the v0.4 record.
 - Change: `RELEASE_NOTES_v0.4.1.md` now lists the per-context GC sweep (F-04), method-header traces (F-08), the AID admission reverse cases (`a8d8063c`, `bbae01dc`), SSD DELETE restore (`801156e4`), SD key wipe and GET DATA (`b3fd889d`), OwnerPIN dispatch (`f2f28d4c`, `450bd159`), native exception order (`126063b9`), PQC negative update length (`f1701d25`), the GCM-only profile (`32fac40b`) and the first-snapshot tear fix (`2dbba4d7`). Finalization TODO and HANDOFF record the decision.
 - Open: build the candidate, empty-card evidence (Linux tiers, physical, support parity), Windows GP suite and feature checks, power-removal decision, independent review, then fill the validation section.
+
+## 2026-12-22 Windows test package for the v0.4.1 candidate 47192cc2
+
+- Step-Id: `20261222-0040-win-package-47192cc2`
+- Task: external Windows GP suite and feature checks for the designated candidate (review M-3)
+- Model: `claude-opus-5-5`
+- Change: `tools/build-windows-feature-data` appends the 138 FN-DSA malformed private-key vectors (`fndsa_malformed_sk_vpcd_test.cases()`, review F-01) after the 333 pinned FN-DSA vectors, which are the tail of `pqc_vectors.py`, so the order matches `PQC_PCSC_EXTRA=fndsa-malformed-sk tools/test-pqc-pcsc`. `fndsa-count.txt` is 471. The package README states the new criterion. The generated 471 command/response pairs are identical to the last 471 of the F42D hardware run `pqc-pcsc-F42DD9D07D6D2B07-20261220T232357Z` (1488/0).
+- Build: `./tools/build arm --profile max_crypto` from `47192cc2`, 0 warnings, normal mode, telemetry/profiling/test hooks OFF, CPLC `0x47192CC23ACDA687`, image build ID `69D115C79D5A1108CA10B60F589848B1`, firmware UF2 `b46ecf89a7efe03b235acfba56231548e96484fe468bd72a4c9d97c3f56be2a4`. `SOURCE_TREE_STATE=dirty` from the build-applied submodule patches, the two uncommitted packaging tools above (host side only) and the untracked daily review.
+- Package: `build/external-test/pico-jcvm-max_crypto-arm-pico2-47192cc2_20261222.zip` SHA-256 `3c4bdceaec124dca4db793b702835b2204da374f028df957f6ee6bd4ca801850`; empty-card UF2 `d8a12123331cfd54edf1bfabe78ae18d01c55a9ed0a7cec6a1b1f33379bd0a0e`; `NO_DEBUG_TRACES:PASS`; linked end `0x100b7868`, 296856 bytes free.
+- Open: Windows execution (`WIN-V041-CAND-20261222`); no Linux hardware run of this UF2 yet.
+- Logs: build/cand-arm.log, build/cand-pkg.log.

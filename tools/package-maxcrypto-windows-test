@@ -222,7 +222,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\\run-features.ps1
 |---|---|---|
 | \`ext-apdu\` | SCP03 extended C-MAC commands to the card manager through the Windows reader stack: an extended GET STATUS, a 300-byte extended command, an inconsistent length (\`6700\`, session kept), a flipped MAC (\`6982\`), unauthenticated extended GET DATA and SELECT (\`6700\`) | 7 \`FEATURE:PASS\` lines, none failing |
 | \`ssd-dap\` | SSD with Mandated DAP, its own keys, DAP key via PUT KEY (refused at C-MAC only, \`6982\`), unsigned and wrongly signed loads refused (\`6982\`), signed LOAD and INSTALL accepted, SSD session load and delete refused (\`6985\`), load-file hash \`6A80\`, second SSD deleted, DELETE of the Mandated-DAP SSD refused (\`6985\`) and unsigned loads still refused. Runs last; the card keeps the Mandated-DAP SSD, so flash the empty-card UF2 before any other run | 30 \`FEATURE:PASS\` lines, none failing |
-| \`fndsa\` | Installs the PQC probe CAP and runs the 333 FN-DSA-512 and FN-DSA-1024 vectors, then deletes the probe | \`APDU:SUMMARY pass=333 fail=0\` |
+| \`fndsa\` | Installs the PQC probe CAP and runs the 333 FN-DSA-512 and FN-DSA-1024 vectors plus 138 malformed private-key imports (each refused, then a valid key signs), then deletes the probe | \`APDU:SUMMARY pass=471 fail=0\` |
 
 \`ext-apdu\` is the check for the open question whether Windows passes
 extended APDUs. If it fails with a transmit error rather than a wrong status
