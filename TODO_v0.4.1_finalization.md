@@ -61,15 +61,19 @@ Working directory: /home/agentdev/projects/pico2-jcvm
   fuzz targets). Read it before designating a candidate.
 - Decided (user, 2026-12-20): the Windows `run-all.ps1` campaign is NOT required for
   v0.4.1; the Windows evidence is the GP suite and the feature checks.
-- Still open: designated candidate and its Linux tiers, Windows GP suite and feature
+- Candidate source decided (user, 2026-12-22): new build from `main` at or
+  after `2dbba4d7`. Still open: the candidate build and its Linux tiers, Windows GP suite and feature
   checks on that candidate, power removal (ask), review of fixes, final notes.
 
 ## Decisions that belong to the USER (ask via AskUserQuestion first)
 1. **What v0.4.1 contains.** DECIDED (user, 2026-12-20): everything on `main`
    (FN-DSA, GP DAP/SSD, extended APDUs, foreign-root fix) is v0.4.1; there is no
    v0.5 yet. The user runs the Windows tests.
-2. **Candidate image.** Build a new candidate from the chosen source. `fd15bd31`
-   cannot be reused.
+2. **Candidate image.** DECIDED (user, 2026-12-22, review M-3): a new candidate
+   built from `main`, at or after `2dbba4d7` (the last firmware change), with
+   fresh empty-card evidence. `fd15bd31` cannot be reused. The notes describe
+   the follow-up firmware changes (AID admission, OwnerPIN, exception order,
+   SD DELETE restore, key wipe, first snapshot).
 3. **Power removal.** AGENTS.md says to ask before reopening it when firmware
    changes. It was waived for `fd15bd31`; ask again for the new candidate.
 4. **Windows scope.** Which modes are required (see C) and whether

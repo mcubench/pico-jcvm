@@ -52364,3 +52364,12 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: gp_parser_fuzz 300,000 runs in 8 s, cov 530, no finding; with the `offset != length` check removed from `parse_load_file` it fails at once (`C4 is last`), source restored. fndsa_decode_fuzz 20,000 runs in 36 s, no finding. `test-security-unit --tier unit gp-parser-fuzz fndsa-decode-fuzz rp2350-fs-overlay` pass=3 fail=0. `test-aid-namespace-duplicate-executable-module-vpcd` fail=0 with six GP-05 recovery PASS lines (PC VM rebuilt with `tools/build-pc --profile max_crypto`).
 - Open: SCP03 PUT KEY (P2=81) inside an SSD; long campaigns under SP-RELEASE-EVIDENCE. Fix status for the reviewer or user.
 - Logs: build/m5-gp.log, build/m5-gp-mutant.log, build/m5-fn.log, build/m5-aid.log, build/m5-secunit.log.
+
+## 2026-12-22 Designate a new v0.4.1 candidate source (review M-3)
+
+- Step-Id: `20261222-0010-v041-candidate-source`
+- Task: review `docs/reviews/review_dr_followup_20261221.md` M-3
+- Model: `claude-opus-5-5`
+- Decision (user, 2026-12-22): v0.4.1 is a new candidate built from `main`, not `fd15bd31`. The last firmware change is `2dbba4d7` (`git log fd15bd31..HEAD -- src choupi CMakeLists.txt tools/patches`); no firmware changed between `fd15bd31` and the `v0.4` tag, so `RELEASE_NOTES_v0.4.md` stays as the v0.4 record.
+- Change: `RELEASE_NOTES_v0.4.1.md` now lists the per-context GC sweep (F-04), method-header traces (F-08), the AID admission reverse cases (`a8d8063c`, `bbae01dc`), SSD DELETE restore (`801156e4`), SD key wipe and GET DATA (`b3fd889d`), OwnerPIN dispatch (`f2f28d4c`, `450bd159`), native exception order (`126063b9`), PQC negative update length (`f1701d25`), the GCM-only profile (`32fac40b`) and the first-snapshot tear fix (`2dbba4d7`). Finalization TODO and HANDOFF record the decision.
+- Open: build the candidate, empty-card evidence (Linux tiers, physical, support parity), Windows GP suite and feature checks, power-removal decision, independent review, then fill the validation section.

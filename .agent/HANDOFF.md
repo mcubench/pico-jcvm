@@ -1,6 +1,7 @@
 # Handoff
 
-Updated 2026-12-21 (v0.4 candidate `fd15bd31`). See [v0.4 plan](../RELEASE_PLAN.md), [TODO](../TODO.md), and
+Updated 2026-12-22 (v0.4.1 candidate: new build from `main` at or after
+`2dbba4d7`, user decision for review M-3; `fd15bd31` was v0.4). See [v0.4 plan](../RELEASE_PLAN.md), [TODO](../TODO.md), and
 [external requests](EXT_REQUESTS.md).
 
 See [session continuity](SESSION_CONTINUITY.md) for runner locking and entry format.

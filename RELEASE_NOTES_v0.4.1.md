@@ -47,6 +47,34 @@
     [for load] started in one session cannot be continued in another.
   - An SSD's failure counter has its own 1-byte record, so an authentication
     no longer rewrites the SD record with its keys.
+  - A per-applet collection (before a DELETE, or of the selected or an
+    inactive applet) no longer frees an object that another applet still holds
+    as a saved root, a cached static root or a Shareable server object.
+  - Method-header diagnostic prints are no longer in the normal image; the
+    checks and exceptions behind them stay.
+- **Follow-up fixes (December 2026 reviews).**
+  - AID admission is shared by LOAD, INSTALL and SSD creation and now refuses
+    the reverse-direction collisions that v0.4 listed as a known limit: a
+    package named like another package's executable module, a module equal to
+    an existing package or to its own package, and an instance equal to
+    another package's module (`6A80`). An SSD cannot take the AID of any
+    loaded module. A module can still provide its own default instance AID.
+  - If the commit of an SSD DELETE fails, the SD record is restored, or card
+    management stays locked until it can be recovered, instead of being left
+    half erased.
+  - SD keysets and scratch buffers are wiped when they go out of scope, and
+    GET DATA reads only key version metadata.
+  - `OwnerPIN.isValidated` goes through the protected `getValidatedFlag`, so
+    a subclass that overrides it is honoured.
+  - For a closed OneShot object or an invalid `Applet.register` length, that
+    exception is now thrown before any argument conversion error.
+  - PQC `Signature.update` with a negative length throws instead of being
+    accepted.
+  - An AES-GCM-only build profile now links the DAP digests and the AES boot
+    self-test.
+  - A power cut while the first filesystem snapshot is written on an empty
+    card now leaves an empty store that boots. Before, a cut just after the
+    header magic left the store refused until a reflash.
 
 ## Known limits
 
@@ -80,7 +108,9 @@
 
 ## Compatibility and validation
 
-<!-- Fill from the evidence of the designated candidate. Do not invent values. -->
+<!-- Fill from the evidence of the designated candidate. Do not invent values.
+     Candidate (user decision 2026-12-22, review M-3): a new build from main,
+     at or after 2dbba4d7, the last firmware change. fd15bd31 is not it. -->
 
 - **Candidate.** Source `<COMMIT>`, profile `max_crypto`, normal mode. Firmware UF2
   SHA-256 `<TBD>`, empty-card UF2 SHA-256 `<TBD>`, Windows bundle SHA-256 `<TBD>`.
