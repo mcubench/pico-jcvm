@@ -2122,11 +2122,11 @@ def main() -> int:
                 print(f"TEST:SUMMARY pass={len(commands)} fail=0")
                 return 0
             if os.environ.get("SIO_CROSS_AID_TEST_EXTERNAL_ACCESS_CONTRACT") == "1":
-                for command, expected, label in (
+                commands = (
                     ("805A000000", "6B719000",
                      "foreign client cannot use a private service digest"),
                     ("805A010000", "6B709000",
-                     "foreign client uses an externalAccess service digest"),
+                     "foreign client asserts the length from externalAccess doFinal"),
                     ("805A030000", "6B739000",
                      "externalAccess digest accepts caller deselect-transient arrays"),
                     ("805A040000", "6B749000",
@@ -2155,7 +2155,10 @@ def main() -> int:
                      "foreign client cannot use a private initialized digest"),
                     ("805A100000", "6B7F9000",
                      "foreign client uses an externalAccess initialized digest"),
-                ):
+                    ("805A110000", "6B819000",
+                     "foreign client asserts false after externalAccess verify"),
+                )
+                for command, expected, label in commands:
                     response = vpcd.exchange(connection, bytes.fromhex(command), label)
                     if response != bytes.fromhex(expected):
                         raise RuntimeError(
@@ -2183,7 +2186,7 @@ def main() -> int:
                         "restored externalAccess digest returned "
                         f"{response.hex().upper()}, expected 6B729000")
                 print("TEST:PASS SIO restores the externalAccess digest owner context after reset")
-                print("TEST:SUMMARY pass=7 fail=0")
+                print(f"TEST:SUMMARY pass={len(commands) + 1} fail=0")
                 return 0
             if os.environ.get("SIO_CROSS_AID_TEST_EXTERNAL_ACCESS") == "1":
                 select_service = bytes((0x00, 0xA4, 0x04, 0x00,

@@ -38,6 +38,18 @@ class JavaCardSupportTests(unittest.TestCase):
         command.extend(("--out-dir", str(out_dir)))
         return subprocess.run(command, text=True, capture_output=True)
 
+    def test_gcm_alone_requires_the_aes_boot_test(self):
+        config = dict.fromkeys(CONFIG, False)
+        config["key_aes_128"] = True
+        with tempfile.TemporaryDirectory() as temporary:
+            out = Path(temporary) / "generated"
+            for enabled in (False, True):
+                config["cipher_aes_gcm"] = enabled
+                result = self.run_generator(config, out)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn(f"#define JC_SUPPORT_AES_ANY {int(enabled)}",
+                              (out / "javacard-support.h").read_text().splitlines())
+
     def test_baseline_config_generates_exactly_fifteen_expected_rows(self):
         with tempfile.TemporaryDirectory() as temporary:
             out = Path(temporary) / "generated"

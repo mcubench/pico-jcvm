@@ -46,4 +46,26 @@ fi
 grep -q "TEST:FAIL custom APDU ${fndsa_index} status mismatch: expected=9000 actual=9C03" \
   "${log_dir}/selftest-fndsa-disabled.log" || { echo "TEST:FAIL fndsa_disabled_unexpected_failure"; exit 1; }
 echo "TEST:PASS fndsa_disabled_by_failed_selftest"
-echo "TEST:SUMMARY pass=4 fail=0"
+# v0.4.1 review F-07: Signature.getInstance(SIG_CIPHER_FN_DSA_512) (probe INS
+# 40, P1 70) must also answer NO_SUCH_ALGORITHM (9C03) after a failed FN-DSA
+# KAT, and 70 9000 without the forced failure.
+fndsa_factory() {
+  CHOUPI_SELFTEST_FAIL_MASK="$1" "${repo_root}/tools/env" python3 \
+    "${repo_root}/tests/integration/pc_vpcd_applet_test.py" \
+    --emulator "${repo_root}/build/choupi-pc/choupi" \
+    --cap-code "${repo_root}/build/pqc-probe/load-code.bin" \
+    --rom-mask "${repo_root}/build/choupi-pc/flash" \
+    --applet-aid A00000015100030101 --package-id 56 --passes 1 \
+    --flash-copy "${repo_root}/build/pqc-probe/flash-vpcd-selftest.bin" \
+    --connect-timeout 300 --apdu-timeout 600 --log "$3" \
+    --apdu 8040700000 --expect-apdu-response "$2"
+}
+fndsa_factory 32 9C03 "${log_dir}/selftest-fndsa-factory-disabled.log" \
+  > "${log_dir}/selftest-fndsa-factory-disabled.out" 2>&1 ||
+  { tail -5 "${log_dir}/selftest-fndsa-factory-disabled.out"; echo "TEST:FAIL fndsa_signature_factory_disabled"; exit 1; }
+echo "TEST:PASS fndsa_signature_factory_disabled"
+fndsa_factory 0 709000 "${log_dir}/selftest-fndsa-factory-enabled.log" \
+  > "${log_dir}/selftest-fndsa-factory-enabled.out" 2>&1 ||
+  { tail -5 "${log_dir}/selftest-fndsa-factory-enabled.out"; echo "TEST:FAIL fndsa_signature_factory_enabled"; exit 1; }
+echo "TEST:PASS fndsa_signature_factory_enabled"
+echo "TEST:SUMMARY pass=6 fail=0"

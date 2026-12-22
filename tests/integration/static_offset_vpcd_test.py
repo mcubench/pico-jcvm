@@ -171,11 +171,8 @@ def malformed_export_case(lib_cap: Path, mutate, label: str) -> int:
         bad = mutate(lib_code)
         if bad == lib_code:
             raise RuntimeError("Export mutation changed nothing")
-        response = vpcd.load_package(scp, bad, LIB_AID, (0x9000, 0x6310, 0x6A80, 0x6F00))
-        if response[-2:] == b"\x90\x00":
-            print(f"TEST:FAIL {label}: LOAD accepted the mutated library")
-            return 1
-        vpcd.load_package(scp, lib_code, LIB_AID)
+        vpcd.load_package(scp, bad, LIB_AID, (0x6A80,))
+        vpcd.load_package(scp, lib_code, LIB_AID, (0x9000,))
         print(f"TEST:PASS {label}: LOAD refused, then the valid library loads")
     return 0
 

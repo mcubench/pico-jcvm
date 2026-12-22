@@ -622,6 +622,9 @@ def emit(config: dict[str, bool], out_dir: Path, profile: str) -> None:
     for key, enabled in config.items():
         cmake.append(f"set(JC_SUPPORT_{key.upper()} {'ON' if enabled else 'OFF'})")
         header.append(f"#define JC_SUPPORT_{key.upper()} {1 if enabled else 0}")
+    aes_enabled = any(enabled and key.startswith(("cipher_aes_", "cipher_getinstance_aes_", "signature_aes_"))
+                      for key, enabled in config.items())
+    header.append(f"#define JC_SUPPORT_AES_ANY {int(aes_enabled)}")
     sha3_enabled = any(enabled for key, enabled in config.items()
                        if key.startswith("sha3_"))
     cmake.append(f"set(JC_SUPPORT_SHA3_ANY {'ON' if sha3_enabled else 'OFF'})")

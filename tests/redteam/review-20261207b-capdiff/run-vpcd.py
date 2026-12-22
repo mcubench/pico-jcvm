@@ -212,6 +212,10 @@ def run_entry(entry, semantic=False):
                 selected_isd = logged_exchange(connection, bytes.fromhex("00A4040008A00000015100000000"), "next valid SELECT ISD")
                 if selected_isd[-2:] != b"\x90\x00":
                     raise RuntimeError("next-valid ISD SELECT failed")
+                # Reselecting the ISD ends its secure channel, as on the
+                # firmware (v0.4.1 review I-03): open a new session.
+                scp = vpcd.Scp03(connection)
+                scp.authenticate()
                 packages = vpcd.get_status(scp, 0x20)
                 result["get_status_response"] = packages.hex().upper()
                 aid_record = bytes((0x4F, len(package_aid))) + package_aid

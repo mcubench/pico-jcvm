@@ -1,6 +1,6 @@
 # Project TODO
 
-Updated 2026-12-19. Follow [AGENTS.md](AGENTS.md) and [SPEC.md](SPEC.md).
+Updated 2026-12-21. Follow [AGENTS.md](AGENTS.md) and [SPEC.md](SPEC.md).
 
 ## Priorities
 
@@ -505,6 +505,29 @@ Agent review done (`20261213-2920-ctx01-review-agent`, fresh same-model agent, n
 - [x] The `minimal` support profile links on ARM again: the GP digests (`src/gp_dap.hpp`) now build `sha1.c` and `sha256.c` in every profile (`20261221-0100-inv03-rom-boundary`).
 - [ ] ROM generator Descriptor and superinterface defect (CAP-11), fixed in `20261221-0100-inv03-rom-boundary` pending independent review: capmap `ClassDescriptorInfo.clone()` zeroed `interface_count` and `field_count`, so 10 of 22 ROM packages had misaligned Descriptor records, and internal superinterface references pointed at the interface itself. The generator now restores the counts and resolves the referenced interface. The capmap submodule copy of `clone()` is still wrong for any other caller.
 
+### SEC-V041-REVIEW
+
+- [ ] Follow-ups of the fixes for `docs/reviews/security_v0.4.1_20261220.md`
+  (2026-12-20; fix status is set by the independent reviewer or the user).
+  - Physical evidence on an identified token with the empty-card normal
+    `max_crypto` image: the GP suite and SSD/DAP feature checks (they now
+    leave the Mandated-DAP SSD, so reflash afterwards) on the designated
+    candidate. Development evidence on F42D exists (`20261221-0030-v041-fixes-hw`):
+    GPPro DAP suite and `PQC_PCSC_EXTRA=fndsa-malformed-sk tools/test-pqc-pcsc`.
+  - F-01: the import check costs 73 ms (FN-DSA-512) and 200 ms (1024) per
+    valid `setEncoded` on F42D, transport included
+    (`artifacts/logs/pqc-pcsc-F42DD9D07D6D2B07-20261220T232357Z`); acceptable,
+    revisit only if key import becomes frequent.
+  - F-04: covered by host model tests only (`persistent_transaction`); no
+    applet-level reproducer exists. A peer heap's cached static root owned by
+    a deleted package is kept as a root until that heap is rebuilt, which is
+    conservative (it keeps, never frees).
+  - F-06: a Mandated-DAP SSD can only be removed by an empty-card reflash. A
+    GP-conformant removal path (for example by the SSD itself or a
+    personalization command) is not designed.
+  - I-05: PUT KEY P1=00 replaces the ISD/SSD keyset (kept for GPPro `--lock`);
+    a GP key-version add/replace model is not implemented.
+
 ### GP-01
 
 - [ ] CAP-REINSTALL-01/02/03: finish physical stale-route, late DELETE failure and changed-version replacement checks. Verify fresh lookup and failed/successful APDUs around reinstall and cold boot. Physical (`20261212-1224-cap-upgrade-physical`): `tools/test-cap-upgrade-physical` passes 8/8 on 07E7, covering stale routes (6A82) after instance and package DELETE, the duplicate-LOAD refusal, longer V2 and shorter V1 replacement with fresh state, and state after firmware restarts. Open: late DELETE failure (needs fault injection, absent from normal images) and actual power removal.
@@ -972,7 +995,7 @@ without changing independent or formal verdicts.
   nine wrappers require successful initial/final GP listings, failed final
   reads now produce `CLEANUP_FAIL`, and `RawLoadCodeProbe` deletes only packages
   whose initial absence it proved. The mocked regression passes 16 checks;
-  shell syntax and Java compilation pass. Awaiting independent review; no
+  shell syntax and Java compilation pass. Reviewed 2026-12-14. No
   physical run was performed for this shell/test-oracle-only change.
   Direct flash logs identify the staged bytes sent to picotool by SHA-256
   (`20261213-0811-direct-flash-uf2-hash`).
@@ -984,16 +1007,91 @@ without changing independent or formal verdicts.
   `physical_identity` requires both to match the selected UF2 provenance.
   The CPLC-only regression now fails closed (6 host checks); GET DATA passes
   32 checks. Normal UF2 `d461c098…7677` passed 18 runtime checks on 07E7,
-  diagnostic exclusions and the physical identity read. Awaiting independent
-  review.
+  diagnostic exclusions and the physical identity read. Reviewed 2026-12-14.
 
-- [ ] **RV-20261106-14 · December 13 finding 8 · INV-27.** The physical
+- [x] **RV-20261106-14 · December 13 finding 8 · INV-27.** The physical
   INSTALL wrapper requires 6A80 after 5–10 seconds, then checks ordinary
   INSTALL and applet recovery. Mocked cases pass. Confirm on the next
   candidate run (`20261213-0749-install-budget-oracle`).
   Validated (`20261213-0905-rv14-install-budget-physical`): normal 07E7 UF2
   c08437f5 returned INSTALL 6A80 after 5,458 ms, then passed ordinary INSTALL,
-  applet APDUs and cleanup. All 20 mocked oracle controls pass. Awaiting review.
+  applet APDUs and cleanup. All 20 mocked oracle controls pass. Reviewed 2026-12-14.
+
+### December 9–21 review follow-up (audit of 2026-12-21)
+
+Items from the [daily reviews](docs/reviews/daily/) at `5d69136c`.
+Checks below track implementation and scoped tests. Independent security
+judgment and candidate acceptance remain separate.
+
+- [x] **DR-20-SSD-MODULE-AID · 2026-12-20 #3 · Medium · INV-08 / GP.**
+  Reserve loaded modules before instance creation (`bbae01dc`).
+- [x] **DR-16-AID-REVERSE · 2026-12-16 M1, 2026-12-17 #4 · Medium.**
+  Shared admission checks and four reverse cases (`a8d8063c`). The selected
+  module can still provide its own default instance AID.
+- [x] **DR-14-OWNERPIN-VALIDATED · 2026-12-14 #2 · Medium · INV-07.**
+  Native virtual getter dispatch and subclass control (`450bd159`).
+- [x] **DR-16-NEG-ORACLES · 2026-12-16 M3 · Medium · INV-27.**
+  Both malformed LOAD tests require 6A80 (`b43fd845`).
+- [x] **DR-16-DESCRIPTOR-CONTROL · 2026-12-16 M4 · Medium · INV-27.**
+  Valid library uses the Descriptor-preserving loader (`b46ac4e1`).
+- [x] **DR-20-SSD-DELETE-COMMIT · 2026-12-20 #1 · Medium · INV-14 / GP-05.**
+  Restore the failed erase or lock the overlay for recovery (`801156e4`).
+- [x] **DR-20-GP-FUZZ · 2026-12-20 #5 · Medium · INV-22, SEC_INV_009.** Same-session
+  recovery checks cover SSD INSTALL, DELETE, DAP LOAD and DAP PUT KEY, and
+  print TEST:PASS per step. Review M-5: libFuzzer/ASan/UBSan targets
+  `tools/test-gp-parser-fuzz` (DAP load file, PUT KEY, SD record, SSD INSTALL,
+  BER) and `tools/test-fndsa-decode-fuzz` (pk/sk import, verify), seeded and
+  bounded, run in `test-security-unit --tier unit`
+  (`20261221-2326-gp-fndsa-fuzz`). Independent review pending. Not covered:
+  SCP03 PUT KEY (P2=81) inside an SSD, and long fuzz campaigns
+  (SP-RELEASE-EVIDENCE).
+- [x] **DR-20-SD-PERSIST · 2026-12-20 #6 · Medium · INV-14.**
+  Commit failure and journal tear replay in `527f9520`. Separate SD counters
+  verified on 07E7. Independent review pending. Review M-1 (the first
+  reconnect run used a dirty image, CPLC `234b9624`) is answered by
+  `tools/test-sd-reconnect-physical` on 07E7 with normal `max_crypto` from
+  committed `2dbba4d7` (CPLC `2DBBA4D7`, UF2 `0613154f…69f3`): SSD create →
+  reboot → selectable → delete → reboot → ISD only, twice
+  (`20261221-1258-sd-reconnect-clean`). Reboots reflash the same image, not
+  power removal. The first-snapshot lockout is SEC-FS-FIRST-SNAPSHOT.
+- [ ] **SEC-FS-FIRST-SNAPSHOT · review M-2 · Medium · INV-14, INV-13,
+  SEC_INV_010.** A cut after the magic bytes of the first snapshot header on
+  erased media left a magic without a valid snapshot, so `fs_init` refused
+  the store until a reflash. Every empty-card UF2 starts with erased storage,
+  so fielded cards reach this write on their first install. Fix: the header
+  page is programmed with the magic erased, then the magic alone. Regressions
+  `first_snapshot_every_cut_boots` and
+  `sd_create_first_snapshot_every_cut_boots` in `tools/test-rp2350-fs-overlay`
+  cut every flash mutation and fail without the fix (`20261221-1221-fs-first-snapshot`).
+  Normal image from `2dbba4d7` passed CYCLE:PASS and choupi_runtime on 07E7
+  (`20261221-1258-sd-reconnect-clean`); a physical first-snapshot cut is not
+  run. Open: independent review (fix status is the reviewer's or user's).
+- [x] **DR-20-PQC-UPDATE-LEN · 2026-12-20 #7 · Low.** Negative lengths
+  throw, with ML-DSA regression coverage (`f1701d25`).
+- [x] **DR-20-SD-KEY-WIPE · 2026-12-20 #9 · Low · CRY-12.** Wipe record
+  keys and scratch buffers. GET DATA reads version metadata only (`b3fd889d`).
+- [x] **DR-14-NATIVE-PRECEDENCE · 2026-12-14 #4 · Low · INV-07.**
+  Closed OneShot and invalid register length take precedence (`126063b9`).
+- [x] **DR-14-SENSITIVE-OWNER · 2026-12-14 #1 · Low.** Direct foreign
+  doFinal and verify confirmed scalar results. Object results retain owner
+  tagging (`737e9ff8`).
+- [x] **DR-15-FILL-METRICS · 2026-12-15 #1 · Low · INV-14.** Atomic and
+  non-atomic measurements in `e1c67fbd`. Nested settlement and legacy
+  promotion measurements requested in DR10-PROFILE-20261221.
+- [x] **DR-TEST-ONE-LINERS · Low.** Reader refresh ordering, dynamic SIO
+  count and selectable transaction case 208 (`4ecc3d86`).
+- [x] **DR-16-CAP-SELECTOR · 2026-12-16 L2 · Low.** Reject unknown
+  selectors before flashing (`c912c5a7`). Windows execution pending.
+- [x] **DR-RELEASE-NOTES · Low.** Kept the user's 2026-12-21 RTK3-G01
+  decision for `36aa6d5a`. Corrected foreign keys, jcmathlib and C12-05
+  evidence (`8e432260`). The red run covers only the workspace CAP.
+- [x] **DR-RECORDS · Low.** Handoff, provenance, timeline, BOOTSEL scope
+  and reviewed December 13 findings (`8511382c`, `904d445d`).
+- [x] **DR-STEP-METADATA · Low.** CI checks incoming non-merge commits
+  (`12a92dc2`). Historical exceptions and the split OwnerPIN record are
+  disclosed under `20261221-1027-records` in progress.md.
+- [ ] **DR-MINOR-COVERAGE · Low.** GCM-only ARM build and AES hook
+  verified. Windows bounded FN-DSA rerun requested in WIN-FNDSA-20261221.
 
 ## Open review acceptance
 
@@ -1099,8 +1197,7 @@ See the [review](docs/archive/review_20261106.md) and [detailed cases](.agent/ar
   owner rules. The native regression failed before the fix and now proves both
   aliases are null, the object is reclaimed and its handle is reused. Same-CAP
   abort/commit checks pass on VPCD and normal 07E7 with cleanup; cross-AID and
-  dedicated abort controls, full cycle and fixture pins pass. Awaiting
-  independent review.
+  dedicated abort controls, full cycle and fixture pins pass. Reviewed 2026-12-14.
 
 - [ ] **RV-20261106-48 — Implement native primitive array packing and unpacking contracts.** P2; owner: PROFILE-01 / API-03. Native repack now uses the canonical big-endian encoding for all byte/short/int directions and rejects unsupported types and incomplete destination elements. Host coverage passed for conversions, bounds, zero length and overlap. A standard JC305 applet passed scoped EE11 linkage and exception checks (RV-51). Physical matrix (`20261212-1245-rv48-repack-physical`): execution-budget fixture INS 07 runs 13 `arrayCopyRepack` cases (six width directions, partial-element/no-room/negative-offset/unsupported-type rejections with the destination unchanged, overlap, zero length, atomic persistent copy) and a follow-up APDU. Passes on VPCD and 07E7 (`tools/test-persistent-boolean-physical`); awaiting review. [R48](docs/archive/review_20261106.md#r48--p2-arraycopyrepack-rejects-the-cross-type-conversions-it-is-intended-to-perform)
 
@@ -1155,12 +1252,13 @@ See the [review](docs/archive/review_20261106.md) and [detailed cases](.agent/ar
   and `choupi/src/pqc/pqc_fndsa_kat.h` with `tools/test-pqc-backend`, rebuild
   and re-pin the probe CAP and vectors (SPEC INV-26), and move the constants
   to the standard values if Java Card assigns them.
-- [ ] **FNDSA-02 — 1281/2305-byte private key import and full sk validation.**
-  Neither library can rebuild `h` (and so `hvk`) from `f,g,F`, so only the
-  1345/2369-byte form with `hvk` is accepted, and private key import checks
-  only the header byte (`trim_i8_decode` reports no range errors). Add a
-  pk-from-sk routine if upstream gains one, then accept the short form and
-  check `hvk` against the recomputed public key.
+- [ ] **FNDSA-02 — 1281/2305-byte private key import.** Only the
+  1345/2369-byte form with `hvk` is accepted. Since the v0.4.1 review fix F-01
+  (2026-12-20) the import check recomputes `h = g/f mod q` from the key and
+  compares its hash with `hvk`, and also applies keygen's acceptance checks
+  and the NTRU equation (`pqc_fndsa_check_sk`). The same `h` computation could
+  therefore accept the short form and append `hvk`; open only if a client
+  needs the short form.
 - [ ] **FNDSA-03 — No cooperative progress during FN-DSA.** The library has
   no progress callback, so keygen (up to 1.3 s measured for FN-DSA-1024 on
   EE11) and signing (0.47 s) run without `choupi_pqc_progress`. This is
@@ -1464,3 +1562,8 @@ the reviewer.
   final reference to a mutable array), not a "non-final" static. The
   conclusion stands: the ROM Export components export 0 static fields, and
   the API sources declare no public or protected static reference field.
+
+## GP-SUITE-20261220
+
+- [x] Windows GP passed 69/69 on 4CDA5BC1B136E46A (`20261220-1837-windows-gp`).
+- [ ] GP-CLR-20261220 remains blocked by GP-02. Preserve C-MAC enforcement.

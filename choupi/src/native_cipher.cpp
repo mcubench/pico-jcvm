@@ -9,7 +9,7 @@
 #include "jc_types/jc_array.hpp"
 #include "jc_types/jc_instance.hpp"
 #include "native_crypto_exception.hpp"
-#include "native_selftest_state.hpp"
+#include "native_selftest.hpp"
 #include "native_rsa_cipher.hpp"
 
 #if JC_SUPPORT_CIPHER_AES_CFB || JC_SUPPORT_CIPHER_AES_XTS
@@ -33,6 +33,9 @@
 #include <vector>
 
 namespace jcvm {
+#if JC_SUPPORT_AES_ANY
+namespace selftest { bool runAesSelfTest() { return aesKat(); } }
+#endif
 jbool_t javacard_security_NativeKey_isInitialized(jref_t receiver);
 #if JC_SUPPORT_CIPHER_AES_CBC_NOPAD || JC_SUPPORT_CIPHER_GETINSTANCE_AES_CBC_NOPAD || \
     JC_SUPPORT_CIPHER_AES_ECB_NOPAD || JC_SUPPORT_CIPHER_AES_CBC_ISO9797_M1 || \

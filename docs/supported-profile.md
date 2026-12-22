@@ -54,12 +54,17 @@ supported: `gp --install` of `A0000001515350`/`A000000151535041` with
 SELECT of its AID opens a card-manager session with its own SCP03 keyset (the
 test key `40..4F` until `--lock`; own failure counter, 10 attempts). In an SSD
 session PUT KEY replaces its SCP03 keyset (P2=`81`) or stores its one DAP key
-(P2=`01`, RSA-1024, 128-byte modulus), GET STATUS shows only the SSD itself, and
+(P2=`01`, RSA-1024, 128-byte modulus), both only with C-DECRYPTION (else
+`6982`), GET STATUS shows only the SSD itself, and
 INSTALL, LOAD and DELETE answer `6985`. A load whose INSTALL [for load] carries
 a load-file data block hash is always checked (`6A80` on mismatch); each `E2` DAP
 block must verify (RSA-1024, PKCS#1 v1.5 SHA-1 over the hash) and every
-Mandated-DAP SSD must have one, else `6982` before anything is stored. Not
-supported: RSA-2048 DAP (needs extended APDUs in card management), ECC DAP,
+Mandated-DAP SSD must have one, else `6982` before anything is stored. With a
+DAP block, or while a Mandated-DAP SSD exists, the hash must be SHA-256 (32
+bytes, else `6982`). The ISD cannot delete a Mandated-DAP SSD (`6985`); only an
+empty-card reflash removes it. A damaged SD record is skipped by GET STATUS and
+does not block card management for the other domains. Not
+supported: RSA-2048 DAP (blocked by the SD record format and PSS; the card manager already accepts extended APDUs), ECC DAP,
 loading to an SSD, Delegated Management and tokens, extradition.
 GP DELETE of an applet or package returns `6985` while another applet can
 still reach a Shareable (SIO) proxy to it. Proxies last only for the card
@@ -157,9 +162,11 @@ package (`tools/build-pqc-probe` checks this). Supported:
   reports the FN-DSA name and `getSize()` 512 or 1024.
 - Import/export of the library encodings: public key `logn‖h` (897/1793
   bytes, coefficients checked to be below q), private key
-  `0x50+logn‖f‖g‖F‖hvk` (1345/2369 bytes, header checked only). The 1281/2305-byte
-  form without `hvk` is refused because the library cannot rebuild the
-  public key from the private key.
+  `0x50+logn‖f‖g‖F‖hvk` (1345/2369 bytes). A private key must pass the key
+  generator's checks (coefficient range, norm of (f,g), f invertible mod q,
+  orthogonalized norm), the NTRU equation fG − gF = q, and its `hvk` must equal
+  the hash of the public key g/f; otherwise `CryptoException.ILLEGAL_VALUE`.
+  The 1281/2305-byte form without `hvk` is refused (TODO FNDSA-02).
 - `Signature.getInstance(ALG_NULL, SIG_CIPHER_FN_DSA[_EXTERNAL_MU], PAD_NULL,
   false)`: hedged pure FN-DSA with a fresh 40-byte TRNG seed per signature,
   a 0–255 byte context and streamed `update()`, and external-mu signing and
@@ -170,7 +177,7 @@ seed expansion, HashFN-DSA and a key of the other DSA family. Floating point
 is constant-time integer emulation, never the FPU. A boot known-answer test
 per set verifies a reference signature, rejects a tampered one and checks a
 fresh sign/verify round trip; on failure FN-DSA is disabled
-(`NO_SUCH_ALGORITHM`). FN-DSA has no JCAlgTest row; it is tested with the
+(`NO_SUCH_ALGORITHM` from `NamedParameterSpec`, `Signature.getInstance` and key use). FN-DSA has no JCAlgTest row; it is tested with the
 pinned probe CAP and vectors (`tools/test-pqc-pcsc`, SPEC INV-26/27).
 On the RP2350 at 150 MHz, measured on a profiling build: keygen 0.44–0.54 s (512) and
 1.0–1.3 s (1024), sign 0.22 s and 0.47 s, verify 3.5 ms and 6.6 ms.
@@ -241,7 +248,7 @@ On the RP2350 at 150 MHz, measured on a profiling build: keygen 0.44–0.54 s (5
 | Optional packages absent from the ROM mask | ![Unsupported](https://img.shields.io/badge/unsupported-red) | Imports such as `javacardx.external` are rejected. | Install-time import resolution; no dedicated wrapper. |
 | Logical channels | ![Unsupported](https://img.shields.io/badge/unsupported-red) | Not implemented. | None. |
 | Short APDUs and response chaining | ![Supported](https://img.shields.io/badge/supported-brightgreen) | Standard short command/response path. | Host: `test-short-apdu`, `test-apdu-parser-fuzz`. Emulator: `test-vpcd-session`. Token: every physical wrapper; `test-get-status-le-physical`. |
-| Extended-length APDUs | ![Supported](https://img.shields.io/badge/supported-brightgreen) | Up to 1,022 bytes of command or response data for applets implementing `ExtendedLength`. Each command fits in one CCID XfrBlock. The GlobalPlatform card manager also accepts extended commands of up to 1,022 bytes under SCP03 (C-MAC over the extended header). | Emulator and token: the Wycheproof RSA signature vectors in `test-asymm-crypto-vpcd` and `test-asymm-crypto-pcsc` use extended APDUs. |
+| Extended-length APDUs | ![Supported](https://img.shields.io/badge/supported-brightgreen) | Up to 1,022 bytes of command or response data for applets implementing `ExtendedLength`. Each command fits in one CCID XfrBlock. The GlobalPlatform card manager also accepts extended commands of up to 1,022 bytes under SCP03 (C-MAC over the extended header, with or without C-DECRYPTION). | Emulator and token: the Wycheproof RSA signature vectors in `test-asymm-crypto-vpcd` and `test-asymm-crypto-pcsc` use extended APDUs. |
 | T=1 waiting-time extension | ![Unsupported](https://img.shields.io/badge/unsupported-red) | Not implemented. | None. |
 
 ### Current crypto coverage

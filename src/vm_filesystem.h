@@ -20,6 +20,9 @@ uint8_t fs_commit_tag(const uint8_t *tag, uint8_t tag_length);
 uint8_t fs_write_committed(const uint8_t *tag, uint8_t tag_length,
                            const uint8_t *data, uint32_t length,
                            uint8_t *scratch);
+// Erase one record, restoring the supplied previous image on commit failure.
+uint8_t fs_erase_committed(const uint8_t *tag, uint8_t tag_length,
+                           const uint8_t *previous, uint32_t length);
 uint8_t fs_erase_prefix(const uint8_t *prefix, uint8_t prefix_length);
 uint8_t fs_erase_package_state(uint8_t package_id);
 

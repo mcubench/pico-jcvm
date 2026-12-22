@@ -36,6 +36,17 @@ check repository_handoff_has_section \
   'grep -qx "## Active PC/SC runs" "${repo_root}/.agent/HANDOFF.md"'
 
 runner="${repo_root}/tools/test-security-unit"
+# Replay only the runner's reader checks with a missing reader.
+asymm_reader_order() (
+  reader_name=mock
+  ready=
+  pcsc_refresh_if_reader_missing() { ready="$1"; }
+  physical_identity() { [[ "$ready" == "$1" ]] && echo identified; }
+  source <(grep -E '^(physical_identity|pcsc_refresh_if_reader_missing) ' \
+    "${repo_root}/tools/test-asymm-crypto-pcsc")
+)
+check asymm_refresh_before_identity '[[ "$(asymm_reader_order)" == identified ]]'
+
 for bad in 'x (EE116F37C7E4A04E) 00 00' \
            'Pico 2 CHOUPI CCID [JCVM CCID] (EE116F37C7E4A04E)' \
            'Pico 2 CHOUPI CCID [JCVM CCID] (ee116f37c7e4a04e) 00 00'; do

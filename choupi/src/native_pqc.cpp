@@ -955,8 +955,8 @@ void javacardx_security_pqc_PQCKeyImpl_setEncoded(
     };
     rc = ws.run(f);
   } else if (set.family == PqcFamily::FNDSA) {
-    // pk: header and coefficient range. sk: header only, since the library
-    // cannot rebuild pk from sk (TODO.md FN-DSA import).
+    // pk: header and coefficient range. sk: the key generator's acceptance
+    // checks, the NTRU equation and the stored public-key hash (v0.4.1 F-01).
     auto f = [&]() noexcept {
       return key.isPrivate() ? pqc_fndsa_check_sk(set.number, encoding)
                              : pqc_fndsa_check_pk(set.number, encoding);
@@ -1312,7 +1312,8 @@ void pqcDsaSignatureUpdate(JC_Instance &signature,
     throwCryptoException(CryptoExceptionReason::IllegalUse);
   (void)signatureKey(signature, 0);
   checkRange(input, offset, static_cast<uint32_t>(length < 0 ? 0 : length));
-  if (length <= 0) return;
+  if (length < 0) throw Exceptions::ArrayIndexOutOfBoundsException;
+  if (length == 0) return;
   auto states = muStates(signature);
   pqc_shake256_t state;
   loadMuState(*states, 1, state);
@@ -1336,6 +1337,8 @@ jshort_t pqcDsaSignatureSign(JC_Instance &signature,
   if (length < 0) throw Exceptions::ArrayIndexOutOfBoundsException;
   checkRange(output, outputOffset, set.extra);
   uint8_t mu[kMuBytes];
+  // v0.4.1 review I-06: wiped on every exit, exceptions included.
+  SensitiveBytesGuard muWipe(mu, sizeof(mu));
   finishMu(signature, input, offset, length, mu);
   // Buffers: sk | signature | pk scratch (seed expansion only).
   Workspace ws("dsa_sign", set,
@@ -1348,14 +1351,13 @@ jshort_t pqcDsaSignatureSign(JC_Instance &signature,
   // which c-fn-dsa-alt also mixes with sk and mu.
   const bool fn = set.family == PqcFamily::FNDSA;
   uint8_t rnd[40];
+  SensitiveBytesGuard rndWipe(rnd, sizeof(rnd));
   fillRandom(rnd, fn ? 40 : 32);
   auto f = [&]() noexcept {
     return fn ? pqc_fndsa_sign_mu(set.number, sig, mu, rnd, sk)
               : pqc_mldsa_sign_mu(set.number, sig, mu, rnd, sk);
   };
   const int rc = ws.run(f);
-  wipe(rnd, sizeof(rnd));
-  wipe(mu, sizeof(mu));
   if (rc != 0) throwCryptoException(CryptoExceptionReason::IllegalValue);
   output->copyPrimitiveEntriesFrom(static_cast<uint16_t>(outputOffset),
                                    set.extra, sig, false);

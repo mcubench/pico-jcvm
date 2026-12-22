@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Regressions for the v0.4.1 security review card-manager findings (F-02,
+# F-03, F-06, I-01, I-02, I-03, I-05): docs/reviews/security_v0.4.1_20261220.md.
+# Runs on the max_crypto PC emulator, each case on a fresh card and private port.
+set -euo pipefail
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+mkdir -p "${repo_root}/artifacts/logs"
+"${repo_root}/tools/build-pc" --profile max_crypto \
+  > "${repo_root}/artifacts/logs/build-pc-gp-v041-review.log" 2>&1
+exec python3 "${repo_root}/tests/integration/gp_v041_review_vpcd_test.py" "$@"

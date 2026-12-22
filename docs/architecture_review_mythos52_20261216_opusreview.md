@@ -77,7 +77,7 @@ settles an open question without making it a defect), **Not checked**.
 
 | Finding | Verdict | Evidence | Assessment |
 |---|---|---|---|
-| AR-DG-06 CDC and reset interface | **Confirmed** | `CMakeLists.txt:290-294` sets `PICO_ENABLE_USB_RESET_VIA_VENDOR_INTERFACE=1` unconditionally, and `ccid_device.cpp:90,1778` registers `usb_reset_interface_driver` with string "Pico2 BOOTSEL Reset". `choupi_pico2.cpp:219-225` honours a 1200-baud line coding on CDC by calling `reset_usb_boot(0,0)` at the next cooperative point (`:78-81`, `:426-428`). The normal-mode ELF contains `rom_reset_usb_boot_extra` and `usb_reset_interface_*` | Any program on the host can reboot the token into the ROM bootloader with no physical act. From there, flash can be read or rewritten, including SCP03 keys and applet data. AGENTS.md and RELEASE_NOTES_v0.4 place "BOOTSEL" out of scope as a *physical* residual risk, and SA §6 says the same. Neither covers a software path. This is a scope decision for the owner (section 6), not a fix an agent should make. The review's severity (S2) is right |
+| AR-DG-06 CDC and reset interface | **Confirmed** | `CMakeLists.txt:290-294` sets `PICO_ENABLE_USB_RESET_VIA_VENDOR_INTERFACE=1` unconditionally, and `ccid_device.cpp:90,1778` registers `usb_reset_interface_driver` with string "Pico2 BOOTSEL Reset". `choupi_pico2.cpp:219-225` honours a 1200-baud line coding on CDC by calling `reset_usb_boot(0,0)` at the next cooperative point (`:78-81`, `:426-428`). The normal-mode ELF contains `rom_reset_usb_boot_extra` and `usb_reset_interface_*` | Any program on the host can reboot the token into the ROM bootloader with no physical act. From there, flash can be read or rewritten, including SCP03 keys and applet data. AGENTS.md and RELEASE_NOTES_v0.4 already disclose BOOTSEL, including host-reachable reset, as an out-of-scope residual risk. The review's severity (S2) is right |
 | AR-DG-05 bus reset during an operation | **Confirmed+** | See N-01 | The review asked whether `driver_reset` touches VM state. It does: it calls `choupi_vm_clear_selected_applet()` (`ccid_device.cpp:1555`). It can also run inside a running command, including pure bytecode loops, not only native operations |
 | AR-DG-04 USB context contradiction | **Resolved, FA right** | `CMakeLists.txt:441-442` sets `PICO_STDIO_USB_ENABLE_IRQ_BACKGROUND_TASK=0`, so the SDK's `stdio_usb_init` installs no worker IRQ (SDK `stdio_usb.c:216-234`). All `tud_task_budgeted` calls come from the main loop or cooperative progress | SA §3 L43 and §11 L302 are wrong. They repeat a stale source comment at `ccid_device.cpp:1752-1754` ("TinyUSB invokes this class callback from its low-priority USB worker IRQ"). Fix the SA and the comment. The real concurrency issue is re-entrancy (N-01), not interrupts |
 | AR-UA-02 native stack | **Confirmed+** | See N-02 | Measured frames: `bc_invokeinterface` 3,564 B, `processRemoteInvoke` 2,628 B and `Interpretor` constructors 2,036 B, against a linked stack of 2,048 B. Cross-context shareable calls recurse on the C stack with no depth bound |
@@ -273,8 +273,7 @@ because Java package-private methods never resolve across packages.
    transaction-tear regression first.
 2. N-02 / AR-UA-02: set `MSPLIM`, bound shareable nesting, and shrink the
    `bc_invokeinterface` frame.
-3. AR-DG-06: owner decision on the host-reachable BOOTSEL paths in
-   release images.
+3. AR-DG-06: retain the host-reachable BOOTSEL disclosure in release notes.
 4. AR-DD-03: quarantine a CRC-failed slot instead of erasing its package
    state (AR-IM-08).
 5. AR-DD-07 + N-03: refuse jsr/ret at run time for dynamic packages, add
@@ -330,7 +329,7 @@ the source:
 
 - two of its S2 hypotheses are real and worse than stated (bus-reset
   teardown, native stack)
-- one is confirmed as a design fact awaiting an owner decision (BOOTSEL
+- one is confirmed as a disclosed residual risk (BOOTSEL
   over USB)
 - two are answered by controls the documents do not describe (ROM-field
   rule, field and static kind tags)

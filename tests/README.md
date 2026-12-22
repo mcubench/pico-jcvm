@@ -146,3 +146,40 @@ single identified token. The wrapper supplies the pinned inputs and the
 runner uses the same reader for GlobalPlatformPro and the API client.
 The JCAlgTest host client does not provide the API suite entry point used by
 `tools/run-api-test` and `tools/run-deploy-parallel`.
+
+## GlobalPlatformPro 26.06.04 lifecycle suite
+
+Use Java 17+ and a dedicated, freshly flashed normal ARM max_crypto token.
+The suite installs and removes applets and temporary SSDs. Empty-card flashing
+erases installed data and keys. Only temporary SSD keys rotate during testing.
+Use the physical-token procedure in AGENTS.md to verify the chip ID and idle
+PC/SC state. Build the matching firmware and package the empty image before
+running the physical test. The Linux runner does not flash.
+
+```bash
+./tools/fixture-path --verify
+./tools/build arm --profile max_crypto
+./tools/package-empty-card-uf2
+# Only after confirming the dedicated chip ID and a warning-free build
+PICO_JCVM_HOST_USB_ACCESS=1 ./tools/flash --serial "$ID" artifacts/firmware/pico-jcvm-max_crypto-arm-pico2-empty-card-current.uf2
+PICO_JCVM_HOST_USB_ACCESS=1 ./tools/test-gppro-physical --chipid "$ID"
+```
+
+For simulation build the PC VM from the same revision with
+`./tools/build-pc --profile max_crypto` and use
+`PICO_JCVM_HOST_USB_ACCESS=1 ./tools/test-gppro-physical --vpcd`.
+The virtual run uses fresh storage and omits physical serial and DF7E checks.
+For offline checks run `./tools/env javac -d build/gp-test tests/windows/PicoFeatureChecks.java`
+and `./tools/env java -cp build/gp-test PicoFeatureChecks gp-selftest`.
+
+On Windows extract the max_crypto package, connect only the test board and run
+`powershell -NoProfile -ExecutionPolicy Bypass -File .\run-features.ps1 -Modes gp`.
+Follow the BOOTSEL prompt. GP includes SSD/DAP and requires fresh flashing.
+Use `-Modes gp,ext-apdu,fndsa` for combined coverage. Linux uses jc305 and
+Windows uses jc32. Return the features ZIP, including failed runs.
+
+Inspect the summary, results.csv and numbered GPPro traces under
+`artifacts/results/gp-*` or the Windows ZIP. Require a zero exit, no failures,
+the final ISD-only check and clean serial/health evidence. A failed dependency
+stops the suite. Preserve logs, then reflash before retrying. Traces are for
+public test credentials only. See [the matrix](../docs/plan_gp_testing_20261220.md).

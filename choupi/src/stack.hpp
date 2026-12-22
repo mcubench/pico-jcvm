@@ -171,6 +171,14 @@ public:
     this->root_return_kind = ReturnKind::None;
     this->last_method_return_kind = ReturnKind::None;
   }
+  /// Forget the saved top-level result (its target heap was released).
+  void clearRootReturnValue() noexcept {
+    this->root_return_value_available = false;
+    this->root_return_value_is_reference = false;
+    this->root_return_value = 0;
+    this->root_reference_return_owner = kCurrentReferenceOwner;
+    this->root_return_kind = ReturnKind::None;
+  }
   /// Discard only frames above an existing interpreter caller.
   void unwindToDepth(const uint16_t depth) noexcept {
     while (this->frames.size() > depth) {

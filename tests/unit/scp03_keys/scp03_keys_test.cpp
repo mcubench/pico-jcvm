@@ -23,6 +23,7 @@ int passes = 0;
 int failures = 0;
 bool fail_writes = false;
 bool fail_commits = false;
+unsigned full_record_reads = 0;
 // REV6-B7: fs_write succeeds this many times, then fails (-1 = never fails).
 int writes_until_failure = -1;
 int failure_counter_writes = 0;
@@ -39,6 +40,7 @@ bool initialize_update() {
                                   length);
 }
 uint8_t last_mac_key[16];
+uint8_t last_enc_key[16];  // S-ENC of the last authenticate()
 uint8_t last_chain[16];  // C-MAC chaining value after EXTERNAL AUTHENTICATE
 const std::string kKeyset("\x02\xfe" "GPKEYS", 8);
 const std::string kMarker("\x02\xfe" "GPPERS", 8);
@@ -63,6 +65,7 @@ bool authenticate(Scp03Session &session, bool correct, uint8_t level = 0x01,
   std::memcpy(context + 8, response + 13, 8);
   uint8_t mac_key[16], cryptogram[16], mac[16];
   scp03_kdf(enc_mac_key, 0x06, context, 128, mac_key);
+  scp03_kdf(enc_mac_key, 0x04, context, 128, last_enc_key);
   scp03_kdf(mac_key, 0x01, context, 64, cryptogram);
   if (!correct) cryptogram[0] ^= 1;
   uint8_t apdu[21] = {0x84, 0x82, level, 0x00, 0x10};
@@ -100,6 +103,7 @@ uint8_t fs_length(const uint8_t *tag, uint8_t taglen, uint32_t *length) {
   return FS_STATUS_OK;
 }
 uint8_t fs_read(const uint8_t *tag, uint8_t taglen, uint8_t *data, uint32_t length) {
+  ++full_record_reads;
   auto it = store.find(key(tag, taglen));
   if (it == store.end() || it->second.size() != length) return FS_STATUS_NO_SUCH_TAG;
   std::copy(it->second.begin(), it->second.end(), data);
@@ -120,6 +124,19 @@ uint8_t fs_erase(const uint8_t *tag, uint8_t taglen) {
 uint8_t fs_commit_tag(const uint8_t *, uint8_t) {
   return fail_commits ? FS_STATUS_NO_SUCH_TAG : FS_STATUS_OK;
 }
+uint8_t fs_erase_committed(const uint8_t *tag, uint8_t tag_length,
+                           const uint8_t *previous, uint32_t length) {
+  const uint8_t staged = fs_erase(tag, tag_length);
+  if (staged != FS_STATUS_OK) return staged;
+  const uint8_t committed = fs_commit_tag(tag, tag_length);
+  if (committed != FS_STATUS_OK &&
+      fs_write(tag, tag_length, previous, length) != FS_STATUS_OK) {
+
+    return FS_STATUS_IO_LOCKED;
+  }
+  return committed;
+}
+
 uint8_t fs_write_committed(const uint8_t *tag, uint8_t taglen,
                            const uint8_t *data, uint32_t length,
                            uint8_t *scratch) {
@@ -484,6 +501,17 @@ int main() {
     gp::sd_record_encode(record, raw);
     store[sd_tag(slot)].assign(raw, raw + sizeof(raw));
   };
+  // v0.4.1 review I-06: the SD failure counter has its own 1-byte record, so
+  // an authentication never rewrites the SD record with its keys.
+  const auto counter_tag = [](uint8_t slot) {
+    std::string tag("\x02\xfe" "GPSC", 6);
+    tag.push_back(static_cast<char>(slot));
+    return tag;
+  };
+  const auto counter_is = [&](uint8_t slot, uint8_t value) {
+    auto it = store.find(counter_tag(slot));
+    return it != store.end() && it->second == std::vector<uint8_t>{value};
+  };
   const auto get_sd = [&](uint8_t slot, gp::SecurityDomainRecord &record) {
     auto it = store.find(sd_tag(slot));
     return it != store.end() &&
@@ -495,6 +523,7 @@ int main() {
   store.clear();
   put_sd(0, default_keyset);
   {
+    const std::vector<uint8_t> record_before = store[sd_tag(0)];
     Scp03Session session;
     check(authenticate(session, true, 0x03, nullptr, 0),
           "SD: default keyset authenticates through its record");
@@ -503,13 +532,31 @@ int main() {
     Scp03Session wrong;
     check(!authenticate(wrong, false, 0x01, nullptr, 0) && stored_failures() == 0,
           "SD: wrong cryptogram refused, ISD counter still 0");
-    gp::SecurityDomainRecord record;
-    check(get_sd(0, record) && record.auth_failures == 1,
-          "SD: failed attempt charged in the SD record");
+    check(counter_is(0, 1) && store[sd_tag(0)] == record_before,
+          "SD: failed attempt charged in the SD counter record, not the SD record");
     Scp03Session good;
     check(authenticate(good, true, 0x01, nullptr, 0), "SD: success after a failure");
-    check(get_sd(0, record) && record.auth_failures == 0,
-          "SD: success clears the SD counter");
+    check(counter_is(0, 0), "SD: success clears the SD counter");
+    check(store[sd_tag(0)] == record_before,
+          "SD: authentication never rewrites the SD record (keys)");
+  }
+
+  // A record from before the counter record keeps its counter (migration).
+  store.clear();
+  put_sd(0, default_keyset, 9);
+  {
+    Scp03Session wrong;
+    check(!authenticate(wrong, false, 0x01, nullptr, 0) && counter_is(0, 10),
+          "SD: a legacy in-record counter is carried into the counter record");
+    Scp03Session locked;
+    check(!authenticate(locked, true, 0x01, nullptr, 0) &&
+              locked.lastAuthenticationBlocked(),
+          "SD: the migrated counter locks at the limit");
+    store[counter_tag(0)] = {1, 2};
+    Scp03Session damaged;
+    check(!authenticate(damaged, true, 0x01, nullptr, 0) &&
+              damaged.lastAuthenticationBlocked(),
+          "SD: a malformed counter record fails closed (locked)");
   }
 
   store.clear();
@@ -577,8 +624,10 @@ int main() {
           "SD PUT KEY leaves the ISD keyset and marker alone");
     check(get_sd(1, record) && record.keyset[0] == 0x00 && record.lifecycle == 0x07,
           "SD PUT KEY leaves the other SD alone");
+    full_record_reads = 0;
     check(Scp03Session::keyVersion(0) == 0x05 && Scp03Session::keyVersion() == 0x00,
           "SD key version follows the SD record, the ISD stays at 0");
+    check(full_record_reads == 0, "CRY-12: key version reads no full record");
     std::array<uint8_t, 16> new_enc_mac{};
     Scp03Session again;
     check(!authenticate(again, true, 0x01, nullptr, 0), "SD: old default key refused after PUT KEY");
@@ -622,20 +671,58 @@ int main() {
     check(gp::sd_create(other, 6, {0x80, 0, 0}) == 0x9000, "registry: create SD 4");
     other[0] = 9;
     check(gp::sd_create(other, 6, {0x80, 0, 0}) == 0x6a84, "registry: fifth SD refused");
-    check(gp::sd_delete(aid1, 6) == 0x9000 &&
-              gp::sd_find(aid1, 6, slot, record) == gp::SdLookup::Absent &&
-              gp::sd_any_mandated_dap(mandated) && !mandated,
-          "registry: delete clears Mandated DAP");
-    check(gp::sd_delete(aid1, 6) == 0x6a88, "registry: second delete is not found");
-    check(gp::sd_create(aid1, 6, {0xc1, 0, 0}) == 0x9000 &&
-              gp::sd_find(aid1, 6, slot, record) == gp::SdLookup::Found && slot == 0,
+    // F-06 (user decision 2026-12-20): a Mandated-DAP SD cannot be deleted.
+    check(gp::sd_delete(aid1, 6) == 0x6985 &&
+              gp::sd_find(aid1, 6, slot, record) == gp::SdLookup::Found &&
+              gp::sd_any_mandated_dap(mandated) && mandated,
+          "registry: a Mandated-DAP SD cannot be deleted (6985), its rule stays");
+    const auto previous_sd = store.at(sd_tag(1));
+    fail_commits = true;
+    check(gp::sd_delete(aid2, 6) == 0x6581 &&
+              gp::sd_find(aid2, 6, slot, record) == gp::SdLookup::Found &&
+              store.at(sd_tag(1)) == previous_sd,
+          "GP-05: failed SD DELETE preserves the complete record");
+    fail_commits = false;
+    check(gp::sd_delete(aid2, 6) == 0x9000 &&
+              gp::sd_find(aid2, 6, slot, record) == gp::SdLookup::Absent,
+          "registry: an SD without Mandated DAP is deleted");
+    check(gp::sd_delete(aid2, 6) == 0x6a88, "registry: second delete is not found");
+    store[counter_tag(1)] = {9};
+    check(gp::sd_create(aid2, 6, {0x80, 0, 0}) == 0x9000 &&
+              gp::sd_find(aid2, 6, slot, record) == gp::SdLookup::Found && slot == 1,
           "registry: the freed slot is reused");
+    check(store.find(counter_tag(1)) == store.end(),
+          "registry: a new SD never inherits a stale failure counter");
+    store[counter_tag(1)] = {3};
+    check(gp::sd_delete(aid2, 6) == 0x9000 && store.find(counter_tag(1)) == store.end() &&
+              gp::sd_create(aid2, 6, {0x80, 0, 0}) == 0x9000,
+          "registry: delete removes the SD counter record");
     store[sd_tag(1)][0] = 7;
     check(gp::sd_find(aid2, 6, slot, record) == gp::SdLookup::Fault &&
               !gp::sd_any_mandated_dap(mandated),
           "registry: a malformed record is a fault, never 'no Mandated DAP'");
     check(gp::sd_create(other, 6, {0x80, 0, 0}) == 0x6581,
           "registry: no create while a record is malformed");
+    // F-05: a damaged record hides only itself.
+    bool fault = false;
+    check(gp::sd_find_readable(aid1, 6, slot, record, fault) == gp::SdLookup::Found &&
+              slot == 0 && fault,
+          "registry: readable SDs are found next to a damaged record");
+    const std::vector<uint8_t> damaged = store[sd_tag(1)];
+    uint8_t third[6] = {7, 7, 7, 7, 7, 7};
+    check(gp::sd_delete(third, 6) == 0x9000 &&
+              gp::sd_find_readable(third, 6, slot, record, fault) == gp::SdLookup::Absent,
+          "registry: another SD can be deleted next to a damaged record");
+    check(store[sd_tag(1)] == damaged, "registry: the damaged record is never modified");
+    const uint8_t wildcard[] = {0x4f, 0x00};
+    gp::AidSearch search;
+    gp::parse_aid_search(wildcard, sizeof(wildcard), search);
+    uint8_t page[128];
+    size_t length = 0;
+    uint16_t matches = 0, emitted = 0;
+    check(gp::sd_listing_page(search, 0, page, sizeof(page), length, matches, emitted) == 0x9000 &&
+              matches == 2,
+          "registry: the listing skips a damaged record and shows the rest");
   }
 
   // GET STATUS paging of the SD listing and the SD's own view.
@@ -726,6 +813,64 @@ int main() {
     gp::SecurityDomainRecord record;
     check(status == 0x6581 && get_sd(0, record) && !record.has_dap_key,
           "failed commit keeps the previous SD record");
+  }
+
+  // v0.4.1 review F-03 (GP-02): key loading, also of a DAP key, needs
+  // C-DECRYPTION.
+  store.clear();
+  {
+    Scp03Session mac_only;
+    Scp03Session encrypted;
+    check(Scp03Session{}.keyLoadingStatus() == 0x6982,
+          "key loading refused without a session");
+    check(authenticate(mac_only, true, 0x01) && mac_only.keyLoadingStatus() == 0x6982,
+          "key loading refused at C-MAC only");
+    check(authenticate(encrypted, true, 0x03) && encrypted.keyLoadingStatus() == 0x9000,
+          "key loading allowed at C-DECRYPTION");
+  }
+
+  // v0.4.1 review F-02: C-DECRYPTION of extended commands up to the declared
+  // 1022-byte limit (1008 ciphertext bytes + 8 MAC bytes).
+  const auto check_extended = [](uint8_t level, size_t plain) {
+    store.clear();
+    Scp03Session session;
+    if (!authenticate(session, true, level)) {
+      check(false, "extended C-DECRYPTION: authenticated");
+      return;
+    }
+    std::vector<uint8_t> body(plain);
+    for (size_t index = 0; index < plain; ++index)
+      body[index] = static_cast<uint8_t>(index * 13 + 1);
+    std::vector<uint8_t> cipher(body);
+    cipher.push_back(0x80);
+    while (cipher.size() % 16 != 0) cipher.push_back(0);
+    uint8_t counter[16]{};
+    counter[15] = 1;
+    uint8_t icv[16];
+    aes_block(last_enc_key, MBEDTLS_AES_ENCRYPT, counter, icv);
+    aes_cbc(last_enc_key, MBEDTLS_AES_ENCRYPT, icv, cipher.data(), cipher.size());
+    const size_t lc = cipher.size() + 8;
+    std::vector<uint8_t> command = {0x84, 0xE2, 0x00, 0x00, 0x00,
+                                    static_cast<uint8_t>(lc >> 8),
+                                    static_cast<uint8_t>(lc)};
+    command.insert(command.end(), cipher.begin(), cipher.end());
+    std::vector<uint8_t> mac_input(last_chain, last_chain + 16);
+    mac_input.insert(mac_input.end(), command.begin(), command.end());
+    uint8_t mac[16];
+    aes_cmac(last_mac_key, mac_input.data(), mac_input.size(), mac);
+    command.insert(command.end(), mac, mac + 8);
+    const uint8_t *data = nullptr;
+    size_t length = 0;
+    const bool ok = session.verifyCommand(command.data(), command.size(), data, length) &&
+                    length == plain && std::memcmp(data, body.data(), plain) == 0 &&
+                    session.active();
+    char name[96];
+    std::snprintf(name, sizeof(name),
+                  "extended C-DECRYPTION level=%02X plaintext=%zu keeps the session", level, plain);
+    check(ok, name);
+  };
+  for (const uint8_t level : {0x03, 0x13, 0x33}) {
+    for (const size_t plain : {239, 240, 500, 1005}) check_extended(level, plain);
   }
 
   std::printf("TEST:SUMMARY pass=%d fail=%d\n", passes, failures);

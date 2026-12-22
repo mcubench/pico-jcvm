@@ -91,6 +91,23 @@ mkdir -p "${stage}/tools/loader"
 "${repo_root}/tools/env" "${java8_home}/bin/javac" -cp "${gp_jar}" -d "${stage}/tools/loader" \
   "${repo_root}/tools/LoadCapWithDescriptorJava8.java"
 
+# v0.4.1 feature checks (tests/windows/PicoFeatureChecks.java): Java 8 classes, the
+# pinned GPPro 26.06 jar (needs Java 17) for SSD/DAP and FN-DSA, and their data files.
+gp26_jar="${repo_root}/.local-toolchain/globalplatformpro/tool/target/gp.jar"
+gp26_expected=38b464deabb20f48ba4fa1379354e41e913f635a537c9ea5cd2b1e919e0f908c
+[[ -s "${gp26_jar}" ]] || die "GPPro 26.06 jar not found: ${gp26_jar}"
+[[ "$(sha256sum "${gp26_jar}" | cut -d' ' -f1)" == "${gp26_expected}" ]] || \
+  die "GPPro 26.06 jar hash mismatch: ${gp26_jar}"
+features_template="${repo_root}/tools/templates/windows-features.ps1.in"
+[[ -s "${features_template}" ]] || die "missing ${features_template}"
+mkdir -p "${stage}/tools/features"
+"${repo_root}/tools/env" "${java8_home}/bin/javac" -source 8 -target 8 -d "${stage}/tools/features" \
+  "${repo_root}/tests/windows/PicoFeatureChecks.java" "${repo_root}/tests/hardware/ApduVectorRunner.java"
+cp "${gp26_jar}" "${stage}/tools/gp26.jar"
+"${repo_root}/tools/build-windows-feature-data" "${stage}/features" >/dev/null
+
+cp "${cap_jc32}" "${stage}/features/applet.cap"
+
 sha() { sha256sum "$1" | cut -d' ' -f1; }
 uf2_sha="$(sha "${stage}/firmware/${uf2_name}")"
 uf2_size="$(stat -c %s "${stage}/firmware/${uf2_name}")"
@@ -130,6 +147,9 @@ worktree_files="$(git -C "${repo_root}" status --porcelain --ignore-submodules=a
   printf 'jcalgtest_pqc_cap_sha256=%s\n' "${cap_jc32_sha}"
   printf 'jcalgtest_pqc_client_sha256=%s\n' "${client_sha}"
   printf 'gppro_sha256=%s\n' "${gp_sha}"
+  printf 'gppro26_sha256=%s\n' "${gp26_expected}"
+  printf 'feature_checks_source_sha256=%s\n' "$(sha "${repo_root}/tests/windows/PicoFeatureChecks.java")"
+  printf 'feature_data_sha256=%s\n' "$(cd "${stage}/features" && sha256sum * | sha256sum | cut -d' ' -f1)"
   printf 'local_validation=recorded_after_packaging_in_.agent/EXT_REQUESTS.md_and_progress.md_for_this_commit (not asserted at package time)\n'
   printf 'windows_test=not_performed\n'
 } > "${stage}/BUILD-PROVENANCE.txt"
@@ -137,6 +157,7 @@ worktree_files="$(git -C "${repo_root}" status --porcelain --ignore-submodules=a
 run_block="$(sed -e "s|@UF2_NAME@|${uf2_name}|g" -e "s|@UF2_SHA@|${uf2_sha}|g" -e "s|@HEAD_SHORT@|${head_short}|g" "${run_template}")"
 printf '%s\n' "${run_block}" > "${stage}/run-test.ps1"
 sed -e "s|@UF2_SHA@|${uf2_sha}|g" -e "s|@HEAD_SHORT@|${head_short}|g" "${run_all_template}" > "${stage}/run-all.ps1"
+sed -e "s|@GP_SHA@|${gp26_expected}|g" -e "s|@CAP_SHA@|${cap_jc32_sha}|g" -e "s|@UF2_NAME@|${uf2_name}|g" -e "s|@UF2_SHA@|${uf2_sha}|g" -e "s|@HEAD_SHORT@|${head_short}|g" "${features_template}" > "${stage}/run-features.ps1"
 
 cat > "${stage}/README.md" <<EOF
 # Pico 2 JCVM max_crypto — object deletion ON, empty card
@@ -176,6 +197,37 @@ DELETE must take less than 10 seconds and leave only the ISD. The client
 and DELETE must leave the pre-client DF7E counter unchanged. Next, follow
 the on-screen prompts for three cold unplug/replug timings without BOOTSEL.
 Return the campaign ZIP, including any failure logs and reconnect transcript.
+
+## v0.4.1 feature checks (extended APDUs, SSD/DAP, FN-DSA)
+
+Run the full GP lifecycle and SSD/DAP suite separately with Java 17 or newer.
+It always flashes the dedicated board and erases installed data.
+
+\`\`\`powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\\run-features.ps1 -Modes gp
+\`\`\`
+
+These focused checks cover what the JCAlgTest campaign does not. They need
+Java 17 or newer on \`PATH\` for \`ssd-dap\` and \`fndsa\` (GPPro 26.06,
+\`tools/gp26.jar\`); \`ext-apdu\` runs on Java 8. Connect only the Pico 2
+under test. The script flashes the empty-card image after a BOOTSEL prompt
+(\`-SkipFlash\` keeps the current card, which must hold only the ISD and the
+default SCP03 key):
+
+\`\`\`powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\\run-features.ps1
+\`\`\`
+
+| Mode | What it checks | Pass criterion |
+|---|---|---|
+| \`ext-apdu\` | SCP03 extended C-MAC commands to the card manager through the Windows reader stack: an extended GET STATUS, a 300-byte extended command, an inconsistent length (\`6700\`, session kept), a flipped MAC (\`6982\`), unauthenticated extended GET DATA and SELECT (\`6700\`) | 7 \`FEATURE:PASS\` lines, none failing |
+| \`ssd-dap\` | SSD with Mandated DAP, its own keys, DAP key via PUT KEY (refused at C-MAC only, \`6982\`), unsigned and wrongly signed loads refused (\`6982\`), signed LOAD and INSTALL accepted, SSD session load and delete refused (\`6985\`), load-file hash \`6A80\`, second SSD deleted, DELETE of the Mandated-DAP SSD refused (\`6985\`) and unsigned loads still refused. Runs last; the card keeps the Mandated-DAP SSD, so flash the empty-card UF2 before any other run | 30 \`FEATURE:PASS\` lines, none failing |
+| \`fndsa\` | Installs the PQC probe CAP and runs the 333 FN-DSA-512 and FN-DSA-1024 vectors plus 138 malformed private-key imports (each refused, then a valid key signs), then deletes the probe | \`APDU:SUMMARY pass=471 fail=0\` |
+
+\`ext-apdu\` is the check for the open question whether Windows passes
+extended APDUs. If it fails with a transmit error rather than a wrong status
+word, report the exact message. Return \`results\\features_<time>.zip\`,
+including any failure logs.
 
 ## Recommended: one campaign script (closes all open Windows checks)
 

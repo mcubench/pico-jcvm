@@ -35,7 +35,7 @@ reader_pattern='^Pico 2 CHOUPI CCID \[JCVM CCID\] \(([0-9A-F]{16})\) [0-9A-F]{2}
 
 # tools/test-<name> runners that build or run code under tests/unit.
 security=(
-  apdu-parser-fuzz apdu-util
+  apdu-parser-fuzz apdu-util fndsa-decode-fuzz gp-parser-fuzz
   cap-applet-install-offset cap-bytecode-pc-bounds cap-classref-bound
   cap-constant-pool-validation cap-import-cycle cap-instruction-boundaries
   cap-method-body-bounds cap-method-bounds cap-method-flags
@@ -64,14 +64,14 @@ vpcd_security=(
   install-failure-inventory-vpcd
   cap-upgrade-vpcd cipher-lifecycle-vpcd cipher-workspace-vpcd dead-branch-vpcd
   dup-x-vpcd frame-alloc-injection-vpcd gp-get-data-vpcd gp-state-matrix-vpcd
-  gppro-dap-vpcd gppro-scp03-vpcd scp03-extended-vpcd
+  gppro-scp03-vpcd gppro-dap-vpcd gp-v041-review-vpcd
   h07-split-int-vpcd
   import-cycle-vpcd install-exception-status-vpcd interface-only-library-vpcd
   invokespecial-vpcd
-  jsr-reject-vpcd key-confusion-vpcd object-deletion-vpcd pqc-sio-vpcd
+  jsr-reject-vpcd key-confusion-vpcd object-deletion-vpcd pqc-sio-vpcd fndsa-malformed-sk-vpcd
   resource02-crypto-leaks-vpcd return-type-vpcd rmi-arrays-vpcd
   rmi-external-link-vpcd rmi-subclass-vpcd rtk03-vpcd same-cap-library-static-vpcd
-  scp03-failure-vpcd
+  scp03-failure-vpcd scp03-extended-vpcd
   scp03-rate-limit-vpcd scratch-alloc-vpcd selftest-vpcd sio-cleanup-vpcd
   sio-cross-aid-vpcd static-offset-vpcd vpcd-persistence
   exception-field-vpcd execution-budget-vpcd nested-faults-vpcd
@@ -106,7 +106,11 @@ physical_security=(
 )
 # Security physical runners left out of the tier: scp03-rate-limit permanently locks
 # card management, and rmi-arrays needs the JCAlgTest applet already installed.
-physical_manual=( scp03-rate-limit-physical rmi-arrays-physical )
+# gppro-physical (GPPro lifecycle), pqc-pcsc (PQC probe vectors) and
+# sd-reconnect-physical (SSD persistence across reflash reboots) take their
+# own reader or chip ID arguments, not --reader.
+physical_manual=( scp03-rate-limit-physical rmi-arrays-physical gppro-physical pqc-pcsc
+  sd-reconnect-physical )
 # Physical runners of CCID, GP paging, capacity, wear or long operations.
 physical_not_security=(
   ccid-progress-physical ccid-progress-physical.py filesystem-capacity-physical

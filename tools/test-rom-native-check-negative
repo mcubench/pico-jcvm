@@ -309,6 +309,19 @@ except ValueError as error:
     rejected = "not runtime_RuntimeBridge_copyPrimitiveArrayRangeAtomic" in str(error)
 failures += not rejected
 print(f"TEST:{'PASS' if rejected else 'FAIL'} dispatch case calls another native (review D6)")
+# The OneShot receiver check is allowed only in OneShot cases.
+call = header.index("runtime_RuntimeBridge_copyPrimitiveArrayRangeAtomic(param_00")
+line_start = header.rindex("\n", 0, call) + 1
+forged = (header[:line_start]
+          + "      runtime_RuntimeBridge_oneShotDelegate(stack.get_Pushed_Reference(5));\n"
+          + header[line_start:])
+try:
+    native_table(forged, metadata)
+    rejected = False
+except ValueError as error:
+    rejected = "'runtime_RuntimeBridge_oneShotDelegate', 'runtime_RuntimeBridge_copyPrimitiveArrayRangeAtomic'" in str(error)
+failures += not rejected
+print(f"TEST:{'PASS' if rejected else 'FAIL'} OneShot receiver check outside a OneShot case")
 overload = dict(table)
 package_index, signature, name = overload[0]
 overload[0] = (package_index, signature,
@@ -318,7 +331,7 @@ ok = any("calls RuntimeBridge.copyPrimitiveArrayRangeAtomic(Ljavacard.framework.
          for x in errors)
 failures += not ok
 print(f"TEST:{'PASS' if ok else 'FAIL'} same-name overload with another descriptor (review D6) errors={len(errors)}")
-cases += [None, None]
+cases += [None, None, None]
 
 for name, data, check in rom_cases:
     if data is None:

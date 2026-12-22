@@ -16,7 +16,7 @@ and [SPEC build modes](../SPEC.md#5-builds-identity-and-evidence).
 Give the ARM and PC wrappers the same public switch names. Use affirmative CMake target definitions for enabled options and leave them undefined when disabled. Keep `PC_VERSION` for platform selection. Keep `pico_jcvm_smoke`, the PC simulator, and host test harnesses in their existing separate targets. A normal ARM image has all three switches OFF and object deletion ON. Derive provenance from effective build definitions. Any enabled development switch or disabled object deletion makes an ARM build diagnostic. On ARM, test hooks arm one recoverable reclaim allocation failure every fourth eligible pass. `CHOUPI_SERIAL_WAIT_MS` configures the optional wait within that class.
 
 `CHOUPI_SELFTEST_FAIL_MASK` selects boot KAT faults by decimal bit mask
-(AES 1, SHA-256 2, RNG 4, RSA 8, EC 16). For ARM, set it when running
+(AES 1, SHA-256 2, RNG 4, RSA 8, EC 16, FN-DSA 32). For ARM, set it when running
 `tools/build arm` with `CHOUPI_ENABLE_TEST_HOOKS=ON`. The build provenance
 records the mask. For PC, set it in the emulator process environment after
 building with hooks. Stage the factory probe on healthy firmware before

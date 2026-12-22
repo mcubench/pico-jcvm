@@ -4,6 +4,8 @@
 #include <cstddef>
 #include <cstdint>
 
+#include "short_apdu.hpp"
+
 class Scp03Session {
 public:
   // Key source of a session: the ISD keyset record, or the keyset record of
@@ -51,10 +53,39 @@ public:
                   size_t data_length, uint8_t *response,
                   size_t response_capacity, size_t &response_length) noexcept;
 
+  // GP-02 (user decision 2026-11-30): every key loading (PUT KEY of an SCP03
+  // keyset or of a DAP verification key) needs an open session with
+  // C-DECRYPTION. 9000 when allowed, otherwise 6982.
+  uint16_t keyLoadingStatus() const noexcept {
+    return active_ && (security_level_ & 0x02) != 0 ? 0x9000 : 0x6982;
+  }
+
+  // Apply R-MAC / R-ENC now, before the response is segmented into 61xx
+  // pieces (GET RESPONSE then returns the protected bytes unchanged). No-op
+  // without R-MAC or without a pending command; wrapResponse() afterwards
+  // does nothing for this command.
+  // Returns true when the response is now protected.
+  bool wrapResponseBeforeSegmenting(uint8_t *response, size_t &response_length,
+                                    size_t response_capacity) noexcept {
+    if (!active_ || (security_level_ & 0x10) == 0 || !wrap_pending_) {
+      return false;
+    }
+    wrapResponse(response, response_length, response_capacity);
+    return true;
+  }
+
   // Key version of the stored keyset; 0 means the default test keys.
   static uint8_t keyVersion(int8_t domain_slot = kIsdDomain) noexcept;
 
   int8_t domainSlot() const noexcept { return domain_slot_; }
+
+  // Changes with every successful EXTERNAL AUTHENTICATE. Card-manager work
+  // that spans commands (INSTALL [for load] then LOAD) is bound to the
+  // session that started it (v0.4.1 review I-05).
+  uint32_t sessionSerial() const noexcept { return session_serial_; }
+
+  // The pending response chain already carries this command's protection.
+  void discardPendingWrap() noexcept { wrap_pending_ = false; }
 
   bool active() const noexcept { return active_; }
 
@@ -78,9 +109,12 @@ private:
   uint8_t session_rmac_key_[16]{};
   uint8_t chaining_value_[16]{};
   uint8_t encryption_counter_[16]{};
-  uint8_t command_data_[240]{}; // pico_jcvm::kMaxExtendedApduData
+  // Decrypted command data: a whole extended command body (F-02, v0.4.1
+  // review). The ciphertext is at most kMaxExtendedApduData - 8 MAC bytes.
+  uint8_t command_data_[pico_jcvm::kMaxExtendedApduData]{};
   bool auth_blocked_ = false;
   int8_t domain_slot_ = kIsdDomain;
+  uint32_t session_serial_ = 0;
 
   bool loadDomainKeyset(uint8_t keyset[49]) const noexcept;
   uint16_t domainAuthFailures() const noexcept;

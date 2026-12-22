@@ -10,7 +10,6 @@
 #include <vector>
 
 namespace jcvm {
-namespace selftest { bool runAesSelfTest() { return aesKat(); } }
 int cipherAesCbc(bool encrypt, std::vector<unsigned char> &key,
                  std::vector<unsigned char> &iv,
                  const std::vector<unsigned char> &input,

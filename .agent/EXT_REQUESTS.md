@@ -359,3 +359,85 @@ If the watcher fails, return `reconnect-transcript.txt`, the partial CSV if
 present, and whether the LED pulsed during a full 10-second period after the
 failure. Keep the token plugged in until those observations are recorded.
 If every replug passes, return the transcript and complete timing CSV.
+
+## WIN-V041-20261220 — run the v0.4.1 Windows campaign and feature checks
+
+Created 2026-12-20. Normal ARM `max_crypto` image from `08f1337e` (FN-DSA, GP
+DAP/SSD, extended card-manager APDUs, foreign-root fix). Package:
+`build/external-test/pico-jcvm-max_crypto-arm-pico2-08f1337e_20261220.zip`,
+SHA-256 `7eb42e99…9c8b`; firmware UF2 SHA-256 `c7e0ee88…a873`, empty-card UF2
+SHA-256 `9e0ad5e3…a575` (`NO_DEBUG_TRACES:PASS`). Follow the `README.md` inside the
+package and use a Pico 2 that is the only smart-card reader.
+
+1. Campaign: `run-all.ps1` (`pqc`, `pqcperf`, `jcmathlib`, reconnect timings,
+   `symmetric`, `all`) and the focused `-Modes delete,reconnect`.
+2. Feature checks: `run-features.ps1` (Java 17+ for `ssd-dap` and `fndsa`):
+   `ext-apdu` (extended SCP03 commands through the Windows reader stack, 7 checks),
+   `ssd-dap` (SSD, DAP key, signed and refused loads, 30 checks), `fndsa` (333
+   FN-DSA vectors). Pass criteria are in the README. If `ext-apdu` fails with a
+   transmit error instead of a status word, report the message: it means the
+   Windows reader stack does not pass extended APDUs.
+
+Closure: return the result ZIPs. An agent runs `tools/check-windows-results.py`
+on the campaign ZIP and records every `CHECK:` line, reader name, chip ID and
+hashes in `progress.md`; the `features_*.zip` is read for `FEATURE:` lines.
+The Java checks passed from the unpacked package on Linux against F42D
+(`PicoFeatureChecks` 7/30/333, 0 failing); `run-features.ps1` itself has not
+been executed (no PowerShell on the build host). Power removal and the jc305
+comparison are not part of this request.
+
+Progress 2026-12-20 16:12 CET: the feature checks (`run-features.ps1`) were run on chip `4CDA5BC1B136E46A` and passed (ext-apdu 7/7, ssd-dap 30/30, fndsa 333/333; `build/external-test/pico-jcvm-max_crypto-arm-pico2-08f1337e_20261220/results/features_20261220_160927.zip`, recorded in progress.md). Still open for this request: the `run-all.ps1` campaign and `check-windows-results.py` on its ZIP.
+
+## GP-CLR-20261220 and GP-SUITE-20261220 — 2026-12-20 16:12 CET
+
+GPPro 26.06.04 sends EXTERNAL AUTHENTICATE P1=00 for --mode clr. The card
+returns 6982. Successful management at that level conflicts with GP-02
+(minimum C-MAC, C-DECRYPTION for key loading). No firmware change.
+See [the investigation](../docs/plan_gp_testing_20261220.md).
+
+Windows GP completed 69/69. See progress step `20261220-1837-windows-gp`.
+
+## DR10-PROFILE-20261221 — nested settlement and legacy promotion
+
+Created 2026-12-21 10:25 CET. Supply a disposable token fixture for the
+foreign instance array publication and injected failure from
+`20261213-3100-dr10-nested-settle`, plus a pre-migration store with the
+foreign wrapper in a legacy Object[] from `20261213-3150-dr10-legacy-foreign`.
+Use the unit states in tests/unit/persistent_transaction as controls. Return
+a reproducible way to drive each state from an APDU, or a profiling harness
+for the internal calls. Capture separate CHOUPI:FS_APDU sync_bytes and
+journal_bytes for publication, failure and promotion with the exact reader,
+profile, mode and image hash. Keep the original legacy store unchanged.
+
+## WIN-FNDSA-20261221 — rerun the bounded feature path
+
+Created 2026-12-21 10:39 CET. Use the normal max_crypto Windows package
+`build/external-test/pico-jcvm-max_crypto-arm-pico2-450bd159_20261221.zip`
+(SHA-256 `22bdb166ef09cd8acd629b698d245abb7ee32a39125500f2ef5211fc5cab1601`).
+On a dedicated disposable Windows token (the script flashes an empty card),
+use Java 17+ and run `powershell -NoProfile -File .\run-features.ps1 -Modes fndsa`.
+Return the results/features_*.zip, package SHA-256, reader and chip ID.
+Expect all 333 vectors, zero failures, normal exit and probe removal.
+Report any timeout with the child log. The December 20 run predates the
+bounded runner and exact-count check.
+
+## WIN-V041-CAND-20261222 — Windows GP suite and feature checks on the v0.4.1 candidate
+
+Created 2026-12-22. Supersedes WIN-FNDSA-20261221 (the `450bd159` package
+predates the review fixes). Candidate: `47192cc2` (user decision for review
+M-3), normal `max_crypto`. Package
+`build/external-test/pico-jcvm-max_crypto-arm-pico2-47192cc2_20261222.zip`
+(SHA-256 `3c4bdceaec124dca4db793b702835b2204da374f028df957f6ee6bd4ca801850`),
+empty-card UF2 `d8a12123331cfd54edf1bfabe78ae18d01c55a9ed0a7cec6a1b1f33379bd0a0e`.
+Use a dedicated disposable token; every run flashes the empty card. Java 17+.
+
+1. `powershell -NoProfile -ExecutionPolicy Bypass -File .\run-features.ps1 -Modes gp`:
+   every GP suite row passes, none fail; DF7E boot count stays 1.
+2. `powershell -NoProfile -ExecutionPolicy Bypass -File .\run-features.ps1`
+   (`ext-apdu`, `fndsa`, `ssd-dap`): ext-apdu 7/7, `fndsa`
+   `APDU:SUMMARY pass=471 fail=0` (333 pinned vectors plus 138 malformed
+   private-key imports, v0.4.1 review F-01), ssd-dap 30/30.
+
+The `run-all.ps1` JCAlgTest campaign is not required (user decision
+2026-12-20). Return both `results\features_*.zip`, the package SHA-256,
+reader name and chip ID. Not yet run on Linux with this exact UF2.

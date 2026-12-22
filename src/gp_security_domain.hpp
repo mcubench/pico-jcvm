@@ -3,9 +3,13 @@
 
 // Supplementary Security Domain registry over the card's record store. One
 // fs record per SD (`02 FE 'G' 'P' 'S' 'D' <slot>`), always rewritten whole
-// with fs_write_committed, so AID, privileges, lifecycle, SCP03 keyset, the
-// failed-authentication counter and the DAP key stay consistent across a tear
-// without any journal (AGENTS persistence rules, SPEC INV-14).
+// with fs_write_committed, so AID, privileges, lifecycle, SCP03 keyset and
+// the DAP key stay consistent across a tear without any journal (AGENTS
+// persistence rules, SPEC INV-14). The failed-authentication counter, written
+// twice per EXTERNAL AUTHENTICATE, has its own 1-byte record
+// (`02 FE 'G' 'P' 'S' 'C' <slot>`, v0.4.1 review I-06) like the ISD's; it
+// needs no group atomicity with the SD record. The record's own counter field
+// is read only while no counter record exists (cards from before the split).
 //
 // Header-only and inline: the unit tests include it with in-memory fs stubs.
 
@@ -14,6 +18,7 @@
 #include <cstring>
 
 #include "ffi.h"
+#include "sensitive_buffer.hpp"
 #include "gp_dap.hpp"
 #include "gp_registry.hpp"
 #include "vm_filesystem.h"
@@ -43,6 +48,7 @@ inline SdLookup sd_load_slot(uint8_t slot, SecurityDomainRecord &record) noexcep
   const uint8_t status = fs_length(tag.bytes, sizeof(tag.bytes), &length);
   if (status == FS_STATUS_NO_SUCH_TAG) return SdLookup::Absent;
   uint8_t raw[kSdRecordLength];
+  jcvm::SensitiveBytesGuard raw_wipe(raw, sizeof(raw));
   if (status != FS_STATUS_OK || length != sizeof(raw) ||
       fs_read(tag.bytes, sizeof(tag.bytes), raw, sizeof(raw)) != FS_STATUS_OK ||
       !sd_record_decode(raw, sizeof(raw), record)) {
@@ -52,12 +58,60 @@ inline SdLookup sd_load_slot(uint8_t slot, SecurityDomainRecord &record) noexcep
   return SdLookup::Found;
 }
 
+struct SdCounterTag {
+  uint8_t bytes[7];
+};
+inline SdCounterTag sd_counter_tag(uint8_t slot) noexcept {
+  return {{0x02, 0xfe, 'G', 'P', 'S', 'C', slot}};
+}
+
+// The slot's failed-authentication count; false (treat as locked) on a fault.
+// `legacy` is the SD record's own field, used only without a counter record.
+inline bool sd_load_auth_failures(uint8_t slot, uint8_t legacy,
+                                  uint16_t &failures) noexcept {
+  if (slot >= kMaxSecurityDomains) return false;
+  const SdCounterTag tag = sd_counter_tag(slot);
+  uint32_t length = 0;
+  const uint8_t status = fs_length(tag.bytes, sizeof(tag.bytes), &length);
+  if (status == FS_STATUS_NO_SUCH_TAG) {
+    failures = legacy;
+    return true;
+  }
+  uint8_t value = 0;
+  if (status != FS_STATUS_OK || length != 1 ||
+      fs_read(tag.bytes, sizeof(tag.bytes), &value, 1) != FS_STATUS_OK) {
+    return false;
+  }
+  failures = value;
+  return true;
+}
+
+// Durable before return (SEC_INV_022).
+inline bool sd_store_auth_failures(uint8_t slot, uint8_t count) noexcept {
+  if (slot >= kMaxSecurityDomains) return false;
+  const SdCounterTag tag = sd_counter_tag(slot);
+  return fs_write(tag.bytes, sizeof(tag.bytes), &count, 1) == FS_STATUS_OK &&
+         fs_commit_tag(tag.bytes, sizeof(tag.bytes)) == FS_STATUS_OK;
+}
+
+// Removes the slot's counter record if there is one.
+inline bool sd_erase_auth_failures(uint8_t slot) noexcept {
+  const SdCounterTag tag = sd_counter_tag(slot);
+  uint32_t length = 0;
+  const uint8_t status = fs_length(tag.bytes, sizeof(tag.bytes), &length);
+  if (status == FS_STATUS_NO_SUCH_TAG) return true;
+  return fs_erase(tag.bytes, sizeof(tag.bytes)) == FS_STATUS_OK &&
+         fs_commit_tag(tag.bytes, sizeof(tag.bytes)) == FS_STATUS_OK;
+}
+
 // Committed before return. `fs_write_committed` restores the old image in
 // place on a failed commit; the scratch buffer holds it.
 inline uint8_t sd_store_slot_status(uint8_t slot,
                                     const SecurityDomainRecord &record) noexcept {
   uint8_t raw[kSdRecordLength];
+  jcvm::SensitiveBytesGuard raw_wipe(raw, sizeof(raw));
   uint8_t scratch[kSdRecordLength];
+  jcvm::SensitiveBytesGuard scratch_wipe(scratch, sizeof(scratch));
   sd_record_encode(record, raw);
   const SdTag tag = sd_tag(slot);
   return fs_write_committed(tag.bytes, sizeof(tag.bytes), raw, sizeof(raw),
@@ -79,6 +133,36 @@ inline SdLookup sd_find(const uint8_t *aid, uint8_t aid_length, uint8_t &slot,
     SecurityDomainRecord candidate;
     const SdLookup lookup = sd_load_slot(index, candidate);
     if (lookup == SdLookup::Fault) return SdLookup::Fault;
+    if (lookup == SdLookup::Found && result == SdLookup::Absent &&
+        candidate.aid_length == aid_length &&
+        std::memcmp(candidate.aid, aid, aid_length) == 0) {
+      slot = index;
+      record = candidate;
+      result = SdLookup::Found;
+    }
+  }
+  return result;
+}
+
+// Like sd_find, but a damaged record only hides itself: the readable slots
+// are still searched, and `fault` reports whether any slot could not be
+// decoded (v0.4.1 review F-05). For card management of other objects
+// (SELECT, DELETE, AID checks of new applets) one damaged record must not
+// block the whole card. Whatever depends on every SD (LOAD under Mandated
+// DAP, creating an SD) keeps using sd_find / sd_any_mandated_dap and fails
+// closed. The damaged record itself is never modified (INV-14).
+inline SdLookup sd_find_readable(const uint8_t *aid, uint8_t aid_length,
+                                 uint8_t &slot, SecurityDomainRecord &record,
+                                 bool &fault) noexcept {
+  fault = false;
+  SdLookup result = SdLookup::Absent;
+  for (uint8_t index = 0; index < kMaxSecurityDomains; ++index) {
+    SecurityDomainRecord candidate;
+    const SdLookup lookup = sd_load_slot(index, candidate);
+    if (lookup == SdLookup::Fault) {
+      fault = true;
+      continue;
+    }
     if (lookup == SdLookup::Found && result == SdLookup::Absent &&
         candidate.aid_length == aid_length &&
         std::memcmp(candidate.aid, aid, aid_length) == 0) {
@@ -128,22 +212,36 @@ inline uint16_t sd_create(const uint8_t *aid, uint8_t aid_length,
   record.lifecycle = kSdSelectable;
   for (size_t offset = 1; offset < kSdKeysetLength; offset += 16)
     std::memcpy(record.keyset + offset, kSdDefaultKey, 16);
+  // A counter left by a deleted SD (delete torn before its erase) must not
+  // carry over; cleared before the record exists, so a tear here leaves no SD.
+  if (!sd_erase_auth_failures(static_cast<uint8_t>(free_slot))) return 0x6581;
   const uint8_t status = sd_store_slot_status(static_cast<uint8_t>(free_slot), record);
   return status == FS_STATUS_OK ? 0x9000 : sd_store_status_word(status);
 }
 
-// 9000, 6A88 (no such SD), 6581.
+// 9000, 6A88 (no such SD), 6985 (Mandated DAP), 6581.
+// A Supplementary Security Domain with the Mandated DAP Verification
+// privilege cannot be deleted: deleting it would drop the DAP requirement for
+// every later load (user decision 2026-12-20, v0.4.1 review F-06).
 inline uint16_t sd_delete(const uint8_t *aid, uint8_t aid_length) noexcept {
   uint8_t slot = 0;
   SecurityDomainRecord record;
-  const SdLookup lookup = sd_find(aid, aid_length, slot, record);
-  if (lookup == SdLookup::Absent) return 0x6a88;
+  bool fault = false;
+  const SdLookup lookup = sd_find_readable(aid, aid_length, slot, record, fault);
+  if (lookup == SdLookup::Absent) return fault ? 0x6581 : 0x6a88;
   if (lookup == SdLookup::Fault) return 0x6581;
+  if (sd_is_mandated_dap(record.privileges)) return 0x6985;
   const SdTag tag = sd_tag(slot);
-  if (fs_erase(tag.bytes, sizeof(tag.bytes)) != FS_STATUS_OK ||
-      fs_commit_tag(tag.bytes, sizeof(tag.bytes)) != FS_STATUS_OK) {
+  uint8_t previous[kSdRecordLength];
+  jcvm::SensitiveBytesGuard wipe(previous, sizeof(previous));
+  sd_record_encode(record, previous);
+  if (fs_erase_committed(tag.bytes, sizeof(tag.bytes), previous,
+                         sizeof(previous)) != FS_STATUS_OK) {
     return 0x6581;
   }
+  // The SD is gone; a counter left by a failure here is cleared by the next
+  // sd_create of this slot.
+  (void)sd_erase_auth_failures(slot);
   return 0x9000;
 }
 
@@ -180,7 +278,7 @@ inline uint16_t sd_listing_page(const AidSearch &search, uint16_t start,
   for (uint8_t slot = 0; slot < kMaxSecurityDomains; ++slot) {
     SecurityDomainRecord sd;
     const SdLookup lookup = sd_load_slot(slot, sd);
-    if (lookup == SdLookup::Fault) return 0x6f00;
+    // A damaged record cannot be listed; it must not hide the rest (F-05).
     if (lookup != SdLookup::Found ||
         !aid_matches_search(search, sd.aid, sd.aid_length)) {
       continue;
@@ -195,7 +293,6 @@ inline uint16_t sd_listing_page(const AidSearch &search, uint16_t start,
       for (++slot; slot < kMaxSecurityDomains; ++slot) {
         SecurityDomainRecord rest;
         const SdLookup later = sd_load_slot(slot, rest);
-        if (later == SdLookup::Fault) return 0x6f00;
         if (later == SdLookup::Found &&
             aid_matches_search(search, rest.aid, rest.aid_length))
           ++matches;

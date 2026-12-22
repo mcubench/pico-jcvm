@@ -112,7 +112,7 @@ rules. Requirements document `INV-NN` maps to `SEC_INV_0NN`. Use the
 ## Test CAP selection
 
 - Development on the physical tokens in this repo uses the JCAlgTest 1.8.5
-  jc305 CAP (`AlgTest_v1.8.5_jc305.cap`, fixture `jcalgtest.cap.1.8.5`).
+  jc305 CAP (`AlgTest_v1.8.5_jc305.cap`, fixture `jcalgtest.cap`).
 - PQC extensions are tested with the 1.8.6 jc32 CAP
   (`AlgTest_v1.8.6_jc32.cap`, fixture `jcalgtest.cap.1.8.6-jc32`).
 - External Windows packages install `applet-jc32.cap` in every mode, including

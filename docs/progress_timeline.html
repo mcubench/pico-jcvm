@@ -150,9 +150,9 @@ h1 { margin: 0; font-size: clamp(2.1rem, 5vw, 4rem); line-height: 1.03; letter-s
 <script type="text/plain" id="embedded-report">
 # Pico 2 JCVM development progress
 
-**2026-10-09 to 2026-12-18 · 71 calendar days · 4,662 Git commits.**
+**2026-10-09 to 2026-12-21 · 74 calendar days · 4,740 Git commits.**
 
-Commit mix by primary category is 609 implementation, 247 fix, 293 debugging, 752 testing, 2,564 documentation, 197 maintenance. The progress log contains 1,976 unique task records with recorded minutes and 1,319 with no usable duration. The validation log identifies 780 simulator and 653 local physical-token test records. A record can appear in both testing totals.
+Commit mix by primary category is 623 implementation, 252 fix, 294 debugging, 770 testing, 2,598 documentation, 203 maintenance. The progress log contains 1,999 unique task records with recorded minutes and 1,363 with no usable duration. The validation log identifies 788 simulator and 661 local physical-token test records. A record can appear in both testing totals.
 
 ## Milestones
 
@@ -255,7 +255,10 @@ Stack the six categories and use Total in the tooltip. Use Month start for dashe
 | 2026-12-15 |  | 80 | 10 | 1 | 1 | 18 | 47 | 3 |
 | 2026-12-16 |  | 23 | 0 | 1 | 0 | 1 | 21 | 0 |
 | 2026-12-17 |  | 5 | 0 | 1 | 0 | 1 | 3 | 0 |
-| 2026-12-18 |  | 2 | 0 | 0 | 0 | 2 | 0 | 0 |
+| 2026-12-18 |  | 16 | 2 | 0 | 1 | 5 | 6 | 2 |
+| 2026-12-19 |  | 31 | 4 | 0 | 0 | 2 | 23 | 2 |
+| 2026-12-20 |  | 8 | 2 | 0 | 0 | 3 | 3 | 0 |
+| 2026-12-21 |  | 25 | 6 | 5 | 0 | 10 | 2 | 2 |
 
 ## Daily work and local testing
 
@@ -333,7 +336,10 @@ Dates use the progress heading. Minutes sum recorded task durations, including h
 | 2026-12-15 | 1 | 0 | 1 |  | 0 | 0 |
 | 2026-12-16 | 22 | 8 | 14 | 52 | 0 | 4 |
 | 2026-12-17 | 4 | 1 | 3 | 4 | 0 | 0 |
-| 2026-12-18 | 2 | 0 | 2 |  | 2 | 2 |
+| 2026-12-18 | 15 | 6 | 9 | 168 | 6 | 4 |
+| 2026-12-19 | 21 | 15 | 6 | 73 | 1 | 1 |
+| 2026-12-20 | 16 | 1 | 15 | 8 | 1 | 2 |
+| 2026-12-21 | 17 | 1 | 16 | 25 | 2 | 3 |
 
 ## Model periods
 
@@ -355,25 +361,31 @@ Use one lane for the shared Claude + GPT label and separate version lanes within
 | 2026-11-23 | 2026-12-02 | Claude | Claude Opus 5.5 | Logged | 275 |
 | 2026-12-08 | 2026-12-12 | Claude | Claude Opus 5.5 | Logged | 208 |
 | 2026-12-15 | 2026-12-15 | Claude | Claude Opus 5.5 | Logged | 1 |
-| 2026-11-11 | 2026-11-15 | GPT | GPT-6 | Logged | 198 |
-| 2026-11-17 | 2026-11-18 | GPT | GPT-6 | Logged | 34 |
+| 2026-12-18 | 2026-12-21 | Claude | Claude Opus 5.5 | Logged | 24 |
+| 2026-11-11 | 2026-11-12 | GPT | GPT-6 | Logged | 70 |
+| 2026-11-14 | 2026-11-15 | GPT | GPT-6 | Logged | 54 |
 | 2026-11-21 | 2026-11-24 | GPT | GPT-6 | Logged | 62 |
 | 2026-11-26 | 2026-11-29 | GPT | GPT-6 | Logged | 99 |
 | 2026-12-01 | 2026-12-05 | GPT | GPT-6 | Logged | 330 |
-| 2026-12-08 | 2026-12-13 | GPT | GPT-6 | Logged | 159 |
-| 2026-12-16 | 2026-12-17 | GPT | GPT-6 | Logged | 14 |
-| 2026-11-12 | 2026-11-12 | GPT | GPT-6.1 | Logged | 45 |
+| 2026-12-08 | 2026-12-09 | GPT | GPT-6 | Logged | 2 |
+| 2026-12-11 | 2026-12-13 | GPT | GPT-6 | Logged | 148 |
+| 2026-12-16 | 2026-12-21 | GPT | GPT-6 | Logged | 50 |
+| 2026-11-12 | 2026-11-14 | GPT | GPT-6 (Codex) | Logged | 74 |
+| 2026-11-17 | 2026-11-18 | GPT | GPT-6 (Codex) | Logged | 34 |
+| 2026-12-10 | 2026-12-10 | GPT | GPT-6 (Codex) | Logged | 3 |
+| 2026-12-12 | 2026-12-12 | GPT | GPT-6 (Codex) | Logged | 6 |
+| 2026-11-12 | 2026-11-12 | GPT | GPT-6.1 (Codex) | Logged | 45 |
 | 2026-11-12 | 2026-11-12 | GPT | GPT-6.1-sol | Logged | 2 |
 | 2026-11-14 | 2026-11-17 | GPT | GPT-6.1-sol | Logged | 59 |
 | 2026-11-17 | 2026-11-17 | Claude | Claude Sonnet 5.5 | Logged | 30 |
 | 2026-11-23 | 2026-11-24 | Claude | Claude Sonnet 5.5 | Logged | 4 |
 | 2026-12-06 | 2026-12-09 | Claude | Claude Sonnet 5.5 | Logged | 33 |
-| 2026-12-13 | 2026-12-18 | Claude | Claude Sonnet 5.5 | Logged | 215 |
+| 2026-12-13 | 2026-12-20 | Claude | Claude Sonnet 5.5 | Logged | 226 |
 | 2026-11-30 | 2026-11-30 | GPT | GPT-6.2 | Logged | 10 |
 | 2026-12-04 | 2026-12-04 | Unknown | Unknown | Unknown | 1 |
 | 2026-12-06 | 2026-12-06 | Open-weight | Kimi-k3 | Review document | 1 |
-| 2026-12-08 | 2026-12-09 | Open-weight | Kimi-k3 | Logged | 4 |
-| 2026-12-12 | 2026-12-13 | Open-weight | Kimi-k3 | Logged | 98 |
+| 2026-12-08 | 2026-12-09 | Open-weight | Kimi | Logged | 4 |
+| 2026-12-12 | 2026-12-13 | Open-weight | Kimi | Logged | 98 |
 | 2026-12-15 | 2026-12-15 | Claude | Claude Mythos 5.2 | Review document | 1 |
 | 2026-12-16 | 2026-12-16 | Claude | Claude Mythos 5.2 | Logged | 1 |
 
@@ -426,13 +438,15 @@ Use one lane for the shared Claude + GPT label and separate version lanes within
 | 2026-11-10 | Claude | Claude Opus 5.5 | Logged | 1 |
 | 2026-11-10 | GPT | GPT-5.6-Luna | Inferred | 21 |
 | 2026-11-11 | GPT | GPT-6 | Logged | 58 |
-| 2026-11-12 | GPT | GPT-6 | Logged | 22 |
-| 2026-11-12 | GPT | GPT-6.1 | Logged | 45 |
+| 2026-11-12 | GPT | GPT-6 | Logged | 12 |
+| 2026-11-12 | GPT | GPT-6 (Codex) | Logged | 10 |
+| 2026-11-12 | GPT | GPT-6.1 (Codex) | Logged | 45 |
 | 2026-11-12 | GPT | GPT-6.1-sol | Logged | 2 |
 | 2026-11-13 | Claude | Claude Opus 5.5 | Logged | 2 |
-| 2026-11-13 | GPT | GPT-6 | Logged | 39 |
+| 2026-11-13 | GPT | GPT-6 (Codex) | Logged | 39 |
 | 2026-11-14 | Claude | Claude Opus 5.5 | Logged | 10 |
-| 2026-11-14 | GPT | GPT-6 | Logged | 41 |
+| 2026-11-14 | GPT | GPT-6 | Logged | 16 |
+| 2026-11-14 | GPT | GPT-6 (Codex) | Logged | 25 |
 | 2026-11-14 | GPT | GPT-6.1-sol | Logged | 5 |
 | 2026-11-15 | Claude | Claude Opus 5.5 | Logged | 2 |
 | 2026-11-15 | GPT | GPT-6 | Logged | 38 |
@@ -440,10 +454,10 @@ Use one lane for the shared Claude + GPT label and separate version lanes within
 | 2026-11-16 | GPT | GPT-6.1-sol | Logged | 4 |
 | 2026-11-17 | Claude | Claude Opus 5.5 | Logged | 7 |
 | 2026-11-17 | Claude | Claude Sonnet 5.5 | Logged | 30 |
-| 2026-11-17 | GPT | GPT-6 | Logged | 1 |
+| 2026-11-17 | GPT | GPT-6 (Codex) | Logged | 1 |
 | 2026-11-17 | GPT | GPT-6.1-sol | Logged | 43 |
 | 2026-11-18 | Claude | Claude Opus 5.5 | Logged | 33 |
-| 2026-11-18 | GPT | GPT-6 | Logged | 33 |
+| 2026-11-18 | GPT | GPT-6 (Codex) | Logged | 33 |
 | 2026-11-19 | Claude | Claude Opus 5.5 | Logged | 22 |
 | 2026-11-20 | Claude | Claude Opus 5.5 | Logged | 33 |
 | 2026-11-21 | Claude | Claude Opus 5.5 | Logged | 19 |
@@ -480,21 +494,22 @@ Use one lane for the shared Claude + GPT label and separate version lanes within
 | 2026-12-08 | Claude | Claude Opus 5.5 | Logged | 3 |
 | 2026-12-08 | Claude | Claude Sonnet 5.5 | Logged | 9 |
 | 2026-12-08 | GPT | GPT-6 | Logged | 1 |
-| 2026-12-08 | Open-weight | Kimi-k3 | Logged | 2 |
+| 2026-12-08 | Open-weight | Kimi | Logged | 2 |
 | 2026-12-09 | Claude | Claude Opus 5.5 | Logged | 9 |
 | 2026-12-09 | Claude | Claude Sonnet 5.5 | Logged | 2 |
 | 2026-12-09 | GPT | GPT-6 | Logged | 1 |
-| 2026-12-09 | Open-weight | Kimi-k3 | Logged | 2 |
+| 2026-12-09 | Open-weight | Kimi | Logged | 2 |
 | 2026-12-10 | Claude | Claude Opus 5.5 | Logged | 58 |
-| 2026-12-10 | GPT | GPT-6 | Logged | 3 |
+| 2026-12-10 | GPT | GPT-6 (Codex) | Logged | 3 |
 | 2026-12-11 | Claude | Claude Opus 5.5 | Logged | 66 |
 | 2026-12-11 | GPT | GPT-6 | Logged | 50 |
 | 2026-12-12 | Claude | Claude Opus 5.5 | Logged | 72 |
-| 2026-12-12 | GPT | GPT-6 | Logged | 58 |
-| 2026-12-12 | Open-weight | Kimi-k3 | Logged | 21 |
+| 2026-12-12 | GPT | GPT-6 | Logged | 52 |
+| 2026-12-12 | GPT | GPT-6 (Codex) | Logged | 6 |
+| 2026-12-12 | Open-weight | Kimi | Logged | 21 |
 | 2026-12-13 | Claude | Claude Sonnet 5.5 | Logged | 53 |
 | 2026-12-13 | GPT | GPT-6 | Logged | 46 |
-| 2026-12-13 | Open-weight | Kimi-k3 | Logged | 77 |
+| 2026-12-13 | Open-weight | Kimi | Logged | 77 |
 | 2026-12-14 | Claude | Claude Sonnet 5.5 | Logged | 88 |
 | 2026-12-15 | Claude | Claude Mythos 5.2 | Review document | 1 |
 | 2026-12-15 | Claude | Claude Opus 5.5 | Logged | 1 |
@@ -504,13 +519,24 @@ Use one lane for the shared Claude + GPT label and separate version lanes within
 | 2026-12-16 | GPT | GPT-6 | Logged | 13 |
 | 2026-12-17 | Claude | Claude Sonnet 5.5 | Logged | 3 |
 | 2026-12-17 | GPT | GPT-6 | Logged | 1 |
-| 2026-12-18 | Claude | Claude Sonnet 5.5 | Logged | 2 |
+| 2026-12-18 | Claude | Claude Opus 5.5 | Logged | 9 |
+| 2026-12-18 | Claude | Claude Sonnet 5.5 | Logged | 3 |
+| 2026-12-18 | GPT | GPT-6 | Logged | 3 |
+| 2026-12-19 | Claude | Claude Opus 5.5 | Logged | 5 |
+| 2026-12-19 | Claude | Claude Sonnet 5.5 | Logged | 6 |
+| 2026-12-19 | GPT | GPT-6 | Logged | 14 |
+| 2026-12-20 | Claude | Claude Opus 5.5 | Logged | 8 |
+| 2026-12-20 | Claude | Claude Sonnet 5.5 | Logged | 4 |
+| 2026-12-20 | GPT | GPT-6 | Logged | 4 |
+| 2026-12-21 | Claude | Claude Opus 5.5 | Logged | 2 |
+| 2026-12-21 | GPT | GPT-6 | Logged | 15 |
 
 ## Model metadata conflicts
 
 | Date | Step | Commit | Progress label | Commit label |
 | --- | --- | --- | --- | --- |
-| 2026-12-13 | 20261213-0700-basic-service-receive-results | 165f12cf4c66 | GPT-6 | Kimi-k3 |
+| 2026-12-13 | 20261213-0700-basic-service-receive-results | 165f12cf4c66 | GPT-6 | Kimi |
+| 2026-12-20 | 20261220-1841-v041-evidence-rollup | 0944c2273e58 | Claude Sonnet 5.5, GPT-6 | Claude Sonnet 5.5 |
 
 ## Provisional worktree entries
 
@@ -523,20 +549,20 @@ From the repository root, run `python3 tools/extract-progress-analysis.py --prev
 ```json
 {
   "schema": 1,
-  "head": "0b32e3917964b6d9a385c62a5b8c18fec0b5ad9f",
-  "head_committer_time": "2026-12-18T13:53:06+01:00",
+  "head": "737e9ff85163c1bbc259362666971d935978fa16",
+  "head_committer_time": "2026-12-21T10:26:37+01:00",
   "calendar_timezone": "Europe/Prague",
-  "last_day": "2026-12-18",
+  "last_day": "2026-12-21",
   "progress": {
-    "sha256": "07505044420c53a98eade5658bf21f43a4d4d94487e3608c49f09e759e26dd02",
-    "bytes": 5715337,
-    "lines": 51426,
-    "blob": "310194a4950c23263ae9d3616a3d609028df2702",
+    "sha256": "8f52e79f76809414e6b1e7180227f013ad1866843e4977a0233de9b0bc9878d7",
+    "bytes": 5813006,
+    "lines": 52205,
+    "blob": "2162ddca23372b2803928a572cbe679ae541522a",
     "last_record": {
-      "date": "2026-12-18",
-      "title": "F-01 exceptional nested-return variant",
-      "step_id": "20261218-1300-f01-exception",
-      "line": 51420
+      "date": "2026-12-21",
+      "title": "foreign-sensitive-results",
+      "step_id": "20261221-1026-foreign-sensitive-results",
+      "line": 52198
     }
   },
   "release_tags": {
@@ -553,7 +579,7 @@ From the repository root, run `python3 tools/extract-progress-analysis.py --prev
       "commit": "c6445d7dbae67b550454485da3bac4de20544c30"
     }
   },
-  "commit_table_sha256": "b0eb33faedde5d6075c6c95a34cb3a57924f475046644c655d4885d62758e355"
+  "commit_table_sha256": "f411abfa62ebb4099f3a197c8331454b074844c7e99cdf054069b5bfce95a5b1"
 }
 ```
 </script>

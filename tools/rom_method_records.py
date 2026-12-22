@@ -92,6 +92,10 @@ def rom_records(rom):
         position += length + 1  # CRC-8
 
 
+ONESHOT_RECEIVER_CHECK = re.compile(
+    r"runtime_RuntimeBridge_oneShotDelegate\(stack\.get_Pushed_Reference\(\d+\)\);")
+
+
 def native_table(dispatch_header, rom_metadata_header):
     """Native index -> (ROM package index, Java signature,
     "Class.method(descriptor)") from the generated jni.hpp dispatch table and
@@ -99,7 +103,8 @@ def native_table(dispatch_header, rom_metadata_header):
 
     The identity comes from the one native function the case calls; the
     case comment must name the same method (review INV03-REVIEW-20261221
-    D6). Raises ValueError when a case calls anything else."""
+    D6). The only other call allowed is a OneShot case's receiver check.
+    Raises ValueError when a case calls anything else."""
     package_indices = {}
     for line in rom_metadata_header.splitlines():
         if line.startswith("#define ROM_PACKAGE_INDEX_"):
@@ -122,6 +127,11 @@ def native_table(dispatch_header, rom_metadata_header):
             for body in lines[number + 1:]:
                 if "break;" in body or body.lstrip().startswith("case "):
                     break
+                # A OneShot case checks its open receiver before converting
+                # array arguments (DR-14-NATIVE-PRECEDENCE); the check is not
+                # the method's native.
+                if "$OneShot." in name and ONESHOT_RECEIVER_CHECK.fullmatch(body.strip()):
+                    continue
                 calls += re.findall(r"\b([A-Za-z_][A-Za-z0-9_$]*)\(", body.split("//")[0])
             cases.append((current, name, prefix, expected, calls))
             natives[current] = (package_indices[package.replace("/", "_").upper()],

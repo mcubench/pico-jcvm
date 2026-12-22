@@ -10,7 +10,8 @@ extern "C" uint8_t choupi_cap_package_applet_aid(
 
 // True when `aid` is already a package, instance, executable module, the ISD
 // or a Supplementary Security Domain (one admission namespace).
-bool cap_load_aid_in_use(const uint8_t *aid, uint8_t aid_length) noexcept;
+bool cap_load_aid_in_use(const uint8_t *aid, uint8_t aid_length,
+                         bool own_module = false) noexcept;
 
 // Supplementary Security Domain commands, shared by the CCID firmware and the
 // VPCD emulator so both run the same code (GP-05, GP-06).

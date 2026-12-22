@@ -31,7 +31,7 @@ ARCHIVE = re.compile(
 NO_DURATION = re.compile(r"(?i)duration (?:not measured|unmeasured)|minutes not (?:captured|logged)|actual runtime")
 MODEL = re.compile(
     r"(?i)\b(?:(?:claude[ -]+)?(?:opus|sonnet|haiku|mythos)[ -]+\d+[.-]\d+|"
-    r"gpt-?(\d+(?:\.\d+)?)(?:[- ]\(?(sol|astra|luna))?|kimi(?:[- ]k\d+(?:\.\d+)?)?)\b"
+    r"gpt-?(\d+(?:\.\d+)?)(?:[- ]\(?(sol|astra|luna|codex))?|kimi(?:[- ]k\d+(?:\.\d+)?)?)\b"
 )
 SIMULATOR = re.compile(r"(?i)\bvpcd\b|\bjcardsim\b|\bsimulator\b|\b(?:host|pc) emulat(?:or|ion)\b")
 PHYSICAL = re.compile(
@@ -222,11 +222,13 @@ def normalize_models(value):
         if raw.startswith("gpt"):
             suffix = (match[2] or "").lower()
             model = f"GPT-{match[1]}"
-            if suffix:
+            if suffix == "codex":
+                model += " (Codex)"
+            elif suffix:
                 model += "-" + ("Luna" if suffix == "luna" else suffix)
             models.add(model)
         elif raw.startswith("kimi"):
-            models.add("Kimi-k3" if raw == "kimi" else raw.capitalize().replace(" ", "-"))
+            models.add(raw.capitalize().replace(" ", "-"))
         else:
             name, major, minor = re.split(r"[- .]+", raw)[-3:]
             models.add(f"Claude {name.title()} {major}.{minor}")
@@ -583,6 +585,8 @@ def build_report(head, previous, include_worktree):
 
 
 def main():
+    assert normalize_models("GPT-6 (Codex), GPT-6.1-Codex") == {"GPT-6 (Codex)", "GPT-6.1 (Codex)"}
+    assert normalize_models("Kimi, kimi-k3") == {"Kimi", "Kimi-k3"}
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--previous", type=Path, help="Reuse a previous report checkpoint and commit totals")
     parser.add_argument("--output", type=Path, help="Write Markdown to this path instead of stdout")

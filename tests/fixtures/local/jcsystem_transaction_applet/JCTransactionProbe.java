@@ -2381,6 +2381,19 @@ public final class JCTransactionProbe extends Applet {
         break;
       }
       case (byte)207: {
+        // Separate APDUs so FS_APDU attributes each fill to its own INS.
+        byte ins = buffer[ISO7816.OFFSET_INS];
+        if (ins == 0x71 || ins == 0x72) {
+          if (ins == 0x71) {
+            Util.arrayFill(transactionSmallArray, (short)0, (short)2, ins);
+          } else {
+            Util.arrayFillNonAtomic(transactionSmallArray, (short)0, (short)2, ins);
+          }
+          buffer[0] = transactionSmallArray[0];
+          buffer[1] = transactionSmallArray[1];
+          length = 2;
+          break;
+        }
         short original = Util.getShort(transactionSmallArray, (short)0);
         short end = Util.arrayFill(transactionSmallArray, (short)0, (short)2, (byte)0x11);
         byte checks = (byte)(end == 2 &&

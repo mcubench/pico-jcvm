@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# v0.4.1 review F-01: malformed FN-DSA private keys are refused at import
+# (CryptoException.ILLEGAL_VALUE) on the max_crypto PC emulator.
+set -euo pipefail
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+source "${repo_root}/tools/common.sh"
+require_host_usb_access
+mkdir -p "${repo_root}/artifacts/logs"
+"${repo_root}/tools/build-pc" --profile max_crypto \
+  > "${repo_root}/artifacts/logs/build-pc-fndsa-malformed-sk.log" 2>&1
+"${repo_root}/tools/build-pqc-probe" > /dev/null
+exec python3 -u "${repo_root}/tests/integration/fndsa_malformed_sk_vpcd_test.py" "$@"

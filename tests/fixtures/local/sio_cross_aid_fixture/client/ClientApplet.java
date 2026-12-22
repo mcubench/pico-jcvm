@@ -1135,7 +1135,19 @@ public final class ClientApplet extends Applet {
       boolean external = buffer[2] != 0;
       Object[] transfer = (Object[]) JCSystem.makeGlobalArray(
           JCSystem.ARRAY_TYPE_OBJECT, (short) 1);
-      if (buffer[2] >= 7) {
+      if (buffer[2] == 17) {
+        ((Probe) shareable).makeExternalAccessEngine(transfer, (byte) 5, true);
+        try {
+          Signature verifier = (Signature) transfer[0];
+          byte[] zeros = new byte[16];
+          boolean valid = verifier.verify(zeros, (short) 0, (short) 16,
+                                          zeros, (short) 0, (short) 16);
+          SensitiveResult.assertFalse();
+          result = valid ? (short) 0x6F0F : (short) 0x6B81;
+        } finally {
+          transfer[0] = null;
+        }
+      } else if (buffer[2] >= 7) {
         // 7+2k private and 8+2k externalAccess for engine kind k (see the
         // service): 0 Checksum, 1 Cipher, 2 Signature, 3 KeyAgreement,
         // 4 InitializedMessageDigest. Pass 0x6B77+2k, deny 0x6B78+2k.
@@ -1223,6 +1235,7 @@ public final class ClientApplet extends Applet {
                 : new byte[32];
             short length = digest.doFinal(input, (short) 0,
                                           (short) input.length, output, (short) 0);
+            SensitiveResult.assertEquals(length);
             result = external && length == 32 && output[0] == 0x3A &&
                              output[31] == 0x2F
                          ? (short) (buffer[2] == 3 ? 0x6B73 : 0x6B70)

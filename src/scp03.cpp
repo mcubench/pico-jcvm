@@ -295,11 +295,12 @@ bool Scp03Session::loadDomainKeyset(uint8_t keyset[kKeysetLength]) const noexcep
     return false;
   }
   std::memcpy(keyset, record.keyset, kKeysetLength);
-  mbedtls_platform_zeroize(&record, sizeof(record));
   return true;
 }
 
 // SD counter (GP-03 per domain): over the limit on any fault, like the ISD's.
+// Kept in the SD's own counter record (v0.4.1 review I-06), so neither
+// charging nor clearing it rewrites the SD record and its keys.
 uint16_t Scp03Session::domainAuthFailures() const noexcept {
   gp::SecurityDomainRecord record;
   if (domain_slot_ < 0 ||
@@ -307,24 +308,19 @@ uint16_t Scp03Session::domainAuthFailures() const noexcept {
           gp::SdLookup::Found) {
     return UINT16_MAX;
   }
-  const uint16_t failures = record.auth_failures;
-  mbedtls_platform_zeroize(&record, sizeof(record));
-  return failures;
+  const uint8_t legacy = record.auth_failures;
+  uint16_t failures = 0;
+  return gp::sd_load_auth_failures(static_cast<uint8_t>(domain_slot_), legacy,
+                                   failures)
+             ? failures
+             : UINT16_MAX;
 }
 
-// Durable before return, in the SD's single record (SEC_INV_022).
+// Durable before return (SEC_INV_022).
 bool Scp03Session::storeDomainAuthFailures(uint16_t count) const noexcept {
-  gp::SecurityDomainRecord record;
-  if (domain_slot_ < 0 || count > UINT8_MAX ||
-      gp::sd_load_slot(static_cast<uint8_t>(domain_slot_), record) !=
-          gp::SdLookup::Found) {
-    return false;
-  }
-  record.auth_failures = static_cast<uint8_t>(count);
-  const bool stored =
-      gp::sd_store_slot(static_cast<uint8_t>(domain_slot_), record);
-  mbedtls_platform_zeroize(&record, sizeof(record));
-  return stored;
+  return domain_slot_ >= 0 && count <= UINT8_MAX &&
+         gp::sd_store_auth_failures(static_cast<uint8_t>(domain_slot_),
+                                    static_cast<uint8_t>(count));
 }
 
 bool Scp03Session::initializeUpdate(const uint8_t *apdu, size_t apdu_length,
@@ -482,6 +478,7 @@ bool Scp03Session::externalAuthenticate(const uint8_t *apdu,
     return false;
   }
   domain_slot_ = slot; // reset() above only runs on the failure paths
+  ++session_serial_;
   active_ = true;
   initialized_ = false;
   security_level_ = level;
@@ -624,12 +621,18 @@ void Scp03Session::wrapResponse(uint8_t *response, size_t &response_length,
 
 uint8_t Scp03Session::keyVersion(int8_t domain_slot) noexcept {
   if (domain_slot != kIsdDomain) {
-    gp::SecurityDomainRecord record;
-    return domain_slot >= 0 &&
-                   gp::sd_load_slot(static_cast<uint8_t>(domain_slot), record) ==
-                       gp::SdLookup::Found
-               ? record.keyset[0]
-               : 0x00;
+    if (domain_slot < 0 || static_cast<size_t>(domain_slot) >= gp::kMaxSecurityDomains)
+      return 0x00;
+    const auto tag = gp::sd_tag(static_cast<uint8_t>(domain_slot));
+    uint32_t length = 0;
+    uint8_t version = 0;
+    if (fs_length(tag.bytes, sizeof(tag.bytes), &length) != FS_STATUS_OK ||
+        length != gp::kSdRecordLength ||
+        fs_read_1b_at(tag.bytes, sizeof(tag.bytes), 0, &version) != FS_STATUS_OK ||
+        version != gp::kSdRecordVersion ||
+        fs_read_1b_at(tag.bytes, sizeof(tag.bytes), gp::kSdKeysetOffset,
+                      &version) != FS_STATUS_OK) return 0x00;
+    return version;
   }
   uint8_t version = 0;
   // A malformed record reads as the default version; INITIALIZE UPDATE still
@@ -649,9 +652,9 @@ uint16_t Scp03Session::putKey(uint8_t p1, uint8_t p2, const uint8_t *data,
   constexpr size_t kKeyBlockLength = 3 + kKeyLength + 1 + 3;
   constexpr size_t kDataLength = 1 + 3 * kKeyBlockLength;
   response_length = 0;
-  if (!active_) return 0x6982;
   // GP-02 (user decision 2026-11-30): key loading needs C-DECRYPTION.
-  if ((security_level_ & 0x02) == 0) return 0x6982;
+  const uint16_t allowed = keyLoadingStatus();
+  if (allowed != 0x9000) return allowed;
   if (p2 != 0x81) return 0x6a86;
   if (data == nullptr || data_length != kDataLength || response == nullptr ||
       response_capacity < 10) {
@@ -660,6 +663,10 @@ uint16_t Scp03Session::putKey(uint8_t p1, uint8_t p2, const uint8_t *data,
   uint8_t current[kKeysetLength];
   const bool isd = domain_slot_ == kIsdDomain;
   if (!loadDomainKeyset(current)) return 0x6581;
+  // The card holds one keyset per domain, so P1=00 ("add") replaces it.
+  // Kept on purpose (v0.4.1 review I-05): unchanged GlobalPlatformPro sends
+  // P1=00 for --lock and for locking back while the current KVN is 00, and
+  // the session is already authenticated with the keyset being replaced.
   if (p1 != 0x00 && p1 != current[0]) {
     mbedtls_platform_zeroize(current, sizeof(current));
     return 0x6a88;

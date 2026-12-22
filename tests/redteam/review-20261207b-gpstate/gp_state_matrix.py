@@ -131,7 +131,10 @@ def command_with_mac(scp, ins, p1, p2, data, label, expected=(0x9000, 0x6310), a
     return response, command
 
 
-def bad_short_lc(scp, delta, label):
+# Since 08f1337e (extended APDUs in the card manager) a protected command whose
+# Lc does not match its length is a framing error: 6700, nothing runs and the
+# session stays open. A well-framed command with a bad MAC stays 6982.
+def bad_short_lc(scp, delta, label, expected=b"\x69\x82"):
     data = bytes.fromhex("4F00")
     logical_lc = len(data) + 8
     header = bytes((0x84, 0xF2, 0x80, 0x02, logical_lc))
@@ -139,17 +142,18 @@ def bad_short_lc(scp, delta, label):
     wire = bytearray(header + data + full_mac[:8] + b"\x00")
     wire[4] = (logical_lc + delta) & 0xFF
     response = vpcd.exchange(scp.connection, bytes(wire), label)
-    require(response[-2:] == b"\x69\x82", f"{label}: {response.hex().upper()}")
+    require(response[-2:] == expected, f"{label}: {response.hex().upper()}")
 
 
 def extended_secure_frame(scp, inconsistent=False):
+    expected = b"\x67\x00" if inconsistent else b"\x69\x82"
     data = bytes.fromhex("4F00")
     short_header = bytes.fromhex("84F280020A")
     mac = vpcd.aes_cmac(scp.session_mac, scp.chaining_value + short_header + data)[:8]
     declared = len(data) + len(mac) + (1 if inconsistent else 0)
     command = bytes.fromhex("84F2800200") + declared.to_bytes(2, "big") + data + mac + b"\x00\x00"
     response = vpcd.exchange(scp.connection, command, "extended protected GET STATUS" + (" inconsistent Lc" if inconsistent else ""))
-    require(response[-2:] == b"\x69\x82", f"extended frame: {response.hex().upper()}")
+    require(response[-2:] == expected, f"extended frame: {response.hex().upper()}")
 
 
 def start_load(scp):
@@ -418,7 +422,7 @@ def run_case(card, scp):
         block(scp, 0, expected=(0x6A80,))
         return "absent"
     if name == "010-short-lc-understated":
-        bad_short_lc(scp, -1, "short protected GET STATUS understated Lc")
+        bad_short_lc(scp, -1, "short protected GET STATUS understated Lc", b"\x67\x00")
         return "absent"
     if name == "011-short-lc-overstated":
         bad_short_lc(scp, 1, "short protected GET STATUS overstated Lc")

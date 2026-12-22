@@ -659,6 +659,18 @@ Context::~Context() noexcept {
   for (Context *&context : retained_contexts) {
     if (context == this) context = nullptr;
   }
+  // RES-17 (v0.4.1 review F-04): a peer's saved foreign root result into this
+  // heap dangles once the heap is gone (package DELETE, or a context rebuilt
+  // with a new handle table), and would make every coordinated collection
+  // incomplete. Readers use the slot only right after a fresh run sets it.
+  for (Context *context : retained_contexts) {
+    if (context == nullptr) continue;
+    Stack::ReferenceValue peer_root{};
+    if (context->stack.getRootReferenceReturnValue(peer_root) &&
+        peer_root.owner == this->applet_package_ID) {
+      context->stack.clearRootReturnValue();
+    }
+  }
   if (active_context == this) active_context = nullptr;
   for (const AppletInstanceState &instance : this->applet_instances) {
     if (!instance.object_deletion_requested || instance.aid_length < 5 ||
@@ -1603,6 +1615,31 @@ void Context::visitRootReferences(const Heap::ReferenceVisitor visitor,
         this->applet_package_ID, visitor, visitor_context);
     Heap::visitForeignInstanceReferencesForPackage(
         this->applet_package_ID, visitor, visitor_context);
+    // RES-17 (v0.4.1 review F-04): a per-context sweep must also keep what
+    // other retained contexts hold into this package's heap: a saved foreign
+    // root result, a cached static root and an SIO proxy's server object. The
+    // coordinated collector (include_foreign_references=false) adds these
+    // through visitRetainedRootsForPackage instead. A handle that is not this
+    // heap's only makes the sweep incomplete, which frees nothing.
+    for (const Context *context : retained_contexts) {
+      if (context == nullptr || context == this) continue;
+      context->heap.visitStaticReferenceRootsForPackage(
+          this->applet_package_ID, visitor, visitor_context);
+      Stack::ReferenceValue peer_root{};
+      if (context->stack.getRootReferenceReturnValue(peer_root) &&
+          peer_root.owner == this->applet_package_ID &&
+          !peer_root.reference.isNullPointer()) {
+        visitor(peer_root.reference, visitor_context);
+      }
+      for (const auto &instance : context->applet_instances) {
+        for (const auto &proxy : instance.shareable_proxies) {
+          if (proxy.server_package_id == this->applet_package_ID &&
+              !proxy.server_reference.isNullPointer()) {
+            visitor(proxy.server_reference, visitor_context);
+          }
+        }
+      }
+    }
   }
   for (const auto &instance : this->applet_instances) {
     for (const auto &entry : instance.remote_objects) {

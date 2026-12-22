@@ -45428,6 +45428,7 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 ## 2026-12-11 Verify the normal baseline boot on ARM (6 min)
 
 - Step-Id: `20261211-0803-kat-baseline-boot`
+- Provenance (2026-12-21): Full reader name unverified. No current reader suffix inferred for this run.
 - Task: `DR-09-KAT / REV6-B10 / CLIB-01 / SEC_INV_015`
 - When: '2026-12-11 08:03 CET' - '2026-12-11 08:09 CET'
 - Model: `GPT-6`
@@ -45477,6 +45478,7 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 ## 2026-12-11 DR-09-INSTALL: capacity-failure FS_APDU metrics on a clean image (8 min)
 
 - Step-Id: `20261211-0823-dr09-install-capacity-metrics`
+- Provenance (2026-12-21): Full reader name unverified. No current reader suffix inferred for this run.
 - Task: DR-09-INSTALL · REV6-B4 (per-case `sync_bytes`/`journal_bytes` for the capacity failure).
 - When: '2026-12-11 08:15' - '2026-12-11 08:23' by `date`
 - Model: `Claude Opus 5.5`
@@ -45591,6 +45593,7 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 ## 2026-12-11 Verify legacy typed-array upgrade on ARM (3 min)
 
 - Step-Id: `20261211-1308-legacy-array-arm`
+- Provenance (2026-12-21): Full reader name unverified. No current reader suffix inferred for this run.
 - Task: `DR-09-ARRAY-LEGACY / REV6-B11 / BCV-15 / INV-13 / INV-18`
 - When: '2026-12-11 13:08 CET' - '2026-12-11 13:11 CET'
 - Model: `GPT-6`
@@ -45712,6 +45715,7 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 ## 2026-12-11 Validate the CAPIN-01 lookup build on ARM
 
 - Step-Id: `20261211-1419-capin01-runtime`
+- Provenance (2026-12-21): Full reader name unverified. No current reader suffix inferred for this run.
 - Task: CAPIN-01.
 - When: '2026-12-11 14:17 CET' - '2026-12-11 14:20 CET'
 - Model: `GPT-6`
@@ -49673,7 +49677,8 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: Clean detached worktree of `cde142c1`, reader `Pico 2 CHOUPI CCID [JCVM CCID] (22A9DEAAA3D09795) 03 00`. This image contains only committed sources, so it excludes the other session's uncommitted hunks. `./tools/build arm --profile max_crypto` normal, no C/C++ warnings; `./tools/cycle choupi --profile max_crypto --chipid 22A9DEAAA3D09795` `CYCLE:PASS`, UF2 SHA-256 `8b652de95e472fbe4f6d3c363399858e3f543d0c5e5a1e285d4516672089f912`. `tools/test-exception-field-physical`: `TEST:SUMMARY pass=35 fail=0`, `STALE_RANDOM 9000 07`, cleanup PASS. `tools/test-symm-crypto-pcsc` (host side from the main checkout; the run that stalled for `20261214-1500-native-oneshot-open-ctors`): `TEST:SUMMARY pass=2208 fail=0`.
 - Result: `RandomData.OneShot` generates data and `nextBytes` returns `offset + length` on the token, and the symmetric-crypto run completes.
 - Decision: The token now runs the `cde142c1` image. The transaction and PQC physical wrappers were not rerun for this two-signature change; `tools/test-jcsystem-transaction-physical` and `tools/test-pqc-pcsc` last passed on `0dabbe4a`. Independent review remains.
-- Artifacts/logs: `artifacts/logs/cycle-choupi-20261214T025325Z.log`, `artifacts/logs/exception-field-physical-20261214T025355Z.log`, `artifacts/logs/symm-crypto-kat-pcsc-20261214T025430Z.log`, `artifacts/logs/clean-checkout-cde142c1-build-provenance.txt`
+- Artifacts/logs: `artifacts/logs/cycle-choupi-20261214T025325Z.log`, `artifacts/logs/exception-field-physical-20261214T025355Z.log`, `artifacts/logs/symm-crypto-kat-pcsc-20261214T025430Z.log`.
+- Provenance correction (2026-12-21): The cycle and physical identity establish UF2 `8b652de9…f912`, build ID `B58A8EBFBCEFDAFC92455BF2AEA3C4CD`. Exclude `clean-checkout-cde142c1-build-provenance.txt` (different UF2 `1547af71…8f63` and build ID `B6A29CEA913D48E7B4BBC7D8AA68C009`). Matching build provenance unavailable.
 
 ## 2026-12-14 CAPIN-01 Export static-field offsets must match the Descriptor
 
@@ -50157,7 +50162,7 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - When: not measured
 - Model: `Claude Sonnet 5.5`
 - Change: `tools/test-static-offset-physical` now loads a library whose first two Export static-field offsets are swapped, using `tools/load-cap-with-descriptor`, and requires LOAD to fail and leave no package before the valid library loads. Windows bundle folder `build/external-tests/pico-jcvm-max_crypto-arm-pico2-6efec0c0_20261214/` (plus ZIP, SHA-256 `157d4693bdfaca69822d53f6bcb57ed72fb2863b172a7644bddfc6bd818b2e13`) assembled from the packager output of the clean checkout, with the staging runbook adapted for this image and a regenerated `SHA256SUMS.txt` (25 entries, all verified).
-- Validation: from the clean worktree of `6efec0c0` on 07E74C5D7A038DEC (candidate empty-card image): `STATIC_OFFSET_PHYSICAL:PASS CAPIN-01 swapped Export offsets refused at LOAD, no package left`, `bad_token_install_refused sw=6F00`, `PASS cases=3`. My first attempt used plain `gp --load`, which drops the Descriptor; the check only runs when a Descriptor is present, so it accepted the library. That was a test mistake, not a firmware defect; the wrapper now uses the descriptor-preserving loader.
+- Validation: with clean firmware sources at `6efec0c0` and an uncommitted host wrapper (later `d96ea3f3`) on 07E74C5D7A038DEC (candidate empty-card image): `STATIC_OFFSET_PHYSICAL:PASS CAPIN-01 swapped Export offsets refused at LOAD, no package left`, `bad_token_install_refused sw=6F00`, `PASS cases=3`. My first attempt used plain `gp --load`, which drops the Descriptor; the check only runs when a Descriptor is present, so it accepted the library. That was a test mistake, not a firmware defect; the wrapper now uses the descriptor-preserving loader.
 - Result: the Export check refuses on hardware. The bundle has not been run on Windows. Whether the refusal on hardware is for the intended reason is only inferred from the LOAD failing with the Descriptor loader and succeeding without it; the refused LOAD's status word is `6A80` (wrong data), from the loader's exception in the `.badexport` log.
 - Artifacts/logs: `build/clean-checkout-6efec0c0/artifacts/logs/static-offset-physical-*.log*`
 
@@ -51955,6 +51960,17 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Decision: Batch 1 done. Next: OwnerPIN, OwnerPINx and OwnerPINBuilder natives with re-entry for overridable methods; case 209 must turn green.
 - Artifacts/logs: as listed above.
 
+## 2026-12-20 Windows package for v0.4.1 with feature checks
+
+- Step-Id: `20261220-1553-windows-v041-package`
+- Task: prepare the external Windows test package for v0.4.1 (all of `main`), with focused checks of the features the JCAlgTest campaign does not cover.
+- When: 2026-12-20
+- Model: Sonnet 5.5
+- Change: `RELEASE_NOTES_v0.5.md` renamed to `RELEASE_NOTES_v0.4.1.md` and extended (SSD/DAP, extended APDUs, foreign-root fix); `tests/windows/PicoFeatureChecks.java` (ext-apdu, ssd-dap, fndsa), `tools/build-windows-feature-data`, `tools/templates/windows-features.ps1.in`, `tools/package-maxcrypto-windows-test` (stages the checks, GPPro 26.06 jar, data, `run-features.ps1`, README section); `.agent/EXT_REQUESTS.md` `WIN-V041-20261220`; `TODO_v0.4.1_finalization.md`.
+- Validation: `./tools/build arm --profile max_crypto` 0 warnings, normal mode; `NO_DEBUG_TRACES:PASS`. Package built from `08f1337e` plus uncommitted doc and test files (zip SHA-256 `7eb42e99…9c8b`, firmware UF2 `c7e0ee88…a873`, empty-card UF2 `9e0ad5e3…a575`). From the unpacked package on F42D (`F42DD9D07D6D2B07`, PC/SC, firmware from the same build): ext-apdu 7/0, ssd-dap 30/0, fndsa 333/0 (70 s); package checksums verified; card ISD only afterwards.
+- Result: package ready for the user's Windows run. Not verified: `run-features.ps1` itself (no PowerShell here), the Windows reader stack with extended APDUs, Windows GPPro/Java 17 behaviour. No Linux candidate campaign (tiers, support parity, power removal) was run; see `TODO_v0.4.1_finalization.md`.
+- Status: awaiting Windows results and independent review.
+
 ## 2026-12-20 INV-03 batch 2: native OwnerPIN, OwnerPINx and builders (50 min)
 
 - Step-Id: `20261220-1610-inv03-ownerpin`
@@ -51968,6 +51984,28 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Persistence: profiling builds (`CHOUPI_ENABLE_PROFILING=ON`, mode diagnostic) on F42D with the same probe APDUs, current (`e2a13165…89ed`, `artifacts/logs/inv03-ownerpin-profiling-F42D-20261220.log`) against Phase 0 `38676b9a` Java bodies (`88f1f2e5…67f0`, `artifacts/logs/inv03-ownerpin-profiling-phase0-F42D-20261220.log`). Case 186 (new PIN, update/check inside and outside transactions, not persistent): 0 writes in both. Case 185 (nine persistent PINs, check across commit and abort): writes 155 → 119, write_bytes 880 → 889, `journal_bytes` 12,544 → 9,984, `sync_bytes` 0 → 0. Case 102 (try counter and validated flag outside transactions): writes 25 → 21, write_bytes 95 → 96, `journal_bytes` 4,096 → 3,840, `sync_bytes` 0 → 0. Case 209: 0 writes. VM time falls by about a quarter (185: 663 → 465 ms).
 - Decision: Batch 2 done. Resources (normal max_crypto): text 758,800 B, bss 358,144 B. Next: `Applet.install` (Phase 1), then Phase 2.
 - Artifacts/logs: as listed above.
+
+## 2026-12-20 Windows feature checks for v0.4.1 returned
+
+- Step-Id: `20261220-1613-windows-v041-features-result`
+- Task: record the user's Windows run of `run-features.ps1` (`WIN-V041-20261220`, feature checks only).
+- When: 2026-12-20, run 16:10-16:12 CET
+- Model: Sonnet 5.5
+- Evidence: `build/external-test/pico-jcvm-max_crypto-arm-pico2-08f1337e_20261220/results/features_20261220_160927.zip` (SHA-256 `6216cd5b20446a38be440cbed7ff96b23638cb631c2f5462d0d0f53ffecc5516`); package `08f1337e_20261220`, empty-card UF2 `9e0ad5e3…a575`, chip `4CDA5BC1B136E46A`, reader `Pico2 JCVM CCID 0`, Java 17.0.21.1.
+- Result: all three modes exit 0. `ext-apdu` 7/7 (extended GET STATUS 9000, 300-byte extended command passes the MAC, inconsistent length 6700 with the session kept, flipped MAC 6982, unauthenticated extended GET DATA and SELECT 6700), so the Windows reader stack passes extended APDUs to the card manager. `ssd-dap` 30/30 and the card is ISD only afterwards. `fndsa` installs the probe, 333/333 vectors in 80.6 s, deletes it.
+- Limits: this ZIP holds only the feature checks; the `run-all.ps1` campaign (pqc, pqcperf, jcmathlib, reconnect, symmetric, all) is not in it and remains open. One token only. The Windows run used the pre-`gp`-mode template (the later uncommitted edits to `windows-features.ps1.in` were not part of it). `ext-apdu.log` is UTF-16 (Windows PowerShell `Tee-Object`) and `java-version.txt` starts with a PowerShell NativeCommandError wrapper around the normal `java -version` text; both are cosmetic.
+- Status: awaiting the campaign results and independent review.
+
+## 2026-12-20 Shared GPPro lifecycle suite
+
+- Step-Id: `20261220-1616-gp-suite`
+- Task: GP-SUITE-20261220
+- When: 2026-12-20 16:05–16:16 CET
+- Model: GPT-6
+- Change: shared Java GPPro 26.06.04 suite, Linux physical and VPCD wrapper, Windows gp mode with jc32. GP-02 requires C-MAC. Both runs observed CLR P1=00 rejected with 6982. No firmware changes.
+- Validation: 111 fixtures, offline parser and timeout checks, security-requirements check, normal max_crypto warning-free ARM rebuild after initial generation warnings, CYCLE:PASS and TEST:PASS choupi_runtime. Fresh VPCD lifecycle run (180 s per GPPro call, stop on failed dependency) exercised actual GPPro modes and DAP state transitions that offline parser tests cannot cover. 67/67. Initial probes exposed discovery ordering and a warm-flash boot counter of 225. Run plain discovery first and compare the Linux power-session counter across the suite.
+- Result: dedicated 07E74C5D7A038DEC (00 00), 69/69, stable counter 225, zero internal errors, ISD only. Package checksums and ZIP tested. Windows GP execution pending.
+- Artifacts/logs: artifacts/results/gp-20261220T151146Z-u4Lcyw and gp-20261220T151529Z-kPQFD9, artifacts/logs/cycle-choupi-20261220T151339Z.log. Firmware f31d1479dd4454e45707065db893e1c527a5915eb8f1b6f1267f1a9d42835739, empty 80da8b002f5310ec7fcd416b856a9577737b17620e3e484ee3096edcf7cdec02. build/external-test/pico-jcvm-max_crypto-arm-pico2-3efbdb27_20261220.zip (3efbdb27 plus suite changes) ba6781d121f994e81fd8162d5bda557c0d0caf5e341fd8c29840feaf1aa09b1f.
 
 ## 2026-12-20 INV-03: native Applet.install (Phase 1 end) (30 min)
 
@@ -52008,6 +52046,46 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Decision: Convert the five statics, since the plan's precondition (the cause of the stall) is answered as far as it concerns these methods, and the required complete physical run with reset and cleanup passes on the final image. The latent defect stays open for separate work. Bounded long-run note: each bisect step was one `tools/test-symm-crypto-pcsc` run (about 2 minutes, a short run under the user's rule), 11 runs in all, stopped as soon as the first passing commit was known. No persistence change.
 - Artifacts/logs: `artifacts/logs/symm-crypto-kat-pcsc-20261220T*.log`, `tests/regressions/layout-stall/`
 
+## 2026-12-20 Windows GP discovery health
+
+- Step-Id: `20261220-1825-gp-health`
+- Model: GPT-6
+- Change: match the Windows discovery baseline accepted by check-windows-results.py and print actual DF7E counters. Keep Linux strict and reject any new errors or resets.
+- Evidence: 4CDA5BC1B136E46A features_20261220_182259.zip, 003-health-before.log, boot 1, count 14, last SW 6999. Initial run stopped before installation.
+- Validation: Java 8 build, packaged gp-selftest on Java 17 with returned DF7E and negative cases, checksum and ZIP checks passed. Only GP class and metadata changed. External rerun pending.
+
+## 2026-12-20 Windows GP-SUITE-20261220 passed
+
+- Step-Id: `20261220-1837-windows-gp`
+- Model: GPT-6
+- Evidence: `build/external-test/pico-jcvm-max_crypto-arm-pico2-3efbdb27_20261220-gp-health/results/features_20261220_182656.zip`, SHA-256 `446267641f644e1f99c133d5e6f2c551a178544541f75195d253e7102dd7a3c8`. Windows 4CDA5BC1B136E46A, Java 17.0.21.1, GPPro 26.06.04, jc32, normal max_crypto UF2 `80da8b002f5310ec7fcd416b856a9577737b17620e3e484ee3096edcf7cdec02`.
+- Validation: ZIP integrity, 69 unique CSV passes and 69 GPPro logs. Returned hashes match the package after reproducing CRLF on both raw hash text files. Their APDU lines match the traces. Default and explicit 01, 03, 11, 13 and 33 lifecycle traces passed. CLR 00 returned 6982 per GP-02. SSD/DAP checks passed.
+- Result: exit 0 in 75.9 s. DF7E boot 1, errors 14 and last SW 6999 unchanged (48 to 1591 APDUs). No new internal errors, serial faults or resets. Final registry ISD only. Confirms the Windows health fix for the GP suite only.
+
+## 2026-12-20 v0.4.1 evidence so far (GP suite and feature checks)
+
+- Step-Id: `20261220-1841-v041-evidence-rollup`
+- Task: collect the v0.4.1 evidence gathered on 2026-12-20 in one place; no new runs.
+- Model: Sonnet 5.5
+- Evidence (all normal `max_crypto`, firmware sources identical to `08f1337e`; each build has its own random image ID, so UF2 hashes differ):
+  - GP lifecycle and SSD/DAP suite (`20261220-1616-gp-suite`, GPT-6), Linux on `07E74C5D7A038DEC`: 69/69, stable boot counter 225, ISD only; earlier VPCD run 67/67 (`artifacts/results/gp-20261220T151529Z-kPQFD9`, `gp-20261220T151146Z-u4Lcyw`; I recounted 69 and 67 PASS, 0 FAIL in both `results.csv`). Firmware UF2 `f31d1479…5739`, empty-card `80da8b00…cec02`.
+  - Same suite on Windows (`20261220-1837-windows-gp`), `4CDA5BC1B136E46A`, Java 17.0.21.1, GPPro 26.06.04: 69/69 in 75.9 s, DF7E counters unchanged, ISD only. I checked the returned ZIP: SHA-256 `44626764…a3c8` matches the record, `results.csv` has 69 PASS and 0 FAIL, summary `gp exit_code=0`.
+  - Feature checks on Windows, same chip (`20261220-1613-windows-v041-features-result`): ext-apdu 7/7, ssd-dap 30/30, fndsa 333/333, from the `08f1337e` package (empty-card `9e0ad5e3…a575`). The same checks passed on F42D over Linux PC/SC.
+  - Extended APDUs on the Windows reader stack: pass (ext-apdu above). CLR (level 00) is refused with `6982`, per GP-02, on both platforms.
+- Decision (user, 2026-12-20): the Windows `run-all.ps1` campaign is not required for v0.4.1.
+- Open: the Linux candidate tiers (offline/physical tiers, nested-callback, 64/65 batch, three support-parity passes), power removal, independent review. The evidence above comes from two builds of the same sources, not from one designated candidate; designate one and decide which runs to repeat on it.
+- Status: awaiting candidate designation, the open runs and independent review.
+
+## 2026-12-20 Security review of v0.4.1
+
+- Step-Id: `20261220-1901-v041-security-review`
+- Task: security review per `docs/prompts/security_review_v0.4.1_goal.md` (user `/goal`, 2026-12-20).
+- Model: Opus 5.5
+- Change: report `docs/reviews/security_v0.4.1_20261220.md` and evidence `docs/reviews/security_v0.4.1_20261220_evidence/` (per-area findings, judge notes, emulator reproductions). No source change.
+- Result: medium F-01 (FN-DSA sign hang on a malformed private key), F-02 (C-DECRYPTION limited to 240 bytes), F-03 (SSD DAP-key PUT KEY without C-DECRYPTION); low F-04 (dangling foreign GC root), F-05 (one damaged SD record blocks card management), F-06 (the ISD can delete a Mandated-DAP SSD), F-07 (FN-DSA `getInstance` not gated by the self-test); pre-existing low F-08 (debug format strings in the normal image); informational I-01..I-06.
+- Decision: fixes follow in the `20261220-2250-v041-*` steps. `security/requirements.yaml` unchanged.
+- Artifacts/logs: the evidence folder above.
+
 ## 2026-12-20 INV-03 Phase 3: native BasicService, Dispatcher and RMIService (85 min)
 
 - Step-Id: `20261220-2000-inv03-services`
@@ -52035,6 +52113,71 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Decision: Wait for the two decisions before the remaining Phase 4-8 bodies; continue with Phase 9.
 - Artifacts/logs: as above.
 
+## 2026-12-20 Repair the security test tiers at HEAD
+
+- Step-Id: `20261220-2250-v041-test-tiers`
+- Task: prerequisite of the v0.4.1 review fixes (user, 2026-12-20: "Fix all issues listed").
+- Model: Opus 5.5
+- Change: `tools/test-security-unit` classifies the four runners that blocked the unit tier at HEAD (`gp-dap` unit; `gppro-dap-vpcd`, `scp03-extended-vpcd` vpcd; `gppro-physical` physical, manual). `gp_state_matrix.py` cases 010/013 expect `6700` for length-inconsistent protected frames, as answered since 08f1337e (pre-existing failure); case 012 still expects `6982`.
+- Validation: unit tier 50/0; `tools/test-gp-state-matrix-vpcd` passes after the update.
+- Artifacts/logs: none.
+
+## 2026-12-20 Card-manager fixes from the v0.4.1 review
+
+- Step-Id: `20261220-2250-v041-card-manager`
+- Task: v0.4.1 review F-02, F-03, F-05, F-06, I-01, I-02, I-03, I-05.
+- Model: Opus 5.5
+- Change: C-DECRYPTION of extended commands up to 1022 bytes (F-02); DAP-key PUT KEY needs C-DECRYPTION like every key load (F-03, `keyLoadingStatus`); a damaged SD record hides only itself (F-05, `sd_find_readable`, listing skips it); the ISD cannot delete a Mandated-DAP SSD, `6985` (F-06, user decision); SHA-256 LFDBH with DAP, R-MAC wrap before `61xx` segmentation, the emulator ends the secure channel on SELECT like the firmware, PUT KEY P1=00 replace kept for GPPro `--lock` (I-01/I-02/I-03/I-05). `tools/test-gppro-dap-vpcd` step 10 and the Windows ssd-dap checks assert the F-06 refusal, keep the SSD and refuse an unsigned load (Windows ssd-dap stays 30 checks). `cap_upgrade_vpcd_test.py` and capdiff `run-vpcd.py` re-authenticate after reselecting the ISD (I-03 parity).
+- Validation: `tests/integration/gp_v041_review_vpcd_test.py` (new, `tools/test-gp-v041-review-vpcd`) 3/12 on HEAD, 16/0 after; `tools/test-scp03-keys` passes; GPPRO_DAP:PASS (`artifacts/results/gppro-dap-vpcd-20261220T224735Z`), GPPRO_SCP03:PASS (`artifacts/results/gppro-scp03-vpcd-20261220T224836Z`); `scp03_extended/failure/rate_limit` 6/0, 5/0, 4/0.
+- Artifacts/logs: above.
+
+## 2026-12-20 SSD failure counter record and PQC sign wipes
+
+- Step-Id: `20261220-2250-v041-ssd-counter`
+- Task: v0.4.1 review I-06.
+- Model: Opus 5.5
+- Change: the SSD failed-authentication counter has its own 1-byte record `02 FE GPSC <slot>` (falls back to the SD record field for existing cards; a malformed counter is locked; create clears a stale counter first; delete removes it), so authentication no longer rewrites the ~192-byte SD record with its keys. FN-DSA/ML-DSA `rnd` and `mu` are wiped by scope guards on every exit.
+- Validation: `tools/test-scp03-keys` 111/0 (counter, migration, malformed-counter and registry cases). Persistence figures (FS_APDU, profiling build) in `20261221-0030-v041-fixes-hw`: SSD EXTERNAL AUTHENTICATE write_bytes=2, sync/journal as the 2026-12-19 baseline.
+- Artifacts/logs: none.
+
+## 2026-12-20 FN-DSA private-key check at import
+
+- Step-Id: `20261220-2250-v041-fndsa-sk`
+- Task: v0.4.1 review F-01 (CRY-22/RES-11).
+- Model: Opus 5.5
+- Change: `pqc_fndsa_check_sk` applies keygen's acceptance checks (coefficient range including the -2^(nbits-1) encoding, ||(f,g)||^2 < 16823, f invertible mod q, `check_ortho_norm`), derives G = gF/f mod q, checks fG - gF = q exactly and compares `hvk` with SHAKE256 of the recomputed public key. Library unchanged (internal functions only; `mqpoly_int_to_small` is declared but not defined in c-fn-dsa-alt, so the range check is local). `PQC_PCSC_EXTRA=fndsa-malformed-sk` appends the new vectors to `tools/test-pqc-pcsc` (pinned `pqc_vectors.py` unchanged); runner registry: `fndsa-malformed-sk-vpcd` vpcd, `pqc-pcsc` physical manual.
+- Validation: `tools/test-pqc-backend` 130 pass, 12 fail on HEAD glue; 142/0 after. `tools/test-fndsa-malformed-sk-vpcd` (new): HEAD accepts the first malformed key (`9000` for `9C01`); 138/0 after. `tests/integration/test_pqc_vpcd.py` 1352/0.
+- Result: hardware timing in `20261221-0030-v041-fixes-hw` (73 ms FN-DSA-512, 200 ms FN-DSA-1024 per valid import).
+- Artifacts/logs: none.
+
+## 2026-12-20 FN-DSA Signature factory behind its self-test
+
+- Step-Id: `20261220-2250-v041-fndsa-selftest`
+- Task: v0.4.1 review F-07 (CLIB-01).
+- Model: Opus 5.5
+- Change: `createPqcDsaSignature` requires the FN-DSA self-test; the diagnostics plan lists fault mask 32.
+- Validation: `tools/test-selftest-vpcd` (mask 32, probe INS 40 P1 70): HEAD `9000` for `9C03`; 6/6 after.
+- Artifacts/logs: none.
+
+## 2026-12-20 Foreign GC roots in per-context sweeps
+
+- Step-Id: `20261220-2250-v041-gc-roots`
+- Task: v0.4.1 review F-04 (RES-17).
+- Model: Opus 5.5
+- Change: per-context sweeps (`Context::visitRootReferences` with foreign references; pre-DELETE, selected and inactive collections) keep peers' saved root results, cached static roots and SIO server objects for the package; `~Context` clears peers' saved roots into the released heap.
+- Validation: `tools/test-persistent-transaction` 7 new cases, 6 fail on HEAD (the seventh guards the unrelated-package case), fail=0 after.
+- Result: model-level coverage only; no applet-level reproducer (TODO SEC-V041-REVIEW).
+- Artifacts/logs: none.
+
+## 2026-12-20 Method-header traces out of the normal image
+
+- Step-Id: `20261220-2250-v041-method-traces`
+- Task: v0.4.1 review F-08 (INV-24).
+- Model: Opus 5.5
+- Change: the `METHOD:ABSTRACT`/`ZERO_NARGS` prints are under `CHOUPI_ENABLE_TELEMETRY`; the checks and throws stay. `tools/test-no-debug-traces` rejects `METHOD:` dumps.
+- Validation: `tools/test-no-debug-traces` fails on the pre-fix normal UF2 and passes on `9fd17c4c…fd6b` (`20261221-0030-v041-fixes-hw`).
+- Artifacts/logs: none.
+
 ## 2026-12-20 INV-03 Phase 9: native ROM bootstrap entry (35 min)
 
 - Step-Id: `20261220-2300-inv03-bootstrap`
@@ -52047,6 +52190,22 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: No persistence change. Boot and card behaviour unchanged.
 - Decision: Phase 10 requires zero Java bodies; the remaining 148 wait for INV03-EXTENSION-PACKAGES-20261220 and INV03-GP-API-20261220.
 - Artifacts/logs: as above.
+
+## 2026-12-21 Hardware evidence for the v0.4.1 review fixes
+
+- Step-Id: `20261221-0030-v041-fixes-hw`
+- Task: v0.4.1 review fixes, hardware and documentation (release notes, supported profile, TODO SEC-V041-REVIEW, QKB).
+- Model: Opus 5.5
+- Note: scripted edits turned three mixed-CRLF sources to LF; repaired from HEAD bytes before review (QKB "Scripted edits can rewrite mixed CRLF sources").
+- Token: F42D, chip ID `F42DD9D07D6D2B07`, reader `Pico 2 CHOUPI CCID [JCVM CCID] (F42DD9D07D6D2B07) 01 00` (host `lsusb`; no campaign running; HANDOFF had no active run). 07E7 untouched (it holds candidate evidence).
+- Profiling build (`CHOUPI_ENABLE_PROFILING=ON`, max_crypto, mode=diagnostic, sha256 `0335609a5d3b9525bc5fba1763a65c5b81e56d59f943ee69cd896baf8a91b037`): `CYCLE:PASS` (`artifacts/logs/cycle-choupi-20261220T231945Z.log`), then its empty-card image (`24921d02…38c8`) and `DAP_READER=<F42D reader> tools/test-gppro-dap-vpcd` GPPRO_DAP:PASS (`artifacts/results/gppro-dap-vpcd-20261220T232109Z`) with the serial log `artifacts/logs/v041-fixes-fs-apdu-monitor.log` (617 `CHOUPI:FS_APDU` lines, no FAULT). Persistence (SSD counter record, I-06), per INS:
+  - INS 82 EXTERNAL AUTHENTICATE: SSD sessions write_bytes=2 (two 1-byte counter writes; before: the whole SD record twice), ISD sessions write_bytes=4; writes=2; `sync_bytes` 12288 once after a sector change, else 0; `journal_bytes` 512 (256 once). Same sync/journal figures as the 2026-12-19 baseline.
+  - INS D8 PUT KEY: sync 0, journal 0–256. INS E4 DELETE: sync 0 or 12288, journal 0–512. INS E6 INSTALL: sync 0, journal 0 or 5376 (package install). INS E8 LOAD: sync 0 (12288 twice), journal 0–768.
+- Normal build, acceptance: `./tools/cycle choupi --profile max_crypto --chipid F42DD9D07D6D2B07` `CYCLE:PASS ... profile=max_crypto mode=normal sha256=9fd17c4cc8ba1d0aa5c451c13836ed26fc91aed61d38bcb98c94361612d6fd6b` with `TEST:PASS choupi_runtime` (`artifacts/logs/cycle-choupi-20261220T232201Z.log`); `tools/test-no-debug-traces` NO_DEBUG_TRACES:PASS on that image (F-08). Empty card `1f28508285e1aa4236c1d66b308cfdf1fc094f056509c05bfa801f42f3458246`.
+  - GPPRO_DAP:PASS on F42D (`artifacts/results/gppro-dap-vpcd-20261220T232309Z`): DAP PUT KEY at C-MAC refused 6982, Mandated-DAP SSD delete refused 6985, unsigned load refused at the end.
+  - Reflashed the empty card, then `PQC_PCSC_EXTRA=fndsa-malformed-sk tools/test-pqc-pcsc`: APDU:SUMMARY pass=1488 fail=0 (1350 pinned vectors + 138 F-01 vectors), cleanup passed (`artifacts/logs/pqc-pcsc-F42DD9D07D6D2B07-20261220T232357Z`). Probe CAP built locally (sha256 `1676cfa0…c14a`), not the manifest copy: development evidence, not INV-27 acceptance. A valid FN-DSA `setEncoded` takes 73 ms (512) / 200 ms (1024) with the new check; rejected keys 27–200 ms.
+- Offline after the fixes: VPCD tier 60/60 after updating three tests that reused a secure channel across a SELECT (I-03 makes the emulator end it like the firmware: `cap_upgrade_vpcd_test.py`, capdiff `run-vpcd.py`) or expected 6982 for length-inconsistent protected frames (gp-state-matrix cases 010/013; 6700 since 08f1337e, pre-existing failure). `./tools/build arm --profile max_crypto` warning-free; `fixture-path --verify` FIXTURES:PASS files=111.
+- Final state: F42D normal empty card, ISD only (probe package deleted). No real power removal. Not a release candidate.
 
 ## 2026-12-21 INV-03 Phase 10: independent ROM boundary check, generator Descriptor fix, all profiles (150 min)
 
@@ -52076,6 +52235,19 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Decision: Independent review of the CAP-11 generator fix and security evidence remains for the reviewer.
 - Artifacts/logs: as above.
 
+## 2026-12-21 Daily review follow-up 6 min 6 s
+
+- Step-Id: `20261221-0812-daily-review`
+- Task: 2026-12-21 daily review of 0944c227, checked against 810f0e9d (F-02/APDU-03, INV-04/26/27).
+- When: '2026-12-21 08:12:39 CET' - '2026-12-21 08:18:45 CET'
+- Model: `GPT-6`
+- Change: daa2275d already sized the SCP03 buffer and checked ciphertext against it. Added levels 13 and 33 to 03 for plaintext comparison and VPCD dispatcher status plus protected GET STATUS. Bounded the FN-DSA child at 600 s with file output and forced cleanup. Staging now selects the pinned probe, requires 333 contiguous FN-DSA vectors and supplies the count to Java. Removed only the stale Windows reader limitation.
+- Validation: isolated unit copy with the old 240-byte buffer failed all nine combinations of 03/13/33 and 240/500/1005 bytes. Final tools/test-scp03-keys 119/0 under ASan/UBSan and tools/test-gp-v041-review-vpcd 24/0 including the 239-byte control. Host reruns resolved sandbox ptrace and socket restrictions.
+- Java 8 javac -source 8 -target 8 and gp-selftest passed. Old predicate accepted zero, short and mismatched totals, already rejected empty and fail=1. New predicate rejected all five. With mock GP and a sleeping runner the old path hit the external 2 s limit (124). A zero-second timeout in a test copy reported FEATURE:FAIL, deletion, pass=2 fail=1 and exit 1. Generator guard rejected 0, 332 and split 333 cases. Checked package staging by inspection, security-requirements check 0 errors and fixture-path --verify 111 files.
+- Result: Linux Java 17 on Pico 2 CHOUPI CCID [JCVM CCID] (F42DD9D07D6D2B07) 01 00, last recorded normal max_crypto empty UF2 1f28508285e1aa4236c1d66b308cfdf1fc094f056509c05bfa801f42f3458246 (20261221-0030-v041-fixes-hw, no reflash). Local CAP 1676cfa0…c14a passed 333/333 in 74610 ms. Final checker with pinned CAP 4fe6138b…df7d passed 333/333 in 74394 ms, FEATURE:SUMMARY pass=3 fail=0, ISD only confirmed. Staged CAP, count and TSV match the final inputs byte for byte.
+- Decision: awaiting independent review. No firmware changes, Windows package, candidate acceptance, power removal or status changes. GPPro extended commands remain unverified.
+- Artifacts/logs: local build/daily21/{red,unit,vpcd}.log and build/daily21/{hw,pinned}/fndsa-vectors.log.
+
 ## 2026-12-21 INV-03 independent security review of the ROM boundary and zero-body commits (75 min)
 
 - Step-Id: `20261221-0900-inv03-independent-review`
@@ -52102,6 +52274,226 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Decision: Restoring member-free shells keeps the user's registry-removal decision and the plan's linkage-compatibility requirement.
 - Artifacts/logs: as above.
 
+## 2026-12-21 Track untracked daily-review findings and apply two user decisions 25 min
+
+- Step-Id: `20261221-1020-daily-review-audit`
+- Task: audit of daily reviews 2026-12-09 to 2026-12-21; TODO "Untracked findings (audit of December 9–21 reviews, 2026-12-21)".
+- When: '2026-12-21 09:55 CET' - '2026-12-21 10:20 CET'
+- Model: `Opus 5.5`
+- Change: read-only audit of all 14 daily review reports against `5d69136c` (source, git history, progress, TODO, HANDOFF, dispositions). Findings without a fix or tracking entry were added to TODO.md as DR-* items. User decisions 2026-12-21: AGENTS.md fixture key corrected to `jcalgtest.cap` (the manifest key; `jcalgtest.cap.1.8.5` does not exist); SEC_INV_001/002 keep `pass`, with an agent note that the C12R2 R3 review is committed and the pass covers `36aa6d5a` only; `RELEASE_NOTES_v0.4.md` independent-review wording now cites the RTK3-G01 review and that decision instead of saying no judgment exists.
+- Validation: `tools/security-requirements check` 0 errors; `dashboard` regenerated with no change. Spot-checked in source: `tools/test-asymm-crypto-pcsc:61/67` ordering, `sio_cross_aid_vpcd_test.py:2186` `pass=7`, `native_owner_pin.cpp:101-107`, `native_pqc.cpp:1301`, `cap_load.cpp:1398-1401`, HANDOFF SPEC-amendment line. No build, emulator or hardware run.
+- Result: about 20 findings were open and untracked (8 Medium); now tracked. No code fix in this step. Requirement status unchanged.
+- Decision: fix Medium items first, each with a requirement ID and a failing regression. The untracked `docs/reviews/daily/2026-12-21.md` is left out of this commit.
+- Artifacts/logs: none.
+
+## 2026-12-21 Require 6A80 for malformed Descriptor and Export loads
+
+- Step-Id: `20261221-1022-dr-16-neg-oracles`
+- Task: `DR-16-NEG-ORACLES`
+- Model: `GPT-6`
+- Validation: descriptor_duplicate_class_ref_vpcd_test.py and static_offset_vpcd_test.py both passed against the existing PC build. Three Export mutations and the duplicate class returned 6A80.
+- Scope: offline checks only. Physical and Windows campaigns were not run for this step.
+
+## 2026-12-21 Keep the Descriptor in the physical static offset control
+
+- Step-Id: `20261221-1023-dr-16-descriptor-control`
+- Task: `DR-16-DESCRIPTOR-CONTROL`
+- Model: `GPT-6`
+- Validation: bash -n tools/test-static-offset-physical passed. The library contains a 54-byte Descriptor and LoadCapWithDescriptor handles libraries without installing an applet.
+- Scope: offline checks only. Physical and Windows campaigns were not run for this step.
+
+## 2026-12-21 Restore the SD record after a failed DELETE commit
+
+- Step-Id: `20261221-1023-dr-20-ssd-delete-commit`
+- Task: `DR-20-SSD-DELETE-COMMIT`
+- Model: GPT-6
+- Validation: GP-05 failed on the previous code. ASAN_OPTIONS=detect_leaks=0 tools/test-scp03-keys passed 120 cases including the injected failure. LeakSanitizer cannot run under ptrace. Overlay metrics follow under SD-PERSIST.
+- Decision: ARM validation and independent judgment pending.
+
+## 2026-12-21 ownerpin-virtual-flag
+
+- Step-Id: `20261221-1023-ownerpin-virtual-flag`
+- Task: `DR-14-OWNERPIN-VALIDATED`
+- When: 10:21 to 10:23 CET
+- Model: `GPT-6`
+- Change and validation: Keep isValidated in the existing ROM Java wrapper so the protected getter dispatches virtually. CustomPin with both accessors in tools/test-exception-field-vpcd APDU 33 returned 009000 before and 0F9000 after. max_crypto RP2350 overlay VPCD passed 37 checks (build/dr-pin-after.log).
+- Decision: Host scope only. Independent review and hardware acceptance separate.
+
+## 2026-12-21 Refresh missing readers before identity, count SIO checks and allow case 208
+
+- Step-Id: `20261221-1023-dr-test-one-liners`
+- Task: `DR-TEST-ONE-LINERS`
+- Model: `GPT-6`
+- Validation: tests/unit/pcsc_preflight_test.sh failed the mocked ordering check before the swap and passed after it. Both Python runners compiled and --case 208 --help accepted the case. SIO count includes the reset probe.
+- Scope: offline checks only. Physical and Windows campaigns were not run for this step.
+
+## 2026-12-21 Check step trailers and progress records for incoming commits
+
+- Step-Id: `20261221-1023-step-metadata`
+- Task: `DR-STEP-METADATA`
+- Model: `GPT-6`
+- Change: Check every new non-merge commit on push and pull request. Existing history is unchanged.
+- Validation: Ran the parsed workflow shell with bash -eo pipefail. 801156e4 passed and ea02865c failed for the missing Step-Id as expected.
+- Decision: GitHub branch protection remains a repository setting. No remote configuration changed.
+
+## 2026-12-21 Reject unknown Windows CAP selectors before side effects
+
+- Step-Id: `20261221-1024-dr-16-cap-selector`
+- Task: `DR-16-CAP-SELECTOR`
+- Model: `GPT-6`
+- Validation: python3 tests/unit/windows_cap_selector_test.py failed before the guard and passed afterward. Static template check only because PowerShell is unavailable.
+- Scope: offline checks only. Physical and Windows campaigns were not run for this step.
+
+## 2026-12-21 Exercise Security Domain creation and deletion across journal tears
+
+- Step-Id: `20261221-1024-dr-20-sd-persist`
+- Task: `DR-20-SD-PERSIST`
+- Model: GPT-6
+- Validation: tools/test-rp2350-fs-overlay passed (build/dr-sd2.log), including injected commit failure, sync and reboot, then 256 mutation cuts per SD operation. CHOUPI:FS_APDU profiling against a seeded snapshot measured E6 sync_bytes=0 journal_bytes=256 and E4 sync_bytes=0 journal_bytes=256. An earlier unseeded first-snapshot attempt failed (build/dr-sd.log), outside this journal test. Physical reconnect pending.
+- Decision: ARM validation and independent judgment pending.
+
+## 2026-12-21 Clarify externalAccess and Windows limits and identify C12-05 inputs
+
+- Step-Id: `20261221-1024-dr-release-notes`
+- Task: `DR-RELEASE-NOTES`
+- Model: `GPT-6`
+- Validation: The shared images() helper for VPCD and physical runs logged jcalgtest.cap.1.8.6-jc32 SHA-256 5f19662dfa8c1941299423a6c4dcac44c931bb7c29e631d07abc82647b816f8f, matching sha256sum, pair (4,7). VPCD passed before logging was added. The retry logged the hash but the shared PC binary was unavailable during rebuild. Per Dec 16 M6, limit red evidence to the workspace CAP. No pinned red run.
+- Scope: offline checks only. Physical and Windows campaigns were not run for this step.
+
+## 2026-12-21 Wipe SD keysets on scope exit and read only version metadata for GET DATA
+
+- Step-Id: `20261221-1025-dr-20-sd-key-wipe`
+- Task: `DR-20-SD-KEY-WIPE`
+- Model: GPT-6
+- Validation: CRY-12 full-read assertion failed before the change. ASAN_OPTIONS=detect_leaks=0 tools/test-scp03-keys passed 121 and tools/test-gp-dap passed 443. GET DATA checks SD record length and format version, while authentication still performs full validation.
+- Decision: ARM validation and independent judgment pending.
+
+## 2026-12-21 Measure isolated atomic and non-atomic persistent fills
+
+- Step-Id: `20261221-1025-fill-writes`
+- Task: `DR-15-FILL-METRICS`
+- Model: `GPT-6`
+- Change: Two isolated two-byte persistent fills on transaction probe 207 use INS 71 and 72. Requested DR10-PROFILE-20261221 for nested and legacy states.
+- Validation: Verified 111 fixtures. ARM max_crypto diagnostic (profiling ON), CYCLE:PASS and TEST:PASS choupi_runtime. Reader `Pico 2 CHOUPI CCID [JCVM CCID] (F42DD9D07D6D2B07) 01 00`, UF2 eb1f3ad7040563e946669e5ab68fdb33912f421fe9e9c29f10d0da7b15044d87. tools/test-jcsystem-transaction-physical --probe-only 207 and cleanup passed.
+- Result: Atomic 71719000 and non-atomic 72729000 each produced sync_bytes=0 journal_bytes=256. Rollback control 1F9000. These are current-image costs only.
+- Logs: artifacts/logs/jcsystem-transaction-physical-20261221T092454Z.log and build/dr-serial.log.
+
+## 2026-12-21 Reserve every loaded module AID during SSD admission
+
+- Step-Id: `20261221-1025-dr-20-ssd-module-aid`
+- Task: `DR-20-SSD-MODULE-AID`
+- Model: GPT-6
+- Validation: CAPIN-12 tools/test-aid-namespace-duplicate-executable-module-vpcd reproduced SSD INSTALL returning 9000 on the uninstantiated module. After tools/build-pc --profile max_crypto the test required 6A80 and passed (build/dr-aid-after.log).
+- Decision: ARM validation and independent judgment pending.
+
+## 2026-12-21 reject-negative-update
+
+- Step-Id: `20261221-1026-reject-negative-update`
+- Task: `DR-20-PQC-UPDATE-LEN`
+- When: 10:24 to 10:26 CET
+- Model: `GPT-6`
+- Change and validation: ML-DSA update rejects negative length with ArrayIndexOutOfBoundsException, preserving zero length as a no-op. Built tools/build-pqc-probe and ran first 49 ML-DSA vector APDUs through the max_crypto RP2350 overlay. First streamed verify APDU changed from 6F44 to expected success (artifacts/logs/pqc-vpcd-20261221T092617Z.log).
+- Decision: Host scope only. Independent review and hardware acceptance separate.
+
+## 2026-12-21 foreign-sensitive-results
+
+- Step-Id: `20261221-1026-foreign-sensitive-results`
+- Task: `DR-14-SENSITIVE-OWNER`
+- When: 10:25 to 10:26 CET
+- Model: `GPT-6`
+- Change and validation: No firmware change warranted for short and boolean results. Context stores them statically, and caller assertions after direct foreign doFinal and verify succeeded. Object identity stays tagged with the owner package (context.cpp setSensitiveResultObject), so we retain that distinction. SIO_CROSS_AID_TEST_EXTERNAL_ACCESS_CONTRACT=1 tests/integration/sio_cross_aid_vpcd_test.py with max_crypto RP2350 overlay passed 18 checks including reset (artifacts/logs/sio-cross-aid-vpcd-20261221T092619Z.log).
+- Decision: Host scope only. Independent review and hardware acceptance separate.
+
+## 2026-12-21 native-exception-order
+
+- Step-Id: `20261221-1027-native-exception-order`
+- Task: `DR-14-NATIVE-PRECEDENCE`
+- When: 10:24 to 10:27 CET
+- Model: `GPT-6`
+- Change and validation: Generated dispatch checks OneShot receiver and Applet.register length before array conversion. Existing conversion and access checks still run for valid receivers and lengths. Applied SDK patches twice and built max_crypto RP2350 overlay. tools/test-exception-field-vpcd cases including closed+null and null+bad length passed 37 checks (build/dr-prec-after.log), following closed+null failure 219000 on APDU 27 before the fix.
+- Decision: Host scope only. Independent review and hardware acceptance separate.
+
+## 2026-12-21 Share AID admission across LOAD, INSTALL and Security Domains
+
+- Step-Id: `20261221-1027-dr-16-aid-reverse`
+- Task: `DR-16-AID-REVERSE`
+- Model: GPT-6
+- Validation: CAPIN-12 tools/test-aid-namespace-duplicate-executable-module-vpcd reproduced accepted package/module and foreign-instance collisions. After tools/build-pc --profile max_crypto, all four reverse cases refused with 6A80 and the default instance AID passed (build/dr-reverse-after.log). Historical v0.4 release limits remain unchanged.
+- Decision: ARM validation and independent judgment pending.
+
+## 2026-12-21 Correct review provenance, model attributions and BOOTSEL scope
+
+- Step-Id: `20261221-1027-records`
+- Task: `DR-RECORDS`
+- Model: `GPT-6`
+- Change: Restored Codex suffixes and retained unversioned Kimi in the timeline. Updated the SPEC handoff and BOOTSEL scope. The 2026-12-14 invariant assessment reviewed the corrections to December 13 findings #2, #3, #6 and #8.
+- Validation: Regenerated the Markdown and embedded HTML with --committed-only. Checked the normalization assertions, cycle and exception-field identities and historical trailer blocks.
+- Exceptions: ad7340d5 and ea02865c have neither Step-Id nor Agent-Model. Concurrent staging put the progress record for f2f28d4c in 4ecc3d86. The OwnerPIN code commit therefore fails the per-commit record check. No history rewritten.
+
+## 2026-12-21 Check same-session GP recovery after malformed SD and DAP commands
+
+- Step-Id: `20261221-1027-dr-20-gp-fuzz`
+- Task: `DR-20-GP-FUZZ`
+- Model: GPT-6
+- Validation: Partial GP-05 coverage. tools/test-aid-namespace-duplicate-executable-module-vpcd passed (build/dr-recovery.log). Truncated INSTALL and DELETE and an empty DAP block each returned 6A80 followed by successful create, delete or LOAD respectively. General fuzz targets and SD PUT KEY recovery remain open.
+- Decision: ARM validation and independent judgment pending.
+
+## 2026-12-21 Reconcile December 13 review entries
+
+- Step-Id: `20261221-1037-reviewed-findings`
+- Task: DR-RECORDS
+- Model: `GPT-6`
+- Validation: Matched the registry listing, image identity, aborted SIO return and install-budget corrections to docs/reviews/daily/2026-12-14.md, invariant assessment. Removed the four superseded pending-review labels in TODO.
+
+## 2026-12-21 Attribute SD flash traffic and verify reconnect
+
+- Step-Id: `20261221-1038-sd-reconnect`
+- Task: DR-20-SD-PERSIST / GP-05 / INV-14
+- Model: `GPT-6`
+- Change: Start counters before gp_ssd_install and append target=sd for domain operations. The F42D diagnostic run incorrectly showed zero writes despite a new record. F42D was then in use by another session and reported a changed firmware identity, so validation switched to `Pico 2 CHOUPI CCID [JCVM CCID] (07E74C5D7A038DEC) 00 00`.
+- Validation: ARM max_crypto diagnostic UF2 df6ba1f0f18b82925d3b03401962bbaf37f89ba109e43eb700973cccc4fd81dd, profiling only. GPPro --list before and after --domain A000000151534401 --privs SecurityDomain and --delete A000000151534401. E6 target=sd writes=1 write_bytes=208 sync_bytes=0 journal_bytes=256. E4 target=sd erases=1 sync_bytes=0 journal_bytes=256.
+- Result: ARM max_crypto normal UF2 5ab936838e7a525cc05c70855e981a5d1e2d88d751c629d0d9984ce10edf3697, CYCLE:PASS and TEST:PASS choupi_runtime. Repeated the same sequence with tools/flash of that same firmware and a new connection after each mutation. Verified build ID 6C289E6C1C6DD1DC07CCD6991512B524 each time. ISD only → SSD selectable after reboot → ISD only after DELETE and reboot. No power removal. Worktree includes the GCM profile fix.
+- Logs: build/dr-sd-profile2.log, build/dr-normal-cycle.log, build/dr-sd-normal-id.log.
+
+## 2026-12-21 Verify SD DAP PUT KEY recovery
+
+- Step-Id: `20261221-1039-sd-key-retry`
+- Task: DR-20-GP-FUZZ / GP-05
+- Model: `GPT-6`
+- Validation: tools/test-gp-v041-review-vpcd built max_crypto. Private sockets unavailable in the sandbox, then python3 tests/integration/gp_v041_review_vpcd_test.py passed 25/25 on the host. Truncated DAP key returned 6A80 and the immediate same-session retry returned 9000. Log build/dr-gp-retry-host.log.
+- Scope: deterministic protocol recovery. Fuzz targets remain open.
+
+## 2026-12-21 Build an AES-GCM-only ARM profile
+
+- Step-Id: `20261221-1039-gcm-only`
+- Task: DR-MINOR-COVERAGE / CLIB-01 / INV-23
+- Model: `GPT-6`
+- Change: Link DAP SHA-1 and SHA-256 independently of applet capabilities. Move the AES boot hook from the optional CBC source to native_cipher, gated by the generated AES cipher/MAC predicate.
+- Validation: In a separate local checkout of 234b9624 set all profile bits false except key_aes_128 and cipher_aes_gcm. tools/build arm --profile gcm_only failed to link both DAP digests. With the changes normal ARM UF2 a50b02efe20afb88cb34561675de977ff2142a6ca0c5ea51e558a702bc6d5900 built. nm -C found runAesSelfTest, mbedtls_gcm_update, mbedtls_sha1 and mbedtls_sha256. No C/C++ warnings. tools/test-javacard-support.py passed 20 tests. tools/test-native-selftest passed with leak detection disabled because ptrace blocked LeakSanitizer.
+- Result: Normal max_crypto cycle and identity recorded in 20261221-1038-sd-reconnect. GCM-only checked at link time. No Windows host here, see WIN-FNDSA-20261221.
+- Logs: build/dr-gcm3.log, build/dr-gcm4.log, build/dr-selftest.log, build/dr-manifest.log.
+
+## 2026-12-21 ownerpin-native-virtual-dispatch
+
+- Step-Id: `20261221-1042-ownerpin-native-virtual-dispatch`
+- Task: `DR-14-OWNERPIN-VALIDATED`
+- When: 10:39 to 10:42 CET
+- Model: `GPT-6`
+- Change and validation: INV-03 correction to f2f28d4c. Restore the native isValidated binding and schedule getValidatedFlag via the checked method resolver, preserving virtual dispatch without a Java adapter. Applied SDK patches twice. max_crypto RP2350 overlay generated JAVACARD_FRAMEWORK_OWNERPIN_ISVALIDATED and passed all 37 exception-field VPCD checks including CustomPin APDU 33 (build/dr-pin-native-test.log). tools/test-native-index reports the known SEC-NATIVE-INDEX failure on both headers (8/9).
+- Decision: Host scope only. Independent review and hardware acceptance separate.
+
+## 2026-12-21 Validate the integrated review changes on 07E7
+
+- Step-Id: `20261221-1046-dr-hardware`
+- Task: DR-14-OWNERPIN-VALIDATED, DR-14-NATIVE-PRECEDENCE, DR-16-DESCRIPTOR-CONTROL, DR-RELEASE-NOTES, DR-MINOR-COVERAGE
+- Model: `GPT-6`
+- Build: `450bd159`, normal ARM max_crypto, telemetry, profiling and test hooks off. UF2 `53724feeedfa5c9901dcfd870a2fc3f00ed4ad72dc0b865f6cad92b10781a60e`. CYCLE:PASS target=choupi firmware=jcvm, TEST:PASS choupi_runtime. Physical identity `Pico 2 CHOUPI CCID [JCVM CCID] (07E74C5D7A038DEC) 00 00`, build ID AB82ACC915D924D45849A78436CF504D.
+- Validation: tools/test-static-offset-physical passed the three malformed Export controls, valid library load, bad-token INSTALL and four client responses. tools/test-descriptor-class-refs-physical used jcalgtest.cap.1.8.6-jc32 SHA-256 5f19662dfa8c1941299423a6c4dcac44c931bb7c29e631d07abc82647b816f8f. Duplicate 6A80, unchanged 9000 and cleanup passed.
+- Native: Installed the local exception-field fixture after verified absence, selected A0000001510000007001, then ApduTimer 8008000000 → 1F9000, 800E000000 → 0F9000 and 8010000000 → 039000. Removed the fixture and confirmed ISD only. Retained the known SEC-NATIVE-INDEX failure. No independent review decision.
+- Package: tools/package-maxcrypto-windows-test at 450bd159, ZIP SHA-256 22bdb166ef09cd8acd629b698d245abb7ee32a39125500f2ef5211fc5cab1601. Checksums and packaged PicoFeatureChecks gp-selftest passed, including child timeout cleanup. WIN-FNDSA-20261221 requests Windows execution.
+- Logs: build/dr-final-cycle.log, build/dr-static-final.log, build/dr-desc-final.log, build/dr-native-results.log, build/dr-fn-summary.log.
+- Result: The packaged PicoFeatureChecks fndsa command on Linux ran all 333 vectors in 90,334 ms, fail=0. Installation and removal passed. GPPro confirmed ISD only. Same Java path as the Windows feature script, without PowerShell or Windows reader validation.
+
 ## 2026-12-21 INV-03 review verification of the D1/D2 fixes (45 min)
 
 - Step-Id: `20261221-1100-inv03-review-verification`
@@ -52114,6 +52506,50 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: D1 and D2 are fixed and verified. D3 is partly done. D4 is new: 12 ROM type-descriptor reference types carry `class_ref` equal to the Class component size (`DescriptorComponentFromJCA.java:915-926`), with no current VM consumer. No persistence change.
 - Decision: CAP-11 and SEC_INV_003 stay `partial`, pending D3 (a, b, d, e, f) and D4, plus the earlier MPU/XN and G8 gaps.
 - Artifacts/logs: `TODO.md` INV03-REVIEW-20261221; `security/requirements.yaml` CAP-11 and SEC_INV_003 evidence.
+
+## 2026-12-21 Independent review of the December 9–21 follow-up range 20
+
+- Step-Id: `20261221-1120-dr-followup-review`
+- Task: DR-20-SSD-MODULE-AID, DR-16-AID-REVERSE, DR-14-OWNERPIN-VALIDATED, DR-16-NEG-ORACLES, DR-16-DESCRIPTOR-CONTROL, DR-20-SSD-DELETE-COMMIT, DR-20-GP-FUZZ, DR-20-SD-PERSIST, DR-20-PQC-UPDATE-LEN, DR-20-SD-KEY-WIPE, DR-14-NATIVE-PRECEDENCE, DR-14-SENSITIVE-OWNER, DR-15-FILL-METRICS, DR-16-CAP-SELECTOR, DR-TEST-ONE-LINERS, DR-RELEASE-NOTES, DR-RECORDS, DR-STEP-METADATA, DR-MINOR-COVERAGE (review only)
+- When: 2026-12-21 11:00 – 11:20 CET (measured wall clock; four read-only sub-reviewers ran in parallel)
+- Model: `claude-opus-5-5`
+- Change: Added `docs/reviews/review_dr_followup_20261221.md`, an independent review of `4d66b1a2..8deeac60`. No firmware, test, invariant, TODO or ledger change.
+- Validation: At HEAD `8deeac60`, `tools/build arm --profile max_crypto` passed with 0 C/C++ warnings (mode=normal, UF2 `1c811e5e2bb0fd43fd0708d7eaa04662012613b428d88709eced772b1a8233fe`). Passed: test-rp2350-fs-overlay (191 checks), test-scp03-keys 121/0, test-pcsc-preflight, test-native-selftest, test-sensitive-buffer 4/0, test-javacard-support.py 20, windows_cap_selector_test 1, test-gp-v041-review-vpcd 25/0, test-aid-namespace-duplicate-executable-module-vpcd, test-aid-namespace-vpcd, test-descriptor-duplicate-class-ref-vpcd, test-static-offset-vpcd 7/0, test-exception-field-vpcd 37/0, test-jcsystem-transaction-applet 192/0, test-sio-cross-aid-vpcd 35/25/1, test-pqc-sio-vpcd 2/0 (the last two with host access after checking HANDOFF and pgrep: no live campaign). check-step-metadata passed 23 of 24 commits; f2f28d4c fails as disclosed. security-requirements check: 0 errors. No physical hardware, Windows or fuzz runs.
+- Result: Verdict CHANGES REQUESTED. 13 tasks verified and 6 partial, so the 17/19 claim is not justified. Medium: SD reconnect evidence ran on a dirty image whose CPLC names 234b9624; a pre-existing first-snapshot tear lockout is untracked; HEAD diverges from the fd15bd31 release notes; physical runs logged live_campaign; no GP/FN-DSA fuzz targets.
+- Decision: Report findings only. Fixes, TODO status and security fix status remain with the implementer, the independent reviewer and the user.
+- Artifacts/logs: `docs/reviews/review_dr_followup_20261221.md`; session scratchpad logs (not archived).
+
+## 2026-12-21 Refresh v0.4.1 finalization evidence and track the Kimi daily review
+
+- Step-Id: `20261221-1205-v041-todo-refresh`
+- Task: keep `TODO_v0.4.1_finalization.md` true after the review fixes and the December follow-ups (user, 2026-12-21).
+- Model: `claude-sonnet-5-5`
+- Change: the "Evidence so far" block now separates pre-fix evidence (stale) from post-fix evidence, lists the independent follow-up review verdict, and the open sign-off items. Tracked `docs/reviews/daily/2026-12-21.md` (Kimi, reviewed `0944c227`; its findings were fixed in `5d69136c`).
+- Validation: documentation only; facts taken from progress.md entries `20261221-0030-v041-fixes-hw`, `20261221-0812-daily-review`, `20261221-1046-dr-hardware`, `20261221-1120-dr-followup-review`. Nothing re-run.
+- Decision: no candidate designated, no status changes.
+
+## 2026-12-21 Fix the first-snapshot tear lockout (review M-2)
+
+- Step-Id: `20261221-1221-fs-first-snapshot`
+- Task: SEC-FS-FIRST-SNAPSHOT (review `docs/reviews/review_dr_followup_20261221.md` M-2), DR-20-SD-PERSIST (M-1 reopen)
+- Model: `claude-opus-5-5`
+- Change: `write_filesystem_snapshot` programs the header page with the magic erased, then the magic word alone, so a cut inside the header page leaves erased media instead of a magic with no valid snapshot. New regressions `first_snapshot_every_cut_boots` and `sd_create_first_snapshot_every_cut_boots` cut every flash mutation of the first commit on erased flash, directly and via SD create, and require boot plus a later commit. The host fake flash now treats programming 0xff as a no-op, as NOR flash does; other 0→1 programming still aborts. TODO: SEC-FS-FIRST-SNAPSHOT added, DR-20-SD-PERSIST reopened for a clean-image reconnect run (M-1).
+- Validation: Without the fix both regressions fail at cut 13572/13824 (magic written, CRC erased). With it `tools/test-rp2350-fs-overlay` passes 193/0, `tools/test-persistent-transaction` fail=0, `tools/test-vpcd-persistence` 8/0 and 45/0. `tools/build arm --profile max_crypto` passed with 0 warnings (mode=normal, dirty worktree, UF2 `0dd83aa1…f7` not evidence).
+- Persistence: SD E6/E4 `sync_bytes=0 journal_bytes=256` (host profiling counters), unchanged. A full snapshot now issues one extra 256-byte page program (4 data bytes) and no extra erase; `sync_bytes` counts erased bytes and is unchanged. Not measured on a device profiling build.
+- Empty-card UF2s erase the whole storage region, so every fresh card reaches the first snapshot on its first install.
+- Decision: Fix status belongs to the independent reviewer or user. M-1 needs a committed image and hardware; not run.
+- Logs: build/m2-fs.log, build/m2-arm.log, build/m2-test-persistent-transaction.log, build/m2-test-vpcd-persistence.log.
+
+## 2026-12-21 Repeat the SD reconnect check on a clean committed image (review M-1)
+
+- Step-Id: `20261221-1258-sd-reconnect-clean`
+- Task: DR-20-SD-PERSIST (review `docs/reviews/review_dr_followup_20261221.md` M-1), SEC-FS-FIRST-SNAPSHOT
+- Model: `claude-opus-5-5`
+- Change: Added `tools/test-sd-reconnect-physical --chipid ID`: physical identity, GPPro list (no SSD), create `A000000151534401` with SecurityDomain, list, reflash the same build/arm UF2 as a reboot, identity, list, SELECT the SSD (FCI and 9000 required), delete, list, reboot, identity, list (ISD only). DR-20-SD-PERSIST ticked again with the new evidence.
+- Image: `tools/build arm --profile max_crypto` at committed `2dbba4d7`, mode=normal, CPLC prefix `0x2DBBA4D712FA52B2`, image_build_id `E9FABF81F9BDAB7FEFB7C1F5AEC21C96`, UF2 `0613154f5cc82a512c1c04de3059aa8e58b3b925efced26f7148de9ba44d69f3`. Top-level tree clean. `SOURCE_TREE_STATE` reports dirty only because the build applies `tools/patches` to the pinned SDK and choupi/os submodules, the same state as the `450bd159` builds. No C/C++ warnings; the Java converter warnings are the existing ones.
+- Hardware: token 07E74C5D7A038DEC identified by lsusb iSerial (F42D also attached, unused). HANDOFF showed no active runs and pgrep found no campaign before each PC/SC use. `tools/cycle choupi --profile max_crypto --chipid 07E74C5D7A038DEC`: CYCLE:PASS, TEST:PASS choupi_runtime (artifacts/logs/cycle-choupi-20261221T112704Z.log). The SD sequence passed as a scratch script and again as the committed tool (artifacts/logs/sd-reconnect-07E74C5D7A038DEC-20261221T113151Z). The SSD SELECT returned `6F0A8408A000000151534401 9000` after the reboot. Token left ISD only.
+- Scope: Reboots are reflashes of the same image; no power removal. Storage was preserved from earlier development use, so this is development evidence, not empty-card acceptance.
+- Logs: build/m1-arm.log, build/m1-cycle.log, build/m1-sd-reconnect.log, build/m1-sd/.
 
 ## 2026-12-21 INV-03 review hardening: gate checks D3, generator fixes D4 and D5 (150 min)
 
@@ -52255,3 +52691,72 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Model: `Claude Opus 5.5`
 - Change: `.agent/QKB.md` "Build and API troubleshooting": per-build random `image_build_id` and how to compare images.
 - Validation: `tools/check-step-metadata`.
+
+## 2026-12-21 Correct the live-campaign records of the December 21 physical runs (review M-4)
+
+- Step-Id: `20261221-2320-pcsc-busy-correction`
+- Task: review `docs/reviews/review_dr_followup_20261221.md` M-4 (correction record)
+- Model: `claude-opus-5-5`
+- Correction to `20261221-1038-sd-reconnect` and `20261221-1046-dr-hardware`: their runners logged `PCSC:REFRESH_SKIPPED reason=live_campaign` while HANDOFF listed no active run. From the Codex session log (`~/.codex-b/sessions/2026/12/21/rollout-2026-12-21T10-19-46-…`, times UTC):
+  - 09:24:50 (`build/dr-fill.log`, `jcsystem-transaction-physical-20261221T092454Z`): the same Codex session started `./tools/monitor --serial F42DD9D07D6D2B07 --seconds 65 &` in the command that ran the runner, so the match was its own serial capture on the token under test, plus its wrapper shell, whose text contains `tools/monitor`. No other session used PC/SC then.
+  - 09:43:43 (`build/dr-static-final.log`, `build/dr-desc-final.log`, static-offset and descriptor-class-refs logs): no AlgTest, watchdog or monitor process appears in any Codex or Claude session log at that time; the session's earlier monitors were bounded to 18-20 s. The matching process cannot be identified from the records.
+- Cause: `pcsc_busy_reason` used `pgrep -f`, which also matches any shell whose command text names a pattern, including the caller's own wrapper and its forks. It reported a busy host when this session's own idle shell was checked.
+- Change: `pcsc_busy_reason` now skips the caller's ancestors and descendants and names the remaining matches (`live_campaign matches=PID:command;…`). Detection of an unrelated or sibling AlgTest/monitor process is unchanged (checked with a sibling `tools/monitor` and a detached `AlgTestJClient` stand-in, both reported; idle shell reports nothing).
+- Result: the 09:24 and 09:43 runs remain internally consistent (identity, status words, cleanup). They do not change status.
+
+## 2026-12-21 Maintained GP and FN-DSA parser fuzz targets (review M-5)
+
+- Step-Id: `20261221-2326-gp-fndsa-fuzz`
+- Task: DR-20-GP-FUZZ (review M-5), INV-22, SEC_INV_009
+- Model: `claude-opus-5-5`
+- Change: `tests/unit/gp_parser_fuzz` (from the v0.4.1 review harness) and `tests/unit/fndsa_decode_fuzz`, libFuzzer with ASan and UBSan, wrappers `tools/test-gp-parser-fuzz` (seed 1, 300,000 runs) and `tools/test-fndsa-decode-fuzz` (seed 1, 20,000 runs), both in the unit tier of `tools/test-security-unit`. Inputs are raw or XOR overlays on built-in valid encodings; start-up checks require each base to be valid. Invariants: parsed load files end at C4 with in-bounds blocks, accepted RSA keys meet the import rules and round-trip through the SD record, decoded records re-encode byte-identical, and a changed FN-DSA signature or imported public key never verifies. The SD recovery steps in `aid_namespace_duplicate_executable_module_vpcd_test.py` print TEST:PASS each. `sd-reconnect-physical` classified as a manual physical runner (the unit tier refused unclassified runners).
+- Validation: gp_parser_fuzz 300,000 runs in 8 s, cov 530, no finding; with the `offset != length` check removed from `parse_load_file` it fails at once (`C4 is last`), source restored. fndsa_decode_fuzz 20,000 runs in 36 s, no finding. `test-security-unit --tier unit gp-parser-fuzz fndsa-decode-fuzz rp2350-fs-overlay` pass=3 fail=0. `test-aid-namespace-duplicate-executable-module-vpcd` fail=0 with six GP-05 recovery PASS lines (PC VM rebuilt with `tools/build-pc --profile max_crypto`).
+- Open: SCP03 PUT KEY (P2=81) inside an SSD; long campaigns under SP-RELEASE-EVIDENCE. Fix status for the reviewer or user.
+- Logs: build/m5-gp.log, build/m5-gp-mutant.log, build/m5-fn.log, build/m5-aid.log, build/m5-secunit.log.
+
+## 2026-12-22 Designate a new v0.4.1 candidate source (review M-3)
+
+- Step-Id: `20261222-0010-v041-candidate-source`
+- Task: review `docs/reviews/review_dr_followup_20261221.md` M-3
+- Model: `claude-opus-5-5`
+- Decision (user, 2026-12-22): v0.4.1 is a new candidate built from `main`, not `fd15bd31`. The last firmware change is `2dbba4d7` (`git log fd15bd31..HEAD -- src choupi CMakeLists.txt tools/patches`); no firmware changed between `fd15bd31` and the `v0.4` tag, so `RELEASE_NOTES_v0.4.md` stays as the v0.4 record.
+- Change: `RELEASE_NOTES_v0.4.1.md` now lists the per-context GC sweep (F-04), method-header traces (F-08), the AID admission reverse cases (`a8d8063c`, `bbae01dc`), SSD DELETE restore (`801156e4`), SD key wipe and GET DATA (`b3fd889d`), OwnerPIN dispatch (`f2f28d4c`, `450bd159`), native exception order (`126063b9`), PQC negative update length (`f1701d25`), the GCM-only profile (`32fac40b`) and the first-snapshot tear fix (`2dbba4d7`). Finalization TODO and HANDOFF record the decision.
+- Open: build the candidate, empty-card evidence (Linux tiers, physical, support parity), Windows GP suite and feature checks, power-removal decision, independent review, then fill the validation section.
+
+## 2026-12-22 Windows test package for the v0.4.1 candidate 47192cc2
+
+- Step-Id: `20261222-0040-win-package-47192cc2`
+- Task: external Windows GP suite and feature checks for the designated candidate (review M-3)
+- Model: `claude-opus-5-5`
+- Change: `tools/build-windows-feature-data` appends the 138 FN-DSA malformed private-key vectors (`fndsa_malformed_sk_vpcd_test.cases()`, review F-01) after the 333 pinned FN-DSA vectors, which are the tail of `pqc_vectors.py`, so the order matches `PQC_PCSC_EXTRA=fndsa-malformed-sk tools/test-pqc-pcsc`. `fndsa-count.txt` is 471. The package README states the new criterion. The generated 471 command/response pairs are identical to the last 471 of the F42D hardware run `pqc-pcsc-F42DD9D07D6D2B07-20261220T232357Z` (1488/0).
+- Build: `./tools/build arm --profile max_crypto` from `47192cc2`, 0 warnings, normal mode, telemetry/profiling/test hooks OFF, CPLC `0x47192CC23ACDA687`, image build ID `69D115C79D5A1108CA10B60F589848B1`, firmware UF2 `b46ecf89a7efe03b235acfba56231548e96484fe468bd72a4c9d97c3f56be2a4`. `SOURCE_TREE_STATE=dirty` from the build-applied submodule patches, the two uncommitted packaging tools above (host side only) and the untracked daily review.
+- Package: `build/external-test/pico-jcvm-max_crypto-arm-pico2-47192cc2_20261222.zip` SHA-256 `3c4bdceaec124dca4db793b702835b2204da374f028df957f6ee6bd4ca801850`; empty-card UF2 `d8a12123331cfd54edf1bfabe78ae18d01c55a9ed0a7cec6a1b1f33379bd0a0e`; `NO_DEBUG_TRACES:PASS`; linked end `0x100b7868`, 296856 bytes free.
+- Open: Windows execution (`WIN-V041-CAND-20261222`); no Linux hardware run of this UF2 yet.
+- Logs: build/cand-arm.log, build/cand-pkg.log.
+
+## 2026-12-22 Candidate 47192cc2 GP suite and feature checks on 07E7
+
+- Step-Id: `20261222-0950-cand-07e7`
+- Task: Linux run of the v0.4.1 candidate package, beside the user's Windows run (WIN-V041-CAND-20261222)
+- Model: `claude-opus-5-5`
+- Hardware: `Pico 2 CHOUPI CCID [JCVM CCID] (07E74C5D7A038DEC) 00 00`, chip by lsusb iSerial; F42D attached, unused. HANDOFF listed run `claude-cand-47192cc2` for the duration; no campaign process matched.
+- Image: packaged empty-card UF2 `d8a12123331cfd54edf1bfabe78ae18d01c55a9ed0a7cec6a1b1f33379bd0a0e` flashed by `tools/flash` before each part. `physical_identity`: firmware `b46ecf89…e2a4`, build ID `69D115C79D5A1108CA10B60F589848B1`, CPLC `0x47192CC23ACDA687`, max_crypto, normal.
+- GP suite: `tools/test-gppro-physical --chipid 07E74C5D7A038DEC` → `FEATURE:SUMMARY mode=gp pass=69 fail=0`; DF7E boot 236, errors 0 before and after (no reset); serial without TEST:FAIL or FAULT; card left with the Mandated-DAP SSD as designed (`artifacts/results/gp-20261222T094508Z-r8vTwb`).
+- Feature checks, run with the package's own `tools/features` classes, `gp26.jar` and `features/` data (the Java path of `run-features.ps1`, without PowerShell): ext-apdu 7/0, fndsa 3/0 with `APDU:SUMMARY pass=471 fail=0 total=471 ms=150846` (333 pinned + 138 F-01 malformed-key vectors; probe installed and removed), ssd-dap 30/0. Serial 521 lines, `TEST:PASS choupi_runtime`, no TEST:FAIL or FAULT (`artifacts/results/features-07e7-20261222T094550Z`).
+- Cleanup: reflashed the empty card; GPPro list shows ISD only.
+- Not covered: Windows reader stack (user run), support parity, security tiers, power removal; no independent review.
+
+## 2026-12-22 Merge main into migration/monorepo (40 min)
+
+- Step-Id: `20261222-1100-merge-main-monorepo`
+- Task: Bring `migration/monorepo` up to date with `main` (`9c3e8773`, 50 commits from merge base `08f1337e`).
+- Model: `Claude Opus 5.5`
+- Conflicts:
+  - Docs (HANDOFF, QKB, TODO, progress): kept both sides. Progress records are interleaved by Step-Id time. HANDOFF keeps main's trimmed token block plus this branch's F42D line.
+  - `native_owner_pin.cpp`: kept this branch's INV-03 `OwnerPIN.isValidated` native, which already dispatches to an overriding `getValidatedFlag` (probe case 209). Main's `choupi-rommask-ownerpin-virtual.patch` (a `Context&` special case in the generator) is superseded and dropped.
+  - `native_oneshot.cpp`: kept this branch's `$OneShot.open` natives and dropped the stale "arguments are converted before the open check" comments, as main did.
+  - `tools/apply-choupi-sdk-patches`: stays deleted (the SDK is inlined). Main's `choupi-rommask-native-precedence.patch` is applied directly to the inlined `JCNativeFunctions.java`. Without it, main's `jni.cpp` change would lose the `Applet.register` length check. With it, the OneShot receiver is checked before array conversion.
+  - `jcsystem_transaction_applet_test.py`: case range keeps this branch's 1..214. `test-security-unit`: main's line, with `gp-v041-review-vpcd`; `scp03-extended-vpcd` is listed once.
+  - The file/directory notices for `choupi/os`, `rommask` and `javacard-api` were noise: main left those submodule pins unchanged.
+- Gate: `native_table` (`tools/rom_method_records.py`) now accepts one extra call, the exact `runtime_RuntimeBridge_oneShotDelegate(stack.get_Pushed_Reference(N));` receiver check, and only in `$OneShot` cases. New negative case: that check inserted into a non-OneShot case is rejected.
+- Validation: `./tools/build arm --profile max_crypto` passes with `ROM_NATIVE_CHECK:PASS errors=0` and no C/C++ warnings. `tools/test-rom-native-check-negative`: 20/0. Hardware and emulator results are in the follow-up record.

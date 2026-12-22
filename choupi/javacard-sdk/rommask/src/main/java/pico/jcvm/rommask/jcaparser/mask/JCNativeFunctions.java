@@ -389,6 +389,17 @@ public class JCNativeFunctions {
             for (int pindex = params.size() - 1; pindex >= 0; pindex--) {
                 JCAType param = params.get(pindex);
 
+                // Check the receiver before converting any array arguments.
+                // All OneShot parameters occupy one stack word.
+                if (pindex == params.size() - 1 && name.contains("$OneShot_")
+                        && params.stream().anyMatch(JCAType::isArray)) {
+                    out.write("      runtime_RuntimeBridge_oneShotDelegate(stack.get_Pushed_Reference("
+                            + (params.size() + 1) + "));\n");
+                }
+                if (pindex == 0 && name.equals("javacard_framework_Applet_register")) {
+                    out.write("      extern void checkAppletRegistrationLength(jbyte_t);\n");
+                    out.write("      checkAppletRegistrationLength(param_02);\n");
+                }
                 out.write("      ");
                 if (param.isArray()) {
                     out.write("jref_t ");

@@ -292,6 +292,88 @@ int main() {
            "committed_foreign_root_retains_target_during_gc");
   }
 
+  // RES-17 (v0.4.1 security review F-04): the per-context sweeps (pre-DELETE,
+  // selected and inactive rotation) collect one heap from
+  // Context::appendRootReferences. They must keep what peer contexts hold
+  // into that heap, and a released heap must not leave a peer's saved root
+  // dangling (both would make every coordinated collection incomplete).
+  {
+    const auto live = [](jcvm::Heap &heap, const jcvm::jref_t reference) {
+      try {
+        return heap.getInstance(reference) != nullptr;
+      } catch (jcvm::Exceptions) {
+        return false;
+      }
+    };
+    const auto local_sweep = [](jcvm::Context &context) {
+      std::vector<jcvm::jref_t> roots;
+      context.appendRootReferences(roots);
+      return context.getHeap().collectUnreachableFrom(roots);
+    };
+    jcvm::Context client(0x74, 0x34);
+    {
+      // A committed foreign root result held by the client.
+      jcvm::Context server(0x73, 0x33);
+      const auto target = server.getHeap().addInstance(
+          jcvm::JC_Instance(server.getHeap(), 0x33, 7));
+      const auto garbage = server.getHeap().addInstance(
+          jcvm::JC_Instance(server.getHeap(), 0x33, 7));
+      client.getStack().setRootReferenceReturnValue({target, 0x33});
+      const auto local = local_sweep(server);
+      jcvm::Context *contexts[] = {&server, &client};
+      const auto coordinated = server.collectHeaps(contexts, 2);
+      expect(local.complete && live(server.getHeap(), target) &&
+                 !live(server.getHeap(), garbage),
+             "per_context_sweep_keeps_peer_root_return_target");
+      expect(coordinated.complete && coordinated.invalid_references == 0,
+             "coordinated_gc_complete_after_per_context_sweep");
+    }
+    {
+      // The server context was released (package DELETE or rebuild): the
+      // client's saved root into it is cleared, and a reinstalled package
+      // that reuses the ID still collects completely.
+      jcvm::Stack::ReferenceValue root_return{};
+      const bool cleared = !client.getStack().getRootReferenceReturnValue(root_return) &&
+                           client.getStack().getRootReturnKind() ==
+                               jcvm::Stack::ReturnKind::None;
+      // An empty new heap: a stale handle would not resolve in it.
+      jcvm::Context reinstalled(0x73, 0x33);
+      jcvm::Context *contexts[] = {&reinstalled, &client};
+      const auto coordinated = reinstalled.collectHeaps(contexts, 2);
+      expect(cleared, "released_context_clears_peer_root_return");
+      expect(coordinated.complete && coordinated.invalid_references == 0,
+             "coordinated_gc_complete_after_package_id_reuse");
+    }
+    {
+      // An unrelated peer's saved root (another package) is kept.
+      jcvm::Context other(0x75, 0x35);
+      const auto kept = other.getHeap().addInstance(
+          jcvm::JC_Instance(other.getHeap(), 0x35, 7));
+      client.getStack().setRootReferenceReturnValue({kept, 0x35});
+      { jcvm::Context released(0x73, 0x33); }
+      jcvm::Stack::ReferenceValue root_return{};
+      expect(client.getStack().getRootReferenceReturnValue(root_return) &&
+                 root_return.reference == kept && root_return.owner == 0x35,
+             "released_context_keeps_other_package_root_return");
+      client.getStack().unwind();
+    }
+    {
+      // A peer heap's cached static root owned by the swept package.
+      jcvm::Context server(0x73, 0x33);
+      jcvm::Context peer(0x76, 0x37);
+      const auto target = server.getHeap().addInstance(
+          jcvm::JC_Instance(server.getHeap(), 0x33, 7));
+      peer.getHeap().setStaticReferenceRoot(0x36, 2, target, 0x33);
+      const auto local = local_sweep(server);
+      jcvm::Context *contexts[] = {&server, &peer};
+      const auto coordinated = server.collectHeaps(contexts, 2);
+      expect(local.complete && live(server.getHeap(), target),
+             "per_context_sweep_keeps_peer_static_root_target");
+      expect(coordinated.complete && coordinated.invalid_references == 0,
+             "coordinated_gc_complete_after_static_root_sweep");
+    }
+  }
+
   {
     using jcvm::FlashMemory_Handler;
     using persistent_transaction_test::read;

@@ -332,9 +332,6 @@ jbyte_t javacard_security_MessageDigest$OneShot_getLength(jref_t receiver) {
   return javacard_security_MessageDigest_getLength(checkedOpenSlot(receiver).delegate);
 }
 // digestInstance() accepts InitializedMessageDigest, so the same natives apply.
-// Arguments are converted before the open check here; the Java bodies checked
-// the open delegate first (shortcut: only differs for a closed OneShot called
-// with an unconvertible array).
 jshort_t javacard_security_MessageDigest$OneShot_doFinal(jref_t receiver,
     std::shared_ptr<JC_Array> input, jshort_t inputOffset, jshort_t inputLength,
     std::shared_ptr<JC_Array> output, jshort_t outputOffset) {
@@ -395,7 +392,6 @@ jref_t javacard_security_InitializedMessageDigest$OneShot_open(jbyte_t algorithm
   return runtime_RuntimeBridge_oneShotOpen(5, algorithm, 0, 0);
 }
 
-// Arguments are converted before the open check (see the digest OneShots).
 void javacard_security_Signature$OneShot_init(jref_t receiver, jref_t key, jbyte_t mode) {
   javacard_security_Signature_init(checkedOpenSlot(receiver).delegate, key, mode);
 }
@@ -514,8 +510,8 @@ jref_t javacardx_crypto_Cipher$OneShot_delegate(jref_t receiver) {
   return runtime_RuntimeBridge_oneShotDelegate(receiver);
 }
 
-// setInitialDigest forwards to the delegate's native. Arguments are converted
-// before the open check (see the digest OneShots).
+// setInitialDigest forwards to the delegate's native. The generated dispatch
+// checks the open receiver before converting array arguments.
 void javacard_security_InitializedMessageDigest_setInitialDigest(
     jref_t receiver, std::shared_ptr<JC_Array> initialDigest,
     jshort_t initialDigestOffset, jshort_t initialDigestLength,

@@ -51,3 +51,7 @@ Omit the commit to check `HEAD`.
 Include exact measurements, important runtime output, hashes, or archived log
 paths when they materially explain how the step worked. State explicitly when a
 metric was not measured or a validation was intentionally skipped.
+
+The Step metadata workflow checks each new non-merge commit on pushes and
+pull requests. For a newly published branch it compares with the default
+branch. Include claims with substantive work in the same commit.

@@ -1300,23 +1300,30 @@ uint16_t vpcd_deselect_applet(void *, const bool selecting_same_applet) {
   return choupi_vm_deselect_applet(selecting_same_applet ? 1 : 0);
 }
 
-// Called for every SELECT of a card-manager AID. Returns true when it names a
-// Supplementary Security Domain, which becomes the card-manager context; the
-// ISD returns to its own context.
+// Called for the ISD and for every other SELECT by AID. Returns true when it
+// names a Supplementary Security Domain, which becomes the card-manager
+// context. As on the firmware (ccid_device.cpp), every SELECT of the ISD or
+// an SSD ends the secure channel, also a re-SELECT of the same domain; an
+// AID that is neither leaves the card-manager context alone (v0.4.1 review
+// I-03).
 bool vpcd_select_card_manager(void *, const uint8_t *aid,
                               uint8_t aid_length) {
+  static constexpr uint8_t kIsdAid[] = {0xa0, 0x00, 0x00, 0x01,
+                                        0x51, 0x00, 0x00, 0x00};
   uint8_t slot = 0;
   gp::SecurityDomainRecord sd;
-  const bool is_sd =
-      gp::sd_find(aid, aid_length, slot, sd) == gp::SdLookup::Found;
-  const int8_t target =
+  bool sd_fault = false;
+  const bool is_sd = gp::sd_find_readable(aid, aid_length, slot, sd,
+                                          sd_fault) == gp::SdLookup::Found;
+  const bool is_isd = aid_length == sizeof(kIsdAid) &&
+                      std::memcmp(aid, kIsdAid, sizeof(kIsdAid)) == 0;
+  if (!is_sd && !is_isd) return false;
+  vpcd_secure_channel.reset();
+  vpcd_selected_sd_slot =
       is_sd ? static_cast<int8_t>(slot) : Scp03Session::kIsdDomain;
-  if (target != vpcd_selected_sd_slot || is_sd) {
-    vpcd_secure_channel.reset();
-    vpcd_selected_sd_slot = target;
-    vpcd_get_status_first_seen = false;
-    vpcd_get_status_cursor = 0;
-  }
+  vpcd_pending_card_manager_response.queue(nullptr, 0);
+  vpcd_get_status_first_seen = false;
+  vpcd_get_status_cursor = 0;
   return is_sd;
 }
 
@@ -1558,6 +1565,41 @@ uint16_t vpcd_get_status_page(uint8_t p1, uint8_t p2,
   return status;
 }
 
+// Same as segment_card_manager_response() on the firmware: R-MAC / R-ENC
+// cover the whole response first, then the protected bytes are split into
+// 61xx pieces for GET RESPONSE (v0.4.1 review I-01, I-02).
+bool vpcd_pending_response_protected = false;
+bool vpcd_segment_card_manager_response(const uint8_t *command,
+                                        size_t command_length,
+                                        uint8_t *response,
+                                        size_t response_capacity,
+                                        size_t &response_length) {
+  if (response_length < 2 || response_length > response_capacity) return false;
+  vpcd_pending_response_protected =
+      vpcd_secure_channel.wrapResponseBeforeSegmenting(
+          response, response_length, response_capacity);
+  if (response_length < 2) return false;
+  const size_t data_length = response_length - 2;
+  const size_t data_limit = short_apdu_response_data_limit(
+      command, command_length, response_capacity - 2);
+  if (data_length <= data_limit) return true;
+  const size_t remaining = data_length - data_limit;
+  if (remaining > pico_jcvm::ShortApduResponseChain::capacity ||
+      !vpcd_pending_card_manager_response.queue(
+          response + data_limit, static_cast<uint16_t>(remaining))) {
+    response_length = 0;
+    return false;
+  }
+  const uint16_t sw2 = remaining >= 256 ? 0 : static_cast<uint16_t>(remaining);
+  response[data_limit] = 0x61;
+  response[data_limit + 1] = static_cast<uint8_t>(sw2);
+  response_length = data_limit + 2;
+  return true;
+}
+
+// Secure-channel session that sent INSTALL [for load] (I-05).
+uint32_t vpcd_load_session_serial = 0;
+
 uint16_t vpcd_process_card_manager_plain(
     const uint8_t *command, uint16_t command_length,
     uint8_t *response, uint16_t response_capacity,
@@ -1575,8 +1617,8 @@ uint16_t vpcd_process_card_manager_plain(
   const bool get_response = command_length >= 5 && command[1] == 0xc0 &&
                             (command[0] == 0x00 || command[0] == 0x84);
   if (!get_response) vpcd_pending_card_manager_response.queue(nullptr, 0);
-  if (!vpcd_secure_channel.active() && command_length >= 5 &&
-      command[0] == 0x00 && command[1] == 0xc0 &&
+  if ((!vpcd_secure_channel.active() || vpcd_pending_response_protected) &&
+      command_length >= 5 && command[0] == 0x00 && command[1] == 0xc0 &&
       vpcd_pending_card_manager_response.has_pending()) {
     pico_jcvm::ShortApduCommand parsed{};
     uint16_t status = 0x6a86;
@@ -1626,23 +1668,10 @@ uint16_t vpcd_process_card_manager_plain(
       return status_response(valid_command ? 0x6f00 : 0x6a80);
     }
     if (written && application_list) {
-      const size_t data_length = output_length - 2;
-      const size_t data_limit = vpcd_secure_channel.responseDataLimit(
-          short_apdu_response_data_limit(command, command_length,
-                                         response_capacity - 2));
-      if (data_length > data_limit) {
-        const size_t remaining = data_length - data_limit;
-        if (remaining > pico_jcvm::ShortApduResponseChain::capacity ||
-            !vpcd_pending_card_manager_response.queue(
-                response + data_limit, static_cast<uint16_t>(remaining))) {
-          return status_response(0x6f00);
-        }
-        const uint16_t sw2 = remaining >= 256
-                                 ? 0
-                                 : static_cast<uint16_t>(remaining);
-        response[data_limit] = 0x61;
-        response[data_limit + 1] = static_cast<uint8_t>(sw2);
-        output_length = data_limit + 2;
+      if (!vpcd_segment_card_manager_response(command, command_length,
+                                              response, response_capacity,
+                                              output_length)) {
+        return status_response(0x6f00);
       }
     }
     *response_length = static_cast<uint16_t>(output_length);
@@ -1718,6 +1747,9 @@ uint16_t vpcd_process_card_manager_plain(
     response[data_length++] = static_cast<uint8_t>(status >> 8);
     response[data_length++] = static_cast<uint8_t>(status);
     *response_length = data_length;
+    if (vpcd_pending_response_protected) {
+      vpcd_secure_channel.discardPendingWrap();
+    }
     return status;
   }
   if (instruction == 0xf2) {
@@ -1726,18 +1758,29 @@ uint16_t vpcd_process_card_manager_plain(
             command, command_length, response_capacity - 2));
     const auto limited_response_capacity = static_cast<uint16_t>(
         std::min<size_t>(response_capacity, response_data_limit + 2));
-    return vpcd_get_status_page(p1, p2, data, command_data_length,
-                                response, limited_response_capacity,
-                                response_length);
+    const uint16_t status = vpcd_get_status_page(
+        p1, p2, data, command_data_length, response, limited_response_capacity,
+        response_length);
+    // An Le too small for one registry entry is a wrong length (I-02).
+    if (status == 0x6f00 &&
+        response_data_limit <
+            vpcd_secure_channel.responseDataLimit(response_capacity - 2)) {
+      return status_response(0x6700);
+    }
+    return status;
   }
   if (instruction == 0xd8) {
     size_t data_length = 0;
     uint16_t status;
     if (in_sd_context && p2 == 0x01) {
+      // GP-02: key loading needs C-DECRYPTION like the keyset path.
       uint8_t kvn = 0;
-      status = gp_sd_put_dap_key(
-          static_cast<uint8_t>(vpcd_secure_channel.domainSlot()), p1, data,
-          command_data_length, kvn);
+      status = vpcd_secure_channel.keyLoadingStatus();
+      if (status == 0x9000) {
+        status = gp_sd_put_dap_key(
+            static_cast<uint8_t>(vpcd_secure_channel.domainSlot()), p1, data,
+            command_data_length, kvn);
+      }
       if (status == 0x9000) {
         response[0] = kvn;
         data_length = 1;
@@ -1778,12 +1821,17 @@ uint16_t vpcd_process_card_manager_plain(
     return status_response(status);
   }
   if (instruction == 0xe6 && p1 == 0x02 && p2 == 0x00) {
-    return status_response(vpcd_cap_load_session.beginInstallForLoad(
-                               data, command_data_length)
-                               ? 0x9000
-                               : 0x6a80);
+    if (!vpcd_cap_load_session.beginInstallForLoad(data, command_data_length)) {
+      return status_response(0x6a80);
+    }
+    vpcd_load_session_serial = vpcd_secure_channel.sessionSerial();
+    return status_response(0x9000);
   }
   if (instruction == 0xe8) {
+    // A load started in an earlier secure channel cannot be resumed.
+    if (vpcd_load_session_serial != vpcd_secure_channel.sessionSerial()) {
+      vpcd_cap_load_session.abortTransfer();
+    }
     return status_response(vpcd_cap_load_session.addLoadBlock(
                                p1, p2, data, command_data_length)
                                ? 0x9000
@@ -1837,23 +1885,10 @@ uint16_t vpcd_process_card_manager_plain(
       return status_response(valid_command ? 0x6f00 : 0x6a80);
     }
     if (written && application_list) {
-      const size_t data_length = output_length - 2;
-      const size_t data_limit = vpcd_secure_channel.responseDataLimit(
-          short_apdu_response_data_limit(command, command_length,
-                                         response_capacity - 2));
-      if (data_length > data_limit) {
-        const size_t remaining = data_length - data_limit;
-        if (remaining > pico_jcvm::ShortApduResponseChain::capacity ||
-            !vpcd_pending_card_manager_response.queue(
-                response + data_limit, static_cast<uint16_t>(remaining))) {
-          return status_response(0x6f00);
-        }
-        const uint16_t sw2 = remaining >= 256
-                                 ? 0
-                                 : static_cast<uint16_t>(remaining);
-        response[data_limit] = 0x61;
-        response[data_limit + 1] = static_cast<uint8_t>(sw2);
-        output_length = data_limit + 2;
+      if (!vpcd_segment_card_manager_response(command, command_length,
+                                              response, response_capacity,
+                                              output_length)) {
+        return status_response(0x6f00);
       }
     }
     *response_length = static_cast<uint16_t>(output_length);

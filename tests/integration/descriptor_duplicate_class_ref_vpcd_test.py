@@ -1,16 +1,15 @@
 #!/usr/bin/env python3
 """CAPIN-12 C12-05: two Descriptor classes naming one Class record are refused.
 
-JCAlgTest has ten classes and no Export component, so the Export-against-
-Descriptor check (valid_export_class_offsets) cannot refuse the mutation first.
-Classes 4 and 7 have the same shape (flags, no interfaces, no fields, one
-method), so giving class 7 class 4's reference keeps every count, bound and
-per-class check valid and only the one-to-one check can object. Control: the
-unmodified CAP loads. Build the max_crypto PC VM first.
+The pinned JCAlgTest CAP has no Export component. Duplicate the reference
+of a class with matching flags and counts, then load the unmodified control.
+Only the earlier workspace fixture has a red run isolating C12-05.
+Build the max_crypto PC VM first.
 """
 
 from __future__ import annotations
 
+import hashlib
 import itertools
 import sys
 from pathlib import Path
@@ -22,13 +21,15 @@ import pc_vpcd_multipackage_test as vpcd  # noqa: E402
 from cap_package_method_ref_vpcd_test import empty_card_session  # noqa: E402
 from fixture_paths import fixture_path  # noqa: E402
 
-CAP = fixture_path("jcalgtest.cap.1.8.6-jc32", ROOT)  # pinned fixture, not a workspace build
+FIXTURE = "jcalgtest.cap.1.8.6-jc32"
+CAP = fixture_path(FIXTURE, ROOT)
 FOLDER = "algtest/javacard/"
 AID = bytes.fromhex("4A43416C6754657374")
-REFUSED = (0x9000, 0x6A80, 0x6985, 0x6F00, 0x6581)
+REFUSED = (0x9000, 0x6A80)
 
 
 def images() -> tuple[bytes, bytes, tuple[int, int]]:
+    print(f"TEST:FIXTURE key={FIXTURE} sha256={hashlib.sha256(CAP.read_bytes()).hexdigest()}")
     with ZipFile(CAP) as archive:
         parts = {name: archive.read(FOLDER + name + ".cap") for name in vpcd.COMPONENTS
                  if FOLDER + name + ".cap" in archive.namelist()}
@@ -75,7 +76,7 @@ def main() -> int:
         status = vpcd.load_package(scp, duplicate, AID, REFUSED)[-2:]
         print(f"TEST:TRACE duplicate classes {pair} -> {status.hex().upper()}")
         expect("a Descriptor naming one Class record twice is refused at LOAD",
-               status != b"\x90\x00")
+               status == b"\x6a\x80")
         if status == b"\x90\x00":
             vpcd.delete_object(scp, AID, True, "delete the wrongly accepted package")
         status = vpcd.load_package(scp, control, AID, REFUSED)[-2:]

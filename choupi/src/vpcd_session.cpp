@@ -189,6 +189,11 @@ SessionResult Session::handle_message(const uint8_t *message,
       append_status(response, 0x6a82);
       return SessionResult::Response;
     }
+    // Selecting an installed applet ends the card manager's secure channel
+    // and returns it to the ISD context, as on the firmware (I-03).
+    if (callbacks_.reset_card_manager != nullptr) {
+      callbacks_.reset_card_manager(callbacks_.context);
+    }
     card_manager_selected_ = false;
     clear_or_deselect(message + 5, message[4]);
     const uint8_t aid_length = message[4];

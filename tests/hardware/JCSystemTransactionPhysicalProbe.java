@@ -300,6 +300,8 @@ public final class JCSystemTransactionPhysicalProbe {
       }
       if (probeOnly) {
         if ("207".equals(args[3])) {
+          expectRaw(channel, "8071CF0000", "71719000", "atomic persistent fill");
+          expectRaw(channel, "8072CF0000", "72729000", "non-atomic persistent fill");
           expectRaw(channel, "8000CF0000", "1F9000",
               "Util fills preserve atomic and non-atomic rollback boundaries");
           return;
