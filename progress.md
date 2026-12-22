@@ -52812,3 +52812,21 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: On F42D, a 10 s budget printed `PCSC:RUN_BUDGET_EXCEEDED` and cleanup passed; the default run passed 2208/0 with cleanup. All probe variants were restored with `git checkout HEAD -- <files>`, leaving the tree clean.
 - Hardware: F42D was left on the merge empty-card image `4a8055e0…1a42` with the probe package deleted. Images and logs are in `artifacts/logs/merge-main-20261222/perf/` (local).
 - Not done: moving hot code to SRAM (a RAM-budget design decision), and rerunning the 2026-12-20 LAYOUT-STALL patches under the new budget.
+
+## 2026-12-22 LAYOUT-STALL patches rerun under the 300 s budget (60 min)
+
+- Step-Id: `20261222-2100-layout-stall-rerun`
+- Task: User request: rerun the LAYOUT-STALL reproduction patches under the new symm budget (`20261222-1900-perf-merge-layout`).
+- Model: `Claude Opus 5.5`
+- Setup:
+  - Temporary detached worktree `build/layout-stall` at `63824bf8`. Its three submodules came from the main checkout's submodule repos (local URLs), plus nested `sdks` and `capmap-free`, all at the pinned commits. The toolchain is a symlink.
+  - Each patch was applied with `git apply`, then `PICO_JCVM_HOST_USB_ACCESS=1 ./tools/cycle choupi --profile max_crypto --chipid F42DD9D07D6D2B07` ran (CYCLE:PASS, mode=normal), then the patch was reverted.
+  - Symm ran from the monorepo worktree's wrapper (300 s default; the probe applet and client are unchanged since `63824bf8`).
+  - The worktree's own probe build was refused ("fixture escapes repository" via the toolchain symlink). That first attempt is kept under `attempt1/`.
+- Results (F42D, reader `... 02 00`, registered in the main checkout's HANDOFF):
+  - `stall-open-natives` (image `f9d73100…`): 2208/0 twice, APDU span 128.1 s and 128.4 s.
+  - `pass-open-plus-unrelated` (image `89b4c2ae…`): 2208/0, 112.0 s.
+  - `PCSC:CLEANUP_PASS` each time, and no `PCSC:RUN_BUDGET_EXCEEDED`.
+- Conclusion: LAYOUT-STALL was the 120 s whole-run timeout expiring on a layout about 15 % slower; a 120 s cutoff there lands near APDU 2,050, close to the recorded 2,019–2,027. No APDU hangs and no defect is latent. TODO LAYOUT-STALL is closed; the README and QKB are updated.
+- Hardware: F42D restored to the merge empty-card image `4a8055e0…1a42` (`FLASH:PASS`). Temporary worktree removed.
+- Logs: `artifacts/logs/merge-main-20261222/layout-stall/` (local), including both cycle logs.

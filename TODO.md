@@ -460,7 +460,9 @@ Agent review done (`20261213-2920-ctx01-review-agent`, fresh same-model agent, n
 
 ### LAYOUT-STALL
 
-- [ ] A layout-sensitive hang of one APDU on ARM, root cause unknown. On
+- [x] Closed 2026-12-22 (`20261222-2100-layout-stall-rerun`): not a hang. The
+  wrapper's whole-run timeout cut off a slower code layout. Original report:
+  a layout-sensitive hang of one APDU on ARM, root cause unknown. On
   F42D, `63824bf8` (and every first-parent commit back to `7a5c06e0`) with
   the five `OneShot.open` natives added stops answering one APDU during
   `tools/test-symm-crypto-pcsc` after 2,019 to 2,206 passes (the wrapper
@@ -479,7 +481,9 @@ Agent review done (`20261213-2920-ctx01-review-agent`, fresh same-model agent, n
   - Every archived incomplete run on a normal image ends at an APDU span of 118.6–119.3 s. That includes the 2026-12-14 originals: 2,195 passes twice and 1,948 passes once.
   - Full runs take 106–127 s depending on layout (PERF-MERGE-20261222). A uniformly slower image also explains "latencies do not grow".
   - The 2,019–2,027-pass logs of 2026-12-20 are no longer on disk, so those runs were not rechecked.
-  - The budget is now 300 s. Close this after the two patches rerun under it and pass.
+  - The budget is now 300 s.
+  - Rerun of both patches on `63824bf8` (F42D, `tools/cycle` normal `max_crypto`, current wrapper with 300 s): `stall-open-natives` passed 2208/0 twice, at an APDU span of 128.1 s and 128.4 s. `pass-open-plus-unrelated` passed 2208/0 at 112.0 s. Cleanup passed each time.
+  - A 120 s cutoff on a 128 s run lands around APDU 2,050, just above the recorded 2,019–2,027 passes; the gap fits the setup time inside the budget. No defect is latent; the residual effect is the ±8 % layout variance in PERF-MERGE-20261222.
 
 ### INV03-ONESHOT-IFACE
 

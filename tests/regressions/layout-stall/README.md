@@ -12,8 +12,10 @@ submodules; check them out at the commits `git ls-tree 63824bf8` names).
 
 | Patch | Change | Result on F42D (normal max_crypto) |
 | --- | --- | --- |
-| `stall-open-natives.patch` | five `OneShot.open` natives | stalls after 2,019 to 2,027 passes |
-| `pass-open-plus-unrelated.patch` | the same plus five unrelated natives | 2,208/2,208 |
+| `stall-open-natives.patch` | five `OneShot.open` natives | stalls after 2,019 to 2,027 passes under the old 120 s budget; 2,208/2,208 in 128 s with 300 s |
+| `pass-open-plus-unrelated.patch` | the same plus five unrelated natives | 2,208/2,208 (112 s) |
+
+**Resolved 2026-12-22 (`20261222-2100-layout-stall-rerun`):** the "stall" was the wrapper's whole-run timeout (then 120 s) expiring on a slower code layout; no APDU hangs. The wrapper now allows 300 s and prints `PCSC:RUN_BUDGET_EXCEEDED`. To see the effect, compare APDU spans (first to last `transmit_ns`), not pass counts.
 
 Steps:
 
