@@ -52760,3 +52760,31 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   - The file/directory notices for `choupi/os`, `rommask` and `javacard-api` were noise: main left those submodule pins unchanged.
 - Gate: `native_table` (`tools/rom_method_records.py`) now accepts one extra call, the exact `runtime_RuntimeBridge_oneShotDelegate(stack.get_Pushed_Reference(N));` receiver check, and only in `$OneShot` cases. New negative case: that check inserted into a non-OneShot case is rejected.
 - Validation: `./tools/build arm --profile max_crypto` passes with `ROM_NATIVE_CHECK:PASS errors=0` and no C/C++ warnings. `tools/test-rom-native-check-negative`: 20/0. Hardware and emulator results are in the follow-up record.
+
+## 2026-12-22 Validate merge 7e8b4c6d on F42D and the emulator (90 min)
+
+- Step-Id: `20261222-1130-merge-main-validation`
+- Task: Rerun the physical and emulator suites after merging main (`20261222-1100-merge-main-monorepo`).
+- When: '2026-12-22 11:12' - '2026-12-22 12:30'
+- Model: `Claude Opus 5.5` (emulator tiers in a subagent, in parallel with the hardware run)
+- Build: clean `7e8b4c6d`, normal `max_crypto`, no C/C++ warnings, `ROM_NATIVE_CHECK:PASS errors=0`.
+  - Firmware UF2 `b63147312695b4fd5223ff2acec6a3868539eaeca1a6ffca69a23a9d98bc46b8`, build ID `FFA75D34EE4BA1DFB0FEF9567AE2FF0B`.
+  - Empty-card UF2 `4a8055e0e049cfb8db9dddcc99cb3ac4017144d53a816622d3be0c7228cd1a42`.
+  - All 8 profiles build with `ROM_NATIVE_CHECK:PASS errors=0`. Their 19 log warnings are Java Card converter and javac messages from API regeneration, not compiler warnings.
+- Hardware: F42D (`... (F42DD9D07D6D2B07) 01 00`), registered in the main checkout's HANDOFF for the run. pgrep was clear; 07E7 was not touched.
+  - `tools/flash` PASS. Boot: 8 `TEST:PASS choupi_runtime`, no FAIL or FAULT.
+  - RMI arrays PASS with cleanup. Static offset PASS. Descriptor class refs PASS.
+  - Exception-field 35/0 (DR-14 native precedence and OwnerPIN override). JCSystem transaction probe 76/0. Both with cleanup.
+  - PQC 1350/0 with cleanup.
+  - GP suite (`tools/test-gppro-physical`, fresh flash) 69/0.
+  - Symm 2208/0, but only with `PICO_JCVM_APDU_TIMEOUT_SECONDS=300`. The default 120 s client budget expired 13 APDUs before the end. A/B on the same token (main's packaged UF2s): base `08f1337e` 109.1 s, main `47192cc2` 110.0 s, merge 119.9 s, against 111.1 s for this branch's pre-merge image. Tracked as TODO PERF-MERGE-20261222.
+  - Left on the final empty-card image, ISD only.
+  - The first GP attempt failed its health precondition (errors=7 left by earlier negative tests). A second attempt aborted because `tools/test-rmi-arrays-vpcd` rebuilds `build/arm` with the baseline profile. Both are harness interactions, not firmware results.
+- Emulator (subagent):
+  - `fixture-path --verify` PASS, files=111.
+  - Unit tier 52/0.
+  - VPCD tier 59 pass, 1 fail: `install-failure-inventory-vpcd`. Main `2dbba4d7` writes 0xFF over programmed header bytes, which the strict NOR model in `pc_rp2350_overlay_fs.cpp:171` aborts on. The same abort is on main; a fix exists only uncommitted in the main checkout.
+  - `gp-state-matrix-vpcd` now passes.
+  - INV-03 regression set 26/0. `test-exception-field-vpcd` 37/0 (CustomPin APDU 33 → `0F9000`). `test-native-index` 10/0.
+- Logs: `artifacts/logs/merge-main-20261222/` (local).
+- No persistence change by this branch.

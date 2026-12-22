@@ -1267,6 +1267,14 @@ See the [review](docs/archive/review_20261106.md) and [detailed cases](.agent/ar
 
 ## Performance
 
+- [ ] **PERF-MERGE-20261222 — Symmetric KAT about 9% slower after merging main into migration/monorepo.** P2.
+  Found by `20261222-1130-merge-main-validation`. Same F42D token, client and host, `test-symm-crypto-pcsc` 2208/0 each time.
+  APDU span: merge base `08f1337e` 109.1 s, main `47192cc2` 110.0 s, branch pre-merge (`600f8b07`) 111.1 s, merge `7e8b4c6d` 119.9 s.
+  The cost is spread across all APDUs: +5 ms on 40–80 ms APDUs and +2 ms on small ones.
+  - Neither side is slow alone, so the combination is. Suspects: main's RES-17 per-context sweep roots (`context.cpp`, `daca43f3`) meeting INV-03 native allocation, or XIP code-layout shifts.
+  - The default 120 s client budget (`PICO_JCVM_APDU_TIMEOUT_SECONDS`) now times out near the end. Rerun with 300 s.
+  - Next: bisect by rebuilding the merge with `daca43f3` reverted, and compare the text layout of hot interpreter and native objects.
+
 - [ ] **PERF-20261110-05 — Constant-time heap handle lookup.** P2. Owner: HARD-01.
   Tried under RV-17 (`20261211-0645-rv17-heap-graph-measure`): an indexed
   `std::vector` gave a 4.5x emulator speedup but under 2% hardware latency

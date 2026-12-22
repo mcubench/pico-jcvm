@@ -16,9 +16,9 @@ See [session continuity](SESSION_CONTINUITY.md) for runner locking and entry for
   PQC probe run, one jc305/jc32 support pass and RESOURCE-02 probes
   (`20261219-1545-fndsa`). Not a release candidate; `fd15bd31` is unchanged.
 
-- F42DD9D07D6D2B07 (`01 00`) — normal `max_crypto` empty-card UF2 `994efb0d…79eb`
-  (firmware `88903448…7b6b`) of the final INV-03 tree (`20261221-2000-inv03-final-acceptance`, branch
-  `migration/monorepo`); installed storage kept.
+- F42DD9D07D6D2B07 (`01 00`) — normal `max_crypto` empty-card UF2 `4a8055e0…1a42`
+  (firmware `b6314731…46b8`) of merge `7e8b4c6d` (branch `migration/monorepo`), ISD only
+  after physical checks and GP 69/0 (`20261222-1130-merge-main-validation`).
 - 07E74C5D7A038DEC (`00 00`) — v0.4.1 candidate `47192cc2` empty-card UF2
   `d8a12123…0a0e` (firmware `b46ecf89…e2a4`): GP suite 69/0, ext-apdu 7/0,
   fndsa 471/0, ssd-dap 30/0, then reflashed, ISD only
