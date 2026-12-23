@@ -53052,3 +53052,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   - The 96 commits pair one-to-one by order, date and subject; 50 commits before the migration merge kept their IDs.
 - References: 114 abbreviated IDs of the 46 changed commits now name the new commits. This includes the "new" side of the commit map in `20261223-1700-api-history-rewrite`, which now maps the original IDs to the final ones. `security-requirements check` 0 errors, dashboard regenerated, JSON parses.
 - Result: the open item of `20261223-1730-gp-api-no-javadoc` and `20261223-1745-remove-monorepo-branch` (GlobalPlatform javadoc in older commits) is closed. Nothing pushed.
+
+## 2026-12-23 Draft v0.4.2 release notes (30 min)
+
+- Step-Id: `20261223-1830-v042-release-notes-draft`
+- Task: user request: draft the v0.4.2 release notes (finalization plan item A1).
+- Model: `claude-opus-5-5`
+- Change: new `RELEASE_NOTES_v0.4.2.md`, modelled on the v0.4.1 notes.
+  - **What changed:** INV-03 native API, OwnerPIN durability, placeholder packages, GlobalPlatform API without the registry, ROM generator fixes, the `2F00` fix, the monorepo layout and the MIT API stubs.
+  - **Upgrading a checkout:** submodule deinit before pull.
+  - **Known limits:** layout-dependent timing per decision 6, plus the carried-over limits and the `Signature.OneShot` interface-call limit.
+  - **Compatibility and validation:** `<TBD>` for every candidate value, the required Windows support mode and power-removal runs (decisions 3 and 4), and the development evidence labelled as such.
+- Validation: on a scratch clone of `v0.4.1` (submodules not initialized, placeholder files in their paths), the "Upgrading a checkout" commands except the final network `submodule update` cleared the three paths and pulled `main` (`3f839fd2`) as a fast-forward. Documentation only; nothing pushed.
