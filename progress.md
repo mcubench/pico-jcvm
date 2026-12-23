@@ -53071,8 +53071,20 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Task: `V042-REVIEW-20261223`, `INV03-NATIVE-ONLY`, `DR-20261222-M1`
 - When: '2026-12-23 13:30' - '2026-12-23 13:54'
 - Model: `gpt-6-sol`
-- Change: Reviewed native migration, ROM Descriptor generator and GET DATA 2F00. Recorded seven findings in docs/reviews/review_v042_inv03_cap11_2f00_20261223.md. Accepted DR-M1, kept INV03-NATIVE-ONLY open, and recorded a hardware stack measurement request. No firmware, tests or tools changed.
+- Change: Reviewed native migration, ROM Descriptor generator and GET DATA 2F00. Recorded six findings in docs/reviews/review_v042_inv03_cap11_2f00_20261223.md. Accepted DR-M1, kept INV03-NATIVE-ONLY open, and recorded a hardware stack measurement request. No firmware, tests or tools changed.
 - Validation: ARM max_crypto ROM_NATIVE_CHECK errors=0, 517 native trampolines, 339 abstract, zero Java bodies. First build passed with converter and make warnings. Repeat build had no warnings. ROM negative suite 20/20. GPSystem 14/14. PIN and transaction focused probes 10/10 after including case 102 setup. GET DATA regression 30/30 on main and 27/30 after reverting implementation in a scratch worktree. Independent ROM walk checked 22 packages and 93 fields. A forged field type offset escaped rom_method_check. Security requirements check 0 errors and dashboard generated.
 - Result: INV-03 requests changes for a library OwnerPIN override bypass and failure to stop serving after unsuccessful bootstrap. CAP-11 accepted with gate finding. GET DATA 2F00 accepted. Scratch worktree removed. Tests used offline emulator sockets only.
 - Decision: Block v0.4.2 pending R042-1-1 and R042-1-2. Keep CAP-11 and SEC_INV_003 partial. No other security status changed.
 - Artifacts/logs: `build/r042-arm.log`, `build/r042-arm2.log`, `build/r042-neg.log`, `build/r042-gp.log`, `build/r042-pin2.log`, `build/r042-before.log`, `build/r042-after.log`, report above.
+
+## 2026-12-23 Review record count correction
+
+- Step-Id: `20261223-1358-v042-review-record-correction`
+- Task: `V042-REVIEW-20261223`
+- When: '2026-12-23 13:58' - '2026-12-23 13:58'
+- Model: `gpt-6-sol`
+- Change: Corrected the finding count in the prior progress entry from seven to six. The review report and verdicts are unchanged.
+- Validation: Counted R042 identifiers in the committed report and ran git diff --check.
+- Result: Progress record agrees with the report.
+- Decision: No review status change.
+- Artifacts/logs: none.
