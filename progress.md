@@ -53028,3 +53028,12 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Change: `tools/api-mit-stubs.py --javadoc-only` removes only `/** */` blocks, so the project's INV-03 compatibility notes in `PlateformeGlobale`, `entity_file` and `globalServiceProvider` stay. The files had no `//` comments. Each file now carries the ANSSI/project MIT header; `package-info.java` keeps only its package line. API README updated.
 - Validation: both profiles recompiled the API from scratch (137 sources). `max_crypto` and `baseline` pass with `ROM_NATIVE_CHECK` errors=0 and `PQC_API_TOKENS:PASS`. The ROM mask and JNI header are byte-identical to before (`9a35de43…c7f0c7`, `68c3865d…abde3c`). Logs `artifacts/logs/gp-api-javadoc-20261223/` (local).
 - Open: earlier commits since the migration merge still contain the GlobalPlatform javadoc; this commit does not rewrite history.
+
+## 2026-12-23 migration/monorepo branch and worktree removed (15 min)
+
+- Step-Id: `20261223-1745-remove-monorepo-branch`
+- Task: user request: delete `migration/monorepo` and the `build/monorepo` worktree after the history rewrite.
+- Model: `claude-opus-5-5`
+- Evidence kept: the worktree's ignored `artifacts/` (2,435 files, 357 MB) was moved, not deleted. 2,275 files went to the same relative path in the main checkout, so citations such as `artifacts/logs/merge-main-20261222/` resolve. The 160 whose path already existed (older copies) were set aside: 73 were identical to tracked files of the branch and were dropped, and the other 87 are in `artifacts/logs/monorepo-worktree-archive-20261223/`. The worktree had no other uncommitted change, and its `.local-toolchain` matches the main checkout's.
+- Change: `git worktree remove --force build/monorepo`, then `git branch -D migration/monorepo` (was `6f3702ba` of the old history). The old API history (`ea7259be`) is now reachable only from `backup/main-before-api-history-rewrite-20261223` (local, not to be pushed) and two old stash entries.
+- Open: commits from the migration merge up to `20261223-1730-gp-api-no-javadoc` still contain the GlobalPlatform API javadoc; no further history rewrite was done.

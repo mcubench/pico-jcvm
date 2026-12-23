@@ -121,8 +121,9 @@ Working directory: /home/agentdev/projects/pico2-jcvm
    DECIDED (user, 2026-12-23): rewrite the history and keep the API in-tree
    (replaces the submodule plan). Done locally
    (`20261223-1700-api-history-rewrite`); the old history stays only on the
-   local branches `backup/main-before-api-history-rewrite-20261223` and
-   `migration/monorepo`, which must not be pushed.
+   local branch `backup/main-before-api-history-rewrite-20261223`, which must
+   not be pushed (`migration/monorepo` and its worktree were deleted,
+   `20261223-1745-remove-monorepo-branch`).
 6. **Performance.** DECIDED (user, 2026-12-23): accept the layout-dependent
    symm timing (111–128 s, about ±8%) and state it in the notes. SRAM placement
    of hot VM code stays a TODO item for a later release.
