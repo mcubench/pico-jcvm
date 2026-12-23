@@ -12,11 +12,15 @@ builds the Rust OS.
 | [javacard-sdk/rommask](javacard-sdk/rommask/) | [rommask](https://github.com/gavz/rommask) | `6736a0cd93bcb1318e4064134218f5ffb6d5dfe6` | 7 |
 | [javacard-sdk/javacard-api](javacard-sdk/javacard-api/) | [javacard-api](https://github.com/gavz/javacard-api) | `ea7259be9508ffb4b29c6104ac0a7fa01494f2ba` | 2 |
 
-The migration merge has the project as its first parent, followed by OS,
-ROM generator and API history in that order. The OS history excludes the
-old bundled `Drivers/` tree. ROM generator history excludes 22 binary CAP
-samples under `test/`. Those filters change commit IDs. API history retains
-its original IDs. Use `git log --first-parent` or `git bisect start --first-parent`
+The migration merge has the project as its first parent, followed by OS and
+ROM generator history in that order. The OS history excludes the old bundled
+`Drivers/` tree. ROM generator history excludes 22 binary CAP samples under
+`test/`. Those filters change commit IDs. The Java Card API history is not
+imported: its source starts at the migration merge from the `ea7259be` pin,
+already converted to MIT stubs. On 2026-12-23 `main` was rewritten from that
+merge on so that no commit carries the 2020 API files with the Oracle
+notice; commit IDs from before the rewrite are mapped in progress.md
+(`20261223-1700-api-history-rewrite`). Use `git log --first-parent` or `git bisect start --first-parent`
 to follow project revisions across the import. The old patch files and
 application order remain available at `e1b99184` under `tools/`.
 

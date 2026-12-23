@@ -2,7 +2,7 @@
  "schema": 1,
  "description": "INV-03 native-only migration manifest. status: java (approved remaining Java body), native, removed. See docs/plan_onlynative_inv03_20261220.md.",
  "baseline": {
-  "commit": "6db3779d",
+  "commit": "c0cd6379",
   "profile": "max_crypto",
   "rom_sha256": "a5c12af72db32275d646d06ae6854a50f2af37b39f722d584835d6abb2ea55e1",
   "native": 449,

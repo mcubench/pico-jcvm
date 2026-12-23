@@ -1,6 +1,6 @@
 # INV03-NATIVE-ONLY — Native implementations for built-in Java Card APIs
 
-Proposed 2026-12-20. Baseline commit `6db3779d` on `migration/monorepo`.
+Proposed 2026-12-20. Baseline commit `c0cd6379` on `migration/monorepo`.
 The [product specification](../SPEC.md) and [security invariants](../SEC_SPEC.md)
 govern this work. This plan tracks the two existing INV-03 entries in
 [TODO.md](../TODO.md), "Finish native API migration" and "Remove the
@@ -263,10 +263,10 @@ CardRemoteObject) and `eb9f227d` (RMIService).
 - [x] No built-in Java implementation bodies, Java providers or adapters,
       unresolved bindings or unexpected ROM bytecode in any supported profile.
       *All 8 profiles: `rom_java_bodies=0`, unresolved 0, unexpected 0; the
-      gate fails on any body (`92409a35`, hardened through `56d39b06`).*
+      gate fails on any body (`f6a141f5`, hardened through `1fcc626e`).*
 - [x] Existing CAP linkage, method tokens, field layouts and persistent
       objects remain compatible. Installed applet bytecode still executes.
-      *`GPSystem` keeps token 12 (`e0feacb0`); development cycles preserved
+      *`GPSystem` keeps token 12 (`04d8cf7b`); development cycles preserved
       installed storage and `choupi_runtime` passed; unchanged CAPs install.*
 - [x] No supported algorithm lost or falsely advertised. Native cryptography
       meets INV-04 and all relevant hardware known-answer tests pass.
@@ -288,8 +288,8 @@ CardRemoteObject) and `eb9f227d` (RMIService).
       decision 2026-12-21).*
 - [x] Record persistence measurements and normal-image acceptance evidence
       wherever required. Obtain independent review for security judgments.
-      *No persistence change. Independent review `4544be94` through
-      `600f8b07`: findings D1-D6 closed.*
+      *No persistence change. Independent review `14e93b04` through
+      `75af906b`: findings D1-D6 closed.*
 - [x] Record evidence in `security/requirements.yaml` and run
       `tools/security-requirements check` and `dashboard`.
       *CAP-11, SEC_INV_003 evidence recorded; check 0 errors; statuses set

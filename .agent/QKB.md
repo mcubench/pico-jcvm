@@ -127,7 +127,7 @@ Historical tokens: `8E464F4E2BBC0A19`, `D92E743D5F640C0F`,
 - Images from `tools/build` are never byte-identical, even from the same
   commit. Each build embeds a random 16-byte `image_build_id`
   (`tools/build`, `secrets.token_hex(16)`; on-card identity from `b16b5ec3`),
-  and `cplc_source_id` holds the commit. Confirmed 2026-12-21 (`754cf4ee`,
+  and `cplc_source_id` holds the commit. Confirmed 2026-12-21 (`054cc0c6`,
   max_crypto, same build tree): two builds differ only in those 16 bytes
   (`.bin` offset 578805). ROM, JNI header and support-selection hashes are
   equal. To compare images, mask the ID or compare the provenance hashes;

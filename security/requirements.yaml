@@ -139,7 +139,7 @@ requirements:
     user decisions INV03-EXTENSION-PACKAGES-20261220 and INV03-GP-API-20261220 the gate rejects every ROM
     Java implementation body; all 8 ARM profiles report rom_java_bodies=0, unresolved_native_bindings=0,
     unexpected_bytecode_methods=0. Applets reach ROM behaviour only through the generated native trampolines.'
-  - 'Independent review 2026-12-21 (reviewer agent): status stays partial. Rerun at 92409a35: ./tools/build
+  - 'Independent review 2026-12-21 (reviewer agent): status stays partial. Rerun at f6a141f5: ./tools/build
     arm --profile max_crypto warning-free, rom_java_bodies=0, rom_native_trampolines=514,
     unresolved_native_bindings=0, unexpected_bytecode_methods=0, ROM_NATIVE_CHECK:PASS;
     tools/test-rom-native-check-negative 9/9 (the draft above says 10/10);
@@ -158,7 +158,7 @@ requirements:
     INV03-REVIEW-20261221 D3). The current ROM was clean on all of these in the reviewer audit: every
     Method byte is described. Earlier gaps stand: no MPU/XN (architecture-security C2) and the G8 residual
     for Descriptor-free CAPs.'
-  - 'Independent review 2026-12-21 (reviewer agent, fix verification of e0feacb0): rebuilt max_crypto,
+  - 'Independent review 2026-12-21 (reviewer agent, fix verification of 04d8cf7b): rebuilt max_crypto,
     warning-free, ROM_NATIVE_CHECK:PASS, rom_java_bodies=0, rom_native_trampolines=517 (514 plus the three
     GP shell constructors), unresolved_native_bindings=0, unexpected_bytecode_methods=0.
     test-rom-native-check-negative 10/10; test_rom_native_check.py 4/4. The GP compatibility shells
@@ -166,7 +166,7 @@ requirements:
     private native <init> and no fields. Status stays partial: gate items D3 a, b, d, e and f remain open
     (Method coverage, Descriptor and Class flag agreement, interface-ref targets, trampoline-to-method
     identity, type-descriptor class refs), along with the earlier MPU/XN and G8 gaps.'
-  - 'Independent review 2026-12-21 (reviewer agent, verification of b0ede7ac, step
+  - 'Independent review 2026-12-21 (reviewer agent, verification of 938a5922, step
     20261221-1500-inv03-review-verification-2): rebuilt max_crypto, warning-free, ROM_NATIVE_CHECK:PASS,
     rom_java_bodies=0, 517 trampolines, unresolved_native_bindings=0, unexpected_bytecode_methods=0;
     tools/test-rom-native-check-negative 16/16; tests/unit/test_rom_native_check.py 4/4. Gate checks (a)
@@ -177,7 +177,7 @@ requirements:
     RuntimeBridge.copyPrimitiveArrayRangeAtomic (index 0) and ...NonAtomic (index 1) passed the gate with
     0 errors (TODO INV03-REVIEW-20261221 D3). Status stays partial for that binding-identity gap and the
     earlier MPU/XN and G8 gaps.'
-  - 'Independent review 2026-12-21 (reviewer agent, verification of f6b6b323, step
+  - 'Independent review 2026-12-21 (reviewer agent, verification of d335fe44, step
     20261221-1700-inv03-review-verification-3): the trampoline method-identity gap is closed. Rebuilt
     max_crypto, warning-free (ROM a121e399...2730), ROM_NATIVE_CHECK:PASS. tools/test-rom-native-check-negative
     17/17 and test_rom_native_check.py 4/4 pass, and no .jca key is ambiguous. Reviewer mutation sweep: all
@@ -188,7 +188,7 @@ requirements:
     INV03-REVIEW-20261221 D6, low): names are compared without the method descriptor, and the native name
     comes from the dispatch comment, not the call; neither is exploitable in the current ROM. Status stays
     partial for the earlier gaps: no MPU/XN on ARM (architecture-security C2) and G8 for Descriptor-free CAPs.'
-  - 'Independent review 2026-12-21 (reviewer agent, verification of 56d39b06, step
+  - 'Independent review 2026-12-21 (reviewer agent, verification of 1fcc626e, step
     20261221-1900-inv03-review-verification-4): D6 closed. Rebuilt max_crypto warning-free (ROM a121e399...2730),
     ROM_NATIVE_CHECK:PASS; tools/test-rom-native-check-negative 19/19; test_rom_native_check.py 4/4. Reviewer
     jni.hpp mutations rejected: a forged call to another native, two natives in one case, a helper with a
@@ -1616,7 +1616,7 @@ requirements:
     (artifacts/logs/rom-descriptor-check-before-fix-20261221.log, 492 errors); fixed in the generator
     (InterfaceInfoFromJCA, DescriptorComponentFromJCA); tools/test-rom-native-check-negative covers a
     malformed ROM Descriptor. Loaded-CAP validation is unchanged.'
-  - 'Independent review 2026-12-21 (reviewer agent): status stays partial. Verified at 92409a35 (fresh
+  - 'Independent review 2026-12-21 (reviewer agent): status stays partial. Verified at f6a141f5 (fresh
     ./tools/build arm --profile max_crypto, warning-free, ROM_NATIVE_CHECK:PASS, linked ROM sha256 ce914bbe...9f06):
     the clone fix restores interface_count/field_count (every ROM Descriptor now ends at the type
     descriptor), and all 66 internal superinterface references in the Class and Descriptor components
@@ -1630,7 +1630,7 @@ requirements:
     methods; typed SIO marshalling keeps this fail-closed (SecurityException), and no forged reference was
     found. The gate does not validate type offsets (D3). G8 (forged or omitted uploaded Descriptor) is
     unchanged.'
-  - 'Independent review 2026-12-21 (reviewer agent, fix verification of e0feacb0): D1 fixed. On a fresh
+  - 'Independent review 2026-12-21 (reviewer agent, fix verification of 04d8cf7b): D1 fixed. On a fresh
     max_crypto build (ROM sha256 167c35c9...fd17), all 856 ROM method type_offsets and all 249 constant_pool_types
     values name a type_desc start at the JCVM base 0. The 55 shareable org.globalplatform interface
     signatures now read correctly through getShareableMethodSignature (for example Application.processData
@@ -1640,7 +1640,7 @@ requirements:
     equal to the Class component size, DescriptorComponentFromJCA.java:915-926; no current VM consumer);
     the bc_return ROM base still treated as ambiguous; and G8 for uploaded Descriptors (TODO
     INV03-REVIEW-20261221).'
-  - 'Independent review 2026-12-21 (reviewer agent, verification of b0ede7ac, step
+  - 'Independent review 2026-12-21 (reviewer agent, verification of 938a5922, step
     20261221-1500-inv03-review-verification-2): D4 and D5 are fixed. On a fresh max_crypto build (ROM sha256
     a121e399...2730) the reviewer parse finds 0 out-of-range type-descriptor class refs (94 external, 52
     valid internal), and 0 of 257 type descriptors are malformed (8 were malformed on 167c35c9...fd17).
@@ -1649,11 +1649,11 @@ requirements:
     returns Unknown for ROM packages before it reads the base (bc_return.cpp:80-84). Status stays partial
     only for the pre-existing G8 gap (forged or omitted Descriptors in uploaded CAPs). The ROM-side CAP-11
     findings D1, D4 and D5 are closed.'
-  - 'Independent review 2026-12-21 (reviewer agent, verification of f6b6b323, step
+  - 'Independent review 2026-12-21 (reviewer agent, verification of d335fe44, step
     20261221-1700-inv03-review-verification-3): the Descriptor class tokens follow the .jca class order in
     every ROM package (gate check, 0 errors on max_crypto ROM a121e399...2730). No CAP-11 change. Status stays
     partial for G8 only.'
-  - 'Independent review 2026-12-21 (reviewer agent, verification of 56d39b06, step
+  - 'Independent review 2026-12-21 (reviewer agent, verification of 1fcc626e, step
     20261221-1900-inv03-review-verification-4): ROM methods are now matched as Class.method(descriptor), and
     a same-shape descriptor forgery is rejected. All INV03-REVIEW-20261221 findings (D1-D6) are closed. Status
     stays partial for G8 only (forged or omitted Descriptors in uploaded CAPs; SPEC INV-18 known gap).'
