@@ -1,9 +1,5 @@
 # Pico 2 JCVM v0.4.2
 
-> **Draft.** Values marked `<TBD>` are filled in from the designated release
-> candidate (see [TODO_v0.4.2_finalization.md](TODO_v0.4.2_finalization.md)).
-> Nothing below that names the candidate has been measured yet.
-
 ## What changed
 
 - **Every built-in Java Card API method runs as native C++ (INV-03).** The ROM

@@ -137,6 +137,13 @@ Working directory: /home/agentdev/projects/pico2-jcvm
 8. **Linux candidate tests.** Done on `d39da9d8` (2026-12-23), all passing
    after the reruns; see progress.md `20261223-2030-v042-linux-candidate`.
    Windows runs are requested in EXT_REQUESTS `WIN-V042-CAND-20261223`.
+10. **Fresh-clone build (work item 2).** Done 2026-12-23 on `eb19aacd`: a
+   `--no-local` clone fetched both remaining submodule pins from their remotes
+   (STM32CubeF4 skipped by `update = none`) and `./tools/build arm --profile
+   max_crypto` passed with `ROM_NATIVE_CHECK:PASS errors=0`, using the main
+   checkout's `.local-toolchain`. `fixture-path --verify` needs the locally
+   provisioned Java Card kit, so it was verified in the main checkout instead
+   (`FIXTURES:PASS files=111`). The user authorized the tag and push.
 9. **Windows candidate runs.** GP suite, feature checks and JCAlgTest support
    mode passed on `4CDA5BC1B136E46A` (2026-12-23, progress.md
    `20261223-2040-v042-windows-results`). Power removal (decision 3) passed:

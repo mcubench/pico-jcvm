@@ -53288,3 +53288,21 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   - Source: HEAD `d8d49a3d`. It differs from the candidate `d39da9d8` only in documentation, so the check holds for the candidate's sources.
   - **`build/arm` no longer holds the candidate image.** It now holds a `max_crypto` build of `d8d49a3d`: CPLC `0xD8D49A3D013F03CA`, image build ID `04EF5B69AD08BD44DF1C403096A0BB19`, firmware UF2 `5fba871b…97be`. Apart from the CPLC, image build ID and binary hashes, its provenance matches the candidate's (same support selection and ROM mask). The candidate firmware and empty-card UF2s are kept in `artifacts/logs/v042-candidate-d39da9d8/` and in the Windows bundle; use those for any further candidate check.
 - Artifacts/logs (local): `artifacts/logs/v042-candidate-d39da9d8/profiles/*.log`.
+
+## 2026-12-23 Finalize v0.4.2 for tagging
+
+- Step-Id: `20261223-2135-v042-finalize`
+- Task: user request "Prepare tag v0.4.2", then "push main and tag to origin. Prepare release notes for v0.4.2" (2026-12-23)
+- When: '2026-12-23 21:20' - '2026-12-23 21:40'
+- Model: `Claude Opus 5.5`
+- Change:
+  - `RELEASE_NOTES_v0.4.2.md`: removed the draft banner; no `<TBD>` remains.
+  - `README.md`: the empty-card download link points to the v0.4.2 release.
+  - `TODO_v0.4.2_finalization.md`: item 10, fresh-clone build.
+- Validation:
+  - **Fresh clone:** `git clone --no-local` of `eb19aacd` into `build/fresh-clone-v042`. `git submodule update --init --recursive` fetched both pins from their remotes: `sdks` `282c7f51`, `capmap-free` `c94b09a1`. STM32CubeF4 was skipped (`update = none`). This works now; on 2026-12-13 every pin was refused with `not our ref`.
+  - **Build in the clone:** with `.local-toolchain` symlinked from the main checkout, `./tools/build arm --profile max_crypto` returned rc=0 with `ROM_NATIVE_CHECK:PASS errors=0`. Its 19 log warnings are the usual converter, javac and make notes.
+  - **Fixtures:** `fixture-path --verify` in the clone refuses because the locally provisioned Java Card kit is missing (and refuses the symlink as escaping the repository). That kit is user-provisioned, not a submodule. In the main checkout: `FIXTURES:PASS files=111 jcalgtest=1.8.5 api_caps=48`.
+  - `git log d39da9d8..HEAD -- src choupi sdk-ext CMakeLists.txt tools/patches config` is empty, so the tag ships the candidate's firmware sources. `security-requirements check` 0 errors.
+- Result: ready to tag. The release asset is the candidate empty-card UF2 `6ad41e4b…25e7`, published as `pico-jcvm-max_crypto-arm-pico2__latest.uf2` as for v0.4.1. The Windows bundle `9ec324df…0ac9` is optional.
+- Artifacts/logs: `build/fresh-clone-v042-build.log` (local).
