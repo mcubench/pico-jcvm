@@ -23,6 +23,7 @@
 extern "C" char __StackLimit;
 
 extern "C" void choupi_ccid_task(void);
+extern "C" void choupi_ccid_set_card_service_ready(bool ready);
 extern "C" void choupi_ccid_native_crypto_progress(void);
 extern "C" bool choupi_vm_native_progress(void);
 extern "C" uint32_t choupi_available_transient_memory_bytes(void);
@@ -419,6 +420,11 @@ int main_arm(void) {
   }
   printf("CHOUPI:STATUS sw=%04X\r\n", status);
   const bool passed = status == 0x9000;
+  // R042-1-2: the USB loop keeps running so status reports and the BOOTSEL
+  // request still work, but card service starts only after a 9000 bootstrap.
+  // Otherwise the reader shows no card and no APDU reaches the VM.
+  choupi_ccid_set_card_service_ready(passed);
+  if (!passed) printf("CHOUPI:CARD_SERVICE refused sw=%04X\r\n", status);
   absolute_time_t next_report = make_timeout_time_ms(1000);
   for (;;) {
     // Keep TinyUSB and the custom CCID callbacks on one thread. In particular,

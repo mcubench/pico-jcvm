@@ -3079,7 +3079,8 @@ uint16_t choupi_vm_process_applet(const uint8_t *command,
   return status;
 }
 
-uint16_t runtime(uint8_t id_package, uint8_t id_class, uint8_t id_method) {
+static uint16_t runtime_unchecked(uint8_t id_package, uint8_t id_class,
+                                  uint8_t id_method) {
   TRACE_JCVM_DEBUG("Starting JCVM");
 #ifdef PC_VERSION
   if (choupi_pc_initialize_storage() != 0) return 0x6f00;
@@ -3119,6 +3120,21 @@ uint16_t runtime(uint8_t id_package, uint8_t id_class, uint8_t id_method) {
 #endif
 #endif
   return status;
+}
+
+uint16_t runtime(uint8_t id_package, uint8_t id_class, uint8_t id_method) {
+#ifdef PC_VERSION
+  // The host OS calls this through its Rust context entry, which a C++
+  // exception must not cross. A bootstrap that throws has failed (R042-1-2).
+  try {
+    return runtime_unchecked(id_package, id_class, id_method);
+  } catch (...) {
+    return 0x6f00;
+  }
+#else
+  // The firmware caller catches and reports exceptions itself.
+  return runtime_unchecked(id_package, id_class, id_method);
+#endif
 }
 
 uint16_t runtime_install_method(uint8_t id_package, uint8_t applet_owner,

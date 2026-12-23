@@ -241,6 +241,38 @@ void check_command_rejects_reserved_fields() {
   assert(!ccid_rx::check_command(header.data(), 0).reject);
 }
 
+// R042-1-2: before the VM bootstrap returns 9000 the reader shows no card.
+// No command may reach the APDU path; power-on fails with ICC_MUTE and every
+// reply carries bmICCStatus 2. Once service is ready nothing is intercepted.
+void card_service_refused_until_bootstrap_passes() {
+  std::array<uint8_t, 10> header{};
+  header[0] = 0x62; // IccPowerOn
+  auto r = ccid_rx::check_card_service(header.data(), false);
+  assert(r.reject && r.type == 0x80 && r.status == 0x42 && r.error == 0xfe);
+  header[0] = 0x6f; // XfrBlock with a payload, as a SELECT would arrive
+  header[1] = 5;
+  r = ccid_rx::check_card_service(header.data(), false);
+  assert(r.reject && r.type == 0x80 && r.status == 0x42 && r.error == 0xfe);
+  header[1] = 0;
+  for (const uint8_t type : {0x63, 0x65, 0x72}) {
+    header[0] = type;
+    r = ccid_rx::check_card_service(header.data(), false);
+    assert(r.reject && r.type == 0x81 && r.status == 0x02 && r.error == 0);
+  }
+  header[0] = 0x61; // SetParameters: unsupported in its own reply type
+  r = ccid_rx::check_card_service(header.data(), false);
+  assert(r.reject && r.type == 0x82 && r.status == 0x42);
+  header[0] = 0x62;
+  header[5] = 1; // bad slot keeps its CCID-02 error
+  r = ccid_rx::check_card_service(header.data(), false);
+  assert(r.reject && r.type == 0x80 && r.status == 0x42 && r.error == 0x05);
+  header[5] = 0;
+  for (const uint8_t type : {0x62, 0x63, 0x65, 0x6f, 0x72}) {
+    header[0] = type;
+    assert(!ccid_rx::check_card_service(header.data(), true).reject);
+  }
+}
+
 int main() {
   framing_rejects_wrapped_lengths();
   framing_accepts_exact_maximum_and_fragmentation();
@@ -249,5 +281,6 @@ int main() {
   check_command_rejects_reserved_fields();
   framing_rejects_oversize_slot_and_bad_state();
   framing_rejects_extra_bytes_and_bounds_every_transfer();
+  card_service_refused_until_bootstrap_passes();
   std::puts("CCID_RX_FRAMING:PASS wrapped lengths, boundaries, slots, state, fragmentation");
 }

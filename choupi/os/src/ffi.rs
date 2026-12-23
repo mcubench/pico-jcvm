@@ -1073,10 +1073,9 @@ pub extern "C" fn run_emulator() -> i32 {
                         );
 
                         let (package, class, method) = compute_method_info(_arg as u32);
-                        // Preserve the host context's existing zero result;
-                        // the VM status is recorded separately by diagnostics.
-                        let _runtime_status = runtime(package, class, method);
-                        0
+                        // Return the VM bootstrap status: starting_jcre
+                        // starts card service only after 9000 (R042-1-2).
+                        runtime(package, class, method) as usize
                     },
                 },
                 Context {

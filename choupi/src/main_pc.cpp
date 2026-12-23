@@ -2512,12 +2512,27 @@ int starting_jcre() {
   //  Call GP applet => main security domain
   uint32_t arg = (STARTING_JAVACARD_PACKAGE << 16) |
                  (STARTING_JAVACARD_CLASS << 8) | (STARTING_JAVACARD_METHOD);
-  remote_call(2, arg, 0);
+#ifdef CHOUPI_ENABLE_TEST_HOOKS
+  // R042-1-2 regression: enter the VM through another token triple
+  // (0xPPCCMM) so that the bootstrap itself fails.
+  if (const char *entry = std::getenv("CHOUPI_TEST_BOOTSTRAP_ENTRY")) {
+    arg = static_cast<uint32_t>(std::strtoul(entry, nullptr, 0)) & 0xffffffu;
+  }
+#endif
+  const uint32_t bootstrap_status = remote_call(2, arg, 0);
 
   if (pc_storage_initialization_failed) {
     std::fprintf(stderr,
                  "ERROR: PC storage initialization failed; refusing to "
                  "start card service\n");
+    return 1;
+  }
+  // R042-1-2: card service starts only after a 9000 bootstrap.
+  if (bootstrap_status != 0x9000) {
+    std::fprintf(stderr,
+                 "ERROR: VM bootstrap status=%04X; refusing to start card "
+                 "service\n",
+                 static_cast<unsigned>(bootstrap_status & 0xffffu));
     return 1;
   }
 

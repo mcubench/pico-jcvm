@@ -101,6 +101,27 @@ inline Rejection check_command(const uint8_t *header,
   return {false, 0, 0, 0};
 }
 
+constexpr uint8_t kSlotNoCard = 0x02;
+
+// R042-1-2: until the VM bootstrap has returned 9000 the reader reports that
+// no card is present. IccPowerOn fails with ICC_MUTE, XfrBlock is refused, and
+// slot status, power-off and abort answer with bmICCStatus 2, so no APDU can
+// reach the card manager or an applet. Returns reject=false only when card
+// service is ready; otherwise the returned reply answers the command.
+inline Rejection check_card_service(const uint8_t *header,
+                                    bool card_service_ready) noexcept {
+  if (card_service_ready) return {false, 0, 0, 0};
+  constexpr uint8_t kFailed = 0x40;
+  const Rejection malformed = check_command(header, kSlotNoCard);
+  if (malformed.reject) {
+    return {true, malformed.type,
+            static_cast<uint8_t>((malformed.status & 0xc0) | kSlotNoCard),
+            malformed.error};
+  }
+  if (header[0] == 0x62) return {true, 0x80, kFailed | kSlotNoCard, 0xfe};
+  return {true, 0x81, kSlotNoCard, 0x00};
+}
+
 inline bool transfer_fits(size_t transferred, size_t armed,
                           size_t received, size_t buffer_capacity) noexcept {
   return transferred <= armed && received <= buffer_capacity &&

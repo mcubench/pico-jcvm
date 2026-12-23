@@ -53113,3 +53113,40 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   - Hardware: covered by the F42D run recorded in `20261223-1945-r042-bootstrap-fail-closed`, whose image contains this fix. There is no physical two-package OwnerPIN test.
   - No persistence change.
   - Fix status is left to the reviewer.
+
+## 2026-12-23 Refuse card service after a failed bootstrap (R042-1-2) (60 min)
+
+- Step-Id: `20261223-1945-r042-bootstrap-fail-closed`
+- Task: user request: fix the v0.4.2 review blocker R042-1-2 from `docs/reviews/review_v042_inv03_cap11_2f00_20261223.md`.
+- Model: `claude-opus-5-5`
+- Requirement: R042-1-2 (INV-03/22, SEC_INV_015).
+- Cause: the firmware (`src/choupi_pico2.cpp`) entered the CCID loop whatever the VM bootstrap status was; `passed` only affected reporting. The PC emulator discarded the bootstrap status: the host context entry returned 0.
+- Change:
+  - **Firmware:** `ccid_rx::check_card_service` (`src/ccid_rx_framing.hpp`) answers every CCID command with "no card present" until `choupi_ccid_set_card_service_ready(true)`:
+    - `IccPowerOn` fails with `ICC_MUTE`;
+    - `XfrBlock` is refused;
+    - slot status, power-off and abort report bmICCStatus 2.
+    `src/ccid_device.cpp` applies it before any other handling. `src/choupi_pico2.cpp` enables service only when the bootstrap returns 9000, and prints `CHOUPI:CARD_SERVICE refused` otherwise. USB status reports and the BOOTSEL request keep working. CCID messages are only processed in the main loop after bootstrap, so a normal boot behaves as before.
+  - **PC emulator:**
+    - `choupi/os/src/ffi.rs` returns the `runtime()` status from the host context 2 entry;
+    - `starting_jcre` refuses to start card service unless it is 9000 (`ERROR: VM bootstrap status=…`);
+    - on PC, `runtime()` catches C++ exceptions and returns 6F00 so none crosses the Rust entry.
+    - Test hook (`CHOUPI_ENABLE_TEST_HOOKS` only): `CHOUPI_TEST_BOOTSTRAP_ENTRY=0xPPCCMM` enters the VM through another token triple.
+- Regressions:
+  - `tools/test-ccid-rx-framing`: new case `card_service_refused_until_bootstrap_passes`. It does not compile against the previous header; it passes now.
+  - `tools/test-bootstrap-failure-vpcd`: test-hooks build. Bootstrap through a bad method token (`0x01007F`) and through an absent package (`0x3F0000`), each giving 6F00, plus the real entry as control.
+    - With the new gate disabled (hook kept): 1/3. After bootstrap 6F00 the emulator connected and SELECT ISD answered the ISD's FCI with 9000.
+    - With the fix: 3/0. The emulator exits with `VM bootstrap status=6F00; refusing to start card service`.
+  - Both runners are in the security tiers.
+- Validation:
+  - **Builds:** ARM `max_crypto` warning-free, `ROM_NATIVE_CHECK:PASS errors=0`, ROM mask unchanged.
+  - **Emulator:** security unit tier 52/0. On the normal PC build: `test-library-ownerpin-vpcd` 6/0, `test-gp-v041-review-vpcd` 30/0, `test-gp-system-vpcd` 14/0, `test-jcsystem-transaction-applet` 198/0.
+  - **F42D** (`F42DD9D07D6D2B07`, reader suffix `02 00`; HANDOFF run `r042-f42d`, closed; no campaign running). The image also contains `20261223-1930-r042-library-ownerpin`:
+    - `tools/cycle choupi` gives `CYCLE:PASS` mode=normal, sha256 `c44a47d0…cd6c`, `TEST:PASS choupi_runtime`;
+    - empty-card UF2 `480bce28274e9d5fbd601279732e8be2bdc393cc9b238398b1835e92b04c58bc` flashed;
+    - `test-gppro-physical` 69/0, health errors=0 before and after;
+    - reflashed to the empty card (ISD only).
+    - Logs: `artifacts/logs/r042-fixes-20261223/` (local).
+  - **Not tested:** a failed bootstrap was not induced on hardware; the firmware gate is covered by the unit test and code review.
+  - No persistence change.
+  - Fix status is left to the reviewer.

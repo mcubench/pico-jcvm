@@ -379,6 +379,7 @@ requirements:
   status: partial
   evidence:
   - 'Independent review 2026-12-23, docs/reviews/review_v042_inv03_cap11_2f00_20261223.md. R042-1-2. Firmware polls CCID after unsuccessful bootstrap. Command refusal remains unverified.'
+  - 'Agent fix 2026-12-23 (20261223-1945-r042-bootstrap-fail-closed, not a status change): R042-1-2. Firmware (src/choupi_pico2.cpp, src/ccid_device.cpp) starts card service only after a 9000 bootstrap; until then ccid_rx::check_card_service answers every CCID command with no card present (IccPowerOn fails ICC_MUTE, XfrBlock refused), so no APDU reaches the card manager or an applet; USB status and BOOTSEL stay available. The PC emulator returns the bootstrap status from its context entry and refuses to start card service otherwise; runtime() catches exceptions on PC. Regressions: tools/test-ccid-rx-framing (unit) and tools/test-bootstrap-failure-vpcd (test-hooks CHOUPI_TEST_BOOTSTRAP_ENTRY enters the VM through a bad method token and an absent package): red with the gate disabled (SELECT ISD answered FCI 9000 after bootstrap 6F00), green after 3/0. A failed bootstrap was not induced on hardware.'
   - 'Independent review 2026-11-30 (reviewer A): G9 catch-all fails closed (probe case 157, ''uncaught
     VM-raised exceptions return 6F00 and the card stays usable'' in delpol3 log); FS restore fails closed
     (rp2350_fs_overlay_test filesystem_restore_fails_closed_*). Missing: C7 quarantine/loss of GPKEYS

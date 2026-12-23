@@ -100,6 +100,9 @@ size_t rx_length = 0;
 size_t rx_expected = 0;
 size_t rx_armed_length = 0;
 uint8_t slot_state = 1; // present, inactive
+// R042-1-2: set only after the VM bootstrap returned 9000. Until then the
+// reader reports no card and no APDU reaches the card manager or an applet.
+bool card_service_ready = false;
 uint8_t ep_out = 0;
 uint8_t ep_in = 0;
 volatile bool message_pending = false;
@@ -802,6 +805,14 @@ void process_message(uint8_t rhport) {
   debug_last_payload_length = static_cast<uint8_t>(
       rx_expected >= 10 && rx_expected - 10 < 256 ? rx_expected - 10 : 0xff);
 #endif
+  const ccid_rx::Rejection unavailable =
+      ccid_rx::check_card_service(rx_buffer, card_service_ready);
+  if (unavailable.reject) {
+    slot_state = ccid_rx::kSlotNoCard;
+    send_response(rhport, unavailable.type, nullptr, 0, unavailable.status,
+                  unavailable.error);
+    return;
+  }
   const ccid_rx::Rejection rejection =
       ccid_rx::check_command(rx_buffer, slot_state);
   if (rejection.reject) {
@@ -1975,6 +1986,11 @@ extern "C" void choupi_ccid_health_counters(uint32_t *apdus, uint32_t *sw_error,
   *last_error_command = 0;
 #endif
   *last_error_sw = health_last_error_sw;
+}
+
+extern "C" void choupi_ccid_set_card_service_ready(bool ready) {
+  card_service_ready = ready;
+  slot_state = ready ? 1 : ccid_rx::kSlotNoCard;
 }
 
 extern "C" void choupi_ccid_task(void) {

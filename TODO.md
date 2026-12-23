@@ -1631,6 +1631,12 @@ the reviewer.
   uploaded class. `tools/test-library-ownerpin-vpcd` red 3 of 6 before,
   6/0 after.*
 - [ ] R042-1-2 medium, release blocker. Establish fail-closed behavior after bootstrap failure.
+  *Fixed, awaiting the reviewer (`20261223-1945-r042-bootstrap-fail-closed`):
+  firmware reports no card and refuses every CCID command until bootstrap
+  returns 9000; the emulator refuses to start card service.
+  `tools/test-bootstrap-failure-vpcd` red with the gate disabled (SELECT ISD
+  9000 after bootstrap 6F00), 3/0 after; `tools/test-ccid-rx-framing` covers
+  the firmware gate. Not induced on hardware.*
 - [ ] R042-1-3 low. Document 6982 versus 6A88 for placeholder imports.
 - [ ] R042-1-4 low. Measure native stack margin during recursive callbacks.
 - [ ] R042-1-5 low. Verify receiver assignability in PIN and service natives (G20).
