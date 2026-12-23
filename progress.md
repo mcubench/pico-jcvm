@@ -53266,3 +53266,25 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   - `ROM_NATIVE_CHECK` for the 7 other profiles;
   - the independent review line.
 - Artifacts/logs (local, git-ignored): `build/external-test/pico-jcvm-max_crypto-arm-pico2-d39da9d8_20261223/results/power-removal_20261223_204242.zip`.
+
+## 2026-12-23 v0.4.2 release notes: profiles native check and review line
+
+- Step-Id: `20261223-2115-v042-profiles-review-line`
+- Task: the last two `<TBD>` lines of `RELEASE_NOTES_v0.4.2.md` (user choices of 2026-12-23: build all 7 other profiles; fill the review line from both reviews and list the open items)
+- When: '2026-12-23 21:00' - '2026-12-23 21:15'
+- Model: `Claude Opus 5.5`
+- Change:
+  - **Profiles line:** `ROM_NATIVE_CHECK` errors=0 in all 8 profiles.
+  - **Independent review line:** cites both 2026-12-23 reviews.
+    - `review_v042_inv03_cap11_2f00_20261223.md`: INV-03 changes requested (two medium blockers); CAP-11 accepted with R042-2-1; `2F00` accepted.
+    - `review_v042_r042_1_1_1_2_followup_20261223.md`: accepts the R042-1-1 and R042-1-2 fixes.
+    - No verdict on the release as a whole.
+    - Lists R042-2-1, R042-1-3, the deferred R042-1-4/1-5 and the unset F-01..F-08 status as known open items.
+  - No `<TBD>` placeholders remain. The "Draft" banner stays until the user's release word.
+- Validation:
+  - `./tools/build arm --profile P` for `baseline`, `base`, `no_aes`, `minimal`, `symm_crypto`, `asymm_crypto`, `symm_crypto_ctr`, then `max_crypto` (51–63 s each).
+    - All rc=0 with `ROM_NATIVE_CHECK:PASS errors=0`.
+    - Each log has the same 19 non-compiler messages: converter notes (missing previous-version export, int support, Dispatcher int index), javac bootstrap class path, and make jobserver.
+  - Source: HEAD `d8d49a3d`. It differs from the candidate `d39da9d8` only in documentation, so the check holds for the candidate's sources.
+  - **`build/arm` no longer holds the candidate image.** It now holds a `max_crypto` build of `d8d49a3d`: CPLC `0xD8D49A3D013F03CA`, image build ID `04EF5B69AD08BD44DF1C403096A0BB19`, firmware UF2 `5fba871b…97be`. Apart from the CPLC, image build ID and binary hashes, its provenance matches the candidate's (same support selection and ROM mask). The candidate firmware and empty-card UF2s are kept in `artifacts/logs/v042-candidate-d39da9d8/` and in the Windows bundle; use those for any further candidate check.
+- Artifacts/logs (local): `artifacts/logs/v042-candidate-d39da9d8/profiles/*.log`.

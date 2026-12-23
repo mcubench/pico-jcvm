@@ -110,8 +110,10 @@ directly.
   `6ad41e4bbc020eaa4be4ea9561687ef843dc7946b8a1557bfdf1e729bcaa25e7`,
   Windows bundle SHA-256
   `9ec324df6df7fa22cae7b7636849c29854b662a73426f0d1d0b09cfb4ea40ac9`.
-  `ROM_NATIVE_CHECK` errors=0 on the candidate `max_crypto` build; the other
-  7 profiles: `<TBD>`.
+  `ROM_NATIVE_CHECK` errors=0 on the candidate `max_crypto` build and in all
+  8 support profiles built from the same sources (`baseline`, `base`,
+  `no_aes`, `minimal`, `symm_crypto`, `asymm_crypto`, `symm_crypto_ctr`,
+  `max_crypto`), with no compiler warnings.
 - **GlobalPlatform suite.** 69/69 on Linux (`F42DD9D07D6D2B07`) and
   69/69 on Windows (`4CDA5BC1B136E46A`, Windows 11 build 26300) on the
   candidate's empty-card image; boot count 1 and no new internal errors.
@@ -167,10 +169,27 @@ directly.
     - the v0.4.1 review suite, with the four new 1,021-byte list cases, 30/0;
     - INV-03 regression 26/0;
     - native-check negative tests 20/0.
-- **Independent review.** `<TBD>`. Open for review:
-  - the CAP-11 ROM generator fix and the INV-03 security judgments;
-  - the `2F00` fix (DR-20261222-M1);
-  - the v0.4.1 findings F-01 to F-08, whose fix status is still not set
-    (TODO `SEC-V041-REVIEW`).
+- **Independent review.** Two reviews on 2026-12-23. The reviewer gave no
+  verdict on the release as a whole.
+  - `docs/reviews/review_v042_inv03_cap11_2f00_20261223.md` (on `01c2df08`):
+    - **INV-03:** changes requested. The native-only inventory is complete,
+      but two medium findings blocked the release.
+    - **CAP-11 ROM generator fix:** accepted, with finding R042-2-1.
+    - **`2F00` fix:** accepted, no findings; DR-20261222-M1 closed.
+  - `docs/reviews/review_v042_r042_1_1_1_2_followup_20261223.md` (`d39da9d8`):
+    accepts the fixes for both blockers:
+    - R042-1-1, OwnerPIN overrides through an uploaded library;
+    - R042-1-2, no card service after a failed VM bootstrap.
+  - Known open items, not release blockers:
+    - **R042-2-1 (medium).** The ROM generator's build-time gate checks that
+      a field's type offset lands in the constant pool, not that it names
+      the right entry. No such bad offset exists in this image.
+    - **R042-1-3 (low).** A placeholder import of resident math answers
+      `6982`, where `6A88` would be expected.
+    - **R042-1-4 and R042-1-5 (low, deferred after v0.4.2):** native stack
+      margin under recursive callbacks, and receiver checks in the PIN and
+      service natives.
+    - The fix status of the v0.4.1 findings F-01 to F-08 is still not set
+      (TODO `SEC-V041-REVIEW`).
 
 [Full changelog](https://github.com/mcubench/pico-jcvm/compare/v0.4.1...v0.4.2)
