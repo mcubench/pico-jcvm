@@ -13,7 +13,11 @@ For each given file:
 Code tokens are not changed, so the compiled classes, CAP files and ROM mask
 stay the same (check the ROM generation hash after a build).
 
-Usage: api-mit-stubs.py --snapshot-comments FILE --header anssi|project PATH...
+Usage: api-mit-stubs.py --snapshot-comments FILE --header anssi|project
+       [--javadoc-only] PATH...
+
+--javadoc-only (used for the GlobalPlatform API sources, whose javadoc came
+from the GlobalPlatform API documentation) removes only javadoc blocks.
 """
 from __future__ import annotations
 
@@ -100,10 +104,12 @@ def line_comment_groups(text: str):
     return groups
 
 
-def convert(text: str, snapshot: list[str], header: str) -> str:
+def convert(text: str, snapshot: list[str], header: str,
+            javadoc_only: bool = False) -> str:
     removed: list[tuple[int, int]] = []
     for start, end, kind in comments(text):
-        if kind == "block":
+        if kind == "block" and (not javadoc_only or
+                                text.startswith("/**", start)):
             removed.append((start, end))
     for spans, joined in line_comment_groups(text):
         if joined and any(joined in old for old in snapshot):
@@ -153,12 +159,15 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--snapshot-comments", type=Path, required=True)
     parser.add_argument("--header", choices=sorted(HEADERS), required=True)
+    parser.add_argument("--javadoc-only", action="store_true",
+                        help="remove only /** */ blocks; keep /* */ comments")
     parser.add_argument("paths", nargs="+", type=Path)
     args = parser.parse_args()
     snapshot = [line for line in args.snapshot_comments.read_text().split("\n") if line]
     for path in args.paths:
         text = path.read_text()
-        path.write_text(convert(text, snapshot, HEADERS[args.header]))
+        path.write_text(convert(text, snapshot, HEADERS[args.header],
+                                args.javadoc_only))
     print(f"API_MIT_STUBS:PASS files={len(args.paths)} header={args.header}")
     return 0
 

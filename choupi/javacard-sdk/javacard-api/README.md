@@ -10,11 +10,13 @@ Copyright (c) 2026 Petr Svenda
 
 MIT license, see [LICENSE](LICENSE.txt).
 
-The Java Card API sources under `src/java*` are stubs: package, class and
-member declarations, constants and the method bodies written for this VM. They
-contain no Java Card API documentation text; the stubs were rewritten from the
-2020 sources, which carried an Oracle notice, on 2026-12-23
-(`tools/api-mit-stubs.py`). The API specification itself is Oracle's; see the
+The Java Card API sources under `src/java*` and the GlobalPlatform API sources
+under `src/org/globalplatform` are stubs: package, class and member
+declarations, constants and the method bodies written for this VM. They
+contain no Java Card or GlobalPlatform API documentation text; they were
+rewritten on 2026-12-23 (`tools/api-mit-stubs.py`) from the 2020 sources, whose
+Java Card files carried an Oracle notice and whose GlobalPlatform files carried
+javadoc from the GlobalPlatform API. The API specification itself is Oracle's; see the
 [Java Card documentation](https://docs.oracle.com/javacard/) for it. The
 Oracle Java Card SDK used to convert the API is not part of this tree (see
 Dependencies).
