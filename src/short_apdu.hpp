@@ -84,9 +84,17 @@ inline bool parse_applet_apdu(const uint8_t *command, uint16_t length,
   return true;
 }
 
+// SCP03 protection of a card-manager response of at most kMaxExtendedApduData
+// plaintext bytes adds up to one block of R-ENC ISO padding and an 8-byte
+// R-MAC. The plaintext limit stays kMaxExtendedApduData; buffers that hold
+// the protected stream before 61xx segmentation reserve this headroom
+// (daily review 2026-12-22, DR-20261222-M1).
+constexpr uint16_t kMaxSecureResponseOverhead = 16 + 8;
+
 class ShortApduResponseChain {
 public:
-  static constexpr uint16_t capacity = kMaxExtendedApduData;
+  static constexpr uint16_t capacity =
+      kMaxExtendedApduData + kMaxSecureResponseOverhead;
 
   // Response data can carry secrets; queue() and the last take() clear the
   // whole buffer so no earlier response survives (CCID-13, Step 4 C5).

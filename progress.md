@@ -52953,3 +52953,14 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   5. Imported API sources: review the Oracle/OTN terms before `main` is pushed.
   6. Performance: accept the layout-dependent symm timing and note it.
 - Change: `TODO_v0.4.2_finalization.md` decisions, work items A3/A4, Windows runs and sign-off checklist. Documentation only.
+
+## 2026-12-23 DR-20261222-M1: protected 2F00 list up to 1,022 bytes (90 min)
+
+- Step-Id: `20261223-1500-dr-m1-2f00-rmac`
+- Task: v0.4.2 decision 1 (user, 2026-12-23): fix the 2026-12-22 daily review medium finding (GET DATA `2F00` of 1,008–1,022 bytes answers `6F00` under R-MAC/R-ENC), failing regression first.
+- Model: `claude-opus-5-5`
+- Regression first: `tests/integration/gp_v041_review_vpcd_test.py` case `dr_m1_large_protected_app_list` loads the pinned `AlgTestApiCore_305`/`AlgTestApiMulti_305` CAPs and installs 51 instances (50 with 16-byte AIDs, one with 5), giving a 1,021-byte list, then reads it under R-MAC (level 13) and R-ENC (level 33) with short Le 00 and 01 and checks the reassembled, unwrapped list equals the plain one. Before the fix: setup PASS, R-MAC Le=00 PASS (the emulator had a 4,096-byte buffer), R-MAC Le=01 and both R-ENC cases `6F00` (chain capacity 1,022 and CMAC input 1,040 bytes too small).
+- Fix: `kMaxSecureResponseOverhead` (16 bytes R-ENC padding + 8 bytes R-MAC) in `src/short_apdu.hpp`; `ShortApduResponseChain` capacity, the SCP03 response CMAC input and the firmware card-manager response buffer reserve it. Every other use of that buffer keeps the 1,024-byte limit (`kMaxApduResponse`), and `segment_card_manager_response` caps one response at 1,022 data bytes even for an extended Le, so no CCID message grows. The emulator (`choupi/src/main_pc.cpp`) now builds the 2F00 list in 1,024 bytes and caps one response the same way. No persistence change (INV-14 metrics not applicable).
+- Validation: `tools/test-gp-v041-review-vpcd` 30/0 (the four new cases pass); `scp03-extended-vpcd` 6/0, `gppro-scp03-vpcd` PASS (VPCD over pcscd), `gp-state-matrix-vpcd` 22 cases PASS, security unit tier 52/0. ARM `max_crypto` normal build warning-free, `ROM_NATIVE_CHECK:PASS errors=0`. F42D (`F42DD9D07D6D2B07`, reader suffix `02 00`): `tools/cycle choupi` `CYCLE:PASS` mode=normal sha256 `d33a47d8…24ee`, `TEST:PASS choupi_runtime`; empty-card UF2 `00130be6…e807` flashed, `test-gppro-physical` 69/0, health errors=0; reflashed to the empty card (ISD only). Logs `artifacts/logs/dr-m1-2f00-20261223/` (local).
+- Not done: the 1,021-byte list was not built on hardware (51 installs); no independent review (fix status is the reviewer's). DR-20261222-L1 (uploaded-library OwnerPIN) recorded in TODO, not started.
+- HANDOFF: the main checkout's uncommitted edit had removed `- none` from Active PC/SC runs, which makes every PC/SC runner refuse; the section is `- none` again after this run.

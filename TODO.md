@@ -548,9 +548,27 @@ Agent review done (`20261213-2920-ctx01-review-agent`, fresh same-model agent, n
     - `test-persistent-boolean-physical` not run on the candidate image;
       `rollback-failure-physical` not run (reflashes the token).
     - Power removal waived for `47192cc2` (user, 2026-12-22).
-    - Host overlay `src/pc_rp2350_overlay_fs.cpp` (uncommitted, another
-      session): the fake flash tolerates programming 0xff over a written byte.
+    - Host overlay `src/pc_rp2350_overlay_fs.cpp`: the fake flash tolerates
+      programming 0xff over a written byte (committed in `6f3702ba`,
+      `20261223-1230-overlay-fs-program-ff`).
     - Retained allocation after INS 07 (see the persistent-boolean entry below).
+  - Daily review 2026-12-22 (`docs/reviews/daily/2026-12-22.md`):
+    - [ ] **DR-20261222-M1** (medium; INV-08/09/11): a GET DATA `2F00` list of
+      1,008–1,022 bytes answered `6F00` under R-MAC/R-ENC, because the
+      protected stream did not fit the 1,024-byte response buffer, the SCP03
+      CMAC input or the 61xx chain. Fixed (`20261223-1500-dr-m1-2f00-rmac`):
+      24 bytes of protection headroom (`kMaxSecureResponseOverhead`) on the
+      firmware response buffer, the CMAC input and the chain; the plaintext
+      and per-response limits stay 1,022 bytes; the emulator copy applies the
+      same limits. Regression in `tools/test-gp-v041-review-vpcd` (1,021-byte
+      list, R-MAC and R-ENC, Le 00 and 01): red 3 of 4 before, 30/0 after.
+      F42D normal image: cycle PASS, `test-gppro-physical` 69/0. Not run on
+      hardware with a 1,021-byte list (51 installs). Awaiting independent
+      review; fix status is the reviewer's.
+    - [ ] **DR-20261222-L1** (low): OwnerPIN overrides may be bypassed when an
+      applet extends an uploaded library class that extends `OwnerPIN`
+      (embedded-token mapping at the library boundary). Recheck against the
+      INV-03 native OwnerPIN re-entry and add a red regression before any fix.
 
 ### GP-01
 

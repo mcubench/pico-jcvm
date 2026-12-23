@@ -214,8 +214,11 @@ bool segment_card_manager_response(const uint8_t *command,
       response, response_length, response_capacity);
   if (response_length < 2) return false;
   const size_t data_length = response_length - 2;
-  const size_t data_limit = short_apdu_response_data_limit(
-      command, command_length, response_capacity - 2);
+  // One response never carries more than kMaxApduResponse bytes, whatever
+  // the buffer's protection headroom or an extended Le allows.
+  size_t data_limit = short_apdu_response_data_limit(
+      command, command_length, kMaxApduResponse - 2);
+  if (data_limit > kMaxApduResponse - 2) data_limit = kMaxApduResponse - 2;
   if (data_length <= data_limit) return true;
   const size_t remaining = data_length - data_limit;
   if (remaining > pico_jcvm::ShortApduResponseChain::capacity ||
@@ -878,7 +881,11 @@ void process_message(uint8_t rhport) {
           index < debug_last_apdu_length ? apdu[index] : 0;
     }
 #endif
-    uint8_t response[kMaxApduResponse] = {0x6d, 0x00}; // instruction not supported
+    // kMaxApduResponse is the limit of every response sent; the extra bytes
+    // only hold R-ENC padding and R-MAC of a card-manager response before it
+    // is split into 61xx pieces (segment_card_manager_response).
+    uint8_t response[kMaxApduResponse +
+                     pico_jcvm::kMaxSecureResponseOverhead] = {0x6d, 0x00}; // instruction not supported
     jcvm::SensitiveBytesGuard response_wipe(response, sizeof(response));
     size_t response_length = 2;
     // ISO 7816-4: a SELECT for an AID that is not installed fails with 6A82
@@ -994,7 +1001,7 @@ void process_message(uint8_t rhport) {
         status = 0x9000;
         data_length = pending_card_manager_response.take(
             parsed.expected_response_length, response,
-            static_cast<uint16_t>(sizeof(response) - 2), status);
+            static_cast<uint16_t>(kMaxApduResponse - 2), status);
       }
       response[data_length++] = static_cast<uint8_t>(status >> 8);
       response[data_length++] = static_cast<uint8_t>(status);
@@ -1010,9 +1017,9 @@ void process_message(uint8_t rhport) {
       const bool written = valid_command &&
           (application_list
                ? build_dynamic_get_applications_response(
-                     response, sizeof(response), response_length) == 0x9000
+                     response, kMaxApduResponse, response_length) == 0x9000
                : gp::write_get_data_response(apdu[2], apdu[3], response,
-                                             sizeof(response), response_length,
+                                             kMaxApduResponse, response_length,
                                              gp_get_data,
                                              Scp03Session::keyVersion(selected_sd_slot)));
       if (written && !segment_card_manager_response(
@@ -1040,7 +1047,7 @@ void process_message(uint8_t rhport) {
         apdu[1] == 0x50) {
       size_t data_length = 0;
       if (secure_channel.initializeUpdate(apdu, apdu_length, response,
-                                          sizeof(response) - 2, data_length,
+                                          kMaxApduResponse - 2, data_length,
                                           selected_sd_slot)) {
         response[data_length] = 0x90;
         response[data_length + 1] = 0x00;
@@ -1137,7 +1144,7 @@ void process_message(uint8_t rhport) {
           status = 0x9000;
           data_length = pending_card_manager_response.take(
               parsed.expected_response_length, response,
-              static_cast<uint16_t>(sizeof(response) - 2), status);
+              static_cast<uint16_t>(kMaxApduResponse - 2), status);
         }
         response[data_length++] = static_cast<uint8_t>(status >> 8);
         response[data_length++] = static_cast<uint8_t>(status);
@@ -1180,7 +1187,7 @@ void process_message(uint8_t rhport) {
           } else {
             status = secure_channel.putKey(p1, p2, command_data,
                                            command_data_length, response,
-                                           sizeof(response) - 2, data_length);
+                                           kMaxApduResponse - 2, data_length);
           }
         }
 #ifdef CHOUPI_ENABLE_PROFILING
@@ -1366,7 +1373,7 @@ void process_message(uint8_t rhport) {
             const size_t response_data_limit =
                 secure_channel.responseDataLimit(
                     short_apdu_response_data_limit(
-                        apdu, apdu_length, sizeof(response) - 2));
+                        apdu, apdu_length, kMaxApduResponse - 2));
             status = build_dynamic_get_status_page(
                 p1, command_data, command_data_length, response,
                 response_data_limit, response_length, more_entries);
@@ -1374,7 +1381,7 @@ void process_message(uint8_t rhport) {
             // (v0.4.1 review I-02), not an internal error.
             if (status == 0x6f00 &&
                 response_data_limit <
-                    secure_channel.responseDataLimit(sizeof(response) - 2)) {
+                    secure_channel.responseDataLimit(kMaxApduResponse - 2)) {
               status = 0x6700;
               response_length = 0;
             }
@@ -1398,9 +1405,9 @@ void process_message(uint8_t rhport) {
         const bool written = valid_command &&
             (application_list
                  ? build_dynamic_get_applications_response(
-                       response, sizeof(response), response_length) == 0x9000
+                       response, kMaxApduResponse, response_length) == 0x9000
                  : gp::write_get_data_response(p1, p2, response,
-                                               sizeof(response), response_length,
+                                               kMaxApduResponse, response_length,
                                                instruction == 0xca,
                                                Scp03Session::keyVersion(secure_channel.domainSlot())));
         if (written && !segment_card_manager_response(
@@ -1428,7 +1435,7 @@ void process_message(uint8_t rhport) {
       response[1] = 0x82;
     }
     if (authenticated) {
-      secure_channel.wrapResponse(response, response_length, sizeof(response));
+      secure_channel.wrapResponse(response, response_length, kMaxApduResponse);
       send_response(rhport, 0x80, response, response_length);
       break;
     }
@@ -1537,7 +1544,7 @@ void process_message(uint8_t rhport) {
                   apdu_length > 8 ? apdu[8] : 0);
               process_status = choupi_vm_process_applet(
                   apdu, static_cast<uint16_t>(apdu_length), response,
-                  static_cast<uint16_t>(sizeof(response)),
+                  static_cast<uint16_t>(kMaxApduResponse),
                   &applet_response_length);
             }
 #ifdef CHOUPI_ENABLE_TELEMETRY
@@ -1547,7 +1554,7 @@ void process_message(uint8_t rhport) {
             std::fflush(stdout);
 #endif
             if (process_status == 0xffff || applet_response_length < 2 ||
-                applet_response_length > sizeof(response)) {
+                applet_response_length > kMaxApduResponse) {
               response[0] = 0x6f;
               response[1] = 0x00;
               response_length = 2;
@@ -1601,7 +1608,7 @@ void process_message(uint8_t rhport) {
 #endif
         status = choupi_vm_process_applet(
             apdu, static_cast<uint16_t>(apdu_length), response,
-            static_cast<uint16_t>(sizeof(response)), &applet_response_length);
+            static_cast<uint16_t>(kMaxApduResponse), &applet_response_length);
 #ifdef CHOUPI_ENABLE_TEST_HOOKS
         choupi_test_fail_fs_syncs(0);
 #endif

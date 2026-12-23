@@ -6,6 +6,8 @@ docs/reviews/security_v0.4.1_20261220.md, card-manager findings:
   F-03  SSD DAP key (PUT KEY P2=01) needs C-DECRYPTION (GP-02)
   F-06  the ISD cannot delete a Mandated-DAP SSD (user decision 2026-12-20)
   I-01  segmented (61xx) responses keep their data under R-MAC
+  DR-20261222-M1  a 1,015-1,022-byte GET DATA 2F00 list under R-MAC/R-ENC
+        (daily review 2026-12-22) is returned through 61xx, not as 6F00
   I-02  an extended Le limits card-manager response data
   I-03  re-SELECT of the ISD ends its secure channel (emulator = firmware)
   I-05  a pending INSTALL [for load] / LOAD ends with its secure channel
@@ -20,7 +22,7 @@ from itertools import product
 from gp_card_vpcd import (CAP_PACKAGE, ISD_AID, PRIV_DAP, PRIV_MANDATED_DAP, Scp,
                           dap_private_key, dap_public_key_data, emulator,
                           install_for_load, load_blocks, load_file_body,
-                          ssd_install_data, sw)
+                          ber_length, lv, ssd_install_data, sw)
 
 DAP_SD = bytes.fromhex("060606060606")
 MANDATED_SD = bytes.fromhex("050505050505")
@@ -163,6 +165,77 @@ def f06_mandated_sd_not_deletable(card) -> None:
     check("F-06 an unsigned load is still refused", sw(r) == 0x6982, f"sw={sw(r):04X}")
 
 
+API_CAPS = ("AlgTestApiCore_305.cap", "AlgTestApiMulti_305.cap")
+
+
+def load_api_cap(scp: Scp, name: str) -> tuple[bytes, bytes]:
+    """LOAD one pinned api.caps CAP; returns (package AID, first applet AID)."""
+    from pc_vpcd_multipackage_test import load_code
+    from fixture_paths import fixture_path
+    code, package, applets = load_code(fixture_path("api.caps") / name)
+    r = scp.cmd(0xE6, 0x02, 0x00, lv(package) + lv(ISD_AID) + b"\x00\x00\x00",
+                f"INSTALL [for load] {name}")
+    assert sw(r) == 0x9000, f"INSTALL [for load] {name} sw={sw(r):04X}"
+    body = b"\xC4" + ber_length(len(code)) + code
+    r = load_blocks(scp, body, chunk=200)
+    assert sw(r) == 0x9000, f"LOAD {name} sw={sw(r):04X}"
+    return package, applets[0]
+
+
+def install_instance(scp: Scp, package: bytes, applet: bytes, instance: bytes) -> int:
+    data = lv(package) + lv(applet) + lv(instance) + bytes.fromhex("030000000000")
+    return sw(scp.cmd(0xE6, 0x0C, 0x00, data, f"INSTALL {instance.hex()}"))
+
+
+def read_chained(card, scp: Scp, le: bytes) -> tuple[bytes | None, int, int]:
+    """GET DATA 2F00 with a short Le; reassemble 61xx pieces and unwrap."""
+    apdu = scp.build(0xCA, 0x2F, 0x00, bytes.fromhex("5C00"), le=le)
+    first = card.x(apdu, f"GET DATA 2F00 Le={le.hex()}")
+    stream, status = first[:-2], first[-2:]
+    guard = 0
+    while status[0] == 0x61 and guard < 16:
+        nxt = card.x(bytes((0x00, 0xC0, 0, 0, status[1])), "GET RESPONSE")
+        stream += nxt[:-2]
+        status = nxt[-2:]
+        guard += 1
+    final_sw = int.from_bytes(status, "big")
+    data = scp.unwrap(stream + status) if final_sw == 0x9000 else None
+    return data, sw(first), final_sw
+
+
+def dr_m1_large_protected_app_list(card) -> None:
+    """Daily review 2026-12-22 (medium): fill the 2F00 list to 1,021 bytes.
+
+    The ISD (12) plus 50 instances with 16-byte AIDs (20 each) and one with a
+    5-byte AID (9) give 1,021 data bytes: inside the 1,022-byte plaintext limit, but above it once R-MAC
+    (8 bytes) or R-ENC padding is added.
+    """
+    isd = isd_session(card, 0x01)
+    (core, core_applet), (multi, multi_applet) = (load_api_cap(isd, n) for n in API_CAPS)
+    instances = [(core, core_applet, bytes.fromhex("F0") + bytes((0x10, i)) + bytes(13))
+                 for i in range(40)]
+    instances += [(multi, multi_applet, bytes.fromhex("F0") + bytes((0x20, i)) + bytes(13))
+                  for i in range(10)]
+    instances.append((multi, multi_applet, bytes.fromhex("F030000000")))
+    for package, applet, instance in instances:
+        status = install_instance(isd, package, applet, instance)
+        assert status == 0x9000, f"INSTALL {instance.hex()} sw={status:04X}"
+    plain = isd.unwrap(isd.cmd(0xCA, 0x2F, 0x00, bytes.fromhex("5C00"), "GET DATA 2F00 plain",
+                               extended=True, le=b"\x00\x00"))
+    check("DR-20261222-M1 setup: the plain 2F00 list is 1,021 bytes",
+          plain is not None and len(plain) == 1021,
+          f"len={None if plain is None else len(plain)}")
+    for level, name in ((0x13, "R-MAC"), (0x33, "R-ENC")):
+        for le in (b"\x00", b"\x01"):
+            scp = isd_session(card, level)
+            data, first_sw, final_sw = read_chained(card, scp, le)
+            check(f"DR-20261222-M1 {name} 2F00 list of 1,021 bytes with Le={le.hex()} "
+                  "arrives through 61xx with a valid R-MAC",
+                  data is not None and data == plain and (first_sw >> 8) == 0x61,
+                  f"first_sw={first_sw:04X} final_sw={final_sw:04X} "
+                  f"len={None if data is None else len(data)}")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("-v", "--verbose", action="store_true")
@@ -170,7 +243,7 @@ def main() -> int:
     # The Mandated-DAP SSD cannot be removed, so it runs on its own card.
     for case in (f03_dap_key_needs_cdec, f02_extended_cdec, i05_pending_load_ends_with_channel,
                  i01_rmac_segmented, i02_extended_le, i03_reselect_isd_ends_channel,
-                 f06_mandated_sd_not_deletable):
+                 f06_mandated_sd_not_deletable, dr_m1_large_protected_app_list):
         with emulator(args.verbose) as card:
             try:
                 case(card)

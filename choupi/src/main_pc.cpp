@@ -1350,6 +1350,13 @@ uint16_t vpcd_card_manager_status(uint16_t status, uint8_t *response,
   return status;
 }
 
+// The firmware builds the 2F00 list in kMaxExtendedApduData + 2 bytes
+// (data and status word); keep the emulator's plaintext limit the same.
+size_t vpcd_application_list_capacity(size_t response_capacity) {
+  constexpr size_t limit = pico_jcvm::kMaxExtendedApduData + 2;
+  return response_capacity < limit ? response_capacity : limit;
+}
+
 bool vpcd_write_get_applications_response(uint8_t *response,
                                           size_t response_capacity,
                                           size_t &response_length) {
@@ -1580,8 +1587,12 @@ bool vpcd_segment_card_manager_response(const uint8_t *command,
           response, response_length, response_capacity);
   if (response_length < 2) return false;
   const size_t data_length = response_length - 2;
-  const size_t data_limit = short_apdu_response_data_limit(
-      command, command_length, response_capacity - 2);
+  // As on the firmware, one response carries at most kMaxExtendedApduData
+  // bytes; the rest of a protected list follows through 61xx.
+  size_t data_limit = short_apdu_response_data_limit(
+      command, command_length, pico_jcvm::kMaxExtendedApduData);
+  if (data_limit > pico_jcvm::kMaxExtendedApduData)
+    data_limit = pico_jcvm::kMaxExtendedApduData;
   if (data_length <= data_limit) return true;
   const size_t remaining = data_length - data_limit;
   if (remaining > pico_jcvm::ShortApduResponseChain::capacity ||
@@ -1659,7 +1670,8 @@ uint16_t vpcd_process_card_manager_plain(
     const bool written = valid_command &&
         (application_list
              ? vpcd_write_get_applications_response(
-                   response, response_capacity, output_length)
+                   response, vpcd_application_list_capacity(response_capacity),
+                   output_length)
              : gp::write_get_data_response(command[2], command[3], response,
                                            response_capacity, output_length,
                                            gp_get_data,
@@ -1876,7 +1888,8 @@ uint16_t vpcd_process_card_manager_plain(
     const bool written = valid_command &&
         (application_list
              ? vpcd_write_get_applications_response(
-                   response, response_capacity, output_length)
+                   response, vpcd_application_list_capacity(response_capacity),
+                   output_length)
              : gp::write_get_data_response(p1, p2, response, response_capacity,
                                            output_length,
                                            instruction == 0xca,

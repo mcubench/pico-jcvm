@@ -595,7 +595,9 @@ void Scp03Session::wrapResponse(uint8_t *response, size_t &response_length,
       data_length = padded;
     }
   }
-  std::array<uint8_t, 16 + pico_jcvm::kMaxExtendedApduData + 2> input{};
+  std::array<uint8_t, 16 + pico_jcvm::kMaxExtendedApduData +
+                         pico_jcvm::kMaxSecureResponseOverhead + 2>
+      input{};
   uint8_t mac[16];
   success = success && data_length + kMacLength + 2 <= response_capacity &&
             16 + data_length + 2 <= input.size();
