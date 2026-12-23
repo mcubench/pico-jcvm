@@ -53150,3 +53150,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   - **Not tested:** a failed bootstrap was not induced on hardware; the firmware gate is covered by the unit test and code review.
   - No persistence change.
   - Fix status is left to the reviewer.
+
+## 2026-12-23 Independent follow-up for v0.4.2 INV-03 blockers
+
+- Step-Id: `20261223-1720-v042-inv03-fix-review`
+- Task: `V042-REVIEW-20261223`, `R042-1-1`, `R042-1-2`, `DR-20261222-L1`
+- When: '2026-12-23 17:14' - '2026-12-23 17:20'
+- Model: `gpt-6-sol`
+- Change: Reviewed commits cad23583 and 763a1149 independently. Accepted both original medium findings, closed DR-20261222-L1 and INV03-NATIVE-ONLY, and wrote docs/reviews/review_v042_r042_1_1_1_2_followup_20261223.md. Recorded requirement evidence without broad status changes. No implementation or test edits.
+- Validation: ARM max_crypto initial build ROM_NATIVE_CHECK errors=0 with converter and make warnings, repeat warning-free. Fresh normal max_crypto PC build and two-package OwnerPIN emulator test 6/6. Test-hooks max_crypto PC build and failed-bootstrap emulator test 3/3. CCID framing unit test passed with LeakSanitizer disabled because it could not start in the sandbox. Reviewed gate placement, exception handling and token mapping in source. Security requirements check 0 errors, dashboard generated. No USB, PC/SC, flashing or hardware tests.
+- Result: R042-1-1 and R042-1-2 resolved on main 763a1149 by code reasoning and offline regressions. Original low findings and CAP-11 finding remain open. No entire-release verdict.
+- Decision: Accept both fixes; neither remains a release blocker. Keep SEC_INV_015 and BCV-23 at their broader tracked statuses.
+- Artifacts/logs: `build/r042-followup-arm.log`, `build/r042-followup-arm2.log`, `build/r042-followup-pc.log`, `build/r042-followup-fixture.log`, `build/r042-followup-library.log`, `build/r042-followup-hooks.log`, `build/r042-followup-bootstrap.log`, `build/r042-followup-ccid.log`, `build/r042-followup-restore.log`.

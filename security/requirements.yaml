@@ -378,6 +378,7 @@ requirements:
   rationale: 'User review 2026-11-28: applicable.'
   status: partial
   evidence:
+  - 'Independent fix review 2026-12-23, docs/reviews/review_v042_r042_1_1_1_2_followup_20261223.md. R042-1-2 accepted. Failed bootstrap emulator 3 of 3, CCID gate unit pass, ARM code reasoning. Other fail-closed gaps keep status partial.'
   - 'Independent review 2026-12-23, docs/reviews/review_v042_inv03_cap11_2f00_20261223.md. R042-1-2. Firmware polls CCID after unsuccessful bootstrap. Command refusal remains unverified.'
   - 'Agent fix 2026-12-23 (20261223-1945-r042-bootstrap-fail-closed, not a status change): R042-1-2. Firmware (src/choupi_pico2.cpp, src/ccid_device.cpp) starts card service only after a 9000 bootstrap; until then ccid_rx::check_card_service answers every CCID command with no card present (IccPowerOn fails ICC_MUTE, XfrBlock refused), so no APDU reaches the card manager or an applet; USB status and BOOTSEL stay available. The PC emulator returns the bootstrap status from its context entry and refuses to start card service otherwise; runtime() catches exceptions on PC. Regressions: tools/test-ccid-rx-framing (unit) and tools/test-bootstrap-failure-vpcd (test-hooks CHOUPI_TEST_BOOTSTRAP_ENTRY enters the VM through a bad method token and an absent package): red with the gate disabled (SELECT ISD answered FCI 9000 after bootstrap 6F00), green after 3/0. A failed bootstrap was not induced on hardware.'
   - 'Independent review 2026-11-30 (reviewer A): G9 catch-all fails closed (probe case 157, ''uncaught
@@ -553,6 +554,7 @@ requirements:
   rationale: 'User review 2026-11-28: applicable.'
   status: partial
   evidence:
+  - 'Independent fix review 2026-12-23, docs/reviews/review_v042_r042_1_1_1_2_followup_20261223.md. R042-1-1 accepted. Prior durable charge checks and new two-package policy check passed.'
   - 'Independent review 2026-12-23, docs/reviews/review_v042_inv03_cap11_2f00_20261223.md. R042-1-1. Durable charge passed cases 102 through 104. Library override remains open.'
   - 'Agent fix 2026-12-23 (20261223-1930-r042-library-ownerpin, not a status change): R042-1-1 / DR-20261222-L1. Class_Handler::doGetPublicMethodOffset restored the embedded token at the first package boundary, so a ROM-origin callback (native OwnerPIN re-entry) on an applet subclass of an uploaded library OwnerPIN subclass skipped the library table. It now converts the token through the import of the last uploaded class (the one whose superclass is in ROM), keeps it for every uploaded class and restores the embedded token only in ROM. Regression tools/test-library-ownerpin-vpcd (library CAP libpin + applet CAP libapp): red before 3/3 (applet subclass check(good) false, sets 0; applet override below a plain library class not used; override exceptions lost), green after 6/0. tools/test-inv03-regression all suites pass; physical evidence pending.'
   - 'Integration source review: src/scp03.cpp, Scp03Session::externalAuthenticate. The first counter write
@@ -2845,6 +2847,7 @@ requirements:
   rationale: 'User review 2026-11-28: applicable.'
   status: not-assessed
   evidence:
+  - 'Independent fix review 2026-12-23, docs/reviews/review_v042_r042_1_1_1_2_followup_20261223.md. R042-1-1 accepted after independent two-package emulator 6 of 6. General override compatibility status unchanged.'
   - 'Independent review 2026-12-23, docs/reviews/review_v042_inv03_cap11_2f00_20261223.md. R042-1-1. A library subclass may bypass a flag override when native OwnerPIN reenters Java.'
   owner: ''
 - id: BCV-24
@@ -4654,6 +4657,7 @@ requirements:
   rationale: 'User review 2026-11-28: applicable.'
   status: pass
   evidence:
+  - 'Independent fix review 2026-12-23, docs/reviews/review_v042_r042_1_1_1_2_followup_20261223.md. R042-1-1 accepted. Library policy and exception hooks passed 6 of 6. Broad transaction status unchanged.'
   - 'Independent review 2026-12-23, docs/reviews/review_v042_inv03_cap11_2f00_20261223.md. R042-1-1. Cases 102 through 104 and 209 passed. Library boundary override remains untested.'
   - 'Independent review 2026-11-30 (reviewer A): OwnerPIN check (wrong and correct) and resetAndUnblock
     inside an aborted transaction keep counter/validated state; OwnerPINx decrementTriesRemaining stays

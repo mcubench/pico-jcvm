@@ -292,7 +292,7 @@ reconnect repeat passed on `683cb68b`).
 
 - [Completed native dispatch changes and validation limits](.agent/archive/2026-12-16-task-dispositions.md#profile-01-cipher-and-util).
 
-- [ ] Finish native API migration (INV03-NATIVE-ONLY). Independent review requests changes pending R042-1-1 and R042-1-2. Plan:
+- [x] Finish native API migration (INV03-NATIVE-ONLY). Independent follow-up accepts fixes for R042-1-1 and R042-1-2. Low findings and the separate CAP-11 finding remain tracked below. Plan:
   [plan_onlynative_inv03_20261220.md](docs/plan_onlynative_inv03_20261220.md).
   The 2026-12-20 normal ARM inventory (baseline and max_crypto, ROM
   `a5c12af7…55e1`) has 449 native and 217 concrete Java signatures.
@@ -564,12 +564,11 @@ Agent review done (`20261213-2920-ctx01-review-agent`, fresh same-model agent, n
       list, R-MAC and R-ENC, Le 00 and 01): red 3 of 4 before, 30/0 after.
       F42D normal image: cycle PASS, `test-gppro-physical` 69/0. Not run on
       hardware with a 1,021-byte list (51 installs). Accepted in V042-REVIEW-20261223 after independent revert and replay.
-    - [ ] **DR-20261222-L1** (low): OwnerPIN overrides may be bypassed when an
+    - [x] **DR-20261222-L1** (low): OwnerPIN overrides may be bypassed when an
       applet extends an uploaded library class that extends `OwnerPIN`
       (embedded-token mapping at the library boundary). Recheck against the
       INV-03 native OwnerPIN re-entry and add a red regression before any fix.
-      *Fixed with R042-1-1, awaiting the reviewer
-      (`20261223-1930-r042-library-ownerpin`).*
+      *Accepted in the independent R042-1-1 follow-up after the two-package regression passed 6/6.*
 
 ### GP-01
 
@@ -1623,15 +1622,15 @@ the reviewer.
 
 ## V042-REVIEW-20261223
 
-[Independent report](docs/reviews/review_v042_inv03_cap11_2f00_20261223.md)
+[Independent report](docs/reviews/review_v042_inv03_cap11_2f00_20261223.md) and [fix follow-up](docs/reviews/review_v042_r042_1_1_1_2_followup_20261223.md)
 
-- [ ] R042-1-1 medium, release blocker. Verify and preserve OwnerPIN overrides across a library import (DR-20261222-L1).
-  *Fixed, awaiting the reviewer (`20261223-1930-r042-library-ownerpin`):
+- [x] R042-1-1 medium, accepted in 2026-12-23 independent follow-up. Verify and preserve OwnerPIN overrides across a library import (DR-20261222-L1).
+  *Accepted (`20261223-1930-r042-library-ownerpin`):
   ROM-origin callbacks keep the uploaded classes' token through every
   uploaded class. `tools/test-library-ownerpin-vpcd` red 3 of 6 before,
   6/0 after.*
-- [ ] R042-1-2 medium, release blocker. Establish fail-closed behavior after bootstrap failure.
-  *Fixed, awaiting the reviewer (`20261223-1945-r042-bootstrap-fail-closed`):
+- [x] R042-1-2 medium, accepted in 2026-12-23 independent follow-up. Establish fail-closed behavior after bootstrap failure.
+  *Accepted (`20261223-1945-r042-bootstrap-fail-closed`):
   firmware reports no card and refuses every CCID command until bootstrap
   returns 9000; the emulator refuses to start card service.
   `tools/test-bootstrap-failure-vpcd` red with the gate disabled (SELECT ISD
